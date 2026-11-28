@@ -13,7 +13,6 @@ import { IMachineEventHandler } from "./IMachineEventHandler";
 import { IAnyCpu } from "@emu/abstractions/IAnyCpu";
 import { CpuState } from "@common/messaging/EmuApi";
 import { SysVar } from "@abstractions/SysVar";
-import { IMachineFrameRunner } from "@emu/machines/MachineFrameRunner";
 import { IMemorySection } from "@abstractions/MemorySection";
 import type { ConditionStore } from "@emu/machines/conditionStore";
 import type { BeamPosition } from "@common/utils/beamGeometry";
@@ -529,11 +528,6 @@ export interface IAnyMachine extends IAnyCpu, IMachineEventHandler {
    * @param command
    */
   setFrameCommand(command: any): void;
-
-  /**
-   * Gets the machine frame runner associated with the machine.
-   */
-  machineFrameRunner: IMachineFrameRunner;
 
   /**
    * Gets a disassembly section of the machine with the specified options.

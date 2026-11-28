@@ -3,6 +3,7 @@ import type { CodeInjectionFlow } from "@emu/abstractions/CodeInjectionFlow";
 import type { ISpectrumPsgDevice } from "@emu/machines/zxSpectrum/ISpectrumPsgDevice";
 import type { MachineConfigSet, MachineModel } from "@common/machines/info-types";
 import type { IFloppyControllerDevice } from "@emu/abstractions/IFloppyControllerDevice";
+import type { FloppyLogEntry } from "@abstractions/FloppyLogEntry";
 
 import { TapeMode } from "@emu/abstractions/TapeMode";
 import { SpectrumBeeperDevice } from "../BeeperDevice";
@@ -40,14 +41,8 @@ class WasmP3eFloppyLogFacade implements IFloppyControllerDevice {
   constructor(public readonly machine: ZxSpectrumBase) {}
   reset(): void {}
   dispose(): void {}
-  onFrameCompleted(): void {}
-  readMainStatusRegister(): number { return 0xff; }
-  readDataRegister(): number { return 0xff; }
-  writeDataRegister(_value: number): void {}
-  turnOnMotor(): void {}
-  turnOffMotor(): void {}
   flushDiskChanges(): void {}
-  getLogEntries(): string[] { return []; }
+  getLogEntries(): FloppyLogEntry[] { return []; }
 }
 
 import { menuTapeLoadFlow } from "../tapeLoadFlows";

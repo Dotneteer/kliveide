@@ -1,4 +1,4 @@
-import type { SectorChanges } from "@emu/abstractions/IFloppyDiskDrive";
+import type { SectorChanges } from "@emu/abstractions/SectorChanges";
 import type { DiskInformation } from "./DiskInformation";
 
 import { readDiskData } from "./disk-readers";

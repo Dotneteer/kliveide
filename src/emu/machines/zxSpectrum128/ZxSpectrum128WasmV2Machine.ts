@@ -40,7 +40,7 @@ import {
   IF1_ROM_FILE
 } from "../machine-props";
 import { MEDIA_DISK_A, MEDIA_DISK_B, MEDIA_TAPE } from "@common/structs/project-const";
-import type { SectorChanges } from "@emu/abstractions/IFloppyDiskDrive";
+import type { SectorChanges } from "@emu/abstractions/SectorChanges";
 import { Beta128Disks } from "./Beta128Disks";
 import { trdosDiskBootFlow } from "./trdosFlows";
 import type { CodeInjectionFlow } from "@emu/abstractions/CodeInjectionFlow";
@@ -701,7 +701,7 @@ export class ZxSpectrum128WasmV2Machine
   override executeMachineFrame(): FrameTerminationMode {
     const runtime = this.wasmV2Runtime;
     if (runtime == null) {
-      return super.executeMachineFrame();
+      throw new Error("The ZX Spectrum 128K WASM core is not loaded; call setup() first.");
     }
 
     if (

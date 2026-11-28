@@ -17,7 +17,7 @@ import type { Store } from "@state/redux-light";
 import type { SavedFileInfo } from "@emu/abstractions/ITapeDevice";
 import type { BreakpointInfo } from "@abstractions/BreakpointInfo";
 import type { ResolvedBreakpoint } from "@emu/abstractions/ResolvedBreakpoint";
-import type { SectorChanges } from "@emu/abstractions/IFloppyDiskDrive";
+import type { SectorChanges } from "@emu/abstractions/SectorChanges";
 import type { MachineInfo } from "@common/machines/info-types";
 import type {
   CopperHitEvent,

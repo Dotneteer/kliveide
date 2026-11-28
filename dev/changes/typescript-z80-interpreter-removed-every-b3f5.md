@@ -1,0 +1,5 @@
+---
+type: internal
+---
+
+The TypeScript Z80 interpreter is removed: every machine runs its CPU in a WASM core, so `Z80Cpu` keeps only the register file and the clock, frame and debugger state the hosts use (8,831 lines down to 958). Its instruction tests, `Z80NCpu`, the TypeScript frame loop (`MachineFrameRunner`) and the unused TypeScript µPD765 floppy controller and drive went with it.

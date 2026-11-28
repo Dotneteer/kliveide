@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { MC_DIVMMC, MC_INTERFACE1, MI_SPECTRUM_128, MI_SPECTRUM_48 } from "@common/machines/constants";
 import { hasInterface1, isInterface1Machine } from "@common/machines/interface1";
 import { MEDIA_MICRODRIVE_1, MEDIA_MICRODRIVE_2 } from "@common/structs/project-const";
-import type { SectorChanges } from "@emu/abstractions/IFloppyDiskDrive";
+import type { SectorChanges } from "@emu/abstractions/SectorChanges";
 import { IF1_ROM_FILE, MICRODRIVE_1_WP, MICRODRIVE_CHANGES, MICRODRIVE_UNSAVED } from "@emu/machines/machine-props";
 import { createFormattedMdr, MDR_SLOT_SIZE, readMdrCatalog } from "@emu/machines/microdrive/mdrImage";
 import type { ZxSpectrum48WasmV2Machine } from "@emu/machines/zxSpectrum48/ZxSpectrum48WasmV2Machine";

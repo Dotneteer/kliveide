@@ -18,7 +18,6 @@ import { CallStackInfo } from "@emu/abstractions/CallStack";
 import { CpuState } from "@common/messaging/EmuApi";
 import { SysVar } from "@abstractions/SysVar";
 import { QueuedEvent } from "@emu/abstractions/QueuedEvent";
-import { IMachineFrameRunner, MachineFrameRunner } from "./MachineFrameRunner";
 import { IMemorySection } from "@abstractions/MemorySection";
 
 
@@ -26,9 +25,6 @@ import { IMemorySection } from "@abstractions/MemorySection";
  * This class is intended to be a reusable base class for emulators using the Z80 CPU.
  */
 export abstract class Z80MachineBase extends Z80Cpu implements IZ80Machine {
-  // --- This instance runs the machine frame
-  private _machineFrameRunner: IMachineFrameRunner;
-
   // --- Store machine-specific properties here
   private readonly _machineProps = new Map<string, any>();
 
@@ -43,27 +39,11 @@ export abstract class Z80MachineBase extends Z80Cpu implements IZ80Machine {
    */
   constructor(readonly config: MachineConfigSet = {}) {
     super();
-    this._machineFrameRunner = this.createMachineFrameRunner();
   }
 
   softResetOnFirstStart?: boolean;
   dynamicConfig?: MachineConfigSet;
   getAspectRatio?: () => [number, number];
-
-  /**
-   * Creates the machine frame runner for the emulated machine.
-   * @returns The machine frame runner instance
-   */
-  protected createMachineFrameRunner(): IMachineFrameRunner {
-    return new MachineFrameRunner(this);
-  }
-
-  /**
-   * Gets the machine frame runner associated with the machine.
-   */
-  get machineFrameRunner(): IMachineFrameRunner {
-    return this._machineFrameRunner;
-  }
 
   /**
    * The unique identifier of the machine type
@@ -187,17 +167,8 @@ export abstract class Z80MachineBase extends Z80Cpu implements IZ80Machine {
    */
   reset(): void {
     super.reset();
-    // --- `frameCompleted` is the frame runner's "start a new frame" signal, not a statement about
-    // --- history: `MachineFrameRunner` only runs its frame-initialization block --- and so only
-    // --- calls `onInitNewFrame()` --- when it finds this flag set. After a reset no frame is in
-    // --- progress, so the next execution must begin one; leaving it `false` made the runner treat
-    // --- the first frame as a continuation of a frame that never started, skipping every
-    // --- per-frame setup that `onInitNewFrame()` performs. On the ZX Next that meant
-    // --- `lastRenderedFrameTact` stayed `undefined`, so `while (lastRenderedFrameTact <
-    // --- currentFrameTact)` never ran and neither the screen nor the copper advanced for the whole
-    // --- of frame 1. See `dev/plans/CSPECT_DIFFERENTIAL_DEBUGGING_PLAN.md` §15.11.
+    // --- After a reset no frame is in progress: the next execution begins one
     this.frameCompleted = true;
-    this._machineFrameRunner.reset();
     this._queuedEvents = [];
     this._queuedEventsHead = 0;
   }
@@ -355,9 +326,7 @@ export abstract class Z80MachineBase extends Z80Cpu implements IZ80Machine {
    * Executes the machine loop using the current execution context.
    * @returns The value indicates the termination reason of the loop
    */
-  executeMachineFrame(): FrameTerminationMode {
-    return this._machineFrameRunner.executeMachineFrame();
-  }
+  abstract executeMachineFrame(): FrameTerminationMode;
 
   /**
    * The number of consequtive frames after which the UI should be refreshed

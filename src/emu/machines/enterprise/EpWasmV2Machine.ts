@@ -77,7 +77,7 @@ import {
   SAVED_TO_TAPE
 } from "../machine-props";
 import { MEDIA_DISK_A, MEDIA_DISK_B, MEDIA_TAPE } from "@common/structs/project-const";
-import type { SectorChanges } from "@emu/abstractions/IFloppyDiskDrive";
+import type { SectorChanges } from "@emu/abstractions/SectorChanges";
 import { DSK_WHOLE_IMAGE_KEY } from "../disk/disk-changes";
 import type { CodeInjectionFlow } from "@emu/abstractions/CodeInjectionFlow";
 import { EpTapeRecorder, isEpTapeFile } from "./EpTapeFile";

@@ -22,7 +22,7 @@ Effort: T trivial, M moderate, H hard.
 | `z80-profile.*` | Coverage/heat map neutral; call events CALL/RST/RET/INT/NMI; Z80 time buckets | M |
 | Build scripts | `z80-cpu-exports.cjs` (Z80 register list), `check-wasm-cpu-contract.cjs` (`mode: "z80" \| "z80n"`, Z80 source checks) | T–M |
 | One CPU per TU | `static Z80State cpu`; every debug module reads `cpu.` directly; one 64K space | **H** for C128 (Z80 + 8502) and any machine + drive |
-| `Z80MachineBase extends Z80Cpu` | Every WASM host inherits the 8.8k-line TypeScript Z80 interpreter and overrides its registers | **H** |
+| `Z80MachineBase extends Z80Cpu` | Every WASM host inherits `Z80Cpu`. **Since 2026-11-28 it is no longer an interpreter**: the instruction set, its tests, `Z80NCpu` and the TypeScript frame loop (`MachineFrameRunner`) were removed at the author's request, leaving a 958-line register file plus the clock, frame and debugger state the hosts use | M |
 | `IAnyCpu` / `IAnyMachine` | Z80-flavoured: ports, `stepOutStack`, snooze, `retExecuted`, `getCallInstructionLength` | M |
 | `EmuApi.ts` `CpuState` | `Z80CpuState \| M6510CpuState` with no discriminant | M |
 | Machine registry | No CPU field; only the flags `MF_Z80`/`MF_M6510`; `condition-machine.ts` tests `machineId !== "c64"` | T–M |

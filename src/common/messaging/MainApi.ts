@@ -33,7 +33,7 @@ import type {
   FloatingSavedDocument
 } from "./floating-documents";
 import { CompilerOptions, KliveCompilerOutput } from "@abstractions/CompilerInfo";
-import { SectorChanges } from "@emu/abstractions/IFloppyDiskDrive";
+import { SectorChanges } from "@emu/abstractions/SectorChanges";
 import { ScriptStartInfo } from "@abstractions/ScriptStartInfo";
 import { ScriptRunInfo } from "@abstractions/ScriptRunInfo";
 import { AppSettings } from "@main/settings";

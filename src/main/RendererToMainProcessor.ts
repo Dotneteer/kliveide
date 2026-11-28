@@ -4,7 +4,7 @@ import { checkSourceAnnotations } from "@common/utils/source-annotations";
 import fs from "fs";
 import _ from "lodash";
 import type { ScriptStartInfo } from "@abstractions/ScriptStartInfo";
-import type { SectorChanges } from "@emu/abstractions/IFloppyDiskDrive";
+import type { SectorChanges } from "@emu/abstractions/SectorChanges";
 
 import { app, BrowserWindow, dialog, shell } from "electron";
 import type { NextSdDownloadStatus, NextSdImportResult } from "@common/zxnext/nextSdDownload";

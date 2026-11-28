@@ -186,11 +186,6 @@ export interface IZ80Cpu extends IAnyCpu {
   prefix: OpCodePrefix;
 
   /**
-   * We use this variable to handle the EI instruction properly.
-   */
-  eiBacklog: number;
-
-  /**
    * We need this flag to implement the step-over debugger function that continues the execution and stops when the
    * current subroutine returns to its caller. The debugger will observe the change of this flag and manage its
    * internal tracking of the call stack accordingly.
@@ -214,33 +209,4 @@ export interface IZ80Cpu extends IAnyCpu {
    */
   tactPlusN(n: number): void;
 
-  /**
-   * This method increments the current CPU tacts by one, using memory contention with the provided address.
-   * @param address
-   */
-  tactPlus1WithAddress(address: number): void;
-
-  /**
-   * This method increments the current CPU tacts by two, using memory contention with the provided address.
-   * @param address
-   */
-  tactPlus2WithAddress(address: number): void;
-
-  /**
-   * This method increments the current CPU tacts by four, using memory contention with the provided address.
-   * @param address
-   */
-  tactPlus4WithAddress(address: number): void;
-
-  /**
-   * This method increments the current CPU tacts by five, using memory contention with the provided address.
-   * @param address
-   */
-  tactPlus5WithAddress(address: number): void;
-
-  /**
-   * This method increments the current CPU tacts by seven, using memory contention with the provided address.
-   * @param address
-   */
-  tactPlus7WithAddress(address: number): void;
 }

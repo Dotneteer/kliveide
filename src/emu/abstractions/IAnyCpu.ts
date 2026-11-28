@@ -91,11 +91,6 @@ export interface IAnyCpu {
   opCode: number;
 
   /**
-   * We keep subroutine return addresses in this stack to implement the step-over debugger function
-   */
-  stepOutStack: number[];
-
-  /**
    * We store the step out address in this variable to implement the step-out debugger function
    */
   stepOutAddress: number;
@@ -202,21 +197,6 @@ export interface IAnyCpu {
    * Handles the active RESET signal of the CPU.
    */
   reset(): void;
-
-  /**
-   * Call this method to execute a CPU instruction cycle.
-   */
-  executeCpuCycle(): void;
-
-  /**
-   * Execute this method before fetching the opcode of the next instruction
-   */
-  beforeOpcodeFetch(): void;
-
-  /**
-   * Execute this method after fetching the opcode of the next instruction
-   */
-  afterOpcodeFetch(): void;
 
   /**
    * Read the byte at the specified memory address.
@@ -327,11 +307,5 @@ export interface IAnyCpu {
    * Checks if the next instruction to be executed is a call instruction or not
    * @return 0, if the next instruction is not a call; otherwise the length of the call instruction
    */
-  getCallInstructionLength(): number
-
-  /**
-   * Checks if the CPU is currently executing an instruction.
-   * @return True if an instruction is being executed; otherwise false.
-   */
-  instructionExecutionInProgress(): boolean;
+  getCallInstructionLength(): number;
 }

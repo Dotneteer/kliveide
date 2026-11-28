@@ -9,7 +9,7 @@ import { conditionStoreOf, type ConditionStore } from "../conditionStore";
 import type { MachineConfigSet, MachineModel } from "@common/machines/info-types";
 import type { CpuState } from "@common/messaging/EmuApi";
 import type { AudioSample } from "@emu/abstractions/IAudioDevice";
-import type { SectorChanges } from "@emu/abstractions/IFloppyDiskDrive";
+import type { SectorChanges } from "@emu/abstractions/SectorChanges";
 import type { SpP3eWasmV2LoaderOptions, SpP3eWasmV2Runtime } from "./wasm/SpP3eWasmV2Loader";
 import { type TapeDataBlock, tapeBlockUploadBytes } from "@common/structs/TapeDataBlock";
 
@@ -536,7 +536,7 @@ export class ZxSpectrumP3eWasmV2Machine
   override executeMachineFrame(): FrameTerminationMode {
     const runtime = this.wasmV2Runtime;
     if (runtime == null) {
-      return super.executeMachineFrame();
+      throw new Error("The ZX Spectrum +2E/+3E WASM core is not loaded; call setup() first.");
     }
 
     if (

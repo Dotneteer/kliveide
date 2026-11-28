@@ -5,7 +5,6 @@ import { ErrorCodes } from "@main/compiler-common/assembler-errors";
 import { SpectrumModelType } from "@main/z80-compiler/SpectrumModelTypes";
 import { AssemblerOptions, AssemblerOutput } from "@main/compiler-common/assembler-in-out";
 import { Z80Assembler } from "@main/z80-compiler/z80-assembler";
-import { Z80NCpu } from "@emu/z80/Z80NCpu";
 import { Z80Node } from "@main/z80-compiler/assembler-tree-nodes";
 import { Z80TokenType } from "@main/z80-compiler/z80-token-stream";
 

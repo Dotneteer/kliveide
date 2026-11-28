@@ -637,7 +637,7 @@ export class ZxSpectrum48WasmV2Machine
   override executeMachineFrame(): FrameTerminationMode {
     const runtime = this.wasmV2Runtime;
     if (runtime == null) {
-      return super.executeMachineFrame();
+      throw new Error("The ZX Spectrum 48K WASM core is not loaded; call setup() first.");
     }
 
     if (

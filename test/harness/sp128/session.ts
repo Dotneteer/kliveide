@@ -27,7 +27,7 @@ import { ZxSpectrum128WasmV2Machine } from "@emu/machines/zxSpectrum128/ZxSpectr
 import { ZxSpectrumP3eWasmV2Machine } from "@emu/machines/zxSpectrumP3e/ZxSpectrumP3eWasmV2Machine";
 import { SpectrumKeyCode } from "@emu/machines/zxSpectrum/SpectrumKeyCode";
 import { DISK_A_CHANGES, DISK_A_UNSAVED, DISK_B_CHANGES, DISK_B_UNSAVED, FAST_LOAD, TRDOS_ROM_FILE } from "@emu/machines/machine-props";
-import type { SectorChanges } from "@emu/abstractions/IFloppyDiskDrive";
+import type { SectorChanges } from "@emu/abstractions/SectorChanges";
 import { MEDIA_DISK_A, MEDIA_DISK_B, MEDIA_TAPE } from "@common/structs/project-const";
 import type { TapeDataBlock } from "@common/structs/TapeDataBlock";
 import type { CodeInjectionFlow } from "@emu/abstractions/CodeInjectionFlow";
