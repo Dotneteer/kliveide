@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import classnames from "classnames";
 
 import { MachineControllerState } from "@abstractions/MachineControllerState";
+import { isZ80CpuState } from "@common/messaging/EmuApi";
 import { setSourceFrameAction } from "@common/state/actions";
 import { useAppServices } from "@renderer/appIde/services/AppServicesProvider";
 import { toHexa4 } from "@renderer/appIde/services/ide-commands";
@@ -66,7 +67,7 @@ export const SourceCallStack = ({ info }: { info: SourceLevelDebugInfo }) => {
       );
     } else setRuntimeWords((words) => (words.length ? [] : words));
     // --- A new stop selects the innermost frame again; a refresh at the same stop keeps the choice
-    const key = `${cpu.pc}:${cpu.sp}`;
+    const key = `${cpu.pc}:${isZ80CpuState(cpu) ? cpu.sp : cpu.s}`;
     if (key !== lastStop.current) {
       lastStop.current = key;
       dispatch(setSourceFrameAction(0));

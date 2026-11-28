@@ -645,6 +645,16 @@ export abstract class Z80MachineBase extends WasmMachineBase implements IZ80Mach
     };
   }
 
+  /**
+   * Pushes a return address the way CALL does: high byte at SP-1, low byte at SP-2
+   */
+  pushReturnAddress(address: number): void {
+    const spValue = this.sp;
+    this.doWriteMemory(spValue - 1, address >> 8);
+    this.doWriteMemory(spValue - 2, address & 0xff);
+    this.sp = spValue - 2;
+  }
+
   // ----------------------------------------------------------------------------------------------------------------
   // I/O ports
 

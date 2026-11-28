@@ -124,6 +124,12 @@ export abstract class MachineCpuState implements IAnyCpu {
   abstract getCallInstructionLength(): number;
 
   /**
+   * Pushes a return address the way the CPU's call instruction does, so an injected routine returns to
+   * `address` (the code injection's `SetReturn` step)
+   */
+  abstract pushReturnAddress(address: number): void;
+
+  /**
    * Accumulates the total contention value since the last start
    */
   totalContentionDelaySinceStart: number;

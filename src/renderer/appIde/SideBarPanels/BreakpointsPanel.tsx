@@ -20,6 +20,7 @@ import { useEmuApi } from "@renderer/core/EmuApi";
 import {
   CopperHitEvent,
   CpuState,
+  isZ80CpuState,
   NextRegWriteEvent,
   PaletteWriteEvent,
   SpriteWriteEvent
@@ -996,9 +997,9 @@ export const BreakpointsPanel = () => {
                 } else if (bp.memoryWrite) {
                   isCurrent = lastCpuState?.lastMemoryWrites?.includes(addr) ?? false;
                 } else if (bp.ioRead) {
-                  isCurrent = !!(lastCpuState?.lastIoReadPort === addr);
+                  isCurrent = isZ80CpuState(lastCpuState) && lastCpuState.lastIoReadPort === addr;
                 } else if (bp.ioWrite) {
-                  isCurrent = !!(lastCpuState?.lastIoWritePort === addr);
+                  isCurrent = isZ80CpuState(lastCpuState) && lastCpuState.lastIoWritePort === addr;
                 } else if (isNextRegBreakpoint(bp)) {
                   // --- This shape has no address, so it is "current" when the write the machine
                   // --- stopped on was to its register.

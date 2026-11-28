@@ -199,6 +199,12 @@ export interface IAnyCpu {
   getCallInstructionLength(): number;
 
   /**
+   * Pushes a return address the way the CPU's call instruction does, so an injected routine returns to
+   * `address`
+   */
+  pushReturnAddress(address: number): void;
+
+  /**
    * Wakes a CPU that sleeps until an event (the Z88's snoozed Z80); absent on a CPU that cannot sleep
    */
   awakeCpu?(): void;

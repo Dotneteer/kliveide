@@ -176,7 +176,12 @@ core adds it back. What was removed:
    ports, snooze, CPU state, call stack). `Z80Cpu` is gone. `IAnyCpu` is CPU-neutral; ports, snooze and
    `retExecuted` are `IZ80Cpu`'s (`awakeCpu` stays as an optional neutral member). A mixin was rejected:
    `composite` emits declarations, which forbid private members in exported class expressions.
-5. `M6502WasmMachineBase`; the bare machine as a test-only host.
+5. `M6502WasmMachineBase`; the bare machine as a test-only host. **Done 2026-11-28** as `M6502MachineBase`
+   (`WasmMachineBase` + the 6502 register file, `getCpuState`, the call stack and step-out from the
+   core's shadow stack, JSR/BRK lengths for step-over, `pushReturnAddress`); its test host is
+   `test/harness/m6502/BareM6502Host.ts`. Brought forward from step 6: `CpuState` is the union
+   `Z80CpuState | M6502CpuState` (discriminant `cpuKind`, `isZ80CpuState()`), which only three consumers
+   needed narrowing for. `SetReturn` calls the CPU's `pushReturnAddress` instead of writing a Z80 frame.
 6. `CpuState` discriminant, the 6502 panel, the disassembler and `createDisassembler`.
 7. Conditions vocabulary; breakpoints panel; history/profile/reverse readers and UI.
 8. Multi-CPU addressing (§4), proven on a two-CPU bare machine (two cores on one RAM, test-only).

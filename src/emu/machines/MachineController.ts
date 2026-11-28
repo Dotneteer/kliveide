@@ -1216,10 +1216,7 @@ export class MachineController implements IMachineController {
 
         case "SetReturn":
           if (codeToInject?.subroutine || (step.always && codeToInject && !codeToInject.unitTest)) {
-            const spValue = m.sp;
-            m.doWriteMemory(spValue - 1, step.returnPoint >> 8);
-            m.doWriteMemory(spValue - 2, step.returnPoint & 0xff);
-            m.sp = spValue - 2;
+            m.pushReturnAddress(step.returnPoint);
             await this.sendOutput(
               `Code will start as a subroutine to return to $${toHexa4(step.returnPoint)}`,
               "blue"
