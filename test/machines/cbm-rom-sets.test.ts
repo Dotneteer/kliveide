@@ -1,0 +1,47 @@
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+import { CBM_ROMS, cbmRomCrc32 } from "@common/commodore/cbmRoms";
+
+import { cbmRomFile } from "../harness/commodore/roms";
+
+/*
+ * The shipped Commodore ROM images (`dev/plans/commodore/COMMODORE_PLAN.md` §0.2): each committed file
+ * has the manifest's size, CRC-32 and SHA-1, and nothing unlisted ships beside them.
+ */
+
+const ROM_DIR = join(__dirname, "../../src/public/roms/commodore");
+
+describe("Commodore ROM images", () => {
+  for (const rom of Object.values(CBM_ROMS)) {
+    it(`${rom.file} (${rom.part}) has the recorded size, CRC-32 and SHA-1`, () => {
+      const bytes = new Uint8Array(readFileSync(cbmRomFile(rom.id)));
+      expect(bytes.length).toBe(rom.size);
+      expect(cbmRomCrc32(bytes)).toBe(rom.crc32);
+      expect(createHash("sha1").update(bytes).digest("hex")).toBe(rom.sha1);
+    });
+  }
+
+  it("every .rom in the folder is in the manifest", () => {
+    const listed = new Set(Object.values(CBM_ROMS).map((rom) => rom.file));
+    const files = readdirSync(ROM_DIR).filter((name) => name.endsWith(".rom"));
+    expect(files.filter((name) => !listed.has(name))).toEqual([]);
+  });
+
+  it("the readme lists every image and claims no licence", () => {
+    const readme = readFileSync(join(ROM_DIR, "cbm-roms-readme.txt"), "utf8");
+    for (const rom of Object.values(CBM_ROMS)) {
+      expect(readme).toContain(rom.file);
+      expect(readme).toContain(rom.sha1);
+    }
+    expect(readme).toContain("does NOT claim a licence");
+  });
+
+  it("the C64 KERNAL's reset vector points into the KERNAL", () => {
+    const kernal = new Uint8Array(readFileSync(cbmRomFile("c64-kernal-901227-03")));
+    const reset = kernal[0x1ffc] | (kernal[0x1ffd] << 8);
+    expect(reset).toBeGreaterThanOrEqual(0xe000);
+  });
+});

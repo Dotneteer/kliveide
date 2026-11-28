@@ -2,8 +2,9 @@
 
 **Status:** Proposed on 2026-11-23 (branch `commodore-plan`). Decisions D1–D16 (§9) wait for the project
 author, except D4 (the old TypeScript C64 and its ROMs were removed on 2026-11-23,
-CPU_NEUTRAL_DEBUGGING.md §6) and D2 (decided on 2026-11-28: Klive bundles the Commodore ROMs). Nothing
-else is implemented.
+CPU_NEUTRAL_DEBUGGING.md §6) and D2 (decided on 2026-11-28: Klive bundles the Commodore ROMs). **On
+2026-11-28 the author accepted every other decision as recommended** (§9). Phase 0 and Phase 1 are in
+progress; the disk drive (Phase 6) is deferred until the author asks for it.
 **Input:** the research pack `dev/research/commodore/` (read its `README.md` first) and the map of Klive's
 Z80 assumptions in `CPU_NEUTRAL_DEBUGGING.md` §1 of this folder.
 
@@ -336,45 +337,47 @@ files list them: C64.md §10, DRIVE_1541.md §9, VIC20.md §7, TED_C16_PLUS4.md 
 
 ---
 
-## 9. Decisions (proposed, for the project author)
+## 9. Decisions (accepted by the project author on 2026-11-28)
 
-- **D1 — provenance** (§0.1). *Recommendation:* Klive's own code; MAME (per file, BSD-3), Clock Signal (MIT,
+- **D1 — provenance** **Accepted.** (§0.1). *Recommendation:* Klive's own code; MAME (per file, BSD-3), Clock Signal (MIT,
   after OQ5) and floooh (zlib) readable and portable in named pieces with notices; the listed traps never
-  ported; GPL/MPL sources facts-only; VICE and sidplayfp as oracles.
+  ported; GPL/MPL sources facts-only; VICE and sidplayfp as oracles. Settled with it: **EXISTING OQ5**:
+  until the author resolves Clock Signal's "All rights reserved" headers, nothing is ported from Clock
+  Signal (it may be read for facts); **EXISTING OQ11**: VirtualC64 (MPL-2.0) is facts-only.
 - **D2 — ROMs** (§0.2; EXISTING §5.7 options A–D). **Decided by the project author on 2026-11-28:
   option B, Klive bundles the ROMs**, as VICE does: the C64, VIC-20, C16/Plus/4, C128 and 1541/1571 ROMs,
   unmodified, with a readme that claims no licence. (The plan had recommended C, user-supplied ROMs, with
   a licence request to Amiga Corporation, option A, in parallel; the risk is in §7.) Option D (MEGA65 Open
   ROMs) stays a possible C64 fallback; it cannot drive a true 1541 and its BASIC is incomplete.
-- **D3 — machine IDs and models** (§3.7): four IDs, `c64`, `vic20`, `c264`, `c128`; models as chip
+- **D3 — machine IDs and models** **Accepted.** (§3.7): four IDs, `c64`, `vic20`, `c264`, `c128`; models as chip
   profiles; drives as config. *Recommendation: yes.*
 - **D4 — remove the old TypeScript C64** (the machine, the 6510 CPU, its panels, the 6510 assembler and
   disassembler, the `.6510.asm` file type, the four C64 ROM files in `src/public/roms/`, their tests and
   docs mentions) in Phase 0, its own commit. *Recommendation: yes*: it is a second, interpreted C64 that
   the WASM core replaces, its machine ID is the one the new core takes, and `src/public/roms/c64-*.rom`
   were Commodore ROMs with no manifest or hashes behind them; the bundled set replaces them (§0.2).
-- **D5 — the CPU core** (§3.1): cycle-stepped, instance-based, Klive's own C written from the research
+- **D5 — the CPU core** **Accepted.** (§3.1): cycle-stepped, instance-based, Klive's own C written from the research
   (floooh's pin-mask design as the readable reference). *Recommendation: yes.*
-- **D6 — time base** (§3.2). *Recommendation: yes.*
-- **D7 — drive scheduling** (§3.3): lockstep with an exact rational accumulator; lazy catch-up only behind
+- **D6 — time base** **Accepted.** (§3.2). *Recommendation: yes.*
+- **D7 — drive scheduling** **Accepted.** (§3.3): lockstep with an exact rational accumulator; lazy catch-up only behind
   an equivalence test. *Recommendation: yes.*
-- **D8 — CPU-neutral debugging** (§3.4): a `cpu` descriptor, 6502 counterparts of the Z80 debug modules,
+- **D8 — CPU-neutral debugging** **Accepted.** (§3.4): a `cpu` descriptor, 6502 counterparts of the Z80 debug modules,
   a neutral WASM machine base, multi-CPU addressing in the debug API (a "debug target" CPU per machine,
   switchable in the UI). *Recommendation: yes.*
-- **D9 — SID** (§3.5): Klive's own; digital exact; analog staged. *Recommendation: yes.*
-- **D10 — the assembler** (IDE_INTEGRATION.md §3): a **new Klive 6502 assembler** on `compiler-common`,
+- **D9 — SID** **Accepted.** (§3.5): Klive's own; digital exact; analog staged. *Recommendation: yes.*
+- **D10 — the assembler** **Accepted.** (IDE_INTEGRATION.md §3): a **new Klive 6502 assembler** on `compiler-common`,
   with the Klive Z80 assembler's syntax and directives where they apply, `.model` per machine, and **ca65
   integration** (zlib, with `.dbg` source mapping) as the external toolchain. *Recommendation: yes*;
   KickAssembler/ACME/64tass are follow-ups.
-- **D11 — Run and export** (§3.6). *Recommendation: yes.*
-- **D12 — drives in scope:** the 1541 family and the 1540 in this plan; the 1571 in the C128 milestone;
+- **D11 — Run and export** **Accepted.** (§3.6). *Recommendation: yes.*
+- **D12 — drives in scope:** **Accepted.** the 1541 family and the 1540 in this plan; the 1571 in the C128 milestone;
   the 1581 and 1551 later (§8). *Recommendation: yes.*
-- **D13 — order:** C64 first, then VIC-20, C16/Plus/4, C128. *Recommendation: yes*: the C64's VIC-II and
+- **D13 — order:** **Accepted.** C64 first, then VIC-20, C16/Plus/4, C128. *Recommendation: yes*: the C64's VIC-II and
   drive shape the CPU's RDY and the scheduler, which the others then reuse; the VIC-20 would be an easier
   first machine but would not test those designs.
-- **D14 — shipping:** each machine milestone ships with its own `feature` changeset and docs, as a
+- **D14 — shipping:** **Accepted.** each machine milestone ships with its own `feature` changeset and docs, as a
   completed sub-plan (AGENTS.md "Changesets"); phase commits carry none. *Recommendation: yes.*
-- **D15 — palettes:** Klive computes its own palettes from published measurements and models (Pepto's
+- **D15 — palettes:** **Accepted.** Klive computes its own palettes from published measurements and models (Pepto's
   and colodore's methods for the VIC-II, the TED's 16 × 8 luminance model), recorded as facts; no
   VICE-derived palette file is reused. *Recommendation: yes.*
-- **D16 — test material** (§0.1, §5). *Recommendation: yes.*
+- **D16 — test material** **Accepted.** (§0.1, §5). *Recommendation: yes.*
