@@ -192,6 +192,12 @@ core adds it back. What was removed:
    Z80-only by content: the NEX region dialog, the Next firmware viewer, the ROM-annotation decoders and
    the static memory dump of files and ROMs (their CPU follows the file; Commodore ROMs come with their
    annotations).
-7. Conditions vocabulary; breakpoints panel; history/profile/reverse readers and UI.
+7. Conditions vocabulary; breakpoints panel; history/profile/reverse readers and UI. In three commits:
+   **7a done 2026-11-28**: conditions and logpoints take the CPU from the machine's descriptor
+   (`ConditionEnvironment.cpu`; the 6502's registers are ids 64-69, its flags bits of P), and I/O
+   breakpoints are refused on a CPU without ports (`bp-set`, the dialog, the form). **7b**: the 6502
+   history record in C (with the twin decisions of step 2) and its readers, flow kinds, register diff,
+   history conditions, export and reverse stepping. **7c**: the profile's 6502 call events and
+   instruction lengths.
 8. Multi-CPU addressing (§4), proven on a two-CPU bare machine (two cores on one RAM, test-only).
 9. Equivalence, budgets (wasm-core-debug D14) and determinism on the bare cores.
