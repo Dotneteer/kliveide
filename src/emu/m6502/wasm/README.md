@@ -1,0 +1,101 @@
+# The Shared 6502-Family CPU
+
+The CPU of every Commodore machine Klive emulates (`dev/plans/commodore/CPU_6502_CORE.md`, decision D5):
+the NMOS 6502 and its relatives, the 6510, 8500, 8502 and 7501. A machine translation unit includes
+`m6502.c` once and holds as many `M6502` instances as it needs (a C64 and its 1541 run two).
+
+| File | What it is |
+|---|---|
+| `m6502.h` | The instance (pins, registers, decoder state, interrupts, port, config) and the API |
+| `m6502.c` | The tick, interrupts, RDY, SO, the processor port, the ALU (decimal mode included) |
+| `m6502-ops.gen.c` | The per-cycle decoder, **generated** by `dev/scripts/m6502-gen.cjs`; never edit it |
+
+## The bus contract
+
+The core is cycle-stepped: one `m6502Tick(c)` per CPU cycle, and it never touches memory. Each tick
+finishes the cycle whose data the machine just served and leaves the **next** request on the pins:
+`addr`, `rw` (1 = read), `sync` (an opcode fetch) and `dummy` (a dummy access of the addressing mode, or
+the old-value write of a read-modify-write). The machine's loop is:
+
+```c
+/* serve the pending request, then tick */
+if (c->rw) c->data = read(c->addr); else write(c->addr, c->data);
+m6502Tick(c);
+```
+
+Because the request is known before it is served, the machine can see that the next cycle is a read
+and hold it with RDY (the VIC-II's BA), as the hardware does (CPU §4.2).
+
+Inputs are set before a tick, 1 meaning asserted: `rdy`, `irq` (level), `nmi` (edge), `so` (edge, NMOS
+only). `m6502SetPc` starts execution at an address; `m6502Reset` runs the reset sequence on the next tick.
+
+**The processor port** (6510/8500/8502/7501): the machine routes the CPU's accesses of `$00`/`$01` to
+`m6502PortRead`/`m6502PortWrite`. On the C64 the write also reaches the RAM underneath, with the byte the
+VIC-II left on the bus (CPU §1.3); that is the machine's job. `portIn` holds the levels the machine puts
+on the connected input pins (pull-ups included).
+
+## How the decoder works
+
+`ir` is `(opcode << 3) | step`. The tick that receives an opcode (the fetch cycle) latches it and runs
+step 0, which sets up cycle 2; step k runs in the tick that receives cycle k+1's data. The last step does
+the instruction's final ALU work and requests the next opcode fetch. A page-crossing penalty is a skipped
+step. `dev/scripts/m6502-gen.cjs` writes every opcode's steps from a table of mnemonics and addressing
+modes; `test/m6502-hw/m6502-gen.test.ts` fails when the committed file is not current.
+
+**Interrupts** (CPU §3) are shift registers, one bit per cycle: `irqPip` records "IRQ asserted with I
+clear", `nmiPip` an NMI edge (saturating, so it stays latched). At an opcode fetch, bit 2 is the
+previous instruction's second-to-last cycle: if it is set, the opcode becomes the BRK sequence. That
+gives CLI/SEI/PLP their one-instruction latency and RTI none, because I changes before or after the
+sampled cycle. A taken branch that stays in its page shifts the pipelines back one bit (no poll in its
+last cycle). The vector is chosen when its fetch starts, so an NMI detected in the first four cycles of
+BRK or IRQ hijacks it. The fetch right after any BRK/interrupt sequence polls nothing.
+
+## Variants and configuration
+
+| Variant | Port | Floating bits (fade, cycles) | NMI |
+|---|---|---|---|
+| `M6502_NMOS` | none | - | yes |
+| `M6502_6510` | bits 0-5 | 6, 7 (350,000) | yes |
+| `M6502_8500` | bits 0-5 | 6, 7 (1,500,000) | yes |
+| `M6502_8502` | bits 0-6 | 7 (53,000) | yes |
+| `M6502_7501` | bits 0-4, 6, 7 (no P5 latch: reads 0) | - | no pin |
+
+`aneMagic`/`lxaMagic` are the ANE ($8B) and LXA ($AB) constants (CPU §6.3). `m6502Init` sets Harte's
+$EE/$EE; a C64 machine sets VICE's game-compatible $EF/$EE.
+
+## Open questions and the defaults chosen
+
+| # | Question | Default here |
+|---|---|---|
+| CQ1 | ANE/LXA constants per model | $EE/$EE in the core; the machine sets its own |
+| CQ2 | Port fade time per variant | the table above: the most cited values, without VICE's random part (reproducible runs) |
+| CQ3 | Dummy accesses in watchpoints | the `dummy` pin is there; the debugger's choice (Phase 2) |
+| CQ4 | 8500 vs 6510 beyond the fade | none modelled |
+| CQ5 | Interrupt samples during a RDY hold | the held cycle's sample is replaced in place (IRQ) or accumulated (NMI edge); not shifted. To be checked against the VICE testprogs in Phase 4 |
+| CQ6 | When an SO edge becomes visible to `BVC` (CPU OQ1) | V is set at the end of the tick that sees the edge. To be checked with the 1541 (Phase 6) |
+| CQ7 | SHx under RDY (CPU §6.4) | "& (H+1)" drops when RDY held the cycle before the write; the address keeps it |
+| CQ8 | Power-on registers (CPU OQ9) | A = X = Y = 0, S = 0 (the reset sequence leaves $FD), P = I set, D clear |
+
+## Tests
+
+`test/m6502-hw/` runs the bare machine in `test/harness/m6502/` (64K of RAM and one core; its build is
+`dev/scripts/build-m6502-bare-wasm.cjs`, test-only):
+
+- `harte-sample.test.ts`: 16 of Tom Harte's cases per opcode (MIT, committed with its notice), every bus
+  cycle checked. `harte-full.test.ts` (slow tier) runs all 2.56 million when they are fetched
+  (`npm run cbm-tests:fetch -- harte`). **On 2026-11-28 every one of them passed**, bus cycles included.
+- `dormann.test.ts`: Klaus Dormann's functional test (GPL-3, fetched, never committed), decimal mode on.
+  **Passed on 2026-11-28.**
+- `decimal.test.ts`: ADC and SBC in decimal mode for every input, against Bruce Clark's published rules.
+- `m6502-behaviour.test.ts`: what single-instruction tests cannot see: IRQ/NMI timing, hijacking, RDY,
+  SO, JAM, RESET, the ports, SHx under RDY, the magic constants.
+- `npm run benchmark:m6502`: 231 M cycles/s measured on 2026-11-28 (target: above 50 M).
+
+## Provenance
+
+Klive's own code (plan D1). It was written from the research pack
+(`dev/research/commodore/CPU_6502_FAMILY.md`) and the 6502's published documentation. The pack's
+facts include some taken from VICE (GPL, facts only: the ANE/LXA constants, the SHx rules, the fade
+times) and a prose description of floooh's cycle-stepped design (zlib), which the plan names as the
+reference model. No emulator's source code was opened, copied or translated for it. Harte's tests decided
+one behaviour, the bus pattern of the JAM opcodes, which is recorded in them.

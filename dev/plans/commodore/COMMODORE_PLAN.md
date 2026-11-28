@@ -3,8 +3,12 @@
 **Status:** Proposed on 2026-11-23 (branch `commodore-plan`). Decisions D1–D16 (§9) wait for the project
 author, except D4 (the old TypeScript C64 and its ROMs were removed on 2026-11-23,
 CPU_NEUTRAL_DEBUGGING.md §6) and D2 (decided on 2026-11-28: Klive bundles the Commodore ROMs). **On
-2026-11-28 the author accepted every other decision as recommended** (§9). Phase 0 and Phase 1 are in
-progress; the disk drive (Phase 6) is deferred until the author asks for it.
+2026-11-28 the author accepted every other decision as recommended** (§9). **Phase 0 and Phase 1 are
+done** (2026-11-28; Phase 1's results are in `src/emu/m6502/wasm/README.md`, "Tests": every one of
+Harte's 2.56 million cases and Dormann's functional test pass, 231 M cycles/s). Phase 0 bundles only the
+C64's ROMs; each later machine's come with its milestone. The disk drive (Phase 6) is deferred until the
+author asks for it. After Phase 1, the fetched test material was deleted at the author's request;
+`npm run cbm-tests:fetch` brings it back.
 **Input:** the research pack `dev/research/commodore/` (read its `README.md` first) and the map of Klive's
 Z80 assumptions in `CPU_NEUTRAL_DEBUGGING.md` §1 of this folder.
 

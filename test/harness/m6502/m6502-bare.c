@@ -1,0 +1,122 @@
+/*
+ * The bare 6502 machine (`dev/plans/commodore/CPU_6502_CORE.md` §3): 64K of flat RAM and one core,
+ * for the CPU's own tests. Test-only: built by `dev/scripts/build-m6502-bare-wasm.cjs`, never shipped.
+ *
+ * The machine serves each bus request from RAM (or from the processor port at $00/$01 on a variant
+ * that has one, with the write also reaching the RAM underneath), optionally logs it, then ticks.
+ */
+#include "../../../src/emu/m6502/wasm/m6502.c"
+
+#define LOG_CAPACITY 4096
+
+static M6502 bareCpu;
+static uint8_t bareMemory[65536];
+static uint16_t logAddress[LOG_CAPACITY];
+static uint8_t logData[LOG_CAPACITY];
+static uint8_t logFlags[LOG_CAPACITY]; /* bit 0: read, bit 1: sync, bit 2: dummy, bit 3: held by RDY */
+static uint32_t logCount;
+static uint8_t logEnabled;
+
+uint8_t *m6502BareMemory(void) { return bareMemory; }
+uint16_t *m6502BareLogAddress(void) { return logAddress; }
+uint8_t *m6502BareLogData(void) { return logData; }
+uint8_t *m6502BareLogFlags(void) { return logFlags; }
+uint32_t m6502BareLogCount(void) { return logCount; }
+uint32_t m6502BareLogCapacity(void) { return LOG_CAPACITY; }
+
+void m6502BareInit(uint32_t variant) {
+  m6502Init(&bareCpu, (uint8_t)variant);
+  for (uint32_t i = 0; i < 65536; i++) bareMemory[i] = 0;
+  logCount = 0;
+}
+
+void m6502BareReset(void) { m6502Reset(&bareCpu); }
+
+void m6502BareSetLog(uint32_t enabled) {
+  logEnabled = (uint8_t)enabled;
+  logCount = 0;
+}
+
+/* Sets the registers and makes the opcode fetch at `pc` the pending request */
+void m6502BareSetState(uint32_t pc, uint32_t a, uint32_t x, uint32_t y, uint32_t s, uint32_t p) {
+  bareCpu.a = (uint8_t)a;
+  bareCpu.x = (uint8_t)x;
+  bareCpu.y = (uint8_t)y;
+  bareCpu.s = (uint8_t)s;
+  /* As given: Harte's states sometimes have B set in P, and only PLP/RTI clear it */
+  bareCpu.p = (uint8_t)p;
+  bareCpu.irqPip = 0;
+  bareCpu.nmiPip = 0;
+  bareCpu.halted = 0;
+  bareCpu.haltedPrev = 0;
+  m6502SetPc(&bareCpu, (uint16_t)pc);
+}
+
+uint32_t m6502BareGetPc(void) { return bareCpu.pc; }
+uint32_t m6502BareGetA(void) { return bareCpu.a; }
+uint32_t m6502BareGetX(void) { return bareCpu.x; }
+uint32_t m6502BareGetY(void) { return bareCpu.y; }
+uint32_t m6502BareGetS(void) { return bareCpu.s; }
+uint32_t m6502BareGetP(void) { return bareCpu.p; }
+uint32_t m6502BareGetJammed(void) { return bareCpu.jammed; }
+uint32_t m6502BareGetSync(void) { return bareCpu.sync; }
+uint32_t m6502BareGetOpStart(void) { return bareCpu.opStart; }
+uint32_t m6502BareGetAddr(void) { return bareCpu.addr; }
+uint32_t m6502BareGetRw(void) { return bareCpu.rw; }
+double m6502BareGetCycles(void) { return (double)bareCpu.cycles; }
+uint32_t m6502BareGetPortDdr(void) { return bareCpu.portDdr; }
+uint32_t m6502BareGetPortData(void) { return bareCpu.portData; }
+
+void m6502BareSetIrq(uint32_t on) { bareCpu.irq = (uint8_t)(on != 0); }
+void m6502BareSetNmi(uint32_t on) { bareCpu.nmi = (uint8_t)(on != 0); }
+void m6502BareSetRdy(uint32_t on) { bareCpu.rdy = (uint8_t)(on != 0); }
+void m6502BareSetSo(uint32_t on) { bareCpu.so = (uint8_t)(on != 0); }
+void m6502BareSetPortIn(uint32_t levels) { bareCpu.portIn = (uint8_t)levels; }
+void m6502BareSetMagic(uint32_t ane, uint32_t lxa) {
+  bareCpu.aneMagic = (uint8_t)ane;
+  bareCpu.lxaMagic = (uint8_t)lxa;
+}
+
+static inline void bareServe(void) {
+  M6502 *c = &bareCpu;
+  uint8_t port = c->hasPort && c->addr < 2;
+  if (c->rw) {
+    c->data = port ? m6502PortRead(c, c->addr) : bareMemory[c->addr];
+  } else {
+    if (port) m6502PortWrite(c, c->addr, c->data);
+    bareMemory[c->addr] = c->data;
+  }
+  if (logEnabled && logCount < LOG_CAPACITY) {
+    logAddress[logCount] = c->addr;
+    logData[logCount] = c->data;
+    logFlags[logCount] = (uint8_t)((c->rw ? 1 : 0) | (c->sync ? 2 : 0) | (c->dummy ? 4 : 0) |
+                                   ((c->rdy && c->rw) ? 8 : 0));
+    logCount++;
+  }
+}
+
+/* Runs `cycles` bus cycles: each serves the pending request, then ticks */
+void m6502BareRun(uint32_t cycles) {
+  for (uint32_t i = 0; i < cycles; i++) {
+    bareServe();
+    m6502Tick(&bareCpu);
+  }
+}
+
+/*
+ * Runs until an instruction jumps to itself (a test program's trap: `JMP *` or a branch to itself),
+ * or `maxCycles` pass. Returns 1 on a trap (the trap's address is the PC), 0 when time ran out.
+ */
+uint32_t m6502BareRunToTrap(double maxCycles) {
+  uint64_t limit = bareCpu.cycles + (uint64_t)maxCycles;
+  int32_t lastFetch = -1;
+  while (bareCpu.cycles < limit) {
+    if (bareCpu.sync) {
+      if ((int32_t)bareCpu.addr == lastFetch) return 1;
+      lastFetch = bareCpu.addr;
+    }
+    bareServe();
+    m6502Tick(&bareCpu);
+  }
+  return 0;
+}
