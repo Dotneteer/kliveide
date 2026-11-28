@@ -98,7 +98,24 @@ export type DisassemblyBranchKind =
  *
  * `DJNZ` is conditional but takes none of these: it tests `B`, not a flag.
  */
-export type DisassemblyBranchCondition = "nz" | "z" | "nc" | "c" | "po" | "pe" | "p" | "m";
+export type DisassemblyBranchCondition =
+  | "nz"
+  | "z"
+  | "nc"
+  | "c"
+  | "po"
+  | "pe"
+  | "p"
+  | "m"
+  // --- The 6502's eight branches, by the flag each tests (BNE is "ne", ... BVS is "vs")
+  | "ne"
+  | "eq"
+  | "cc"
+  | "cs"
+  | "pl"
+  | "mi"
+  | "vc"
+  | "vs";
 
 /**
  * Where a branching instruction's destination comes from, when it is not a literal in the operand.
@@ -111,8 +128,10 @@ export type DisassemblyBranchCondition = "nz" | "z" | "nc" | "c" | "po" | "pe" |
  *   read, not from any register. Obtaining them would mean performing that read, whose side effects
  *   — interrupt acknowledgement, FIFO advance, device state — would disturb the execution being
  *   debugged. A read-only view must report this as unknowable rather than produce a number.
+ * - `"memory"` — the 6502's `JMP ($nnnn)` and `BRK` (through $FFFE): a word read from memory, resolvable
+ *   wherever that memory is readable without side effects.
  */
-export type DisassemblyBranchTargetSource = "hl" | "ix" | "iy" | "stack" | "io-port";
+export type DisassemblyBranchTargetSource = "hl" | "ix" | "iy" | "stack" | "io-port" | "memory";
 
 /**
  * Control-flow metadata for one branching instruction.
@@ -244,6 +263,12 @@ export interface DisassemblyOptions {
    * Optionally resolves 16-bit operand values to display labels.
    */
   operandLabelResolver?: DisassemblyOperandLabelResolver;
+
+  /**
+   * 6502 only: decode the NMOS undocumented opcodes (`lax`, `sax`, `dcp`, ...) rather than list them as
+   * `.defb`. Default true: C64 software uses them widely.
+   */
+  m6502Undocumented?: boolean;
 
   /**
    * Allow additional properties

@@ -480,7 +480,7 @@ merely uncoloured, which no route diff can see.
 - Every accent has a **primary and a secondary hue** (`--accent-*` / `--accent-secondary-*`) — the
   secondary exists for two things in one view that must both read as accent-tied yet stay clearly
   apart (see the memory dump's hovered byte and disassembly's opcode column). The memory dump, the
-  disassembly view **and the converted register/state panels** (Z80 CPU, ULA & I/O, Next Registers, Next Memory Mapping, Call Stack, Watch, Breakpoints, Copper, Sprite Inspector, Tilemap Inspector, Layers — one shared
+  disassembly view **and the converted register/state panels** (Z80 CPU, 6502 CPU, ULA & I/O, Next Registers, Next Memory Mapping, Call Stack, Watch, Breakpoints, Copper, Sprite Inspector, Tilemap Inspector, Layers — one shared
   `--color-state-value`) are the deliberate exceptions to the otherwise-neutral data hierarchy;
   unconverted panels stay neutral. Full detail in `dev/ai/ui-theming-intent-and-lessons.md` and
   `dev/ai/ui-design-system.md`.

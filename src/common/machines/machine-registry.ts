@@ -29,6 +29,7 @@ import {
   MI_ZXNEXT,
   MF_ALLOW_CLOCK_MULTIPLIER,
   MF_Z80,
+  MF_M6502,
   CT_DISASSEMBLER,
   MF_ALLOW_SCAN_LINES,
   MI_ZX80,
@@ -319,8 +320,8 @@ const zx80CustomDisassembler: CustomDisassemblerFactory = (context) =>
 
 /**
  * Every machine's `cpus` (`dev/plans/commodore/CPU_NEUTRAL_DEBUGGING.md` §3.1): an entry that does not
- * list them has one Z80 (the Next's a Z80N). `MF_Z80` is derived from the first CPU, so no entry sets
- * it by hand and the two cannot disagree.
+ * list them has one Z80 (the Next's a Z80N). `MF_Z80` and `MF_M6502` are derived from the first CPU, so no
+ * entry sets them by hand and they cannot disagree.
  */
 function withCpuDescriptors(machines: MachineInfo[]): MachineInfo[] {
   for (const machine of machines) {
@@ -332,7 +333,11 @@ function withCpuDescriptors(machines: MachineInfo[]): MachineInfo[] {
         addressSpace: "cpu"
       }
     ];
-    machine.features = { ...machine.features, [MF_Z80]: machine.cpus[0].kind !== "m6502" };
+    machine.features = {
+      ...machine.features,
+      [MF_Z80]: machine.cpus[0].kind !== "m6502",
+      [MF_M6502]: machine.cpus[0].kind === "m6502"
+    };
   }
   return machines;
 }

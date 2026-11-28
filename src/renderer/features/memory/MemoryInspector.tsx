@@ -5,7 +5,7 @@ import { isWritableKind } from "@common/annotations/partitionInfo";
 import { useT } from "@common/i18n/useT";
 import { MemorySectionType } from "@abstractions/MemorySection";
 import { MemorySection } from "@renderer/appIde/disassemblers/common-types";
-import { Z80Disassembler } from "@renderer/appIde/disassemblers/z80-disassembler/z80-disassembler";
+import { createDisassembler } from "@renderer/appIde/disassemblers/createDisassembler";
 import { toHexa2, toHexa4 } from "@renderer/appIde/services/ide-commands";
 import { parseGoToNumber } from "@renderer/features/memoryMap/goToTarget";
 import {
@@ -20,7 +20,7 @@ import { Segmented } from "@renderer/features/memoryMap/FrameControls";
 import { SelectionSection, ValueSection } from "@renderer/features/memoryMap/ByteSections";
 import { kindText, partitionNote, roleText, sizeText } from "@renderer/features/memoryMap/partitionText";
 import styles from "@renderer/features/memoryMap/MemoryMap.module.scss";
-import type { CharDescriptor } from "@common/machines/info-types";
+import type { CharDescriptor, CpuKind } from "@common/machines/info-types";
 
 /*
  * The Memory view's inspector (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §5.2): what the byte
@@ -51,9 +51,8 @@ export type MemoryInspectorProps = {
   selection?: [number, number];
   /** The heat line (`E 12 · R 340 · W 2`) */
   heat?: string;
-  /** The machine runs a Z80: the Instructions section */
-  z80: boolean;
-  z80n: boolean;
+  /** The machine's CPU: the Instructions section decodes for it (none on an unknown machine) */
+  cpu?: CpuKind;
   /** The machine's character set, for the Char field and "as text" */
   charSet?: Record<number, CharDescriptor>;
   partitionLabelOf: (id: number) => string | undefined;
@@ -71,8 +70,9 @@ export type MemoryInspectorProps = {
 
 const hex = (v: number, digits = 4) => `$${v.toString(16).toUpperCase().padStart(digits, "0")}`;
 
-/** A few instructions from the cursor, by the Z80 disassembler */
-function useInstructions(memory: Uint8Array, address: number, z80n: boolean, enabled: boolean) {
+/** A few instructions from the cursor, by the machine CPU's disassembler */
+function useInstructions(memory: Uint8Array, address: number, cpu: CpuKind | undefined) {
+  const enabled = !!cpu;
   const [rows, setRows] = useState<{ address: number; bytes: string; text: string }[]>([]);
   useEffect(() => {
     if (!enabled) {
@@ -82,11 +82,12 @@ function useInstructions(memory: Uint8Array, address: number, z80n: boolean, ena
     let cancelled = false;
     const bytes = new Uint8Array(32);
     for (let i = 0; i < 32; i++) bytes[i] = memory[(address + i) % memory.length] ?? 0;
-    const disassembler = new Z80Disassembler(
+    const disassembler = createDisassembler(
+      cpu,
       [new MemorySection(0, 31, MemorySectionType.Disassemble)],
       bytes,
       undefined,
-      { noLabelPrefix: true, allowExtendedSet: z80n }
+      { noLabelPrefix: true }
     );
     disassembler.setAddressOffset(address);
     void disassembler
@@ -106,7 +107,7 @@ function useInstructions(memory: Uint8Array, address: number, z80n: boolean, ena
     return () => {
       cancelled = true;
     };
-  }, [memory, address, z80n, enabled]);
+  }, [memory, address, cpu, enabled]);
   return rows;
 }
 
@@ -131,7 +132,7 @@ export const MemoryInspector = (props: MemoryInspectorProps) => {
   const editValid = editValue !== undefined && editValue >= 0 && editValue <= maxValue;
 
 
-  const instructions = useInstructions(memory, cursor, props.z80n, props.z80);
+  const instructions = useInstructions(memory, cursor, props.cpu);
   const writable = !props.readOnlyReason && isWritableKind(location?.partition.kind);
   const kind = location ? kindText(t, location.partition.kind) : undefined;
   const note = location ? partitionNote(t, location.partition, props.partitionLabelOf) : undefined;
@@ -248,7 +249,7 @@ export const MemoryInspector = (props: MemoryInspectorProps) => {
         />
       )}
 
-      {props.z80 && (
+      {props.cpu && (
         <InspectorSection
           title={t("panels.memoryInspector.instructions")}
           aside={

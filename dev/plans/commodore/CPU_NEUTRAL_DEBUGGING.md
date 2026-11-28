@@ -182,7 +182,16 @@ core adds it back. What was removed:
    `test/harness/m6502/BareM6502Host.ts`. Brought forward from step 6: `CpuState` is the union
    `Z80CpuState | M6502CpuState` (discriminant `cpuKind`, `isZ80CpuState()`), which only three consumers
    needed narrowing for. `SetReturn` calls the CPU's `pushReturnAddress` instead of writing a Z80 frame.
-6. `CpuState` discriminant, the 6502 panel, the disassembler and `createDisassembler`.
+6. `CpuState` discriminant, the 6502 panel, the disassembler and `createDisassembler`. **Done 2026-11-28**
+   (the discriminant came with step 5): `DisassemblerBase` holds what both disassemblers share (the
+   sections, labels, fetches, the custom API), `M6502Disassembler` decodes all 256 opcodes (undocumented
+   ones on by default, `m6502Undocumented: false` lists them as `.defb`) with cycle counts and branch
+   metadata (6502 conditions `ne`...`vs`, the `memory` target source), `createDisassembler`/`cpuKindOf`
+   serve the views that follow the machine (memory inspector, execution history, breakpoints, `dis`),
+   and `M6502CpuPanel` shows for machines with the derived `MF_M6502`. Kept on `Z80Disassembler`, being
+   Z80-only by content: the NEX region dialog, the Next firmware viewer, the ROM-annotation decoders and
+   the static memory dump of files and ROMs (their CPU follows the file; Commodore ROMs come with their
+   annotations).
 7. Conditions vocabulary; breakpoints panel; history/profile/reverse readers and UI.
 8. Multi-CPU addressing (§4), proven on a two-CPU bare machine (two cores on one RAM, test-only).
 9. Equivalence, budgets (wasm-core-debug D14) and determinism on the bare cores.

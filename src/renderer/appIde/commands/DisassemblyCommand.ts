@@ -16,7 +16,7 @@ import {
 import { OutputPaneBuffer } from "../ToolArea/OutputPaneBuffer";
 import { CommandArgumentInfo } from "@renderer/abstractions/IdeCommandInfo";
 import { MemorySection } from "../disassemblers/common-types";
-import { Z80Disassembler } from "../disassemblers/z80-disassembler/z80-disassembler";
+import { cpuKindOf, createDisassembler } from "../disassemblers/createDisassembler";
 import { MemorySectionType } from "@abstractions/MemorySection";
 import { t } from "@common/i18n/i18n";
 
@@ -99,7 +99,9 @@ export class DisassemblyCommand extends IdeCommandBase<DisassemblyCommandArgs> {
 
     // --- Disassemble the specified memory segments
     const decimalMode = args["-d"];
-    const disassembler = new Z80Disassembler(memSections, memory, partitions, {
+    const machineId = context.store.getState().emulatorState?.machineId;
+    const disassembler = createDisassembler(cpuKindOf(machineId), memSections, memory, partitions, {
+      // --- As the command always listed: the Next's extended set on every Z80 machine
       allowExtendedSet: true,
       decimalMode,
       operandLabelResolver: symbols.operandResolver(slots)

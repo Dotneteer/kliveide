@@ -20,7 +20,8 @@ import {
   setMemoryHeatModeAction
 } from "@common/state/actions";
 import { hasMachineFeature } from "@common/features/advancedDebugging";
-import { MF_PROFILE, MF_Z80, MI_ZXNEXT } from "@common/machines/constants";
+import { MF_PROFILE } from "@common/machines/constants";
+import { cpuKindOf } from "@renderer/appIde/disassemblers/createDisassembler";
 import { machineRegistry } from "@common/machines/machine-registry";
 import type { ProfileView } from "@common/profile/profileTypes";
 import { buildHeatSteps, heatTooltip, HEAT_MODES, type HeatMode } from "@renderer/features/coverage/heatModel";
@@ -105,8 +106,6 @@ const BankedMemoryPanel = ({ document }: DocumentProps) => {
 
   const machineState = useSelector((s) => s.emulatorState?.machineState);
   const machineId = useSelector((s) => s.emulatorState.machineId);
-  const machineInfo = machineRegistry.find((m) => m.machineId === machineId);
-  const isZ80 = !!machineInfo?.features?.[MF_Z80];
   const machineSetup = useMemoryMachineSetup(machineId, emuApi);
   const { set: partitionSet, partitions } = usePartitionInfo(emuApi);
   const allowRefresh = useRef(true);
@@ -846,7 +845,6 @@ const BankedMemoryPanel = ({ document }: DocumentProps) => {
   const cursorLabel = cursorCpu !== undefined || !isFullView ? labelAt(cursor) : undefined;
   const wordAtCursor = (memory[cursor] ?? 0) | ((memory[cursor + 1] ?? 0) << 8);
   const wordLabel = symbols.empty || !isFullView ? undefined : symbols.labelAt(wordAtCursor, slotPartitions)?.name;
-  const z80n = machineId === MI_ZXNEXT;
 
   const goToText = useCallback(
     (text: string): string | undefined => {
@@ -1243,8 +1241,7 @@ const BankedMemoryPanel = ({ document }: DocumentProps) => {
             changed={!!baseline && baseline.length === memory.length && baseline[cursor] !== memory[cursor]}
             selection={selection}
             heat={heatSteps ? heatTooltipOf(cursor) : undefined}
-            z80={isZ80}
-            z80n={z80n}
+            cpu={cpuKindOf(machineId)}
             charSet={memoryCharacterInfo.characterSet}
             partitionLabelOf={partitionLabelOf}
             readOnlyReason={readOnlyReason(cursor)}

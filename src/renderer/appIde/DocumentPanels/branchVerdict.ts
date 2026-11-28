@@ -116,7 +116,13 @@ export type BranchVerdict = {
   tstates: number;
 };
 
-/** Tests one condition code against the F register. */
+/** The 6502 P register's flags the branches test */
+const M6502_N = 0x80;
+const M6502_V = 0x40;
+const M6502_Z = 0x02;
+const M6502_C = 0x01;
+
+/** Tests one condition code against the flags register (the Z80's F, the 6502's P). */
 function testCondition(condition: DisassemblyBranchCondition, f: number): boolean {
   switch (condition) {
     case "nz":
@@ -135,6 +141,23 @@ function testCondition(condition: DisassemblyBranchCondition, f: number): boolea
       return (f & FlagsSetMask.S) === 0;
     case "m":
       return (f & FlagsSetMask.S) !== 0;
+    // --- The 6502's branches read its P register: N=$80, V=$40, Z=$02, C=$01
+    case "ne":
+      return (f & M6502_Z) === 0;
+    case "eq":
+      return (f & M6502_Z) !== 0;
+    case "cc":
+      return (f & M6502_C) === 0;
+    case "cs":
+      return (f & M6502_C) !== 0;
+    case "pl":
+      return (f & M6502_N) === 0;
+    case "mi":
+      return (f & M6502_N) !== 0;
+    case "vc":
+      return (f & M6502_V) === 0;
+    case "vs":
+      return (f & M6502_V) !== 0;
   }
 }
 
@@ -153,6 +176,18 @@ function describeCondition(condition: DisassemblyBranchCondition, f: number): st
     case "p":
     case "m":
       return `S=${(f & FlagsSetMask.S) !== 0 ? 1 : 0}`;
+    case "ne":
+    case "eq":
+      return `Z=${(f & M6502_Z) !== 0 ? 1 : 0}`;
+    case "cc":
+    case "cs":
+      return `C=${(f & M6502_C) !== 0 ? 1 : 0}`;
+    case "pl":
+    case "mi":
+      return `N=${(f & M6502_N) !== 0 ? 1 : 0}`;
+    case "vc":
+    case "vs":
+      return `V=${(f & M6502_V) !== 0 ? 1 : 0}`;
   }
 }
 

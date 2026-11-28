@@ -148,6 +148,8 @@ export const MF_ULA = "ula";
 export const MF_PSG = "psg";
 export const MF_BLINK = "blink";
 export const MF_Z80 = "z80Cpu";
+/** The machine's first CPU is a 6502 (derived from `MachineInfo.cpus`, as `MF_Z80` is) */
+export const MF_M6502 = "m6502Cpu";
 export const MF_ALLOW_CLOCK_MULTIPLIER = "allowClockMultiplier";
 export const MF_ALLOW_SCAN_LINES = "allowScanLines";
 /**

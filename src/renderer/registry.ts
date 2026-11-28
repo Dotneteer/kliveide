@@ -97,6 +97,7 @@ import { UnitTestsBadge } from "./appIde/SideBarPanels/UnitTestsBadge";
 import { TestingCommands } from "./appIde/SideBarPanels/TestingCommands";
 import { WatchBadge } from "./appIde/SideBarPanels/WatchBadge";
 import { Z80CpuPanel } from "./appIde/SideBarPanels/Z80CpuPanel";
+import { M6502CpuPanel } from "./appIde/SideBarPanels/M6502CpuPanel";
 import { ExplorerPanel } from "@renderer/features/explorer/ExplorerPanel";
 import { OpenEditorsPanel } from "@renderer/features/openEditors/OpenEditorsPanel";
 import { OpenEditorsBadge } from "@renderer/features/openEditors/OpenEditorsBadge";
@@ -131,6 +132,7 @@ import {
   MF_PSG,
   MF_ULA,
   MF_Z80,
+  MF_M6502,
   MI_ENTERPRISE,
   MI_SAM_COUPE,
   MI_TVC,
@@ -290,6 +292,14 @@ export const sideBarPanelRegistry: SideBarPanelInfo[] = [
     renderer: Z80CpuPanel,
     expandedOnInit: true,
     requireFeature: [MF_Z80]
+  },
+  {
+    id: "m6502CpuPanel",
+    title: "6502 CPU",
+    hostActivity: ACTIVITY_DEBUG_ID,
+    renderer: M6502CpuPanel,
+    expandedOnInit: true,
+    requireFeature: [MF_M6502]
   },
   withTexts({
     id: "callStackPanel",

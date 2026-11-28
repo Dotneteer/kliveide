@@ -30,7 +30,7 @@ import classnames from "classnames";
 import { TooltipFactory, useTooltipRef } from "@renderer/controls/Tooltip";
 import { useAppServices } from "@renderer/appIde/services/AppServicesProvider";
 import { MemorySection } from "../disassemblers/common-types";
-import { Z80Disassembler } from "../disassemblers/z80-disassembler/z80-disassembler";
+import { cpuKindOf, createDisassembler } from "../disassemblers/createDisassembler";
 import { MemorySectionType } from "@abstractions/MemorySection";
 import { DataRow, EmptyState, SectionHeader } from "@renderer/controls/data";
 import { Icon } from "@renderer/controls/Icon";
@@ -558,7 +558,8 @@ export const BreakpointsPanel = () => {
       }
       if (bpInfo.address !== undefined) {
         const bpAddr = getBpAddress(bpInfo);
-        const disass = new Z80Disassembler(
+        const disass = createDisassembler(
+          cpuKindOf(machineId),
           [new MemorySection(bpAddr, bpAddr, MemorySectionType.Disassemble)],
           mem,
           undefined,

@@ -244,6 +244,58 @@
   "@panels.side.cpu.tStatesSinceStart": {
     "context": "Tooltip of the CPU panel's TSP value: clock cycles counted since the machine last resumed from a pause. 'T-States' is the Z80 clock-cycle term."
   },
+  "panels.side.m6502Cpu.flag.negative": "Negative",
+  "@panels.side.m6502Cpu.flag.negative": {
+    "context": "Tooltip of the 6502 CPU panel's N flag (bit 7 of P): the negative flag. The letter itself stays."
+  },
+  "panels.side.m6502Cpu.flag.overflow": "Overflow",
+  "@panels.side.m6502Cpu.flag.overflow": {
+    "context": "Tooltip of the 6502 CPU panel's V flag (bit 6 of P): the overflow flag. The letter itself stays."
+  },
+  "panels.side.m6502Cpu.flag.unused": "Bit 5 (always 1)",
+  "@panels.side.m6502Cpu.flag.unused": {
+    "context": "Tooltip of the 6502 CPU panel's '-' flag: bit 5 of the P register, which has no function and always reads 1."
+  },
+  "panels.side.m6502Cpu.flag.break": "Break (exists only in a byte that BRK or PHP pushes)",
+  "@panels.side.m6502Cpu.flag.break": {
+    "context": "Tooltip of the 6502 CPU panel's B flag: bit 4 of P is not stored in the register; it is set only in the copy of P that BRK or PHP pushes to the stack, so it always shows 0 here."
+  },
+  "panels.side.m6502Cpu.flag.decimal": "Decimal mode",
+  "@panels.side.m6502Cpu.flag.decimal": {
+    "context": "Tooltip of the 6502 CPU panel's D flag: when set, ADC and SBC work in binary-coded decimal."
+  },
+  "panels.side.m6502Cpu.flag.interruptDisable": "Interrupt disable",
+  "@panels.side.m6502Cpu.flag.interruptDisable": {
+    "context": "Tooltip of the 6502 CPU panel's I flag: when set, the CPU ignores IRQ (not NMI)."
+  },
+  "panels.side.m6502Cpu.jammed": "Jammed: the CPU executed a JAM opcode and stopped; only a reset releases it",
+  "@panels.side.m6502Cpu.jammed": {
+    "context": "Tooltip of the 6502 CPU panel's JAM flag. 'JAM' names a 6502 opcode group and stays as it is."
+  },
+  "panels.side.m6502Cpu.irqLine": "The IRQ line is asserted",
+  "@panels.side.m6502Cpu.irqLine": {
+    "context": "Tooltip of the 6502 CPU panel's IRQ flag: the maskable interrupt input, as the machine's chips drive it. 'IRQ' stays."
+  },
+  "panels.side.m6502Cpu.nmiLine": "The NMI line is asserted",
+  "@panels.side.m6502Cpu.nmiLine": {
+    "context": "Tooltip of the 6502 CPU panel's NMI flag: the non-maskable interrupt input. 'NMI' stays."
+  },
+  "panels.side.m6502Cpu.portDirection": "Processor port direction ($00): a 1 bit is an output",
+  "@panels.side.m6502Cpu.portDirection": {
+    "context": "Tooltip of the 6502 CPU panel's DDR value: the 6510/8502/7501 processor port's data direction register at address $00."
+  },
+  "panels.side.m6502Cpu.portData": "Processor port data ($01)",
+  "@panels.side.m6502Cpu.portData": {
+    "context": "Tooltip of the 6502 CPU panel's PRT value: the processor port's output latch at address $01 (on a C64 it banks the ROMs in and out)."
+  },
+  "panels.side.m6502Cpu.stackPointer": "Stack pointer: the stack is at $0100 + S",
+  "@panels.side.m6502Cpu.stackPointer": {
+    "context": "Tooltip of the 6502 CPU panel's S register: the 8-bit stack pointer; the stack lives in memory page 1."
+  },
+  "panels.side.m6502Cpu.cyclesSinceStart": "Cycles since last start after pause",
+  "@panels.side.m6502Cpu.cyclesSinceStart": {
+    "context": "Tooltip of the 6502 CPU panel's CSP value: CPU clock cycles counted since the machine last resumed from a pause."
+  },
   "panels.side.ula.frameClock": "Frame clock",
   "@panels.side.ula.frameClock": {
     "context": "Tooltip of the ULA & I/O panel's FCL value: the clock cycle within the current screen frame."
