@@ -9,6 +9,8 @@ the NMOS 6502 and its relatives, the 6510, 8500, 8502 and 7501. A machine transl
 | `m6502.h` | The instance (pins, registers, decoder state, interrupts, port, config) and the API |
 | `m6502.c` | The tick, interrupts, RDY, SO, the processor port, the ALU (decimal mode included) |
 | `m6502-ops.gen.c` | The per-cycle decoder, **generated** by `dev/scripts/m6502-gen.cjs`; never edit it |
+| `m6502-cpu-exports.c` | Registers and debugger state under a core's prefix (the twin of `z80-cpu-exports.c`); its export list is `dev/scripts/m6502-cpu-exports.cjs` |
+| `m6502-condition.h` | The 6502's registers for the shared condition evaluator (`z80-condition.c`) |
 
 ## The bus contract
 
@@ -50,6 +52,24 @@ sampled cycle. A taken branch that stays in its page shifts the pipelines back o
 last cycle). The vector is chosen when its fetch starts, so an NMI detected in the first four cycles of
 BRK or IRQ hijacks it. The fetch right after any BRK/interrupt sequence polls nothing.
 
+## Debugging support (`dev/plans/commodore/CPU_NEUTRAL_DEBUGGING.md` §2)
+
+- **Pins for the debugger.** `sync` marks an opcode fetch, `code` any instruction-byte read (opcode,
+  operand, BRK's padding), `dummy` a dummy access. A machine's **access log** (`M6502AccessLog`, kept
+  outside the CPU and listed volatile) records data accesses only, in the Z80 log's entry format
+  (address, value << 16, `M6502_ACCESS_WRITE`): no instruction bytes, no dummy accesses, no held reads.
+- **The shadow call stack** lives in the instance (machine state, saved with it): JSR pushes a frame
+  returning past it, BRK/IRQ/NMI a frame returning to the pushed PC; every instruction's end drops the
+  frames S has left (RTS, RTI, a dropped return, TXS), so a host reading at a boundary sees it current.
+  64 frames; when full, the oldest goes. Step-out reads the top frame; the interrupt depth counts IRQ/NMI
+  frames. A stack that wraps past $00 is not followed.
+- **The in-core debug loop** is the Z80's `z80-debug-loop.c`, with `Z80_DEBUG_LOOP_PC()`,
+  `Z80_DEBUG_LOOP_STEP()` (bus cycles until the next opcode fetch is pending),
+  `Z80_DEBUG_LOOP_HISTORY_STOP_NOW()` and `Z80_DEBUG_LOOP_ACCESS_HIT()` defined by the core. The bare
+  machine is the example (`test/harness/m6502/m6502-bare.c`).
+- **Conditions** run on the shared bytecode VM; the 6502's registers are ids 64-69 (A, X, Y, S, P, PC),
+  a flag test reads P, and the time is the cycle count.
+
 ## Variants and configuration
 
 | Variant | Port | Floating bits (fade, cycles) | NMI |
@@ -87,6 +107,8 @@ $EE/$EE; a C64 machine sets VICE's game-compatible $EF/$EE.
 - `dormann.test.ts`: Klaus Dormann's functional test (GPL-3, fetched, never committed), decimal mode on.
   **Passed on 2026-11-28.**
 - `decimal.test.ts`: ADC and SBC in decimal mode for every input, against Bruce Clark's published rules.
+- `m6502-debug.test.ts`: the shadow stack, the exports, the in-core debug loop stopping exactly where
+  single steps do (execution, access and extra stops, frame ends, conditions decided in the core).
 - `m6502-behaviour.test.ts`: what single-instruction tests cannot see: IRQ/NMI timing, hijacking, RDY,
   SO, JAM, RESET, the ports, SHx under RDY, the magic constants.
 - `npm run benchmark:m6502`: 231 M cycles/s measured on 2026-11-28 (target: above 50 M).

@@ -197,26 +197,26 @@ function steps(mnemonic, mode) {
     case "acc":
       return ["RDD(c->pc);", `${ACCUMULATOR[mnemonic]} FETCH();`];
     case "imm":
-      return ["RD(c->pc++);", `${READ[mnemonic]} FETCH();`];
+      return ["RDC(c->pc++);", `${READ[mnemonic]} FETCH();`];
     case "zp":
-      return ["RD(c->pc++);", ...access(mnemonic, kindOf(mnemonic), "c->ea = D;")];
+      return ["RDC(c->pc++);", ...access(mnemonic, kindOf(mnemonic), "c->ea = D;")];
     case "zpx":
     case "zpy": {
       const index = mode === "zpx" ? "c->x" : "c->y";
       return [
-        "RD(c->pc++);",
+        "RDC(c->pc++);",
         "c->ea = D; RDD(c->ea);",
         ...access(mnemonic, kindOf(mnemonic), `c->ea = (uint8_t)(c->ea + ${index});`)
       ];
     }
     case "abs":
-      return ["RD(c->pc++);", "c->ea = D; RD(c->pc++);", ...access(mnemonic, kindOf(mnemonic), "c->ea |= (uint16_t)(D << 8);")];
+      return ["RDC(c->pc++);", "c->ea = D; RDC(c->pc++);", ...access(mnemonic, kindOf(mnemonic), "c->ea |= (uint16_t)(D << 8);")];
     case "abx":
     case "aby":
-      return ["RD(c->pc++);", "c->ea = D; RD(c->pc++);", ...indexed(mnemonic, kindOf(mnemonic), mode === "abx" ? "c->x" : "c->y", "")];
+      return ["RDC(c->pc++);", "c->ea = D; RDC(c->pc++);", ...indexed(mnemonic, kindOf(mnemonic), mode === "abx" ? "c->x" : "c->y", "")];
     case "izx":
       return [
-        "RD(c->pc++);",
+        "RDC(c->pc++);",
         "c->ea = D; RDD(c->ea);",
         "c->ea = (uint8_t)(c->ea + c->x); RD(c->ea);",
         "c->tmp = D; RD((uint8_t)(c->ea + 1));",
@@ -224,14 +224,14 @@ function steps(mnemonic, mode) {
       ];
     case "izy":
       return [
-        "RD(c->pc++);",
+        "RDC(c->pc++);",
         "c->ea = D; RD(c->ea);",
         "c->tmp = D; RD((uint8_t)(c->ea + 1));",
         ...indexed(mnemonic, kindOf(mnemonic), "c->y", "c->ea = c->tmp; ")
       ];
     case "rel":
       return [
-        "RD(c->pc++);",
+        "RDC(c->pc++);",
         `if (!(${BRANCH[mnemonic]})) { FETCH(); } else { c->ea = (uint16_t)(c->pc + (int8_t)D); RDD(c->pc); }`,
         // --- A taken branch that stays in its page does not poll in its last cycle: the pipelines step
         // --- back one cycle (CPU §3.3)
@@ -240,11 +240,11 @@ function steps(mnemonic, mode) {
         "c->pc = c->ea; FETCH();"
       ];
     case "jmp":
-      return ["RD(c->pc++);", "c->ea = D; RD(c->pc++);", "c->pc = (uint16_t)((D << 8) | c->ea); FETCH();"];
+      return ["RDC(c->pc++);", "c->ea = D; RDC(c->pc++);", "c->pc = (uint16_t)((D << 8) | c->ea); FETCH();"];
     case "ind":
       return [
-        "RD(c->pc++);",
-        "c->ea = D; RD(c->pc++);",
+        "RDC(c->pc++);",
+        "c->ea = D; RDC(c->pc++);",
         "c->ea |= (uint16_t)(D << 8); RD(c->ea);",
         // --- The pointer's high byte comes from the same page (CPU §2.1, the page-wrap bug)
         "c->tmp = D; RD((c->ea & 0xFF00) | ((c->ea + 1) & 0xFF));",
@@ -252,12 +252,14 @@ function steps(mnemonic, mode) {
       ];
     case "jsr":
       return [
-        "RD(c->pc++);",
+        "RDC(c->pc++);",
         `c->ea = D; RDD(${STACK});`,
         `WR(${STACK}, c->pc >> 8); c->s--;`,
         `WR(${STACK}, c->pc & 0xFF); c->s--;`,
-        "RD(c->pc);",
-        "c->pc = (uint16_t)((D << 8) | c->ea); FETCH();"
+        "RDC(c->pc);",
+        // --- The shadow call stack's frame: RTS lands one past the pushed address (CPU §9)
+        "m6502CallPush(c, M6502_FRAME_JSR, (uint16_t)(c->pc + 1), (uint8_t)(c->s + 2)); " +
+          "c->pc = (uint16_t)((D << 8) | c->ea); FETCH();"
       ];
     case "rts":
       return [
@@ -289,14 +291,17 @@ function steps(mnemonic, mode) {
       // --- BRK, IRQ, NMI and RESET share the sequence (CPU §3.2); the vector is chosen when its fetch
       // --- starts, so an NMI detected in the first four cycles hijacks it (CPU §3.4)
       return [
-        "RD(c->pc); if (!c->brkFlags) c->pc++;",
+        "RDC(c->pc); if (!c->brkFlags) c->pc++;",
         `if (c->brkFlags & M6502_BRK_RESET) RDD(${STACK}); else WR(${STACK}, c->pc >> 8); c->s--;`,
         `if (c->brkFlags & M6502_BRK_RESET) RDD(${STACK}); else WR(${STACK}, c->pc & 0xFF); c->s--;`,
         `if (c->brkFlags & M6502_BRK_RESET) RDD(${STACK}); ` +
           `else WR(${STACK}, c->p | M6502_FU | ((c->brkFlags & (M6502_BRK_IRQ | M6502_BRK_NMI)) ? 0 : M6502_FB)); c->s--;`,
         "if (c->brkFlags & M6502_BRK_RESET) c->ea = 0xFFFC; " +
           "else if ((c->brkFlags & M6502_BRK_NMI) || (c->nmiPip & ~1u)) { c->ea = 0xFFFA; c->nmiPip = 0; } " +
-          "else c->ea = 0xFFFE; c->p |= M6502_FI; RD(c->ea);",
+          "else c->ea = 0xFFFE; c->p |= M6502_FI; RD(c->ea); " +
+          // --- The shadow call stack's frame (a reset clears the stack instead)
+          "if (!(c->brkFlags & M6502_BRK_RESET)) m6502CallPush(c, c->ea == 0xFFFA ? M6502_FRAME_NMI : " +
+          "(c->brkFlags & M6502_BRK_IRQ) ? M6502_FRAME_IRQ : M6502_FRAME_BRK, c->pc, (uint8_t)(c->s + 3));",
         "c->tmp = D; RD(c->ea + 1);",
         "c->pc = (uint16_t)((D << 8) | c->tmp); c->brkFlags = 0; c->noPoll = 1; FETCH();"
       ];

@@ -161,9 +161,13 @@ core adds it back. What was removed:
   (`npx electron-vite build --config build/electron.vite.config.ts`), `doc:build` + `doc:check`.
 
 ## 7. Commit order (Phase 2)
-1. Debug-loop CPU macros (Z80 defaults; byte-identical).
+1. Debug-loop CPU macros (Z80 defaults; byte-identical). **Done 2026-11-28.**
 2. `m6502-cpu-exports.c`, conditions range, history and profile twins on the bare machine; contract
-   checker mode.
+   checker mode. **Done 2026-11-28 except three parts, moved:** the shadow stack, the exports, the access
+   log, the debug loop and the condition registers are on the bare machine and tested; the **history and
+   profile twins** move to step 7, with the readers that decode them (a record format without its reader
+   would be untested); the **contract checker mode** moves to Phase 3, with the first production 6502
+   core it checks.
 3. `cpus` descriptor and derived `MF_Z80`.
 4. `IAnyCpu` split; `WasmMachineBase`; Z80 hosts moved onto it (one commit per family if needed).
 5. `M6502WasmMachineBase`; the bare machine as a test-only host.

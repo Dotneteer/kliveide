@@ -77,6 +77,12 @@ void m6502BareSetMagic(uint32_t ane, uint32_t lxa) {
   bareCpu.lxaMagic = (uint8_t)lxa;
 }
 
+/* --- The debug run's bus record (volatile debugging state) */
+static M6502AccessLog bareAccessLog;
+static uint8_t bareCapture;
+
+void m6502BareSetCapture(uint32_t on) { bareCapture = (uint8_t)(on != 0); }
+
 static inline void bareServe(void) {
   M6502 *c = &bareCpu;
   uint8_t port = c->hasPort && c->addr < 2;
@@ -86,6 +92,8 @@ static inline void bareServe(void) {
     if (port) m6502PortWrite(c, c->addr, c->data);
     bareMemory[c->addr] = c->data;
   }
+  /* Data accesses only, as the Z80's log: no instruction bytes, no dummy accesses, no held reads */
+  if (bareCapture && !c->dummy && !c->code && !(c->rdy && c->rw)) m6502AccessLogRecord(&bareAccessLog, c->addr, c->data, !c->rw);
   if (logEnabled && logCount < LOG_CAPACITY) {
     logAddress[logCount] = c->addr;
     logData[logCount] = c->data;
@@ -120,3 +128,62 @@ uint32_t m6502BareRunToTrap(double maxCycles) {
   }
   return 0;
 }
+
+/* ------------------------------------------------------------------------------------------------
+ * The debugger's side (`dev/plans/commodore/CPU_NEUTRAL_DEBUGGING.md` §2): the 6502's exports, the
+ * shared in-core debug loop and the shared condition evaluator, on the bare machine
+ * ---------------------------------------------------------------------------------------------- */
+
+/* A "frame" of the bare machine, so the debug loop has a frame end to return at */
+#define BARE_FRAME_CYCLES 20000u
+
+static uint8_t m6502BareFrameCompleted;
+static uint64_t bareFrameEnd = BARE_FRAME_CYCLES;
+
+uint32_t m6502BareGetFrameCompleted(void) { return m6502BareFrameCompleted; }
+
+/*
+ * Runs one instruction: bus cycles until the next opcode fetch is pending (a jammed CPU: one cycle). The
+ * access log then holds the instruction's data accesses (while capturing).
+ */
+void m6502BareExecuteInstruction(void) {
+  m6502BareFrameCompleted = 0;
+  bareAccessLog.count = 0;
+  do {
+    bareServe();
+    m6502Tick(&bareCpu);
+    if (bareCpu.cycles >= bareFrameEnd) {
+      bareFrameEnd += BARE_FRAME_CYCLES;
+      m6502BareFrameCompleted = 1;
+    }
+  } while (!bareCpu.sync && !bareCpu.jammed);
+}
+
+#define M6502_EXPORT_PREFIX m6502Bare
+#define M6502_EXPORT_CPU (&bareCpu)
+#define M6502_EXPORT_ACCESS_LOG (&bareAccessLog)
+#include "../../../src/emu/m6502/wasm/m6502-cpu-exports.c"
+
+/* The access-breakpoint test of the last instruction, from the 6502 access log */
+static inline uint32_t bareAccessHit(const uint16_t *flags, uint32_t accessMask) {
+  const uint32_t count = bareAccessLog.count < M6502_ACCESS_LOG_CAPACITY ? bareAccessLog.count : M6502_ACCESS_LOG_CAPACITY;
+  for (uint32_t i = 0u; i < count; i++) {
+    const uint32_t entry = bareAccessLog.entries[i];
+    const uint32_t bit = (entry & M6502_ACCESS_WRITE) != 0u ? 0x10u : 0x08u;
+    if ((flags[entry & 0xffffu] & bit & accessMask) != 0u) return 1u;
+  }
+  return 0u;
+}
+
+#define Z80_DEBUG_LOOP_PREFIX m6502Bare
+#define Z80_DEBUG_LOOP_PC() (bareCpu.pc)
+#define Z80_DEBUG_LOOP_STEP() m6502BareExecuteInstruction()
+#define Z80_DEBUG_LOOP_HISTORY_STOP_NOW() 0u
+#define Z80_DEBUG_LOOP_FRAME_COMPLETED m6502BareFrameCompleted
+#define Z80_DEBUG_LOOP_ACCESS_HIT(accessMask) bareAccessHit(m6502BareBreakpointFlags, accessMask)
+#include "../../../src/emu/z80/wasm/z80-debug-loop.c"
+
+#define M6502_CONDITION_CPU (&bareCpu)
+#define COND_PEEK(address) bareMemory[(address) & 0xffffu]
+#include "../../../src/emu/m6502/wasm/m6502-condition.h"
+#include "../../../src/emu/z80/wasm/z80-condition.c"

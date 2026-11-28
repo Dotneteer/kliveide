@@ -10,6 +10,9 @@ const { dirname, resolve } = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { acquireWasmBuildLock } = require("./wasm-build-lock.cjs");
 const { REPO_ROOT } = require("./repo-root.cjs");
+const { m6502CpuExports } = require("./m6502-cpu-exports.cjs");
+const { debugLoopExports } = require("./z80-cpu-exports.cjs");
+const { Z80_CONDITION_EXPORTS } = require("./z80-condition-exports.cjs");
 
 const root = REPO_ROOT;
 const source = resolve(root, "test/harness/m6502/m6502-bare.c");
@@ -17,7 +20,11 @@ const sources = [
   source,
   resolve(root, "src/emu/m6502/wasm/m6502.h"),
   resolve(root, "src/emu/m6502/wasm/m6502.c"),
-  resolve(root, "src/emu/m6502/wasm/m6502-ops.gen.c")
+  resolve(root, "src/emu/m6502/wasm/m6502-ops.gen.c"),
+  resolve(root, "src/emu/m6502/wasm/m6502-cpu-exports.c"),
+  resolve(root, "src/emu/m6502/wasm/m6502-condition.h"),
+  resolve(root, "src/emu/z80/wasm/z80-debug-loop.c"),
+  resolve(root, "src/emu/z80/wasm/z80-condition.c")
 ];
 const output = resolve(root, "src/emu/m6502/wasm/dist/m6502-bare.wasm");
 
@@ -53,7 +60,13 @@ const EXPORTS = [
   "m6502BareSetPortIn",
   "m6502BareSetMagic",
   "m6502BareRun",
-  "m6502BareRunToTrap"
+  "m6502BareRunToTrap",
+  "m6502BareSetCapture",
+  "m6502BareGetFrameCompleted",
+  "m6502BareExecuteInstruction",
+  ...m6502CpuExports("m6502Bare", { accessLog: true }),
+  ...debugLoopExports("m6502Bare"),
+  ...Z80_CONDITION_EXPORTS
 ];
 
 function isCurrent(outputPath) {

@@ -39,6 +39,19 @@
 #define M6502_BRK_NMI 0x02
 #define M6502_BRK_RESET 0x04
 
+/* --- The shadow call stack (CPU_6502_CORE.md §2.3): what a frame was entered by */
+#define M6502_FRAME_JSR 1
+#define M6502_FRAME_BRK 2
+#define M6502_FRAME_IRQ 3
+#define M6502_FRAME_NMI 4
+#define M6502_CALL_STACK_DEPTH 64
+
+typedef struct M6502Frame {
+  uint16_t returnAddress; /* where the frame's RTS/RTI lands */
+  uint8_t sBefore;        /* S before the call pushed anything: the frame ends when S is back there */
+  uint8_t kind;           /* M6502_FRAME_* */
+} M6502Frame;
+
 typedef struct M6502 {
   /* --- Output pins: the request the machine serves before the next tick */
   uint16_t addr;
@@ -46,6 +59,7 @@ typedef struct M6502 {
   uint8_t rw;    /* 1 = read, 0 = write */
   uint8_t sync;  /* 1 = this read is an opcode fetch */
   uint8_t dummy; /* 1 = a dummy access of the addressing mode, or an RMW's first (old-value) write */
+  uint8_t code;  /* 1 = this read fetches an instruction byte (the opcode, an operand, BRK's padding) */
 
   /* --- Input pins, 1 = asserted (the line is low); the machine sets them before a tick */
   uint8_t rdy; /* the halt request (BA): stops the CPU on read cycles only (CPU §4.1) */
@@ -96,7 +110,39 @@ typedef struct M6502 {
   /* --- Debugging and time */
   uint16_t opStart; /* the address of the instruction being executed (the last SYNC's PC) */
   uint64_t cycles;  /* ticks since init, halted ones included */
+
+  /* --- The shadow call stack: pushed by JSR, BRK, IRQ and NMI, popped at an instruction boundary once
+     --- S is back at or above a frame's `sBefore` (RTS, RTI, PLA/PLA, TXS). Machine state: saved with
+     --- the CPU (trap T2) */
+  M6502Frame callStack[M6502_CALL_STACK_DEPTH];
+  uint8_t callDepth;
 } M6502;
+
+/* --- The per-instruction data-access log of a debug run (CPU_NEUTRAL_DEBUGGING.md §2.1): the machine's
+   --- bus function records each non-dummy access while capturing (README, CQ3). Debugging state, so a
+   --- machine keeps it outside the CPU and lists it volatile (trap T9). An entry has the Z80 log's format,
+   --- so the hosts read both alike: the address, the value << 16, and M6502_ACCESS_WRITE for a write. */
+#define M6502_ACCESS_LOG_CAPACITY 16u
+#define M6502_ACCESS_WRITE 0x01000000u
+
+typedef struct M6502AccessLog {
+  uint32_t entries[M6502_ACCESS_LOG_CAPACITY];
+  uint32_t count;
+  uint32_t overflows;
+} M6502AccessLog;
+
+static inline void m6502AccessLogRecord(M6502AccessLog *log, uint16_t address, uint8_t value, uint8_t isWrite) {
+  if (log->count < M6502_ACCESS_LOG_CAPACITY) {
+    log->entries[log->count++] = (uint32_t)address | ((uint32_t)value << 16) | (isWrite ? M6502_ACCESS_WRITE : 0u);
+  } else {
+    log->overflows++;
+  }
+}
+
+/* The frame a step-out returns from: its return address, 0xFFFFFFFF when nothing was called */
+uint32_t m6502StepOutAddress(const M6502 *c);
+/* Interrupt handlers (IRQ, NMI) running now */
+uint32_t m6502InterruptDepth(const M6502 *c);
 
 void m6502Init(M6502 *c, uint8_t variant);
 void m6502Reset(M6502 *c);
