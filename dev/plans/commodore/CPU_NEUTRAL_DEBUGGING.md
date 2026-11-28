@@ -168,7 +168,7 @@ core adds it back. What was removed:
    profile twins** move to step 7, with the readers that decode them (a record format without its reader
    would be untested); the **contract checker mode** moves to Phase 3, with the first production 6502
    core it checks.
-3. `cpus` descriptor and derived `MF_Z80`.
+3. `cpus` descriptor and derived `MF_Z80`. **Done 2026-11-28** (`machineCpus()`; the Next is `z80n`).
 4. `IAnyCpu` split; `WasmMachineBase`; Z80 hosts moved onto it (one commit per family if needed).
 5. `M6502WasmMachineBase`; the bare machine as a test-only host.
 6. `CpuState` discriminant, the 6502 panel, the disassembler and `createDisassembler`.
