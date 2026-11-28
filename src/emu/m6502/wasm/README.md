@@ -103,7 +103,7 @@ $EE/$EE; a C64 machine sets VICE's game-compatible $EF/$EE.
 
 - `harte-sample.test.ts`: 16 of Tom Harte's cases per opcode (MIT, committed with its notice), every bus
   cycle checked. `harte-full.test.ts` (slow tier) runs all 2.56 million when they are fetched
-  (`npm run cbm-tests:fetch -- harte`). **On 2026-11-28 every one of them passed**, bus cycles included.
+  (`npm run cbm-tests:fetch -- harte`). **On 2026-11-28 every one of them passed**, bus cycles included, and again after the shadow call stack and the `code` pin (Phase 2, step 2).
 - `dormann.test.ts`: Klaus Dormann's functional test (GPL-3, fetched, never committed), decimal mode on.
   **Passed on 2026-11-28.**
 - `decimal.test.ts`: ADC and SBC in decimal mode for every input, against Bruce Clark's published rules.
