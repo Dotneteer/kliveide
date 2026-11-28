@@ -83,7 +83,6 @@ export abstract class Zx8081WasmHost extends Z80MachineBase {
     this.hardware = resolveZx8081Hardware(machineId, { ...modelInfo?.config, ...config });
     this.baseClockFrequency = ZX8081_BASE_CLOCK_FREQUENCY;
     this.clockMultiplier = 1;
-    this.delayedAddressBus = false;
   }
 
   /** The ZX81 ULA (NMI generator, 207-T lines) */
@@ -97,11 +96,6 @@ export abstract class Zx8081WasmHost extends Z80MachineBase {
    */
   get hasZx81Rom(): boolean {
     return this.hardware.romZx81;
-  }
-
-  /** The emulated core raises its own interrupts; the TypeScript frame runner never runs this CPU */
-  protected shouldRaiseInterrupt(): boolean {
-    return false;
   }
 
   /**

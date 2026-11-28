@@ -874,11 +874,6 @@ export class ZxSpectrum128WasmV2Machine
     this.importWasmV2BusAccess(runtime);
   }
 
-  override delayAddressBusAccess(address: number): void {
-    this.requireWasmV2Runtime().exports.sp128DelayAddressBusAccess(address & 0xffff);
-    this.syncFrameCountersFromWasmV2(this.requireWasmV2Runtime());
-  }
-
   override doReadPort(address: number): number {
     const runtime = this.requireWasmV2Runtime();
     this.syncKeyboardToWasmV2(runtime);
@@ -887,21 +882,11 @@ export class ZxSpectrum128WasmV2Machine
     return value;
   }
 
-  override delayPortRead(address: number): void {
-    this.requireWasmV2Runtime().exports.sp128DelayPortRead(address & 0xffff);
-    this.syncFrameCountersFromWasmV2(this.requireWasmV2Runtime());
-  }
-
   override doWritePort(address: number, value: number): void {
     const runtime = this.requireWasmV2Runtime();
     runtime.exports.sp128WritePort(address & 0xffff, value & 0xff);
     this.syncPagingStateFromWasmV2(runtime);
     this.importWasmV2BusAccess(runtime);
-  }
-
-  override delayPortWrite(address: number): void {
-    this.requireWasmV2Runtime().exports.sp128DelayPortWrite(address & 0xffff);
-    this.syncFrameCountersFromWasmV2(this.requireWasmV2Runtime());
   }
 
   override setTacts(value: number): void {

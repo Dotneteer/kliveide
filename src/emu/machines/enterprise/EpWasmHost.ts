@@ -69,12 +69,6 @@ export abstract class EpWasmHost extends Z80MachineBase {
     this.hardware = resolveEpHardware({ ...modelInfo?.config, ...config });
     this.baseClockFrequency = EP_CLOCK;
     this.clockMultiplier = 1;
-    this.delayedAddressBus = false;
-  }
-
-  /** The core raises the interrupt itself (DAVE's latches), never the TypeScript runner */
-  protected shouldRaiseInterrupt(): boolean {
-    return false;
   }
 
   /**

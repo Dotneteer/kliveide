@@ -78,7 +78,6 @@ export abstract class ZxSpectrumP3eWasmHost extends ZxSpectrumBase {
     super(mergeZxSpectrumP3eConfig(model, config));
     this.baseClockFrequency = 3_546_900;
     this.clockMultiplier = 1;
-    this.delayedAddressBus = true;
     this.keyboardDevice = new KeyboardDevice(this);
     this.screenDevice = new CommonScreenDevice(this, CommonScreenDevice.ZxSpectrumP3EScreenConfiguration);
     this.beeperDevice = new SpectrumBeeperDevice(this);

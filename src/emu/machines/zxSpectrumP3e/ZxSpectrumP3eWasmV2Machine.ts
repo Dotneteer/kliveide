@@ -739,9 +739,6 @@ export class ZxSpectrumP3eWasmV2Machine
     this.importWasmV2BusAccess(runtime);
   }
 
-  /** The gate array contends only MREQ cycles: an internal cycle never waits (Sinclair Wiki, "Contended memory") */
-  override delayAddressBusAccess(_address: number): void {}
-
   override doReadPort(address: number): number {
     const runtime = this.requireWasmV2Runtime();
     this.syncKeyboardToWasmV2(runtime);
@@ -750,23 +747,11 @@ export class ZxSpectrumP3eWasmV2Machine
     return value;
   }
 
-  override delayPortRead(address: number): void {
-    const runtime = this.requireWasmV2Runtime();
-    runtime.exports.spp3eDelayPortRead(address & 0xffff);
-    this.syncFrameCountersFromWasmV2(runtime);
-  }
-
   override doWritePort(address: number, value: number): void {
     const runtime = this.requireWasmV2Runtime();
     runtime.exports.spp3eWritePort(address & 0xffff, value & 0xff);
     this.syncPagingStateFromWasmV2(runtime);
     this.importWasmV2BusAccess(runtime);
-  }
-
-  override delayPortWrite(address: number): void {
-    const runtime = this.requireWasmV2Runtime();
-    runtime.exports.spp3eDelayPortWrite(address & 0xffff);
-    this.syncFrameCountersFromWasmV2(runtime);
   }
 
   override setTacts(value: number): void {

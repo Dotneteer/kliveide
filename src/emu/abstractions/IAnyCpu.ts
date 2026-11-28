@@ -206,29 +206,11 @@ export interface IAnyCpu {
   doReadMemory(address: number): number;
 
   /**
-   * This function implements the memory read delay of the CPU.
-   * @param address Memory address to read
-   */
-  delayMemoryRead(address: number): void;
-
-  /**
    * Write the given byte to the specified memory address.
    * @param address 16-bit memory address
    * @param value Byte to write into the memory
    */
   doWriteMemory(address: number, value: number): void;
-
-  /**
-   * This function implements the memory write delay of the CPU.
-   * @param address Memory address to write
-   */
-  delayMemoryWrite(address: number): void;
-
-  /**
-   * This function handles address-based memory read contention.
-   * @param address Address to use for contention delay calculation
-   */
-  delayAddressBusAccess(address: number): void;
 
   /**
    * This function reads a byte (8-bit) from an I/O port using the provided 16-bit address.
@@ -239,12 +221,6 @@ export interface IAnyCpu {
   doReadPort(address: number): number;
 
   /**
-   * This function implements the I/O port read delay of the CPU.
-   * @param address 16-bit port address
-   */
-  delayPortRead(address: number): void;
-
-  /**
    * This function writes a byte (8-bit) to the 16-bit I/O port address provided in the first argument.
    * @param address 16-bit port address to write
    * @param value The value to write to the specified port
@@ -252,29 +228,6 @@ export interface IAnyCpu {
    * I/O port write operation.
    */
   doWritePort(address: number, value: number): void;
-
-  /**
-   * This function implements the I/O port write delay of the CPU.
-   * @param address 16-bit port address
-   * Normally, it is exactly 4 T-states; however, it may be higher in particular hardware. If you do not set your
-   * action, the Z80 CPU will use its default 4-T-state delay. If you use custom delay, take care that you increment
-   * the CPU tacts at least with 4 T-states!
-   */
-  delayPortWrite(address: number): void;
-
-  /**
-   * Optional method that can be invoked before the tact counter is implemented.
-   * @returns
-   */
-  beforeTactIncremented?: () => void;
-
-  /**
-   * Every time the CPU clock is incremented with a single T-state, this function is executed.
-   * @param increment The tact increment value
-   * With this function, you can emulate hardware activities running simultaneously with the CPU. For example,
-   * rendering the screen or sound,  handling peripheral devices, and so on.
-   */
-  onTactIncremented?: (increment?: number) => void;
 
   /**
    * Indicates if the CPU is currently snoozed
@@ -290,11 +243,6 @@ export interface IAnyCpu {
    * Puts the CPU into snoozed state
    */
   snoozeCpu(): void;
-
-  /**
-   * Define what to do when CPU is snoozed. You should increment the tacts emulating the snoozing.
-   */
-  onSnooze(): void;
 
   /**
    * We need this flag to implement the step-over debugger function that continues the execution and stops when the

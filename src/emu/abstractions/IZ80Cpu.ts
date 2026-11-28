@@ -203,10 +203,4 @@ export interface IZ80Cpu extends IAnyCpu {
    */
   allowExtendedInstructions: boolean;
 
-  /**
-   * This method increments the current CPU tacts by N.
-   * @param n Number of tact increments
-   */
-  tactPlusN(n: number): void;
-
 }

@@ -57,12 +57,6 @@ export abstract class SamWasmHost extends Z80MachineBase {
     this.hardware = resolveSamHardware({ ...modelInfo?.config, ...config });
     this.baseClockFrequency = SAM_CLOCK;
     this.clockMultiplier = 1;
-    this.delayedAddressBus = false;
-  }
-
-  /** The core raises the interrupt itself (the ASIC's STATUS pulses), never the TypeScript runner */
-  protected shouldRaiseInterrupt(): boolean {
-    return false;
   }
 
   /**

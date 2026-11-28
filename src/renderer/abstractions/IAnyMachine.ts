@@ -449,12 +449,6 @@ export interface IAnyMachine extends IAnyCpu, IMachineEventHandler {
   get sysVars(): SysVar[];
 
   /**
-   * The machine's execution loop calls this method to check if it can change the clock multiplier.
-   * @returns True, if the clock multiplier can be changed; otherwise, false.
-   */
-  allowCpuClockChange(): boolean;
-
-  /**
    * The machine's execution loop calls this method when it is about to initialize a new frame.
    * @param clockMultiplierChanged Indicates if the clock multiplier has been changed since the execution of the
    * previous frame.
@@ -495,28 +489,10 @@ export interface IAnyMachine extends IAnyCpu, IMachineEventHandler {
   injectCodeToRun(codeToInject: CodeToInject): number;
 
   /**
-   * The machine frame loop invokes this method before executing a CPU instruction.
-   */
-  beforeInstructionExecuted(): void;
-
-  /**
-   * The machine frame loop invokes this method after executing a CPU instruction.
-   */
-  afterInstructionExecuted(): void;
-
-  /**
    * Optional diagnostics hook invoked after a complete CPU instruction.
    * @param pcBefore PC value captured immediately before instruction execution.
    */
   traceInstructionExecuted?(pcBefore: number): void;
-
-  /**
-   * This method tests if the CPU reached the specified termination point.
-   * @returns True, if the execution has reached the termination point; otherwise, false.
-   *
-   * By default, this method checks if the PC equals the execution context's TerminationPoint value.
-   */
-  testTerminationPoint(): boolean;
 
   /**
    * Gets the current frame command

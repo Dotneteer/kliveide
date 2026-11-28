@@ -788,14 +788,6 @@ export class Z80Cpu implements IZ80Cpu {
   }
 
   /**
-   * Define what to do when CPU is snoozed. You should increment the tacts emulating the snoozing.
-   */
-  onSnooze(): void {
-    // --- Emulate 4 NOPs
-    this.tactPlusN(16);
-  }
-
-  /**
    * Checks if the next instruction to be executed is a call instruction or not
    * @return 0, if the next instruction is not a call; otherwise the length of the call instruction
    */
@@ -838,42 +830,12 @@ export class Z80Cpu implements IZ80Cpu {
   }
 
   /**
-   * This function implements the memory read delay of the CPU.
-   * @param _address Memory address to read
-   * Normally, it is exactly 3 T-states; however, it may be higher in particular hardware. If you do not set your
-   * action, the Z80 CPU will use its default 3-T-state delay. If you use custom delay, take care that you increment
-   * the CPU tacts at least with 3 T-states!
-   */
-  delayMemoryRead(_address: number): void {
-    this.tactPlusN(3);
-  }
-
-  /**
    * Write the given byte to the specified memory address.
    * @param _address 16-bit memory address
    * @param _value Byte to write into the memory
    * Note: the default implementation does not write the memory
    */
   doWriteMemory(_address: number, _value: number): void {
-    // --- Override this method in derived classes
-  }
-
-  /**
-   * This function implements the memory write delay of the CPU.
-   * @param _address Memory address to write
-   * Normally, it is exactly 3 T-states; however, it may be higher in particular hardware. If you do not set your
-   * action, the Z80 CPU will use its default 3-T-state delay. If you use custom delay, take care that you increment
-   * the CPU tacts at least with 3 T-states!
-   */
-  delayMemoryWrite(_address: number): void {
-    this.tactPlusN(3);
-  }
-
-  /**
-   * This function handles address-based memory read contention.
-   * @param _address Address to use for contention delay calculation
-   */
-  delayAddressBusAccess(_address: number): void {
     // --- Override this method in derived classes
   }
 
@@ -889,17 +851,6 @@ export class Z80Cpu implements IZ80Cpu {
   }
 
   /**
-   * This function implements the I/O port read delay of the CPU.
-   * @param _address 16-bit port address
-   * Normally, it is exactly 4 T-states; however, it may be higher in particular hardware. If you do not set your
-   * action, the Z80 CPU will use its default 4-T-state delay. If you use custom delay, take care that you increment
-   * the CPU tacts at least with 4 T-states!
-   */
-  delayPortRead(_address: number): void {
-    this.tactPlusN(4);
-  }
-
-  /**
    * This function writes a byte (8-bit) to the 16-bit I/O port address provided in the first argument.
    * @param _address 16-bit port address to write
    * @param _value The value to write to the specified port
@@ -910,49 +861,7 @@ export class Z80Cpu implements IZ80Cpu {
     // --- Override this method in derived classes
   }
 
-  /**
-   * This function implements the I/O port write delay of the CPU.
-   * @param _address 16-bit port address
-   * Normally, it is exactly 4 T-states; however, it may be higher in particular hardware. If you do not set your
-   * action, the Z80 CPU will use its default 4-T-state delay. If you use custom delay, take care that you increment
-   * the CPU tacts at least with 4 T-states!
-   */
-  delayPortWrite(_address: number): void {
-    this.tactPlusN(4);
-  }
-
-  /**
-   * Every time the CPU clock is incremented with a single T-state, this function is executed.
-   * With this function, you can emulate hardware activities running simultaneously with the CPU. For example,
-   * rendering the screen or sound,  handling peripheral devices, and so on.
-   */
-  onTactIncremented(): void {
-    // --- Override this method in derived classes
-  }
-
   // ----------------------------------------------------------------------------------------------------------------
   // Z80 clock methods
-
-  /**
-   * This flag indicates whether the Z80 CPU works in hardware with ULA-controlled memory contention between the
-   * CPU and other components.
-   */
-  delayedAddressBus: boolean;
-
-  /**
-   * This method increments the current CPU tacts by N.
-   * @param n Number of tact increments
-   */
-  tactPlusN(n: number): void {
-    this.tacts += n;
-    this.frameTacts += n;
-    if (this.frameTacts >= this.tactsInCurrentFrame) {
-      this.frames++;
-      this.frameTacts -= this.tactsInCurrentFrame;
-      this.frameCompleted = true;
-    }
-    this.currentFrameTact = Math.floor(this.frameTacts / this.clockMultiplier);
-    this.onTactIncremented();
-  }
 
 }

@@ -67,7 +67,6 @@ export abstract class ZxNextWasmHost extends Z80MachineBase {
     this.profile = nextProfileOf(modelInfo?.modelId);
     this.baseClockFrequency = 3_500_000;
     this.clockMultiplier = 1;
-    this.delayedAddressBus = true;
   }
 
   /**
@@ -154,13 +153,6 @@ export abstract class ZxNextWasmHost extends Z80MachineBase {
    */
   onInitNewFrame(_clockMultiplierChanged: boolean): void {
     this.lastRenderedFrameTact = 0;
-  }
-
-  /**
-   * The emulated core raises its own interrupts; the TypeScript frame runner never runs this CPU.
-   */
-  protected shouldRaiseInterrupt(): boolean {
-    return false;
   }
 
   // ==========================================================================================

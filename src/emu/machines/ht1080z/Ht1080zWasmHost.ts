@@ -77,12 +77,6 @@ export abstract class Ht1080zWasmHost extends Z80MachineBase {
     this.hardware = resolveHt1080zHardware({ ...modelInfo?.config, ...config });
     this.baseClockFrequency = this.hardware.clockFrequency;
     this.clockMultiplier = 1;
-    this.delayedAddressBus = false;
-  }
-
-  /** The bare machine has no interrupt source; the core runs the CPU, never the TypeScript runner */
-  protected shouldRaiseInterrupt(): boolean {
-    return false;
   }
 
   /**

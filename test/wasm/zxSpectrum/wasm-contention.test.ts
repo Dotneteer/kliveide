@@ -249,12 +249,8 @@ function expectAddressDelay(
   expectedDelay: number
 ): void {
   prepCpuContention(machine);
-  if (prefix === "sp128") {
-    machine.delayAddressBusAccess(address);
-  } else {
-    callWasmExport(machine, `${prefix}DelayAddressBusAccess`)(address & 0xffff);
-    machine.getCpuState();
-  }
+  callWasmExport(machine, `${prefix}DelayAddressBusAccess`)(address & 0xffff);
+  machine.getCpuState();
   expect(machine.getContentionDelayTotalForTest(), `${prefix} ${address.toString(16)}`).toBe(expectedDelay);
 }
 

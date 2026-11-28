@@ -62,12 +62,6 @@ export abstract class TvcWasmHost extends Z80MachineBase {
     this.hardware = resolveTvcHardware({ ...modelInfo?.config, ...config });
     this.baseClockFrequency = 3_125_000;
     this.clockMultiplier = 1;
-    this.delayedAddressBus = false;
-  }
-
-  /** The core raises the interrupt itself (the CRTC cursor and the sound timer), never the TypeScript runner */
-  protected shouldRaiseInterrupt(): boolean {
-    return false;
   }
 
   /**

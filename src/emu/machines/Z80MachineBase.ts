@@ -610,52 +610,11 @@ export abstract class Z80MachineBase extends Z80Cpu implements IZ80Machine {
   }
 
   /**
-   * This method tests if the CPU reached the specified termination point.
-   * @returns True, if the execution has reached the termination point; otherwise, false.
-   *
-   * By default, this method checks if the PC equals the execution context's TerminationPoint value.
-   */
-  testTerminationPoint(): boolean {
-    return (
-      this.executionContext.frameTerminationMode === FrameTerminationMode.UntilExecutionPoint &&
-      this.pc === this.executionContext.terminationPoint
-    );
-  }
-
-  /**
-   * The machine's execution loop calls this method to check if it can change the clock multiplier.
-   * @returns True, if the clock multiplier can be changed; otherwise, false.
-   */
-  allowCpuClockChange(): boolean {
-    return true;
-  }
-
-  /**
    * The machine's execution loop calls this method when it is about to initialize a new frame.
    * @param _clockMultiplierChanged Indicates if the clock multiplier has been changed since the execution of the
    * previous frame.
    */
   onInitNewFrame(_clockMultiplierChanged: boolean): void {
-    // --- Override this method in derived classes.
-  }
-
-  /**
-   * Tests if the machine should raise a Z80 maskable interrupt
-   */
-  protected abstract shouldRaiseInterrupt(): boolean;
-
-  /**
-   * The machine frame loop invokes this method before executing a CPU instruction.
-   */
-  beforeInstructionExecuted(): void {
-    // --- Set the interrupt signal, if required so
-    this.sigINT = this.shouldRaiseInterrupt();
-  }
-
-  /**
-   * The machine frame loop invokes this method after executing a CPU instruction.
-   */
-  afterInstructionExecuted(): void {
     // --- Override this method in derived classes.
   }
 
