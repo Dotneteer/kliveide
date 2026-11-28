@@ -365,7 +365,7 @@ export function shouldStopAtWasmBreakpoint(
   });
 }
 
-/** The bus record the memory/I/O breakpoint test reads (the `Z80Cpu` fields every host mirrors) */
+/** The bus record the memory/I/O breakpoint test reads (the `MachineCpuState`/`Z80MachineBase` fields every host mirrors) */
 export interface WasmBusRecord {
   readonly lastMemoryReads: ArrayLike<number>;
   readonly lastMemoryReadsCount: number;

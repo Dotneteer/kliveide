@@ -100,7 +100,7 @@ export abstract class Zx8081WasmHost extends Z80MachineBase {
 
   /**
    * The reset button, and the end of every power-on (`hardReset` resets too). The frame length is set
-   * here: `Z80Cpu.hardReset` leaves it at 1,000,000 tacts, and the controller paces the UI by it, so a
+   * here: `MachineCpuState.hardReset` leaves it at 1,000,000 tacts, and the controller paces the UI by it, so a
    * machine left with it ran at a fifteenth of its speed and showed a white screen while the ROM was
    * still testing its RAM.
    */

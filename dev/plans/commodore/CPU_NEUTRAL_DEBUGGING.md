@@ -170,6 +170,12 @@ core adds it back. What was removed:
    core it checks.
 3. `cpus` descriptor and derived `MF_Z80`. **Done 2026-11-28** (`machineCpus()`; the Next is `z80n`).
 4. `IAnyCpu` split; `WasmMachineBase`; Z80 hosts moved onto it (one commit per family if needed).
+   **Done 2026-11-28**, after the TypeScript interpreter was removed: (4a) the hooks only its frame loop
+   called went; (4b) `MachineCpuState` (clock, frames, step-out, last memory accesses, reset) →
+   `WasmMachineBase` (everything a host shares) → `Z80MachineBase` (the Z80 register file, signals,
+   ports, snooze, CPU state, call stack). `Z80Cpu` is gone. `IAnyCpu` is CPU-neutral; ports, snooze and
+   `retExecuted` are `IZ80Cpu`'s (`awakeCpu` stays as an optional neutral member). A mixin was rejected:
+   `composite` emits declarations, which forbid private members in exported class expressions.
 5. `M6502WasmMachineBase`; the bare machine as a test-only host.
 6. `CpuState` discriminant, the 6502 panel, the disassembler and `createDisassembler`.
 7. Conditions vocabulary; breakpoints panel; history/profile/reverse readers and UI.

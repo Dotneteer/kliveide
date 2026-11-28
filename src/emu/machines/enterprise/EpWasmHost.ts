@@ -73,7 +73,7 @@ export abstract class EpWasmHost extends Z80MachineBase {
 
   /**
    * The reset button, and the end of every power-on (`hardReset` resets too). The frame length is set
-   * here: `Z80Cpu.hardReset` leaves it at 1,000,000 tacts, and the controller paces the UI by it.
+   * here: `MachineCpuState.hardReset` leaves it at 1,000,000 tacts, and the controller paces the UI by it.
    */
   reset(): void {
     super.reset();

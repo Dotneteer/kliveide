@@ -373,7 +373,7 @@ export class ZxSpectrumP3eWasmV2Machine
     this.wasmV2Runtime?.exports.spp3eSetCpuSp(super.sp);
   }
 
-  // --- The 8-bit halves: `Z80Cpu` writes them into its own register views, which the core never
+  // --- The 8-bit halves: `Z80MachineBase` writes them into its own register views, which the core never
   // --- sees; the register editor (`setRegisterValue`) sets them one by one. They go through the pairs.
 
   override get a(): number {
@@ -1542,10 +1542,8 @@ export class ZxSpectrumP3eWasmV2Machine
   /**
    * Records where a step-out should land, reading the core's shadow stack.
    *
-   * The inherited implementation walks a stack that `Z80Cpu` pushes on every CALL and RST — code
-   * that never runs here, because the CPU executes inside the WASM core. It therefore always
-   * produced -1, so `stepOutAddress === pc` could never be true and step-out had nothing to stop
-   * on. The core keeps the equivalent stack now; this reads the top of it.
+   * The inherited implementation (`MachineCpuState`) knows no stack and answers -1; the core keeps
+   * the shadow stack, and this reads the top of it.
    *
    * `0xffffffff` is the core's "nothing has been called" sentinel, mapped back to the -1 the rest
    * of the debugger expects.

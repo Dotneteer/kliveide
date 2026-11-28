@@ -169,26 +169,6 @@ export interface IAnyCpu {
   lastMemoryWriteValues?: ArrayLike<number>;
 
   /**
-   * The port address of the last I/O read operation
-   */
-  lastIoReadPort: number;
-
-  /**
-   * The last value read from the I/O port
-   */
-  lastIoReadValue: number;
-
-  /**
-   * The port address of the last I/O write operation
-   */
-  lastIoWritePort: number;
-
-  /**
-   * The last value written to the I/O port
-   */
-  lastIoWriteValue: number;
-
-  /**
    * Executes a hard reset as if the machine and the CPU had just been turned on.
    */
   hardReset(): void | Promise<void>;
@@ -213,47 +193,13 @@ export interface IAnyCpu {
   doWriteMemory(address: number, value: number): void;
 
   /**
-   * This function reads a byte (8-bit) from an I/O port using the provided 16-bit address.
-   * @param address 16-bit port address to read
-   * When placing the CPU into an emulated environment, you must provide a concrete function that emulates the
-   * I/O port read operation.
-   */
-  doReadPort(address: number): number;
-
-  /**
-   * This function writes a byte (8-bit) to the 16-bit I/O port address provided in the first argument.
-   * @param address 16-bit port address to write
-   * @param value The value to write to the specified port
-   * When placing the CPU into an emulated environment, you must provide a concrete function that emulates the
-   * I/O port write operation.
-   */
-  doWritePort(address: number, value: number): void;
-
-  /**
-   * Indicates if the CPU is currently snoozed
-   */
-  isCpuSnoozed(): boolean;
-
-  /**
-   * Awakes the CPU from the snoozed state
-   */
-  awakeCpu(): void;
-
-  /**
-   * Puts the CPU into snoozed state
-   */
-  snoozeCpu(): void;
-
-  /**
-   * We need this flag to implement the step-over debugger function that continues the execution and stops when the
-   * current subroutine returns to its caller. The debugger will observe the change of this flag and manage its
-   * internal tracking of the call stack accordingly.
-   */
-  retExecuted: boolean;
-
-  /**
    * Checks if the next instruction to be executed is a call instruction or not
    * @return 0, if the next instruction is not a call; otherwise the length of the call instruction
    */
   getCallInstructionLength(): number;
+
+  /**
+   * Wakes a CPU that sleeps until an event (the Z88's snoozed Z80); absent on a CPU that cannot sleep
+   */
+  awakeCpu?(): void;
 }

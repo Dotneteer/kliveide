@@ -60,7 +60,7 @@ export abstract class SamWasmHost extends Z80MachineBase {
   }
 
   /**
-   * The reset button, and the end of every power-on. The frame length is set here: `Z80Cpu.hardReset`
+   * The reset button, and the end of every power-on. The frame length is set here: `MachineCpuState.hardReset`
    * leaves it at 1,000,000 tacts, and the controller paces the UI by it.
    */
   reset(): void {

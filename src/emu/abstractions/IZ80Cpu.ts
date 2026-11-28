@@ -151,16 +151,6 @@ export interface IZ80Cpu extends IAnyCpu {
   sigINT: boolean;
 
   /**
-   * The state of the NMI signal (true: active, false: passive)
-   */
-  sigNMI: boolean;
-
-  /**
-   * The state of the RST signal (true: active, false: passive)
-   */
-  sigRST: boolean;
-
-  /**
    * The current maskable interrupt mode (0, 1, or 2)
    */
   interruptMode: number;
@@ -193,14 +183,49 @@ export interface IZ80Cpu extends IAnyCpu {
   retExecuted: boolean;
 
   /**
-   * We need this flag to detect RETN instruction execution for ZX Spectrum Next DivMMC handling.
+   * The port address of the last I/O read operation
    */
-  retnExecuted: boolean;
+  lastIoReadPort: number;
 
   /**
-   * This flag is reserved for future extension. The ZX Spectrum Next computer uses additional Z80 instructions.
-   * This flag indicates if those are allowed.
+   * The last value read from the I/O port
    */
-  allowExtendedInstructions: boolean;
+  lastIoReadValue: number;
 
+  /**
+   * The port address of the last I/O write operation
+   */
+  lastIoWritePort: number;
+
+  /**
+   * The last value written to the I/O port
+   */
+  lastIoWriteValue: number;
+
+  /**
+   * This function reads a byte (8-bit) from an I/O port using the provided 16-bit address.
+   * @param address 16-bit port address to read
+   * When placing the CPU into an emulated environment, you must provide a concrete function that emulates the
+   * I/O port read operation.
+   */
+  doReadPort(address: number): number;
+
+  /**
+   * This function writes a byte (8-bit) to the 16-bit I/O port address provided in the first argument.
+   * @param address 16-bit port address to write
+   * @param value The value to write to the specified port
+   * When placing the CPU into an emulated environment, you must provide a concrete function that emulates the
+   * I/O port write operation.
+   */
+  doWritePort(address: number, value: number): void;
+
+  /**
+   * Indicates if the CPU is currently snoozed
+   */
+  isCpuSnoozed(): boolean;
+
+  /**
+   * Puts the CPU into snoozed state
+   */
+  snoozeCpu(): void;
 }

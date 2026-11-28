@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { Z80Cpu } from "@emu/z80/Z80Cpu";
+import { Z80MachineBase } from "@emu/machines/Z80MachineBase";
+
+/*
+ * The Z80 register file lives in `Z80MachineBase` since the TypeScript interpreter (`Z80Cpu`) was removed;
+ * the guard is unchanged. The base is abstract only to TypeScript: these tests touch nothing abstract, so a
+ * plain constructor type is enough to instantiate it.
+ */
+const Z80Cpu = Z80MachineBase as unknown as new () => Z80MachineBase;
 
 /**
  * `iff1`, `iff2` and `interruptMode` must stay overridable by a subclass.
