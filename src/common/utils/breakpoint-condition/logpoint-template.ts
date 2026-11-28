@@ -114,9 +114,6 @@ export function compileLogTemplate(
 ): CompileLogTemplateResult {
   const warnings: ConditionDiagnostic[] = [];
   try {
-    if (env.isZ80 === false) {
-      throw new ConditionSyntaxError(t("debug.logTemplate.z80Only"), 0, text.length);
-    }
     const groupMatch = GROUP_PATTERN.exec(text);
     const group = groupMatch ? groupMatch[1].toUpperCase() : DEFAULT_LOG_GROUP;
     const bodyStart = groupMatch ? groupMatch[0].length : 0;
@@ -335,7 +332,8 @@ function compilePlaceholder(
 }
 
 const EIGHT_BIT = new Set<ConditionRegister>([
-  "A", "F", "B", "C", "D", "E", "H", "L", "I", "R", "XH", "XL", "YH", "YL"
+  "A", "F", "B", "C", "D", "E", "H", "L", "I", "R", "XH", "XL", "YH", "YL",
+  "6502.A", "6502.X", "6502.Y", "6502.S", "6502.P"
 ]);
 
 /**

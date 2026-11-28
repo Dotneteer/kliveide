@@ -1317,3 +1317,16 @@ describe("Sprite breakpoints - the form", () => {
     expect(validateBreakpointForm(spriteForm({ condition: "ADDR == 5" }), nextRegEnv()).condition).toBeDefined();
   });
 });
+
+describe("I/O breakpoints on a CPU without ports (`dev/plans/commodore/CPU_NEUTRAL_DEBUGGING.md` §3.3)", () => {
+  it("refuses the I/O kinds when the CPU has no ports, and allows the others", () => {
+    const env = anEnv({ supportsIoBreakpoints: false });
+    expect(validateBreakpointForm(aForm({ kind: "ioRead", address: "$FE" }), env).form).toContain("no I/O ports");
+    expect(validateBreakpointForm(aForm({ kind: "ioWrite", address: "$FE" }), env).form).toContain("no I/O ports");
+    expect(validateBreakpointForm(aForm({ kind: "memWrite", address: "$D020" }), env)).toEqual({});
+  });
+
+  it("allows them when the flag is absent (a Z80 machine)", () => {
+    expect(validateBreakpointForm(aForm({ kind: "ioRead", address: "$FE" }), anEnv()).form).toBeUndefined();
+  });
+});

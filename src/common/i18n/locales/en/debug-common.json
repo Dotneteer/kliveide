@@ -606,10 +606,6 @@
       "prefix": "the bank or partition prefix, e.g. 05:"
     }
   },
-  "debug.condition.z80Only": "Breakpoint conditions are supported on Z80 machines only",
-  "@debug.condition.z80Only": {
-    "context": "Error of the breakpoint condition compiler (bp-set -if, the breakpoint dialog, logpoint placeholders, ASSERTION comments); shown with the column it refers to. Operators, function names, number syntax and quoted code are syntax: keep them."
-  },
   "debug.condition.tooDeep": "The condition is nested too deeply",
   "@debug.condition.tooDeep": {
     "context": "Error of the breakpoint condition compiler (bp-set -if, the breakpoint dialog, logpoint placeholders, ASSERTION comments); shown with the column it refers to. Operators, function names, number syntax and quoted code are syntax: keep them."
@@ -732,10 +728,6 @@
       "value": "the constant",
       "range": "the valid range"
     }
-  },
-  "debug.logTemplate.z80Only": "Logpoints are supported on Z80 machines only",
-  "@debug.logTemplate.z80Only": {
-    "context": "Error of the logpoint message-template compiler (bp-set -log, the breakpoint dialog, LOGPOINT comments)."
   },
   "debug.logTemplate.unterminatedPlaceholder": "Unterminated placeholder: ''{open}'' has no ''{close}''",
   "@debug.logTemplate.unterminatedPlaceholder": {

@@ -995,6 +995,10 @@
   "@commands.bp.bankOffsetIo": {
     "context": "Validation error of the 'bp-set' IDE command (shown before the command runs). Option names and syntax are not translated."
   },
+  "commands.bp.ioNoPorts": "This machine's CPU has no I/O ports: watch the chip's memory address with -r or -w instead",
+  "@commands.bp.ioNoPorts": {
+    "context": "Validation error of the 'bp-set' IDE command when -i or -o is used on a 6502 machine, whose chips are memory-mapped. Option names are not translated."
+  },
   "commands.bp.len.accessOnly": "You can use the -len option only with -r or -w",
   "@commands.bp.len.accessOnly": {
     "context": "Validation error of the 'bp-set' IDE command (shown before the command runs). Option names and syntax are not translated."

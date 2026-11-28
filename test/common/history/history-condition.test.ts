@@ -11,7 +11,7 @@ import { evaluateHistoryCondition } from "@common/history/historyCondition";
  * `test/wasm/condition/history-condition-differential.test.ts`; this file checks what it refuses.
  */
 
-const EXEC: ConditionEnvironment = { accessKind: "exec", isZ80: true, hasPartitions: true, parsePartitionLabel: () => 0 };
+const EXEC: ConditionEnvironment = { accessKind: "exec", cpu: "z80", hasPartitions: true, parsePartitionLabel: () => 0 };
 
 const REGS: HistoryRegisters = {
   pc: 0x8000,

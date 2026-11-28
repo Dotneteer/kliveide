@@ -1,4 +1,5 @@
 import { bankSpaceFor } from "@common/annotations/bankSpace";
+import { machineCpus } from "@common/machines/machine-registry";
 import type { ConditionEnvironment } from "./condition-types";
 
 /*
@@ -29,8 +30,8 @@ export function conditionMachineFacts(
   for (const index of indexes) byLabel.set(labels[index].toUpperCase(), index);
 
   return {
-    // --- Every machine has a Z80 today (C18); a non-Z80 CPU sets this false
-    isZ80: true,
+    // --- The register and flag names follow the machine's first CPU (CPU_NEUTRAL_DEBUGGING.md §3.3)
+    cpu: machineCpus(machineId ?? "")[0]?.kind ?? "z80",
     hasPartitions: indexes.length > 0,
     isNext,
     // --- Annotation labels are bank-local on every machine with a bank space (the plan's §4.6)

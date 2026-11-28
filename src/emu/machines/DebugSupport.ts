@@ -292,7 +292,7 @@ export class DebugSupport implements IDebugSupport {
   }
 
   /** The machine facts conditions are compiled against; `setConditionEnvironment` sets them. */
-  private conditionFacts: ConditionMachineFacts = { isZ80: true };
+  private conditionFacts: ConditionMachineFacts = { cpu: "z80" };
   /** Bumped by `setConditionEnvironment`, so compiled conditions are rebuilt for the new facts. */
   private conditionStamp = 0;
   /** The program symbols labels bind to; `setConditionSymbols` replaces them (§3.6). */

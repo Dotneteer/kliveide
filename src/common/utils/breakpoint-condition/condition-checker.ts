@@ -23,15 +23,21 @@ import { MAX_PROGRAM_WORDS, MAX_STACK_DEPTH, emitCondition, stackDepthOf } from 
  * labels, reserved names shadowing a symbol) are collected and do not reject the condition.
  */
 
-const REGISTERS: Record<string, ConditionRegister> = {
+const Z80_REGISTERS: Record<string, ConditionRegister> = {
   a: "A", f: "F", b: "B", c: "C", d: "D", e: "E", h: "H", l: "L", i: "I", r: "R",
   ixh: "XH", ixl: "XL", iyh: "YH", iyl: "YL", xh: "XH", xl: "XL", yh: "YH", yl: "YL",
   af: "AF", bc: "BC", de: "DE", hl: "HL", ix: "IX", iy: "IY", sp: "SP", pc: "PC", wz: "WZ",
   "af'": "AF'", "bc'": "BC'", "de'": "DE'", "hl'": "HL'"
 };
 
+/** The 6502 family's register names (`dev/plans/commodore/CPU_NEUTRAL_DEBUGGING.md` §3.3) */
+const M6502_REGISTERS: Record<string, ConditionRegister> = {
+  a: "6502.A", x: "6502.X", y: "6502.Y", s: "6502.S", p: "6502.P", pc: "6502.PC"
+};
+
 const EIGHT_BIT = new Set<ConditionRegister>([
-  "A", "F", "B", "C", "D", "E", "H", "L", "I", "R", "XH", "XL", "YH", "YL"
+  "A", "F", "B", "C", "D", "E", "H", "L", "I", "R", "XH", "XL", "YH", "YL",
+  "6502.A", "6502.X", "6502.Y", "6502.S", "6502.P"
 ]);
 
 /*
@@ -53,8 +59,13 @@ const PALETTE_NAMES: Record<string, CondNode> = {
 };
 
 /** Flag names and their bit in F (Q3, §3.5). */
-const FLAGS: Record<string, number> = {
+const Z80_FLAGS: Record<string, number> = {
   sf: 7, zf: 6, f5f: 5, yf: 5, hf: 4, f3f: 3, xf: 3, pvf: 2, pf: 2, vf: 2, nf: 1, cf: 0
+};
+
+/** The 6502's flag names and their bit in P (NV-BDIZC); a flag test reads P on a 6502 core */
+const M6502_FLAGS: Record<string, number> = {
+  nf: 7, vf: 6, bf: 4, df: 3, if: 2, zf: 1, cf: 0
 };
 
 /** The largest 16K bank on the ZX Spectrum Next. */
@@ -90,13 +101,6 @@ export function compileConditionWith(
 ): CompileConditionResult {
   const warnings: ConditionDiagnostic[] = [];
   try {
-    if (env.isZ80 === false) {
-      throw new ConditionSyntaxError(
-        t("debug.condition.z80Only"),
-        0,
-        text.length
-      );
-    }
     const syntax = parse(text);
     const checker = new Checker(text, env, warnings);
     const tree = checker.convert(syntax, false);
@@ -288,10 +292,13 @@ class Checker {
     if (node.quoted) return this.labelSlot(lower, node.name, node);
 
     let resolved: CondNode | undefined;
-    if (REGISTERS[lower]) {
-      resolved = { k: "reg", r: REGISTERS[lower] };
-    } else if (FLAGS[lower] !== undefined) {
-      resolved = { k: "flag", bit: FLAGS[lower] };
+    const is6502 = this.env.cpu === "m6502";
+    const registers = is6502 ? M6502_REGISTERS : Z80_REGISTERS;
+    const flags = is6502 ? M6502_FLAGS : Z80_FLAGS;
+    if (registers[lower]) {
+      resolved = { k: "reg", r: registers[lower] };
+    } else if (flags[lower] !== undefined) {
+      resolved = { k: "flag", bit: flags[lower] };
     } else if (lower === "val" || lower === "addr") {
       if (this.env.accessKind === "exec") {
         this.fail(

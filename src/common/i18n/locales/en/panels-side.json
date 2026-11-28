@@ -3138,6 +3138,10 @@
   "@panels.breakpointForm.nextRegUnsupported": {
     "context": "Validation error under a field of the breakpoint dialog. NextReg field, on a machine other than the ZX Spectrum Next. 'NextReg' is a hardware term."
   },
+  "panels.breakpointForm.ioUnsupported": "This machine's CPU has no I/O ports: use a memory read or write breakpoint on the chip's address.",
+  "@panels.breakpointForm.ioUnsupported": {
+    "context": "Error of the breakpoint dialog when an I/O breakpoint is edited on a 6502 machine, whose chips are memory-mapped."
+  },
   "panels.breakpointForm.nextRegEmpty": "Enter a Next Register number.",
   "@panels.breakpointForm.nextRegEmpty": {
     "context": "Validation error under a field of the breakpoint dialog. NextReg field left empty."

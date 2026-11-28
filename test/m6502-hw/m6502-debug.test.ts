@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { compileCondition } from "@common/utils/breakpoint-condition/condition-checker";
+import { emitCondition } from "@common/utils/breakpoint-condition/condition-bytecode";
+
 import { BareM6502, FLAG } from "../harness/m6502/bare";
 
 /*
@@ -175,5 +178,21 @@ describe("The in-core debug loop", () => {
     m.x.m6502BareExecuteUntilStop(NO_EXTRA_STOP, EXEC | CONDITION, 0);
     expect(m.registers.pc).toBe(0x0205);
     expect(m.registers.x).toBe(0x20);
+  });
+
+  it("evaluates conditions the TypeScript checker compiled for a 6502", () => {
+    const m = loaded();
+    const evaluate = (text: string) => {
+      const { compiled, errors } = compileCondition(text, { accessKind: "exec", cpu: "m6502" });
+      expect(errors).toEqual([]);
+      const program = Array.from(emitCondition(compiled!));
+      new Uint32Array(m.x.memory.buffer, m.x.condArenaPtr(), program.length).set(program);
+      new Uint32Array(m.x.memory.buffer, m.x.condSlotTablePtr(), 2).set([0, program.length]);
+      return m.x.condEvaluate(0, 0, 0);
+    };
+    m.setState({ pc: 0x1234, a: 0x12, x: 0x34, y: 0x56, s: 0xf0, p: FLAG.U | FLAG.D | FLAG.C });
+    expect(evaluate("a == $12 && x == $34 && y == $56 && s == $F0 && pc == $1234")).toBe(1);
+    expect(evaluate("df && cf && !zf && !nf")).toBe(1);
+    expect(evaluate("x == $35")).toBe(0);
   });
 });

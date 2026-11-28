@@ -281,6 +281,11 @@ export type BreakpointEnvironment = {
    */
   supportsNextRegBreakpoints?: boolean;
   /**
+   * Whether the CPU has I/O ports for `ioRead`/`ioWrite` breakpoints: false on a 6502, whose chips are
+   * memory-mapped. Absent means true. Enforced here as `bp-set` enforces it.
+   */
+  supportsIoBreakpoints?: boolean;
+  /**
    * `getBreakpointDisplayKey(bp, partitionLabels)` for every breakpoint currently set — **built with the
    * same `partitionLabels` map above**, or the duplicate check silently stops matching.
    */
@@ -922,6 +927,10 @@ export function validateBreakpointForm(
    * and no port mask, so every one of those rules would have to be suppressed for it, and a rule
    * that is skipped is one more thing to get wrong than a rule that is not reached.
    */
+  if (isIoKind(form.kind) && env.supportsIoBreakpoints === false) {
+    errors.form = t("panels.breakpointForm.ioUnsupported");
+    return errors;
+  }
   if (isNextRegKind(form.kind)) {
     if (!env.supportsNextRegBreakpoints) {
       errors.nextReg = t("panels.breakpointForm.nextRegUnsupported");

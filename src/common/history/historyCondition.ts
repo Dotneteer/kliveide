@@ -79,6 +79,8 @@ export function historyRegister(regs: HistoryRegisters, register: ConditionRegis
     case "BC'": return regs.bc_;
     case "DE'": return regs.de_;
     case "HL'": return regs.hl_;
+    // --- A Z80 record holds no 6502 register
+    default: return 0;
   }
 }
 

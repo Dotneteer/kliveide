@@ -69,6 +69,20 @@ export const CONDITION_REGISTER_IDS: readonly ConditionRegister[] = [
   "AF'", "BC'", "DE'", "HL'"
 ];
 
+/**
+ * The 6502 family's registers, ids from 64 (`COND_REG_6502_*` in `z80-condition.c`, mirrored by
+ * `src/emu/m6502/wasm/m6502-condition.h`): a second range, so the Z80's keep their numbers
+ */
+export const M6502_CONDITION_REGISTER_IDS: readonly ConditionRegister[] = [
+  "6502.A", "6502.X", "6502.Y", "6502.S", "6502.P", "6502.PC"
+];
+
+/** A register's id in the bytecode */
+export function conditionRegisterId(register: ConditionRegister): number {
+  const z80 = CONDITION_REGISTER_IDS.indexOf(register);
+  return z80 >= 0 ? z80 : 64 + M6502_CONDITION_REGISTER_IDS.indexOf(register);
+}
+
 /** The largest program a core stores for one condition (`COND_MAX_PROGRAM_WORDS`). */
 export const MAX_PROGRAM_WORDS = 1024;
 
@@ -142,7 +156,7 @@ function emitNode(node: CondNode, values: number[], words: number[]): void {
       emitConst(values[node.slot] ?? 0, words);
       return;
     case "reg":
-      words.push(CondOp.REG, CONDITION_REGISTER_IDS.indexOf(node.r));
+      words.push(CondOp.REG, conditionRegisterId(node.r));
       return;
     case "flag":
       words.push(CondOp.FLAG, node.bit);
