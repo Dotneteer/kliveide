@@ -1,8 +1,9 @@
 # Commodore 8-bit Machines on WASM Cores — Implementation Plan
 
 **Status:** Proposed on 2026-11-23 (branch `commodore-plan`). Decisions D1–D16 (§9) wait for the project
-author, except D4: the old TypeScript C64 and its ROMs were removed on 2026-11-23
-(CPU_NEUTRAL_DEBUGGING.md §6). Nothing else is implemented.
+author, except D4 (the old TypeScript C64 and its ROMs were removed on 2026-11-23,
+CPU_NEUTRAL_DEBUGGING.md §6) and D2 (decided on 2026-11-28: Klive bundles the Commodore ROMs). Nothing
+else is implemented.
 **Input:** the research pack `dev/research/commodore/` (read its `README.md` first) and the map of Klive's
 Z80 assumptions in `CPU_NEUTRAL_DEBUGGING.md` §1 of this folder.
 
@@ -71,25 +72,32 @@ src/emu/machines/commodore/
   Harte's 65x02 tests (MIT) may be committed; Dormann's tests (GPL-3), the full Harte set (~1 GB) and the
   VICE testprogs (no licence) are fetched into `.local/commodore/` and never committed.
 
-### 0.2 ROMs (decision D2)
-The research found **no grant to bundle** the Commodore ROMs (EXISTING §5, C64 §8); the owner of record,
-Amiga Corporation (Cloanto), states they may be used only under licence. Until D2 is settled, everything
-is built so that **no Commodore ROM is in the repository or the installer**:
-- ROM sets are described by a manifest (`src/common/commodore/cbmRomSets.json`: id, part number, size,
-  CRC32, SHA-1, the machines and models that use it), with hashes from the research pack (C64 §7, VIC20 §6,
-  TED §5, C128 §7, DRIVE §7).
-- The user imports ROMs once (a ROM manager dialog: a folder or files, matched by hash, copied into Klive's
-  user data); a machine whose set is incomplete opens the dialog instead of starting.
-- Developers and tests find ROMs in the git-ignored `.local/commodore/roms/` (filled by hand from the
-  developer's own copies; `npm run cbm-roms:check` reports what is missing), through one function,
-  `cbmRomFile(id)`, as tests find the Next ROMs through `nextRomFile()`.
-- **Tests that need no ROM do not use one:** the fast tier runs bare machines and a **Klive-written test
-  ROM** per machine (reset and interrupt vectors, a frame-interrupt handler, a "done" trap; Klive's own
-  6502 source assembled by Klive's assembler, like the SAM's boot loader), so CI covers the hardware
-  without Commodore code. Tests that boot the real KERNAL run where the ROMs are present (the developer's
-  machine, the manual slow workflow if the author provides them privately) and skip with a message
-  elsewhere.
-- If D2 later grants bundling, only the manifest's "bundled" flag and the installer change.
+### 0.2 ROMs (decision D2: bundled)
+**The project author decided on 2026-11-28 that Klive ships the Commodore ROMs**, as VICE does. The
+research found no grant to bundle them (EXISTING §5, C64 §8), and the owner of record, Amiga Corporation
+(Cloanto), states they may be used only under licence; the author took the decision knowing this. So:
+- The ROMs are committed in `src/public/roms/commodore/` and go into the installer: C64 (BASIC V2, the
+  KERNAL revisions the models need, the character ROM), VIC-20 (BASIC, PAL/NTSC KERNAL, character ROM),
+  C16/Plus/4 (BASIC 3.5, KERNAL, the 3-plus-1 ROMs), C128 (BASIC 7.0, KERNAL, editor, Z80 BIOS, character
+  ROMs) and the drives (1541, 1541C, 1541-II, 1571).
+- A readme beside them, `src/public/roms/commodore/cbm-roms-readme.txt` (the SAM's
+  `sam-roms-readme.txt` is the pattern), states the copyright as the ROMs carry it and that **no licence
+  is claimed**: Klive does not say it has permission it does not have. `THIRD_PARTY_NOTICES.md` points to
+  it.
+- ROM sets are described by a manifest (`src/common/commodore/cbmRomSets.json`: id, file, part number,
+  size, CRC32, SHA-1, the machines and models that use it), with hashes from the research pack (C64 §7,
+  VIC20 §6, TED §5, C128 §7, DRIVE §7). A test checks every committed image against its hashes.
+- **The images come from the author's own copies**, matched against the manifest's hashes; none is
+  copied out of another project's source tree (EXISTING §5.4).
+- Tests find ROMs through one function, `cbmRomFile(id)`, as they find the Next ROMs through
+  `nextRomFile()`; `npm run cbm-roms:check` checks the folder against the manifest. Tests that boot the
+  real KERNAL run in CI like every other machine's.
+- **Klive-written test ROMs** stay for bare-hardware tests (reset and interrupt vectors, a
+  frame-interrupt handler, a "done" trap; Klive's own 6502 source assembled by Klive's assembler, like
+  the SAM's boot loader): they isolate a chip from the KERNAL, not stand in for missing ROMs.
+- **Not bundled:** JiffyDOS and other commercial replacement ROMs (still sold) and CP/M disks. Loading a
+  user's own ROM in place of a bundled one (JiffyDOS, a national character ROM) is a follow-up (§8).
+- If the author later gets a written licence from Amiga Corporation (option A), only the readme changes.
 
 ### 0.3 Documents to read before working on this
 - `src/emu/z80/wasm/README.md` and `dev/ai/wasm-core-debug.md` (the debug loop, the volatile-state rule,
@@ -155,7 +163,7 @@ is built so that **no Commodore ROM is in the repository or the installer**:
 | Keyboard, joysticks, paddles, mouse | C64 §4; SID §5 | `c64-input.c`, host mappings |
 | Cartridges, CRT | C64 §5 | `c64-cart.c`, `CrtFile.ts` |
 | Tape, TAP | C64 §6; VIC20 §5; TED §4 | `common/wasm/cbm-tape.c`, `TapFile.ts` |
-| ROMs, hashes, rights | C64 §7–§8; EXISTING §5 | `cbmRomSets.json`, the ROM manager (§0.2) |
+| ROMs, hashes, rights | C64 §7–§8; EXISTING §5 | `cbmRomSets.json`, `src/public/roms/commodore/` (§0.2) |
 | Program formats, autostart | C64 §9; VIC20 §6–§7; TED §5; C128 §7 | `src/common/commodore/codePlacement.ts` |
 | SID | SID §1–§6 | `common/wasm/sid.c` (C64.md §6) |
 | VIA 6522 | DRIVE §2; VIC20 §4 | `common/wasm/via6522.c` |
@@ -242,7 +250,7 @@ machine. Each machine milestone (M1–M4) is shippable on its own (D14).
 
 | Phase | Content | Exit criteria |
 |---|---|---|
-| **0. Decisions and ground** | Settle D1–D16. Remove the old TypeScript C64 (D4, its own commit, every wiring point listed in CPU_NEUTRAL_DEBUGGING.md §6). `cbmRomSets.json`, `cbmRomFile()`, `npm run cbm-roms:check`. Fetch scripts for the test material into `.local/commodore/` (`npm run cbm-tests:fetch`). Settle EXISTING OQ5 (CLK headers) and OQ11 (MPL). | Decisions recorded; the old C64 gone with `build:check`, `lint:renderer`, `test:fast` and the Vite build green; ROM and test-material scripts working. |
+| **0. Decisions and ground** | Settle D1–D16. Remove the old TypeScript C64 (D4, its own commit, every wiring point listed in CPU_NEUTRAL_DEBUGGING.md §6). The bundled ROMs, their readme, `cbmRomSets.json`, `cbmRomFile()`, `npm run cbm-roms:check`. Fetch scripts for the test material into `.local/commodore/` (`npm run cbm-tests:fetch`). Settle EXISTING OQ5 (CLK headers) and OQ11 (MPL). | Decisions recorded; the old C64 gone with `build:check`, `lint:renderer`, `test:fast` and the Vite build green; ROM and test-material scripts working. |
 | **1. The 6502 core** | `m6502.c` (CPU_6502_CORE.md): all opcodes cycle by cycle, interrupts, RDY, SO, ports per variant, ANE/LXA constants, JAM. A test-only bare machine (64K RAM, the core) in `test/harness/m6502/`. | Harte's committed subset in the fast tier and the full set via `npm run test:slow` with 0 mismatches; Dormann functional and Bruce Clark decimal pass; `benchmark:m6502` > 50 M cycles/s. |
 | **2. CPU-neutral debugger** | CPU_NEUTRAL_DEBUGGING.md: the `cpu` descriptor, the 6502 debug modules (exports, history, profile, conditions), the neutral WASM machine base, the 6502 register panel and disassembler, step-over/out and the call stack for JSR/RTS/interrupts, multi-CPU addressing in the debug API. Proven on the bare machine. | `debug-loop-equivalence` covers the bare 6502; history, profile, reverse and state suites accept a 6502 core; every Z80 core byte-identical; budgets (wasm-core-debug D14) met on the bare core. |
 | **3. C64 skeleton (M1 starts)** | `c64.c` TU: the master tick, PLA and banking, CIAs, keyboard, the VIC-II's text modes on the real cycle table (no sprites yet), ROM upload, the frame loop, host, adapter, registry entry for `c64-pal` (hidden behind the dev "experimental machines" setting until M1 ships). Harness `test/harness/c64/` with `bootToBasic()`. | Boots to READY on the real ROMs; the Klive test ROM runs in CI; typing in BASIC in the running app. |
@@ -289,8 +297,15 @@ files list them: C64.md §10, DRIVE_1541.md §9, VIC20.md §7, TED_C16_PLUS4.md 
 
 ## 7. Risks
 
-- **ROMs (D2).** Without a grant, users must bring ROMs; first-run friction and CI coverage are the cost.
-  Mitigation: the Klive test ROMs (§0.2), the import dialog, and an early letter to Amiga Corporation.
+- **ROMs (D2).** Klive ships the ROMs without a licence from their owner of record, who says a licence
+  is needed. The owner could ask for them to be removed, and distributions that strip non-free content
+  (Debian does so with VICE) would not package Klive as is. Mitigation: the ROMs are separate files under
+  `src/public/roms/commodore/`, found only through the manifest, so removing them, or replacing the C64's
+  with the MEGA65 Open ROMs (option D), changes no core; a licence request to Amiga Corporation remains
+  open to the author.
+- **"Every shipped ROM is annotated."** The landing page and the competitive analysis claim this; it
+  stops being true when the Commodore ROMs ship unannotated. Either the claim is narrowed in the milestone
+  that ships the first Commodore ROM, or that ROM is annotated first (§8).
 - **The debugger refactor touches every core's host path.** Gate: byte-identical Z80 cores and the
   existing cross-core suites unchanged; the TypeScript split goes in small commits behind the existing
   tests (CPU_NEUTRAL_DEBUGGING.md §7).
@@ -313,7 +328,10 @@ files list them: C64.md §10, DRIVE_1541.md §9, VIC20.md §7, TED_C16_PLUS4.md 
 - REU 17xx and GeoRAM, freezer cartridges in full, EasyFlash writing.
 - VICE binary-monitor compatibility (VS64 and other tools debugging Klive's cores).
 - KickAssembler, ACME and 64tass integrations beside ca65; llvm-mos projects.
-- ROM annotations, if D2 ever allows shipping a ROM.
+- ROM annotations for the shipped Commodore ROMs (the C64's KERNAL and BASIC first), reverse engineered
+  under the D4 rule (`dev/ai/rom-annotations/README.md`): never from the commented disassemblies in
+  `dev/research/` or any published one.
+- Loading a user's own replacement ROM (JiffyDOS, national character ROMs) over a bundled one.
 - PET/CBM, CBM-II, C65.
 
 ---
@@ -323,20 +341,18 @@ files list them: C64.md §10, DRIVE_1541.md §9, VIC20.md §7, TED_C16_PLUS4.md 
 - **D1 — provenance** (§0.1). *Recommendation:* Klive's own code; MAME (per file, BSD-3), Clock Signal (MIT,
   after OQ5) and floooh (zlib) readable and portable in named pieces with notices; the listed traps never
   ported; GPL/MPL sources facts-only; VICE and sidplayfp as oracles.
-- **D2 — ROMs** (§0.2; EXISTING §5.7 options A–D). *Recommendation:* **C, user-supplied ROMs**, with the
-  manifest, the import dialog and Klive test ROMs for CI, **and in parallel option A**: the author asks
-  Amiga Corporation for a written licence to distribute the C64, VIC-20, C16/Plus/4, C128 and 1541/1571
-  ROMs with Klive (MIT, free of charge, unmodified). Option D (MEGA65 Open ROMs as a C64 fallback) is a
-  follow-up: it cannot drive a true 1541 and its BASIC is incomplete. Option B (bundling without
-  permission) is not recommended: unlike the SAM Coupé there is no grant to quote, and the owner says the
-  opposite.
+- **D2 — ROMs** (§0.2; EXISTING §5.7 options A–D). **Decided by the project author on 2026-11-28:
+  option B, Klive bundles the ROMs**, as VICE does: the C64, VIC-20, C16/Plus/4, C128 and 1541/1571 ROMs,
+  unmodified, with a readme that claims no licence. (The plan had recommended C, user-supplied ROMs, with
+  a licence request to Amiga Corporation, option A, in parallel; the risk is in §7.) Option D (MEGA65 Open
+  ROMs) stays a possible C64 fallback; it cannot drive a true 1541 and its BASIC is incomplete.
 - **D3 — machine IDs and models** (§3.7): four IDs, `c64`, `vic20`, `c264`, `c128`; models as chip
   profiles; drives as config. *Recommendation: yes.*
 - **D4 — remove the old TypeScript C64** (the machine, the 6510 CPU, its panels, the 6510 assembler and
   disassembler, the `.6510.asm` file type, the four C64 ROM files in `src/public/roms/`, their tests and
   docs mentions) in Phase 0, its own commit. *Recommendation: yes*: it is a second, interpreted C64 that
   the WASM core replaces, its machine ID is the one the new core takes, and `src/public/roms/c64-*.rom`
-  are Commodore ROMs in the repository today, which D2 says should not be there.
+  were Commodore ROMs with no manifest or hashes behind them; the bundled set replaces them (§0.2).
 - **D5 — the CPU core** (§3.1): cycle-stepped, instance-based, Klive's own C written from the research
   (floooh's pin-mask design as the readable reference). *Recommendation: yes.*
 - **D6 — time base** (§3.2). *Recommendation: yes.*
