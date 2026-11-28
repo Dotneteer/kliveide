@@ -40,7 +40,8 @@ import {
   MC_HT_MODEL,
   MI_TVC,
   MI_ENTERPRISE,
-  MI_SAM_COUPE
+  MI_SAM_COUPE,
+  MI_C64
 } from "./constants";
 import { MEDIA_DISK_A, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_MICRODRIVE_1, MEDIA_MICRODRIVE_2, MEDIA_TAPE } from "@common/structs/project-const";
 import { Ht1080zChars, type Ht1080zCharSetId, ht1080zCharsFor, TvcChars, EpChars, SamChars, Zx80Chars, Zx81Chars, ZxNextChars, ZxSpectrumChars } from "./char-codes";
@@ -77,6 +78,8 @@ import { HT1080Z_MODELS } from "@emu/machines/ht1080z/ht1080zMachineInfo";
 import { TVC_MODELS } from "@emu/machines/tvc/tvcMachineInfo";
 import { EP_MODELS } from "@emu/machines/enterprise/epMachineInfo";
 import { SAM_MODELS } from "@emu/machines/samcoupe/samMachineInfo";
+import { C64_MODELS } from "@emu/machines/commodore/c64/c64MachineInfo";
+import { M6502Disassembler } from "@renderer/appIde/disassemblers/m6502-disassembler/m6502-disassembler";
 import {
   EpBasicCustomDisassembler,
   EpCustomDisassembler
@@ -845,8 +848,50 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
         showScreenOption: false
       }
     }
+  },
+  {
+    // --- `dev/plans/commodore/C64.md`: the PAL C64 (COMMODORE_PLAN.md Phase 3), experimental until M1 ships
+    machineId: MI_C64,
+    displayName: "Commodore 64",
+    experimental: true,
+    // --- Plain ASCII (`char-codes.ts`) until the PETSCII set comes with Phase 7
+    charSet: SamChars,
+    features: {
+      // --- Run and Debug come with Phase 7 (IDE_INTEGRATION.md)
+      [MF_INJECT_SUPPORT]: false,
+      [MF_ALLOW_SCAN_LINES]: false
+    },
+    models: C64_MODELS,
+    cpus: [{ kind: "m6502", variant: "6510", label: "cpu", index: 0, addressSpace: "cpu" }],
+    toolInfo: {
+      [CT_DISASSEMBLER]: (
+        memorySections: MemorySection[],
+        memoryContents: Uint8Array,
+        partitionLabels?: string[],
+        options?: DisassemblyOptions
+      ) => new M6502Disassembler(memorySections, memoryContents, partitionLabels, options),
+      [CT_DISASSEMBLER_VIEW]: {
+        showRamOption: false,
+        showScreenOption: false
+      }
+    }
   }
 ]);
+
+/**
+ * The developer setting that lists the experimental machines (`MachineInfo.experimental`) in the Select
+ * Machine dialog: `set -u devTools.experimentalMachines 1`
+ */
+export const EXPERIMENTAL_MACHINES_SETTING = "devTools.experimentalMachines";
+
+/**
+ * The machines a user can pick: the experimental ones only when `showExperimental` is on
+ * @param registry The machine registry
+ * @param showExperimental The `devTools.experimentalMachines` setting
+ */
+export function selectableMachines(registry: readonly MachineInfo[], showExperimental = false): MachineInfo[] {
+  return registry.filter((machine) => showExperimental || !machine.experimental);
+}
 
 /**
  * Gets the name of the specified machine

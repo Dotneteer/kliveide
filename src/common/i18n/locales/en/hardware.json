@@ -441,5 +441,37 @@
   "hardware.midi.sam": "In and out",
   "@hardware.midi.sam": {
     "context": "Value of the MIDI row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the SAM Coupé: it has a MIDI input and a MIDI output port."
+  },
+  "hardware.rom.c64Basic": "Commodore BASIC V2",
+  "@hardware.rom.c64Basic": {
+    "context": "Role of a ROM image in the ROM row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Commodore 64, a 1982 home computer: the ROM that holds its BASIC interpreter. BASIC V2 is the product's name: keep it."
+  },
+  "hardware.rom.c64Kernal": "The KERNAL: the operating system",
+  "@hardware.rom.c64Kernal": {
+    "context": "Role of a ROM image in the ROM row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Commodore 64, a 1982 home computer: the ROM that holds its operating system, which Commodore called the KERNAL (spelled so). Keep KERNAL as is."
+  },
+  "hardware.rom.c64Chargen": "The character set",
+  "@hardware.rom.c64Chargen": {
+    "context": "Role of a ROM image in the ROM row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Commodore 64, a 1982 home computer: the ROM that holds the shapes of its screen characters."
+  },
+  "hardware.addressSpace.c64": "64K, with ROM and I/O banked over the RAM through the 6510's port",
+  "@hardware.addressSpace.c64": {
+    "context": "Value of the Address space row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Commodore 64, a 1982 home computer: all 64K is RAM, and the processor's own I/O port (the 6510's) switches the ROMs and the I/O chips over parts of it."
+  },
+  "hardware.colours.c64": "16, fixed",
+  "@hardware.colours.c64": {
+    "context": "Value of the Colours row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Commodore 64, a 1982 home computer: it has a fixed palette of 16 colours."
+  },
+  "hardware.timing.c64": "The VIC-II stops the CPU while it fetches character and sprite data",
+  "@hardware.timing.c64": {
+    "context": "Value of the timing note in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Commodore 64, a 1982 home computer: its video chip, the VIC-II, halts the processor during the cycles it needs the memory bus."
+  },
+  "hardware.keyboard.c64": "66 keys, with function keys and RESTORE",
+  "@hardware.keyboard.c64": {
+    "context": "Value of the Keyboard row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Commodore 64, a 1982 home computer: a 66-key keyboard. RESTORE is the name of a key: keep it."
+  },
+  "hardware.sound.c64": "SID 6581: three voices and a filter",
+  "@hardware.sound.c64": {
+    "context": "An item of the Sound row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Commodore 64: its sound chip, the SID 6581, with three voices and an analogue filter. SID 6581 is the chip's name: keep it."
   }
 }

@@ -12,6 +12,7 @@ import { createHt1080zMachine } from "@emu/machines/ht1080z/Ht1080zMachineFactor
 import { createTvcMachine } from "@emu/machines/tvc/TvcMachineFactory";
 import { createEpMachine } from "@emu/machines/enterprise/EpMachineFactory";
 import { createSamMachine } from "@emu/machines/samcoupe/SamMachineFactory";
+import { createC64Machine } from "@emu/machines/commodore/c64/C64MachineFactory";
 import {
   MI_SPECTRUM_128,
   MI_SPECTRUM_48,
@@ -25,7 +26,8 @@ import {
   MI_HT1080Z,
   MI_TVC,
   MI_ENTERPRISE,
-  MI_SAM_COUPE
+  MI_SAM_COUPE,
+  MI_C64
 } from "./constants";
 
 export const machineRendererRegistry: MachineUiRendererInfo[] = [
@@ -80,5 +82,9 @@ export const machineRendererRegistry: MachineUiRendererInfo[] = [
   {
     machineId: MI_SAM_COUPE,
     factory: (_, model, config, messenger) => createSamMachine(model, config, messenger)
+  },
+  {
+    machineId: MI_C64,
+    factory: (_, model, config, messenger) => createC64Machine(model, config, messenger)
   }
 ];

@@ -20,7 +20,7 @@ import {
 } from "@renderer/appIde/dialogs/newProject/NewProjectModel";
 
 import { t } from "@common/i18n/i18n";
-import { getAllMachineModels } from "@common/machines/machine-registry";
+import { getAllMachineModels, machineRegistry } from "@common/machines/machine-registry";
 import { NEXT_PROFILE_IDS } from "@emu/machines/zxNext/nextProfiles";
 
 import { aState, anEnv, rejectingValidation } from "./fakes";
@@ -35,7 +35,11 @@ describe("NewProjectModel — machine types and models", () => {
 
   it("keeps every model of the registry under its type", () => {
     const models = MACHINE_TYPES.flatMap((t) => t.models.map((m) => `${t.machineId}:${m.modelId ?? ""}`));
-    const registry = getAllMachineModels().map((m) => `${m.machineId}:${m.modelId ?? ""}`);
+    // --- Experimental machines (the C64 until M1) are not offered (`selectableMachines`)
+    const experimental = new Set(machineRegistry.filter((m) => m.experimental).map((m) => m.machineId));
+    const registry = getAllMachineModels()
+      .filter((m) => !experimental.has(m.machineId))
+      .map((m) => `${m.machineId}:${m.modelId ?? ""}`);
     expect(models.sort()).toEqual(registry.sort());
   });
 

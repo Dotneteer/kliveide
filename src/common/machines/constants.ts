@@ -18,6 +18,8 @@ export const MI_TVC = "tvc";
 export const MI_ENTERPRISE = "ep";
 /** The SAM Coupé (`dev/plans/SAM_COUPE_PLAN.md`): the 512K and the 256K as models */
 export const MI_SAM_COUPE = "sam";
+/** The Commodore 64 (`dev/plans/commodore/C64.md`); experimental until milestone M1 ships */
+export const MI_C64 = "c64";
 
 /**
  * The machines whose emulator screen can show the media strip (the tape and disk files in use),
