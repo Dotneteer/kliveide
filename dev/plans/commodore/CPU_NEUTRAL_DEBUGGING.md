@@ -195,9 +195,14 @@ core adds it back. What was removed:
 7. Conditions vocabulary; breakpoints panel; history/profile/reverse readers and UI. In three commits:
    **7a done 2026-11-28**: conditions and logpoints take the CPU from the machine's descriptor
    (`ConditionEnvironment.cpu`; the 6502's registers are ids 64-69, its flags bits of P), and I/O
-   breakpoints are refused on a CPU without ports (`bp-set`, the dialog, the form). **7b**: the 6502
-   history record in C (with the twin decisions of step 2) and its readers, flow kinds, register diff,
-   history conditions, export and reverse stepping. **7c**: the profile's 6502 call events and
+   breakpoints are refused on a CPU without ports (`bp-set`, the dialog, the form). **7b done 2026-11-28**
+   (scoped by the author): the recorder `m6502-history.c` (64-byte records, header magic "KH65", its ring
+   logic a copy of the Z80's: technical debt, kept so no Z80 core rebuilds), `decodeHistoryRecord`'s 6502
+   layout (`HistoryRecord.m6502`, `HistoryKind.Reset`), the reader's magic and `m6502HistoryExports`, 6502
+   flow kinds, `formatM6502RegisterDiff`, history conditions over 6502 registers, and the export's Changes
+   column. **Moved to Phase 7, with a 6502 machine:** reverse stepping (rewind, replay target, verify need
+   the machine's saved state), the history panel's columns and Changes column, and the export's register
+   columns (the panel's column model). **7c**: the profile's 6502 call events and
    instruction lengths.
 8. Multi-CPU addressing (§4), proven on a two-CPU bare machine (two cores on one RAM, test-only).
 9. Equivalence, budgets (wasm-core-debug D14) and determinism on the bare cores.

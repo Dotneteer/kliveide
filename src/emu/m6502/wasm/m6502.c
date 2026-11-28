@@ -348,6 +348,10 @@ void m6502Tick(M6502 *c) {
       }
     }
     c->noPoll = 0;
+#ifdef M6502_HISTORY_HOOK
+    /* The execution history (`m6502-history.c`): the registers are still those before the event */
+    M6502_HISTORY_HOOK(c);
+#endif
     if (c->brkFlags) {
       c->ir = 0;
     } else {

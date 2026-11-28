@@ -1,5 +1,5 @@
 import type { CompiledCondition, CondNode, ConditionRegister } from "@common/utils/breakpoint-condition/condition-types";
-import type { HistoryRegisters } from "./historyRecord";
+import type { HistoryRegisters, M6502HistoryRegisters } from "./historyRecord";
 
 /*
  * Breakpoint conditions evaluated against a history record (`dev/plans/LITE_STEP_BACK_PLAN.md` D11,
@@ -48,7 +48,11 @@ export function historyConditionObstacle(node: CondNode): string | undefined {
 }
 
 /** A register's value from a record */
-export function historyRegister(regs: HistoryRegisters, register: ConditionRegister): number {
+export function historyRegister(
+  regs: HistoryRegisters,
+  register: ConditionRegister,
+  m6502?: M6502HistoryRegisters
+): number {
   const hi = (w: number) => (w >> 8) & 0xff;
   const lo = (w: number) => w & 0xff;
   switch (register) {
@@ -79,7 +83,13 @@ export function historyRegister(regs: HistoryRegisters, register: ConditionRegis
     case "BC'": return regs.bc_;
     case "DE'": return regs.de_;
     case "HL'": return regs.hl_;
-    // --- A Z80 record holds no 6502 register
+    // --- A 6502 record's registers (a Z80 record has none: 0)
+    case "6502.A": return m6502?.a ?? 0;
+    case "6502.X": return m6502?.x ?? 0;
+    case "6502.Y": return m6502?.y ?? 0;
+    case "6502.S": return m6502?.s ?? 0;
+    case "6502.P": return m6502?.p ?? 0;
+    case "6502.PC": return regs.pc;
     default: return 0;
   }
 }
@@ -100,35 +110,41 @@ function signed(value: bigint, bits: 8 | 16 | 32): bigint {
   return ((i32(value) & mask) ^ sign) - sign;
 }
 
-function evaluate(node: CondNode, regs: HistoryRegisters, values: readonly number[]): bigint {
+function evaluate(
+  node: CondNode,
+  regs: HistoryRegisters,
+  values: readonly number[],
+  m6502?: M6502HistoryRegisters
+): bigint {
   switch (node.k) {
     case "num":
       return i64(BigInt(Math.trunc(node.v)));
     case "label":
       return i64(BigInt(Math.trunc(values[node.slot] ?? 0)));
     case "reg":
-      return BigInt(historyRegister(regs, node.r));
+      return BigInt(historyRegister(regs, node.r, m6502));
     case "flag":
-      return BigInt(((regs.af & 0xff) >> (node.bit & 7)) & 1);
+      // --- A flag is a bit of F, or of P on a 6502 record
+      return BigInt((((m6502 ? m6502.p : regs.af) & 0xff) >> (node.bit & 7)) & 1);
     case "call": {
-      const arg = evaluate(node.arg, regs, values);
+      const arg = evaluate(node.arg, regs, values, m6502);
       if (node.fn === "s8") return signed(arg, 8);
       if (node.fn === "s16") return signed(arg, 16);
       if (node.fn === "s32") return signed(arg, 32);
       throw new Error(`'${node.fn}' is not evaluable in history`);
     }
     case "un": {
-      const v = evaluate(node.e, regs, values);
+      const v = evaluate(node.e, regs, values, m6502);
       if (node.op === "!") return bool(v === 0n);
       if (node.op === "~") return u32(~i32(v));
       return i64(-v);
     }
     case "bin": {
-      const l = evaluate(node.l, regs, values);
+      const l = evaluate(node.l, regs, values, m6502);
       // --- Short-circuit, as the C program's ANDJ/ORJ: the right side runs only when it decides
-      if (node.op === "&&") return l === 0n ? 0n : bool(evaluate(node.r, regs, values) !== 0n);
-      if (node.op === "||") return l !== 0n ? 1n : bool(evaluate(node.r, regs, values) !== 0n);
-      const r = evaluate(node.r, regs, values);
+      if (node.op === "&&") return l === 0n ? 0n : bool(evaluate(node.r, regs, values, m6502) !== 0n);
+      if (node.op === "||") return l !== 0n ? 1n : bool(evaluate(node.r, regs, values, m6502) !== 0n);
+      const r = evaluate(node.r, regs, values, m6502);
       switch (node.op) {
         case "*":
           return i64(l * r);
@@ -181,12 +197,13 @@ function evaluate(node: CondNode, regs: HistoryRegisters, values: readonly numbe
  */
 export function evaluateHistoryCondition(
   compiled: Pick<CompiledCondition, "tree" | "values">,
-  regs: HistoryRegisters
+  regs: HistoryRegisters,
+  m6502?: M6502HistoryRegisters
 ): HistoryConditionResult {
   const obstacle = historyConditionObstacle(compiled.tree);
   if (obstacle) return { evaluable: false, reason: obstacle };
   try {
-    return { evaluable: true, value: evaluate(compiled.tree, regs, compiled.values) !== 0n };
+    return { evaluable: true, value: evaluate(compiled.tree, regs, compiled.values, m6502) !== 0n };
   } catch (err) {
     if (err instanceof DivideByZero) return { evaluable: true, value: true };
     throw err;
@@ -196,10 +213,11 @@ export function evaluateHistoryCondition(
 /** The value of a register-only expression (the differential test compares it with C's) */
 export function evaluateHistoryValue(
   compiled: Pick<CompiledCondition, "tree" | "values">,
-  regs: HistoryRegisters
+  regs: HistoryRegisters,
+  m6502?: M6502HistoryRegisters
 ): number | "divzero" {
   try {
-    return Number(evaluate(compiled.tree, regs, compiled.values));
+    return Number(evaluate(compiled.tree, regs, compiled.values, m6502));
   } catch (err) {
     if (err instanceof DivideByZero) return "divzero";
     throw err;

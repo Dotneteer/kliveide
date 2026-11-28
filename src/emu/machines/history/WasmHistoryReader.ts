@@ -37,8 +37,32 @@ export type Z80HistoryCoreExports = {
 /** What the reader needs of a core */
 export type WasmHistoryExports = Z80HistoryCoreExports & { readonly memory: WebAssembly.Memory };
 
-/** "KHST" */
+/** "KHST": the Z80 recorder's rings */
 export const HISTORY_MAGIC = 0x5453484b;
+/** "KH65": the 6502 recorder's rings (`m6502-history.c`), whose records have the 6502 layout */
+export const M6502_HISTORY_MAGIC = 0x3536484b;
+
+/**
+ * A 6502 core's recorder under the names the reader calls: its exports are the Z80 recorder's with the
+ * `m6502` prefix (`dev/scripts/m6502-cpu-exports.cjs`)
+ */
+export function m6502HistoryExports(core: {
+  readonly memory: WebAssembly.Memory;
+  m6502HistoryGetHeaderOffset(): number;
+  m6502HistorySetEnabled(enabled: number): void;
+  m6502HistoryClear(): void;
+  m6502HistoryCheckStop(): number;
+}): WasmHistoryExports {
+  return {
+    get memory() {
+      return core.memory;
+    },
+    z80HistoryGetHeaderOffset: () => core.m6502HistoryGetHeaderOffset(),
+    z80HistorySetEnabled: (enabled) => core.m6502HistorySetEnabled(enabled),
+    z80HistoryClear: () => core.m6502HistoryClear(),
+    z80HistoryCheckStop: () => core.m6502HistoryCheckStop()
+  };
+}
 export const HISTORY_VERSION = 1;
 
 /** The header's field offsets (`Z80HistoryHeader`) */
@@ -58,6 +82,8 @@ type RawHeader = ExecutionHistoryInfo & { writeIndex: number; ringOffset: number
 
 export class WasmHistoryReader {
   private readonly headerOffset: number;
+  /** The record layout: undefined for the Z80's, "m6502" for the 6502's */
+  readonly cpu: "m6502" | undefined;
 
   /**
    * @param exports The core's exports
@@ -69,9 +95,11 @@ export class WasmHistoryReader {
   ) {
     this.headerOffset = exports.z80HistoryGetHeaderOffset();
     const view = this.view();
-    if (view.getUint32(this.headerOffset + H_MAGIC, true) !== HISTORY_MAGIC) {
+    const magic = view.getUint32(this.headerOffset + H_MAGIC, true);
+    if (magic !== HISTORY_MAGIC && magic !== M6502_HISTORY_MAGIC) {
       throw new Error("The core's execution-history header is missing its magic number.");
     }
+    this.cpu = magic === M6502_HISTORY_MAGIC ? "m6502" : undefined;
     if (view.getUint16(this.headerOffset + H_VERSION, true) !== HISTORY_VERSION) {
       throw new Error("The core's execution-history format has an unknown version.");
     }
@@ -170,7 +198,8 @@ export class WasmHistoryReader {
       generation: v.getUint32(o + H_GENERATION, true),
       enabled: v.getUint32(o + H_ENABLED, true) !== 0,
       writeIndex: v.getUint32(o + H_WRITE_INDEX, true),
-      ringOffset: v.getUint32(o + H_RING_OFFSET, true)
+      ringOffset: v.getUint32(o + H_RING_OFFSET, true),
+      ...(this.cpu ? { cpu: this.cpu } : {})
     };
   }
 }

@@ -32,9 +32,13 @@ const RET_ED = new Set([0x45, 0x4d, 0x55, 0x5d, 0x65, 0x6d, 0x75, 0x7d]);
  * @param nextPc The PC of the next record (or the live PC, for the newest); decides "taken"
  */
 export function classifyFlow(
-  record: Pick<HistoryRecord, "kind" | "bytes"> & { regs: Pick<HistoryRecord["regs"], "pc"> },
+  record: Pick<HistoryRecord, "kind" | "bytes"> & {
+    regs: Pick<HistoryRecord["regs"], "pc">;
+    m6502?: HistoryRecord["m6502"];
+  },
   nextPc?: number
 ): FlowInfo {
+  if (record.m6502) return classify6502Flow(record, nextPc);
   switch (record.kind) {
     case HistoryKind.Int:
       return { kind: "int", conditional: false };
@@ -60,5 +64,42 @@ export function classifyFlow(
   if (b0 === 0xed && b1 === 0x98) return { kind: "jump", conditional: false };
   if (JP_CC.has(b0)) return { kind: "jump", conditional: true, taken: branched(3) };
   if (JR_CC.has(b0) || b0 === 0x10) return { kind: "jump", conditional: true, taken: branched(2) };
+  return { kind: "other", conditional: false };
+}
+
+/** The 6502's eight conditional branches (all relative, 2 bytes) */
+const M6502_BRANCHES = new Set([0x10, 0x30, 0x50, 0x70, 0x90, 0xb0, 0xd0, 0xf0]);
+
+/**
+ * A 6502 record's flow (`dev/plans/commodore/CPU_NEUTRAL_DEBUGGING.md` §3.3): JSR is a call, BRK a call
+ * through a vector (as RST is), RTS and RTI returns, JMP a jump and the branches conditional jumps; IRQ
+ * and NMI records are interrupts, a reset record nothing a step follows
+ */
+function classify6502Flow(
+  record: Pick<HistoryRecord, "kind" | "bytes"> & { regs: Pick<HistoryRecord["regs"], "pc"> },
+  nextPc?: number
+): FlowInfo {
+  switch (record.kind) {
+    case HistoryKind.Int:
+      return { kind: "int", conditional: false };
+    case HistoryKind.Nmi:
+      return { kind: "nmi", conditional: false };
+    case HistoryKind.Reset:
+      return { kind: "other", conditional: false };
+  }
+  const opcode = record.bytes[0];
+  const pc = record.regs.pc;
+  if (opcode === 0x20) return { kind: "call", conditional: false };
+  if (opcode === 0x00) return { kind: "rst", conditional: false };
+  if (opcode === 0x60) return { kind: "ret", conditional: false };
+  if (opcode === 0x40) return { kind: "ret", conditional: false, fromInterrupt: true };
+  if (opcode === 0x4c || opcode === 0x6c) return { kind: "jump", conditional: false };
+  if (M6502_BRANCHES.has(opcode)) {
+    return {
+      kind: "jump",
+      conditional: true,
+      taken: nextPc === undefined ? undefined : nextPc !== ((pc + 2) & 0xffff)
+    };
+  }
   return { kind: "other", conditional: false };
 }

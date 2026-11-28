@@ -1552,7 +1552,7 @@ export class MachineController implements IMachineController {
       const label = bp.resource && bp.line !== undefined ? `${bp.resource}:${bp.line}` : `$${toHexa4(record.regs.pc)}`;
       // --- No condition, or one that does not compile (it stops every time, as live: C15)
       if (!compiled || error) return { hit: true, label };
-      const result = evaluateHistoryCondition(compiled, record.regs);
+      const result = evaluateHistoryCondition(compiled, record.regs, record.m6502);
       if ("value" in result) {
         if (result.value) return { hit: true, label };
         continue;

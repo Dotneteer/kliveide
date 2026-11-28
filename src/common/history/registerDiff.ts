@@ -1,4 +1,4 @@
-import type { HistoryRegisters } from "./historyRecord";
+import type { HistoryRegisters, M6502HistoryRegisters } from "./historyRecord";
 
 /*
  * What an instruction changed: the registers that differ between the state before it and the state
@@ -112,4 +112,26 @@ export function formatRegisterDiff(diff: RegisterDiff): string {
 
 function hex(value: number, digits: number): string {
   return value.toString(16).toUpperCase().padStart(digits, "0");
+}
+
+/** The 6502's registers a diff compares, in display order */
+const M6502_DIFF_REGISTERS = ["a", "x", "y", "s"] as const;
+
+/** P's flag bits NV-BDIZC, high to low (bit 5 always reads 1; B exists only in a pushed byte) */
+const M6502_FLAG_NAMES = ["N", "V", "-", "B", "D", "I", "Z", "C"] as const;
+
+/**
+ * The Changes column of a 6502 record: `A=3F X=01 S=F3 Z↑ C↓` (A, X, Y and S that changed, then P's
+ * changed flags) (`dev/plans/commodore/CPU_NEUTRAL_DEBUGGING.md` §3.3)
+ */
+export function formatM6502RegisterDiff(before: M6502HistoryRegisters, after: M6502HistoryRegisters): string {
+  const parts: string[] = [];
+  for (const register of M6502_DIFF_REGISTERS) {
+    if (before[register] !== after[register]) parts.push(`${register.toUpperCase()}=${hex(after[register], 2)}`);
+  }
+  for (let i = 0; i < 8; i++) {
+    const mask = 0x80 >> i;
+    if ((before.p & mask) !== (after.p & mask)) parts.push(`${M6502_FLAG_NAMES[i]}${after.p & mask ? "↑" : "↓"}`);
+  }
+  return parts.join(" ");
 }

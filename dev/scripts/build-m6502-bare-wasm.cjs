@@ -10,7 +10,7 @@ const { dirname, resolve } = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { acquireWasmBuildLock } = require("./wasm-build-lock.cjs");
 const { REPO_ROOT } = require("./repo-root.cjs");
-const { m6502CpuExports } = require("./m6502-cpu-exports.cjs");
+const { m6502CpuExports, M6502_HISTORY_EXPORTS } = require("./m6502-cpu-exports.cjs");
 const { debugLoopExports } = require("./z80-cpu-exports.cjs");
 const { Z80_CONDITION_EXPORTS } = require("./z80-condition-exports.cjs");
 
@@ -23,6 +23,8 @@ const sources = [
   resolve(root, "src/emu/m6502/wasm/m6502-ops.gen.c"),
   resolve(root, "src/emu/m6502/wasm/m6502-cpu-exports.c"),
   resolve(root, "src/emu/m6502/wasm/m6502-condition.h"),
+  resolve(root, "src/emu/m6502/wasm/m6502-history.h"),
+  resolve(root, "src/emu/m6502/wasm/m6502-history.c"),
   resolve(root, "src/emu/z80/wasm/z80-debug-loop.c"),
   resolve(root, "src/emu/z80/wasm/z80-condition.c")
 ];
@@ -66,7 +68,8 @@ const EXPORTS = [
   "m6502BareExecuteInstruction",
   ...m6502CpuExports("m6502Bare", { accessLog: true }),
   ...debugLoopExports("m6502Bare"),
-  ...Z80_CONDITION_EXPORTS
+  ...Z80_CONDITION_EXPORTS,
+  ...M6502_HISTORY_EXPORTS
 ];
 
 function isCurrent(outputPath) {

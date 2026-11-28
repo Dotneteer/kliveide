@@ -45,4 +45,24 @@ function m6502AccessLogVolatileSymbols(accessLogSymbol, captureSymbol) {
   return [accessLogSymbol, captureSymbol];
 }
 
-module.exports = { M6502_CPU_REGISTERS, m6502CpuExports, m6502AccessLogVolatileSymbols };
+/**
+ * The execution-history recorder's exports (`src/emu/m6502/wasm/m6502-history.c`): the Z80 recorder's
+ * names with the `m6502` prefix, so the TypeScript reader maps one onto the other
+ */
+const M6502_HISTORY_EXPORTS = [
+  "m6502HistoryGetHeaderOffset",
+  "m6502HistorySetEnabled",
+  "m6502HistoryClear",
+  "m6502HistoryCheckStop"
+];
+
+/** The ring and its header: debugging state, never in a state file (trap T9) */
+const M6502_HISTORY_VOLATILE_SYMBOLS = ["m6502HistoryRing", "m6502HistoryHeader"];
+
+module.exports = {
+  M6502_CPU_REGISTERS,
+  M6502_HISTORY_EXPORTS,
+  M6502_HISTORY_VOLATILE_SYMBOLS,
+  m6502CpuExports,
+  m6502AccessLogVolatileSymbols
+};

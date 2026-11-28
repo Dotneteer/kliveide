@@ -11,6 +11,7 @@ the NMOS 6502 and its relatives, the 6510, 8500, 8502 and 7501. A machine transl
 | `m6502-ops.gen.c` | The per-cycle decoder, **generated** by `dev/scripts/m6502-gen.cjs`; never edit it |
 | `m6502-cpu-exports.c` | Registers and debugger state under a core's prefix (the twin of `z80-cpu-exports.c`); its export list is `dev/scripts/m6502-cpu-exports.cjs` |
 | `m6502-condition.h` | The 6502's registers for the shared condition evaluator (`z80-condition.c`) |
+| `m6502-history.h` / `.c` | The execution-history recorder: a ring of 64-byte 6502 records, read by `WasmHistoryReader.ts` |
 
 ## The bus contract
 
@@ -67,6 +68,13 @@ BRK or IRQ hijacks it. The fetch right after any BRK/interrupt sequence polls no
   `Z80_DEBUG_LOOP_STEP()` (bus cycles until the next opcode fetch is pending),
   `Z80_DEBUG_LOOP_HISTORY_STOP_NOW()` and `Z80_DEBUG_LOOP_ACCESS_HIT()` defined by the core. The bare
   machine is the example (`test/harness/m6502/m6502-bare.c`).
+- **Execution history** (`m6502-history.c`): the core calls `M6502_HISTORY_HOOK(c)` at each opcode fetch,
+  after deciding whether an IRQ, NMI or reset replaces the opcode, with the registers still as they were.
+  A record keeps the Z80 record's shared fields at their offsets (sequence, frame, kind, PC, SP as
+  $0100 + S at 38, the bytes, the context) and puts A X Y S P, the CPU index and the cycle count where the
+  Z80 has register pairs; the header's magic "KH65" tells the reader which layout it holds. Reverse
+  debugging (rewind, replay target, verification) is not there yet: it needs a 6502 machine that saves its
+  state (Phase 7). The ring logic is a copy of the Z80's (sharing it would rebuild every Z80 core).
 - **Conditions** run on the shared bytecode VM; the 6502's registers are ids 64-69 (A, X, Y, S, P, PC),
   a flag test reads P, and the time is the cycle count.
 

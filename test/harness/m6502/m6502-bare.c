@@ -5,6 +5,13 @@
  * The machine serves each bus request from RAM (or from the processor port at $00/$01 on a variant
  * that has one, with the write also reaching the RAM underneath), optionally logs it, then ticks.
  */
+#include "../../../src/emu/m6502/wasm/m6502.h"
+/* --- The execution history (`m6502-history.c`): its hook is called at every opcode fetch */
+#include "../../../src/emu/m6502/wasm/m6502-history.h"
+#define M6502_HISTORY_HOOK(c) \
+  do { \
+    if (m6502HistoryHeader.enabled) m6502HistoryRecord((c), 0u); \
+  } while (0)
 #include "../../../src/emu/m6502/wasm/m6502.c"
 
 #define LOG_CAPACITY 4096
@@ -187,3 +194,10 @@ static inline uint32_t bareAccessHit(const uint16_t *flags, uint32_t accessMask)
 #define COND_PEEK(address) bareMemory[(address) & 0xffffu]
 #include "../../../src/emu/m6502/wasm/m6502-condition.h"
 #include "../../../src/emu/z80/wasm/z80-condition.c"
+
+/* --- The history recorder: 4096 records, reading through the flat RAM */
+#define M6502_HISTORY_CAPACITY 4096u
+#define M6502_HISTORY_PEEK(address) bareMemory[(address) & 0xffffu]
+#define M6502_HISTORY_FRAME() ((uint32_t)(bareCpu.cycles / BARE_FRAME_CYCLES))
+#define M6502_HISTORY_FRAME_TACT() ((uint32_t)(bareCpu.cycles % BARE_FRAME_CYCLES))
+#include "../../../src/emu/m6502/wasm/m6502-history.c"
