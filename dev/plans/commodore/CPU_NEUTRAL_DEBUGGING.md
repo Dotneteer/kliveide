@@ -219,4 +219,11 @@ core adds it back. What was removed:
    Phase 6, with the drive:** the TypeScript debug API's CPU index (`getCpuState(cpuIndex)`,
    `setRegister`), the CPU selector, `drive8:` breakpoints and per-CPU memory views; history records
    carry the CPU index already (7b).
-9. Equivalence, budgets (wasm-core-debug D14) and determinism on the bare cores.
+9. Equivalence, budgets (wasm-core-debug D14) and determinism on the bare cores. **Done 2026-11-28**, at
+   the core level (the Z80's suites drive the TypeScript host loop, which a 6502 host gets in Phase 7):
+   `m6502-equivalence.test.ts` (a session of continues, step-overs and step-outs with execution,
+   conditional, read and write breakpoints, in the core and instruction by instruction, on the bare and
+   the two-CPU machine), `m6502-determinism.test.ts` (debug, history and profile runs end in the plain
+   run's state), `m6502-debug-budgets.perf.test.ts` (measured 1.11x / 1.21x / 1.16x, history 1.13x).
+   The cross-core history, profile, reverse and state suites list a 6502 machine once one exists
+   (Phases 3 and 7).

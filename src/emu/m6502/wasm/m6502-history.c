@@ -120,9 +120,10 @@ static void m6502HistoryRecord(const M6502 *c, uint32_t cpuIndex) {
   const uint64_t before = c->cycles - 1u;
   r->cyclesLo = (uint32_t)before;
   r->cyclesHi = (uint32_t)(before >> 32);
-  for (uint32_t i = 0; i < 6u; i++) r->reserved[i] = 0u;
+  /* The reserved bytes (32-37, 40-43) in a few wide stores: this runs at every instruction */
+  __builtin_memset(r->reserved, 0, sizeof r->reserved);
   r->sp = (uint16_t)(0x0100u | c->s);
-  for (uint32_t i = 0; i < 4u; i++) r->reserved2[i] = 0u;
+  __builtin_memset(r->reserved2, 0, sizeof r->reserved2);
   if (kind == M6502_HISTORY_KIND_INSTRUCTION) {
     /* The opcode is what the fetch read (`data`); the operands are peeked without side effects */
     r->bytes[0] = c->data;
@@ -130,9 +131,9 @@ static void m6502HistoryRecord(const M6502 *c, uint32_t cpuIndex) {
     r->bytes[2] = (uint8_t)(M6502_HISTORY_PEEK((uint16_t)(c->pc + 2u)));
     r->bytes[3] = (uint8_t)(M6502_HISTORY_PEEK((uint16_t)(c->pc + 3u)));
   } else {
-    for (uint32_t i = 0; i < 4u; i++) r->bytes[i] = 0u;
+    __builtin_memset(r->bytes, 0, sizeof r->bytes);
   }
-  for (uint32_t i = 0; i < 16u; i++) r->context[i] = 0u;
+  __builtin_memset(r->context, 0, sizeof r->context);
   M6502_HISTORY_CONTEXT(kind, r->context);
 
   /* Publish */

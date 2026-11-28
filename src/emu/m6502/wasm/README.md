@@ -133,6 +133,11 @@ $EE/$EE; a C64 machine sets VICE's game-compatible $EF/$EE.
   single steps do (execution, access and extra stops, frame ends, conditions decided in the core).
 - `m6502-behaviour.test.ts`: what single-instruction tests cannot see: IRQ/NMI timing, hijacking, RDY,
   SO, JAM, RESET, the ports, SHx under RDY, the magic constants.
+- `m6502-history.test.ts`, `m6502-profile.test.ts`, `m6502-host.test.ts`, `m6502-dual.test.ts`: the
+  history recorder, the profile, the machine base and two CPUs in one machine.
+- `m6502-equivalence.test.ts`: in-core stops equal instruction-by-instruction stops (single and two-CPU);
+  `m6502-determinism.test.ts`: no run mode changes machine state; `m6502-debug-budgets.perf.test.ts`
+  (`npm run test:perf`): the D14 budgets.
 - `npm run benchmark:m6502`: 231 M cycles/s measured on 2026-11-28 (target: above 50 M).
 
 ## Provenance
