@@ -82,6 +82,13 @@ BRK or IRQ hijacks it. The fetch right after any BRK/interrupt sequence polls no
   `END` at each instruction's end, `MARK`/`INT`/`ACK_END` around an IRQ/NMI sequence, and the call events
   (JSR a call, BRK a call through a vector, RTS/RTI returns). The bare machine's `bareCycle` is the
   example. Instruction lengths for the analyses: `src/common/profile/m6502InstructionLength.ts`.
+- **Several CPUs in one machine** (CPU_NEUTRAL_DEBUGGING.md §4): each CPU keeps its own breakpoint table and
+  the machine picks a *debug target*. The shared loop takes the target's PC, flags
+  (`Z80_DEBUG_LOOP_FLAGS`) and steps; `Z80_DEBUG_LOOP_BEGIN` hands the machine the run's masks, so its
+  step can end at another CPU's instruction boundary when that CPU reaches a breakpoint (or touched a
+  flagged address), which `Z80_DEBUG_LOOP_STOP()` then reports. The exports take a CPU index in
+  `m6502-cpu-exports.c`'s indexed mode (`M6502_EXPORT_CPU_AT`). `test/harness/m6502/m6502-dual.c` is the
+  example (two 6502s, each with its own 64K, like a C64 and its drive).
 - **Conditions** run on the shared bytecode VM; the 6502's registers are ids 64-69 (A, X, Y, S, P, PC),
   a flag test reads P, and the time is the cycle count.
 

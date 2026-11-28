@@ -118,9 +118,68 @@ function buildM6502BareWasm({
   }
 }
 
-module.exports = { buildM6502BareWasm, EXPORTS, output, source, sources };
+/*
+ * The two-CPU test machine (`test/harness/m6502/m6502-dual.c`, CPU_NEUTRAL_DEBUGGING.md §4 step 8), built the
+ * same way into `src/emu/m6502/wasm/dist/m6502-dual.wasm`
+ */
+const dualSource = resolve(root, "test/harness/m6502/m6502-dual.c");
+const dualSources = [
+  dualSource,
+  ...sources.filter((file) => !file.endsWith("m6502-bare.c") && !file.includes("history") && !file.includes("z80-profile"))
+];
+const dualOutput = resolve(root, "src/emu/m6502/wasm/dist/m6502-dual.wasm");
+const DUAL_EXPORTS = [
+  "m6502DualMemory",
+  "m6502DualFlagsPtr",
+  "m6502DualSetTarget",
+  "m6502DualGetTarget",
+  "m6502DualGetStopCpu",
+  "m6502DualGetFrameCompleted",
+  "m6502DualSetCapture",
+  "m6502DualInit",
+  "m6502DualSetState",
+  "m6502DualExecuteInstruction",
+  "m6502DualRun",
+  ...m6502CpuExports("m6502Dual", { accessLog: true }),
+  ...debugLoopExports("m6502Dual"),
+  ...Z80_CONDITION_EXPORTS
+];
+
+function buildM6502DualWasm({ compiler = process.env.M6502_WASM_CC || "clang", force = false, run = spawnSync } = {}) {
+  const current =
+    existsSync(dualOutput) && dualSources.every((file) => statSync(file).mtimeMs <= statSync(dualOutput).mtimeMs);
+  if (!force && current) return { output: dualOutput, built: false };
+  mkdirSync(dirname(dualOutput), { recursive: true });
+  const release = acquireWasmBuildLock(`${dualOutput}.lock`, "m6502-dual.wasm");
+  try {
+    const args = [
+      "--target=wasm32",
+      "-std=c11",
+      "-O3",
+      "-ffreestanding",
+      "-fno-builtin",
+      "-nostdlib",
+      "-Wall",
+      "-Wl,--no-entry",
+      "-Wl,--export-memory",
+      "-Wl,--strip-all",
+      ...DUAL_EXPORTS.map((name) => `-Wl,--export=${name}`),
+      dualSource,
+      "-o",
+      dualOutput
+    ];
+    const result = run(compiler, args, { cwd: root, stdio: "inherit" });
+    if (result.error) throw result.error;
+    if (result.status !== 0) throw new Error(`The two-CPU 6502 machine failed to compile (${result.status}).`);
+    return { output: dualOutput, built: true, args };
+  } finally {
+    release();
+  }
+}
+
+module.exports = { buildM6502BareWasm, buildM6502DualWasm, EXPORTS, output, source, sources };
 
 if (require.main === module) {
-  const result = buildM6502BareWasm({ force: true });
-  console.log(`Built ${result.output}`);
+  console.log(`Built ${buildM6502BareWasm({ force: true }).output}`);
+  console.log(`Built ${buildM6502DualWasm({ force: true }).output}`);
 }

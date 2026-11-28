@@ -211,4 +211,12 @@ core adds it back. What was removed:
    coverage (`coverageModel.ts`) waits for the 6502 assembler (Phase 7). **7c**: the profile's 6502 call events and
    instruction lengths.
 8. Multi-CPU addressing (§4), proven on a two-CPU bare machine (two cores on one RAM, test-only).
+   **Core side done 2026-11-28** (scoped by the author): the shared loop's `Z80_DEBUG_LOOP_FLAGS` and
+   `Z80_DEBUG_LOOP_BEGIN` (Z80 defaults; every Z80 core byte-identical), the exports' indexed mode, and
+   `test/harness/m6502/m6502-dual.c` with its tests: per-CPU breakpoint tables, a debug target, the other
+   CPU's breakpoints and access hits stopping the machine at its boundary, conditions on the target. Each
+   CPU has its own 64K rather than one shared RAM, since that is what a C64 and its drive have. **Moved to
+   Phase 6, with the drive:** the TypeScript debug API's CPU index (`getCpuState(cpuIndex)`,
+   `setRegister`), the CPU selector, `drive8:` breakpoints and per-CPU memory views; history records
+   carry the CPU index already (7b).
 9. Equivalence, budgets (wasm-core-debug D14) and determinism on the bare cores.
