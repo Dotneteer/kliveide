@@ -1,0 +1,188 @@
+import { readFileSync } from "node:fs";
+
+import { readCbmRom } from "../commodore/roms";
+import { C64_KEYS, keysForChar, type C64Key } from "./keys";
+import { buildTestRom, type TestRomOptions } from "./testRom";
+
+/*
+ * The C64 test harness (`dev/plans/commodore/C64.md` §9): the real WASM core, driven only through its
+ * exports - memory as the CPU sees it, the keyboard matrix, registers, the frame buffer. Read README.md.
+ */
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { buildC64Wasm } = require("../../../dev/scripts/build-c64-wasm.cjs");
+
+/** The KERNAL 901227-03's key wait (`LDA $C6` ... `BEQ`), found by running the ROM to READY */
+export const KERNAL_KEY_WAIT = { from: 0xe5cd, to: 0xe5d4 };
+
+export type RunLimit = { maxFrames?: number };
+
+let compiled: WebAssembly.Module | undefined;
+
+export class C64Session {
+  readonly x: any;
+
+  constructor(kernal?: Uint8Array) {
+    compiled ??= new WebAssembly.Module(readFileSync(buildC64Wasm().output));
+    this.x = new WebAssembly.Instance(compiled, {}).exports;
+    const memory = this.bytes();
+    memory.set(readCbmRom("c64-basic-901226-01"), this.x.c64BasicPtr());
+    memory.set(kernal ?? readCbmRom("c64-kernal-901227-03"), this.x.c64KernalPtr());
+    memory.set(readCbmRom("c64-chargen-901225-01"), this.x.c64ChargenPtr());
+    this.x.c64Init(0);
+  }
+
+  private bytes(): Uint8Array {
+    return new Uint8Array(this.x.memory.buffer);
+  }
+
+  /** The 64K of RAM (not the CPU's view: ROM and I/O do not hide it) */
+  get ram(): Uint8Array {
+    return new Uint8Array(this.x.memory.buffer, this.x.c64RamPtr(), 0x10000);
+  }
+
+  get colorRam(): Uint8Array {
+    return new Uint8Array(this.x.memory.buffer, this.x.c64ColorRamPtr(), 0x400);
+  }
+
+  get pc(): number {
+    return this.x.c64GetCpuPc();
+  }
+
+  get cycles(): number {
+    return Number(this.x.c64GetCpuCycles());
+  }
+
+  get registers() {
+    const x = this.x;
+    return { pc: x.c64GetCpuPc(), a: x.c64GetCpuA(), x: x.c64GetCpuX(), y: x.c64GetCpuY(), s: x.c64GetCpuS(), p: x.c64GetCpuP() };
+  }
+
+  runFrames(n: number): this {
+    for (let i = 0; i < n; i++) this.x.c64ExecuteFrame();
+    return this;
+  }
+
+  runCycles(n: number): this {
+    this.x.c64Run(n);
+    return this;
+  }
+
+  step(n = 1): this {
+    for (let i = 0; i < n; i++) this.x.c64ExecuteInstruction();
+    return this;
+  }
+
+  /** Runs whole frames until `predicate` holds at a frame end */
+  runUntil(predicate: () => boolean, { maxFrames = 1000 }: RunLimit = {}, what = "the condition"): this {
+    for (let i = 0; i < maxFrames; i++) {
+      if (predicate()) return this;
+      this.x.c64ExecuteFrame();
+    }
+    if (predicate()) return this;
+    throw new Error(`${what} did not happen in ${maxFrames} frames`);
+  }
+
+  /** Runs instruction by instruction until the PC is `address` */
+  runTo(address: number, { maxFrames = 500 }: RunLimit = {}): this {
+    const limit = this.cycles + maxFrames * this.x.c64GetFrameCycles();
+    while (this.pc !== address) {
+      if (this.cycles > limit) throw new Error(`PC $${address.toString(16)} not reached in ${maxFrames} frames`);
+      this.x.c64ExecuteInstruction();
+    }
+    return this;
+  }
+
+  /** The CPU's view of a byte, without side effects */
+  peek(address: number): number {
+    return this.x.c64Peek(address);
+  }
+
+  peekWord(address: number): number {
+    return this.peek(address) | (this.peek(address + 1) << 8);
+  }
+
+  /** Writes RAM directly */
+  poke(address: number, values: number | number[] | Uint8Array): this {
+    const list = typeof values === "number" ? [values] : values;
+    this.ram.set(list, address);
+    return this;
+  }
+
+  /** The screen as text: `rows` lines from the matrix at `base`, screen codes mapped to ASCII */
+  screenText(rows = 25, base = 0x0400): string[] {
+    const lines: string[] = [];
+    for (let row = 0; row < rows; row++) {
+      let line = "";
+      for (let col = 0; col < 40; col++) {
+        const code = this.ram[base + row * 40 + col] & 0x7f;
+        line += code < 0x20 ? String.fromCharCode(code + 0x40) : String.fromCharCode(code);
+      }
+      lines.push(line.trimEnd());
+    }
+    return lines;
+  }
+
+  /** The KERNAL waits for a key: the PC is in its key-wait loop and the keyboard buffer is empty */
+  isWaitingForKey(): boolean {
+    return this.pc >= KERNAL_KEY_WAIT.from && this.pc <= KERNAL_KEY_WAIT.to && this.peek(0xc6) === 0;
+  }
+
+  /** Boots the real ROMs to READY, waiting for a key */
+  bootToBasic(limit: RunLimit = { maxFrames: 300 }): this {
+    return this.runUntil(() => this.isWaitingForKey() && this.screenText().includes("READY."), limit, "READY");
+  }
+
+  keyDown(...keys: C64Key[]): this {
+    for (const key of keys) this.x.c64SetKey(key.pa, key.pb, 1);
+    return this;
+  }
+
+  keyUp(...keys: C64Key[]): this {
+    for (const key of keys) this.x.c64SetKey(key.pa, key.pb, 0);
+    return this;
+  }
+
+  /** Holds `keys` for `hold` frames, then releases them for `gap` frames */
+  pressKeys(keys: C64Key[], { hold = 3, gap = 3 }: { hold?: number; gap?: number } = {}): this {
+    this.keyDown(...keys).runFrames(hold);
+    return this.keyUp(...keys).runFrames(gap);
+  }
+
+  /** Types `text` through the keyboard matrix, as a person would */
+  typeText(text: string, timing?: { hold?: number; gap?: number }): this {
+    for (const char of text) this.pressKeys(keysForChar(char), timing);
+    return this;
+  }
+
+  /** RUN/STOP, RESTORE and the other named keys */
+  key(name: keyof typeof C64_KEYS): C64Key {
+    return C64_KEYS[name];
+  }
+
+  setRestore(down: boolean): this {
+    this.x.c64SetRestore(down ? 1 : 0);
+    return this;
+  }
+
+  /** The frame buffer: one colour index per pixel, `width` x `height` (every cycle of every line) */
+  frame(): { width: number; height: number; pixels: Uint8Array } {
+    const width = this.x.c64GetScreenWidth();
+    const height = this.x.c64GetScreenHeight();
+    return { width, height, pixels: new Uint8Array(this.x.memory.buffer, this.x.c64PixelsPtr(), width * height).slice() };
+  }
+
+  get raster(): { line: number; cycle: number } {
+    return { line: this.x.c64GetRasterLine(), cycle: this.x.c64GetRasterCycle() };
+  }
+}
+
+/** A C64 with the real ROMs, powered on */
+export function createC64Session(): C64Session {
+  return new C64Session();
+}
+
+/** A C64 running Klive's test ROM (`testRom.ts`) in place of the KERNAL */
+export function createTestRomSession(program: number[], options?: TestRomOptions): C64Session {
+  return new C64Session(buildTestRom(program, options));
+}

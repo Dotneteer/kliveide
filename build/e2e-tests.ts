@@ -11,7 +11,7 @@
  * **Keep this list complete.** A unit-tier test that instantiates a machine core fails with a
  * message pointing here (`test/vitest.setup.ts`), so a new core test cannot quietly slow the unit
  * tier down. Membership was measured, not guessed: every file listed instantiated a core (a
- * WebAssembly instance exporting `sp48*`, `sp128*`, `spp3e*`, `timex*`, `zxnext*`, `z88*`, `zx8081*`, `ht1080z*`, `tvc*`, `ep*`, `sam*`, `m6502*` or `z80*`) in a full
+ * WebAssembly instance exporting `sp48*`, `sp128*`, `spp3e*`, `timex*`, `zxnext*`, `z88*`, `zx8081*`, `ht1080z*`, `tvc*`, `ep*`, `sam*`, `m6502*`, `c64*` or `z80*`) in a full
  * run, plus the core build/source-contract tests under `test/wasm/`.
  */
 
@@ -29,6 +29,8 @@ export const E2E_CORE_TESTS: string[] = [
   "test/sam-hw/**/*.test.ts",
   // --- The shared 6502 core on its bare machine (`dev/plans/commodore/CPU_6502_CORE.md` §4)
   "test/m6502-hw/**/*.test.ts",
+  // --- The Commodore 64 (`dev/plans/commodore/C64.md` §9)
+  "test/c64-hw/**/*.test.ts",
   "test/sp128-hw/**/*.test.ts",
   "test/timex-hw/**/*.test.ts",
   "test/spectrum-hw/**/*.test.ts",

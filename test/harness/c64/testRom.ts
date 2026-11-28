@@ -1,0 +1,38 @@
+/*
+ * The Klive test ROM (`dev/plans/commodore/COMMODORE_PLAN.md` Phase 3): an 8K KERNAL image of Klive's own,
+ * so hardware tests run a program of their own from reset, with no Commodore code involved.
+ *
+ * The image holds `program` at $E000 and the three vectors: RESET at $E000, NMI and IRQ at the given
+ * handlers (default: an RTI at $FFF0). The CPU starts with the port's data direction register cleared, so
+ * the PLA shows the KERNAL, BASIC and I/O (mode 31) until the program changes $00/$01.
+ */
+export const TEST_ROM_BASE = 0xe000;
+const RTI_AT = 0xfff0;
+
+export type TestRomOptions = {
+  /** Bytes placed at `address` (in $E000-$FFEF) besides the program */
+  extra?: { address: number; bytes: number[] }[];
+  nmi?: number;
+  irq?: number;
+};
+
+export function buildTestRom(program: number[], { extra = [], nmi = RTI_AT, irq = RTI_AT }: TestRomOptions = {}): Uint8Array {
+  const rom = new Uint8Array(0x2000);
+  const put = (address: number, bytes: number[]) => {
+    if (address < TEST_ROM_BASE || address + bytes.length > RTI_AT) {
+      throw new Error(`Test ROM bytes at $${address.toString(16)} fall outside $E000-$FFEF`);
+    }
+    rom.set(bytes, address - TEST_ROM_BASE);
+  };
+  put(TEST_ROM_BASE, program);
+  for (const { address, bytes } of extra) put(address, bytes);
+  rom[RTI_AT - TEST_ROM_BASE] = 0x40; // --- RTI
+  const vector = (at: number, target: number) => {
+    rom[at - TEST_ROM_BASE] = target & 0xff;
+    rom[at + 1 - TEST_ROM_BASE] = target >> 8;
+  };
+  vector(0xfffa, nmi);
+  vector(0xfffc, TEST_ROM_BASE);
+  vector(0xfffe, irq);
+  return rom;
+}

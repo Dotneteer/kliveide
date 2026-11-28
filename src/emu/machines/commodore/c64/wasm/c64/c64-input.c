@@ -1,0 +1,54 @@
+/*
+ * The C64's keyboard and the CIA pins it shares (`dev/plans/commodore/C64.md` §5). Klive's own code,
+ * written from `dev/research/commodore/C64_SYSTEM.md` §3.6, §4 (cited as C64 §n). Part of `c64.c`'s
+ * translation unit.
+ *
+ * The matrix (C64 §4.1) is passive: a key joins a CIA1 port A line (written to $DC00) to a port B line
+ * (read from $DC01), so a line driven low on either side pulls the other side low. Joysticks and paddles
+ * are Phase 5's.
+ */
+
+/* Pressed keys: bit `pb` of `c64KeyMatrix[pa]` is the key on PA line `pa` and PB line `pb` */
+static uint8_t c64KeyMatrix[8];
+
+static void c64ClearKeys(void) {
+  for (int i = 0; i < 8; i++) c64KeyMatrix[i] = 0;
+}
+
+/* Presses or releases the key at port A line `pa` (0-7) and port B line `pb` (0-7) */
+void c64SetKey(uint32_t pa, uint32_t pb, uint32_t down) {
+  const uint8_t bit = (uint8_t)(1u << (pb & 7u));
+  if (down) c64KeyMatrix[pa & 7u] |= bit;
+  else c64KeyMatrix[pa & 7u] &= (uint8_t)~bit;
+}
+
+void c64ReleaseAllKeys(void) { c64ClearKeys(); }
+
+/* CIA1's external pin levels, from the matrix and the lines the CIA drives */
+static void c64UpdateCia1Pins(void) {
+  const uint8_t paDriven = cia6526DrivenA(&c64Cia1);
+  const uint8_t pbDriven = cia6526DrivenB(&c64Cia1);
+  uint8_t pa = 0xFF;
+  uint8_t pb = 0xFF;
+  for (int line = 0; line < 8; line++) {
+    const uint8_t keys = c64KeyMatrix[line];
+    if (!keys) continue;
+    if (!(paDriven & (1u << line))) pb &= (uint8_t)~keys;
+    if ((uint8_t)~pbDriven & keys) pa &= (uint8_t)~(1u << line);
+  }
+  c64Cia1.paIn = pa;
+  c64Cia1.pbIn = pb;
+}
+
+/*
+ * CIA2's external pin levels: PA6/PA7 read the serial bus's CLK and DATA lines (C64 §3.6), which only
+ * the C64 itself pulls low while no drive is attached (PA4/PA5, through inverting drivers)
+ */
+static void c64UpdateCia2Pins(void) {
+  const uint8_t paDriven = cia6526DrivenA(&c64Cia2);
+  uint8_t pa = 0xFF;
+  if (paDriven & 0x10) pa &= (uint8_t)~0x40;
+  if (paDriven & 0x20) pa &= (uint8_t)~0x80;
+  c64Cia2.paIn = pa;
+  c64Cia2.pbIn = 0xFF;
+}
