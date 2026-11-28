@@ -12,6 +12,9 @@
   do { \
     if (m6502HistoryHeader.enabled) m6502HistoryRecord((c), 0u); \
   } while (0)
+/* --- The access profile (`z80-profile.c`, shared with the Z80 cores): its header before the core */
+#define Z80_ALWAYS_INLINE static inline __attribute__((always_inline))
+#include "../../../src/emu/z80/wasm/z80-profile.h"
 #include "../../../src/emu/m6502/wasm/m6502.c"
 
 #define LOG_CAPACITY 4096
@@ -110,11 +113,58 @@ static inline void bareServe(void) {
   }
 }
 
+/* An interrupt acknowledge in progress, for the profile: 0 none, 1 IRQ, 2 NMI */
+static uint8_t bareProfileAck;
+
+/*
+ * One bus cycle: serve the pending request, tick, and tell the profile (`z80-profile.c`) what happened -
+ * code fetches (the opcode once the tick knows it is not an interrupt), data accesses, the end of an
+ * instruction or an acknowledge, and the calls and returns the call tracker follows
+ */
+static inline void bareCycle(void) {
+  M6502 *c = &bareCpu;
+  const uint8_t wasSync = c->sync;
+  if (z80ProfileHeader.enabled && !(c->rdy && c->rw)) {
+    if (c->code && !c->sync) Z80_PROFILE_FETCH(c->addr, 0u);
+    else if (!c->dummy && !c->code) {
+      if (c->rw) Z80_PROFILE_READ(c->addr);
+      else Z80_PROFILE_WRITE(c->addr);
+    }
+  }
+  bareServe();
+  m6502Tick(c);
+  if (!z80ProfileHeader.enabled) return;
+  if (wasSync && !c->halted) {
+    if (c->brkFlags & (M6502_BRK_IRQ | M6502_BRK_NMI)) {
+      /* The sequence that replaced the opcode is an acknowledge, charged to no address */
+      bareProfileAck = (c->brkFlags & M6502_BRK_NMI) ? 2u : 1u;
+      Z80_PROFILE_MARK();
+      Z80_PROFILE_INT(bareProfileAck == 2u);
+    } else if (!(c->brkFlags & M6502_BRK_RESET)) {
+      Z80_PROFILE_FETCH(c->opStart, 1u);
+      switch (c->data) {
+        case 0x20: Z80_PROFILE_CALL(0u); break; /* JSR */
+        case 0x00: Z80_PROFILE_CALL(1u); break; /* BRK: a call through a vector, as RST */
+        case 0x60: /* RTS */
+        case 0x40: Z80_PROFILE_RET(); break; /* RTI */
+        default: break;
+      }
+    }
+  }
+  if (c->sync) {
+    if (bareProfileAck) {
+      Z80_PROFILE_ACK_END(bareProfileAck == 2u);
+      bareProfileAck = 0u;
+    } else {
+      Z80_PROFILE_END();
+    }
+  }
+}
+
 /* Runs `cycles` bus cycles: each serves the pending request, then ticks */
 void m6502BareRun(uint32_t cycles) {
   for (uint32_t i = 0; i < cycles; i++) {
-    bareServe();
-    m6502Tick(&bareCpu);
+    bareCycle();
   }
 }
 
@@ -130,8 +180,7 @@ uint32_t m6502BareRunToTrap(double maxCycles) {
       if ((int32_t)bareCpu.addr == lastFetch) return 1;
       lastFetch = bareCpu.addr;
     }
-    bareServe();
-    m6502Tick(&bareCpu);
+    bareCycle();
   }
   return 0;
 }
@@ -157,8 +206,7 @@ void m6502BareExecuteInstruction(void) {
   m6502BareFrameCompleted = 0;
   bareAccessLog.count = 0;
   do {
-    bareServe();
-    m6502Tick(&bareCpu);
+    bareCycle();
     if (bareCpu.cycles >= bareFrameEnd) {
       bareFrameEnd += BARE_FRAME_CYCLES;
       m6502BareFrameCompleted = 1;
@@ -201,3 +249,17 @@ static inline uint32_t bareAccessHit(const uint16_t *flags, uint32_t accessMask)
 #define M6502_HISTORY_FRAME() ((uint32_t)(bareCpu.cycles / BARE_FRAME_CYCLES))
 #define M6502_HISTORY_FRAME_TACT() ((uint32_t)(bareCpu.cycles % BARE_FRAME_CYCLES))
 #include "../../../src/emu/m6502/wasm/m6502-history.c"
+
+/* --- The access profile: the flat 64K is the physical space; time in CPU cycles */
+#define Z80_PROFILE_FLAG_BYTES 0x10000u
+#define Z80_PROFILE_POOL_PAGES 8u
+#define Z80_PROFILE_PHYS_READ(address) ((int32_t)((address) & 0xffffu))
+#define Z80_PROFILE_PHYS_WRITE(address) ((int32_t)((address) & 0xffffu))
+#define Z80_PROFILE_FRAME_TICKS() ((uint32_t)bareCpu.cycles)
+#define Z80_PROFILE_PC() (bareCpu.pc)
+#define Z80_PROFILE_SP() ((uint16_t)(0x0100u | bareCpu.s))
+#define Z80_PROFILE_INTERRUPT_DEPTH() (m6502InterruptDepth(&bareCpu))
+#define Z80_PROFILE_INT_IM2() 0u
+/* The Z80's HALT and DMA/snooze time hooks have no 6502 counterpart (a JAM never fetches again) */
+#pragma clang diagnostic ignored "-Wunused-function"
+#include "../../../src/emu/z80/wasm/z80-profile.c"

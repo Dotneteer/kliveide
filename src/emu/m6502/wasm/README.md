@@ -75,6 +75,13 @@ BRK or IRQ hijacks it. The fetch right after any BRK/interrupt sequence polls no
   Z80 has register pairs; the header's magic "KH65" tells the reader which layout it holds. Reverse
   debugging (rewind, replay target, verification) is not there yet: it needs a 6502 machine that saves its
   state (Phase 7). The ring logic is a copy of the Z80's (sharing it would rebuild every Z80 core).
+- **The access profile** is the Z80 cores' `z80-profile.c`, shared: its CPU reads are macros
+  (`Z80_PROFILE_PC/SP/INTERRUPT_DEPTH/INT_IM2`, Z80 defaults), which a 6502 core sets to its PC, $0100 + S,
+  the shadow stack's interrupt depth and 0. The machine's bus loop calls the hooks: `FETCH` for code
+  bytes (the opcode only once the tick knows no interrupt replaced it), `READ`/`WRITE` for data accesses,
+  `END` at each instruction's end, `MARK`/`INT`/`ACK_END` around an IRQ/NMI sequence, and the call events
+  (JSR a call, BRK a call through a vector, RTS/RTI returns). The bare machine's `bareCycle` is the
+  example. Instruction lengths for the analyses: `src/common/profile/m6502InstructionLength.ts`.
 - **Conditions** run on the shared bytecode VM; the 6502's registers are ids 64-69 (A, X, Y, S, P, PC),
   a flag test reads P, and the time is the cycle count.
 

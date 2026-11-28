@@ -13,6 +13,7 @@ const { REPO_ROOT } = require("./repo-root.cjs");
 const { m6502CpuExports, M6502_HISTORY_EXPORTS } = require("./m6502-cpu-exports.cjs");
 const { debugLoopExports } = require("./z80-cpu-exports.cjs");
 const { Z80_CONDITION_EXPORTS } = require("./z80-condition-exports.cjs");
+const { Z80_PROFILE_EXPORTS } = require("./z80-profile-exports.cjs");
 
 const root = REPO_ROOT;
 const source = resolve(root, "test/harness/m6502/m6502-bare.c");
@@ -26,7 +27,9 @@ const sources = [
   resolve(root, "src/emu/m6502/wasm/m6502-history.h"),
   resolve(root, "src/emu/m6502/wasm/m6502-history.c"),
   resolve(root, "src/emu/z80/wasm/z80-debug-loop.c"),
-  resolve(root, "src/emu/z80/wasm/z80-condition.c")
+  resolve(root, "src/emu/z80/wasm/z80-condition.c"),
+  resolve(root, "src/emu/z80/wasm/z80-profile.h"),
+  resolve(root, "src/emu/z80/wasm/z80-profile.c")
 ];
 const output = resolve(root, "src/emu/m6502/wasm/dist/m6502-bare.wasm");
 
@@ -69,7 +72,8 @@ const EXPORTS = [
   ...m6502CpuExports("m6502Bare", { accessLog: true }),
   ...debugLoopExports("m6502Bare"),
   ...Z80_CONDITION_EXPORTS,
-  ...M6502_HISTORY_EXPORTS
+  ...M6502_HISTORY_EXPORTS,
+  ...Z80_PROFILE_EXPORTS
 ];
 
 function isCurrent(outputPath) {

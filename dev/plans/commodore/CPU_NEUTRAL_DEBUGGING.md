@@ -202,7 +202,13 @@ core adds it back. What was removed:
    flow kinds, `formatM6502RegisterDiff`, history conditions over 6502 registers, and the export's Changes
    column. **Moved to Phase 7, with a 6502 machine:** reverse stepping (rewind, replay target, verify need
    the machine's saved state), the history panel's columns and Changes column, and the export's register
-   columns (the panel's column model). **7c**: the profile's 6502 call events and
+   columns (the panel's column model).
+   **7c done 2026-11-28**: the profile is not duplicated: `z80-profile.c`'s five CPU reads became macros
+   with the Z80's defaults (every Z80 core byte-identical), and a 6502 core includes it with its own;
+   the bare machine's bus loop calls the hooks (code fetches, data accesses, instruction and acknowledge
+   ends, JSR/BRK/RTS/RTI call events) and `m6502-profile.test.ts` checks the flags, counts and call
+   tracker. `m6502InstructionLength.ts` serves `classify`/`reach` (their `instructionLength`). Source
+   coverage (`coverageModel.ts`) waits for the 6502 assembler (Phase 7). **7c**: the profile's 6502 call events and
    instruction lengths.
 8. Multi-CPU addressing (§4), proven on a two-CPU bare machine (two cores on one RAM, test-only).
 9. Equivalence, budgets (wasm-core-debug D14) and determinism on the bare cores.
