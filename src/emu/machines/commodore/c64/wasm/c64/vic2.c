@@ -584,7 +584,7 @@ static inline void vic2SpriteChecks(Vic2 *v, uint16_t flags) {
     if (flags & VIC2_F_SPRITE_DISPLAY) {
       /* Rule 4 */
       s->mc = s->mcbase;
-      if (s->dma && v->reg[n * 2 + 1] == (uint8_t)v->line) s->display = 1;
+      if (s->dma && (enabled & bit) && v->reg[n * 2 + 1] == (uint8_t)v->line) s->display = 1;
     }
   }
   uint8_t dma = 0;

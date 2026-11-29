@@ -218,6 +218,35 @@ describe("The VIC-II's sprites (PAL 6569)", () => {
   });
 });
 
+describe("Sprite enable and display (the testprogs' spriteenable)", () => {
+  /*
+   * Sprite 3 at Y = 100 (fetched at the start of the next line, so its DMA holds no CPU cycle before the
+   * display check): its DMA starts in cycle 55 of line 100 and the display check is in cycle 58. STX $D015
+   * (X = 0) clears the enable in the given cycle of line 100: the display check needs the enable bit too, so
+   * a sprite cleared after its DMA started fetches (and steals the cycles) but never shows (spriteenable1,
+   * spriteenable4)
+   */
+  function clearEnableInCycle(cycle: number): C64Session {
+    const c64 = createTestRomSession(
+      program(...stores([0xd011, 0x0b], [0xd018, 0x14], [0xd006, 100], [0xd007, 100], [0xd015, 0x08]), 0xa2, 0x00),
+      { extra: [storeRoutine([0x8e, 0x15, 0xd0])] } // --- STX $D015
+    );
+    c64.poke(0x07fb, POINTER);
+    c64.runFrames(1);
+    c64.storeIn(100, cycle);
+    while (!(c64.raster.line === 100 && c64.raster.cycle === 62)) c64.runCycles(1);
+    return c64;
+  }
+
+  it("does not display a sprite whose enable is cleared between its DMA check and its display check", () => {
+    expect(clearEnableInCycle(56).sprite(3)).toMatchObject({ dma: true, display: false });
+  });
+
+  it("displays it when the enable is cleared after the display check", () => {
+    expect(clearEnableInCycle(59).sprite(3)).toMatchObject({ dma: true, display: true });
+  });
+});
+
 describe("Sprite crunching (VIC-II §4.2)", () => {
   /*
    * Sprite 0, Y-expanded, Y = 100, no badlines. In line 101 the expansion flip-flop is reset (the first line
