@@ -95,6 +95,21 @@ describe("The AEC prefetch (VIC-II §2.1)", () => {
   });
 });
 
+describe("DMA delay (VIC-II §3.14.6)", () => {
+  /*
+   * Line $31 is in idle state ($D011 = $1B: the first badline is $33). A badline forced there in cycle 20
+   * ($D011's YSCROLL set to 1) ends idle state, but the g-access sees display state only from the next cycle,
+   * so the first c-access stores at VMLI 0 and the characters line up from there: the three AEC-high
+   * c-accesses at 0-2 ($FF and the CPU bus's nibble), the screen from 3 (the testprogs' dmadelay)
+   */
+  it("stores the first character of a badline forced in idle state at VMLI 0", () => {
+    const c64 = storeSession(0xd011, 0x19).storeIn(0x31, 20);
+    c64.runCycles(10);
+    expect([0, 1, 2].map(i => c64.matrix(i) & 0xff)).toEqual([0xff, 0xff, 0xff]);
+    expect(c64.matrix(3)).toBe(0x120);
+  });
+});
+
 describe("The light pen (VIC-II §5.3)", () => {
   /* CIA1 drives PB4 (DDR bit 4 set); the store routine writes $DC01 */
   function lightPenSession(value: number, chip?: number): C64Session {

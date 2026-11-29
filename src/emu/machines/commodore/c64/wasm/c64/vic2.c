@@ -112,6 +112,7 @@ typedef struct Vic2 {
   uint16_t vc, vcbase;
   uint8_t rc, vmli;
   uint8_t display;    /* 1 = display state, 0 = idle */
+  uint8_t displayLate; /* a badline ended idle state in this cycle: display state from the next g-access */
   uint8_t badline;    /* the badline condition in this cycle */
   uint8_t denLatched; /* DEN was seen in line $30 of this frame */
   uint16_t matrix[40]; /* the line buffer: character (bits 0-7) and colour (bits 8-11) */
@@ -313,7 +314,7 @@ VIC2_INLINE uint8_t vic2SequencerPixel(Vic2 *v, unsigned k, int p, uint8_t mode,
 static inline void vic2CheckBadline(Vic2 *v) {
   if (v->line == 0x30 && (v->reg[0x11] & 0x10)) v->denLatched = 1;
   v->badline = (uint8_t)(v->denLatched && v->line >= 0x30 && v->line <= 0xF7 && (v->line & 7) == (v->reg[0x11] & 7));
-  if (v->badline) v->display = 1;
+  if (v->badline && !v->display) v->displayLate = 1;
 }
 
 /* The g-access (VIC-II §3.3) */
@@ -716,7 +717,13 @@ static inline void vic2Phi1(Vic2 *v) {
       v->gNext = 0;
       v->cNext = 0;
       break;
+  }  /* A badline that began in this cycle ends idle state now, but the g-access saw it only from the next cycle:
+     this cycle's c-access stores the first character at VMLI 0 (the testprogs' dmadelay, colorfetchbug) */
+  if (v->displayLate) {
+    v->displayLate = 0;
+    v->display = 1;
   }
+
 
   /* --- BA (VIC-II §2.1, §2.7): low through the badline window and the windows of the sprites with DMA */
   const uint8_t ba = (uint8_t)((v->badline && (cy->flags & VIC2_F_BADLINE_BA)) || (cy->spriteBa & v->spriteDma));

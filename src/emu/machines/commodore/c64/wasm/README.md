@@ -31,7 +31,9 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
 - **VIC-II**: the raster interrupt (line 0 one cycle late), badlines with BA from cycle 12, the c- and
   g-accesses, VC/VCBASE/RC/VMLI, idle/display state, every graphics mode, XSCROLL, the border flip-flops
   (the vertical comparisons in cycle 1 as well as in cycle 63 and at the left edge: DEN cleared after cycle 1
-  of line 51 still opens the border, the testprogs' denrsel-1/2).
+  of line 51 still opens the border, the testprogs' denrsel-1/2). A badline that begins mid-line ends idle
+  state at once, but the g-access sees display state only from the next cycle, so that cycle's c-access stores
+  the first character at VMLI 0 (DMA delay: the testprogs' dmadelay).
   The sprites (Phase 4a, C64_VIC_II.md §4): p-accesses every line, s-accesses and BA windows for the
   sprites with DMA, the DMA checks (cycles 55/56), the Y-expansion toggle (55), MC <- MCBASE and the display
   check (58; it needs the sprite's MxE bit as well as its DMA, so a sprite disabled after its DMA started
@@ -123,7 +125,7 @@ report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pi
 
 | 2026-11-29 | entries | pass | fail | no reference | skipped (interactive, analyzer, images) |
 |---|---|---|---|---|---|
-| Klive | 361 | 195 | 94 | 27 | 45 |
+| Klive | 361 | 203 | 86 | 27 | 45 |
 | x64sc r45942 (the target) | 361 | 243 | 45 errors | 27 | |
 
 | `CIA/`, 2026-11-29 | entries | pass | fail | skipped |
@@ -150,8 +152,9 @@ the plain reference), `vicii-new` the 8565/8562 (compared with `<program>-8565.p
 alignment follows the reference's size (272 lines PAL, 247 NTSC), not its palette: some NTSC references use
 the PAL palette, and aligning them as PAL put 42 correct NTSC pictures 12 lines off.
 
-What is open: **51 entries x64sc passes and Klive does not** (videomode 8, whose references the readme calls
-hand-crafted and temperature-dependent; spritesplit 7, dmadelay 6, colorfetchbug 5, spritecrunch 5, spritex
+What is open: **45 entries x64sc passes and Klive does not** (videomode 8, whose references the readme calls
+hand-crafted and temperature-dependent; spritesplit 7, colorfetchbug 5 (a line crunch's characters one
+position early, in display state, so not the DMA-delay rule), spritecrunch 5, spritex
 4, spriteenable 3 (spriteenable2: sprite 0's first
 byte, fetched while AEC is still high, is $FF there but the CPU's bus byte here), and 14 in smaller groups). The CIA
 pipeline above (above all the three-cycle pause of a force load into a running timer) took the count from
