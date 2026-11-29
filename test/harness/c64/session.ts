@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { readCbmRom } from "../commodore/roms";
 import { C64_KEYS, keysForChar, type C64Key } from "./keys";
-import { buildTestRom, type TestRomOptions } from "./testRom";
+import { buildTestRom, STORE_ROUTINE, type TestRomOptions } from "./testRom";
 
 /*
  * The C64 test harness (`dev/plans/commodore/C64.md` §9): the real WASM core, driven only through its
@@ -22,14 +22,18 @@ let compiled: WebAssembly.Module | undefined;
 export class C64Session {
   readonly x: any;
 
-  constructor(kernal?: Uint8Array) {
+  /**
+   * @param kernal the KERNAL image (the bundled 901227-03 by default, or a test ROM)
+   * @param chip the VIC-II (`c64Init`'s ids, `VIC2_CHIPS`): it sets the timing, the clock and the revision
+   */
+  constructor(kernal?: Uint8Array, chip: number = VIC2_CHIPS["6569"]) {
     compiled ??= new WebAssembly.Module(readFileSync(buildC64Wasm().output));
     this.x = new WebAssembly.Instance(compiled, {}).exports;
     const memory = this.bytes();
     memory.set(readCbmRom("c64-basic-901226-01"), this.x.c64BasicPtr());
     memory.set(kernal ?? readCbmRom("c64-kernal-901227-03"), this.x.c64KernalPtr());
     memory.set(readCbmRom("c64-chargen-901225-01"), this.x.c64ChargenPtr());
-    this.x.c64Init(0);
+    this.x.c64Init(chip);
   }
 
   private bytes(): Uint8Array {
@@ -202,14 +206,58 @@ export class C64Session {
     this.x.c64SetCpuPc(address);
     return this;
   }
+
+  /**
+   * Makes the test ROM's store routine (`storeRoutine`, at $E100) write in phi2 of `cycle` of raster line
+   * `line`: waits for the line, steps to an instruction boundary from which one of its entries (0-2 NOPs
+   * before the 4-cycle store) reaches that cycle, and jumps there. Call it while the CPU idles in `JMP *`
+   * (3-cycle boundaries) and the line has no BA before `cycle`. Returns after the store's cycle.
+   */
+  storeIn(line: number, cycle: number): this {
+    while (!(this.raster.line === line && this.raster.cycle === 2)) this.runCycles(1);
+    for (;;) {
+      this.step(1);
+      const next = this.raster.cycle;
+      const nops = (cycle - 3 - next) / 2;
+      if (this.raster.line === line && Number.isInteger(nops) && nops >= 0 && nops <= 2) {
+        this.jump(STORE_ROUTINE + 2 - nops);
+        break;
+      }
+      if (this.raster.line !== line || next > cycle) throw new Error(`cannot reach cycle ${cycle} of line ${line}`);
+    }
+    while (!(this.raster.line === line && this.raster.cycle === cycle + 1)) this.runCycles(1);
+    return this;
+  }
+
+  /** The 8 pixels cycle `cycle` of raster line `line` rendered in the current frame buffer */
+  cyclePixels(line: number, cycle: number, frame = this.frame()): number[] {
+    const at = line * frame.width + (cycle - 1) * 8;
+    return [...frame.pixels.slice(at, at + 8)];
+  }
+
+  /** The VIC's line buffer: the c-accesses' character (bits 0-7) and colour (bits 8-11) */
+  matrix(i: number): number {
+    return this.x.c64GetVicMatrix(i);
+  }
 }
 
 /** A C64 with the real ROMs, powered on */
-export function createC64Session(): C64Session {
-  return new C64Session();
+export function createC64Session(chip?: number): C64Session {
+  return new C64Session(undefined, chip);
 }
 
 /** A C64 running Klive's test ROM (`testRom.ts`) in place of the KERNAL */
-export function createTestRomSession(program: number[], options?: TestRomOptions): C64Session {
-  return new C64Session(buildTestRom(program, options));
+export function createTestRomSession(program: number[], options?: TestRomOptions & { chip?: number }): C64Session {
+  return new C64Session(buildTestRom(program, options), options?.chip);
 }
+
+/** The VIC-II revisions, by `c64Init`'s ids (`vic2.c`) */
+export const VIC2_CHIPS = {
+  "6569": 0,
+  "6567R8": 1,
+  "6567R56A": 2,
+  "8565": 3,
+  "8562": 4,
+  "6569R1": 5,
+  "6572": 6
+} as const;

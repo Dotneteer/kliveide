@@ -1,0 +1,135 @@
+import { describe, expect, it } from "vitest";
+
+import { createC64Session, createTestRomSession, program, storeRoutine, stores, VIC2_CHIPS, type C64Session } from "../harness/c64";
+
+/*
+ * The VIC-II's revisions and pixel pipeline (`dev/plans/commodore/C64.md` §4, Phase 4b): the timing of
+ * every chip, when a register write reaches the pixels (VIC-II §3.7), the AEC prefetch's bus byte (the FLI
+ * bug, VIC-II §2.1), the light pen (VIC-II §5.3). Run on Klive's test ROM unless a test boots the KERNAL.
+ */
+
+const BACKGROUND = 6;
+
+/** Text mode on a blank screen (bank 0, the screen at $0400), then `STA address` from the store routine */
+function storeSession(address: number, value: number, chip?: number, setup: [number, number][] = []): C64Session {
+  const c64 = createTestRomSession(program(...stores([0xd011, 0x1b], [0xd018, 0x14], [0xd021, BACKGROUND], ...setup), 0xa9, value), {
+    extra: [storeRoutine([0x8d, address & 0xff, address >> 8])],
+    chip
+  });
+  c64.poke(0x0400, new Array(1000).fill(0x20));
+  c64.colorRam.fill(1);
+  c64.runFrames(1);
+  return c64;
+}
+
+describe("The VIC-II revisions", () => {
+  it.each([
+    ["6569", 63, 312, 985_249],
+    ["8565", 63, 312, 985_249],
+    ["6569R1", 63, 312, 985_249],
+    ["6567R8", 65, 263, 1_022_727],
+    ["8562", 65, 263, 1_022_727],
+    ["6567R56A", 64, 262, 1_022_727],
+    ["6572", 65, 312, 1_023_445]
+  ] as const)("%s has %i cycles × %i lines and boots to READY", (chip, cycles, lines, hz) => {
+    const c64 = createC64Session(VIC2_CHIPS[chip]);
+    expect(c64.x.c64GetFrameCycles()).toBe(cycles * lines);
+    expect(c64.x.c64GetCpuHz()).toBe(hz);
+    c64.bootToBasic();
+    expect(c64.screenText().join("\n")).toContain("READY.");
+  });
+});
+
+describe("Register writes in the pixel pipeline (VIC-II §3.7)", () => {
+  // --- Line 100 is no badline (YSCROLL 3), so nothing holds the CPU before the store
+  it("shows a $D021 write from pixel 1 of the next cycle on NMOS chips", () => {
+    const c64 = storeSession(0xd021, 2).storeIn(100, 30).runCycles(1);
+    expect(c64.cyclePixels(100, 30)).toEqual(new Array(8).fill(BACKGROUND));
+    expect(c64.cyclePixels(100, 31)).toEqual([BACKGROUND, 2, 2, 2, 2, 2, 2, 2]);
+  });
+
+  it("shows the grey dot (colour $F) at pixel 0 on HMOS chips", () => {
+    const c64 = storeSession(0xd021, 2, VIC2_CHIPS["8565"]).storeIn(100, 30).runCycles(1);
+    expect(c64.cyclePixels(100, 31)).toEqual([15, 2, 2, 2, 2, 2, 2, 2]);
+  });
+
+  /*
+   * ECM with MCM is an invalid mode: black (VIC-II §3.3). (BMM would also move the g-access, which on NMOS
+   * chips takes the new $D011 at once, so the pixels would show other data.) Colour RAM holds 1, so MCM
+   * alone still draws hires characters: a space is background.
+   */
+  it("takes a rising $D011 mode bit at pixel 4 on NMOS chips", () => {
+    const c64 = storeSession(0xd011, 0x5b, undefined, [[0xd016, 0xd8]]).storeIn(100, 30).runCycles(1);
+    expect(c64.cyclePixels(100, 31)).toEqual([6, 6, 6, 6, 0, 0, 0, 0]);
+  });
+
+  it("takes a falling $D011 mode bit at pixel 6 on NMOS chips", () => {
+    const c64 = storeSession(0xd011, 0x1b, undefined, [[0xd016, 0xd8], [0xd011, 0x5b]]).storeIn(100, 30).runCycles(1);
+    expect(c64.cyclePixels(100, 31)).toEqual([0, 0, 0, 0, 0, 0, 6, 6]);
+  });
+
+  it("takes the whole $D011 at pixel 0 on HMOS chips", () => {
+    const c64 = storeSession(0xd011, 0x5b, VIC2_CHIPS["8565"], [[0xd016, 0xd8]]).storeIn(100, 30).runCycles(1);
+    expect(c64.cyclePixels(100, 31)).toEqual(new Array(8).fill(0));
+  });
+});
+
+describe("The AEC prefetch (VIC-II §2.1)", () => {
+  /*
+   * A badline forced in cycle 20 of line 100 ($D011's YSCROLL set to 100 & 7): BA falls in cycle 21, so the
+   * c-accesses of cycles 21-23 happen with AEC still high. They read $FF, with the colour from the CPU's
+   * data bus: the CPU, held by RDY, keeps reading the opcode after the store, JMP ($4C).
+   */
+  it("reads $FF and the CPU bus's low nibble in the first three c-accesses (the FLI bug)", () => {
+    const c64 = storeSession(0xd011, 0x1c).storeIn(100, 20);
+    c64.runCycles(10);
+    expect([6, 7, 8].map(i => c64.matrix(i))).toEqual([0xcff, 0xcff, 0xcff]);
+    expect(c64.matrix(9)).toBe(0x120); // --- AEC low: the screen's space in colour 1
+  });
+});
+
+describe("The light pen (VIC-II §5.3)", () => {
+  /* CIA1 drives PB4 (DDR bit 4 set); the store routine writes $DC01 */
+  function lightPenSession(value: number, chip?: number): C64Session {
+    return storeSession(0xdc01, value, chip, [
+      [0xdc01, 0x10],
+      [0xdc03, 0x10]
+    ]);
+  }
+
+  it("latches X at the end of the trigger cycle, halved, and the line (Bauer: cycle 20 gives $1E)", () => {
+    const c64 = lightPenSession(0x00).storeIn(100, 20);
+    expect(c64.peek(0xd013)).toBe(0x1e);
+    expect(c64.peek(0xd014)).toBe(100);
+    expect(c64.peek(0xd019) & 0x08).toBe(0x08);
+  });
+
+  it("triggers once a frame, and again at the start of the next frame while held low", () => {
+    const c64 = lightPenSession(0x00).storeIn(100, 20);
+    // --- A second edge in the same frame is ignored
+    c64.poke(0x0002, 0);
+    c64.x.c64SetLightPen(1);
+    c64.x.c64SetLightPen(0);
+    expect(c64.peek(0xd014)).toBe(100);
+    // --- Line 0, cycle 2: X = ($19C + 8) / 2 on PAL
+    while (c64.raster.line !== 1) c64.runCycles(1);
+    expect(c64.peek(0xd014)).toBe(0);
+    expect(c64.peek(0xd013)).toBe(0xd2);
+  });
+
+  it("raises no IRQ for a trigger on the old chips, only for the frame-start re-trigger", () => {
+    const c64 = lightPenSession(0x00, VIC2_CHIPS["6569R1"]).storeIn(100, 20);
+    expect(c64.peek(0xd014)).toBe(100);
+    expect(c64.peek(0xd019) & 0x08).toBe(0);
+    while (c64.raster.line !== 1) c64.runCycles(1);
+    expect(c64.peek(0xd019) & 0x08).toBe(0x08);
+  });
+
+  it("is pulled by the light-pen input as well as by CIA1", () => {
+    const c64 = storeSession(0xd020, 0);
+    while (c64.raster.line !== 150) c64.runCycles(1);
+    c64.x.c64SetLightPen(1);
+    expect(c64.peek(0xd014)).toBe(150);
+    expect(c64.peek(0xd019) & 0x08).toBe(0x08);
+  });
+});

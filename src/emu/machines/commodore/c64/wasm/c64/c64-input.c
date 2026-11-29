@@ -20,9 +20,13 @@ void c64SetKey(uint32_t pa, uint32_t pb, uint32_t down) {
   const uint8_t bit = (uint8_t)(1u << (pb & 7u));
   if (down) c64KeyMatrix[pa & 7u] |= bit;
   else c64KeyMatrix[pa & 7u] &= (uint8_t)~bit;
+  c64UpdateLightPen(); /* a key on PB4 pulls the light-pen line (VIC-II §5.3) */
 }
 
-void c64ReleaseAllKeys(void) { c64ClearKeys(); }
+void c64ReleaseAllKeys(void) {
+  c64ClearKeys();
+  c64UpdateLightPen();
+}
 
 /* CIA1's external pin levels, from the matrix and the lines the CIA drives */
 static void c64UpdateCia1Pins(void) {

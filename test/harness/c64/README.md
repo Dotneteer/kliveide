@@ -31,6 +31,11 @@ expect(c64.screenText()).toContain(" 5");
   `JMP *`, for setting chips up from the test ROM. `jump(address)` moves the CPU at an instruction
   boundary, so a test can place a write in an exact cycle (`step` until `raster` says the next cycle,
   then jump into a run of NOPs before the store; `test/c64-hw/sprites.test.ts`, crunching).
+- `storeIn(line, cycle)` does that for the test ROM's `storeRoutine(store)` ($E100: NOP, NOP, a 4-cycle
+  store, `JMP *`): the store writes in phi2 of that cycle. `cyclePixels(line, cycle)` is the 8 pixels a
+  cycle rendered, `matrix(i)` the VIC's line buffer.
+- `createC64Session(chip)` and `createTestRomSession(program, { chip })` pick the VIC-II (`VIC2_CHIPS`);
+  the default is the PAL 6569.
 
 The core is built by `dev/scripts/build-c64-wasm.cjs` when a source is newer than the artifact. Its
 exports start with `c64`, so `test/vitest.setup.ts` keeps it out of the unit tier; `test/c64-hw/` is

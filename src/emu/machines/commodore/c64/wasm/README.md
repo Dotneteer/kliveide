@@ -36,11 +36,34 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   multicolour, priority (sprite 0 first, MxDP behind the foreground), both collision latches with their
   interrupts, also under the border. A sprite's sequencer is armed by the line fetched while its display is
   on and started by the next X match, which is why the 21st line still shows after DMA ends in cycle 16.
+- **The pixel coordinate**: each cycle renders 8 pixels labelled cycle X + 4 + k, the X the border
+  comparators, sprite X and XSCROLL use. It is Bauer's "Graph." projection: the first g-access (cycle 16,
+  X $014) shows at X 24-31. The analogue output's lag behind it (graphics 12 pixels, the border some 8
+  more) shows only in which writes a pixel sees: a write in phi2 of cycle N reaches cycle N+1's pixels at
+  the revision's apply points (C64_VIC_II.md §3.7): colours from pixel 1 (NMOS) or with the grey dot, colour
+  $F, at pixel 0 (HMOS); $D011's ECM/BMM rising at pixel 4 and falling at pixel 6 (NMOS) or whole at pixel 0
+  (HMOS); MCM at pixel 4; $D01B/$D01D at pixel 6. HMOS chips fetch with the previous cycle's $D011/$D018.
+- **The AEC prefetch**: a c-access in the first three cycles after BA fell reads $FF with the CPU data
+  bus's low nibble as its colour (the FLI bug); a phi2 s-access there reads the CPU's bus byte. The CPU's
+  bus is the byte it reads (RDY-held reads still happen) or writes.
+- **The light pen**: LP is CIA1's PB4 (the CIA, a key on that line) with the light-pen input
+  (`c64SetLightPen`; port 1's fire button joins in Phase 5). A falling edge latches (X at the end of the
+  trigger cycle) / 2 into $D013 and the line into $D014, once a frame; the latch re-arms in cycle 2 of
+  line 0 and triggers again there while LP is held low. The old chips raise the IRQ only for that re-trigger.
+- **The chips** (`c64Init`'s ids): 0 6569 (PAL), 1 6567R8 (NTSC), 2 6567R56A (old NTSC), 3 8565 (PAL HMOS),
+  4 8562 (NTSC HMOS), 5 6569R1 (the first PAL revision), 6 6572 (PAL-N). Each has its cycle table, line
+  count, clock (the TODs' mains is 60 Hz on NTSC) and flags (`hmos`, `oldLightPen`, `oldLuma`).
   The frame buffer holds one colour index per pixel for every cycle of every line (504 x 312 on PAL); the
   host crops the TV window and maps the palette.
 - **CIA**: ports with DDRs, both timers (phi2, TA underflows; CNT never edges), one-shot, force load, the
   ICR, the TOD clock fed by a 50 Hz power line.
 - **Keyboard**: the passive matrix, readable from either side. RESTORE drives /NMI with CIA2.
+
+## Speed
+
+About 19x real time on PAL at the READY prompt (one thread, Node, an Apple-silicon Mac; 2026-11-29). The
+register-write pipeline costs nothing in cycles without a write: the render body is compiled twice, and
+only the cycle after a VIC write runs the version with the apply points.
 
 ## Constants (C64.md §10)
 
@@ -55,14 +78,19 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
 | MCBASE update | phi1 of cycle 16 (MCBASE <- MC where the flip-flop is set) | Bauer's rules 7-8 in one step: MC is MCBASE + 3 there, or the crunched value |
 | Crunch value | `((MC \| MCBASE) & $15) \| ((MC & MCBASE) & $2A)` | Åkesson (C64_VIC_II.md §4.2) |
 | Collision latch on read | cleared at once | VICE clears in the next phi1 (§4.3); the collision testprogs decide |
-| s-access before AEC is low | $FF | the CPU's bus value (VIC-II §2.1) is slice 4b's |
+| s-access before AEC is low | the CPU's bus byte | VIC-II §2.1 (VICE's model) |
+| Prefetch colour | the low nibble of the CPU's data bus in that phi2 | Bauer; VICE takes the byte at the PC, the same byte in the FLI case (§13 D9, OQ9) |
+| Light-pen X | (X at the end of the trigger cycle) / 2: cycle 20 gives $1E | Bauer's measurement; VICE adds +2 (NMOS) or +1 (HMOS) after a one-cycle delay (§13 D4); `lpcoordinates`/`lplatency` decide |
+| Light-pen re-arm | cycle 2 of line 0, re-triggering there while held low (X of cycle 2's end: $D2 on PAL) | VICE's model (§13 D5); Bauer re-arms in the vertical blank; VICE's fixed re-trigger X is $D1 |
+| Colour, mode and sprite-latch apply points | as above | VICE's model as recorded in C64_VIC_II.md §1.4, §3.7 (Q6) |
+| Clocks | PAL 985,249 Hz, NTSC 1,022,727 Hz, PAL-N 1,023,445 Hz | C64_VIC_II.md §1.2 (Q8) |
 
-## Not yet modelled (Phase 4b-5)
+## Not yet modelled (Phase 4c-5)
 
-The light pen, the register-write pipelines and revision delays (a VIC write takes effect at once, also
-$D01B/$D01D), the AEC prefetch's colour and an s-access's CPU-bus byte, the exact pixel delays of graphics,
-border and sprites (they are placed by the comparators' X, so where a sprite fetched left of its X starts
-showing in its Y line is a few pixels off Bauer's $164), the CIAs' exact timer pipeline, old/new interrupt delays and serial
+In the VIC-II: the sprite multicolour flip-flop's update pixel (7 NMOS, 6 HMOS: the pair simply follows the
+shift here), the 6569's "fetch magic" when BMM switches to the character ROM, the C128's VIC-IIe, and the
+pixel-exact points the VICE testprogs will settle (slice 4d), among them where a sprite fetched left of its
+X starts showing in its Y line (it follows the s-accesses here; Bauer gives X $164). Then the CIAs' exact timer pipeline, old/new interrupt delays and serial
 register, the SID (its registers are stored; reads return an idle SID's values), joysticks, paddles,
 NTSC timing in the host. The ROMs are uploaded by the host into `c64BasicPtr()`, `c64KernalPtr()`,
 `c64ChargenPtr()`.

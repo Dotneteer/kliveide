@@ -47,3 +47,15 @@ export function program(...code: number[]): number[] {
   const end = TEST_ROM_BASE + code.length;
   return [...code, 0x4c, end & 0xff, end >> 8];
 }
+
+/** Where `storeRoutine` puts its routine */
+export const STORE_ROUTINE = 0xe100;
+
+/**
+ * A routine for `C64Session.storeIn`: `NOP; NOP; <store>; JMP *` at $E100, where `store` is a 4-cycle
+ * absolute store (`STA`/`STX`/`STY abs`). Pass it as the test ROM's `extra`.
+ */
+export function storeRoutine(store: number[]): { address: number; bytes: number[] } {
+  const end = STORE_ROUTINE + 2 + store.length;
+  return { address: STORE_ROUTINE, bytes: [0xea, 0xea, ...store, 0x4c, end & 0xff, end >> 8] };
+}

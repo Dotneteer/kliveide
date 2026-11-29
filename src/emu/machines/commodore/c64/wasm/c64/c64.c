@@ -17,6 +17,10 @@ static M6502 c64Cpu;
 static Cia6526 c64Cia1;
 static Cia6526 c64Cia2;
 
+/* Defined below: the VIC's light-pen input (keys and CIA1 move it) and the side-effect-free peek */
+static void c64UpdateLightPen(void);
+uint32_t c64Peek(uint32_t address);
+
 #include "c64-memory.c"
 #include "vic2.c"
 
@@ -28,10 +32,16 @@ static uint8_t c64Pixels[VIC2_MAX_LINE_PIXELS * VIC2_MAX_LINES];
 /* --- The SID is Phase 5's: its registers are kept, and reads give what an idle SID gives */
 static uint8_t c64SidRegs[32];
 
-/* --- The PAL clock (VIC-II §1.2): 17.734475 MHz / 18, for the 50 Hz power-line tick of the TODs */
-#define C64_PAL_CPU_HZ 985249u
-#define C64_MAINS_HZ 50u
+/*
+ * The clock and the power line per chip (VIC-II §1.2), for the TODs' power-line tick: PAL 17.734475 MHz /
+ * 18, NTSC (315/22 MHz) / 14, PAL-N 14.328225 MHz / 14 (C64.md §10 Q8); 50 Hz mains except on NTSC
+ */
+static uint32_t c64CpuHz;
+static uint32_t c64MainsHz;
 static uint32_t c64TodAccumulator;
+
+/* --- The light pen's own input (a pen, or port 1's fire button; Phase 5 wires the joystick) */
+static uint8_t c64LightPenDown;
 
 static uint8_t c64Restore;
 static uint8_t c64FrameCompleted;
@@ -96,6 +106,7 @@ static inline void c64IoWrite(uint16_t address, uint8_t value) {
       break;
     case 0xC:
       cia6526Write(&c64Cia1, (uint8_t)address, value);
+      c64UpdateLightPen();
       break;
     case 0xD:
       cia6526Write(&c64Cia2, (uint8_t)address, value);
@@ -160,9 +171,9 @@ static inline void c64Cycle(void) {
   if (!(c->rdy && c->rw)) c64Serve(c);
   cia6526Tick(&c64Cia1);
   cia6526Tick(&c64Cia2);
-  c64TodAccumulator += C64_MAINS_HZ;
-  if (c64TodAccumulator >= C64_PAL_CPU_HZ) {
-    c64TodAccumulator -= C64_PAL_CPU_HZ;
+  c64TodAccumulator += c64MainsHz;
+  if (c64TodAccumulator >= c64CpuHz) {
+    c64TodAccumulator -= c64CpuHz;
     cia6526TodTick(&c64Cia1);
     cia6526TodTick(&c64Cia2);
   }
@@ -170,6 +181,25 @@ static inline void c64Cycle(void) {
   /* /NMI is the wired OR of CIA2 and RESTORE (C64 §4.3) */
   c->nmi = (uint8_t)(c64Cia2.irq || c64Restore);
   m6502Tick(c);
+}
+
+/*
+ * The byte on the CPU's data bus in this phi2, which the VIC's data lines see while AEC is still high
+ * (VIC-II §2.1): the byte the CPU reads (held by RDY, it reads anyway) or the byte it writes
+ */
+static uint8_t vic2CpuBus(void) {
+  const M6502 *c = &c64Cpu;
+  return c->rw ? (uint8_t)c64Peek(c->addr) : c->data;
+}
+
+/*
+ * The VIC's LP input (C64 §4, VIC-II §5.3): CIA1's PB4 line, which the CIA, the keyboard matrix and
+ * port 1's fire button pull low, and the light pen itself. Evaluated when one of them changes.
+ */
+static void c64UpdateLightPen(void) {
+  c64UpdateCia1Pins();
+  const uint8_t pb4 = (uint8_t)(cia6526PortB(&c64Cia1) & 0x10);
+  vic2LightPen(&c64Vic, (uint8_t)(pb4 && !c64LightPenDown));
 }
 
 /* ------------------------------------------------------------------------------------------------
@@ -205,9 +235,38 @@ uint32_t c64GetSpriteMc(uint32_t n) { return c64Vic.sprite[n & 7u].mc; }
 uint32_t c64GetSpriteMcbase(uint32_t n) { return c64Vic.sprite[n & 7u].mcbase; }
 uint32_t c64GetSpriteExpFlop(uint32_t n) { return c64Vic.sprite[n & 7u].expFlop; }
 
+/* The VIC's line buffer (character | colour << 8) and its revision */
+uint32_t c64GetVicMatrix(uint32_t i) { return i < 40u ? c64Vic.matrix[i] : 0u; }
+uint32_t c64GetVicChip(void) { return c64Vic.chip; }
+uint32_t c64GetVicOldLuma(void) { return c64Vic.oldLuma; }
+uint32_t c64GetCpuHz(void) { return c64CpuHz; }
+
+/* The light pen pressed (1) or lifted */
+void c64SetLightPen(uint32_t down) {
+  c64LightPenDown = (uint8_t)(down != 0);
+  c64UpdateLightPen();
+}
+
 /* Power on: RAM pattern, chips reset, the CPU's reset sequence pending. The ROMs stay as uploaded. */
 void c64Init(uint32_t chip) {
   c64Chip = (uint8_t)chip;
+  switch (chip) {
+    case VIC2_6567R8:
+    case VIC2_6567R56A:
+    case VIC2_8562:
+      c64CpuHz = 1022727u;
+      c64MainsHz = 60u;
+      break;
+    case VIC2_6572:
+      c64CpuHz = 1023445u;
+      c64MainsHz = 50u;
+      break;
+    default:
+      c64CpuHz = 985249u;
+      c64MainsHz = 50u;
+      break;
+  }
+  c64LightPenDown = 0;
   c64InitRam();
   m6502Init(&c64Cpu, M6502_6510);
   /* The C64's ANE/LXA constants (CPU §6.3, CPU_6502_CORE.md) */

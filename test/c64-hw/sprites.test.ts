@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createTestRomSession, program, stores, type C64Session } from "../harness/c64";
+import { createTestRomSession, program, storeRoutine, stores, type C64Session } from "../harness/c64";
 
 /*
  * The VIC-II's sprites (`dev/plans/commodore/C64.md` §4, Phase 4a; VIC-II §4): DMA and display, the 21
@@ -224,26 +224,16 @@ describe("Sprite crunching (VIC-II §4.2)", () => {
    * of a doubled pair), MC = 3 and MCBASE = 0. STX $D017 (X = 0) writes in the given cycle of line 101.
    */
   function clearYeInCycle(cycle: number): C64Session {
-    const routine = [0xea, 0xea, 0x8e, 0x17, 0xd0, 0x4c, 0x05, 0xe1]; // --- NOP NOP STX $D017; JMP *
     const c64 = createTestRomSession(
       program(...stores([0xd011, 0x0b], [0xd018, 0x14], [0xd000, 100], [0xd001, 100], [0xd017, 0x01], [0xd015, 0x01]), 0xa2, 0x00),
-      { extra: [{ address: 0xe100, bytes: routine }] }
+      { extra: [storeRoutine([0x8e, 0x17, 0xd0])] } // --- STX $D017
     );
     c64.poke(0x07f8, POINTER);
     c64.runFrames(1);
+    // --- The state the store meets: checked in cycle 2 of line 101, before anything changes it
     while (!(c64.raster.line === 101 && c64.raster.cycle === 2)) c64.runCycles(1);
-    // --- An instruction boundary whose next cycle lets one of the entries write in `cycle`
-    for (;;) {
-      c64.step(1);
-      const next = c64.raster.cycle;
-      const nops = (cycle - 3 - next) / 2;
-      if (c64.raster.line === 101 && Number.isInteger(nops) && nops >= 0 && nops <= 2) {
-        c64.jump(0xe102 - nops);
-        break;
-      }
-      if (c64.raster.line !== 101 || next > cycle) throw new Error("missed the cycle");
-    }
     expect(c64.sprite(0)).toMatchObject({ dma: true, expFlop: false, mc: 3, mcbase: 0 });
+    c64.storeIn(101, cycle);
     while (!(c64.raster.line === 101 && c64.raster.cycle === 17)) c64.runCycles(1);
     return c64;
   }
