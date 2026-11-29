@@ -78,9 +78,10 @@ describe("CIA1's timers", () => {
 });
 
 /*
- * The run/stop pipeline (the CIA/timerbasics dumps; core README): a start counts from the second cycle
- * after its write, a stop lets two more counts through, and a force load into a running timer pauses it
- * for three cycles. Each program writes CRA twice, 26 cycles apart (10 NOPs, LDA #, STA), then stops.
+ * The run/stop pipeline (the CIA/timerbasics dumps, bascan's; core README): a start counts from the second
+ * cycle after its write (the third when it also force-loads), a stop lets two more counts through, and a
+ * force load into a running timer pauses it for three cycles. Each program writes CRA twice, 26 cycles apart
+ * (10 NOPs, LDA #, STA).
  */
 describe("CIA1's run/stop pipeline", () => {
   const NOPS = Array(10).fill(0xea);
@@ -92,8 +93,13 @@ describe("CIA1's run/stop pipeline", () => {
   };
 
   it("counts from the second cycle after a start and twice more after a stop", () => {
-    // --- Start (with force load) ... stop: 26 counts, as many cycles as lie between the writes
-    expect(run(0xa9, 0x11, 0x8d, 0x0e, 0xdc, ...NOPS, 0xa9, 0x00, 0x8d, 0x0e, 0xdc)).toBe(999 - 26);
+    // --- Start (the counter loaded by the latch's high byte) ... stop: 26 counts, as many cycles as lie
+    // --- between the writes
+    expect(run(0xa9, 0x01, 0x8d, 0x0e, 0xdc, ...NOPS, 0xa9, 0x00, 0x8d, 0x0e, 0xdc)).toBe(999 - 26);
+  });
+
+  it("counts from the third cycle after a start that also force-loads (bascan, ciavarious/cia2)", () => {
+    expect(run(0xa9, 0x11, 0x8d, 0x0e, 0xdc, ...NOPS, 0xa9, 0x00, 0x8d, 0x0e, 0xdc)).toBe(999 - 25);
   });
 
   it("pauses a running timer for three cycles when it is force-loaded", () => {
@@ -110,7 +116,7 @@ describe("CIA1's run/stop pipeline", () => {
 
 /*
  * The serial shift register in output mode (the cia-sdr-icr references of real machines; core README): the
- * first timer A underflow after the SDR write loads the byte, and the SDR flag rises 4 cycles after the
+ * first timer A underflow after the SDR write loads the byte, and the SDR flag rises 3 cycles after the
  * 15th underflow counted from that one. At latch 0 the register does not run: the write raises the flag.
  */
 describe("CIA1's shift register", () => {
@@ -122,8 +128,8 @@ describe("CIA1's shift register", () => {
     return c64;
   };
 
-  for (const latch of [3, 19]) {
-    it(`raises the SDR flag 4 cycles after the 15th underflow (latch ${latch})`, () => {
+  for (const latch of [7, 19]) {
+    it(`raises the SDR flag 3 cycles after the 15th underflow (latch ${latch})`, () => {
       const c64 = send(latch);
       // --- An underflow is the cycle that holds the latch a second time (the counter never reads 0); the
       // --- force load shows the latch through the start delay, so count once the counter has moved
@@ -133,17 +139,17 @@ describe("CIA1's shift register", () => {
       let cycle = 0;
       let fifteenth = -1;
       let flag = -1;
-      while (flag < 0 && cycle < 2000) {
+      while ((flag < 0 || fifteenth < 0) && cycle < 2000) {
         c64.runCycles(1);
         cycle++;
         const now = c64.peek(0xdc04);
         if (now < latch) moved = true;
         if (moved && now === latch && previous === latch && ++underflows === 15) fifteenth = cycle;
-        if (c64.x.c64Peek(0xdc0d) & 0x08) flag = cycle;
+        if (flag < 0 && c64.x.c64Peek(0xdc0d) & 0x08) flag = cycle;
         previous = now;
       }
       expect(fifteenth).toBeGreaterThan(0);
-      expect(flag - fifteenth).toBe(4);
+      expect(flag - fifteenth).toBe(3);
     });
   }
 
@@ -157,7 +163,7 @@ describe("CIA1's shift register", () => {
 /*
  * The interrupt delay (C64 §3.3), as VICE's CIA/irqdelay tells the chips apart: timer A latch 4 is started
  * by STA $DC0E, then LDA $DC0D; LDA $D020; INC $02. The 6526A's IRQ is taken before the INC, the old 6526's
- * one cycle later, after it. (The CPU sees a CIA's line one cycle after the chip drives it.)
+ * one cycle later, after it (a timer's flag in its reload cycle, /IRQ one cycle on for the 6526A, two for the 6526).
  */
 describe("CIA1's interrupt delay", () => {
   const HANDLER = 0xe100;

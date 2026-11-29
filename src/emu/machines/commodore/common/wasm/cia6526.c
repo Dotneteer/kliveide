@@ -30,29 +30,29 @@
 #define CIA_CRB_ALARM 0x80
 
 /*
- * The run/stop pipeline (the CIA/timerbasics dumps of real machines and the cia-sdr-icr references; the
- * values are the best of the testprogs, core README): a start counts from the second cycle after its write,
- * and a stop lets two more counts through, the second of which only decrements (it neither reloads nor
- * underflows); a force load wins over those counts. A force load into a running timer pauses it for three
- * cycles (spritecrunch2's raster sync, which force-loads the timer the KERNAL left running). A stopped
- * timer frozen on its pending underflow still raises that underflow when restarted with a force load, but
- * counts on from the latch without a lost cycle.
+ * The run/stop pipeline (the CIA/timerbasics dumps of real machines, ciavarious, bascan's dump and the
+ * cia-sdr-icr references; core README): a start counts from the second cycle after its write, from the
+ * third when the same write force-loads a latch above 1 (the load takes a cycle); a stop lets two more counts
+ * through; a force load wins over those counts. A force load into a running timer pauses it for three cycles
+ * (spritecrunch2's raster sync, which force-loads the timer the KERNAL left running). A stopped timer frozen
+ * on its pending underflow still raises that flag when restarted with a force load, without counting the
+ * underflow or losing a cycle; writing the latch's high byte into a stopped counter clears it instead.
  */
 #define CIA_START_DELAY 2u
 #define CIA_STOP_COUNTS 2u
 #define CIA_LOAD_PAUSE 3u
 
 /*
- * The serial shift register's timing in output mode (the cia-sdr-icr references): the SDR flag rises 4
- * cycles after the 15th timer A underflow counted from the one that loads the byte (7 at latch 2). An
+ * The serial shift register's timing in output mode (the cia-sdr-icr references): the SDR flag rises
+ * CIA_SDR_FLAG_DELAY cycles after the 15th timer A underflow counted from the one that loads the byte. An
  * internal level, set 4 and 6 cycles after each even underflow of a byte (cleared again at 5) and cleared 7
  * cycles after each odd one, is clocked by timer A's pipeline: it freezes when the timer stops, and a byte
  * written to the SDR while it is high raises the SDR flag at once. Stopped for long (between the tests'
  * latch sweeps), the frozen level is gone: CIA_SDR_DECAY is provisional, anywhere between a test's ~100
  * cycles and a sweep's checks. At latch 0 the shift register does not run: a written byte raises the flag.
  */
-#define CIA_SDR_FLAG_DELAY 4u
-#define CIA_SDR_LEVEL_DELAY 3u
+#define CIA_SDR_FLAG_DELAY 3u /* at latch 1: 4, at latch 2: 6 */
+#define CIA_SDR_LEVEL_DELAY 2u
 #define CIA_SDR_DECAY 10000u
 
 /* One timer: A counts phi2 (or CNT); B counts phi2, CNT or A's underflows */
@@ -78,7 +78,9 @@ typedef struct Cia6526 {
   uint8_t icr;  /* the flags */
   uint8_t mask; /* the enabled sources */
   uint8_t irq;  /* the output, 1 = asserted */
-  uint8_t irqDelay; /* the old 6526 asserts /IRQ and ICR bit 7 one cycle after the flag (C64 §3.3) */
+  uint8_t irqDelay; /* cycles until /IRQ follows a flag (C64 §3.3) */
+  uint8_t irqPulse; /* /IRQ was asserted for flags an ICR read had already cleared: released next cycle */
+  uint8_t irBit;    /* the 6526A's ICR bit 7, shown with a timer's flag, a cycle ahead of its /IRQ */
 
   /* --- The model (C64 §3.3): 0 = the old 6526, 1 = the new 6526A; kept over a reset */
   uint8_t newModel;
@@ -136,6 +138,20 @@ static inline void cia6526Raise(Cia6526 *c, uint8_t flag) {
   if (!(c->icr & c->mask)) return;
   if (c->newModel) c->irq = 1;
   else c->irqDelay = 1;
+}
+
+/*
+ * A timer's flag counting phi2, raised in the cycle the counter reloads (it shows the latch): /IRQ follows a
+ * cycle later than for the other sources, one cycle on the 6526A (whose ICR bit 7 shows at once) and two on
+ * the old 6526 (irqdelay, irqdelay2, timer_test1_new, timerbasics). An ICR read in between clears the flags but
+ * not the coming /IRQ, which is then a one-cycle pulse: enough for CIA2's edge-triggered NMI
+ * (irqdelay-cia2-oneshot-4)
+ */
+static inline void cia6526RaiseTimer(Cia6526 *c, uint8_t flag) {
+  c->icr |= flag;
+  if (!(c->icr & c->mask)) return;
+  c->irqDelay = (uint8_t)(c->newModel ? 1u : 2u);
+  if (c->newModel) c->irBit = 1;
 }
 
 /*
@@ -204,7 +220,7 @@ static inline void ciaSdrLevelClear(Cia6526 *c) { c->sdrClrPipe |= 0x02u; }
 static inline void cia6526ShiftOut(Cia6526 *c) {
   if (c->shiftEdges) {
     const uint8_t before = c->shiftEdges--;
-    if (c->shiftEdges == 1) c->sdrFlagDelay = (uint8_t)(c->a.latch == 2 ? CIA_SDR_FLAG_DELAY + 3u : CIA_SDR_FLAG_DELAY);
+    if (c->shiftEdges == 1) c->sdrFlagDelay = (uint8_t)(c->a.latch == 1 ? 4u : c->a.latch == 2 ? 6u : CIA_SDR_FLAG_DELAY);
     if (before == 1) {
       ciaSdrLevelClear(c);
     } else {
@@ -242,11 +258,16 @@ static inline void ciaSdrLevelTick(Cia6526 *c) {
 }
 
 /*
- * A timer's count pulse in one phi2 cycle, through the run/stop pipeline; 1 = it underflowed. Counting
- * phi2, a timer reaching 0 shows the latch at once and holds it for the underflow cycle (period latch + 1;
- * timerbasics and ciavarious never read 0); timer B counting A's underflows still shows 0 for a count
- * (showing the latch there loses ciavarious/cia7).
+ * A timer's count pulse in one phi2 cycle, through the run/stop pipeline. Counting phi2, a timer reaching 0
+ * shows the latch at once and holds it for the underflow cycle (period latch + 1; timerbasics and ciavarious
+ * never read 0); timer B counting A's underflows still shows 0 for a count (showing the latch there loses
+ * ciavarious/cia7). The result's bits: CIA_TICK_UNDERFLOW (the count source of timer B and the shift
+ * register), CIA_TICK_RELOAD (the counter reloaded: the flag, cia6526RaiseTimer), CIA_TICK_FLAG (the
+ * frozen underflow's flag, at once)
  */
+#define CIA_TICK_UNDERFLOW 1u
+#define CIA_TICK_RELOAD 2u
+#define CIA_TICK_FLAG 4u
 static inline uint8_t ciaTimerTick(CiaTimer *t, uint8_t pulse, uint8_t showsLatch) {
   const uint8_t stopCount = t->stopCounts;
   if (stopCount) t->stopCounts--;
@@ -256,8 +277,6 @@ static inline uint8_t ciaTimerTick(CiaTimer *t, uint8_t pulse, uint8_t showsLatc
     return 0;
   }
   if (!pulse) return 0;
-  /* --- A stop's second count only decrements */
-  if (stopCount == 1 && (t->counter <= 1 || t->reloaded)) return 0;
   if (t->underflowOnCount) {
     t->underflowOnCount = 0;
     if (t->counter <= 1) {
@@ -266,26 +285,26 @@ static inline uint8_t ciaTimerTick(CiaTimer *t, uint8_t pulse, uint8_t showsLatc
     } else {
       t->counter--;
     }
-    return 1;
+    return CIA_TICK_FLAG;
   }
   if (showsLatch) {
     if (t->reloaded) {
       t->reloaded = 0;
       if (t->cr & CIA_CR_ONESHOT) t->cr &= (uint8_t)~CIA_CR_START;
-      return 1;
+      return CIA_TICK_UNDERFLOW;
     }
     if (t->counter <= 1) {
       t->counter = t->latch;
       t->reloaded = 1;
-    } else {
-      t->counter--;
+      return CIA_TICK_RELOAD;
     }
+    t->counter--;
     return 0;
   }
   if (t->counter == 0) {
     t->counter = t->latch;
     if (t->cr & CIA_CR_ONESHOT) t->cr &= (uint8_t)~CIA_CR_START;
-    return 1;
+    return CIA_TICK_UNDERFLOW | CIA_TICK_FLAG;
   }
   t->counter--;
   return 0;
@@ -294,7 +313,7 @@ static inline uint8_t ciaTimerTick(CiaTimer *t, uint8_t pulse, uint8_t showsLatc
 /* A write to a control register: the start and stop pipelines, the force load */
 static inline void ciaTimerWriteCr(CiaTimer *t, uint8_t v) {
   const uint8_t running = (uint8_t)(t->cr & CIA_CR_START);
-  if ((v & CIA_CR_START) && !running) t->delay = CIA_START_DELAY;
+  if ((v & CIA_CR_START) && !running) t->delay = (uint8_t)(CIA_START_DELAY + ((v & CIA_CR_LOAD) && t->latch > 1 ? 1u : 0u));
   if (!(v & CIA_CR_START) && running && !t->delay) t->stopCounts = CIA_STOP_COUNTS;
   if (v & CIA_CR_LOAD) {
     t->counter = t->latch;
@@ -309,27 +328,36 @@ static inline void ciaTimerWriteCr(CiaTimer *t, uint8_t v) {
 /* A write to a latch's high byte loads a stopped counter */
 static inline void ciaTimerWriteHigh(CiaTimer *t, uint8_t v) {
   t->latch = (uint16_t)((t->latch & 0x00FF) | (v << 8));
-  if (!(t->cr & CIA_CR_START)) t->counter = t->latch;
+  if (!(t->cr & CIA_CR_START)) {
+    t->counter = t->latch;
+    t->reloaded = 0;
+  }
 }
 
 /* One phi2 cycle: the timers count */
 static inline void cia6526Tick(Cia6526 *c) {
-  if (c->irqDelay) {
-    c->irqDelay = 0;
-    if (c->icr & c->mask) c->irq = 1;
+  if (c->irqPulse) {
+    c->irqPulse = 0;
+    if (!(c->icr & c->mask)) c->irq = 0;
+  }
+  if (c->irqDelay && --c->irqDelay == 0) {
+    c->irq = 1;
+    if (!(c->icr & c->mask)) c->irqPulse = 1;
   }
   if (c->sdrFlagDelay && --c->sdrFlagDelay == 0) cia6526Raise(c, CIA_ICR_SDR);
   /* --- Timer A counts phi2 (CRA bit 5 = 0); CNT sees no edges on a C64 */
-  c->taUnderflowed = ciaTimerTick(&c->a, (uint8_t)((c->a.cr & 0x20) == 0), 1);
-  if (c->taUnderflowed) {
-    cia6526Raise(c, CIA_ICR_TA);
-    if (c->a.cr & 0x40) cia6526ShiftOut(c);
-  }
+  const uint8_t ta = ciaTimerTick(&c->a, (uint8_t)((c->a.cr & 0x20) == 0), 1);
+  c->taUnderflowed = (uint8_t)(ta & CIA_TICK_UNDERFLOW);
+  if (ta & CIA_TICK_FLAG) cia6526Raise(c, CIA_ICR_TA);
+  if (ta & CIA_TICK_RELOAD) cia6526RaiseTimer(c, CIA_ICR_TA);
+  if (c->taUnderflowed && (c->a.cr & 0x40)) cia6526ShiftOut(c);
   ciaSdrLevelTick(c);
   /* --- CRB bits 5-6: phi2, CNT (never on a C64), TA underflows, TA underflows while CNT is high (always) */
   const uint8_t source = (uint8_t)((c->b.cr >> 5) & 3u);
   const uint8_t pulse = source == 0 ? 1u : source == 1 ? 0u : c->taUnderflowed;
-  if (ciaTimerTick(&c->b, pulse, source == 0)) cia6526Raise(c, CIA_ICR_TB);
+  const uint8_t tb = ciaTimerTick(&c->b, pulse, source == 0);
+  if (tb & CIA_TICK_RELOAD) cia6526RaiseTimer(c, CIA_ICR_TB);
+  if (tb & CIA_TICK_FLAG) cia6526Raise(c, CIA_ICR_TB);
 }
 
 static uint8_t cia6526Read(Cia6526 *c, uint8_t reg) {
@@ -357,10 +385,10 @@ static uint8_t cia6526Read(Cia6526 *c, uint8_t reg) {
       return c->todLatch[3];
     case 0xC: return c->sdr;
     case 0xD: {
-      const uint8_t v = (uint8_t)(c->icr | (c->irq ? 0x80 : 0));
+      const uint8_t v = (uint8_t)(c->icr | (c->irq || c->irBit ? 0x80 : 0));
+      c->irBit = 0;
       c->icr = 0;
       c->irq = 0;
-      c->irqDelay = 0;
       return v;
     }
     case 0xE: return c->a.cr;
