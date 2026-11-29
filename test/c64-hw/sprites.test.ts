@@ -247,6 +247,28 @@ describe("Sprite enable and display (the testprogs' spriteenable)", () => {
   });
 });
 
+describe("Sprite X writes (the testprogs' ss-xpos)", () => {
+  /*
+   * Sprite 0 at X = 116, Y = 100 (line 105 is no badline). STA $D000 writes X = 150 in the cycle before the
+   * one that draws X 116: the comparator still sees 116 for that whole write group, so the sprite starts at
+   * 116 and has shifted its data out before X 150
+   */
+  it("matches X against the value from before a write in the cycle before the match", () => {
+    const c64 = createTestRomSession(
+      program(...stores([0xd011, 0x1b], [0xd018, 0x14], [0xd000, 116], [0xd001, 100], [0xd027, WHITE], [0xd015, 0x01]), 0xa9, 150),
+      { extra: [storeRoutine([0x8d, 0x00, 0xd0])] } // --- STA $D000
+    );
+    c64.poke(0x07f8, POINTER);
+    c64.poke(DATA, new Array(63).fill(0xff));
+    c64.runFrames(1);
+    c64.storeIn(105, 28);
+    c64.runCycles(63);
+    const frame = c64.frame();
+    expect(c64.pixelAt(120, 105, frame)).toBe(WHITE);
+    expect(c64.pixelAt(160, 105, frame)).not.toBe(WHITE);
+  });
+});
+
 describe("Sprite crunching (VIC-II §4.2)", () => {
   /*
    * Sprite 0, Y-expanded, Y = 100, no badlines. In line 101 the expansion flip-flop is reset (the first line

@@ -417,7 +417,10 @@ VIC2_INLINE uint8_t vic2SpritePixel(Vic2 *v, uint16_t x, unsigned k, int p, uint
     const uint8_t bit = (uint8_t)(1u << n);
     if (!(v->spriteActive & bit)) continue;
     Vic2Sprite *s = &v->sprite[n];
-    if (s->armed && x == (uint16_t)(v->reg[n * 2] | ((v->reg[0x10] & bit) ? 0x100 : 0))) {
+    /* The X comparator sees MxX and $D010 as they were before this write group (all 8 pixels): a write in the
+       cycle before the match does not move it yet (the testprogs' ss-xpos) */
+    if (s->armed && x == (uint16_t)(vic2SpriteLatchAt(v, (uint8_t)(n * 2), k, p, 8u) |
+                                     ((vic2SpriteLatchAt(v, 0x10, k, p, 8u) & bit) ? 0x100 : 0))) {
       s->armed = 0;
       s->bits = 24;
       s->xFlop = 0;
