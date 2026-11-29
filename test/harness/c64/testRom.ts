@@ -36,3 +36,14 @@ export function buildTestRom(program: number[], { extra = [], nmi = RTI_AT, irq 
   vector(0xfffe, irq);
   return rom;
 }
+
+/** `LDA #value; STA address` for each pair: the stores that set up a test */
+export function stores(...pairs: [address: number, value: number][]): number[] {
+  return pairs.flatMap(([address, value]) => [0xa9, value & 0xff, 0x8d, address & 0xff, address >> 8]);
+}
+
+/** A test ROM program: `code` at $E000, then `JMP *` */
+export function program(...code: number[]): number[] {
+  const end = TEST_ROM_BASE + code.length;
+  return [...code, 0x4c, end & 0xff, end >> 8];
+}

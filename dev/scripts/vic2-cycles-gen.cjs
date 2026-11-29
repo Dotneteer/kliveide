@@ -69,10 +69,11 @@ const FLAGS = {
   RC_UPDATE: 0x0008, // cycle 58: RC = 7 -> idle, VCBASE <- VC; RC++ in display state (§3.2 rule 5)
   VBORDER: 0x0010, // cycle 63: the vertical border comparisons (§3.5 rules 2-3)
   LINE_START: 0x0020, // cycle 1: the raster counter moves (§5.1)
-  MCBASE: 0x0040, // cycle 15: the sprites' MCBASE update (§4.1; Phase 4)
-  SPRITE_DMA1: 0x0080, // the first sprite DMA check (§4.1; Phase 4)
-  SPRITE_DMA2: 0x0100, // the second sprite DMA check (§4.1; Phase 4)
-  SPRITE_DISPLAY: 0x0200 // MC <- MCBASE and the sprite display check (§4.1; Phase 4)
+  MCBASE: 0x0040, // cycle 16: MCBASE <- MC where the expansion flip-flop is set; DMA off at 63 (§4.1 rules 7-8)
+  SPRITE_DMA1: 0x0080, // the first sprite DMA check and the Y-expansion toggle (§4.1 rules 2-3)
+  SPRITE_DMA2: 0x0100, // the second sprite DMA check (§4.1 rule 3)
+  SPRITE_DISPLAY: 0x0200, // MC <- MCBASE and the sprite display check (§4.1 rule 4)
+  CRUNCH: 0x0400 // cycle 15: clearing MxYE in its phi2 crunches the sprite (§4.2)
 };
 
 function wrap(cycle, length) {
@@ -103,7 +104,8 @@ function layoutTable(length) {
   set(58, FLAGS.RC_UPDATE);
   set(63, FLAGS.VBORDER);
   set(1, FLAGS.LINE_START);
-  set(15, FLAGS.MCBASE);
+  set(16, FLAGS.MCBASE);
+  set(15, FLAGS.CRUNCH);
   set(layout.spriteDma1, FLAGS.SPRITE_DMA1);
   set(layout.spriteDma2, FLAGS.SPRITE_DMA2);
   set(layout.spriteDisplay, FLAGS.SPRITE_DISPLAY);

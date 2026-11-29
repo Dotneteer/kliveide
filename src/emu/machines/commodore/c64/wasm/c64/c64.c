@@ -194,6 +194,17 @@ uint32_t c64GetRasterCycle(void) { return c64Vic.cycle; }
 uint32_t c64GetVicBank(void) { return (uint32_t)(c64VicBankBase() >> 14); }
 uint32_t c64GetReadMap(uint32_t page) { return c64ReadMap[page & 15u]; }
 
+/* The sprites' state, for the harness and the VIC-II panel: masks (bit n = sprite n) and sprite n's counters */
+uint32_t c64GetSpriteDma(void) { return c64Vic.spriteDma; }
+uint32_t c64GetSpriteDisplay(void) {
+  uint32_t mask = 0;
+  for (uint32_t n = 0; n < 8u; n++) mask |= c64Vic.sprite[n].display ? 1u << n : 0u;
+  return mask;
+}
+uint32_t c64GetSpriteMc(uint32_t n) { return c64Vic.sprite[n & 7u].mc; }
+uint32_t c64GetSpriteMcbase(uint32_t n) { return c64Vic.sprite[n & 7u].mcbase; }
+uint32_t c64GetSpriteExpFlop(uint32_t n) { return c64Vic.sprite[n & 7u].expFlop; }
+
 /* Power on: RAM pattern, chips reset, the CPU's reset sequence pending. The ROMs stay as uploaded. */
 void c64Init(uint32_t chip) {
   c64Chip = (uint8_t)chip;

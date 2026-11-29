@@ -175,6 +175,33 @@ export class C64Session {
   get raster(): { line: number; cycle: number } {
     return { line: this.x.c64GetRasterLine(), cycle: this.x.c64GetRasterCycle() };
   }
+
+  /**
+   * The frame-buffer pixel at X (the VIC's X coordinate, as the border comparators and sprite X use it) on
+   * raster line `line`. PAL only: cycle 1 renders X $198-$19F and X wraps at $1F8 (VIC-II §2.8).
+   */
+  pixelAt(x: number, line: number, frame = this.frame()): number {
+    const column = x >= 0x198 ? x - 0x198 : x + (0x1f8 - 0x198);
+    return frame.pixels[line * frame.width + column];
+  }
+
+  /** Sprite `n`'s state in the VIC-II (VIC-II §4.1) */
+  sprite(n: number): { dma: boolean; display: boolean; mc: number; mcbase: number; expFlop: boolean } {
+    const x = this.x;
+    return {
+      dma: (x.c64GetSpriteDma() & (1 << n)) !== 0,
+      display: (x.c64GetSpriteDisplay() & (1 << n)) !== 0,
+      mc: x.c64GetSpriteMc(n),
+      mcbase: x.c64GetSpriteMcbase(n),
+      expFlop: x.c64GetSpriteExpFlop(n) !== 0
+    };
+  }
+
+  /** Moves the CPU to `address`; call it at an instruction boundary (after `step`) */
+  jump(address: number): this {
+    this.x.c64SetCpuPc(address);
+    return this;
+  }
 }
 
 /** A C64 with the real ROMs, powered on */

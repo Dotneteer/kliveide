@@ -25,6 +25,12 @@ expect(c64.screenText()).toContain(" 5");
 - `typeText` types through the keyboard matrix (`keys.ts`, C64_SYSTEM.md §4.1): each key is held for 3
   frames and released for 3, so the KERNAL's scan (once per interrupt) sees every press.
 - `frame()` is the frame buffer: one colour index per pixel, every cycle of every line (504 × 312 on PAL).
+- `pixelAt(x, line)` reads it at the VIC's X coordinate (the one the border comparators and sprite X use;
+  PAL). `sprite(n)` is sprite n's DMA, display, MC, MCBASE and expansion flip-flop.
+- `stores([address, value], ...)` assembles `LDA #value; STA address` pairs and `program(...)` appends
+  `JMP *`, for setting chips up from the test ROM. `jump(address)` moves the CPU at an instruction
+  boundary, so a test can place a write in an exact cycle (`step` until `raster` says the next cycle,
+  then jump into a run of NOPs before the store; `test/c64-hw/sprites.test.ts`, crunching).
 
 The core is built by `dev/scripts/build-c64-wasm.cjs` when a source is newer than the artifact. Its
 exports start with `c64`, so `test/vitest.setup.ts` keeps it out of the unit tier; `test/c64-hw/` is
