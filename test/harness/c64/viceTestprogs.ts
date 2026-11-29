@@ -19,8 +19,10 @@ import { createC64Session, VIC2_CHIPS } from "./session";
  *     character's first pixel, at (32, 35) in a PAL reference and (32, 23) in an NTSC one; here that is VIC
  *     X 24 on raster line 51. The reference is mapped back to colour indices through the palettes VICE's
  *     comparison knows (pepto PAL, pepto NTSC/Sony), so Klive's own palette does not matter;
- *   - x64sc runs the testbench as a C64C: the 8565 (PAL) or 8562 (NTSC) unless `vicii-old` asks for the
- *     6569/6567R8; `vicii-ntscold` is the 6567R56A, `vicii-drean` the 6572.
+ *   - the chip: x64sc's `-pal`/`-ntsc` give the 6569/6567R8 (x64sc passes those runs against the plain
+ *     references, which show no grey dots); `vicii-new` asks for the 8565/8562 and is compared with
+ *     `references/<program>-8565.png` (`-8562.png`) where there is one; `vicii-ntscold` is the 6567R56A,
+ *     `vicii-drean` the 6572.
  */
 
 export const VICE_TESTPROGS = join(__dirname, "../../../.local/commodore/vice-testprogs");
@@ -67,11 +69,22 @@ export function testprogId(entry: TestprogEntry): string {
 
 /** The chip an entry asks for, as x64sc's testbench picks it */
 export function chipFor(options: string[]): number {
-  const old = options.includes("vicii-old");
+  const hmos = options.includes("vicii-new");
   if (options.includes("vicii-ntscold")) return VIC2_CHIPS["6567R56A"];
   if (options.includes("vicii-drean")) return VIC2_CHIPS["6572"];
-  if (options.includes("vicii-ntsc")) return old ? VIC2_CHIPS["6567R8"] : VIC2_CHIPS["8562"];
-  return old ? VIC2_CHIPS["6569"] : VIC2_CHIPS["8565"];
+  if (options.includes("vicii-ntsc")) return hmos ? VIC2_CHIPS["8562"] : VIC2_CHIPS["6567R8"];
+  return hmos ? VIC2_CHIPS["8565"] : VIC2_CHIPS["6569"];
+}
+
+/** The reference screenshot of an entry: the HMOS chip's own where there is one */
+function referenceFile(entry: TestprogEntry): string {
+  const folder = join(VICE_TESTPROGS, entry.folder, "references");
+  if (entry.options.includes("vicii-new")) {
+    const chip = entry.options.includes("vicii-ntsc") ? "8562" : "8565";
+    const own = join(folder, `${entry.program}-${chip}.png`);
+    if (existsSync(own)) return own;
+  }
+  return join(folder, `${entry.program}.png`);
 }
 
 /** What the core cannot run yet: an entry needing it is skipped */
@@ -96,6 +109,7 @@ type Reference = { width: number; height: number; indices: Uint8Array; topLeftY:
 
 /** A reference screenshot as colour indices, or why it cannot be read */
 async function readReference(file: string): Promise<Reference | string> {
+  if (!existsSync(file)) return "no reference";
   const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const indices = new Uint8Array(info.width * info.height);
   const lookup = (palette: number[]) => new Map(palette.map((rgb, index) => [rgb, index]));
@@ -141,10 +155,8 @@ export async function runTestprog(entry: TestprogEntry): Promise<TestprogResult>
     return { entry, id, outcome: code === 0 ? "pass" : "fail", detail: code === 0 ? undefined : `exit $${code.toString(16)}` };
   }
   if (code !== 0 && code !== 0xff) return { entry, id, outcome: "fail", detail: `exit $${code.toString(16)}` };
-  const referenceFile = join(VICE_TESTPROGS, entry.folder, "references", `${entry.program}.png`);
-  if (!existsSync(referenceFile)) return { entry, id, outcome: "noref" };
-  const reference = await readReference(referenceFile);
-  if (typeof reference === "string") return { entry, id, outcome: "noref", detail: reference };
+  const reference = await readReference(referenceFile(entry));
+  if (typeof reference === "string") return { entry, id, outcome: "noref", detail: reference === "no reference" ? undefined : reference };
 
   // --- Align: reference (32, topLeftY) is VIC X 24 on raster line 51
   const frame = c64.frame();

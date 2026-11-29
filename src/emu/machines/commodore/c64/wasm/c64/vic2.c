@@ -78,7 +78,9 @@ typedef struct Vic2Sprite {
   uint32_t data;    /* the 24-bit shift register (bits 23-0); the s-accesses write its bytes */
   uint8_t armed;    /* a line was fetched while the display was on: the next X match starts the sequencer */
   uint8_t bits;     /* the bits still to shift out since the X match; 0 = the sequencer is stopped */
-  uint8_t sub;      /* pixels the current bit (pair) has been shown */
+  uint8_t xFlop;    /* X expansion: set while a bit is shown the first time */
+  uint8_t mcFlop;   /* toggles with every shift clock; a pair is latched when it returns to 0 */
+  uint8_t pair;     /* the multicolour pair shown */
 } Vic2Sprite;
 
 /* --- The frame buffer: one colour index per pixel, every cycle of every line (65 × 8 × 312 at most) */
@@ -247,9 +249,14 @@ static inline uint8_t vic2ModeAt(const Vic2 *v, unsigned k) {
   return (uint8_t)(((d011 & 0x60) >> 4) | ((d016 & 0x10) >> 4));
 }
 
-/* A register the sprite sequencers latch at pixel 6 ($D01B, $D01D; VIC-II §3.7 fact 6) */
+/* A register the sprite sequencers latch at group pixel `at` */
+VIC2_INLINE uint8_t vic2SpriteLatchAt(const Vic2 *v, uint8_t reg, unsigned k, int p, unsigned at) {
+  return p && k < at && VIC2_WRITTEN(v, reg) ? v->prev[reg] : v->reg[reg];
+}
+
+/* $D01B and $D01D, latched at group pixel 6 (VIC-II §3.7 fact 6) */
 VIC2_INLINE uint8_t vic2SpriteLatch(const Vic2 *v, uint8_t reg, unsigned k, int p) {
-  return p && k < 6 && VIC2_WRITTEN(v, reg) ? v->prev[reg] : v->reg[reg];
+  return vic2SpriteLatchAt(v, reg, k, p, 6u);
 }
 
 /*
@@ -412,16 +419,19 @@ VIC2_INLINE uint8_t vic2SpritePixel(Vic2 *v, uint16_t x, unsigned k, int p, uint
     if (s->armed && x == (uint16_t)(v->reg[n * 2] | ((v->reg[0x10] & bit) ? 0x100 : 0))) {
       s->armed = 0;
       s->bits = 24;
-      s->sub = 0;
+      s->xFlop = 0;
+      s->mcFlop = 0;
+      s->pair = (uint8_t)((s->data >> 22) & 3);
     }
     if (!s->bits) {
       if (!s->armed) v->spriteActive &= (uint8_t)~bit;
       continue;
     }
-    const uint8_t multicolour = (uint8_t)(v->reg[0x1C] & bit);
+    /* MxMC is sampled at group pixel 7 (NMOS) or 6 (HMOS) (VIC-II §1.4; the testprogs' spritesplit) */
+    const uint8_t multicolour = (uint8_t)(vic2SpriteLatchAt(v, 0x1C, k, p, v->hmos ? 6u : 7u) & bit);
     uint8_t c;
     if (multicolour) {
-      switch ((s->data >> 22) & 3) {
+      switch (s->pair) {
         case 1: c = vic2Colour(v, 0x25, k, p); break;
         case 2: c = vic2Colour(v, (uint8_t)(0x27 + n), k, p); break;
         case 3: c = vic2Colour(v, 0x26, k, p); break;
@@ -437,13 +447,19 @@ VIC2_INLINE uint8_t vic2SpritePixel(Vic2 *v, uint16_t x, unsigned k, int p, uint
         colour = c;
       }
     }
-    /* --- Advance: a bit (pair) lasts 1 or 2 pixels, doubled by X expansion */
-    const uint8_t width = (uint8_t)((multicolour ? 2 : 1) << ((xExpand & bit) ? 1 : 0));
-    if (++s->sub >= width) {
-      const uint8_t step = multicolour ? 2 : 1;
-      s->sub = 0;
-      s->data = (s->data << step) & 0xFFFFFF;
-      s->bits = (uint8_t)(s->bits > step ? s->bits - step : 0);
+    /* --- The shift clock: every pixel, every other one with X expansion. The multicolour flip-flop toggles
+           with it in either mode and latches the next pair when it returns to 0, so a mode switch mid-sprite
+           keeps the pair alignment of the sprite's start (the testprogs' spritesplit) */
+    uint8_t clock = 1;
+    if (xExpand & bit) {
+      s->xFlop ^= 1;
+      clock = (uint8_t)!s->xFlop;
+    }
+    if (clock) {
+      s->data = (s->data << 1) & 0xFFFFFF;
+      s->mcFlop ^= 1;
+      if (!s->mcFlop) s->pair = (uint8_t)((s->data >> 22) & 3);
+      s->bits--;
     }
   }
   if (!shown) return graphics;

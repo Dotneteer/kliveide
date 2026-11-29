@@ -34,7 +34,10 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   sprites with DMA, the DMA checks (cycles 55/56), the Y-expansion toggle (55), MC <- MCBASE and the display
   check (58), MCBASE <- MC and DMA off at 63 (16), crunching ($D017 cleared in cycle 15), X expansion,
   multicolour, priority (sprite 0 first, MxDP behind the foreground), both collision latches with their
-  interrupts, also under the border. A sprite's sequencer is armed by the line fetched while its display is
+  interrupts, also under the border. The shifter clocks every pixel (every other one with X expansion); a
+  multicolour flip-flop toggles with each clock in either mode and latches the next pair when it returns
+  to 0; MxMC is sampled at group pixel 7 (NMOS) or 6 (HMOS), MxXE and MxDP at 6 (the testprogs'
+  spritesplit). A sprite's sequencer is armed by the line fetched while its display is
   on and started by the next X match, which is why the 21st line still shows after DMA ends in cycle 16.
 - **The pixel output** (settled by the VICE testprogs, Phase 4d): a cycle starting at X outputs the pixels
   of X - 8 .. X - 1, 12 pixels behind the X counter (Bauer's "delay of 12 pixels", `VIC2_PIXEL_DELAY`), in
@@ -76,7 +79,7 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
 
 ## Speed
 
-About 17x real time on PAL at the READY prompt (one thread, Node, an Apple-silicon Mac; 2026-11-29; 19x
+About 16x real time on PAL at the READY prompt (one thread, Node, an Apple-silicon Mac; 2026-11-29; 19x
 before the pixels were drawn in two halves). The register-write pipeline costs nothing without a write:
 the render body is compiled twice, and only a write's group runs the version with the apply points.
 
@@ -92,10 +95,17 @@ report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pi
 
 | 2026-11-29 | entries | pass | fail | no reference | skipped (interactive, analyzer, images) |
 |---|---|---|---|---|---|
-| Klive | 361 | 111 | 178 | 27 | 45 |
+| Klive | 361 | 129 | 160 | 27 | 45 |
 | x64sc r45942 (the target) | 361 | 243 | 45 errors | 27 | |
 
-What is open: the NTSC chips' timing (the NTSC builds of the tests run 2-3 cycles early on 65-cycle lines,
+The driver picks the chip as x64sc's testbench does: `-pal`/`-ntsc` give the 6569/6567R8 (compared with
+the plain reference), `vicii-new` the 8565/8562 (compared with `<program>-8565.png`/`-8562.png`).
+
+What is open: **101 of the 116 entries x64sc passes and Klive does not are in folders whose programs
+synchronise on the CIA timers** (a stable raster from timer A, e.g. spritecrunch2: its $D017 clear lands
+3 cycles late, in cycle 18 instead of 15); the CIA's timer pipeline is still the provisional one
+(`CIA start delay` above), and making it exact is Phase 5's (C64.md §5), with the Lorenz and `CIA/` tests.
+Then the NTSC chips' timing (the NTSC builds of the tests run 2-3 cycles early on 65-cycle lines,
 so the raster interrupt or $D012 timing there differs), sprite DMA and display edge cases (spriteenable,
 spritecrunch, spritex, the remaining spritesplit), DMA delay and VSP (dmadelay), the colour fetch bug, the
 video modes' transitions (videomode), and the light-pen triggers. VICE 3.9 is installed on the author's Mac
