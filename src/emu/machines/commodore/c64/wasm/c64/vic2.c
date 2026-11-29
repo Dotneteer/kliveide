@@ -145,6 +145,8 @@ typedef struct Vic2 {
   /* --- The sprites (VIC-II §4) */
   Vic2Sprite sprite[8];
   uint8_t spriteDma;      /* the sprites with DMA on, bit n = sprite n */
+  uint8_t spriteArmNext;    /* sprites whose display came on in this cycle: their X comparator is armed from the next */
+  uint8_t spriteDisarmNext; /* sprites whose display went off in this cycle: disarmed from the next */
   uint8_t spriteActive;   /* the sprites with display on or bits still shifting: the renderer's work list */
   uint8_t phiCycle;       /* the cycle being executed (`cycle` already names the next one in the CPU's phi2) */
   const Vic2Cycle *renderCy; /* its table entry, for the second half of its pixels */
@@ -404,7 +406,8 @@ static inline void vic2Collide(Vic2 *v, uint8_t reg, uint8_t sprites, uint8_t ir
 
 /*
  * The sprite sequencers at pixel X (VIC-II §4.1 rule 6, §4.3): each starts at its X match when a line was
- * fetched with the display on (so the line fetched before DMA ends in cycle 16 is still shown: 21 lines),
+ * fetched with the display on, or (X >= $164) when the display came on in cycle 58; the display going off in
+ * cycle 58 disarms it from cycle 59, so the line fetched before DMA ends in cycle 16 still shows up to X $163,
  * then shifts one bit per pixel (a pair in multicolour), each kept two pixels with X expansion.
  * Sprite 0 has the highest priority; MxDP puts a sprite behind the foreground. Both collisions are detected
  * here, also under the border; the border itself is applied by the caller.
@@ -551,6 +554,20 @@ static void vic2RenderSecondHalf(Vic2 *v) {
  * shift register (0 = the leftmost), then MC++. A phi2 byte before AEC has stayed low for three cycles is
  * the VIC's internal bus: $FF unless the CPU accesses a VIC register then (VIC-II §2.1).
  */
+static inline void vic2SpriteLatchByte(Vic2Sprite *s, uint8_t lane, uint8_t value) {
+  const uint8_t shift = (uint8_t)(16 - 8 * lane);
+  s->data = (s->data & ~(0xFFu << shift)) | ((uint32_t)value << shift);
+}
+
+/*
+ * A sprite's fetch cycles without DMA (the testprogs' sb_sprite_fetch): the VIC still latches what its data
+ * lines see into the sprite's bytes, without counting MC: in the p cycle's and the s cycle's phi2 its internal
+ * bus (the CPU owns the bus), in the s cycle's phi1 its idle access to $3FFF
+ */
+static inline void vic2SpriteLatchIdle(Vic2 *v, uint8_t n, uint8_t lane, uint8_t value) {
+  vic2SpriteLatchByte(&v->sprite[n], lane, value);
+}
+
 static inline uint8_t vic2SpriteByte(Vic2 *v, uint8_t n, uint8_t lane) {
   Vic2Sprite *s = &v->sprite[n];
   const uint8_t value = v->baLowCycles > 3 || lane == 1 ? vic2Fetch((uint16_t)((s->pointer << 6) | s->mc)) : vic2InternalBus();
@@ -574,10 +591,7 @@ static inline void vic2SpriteChecks(Vic2 *v, uint16_t flags) {
     if (flags & VIC2_F_MCBASE) {
       /* Rules 7-8: MCBASE takes MC (MCBASE + 3, or a crunched value) where the flip-flop is set */
       if (s->expFlop) s->mcbase = s->mc;
-      if (s->mcbase == 63) {
-        s->dma = 0;
-        s->display = 0;
-      }
+      if (s->mcbase == 63) s->dma = 0; /* the display stays on until cycle 58 (rule 4) */
     }
     if ((flags & VIC2_F_SPRITE_DMA1) && (yExpand & bit)) s->expFlop ^= 1; /* rule 2 */
     if ((flags & (VIC2_F_SPRITE_DMA1 | VIC2_F_SPRITE_DMA2)) && !s->dma && (enabled & bit) && v->reg[n * 2 + 1] == (uint8_t)v->line) {
@@ -589,7 +603,18 @@ static inline void vic2SpriteChecks(Vic2 *v, uint16_t flags) {
     if (flags & VIC2_F_SPRITE_DISPLAY) {
       /* Rule 4 */
       s->mc = s->mcbase;
-      if (s->dma && (enabled & bit) && v->reg[n * 2 + 1] == (uint8_t)v->line) s->display = 1;
+      if (s->dma && (enabled & bit) && v->reg[n * 2 + 1] == (uint8_t)v->line && !s->display) {
+        /* The display switched on arms the X comparator from the next cycle: an X match later in this line
+           (X >= $164) starts the sequencer with whatever the sprite's fetch cycles latched at the line's start
+           (sb_sprite_fetch: X $163 does not show in the same line, $164 does) */
+        s->display = 1;
+        v->spriteArmNext |= bit;
+      } else if (!s->dma && s->display) {
+        /* Rule 4: DMA off turns the display off; the comparator sees it from the next cycle, so after the line
+           whose fetch was the last one an X match up to $163 still shows it, from $164 nothing does */
+        s->display = 0;
+        v->spriteDisarmNext |= bit;
+      }
     }
   }
   uint8_t dma = 0;
@@ -676,6 +701,15 @@ static inline void vic2Phi1(Vic2 *v) {
     if (v->display) v->rc = (uint8_t)((v->rc + 1) & 7);
   }
 
+  if (v->spriteDisarmNext) {
+    for (uint8_t n = 0; n < 8; n++) if (v->spriteDisarmNext & (1u << n)) v->sprite[n].armed = 0;
+    v->spriteDisarmNext = 0;
+  }
+  if (v->spriteArmNext) {
+    for (uint8_t n = 0; n < 8; n++) if (v->spriteArmNext & (1u << n)) v->sprite[n].armed = 1;
+    v->spriteActive |= v->spriteArmNext;
+    v->spriteArmNext = 0;
+  }
   if (cy->flags & (VIC2_F_MCBASE | VIC2_F_SPRITE_DMA1 | VIC2_F_SPRITE_DMA2 | VIC2_F_SPRITE_DISPLAY)) vic2SpriteChecks(v, cy->flags);
 
   /* --- The fetch pipeline moves on; this cycle's access fills gNext/cNext */
@@ -711,6 +745,7 @@ static inline void vic2Phi1(Vic2 *v) {
         v->lastPhi1 = vic2SpriteByte(v, cy->sprite, 1);
       } else {
         v->lastPhi1 = vic2Fetch(0x3FFF);
+        vic2SpriteLatchIdle(v, cy->sprite, 1, v->lastPhi1);
       }
       v->gNext = 0;
       v->cNext = 0;
@@ -752,6 +787,8 @@ static inline void vic2Phi2(Vic2 *v) {
   if (cy->phi2Sprite != 0xFF && (v->spriteDma & (1u << cy->phi2Sprite))) {
     /* The first byte in the p cycle's phi2, the last in the s cycle's (VIC-II §2.2) */
     vic2SpriteByte(v, cy->phi2Sprite, cy->phi1 == VIC2_ACC_P ? 0 : 2);
+  } else if (cy->phi2Sprite != 0xFF) {
+    vic2SpriteLatchIdle(v, cy->phi2Sprite, cy->phi1 == VIC2_ACC_P ? 0 : 2, vic2InternalBus());
   }
   v->cycle = (uint16_t)(v->cycle >= v->cyclesPerLine ? 1 : v->cycle + 1);
 }

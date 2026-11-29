@@ -95,13 +95,43 @@ describe("The VIC-II's sprites (PAL 6569)", () => {
   }
 
   /*
-   * Bauer puts the threshold at X $164 (sprite 0's p-access); here it follows the s-accesses of sprites 0
-   * and 1 (the last in phi2 of cycle 61): cycle 62 outputs X $17C-$183 (12 pixels behind its X), so X $180
-   * shows in the Y line. X $190 is output in cycle 1 of the next raster line.
+   * The display check in cycle 58 arms the X comparator from cycle 59, which outputs X $164 onwards (12 pixels
+   * behind its X): a sprite at X $164 or more shows already in its Y line, Bauer's threshold (the testprogs'
+   * sb_sprite_fetch, X $163 and $164)
    */
-  it("shows a sprite fetched left of its X already in its Y line (VIC-II §4.1)", () => {
+  it("shows a sprite at X $164 or more already in its Y line (VIC-II §4.1)", () => {
     expect(firstCollisionLine(0x130)).toBe(101);
+    expect(firstCollisionLine(0x163)).toBe(101);
+    expect(firstCollisionLine(0x164)).toBe(100);
     expect(firstCollisionLine(0x180)).toBe(100);
+  });
+
+  /*
+   * Sprites 3 and 4 (fetched in cycles 1-4) at X, Y = 100, only their 21st row set. The last fetch is in line
+   * 121, the DMA ends in its cycle 16, but the display stays on until cycle 58 (rule 4) and the comparator sees
+   * it go off from cycle 59: at X $163 the row shows, at X $164 nothing does (that sprite started in its Y line
+   * with the bytes its fetch cycles latched, so it still shows 21 lines). LDA $D01E in line 121 clears the
+   * latch of the lines before.
+   */
+  function collidesInLine121(x: number): boolean {
+    const c64 = createTestRomSession(
+      program(
+        ...stores([0xd011, 0x1b], [0xd018, 0x14], [0xd006, x & 0xff], [0xd007, 100], [0xd008, x & 0xff], [0xd009, 100], [0xd010, 0x18], [0xd015, 0x18])
+      ),
+      { extra: [storeRoutine([0xad, 0x1e, 0xd0])] } // --- LDA $D01E
+    );
+    c64.poke(0x07fb, [POINTER, POINTER]);
+    c64.poke(DATA, [...new Array(60).fill(0), 0xff, 0xff, 0xff]);
+    c64.runFrames(1);
+    c64.storeIn(121, 30);
+    expect(c64.peek(0xd01e)).toBe(0);
+    while (c64.raster.line !== 122) c64.runCycles(1);
+    return c64.peek(0xd01e) === 0x18;
+  }
+
+  it("shows the 21st row up to X $163 in the line after the last fetch", () => {
+    expect(collidesInLine121(0x163)).toBe(true);
+    expect(collidesInLine121(0x164)).toBe(false);
   });
 
   it("doubles the width and the height with MxXE and MxYE", () => {
@@ -272,6 +302,23 @@ describe("Sprite enable and display (the testprogs' spriteenable)", () => {
 
   it("fetches the sprite's own byte when the DMA starts at the first check", () => {
     expect(enableInCycle(53)).not.toContain(WHITE);
+  });
+});
+
+describe("Sprite fetch cycles without DMA (the testprogs' sb_sprite_fetch)", () => {
+  /*
+   * Sprites 3 and 4 at X $164, their data all 0, $3FFF 0. Their fetch cycles at the start of their Y line
+   * (1-4) come before their DMA starts, yet the VIC latches what its data lines see: its internal bus, $FF
+   * with the CPU touching no VIC register, in phi2, and the idle byte at $3FFF in phi1. Displayed from X $164
+   * in the Y line, those bytes collide; the sprites' own empty rows never do
+   */
+  it("shows the bytes latched in the fetch cycles before the DMA started", () => {
+    const c64 = spriteSession({ enable: 0x18, extra: [[0xd006, 0x64], [0xd007, 100], [0xd008, 0x64], [0xd009, 100], [0xd010, 0x18]], data: new Array(63).fill(0) });
+    c64.poke(0x3fff, 0x00);
+    while (c64.raster.line !== 99) c64.runCycles(1);
+    expect(c64.peek(0xd01e)).toBe(0);
+    while (c64.raster.line !== 101) c64.runCycles(1);
+    expect(c64.peek(0xd01e)).toBe(0x18);
   });
 });
 

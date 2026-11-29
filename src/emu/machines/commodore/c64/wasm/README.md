@@ -39,13 +39,18 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   check (58; it needs the sprite's MxE bit as well as its DMA, so a sprite disabled after its DMA started
   fetches and steals its cycles but never shows: spriteenable1/4; the X comparator sees MxX and $D010 as
   they were before a write's whole 8-pixel group, so a write in the cycle before the match does not move the
-  sprite yet: ss-xpos), MCBASE <- MC and DMA off at 63 (16), crunching ($D017 cleared in cycle 15), X expansion,
+  sprite yet: ss-xpos), MCBASE <- MC and DMA off at 63 (16; the display stays on until the check in 58
+  turns it off, so a Y match in cycle 55 of that line restarts the sprite: spriterestart), crunching ($D017 cleared in cycle 15), X expansion,
   multicolour, priority (sprite 0 first, MxDP behind the foreground), both collision latches with their
   interrupts, also under the border. The shifter clocks every pixel (every other one with X expansion); a
   multicolour flip-flop toggles with each clock in either mode and latches the next pair when it returns
   to 0; MxMC is sampled at group pixel 7 (NMOS) or 6 (HMOS), MxXE and MxDP at 6 (the testprogs'
   spritesplit). A sprite's sequencer is armed by the line fetched while its display is
-  on and started by the next X match, which is why the 21st line still shows after DMA ends in cycle 16.
+  on and started by the next X match. The X comparator sees the display check of cycle 58 from cycle 59
+  (X $164): a display switched on there shows from X $164 in the Y line itself, with whatever the sprite's
+  fetch cycles latched at that line's start, and switched off there still shows the 21st line up to X $163
+  (Bauer's threshold; sb_sprite_fetch). Without DMA the fetch cycles still latch what the VIC's data lines
+  see, without counting MC: its internal bus in phi2 (below), the idle byte at $3FFF in phi1.
 - **The pixel output** (settled by the VICE testprogs, Phase 4d): a cycle starting at X outputs the pixels
   of X - 8 .. X - 1, 12 pixels behind the X counter (Bauer's "delay of 12 pixels", `VIC2_PIXEL_DELAY`), in
   the coordinate the border comparators, sprite X and XSCROLL use. So the right border's comparison falls in
@@ -134,7 +139,7 @@ report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pi
 
 | 2026-11-29 | entries | pass | fail | no reference | skipped (interactive, analyzer, images) |
 |---|---|---|---|---|---|
-| Klive | 361 | 214 | 75 | 27 | 45 |
+| Klive | 361 | 216 | 73 | 27 | 45 |
 | x64sc r45942 (the target) | 361 | 243 | 45 errors | 27 | |
 
 | `CIA/`, 2026-11-29 | entries | pass | fail | skipped |
@@ -157,15 +162,17 @@ the plain reference), `vicii-new` the 8565/8562 (compared with `<program>-8565.p
 alignment follows the reference's size (272 lines PAL, 247 NTSC), not its palette: some NTSC references use
 the PAL palette, and aligning them as PAL put 42 correct NTSC pictures 12 lines off.
 
-What is open: **32 entries x64sc passes and Klive does not** (videomode 8, whose references the readme calls
+What is open: **30 entries x64sc passes and Klive does not** (videomode 8, whose references the readme calls
 hand-crafted and temperature-dependent; spritecrunch 5, spritesplit 5 (hires/multicolour switches
-mid-sprite: how the pairs line up), spritex 4, and 10 in smaller groups). The count
+mid-sprite: how the pairs line up), spritex 4, and 8 in smaller groups). The count
 went from 129 to 141 with the CIA's run/stop pipeline (above all the three-cycle pause of a force load
 into a running timer), to 183 with the reference alignment (the NTSC builds that looked 2-3 cycles early
 were compared 12 lines off), to 205 with the VIC-II fixes of the sprite display check, the vertical border
 in cycle 1, DMA delay and the sprite X comparator, and to 211 with the CIA's force-loading start and its
-interrupt timing (colorfetchbug and bascan synchronise on the timers), and to 214 with the VIC's internal
-bus ($FF) for an s-access while AEC is still high (spriteenable2). VICE 3.9 is installed on the
+interrupt timing (colorfetchbug and bascan synchronise on the timers), to 214 with the VIC's internal
+bus ($FF) for an s-access while AEC is still high (spriteenable2), and to 216 with the sprite fetch cycles
+latching without DMA and the display check reaching the X comparator from cycle 59 (sb_sprite_fetch,
+spriterestart). VICE 3.9 is installed on the
 author's Mac as the oracle (C64.md §9) but does not start from the sandboxed shell the work ran in.
 
 ## Constants (C64.md §10)
