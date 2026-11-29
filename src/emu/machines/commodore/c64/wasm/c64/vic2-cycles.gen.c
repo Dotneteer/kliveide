@@ -4,7 +4,7 @@
  */
 
 static const Vic2Cycle vic2CyclesPal[63] = {
-  /*  1 */ { 0x194, VIC2_ACC_P, 3, 3, 0x18, VIC2_F_LINE_START },
+  /*  1 */ { 0x194, VIC2_ACC_P, 3, 3, 0x18, VIC2_F_VBORDER | VIC2_F_LINE_START },
   /*  2 */ { 0x19c, VIC2_ACC_S, 3, 3, 0x38, 0 },
   /*  3 */ { 0x1a4, VIC2_ACC_P, 4, 4, 0x30, 0 },
   /*  4 */ { 0x1ac, VIC2_ACC_S, 4, 4, 0x70, 0 },
@@ -70,7 +70,7 @@ static const Vic2Cycle vic2CyclesPal[63] = {
 };
 
 static const Vic2Cycle vic2CyclesNtscOld[64] = {
-  /*  1 */ { 0x19c, VIC2_ACC_P, 3, 3, 0x18, VIC2_F_LINE_START },
+  /*  1 */ { 0x19c, VIC2_ACC_P, 3, 3, 0x18, VIC2_F_VBORDER | VIC2_F_LINE_START },
   /*  2 */ { 0x1a4, VIC2_ACC_S, 3, 3, 0x38, 0 },
   /*  3 */ { 0x1ac, VIC2_ACC_P, 4, 4, 0x30, 0 },
   /*  4 */ { 0x1b4, VIC2_ACC_S, 4, 4, 0x70, 0 },
@@ -137,7 +137,7 @@ static const Vic2Cycle vic2CyclesNtscOld[64] = {
 };
 
 static const Vic2Cycle vic2CyclesNtsc[65] = {
-  /*  1 */ { 0x19c, VIC2_ACC_S, 3, 3, 0x38, VIC2_F_LINE_START },
+  /*  1 */ { 0x19c, VIC2_ACC_S, 3, 3, 0x38, VIC2_F_VBORDER | VIC2_F_LINE_START },
   /*  2 */ { 0x1a4, VIC2_ACC_P, 4, 4, 0x30, 0 },
   /*  3 */ { 0x1ac, VIC2_ACC_S, 4, 4, 0x70, 0 },
   /*  4 */ { 0x1b4, VIC2_ACC_P, 5, 5, 0x60, 0 },

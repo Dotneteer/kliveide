@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createC64Session, createTestRomSession, type C64Session } from "../harness/c64";
+import { createC64Session, createTestRomSession, program, storeRoutine, stores, type C64Session } from "../harness/c64";
 
 /*
  * The VIC-II's skeleton (`dev/plans/commodore/C64.md` §4, Phase 3): the PAL frame, the raster interrupt,
@@ -96,5 +96,31 @@ describe("The VIC-II (PAL 6569)", () => {
     const row = [...Array(8)].map((_, x) => at(column(24 + x), 51 + 5 * 8 + 1));
     expect(row).toContain(14);
     expect(row).toContain(6);
+  });
+});
+
+describe("The vertical border (VIC-II §3.5)", () => {
+  /*
+   * DEN is cleared (STA $D011 with $0B) in the given cycle of the given line. The top comparison is made in
+   * cycle 1 of line 51 as well as in cycle 63, so DEN cleared after cycle 1 of line 51 still opens the
+   * border, which then stays open (no DEN for the next frame's top): the testprogs' denrsel-1/2
+   */
+  function clearDenIn(line: number, cycle: number): number {
+    const c64 = createTestRomSession(program(...stores([0xd020, 14], [0xd021, 6], [0xd011, 0x1b]), 0xa9, 0x0b), {
+      extra: [storeRoutine([0x8d, 0x11, 0xd0])] // --- STA $D011
+    });
+    c64.runFrames(1);
+    c64.storeIn(line, cycle);
+    c64.runFrames(1);
+    const { width, pixels } = c64.frame();
+    return pixels[100 * width + (0x1f8 - 0x18c) + 100];
+  }
+
+  it("stays closed when DEN is cleared before line 51", () => {
+    expect(clearDenIn(50, 40)).toBe(14);
+  });
+
+  it("opens when DEN is cleared after cycle 1 of line 51", () => {
+    expect(clearDenIn(51, 8)).not.toBe(14);
   });
 });

@@ -67,7 +67,8 @@ const FLAGS = {
   C_ACCESS: 0x0002, // cycles 15-54: a badline's c-access in phi2 (§2.3)
   VC_LOAD: 0x0004, // cycle 14: VC <- VCBASE, VMLI <- 0, RC <- 0 on a badline (§3.2 rule 2)
   RC_UPDATE: 0x0008, // cycle 58: RC = 7 -> idle, VCBASE <- VC; RC++ in display state (§3.2 rule 5)
-  VBORDER: 0x0010, // cycle 63: the vertical border comparisons (§3.5 rules 2-3)
+  VBORDER: 0x0010, // cycles 63 and 1: the vertical border comparisons (§3.5 rules 2-3; cycle 1 too, before the
+  //                  CPU's write in it: the testprogs' denrsel-1/2 open the border clearing DEN there)
   LINE_START: 0x0020, // cycle 1: the raster counter moves (§5.1)
   MCBASE: 0x0040, // cycle 16: MCBASE <- MC where the expansion flip-flop is set; DMA off at 63 (§4.1 rules 7-8)
   SPRITE_DMA1: 0x0080, // the first sprite DMA check and the Y-expansion toggle (§4.1 rules 2-3)
@@ -103,6 +104,7 @@ function layoutTable(length) {
   set(14, FLAGS.VC_LOAD);
   set(58, FLAGS.RC_UPDATE);
   set(63, FLAGS.VBORDER);
+  set(1, FLAGS.VBORDER);
   set(1, FLAGS.LINE_START);
   set(16, FLAGS.MCBASE);
   set(15, FLAGS.CRUNCH);
