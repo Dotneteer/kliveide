@@ -42,11 +42,16 @@ typedef struct Cia6526 {
   uint8_t cra, crb;
   uint8_t taDelay, tbDelay; /* cycles until a started timer counts */
   uint8_t taUnderflowed;    /* timer A underflowed in the last tick (timer B's count source) */
+  uint8_t taReloaded, tbReloaded; /* the counter reached 0 and shows the latch: the next count is the underflow */
 
   /* --- Interrupts (C64 §3.2) */
   uint8_t icr;  /* the flags */
   uint8_t mask; /* the enabled sources */
   uint8_t irq;  /* the output, 1 = asserted */
+  uint8_t irqDelay; /* the old 6526 asserts /IRQ and ICR bit 7 one cycle after the flag (C64 §3.3) */
+
+  /* --- The model (C64 §3.3): 0 = the old 6526, 1 = the new 6526A; kept over a reset */
+  uint8_t newModel;
 
   /* --- Time of day (C64 §3.4): BCD tenths, seconds, minutes, hours (bit 7 = PM) */
   uint8_t tod[4];
@@ -56,12 +61,20 @@ typedef struct Cia6526 {
   uint8_t todStopped; /* writing hours stopped the clock until tenths is written */
   uint8_t todTicks;   /* power-line ticks towards the next tenth */
 
+  /* --- The serial shift register (C64 §3.5), output mode (CRA bit 6): a written byte waits in the SDR
+         until a timer A underflow loads it; each later underflow toggles CNT and every second one shifts a
+         bit out, so 16 underflows send a byte and raise the SDR flag; a byte waiting then follows on. Input
+         mode shifts on CNT edges, which nothing makes on a C64. */
   uint8_t sdr;
+  uint8_t sdrPending;  /* a byte written to the SDR waits for the shift register */
+  uint8_t shiftEdges;  /* CNT edges still to make for the byte being sent */
 } Cia6526;
 
 static void cia6526Reset(Cia6526 *c) {
+  const uint8_t newModel = c->newModel;
   uint8_t *bytes = (uint8_t *)c;
   for (unsigned i = 0; i < sizeof(Cia6526); i++) bytes[i] = 0;
+  c->newModel = newModel;
   c->paIn = 0xFF;
   c->pbIn = 0xFF;
   c->ta = 0xFFFF;
@@ -79,9 +92,15 @@ static inline uint8_t cia6526PortB(const Cia6526 *c) { return (uint8_t)((c->prb 
 static inline uint8_t cia6526DrivenA(const Cia6526 *c) { return (uint8_t)(c->pra | (uint8_t)~c->ddra); }
 static inline uint8_t cia6526DrivenB(const Cia6526 *c) { return (uint8_t)(c->prb | (uint8_t)~c->ddrb); }
 
+/*
+ * A source's flag: the ICR shows it at once; the new 6526A asserts /IRQ (and ICR bit 7) in the same cycle,
+ * the old 6526 in the next (C64 §3.3; the testprogs' timerbasics read $01 in that cycle)
+ */
 static inline void cia6526Raise(Cia6526 *c, uint8_t flag) {
   c->icr |= flag;
-  if (c->icr & c->mask) c->irq = 1;
+  if (!(c->icr & c->mask)) return;
+  if (c->newModel) c->irq = 1;
+  else c->irqDelay = 1;
 }
 
 static inline uint8_t ciaBcdInc(uint8_t v) {
@@ -118,18 +137,40 @@ static void cia6526TodTick(Cia6526 *c) {
   }
 }
 
+/* A timer A underflow in output mode: a CNT edge for the byte being sent, or the load of a waiting byte */
+static inline void cia6526ShiftOut(Cia6526 *c) {
+  if (c->shiftEdges) {
+    if (--c->shiftEdges == 0) cia6526Raise(c, CIA_ICR_SDR);
+    return;
+  }
+  if (c->sdrPending) {
+    c->sdrPending = 0;
+    c->shiftEdges = 16;
+  }
+}
+
 /* One phi2 cycle: the timers count */
 static inline void cia6526Tick(Cia6526 *c) {
+  if (c->irqDelay) {
+    c->irqDelay = 0;
+    if (c->icr & c->mask) c->irq = 1;
+  }
   c->taUnderflowed = 0;
   if (c->cra & CIA_CR_START) {
     if (c->taDelay) {
       c->taDelay--;
     } else if ((c->cra & 0x20) == 0) { /* counting phi2; CNT counting sees no edges on a C64 */
-      if (c->ta == 0) {
-        c->ta = c->taLatch;
+      /* Reaching 0 the counter shows the latch at once; the next count is the underflow, which keeps it
+         (period latch + 1; the testprogs' timerbasics never read 0) */
+      if (c->taReloaded) {
+        c->taReloaded = 0;
         c->taUnderflowed = 1;
         if (c->cra & CIA_CR_ONESHOT) c->cra &= (uint8_t)~CIA_CR_START;
         cia6526Raise(c, CIA_ICR_TA);
+        if (c->cra & 0x40) cia6526ShiftOut(c);
+      } else if (c->ta <= 1) {
+        c->ta = c->taLatch;
+        c->taReloaded = 1;
       } else {
         c->ta--;
       }
@@ -183,6 +224,7 @@ static uint8_t cia6526Read(Cia6526 *c, uint8_t reg) {
       const uint8_t v = (uint8_t)(c->icr | (c->irq ? 0x80 : 0));
       c->icr = 0;
       c->irq = 0;
+      c->irqDelay = 0;
       return v;
     }
     case 0xE: return (uint8_t)(c->cra & (uint8_t)~CIA_CR_LOAD);
@@ -225,7 +267,10 @@ static void cia6526Write(Cia6526 *c, uint8_t reg, uint8_t v) {
       }
       break;
     }
-    case 0xC: c->sdr = v; break;
+    case 0xC:
+      c->sdr = v;
+      if (c->cra & 0x40) c->sdrPending = 1;
+      break;
     case 0xD:
       if (v & 0x80) c->mask |= (uint8_t)(v & 0x1F);
       else c->mask &= (uint8_t)~(v & 0x1F);
@@ -234,6 +279,11 @@ static void cia6526Write(Cia6526 *c, uint8_t reg, uint8_t v) {
     case 0xE:
       if ((v & CIA_CR_START) && !(c->cra & CIA_CR_START)) c->taDelay = CIA_START_DELAY;
       if (v & CIA_CR_LOAD) c->ta = c->taLatch;
+      if ((v ^ c->cra) & 0x40) {
+        /* A direction change abandons the byte being shifted */
+        c->shiftEdges = 0;
+        c->sdrPending = 0;
+      }
       c->cra = (uint8_t)(v & (uint8_t)~CIA_CR_LOAD);
       break;
     default:

@@ -63,7 +63,7 @@ export function readTestList(folderPrefix: string, list = "x64sc-testlist.txt"):
 }
 
 export function testprogId(entry: TestprogEntry): string {
-  const chip = entry.options.filter(o => o.startsWith("vicii-")).join(" ");
+  const chip = entry.options.filter(o => o.startsWith("vicii-") || o.startsWith("cia-")).join(" ");
   return `${entry.folder}/${entry.program}${chip ? ` [${chip}]` : ""}`;
 }
 
@@ -140,6 +140,8 @@ export async function runTestprog(entry: TestprogEntry): Promise<TestprogResult>
   const c64 = createC64Session(chipFor(entry.options));
   c64.bootToBasic({ maxFrames: 400 });
   c64.x.c64SetDebugCart(1);
+  // --- x64sc's `-pal`/`-ntsc` give a breadbin's old CIA; `cia-new` the 6526A (C64.md §5)
+  c64.x.c64SetCiaModel(entry.options.includes("cia-new") ? 1 : 0);
   c64.autostartPrg(readFileSync(programFile));
   // --- The limit counts from the reset; booting took some of it
   const limit = Math.max(0, entry.timeout - c64.cycles);

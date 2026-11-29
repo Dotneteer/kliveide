@@ -254,6 +254,12 @@ uint32_t c64GetXWrap(void) { return c64Vic.xWrap; }
 uint32_t c64GetVicOldLuma(void) { return c64Vic.oldLuma; }
 uint32_t c64GetCpuHz(void) { return c64CpuHz; }
 
+/* The CIAs' model (C64 §3.3): 0 = the old 6526 (breadbins), 1 = the new 6526A (C64C) */
+void c64SetCiaModel(uint32_t newModel) {
+  c64Cia1.newModel = (uint8_t)(newModel != 0);
+  c64Cia2.newModel = (uint8_t)(newModel != 0);
+}
+
 /* The light pen pressed (1) or lifted */
 void c64SetLightPen(uint32_t down) {
   c64LightPenDown = (uint8_t)(down != 0);

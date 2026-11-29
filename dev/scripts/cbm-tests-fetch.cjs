@@ -10,7 +10,7 @@
  *                                            .local/commodore/harte/6502/v1/
  *   npm run cbm-tests:fetch -- dormann       Klaus Dormann's 6502 functional test binary and listing
  *                                            (GPL-3, never committed) into .local/commodore/dormann/
- *   npm run cbm-tests:fetch -- vice          VICE's testprogs (the libsidplayfp mirror): VICII/ without the
+ *   npm run cbm-tests:fetch -- vice          VICE's testprogs (the libsidplayfp mirror): VICII/ and CIA/ without the
  *                                            photos of real screens (.jpg, screenshots/), and the testbench's
  *                                            readme, x64sc's test list and its published results, into
  *                                            .local/commodore/vice-testprogs/ (~60 MB, never committed)
@@ -48,7 +48,7 @@ const SOURCES = {
     dir: "",
     // --- Listed from the pinned tree when fetched
     list: (path) =>
-      (path.startsWith("VICII/") && !/\.jpe?g$/i.test(path) && !path.includes("/screenshots/")) ||
+      ((path.startsWith("VICII/") || path.startsWith("CIA/")) && !/\.jpe?g$/i.test(path) && !path.includes("/screenshots/")) ||
       ["testbench/readme.txt", "testbench/x64sc-testlist.txt", "testbench/results/x64sc-r45942-result.txt"].includes(path),
     out: join(LOCAL, "vice-testprogs")
   }

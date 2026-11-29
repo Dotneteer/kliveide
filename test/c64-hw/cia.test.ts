@@ -21,6 +21,10 @@ function timerProgram(cra: number): number[] {
 }
 
 describe("CIA1's timers", () => {
+  /*
+   * The counter never reads 0: from 1 it shows the latch at once and holds it for the underflow cycle, then
+   * counts on (period latch + 1; the VICE testprogs' CIA/timerbasics dumps of a real machine)
+   */
   it("count down once a cycle and reload from the latch every latch + 1 cycles", () => {
     const c64 = createTestRomSession(timerProgram(0x11));
     c64.runTo(0xe01e).runCycles(10); // --- past the start delay
@@ -30,9 +34,12 @@ describe("CIA1's timers", () => {
     for (let cycle = 1; cycle <= 3500; cycle++) {
       c64.runCycles(1);
       const now = ta();
+      expect(now).not.toBe(0);
       if (now > previous) {
-        expect(now).toBe(999);
+        expect([previous, now]).toEqual([1, 999]);
         reloads.push(cycle);
+      } else if (now === previous) {
+        expect(now).toBe(999); // --- the underflow cycle holds the latch
       } else {
         expect(now).toBe(previous - 1);
       }

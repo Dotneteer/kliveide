@@ -59,6 +59,7 @@ const EXPORTS = [
   "c64GetVicOldLuma",
   "c64GetCpuHz",
   "c64SetLightPen",
+  "c64SetCiaModel",
   "c64SetDebugCart",
   "c64GetDebugExit",
   "c64RunUntilExit",
