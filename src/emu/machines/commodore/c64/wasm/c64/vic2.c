@@ -76,7 +76,8 @@ typedef struct Vic2Sprite {
   uint8_t mcbase;   /* the 6-bit counter MC is loaded from in cycle 58 */
   uint8_t expFlop;  /* the Y-expansion flip-flop: set means MCBASE advances in cycle 16 */
   uint8_t pointer;  /* the last p-access */
-  uint32_t data;    /* the 24-bit shift register (bits 23-0); the s-accesses write its bytes */
+  uint32_t buffer;  /* the 24-bit data buffer (bits 23-0); the s-accesses write its bytes */
+  uint32_t data;    /* the 24-bit shift register, loaded from the buffer at the X match */
   uint8_t armed;    /* a line was fetched while the display was on: the next X match starts the sequencer */
   uint8_t bits;     /* the bits still to shift out since the X match; 0 = the sequencer is stopped */
   uint8_t xFlop;    /* X expansion: set while a bit is shown the first time */
@@ -145,6 +146,8 @@ typedef struct Vic2 {
   /* --- The sprites (VIC-II §4) */
   Vic2Sprite sprite[8];
   uint8_t spriteDma;      /* the sprites with DMA on, bit n = sprite n */
+  uint8_t phi2Sprite;       /* the sprite whose buffer a phi2 fetch changed (0xFF none): it lands after the cycle's pixels */
+  uint32_t phi2Buffer;      /* that sprite's buffer with the byte */
   uint8_t spriteArmNext;    /* sprites whose display came on in this cycle: their X comparator is armed from the next */
   uint8_t spriteDisarmNext; /* sprites whose display went off in this cycle: disarmed from the next */
   uint8_t spriteActive;   /* the sprites with display on or bits still shifting: the renderer's work list */
@@ -174,6 +177,7 @@ typedef struct Vic2 {
 static void vic2Reset(Vic2 *v, uint8_t chip, uint8_t *pixels) {
   uint8_t *bytes = (uint8_t *)v;
   for (unsigned i = 0; i < sizeof(Vic2); i++) bytes[i] = 0;
+  v->phi2Sprite = 0xFF;
   switch (chip) {
     case VIC2_6567R8:
     case VIC2_8562:
@@ -412,8 +416,26 @@ static inline void vic2Collide(Vic2 *v, uint8_t reg, uint8_t sprites, uint8_t ir
  * Sprite 0 has the highest priority; MxDP puts a sprite behind the foreground. Both collisions are detected
  * here, also under the border; the border itself is applied by the caller.
  */
+/*
+ * The sprites that show nothing at pixel k of the cycle being drawn: a sprite's own fetch cycles, from pixel 7
+ * of its p-access cycle to pixel 2 of the cycle after its s-access, blank its output and ignore its X match.
+ * Fitted to the testprogs' spritegap dumps: sprite 1 at X $172 shows its first pixel but not its second ($173),
+ * shows nothing from $173-$17E and starts again from $17F; sprite 0 blanks $163-$16E, sprite 2 $183-$18E.
+ */
+static inline uint8_t vic2SpriteGap(const Vic2 *v, unsigned g) {
+  const unsigned k = (g + 4u) & 7u; /* the pixel of the cycle (g is its place in a write's group) */
+  const Vic2Cycle *cy = v->renderCy;
+  const Vic2Cycle *prev = cy == v->table ? v->table + v->cyclesPerLine - 1 : cy - 1;
+  uint8_t gap = 0;
+  if (cy->phi1 == VIC2_ACC_P && k == 7) gap |= (uint8_t)(1u << cy->sprite);
+  if (cy->phi1 == VIC2_ACC_S) gap |= (uint8_t)(1u << cy->sprite);
+  if (prev->phi1 == VIC2_ACC_S && k <= 2) gap |= (uint8_t)(1u << prev->sprite);
+  return gap;
+}
+
 VIC2_INLINE uint8_t vic2SpritePixel(Vic2 *v, uint16_t x, unsigned k, int p, uint8_t graphics, uint8_t foreground) {
   const uint8_t xExpand = vic2SpriteLatch(v, 0x1D, k, p);
+  const uint8_t gap = vic2SpriteGap(v, k); /* (k is the group pixel here) */
   uint8_t shown = 0;     /* the sprites with a non-transparent pixel here */
   uint8_t colour = 0;
   uint8_t winner = 0xFF;
@@ -423,9 +445,10 @@ VIC2_INLINE uint8_t vic2SpritePixel(Vic2 *v, uint16_t x, unsigned k, int p, uint
     Vic2Sprite *s = &v->sprite[n];
     /* The X comparator sees MxX and $D010 as they were before this write group (all 8 pixels): a write in the
        cycle before the match does not move it yet (the testprogs' ss-xpos) */
-    if (s->armed && x == (uint16_t)(vic2SpriteLatchAt(v, (uint8_t)(n * 2), k, p, 8u) |
+    if (s->armed && !(gap & bit) && x == (uint16_t)(vic2SpriteLatchAt(v, (uint8_t)(n * 2), k, p, 8u) |
                                      ((vic2SpriteLatchAt(v, 0x10, k, p, 8u) & bit) ? 0x100 : 0))) {
       s->armed = 0;
+      s->data = s->buffer;
       s->bits = 24;
       s->xFlop = 0;
       s->mcFlop = 0;
@@ -448,6 +471,7 @@ VIC2_INLINE uint8_t vic2SpritePixel(Vic2 *v, uint16_t x, unsigned k, int p, uint
     } else {
       c = (s->data & 0x800000) ? vic2Colour(v, (uint8_t)(0x27 + n), k, p) : 0xFF;
     }
+    if (gap & bit) c = 0xFF;
     if (c != 0xFF) {
       shown |= bit;
       if (winner == 0xFF) {
@@ -556,7 +580,7 @@ static void vic2RenderSecondHalf(Vic2 *v) {
  */
 static inline void vic2SpriteLatchByte(Vic2Sprite *s, uint8_t lane, uint8_t value) {
   const uint8_t shift = (uint8_t)(16 - 8 * lane);
-  s->data = (s->data & ~(0xFFu << shift)) | ((uint32_t)value << shift);
+  s->buffer = (s->buffer & ~(0xFFu << shift)) | ((uint32_t)value << shift);
 }
 
 /*
@@ -572,7 +596,7 @@ static inline uint8_t vic2SpriteByte(Vic2 *v, uint8_t n, uint8_t lane) {
   Vic2Sprite *s = &v->sprite[n];
   const uint8_t value = v->baLowCycles > 3 || lane == 1 ? vic2Fetch((uint16_t)((s->pointer << 6) | s->mc)) : vic2InternalBus();
   const uint8_t shift = (uint8_t)(16 - 8 * lane);
-  s->data = (s->data & ~(0xFFu << shift)) | ((uint32_t)value << shift);
+  s->buffer = (s->buffer & ~(0xFFu << shift)) | ((uint32_t)value << shift);
   s->mc = (uint8_t)((s->mc + 1) & 0x3F);
   if (lane == 2 && s->display) {
     s->armed = 1;
@@ -654,6 +678,10 @@ static inline void vic2Phi1(Vic2 *v) {
   const Vic2Cycle *cy = &v->table[v->cycle - 1];
   v->phiCycle = (uint8_t)v->cycle;
   v->frameCompleted = 0;
+  if (v->phi2Sprite != 0xFF) {
+    v->sprite[v->phi2Sprite].buffer = v->phi2Buffer;
+    v->phi2Sprite = 0xFF;
+  }
   if (cy->flags & VIC2_F_LINE_START) {
     if (v->line + 1u >= v->linesPerFrame) {
       v->wrapPending = 1;
@@ -784,11 +812,17 @@ static inline void vic2Phi1(Vic2 *v) {
 static inline void vic2Phi2(Vic2 *v) {
   const Vic2Cycle *cy = &v->table[v->cycle - 1];
   if (v->badline && (cy->flags & VIC2_F_C_ACCESS)) vic2CAccess(v);
-  if (cy->phi2Sprite != 0xFF && (v->spriteDma & (1u << cy->phi2Sprite))) {
-    /* The first byte in the p cycle's phi2, the last in the s cycle's (VIC-II §2.2) */
-    vic2SpriteByte(v, cy->phi2Sprite, cy->phi1 == VIC2_ACC_P ? 0 : 2);
-  } else if (cy->phi2Sprite != 0xFF) {
-    vic2SpriteLatchIdle(v, cy->phi2Sprite, cy->phi1 == VIC2_ACC_P ? 0 : 2, vic2InternalBus());
+  if (cy->phi2Sprite != 0xFF) {
+    /* The first byte in the p cycle's phi2, the last in the s cycle's (VIC-II §2.2). The byte is latched at
+       the end of phi2, so the cycle's pixels 4-7 (drawn after this) still see the buffer without it: an X
+       match there loads the previous bytes (spritegap) */
+    Vic2Sprite *s = &v->sprite[cy->phi2Sprite];
+    const uint32_t before = s->buffer;
+    if (v->spriteDma & (1u << cy->phi2Sprite)) vic2SpriteByte(v, cy->phi2Sprite, cy->phi1 == VIC2_ACC_P ? 0 : 2);
+    else vic2SpriteLatchIdle(v, cy->phi2Sprite, cy->phi1 == VIC2_ACC_P ? 0 : 2, vic2InternalBus());
+    v->phi2Sprite = cy->phi2Sprite;
+    v->phi2Buffer = s->buffer;
+    s->buffer = before;
   }
   v->cycle = (uint16_t)(v->cycle >= v->cyclesPerLine ? 1 : v->cycle + 1);
 }

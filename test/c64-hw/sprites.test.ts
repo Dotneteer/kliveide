@@ -81,8 +81,8 @@ describe("The VIC-II's sprites (PAL 6569)", () => {
    * Sprites 0 and 1 on top of each other at X; the border hides them right of 344, but their collision is
    * still detected there (VIC-II §4.3), so the latch says in which line they first showed
    */
-  function firstCollisionLine(x: number): number {
-    const c64 = spriteSession({ x, extra: [[0xd002, x & 0xff], [0xd003, 100], [0xd010, x >> 8 ? 0x03 : 0]], enable: 0x03 });
+  function firstCollisionLine(x: number, data?: number[]): number {
+    const c64 = spriteSession({ x, data, extra: [[0xd002, x & 0xff], [0xd003, 100], [0xd010, x >> 8 ? 0x03 : 0]], enable: 0x03 });
     c64.poke(0x07f9, POINTER);
     // --- The first frame: the setup is done in line 0, and nothing has collided yet
     while (c64.raster.line !== 99) c64.runCycles(1);
@@ -97,13 +97,32 @@ describe("The VIC-II's sprites (PAL 6569)", () => {
   /*
    * The display check in cycle 58 arms the X comparator from cycle 59, which outputs X $164 onwards (12 pixels
    * behind its X): a sprite at X $164 or more shows already in its Y line, Bauer's threshold (the testprogs'
-   * sb_sprite_fetch, X $163 and $164)
+   * sb_sprite_fetch; X $163 and $164 with sprites 3 and 4 below, since sprites 0 and 1 are blind there)
    */
   it("shows a sprite at X $164 or more already in its Y line (VIC-II §4.1)", () => {
     expect(firstCollisionLine(0x130)).toBe(101);
-    expect(firstCollisionLine(0x163)).toBe(101);
-    expect(firstCollisionLine(0x164)).toBe(100);
     expect(firstCollisionLine(0x180)).toBe(100);
+  });
+
+  /*
+   * A sprite's own fetch cycles blank it, from pixel 7 of its p-access cycle to pixel 2 of the cycle after its
+   * s-access, and its X match there is lost (the testprogs' spritegap): sprite 0 (fetched in cycles 58-59)
+   * never starts at X $163-$16E, sprite 1 (60-61) at $173-$17E; both start at $17F
+   */
+  /*
+   * Sprites 0 and 1 at X $150, row 0 empty, row 1 = $C0 00 00. Sprite 0 shifts row 0 out until X $167 (cycle
+   * 59), while its next fetch writes row 1 (cycles 58-59): the fetches fill a buffer that the X match loads into
+   * the shift register, so row 1 shows whole in line 102 and collides with sprite 1's (fetched after its own
+   * shifting ended). The testprogs' spritex, "reuse of sprites after fetch".
+   */
+  it("keeps the fetched bytes apart from the shift register", () => {
+    expect(firstCollisionLine(0x150, [0, 0, 0, 0xc0, ...new Array(59).fill(0)])).toBe(102);
+  });
+
+  it("blanks a sprite during its own fetch cycles", () => {
+    expect(() => firstCollisionLine(0x168)).toThrow("no collision");
+    expect(() => firstCollisionLine(0x174)).toThrow("no collision");
+    expect(firstCollisionLine(0x17f)).toBe(100);
   });
 
   /*
@@ -312,13 +331,19 @@ describe("Sprite fetch cycles without DMA (the testprogs' sb_sprite_fetch)", () 
    * with the CPU touching no VIC register, in phi2, and the idle byte at $3FFF in phi1. Displayed from X $164
    * in the Y line, those bytes collide; the sprites' own empty rows never do
    */
-  it("shows the bytes latched in the fetch cycles before the DMA started", () => {
-    const c64 = spriteSession({ enable: 0x18, extra: [[0xd006, 0x64], [0xd007, 100], [0xd008, 0x64], [0xd009, 100], [0xd010, 0x18]], data: new Array(63).fill(0) });
+  function latchedBytesCollide(x: number): boolean {
+    const c64 = spriteSession({ enable: 0x18, extra: [[0xd006, x & 0xff], [0xd007, 100], [0xd008, x & 0xff], [0xd009, 100], [0xd010, 0x18]], data: new Array(63).fill(0) });
     c64.poke(0x3fff, 0x00);
     while (c64.raster.line !== 99) c64.runCycles(1);
     expect(c64.peek(0xd01e)).toBe(0);
     while (c64.raster.line !== 101) c64.runCycles(1);
-    expect(c64.peek(0xd01e)).toBe(0x18);
+    return c64.peek(0xd01e) === 0x18;
+  }
+
+  it("shows the bytes latched in the fetch cycles before the DMA started", () => {
+    expect(latchedBytesCollide(0x164)).toBe(true);
+    // --- At X $163 the sprites start only in the next line, with their own (empty) data
+    expect(latchedBytesCollide(0x163)).toBe(false);
   });
 });
 
