@@ -81,13 +81,18 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   tell the chips apart by whether the IRQ lands before or after one INC). A counter never reads 0: from 1
   it shows the latch at once and holds it for the underflow cycle (period latch + 1); timer B still shows
   0 for a count (showing the latch there loses ciavarious/cia7). Both timers share one run/stop pipeline:
-  a start counts from the second cycle after its write, a stop lets two more counts through, a force load
-  wins over those counts and clears a pending reload, and a force load into a running timer pauses it for
-  three cycles (best of 1-4; spritecrunch2 and other raster syncs force-load the timer the KERNAL left
-  running, so the start delay never applies to them). The serial shift
-  register's output mode: a written byte waits for a timer A underflow to load, then 16 underflows send it
-  and raise the SDR flag, and a byte waiting follows on (the CIA/timerbasics dumps and shiftregister
-  readme; Phase 5's work brought forward in 4d).
+  a start counts from the second cycle after its write, a stop lets two more counts through (the second
+  only decrements: it neither reloads nor underflows), a force load wins over those counts, and a force
+  load into a running timer pauses it for three cycles (best of 1-4; spritecrunch2 and other raster syncs
+  force-load the timer the KERNAL left running, so the start delay never applies to them). A timer stopped
+  on its pending underflow and restarted with a force load still raises that underflow, without losing
+  the cycle. The serial shift register's output mode: a written byte waits for a timer A underflow to
+  load; the SDR flag rises 4 cycles after the 15th underflow counted from that one (7 at latch 2), and a
+  byte waiting follows on. An internal level, set and cleared a few cycles after alternate underflows and
+  clocked with timer A (frozen while it is stopped, gone after a long stop), raises the SDR flag at once
+  when a byte is written while it is high; at latch 0 the register does not run and a written byte raises
+  the flag. All of it is fitted to the CIA/timerbasics dumps and the cia-sdr-icr references, which a
+  model inside that test generates from real machines' behaviour (`cia6526.c` has the constants).
 - **Keyboard**: the passive matrix, readable from either side. RESTORE drives /NMI with CIA2.
 
 ## Speed
@@ -113,16 +118,19 @@ report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pi
 
 | `CIA/`, 2026-11-29 | entries | pass | fail | skipped |
 |---|---|---|---|---|
-| Klive | 192 | 44 (`cia-testprogs-pass.txt`) | 144 | 4 |
+| Klive | 192 | 106 (`cia-testprogs-pass.txt`) | 82 | 4 |
 | x64sc r45942 | 192 | 142 | | |
 
-The CIA tests run on the model their `cia-old`/`cia-new` option names (the old without one). The irqdelay
-folder passes whole: it needed the one-cycle line delay above and a 6502 fix (an NMI edge in a same-page
-taken branch's last cycle was shifted out and lost: dd0drw). Open there: the shift register's cycle timing (cia-sdr-icr: real chips set the SDR
-flag later than this model; cia-sdr-load notes the load at the first underflow; about 95 of the
-failures), TOD (tod), ciavarious (Andre Fachat's timer, flag and PB6/PB7 tests), reload0, the PB6/PB7
-outputs, Timer B counting Timer A (CIA-AcountsB), and timer_test1_new: there the 6526A's NMI is taken one
-instruction earlier than the old chip's, here on the same one.
+The CIA tests run on the model their `cia-old`/`cia-new` option names (the old without one). 14 of irqdelay's 16
+entries pass: they needed the one-cycle line delay above and a 6502 fix (an NMI edge in a same-page
+taken branch's last cycle was shifted out and lost: dd0drw); irqdelay-cia1 and its one-shot variant
+(timer latch 255) do not. Open there (82 failures): the 4485 batch of old CIAs (24 shiftregister entries,
+most of which x64sc is expected to fail too), TOD (tod, 18), ciavarious (Andre Fachat's timer, flag and
+PB6/PB7 tests, 17), 9 more of shiftregister (cia-sdr-icr's test2 variant, which reads the ICR after the
+stop that also turns the register to input: its first sample after each latch change differs; cia-sdr-load,
+-init and -delay; cia-icr-test2), Timer B counting Timer A (CIA-AcountsB, 4), reload0, dd0dtest,
+cia-timer, pb6pb7, and timer_test1_new: there the 6526A's NMI is taken one instruction earlier than the
+old chip's, here on the same one.
 
 The driver picks the chip as x64sc's testbench does: `-pal`/`-ntsc` give the 6569/6567R8 (compared with
 the plain reference), `vicii-new` the 8565/8562 (compared with `<program>-8565.png`/`-8562.png`).
@@ -145,7 +153,9 @@ as the oracle (C64.md §9) but does not start from the sandboxed shell the work 
 | RAM power-on pattern | 64-byte blocks of $00/$FF | the most often reported real pattern (C64_SYSTEM.md §2.7); Q3 settles it |
 | Colour RAM high nibble on read | the VIC's last phi1 byte | Q4's default |
 | CIA start delay | 2 cycles | best of 1-3 on the `CIA/` and `VICII/` testprogs |
-| CIA counts after a stop | 2 (none with a force load) | timer_test1's dumps; best of 0-2 on the `CIA/` testprogs |
+| CIA counts after a stop | 2, the second only decrements (none with a force load) | timer_test1's dumps and cia-sdr-icr's references together |
+| SDR flag | 4 cycles after the 15th underflow (7 at latch 2) | cia-sdr-icr's references, every latch 0-127 |
+| SDR internal level | 3 cycles behind the test model's events; frozen with timer A; gone after 10,000 stopped cycles | the references; the decay is provisional (between a test's ~100 cycles and a latch sweep's checks) |
 | CIA force load into a running timer | 3 cycles without a count | best of 1-4 on the `VICII/` testprogs (2: 134, 3: 138, 4: 129 passes, before timer B shared the pipeline; 1 makes spritecrunch2 later still) |
 | CIA model | old 6526 by default | the testbench's `-pal` machine; `c64SetCiaModel` picks the 6526A |
 | ANE / LXA magic | $EF / $EE | CPU_6502_FAMILY.md §6.3 |

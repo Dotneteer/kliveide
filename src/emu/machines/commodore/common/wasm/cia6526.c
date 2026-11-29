@@ -30,14 +30,30 @@
 #define CIA_CRB_ALARM 0x80
 
 /*
- * The run/stop pipeline (the CIA/timerbasics dumps of real machines; the values are the best of the
- * testprogs, core README): a start counts from the second cycle after its write, and a stop still lets two
- * counts through; a force load wins over those counts. A force load into a running timer pauses it for
- * three cycles (spritecrunch2's raster sync, which force-loads the timer the KERNAL left running)
+ * The run/stop pipeline (the CIA/timerbasics dumps of real machines and the cia-sdr-icr references; the
+ * values are the best of the testprogs, core README): a start counts from the second cycle after its write,
+ * and a stop lets two more counts through, the second of which only decrements (it neither reloads nor
+ * underflows); a force load wins over those counts. A force load into a running timer pauses it for three
+ * cycles (spritecrunch2's raster sync, which force-loads the timer the KERNAL left running). A stopped
+ * timer frozen on its pending underflow still raises that underflow when restarted with a force load, but
+ * counts on from the latch without a lost cycle.
  */
 #define CIA_START_DELAY 2u
 #define CIA_STOP_COUNTS 2u
 #define CIA_LOAD_PAUSE 3u
+
+/*
+ * The serial shift register's timing in output mode (the cia-sdr-icr references): the SDR flag rises 4
+ * cycles after the 15th timer A underflow counted from the one that loads the byte (7 at latch 2). An
+ * internal level, set 4 and 6 cycles after each even underflow of a byte (cleared again at 5) and cleared 7
+ * cycles after each odd one, is clocked by timer A's pipeline: it freezes when the timer stops, and a byte
+ * written to the SDR while it is high raises the SDR flag at once. Stopped for long (between the tests'
+ * latch sweeps), the frozen level is gone: CIA_SDR_DECAY is provisional, anywhere between a test's ~100
+ * cycles and a sweep's checks. At latch 0 the shift register does not run: a written byte raises the flag.
+ */
+#define CIA_SDR_FLAG_DELAY 4u
+#define CIA_SDR_LEVEL_DELAY 3u
+#define CIA_SDR_DECAY 10000u
 
 /* One timer: A counts phi2 (or CNT); B counts phi2, CNT or A's underflows */
 typedef struct CiaTimer {
@@ -45,6 +61,7 @@ typedef struct CiaTimer {
   uint8_t cr;         /* the control register, without the force-load strobe */
   uint8_t delay;      /* cycles before a start, or a load into a running timer, lets it count */
   uint8_t stopCounts; /* counts a stop still lets through */
+  uint8_t underflowOnCount; /* restarted while frozen on its pending underflow: the next count raises it */
   uint8_t reloaded;   /* timer A reached 0 and shows the latch: the next count is the underflow */
 } CiaTimer;
 
@@ -75,12 +92,17 @@ typedef struct Cia6526 {
   uint8_t todTicks;   /* power-line ticks towards the next tenth */
 
   /* --- The serial shift register (C64 §3.5), output mode (CRA bit 6): a written byte waits in the SDR
-         until a timer A underflow loads it; each later underflow toggles CNT and every second one shifts a
-         bit out, so 16 underflows send a byte and raise the SDR flag; a byte waiting then follows on. Input
-         mode shifts on CNT edges, which nothing makes on a C64. */
+         until a timer A underflow loads it; that and each later underflow toggle CNT, every second one
+         shifts a bit out, so 16 underflows send a byte, and the SDR flag rises after the 15th (the timing
+         above); a byte waiting then follows on. Input mode shifts on CNT edges, which nothing makes on a
+         C64. */
   uint8_t sdr;
   uint8_t sdrPending;  /* a byte written to the SDR waits for the shift register */
   uint8_t shiftEdges;  /* CNT edges still to make for the byte being sent */
+  uint8_t sdrFlagDelay; /* cycles until the SDR flag rises */
+  uint16_t sdrSetPipe, sdrClrPipe; /* the internal level's pending set and clear events, one bit a cycle */
+  uint8_t sdrLevel;  /* the internal level: high, a byte written to the SDR raises the flag at once */
+  uint32_t sdrIdle;  /* cycles timer A has been stopped, towards CIA_SDR_DECAY */
 } Cia6526;
 
 static void cia6526Reset(Cia6526 *c) {
@@ -148,16 +170,54 @@ static void cia6526TodTick(Cia6526 *c) {
   }
 }
 
+/* The internal level's events after an underflow: set 4 and 6 cycles on (only 6 for the byte's last), the
+   normal chip's bounce clear at 5, or a clear 7 cycles on; bit n of a pipe fires 8 - n cycles on, plus
+   CIA_SDR_LEVEL_DELAY (and 3 more at latch 2, as for the flag) */
+static inline void ciaSdrLevelSet(Cia6526 *c, uint8_t last) {
+  c->sdrSetPipe |= (uint16_t)(last ? 0x04u : 0x14u);
+  c->sdrClrPipe |= 0x08u;
+}
+static inline void ciaSdrLevelClear(Cia6526 *c) { c->sdrClrPipe |= 0x02u; }
+
 /* A timer A underflow in output mode: a CNT edge for the byte being sent, or the load of a waiting byte */
 static inline void cia6526ShiftOut(Cia6526 *c) {
   if (c->shiftEdges) {
-    if (--c->shiftEdges == 0) cia6526Raise(c, CIA_ICR_SDR);
+    const uint8_t before = c->shiftEdges--;
+    if (c->shiftEdges == 1) c->sdrFlagDelay = (uint8_t)(c->a.latch == 2 ? CIA_SDR_FLAG_DELAY + 3u : CIA_SDR_FLAG_DELAY);
+    if (before == 1) {
+      ciaSdrLevelClear(c);
+    } else {
+      /* --- Underflows left after this one: even ones set the level, odd ones clear it */
+      const uint8_t left = (uint8_t)(c->shiftEdges - 1);
+      if (left == 0) ciaSdrLevelSet(c, 1);
+      else if (left & 1) ciaSdrLevelClear(c);
+      else ciaSdrLevelSet(c, 0);
+    }
     return;
   }
   if (c->sdrPending) {
+    /* --- The load: the first of the byte's 16 underflows */
     c->sdrPending = 0;
-    c->shiftEdges = 16;
+    c->shiftEdges = 15;
+    ciaSdrLevelSet(c, 0);
+    return;
   }
+  ciaSdrLevelClear(c);
+}
+
+/* One cycle of the internal level's events, clocked with timer A: frozen while it is stopped */
+static inline void ciaSdrLevelTick(Cia6526 *c) {
+  if (!(c->a.cr & CIA_CR_START) && !c->a.stopCounts) {
+    if (++c->sdrIdle == CIA_SDR_DECAY) c->sdrSetPipe = c->sdrClrPipe = c->sdrLevel = 0;
+    return;
+  }
+  c->sdrIdle = 0;
+  const unsigned top = 7u + CIA_SDR_LEVEL_DELAY + (c->a.latch == 2 ? 3u : 0u);
+  const uint16_t mask = (uint16_t)((2u << top) - 1u);
+  if ((c->sdrClrPipe >> top) & 1u) c->sdrLevel = 0;
+  c->sdrClrPipe = (uint16_t)((c->sdrClrPipe << 1) & mask);
+  if ((c->sdrSetPipe >> top) & 1u) c->sdrLevel = 1;
+  c->sdrSetPipe = (uint16_t)((c->sdrSetPipe << 1) & mask);
 }
 
 /*
@@ -174,6 +234,18 @@ static inline uint8_t ciaTimerTick(CiaTimer *t, uint8_t pulse, uint8_t showsLatc
     return 0;
   }
   if (!pulse) return 0;
+  /* --- A stop's second count only decrements */
+  if (stopCount == 1 && (t->counter <= 1 || t->reloaded)) return 0;
+  if (t->underflowOnCount) {
+    t->underflowOnCount = 0;
+    if (t->counter <= 1) {
+      t->counter = t->latch;
+      t->reloaded = 1;
+    } else {
+      t->counter--;
+    }
+    return 1;
+  }
   if (showsLatch) {
     if (t->reloaded) {
       t->reloaded = 0;
@@ -204,6 +276,7 @@ static inline void ciaTimerWriteCr(CiaTimer *t, uint8_t v) {
   if (!(v & CIA_CR_START) && running && !t->delay) t->stopCounts = CIA_STOP_COUNTS;
   if (v & CIA_CR_LOAD) {
     t->counter = t->latch;
+    if (t->reloaded && !running) t->underflowOnCount = 1;
     t->reloaded = 0;
     t->stopCounts = 0;
     if ((v & CIA_CR_START) && running && !t->delay) t->delay = CIA_LOAD_PAUSE;
@@ -223,12 +296,14 @@ static inline void cia6526Tick(Cia6526 *c) {
     c->irqDelay = 0;
     if (c->icr & c->mask) c->irq = 1;
   }
+  if (c->sdrFlagDelay && --c->sdrFlagDelay == 0) cia6526Raise(c, CIA_ICR_SDR);
   /* --- Timer A counts phi2 (CRA bit 5 = 0); CNT sees no edges on a C64 */
   c->taUnderflowed = ciaTimerTick(&c->a, (uint8_t)((c->a.cr & 0x20) == 0), 1);
   if (c->taUnderflowed) {
     cia6526Raise(c, CIA_ICR_TA);
     if (c->a.cr & 0x40) cia6526ShiftOut(c);
   }
+  ciaSdrLevelTick(c);
   /* --- CRB bits 5-6: phi2, CNT (never on a C64), TA underflows, TA underflows while CNT is high (always) */
   const uint8_t source = (uint8_t)((c->b.cr >> 5) & 3u);
   const uint8_t pulse = source == 0 ? 1u : source == 1 ? 0u : c->taUnderflowed;
@@ -302,7 +377,12 @@ static void cia6526Write(Cia6526 *c, uint8_t reg, uint8_t v) {
     }
     case 0xC:
       c->sdr = v;
-      if (c->a.cr & 0x40) c->sdrPending = 1;
+      if ((c->a.cr & 0x40) && c->a.latch == 0) {
+        c->sdrFlagDelay = 1;
+      } else if (c->a.cr & 0x40) {
+        c->sdrPending = 1;
+        if (c->sdrLevel && !c->sdrFlagDelay) c->sdrFlagDelay = 1;
+      }
       break;
     case 0xD:
       if (v & 0x80) c->mask |= (uint8_t)(v & 0x1F);

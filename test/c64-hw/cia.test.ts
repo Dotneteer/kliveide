@@ -109,6 +109,52 @@ describe("CIA1's run/stop pipeline", () => {
 });
 
 /*
+ * The serial shift register in output mode (the cia-sdr-icr references of real machines; core README): the
+ * first timer A underflow after the SDR write loads the byte, and the SDR flag rises 4 cycles after the
+ * 15th underflow counted from that one. At latch 0 the register does not run: the write raises the flag.
+ */
+describe("CIA1's shift register", () => {
+  const send = (latch: number) => {
+    const code = program(...stores([0xdc0e, 0x00], [0xdc04, latch], [0xdc05, 0x00], [0xdc0e, 0x51], [0xdc0c, 0x55]));
+    const c64 = createTestRomSession(code);
+    const end = 0xe000 + code.length - 3; // --- the JMP * after the SDR write
+    while (c64.pc !== end) c64.runCycles(1);
+    return c64;
+  };
+
+  for (const latch of [3, 19]) {
+    it(`raises the SDR flag 4 cycles after the 15th underflow (latch ${latch})`, () => {
+      const c64 = send(latch);
+      // --- An underflow is the cycle that holds the latch a second time (the counter never reads 0); the
+      // --- force load shows the latch through the start delay, so count once the counter has moved
+      let previous = c64.peek(0xdc04);
+      let moved = false;
+      let underflows = 0;
+      let cycle = 0;
+      let fifteenth = -1;
+      let flag = -1;
+      while (flag < 0 && cycle < 2000) {
+        c64.runCycles(1);
+        cycle++;
+        const now = c64.peek(0xdc04);
+        if (now < latch) moved = true;
+        if (moved && now === latch && previous === latch && ++underflows === 15) fifteenth = cycle;
+        if (c64.x.c64Peek(0xdc0d) & 0x08) flag = cycle;
+        previous = now;
+      }
+      expect(fifteenth).toBeGreaterThan(0);
+      expect(flag - fifteenth).toBe(4);
+    });
+  }
+
+  it("raises the SDR flag at once at latch 0", () => {
+    const c64 = send(0);
+    c64.runCycles(2);
+    expect(c64.x.c64Peek(0xdc0d) & 0x08).toBe(0x08);
+  });
+});
+
+/*
  * The interrupt delay (C64 §3.3), as VICE's CIA/irqdelay tells the chips apart: timer A latch 4 is started
  * by STA $DC0E, then LDA $DC0D; LDA $D020; INC $02. The 6526A's IRQ is taken before the INC, the old 6526's
  * one cycle later, after it. (The CPU sees a CIA's line one cycle after the chip drives it.)
