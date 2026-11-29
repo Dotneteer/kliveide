@@ -50,6 +50,11 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   (`c64SetLightPen`; port 1's fire button joins in Phase 5). A falling edge latches (X at the end of the
   trigger cycle) / 2 into $D013 and the line into $D014, once a frame; the latch re-arms in cycle 2 of
   line 0 and triggers again there while LP is held low. The old chips raise the IRQ only for that re-trigger.
+- **The palette stage** is the host's (`../c64Palette.ts`, D15): the core emits colour indices; the machine
+  maps them with Pepto's 2017 model for the chip's luma set (`c64GetVicOldLuma`: five levels on the first
+  revisions, nine on the later ones), which reproduces the model's published default colours exactly. With
+  `MC_C64_PAL_BLEND` (Machine › PAL Colour Blending) a PAL delay line averages each pixel's chroma with the
+  pixel above it; Hanover bars (the odd lines' phase error) are not modelled.
 - **The chips** (`c64Init`'s ids): 0 6569 (PAL), 1 6567R8 (NTSC), 2 6567R56A (old NTSC), 3 8565 (PAL HMOS),
   4 8562 (NTSC HMOS), 5 6569R1 (the first PAL revision), 6 6572 (PAL-N). Each has its cycle table, line
   count, clock (the TODs' mains is 60 Hz on NTSC) and flags (`hmos`, `oldLightPen`, `oldLuma`).

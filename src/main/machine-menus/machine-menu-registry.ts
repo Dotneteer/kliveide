@@ -13,7 +13,8 @@ import {
   MI_HT1080Z,
   MI_TVC,
   MI_ENTERPRISE,
-  MI_SAM_COUPE
+  MI_SAM_COUPE,
+  MI_C64
 } from "@common/machines/constants";
 import { zx8081TapeMenuRenderer } from "./zx8081-menus";
 import { tapeMenuRenderer, spectrumIdeRenderer, diskMenuRenderer, ulaHardwareRenderer } from "./zx-specrum-menus";
@@ -22,6 +23,7 @@ import { ht1080zHardwareRenderer, ht1080zTapeMenuRenderer } from "./ht1080z-menu
 import { tvcDiskMenuRenderer, tvcTapeMenuRenderer } from "./tvc-menus";
 import { epDiskMenuRenderer, epHardwareRenderer } from "./ep-menus";
 import { epTapeMenuRenderer } from "./ep-tape-menus";
+import { c64HardwareRenderer } from "./c64-menus";
 import { samDiskMenuRenderer, samHardwareRenderer, samTapeMenuRenderer } from "./sam-menus";
 import {
   hotkeyMenuRenderer,
@@ -69,6 +71,10 @@ export const machineMenuRegistry: Record<string, MachineMenuInfo> = {
     devices: { tape: epTapeMenuRenderer, disks: epDiskMenuRenderer },
     hardwareItems: epHardwareRenderer,
     viewItems: spectrumIdeRenderer
+  },
+  [MI_C64]: {
+    // --- The palette stage's PAL delay line (`c64-menus.ts`); tape, disks and cartridges come with Phase 7
+    hardwareItems: c64HardwareRenderer
   },
   [MI_SAM_COUPE]: {
     // --- The tape, the internal drives and their disks, the mouse and the ROM version (`sam-menus.ts`)

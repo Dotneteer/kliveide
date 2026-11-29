@@ -23,6 +23,7 @@ export const c64WasmRequiredExports = [
   "c64GetFrameCycles",
   "c64GetFrameCompleted",
   "c64GetFrames",
+  "c64GetVicOldLuma",
   "c64Init",
   "c64Reset",
   "c64ExecuteFrame",

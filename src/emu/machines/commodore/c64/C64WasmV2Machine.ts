@@ -7,6 +7,7 @@ import type { M6502CpuState } from "@common/messaging/EmuApi";
 import type { MessengerBase } from "@common/messaging/MessengerBase";
 
 import { cbmRomPath } from "@common/commodore/cbmRoms";
+import { MC_C64_PAL_BLEND } from "@common/machines/constants";
 import { IMemorySection, MemorySectionType } from "@abstractions/MemorySection";
 import { FrameTerminationMode } from "@emu/abstractions/FrameTerminationMode";
 import { EmulatedKeyStroke, tactsPast, toTactCounter } from "@emu/structs/EmulatedKeyStroke";
@@ -14,7 +15,7 @@ import { M6502MachineBase, M6502_FRAME_KINDS, type M6502CallFrame } from "@emu/m
 
 import { C64KeyCode, C64_RESTORE_CODE } from "./C64KeyCode";
 import { c64KeyMappings } from "./C64KeyMappings";
-import { C64_PALETTE_RGBA } from "./c64Palette";
+import { c64BlendedPalette, c64Palette } from "./c64Palette";
 import {
   C64_CHIP_6569,
   C64_PAL_CLOCK,
@@ -47,6 +48,10 @@ export class C64WasmV2Machine extends M6502MachineBase {
   private readonly screen = new Uint32Array(C64_SCREEN_WIDTH * C64_SCREEN_HEIGHT);
   private readonly screenBytes = new Uint8ClampedArray(this.screen.buffer);
 
+  /** The palette stage (D15): the chip's 16 colours, or with the PAL delay line 256 (above << 4 | index) */
+  private palette = c64Palette("later");
+  private blendedPalette?: Uint32Array;
+
   constructor(
     readonly machineId: string,
     readonly modelInfo?: MachineModel,
@@ -76,6 +81,7 @@ export class C64WasmV2Machine extends M6502MachineBase {
     runtime.kernal.set((await rom("c64-kernal-901227-03")).subarray(0, 0x2000));
     runtime.chargen.set((await rom("c64-chargen-901225-01")).subarray(0, 0x1000));
     runtime.exports.c64Init(C64_CHIP_6569);
+    this.preparePalette();
     this.baseClockFrequency = C64_PAL_CLOCK;
     this.setTactsInFrame(runtime.exports.c64GetFrameCycles());
     this.syncFromCore();
@@ -216,17 +222,36 @@ export class C64WasmV2Machine extends M6502MachineBase {
 
   getAspectRatio = (): [number, number] => [C64_PAL_PIXEL_ASPECT, 1];
 
-  /** Crops the TV window out of the core's frame buffer and maps its colour indices to RGBA */
+  /** The palette of the core's chip (its luma set) and, when `MC_C64_PAL_BLEND` is on, the delay line's */
+  private preparePalette(): void {
+    const lumaSet = this.core?.c64GetVicOldLuma() ? "first" : "later";
+    this.palette = c64Palette(lumaSet);
+    this.blendedPalette = this.config?.[MC_C64_PAL_BLEND] === true ? c64BlendedPalette(lumaSet) : undefined;
+  }
+
+  /**
+   * Crops the TV window out of the core's frame buffer and maps its colour indices to RGBA; with the PAL
+   * delay line, each pixel's chroma is averaged with the pixel above it (the line before the window's first
+   * is in the frame buffer too)
+   */
   private renderScreen(): void {
     const runtime = this.runtime;
     if (!runtime) return;
     const stride = runtime.exports.c64GetScreenWidth();
     const pixels = runtime.pixels;
+    const blended = this.blendedPalette;
+    const palette = this.palette;
     let out = 0;
     for (let y = 0; y < C64_SCREEN_HEIGHT; y++) {
       let at = (C64_SCREEN_FIRST_LINE + y) * stride + C64_SCREEN_FIRST_COLUMN;
-      for (let x = 0; x < C64_SCREEN_WIDTH; x++) {
-        this.screen[out++] = C64_PALETTE_RGBA[pixels[at++] & 0x0f];
+      if (blended) {
+        for (let x = 0; x < C64_SCREEN_WIDTH; x++, at++) {
+          this.screen[out++] = blended[((pixels[at - stride] & 0x0f) << 4) | (pixels[at] & 0x0f)];
+        }
+      } else {
+        for (let x = 0; x < C64_SCREEN_WIDTH; x++) {
+          this.screen[out++] = palette[pixels[at++] & 0x0f];
+        }
       }
     }
   }

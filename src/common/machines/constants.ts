@@ -118,6 +118,8 @@ export const MC_EP_PALETTE = "epPalette";
 export const MC_EP_HOSTFS = "epHostFs";
 /** Enterprise only: the EXDOS floppy interface card, with its EXDOS 1.3 ROM at segments 20h-21h (true: fitted) */
 export const MC_EP_EXDOS = "epExdos";
+/** C64 only: the PAL delay line's chroma blend in the palette stage (absent: off; true: on) */
+export const MC_C64_PAL_BLEND = "c64PalBlend";
 /** SAM Coupé only: the model the core runs (`samMachineInfo.ts`): "512" or "256" */
 export const MC_SAM_MODEL = "samModel";
 /** SAM Coupé only: the internal disk drives fitted, 0, 1 (absent: the default) or 2 */

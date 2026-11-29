@@ -3203,6 +3203,7 @@ export type MessageKey =
   | "menu.automation.showOutput"
   | "menu.automation.title"
   | "menu.build.title"
+  | "menu.c64.palBlend"
   | "menu.debug.codeCoverage"
   | "menu.debug.debuggerSettings"
   | "menu.debug.detectCodeData"
