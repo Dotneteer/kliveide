@@ -79,7 +79,12 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   the same cycle, the old one in the next (a read between them gets $01). The CPU sees a CIA's /IRQ or
   /NMI one cycle after the chip drives it (`c64Cia1Line`/`c64Cia2Line`; the CIA/irqdelay tests, which
   tell the chips apart by whether the IRQ lands before or after one INC). A counter never reads 0: from 1
-  it shows the latch at once and holds it for the underflow cycle (period latch + 1). The serial shift
+  it shows the latch at once and holds it for the underflow cycle (period latch + 1); timer B still shows
+  0 for a count (showing the latch there loses ciavarious/cia7). Both timers share one run/stop pipeline:
+  a start counts from the second cycle after its write, a stop lets two more counts through, a force load
+  wins over those counts and clears a pending reload, and a force load into a running timer pauses it for
+  three cycles (best of 1-4; spritecrunch2 and other raster syncs force-load the timer the KERNAL left
+  running, so the start delay never applies to them). The serial shift
   register's output mode: a written byte waits for a timer A underflow to load, then 16 underflows send it
   and raise the SDR flag, and a byte waiting follows on (the CIA/timerbasics dumps and shiftregister
   readme; Phase 5's work brought forward in 4d).
@@ -103,31 +108,30 @@ report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pi
 
 | 2026-11-29 | entries | pass | fail | no reference | skipped (interactive, analyzer, images) |
 |---|---|---|---|---|---|
-| Klive | 361 | 129 | 160 | 27 | 45 |
+| Klive | 361 | 141 | 148 | 27 | 45 |
 | x64sc r45942 (the target) | 361 | 243 | 45 errors | 27 | |
 
 | `CIA/`, 2026-11-29 | entries | pass | fail | skipped |
 |---|---|---|---|---|
-| Klive | 192 | 43 (`cia-testprogs-pass.txt`) | 145 | 4 |
+| Klive | 192 | 44 (`cia-testprogs-pass.txt`) | 144 | 4 |
 | x64sc r45942 | 192 | 142 | | |
 
 The CIA tests run on the model their `cia-old`/`cia-new` option names (the old without one). The irqdelay
 folder passes whole: it needed the one-cycle line delay above and a 6502 fix (an NMI edge in a same-page
 taken branch's last cycle was shifted out and lost: dd0drw). Open there: the shift register's cycle timing (cia-sdr-icr: real chips set the SDR
-flag later than this model; cia-sdr-load notes the load at the first underflow), the force-load and
-start/stop pipeline (timerbasics' timer_test1 part 2 after `inc $dc0e`), TOD (tod), reload0, the PB6/PB7
-outputs, and Timer B counting Timer A (CIA-AcountsB).
+flag later than this model; cia-sdr-load notes the load at the first underflow; about 95 of the
+failures), TOD (tod), ciavarious (Andre Fachat's timer, flag and PB6/PB7 tests), reload0, the PB6/PB7
+outputs, Timer B counting Timer A (CIA-AcountsB), and timer_test1_new: there the 6526A's NMI is taken one
+instruction earlier than the old chip's, here on the same one.
 
 The driver picks the chip as x64sc's testbench does: `-pal`/`-ntsc` give the 6569/6567R8 (compared with
 the plain reference), `vicii-new` the 8565/8562 (compared with `<program>-8565.png`/`-8562.png`).
 
-What is open: **101 of the 116 entries x64sc passes and Klive does not are in folders whose programs
-synchronise on the CIA timers** (a stable raster from timer A, e.g. spritecrunch2: its $D017 clear lands
-3 cycles late, in cycle 18 instead of 15); the CIA's timer pipeline is still partly provisional (the
-`CIA/` results below), and making it exact is Phase 5's (C64.md §5), with the Lorenz and `CIA/` tests. The
-start delay was measured against both suites (1, 2, 3 cycles: 2 is best, and the VIC-II count does not
-move), and the CIA's IRQ timing made exact for irqdelay does not move it either, so the remaining
-stable-raster failures are not in how the CIA's interrupt reaches the CPU.
+What is open: **104 entries x64sc passes and Klive does not** (dmadelay 24, dentest 18, spriteenable 13,
+videomode 9, spritesplit 7, colorfetchbug 5, spritecrunch 5, spritex 4, and 19 in smaller groups). Most
+of them synchronise on the CIA timers. The CIA pipeline above (above all the three-cycle pause of a force
+load into a running timer) took the count from 129 to 141, and spritecrunch2's $D017 clears from cycle 18
+to the crunch cycle; what is left of the CIA's timing is listed with the `CIA/` results.
 Then the NTSC chips' timing (the NTSC builds of the tests run 2-3 cycles early on 65-cycle lines,
 so the raster interrupt or $D012 timing there differs), sprite DMA and display edge cases (spriteenable,
 spritecrunch, spritex, the remaining spritesplit), DMA delay and VSP (dmadelay), the colour fetch bug, the
@@ -140,7 +144,9 @@ as the oracle (C64.md §9) but does not start from the sandboxed shell the work 
 |---|---|---|
 | RAM power-on pattern | 64-byte blocks of $00/$FF | the most often reported real pattern (C64_SYSTEM.md §2.7); Q3 settles it |
 | Colour RAM high nibble on read | the VIC's last phi1 byte | Q4's default |
-| CIA start delay | 2 cycles | best of 1-3 on the `CIA/` and `VICII/` testprogs; Phase 5 makes the pipeline exact |
+| CIA start delay | 2 cycles | best of 1-3 on the `CIA/` and `VICII/` testprogs |
+| CIA counts after a stop | 2 (none with a force load) | timer_test1's dumps; best of 0-2 on the `CIA/` testprogs |
+| CIA force load into a running timer | 3 cycles without a count | best of 1-4 on the `VICII/` testprogs (2: 134, 3: 138, 4: 129 passes, before timer B shared the pipeline; 1 makes spritecrunch2 later still) |
 | CIA model | old 6526 by default | the testbench's `-pal` machine; `c64SetCiaModel` picks the 6526A |
 | ANE / LXA magic | $EF / $EE | CPU_6502_FAMILY.md §6.3 |
 | Power line | 50 Hz | a PAL machine |

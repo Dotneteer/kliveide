@@ -31,6 +31,7 @@ CIA/timerbasics/test.prg [cia-old]
 CIA/timerbasics/test_new.prg [cia-new]
 CIA/timerbasics/timer.prg [cia-old]
 CIA/timerbasics/timer_new.prg [cia-new]
+CIA/timerbasics/timer_test1.prg [cia-old]
 CIA/tod/alarm-cond.prg
 CIA/tod/alarm-cond2.prg
 CIA/tod/alarm.prg

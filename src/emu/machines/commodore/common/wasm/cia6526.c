@@ -6,9 +6,10 @@
  *
  * Phase 3's model (the C64 skeleton): the ports with their data direction registers, both timers with
  * every count source a C64 without a user-port device can see, one-shot and continuous modes, force
- * load, the interrupt control register, and the time-of-day clock. Not yet modelled (Phase 5, C64.md §5):
- * the cycle-exact start/stop/load pipeline (a start counts from the second cycle after the write), the
- * old/new interrupt delay, the timer B bug, PB6/PB7 timer outputs, and the serial shift register.
+ * load, the interrupt control register, and the time-of-day clock; Phase 5's work so far (C64.md §5, measured
+ * against VICE's CIA/ testprogs, the core README): the old/new interrupt delay, the counter's reload, the
+ * run/stop pipeline both timers share, and the serial shift register's output mode. Not yet: the timer B
+ * bug, PB6/PB7 timer outputs, the shift register's input mode.
  *
  * The bus contract: the machine sets `paIn`/`pbIn` (the levels external devices put on the pins) before
  * a register read, calls `cia6526Read`/`cia6526Write` for the CPU's access, then `cia6526Tick` once per
@@ -28,8 +29,24 @@
 #define CIA_CRA_TOD50 0x80
 #define CIA_CRB_ALARM 0x80
 
-/* The cycles between the write that starts a timer and its first count (Phase 5 makes it exact) */
+/*
+ * The run/stop pipeline (the CIA/timerbasics dumps of real machines; the values are the best of the
+ * testprogs, core README): a start counts from the second cycle after its write, and a stop still lets two
+ * counts through; a force load wins over those counts. A force load into a running timer pauses it for
+ * three cycles (spritecrunch2's raster sync, which force-loads the timer the KERNAL left running)
+ */
 #define CIA_START_DELAY 2u
+#define CIA_STOP_COUNTS 2u
+#define CIA_LOAD_PAUSE 3u
+
+/* One timer: A counts phi2 (or CNT); B counts phi2, CNT or A's underflows */
+typedef struct CiaTimer {
+  uint16_t counter, latch;
+  uint8_t cr;         /* the control register, without the force-load strobe */
+  uint8_t delay;      /* cycles before a start, or a load into a running timer, lets it count */
+  uint8_t stopCounts; /* counts a stop still lets through */
+  uint8_t reloaded;   /* timer A reached 0 and shows the latch: the next count is the underflow */
+} CiaTimer;
 
 typedef struct Cia6526 {
   /* --- Ports (C64 §3.1) */
@@ -37,12 +54,8 @@ typedef struct Cia6526 {
   uint8_t paIn, pbIn; /* external pin levels, 1 = high; the machine sets them before a read */
 
   /* --- Timers */
-  uint16_t ta, tb;
-  uint16_t taLatch, tbLatch;
-  uint8_t cra, crb;
-  uint8_t taDelay, tbDelay; /* cycles until a started timer counts */
-  uint8_t taUnderflowed;    /* timer A underflowed in the last tick (timer B's count source) */
-  uint8_t taReloaded, tbReloaded; /* the counter reached 0 and shows the latch: the next count is the underflow */
+  CiaTimer a, b;
+  uint8_t taUnderflowed; /* timer A underflowed in the last tick (timer B's count source) */
 
   /* --- Interrupts (C64 §3.2) */
   uint8_t icr;  /* the flags */
@@ -77,10 +90,8 @@ static void cia6526Reset(Cia6526 *c) {
   c->newModel = newModel;
   c->paIn = 0xFF;
   c->pbIn = 0xFF;
-  c->ta = 0xFFFF;
-  c->tb = 0xFFFF;
-  c->taLatch = 0xFFFF;
-  c->tbLatch = 0xFFFF;
+  c->a.counter = c->a.latch = 0xFFFF;
+  c->b.counter = c->b.latch = 0xFFFF;
   c->tod[3] = 0x01; /* 1:00:00.0 AM after reset (C64 §3.4) */
 }
 
@@ -112,7 +123,7 @@ static inline uint8_t ciaBcdInc(uint8_t v) {
 /* One power-line tick (50 or 60 Hz, the machine's mains frequency) for the time-of-day clock */
 static void cia6526TodTick(Cia6526 *c) {
   if (c->todStopped) return;
-  const uint8_t divider = (c->cra & CIA_CRA_TOD50) ? 5u : 6u;
+  const uint8_t divider = (c->a.cr & CIA_CRA_TOD50) ? 5u : 6u;
   if (++c->todTicks < divider) return;
   c->todTicks = 0;
   c->tod[0] = (uint8_t)((c->tod[0] + 1) & 0x0F);
@@ -149,51 +160,79 @@ static inline void cia6526ShiftOut(Cia6526 *c) {
   }
 }
 
+/*
+ * A timer's count pulse in one phi2 cycle, through the run/stop pipeline; 1 = it underflowed. Timer A,
+ * reaching 0, shows the latch at once and holds it for the underflow cycle (period latch + 1; timerbasics
+ * never reads 0); timer B still shows 0 for a count (the older model, which CIA-AcountsB measures).
+ */
+static inline uint8_t ciaTimerTick(CiaTimer *t, uint8_t pulse, uint8_t showsLatch) {
+  const uint8_t stopCount = t->stopCounts;
+  if (stopCount) t->stopCounts--;
+  if (!(t->cr & CIA_CR_START) && !stopCount) return 0;
+  if (t->delay) {
+    t->delay--;
+    return 0;
+  }
+  if (!pulse) return 0;
+  if (showsLatch) {
+    if (t->reloaded) {
+      t->reloaded = 0;
+      if (t->cr & CIA_CR_ONESHOT) t->cr &= (uint8_t)~CIA_CR_START;
+      return 1;
+    }
+    if (t->counter <= 1) {
+      t->counter = t->latch;
+      t->reloaded = 1;
+    } else {
+      t->counter--;
+    }
+    return 0;
+  }
+  if (t->counter == 0) {
+    t->counter = t->latch;
+    if (t->cr & CIA_CR_ONESHOT) t->cr &= (uint8_t)~CIA_CR_START;
+    return 1;
+  }
+  t->counter--;
+  return 0;
+}
+
+/* A write to a control register: the start and stop pipelines, the force load */
+static inline void ciaTimerWriteCr(CiaTimer *t, uint8_t v) {
+  const uint8_t running = (uint8_t)(t->cr & CIA_CR_START);
+  if ((v & CIA_CR_START) && !running) t->delay = CIA_START_DELAY;
+  if (!(v & CIA_CR_START) && running && !t->delay) t->stopCounts = CIA_STOP_COUNTS;
+  if (v & CIA_CR_LOAD) {
+    t->counter = t->latch;
+    t->reloaded = 0;
+    t->stopCounts = 0;
+    if ((v & CIA_CR_START) && running && !t->delay) t->delay = CIA_LOAD_PAUSE;
+  }
+  t->cr = (uint8_t)(v & (uint8_t)~CIA_CR_LOAD);
+}
+
+/* A write to a latch's high byte loads a stopped counter */
+static inline void ciaTimerWriteHigh(CiaTimer *t, uint8_t v) {
+  t->latch = (uint16_t)((t->latch & 0x00FF) | (v << 8));
+  if (!(t->cr & CIA_CR_START)) t->counter = t->latch;
+}
+
 /* One phi2 cycle: the timers count */
 static inline void cia6526Tick(Cia6526 *c) {
   if (c->irqDelay) {
     c->irqDelay = 0;
     if (c->icr & c->mask) c->irq = 1;
   }
-  c->taUnderflowed = 0;
-  if (c->cra & CIA_CR_START) {
-    if (c->taDelay) {
-      c->taDelay--;
-    } else if ((c->cra & 0x20) == 0) { /* counting phi2; CNT counting sees no edges on a C64 */
-      /* Reaching 0 the counter shows the latch at once; the next count is the underflow, which keeps it
-         (period latch + 1; the testprogs' timerbasics never read 0) */
-      if (c->taReloaded) {
-        c->taReloaded = 0;
-        c->taUnderflowed = 1;
-        if (c->cra & CIA_CR_ONESHOT) c->cra &= (uint8_t)~CIA_CR_START;
-        cia6526Raise(c, CIA_ICR_TA);
-        if (c->cra & 0x40) cia6526ShiftOut(c);
-      } else if (c->ta <= 1) {
-        c->ta = c->taLatch;
-        c->taReloaded = 1;
-      } else {
-        c->ta--;
-      }
-    }
+  /* --- Timer A counts phi2 (CRA bit 5 = 0); CNT sees no edges on a C64 */
+  c->taUnderflowed = ciaTimerTick(&c->a, (uint8_t)((c->a.cr & 0x20) == 0), 1);
+  if (c->taUnderflowed) {
+    cia6526Raise(c, CIA_ICR_TA);
+    if (c->a.cr & 0x40) cia6526ShiftOut(c);
   }
-  if (c->crb & CIA_CR_START) {
-    if (c->tbDelay) {
-      c->tbDelay--;
-    } else {
-      /* CRB bits 5-6: phi2, CNT (never on a C64), TA underflows, TA underflows while CNT is high (always) */
-      const uint8_t source = (uint8_t)((c->crb >> 5) & 3u);
-      const uint8_t count = source == 0 ? 1u : source == 1 ? 0u : c->taUnderflowed;
-      if (count) {
-        if (c->tb == 0) {
-          c->tb = c->tbLatch;
-          if (c->crb & CIA_CR_ONESHOT) c->crb &= (uint8_t)~CIA_CR_START;
-          cia6526Raise(c, CIA_ICR_TB);
-        } else {
-          c->tb--;
-        }
-      }
-    }
-  }
+  /* --- CRB bits 5-6: phi2, CNT (never on a C64), TA underflows, TA underflows while CNT is high (always) */
+  const uint8_t source = (uint8_t)((c->b.cr >> 5) & 3u);
+  const uint8_t pulse = source == 0 ? 1u : source == 1 ? 0u : c->taUnderflowed;
+  if (ciaTimerTick(&c->b, pulse, 0)) cia6526Raise(c, CIA_ICR_TB);
 }
 
 static uint8_t cia6526Read(Cia6526 *c, uint8_t reg) {
@@ -202,10 +241,10 @@ static uint8_t cia6526Read(Cia6526 *c, uint8_t reg) {
     case 0x1: return cia6526PortB(c);
     case 0x2: return c->ddra;
     case 0x3: return c->ddrb;
-    case 0x4: return (uint8_t)c->ta;
-    case 0x5: return (uint8_t)(c->ta >> 8);
-    case 0x6: return (uint8_t)c->tb;
-    case 0x7: return (uint8_t)(c->tb >> 8);
+    case 0x4: return (uint8_t)c->a.counter;
+    case 0x5: return (uint8_t)(c->a.counter >> 8);
+    case 0x6: return (uint8_t)c->b.counter;
+    case 0x7: return (uint8_t)(c->b.counter >> 8);
     case 0x8: {
       const uint8_t v = c->todLatched ? c->todLatch[0] : c->tod[0];
       c->todLatched = 0;
@@ -227,8 +266,8 @@ static uint8_t cia6526Read(Cia6526 *c, uint8_t reg) {
       c->irqDelay = 0;
       return v;
     }
-    case 0xE: return (uint8_t)(c->cra & (uint8_t)~CIA_CR_LOAD);
-    default: return (uint8_t)(c->crb & (uint8_t)~CIA_CR_LOAD);
+    case 0xE: return c->a.cr;
+    default: return c->b.cr;
   }
 }
 
@@ -238,23 +277,17 @@ static void cia6526Write(Cia6526 *c, uint8_t reg, uint8_t v) {
     case 0x1: c->prb = v; break;
     case 0x2: c->ddra = v; break;
     case 0x3: c->ddrb = v; break;
-    case 0x4: c->taLatch = (uint16_t)((c->taLatch & 0xFF00) | v); break;
-    case 0x5:
-      c->taLatch = (uint16_t)((c->taLatch & 0x00FF) | (v << 8));
-      if (!(c->cra & CIA_CR_START)) c->ta = c->taLatch;
-      break;
-    case 0x6: c->tbLatch = (uint16_t)((c->tbLatch & 0xFF00) | v); break;
-    case 0x7:
-      c->tbLatch = (uint16_t)((c->tbLatch & 0x00FF) | (v << 8));
-      if (!(c->crb & CIA_CR_START)) c->tb = c->tbLatch;
-      break;
+    case 0x4: c->a.latch = (uint16_t)((c->a.latch & 0xFF00) | v); break;
+    case 0x5: ciaTimerWriteHigh(&c->a, v); break;
+    case 0x6: c->b.latch = (uint16_t)((c->b.latch & 0xFF00) | v); break;
+    case 0x7: ciaTimerWriteHigh(&c->b, v); break;
     case 0x8:
     case 0x9:
     case 0xA:
     case 0xB: {
       const int i = (reg & 0x0F) - 8;
       uint8_t value = i == 0 ? (uint8_t)(v & 0x0F) : i == 3 ? (uint8_t)(v & 0x9F) : (uint8_t)(v & 0x7F);
-      if (c->crb & CIA_CRB_ALARM) {
+      if (c->b.cr & CIA_CRB_ALARM) {
         c->alarm[i] = value;
       } else {
         /* Writing hours stops the clock; writing tenths starts it again (C64 §3.4) */
@@ -269,7 +302,7 @@ static void cia6526Write(Cia6526 *c, uint8_t reg, uint8_t v) {
     }
     case 0xC:
       c->sdr = v;
-      if (c->cra & 0x40) c->sdrPending = 1;
+      if (c->a.cr & 0x40) c->sdrPending = 1;
       break;
     case 0xD:
       if (v & 0x80) c->mask |= (uint8_t)(v & 0x1F);
@@ -277,19 +310,15 @@ static void cia6526Write(Cia6526 *c, uint8_t reg, uint8_t v) {
       if (c->icr & c->mask) c->irq = 1;
       break;
     case 0xE:
-      if ((v & CIA_CR_START) && !(c->cra & CIA_CR_START)) c->taDelay = CIA_START_DELAY;
-      if (v & CIA_CR_LOAD) c->ta = c->taLatch;
-      if ((v ^ c->cra) & 0x40) {
+      if ((v ^ c->a.cr) & 0x40) {
         /* A direction change abandons the byte being shifted */
         c->shiftEdges = 0;
         c->sdrPending = 0;
       }
-      c->cra = (uint8_t)(v & (uint8_t)~CIA_CR_LOAD);
+      ciaTimerWriteCr(&c->a, v);
       break;
     default:
-      if ((v & CIA_CR_START) && !(c->crb & CIA_CR_START)) c->tbDelay = CIA_START_DELAY;
-      if (v & CIA_CR_LOAD) c->tb = c->tbLatch;
-      c->crb = (uint8_t)(v & (uint8_t)~CIA_CR_LOAD);
+      ciaTimerWriteCr(&c->b, v);
       break;
   }
 }

@@ -78,6 +78,37 @@ describe("CIA1's timers", () => {
 });
 
 /*
+ * The run/stop pipeline (the CIA/timerbasics dumps; core README): a start counts from the second cycle
+ * after its write, a stop lets two more counts through, and a force load into a running timer pauses it
+ * for three cycles. Each program writes CRA twice, 26 cycles apart (10 NOPs, LDA #, STA), then stops.
+ */
+describe("CIA1's run/stop pipeline", () => {
+  const NOPS = Array(10).fill(0xea);
+  const counter = (c64: ReturnType<typeof createTestRomSession>) => c64.peek(0xdc04) | (c64.peek(0xdc05) << 8);
+  const run = (...code: number[]) => {
+    const c64 = createTestRomSession(program(...stores([0xdc0e, 0x00], [0xdc04, 0xe7], [0xdc05, 0x03]), ...code));
+    c64.runCycles(300);
+    return counter(c64);
+  };
+
+  it("counts from the second cycle after a start and twice more after a stop", () => {
+    // --- Start (with force load) ... stop: 26 counts, as many cycles as lie between the writes
+    expect(run(0xa9, 0x11, 0x8d, 0x0e, 0xdc, ...NOPS, 0xa9, 0x00, 0x8d, 0x0e, 0xdc)).toBe(999 - 26);
+  });
+
+  it("pauses a running timer for three cycles when it is force-loaded", () => {
+    // --- Start, then a force load into the running timer, then 26 cycles later a stop: 25 counts
+    expect(run(0xa9, 0x01, 0x8d, 0x0e, 0xdc, 0xa9, 0x11, 0x8d, 0x0e, 0xdc, ...NOPS, 0xa9, 0x00, 0x8d, 0x0e, 0xdc)).toBe(
+      999 - 25
+    );
+  });
+
+  it("lets a force load win over the counts a stop lets through", () => {
+    expect(run(0xa9, 0x01, 0x8d, 0x0e, 0xdc, ...NOPS, 0xa9, 0x10, 0x8d, 0x0e, 0xdc)).toBe(999);
+  });
+});
+
+/*
  * The interrupt delay (C64 §3.3), as VICE's CIA/irqdelay tells the chips apart: timer A latch 4 is started
  * by STA $DC0E, then LDA $DC0D; LDA $D020; INC $02. The 6526A's IRQ is taken before the INC, the old 6526's
  * one cycle later, after it. (The CPU sees a CIA's line one cycle after the chip drives it.)
