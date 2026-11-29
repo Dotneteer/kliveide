@@ -123,4 +123,31 @@ describe("The vertical border (VIC-II §3.5)", () => {
   it("opens when DEN is cleared after cycle 1 of line 51", () => {
     expect(clearDenIn(51, 8)).not.toBe(14);
   });
+  /*
+   * RSEL is cleared for four cycles of line 247 (STA $D011 with $13, then STX $D011 with $1B) from the given
+   * cycle (storeIn's numbering). From cycle 17 it is seen at the left edge (X 24) and closes the border in line
+   * 247 itself; from cycle 18 the left edge has passed, but the bottom comparison is made in every cycle: the
+   * border closes from line 248, and line 247 keeps its graphics (the testprogs' vborder2-35/36)
+   */
+  function narrowRselIn(cycle: number): [number, number] {
+    const c64 = createTestRomSession(program(...stores([0xd020, 14], [0xd021, 6], [0xd011, 0x1b]), 0xa9, 0x13, 0xa2, 0x1b), {
+      extra: [storeRoutine([0x8d, 0x11, 0xd0, 0x8e, 0x11, 0xd0])] // --- STA $D011; STX $D011
+    });
+    c64.runFrames(1);
+    c64.storeIn(247, cycle);
+    while (c64.raster.line !== 260) c64.runCycles(1);
+    const { width, pixels } = c64.frame();
+    const x = 0x1f8 - 0x18c + 100;
+    return [pixels[247 * width + x], pixels[248 * width + x]];
+  }
+
+  it("closes at the left edge of line 247 when RSEL is cleared before it", () => {
+    expect(narrowRselIn(17)).toEqual([14, 14]);
+  });
+
+  it("closes from line 248 when RSEL is cleared in line 247 after the left edge", () => {
+    const [line247, line248] = narrowRselIn(18);
+    expect(line247).not.toBe(14);
+    expect(line248).toBe(14);
+  });
 });

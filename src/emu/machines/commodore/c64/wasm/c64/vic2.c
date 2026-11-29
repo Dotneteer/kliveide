@@ -141,6 +141,7 @@ typedef struct Vic2 {
 
   /* --- The border unit (VIC-II §3.5) */
   uint8_t mainBorder;
+  uint8_t vBorderPending; /* a bottom match outside the evaluation points: applied at the next one */
   uint8_t vBorder;
 
   /* --- The sprites (VIC-II §4) */
@@ -521,7 +522,8 @@ VIC2_INLINE void vic2RenderBody(Vic2 *v, const Vic2Cycle *cy, int p, unsigned fr
     const uint16_t x = vic2PixelX(v, cy->x, k);
     if (x == right) v->mainBorder = 1;
     if (x == left) {
-      if (v->line == bottom) v->vBorder = 1;
+      if (v->line == bottom || v->vBorderPending) v->vBorder = 1;
+      v->vBorderPending = 0;
       if (v->line == top && (d011 & 0x10)) v->vBorder = 0;
       if (!v->vBorder) v->mainBorder = 0;
     }
@@ -811,10 +813,15 @@ static inline void vic2Phi1(Vic2 *v) {
   v->renderCy = cy;
   vic2RenderFirstHalf(v);
 
+  /* The bottom comparison is also made in every other cycle: a match there takes effect at the next point the
+     flip-flop is evaluated (the left edge, cycle 63 or 1), so RSEL = 0 written in line 247 after the left edge
+     closes the border from line 248 while line 247 keeps its graphics (the testprogs' vborder2-36) */
+  const uint16_t bottom = (v->reg[0x11] & 0x08) ? 251 : 247;
+  if (v->line == bottom) v->vBorderPending = 1;
   if (cy->flags & VIC2_F_VBORDER) {
     const uint16_t top = (v->reg[0x11] & 0x08) ? 51 : 55;
-    const uint16_t bottom = (v->reg[0x11] & 0x08) ? 251 : 247;
-    if (v->line == bottom) v->vBorder = 1;
+    if (v->vBorderPending) v->vBorder = 1;
+    v->vBorderPending = 0;
     if (v->line == top && (v->reg[0x11] & 0x10)) v->vBorder = 0;
   }
 }
