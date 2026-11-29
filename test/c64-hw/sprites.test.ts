@@ -369,6 +369,32 @@ describe("Sprite X writes (the testprogs' ss-xpos)", () => {
   });
 });
 
+describe("The Y-expansion toggle (the testprogs' spritecrunch2)", () => {
+  /*
+   * Sprite 0 at Y = 100, $D017 = 0 (the flip-flop held set, MCBASE advancing every line). STX $D017 (X = 1)
+   * in the given cycle of line 105: the toggle samples MxYE at the end of cycle 55, so a write in 55 flips the
+   * flip-flop and MCBASE stays put in cycle 16 of line 106; a write in 56 is too late and it advances
+   */
+  function mcbaseStep(cycle: number): number {
+    const c64 = createTestRomSession(
+      program(...stores([0xd011, 0x1b], [0xd018, 0x14], [0xd000, 100], [0xd001, 100], [0xd017, 0x00], [0xd015, 0x01]), 0xa2, 0x01),
+      { extra: [storeRoutine([0x8e, 0x17, 0xd0])] } // --- STX $D017
+    );
+    c64.poke(0x07f8, POINTER);
+    c64.runFrames(1);
+    c64.storeIn(105, cycle);
+    while (!(c64.raster.line === 106 && c64.raster.cycle === 10)) c64.runCycles(1);
+    const before = c64.sprite(0).mcbase;
+    while (!(c64.raster.line === 106 && c64.raster.cycle === 20)) c64.runCycles(1);
+    return c64.sprite(0).mcbase - before;
+  }
+
+  it("counts a write to $D017 in cycle 55 but not one in cycle 56", () => {
+    expect(mcbaseStep(55)).toBe(0);
+    expect(mcbaseStep(56)).toBe(3);
+  });
+});
+
 describe("Sprite crunching (VIC-II §4.2)", () => {
   /*
    * Sprite 0, Y-expanded, Y = 100, no badlines. In line 101 the expansion flip-flop is reset (the first line

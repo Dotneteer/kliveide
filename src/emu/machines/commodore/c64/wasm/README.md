@@ -35,8 +35,9 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   state at once, but the g-access sees display state only from the next cycle, so that cycle's c-access stores
   the first character at VMLI 0 (DMA delay: the testprogs' dmadelay).
   The sprites (Phase 4a, C64_VIC_II.md §4): p-accesses every line, s-accesses and BA windows for the
-  sprites with DMA, the DMA checks (cycles 55/56), the Y-expansion toggle (55), MC <- MCBASE and the display
-  check (58; it needs the sprite's MxE bit as well as its DMA, so a sprite disabled after its DMA started
+  sprites with DMA, the DMA checks (cycles 55/56), the Y-expansion toggle (MxYE sampled at the end of
+  cycle 55, so a CPU write in 55 counts and one in 56 does not: spritecrunch2; a sprite whose DMA starts in
+  55 keeps its reset flip-flop), MC <- MCBASE and the display check (58; it needs the sprite's MxE bit as well as its DMA, so a sprite disabled after its DMA started
   fetches and steals its cycles but never shows: spriteenable1/4; the X comparator sees MxX and $D010 as
   they were before a write's whole 8-pixel group, so a write in the cycle before the match does not move the
   sprite yet: ss-xpos), MCBASE <- MC and DMA off at 63 (16; the display stays on until the check in 58
@@ -144,7 +145,7 @@ report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pi
 
 | 2026-11-29 | entries | pass | fail | no reference | skipped (interactive, analyzer, images) |
 |---|---|---|---|---|---|
-| Klive | 361 | 221 | 68 | 27 | 45 |
+| Klive | 361 | 226 | 63 | 27 | 45 |
 | x64sc r45942 (the target) | 361 | 243 | 45 errors | 27 | |
 
 | `CIA/`, 2026-11-29 | entries | pass | fail | skipped |
@@ -167,8 +168,8 @@ the plain reference), `vicii-new` the 8565/8562 (compared with `<program>-8565.p
 alignment follows the reference's size (272 lines PAL, 247 NTSC), not its palette: some NTSC references use
 the PAL palette, and aligning them as PAL put 42 correct NTSC pictures 12 lines off.
 
-What is open: **25 entries x64sc passes and Klive does not** (videomode 8, whose references the readme calls
-hand-crafted and temperature-dependent; spritecrunch 5, spritesplit 5 (hires/multicolour switches
+What is open: **20 entries x64sc passes and Klive does not** (videomode 8, whose references the readme calls
+hand-crafted and temperature-dependent; spritesplit 5 (hires/multicolour switches
 mid-sprite: how the pairs line up), and 7 in smaller groups). The count
 went from 129 to 141 with the CIA's run/stop pipeline (above all the three-cycle pause of a force load
 into a running timer), to 183 with the reference alignment (the NTSC builds that looked 2-3 cycles early
@@ -178,7 +179,8 @@ interrupt timing (colorfetchbug and bascan synchronise on the timers), to 214 wi
 bus ($FF) for an s-access while AEC is still high (spriteenable2), and to 216 with the sprite fetch cycles
 latching without DMA and the display check reaching the X comparator from cycle 59 (sb_sprite_fetch,
 spriterestart), and to 221 with the sprite buffer apart from the shift register and the sprites' fetch gap
-(spritegap2/3, spritex's testsuite on all three chips). VICE 3.9 is installed on the
+(spritegap2/3, spritex's testsuite on all three chips), and to 226 with the Y-expansion toggle sampling MxYE
+at the end of cycle 55 (spritecrunch2-25..29). VICE 3.9 is installed on the
 author's Mac as the oracle (C64.md §9) but does not start from the sandboxed shell the work ran in.
 
 ## Constants (C64.md §10)
@@ -196,7 +198,7 @@ author's Mac as the oracle (C64.md §9) but does not start from the sandboxed sh
 | CIA model | old 6526 by default | the testbench's `-pal` machine; `c64SetCiaModel` picks the 6526A |
 | ANE / LXA magic | $EF / $EE | CPU_6502_FAMILY.md §6.3 |
 | Power line | 50 Hz | a PAL machine |
-| Y-expansion toggle | phi1 of cycle 55 (with the first DMA check) | Bauer's rule 2; VICE checks in phi2 of 56 (C64_VIC_II.md §4.1); the stretch testprogs decide |
+| Y-expansion toggle | MxYE as it is at the end of cycle 55, applied before cycle 56's DMA check | spritecrunch2-25..29 (a write in 55 counts, in 56 not); Bauer's rule 2 says phi1 of 55, VICE phi2 of 56 (C64_VIC_II.md §4.1) |
 | MCBASE update | phi1 of cycle 16 (MCBASE <- MC where the flip-flop is set) | Bauer's rules 7-8 in one step: MC is MCBASE + 3 there, or the crunched value |
 | Crunch value | `((MC \| MCBASE) & $15) \| ((MC & MCBASE) & $2A)` | Åkesson (C64_VIC_II.md §4.2) |
 | Collision latch on read | cleared at once | VICE clears in the next phi1 (§4.3); the collision testprogs decide |

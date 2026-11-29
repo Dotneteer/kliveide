@@ -148,6 +148,8 @@ typedef struct Vic2 {
   uint8_t spriteDma;      /* the sprites with DMA on, bit n = sprite n */
   uint8_t phi2Sprite;       /* the sprite whose buffer a phi2 fetch changed (0xFF none): it lands after the cycle's pixels */
   uint32_t phi2Buffer;      /* that sprite's buffer with the byte */
+  uint8_t spriteDmaStarted; /* the sprites whose DMA the first check of cycle 55 turned on */
+  uint8_t expToggleNext;    /* cycle 55 ended: the Y-expansion toggle is due before the next cycle's checks */
   uint8_t spriteArmNext;    /* sprites whose display came on in this cycle: their X comparator is armed from the next */
   uint8_t spriteDisarmNext; /* sprites whose display went off in this cycle: disarmed from the next */
   uint8_t spriteActive;   /* the sprites with display on or bits still shifting: the renderer's work list */
@@ -617,12 +619,12 @@ static inline void vic2SpriteChecks(Vic2 *v, uint16_t flags) {
       if (s->expFlop) s->mcbase = s->mc;
       if (s->mcbase == 63) s->dma = 0; /* the display stays on until cycle 58 (rule 4) */
     }
-    if ((flags & VIC2_F_SPRITE_DMA1) && (yExpand & bit)) s->expFlop ^= 1; /* rule 2 */
     if ((flags & (VIC2_F_SPRITE_DMA1 | VIC2_F_SPRITE_DMA2)) && !s->dma && (enabled & bit) && v->reg[n * 2 + 1] == (uint8_t)v->line) {
       /* Rule 3 */
       s->dma = 1;
       s->mcbase = 0;
       if (yExpand & bit) s->expFlop = 0;
+      if (flags & VIC2_F_SPRITE_DMA1) v->spriteDmaStarted |= bit;
     }
     if (flags & VIC2_F_SPRITE_DISPLAY) {
       /* Rule 4 */
@@ -729,6 +731,15 @@ static inline void vic2Phi1(Vic2 *v) {
     if (v->display) v->rc = (uint8_t)((v->rc + 1) & 7);
   }
 
+  if (v->expToggleNext) {
+    /* Rule 2: the Y-expansion flip-flop toggles where MxYE is set, sampled at the end of cycle 55, so a CPU
+       write in that cycle counts and one in 56 does not (the testprogs' spritecrunch2-25..29). A sprite whose
+       DMA the check of cycle 55 turned on keeps its reset flip-flop (rule 3 follows rule 2) */
+    const uint8_t toggle = (uint8_t)(v->reg[0x17] & ~v->spriteDmaStarted);
+    for (uint8_t n = 0; n < 8; n++) if (toggle & (1u << n)) v->sprite[n].expFlop ^= 1;
+    v->spriteDmaStarted = 0;
+    v->expToggleNext = 0;
+  }
   if (v->spriteDisarmNext) {
     for (uint8_t n = 0; n < 8; n++) if (v->spriteDisarmNext & (1u << n)) v->sprite[n].armed = 0;
     v->spriteDisarmNext = 0;
@@ -811,6 +822,7 @@ static inline void vic2Phi1(Vic2 *v) {
 /* The phi2 half: a badline's c-access or a sprite's s-access, then the next cycle */
 static inline void vic2Phi2(Vic2 *v) {
   const Vic2Cycle *cy = &v->table[v->cycle - 1];
+  if (cy->flags & VIC2_F_SPRITE_DMA1) v->expToggleNext = 1;
   if (v->badline && (cy->flags & VIC2_F_C_ACCESS)) vic2CAccess(v);
   if (cy->phi2Sprite != 0xFF) {
     /* The first byte in the p cycle's phi2, the last in the s cycle's (VIC-II §2.2). The byte is latched at
