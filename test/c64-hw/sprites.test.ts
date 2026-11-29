@@ -245,6 +245,34 @@ describe("Sprite enable and display (the testprogs' spriteenable)", () => {
   it("displays it when the enable is cleared after the display check", () => {
     expect(clearEnableInCycle(59).sprite(3)).toMatchObject({ dma: true, display: true });
   });
+
+  /*
+   * Sprite 0 at X = 100, Y = 100, its data all 0. STX $D015 (X = 1) enables it in the given cycle of line 100.
+   * Written in cycle 55, only the second DMA check (56) starts its DMA, so BA falls a cycle late and the first
+   * s-access (phi2 of 58) comes while AEC is still high: the VIC's internal bus, pulled up to $FF because the
+   * CPU (held by RDY, reading RAM) touches no VIC register, gives the first byte (spriteenable2)
+   */
+  function enableInCycle(cycle: number): number[] {
+    const c64 = createTestRomSession(
+      program(...stores([0xd011, 0x1b], [0xd018, 0x14], [0xd000, 100], [0xd001, 100], [0xd027, WHITE]), 0xa2, 0x01),
+      { extra: [storeRoutine([0x8e, 0x15, 0xd0])] } // --- STX $D015
+    );
+    c64.poke(0x07f8, POINTER);
+    c64.poke(DATA, new Array(63).fill(0x00));
+    c64.runFrames(1);
+    c64.storeIn(100, cycle);
+    c64.runCycles(2 * 63);
+    const frame = c64.frame();
+    return [99, 100, 107, 108].map(x => c64.pixelAt(x, 101, frame));
+  }
+
+  it("fetches the first byte as $FF when the DMA starts at the second check", () => {
+    expect(enableInCycle(55).map(colour => colour === WHITE)).toEqual([false, true, true, false]);
+  });
+
+  it("fetches the sprite's own byte when the DMA starts at the first check", () => {
+    expect(enableInCycle(53)).not.toContain(WHITE);
+  });
 });
 
 describe("Sprite X writes (the testprogs' ss-xpos)", () => {

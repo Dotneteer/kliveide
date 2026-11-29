@@ -203,6 +203,18 @@ static uint8_t vic2CpuBus(void) {
 }
 
 /*
+ * The VIC's internal data bus in a phi2 it does not own yet (AEC still high): pulled up to $FF, unless the CPU
+ * reads or writes a VIC register in that phi2, which puts the byte on it (the testprogs' sb_sprite_fetch
+ * readme; spriteenable2: sprite 0's first byte is $FF while the CPU, held by RDY, reads an opcode from RAM)
+ */
+static uint8_t vic2InternalBus(void) {
+  const M6502 *c = &c64Cpu;
+  const uint16_t a = c->addr;
+  if (a < 0xD000 || a > 0xD3FF || c64ReadMap[0xD] != C64_MAP_IO) return 0xFF;
+  return c->rw ? (uint8_t)c64Peek(a) : c->data;
+}
+
+/*
  * The VIC's LP input (C64 §4, VIC-II §5.3): CIA1's PB4 line, which the CIA, the keyboard matrix and
  * port 1's fire button pull low, and the light pen itself. Evaluated when one of them changes.
  */

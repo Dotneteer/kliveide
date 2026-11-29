@@ -64,8 +64,11 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   shows its 0 bits (in bitmap mode the c-data's low nibble, not $D021). The border comparators act before
   the load in each pixel. DEN is latched for line $30's badlines also when written in phi2 of its last cycle.
 - **The AEC prefetch**: a c-access in the first three cycles after BA fell reads $FF with the CPU data
-  bus's low nibble as its colour (the FLI bug); a phi2 s-access there reads the CPU's bus byte. The CPU's
-  bus is the byte it reads (RDY-held reads still happen) or writes.
+  bus's low nibble as its colour (the FLI bug); a phi2 s-access there reads the VIC's internal bus, pulled up
+  to $FF unless the CPU reads or writes a VIC register in that phi2, which puts that byte on it
+  (sb_sprite_fetch's readme; spriteenable2: sprite 0 enabled on the second DMA check shows $FF as its first
+  byte while the CPU, held by RDY, reads an opcode from RAM). The CPU's bus, which the colour nibble sees, is
+  the byte it reads (RDY-held reads still happen) or writes.
 - **The light pen**: LP is CIA1's PB4 (the CIA, a key on that line) with the light-pen input
   (`c64SetLightPen`; port 1's fire button joins in Phase 5). A falling edge latches (X at the end of the
   trigger cycle) / 2 into $D013 and the line into $D014, once a frame; the latch re-arms in cycle 2 of
@@ -131,7 +134,7 @@ report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pi
 
 | 2026-11-29 | entries | pass | fail | no reference | skipped (interactive, analyzer, images) |
 |---|---|---|---|---|---|
-| Klive | 361 | 211 | 78 | 27 | 45 |
+| Klive | 361 | 214 | 75 | 27 | 45 |
 | x64sc r45942 (the target) | 361 | 243 | 45 errors | 27 | |
 
 | `CIA/`, 2026-11-29 | entries | pass | fail | skipped |
@@ -154,15 +157,15 @@ the plain reference), `vicii-new` the 8565/8562 (compared with `<program>-8565.p
 alignment follows the reference's size (272 lines PAL, 247 NTSC), not its palette: some NTSC references use
 the PAL palette, and aligning them as PAL put 42 correct NTSC pictures 12 lines off.
 
-What is open: **35 entries x64sc passes and Klive does not** (videomode 8, whose references the readme calls
+What is open: **32 entries x64sc passes and Klive does not** (videomode 8, whose references the readme calls
 hand-crafted and temperature-dependent; spritecrunch 5, spritesplit 5 (hires/multicolour switches
-mid-sprite: how the pairs line up), spritex 4, spriteenable 3 (spriteenable2: sprite 0's first byte, fetched
-while AEC is still high, is $FF there but the CPU's bus byte here), and 10 in smaller groups). The count
+mid-sprite: how the pairs line up), spritex 4, and 10 in smaller groups). The count
 went from 129 to 141 with the CIA's run/stop pipeline (above all the three-cycle pause of a force load
 into a running timer), to 183 with the reference alignment (the NTSC builds that looked 2-3 cycles early
 were compared 12 lines off), to 205 with the VIC-II fixes of the sprite display check, the vertical border
 in cycle 1, DMA delay and the sprite X comparator, and to 211 with the CIA's force-loading start and its
-interrupt timing (colorfetchbug and bascan synchronise on the timers). VICE 3.9 is installed on the
+interrupt timing (colorfetchbug and bascan synchronise on the timers), and to 214 with the VIC's internal
+bus ($FF) for an s-access while AEC is still high (spriteenable2). VICE 3.9 is installed on the
 author's Mac as the oracle (C64.md §9) but does not start from the sandboxed shell the work ran in.
 
 ## Constants (C64.md §10)
@@ -184,7 +187,7 @@ author's Mac as the oracle (C64.md §9) but does not start from the sandboxed sh
 | MCBASE update | phi1 of cycle 16 (MCBASE <- MC where the flip-flop is set) | Bauer's rules 7-8 in one step: MC is MCBASE + 3 there, or the crunched value |
 | Crunch value | `((MC \| MCBASE) & $15) \| ((MC & MCBASE) & $2A)` | Åkesson (C64_VIC_II.md §4.2) |
 | Collision latch on read | cleared at once | VICE clears in the next phi1 (§4.3); the collision testprogs decide |
-| s-access before AEC is low | the CPU's bus byte | VIC-II §2.1 (VICE's model) |
+| s-access before AEC is low | the VIC's internal bus: $FF, or the byte of a VIC register the CPU reads or writes then | sb_sprite_fetch's readme, spriteenable2 (VIC-II §2.1 had VICE's CPU bus byte) |
 | Prefetch colour | the low nibble of the CPU's data bus in that phi2 | Bauer; VICE takes the byte at the PC, the same byte in the FLI case (§13 D9, OQ9) |
 | Light-pen X | (X at the end of the trigger cycle) / 2: cycle 20 gives $1E | Bauer's measurement; VICE adds +2 (NMOS) or +1 (HMOS) after a one-cycle delay (§13 D4); `lpcoordinates`/`lplatency` decide |
 | Light-pen re-arm | cycle 2 of line 0, re-triggering there while held low (X of cycle 2's end: $D2 on PAL) | VICE's model (§13 D5); Bauer re-arms in the vertical blank; VICE's fixed re-trigger X is $D1 |

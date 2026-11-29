@@ -66,6 +66,7 @@ typedef struct Vic2Cycle {
 
 /* The machine's CPU bus in the current phi2 (defined by the machine after this file) */
 static uint8_t vic2CpuBus(void);
+static uint8_t vic2InternalBus(void);
 
 /* --- One sprite's state (VIC-II §4.1) */
 typedef struct Vic2Sprite {
@@ -548,11 +549,11 @@ static void vic2RenderSecondHalf(Vic2 *v) {
 /*
  * A sprite's s-access (VIC-II §2.2, §4.1 rule 5): the byte at pointer × 64 + MC into byte `lane` of the
  * shift register (0 = the leftmost), then MC++. A phi2 byte before AEC has stayed low for three cycles is
- * the CPU's bus (VIC-II §2.1).
+ * the VIC's internal bus: $FF unless the CPU accesses a VIC register then (VIC-II §2.1).
  */
 static inline uint8_t vic2SpriteByte(Vic2 *v, uint8_t n, uint8_t lane) {
   Vic2Sprite *s = &v->sprite[n];
-  const uint8_t value = v->baLowCycles > 3 || lane == 1 ? vic2Fetch((uint16_t)((s->pointer << 6) | s->mc)) : vic2CpuBus();
+  const uint8_t value = v->baLowCycles > 3 || lane == 1 ? vic2Fetch((uint16_t)((s->pointer << 6) | s->mc)) : vic2InternalBus();
   const uint8_t shift = (uint8_t)(16 - 8 * lane);
   s->data = (s->data & ~(0xFFu << shift)) | ((uint32_t)value << shift);
   s->mc = (uint8_t)((s->mc + 1) & 0x3F);
