@@ -52,6 +52,8 @@ static uint32_t c64DebugExit;
 static uint8_t c64LightPenDown;
 
 static uint8_t c64Restore;
+/* The CIAs' /IRQ and /NMI outputs of the previous cycle: the CPU sees a CIA's line one cycle late */
+static uint8_t c64Cia1Line, c64Cia2Line;
 static uint8_t c64FrameCompleted;
 static uint8_t c64Chip;
 
@@ -187,9 +189,11 @@ static inline void c64Cycle(void) {
     cia6526TodTick(&c64Cia1);
     cia6526TodTick(&c64Cia2);
   }
-  c->irq = (uint8_t)(c64Vic.irq || c64Cia1.irq);
+  c->irq = (uint8_t)(c64Vic.irq || c64Cia1Line);
   /* /NMI is the wired OR of CIA2 and RESTORE (C64 §4.3) */
-  c->nmi = (uint8_t)(c64Cia2.irq || c64Restore);
+  c->nmi = (uint8_t)(c64Cia2Line || c64Restore);
+  c64Cia1Line = c64Cia1.irq;
+  c64Cia2Line = c64Cia2.irq;
   m6502Tick(c);
 }
 
@@ -298,6 +302,8 @@ void c64Init(uint32_t chip) {
   c64ClearKeys();
   c64Restore = 0;
   c64TodAccumulator = 0;
+  c64Cia1Line = 0;
+  c64Cia2Line = 0;
   c64FrameCompleted = 0;
   c64Game = 1;
   c64Exrom = 1;

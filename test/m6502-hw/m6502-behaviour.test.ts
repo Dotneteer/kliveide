@@ -115,6 +115,18 @@ describe("NMI (CPU §3.1, §3.4)", () => {
     expect(m.registers.s).toBe(0xff - 6);
   });
 
+  it("an edge in a same-page taken branch's last cycle is not lost: it follows the next instruction", () => {
+    // --- BNE +0 (taken, same page), then NOPs; the NMI rises in the branch's third cycle, which does
+    // --- not poll. A level would be sampled again, an edge never is (the C64's CIA2 in VICE's dd0drw)
+    const m = machine();
+    start(m, [0xd0, 0x00, NOP, NOP]);
+    m.run(2);
+    m.nmi = true;
+    m.run(1 + 2 + 7);
+    expect(m.registers.pc).toBe(NMI_HANDLER);
+    expect(pushedReturn(m).toString(16)).toBe("203");
+  });
+
   it("hijacks a BRK in its first four cycles; the pushed P keeps B", () => {
     const m = machine();
     start(m, [0x00, 0x00]);

@@ -234,8 +234,9 @@ function steps(mnemonic, mode) {
         "RDC(c->pc++);",
         `if (!(${BRANCH[mnemonic]})) { FETCH(); } else { c->ea = (uint16_t)(c->pc + (int8_t)D); RDD(c->pc); }`,
         // --- A taken branch that stays in its page does not poll in its last cycle: the pipelines step
-        // --- back one cycle (CPU §3.3)
-        "if (((c->ea ^ c->pc) & 0xFF00) == 0) { c->pc = c->ea; c->irqPip >>= 1; c->nmiPip >>= 1; FETCH(); } " +
+        // --- back one cycle (CPU §3.3); an NMI edge that arrives in that cycle stays latched (an edge is
+        // --- never seen again), so the NMI follows the next instruction
+        "if (((c->ea ^ c->pc) & 0xFF00) == 0) { c->pc = c->ea; c->irqPip >>= 1; c->nmiPip = (c->nmiPip >> 1) | (c->nmiPip & 1u); FETCH(); } " +
           "else { RDD((c->pc & 0xFF00) | (c->ea & 0xFF)); }",
         "c->pc = c->ea; FETCH();"
       ];

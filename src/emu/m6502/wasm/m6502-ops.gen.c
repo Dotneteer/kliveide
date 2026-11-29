@@ -95,7 +95,7 @@ case 0x07D: FETCH(); break;
 /* $10 BPL rel */
 case 0x080: RDC(c->pc++); break;
 case 0x081: if (!(!(c->p & M6502_FN))) { FETCH(); } else { c->ea = (uint16_t)(c->pc + (int8_t)D); RDD(c->pc); } break;
-case 0x082: if (((c->ea ^ c->pc) & 0xFF00) == 0) { c->pc = c->ea; c->irqPip >>= 1; c->nmiPip >>= 1; FETCH(); } else { RDD((c->pc & 0xFF00) | (c->ea & 0xFF)); } break;
+case 0x082: if (((c->ea ^ c->pc) & 0xFF00) == 0) { c->pc = c->ea; c->irqPip >>= 1; c->nmiPip = (c->nmiPip >> 1) | (c->nmiPip & 1u); FETCH(); } else { RDD((c->pc & 0xFF00) | (c->ea & 0xFF)); } break;
 case 0x083: c->pc = c->ea; FETCH(); break;
 /* $11 ORA izy */
 case 0x088: RDC(c->pc++); break;
@@ -283,7 +283,7 @@ case 0x17D: FETCH(); break;
 /* $30 BMI rel */
 case 0x180: RDC(c->pc++); break;
 case 0x181: if (!((c->p & M6502_FN))) { FETCH(); } else { c->ea = (uint16_t)(c->pc + (int8_t)D); RDD(c->pc); } break;
-case 0x182: if (((c->ea ^ c->pc) & 0xFF00) == 0) { c->pc = c->ea; c->irqPip >>= 1; c->nmiPip >>= 1; FETCH(); } else { RDD((c->pc & 0xFF00) | (c->ea & 0xFF)); } break;
+case 0x182: if (((c->ea ^ c->pc) & 0xFF00) == 0) { c->pc = c->ea; c->irqPip >>= 1; c->nmiPip = (c->nmiPip >> 1) | (c->nmiPip & 1u); FETCH(); } else { RDD((c->pc & 0xFF00) | (c->ea & 0xFF)); } break;
 case 0x183: c->pc = c->ea; FETCH(); break;
 /* $31 AND izy */
 case 0x188: RDC(c->pc++); break;
@@ -469,7 +469,7 @@ case 0x27D: FETCH(); break;
 /* $50 BVC rel */
 case 0x280: RDC(c->pc++); break;
 case 0x281: if (!(!(c->p & M6502_FV))) { FETCH(); } else { c->ea = (uint16_t)(c->pc + (int8_t)D); RDD(c->pc); } break;
-case 0x282: if (((c->ea ^ c->pc) & 0xFF00) == 0) { c->pc = c->ea; c->irqPip >>= 1; c->nmiPip >>= 1; FETCH(); } else { RDD((c->pc & 0xFF00) | (c->ea & 0xFF)); } break;
+case 0x282: if (((c->ea ^ c->pc) & 0xFF00) == 0) { c->pc = c->ea; c->irqPip >>= 1; c->nmiPip = (c->nmiPip >> 1) | (c->nmiPip & 1u); FETCH(); } else { RDD((c->pc & 0xFF00) | (c->ea & 0xFF)); } break;
 case 0x283: c->pc = c->ea; FETCH(); break;
 /* $51 EOR izy */
 case 0x288: RDC(c->pc++); break;
@@ -658,7 +658,7 @@ case 0x37D: FETCH(); break;
 /* $70 BVS rel */
 case 0x380: RDC(c->pc++); break;
 case 0x381: if (!((c->p & M6502_FV))) { FETCH(); } else { c->ea = (uint16_t)(c->pc + (int8_t)D); RDD(c->pc); } break;
-case 0x382: if (((c->ea ^ c->pc) & 0xFF00) == 0) { c->pc = c->ea; c->irqPip >>= 1; c->nmiPip >>= 1; FETCH(); } else { RDD((c->pc & 0xFF00) | (c->ea & 0xFF)); } break;
+case 0x382: if (((c->ea ^ c->pc) & 0xFF00) == 0) { c->pc = c->ea; c->irqPip >>= 1; c->nmiPip = (c->nmiPip >> 1) | (c->nmiPip & 1u); FETCH(); } else { RDD((c->pc & 0xFF00) | (c->ea & 0xFF)); } break;
 case 0x383: c->pc = c->ea; FETCH(); break;
 /* $71 ADC izy */
 case 0x388: RDC(c->pc++); break;
@@ -826,7 +826,7 @@ case 0x47B: FETCH(); break;
 /* $90 BCC rel */
 case 0x480: RDC(c->pc++); break;
 case 0x481: if (!(!(c->p & M6502_FC))) { FETCH(); } else { c->ea = (uint16_t)(c->pc + (int8_t)D); RDD(c->pc); } break;
-case 0x482: if (((c->ea ^ c->pc) & 0xFF00) == 0) { c->pc = c->ea; c->irqPip >>= 1; c->nmiPip >>= 1; FETCH(); } else { RDD((c->pc & 0xFF00) | (c->ea & 0xFF)); } break;
+case 0x482: if (((c->ea ^ c->pc) & 0xFF00) == 0) { c->pc = c->ea; c->irqPip >>= 1; c->nmiPip = (c->nmiPip >> 1) | (c->nmiPip & 1u); FETCH(); } else { RDD((c->pc & 0xFF00) | (c->ea & 0xFF)); } break;
 case 0x483: c->pc = c->ea; FETCH(); break;
 /* $91 STA izy */
 case 0x488: RDC(c->pc++); break;
@@ -982,7 +982,7 @@ case 0x57B: c->a = c->x = D; NZ(c->a); FETCH(); break;
 /* $B0 BCS rel */
 case 0x580: RDC(c->pc++); break;
 case 0x581: if (!((c->p & M6502_FC))) { FETCH(); } else { c->ea = (uint16_t)(c->pc + (int8_t)D); RDD(c->pc); } break;
-case 0x582: if (((c->ea ^ c->pc) & 0xFF00) == 0) { c->pc = c->ea; c->irqPip >>= 1; c->nmiPip >>= 1; FETCH(); } else { RDD((c->pc & 0xFF00) | (c->ea & 0xFF)); } break;
+case 0x582: if (((c->ea ^ c->pc) & 0xFF00) == 0) { c->pc = c->ea; c->irqPip >>= 1; c->nmiPip = (c->nmiPip >> 1) | (c->nmiPip & 1u); FETCH(); } else { RDD((c->pc & 0xFF00) | (c->ea & 0xFF)); } break;
 case 0x583: c->pc = c->ea; FETCH(); break;
 /* $B1 LDA izy */
 case 0x588: RDC(c->pc++); break;
@@ -1148,7 +1148,7 @@ case 0x67D: FETCH(); break;
 /* $D0 BNE rel */
 case 0x680: RDC(c->pc++); break;
 case 0x681: if (!(!(c->p & M6502_FZ))) { FETCH(); } else { c->ea = (uint16_t)(c->pc + (int8_t)D); RDD(c->pc); } break;
-case 0x682: if (((c->ea ^ c->pc) & 0xFF00) == 0) { c->pc = c->ea; c->irqPip >>= 1; c->nmiPip >>= 1; FETCH(); } else { RDD((c->pc & 0xFF00) | (c->ea & 0xFF)); } break;
+case 0x682: if (((c->ea ^ c->pc) & 0xFF00) == 0) { c->pc = c->ea; c->irqPip >>= 1; c->nmiPip = (c->nmiPip >> 1) | (c->nmiPip & 1u); FETCH(); } else { RDD((c->pc & 0xFF00) | (c->ea & 0xFF)); } break;
 case 0x683: c->pc = c->ea; FETCH(); break;
 /* $D1 CMP izy */
 case 0x688: RDC(c->pc++); break;
@@ -1326,7 +1326,7 @@ case 0x77D: FETCH(); break;
 /* $F0 BEQ rel */
 case 0x780: RDC(c->pc++); break;
 case 0x781: if (!((c->p & M6502_FZ))) { FETCH(); } else { c->ea = (uint16_t)(c->pc + (int8_t)D); RDD(c->pc); } break;
-case 0x782: if (((c->ea ^ c->pc) & 0xFF00) == 0) { c->pc = c->ea; c->irqPip >>= 1; c->nmiPip >>= 1; FETCH(); } else { RDD((c->pc & 0xFF00) | (c->ea & 0xFF)); } break;
+case 0x782: if (((c->ea ^ c->pc) & 0xFF00) == 0) { c->pc = c->ea; c->irqPip >>= 1; c->nmiPip = (c->nmiPip >> 1) | (c->nmiPip & 1u); FETCH(); } else { RDD((c->pc & 0xFF00) | (c->ea & 0xFF)); } break;
 case 0x783: c->pc = c->ea; FETCH(); break;
 /* $F1 SBC izy */
 case 0x788: RDC(c->pc++); break;

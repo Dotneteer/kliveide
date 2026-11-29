@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { C64_KEYS, createTestRomSession } from "../harness/c64";
+import { program, stores } from "../harness/c64/testRom";
 
 /*
  * The CIAs' skeleton (`dev/plans/commodore/C64.md` §5; C64_SYSTEM.md §3-§4): timers, the interrupt control
@@ -74,6 +75,31 @@ describe("CIA1's timers", () => {
     expect(c64.x.c64GetCpuIrqLine()).toBe(1);
     expect(c64.peek(0xdc0d)).toBe(0x81);
   });
+});
+
+/*
+ * The interrupt delay (C64 §3.3), as VICE's CIA/irqdelay tells the chips apart: timer A latch 4 is started
+ * by STA $DC0E, then LDA $DC0D; LDA $D020; INC $02. The 6526A's IRQ is taken before the INC, the old 6526's
+ * one cycle later, after it. (The CPU sees a CIA's line one cycle after the chip drives it.)
+ */
+describe("CIA1's interrupt delay", () => {
+  const HANDLER = 0xe100;
+  const code = program(
+    0xad, 0x0d, 0xdc, // --- LDA $DC0D: no stale flags
+    ...stores([0xdc0d, 0x81], [0xdc04, 4], [0xdc05, 0], [0x0002, 0]),
+    0x58, // --- CLI
+    0xa9, 0x91, 0x8d, 0x0e, 0xdc, // --- start, force load
+    0xad, 0x0d, 0xdc, 0xad, 0x20, 0xd0, 0xe6, 0x02
+  );
+  for (const [model, name, incs] of [[0, "the old 6526 takes it after the INC", 1], [1, "the 6526A takes it before the INC", 0]] as const) {
+    it(name, () => {
+      const c64 = createTestRomSession(code, { irq: HANDLER, extra: [{ address: HANDLER, bytes: [0x4c, 0x00, 0xe1] }] });
+      c64.x.c64SetCiaModel(model);
+      c64.runCycles(200);
+      expect(c64.pc >= HANDLER && c64.pc < HANDLER + 4).toBe(true); // --- in the handler's JMP *
+      expect(c64.ram[2]).toBe(incs);
+    });
+  }
 });
 
 describe("CIA1's time-of-day clock", () => {

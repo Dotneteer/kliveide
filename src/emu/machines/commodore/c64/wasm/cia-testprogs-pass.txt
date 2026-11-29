@@ -7,13 +7,19 @@ CIA/ciavarious/cia14.prg
 CIA/ciavarious/cia7.prg
 CIA/dd0drw/dd0drw.prg
 CIA/irqdelay/irqdelay-cia1-4-new.prg [cia-new]
+CIA/irqdelay/irqdelay-cia1-4-old.prg [cia-old]
 CIA/irqdelay/irqdelay-cia1-oneshot-4-new.prg [cia-new]
+CIA/irqdelay/irqdelay-cia1-oneshot-4-old.prg [cia-old]
 CIA/irqdelay/irqdelay-cia2-4.prg
 CIA/irqdelay/irqdelay-cia2-oneshot-4.prg
 CIA/irqdelay/irqdelay-cia2-oneshot.prg
 CIA/irqdelay/irqdelay-cia2.prg
 CIA/irqdelay/irqdelay-new.prg [cia-new]
 CIA/irqdelay/irqdelay-oneshot-new.prg [cia-new]
+CIA/irqdelay/irqdelay-oneshot.prg [cia-old]
+CIA/irqdelay/irqdelay.prg [cia-old]
+CIA/irqdelay/irqdelay2-new.prg [cia-new]
+CIA/irqdelay/irqdelay2.prg [cia-old]
 CIA/mirrors/ciamirrors.prg
 CIA/shiftregister/cia-icr-test-continues-new.prg [cia-new]
 CIA/shiftregister/cia-icr-test-continues-old.prg [cia-old]

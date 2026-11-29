@@ -76,7 +76,9 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
 - **CIA**: ports with DDRs, both timers (phi2, TA underflows; CNT never edges), one-shot, force load, the
   ICR, the TOD clock fed by a 50 Hz power line. The old 6526 and the new 6526A (`c64SetCiaModel`; the
   machine defaults to the old): the flag shows in the ICR at once, the new chip asserts /IRQ and bit 7 in
-  the same cycle, the old one in the next (a read between them gets $01). A counter never reads 0: from 1
+  the same cycle, the old one in the next (a read between them gets $01). The CPU sees a CIA's /IRQ or
+  /NMI one cycle after the chip drives it (`c64Cia1Line`/`c64Cia2Line`; the CIA/irqdelay tests, which
+  tell the chips apart by whether the IRQ lands before or after one INC). A counter never reads 0: from 1
   it shows the latch at once and holds it for the underflow cycle (period latch + 1). The serial shift
   register's output mode: a written byte waits for a timer A underflow to load, then 16 underflows send it
   and raise the SDR flag, and a byte waiting follows on (the CIA/timerbasics dumps and shiftregister
@@ -106,12 +108,12 @@ report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pi
 
 | `CIA/`, 2026-11-29 | entries | pass | fail | skipped |
 |---|---|---|---|---|
-| Klive | 192 | 37 (`cia-testprogs-pass.txt`) | 151 | 4 |
+| Klive | 192 | 43 (`cia-testprogs-pass.txt`) | 145 | 4 |
 | x64sc r45942 | 192 | 142 | | |
 
-The CIA tests run on the model their `cia-old`/`cia-new` option names (the old without one). Open there:
-the old chip's IRQ delay against the 6502's IRQ sampling (irqdelay: every new-CIA variant and CIA2's NMI
-pass, CIA1's old-CIA IRQ fails), the shift register's cycle timing (cia-sdr-icr: real chips set the SDR
+The CIA tests run on the model their `cia-old`/`cia-new` option names (the old without one). The irqdelay
+folder passes whole: it needed the one-cycle line delay above and a 6502 fix (an NMI edge in a same-page
+taken branch's last cycle was shifted out and lost: dd0drw). Open there: the shift register's cycle timing (cia-sdr-icr: real chips set the SDR
 flag later than this model; cia-sdr-load notes the load at the first underflow), the force-load and
 start/stop pipeline (timerbasics' timer_test1 part 2 after `inc $dc0e`), TOD (tod), reload0, the PB6/PB7
 outputs, and Timer B counting Timer A (CIA-AcountsB).
@@ -124,7 +126,8 @@ synchronise on the CIA timers** (a stable raster from timer A, e.g. spritecrunch
 3 cycles late, in cycle 18 instead of 15); the CIA's timer pipeline is still partly provisional (the
 `CIA/` results below), and making it exact is Phase 5's (C64.md §5), with the Lorenz and `CIA/` tests. The
 start delay was measured against both suites (1, 2, 3 cycles: 2 is best, and the VIC-II count does not
-move), so the remaining stable-raster failures sit elsewhere: the old CIA's IRQ timing first.
+move), and the CIA's IRQ timing made exact for irqdelay does not move it either, so the remaining
+stable-raster failures are not in how the CIA's interrupt reaches the CPU.
 Then the NTSC chips' timing (the NTSC builds of the tests run 2-3 cycles early on 65-cycle lines,
 so the raster interrupt or $D012 timing there differs), sprite DMA and display edge cases (spriteenable,
 spritecrunch, spritex, the remaining spritesplit), DMA delay and VSP (dmadelay), the colour fetch bug, the

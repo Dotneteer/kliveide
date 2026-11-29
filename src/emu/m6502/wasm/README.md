@@ -50,7 +50,8 @@ clear", `nmiPip` an NMI edge (saturating, so it stays latched). At an opcode fet
 previous instruction's second-to-last cycle: if it is set, the opcode becomes the BRK sequence. That
 gives CLI/SEI/PLP their one-instruction latency and RTI none, because I changes before or after the
 sampled cycle. A taken branch that stays in its page shifts the pipelines back one bit (no poll in its
-last cycle). The vector is chosen when its fetch starts, so an NMI detected in the first four cycles of
+last cycle); an NMI edge that arrived in that cycle stays in bit 0, because an edge shifted out is never
+seen again (a level IRQ is simply sampled again). The vector is chosen when its fetch starts, so an NMI detected in the first four cycles of
 BRK or IRQ hijacks it. The fetch right after any BRK/interrupt sequence polls nothing.
 
 ## Debugging support (`dev/plans/commodore/CPU_NEUTRAL_DEBUGGING.md` §2)
