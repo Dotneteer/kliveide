@@ -96,12 +96,12 @@ describe("The VIC-II's sprites (PAL 6569)", () => {
 
   /*
    * Bauer puts the threshold at X $164 (sprite 0's p-access); here it follows the s-accesses of sprites 0
-   * and 1 (cycles 58-61), so X $190 is right of it. The exact threshold depends on the pixel delays of
-   * slice 4b (VIC-II §3.7).
+   * and 1 (the last in phi2 of cycle 61): cycle 62 outputs X $17C-$183 (12 pixels behind its X), so X $180
+   * shows in the Y line. X $190 is output in cycle 1 of the next raster line.
    */
   it("shows a sprite fetched left of its X already in its Y line (VIC-II §4.1)", () => {
     expect(firstCollisionLine(0x130)).toBe(101);
-    expect(firstCollisionLine(0x190)).toBe(100);
+    expect(firstCollisionLine(0x180)).toBe(100);
   });
 
   it("doubles the width and the height with MxXE and MxYE", () => {
@@ -231,10 +231,11 @@ describe("Sprite crunching (VIC-II §4.2)", () => {
     c64.poke(0x07f8, POINTER);
     c64.runFrames(1);
     // --- The state the store meets: checked in cycle 2 of line 101, before anything changes it
-    while (!(c64.raster.line === 101 && c64.raster.cycle === 2)) c64.runCycles(1);
+    const at = (line: number, cycle: number) => c64.raster.line === line && c64.raster.cycle === cycle;
+    while (!at(101, 2)) c64.runCycles(1);
     expect(c64.sprite(0)).toMatchObject({ dma: true, expFlop: false, mc: 3, mcbase: 0 });
     c64.storeIn(101, cycle);
-    while (!(c64.raster.line === 101 && c64.raster.cycle === 17)) c64.runCycles(1);
+    while (!at(101, 17)) c64.runCycles(1);
     return c64;
   }
 

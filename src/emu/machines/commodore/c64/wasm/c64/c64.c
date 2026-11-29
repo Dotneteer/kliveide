@@ -40,6 +40,14 @@ static uint32_t c64CpuHz;
 static uint32_t c64MainsHz;
 static uint32_t c64TodAccumulator;
 
+/*
+ * The VICE testbench's "debug cartridge" (`testbench/readme.txt` in VICE's testprogs): a test writes its
+ * result to $D7FF, $00 pass and $FF fail. Off unless a harness switches it on; then a write there ends
+ * `c64RunUntilExit` and is kept as 0x100 | value.
+ */
+static uint8_t c64DebugCart;
+static uint32_t c64DebugExit;
+
 /* --- The light pen's own input (a pen, or port 1's fire button; Phase 5 wires the joystick) */
 static uint8_t c64LightPenDown;
 
@@ -96,6 +104,7 @@ static inline void c64IoWrite(uint16_t address, uint8_t value) {
     case 0x5:
     case 0x6:
     case 0x7:
+      if (c64DebugCart && address == 0xD7FF) c64DebugExit = 0x100u | value;
       c64SidRegs[address & 0x1F] = value;
       break;
     case 0x8:
@@ -169,6 +178,7 @@ static inline void c64Cycle(void) {
   vic2Phi2(&c64Vic);
   c->rdy = c64Vic.ba;
   if (!(c->rdy && c->rw)) c64Serve(c);
+  vic2RenderSecondHalf(&c64Vic); /* pixels 4-7, output during phi2: they see the CPU's write */
   cia6526Tick(&c64Cia1);
   cia6526Tick(&c64Cia2);
   c64TodAccumulator += c64MainsHz;
@@ -238,6 +248,9 @@ uint32_t c64GetSpriteExpFlop(uint32_t n) { return c64Vic.sprite[n & 7u].expFlop;
 /* The VIC's line buffer (character | colour << 8) and its revision */
 uint32_t c64GetVicMatrix(uint32_t i) { return i < 40u ? c64Vic.matrix[i] : 0u; }
 uint32_t c64GetVicChip(void) { return c64Vic.chip; }
+/* The X at the start of cycle `cycle`'s phi1 (1-based): the frame buffer's pixel k of that cycle is X + 4 + k */
+uint32_t c64GetCycleX(uint32_t cycle) { return cycle >= 1u && cycle <= c64Vic.cyclesPerLine ? c64Vic.table[cycle - 1u].x : 0u; }
+uint32_t c64GetXWrap(void) { return c64Vic.xWrap; }
 uint32_t c64GetVicOldLuma(void) { return c64Vic.oldLuma; }
 uint32_t c64GetCpuHz(void) { return c64CpuHz; }
 
@@ -303,6 +316,23 @@ void c64ExecuteFrame(void) {
   do {
     c64Cycle();
   } while (!c64FrameCompleted);
+}
+
+/* The debug cartridge (test harnesses only) */
+void c64SetDebugCart(uint32_t on) {
+  c64DebugCart = (uint8_t)(on != 0);
+  c64DebugExit = 0;
+}
+uint32_t c64GetDebugExit(void) { return c64DebugExit; }
+
+/* Runs until a debug-cartridge write or `maxCycles` ticks; returns the ticks run */
+uint32_t c64RunUntilExit(uint32_t maxCycles) {
+  uint32_t i = 0;
+  while (i < maxCycles && !c64DebugExit) {
+    c64Cycle();
+    i++;
+  }
+  return i;
 }
 
 /* Runs `cycles` master ticks */

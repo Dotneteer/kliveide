@@ -1,0 +1,178 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import sharp from "sharp";
+
+import { createC64Session, VIC2_CHIPS } from "./session";
+
+/*
+ * A driver for VICE's testbench programs (`dev/plans/commodore/COMMODORE_PLAN.md` §5, D16), run on the C64
+ * core: the material is fetched by `npm run cbm-tests:fetch -- vice` into `.local/commodore/vice-testprogs/`
+ * and never committed. Klive's own code, written from the testbench's documented interface
+ * (`testbench/readme.txt`, x64sc's test list and the facts of its hooks and `cmpscreens`):
+ *
+ *   - a test list line is `<path>,<program>,<type>,<timeout cycles>,<options...>`;
+ *   - a test writes its result to the debug cartridge at $D7FF, $00 pass and $FF fail; reaching the cycle
+ *     limit is a timeout;
+ *   - a "screenshot" test is judged by its screen when it writes $D7FF ($00 or $FF): the reference
+ *     `references/<program>.png` must match pixel for pixel. Both pictures are aligned on the top-left
+ *     character's first pixel, at (32, 35) in a PAL reference and (32, 23) in an NTSC one; here that is VIC
+ *     X 24 on raster line 51. The reference is mapped back to colour indices through the palettes VICE's
+ *     comparison knows (pepto PAL, pepto NTSC/Sony), so Klive's own palette does not matter;
+ *   - x64sc runs the testbench as a C64C: the 8565 (PAL) or 8562 (NTSC) unless `vicii-old` asks for the
+ *     6569/6567R8; `vicii-ntscold` is the 6567R56A, `vicii-drean` the 6572.
+ */
+
+export const VICE_TESTPROGS = join(__dirname, "../../../.local/commodore/vice-testprogs");
+
+export type TestprogEntry = {
+  /** The folder below the testprogs root, e.g. "VICII/border" */
+  folder: string;
+  program: string;
+  type: string;
+  timeout: number;
+  options: string[];
+};
+
+export type TestprogOutcome = "pass" | "fail" | "timeout" | "noref" | "skip";
+
+export type TestprogResult = {
+  entry: TestprogEntry;
+  /** "VICII/border/border-250.prg" plus the options that pick the chip */
+  id: string;
+  outcome: TestprogOutcome;
+  detail?: string;
+  /** A screenshot test's pictures as colour indices, the reference's size: ours, and the reference */
+  pictures?: { width: number; height: number; ours: Uint8Array; reference: Uint8Array };
+};
+
+/** The test list's entries in `folderPrefix` (e.g. "VICII/") that run unattended */
+export function readTestList(folderPrefix: string, list = "x64sc-testlist.txt"): TestprogEntry[] {
+  const text = readFileSync(join(VICE_TESTPROGS, "testbench", list), "utf8");
+  const entries: TestprogEntry[] = [];
+  for (const line of text.split("\n")) {
+    if (!line.trim() || line.startsWith("#")) continue;
+    const [path, program, type, timeout, ...options] = line.trim().split(",");
+    const folder = path.replace(/^\.\.\//, "").replace(/\/$/, "");
+    if (!folder.startsWith(folderPrefix.replace(/\/$/, ""))) continue;
+    entries.push({ folder, program, type, timeout: Number(timeout), options: options.filter(o => o) });
+  }
+  return entries;
+}
+
+export function testprogId(entry: TestprogEntry): string {
+  const chip = entry.options.filter(o => o.startsWith("vicii-")).join(" ");
+  return `${entry.folder}/${entry.program}${chip ? ` [${chip}]` : ""}`;
+}
+
+/** The chip an entry asks for, as x64sc's testbench picks it */
+export function chipFor(options: string[]): number {
+  const old = options.includes("vicii-old");
+  if (options.includes("vicii-ntscold")) return VIC2_CHIPS["6567R56A"];
+  if (options.includes("vicii-drean")) return VIC2_CHIPS["6572"];
+  if (options.includes("vicii-ntsc")) return old ? VIC2_CHIPS["6567R8"] : VIC2_CHIPS["8562"];
+  return old ? VIC2_CHIPS["6569"] : VIC2_CHIPS["8565"];
+}
+
+/** What the core cannot run yet: an entry needing it is skipped */
+function unsupported(entry: TestprogEntry): string | undefined {
+  if (entry.type !== "exitcode" && entry.type !== "screenshot") return entry.type;
+  if (!entry.program) return "no program (a mounted image)";
+  const missing = entry.options.find(o => /^(mount|reu|geo|plus|dqbb|ramcart|isepic|vdc)/.test(o));
+  return missing ? `option ${missing}` : undefined;
+}
+
+/** VICE's pepto palettes, which `cmpscreens` recognises: [palette, top-left character's Y in a screenshot] */
+export const PEPTO_PAL = [
+  0x000000, 0xffffff, 0x68372b, 0x70a4b2, 0x6f3d86, 0x588d43, 0x352879, 0xb8c76f, 0x6f4f25, 0x433900, 0x9a6759, 0x444444,
+  0x6c6c6c, 0x9ad284, 0x6c5eb5, 0x959595
+];
+const PEPTO_NTSC_SONY = [
+  0x000000, 0xffffff, 0x7c352b, 0x5aa6b1, 0x694185, 0x5d8643, 0x212e78, 0xcfbe6f, 0x894a26, 0x5b3300, 0xaf6459, 0x434343,
+  0x6b6b6b, 0xa0cb84, 0x5665b3, 0x959595
+];
+
+type Reference = { width: number; height: number; indices: Uint8Array; topLeftY: number };
+
+/** A reference screenshot as colour indices, or why it cannot be read */
+async function readReference(file: string): Promise<Reference | string> {
+  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const indices = new Uint8Array(info.width * info.height);
+  const lookup = (palette: number[]) => new Map(palette.map((rgb, index) => [rgb, index]));
+  for (const [palette, topLeftY] of [
+    [PEPTO_PAL, 35],
+    [PEPTO_NTSC_SONY, 23]
+  ] as const) {
+    const map = lookup(palette as unknown as number[]);
+    let ok = true;
+    for (let i = 0; i < indices.length && ok; i++) {
+      const index = map.get((data[i * 4] << 16) | (data[i * 4 + 1] << 8) | data[i * 4 + 2]);
+      if (index === undefined) ok = false;
+      else indices[i] = index;
+    }
+    if (ok) return { width: info.width, height: info.height, indices, topLeftY };
+  }
+  return "the reference uses a palette the comparison does not know";
+}
+
+/** Runs one entry; `onScreen` receives the frame and the reference's alignment for a screenshot test */
+export async function runTestprog(entry: TestprogEntry): Promise<TestprogResult> {
+  const id = testprogId(entry);
+  const skip = unsupported(entry);
+  if (skip) return { entry, id, outcome: "skip", detail: skip };
+  const programFile = join(VICE_TESTPROGS, entry.folder, entry.program);
+  if (!existsSync(programFile)) return { entry, id, outcome: "skip", detail: "program missing" };
+
+  const c64 = createC64Session(chipFor(entry.options));
+  c64.bootToBasic({ maxFrames: 400 });
+  c64.x.c64SetDebugCart(1);
+  c64.autostartPrg(readFileSync(programFile));
+  // --- The limit counts from the reset; booting took some of it
+  const limit = Math.max(0, entry.timeout - c64.cycles);
+  for (let left = limit; left > 0 && !c64.x.c64GetDebugExit(); ) {
+    const ran = c64.x.c64RunUntilExit(Math.min(left, 5_000_000));
+    left -= ran;
+  }
+  const exit = c64.x.c64GetDebugExit();
+  if (!exit) return { entry, id, outcome: "timeout" };
+  const code = exit & 0xff;
+
+  if (entry.type === "exitcode") {
+    return { entry, id, outcome: code === 0 ? "pass" : "fail", detail: code === 0 ? undefined : `exit $${code.toString(16)}` };
+  }
+  if (code !== 0 && code !== 0xff) return { entry, id, outcome: "fail", detail: `exit $${code.toString(16)}` };
+  const referenceFile = join(VICE_TESTPROGS, entry.folder, "references", `${entry.program}.png`);
+  if (!existsSync(referenceFile)) return { entry, id, outcome: "noref" };
+  const reference = await readReference(referenceFile);
+  if (typeof reference === "string") return { entry, id, outcome: "noref", detail: reference };
+
+  // --- Align: reference (32, topLeftY) is VIC X 24 on raster line 51
+  const frame = c64.frame();
+  const columnOf = new Map<number, number>();
+  c64.columnX().forEach((x, column) => {
+    if (!columnOf.has(x)) columnOf.set(x, column);
+  });
+  const wrap = c64.x.c64GetXWrap();
+  let mismatches = 0;
+  let first = "";
+  const ourPicture = new Uint8Array(reference.width * reference.height);
+  for (let ry = 0; ry < reference.height; ry++) {
+    const line = 51 + ry - reference.topLeftY;
+    if (line < 0 || line >= frame.height) continue;
+    for (let rx = 0; rx < reference.width; rx++) {
+      const column = columnOf.get((((24 + rx - 32) % wrap) + wrap) % wrap);
+      if (column === undefined) continue;
+      const ours = frame.pixels[line * frame.width + column];
+      const theirs = reference.indices[ry * reference.width + rx];
+      ourPicture[ry * reference.width + rx] = ours;
+      if (ours !== theirs) {
+        if (!mismatches) first = `(${rx},${ry}): ${ours} != ${theirs}`;
+        mismatches++;
+      }
+    }
+  }
+  const pictures = { width: reference.width, height: reference.height, ours: ourPicture, reference: reference.indices };
+  return mismatches
+    ? { entry, id, outcome: "fail", detail: `${mismatches} pixels differ, first at ${first}`, pictures }
+    : { entry, id, outcome: "pass", pictures };
+}

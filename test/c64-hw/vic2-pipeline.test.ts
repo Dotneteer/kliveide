@@ -41,16 +41,23 @@ describe("The VIC-II revisions", () => {
 });
 
 describe("Register writes in the pixel pipeline (VIC-II §3.7)", () => {
-  // --- Line 100 is no badline (YSCROLL 3), so nothing holds the CPU before the store
-  it("shows a $D021 write from pixel 1 of the next cycle on NMOS chips", () => {
+  /*
+   * A write in phi2 of cycle 30 reaches the group of 8 pixels that starts at pixel 4 of cycle 30 (the half
+   * output during phi2) and ends at pixel 3 of cycle 31; the apply points count in that group (the VICE
+   * testprogs' colour and sprite splits place it there). Line 100 is no badline (YSCROLL 3), so nothing holds
+   * the CPU before the store.
+   */
+  const group = (c64: C64Session) => [...c64.cyclePixels(100, 30), ...c64.cyclePixels(100, 31)];
+  const b = BACKGROUND;
+
+  it("shows a $D021 write from group pixel 1 on NMOS chips", () => {
     const c64 = storeSession(0xd021, 2).storeIn(100, 30).runCycles(1);
-    expect(c64.cyclePixels(100, 30)).toEqual(new Array(8).fill(BACKGROUND));
-    expect(c64.cyclePixels(100, 31)).toEqual([BACKGROUND, 2, 2, 2, 2, 2, 2, 2]);
+    expect(group(c64)).toEqual([b, b, b, b, b, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]);
   });
 
-  it("shows the grey dot (colour $F) at pixel 0 on HMOS chips", () => {
+  it("shows the grey dot (colour $F) at group pixel 0 on HMOS chips", () => {
     const c64 = storeSession(0xd021, 2, VIC2_CHIPS["8565"]).storeIn(100, 30).runCycles(1);
-    expect(c64.cyclePixels(100, 31)).toEqual([15, 2, 2, 2, 2, 2, 2, 2]);
+    expect(group(c64)).toEqual([b, b, b, b, 15, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]);
   });
 
   /*
@@ -58,19 +65,19 @@ describe("Register writes in the pixel pipeline (VIC-II §3.7)", () => {
    * chips takes the new $D011 at once, so the pixels would show other data.) Colour RAM holds 1, so MCM
    * alone still draws hires characters: a space is background.
    */
-  it("takes a rising $D011 mode bit at pixel 4 on NMOS chips", () => {
+  it("takes a rising $D011 mode bit at group pixel 4 on NMOS chips", () => {
     const c64 = storeSession(0xd011, 0x5b, undefined, [[0xd016, 0xd8]]).storeIn(100, 30).runCycles(1);
-    expect(c64.cyclePixels(100, 31)).toEqual([6, 6, 6, 6, 0, 0, 0, 0]);
+    expect(group(c64)).toEqual([b, b, b, b, b, b, b, b, 0, 0, 0, 0, 0, 0, 0, 0]);
   });
 
-  it("takes a falling $D011 mode bit at pixel 6 on NMOS chips", () => {
+  it("takes a falling $D011 mode bit at group pixel 6 on NMOS chips", () => {
     const c64 = storeSession(0xd011, 0x1b, undefined, [[0xd016, 0xd8], [0xd011, 0x5b]]).storeIn(100, 30).runCycles(1);
-    expect(c64.cyclePixels(100, 31)).toEqual([0, 0, 0, 0, 0, 0, 6, 6]);
+    expect(group(c64)).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, b, b, b, b, b, b]);
   });
 
-  it("takes the whole $D011 at pixel 0 on HMOS chips", () => {
+  it("takes the whole $D011 at group pixel 0 on HMOS chips", () => {
     const c64 = storeSession(0xd011, 0x5b, VIC2_CHIPS["8565"], [[0xd016, 0xd8]]).storeIn(100, 30).runCycles(1);
-    expect(c64.cyclePixels(100, 31)).toEqual(new Array(8).fill(0));
+    expect(group(c64)).toEqual([b, b, b, b, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   });
 });
 

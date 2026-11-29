@@ -10,12 +10,16 @@
  *                                            .local/commodore/harte/6502/v1/
  *   npm run cbm-tests:fetch -- dormann       Klaus Dormann's 6502 functional test binary and listing
  *                                            (GPL-3, never committed) into .local/commodore/dormann/
+ *   npm run cbm-tests:fetch -- vice          VICE's testprogs (the libsidplayfp mirror): VICII/ without the
+ *                                            photos of real screens (.jpg, screenshots/), and the testbench's
+ *                                            readme, x64sc's test list and its published results, into
+ *                                            .local/commodore/vice-testprogs/ (~60 MB, never committed)
  *
  * Files already present with the expected size are kept, so an interrupted run resumes. The pinned
  * commits make the material reproducible; move them forward deliberately.
  */
 const { existsSync, mkdirSync, statSync, writeFileSync, renameSync } = require("node:fs");
-const { join } = require("node:path");
+const { dirname, join } = require("node:path");
 const { REPO_ROOT } = require("./repo-root.cjs");
 
 const LOCAL = join(REPO_ROOT, ".local/commodore");
@@ -36,13 +40,36 @@ const SOURCES = {
     dir: "bin_files",
     files: ["6502_functional_test.bin", "6502_functional_test.lst"],
     out: join(LOCAL, "dormann")
+  },
+  vice: {
+    repo: "libsidplayfp/VICE-testprogs",
+    // --- Pinned 2026-11-29 (the head of master, committed 2026-10-27)
+    ref: "e7aa2aab2e5ac4208fcd53acd4bb237902149e4f",
+    dir: "",
+    // --- Listed from the pinned tree when fetched
+    list: (path) =>
+      (path.startsWith("VICII/") && !/\.jpe?g$/i.test(path) && !path.includes("/screenshots/")) ||
+      ["testbench/readme.txt", "testbench/x64sc-testlist.txt", "testbench/results/x64sc-r45942-result.txt"].includes(path),
+    out: join(LOCAL, "vice-testprogs")
   }
 };
+
+/** The files of a source with a `list` filter: the pinned commit's tree, through GitHub's API */
+async function listFiles(source) {
+  const url = `https://api.github.com/repos/${source.repo}/git/trees/${source.ref}?recursive=1`;
+  const response = await fetch(url, { headers: { accept: "application/vnd.github+json" } });
+  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+  const tree = await response.json();
+  if (tree.truncated) throw new Error(`${url}: the tree listing is truncated`);
+  return tree.tree.filter((entry) => entry.type === "blob" && source.list(entry.path)).map((entry) => entry.path);
+}
 
 async function fetchFile(source, file) {
   const target = join(source.out, file);
   if (existsSync(target) && statSync(target).size > 0) return false;
-  const url = `https://raw.githubusercontent.com/${source.repo}/${source.ref}/${source.dir}/${file}`;
+  mkdirSync(dirname(target), { recursive: true });
+  const path = source.dir ? `${source.dir}/${file}` : file;
+  const url = `https://raw.githubusercontent.com/${source.repo}/${source.ref}/${path.split("/").map(encodeURIComponent).join("/")}`;
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
   const bytes = Buffer.from(await response.arrayBuffer());
@@ -55,6 +82,7 @@ async function fetchFile(source, file) {
 async function fetchSource(name) {
   const source = SOURCES[name];
   mkdirSync(source.out, { recursive: true });
+  source.files ??= await listFiles(source);
   let fetched = 0;
   // --- A few downloads at a time: the Harte set is 256 files
   const queue = [...source.files];

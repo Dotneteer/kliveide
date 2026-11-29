@@ -36,6 +36,11 @@ expect(c64.screenText()).toContain(" 5");
   cycle rendered, `matrix(i)` the VIC's line buffer.
 - `createC64Session(chip)` and `createTestRomSession(program, { chip })` pick the VIC-II (`VIC2_CHIPS`);
   the default is the PAL 6569.
+- `autostartPrg(prg)` loads a PRG at the READY prompt as VICE's inject mode does and types RUN;
+  `columnX()` maps frame-buffer columns to VIC X on every chip.
+- `viceTestprogs.ts` runs VICE's testbench programs (fetched by `npm run cbm-tests:fetch -- vice`);
+  `runViceTestprogs.ts` writes a report, `probeViceTestprog.ts <folder/program> <rows>` prints one test's
+  rows against the reference's. The core README's "VICE testprogs" section has the commands.
 
 The core is built by `dev/scripts/build-c64-wasm.cjs` when a source is newer than the artifact. Its
 exports start with `c64`, so `test/vitest.setup.ts` keeps it out of the unit tier; `test/c64-hw/` is

@@ -18,14 +18,11 @@
  * three c- or s-accesses after BA falls read the CPU's bus, VIC-II §2.1); the chip revisions' flags
  * (VIC-II §1.4) and the register-write pipeline (VIC-II §3.7).
  *
- * The pixel coordinate: each cycle renders 8 pixels into the frame buffer (colour indices), labelled with
- * the X the border comparators and the sprites compare against, cycle X + 4 + k. This is Bauer's "Graph."
- * projection (`dev/research/vic-ii.txt` §3.6.3): the first g-access, in cycle 16 at X $014, shows at X
- * 24-31, where sprite X 24 and the CSEL=1 window start. The physical video output lags that projection
- * (graphics 12 pixels after the fetch, the border some 8 more); here the lag shows only as the cycle whose
- * register writes a pixel sees: a write in phi2 of cycle N reaches the 8 pixels of cycle N+1 at the
- * revision's apply points (VIC-II §3.7), the colour registers from pixel 1 (NMOS) or with the grey dot at
- * pixel 0 (HMOS).
+ * The pixel output: each cycle draws 8 pixels into the frame buffer (colour indices), those of X - 8 .. X - 1
+ * of its X (`VIC2_PIXEL_DELAY`, Bauer's 12-pixel delay), in the coordinate the border comparators, sprite X and
+ * XSCROLL compare; pixels 0-3 in phi1, 4-7 in phi2 after the CPU's access, so a register write reaches the
+ * group from pixel 4 of its cycle to pixel 3 of the next, at the revision's apply points (VIC-II §3.7). The
+ * VICE testprogs settled these (COMMODORE_PLAN.md Phase 4d; the core README).
  */
 #include <stdint.h>
 
@@ -126,6 +123,12 @@ typedef struct Vic2 {
   /* --- The graphics sequencer (VIC-II §3.3-§3.4) */
   uint8_t gNext;      /* the g-access's data, loaded into the shift register at the XSCROLL point */
   uint16_t cNext;     /* its c-data (0 in idle state) */
+  /* The output lags the fetch (VIC2_PIXEL_DELAY): the data of the last two cycles' accesses, which the pixels
+     drawn now load (pixels 0-3 the older, 4-7 the newer) */
+  uint8_t gOld, gMid;
+  uint16_t cOld, cMid;
+  uint8_t oldUsed, midUsed; /* a fetch's byte loads the shift register once (a second XSCROLL match finds none) */
+  uint8_t gNextValid;       /* gNext comes from a g-access */
   uint8_t shift;
   uint16_t shiftC;
   uint8_t mcFlop;     /* which pixel of a multicolour pair */
@@ -140,6 +143,7 @@ typedef struct Vic2 {
   uint8_t spriteDma;      /* the sprites with DMA on, bit n = sprite n */
   uint8_t spriteActive;   /* the sprites with display on or bits still shifting: the renderer's work list */
   uint8_t phiCycle;       /* the cycle being executed (`cycle` already names the next one in the CPU's phi2) */
+  const Vic2Cycle *renderCy; /* its table entry, for the second half of its pixels */
 
   /* --- The revision (VIC-II §1.4) */
   uint8_t chip;
@@ -327,7 +331,7 @@ static inline void vic2GAccess(Vic2 *v) {
     v->vmli = (uint8_t)((v->vmli + 1) & 0x3F);
   } else {
     address = ecm ? 0x39FF : 0x3FFF;
-    v->cNext = 0;
+    v->cNext = 0; /* idle state: c-data 0 (VIC-II §3.1) */
   }
   v->gNext = vic2Fetch(address);
   v->lastPhi1 = v->gNext;
@@ -347,11 +351,37 @@ static inline void vic2CAccess(Vic2 *v) {
   if (v->vmli < 40) v->matrix[v->vmli] = c;
 }
 
-/* The X of a cycle's pixel `k`: the comparators' coordinate (Phase 3 places pixels by it) */
+/*
+ * The pixel output's delay behind the X counter (Bauer: "a delay of 12 pixels"): in a cycle starting at X the
+ * VIC outputs the pixels of X - 8 .. X - 1, the coordinate the border comparators, sprite X and XSCROLL use.
+ * So the right border's comparison for CSEL=0 (X 335) falls in cycle 56 and for CSEL=1 (X 344) in cycle 57,
+ * and a CSEL write in cycle 56 opens the side border (VIC-II §3.5); the first g-access (cycle 16, X 20) shows
+ * at X 24-31, drawn in cycles 17-18.
+ */
+#define VIC2_PIXEL_DELAY 12u
+
+/* The X of the pixel `k` a cycle starting at `x` outputs */
 static inline uint16_t vic2PixelX(const Vic2 *v, uint16_t x, unsigned k) {
-  uint16_t px = (uint16_t)(x + 4u + k);
+  uint16_t px = (uint16_t)(x + v->xWrap + 4u + k - VIC2_PIXEL_DELAY);
   if (px >= v->xWrap) px = (uint16_t)(px - v->xWrap);
   return px;
+}
+
+/* What the sequencer shows for 0 bits in `mode`, with the current c-data */
+VIC2_INLINE uint8_t vic2ZeroBitsPixel(const Vic2 *v, unsigned k, int p, uint8_t mode) {
+  const uint16_t c = v->shiftC;
+  switch (mode) {
+    case 0:
+    case 1:
+    case 3:
+      return vic2Colour(v, 0x21, k, p);
+    case 2:
+      return (uint8_t)(c & 0x0F);
+    case 4:
+      return vic2Colour(v, (uint8_t)(0x21 + ((c >> 6) & 3)), k, p);
+    default:
+      return 0;
+  }
 }
 
 /* Raises a collision's interrupt: only the first collision after the latch was zero does (VIC-II §4.3) */
@@ -424,52 +454,75 @@ VIC2_INLINE uint8_t vic2SpritePixel(Vic2 *v, uint16_t x, unsigned k, int p, uint
 }
 
 /* Eight pixels: the border unit's X comparators, the sequencer, the colour (VIC-II §3.5) */
-VIC2_INLINE void vic2RenderBody(Vic2 *v, const Vic2Cycle *cy, int p) {
-  const uint8_t csel = (uint8_t)(v->reg[0x16] & 0x08);
-  const uint8_t rsel = (uint8_t)(v->reg[0x11] & 0x08);
-  const uint16_t left = csel ? 24 : 31;
-  const uint16_t right = csel ? 344 : 335;
-  const uint16_t top = rsel ? 51 : 55;
-  const uint16_t bottom = rsel ? 251 : 247;
-  const uint8_t xscroll = (uint8_t)(v->reg[0x16] & 7);
+VIC2_INLINE void vic2RenderBody(Vic2 *v, const Vic2Cycle *cy, int p, unsigned from) {
   const uint8_t steadyMode = vic2ModeAt(v, 7);
-  uint8_t *out = v->pixels + (uint32_t)v->row * (uint32_t)(v->cyclesPerLine * 8u) + (uint32_t)(v->cycle - 1u) * 8u;
-  for (unsigned k = 0; k < 8; k++) {
+  uint8_t *out = v->pixels + (uint32_t)v->row * (uint32_t)(v->cyclesPerLine * 8u) + (uint32_t)(v->phiCycle - 1u) * 8u;
+  for (unsigned k = from; k < from + 4u; k++) {
+    /* The pixel's place in the group after a register write: pixels 4-7 of the writing cycle, 0-3 of the next */
+    const unsigned g = (k + 4u) & 7u;
+    /* $D011 and $D016 reach the border unit and the XSCROLL compare at group pixel 4 */
+    const uint8_t d011 = p && g < 4 && VIC2_WRITTEN(v, 0x11) ? v->prev[0x11] : v->reg[0x11];
+    const uint8_t d016 = p && g < 4 && VIC2_WRITTEN(v, 0x16) ? v->prev[0x16] : v->reg[0x16];
+    const uint16_t left = (d016 & 0x08) ? 24 : 31;
+    const uint16_t right = (d016 & 0x08) ? 344 : 335;
+    const uint16_t top = (d011 & 0x08) ? 51 : 55;
+    const uint16_t bottom = (d011 & 0x08) ? 251 : 247;
+    const uint8_t xscroll = (uint8_t)(d016 & 7);
     const uint16_t x = vic2PixelX(v, cy->x, k);
-    if ((x & 7) == xscroll) {
-      v->shift = v->gNext;
-      v->shiftC = v->cNext;
-      v->mcFlop = 0;
-    }
     if (x == right) v->mainBorder = 1;
     if (x == left) {
       if (v->line == bottom) v->vBorder = 1;
-      if (v->line == top && (v->reg[0x11] & 0x10)) v->vBorder = 0;
+      if (v->line == top && (d011 & 0x10)) v->vBorder = 0;
       if (!v->vBorder) v->mainBorder = 0;
+    }
+    if ((x & 7) == xscroll) {
+      /* The data fetched for these 8 pixels: X - 4 .. X + 3 of the fetch cycle's X window (VIC2_PIXEL_DELAY) */
+      /* Under the vertical border nothing loads: the sequencer runs empty on the last c-data, so an idle line
+         below an opened side border keeps the last character's 0-bit colour (border-bm-idle) */
+      if (!v->vBorder && (k < 4 ? !v->oldUsed : !v->midUsed)) {
+        v->shift = k < 4 ? v->gOld : v->gMid;
+        v->shiftC = k < 4 ? v->cOld : v->cMid;
+        if (k < 4) v->oldUsed = 1;
+        else v->midUsed = 1;
+        v->mcFlop = 0;
+      }
     }
     uint8_t mode = steadyMode;
     if (p) {
       /* The cycle after a write: the pipeline's apply points */
-      mode = vic2ModeAt(v, k);
-      if (k == 4 && VIC2_WRITTEN(v, 0x16) && (v->reg[0x16] & ~v->prev[0x16] & 0x10)) v->mcFlop = 0; /* MCM rises */
+      mode = vic2ModeAt(v, g);
+      if (g == 4 && VIC2_WRITTEN(v, 0x16) && (v->reg[0x16] & ~v->prev[0x16] & 0x10)) v->mcFlop = 0; /* MCM rises */
     }
     uint8_t foreground;
-    uint8_t pixel = vic2SequencerPixel(v, k, p, mode, &foreground);
+    uint8_t pixel = vic2SequencerPixel(v, g, p, mode, &foreground);
     if (v->vBorder) {
-      /* The vertical border flip-flop replaces the sequencer's output with the background (VIC-II §3.5) */
-      pixel = vic2Colour(v, 0x21, k, p);
+      /* The vertical border flip-flop holds the sequencer's data at 0 (VIC-II §3.5): the mode's colour for
+         0 bits, which in bitmap mode is the c-data's low nibble (black in idle state), not $D021 (the
+         testprogs' border-250) */
+      pixel = vic2ZeroBitsPixel(v, g, p, mode);
       foreground = 0;
     }
-    if (v->spriteActive) pixel = vic2SpritePixel(v, x, k, p, pixel, foreground);
-    out[k] = v->mainBorder ? vic2Colour(v, 0x20, k, p) : pixel;
+    if (v->spriteActive) pixel = vic2SpritePixel(v, x, g, p, pixel, foreground);
+    out[k] = v->mainBorder ? vic2Colour(v, 0x20, g, p) : pixel;
   }
+}
+
+/*
+ * A cycle's pixels in two halves: 0-3 while phi1 is out, 4-7 during phi2, after the CPU's access, so a write
+ * reaches pixels 4-7 of its own cycle (the testprogs' colour splits). The pipeline's checks are compiled in
+ * only while a write's group is being drawn: from pixel 4 of the writing cycle to pixel 3 of the next.
+ */
+static void vic2RenderFirstHalf(Vic2 *v) {
+  if (v->written) vic2RenderBody(v, v->renderCy, 1, 0);
+  else vic2RenderBody(v, v->renderCy, 0, 0);
   v->written = 0;
 }
 
-/* Eight pixels; the pipeline's checks are compiled in only for the cycle after a register write */
-static void vic2Render(Vic2 *v, const Vic2Cycle *cy) {
-  if (v->written) vic2RenderBody(v, cy, 1);
-  else vic2RenderBody(v, cy, 0);
+static void vic2RenderSecondHalf(Vic2 *v) {
+  if (v->written) vic2RenderBody(v, v->renderCy, 1, 4);
+  else vic2RenderBody(v, v->renderCy, 0, 4);
+  /* DEN also counts when written in phi2 of line $30's last cycle (the testprogs' den01-49-1) */
+  if (v->line == 0x30 && (v->reg[0x11] & 0x10)) v->denLatched = 1;
 }
 
 /*
@@ -604,6 +657,18 @@ static inline void vic2Phi1(Vic2 *v) {
 
   if (cy->flags & (VIC2_F_MCBASE | VIC2_F_SPRITE_DMA1 | VIC2_F_SPRITE_DMA2 | VIC2_F_SPRITE_DISPLAY)) vic2SpriteChecks(v, cy->flags);
 
+  /* --- The fetch pipeline moves on; this cycle's access fills gNext/cNext */
+  v->gOld = v->gMid;
+  v->cOld = v->cMid;
+  v->oldUsed = v->midUsed;
+  v->gMid = v->gNext;
+  v->cMid = v->cNext;
+  /* Only a g-access gives the sequencer data: after the others nothing loads, the shift register runs on
+     (empty) with the last c-data, so an opened side border shows the last character's 0-bit colour, into
+     the next line's left border (the testprogs' border-bm-idle, border-bm-ysh) */
+  v->midUsed = (uint8_t)!v->gNextValid;
+  v->gNextValid = (uint8_t)(cy->phi1 == VIC2_ACC_G);
+
   switch (cy->phi1) {
     case VIC2_ACC_G:
       vic2GAccess(v);
@@ -642,7 +707,8 @@ static inline void vic2Phi1(Vic2 *v) {
   v->baLowCycles = ba ? (uint8_t)(v->baLowCycles < 255 ? v->baLowCycles + 1 : 255) : 0;
   v->ba = ba;
 
-  vic2Render(v, cy);
+  v->renderCy = cy;
+  vic2RenderFirstHalf(v);
 
   if (cy->flags & VIC2_F_VBORDER) {
     const uint16_t top = (v->reg[0x11] & 0x08) ? 51 : 55;

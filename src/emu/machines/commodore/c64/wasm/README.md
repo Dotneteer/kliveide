@@ -36,13 +36,23 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   multicolour, priority (sprite 0 first, MxDP behind the foreground), both collision latches with their
   interrupts, also under the border. A sprite's sequencer is armed by the line fetched while its display is
   on and started by the next X match, which is why the 21st line still shows after DMA ends in cycle 16.
-- **The pixel coordinate**: each cycle renders 8 pixels labelled cycle X + 4 + k, the X the border
-  comparators, sprite X and XSCROLL use. It is Bauer's "Graph." projection: the first g-access (cycle 16,
-  X $014) shows at X 24-31. The analogue output's lag behind it (graphics 12 pixels, the border some 8
-  more) shows only in which writes a pixel sees: a write in phi2 of cycle N reaches cycle N+1's pixels at
-  the revision's apply points (C64_VIC_II.md §3.7): colours from pixel 1 (NMOS) or with the grey dot, colour
-  $F, at pixel 0 (HMOS); $D011's ECM/BMM rising at pixel 4 and falling at pixel 6 (NMOS) or whole at pixel 0
-  (HMOS); MCM at pixel 4; $D01B/$D01D at pixel 6. HMOS chips fetch with the previous cycle's $D011/$D018.
+- **The pixel output** (settled by the VICE testprogs, Phase 4d): a cycle starting at X outputs the pixels
+  of X - 8 .. X - 1, 12 pixels behind the X counter (Bauer's "delay of 12 pixels", `VIC2_PIXEL_DELAY`), in
+  the coordinate the border comparators, sprite X and XSCROLL use. So the right border's comparison falls in
+  cycle 56 (CSEL=0, X 335) or 57 (CSEL=1, X 344), and the left in 17 or 18, as the side-border tricks
+  need; the first g-access (cycle 16, X 20) shows at X 24-31. Pixels 0-3 are output in phi1 and 4-7 in
+  phi2, after the CPU's access, so a register write reaches the group of 8 pixels from pixel 4 of its own
+  cycle to pixel 3 of the next (the colour and sprite splits). In that group (C64_VIC_II.md §3.7): colours
+  from group pixel 1 (NMOS) or with the grey dot, colour $F, at 0 (HMOS); $D011's ECM/BMM rising at 4 and
+  falling at 6 (NMOS) or whole at 0 (HMOS); MCM, XSCROLL, CSEL, RSEL and DEN at 4; $D01B/$D01D at 6. HMOS
+  chips fetch with the previous cycle's $D011/$D018.
+- **The graphics sequencer's loads** (Phase 4d): a g-access's byte and c-data reach the shift register
+  through a two-cycle pipeline and load at the XSCROLL match in their 8-pixel window, once (a second match
+  after an XSCROLL write finds nothing); cycles without a g-access give nothing to load, so the shift
+  register runs on, empty, with the last c-data (an opened side border shows the last character's 0-bit
+  colour, into the next line's left border). Under the vertical border nothing loads, and the sequencer
+  shows its 0 bits (in bitmap mode the c-data's low nibble, not $D021). The border comparators act before
+  the load in each pixel. DEN is latched for line $30's badlines also when written in phi2 of its last cycle.
 - **The AEC prefetch**: a c-access in the first three cycles after BA fell reads $FF with the CPU data
   bus's low nibble as its colour (the FLI bug); a phi2 s-access there reads the CPU's bus byte. The CPU's
   bus is the byte it reads (RDY-held reads still happen) or writes.
@@ -66,9 +76,30 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
 
 ## Speed
 
-About 19x real time on PAL at the READY prompt (one thread, Node, an Apple-silicon Mac; 2026-11-29). The
-register-write pipeline costs nothing in cycles without a write: the render body is compiled twice, and
-only the cycle after a VIC write runs the version with the apply points.
+About 17x real time on PAL at the READY prompt (one thread, Node, an Apple-silicon Mac; 2026-11-29; 19x
+before the pixels were drawn in two halves). The register-write pipeline costs nothing without a write:
+the render body is compiled twice, and only a write's group runs the version with the apply points.
+
+## VICE testprogs (Phase 4d)
+
+`npm run cbm-tests:fetch -- vice` fetches VICE's testprogs (`VICII/`, the testbench's x64sc test list and
+results) into `.local/commodore/vice-testprogs/`; `test/harness/c64/viceTestprogs.ts` runs an entry as the
+testbench does (the debug cartridge at $D7FF, `c64SetDebugCart`/`c64RunUntilExit`; screenshots compared
+with the reference through VICE's pepto palettes), and
+`npx tsx --tsconfig build/tsconfig.node.json test/harness/c64/runViceTestprogs.ts [VICII/] [filter]` writes a
+report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pinned by the slow-tier
+`test/c64-hw/vice-testprogs.test.ts`; it only grows.
+
+| 2026-11-29 | entries | pass | fail | no reference | skipped (interactive, analyzer, images) |
+|---|---|---|---|---|---|
+| Klive | 361 | 111 | 178 | 27 | 45 |
+| x64sc r45942 (the target) | 361 | 243 | 45 errors | 27 | |
+
+What is open: the NTSC chips' timing (the NTSC builds of the tests run 2-3 cycles early on 65-cycle lines,
+so the raster interrupt or $D012 timing there differs), sprite DMA and display edge cases (spriteenable,
+spritecrunch, spritex, the remaining spritesplit), DMA delay and VSP (dmadelay), the colour fetch bug, the
+video modes' transitions (videomode), and the light-pen triggers. VICE 3.9 is installed on the author's Mac
+as the oracle (C64.md §9) but does not start from the sandboxed shell the work ran in.
 
 ## Constants (C64.md §10)
 
@@ -90,12 +121,11 @@ only the cycle after a VIC write runs the version with the apply points.
 | Colour, mode and sprite-latch apply points | as above | VICE's model as recorded in C64_VIC_II.md §1.4, §3.7 (Q6) |
 | Clocks | PAL 985,249 Hz, NTSC 1,022,727 Hz, PAL-N 1,023,445 Hz | C64_VIC_II.md §1.2 (Q8) |
 
-## Not yet modelled (Phase 4c-5)
+## Not yet modelled (Phase 4d-5)
 
-In the VIC-II: the sprite multicolour flip-flop's update pixel (7 NMOS, 6 HMOS: the pair simply follows the
-shift here), the 6569's "fetch magic" when BMM switches to the character ROM, the C128's VIC-IIe, and the
-pixel-exact points the VICE testprogs will settle (slice 4d), among them where a sprite fetched left of its
-X starts showing in its Y line (it follows the s-accesses here; Bauer gives X $164). Then the CIAs' exact timer pipeline, old/new interrupt delays and serial
+In the VIC-II: what the testprogs still fail (above), the sprite multicolour flip-flop's update pixel (7
+NMOS, 6 HMOS: the pair simply follows the shift here), the 6569's "fetch magic" when BMM switches to the
+character ROM, the C128's VIC-IIe. Then the CIAs' exact timer pipeline, old/new interrupt delays and serial
 register, the SID (its registers are stored; reads return an idle SID's values), joysticks, paddles,
 NTSC timing in the host. The ROMs are uploaded by the host into `c64BasicPtr()`, `c64KernalPtr()`,
 `c64ChargenPtr()`.

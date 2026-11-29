@@ -81,8 +81,8 @@ describe("The VIC-II (PAL 6569)", () => {
     const c64 = createC64Session().bootToBasic().runFrames(1);
     const { width, pixels } = c64.frame();
     const at = (x: number, y: number) => pixels[y * width + x];
-    // --- Frame-buffer column of X: cycle 1 renders X $198-$19F; X wraps at $1F8 (cycle 13)
-    const column = (x: number) => (x >= 0x198 ? x - 0x198 : x + (0x1f8 - 0x198));
+    // --- Frame-buffer column of X: cycle 1 outputs X $18C-$193 (12 pixels behind its X); X wraps at $1F8
+    const column = (x: number) => (x >= 0x18c ? x - 0x18c : x + (0x1f8 - 0x18c));
     expect(at(column(0), 100)).toBe(14); // --- the left border: light blue
     expect(at(column(23), 100)).toBe(14);
     expect(at(column(24), 100)).toBe(6); // --- the window: blue background

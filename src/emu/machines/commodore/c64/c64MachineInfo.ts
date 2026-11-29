@@ -16,12 +16,12 @@ export const C64_PAL_FRAME_CYCLES = C64_PAL_CYCLES_PER_LINE * C64_PAL_LINES;
 /**
  * The TV window cut from the core's frame buffer (every cycle of every line, 504 x 312 on PAL): 384 x 272,
  * the 320 x 200 display window with 32 pixels of border left and right and lines 16-287 (VICE's "normal"
- * window, C64_VIC_II.md §1.3, a display choice). Buffer column 0 is X $198; X $1F0 (8 pixels left of the
- * window's X 24 minus 32) is column 88.
+ * window, C64_VIC_II.md §1.3, a display choice). Buffer column 0 is X $18C (cycle 1 outputs the pixels 12
+ * behind its X, `vic2.c` VIC2_PIXEL_DELAY); X $1F0 (the window's X 24 minus 32) is column 100.
  */
 export const C64_SCREEN_WIDTH = 384;
 export const C64_SCREEN_HEIGHT = 272;
-export const C64_SCREEN_FIRST_COLUMN = 88;
+export const C64_SCREEN_FIRST_COLUMN = 100;
 export const C64_SCREEN_FIRST_LINE = 16;
 
 /**

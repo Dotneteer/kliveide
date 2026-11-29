@@ -182,10 +182,11 @@ export class C64Session {
 
   /**
    * The frame-buffer pixel at X (the VIC's X coordinate, as the border comparators and sprite X use it) on
-   * raster line `line`. PAL only: cycle 1 renders X $198-$19F and X wraps at $1F8 (VIC-II §2.8).
+   * raster line `line`. PAL only: cycle 1 (X $194) outputs X $18C-$193, 12 pixels behind (`vic2.c`,
+   * VIC2_PIXEL_DELAY), and X wraps at $1F8 (VIC-II §2.8).
    */
   pixelAt(x: number, line: number, frame = this.frame()): number {
-    const column = x >= 0x198 ? x - 0x198 : x + (0x1f8 - 0x198);
+    const column = x >= 0x18c ? x - 0x18c : x + (0x1f8 - 0x18c);
     return frame.pixels[line * frame.width + column];
   }
 
@@ -233,6 +234,39 @@ export class C64Session {
   cyclePixels(line: number, cycle: number, frame = this.frame()): number[] {
     const at = line * frame.width + (cycle - 1) * 8;
     return [...frame.pixels.slice(at, at + 8)];
+  }
+
+  /**
+   * Autostarts a PRG as VICE's inject mode does: at the READY prompt, the file goes into RAM at its load
+   * address, BASIC's pointers ($2D-$32: variables, arrays, end of storage) move to its end, and "RUN" with
+   * RETURN goes into the keyboard buffer ($0277, count $C6). Call it after `bootToBasic`.
+   */
+  autostartPrg(prg: Uint8Array): this {
+    const load = prg[0] | (prg[1] << 8);
+    const end = load + prg.length - 2;
+    this.ram.set(prg.subarray(2), load);
+    for (const pointer of [0x2d, 0x2f, 0x31, 0xae]) {
+      this.ram[pointer] = end & 0xff;
+      this.ram[pointer + 1] = end >> 8;
+    }
+    const run = [0x52, 0x55, 0x4e, 0x0d]; // --- PETSCII "RUN" and RETURN
+    this.ram.set(run, 0x0277);
+    this.ram[0xc6] = run.length;
+    return this;
+  }
+
+  /**
+   * The X of the frame buffer's columns: column c shows the pixel at VIC X `columnX()[c]`; a cycle starting
+   * at X outputs X - 8 .. X - 1 (`vic2.c`, VIC2_PIXEL_DELAY; VIC-II §2.8)
+   */
+  columnX(): number[] {
+    const columns: number[] = [];
+    const wrap = this.x.c64GetXWrap();
+    const cycles = this.x.c64GetScreenWidth() / 8;
+    for (let cycle = 1; cycle <= cycles; cycle++) {
+      for (let k = 0; k < 8; k++) columns.push((this.x.c64GetCycleX(cycle) + wrap - 8 + k) % wrap);
+    }
+    return columns;
   }
 
   /** The VIC's line buffer: the c-accesses' character (bits 0-7) and colour (bits 8-11) */

@@ -173,6 +173,9 @@ export const E2E_SLOW_TESTS: string[] = [
   // --- Harte's full 6502 set: 2.56 million cases, fetched by `npm run cbm-tests:fetch` (skipped without
   // --- it); the committed sample stays fast in `harte-sample.test.ts`
   "test/m6502-hw/harte-full.test.ts",
+  // --- VICE's testbench programs on the C64: the VIC-II pass list (fetched by `npm run cbm-tests:fetch --
+  // --- vice`, skipped without it; COMMODORE_PLAN.md Phase 4d)
+  "test/c64-hw/vice-testprogs.test.ts",
   // --- NextZXOS saving every layer from NextBASIC (45 s; `dev/plans/SCREEN_FILE_VIEWERS_PLAN.md` §8)
   "test/zxnext-hw/sd/nextzxos-save-layer.test.ts",
   // --- The ZX Spectrum timing test kit: the community's test programs on the cores
