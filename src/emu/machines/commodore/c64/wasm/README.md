@@ -120,7 +120,7 @@ report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pi
 
 | 2026-11-29 | entries | pass | fail | no reference | skipped (interactive, analyzer, images) |
 |---|---|---|---|---|---|
-| Klive | 361 | 141 | 148 | 27 | 45 |
+| Klive | 361 | 183 | 106 | 27 | 45 |
 | x64sc r45942 (the target) | 361 | 243 | 45 errors | 27 | |
 
 | `CIA/`, 2026-11-29 | entries | pass | fail | skipped |
@@ -143,17 +143,18 @@ cia-timer, pb6pb7, and timer_test1_new: there the 6526A's NMI is taken one instr
 old chip's, here on the same one.
 
 The driver picks the chip as x64sc's testbench does: `-pal`/`-ntsc` give the 6569/6567R8 (compared with
-the plain reference), `vicii-new` the 8565/8562 (compared with `<program>-8565.png`/`-8562.png`).
+the plain reference), `vicii-new` the 8565/8562 (compared with `<program>-8565.png`/`-8562.png`). The
+alignment follows the reference's size (272 lines PAL, 247 NTSC), not its palette: some NTSC references use
+the PAL palette, and aligning them as PAL put 42 correct NTSC pictures 12 lines off.
 
-What is open: **104 entries x64sc passes and Klive does not** (dmadelay 24, dentest 18, spriteenable 13,
-videomode 9, spritesplit 7, colorfetchbug 5, spritecrunch 5, spritex 4, and 19 in smaller groups). Most
-of them synchronise on the CIA timers. The CIA pipeline above (above all the three-cycle pause of a force
-load into a running timer) took the count from 129 to 141, and spritecrunch2's $D017 clears from cycle 18
-to the crunch cycle; what is left of the CIA's timing is listed with the `CIA/` results.
-Then the NTSC chips' timing (the NTSC builds of the tests run 2-3 cycles early on 65-cycle lines,
-so the raster interrupt or $D012 timing there differs), sprite DMA and display edge cases (spriteenable,
-spritecrunch, spritex, the remaining spritesplit), DMA delay and VSP (dmadelay), the colour fetch bug, the
-video modes' transitions (videomode), and the light-pen triggers. VICE 3.9 is installed on the author's Mac
+What is open: **63 entries x64sc passes and Klive does not** (spriteenable 9, videomode 8, spritesplit 7,
+dmadelay 6, colorfetchbug 5, dentest 5, spritecrunch 5, spritex 4, and 14 in smaller groups). The CIA
+pipeline above (above all the three-cycle pause of a force load into a running timer) took the count from
+129 to 141, and spritecrunch2's $D017 clears from cycle 18 to the crunch cycle; the reference alignment
+above took it to 183 (the NTSC builds that looked 2-3 cycles early were compared 12 lines off). Open:
+sprite DMA and display edge cases (spriteenable, spritecrunch, spritex, the remaining spritesplit), DMA
+delay and VSP (dmadelay), the colour fetch bug, the video modes' transitions (videomode), and the light-pen
+triggers. VICE 3.9 is installed on the author's Mac
 as the oracle (C64.md §9) but does not start from the sandboxed shell the work ran in.
 
 ## Constants (C64.md §10)

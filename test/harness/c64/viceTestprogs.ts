@@ -16,9 +16,10 @@ import { createC64Session, VIC2_CHIPS } from "./session";
  *     limit is a timeout;
  *   - a "screenshot" test is judged by its screen when it writes $D7FF ($00 or $FF): the reference
  *     `references/<program>.png` must match pixel for pixel. Both pictures are aligned on the top-left
- *     character's first pixel, at (32, 35) in a PAL reference and (32, 23) in an NTSC one; here that is VIC
- *     X 24 on raster line 51. The reference is mapped back to colour indices through the palettes VICE's
- *     comparison knows (pepto PAL, pepto NTSC/Sony), so Klive's own palette does not matter;
+ *     character's first pixel, at (32, 35) in a PAL reference (272 lines high) and (32, 23) in an NTSC one (247
+ *     lines; told by the size, since some NTSC references use the PAL palette); here that is VIC X 24 on
+ *     raster line 51. The reference is mapped back to colour indices through the palettes VICE's comparison
+ *     knows (pepto PAL, pepto NTSC/Sony), so Klive's own palette does not matter;
  *   - the chip: x64sc's `-pal`/`-ntsc` give the 6569/6567R8 (x64sc passes those runs against the plain
  *     references, which show no grey dots); `vicii-new` asks for the 8565/8562 and is compared with
  *     `references/<program>-8565.png` (`-8562.png`) where there is one; `vicii-ntscold` is the 6567R56A,
@@ -124,7 +125,10 @@ async function readReference(file: string): Promise<Reference | string> {
       if (index === undefined) ok = false;
       else indices[i] = index;
     }
-    if (ok) return { width: info.width, height: info.height, indices, topLeftY };
+    // --- The alignment follows the screenshot's size, not its palette: VICE's NTSC screenshots are 247 lines
+    // --- high (top-left character at Y 23) and some use the PAL palette; PAL screenshots are 272 (Y 35)
+    const alignedY = info.height === 247 ? 23 : info.height === 272 ? 35 : topLeftY;
+    if (ok) return { width: info.width, height: info.height, indices, topLeftY: alignedY };
   }
   return "the reference uses a palette the comparison does not know";
 }
