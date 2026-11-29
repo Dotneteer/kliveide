@@ -4,6 +4,7 @@ CIA/CIA-AcountsB/cia-b-counts-a.prg [vicii-pal]
 CIA/CIA-AcountsB/cia-b-counts-a_ntsc.prg [vicii-ntsc]
 CIA/ciavarious/cia1.prg
 CIA/ciavarious/cia14.prg
+CIA/ciavarious/cia15.prg
 CIA/ciavarious/cia7.prg
 CIA/dd0drw/dd0drw.prg
 CIA/irqdelay/irqdelay-cia1-4-new.prg [cia-new]
@@ -94,14 +95,31 @@ CIA/timerbasics/test_new.prg [cia-new]
 CIA/timerbasics/timer.prg [cia-old]
 CIA/timerbasics/timer_new.prg [cia-new]
 CIA/timerbasics/timer_test1.prg [cia-old]
+CIA/tod/0alarm.prg
+CIA/tod/1alarm.prg
+CIA/tod/4tod.prg
+CIA/tod/4todcia1.prg
+CIA/tod/5tod.prg
+CIA/tod/6tod.prg
 CIA/tod/alarm-cond.prg
 CIA/tod/alarm-cond2.prg
 CIA/tod/alarm.prg
+CIA/tod/ampmtest.prg
+CIA/tod/fix-hour.prg
+CIA/tod/fix-min.prg
+CIA/tod/fix-sec.prg
+CIA/tod/fix-tsec.prg
 CIA/tod/frogger.prg
+CIA/tod/hammerfist0.prg
+CIA/tod/hammerfist1.prg
+CIA/tod/hour-test.prg
 CIA/tod/hzsync0.prg [vicii-pal]
+CIA/tod/hzsync1.prg [vicii-pal]
 CIA/tod/hzsync2.prg [vicii-pal]
+CIA/tod/hzsync3.prg [vicii-pal]
 CIA/tod/hzsync4.prg [vicii-pal]
 CIA/tod/hzsync5.prg [vicii-pal]
+CIA/tod/powerup.prg
 CIA/tod/read-latch.prg [vicii-pal]
 CIA/tod/stability-ntsc.prg [vicii-ntsc]
 CIA/tod/stability.prg [vicii-pal]

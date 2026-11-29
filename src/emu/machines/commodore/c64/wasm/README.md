@@ -74,13 +74,20 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   The frame buffer holds one colour index per pixel for every cycle of every line (504 x 312 on PAL); the
   host crops the TV window and maps the palette.
 - **CIA**: ports with DDRs, both timers (phi2, TA underflows; CNT never edges), one-shot, force load, the
-  ICR, the TOD clock fed by a 50 Hz power line. The old 6526 and the new 6526A (`c64SetCiaModel`; the
+  ICR, the TOD clock fed by a 50 Hz power line. TOD (CIA/tod's readme and tests): its digits are binary
+  counters that carry by comparing values (a digit at 9 carries, any other value counts on within its bits,
+  $59 carries seconds and minutes on, hours go 11 -> 12 flipping AM/PM and 12 -> 1), writing 12 to the
+  hours flips AM/PM, the clock does not run after a reset until tenths is written, only a restart of a
+  stopped clock resets the 50/60 Hz divider, the divider is compared only on a power-line tick (and wraps
+  at 6), and the alarm comparator compares all the time, so a write that makes the time equal to the alarm
+  raises the flag. The old 6526 and the new 6526A (`c64SetCiaModel`; the
   machine defaults to the old): the flag shows in the ICR at once, the new chip asserts /IRQ and bit 7 in
   the same cycle, the old one in the next (a read between them gets $01). The CPU sees a CIA's /IRQ or
   /NMI one cycle after the chip drives it (`c64Cia1Line`/`c64Cia2Line`; the CIA/irqdelay tests, which
   tell the chips apart by whether the IRQ lands before or after one INC). A counter never reads 0: from 1
-  it shows the latch at once and holds it for the underflow cycle (period latch + 1); timer B still shows
-  0 for a count (showing the latch there loses ciavarious/cia7). Both timers share one run/stop pipeline:
+  it shows the latch at once and holds it for the underflow cycle (period latch + 1), on both timers when
+  they count phi2; timer B counting A's underflows still shows 0 for a count (showing the latch there loses
+  ciavarious/cia7). Both timers share one run/stop pipeline:
   a start counts from the second cycle after its write, a stop lets two more counts through (the second
   only decrements: it neither reloads nor underflows), a force load wins over those counts, and a force
   load into a running timer pauses it for three cycles (best of 1-4; spritecrunch2 and other raster syncs
@@ -118,15 +125,18 @@ report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pi
 
 | `CIA/`, 2026-11-29 | entries | pass | fail | skipped |
 |---|---|---|---|---|
-| Klive | 192 | 106 (`cia-testprogs-pass.txt`) | 82 | 4 |
+| Klive | 192 | 124 (`cia-testprogs-pass.txt`) | 64 | 4 |
 | x64sc r45942 | 192 | 142 | | |
 
 The CIA tests run on the model their `cia-old`/`cia-new` option names (the old without one). 14 of irqdelay's 16
 entries pass: they needed the one-cycle line delay above and a 6502 fix (an NMI edge in a same-page
 taken branch's last cycle was shifted out and lost: dd0drw); irqdelay-cia1 and its one-shot variant
-(timer latch 255) do not. Open there (82 failures): the 4485 batch of old CIAs (24 shiftregister entries,
-most of which x64sc is expected to fail too), TOD (tod, 18), ciavarious (Andre Fachat's timer, flag and
-PB6/PB7 tests, 17), 9 more of shiftregister (cia-sdr-icr's test2 variant, which reads the ICR after the
+(timer latch 255) do not. Open there (64 failures): the 4485 batch of old CIAs (24 shiftregister entries,
+most of which x64sc is expected to fail too), ciavarious (Andre Fachat's timer, flag and PB6/PB7 tests,
+16: cia2's test 12 reads timer A one count lower than the real chip after `STA #$11` from stopped, while
+cia3's tests 8-11 see its underflow flag one read later, which points at state a subtest leaves for the
+next), TOD (hzsync6 only, which VICE marks not 100% stable: 7 failed passes where 5 are allowed, the phase
+of the power line against the frames deciding), 9 more of shiftregister (cia-sdr-icr's test2 variant, which reads the ICR after the
 stop that also turns the register to input: its first sample after each latch change differs; cia-sdr-load,
 -init and -delay; cia-icr-test2), Timer B counting Timer A (CIA-AcountsB, 4), reload0, dd0dtest,
 cia-timer, pb6pb7, and timer_test1_new: there the 6526A's NMI is taken one instruction earlier than the

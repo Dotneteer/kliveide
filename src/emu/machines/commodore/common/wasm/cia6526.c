@@ -90,6 +90,7 @@ typedef struct Cia6526 {
   uint8_t todLatched; /* reading hours froze the read-out until tenths is read */
   uint8_t todStopped; /* writing hours stopped the clock until tenths is written */
   uint8_t todTicks;   /* power-line ticks towards the next tenth */
+  uint8_t todMatch;   /* the time equals the alarm: the flag rises when it becomes equal */
 
   /* --- The serial shift register (C64 §3.5), output mode (CRA bit 6): a written byte waits in the SDR
          until a timer A underflow loads it; that and each later underflow toggle CNT, every second one
@@ -114,7 +115,8 @@ static void cia6526Reset(Cia6526 *c) {
   c->pbIn = 0xFF;
   c->a.counter = c->a.latch = 0xFFFF;
   c->b.counter = c->b.latch = 0xFFFF;
-  c->tod[3] = 0x01; /* 1:00:00.0 AM after reset (C64 §3.4) */
+  c->tod[3] = 0x01;   /* 1:00:00.0 AM after reset (C64 §3.4) */
+  c->todStopped = 1;  /* and not running until tenths is written (CIA/tod's powerup) */
 }
 
 /* The port levels: an output bit drives its latch, an input bit floats high (the pull-ups), and an
@@ -136,38 +138,57 @@ static inline void cia6526Raise(Cia6526 *c, uint8_t flag) {
   else c->irqDelay = 1;
 }
 
-static inline uint8_t ciaBcdInc(uint8_t v) {
-  v++;
-  if ((v & 0x0F) > 9) v = (uint8_t)((v & 0xF0) + 0x10);
-  return v;
+/*
+ * The clock's digits are binary counters that carry by comparing values (CIA/tod's readme and fix-* tests):
+ * a digit at 9 goes to 0 and carries, any other value counts on within its bits (so an invalid 4-bit digit
+ * wraps from 15 to 0 without a carry); seconds and minutes carry on from $59; hours go 11 -> 12 (flipping
+ * AM/PM), 12 -> 1, and their low digit carries at 9 only below 10.
+ */
+static inline uint8_t ciaTodSixty(uint8_t v, uint8_t *carry) {
+  const uint8_t low = (uint8_t)(v & 0x0F), high = (uint8_t)((v >> 4) & 0x07);
+  *carry = (uint8_t)(v == 0x59);
+  if (*carry) return 0;
+  if (low != 9) return (uint8_t)((high << 4) | ((low + 1) & 0x0F));
+  return (uint8_t)(((high + 1) & 0x07) << 4);
 }
 
-/* One power-line tick (50 or 60 Hz, the machine's mains frequency) for the time-of-day clock */
+static inline uint8_t ciaTodHour(uint8_t v) {
+  const uint8_t pm = (uint8_t)(v & 0x80), hour = (uint8_t)(v & 0x1F);
+  if (hour == 0x11) return (uint8_t)((pm ^ 0x80) | 0x12);
+  if (hour == 0x12) return (uint8_t)(pm | 0x01);
+  if (hour == 0x09) return (uint8_t)(pm | 0x10);
+  return (uint8_t)(pm | (hour & 0x10) | (((hour & 0x0F) + 1) & 0x0F));
+}
+
+/* The alarm comparator compares all the time: the flag rises when the time becomes equal to the alarm, by a
+   tick or by a write to either (powerup: setting 0:00:00.0 meets the power-up alarm) */
+static inline void ciaTodCompare(Cia6526 *c) {
+  const uint8_t match = (uint8_t)(c->tod[0] == c->alarm[0] && c->tod[1] == c->alarm[1] && c->tod[2] == c->alarm[2] &&
+                                  c->tod[3] == c->alarm[3]);
+  if (match && !c->todMatch) cia6526Raise(c, CIA_ICR_ALARM);
+  c->todMatch = match;
+}
+
+/*
+ * One power-line tick (50 or 60 Hz, the machine's mains frequency): the divider counts to 5 (CRA bit 7) or
+ * 6 and is compared only on a tick, so switching to 50 Hz with the divider at 5 lets it run on to 6, where
+ * it wraps to 0 (hzsync6)
+ */
 static void cia6526TodTick(Cia6526 *c) {
   if (c->todStopped) return;
   const uint8_t divider = (c->a.cr & CIA_CRA_TOD50) ? 5u : 6u;
-  if (++c->todTicks < divider) return;
+  ++c->todTicks;
+  if (c->todTicks != divider) {
+    if (c->todTicks >= 6) c->todTicks = 0;
+    return;
+  }
   c->todTicks = 0;
-  c->tod[0] = (uint8_t)((c->tod[0] + 1) & 0x0F);
-  if (c->tod[0] > 9) {
-    c->tod[0] = 0;
-    c->tod[1] = ciaBcdInc(c->tod[1]);
-    if (c->tod[1] >= 0x60) {
-      c->tod[1] = 0;
-      c->tod[2] = ciaBcdInc(c->tod[2]);
-      if (c->tod[2] >= 0x60) {
-        c->tod[2] = 0;
-        uint8_t pm = c->tod[3] & 0x80;
-        uint8_t hour = (uint8_t)(c->tod[3] & 0x1F);
-        if (hour == 0x11) pm ^= 0x80; /* 11 -> 12 flips AM/PM */
-        hour = hour == 0x12 ? 0x01 : ciaBcdInc(hour);
-        c->tod[3] = (uint8_t)(pm | hour);
-      }
-    }
-  }
-  if (c->tod[0] == c->alarm[0] && c->tod[1] == c->alarm[1] && c->tod[2] == c->alarm[2] && c->tod[3] == c->alarm[3]) {
-    cia6526Raise(c, CIA_ICR_ALARM);
-  }
+  uint8_t carry = c->tod[0] == 9;
+  c->tod[0] = carry ? 0 : (uint8_t)((c->tod[0] + 1) & 0x0F);
+  if (carry) c->tod[1] = ciaTodSixty(c->tod[1], &carry);
+  if (carry) c->tod[2] = ciaTodSixty(c->tod[2], &carry);
+  if (carry) c->tod[3] = ciaTodHour(c->tod[3]);
+  ciaTodCompare(c);
 }
 
 /* The internal level's events after an underflow: set 4 and 6 cycles on (only 6 for the byte's last), the
@@ -221,9 +242,10 @@ static inline void ciaSdrLevelTick(Cia6526 *c) {
 }
 
 /*
- * A timer's count pulse in one phi2 cycle, through the run/stop pipeline; 1 = it underflowed. Timer A,
- * reaching 0, shows the latch at once and holds it for the underflow cycle (period latch + 1; timerbasics
- * never reads 0); timer B still shows 0 for a count (the older model, which CIA-AcountsB measures).
+ * A timer's count pulse in one phi2 cycle, through the run/stop pipeline; 1 = it underflowed. Counting
+ * phi2, a timer reaching 0 shows the latch at once and holds it for the underflow cycle (period latch + 1;
+ * timerbasics and ciavarious never read 0); timer B counting A's underflows still shows 0 for a count
+ * (showing the latch there loses ciavarious/cia7).
  */
 static inline uint8_t ciaTimerTick(CiaTimer *t, uint8_t pulse, uint8_t showsLatch) {
   const uint8_t stopCount = t->stopCounts;
@@ -307,7 +329,7 @@ static inline void cia6526Tick(Cia6526 *c) {
   /* --- CRB bits 5-6: phi2, CNT (never on a C64), TA underflows, TA underflows while CNT is high (always) */
   const uint8_t source = (uint8_t)((c->b.cr >> 5) & 3u);
   const uint8_t pulse = source == 0 ? 1u : source == 1 ? 0u : c->taUnderflowed;
-  if (ciaTimerTick(&c->b, pulse, 0)) cia6526Raise(c, CIA_ICR_TB);
+  if (ciaTimerTick(&c->b, pulse, source == 0)) cia6526Raise(c, CIA_ICR_TB);
 }
 
 static uint8_t cia6526Read(Cia6526 *c, uint8_t reg) {
@@ -365,14 +387,19 @@ static void cia6526Write(Cia6526 *c, uint8_t reg, uint8_t v) {
       if (c->b.cr & CIA_CRB_ALARM) {
         c->alarm[i] = value;
       } else {
-        /* Writing hours stops the clock; writing tenths starts it again (C64 §3.4) */
-        if (i == 3) c->todStopped = 1;
-        if (i == 0) {
+        /* Writing hours stops the clock; writing tenths starts it again (C64 §3.4) and, only when it
+           was stopped, resets the power-line divider (hzsync0, hzsync1). Writing 12 flips AM/PM. */
+        if (i == 3) {
+          c->todStopped = 1;
+          if ((value & 0x1F) == 0x12) value ^= 0x80;
+        }
+        if (i == 0 && c->todStopped) {
           c->todStopped = 0;
           c->todTicks = 0;
         }
         c->tod[i] = value;
       }
+      ciaTodCompare(c);
       break;
     }
     case 0xC:

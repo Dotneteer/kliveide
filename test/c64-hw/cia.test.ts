@@ -6,7 +6,7 @@ import { program, stores } from "../harness/c64/testRom";
 /*
  * The CIAs' skeleton (`dev/plans/commodore/C64.md` §5; C64_SYSTEM.md §3-§4): timers, the interrupt control
  * register, the time-of-day clock and the keyboard matrix on CIA1's ports. Run on Klive's test ROM; the
- * exact start/stop pipeline and the old/new interrupt delays are Phase 5's.
+ * cycle timing is the one fitted to VICE's CIA/ testprogs (the core README).
  */
 
 /*
@@ -180,6 +180,43 @@ describe("CIA1's interrupt delay", () => {
 });
 
 describe("CIA1's time-of-day clock", () => {
+  // --- TOD at 50 Hz, then the time (hours first, tenths last); 5 power-line ticks a tenth
+  const setTime = (hours: number, minutes: number, seconds: number, tenths: number) =>
+    createTestRomSession(
+      program(...stores([0xdc0e, 0x80], [0xdc0b, hours], [0xdc0a, minutes], [0xdc09, seconds], [0xdc08, tenths]))
+    );
+  const tenth = () => Math.ceil((985_249 / 50) * 5);
+
+  it("does not run after a reset until tenths is written (CIA/tod's powerup)", () => {
+    const c64 = createTestRomSession(program());
+    c64.runCycles(3 * tenth());
+    expect([c64.x.c64Peek(0xdc0b), c64.x.c64Peek(0xdc0a), c64.x.c64Peek(0xdc09), c64.x.c64Peek(0xdc08)]).toEqual([1, 0, 0, 0]);
+  });
+
+  it("counts an invalid tenths digit on to 15, then wraps without a carry (fix-tsec)", () => {
+    const c64 = setTime(0x01, 0x00, 0x01, 0x0e);
+    c64.runCycles(200);
+    const seen: number[] = [];
+    for (let i = 0; i < 3 * tenth() && seen.length < 2; i++) {
+      const before = c64.x.c64Peek(0xdc08);
+      c64.runCycles(1);
+      if (c64.x.c64Peek(0xdc08) !== before) seen.push((c64.x.c64Peek(0xdc09) << 8) | c64.x.c64Peek(0xdc08));
+    }
+    expect(seen.map(v => v.toString(16))).toEqual(["10f", "100"]);
+  });
+
+  it("flips AM/PM when 12 is written to the hours", () => {
+    const c64 = setTime(0x12, 0x00, 0x00, 0x00);
+    c64.runCycles(200);
+    expect(c64.x.c64Peek(0xdc0b)).toBe(0x92);
+  });
+
+  it("raises the alarm when a write makes the time equal to it (the power-up alarm is 0:00:00.0)", () => {
+    const c64 = setTime(0x00, 0x00, 0x00, 0x00);
+    c64.runCycles(200);
+    expect(c64.x.c64Peek(0xdc0d) & 0x04).toBe(0x04);
+  });
+
   it("counts tenths from the 50 Hz power line", () => {
     // --- LDA #$80; STA $DC0E (TOD at 50 Hz); LDA #0; STA $DC0B; STA $DC0A; STA $DC09; STA $DC08; JMP *
     const c64 = createTestRomSession([
