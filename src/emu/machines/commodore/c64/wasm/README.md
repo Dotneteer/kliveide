@@ -85,9 +85,13 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   byte while the CPU, held by RDY, reads an opcode from RAM). The CPU's bus, which the colour nibble sees, is
   the byte it reads (RDY-held reads still happen) or writes.
 - **The light pen**: LP is CIA1's PB4 (the CIA, a key on that line) with the light-pen input
-  (`c64SetLightPen`; port 1's fire button joins in Phase 5). A falling edge latches (X at the end of the
-  trigger cycle) / 2 into $D013 and the line into $D014, once a frame; the latch re-arms in cycle 2 of
-  line 0 and triggers again there while LP is held low. The old chips raise the IRQ only for that re-trigger.
+  (`c64SetLightPen`; port 1's fire button joins in Phase 5). A falling edge is latched in the next cycle,
+  once a frame: that cycle's X / 2 into $D013 (one less on the HMOS chips) and its line into $D014, so the
+  6567R8's repeated X $184 shows one trigger early and an edge in cycle 63 of line 310 latches line 311. The
+  frame's last line takes an edge only in its first cycle. The latch re-arms in cycle 2 of line 0 and
+  triggers again there while LP is held low, with a fixed X ($D1 with 63-cycle lines, $D5 otherwise, on
+  NMOS and HMOS alike). The old chips raise the IRQ only for that re-trigger (lp-trigger, split-tests/
+  lightpen, whose dumps match on all five chips Klive has).
 - **The palette stage** is the host's (`../c64Palette.ts`, D15): the core emits colour indices; the machine
   maps them with Pepto's 2017 model for the chip's luma set (`c64GetVicOldLuma`: five levels on the first
   revisions, nine on the later ones), which reproduces the model's published default colours exactly. With
@@ -149,7 +153,7 @@ report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pi
 
 | 2026-11-29 | entries | pass | fail | no reference | skipped (interactive, analyzer, images) |
 |---|---|---|---|---|---|
-| Klive | 361 | 229 | 60 | 27 | 45 |
+| Klive | 361 | 231 | 58 | 27 | 45 |
 | x64sc r45942 (the target) | 361 | 243 | 45 errors | 27 | |
 
 | `CIA/`, 2026-11-29 | entries | pass | fail | skipped |
@@ -172,9 +176,9 @@ the plain reference), `vicii-new` the 8565/8562 (compared with `<program>-8565.p
 alignment follows the reference's size (272 lines PAL, 247 NTSC), not its palette: some NTSC references use
 the PAL palette, and aligning them as PAL put 42 correct NTSC pictures 12 lines off.
 
-What is open: **17 entries x64sc passes and Klive does not** (videomode 8, whose references the readme calls
+What is open: **15 entries x64sc passes and Klive does not** (videomode 8, whose references the readme calls
 hand-crafted and temperature-dependent; spritesplit 5 (hires/multicolour switches
-mid-sprite: how the pairs line up), and 4 in smaller groups). The count
+mid-sprite: how the pairs line up), and 2 in smaller groups). The count
 went from 129 to 141 with the CIA's run/stop pipeline (above all the three-cycle pause of a force load
 into a running timer), to 183 with the reference alignment (the NTSC builds that looked 2-3 cycles early
 were compared 12 lines off), to 205 with the VIC-II fixes of the sprite display check, the vertical border
@@ -185,7 +189,8 @@ latching without DMA and the display check reaching the X comparator from cycle 
 spriterestart), and to 221 with the sprite buffer apart from the shift register and the sprites' fetch gap
 (spritegap2/3, spritex's testsuite on all three chips), and to 226 with the Y-expansion toggle sampling MxYE
 at the end of cycle 55 (spritecrunch2-25..29), and to 227 with the bottom border compared in every cycle
-(vborder2-36), and to 229 with a sprite stopped by its own fetch gap (spritescan, demusinterruptus). VICE 3.9
+(vborder2-36), and to 229 with a sprite stopped by its own fetch gap (spritescan, demusinterruptus), and to 231 with the light pen latched in the cycle after its edge
+(lp-trigger/test2new, split-tests/lightpen). VICE 3.9
 is installed on the
 author's Mac as the oracle (C64.md §9) but does not start from the sandboxed shell the work ran in.
 
@@ -210,8 +215,8 @@ author's Mac as the oracle (C64.md §9) but does not start from the sandboxed sh
 | Collision latch on read | cleared at once | VICE clears in the next phi1 (§4.3); the collision testprogs decide |
 | s-access before AEC is low | the VIC's internal bus: $FF, or the byte of a VIC register the CPU reads or writes then | sb_sprite_fetch's readme, spriteenable2 (VIC-II §2.1 had VICE's CPU bus byte) |
 | Prefetch colour | the low nibble of the CPU's data bus in that phi2 | Bauer; VICE takes the byte at the PC, the same byte in the FLI case (§13 D9, OQ9) |
-| Light-pen X | (X at the end of the trigger cycle) / 2: cycle 20 gives $1E | Bauer's measurement; VICE adds +2 (NMOS) or +1 (HMOS) after a one-cycle delay (§13 D4); `lpcoordinates`/`lplatency` decide |
-| Light-pen re-arm | cycle 2 of line 0, re-triggering there while held low (X of cycle 2's end: $D2 on PAL) | VICE's model (§13 D5); Bauer re-arms in the vertical blank; VICE's fixed re-trigger X is $D1 |
+| Light-pen X | the X of the cycle after the edge / 2 (cycle 20 gives $1E), one less on HMOS | Bauer's measurement; lp-trigger test2/test2new, split-tests/lightpen's dumps of five chips |
+| Light-pen re-arm | cycle 2 of line 0, re-triggering there while held low with X $D1 (63-cycle lines) or $D5 | VICE's model (§13 D5); split-tests/lightpen's dumps; Bauer re-arms in the vertical blank; the 64-cycle chip's value is not settled |
 | Colour, mode and sprite-latch apply points | as above | VICE's model as recorded in C64_VIC_II.md §1.4, §3.7 (Q6) |
 | Clocks | PAL 985,249 Hz, NTSC 1,022,727 Hz, PAL-N 1,023,445 Hz | C64_VIC_II.md §1.2 (Q8) |
 

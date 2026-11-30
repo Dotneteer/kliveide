@@ -173,6 +173,7 @@ typedef struct Vic2 {
   /* --- The light pen (VIC-II §5.3) */
   uint8_t lpHigh;   /* the LP input's level */
   uint8_t lpArmed;  /* no trigger since the frame started */
+  uint8_t lpPending; /* an edge in the last cycle, latched at the start of this one */
 
   uint8_t frameCompleted;
   uint32_t frames;
@@ -667,13 +668,14 @@ static inline void vic2SpriteChecks(Vic2 *v, uint16_t flags) {
 }
 
 /*
- * The light pen latches (VIC-II §5.3): X at the end of the trigger cycle, halved, into $D013 (Bauer: a
- * trigger in cycle 20 gives $1E), the line's low 8 bits into $D014. Once per frame.
+ * The light pen latches (VIC-II §5.3) in the cycle after the LP edge: that cycle's X, halved, into $D013
+ * (Bauer: a trigger in cycle 20 gives $1E), its line's low 8 bits into $D014, once per frame. So the
+ * 6567R8's repeated X $184 shows one trigger earlier, and an edge in cycle 63 of line 310 latches line 311.
+ * The HMOS chips latch one less in $D013 (VIC-II §1.4). The last line of the frame takes an edge only in
+ * its first cycle (VICE's rule). The testprogs' lp-trigger and split-tests/lightpen.
  */
-static void vic2LightPenTrigger(Vic2 *v, uint8_t cycle, uint8_t irq) {
-  uint16_t x = (uint16_t)(v->table[cycle - 1].x + 8u);
-  if (x >= v->xWrap) x = (uint16_t)(x - v->xWrap);
-  v->reg[0x13] = (uint8_t)(x >> 1);
+static void vic2LightPenLatch(Vic2 *v, uint8_t x, uint8_t irq) {
+  v->reg[0x13] = x;
   v->reg[0x14] = (uint8_t)v->line;
   v->lpArmed = 0;
   if (irq) {
@@ -684,8 +686,16 @@ static void vic2LightPenTrigger(Vic2 *v, uint8_t cycle, uint8_t irq) {
 
 /* The LP input's level (1 = high), in the current cycle: a falling edge triggers when armed */
 static void vic2LightPen(Vic2 *v, uint8_t high) {
-  if (!high && v->lpHigh && v->lpArmed) vic2LightPenTrigger(v, v->phiCycle, (uint8_t)!v->oldLightPen);
+  if (!high && v->lpHigh && v->lpArmed) v->lpPending = 1;
   v->lpHigh = high;
+}
+
+/* The pending edge, at the start of the cycle after it */
+static void vic2LightPenPending(Vic2 *v) {
+  if (!v->lpPending) return;
+  v->lpPending = 0;
+  if (!v->lpArmed || (v->line == v->linesPerFrame - 1u && v->cycle != 1)) return;
+  vic2LightPenLatch(v, (uint8_t)((v->table[v->cycle - 1].x >> 1) - v->hmos), (uint8_t)!v->oldLightPen);
 }
 
 /* The phi1 half of a cycle: the raster counter, the checks, the phi1 access, BA and 8 pixels */
@@ -718,8 +728,11 @@ static inline void vic2Phi1(Vic2 *v) {
     /* The light pen re-arms; held low, it triggers again here, and that raises the IRQ on every chip
        (VIC-II §5.3, §13 D5: VICE's model; Bauer re-arms in the vertical blank) */
     v->lpArmed = 1;
-    if (!v->lpHigh) vic2LightPenTrigger(v, 2, 1);
+    /* (with a fixed X, the same on NMOS and HMOS: $D1 with 63-cycle lines, $D5 otherwise; split-tests/
+       lightpen's dumps, VICE's values; the 64-cycle chip's is not settled) */
+    if (!v->lpHigh) vic2LightPenLatch(v, v->cyclesPerLine == 63 ? 0xD1 : 0xD5, 1);
   }
+  vic2LightPenPending(v);
 
   /* --- The raster compare: an edge from no match to match latches the interrupt (VIC-II §5.1) */
   const uint8_t match = (uint8_t)(v->line == v->rasterCompare);

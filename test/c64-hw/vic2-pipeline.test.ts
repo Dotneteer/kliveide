@@ -119,8 +119,11 @@ describe("The light pen (VIC-II §5.3)", () => {
     ]);
   }
 
+  /* The latch is in the cycle after the edge, with that cycle's X and line */
   it("latches X at the end of the trigger cycle, halved, and the line (Bauer: cycle 20 gives $1E)", () => {
     const c64 = lightPenSession(0x00).storeIn(100, 20);
+    expect(c64.peek(0xd019) & 0x08).toBe(0);
+    c64.runCycles(1);
     expect(c64.peek(0xd013)).toBe(0x1e);
     expect(c64.peek(0xd014)).toBe(100);
     expect(c64.peek(0xd019) & 0x08).toBe(0x08);
@@ -128,19 +131,22 @@ describe("The light pen (VIC-II §5.3)", () => {
 
   it("triggers once a frame, and again at the start of the next frame while held low", () => {
     const c64 = lightPenSession(0x00).storeIn(100, 20);
+    c64.runCycles(1);
     // --- A second edge in the same frame is ignored
     c64.poke(0x0002, 0);
     c64.x.c64SetLightPen(1);
     c64.x.c64SetLightPen(0);
+    c64.runCycles(1);
     expect(c64.peek(0xd014)).toBe(100);
-    // --- Line 0, cycle 2: X = ($19C + 8) / 2 on PAL
+    // --- Line 0, cycle 2: a fixed X, $D1 on the 63-cycle chips (split-tests/lightpen's dumps)
     while (c64.raster.line !== 1) c64.runCycles(1);
     expect(c64.peek(0xd014)).toBe(0);
-    expect(c64.peek(0xd013)).toBe(0xd2);
+    expect(c64.peek(0xd013)).toBe(0xd1);
   });
 
   it("raises no IRQ for a trigger on the old chips, only for the frame-start re-trigger", () => {
     const c64 = lightPenSession(0x00, VIC2_CHIPS["6569R1"]).storeIn(100, 20);
+    c64.runCycles(1);
     expect(c64.peek(0xd014)).toBe(100);
     expect(c64.peek(0xd019) & 0x08).toBe(0);
     while (c64.raster.line !== 1) c64.runCycles(1);
@@ -151,7 +157,24 @@ describe("The light pen (VIC-II §5.3)", () => {
     const c64 = storeSession(0xd020, 0);
     while (c64.raster.line !== 150) c64.runCycles(1);
     c64.x.c64SetLightPen(1);
+    c64.runCycles(1);
     expect(c64.peek(0xd014)).toBe(150);
     expect(c64.peek(0xd019) & 0x08).toBe(0x08);
+  });
+
+  /* (split-tests/lightpen: an edge in cycle 63 of line 310 latches line 311, one after it none) */
+  it("takes an edge in the frame's last line only in its first cycle", () => {
+    expect(lightPenSession(0x00).storeIn(310, 20).runCycles(1).peek(0xd014)).toBe(310 & 0xff);
+    const late = storeSession(0xd020, 0);
+    while (!(late.raster.line === 311 && late.raster.cycle === 20)) late.runCycles(1);
+    late.x.c64SetLightPen(1);
+    late.runCycles(2);
+    expect(late.peek(0xd019) & 0x08).toBe(0);
+  });
+
+  it("latches one less in $D013 on the HMOS chips", () => {
+    const c64 = lightPenSession(0x00, VIC2_CHIPS["8565"]).storeIn(100, 20);
+    c64.runCycles(1);
+    expect(c64.peek(0xd013)).toBe(0x1d);
   });
 });
