@@ -171,7 +171,11 @@ report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pi
 | `CIA/`, 2026-11-30 | entries | pass | fail | skipped |
 |---|---|---|---|---|
 | Klive | 192 | 150 + 24 expected errors (`cia-testprogs-pass.txt`) | 14 | 4 |
-| x64sc r45942 | 192 | 142, the expected errors included | | |
+| x64sc r45942 | 192 | 142 result lines, all ok (one line per program for most old/new pairs) | | |
+
+Entry by entry against x64sc's results: 174 pass on both, 10 only on x64sc (ciavarious 4, 4new, 6, 8, 8new, 9,
+dd0dtest old and new, cia-sdr-load, hzsync6), none only on Klive; cia-sdr-icr's test2 variant (4) has no x64sc
+result line.
 
 The CIA tests run on the model their `cia-old`/`cia-new` option names (the old without one). The test list
 marks 24 of them `expect:error` (cia-sdr-icr's 4485 variants, written for the old CIAs with that date code
