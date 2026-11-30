@@ -45,10 +45,13 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   sprite yet: ss-xpos), MCBASE <- MC and DMA off at 63 (16; the display stays on until the check in 58
   turns it off, so a Y match in cycle 55 of that line restarts the sprite: spriterestart), crunching ($D017 cleared in cycle 15), X expansion,
   multicolour, priority (sprite 0 first, MxDP behind the foreground), both collision latches with their
-  interrupts, also under the border. The shifter clocks every pixel (every other one with X expansion); a
-  multicolour flip-flop toggles with each clock in either mode and latches the next pair when it returns
-  to 0; MxMC is sampled at group pixel 7 (NMOS) or 6 (HMOS), MxXE and MxDP at 6 (the testprogs'
-  spritesplit). A sprite's sequencer is armed by the line fetched while its display is
+  interrupts, also under the border. The shifter follows VICE's (`vicii-draw-cycle.c`, read for facts only,
+  D1): an X-expansion flip-flop allows a fetch and shift on every pixel, or every other one with MxXE; a
+  multicolour sprite takes two bits into its pixel register whenever its multicolour flip-flop is set (it
+  toggles), a hires one a bit as 0 or 2 (on HMOS only with that flip-flop set: VICE's split patch, bug
+  #2164); a start sets both flip-flops. MxMC reaches the sequencers at group pixel 7 (NMOS: a switched
+  sprite's multicolour flip-flop is cleared) or 6 (HMOS: flipped unless expansion holds the pixel, set for a
+  sprite turning hires); MxXE and MxDP at 6 (the testprogs' spritesplit). A sprite's sequencer is armed by the line fetched while its display is
   on and started by the next X match. The X comparator sees the display check of cycle 58 from cycle 59
   (X $164): a display switched on there shows from X $164 in the Y line itself, with whatever the sprite's
   fetch cycles latched at that line's start, and switched off there still shows the 21st line up to X $163
@@ -156,7 +159,7 @@ report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pi
 
 | 2026-11-29 | entries | pass | fail | no reference | skipped (interactive, analyzer, images) |
 |---|---|---|---|---|---|
-| Klive | 361 | 237 | 52 | 27 | 45 |
+| Klive | 361 | 244 | 45 | 27 | 45 |
 | x64sc r45942 (the target) | 361 | 243 | 45 errors | 27 | |
 
 | `CIA/`, 2026-11-30 | entries | pass | fail | skipped |
@@ -183,9 +186,8 @@ the plain reference), `vicii-new` the 8565/8562 (compared with `<program>-8565.p
 alignment follows the reference's size (272 lines PAL, 247 NTSC), not its palette: some NTSC references use
 the PAL palette, and aligning them as PAL put 42 correct NTSC pictures 12 lines off.
 
-What is open: **10 entries x64sc passes and Klive does not** (videomode 3: videomode2 and videomode-z_ntsc
-on the old chips, z_ntsc on the 8562; spritesplit 5 (hires/multicolour switches mid-sprite: how the pairs line
-up); vicii_reg_timing 2). The count
+What is open: **5 entries x64sc passes and Klive does not** (videomode 3: videomode2 and videomode-z_ntsc
+on the old chips, z_ntsc on the 8562; vicii_reg_timing 2). The count
 went from 129 to 141 with the CIA's run/stop pipeline (above all the three-cycle pause of a force load
 into a running timer), to 183 with the reference alignment (the NTSC builds that looked 2-3 cycles early
 were compared 12 lines off), to 205 with the VIC-II fixes of the sprite display check, the vertical border
@@ -198,7 +200,8 @@ spriterestart), and to 221 with the sprite buffer apart from the shift register 
 at the end of cycle 55 (spritecrunch2-25..29), and to 227 with the bottom border compared in every cycle
 (vborder2-36), and to 229 with a sprite stopped by its own fetch gap (spritescan, demusinterruptus), and to 231 with the light pen latched in the cycle after its edge
 (lp-trigger/test2new, split-tests/lightpen), and to 237 with the graphics sequencer's mode stages from VICE's
-draw cycle (videomode on the 8565). VICE 3.9 is installed on the author's Mac as the oracle (C64.md §9), but
+draw cycle (videomode on the 8565), and to 244 with the sprites' pixel register and MxMC update from VICE's
+(spritesplit). VICE 3.9 is installed on the author's Mac as the oracle (C64.md §9), but
 this SDL2 build crashes about 2.5 emulated seconds into any run started from Claude's shell, sandboxed or
 not.
 

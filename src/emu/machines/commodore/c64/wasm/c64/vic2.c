@@ -80,9 +80,9 @@ typedef struct Vic2Sprite {
   uint32_t data;    /* the 24-bit shift register, loaded from the buffer at the X match */
   uint8_t armed;    /* a line was fetched while the display was on: the next X match starts the sequencer */
   uint8_t bits;     /* the bits still to shift out since the X match; 0 = the sequencer is stopped */
-  uint8_t xFlop;    /* X expansion: set while a bit is shown the first time */
-  uint8_t mcFlop;   /* toggles with every shift clock; a pair is latched when it returns to 0 */
-  uint8_t pair;     /* the multicolour pair shown */
+  uint8_t xFlop;    /* X expansion: 1 when this pixel fetches and shifts (VICE `sbuf_expx_flops`) */
+  uint8_t mcFlop;   /* 1 when this pixel fetches a multicolour pair (VICE `sbuf_mc_flops`) */
+  uint8_t pair;     /* the pixel register: the pixel shown, 0-3 (VICE `sbuf_pixel_reg`) */
   uint8_t held;     /* the sequencer was frozen by the sprite's own fetch cycles: it stops when they end */
   uint8_t lastC;    /* the colour of the last pixel shown (0xFF transparent): held while frozen */
 } Vic2Sprite;
@@ -143,6 +143,7 @@ typedef struct Vic2 {
   uint8_t modeEB;     /* ECM/BMM as the colour and fetch stages see them (VICE `vmode11_pipe`) */
   uint8_t modeMc;     /* MCM as the colour stage sees it, from group pixel 4 (VICE `vmode16_pipe`) */
   uint8_t modeMcFetch; /* MCM as the fetch sees it, from group pixel 7 (VICE `vmode16_pipe2`) */
+  uint8_t spriteMc;   /* MxMC as the sprite sequencers see it (VICE `sprite_mc_bits`) */
 
   /* --- The border unit (VIC-II §3.5) */
   uint8_t mainBorder;
@@ -471,30 +472,40 @@ VIC2_INLINE uint8_t vic2SpritePixel(Vic2 *v, uint16_t x, unsigned k, int p, uint
       s->armed = 0;
       s->data = s->buffer;
       s->bits = 24;
-      s->xFlop = 0;
-      s->mcFlop = 0;
-      s->pair = (uint8_t)((s->data >> 22) & 3);
+      s->xFlop = 1;
+      s->mcFlop = 1;
     }
     if (s->held && !(gap & bit)) {
       s->held = 0;
       s->bits = 0;
+      s->pair = 0;
     }
-    if (!s->bits) {
+    if (!s->bits && !s->pair) {
       if (!s->armed) v->spriteActive &= (uint8_t)~bit;
       continue;
     }
-    /* MxMC is sampled at group pixel 7 (NMOS) or 6 (HMOS) (VIC-II §1.4; the testprogs' spritesplit) */
-    const uint8_t multicolour = (uint8_t)(vic2SpriteLatchAt(v, 0x1C, k, p, v->hmos ? 6u : 7u) & bit);
-    uint8_t c;
-    if (multicolour) {
-      switch (s->pair) {
-        case 1: c = vic2Colour(v, 0x25, k, p); break;
-        case 2: c = vic2Colour(v, (uint8_t)(0x27 + n), k, p); break;
-        case 3: c = vic2Colour(v, 0x26, k, p); break;
-        default: c = 0xFF; break;
+    /*
+     * The pixel register (VICE `draw_sprites`, read for facts only, D1): on a pixel that shifts, a multicolour
+     * sprite takes the top two bits when its multicolour flip-flop is set (it toggles), a hires one the top bit
+     * as 0 or 2 (on HMOS chips only with the flip-flop set, which it then sets: the split patch of VICE bug
+     * #2164); the register shows on the next pixel too while X expansion holds the shift
+     */
+    if (!(gap & bit) && s->xFlop) {
+      if (v->spriteMc & bit) {
+        if (s->mcFlop) s->pair = (uint8_t)((s->data >> 22) & 3);
+        s->mcFlop ^= 1;
+      } else if (s->mcFlop || !v->hmos) {
+        s->pair = (uint8_t)(((s->data >> 23) & 1) << 1);
+      } else {
+        s->mcFlop = 1;
       }
-    } else {
-      c = (s->data & 0x800000) ? vic2Colour(v, (uint8_t)(0x27 + n), k, p) : 0xFF;
+    }
+    uint8_t c;
+    switch (s->pair) {
+      case 1: c = vic2Colour(v, 0x25, k, p); break;
+      case 2: c = vic2Colour(v, (uint8_t)(0x27 + n), k, p); break;
+      case 3: c = vic2Colour(v, 0x26, k, p); break;
+      default: c = 0xFF; break;
     }
     if (gap & bit) c = s->lastC;
     s->lastC = c;
@@ -505,30 +516,50 @@ VIC2_INLINE uint8_t vic2SpritePixel(Vic2 *v, uint16_t x, unsigned k, int p, uint
         colour = c;
       }
     }
-    /* --- The shift clock: every pixel, every other one with X expansion. The multicolour flip-flop toggles
-           with it in either mode and latches the next pair when it returns to 0, so a mode switch mid-sprite
-           keeps the pair alignment of the sprite's start (the testprogs' spritesplit) */
+    /* --- The shift: on every pixel the expansion flip-flop allows (it toggles with MxXE set, else stays set) */
     /* The sprite's own fetch cycles freeze its sequencer, holding the current pixel, and stop it when they
        end (the testprogs' spritescan: a sprite starting at X $158-$162 loses its last pixel, one at $162
        repeats its first) */
-    if (gap & bit) s->held = 1;
-    uint8_t clock = (uint8_t)!(gap & bit);
-    if (clock && (xExpand & bit)) {
-      s->xFlop ^= 1;
-      clock = (uint8_t)!s->xFlop;
+    if (gap & bit) {
+      s->held = 1;
+      continue;
     }
-    if (clock) {
+    if (s->xFlop && s->bits) {
       s->data = (s->data << 1) & 0xFFFFFF;
-      s->mcFlop ^= 1;
-      if (!s->mcFlop) s->pair = (uint8_t)((s->data >> 22) & 3);
       s->bits--;
     }
+    if (xExpand & bit) s->xFlop ^= 1;
+    else s->xFlop = 1;
   }
   if (!shown) return graphics;
   if (shown & (shown - 1)) vic2Collide(v, 0x1E, shown, 0x04);
   if (foreground) vic2Collide(v, 0x1F, shown, 0x02);
   if (foreground && (vic2SpriteLatch(v, 0x1B, k, p) & (1u << winner))) return graphics;
   return colour;
+}
+
+/*
+ * MxMC reaches the sprite sequencers at group pixel 7 (NMOS) or 6 (HMOS) (VICE `update_sprite_mc_bits_*`):
+ * NMOS chips clear a switched sprite's multicolour flip-flop; HMOS chips flip it unless X expansion holds
+ * the pixel, and set it for a sprite turning hires (the split patch)
+ */
+static inline void vic2SpriteMcUpdate(Vic2 *v) {
+  const uint8_t next = v->reg[0x1C];
+  const uint8_t toggled = (uint8_t)(next ^ v->spriteMc);
+  if (toggled) {
+    for (uint8_t n = 0; n < 8; n++) {
+      const uint8_t bit = (uint8_t)(1u << n);
+      if (!(toggled & bit)) continue;
+      Vic2Sprite *s = &v->sprite[n];
+      if (!v->hmos) {
+        s->mcFlop = 0;
+      } else if (!s->xFlop) {
+        s->mcFlop ^= 1;
+        if (!(next & bit)) s->mcFlop = 1;
+      }
+    }
+  }
+  v->spriteMc = next;
 }
 
 /* Eight pixels: the border unit's X comparators, the sequencer, the colour (VIC-II §3.5) */
@@ -576,6 +607,7 @@ VIC2_INLINE void vic2RenderBody(Vic2 *v, const Vic2Cycle *cy, int p, unsigned fr
       pixel = vic2ZeroBitsPixel(v, g, p, mode);
       foreground = 0;
     }
+    if (g == (v->hmos ? 6u : 7u)) vic2SpriteMcUpdate(v);
     if (v->spriteActive) pixel = vic2SpritePixel(v, x, g, p, pixel, foreground);
     out[k] = v->mainBorder ? vic2Colour(v, 0x20, g, p) : pixel;
     if (g == 7 && v->hmos) v->modeEB = (uint8_t)((v->reg[0x11] & 0x60) >> 2);
