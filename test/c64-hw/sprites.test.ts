@@ -126,6 +126,17 @@ describe("The VIC-II's sprites (PAL 6569)", () => {
   });
 
   /*
+   * Sprites 0 and 1 at X, only their rightmost pixel set in every row. Sprite 0 still shifting when its fetch
+   * gap begins stops there and never shows the pixels after it (the testprogs' spritescan): at X $158 its last
+   * pixel ($16F, just after the gap) is lost, so it never meets sprite 1's; at X $140 it ends before the gap.
+   */
+  it("stops a sprite still shifting when its own fetch cycles begin", () => {
+    const lastPixel = Array.from({ length: 63 }, (_, i) => (i % 3 === 2 ? 0x01 : 0));
+    expect(firstCollisionLine(0x140, lastPixel)).toBe(101);
+    expect(() => firstCollisionLine(0x158, lastPixel)).toThrow("no collision");
+  });
+
+  /*
    * Sprites 3 and 4 (fetched in cycles 1-4) at X, Y = 100, only their 21st row set. The last fetch is in line
    * 121, the DMA ends in its cycle 16, but the display stays on until cycle 58 (rule 4) and the comparator sees
    * it go off from cycle 59: at X $163 the row shows, at X $164 nothing does (that sprite started in its Y line

@@ -83,6 +83,8 @@ typedef struct Vic2Sprite {
   uint8_t xFlop;    /* X expansion: set while a bit is shown the first time */
   uint8_t mcFlop;   /* toggles with every shift clock; a pair is latched when it returns to 0 */
   uint8_t pair;     /* the multicolour pair shown */
+  uint8_t held;     /* the sequencer was frozen by the sprite's own fetch cycles: it stops when they end */
+  uint8_t lastC;    /* the colour of the last pixel shown (0xFF transparent): held while frozen */
 } Vic2Sprite;
 
 /* --- The frame buffer: one colour index per pixel, every cycle of every line (65 × 8 × 312 at most) */
@@ -457,6 +459,10 @@ VIC2_INLINE uint8_t vic2SpritePixel(Vic2 *v, uint16_t x, unsigned k, int p, uint
       s->mcFlop = 0;
       s->pair = (uint8_t)((s->data >> 22) & 3);
     }
+    if (s->held && !(gap & bit)) {
+      s->held = 0;
+      s->bits = 0;
+    }
     if (!s->bits) {
       if (!s->armed) v->spriteActive &= (uint8_t)~bit;
       continue;
@@ -474,7 +480,8 @@ VIC2_INLINE uint8_t vic2SpritePixel(Vic2 *v, uint16_t x, unsigned k, int p, uint
     } else {
       c = (s->data & 0x800000) ? vic2Colour(v, (uint8_t)(0x27 + n), k, p) : 0xFF;
     }
-    if (gap & bit) c = 0xFF;
+    if (gap & bit) c = s->lastC;
+    s->lastC = c;
     if (c != 0xFF) {
       shown |= bit;
       if (winner == 0xFF) {
@@ -485,8 +492,12 @@ VIC2_INLINE uint8_t vic2SpritePixel(Vic2 *v, uint16_t x, unsigned k, int p, uint
     /* --- The shift clock: every pixel, every other one with X expansion. The multicolour flip-flop toggles
            with it in either mode and latches the next pair when it returns to 0, so a mode switch mid-sprite
            keeps the pair alignment of the sprite's start (the testprogs' spritesplit) */
-    uint8_t clock = 1;
-    if (xExpand & bit) {
+    /* The sprite's own fetch cycles freeze its sequencer, holding the current pixel, and stop it when they
+       end (the testprogs' spritescan: a sprite starting at X $158-$162 loses its last pixel, one at $162
+       repeats its first) */
+    if (gap & bit) s->held = 1;
+    uint8_t clock = (uint8_t)!(gap & bit);
+    if (clock && (xExpand & bit)) {
       s->xFlop ^= 1;
       clock = (uint8_t)!s->xFlop;
     }

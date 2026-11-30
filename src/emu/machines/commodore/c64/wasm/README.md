@@ -58,7 +58,9 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   next line is fetched keeps both (spritex's "reuse of sprites after fetch"); a phi2 byte lands at the end of
   phi2, after that cycle's pixels 4-7. A sprite's own fetch cycles blank it, from pixel 7 of its p-access
   cycle to pixel 2 of the cycle after its s-access, and lose an X match there (spritegap: sprite 0 shows
-  nothing at X $163-$16E, sprite 1 at $173-$17E; fitted to the real machines' collision dumps).
+  nothing at X $163-$16E, sprite 1 at $173-$17E; fitted to the real machines' collision dumps). A sprite
+  still shifting when the gap begins holds its last pixel through it and stops at its end, losing the pixels
+  after it (spritescan: a sprite at X $158-$162 is cut short, one at $162 repeats a pixel; demusinterruptus).
 - **The pixel output** (settled by the VICE testprogs, Phase 4d): a cycle starting at X outputs the pixels
   of X - 8 .. X - 1, 12 pixels behind the X counter (Bauer's "delay of 12 pixels", `VIC2_PIXEL_DELAY`), in
   the coordinate the border comparators, sprite X and XSCROLL use. So the right border's comparison falls in
@@ -147,7 +149,7 @@ report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pi
 
 | 2026-11-29 | entries | pass | fail | no reference | skipped (interactive, analyzer, images) |
 |---|---|---|---|---|---|
-| Klive | 361 | 227 | 62 | 27 | 45 |
+| Klive | 361 | 229 | 60 | 27 | 45 |
 | x64sc r45942 (the target) | 361 | 243 | 45 errors | 27 | |
 
 | `CIA/`, 2026-11-29 | entries | pass | fail | skipped |
@@ -170,9 +172,9 @@ the plain reference), `vicii-new` the 8565/8562 (compared with `<program>-8565.p
 alignment follows the reference's size (272 lines PAL, 247 NTSC), not its palette: some NTSC references use
 the PAL palette, and aligning them as PAL put 42 correct NTSC pictures 12 lines off.
 
-What is open: **19 entries x64sc passes and Klive does not** (videomode 8, whose references the readme calls
+What is open: **17 entries x64sc passes and Klive does not** (videomode 8, whose references the readme calls
 hand-crafted and temperature-dependent; spritesplit 5 (hires/multicolour switches
-mid-sprite: how the pairs line up), and 6 in smaller groups). The count
+mid-sprite: how the pairs line up), and 4 in smaller groups). The count
 went from 129 to 141 with the CIA's run/stop pipeline (above all the three-cycle pause of a force load
 into a running timer), to 183 with the reference alignment (the NTSC builds that looked 2-3 cycles early
 were compared 12 lines off), to 205 with the VIC-II fixes of the sprite display check, the vertical border
@@ -183,7 +185,8 @@ latching without DMA and the display check reaching the X comparator from cycle 
 spriterestart), and to 221 with the sprite buffer apart from the shift register and the sprites' fetch gap
 (spritegap2/3, spritex's testsuite on all three chips), and to 226 with the Y-expansion toggle sampling MxYE
 at the end of cycle 55 (spritecrunch2-25..29), and to 227 with the bottom border compared in every cycle
-(vborder2-36). VICE 3.9 is installed on the
+(vborder2-36), and to 229 with a sprite stopped by its own fetch gap (spritescan, demusinterruptus). VICE 3.9
+is installed on the
 author's Mac as the oracle (C64.md §9) but does not start from the sandboxed shell the work ran in.
 
 ## Constants (C64.md §10)
