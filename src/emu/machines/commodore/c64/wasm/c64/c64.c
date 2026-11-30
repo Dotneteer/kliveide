@@ -189,7 +189,8 @@ static inline void c64Cycle(void) {
   }
   c->irq = (uint8_t)(c64Vic.irq || c64Cia1.irq);
   /* /NMI is the wired OR of CIA2 and RESTORE (C64 §4.3) */
-  c->nmi = (uint8_t)(c64Cia2.irq || c64Restore);
+  c->nmi = (uint8_t)(c64Cia2.irq || c64Cia2.irqRose || c64Restore);
+  c64Cia1.irqRose = c64Cia2.irqRose = 0;
   m6502Tick(c);
 }
 
@@ -392,7 +393,7 @@ uint32_t c64Peek(uint32_t address) {
         case 0xD: {
           const Cia6526 *cia = (address & 0x100) ? &c64Cia2 : &c64Cia1;
           const uint8_t reg = (uint8_t)(address & 0x0F);
-          if (reg == 0x0D) return (uint32_t)(cia->icr | (cia->irq ? 0x80 : 0));
+          if (reg == 0x0D) return (uint32_t)(cia->icr & 0x9F); /* the flags and bit 7, without the read's effects */
           if (reg >= 0x08 && reg <= 0x0B) return cia->tod[reg - 8];
           /* (the other registers read without side effects) */
           return cia6526Read((Cia6526 *)cia, reg);

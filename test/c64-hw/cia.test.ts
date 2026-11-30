@@ -63,9 +63,10 @@ describe("CIA1's timers", () => {
   });
 
   /*
-   * Timer A latch 9, timer B latch 2 counting A's underflows in one-shot mode (CRB $59). B counts in the cycle
-   * after A's underflow cycle (the one holding A's latch); at 0 it shows its latch in A's underflow cycle
-   * already and stops in the next (the VICE testprogs' CIA-AcountsB dumps of both CIA models)
+   * Timer A latch 9, timer B latch 2 counting A's underflows in one-shot mode (CRB $59). Each underflow of A
+   * is a single step for B, which counts it in the cycle after A's underflow cycle (the one holding A's latch);
+   * B's own underflow from 0 reloads its latch and, one-shot, stops it in the same cycle (the VICE
+   * testprogs' CIA-AcountsB dumps of both CIA models)
    */
   it("counts timer A's underflows a cycle late in timer B, showing the latch a cycle early at 0", () => {
     const c64 = createTestRomSession([
@@ -82,7 +83,7 @@ describe("CIA1's timers", () => {
     expect(trace.slice(10)).toEqual([
       "1/2/1", "9/2/1", "9/2/1", "8/1/1", "7/1/1", "6/1/1", "5/1/1", "4/1/1", "3/1/1", "2/1/1",
       "1/1/1", "9/1/1", "9/1/1", "8/0/1", "7/0/1", "6/0/1", "5/0/1", "4/0/1", "3/0/1", "2/0/1",
-      "1/0/1", "9/0/1", "9/2/1", "8/2/0", "7/2/0"
+      "1/0/1", "9/0/1", "9/2/0", "8/2/0", "7/2/0"
     ]);
   });
 
@@ -107,7 +108,7 @@ describe("CIA1's timers", () => {
     };
     expect(pb6(9, 0x17)).toBe("111111111110000000000111111111");
     expect(pb6(9, 0x13)).toBe("000000000001000000000100000000");
-    expect(pb6(1, 0x17)).toBe("111100110011001100110011001100");
+    expect(pb6(1, 0x17)).toBe("111001100110011001100110011001");
     expect(pb6(1, 0x13)).toBe("000101010101010101010101010101");
   });
 
@@ -132,8 +133,8 @@ describe("CIA1's timers", () => {
 
   /*
    * Timer A force-loaded with 0 while stopped, then latch 4 written and the timer started (CRA $01, or $11 with
-   * a force load): from 0 it reloads and underflows in its first count, and the force load waits for that
-   * (CIA/reload0). Timer A per cycle from the JMP after the start.
+   * a force load): from 0 it reloads and underflows in its first count (CIA/reload0). Timer A per cycle from
+   * the JMP after the start.
    */
   it("underflows at once when started at 0", () => {
     const trace = (cra: number) => {
@@ -149,8 +150,8 @@ describe("CIA1's timers", () => {
       }
       return values;
     };
-    expect(trace(0x01)).toEqual([0, 0, 4, 3, 2, 1, 4, 4, 3, 2, 1, 4]);
-    expect(trace(0x11)).toEqual([0, 0, 4, 3, 2, 1, 4, 4, 3, 2, 1, 4]);
+    expect(trace(0x01)).toEqual([0, 4, 4, 3, 2, 1, 4, 4, 3, 2, 1, 4]);
+    expect(trace(0x11)).toEqual([0, 4, 4, 3, 2, 1, 4, 4, 3, 2, 1, 4]);
   });
 
   /*
@@ -249,7 +250,8 @@ describe("CIA1's run/stop pipeline", () => {
 /*
  * The serial shift register in output mode (the cia-sdr-icr references of real machines; core README): the
  * first timer A underflow after the SDR write loads the byte, and the SDR flag rises 3 cycles after the
- * 15th underflow counted from that one. At latch 0 the register does not run: the write raises the flag.
+ * 15th underflow counted from that one. At latch 0 timer A underflows every cycle, too fast for the CNT edges:
+ * the byte is never sent (cia-sdr-icr's latch-0 references; VICE's model suppresses such edges).
  */
 describe("CIA1's shift register", () => {
   const send = (latch: number) => {
@@ -285,10 +287,10 @@ describe("CIA1's shift register", () => {
     });
   }
 
-  it("raises the SDR flag at once at latch 0", () => {
+  it("sends nothing at latch 0", () => {
     const c64 = send(0);
-    c64.runCycles(2);
-    expect(c64.x.c64Peek(0xdc0d) & 0x08).toBe(0x08);
+    c64.runCycles(2000);
+    expect(c64.x.c64Peek(0xdc0d) & 0x08).toBe(0);
   });
 });
 

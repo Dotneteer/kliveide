@@ -21,9 +21,17 @@ CIA/ciavarious/cia3.prg [cia-old]
 CIA/ciavarious/cia3a.prg [cia-old]
 CIA/ciavarious/cia3anew.prg [cia-new]
 CIA/ciavarious/cia3new.prg [cia-new]
+CIA/ciavarious/cia4.prg [cia-old]
+CIA/ciavarious/cia4new.prg [cia-new]
 CIA/ciavarious/cia5.prg
+CIA/ciavarious/cia6.prg
 CIA/ciavarious/cia7.prg
+CIA/ciavarious/cia8.prg [cia-old]
+CIA/ciavarious/cia8new.prg [cia-new]
+CIA/ciavarious/cia9.prg
 CIA/dd0drw/dd0drw.prg
+CIA/dd0dtest/dd0dtest.prg [cia-new]
+CIA/dd0dtest/dd0dtest.prg [cia-old]
 CIA/irqdelay/irqdelay-cia1-4-new.prg [cia-new]
 CIA/irqdelay/irqdelay-cia1-4-old.prg [cia-old]
 CIA/irqdelay/irqdelay-cia1-oneshot-4-new.prg [cia-new]
@@ -93,6 +101,8 @@ CIA/shiftregister/cia-sdr-icr/cia1-sdr-icr-generic-39.prg [cia-new]
 CIA/shiftregister/cia-sdr-icr/cia1-sdr-icr-generic-39.prg [cia-old]
 CIA/shiftregister/cia-sdr-icr/cia1-sdr-icr-generic-4_7f.prg [cia-new]
 CIA/shiftregister/cia-sdr-icr/cia1-sdr-icr-generic-4_7f.prg [cia-old]
+CIA/shiftregister/cia-sdr-icr/cia1-sdr-icr-test2-0_7f.prg [cia-new]
+CIA/shiftregister/cia-sdr-icr/cia1-sdr-icr-test2-0_7f.prg [cia-old]
 CIA/shiftregister/cia-sdr-icr/cia2-sdr-icr-0.prg [cia-new]
 CIA/shiftregister/cia-sdr-icr/cia2-sdr-icr-0.prg [cia-old]
 CIA/shiftregister/cia-sdr-icr/cia2-sdr-icr-0_7f.prg [cia-new]
@@ -135,7 +145,10 @@ CIA/shiftregister/cia-sdr-icr/cia2-sdr-icr-generic-39.prg [cia-new]
 CIA/shiftregister/cia-sdr-icr/cia2-sdr-icr-generic-39.prg [cia-old]
 CIA/shiftregister/cia-sdr-icr/cia2-sdr-icr-generic-4_7f.prg [cia-new]
 CIA/shiftregister/cia-sdr-icr/cia2-sdr-icr-generic-4_7f.prg [cia-old]
+CIA/shiftregister/cia-sdr-icr/cia2-sdr-icr-test2-0_7f.prg [cia-new]
+CIA/shiftregister/cia-sdr-icr/cia2-sdr-icr-test2-0_7f.prg [cia-old]
 CIA/shiftregister/cia-sdr-init.prg
+CIA/shiftregister/cia-sdr-load.prg
 CIA/shiftregister/cia-sp-test-continues-new.prg [cia-new]
 CIA/shiftregister/cia-sp-test-continues-old.prg [cia-old]
 CIA/shiftregister/cia-sp-test-oneshot-new.prg [cia-new]
