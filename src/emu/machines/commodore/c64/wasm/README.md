@@ -81,7 +81,9 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   only, D1): the byte shifts one bit a pixel, a multicolour pixel takes two bits into the pixel register every
   second pixel, and between 4 and 7 a multicolour character's bit reads as 2 ($D023 when MCM rises) or its
   pair as a hires value (MCM falls); a rising MCM restarts the pairs at 7. HMOS chips fetch with the
-  previous cycle's $D011/$D018.
+  previous cycle's $D011 and the current $D018 (VICE `vicii_fetch_graphics`; fetchsplit on the 8565 then
+  draws as x64sc does with the discrete glue logic: Klive does not model the C64C's custom glue IC, which
+  x64sc's 8565 default uses and which changes how a $DD00 bank switch takes effect).
 - **The graphics sequencer's loads** (Phase 4d): a g-access's byte and c-data reach the shift register
   through a two-cycle pipeline and load at the XSCROLL match in their 8-pixel window, once (a second match
   after an XSCROLL write finds nothing); a cycle without a g-access loads 0 and keeps the last c-data, so an

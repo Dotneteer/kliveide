@@ -361,10 +361,11 @@ static inline uint16_t vic2GAddress(const Vic2 *v, uint8_t d011, uint8_t d018, u
 
 /* The g-access (VIC-II §3.3) */
 static inline void vic2GAccess(Vic2 *v) {
-  /* NMOS chips fetch with the register as just written; HMOS ones with the previous cycle's (VIC-II §3.7 fact 5) */
+  /* NMOS chips fetch with $D011 as just written; HMOS ones with the previous cycle's (VIC-II §3.7 fact 5); both
+     with $D018 as just written (VICE `vicii_fetch_graphics`: only $D011 has the HMOS delay; fetchsplit) */
   const uint8_t delay11 = VIC2_WRITTEN(v, 0x11) ? v->prev[0x11] : v->reg[0x11]; /* the previous cycle's */
   const uint8_t d011 = v->hmos ? delay11 : v->reg[0x11];
-  const uint8_t d018 = v->hmos && VIC2_WRITTEN(v, 0x18) ? v->prev[0x18] : v->reg[0x18];
+  const uint8_t d018 = v->reg[0x18];
   const uint8_t ecm = (uint8_t)(d011 & 0x40);
   uint16_t address;
   if (v->display) {
