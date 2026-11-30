@@ -119,6 +119,12 @@ duplicate `IsIndexedAddr` token; `hreg`/`lreg` macro-time cases that no token re
 through every `case`); the magic `4` for the Next model (`isNextModel()`); the Z80 macro-time function
 switch (tables in `z80-macro-functions.ts`).
 
+### Added for the 6502 (2026-11-30)
+
+- Parser hook `supportsByteSelectors()`: `<expr`/`>expr` as unary low/high byte operators where it is true
+  (the 6502); off for the Z80, where `<` in front of an operand stays an error.
+- `FixupType.ZeroPage`, resolved by the 6502's `resolveCpuFixup`.
+
 ### Open
 
 - The six loop/proc/macro bodies still share copied scope scaffolding; only `.while`/`.repeat` were fixed

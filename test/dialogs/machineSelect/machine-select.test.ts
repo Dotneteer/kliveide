@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { machineRegistry } from "@common/machines/machine-registry";
+import { machineRegistry, selectableMachines } from "@common/machines/machine-registry";
+
+// --- What the dialog lists with the developer setting off: no experimental machines
+const selectable = selectableMachines(machineRegistry);
 import { DEFAULT_MACHINE_FAVORITES } from "@common/machines/machine-favorites";
 import {
   FAVORITES_SECTION,
@@ -22,10 +25,10 @@ import {
  * (dev/plans/MACHINE_SELECT_DIALOG_PLAN.md §4).
  */
 
-const catalogue = buildCatalogue(machineRegistry);
+const catalogue = buildCatalogue(selectable);
 
 function open(favorites: unknown = undefined, current = { machineId: "spp3e", modelId: "fdd1" }) {
-  let state = createInitialState({ favorites: favorites as any, current }, machineRegistry);
+  let state = createInitialState({ favorites: favorites as any, current }, selectable);
   return {
     get state() {
       return state;
@@ -58,10 +61,17 @@ describe("Select Machine dialog", () => {
     expect(h.vm.saveEnabled).toBe(false);
   });
 
+  it("lists the experimental machines only with the developer setting on", () => {
+    const experimental = machineRegistry.filter((m) => m.experimental).map((m) => m.machineId);
+    expect(experimental).toContain("c64");
+    expect(selectable.map((m) => m.machineId)).not.toContain("c64");
+    expect(selectableMachines(machineRegistry, true)).toEqual(machineRegistry);
+  });
+
   it("lists every machine type in registry order; single-model ones are leaves", () => {
     const h = open();
     const sections = h.vm.sections.filter((s) => s.kind !== "favorites");
-    expect(sections.map((s) => s.id)).toEqual(machineRegistry.map((m) => m.machineId));
+    expect(sections.map((s) => s.id)).toEqual(selectable.map((m) => m.machineId));
     // --- The Enterprise has two models, the 128 and the 64 (`dev/plans/ENTERPRISE_PLAN.md` Phase 6), and the
     // --- Next one per board and core version (`dev/ai/zxnext-models.md` D1)
     expect(sections.filter((s) => s.kind === "leaf").map((s) => s.id)).toEqual(["scorpion"]);
@@ -222,7 +232,7 @@ describe("Select Machine dialog", () => {
 
 describe("a model that needs a download first (NEXT_SD_CARDS_PLAN phase 5)", () => {
   it("carries a note with the download's size in its rows", () => {
-    const withDownloads = buildCatalogue(machineRegistry, { "zxnext/ks2-30204": 58_595_114 });
+    const withDownloads = buildCatalogue(selectable, { "zxnext/ks2-30204": 58_595_114 });
     const state = createInitialState(
       { favorites: [{ machineId: "zxnext", modelId: "ks2-30204" }] as any, current: { machineId: "sp48" } },
       machineRegistry

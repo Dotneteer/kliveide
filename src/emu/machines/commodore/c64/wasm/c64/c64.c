@@ -1,0 +1,464 @@
+/*
+ * The Commodore 64 (`dev/plans/commodore/C64.md`, milestone M1). One translation unit: the shared 6502
+ * core as a 6510, the PLA and memory (`c64-memory.c`), two CIAs (`cia6526.c`), the VIC-II (`vic2.c`), the
+ * keyboard (`c64-input.c`), the frame loop and the exports. Read `../README.md` first.
+ *
+ * Klive's own code, written from the research pack `dev/research/commodore/` (C64_SYSTEM.md cited as
+ * C64 §n, C64_VIC_II.md as VIC-II §n). Built by `dev/scripts/build-c64-wasm.cjs`.
+ *
+ * The time base (C64.md §3): one master tick is one phi0 cycle, executed as the VIC's phi1 half (its
+ * access, the raster and border checks, 8 pixels, BA) and then phi2: a badline's c-access, or the CPU's
+ * access (held by RDY = BA on a read), the CIAs' tick, the interrupt lines and the CPU's tick.
+ */
+#include "../../../../../m6502/wasm/m6502.c"
+#include "../../../common/wasm/cia6526.c"
+
+static M6502 c64Cpu;
+static Cia6526 c64Cia1;
+static Cia6526 c64Cia2;
+
+/* Defined below: the VIC's light-pen input (keys and CIA1 move it) and the side-effect-free peek */
+static void c64UpdateLightPen(void);
+uint32_t c64Peek(uint32_t address);
+
+#include "c64-memory.c"
+#include "vic2.c"
+
+static Vic2 c64Vic;
+static uint8_t c64Pixels[VIC2_MAX_LINE_PIXELS * VIC2_MAX_LINES];
+
+#include "c64-input.c"
+
+/* --- The SID is Phase 5's: its registers are kept, and reads give what an idle SID gives */
+static uint8_t c64SidRegs[32];
+
+/*
+ * The clock and the power line per chip (VIC-II §1.2), for the TODs' power-line tick: PAL 17.734475 MHz /
+ * 18, NTSC (315/22 MHz) / 14, PAL-N 14.328225 MHz / 14 (C64.md §10 Q8); 50 Hz mains except on NTSC
+ */
+static uint32_t c64CpuHz;
+static uint32_t c64MainsHz;
+static uint32_t c64TodAccumulator;
+
+/*
+ * The VICE testbench's "debug cartridge" (`testbench/readme.txt` in VICE's testprogs): a test writes its
+ * result to $D7FF, $00 pass and $FF fail. Off unless a harness switches it on; then a write there ends
+ * `c64RunUntilExit` and is kept as 0x100 | value.
+ */
+static uint8_t c64DebugCart;
+static uint32_t c64DebugExit;
+
+/* --- The light pen's own input (a pen, or port 1's fire button; Phase 5 wires the joystick) */
+static uint8_t c64LightPenDown;
+
+static uint8_t c64Restore;
+static uint8_t c64FrameCompleted;
+static uint8_t c64Chip;
+
+/* ------------------------------------------------------------------------------------------------
+ * The CPU's bus
+ * ---------------------------------------------------------------------------------------------- */
+
+static inline uint8_t c64IoRead(uint16_t address) {
+  switch ((address >> 8) & 0x0F) {
+    case 0x0:
+    case 0x1:
+    case 0x2:
+    case 0x3:
+      return vic2Read(&c64Vic, (uint8_t)address);
+    case 0x4:
+    case 0x5:
+    case 0x6:
+    case 0x7: {
+      const uint8_t reg = (uint8_t)(address & 0x1F);
+      if (reg == 0x19 || reg == 0x1A) return 0xFF; /* the paddles, none attached */
+      if (reg == 0x1B || reg == 0x1C) return 0x00; /* oscillator 3, envelope 3 */
+      return 0x00;
+    }
+    case 0x8:
+    case 0x9:
+    case 0xA:
+    case 0xB:
+      /* Colour RAM: the high nibble is the open bus (C64 §2.6, C64.md §10 Q4) */
+      return (uint8_t)((c64ColorRam[address & 0x3FF] & 0x0F) | (c64Vic.lastPhi1 & 0xF0));
+    case 0xC:
+      c64UpdateCia1Pins();
+      return cia6526Read(&c64Cia1, (uint8_t)address);
+    case 0xD:
+      c64UpdateCia2Pins();
+      return cia6526Read(&c64Cia2, (uint8_t)address);
+    default:
+      return c64Vic.lastPhi1; /* I/O1 and I/O2 without a cartridge: the open bus (C64 §2.4) */
+  }
+}
+
+static inline void c64IoWrite(uint16_t address, uint8_t value) {
+  switch ((address >> 8) & 0x0F) {
+    case 0x0:
+    case 0x1:
+    case 0x2:
+    case 0x3:
+      vic2Write(&c64Vic, (uint8_t)address, value);
+      break;
+    case 0x4:
+    case 0x5:
+    case 0x6:
+    case 0x7:
+      if (c64DebugCart && address == 0xD7FF) c64DebugExit = 0x100u | value;
+      c64SidRegs[address & 0x1F] = value;
+      break;
+    case 0x8:
+    case 0x9:
+    case 0xA:
+    case 0xB:
+      c64ColorRam[address & 0x3FF] = (uint8_t)(value & 0x0F);
+      break;
+    case 0xC:
+      cia6526Write(&c64Cia1, (uint8_t)address, value);
+      c64UpdateLightPen();
+      break;
+    case 0xD: {
+      const uint8_t reg = (uint8_t)(address & 0x0F);
+      const uint8_t ddrChanged = (uint8_t)(reg == 2 && c64Cia2.ddra != value);
+      cia6526Write(&c64Cia2, (uint8_t)address, value);
+      if (reg == 0 || reg == 2) c64GlueUpdate(ddrChanged);
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+static inline uint8_t c64CpuRead(uint16_t address) {
+  switch (c64ReadMap[address >> 12]) {
+    case C64_MAP_RAM: return c64Ram[address];
+    case C64_MAP_BASIC: return c64Basic[address & 0x1FFF];
+    case C64_MAP_KERNAL: return c64Kernal[address & 0x1FFF];
+    case C64_MAP_CHAR: return c64Chargen[address & 0x0FFF];
+    case C64_MAP_IO: return c64IoRead(address);
+    default: return c64Vic.lastPhi1; /* cartridge areas without a cartridge, Ultimax holes */
+  }
+}
+
+static inline void c64CpuWrite(uint16_t address, uint8_t value) {
+  const uint8_t page = (uint8_t)(address >> 12);
+  if (c64ReadMap[page] == C64_MAP_IO) {
+    c64IoWrite(address, value);
+  } else if (c64WriteRam[page]) {
+    c64Ram[address] = value;
+  }
+}
+
+/* --- The debug run's bus record (volatile debugging state) */
+static M6502AccessLog c64AccessLog;
+static uint8_t c64Capture;
+
+void c64SetCapture(uint32_t on) { c64Capture = (uint8_t)(on != 0); }
+
+/* Serves the CPU's pending request; a read held by RDY is not made */
+static inline void c64Serve(M6502 *c) {
+  if (c->addr < 2) {
+    /* The processor port; a write also reaches the RAM underneath, with the VIC's phi1 byte (C64 §2.4) */
+    if (c->rw) {
+      c->data = m6502PortRead(c, c->addr);
+    } else {
+      m6502PortWrite(c, c->addr, c->data);
+      c64Ram[c->addr] = c64Vic.lastPhi1;
+      c64RebuildMap();
+    }
+  } else if (c->rw) {
+    c->data = c64CpuRead(c->addr);
+  } else {
+    c64CpuWrite(c->addr, c->data);
+  }
+  if (c64Capture && !c->dummy && !c->code) m6502AccessLogRecord(&c64AccessLog, c->addr, c->data, !c->rw);
+}
+
+/* One master tick (C64.md §3) */
+static inline void c64Cycle(void) {
+  M6502 *c = &c64Cpu;
+  c64GlueClock++;
+  vic2Phi1(&c64Vic);
+  if (c64Vic.frameCompleted) c64FrameCompleted = 1;
+  vic2Phi2(&c64Vic);
+  /* A late glue-logic switch lands after the VIC's accesses of the cycle it is due in (both see the
+     intermediate bank, as in VICE, whose VIC cycle makes both before its alarm) */
+  c64GlueStep();
+  c->rdy = c64Vic.ba;
+  if (!(c->rdy && c->rw)) c64Serve(c);
+  vic2RenderSecondHalf(&c64Vic); /* pixels 4-7, output during phi2: they see the CPU's write */
+  cia6526Tick(&c64Cia1);
+  cia6526Tick(&c64Cia2);
+  c64TodAccumulator += c64MainsHz;
+  if (c64TodAccumulator >= c64CpuHz) {
+    c64TodAccumulator -= c64CpuHz;
+    cia6526TodTick(&c64Cia1);
+    cia6526TodTick(&c64Cia2);
+  }
+  c->irq = (uint8_t)(c64Vic.irq || c64Cia1.irq);
+  /* /NMI is the wired OR of CIA2 and RESTORE (C64 §4.3) */
+  c->nmi = (uint8_t)(c64Cia2.irq || c64Cia2.irqRose || c64Restore);
+  c64Cia1.irqRose = c64Cia2.irqRose = 0;
+  m6502Tick(c);
+}
+
+/*
+ * The byte on the CPU's data bus in this phi2, which the VIC's data lines see while AEC is still high
+ * (VIC-II §2.1): the byte the CPU reads (held by RDY, it reads anyway) or the byte it writes
+ */
+static uint8_t vic2CpuBus(void) {
+  const M6502 *c = &c64Cpu;
+  return c->rw ? (uint8_t)c64Peek(c->addr) : c->data;
+}
+
+/*
+ * The VIC's internal data bus in a phi2 it does not own yet (AEC still high): pulled up to $FF, unless the CPU
+ * reads or writes a VIC register in that phi2, which puts the byte on it (the testprogs' sb_sprite_fetch
+ * readme; spriteenable2: sprite 0's first byte is $FF while the CPU, held by RDY, reads an opcode from RAM)
+ */
+static uint8_t vic2InternalBus(void) {
+  const M6502 *c = &c64Cpu;
+  const uint16_t a = c->addr;
+  if (a < 0xD000 || a > 0xD3FF || c64ReadMap[0xD] != C64_MAP_IO) return 0xFF;
+  return c->rw ? (uint8_t)c64Peek(a) : c->data;
+}
+
+/*
+ * The VIC's LP input (C64 §4, VIC-II §5.3): CIA1's PB4 line, which the CIA, the keyboard matrix and
+ * port 1's fire button pull low, and the light pen itself. Evaluated when one of them changes.
+ */
+static void c64UpdateLightPen(void) {
+  c64UpdateCia1Pins();
+  const uint8_t pb4 = (uint8_t)(cia6526PortB(&c64Cia1) & 0x10);
+  vic2LightPen(&c64Vic, (uint8_t)(pb4 && !c64LightPenDown));
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * The machine's exports
+ * ---------------------------------------------------------------------------------------------- */
+
+uint8_t *c64RamPtr(void) { return c64Ram; }
+uint8_t *c64BasicPtr(void) { return c64Basic; }
+uint8_t *c64KernalPtr(void) { return c64Kernal; }
+uint8_t *c64ChargenPtr(void) { return c64Chargen; }
+uint8_t *c64ColorRamPtr(void) { return c64ColorRam; }
+uint8_t *c64PixelsPtr(void) { return c64Pixels; }
+
+/* The frame buffer's size: every cycle's 8 pixels of every line (the host crops the TV window) */
+uint32_t c64GetScreenWidth(void) { return (uint32_t)c64Vic.cyclesPerLine * 8u; }
+uint32_t c64GetScreenHeight(void) { return c64Vic.linesPerFrame; }
+uint32_t c64GetFrameCycles(void) { return (uint32_t)c64Vic.cyclesPerLine * c64Vic.linesPerFrame; }
+uint32_t c64GetFrameCompleted(void) { return c64FrameCompleted; }
+uint32_t c64GetFrames(void) { return c64Vic.frames; }
+uint32_t c64GetRasterLine(void) { return c64Vic.line; }
+uint32_t c64GetRasterCycle(void) { return c64Vic.cycle; }
+uint32_t c64GetVicBank(void) { return (uint32_t)(c64VicBankBase() >> 14); }
+uint32_t c64GetReadMap(uint32_t page) { return c64ReadMap[page & 15u]; }
+
+/* The sprites' state, for the harness and the VIC-II panel: masks (bit n = sprite n) and sprite n's counters */
+uint32_t c64GetSpriteDma(void) { return c64Vic.spriteDma; }
+uint32_t c64GetSpriteDisplay(void) {
+  uint32_t mask = 0;
+  for (uint32_t n = 0; n < 8u; n++) mask |= c64Vic.sprite[n].display ? 1u << n : 0u;
+  return mask;
+}
+uint32_t c64GetSpriteMc(uint32_t n) { return c64Vic.sprite[n & 7u].mc; }
+uint32_t c64GetSpriteMcbase(uint32_t n) { return c64Vic.sprite[n & 7u].mcbase; }
+uint32_t c64GetSpriteExpFlop(uint32_t n) { return c64Vic.sprite[n & 7u].expFlop; }
+
+/* The VIC's line buffer (character | colour << 8) and its revision */
+uint32_t c64GetVicMatrix(uint32_t i) { return i < 40u ? c64Vic.matrix[i] : 0u; }
+uint32_t c64GetVicChip(void) { return c64Vic.chip; }
+/* The X at the start of cycle `cycle`'s phi1 (1-based): the frame buffer's pixel k of that cycle is X + 4 + k */
+uint32_t c64GetCycleX(uint32_t cycle) { return cycle >= 1u && cycle <= c64Vic.cyclesPerLine ? c64Vic.table[cycle - 1u].x : 0u; }
+uint32_t c64GetXWrap(void) { return c64Vic.xWrap; }
+uint32_t c64GetVicOldLuma(void) { return c64Vic.oldLuma; }
+uint32_t c64GetCpuHz(void) { return c64CpuHz; }
+
+/* The CIAs' model (C64 §3.3): 0 = the old 6526 (breadbins), 1 = the new 6526A (C64C) */
+void c64SetCiaModel(uint32_t newModel) {
+  c64Cia1.newModel = (uint8_t)(newModel != 0);
+  c64Cia2.newModel = (uint8_t)(newModel != 0);
+}
+
+/* The glue logic between CIA2 and the VIC's bank: 0 = discrete (breadbin), 1 = the C64C's custom IC; c64Init
+   picks it from the chip (the 8565/8562 come with the custom IC) */
+void c64SetGlueLogic(uint32_t custom) { c64GlueCustom = (uint8_t)(custom != 0); }
+
+/* The graphics sequencer's mode stages (`vic2.c`, vic2Stages): the group pixel (0-8) at which a rising or
+   falling MCM/ECM/BMM reaches a stage, per chip (`c64Init`'s ids); for measuring them against the testprogs */
+void c64SetVicStage(uint32_t chip, uint32_t index, uint32_t pixel) {
+  if (chip < 7u && index < VIC2_ST_COUNT && pixel <= (index >= VIC2_ST_XE_R ? 15u : 8u)) vic2Stages[chip][index] = (uint8_t)pixel;
+}
+uint32_t c64GetVicStage(uint32_t chip, uint32_t index) {
+  return chip < 7u && index < VIC2_ST_COUNT ? vic2Stages[chip][index] : 0u;
+}
+
+/* The light pen pressed (1) or lifted */
+void c64SetLightPen(uint32_t down) {
+  c64LightPenDown = (uint8_t)(down != 0);
+  c64UpdateLightPen();
+}
+
+/* Power on: RAM pattern, chips reset, the CPU's reset sequence pending. The ROMs stay as uploaded. */
+void c64Init(uint32_t chip) {
+  c64Chip = (uint8_t)chip;
+  switch (chip) {
+    case VIC2_6567R8:
+    case VIC2_6567R56A:
+    case VIC2_8562:
+      c64CpuHz = 1022727u;
+      c64MainsHz = 60u;
+      break;
+    case VIC2_6572:
+      c64CpuHz = 1023445u;
+      c64MainsHz = 50u;
+      break;
+    default:
+      c64CpuHz = 985249u;
+      c64MainsHz = 50u;
+      break;
+  }
+  c64LightPenDown = 0;
+  c64InitRam();
+  m6502Init(&c64Cpu, M6502_6510);
+  /* The C64's ANE/LXA constants (CPU §6.3, CPU_6502_CORE.md) */
+  c64Cpu.aneMagic = 0xEF;
+  c64Cpu.lxaMagic = 0xEE;
+  cia6526Reset(&c64Cia1);
+  cia6526Reset(&c64Cia2);
+  c64GlueCustom = (uint8_t)(chip == VIC2_8565 || chip == VIC2_8562);
+  c64GlueReset();
+  vic2Reset(&c64Vic, c64Chip, c64Pixels);
+  for (int i = 0; i < 32; i++) c64SidRegs[i] = 0;
+  c64ClearKeys();
+  c64Restore = 0;
+  c64TodAccumulator = 0;
+  c64FrameCompleted = 0;
+  c64Game = 1;
+  c64Exrom = 1;
+  c64RebuildMap();
+  m6502Reset(&c64Cpu);
+}
+
+/* The RESET line: the CPU, the CIAs and the VIC restart; RAM keeps its contents */
+void c64Reset(void) {
+  cia6526Reset(&c64Cia1);
+  cia6526Reset(&c64Cia2);
+  c64GlueReset();
+  vic2Reset(&c64Vic, c64Chip, c64Pixels);
+  c64Cpu.portDdr = 0;
+  c64Cpu.portData = 0;
+  c64RebuildMap();
+  m6502Reset(&c64Cpu);
+}
+
+/* Runs until the VIC starts the next frame (raster line 0, cycle 1) */
+void c64ExecuteFrame(void) {
+  c64FrameCompleted = 0;
+  do {
+    c64Cycle();
+  } while (!c64FrameCompleted);
+}
+
+/* The debug cartridge (test harnesses only) */
+void c64SetDebugCart(uint32_t on) {
+  c64DebugCart = (uint8_t)(on != 0);
+  c64DebugExit = 0;
+}
+uint32_t c64GetDebugExit(void) { return c64DebugExit; }
+
+/* Runs until a debug-cartridge write or `maxCycles` ticks; returns the ticks run */
+uint32_t c64RunUntilExit(uint32_t maxCycles) {
+  uint32_t i = 0;
+  while (i < maxCycles && !c64DebugExit) {
+    c64Cycle();
+    i++;
+  }
+  return i;
+}
+
+/* Runs `cycles` master ticks */
+void c64Run(uint32_t cycles) {
+  for (uint32_t i = 0; i < cycles; i++) c64Cycle();
+}
+
+/* One instruction: ticks until the next opcode fetch is pending (a jammed CPU: one tick) */
+void c64ExecuteInstruction(void) {
+  c64FrameCompleted = 0;
+  c64AccessLog.count = 0;
+  do {
+    c64Cycle();
+  } while (!c64Cpu.sync && !c64Cpu.jammed);
+}
+
+void c64SetRestore(uint32_t down) { c64Restore = (uint8_t)(down != 0); }
+
+/* The CPU's view of a byte, without side effects (I/O registers as they read, without clearing) */
+uint32_t c64Peek(uint32_t address) {
+  address &= 0xFFFFu;
+  if (address < 2) return address == 0 ? c64Cpu.portDdr : (uint32_t)(c64Cpu.portData | (uint8_t)~c64Cpu.portDdr);
+  switch (c64ReadMap[address >> 12]) {
+    case C64_MAP_IO:
+      switch ((address >> 8) & 0x0F) {
+        case 0x0:
+        case 0x1:
+        case 0x2:
+        case 0x3: {
+          const uint8_t reg = (uint8_t)(address & 0x3F);
+          return reg == 0x1E || reg == 0x1F ? c64Vic.reg[reg] : vic2Read(&c64Vic, reg);
+        }
+        case 0x8:
+        case 0x9:
+        case 0xA:
+        case 0xB:
+          return c64ColorRam[address & 0x3FF];
+        case 0xC:
+        case 0xD: {
+          const Cia6526 *cia = (address & 0x100) ? &c64Cia2 : &c64Cia1;
+          const uint8_t reg = (uint8_t)(address & 0x0F);
+          if (reg == 0x0D) return (uint32_t)(cia->icr & 0x9F); /* the flags and bit 7, without the read's effects */
+          if (reg >= 0x08 && reg <= 0x0B) return cia->tod[reg - 8];
+          /* (the other registers read without side effects) */
+          return cia6526Read((Cia6526 *)cia, reg);
+        }
+        default:
+          return c64IoRead((uint16_t)address);
+      }
+    default:
+      return c64CpuRead((uint16_t)address);
+  }
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * The debugger's side (CPU_NEUTRAL_DEBUGGING.md §2): the 6502's exports, the shared in-core debug loop
+ * and the shared condition evaluator
+ * ---------------------------------------------------------------------------------------------- */
+
+#define M6502_EXPORT_PREFIX c64
+#define M6502_EXPORT_CPU (&c64Cpu)
+#define M6502_EXPORT_ACCESS_LOG (&c64AccessLog)
+#include "../../../../../m6502/wasm/m6502-cpu-exports.c"
+
+static inline uint32_t c64AccessHit(const uint16_t *flags, uint32_t accessMask) {
+  const uint32_t count = c64AccessLog.count < M6502_ACCESS_LOG_CAPACITY ? c64AccessLog.count : M6502_ACCESS_LOG_CAPACITY;
+  for (uint32_t i = 0u; i < count; i++) {
+    const uint32_t entry = c64AccessLog.entries[i];
+    const uint32_t bit = (entry & M6502_ACCESS_WRITE) != 0u ? 0x10u : 0x08u;
+    if ((flags[entry & 0xffffu] & bit & accessMask) != 0u) return 1u;
+  }
+  return 0u;
+}
+
+#define Z80_DEBUG_LOOP_PREFIX c64
+#define Z80_DEBUG_LOOP_PC() (c64Cpu.pc)
+#define Z80_DEBUG_LOOP_STEP() c64ExecuteInstruction()
+#define Z80_DEBUG_LOOP_HISTORY_STOP_NOW() 0u
+#define Z80_DEBUG_LOOP_FRAME_COMPLETED c64FrameCompleted
+#define Z80_DEBUG_LOOP_ACCESS_HIT(accessMask) c64AccessHit(c64BreakpointFlags, accessMask)
+#include "../../../../../z80/wasm/z80-debug-loop.c"
+
+#define M6502_CONDITION_CPU (&c64Cpu)
+#define COND_PEEK(address) ((uint8_t)c64Peek(address))
+#include "../../../../../m6502/wasm/m6502-condition.h"
+#include "../../../../../z80/wasm/z80-condition.c"

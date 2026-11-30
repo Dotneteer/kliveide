@@ -11,7 +11,7 @@ As in `dev/ai/videoton-tvc.md` "Integration checklist"; **(2×)** marks a list k
 - `machine-registry.ts`: the `cpus` descriptor (CPU_NEUTRAL_DEBUGGING.md §3.1), features (`MF_TAPE_SUPPORT`,
   `MF_INJECT_SUPPORT`, `MF_EXEC_HISTORY`, `MF_REVERSE_DEBUG`, `MF_PROFILE`, `MF_BANK` where banking applies),
   models, media ids (drive 8/9, tape, cartridge), tool info (`createDisassembler`, the machine's custom
-  disassembler), `charSet` read from the character ROM at run time (none is shipped, D2).
+  disassembler), `charSet` read from the bundled character ROM (D2).
 - `machine-renderer-registry.ts`, `hardware-specs.ts` (+ `hardware.*` i18n keys), `NewProjectModel.ts`
   `MACHINE_FAMILIES` (a new "Commodore" family), templates in `src/public/project-templates/<machine>/`.
 - `dev/scripts/build-<m>-wasm.cjs` (from `build-sam-wasm.cjs`: export allow-list, volatile symbols, build
@@ -29,14 +29,12 @@ As in `dev/ai/videoton-tvc.md` "Integration checklist"; **(2×)** marks a list k
 - `src/common/commodore/cbmRomSets.json`: every ROM with part number, size, CRC32, SHA-1, the machines,
   models and roles that use it (hashes from the research pack; recomputed from good images where the pack
   says so, VIC20 OQ10, TED OQ8). A `test/machines/cbm-rom-sets.test.ts` checks the manifest's shape.
-- **ROM manager dialog** (Model/Controller/View, `dev/ai/ui-mvc-guide.md`): pick files or a folder, match by
-  hash, show what each machine/model still lacks, copy into user data; opened automatically when a machine
-  starts without its set. All texts through `t()`.
-- `cbmRomFile(id)` in tests and tools; `npm run cbm-roms:check` lists `.local/commodore/roms/` against the
-  manifest.
+- The ROM images in `src/public/roms/commodore/` with `cbm-roms-readme.txt` (D2, COMMODORE_PLAN.md §0.2),
+  in the installer through the existing ROM resources; a test checks each image against the manifest.
+- `cbmRomFile(id)` in tests and tools; `npm run cbm-roms:check` checks the folder against the manifest.
 - **Klive test ROMs** (one per machine, Klive's 6502 source in `src/public/commodore/test-roms/`, built by a
   script with Klive's assembler, image pinned by a test): reset/IRQ/NMI vectors, a frame-interrupt handler,
-  a "test done" trap. They make the CI tier independent of Commodore ROMs.
+  a "test done" trap. They test a chip without the KERNAL in the way; real-ROM tests run in CI beside them.
 
 ## 3. The assembler (decision D10)
 - **A new Klive 6502 assembler**, `src/main/m6502-compiler/`, built on `compiler-common` (the shared
@@ -53,6 +51,25 @@ As in `dev/ai/videoton-tvc.md` "Integration checklist"; **(2×)** marks a list k
     (the same model the Z80 assembler feeds the IDE: breakpoints on lines, the disassembly's labels).
   - Language provider and completion data (`m6502-completion-data.ts`); the file type `.asm` in a
   Commodore project (no special extension needed: the project's machine decides), `.s` for ca65.
+- **As built (2026-11-30): the assembler and its highlighter.** `src/main/m6502-compiler/`
+  (`M6502TokenStream`, `M6502AsmParser`, `M6502Assembler`, `M6502Compiler`, `CbmModelTypes.ts`,
+  `m6502-opcodes.ts`); `asm6502LanguageProvider` and the `.k6502.asm` file type (language `k6502-asm`;
+  the machine-dependent `.asm` is still open). Decisions:
+  - Every opcode has one canonical form (`nop` $EA, `sbc #` $E9, `anc #` $0B, `jam` $02, `nop #` $80,
+    `nop zp` $04, `nop zp,x` $14, `nop abs` $0C, `nop abs,x` $1C); `lax #n` is $AB. Aliases in common
+    use (`isb`, `dcm`, `asr`, `axs`, `xaa`, `lar`, `ahx`, `shs`, `sxa`, `sya`, `kil`, `hlt`, ...) assemble too.
+  - Undocumented instructions are errors (M1005) unless `asm6502.undocumentedInstructions` is on (Settings ›
+    Integrations › Assemblers; a project's value wins). `nop` and `sbc #n` assemble to the documented $EA and $E9, so they never need it.
+  - Zero page when the address is known to be $00-$FF on reaching the line; a later symbol is absolute
+    unless the mode has no absolute pair (`stx zp,y`, `(zp),y`), which then takes a range-checked fixup
+    (`FixupType.ZeroPage`, M1006). `z:`/`a:` force the size, as in ca65.
+  - `(expr)` at the start of an operand is indirect; `(expr)+1` and `(expr),x` are expressions (the
+    parser looks ahead for the matching `)`); `[ ]` always groups.
+  - `<expr`/`>expr` take the low/high byte of the whole expression that follows (the core's unary
+    operators bind that way), so `#<addr+1` is the low byte of `addr+1`.
+  - `jmp ($xxFF)` warns (M1007). Models get IDs from 101 so a 6502 `modelType` never reads as a Spectrum
+    model; the default code address is the model's start of BASIC ($0801, $1001, $1001, $1C01).
+  - Open: `.basicstart`, PETSCII strings, Run/Debug/export, the machine-dependent `.asm`, completion data.
 - **ca65/ld65 integration** (zlib) in `src/main/compiler-integration/` like the SjasmPlus integration: a
   user-installed cc65, project build settings, VICE-label (`-Ln`) and `--dbgfile` import so breakpoints and
   source mapping work on ca65 projects (EXISTING §6.1). KickAssembler, ACME and 64tass are follow-ups.
@@ -102,12 +119,12 @@ All on `@renderer/controls/data`, `ch` widths, row-size tokens (M1–M3), `--col
 ## 7. Documentation (each milestone)
 - `docs/content/en/guides/machines/commodore-64.mdx` (and `vic-20`, `commodore-16-plus4`, `commodore-128`),
   screenshots from `guides-<m>.cjs` doc-shots recipes; `reference/machine-types.mdx`;
-  `reference/m6502-assembler/` (the language); the ROM manager in "Get started"; the Under the Hood articles
+  `reference/m6502-assembler/` (the language); the Under the Hood articles
   (the VIC-II's badlines, the 1541's read logic) under `dev/ai/hardware-articles-guide.md`.
-- Docs name ROMs as user-supplied (D2) and explain where to get legal copies only in general terms (the
-  owner's licensed products), never links to ROM downloads.
+- Docs say the ROMs are included and carry Commodore's copyright, claiming no licence for them (D2); they
+  never link to ROM downloads.
 - `dev/plans/LANDING_PAGE_COMPETITIVE_ANALYSIS.md` (machine table) and `docs/landing/features.ts`
-  (`since`); its claim that every shipped ROM is annotated stays true (no Commodore ROM ships).
+  (`since`); its claim that every shipped ROM is annotated is narrowed or kept true by annotating first (COMMODORE_PLAN.md §7).
 - `AGENTS.md`: a "Commodore machines" section like the SAM's; `dev/ai/commodore.md` for decisions, as-built
   notes and open items.
 

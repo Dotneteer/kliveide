@@ -300,9 +300,35 @@ describe("syntax errors (§3.7 rule 1)", () => {
   });
 });
 
-describe("profile (C18)", () => {
-  it("rejects any condition on a non-Z80 machine", () => {
-    expect(error("A == 1", { ...EXEC, isZ80: false }).message).toContain("Z80 machines only");
+describe("the CPU's vocabulary (`dev/plans/commodore/CPU_NEUTRAL_DEBUGGING.md` §3.3)", () => {
+  const M6502: ConditionEnvironment = { ...EXEC, cpu: "m6502" };
+
+  it("reads the 6502's registers by their own ids (64-69)", () => {
+    const words = Array.from(emitCondition(compile("x == $20 && pc == $C000 && s > $F0", M6502)));
+    // --- REG (op 2) with the 6502's X, PC and S ids
+    const regs = words.flatMap((word, i) => (word === 2 && i > 0 ? [words[i + 1]] : []));
+    expect(regs).toEqual(expect.arrayContaining([65, 69, 67]));
+  });
+
+  it("knows the 6502's flags by their bit in P", () => {
+    const flags: number[] = [];
+    const walk = (node: any) => {
+      if (node?.k === "flag") flags.push(node.bit);
+      for (const child of [node?.l, node?.r, node?.e]) if (child) walk(child);
+    };
+    walk(compile("df && !if && nf", M6502).tree);
+    expect(flags).toEqual([3, 2, 7]);
+  });
+
+  it("has no Z80 register on a 6502, and no 6502 register on a Z80", () => {
+    // --- Not a register there: a label name
+    expect(compile("hl == 1", M6502).tree).toMatchObject({ l: { k: "label" } });
+    expect(compile("x == 1", M6502).tree).toMatchObject({ l: { k: "reg", r: "6502.X" } });
+    expect(compile("a == 1").tree).toMatchObject({ l: { k: "reg", r: "A" } });
+  });
+
+  it("keeps 8-bit ranges on 6502 registers", () => {
+    expect(error("a == $123", M6502).message).toBeTruthy();
   });
 });
 

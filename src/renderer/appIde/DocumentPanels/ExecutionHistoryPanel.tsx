@@ -1,4 +1,5 @@
 import { InstructionText, disassemblyText } from "@renderer/controls/data/DisassemblyText";
+import { cpuKindOf } from "@renderer/appIde/disassemblers/createDisassembler";
 import { useAddressSymbols } from "@renderer/appIde/annotations/useAddressSymbols";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { formatReverseSeconds } from "@common/history/reverseDebugText";
@@ -8,7 +9,7 @@ import classnames from "classnames";
 import { MachineControllerState } from "@abstractions/MachineControllerState";
 import type { KliveCompilerOutput } from "@abstractions/CompilerInfo";
 import { MEMORY_PANEL_ID } from "@common/state/common-ids";
-import { MF_EXEC_HISTORY, MI_ZXNEXT } from "@common/machines/constants";
+import { MF_EXEC_HISTORY } from "@common/machines/constants";
 import { machineRegistry } from "@common/machines/machine-registry";
 import type { Z80CpuState } from "@common/messaging/EmuApi";
 import { historyContextDecoder } from "@common/history/contexts";
@@ -175,7 +176,7 @@ const ExecutionHistoryPanel = (_props: DocumentProps) => {
   const disassembly = useMemo(
     () =>
       new HistoryDisassemblyCache(
-        machineId === MI_ZXNEXT,
+        cpuKindOf(machineId),
         addressSymbols.empty ? undefined : (address) => addressSymbols.labelAt(address, undefined)?.name
       ),
     [machineId, addressSymbols]

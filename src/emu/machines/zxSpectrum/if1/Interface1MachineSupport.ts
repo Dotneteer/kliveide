@@ -1,4 +1,4 @@
-import type { SectorChanges } from "@emu/abstractions/IFloppyDiskDrive";
+import type { SectorChanges } from "@emu/abstractions/SectorChanges";
 import { MEDIA_MICRODRIVE_1, MEDIA_MICRODRIVE_2 } from "@common/structs/project-const";
 import { MICRODRIVE_1_WP, MICRODRIVE_2_WP, MICRODRIVE_CHANGES, MICRODRIVE_UNSAVED } from "@emu/machines/machine-props";
 import { mdrShape } from "@emu/machines/microdrive/mdrImage";

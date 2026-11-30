@@ -2310,12 +2310,13 @@ async function startBackgroundCompile(
   const fullPath = buildRoot ? `${state.project.folderPath}/${buildRoot}` : basicActiveFile!;
   const language = buildRoot ? getFileTypeEntry(fullPath, store)?.subType : "zxbas";
 
-  // --- The built-in compilers (the Klive Z80 assembler and Klive BASIC) always run background
+  // --- The built-in compilers (the Klive Z80 and 6502 assemblers and Klive BASIC) always run background
   // --- compilation, and so does Boriel BASIC, whose check is `zxbc --parse-only`: cheap, and it writes
   // --- no files (`dev/ai/boriel/integration.md`, "The compiler"). The flag gates the other external
   // --- compilers (SjasmPlus, etc.)
   const langInfo = customLanguagesRegistry.find((l) => l.id === language);
-  const isBuiltInCompiler = langInfo?.compiler === "Z80Compiler" || language === "zxbas";
+  const isBuiltInCompiler =
+    langInfo?.compiler === "Z80Compiler" || langInfo?.compiler === "M6502Compiler" || language === "zxbas";
   if (!allowCompile && !isBuiltInCompiler) {
     return true;
   }

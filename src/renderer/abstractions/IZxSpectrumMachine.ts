@@ -31,13 +31,6 @@ export interface IZxSpectrumMachine extends IZ80Machine {
   setContentionValue(tact: number, value: number): void;
 
   /**
-   * This method gets the contention value for the specified machine frame tact.
-   * @param tact Machine frame tact
-   * @returns The contention value associated with the specified tact.
-   */
-  getContentionValue(tact: number): number;
-
-  /**
    * Represents the keyboard device of ZX Spectrum 48K
    */
   keyboardDevice: ISpectrumKeyboardDevice;

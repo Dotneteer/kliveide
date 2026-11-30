@@ -95,7 +95,7 @@ DRIVE §2, then with the VICE `drive/viavarious` and VIC-20 `via_*` tests (fetch
   when it can represent them (D64 only when the track is still standard GCR); otherwise the user is asked to
   save as G64.
 - **Ambiguity:** a `.d64` is always the 1541's; `.d71`, `.g71` in the C128 milestone.
-- **Drive ROMs** from the ROM manager (D2): 1541 (325302-01 + 901229-xx), 1541C, 1541-II (251968), 1571
+- **Drive ROMs** bundled (D2): 1541 (325302-01 + 901229-xx), 1541C, 1541-II (251968), 1571
   (C128.md); JiffyDOS as a user-supplied ROM only (DRIVE OQ13).
 - **File manager:** `cbmdos.ts` reads and writes the BAM, directory and file chains of D64 (and later D71),
   so a disk can be browsed and files copied in and out; Run-from-disk uses it to build its D64 (IDE_INTEGRATION.md

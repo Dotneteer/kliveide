@@ -1,50 +1,18 @@
 import type { FloppyLogEntry } from "@abstractions/FloppyLogEntry";
 import type { IZ80Machine } from "@renderer/abstractions/IZ80Machine";
 import type { IGenericDevice } from "./IGenericDevice";
-import type { IFloppyDiskDrive } from "./IFloppyDiskDrive";
 
 /**
- * This interface represents an abstract floppy controller device
+ * A machine's floppy controller, as the host and the IDE see it. The controller itself runs in the
+ * machine's WASM core; this is what the TypeScript side calls (the TypeScript µPD765 emulation that
+ * implemented the rest was removed on 2026-11-28).
  */
 export interface IFloppyControllerDevice extends IGenericDevice<IZ80Machine> {
-  // --- Drive A (if present)
-  driveA?: IFloppyDiskDrive;
-
-  // --- Drive B (if present)
-  driveB?: IFloppyDiskDrive;
-
-  // --- Gets the value of the data register (8-bit)
-  readDataRegister(): number;
-
-  // --- Gets the value of the Main Status Register
-  readMainStatusRegister(): number;
-
-  // --- Writes the value of the data register (8-bit)
-  writeDataRegister(value: number): void;
-
   // --- Resets the device
   reset(): void;
 
-  // --- Turn on the floppy drive's motor
-  turnOnMotor(): void;
-
-  // --- Turn off the floppy drive's motor
-  turnOffMotor(): void;
-
-  // --- Get the floppy drive's motor speed
-  getMotorSpeed(): number;
-
-  // --- Get the floppy drive's save light value
-  getFloppySaveLight(): boolean;
-
-  // --- Gets the log entries
+  // --- Gets the log entries (the NEC µPD765 panel)
   getLogEntries(): FloppyLogEntry[];
-
-  // --- Clears all log entries
-  clearLogEntries(): void;
-
-  // --- Carry out chores when a machine frame has been completed
-  onFrameCompleted(): void;
 
   // --- Publishes pending disk sector changes to the machine properties
   flushDiskChanges(): void;

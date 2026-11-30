@@ -1,0 +1,115 @@
+/*
+ * Loads the C64 WASM core (`dist/c64.wasm`, built by `dev/scripts/build-c64-wasm.cjs`): compiles it once,
+ * instantiates it without imports, checks every export the machine needs and creates the typed views over
+ * the core's buffers. The shape follows `SamWasmV2Loader.ts`.
+ */
+
+export const C64_WASM_ARTIFACT_NAME = "c64.wasm";
+
+/** The largest frame buffer: 65 cycles × 8 pixels × 312 lines (`vic2.c`, `VIC2_MAX_*`) */
+const C64_MAX_PIXELS = 65 * 8 * 312;
+
+/** Every export the machine needs; the build's allow-list (`build-c64-wasm.cjs`) contains all of them */
+export const c64WasmRequiredExports = [
+  "memory",
+  "c64RamPtr",
+  "c64BasicPtr",
+  "c64KernalPtr",
+  "c64ChargenPtr",
+  "c64ColorRamPtr",
+  "c64PixelsPtr",
+  "c64GetScreenWidth",
+  "c64GetScreenHeight",
+  "c64GetFrameCycles",
+  "c64GetFrameCompleted",
+  "c64GetFrames",
+  "c64GetVicOldLuma",
+  "c64Init",
+  "c64Reset",
+  "c64ExecuteFrame",
+  "c64SetKey",
+  "c64SetRestore",
+  "c64ReleaseAllKeys",
+  "c64Peek",
+  "c64GetCpuPc",
+  "c64SetCpuPc",
+  "c64GetCpuA",
+  "c64SetCpuA",
+  "c64GetCpuX",
+  "c64SetCpuX",
+  "c64GetCpuY",
+  "c64SetCpuY",
+  "c64GetCpuS",
+  "c64SetCpuS",
+  "c64GetCpuP",
+  "c64SetCpuP",
+  "c64GetCpuKind",
+  "c64GetCpuOpStart",
+  "c64GetCpuCycles",
+  "c64GetCpuJammed",
+  "c64GetCpuIrqLine",
+  "c64GetCpuNmiLine",
+  "c64GetCpuPortDdr",
+  "c64GetCpuPortData",
+  "c64GetStepOutAddress",
+  "c64GetInterruptDepth",
+  "c64GetCallDepth",
+  "c64GetCallFrame"
+] as const;
+
+export type C64WasmExports = { memory: WebAssembly.Memory } & {
+  [Name in Exclude<(typeof c64WasmRequiredExports)[number], "memory">]: (...args: number[]) => number;
+};
+
+export type C64WasmLoaderOptions = {
+  readonly readArtifact?: () => Promise<BufferSource>;
+};
+
+export type C64WasmRuntime = {
+  readonly exports: C64WasmExports;
+  /** The 64K of RAM */
+  readonly ram: Uint8Array;
+  readonly basic: Uint8Array;
+  readonly kernal: Uint8Array;
+  readonly chargen: Uint8Array;
+  readonly colorRam: Uint8Array;
+  /** The frame buffer: one colour index per pixel, `c64GetScreenWidth` × `c64GetScreenHeight` */
+  readonly pixels: Uint8Array;
+};
+
+let cachedModule: WebAssembly.Module | undefined;
+
+/** Loads the core: a fresh instance (its own linear memory) of the cached compiled module */
+export async function loadC64Wasm(options: C64WasmLoaderOptions = {}): Promise<C64WasmRuntime> {
+  if (!cachedModule) {
+    const bytes = await (options.readArtifact ?? defaultReadArtifact)();
+    cachedModule = await WebAssembly.compile(bytes);
+  }
+  const instance = await WebAssembly.instantiate(cachedModule, {});
+  const exports = instance.exports as unknown as C64WasmExports;
+  for (const name of c64WasmRequiredExports) {
+    const value = (exports as unknown as Record<string, unknown>)[name];
+    const ok = name === "memory" ? value instanceof WebAssembly.Memory : typeof value === "function";
+    if (!ok) throw new Error(`The C64 WASM artifact is missing export '${name}'.`);
+  }
+  const buffer = exports.memory.buffer;
+  return {
+    exports,
+    ram: new Uint8Array(buffer, exports.c64RamPtr(), 0x10000),
+    basic: new Uint8Array(buffer, exports.c64BasicPtr(), 0x2000),
+    kernal: new Uint8Array(buffer, exports.c64KernalPtr(), 0x2000),
+    chargen: new Uint8Array(buffer, exports.c64ChargenPtr(), 0x1000),
+    colorRam: new Uint8Array(buffer, exports.c64ColorRamPtr(), 0x400),
+    pixels: new Uint8Array(buffer, exports.c64PixelsPtr(), C64_MAX_PIXELS)
+  };
+}
+
+async function defaultReadArtifact(): Promise<ArrayBuffer> {
+  // --- Vite's dynamic-asset-URL pattern; a production build content-hashes the file name
+  const url = new URL(`./dist/${C64_WASM_ARTIFACT_NAME}`, import.meta.url);
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Cannot load the C64 WASM artifact from ${url.toString()} (${response.status} ${response.statusText}).`);
+  }
+  return response.arrayBuffer();
+}

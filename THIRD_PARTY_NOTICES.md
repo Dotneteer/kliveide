@@ -175,6 +175,16 @@ the author; they will be removed on request from a rights holder. The details, t
 images' checksums are kept beside them in `sam-roms-readme.txt`. Klive's SAM boot loader is not part of
 them: it is Klive's own, assembled from `src/public/sam/sam-klive-boot.asm`.
 
+## The Commodore ROMs
+
+`src/public/roms/commodore/*.rom` (shipped under `roms/commodore/`) are system ROMs of Commodore 8-bit
+computers (for now the C64's BASIC V2, KERNAL revision 3 and character ROM), unmodified. They carry the
+copyright of Commodore Business Machines, whose 8-bit software copyrights are today claimed by Amiga
+Corporation (Cloanto). They are not covered by the MIT licence above, nor by Klive's own, and **Klive
+claims no licence for them**: they are included by the decision of Klive's author, as the VICE emulator
+includes them. Klive charges nothing for them; they will be removed on request from a rights holder. The
+file list and checksums are kept beside them in `cbm-roms-readme.txt`.
+
 ## The ZX Spectrum +2A/+3 ROMs
 
 `src/public/roms/spp3-40-*.rom`, `spp3-41-*.rom` and `spp3-41es-*.rom` (shipped under `roms/`) are

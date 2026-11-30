@@ -133,49 +133,6 @@ export abstract class ZxSpectrumBase extends Z80MachineBase implements IZxSpectr
   }
 
   /**
-   * This function implements the memory read delay of the CPU.
-   * @param address Memory address to read
-   *
-   * Normally, it is exactly 3 T-states; however, it may be higher in particular hardware. If you do not set your
-   *  action, the Z80 CPU will use its default 3-T-state delay. If you use custom delay, take care that you increment
-   * the CPU tacts at least with 3 T-states!
-   */
-  delayMemoryRead(address: number): void {
-    this.delayAddressBusAccess(address);
-    this.tactPlusN(3);
-  }
-
-  /**
-   * This function implements the memory write delay of the CPU.
-   * @param address Memory address to write
-   *
-   * Normally, it is exactly 3 T-states; however, it may be higher in particular hardware. If you do not set your
-   * action, the Z80 CPU will use its default 3-T-state delay. If you use custom delay, take care that you increment
-   * the CPU tacts at least with 3 T-states!
-   */
-  delayMemoryWrite(address: number): void {
-    this.delayMemoryRead(address);
-  }
-
-  /**
-   * This method implements memory operation delays.
-   * @param address Memory address
-   *
-   * Whenever the CPU accesses the 0x4000-0x7fff memory range, it contends with the ULA. We keep the contention
-   * delay values for a particular machine frame tact in _contentionValues.Independently of the memory address,
-   * the Z80 CPU takes 3 T-states to read or write the memory contents.
-   */
-  delayAddressBusAccess(address: number): void {
-    if ((address & 0xc000) != 0x4000) return;
-
-    // --- We read from contended memory
-    const delay = this.contentionValues[this.currentFrameTact];
-    this.tactPlusN(delay);
-    this.totalContentionDelaySinceStart += delay;
-    this.contentionDelaySincePause += delay;
-  }
-
-  /**
    * Gets the ULA issue number of the ZX Spectrum model (2 or 3)
    */
   ulaIssue = 3;
@@ -187,39 +144,6 @@ export abstract class ZxSpectrumBase extends Z80MachineBase implements IZxSpectr
    */
   setContentionValue(tact: number, value: number): void {
     this.contentionValues[tact] = value;
-  }
-
-  /**
-   * This method gets the contention value for the specified machine frame tact.
-   * @param tact Machine frame tact
-   * @returns The contention value associated with the specified tact.
-   */
-  getContentionValue(tact: number): number {
-    return this.contentionValues[tact];
-  }
-
-  /**
-   * This function implements the I/O port read delay of the CPU.
-   * @param address Port address
-   *
-   * Normally, it is exactly 4 T-states; however, it may be higher in particular hardware. If you do not set your
-   * action, the Z80 CPU will use its default 4-T-state delay. If you use custom delay, take care that you increment
-   * the CPU tacts at least with 4 T-states!
-   */
-  delayPortRead(address: number): void {
-    this.delayContendedIo(address);
-  }
-
-  /**
-   * This function implements the I/O port write delay of the CPU.
-   * @param address  Port address
-   *
-   * Normally, it is exactly 4 T-states; however, it may be higher in particular hardware. If you do not set your
-   * action, the Z80 CPU will use its default 4-T-state delay. If you use custom delay, take care that you increment
-   * the CPU tacts at least with 4 T-states!
-   */
-  delayPortWrite(address: number): void {
-    this.delayContendedIo(address);
   }
 
   /**
@@ -297,64 +221,6 @@ export abstract class ZxSpectrumBase extends Z80MachineBase implements IZxSpectr
         this._portBit4ChangedFrom0Tacts = this.tacts;
         this._portBit4LastValue = true;
       }
-    }
-  }
-
-  /**
-   * Tests if the specified port address falls in a contended I/O address range.
-   * Override in derived classes to support additional contended ranges (e.g. 128K odd banks, +3E banks 4-7).
-   * @param address Port address
-   * @returns True if the address is in a contended range
-   */
-  protected isContendedIoAddress(address: number): boolean {
-    return (address & 0xc000) === 0x4000;
-  }
-
-  /**
-   * Delays the I/O access according to address bus contention
-   * @param address Port address
-   */
-  protected delayContendedIo(address: number): void {
-    const spectrum = this;
-    var lowbit = (address & 0x0001) !== 0;
-
-    // --- Check for contended range using the polymorphic check
-    if (this.isContendedIoAddress(address)) {
-      if (lowbit) {
-        // --- Low bit set, C:1, C:1, C:1, C:1
-        applyContentionDelay();
-        this.tactPlusN(1);
-        applyContentionDelay();
-        this.tactPlusN(1);
-        applyContentionDelay();
-        this.tactPlusN(1);
-        applyContentionDelay();
-        this.tactPlusN(1);
-      } else {
-        // --- Low bit reset, C:1, C:3
-        applyContentionDelay();
-        this.tactPlusN(1);
-        applyContentionDelay();
-        this.tactPlusN(3);
-      }
-    } else {
-      if (lowbit) {
-        // --- Low bit set, N:4
-        this.tactPlusN(4);
-      } else {
-        // --- Low bit reset, C:1, C:3
-        this.tactPlusN(1);
-        applyContentionDelay();
-        this.tactPlusN(3);
-      }
-    }
-
-    // --- Apply I/O contention
-    function applyContentionDelay(): void {
-      const delay = spectrum.getContentionValue(spectrum.currentFrameTact);
-      spectrum.tactPlusN(delay);
-      spectrum.totalContentionDelaySinceStart += delay;
-      spectrum.contentionDelaySincePause += delay;
     }
   }
 
@@ -551,33 +417,6 @@ export abstract class ZxSpectrumBase extends Z80MachineBase implements IZxSpectr
 
     // --- Prepare the beeper device for the new frame
     this.beeperDevice.onNewFrame();
-  }
-
-  /**
-   * Tests if the machine should raise a Z80 maskable interrupt
-   * @returns True, if the INT signal should be active; otherwise, false.
-   */
-  shouldRaiseInterrupt(): boolean {
-    return this.currentFrameTact < 32;
-  }
-
-  /**
-   * Check for current tape mode after each executed instruction
-   */
-  afterInstructionExecuted(): void {
-    this.tapeDevice.updateTapeMode();
-  }
-
-  /**
-   * Every time the CPU clock is incremented, this function is executed.
-   * @param increment The tact increment value
-   */
-  onTactIncremented(): void {
-    const machineTact = this.currentFrameTact;
-    while (this.lastRenderedFrameTact <= machineTact) {
-      this.screenDevice.renderTact(this.lastRenderedFrameTact++);
-    }
-    this.beeperDevice.setNextAudioSample();
   }
 
   /**

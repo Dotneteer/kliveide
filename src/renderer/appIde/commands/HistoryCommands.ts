@@ -1,4 +1,5 @@
 import type { IdeCommandContext } from "@renderer/abstractions/IdeCommandContext";
+import { cpuKindOf } from "@renderer/appIde/disassemblers/createDisassembler";
 import type { IdeCommandResult } from "@renderer/abstractions/IdeCommandResult";
 import type { CommandArgumentInfo } from "@renderer/abstractions/IdeCommandInfo";
 import type { ValidationMessage } from "@renderer/abstractions/ValidationMessage";
@@ -6,7 +7,7 @@ import type { ValidationMessage } from "@renderer/abstractions/ValidationMessage
 import type { KliveCompilerOutput } from "@abstractions/CompilerInfo";
 import { MachineControllerState } from "@abstractions/MachineControllerState";
 import type { Z80CpuState } from "@common/messaging/EmuApi";
-import { MF_EXEC_HISTORY, MI_ZXNEXT } from "@common/machines/constants";
+import { MF_EXEC_HISTORY } from "@common/machines/constants";
 import { machineRegistry } from "@common/machines/machine-registry";
 import {
   advancedDebuggingOffMessage,
@@ -166,7 +167,7 @@ async function commandTraceResolvers(
     historyMachineId: info.machineId,
     compilation,
     partitionLabels: labels ?? {},
-    disassembly: new HistoryDisassemblyCache(machineId === MI_ZXNEXT, historyLabelOf(context)),
+    disassembly: new HistoryDisassemblyCache(cpuKindOf(machineId), historyLabelOf(context)),
     include
   });
 }

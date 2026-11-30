@@ -48,6 +48,38 @@ export type MachineInfo = {
    * Information about custom tools
    */
   toolInfo?: Record<string, any>;
+
+  /**
+   * The machine's CPUs, the one the debugger targets by default first
+   * (`dev/plans/commodore/CPU_NEUTRAL_DEBUGGING.md` §3.1). The registry fills it in for a Z80 machine
+   * that does not list it, and derives `MF_Z80` from the first entry, so new code asks this and old
+   * code keeps reading the feature.
+   */
+  cpus?: CpuDescriptor[];
+
+  /**
+   * A machine still being built (`dev/plans/commodore/COMMODORE_PLAN.md` Phase 3: the C64 until M1 ships):
+   * left out of the Select Machine dialog and the New Project dialog unless the developer setting
+   * `devTools.experimentalMachines` is on (`selectableMachines`). It still runs when named directly.
+   */
+  experimental?: boolean;
+};
+
+/** The instruction set a CPU runs */
+export type CpuKind = "z80" | "z80n" | "m6502";
+
+/** One CPU of a machine */
+export type CpuDescriptor = {
+  /** The instruction set */
+  kind: CpuKind;
+  /** The family member, where the kind has several (`6510`, `8502`, `7501` for a 6502) */
+  variant?: string;
+  /** A short tag naming the CPU in the debugger (`cpu`, `drive8`), not translated */
+  label: string;
+  /** Its index in the machine: the core's CPU index for the debug API (§4) */
+  index: number;
+  /** The address space its memory views and breakpoints use (`cpu`; the C64's drive: `8`) */
+  addressSpace: string;
 };
 
 /**

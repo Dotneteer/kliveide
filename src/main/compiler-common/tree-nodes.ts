@@ -229,9 +229,9 @@ export interface UnaryExpression<TNode extends TypedObject, TToken extends Commo
   type: "UnaryExpression";
 
   /**
-   * Unary operator
+   * Unary operator; `<` (low byte) and `>` (high byte) only where the CPU's parser accepts them
    */
-  operator: "+" | "-" | "~" | "!";
+  operator: "+" | "-" | "~" | "!" | "<" | ">";
 
   /**
    * Operand of the expression

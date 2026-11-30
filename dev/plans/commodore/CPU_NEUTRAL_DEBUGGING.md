@@ -22,7 +22,7 @@ Effort: T trivial, M moderate, H hard.
 | `z80-profile.*` | Coverage/heat map neutral; call events CALL/RST/RET/INT/NMI; Z80 time buckets | M |
 | Build scripts | `z80-cpu-exports.cjs` (Z80 register list), `check-wasm-cpu-contract.cjs` (`mode: "z80" \| "z80n"`, Z80 source checks) | T–M |
 | One CPU per TU | `static Z80State cpu`; every debug module reads `cpu.` directly; one 64K space | **H** for C128 (Z80 + 8502) and any machine + drive |
-| `Z80MachineBase extends Z80Cpu` | Every WASM host inherits the 8.8k-line TypeScript Z80 interpreter and overrides its registers | **H** |
+| `Z80MachineBase extends Z80Cpu` | Every WASM host inherits `Z80Cpu`. **Since 2026-11-28 it is no longer an interpreter**: the instruction set, its tests, `Z80NCpu` and the TypeScript frame loop (`MachineFrameRunner`) were removed at the author's request, leaving a 958-line register file plus the clock, frame and debugger state the hosts use | M |
 | `IAnyCpu` / `IAnyMachine` | Z80-flavoured: ports, `stepOutStack`, snooze, `retExecuted`, `getCallInstructionLength` | M |
 | `EmuApi.ts` `CpuState` | `Z80CpuState \| M6510CpuState` with no discriminant | M |
 | Machine registry | No CPU field; only the flags `MF_Z80`/`MF_M6510`; `condition-machine.ts` tests `machineId !== "c64"` | T–M |
@@ -161,13 +161,69 @@ core adds it back. What was removed:
   (`npx electron-vite build --config build/electron.vite.config.ts`), `doc:build` + `doc:check`.
 
 ## 7. Commit order (Phase 2)
-1. Debug-loop CPU macros (Z80 defaults; byte-identical).
+1. Debug-loop CPU macros (Z80 defaults; byte-identical). **Done 2026-11-28.**
 2. `m6502-cpu-exports.c`, conditions range, history and profile twins on the bare machine; contract
-   checker mode.
-3. `cpus` descriptor and derived `MF_Z80`.
+   checker mode. **Done 2026-11-28 except three parts, moved:** the shadow stack, the exports, the access
+   log, the debug loop and the condition registers are on the bare machine and tested; the **history and
+   profile twins** move to step 7, with the readers that decode them (a record format without its reader
+   would be untested); the **contract checker mode** moves to Phase 3, with the first production 6502
+   core it checks.
+3. `cpus` descriptor and derived `MF_Z80`. **Done 2026-11-28** (`machineCpus()`; the Next is `z80n`).
 4. `IAnyCpu` split; `WasmMachineBase`; Z80 hosts moved onto it (one commit per family if needed).
-5. `M6502WasmMachineBase`; the bare machine as a test-only host.
-6. `CpuState` discriminant, the 6502 panel, the disassembler and `createDisassembler`.
-7. Conditions vocabulary; breakpoints panel; history/profile/reverse readers and UI.
+   **Done 2026-11-28**, after the TypeScript interpreter was removed: (4a) the hooks only its frame loop
+   called went; (4b) `MachineCpuState` (clock, frames, step-out, last memory accesses, reset) →
+   `WasmMachineBase` (everything a host shares) → `Z80MachineBase` (the Z80 register file, signals,
+   ports, snooze, CPU state, call stack). `Z80Cpu` is gone. `IAnyCpu` is CPU-neutral; ports, snooze and
+   `retExecuted` are `IZ80Cpu`'s (`awakeCpu` stays as an optional neutral member). A mixin was rejected:
+   `composite` emits declarations, which forbid private members in exported class expressions.
+5. `M6502WasmMachineBase`; the bare machine as a test-only host. **Done 2026-11-28** as `M6502MachineBase`
+   (`WasmMachineBase` + the 6502 register file, `getCpuState`, the call stack and step-out from the
+   core's shadow stack, JSR/BRK lengths for step-over, `pushReturnAddress`); its test host is
+   `test/harness/m6502/BareM6502Host.ts`. Brought forward from step 6: `CpuState` is the union
+   `Z80CpuState | M6502CpuState` (discriminant `cpuKind`, `isZ80CpuState()`), which only three consumers
+   needed narrowing for. `SetReturn` calls the CPU's `pushReturnAddress` instead of writing a Z80 frame.
+6. `CpuState` discriminant, the 6502 panel, the disassembler and `createDisassembler`. **Done 2026-11-28**
+   (the discriminant came with step 5): `DisassemblerBase` holds what both disassemblers share (the
+   sections, labels, fetches, the custom API), `M6502Disassembler` decodes all 256 opcodes (undocumented
+   ones on by default, `m6502Undocumented: false` lists them as `.defb`) with cycle counts and branch
+   metadata (6502 conditions `ne`...`vs`, the `memory` target source), `createDisassembler`/`cpuKindOf`
+   serve the views that follow the machine (memory inspector, execution history, breakpoints, `dis`),
+   and `M6502CpuPanel` shows for machines with the derived `MF_M6502`. Kept on `Z80Disassembler`, being
+   Z80-only by content: the NEX region dialog, the Next firmware viewer, the ROM-annotation decoders and
+   the static memory dump of files and ROMs (their CPU follows the file; Commodore ROMs come with their
+   annotations).
+7. Conditions vocabulary; breakpoints panel; history/profile/reverse readers and UI. In three commits:
+   **7a done 2026-11-28**: conditions and logpoints take the CPU from the machine's descriptor
+   (`ConditionEnvironment.cpu`; the 6502's registers are ids 64-69, its flags bits of P), and I/O
+   breakpoints are refused on a CPU without ports (`bp-set`, the dialog, the form). **7b done 2026-11-28**
+   (scoped by the author): the recorder `m6502-history.c` (64-byte records, header magic "KH65", its ring
+   logic a copy of the Z80's: technical debt, kept so no Z80 core rebuilds), `decodeHistoryRecord`'s 6502
+   layout (`HistoryRecord.m6502`, `HistoryKind.Reset`), the reader's magic and `m6502HistoryExports`, 6502
+   flow kinds, `formatM6502RegisterDiff`, history conditions over 6502 registers, and the export's Changes
+   column. **Moved to Phase 7, with a 6502 machine:** reverse stepping (rewind, replay target, verify need
+   the machine's saved state), the history panel's columns and Changes column, and the export's register
+   columns (the panel's column model).
+   **7c done 2026-11-28**: the profile is not duplicated: `z80-profile.c`'s five CPU reads became macros
+   with the Z80's defaults (every Z80 core byte-identical), and a 6502 core includes it with its own;
+   the bare machine's bus loop calls the hooks (code fetches, data accesses, instruction and acknowledge
+   ends, JSR/BRK/RTS/RTI call events) and `m6502-profile.test.ts` checks the flags, counts and call
+   tracker. `m6502InstructionLength.ts` serves `classify`/`reach` (their `instructionLength`). Source
+   coverage (`coverageModel.ts`) waits for the 6502 assembler (Phase 7). **7c**: the profile's 6502 call events and
+   instruction lengths.
 8. Multi-CPU addressing (§4), proven on a two-CPU bare machine (two cores on one RAM, test-only).
-9. Equivalence, budgets (wasm-core-debug D14) and determinism on the bare cores.
+   **Core side done 2026-11-28** (scoped by the author): the shared loop's `Z80_DEBUG_LOOP_FLAGS` and
+   `Z80_DEBUG_LOOP_BEGIN` (Z80 defaults; every Z80 core byte-identical), the exports' indexed mode, and
+   `test/harness/m6502/m6502-dual.c` with its tests: per-CPU breakpoint tables, a debug target, the other
+   CPU's breakpoints and access hits stopping the machine at its boundary, conditions on the target. Each
+   CPU has its own 64K rather than one shared RAM, since that is what a C64 and its drive have. **Moved to
+   Phase 6, with the drive:** the TypeScript debug API's CPU index (`getCpuState(cpuIndex)`,
+   `setRegister`), the CPU selector, `drive8:` breakpoints and per-CPU memory views; history records
+   carry the CPU index already (7b).
+9. Equivalence, budgets (wasm-core-debug D14) and determinism on the bare cores. **Done 2026-11-28**, at
+   the core level (the Z80's suites drive the TypeScript host loop, which a 6502 host gets in Phase 7):
+   `m6502-equivalence.test.ts` (a session of continues, step-overs and step-outs with execution,
+   conditional, read and write breakpoints, in the core and instruction by instruction, on the bare and
+   the two-CPU machine), `m6502-determinism.test.ts` (debug, history and profile runs end in the plain
+   run's state), `m6502-debug-budgets.perf.test.ts` (measured 1.11x / 1.21x / 1.16x, history 1.13x).
+   The cross-core history, profile, reverse and state suites list a 6502 machine once one exists
+   (Phases 3 and 7).

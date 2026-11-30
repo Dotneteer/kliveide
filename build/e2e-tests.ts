@@ -11,7 +11,7 @@
  * **Keep this list complete.** A unit-tier test that instantiates a machine core fails with a
  * message pointing here (`test/vitest.setup.ts`), so a new core test cannot quietly slow the unit
  * tier down. Membership was measured, not guessed: every file listed instantiated a core (a
- * WebAssembly instance exporting `sp48*`, `sp128*`, `spp3e*`, `timex*`, `zxnext*`, `z88*`, `zx8081*`, `ht1080z*`, `tvc*`, `ep*`, `sam*` or `z80*`) in a full
+ * WebAssembly instance exporting `sp48*`, `sp128*`, `spp3e*`, `timex*`, `zxnext*`, `z88*`, `zx8081*`, `ht1080z*`, `tvc*`, `ep*`, `sam*`, `m6502*`, `c64*` or `z80*`) in a full
  * run, plus the core build/source-contract tests under `test/wasm/`.
  */
 
@@ -27,6 +27,10 @@ export const E2E_CORE_TESTS: string[] = [
   "test/tvc-hw/**/*.test.ts",
   "test/ep-hw/**/*.test.ts",
   "test/sam-hw/**/*.test.ts",
+  // --- The shared 6502 core on its bare machine (`dev/plans/commodore/CPU_6502_CORE.md` §4)
+  "test/m6502-hw/**/*.test.ts",
+  // --- The Commodore 64 (`dev/plans/commodore/C64.md` §9)
+  "test/c64-hw/**/*.test.ts",
   "test/sp128-hw/**/*.test.ts",
   "test/timex-hw/**/*.test.ts",
   "test/spectrum-hw/**/*.test.ts",
@@ -166,6 +170,12 @@ export const E2E_KBASIC_TESTS: string[] = [
  * cheaper. Exact paths, no globs, so a new test never lands here by accident.
  */
 export const E2E_SLOW_TESTS: string[] = [
+  // --- Harte's full 6502 set: 2.56 million cases, fetched by `npm run cbm-tests:fetch` (skipped without
+  // --- it); the committed sample stays fast in `harte-sample.test.ts`
+  "test/m6502-hw/harte-full.test.ts",
+  // --- VICE's testbench programs on the C64: the VIC-II pass list (fetched by `npm run cbm-tests:fetch --
+  // --- vice`, skipped without it; COMMODORE_PLAN.md Phase 4d)
+  "test/c64-hw/vice-testprogs.test.ts",
   // --- NextZXOS saving every layer from NextBASIC (45 s; `dev/plans/SCREEN_FILE_VIEWERS_PLAN.md` §8)
   "test/zxnext-hw/sd/nextzxos-save-layer.test.ts",
   // --- The ZX Spectrum timing test kit: the community's test programs on the cores

@@ -160,7 +160,9 @@ function captureBootSnapshot(
       iff2: cpu.iff2,
       interruptMode: cpu.interruptMode,
       sigInt: cpu.sigINT,
-      sigNmi: machine.sigNMI
+      // --- Always false: the core handles NMI, and the TypeScript signal it was read from is gone.
+      // --- Kept so the pinned trace hashes stay valid
+      sigNmi: false
     },
     sdState: captureSdState(machine),
     screenChecksum: captureScreenChecksum(machine),

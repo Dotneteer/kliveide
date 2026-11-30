@@ -10,6 +10,19 @@
  *     the core's own frame loop does (the Next's SD host command and reset request);
  *   - `Z80_DEBUG_LOOP_ACCESS_HIT(accessMask)`: the access-breakpoint test of the last instruction, when the
  *     core's bus record is not the shared Z80's (the Z88's own record, the Next's own port record).
+ * What the loop reads from the CPU is three more macros, so a core whose CPU is not the shared Z80 (the
+ * 6502 family, `dev/plans/commodore/CPU_NEUTRAL_DEBUGGING.md` §2.1) uses the same loop; their defaults
+ * are the Z80's, so a Z80 core compiles exactly the code it did before:
+ *   - `Z80_DEBUG_LOOP_PC()`: the program counter at an instruction boundary (`cpu.pc`);
+ *   - `Z80_DEBUG_LOOP_STEP()`: runs one instruction (`<prefix>ExecuteInstruction()`);
+ *   - `Z80_DEBUG_LOOP_HISTORY_STOP_NOW()`: the history recorder's reverse-debugging stop
+ *     (`z80HistoryStopNow()`).
+ * A machine with several CPUs (`dev/plans/commodore/CPU_NEUTRAL_DEBUGGING.md` §4) also defines:
+ *   - `Z80_DEBUG_LOOP_FLAGS(pc)`: the breakpoint flags of the debug-target CPU's address `pc`, when they
+ *     are not the loop's own table (each CPU has its own; default `<prefix>BreakpointFlags[pc]`);
+ *   - `Z80_DEBUG_LOOP_BEGIN(extraStop, mask, accessMask)`: called once as a run starts, so the machine's
+ *     step knows the masks it checks the other CPUs' breakpoints with (default: nothing). Its step then
+ *     returns early when another CPU reaches a breakpoint, and `Z80_DEBUG_LOOP_STOP()` says so.
  * It provides:
  *   - `<prefix>BreakpointFlags`, a 64K table of per-address flags (`DebugSupport.breakpointFlags`), copied
  *     in by the host when a debug run starts; the core does not interpret them beyond the mask it is
@@ -32,6 +45,21 @@
 #endif
 #ifndef Z80_DEBUG_LOOP_STOP
 #define Z80_DEBUG_LOOP_STOP() 0
+#endif
+#ifndef Z80_DEBUG_LOOP_PC
+#define Z80_DEBUG_LOOP_PC() (cpu.pc)
+#endif
+#ifndef Z80_DEBUG_LOOP_STEP
+#define Z80_DEBUG_LOOP_STEP() Z80D(ExecuteInstruction)()
+#endif
+#ifndef Z80_DEBUG_LOOP_HISTORY_STOP_NOW
+#define Z80_DEBUG_LOOP_HISTORY_STOP_NOW() z80HistoryStopNow()
+#endif
+#ifndef Z80_DEBUG_LOOP_FLAGS
+#define Z80_DEBUG_LOOP_FLAGS(pc) (Z80D(BreakpointFlags)[pc])
+#endif
+#ifndef Z80_DEBUG_LOOP_BEGIN
+#define Z80_DEBUG_LOOP_BEGIN(extraStop, mask, accessMask) ((void)0)
 #endif
 
 static uint16_t Z80D(BreakpointFlags)[0x10000];
@@ -128,14 +156,15 @@ static inline uint32_t Z80D(AccessHit)(uint32_t accessMask) {
  */
 uint32_t Z80D(ExecuteUntilStop)(uint32_t extraStop, uint32_t mask, uint32_t accessMask) {
   uint32_t executed = 0u;
+  Z80_DEBUG_LOOP_BEGIN(extraStop, mask, accessMask);
   do {
-    Z80D(DebugOpStart) = cpu.pc;
-    Z80D(ExecuteInstruction)();
+    Z80D(DebugOpStart) = Z80_DEBUG_LOOP_PC();
+    Z80_DEBUG_LOOP_STEP();
     executed++;
     /* A reverse-debugging stop target (REVERSE_DEBUGGING_PLAN D4): the host asks the recorder after the call */
-    if (z80HistoryStopNow() != 0u) break;
-    const uint16_t pc = cpu.pc;
-    const uint32_t flags = Z80D(BreakpointFlags)[pc] & mask;
+    if (Z80_DEBUG_LOOP_HISTORY_STOP_NOW() != 0u) break;
+    const uint16_t pc = Z80_DEBUG_LOOP_PC();
+    const uint32_t flags = Z80_DEBUG_LOOP_FLAGS(pc) & mask;
     if ((flags & ~Z80_DEBUG_FLAG_CONDITION) != 0u || pc == extraStop) break;
     if ((flags & Z80_DEBUG_FLAG_CONDITION) != 0u && !Z80D(ConditionsAllFalse)(pc)) break;
     if (accessMask != 0u && Z80_DEBUG_LOOP_ACCESS_HIT(accessMask)) break;
@@ -151,3 +180,8 @@ uint32_t Z80D(ExecuteUntilStop)(uint32_t extraStop, uint32_t mask, uint32_t acce
 #undef Z80_DEBUG_LOOP_FRAME_COMPLETED
 #undef Z80_DEBUG_LOOP_STOP
 #undef Z80_DEBUG_LOOP_ACCESS_HIT
+#undef Z80_DEBUG_LOOP_PC
+#undef Z80_DEBUG_LOOP_STEP
+#undef Z80_DEBUG_LOOP_HISTORY_STOP_NOW
+#undef Z80_DEBUG_LOOP_FLAGS
+#undef Z80_DEBUG_LOOP_BEGIN

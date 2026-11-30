@@ -909,6 +909,11 @@
     "context": "Checkbox in the Enterprise 64/128's Machine menu: draws the machine's colours with evenly spaced brightness levels instead of the levels the real circuit board's resistors produce; changing it restarts the machine.",
     "maxChars": 40
   },
+  "menu.c64.palBlend": "PAL Colour Blending",
+  "@menu.c64.palBlend": {
+    "context": "Checkbox in the Commodore 64's Machine menu: mixes each line's colours with the line above, as a PAL television's delay line does, so alternating colour lines blend into new shades; changing it restarts the machine.",
+    "maxChars": 40
+  },
   "menu.ep.exdos": "EXDOS Floppy Interface",
   "@menu.ep.exdos": {
     "context": "Checkbox in the Enterprise 64/128's Machine menu: fits the EXDOS floppy disk interface card (with its EXDOS ROM), which adds two floppy drives; changing it restarts the machine. EXDOS is a product name and stays untranslated.",

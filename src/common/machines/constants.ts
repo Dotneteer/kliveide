@@ -18,6 +18,8 @@ export const MI_TVC = "tvc";
 export const MI_ENTERPRISE = "ep";
 /** The SAM Coupé (`dev/plans/SAM_COUPE_PLAN.md`): the 512K and the 256K as models */
 export const MI_SAM_COUPE = "sam";
+/** The Commodore 64 (`dev/plans/commodore/C64.md`); experimental until milestone M1 ships */
+export const MI_C64 = "c64";
 
 /**
  * The machines whose emulator screen can show the media strip (the tape and disk files in use),
@@ -116,6 +118,8 @@ export const MC_EP_PALETTE = "epPalette";
 export const MC_EP_HOSTFS = "epHostFs";
 /** Enterprise only: the EXDOS floppy interface card, with its EXDOS 1.3 ROM at segments 20h-21h (true: fitted) */
 export const MC_EP_EXDOS = "epExdos";
+/** C64 only: the PAL delay line's chroma blend in the palette stage (absent: off; true: on) */
+export const MC_C64_PAL_BLEND = "c64PalBlend";
 /** SAM Coupé only: the model the core runs (`samMachineInfo.ts`): "512" or "256" */
 export const MC_SAM_MODEL = "samModel";
 /** SAM Coupé only: the internal disk drives fitted, 0, 1 (absent: the default) or 2 */
@@ -148,6 +152,8 @@ export const MF_ULA = "ula";
 export const MF_PSG = "psg";
 export const MF_BLINK = "blink";
 export const MF_Z80 = "z80Cpu";
+/** The machine's first CPU is a 6502 (derived from `MachineInfo.cpus`, as `MF_Z80` is) */
+export const MF_M6502 = "m6502Cpu";
 export const MF_ALLOW_CLOCK_MULTIPLIER = "allowClockMultiplier";
 export const MF_ALLOW_SCAN_LINES = "allowScanLines";
 /**

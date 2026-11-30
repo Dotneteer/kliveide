@@ -920,6 +920,47 @@
       "0": "A name, token, number or file name from the source code or the build, shown verbatim"
     }
   },
+  "compiler.asm.M1001": "Register X expected",
+  "@compiler.asm.M1001": {
+    "context": "6502 assembler message M1001, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep mnemonics, register names (X, Y), directive and pragma names, keywords, quoted identifiers and values exactly as they are."
+  },
+  "compiler.asm.M1002": "Register Y expected",
+  "@compiler.asm.M1002": {
+    "context": "6502 assembler message M1002, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep mnemonics, register names (X, Y), directive and pragma names, keywords, quoted identifiers and values exactly as they are."
+  },
+  "compiler.asm.M1003": "Register X or Y expected after the comma",
+  "@compiler.asm.M1003": {
+    "context": "6502 assembler message M1003, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep mnemonics, register names (X, Y), directive and pragma names, keywords, quoted identifiers and values exactly as they are."
+  },
+  "compiler.asm.M1004": "The {0} instruction has no addressing mode for this operand.",
+  "@compiler.asm.M1004": {
+    "context": "6502 assembler message M1004, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep mnemonics, register names (X, Y), directive and pragma names, keywords, quoted identifiers and values exactly as they are.",
+    "placeholders": {
+      "0": "A 6502 instruction mnemonic as the source writes it, such as lda"
+    }
+  },
+  "compiler.asm.M1005": "{0} is an undocumented 6502 instruction. Turn on undocumented 6502 instructions in the settings (Integrations, Assemblers) to use it.",
+  "@compiler.asm.M1005": {
+    "context": "6502 assembler message M1005, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep mnemonics, register names (X, Y), directive and pragma names, keywords, quoted identifiers and values exactly as they are.",
+    "placeholders": {
+      "0": "A 6502 instruction mnemonic as the source writes it, such as lax"
+    }
+  },
+  "compiler.asm.M1006": "A zero-page address must be between $00 and $FF. {0} is out of range.",
+  "@compiler.asm.M1006": {
+    "context": "6502 assembler message M1006, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep mnemonics, register names (X, Y), directive and pragma names, keywords, quoted identifiers and values exactly as they are.",
+    "placeholders": {
+      "0": "A number, such as $1234"
+    }
+  },
+  "compiler.asm.M1007": "jmp ({0}) reads the high byte of its target from {1}: the 6502 does not carry into the next page.",
+  "@compiler.asm.M1007": {
+    "context": "6502 assembler message M1007, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep mnemonics, register names (X, Y), directive and pragma names, keywords, quoted identifiers and values exactly as they are.",
+    "placeholders": {
+      "0": "An address, such as $12FF",
+      "1": "An address, such as $1200"
+    }
+  },
   "compiler.ksx.K001": "An expression expected",
   "@compiler.ksx.K001": {
     "context": "Klive script (KSX) parser message K001, shown when a script fails to parse, after its code. Keep mnemonics, register names, directive and pragma names (#ifdef, .model, .bank, ...), keywords, quoted identifiers and values exactly as they are."

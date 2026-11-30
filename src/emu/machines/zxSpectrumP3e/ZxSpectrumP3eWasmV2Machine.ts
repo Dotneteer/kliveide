@@ -9,7 +9,7 @@ import { conditionStoreOf, type ConditionStore } from "../conditionStore";
 import type { MachineConfigSet, MachineModel } from "@common/machines/info-types";
 import type { CpuState } from "@common/messaging/EmuApi";
 import type { AudioSample } from "@emu/abstractions/IAudioDevice";
-import type { SectorChanges } from "@emu/abstractions/IFloppyDiskDrive";
+import type { SectorChanges } from "@emu/abstractions/SectorChanges";
 import type { SpP3eWasmV2LoaderOptions, SpP3eWasmV2Runtime } from "./wasm/SpP3eWasmV2Loader";
 import { type TapeDataBlock, tapeBlockUploadBytes } from "@common/structs/TapeDataBlock";
 
@@ -373,7 +373,7 @@ export class ZxSpectrumP3eWasmV2Machine
     this.wasmV2Runtime?.exports.spp3eSetCpuSp(super.sp);
   }
 
-  // --- The 8-bit halves: `Z80Cpu` writes them into its own register views, which the core never
+  // --- The 8-bit halves: `Z80MachineBase` writes them into its own register views, which the core never
   // --- sees; the register editor (`setRegisterValue`) sets them one by one. They go through the pairs.
 
   override get a(): number {
@@ -536,7 +536,7 @@ export class ZxSpectrumP3eWasmV2Machine
   override executeMachineFrame(): FrameTerminationMode {
     const runtime = this.wasmV2Runtime;
     if (runtime == null) {
-      return super.executeMachineFrame();
+      throw new Error("The ZX Spectrum +2E/+3E WASM core is not loaded; call setup() first.");
     }
 
     if (
@@ -739,9 +739,6 @@ export class ZxSpectrumP3eWasmV2Machine
     this.importWasmV2BusAccess(runtime);
   }
 
-  /** The gate array contends only MREQ cycles: an internal cycle never waits (Sinclair Wiki, "Contended memory") */
-  override delayAddressBusAccess(_address: number): void {}
-
   override doReadPort(address: number): number {
     const runtime = this.requireWasmV2Runtime();
     this.syncKeyboardToWasmV2(runtime);
@@ -750,23 +747,11 @@ export class ZxSpectrumP3eWasmV2Machine
     return value;
   }
 
-  override delayPortRead(address: number): void {
-    const runtime = this.requireWasmV2Runtime();
-    runtime.exports.spp3eDelayPortRead(address & 0xffff);
-    this.syncFrameCountersFromWasmV2(runtime);
-  }
-
   override doWritePort(address: number, value: number): void {
     const runtime = this.requireWasmV2Runtime();
     runtime.exports.spp3eWritePort(address & 0xffff, value & 0xff);
     this.syncPagingStateFromWasmV2(runtime);
     this.importWasmV2BusAccess(runtime);
-  }
-
-  override delayPortWrite(address: number): void {
-    const runtime = this.requireWasmV2Runtime();
-    runtime.exports.spp3eDelayPortWrite(address & 0xffff);
-    this.syncFrameCountersFromWasmV2(runtime);
   }
 
   override setTacts(value: number): void {
@@ -1557,10 +1542,8 @@ export class ZxSpectrumP3eWasmV2Machine
   /**
    * Records where a step-out should land, reading the core's shadow stack.
    *
-   * The inherited implementation walks a stack that `Z80Cpu` pushes on every CALL and RST — code
-   * that never runs here, because the CPU executes inside the WASM core. It therefore always
-   * produced -1, so `stepOutAddress === pc` could never be true and step-out had nothing to stop
-   * on. The core keeps the equivalent stack now; this reads the top of it.
+   * The inherited implementation (`MachineCpuState`) knows no stack and answers -1; the core keeps
+   * the shadow stack, and this reads the top of it.
    *
    * `0xffffffff` is the core's "nothing has been called" sentinel, mapped back to the -1 the rest
    * of the debugger expects.

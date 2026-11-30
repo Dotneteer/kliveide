@@ -1035,6 +1035,21 @@ export abstract class ExpressionEvaluator<
               throw new Error("Unary bitwise not operation can be applied only on integral types");
           }
           break;
+
+        // --- The low and high byte of a 16-bit value (`lda #<addr`, `lda #>addr`)
+        case "<":
+        case ">":
+          switch (operand.type) {
+            case ExpressionValueType.Bool:
+            case ExpressionValueType.Integer: {
+              const value = operand.asLong();
+              return new ExpressionValue(expr.operator === "<" ? value & 0xff : (value >> 8) & 0xff);
+            }
+            case ExpressionValueType.Real:
+            case ExpressionValueType.String:
+              throw new Error("The low-byte and high-byte operators can be applied only on integral types");
+          }
+          break;
       }
       return ExpressionValue.NonEvaluated;
     }

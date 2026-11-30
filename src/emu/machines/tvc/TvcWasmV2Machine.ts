@@ -60,7 +60,7 @@ import {
   SAVED_TO_TAPE
 } from "../machine-props";
 import { MEDIA_DISK_A, MEDIA_DISK_B, MEDIA_TAPE } from "@common/structs/project-const";
-import type { SectorChanges } from "@emu/abstractions/IFloppyDiskDrive";
+import type { SectorChanges } from "@emu/abstractions/SectorChanges";
 import { DSK_WHOLE_IMAGE_KEY } from "../disk/disk-changes";
 import { TvcHbfDisks } from "./TvcHbfDisks";
 import { isTvcTapeFile, tvcSavedFileOf } from "./TvcCasFile";
@@ -340,7 +340,7 @@ export class TvcWasmV2Machine extends TvcWasmHost implements IExecutionHistorySo
     this.w?.tvcSetCpuSp(super.sp);
   }
 
-  // --- The 8-bit halves go through the pairs: `Z80Cpu` keeps them in views the core never sees
+  // --- The 8-bit halves go through the pairs: `Z80MachineBase` keeps them in views the core never sees
   override get a(): number {
     return this.af >> 8;
   }
@@ -821,7 +821,7 @@ export class TvcWasmV2Machine extends TvcWasmHost implements IExecutionHistorySo
     );
   }
 
-  /** The shared core's data-access log and last port event, into the fields `Z80Cpu` keeps */
+  /** The shared core's data-access log and last port event, into the fields the host keeps (`MachineCpuState`, `Z80MachineBase`) */
   private importBusAccess(runtime: TvcWasmV2Runtime): void {
     const wasm = runtime.exports;
     this.lastIoReadPort = undefined;

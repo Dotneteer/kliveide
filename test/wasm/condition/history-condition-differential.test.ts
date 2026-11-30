@@ -67,7 +67,7 @@ describe("history conditions match the C evaluator", () => {
     let checked = 0;
     for (let i = 0; i < 3000; i++) {
       const text = randomExpression(next, 4);
-      const { compiled } = compileCondition(text, { accessKind: "exec", isZ80: true });
+      const { compiled } = compileCondition(text, { accessKind: "exec", cpu: "z80" });
       if (!compiled) continue;
       const regs = randomRegs(next);
       const c = runProgram(emitCondition(compiled), contextOf(regs));

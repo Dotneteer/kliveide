@@ -181,8 +181,9 @@ describe("Klive dialect templates", () => {
     expect(result.template!.inactiveReason).toBe("unknown label counter");
   });
 
-  it("is refused on a machine that is not a Z80", () => {
-    expect(error("{A}", "klive", { ...EXEC, isZ80: false }).message).toMatch(/Z80 machines only/);
+  it("reads the 6502's registers on a 6502 machine", () => {
+    const result = compileLogTemplate("{X}", "klive", { ...EXEC, cpu: "m6502" });
+    expect(result.errors).toEqual([]);
   });
 });
 

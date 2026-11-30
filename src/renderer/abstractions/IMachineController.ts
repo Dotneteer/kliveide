@@ -16,7 +16,7 @@ import type { SourceActivationInfo, SourceStopInfo } from "@abstractions/SourceD
 import type { SourceStepKind } from "@emu/machines/SourceStepDecision";
 import type { ResolvedBreakpoint } from "@emu/abstractions/ResolvedBreakpoint";
 import type { BreakpointInfo } from "@abstractions/BreakpointInfo";
-import type { SectorChanges } from "@emu/abstractions/IFloppyDiskDrive";
+import type { SectorChanges } from "@emu/abstractions/SectorChanges";
 import type { IRzxSession, RzxInterruptReason, RzxStop } from "@emu/machines/zxSpectrum/rzx/rzxSession";
 import type { RzxState } from "@state/AppState";
 import { IAnyMachine } from "./IAnyMachine";

@@ -83,7 +83,6 @@ export abstract class ZxSpectrum128WasmHost extends ZxSpectrumBase {
     this.timing = getSp128Timing(this.config);
     this.baseClockFrequency = this.timing.clockHz;
     this.clockMultiplier = 1;
-    this.delayedAddressBus = true;
     this.keyboardDevice = new KeyboardDevice(this);
     this.screenDevice = new CommonScreenDevice(this, this.timing.screen);
     this.beeperDevice = new SpectrumBeeperDevice(this);

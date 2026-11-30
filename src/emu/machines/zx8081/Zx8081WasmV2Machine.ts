@@ -277,7 +277,7 @@ export class Zx8081WasmV2Machine extends Zx8081WasmHost implements IExecutionHis
     this.w?.zx8081SetCpuSp(super.sp);
   }
 
-  // --- The 8-bit halves go through the pairs: `Z80Cpu` keeps them in views the core never sees
+  // --- The 8-bit halves go through the pairs: `Z80MachineBase` keeps them in views the core never sees
   override get a(): number {
     return this.af >> 8;
   }
@@ -643,7 +643,7 @@ export class Zx8081WasmV2Machine extends Zx8081WasmHost implements IExecutionHis
     );
   }
 
-  /** The shared core's data-access log and last port event, into the fields `Z80Cpu` keeps */
+  /** The shared core's data-access log and last port event, into the fields the host keeps (`MachineCpuState`, `Z80MachineBase`) */
   private importBusAccess(runtime: Zx8081WasmV2Runtime): void {
     const wasm = runtime.exports;
     this.lastIoReadPort = undefined;

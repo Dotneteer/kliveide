@@ -45,7 +45,8 @@ import {
   MI_HT1080Z,
   MI_TVC,
   MI_ENTERPRISE,
-  MI_SAM_COUPE
+  MI_SAM_COUPE,
+  MI_C64
 } from "./constants";
 import {
   ZX80_ROM,
@@ -98,6 +99,15 @@ import {
   SAM_TACTS_PER_LINE
 } from "@emu/machines/samcoupe/samMachineInfo";
 import { SAM_DEFAULT_ROM, SAM_ROM_IMAGES } from "@emu/machines/samcoupe/SamRoms";
+import {
+  C64_PAL_CLOCK,
+  C64_PAL_CYCLES_PER_LINE,
+  C64_PAL_FRAME_CYCLES,
+  C64_PAL_LINES,
+  C64_PAL_PIXEL_ASPECT,
+  C64_SCREEN_HEIGHT,
+  C64_SCREEN_WIDTH
+} from "@emu/machines/commodore/c64/c64MachineInfo";
 import { getP3RomSet } from "@emu/machines/zxSpectrumP3e/p3RomSets";
 import { TIMEX_MODELS_INFO } from "@emu/machines/timex/timexModels";
 import { SP128_TIMINGS } from "@emu/machines/zxSpectrum128/sp128Timings";
@@ -660,6 +670,40 @@ export const HARDWARE_SPECS: Readonly<Record<string, MachineSpecs>> = {
     },
     // --- The 256K: pages 16-31 not fitted
     models: { sam256: { ramKb: 256 } }
+  },
+  [MI_C64]: {
+    // --- c64MachineInfo.ts, wasm/c64/c64.c (`dev/plans/commodore/C64.md`); experimental until M1
+    base: {
+      cpu: "MOS 6510",
+      clockHz: C64_PAL_CLOCK,
+      rom: [
+        { id: "901226-01", kb: 8, role: tx("hardware.rom.c64Basic") },
+        { id: "901227-03", kb: 8, role: tx("hardware.rom.c64Kernal") },
+        { id: "901225-01", kb: 4, role: tx("hardware.rom.c64Chargen") }
+      ],
+      ramKb: 64,
+      addressSpace: tx("hardware.addressSpace.c64"),
+      display: {
+        kind: "crt",
+        width: 320,
+        height: 200,
+        rasterWidth: C64_SCREEN_WIDTH,
+        rasterHeight: C64_SCREEN_HEIGHT,
+        pixelAspect: C64_PAL_PIXEL_ASPECT,
+        colours: tx("hardware.colours.c64"),
+        videoChip: "VIC-II 6569"
+      },
+      timing: {
+        unit: "cycles",
+        perLine: C64_PAL_CYCLES_PER_LINE,
+        linesPerFrame: C64_PAL_LINES,
+        perFrame: C64_PAL_FRAME_CYCLES,
+        note: tx("hardware.timing.c64")
+      },
+      sound: [tx("hardware.sound.c64")],
+      media: [],
+      input: [{ label: KEYBOARD, value: tx("hardware.keyboard.c64") }]
+    }
   },
   [MI_ZX80]: {
     base: {

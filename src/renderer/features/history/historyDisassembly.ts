@@ -1,7 +1,8 @@
 import { MemorySectionType } from "@abstractions/MemorySection";
 import { HistoryKind, type HistoryRecord } from "@common/history/historyRecord";
 import { MemorySection } from "@renderer/appIde/disassemblers/common-types";
-import { Z80Disassembler } from "@renderer/appIde/disassemblers/z80-disassembler/z80-disassembler";
+import { createDisassembler } from "@renderer/appIde/disassemblers/createDisassembler";
+import type { CpuKind } from "@common/machines/info-types";
 
 /*
  * Disassembles history records one instruction at a time, from the bytes the record captured - not
@@ -24,12 +25,12 @@ export class HistoryDisassemblyCache {
   private readonly cache = new Map<string, HistoryInstruction>();
 
   /**
-   * @param z80n Whether the Z80N extended instructions are decoded (the Next)
+   * @param cpu The machine's CPU (the Z80N decodes the Next's extended instructions)
    * @param labelOf The name of an address, for operands: the shared resolver's
    * (`annotations/symbolResolver.ts`), so build symbols, annotations and ROM labels all name here
    */
   constructor(
-    private readonly z80n: boolean,
+    private readonly cpu: CpuKind | undefined,
     private readonly labelOf?: HistoryLabelLookup
   ) {}
 
@@ -44,14 +45,14 @@ export class HistoryDisassemblyCache {
     const key = this.key(record);
     const cached = this.cache.get(key);
     if (cached) return cached;
-    const disassembler = new Z80Disassembler(
+    const disassembler = createDisassembler(
+      this.cpu,
       [new MemorySection(0, 3, MemorySectionType.Disassemble)],
       Uint8Array.from(record.bytes),
       undefined,
       {
         // --- "$1EB7", not a generated "L1EB7": only the compilation's labels are names here
         noLabelPrefix: true,
-        allowExtendedSet: this.z80n,
         operandLabelResolver: this.labelOf ? (operand) => this.labelOf!(operand.operandValue) : undefined
       }
     );

@@ -1670,8 +1670,47 @@ export type NextRegWriteEvent = {
   partition?: number;
 };
 
-// --- The response with the CPU state information
-export type CpuState = Z80CpuState;
+/**
+ * A 6502-family CPU's state (`dev/plans/commodore/CPU_NEUTRAL_DEBUGGING.md` §3.3): its registers, the
+ * time, and the debugger's view of the last instruction, as `Z80CpuState` carries the Z80's.
+ */
+export type M6502CpuState = {
+  cpuKind: "m6502";
+  /** The family member (`m6502.h`: 0 NMOS, 1 6510, 2 8500, 3 8502, 4 7501) */
+  variant: number;
+  pc: number;
+  a: number;
+  x: number;
+  y: number;
+  /** The stack pointer register (the stack is $0100 + s) */
+  s: number;
+  /** The status register NV-BDIZC */
+  p: number;
+  /** The CPU's cycles since it was created */
+  tacts: number;
+  tactsAtLastStart: number;
+  /** A JAM opcode stopped the CPU */
+  jammed: boolean;
+  /** The interrupt inputs, as the machine drives them */
+  irqLine: boolean;
+  nmiLine: boolean;
+  /** The processor port ($00 direction, $01 data); 0 on a CPU without one */
+  portDdr: number;
+  portData: number;
+  opStartAddress: number;
+  lastMemoryReads: Uint16Array;
+  lastMemoryReadValue: number;
+  lastMemoryWrites: Uint16Array;
+  lastMemoryWriteValue: number;
+};
+
+// --- The response with the CPU state information: the Z80's (no `cpuKind`) or another CPU's
+export type CpuState = Z80CpuState | M6502CpuState;
+
+/** Whether a CPU state is the Z80's */
+export function isZ80CpuState(state: CpuState | undefined): state is Z80CpuState {
+  return !!state && (state as M6502CpuState).cpuKind !== "m6502";
+}
 
 /**
  * Border colour names, indexed by the 3-bit ULA border value.

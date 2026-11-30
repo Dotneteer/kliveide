@@ -62,17 +62,11 @@ export abstract class TvcWasmHost extends Z80MachineBase {
     this.hardware = resolveTvcHardware({ ...modelInfo?.config, ...config });
     this.baseClockFrequency = 3_125_000;
     this.clockMultiplier = 1;
-    this.delayedAddressBus = false;
-  }
-
-  /** The core raises the interrupt itself (the CRTC cursor and the sound timer), never the TypeScript runner */
-  protected shouldRaiseInterrupt(): boolean {
-    return false;
   }
 
   /**
    * The reset button, and the end of every power-on (`hardReset` resets too). The frame length is set
-   * here: `Z80Cpu.hardReset` leaves it at 1,000,000 tacts, and the controller paces the UI by it
+   * here: `MachineCpuState.hardReset` leaves it at 1,000,000 tacts, and the controller paces the UI by it
    * (`dev/ai/wasm-migration-intent-and-lessons.md`, the ZX80/81 section).
    */
   reset(): void {

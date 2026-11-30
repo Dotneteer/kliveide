@@ -89,7 +89,6 @@ describe("Cambridge Z88 WASM machine - identity and metadata", () => {
     ["softResetOnFirstStart", true],
     ["baseClockFrequency", 3_276_800],
     ["clockMultiplier", 1],
-    ["delayedAddressBus", false],
     ["tactsInFrame", 16_384],
     ["isOsInitialized", true],
     ["isInSleepMode", false]

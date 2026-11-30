@@ -15,12 +15,21 @@ export type ConditionDiagnostic = ConditionSpan & {
   message: string;
 };
 
-/** The registers a condition can read. Primed names are the shadow set. */
-export type ConditionRegister =
+/** The Z80's registers a condition can read. Primed names are the shadow set. */
+export type Z80ConditionRegister =
   | "A" | "F" | "B" | "C" | "D" | "E" | "H" | "L" | "I" | "R"
   | "XH" | "XL" | "YH" | "YL"
   | "AF" | "BC" | "DE" | "HL" | "IX" | "IY" | "SP" | "PC" | "WZ"
   | "AF'" | "BC'" | "DE'" | "HL'";
+
+/**
+ * The 6502 family's registers (`dev/plans/commodore/CPU_NEUTRAL_DEBUGGING.md` §3.3). Prefixed, because
+ * the condition text's `a` and `pc` mean a different register on each CPU.
+ */
+export type M6502ConditionRegister = "6502.A" | "6502.X" | "6502.Y" | "6502.S" | "6502.P" | "6502.PC";
+
+/** The registers a condition can read */
+export type ConditionRegister = Z80ConditionRegister | M6502ConditionRegister;
 
 /** The operators of a binary node. `&&` and `||` short-circuit. */
 export type ConditionBinaryOp =
@@ -77,8 +86,11 @@ export type ConditionAccessKind = "exec" | "memory" | "io" | "nextReg" | "copper
 export type ConditionEnvironment = {
   /** The breakpoint's kind. */
   accessKind: ConditionAccessKind;
-  /** Conditions are a Z80 profile (C18); anything else is rejected. Default true. */
-  isZ80?: boolean;
+  /**
+   * The machine's CPU: it decides which register and flag names exist (the values of `CpuKind` in
+   * `@common/machines/info-types`). Default: the Z80.
+   */
+  cpu?: "z80" | "z80n" | "m6502";
   /** Whether the machine has memory partitions (ROM pages, RAM banks). */
   hasPartitions?: boolean;
   /** The ZX Spectrum Next: 16K bank specs and `nr()`. */

@@ -26,7 +26,6 @@ export abstract class ZxSpectrum48WasmHost extends ZxSpectrumBase {
     const isNtsc = modelInfo?.config?.[MC_SCREEN_FREQ] === "ntsc";
     this.baseClockFrequency = isNtsc ? 3_527_500 : 3_500_000;
     this.clockMultiplier = 1;
-    this.delayedAddressBus = true;
     this.keyboardDevice = new KeyboardDevice(this);
     this.screenDevice = new CommonScreenDevice(
       this,

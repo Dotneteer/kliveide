@@ -95,7 +95,6 @@ export abstract class Z88WasmHost extends Z80MachineBase implements IZ88Machine,
     super(config ?? modelInfo?.config ?? {});
     this.baseClockFrequency = Z88_BASE_CLOCK_FREQUENCY;
     this.clockMultiplier = 1;
-    this.delayedAddressBus = false;
   }
 
   // ==========================================================================================
@@ -315,11 +314,6 @@ export abstract class Z88WasmHost extends Z80MachineBase implements IZ88Machine,
 
   getDisassemblySections(options: Record<string, any>): IMemorySection[] {
     return z88DisassemblySections(options);
-  }
-
-  /** The emulated core raises its own interrupts; the TypeScript frame runner never runs this CPU */
-  protected shouldRaiseInterrupt(): boolean {
-    return false;
   }
 
   // ==========================================================================================

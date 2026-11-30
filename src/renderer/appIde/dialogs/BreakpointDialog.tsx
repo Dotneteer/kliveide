@@ -339,7 +339,9 @@ export const BreakpointDialog = ({
   // --- on screen to choose.
   const kindOptions = useMemo(
     () =>
-      env.supportsNextRegBreakpoints
+      env.supportsIoBreakpoints === false
+        ? KIND_OPTIONS.filter((option) => !isIoKind(option.value as BreakpointKind))
+        : env.supportsNextRegBreakpoints
         ? [
             ...KIND_OPTIONS,
             NEXT_REG_OPTION,
@@ -350,7 +352,7 @@ export const BreakpointDialog = ({
             PALETTE_OPTION
           ]
         : KIND_OPTIONS,
-    [env.supportsNextRegBreakpoints]
+    [env.supportsNextRegBreakpoints, env.supportsIoBreakpoints]
   );
   // --- The live Copper RAM, read once when the Copper kind is chosen, for the index preview
   const emuApi = useEmuApi();

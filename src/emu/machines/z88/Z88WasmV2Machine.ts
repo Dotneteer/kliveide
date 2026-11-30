@@ -370,7 +370,7 @@ export class Z88WasmV2Machine extends Z88WasmHost implements IExecutionHistorySo
     this.wasmV2Runtime?.exports.z88SetCpuSp(super.sp);
   }
 
-  // --- The 8-bit halves: `Z80Cpu` writes them into its own register views, which the core never
+  // --- The 8-bit halves: `Z80MachineBase` writes them into its own register views, which the core never
   // --- sees - the IDE's register editor sets them one by one (`setRegisterValue`)
   override get a(): number {
     return this.af >> 8;
@@ -698,7 +698,7 @@ export class Z88WasmV2Machine extends Z88WasmHost implements IExecutionHistorySo
   }
 
   /**
-   * Copies the core's bus record into the fields `Z80Cpu` keeps: the eight-entry address lists with
+   * Copies the core's bus record into the fields the host keeps (`MachineCpuState`, `Z80MachineBase`): the eight-entry address lists with
    * their counts, the last values, and the last ports - undefined where the TypeScript CPU has not
    * set one (see z88-memory.c for the rules).
    */

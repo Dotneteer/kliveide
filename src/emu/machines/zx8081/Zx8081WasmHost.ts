@@ -83,7 +83,6 @@ export abstract class Zx8081WasmHost extends Z80MachineBase {
     this.hardware = resolveZx8081Hardware(machineId, { ...modelInfo?.config, ...config });
     this.baseClockFrequency = ZX8081_BASE_CLOCK_FREQUENCY;
     this.clockMultiplier = 1;
-    this.delayedAddressBus = false;
   }
 
   /** The ZX81 ULA (NMI generator, 207-T lines) */
@@ -99,14 +98,9 @@ export abstract class Zx8081WasmHost extends Z80MachineBase {
     return this.hardware.romZx81;
   }
 
-  /** The emulated core raises its own interrupts; the TypeScript frame runner never runs this CPU */
-  protected shouldRaiseInterrupt(): boolean {
-    return false;
-  }
-
   /**
    * The reset button, and the end of every power-on (`hardReset` resets too). The frame length is set
-   * here: `Z80Cpu.hardReset` leaves it at 1,000,000 tacts, and the controller paces the UI by it, so a
+   * here: `MachineCpuState.hardReset` leaves it at 1,000,000 tacts, and the controller paces the UI by it, so a
    * machine left with it ran at a fifteenth of its speed and showed a white screen while the ROM was
    * still testing its RAM.
    */

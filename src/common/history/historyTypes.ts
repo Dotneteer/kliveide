@@ -23,6 +23,8 @@ export type ExecutionHistoryInfo = {
   generation: number;
   /** Whether the core records now (debug sessions only, D8) */
   enabled: boolean;
+  /** The CPU whose record layout the ring holds: absent for the Z80, "m6502" for a 6502 core */
+  cpu?: "m6502";
 };
 
 /** A run of consecutive records */

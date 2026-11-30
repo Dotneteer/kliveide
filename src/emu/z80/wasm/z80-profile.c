@@ -19,6 +19,14 @@
  * - optionally `Z80_PROFILE_MUTED()`: nonzero while the hooks must not count. By default, while the
  *   history recorder verifies a replay (D10, trap T4).
  *
+ * What the profiler reads from the CPU is four more macros, so a 6502 core includes this file too
+ * (`dev/plans/commodore/CPU_NEUTRAL_DEBUGGING.md` §2.1, step 7c); their defaults are the shared Z80's, so
+ * a Z80 core compiles exactly the code it did before:
+ * - `Z80_PROFILE_PC()`, `Z80_PROFILE_SP()`: the program counter and the stack pointer (a 6502's is
+ *   $0100 + S, which grows downwards like the Z80's);
+ * - `Z80_PROFILE_INTERRUPT_DEPTH()`: interrupt handlers running now (the shadow stack's);
+ * - `Z80_PROFILE_INT_IM2()`: nonzero when a maskable interrupt is the Z80's IM 2.
+ *
  * The flags and the pool are volatile statics (traps T4, T7): neither a state file nor a keyframe
  * carries them, so a replay must not add to them - hence the muting.
  */
@@ -28,6 +36,19 @@
 #endif
 #ifndef Z80_PROFILE_POOL_PAGES
 #error "Z80_PROFILE_POOL_PAGES must be defined before including z80-profile.c"
+#endif
+
+#ifndef Z80_PROFILE_PC
+#define Z80_PROFILE_PC() (cpu.pc)
+#endif
+#ifndef Z80_PROFILE_SP
+#define Z80_PROFILE_SP() (cpu.sp)
+#endif
+#ifndef Z80_PROFILE_INTERRUPT_DEPTH
+#define Z80_PROFILE_INTERRUPT_DEPTH() (cpu.interruptDepth)
+#endif
+#ifndef Z80_PROFILE_INT_IM2
+#define Z80_PROFILE_INT_IM2() (cpu.interruptMode == 2u)
 #endif
 
 #ifndef Z80_PROFILE_MUTED
@@ -246,7 +267,7 @@ static void z80ProfileFetch(uint32_t address, uint32_t m1) {
   if ((flags & Z80_PF_W) != 0u) flags |= (uint8_t)Z80_PF_S;
   if (m1 != 0u) {
     flags |= (uint8_t)Z80_PF_E;
-    if (cpu.interruptDepth != 0u) flags |= (uint8_t)Z80_PF_X;
+    if (Z80_PROFILE_INTERRUPT_DEPTH() != 0u) flags |= (uint8_t)Z80_PF_X;
     z80ProfileHeader.instructions++;
     Z80ProfileEntry *entry = z80ProfileEntryOf(phys);
     if (entry) z80ProfileCountUp(&entry->exec);
@@ -328,7 +349,7 @@ static void z80ProfileHaltEnd(void) {
   const uint32_t span = z80ProfileSpan();
   z80ProfileHeader.timeHalt += span;
   z80ProfileHeader.timeTotal += span;
-  const uint32_t phys = z80ProfilePhys((int32_t)(Z80_PROFILE_PHYS_READ(cpu.pc)));
+  const uint32_t phys = z80ProfilePhys((int32_t)(Z80_PROFILE_PHYS_READ(Z80_PROFILE_PC())));
   if (phys == Z80_PROFILE_NONE) return;
   /* The flat profile moves a HALT's time to its "waiting" row (PROFILER_PLAN D4) */
   z80ProfileFlags[phys] |= (uint8_t)Z80_PF_H;
@@ -424,7 +445,7 @@ static void z80ProfileCallFlush(uint64_t now) {
 
 /* Opens a frame for a call or an interrupt whose return address is at `slotSp` */
 static void z80ProfileCallPush(uint32_t ev, uint16_t slotSp, uint64_t start) {
-  const uint16_t calleeAddr = cpu.pc;
+  const uint16_t calleeAddr = Z80_PROFILE_PC();
   const int32_t mapped = (int32_t)(Z80_PROFILE_PHYS_READ(calleeAddr));
   const uint32_t callee = z80ProfilePhys(mapped) == Z80_PROFILE_NONE ? Z80_PROFILE_KEY_UNMAPPED | calleeAddr
                                                                      : (uint32_t)mapped;
@@ -442,7 +463,7 @@ static void z80ProfileCallPush(uint32_t ev, uint16_t slotSp, uint64_t start) {
   uint32_t edge;
   if (isInt) {
     const uint32_t kind = ev == Z80_PROFILE_EV_NMI   ? Z80_PROFILE_KIND_NMI
-                          : cpu.interruptMode == 2u ? Z80_PROFILE_KIND_INT_IM2
+                          : Z80_PROFILE_INT_IM2() ? Z80_PROFILE_KIND_INT_IM2
                                                     : Z80_PROFILE_KIND_INT;
     edge = z80ProfileEdgeOf(ev == Z80_PROFILE_EV_NMI ? Z80_PROFILE_KEY_NMI : Z80_PROFILE_KEY_INT, callee, calleeAddr, kind);
   } else {
@@ -500,7 +521,7 @@ static void z80ProfileCallSettle(void) {
   z80ProfileCallEvent = Z80_PROFILE_EV_NONE;
   if (z80ProfileSkips()) return;
   const uint64_t now = z80ProfileHeader.timeTotal;
-  const uint16_t sp = cpu.sp;
+  const uint16_t sp = Z80_PROFILE_SP();
   uint32_t closed = 0u;
   uint16_t lastSlot = 0u;
   if (ev == Z80_PROFILE_EV_RET) {

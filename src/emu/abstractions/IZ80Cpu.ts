@@ -151,16 +151,6 @@ export interface IZ80Cpu extends IAnyCpu {
   sigINT: boolean;
 
   /**
-   * The state of the NMI signal (true: active, false: passive)
-   */
-  sigNMI: boolean;
-
-  /**
-   * The state of the RST signal (true: active, false: passive)
-   */
-  sigRST: boolean;
-
-  /**
    * The current maskable interrupt mode (0, 1, or 2)
    */
   interruptMode: number;
@@ -186,11 +176,6 @@ export interface IZ80Cpu extends IAnyCpu {
   prefix: OpCodePrefix;
 
   /**
-   * We use this variable to handle the EI instruction properly.
-   */
-  eiBacklog: number;
-
-  /**
    * We need this flag to implement the step-over debugger function that continues the execution and stops when the
    * current subroutine returns to its caller. The debugger will observe the change of this flag and manage its
    * internal tracking of the call stack accordingly.
@@ -198,49 +183,49 @@ export interface IZ80Cpu extends IAnyCpu {
   retExecuted: boolean;
 
   /**
-   * We need this flag to detect RETN instruction execution for ZX Spectrum Next DivMMC handling.
+   * The port address of the last I/O read operation
    */
-  retnExecuted: boolean;
+  lastIoReadPort: number;
 
   /**
-   * This flag is reserved for future extension. The ZX Spectrum Next computer uses additional Z80 instructions.
-   * This flag indicates if those are allowed.
+   * The last value read from the I/O port
    */
-  allowExtendedInstructions: boolean;
+  lastIoReadValue: number;
 
   /**
-   * This method increments the current CPU tacts by N.
-   * @param n Number of tact increments
+   * The port address of the last I/O write operation
    */
-  tactPlusN(n: number): void;
+  lastIoWritePort: number;
 
   /**
-   * This method increments the current CPU tacts by one, using memory contention with the provided address.
-   * @param address
+   * The last value written to the I/O port
    */
-  tactPlus1WithAddress(address: number): void;
+  lastIoWriteValue: number;
 
   /**
-   * This method increments the current CPU tacts by two, using memory contention with the provided address.
-   * @param address
+   * This function reads a byte (8-bit) from an I/O port using the provided 16-bit address.
+   * @param address 16-bit port address to read
+   * When placing the CPU into an emulated environment, you must provide a concrete function that emulates the
+   * I/O port read operation.
    */
-  tactPlus2WithAddress(address: number): void;
+  doReadPort(address: number): number;
 
   /**
-   * This method increments the current CPU tacts by four, using memory contention with the provided address.
-   * @param address
+   * This function writes a byte (8-bit) to the 16-bit I/O port address provided in the first argument.
+   * @param address 16-bit port address to write
+   * @param value The value to write to the specified port
+   * When placing the CPU into an emulated environment, you must provide a concrete function that emulates the
+   * I/O port write operation.
    */
-  tactPlus4WithAddress(address: number): void;
+  doWritePort(address: number, value: number): void;
 
   /**
-   * This method increments the current CPU tacts by five, using memory contention with the provided address.
-   * @param address
+   * Indicates if the CPU is currently snoozed
    */
-  tactPlus5WithAddress(address: number): void;
+  isCpuSnoozed(): boolean;
 
   /**
-   * This method increments the current CPU tacts by seven, using memory contention with the provided address.
-   * @param address
+   * Puts the CPU into snoozed state
    */
-  tactPlus7WithAddress(address: number): void;
+  snoozeCpu(): void;
 }

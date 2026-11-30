@@ -20,6 +20,7 @@ import { useEmuApi } from "@renderer/core/EmuApi";
 import {
   CopperHitEvent,
   CpuState,
+  isZ80CpuState,
   NextRegWriteEvent,
   PaletteWriteEvent,
   SpriteWriteEvent
@@ -29,7 +30,7 @@ import classnames from "classnames";
 import { TooltipFactory, useTooltipRef } from "@renderer/controls/Tooltip";
 import { useAppServices } from "@renderer/appIde/services/AppServicesProvider";
 import { MemorySection } from "../disassemblers/common-types";
-import { Z80Disassembler } from "../disassemblers/z80-disassembler/z80-disassembler";
+import { cpuKindOf, createDisassembler } from "../disassemblers/createDisassembler";
 import { MemorySectionType } from "@abstractions/MemorySection";
 import { DataRow, EmptyState, SectionHeader } from "@renderer/controls/data";
 import { Icon } from "@renderer/controls/Icon";
@@ -557,7 +558,8 @@ export const BreakpointsPanel = () => {
       }
       if (bpInfo.address !== undefined) {
         const bpAddr = getBpAddress(bpInfo);
-        const disass = new Z80Disassembler(
+        const disass = createDisassembler(
+          cpuKindOf(machineId),
           [new MemorySection(bpAddr, bpAddr, MemorySectionType.Disassemble)],
           mem,
           undefined,
@@ -996,9 +998,9 @@ export const BreakpointsPanel = () => {
                 } else if (bp.memoryWrite) {
                   isCurrent = lastCpuState?.lastMemoryWrites?.includes(addr) ?? false;
                 } else if (bp.ioRead) {
-                  isCurrent = !!(lastCpuState?.lastIoReadPort === addr);
+                  isCurrent = isZ80CpuState(lastCpuState) && lastCpuState.lastIoReadPort === addr;
                 } else if (bp.ioWrite) {
-                  isCurrent = !!(lastCpuState?.lastIoWritePort === addr);
+                  isCurrent = isZ80CpuState(lastCpuState) && lastCpuState.lastIoWritePort === addr;
                 } else if (isNextRegBreakpoint(bp)) {
                   // --- This shape has no address, so it is "current" when the write the machine
                   // --- stopped on was to its register.

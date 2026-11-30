@@ -1,4 +1,4 @@
-import { HISTORY_RECORD_SIZE, type ExecutionHistoryPage } from "./historyTypes";
+import { HISTORY_RECORD_SIZE, type ExecutionHistoryInfo, type ExecutionHistoryPage } from "./historyTypes";
 
 /*
  * Decodes the 64-byte execution-history record (`src/emu/z80/wasm/z80-history.c`,
@@ -12,7 +12,9 @@ export const HistoryKind = {
   Nmi: 2,
   Halt: 3,
   ForcedNop: 4,
-  DmaHold: 5
+  DmaHold: 5,
+  /** A 6502's reset sequence (`m6502-history.c`) */
+  Reset: 6
 } as const;
 export type HistoryKind = (typeof HistoryKind)[keyof typeof HistoryKind];
 
@@ -59,6 +61,50 @@ export type HistoryRecord = {
   bytes: number[];
   /** The machine context (16 bytes), for the machine's decoder (`contexts/`) */
   context: Uint8Array;
+  /**
+   * A 6502 record's registers (`m6502-history.c`); absent on a Z80 record. A 6502 record's `regs` holds
+   * only `pc` and `sp` ($0100 + S), the fields every record shares.
+   */
+  m6502?: M6502HistoryRegisters;
+};
+
+/** A 6502 record's CPU state before its event */
+export type M6502HistoryRegisters = {
+  a: number;
+  x: number;
+  y: number;
+  s: number;
+  /** NV-BDIZC */
+  p: number;
+  /** Which CPU of the machine recorded it (0: the main one) */
+  cpuIndex: number;
+  /** The CPU's cycle count before the event */
+  cycles: number;
+  /** The interrupt inputs when the record was made */
+  irqLine: boolean;
+  nmiLine: boolean;
+};
+
+/** Which CPU's layout a ring's records have: the header's magic says (`WasmHistoryReader.ts`) */
+export type HistoryRecordCpu = "z80" | "m6502";
+
+/** The fields a 6502 record does not have, in a Z80 record's shape */
+const NO_Z80_REGISTERS: Omit<HistoryRegisters, "pc" | "sp"> = {
+  af: 0,
+  bc: 0,
+  de: 0,
+  hl: 0,
+  af_: 0,
+  bc_: 0,
+  de_: 0,
+  hl_: 0,
+  ix: 0,
+  iy: 0,
+  ir: 0,
+  wz: 0,
+  iff1: false,
+  iff2: false,
+  interruptMode: 0
 };
 
 /**
@@ -67,10 +113,40 @@ export type HistoryRecord = {
  * @param offset Where the record starts
  * @param sequence The full sequence number, when the caller knows it
  */
-export function decodeHistoryRecord(data: Uint8Array, offset = 0, sequence?: number): HistoryRecord {
+export function decodeHistoryRecord(
+  data: Uint8Array,
+  offset = 0,
+  sequence?: number,
+  cpu: HistoryRecordCpu = "z80"
+): HistoryRecord {
   const v = new DataView(data.buffer, data.byteOffset + offset, HISTORY_RECORD_SIZE);
   const w = (o: number) => v.getUint16(o, true);
   const flags = v.getUint8(13);
+  if (cpu === "m6502") {
+    return {
+      sequence: sequence ?? v.getUint32(0, true),
+      frame: v.getUint32(4, true),
+      frameTact: v.getUint32(8, true),
+      kind: v.getUint8(12) as HistoryKind,
+      repeat: w(14),
+      intPending: (flags & 0x10) !== 0,
+      bytesTruncated: false,
+      regs: { ...NO_Z80_REGISTERS, pc: w(16), sp: w(38) },
+      m6502: {
+        a: v.getUint8(18),
+        x: v.getUint8(19),
+        y: v.getUint8(20),
+        s: v.getUint8(21),
+        p: v.getUint8(22),
+        cpuIndex: v.getUint8(23),
+        cycles: v.getUint32(24, true) + v.getUint32(28, true) * 0x1_0000_0000,
+        irqLine: (flags & 0x10) !== 0,
+        nmiLine: (flags & 0x40) !== 0
+      },
+      bytes: [v.getUint8(44), v.getUint8(45), v.getUint8(46), v.getUint8(47)],
+      context: data.slice(offset + 48, offset + 64)
+    };
+  }
   return {
     sequence: sequence ?? v.getUint32(0, true),
     frame: v.getUint32(4, true),
@@ -104,11 +180,14 @@ export function decodeHistoryRecord(data: Uint8Array, offset = 0, sequence?: num
 }
 
 /** Decodes every record of a page, with full sequence numbers */
-export function decodeHistoryPage(page: Pick<ExecutionHistoryPage, "records" | "firstSequence">): HistoryRecord[] {
+export function decodeHistoryPage(
+  page: Pick<ExecutionHistoryPage, "records" | "firstSequence"> & { info?: Pick<ExecutionHistoryInfo, "cpu"> }
+): HistoryRecord[] {
   const out: HistoryRecord[] = [];
   const n = Math.floor(page.records.length / HISTORY_RECORD_SIZE);
+  const cpu = page.info?.cpu ?? "z80";
   for (let i = 0; i < n; i++) {
-    out.push(decodeHistoryRecord(page.records, i * HISTORY_RECORD_SIZE, page.firstSequence + i));
+    out.push(decodeHistoryRecord(page.records, i * HISTORY_RECORD_SIZE, page.firstSequence + i, cpu));
   }
   return out;
 }
@@ -121,6 +200,23 @@ export function encodeHistoryRecord(r: HistoryRecord): Uint8Array {
   const data = new Uint8Array(HISTORY_RECORD_SIZE);
   const v = new DataView(data.buffer);
   const w = (o: number, value: number) => v.setUint16(o, value & 0xffff, true);
+  if (r.m6502) {
+    const m = r.m6502;
+    v.setUint32(0, r.sequence >>> 0, true);
+    v.setUint32(4, r.frame >>> 0, true);
+    v.setUint32(8, r.frameTact >>> 0, true);
+    v.setUint8(12, r.kind);
+    v.setUint8(13, (m.irqLine ? 0x10 : 0) | (m.nmiLine ? 0x40 : 0));
+    w(14, r.repeat);
+    w(16, r.regs.pc);
+    [m.a, m.x, m.y, m.s, m.p, m.cpuIndex].forEach((b, i) => v.setUint8(18 + i, b & 0xff));
+    v.setUint32(24, m.cycles >>> 0, true);
+    v.setUint32(28, Math.floor(m.cycles / 0x1_0000_0000) >>> 0, true);
+    w(38, 0x0100 | (m.s & 0xff));
+    r.bytes.slice(0, 4).forEach((b, i) => v.setUint8(44 + i, b & 0xff));
+    data.set(r.context.subarray(0, 16), 48);
+    return data;
+  }
   v.setUint32(0, r.sequence >>> 0, true);
   v.setUint32(4, r.frame >>> 0, true);
   v.setUint32(8, r.frameTact >>> 0, true);

@@ -101,6 +101,14 @@
 #define COND_REG_BC_ALT 24u
 #define COND_REG_DE_ALT 25u
 #define COND_REG_HL_ALT 26u
+/* The 6502 family's registers (`src/emu/m6502/wasm/m6502-condition.h`, which mirrors these numbers):
+   a second range, so the Z80's ids keep theirs */
+#define COND_REG_6502_A 64u
+#define COND_REG_6502_X 65u
+#define COND_REG_6502_Y 66u
+#define COND_REG_6502_S 67u
+#define COND_REG_6502_P 68u
+#define COND_REG_6502_PC 69u
 
 #define COND_NO_VALUE INT64_MIN
 

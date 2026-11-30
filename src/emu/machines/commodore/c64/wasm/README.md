@@ -1,0 +1,269 @@
+# The Commodore 64 Core
+
+The C64 as one C translation unit compiled to WASM (`dev/plans/commodore/C64.md`, milestone M1). Klive's own
+code, written from the research pack `dev/research/commodore/` (C64_SYSTEM.md, C64_VIC_II.md); no emulator's
+code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read its README).
+
+## Build
+
+`node dev/scripts/build-c64-wasm.cjs` (plain clang for wasm32, an explicit export list) writes
+`dist/c64.wasm`; tests rebuild it when a source is newer. The VIC-II's cycle tables are generated:
+`node dev/scripts/vic2-cycles-gen.cjs` writes `c64/vic2-cycles.gen.c` (`--check` fails when stale).
+
+| File | What |
+|---|---|
+| `c64/c64.c` | the TU: the master tick, the CPU's bus, I/O dispatch, the exports, the debug loop |
+| `c64/c64-memory.c` | RAM, ROMs, colour RAM, the PLA's maps, the VIC's view of memory |
+| `c64/vic2.c` | the VIC-II |
+| `c64/vic2-cycles.gen.c` | per-cycle tables for 63-, 64- and 65-cycle lines (generated) |
+| `c64/c64-input.c` | the keyboard matrix and the CIA pins it drives |
+| `../../common/wasm/cia6526.c` | the CIA, shared with the C128 |
+
+## The hardware model
+
+- **One master tick = one phi0 cycle** (C64.md §3): the VIC's phi1 (raster counter, raster compare,
+  badline condition, its phi1 access, BA, 8 pixels), then phi2: a badline's c-access, the CPU's access
+  (BA drives the 6510's RDY, which holds reads only), the CIAs' tick, the interrupt lines, the CPU's tick.
+- **A frame** starts at raster line 0, cycle 1 (VICE's convention): 19,656 cycles on PAL.
+- **Memory**: the PLA's 32 modes as rules (C64_SYSTEM.md §2.2) giving a per-4K read map; writes reach RAM
+  except under I/O. A write to $00/$01 stores the VIC's last phi1 byte in the RAM underneath. Open bus
+  (cartridge areas, $DE00-$DFFF, colour RAM's high nibble) reads the VIC's last phi1 byte.
+- **VIC-II**: the raster interrupt (line 0 one cycle late), badlines with BA from cycle 12, the c- and
+  g-accesses, VC/VCBASE/RC/VMLI, idle/display state, every graphics mode, XSCROLL, the border flip-flops
+  (the vertical comparisons in cycle 1 as well as in cycle 63 and at the left edge: DEN cleared after cycle 1
+  of line 51 still opens the border, the testprogs' denrsel-1/2; the bottom comparison is also made in every
+  other cycle and takes effect at the next of those points, so RSEL cleared in line 247 after the left edge
+  closes the border from line 248 while line 247 keeps its graphics: vborder2-36). A badline that begins mid-line ends idle
+  state at once, but the g-access sees display state only from the next cycle, so that cycle's c-access stores
+  the first character at VMLI 0 (DMA delay: the testprogs' dmadelay).
+  The sprites (Phase 4a, C64_VIC_II.md §4): p-accesses every line, s-accesses and BA windows for the
+  sprites with DMA, the DMA checks (cycles 55/56), the Y-expansion toggle (MxYE sampled at the end of
+  cycle 55, so a CPU write in 55 counts and one in 56 does not: spritecrunch2; a sprite whose DMA starts in
+  55 keeps its reset flip-flop), MC <- MCBASE and the display check (58; it needs the sprite's MxE bit as well as its DMA, so a sprite disabled after its DMA started
+  fetches and steals its cycles but never shows: spriteenable1/4; the X comparator sees MxX and $D010 as
+  they were before a write's whole 8-pixel group, so a write in the cycle before the match does not move the
+  sprite yet: ss-xpos), MCBASE <- MC and DMA off at 63 (16; the display stays on until the check in 58
+  turns it off, so a Y match in cycle 55 of that line restarts the sprite: spriterestart), crunching ($D017 cleared in cycle 15), X expansion,
+  multicolour, priority (sprite 0 first, MxDP behind the foreground), both collision latches with their
+  interrupts, also under the border. The shifter follows VICE's (`vicii-draw-cycle.c`, read for facts only,
+  D1): an X-expansion flip-flop allows a fetch and shift on every pixel, or every other one with MxXE; a
+  multicolour sprite takes two bits into its pixel register whenever its multicolour flip-flop is set (it
+  toggles), a hires one a bit as 0 or 2 (on HMOS only with that flip-flop set: VICE's split patch, bug
+  #2164); a start sets both flip-flops. MxMC reaches the sequencers at group pixel 7 (NMOS: a switched
+  sprite's multicolour flip-flop is cleared) or 6 (HMOS: flipped unless expansion holds the pixel, set for a
+  sprite turning hires); MxXE and MxDP at 6 (the testprogs' spritesplit). A sprite's sequencer is armed by the line fetched while its display is
+  on and started by the next X match. The X comparator sees the display check of cycle 58 from cycle 59
+  (X $164): a display switched on there shows from X $164 in the Y line itself, with whatever the sprite's
+  fetch cycles latched at that line's start, and switched off there still shows the 21st line up to X $163
+  (Bauer's threshold; sb_sprite_fetch). Without DMA the fetch cycles still latch what the VIC's data lines
+  see, without counting MC: its internal bus in phi2 (below), the idle byte at $3FFF in phi1. The fetches
+  fill a 24-bit buffer that the X match loads into the shift register, so a sprite still shifting while its
+  next line is fetched keeps both (spritex's "reuse of sprites after fetch"); a phi2 byte lands at the end of
+  phi2, after that cycle's pixels 4-7. A sprite's own fetch cycles halt its sequencer (VICE `draw_sprites8`,
+  read for facts only, D1), counted in the 8-pixel group from pixel 4 of a cycle: from group pixel 3 of the
+  p-access cycle it neither shifts nor takes a new pixel nor sees its X match, while its pixel register still
+  shows (in the current colours); at group pixel 2 of the s-access cycle it stops, and at group pixel 7 the
+  halt ends (spritegap, spritescan, demusinterruptus; spritefetchbug's test-136-2a now draws as x64sc does).
+- **The pixel output** (settled by the VICE testprogs, Phase 4d): a cycle starting at X outputs the pixels
+  of X - 8 .. X - 1, 12 pixels behind the X counter (Bauer's "delay of 12 pixels", `VIC2_PIXEL_DELAY`), in
+  the coordinate the border comparators, sprite X and XSCROLL use. So the right border's comparison falls in
+  cycle 56 (CSEL=0, X 335) or 57 (CSEL=1, X 344), and the left in 17 or 18, as the side-border tricks
+  need; the first g-access (cycle 16, X 20) shows at X 24-31. Pixels 0-3 are output in phi1 and 4-7 in
+  phi2, after the CPU's access, so a register write reaches the group of 8 pixels from pixel 4 of its own
+  cycle to pixel 3 of the next (the colour and sprite splits). In that group (C64_VIC_II.md §3.7): colours
+  from group pixel 1 (NMOS) or with the grey dot, colour $F, at 0 (HMOS); $D011's ECM/BMM rising at 4 and
+  falling at 6 (NMOS) or whole from the next group (HMOS); CSEL, RSEL and DEN at 4; XSCROLL for the load
+  compare from the next group (latched at the group's end outside the vertical border, and only when the next
+  group's data comes from a g-access, VICE's `xscroll_pipe`: a write in the side border moves no load); $D01B/$D01D at
+  6. NMOS chips fetch with $D011's BMM held a cycle after it goes off, and a BMM change that turns a RAM
+  fetch into a character-ROM one mixes the old address's low byte with the new one's high bits (VICE's
+  "6569 fetch magic"). MCM reaches the colour stage at 4 and the pixel fetch at 7 (VICE `vicii-draw-cycle.c`, read for facts
+  only, D1): the byte shifts one bit a pixel, a multicolour pixel takes two bits into the pixel register every
+  second pixel, and between 4 and 7 a multicolour character's bit reads as 2 ($D023 when MCM rises) or its
+  pair as a hires value (MCM falls); a rising MCM restarts the pairs at 7. HMOS chips fetch with the
+  previous cycle's $D011 and the current $D018 (VICE `vicii_fetch_graphics`; fetchsplit).
+- **The invalid modes' black** (ECM with BMM or MCM) has stages of its own, apart from the colour stage that
+  picks the colour, one for pixels whose colour comes from a colour register ($D021-$D024) and one for
+  colour RAM and screen-memory colours; outside the black an invalid mode decodes as ECM. The stages are a
+  per-chip table (`vic2.c` vic2Stages, `c64SetVicStage`, 0-7 a group pixel, 8 after it, 9-15 a pixel of the
+  next group). The colour, fetch and pairs stages are VICE's; the black was **measured** (2026-11-30), not
+  taken from VICE, which draws it with the colour stage: a sweep (`.local/c64-wip/sweep/`) scored every stage
+  against all mode-split references of one chip (videomode*, modesplit, vicii_reg_timing; the PAL ones
+  checked on real machines in Dec 2025), rejecting any change that lost a pass. On the 6569 the black ends at
+  pixel 5 when BMM falls (both colour kinds) and at 5 for register colours when MCM falls; on the 8565 the
+  register colours' black lasts to pixel 1 of the next group when BMM falls. The NTSC chips keep VICE's
+  stages: the 6569's values make their modesplit worse, and their other references were not checked on
+  hardware. Klive draws these entries unlike x64sc on purpose (the VICE testprogs section).
+- **The glue logic** between CIA2's PA0-PA1 and the VIC's bank (VICE `c64gluelogic.c`, read for facts only,
+  D1): the breadbin's discrete logic follows the port at once; the C64C's custom IC (252535-01) switches
+  between banks 1 and 2 through bank 3 for a cycle, and a DDR write that lowers the bank number (other than
+  3 <-> 0 and 2 <-> 1) lands a cycle late, after the VIC's accesses of that cycle. `c64Init` gives the
+  8565/8562 the custom IC, as x64sc's C64C does; `c64SetGlueLogic` overrides it (`test/c64-hw/glue-logic`).
+- **The graphics sequencer's loads** (Phase 4d): a g-access's byte and c-data reach the shift register
+  through a two-cycle pipeline and load at the XSCROLL match in their 8-pixel window, once (a second match
+  after an XSCROLL write finds nothing); a cycle without a g-access loads 0 and keeps the last c-data, so an
+  opened side border shows the last character's 0-bit colour, into the next line's left border, and the
+  load restarts the multicolour pairs as any load does (VICE fills its pipe with 0 outside the visible
+  cycles: after column 39 a pair is cut at the next load point, vicii_reg_timing's lines 20/21). Under the vertical border nothing loads, and the sequencer
+  shows its 0 bits (in bitmap mode the c-data's low nibble, not $D021). The border comparators act before
+  the load in each pixel. DEN is latched for line $30's badlines also when written in phi2 of its last cycle.
+- **The AEC prefetch**: a c-access in the first three cycles after BA fell reads $FF with the CPU data
+  bus's low nibble as its colour (the FLI bug); a phi2 s-access there reads the VIC's internal bus, pulled up
+  to $FF unless the CPU reads or writes a VIC register in that phi2, which puts that byte on it
+  (sb_sprite_fetch's readme; spriteenable2: sprite 0 enabled on the second DMA check shows $FF as its first
+  byte while the CPU, held by RDY, reads an opcode from RAM). The CPU's bus, which the colour nibble sees, is
+  the byte it reads (RDY-held reads still happen) or writes.
+- **The light pen**: LP is CIA1's PB4 (the CIA, a key on that line) with the light-pen input
+  (`c64SetLightPen`; port 1's fire button joins in Phase 5). A falling edge is latched in the next cycle,
+  once a frame: that cycle's X / 2 into $D013 (one less on the HMOS chips) and its line into $D014, so the
+  6567R8's repeated X $184 shows one trigger early and an edge in cycle 63 of line 310 latches line 311. The
+  frame's last line takes an edge only in its first cycle. The latch re-arms in cycle 2 of line 0 and
+  triggers again there while LP is held low, with a fixed X ($D1 with 63-cycle lines, $D5 otherwise, on
+  NMOS and HMOS alike). The old chips raise the IRQ only for that re-trigger (lp-trigger, split-tests/
+  lightpen, whose dumps match on all five chips Klive has).
+- **The palette stage** is the host's (`../c64Palette.ts`, D15): the core emits colour indices; the machine
+  maps them with Pepto's 2017 model for the chip's luma set (`c64GetVicOldLuma`: five levels on the first
+  revisions, nine on the later ones), which reproduces the model's published default colours exactly. With
+  `MC_C64_PAL_BLEND` (Machine › PAL Colour Blending) a PAL delay line averages each pixel's chroma with the
+  pixel above it; Hanover bars (the odd lines' phase error) are not modelled.
+- **The chips** (`c64Init`'s ids): 0 6569 (PAL), 1 6567R8 (NTSC), 2 6567R56A (old NTSC), 3 8565 (PAL HMOS),
+  4 8562 (NTSC HMOS), 5 6569R1 (the first PAL revision), 6 6572 (PAL-N). Each has its cycle table, line
+  count, clock (the TODs' mains is 60 Hz on NTSC) and flags (`hmos`, `oldLightPen`, `oldLuma`).
+  The frame buffer holds one colour index per pixel for every cycle of every line (504 x 312 on PAL); the
+  host crops the TV window and maps the palette.
+- **CIA** (`../../common/wasm/cia6526.c`): ports with DDRs; the timers, the interrupt control register and
+  the serial shift register follow VICE's CIA core (GPL, read for facts only, COMMODORE_PLAN.md §0.1 D1;
+  `src/core/ciatimer.h`, `ciacore.c`), written as Klive's own per-cycle pipelines:
+  - **A timer** is a few stages that move one place a cycle: start -> count2 -> count3 (count3 decrements
+    the counter in the next cycle), force load -> load1 -> load, one-shot -> oneshot0 -> oneshot1. A
+    counter at 0 with a count due underflows: it reloads the latch, which cancels that cycle's count, so a
+    counter never reads 0 while it runs (period latch + 1), and a one-shot underflow clears start. Timer B
+    counting timer A gets a single-step pulse from each of A's underflows. PB6/PB7 (CRx bit 1, whatever the
+    DDR says) show a toggle, set by a start and flipped by each underflow, or the underflow cycle itself.
+  - **The ICR** is a delay line of acknowledges, bit 7 and /IRQ: an enabled flag reaches bit 7 and /IRQ one
+    cycle later on the old 6526 and in the same cycle on the 6526A (one later if the ICR was read just
+    before). The old chip's read clears the flags at once and cancels a /IRQ about to rise; the 6526A's
+    acknowledges them for the next cycle. The old chip's timer B bug: an underflow of timer B in the cycle
+    after an ICR read loses its flag to the next read (its /IRQ still comes). A rising /NMI is latched by
+    the CPU even if a read in the same cycle drops CIA2's line again.
+  - **The shift register** (output mode): a written byte reaches the shifter two cycles on; each timer A
+    underflow makes a CNT edge about 1.5 cycles later (or none, when underflows come too fast: at latch 0 a
+    byte is never sent); every second edge sends a bit, and the 16th raises the SDR flag two cycles later,
+    with a waiting byte following on. A change of direction mid-byte can raise the flag (VICE's
+    "strange" extra flags).
+  - **The clock**: `clk` is the cycle of the CPU's access; a tick finishes that cycle (the shift register,
+    the ICR's delay line unless an ICR access ran it) and steps the timers into the next, so a timer's events
+    are seen by the access of their cycle.
+  The old 6526 and the new 6526A (`c64SetCiaModel`; the machine defaults to the old). TOD (CIA/tod's readme
+  and tests): its digits are binary counters that carry by comparing values (a digit at 9 carries, any other
+  value counts on within its bits, $59 carries seconds and minutes on, hours go 11 -> 12 flipping AM/PM and
+  12 -> 1), writing 12 to the hours flips AM/PM, the clock does not run after a reset until tenths is
+  written, only a restart of a stopped clock resets the 50/60 Hz divider, the divider is compared only on a
+  power-line tick (and wraps at 6), and the alarm comparator compares all the time, so a write that makes
+  the time equal to the alarm raises the flag.
+- **Keyboard**: the passive matrix, readable from either side. RESTORE drives /NMI with CIA2.
+
+## Speed
+
+About 16x real time on PAL at the READY prompt (one thread, Node, an Apple-silicon Mac; 2026-11-29; 19x
+before the pixels were drawn in two halves). The register-write pipeline costs nothing without a write:
+the render body is compiled twice, and only a write's group runs the version with the apply points.
+
+## VICE testprogs (Phase 4d)
+
+`npm run cbm-tests:fetch -- vice` fetches VICE's testprogs (`VICII/`, the testbench's x64sc test list and
+results) into `.local/commodore/vice-testprogs/`; `test/harness/c64/viceTestprogs.ts` runs an entry as the
+testbench does (the debug cartridge at $D7FF, `c64SetDebugCart`/`c64RunUntilExit`; screenshots compared
+with the reference through VICE's pepto palettes), and
+`npx tsx --tsconfig build/tsconfig.node.json test/harness/c64/runViceTestprogs.ts [VICII/] [filter]` writes a
+report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pinned by the slow-tier
+`test/c64-hw/vice-testprogs.test.ts`; it only grows. The entries that fail are pinned too, each with its exact
+result (`vicii-testprogs-known.txt`: the differing pixel count and the first difference, or the exit code), so a
+failing picture that moves either way, or a failure that starts passing, fails the test until it is reviewed;
+after the review, `PIN=1` on the runner rewrites the list (and a new pass goes to the pass list).
+
+| 2026-11-29 | entries | pass | fail | no reference | skipped (interactive, analyzer, images) |
+|---|---|---|---|---|---|
+| Klive | 361 | 250 | 39 | 27 | 45 |
+| x64sc r45942 (the target) | 361 | 243 | 45 errors | 27 | |
+
+| `CIA/`, 2026-11-30 | entries | pass | fail | skipped |
+|---|---|---|---|---|
+| Klive | 192 | 164 + 24 expected errors (`cia-testprogs-pass.txt`) | 0 | 4 |
+| x64sc r45942 | 192 | 142 result lines, all ok (one line per program for most old/new pairs) | | |
+
+Entry by entry against x64sc's results: every entry x64sc passes passes here too (184), none only on
+Klive; cia-sdr-icr's test2 variant (4, passing) has no x64sc result line. The 4 skipped need a disk drive
+(1581's ciaflag) or a person (ciaports, ghosting, Transactor's ciatest64).
+
+The CIA tests run on the model their `cia-old`/`cia-new` option names (the old without one). The test list
+marks 24 of them `expect:error` (cia-sdr-icr's 4485 variants, written for the old CIAs with that date code
+only): they fail as on x64sc, which its results count as ok, and the driver reports them as "xfail". The
+VICE-based timer, ICR and shift register model (2026-11-30) replaced a model fitted test by test, which had
+needed latch-1 exceptions and still missed ciavarious, dd0dtest and cia-sdr-load (the irqdelay folder also
+needed a 6502 fix: an NMI edge in a same-page taken branch's last cycle was shifted out and lost: dd0drw).
+TOD's hzsync3 and hzsync6 are marked "not 100% stable - rerun on failure" in the test list: their result
+depends on the power line's phase against the program (hzsync6 fails 5-7 of its 256 passes, 5 allowed), and
+the driver reruns such an entry up to three times at another phase, as the testbench does.
+
+The driver picks the chip as x64sc's testbench does: `-pal`/`-ntsc` give the 6569/6567R8 (compared with
+the plain reference), `vicii-new` the 8565/8562 (compared with `<program>-8565.png`/`-8562.png`). The
+alignment follows the reference's size (272 lines PAL, 247 NTSC), not its palette: some NTSC references use
+the PAL palette, and aligning them as PAL put 42 correct NTSC pictures 12 lines off.
+
+**Every entry x64sc passes passes here too**; Klive also passes 7 that x64sc fails (fetchsplit,
+rmwtest_ntsc, bug2135, two spritesplit entries on the 8565, and vicii_reg_timing-a5/-ff on the 6569). Of the
+entries both fail, x64sc 3.9 (run locally, `.local/c64-wip/x64cmp.ts`, 2026-11-30) draws all but five as
+Klive does, pixel for pixel; the five are where the invalid modes' black was measured (above): modesplit on
+the 6569 (300 pixels off the reference, x64sc 348) and the 8565 (100, x64sc 124), videomode1 and
+videomode-z on the 6569 (1, x64sc 2) and videomode-w on the 6569 (80, x64sc 79). The count
+went from 129 to 141 with the CIA's run/stop pipeline (above all the three-cycle pause of a force load
+into a running timer), to 183 with the reference alignment (the NTSC builds that looked 2-3 cycles early
+were compared 12 lines off), to 205 with the VIC-II fixes of the sprite display check, the vertical border
+in cycle 1, DMA delay and the sprite X comparator, and to 211 with the CIA's force-loading start and its
+interrupt timing (colorfetchbug and bascan synchronise on the timers), to 214 with the VIC's internal
+bus ($FF) for an s-access while AEC is still high (spriteenable2), and to 216 with the sprite fetch cycles
+latching without DMA and the display check reaching the X comparator from cycle 59 (sb_sprite_fetch,
+spriterestart), and to 221 with the sprite buffer apart from the shift register and the sprites' fetch gap
+(spritegap2/3, spritex's testsuite on all three chips), and to 226 with the Y-expansion toggle sampling MxYE
+at the end of cycle 55 (spritecrunch2-25..29), and to 227 with the bottom border compared in every cycle
+(vborder2-36), and to 229 with a sprite stopped by its own fetch gap (spritescan, demusinterruptus), and to 231 with the light pen latched in the cycle after its edge
+(lp-trigger/test2new, split-tests/lightpen), and to 237 with the graphics sequencer's mode stages from VICE's
+draw cycle (videomode on the 8565), and to 244 with the sprites' pixel register and MxMC update from VICE's
+(spritesplit), and to 246 with the 6569's g-access holding BMM a cycle and its "fetch magic" (videomode2,
+videomode-z_ntsc), and to 248 with a load of 0 after the last g-access (vicii_reg_timing), and to 250 with the invalid modes'
+black measured on the 6569 (vicii_reg_timing-a5/-ff). VICE 3.9 is
+installed on the author's Mac as the oracle (C64.md §9). Its SDL2 build crashes about 2.5 emulated seconds
+in when its log does not go to a terminal (strlen(NULL) in the logger), so it runs under `script`, which
+gives it one, with `SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software`, `-autostartprgmode 1` and without
+`-console` (which breaks `-exitscreenshot`).
+
+## Constants (C64.md §10)
+
+| Constant | Value | Why |
+|---|---|---|
+| RAM power-on pattern | 64-byte blocks of $00/$FF | the most often reported real pattern (C64_SYSTEM.md §2.7); Q3 settles it |
+| Colour RAM high nibble on read | the VIC's last phi1 byte | Q4's default |
+| CIA timers, ICR, shift register | VICE's pipelines (the CIA bullet above) | every `CIA/` testprog x64sc passes but hzsync6 |
+| CIA model | old 6526 by default | the testbench's `-pal` machine; `c64SetCiaModel` picks the 6526A |
+| ANE / LXA magic | $EF / $EE | CPU_6502_FAMILY.md §6.3 |
+| Power line | 50 Hz | a PAL machine |
+| Y-expansion toggle | MxYE as it is at the end of cycle 55, applied before cycle 56's DMA check | spritecrunch2-25..29 (a write in 55 counts, in 56 not); Bauer's rule 2 says phi1 of 55, VICE phi2 of 56 (C64_VIC_II.md §4.1) |
+| MCBASE update | phi1 of cycle 16 (MCBASE <- MC where the flip-flop is set) | Bauer's rules 7-8 in one step: MC is MCBASE + 3 there, or the crunched value |
+| Crunch value | `((MC \| MCBASE) & $15) \| ((MC & MCBASE) & $2A)` | Åkesson (C64_VIC_II.md §4.2) |
+| Collision latch on read | cleared at once | VICE clears in the next phi1 (§4.3); the collision testprogs decide |
+| s-access before AEC is low | the VIC's internal bus: $FF, or the byte of a VIC register the CPU reads or writes then | sb_sprite_fetch's readme, spriteenable2 (VIC-II §2.1 had VICE's CPU bus byte) |
+| Prefetch colour | the low nibble of the CPU's data bus in that phi2 | Bauer; VICE takes the byte at the PC, the same byte in the FLI case (§13 D9, OQ9) |
+| Light-pen X | the X of the cycle after the edge / 2 (cycle 20 gives $1E), one less on HMOS | Bauer's measurement; lp-trigger test2/test2new, split-tests/lightpen's dumps of five chips |
+| Light-pen re-arm | cycle 2 of line 0, re-triggering there while held low with X $D1 (63-cycle lines) or $D5 | VICE's model (§13 D5); split-tests/lightpen's dumps; Bauer re-arms in the vertical blank; the 64-cycle chip's value is not settled |
+| Colour, mode and sprite-latch apply points | as above | VICE's model as recorded in C64_VIC_II.md §1.4, §3.7 (Q6) |
+| Clocks | PAL 985,249 Hz, NTSC 1,022,727 Hz, PAL-N 1,023,445 Hz | C64_VIC_II.md §1.2 (Q8) |
+
+## Not yet modelled (Phase 4d-5)
+
+In the VIC-II: what the testprogs still fail (above), the sprite multicolour flip-flop's update pixel (7
+NMOS, 6 HMOS: the pair simply follows the shift here), the 6569's "fetch magic" when BMM switches to the
+character ROM, the C128's VIC-IIe. Then the CIAs' exact timer pipeline, old/new interrupt delays and serial
+register, the SID (its registers are stored; reads return an idle SID's values), joysticks, paddles,
+NTSC timing in the host. The ROMs are uploaded by the host into `c64BasicPtr()`, `c64KernalPtr()`,
+`c64ChargenPtr()`.

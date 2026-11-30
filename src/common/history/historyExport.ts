@@ -1,7 +1,7 @@
 import { csvCell, csvRow } from "./csv";
-import { HistoryKind, type HistoryRecord, type HistoryRegisters } from "./historyRecord";
+import { HistoryKind, type HistoryRecord, type HistoryRegisters, type M6502HistoryRegisters } from "./historyRecord";
 import { historyRowCells, type HistoryRowCells, type HistoryRowInput } from "./historyRow";
-import { formatRegisterDiff, registerDiff } from "./registerDiff";
+import { formatM6502RegisterDiff, formatRegisterDiff, registerDiff } from "./registerDiff";
 import type { HistoryServiceSpan } from "./serviceSpans";
 import { t, t as translate } from "@common/i18n/i18n";
 
@@ -514,7 +514,11 @@ async function* traceLines<T>(
   // --- Markers mark a gap in a trace that otherwise has every row; a filter's trace has gaps anyway
   const markers = options.interrupts === "dropWithMarkers" && !resolvers.include;
 
-  const inputOf = async (record: HistoryRecord, after: HistoryRegisters | undefined): Promise<HistoryRowInput> => {
+  const inputOf = async (
+    record: HistoryRecord,
+    after: HistoryRegisters | undefined,
+    afterM6502?: M6502HistoryRegisters
+  ): Promise<HistoryRowInput> => {
     const isInstruction = record.kind === HistoryKind.Instruction;
     // --- T8: a record whose bytes the core could not all read is not decoded
     const instruction = isInstruction
@@ -530,7 +534,12 @@ async function* traceLines<T>(
       names: instruction?.names,
       length: instruction?.length,
       source: isInstruction ? resolvers.source?.(record) : undefined,
-      changes: after && isInstruction ? formatRegisterDiff(registerDiff(record.regs, after)) : undefined,
+      changes:
+        after && isInstruction
+          ? record.m6502 && afterM6502
+            ? formatM6502RegisterDiff(record.m6502, afterM6502)
+            : formatRegisterDiff(registerDiff(record.regs, after))
+          : undefined,
       partitionLabel: resolvers.partitionLabel?.(record),
       repeats: csv ? "omit" : options.repeats ? "show" : "mask"
     };
@@ -546,7 +555,11 @@ async function* traceLines<T>(
   };
 
   /** The lines of one record (none, when it is dropped or filtered out) */
-  const rowLines = async (record: HistoryRecord, after: HistoryRegisters | undefined): Promise<T[]> => {
+  const rowLines = async (
+    record: HistoryRecord,
+    after: HistoryRegisters | undefined,
+    afterM6502?: M6502HistoryRegisters
+  ): Promise<T[]> => {
     const out: T[] = [];
     // --- D3: relative to the range's first record, unless -absolute
     if (!options.absolute) base ??= { frame: record.frame, sequence: record.sequence };
@@ -571,7 +584,7 @@ async function* traceLines<T>(
         return out;
       }
     }
-    const input = await inputOf(record, after);
+    const input = await inputOf(record, after, afterM6502);
     const c = traceCells(input, base, record.kind === HistoryKind.Instruction ? (resolvers.describeContext?.(record) ?? "") : "");
     if (resolvers.include && !resolvers.include(record, c.instruction)) return out;
     out.push(
@@ -584,7 +597,7 @@ async function* traceLines<T>(
   let pending: HistoryRecord | undefined;
   for await (const page of pages as AsyncIterable<readonly HistoryRecord[]>) {
     for (const record of page) {
-      if (pending) yield* await rowLines(pending, record.regs);
+      if (pending) yield* await rowLines(pending, record.regs, record.m6502);
       pending = record;
     }
   }

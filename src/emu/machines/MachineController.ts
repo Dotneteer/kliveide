@@ -17,7 +17,7 @@ import type { Store } from "@state/redux-light";
 import type { SavedFileInfo } from "@emu/abstractions/ITapeDevice";
 import type { BreakpointInfo } from "@abstractions/BreakpointInfo";
 import type { ResolvedBreakpoint } from "@emu/abstractions/ResolvedBreakpoint";
-import type { SectorChanges } from "@emu/abstractions/IFloppyDiskDrive";
+import type { SectorChanges } from "@emu/abstractions/SectorChanges";
 import type { MachineInfo } from "@common/machines/info-types";
 import type {
   CopperHitEvent,
@@ -567,7 +567,7 @@ export class MachineController implements IMachineController {
   async startDebug(operationRevision?: number): Promise<void> {
     const activeOperationRevision = this.prepareMachineOperation(operationRevision);
     this.isDebugging = true;
-    this.machine?.awakeCpu();
+    this.machine?.awakeCpu?.();
     await this.sendOutput("Machine started in debug mode", "green");
     this.assertMachineOperationIsCurrent(activeOperationRevision);
     await this.run(
@@ -791,7 +791,7 @@ export class MachineController implements IMachineController {
     if (!index) return;
     const activeOperationRevision = this.prepareMachineOperation(operationRevision);
     this.isDebugging = true;
-    this.machine?.awakeCpu();
+    this.machine?.awakeCpu?.();
     const step = beginSourceStep(index, this.machineView(), kind, {
       ...options,
       previous: this.debugSupport?.sourceStep,
@@ -858,7 +858,7 @@ export class MachineController implements IMachineController {
     if (this.usesSourceStepping) return this.sourceStep("into", {}, operationRevision);
     const activeOperationRevision = this.prepareMachineOperation(operationRevision);
     this.isDebugging = true;
-    this.machine?.awakeCpu();
+    this.machine?.awakeCpu?.();
     await this.sendOutput(
       `Step-into (PC: $${this.machine.pc.toString(16).padStart(4, "0")})`,
       "cyan"
@@ -880,7 +880,7 @@ export class MachineController implements IMachineController {
     if (this.usesSourceStepping) return this.sourceStep("over", {}, operationRevision);
     const activeOperationRevision = this.prepareMachineOperation(operationRevision);
     this.isDebugging = true;
-    this.machine?.awakeCpu();
+    this.machine?.awakeCpu?.();
     await this.sendOutput(
       `Step-over (PC: $${this.machine.pc.toString(16).padStart(4, "0")})`,
       "cyan"
@@ -902,7 +902,7 @@ export class MachineController implements IMachineController {
     if (this.usesSourceStepping) return this.sourceStep("out", {}, operationRevision);
     const activeOperationRevision = this.prepareMachineOperation(operationRevision);
     this.isDebugging = true;
-    this.machine?.awakeCpu();
+    this.machine?.awakeCpu?.();
     await this.sendOutput(
       `Step-out (PC: $${this.machine.pc.toString(16).padStart(4, "0")})`,
       "cyan"
@@ -1216,10 +1216,7 @@ export class MachineController implements IMachineController {
 
         case "SetReturn":
           if (codeToInject?.subroutine || (step.always && codeToInject && !codeToInject.unitTest)) {
-            const spValue = m.sp;
-            m.doWriteMemory(spValue - 1, step.returnPoint >> 8);
-            m.doWriteMemory(spValue - 2, step.returnPoint & 0xff);
-            m.sp = spValue - 2;
+            m.pushReturnAddress(step.returnPoint);
             await this.sendOutput(
               `Code will start as a subroutine to return to $${toHexa4(step.returnPoint)}`,
               "blue"
@@ -1264,7 +1261,7 @@ export class MachineController implements IMachineController {
         this.context.terminationPoint = undefined;
         this.context.debugSupport = this.debugSupport;
         this.suppressUserBreakpointsUntilKeystrokesLand(operationRevision);
-        this.machine?.awakeCpu();
+        this.machine?.awakeCpu?.();
         this.store.dispatch(setDebuggingAction(true), "emu");
         this.applyHistoryRecording(true);
       } else {
@@ -1555,7 +1552,7 @@ export class MachineController implements IMachineController {
       const label = bp.resource && bp.line !== undefined ? `${bp.resource}:${bp.line}` : `$${toHexa4(record.regs.pc)}`;
       // --- No condition, or one that does not compile (it stops every time, as live: C15)
       if (!compiled || error) return { hit: true, label };
-      const result = evaluateHistoryCondition(compiled, record.regs);
+      const result = evaluateHistoryCondition(compiled, record.regs, record.m6502);
       if ("value" in result) {
         if (result.value) return { hit: true, label };
         continue;

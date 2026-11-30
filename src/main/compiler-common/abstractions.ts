@@ -437,7 +437,9 @@ export enum FixupType {
   /** A `.copper move` operand; `data` 0 patches the register, 1 the value */
   CopperMove,
   /** A Z80 `(ix+d)` displacement; `data` is the sign (1 or -1) */
-  IndexDisplacement
+  IndexDisplacement,
+  /** A 6502 zero-page address (`lda ($12),y`, `stx $12,y`): one byte, checked to be $00-$FF */
+  ZeroPage
 }
 
 /**

@@ -1,4 +1,5 @@
 import { bankSpaceFor } from "@common/annotations/bankSpace";
+import { cpuKindOf } from "@renderer/appIde/disassemblers/createDisassembler";
 import type { BreakpointInfo } from "@abstractions/BreakpointInfo";
 import type { BreakpointEnvironment } from "@renderer/appIde/utils/breakpoint-form";
 
@@ -113,6 +114,8 @@ export function useBreakpointDialog() {
         // --- Next-only, matching `bp-set`'s own guard: this flag, the command layer's check and
         // --- `breakpoint-form.ts`'s rule must stay in step.
         supportsNextRegBreakpoints: machineId === MI_ZXNEXT,
+        // --- No ports on a 6502, matching `bp-set`'s own guard
+        supportsIoBreakpoints: cpuKindOf(machineId) !== "m6502",
         existingKeys: (bpState?.breakpoints ?? []).map((bp) =>
           getBreakpointDisplayKey(bp, partitionLabels)
         ),

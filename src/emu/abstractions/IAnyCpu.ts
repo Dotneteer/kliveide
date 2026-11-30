@@ -91,11 +91,6 @@ export interface IAnyCpu {
   opCode: number;
 
   /**
-   * We keep subroutine return addresses in this stack to implement the step-over debugger function
-   */
-  stepOutStack: number[];
-
-  /**
    * We store the step out address in this variable to implement the step-out debugger function
    */
   stepOutAddress: number;
@@ -174,26 +169,6 @@ export interface IAnyCpu {
   lastMemoryWriteValues?: ArrayLike<number>;
 
   /**
-   * The port address of the last I/O read operation
-   */
-  lastIoReadPort: number;
-
-  /**
-   * The last value read from the I/O port
-   */
-  lastIoReadValue: number;
-
-  /**
-   * The port address of the last I/O write operation
-   */
-  lastIoWritePort: number;
-
-  /**
-   * The last value written to the I/O port
-   */
-  lastIoWriteValue: number;
-
-  /**
    * Executes a hard reset as if the machine and the CPU had just been turned on.
    */
   hardReset(): void | Promise<void>;
@@ -204,32 +179,11 @@ export interface IAnyCpu {
   reset(): void;
 
   /**
-   * Call this method to execute a CPU instruction cycle.
-   */
-  executeCpuCycle(): void;
-
-  /**
-   * Execute this method before fetching the opcode of the next instruction
-   */
-  beforeOpcodeFetch(): void;
-
-  /**
-   * Execute this method after fetching the opcode of the next instruction
-   */
-  afterOpcodeFetch(): void;
-
-  /**
    * Read the byte at the specified memory address.
    * @param address 16-bit memory address
    * @return The byte read from the memory
    */
   doReadMemory(address: number): number;
-
-  /**
-   * This function implements the memory read delay of the CPU.
-   * @param address Memory address to read
-   */
-  delayMemoryRead(address: number): void;
 
   /**
    * Write the given byte to the specified memory address.
@@ -239,99 +193,19 @@ export interface IAnyCpu {
   doWriteMemory(address: number, value: number): void;
 
   /**
-   * This function implements the memory write delay of the CPU.
-   * @param address Memory address to write
-   */
-  delayMemoryWrite(address: number): void;
-
-  /**
-   * This function handles address-based memory read contention.
-   * @param address Address to use for contention delay calculation
-   */
-  delayAddressBusAccess(address: number): void;
-
-  /**
-   * This function reads a byte (8-bit) from an I/O port using the provided 16-bit address.
-   * @param address 16-bit port address to read
-   * When placing the CPU into an emulated environment, you must provide a concrete function that emulates the
-   * I/O port read operation.
-   */
-  doReadPort(address: number): number;
-
-  /**
-   * This function implements the I/O port read delay of the CPU.
-   * @param address 16-bit port address
-   */
-  delayPortRead(address: number): void;
-
-  /**
-   * This function writes a byte (8-bit) to the 16-bit I/O port address provided in the first argument.
-   * @param address 16-bit port address to write
-   * @param value The value to write to the specified port
-   * When placing the CPU into an emulated environment, you must provide a concrete function that emulates the
-   * I/O port write operation.
-   */
-  doWritePort(address: number, value: number): void;
-
-  /**
-   * This function implements the I/O port write delay of the CPU.
-   * @param address 16-bit port address
-   * Normally, it is exactly 4 T-states; however, it may be higher in particular hardware. If you do not set your
-   * action, the Z80 CPU will use its default 4-T-state delay. If you use custom delay, take care that you increment
-   * the CPU tacts at least with 4 T-states!
-   */
-  delayPortWrite(address: number): void;
-
-  /**
-   * Optional method that can be invoked before the tact counter is implemented.
-   * @returns
-   */
-  beforeTactIncremented?: () => void;
-
-  /**
-   * Every time the CPU clock is incremented with a single T-state, this function is executed.
-   * @param increment The tact increment value
-   * With this function, you can emulate hardware activities running simultaneously with the CPU. For example,
-   * rendering the screen or sound,  handling peripheral devices, and so on.
-   */
-  onTactIncremented?: (increment?: number) => void;
-
-  /**
-   * Indicates if the CPU is currently snoozed
-   */
-  isCpuSnoozed(): boolean;
-
-  /**
-   * Awakes the CPU from the snoozed state
-   */
-  awakeCpu(): void;
-
-  /**
-   * Puts the CPU into snoozed state
-   */
-  snoozeCpu(): void;
-
-  /**
-   * Define what to do when CPU is snoozed. You should increment the tacts emulating the snoozing.
-   */
-  onSnooze(): void;
-
-  /**
-   * We need this flag to implement the step-over debugger function that continues the execution and stops when the
-   * current subroutine returns to its caller. The debugger will observe the change of this flag and manage its
-   * internal tracking of the call stack accordingly.
-   */
-  retExecuted: boolean;
-
-  /**
    * Checks if the next instruction to be executed is a call instruction or not
    * @return 0, if the next instruction is not a call; otherwise the length of the call instruction
    */
-  getCallInstructionLength(): number
+  getCallInstructionLength(): number;
 
   /**
-   * Checks if the CPU is currently executing an instruction.
-   * @return True if an instruction is being executed; otherwise false.
+   * Pushes a return address the way the CPU's call instruction does, so an injected routine returns to
+   * `address`
    */
-  instructionExecutionInProgress(): boolean;
+  pushReturnAddress(address: number): void;
+
+  /**
+   * Wakes a CPU that sleeps until an event (the Z88's snoozed Z80); absent on a CPU that cannot sleep
+   */
+  awakeCpu?(): void;
 }

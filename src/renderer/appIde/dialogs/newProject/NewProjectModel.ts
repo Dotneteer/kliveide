@@ -1,5 +1,5 @@
 import type { MachineFavorite } from "@common/machines/machine-favorites";
-import { machineRegistry, newProjectModelOf } from "@common/machines/machine-registry";
+import { machineRegistry, newProjectModelOf, selectableMachines } from "@common/machines/machine-registry";
 import type { UiReducer } from "@mvc/core/types";
 import type { IValidationService } from "@renderer/core/ValidationService";
 
@@ -51,7 +51,7 @@ function familyOf(machineId: string): MachineFamilyId {
 
 // --- The machine registry is static data, so the type list is built once, in family order.
 export const MACHINE_TYPES: MachineType[] = (() => {
-  const types: MachineType[] = machineRegistry.map((machine) => ({
+  const types: MachineType[] = selectableMachines(machineRegistry).map((machine) => ({
     machineId: machine.machineId,
     label: machine.displayName,
     family: familyOf(machine.machineId),

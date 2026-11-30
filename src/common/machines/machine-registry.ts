@@ -1,4 +1,4 @@
-import type { MachineConfigSet, MachineInfo, MachineModel, MachineWithModel } from "./info-types";
+import type { CpuDescriptor, MachineConfigSet, MachineInfo, MachineModel, MachineWithModel } from "./info-types";
 
 import {
   MI_SPECTRUM_48,
@@ -29,6 +29,7 @@ import {
   MI_ZXNEXT,
   MF_ALLOW_CLOCK_MULTIPLIER,
   MF_Z80,
+  MF_M6502,
   CT_DISASSEMBLER,
   MF_ALLOW_SCAN_LINES,
   MI_ZX80,
@@ -39,7 +40,8 @@ import {
   MC_HT_MODEL,
   MI_TVC,
   MI_ENTERPRISE,
-  MI_SAM_COUPE
+  MI_SAM_COUPE,
+  MI_C64
 } from "./constants";
 import { MEDIA_DISK_A, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_MICRODRIVE_1, MEDIA_MICRODRIVE_2, MEDIA_TAPE } from "@common/structs/project-const";
 import { Ht1080zChars, type Ht1080zCharSetId, ht1080zCharsFor, TvcChars, EpChars, SamChars, Zx80Chars, Zx81Chars, ZxNextChars, ZxSpectrumChars } from "./char-codes";
@@ -76,6 +78,8 @@ import { HT1080Z_MODELS } from "@emu/machines/ht1080z/ht1080zMachineInfo";
 import { TVC_MODELS } from "@emu/machines/tvc/tvcMachineInfo";
 import { EP_MODELS } from "@emu/machines/enterprise/epMachineInfo";
 import { SAM_MODELS } from "@emu/machines/samcoupe/samMachineInfo";
+import { C64_MODELS } from "@emu/machines/commodore/c64/c64MachineInfo";
+import { M6502Disassembler } from "@renderer/appIde/disassemblers/m6502-disassembler/m6502-disassembler";
 import {
   EpBasicCustomDisassembler,
   EpCustomDisassembler
@@ -318,15 +322,43 @@ const zx80CustomDisassembler: CustomDisassemblerFactory = (context) =>
   ]);
 
 /**
+ * Every machine's `cpus` (`dev/plans/commodore/CPU_NEUTRAL_DEBUGGING.md` §3.1): an entry that does not
+ * list them has one Z80 (the Next's a Z80N). `MF_Z80` and `MF_M6502` are derived from the first CPU, so no
+ * entry sets them by hand and they cannot disagree.
+ */
+function withCpuDescriptors(machines: MachineInfo[]): MachineInfo[] {
+  for (const machine of machines) {
+    machine.cpus ??= [
+      {
+        kind: machine.machineId === MI_ZXNEXT ? "z80n" : "z80",
+        label: "cpu",
+        index: 0,
+        addressSpace: "cpu"
+      }
+    ];
+    machine.features = {
+      ...machine.features,
+      [MF_Z80]: machine.cpus[0].kind !== "m6502",
+      [MF_M6502]: machine.cpus[0].kind === "m6502"
+    };
+  }
+  return machines;
+}
+
+/** The CPUs of a machine (empty for an unknown machine) */
+export function machineCpus(machineId: string): readonly CpuDescriptor[] {
+  return machineRegistry.find((machine) => machine.machineId === machineId)?.cpus ?? [];
+}
+
+/**
  * The registry of available machine types with their available models
  */
-export const machineRegistry: MachineInfo[] = [
+export const machineRegistry: MachineInfo[] = withCpuDescriptors([
   {
     machineId: MI_SPECTRUM_48,
     displayName: "ZX Spectrum 48K",
     charSet: ZxSpectrumChars,
     features: {
-      [MF_Z80]: true,
       [MF_TAPE_SUPPORT]: true,
       [MF_INJECT_SUPPORT]: true,
       [MF_ULA]: true,
@@ -379,7 +411,6 @@ export const machineRegistry: MachineInfo[] = [
     displayName: "ZX Spectrum 128K",
     charSet: ZxSpectrumChars,
     features: {
-      [MF_Z80]: true,
       [MF_TAPE_SUPPORT]: true,
       [MF_INJECT_SUPPORT]: true,
       [MF_ULA]: true,
@@ -414,7 +445,6 @@ export const machineRegistry: MachineInfo[] = [
     displayName: "ZX Spectrum +2A/+3/+2E/+3E",
     charSet: ZxSpectrumChars,
     features: {
-      [MF_Z80]: true,
       [MF_TAPE_SUPPORT]: true,
       [MF_INJECT_SUPPORT]: true,
       [MF_ULA]: true,
@@ -447,7 +477,6 @@ export const machineRegistry: MachineInfo[] = [
     displayName: "ZX Spectrum Next",
     charSet: ZxNextChars,
     features: {
-      [MF_Z80]: true,
       // --- The 48K ROM's tape routines in ROM 3, through the Next's EAR input
       [MF_TAPE_SUPPORT]: true,
       // --- A Next build is delivered as a .nex file the machine loads itself; there is no
@@ -491,7 +520,6 @@ export const machineRegistry: MachineInfo[] = [
     displayName: "Timex TC2048/TC2068/TS2068",
     charSet: ZxSpectrumChars,
     features: {
-      [MF_Z80]: true,
       [MF_TAPE_SUPPORT]: true,
       [MF_INJECT_SUPPORT]: true,
       [MF_ULA]: true,
@@ -527,7 +555,6 @@ export const machineRegistry: MachineInfo[] = [
     displayName: "Scorpion ZS-256",
     charSet: ZxSpectrumChars,
     features: {
-      [MF_Z80]: true,
       [MF_TAPE_SUPPORT]: true,
       [MF_INJECT_SUPPORT]: true,
       [MF_ULA]: true,
@@ -559,7 +586,6 @@ export const machineRegistry: MachineInfo[] = [
     displayName: "Cambridge Z88",
     charSet: ZxSpectrumChars,
     features: {
-      [MF_Z80]: true,
       // --- No route to deliver IDE-built code: OZ owns the memory and its paging, so there is no
       // --- inject/run/debug flow (follow-up F4 of the Z88 WASM migration plan). Programs go on cards.
       [MF_INJECT_SUPPORT]: false,
@@ -596,7 +622,6 @@ export const machineRegistry: MachineInfo[] = [
     displayName: "Sinclair ZX81",
     charSet: Zx81Chars,
     features: {
-      [MF_Z80]: true,
       [MF_TAPE_SUPPORT]: true,
       // --- Built code goes in as a 1 REM program and RUN (`dev/ai/zx8081.md`, "Machine code decisions", D4)
       [MF_INJECT_SUPPORT]: true,
@@ -629,7 +654,6 @@ export const machineRegistry: MachineInfo[] = [
     displayName: "Sinclair ZX80",
     charSet: Zx80Chars,
     features: {
-      [MF_Z80]: true,
       [MF_TAPE_SUPPORT]: true,
       // --- As the ZX81's (`dev/ai/zx8081.md`, "Machine code decisions", D4)
       [MF_INJECT_SUPPORT]: true,
@@ -663,7 +687,6 @@ export const machineRegistry: MachineInfo[] = [
     displayName: "HT-1080Z",
     charSet: Ht1080zChars,
     features: {
-      [MF_Z80]: true,
       // --- The AY-3-8910 at ports $1E/$1F, on the PSG panel (§10)
       [MF_PSG]: true,
       // --- .cas/.cmd/.bas tapes, real time or fast load (§9)
@@ -706,7 +729,6 @@ export const machineRegistry: MachineInfo[] = [
     displayName: "Videoton TVC",
     charSet: TvcChars,
     features: {
-      [MF_Z80]: true,
       // --- .cas tapes, played in real time or with fast load, and SAVE back to .cas (§9)
       [MF_TAPE_SUPPORT]: true,
       // --- Run boots BASIC, puts the code above LOMEM and calls it with USR (`common/tvc/codePlacement.ts`)
@@ -746,7 +768,6 @@ export const machineRegistry: MachineInfo[] = [
     // --- EXOS's own font (`char-codes.ts`): £ at 23h, accented letters and arrows below 20h
     charSet: EpChars,
     features: {
-      [MF_Z80]: true,
       // --- Run and Debug stage the program as an EXOS `$$APP` and LOAD it through Klive's FILE: device
       // --- (`common/enterprise/codePlacement.ts`)
       [MF_INJECT_SUPPORT]: true,
@@ -796,7 +817,6 @@ export const machineRegistry: MachineInfo[] = [
     // --- Plain ASCII (`char-codes.ts`): the ROM's own font is not read yet
     charSet: SamChars,
     features: {
-      [MF_Z80]: true,
       // --- Run and Debug boot the program from a disk through Klive's loader (`samBootDisk.ts`, D7)
       [MF_INJECT_SUPPORT]: true,
       // --- Tapes through EAR/MIC (plan §9.4)
@@ -828,8 +848,50 @@ export const machineRegistry: MachineInfo[] = [
         showScreenOption: false
       }
     }
+  },
+  {
+    // --- `dev/plans/commodore/C64.md`: the PAL C64 (COMMODORE_PLAN.md Phase 3), experimental until M1 ships
+    machineId: MI_C64,
+    displayName: "Commodore 64",
+    experimental: true,
+    // --- Plain ASCII (`char-codes.ts`) until the PETSCII set comes with Phase 7
+    charSet: SamChars,
+    features: {
+      // --- Run and Debug come with Phase 7 (IDE_INTEGRATION.md)
+      [MF_INJECT_SUPPORT]: false,
+      [MF_ALLOW_SCAN_LINES]: false
+    },
+    models: C64_MODELS,
+    cpus: [{ kind: "m6502", variant: "6510", label: "cpu", index: 0, addressSpace: "cpu" }],
+    toolInfo: {
+      [CT_DISASSEMBLER]: (
+        memorySections: MemorySection[],
+        memoryContents: Uint8Array,
+        partitionLabels?: string[],
+        options?: DisassemblyOptions
+      ) => new M6502Disassembler(memorySections, memoryContents, partitionLabels, options),
+      [CT_DISASSEMBLER_VIEW]: {
+        showRamOption: false,
+        showScreenOption: false
+      }
+    }
   }
-];
+]);
+
+/**
+ * The developer setting that lists the experimental machines (`MachineInfo.experimental`) in the Select
+ * Machine dialog: `set -u devTools.experimentalMachines 1`
+ */
+export const EXPERIMENTAL_MACHINES_SETTING = "devTools.experimentalMachines";
+
+/**
+ * The machines a user can pick: the experimental ones only when `showExperimental` is on
+ * @param registry The machine registry
+ * @param showExperimental The `devTools.experimentalMachines` setting
+ */
+export function selectableMachines(registry: readonly MachineInfo[], showExperimental = false): MachineInfo[] {
+  return registry.filter((machine) => showExperimental || !machine.experimental);
+}
 
 /**
  * Gets the name of the specified machine

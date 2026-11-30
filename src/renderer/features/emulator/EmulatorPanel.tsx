@@ -18,7 +18,7 @@ import { normalizeNextRtcClock } from "@common/settings/next-rtc-clock";
 import { FrameCompletedArgs, IMachineController } from "../../abstractions/IMachineController";
 import { reportMessagingError } from "@renderer/reportError";
 import { toHexa4 } from "@renderer/appIde/services/ide-commands";
-import { SectorChanges } from "@emu/abstractions/IFloppyDiskDrive";
+import { SectorChanges } from "@emu/abstractions/SectorChanges";
 import { machineEmuToolRegistry } from "@renderer/appEmu/tool-registry";
 import { setClockMultiplierAction } from "@common/state/actions";
 import { useMainApi } from "@renderer/core/MainApi";

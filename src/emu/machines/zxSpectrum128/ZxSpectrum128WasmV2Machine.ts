@@ -40,7 +40,7 @@ import {
   IF1_ROM_FILE
 } from "../machine-props";
 import { MEDIA_DISK_A, MEDIA_DISK_B, MEDIA_TAPE } from "@common/structs/project-const";
-import type { SectorChanges } from "@emu/abstractions/IFloppyDiskDrive";
+import type { SectorChanges } from "@emu/abstractions/SectorChanges";
 import { Beta128Disks } from "./Beta128Disks";
 import { trdosDiskBootFlow } from "./trdosFlows";
 import type { CodeInjectionFlow } from "@emu/abstractions/CodeInjectionFlow";
@@ -389,7 +389,7 @@ export class ZxSpectrum128WasmV2Machine
     this.wasmV2Runtime?.exports.sp128SetCpuSp(super.sp);
   }
 
-  // --- The 8-bit halves: `Z80Cpu` writes them into its own register views, which the core never
+  // --- The 8-bit halves: `Z80MachineBase` writes them into its own register views, which the core never
   // --- sees; the register editor (`setRegisterValue`) sets them one by one. They go through the pairs.
 
   override get a(): number {
@@ -701,7 +701,7 @@ export class ZxSpectrum128WasmV2Machine
   override executeMachineFrame(): FrameTerminationMode {
     const runtime = this.wasmV2Runtime;
     if (runtime == null) {
-      return super.executeMachineFrame();
+      throw new Error("The ZX Spectrum 128K WASM core is not loaded; call setup() first.");
     }
 
     if (
@@ -874,11 +874,6 @@ export class ZxSpectrum128WasmV2Machine
     this.importWasmV2BusAccess(runtime);
   }
 
-  override delayAddressBusAccess(address: number): void {
-    this.requireWasmV2Runtime().exports.sp128DelayAddressBusAccess(address & 0xffff);
-    this.syncFrameCountersFromWasmV2(this.requireWasmV2Runtime());
-  }
-
   override doReadPort(address: number): number {
     const runtime = this.requireWasmV2Runtime();
     this.syncKeyboardToWasmV2(runtime);
@@ -887,21 +882,11 @@ export class ZxSpectrum128WasmV2Machine
     return value;
   }
 
-  override delayPortRead(address: number): void {
-    this.requireWasmV2Runtime().exports.sp128DelayPortRead(address & 0xffff);
-    this.syncFrameCountersFromWasmV2(this.requireWasmV2Runtime());
-  }
-
   override doWritePort(address: number, value: number): void {
     const runtime = this.requireWasmV2Runtime();
     runtime.exports.sp128WritePort(address & 0xffff, value & 0xff);
     this.syncPagingStateFromWasmV2(runtime);
     this.importWasmV2BusAccess(runtime);
-  }
-
-  override delayPortWrite(address: number): void {
-    this.requireWasmV2Runtime().exports.sp128DelayPortWrite(address & 0xffff);
-    this.syncFrameCountersFromWasmV2(this.requireWasmV2Runtime());
   }
 
   override setTacts(value: number): void {
@@ -1382,10 +1367,8 @@ export class ZxSpectrum128WasmV2Machine
   /**
    * Records where a step-out should land, reading the core's shadow stack.
    *
-   * The inherited implementation walks a stack that `Z80Cpu` pushes on every CALL and RST — code
-   * that never runs here, because the CPU executes inside the WASM core. It therefore always
-   * produced -1, so `stepOutAddress === pc` could never be true and step-out had nothing to stop
-   * on. The core keeps the equivalent stack now; this reads the top of it.
+   * The inherited implementation (`MachineCpuState`) knows no stack and answers -1; the core keeps
+   * the shadow stack, and this reads the top of it.
    *
    * `0xffffffff` is the core's "nothing has been called" sentinel, mapped back to the -1 the rest
    * of the debugger expects.

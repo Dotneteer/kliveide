@@ -54,6 +54,7 @@ import { mergedConditionSymbols } from "@renderer/appIde/utils/condition-symbols
 import { ANNOTATION_BANK_LAST_OFFSET } from "@renderer/appIde/annotations/programAnnotations";
 import { parseCommand, TokenType } from "@renderer/appIde/services/command-parser";
 import { MF_BANK, MF_ROM, MI_ZXNEXT } from "@common/machines/constants";
+import { cpuKindOf } from "@renderer/appIde/disassemblers/createDisassembler";
 import { createEmuApi } from "@common/messaging/EmuApi";
 import { BreakpointInfo } from "@abstractions/BreakpointInfo";
 import { t } from "@common/i18n/i18n";
@@ -817,6 +818,14 @@ export abstract class BreakpointWithAddressCommand extends IdeCommandBase<Breakp
       (args["-r"] ? 1 : 0) + (args["-w"] ? 1 : 0) + (args["-i"] ? 1 : 0) + (args["-o"] ? 1 : 0);
     if (bpOptions > 1) {
       return [validationError(t("commands.bp.oneAccessOption"))];
+    }
+    // --- A 6502 has no I/O ports (its chips are memory-mapped): the dialog does not offer the kinds,
+    // --- and `breakpoint-form.ts` refuses them with the same rule (`supportsIoBreakpoints`)
+    if (
+      (args["-i"] || args["-o"]) &&
+      cpuKindOf(context.service.machineService.getMachineInfo()?.machine?.machineId) === "m6502"
+    ) {
+      return [validationError(t("commands.bp.ioNoPorts"))];
     }
 
     /*
