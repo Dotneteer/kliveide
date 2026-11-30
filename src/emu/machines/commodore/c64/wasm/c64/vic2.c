@@ -83,8 +83,7 @@ typedef struct Vic2Sprite {
   uint8_t xFlop;    /* X expansion: 1 when this pixel fetches and shifts (VICE `sbuf_expx_flops`) */
   uint8_t mcFlop;   /* 1 when this pixel fetches a multicolour pair (VICE `sbuf_mc_flops`) */
   uint8_t pair;     /* the pixel register: the pixel shown, 0-3 (VICE `sbuf_pixel_reg`) */
-  uint8_t held;     /* the sequencer was frozen by the sprite's own fetch cycles: it stops when they end */
-  uint8_t lastC;    /* the colour of the last pixel shown (0xFF transparent): held while frozen */
+  uint8_t halted;   /* the sprite's own fetch cycles halt its sequencer (VICE `sprite_halt_bits`) */
 } Vic2Sprite;
 
 /* --- The frame buffer: one colour index per pixel, every cycle of every line (65 × 8 × 312 at most) */
@@ -459,25 +458,28 @@ static inline void vic2Collide(Vic2 *v, uint8_t reg, uint8_t sprites, uint8_t ir
  * here, also under the border; the border itself is applied by the caller.
  */
 /*
- * The sprites that show nothing at pixel k of the cycle being drawn: a sprite's own fetch cycles, from pixel 7
- * of its p-access cycle to pixel 2 of the cycle after its s-access, blank its output and ignore its X match.
- * Fitted to the testprogs' spritegap dumps: sprite 1 at X $172 shows its first pixel but not its second ($173),
- * shows nothing from $173-$17E and starts again from $17F; sprite 0 blanks $163-$16E, sprite 2 $183-$18E.
+ * A sprite's own fetch cycles (VICE `draw_sprites8`, read for facts only, D1), counted in the group that starts
+ * at pixel 4 of the cycle: from group pixel 3 of its p-access cycle the sequencer halts (no shift, no new pixel,
+ * no X match; the pixel register still shows, in the current colours); at group pixel 2 of its s-access cycle
+ * it stops, and at group pixel 7 the halt ends (the testprogs' spritegap, spritescan, spritefetchbug)
  */
-static inline uint8_t vic2SpriteGap(const Vic2 *v, unsigned g) {
-  const unsigned k = (g + 4u) & 7u; /* the pixel of the cycle (g is its place in a write's group) */
+VIC2_INLINE void vic2SpriteFetchStages(Vic2 *v, unsigned g) {
+  if (g != 2 && g != 3 && g != 7) return;
   const Vic2Cycle *cy = v->renderCy;
-  const Vic2Cycle *prev = cy == v->table ? v->table + v->cyclesPerLine - 1 : cy - 1;
-  uint8_t gap = 0;
-  if (cy->phi1 == VIC2_ACC_P && k == 7) gap |= (uint8_t)(1u << cy->sprite);
-  if (cy->phi1 == VIC2_ACC_S) gap |= (uint8_t)(1u << cy->sprite);
-  if (prev->phi1 == VIC2_ACC_S && k <= 2) gap |= (uint8_t)(1u << prev->sprite);
-  return gap;
+  if (g >= 4) cy = cy == v->table ? v->table + v->cyclesPerLine - 1 : cy - 1;
+  if (g == 3 && cy->phi1 == VIC2_ACC_P) v->sprite[cy->sprite].halted = 1;
+  if (cy->phi1 != VIC2_ACC_S) return;
+  Vic2Sprite *s = &v->sprite[cy->sprite];
+  if (g == 2) {
+    s->bits = 0;
+    s->pair = 0;
+  } else if (g == 7) {
+    s->halted = 0;
+  }
 }
 
 VIC2_INLINE uint8_t vic2SpritePixel(Vic2 *v, uint16_t x, unsigned k, int p, uint8_t graphics, uint8_t foreground) {
   const uint8_t xExpand = vic2SpriteLatch(v, 0x1D, k, p);
-  const uint8_t gap = vic2SpriteGap(v, k); /* (k is the group pixel here) */
   uint8_t shown = 0;     /* the sprites with a non-transparent pixel here */
   uint8_t colour = 0;
   uint8_t winner = 0xFF;
@@ -487,18 +489,13 @@ VIC2_INLINE uint8_t vic2SpritePixel(Vic2 *v, uint16_t x, unsigned k, int p, uint
     Vic2Sprite *s = &v->sprite[n];
     /* The X comparator sees MxX and $D010 as they were before this write group (all 8 pixels): a write in the
        cycle before the match does not move it yet (the testprogs' ss-xpos) */
-    if (s->armed && !(gap & bit) && x == (uint16_t)(vic2SpriteLatchAt(v, (uint8_t)(n * 2), k, p, 8u) |
+    if (s->armed && !s->halted && x == (uint16_t)(vic2SpriteLatchAt(v, (uint8_t)(n * 2), k, p, 8u) |
                                      ((vic2SpriteLatchAt(v, 0x10, k, p, 8u) & bit) ? 0x100 : 0))) {
       s->armed = 0;
       s->data = s->buffer;
       s->bits = 24;
       s->xFlop = 1;
       s->mcFlop = 1;
-    }
-    if (s->held && !(gap & bit)) {
-      s->held = 0;
-      s->bits = 0;
-      s->pair = 0;
     }
     if (!s->bits && !s->pair) {
       if (!s->armed) v->spriteActive &= (uint8_t)~bit;
@@ -510,7 +507,7 @@ VIC2_INLINE uint8_t vic2SpritePixel(Vic2 *v, uint16_t x, unsigned k, int p, uint
      * as 0 or 2 (on HMOS chips only with the flip-flop set, which it then sets: the split patch of VICE bug
      * #2164); the register shows on the next pixel too while X expansion holds the shift
      */
-    if (!(gap & bit) && s->xFlop) {
+    if (!s->halted && s->xFlop) {
       if (v->spriteMc & bit) {
         if (s->mcFlop) s->pair = (uint8_t)((s->data >> 22) & 3);
         s->mcFlop ^= 1;
@@ -527,8 +524,6 @@ VIC2_INLINE uint8_t vic2SpritePixel(Vic2 *v, uint16_t x, unsigned k, int p, uint
       case 3: c = vic2Colour(v, 0x26, k, p); break;
       default: c = 0xFF; break;
     }
-    if (gap & bit) c = s->lastC;
-    s->lastC = c;
     if (c != 0xFF) {
       shown |= bit;
       if (winner == 0xFF) {
@@ -537,13 +532,8 @@ VIC2_INLINE uint8_t vic2SpritePixel(Vic2 *v, uint16_t x, unsigned k, int p, uint
       }
     }
     /* --- The shift: on every pixel the expansion flip-flop allows (it toggles with MxXE set, else stays set) */
-    /* The sprite's own fetch cycles freeze its sequencer, holding the current pixel, and stop it when they
-       end (the testprogs' spritescan: a sprite starting at X $158-$162 loses its last pixel, one at $162
-       repeats its first) */
-    if (gap & bit) {
-      s->held = 1;
-      continue;
-    }
+    /* A halted sequencer neither shifts nor moves its expansion flip-flop */
+    if (s->halted) continue;
     if (s->xFlop && s->bits) {
       s->data = (s->data << 1) & 0xFFFFFF;
       s->bits--;
@@ -634,6 +624,7 @@ VIC2_INLINE void vic2RenderBody(Vic2 *v, const Vic2Cycle *cy, int p, unsigned fr
       foreground = 0;
     }
     if (g == (v->hmos ? 6u : 7u)) vic2SpriteMcUpdate(v);
+    vic2SpriteFetchStages(v, g);
     if (v->spriteActive) pixel = vic2SpritePixel(v, x, g, p, pixel, foreground);
     out[k] = v->mainBorder ? vic2Colour(v, 0x20, g, p) : pixel;
     if (g == 7) {

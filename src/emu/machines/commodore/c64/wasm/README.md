@@ -59,11 +59,11 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   see, without counting MC: its internal bus in phi2 (below), the idle byte at $3FFF in phi1. The fetches
   fill a 24-bit buffer that the X match loads into the shift register, so a sprite still shifting while its
   next line is fetched keeps both (spritex's "reuse of sprites after fetch"); a phi2 byte lands at the end of
-  phi2, after that cycle's pixels 4-7. A sprite's own fetch cycles blank it, from pixel 7 of its p-access
-  cycle to pixel 2 of the cycle after its s-access, and lose an X match there (spritegap: sprite 0 shows
-  nothing at X $163-$16E, sprite 1 at $173-$17E; fitted to the real machines' collision dumps). A sprite
-  still shifting when the gap begins holds its last pixel through it and stops at its end, losing the pixels
-  after it (spritescan: a sprite at X $158-$162 is cut short, one at $162 repeats a pixel; demusinterruptus).
+  phi2, after that cycle's pixels 4-7. A sprite's own fetch cycles halt its sequencer (VICE `draw_sprites8`,
+  read for facts only, D1), counted in the 8-pixel group from pixel 4 of a cycle: from group pixel 3 of the
+  p-access cycle it neither shifts nor takes a new pixel nor sees its X match, while its pixel register still
+  shows (in the current colours); at group pixel 2 of the s-access cycle it stops, and at group pixel 7 the
+  halt ends (spritegap, spritescan, demusinterruptus; spritefetchbug's test-136-2a now draws as x64sc does).
 - **The pixel output** (settled by the VICE testprogs, Phase 4d): a cycle starting at X outputs the pixels
   of X - 8 .. X - 1, 12 pixels behind the X counter (Bauer's "delay of 12 pixels", `VIC2_PIXEL_DELAY`), in
   the coordinate the border comparators, sprite X and XSCROLL use. So the right border's comparison falls in
