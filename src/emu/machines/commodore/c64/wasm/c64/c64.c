@@ -117,9 +117,13 @@ static inline void c64IoWrite(uint16_t address, uint8_t value) {
       cia6526Write(&c64Cia1, (uint8_t)address, value);
       c64UpdateLightPen();
       break;
-    case 0xD:
+    case 0xD: {
+      const uint8_t reg = (uint8_t)(address & 0x0F);
+      const uint8_t ddrChanged = (uint8_t)(reg == 2 && c64Cia2.ddra != value);
       cia6526Write(&c64Cia2, (uint8_t)address, value);
+      if (reg == 0 || reg == 2) c64GlueUpdate(ddrChanged);
       break;
+    }
     default:
       break;
   }
@@ -173,9 +177,13 @@ static inline void c64Serve(M6502 *c) {
 /* One master tick (C64.md §3) */
 static inline void c64Cycle(void) {
   M6502 *c = &c64Cpu;
+  c64GlueClock++;
   vic2Phi1(&c64Vic);
   if (c64Vic.frameCompleted) c64FrameCompleted = 1;
   vic2Phi2(&c64Vic);
+  /* A late glue-logic switch lands after the VIC's accesses of the cycle it is due in (both see the
+     intermediate bank, as in VICE, whose VIC cycle makes both before its alarm) */
+  c64GlueStep();
   c->rdy = c64Vic.ba;
   if (!(c->rdy && c->rw)) c64Serve(c);
   vic2RenderSecondHalf(&c64Vic); /* pixels 4-7, output during phi2: they see the CPU's write */
@@ -273,6 +281,10 @@ void c64SetCiaModel(uint32_t newModel) {
   c64Cia2.newModel = (uint8_t)(newModel != 0);
 }
 
+/* The glue logic between CIA2 and the VIC's bank: 0 = discrete (breadbin), 1 = the C64C's custom IC; c64Init
+   picks it from the chip (the 8565/8562 come with the custom IC) */
+void c64SetGlueLogic(uint32_t custom) { c64GlueCustom = (uint8_t)(custom != 0); }
+
 /* The light pen pressed (1) or lifted */
 void c64SetLightPen(uint32_t down) {
   c64LightPenDown = (uint8_t)(down != 0);
@@ -306,6 +318,8 @@ void c64Init(uint32_t chip) {
   c64Cpu.lxaMagic = 0xEE;
   cia6526Reset(&c64Cia1);
   cia6526Reset(&c64Cia2);
+  c64GlueCustom = (uint8_t)(chip == VIC2_8565 || chip == VIC2_8562);
+  c64GlueReset();
   vic2Reset(&c64Vic, c64Chip, c64Pixels);
   for (int i = 0; i < 32; i++) c64SidRegs[i] = 0;
   c64ClearKeys();
@@ -322,6 +336,7 @@ void c64Init(uint32_t chip) {
 void c64Reset(void) {
   cia6526Reset(&c64Cia1);
   cia6526Reset(&c64Cia2);
+  c64GlueReset();
   vic2Reset(&c64Vic, c64Chip, c64Pixels);
   c64Cpu.portDdr = 0;
   c64Cpu.portData = 0;

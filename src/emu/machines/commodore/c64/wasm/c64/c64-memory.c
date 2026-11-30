@@ -78,8 +78,57 @@ static void c64RebuildMap(void) {
 
 /* --- The VIC's view (VIC-II §8): the bank from CIA2 PA0-PA1 (inverted), the character ROM at $1000 of
    --- banks 0 and 2, colour RAM on its own data lines */
+/*
+ * The glue logic between CIA2's PA0-PA1 and the VIC's bank (VICE `c64gluelogic.c`, read for facts only, D1).
+ * The breadbin's discrete logic follows the port at once. The C64C's custom IC (252535-01) switches between
+ * banks 1 and 2 through bank 3 for a cycle, and a DDR write that lowers the bank number (other than 3 <-> 0,
+ * 2 <-> 1) takes effect a cycle late.
+ */
+static uint8_t c64GlueCustom;    /* 1 = the custom IC */
+static uint8_t c64VicBank;       /* the bank the VIC sees, 0-3 */
+static uint8_t c64GlueRequested; /* the bank the port asks for */
+static uint8_t c64GluePending;   /* a late switch to c64GlueRequested is due */
+static uint32_t c64GlueClock;    /* counts master ticks */
+static uint32_t c64GlueAt;       /* the tick the late switch is due in */
+
 static inline uint16_t c64VicBankBase(void) {
-  return (uint16_t)(((uint8_t)~cia6526DrivenA(&c64Cia2) & 3u) << 14);
+  return (uint16_t)(c64VicBank << 14);
+}
+
+/* After a write to CIA2's port A or its DDR (ddrChanged: a DDR write that changed it) */
+static void c64GlueUpdate(uint8_t ddrChanged) {
+  const uint8_t bank = (uint8_t)((uint8_t)~cia6526DrivenA(&c64Cia2) & 3u);
+  const uint8_t old = c64GlueRequested;
+  if (bank == old) return;
+  uint8_t next = bank;
+  uint8_t now = 1;
+  if (c64GlueCustom) {
+    if ((old ^ bank) == 3 && (bank == 1 || bank == 2)) {
+      next = 3;
+      c64GluePending = 1;
+      c64GlueAt = c64GlueClock + 1u;
+    } else if (ddrChanged && bank < old && (old ^ bank) != 3) {
+      now = 0;
+      c64GluePending = 1;
+      c64GlueAt = c64GlueClock + 1u;
+    }
+  }
+  if (now) c64VicBank = next;
+  c64GlueRequested = bank;
+}
+
+/* The late switch, at its tick */
+static inline void c64GlueStep(void) {
+  if (c64GluePending && c64GlueClock == c64GlueAt) {
+    c64VicBank = c64GlueRequested;
+    c64GluePending = 0;
+  }
+}
+
+static void c64GlueReset(void) {
+  c64GluePending = 0;
+  c64GlueRequested = 0;
+  c64VicBank = 0;
 }
 
 static inline uint8_t vic2Fetch(uint16_t address) {
