@@ -136,6 +136,7 @@ typedef struct Vic2 {
   uint16_t cOld, cMid;
   uint8_t oldUsed, midUsed; /* a fetch's byte loads the shift register once (a second XSCROLL match finds none) */
   uint8_t gNextValid;       /* gNext comes from a g-access */
+  uint8_t oldG, midG;       /* gOld/gMid come from a g-access (VICE's "visible" cycles) */
   uint8_t shift;
   uint16_t shiftC;
   uint8_t mcFlop;     /* 1: the next pixel fetches a multicolour pair (set by a load) */
@@ -611,8 +612,12 @@ VIC2_INLINE void vic2RenderBody(Vic2 *v, const Vic2Cycle *cy, int p, unsigned fr
       /* Under the vertical border nothing loads: the sequencer runs empty on the last c-data, so an idle line
          below an opened side border keeps the last character's 0-bit colour (border-bm-idle) */
       if (!v->vBorder && (k < 4 ? !v->oldUsed : !v->midUsed)) {
-        v->shift = k < 4 ? v->gOld : v->gMid;
-        v->shiftC = k < 4 ? v->cOld : v->cMid;
+        if (k < 4 ? v->oldG : v->midG) {
+          v->shift = k < 4 ? v->gOld : v->gMid;
+          v->shiftC = k < 4 ? v->cOld : v->cMid;
+        } else {
+          v->shift = 0;
+        }
         if (k < 4) v->oldUsed = 1;
         else v->midUsed = 1;
         v->mcFlop = 1;
@@ -635,7 +640,9 @@ VIC2_INLINE void vic2RenderBody(Vic2 *v, const Vic2Cycle *cy, int p, unsigned fr
       if (v->hmos) v->modeEB = (uint8_t)((v->reg[0x11] & 0x60) >> 2);
       /* XSCROLL for the next group's load, latched at the group's end outside the vertical border (VICE
          `draw_graphics8`, read for facts only, D1): a write moves the load from the group after its own */
-      if (!v->vBorder) v->xscrollPipe = (uint8_t)(v->reg[0x16] & 7);
+      /* ... and only while the next group's data comes from a g-access: a write in the side border moves no
+         load (VICE updates `xscroll_pipe` with its pipe, in the visible cycles only) */
+      if (!v->vBorder && v->midG) v->xscrollPipe = (uint8_t)(v->reg[0x16] & 7);
     }
   }
 }
@@ -852,10 +859,13 @@ static inline void vic2Phi1(Vic2 *v) {
   v->oldUsed = v->midUsed;
   v->gMid = v->gNext;
   v->cMid = v->cNext;
-  /* Only a g-access gives the sequencer data: after the others nothing loads, the shift register runs on
-     (empty) with the last c-data, so an opened side border shows the last character's 0-bit colour, into
-     the next line's left border (the testprogs' border-bm-idle, border-bm-ysh) */
-  v->midUsed = (uint8_t)!v->gNextValid;
+  /* Only a g-access gives the sequencer data: after the others the load point loads 0 and keeps the last
+     c-data, so an opened side border shows the last character's 0-bit colour, into the next line's left
+     border (the testprogs' border-bm-idle, border-bm-ysh); the load still restarts the multicolour pairs
+     (VICE's pipe holds 0 outside its visible cycles, read for facts only, D1: vicii_reg_timing) */
+  v->oldG = v->midG;
+  v->midG = v->gNextValid;
+  v->midUsed = 0;
   v->gNextValid = (uint8_t)(cy->phi1 == VIC2_ACC_G);
 
   switch (cy->phi1) {

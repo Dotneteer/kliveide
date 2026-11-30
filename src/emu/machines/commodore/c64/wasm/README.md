@@ -73,7 +73,8 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   cycle to pixel 3 of the next (the colour and sprite splits). In that group (C64_VIC_II.md §3.7): colours
   from group pixel 1 (NMOS) or with the grey dot, colour $F, at 0 (HMOS); $D011's ECM/BMM rising at 4 and
   falling at 6 (NMOS) or whole from the next group (HMOS); CSEL, RSEL and DEN at 4; XSCROLL for the load
-  compare from the next group (latched at the group's end outside the vertical border, VICE's `xscroll_pipe`); $D01B/$D01D at
+  compare from the next group (latched at the group's end outside the vertical border, and only when the next
+  group's data comes from a g-access, VICE's `xscroll_pipe`: a write in the side border moves no load); $D01B/$D01D at
   6. NMOS chips fetch with $D011's BMM held a cycle after it goes off, and a BMM change that turns a RAM
   fetch into a character-ROM one mixes the old address's low byte with the new one's high bits (VICE's
   "6569 fetch magic"). MCM reaches the colour stage at 4 and the pixel fetch at 7 (VICE `vicii-draw-cycle.c`, read for facts
@@ -83,9 +84,10 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   previous cycle's $D011/$D018.
 - **The graphics sequencer's loads** (Phase 4d): a g-access's byte and c-data reach the shift register
   through a two-cycle pipeline and load at the XSCROLL match in their 8-pixel window, once (a second match
-  after an XSCROLL write finds nothing); cycles without a g-access give nothing to load, so the shift
-  register runs on, empty, with the last c-data (an opened side border shows the last character's 0-bit
-  colour, into the next line's left border). Under the vertical border nothing loads, and the sequencer
+  after an XSCROLL write finds nothing); a cycle without a g-access loads 0 and keeps the last c-data, so an
+  opened side border shows the last character's 0-bit colour, into the next line's left border, and the
+  load restarts the multicolour pairs as any load does (VICE fills its pipe with 0 outside the visible
+  cycles: after column 39 a pair is cut at the next load point, vicii_reg_timing's lines 20/21). Under the vertical border nothing loads, and the sequencer
   shows its 0 bits (in bitmap mode the c-data's low nibble, not $D021). The border comparators act before
   the load in each pixel. DEN is latched for line $30's badlines also when written in phi2 of its last cycle.
 - **The AEC prefetch**: a c-access in the first three cycles after BA fell reads $FF with the CPU data
@@ -162,7 +164,7 @@ report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pi
 
 | 2026-11-29 | entries | pass | fail | no reference | skipped (interactive, analyzer, images) |
 |---|---|---|---|---|---|
-| Klive | 361 | 246 | 43 | 27 | 45 |
+| Klive | 361 | 248 | 41 | 27 | 45 |
 | x64sc r45942 (the target) | 361 | 243 | 45 errors | 27 | |
 
 | `CIA/`, 2026-11-30 | entries | pass | fail | skipped |
@@ -189,8 +191,9 @@ the plain reference), `vicii-new` the 8565/8562 (compared with `<program>-8565.p
 alignment follows the reference's size (272 lines PAL, 247 NTSC), not its palette: some NTSC references use
 the PAL palette, and aligning them as PAL put 42 correct NTSC pictures 12 lines off.
 
-What is open: **3 entries x64sc passes and Klive does not** (videomode-z_ntsc on the 8562; vicii_reg_timing
-2). The count
+**Every entry x64sc passes passes here too**; Klive also passes 5 that x64sc fails (fetchsplit,
+rmwtest_ntsc, bug2135 and two spritesplit entries on the 8565). videomode-z_ntsc on the 8562 fails on
+both, by the same 21 pixels (x64sc 3.9 run locally, 2026-11-30). The count
 went from 129 to 141 with the CIA's run/stop pipeline (above all the three-cycle pause of a force load
 into a running timer), to 183 with the reference alignment (the NTSC builds that looked 2-3 cycles early
 were compared 12 lines off), to 205 with the VIC-II fixes of the sprite display check, the vertical border
@@ -205,9 +208,11 @@ at the end of cycle 55 (spritecrunch2-25..29), and to 227 with the bottom border
 (lp-trigger/test2new, split-tests/lightpen), and to 237 with the graphics sequencer's mode stages from VICE's
 draw cycle (videomode on the 8565), and to 244 with the sprites' pixel register and MxMC update from VICE's
 (spritesplit), and to 246 with the 6569's g-access holding BMM a cycle and its "fetch magic" (videomode2,
-videomode-z_ntsc). VICE 3.9 is installed on the author's Mac as the oracle (C64.md §9), but
-this SDL2 build crashes about 2.5 emulated seconds into any run started from Claude's shell, sandboxed or
-not.
+videomode-z_ntsc), and to 248 with a load of 0 after the last g-access (vicii_reg_timing). VICE 3.9 is
+installed on the author's Mac as the oracle (C64.md §9). Its SDL2 build crashes about 2.5 emulated seconds
+in when its log does not go to a terminal (strlen(NULL) in the logger), so it runs under `script`, which
+gives it one, with `SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software`, `-autostartprgmode 1` and without
+`-console` (which breaks `-exitscreenshot`).
 
 ## Constants (C64.md §10)
 
