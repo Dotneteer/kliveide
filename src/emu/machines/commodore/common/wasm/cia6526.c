@@ -433,7 +433,9 @@ static inline void cia6526Tick(Cia6526 *c) {
   }
   if (c->irqDelay && --c->irqDelay == 0) {
     c->irq = 1;
-    if (!(c->icr & c->mask) && !c->irqGhost) c->irqPulse = 1;
+    /* (only a read that cleared the flags makes it a pulse: a mask cleared meanwhile leaves /IRQ asserted until
+       the next read, cia-icr-test2) */
+    if (!(c->icr & 0x1F) && !c->irqGhost) c->irqPulse = 1;
   }
   if (c->sdrFlagDelay && --c->sdrFlagDelay == 0) cia6526Raise(c, CIA_ICR_SDR);
   /* --- Timer A counts phi2 (CRA bit 5 = 0); CNT sees no edges on a C64 */

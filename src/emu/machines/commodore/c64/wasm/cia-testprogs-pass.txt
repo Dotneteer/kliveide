@@ -48,6 +48,8 @@ CIA/shiftregister/cia-icr-test-continues-new.prg [cia-new]
 CIA/shiftregister/cia-icr-test-continues-old.prg [cia-old]
 CIA/shiftregister/cia-icr-test-oneshot-new.prg [cia-new]
 CIA/shiftregister/cia-icr-test-oneshot-old.prg [cia-old]
+CIA/shiftregister/cia-icr-test2-continues.prg
+CIA/shiftregister/cia-icr-test2-oneshot.prg
 CIA/shiftregister/cia-sdr-delay.prg
 CIA/shiftregister/cia-sdr-icr/cia1-sdr-icr-0.prg [cia-new]
 CIA/shiftregister/cia-sdr-icr/cia1-sdr-icr-0.prg [cia-old]

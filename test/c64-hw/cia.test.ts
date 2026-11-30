@@ -176,6 +176,24 @@ describe("CIA1's timers", () => {
     expect(reads(15)).toEqual([0x00, 0x00, 0x01]);
   });
 
+  /*
+   * cia-icr-test2's sequence: timer A latch L started one-shot ($19), its interrupt enabled ($81) and at once
+   * disabled again ($7F), then LDA $DC0D. An /IRQ already on its way when the mask is cleared still asserts and
+   * stays until the read (bit 7, latches 8-9); only a read that cleared the flags turns it into a pulse.
+   */
+  it("keeps a coming /IRQ asserted when the mask is cleared meanwhile", () => {
+    const read = (latch: number) => {
+      const c64 = createTestRomSession([
+        0x78, 0xa9, latch, 0x8d, 0x04, 0xdc, 0xa9, 0x00, 0x8d, 0x05, 0xdc, 0xa9, 0x19, 0x8d, 0x0e, 0xdc, 0xa9, 0x81,
+        0x8d, 0x0d, 0xdc, 0xa9, 0x7f, 0x8d, 0x0d, 0xdc, 0xad, 0x0d, 0xdc, 0x85, 0x02, 0x4c, 0x1f, 0xe0
+      ]);
+      c64.x.c64SetCiaModel(0);
+      c64.runTo(0xe01f);
+      return c64.peek(0x02);
+    };
+    expect([7, 8, 9, 10].map(read)).toEqual([0x81, 0x81, 0x81, 0x01]);
+  });
+
   it("asserts /IRQ when an enabled source is flagged, and a read of the ICR releases it", () => {
     // --- Timer A latch 999; LDA #$81; STA $DC0D (enable timer A's interrupt); start it; JMP *
     const program = [
