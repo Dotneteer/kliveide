@@ -8,6 +8,10 @@ CIA/CIA-AcountsB/cmp-b-counts-a-old.prg [cia-old vicii-pal]
 CIA/CIA-AcountsB/cmp-b-counts-a-old_ntsc.prg [cia-old vicii-ntsc]
 CIA/cia-timer/cia-timer-newcias.prg [cia-new]
 CIA/ciavarious/cia1.prg
+CIA/ciavarious/cia10.prg
+CIA/ciavarious/cia11.prg
+CIA/ciavarious/cia12.prg
+CIA/ciavarious/cia13.prg
 CIA/ciavarious/cia14.prg
 CIA/ciavarious/cia15.prg
 CIA/ciavarious/cia2.prg
@@ -33,6 +37,7 @@ CIA/irqdelay/irqdelay.prg [cia-old]
 CIA/irqdelay/irqdelay2-new.prg [cia-new]
 CIA/irqdelay/irqdelay2.prg [cia-old]
 CIA/mirrors/ciamirrors.prg
+CIA/pb6pb7/main.prg
 CIA/shiftregister/cia-icr-test-continues-new.prg [cia-new]
 CIA/shiftregister/cia-icr-test-continues-old.prg [cia-old]
 CIA/shiftregister/cia-icr-test-oneshot-new.prg [cia-new]

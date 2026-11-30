@@ -107,7 +107,9 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   makes no extra NMI pulse), timer B counting timer A's underflows (a cycle after each, and at 0 showing its
   latch already in that cycle; in the underflow's own cycle when timer A's latch is 1; a start that
   force-loads takes its extra cycle above latch 0 in this mode: CIA-AcountsB's dumps of both models,
-  ciavarious/cia7 and cia14), the TOD clock fed by a 50 Hz power line. TOD (CIA/tod's readme and tests):
+  ciavarious/cia7 and cia14), the timers' PB6/PB7 outputs (CRx bit 1, whatever the DDR says: a toggle set
+  high by a start and flipped by each underflow, or a one-cycle pulse; ciavarious/cia10-13, pb6pb7), the
+  TOD clock fed by a 50 Hz power line. TOD (CIA/tod's readme and tests):
   its digits are binary counters that carry by comparing values (a digit at 9 carries, any other value
   counts on within its bits, $59 carries seconds and minutes on, hours go 11 -> 12 flipping AM/PM and 12 -> 1), writing 12 to the
   hours flips AM/PM, the clock does not run after a reset until tenths is written, only a restart of a
@@ -162,16 +164,16 @@ report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pi
 
 | `CIA/`, 2026-11-30 | entries | pass | fail | skipped |
 |---|---|---|---|---|
-| Klive | 192 | 138 (`cia-testprogs-pass.txt`) | 50 | 4 |
+| Klive | 192 | 143 (`cia-testprogs-pass.txt`) | 45 | 4 |
 | x64sc r45942 | 192 | 142 | | |
 
 The CIA tests run on the model their `cia-old`/`cia-new` option names (the old without one). irqdelay,
 timerbasics and cia-sdr-icr's single tests and latch sweeps pass whole (the irqdelay folder also needed a
 6502 fix: an NMI edge in a same-page taken branch's last cycle was shifted out and lost: dd0drw). Open
-there (50 failures): the 4485 batch of old CIAs (24 shiftregister entries, most of which x64sc is expected
-to fail too), ciavarious (Andre Fachat's timer, flag and PB6/PB7 tests, 12), 7 more of shiftregister
+there (45 failures): the 4485 batch of old CIAs (24 shiftregister entries, most of which x64sc is expected
+to fail too), ciavarious (Andre Fachat's timer and flag tests, 8), 7 more of shiftregister
 (cia-sdr-icr's test2 variant, which reads the ICR after the stop that also turns the register to input: its
-first sample after each latch change differs; cia-sdr-load; cia-icr-test2), reload0, dd0dtest, cia-timer, pb6pb7, and TOD's hzsync6, which VICE marks not 100%
+first sample after each latch change differs; cia-sdr-load; cia-icr-test2), reload0, dd0dtest, cia-timer, and TOD's hzsync6, which VICE marks not 100%
 stable (7 failed passes where 5 are allowed, the phase of the power line against the frames deciding).
 
 The driver picks the chip as x64sc's testbench does: `-pal`/`-ntsc` give the 6569/6567R8 (compared with

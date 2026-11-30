@@ -86,6 +86,31 @@ describe("CIA1's timers", () => {
     ]);
   });
 
+  /*
+   * Timer A's output on PB6 (CRA bit 1), DDRB all input: the toggle (bit 2) starts high and flips at each
+   * underflow, the pulse is high for one cycle there (ciavarious/cia10-13, pb6pb7). PB6 per cycle from the
+   * JMP after the start, at latches 9 and 1.
+   */
+  it("puts timer A's toggle or pulse on PB6", () => {
+    const pb6 = (latch: number, cra: number) => {
+      const c64 = createTestRomSession([
+        0xa9, 0x00, 0x8d, 0x03, 0xdc, 0xa9, latch, 0x8d, 0x04, 0xdc, 0xa9, 0x00, 0x8d, 0x05, 0xdc, 0xa9, cra, 0x8d,
+        0x0e, 0xdc, 0x4c, 0x14, 0xe0
+      ]);
+      c64.runTo(0xe014);
+      let levels = "";
+      for (let cycle = 0; cycle < 30; cycle++) {
+        levels += c64.peek(0xdc01) & 0x40 ? "1" : "0";
+        c64.runCycles(1);
+      }
+      return levels;
+    };
+    expect(pb6(9, 0x17)).toBe("111111111110000000000111111111");
+    expect(pb6(9, 0x13)).toBe("000000000001000000000100000000");
+    expect(pb6(1, 0x17)).toBe("111100110011001100110011001100");
+    expect(pb6(1, 0x13)).toBe("000101010101010101010101010101");
+  });
+
   it("asserts /IRQ when an enabled source is flagged, and a read of the ICR releases it", () => {
     // --- Timer A latch 999; LDA #$81; STA $DC0D (enable timer A's interrupt); start it; JMP *
     const program = [

@@ -394,8 +394,8 @@ uint32_t c64Peek(uint32_t address) {
           const uint8_t reg = (uint8_t)(address & 0x0F);
           if (reg == 0x0D) return (uint32_t)(cia->icr | (cia->irq ? 0x80 : 0));
           if (reg >= 0x08 && reg <= 0x0B) return cia->tod[reg - 8];
-          Cia6526 copy = *cia;
-          return cia6526Read(&copy, reg);
+          /* (the other registers read without side effects) */
+          return cia6526Read((Cia6526 *)cia, reg);
         }
         default:
           return c64IoRead((uint16_t)address);

@@ -63,6 +63,9 @@ typedef struct CiaTimer {
   uint8_t stopCounts; /* counts a stop still lets through */
   uint8_t underflowOnCount; /* restarted while frozen on its pending underflow: the next count raises it */
   uint8_t reloaded;   /* timer A reached 0 and shows the latch: the next count is the underflow */
+  uint8_t toggle;     /* the PB6/PB7 toggle output: set by a start, flipped by each underflow */
+  uint8_t pulse;      /* the PB6/PB7 pulse output: high for the cycle after an underflow */
+  uint8_t toggleSet;  /* a start sets the toggle again in its first counting cycle (2 = delayed, 1 = next) */
 } CiaTimer;
 
 typedef struct Cia6526 {
@@ -124,10 +127,18 @@ static void cia6526Reset(Cia6526 *c) {
 /* The port levels: an output bit drives its latch, an input bit floats high (the pull-ups), and an
    external device can pull either low */
 static inline uint8_t cia6526PortA(const Cia6526 *c) { return (uint8_t)((c->pra | (uint8_t)~c->ddra) & c->paIn); }
-static inline uint8_t cia6526PortB(const Cia6526 *c) { return (uint8_t)((c->prb | (uint8_t)~c->ddrb) & c->pbIn); }
+/* Port B with the timers' outputs: CRA bit 1 puts timer A's on PB6, CRB bit 1 timer B's on PB7, whatever
+   the DDR says; bit 2 picks the toggle (1) or the one-cycle pulse (0) (6526 data sheet; ciavarious/cia10-13) */
+static inline uint8_t ciaTimerOutput(const CiaTimer *t) { return (t->cr & 0x04) ? t->toggle : t->pulse; }
+static inline uint8_t cia6526DrivenB(const Cia6526 *c) {
+  uint8_t v = (uint8_t)(c->prb | (uint8_t)~c->ddrb);
+  if (c->a.cr & 0x02) v = (uint8_t)((v & ~0x40) | (ciaTimerOutput(&c->a) ? 0x40 : 0));
+  if (c->b.cr & 0x02) v = (uint8_t)((v & ~0x80) | (ciaTimerOutput(&c->b) ? 0x80 : 0));
+  return v;
+}
+static inline uint8_t cia6526PortB(const Cia6526 *c) { return (uint8_t)(cia6526DrivenB(c) & c->pbIn); }
 /* What the chip drives, before external devices (the C64 reads its keyboard from this) */
 static inline uint8_t cia6526DrivenA(const Cia6526 *c) { return (uint8_t)(c->pra | (uint8_t)~c->ddra); }
-static inline uint8_t cia6526DrivenB(const Cia6526 *c) { return (uint8_t)(c->prb | (uint8_t)~c->ddrb); }
 
 /*
  * A source's flag: the ICR shows it at once; the new 6526A asserts /IRQ (and ICR bit 7) in the same cycle,
@@ -323,12 +334,34 @@ static inline uint8_t ciaTimerTick(CiaTimer *t, uint8_t pulse, uint8_t showsLatc
 }
 
 /*
+ * The PB6/PB7 outputs (ciavarious/cia10-13, pb6pb7). Counting phi2, the toggle flips in the cycle the timer
+ * reloads (shows the latch), and so does the pulse, except at latch 0-1, where it comes in the underflow cycle
+ * after; counting timer A, both follow the underflow. A start sets the toggle high, and again in its first
+ * counting cycle, after any flip there: at latch 0-1 that cycle reloads, and the flip is lost.
+ */
+static inline void ciaTimerOutputs(CiaTimer *t, uint8_t tick, uint8_t phi2) {
+  const uint8_t event = (uint8_t)(phi2 && t->latch > 1 ? (tick & CIA_TICK_RELOAD) : (tick & CIA_TICK_UNDERFLOW));
+  const uint8_t flip = (uint8_t)(phi2 ? (tick & CIA_TICK_RELOAD) : (tick & CIA_TICK_UNDERFLOW));
+  t->pulse = (uint8_t)(event != 0);
+  if (flip) t->toggle ^= 1;
+  if (t->toggleSet == 2 && !t->delay) t->toggleSet = 1;
+  else if (t->toggleSet == 1) {
+    t->toggleSet = 0;
+    t->toggle = 1;
+  }
+}
+
+/*
  * A write to a control register: the start and stop pipelines, the force load. A start that also
  * force-loads takes a cycle longer above latch 1, or above latch 0 for timer B counting timer A's
  * underflows (`countsA`; CIA-AcountsB's dumps at TB latch 1 and 0)
  */
 static inline void ciaTimerWriteCr(CiaTimer *t, uint8_t v, uint8_t countsA) {
   const uint8_t running = (uint8_t)(t->cr & CIA_CR_START);
+  if ((v & CIA_CR_START) && !running) {
+    t->toggle = 1;
+    t->toggleSet = 2;
+  }
   if ((v & CIA_CR_START) && !running) t->delay = (uint8_t)(CIA_START_DELAY + ((v & CIA_CR_LOAD) && t->latch > (countsA ? 0u : 1u) ? 1u : 0u));
   if (!(v & CIA_CR_START) && running && !t->delay) t->stopCounts = CIA_STOP_COUNTS;
   if (v & CIA_CR_LOAD) {
@@ -365,6 +398,7 @@ static inline void cia6526Tick(Cia6526 *c) {
   const uint8_t ta = ciaTimerTick(&c->a, (uint8_t)((c->a.cr & 0x20) == 0), 1, 0);
   const uint8_t taBefore = c->taUnderflowed;
   c->taUnderflowed = (uint8_t)(ta & CIA_TICK_UNDERFLOW);
+  ciaTimerOutputs(&c->a, ta, 1);
   if (ta & CIA_TICK_FLAG) cia6526Raise(c, CIA_ICR_TA);
   if (ta & CIA_TICK_RELOAD) cia6526RaiseTimer(c, CIA_ICR_TA);
   if (c->taUnderflowed && (c->a.cr & 0x40)) cia6526ShiftOut(c);
@@ -376,6 +410,7 @@ static inline void cia6526Tick(Cia6526 *c) {
   const uint8_t source = (uint8_t)((c->b.cr >> 5) & 3u);
   const uint8_t pulse = source == 0 ? 1u : source == 1 ? 0u : c->a.latch > 1 ? taBefore : c->taUnderflowed;
   const uint8_t tb = ciaTimerTick(&c->b, pulse, source == 0, (uint8_t)(source >= 2 && c->taUnderflowed));
+  ciaTimerOutputs(&c->b, tb, source == 0);
   if (tb & CIA_TICK_RELOAD) cia6526RaiseTimer(c, CIA_ICR_TB);
   if (tb & CIA_TICK_FLAG) cia6526Raise(c, CIA_ICR_TB);
 }
