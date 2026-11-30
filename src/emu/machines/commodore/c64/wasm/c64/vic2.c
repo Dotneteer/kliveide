@@ -144,6 +144,7 @@ typedef struct Vic2 {
   uint8_t modeMc;     /* MCM as the colour stage sees it, from group pixel 4 (VICE `vmode16_pipe`) */
   uint8_t modeMcFetch; /* MCM as the fetch sees it, from group pixel 7 (VICE `vmode16_pipe2`) */
   uint8_t spriteMc;   /* MxMC as the sprite sequencers see it (VICE `sprite_mc_bits`) */
+  uint8_t xscrollPipe; /* XSCROLL as the load compare sees it (VICE `xscroll_pipe`) */
 
   /* --- The border unit (VIC-II §3.5) */
   uint8_t mainBorder;
@@ -593,7 +594,7 @@ VIC2_INLINE void vic2RenderBody(Vic2 *v, const Vic2Cycle *cy, int p, unsigned fr
     const uint16_t right = (d016 & 0x08) ? 344 : 335;
     const uint16_t top = (d011 & 0x08) ? 51 : 55;
     const uint16_t bottom = (d011 & 0x08) ? 251 : 247;
-    const uint8_t xscroll = (uint8_t)(d016 & 7);
+    const uint8_t xscroll = v->xscrollPipe;
     const uint16_t x = vic2PixelX(v, cy->x, k);
     if (x == right) v->mainBorder = 1;
     if (x == left) {
@@ -628,7 +629,12 @@ VIC2_INLINE void vic2RenderBody(Vic2 *v, const Vic2Cycle *cy, int p, unsigned fr
     if (g == (v->hmos ? 6u : 7u)) vic2SpriteMcUpdate(v);
     if (v->spriteActive) pixel = vic2SpritePixel(v, x, g, p, pixel, foreground);
     out[k] = v->mainBorder ? vic2Colour(v, 0x20, g, p) : pixel;
-    if (g == 7 && v->hmos) v->modeEB = (uint8_t)((v->reg[0x11] & 0x60) >> 2);
+    if (g == 7) {
+      if (v->hmos) v->modeEB = (uint8_t)((v->reg[0x11] & 0x60) >> 2);
+      /* XSCROLL for the next group's load, latched at the group's end outside the vertical border (VICE
+         `draw_graphics8`, read for facts only, D1): a write moves the load from the group after its own */
+      if (!v->vBorder) v->xscrollPipe = (uint8_t)(v->reg[0x16] & 7);
+    }
   }
 }
 

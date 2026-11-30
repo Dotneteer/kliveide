@@ -72,7 +72,8 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   phi2, after the CPU's access, so a register write reaches the group of 8 pixels from pixel 4 of its own
   cycle to pixel 3 of the next (the colour and sprite splits). In that group (C64_VIC_II.md §3.7): colours
   from group pixel 1 (NMOS) or with the grey dot, colour $F, at 0 (HMOS); $D011's ECM/BMM rising at 4 and
-  falling at 6 (NMOS) or whole from the next group (HMOS); XSCROLL, CSEL, RSEL and DEN at 4; $D01B/$D01D at
+  falling at 6 (NMOS) or whole from the next group (HMOS); CSEL, RSEL and DEN at 4; XSCROLL for the load
+  compare from the next group (latched at the group's end outside the vertical border, VICE's `xscroll_pipe`); $D01B/$D01D at
   6. NMOS chips fetch with $D011's BMM held a cycle after it goes off, and a BMM change that turns a RAM
   fetch into a character-ROM one mixes the old address's low byte with the new one's high bits (VICE's
   "6569 fetch magic"). MCM reaches the colour stage at 4 and the pixel fetch at 7 (VICE `vicii-draw-cycle.c`, read for facts
