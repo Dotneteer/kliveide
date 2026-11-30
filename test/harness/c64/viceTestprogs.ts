@@ -23,6 +23,9 @@ import { createC64Session, VIC2_CHIPS } from "./session";
  *   - `expect:error` marks an entry the testbench expects to fail (the old CIAs with date code 4485, which the
  *     common 6526 does not behave like): failing it is the expected result, "xfail", which x64sc's results
  *     count as ok; passing it is a fail;
+ *   - a comment "rerun on failure" marks an entry the test list calls not 100% stable (TOD's hzsync tests,
+ *     which depend on the power line's phase against the program): a failure is rerun up to three times, each
+ *     starting a few thousand cycles later, so at another phase, as a rerun would on the real machine;
  *   - the chip: x64sc's `-pal`/`-ntsc` give the 6569/6567R8 (x64sc passes those runs against the plain
  *     references, which show no grey dots); `vicii-new` asks for the 8565/8562 and is compared with
  *     `references/<program>-8565.png` (`-8562.png`) where there is one; `vicii-ntscold` is the 6567R56A,
@@ -138,7 +141,13 @@ async function readReference(file: string): Promise<Reference | string> {
 
 /** Runs one entry and judges it against the test list's expectation (`expect:error`) */
 export async function runTestprog(entry: TestprogEntry): Promise<TestprogResult> {
-  const result = await runTestprogProgram(entry);
+  let result = await runTestprogProgram(entry, 0);
+  if (entry.options.some(o => o.includes("rerun on failure"))) {
+    for (let rerun = 1; rerun <= 3 && result.outcome === "fail"; rerun++) {
+      const again = await runTestprogProgram(entry, rerun * 4001);
+      result = again.outcome === "pass" ? { ...again, detail: `on rerun ${rerun}` } : again;
+    }
+  }
   if (!entry.options.includes("expect:error")) return result;
   if (result.outcome === "fail") return { ...result, outcome: "xfail", detail: `expected: ${result.detail}` };
   if (result.outcome === "pass") return { ...result, outcome: "fail", detail: "passes where the test list expects an error" };
@@ -146,7 +155,7 @@ export async function runTestprog(entry: TestprogEntry): Promise<TestprogResult>
 }
 
 /** Runs one entry's program and compares its result */
-async function runTestprogProgram(entry: TestprogEntry): Promise<TestprogResult> {
+async function runTestprogProgram(entry: TestprogEntry, skew: number): Promise<TestprogResult> {
   const id = testprogId(entry);
   const skip = unsupported(entry);
   if (skip) return { entry, id, outcome: "skip", detail: skip };
@@ -155,6 +164,7 @@ async function runTestprogProgram(entry: TestprogEntry): Promise<TestprogResult>
 
   const c64 = createC64Session(chipFor(entry.options));
   c64.bootToBasic({ maxFrames: 400 });
+  if (skew) c64.runCycles(skew); // --- a rerun starts later: another power-line phase
   c64.x.c64SetDebugCart(1);
   // --- x64sc's `-pal`/`-ntsc` give a breadbin's old CIA; `cia-new` the 6526A (C64.md §5)
   c64.x.c64SetCiaModel(entry.options.includes("cia-new") ? 1 : 0);

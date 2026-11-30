@@ -183,6 +183,7 @@ CIA/tod/hzsync2.prg [vicii-pal]
 CIA/tod/hzsync3.prg [vicii-pal]
 CIA/tod/hzsync4.prg [vicii-pal]
 CIA/tod/hzsync5.prg [vicii-pal]
+CIA/tod/hzsync6.prg [vicii-pal]
 CIA/tod/powerup.prg
 CIA/tod/read-latch.prg [vicii-pal]
 CIA/tod/stability-ntsc.prg [vicii-ntsc]

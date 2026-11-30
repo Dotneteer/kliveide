@@ -157,11 +157,12 @@ report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pi
 
 | `CIA/`, 2026-11-30 | entries | pass | fail | skipped |
 |---|---|---|---|---|
-| Klive | 192 | 163 + 24 expected errors (`cia-testprogs-pass.txt`) | 1 | 4 |
+| Klive | 192 | 164 + 24 expected errors (`cia-testprogs-pass.txt`) | 0 | 4 |
 | x64sc r45942 | 192 | 142 result lines, all ok (one line per program for most old/new pairs) | | |
 
-Entry by entry against x64sc's results: 183 pass on both, 1 only on x64sc (TOD's hzsync6), none only on
-Klive; cia-sdr-icr's test2 variant (4, passing) has no x64sc result line.
+Entry by entry against x64sc's results: every entry x64sc passes passes here too (184), none only on
+Klive; cia-sdr-icr's test2 variant (4, passing) has no x64sc result line. The 4 skipped need a disk drive
+(1581's ciaflag) or a person (ciaports, ghosting, Transactor's ciatest64).
 
 The CIA tests run on the model their `cia-old`/`cia-new` option names (the old without one). The test list
 marks 24 of them `expect:error` (cia-sdr-icr's 4485 variants, written for the old CIAs with that date code
@@ -169,8 +170,9 @@ only): they fail as on x64sc, which its results count as ok, and the driver repo
 VICE-based timer, ICR and shift register model (2026-11-30) replaced a model fitted test by test, which had
 needed latch-1 exceptions and still missed ciavarious, dd0dtest and cia-sdr-load (the irqdelay folder also
 needed a 6502 fix: an NMI edge in a same-page taken branch's last cycle was shifted out and lost: dd0drw).
-Open: TOD's hzsync6, which VICE marks not 100% stable (7 failed passes where 5 are allowed, the phase of the
-power line against the frames deciding).
+TOD's hzsync3 and hzsync6 are marked "not 100% stable - rerun on failure" in the test list: their result
+depends on the power line's phase against the program (hzsync6 fails 5-7 of its 256 passes, 5 allowed), and
+the driver reruns such an entry up to three times at another phase, as the testbench does.
 
 The driver picks the chip as x64sc's testbench does: `-pal`/`-ntsc` give the 6569/6567R8 (compared with
 the plain reference), `vicii-new` the 8565/8562 (compared with `<program>-8565.png`/`-8562.png`). The

@@ -180,6 +180,7 @@ static void cia6526Reset(Cia6526 *c) {
   c->a.counter = c->a.latch = 0xFFFF;
   c->b.counter = c->b.latch = 0xFFFF;
   c->cntOut = 1;
+  c->sdrDelay = CIA_S_CNTS; /* CNT has been high (VICE's reset) */
   c->readClk = 0xFFFFFFF0u;
   c->tod[3] = 0x01;   /* 1:00:00.0 AM after reset (C64 §3.4) */
   c->todStopped = 1;  /* and not running until tenths is written (CIA/tod's powerup) */
