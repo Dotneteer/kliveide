@@ -1,0 +1,42 @@
+# The VICE testprogs entries the C64 core fails, with their exact result (COMMODORE_PLAN.md Phase 4d).
+# test/c64-hw/vice-testprogs.test.ts pins them: a change to any result fails it until reviewed. Rewrite with
+# PIN=1 npx tsx --tsconfig build/tsconfig.node.json test/harness/c64/runViceTestprogs.ts <prefix>
+VICII/split-tests/fetchsplit/fetchsplit.prg [vicii-pal vicii-new]	fail: 377 pixels differ, first at (114,61): 2 != 1
+VICII/split-tests/modesplit/modesplit.prg [vicii-pal vicii-old]	fail: 300 pixels differ, first at (162,60): 5 != 6
+VICII/split-tests/modesplit/modesplit.prg [vicii-pal vicii-new]	fail: 100 pixels differ, first at (152,44): 6 != 0
+VICII/split-tests/modesplit/modesplit.prg [vicii-ntsc]	fail: 326 pixels differ, first at (296,30): 6 != 15
+VICII/split-tests/modesplit/modesplit.prg [vicii-ntscold]	fail: 360 pixels differ, first at (297,23): 6 != 1
+VICII/vicii_timing/vicii_reg_timing-a5.prg [vicii-pal vicii-new]	fail: 7 pixels differ, first at (112,188): 15 != 0
+VICII/vicii_timing/vicii_reg_timing-ff.prg [vicii-pal vicii-new]	fail: 14 pixels differ, first at (112,172): 15 != 1
+VICII/videomode/videomode1.prg [vicii-pal vicii-old]	fail: 1 pixels differ, first at (95,40): 6 != 14
+VICII/videomode/videomode-v.prg [vicii-pal vicii-old]	fail: 6 pixels differ, first at (233,100): 2 != 6
+VICII/videomode/videomode-w.prg [vicii-pal vicii-old]	fail: 80 pixels differ, first at (237,100): 6 != 0
+VICII/videomode/videomode-x.prg [vicii-pal vicii-old]	fail: 10 pixels differ, first at (134,105): 2 != 6
+VICII/videomode/videomode-y.prg [vicii-pal vicii-old]	fail: 1 pixels differ, first at (237,100): 2 != 7
+VICII/videomode/videomode-z.prg [vicii-pal vicii-old]	fail: 1 pixels differ, first at (239,100): 6 != 14
+VICII/videomode/videomode2.prg [vicii-pal vicii-new]	fail: 1 pixels differ, first at (176,105): 6 != 0
+VICII/videomode/videomode-v.prg [vicii-pal vicii-new]	fail: 1 pixels differ, first at (224,100): 2 != 0
+VICII/videomode/videomode-v_ntsc.prg [vicii-ntsc vicii-old]	fail: 116 pixels differ, first at (32,88): 7 != 1
+VICII/videomode/videomode-w_ntsc.prg [vicii-ntsc vicii-old]	fail: 79 pixels differ, first at (45,93): 5 != 2
+VICII/videomode/videomode-x_ntsc.prg [vicii-ntsc vicii-old]	fail: 44 pixels differ, first at (32,88): 7 != 1
+VICII/videomode/videomode-y_ntsc.prg [vicii-ntsc vicii-old]	fail: 908 pixels differ, first at (158,88): 7 != 1
+VICII/videomode/videomode2_ntsc.prg [vicii-ntsc vicii-old]	fail: 5852 pixels differ, first at (34,71): 14 != 6
+VICII/videomode/videomode1_ntsc.prg [vicii-ntsc vicii-old]	fail: 2976 pixels differ, first at (33,23): 14 != 6
+VICII/videomode/videomode-v_ntsc.prg [vicii-ntsc vicii-new]	fail: 130 pixels differ, first at (32,88): 7 != 1
+VICII/videomode/videomode-w_ntsc.prg [vicii-ntsc vicii-new]	fail: 90 pixels differ, first at (76,88): 3 != 0
+VICII/videomode/videomode-x_ntsc.prg [vicii-ntsc vicii-new]	fail: 62 pixels differ, first at (32,88): 7 != 1
+VICII/videomode/videomode-y_ntsc.prg [vicii-ntsc vicii-new]	fail: 912 pixels differ, first at (158,88): 2 != 1
+VICII/videomode/videomode-z_ntsc.prg [vicii-ntsc vicii-new]	fail: 21 pixels differ, first at (46,93): 0 != 3
+VICII/videomode/videomode2_ntsc.prg [vicii-ntsc vicii-new]	fail: 5864 pixels differ, first at (34,71): 14 != 6
+VICII/videomode/videomode1_ntsc.prg [vicii-ntsc vicii-new]	fail: 2980 pixels differ, first at (33,23): 14 != 6
+VICII/videomode/videomode1_ntscold.prg [vicii-ntscold]	fail: 2997 pixels differ, first at (33,23): 14 != 6
+VICII/videomode/videomode2_ntscold.prg [vicii-ntscold]	fail: 5847 pixels differ, first at (34,71): 14 != 6
+VICII/videomode/videomode-v_ntscold.prg [vicii-ntscold]	fail: 149 pixels differ, first at (37,88): 5 != 2
+VICII/videomode/videomode-w_ntscold.prg [vicii-ntscold]	fail: 79 pixels differ, first at (125,93): 5 != 2
+VICII/videomode/videomode-x_ntscold.prg [vicii-ntscold]	fail: 79 pixels differ, first at (37,88): 5 != 2
+VICII/videomode/videomode-y_ntscold.prg [vicii-ntscold]	fail: 884 pixels differ, first at (198,88): 7 != 1
+VICII/vsp-tester/vsp-tester.prg [vicii-pal]	fail: exit $ff
+VICII/vsp-tester/vsp-tester-ntsc.prg [vicii-ntsc]	fail: exit $ff
+VICII/spritefetchbug/test-136-2a.prg [vicii-pal vicii-old]	fail: 160 pixels differ, first at (362,43): 0 != 11
+VICII/spritefetchbug/test-136-2a.prg [vicii-pal vicii-new]	fail: 160 pixels differ, first at (362,43): 0 != 11
+VICII/spritevssprite/spritevssprite.prg [vicii-pal]	fail: exit $ff

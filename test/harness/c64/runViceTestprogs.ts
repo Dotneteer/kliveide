@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import sharp from "sharp";
 
-import { PEPTO_PAL, readTestList, runTestprog, VICE_TESTPROGS, type TestprogResult } from "./viceTestprogs";
+import { knownList, knownListName, PEPTO_PAL, readTestList, runTestprog, VICE_TESTPROGS, type TestprogResult } from "./viceTestprogs";
 
 /*
  * Runs VICE's testbench programs on the C64 core (`viceTestprogs.ts`) and writes a report to
@@ -13,7 +13,9 @@ import { PEPTO_PAL, readTestList, runTestprog, VICE_TESTPROGS, type TestprogResu
  *
  * Fetch the material first: `npm run cbm-tests:fetch -- vice`. With `DUMP=1`, each failing screenshot test
  * also gets a picture in `.local/c64-testprogs/img/`: ours, the reference and the differing pixels (red),
- * side by side, in the pepto palette.
+ * side by side, in the pepto palette. With `PIN=1` (and no filter), the entries that fail are written to the
+ * core's known-failures list, `src/emu/machines/commodore/c64/wasm/<vicii|cia>-testprogs-known.txt`, which
+ * `test/c64-hw/vice-testprogs.test.ts` pins: run it only after reviewing the change in each listed result.
  */
 
 /** Ours | reference | difference, side by side, as a PNG */
@@ -60,6 +62,11 @@ async function main() {
   const file = join(out, `${prefix.replace(/\W+/g, "_")}${filter ? `-${filter.replace(/\W+/g, "_")}` : ""}.txt`);
   writeFileSync(file, [summary, ...results.map(r => `${r.outcome}\t${r.id}\t${r.detail ?? ""}`)].join("\n") + "\n");
   console.log(`Report: ${file}`);
+  if (process.env.PIN && !filter) {
+    const known = join(__dirname, "../../../src/emu/machines/commodore/c64/wasm", knownListName(prefix));
+    writeFileSync(known, knownList(results));
+    console.log(`Known failures pinned: ${known}`);
+  }
 }
 
 main().catch(error => {

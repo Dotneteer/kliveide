@@ -224,3 +224,28 @@ async function runTestprogProgram(entry: TestprogEntry, skew: number, options: T
     ? { entry, id, outcome: "fail", detail: `${mismatches} pixels differ, first at ${first}`, pictures }
     : { entry, id, outcome: "pass", pictures };
 }
+
+/*
+ * The known failures: every entry that fails, with its exact result, pinned so a change to any of them (a
+ * failing picture that moves, better or worse, or a failure that turns into a pass) is noticed and reviewed.
+ * One line per entry: `<id>\t<outcome>: <detail>`.
+ */
+export function knownListName(prefix: string): string {
+  return `${prefix.replace(/\W+/g, "").toLowerCase()}-testprogs-known.txt`;
+}
+
+/** The pinned form of a result */
+export function knownResult(result: TestprogResult): string {
+  return `${result.outcome}: ${result.detail ?? ""}`;
+}
+
+/** The known-failures list of a run's results (the failing and timed-out entries) */
+export function knownList(results: TestprogResult[]): string {
+  const header = [
+    "# The VICE testprogs entries the C64 core fails, with their exact result (COMMODORE_PLAN.md Phase 4d).",
+    "# test/c64-hw/vice-testprogs.test.ts pins them: a change to any result fails it until reviewed. Rewrite with",
+    "# PIN=1 npx tsx --tsconfig build/tsconfig.node.json test/harness/c64/runViceTestprogs.ts <prefix>"
+  ];
+  const lines = results.filter(r => r.outcome === "fail" || r.outcome === "timeout").map(r => `${r.id}\t${knownResult(r)}`);
+  return [...header, ...lines].join("\n") + "\n";
+}
