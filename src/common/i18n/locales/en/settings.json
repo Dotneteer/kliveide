@@ -605,6 +605,14 @@
   "@settings.integrations.sjasmplus.description": {
     "context": "Help text under the setting 'SjasmPlus' (Settings dialog, Integrations page). Wraps over several lines."
   },
+  "settings.integrations.asm6502Undocumented.title": "Undocumented 6502 instructions",
+  "@settings.integrations.asm6502Undocumented.title": {
+    "context": "Settings dialog, Integrations page, 'Assemblers' group: label of an on/off switch. On, the Klive 6502 assembler accepts the 6502 processor's undocumented (illegal) instructions. Its help text: 'The Klive 6502 assembler accepts lax, sax, slo, nop #n and the other undocumented opcodes of the NMOS 6502. Off, they are errors.'"
+  },
+  "settings.integrations.asm6502Undocumented.description": "The Klive 6502 assembler accepts lax, sax, slo, nop #n and the other undocumented opcodes of the NMOS 6502. Off, they are errors.",
+  "@settings.integrations.asm6502Undocumented.description": {
+    "context": "Help text under the setting 'Undocumented 6502 instructions' (Settings dialog, Integrations page). Wraps over several lines. Keep the mnemonics lax, sax, slo and nop #n exactly as they are."
+  },
   "settings.integrations.basicCompiler.title": "Compiler for BASIC programs",
   "@settings.integrations.basicCompiler.title": {
     "context": "Settings dialog, Integrations page, 'BASIC compilers' group: label of a dropdown. Its help text: 'Builds .zxbas and .bas files. A project that chooses its own compiler keeps the choice made here in its settings.'"

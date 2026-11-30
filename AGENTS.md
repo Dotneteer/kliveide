@@ -183,6 +183,12 @@ merely uncoloured, which no route diff can see.
   then the Z80 (`Z80AsmParser`, `Z80Assembler`). Read `dev/plans/ASSEMBLER_CPU_NEUTRAL_PLAN.md` (the hooks,
   §3 and §6) before adding a CPU or moving code between the layers; `test/asm-core/toy-cpu.ts` is a minimal
   CPU built on the core alone.
+- `src/main/m6502-compiler/` is the **Klive 6502 assembler** on the same core (no Z80 import, pinned by
+  `assembler-boundaries.test.ts`): `.k6502.asm` files, `.model C64|VIC20|C264|C128`, zero-page
+  optimisation with `z:`/`a:` overrides, `<`/`>` byte selectors (the core's `supportsByteSelectors`
+  hook), undocumented opcodes behind `asm6502.undocumentedInstructions`. Its opcode table
+  (`m6502-opcodes.ts`) is the one source of the mnemonics: the highlighter reads it, and
+  `test/m6502-assembler/m6502-roundtrip.test.ts` checks all 256 opcodes against the 6502 disassembler.
 
 ## Shared Z80 back end and source-level debugging
 

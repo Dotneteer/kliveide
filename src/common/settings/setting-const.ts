@@ -50,6 +50,11 @@ export const SETTING_EMU_PROFILE_COUNTERS = "emuOptions.profileCounters";
 export const SETTING_IDE_COVERAGE_LINE_TINT = "ideViewOptions.coverageLineTint";
 /** The profiler's hints at each routine's first line (`dev/plans/PROFILER_PLAN.md` D15): on */
 export const SETTING_IDE_PROFILER_INLAYS = "ideViewOptions.profilerInlays";
+/**
+ * The Klive 6502 assembler accepts the NMOS 6502's undocumented instructions (`lax`, `sax`, `slo`,
+ * `nop #n`...); off, they are errors (M1005). A project's own value wins over the user's: off
+ */
+export const SETTING_ASM6502_UNDOCUMENTED = "asm6502.undocumentedInstructions";
 /** The TR-DOS ROM file the Pentagon's Beta 128 boots (`dev/plans/BETA128_TRDOS_PLAN.md` Q1): Klive cannot ship it */
 export const SETTING_EMU_TRDOS_ROM = "emuOptions.trdosRomFile";
 /** The 8K esxDOS ROM the DivMMC boots (`dev/plans/DISK_IMAGES_AND_FILE_SYSTEMS_PLAN.md` C5): Klive cannot ship it */

@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
  */
 const ROOT = join(__dirname, "../..");
 const CORE = "src/main/compiler-common";
-const FORBIDDEN = [/z80-compiler/, /@common\/zxnext\//, /@common\/zx8081\//, /SpectrumModelTypes/];
+const FORBIDDEN = [/z80-compiler/, /m6502-compiler/, /@common\/zxnext\//, /@common\/zx8081\//, /SpectrumModelTypes/];
 const ALLOWED_TYPE_IMPORTS: Record<string, RegExp[]> = {
   "assembler-in-out.ts": [/@common\/zxnext\/copper\/copperBlocks/, /@common\/zxnext\/dma\/dmaProgram/]
 };
@@ -63,5 +63,29 @@ describe("Assembler architecture: the CPU-neutral core", () => {
   it("the toy CPU test assembler uses the core only", () => {
     const text = readFileSync(join(ROOT, "test/asm-core/toy-cpu.ts"), "utf8");
     expect(importsOf(text).filter(({ spec }) => /z80-compiler/.test(spec))).toEqual([]);
+  });
+});
+
+/**
+ * The 6502 assembler (`src/main/m6502-compiler/`) is built on the core alone: it imports nothing from the
+ * Z80 assembler and nothing from the renderer.
+ */
+describe("Assembler architecture: the 6502 assembler", () => {
+  const folder = "src/main/m6502-compiler";
+  const files = readdirSync(join(ROOT, folder)).filter((f) => f.endsWith(".ts"));
+
+  it("has files to check", () => {
+    expect(files.length).toBeGreaterThan(5);
+  });
+
+  it("imports no Z80 assembler and no renderer code", () => {
+    const violations: string[] = [];
+    for (const file of files) {
+      const text = readFileSync(join(ROOT, folder, file), "utf8");
+      for (const { spec } of importsOf(text)) {
+        if (/z80-compiler|SpectrumModelTypes|@renderer\//.test(spec)) violations.push(`${file} imports ${spec}`);
+      }
+    }
+    expect(violations).toEqual([]);
   });
 });

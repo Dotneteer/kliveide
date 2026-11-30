@@ -51,6 +51,25 @@ As in `dev/ai/videoton-tvc.md` "Integration checklist"; **(2×)** marks a list k
     (the same model the Z80 assembler feeds the IDE: breakpoints on lines, the disassembly's labels).
   - Language provider and completion data (`m6502-completion-data.ts`); the file type `.asm` in a
   Commodore project (no special extension needed: the project's machine decides), `.s` for ca65.
+- **As built (2026-11-30): the assembler and its highlighter.** `src/main/m6502-compiler/`
+  (`M6502TokenStream`, `M6502AsmParser`, `M6502Assembler`, `M6502Compiler`, `CbmModelTypes.ts`,
+  `m6502-opcodes.ts`); `asm6502LanguageProvider` and the `.k6502.asm` file type (language `k6502-asm`;
+  the machine-dependent `.asm` is still open). Decisions:
+  - Every opcode has one canonical form (`nop` $EA, `sbc #` $E9, `anc #` $0B, `jam` $02, `nop #` $80,
+    `nop zp` $04, `nop zp,x` $14, `nop abs` $0C, `nop abs,x` $1C); `lax #n` is $AB. Aliases in common
+    use (`isb`, `dcm`, `asr`, `axs`, `xaa`, `lar`, `ahx`, `shs`, `sxa`, `sya`, `kil`, `hlt`, ...) assemble too.
+  - Undocumented instructions are errors (M1005) unless `asm6502.undocumentedInstructions` is on (Settings ›
+    Integrations › Assemblers; a project's value wins). `nop` and `sbc #n` assemble to the documented $EA and $E9, so they never need it.
+  - Zero page when the address is known to be $00-$FF on reaching the line; a later symbol is absolute
+    unless the mode has no absolute pair (`stx zp,y`, `(zp),y`), which then takes a range-checked fixup
+    (`FixupType.ZeroPage`, M1006). `z:`/`a:` force the size, as in ca65.
+  - `(expr)` at the start of an operand is indirect; `(expr)+1` and `(expr),x` are expressions (the
+    parser looks ahead for the matching `)`); `[ ]` always groups.
+  - `<expr`/`>expr` take the low/high byte of the whole expression that follows (the core's unary
+    operators bind that way), so `#<addr+1` is the low byte of `addr+1`.
+  - `jmp ($xxFF)` warns (M1007). Models get IDs from 101 so a 6502 `modelType` never reads as a Spectrum
+    model; the default code address is the model's start of BASIC ($0801, $1001, $1001, $1C01).
+  - Open: `.basicstart`, PETSCII strings, Run/Debug/export, the machine-dependent `.asm`, completion data.
 - **ca65/ld65 integration** (zlib) in `src/main/compiler-integration/` like the SjasmPlus integration: a
   user-installed cc65, project build settings, VICE-label (`-Ln`) and `--dbgfile` import so breakpoints and
   source mapping work on ca65 projects (EXISTING §6.1). KickAssembler, ACME and 64tass are follow-ups.

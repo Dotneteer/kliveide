@@ -220,7 +220,16 @@ export type ErrorCodes =
   | "Z1014"
 
   // --- Others
-  | "Z2000";
+  | "Z2000"
+
+  // --- The 6502 assembler (`src/main/m6502-compiler/`)
+  | "M1001"
+  | "M1002"
+  | "M1003"
+  | "M1004"
+  | "M1005"
+  | "M1006"
+  | "M1007";
 
 /**
  * The text of an assembler error or warning, in the display language

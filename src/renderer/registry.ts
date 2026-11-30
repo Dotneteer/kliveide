@@ -229,6 +229,7 @@ import { VariablesPanel } from "./appIde/debugger/source/VariablesPanel";
 import { CallStackPanel } from "./appIde/SideBarPanels/CallStackPanel";
 import { PalettePanel, PalettePanelActions } from "./appIde/SideBarPanels/PalettePanel";
 import { sjasmZ80LanguageProvider } from "./appIde/project/sjasmZ80LanguageProvider";
+import { asm6502LanguageProvider } from "./appIde/project/asm6502LanguageProvider";
 import { WatchPanel } from "./appIde/SideBarPanels/WatchPanel";
 import { turboPascalLanguageProvider } from "./appIde/project/turboPascalLanguageProvider";
 import { cLanguageProvider } from "./appIde/project/cLanguageProvider";
@@ -878,6 +879,14 @@ export const fileTypeRegistry: FileTypeEditor[] = [
   },
   {
     matchType: "ends",
+    pattern: ".k6502.asm",
+    editor: CODE_EDITOR,
+    subType: "k6502-asm",
+    canBeBuildRoot: true,
+    icon: "file-k6502-asm"
+  },
+  {
+    matchType: "ends",
     pattern: ".sjasm",
     editor: CODE_EDITOR,
     subType: "sjasmp",
@@ -1521,6 +1530,7 @@ export const customLanguagesRegistry: MonacoAwareCustomLanguageInfo[] = [
   zxBasLanguageProvider,
   ksxLanguageProvider,
   sjasmZ80LanguageProvider,
+  asm6502LanguageProvider,
   turboPascalLanguageProvider,
   cLanguageProvider,
 ];

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!--
+    Klive 6502 assembly source file. The construction of file-kz80-asm.svg: a
+    coloured tile carrying a white glyph, so the icon brings its own contrast
+    to the explorer row backgrounds instead of depending on them.
+
+    #8A5CF0 keeps it apart from the Z80 file's blue: white reads 4.3:1 on it,
+    and the tile holds 3.8:1 on both the dark (#202020) and the light (#f1f1f1)
+    row. It deliberately ignores `currentColor`, like the other file icons.
+  -->
+
+  <!-- Brand tile -->
+  <rect x="2" y="2" width="20" height="20" rx="3" fill="#8A5CF0" stroke="none"/>
+
+  <!-- "6", stroked so it stays crisp at the 16px the explorer renders it at -->
+  <g fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="14" r="3"/>
+    <path d="M9 14V11.5C9 8.5 11 7 14.5 7"/>
+  </g>
+</svg>

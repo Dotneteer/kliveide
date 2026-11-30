@@ -186,6 +186,26 @@ export abstract class CommonAsmParser<
   }
 
   /**
+   * Tells if `<` and `>` in front of an operand are the low-byte and high-byte operators
+   * (`lda #<addr`, `lda #>addr`, `.defb <table, >table`), as 6502 assemblers write them. As unary
+   * operators they never meet the binary `<` and `>`, which only follow an operand. The default
+   * (the Z80) has none.
+   */
+  protected supportsByteSelectors(): boolean {
+    return false;
+  }
+
+  /**
+   * Tells if a token starts a `<expr` or `>expr` byte selection
+   * @param type Token type
+   */
+  private isByteSelector(type: CommonTokenType): boolean {
+    return (
+      (type === CommonTokens.LessThan || type === CommonTokens.GreaterThan) && this.supportsByteSelectors()
+    );
+  }
+
+  /**
    * The errors raised during the parse phase
    */
   get errors(): ParserErrorMessage<ErrorCodes>[] {
@@ -904,8 +924,8 @@ export abstract class CommonAsmParser<
    */
   parseExpr(): Expression<TInstruction, TToken> | null {
     const parsePoint = this.getParsePoint();
-    const { traits } = parsePoint;
-    if (traits.expressionStart) {
+    const { start, traits } = parsePoint;
+    if (traits.expressionStart || this.isByteSelector(start.type)) {
       return this.parseCondExpr();
     }
     return null;
@@ -1660,6 +1680,9 @@ export abstract class CommonAsmParser<
       case CommonTokens.BinaryNot:
       case CommonTokens.Exclamation:
         return this.parseUnaryExpr(parsePoint);
+      case CommonTokens.LessThan:
+      case CommonTokens.GreaterThan:
+        return this.isByteSelector(start.type) ? this.parseUnaryExpr(parsePoint) : null;
       case CommonTokens.LDBrac:
         return this.parseMacroParam() as Expression<TInstruction, TToken>;
     }
@@ -1793,13 +1816,14 @@ export abstract class CommonAsmParser<
   /**
    * unaryExpr
    *   : ( "+" | "-" | "~" | "!" ) expr
+   *   | ( "<" | ">" ) expr        (only where `supportsByteSelectors()`)
    *   ;
    */
   private parseUnaryExpr(
     parsePoint: ParsePoint
   ): UnaryExpression<TInstruction, TToken> | null {
     // --- Obtain and skip the operator token
-    const operator = parsePoint.start.text;
+    const operator = parsePoint.start.text as UnaryExpression<TInstruction, TToken>["operator"];
     this.tokens.get();
 
     const operand = this.getExpression();

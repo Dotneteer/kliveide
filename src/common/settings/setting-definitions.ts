@@ -30,6 +30,7 @@ import {
   SETTING_EMU_PROFILE_COUNTERS,
   SETTING_IDE_COVERAGE_LINE_TINT,
   SETTING_IDE_PROFILER_INLAYS,
+  SETTING_ASM6502_UNDOCUMENTED,
   SETTING_EMU_TRDOS_ROM,
   SETTING_EMU_ESXDOS_ROM,
   SETTING_EMU_IF1_ROM,
@@ -527,6 +528,16 @@ const settingDefinitions: Setting[] = [
       "(\"9.4% · 1,204 calls\").",
     type: "boolean",
     defaultValue: true,
+    saveWithIde: true,
+    boundTo: "ide"
+  },
+  {
+    id: SETTING_ASM6502_UNDOCUMENTED,
+    title: "Undocumented 6502 Instructions",
+    description:
+      "The Klive 6502 assembler accepts the NMOS 6502's undocumented instructions (lax, sax, slo, nop #n...).",
+    type: "boolean",
+    defaultValue: false,
     saveWithIde: true,
     boundTo: "ide"
   },

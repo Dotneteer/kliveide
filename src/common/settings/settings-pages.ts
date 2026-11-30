@@ -111,6 +111,7 @@ import {
   SETTING_EMU_PROFILE_RESET_ON_START,
   SETTING_IDE_COVERAGE_LINE_TINT,
   SETTING_IDE_PROFILER_INLAYS,
+  SETTING_ASM6502_UNDOCUMENTED,
   SETTING_EMU_TC2048_ROM,
   SETTING_EMU_TC2068_ROM,
   SETTING_EMU_TRDOS_ROM,
@@ -1244,6 +1245,15 @@ export const SETTINGS_ROWS: SettingsRow[] = [
     editor: "button",
     buttons: [{ labelKey: "settings.button.configure", action: "dialog:sjasmplus", closesDialog: true }],
     replaces: "IDE › Integrations › SjasmPlus Assembler"
+  },
+  {
+    id: "asm6502Undocumented",
+    page: "integrations",
+    groupKey: "settings.group.assemblers",
+    titleKey: "settings.integrations.asm6502Undocumented.title",
+    descriptionKey: "settings.integrations.asm6502Undocumented.description",
+    editor: "switch",
+    source: setting(SETTING_ASM6502_UNDOCUMENTED)
   },
   // --- KLIVE-BASIC-OFF: Klive BASIC is switched off (`dev/ai/klive-basic-switch.md`), so
   // --- the BASIC compiler choice is hidden; Boriel BASIC builds every BASIC program.
