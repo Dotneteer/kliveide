@@ -62,6 +62,30 @@ describe("CIA1's timers", () => {
     expect(c64.peek(0xdc0d) & 0x01).toBe(1);
   });
 
+  /*
+   * Timer A latch 9, timer B latch 2 counting A's underflows in one-shot mode (CRB $59). B counts in the cycle
+   * after A's underflow cycle (the one holding A's latch); at 0 it shows its latch in A's underflow cycle
+   * already and stops in the next (the VICE testprogs' CIA-AcountsB dumps of both CIA models)
+   */
+  it("counts timer A's underflows a cycle late in timer B, showing the latch a cycle early at 0", () => {
+    const c64 = createTestRomSession([
+      0xa9, 0x09, 0x8d, 0x04, 0xdc, 0xa9, 0x00, 0x8d, 0x05, 0xdc, 0xa9, 0x02, 0x8d, 0x06, 0xdc, 0xa9, 0x00, 0x8d, 0x07,
+      0xdc, 0xa9, 0x59, 0x8d, 0x0f, 0xdc, 0xa9, 0x11, 0x8d, 0x0e, 0xdc, 0x4c, 0x1e, 0xe0
+    ]);
+    c64.runTo(0xe01e);
+    const trace: string[] = [];
+    for (let cycle = 0; cycle < 35; cycle++) {
+      trace.push(`${c64.peek(0xdc04)}/${c64.peek(0xdc06)}/${c64.peek(0xdc0f) & 1}`);
+      c64.runCycles(1);
+    }
+    // --- (timer A / timer B / timer B running) from cycle 10: A shows its latch in 11-12, 21-22, 31-32
+    expect(trace.slice(10)).toEqual([
+      "1/2/1", "9/2/1", "9/2/1", "8/1/1", "7/1/1", "6/1/1", "5/1/1", "4/1/1", "3/1/1", "2/1/1",
+      "1/1/1", "9/1/1", "9/1/1", "8/0/1", "7/0/1", "6/0/1", "5/0/1", "4/0/1", "3/0/1", "2/0/1",
+      "1/0/1", "9/0/1", "9/2/1", "8/2/0", "7/2/0"
+    ]);
+  });
+
   it("asserts /IRQ when an enabled source is flagged, and a read of the ICR releases it", () => {
     // --- Timer A latch 999; LDA #$81; STA $DC0D (enable timer A's interrupt); start it; JMP *
     const program = [

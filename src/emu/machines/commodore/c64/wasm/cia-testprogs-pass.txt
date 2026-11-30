@@ -2,6 +2,10 @@
 # One testprogId per line (test/harness/c64/viceTestprogs.ts); test/c64-hw/vice-testprogs.test.ts runs them.
 CIA/CIA-AcountsB/cia-b-counts-a.prg [vicii-pal]
 CIA/CIA-AcountsB/cia-b-counts-a_ntsc.prg [vicii-ntsc]
+CIA/CIA-AcountsB/cmp-b-counts-a-new.prg [cia-new vicii-pal]
+CIA/CIA-AcountsB/cmp-b-counts-a-new_ntsc.prg [cia-new vicii-ntsc]
+CIA/CIA-AcountsB/cmp-b-counts-a-old.prg [cia-old vicii-pal]
+CIA/CIA-AcountsB/cmp-b-counts-a-old_ntsc.prg [cia-old vicii-ntsc]
 CIA/cia-timer/cia-timer-newcias.prg [cia-new]
 CIA/ciavarious/cia1.prg
 CIA/ciavarious/cia14.prg

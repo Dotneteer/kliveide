@@ -103,9 +103,13 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   The frame buffer holds one colour index per pixel for every cycle of every line (504 x 312 on PAL); the
   host crops the TV window and maps the palette.
 - **CIA**: ports with DDRs, both timers (phi2, TA underflows; CNT never edges), one-shot, force load, the
-  ICR, the TOD clock fed by a 50 Hz power line. TOD (CIA/tod's readme and tests): its digits are binary
-  counters that carry by comparing values (a digit at 9 carries, any other value counts on within its bits,
-  $59 carries seconds and minutes on, hours go 11 -> 12 flipping AM/PM and 12 -> 1), writing 12 to the
+  ICR (only an enabled flag schedules /IRQ, so a masked flag raised while an enabled one waits for its delay
+  makes no extra NMI pulse), timer B counting timer A's underflows (a cycle after each, and at 0 showing its
+  latch already in that cycle; in the underflow's own cycle when timer A's latch is 1; a start that
+  force-loads takes its extra cycle above latch 0 in this mode: CIA-AcountsB's dumps of both models,
+  ciavarious/cia7 and cia14), the TOD clock fed by a 50 Hz power line. TOD (CIA/tod's readme and tests):
+  its digits are binary counters that carry by comparing values (a digit at 9 carries, any other value
+  counts on within its bits, $59 carries seconds and minutes on, hours go 11 -> 12 flipping AM/PM and 12 -> 1), writing 12 to the
   hours flips AM/PM, the clock does not run after a reset until tenths is written, only a restart of a
   stopped clock resets the 50/60 Hz divider, the divider is compared only on a power-line tick (and wraps
   at 6), and the alarm comparator compares all the time, so a write that makes the time equal to the alarm
@@ -156,19 +160,18 @@ report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pi
 | Klive | 361 | 231 | 58 | 27 | 45 |
 | x64sc r45942 (the target) | 361 | 243 | 45 errors | 27 | |
 
-| `CIA/`, 2026-11-29 | entries | pass | fail | skipped |
+| `CIA/`, 2026-11-30 | entries | pass | fail | skipped |
 |---|---|---|---|---|
-| Klive | 192 | 134 (`cia-testprogs-pass.txt`) | 54 | 4 |
+| Klive | 192 | 138 (`cia-testprogs-pass.txt`) | 50 | 4 |
 | x64sc r45942 | 192 | 142 | | |
 
 The CIA tests run on the model their `cia-old`/`cia-new` option names (the old without one). irqdelay,
 timerbasics and cia-sdr-icr's single tests and latch sweeps pass whole (the irqdelay folder also needed a
 6502 fix: an NMI edge in a same-page taken branch's last cycle was shifted out and lost: dd0drw). Open
-there (54 failures): the 4485 batch of old CIAs (24 shiftregister entries, most of which x64sc is expected
+there (50 failures): the 4485 batch of old CIAs (24 shiftregister entries, most of which x64sc is expected
 to fail too), ciavarious (Andre Fachat's timer, flag and PB6/PB7 tests, 12), 7 more of shiftregister
 (cia-sdr-icr's test2 variant, which reads the ICR after the stop that also turns the register to input: its
-first sample after each latch change differs; cia-sdr-load; cia-icr-test2), Timer B counting Timer A
-(CIA-AcountsB, 4), reload0, dd0dtest, cia-timer, pb6pb7, and TOD's hzsync6, which VICE marks not 100%
+first sample after each latch change differs; cia-sdr-load; cia-icr-test2), reload0, dd0dtest, cia-timer, pb6pb7, and TOD's hzsync6, which VICE marks not 100%
 stable (7 failed passes where 5 are allowed, the phase of the power line against the frames deciding).
 
 The driver picks the chip as x64sc's testbench does: `-pal`/`-ntsc` give the 6569/6567R8 (compared with
