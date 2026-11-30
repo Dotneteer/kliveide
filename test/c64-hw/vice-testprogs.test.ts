@@ -7,7 +7,7 @@ import { readTestList, runTestprog, testprogId, VICE_TESTPROGS } from "../harnes
 /*
  * VICE's testbench programs on the C64 core (`dev/plans/commodore/COMMODORE_PLAN.md` Phase 4d, D16): every
  * entry of the pass lists (`src/emu/machines/commodore/c64/wasm/{vicii,cia}-testprogs-pass.txt`) must still pass,
- * so the list only grows. Slow tier; the material is fetched by `npm run cbm-tests:fetch -- vice` into the
+ * so the list only grows (an `expect:error` entry is listed when it fails as the test list expects: "xfail"). Slow tier; the material is fetched by `npm run cbm-tests:fetch -- vice` into the
  * git-ignored `.local/commodore/vice-testprogs/`, and the test is skipped without it. The whole suite with a
  * report: `npx tsx --tsconfig build/tsconfig.node.json test/harness/c64/runViceTestprogs.ts`.
  */
@@ -31,7 +31,8 @@ for (const [folder, list] of Object.entries(LISTS)) {
       it(id, async () => {
         const entry = entries.find(e => testprogId(e) === id)!;
         const result = await runTestprog(entry);
-        expect(`${result.outcome}${result.detail ? ` (${result.detail})` : ""}`).toBe("pass");
+        const outcome = result.outcome === "xfail" ? "pass" : result.outcome;
+        expect(`${outcome}${result.detail && outcome !== "pass" ? ` (${result.detail})` : ""}`).toBe("pass");
       });
     }
   });

@@ -53,7 +53,7 @@ async function main() {
     }
   }
   const count = (outcome: string) => results.filter(r => r.outcome === outcome).length;
-  const summary = `${results.length} entries: ${count("pass")} pass, ${count("fail")} fail, ${count("timeout")} timeout, ${count("noref")} noref, ${count("skip")} skip`;
+  const summary = `${results.length} entries: ${count("pass")} pass, ${count("xfail")} xfail (an expected error), ${count("fail")} fail, ${count("timeout")} timeout, ${count("noref")} noref, ${count("skip")} skip`;
   console.log(summary);
   const out = join(VICE_TESTPROGS, "../../c64-testprogs");
   mkdirSync(out, { recursive: true });

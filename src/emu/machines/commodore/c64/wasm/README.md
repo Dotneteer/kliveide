@@ -164,14 +164,15 @@ report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pi
 
 | `CIA/`, 2026-11-30 | entries | pass | fail | skipped |
 |---|---|---|---|---|
-| Klive | 192 | 143 (`cia-testprogs-pass.txt`) | 45 | 4 |
-| x64sc r45942 | 192 | 142 | | |
+| Klive | 192 | 143 + 24 expected errors (`cia-testprogs-pass.txt`) | 21 | 4 |
+| x64sc r45942 | 192 | 142, the expected errors included | | |
 
-The CIA tests run on the model their `cia-old`/`cia-new` option names (the old without one). irqdelay,
+The CIA tests run on the model their `cia-old`/`cia-new` option names (the old without one). The test list
+marks 24 of them `expect:error` (cia-sdr-icr's 4485 variants, written for the old CIAs with that date code
+only): they fail as on x64sc, which its results count as ok, and the driver reports them as "xfail". irqdelay,
 timerbasics and cia-sdr-icr's single tests and latch sweeps pass whole (the irqdelay folder also needed a
 6502 fix: an NMI edge in a same-page taken branch's last cycle was shifted out and lost: dd0drw). Open
-there (45 failures): the 4485 batch of old CIAs (24 shiftregister entries, most of which x64sc is expected
-to fail too), ciavarious (Andre Fachat's timer and flag tests, 8), 7 more of shiftregister
+there (21 failures): ciavarious (Andre Fachat's timer and flag tests, 8), 7 more of shiftregister
 (cia-sdr-icr's test2 variant, which reads the ICR after the stop that also turns the register to input: its
 first sample after each latch change differs; cia-sdr-load; cia-icr-test2), reload0, dd0dtest, cia-timer, and TOD's hzsync6, which VICE marks not 100%
 stable (7 failed passes where 5 are allowed, the phase of the power line against the frames deciding).

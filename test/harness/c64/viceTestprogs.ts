@@ -20,6 +20,9 @@ import { createC64Session, VIC2_CHIPS } from "./session";
  *     lines; told by the size, since some NTSC references use the PAL palette); here that is VIC X 24 on
  *     raster line 51. The reference is mapped back to colour indices through the palettes VICE's comparison
  *     knows (pepto PAL, pepto NTSC/Sony), so Klive's own palette does not matter;
+ *   - `expect:error` marks an entry the testbench expects to fail (the old CIAs with date code 4485, which the
+ *     common 6526 does not behave like): failing it is the expected result, "xfail", which x64sc's results
+ *     count as ok; passing it is a fail;
  *   - the chip: x64sc's `-pal`/`-ntsc` give the 6569/6567R8 (x64sc passes those runs against the plain
  *     references, which show no grey dots); `vicii-new` asks for the 8565/8562 and is compared with
  *     `references/<program>-8565.png` (`-8562.png`) where there is one; `vicii-ntscold` is the 6567R56A,
@@ -37,7 +40,7 @@ export type TestprogEntry = {
   options: string[];
 };
 
-export type TestprogOutcome = "pass" | "fail" | "timeout" | "noref" | "skip";
+export type TestprogOutcome = "pass" | "fail" | "xfail" | "timeout" | "noref" | "skip";
 
 export type TestprogResult = {
   entry: TestprogEntry;
@@ -133,8 +136,17 @@ async function readReference(file: string): Promise<Reference | string> {
   return "the reference uses a palette the comparison does not know";
 }
 
-/** Runs one entry; `onScreen` receives the frame and the reference's alignment for a screenshot test */
+/** Runs one entry and judges it against the test list's expectation (`expect:error`) */
 export async function runTestprog(entry: TestprogEntry): Promise<TestprogResult> {
+  const result = await runTestprogProgram(entry);
+  if (!entry.options.includes("expect:error")) return result;
+  if (result.outcome === "fail") return { ...result, outcome: "xfail", detail: `expected: ${result.detail}` };
+  if (result.outcome === "pass") return { ...result, outcome: "fail", detail: "passes where the test list expects an error" };
+  return result;
+}
+
+/** Runs one entry's program and compares its result */
+async function runTestprogProgram(entry: TestprogEntry): Promise<TestprogResult> {
   const id = testprogId(entry);
   const skip = unsupported(entry);
   if (skip) return { entry, id, outcome: "skip", detail: skip };
