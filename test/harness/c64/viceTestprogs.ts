@@ -28,8 +28,9 @@ import { createC64Session, VIC2_CHIPS } from "./session";
  *     starting a few thousand cycles later, so at another phase, as a rerun would on the real machine;
  *   - the chip: x64sc's `-pal`/`-ntsc` give the 6569/6567R8 (x64sc passes those runs against the plain
  *     references, which show no grey dots); `vicii-new` asks for the 8565/8562 and is compared with
- *     `references/<program>-8565.png` (`-8562.png`) where there is one; `vicii-ntscold` is the 6567R56A,
- *     `vicii-drean` the 6572.
+ *     `references/<program>-8565.png` (`-8562.png`) where there is one; an NTSC chip without its own picture
+ *     is compared with `references/<program>-ntsc.png` where there is one (only modesplit has it);
+ *     `vicii-ntscold` is the 6567R56A, `vicii-drean` the 6572.
  */
 
 export const VICE_TESTPROGS = join(__dirname, "../../../.local/commodore/vice-testprogs");
@@ -83,12 +84,15 @@ export function chipFor(options: string[]): number {
   return hmos ? VIC2_CHIPS["8565"] : VIC2_CHIPS["6569"];
 }
 
-/** The reference screenshot of an entry: the HMOS chip's own where there is one */
-function referenceFile(entry: TestprogEntry): string {
+/** The reference screenshot of an entry: the HMOS chip's own where there is one, then the NTSC one for an NTSC chip */
+export function referenceFile(entry: TestprogEntry): string {
   const folder = join(VICE_TESTPROGS, entry.folder, "references");
-  if (entry.options.includes("vicii-new")) {
-    const chip = entry.options.includes("vicii-ntsc") ? "8562" : "8565";
-    const own = join(folder, `${entry.program}-${chip}.png`);
+  const ntsc = entry.options.includes("vicii-ntsc") || entry.options.includes("vicii-ntscold");
+  const candidates: string[] = [];
+  if (entry.options.includes("vicii-new")) candidates.push(ntsc ? "8562" : "8565");
+  if (ntsc) candidates.push("ntsc");
+  for (const suffix of candidates) {
+    const own = join(folder, `${entry.program}-${suffix}.png`);
     if (existsSync(own)) return own;
   }
   return join(folder, `${entry.program}.png`);
