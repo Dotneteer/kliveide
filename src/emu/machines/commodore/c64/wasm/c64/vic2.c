@@ -143,6 +143,11 @@ typedef struct Vic2 {
   uint8_t modeEB;     /* ECM/BMM as the colour and fetch stages see them (VICE `vmode11_pipe`) */
   uint8_t modeMc;     /* MCM as the colour stage sees it, from group pixel 4 (VICE `vmode16_pipe`) */
   uint8_t modeMcFetch; /* MCM as the fetch sees it, from group pixel 7 (VICE `vmode16_pipe2`) */
+  uint8_t modeBmmPairs; /* BMM as the pixel fetch sees it (pairs for every byte in bitmap mode) */
+  uint8_t blankBits;    /* ECM 4, BMM 2, MCM 1 as the invalid modes' black sees them, for register colours */
+  uint8_t blankArmed;   /* those of them due at a pixel of the next group */
+  uint8_t blankFgBits;  /* the same for colour RAM and screen memory colours */
+  uint8_t blankFgArmed;
   uint8_t spriteMc;   /* MxMC as the sprite sequencers see it (VICE `sprite_mc_bits`) */
   uint8_t xscrollPipe; /* XSCROLL as the load compare sees it (VICE `xscroll_pipe`) */
 
@@ -280,7 +285,7 @@ VIC2_INLINE uint8_t vic2SequencerPixel(Vic2 *v, unsigned k, int p, uint8_t mode,
   const uint16_t c = v->shiftC;
   const uint8_t colour = (uint8_t)((c >> 8) & 0x0F);
   const uint8_t ecm = (uint8_t)(v->modeEB & 0x10), bmm = (uint8_t)(v->modeEB & 0x08);
-  const uint8_t pairs = (uint8_t)(bmm || (colour & 0x08));
+  const uint8_t pairs = (uint8_t)(v->modeBmmPairs || (colour & 0x08));
   if (v->modeMcFetch) {
     if (pairs) {
       if (v->mcFlop) v->mcBits = (uint8_t)(v->shift >> 6);
@@ -294,45 +299,117 @@ VIC2_INLINE uint8_t vic2SequencerPixel(Vic2 *v, unsigned k, int p, uint8_t mode,
   v->shift = (uint8_t)(v->shift << 1);
   v->mcFlop ^= 1;
   *foreground = (uint8_t)((px >> 1) & 1);
+  /* The colour by mode (ECM decides an invalid mode's), and whether it comes from a colour register */
+  uint8_t out;
+  uint8_t fromReg;
   if (ecm) {
-    if (bmm || v->modeMc) return 0; /* the invalid modes: black (VIC-II §3.3) */
-    return px < 2 ? vic2Colour(v, (uint8_t)(0x21 + ((c >> 6) & 3)), k, p) : colour;
-  }
-  if (bmm) {
+    fromReg = (uint8_t)(px < 2);
+    out = fromReg ? vic2Colour(v, (uint8_t)(0x21 + ((c >> 6) & 3)), k, p) : colour;
+  } else if (bmm) {
     if (v->modeMc) {
-      switch (px) {
-        case 0: return vic2Colour(v, 0x21, k, p);
-        case 1: return (uint8_t)((c >> 4) & 0x0F);
-        case 2: return (uint8_t)(c & 0x0F);
-        default: return colour;
-      }
+      fromReg = (uint8_t)(px == 0);
+      out = px == 0 ? vic2Colour(v, 0x21, k, p) : px == 1 ? (uint8_t)((c >> 4) & 0x0F) : px == 2 ? (uint8_t)(c & 0x0F) : colour;
+    } else {
+      fromReg = 0;
+      out = px < 2 ? (uint8_t)(c & 0x0F) : (uint8_t)((c >> 4) & 0x0F);
     }
-    return px < 2 ? (uint8_t)(c & 0x0F) : (uint8_t)((c >> 4) & 0x0F);
+  } else if (v->modeMc) {
+    fromReg = (uint8_t)(px < 3);
+    out = px == 0 ? vic2Colour(v, 0x21, k, p) : px == 1 ? vic2Colour(v, 0x22, k, p)
+        : px == 2 ? vic2Colour(v, 0x23, k, p) : (uint8_t)(colour & 0x07);
+  } else {
+    fromReg = (uint8_t)(px < 2);
+    out = fromReg ? vic2Colour(v, 0x21, k, p) : colour;
   }
-  if (v->modeMc) {
-    switch (px) {
-      case 0: return vic2Colour(v, 0x21, k, p);
-      case 1: return vic2Colour(v, 0x22, k, p);
-      case 2: return vic2Colour(v, 0x23, k, p);
-      default: return (uint8_t)(colour & 0x07);
-    }
-  }
-  return px < 2 ? vic2Colour(v, 0x21, k, p) : colour;
+  /* The invalid modes (ECM with BMM or MCM) draw black (VIC-II §3.3), timed by their own stages: one for pixels
+     whose colour comes from a colour register, one for those from colour RAM or the screen memory */
+  const uint8_t blank = fromReg ? v->blankBits : v->blankFgBits;
+  if ((blank & 4) && (blank & 3)) return 0;
+  return out;
 }
 
-/* The mode stages at group pixel g (VICE `draw_graphics8`), before that pixel: MCM reaches the colour stage at
-   4 and the fetch at 7 (where a rising MCM restarts the pairs); NMOS chips take a rising ECM/BMM bit at 4 and a
-   falling one at 6, HMOS chips the whole value after pixel 7 */
+/*
+ * The mode stages (VICE `draw_graphics8`, read for facts only, D1): each of MCM, ECM and BMM reaches a stage at
+ * a group pixel, before that pixel is drawn (8: after the group's last pixel), rising and falling apart, per
+ * chip. MCM reaches the colour stage at 4 and the fetch at 7 (where a rising MCM restarts the pairs);
+ * NMOS chips take a rising ECM/BMM bit at 4 and a falling one at 6, HMOS chips the whole value after pixel 7.
+ * The table is a run-time setting (`c64SetVicStage`) so the stages can be measured against the testprogs.
+ */
+enum {
+  VIC2_ST_MCC_R, VIC2_ST_MCC_F, /* MCM to the colour stage */
+  VIC2_ST_MCF_R, VIC2_ST_MCF_F, /* MCM to the pixel fetch (pairs; a rising one restarts them) */
+  VIC2_ST_ECM_R, VIC2_ST_ECM_F, /* ECM to the colour stage */
+  VIC2_ST_BMM_R, VIC2_ST_BMM_F, /* BMM to the colour stage */
+  VIC2_ST_BMP_R, VIC2_ST_BMP_F, /* BMM to the pixel fetch (pairs in multicolour bitmap mode) */
+  VIC2_ST_XE_R, VIC2_ST_XE_F,   /* ECM, BMM and MCM to the invalid modes' black (0-15: 9-15 are pixels 1-7 */
+  VIC2_ST_XB_R, VIC2_ST_XB_F,   /*   of the next group) */
+  VIC2_ST_XM_R, VIC2_ST_XM_F,   /* (the black of register colours) */
+  VIC2_ST_YE_R, VIC2_ST_YE_F,   /* the same for colour RAM and screen memory colours */
+  VIC2_ST_YB_R, VIC2_ST_YB_F,
+  VIC2_ST_YM_R, VIC2_ST_YM_F,
+  VIC2_ST_COUNT
+};
+#define VIC2_NMOS_STAGES {4, 4, 7, 7, 4, 6, 4, 6, 4, 6, 4, 6, 4, 6, 4, 4, 4, 6, 4, 6, 4, 4}
+#define VIC2_HMOS_STAGES {4, 4, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 4, 4, 8, 8, 8, 8, 4, 4}
+/*
+ * Per chip (the VIC2_* ids). The colour, fetch and pairs stages are VICE's; the invalid modes' black was measured
+ * against the testprogs' references checked on real machines (videomode*, modesplit, vicii_reg_timing; the
+ * sweep in the core README): on the 6569 the black ends at pixel 5 when BMM falls and its register colours'
+ * at 5 when MCM falls; on the 8565 its register colours' black lasts to pixel 1 of the next group when BMM
+ * falls. The other chips keep the family's stages: nothing their references show settles them.
+ */
+static uint8_t vic2Stages[7][VIC2_ST_COUNT] = {
+  /* 6569 */     {4, 4, 7, 7, 4, 6, 4, 6, 4, 6, 4, 6, 4, 5, 4, 5, 4, 6, 4, 5, 4, 4},
+  /* 6567R8 */   VIC2_NMOS_STAGES,
+  /* 6567R56A */ VIC2_NMOS_STAGES,
+  /* 8565 */     {4, 4, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 9, 4, 4, 8, 8, 8, 8, 4, 4},
+  /* 8562 */     VIC2_HMOS_STAGES,
+  /* 6569R1 */   VIC2_NMOS_STAGES,
+  /* 6572 */     VIC2_NMOS_STAGES
+};
+
+/* One staged bit: `bit` of `*state` follows `target` at stage pixel s (rising or falling): 0-7 in the group where
+   they first differ, before that pixel; 8 after the group's last pixel (g = 8); 9-15 before pixel s - 8 of the
+   next group */
+VIC2_INLINE void vic2StageBit(uint8_t *state, uint8_t *armed, uint8_t bit, uint8_t target, uint8_t rise, uint8_t fall,
+                              unsigned g) {
+  if (!((*state ^ target) & bit)) {
+    *armed &= (uint8_t)~bit;
+    return;
+  }
+  const uint8_t st = (target & bit) ? rise : fall;
+  if (g < 8) {
+    if (st < 8 ? st == g : ((*armed & bit) && st - 8u == g)) {
+      *state ^= bit;
+      *armed &= (uint8_t)~bit;
+    }
+  } else if (st == 8) {
+    *state ^= bit;
+  } else if (st > 8) {
+    *armed |= bit;
+  }
+}
+
 VIC2_INLINE void vic2ModeStages(Vic2 *v, unsigned g) {
-  if (g == 4) {
-    v->modeMc = (uint8_t)((v->reg[0x16] & 0x10) != 0);
-    if (!v->hmos) v->modeEB |= (uint8_t)((v->reg[0x11] & 0x60) >> 2);
-  } else if (g == 6) {
-    if (!v->hmos) v->modeEB &= (uint8_t)((v->reg[0x11] & 0x60) >> 2);
-  } else if (g == 7) {
-    if (v->modeMc && !v->modeMcFetch) v->mcFlop = 0;
+  const uint8_t *t = vic2Stages[v->chip < 7 ? v->chip : 0];
+  const uint8_t mcm = (uint8_t)((v->reg[0x16] & 0x10) != 0);
+  if (mcm != v->modeMc && t[mcm ? VIC2_ST_MCC_R : VIC2_ST_MCC_F] == g) v->modeMc = mcm;
+  if (v->modeMc != v->modeMcFetch && t[v->modeMc ? VIC2_ST_MCF_R : VIC2_ST_MCF_F] == g) {
+    if (v->modeMc) v->mcFlop = 0;
     v->modeMcFetch = v->modeMc;
   }
+  const uint8_t eb = (uint8_t)((v->reg[0x11] & 0x60) >> 2);
+  if (((eb ^ v->modeEB) & 0x10) && t[(eb & 0x10) ? VIC2_ST_ECM_R : VIC2_ST_ECM_F] == g) v->modeEB ^= 0x10;
+  if (((eb ^ v->modeEB) & 0x08) && t[(eb & 0x08) ? VIC2_ST_BMM_R : VIC2_ST_BMM_F] == g) v->modeEB ^= 0x08;
+  const uint8_t bmm = (uint8_t)((eb & 0x08) != 0);
+  if (bmm != v->modeBmmPairs && t[bmm ? VIC2_ST_BMP_R : VIC2_ST_BMP_F] == g) v->modeBmmPairs = bmm;
+  const uint8_t x = (uint8_t)(((eb & 0x10) ? 4u : 0u) | ((eb & 0x08) ? 2u : 0u) | mcm);
+  vic2StageBit(&v->blankBits, &v->blankArmed, 4, x, t[VIC2_ST_XE_R], t[VIC2_ST_XE_F], g);
+  vic2StageBit(&v->blankBits, &v->blankArmed, 2, x, t[VIC2_ST_XB_R], t[VIC2_ST_XB_F], g);
+  vic2StageBit(&v->blankBits, &v->blankArmed, 1, x, t[VIC2_ST_XM_R], t[VIC2_ST_XM_F], g);
+  vic2StageBit(&v->blankFgBits, &v->blankFgArmed, 4, x, t[VIC2_ST_YE_R], t[VIC2_ST_YE_F], g);
+  vic2StageBit(&v->blankFgBits, &v->blankFgArmed, 2, x, t[VIC2_ST_YB_R], t[VIC2_ST_YB_F], g);
+  vic2StageBit(&v->blankFgBits, &v->blankFgArmed, 1, x, t[VIC2_ST_YM_R], t[VIC2_ST_YM_F], g);
 }
 
 /* The mode as one number (ECM 4, BMM 2, MCM 1) for the zero-bits pixel */
@@ -629,7 +706,7 @@ VIC2_INLINE void vic2RenderBody(Vic2 *v, const Vic2Cycle *cy, int p, unsigned fr
     if (v->spriteActive) pixel = vic2SpritePixel(v, x, g, p, pixel, foreground);
     out[k] = v->mainBorder ? vic2Colour(v, 0x20, g, p) : pixel;
     if (g == 7) {
-      if (v->hmos) v->modeEB = (uint8_t)((v->reg[0x11] & 0x60) >> 2);
+      vic2ModeStages(v, 8u); /* the stages after the group's last pixel */
       /* XSCROLL for the next group's load, latched at the group's end outside the vertical border (VICE
          `draw_graphics8`, read for facts only, D1): a write moves the load from the group after its own */
       /* ... and only while the next group's data comes from a g-access: a write in the side border moves no

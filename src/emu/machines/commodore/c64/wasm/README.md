@@ -82,6 +82,18 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   second pixel, and between 4 and 7 a multicolour character's bit reads as 2 ($D023 when MCM rises) or its
   pair as a hires value (MCM falls); a rising MCM restarts the pairs at 7. HMOS chips fetch with the
   previous cycle's $D011 and the current $D018 (VICE `vicii_fetch_graphics`; fetchsplit).
+- **The invalid modes' black** (ECM with BMM or MCM) has stages of its own, apart from the colour stage that
+  picks the colour, one for pixels whose colour comes from a colour register ($D021-$D024) and one for
+  colour RAM and screen-memory colours; outside the black an invalid mode decodes as ECM. The stages are a
+  per-chip table (`vic2.c` vic2Stages, `c64SetVicStage`, 0-7 a group pixel, 8 after it, 9-15 a pixel of the
+  next group). The colour, fetch and pairs stages are VICE's; the black was **measured** (2026-11-30), not
+  taken from VICE, which draws it with the colour stage: a sweep (`.local/c64-wip/sweep/`) scored every stage
+  against all mode-split references of one chip (videomode*, modesplit, vicii_reg_timing; the PAL ones
+  checked on real machines in Dec 2025), rejecting any change that lost a pass. On the 6569 the black ends at
+  pixel 5 when BMM falls (both colour kinds) and at 5 for register colours when MCM falls; on the 8565 the
+  register colours' black lasts to pixel 1 of the next group when BMM falls. The NTSC chips keep VICE's
+  stages: the 6569's values make their modesplit worse, and their other references were not checked on
+  hardware. Klive draws these entries unlike x64sc on purpose (the VICE testprogs section).
 - **The glue logic** between CIA2's PA0-PA1 and the VIC's bank (VICE `c64gluelogic.c`, read for facts only,
   D1): the breadbin's discrete logic follows the port at once; the C64C's custom IC (252535-01) switches
   between banks 1 and 2 through bank 3 for a cycle, and a DDR write that lowers the bank number (other than
@@ -169,7 +181,7 @@ report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pi
 
 | 2026-11-29 | entries | pass | fail | no reference | skipped (interactive, analyzer, images) |
 |---|---|---|---|---|---|
-| Klive | 361 | 248 | 41 | 27 | 45 |
+| Klive | 361 | 250 | 39 | 27 | 45 |
 | x64sc r45942 (the target) | 361 | 243 | 45 errors | 27 | |
 
 | `CIA/`, 2026-11-30 | entries | pass | fail | skipped |
@@ -196,9 +208,12 @@ the plain reference), `vicii-new` the 8565/8562 (compared with `<program>-8565.p
 alignment follows the reference's size (272 lines PAL, 247 NTSC), not its palette: some NTSC references use
 the PAL palette, and aligning them as PAL put 42 correct NTSC pictures 12 lines off.
 
-**Every entry x64sc passes passes here too**; Klive also passes 5 that x64sc fails (fetchsplit,
-rmwtest_ntsc, bug2135 and two spritesplit entries on the 8565). videomode-z_ntsc on the 8562 fails on
-both, by the same 21 pixels (x64sc 3.9 run locally, 2026-11-30). The count
+**Every entry x64sc passes passes here too**; Klive also passes 7 that x64sc fails (fetchsplit,
+rmwtest_ntsc, bug2135, two spritesplit entries on the 8565, and vicii_reg_timing-a5/-ff on the 6569). Of the
+entries both fail, x64sc 3.9 (run locally, `.local/c64-wip/x64cmp.ts`, 2026-11-30) draws all but five as
+Klive does, pixel for pixel; the five are where the invalid modes' black was measured (above): modesplit on
+the 6569 (300 pixels off the reference, x64sc 348) and the 8565 (100, x64sc 124), videomode1 and
+videomode-z on the 6569 (1, x64sc 2) and videomode-w on the 6569 (80, x64sc 79). The count
 went from 129 to 141 with the CIA's run/stop pipeline (above all the three-cycle pause of a force load
 into a running timer), to 183 with the reference alignment (the NTSC builds that looked 2-3 cycles early
 were compared 12 lines off), to 205 with the VIC-II fixes of the sprite display check, the vertical border
@@ -213,7 +228,8 @@ at the end of cycle 55 (spritecrunch2-25..29), and to 227 with the bottom border
 (lp-trigger/test2new, split-tests/lightpen), and to 237 with the graphics sequencer's mode stages from VICE's
 draw cycle (videomode on the 8565), and to 244 with the sprites' pixel register and MxMC update from VICE's
 (spritesplit), and to 246 with the 6569's g-access holding BMM a cycle and its "fetch magic" (videomode2,
-videomode-z_ntsc), and to 248 with a load of 0 after the last g-access (vicii_reg_timing). VICE 3.9 is
+videomode-z_ntsc), and to 248 with a load of 0 after the last g-access (vicii_reg_timing), and to 250 with the invalid modes'
+black measured on the 6569 (vicii_reg_timing-a5/-ff). VICE 3.9 is
 installed on the author's Mac as the oracle (C64.md §9). Its SDL2 build crashes about 2.5 emulated seconds
 in when its log does not go to a terminal (strlen(NULL) in the logger), so it runs under `script`, which
 gives it one, with `SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software`, `-autostartprgmode 1` and without

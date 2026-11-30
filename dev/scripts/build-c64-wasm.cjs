@@ -61,6 +61,8 @@ const EXPORTS = [
   "c64SetLightPen",
   "c64SetCiaModel",
   "c64SetGlueLogic",
+  "c64SetVicStage",
+  "c64GetVicStage",
   "c64SetDebugCart",
   "c64GetDebugExit",
   "c64RunUntilExit",

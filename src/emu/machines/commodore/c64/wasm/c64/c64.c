@@ -285,6 +285,15 @@ void c64SetCiaModel(uint32_t newModel) {
    picks it from the chip (the 8565/8562 come with the custom IC) */
 void c64SetGlueLogic(uint32_t custom) { c64GlueCustom = (uint8_t)(custom != 0); }
 
+/* The graphics sequencer's mode stages (`vic2.c`, vic2Stages): the group pixel (0-8) at which a rising or
+   falling MCM/ECM/BMM reaches a stage, per chip (`c64Init`'s ids); for measuring them against the testprogs */
+void c64SetVicStage(uint32_t chip, uint32_t index, uint32_t pixel) {
+  if (chip < 7u && index < VIC2_ST_COUNT && pixel <= (index >= VIC2_ST_XE_R ? 15u : 8u)) vic2Stages[chip][index] = (uint8_t)pixel;
+}
+uint32_t c64GetVicStage(uint32_t chip, uint32_t index) {
+  return chip < 7u && index < VIC2_ST_COUNT ? vic2Stages[chip][index] : 0u;
+}
+
 /* The light pen pressed (1) or lifted */
 void c64SetLightPen(uint32_t down) {
   c64LightPenDown = (uint8_t)(down != 0);

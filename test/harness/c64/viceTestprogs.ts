@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import sharp from "sharp";
 
-import { createC64Session, VIC2_CHIPS } from "./session";
+import { type C64Session, createC64Session, VIC2_CHIPS } from "./session";
 
 /*
  * A driver for VICE's testbench programs (`dev/plans/commodore/COMMODORE_PLAN.md` §5, D16), run on the C64
@@ -143,12 +143,15 @@ async function readReference(file: string): Promise<Reference | string> {
   return "the reference uses a palette the comparison does not know";
 }
 
+/** Options for a run: `onSession` sees every new machine before it boots (e.g. to set a model parameter) */
+export type TestprogRunOptions = { onSession?: (c64: C64Session) => void };
+
 /** Runs one entry and judges it against the test list's expectation (`expect:error`) */
-export async function runTestprog(entry: TestprogEntry): Promise<TestprogResult> {
-  let result = await runTestprogProgram(entry, 0);
+export async function runTestprog(entry: TestprogEntry, options: TestprogRunOptions = {}): Promise<TestprogResult> {
+  let result = await runTestprogProgram(entry, 0, options);
   if (entry.options.some(o => o.includes("rerun on failure"))) {
     for (let rerun = 1; rerun <= 3 && result.outcome === "fail"; rerun++) {
-      const again = await runTestprogProgram(entry, rerun * 4001);
+      const again = await runTestprogProgram(entry, rerun * 4001, options);
       result = again.outcome === "pass" ? { ...again, detail: `on rerun ${rerun}` } : again;
     }
   }
@@ -159,7 +162,7 @@ export async function runTestprog(entry: TestprogEntry): Promise<TestprogResult>
 }
 
 /** Runs one entry's program and compares its result */
-async function runTestprogProgram(entry: TestprogEntry, skew: number): Promise<TestprogResult> {
+async function runTestprogProgram(entry: TestprogEntry, skew: number, options: TestprogRunOptions): Promise<TestprogResult> {
   const id = testprogId(entry);
   const skip = unsupported(entry);
   if (skip) return { entry, id, outcome: "skip", detail: skip };
@@ -167,6 +170,7 @@ async function runTestprogProgram(entry: TestprogEntry, skew: number): Promise<T
   if (!existsSync(programFile)) return { entry, id, outcome: "skip", detail: "program missing" };
 
   const c64 = createC64Session(chipFor(entry.options));
+  options.onSession?.(c64);
   c64.bootToBasic({ maxFrames: 400 });
   if (skew) c64.runCycles(skew); // --- a rerun starts later: another power-line phase
   c64.x.c64SetDebugCart(1);
