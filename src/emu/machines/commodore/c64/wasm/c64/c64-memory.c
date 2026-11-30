@@ -88,4 +88,9 @@ static inline uint8_t vic2Fetch(uint16_t address) {
   return c64Ram[base | (address & 0x3FFFu)];
 }
 
+/* Whether a VIC address reads the character ROM (the 6569's fetch magic needs it) */
+static inline uint8_t vic2IsCharRom(uint16_t address) {
+  return (uint8_t)((address & 0x3000u) == 0x1000u && (c64VicBankBase() & 0x4000u) == 0);
+}
+
 static inline uint8_t vic2ColorNibble(uint16_t index) { return (uint8_t)(c64ColorRam[index & 0x3FFu] & 0x0F); }

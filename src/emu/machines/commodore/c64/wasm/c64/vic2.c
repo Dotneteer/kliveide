@@ -346,23 +346,41 @@ static inline void vic2CheckBadline(Vic2 *v) {
   if (v->badline && !v->display) v->displayLate = 1;
 }
 
+/* A g-access address for a $D011 mode (BMM, ECM), $D018 and the c-data */
+static inline uint16_t vic2GAddress(const Vic2 *v, uint8_t d011, uint8_t d018, uint16_t c) {
+  uint16_t address;
+  if (d011 & 0x20) {
+    address = (uint16_t)(((d018 & 0x08) << 10) | (v->vc << 3) | v->rc);
+  } else {
+    address = (uint16_t)(((d018 & 0x0E) << 10) | ((uint8_t)c << 3) | v->rc);
+  }
+  if (d011 & 0x40) address &= 0x39FF;
+  return address;
+}
+
 /* The g-access (VIC-II §3.3) */
 static inline void vic2GAccess(Vic2 *v) {
   /* NMOS chips fetch with the register as just written; HMOS ones with the previous cycle's (VIC-II §3.7 fact 5) */
-  const uint8_t d011 = v->hmos && VIC2_WRITTEN(v, 0x11) ? v->prev[0x11] : v->reg[0x11];
+  const uint8_t delay11 = VIC2_WRITTEN(v, 0x11) ? v->prev[0x11] : v->reg[0x11]; /* the previous cycle's */
+  const uint8_t d011 = v->hmos ? delay11 : v->reg[0x11];
   const uint8_t d018 = v->hmos && VIC2_WRITTEN(v, 0x18) ? v->prev[0x18] : v->reg[0x18];
   const uint8_t ecm = (uint8_t)(d011 & 0x40);
-  const uint8_t bmm = (uint8_t)(d011 & 0x20);
   uint16_t address;
   if (v->display) {
     const uint16_t c = v->matrix[v->vmli];
-    if (bmm) {
-      address = (uint16_t)(((d018 & 0x08) << 10) | (v->vc << 3) | v->rc);
+    if (v->hmos) {
+      address = vic2GAddress(v, d011, d018, c);
     } else {
-      const uint8_t ch = ecm ? (uint8_t)(c & 0x3F) : (uint8_t)c;
-      address = (uint16_t)(((d018 & 0x0E) << 10) | (ch << 3) | v->rc);
+      /* NMOS (VICE vicii-fetch.c, read for facts only, D1): BMM going off still fetches bitmap data for a cycle;
+         a BMM change that turns a RAM fetch into a character-ROM one takes the low byte of the old mode's
+         address and the high bits of the new one's (VICE's "6569 fetch magic") */
+      address = vic2GAddress(v, (uint8_t)(d011 | (delay11 & 0x20)), d018, c);
+      if ((d011 ^ delay11) & 0x20) {
+        const uint16_t from = vic2GAddress(v, delay11, d018, c);
+        const uint16_t to = vic2GAddress(v, d011, d018, c);
+        if (!vic2IsCharRom(from) && vic2IsCharRom(to)) address = (uint16_t)((from & 0xFF) | (to & 0x3F00));
+      }
     }
-    if (ecm) address &= 0x39FF;
     v->cNext = c;
     v->vc = (uint16_t)((v->vc + 1) & 0x3FF);
     v->vmli = (uint8_t)((v->vmli + 1) & 0x3F);

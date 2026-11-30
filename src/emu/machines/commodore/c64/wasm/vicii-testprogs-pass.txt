@@ -241,6 +241,8 @@ VICII/videomode/videomode-w.prg [vicii-pal vicii-new]
 VICII/videomode/videomode-x.prg [vicii-pal vicii-new]
 VICII/videomode/videomode-y.prg [vicii-pal vicii-new]
 VICII/videomode/videomode-z.prg [vicii-pal vicii-new]
+VICII/videomode/videomode-z_ntsc.prg [vicii-ntsc vicii-old]
 VICII/videomode/videomode-z_ntscold.prg [vicii-ntscold]
 VICII/videomode/videomode1.prg [vicii-pal vicii-new]
+VICII/videomode/videomode2.prg [vicii-pal vicii-old]
 VICII/vspbug/vsp_bug.prg
