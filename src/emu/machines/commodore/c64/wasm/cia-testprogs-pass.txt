@@ -8,6 +8,7 @@ CIA/CIA-AcountsB/cmp-b-counts-a-new_ntsc.prg [cia-new vicii-ntsc]
 CIA/CIA-AcountsB/cmp-b-counts-a-old.prg [cia-old vicii-pal]
 CIA/CIA-AcountsB/cmp-b-counts-a-old_ntsc.prg [cia-old vicii-ntsc]
 CIA/cia-timer/cia-timer-newcias.prg [cia-new]
+CIA/cia-timer/cia-timer-oldcias.prg [cia-old]
 CIA/ciavarious/cia1.prg
 CIA/ciavarious/cia10.prg
 CIA/ciavarious/cia11.prg

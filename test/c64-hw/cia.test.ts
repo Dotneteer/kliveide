@@ -153,6 +153,29 @@ describe("CIA1's timers", () => {
     expect(trace(0x11)).toEqual([0, 0, 4, 3, 2, 1, 4, 4, 3, 2, 1, 4]);
   });
 
+  /*
+   * The old 6526's ICR reads around a timer's flag (CIA/cia-timer's dumps): bit 7 also shows an /IRQ asserting
+   * in the read's own cycle, and a read in the cycle after the flag cancels the coming /IRQ. Timer A's
+   * interrupt enabled (CPU I flag set), latch L started, then LDA $DC0D three times, 7 cycles apart.
+   */
+  it("shows and cancels a timer's coming /IRQ in ICR reads on the old 6526", () => {
+    const reads = (latch: number) => {
+      const c64 = createTestRomSession([
+        0x78, 0xa9, 0x81, 0x8d, 0x0d, 0xdc, 0xa9, latch, 0x8d, 0x04, 0xdc, 0xa9, 0x00, 0x8d, 0x05, 0xdc, 0xa9, 0x11,
+        0x8d, 0x0e, 0xdc, 0xad, 0x0d, 0xdc, 0x85, 0x02, 0xad, 0x0d, 0xdc, 0x85, 0x03, 0xad, 0x0d, 0xdc, 0x85, 0x04,
+        0x4c, 0x24, 0xe0
+      ]);
+      c64.x.c64SetCiaModel(0);
+      c64.runTo(0xe024);
+      return [c64.peek(0x02), c64.peek(0x03), c64.peek(0x04)];
+    };
+    expect(reads(6)).toEqual([0x00, 0x81, 0x81]);
+    expect(reads(7)).toEqual([0x00, 0x81, 0x01]); // --- the second read meets the /IRQ asserting
+    expect(reads(8)).toEqual([0x00, 0x01, 0x00]); // --- the second read cancels the coming /IRQ
+    expect(reads(14)).toEqual([0x00, 0x00, 0x81]);
+    expect(reads(15)).toEqual([0x00, 0x00, 0x01]);
+  });
+
   it("asserts /IRQ when an enabled source is flagged, and a read of the ICR releases it", () => {
     // --- Timer A latch 999; LDA #$81; STA $DC0D (enable timer A's interrupt); start it; JMP *
     const program = [
