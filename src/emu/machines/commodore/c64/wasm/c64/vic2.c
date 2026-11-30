@@ -603,6 +603,9 @@ VIC2_INLINE void vic2RenderBody(Vic2 *v, const Vic2Cycle *cy, int p, unsigned fr
       if (v->line == top && (d011 & 0x10)) v->vBorder = 0;
       if (!v->vBorder) v->mainBorder = 0;
     }
+    /* The mode stages act before this pixel's load (VICE: a rising MCM restarts the pairs at pixel 7, and a load
+       there sets them again) */
+    vic2ModeStages(v, g);
     if ((x & 7) == xscroll) {
       /* The data fetched for these 8 pixels: X - 4 .. X + 3 of the fetch cycle's X window (VIC2_PIXEL_DELAY) */
       /* Under the vertical border nothing loads: the sequencer runs empty on the last c-data, so an idle line
@@ -615,7 +618,6 @@ VIC2_INLINE void vic2RenderBody(Vic2 *v, const Vic2Cycle *cy, int p, unsigned fr
         v->mcFlop = 1;
       }
     }
-    vic2ModeStages(v, g);
     const uint8_t mode = vic2StageMode(v);
     uint8_t foreground;
     uint8_t pixel = vic2SequencerPixel(v, g, p, mode, &foreground);
