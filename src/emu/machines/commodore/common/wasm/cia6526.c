@@ -84,6 +84,7 @@ typedef struct Cia6526 {
   uint8_t irqDelay; /* cycles until /IRQ follows a flag (C64 §3.3) */
   uint8_t irqPulse; /* /IRQ was asserted for flags an ICR read had already cleared: released next cycle */
   uint8_t irBit;    /* the 6526A's ICR bit 7, shown with a timer's flag, a cycle ahead of its /IRQ */
+  uint8_t icrRead;  /* an ICR read: 1 in its cycle's tick, 2 in the next (the old 6526's timer B bug) */
 
   /* --- The model (C64 §3.3): 0 = the old 6526, 1 = the new 6526A; kept over a reset */
   uint8_t newModel;
@@ -145,6 +146,9 @@ static inline uint8_t cia6526DrivenA(const Cia6526 *c) { return (uint8_t)(c->pra
  * the old 6526 in the next (C64 §3.3; the testprogs' timerbasics read $01 in that cycle)
  */
 static inline void cia6526Raise(Cia6526 *c, uint8_t flag) {
+  /* (timer B counting timer A: the bug's cycle follows timer A's underflow, which reaches timer B a cycle
+     later above latch 1, see cia6526Tick; ciavarious/cia8) */
+  if (!c->newModel && flag == CIA_ICR_TB && c->icrRead == (c->a.latch > 1 ? 1u : 2u)) return;
   c->icr |= flag;
   if (!(flag & c->mask)) return;
   if (c->newModel) c->irq = 1;
@@ -160,6 +164,9 @@ static inline void cia6526Raise(Cia6526 *c, uint8_t flag) {
  * waits makes no pulse (CIA-AcountsB: timer A's flags every 5 cycles beside timer B's NMI)
  */
 static inline void cia6526RaiseTimer(Cia6526 *c, uint8_t flag) {
+  /* The old 6526's timer B bug: an ICR read in the cycle timer B's flag is raised loses that flag (and its
+     /IRQ); timer A's is kept, and the 6526A has no such loss (ciavarious/cia3, cia3a, against cia3new) */
+  if (!c->newModel && flag == CIA_ICR_TB && c->icrRead == 1) return;
   c->icr |= flag;
   if (!(flag & c->mask)) return;
   c->irqDelay = (uint8_t)(c->newModel ? 1u : 2u);
@@ -413,6 +420,7 @@ static inline void cia6526Tick(Cia6526 *c) {
   ciaTimerOutputs(&c->b, tb, source == 0);
   if (tb & CIA_TICK_RELOAD) cia6526RaiseTimer(c, CIA_ICR_TB);
   if (tb & CIA_TICK_FLAG) cia6526Raise(c, CIA_ICR_TB);
+  if (c->icrRead && c->icrRead < 3) c->icrRead++;
 }
 
 static uint8_t cia6526Read(Cia6526 *c, uint8_t reg) {
@@ -444,6 +452,7 @@ static uint8_t cia6526Read(Cia6526 *c, uint8_t reg) {
       c->irBit = 0;
       c->icr = 0;
       c->irq = 0;
+      c->icrRead = 1;
       return v;
     }
     case 0xE: return c->a.cr;

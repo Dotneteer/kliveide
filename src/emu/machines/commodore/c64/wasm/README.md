@@ -103,7 +103,8 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   The frame buffer holds one colour index per pixel for every cycle of every line (504 x 312 on PAL); the
   host crops the TV window and maps the palette.
 - **CIA**: ports with DDRs, both timers (phi2, TA underflows; CNT never edges), one-shot, force load, the
-  ICR (only an enabled flag schedules /IRQ, so a masked flag raised while an enabled one waits for its delay
+  ICR (the old 6526's timer B bug: an ICR read in the cycle timer B's flag rises loses it, ciavarious/cia3,
+  cia3a; only an enabled flag schedules /IRQ, so a masked flag raised while an enabled one waits for its delay
   makes no extra NMI pulse), timer B counting timer A's underflows (a cycle after each, and at 0 showing its
   latch already in that cycle; in the underflow's own cycle when timer A's latch is 1; a start that
   force-loads takes its extra cycle above latch 0 in this mode: CIA-AcountsB's dumps of both models,
@@ -164,7 +165,7 @@ report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pi
 
 | `CIA/`, 2026-11-30 | entries | pass | fail | skipped |
 |---|---|---|---|---|
-| Klive | 192 | 143 + 24 expected errors (`cia-testprogs-pass.txt`) | 21 | 4 |
+| Klive | 192 | 145 + 24 expected errors (`cia-testprogs-pass.txt`) | 19 | 4 |
 | x64sc r45942 | 192 | 142, the expected errors included | | |
 
 The CIA tests run on the model their `cia-old`/`cia-new` option names (the old without one). The test list
@@ -172,7 +173,8 @@ marks 24 of them `expect:error` (cia-sdr-icr's 4485 variants, written for the ol
 only): they fail as on x64sc, which its results count as ok, and the driver reports them as "xfail". irqdelay,
 timerbasics and cia-sdr-icr's single tests and latch sweeps pass whole (the irqdelay folder also needed a
 6502 fix: an NMI edge in a same-page taken branch's last cycle was shifted out and lost: dd0drw). Open
-there (21 failures): ciavarious (Andre Fachat's timer and flag tests, 8), 7 more of shiftregister
+there (19 failures): ciavarious (Andre Fachat's timer and flag tests, 6; cia8's timer B flag, counting
+timer A above latch 1, shows a read early on the real chip), 7 more of shiftregister
 (cia-sdr-icr's test2 variant, which reads the ICR after the stop that also turns the register to input: its
 first sample after each latch change differs; cia-sdr-load; cia-icr-test2), reload0, dd0dtest, cia-timer, and TOD's hzsync6, which VICE marks not 100%
 stable (7 failed passes where 5 are allowed, the phase of the power line against the frames deciding).

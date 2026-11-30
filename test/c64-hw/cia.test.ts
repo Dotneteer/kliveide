@@ -111,6 +111,25 @@ describe("CIA1's timers", () => {
     expect(pb6(1, 0x13)).toBe("000101010101010101010101010101");
   });
 
+  /*
+   * The old 6526's timer B bug: an ICR read in the cycle timer B's flag rises loses the flag. Timer B latch 9
+   * started (force load), then LDA $DC0D three times, 7 cycles apart: the second read meets the flag's cycle.
+   * The 6526A shows the flag in the third read (ciavarious/cia3, cia3a against cia3new).
+   */
+  it("loses timer B's flag to an ICR read in its cycle on the old 6526 only", () => {
+    const reads = (model: number) => {
+      const c64 = createTestRomSession([
+        0xa9, 0x09, 0x8d, 0x06, 0xdc, 0xa9, 0x00, 0x8d, 0x07, 0xdc, 0xa9, 0x11, 0x8d, 0x0f, 0xdc, 0xad, 0x0d, 0xdc,
+        0x85, 0x02, 0xad, 0x0d, 0xdc, 0x85, 0x03, 0xad, 0x0d, 0xdc, 0x85, 0x04, 0x4c, 0x1e, 0xe0
+      ]);
+      c64.x.c64SetCiaModel(model);
+      c64.runTo(0xe01e);
+      return [c64.peek(0x02), c64.peek(0x03), c64.peek(0x04)];
+    };
+    expect(reads(0)).toEqual([0, 0, 0]);
+    expect(reads(1)).toEqual([0, 0, 2]);
+  });
+
   it("asserts /IRQ when an enabled source is flagged, and a read of the ICR releases it", () => {
     // --- Timer A latch 999; LDA #$81; STA $DC0D (enable timer A's interrupt); start it; JMP *
     const program = [

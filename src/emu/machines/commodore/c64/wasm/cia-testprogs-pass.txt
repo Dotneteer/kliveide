@@ -16,6 +16,8 @@ CIA/ciavarious/cia13.prg
 CIA/ciavarious/cia14.prg
 CIA/ciavarious/cia15.prg
 CIA/ciavarious/cia2.prg
+CIA/ciavarious/cia3.prg [cia-old]
+CIA/ciavarious/cia3a.prg [cia-old]
 CIA/ciavarious/cia3anew.prg [cia-new]
 CIA/ciavarious/cia3new.prg [cia-new]
 CIA/ciavarious/cia5.prg
