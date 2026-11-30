@@ -41,6 +41,8 @@ CIA/irqdelay/irqdelay2-new.prg [cia-new]
 CIA/irqdelay/irqdelay2.prg [cia-old]
 CIA/mirrors/ciamirrors.prg
 CIA/pb6pb7/main.prg
+CIA/reload0/reload0a.prg
+CIA/reload0/reload0b.prg
 CIA/shiftregister/cia-icr-test-continues-new.prg [cia-new]
 CIA/shiftregister/cia-icr-test-continues-old.prg [cia-old]
 CIA/shiftregister/cia-icr-test-oneshot-new.prg [cia-new]

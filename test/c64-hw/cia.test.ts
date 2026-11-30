@@ -130,6 +130,29 @@ describe("CIA1's timers", () => {
     expect(reads(1)).toEqual([0, 0, 2]);
   });
 
+  /*
+   * Timer A force-loaded with 0 while stopped, then latch 4 written and the timer started (CRA $01, or $11 with
+   * a force load): from 0 it reloads and underflows in its first count, and the force load waits for that
+   * (CIA/reload0). Timer A per cycle from the JMP after the start.
+   */
+  it("underflows at once when started at 0", () => {
+    const trace = (cra: number) => {
+      const c64 = createTestRomSession([
+        0xa9, 0x00, 0x8d, 0x04, 0xdc, 0x8d, 0x05, 0xdc, 0xa9, 0x10, 0x8d, 0x0e, 0xdc, 0xa9, 0x04, 0x8d, 0x04, 0xdc,
+        0xa9, cra, 0x8d, 0x0e, 0xdc, 0x4c, 0x17, 0xe0
+      ]);
+      c64.runTo(0xe017);
+      const values: number[] = [];
+      for (let cycle = 0; cycle < 12; cycle++) {
+        values.push(c64.peek(0xdc04));
+        c64.runCycles(1);
+      }
+      return values;
+    };
+    expect(trace(0x01)).toEqual([0, 0, 4, 3, 2, 1, 4, 4, 3, 2, 1, 4]);
+    expect(trace(0x11)).toEqual([0, 0, 4, 3, 2, 1, 4, 4, 3, 2, 1, 4]);
+  });
+
   it("asserts /IRQ when an enabled source is flagged, and a read of the ICR releases it", () => {
     // --- Timer A latch 999; LDA #$81; STA $DC0D (enable timer A's interrupt); start it; JMP *
     const program = [

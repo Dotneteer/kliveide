@@ -318,6 +318,18 @@ static inline uint8_t ciaTimerTick(CiaTimer *t, uint8_t pulse, uint8_t showsLatc
       if (t->cr & CIA_CR_ONESHOT) t->cr &= (uint8_t)~CIA_CR_START;
       return CIA_TICK_UNDERFLOW;
     }
+    /* A counter of 0 (a force load of latch 0, a stop at 0) reloads and underflows in one count, its flag
+       raised as for the other sources (CIA/reload0) */
+    if (t->counter == 0) {
+      t->counter = t->latch;
+      if (t->cr & CIA_CR_ONESHOT) t->cr &= (uint8_t)~CIA_CR_START;
+      return CIA_TICK_FLAG | CIA_TICK_UNDERFLOW;
+    }
+    /* The last count a stop lets through takes 1 to 0 and stays there; the reload waits for a count (reload0b) */
+    if (t->counter == 1 && stopCount == 1 && !(t->cr & CIA_CR_START)) {
+      t->counter = 0;
+      return 0;
+    }
     if (t->counter <= 1) {
       t->counter = t->latch;
       t->reloaded = 1;
@@ -347,8 +359,10 @@ static inline uint8_t ciaTimerTick(CiaTimer *t, uint8_t pulse, uint8_t showsLatc
  * counting cycle, after any flip there: at latch 0-1 that cycle reloads, and the flip is lost.
  */
 static inline void ciaTimerOutputs(CiaTimer *t, uint8_t tick, uint8_t phi2) {
-  const uint8_t event = (uint8_t)(phi2 && t->latch > 1 ? (tick & CIA_TICK_RELOAD) : (tick & CIA_TICK_UNDERFLOW));
-  const uint8_t flip = (uint8_t)(phi2 ? (tick & CIA_TICK_RELOAD) : (tick & CIA_TICK_UNDERFLOW));
+  /* (a counter of 0 reloads and underflows in one count: CIA_TICK_FLAG with CIA_TICK_UNDERFLOW) */
+  const uint8_t reload = (uint8_t)((tick & CIA_TICK_RELOAD) || (tick & (CIA_TICK_FLAG | CIA_TICK_UNDERFLOW)) == (CIA_TICK_FLAG | CIA_TICK_UNDERFLOW));
+  const uint8_t event = (uint8_t)(phi2 && t->latch > 1 ? reload : (tick & CIA_TICK_UNDERFLOW));
+  const uint8_t flip = (uint8_t)(phi2 ? reload : (tick & CIA_TICK_UNDERFLOW));
   t->pulse = (uint8_t)(event != 0);
   if (flip) t->toggle ^= 1;
   if (t->toggleSet == 2 && !t->delay) t->toggleSet = 1;
@@ -371,7 +385,21 @@ static inline void ciaTimerWriteCr(CiaTimer *t, uint8_t v, uint8_t countsA) {
   }
   if ((v & CIA_CR_START) && !running) t->delay = (uint8_t)(CIA_START_DELAY + ((v & CIA_CR_LOAD) && t->latch > (countsA ? 0u : 1u) ? 1u : 0u));
   if (!(v & CIA_CR_START) && running && !t->delay) t->stopCounts = CIA_STOP_COUNTS;
-  if (v & CIA_CR_LOAD) {
+  /* A start of a timer at 0 underflows from 0 first: a force load then waits for that underflow's reload and
+     adds no start cycle (reload0a; at latch 1 the force load wins, ciavarious/cia10's pulse) */
+  const uint8_t zeroStart = (uint8_t)((v & CIA_CR_START) && !running && t->counter == 0 && !t->reloaded && t->latch > 1);
+  if (zeroStart && (v & CIA_CR_LOAD)) t->delay = CIA_START_DELAY;
+  /* A one-shot force load into a running timer whose underflow is due within the load's pause (at 2, or at 1
+     about to reload) lets that underflow end the one-shot run: stopped, showing the latch (reload0a, reload0b;
+     fitted) */
+  if (running && (v & CIA_CR_START) && (v & CIA_CR_LOAD) && (v & CIA_CR_ONESHOT) && !t->delay &&
+      ((t->counter <= 1 && !t->reloaded) || t->counter == 2)) {
+    t->counter = t->latch;
+    t->reloaded = 0;
+    t->cr = (uint8_t)(v & (uint8_t)~(CIA_CR_LOAD | CIA_CR_START));
+    return;
+  }
+  if ((v & CIA_CR_LOAD) && !zeroStart) {
     t->counter = t->latch;
     if (t->reloaded && !running) t->underflowOnCount = 1;
     t->reloaded = 0;
