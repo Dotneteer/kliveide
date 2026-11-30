@@ -75,9 +75,14 @@ describe("Register writes in the pixel pipeline (VIC-II §3.7)", () => {
     expect(group(c64)).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, b, b, b, b, b, b]);
   });
 
-  it("takes the whole $D011 at group pixel 0 on HMOS chips", () => {
-    const c64 = storeSession(0xd011, 0x5b, VIC2_CHIPS["8565"], [[0xd016, 0xd8]]).storeIn(100, 30).runCycles(1);
-    expect(group(c64)).toEqual([b, b, b, b, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  /* (HMOS chips take the whole $D011 after the write's group, from the next group's pixel 0: VICE
+     vicii-draw-cycle.c; the testprogs' videomode on the 8565) */
+  it("takes the whole $D011 from the next group on HMOS chips", () => {
+    const c64 = storeSession(0xd011, 0x5b, VIC2_CHIPS["8565"], [[0xd016, 0xd8]]).storeIn(100, 30).runCycles(2);
+    // --- The write's group is cycle 30's pixels 4-7 and cycle 31's 0-3; the next starts at cycle 31's pixel 4
+    expect([...c64.cyclePixels(100, 31), ...c64.cyclePixels(100, 32)]).toEqual([
+      b, b, b, b, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    ]);
   });
 });
 

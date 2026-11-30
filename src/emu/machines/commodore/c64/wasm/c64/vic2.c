@@ -138,8 +138,11 @@ typedef struct Vic2 {
   uint8_t gNextValid;       /* gNext comes from a g-access */
   uint8_t shift;
   uint16_t shiftC;
-  uint8_t mcFlop;     /* which pixel of a multicolour pair */
-  uint8_t mcBits;     /* the current multicolour pair */
+  uint8_t mcFlop;     /* 1: the next pixel fetches a multicolour pair (set by a load) */
+  uint8_t mcBits;     /* the pixel register: the current pixel's 2 bits (VICE `gbuf_pixel_reg`) */
+  uint8_t modeEB;     /* ECM/BMM as the colour and fetch stages see them (VICE `vmode11_pipe`) */
+  uint8_t modeMc;     /* MCM as the colour stage sees it, from group pixel 4 (VICE `vmode16_pipe`) */
+  uint8_t modeMcFetch; /* MCM as the fetch sees it, from group pixel 7 (VICE `vmode16_pipe2`) */
 
   /* --- The border unit (VIC-II §3.5) */
   uint8_t mainBorder;
@@ -247,22 +250,6 @@ VIC2_INLINE uint8_t vic2Colour(const Vic2 *v, uint8_t reg, unsigned k, int p) {
   return (uint8_t)(v->reg[reg] & 0x0F);
 }
 
-/*
- * The mode (ECM BMM MCM) at pixel `k` (VIC-II §3.7 facts 3-4): on NMOS chips a $D011 mode bit going 1
- * takes effect at pixel 4 and one going 0 at pixel 6, so both combine at pixels 4-5; HMOS chips take the
- * new $D011 from pixel 0. MCM changes at pixel 4 on both.
- */
-static inline uint8_t vic2ModeAt(const Vic2 *v, unsigned k) {
-  uint8_t d011 = v->reg[0x11];
-  uint8_t d016 = v->reg[0x16];
-  if (VIC2_WRITTEN(v, 0x11) && !v->hmos) {
-    const uint8_t old = v->prev[0x11];
-    d011 = k < 4 ? old : k < 6 ? (uint8_t)(old | d011) : d011;
-  }
-  if (VIC2_WRITTEN(v, 0x16) && k < 4) d016 = v->prev[0x16];
-  return (uint8_t)(((d011 & 0x60) >> 4) | ((d016 & 0x10) >> 4));
-}
-
 /* A register the sprite sequencers latch at group pixel `at` */
 VIC2_INLINE uint8_t vic2SpriteLatchAt(const Vic2 *v, uint8_t reg, unsigned k, int p, unsigned at) {
   return p && k < at && VIC2_WRITTEN(v, reg) ? v->prev[reg] : v->reg[reg];
@@ -278,49 +265,77 @@ VIC2_INLINE uint8_t vic2SpriteLatch(const Vic2 *v, uint8_t reg, unsigned k, int 
  * (VIC-II §4.3: a set bit in the hires modes, %10 and %11 in the multicolour ones), which sprite priority
  * and the sprite-background collision read
  */
+/*
+ * The graphics sequencer's pixel (VICE `src/viciisc/vicii-draw-cycle.c`, read for facts only, D1): the byte
+ * shifts one bit a pixel; a multicolour pixel takes the top two bits into the pixel register on every second
+ * pixel (from the load), a hires one the top bit as 3 or 0. The fetch follows MCM from group pixel 7, the
+ * colour from pixel 4: in between, a multicolour character's bit reads as 2 (MCM rising: $D023) or its pair
+ * as a hires mode's value (MCM falling). The colour comes from ECM/BMM/MCM and the pixel value; the
+ * foreground (sprite priority, collisions) is the pixel's bit 1.
+ */
 VIC2_INLINE uint8_t vic2SequencerPixel(Vic2 *v, unsigned k, int p, uint8_t mode, uint8_t *foreground) {
+  (void)mode;
   const uint16_t c = v->shiftC;
   const uint8_t colour = (uint8_t)((c >> 8) & 0x0F);
-  const uint8_t multicolour = (mode == 3) || ((mode & 1) && (colour & 0x08));
-  uint8_t bits;
-  if (multicolour) {
-    if (v->mcFlop == 0) {
-      v->mcBits = (uint8_t)(v->shift >> 6);
-      v->shift = (uint8_t)(v->shift << 2);
+  const uint8_t ecm = (uint8_t)(v->modeEB & 0x10), bmm = (uint8_t)(v->modeEB & 0x08);
+  const uint8_t pairs = (uint8_t)(bmm || (colour & 0x08));
+  if (v->modeMcFetch) {
+    if (pairs) {
+      if (v->mcFlop) v->mcBits = (uint8_t)(v->shift >> 6);
+    } else {
+      v->mcBits = (v->shift & 0x80) ? 3u : 0u;
     }
-    v->mcFlop ^= 1;
-    bits = v->mcBits;
   } else {
-    bits = (uint8_t)(v->shift >> 7);
-    v->shift = (uint8_t)(v->shift << 1);
-    v->mcFlop ^= 1;
+    v->mcBits = (v->shift & 0x80) ? (pairs ? 2u : 3u) : 0u;
   }
-  *foreground = multicolour ? (uint8_t)(bits >> 1) : bits;
-  switch (mode) {
-    case 0: /* standard text */
-      return bits ? colour : vic2Colour(v, 0x21, k, p);
-    case 1: /* multicolour text */
-      if (!multicolour) return bits ? (uint8_t)(colour & 0x07) : vic2Colour(v, 0x21, k, p);
-      switch (bits) {
-        case 0: return vic2Colour(v, 0x21, k, p);
-        case 1: return vic2Colour(v, 0x22, k, p);
-        case 2: return vic2Colour(v, 0x23, k, p);
-        default: return (uint8_t)(colour & 0x07);
-      }
-    case 2: /* standard bitmap */
-      return bits ? (uint8_t)((c >> 4) & 0x0F) : (uint8_t)(c & 0x0F);
-    case 3: /* multicolour bitmap */
-      switch (bits) {
+  const uint8_t px = v->mcBits;
+  v->shift = (uint8_t)(v->shift << 1);
+  v->mcFlop ^= 1;
+  *foreground = (uint8_t)((px >> 1) & 1);
+  if (ecm) {
+    if (bmm || v->modeMc) return 0; /* the invalid modes: black (VIC-II §3.3) */
+    return px < 2 ? vic2Colour(v, (uint8_t)(0x21 + ((c >> 6) & 3)), k, p) : colour;
+  }
+  if (bmm) {
+    if (v->modeMc) {
+      switch (px) {
         case 0: return vic2Colour(v, 0x21, k, p);
         case 1: return (uint8_t)((c >> 4) & 0x0F);
         case 2: return (uint8_t)(c & 0x0F);
         default: return colour;
       }
-    case 4: /* ECM text */
-      return bits ? colour : vic2Colour(v, (uint8_t)(0x21 + ((c >> 6) & 3)), k, p);
-    default: /* the invalid modes: black (VIC-II §3.3) */
-      return 0;
+    }
+    return px < 2 ? (uint8_t)(c & 0x0F) : (uint8_t)((c >> 4) & 0x0F);
   }
+  if (v->modeMc) {
+    switch (px) {
+      case 0: return vic2Colour(v, 0x21, k, p);
+      case 1: return vic2Colour(v, 0x22, k, p);
+      case 2: return vic2Colour(v, 0x23, k, p);
+      default: return (uint8_t)(colour & 0x07);
+    }
+  }
+  return px < 2 ? vic2Colour(v, 0x21, k, p) : colour;
+}
+
+/* The mode stages at group pixel g (VICE `draw_graphics8`), before that pixel: MCM reaches the colour stage at
+   4 and the fetch at 7 (where a rising MCM restarts the pairs); NMOS chips take a rising ECM/BMM bit at 4 and a
+   falling one at 6, HMOS chips the whole value after pixel 7 */
+VIC2_INLINE void vic2ModeStages(Vic2 *v, unsigned g) {
+  if (g == 4) {
+    v->modeMc = (uint8_t)((v->reg[0x16] & 0x10) != 0);
+    if (!v->hmos) v->modeEB |= (uint8_t)((v->reg[0x11] & 0x60) >> 2);
+  } else if (g == 6) {
+    if (!v->hmos) v->modeEB &= (uint8_t)((v->reg[0x11] & 0x60) >> 2);
+  } else if (g == 7) {
+    if (v->modeMc && !v->modeMcFetch) v->mcFlop = 0;
+    v->modeMcFetch = v->modeMc;
+  }
+}
+
+/* The mode as one number (ECM 4, BMM 2, MCM 1) for the zero-bits pixel */
+VIC2_INLINE uint8_t vic2StageMode(const Vic2 *v) {
+  return (uint8_t)(((v->modeEB & 0x10) ? 4u : 0u) | ((v->modeEB & 0x08) ? 2u : 0u) | (v->modeMc ? 1u : 0u));
 }
 
 /* The badline condition (VIC-II §2.6), evaluated at the start of every cycle */
@@ -518,7 +533,6 @@ VIC2_INLINE uint8_t vic2SpritePixel(Vic2 *v, uint16_t x, unsigned k, int p, uint
 
 /* Eight pixels: the border unit's X comparators, the sequencer, the colour (VIC-II §3.5) */
 VIC2_INLINE void vic2RenderBody(Vic2 *v, const Vic2Cycle *cy, int p, unsigned from) {
-  const uint8_t steadyMode = vic2ModeAt(v, 7);
   uint8_t *out = v->pixels + (uint32_t)v->row * (uint32_t)(v->cyclesPerLine * 8u) + (uint32_t)(v->phiCycle - 1u) * 8u;
   for (unsigned k = from; k < from + 4u; k++) {
     /* The pixel's place in the group after a register write: pixels 4-7 of the writing cycle, 0-3 of the next */
@@ -548,15 +562,11 @@ VIC2_INLINE void vic2RenderBody(Vic2 *v, const Vic2Cycle *cy, int p, unsigned fr
         v->shiftC = k < 4 ? v->cOld : v->cMid;
         if (k < 4) v->oldUsed = 1;
         else v->midUsed = 1;
-        v->mcFlop = 0;
+        v->mcFlop = 1;
       }
     }
-    uint8_t mode = steadyMode;
-    if (p) {
-      /* The cycle after a write: the pipeline's apply points */
-      mode = vic2ModeAt(v, g);
-      if (g == 4 && VIC2_WRITTEN(v, 0x16) && (v->reg[0x16] & ~v->prev[0x16] & 0x10)) v->mcFlop = 0; /* MCM rises */
-    }
+    vic2ModeStages(v, g);
+    const uint8_t mode = vic2StageMode(v);
     uint8_t foreground;
     uint8_t pixel = vic2SequencerPixel(v, g, p, mode, &foreground);
     if (v->vBorder) {
@@ -568,6 +578,7 @@ VIC2_INLINE void vic2RenderBody(Vic2 *v, const Vic2Cycle *cy, int p, unsigned fr
     }
     if (v->spriteActive) pixel = vic2SpritePixel(v, x, g, p, pixel, foreground);
     out[k] = v->mainBorder ? vic2Colour(v, 0x20, g, p) : pixel;
+    if (g == 7 && v->hmos) v->modeEB = (uint8_t)((v->reg[0x11] & 0x60) >> 2);
   }
 }
 
