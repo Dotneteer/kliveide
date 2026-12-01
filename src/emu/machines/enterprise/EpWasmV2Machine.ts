@@ -63,7 +63,7 @@ import {
   JOY_RIGHT,
   JOY_UP,
   type JoystickConnector
-} from "@emu/machines/zxNext/IZxNextHostInputMachine";
+} from "@emu/machines/IHostInputMachine";
 import type { AudioSample } from "@emu/abstractions/IAudioDevice";
 import {
   AUDIO_SAMPLE_RATE,

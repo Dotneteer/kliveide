@@ -2,7 +2,7 @@ import { romCrc32 } from "@common/roms/romIdentity";
 import type { MachineConfigSet, MachineModel } from "@common/machines/info-types";
 import type { CodeInjectionFlow } from "@emu/abstractions/CodeInjectionFlow";
 import type { Sp48WasmV2LoaderOptions, Sp48WasmV2Runtime } from "../zxSpectrum48/wasm/Sp48WasmV2Loader";
-import type { JoystickConnector } from "../zxNext/IZxNextHostInputMachine";
+import type { JoystickConnector } from "../IHostInputMachine";
 import type { SpectrumSnapshot } from "@common/spectrum/snapshot/spectrumSnapshot";
 import type { ISpectrumPsgDevice } from "../zxSpectrum/ISpectrumPsgDevice";
 

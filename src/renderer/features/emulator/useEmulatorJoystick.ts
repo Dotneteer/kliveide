@@ -2,7 +2,7 @@ import { MutableRefObject, useCallback, useEffect, useMemo, useRef } from "react
 
 import { MachineControllerState } from "@abstractions/MachineControllerState";
 import type { IMachineController } from "@renderer/abstractions/IMachineController";
-import type { IZxNextHostInputMachine } from "@emu/machines/zxNext/IZxNextHostInputMachine";
+import type { IHostJoystickMachine } from "@emu/machines/IHostInputMachine";
 import {
   JOYSTICK_SIDES,
   keyBindingsFor,
@@ -60,10 +60,10 @@ export function useEmulatorJoystick(
   const keyMapsRef = useRef(keyMaps);
   keyMapsRef.current = keyMaps;
 
-  const machine = useCallback((): IZxNextHostInputMachine | undefined => {
-    const current = controllerRef.current?.machine as Partial<IZxNextHostInputMachine> | undefined;
+  const machine = useCallback((): IHostJoystickMachine | undefined => {
+    const current = controllerRef.current?.machine as Partial<IHostJoystickMachine> | undefined;
     return typeof current?.setJoystickState === "function"
-      ? (current as IZxNextHostInputMachine)
+      ? (current as IHostJoystickMachine)
       : undefined;
   }, [controllerRef]);
 

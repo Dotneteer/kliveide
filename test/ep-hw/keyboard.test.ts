@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { EpKeyCode } from "@emu/machines/enterprise/EpKeyCode";
 import { epKeyMappings } from "@emu/machines/enterprise/EpKeyMappings";
 import { canTypeOnEnterprise } from "@emu/machines/enterprise/EpTyper";
-import { JOY_B, JOY_UP } from "@emu/machines/zxNext/IZxNextHostInputMachine";
+import { JOY_B, JOY_UP } from "@emu/machines/IHostInputMachine";
 import { createEpSession } from "../harness/enterprise";
 
 /*

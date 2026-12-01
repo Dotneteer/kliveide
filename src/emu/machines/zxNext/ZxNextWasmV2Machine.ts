@@ -29,10 +29,8 @@ import {
   type UlaState
 } from "@common/messaging/EmuApi";
 import { nextRasterPosition, type IZxNextIdeMachine } from "./IZxNextIdeMachine";
-import type {
-  IZxNextHostInputMachine,
-  JoystickConnector
-} from "./IZxNextHostInputMachine";
+import type { IZxNextHostInputMachine } from "./IZxNextHostInputMachine";
+import type { JoystickConnector } from "../IHostInputMachine";
 import { nextRegSetOf } from "./nextRegSets";
 import {
   copyRingRecords,
