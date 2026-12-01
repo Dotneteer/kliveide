@@ -206,7 +206,7 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   at its clock, so its harmonics fold there (the nearest images about -50 dB each), as on the chip. With no host
   rate set (headless runs) the analog path is skipped; skipping it while the app is muted waits for a host signal
   that keeps recordings (the speed work).
-  **Against the oracle** (D-A3; `npx tsx --tsconfig build/tsconfig.node.json dev/scripts/sid/sid-oracle.ts`, local
+  **Against the oracle** (D-A3; `npx tsx --tsconfig build/tsconfig.node.json dev/scripts/sid/sid-oracle.ts [6581|8580] [A|B]`, local
   only, `X64SC=` an installed x64sc 3.9, about a minute): Klive's own register programs recorded by x64sc
   (`-sounddev wav`) and measured as Klive's output, levels relative to each chip's open sawtooth (Klive's output is
   1.74x x64sc's on the 6581, 2.30x on the 8580: a gain). Pinned tolerances (C64.md §6.4) and the 2026-12-01

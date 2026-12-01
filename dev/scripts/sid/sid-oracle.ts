@@ -14,10 +14,16 @@ import { assemblePrg, startPrg } from "../../../test/harness/c64/demoEffects";
  * - level: the RMS. The two differ by a gain (Klive's output is about twice x64sc's), so levels are compared as
  *   ratios to the chip's open sawtooth ("tone") on each side.
  * - brightness: the spectral centroid (Hann window, 4096 samples, 0-22 kHz), compared as Klive / x64sc.
+ * - distortion (cases with a fundamental `f0`): the 2nd and 3rd harmonics against the fundamental, in dB
+ *   (a Blackman-Harris window, one DFT bin at each). A triangle has no even harmonics: its H2 is made by the path.
  *
- * Usage: npx tsx --tsconfig build/tsconfig.node.json dev/scripts/sid/sid-oracle.ts [6581|8580]
+ * Stage A's cases are checked against the tolerances; stage B's (`SID_STAGE_B.md` B1: the 6581's non-linear
+ * filter) are measured and reported, the target table, until B5 pins them. The results go to
+ * `.local/sid-oracle/results-<chip>.json`.
+ *
+ * Usage: npx tsx --tsconfig build/tsconfig.node.json dev/scripts/sid/sid-oracle.ts [6581|8580] [A|B]
  *   X64SC=<path to x64sc> (default `.local/vice-plain/bin/x64sc`); output in `.local/sid-oracle/`.
- *   Takes about a minute per chip (x64sc runs each program to its exit at full speed).
+ *   Takes about a minute per chip and stage (x64sc runs each program to its exit at full speed).
  */
 
 const ROOT = join(__dirname, "../../..");
@@ -42,6 +48,10 @@ type Case = {
   body: string;
   frames: number;
   check: "tone" | "brightness" | "level" | "report";
+  /* the stage whose case it is; stage B's are reported, not checked */
+  stage?: "A" | "B";
+  /* the fundamental in Hz, for the distortion measures */
+  f0?: number;
 };
 
 const store = (pairs: [number, number][]) => pairs.map(([v, r]) => `  lda #$${v.toString(16)}\n  sta $d4${r.toString(16).padStart(2, "0")}`).join("\n");
@@ -75,11 +85,34 @@ DigiLoop:
   cmp #40
   bne DigiLoop`;
 
+/* Stage B's input: a triangle at 440 Hz on `voices` voices (in phase), RES `res`, mode bits `mode` ($10 LP,
+   $20 BP, $40 HP), FC hi `fc`, sustain `sustain` */
+const TRI = (voices: number, res: number, mode: number, fc: number, sustain = 15) => {
+  const regs: [number, number][] = [];
+  for (let v = 0; v < voices; v++) regs.push([0x45, 7 * v], [0x1d, 7 * v + 1], [0x00, 7 * v + 5], [sustain << 4, 7 * v + 6]);
+  regs.push([(res << 4) | ((1 << voices) - 1), 0x17], [mode | 0x0f, 0x18], [0x00, 0x15], [fc, 0x16]);
+  for (let v = 0; v < voices; v++) regs.push([0x11, 7 * v + 4]);
+  return store(regs);
+};
+/* Stage B: the low-passed 220 Hz pulse at FC hi 48 and sustain `sustain` (the cutoff's shift with level) */
+const PULSE_SUSTAIN = (sustain: number) =>
+  store([[0xa3, 0x00], [0x0e, 0x01], [0x00, 0x02], [0x08, 0x03], [sustain << 4, 0x06], [0x81, 0x17], [0x1f, 0x18], [0x00, 0x15], [48, 0x16], [0x41, 0x04]]);
+const F_TRI = (7493 * 985249) / 2 ** 24;
+const F_PULSE = (3747 * 985249) / 2 ** 24;
+
 const CASES: Case[] = [
   { name: "tone", body: TONE, frames: 100, check: "tone" },
   { name: "triangle", body: TRIANGLE, frames: 100, check: "level" },
   ...[16, 48, 96, 160, 224].map((fc) => ({ name: `lowpass-fc${fc}`, body: LOWPASS(fc), frames: 60, check: "brightness" as const })),
-  { name: "digi", body: DIGI, frames: 0, check: "level" }
+  { name: "digi", body: DIGI, frames: 0, check: "level" },
+  // --- Stage B (B1): the input level, resonance, modes, the cutoff's shift with level
+  ...[1, 2, 3].map((v) => ({ name: `tri${v}-lp48`, body: TRI(v, 0, 0x10, 48), frames: 100, check: "report" as const, stage: "B" as const, f0: F_TRI })),
+  ...[1, 3].map((v) => ({ name: `tri${v}-lp16`, body: TRI(v, 0, 0x10, 16), frames: 100, check: "report" as const, stage: "B" as const, f0: F_TRI })),
+  ...[1, 3].map((v) => ({ name: `tri${v}-lp160`, body: TRI(v, 0, 0x10, 160), frames: 100, check: "report" as const, stage: "B" as const, f0: F_TRI })),
+  ...[8, 15].map((r) => ({ name: `tri3-lp48-res${r}`, body: TRI(3, r, 0x10, 48), frames: 100, check: "report" as const, stage: "B" as const, f0: F_TRI })),
+  { name: "tri3-bp48", body: TRI(3, 0, 0x20, 48), frames: 100, check: "report", stage: "B", f0: F_TRI },
+  { name: "tri3-hp48", body: TRI(3, 0, 0x40, 48), frames: 100, check: "report", stage: "B", f0: F_TRI },
+  ...[3, 7, 11].map((s) => ({ name: `pulse-lp48-sus${s}`, body: PULSE_SUSTAIN(s), frames: 60, check: "report" as const, stage: "B" as const, f0: F_PULSE }))
 ];
 
 function source(c: Case): string {
@@ -89,7 +122,22 @@ function source(c: Case): string {
   return `#include "${COMMON}"\n  BasicStub()\n  .org $0810\n  Quiet()\n${c.body}\n${wait}  Exit()\n`;
 }
 
-function measure(x: number[]): { rms: number; centroid: number } {
+type Measures = { rms: number; centroid: number; h2?: number; h3?: number };
+
+/* The amplitude at `hz` (Blackman-Harris window, one DFT bin) */
+function amplitude(y: number[], hz: number): number {
+  let re = 0, im = 0;
+  for (let i = 0; i < y.length; i++) {
+    const t = (2 * Math.PI * i) / (y.length - 1);
+    const w = 0.35875 - 0.48829 * Math.cos(t) + 0.14128 * Math.cos(2 * t) - 0.01168 * Math.cos(3 * t);
+    const a = (2 * Math.PI * hz * i) / RATE;
+    re += w * y[i] * Math.cos(a);
+    im -= w * y[i] * Math.sin(a);
+  }
+  return Math.hypot(re, im);
+}
+
+function measure(x: number[], f0?: number): Measures {
   const tail = x.slice(Math.max(0, x.length - RATE));
   const mean = tail.reduce((a, v) => a + v, 0) / tail.length;
   const y = tail.map((v) => v - mean);
@@ -108,7 +156,13 @@ function measure(x: number[]): { rms: number; centroid: number } {
     num += (m * k * RATE) / N;
     den += m;
   }
-  return { rms, centroid: den ? num / den : 0 };
+  const result: Measures = { rms, centroid: den ? num / den : 0 };
+  if (f0) {
+    const h1 = amplitude(y, f0);
+    result.h2 = 20 * Math.log10(amplitude(y, 2 * f0) / h1);
+    result.h3 = 20 * Math.log10(amplitude(y, 3 * f0) / h1);
+  }
+  return result;
 }
 
 function runKlive(prg: Uint8Array, chip: Chip): number[] {
@@ -150,22 +204,31 @@ function runX64sc(prgFile: string, chip: Chip, stem: string): number[] {
     process.exit(2);
   }
   mkdirSync(OUT, { recursive: true });
-  const chips: Chip[] = process.argv[2] ? [Number(process.argv[2]) as Chip] : [6581, 8580];
+  const chipArg = process.argv.slice(2).find((a) => a === "6581" || a === "8580");
+  const stageArg = process.argv.slice(2).find((a) => a === "A" || a === "B");
+  const chips: Chip[] = chipArg ? [Number(chipArg) as Chip] : [6581, 8580];
+  /* the tone is every level's reference, so it always runs */
+  const cases = CASES.filter((c) => c.name === "tone" || !stageArg || (c.stage ?? "A") === stageArg);
+  const db = (v?: number) => (v === undefined ? "" : v.toFixed(1));
   let failures = 0;
   for (const chip of chips) {
-    const results: Record<string, { klive: ReturnType<typeof measure>; x64sc: ReturnType<typeof measure> }> = {};
-    for (const c of CASES) {
+    const results: Record<string, { klive: Measures; x64sc: Measures }> = {};
+    for (const c of cases) {
       const asm = join(OUT, `${c.name}.k6502.asm`);
       writeFileSync(asm, source(c));
       const { prg } = await assemblePrg(asm);
       const prgFile = join(OUT, `${c.name}.prg`);
       writeFileSync(prgFile, prg);
-      results[c.name] = { klive: measure(runKlive(prg, chip)), x64sc: measure(runX64sc(prgFile, chip, join(OUT, `${c.name}-${chip}`))) };
+      results[c.name] = {
+        klive: measure(runKlive(prg, chip), c.f0),
+        x64sc: measure(runX64sc(prgFile, chip, join(OUT, `${c.name}-${chip}`)), c.f0)
+      };
     }
     const tone = results.tone;
     console.log(`\n${chip}: Klive's level ${(tone.klive.rms / tone.x64sc.rms).toFixed(2)}x x64sc's (the gain; levels below are relative to the tone)`);
-    console.log("case".padEnd(16), "Klive rms/tone".padStart(15), "x64sc rms/tone".padStart(15), "Klive Hz".padStart(9), "x64sc Hz".padStart(9), "  check");
-    for (const c of CASES) {
+    console.log("case".padEnd(18), "Klive rms/tone".padStart(15), "x64sc rms/tone".padStart(15), "Klive Hz".padStart(9), "x64sc Hz".padStart(9),
+      "K H2".padStart(7), "X H2".padStart(7), "K H3".padStart(7), "X H3".padStart(7), "  check");
+    for (const c of cases) {
       const r = results[c.name];
       const kLevel = r.klive.rms / tone.klive.rms, vLevel = r.x64sc.rms / tone.x64sc.rms;
       let verdict = "";
@@ -186,12 +249,16 @@ function runX64sc(prgFile: string, chip: Chip, stem: string): number[] {
           verdict = `level ${(100 * off).toFixed(1)}% (<= ${100 * TOLERANCE.level}%) ${ok ? "ok" : "FAIL"}`;
           if (!ok) failures++;
         }
+      } else if (c.stage === "B") {
+        verdict = `target: level ${(100 * (kLevel / vLevel - 1)).toFixed(0)}%, brightness ${(100 * (r.klive.centroid / r.x64sc.centroid - 1)).toFixed(0)}%`;
       } else {
         verdict = "reference";
       }
-      console.log(c.name.padEnd(16), kLevel.toFixed(3).padStart(15), vLevel.toFixed(3).padStart(15),
-        r.klive.centroid.toFixed(0).padStart(9), r.x64sc.centroid.toFixed(0).padStart(9), " ", verdict);
+      console.log(c.name.padEnd(18), kLevel.toFixed(3).padStart(15), vLevel.toFixed(3).padStart(15),
+        r.klive.centroid.toFixed(0).padStart(9), r.x64sc.centroid.toFixed(0).padStart(9),
+        db(r.klive.h2).padStart(7), db(r.x64sc.h2).padStart(7), db(r.klive.h3).padStart(7), db(r.x64sc.h3).padStart(7), " ", verdict);
     }
+    writeFileSync(join(OUT, `results-${chip}.json`), JSON.stringify(results, null, 2));
   }
   console.log(failures ? `\n${failures} outside the tolerances` : "\nAll within the tolerances");
   process.exit(failures ? 1 : 0);

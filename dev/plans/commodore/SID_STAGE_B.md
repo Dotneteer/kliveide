@@ -7,7 +7,7 @@ x64sc with pinned tolerances. Stage B makes the **6581's** filter behave like th
 self-biased NMOS inverters, linear only for small signals, and its cutoff is set by FETs used as voltage-controlled
 resistors (SID §4.1), so the cutoff moves with the signal, loud signals distort, and the gain differs from a
 linear filter's. The 8580's filter has real op-amps and stays stage A's (SID §4.2). Facts are from
-`dev/research/commodore/SID.md` (cited as SID §n). **Status: decided 2026-12-01 (§3); B1 next.**
+`dev/research/commodore/SID.md` (cited as SID §n). **Status: decided 2026-12-01 (§3); B1 done (below); B2 next.**
 
 ## 1. Goal and exit criteria
 
@@ -27,6 +27,28 @@ linear filter's. The 8580's filter has real op-amps and stays stage A's (SID §4
 pulse at 1, 2 and 3 voices (level and harmonic distortion), at RES 0, 8 and 15, at five cutoffs; a sweep of the
 input level at a fixed cutoff (the cutoff's shift with level). Record the oracle's numbers (both oracles if
 D-B1 (b)) and Klive's stage A numbers: that table is the target.
+*As built (2026-12-01, x64sc only, D-B1 revised):* `sid-oracle.ts B` (13 cases per chip; `results-<chip>.json` in
+`.local/sid-oracle/`). Levels relative to the chip's open sawtooth, H2/H3 in dB against the fundamental:
+
+| 6581 case | Klive level | x64sc level | Klive H2 | x64sc H2 | Klive Hz | x64sc Hz |
+|---|---|---|---|---|---|---|
+| triangle 440 Hz, 1 voice, LP FC hi 48 | 1.01 | 0.65 | none | -17.5 | 673 | 827 |
+| the same, 2 voices | 2.03 | 1.30 | none | -16.4 | 663 | 763 |
+| the same, 3 voices | 3.04 | 1.83 | none | -9.1 | 652 | 813 |
+| 1 voice, LP FC hi 16 | 0.97 | 0.37 | none | -20.1 | 505 | 897 |
+| 3 voices, LP FC hi 160 | 3.04 | 1.90 | none | -13.5 | 800 | 947 |
+| 3 voices, LP 48, RES 8 / 15 | 3.11 / 3.15 | 2.11 / 2.43 | none | -7.6 / -6.7 | | |
+| 3 voices, BP 48 / HP 48 | 0.52 / 0.15 | 1.42 / 0.46 | none | -15.6 / -5.8 | 1265 / 2920 | 937 / 1548 |
+| pulse 220 Hz, LP 48, sustain 3 / 7 / 11 | 0.39 / 0.88 / 1.33 | 0.31 / 0.67 / 1.00 | none | -26 | 1279 (all) | 860 / 978 / 1167 |
+
+What stage B has to make: (1) distortion growing with level (x64sc's H2 from -17.5 dB at one voice to -9 at
+three; Klive none); (2) the cutoff rising with level (+36% from sustain 3 to 11; Klive constant); (3) the
+filter's gain (Klive's low-passed levels 48-167% above x64sc's, band-pass and high-pass 63-67% below); (4)
+resonance raising the level (+33% from RES 0 to 15 in x64sc, +4% in Klive). The triangle cases' centroids are
+a weak measure (both sides' noise floors weigh in: the 8580's H3 agrees to 0.2 dB where its centroids differ up to
+29%), so B5 judges them by level and harmonics, brightness on the pulse cases. **The 8580** (not stage B's):
+low-pass levels within 5%, its H2 -34 to -41 dB in x64sc (Klive none), band-pass -13% and high-pass -20%: a stage
+A residual, recorded for a later look.
 
 **B2. The 6581's integrators, non-linear.** Klive's own model of an integrator (D-B2): the FC DAC's voltage on a
 VCR transistor's gate, its conductance depending on the signal's voltage on its source and drain (so the cutoff
@@ -50,6 +72,11 @@ rows; `dev/ai/` notes if a lesson needs one.
 
 Decided by the project author on 2026-12-01: **D-B1 (b), D-B2 (a), D-B3 (a), D-B4 (a)**, each as recommended;
 the sidplayfp install (D-B1) is approved, to be done when B1 starts. D-B5 is a working rule.
+**D-B1 revised to (a), x64sc only (the author, 2026-12-01, at B1):** Homebrew has no sidplayfp player, and its
+libsidplayfp 3.1.2 bottle is built without reSIDfp (3.x moved it to a separate libresidfp, not packaged; the bottle
+has only the lightweight SIDLite engine). The author chose x64sc alone over building libresidfp from source; the
+bottle was installed, found unusable and uninstalled. Where x64sc's one model cannot separate a model error from
+chip variation, the tolerance is set by ear.
 
 - **D-B1 The oracle.** (a) x64sc only: its reSID already models the 6581's filter at circuit level (its
   `-residfilterbias` is reSID 1.0's DAC bias in millivolts); nothing to install. (b) Also install sidplayfp
