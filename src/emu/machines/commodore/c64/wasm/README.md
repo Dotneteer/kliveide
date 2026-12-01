@@ -222,10 +222,12 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   **The 6581's non-linear filter** (SID_STAGE_B.md B2; `c64SetSidFilterQuality`, 1 Accurate by default, 0 stage A's
   Linear): the filtered voices with their DC around the stages' operating point, square-law VCR integrators
   (the cutoff moves with the signal, even harmonics grow with level), saturating stages, its own cutoff curve,
-  damping and gain, nine parameters fitted to x64sc by `dev/scripts/sid/filter6581-fit.ts`. Against x64sc: H2
-  -18.8 / -11.0 dB at one / three voices (x64sc -17.5 / -9.1), the cutoff rising with level, low-pass and
-  high-pass levels within 17% at most cases; resonance and band-pass still low (B3). It costs 12% (5.9x real time
-  with sound against 6.7x Linear).
+  damping (the Q growing with RES, B3) and gain, BP and HP with their own gains in the mixer (B3), the VCR's
+  square-law term larger at low cutoffs (B3); twelve parameters fitted to x64sc by
+  `dev/scripts/sid/filter6581-fit.ts`. Against x64sc: H2 -20.0 / -12.5 dB at one / three voices (x64sc -17.5 /
+  -9.1), the cutoff rising with level, band-pass, high-pass and most low-pass levels within 10%; the model's limits
+  are the lowest cutoffs' level against the input level (FC hi 16: +43% at one voice, -27% at three) and RES 15
+  (-19%). It costs 12.6% (5.8x real time with sound against 6.6x Linear).
 - **Keyboard**: the passive matrix, readable from either side. A line CIA1 drives low is a strong low; one it
   drives high or leaves as an input is only pulled up, and the low spreads through every chain of pressed keys
   (`c64UpdateCia1Pins`): three keys at three corners of a rectangle ghost the fourth, and a key pulls a line

@@ -309,7 +309,7 @@ describe("The SID's analog invariants (sid-analog.c; SID_STAGE_A.md A7)", () => 
   });
 });
 
-describe("The 6581's non-linear filter (sid-analog.c; SID_STAGE_B.md B2)", () => {
+describe("The 6581's non-linear filter (sid-analog.c; SID_STAGE_B.md B2-B3)", () => {
   const RATE = 44100;
   const st = (v: number, r: number) => [0xa9, v, 0x8d, r, 0xd4];
   /* `n` samples of a test-ROM program on chip `model`, the 6581's filter Accurate (1) or Linear (0) */
@@ -379,6 +379,23 @@ describe("The 6581's non-linear filter (sid-analog.c; SID_STAGE_B.md B2)", () =>
     const quiet = centroid(record(pulse(3), 0, 1));
     const loud = centroid(record(pulse(11), 0, 1));
     expect(loud).toBeGreaterThan(quiet * 1.05);
+  });
+
+  it("raises the level with resonance (B3; x64sc: +33% from RES 0 to 15 at FC hi 48, three voices)", () => {
+    const rms = (x: number[]) => {
+      const m = x.reduce((a, v) => a + v, 0) / x.length;
+      return Math.sqrt(x.reduce((a, v) => a + (v - m) ** 2, 0) / x.length);
+    };
+    const withRes = (res: number) => {
+      const program = triangles(3);
+      // --- RES in $D417's upper nibble: patch the value stored there (LDA #imm before STA $D417)
+      const at = program.findIndex((b, i) => b === 0x8d && program[i + 1] === 0x17 && program[i + 2] === 0xd4);
+      program[at - 1] |= res << 4;
+      return rms(record(program, 0, 1));
+    };
+    const rise = withRes(15) / withRes(0);
+    expect(rise).toBeGreaterThan(1.2);
+    expect(rise).toBeLessThan(1.5);
   });
 
   it("keeps stage A's linear filter on the Linear setting, and the 8580 on either", () => {

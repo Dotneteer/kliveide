@@ -26,9 +26,10 @@
  * - **The 6581's non-linear filter (stage B, `SID_STAGE_B.md` B2)**, while `sidFilterAccurate` (a host setting: it
  *   selects code, never state): Klive's own model from SID §4.1 (self-biased NMOS inverters as the active stages,
  *   FETs as voltage-controlled resistors). The filtered voices, their DC included, enter around the stages'
- *   operating point V0; each integrator's VCR passes a square-law current, c x v x (1 + A v), so the cutoff moves
- *   with the signal and loud signals distort (even harmonics); every stage saturates, S x tanh(x / S); its own
- *   cutoff curve, damping and output gain. The parameters are fitted to x64sc's measurements of Klive's programs
+ *   operating point V0; each integrator's VCR passes a square-law current, c x v x (1 + a v), so the cutoff moves
+ *   with the signal and loud signals distort (even harmonics), more where the gate's overdrive (the cutoff) is low:
+ *   a = A (1 kHz / fc)^P; every stage saturates, S x tanh(x / S); the resonance network's Q grows with RES, damping
+ *   D0 / (1 + D1 RES / 15) (B3); the mixer takes BP and HP with their own gains (B3); its own cutoff curve. The parameters are fitted to x64sc's measurements of Klive's programs
  *   by `dev/scripts/sid/filter6581-fit.ts` (D-B2 (a)); the 8580 and the Linear setting keep stage A's filter.
  */
 
@@ -45,6 +46,7 @@ typedef struct SidDacs {
   float voiceDc;
   float cutoff[2048]; /* the filter's integrator coefficient per FC at the chip's clock */
   float cutoffNl[2048]; /* the same for the 6581's non-linear filter (its own fitted curve) */
+  float vcrNl[2048];    /* the non-linear filter's square-law term per FC, A (1 kHz / fc)^P */
 } SidDacs;
 
 typedef struct SidAnalog {
@@ -61,17 +63,20 @@ static float sidFilterBias = 0.0f; /* the 6581 curve's midpoint shift, -1..1 (a 
 static uint8_t sidFilterAccurate = 1;
 
 /* --- The 6581's non-linear filter (stage B2), fitted by `dev/scripts/sid/filter6581-fit.ts` to x64sc's measurements of
-   18 cases (2026-12-01: error 82.7, from 484 at the start; levels within 2.3 dB but two, H2 rising with level as
-   x64sc's, the pulses' brightness within 1.6 dB) */
-#define SID_NL_MID 0.3914f    /* the cutoff curve's midpoint, as a fraction of FC's range (bias moves it) */
-#define SID_NL_SLOPE 3.7278f  /* its steepness */
-#define SID_NL_TOP 7664.8f   /* its top in Hz */
-#define SID_NL_A -0.2245f      /* the VCRs' square-law term */
-#define SID_NL_S 7.1965f      /* the stages' saturation level */
-#define SID_NL_V0 1.0372f     /* the stages' operating point */
-#define SID_NL_D0 1.0939f    /* the damping at RES 0 */
-#define SID_NL_D1 1.8982f    /* its fall to RES 15 */
-#define SID_NL_G 0.8352f      /* the filter's output gain */
+   18 cases (2026-12-01; B2 error 484 -> 82.7, B3 with resonance, the mixer's gains and the VCR depth -> 63.9:
+   levels within 2 dB but two (FC hi 16: +3.1 / -2.8 dB), H2 rising with level as x64sc's, brightness within 1.6 dB) */
+#define SID_NL_MID 0.4053f    /* the cutoff curve's midpoint, as a fraction of FC's range (bias moves it) */
+#define SID_NL_SLOPE 3.5563f  /* its steepness */
+#define SID_NL_TOP 7969.4f   /* its top in Hz */
+#define SID_NL_A -0.1036f      /* the VCRs' square-law term at a 1 kHz cutoff */
+#define SID_NL_P -1.0002f         /* its growth towards low cutoffs */
+#define SID_NL_S 7.9768f      /* the stages' saturation level */
+#define SID_NL_V0 1.0317f     /* the stages' operating point */
+#define SID_NL_D0 1.4353f    /* the damping at RES 0 */
+#define SID_NL_D1 30.4524f    /* the resonance network: the damping is D0 / (1 + D1 RES / 15) */
+#define SID_NL_G 0.8070f      /* the filter's output gain */
+#define SID_NL_GB 1.7445f        /* the band-pass path's gain in the mixer */
+#define SID_NL_GH 1.3975f        /* the high-pass path's */
 static uint32_t sidAnalogClockHz = 985249u;
 
 /*
@@ -138,6 +143,23 @@ static float sidCutoffHz(uint8_t model, uint32_t fc) {
   return 220.0f + (18000.0f - 220.0f) * s;
 }
 
+/* x^p for x > 0 without libm (table building only): exp(p ln x), ln by the atanh series, exp by halving */
+static double sidPow(double x, double p) {
+  int e = 0;
+  while (x > 1.5) { x *= 0.5; e++; }
+  while (x < 0.75) { x *= 2.0; e--; }
+  const double z = (x - 1.0) / (x + 1.0), z2 = z * z;
+  double term = z, ln = 0.0;
+  for (int k = 1; k < 40; k += 2) { ln += term / (double)k; term *= z2; }
+  double y = p * (2.0 * ln + (double)e * 0.69314718055994531);
+  int halvings = 0;
+  while (y > 0.5 || y < -0.5) { y *= 0.5; halvings++; }
+  double sum = 1.0, t = 1.0;
+  for (int k = 1; k < 20; k++) { t *= y / (double)k; sum += t; }
+  while (halvings--) sum *= sum;
+  return sum;
+}
+
 /* The 6581's cutoff in Hz for the non-linear filter (fitted with it; the bias moves its midpoint as above) */
 static float sidCutoffNlHz(uint32_t fc) {
   const float x = (float)fc / 2047.0f;
@@ -171,6 +193,7 @@ static void sidBuildDacs(uint8_t model) {
   for (uint32_t fc = 0; fc < 2048; fc++) {
     d->cutoff[fc] = 2.0f * SID_ANALOG_PI * sidCutoffHz(model, fc) / (float)sidAnalogClockHz;
     d->cutoffNl[fc] = 2.0f * SID_ANALOG_PI * sidCutoffNlHz(fc) / (float)sidAnalogClockHz;
+    d->vcrNl[fc] = (float)(SID_NL_A * sidPow(1000.0 / (double)sidCutoffNlHz(fc), SID_NL_P));
   }
   sidDacsReady[model] = 1;
 }
@@ -195,8 +218,8 @@ static void sidAnalogReset(SidAnalog *a) {
 
 /* The non-linear filter's stage saturation and VCR factor (the factor clamped to 0..4: the square law's valid part) */
 static inline float sidNlSat(float x) { return SID_NL_S * sidTanh(x * (1.0f / SID_NL_S)); }
-static inline float sidNlVcr(float v) {
-  const float k = 1.0f + SID_NL_A * v;
+static inline float sidNlVcr(float vcr, float v) {
+  const float k = 1.0f + vcr * v;
   return k < 0.0f ? 0.0f : (k > 4.0f ? 4.0f : k);
 }
 
@@ -220,16 +243,18 @@ static inline float sidAnalogClock(const Sid *s, SidAnalog *a, const float *gain
   }
   const uint32_t fc = ((uint32_t)s->fcHi << 3) | (s->fcLo & 7u);
   float hp;
-  float gain = 1.0f;
+  float gain = 1.0f, bpGain = 1.0f, hpGain = 1.0f;
   if (model == SID_6581 && sidFilterAccurate) {
     /* --- The 6581's non-linear filter (stage B): saturating stages, square-law VCRs */
     const float f = d->cutoffNl[fc];
-    float damping = SID_NL_D0 - SID_NL_D1 * (float)(routing >> 4) / 15.0f;
-    if (damping < 0.05f) damping = 0.05f;
+    const float vcr = d->vcrNl[fc];
+    const float damping = SID_NL_D0 / (1.0f + SID_NL_D1 * (float)(routing >> 4) / 15.0f);
     hp = sidNlSat(filterIn - SID_NL_V0 - a->lp - damping * a->bp);
-    a->bp = sidNlSat(a->bp + f * hp * sidNlVcr(hp));
-    a->lp = sidNlSat(a->lp + f * a->bp * sidNlVcr(a->bp));
+    a->bp = sidNlSat(a->bp + f * hp * sidNlVcr(vcr, hp));
+    a->lp = sidNlSat(a->lp + f * a->bp * sidNlVcr(vcr, a->bp));
     gain = SID_NL_G;
+    bpGain = SID_NL_GB;
+    hpGain = SID_NL_GH;
   } else {
     /* --- The state-variable filter: hp = in - lp - bp/Q; bp += f hp; lp += f bp */
     const float f = d->cutoff[fc];
@@ -240,8 +265,8 @@ static inline float sidAnalogClock(const Sid *s, SidAnalog *a, const float *gain
   }
   float filtered = 0.0f;
   if (s->modeVol & 0x10u) filtered += a->lp;
-  if (s->modeVol & 0x20u) filtered += a->bp;
-  if (s->modeVol & 0x40u) filtered += hp;
+  if (s->modeVol & 0x20u) filtered += bpGain * a->bp;
+  if (s->modeVol & 0x40u) filtered += hpGain * hp;
   filtered *= gain;
   /* --- The volume DAC multiplies the mix, DC included (the 6581's digis) */
   const float mix = (direct + filtered) * (float)(s->modeVol & 0x0Fu) / 15.0f;

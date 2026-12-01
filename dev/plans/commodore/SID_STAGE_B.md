@@ -7,7 +7,7 @@ x64sc with pinned tolerances. Stage B makes the **6581's** filter behave like th
 self-biased NMOS inverters, linear only for small signals, and its cutoff is set by FETs used as voltage-controlled
 resistors (SID §4.1), so the cutoff moves with the signal, loud signals distort, and the gain differs from a
 linear filter's. The 8580's filter has real op-amps and stays stage A's (SID §4.2). Facts are from
-`dev/research/commodore/SID.md` (cited as SID §n). **Status: decided 2026-12-01 (§3); B1-B2 done (below); B3 next.**
+`dev/research/commodore/SID.md` (cited as SID §n). **Status: decided 2026-12-01 (§3); B1-B3 done (below); B4 next.**
 
 ## 1. Goal and exit criteria
 
@@ -71,6 +71,14 @@ D-B5's 15%: full rate). Fast tests: H2 grows with level, the cutoff rises with l
 **B3. Resonance, the mixer and the filter's gain.** The resonance feedback through the same non-linear stages
 (amplitude limiting at high RES and level), the mode bits' summing and the 6581's output mixer, tuned until the
 B1 levels are within tolerance.
+*As built (2026-12-01):* three changes to B2's model, refitted from its parameters (error 82.7 -> 63.9): the
+resonance network's Q grows with RES (damping D0 / (1 + D1 RES / 15), where B2's linear fall hit its floor by RES
+8); the mixer takes BP and HP with their own gains (1.74, 1.40); the VCR's square-law term scales with the cutoff
+(A (1 kHz / fc)^P, P fitted to -1.0). Against x64sc: band-pass 0% (B2 -32%), high-pass -2%, RES 8 / 15 -8% /
+-19% (B2 -10% / -21%; the level rises 35% from RES 0 to 15, x64sc 33%), FC hi 16 +43% at one voice and -27% at
+three (x64sc's level grows 4.3x from one voice to three there, Klive's 2.2x), three voices at FC hi 48 -20%; the
+other cases within 10%. Those four are this model's limit; B5 sets their tolerances. Cost: 5.8x real time with
+sound against 6.6x Linear (12.6%). Fast test: resonance raises the level 20-50%.
 
 **B4. The quality setting.** Machine › SID: "Filter: Accurate / Linear" (stage B / stage A for the 6581), the
 filter bias as a user setting (the core already takes `c64SetSidFilterBias`), both host settings that select code

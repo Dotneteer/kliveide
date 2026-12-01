@@ -11,10 +11,13 @@ import { createTestRomSession } from "../../../test/harness/c64";
  * The model, written from SID §4.1 (self-biased NMOS inverters as the active stages, FETs as voltage-controlled
  * resistors) and the textbook MOSFET triode equation, per cycle, in voice units:
  *   in  = the filtered voices (their DC included) - V0              (V0: the stages' operating point)
- *   hp  = sat(in - lp - d * bp)                                     (the summer; d = D0 - D1 * RES / 15)
- *   bp  = sat(bp + c * hp * (1 + A * hp))                           (an integrator: its VCR's current is square-law
- *   lp  = sat(lp + c * bp * (1 + A * bp))                            in the voltage across it)
- *   out = G * (the mode bits' sum of lp, bp, hp)
+ *   hp  = sat(in - lp - d * bp)                                     (the summer; d = D0 / (1 + D1 * RES / 15): the
+ *                                                                    resonance network's Q grows with RES)
+ *   bp  = sat(bp + c * hp * (1 + a * hp))                           (an integrator: its VCR's current is square-law
+ *   lp  = sat(lp + c * bp * (1 + a * bp))                            in the voltage across it; a = A (1 kHz / fc)^P:
+ *                                                                    the signal weighs more where the gate's
+ *                                                                    overdrive, the cutoff, is low)
+ *   out = G * (lp + GB * bp + GH * hp, as the mode bits select)     (the mixer's paths)
  * where sat(x) = S * tanh(x / S) (the inverters' limited swing, the core's rational tanh) and c = 2 pi fc / clock,
  * fc from the cutoff curve 220 + (TOP - 220) * (1 + tanh((FC / 2047 - MID) * SLOPE)) / 2 Hz.
  *
@@ -64,10 +67,10 @@ const SPECS: Spec[] = [
   ...[3, 7, 11].map((s) => ({ name: `pulse-lp48-sus${s}`, wave: "pulse" as const, freq: 3747, voices: 1, sustain: s, filtered: true, res: 8, mode: 0x10, fcHi: 48, harmonics: false, brightness: true }))
 ];
 
-export type Params = { MID: number; SLOPE: number; TOP: number; A: number; S: number; V0: number; D0: number; D1: number; G: number };
-const NAMES: (keyof Params)[] = ["MID", "SLOPE", "TOP", "A", "S", "V0", "D0", "D1", "G"];
+export type Params = { MID: number; SLOPE: number; TOP: number; A: number; P: number; S: number; V0: number; D0: number; D1: number; G: number; GB: number; GH: number };
+const NAMES: (keyof Params)[] = ["MID", "SLOPE", "TOP", "A", "P", "S", "V0", "D0", "D1", "G", "GB", "GH"];
 const RANGES: Record<keyof Params, [number, number]> = {
-  MID: [0, 0.8], SLOPE: [1, 12], TOP: [6000, 20000], A: [-1.5, 1.5], S: [0.3, 8], V0: [-1, 3], D0: [0.2, 3], D1: [0, 2.5], G: [0.1, 3]
+  MID: [0, 0.8], SLOPE: [1, 12], TOP: [6000, 20000], A: [-1.5, 1.5], P: [-1.5, 1.5], S: [0.3, 20], V0: [-1, 3], D0: [0.2, 3], D1: [0, 100], G: [0.1, 3], GB: [0.2, 4], GH: [0.2, 4]
 };
 
 /* --- The chip's DACs, from the core (`c64GetSidDac`) */
@@ -95,7 +98,8 @@ const N = 16384;
 function simulate(spec: Spec, p: Params): number[] {
   const fc = 220 + (p.TOP - 220) * 0.5 * (1 + tanh((spec.fcHi * 8 / 2047 - p.MID) * p.SLOPE));
   const c = (2 * Math.PI * fc) / CLOCK;
-  const d = Math.max(0.05, p.D0 - (p.D1 * spec.res) / 15);
+  const d = p.D0 / (1 + (p.D1 * spec.res) / 15);
+  const a = p.A * Math.pow(1000 / fc, p.P);
   const sat = (x: number) => p.S * tanh(x / p.S);
   const outA = (2 * Math.PI * 16000) / CLOCK / (1 + (2 * Math.PI * 16000) / CLOCK);
   let lp = 0, bp = 0, outLp = 0, acc = 0;
@@ -106,9 +110,9 @@ function simulate(spec: Spec, p: Params): number[] {
     let mix: number;
     if (spec.filtered) {
       const hp = sat(level - p.V0 - lp - d * bp);
-      bp = sat(bp + c * hp * Math.min(4, Math.max(0, 1 + p.A * hp)));
-      lp = sat(lp + c * bp * Math.min(4, Math.max(0, 1 + p.A * bp)));
-      mix = p.G * ((spec.mode & 0x10 ? lp : 0) + (spec.mode & 0x20 ? bp : 0) + (spec.mode & 0x40 ? hp : 0));
+      bp = sat(bp + c * hp * Math.min(4, Math.max(0, 1 + a * hp)));
+      lp = sat(lp + c * bp * Math.min(4, Math.max(0, 1 + a * bp)));
+      mix = p.G * ((spec.mode & 0x10 ? lp : 0) + (spec.mode & 0x20 ? p.GB * bp : 0) + (spec.mode & 0x40 ? p.GH * hp : 0));
     } else {
       mix = level;
     }
@@ -263,7 +267,7 @@ if (require.main === module) {
   const t0 = performance.now();
   const resume = process.argv[3] === "continue" && existsSync(join(OUT, "params.json"));
   let best = resume
-    ? NAMES.map((k) => (JSON.parse(readFileSync(join(OUT, "params.json"), "utf8")).params[k] as number) ?? (k === "TOP" ? 18000 : 0))
+    ? NAMES.map((k) => (JSON.parse(readFileSync(join(OUT, "params.json"), "utf8")).params[k] as number) ?? ({ TOP: 18000, P: 0, GB: 1, GH: 1 } as Record<string, number>)[k] ?? 0)
     : NAMES.map((k) => (RANGES[k][0] + RANGES[k][1]) / 2);
   let bestF = f(best);
   console.log(`one evaluation: ${((performance.now() - t0) / 1000).toFixed(2)} s, error ${bestF.toFixed(1)}`);
