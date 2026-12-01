@@ -6,7 +6,7 @@ x64sc 147); sound is the simple path of `c64-audio.c` (voices x envelope x volum
 high-pass). Stage A replaces that path with a model of the chip's analog side that is linear apart from the
 combined waveforms and the DACs; stage B (the 6581's non-linear filter) comes after it, behind a quality
 setting. Facts are from `dev/research/commodore/SID.md` (cited as SID §n). **Status: decided 2026-12-01 (§3);
-A1 done (2026-12-01, below); A2-A5 next.**
+A1-A5 done (2026-12-01, below); A6 next.**
 
 ## 1. Goal and exit criteria
 
@@ -49,6 +49,14 @@ rate the cost allows (D-A4), stable at every FC.
 
 **A5. The board's output stage.** First-order low-pass at about 16 kHz and high-pass at about 16 Hz
 (SID §4.4), replacing `c64-audio.c`'s DC filter.
+
+*As built (A2-A5, 2026-12-01):* `common/wasm/sid-analog.c`, run every cycle, 5-8% of the core's speed (7.0x with
+sound). The ladders solved per bit (8580 linear to 1e-4, the 6581 uneven); the 6581's voice DC 0.4 and zero $380;
+the cutoff curves tuned against x64sc's recordings (`.local/c64-wip/sidcmp/`: a low-passed 220 Hz pulse's
+spectral centroid at FC hi 16-224): the 6581's S-curve midpoint at 36% of FC's range (within ~20%), the 8580 at
+30 Hz + 10 Hz per step (within ~8%). The first tolerances (C64.md §6.4): brightness 20% (6581) / 10% (8580),
+open waveforms and digis 10%, levels compared after a gain. Fast tests: the DACs' linearity, a low-pass damping
+a 4 kHz triangle 20x, a 6581 digi audible and the 8580's 20x quieter.
 
 **A6. Band-limiting to the host rate.** Replace the box filter with a proper decimator (a polyphase FIR, or a
 biquad cascade then decimation; SID §6.1), cost measured. The analog path may run at a reduced rate and may be

@@ -1,24 +1,22 @@
 /*
- * The C64's sound output (`dev/plans/commodore/C64.md` §6.3): the SID's simple audio path, until the analog
- * stages A and B replace it (the author's decision, 2026-12-01). Part of `c64.c`'s translation unit.
- *
- * Each cycle the three voices' levels - waveform x envelope, the waveform centred on the DAC's midpoint - are
- * added up; a host sample is their average over its interval (a box filter: it removes the worst of the
- * aliasing of a 1 MHz signal, not all of it), times the master volume, with voice 3 left out under 3OFF. The
- * filter routing ($D417) and the analog effects (the DACs' non-linearity, the filter, the DC offsets that make
- * $D418 digis audible on the 6581) are stage A's. Then a DC high-pass, as the other cores', and both sides of a
- * stereo buffer.
+ * The C64's sound output (`dev/plans/commodore/C64.md` §6.3): the SID's analog part, stage A
+ * (`../../../common/wasm/sid-analog.c`: DACs, the voices' DC, the mixer, the filter, the board's output stage),
+ * run every cycle and averaged over each host sample (a box filter until A6's band-limiting). Part of `c64.c`'s
+ * translation unit.
  *
  * The audio mixer (`common/wasm/audio-channels.c`) has the three voices as its channels: a tap per voice (its
- * level before the volume and the gain) and a heard mix with the gains, which the host plays.
+ * level before mixing) and a heard mix with the gains, which the host plays: a second run of the analog path with
+ * the gains, made only while a gain is not unity (the filter is shared by the voices, so a gain cannot be applied
+ * after it).
  */
 
 #define KLIVE_AUDIO_CHANNELS 3u
 #include "../../../../common/wasm/audio-channels.c"
+#include "../../../common/wasm/sid-analog.c"
 
 #define C64_AUDIO_SAMPLE_CAPACITY 2048u
-/* The three voices at full scale and full volume reach 3 x this */
-#define C64_SID_GAIN 0.25
+/* A voice spans about 1 at full scale and volume: three of them, without their DC, about 1.5 x this */
+#define C64_SID_GAIN 0.5
 
 static double c64AudioSamples[C64_AUDIO_SAMPLE_CAPACITY * 2u];
 /* The heard mix the host plays: the voices with their gains (the core's own samples at unity gains) */
@@ -34,39 +32,26 @@ static uint32_t c64AudioCycleInFrame;
 /* 2: the VIC finished a frame in this cycle (the host reads the samples after it); 1: the next cycle starts
    the new frame's buffer */
 static uint8_t c64AudioNewFrame;
-/* The voices' levels summed since the last sample, and over how many cycles */
-static double c64AudioAccumulated[3];
+/* The analog path's output, the heard mix's and the voices' taps, summed since the last sample */
+static double c64AudioAccumulated;
+static double c64AudioHeardAccumulated;
+static double c64AudioTapAccumulated[3];
 static uint32_t c64AudioAccumulatedCycles;
-static double c64DcAlpha;
-static double c64DcPrevInput, c64DcPrevOutput;
-static double c64DcHeardPrevInput, c64DcHeardPrevOutput;
-
-/* A voice's level now, -1..1: the waveform DAC's input around its midpoint times the envelope */
-static inline double c64VoiceLevel(const SidVoice *v) {
-  return ((double)v->waveformOutput - 2048.0) * (double)v->envelope * (1.0 / (2048.0 * 255.0));
-}
+static double c64DcAlpha; /* the host's DC filter coefficient: unused, the board's output stage is the high-pass */
+static SidAnalog c64SidAnalog;
+static SidAnalog c64SidAnalogHeard;
 
 static void C64_NOINLINE c64AudioEmitSample(void) {
   const double cycles = c64AudioAccumulatedCycles ? (double)c64AudioAccumulatedCycles : 1.0;
-  const double volume = (double)(c64Sid.modeVol & 0x0Fu) / 15.0 * C64_SID_GAIN;
-  double raw = 0.0, heardRaw = 0.0;
   int16_t *tap = kliveAudioTapRow(c64AudioSampleCount);
   for (int i = 0; i < 3; i++) {
-    const double level = c64AudioAccumulated[i] / cycles;
-    c64AudioAccumulated[i] = 0.0;
-    if (tap) tap[i] = kliveAudioTapWord(level);
-    /* --- 3OFF takes voice 3 off the direct path only (SID §1.7) */
-    if (i == 2 && (c64Sid.modeVol & 0x80u)) continue;
-    raw += level * volume;
-    heardRaw += level * volume * kliveAudioChannelGain[i];
+    if (tap) tap[i] = kliveAudioTapWord(c64AudioTapAccumulated[i] / cycles * C64_SID_GAIN);
+    c64AudioTapAccumulated[i] = 0.0;
   }
+  double out = c64AudioAccumulated / cycles * C64_SID_GAIN;
+  double heard = c64AudioHeardAccumulated / cycles * C64_SID_GAIN;
+  c64AudioAccumulated = c64AudioHeardAccumulated = 0.0;
   c64AudioAccumulatedCycles = 0;
-  double out = raw - c64DcPrevInput + c64DcAlpha * c64DcPrevOutput;
-  c64DcPrevInput = raw;
-  c64DcPrevOutput = out;
-  double heard = heardRaw - c64DcHeardPrevInput + c64DcAlpha * c64DcHeardPrevOutput;
-  c64DcHeardPrevInput = heardRaw;
-  c64DcHeardPrevOutput = heard;
   if (out > 1.0) out = 1.0;
   if (out < -1.0) out = -1.0;
   heard = kliveAudioGainsUnity ? out : kliveAudioClamp(heard);
@@ -92,7 +77,12 @@ static inline void c64AudioCycle(void) {
     c64AudioNextSample -= (double)c64AudioCycleInFrame;
     c64AudioCycleInFrame = 0;
   }
-  for (int i = 0; i < 3; i++) c64AudioAccumulated[i] += c64VoiceLevel(&c64Sid.voice[i]);
+  c64AudioAccumulated += sidAnalogClock(&c64Sid, &c64SidAnalog, 0);
+  if (!kliveAudioGainsUnity) {
+    const float gains[3] = {(float)kliveAudioChannelGain[0], (float)kliveAudioChannelGain[1], (float)kliveAudioChannelGain[2]};
+    c64AudioHeardAccumulated += sidAnalogClock(&c64Sid, &c64SidAnalogHeard, gains);
+  }
+  for (int i = 0; i < 3; i++) c64AudioTapAccumulated[i] += c64SidAnalog.voice[i];
   c64AudioAccumulatedCycles++;
   c64AudioCycleInFrame++;
   if ((double)c64AudioCycleInFrame >= c64AudioNextSample) c64AudioEmitSample();
@@ -107,10 +97,12 @@ static void c64AudioReset(void) {
   c64AudioCycleInFrame = 0;
   c64AudioNewFrame = 0;
   c64AudioNextSample = c64AudioSampleLength;
-  for (int i = 0; i < 3; i++) c64AudioAccumulated[i] = 0.0;
+  c64AudioAccumulated = c64AudioHeardAccumulated = 0.0;
+  for (int i = 0; i < 3; i++) c64AudioTapAccumulated[i] = 0.0;
   c64AudioAccumulatedCycles = 0;
-  c64DcPrevInput = c64DcPrevOutput = 0.0;
-  c64DcHeardPrevInput = c64DcHeardPrevOutput = 0.0;
+  sidAnalogConfigure(c64CpuHz, 0.0f);
+  sidAnalogReset(&c64SidAnalog);
+  sidAnalogReset(&c64SidAnalogHeard);
 }
 
 /* The host's sample rate and the DC filter's coefficient (`exp(-2 * pi * 1.4 / rate)`); 0 stops the samples */
@@ -135,3 +127,12 @@ uint32_t c64GetAudioSampleCapacity(void) { return C64_AUDIO_SAMPLE_CAPACITY; }
 uint32_t c64GetAudioSampleCount(void) { return c64AudioSampleCount; }
 uint32_t c64GetAudioSampleRate(void) { return c64AudioSampleRate; }
 uint32_t c64GetAudioOverflows(void) { return c64AudioOverflows; }
+/* The 6581 filter curve's bias (`sid-analog.c`, D-A2): -1..1 in thousandths, its midpoint 0.15 per unit */
+void c64SetSidFilterBias(int32_t milli) { sidAnalogConfigure(c64CpuHz, (float)milli / 1000.0f); }
+
+/* The SID's DACs (`sid-analog.c`), for tests: `kind` 0 the waveform DAC (n 0-4095), 1 the envelope DAC (0-255) */
+double c64GetSidDac(uint32_t model, uint32_t kind, uint32_t n) {
+  const uint8_t m = model ? SID_8580 : SID_6581;
+  if (!sidDacsReady[m]) sidBuildDacs(m);
+  return kind ? sidDacs[m].envelope[n & 0xFFu] : sidDacs[m].wave[n & 0xFFFu];
+}

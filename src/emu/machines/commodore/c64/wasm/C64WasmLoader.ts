@@ -47,6 +47,8 @@ export const c64WasmRequiredExports = [
   "c64GetAudioSampleCount",
   "c64GetAudioSampleRate",
   "c64GetAudioOverflows",
+  "c64GetSidDac",
+  "c64SetSidFilterBias",
   "c64SetRestore",
   "c64ReleaseAllKeys",
   "c64Peek",

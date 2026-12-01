@@ -1,0 +1,198 @@
+/*
+ * The SID's analog part, stage A (`dev/plans/commodore/SID_STAGE_A.md` A2-A5; C64.md §6.2): the DACs, the
+ * voices' DC, the mixer, a linear state-variable filter and the C64 board's output stage. Klive's own code from
+ * `dev/research/commodore/SID.md` (cited as SID §n); shared with the C128. It only shapes the audio: nothing here
+ * is machine state the CPU can see (the digital part, `sid.c`, is), so it may be skipped while audio is muted.
+ *
+ * Levels are in "voice units": a voice at full waveform swing and full envelope spans about 1.
+ *
+ * - **DACs (A2)**: the 12-bit waveform DAC and the 8-bit envelope DAC are R-2R ladders. The 6581's have a 2R/R
+ *   ratio of about 2.2 and no termination, the 8580's 2.0 and terminated (SID §3.1), so the 6581's steps are
+ *   uneven. Klive solves the ladder for each bit (a node-voltage system, `sidLadderWeights`) at first use.
+ * - **Voices and mixer (A3)**: a voice is its DC level plus (waveform DAC - its zero) x envelope DAC. On the 6581
+ *   the waveform's zero is at $380 of $FFF and the voices ride on a DC level (SID §4.3), which the volume DAC
+ *   multiplies: writing $D418 plays a 4-bit digi. The 8580 has no DC here (the author's decision D-A5), so its
+ *   digis are near silent. FILT1-3 send a voice to the filter, the rest go direct (3OFF takes voice 3 off the
+ *   direct path only); EXT IN is 0 (SID OQ9).
+ * - **Filter (A4)**: a two-integrator (state-variable) filter run every cycle: HP, BP and LP summed by the mode
+ *   bits, the resonance from RES. The cutoff comes from FC through a per-chip curve (the author's decision D-A2):
+ *   the 8580's linear, 30 Hz + 10 Hz per step (the data sheet's 5.8 Hz is for 2200 pF; 10 matches x64sc's
+ *   brightness within about 8% at five cutoffs); the 6581's Klive's own S-shaped curve from about 220 Hz
+ *   (the minimum measured on one chip, SID §4.1) to about 18 kHz, its midpoint (36% of FC's range) tuned against
+ *   x64sc's brightness at five cutoffs and movable by a bias, as real 6581s differ from chip to chip.
+ * - **Output stage (A5)**: the C64 board's first-order low-pass at about 16 kHz and high-pass at about 16 Hz
+ *   (SID §4.4), which also removes the DC.
+ */
+
+#define SID_ANALOG_VOICE_DC_6581 0.40f
+#define SID_ANALOG_WAVE_ZERO_6581 0x380u
+#define SID_ANALOG_WAVE_ZERO_8580 0x800u
+#define SID_ANALOG_PI 3.14159265358979f
+
+typedef struct SidDacs {
+  float wave[4096];
+  float envelope[256];
+  float waveZero;
+  float voiceDc;
+  float cutoff[2048]; /* the filter's integrator coefficient per FC at the chip's clock */
+} SidDacs;
+
+typedef struct SidAnalog {
+  float lp, bp;                 /* the filter's integrators */
+  float outLp, outHp;           /* the output stage: its low-pass, and the low-pass the high-pass subtracts */
+  float stageLpA, stageHpA;     /* their coefficients at the clock */
+  float voice[3];               /* the voices' last levels before mixing (the audio mixer's taps) */
+} SidAnalog;
+
+static SidDacs sidDacs[2];
+static uint8_t sidDacsReady[2];
+static float sidFilterBias = 0.0f; /* the 6581 curve's midpoint shift, -1..1 (a user setting later) */
+static uint32_t sidAnalogClockHz = 985249u;
+
+/*
+ * The output voltage of an R-2R ladder of `bits` legs for each bit alone, relative to the full-scale sum:
+ * nodes 0 (LSB) .. bits-1 (the output, unloaded), each with a leg of `ratio` x R to its bit (1 V or 0 V) and R to
+ * the next node; node 0 has a leg of `ratio` x R to ground when `terminated`. Solved by Gaussian elimination.
+ */
+static void sidLadderWeights(int bits, float ratio, int terminated, float *weights) {
+  float m[12][13];
+  float total = 0.0f;
+  for (int b = 0; b < bits; b++) {
+    for (int r = 0; r < bits; r++) {
+      for (int c = 0; c <= bits; c++) m[r][c] = 0.0f;
+    }
+    /* --- Node r: (Vr - Vbit)/(ratio R) + sum (Vr - Vn)/R + [term] Vr/(ratio R) = 0, in conductances (R = 1) */
+    for (int r = 0; r < bits; r++) {
+      const float g = 1.0f / ratio;
+      m[r][r] += g;
+      if (r == b) m[r][bits] += g; /* the bit's leg to 1 V */
+      if (r > 0) {
+        m[r][r] += 1.0f;
+        m[r][r - 1] -= 1.0f;
+      }
+      if (r < bits - 1) {
+        m[r][r] += 1.0f;
+        m[r][r + 1] -= 1.0f;
+      }
+      if (r == 0 && terminated) m[r][r] += g;
+    }
+    for (int c = 0; c < bits; c++) {
+      for (int r = c + 1; r < bits; r++) {
+        const float f = m[r][c] / m[c][c];
+        for (int k = c; k <= bits; k++) m[r][k] -= f * m[c][k];
+      }
+    }
+    float v[12];
+    for (int r = bits - 1; r >= 0; r--) {
+      float sum = m[r][bits];
+      for (int k = r + 1; k < bits; k++) sum -= m[r][k] * v[k];
+      v[r] = sum / m[r][r];
+    }
+    weights[b] = v[bits - 1];
+    total += weights[b];
+  }
+  for (int b = 0; b < bits; b++) weights[b] /= total;
+}
+
+/* tanh without libm (the core has none): a rational approximation, close enough for a curve's shape */
+static inline float sidTanh(float x) {
+  if (x > 4.0f) return 1.0f;
+  if (x < -4.0f) return -1.0f;
+  const float x2 = x * x;
+  return x * (27.0f + x2) / (27.0f + 9.0f * x2);
+}
+
+/* The cutoff in Hz for FC on a chip (D-A2: Klive's own curves) */
+static float sidCutoffHz(uint8_t model, uint32_t fc) {
+  const float x = (float)fc / 2047.0f;
+  if (model == SID_8580) return 30.0f + 10.0f * (float)fc;
+  /* --- The midpoint tuned against x64sc's 6581 (a low-passed 220 Hz pulse's spectral centroid at FC hi 16, 48,
+     96, 160 and 224: within about 20% at each; the author's decision D-A2) */
+  const float mid = 0.3625f + 0.15f * sidFilterBias;
+  const float s = 0.5f * (1.0f + sidTanh((x - mid) * 5.0f));
+  return 220.0f + (18000.0f - 220.0f) * s;
+}
+
+static void sidBuildDacs(uint8_t model) {
+  SidDacs *d = &sidDacs[model];
+  float w12[12], w8[8];
+  const float ratio = model == SID_8580 ? 2.0f : 2.2f;
+  const int terminated = model == SID_8580;
+  sidLadderWeights(12, ratio, terminated, w12);
+  sidLadderWeights(8, ratio, terminated, w8);
+  for (uint32_t n = 0; n < 4096; n++) {
+    float sum = 0.0f;
+    for (int b = 0; b < 12; b++) {
+      if (n & (1u << b)) sum += w12[b];
+    }
+    d->wave[n] = sum;
+  }
+  for (uint32_t n = 0; n < 256; n++) {
+    float sum = 0.0f;
+    for (int b = 0; b < 8; b++) {
+      if (n & (1u << b)) sum += w8[b];
+    }
+    d->envelope[n] = sum;
+  }
+  d->waveZero = d->wave[model == SID_8580 ? SID_ANALOG_WAVE_ZERO_8580 : SID_ANALOG_WAVE_ZERO_6581];
+  d->voiceDc = model == SID_8580 ? 0.0f : SID_ANALOG_VOICE_DC_6581;
+  for (uint32_t fc = 0; fc < 2048; fc++) {
+    d->cutoff[fc] = 2.0f * SID_ANALOG_PI * sidCutoffHz(model, fc) / (float)sidAnalogClockHz;
+  }
+  sidDacsReady[model] = 1;
+}
+
+/* The chip's clock (the filter and the output stage run at it) and a bias for the 6581's curve */
+static void sidAnalogConfigure(uint32_t clockHz, float bias) {
+  if (clockHz == sidAnalogClockHz && bias == sidFilterBias) return;
+  sidAnalogClockHz = clockHz;
+  sidFilterBias = bias;
+  sidDacsReady[0] = sidDacsReady[1] = 0;
+}
+
+static void sidAnalogReset(SidAnalog *a) {
+  a->lp = a->bp = 0.0f;
+  a->outLp = a->outHp = 0.0f;
+  /* --- First-order sections: a = 1 - e^(-2 pi f / fs), ~ 2 pi f / fs for these */
+  const float fs = (float)sidAnalogClockHz;
+  a->stageLpA = 2.0f * SID_ANALOG_PI * 16000.0f / fs / (1.0f + 2.0f * SID_ANALOG_PI * 16000.0f / fs);
+  a->stageHpA = 2.0f * SID_ANALOG_PI * 16.0f / fs;
+  for (int i = 0; i < 3; i++) a->voice[i] = 0.0f;
+}
+
+/*
+ * One cycle of the analog path: the output in voice units (before the board's amplifier). `gains` weights the
+ * voices (the audio mixer's heard mix; null: unity).
+ */
+static inline float sidAnalogClock(const Sid *s, SidAnalog *a, const float *gains) {
+  const uint8_t model = s->model;
+  if (!sidDacsReady[model]) sidBuildDacs(model);
+  const SidDacs *d = &sidDacs[model];
+  float direct = 0.0f, filterIn = 0.0f;
+  const uint8_t routing = s->resFilt;
+  for (int i = 0; i < 3; i++) {
+    const SidVoice *v = &s->voice[i];
+    float level = d->voiceDc + (d->wave[v->waveformOutput & 0x0FFFu] - d->waveZero) * d->envelope[v->envelope];
+    a->voice[i] = level;
+    if (gains) level *= gains[i];
+    if (routing & (1u << i)) filterIn += level;
+    else if (!(i == 2 && (s->modeVol & 0x80u))) direct += level;
+  }
+  /* --- The state-variable filter: hp = in - lp - bp/Q; bp += f hp; lp += f bp */
+  const uint32_t fc = ((uint32_t)s->fcHi << 3) | (s->fcLo & 7u);
+  const float f = d->cutoff[fc];
+  const float damping = 1.41f - 1.25f * (float)(routing >> 4) / 15.0f; /* 1/Q: ~0.7 at RES 0, ~6 at 15 */
+  const float hp = filterIn - a->lp - damping * a->bp;
+  a->bp += f * hp;
+  a->lp += f * a->bp;
+  float filtered = 0.0f;
+  if (s->modeVol & 0x10u) filtered += a->lp;
+  if (s->modeVol & 0x20u) filtered += a->bp;
+  if (s->modeVol & 0x40u) filtered += hp;
+  /* --- The volume DAC multiplies the mix, DC included (the 6581's digis) */
+  const float mix = (direct + filtered) * (float)(s->modeVol & 0x0Fu) / 15.0f;
+  /* --- The board's output stage: a 16 kHz low-pass, then a 16 Hz high-pass */
+  a->outLp += a->stageLpA * (mix - a->outLp);
+  a->outHp += a->stageHpA * (a->outLp - a->outHp);
+  return a->outLp - a->outHp;
+}

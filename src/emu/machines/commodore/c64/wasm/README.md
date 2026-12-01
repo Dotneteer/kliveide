@@ -190,11 +190,18 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   OSC3/ENV3 read the state after the last clock; reads of write-only registers give the bus value, which holds
   $1D00 cycles on the 6581, $A2000 on the 8580 (POTX/POTY put their value on it too). `c64SetSidModel` picks
   the chip; `c64Init` gives the board's (the 6581 with the NMOS VIC-IIs, the 8580 with the HMOS ones).
-- **Sound** (`c64-audio.c`; the author's choice of a simple path until the analog stages): each cycle the
-  three voices' levels (the waveform around the DAC's midpoint times the envelope) are summed, a host sample
-  is their average over its interval (a box filter) times the volume, voice 3 off under 3OFF; then the DC
-  high-pass the other cores use. No filter routing, no DAC non-linearity, no DC offsets (so no $D418 digis):
-  stage A's. The audio mixer has the voices as channels (taps before the volume, gains in the heard mix).
+- **Sound** (`c64-audio.c`, `../../common/wasm/sid-analog.c`; SID_STAGE_A.md A2-A5): every cycle the analog
+  path runs: the R-2R DACs (solved per bit at first use: the 6581's at a 2R/R ratio of 2.2 without termination,
+  uneven; the 8580's 2.0 terminated, linear), each voice as its DC plus (waveform DAC - its zero) x envelope DAC
+  (the 6581's zero at $380, DC 0.4 of a voice; the 8580 none, D-A5), FILT routing, a state-variable filter (the
+  6581's cutoff Klive's own S-curve from 220 Hz to 18 kHz with its midpoint tuned against x64sc and a bias,
+  `c64SetSidFilterBias`; the 8580's 30 Hz + 10 Hz per FC step, also tuned against x64sc; resonance from RES),
+  the volume DAC over the mix with its DC (6581 digis), and the board's 16 kHz low-pass and 16 Hz high-pass.
+  A host sample averages the cycles (A6's band-limiting comes next). Against x64sc's recording (D-A3,
+  `-sounddev wav`): the filter's brightness at five cutoffs within about 20% (6581) and 8% (8580); open
+  waveforms and the 6581's $D418 digi within about 6%; levels about twice x64sc's (a gain); 8580 digis silent by
+  decision where x64sc's are faint. The audio mixer has the voices as channels: taps of each voice's level, a
+  heard mix by a second run of the path with the gains (only while a gain is not unity).
 - **Keyboard**: the passive matrix, readable from either side. A line CIA1 drives low is a strong low; one it
   drives high or leaves as an input is only pulled up, and the low spreads through every chain of pressed keys
   (`c64UpdateCia1Pins`): three keys at three corners of a rectangle ghost the fourth, and a key pulls a line
@@ -217,8 +224,8 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
 
 ## Speed
 
-About 7.5x real time on PAL at the READY prompt (one thread, Node, an Apple-silicon Mac; 2026-12-01: 7.6x with
-the SID's digital part, 7.4x with sound at 44.1 kHz; 8.9x with the Phase 4 VIC-II before the SID; 16x on 2026-11-29 and 19x before the pixels were drawn in two
+About 7.4x real time on PAL at the READY prompt (one thread, Node, an Apple-silicon Mac; 2026-12-01: 7.4x with
+the SID, 7.0x with stage A's analog path running at 44.1 kHz (7.6x with the simple mix before it); 8.9x with the Phase 4 VIC-II before the SID; 16x on 2026-11-29 and 19x before the pixels were drawn in two
 halves). Below the M1 gate's 10x (COMMODORE_PLAN.md §4.1): the VIC-II's cost needs a look before M1 ships. The register-write pipeline costs nothing without a write:
 the render body is compiled twice, and only a write's group runs the version with the apply points.
 

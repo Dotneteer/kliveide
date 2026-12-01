@@ -78,7 +78,8 @@ describe("The SID's simple audio path (c64-audio.c)", () => {
     const c64 = tone(7493).runFrames(20); // --- 440 Hz on the PAL clock
     const samples = raw(c64);
     // --- A sawtooth falls once a period: count the big drops in one frame (879.8 samples = 19.95 ms)
-    const drops = samples.slice(1).filter((s, i) => samples[i] - s > 0.2).length;
+    const swing = Math.max(...samples) - Math.min(...samples);
+    const drops = samples.slice(1).filter((s, i) => samples[i] - s > swing / 2).length;
     expect(drops).toBeGreaterThanOrEqual(8);
     expect(drops).toBeLessThanOrEqual(9);
     expect(Math.max(...samples) - Math.min(...samples)).toBeGreaterThan(0.3);
@@ -129,5 +130,57 @@ describe("The SID's combined waveforms (Klive's fitted model, SID_STAGE_A.md A1)
         expect(v & ~((((n << 1) & 0xffe) & n) >> 4)).toBe(0);
       });
     }
+  });
+});
+
+describe("The SID's analog part, stage A (sid-analog.c; SID_STAGE_A.md A2-A5)", () => {
+  const RATE = 44100;
+  const ALPHA = Math.exp((-2 * Math.PI * 1.4) / RATE);
+  const rms = (values: number[]) => Math.sqrt(values.reduce((a, v) => a + v * v, 0) / values.length);
+  function run(program: number[], model: number, frames = 15) {
+    const c64 = createTestRomSession(program);
+    c64.x.c64SetSidModel(model);
+    c64.x.c64SetAudioSampleRate(RATE, ALPHA);
+    c64.runFrames(frames);
+    const count = c64.x.c64GetAudioSampleCount();
+    const values = new Float64Array(c64.x.memory.buffer, c64.x.c64AudioRawSamplesPtr(), count * 2);
+    return Array.from({ length: count }, (_, i) => values[i * 2]);
+  }
+  const store = (value: number, register: number) => [0xa9, value, 0x8d, register, 0xd4];
+
+  it("builds the 8580's waveform DAC linear and the 6581's uneven (R-2R ladders, ratio 2.0 terminated / 2.2 not)", () => {
+    const c64 = createTestRomSession([0x4c, 0x00, 0xe0]);
+    const dac = (model: number, n: number) => c64.x.c64GetSidDac(model, 0, n);
+    let worst8580 = 0, worst6581 = 0;
+    for (let n = 0; n < 4096; n++) {
+      worst8580 = Math.max(worst8580, Math.abs(dac(1, n) - n / 4095));
+      worst6581 = Math.max(worst6581, Math.abs(dac(0, n) - n / 4095));
+    }
+    expect(worst8580).toBeLessThan(1e-4);
+    expect(worst6581).toBeGreaterThan(0.01);
+    expect(dac(0, 4095)).toBeCloseTo(1, 5);
+  });
+
+  it("damps a 4 kHz triangle through the low-pass at a low cutoff (8580)", () => {
+    // --- Voice 1 triangle ~4 kHz, sustain full, gate; FC = 0 (30 Hz); RES/FILT `filt`; MODE/VOL `mode`
+    const tone = (filt: number, mode: number) =>
+      run([...store(0x00, 0x00), ...store(0x44, 0x01), ...store(0xf0, 0x06), ...store(0x00, 0x15), ...store(0x00, 0x16),
+        ...store(filt, 0x17), ...store(mode, 0x18), ...store(0x11, 0x04), 0x4c, 0x28, 0xe0], 1);
+    const open = rms(tone(0x00, 0x1f).slice(200));
+    const filtered = rms(tone(0x01, 0x1f).slice(200));
+    expect(open).toBeGreaterThan(0.05);
+    expect(filtered).toBeLessThan(open / 20);
+  });
+
+  it("plays a $D418 digi on the 6581 and hardly on the 8580 (the voices' DC through the volume DAC)", () => {
+    // --- No voice gated: write volume 15 and 0 in turn, ~120 cycles apart (about 4 kHz)
+    const digi = [
+      0xa9, 0x0f, 0x8d, 0x18, 0xd4, 0xa2, 0x18, 0xca, 0xd0, 0xfd, 0xa9, 0x00, 0x8d, 0x18, 0xd4, 0xa2, 0x18, 0xca, 0xd0, 0xfd, 0x4c, 0x00,
+      0xe0
+    ];
+    const loud6581 = rms(run(digi, 0).slice(200));
+    const loud8580 = rms(run(digi, 1).slice(200));
+    expect(loud6581).toBeGreaterThan(0.02);
+    expect(loud8580).toBeLessThan(loud6581 / 20);
   });
 });
