@@ -230,3 +230,81 @@ describe("The SID's band-limiting to the host rate (sid-decimator.c; SID_STAGE_A
     expect(10 * Math.log10(off / on)).toBeLessThan(-75);
   });
 });
+
+describe("The SID's analog invariants (sid-analog.c; SID_STAGE_A.md A7)", () => {
+  const RATE = 44100;
+  /* `n` host samples from a test-ROM program after 5 frames to settle, on chip `model` (0 6581, 1 8580) */
+  function record(program: number[], model: number, n: number): number[] {
+    const c64 = createTestRomSession(program);
+    c64.x.c64SetSidModel(model);
+    c64.x.c64SetAudioSampleRate(RATE, 0.99);
+    c64.runFrames(5);
+    const out: number[] = [];
+    while (out.length < n) {
+      c64.runFrames(1);
+      const count = c64.x.c64GetAudioSampleCount();
+      const values = new Float64Array(c64.x.memory.buffer, c64.x.c64AudioRawSamplesPtr(), count * 2);
+      for (let i = 0; i < count; i++) out.push(values[i * 2]);
+    }
+    return out.slice(0, n);
+  }
+  const st = (v: number, r: number) => [0xa9, v, 0x8d, r, 0xd4];
+  /* The amplitude at `hz` (a Blackman-Harris window, one DFT bin at that frequency) */
+  function amplitude(x: number[], hz: number): number {
+    const N = x.length;
+    let re = 0, im = 0, wsum = 0;
+    for (let i = 0; i < N; i++) {
+      const t = (2 * Math.PI * i) / (N - 1);
+      const w = 0.35875 - 0.48829 * Math.cos(t) + 0.14128 * Math.cos(2 * t) - 0.01168 * Math.cos(3 * t);
+      const a = (2 * Math.PI * hz * i) / RATE;
+      re += w * x[i] * Math.cos(a);
+      im -= w * x[i] * Math.sin(a);
+      wsum += w;
+    }
+    return (2 * Math.hypot(re, im)) / wsum;
+  }
+  /* A square wave's height: the mean of the samples above the median minus that of those below */
+  function height(x: number[]): number {
+    const sorted = [...x].sort((a, b) => a - b);
+    const half = sorted.length >> 1;
+    const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+    return mean(sorted.slice(half)) - mean(sorted.slice(0, half));
+  }
+
+  it("puts the 8580's low-pass -3 dB point at 30 Hz + 10 Hz per FC step, -12 dB an octave above (RES 0)", () => {
+    // --- FC 197 ($18 hi, 5 lo): 2,000 Hz. A triangle at `hz` on voice 1, routed to the filter (`filt` 1) or not
+    const tone = (hz: number, filt: number) => {
+      const freq = Math.round((hz * 2 ** 24) / 985249);
+      const x = record([...st(freq & 0xff, 0), ...st(freq >> 8, 1), ...st(0x00, 5), ...st(0xf0, 6), ...st(0x05, 0x15),
+        ...st(0x18, 0x16), ...st(filt, 0x17), ...st(0x1f, 0x18), ...st(0x11, 4), 0x4c, 0x2d, 0xe0], 1, 8192);
+      return amplitude(x, (freq * 985249) / 2 ** 24);
+    };
+    const db = (hz: number) => 20 * Math.log10(tone(hz, 0x01) / tone(hz, 0x00));
+    expect(db(2000)).toBeGreaterThan(-4);
+    expect(db(2000)).toBeLessThan(-2);
+    expect(db(4000)).toBeGreaterThan(-14);
+    expect(db(4000)).toBeLessThan(-10.5);
+  });
+
+  /* A $D418 digi at about 500 Hz: volume `a` and `b` in turn (bit 7 3OFF), no voice gated */
+  const digi = (a: number, b: number) =>
+    record([0xa9, a, 0x8d, 0x18, 0xd4, 0xa2, 0xc0, 0xca, 0xd0, 0xfd, 0xa9, b, 0x8d, 0x18, 0xd4, 0xa2, 0xc0, 0xca, 0xd0, 0xfd,
+      0x4c, 0x00, 0xe0], 0, 4410);
+
+  it("steps a 6581 digi by the voices' DC / 15 per volume step, the same at every volume", () => {
+    // --- Three voices at DC 0.34 of a voice, x the output gain 0.5: 0.51 for 0 <-> 15, 0.034 a step
+    const full = height(digi(0x0f, 0x00));
+    const step = height(digi(0x08, 0x07));
+    expect(full).toBeGreaterThan(0.51 * 0.95);
+    expect(full).toBeLessThan(0.51 * 1.05);
+    expect(step * 15).toBeGreaterThan(full * 0.95);
+    expect(step * 15).toBeLessThan(full * 1.05);
+  });
+
+  it("carries each 6581 voice's DC: 3OFF takes a third of a digi away", () => {
+    const all = height(digi(0x0f, 0x00));
+    const without3 = height(digi(0x8f, 0x80));
+    expect(without3 / all).toBeGreaterThan((2 / 3) * 0.97);
+    expect(without3 / all).toBeLessThan((2 / 3) * 1.03);
+  });
+});

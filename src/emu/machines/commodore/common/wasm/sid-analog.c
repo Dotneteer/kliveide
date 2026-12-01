@@ -10,8 +10,9 @@
  *   ratio of about 2.2 and no termination, the 8580's 2.0 and terminated (SID §3.1), so the 6581's steps are
  *   uneven. Klive solves the ladder for each bit (a node-voltage system, `sidLadderWeights`) at first use.
  * - **Voices and mixer (A3)**: a voice is its DC level plus (waveform DAC - its zero) x envelope DAC. On the 6581
- *   the waveform's zero is at $380 of $FFF and the voices ride on a DC level (SID §4.3), which the volume DAC
- *   multiplies: writing $D418 plays a 4-bit digi. The 8580 has no DC here (the author's decision D-A5), so its
+ *   the waveform's zero is at $380 of $FFF and the voices ride on a DC level (SID §4.3; 0.34 of a voice's swing,
+ *   tuned so a digi's level against an open sawtooth matches x64sc's), which the volume DAC multiplies: writing
+ *   $D418 plays a 4-bit digi. The 8580 has no DC here (the author's decision D-A5), so its
  *   digis are near silent. FILT1-3 send a voice to the filter, the rest go direct (3OFF takes voice 3 off the
  *   direct path only); EXT IN is 0 (SID OQ9).
  * - **Filter (A4)**: a two-integrator (state-variable) filter run every cycle: HP, BP and LP summed by the mode
@@ -24,7 +25,8 @@
  *   (SID §4.4), which also removes the DC.
  */
 
-#define SID_ANALOG_VOICE_DC_6581 0.40f
+/* tuned against x64sc: a $D418 digi relative to an open sawtooth (dev/scripts/sid/sid-oracle.ts, 2026-12-01) */
+#define SID_ANALOG_VOICE_DC_6581 0.34f
 #define SID_ANALOG_WAVE_ZERO_6581 0x380u
 #define SID_ANALOG_WAVE_ZERO_8580 0x800u
 #define SID_ANALOG_PI 3.14159265358979f

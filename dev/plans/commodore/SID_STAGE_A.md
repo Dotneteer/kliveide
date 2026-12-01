@@ -6,7 +6,7 @@ x64sc 147); sound is the simple path of `c64-audio.c` (voices x envelope x volum
 high-pass). Stage A replaces that path with a model of the chip's analog side that is linear apart from the
 combined waveforms and the DACs; stage B (the 6581's non-linear filter) comes after it, behind a quality
 setting. Facts are from `dev/research/commodore/SID.md` (cited as SID §n). **Status: decided 2026-12-01 (§3);
-A1-A6 done (2026-12-01, below); A7 next.**
+A1-A7 done (2026-12-01, below): stage A is complete; stage B is planned next.**
 
 ## 1. Goal and exit criteria
 
@@ -51,7 +51,7 @@ rate the cost allows (D-A4), stable at every FC.
 (SID §4.4), replacing `c64-audio.c`'s DC filter.
 
 *As built (A2-A5, 2026-12-01):* `common/wasm/sid-analog.c`, run every cycle, 5-8% of the core's speed (7.0x with
-sound). The ladders solved per bit (8580 linear to 1e-4, the 6581 uneven); the 6581's voice DC 0.4 and zero $380;
+sound). The ladders solved per bit (8580 linear to 1e-4, the 6581 uneven); the 6581's voice DC 0.4 (0.34 since A7) and zero $380;
 the cutoff curves tuned against x64sc's recordings (`.local/c64-wip/sidcmp/`: a low-passed 220 Hz pulse's
 spectral centroid at FC hi 16-224): the 6581's S-curve midpoint at 36% of FC's range (within ~20%), the 8580 at
 30 Hz + 10 Hz per step (within ~8%). The first tolerances (C64.md §6.4): brightness 20% (6581) / 10% (8580),
@@ -75,6 +75,13 @@ work. A sawtooth's floor near -40 dB is the chip's own (its harmonics fold at th
 **A7. Proof and docs.** The oracle comparisons (D-A3) as local tools with pinned tolerances; fast tests for
 each stage's invariants (a filter's -3 dB point, a digi's step size, DC levels); the core README's SID section;
 the plan rows.
+*As built (2026-12-01):* `dev/scripts/sid/sid-oracle.ts` runs Klive's programs (an open sawtooth and triangle, a
+low-passed pulse at FC hi 16-224, a `$D418` digi) on Klive and on x64sc, levels relative to each chip's sawtooth,
+and fails outside the pinned tolerances: brightness 25% on the 6581 (the author's decision: FC hi 16 measured
+-21%, chips differ) and 10% on the 8580, levels 10%. The 6581's voice DC was an estimate (0.4) and is now 0.34,
+tuned to x64sc's digi level (the author's decision; -0.4% after it). Open, for stage B: the 6581's low-passed
+levels are 19-38% above x64sc's (the 8580's within 4%). Fast tests: the 8580's -3 dB point (-2.98 dB measured)
+and -12 dB an octave above, a digi's step size (a fifteenth of 0 <-> 15) and each voice's DC (3OFF: two thirds).
 
 ## 3. Decisions
 

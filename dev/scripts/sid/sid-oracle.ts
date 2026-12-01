@@ -1,0 +1,198 @@
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { assemblePrg, startPrg } from "../../../test/harness/c64/demoEffects";
+
+/*
+ * The SID's analog part against the oracle (`dev/plans/commodore/SID_STAGE_A.md` D-A3 and A7; C64.md §6.4): Klive's
+ * own register programs run on Klive and on x64sc 3.9 (reSID), x64sc's sound recorded to a WAV, both measured the
+ * same way, and the tolerances pinned below checked. Local only: it needs an installed x64sc and is never run in CI
+ * (COMMODORE_PLAN.md, oracles); only these programs' observed results are compared, nothing of reSID is read.
+ *
+ * Measures, over the last second of each recording (the program's steady part), after removing the mean:
+ * - level: the RMS. The two differ by a gain (Klive's output is about twice x64sc's), so levels are compared as
+ *   ratios to the chip's open sawtooth ("tone") on each side.
+ * - brightness: the spectral centroid (Hann window, 4096 samples, 0-22 kHz), compared as Klive / x64sc.
+ *
+ * Usage: npx tsx --tsconfig build/tsconfig.node.json dev/scripts/sid/sid-oracle.ts [6581|8580]
+ *   X64SC=<path to x64sc> (default `.local/vice-plain/bin/x64sc`); output in `.local/sid-oracle/`.
+ *   Takes about a minute per chip (x64sc runs each program to its exit at full speed).
+ */
+
+const ROOT = join(__dirname, "../../..");
+const OUT = join(ROOT, ".local/sid-oracle");
+const X64SC = process.env.X64SC ?? join(ROOT, ".local/vice-plain/bin/x64sc");
+const RATE = 44100;
+const COMMON = join(ROOT, "test/c64-hw/effects/common.k6502.asm");
+
+/* --- The tolerances (C64.md §6.4), first fixed after A2-A5's measurement on 2026-12-01 */
+const TOLERANCE = {
+  /* the low-passed pulse's centroid, Klive / x64sc: 6581 (Klive's own curve, D-A2: real chips differ, the bias
+     setting is for that; 25% by the author's decision, FC hi 16 measuring -21%), 8580 */
+  brightness: { 6581: 0.25, 8580: 0.1 },
+  /* a level relative to the open tone, Klive's ratio / x64sc's */
+  level: 0.1
+};
+
+type Chip = 6581 | 8580;
+type Case = {
+  name: string;
+  /* the program's body after `Quiet()`, then it waits `frames` frames and exits */
+  body: string;
+  frames: number;
+  check: "tone" | "brightness" | "level" | "report";
+};
+
+const store = (pairs: [number, number][]) => pairs.map(([v, r]) => `  lda #$${v.toString(16)}\n  sta $d4${r.toString(16).padStart(2, "0")}`).join("\n");
+
+/* Voice 1 sawtooth at 440 Hz, open: the level reference */
+const TONE = store([[0x45, 0x00], [0x1d, 0x01], [0x00, 0x05], [0xf0, 0x06], [0x0f, 0x18], [0x21, 0x04]]);
+/* Voice 1 pulse at 220 Hz (PW 50%) through the low-pass, RES 8, FC hi `fc` */
+const LOWPASS = (fc: number) =>
+  store([[0xa3, 0x00], [0x0e, 0x01], [0x00, 0x02], [0x08, 0x03], [0xf0, 0x06], [0x81, 0x17], [0x1f, 0x18], [0x00, 0x15], [fc, 0x16], [0x41, 0x04]]);
+/* Voice 1 triangle at 440 Hz, open */
+const TRIANGLE = store([[0x45, 0x00], [0x1d, 0x01], [0x00, 0x05], [0xf0, 0x06], [0x0f, 0x18], [0x11, 0x04]]);
+/* A $D418 digi: volume 15 and 0 in turn at about 4 kHz, no voice gated, for about 2.5 s (it exits itself) */
+const DIGI = `  ldy #0
+  lda #0
+  sta $03
+DigiLoop:
+  lda #$0f
+  sta $d418
+  ldx #$18
+  dex
+  bne * - 1
+  lda #$00
+  sta $d418
+  ldx #$18
+  dex
+  bne * - 1
+  dey
+  bne DigiLoop
+  inc $03
+  lda $03
+  cmp #40
+  bne DigiLoop`;
+
+const CASES: Case[] = [
+  { name: "tone", body: TONE, frames: 100, check: "tone" },
+  { name: "triangle", body: TRIANGLE, frames: 100, check: "level" },
+  ...[16, 48, 96, 160, 224].map((fc) => ({ name: `lowpass-fc${fc}`, body: LOWPASS(fc), frames: 60, check: "brightness" as const })),
+  { name: "digi", body: DIGI, frames: 0, check: "level" }
+];
+
+function source(c: Case): string {
+  const wait = c.frames
+    ? `  lda #${c.frames}\n  sta $02\nWait:\n  WaitFrameStart()\n  dec $02\n  bne Wait\n`
+    : "";
+  return `#include "${COMMON}"\n  BasicStub()\n  .org $0810\n  Quiet()\n${c.body}\n${wait}  Exit()\n`;
+}
+
+function measure(x: number[]): { rms: number; centroid: number } {
+  const tail = x.slice(Math.max(0, x.length - RATE));
+  const mean = tail.reduce((a, v) => a + v, 0) / tail.length;
+  const y = tail.map((v) => v - mean);
+  const rms = Math.sqrt(y.reduce((a, v) => a + v * v, 0) / y.length);
+  const N = 4096, o = Math.max(0, Math.floor(y.length / 2 - N / 2));
+  let num = 0, den = 0;
+  for (let k = 1; k < N / 2; k++) {
+    let re = 0, im = 0;
+    for (let t = 0; t < N; t++) {
+      const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * t) / N);
+      const a = (2 * Math.PI * k * t) / N;
+      re += w * y[o + t] * Math.cos(a);
+      im -= w * y[o + t] * Math.sin(a);
+    }
+    const m = Math.hypot(re, im);
+    num += (m * k * RATE) / N;
+    den += m;
+  }
+  return { rms, centroid: den ? num / den : 0 };
+}
+
+function runKlive(prg: Uint8Array, chip: Chip): number[] {
+  const c64 = startPrg(prg, chip === 8580 ? 3 : 0);
+  c64.x.c64SetSidModel(chip === 8580 ? 1 : 0);
+  c64.x.c64SetAudioSampleRate(RATE, 0);
+  const out: number[] = [];
+  for (let f = 0; f < 400 && !c64.x.c64GetDebugExit(); f++) {
+    c64.x.c64RunUntilExit(19656);
+    const count = c64.x.c64GetAudioSampleCount();
+    const v = new Float64Array(c64.x.memory.buffer, c64.x.c64AudioRawSamplesPtr(), count * 2);
+    for (let i = 0; i < count; i++) out.push(v[i * 2]);
+  }
+  return out;
+}
+
+/* x64sc under `script` (VICE 3.9's logger crashes when its output is not a terminal), its sound to a WAV */
+function runX64sc(prgFile: string, chip: Chip, stem: string): number[] {
+  const wav = `${stem}.wav`;
+  const args = ["-default", "-pal", "-VICIImodel", chip === 8580 ? "1" : "0", "-sidenginemodel", chip === 8580 ? "257" : "256",
+    "-autostartprgmode", "1", "-sounddev", "wav", "-soundarg", wav, "-soundrate", String(RATE), "-debugcart",
+    "-limitcycles", "40000000", prgFile];
+  const env = { ...process.env, SDL_VIDEODRIVER: "dummy", SDL_RENDER_DRIVER: "software" };
+  const run = process.platform === "darwin"
+    ? spawnSync("script", ["-q", `${stem}.log`, X64SC, ...args], { env, timeout: 300_000, stdio: "ignore" })
+    : spawnSync("script", ["-q", "-c", [X64SC, ...args].join(" "), `${stem}.log`], { env, timeout: 300_000, stdio: "ignore" });
+  if (run.error || !existsSync(wav)) throw new Error(`x64sc made no recording for ${stem} (see ${stem}.log)`);
+  const buf = readFileSync(wav);
+  const at = buf.indexOf("data") + 8;
+  const channels = buf.readUInt16LE(22);
+  const out: number[] = [];
+  for (let o = at; o + 2 <= buf.length; o += 2 * channels) out.push(buf.readInt16LE(o) / 32768);
+  return out;
+}
+
+(async () => {
+  if (!existsSync(X64SC)) {
+    console.error(`No x64sc at ${X64SC}: set X64SC to an installed VICE 3.9 x64sc.`);
+    process.exit(2);
+  }
+  mkdirSync(OUT, { recursive: true });
+  const chips: Chip[] = process.argv[2] ? [Number(process.argv[2]) as Chip] : [6581, 8580];
+  let failures = 0;
+  for (const chip of chips) {
+    const results: Record<string, { klive: ReturnType<typeof measure>; x64sc: ReturnType<typeof measure> }> = {};
+    for (const c of CASES) {
+      const asm = join(OUT, `${c.name}.k6502.asm`);
+      writeFileSync(asm, source(c));
+      const { prg } = await assemblePrg(asm);
+      const prgFile = join(OUT, `${c.name}.prg`);
+      writeFileSync(prgFile, prg);
+      results[c.name] = { klive: measure(runKlive(prg, chip)), x64sc: measure(runX64sc(prgFile, chip, join(OUT, `${c.name}-${chip}`))) };
+    }
+    const tone = results.tone;
+    console.log(`\n${chip}: Klive's level ${(tone.klive.rms / tone.x64sc.rms).toFixed(2)}x x64sc's (the gain; levels below are relative to the tone)`);
+    console.log("case".padEnd(16), "Klive rms/tone".padStart(15), "x64sc rms/tone".padStart(15), "Klive Hz".padStart(9), "x64sc Hz".padStart(9), "  check");
+    for (const c of CASES) {
+      const r = results[c.name];
+      const kLevel = r.klive.rms / tone.klive.rms, vLevel = r.x64sc.rms / tone.x64sc.rms;
+      let verdict = "";
+      if (c.check === "brightness") {
+        const off = r.klive.centroid / r.x64sc.centroid - 1;
+        const ok = Math.abs(off) <= TOLERANCE.brightness[chip];
+        verdict = `brightness ${(100 * off).toFixed(1)}% (<= ${100 * TOLERANCE.brightness[chip]}%) ${ok ? "ok" : "FAIL"}`;
+        if (!ok) failures++;
+      } else if (c.check === "level") {
+        if (c.name === "digi" && chip === 8580) {
+          // --- No DC on the 8580 (D-A5): Klive's digi is silent by decision, x64sc's faint; Klive's must not be louder
+          const ok = kLevel <= Math.max(vLevel, 0.01);
+          verdict = `silent by decision (D-A5) ${ok ? "ok" : "FAIL"}`;
+          if (!ok) failures++;
+        } else {
+          const off = kLevel / vLevel - 1;
+          const ok = Math.abs(off) <= TOLERANCE.level;
+          verdict = `level ${(100 * off).toFixed(1)}% (<= ${100 * TOLERANCE.level}%) ${ok ? "ok" : "FAIL"}`;
+          if (!ok) failures++;
+        }
+      } else {
+        verdict = "reference";
+      }
+      console.log(c.name.padEnd(16), kLevel.toFixed(3).padStart(15), vLevel.toFixed(3).padStart(15),
+        r.klive.centroid.toFixed(0).padStart(9), r.x64sc.centroid.toFixed(0).padStart(9), " ", verdict);
+    }
+  }
+  console.log(failures ? `\n${failures} outside the tolerances` : "\nAll within the tolerances");
+  process.exit(failures ? 1 : 0);
+})();
