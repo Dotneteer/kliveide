@@ -7,7 +7,15 @@ import type { M6502CpuState } from "@common/messaging/EmuApi";
 import type { MessengerBase } from "@common/messaging/MessengerBase";
 
 import { cbmRomPath } from "@common/commodore/cbmRoms";
-import { MC_C64_PAL_BLEND, MC_C64_PORT1_DEVICE, MC_C64_PORT2_DEVICE, MC_C64_SWAP_PORTS } from "@common/machines/constants";
+import {
+  MC_C64_PAL_BLEND,
+  MC_C64_PORT1_DEVICE,
+  MC_C64_PORT2_DEVICE,
+  MC_C64_SID_FILTER,
+  MC_C64_SID_FILTER_BIAS,
+  MC_C64_SWAP_PORTS
+} from "@common/machines/constants";
+import { c64SidFilterBias, c64SidFilterLinear } from "./c64SidSettings";
 import {
   JOY_B,
   JOY_DOWN,
@@ -107,6 +115,7 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
     runtime.chargen.set((await rom("c64-chargen-901225-01")).subarray(0, 0x1000));
     runtime.exports.c64Init(C64_CHIP_6569);
     this.applyPortDevices();
+    this.applySidFilter();
     this.syncAudioSampleRate();
     this.preparePalette();
     this.baseClockFrequency = C64_PAL_CLOCK;
@@ -306,6 +315,17 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
     if (key === AUDIO_SAMPLE_RATE) this.syncAudioSampleRate();
   }
 
+  /** The 6581's filter (`MC_C64_SID_FILTER`, `MC_C64_SID_FILTER_BIAS`; SID_STAGE_B.md B4), host settings, applied live */
+  private sidFilterLinear?: boolean;
+  private sidFilterBias?: number;
+
+  private applySidFilter(): void {
+    const linear = this.sidFilterLinear ?? c64SidFilterLinear(this.config?.[MC_C64_SID_FILTER]);
+    const bias = this.sidFilterBias ?? c64SidFilterBias(this.config?.[MC_C64_SID_FILTER_BIAS]);
+    this.core?.c64SetSidFilterQuality(linear ? 0 : 1);
+    this.core?.c64SetSidFilterBias(bias);
+  }
+
   /** The host's audio rate (`AUDIO_SAMPLE_RATE`) and the DC filter's coefficient for it */
   private syncAudioSampleRate(): void {
     const rate = this.getMachineProperty(AUDIO_SAMPLE_RATE);
@@ -464,6 +484,18 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
    * plugs a device in; both live (the menu also saves the configuration)
    */
   override async executeCustomCommand(command: string): Promise<any> {
+    const filter = /^sidFilter:(accurate|linear)$/.exec(command);
+    if (filter) {
+      this.sidFilterLinear = filter[1] === "linear";
+      this.applySidFilter();
+      return;
+    }
+    const bias = /^sidFilterBias:(-?\d+)$/.exec(command);
+    if (bias) {
+      this.sidFilterBias = c64SidFilterBias(Number(bias[1]));
+      this.applySidFilter();
+      return;
+    }
     const swap = /^swapPorts:([01])$/.exec(command);
     if (swap) {
       // --- A held direction stays on the port it was pressed on otherwise; release both

@@ -27,10 +27,10 @@ vi.mock("@messaging/MainToIdeMessenger", () => ({ getIdeApi: vi.fn() }));
 vi.mock("@main/menus/menu-utils", () => ({ createBooleanSettingsMenu: vi.fn(() => ({ id: "fast_load" })) }));
 vi.mock("@main/portable", () => ({ getKliveHomeBase: () => "/tmp" }));
 
-import { MC_C64_PORT1_DEVICE, MC_C64_SWAP_PORTS, MI_C64 } from "@common/machines/constants";
+import { MC_C64_PORT1_DEVICE, MC_C64_SID_FILTER, MC_C64_SID_FILTER_BIAS, MC_C64_SWAP_PORTS, MI_C64 } from "@common/machines/constants";
 import { SETTING_EMU_JOYSTICK_BINDINGS } from "@common/settings/setting-const";
 import { machineMenuRegistry } from "@main/machine-menus/machine-menu-registry";
-import { c64InputMenuRenderer } from "@main/machine-menus/c64-menus";
+import { c64HardwareRenderer, c64InputMenuRenderer } from "@main/machine-menus/c64-menus";
 
 
 const portsMenu = (config: Record<string, unknown> = {}): MachineMenuItem[] => {
@@ -98,5 +98,50 @@ describe("the C64's Machine › Input menu", () => {
   it("opens the bindings dialog", async () => {
     await portsMenu().find((i) => i.id === "c64_joy_bindings")!.click!({} as any, {} as any, {} as any);
     expect(displayDialog).toHaveBeenCalled();
+  });
+});
+
+/*
+ * Machine › SID Filter (`dev/plans/commodore/SID_STAGE_B.md` B4): the 6581's non-linear filter or stage A's
+ * linear one, and the 6581 curve's bias; both live (custom machine commands) and saved in the configuration.
+ */
+describe("the C64's Machine › SID Filter menu", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.emulatorState.config = {};
+  });
+  const sidMenu = (config: Record<string, unknown> = {}): MachineMenuItem[] => {
+    const root = c64HardwareRenderer({} as any, undefined, undefined, config).find((i) => i.id === "c64_sid_filter");
+    return root?.submenu as MachineMenuItem[];
+  };
+  const biasMenu = (config: Record<string, unknown> = {}) => sidMenu(config).find((i) => i.id === "c64_sid_filter_bias")?.submenu as MachineMenuItem[];
+
+  it("checks Accurate and the Normal bias by default", () => {
+    expect(sidMenu().find((i) => i.id === "c64_sid_filter_accurate")?.checked).toBe(true);
+    expect(sidMenu().find((i) => i.id === "c64_sid_filter_linear")?.checked).toBe(false);
+    expect(biasMenu().filter((i) => i.checked).map((i) => i.id)).toEqual(["c64_sid_filter_bias_0"]);
+  });
+
+  it("shows the saved choices", () => {
+    const config = { [MC_C64_SID_FILTER]: "linear", [MC_C64_SID_FILTER_BIAS]: -500 };
+    expect(sidMenu(config).find((i) => i.id === "c64_sid_filter_linear")?.checked).toBe(true);
+    expect(biasMenu(config).filter((i) => i.checked).map((i) => i.id)).toEqual(["c64_sid_filter_bias_-500"]);
+  });
+
+  it("switches to the linear filter live and saves it", async () => {
+    await sidMenu().find((i) => i.id === "c64_sid_filter_linear")?.click?.();
+    expect(issueMachineCommand).toHaveBeenCalledWith("custom", "sidFilter:linear");
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ payload: { value: { [MC_C64_SID_FILTER]: "linear" } } }));
+  });
+
+  it("sets the bias live, and the Normal step removes it from the configuration", async () => {
+    await biasMenu().find((i) => i.id === "c64_sid_filter_bias_1000")?.click?.();
+    expect(issueMachineCommand).toHaveBeenCalledWith("custom", "sidFilterBias:1000");
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ payload: { value: { [MC_C64_SID_FILTER_BIAS]: 1000 } } }));
+    vi.clearAllMocks();
+    state.emulatorState.config = { [MC_C64_SID_FILTER_BIAS]: 1000 };
+    await biasMenu().find((i) => i.id === "c64_sid_filter_bias_0")?.click?.();
+    expect(issueMachineCommand).toHaveBeenCalledWith("custom", "sidFilterBias:0");
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ payload: { value: {} } }));
   });
 });

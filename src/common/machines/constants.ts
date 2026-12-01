@@ -131,6 +131,16 @@ export const MC_C64_SWAP_PORTS = "c64SwapPorts";
  */
 export const MC_C64_PORT1_DEVICE = "c64Port1Device";
 export const MC_C64_PORT2_DEVICE = "c64Port2Device";
+/**
+ * C64 only: the 6581's filter (`dev/plans/commodore/SID_STAGE_B.md`): absent or "accurate" for the non-linear model
+ * (stage B), "linear" for stage A's linear filter. The 8580's filter is linear either way. Applied live.
+ */
+export const MC_C64_SID_FILTER = "c64SidFilter";
+/**
+ * C64 only: the 6581 filter curve's bias in thousandths, -1000..1000 (absent: 0): positive moves the curve's
+ * midpoint up, so the same cutoff setting sounds darker, as real 6581s differ from chip to chip. Applied live.
+ */
+export const MC_C64_SID_FILTER_BIAS = "c64SidFilterBias";
 /** SAM Coupé only: the model the core runs (`samMachineInfo.ts`): "512" or "256" */
 export const MC_SAM_MODEL = "samModel";
 /** SAM Coupé only: the internal disk drives fitted, 0, 1 (absent: the default) or 2 */

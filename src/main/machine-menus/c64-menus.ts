@@ -1,6 +1,14 @@
 import type { MachineMenuItem, MachineMenuRenderer } from "@common/machines/info-types";
 
-import { MC_C64_PAL_BLEND, MC_C64_PORT1_DEVICE, MC_C64_PORT2_DEVICE, MC_C64_SWAP_PORTS } from "@common/machines/constants";
+import {
+  MC_C64_PAL_BLEND,
+  MC_C64_PORT1_DEVICE,
+  MC_C64_PORT2_DEVICE,
+  MC_C64_SID_FILTER,
+  MC_C64_SID_FILTER_BIAS,
+  MC_C64_SWAP_PORTS
+} from "@common/machines/constants";
+import { c64SidFilterBias, C64_SID_FILTER_BIASES, c64SidFilterLinear } from "@emu/machines/commodore/c64/c64SidSettings";
 import { C64_PORT_DEVICES, c64PortDevice, type C64PortDevice } from "@emu/machines/commodore/c64/c64PortDevices";
 import { getModelConfig } from "@common/machines/machine-registry";
 import { t } from "@common/i18n/i18n";
@@ -40,10 +48,66 @@ export const c64HardwareRenderer: MachineMenuRenderer = (_windowInfo, _machine, 
       click: async () => {
         await setC64Config(MC_C64_PAL_BLEND, blend ? undefined : true, blend ? "PAL delay line off" : "PAL delay line on");
       }
-    }
+    },
+    sidFilterMenu(effective)
   ];
   return items;
 };
+
+/**
+ * The SID's filter (`dev/plans/commodore/SID_STAGE_B.md` B4): the 6581's non-linear model or stage A's linear
+ * filter, and the 6581 curve's bias in five steps; both live, without a restart, saved with the configuration.
+ */
+function sidFilterMenu(config: Record<string, unknown> | undefined): MachineMenuItem {
+  const linear = c64SidFilterLinear(config?.[MC_C64_SID_FILTER]);
+  const bias = c64SidFilterBias(config?.[MC_C64_SID_FILTER_BIAS]);
+  return {
+    id: "c64_sid_filter",
+    label: t("menu.c64.sidFilter"),
+    submenu: [
+      ...([false, true] as const).map((isLinear) => ({
+        id: `c64_sid_filter_${isLinear ? "linear" : "accurate"}`,
+        label: t(isLinear ? "menu.c64.sidFilter.linear" : "menu.c64.sidFilter.accurate"),
+        type: "radio" as const,
+        checked: linear === isLinear,
+        click: async () => {
+          await setC64SidConfig(MC_C64_SID_FILTER, isLinear ? "linear" : undefined, `sidFilter:${isLinear ? "linear" : "accurate"}`,
+            isLinear ? "SID filter: linear" : "SID filter: accurate");
+        }
+      })),
+      { type: "separator" as const },
+      {
+        id: "c64_sid_filter_bias",
+        label: t("menu.c64.sidFilterBias"),
+        submenu: C64_SID_FILTER_BIASES.map((step) => ({
+          id: `c64_sid_filter_bias_${step.value}`,
+          label: t(step.label),
+          type: "radio" as const,
+          checked: bias === step.value,
+          click: async () => {
+            await setC64SidConfig(MC_C64_SID_FILTER_BIAS, step.value || undefined, `sidFilterBias:${step.value}`,
+              `SID filter bias: ${step.value}`);
+          }
+        }))
+      }
+    ]
+  };
+}
+
+/** Sets one SID configuration key (undefined: the default), applies it live and saves it */
+async function setC64SidConfig(key: string, value: unknown, command: string, event: string): Promise<void> {
+  const emulatorState = mainStore.getState()?.emulatorState;
+  if (!emulatorState?.machineId) return;
+  const config = { ...(emulatorState.config ?? getModelConfig(emulatorState.machineId, emulatorState.modelId) ?? {}) };
+  if (value === undefined) delete config[key];
+  else config[key] = value;
+  mainStore.dispatch(setMachineConfigAction(config));
+  await getEmuApi().issueMachineCommand("custom", command);
+  mainStore.dispatch(incMenuVersionAction());
+  await saveKliveProject();
+  // --- The log stays English (D9)
+  await logEmuEvent(event);
+}
 
 /** Sets one configuration key (undefined: the default) and restarts the machine with it */
 async function setC64Config(key: string, value: unknown, event: string): Promise<void> {

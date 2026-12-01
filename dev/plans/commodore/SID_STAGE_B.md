@@ -7,7 +7,7 @@ x64sc with pinned tolerances. Stage B makes the **6581's** filter behave like th
 self-biased NMOS inverters, linear only for small signals, and its cutoff is set by FETs used as voltage-controlled
 resistors (SID §4.1), so the cutoff moves with the signal, loud signals distort, and the gain differs from a
 linear filter's. The 8580's filter has real op-amps and stays stage A's (SID §4.2). Facts are from
-`dev/research/commodore/SID.md` (cited as SID §n). **Status: decided 2026-12-01 (§3); B1-B3 done (below); B4 next.**
+`dev/research/commodore/SID.md` (cited as SID §n). **Status: decided 2026-12-01 (§3); B1-B4 done (below); B5 next.**
 
 ## 1. Goal and exit criteria
 
@@ -83,6 +83,15 @@ sound against 6.6x Linear (12.6%). Fast test: resonance raises the level 20-50%.
 **B4. The quality setting.** Machine › SID: "Filter: Accurate / Linear" (stage B / stage A for the 6581), the
 filter bias as a user setting (the core already takes `c64SetSidFilterBias`), both host settings that select code
 and parameters, never machine state; the default per D-B3; cost measured with sound.
+*As built (2026-12-01):* Machine › SID Filter: "Accurate (6581's Non-Linear Filter)" (the default: B3's cost, 12.6%,
+is inside D-B5's 15%) / "Linear (Faster)", and "Filter Bias (6581)" in five steps, Darkest (+1000) to Brightest
+(-1000), Normal 0 (`C64_SID_FILTER_BIASES`, `c64SidSettings.ts`). Saved in the machine's configuration
+(`MC_C64_SID_FILTER`, `MC_C64_SID_FILTER_BIAS`), applied live by custom commands (`sidFilter:`,
+`sidFilterBias:`) and at setup; a power-on keeps them (the audio reset used to set the bias back to 0). Tests:
+`test/main/c64-menus.test.ts` (the menu), `test/c64-hw/sid-settings.test.ts` (configuration, commands, power-on).
+Not checked in the running app: the menu is native (CDP cannot drive it). **For later (T9a):** the C64 keeps no
+keyframes yet; when reverse debugging comes to it (Phase 7), `sidFilterAccurate`, `sidFilterBias`, the SID's
+analog state and the decimators must be on its build script's volatile list.
 
 **B5. Proof and docs.** The B1 cases pinned in `sid-oracle.ts`; fast tests of the invariants (distortion grows
 with level; the cutoff moves with level; Linear equals stage A exactly); the core README's SID section; the plan

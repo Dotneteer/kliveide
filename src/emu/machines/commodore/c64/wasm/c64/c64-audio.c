@@ -102,7 +102,7 @@ static void c64AudioReset(void) {
   c64AudioNextSample = c64AudioSampleLength;
   for (int i = 0; i < 3; i++) c64AudioTapAccumulated[i] = 0.0;
   c64AudioAccumulatedCycles = 0;
-  sidAnalogConfigure(c64CpuHz, 0.0f);
+  sidAnalogConfigure(c64CpuHz, sidFilterBias); /* the bias is a host setting: a reset keeps it */
   sidDecimatorConfigure(c64CpuHz, c64AudioSampleRate);
   sidAnalogReset(&c64SidAnalog);
   sidAnalogReset(&c64SidAnalogHeard);
@@ -138,6 +138,9 @@ void c64SetSidFilterBias(int32_t milli) { sidAnalogConfigure(c64CpuHz, (float)mi
 
 /* The 6581's filter (`sid-analog.c`, SID_STAGE_B.md): 1 the non-linear model, 0 stage A's linear filter */
 void c64SetSidFilterQuality(uint32_t accurate) { sidFilterAccurate = accurate ? 1 : 0; }
+/* The host settings back, for tests: the filter's quality, and the bias in thousandths */
+uint32_t c64GetSidFilterQuality(void) { return sidFilterAccurate; }
+int32_t c64GetSidFilterBias(void) { return (int32_t)(sidFilterBias * 1000.0f + (sidFilterBias < 0.0f ? -0.5f : 0.5f)); }
 
 /* The SID's DACs (`sid-analog.c`), for tests: `kind` 0 the waveform DAC (n 0-4095), 1 the envelope DAC (0-255) */
 double c64GetSidDac(uint32_t model, uint32_t kind, uint32_t n) {

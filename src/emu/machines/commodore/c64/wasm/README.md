@@ -227,7 +227,10 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   `dev/scripts/sid/filter6581-fit.ts`. Against x64sc: H2 -20.0 / -12.5 dB at one / three voices (x64sc -17.5 /
   -9.1), the cutoff rising with level, band-pass, high-pass and most low-pass levels within 10%; the model's limits
   are the lowest cutoffs' level against the input level (FC hi 16: +43% at one voice, -27% at three) and RES 15
-  (-19%). It costs 12.6% (5.8x real time with sound against 6.6x Linear).
+  (-19%). It costs 12.6% (5.8x real time with sound against 6.6x Linear). The user picks it, and the 6581 curve's
+  bias, in Machine › SID Filter (B4; `MC_C64_SID_FILTER`, `MC_C64_SID_FILTER_BIAS`, applied live, kept by a
+  power-on). They are host settings in plain statics: the C64 keeps no keyframes yet, and when it does (Phase 7)
+  they, the analog state and the decimators go on the volatile list (`dev/ai/wasm-core-debug.md` T9a).
 - **Keyboard**: the passive matrix, readable from either side. A line CIA1 drives low is a strong low; one it
   drives high or leaves as an input is only pulled up, and the low spreads through every chain of pressed keys
   (`c64UpdateCia1Pins`): three keys at three corners of a rectangle ghost the fourth, and a key pulls a line

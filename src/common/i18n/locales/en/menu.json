@@ -959,6 +959,51 @@
     "context": "Checkbox in the Commodore 64's Machine menu: mixes each line's colours with the line above, as a PAL television's delay line does, so alternating colour lines blend into new shades; changing it restarts the machine.",
     "maxChars": 40
   },
+  "menu.c64.sidFilter": "SID Filter",
+  "@menu.c64.sidFilter": {
+    "context": "Submenu in the Commodore 64's Machine menu: how the sound chip's (SID's) filter is emulated, and its bias. Changes apply at once.",
+    "maxChars": 30
+  },
+  "menu.c64.sidFilter.accurate": "Accurate (6581's Non-Linear Filter)",
+  "@menu.c64.sidFilter.accurate": {
+    "context": "Radio item under Machine \u203a SID Filter (Commodore 64): the default; the older 6581 sound chip's filter is emulated with its distortion and its cutoff moving with the sound's level. The newer 8580 chip is not affected.",
+    "maxChars": 45
+  },
+  "menu.c64.sidFilter.linear": "Linear (Faster)",
+  "@menu.c64.sidFilter.linear": {
+    "context": "Radio item under Machine \u203a SID Filter (Commodore 64): a simpler, cleaner and somewhat faster filter for the 6581 sound chip, without its distortion.",
+    "maxChars": 45
+  },
+  "menu.c64.sidFilterBias": "Filter Bias (6581)",
+  "@menu.c64.sidFilterBias": {
+    "context": "Submenu under Machine \u203a SID Filter (Commodore 64): shifts the 6581 sound chip's filter curve, as real 6581 chips differ from one to another; the 8580 chip is not affected.",
+    "maxChars": 30
+  },
+  "menu.c64.sidFilterBias.darkest": "Darkest",
+  "@menu.c64.sidFilterBias.darkest": {
+    "context": "Radio item under Machine \u203a SID Filter \u203a Filter Bias (Commodore 64): the filter lets the fewest high tones through.",
+    "maxChars": 25
+  },
+  "menu.c64.sidFilterBias.darker": "Darker",
+  "@menu.c64.sidFilterBias.darker": {
+    "context": "Radio item under Machine \u203a SID Filter \u203a Filter Bias (Commodore 64): somewhat fewer high tones than normal.",
+    "maxChars": 25
+  },
+  "menu.c64.sidFilterBias.normal": "Normal",
+  "@menu.c64.sidFilterBias.normal": {
+    "context": "Radio item under Machine \u203a SID Filter \u203a Filter Bias (Commodore 64): the default filter curve.",
+    "maxChars": 25
+  },
+  "menu.c64.sidFilterBias.brighter": "Brighter",
+  "@menu.c64.sidFilterBias.brighter": {
+    "context": "Radio item under Machine \u203a SID Filter \u203a Filter Bias (Commodore 64): somewhat more high tones than normal.",
+    "maxChars": 25
+  },
+  "menu.c64.sidFilterBias.brightest": "Brightest",
+  "@menu.c64.sidFilterBias.brightest": {
+    "context": "Radio item under Machine \u203a SID Filter \u203a Filter Bias (Commodore 64): the filter lets the most high tones through.",
+    "maxChars": 25
+  },
   "menu.ep.exdos": "EXDOS Floppy Interface",
   "@menu.ep.exdos": {
     "context": "Checkbox in the Enterprise 64/128's Machine menu: fits the EXDOS floppy disk interface card (with its EXDOS ROM), which adds two floppy drives; changing it restarts the machine. EXDOS is a product name and stays untranslated.",
