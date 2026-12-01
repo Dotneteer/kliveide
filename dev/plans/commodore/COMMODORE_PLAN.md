@@ -26,6 +26,7 @@ it.
 | [CPU_6502_CORE.md](CPU_6502_CORE.md) | The shared cycle-stepped 6502-family core in C, its variants and its tests |
 | [CPU_NEUTRAL_DEBUGGING.md](CPU_NEUTRAL_DEBUGGING.md) | Making Klive's shared debugger machinery (C and TypeScript) work for a second CPU family and for machines with several CPUs, keeping every Z80 core byte-identical |
 | [C64.md](C64.md) | The C64 core: time base, PLA, VIC-II, CIAs, SID, input, tape, cartridges, models |
+| [SID_STAGE_A.md](SID_STAGE_A.md) | The SID's analog part, stage A: combined waveforms, DACs, mixer, linear filter, output stage, band-limiting |
 | [DRIVE_1541.md](DRIVE_1541.md) | The IEC bus, the VIA, the 1541 core, the bit-level disk, images, scheduling against the host |
 | [VIC20.md](VIC20.md) | The VIC-20 core |
 | [TED_C16_PLUS4.md](TED_C16_PLUS4.md) | The C16/C116/Plus/4 core |
