@@ -19,7 +19,11 @@
 
 #define C64_AUDIO_SAMPLE_CAPACITY 2048u
 /* A voice spans about 1 at full scale and volume: three of them, without their DC, about 1.5 x this */
-#define C64_SID_GAIN 0.5
+/* The output gain per chip, matched to x64sc's level (an open sawtooth's RMS; `sid-oracle.ts`, 2026-12-01: Klive's
+   was 1.74x x64sc's on the 6581 and 2.30x on the 8580 at 0.5, VICE parity) */
+#define C64_SID_GAIN_6581 (0.5 / 1.74)
+#define C64_SID_GAIN_8580 (0.5 / 2.30)
+#define C64_SID_GAIN (c64Sid.model == SID_8580 ? C64_SID_GAIN_8580 : C64_SID_GAIN_6581)
 
 static double c64AudioSamples[C64_AUDIO_SAMPLE_CAPACITY * 2u];
 /* The heard mix the host plays: the voices with their gains (the core's own samples at unity gains) */

@@ -12,8 +12,8 @@
  * - **Voices and mixer (A3)**: a voice is its DC level plus (waveform DAC - its zero) x envelope DAC. On the 6581
  *   the waveform's zero is at $380 of $FFF and the voices ride on a DC level (SID §4.3; 0.34 of a voice's swing,
  *   tuned so a digi's level against an open sawtooth matches x64sc's), which the volume DAC multiplies: writing
- *   $D418 plays a 4-bit digi. The 8580 has no DC here (the author's decision D-A5), so its
- *   digis are near silent. FILT1-3 send a voice to the filter, the rest go direct (3OFF takes voice 3 off the
+ *   $D418 plays a 4-bit digi. The 8580's voices carry a small DC (0.07; D-A5 had none, revised for VICE parity on
+ *   2026-12-01), tuned the same way, so its digis are faint, as x64sc's are. FILT1-3 send a voice to the filter, the rest go direct (3OFF takes voice 3 off the
  *   direct path only); EXT IN is 0 (SID OQ9).
  * - **Filter (A4)**: a two-integrator (state-variable) filter run every cycle: HP, BP and LP summed by the mode
  *   bits, the resonance from RES. The cutoff comes from FC through a per-chip curve (the author's decision D-A2):
@@ -35,6 +35,8 @@
 
 /* tuned against x64sc: a $D418 digi relative to an open sawtooth (dev/scripts/sid/sid-oracle.ts, 2026-12-01) */
 #define SID_ANALOG_VOICE_DC_6581 0.34f
+/* the 8580's (VICE parity, 2026-12-01: D-A5 had none): tuned so a digi's level against an open sawtooth matches x64sc's */
+#define SID_ANALOG_VOICE_DC_8580 0.07f
 #define SID_ANALOG_WAVE_ZERO_6581 0x380u
 #define SID_ANALOG_WAVE_ZERO_8580 0x800u
 #define SID_ANALOG_PI 3.14159265358979f
@@ -190,7 +192,7 @@ static void sidBuildDacs(uint8_t model) {
     d->envelope[n] = sum;
   }
   d->waveZero = d->wave[model == SID_8580 ? SID_ANALOG_WAVE_ZERO_8580 : SID_ANALOG_WAVE_ZERO_6581];
-  d->voiceDc = model == SID_8580 ? 0.0f : SID_ANALOG_VOICE_DC_6581;
+  d->voiceDc = model == SID_8580 ? SID_ANALOG_VOICE_DC_8580 : SID_ANALOG_VOICE_DC_6581;
   for (uint32_t fc = 0; fc < 2048; fc++) {
     d->cutoff[fc] = 2.0f * SID_ANALOG_PI * sidCutoffHz(model, fc) / (float)sidAnalogClockHz;
     d->cutoffNl[fc] = 2.0f * SID_ANALOG_PI * sidCutoffNlHz(fc) / (float)sidAnalogClockHz;

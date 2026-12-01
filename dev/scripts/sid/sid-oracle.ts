@@ -279,17 +279,11 @@ function runX64sc(prgFile: string, chip: Chip, stem: string): number[] {
         verdict = `brightness ${(100 * off).toFixed(1)}% (<= ${100 * TOLERANCE.brightness[chip]}%) ${ok ? "ok" : "FAIL"}`;
         if (!ok) failures++;
       } else if (c.check === "level") {
-        if (c.name === "digi" && chip === 8580) {
-          // --- No DC on the 8580 (D-A5): Klive's digi is silent by decision, x64sc's faint; Klive's must not be louder
-          const ok = kLevel <= Math.max(vLevel, 0.01);
-          verdict = `silent by decision (D-A5) ${ok ? "ok" : "FAIL"}`;
-          if (!ok) failures++;
-        } else {
-          const off = kLevel / vLevel - 1;
-          const ok = Math.abs(off) <= TOLERANCE.level;
-          verdict = `level ${(100 * off).toFixed(1)}% (<= ${100 * TOLERANCE.level}%) ${ok ? "ok" : "FAIL"}`;
-          if (!ok) failures++;
-        }
+        // --- (The 8580's digi too, since its voices got their DC for VICE parity, 2026-12-01)
+        const off = kLevel / vLevel - 1;
+        const ok = Math.abs(off) <= TOLERANCE.level;
+        verdict = `level ${(100 * off).toFixed(1)}% (<= ${100 * TOLERANCE.level}%) ${ok ? "ok" : "FAIL"}`;
+        if (!ok) failures++;
       } else if (c.stage === "B") {
         const parts: string[] = [];
         let ok = true;

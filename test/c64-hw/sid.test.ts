@@ -82,7 +82,8 @@ describe("The SID's simple audio path (c64-audio.c)", () => {
     const drops = samples.slice(1).filter((s, i) => samples[i] - s > swing / 2).length;
     expect(drops).toBeGreaterThanOrEqual(8);
     expect(drops).toBeLessThanOrEqual(9);
-    expect(Math.max(...samples) - Math.min(...samples)).toBeGreaterThan(0.3);
+    // --- (at the 6581's output gain, matched to x64sc's level: 0.5 / 1.74)
+    expect(Math.max(...samples) - Math.min(...samples)).toBeGreaterThan(0.15);
   });
 
   it("is silent at volume 0", () => {
@@ -172,7 +173,7 @@ describe("The SID's analog part, stage A (sid-analog.c; SID_STAGE_A.md A2-A5)", 
     expect(filtered).toBeLessThan(open / 20);
   });
 
-  it("plays a $D418 digi on the 6581 and hardly on the 8580 (the voices' DC through the volume DAC)", () => {
+  it("plays a $D418 digi on the 6581 and a faint one on the 8580 (the voices' DC through the volume DAC; VICE parity)", () => {
     // --- No voice gated: write volume 15 and 0 in turn, ~120 cycles apart (about 4 kHz)
     const digi = [
       0xa9, 0x0f, 0x8d, 0x18, 0xd4, 0xa2, 0x18, 0xca, 0xd0, 0xfd, 0xa9, 0x00, 0x8d, 0x18, 0xd4, 0xa2, 0x18, 0xca, 0xd0, 0xfd, 0x4c, 0x00,
@@ -181,7 +182,9 @@ describe("The SID's analog part, stage A (sid-analog.c; SID_STAGE_A.md A2-A5)", 
     const loud6581 = rms(run(digi, 0).slice(200));
     const loud8580 = rms(run(digi, 1).slice(200));
     expect(loud6581).toBeGreaterThan(0.02);
-    expect(loud8580).toBeLessThan(loud6581 / 20);
+    // --- The 8580's voices carry a small DC (0.07 against the 6581's 0.34, tuned to x64sc's digi): about a sixth
+    expect(loud8580).toBeLessThan(loud6581 / 3);
+    expect(loud8580).toBeGreaterThan(loud6581 / 12);
   });
 });
 
@@ -292,11 +295,12 @@ describe("The SID's analog invariants (sid-analog.c; SID_STAGE_A.md A7)", () => 
       0x4c, 0x00, 0xe0], 0, 4410);
 
   it("steps a 6581 digi by the voices' DC / 15 per volume step, the same at every volume", () => {
-    // --- Three voices at DC 0.34 of a voice, x the output gain 0.5: 0.51 for 0 <-> 15, 0.034 a step
+    // --- Three voices at DC 0.34 of a voice, x the 6581's output gain 0.5 / 1.74: 0.293 for 0 <-> 15, a fifteenth a step
+    const expected = (3 * 0.34 * 0.5) / 1.74;
     const full = height(digi(0x0f, 0x00));
     const step = height(digi(0x08, 0x07));
-    expect(full).toBeGreaterThan(0.51 * 0.95);
-    expect(full).toBeLessThan(0.51 * 1.05);
+    expect(full).toBeGreaterThan(expected * 0.95);
+    expect(full).toBeLessThan(expected * 1.05);
     expect(step * 15).toBeGreaterThan(full * 0.95);
     expect(step * 15).toBeLessThan(full * 1.05);
   });

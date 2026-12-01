@@ -107,7 +107,9 @@ D-A4 is a working rule, not a choice: measure at full rate first.
   waveform outputs averaged), and the default quality. *Recommendation: measure A2-A6 at full rate first,
   reduce only if the core loses more than 10% of its speed.*
 - **D-A5 The 8580's DC offset** (X13): reSIDfp's value with its caveat, or none (no schematic evidence), so
-  8580 digis are near silent. **Decided: none**, as the hardware descriptions say.
+  8580 digis are near silent. **Decided: none**, as the hardware descriptions say. *Revised by the author on
+  2026-12-01 for VICE parity:* a DC of 0.07 of a voice, tuned so the 8580's digi matches x64sc's level against an
+  open sawtooth (-0.6%); 8580 digis are faint, as in x64sc.
 
 ## 4. Order
 

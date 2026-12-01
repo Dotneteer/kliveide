@@ -195,7 +195,7 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
 - **Sound** (`c64-audio.c`, `../../common/wasm/sid-analog.c`, `sid-decimator.c`; SID_STAGE_A.md A2-A7): every cycle the
   analog path runs: the R-2R DACs (solved per bit at first use: the 6581's at a 2R/R ratio of 2.2 without termination,
   uneven; the 8580's 2.0 terminated, linear), each voice as its DC plus (waveform DAC - its zero) x envelope DAC
-  (the 6581's zero at $380, DC 0.34 of a voice, tuned against x64sc's digi; the 8580 none, D-A5), FILT routing, a state-variable filter (the
+  (the 6581's zero at $380, DC 0.34 of a voice; the 8580's 0.07, D-A5 revised for VICE parity: both tuned against x64sc's digi), FILT routing, a state-variable filter (the
   6581's cutoff Klive's own S-curve from 220 Hz to 18 kHz with its midpoint tuned against x64sc and a bias,
   `c64SetSidFilterBias`; the 8580's 30 Hz + 10 Hz per FC step, also tuned against x64sc; resonance from RES),
   the volume DAC over the mix with its DC (6581 digis), and the board's 16 kHz low-pass and 16 Hz high-pass.
@@ -208,11 +208,15 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   that keeps recordings (the speed work).
   **Against the oracle** (D-A3; `npx tsx --tsconfig build/tsconfig.node.json dev/scripts/sid/sid-oracle.ts [6581|8580] [A|B]`, local
   only, `X64SC=` an installed x64sc 3.9, about a minute): Klive's own register programs recorded by x64sc
-  (`-sounddev wav`) and measured as Klive's output, levels relative to each chip's open sawtooth (Klive's output is
-  1.74x x64sc's on the 6581, 2.30x on the 8580: a gain). Pinned tolerances (C64.md §6.4) and the 2026-12-01
+  (`-sounddev wav`) and measured as Klive's output, levels relative to each chip's open sawtooth. **The output level
+  matches x64sc's** (VICE parity, 2026-12-01): the output gain is per chip, 0.5 / 1.74 on the 6581 and 0.5 / 2.30 on
+  the 8580 (Klive's had been 1.74x and 2.30x x64sc's), so both now measure 1.00x. Pinned tolerances (C64.md §6.4) and the 2026-12-01
   results: a low-passed pulse's brightness at FC hi 16-224 within 25% on the 6581 (-21% to +19%; Klive's own
   curve, chips differ) and 10% on the 8580 (-7% to +2%); an open triangle's level within 10% (0.0%); the 6581's
-  $D418 digi within 10% (-0.4%); the 8580's digi silent by decision where x64sc's is faint. Not checked: the 6581's
+  $D418 digi within 10% (-0.4%), the 8580's too (-0.6%). The open waveforms' brightness reads 2-16% below
+  x64sc's; counting only their harmonics, 3-6%: the rest is the broadband floor of x64sc's 16-bit recording (its
+  default sampling is already its resampling method, `-residsamp 2`). The 3-6% is a slightly darker top end in
+  Klive (its band-limiting passes to 17.6 kHz, reSID's resampler to about 19.8 kHz), left as it is. Not checked: the 6581's
   low-passed levels run 19-38% above x64sc's (the 8580's within 4%), the filter's gain that stage B's non-linear
   model is for. **Fast tests** (`test/c64-hw/sid.test.ts`): the DACs' linearity; the 8580 low-pass at -3.0 dB at
   its cutoff (FC 197, 2 kHz) and -12.4 an octave above; a low-pass damping a 4 kHz triangle 20x; the 6581 digi's
