@@ -1,6 +1,7 @@
 import type { MachineMenuItem, MachineMenuRenderer } from "@common/machines/info-types";
 
-import { MC_C64_PAL_BLEND, MC_C64_SWAP_PORTS } from "@common/machines/constants";
+import { MC_C64_PAL_BLEND, MC_C64_PORT1_DEVICE, MC_C64_PORT2_DEVICE, MC_C64_SWAP_PORTS } from "@common/machines/constants";
+import { C64_PORT_DEVICES, c64PortDevice, type C64PortDevice } from "@emu/machines/commodore/c64/c64PortDevices";
 import { getModelConfig } from "@common/machines/machine-registry";
 import { t } from "@common/i18n/i18n";
 import { englishLabel } from "@common/i18n/labels";
@@ -63,7 +64,8 @@ async function setC64Config(key: string, value: unknown, event: string): Promise
  * The control ports (`dev/plans/commodore/C64.md` §5): the host's joystick sides, driven by the joystick
  * bindings (the table every machine's joysticks share). The left side drives port 2, where most games read
  * the joystick, unless the ports are swapped (`MC_C64_SWAP_PORTS`); the swap applies at once, without a
- * restart, and is saved with the machine's configuration.
+ * restart, and is saved with the machine's configuration. Each port also chooses its device: a joystick, paddles
+ * or a 1351 mouse (both driven by the captured host mouse), or nothing.
  */
 export const c64InputMenuRenderer: MachineMenuRenderer = (_windowInfo, _machine, model, config) => {
   const effective = config ?? mainStore.getState()?.emulatorState?.config ?? model?.config;
@@ -93,6 +95,8 @@ export const c64InputMenuRenderer: MachineMenuRenderer = (_windowInfo, _machine,
       label: t("menu.c64.controlPorts"),
       submenu: [
         ...sides.map(sourceMenu),
+        { type: "separator" },
+        ...([1, 2] as const).map((port) => deviceMenu(port, effective)),
         { type: "separator" },
         {
           id: "c64_swap_ports",
@@ -129,4 +133,46 @@ async function swapC64Ports(swap: boolean): Promise<void> {
   mainStore.dispatch(incMenuVersionAction());
   await saveKliveProject();
   await logEmuEvent(swap ? "Control ports swapped: left joystick on port 1" : "Control ports: left joystick on port 2");
+}
+
+const PORT_DEVICE_KEYS = [MC_C64_PORT1_DEVICE, MC_C64_PORT2_DEVICE] as const;
+
+/** The device menu of control port `port`: what is plugged in, applied live and saved */
+function deviceMenu(port: 1 | 2, config: Record<string, unknown> | undefined): MachineMenuItem {
+  const current = c64PortDevice(config?.[PORT_DEVICE_KEYS[port - 1]]);
+  return {
+    id: `c64_port${port}_device`,
+    label: t("menu.c64.portDevice", { port }),
+    submenu: C64_PORT_DEVICES.map((device) => ({
+      id: `c64_port${port}_device_${device}`,
+      label: t(DEVICE_LABELS[device]),
+      type: "radio",
+      checked: current === device,
+      click: async () => {
+        await plugC64Device(port, device);
+      }
+    }))
+  };
+}
+
+const DEVICE_LABELS = {
+  joystick: "menu.c64.device.joystick",
+  paddles: "menu.c64.device.paddles",
+  mouse: "menu.c64.device.mouse",
+  none: "menu.c64.device.none"
+} as const;
+
+/** Plugs a device into a control port of the running machine and saves it in its configuration */
+async function plugC64Device(port: 1 | 2, device: C64PortDevice): Promise<void> {
+  const emulatorState = mainStore.getState()?.emulatorState;
+  if (!emulatorState?.machineId) return;
+  const config = { ...(emulatorState.config ?? getModelConfig(emulatorState.machineId, emulatorState.modelId) ?? {}) };
+  if (device === "joystick") delete config[PORT_DEVICE_KEYS[port - 1]];
+  else config[PORT_DEVICE_KEYS[port - 1]] = device;
+  mainStore.dispatch(setMachineConfigAction(config));
+  await getEmuApi().issueMachineCommand("custom", `portDevice:${port}:${device}`);
+  mainStore.dispatch(incMenuVersionAction());
+  await saveKliveProject();
+  // --- The log stays English (D9)
+  await logEmuEvent(`Control port ${port}: ${device === "mouse" ? "1351 mouse" : device}`);
 }

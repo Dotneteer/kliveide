@@ -773,20 +773,20 @@
   "@menu.next.stepCopper": {
     "context": "Debug menu (ZX Spectrum Next): runs the Copper display coprocessor one instruction. Keep 'Copper'."
   },
-  "menu.next.mouse": "Mouse",
-  "@menu.next.mouse": {
-    "context": "Machine › Input (ZX Spectrum Next): submenu of the emulated mouse."
+  "menu.mouse.submenu": "Mouse",
+  "@menu.mouse.submenu": {
+    "context": "Machine › Input (ZX Spectrum Next, Commodore 64): submenu of the host mouse's capture, which drives the emulated mouse or paddles."
   },
-  "menu.next.captureMouse": "Capture the mouse",
-  "@menu.next.captureMouse": {
+  "menu.mouse.capture": "Capture the mouse",
+  "@menu.mouse.capture": {
     "context": "Machine › Input › Mouse checkbox: allows the emulated machine to take over the host mouse."
   },
-  "menu.next.showCapturedPointer": "Show the captured pointer",
-  "@menu.next.showCapturedPointer": {
+  "menu.mouse.showCapturedPointer": "Show the captured pointer",
+  "@menu.mouse.showCapturedPointer": {
     "context": "Machine › Input › Mouse: submenu choosing when the host's pointer stays visible while the mouse is captured."
   },
-  "menu.next.sensitivity": "Sensitivity ({level})",
-  "@menu.next.sensitivity": {
+  "menu.mouse.sensitivity": "Sensitivity ({level})",
+  "@menu.mouse.sensitivity": {
     "context": "Machine › Input › Mouse: submenu choosing the mouse speed; the current choice is in brackets.",
     "placeholders": {
       "level": "The current sensitivity as shown in the submenu, e.g. 'Normal (1x)'"
@@ -921,6 +921,33 @@
       "port": "The control port's number, 1 or 2",
       "joystick": "The host joystick's name as shown elsewhere, e.g. 'Joystick 1 (left)'"
     }
+  },
+  "menu.c64.portDevice": "Port {port}",
+  "@menu.c64.portDevice": {
+    "context": "Machine › Input › Control Ports (Commodore 64): submenu choosing what is plugged into one control port (a joystick, paddles, a mouse, or nothing).",
+    "placeholders": {
+      "port": "The control port's number, 1 or 2"
+    }
+  },
+  "menu.c64.device.joystick": "Joystick",
+  "@menu.c64.device.joystick": {
+    "context": "Machine › Input › Control Ports › Port n (Commodore 64): radio item, a joystick is plugged into the port.",
+    "maxChars": 30
+  },
+  "menu.c64.device.paddles": "Paddles",
+  "@menu.c64.device.paddles": {
+    "context": "Machine › Input › Control Ports › Port n (Commodore 64): radio item, a pair of paddle controllers (rotary knobs) is plugged into the port; the host mouse turns them.",
+    "maxChars": 30
+  },
+  "menu.c64.device.mouse": "1351 Mouse",
+  "@menu.c64.device.mouse": {
+    "context": "Machine › Input › Control Ports › Port n (Commodore 64): radio item, Commodore's 1351 mouse is plugged into the port; the host mouse moves it. '1351' is the product number; keep it.",
+    "maxChars": 30
+  },
+  "menu.c64.device.none": "Nothing",
+  "@menu.c64.device.none": {
+    "context": "Machine › Input › Control Ports › Port n (Commodore 64): radio item, the port is left empty.",
+    "maxChars": 30
   },
   "menu.c64.swapPorts": "Swap Control Ports",
   "@menu.c64.swapPorts": {

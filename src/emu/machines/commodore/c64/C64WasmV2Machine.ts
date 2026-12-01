@@ -7,14 +7,17 @@ import type { M6502CpuState } from "@common/messaging/EmuApi";
 import type { MessengerBase } from "@common/messaging/MessengerBase";
 
 import { cbmRomPath } from "@common/commodore/cbmRoms";
-import { MC_C64_PAL_BLEND, MC_C64_SWAP_PORTS } from "@common/machines/constants";
+import { MC_C64_PAL_BLEND, MC_C64_PORT1_DEVICE, MC_C64_PORT2_DEVICE, MC_C64_SWAP_PORTS } from "@common/machines/constants";
 import {
   JOY_B,
   JOY_DOWN,
   JOY_LEFT,
   JOY_RIGHT,
   JOY_UP,
+  MOUSE_LEFT,
+  MOUSE_RIGHT,
   type IHostJoystickMachine,
+  type IHostMouseMachine,
   type JoystickConnector
 } from "@emu/machines/IHostInputMachine";
 import { IMemorySection, MemorySectionType } from "@abstractions/MemorySection";
@@ -35,6 +38,7 @@ import {
   C64_SCREEN_HEIGHT,
   C64_SCREEN_WIDTH
 } from "./c64MachineInfo";
+import { c1351Count, c64PortDevice, type C64PortDevice } from "./c64PortDevices";
 import { loadC64Wasm, type C64WasmLoaderOptions, type C64WasmRuntime } from "./wasm/C64WasmLoader";
 
 /*
@@ -47,7 +51,7 @@ import { loadC64Wasm, type C64WasmLoaderOptions, type C64WasmRuntime } from "./w
  * tape, disk and state files come with Phase 7 (IDE_INTEGRATION.md). The registers read and write the core
  * directly, as `BareM6502Host`'s do.
  */
-export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickMachine {
+export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickMachine, IHostMouseMachine {
   runtime?: C64WasmRuntime;
 
   /** The key strokes to emulate (queued by the IDE) */
@@ -90,6 +94,7 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
     runtime.kernal.set((await rom("c64-kernal-901227-03")).subarray(0, 0x2000));
     runtime.chargen.set((await rom("c64-chargen-901225-01")).subarray(0, 0x1000));
     runtime.exports.c64Init(C64_CHIP_6569);
+    this.applyPortDevices();
     this.preparePalette();
     this.baseClockFrequency = C64_PAL_CLOCK;
     this.setTactsInFrame(runtime.exports.c64GetFrameCycles());
@@ -101,6 +106,7 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
     super.hardReset();
     this.reset();
     this.core?.c64Init(C64_CHIP_6569);
+    this.applyPortDevices();
     this.syncFromCore();
   }
 
@@ -311,21 +317,113 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
     return (side === "left") !== this.portsSwapped ? 2 : 1;
   }
 
-  /** Holds a host joystick side's pins (`IHostJoystickMachine`) on its control port, in CIA1's bit order */
-  setJoystickState(side: JoystickConnector, bits: number): void {
-    const switches =
-      (bits & JOY_UP ? 0x01 : 0) | (bits & JOY_DOWN ? 0x02 : 0) | (bits & JOY_LEFT ? 0x04 : 0) | (bits & JOY_RIGHT ? 0x08 : 0) | (bits & JOY_B ? 0x10 : 0);
-    this.core?.c64SetJoystick(this.portOf(side), switches);
+  /** What is plugged into each control port (`MC_C64_PORT1_DEVICE` / `MC_C64_PORT2_DEVICE`, or a live change) */
+  private readonly portDevices: [C64PortDevice, C64PortDevice] = [
+    c64PortDevice(this.config?.[MC_C64_PORT1_DEVICE]),
+    c64PortDevice(this.config?.[MC_C64_PORT2_DEVICE])
+  ];
+  /** Per port: the joystick switches the host's sides hold, and the switches the mouse's buttons close */
+  private readonly portJoystick = [0, 0];
+  private readonly portButtons = [0, 0];
+  /** Per port: the paddles' counts, or the 1351's position (unbounded; the mouse reports it modulo 64) */
+  private readonly portX = [128, 128];
+  private readonly portY = [128, 128];
+
+  /** The device in control port `port` */
+  portDevice(port: 1 | 2): C64PortDevice {
+    return this.portDevices[port - 1];
   }
 
-  /** `swapPorts:<0|1>` swaps the control ports live (the menu also saves `MC_C64_SWAP_PORTS`) */
+  /** Holds a host joystick side's pins (`IHostJoystickMachine`) on its control port, in CIA1's bit order */
+  setJoystickState(side: JoystickConnector, bits: number): void {
+    const port = this.portOf(side);
+    const switches =
+      (bits & JOY_UP ? 0x01 : 0) | (bits & JOY_DOWN ? 0x02 : 0) | (bits & JOY_LEFT ? 0x04 : 0) | (bits & JOY_RIGHT ? 0x08 : 0) | (bits & JOY_B ? 0x10 : 0);
+    this.portJoystick[port - 1] = this.portDevice(port) === "joystick" ? switches : 0;
+    this.sendSwitches(port);
+  }
+
+  /**
+   * The captured host mouse (`IHostMouseMachine`) moves the paddles and the 1351s plugged in. Paddles: X
+   * turns the first paddle (POTX), Y the second (POTY), up and right raising the count; the left button is
+   * the first paddle's fire (the joystick's left line), the right button the second's (right). The 1351
+   * (proportional mode): its position, modulo 64, in bits 6-1 of POTX/POTY, moving the mouse up raises POTY;
+   * the left button is fire, the right button up (C64_SYSTEM.md §4.4).
+   */
+  mousePacket(buttons: number, dx: number, dy: number, _dz: number): void {
+    for (const port of [1, 2] as const) {
+      const i = port - 1;
+      const device = this.portDevice(port);
+      if (device === "paddles") {
+        this.portX[i] = Math.max(0, Math.min(255, this.portX[i] + dx));
+        this.portY[i] = Math.max(0, Math.min(255, this.portY[i] + dy));
+        this.portButtons[i] = (buttons & MOUSE_LEFT ? 0x04 : 0) | (buttons & MOUSE_RIGHT ? 0x08 : 0);
+      } else if (device === "mouse") {
+        this.portX[i] += dx;
+        this.portY[i] += dy;
+        this.portButtons[i] = (buttons & MOUSE_LEFT ? 0x10 : 0) | (buttons & MOUSE_RIGHT ? 0x01 : 0);
+      } else {
+        continue;
+      }
+      this.sendPots(port);
+      this.sendSwitches(port);
+    }
+  }
+
+  /** How often software has read POTX/POTY: rising, it draws its own pointer (`IHostMouseMachine`) */
+  mousePortReadCount(): number {
+    return this.core?.c64GetPotReads() ?? 0;
+  }
+
+  /** Plugs `device` into control port `port` in the running machine (the menu also saves it) */
+  setPortDevice(port: 1 | 2, device: C64PortDevice): void {
+    this.portDevices[port - 1] = device;
+    this.portJoystick[port - 1] = 0;
+    this.portButtons[port - 1] = 0;
+    this.applyPortDevice(port);
+  }
+
+  /** Puts every port's device into the core (after a power-on, which unplugs them there) */
+  private applyPortDevices(): void {
+    this.applyPortDevice(1);
+    this.applyPortDevice(2);
+  }
+
+  private applyPortDevice(port: 1 | 2): void {
+    const device = this.portDevice(port);
+    this.core?.c64SetPotDevice(port, device === "paddles" ? 1 : device === "mouse" ? 2 : 0);
+    this.sendPots(port);
+    this.sendSwitches(port);
+  }
+
+  private sendPots(port: 1 | 2): void {
+    const i = port - 1;
+    const device = this.portDevice(port);
+    if (device === "paddles") this.core?.c64SetPot(port, this.portX[i], this.portY[i]);
+    else if (device === "mouse") this.core?.c64SetPot(port, c1351Count(this.portX[i]), c1351Count(this.portY[i]));
+  }
+
+  private sendSwitches(port: 1 | 2): void {
+    this.core?.c64SetJoystick(port, this.portJoystick[port - 1] | this.portButtons[port - 1]);
+  }
+
+  /**
+   * `swapPorts:<0|1>` swaps the host's joystick sides between the control ports, `portDevice:<1|2>:<device>`
+   * plugs a device in; both live (the menu also saves the configuration)
+   */
   override async executeCustomCommand(command: string): Promise<any> {
     const swap = /^swapPorts:([01])$/.exec(command);
     if (swap) {
       // --- A held direction stays on the port it was pressed on otherwise; release both
-      this.core?.c64SetJoystick(1, 0);
-      this.core?.c64SetJoystick(2, 0);
+      this.portJoystick[0] = this.portJoystick[1] = 0;
+      this.sendSwitches(1);
+      this.sendSwitches(2);
       this.swappedPorts = swap[1] === "1";
+      return;
+    }
+    const plug = /^portDevice:([12]):(\w+)$/.exec(command);
+    if (plug) {
+      this.setPortDevice(Number(plug[1]) as 1 | 2, c64PortDevice(plug[2]));
       return;
     }
     return super.executeCustomCommand(command);
@@ -418,3 +516,4 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
     return 0;
   }
 }
+

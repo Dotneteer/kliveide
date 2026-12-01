@@ -33,7 +33,8 @@ import {
   sdCardMenuRenderer,
   setupZxSpectrumNext
 } from "./zx-next-menus";
-import { joystickMenuRenderer, mouseMenuRenderer } from "./zx-next-input-menus";
+import { joystickMenuRenderer } from "./zx-next-input-menus";
+import { mouseMenuRenderer } from "./mouse-menus";
 import { rzxMenuRenderer } from "./rzx-menus";
 import { timexDockMenuRenderer, timexJoystickMenuRenderer } from "./timex-menus";
 import { divMmcMenuRenderer } from "./divmmc-menus";
@@ -75,7 +76,7 @@ export const machineMenuRegistry: Record<string, MachineMenuInfo> = {
   [MI_C64]: {
     // --- The control ports and the palette stage's PAL delay line (`c64-menus.ts`); tape, disks and
     // --- cartridges come with Phase 7
-    devices: { input: c64InputMenuRenderer },
+    devices: { input: combine(c64InputMenuRenderer, mouseMenuRenderer) },
     hardwareItems: c64HardwareRenderer
   },
   [MI_SAM_COUPE]: {

@@ -483,9 +483,9 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
       // --- inject-into-memory path, so the Inject button is not offered for it.
       [MF_INJECT_SUPPORT]: false,
       [MF_ULA]: true,
-      // --- The only machine Klive emulates a pointing device for: the Next's Kempston mouse.
+      // --- The Next's Kempston mouse (the C64's paddles and 1351 also take the captured mouse).
       [MF_MOUSE_SUPPORT]: true,
-      // --- ...and the only one with joystick connectors of its own.
+      // --- ...and its joystick connectors.
       [MF_JOYSTICK_SUPPORT]: true,
       [MF_ROM]: 7,
       [MF_BANK]: 224,
@@ -859,7 +859,10 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
     features: {
       // --- Run and Debug come with Phase 7 (IDE_INTEGRATION.md)
       [MF_INJECT_SUPPORT]: false,
-      [MF_ALLOW_SCAN_LINES]: false
+      [MF_ALLOW_SCAN_LINES]: false,
+      // --- The captured host mouse drives paddles and the 1351 in the control ports (C64.md §5)
+      [MF_MOUSE_SUPPORT]: true,
+      [MF_JOYSTICK_SUPPORT]: true
     },
     models: C64_MODELS,
     cpus: [{ kind: "m6502", variant: "6510", label: "cpu", index: 0, addressSpace: "cpu" }],

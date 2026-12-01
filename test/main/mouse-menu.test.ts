@@ -24,7 +24,7 @@ import {
   SETTING_EMU_MOUSE_SENSITIVITY,
   SETTING_EMU_MOUSE_SHOW_POINTER
 } from "@common/settings/setting-const";
-import { mouseMenuRenderer } from "@main/machine-menus/zx-next-input-menus";
+import { mouseMenuRenderer } from "@main/machine-menus/mouse-menus";
 
 /** The settings the menu reads, with capture on or off. */
 function withCapture(enabled: boolean, sensitivity: unknown = 1, pointer: unknown = "always"): void {

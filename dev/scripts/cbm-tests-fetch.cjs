@@ -12,7 +12,9 @@
  *                                            (GPL-3, never committed) into .local/commodore/dormann/
  *   npm run cbm-tests:fetch -- vice          VICE's testprogs (the libsidplayfp mirror): VICII/ and CIA/ without the
  *                                            photos of real screens (.jpg, screenshots/), Lorenz-2.15's programs
- *                                            (general/Lorenz-2.15/src/*.prg, ~1.4 MB) and readme, and the
+ *                                            (general/Lorenz-2.15/src/*.prg, ~1.4 MB) and readme, the paddle,
+ *                                            mouse and joystick programs (SID/paddles, SID/paddlescope, mouse/,
+ *                                            joystick/, ~0.3 MB), and the
  *                                            testbench's readme, x64sc's test list and its published results, into
  *                                            .local/commodore/vice-testprogs/ (~62 MB, never committed)
  *
@@ -52,6 +54,8 @@ const SOURCES = {
       ((path.startsWith("VICII/") || path.startsWith("CIA/")) && !/\.jpe?g$/i.test(path) && !path.includes("/screenshots/")) ||
       // --- Lorenz's CPU/CIA suite (Phase 5's proof): the programs the test list runs, and its readme
       /^general\/Lorenz-2\.15\/src\/[^/]+\.prg$/i.test(path) ||
+      // --- The control-port devices' programs (interactive: probes compared with x64sc, Phase 5)
+      ["SID/paddles/", "SID/paddlescope/", "mouse/", "joystick/"].some((folder) => path.startsWith(folder)) ||
       ["general/Lorenz-2.15/readme.txt", "testbench/readme.txt", "testbench/x64sc-testlist.txt", "testbench/results/x64sc-r45942-result.txt"].includes(path),
     out: join(LOCAL, "vice-testprogs")
   }

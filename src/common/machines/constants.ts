@@ -125,6 +125,12 @@ export const MC_C64_PAL_BLEND = "c64PalBlend";
  * games read the joystick, and the right side port 1; true: swapped). Applied live, without a restart.
  */
 export const MC_C64_SWAP_PORTS = "c64SwapPorts";
+/**
+ * C64 only: what is plugged into control port 1 / 2 (`C64PortDevice`: absent or "joystick", "paddles", "mouse"
+ * for a 1351 in proportional mode, or "none"). Paddles and the 1351 take the captured host mouse. Applied live.
+ */
+export const MC_C64_PORT1_DEVICE = "c64Port1Device";
+export const MC_C64_PORT2_DEVICE = "c64Port2Device";
 /** SAM Coupé only: the model the core runs (`samMachineInfo.ts`): "512" or "256" */
 export const MC_SAM_MODEL = "samModel";
 /** SAM Coupé only: the internal disk drives fitted, 0, 1 (absent: the default) or 2 */

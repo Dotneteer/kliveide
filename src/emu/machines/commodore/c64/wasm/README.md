@@ -175,11 +175,22 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   low: port 1 reads as keys, and port 2 drives the keyboard. Port 1's fire is PB4, the light-pen line. The host
   (`C64WasmV2Machine.setJoystickState`) puts the left side on port 2 unless `MC_C64_SWAP_PORTS` (Machine ›
   Input › Control Ports, applied live).
+- **The POT lines** (`c64-pot.c`; SID.md §5.1): every 512 cycles the SID discharges for 256 cycles and counts
+  for 256, latching each register at the count its pin crosses at, or $FF. The crossing is checked in every
+  counting cycle against the ports CIA1's PA6 (port 1) and PA7 (port 2) select then, two selected ports'
+  counts combining as resistances in parallel (the testprogs' SID/paddles readme). A device is the count it
+  crosses at (`c64SetPotDevice`, `c64SetPot`): paddles their resistance, a 1351 its position (bits 6-1, kept in
+  $40-$BF by the host); the 1351 answers only after four discharges begun with its port selected (its guide's
+  "more than 1.6 ms"). The host's captured mouse drives them (`C64WasmV2Machine.mousePacket`; Machine › Input
+  › Control Ports › Port n); paddle fire buttons are the joystick's left/right lines, the 1351's left button
+  fire and right button up. CPU reads of POTX/POTY are counted (`c64GetPotReads`) so the host hides its
+  pointer while software reads the mouse.
 
 ## Speed
 
-About 16x real time on PAL at the READY prompt (one thread, Node, an Apple-silicon Mac; 2026-11-29; 19x
-before the pixels were drawn in two halves). The register-write pipeline costs nothing without a write:
+About 9x real time on PAL at the READY prompt (one thread, Node, an Apple-silicon Mac; 8.9x on 2026-12-01 with
+the Phase 4 VIC-II, unchanged by the POT lines; 16x on 2026-11-29 and 19x before the pixels were drawn in two
+halves). Below the M1 gate's 10x (COMMODORE_PLAN.md §4.1): the VIC-II's cost needs a look before M1 ships. The register-write pipeline costs nothing without a write:
 the render body is compiled twice, and only a write's group runs the version with the apply points.
 
 ## VICE testprogs (Phase 4d)
@@ -298,6 +309,6 @@ programs uses `int()`.
 In the VIC-II: what the testprogs still fail (above; the demo effects all draw as x64sc does), the sprite multicolour flip-flop's update pixel (7
 NMOS, 6 HMOS: the pair simply follows the shift here), the 6569's "fetch magic" when BMM switches to the
 character ROM, the C128's VIC-IIe. Then the CIAs' exact timer pipeline, old/new interrupt delays and serial
-register, the SID (its registers are stored; reads return an idle SID's values), paddles and the 1351,
+register, the SID (its registers are stored; reads return an idle SID's values but POTX/POTY),
 NTSC timing in the host. The ROMs are uploaded by the host into `c64BasicPtr()`, `c64KernalPtr()`,
 `c64ChargenPtr()`.

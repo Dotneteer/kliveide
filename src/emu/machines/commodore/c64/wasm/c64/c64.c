@@ -28,6 +28,7 @@ static Vic2 c64Vic;
 static uint8_t c64Pixels[VIC2_MAX_LINE_PIXELS * VIC2_MAX_LINES];
 
 #include "c64-input.c"
+#include "c64-pot.c"
 
 /* --- The SID is Phase 5's: its registers are kept, and reads give what an idle SID gives */
 static uint8_t c64SidRegs[32];
@@ -71,7 +72,7 @@ static inline uint8_t c64IoRead(uint16_t address) {
     case 0x6:
     case 0x7: {
       const uint8_t reg = (uint8_t)(address & 0x1F);
-      if (reg == 0x19 || reg == 0x1A) return 0xFF; /* the paddles, none attached */
+      if (reg == 0x19 || reg == 0x1A) return c64PotRead(reg); /* the paddles (`c64-pot.c`) */
       if (reg == 0x1B || reg == 0x1C) return 0x00; /* oscillator 3, envelope 3 */
       return 0x00;
     }
@@ -189,6 +190,7 @@ static inline void c64Cycle(void) {
   vic2RenderSecondHalf(&c64Vic); /* pixels 4-7, output during phi2: they see the CPU's write */
   cia6526Tick(&c64Cia1);
   cia6526Tick(&c64Cia2);
+  c64PotTick();
   c64TodAccumulator += c64MainsHz;
   if (c64TodAccumulator >= c64CpuHz) {
     c64TodAccumulator -= c64CpuHz;
@@ -320,6 +322,7 @@ void c64Init(uint32_t chip) {
       break;
   }
   c64LightPenDown = 0;
+  c64PotReset();
   c64InitRam();
   m6502Init(&c64Cpu, M6502_6510);
   /* The port's pins on the board (C64 §6.1), as Lorenz's CPUPORT reads them back: P0-P2 are pulled up; P4,
@@ -429,6 +432,15 @@ uint32_t c64Peek(uint32_t address) {
           if (reg >= 0x08 && reg <= 0x0B) return cia->tod[reg - 8];
           /* (the other registers read without side effects) */
           return cia6526Read((Cia6526 *)cia, reg);
+        }
+        case 0x4:
+        case 0x5:
+        case 0x6:
+        case 0x7: {
+          /* POTX/POTY without counting the read (`c64PotRead`) */
+          const uint8_t reg = (uint8_t)(address & 0x1F);
+          if (reg == 0x19 || reg == 0x1A) return c64PotLatch[reg == 0x1A ? 1 : 0];
+          return c64IoRead((uint16_t)address);
         }
         default:
           return c64IoRead((uint16_t)address);

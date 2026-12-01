@@ -27,10 +27,11 @@ vi.mock("@messaging/MainToIdeMessenger", () => ({ getIdeApi: vi.fn() }));
 vi.mock("@main/menus/menu-utils", () => ({ createBooleanSettingsMenu: vi.fn(() => ({ id: "fast_load" })) }));
 vi.mock("@main/portable", () => ({ getKliveHomeBase: () => "/tmp" }));
 
-import { MC_C64_SWAP_PORTS, MI_C64 } from "@common/machines/constants";
+import { MC_C64_PORT1_DEVICE, MC_C64_SWAP_PORTS, MI_C64 } from "@common/machines/constants";
 import { SETTING_EMU_JOYSTICK_BINDINGS } from "@common/settings/setting-const";
 import { machineMenuRegistry } from "@main/machine-menus/machine-menu-registry";
 import { c64InputMenuRenderer } from "@main/machine-menus/c64-menus";
+
 
 const portsMenu = (config: Record<string, unknown> = {}): MachineMenuItem[] => {
   const [root] = c64InputMenuRenderer({} as any, undefined, undefined, config);
@@ -45,14 +46,17 @@ describe("the C64's Machine › Input menu", () => {
     state.emulatorState.config = {};
   });
 
-  it("is registered as the machine's input devices", () => {
-    expect(machineMenuRegistry[MI_C64].devices?.input).toBe(c64InputMenuRenderer);
+  it("is registered as the machine's input devices, with the shared mouse menu", () => {
+    const items = machineMenuRegistry[MI_C64].devices!.input!({} as any, undefined, undefined, {});
+    expect(items.map((i) => i.id).filter(Boolean)).toEqual(["c64_control_ports", "mouse"]);
   });
 
   it("puts the left joystick on port 2 and lists port 2 first", () => {
     expect(labels(portsMenu())).toEqual([
       "Port 2 (Joystick 1 (left)): driven by",
       "Port 1 (Joystick 2 (right)): driven by",
+      "Port 1",
+      "Port 2",
       "Swap Control Ports",
       "Configure bindings..."
     ]);
@@ -74,6 +78,21 @@ describe("the C64's Machine › Input menu", () => {
     await portsMenu().find((i) => i.id === "c64_swap_ports")!.click!({} as any, {} as any, {} as any);
     expect(issueMachineCommand).toHaveBeenCalledWith("custom", "swapPorts:1");
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ payload: { value: { [MC_C64_SWAP_PORTS]: true } } }));
+  });
+
+  it("offers each port's devices, a joystick by default", () => {
+    const port1 = portsMenu().find((i) => i.id === "c64_port1_device")!.submenu as MachineMenuItem[];
+    expect(port1.map((i) => i.label)).toEqual(["Joystick", "Paddles", "1351 Mouse", "Nothing"]);
+    expect(port1.filter((i) => i.checked).map((i) => i.id)).toEqual(["c64_port1_device_joystick"]);
+    const paddles = portsMenu({ [MC_C64_PORT1_DEVICE]: "paddles" }).find((i) => i.id === "c64_port1_device")!.submenu as MachineMenuItem[];
+    expect(paddles.filter((i) => i.checked).map((i) => i.id)).toEqual(["c64_port1_device_paddles"]);
+  });
+
+  it("plugs a device in live and saves it in the configuration", async () => {
+    const port1 = portsMenu().find((i) => i.id === "c64_port1_device")!.submenu as MachineMenuItem[];
+    await port1.find((i) => i.id === "c64_port1_device_mouse")!.click!({} as any, {} as any, {} as any);
+    expect(issueMachineCommand).toHaveBeenCalledWith("custom", "portDevice:1:mouse");
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ payload: { value: { [MC_C64_PORT1_DEVICE]: "mouse" } } }));
   });
 
   it("opens the bindings dialog", async () => {
