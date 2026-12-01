@@ -19,7 +19,7 @@ import { assemblePrg, startPrg } from "../../../test/harness/c64/demoEffects";
  *
  * Stage A's cases are checked against the tolerances; stage B's (`SID_STAGE_B.md` B1: the 6581's non-linear
  * filter) are measured and reported, the target table, until B5 pins them. The results go to
- * `.local/sid-oracle/results-<chip>.json`.
+ * `.local/sid-oracle/results-<chip>.json`, merged with earlier runs' (the 6581 filter fit reads them).
  *
  * Usage: npx tsx --tsconfig build/tsconfig.node.json dev/scripts/sid/sid-oracle.ts [6581|8580] [A|B]
  *   X64SC=<path to x64sc> (default `.local/vice-plain/bin/x64sc`); output in `.local/sid-oracle/`.
@@ -258,7 +258,10 @@ function runX64sc(prgFile: string, chip: Chip, stem: string): number[] {
         r.klive.centroid.toFixed(0).padStart(9), r.x64sc.centroid.toFixed(0).padStart(9),
         db(r.klive.h2).padStart(7), db(r.x64sc.h2).padStart(7), db(r.klive.h3).padStart(7), db(r.x64sc.h3).padStart(7), " ", verdict);
     }
-    writeFileSync(join(OUT, `results-${chip}.json`), JSON.stringify(results, null, 2));
+    /* --- Merged with earlier runs' results (a run of one stage keeps the other's) */
+    const file = join(OUT, `results-${chip}.json`);
+    const earlier = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
+    writeFileSync(file, JSON.stringify({ ...earlier, ...results }, null, 2));
   }
   console.log(failures ? `\n${failures} outside the tolerances` : "\nAll within the tolerances");
   process.exit(failures ? 1 : 0);

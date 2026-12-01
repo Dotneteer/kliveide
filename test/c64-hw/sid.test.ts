@@ -308,3 +308,83 @@ describe("The SID's analog invariants (sid-analog.c; SID_STAGE_A.md A7)", () => 
     expect(without3 / all).toBeLessThan((2 / 3) * 1.03);
   });
 });
+
+describe("The 6581's non-linear filter (sid-analog.c; SID_STAGE_B.md B2)", () => {
+  const RATE = 44100;
+  const st = (v: number, r: number) => [0xa9, v, 0x8d, r, 0xd4];
+  /* `n` samples of a test-ROM program on chip `model`, the 6581's filter Accurate (1) or Linear (0) */
+  function record(program: number[], model: number, quality: number, n = 8192): number[] {
+    const c64 = createTestRomSession(program);
+    c64.x.c64SetSidModel(model);
+    c64.x.c64SetSidFilterQuality(quality);
+    c64.x.c64SetAudioSampleRate(RATE, 0.99);
+    c64.runFrames(5);
+    const out: number[] = [];
+    while (out.length < n) {
+      c64.runFrames(1);
+      const count = c64.x.c64GetAudioSampleCount();
+      const values = new Float64Array(c64.x.memory.buffer, c64.x.c64AudioRawSamplesPtr(), count * 2);
+      for (let i = 0; i < count; i++) out.push(values[i * 2]);
+    }
+    return out.slice(0, n);
+  }
+  /* A 440 Hz triangle on `voices` voices through the low-pass at FC hi 48, RES 0; JMP * */
+  function triangles(voices: number): number[] {
+    const regs: number[] = [];
+    for (let v = 0; v < voices; v++) regs.push(...st(0x45, 7 * v), ...st(0x1d, 7 * v + 1), ...st(0x00, 7 * v + 5), ...st(0xf0, 7 * v + 6));
+    regs.push(...st((1 << voices) - 1, 0x17), ...st(0x1f, 0x18), ...st(0x00, 0x15), ...st(48, 0x16));
+    for (let v = 0; v < voices; v++) regs.push(...st(0x11, 7 * v + 4));
+    const at = 0xe000 + regs.length;
+    return [...regs, 0x4c, at & 0xff, at >> 8];
+  }
+  /* A 220 Hz pulse (PW 50%) at sustain `sustain` through the low-pass at FC hi 48, RES 8 */
+  function pulse(sustain: number): number[] {
+    const regs = [...st(0xa3, 0), ...st(0x0e, 1), ...st(0x00, 2), ...st(0x08, 3), ...st(sustain << 4, 6), ...st(0x81, 0x17),
+      ...st(0x1f, 0x18), ...st(0x00, 0x15), ...st(48, 0x16), ...st(0x41, 4)];
+    const at = 0xe000 + regs.length;
+    return [...regs, 0x4c, at & 0xff, at >> 8];
+  }
+  function bin(x: number[], hz: number): number {
+    let re = 0, im = 0;
+    for (let i = 0; i < x.length; i++) {
+      const t = (2 * Math.PI * i) / (x.length - 1);
+      const w = 0.35875 - 0.48829 * Math.cos(t) + 0.14128 * Math.cos(2 * t) - 0.01168 * Math.cos(3 * t);
+      re += w * x[i] * Math.cos((2 * Math.PI * hz * i) / RATE);
+      im -= w * x[i] * Math.sin((2 * Math.PI * hz * i) / RATE);
+    }
+    return Math.hypot(re, im);
+  }
+  const F0 = (7493 * 985249) / 2 ** 24;
+  const h2 = (x: number[]) => 20 * Math.log10(bin(x, 2 * F0) / bin(x, F0));
+  /* The spectral centroid up to 8 kHz, from bins every 20 Hz */
+  function centroid(x: number[]): number {
+    let num = 0, den = 0;
+    for (let hz = 40; hz < 8000; hz += 20) {
+      const m = bin(x, hz);
+      num += m * hz;
+      den += m;
+    }
+    return num / den;
+  }
+
+  it("distorts more as the level rises (even harmonics; x64sc: H2 -17.5 dB at one voice, -9.1 at three)", () => {
+    const one = h2(record(triangles(1), 0, 1));
+    const three = h2(record(triangles(3), 0, 1));
+    expect(one).toBeGreaterThan(-25);
+    expect(one).toBeLessThan(-12);
+    expect(three).toBeGreaterThan(one + 4);
+  });
+
+  it("raises the cutoff with the level (a low-passed pulse at sustain 3 and 11)", () => {
+    const quiet = centroid(record(pulse(3), 0, 1));
+    const loud = centroid(record(pulse(11), 0, 1));
+    expect(loud).toBeGreaterThan(quiet * 1.05);
+  });
+
+  it("keeps stage A's linear filter on the Linear setting, and the 8580 on either", () => {
+    expect(h2(record(triangles(3), 0, 0))).toBeLessThan(-80);
+    const accurate = record(triangles(3), 1, 1, 2048);
+    const linear = record(triangles(3), 1, 0, 2048);
+    expect(accurate).toEqual(linear);
+  });
+});

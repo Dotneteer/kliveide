@@ -96,6 +96,7 @@ const EXPORTS = [
   "c64GetAudioOverflows",
   "c64GetSidDac",
   "c64SetSidFilterBias",
+  "c64SetSidFilterQuality",
   "c64ReleaseAllKeys",
   "c64Peek",
   "c64SetCapture",

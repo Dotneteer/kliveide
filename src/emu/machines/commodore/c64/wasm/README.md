@@ -219,6 +219,13 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   height 0.51 for 0 <-> 15, a fifteenth of it a volume step, two thirds with 3OFF (each voice's DC); the 8580's
   digi 20x quieter; a 3.7 kHz triangle's aliases below -75 dB. The audio mixer has the voices as channels: taps of each voice's level, a
   heard mix by a second run of the path with the gains (only while a gain is not unity).
+  **The 6581's non-linear filter** (SID_STAGE_B.md B2; `c64SetSidFilterQuality`, 1 Accurate by default, 0 stage A's
+  Linear): the filtered voices with their DC around the stages' operating point, square-law VCR integrators
+  (the cutoff moves with the signal, even harmonics grow with level), saturating stages, its own cutoff curve,
+  damping and gain, nine parameters fitted to x64sc by `dev/scripts/sid/filter6581-fit.ts`. Against x64sc: H2
+  -18.8 / -11.0 dB at one / three voices (x64sc -17.5 / -9.1), the cutoff rising with level, low-pass and
+  high-pass levels within 17% at most cases; resonance and band-pass still low (B3). It costs 12% (5.9x real time
+  with sound against 6.7x Linear).
 - **Keyboard**: the passive matrix, readable from either side. A line CIA1 drives low is a strong low; one it
   drives high or leaves as an input is only pulled up, and the low spreads through every chain of pressed keys
   (`c64UpdateCia1Pins`): three keys at three corners of a rectangle ghost the fourth, and a key pulls a line

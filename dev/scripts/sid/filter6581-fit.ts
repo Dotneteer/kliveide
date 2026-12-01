@@ -1,0 +1,288 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { createTestRomSession } from "../../../test/harness/c64";
+
+/*
+ * Fits Klive's own model of the 6581's non-linear filter (`dev/plans/commodore/SID_STAGE_B.md` B2, decision D-B2 (a))
+ * to the oracle's measurements of Klive's own programs (`sid-oracle.ts`, `.local/sid-oracle/results-6581.json`:
+ * run it with `6581 A` and `6581 B` first). Only the fitted parameters leave this tool, into `sid-analog.c`.
+ *
+ * The model, written from SID §4.1 (self-biased NMOS inverters as the active stages, FETs as voltage-controlled
+ * resistors) and the textbook MOSFET triode equation, per cycle, in voice units:
+ *   in  = the filtered voices (their DC included) - V0              (V0: the stages' operating point)
+ *   hp  = sat(in - lp - d * bp)                                     (the summer; d = D0 - D1 * RES / 15)
+ *   bp  = sat(bp + c * hp * (1 + A * hp))                           (an integrator: its VCR's current is square-law
+ *   lp  = sat(lp + c * bp * (1 + A * bp))                            in the voltage across it)
+ *   out = G * (the mode bits' sum of lp, bp, hp)
+ * where sat(x) = S * tanh(x / S) (the inverters' limited swing, the core's rational tanh) and c = 2 pi fc / clock,
+ * fc from the cutoff curve 220 + (TOP - 220) * (1 + tanh((FC / 2047 - MID) * SLOPE)) / 2 Hz.
+ *
+ * Each case is simulated at the chip's clock from the chip's own waveform and envelope DACs (read from the core),
+ * box-averaged to clock / 11, and measured as `sid-oracle.ts` measures: the RMS relative to the open sawtooth's,
+ * the spectral centroid (pulse cases), the 2nd and 3rd harmonics against the fundamental (triangle cases).
+ *
+ * Usage: npx tsx --tsconfig build/tsconfig.node.json dev/scripts/sid/filter6581-fit.ts [evaluations] [continue]
+ *   (`continue`: start from the last `params.json`, without the random search)
+ *   -> the best parameters, each case's model against x64sc, `.local/sid-filter-fit/params.json`
+ */
+
+const ROOT = join(__dirname, "../../..");
+const RESULTS = join(ROOT, ".local/sid-oracle/results-6581.json");
+const OUT = join(ROOT, ".local/sid-filter-fit");
+const CLOCK = 985249;
+const DECIMATE = 11; /* about 90 kHz: a box over 11 cycles keeps the audio band flat (the core's FIR is) */
+const RATE = CLOCK / DECIMATE;
+const VOICE_DC = 0.34;
+const WAVE_ZERO = 0x380;
+
+type Measures = { rms: number; centroid: number; h2?: number; h3?: number };
+type Spec = {
+  name: string;
+  wave: "saw" | "tri" | "pulse";
+  freq: number;
+  voices: number;
+  sustain: number;
+  filtered: boolean;
+  res: number;
+  mode: number; // $10 LP, $20 BP, $40 HP
+  fcHi: number;
+  harmonics: boolean;
+  brightness: boolean;
+};
+
+/* --- The cases, as `sid-oracle.ts` writes them (voices in phase) */
+const SPECS: Spec[] = [
+  { name: "tone", wave: "saw", freq: 7493, voices: 1, sustain: 15, filtered: false, res: 0, mode: 0, fcHi: 0, harmonics: false, brightness: false },
+  ...[16, 48, 96, 160, 224].map((fc) => ({ name: `lowpass-fc${fc}`, wave: "pulse" as const, freq: 3747, voices: 1, sustain: 15, filtered: true, res: 8, mode: 0x10, fcHi: fc, harmonics: false, brightness: true })),
+  ...[1, 2, 3].map((v) => ({ name: `tri${v}-lp48`, wave: "tri" as const, freq: 7493, voices: v, sustain: 15, filtered: true, res: 0, mode: 0x10, fcHi: 48, harmonics: true, brightness: false })),
+  ...[1, 3].map((v) => ({ name: `tri${v}-lp16`, wave: "tri" as const, freq: 7493, voices: v, sustain: 15, filtered: true, res: 0, mode: 0x10, fcHi: 16, harmonics: true, brightness: false })),
+  ...[1, 3].map((v) => ({ name: `tri${v}-lp160`, wave: "tri" as const, freq: 7493, voices: v, sustain: 15, filtered: true, res: 0, mode: 0x10, fcHi: 160, harmonics: true, brightness: false })),
+  ...[8, 15].map((r) => ({ name: `tri3-lp48-res${r}`, wave: "tri" as const, freq: 7493, voices: 3, sustain: 15, filtered: true, res: r, mode: 0x10, fcHi: 48, harmonics: true, brightness: false })),
+  { name: "tri3-bp48", wave: "tri", freq: 7493, voices: 3, sustain: 15, filtered: true, res: 0, mode: 0x20, fcHi: 48, harmonics: true, brightness: false },
+  { name: "tri3-hp48", wave: "tri", freq: 7493, voices: 3, sustain: 15, filtered: true, res: 0, mode: 0x40, fcHi: 48, harmonics: true, brightness: false },
+  ...[3, 7, 11].map((s) => ({ name: `pulse-lp48-sus${s}`, wave: "pulse" as const, freq: 3747, voices: 1, sustain: s, filtered: true, res: 8, mode: 0x10, fcHi: 48, harmonics: false, brightness: true }))
+];
+
+export type Params = { MID: number; SLOPE: number; TOP: number; A: number; S: number; V0: number; D0: number; D1: number; G: number };
+const NAMES: (keyof Params)[] = ["MID", "SLOPE", "TOP", "A", "S", "V0", "D0", "D1", "G"];
+const RANGES: Record<keyof Params, [number, number]> = {
+  MID: [0, 0.8], SLOPE: [1, 12], TOP: [6000, 20000], A: [-1.5, 1.5], S: [0.3, 8], V0: [-1, 3], D0: [0.2, 3], D1: [0, 2.5], G: [0.1, 3]
+};
+
+/* --- The chip's DACs, from the core (`c64GetSidDac`) */
+const session = createTestRomSession([0x4c, 0x00, 0xe0]);
+const waveDac = Float64Array.from({ length: 4096 }, (_, n) => session.x.c64GetSidDac(0, 0, n));
+const envDac = Float64Array.from({ length: 256 }, (_, n) => session.x.c64GetSidDac(0, 1, n));
+const zero = waveDac[WAVE_ZERO];
+
+/* The core's rational tanh (`sidTanh`) */
+const tanh = (x: number) => (x > 4 ? 1 : x < -4 ? -1 : (x * (27 + x * x)) / (27 + 9 * x * x));
+
+/* The voice's level per cycle over one period of its accumulator, then repeated (in phase, so n voices = n x) */
+function voiceLevel(spec: Spec, cycle: number): number {
+  const acc = (cycle * spec.freq) & 0xffffff;
+  let w: number;
+  if (spec.wave === "saw") w = acc >> 12;
+  else if (spec.wave === "tri") w = (((acc & 0x800000) ? ~acc : acc) >> 11) & 0xffe;
+  else w = (acc >> 12) >= 0x800 ? 0xfff : 0;
+  return VOICE_DC + (waveDac[w] - zero) * envDac[spec.sustain * 17];
+}
+
+const SETTLE = Math.round(0.06 * CLOCK);
+const N = 16384;
+
+function simulate(spec: Spec, p: Params): number[] {
+  const fc = 220 + (p.TOP - 220) * 0.5 * (1 + tanh((spec.fcHi * 8 / 2047 - p.MID) * p.SLOPE));
+  const c = (2 * Math.PI * fc) / CLOCK;
+  const d = Math.max(0.05, p.D0 - (p.D1 * spec.res) / 15);
+  const sat = (x: number) => p.S * tanh(x / p.S);
+  const outA = (2 * Math.PI * 16000) / CLOCK / (1 + (2 * Math.PI * 16000) / CLOCK);
+  let lp = 0, bp = 0, outLp = 0, acc = 0;
+  const out: number[] = [];
+  const total = SETTLE + N * DECIMATE;
+  for (let t = 0; t < total; t++) {
+    const level = spec.voices * voiceLevel(spec, t);
+    let mix: number;
+    if (spec.filtered) {
+      const hp = sat(level - p.V0 - lp - d * bp);
+      bp = sat(bp + c * hp * Math.min(4, Math.max(0, 1 + p.A * hp)));
+      lp = sat(lp + c * bp * Math.min(4, Math.max(0, 1 + p.A * bp)));
+      mix = p.G * ((spec.mode & 0x10 ? lp : 0) + (spec.mode & 0x20 ? bp : 0) + (spec.mode & 0x40 ? hp : 0));
+    } else {
+      mix = level;
+    }
+    outLp += outA * (mix - outLp);
+    if (t >= SETTLE) {
+      acc += outLp;
+      if ((t - SETTLE) % DECIMATE === DECIMATE - 1) {
+        out.push(acc / DECIMATE);
+        acc = 0;
+      }
+    }
+  }
+  return out;
+}
+
+/* --- Measures, as `sid-oracle.ts` takes them */
+function fftMagnitudes(x: number[]): Float64Array {
+  const n = x.length;
+  const re = Float64Array.from(x), im = new Float64Array(n);
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [re[i], re[j]] = [re[j], re[i]];
+    }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = (-2 * Math.PI) / len;
+    for (let i = 0; i < n; i += len) {
+      for (let k = 0; k < len / 2; k++) {
+        const wr = Math.cos(ang * k), wi = Math.sin(ang * k);
+        const ar = re[i + k + len / 2], ai = im[i + k + len / 2];
+        const tr = ar * wr - ai * wi, ti = ar * wi + ai * wr;
+        re[i + k + len / 2] = re[i + k] - tr;
+        im[i + k + len / 2] = im[i + k] - ti;
+        re[i + k] += tr;
+        im[i + k] += ti;
+      }
+    }
+  }
+  return Float64Array.from({ length: n / 2 }, (_, k) => Math.hypot(re[k], im[k]));
+}
+
+function amplitude(y: number[], hz: number): number {
+  let re = 0, im = 0;
+  for (let i = 0; i < y.length; i++) {
+    const t = (2 * Math.PI * i) / (y.length - 1);
+    const w = 0.35875 - 0.48829 * Math.cos(t) + 0.14128 * Math.cos(2 * t) - 0.01168 * Math.cos(3 * t);
+    const a = (2 * Math.PI * hz * i) / RATE;
+    re += w * y[i] * Math.cos(a);
+    im -= w * y[i] * Math.sin(a);
+  }
+  return Math.hypot(re, im);
+}
+
+function measure(x: number[], spec: Spec): Measures {
+  const mean = x.reduce((a, v) => a + v, 0) / x.length;
+  const y = x.map((v) => v - mean);
+  const rms = Math.sqrt(y.reduce((a, v) => a + v * v, 0) / y.length);
+  const result: Measures = { rms, centroid: 0 };
+  if (spec.brightness) {
+    /* --- Over 0-22.05 kHz, as the oracle's 44.1 kHz recording is measured */
+    const M = 8192;
+    const mags = fftMagnitudes(y.slice(0, M).map((v, t) => v * (0.5 - 0.5 * Math.cos((2 * Math.PI * t) / M))));
+    let num = 0, den = 0;
+    for (let k = 1; k < Math.min(M / 2, (22050 * M) / RATE); k++) {
+      num += (mags[k] * k * RATE) / M;
+      den += mags[k];
+    }
+    result.centroid = den ? num / den : 0;
+  }
+  if (spec.harmonics) {
+    const f0 = (spec.freq * CLOCK) / 2 ** 24;
+    const h1 = amplitude(y, f0);
+    result.h2 = 20 * Math.log10(amplitude(y, 2 * f0) / h1);
+    result.h3 = 20 * Math.log10(amplitude(y, 3 * f0) / h1);
+  }
+  return result;
+}
+
+/* --- The error: levels and brightness in dB, harmonics in dB / 3 (floored at -60 dB: below it is noise) */
+type Target = Record<string, { x64sc: Measures }>;
+function evaluate(p: Params, targets: Target, report = false): number {
+  const tone = measure(simulate(SPECS[0], p), SPECS[0]).rms;
+  const toneX = targets.tone.x64sc.rms;
+  let error = 0;
+  for (const spec of SPECS.slice(1)) {
+    const t = targets[spec.name]?.x64sc;
+    if (!t) continue;
+    const m = measure(simulate(spec, p), spec);
+    const level = 20 * Math.log10((m.rms / tone) / (t.rms / toneX));
+    let e = level * level;
+    let bright = 0, h2 = 0, h3 = 0;
+    if (spec.brightness) {
+      bright = 20 * Math.log10(m.centroid / t.centroid);
+      e += bright * bright;
+    }
+    if (spec.harmonics) {
+      const f = (v?: number) => Math.max(-60, v ?? -60);
+      h2 = (f(m.h2) - f(t.h2)) / 3;
+      h3 = (f(m.h3) - f(t.h3)) / 3;
+      e += h2 * h2 + h3 * h3;
+    }
+    error += e;
+    if (report) {
+      console.log(spec.name.padEnd(18), `level ${level.toFixed(1).padStart(6)} dB`,
+        spec.brightness ? `brightness ${bright.toFixed(1).padStart(6)} dB (${m.centroid.toFixed(0)} / ${t.centroid.toFixed(0)} Hz)` : "",
+        spec.harmonics ? `H2 ${(m.h2 ?? 0).toFixed(1)} / ${(t.h2 ?? 0).toFixed(1)}  H3 ${(m.h3 ?? 0).toFixed(1)} / ${(t.h3 ?? 0).toFixed(1)}` : "");
+    }
+  }
+  return error;
+}
+
+/* --- Random search, then Nelder-Mead from the best */
+function nelderMead(f: (v: number[]) => number, start: number[], steps: number[], iterations: number): number[] {
+  const n = start.length;
+  let simplex = [start, ...start.map((_, i) => start.map((v, j) => (i === j ? v + steps[i] : v)))].map((v) => ({ v, f: f(v) }));
+  for (let it = 0; it < iterations; it++) {
+    simplex.sort((a, b) => a.f - b.f);
+    const centroid = Array.from({ length: n }, (_, i) => simplex.slice(0, n).reduce((a, s) => a + s.v[i], 0) / n);
+    const worst = simplex[n];
+    const at = (k: number) => centroid.map((c, i) => c + k * (worst.v[i] - c));
+    const r = { v: at(-1), f: 0 };
+    r.f = f(r.v);
+    if (r.f < simplex[0].f) {
+      const e = { v: at(-2), f: 0 };
+      e.f = f(e.v);
+      simplex[n] = e.f < r.f ? e : r;
+    } else if (r.f < simplex[n - 1].f) {
+      simplex[n] = r;
+    } else {
+      const c = { v: at(0.5), f: 0 };
+      c.f = f(c.v);
+      if (c.f < worst.f) simplex[n] = c;
+      else simplex = simplex.map((s, k) => (k === 0 ? s : { v: s.v.map((x, i) => simplex[0].v[i] + 0.5 * (x - simplex[0].v[i])), f: 0 })).map((s, k) => (k === 0 ? s : { ...s, f: f(s.v) }));
+    }
+  }
+  simplex.sort((a, b) => a.f - b.f);
+  return simplex[0].v;
+}
+
+if (require.main === module) {
+  if (!existsSync(RESULTS)) {
+    console.error(`No ${RESULTS}: run sid-oracle.ts 6581 A and 6581 B first.`);
+    process.exit(2);
+  }
+  const targets: Target = JSON.parse(readFileSync(RESULTS, "utf8"));
+  const evaluations = Number(process.argv[2] ?? 300);
+  const toParams = (v: number[]) => Object.fromEntries(NAMES.map((k, i) => [k, Math.min(RANGES[k][1], Math.max(RANGES[k][0], v[i]))])) as Params;
+  const f = (v: number[]) => evaluate(toParams(v), targets);
+  const t0 = performance.now();
+  const resume = process.argv[3] === "continue" && existsSync(join(OUT, "params.json"));
+  let best = resume
+    ? NAMES.map((k) => (JSON.parse(readFileSync(join(OUT, "params.json"), "utf8")).params[k] as number) ?? (k === "TOP" ? 18000 : 0))
+    : NAMES.map((k) => (RANGES[k][0] + RANGES[k][1]) / 2);
+  let bestF = f(best);
+  console.log(`one evaluation: ${((performance.now() - t0) / 1000).toFixed(2)} s, error ${bestF.toFixed(1)}`);
+  for (let i = 0; i < (resume ? 0 : evaluations); i++) {
+    const v = NAMES.map((k) => RANGES[k][0] + Math.random() * (RANGES[k][1] - RANGES[k][0]));
+    const e = f(v);
+    if (e < bestF) {
+      best = v;
+      bestF = e;
+    }
+  }
+  console.log(`random search: error ${bestF.toFixed(1)}`);
+  for (let round = 0; round < 3; round++) {
+    best = nelderMead(f, best, NAMES.map((k) => (RANGES[k][1] - RANGES[k][0]) * 0.1 / (round + 1)), evaluations);
+    console.log(`Nelder-Mead round ${round + 1}: error ${f(best).toFixed(1)}`);
+  }
+  const params = toParams(best);
+  console.log(JSON.stringify(params));
+  evaluate(params, targets, true);
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(join(OUT, "params.json"), JSON.stringify({ params, error: f(best) }, null, 2));
+}

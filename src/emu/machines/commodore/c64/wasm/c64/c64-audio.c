@@ -136,6 +136,9 @@ uint32_t c64GetAudioOverflows(void) { return c64AudioOverflows; }
 /* The 6581 filter curve's bias (`sid-analog.c`, D-A2): -1..1 in thousandths, its midpoint 0.15 per unit */
 void c64SetSidFilterBias(int32_t milli) { sidAnalogConfigure(c64CpuHz, (float)milli / 1000.0f); }
 
+/* The 6581's filter (`sid-analog.c`, SID_STAGE_B.md): 1 the non-linear model, 0 stage A's linear filter */
+void c64SetSidFilterQuality(uint32_t accurate) { sidFilterAccurate = accurate ? 1 : 0; }
+
 /* The SID's DACs (`sid-analog.c`), for tests: `kind` 0 the waveform DAC (n 0-4095), 1 the envelope DAC (0-255) */
 double c64GetSidDac(uint32_t model, uint32_t kind, uint32_t n) {
   const uint8_t m = model ? SID_8580 : SID_6581;

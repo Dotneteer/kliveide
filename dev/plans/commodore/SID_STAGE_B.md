@@ -7,7 +7,7 @@ x64sc with pinned tolerances. Stage B makes the **6581's** filter behave like th
 self-biased NMOS inverters, linear only for small signals, and its cutoff is set by FETs used as voltage-controlled
 resistors (SID §4.1), so the cutoff moves with the signal, loud signals distort, and the gain differs from a
 linear filter's. The 8580's filter has real op-amps and stays stage A's (SID §4.2). Facts are from
-`dev/research/commodore/SID.md` (cited as SID §n). **Status: decided 2026-12-01 (§3); B1 done (below); B2 next.**
+`dev/research/commodore/SID.md` (cited as SID §n). **Status: decided 2026-12-01 (§3); B1-B2 done (below); B3 next.**
 
 ## 1. Goal and exit criteria
 
@@ -55,6 +55,18 @@ VCR transistor's gate, its conductance depending on the signal's voltage on its 
 moves with the level), into an inverting stage with a saturating transfer function. Run every cycle as a single
 fixed-point step, as stage A's filter is (D-B5). Parameters fitted to the oracle with a Klive tool, the fit's
 score recorded, the 6581 bias setting kept (it moves the VCR's operating point).
+*As built (2026-12-01):* `sid-analog.c`'s 6581 path while `sidFilterAccurate` (`c64SetSidFilterQuality`, default
+1): the filtered voices with their DC around an operating point V0, `hp = sat(in - lp - d bp)`,
+`bp = sat(bp + c hp (1 + A hp))`, `lp = sat(lp + c bp (1 + A bp))`, `sat(x) = S tanh(x / S)`, its own cutoff curve
+(220 Hz to TOP), damping and output gain, nine parameters fitted by `dev/scripts/sid/filter6581-fit.ts` (the model
+in TypeScript on the chip's own DACs, random search then Nelder-Mead; error 484 -> 82.7). The fit showed stage A's
+6581 curve far too high (about 2.8 kHz at FC hi 48 where x64sc's band-pass and high-pass ratios put about 0.6-0.9
+kHz): stage A had matched x64sc's brightness only because x64sc's distortion adds harmonics. Against x64sc: the
+low-passed triangle at one voice +4% (stage A +57%), high-pass -3% (-67%), H2 -18.8 / -11.0 dB at one / three
+voices (x64sc -17.5 / -9.1; stage A none), the pulse's brightness rising 947 -> 1135 Hz from sustain 3 to 11
+(x64sc 854 -> 1167), the stage A pulse cases' brightness -17% to +3% and levels within 17%. Left for B3: RES 15
+-21%, band-pass -32%, FC hi 16 at one voice +57%. Cost: 5.9x real time with sound against 6.7x Linear (12%, inside
+D-B5's 15%: full rate). Fast tests: H2 grows with level, the cutoff rises with level, Linear and the 8580 unchanged.
 
 **B3. Resonance, the mixer and the filter's gain.** The resonance feedback through the same non-linear stages
 (amplitude limiting at high RES and level), the mode bits' summing and the 6581's output mixer, tuned until the
