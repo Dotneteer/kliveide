@@ -17,8 +17,8 @@ import { assemblePrg, startPrg } from "../../../test/harness/c64/demoEffects";
  * - distortion (cases with a fundamental `f0`): the 2nd and 3rd harmonics against the fundamental, in dB
  *   (a Blackman-Harris window, one DFT bin at each). A triangle has no even harmonics: its H2 is made by the path.
  *
- * Stage A's cases are checked against the tolerances; stage B's (`SID_STAGE_B.md` B1: the 6581's non-linear
- * filter) are measured and reported, the target table, until B5 pins them. The results go to
+ * Stage A's and stage B's cases (`SID_STAGE_B.md`: the 6581's non-linear filter) are checked against the
+ * tolerances below (B5). The results go to
  * `.local/sid-oracle/results-<chip>.json`, merged with earlier runs' (the 6581 filter fit reads them).
  *
  * Usage: npx tsx --tsconfig build/tsconfig.node.json dev/scripts/sid/sid-oracle.ts [6581|8580] [A|B]
@@ -38,7 +38,24 @@ const TOLERANCE = {
      setting is for that; 25% by the author's decision, FC hi 16 measuring -21%), 8580 */
   brightness: { 6581: 0.25, 8580: 0.1 },
   /* a level relative to the open tone, Klive's ratio / x64sc's */
-  level: 0.1
+  level: 0.1,
+  /* stage B (B5, the author's decisions of 2026-12-01): the 6581's H2 within 8 dB of x64sc's (floored at -60 dB; the
+     8580's filter is linear by decision, so its H2 is not compared), the pulses' brightness within 25%, and the
+     levels where the model reaches its limit at their measured error plus 10 points */
+  h2Db: 8,
+  pulseBrightness: 0.25,
+  levelOverrides: {
+    6581: {
+      /* the lowest cutoff's level against the input level: x64sc's grows 4.3x from one voice to three, Klive's 2.2x */
+      "tri1-lp16": 0.5,
+      "tri3-lp16": 0.35,
+      "tri3-lp48": 0.3,
+      /* the highest resonance at three voices */
+      "tri3-lp48-res15": 0.3
+    },
+    /* the 8580's band-pass and high-pass are low in stage A's linear filter (-13%, -20%): to look at later */
+    8580: { "tri3-bp48": 0.25, "tri3-hp48": 0.25 }
+  } as Record<number, Record<string, number>>
 };
 
 type Chip = 6581 | 8580;
@@ -250,7 +267,23 @@ function runX64sc(prgFile: string, chip: Chip, stem: string): number[] {
           if (!ok) failures++;
         }
       } else if (c.stage === "B") {
-        verdict = `target: level ${(100 * (kLevel / vLevel - 1)).toFixed(0)}%, brightness ${(100 * (r.klive.centroid / r.x64sc.centroid - 1)).toFixed(0)}%`;
+        const parts: string[] = [];
+        let ok = true;
+        const levelTolerance = TOLERANCE.levelOverrides[chip]?.[c.name] ?? TOLERANCE.level;
+        const levelOff = kLevel / vLevel - 1;
+        ok &&= Math.abs(levelOff) <= levelTolerance;
+        parts.push(`level ${(100 * levelOff).toFixed(1)}% (<= ${Math.round(100 * levelTolerance)}%)`);
+        if (c.name.startsWith("pulse")) {
+          const off = r.klive.centroid / r.x64sc.centroid - 1;
+          ok &&= Math.abs(off) <= TOLERANCE.pulseBrightness;
+          parts.push(`brightness ${(100 * off).toFixed(1)}% (<= ${100 * TOLERANCE.pulseBrightness}%)`);
+        } else if (chip === 6581 && r.klive.h2 !== undefined && r.x64sc.h2 !== undefined) {
+          const off = Math.max(-60, r.klive.h2) - Math.max(-60, r.x64sc.h2);
+          ok &&= Math.abs(off) <= TOLERANCE.h2Db;
+          parts.push(`H2 ${off.toFixed(1)} dB (<= ${TOLERANCE.h2Db})`);
+        }
+        verdict = `${parts.join(", ")} ${ok ? "ok" : "FAIL"}`;
+        if (!ok) failures++;
       } else {
         verdict = "reference";
       }

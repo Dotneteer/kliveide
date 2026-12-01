@@ -7,12 +7,14 @@ x64sc with pinned tolerances. Stage B makes the **6581's** filter behave like th
 self-biased NMOS inverters, linear only for small signals, and its cutoff is set by FETs used as voltage-controlled
 resistors (SID §4.1), so the cutoff moves with the signal, loud signals distort, and the gain differs from a
 linear filter's. The 8580's filter has real op-amps and stays stage A's (SID §4.2). Facts are from
-`dev/research/commodore/SID.md` (cited as SID §n). **Status: decided 2026-12-01 (§3); B1-B4 done (below); B5 next.**
+`dev/research/commodore/SID.md` (cited as SID §n). **Status: complete, 2026-12-01: B1-B5 done (below).**
 
 ## 1. Goal and exit criteria
 
 - The gap stage A left: the 6581's low-passed levels run 19-38% above x64sc's (relative to the chip's open
-  sawtooth; the 8580's within 4%). Stage B brings them within the level tolerance (10%).
+  sawtooth; the 8580's within 4%). Stage B brings them within the level tolerance (10%). *Amended at B5 (the
+  author, 2026-12-01):* nine of the thirteen 6581 cases are within 10%; four reach this model's limit and are
+  pinned at their measured error plus 10 points (B5).
 - The non-linear behaviour, measured on Klive's own programs against the oracle (D-B1): the distortion of a
   filtered tone grows with its level (1, 2 and 3 voices; the harmonic distortion compared), the cutoff shifts with
   the level, resonance at high levels limits in amplitude (SID §4.1, "known residual error"). Tolerances fixed after
@@ -96,6 +98,18 @@ analog state and the decimators must be on its build script's volatile list.
 **B5. Proof and docs.** The B1 cases pinned in `sid-oracle.ts`; fast tests of the invariants (distortion grows
 with level; the cutoff moves with level; Linear equals stage A exactly); the core README's SID section; the plan
 rows; `dev/ai/` notes if a lesson needs one.
+*As built (2026-12-01; the author's decisions on the tolerances):* `sid-oracle.ts` checks every stage B case on
+both chips (`TOLERANCE` in the tool): levels within 10%, except the four at the model's limit, pinned at their
+measured error plus 10 points (6581: FC hi 16 one voice 50% (+43%), three voices 35% (-27%), three voices at FC hi
+48 30% (-20%), RES 15 30% (-19%)) and the 8580's band-pass and high-pass, a stage A residual, at 25% (-13%, -20%);
+the 6581's H2 within 8 dB of x64sc's (worst -6.9 dB, two voices at FC hi 48; the 8580's filter is linear by
+decision, so its H2 is not compared); the pulses' brightness within 25% (worst +11.6%). The run on 2026-12-01: 44
+of 44 within, stage A's 16 too. Fast tests (`test/c64-hw/sid.test.ts`, `sid-settings.test.ts`): distortion grows
+with level, the cutoff rises with level, resonance raises the level, Linear and the 8580 unchanged by the switch,
+the settings from configuration, live and kept by a power-on. The lesson, in the core README and here (B2): a
+brightness measure tuned against an oracle that distorts mistakes its harmonics for cutoff; compare the filter
+by its mode outputs' levels (BP/LP, HP/LP) as well. **Not done:** listening by ear on tunes the author owns (§1),
+which is the author's; the in-app check of the menu (B4).
 
 ## 3. Decisions
 

@@ -231,6 +231,10 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   bias, in Machine › SID Filter (B4; `MC_C64_SID_FILTER`, `MC_C64_SID_FILTER_BIAS`, applied live, kept by a
   power-on). They are host settings in plain statics: the C64 keeps no keyframes yet, and when it does (Phase 7)
   they, the analog state and the decimators go on the volatile list (`dev/ai/wasm-core-debug.md` T9a).
+  `sid-oracle.ts` pins stage B's tolerances too (SID_STAGE_B.md B5; 44 of 44 checks on 2026-12-01). **A lesson:**
+  stage A tuned the 6581's cutoff curve by brightness against x64sc, whose distortion adds harmonics, and put the
+  cutoff about four times too high; the mode outputs' level ratios (BP/LP, HP/LP at a known frequency) exposed it.
+  Judge a filter by those as well as by brightness.
 - **Keyboard**: the passive matrix, readable from either side. A line CIA1 drives low is a strong low; one it
   drives high or leaves as an input is only pulled up, and the low spreads through every chain of pressed keys
   (`c64UpdateCia1Pins`): three keys at three corners of a rectangle ghost the fourth, and a key pulls a line
