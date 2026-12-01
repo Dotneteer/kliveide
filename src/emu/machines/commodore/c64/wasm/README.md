@@ -257,6 +257,14 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
 
 ## Speed
 
+`npm run benchmark:c64-wasm` (2026-12-01, one thread, Node, an Apple-silicon Mac, best of three): READY prompt 7.9x
+real time without sound, 6.1x with 44.1 kHz sound; eight sprites and three filtered voices 6.6x / 5.3x. M1's gate
+is 10x with sound (the author's decision; COMMODORE_PLAN.md §4.1), the 1541 attached from Phase 6: 5.3x today. A
+profile with inlining off (attribution only) puts the VIC-II's pixel rendering at about 42% of the time, the
+rest of the VIC-II about 12%, the SID about 19% (half of it the analog path), the CIAs about 10%, the 6510 about
+7%; compiler flags (SIMD, -O2, bulk memory) change nothing measurable.
+
+
 About 7.4x real time on PAL at the READY prompt (one thread, Node, an Apple-silicon Mac; 2026-12-01: 7.4x with
 the SID, 6.8x with stage A's analog path and band-limiting running at 44.1 kHz (7.2x with A2-A5 averaging each
 sample, 7.6x with the simple mix before them); 8.9x with the Phase 4 VIC-II before the SID; 16x on 2026-11-29 and 19x before the pixels were drawn in two
