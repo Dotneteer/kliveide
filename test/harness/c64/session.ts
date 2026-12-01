@@ -25,10 +25,11 @@ export class C64Session {
   /**
    * @param kernal the KERNAL image (the bundled 901227-03 by default, or a test ROM)
    * @param chip the VIC-II (`c64Init`'s ids, `VIC2_CHIPS`): it sets the timing, the clock and the revision
+   * @param core another build of the core (the VIC-II fast paths' reference, `vic2-fast-paths.test.ts`)
    */
-  constructor(kernal?: Uint8Array, chip: number = VIC2_CHIPS["6569"]) {
+  constructor(kernal?: Uint8Array, chip: number = VIC2_CHIPS["6569"], core?: WebAssembly.Module) {
     compiled ??= new WebAssembly.Module(readFileSync(buildC64Wasm().output));
-    this.x = new WebAssembly.Instance(compiled, {}).exports;
+    this.x = new WebAssembly.Instance(core ?? compiled, {}).exports;
     const memory = this.bytes();
     memory.set(readCbmRom("c64-basic-901226-01"), this.x.c64BasicPtr());
     memory.set(kernal ?? readCbmRom("c64-kernal-901227-03"), this.x.c64KernalPtr());
@@ -285,13 +286,13 @@ export class C64Session {
 }
 
 /** A C64 with the real ROMs, powered on */
-export function createC64Session(chip?: number): C64Session {
-  return new C64Session(undefined, chip);
+export function createC64Session(chip?: number, core?: WebAssembly.Module): C64Session {
+  return new C64Session(undefined, chip, core);
 }
 
 /** A C64 running Klive's test ROM (`testRom.ts`) in place of the KERNAL */
-export function createTestRomSession(program: number[], options?: TestRomOptions & { chip?: number }): C64Session {
-  return new C64Session(buildTestRom(program, options), options?.chip);
+export function createTestRomSession(program: number[], options?: TestRomOptions & { chip?: number; core?: WebAssembly.Module }): C64Session {
+  return new C64Session(buildTestRom(program, options), options?.chip, options?.core);
 }
 
 /** A joystick's switches as `joystick()` takes them (CIA1's bit order) */

@@ -45,8 +45,8 @@ export async function assemblePrg(file: string): Promise<AssembledPrg> {
 }
 
 /** Boots the chip's machine to READY and autostarts `prg` with the debug cartridge on; it has not run yet */
-export function startPrg(prg: Uint8Array, chip: number, skew = 0): C64Session {
-  const c64 = createC64Session(chip);
+export function startPrg(prg: Uint8Array, chip: number, skew = 0, core?: WebAssembly.Module): C64Session {
+  const c64 = createC64Session(chip, core);
   c64.bootToBasic({ maxFrames: 400 });
   if (skew) c64.runCycles(skew);
   c64.x.c64SetDebugCart(1);

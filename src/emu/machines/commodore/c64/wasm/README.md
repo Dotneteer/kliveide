@@ -264,6 +264,17 @@ profile with inlining off (attribution only) puts the VIC-II's pixel rendering a
 rest of the VIC-II about 12%, the SID about 19% (half of it the analog path), the CIAs about 10%, the 6510 about
 7%; compiler flags (SIMD, -O2, bulk memory) change nothing measurable.
 
+**The VIC-II's fast paths** (`vic2.c`, `VIC2_FAST`; 2026-12-01) skip work that provably changes nothing: the mode
+stages when every staged value equals its register's and nothing is armed (checked once a half-cycle: the CPU
+writes between the halves), and a half under the main border with no comparator X in it, no sprite shifting and no
+write to look at, where every pixel is the border colour and the sequencer only steps and loads. `VIC2_FAST=0`
+builds the reference core; `test/c64-hw/vic2-fast-paths.test.ts` runs both on the 6569 and the 8565 (the boot, the
+demo effects, a stress program moving every mode bit mid-line with sprites on) and requires identical pixels every
+frame and identical RAM; it was seen to fail on a deliberately broken fast path. The testprog suites are unchanged
+(VIC-II 250, CIA 164 + 24). With them: READY 11.5x without sound, 8.2x with; eight sprites and three filtered
+voices 8.8x / 6.8x (M1's gate: 6.8x). Rendering is now about 30% of the time; the 6510, the SID's digital and
+analog parts, the CIAs and the VIC-II's per-cycle logic share the rest, none above 10%.
+
 
 About 7.4x real time on PAL at the READY prompt (one thread, Node, an Apple-silicon Mac; 2026-12-01: 7.4x with
 the SID, 6.8x with stage A's analog path and band-limiting running at 44.1 kHz (7.2x with A2-A5 averaging each
