@@ -21,7 +21,9 @@ import { createTestRomSession } from "../../../test/harness/c64";
  * where sat(x) = S * tanh(x / S) (the inverters' limited swing, the core's rational tanh) and c = 2 pi fc / clock,
  * fc from the cutoff curve 220 + (TOP - 220) * (1 + tanh((FC / 2047 - MID) * SLOPE)) / 2 Hz.
  *
- * Each case is simulated at the chip's clock from the chip's own waveform and envelope DACs (read from the core),
+ * The filter and the output stage run every STEP cycles on the voices' level averaged over the step, at the step's
+ * rate, the result held between steps, as `sid-analog.c` runs them (SID_ANALOG_STEP: 2, half rate; the parameters
+ * belong to the step they were fitted at). Each case is simulated from the chip's own waveform and envelope DACs (read from the core),
  * box-averaged to clock / 11, and measured as `sid-oracle.ts` measures: the RMS relative to the open sawtooth's,
  * the spectral centroid (pulse cases), the 2nd and 3rd harmonics against the fundamental (triangle cases).
  *
@@ -37,6 +39,8 @@ const CLOCK = 985249;
 const DECIMATE = 11; /* about 90 kHz: a box over 11 cycles keeps the audio band flat (the core's FIR is) */
 const RATE = CLOCK / DECIMATE;
 const VOICE_DC = 0.34;
+/* The analog step (`SID_ANALOG_STEP` in `sid-analog.c`); `SID_ANALOG_STEP=1` in the environment fits full rate */
+const STEP = Number(process.env.SID_ANALOG_STEP ?? 2);
 const WAVE_ZERO = 0x380;
 
 type Measures = { rms: number; centroid: number; h2?: number; h3?: number };
@@ -97,26 +101,32 @@ const N = 16384;
 
 function simulate(spec: Spec, p: Params): number[] {
   const fc = 220 + (p.TOP - 220) * 0.5 * (1 + tanh((spec.fcHi * 8 / 2047 - p.MID) * p.SLOPE));
-  const c = (2 * Math.PI * fc) / CLOCK;
+  const c = (2 * Math.PI * fc) / (CLOCK / STEP);
   const d = p.D0 / (1 + (p.D1 * spec.res) / 15);
   const a = p.A * Math.pow(1000 / fc, p.P);
   const sat = (x: number) => p.S * tanh(x / p.S);
-  const outA = (2 * Math.PI * 16000) / CLOCK / (1 + (2 * Math.PI * 16000) / CLOCK);
-  let lp = 0, bp = 0, outLp = 0, acc = 0;
+  const stepRate = CLOCK / STEP;
+  const outA = (2 * Math.PI * 16000) / stepRate / (1 + (2 * Math.PI * 16000) / stepRate);
+  let lp = 0, bp = 0, outLp = 0, acc = 0, sum = 0, k = 0;
   const out: number[] = [];
   const total = SETTLE + N * DECIMATE;
   for (let t = 0; t < total; t++) {
-    const level = spec.voices * voiceLevel(spec, t);
-    let mix: number;
-    if (spec.filtered) {
-      const hp = sat(level - p.V0 - lp - d * bp);
-      bp = sat(bp + c * hp * Math.min(4, Math.max(0, 1 + a * hp)));
-      lp = sat(lp + c * bp * Math.min(4, Math.max(0, 1 + a * bp)));
-      mix = p.G * ((spec.mode & 0x10 ? lp : 0) + (spec.mode & 0x20 ? p.GB * bp : 0) + (spec.mode & 0x40 ? p.GH * hp : 0));
-    } else {
-      mix = level;
+    sum += spec.voices * voiceLevel(spec, t);
+    if (++k >= STEP) {
+      const level = sum / STEP;
+      sum = 0;
+      k = 0;
+      let mix: number;
+      if (spec.filtered) {
+        const hp = sat(level - p.V0 - lp - d * bp);
+        bp = sat(bp + c * hp * Math.min(4, Math.max(0, 1 + a * hp)));
+        lp = sat(lp + c * bp * Math.min(4, Math.max(0, 1 + a * bp)));
+        mix = p.G * ((spec.mode & 0x10 ? lp : 0) + (spec.mode & 0x20 ? p.GB * bp : 0) + (spec.mode & 0x40 ? p.GH * hp : 0));
+      } else {
+        mix = level;
+      }
+      outLp += outA * (mix - outLp);
     }
-    outLp += outA * (mix - outLp);
     if (t >= SETTLE) {
       acc += outLp;
       if ((t - SETTLE) % DECIMATE === DECIMATE - 1) {

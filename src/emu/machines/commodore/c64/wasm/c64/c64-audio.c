@@ -1,7 +1,8 @@
 /*
  * The C64's sound output (`dev/plans/commodore/C64.md` §6.3): the SID's analog part, stage A
  * (`../../../common/wasm/sid-analog.c`: DACs, the voices' DC, the mixer, the filter, the board's output stage),
- * run every cycle and band-limited to the host's rate (`../../../common/wasm/sid-decimator.c`, A6: a CIC, then a
+ * its voices mixed every cycle, its filter and output stage every SID_ANALOG_STEP cycles (half rate), and
+ * band-limited to the host's rate (`../../../common/wasm/sid-decimator.c`, A6: a CIC, then a
  * windowed-sinc FIR). While no host rate is set (headless runs) the analog path is skipped; the digital SID is
  * not. Part of `c64.c`'s translation unit.
  *
@@ -40,6 +41,11 @@ static uint32_t c64AudioAccumulatedCycles;
 static double c64DcAlpha; /* the host's DC filter coefficient: unused, the board's output stage is the high-pass */
 static SidAnalog c64SidAnalog;
 static SidAnalog c64SidAnalogHeard;
+/* The analog step (`SID_ANALOG_STEP`): the voices' direct and filtered levels summed over it, the cycles into it,
+   and the last step's output, held for the decimator until the next */
+static float c64AudioDirectSum, c64AudioFilterSum, c64AudioHeardDirectSum, c64AudioHeardFilterSum;
+static uint32_t c64AudioStep;
+static float c64AudioHeld, c64AudioHeardHeld;
 /* The analog path's output and the heard mix's, band-limited */
 static SidDecimator c64SidDecimator;
 static SidDecimator c64SidDecimatorHeard;
@@ -80,11 +86,29 @@ static inline void c64AudioCycle(void) {
     c64AudioNextSample -= (double)c64AudioCycleInFrame;
     c64AudioCycleInFrame = 0;
   }
-  sidDecimatorPush(&c64SidDecimator, sidAnalogClock(&c64Sid, &c64SidAnalog, 0));
+  /* --- The voices every cycle; the filter and output stage once a step, on the step's average */
+  float direct, filterIn;
+  sidAnalogVoices(&c64Sid, &c64SidAnalog, 0, &direct, &filterIn);
+  c64AudioDirectSum += direct;
+  c64AudioFilterSum += filterIn;
   if (!kliveAudioGainsUnity) {
     const float gains[3] = {(float)kliveAudioChannelGain[0], (float)kliveAudioChannelGain[1], (float)kliveAudioChannelGain[2]};
-    sidDecimatorPush(&c64SidDecimatorHeard, sidAnalogClock(&c64Sid, &c64SidAnalogHeard, gains));
+    sidAnalogVoices(&c64Sid, &c64SidAnalogHeard, gains, &direct, &filterIn);
+    c64AudioHeardDirectSum += direct;
+    c64AudioHeardFilterSum += filterIn;
   }
+  if (++c64AudioStep >= SID_ANALOG_STEP) {
+    const float scale = 1.0f / (float)SID_ANALOG_STEP;
+    c64AudioStep = 0;
+    c64AudioHeld = sidAnalogFilter(&c64Sid, &c64SidAnalog, c64AudioDirectSum * scale, c64AudioFilterSum * scale);
+    c64AudioDirectSum = c64AudioFilterSum = 0.0f;
+    if (!kliveAudioGainsUnity) {
+      c64AudioHeardHeld = sidAnalogFilter(&c64Sid, &c64SidAnalogHeard, c64AudioHeardDirectSum * scale, c64AudioHeardFilterSum * scale);
+    }
+    c64AudioHeardDirectSum = c64AudioHeardFilterSum = 0.0f;
+  }
+  sidDecimatorPush(&c64SidDecimator, c64AudioHeld);
+  if (!kliveAudioGainsUnity) sidDecimatorPush(&c64SidDecimatorHeard, c64AudioHeardHeld);
   for (int i = 0; i < 3; i++) c64AudioTapAccumulated[i] += c64SidAnalog.voice[i];
   c64AudioAccumulatedCycles++;
   c64AudioCycleInFrame++;
@@ -102,7 +126,10 @@ static void c64AudioReset(void) {
   c64AudioNextSample = c64AudioSampleLength;
   for (int i = 0; i < 3; i++) c64AudioTapAccumulated[i] = 0.0;
   c64AudioAccumulatedCycles = 0;
-  sidAnalogConfigure(c64CpuHz, sidFilterBias); /* the bias is a host setting: a reset keeps it */
+  sidAnalogConfigure(c64CpuHz / SID_ANALOG_STEP, sidFilterBias); /* the bias is a host setting: a reset keeps it */
+  c64AudioDirectSum = c64AudioFilterSum = c64AudioHeardDirectSum = c64AudioHeardFilterSum = 0.0f;
+  c64AudioStep = 0;
+  c64AudioHeld = c64AudioHeardHeld = 0.0f;
   sidDecimatorConfigure(c64CpuHz, c64AudioSampleRate);
   sidAnalogReset(&c64SidAnalog);
   sidAnalogReset(&c64SidAnalogHeard);
@@ -134,7 +161,7 @@ uint32_t c64GetAudioSampleCount(void) { return c64AudioSampleCount; }
 uint32_t c64GetAudioSampleRate(void) { return c64AudioSampleRate; }
 uint32_t c64GetAudioOverflows(void) { return c64AudioOverflows; }
 /* The 6581 filter curve's bias (`sid-analog.c`, D-A2): -1..1 in thousandths, its midpoint 0.15 per unit */
-void c64SetSidFilterBias(int32_t milli) { sidAnalogConfigure(c64CpuHz, (float)milli / 1000.0f); }
+void c64SetSidFilterBias(int32_t milli) { sidAnalogConfigure(c64CpuHz / SID_ANALOG_STEP, (float)milli / 1000.0f); }
 
 /* The 6581's filter (`sid-analog.c`, SID_STAGE_B.md): 1 the non-linear model, 0 stage A's linear filter */
 void c64SetSidFilterQuality(uint32_t accurate) { sidFilterAccurate = accurate ? 1 : 0; }

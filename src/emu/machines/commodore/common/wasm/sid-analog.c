@@ -63,20 +63,21 @@ static float sidFilterBias = 0.0f; /* the 6581 curve's midpoint shift, -1..1 (a 
 static uint8_t sidFilterAccurate = 1;
 
 /* --- The 6581's non-linear filter (stage B2), fitted by `dev/scripts/sid/filter6581-fit.ts` to x64sc's measurements of
-   18 cases (2026-12-01; B2 error 484 -> 82.7, B3 with resonance, the mixer's gains and the VCR depth -> 63.9:
+   18 cases at SID_ANALOG_STEP 2, half rate (2026-12-01; B2 error 484 -> 82.7, B3 -> 63.9 at full rate, refitted for
+   half rate -> 63.8:
    levels within 2 dB but two (FC hi 16: +3.1 / -2.8 dB), H2 rising with level as x64sc's, brightness within 1.6 dB) */
-#define SID_NL_MID 0.4053f    /* the cutoff curve's midpoint, as a fraction of FC's range (bias moves it) */
-#define SID_NL_SLOPE 3.5563f  /* its steepness */
-#define SID_NL_TOP 7969.4f   /* its top in Hz */
-#define SID_NL_A -0.1036f      /* the VCRs' square-law term at a 1 kHz cutoff */
-#define SID_NL_P -1.0002f         /* its growth towards low cutoffs */
-#define SID_NL_S 7.9768f      /* the stages' saturation level */
-#define SID_NL_V0 1.0317f     /* the stages' operating point */
-#define SID_NL_D0 1.4353f    /* the damping at RES 0 */
-#define SID_NL_D1 30.4524f    /* the resonance network: the damping is D0 / (1 + D1 RES / 15) */
-#define SID_NL_G 0.8070f      /* the filter's output gain */
-#define SID_NL_GB 1.7445f        /* the band-pass path's gain in the mixer */
-#define SID_NL_GH 1.3975f        /* the high-pass path's */
+#define SID_NL_MID 0.4042f    /* the cutoff curve's midpoint, as a fraction of FC's range (bias moves it) */
+#define SID_NL_SLOPE 3.5639f  /* its steepness */
+#define SID_NL_TOP 7956.8f   /* its top in Hz */
+#define SID_NL_A -0.0971f      /* the VCRs' square-law term at a 1 kHz cutoff */
+#define SID_NL_P -1.0372f         /* its growth towards low cutoffs */
+#define SID_NL_S 5.6755f      /* the stages' saturation level */
+#define SID_NL_V0 1.0314f     /* the stages' operating point */
+#define SID_NL_D0 1.4470f    /* the damping at RES 0 */
+#define SID_NL_D1 30.9484f    /* the resonance network: the damping is D0 / (1 + D1 RES / 15) */
+#define SID_NL_G 0.8059f      /* the filter's output gain */
+#define SID_NL_GB 1.7476f        /* the band-pass path's gain in the mixer */
+#define SID_NL_GH 1.4138f        /* the high-pass path's */
 static uint32_t sidAnalogClockHz = 985249u;
 
 /*
@@ -224,23 +225,41 @@ static inline float sidNlVcr(float vcr, float v) {
 }
 
 /*
- * One cycle of the analog path: the output in voice units (before the board's amplifier). `gains` weights the
- * voices (the audio mixer's heard mix; null: unity).
+ * The analog path runs its filter and output stage every SID_ANALOG_STEP cycles (the plan's D-B5 fallback, the
+ * author's decision of 2026-12-01: 2, half rate), on the voices' levels averaged over the step; the voices are
+ * mixed every cycle. The cutoff tables and the output stage are built for the step's rate, so the cutoffs stay
+ * where they are. 1 runs everything every cycle (the reference the half rate is measured against).
  */
-static inline float sidAnalogClock(const Sid *s, SidAnalog *a, const float *gains) {
+#ifndef SID_ANALOG_STEP
+#define SID_ANALOG_STEP 2
+#endif
+
+/* The voices' levels in a cycle: the filter's input and the direct path (FILT, 3OFF; EXT IN is 0), and each
+   voice's level before mixing in `a->voice` (the audio mixer's taps). `gains` weights them (null: unity) */
+static inline void sidAnalogVoices(const Sid *s, SidAnalog *a, const float *gains, float *direct, float *filterIn) {
   const uint8_t model = s->model;
   if (!sidDacsReady[model]) sidBuildDacs(model);
   const SidDacs *d = &sidDacs[model];
-  float direct = 0.0f, filterIn = 0.0f;
+  float dir = 0.0f, fin = 0.0f;
   const uint8_t routing = s->resFilt;
   for (int i = 0; i < 3; i++) {
     const SidVoice *v = &s->voice[i];
     float level = d->voiceDc + (d->wave[v->waveformOutput & 0x0FFFu] - d->waveZero) * d->envelope[v->envelope];
     a->voice[i] = level;
     if (gains) level *= gains[i];
-    if (routing & (1u << i)) filterIn += level;
-    else if (!(i == 2 && (s->modeVol & 0x80u))) direct += level;
+    if (routing & (1u << i)) fin += level;
+    else if (!(i == 2 && (s->modeVol & 0x80u))) dir += level;
   }
+  *direct = dir;
+  *filterIn = fin;
+}
+
+/* One step of the filter, the volume DAC and the board's output stage: the output in voice units (before the
+   board's amplifier) */
+static inline float sidAnalogFilter(const Sid *s, SidAnalog *a, float direct, float filterIn) {
+  const uint8_t model = s->model;
+  const SidDacs *d = &sidDacs[model];
+  const uint8_t routing = s->resFilt;
   const uint32_t fc = ((uint32_t)s->fcHi << 3) | (s->fcLo & 7u);
   float hp;
   float gain = 1.0f, bpGain = 1.0f, hpGain = 1.0f;

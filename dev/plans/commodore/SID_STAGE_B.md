@@ -139,6 +139,8 @@ chip variation, the tolerance is set by ear.
   *Recommendation: (a).*
 - **D-B5 Cost (a working rule, as D-A4 was).** Measure B2-B3 at full rate first; if stage B costs more than 15%
   over stage A with sound, run the integrators every second cycle and measure the error against the full rate.
+  *Applied in the speed work (the author, 2026-12-01), for the whole analog path:* `SID_ANALOG_STEP` 2; the 6581's
+  parameters refitted at half rate (error 63.8, full rate 63.9), every oracle check passing; about 2-4% faster.
 
 ## 4. Order
 

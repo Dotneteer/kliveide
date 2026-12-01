@@ -286,6 +286,16 @@ With both: READY 12.6x without sound, 8.8x with; eight sprites and three filtere
 digital part 15%, the decimator 1%, the POT lines nothing measurable); its exact shortcuts are worth a few percent
 at most. The VIC-II's per-cycle logic and the 6510's tick are lean bookkeeping without a wholesale skip.
 
+**The SID's analog path at half rate** (the plan's D-B5 fallback, the author's decision of 2026-12-01;
+`SID_ANALOG_STEP`, 2): the voices are mixed every cycle, the filter, volume and output stage run every second
+cycle on the pair's average, with their coefficients for half the clock, the result held for the decimator. Not
+exact: against full rate the 8580 differs by -40 to -71 dB and open waveforms by -29 to -39 dB (mostly the hold's
+phase), but the 6581's non-linear filter, fitted at full rate, moved seven `sid-oracle.ts` cases out of their
+tolerances, so it was refitted at half rate (`filter6581-fit.ts`, which runs the step as the core does: error
+63.8, against 63.9 at full rate); every oracle check passes again on both chips. Gain: about 2-4% (M1's gate 7.1x
+-> 7.2-7.4x, within the run-to-run noise of about 3%). With everything: READY 12.2-12.6x without sound, 9.1-9.2x
+with; busy 9.1-9.4x / 7.2-7.4x.
+
 
 About 7.4x real time on PAL at the READY prompt (one thread, Node, an Apple-silicon Mac; 2026-12-01: 7.4x with
 the SID, 6.8x with stage A's analog path and band-limiting running at 44.1 kHz (7.2x with A2-A5 averaging each
