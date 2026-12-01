@@ -31,7 +31,8 @@ accumulator MSB (SID §1.6, osc_topbit). Proof: the 13 testprogs; the fit's bit 
 *As built:* the model in `sid.c` with the fitted table (6581 1.0-1.8% of bits off, 8580 1.7-3.7%; the AND 19-47%),
 `dev/scripts/sid/combined-fit.ts` and `combined-emit.ts`; SID/ 134 -> 137 (detect-1-old, osc_topbit pulse and
 triangle). Noise combinations stay ANDed: making noise a driver lost 13 writeback tests, and the dumps have none;
-the 10 gaps left (wb_testsuite 8, osc_topbit noise, wf12nsr) need data on them, a follow-up.
+the 10 gaps left (wb_testsuite 8, osc_topbit noise, wf12nsr) were closed later with reSID's noise rules (VICE parity,
+2026-12-01; the C64 core README, "SID/").
 
 **A2. The DACs.** The 12-bit waveform DAC and the 8-bit envelope DAC as R-2R ladders: the 6581's with a ratio
 of about 2.2 and no termination, the 8580's at 2.0 and terminated (SID §3.1). Klive computes both tables at

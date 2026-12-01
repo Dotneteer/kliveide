@@ -157,4 +157,4 @@ stage A's oracle tolerances unchanged or better.
 ## 6. Not in stage B
 
 The 8580's filter (stays linear), EXT IN and digi boost, second SIDs (OQ10), the mute skip and the core's speed
-(the speed work), the noise-combination gaps of A1 (they need data).
+(the speed work), the noise-combination gaps of A1 (closed afterwards for VICE parity: the C64 core README, "SID/").

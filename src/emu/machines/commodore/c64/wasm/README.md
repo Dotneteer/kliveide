@@ -328,11 +328,21 @@ after the review, `PIN=1` on the runner rewrites the list (and a new pass goes t
 
 | `SID/`, 2026-12-01 | entries | pass | fail | skipped (analyzer, interactive, images) |
 |---|---|---|---|---|
-| Klive | 191 | 137 (`sid-testprogs-pass.txt`) | 30 (pinned, `sid-testprogs-known.txt`) | 24 |
+| Klive | 191 | 145 (`sid-testprogs-pass.txt`) | 22 (pinned, `sid-testprogs-known.txt`) | 24 |
 | x64sc r45942 (reSID) | 191 | 147 | 22 | |
 
-The 10 entries x64sc passes and Klive fails all combine noise with other waveforms (wb_testsuite 8,
-osc_topbit's noise, wf12nsr): the dumps the model is fitted to have no noise combinations.
+**VICE parity** (2026-12-01): on every entry Klive runs, it passes exactly what x64sc passes (x64sc's 147 also count
+four entries Klive skips). The last 10 gaps combined noise with other waveforms; reSID's rules, read for facts
+only (D1) and written as Klive's own in `sid.c`, closed them: noise + pulse loses more bits (on the 6581 nothing
+below $F00 and a bit needs the two below it, on the 8580 a bit needs the one below it below $FC0, else $FC0); the
+writeback stops while TEST is set and in the cycle before a shift completes; at TEST's fall the old combination's
+output is written back before the shift only when it combined noise with others, never from noise + pulse but on
+the 8580 to $9 or $E, and on the 6581 not when triangle and sawtooth swap; the 6581's sawtooth clears the
+accumulator's MSB through noise combinations too. The cost, the author's decision for parity: two 6581 entries
+that real chips pass and x64sc fails (noise_writeback_check 8_to_C_old, C_to_C_old) left the pass list. With the
+writeback switched off for $C on the 6581, or fed the bits before the noise + pulse loss, they pass but wf12nsr
+fails: on the real chip $C wrote nothing back in their 6-cycle window (frequency 0) yet cleared the register in
+wf12nsr's (frequency $FFFF), and no rule found fits both.
 
 | Lorenz-2.15 (`general/Lorenz-2.15/src/`), 2026-12-01 | entries | pass | fail |
 |---|---|---|---|

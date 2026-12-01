@@ -181,6 +181,14 @@ static inline uint16_t sidNoiseOutput(uint32_t r) {
                     ((r << 1) & 0x040u) | ((r << 3) & 0x020u) | ((r << 4) & 0x010u));
 }
 
+/* Whether TEST falling writes the old combination's output back before its shift (`sidApplyWrite`) */
+static inline int sidPreWriteback(uint8_t from, uint8_t to, uint8_t model) {
+  if (from <= 0x8) return 0;
+  if (from == 0xC) return model == SID_8580 && (to == 0x9 || to == 0xE);
+  if (model == SID_6581 && (((from & 3) == 1 && (to & 3) == 2) || ((from & 3) == 2 && (to & 3) == 1))) return 0;
+  return 1;
+}
+
 /* --- Noise writeback: a combined waveform's 0 bits pull the shift register's output bits low (SID §1.5) */
 static inline void sidNoiseWriteback(SidVoice *v, uint16_t out) {
   uint32_t r = v->shiftRegister;
@@ -313,7 +321,19 @@ static uint16_t sidWaveform(Sid *s, int i) {
     /* --- Noise with others: ANDed with the model's output (the dumps have no noise combinations; making noise
        a driver of the network lost 13 hardware-checked writeback tests) */
     out &= sidNoiseOutput(v->shiftRegister);
-    if (waveform != 0x8) sidNoiseWriteback(v, out);
+    /* --- Noise with pulse loses more bits (reSID's model, read for facts only, D1; the testprogs' wf12nsr): on
+       the 6581 nothing is left below $F00 and above it a bit needs the two below it set too; on the 8580 below
+       $FC0 a bit needs the one below it, and from $FC0 the output is $FC0 */
+    if ((waveform & 0xC) == 0xC) {
+      if (s->model == SID_6581) out = out < 0xF00u ? 0 : (uint16_t)(out & (out << 1) & (out << 2) & 0x0FFFu);
+      else out = out < 0xFC0u ? (uint16_t)(out & (out << 1) & 0x0FFFu) : 0xFC0u;
+    }
+    /* --- The 6581's sawtooth pulls the accumulator's MSB low through any combination, noise too (the
+       testprogs' osc_topbit noise) */
+    if (s->model == SID_6581 && (waveform & 0x2) && !(out & 0x800u)) v->accumulator &= 0x7FFFFFu;
+    /* --- The output writes back into the shift register, but not while TEST holds it and not in the cycle
+       before a shift completes (reSID, read for facts only) */
+    if (waveform != 0x8 && !(v->control & 0x08) && v->shiftPipeline != 1) sidNoiseWriteback(v, out);
   }
   return out;
 }
@@ -449,6 +469,10 @@ static void sidApplyWrite(Sid *s, uint8_t reg, uint8_t value, uint8_t part) {
           v->pulseOutput = 0x0FFF;
           if (!(old & 0x08)) v->shiftResetTtl = s->model == SID_8580 ? SID_LFSR_RESET_8580 : SID_LFSR_RESET_6581;
         } else if (old & 0x08) {
+          /* --- Before that shift the old combination's output is latched into the register (reSID's model, read
+             for facts only, D1; the testprogs' wb_testsuite): only when noise was combined with others, never from
+             noise + pulse except on the 8580 to $9 or $E, and on the 6581 not when triangle and sawtooth swap */
+          if (sidPreWriteback((uint8_t)(old >> 4), (uint8_t)(value >> 4), s->model)) sidNoiseWriteback(v, v->waveformOutput);
           const uint32_t r = v->shiftRegister;
           v->shiftRegister = ((r << 1) & 0x7FFFFEu) | ((~(r >> 17)) & 1u);
         }

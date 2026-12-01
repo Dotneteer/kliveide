@@ -1,5 +1,8 @@
 # The VICE testprogs SID/ entries the C64 core passes (COMMODORE_PLAN.md Phase 5, the SID's digital part; the list only grows).
 # One testprogId per line (test/harness/c64/viceTestprogs.ts); test/c64-hw/vice-testprogs.test.ts runs them. sid-old: the 6581, sid-new: the 8580.
+# 2026-12-01: two 6581 entries left the list on the author's decision (VICE parity): noise_writeback_check 8_to_C_old
+# and C_to_C_old, which real chips pass and x64sc fails; reSID's noise + pulse rule, which wf12nsr needs, fails them
+# (sid.c, sidWaveform). They are pinned in sid-testprogs-known.txt.
 SID/busvalue/busvalue.prg
 SID/detect/detect-1-old.prg
 SID/detect/detect-1-new.prg
@@ -27,16 +30,19 @@ SID/wb_testsuite/noise_writeback_check_8_to_8_old.prg
 SID/wb_testsuite/noise_writeback_check_8_to_9_old.prg
 SID/wb_testsuite/noise_writeback_check_8_to_A_old.prg
 SID/wb_testsuite/noise_writeback_check_8_to_B_old.prg
-SID/wb_testsuite/noise_writeback_check_8_to_C_old.prg
 SID/wb_testsuite/noise_writeback_check_8_to_D_old.prg
 SID/wb_testsuite/noise_writeback_check_8_to_E_old.prg
 SID/wb_testsuite/noise_writeback_check_8_to_F_old.prg
 SID/wb_testsuite/noise_writeback_check_9_to_9_old.prg
+SID/wb_testsuite/noise_writeback_check_9_to_A_old.prg
 SID/wb_testsuite/noise_writeback_check_9_to_B_old.prg
 SID/wb_testsuite/noise_writeback_check_9_to_D_old.prg
+SID/wb_testsuite/noise_writeback_check_9_to_E_old.prg
 SID/wb_testsuite/noise_writeback_check_9_to_F_old.prg
+SID/wb_testsuite/noise_writeback_check_A_to_9_old.prg
 SID/wb_testsuite/noise_writeback_check_A_to_A_old.prg
 SID/wb_testsuite/noise_writeback_check_A_to_B_old.prg
+SID/wb_testsuite/noise_writeback_check_A_to_D_old.prg
 SID/wb_testsuite/noise_writeback_check_A_to_E_old.prg
 SID/wb_testsuite/noise_writeback_check_A_to_F_old.prg
 SID/wb_testsuite/noise_writeback_check_B_to_9_old.prg
@@ -49,14 +55,15 @@ SID/wb_testsuite/noise_writeback_check_C_to_8_old.prg
 SID/wb_testsuite/noise_writeback_check_C_to_9_old.prg
 SID/wb_testsuite/noise_writeback_check_C_to_A_old.prg
 SID/wb_testsuite/noise_writeback_check_C_to_B_old.prg
-SID/wb_testsuite/noise_writeback_check_C_to_C_old.prg
 SID/wb_testsuite/noise_writeback_check_C_to_D_old.prg
 SID/wb_testsuite/noise_writeback_check_C_to_E_old.prg
 SID/wb_testsuite/noise_writeback_check_C_to_F_old.prg
 SID/wb_testsuite/noise_writeback_check_D_to_9_old.prg
+SID/wb_testsuite/noise_writeback_check_D_to_A_old.prg
 SID/wb_testsuite/noise_writeback_check_D_to_B_old.prg
 SID/wb_testsuite/noise_writeback_check_D_to_D_old.prg
 SID/wb_testsuite/noise_writeback_check_D_to_F_old.prg
+SID/wb_testsuite/noise_writeback_check_E_to_9_old.prg
 SID/wb_testsuite/noise_writeback_check_E_to_A_old.prg
 SID/wb_testsuite/noise_writeback_check_E_to_B_old.prg
 SID/wb_testsuite/noise_writeback_check_E_to_E_old.prg
@@ -91,7 +98,9 @@ SID/wb_testsuite/noise_writeback_check_B_to_D_new.prg
 SID/wb_testsuite/noise_writeback_check_B_to_E_new.prg
 SID/wb_testsuite/noise_writeback_check_B_to_F_new.prg
 SID/wb_testsuite/noise_writeback_check_C_to_8_new.prg
+SID/wb_testsuite/noise_writeback_check_C_to_9_new.prg
 SID/wb_testsuite/noise_writeback_check_C_to_A_new.prg
+SID/wb_testsuite/noise_writeback_check_C_to_E_new.prg
 SID/wb_testsuite/noise_writeback_check_D_to_9_new.prg
 SID/wb_testsuite/noise_writeback_check_D_to_B_new.prg
 SID/wb_testsuite/noise_writeback_check_D_to_D_new.prg
@@ -111,6 +120,7 @@ SID/wb_testsuite/noise_writeback_check_F_to_F_new.prg
 SID/osc3-wave0/osc3-wave0.prg
 SID/osc3-wave0/osc3-wave0-new.prg
 SID/osc_topbit/osc_topbit_test_noise_new.prg
+SID/osc_topbit/osc_topbit_test_noise_old.prg
 SID/osc_topbit/osc_topbit_test_pulse_new.prg
 SID/osc_topbit/osc_topbit_test_pulse_old.prg
 SID/osc_topbit/osc_topbit_test_triangle_new.prg
@@ -137,3 +147,4 @@ SID/waveforms/waveforms-20-8580.prg
 SID/waveforms/waveforms-40-8580.prg
 SID/waveforms/waveforms-80-8580.prg
 SID/writedelay/writedelay.prg
+SID/wf12nsr/wf12nsr.prg
