@@ -40,6 +40,9 @@ static Sid c64Sid;
  */
 static uint32_t c64CpuHz;
 static uint32_t c64MainsHz;
+
+#define C64_NOINLINE __attribute__((noinline))
+#include "c64-audio.c"
 static uint32_t c64TodAccumulator;
 
 /*
@@ -186,7 +189,10 @@ static inline void c64Cycle(void) {
   M6502 *c = &c64Cpu;
   c64GlueClock++;
   vic2Phi1(&c64Vic);
-  if (c64Vic.frameCompleted) c64FrameCompleted = 1;
+  if (c64Vic.frameCompleted) {
+    c64FrameCompleted = 1;
+    c64AudioFrameCompleted();
+  }
   vic2Phi2(&c64Vic);
   /* A late glue-logic switch lands after the VIC's accesses of the cycle it is due in (both see the
      intermediate bank, as in VICE, whose VIC cycle makes both before its alarm) */
@@ -198,6 +204,7 @@ static inline void c64Cycle(void) {
   cia6526Tick(&c64Cia2);
   c64PotTick();
   sidClock(&c64Sid);
+  c64AudioCycle();
   c64TodAccumulator += c64MainsHz;
   if (c64TodAccumulator >= c64CpuHz) {
     c64TodAccumulator -= c64CpuHz;
@@ -350,6 +357,7 @@ void c64Init(uint32_t chip) {
   vic2Reset(&c64Vic, c64Chip, c64Pixels);
   /* --- The board's SID: a 6581 with the NMOS VIC-IIs, an 8580 in the C64C (C64.md §2; `c64SetSidModel`) */
   sidReset(&c64Sid, (chip == VIC2_8565 || chip == VIC2_8562) ? SID_8580 : SID_6581);
+  c64AudioReset();
   c64ClearKeys();
   c64Restore = 0;
   c64TodAccumulator = 0;

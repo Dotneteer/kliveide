@@ -439,15 +439,3 @@ static void sidClock(Sid *s) {
     sidClockEnvelope(v);
   }
 }
-
-/* The voices' mix for the simple audio path (stage A replaces it): waveform x envelope per voice, voice 3
-   left out with 3OFF, times the volume; FILT routing ignored. -1..1, roughly */
-static float sidSimpleOutput(const Sid *s) {
-  int32_t sum = 0;
-  for (int i = 0; i < 3; i++) {
-    if (i == 2 && (s->modeVol & 0x80)) continue;
-    const SidVoice *v = &s->voice[i];
-    sum += ((int32_t)v->waveformOutput - 0x800) * v->envelope;
-  }
-  return (float)sum * (float)(s->modeVol & 0x0F) / (float)(3 * 0x800 * 0xFF * 15);
-}

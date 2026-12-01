@@ -19,6 +19,7 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
 | `c64/c64-input.c` | the keyboard matrix and the CIA pins it drives |
 | `../../common/wasm/cia6526.c` | the CIA, shared with the C128 |
 | `../../common/wasm/sid.c` | the SID's digital part (6581, 8580), shared with the C128 |
+| `c64/c64-audio.c` | the sound output: the SID's simple audio path, the audio mixer's three voices |
 
 ## The hardware model
 
@@ -181,6 +182,11 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   OSC3/ENV3 read the state after the last clock; reads of write-only registers give the bus value, which holds
   $1D00 cycles on the 6581, $A2000 on the 8580 (POTX/POTY put their value on it too). `c64SetSidModel` picks
   the chip; `c64Init` gives the board's (the 6581 with the NMOS VIC-IIs, the 8580 with the HMOS ones).
+- **Sound** (`c64-audio.c`; the author's choice of a simple path until the analog stages): each cycle the
+  three voices' levels (the waveform around the DAC's midpoint times the envelope) are summed, a host sample
+  is their average over its interval (a box filter) times the volume, voice 3 off under 3OFF; then the DC
+  high-pass the other cores use. No filter routing, no DAC non-linearity, no DC offsets (so no $D418 digis):
+  stage A's. The audio mixer has the voices as channels (taps before the volume, gains in the heard mix).
 - **Keyboard**: the passive matrix, readable from either side. A line CIA1 drives low is a strong low; one it
   drives high or leaves as an input is only pulled up, and the low spreads through every chain of pressed keys
   (`c64UpdateCia1Pins`): three keys at three corners of a rectangle ghost the fourth, and a key pulls a line
@@ -203,8 +209,8 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
 
 ## Speed
 
-About 9x real time on PAL at the READY prompt (one thread, Node, an Apple-silicon Mac; 8.9x on 2026-12-01 with
-the Phase 4 VIC-II, unchanged by the POT lines; 16x on 2026-11-29 and 19x before the pixels were drawn in two
+About 7.5x real time on PAL at the READY prompt (one thread, Node, an Apple-silicon Mac; 2026-12-01: 7.6x with
+the SID's digital part, 7.4x with sound at 44.1 kHz; 8.9x with the Phase 4 VIC-II before the SID; 16x on 2026-11-29 and 19x before the pixels were drawn in two
 halves). Below the M1 gate's 10x (COMMODORE_PLAN.md §4.1): the VIC-II's cost needs a look before M1 ships. The register-write pipeline costs nothing without a write:
 the render body is compiled twice, and only a write's group runs the version with the apply points.
 

@@ -38,6 +38,10 @@ import {
   C64_SCREEN_HEIGHT,
   C64_SCREEN_WIDTH
 } from "./c64MachineInfo";
+import type { AudioSample } from "@emu/abstractions/IAudioDevice";
+import type { IAudioChannelMixer } from "@emu/abstractions/IAudioChannelMixer";
+import { AUDIO_SAMPLE_RATE } from "@emu/machines/machine-props";
+import { C64_AUDIO_CHANNELS, createFixedAudioMixer } from "@emu/machines/audioChannelTables";
 import { c1351Count, c64PortDevice, type C64PortDevice } from "./c64PortDevices";
 import { loadC64Wasm, type C64WasmLoaderOptions, type C64WasmRuntime } from "./wasm/C64WasmLoader";
 
@@ -51,6 +55,9 @@ import { loadC64Wasm, type C64WasmLoaderOptions, type C64WasmRuntime } from "./w
  * tape, disk and state files come with Phase 7 (IDE_INTEGRATION.md). The registers read and write the core
  * directly, as `BareM6502Host`'s do.
  */
+/** The DC filter's cut-off, as the other cores' (`AudioDeviceBase.DC_FILTER_CUTOFF_HZ`); the core has no `exp` */
+const DC_FILTER_CUTOFF_HZ = 1.4;
+
 export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickMachine, IHostMouseMachine {
   runtime?: C64WasmRuntime;
 
@@ -60,6 +67,11 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
   /** The TV window as RGBA, rebuilt from the core's colour indices after every frame */
   private readonly screen = new Uint32Array(C64_SCREEN_WIDTH * C64_SCREEN_HEIGHT);
   private readonly screenBytes = new Uint8ClampedArray(this.screen.buffer);
+
+  /** The audio mixer's gains and taps: the SID's three voices (`audioChannelTables.ts`) */
+  readonly audioMixer: IAudioChannelMixer = createFixedAudioMixer("c64", C64_AUDIO_CHANNELS, () => this.runtime as any);
+  /** The current frame's samples; the array and its objects are reused */
+  private readonly audioSamples: AudioSample[] = [];
 
   /** The palette stage (D15): the chip's 16 colours, or with the PAL delay line 256 (above << 4 | index) */
   private palette = c64Palette("later");
@@ -95,6 +107,7 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
     runtime.chargen.set((await rom("c64-chargen-901225-01")).subarray(0, 0x1000));
     runtime.exports.c64Init(C64_CHIP_6569);
     this.applyPortDevices();
+    this.syncAudioSampleRate();
     this.preparePalette();
     this.baseClockFrequency = C64_PAL_CLOCK;
     this.setTactsInFrame(runtime.exports.c64GetFrameCycles());
@@ -283,6 +296,45 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
   renderInstantScreen(_savedPixelBuffer?: Uint32Array): Uint32Array {
     this.renderScreen();
     return this.screen;
+  }
+
+  // ==========================================================================================
+  // Sound (`wasm/c64/c64-audio.c`): the SID's simple audio path until the analog stages
+
+  override setMachineProperty(key: string, value?: any): void {
+    super.setMachineProperty(key, value);
+    if (key === AUDIO_SAMPLE_RATE) this.syncAudioSampleRate();
+  }
+
+  /** The host's audio rate (`AUDIO_SAMPLE_RATE`) and the DC filter's coefficient for it */
+  private syncAudioSampleRate(): void {
+    const rate = this.getMachineProperty(AUDIO_SAMPLE_RATE);
+    if (typeof rate === "number" && rate > 0) {
+      this.core?.c64SetAudioSampleRate(rate, Math.exp((-2 * Math.PI * DC_FILTER_CUTOFF_HZ) / rate));
+    }
+  }
+
+  /** The current frame's samples, read from the core's buffer */
+  getAudioSamples(): AudioSample[] {
+    const runtime = this.runtime;
+    const samples = this.audioSamples;
+    if (!runtime) {
+      samples.length = 0;
+      return samples;
+    }
+    const values = runtime.audioSamples;
+    const count = runtime.exports.c64GetAudioSampleCount();
+    for (let i = 0; i < count; i++) {
+      const sample = samples[i];
+      if (sample) {
+        sample.left = values[i * 2];
+        sample.right = values[i * 2 + 1];
+      } else {
+        samples.push({ left: values[i * 2], right: values[i * 2 + 1] });
+      }
+    }
+    samples.length = count;
+    return samples;
   }
 
   // ==========================================================================================

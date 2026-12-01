@@ -42,3 +42,56 @@ describe("The SID's digital part", () => {
     expect(c64.peek(0xd401)).toBe(0);
   });
 });
+
+describe("The SID's simple audio path (c64-audio.c)", () => {
+  const RATE = 44100;
+  const ALPHA = Math.exp((-2 * Math.PI * 1.4) / RATE);
+  /* Voice 1 sawtooth at FREQ `freq`, AD = $00, SR = $F0 (full sustain), volume 15, gate on; JMP * */
+  function tone(freq: number, modeVol = 0x0f) {
+    const c64 = createTestRomSession([
+      ...[0x00, 0x00, 0x05, 0xf0, 0x06].flatMap((v, i) => [0xa9, [freq & 0xff, freq >> 8, 0x00, 0xf0, modeVol][i], 0x8d, [0x00, 0x01, 0x05, 0x06, 0x18][i], 0xd4]),
+      0xa9, 0x21, 0x8d, 0x04, 0xd4, 0x4c, 0x23, 0xe0
+    ]);
+    c64.x.c64SetAudioSampleRate(RATE, ALPHA);
+    return c64;
+  }
+  const raw = (c64: ReturnType<typeof tone>) => {
+    const count = c64.x.c64GetAudioSampleCount();
+    const values = new Float64Array(c64.x.memory.buffer, c64.x.c64AudioRawSamplesPtr(), count * 2);
+    return Array.from({ length: count }, (_, i) => values[i * 2]);
+  };
+  const heard = (c64: ReturnType<typeof tone>) => {
+    const count = c64.x.c64GetAudioSampleCount();
+    const values = new Float64Array(c64.x.memory.buffer, c64.x.c64AudioSamplesPtr(), count * 2);
+    return Array.from({ length: count }, (_, i) => values[i * 2]);
+  };
+
+  it("makes the host's rate of samples per frame", () => {
+    const c64 = tone(0).runFrames(3);
+    // --- 19,656 cycles a PAL frame at 985,249 Hz: 879.8 samples at 44.1 kHz
+    expect([879, 880]).toContain(c64.x.c64GetAudioSampleCount());
+  });
+
+  it("plays a sawtooth at FREQ x clock / 2^24", () => {
+    const c64 = tone(7493).runFrames(20); // --- 440 Hz on the PAL clock
+    const samples = raw(c64);
+    // --- A sawtooth falls once a period: count the big drops in one frame (879.8 samples = 19.95 ms)
+    const drops = samples.slice(1).filter((s, i) => samples[i] - s > 0.2).length;
+    expect(drops).toBeGreaterThanOrEqual(8);
+    expect(drops).toBeLessThanOrEqual(9);
+    expect(Math.max(...samples) - Math.min(...samples)).toBeGreaterThan(0.3);
+  });
+
+  it("is silent at volume 0", () => {
+    const samples = raw(tone(7493, 0x00).runFrames(20));
+    expect(Math.max(...samples.map(Math.abs))).toBeLessThan(0.01);
+  });
+
+  it("mutes a voice in the heard mix only, through the mixer's gain", () => {
+    const c64 = tone(7493);
+    c64.x.c64AudioSetChannelGain(0, 0);
+    c64.runFrames(20);
+    expect(Math.max(...raw(c64).map(Math.abs))).toBeGreaterThan(0.1);
+    expect(Math.max(...heard(c64).map(Math.abs))).toBeLessThan(0.01);
+  });
+});

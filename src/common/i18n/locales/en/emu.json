@@ -1274,6 +1274,26 @@
     "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the name of the Cambridge Z88's one sound channel, its built-in speaker (driven by a 3200 Hz tone or a bit the program toggles).",
     "maxChars": 10
   },
+  "emu.audioMixer.channel.voice1": "Voice 1",
+  "@emu.audioMixer.channel.voice1": {
+    "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the name of the Commodore 64 SID chip's first voice.",
+    "maxChars": 10
+  },
+  "emu.audioMixer.channel.voice2": "Voice 2",
+  "@emu.audioMixer.channel.voice2": {
+    "context": "Audio mixer: the name of the Commodore 64 SID chip's second voice.",
+    "maxChars": 10
+  },
+  "emu.audioMixer.channel.voice3": "Voice 3",
+  "@emu.audioMixer.channel.voice3": {
+    "context": "Audio mixer: the name of the Commodore 64 SID chip's third voice.",
+    "maxChars": 10
+  },
+  "emu.audioMixer.group.sid": "SID",
+  "@emu.audioMixer.group.sid": {
+    "context": "Audio mixer: the heading over the Commodore 64's three SID voices; SID is the sound chip's name (Sound Interface Device), keep it.",
+    "maxChars": 16
+  },
   "emu.audioMixer.channel.sound": "Sound",
   "@emu.audioMixer.channel.sound": {
     "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the name of the Videoton TVC's one sound channel, the output of its sound generator.",

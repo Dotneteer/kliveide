@@ -862,6 +862,8 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
       [MF_ALLOW_SCAN_LINES]: false,
       // --- The captured host mouse drives paddles and the 1351 in the control ports (C64.md §5)
       [MF_MOUSE_SUPPORT]: true,
+      // --- The SID's three voices (`c64-audio.c`)
+      [MF_AUDIO_MIXER]: true,
       [MF_JOYSTICK_SUPPORT]: true
     },
     models: C64_MODELS,
