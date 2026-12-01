@@ -165,6 +165,11 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   drives high or leaves as an input is only pulled up, and the low spreads through every chain of pressed keys
   (`c64UpdateCia1Pins`): three keys at three corners of a rectangle ghost the fourth, and a key pulls a line
   driven high low (the CIA reads a port as its own drive AND the pin). RESTORE drives /NMI with CIA2.
+- **Joysticks** (`c64SetJoystick(port, bits)`, bit 0 up ... 4 fire): their switches ground CIA1's lines, port
+  1's PB0-PB4 and port 2's PA0-PA4, as strong lows from outside, so they spread through pressed keys like any
+  low: port 1 reads as keys, and port 2 drives the keyboard. Port 1's fire is PB4, the light-pen line. The host
+  (`C64WasmV2Machine.setJoystickState`) puts the left side on port 2 unless `MC_C64_SWAP_PORTS` (Machine ›
+  Input › Control Ports, applied live).
 
 ## Speed
 
@@ -280,6 +285,6 @@ programs uses `int()`.
 In the VIC-II: what the testprogs still fail (above; the demo effects all draw as x64sc does), the sprite multicolour flip-flop's update pixel (7
 NMOS, 6 HMOS: the pair simply follows the shift here), the 6569's "fetch magic" when BMM switches to the
 character ROM, the C128's VIC-IIe. Then the CIAs' exact timer pipeline, old/new interrupt delays and serial
-register, the SID (its registers are stored; reads return an idle SID's values), joysticks, paddles,
+register, the SID (its registers are stored; reads return an idle SID's values), paddles and the 1351,
 NTSC timing in the host. The ROMs are uploaded by the host into `c64BasicPtr()`, `c64KernalPtr()`,
 `c64ChargenPtr()`.

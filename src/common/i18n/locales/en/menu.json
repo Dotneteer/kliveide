@@ -909,6 +909,24 @@
     "context": "Checkbox in the Enterprise 64/128's Machine menu: draws the machine's colours with evenly spaced brightness levels instead of the levels the real circuit board's resistors produce; changing it restarts the machine.",
     "maxChars": 40
   },
+  "menu.c64.controlPorts": "Control Ports",
+  "@menu.c64.controlPorts": {
+    "context": "Machine › Input (Commodore 64): submenu of the two joystick sockets on the side of the machine (control port 1 and 2).",
+    "maxChars": 30
+  },
+  "menu.c64.portDrivenBy": "Port {port} ({joystick}): driven by",
+  "@menu.c64.portDrivenBy": {
+    "context": "Machine › Input › Control Ports (Commodore 64): submenu choosing which host device (keyboard keys, a gamepad, or nothing) plays the joystick in one control port.",
+    "placeholders": {
+      "port": "The control port's number, 1 or 2",
+      "joystick": "The host joystick's name as shown elsewhere, e.g. 'Joystick 1 (left)'"
+    }
+  },
+  "menu.c64.swapPorts": "Swap Control Ports",
+  "@menu.c64.swapPorts": {
+    "context": "Checkbox in Machine › Input › Control Ports (Commodore 64): moves the left host joystick from port 2 (where most games read it) to port 1 and the right one to port 2; it applies at once.",
+    "maxChars": 40
+  },
   "menu.c64.palBlend": "PAL Colour Blending",
   "@menu.c64.palBlend": {
     "context": "Checkbox in the Commodore 64's Machine menu: mixes each line's colours with the line above, as a PAL television's delay line does, so alternating colour lines blend into new shades; changing it restarts the machine.",

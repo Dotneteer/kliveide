@@ -28,6 +28,7 @@ export const c64WasmRequiredExports = [
   "c64Reset",
   "c64ExecuteFrame",
   "c64SetKey",
+  "c64SetJoystick",
   "c64SetRestore",
   "c64ReleaseAllKeys",
   "c64Peek",

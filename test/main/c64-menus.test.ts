@@ -1,0 +1,83 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { MachineMenuItem } from "@common/machines/info-types";
+
+/*
+ * The Commodore 64's Machine › Input menu (`dev/plans/commodore/C64.md` §5): the control ports, each played by
+ * a host joystick side (the shared joystick bindings), the left side on port 2 unless the ports are swapped.
+ * The swap applies live (a custom machine command) and is saved in the machine's configuration.
+ */
+
+const { state, dispatch, getSettingValue, setSettingValue, logEmuEvent, issueMachineCommand, displayDialog } = vi.hoisted(() => ({
+  state: { emulatorState: { machineId: "c64", modelId: undefined as string | undefined, config: {} as Record<string, unknown> } },
+  dispatch: vi.fn(),
+  getSettingValue: vi.fn(),
+  setSettingValue: vi.fn(),
+  logEmuEvent: vi.fn(() => Promise.resolve()),
+  issueMachineCommand: vi.fn(() => Promise.resolve(0)),
+  displayDialog: vi.fn(() => Promise.resolve())
+}));
+
+vi.mock("electron", () => ({ app: { getPath: () => "/tmp" }, dialog: {}, shell: {}, BrowserWindow: class {} }));
+vi.mock("@main/main-store", () => ({ mainStore: { getState: () => state, dispatch } }));
+vi.mock("@main/projects", () => ({ saveKliveProject: vi.fn() }));
+vi.mock("@main/registeredMachines", () => ({ logEmuEvent, setMachineType: vi.fn() }));
+vi.mock("@main/settings-utils", () => ({ appSettings: {}, saveAppSettings: vi.fn(), getSettingValue, setSettingValue }));
+vi.mock("@messaging/MainToEmuMessenger", () => ({ getEmuApi: () => ({ issueMachineCommand, displayDialog }) }));
+vi.mock("@messaging/MainToIdeMessenger", () => ({ getIdeApi: vi.fn() }));
+vi.mock("@main/menus/menu-utils", () => ({ createBooleanSettingsMenu: vi.fn(() => ({ id: "fast_load" })) }));
+vi.mock("@main/portable", () => ({ getKliveHomeBase: () => "/tmp" }));
+
+import { MC_C64_SWAP_PORTS, MI_C64 } from "@common/machines/constants";
+import { SETTING_EMU_JOYSTICK_BINDINGS } from "@common/settings/setting-const";
+import { machineMenuRegistry } from "@main/machine-menus/machine-menu-registry";
+import { c64InputMenuRenderer } from "@main/machine-menus/c64-menus";
+
+const portsMenu = (config: Record<string, unknown> = {}): MachineMenuItem[] => {
+  const [root] = c64InputMenuRenderer({} as any, undefined, undefined, config);
+  return root.submenu as MachineMenuItem[];
+};
+const labels = (items: MachineMenuItem[]) => items.map((i) => i.label).filter(Boolean);
+
+describe("the C64's Machine › Input menu", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getSettingValue.mockReturnValue(undefined); // --- the shipped bindings
+    state.emulatorState.config = {};
+  });
+
+  it("is registered as the machine's input devices", () => {
+    expect(machineMenuRegistry[MI_C64].devices?.input).toBe(c64InputMenuRenderer);
+  });
+
+  it("puts the left joystick on port 2 and lists port 2 first", () => {
+    expect(labels(portsMenu())).toEqual([
+      "Port 2 (Joystick 1 (left)): driven by",
+      "Port 1 (Joystick 2 (right)): driven by",
+      "Swap Control Ports",
+      "Configure bindings..."
+    ]);
+  });
+
+  it("shows the swapped ports, checked", () => {
+    const items = portsMenu({ [MC_C64_SWAP_PORTS]: true });
+    expect(labels(items).slice(0, 2)).toEqual(["Port 2 (Joystick 2 (right)): driven by", "Port 1 (Joystick 1 (left)): driven by"]);
+    expect(items.find((i) => i.id === "c64_swap_ports")?.checked).toBe(true);
+  });
+
+  it("chooses what drives a side in the shared joystick bindings", async () => {
+    const source = portsMenu()[0].submenu as MachineMenuItem[];
+    await source.find((i) => i.id === "c64_joy_left_source_gamepad")!.click!({} as any, {} as any, {} as any);
+    expect(setSettingValue).toHaveBeenCalledWith(SETTING_EMU_JOYSTICK_BINDINGS, expect.objectContaining({ left: expect.objectContaining({ source: "gamepad" }) }));
+  });
+
+  it("swaps the ports live and saves the choice in the configuration", async () => {
+    await portsMenu().find((i) => i.id === "c64_swap_ports")!.click!({} as any, {} as any, {} as any);
+    expect(issueMachineCommand).toHaveBeenCalledWith("custom", "swapPorts:1");
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ payload: { value: { [MC_C64_SWAP_PORTS]: true } } }));
+  });
+
+  it("opens the bindings dialog", async () => {
+    await portsMenu().find((i) => i.id === "c64_joy_bindings")!.click!({} as any, {} as any, {} as any);
+    expect(displayDialog).toHaveBeenCalled();
+  });
+});

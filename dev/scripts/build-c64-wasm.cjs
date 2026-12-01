@@ -73,6 +73,7 @@ const EXPORTS = [
   "c64ExecuteInstruction",
   "c64SetRestore",
   "c64SetKey",
+  "c64SetJoystick",
   "c64ReleaseAllKeys",
   "c64Peek",
   "c64SetCapture",

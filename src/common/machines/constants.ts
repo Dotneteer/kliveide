@@ -120,6 +120,11 @@ export const MC_EP_HOSTFS = "epHostFs";
 export const MC_EP_EXDOS = "epExdos";
 /** C64 only: the PAL delay line's chroma blend in the palette stage (absent: off; true: on) */
 export const MC_C64_PAL_BLEND = "c64PalBlend";
+/**
+ * C64 only: the host joystick sides on the control ports (absent: the left side drives port 2, where most
+ * games read the joystick, and the right side port 1; true: swapped). Applied live, without a restart.
+ */
+export const MC_C64_SWAP_PORTS = "c64SwapPorts";
 /** SAM Coupé only: the model the core runs (`samMachineInfo.ts`): "512" or "256" */
 export const MC_SAM_MODEL = "samModel";
 /** SAM Coupé only: the internal disk drives fitted, 0, 1 (absent: the default) or 2 */

@@ -164,6 +164,15 @@ export class C64Session {
     return C64_KEYS[name];
   }
 
+  /**
+   * Holds exactly these switches of the joystick in control port `port` (1 or 2): bit 0 up, 1 down, 2 left,
+   * 3 right, 4 fire (CIA1's bit order; `C64_JOY`)
+   */
+  joystick(port: 1 | 2, bits: number): this {
+    this.x.c64SetJoystick(port, bits);
+    return this;
+  }
+
   setRestore(down: boolean): this {
     this.x.c64SetRestore(down ? 1 : 0);
     return this;
@@ -284,6 +293,9 @@ export function createC64Session(chip?: number): C64Session {
 export function createTestRomSession(program: number[], options?: TestRomOptions & { chip?: number }): C64Session {
   return new C64Session(buildTestRom(program, options), options?.chip);
 }
+
+/** A joystick's switches as `joystick()` takes them (CIA1's bit order) */
+export const C64_JOY = { up: 0x01, down: 0x02, left: 0x04, right: 0x08, fire: 0x10 } as const;
 
 /** The VIC-II revisions, by `c64Init`'s ids (`vic2.c`) */
 export const VIC2_CHIPS = {

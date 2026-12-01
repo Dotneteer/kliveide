@@ -7,7 +7,16 @@ import type { M6502CpuState } from "@common/messaging/EmuApi";
 import type { MessengerBase } from "@common/messaging/MessengerBase";
 
 import { cbmRomPath } from "@common/commodore/cbmRoms";
-import { MC_C64_PAL_BLEND } from "@common/machines/constants";
+import { MC_C64_PAL_BLEND, MC_C64_SWAP_PORTS } from "@common/machines/constants";
+import {
+  JOY_B,
+  JOY_DOWN,
+  JOY_LEFT,
+  JOY_RIGHT,
+  JOY_UP,
+  type IHostJoystickMachine,
+  type JoystickConnector
+} from "@emu/machines/IHostInputMachine";
 import { IMemorySection, MemorySectionType } from "@abstractions/MemorySection";
 import { FrameTerminationMode } from "@emu/abstractions/FrameTerminationMode";
 import { EmulatedKeyStroke, tactsPast, toTactCounter } from "@emu/structs/EmulatedKeyStroke";
@@ -38,7 +47,7 @@ import { loadC64Wasm, type C64WasmLoaderOptions, type C64WasmRuntime } from "./w
  * tape, disk and state files come with Phase 7 (IDE_INTEGRATION.md). The registers read and write the core
  * directly, as `BareM6502Host`'s do.
  */
-export class C64WasmV2Machine extends M6502MachineBase {
+export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickMachine {
   runtime?: C64WasmRuntime;
 
   /** The key strokes to emulate (queued by the IDE) */
@@ -286,6 +295,40 @@ export class C64WasmV2Machine extends M6502MachineBase {
     if (!core) return;
     if (key === C64_RESTORE_CODE) core.c64SetRestore(isDown ? 1 : 0);
     else core.c64SetKey(key >> 3, key & 7, isDown ? 1 : 0);
+  }
+
+  // ==========================================================================================
+  // Control ports (C64.md §5)
+
+  /** Whether the left joystick side drives port 1 (`MC_C64_SWAP_PORTS`; by default it drives port 2) */
+  private get portsSwapped(): boolean {
+    return this.swappedPorts ?? this.config?.[MC_C64_SWAP_PORTS] === true;
+  }
+  private swappedPorts?: boolean;
+
+  /** The control port a host joystick side drives: left on port 2 unless swapped */
+  portOf(side: JoystickConnector): 1 | 2 {
+    return (side === "left") !== this.portsSwapped ? 2 : 1;
+  }
+
+  /** Holds a host joystick side's pins (`IHostJoystickMachine`) on its control port, in CIA1's bit order */
+  setJoystickState(side: JoystickConnector, bits: number): void {
+    const switches =
+      (bits & JOY_UP ? 0x01 : 0) | (bits & JOY_DOWN ? 0x02 : 0) | (bits & JOY_LEFT ? 0x04 : 0) | (bits & JOY_RIGHT ? 0x08 : 0) | (bits & JOY_B ? 0x10 : 0);
+    this.core?.c64SetJoystick(this.portOf(side), switches);
+  }
+
+  /** `swapPorts:<0|1>` swaps the control ports live (the menu also saves `MC_C64_SWAP_PORTS`) */
+  override async executeCustomCommand(command: string): Promise<any> {
+    const swap = /^swapPorts:([01])$/.exec(command);
+    if (swap) {
+      // --- A held direction stays on the port it was pressed on otherwise; release both
+      this.core?.c64SetJoystick(1, 0);
+      this.core?.c64SetJoystick(2, 0);
+      this.swappedPorts = swap[1] === "1";
+      return;
+    }
+    return super.executeCustomCommand(command);
   }
 
   /** Plays the queued key strokes one at a time, each pressed from its start tact to its end tact */
