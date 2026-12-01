@@ -2,13 +2,6 @@
 # test/c64-hw/vice-testprogs.test.ts pins them: a change to any result fails it until reviewed. Rewrite with
 # PIN=1 npx tsx --tsconfig build/tsconfig.node.json test/harness/c64/runViceTestprogs.ts <prefix>
 SID/detect/detect-1-old.prg	fail: exit $ff
-SID/env_test/env_test_ra_0000.prg	fail: exit $ff
-SID/env_test/env_test_ra_0100.prg	fail: exit $ff
-SID/env_test/env_test_adra_1.prg	fail: exit $ff
-SID/env_test/env_test_adra_2.prg	fail: exit $ff
-SID/env_test/env_test_ar_1.prg	fail: exit $ff
-SID/env_test/env_test_ar_2.prg	fail: exit $ff
-SID/env_test/env_test_ar_3.prg	fail: exit $ff
 SID/noisewriteback/noise_writeback_test1-old.prg	fail: exit $ff
 SID/noisewriteback/noise_writeback_test1-new.prg	fail: exit $ff
 SID/wb_testsuite/noise_writeback_check_9_to_8_old.prg	fail: exit $ff

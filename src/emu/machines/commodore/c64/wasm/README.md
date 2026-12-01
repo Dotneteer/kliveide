@@ -169,7 +169,10 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   the unconnected P6/P7. All inputs after writing $FF read $DF, after $00 $17 (Lorenz's CPUPORT; trap16/17 keep
   data at $00/$01). The Datasette itself (its sense, motor and read line to CIA1's FLAG) is Phase 7's.
 - **The SID** (`../../common/wasm/sid.c`; C64.md §6.1, SID.md): clocked once per cycle after the CIAs; the
-  CPU's write in phi2 reaches the 6581 in that cycle's clock and the 8580 in the next (SID §1.1). The
+  CPU's write in phi2 reaches the 6581's oscillators and waveforms in that cycle's clock and the 8580's in the
+  next (SID §1.1), and the envelope (the gate, AD, SR) a cycle after the waveform side on both: with that and
+  the pipeline lengths `sidTiming` holds (found by a search over the testprogs' SID/env_test, hardware-checked
+  tables; `c64SetSidTiming` sets them for measurements) every envelope testprog passes. The
   oscillators (24-bit, TEST holds them at 0), hard sync after all three, the noise shift register (bit 19
   rising starts a shift that completes 2 cycles later on the 6581, 1 on the 8580; TEST holds it in phase 1, its
   bits drifting to $7FFFFF after $8000 / $950000 cycles (X8, provisional), and its fall completes the shift
@@ -239,11 +242,11 @@ after the review, `PIN=1` on the runner rewrites the list (and a new pass goes t
 
 | `SID/`, 2026-12-01 | entries | pass | fail | skipped (analyzer, interactive, images) |
 |---|---|---|---|---|
-| Klive | 191 | 123 (`sid-testprogs-pass.txt`) | 44 (pinned, `sid-testprogs-known.txt`) | 24 |
+| Klive | 191 | 130 (`sid-testprogs-pass.txt`) | 37 (pinned, `sid-testprogs-known.txt`) | 24 |
 | x64sc r45942 (reSID) | 191 | 147 | 22 | |
 
-The SID's open groups: the gate pipelines that env_test times (7), combined waveforms and their writeback
-(wb_testsuite, osc_topbit: stage A's model), noiseinit/allinit, oscsample on the 6581, wf12nsr, detect-1-old.
+The SID's open groups where x64sc passes: combined waveforms and their writeback (wb_testsuite 8, osc_topbit 3:
+stage A's model), noiseinit/allinit, oscsample on the 6581, wf12nsr, detect-1-old.
 
 | Lorenz-2.15 (`general/Lorenz-2.15/src/`), 2026-12-01 | entries | pass | fail |
 |---|---|---|---|

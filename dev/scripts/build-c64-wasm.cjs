@@ -80,6 +80,7 @@ const EXPORTS = [
   "c64GetPotReads",
   "c64SetSidModel",
   "c64GetSidModel",
+  "c64SetSidTiming",
   "c64SetAudioSampleRate",
   "c64AudioSamplesPtr",
   "c64AudioRawSamplesPtr",

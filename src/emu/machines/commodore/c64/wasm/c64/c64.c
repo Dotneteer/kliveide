@@ -424,6 +424,8 @@ void c64SetRestore(uint32_t down) { c64Restore = (uint8_t)(down != 0); }
 /* The SID chip: 0 the 6581, 1 the 8580; a power-on of the SID (its state as after power-up) */
 void c64SetSidModel(uint32_t model) { sidReset(&c64Sid, (uint8_t)(model ? SID_8580 : SID_6581)); }
 uint32_t c64GetSidModel(void) { return c64Sid.model; }
+/* The envelope's pipeline lengths (`sid.c`, `sidTiming`), for measurements */
+void c64SetSidTiming(uint32_t index, uint32_t value) { sidSetTiming(index, value); }
 
 /* The CPU's view of a byte, without side effects (I/O registers as they read, without clearing) */
 uint32_t c64Peek(uint32_t address) {

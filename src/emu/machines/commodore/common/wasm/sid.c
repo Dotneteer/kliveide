@@ -11,7 +11,8 @@
  * Combined waveforms are a logical AND for now (the author's decision; the real pull-down model is stage A's).
  *
  * The bus contract: the machine calls `sidWrite`/`sidRead` in phi2 of the CPU's access, before `sidClock` of
- * the same cycle. A 6581 write takes effect in that cycle's clock, an 8580 write a cycle later (SID §1.1).
+ * the same cycle. A 6581 write reaches the oscillators and waveforms in that cycle's clock, an 8580 write a
+ * cycle later (SID §1.1); on both the envelope sees the write (the gate, AD, SR) a cycle after that.
  */
 
 #include <stdint.h>
@@ -23,9 +24,20 @@
 #define SID_ATTACK 0
 #define SID_DECAY_SUSTAIN 1
 #define SID_RELEASE 2
-#ifndef SID_ATTACK_PIPELINE
-#define SID_ATTACK_PIPELINE 2
-#endif
+/*
+ * The envelope's pipeline lengths, in cycles (SID §3.2), settable for measurements (`sidSetTiming`), as the
+ * VIC-II's mode stages are: 0 the state pipeline after a gate on, 1 a rate match to an attack step, 2 a
+ * completed exponential count of period 1 to the step, 3 the same for a period above 1, 4 the state pipeline
+ * after a gate off (one more behind a step in flight), 5 whether a gate on in a rate match's cycle rescues the
+ * step only when the counter is not frozen at 0 (0: always), 6 a decay/release step to the counter. The values
+ * were found by a search over the testprogs' SID/env_test (hardware-checked tables, 6581 and 8580) with the
+ * envelope side of a write landing a cycle after its waveform side: all twelve envelope entries pass with them.
+ */
+static uint8_t sidTiming[8] = {2, 2, 1, 2, 2, 0, 1, 0};
+
+static void sidSetTiming(uint32_t index, uint32_t value) {
+  if (index < 8) sidTiming[index] = (uint8_t)value;
+}
 
 /* The rate counter's compare values for the 16 A/D/R values: one less than the cycles between envelope steps
    (9, 32, 63, ... 31251; SID §3.1), as the counter resets a cycle after it matches */
@@ -103,8 +115,10 @@ typedef struct Sid {
   /* --- The data bus value a read of a write-only register returns, and how long it holds (SID §5.3) */
   uint8_t busValue;
   uint32_t busTtl;
-  /* --- The 8580's delayed write (SID §1.1) */
-  uint8_t pendingWrite, pendingReg, pendingValue;
+  /* --- Writes on their way: the 8580's waveform side a cycle late (SID §1.1), the envelope side a cycle after
+     the waveform side on both chips (the testprogs' SID/env_test, which need it to the cycle). A
+     read-modify-write instruction writes in two consecutive cycles, so a few can be in flight. */
+  struct { uint8_t countdown, reg, value, part; } pending[4];
   /* --- The POT registers come from the machine (`c64-pot.c` on the C64) */
 } Sid;
 
@@ -146,7 +160,7 @@ static void sidReset(Sid *s, uint8_t model) {
   s->fcLo = s->fcHi = s->resFilt = s->modeVol = 0;
   s->busValue = 0;
   s->busTtl = 0;
-  s->pendingWrite = 0;
+  for (int i = 0; i < 4; i++) s->pending[i].countdown = 0;
 }
 
 /* The source of voice i's sync and ring modulation: voice 1 <- 3, 2 <- 1, 3 <- 2 (SID §1.1) */
@@ -260,7 +274,7 @@ static inline void sidClockEnvelope(SidVoice *v) {
   if (v->exponentialPipeline && --v->exponentialPipeline == 0) {
     v->exponentialCounter = 0;
     if ((v->state == SID_DECAY_SUSTAIN && v->envelope != (uint8_t)((v->sustainRelease >> 4) * 0x11u)) || v->state == SID_RELEASE) {
-      v->envelopePipeline = 1;
+      v->envelopePipeline = sidTiming[6];
     }
   } else if (v->rateMatched) {
     /* --- The rate counter resets a cycle after its match */
@@ -270,9 +284,9 @@ static inline void sidClockEnvelope(SidVoice *v) {
       /* --- An attack step resets the exponential counter and reaches the counter two cycles later; a
          counter at $FF that went to release and back to attack wraps to 0 and freezes (SID §3.3) */
       v->exponentialCounter = 0;
-      v->envelopePipeline = 2;
+      v->envelopePipeline = sidTiming[1];
     } else if (!v->holdZero && ++v->exponentialCounter == v->exponentialPeriod) {
-      v->exponentialPipeline = v->exponentialPeriod != 1 ? 2 : 1;
+      v->exponentialPipeline = v->exponentialPeriod != 1 ? sidTiming[3] : sidTiming[2];
     }
   }
   /* --- The 15-bit rate counter is never reset by a gate: past the period it runs to the wrap (the delay bug) */
@@ -283,10 +297,15 @@ static inline void sidClockEnvelope(SidVoice *v) {
   }
 }
 
-/* A write that takes effect now */
-static void sidApplyWrite(Sid *s, uint8_t reg, uint8_t value) {
+#define SID_PART_WAVE 1u
+#define SID_PART_ENVELOPE 2u
+
+/* A write that takes effect now: its waveform side, its envelope side, or both (`part`) */
+static void sidApplyWrite(Sid *s, uint8_t reg, uint8_t value, uint8_t part) {
   if (reg < 21) {
     SidVoice *v = &s->voice[reg / 7];
+    if ((reg % 7) >= 5 && !(part & SID_PART_ENVELOPE)) return;
+    if ((reg % 7) < 4 && !(part & SID_PART_WAVE)) return;
     switch (reg % 7) {
       case 0: v->freq = (uint16_t)((v->freq & 0xFF00u) | value); break;
       case 1: v->freq = (uint16_t)((v->freq & 0x00FFu) | (value << 8)); break;
@@ -294,25 +313,26 @@ static void sidApplyWrite(Sid *s, uint8_t reg, uint8_t value) {
       case 3: v->pw = (uint16_t)((v->pw & 0x00FFu) | ((value & 0x0Fu) << 8)); break;
       case 4: {
         const uint8_t old = v->control;
-        v->control = value;
+        if (part & SID_PART_WAVE) v->control = value;
         /* --- Gate on: attack, after a cycle at the decay rate; gate off: release (SID §3.1, §3.2) */
         const uint8_t gate = (uint8_t)(value & 0x01);
-        if (gate != v->gate) {
+        if ((part & SID_PART_ENVELOPE) && gate != v->gate) {
           v->nextState = gate ? SID_ATTACK : SID_RELEASE;
           if (gate) {
             v->state = SID_DECAY_SUSTAIN;
             v->ratePeriod = sidRatePeriods[v->attackDecay & 0x0F];
-            v->statePipeline = SID_ATTACK_PIPELINE;
-            if (!v->holdZero && (v->rateMatched || v->exponentialPipeline == 2)) {
+            v->statePipeline = sidTiming[0];
+            if ((!sidTiming[5] || !v->holdZero) && (v->rateMatched || v->exponentialPipeline == 2)) {
               v->envelopePipeline = (v->exponentialPeriod == 1 || v->exponentialPipeline == 2) ? 2 : 4;
             } else if (v->exponentialPipeline == 1) {
               v->statePipeline = 3;
             }
           } else {
-            v->statePipeline = v->envelopePipeline ? 3 : 2;
+            v->statePipeline = (uint8_t)(v->envelopePipeline ? sidTiming[4] + 1 : sidTiming[4]);
           }
           v->gate = gate;
         }
+        if (!(part & SID_PART_WAVE)) break;
         /* --- TEST: the accumulator is cleared and held, and the shift register's shift is held in phase 1;
            when TEST falls, phase 2 completes with TEST in the feedback: bit 0 = NOT bit 17 (SID §1.5) */
         if (value & 0x08) {
@@ -340,6 +360,7 @@ static void sidApplyWrite(Sid *s, uint8_t reg, uint8_t value) {
     }
     return;
   }
+  if (!(part & SID_PART_WAVE)) return;
   switch (reg) {
     case 21: s->fcLo = value; break;
     case 22: s->fcHi = value; break;
@@ -349,18 +370,28 @@ static void sidApplyWrite(Sid *s, uint8_t reg, uint8_t value) {
   }
 }
 
+/* A write's side that lands `countdown` clocks from now (1: at the start of this cycle's clock) */
+static void sidQueueWrite(Sid *s, uint8_t reg, uint8_t value, uint8_t part, uint8_t countdown) {
+  for (int i = 0; i < 4; i++) {
+    if (!s->pending[i].countdown) {
+      s->pending[i].countdown = countdown;
+      s->pending[i].reg = reg;
+      s->pending[i].value = value;
+      s->pending[i].part = part;
+      return;
+    }
+  }
+}
+
 /* A CPU write in phi2 (registers $00-$1F; the bus takes the value whatever the register) */
 static void sidWrite(Sid *s, uint8_t reg, uint8_t value) {
   reg &= 0x1Fu;
   s->busValue = value;
   s->busTtl = s->model == SID_8580 ? SID_BUS_TTL_8580 : SID_BUS_TTL_6581;
-  if (s->model == SID_8580) {
-    s->pendingWrite = 2; /* applied in the next cycle's clock */
-    s->pendingReg = reg;
-    s->pendingValue = value;
-  } else {
-    sidApplyWrite(s, reg, value);
-  }
+  const uint8_t wave = s->model == SID_8580 ? 2u : 0u; /* countdowns: applied at the start of a clock */
+  if (wave) sidQueueWrite(s, reg, value, SID_PART_WAVE, wave);
+  else sidApplyWrite(s, reg, value, SID_PART_WAVE);
+  sidQueueWrite(s, reg, value, SID_PART_ENVELOPE, (uint8_t)(wave ? wave + 1u : 2u));
 }
 
 /* A CPU read in phi2 of $1B (OSC3), $1C (ENV3) or a write-only register (the bus value); POTX/POTY are the
@@ -391,7 +422,10 @@ static uint8_t sidPeek(const Sid *s, uint8_t reg) {
 
 /* One phi2 cycle */
 static void sidClock(Sid *s) {
-  if (s->pendingWrite && --s->pendingWrite == 0) sidApplyWrite(s, s->pendingReg, s->pendingValue);
+  /* --- The writes whose turn has come, oldest first */
+  for (int i = 0; i < 4; i++) {
+    if (s->pending[i].countdown && --s->pending[i].countdown == 0) sidApplyWrite(s, s->pending[i].reg, s->pending[i].value, s->pending[i].part);
+  }
   if (s->busTtl && --s->busTtl == 0) s->busValue = 0;
   /* --- The oscillators, clocked in parallel (SID §1.3) */
   for (int i = 0; i < 3; i++) {

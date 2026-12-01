@@ -23,7 +23,9 @@ describe("The SID's digital part", () => {
       if (env !== last) changes.push(cycle);
       last = env;
     }
-    expect(changes.slice(1).map((c, i) => c - changes[i])).toEqual([9, 9, 9, 9, 9, 9]);
+    // --- The first step comes when the free-running rate counter next matches (the gate pipeline decides
+    // --- which match: the testprogs' SID/env_test pin that); from there one every 9 cycles
+    expect(changes.slice(2).map((c, i) => c - changes[i + 1])).toEqual([9, 9, 9, 9, 9]);
   });
 
   it("reads $FF from OSC3 for a ring-modulated triangle at frequency 0 (the testprogs' SID/ringmod)", () => {

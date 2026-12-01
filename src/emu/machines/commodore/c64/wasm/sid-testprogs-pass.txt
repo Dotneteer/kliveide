@@ -4,6 +4,13 @@ SID/busvalue/busvalue.prg
 SID/detect/detect-1-new.prg
 SID/detect/detect-2-old.prg
 SID/detect/detect-2-new.prg
+SID/env_test/env_test_ra_0000.prg
+SID/env_test/env_test_ra_0100.prg
+SID/env_test/env_test_adra_1.prg
+SID/env_test/env_test_adra_2.prg
+SID/env_test/env_test_ar_1.prg
+SID/env_test/env_test_ar_2.prg
+SID/env_test/env_test_ar_3.prg
 SID/envelope/testADSRDelayBug.prg
 SID/envelope/testFlip00toFF.prg
 SID/envelope/testFlipFFto00.prg
