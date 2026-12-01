@@ -1,18 +1,20 @@
 /*
  * The C64's sound output (`dev/plans/commodore/C64.md` §6.3): the SID's analog part, stage A
  * (`../../../common/wasm/sid-analog.c`: DACs, the voices' DC, the mixer, the filter, the board's output stage),
- * run every cycle and averaged over each host sample (a box filter until A6's band-limiting). Part of `c64.c`'s
- * translation unit.
+ * run every cycle and band-limited to the host's rate (`../../../common/wasm/sid-decimator.c`, A6: a CIC, then a
+ * windowed-sinc FIR). While no host rate is set (headless runs) the analog path is skipped; the digital SID is
+ * not. Part of `c64.c`'s translation unit.
  *
  * The audio mixer (`common/wasm/audio-channels.c`) has the three voices as its channels: a tap per voice (its
  * level before mixing) and a heard mix with the gains, which the host plays: a second run of the analog path with
  * the gains, made only while a gain is not unity (the filter is shared by the voices, so a gain cannot be applied
- * after it).
+ * after it). The taps are level meters: they stay averaged over each host sample.
  */
 
 #define KLIVE_AUDIO_CHANNELS 3u
 #include "../../../../common/wasm/audio-channels.c"
 #include "../../../common/wasm/sid-analog.c"
+#include "../../../common/wasm/sid-decimator.c"
 
 #define C64_AUDIO_SAMPLE_CAPACITY 2048u
 /* A voice spans about 1 at full scale and volume: three of them, without their DC, about 1.5 x this */
@@ -32,26 +34,27 @@ static uint32_t c64AudioCycleInFrame;
 /* 2: the VIC finished a frame in this cycle (the host reads the samples after it); 1: the next cycle starts
    the new frame's buffer */
 static uint8_t c64AudioNewFrame;
-/* The analog path's output, the heard mix's and the voices' taps, summed since the last sample */
-static double c64AudioAccumulated;
-static double c64AudioHeardAccumulated;
+/* The voices' taps, summed since the last sample */
 static double c64AudioTapAccumulated[3];
 static uint32_t c64AudioAccumulatedCycles;
 static double c64DcAlpha; /* the host's DC filter coefficient: unused, the board's output stage is the high-pass */
 static SidAnalog c64SidAnalog;
 static SidAnalog c64SidAnalogHeard;
+/* The analog path's output and the heard mix's, band-limited */
+static SidDecimator c64SidDecimator;
+static SidDecimator c64SidDecimatorHeard;
 
-static void C64_NOINLINE c64AudioEmitSample(void) {
+/* A host sample, `late` cycles (0..1) before the end of the current cycle */
+static void C64_NOINLINE c64AudioEmitSample(float late) {
   const double cycles = c64AudioAccumulatedCycles ? (double)c64AudioAccumulatedCycles : 1.0;
   int16_t *tap = kliveAudioTapRow(c64AudioSampleCount);
   for (int i = 0; i < 3; i++) {
     if (tap) tap[i] = kliveAudioTapWord(c64AudioTapAccumulated[i] / cycles * C64_SID_GAIN);
     c64AudioTapAccumulated[i] = 0.0;
   }
-  double out = c64AudioAccumulated / cycles * C64_SID_GAIN;
-  double heard = c64AudioHeardAccumulated / cycles * C64_SID_GAIN;
-  c64AudioAccumulated = c64AudioHeardAccumulated = 0.0;
   c64AudioAccumulatedCycles = 0;
+  double out = sidDecimatorOutput(&c64SidDecimator, late) * C64_SID_GAIN;
+  double heard = kliveAudioGainsUnity ? out : sidDecimatorOutput(&c64SidDecimatorHeard, late) * C64_SID_GAIN;
   if (out > 1.0) out = 1.0;
   if (out < -1.0) out = -1.0;
   heard = kliveAudioGainsUnity ? out : kliveAudioClamp(heard);
@@ -77,15 +80,15 @@ static inline void c64AudioCycle(void) {
     c64AudioNextSample -= (double)c64AudioCycleInFrame;
     c64AudioCycleInFrame = 0;
   }
-  c64AudioAccumulated += sidAnalogClock(&c64Sid, &c64SidAnalog, 0);
+  sidDecimatorPush(&c64SidDecimator, sidAnalogClock(&c64Sid, &c64SidAnalog, 0));
   if (!kliveAudioGainsUnity) {
     const float gains[3] = {(float)kliveAudioChannelGain[0], (float)kliveAudioChannelGain[1], (float)kliveAudioChannelGain[2]};
-    c64AudioHeardAccumulated += sidAnalogClock(&c64Sid, &c64SidAnalogHeard, gains);
+    sidDecimatorPush(&c64SidDecimatorHeard, sidAnalogClock(&c64Sid, &c64SidAnalogHeard, gains));
   }
   for (int i = 0; i < 3; i++) c64AudioTapAccumulated[i] += c64SidAnalog.voice[i];
   c64AudioAccumulatedCycles++;
   c64AudioCycleInFrame++;
-  if ((double)c64AudioCycleInFrame >= c64AudioNextSample) c64AudioEmitSample();
+  if ((double)c64AudioCycleInFrame >= c64AudioNextSample) c64AudioEmitSample((float)((double)c64AudioCycleInFrame - c64AudioNextSample));
   if (c64AudioNewFrame == 2) c64AudioNewFrame = 1;
 }
 
@@ -97,12 +100,14 @@ static void c64AudioReset(void) {
   c64AudioCycleInFrame = 0;
   c64AudioNewFrame = 0;
   c64AudioNextSample = c64AudioSampleLength;
-  c64AudioAccumulated = c64AudioHeardAccumulated = 0.0;
   for (int i = 0; i < 3; i++) c64AudioTapAccumulated[i] = 0.0;
   c64AudioAccumulatedCycles = 0;
   sidAnalogConfigure(c64CpuHz, 0.0f);
+  sidDecimatorConfigure(c64CpuHz, c64AudioSampleRate);
   sidAnalogReset(&c64SidAnalog);
   sidAnalogReset(&c64SidAnalogHeard);
+  sidDecimatorReset(&c64SidDecimator);
+  sidDecimatorReset(&c64SidDecimatorHeard);
 }
 
 /* The host's sample rate and the DC filter's coefficient (`exp(-2 * pi * 1.4 / rate)`); 0 stops the samples */
@@ -111,6 +116,7 @@ void c64SetAudioSampleRate(uint32_t rate, double dcAlpha) {
   c64AudioSampleLength = rate ? (double)c64CpuHz / (double)rate : 0.0;
   c64DcAlpha = dcAlpha;
   c64AudioNextSample = (double)c64AudioCycleInFrame + c64AudioSampleLength;
+  sidDecimatorConfigure(c64CpuHz, rate);
 }
 
 /* What the host plays: the audio mixer's heard mix (the core's own samples while every gain is unity) */

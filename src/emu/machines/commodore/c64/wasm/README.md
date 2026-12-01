@@ -19,7 +19,9 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
 | `c64/c64-input.c` | the keyboard matrix and the CIA pins it drives |
 | `../../common/wasm/cia6526.c` | the CIA, shared with the C128 |
 | `../../common/wasm/sid.c` | the SID's digital part (6581, 8580), shared with the C128 |
-| `c64/c64-audio.c` | the sound output: the SID's simple audio path, the audio mixer's three voices |
+| `c64/c64-audio.c` | the sound output: the SID's analog path run every cycle, band-limited, the audio mixer's three voices |
+| `../../common/wasm/sid-analog.c` | the SID's analog part, stage A (DACs, voices' DC, mixer, filter, the board's output stage), shared with the C128 |
+| `../../common/wasm/sid-decimator.c` | the band-limiting to the host's rate (a CIC, then a windowed-sinc FIR), shared with the C128 |
 
 ## The hardware model
 
@@ -190,14 +192,20 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   OSC3/ENV3 read the state after the last clock; reads of write-only registers give the bus value, which holds
   $1D00 cycles on the 6581, $A2000 on the 8580 (POTX/POTY put their value on it too). `c64SetSidModel` picks
   the chip; `c64Init` gives the board's (the 6581 with the NMOS VIC-IIs, the 8580 with the HMOS ones).
-- **Sound** (`c64-audio.c`, `../../common/wasm/sid-analog.c`; SID_STAGE_A.md A2-A5): every cycle the analog
+- **Sound** (`c64-audio.c`, `../../common/wasm/sid-analog.c`, `sid-decimator.c`; SID_STAGE_A.md A2-A6): every cycle the analog
   path runs: the R-2R DACs (solved per bit at first use: the 6581's at a 2R/R ratio of 2.2 without termination,
   uneven; the 8580's 2.0 terminated, linear), each voice as its DC plus (waveform DAC - its zero) x envelope DAC
   (the 6581's zero at $380, DC 0.4 of a voice; the 8580 none, D-A5), FILT routing, a state-variable filter (the
   6581's cutoff Klive's own S-curve from 220 Hz to 18 kHz with its midpoint tuned against x64sc and a bias,
   `c64SetSidFilterBias`; the 8580's 30 Hz + 10 Hz per FC step, also tuned against x64sc; resonance from RES),
   the volume DAC over the mix with its DC (6581 digis), and the board's 16 kHz low-pass and 16 Hz high-pass.
-  A host sample averages the cycles (A6's band-limiting comes next). Against x64sc's recording (D-A3,
+  Band-limiting (A6): a third-order CIC down by 4 (about 246 kHz, integer and exact), then a Kaiser-windowed sinc
+  FIR (80 dB, pass band to 0.40 and stop band from 0.60 of the host rate, about 140 taps at 44.1 kHz, interpolated
+  at the host sample's sub-cycle time); it delays the sound by about 0.3 ms. A 3.7 kHz triangle's aliases are at
+  -88 dB (the per-sample average before it: -48). A sawtooth keeps a floor near -40 dB of its own: the SID makes it
+  at its clock, so its harmonics fold there (the nearest images about -50 dB each), as on the chip. With no host
+  rate set (headless runs) the analog path is skipped; skipping it while the app is muted waits for a host signal
+  that keeps recordings (the speed work). Against x64sc's recording (D-A3,
   `-sounddev wav`): the filter's brightness at five cutoffs within about 20% (6581) and 8% (8580); open
   waveforms and the 6581's $D418 digi within about 6%; levels about twice x64sc's (a gain); 8580 digis silent by
   decision where x64sc's are faint. The audio mixer has the voices as channels: taps of each voice's level, a
@@ -225,7 +233,8 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
 ## Speed
 
 About 7.4x real time on PAL at the READY prompt (one thread, Node, an Apple-silicon Mac; 2026-12-01: 7.4x with
-the SID, 7.0x with stage A's analog path running at 44.1 kHz (7.6x with the simple mix before it); 8.9x with the Phase 4 VIC-II before the SID; 16x on 2026-11-29 and 19x before the pixels were drawn in two
+the SID, 6.8x with stage A's analog path and band-limiting running at 44.1 kHz (7.2x with A2-A5 averaging each
+sample, 7.6x with the simple mix before them); 8.9x with the Phase 4 VIC-II before the SID; 16x on 2026-11-29 and 19x before the pixels were drawn in two
 halves). Below the M1 gate's 10x (COMMODORE_PLAN.md §4.1): the VIC-II's cost needs a look before M1 ships. The register-write pipeline costs nothing without a write:
 the render body is compiled twice, and only a write's group runs the version with the apply points.
 

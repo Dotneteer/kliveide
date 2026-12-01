@@ -6,7 +6,7 @@ x64sc 147); sound is the simple path of `c64-audio.c` (voices x envelope x volum
 high-pass). Stage A replaces that path with a model of the chip's analog side that is linear apart from the
 combined waveforms and the DACs; stage B (the 6581's non-linear filter) comes after it, behind a quality
 setting. Facts are from `dev/research/commodore/SID.md` (cited as SID §n). **Status: decided 2026-12-01 (§3);
-A1-A5 done (2026-12-01, below); A6 next.**
+A1-A6 done (2026-12-01, below); A7 next.**
 
 ## 1. Goal and exit criteria
 
@@ -62,6 +62,15 @@ a 4 kHz triangle 20x, a 6581 digi audible and the 8580's 20x quieter.
 biquad cascade then decimation; SID §6.1), cost measured. The analog path may run at a reduced rate and may be
 skipped while audio is muted (turbo, headless tests) without touching the digital state (OQ11); host settings
 never reach state that enters keyframes.
+*As built (2026-12-01; the author chose CIC + FIR and deferred the mute skip):* `common/wasm/sid-decimator.c`, a
+third-order CIC decimating by 4 in wrapping integers, then a Kaiser-windowed sinc FIR (80 dB; pass band to 0.40,
+stop band from 0.60 of the host rate; about 140 taps at 44.1 kHz) evaluated per host sample at its sub-cycle time
+(the per-sample average had up to 1 cycle of timing jitter). A 3.7 kHz triangle's aliases: -88 dB (the average:
+-48); a fast test pins below -75. Cost: 6.8x real time with sound against 7.2x (CIC about 2.5%, FIR about 4%);
+the analog path with A6 is 10.5% below the simple mix's 7.6x, just over D-A4's line, left to the speed work.
+Headless runs already skip the path (no host rate); the skip while muted needs a host signal that keeps
+recordings (the renderer mutes after the core, and the recorder still takes the samples): deferred to the speed
+work. A sawtooth's floor near -40 dB is the chip's own (its harmonics fold at the clock), not the decimator's.
 
 **A7. Proof and docs.** The oracle comparisons (D-A3) as local tools with pinned tolerances; fast tests for
 each stage's invariants (a filter's -3 dB point, a digi's step size, DC levels); the core README's SID section;

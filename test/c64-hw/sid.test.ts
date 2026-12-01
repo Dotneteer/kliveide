@@ -184,3 +184,49 @@ describe("The SID's analog part, stage A (sid-analog.c; SID_STAGE_A.md A2-A5)", 
     expect(loud8580).toBeLessThan(loud6581 / 20);
   });
 });
+
+describe("The SID's band-limiting to the host rate (sid-decimator.c; SID_STAGE_A.md A6)", () => {
+  /*
+   * A 3.7 kHz triangle on the 8580, recorded at 44.1 kHz: the power between its harmonics up to 16 kHz against the
+   * power on them (a Blackman-Harris window). The CIC + FIR measures about -88 dB; the box filter it replaced -48
+   * (its aliases at 11-15 kHz). A triangle, as its harmonics fall as 1/n^2: a sawtooth's own folding at the chip's
+   * clock (the SID makes it, -50 dB) would hide the decimator's.
+   */
+  it("keeps the aliases of a 3.7 kHz triangle below -75 dB", () => {
+    const RATE = 44100, N = 8192;
+    const freq = Math.round((3700 * 2 ** 24) / 985249);
+    const st = (v: number, r: number) => [0xa9, v, 0x8d, r, 0xd4];
+    const c64 = createTestRomSession([...st(freq & 0xff, 0), ...st(freq >> 8, 1), ...st(0x00, 5), ...st(0xf0, 6), ...st(0x0f, 0x18),
+      ...st(0x11, 4), 0x4c, 0x1e, 0xe0]);
+    c64.x.c64SetSidModel(1);
+    c64.x.c64SetAudioSampleRate(RATE, 0.99);
+    c64.runFrames(5);
+    const out: number[] = [];
+    while (out.length < N) {
+      c64.runFrames(1);
+      const count = c64.x.c64GetAudioSampleCount();
+      const values = new Float64Array(c64.x.memory.buffer, c64.x.c64AudioRawSamplesPtr(), count * 2);
+      for (let i = 0; i < count; i++) out.push(values[i * 2]);
+    }
+    const f0 = (freq * 985249) / 2 ** 24;
+    const windowed = out.slice(0, N).map((v, i) => {
+      const x = (2 * Math.PI * i) / (N - 1);
+      return v * (0.35875 - 0.48829 * Math.cos(x) + 0.14128 * Math.cos(2 * x) - 0.01168 * Math.cos(3 * x));
+    });
+    let on = 0, off = 0;
+    for (let k = Math.round((100 * N) / RATE); k < Math.round((16000 * N) / RATE); k++) {
+      let re = 0, im = 0;
+      for (let i = 0; i < N; i++) {
+        const a = (2 * Math.PI * k * i) / N;
+        re += windowed[i] * Math.cos(a);
+        im -= windowed[i] * Math.sin(a);
+      }
+      const hz = (k * RATE) / N;
+      const harmonic = Math.abs(hz - Math.round(hz / f0) * f0) < (8 * RATE) / N;
+      if (harmonic) on += re * re + im * im;
+      else off += re * re + im * im;
+    }
+    expect(on).toBeGreaterThan(0);
+    expect(10 * Math.log10(off / on)).toBeLessThan(-75);
+  });
+});
