@@ -322,6 +322,14 @@ void c64Init(uint32_t chip) {
   c64LightPenDown = 0;
   c64InitRam();
   m6502Init(&c64Cpu, M6502_6510);
+  /* The port's pins on the board (C64 §6.1), as Lorenz's CPUPORT reads them back: P0-P2 are pulled up; P4,
+     the cassette sense, is high with no Datasette (PLAY not pressed); P5, the cassette motor, reads low as
+     an input (the motor driver pulls it down); P3, the cassette write line, has no pull, so like the
+     unconnected P6/P7 it keeps the level it was last driven with (then fades). All inputs after $FF: $DF;
+     after $00: $17 */
+  c64Cpu.portConnected = 0x37;
+  c64Cpu.portFloating = 0xC8;
+  c64Cpu.portIn = 0xDF;
   /* The C64's ANE/LXA constants (CPU §6.3, CPU_6502_CORE.md) */
   c64Cpu.aneMagic = 0xEF;
   c64Cpu.lxaMagic = 0xEE;

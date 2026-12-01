@@ -66,3 +66,21 @@ describe("The C64's banking (the PLA, no cartridge)", () => {
     expect([c64.peek(0xd000), c64.peek(0xd001), c64.peek(0xd002)]).toEqual([0x3c, 0x66, 0x6e]);
   });
 });
+
+describe("The 6510's port on the C64 board", () => {
+  /*
+   * LDA #$FF; STA $01; STA $00; LDA #$00; STA $00; LDA $01; STA $02      (inputs after $FF; the latch is
+   *                                                                       written first, so the ROM stays in)
+   * LDA #$00; STA $01; LDA #$F8; STA $00; LDA #$00; STA $00; LDA $01; STA $03; JMP *
+   *                                     (inputs after $00 on P3-P7; P0-P2 stay inputs, pulled up)
+   */
+  it("reads P5 low, P0-P2 and P4 high, and P3, P6, P7 as last driven (Lorenz's CPUPORT)", () => {
+    const c64 = createTestRomSession([
+      0xa9, 0xff, 0x85, 0x01, 0x85, 0x00, 0xa9, 0x00, 0x85, 0x00, 0xa5, 0x01, 0x85, 0x02,
+      0xa9, 0x00, 0x85, 0x01, 0xa9, 0xf8, 0x85, 0x00, 0xa9, 0x00, 0x85, 0x00, 0xa5, 0x01, 0x85, 0x03, 0x4c, 0x20, 0xe0
+    ]);
+    c64.runTo(0xe020);
+    expect(c64.ram[0x02].toString(16)).toBe("df");
+    expect(c64.ram[0x03].toString(16)).toBe("17");
+  });
+});

@@ -1,0 +1,316 @@
+# The VICE testprogs entries of Lorenz's suite 2.15 (general/Lorenz-2.15/src/) the C64 core passes (COMMODORE_PLAN.md Phase 5; the list only grows).
+# One testprogId per line (test/harness/c64/viceTestprogs.ts); test/c64-hw/vice-testprogs.test.ts runs them. Fetched by npm run cbm-tests:fetch -- vice.
+general/Lorenz-2.15/src/start.prg
+general/Lorenz-2.15/src/ldab.prg
+general/Lorenz-2.15/src/ldaz.prg
+general/Lorenz-2.15/src/ldazx.prg
+general/Lorenz-2.15/src/ldaa.prg
+general/Lorenz-2.15/src/ldaax.prg
+general/Lorenz-2.15/src/ldaay.prg
+general/Lorenz-2.15/src/ldaix.prg
+general/Lorenz-2.15/src/ldaiy.prg
+general/Lorenz-2.15/src/staz.prg
+general/Lorenz-2.15/src/stazx.prg
+general/Lorenz-2.15/src/staa.prg
+general/Lorenz-2.15/src/staax.prg
+general/Lorenz-2.15/src/staay.prg
+general/Lorenz-2.15/src/staix.prg
+general/Lorenz-2.15/src/staiy.prg
+general/Lorenz-2.15/src/ldxb.prg
+general/Lorenz-2.15/src/ldxz.prg
+general/Lorenz-2.15/src/ldxzy.prg
+general/Lorenz-2.15/src/ldxa.prg
+general/Lorenz-2.15/src/ldxay.prg
+general/Lorenz-2.15/src/stxz.prg
+general/Lorenz-2.15/src/stxzy.prg
+general/Lorenz-2.15/src/stxa.prg
+general/Lorenz-2.15/src/ldyb.prg
+general/Lorenz-2.15/src/ldyz.prg
+general/Lorenz-2.15/src/ldyzx.prg
+general/Lorenz-2.15/src/ldya.prg
+general/Lorenz-2.15/src/ldyax.prg
+general/Lorenz-2.15/src/styz.prg
+general/Lorenz-2.15/src/styzx.prg
+general/Lorenz-2.15/src/stya.prg
+general/Lorenz-2.15/src/taxn.prg
+general/Lorenz-2.15/src/tayn.prg
+general/Lorenz-2.15/src/txan.prg
+general/Lorenz-2.15/src/tyan.prg
+general/Lorenz-2.15/src/tsxn.prg
+general/Lorenz-2.15/src/txsn.prg
+general/Lorenz-2.15/src/phan.prg
+general/Lorenz-2.15/src/plan.prg
+general/Lorenz-2.15/src/phpn.prg
+general/Lorenz-2.15/src/plpn.prg
+general/Lorenz-2.15/src/inxn.prg
+general/Lorenz-2.15/src/inyn.prg
+general/Lorenz-2.15/src/dexn.prg
+general/Lorenz-2.15/src/deyn.prg
+general/Lorenz-2.15/src/incz.prg
+general/Lorenz-2.15/src/inczx.prg
+general/Lorenz-2.15/src/inca.prg
+general/Lorenz-2.15/src/incax.prg
+general/Lorenz-2.15/src/decz.prg
+general/Lorenz-2.15/src/deczx.prg
+general/Lorenz-2.15/src/deca.prg
+general/Lorenz-2.15/src/decax.prg
+general/Lorenz-2.15/src/asln.prg
+general/Lorenz-2.15/src/aslz.prg
+general/Lorenz-2.15/src/aslzx.prg
+general/Lorenz-2.15/src/asla.prg
+general/Lorenz-2.15/src/aslax.prg
+general/Lorenz-2.15/src/lsrn.prg
+general/Lorenz-2.15/src/lsrz.prg
+general/Lorenz-2.15/src/lsrzx.prg
+general/Lorenz-2.15/src/lsra.prg
+general/Lorenz-2.15/src/lsrax.prg
+general/Lorenz-2.15/src/roln.prg
+general/Lorenz-2.15/src/rolz.prg
+general/Lorenz-2.15/src/rolzx.prg
+general/Lorenz-2.15/src/rola.prg
+general/Lorenz-2.15/src/rolax.prg
+general/Lorenz-2.15/src/rorn.prg
+general/Lorenz-2.15/src/rorz.prg
+general/Lorenz-2.15/src/rorzx.prg
+general/Lorenz-2.15/src/rora.prg
+general/Lorenz-2.15/src/rorax.prg
+general/Lorenz-2.15/src/andb.prg
+general/Lorenz-2.15/src/andz.prg
+general/Lorenz-2.15/src/andzx.prg
+general/Lorenz-2.15/src/anda.prg
+general/Lorenz-2.15/src/andax.prg
+general/Lorenz-2.15/src/anday.prg
+general/Lorenz-2.15/src/andix.prg
+general/Lorenz-2.15/src/andiy.prg
+general/Lorenz-2.15/src/orab.prg
+general/Lorenz-2.15/src/oraz.prg
+general/Lorenz-2.15/src/orazx.prg
+general/Lorenz-2.15/src/oraa.prg
+general/Lorenz-2.15/src/oraax.prg
+general/Lorenz-2.15/src/oraay.prg
+general/Lorenz-2.15/src/oraix.prg
+general/Lorenz-2.15/src/oraiy.prg
+general/Lorenz-2.15/src/eorb.prg
+general/Lorenz-2.15/src/eorz.prg
+general/Lorenz-2.15/src/eorzx.prg
+general/Lorenz-2.15/src/eora.prg
+general/Lorenz-2.15/src/eorax.prg
+general/Lorenz-2.15/src/eoray.prg
+general/Lorenz-2.15/src/eorix.prg
+general/Lorenz-2.15/src/eoriy.prg
+general/Lorenz-2.15/src/clcn.prg
+general/Lorenz-2.15/src/secn.prg
+general/Lorenz-2.15/src/cldn.prg
+general/Lorenz-2.15/src/sedn.prg
+general/Lorenz-2.15/src/clin.prg
+general/Lorenz-2.15/src/sein.prg
+general/Lorenz-2.15/src/clvn.prg
+general/Lorenz-2.15/src/adcb.prg
+general/Lorenz-2.15/src/adcz.prg
+general/Lorenz-2.15/src/adczx.prg
+general/Lorenz-2.15/src/adca.prg
+general/Lorenz-2.15/src/adcax.prg
+general/Lorenz-2.15/src/adcay.prg
+general/Lorenz-2.15/src/adcix.prg
+general/Lorenz-2.15/src/adciy.prg
+general/Lorenz-2.15/src/sbcb.prg
+general/Lorenz-2.15/src/sbcz.prg
+general/Lorenz-2.15/src/sbczx.prg
+general/Lorenz-2.15/src/sbca.prg
+general/Lorenz-2.15/src/sbcax.prg
+general/Lorenz-2.15/src/sbcay.prg
+general/Lorenz-2.15/src/sbcix.prg
+general/Lorenz-2.15/src/sbciy.prg
+general/Lorenz-2.15/src/cmpb.prg
+general/Lorenz-2.15/src/cmpz.prg
+general/Lorenz-2.15/src/cmpzx.prg
+general/Lorenz-2.15/src/cmpa.prg
+general/Lorenz-2.15/src/cmpax.prg
+general/Lorenz-2.15/src/cmpay.prg
+general/Lorenz-2.15/src/cmpix.prg
+general/Lorenz-2.15/src/cmpiy.prg
+general/Lorenz-2.15/src/cpxb.prg
+general/Lorenz-2.15/src/cpxz.prg
+general/Lorenz-2.15/src/cpxa.prg
+general/Lorenz-2.15/src/cpyb.prg
+general/Lorenz-2.15/src/cpyz.prg
+general/Lorenz-2.15/src/cpya.prg
+general/Lorenz-2.15/src/bitz.prg
+general/Lorenz-2.15/src/bita.prg
+general/Lorenz-2.15/src/brkn.prg
+general/Lorenz-2.15/src/rtin.prg
+general/Lorenz-2.15/src/jsrw.prg
+general/Lorenz-2.15/src/rtsn.prg
+general/Lorenz-2.15/src/jmpw.prg
+general/Lorenz-2.15/src/jmpi.prg
+general/Lorenz-2.15/src/beqr.prg
+general/Lorenz-2.15/src/bner.prg
+general/Lorenz-2.15/src/bmir.prg
+general/Lorenz-2.15/src/bplr.prg
+general/Lorenz-2.15/src/bcsr.prg
+general/Lorenz-2.15/src/bccr.prg
+general/Lorenz-2.15/src/bvsr.prg
+general/Lorenz-2.15/src/bvcr.prg
+general/Lorenz-2.15/src/nopn.prg
+general/Lorenz-2.15/src/nopb.prg
+general/Lorenz-2.15/src/nopz.prg
+general/Lorenz-2.15/src/nopzx.prg
+general/Lorenz-2.15/src/nopa.prg
+general/Lorenz-2.15/src/nopax.prg
+general/Lorenz-2.15/src/asoz.prg
+general/Lorenz-2.15/src/asozx.prg
+general/Lorenz-2.15/src/asoa.prg
+general/Lorenz-2.15/src/asoax.prg
+general/Lorenz-2.15/src/asoay.prg
+general/Lorenz-2.15/src/asoix.prg
+general/Lorenz-2.15/src/asoiy.prg
+general/Lorenz-2.15/src/rlaz.prg
+general/Lorenz-2.15/src/rlazx.prg
+general/Lorenz-2.15/src/rlaa.prg
+general/Lorenz-2.15/src/rlaax.prg
+general/Lorenz-2.15/src/rlaay.prg
+general/Lorenz-2.15/src/rlaix.prg
+general/Lorenz-2.15/src/rlaiy.prg
+general/Lorenz-2.15/src/lsez.prg
+general/Lorenz-2.15/src/lsezx.prg
+general/Lorenz-2.15/src/lsea.prg
+general/Lorenz-2.15/src/lseax.prg
+general/Lorenz-2.15/src/lseay.prg
+general/Lorenz-2.15/src/lseix.prg
+general/Lorenz-2.15/src/lseiy.prg
+general/Lorenz-2.15/src/rraz.prg
+general/Lorenz-2.15/src/rrazx.prg
+general/Lorenz-2.15/src/rraa.prg
+general/Lorenz-2.15/src/rraax.prg
+general/Lorenz-2.15/src/rraay.prg
+general/Lorenz-2.15/src/rraix.prg
+general/Lorenz-2.15/src/rraiy.prg
+general/Lorenz-2.15/src/dcmz.prg
+general/Lorenz-2.15/src/dcmzx.prg
+general/Lorenz-2.15/src/dcma.prg
+general/Lorenz-2.15/src/dcmax.prg
+general/Lorenz-2.15/src/dcmay.prg
+general/Lorenz-2.15/src/dcmix.prg
+general/Lorenz-2.15/src/dcmiy.prg
+general/Lorenz-2.15/src/insz.prg
+general/Lorenz-2.15/src/inszx.prg
+general/Lorenz-2.15/src/insa.prg
+general/Lorenz-2.15/src/insax.prg
+general/Lorenz-2.15/src/insay.prg
+general/Lorenz-2.15/src/insix.prg
+general/Lorenz-2.15/src/insiy.prg
+general/Lorenz-2.15/src/laxz.prg
+general/Lorenz-2.15/src/laxzy.prg
+general/Lorenz-2.15/src/laxa.prg
+general/Lorenz-2.15/src/laxay.prg
+general/Lorenz-2.15/src/laxix.prg
+general/Lorenz-2.15/src/laxiy.prg
+general/Lorenz-2.15/src/axsz.prg
+general/Lorenz-2.15/src/axszy.prg
+general/Lorenz-2.15/src/axsa.prg
+general/Lorenz-2.15/src/axsix.prg
+general/Lorenz-2.15/src/alrb.prg
+general/Lorenz-2.15/src/arrb.prg
+general/Lorenz-2.15/src/aneb.prg
+general/Lorenz-2.15/src/lxab.prg
+general/Lorenz-2.15/src/sbxb.prg
+general/Lorenz-2.15/src/shaay.prg
+general/Lorenz-2.15/src/shaiy.prg
+general/Lorenz-2.15/src/shxay.prg
+general/Lorenz-2.15/src/shyax.prg
+general/Lorenz-2.15/src/shsay.prg
+general/Lorenz-2.15/src/ancb.prg
+general/Lorenz-2.15/src/lasay.prg
+general/Lorenz-2.15/src/sbcb-eb.prg
+general/Lorenz-2.15/src/trap1.prg
+general/Lorenz-2.15/src/trap2.prg
+general/Lorenz-2.15/src/trap3.prg
+general/Lorenz-2.15/src/trap4.prg
+general/Lorenz-2.15/src/trap5.prg
+general/Lorenz-2.15/src/trap6.prg
+general/Lorenz-2.15/src/trap7.prg
+general/Lorenz-2.15/src/trap8.prg
+general/Lorenz-2.15/src/trap9.prg
+general/Lorenz-2.15/src/trap10.prg
+general/Lorenz-2.15/src/trap11.prg
+general/Lorenz-2.15/src/trap12.prg
+general/Lorenz-2.15/src/trap13.prg
+general/Lorenz-2.15/src/trap14.prg
+general/Lorenz-2.15/src/trap15.prg
+general/Lorenz-2.15/src/trap1ane.prg
+general/Lorenz-2.15/src/trap2ane.prg
+general/Lorenz-2.15/src/trap3ane.prg
+general/Lorenz-2.15/src/trap4ane.prg
+general/Lorenz-2.15/src/trap5ane.prg
+general/Lorenz-2.15/src/trap6ane.prg
+general/Lorenz-2.15/src/trap7ane.prg
+general/Lorenz-2.15/src/trap8ane.prg
+general/Lorenz-2.15/src/trap9ane.prg
+general/Lorenz-2.15/src/trap10ane.prg
+general/Lorenz-2.15/src/trap11ane.prg
+general/Lorenz-2.15/src/trap12ane.prg
+general/Lorenz-2.15/src/trap13ane.prg
+general/Lorenz-2.15/src/trap14ane.prg
+general/Lorenz-2.15/src/trap15ane.prg
+general/Lorenz-2.15/src/trap1lxa.prg
+general/Lorenz-2.15/src/trap2lxa.prg
+general/Lorenz-2.15/src/trap3lxa.prg
+general/Lorenz-2.15/src/trap4lxa.prg
+general/Lorenz-2.15/src/trap5lxa.prg
+general/Lorenz-2.15/src/trap6lxa.prg
+general/Lorenz-2.15/src/trap7lxa.prg
+general/Lorenz-2.15/src/trap8lxa.prg
+general/Lorenz-2.15/src/trap9lxa.prg
+general/Lorenz-2.15/src/trap10lxa.prg
+general/Lorenz-2.15/src/trap11lxa.prg
+general/Lorenz-2.15/src/trap12lxa.prg
+general/Lorenz-2.15/src/trap13lxa.prg
+general/Lorenz-2.15/src/trap14lxa.prg
+general/Lorenz-2.15/src/trap15lxa.prg
+general/Lorenz-2.15/src/trap16.prg [vicii-pal]
+general/Lorenz-2.15/src/trap17.prg [vicii-pal]
+general/Lorenz-2.15/src/branchwrap.prg
+general/Lorenz-2.15/src/mmufetch.prg
+general/Lorenz-2.15/src/mmu.prg
+general/Lorenz-2.15/src/cpuport.prg
+general/Lorenz-2.15/src/cputiming.prg
+general/Lorenz-2.15/src/irq.prg [cia-old]
+general/Lorenz-2.15/src/nmi.prg [cia-old]
+general/Lorenz-2.15/src/cia1tb123.prg [cia-old]
+general/Lorenz-2.15/src/cia2tb123.prg [cia-old]
+general/Lorenz-2.15/src/cia1pb6.prg [cia-old]
+general/Lorenz-2.15/src/cia1pb7.prg [cia-old]
+general/Lorenz-2.15/src/cia2pb6.prg [cia-old]
+general/Lorenz-2.15/src/cia2pb7.prg [cia-old]
+general/Lorenz-2.15/src/cia1tab.prg [cia-old]
+general/Lorenz-2.15/src/loadth.prg [cia-old]
+general/Lorenz-2.15/src/cnto2.prg [cia-old]
+general/Lorenz-2.15/src/icr01.prg [cia-old]
+general/Lorenz-2.15/src/imr.prg [cia-old]
+general/Lorenz-2.15/src/flipos.prg [cia-old]
+general/Lorenz-2.15/src/oneshot.prg [cia-old]
+general/Lorenz-2.15/src/cntdef.prg [cia-old]
+general/Lorenz-2.15/src/cia1ta.prg [cia-old]
+general/Lorenz-2.15/src/cia1tb.prg [cia-old]
+general/Lorenz-2.15/src/cia2ta.prg [cia-old]
+general/Lorenz-2.15/src/cia2tb.prg [cia-old]
+general/Lorenz-2.15/src/irqnew.prg [cia-new]
+general/Lorenz-2.15/src/nminew.prg [cia-new]
+general/Lorenz-2.15/src/cia1tb123.prg [cia-new]
+general/Lorenz-2.15/src/cia2tb123.prg [cia-new]
+general/Lorenz-2.15/src/cia1pb6.prg [cia-new]
+general/Lorenz-2.15/src/cia1pb7.prg [cia-new]
+general/Lorenz-2.15/src/cia2pb6.prg [cia-new]
+general/Lorenz-2.15/src/cia2pb7.prg [cia-new]
+general/Lorenz-2.15/src/cia1tabnew.prg [cia-new]
+general/Lorenz-2.15/src/loadth.prg [cia-new]
+general/Lorenz-2.15/src/cnto2.prg [cia-new]
+general/Lorenz-2.15/src/icr01new.prg [cia-new]
+general/Lorenz-2.15/src/imrnew.prg [cia-new]
+general/Lorenz-2.15/src/flipos.prg [cia-new]
+general/Lorenz-2.15/src/oneshot.prg [cia-new]
+general/Lorenz-2.15/src/cntdef.prg [cia-new]
+general/Lorenz-2.15/src/cia1tanew.prg [cia-new]
+general/Lorenz-2.15/src/cia1tbnew.prg [cia-new]
+general/Lorenz-2.15/src/cia2tanew.prg [cia-new]
+general/Lorenz-2.15/src/cia2tbnew.prg [cia-new]

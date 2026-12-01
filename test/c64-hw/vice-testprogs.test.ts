@@ -15,7 +15,12 @@ import { knownListName, knownResult, readTestList, runTestprog, testprogId, VICE
  * report: `npx tsx --tsconfig build/tsconfig.node.json test/harness/c64/runViceTestprogs.ts`.
  */
 
-const LISTS = { "VICII/": "vicii-testprogs-pass.txt", "CIA/": "cia-testprogs-pass.txt" };
+const LISTS = {
+  "VICII/": "vicii-testprogs-pass.txt",
+  "CIA/": "cia-testprogs-pass.txt",
+  // --- Lorenz's CPU and CIA suite (Phase 5's proof; it needs the KERNAL, which the driver boots)
+  "general/Lorenz-2.15/": "lorenz-testprogs-pass.txt"
+};
 const present = existsSync(join(VICE_TESTPROGS, "testbench/x64sc-testlist.txt"));
 
 const CORE = join(__dirname, "../../src/emu/machines/commodore/c64/wasm");

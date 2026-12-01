@@ -11,9 +11,10 @@
  *   npm run cbm-tests:fetch -- dormann       Klaus Dormann's 6502 functional test binary and listing
  *                                            (GPL-3, never committed) into .local/commodore/dormann/
  *   npm run cbm-tests:fetch -- vice          VICE's testprogs (the libsidplayfp mirror): VICII/ and CIA/ without the
- *                                            photos of real screens (.jpg, screenshots/), and the testbench's
- *                                            readme, x64sc's test list and its published results, into
- *                                            .local/commodore/vice-testprogs/ (~60 MB, never committed)
+ *                                            photos of real screens (.jpg, screenshots/), Lorenz-2.15's programs
+ *                                            (general/Lorenz-2.15/src/*.prg, ~1.4 MB) and readme, and the
+ *                                            testbench's readme, x64sc's test list and its published results, into
+ *                                            .local/commodore/vice-testprogs/ (~62 MB, never committed)
  *
  * Files already present with the expected size are kept, so an interrupted run resumes. The pinned
  * commits make the material reproducible; move them forward deliberately.
@@ -49,7 +50,9 @@ const SOURCES = {
     // --- Listed from the pinned tree when fetched
     list: (path) =>
       ((path.startsWith("VICII/") || path.startsWith("CIA/")) && !/\.jpe?g$/i.test(path) && !path.includes("/screenshots/")) ||
-      ["testbench/readme.txt", "testbench/x64sc-testlist.txt", "testbench/results/x64sc-r45942-result.txt"].includes(path),
+      // --- Lorenz's CPU/CIA suite (Phase 5's proof): the programs the test list runs, and its readme
+      /^general\/Lorenz-2\.15\/src\/[^/]+\.prg$/i.test(path) ||
+      ["general/Lorenz-2.15/readme.txt", "testbench/readme.txt", "testbench/x64sc-testlist.txt", "testbench/results/x64sc-r45942-result.txt"].includes(path),
     out: join(LOCAL, "vice-testprogs")
   }
 };

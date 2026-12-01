@@ -161,6 +161,11 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   written, only a restart of a stopped clock resets the 50/60 Hz divider, the divider is compared only on a
   power-line tick (and wraps at 6), and the alarm comparator compares all the time, so a write that makes
   the time equal to the alarm raises the flag.
+- **The 6510's port** (`$00/$01`; the CPU core's port model, `m6502.c`): P0-P2 pulled up; P4, the cassette
+  sense, high with no Datasette; P5, the cassette motor, reads low as an input (the motor driver pulls it
+  down); P3, the cassette write line, has no pull and keeps the level it was last driven with, then fades, like
+  the unconnected P6/P7. All inputs after writing $FF read $DF, after $00 $17 (Lorenz's CPUPORT; trap16/17 keep
+  data at $00/$01). The Datasette itself (its sense, motor and read line to CIA1's FLAG) is Phase 7's.
 - **Keyboard**: the passive matrix, readable from either side. A line CIA1 drives low is a strong low; one it
   drives high or leaves as an input is only pulled up, and the low spreads through every chain of pressed keys
   (`c64UpdateCia1Pins`): three keys at three corners of a rectangle ghost the fourth, and a key pulls a line
@@ -199,6 +204,14 @@ after the review, `PIN=1` on the runner rewrites the list (and a new pass goes t
 |---|---|---|---|---|
 | Klive | 192 | 164 + 24 expected errors (`cia-testprogs-pass.txt`) | 0 | 4 |
 | x64sc r45942 | 192 | 142 result lines, all ok (one line per program for most old/new pairs) | | |
+
+| Lorenz-2.15 (`general/Lorenz-2.15/src/`), 2026-12-01 | entries | pass | fail |
+|---|---|---|---|
+| Klive | 314 | 314 (`lorenz-testprogs-pass.txt`) | 0 |
+| x64sc r45942 | 314 | 314 | |
+
+Lorenz's suite (the CPU, the CIAs, the 6510's port) runs through the same driver; three failed until the port's
+pins were wired as on the board (the core's model, "The 6510's port").
 
 Entry by entry against x64sc's results: every entry x64sc passes passes here too (184), none only on
 Klive; cia-sdr-icr's test2 variant (4, passing) has no x64sc result line. The 4 skipped need a disk drive
