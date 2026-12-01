@@ -21,7 +21,9 @@ import { assemblePrg, startPrg } from "../../../test/harness/c64/demoEffects";
  * tolerances below (B5). The results go to
  * `.local/sid-oracle/results-<chip>.json`, merged with earlier runs' (the 6581 filter fit reads them).
  *
- * Usage: npx tsx --tsconfig build/tsconfig.node.json dev/scripts/sid/sid-oracle.ts [6581|8580] [A|B]
+ * Usage: npx tsx --tsconfig build/tsconfig.node.json dev/scripts/sid/sid-oracle.ts [6581|8580] [A|B] [--wav]
+ *   (`--wav`: Klive's recording of each case is saved too, `<case>-<chip>-klive.wav` beside x64sc's `<case>-<chip>.wav`,
+ *   as the core's samples, 16-bit mono, unscaled)
  *   X64SC=<path to x64sc> (default `.local/vice-plain/bin/x64sc`); output in `.local/sid-oracle/`.
  *   Takes about a minute per chip and stage (x64sc runs each program to its exit at full speed).
  */
@@ -196,6 +198,26 @@ function runKlive(prg: Uint8Array, chip: Chip): number[] {
   return out;
 }
 
+/* A 16-bit mono WAV of samples in -1..1 */
+function writeWav(file: string, samples: number[]): void {
+  const data = Buffer.alloc(samples.length * 2);
+  samples.forEach((v, i) => data.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32767), i * 2));
+  const header = Buffer.alloc(44);
+  header.write("RIFF", 0);
+  header.writeUInt32LE(36 + data.length, 4);
+  header.write("WAVEfmt ", 8);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(RATE, 24);
+  header.writeUInt32LE(RATE * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write("data", 36);
+  header.writeUInt32LE(data.length, 40);
+  writeFileSync(file, Buffer.concat([header, data]));
+}
+
 /* x64sc under `script` (VICE 3.9's logger crashes when its output is not a terminal), its sound to a WAV */
 function runX64sc(prgFile: string, chip: Chip, stem: string): number[] {
   const wav = `${stem}.wav`;
@@ -236,8 +258,10 @@ function runX64sc(prgFile: string, chip: Chip, stem: string): number[] {
       const { prg } = await assemblePrg(asm);
       const prgFile = join(OUT, `${c.name}.prg`);
       writeFileSync(prgFile, prg);
+      const klive = runKlive(prg, chip);
+      if (process.argv.includes("--wav")) writeWav(join(OUT, `${c.name}-${chip}-klive.wav`), klive);
       results[c.name] = {
-        klive: measure(runKlive(prg, chip), c.f0),
+        klive: measure(klive, c.f0),
         x64sc: measure(runX64sc(prgFile, chip, join(OUT, `${c.name}-${chip}`)), c.f0)
       };
     }
