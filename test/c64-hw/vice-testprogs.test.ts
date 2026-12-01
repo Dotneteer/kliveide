@@ -18,6 +18,8 @@ import { knownListName, knownResult, readTestList, runTestprog, testprogId, VICE
 const LISTS = {
   "VICII/": "vicii-testprogs-pass.txt",
   "CIA/": "cia-testprogs-pass.txt",
+  // --- The SID's digital part (Phase 5): sid-old the 6581, sid-new the 8580
+  "SID/": "sid-testprogs-pass.txt",
   // --- Lorenz's CPU and CIA suite (Phase 5's proof; it needs the KERNAL, which the driver boots)
   "general/Lorenz-2.15/": "lorenz-testprogs-pass.txt"
 };

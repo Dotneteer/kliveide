@@ -197,6 +197,9 @@ async function runTestprogProgram(entry: TestprogEntry, skew: number, options: T
   if (!existsSync(programFile)) return { entry, id, outcome: "skip", detail: "program missing" };
 
   const c64 = createC64Session(chipFor(entry.options));
+  // --- x64sc's `sid-old`/`sid-new` options: the 6581 or the 8580 (otherwise the board's, as x64sc's model has)
+  if (entry.options.includes("sid-old")) c64.x.c64SetSidModel(0);
+  if (entry.options.includes("sid-new")) c64.x.c64SetSidModel(1);
   options.onSession?.(c64);
   c64.bootToBasic({ maxFrames: 400 });
   if (skew) c64.runCycles(skew); // --- a rerun starts later: another power-line phase

@@ -12,11 +12,10 @@
  *                                            (GPL-3, never committed) into .local/commodore/dormann/
  *   npm run cbm-tests:fetch -- vice          VICE's testprogs (the libsidplayfp mirror): VICII/ and CIA/ without the
  *                                            photos of real screens (.jpg, screenshots/), Lorenz-2.15's programs
- *                                            (general/Lorenz-2.15/src/*.prg, ~1.4 MB) and readme, the paddle,
- *                                            mouse and joystick programs (SID/paddles, SID/paddlescope, mouse/,
- *                                            joystick/, ~0.3 MB), and the
+ *                                            (general/Lorenz-2.15/src/*.prg, ~1.4 MB) and readme, SID/ (~2.4 MB),
+ *                                            the mouse and joystick programs (mouse/, joystick/, ~0.3 MB), and the
  *                                            testbench's readme, x64sc's test list and its published results, into
- *                                            .local/commodore/vice-testprogs/ (~62 MB, never committed)
+ *                                            .local/commodore/vice-testprogs/ (~64 MB, never committed)
  *
  * Files already present with the expected size are kept, so an interrupted run resumes. The pinned
  * commits make the material reproducible; move them forward deliberately.
@@ -55,7 +54,9 @@ const SOURCES = {
       // --- Lorenz's CPU/CIA suite (Phase 5's proof): the programs the test list runs, and its readme
       /^general\/Lorenz-2\.15\/src\/[^/]+\.prg$/i.test(path) ||
       // --- The control-port devices' programs (interactive: probes compared with x64sc, Phase 5)
-      ["SID/paddles/", "SID/paddlescope/", "mouse/", "joystick/"].some((folder) => path.startsWith(folder)) ||
+      // --- The SID's tests (Phase 5; the paddle programs are among them), and the other control-port devices'
+      // --- programs (interactive: probes compared with x64sc)
+      ["SID/", "mouse/", "joystick/"].some((folder) => path.startsWith(folder)) ||
       ["general/Lorenz-2.15/readme.txt", "testbench/readme.txt", "testbench/x64sc-testlist.txt", "testbench/results/x64sc-r45942-result.txt"].includes(path),
     out: join(LOCAL, "vice-testprogs")
   }

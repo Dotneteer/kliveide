@@ -12,6 +12,7 @@
  */
 #include "../../../../../m6502/wasm/m6502.c"
 #include "../../../common/wasm/cia6526.c"
+#include "../../../common/wasm/sid.c"
 
 static M6502 c64Cpu;
 static Cia6526 c64Cia1;
@@ -30,8 +31,8 @@ static uint8_t c64Pixels[VIC2_MAX_LINE_PIXELS * VIC2_MAX_LINES];
 #include "c64-input.c"
 #include "c64-pot.c"
 
-/* --- The SID is Phase 5's: its registers are kept, and reads give what an idle SID gives */
-static uint8_t c64SidRegs[32];
+/* --- The SID (`../../../common/wasm/sid.c`): the digital part; POTX/POTY are `c64-pot.c`'s */
+static Sid c64Sid;
 
 /*
  * The clock and the power line per chip (VIC-II §1.2), for the TODs' power-line tick: PAL 17.734475 MHz /
@@ -72,9 +73,14 @@ static inline uint8_t c64IoRead(uint16_t address) {
     case 0x6:
     case 0x7: {
       const uint8_t reg = (uint8_t)(address & 0x1F);
-      if (reg == 0x19 || reg == 0x1A) return c64PotRead(reg); /* the paddles (`c64-pot.c`) */
-      if (reg == 0x1B || reg == 0x1C) return 0x00; /* oscillator 3, envelope 3 */
-      return 0x00;
+      if (reg == 0x19 || reg == 0x1A) {
+        /* --- The paddles (`c64-pot.c`); the value is on the SID's bus too */
+        const uint8_t pot = c64PotRead(reg);
+        c64Sid.busValue = pot;
+        c64Sid.busTtl = c64Sid.model == SID_8580 ? SID_BUS_TTL_8580 : SID_BUS_TTL_6581;
+        return pot;
+      }
+      return sidRead(&c64Sid, reg);
     }
     case 0x8:
     case 0x9:
@@ -106,7 +112,7 @@ static inline void c64IoWrite(uint16_t address, uint8_t value) {
     case 0x6:
     case 0x7:
       if (c64DebugCart && address == 0xD7FF) c64DebugExit = 0x100u | value;
-      c64SidRegs[address & 0x1F] = value;
+      sidWrite(&c64Sid, (uint8_t)address, value);
       break;
     case 0x8:
     case 0x9:
@@ -191,6 +197,7 @@ static inline void c64Cycle(void) {
   cia6526Tick(&c64Cia1);
   cia6526Tick(&c64Cia2);
   c64PotTick();
+  sidClock(&c64Sid);
   c64TodAccumulator += c64MainsHz;
   if (c64TodAccumulator >= c64CpuHz) {
     c64TodAccumulator -= c64CpuHz;
@@ -341,7 +348,8 @@ void c64Init(uint32_t chip) {
   c64GlueCustom = (uint8_t)(chip == VIC2_8565 || chip == VIC2_8562);
   c64GlueReset();
   vic2Reset(&c64Vic, c64Chip, c64Pixels);
-  for (int i = 0; i < 32; i++) c64SidRegs[i] = 0;
+  /* --- The board's SID: a 6581 with the NMOS VIC-IIs, an 8580 in the C64C (C64.md §2; `c64SetSidModel`) */
+  sidReset(&c64Sid, (chip == VIC2_8565 || chip == VIC2_8562) ? SID_8580 : SID_6581);
   c64ClearKeys();
   c64Restore = 0;
   c64TodAccumulator = 0;
@@ -405,6 +413,10 @@ void c64ExecuteInstruction(void) {
 
 void c64SetRestore(uint32_t down) { c64Restore = (uint8_t)(down != 0); }
 
+/* The SID chip: 0 the 6581, 1 the 8580; a power-on of the SID (its state as after power-up) */
+void c64SetSidModel(uint32_t model) { sidReset(&c64Sid, (uint8_t)(model ? SID_8580 : SID_6581)); }
+uint32_t c64GetSidModel(void) { return c64Sid.model; }
+
 /* The CPU's view of a byte, without side effects (I/O registers as they read, without clearing) */
 uint32_t c64Peek(uint32_t address) {
   address &= 0xFFFFu;
@@ -437,10 +449,10 @@ uint32_t c64Peek(uint32_t address) {
         case 0x5:
         case 0x6:
         case 0x7: {
-          /* POTX/POTY without counting the read (`c64PotRead`) */
+          /* POTX/POTY without counting the read (`c64PotRead`), the SID without its bus effect */
           const uint8_t reg = (uint8_t)(address & 0x1F);
           if (reg == 0x19 || reg == 0x1A) return c64PotLatch[reg == 0x1A ? 1 : 0];
-          return c64IoRead((uint16_t)address);
+          return sidPeek(&c64Sid, reg);
         }
         default:
           return c64IoRead((uint16_t)address);

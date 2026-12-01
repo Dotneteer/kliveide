@@ -1,0 +1,453 @@
+/*
+ * The SID, MOS 6581 and 8580: the digital part (`dev/plans/commodore/C64.md` §6.1, decision D9), shared by the
+ * C64 and the C128. Klive's own code, written from `dev/research/commodore/SID.md` (cited as SID §n), whose
+ * facts come from the data sheet, Bob Yannes's interview, the SID-Article and reSID/reSIDfp (GPL, read for
+ * facts only). Constants the sources disagree on follow what VICE x64sc (reSID) shows to Klive's own programs
+ * and the VICE testprogs (the author's decision, 2026-12-01), each recorded in the C64 core's README.
+ *
+ * One `sidClock` per phi2 cycle: the three oscillators, hard sync, the noise shift registers, the waveform
+ * outputs, the envelopes. What the CPU reads - OSC3, ENV3, the fading bus value - comes from this state, so it
+ * is exact in every mode; the analog part (DACs, filter, band-limiting; C64.md §6.2) only shapes the audio.
+ * Combined waveforms are a logical AND for now (the author's decision; the real pull-down model is stage A's).
+ *
+ * The bus contract: the machine calls `sidWrite`/`sidRead` in phi2 of the CPU's access, before `sidClock` of
+ * the same cycle. A 6581 write takes effect in that cycle's clock, an 8580 write a cycle later (SID §1.1).
+ */
+
+#include <stdint.h>
+
+#define SID_6581 0
+#define SID_8580 1
+
+/* Envelope states */
+#define SID_ATTACK 0
+#define SID_DECAY_SUSTAIN 1
+#define SID_RELEASE 2
+#ifndef SID_ATTACK_PIPELINE
+#define SID_ATTACK_PIPELINE 2
+#endif
+
+/* The rate counter's compare values for the 16 A/D/R values: one less than the cycles between envelope steps
+   (9, 32, 63, ... 31251; SID §3.1), as the counter resets a cycle after it matches */
+static const uint16_t sidRatePeriods[16] = {8, 31, 62, 94, 148, 219, 266, 312, 391, 976, 1953, 3125, 3906, 11719, 19531, 31250};
+
+/* Cycles the floating waveform DAC holds its value with no waveform selected (SID §1.6, X7; measured on x64sc) */
+#ifndef SID_FLOATING_TTL_6581
+#define SID_FLOATING_TTL_6581 0x14000u
+#endif
+#ifndef SID_FLOATING_TTL_8580
+#define SID_FLOATING_TTL_8580 0x4F0000u
+#endif
+
+/* Cycles of TEST after which the shift register's floating bits have drifted to 1: $7FFFFF (SID §1.5, X8;
+   provisional, to be measured on x64sc) */
+#ifndef SID_LFSR_RESET_6581
+#define SID_LFSR_RESET_6581 0x8000u
+#endif
+#ifndef SID_LFSR_RESET_8580
+#define SID_LFSR_RESET_8580 0x950000u
+#endif
+
+/* Cycles the data bus keeps the last value written (SID §5.3; measured on x64sc) */
+#ifndef SID_BUS_TTL_6581
+#define SID_BUS_TTL_6581 0x1D00u
+#endif
+#ifndef SID_BUS_TTL_8580
+#define SID_BUS_TTL_8580 0xA2000u
+#endif
+
+typedef struct SidVoice {
+  /* --- Registers */
+  uint16_t freq;
+  uint16_t pw; /* 12 bits */
+  uint8_t control;
+  uint8_t attackDecay;
+  uint8_t sustainRelease;
+
+  /* --- Oscillator */
+  uint32_t accumulator; /* 24 bits */
+  uint8_t msbRising;    /* bit 23 went 0 -> 1 in this clock (the sync and ring source) */
+
+  /* --- Noise: the 23-bit shift register and its two-phase shift (SID §1.5) */
+  uint32_t shiftRegister;
+  uint8_t shiftPipeline; /* cycles until a started shift completes (0: none) */
+  uint8_t bit19;         /* the accumulator's bit 19 after the last clock */
+  uint32_t shiftResetTtl; /* TEST held: cycles until the shift register has drifted to all ones */
+
+  /* --- Outputs */
+  uint16_t pulseOutput;    /* the comparator's output, one cycle late (SID §1.4) */
+  uint16_t waveformOutput; /* the 12-bit waveform DAC input */
+  uint32_t floatingTtl;    /* waveform 0: cycles until the floating output reaches 0 */
+
+  /* --- Envelope (SID §3): the counter, its rate prescaler and the one-cycle pipelines between them */
+  uint8_t envelope;
+  uint8_t state;
+  uint8_t holdZero;
+  uint8_t gate;
+  uint16_t rateCounter; /* 15 bits */
+  uint16_t ratePeriod;
+  uint8_t rateMatched;  /* the rate counter met its period: it resets, and the step starts, next cycle */
+  uint8_t exponentialCounter;
+  uint8_t exponentialPeriod;
+  uint8_t nextExponentialPeriod; /* a new period takes effect a cycle after the counter passes its break point */
+  uint8_t exponentialPipeline;   /* cycles until a completed exponential count reaches the counter */
+  uint8_t envelopePipeline;      /* cycles until a pending step changes the counter */
+  uint8_t statePipeline;         /* cycles until a gate change switches the state */
+  uint8_t nextState;
+} SidVoice;
+
+typedef struct Sid {
+  uint8_t model;
+  SidVoice voice[3];
+  uint8_t fcLo, fcHi, resFilt, modeVol;
+  /* --- The data bus value a read of a write-only register returns, and how long it holds (SID §5.3) */
+  uint8_t busValue;
+  uint32_t busTtl;
+  /* --- The 8580's delayed write (SID §1.1) */
+  uint8_t pendingWrite, pendingReg, pendingValue;
+  /* --- The POT registers come from the machine (`c64-pot.c` on the C64) */
+} Sid;
+
+/* --- Power-on (SID §1.3): accumulators with even bits high, envelopes with odd bits high, registers 0 */
+static void sidVoicePowerOn(SidVoice *v) {
+  v->freq = 0;
+  v->pw = 0;
+  v->control = 0;
+  v->attackDecay = 0;
+  v->sustainRelease = 0;
+  v->accumulator = 0x555555u;
+  v->msbRising = 0;
+  v->shiftRegister = 0x7FFFFFu;
+  v->shiftPipeline = 0;
+  v->shiftResetTtl = 0;
+  v->bit19 = (uint8_t)((v->accumulator >> 19) & 1u);
+  v->pulseOutput = 0;
+  v->waveformOutput = 0;
+  v->floatingTtl = 0;
+  v->envelope = 0xAA;
+  v->state = SID_RELEASE;
+  v->nextState = SID_RELEASE;
+  v->holdZero = 0;
+  v->gate = 0;
+  v->rateCounter = 0;
+  v->ratePeriod = sidRatePeriods[0];
+  v->rateMatched = 0;
+  v->exponentialCounter = 0;
+  v->exponentialPeriod = 1;
+  v->nextExponentialPeriod = 0;
+  v->exponentialPipeline = 0;
+  v->envelopePipeline = 0;
+  v->statePipeline = 0;
+}
+
+static void sidReset(Sid *s, uint8_t model) {
+  s->model = model;
+  for (int i = 0; i < 3; i++) sidVoicePowerOn(&s->voice[i]);
+  s->fcLo = s->fcHi = s->resFilt = s->modeVol = 0;
+  s->busValue = 0;
+  s->busTtl = 0;
+  s->pendingWrite = 0;
+}
+
+/* The source of voice i's sync and ring modulation: voice 1 <- 3, 2 <- 1, 3 <- 2 (SID §1.1) */
+static inline SidVoice *sidSource(Sid *s, int i) {
+  return &s->voice[(i + 2) % 3];
+}
+
+/* --- The noise output: shift-register bits 20, 18, 14, 11, 9, 5, 2, 0 on DAC bits 11..4 (SID §1.5) */
+static inline uint16_t sidNoiseOutput(uint32_t r) {
+  return (uint16_t)(((r >> 9) & 0x800u) | ((r >> 8) & 0x400u) | ((r >> 5) & 0x200u) | ((r >> 3) & 0x100u) | ((r >> 2) & 0x080u) |
+                    ((r << 1) & 0x040u) | ((r << 3) & 0x020u) | ((r << 4) & 0x010u));
+}
+
+/* --- Noise writeback: a combined waveform's 0 bits pull the shift register's output bits low (SID §1.5) */
+static inline void sidNoiseWriteback(SidVoice *v, uint16_t out) {
+  uint32_t r = v->shiftRegister;
+  r &= ~((uint32_t)((~out >> 11) & 1u) << 20) & ~((uint32_t)((~out >> 10) & 1u) << 18) & ~((uint32_t)((~out >> 9) & 1u) << 14) &
+       ~((uint32_t)((~out >> 8) & 1u) << 11) & ~((uint32_t)((~out >> 7) & 1u) << 9) & ~((uint32_t)((~out >> 6) & 1u) << 5) &
+       ~((uint32_t)((~out >> 5) & 1u) << 2) & ~((uint32_t)((~out >> 4) & 1u) << 0);
+  v->shiftRegister = r;
+}
+
+/* The 12-bit waveform output of voice i for its current state (SID §1.4-§1.6, §2: combined as AND for now) */
+static uint16_t sidWaveform(Sid *s, int i) {
+  SidVoice *v = &s->voice[i];
+  const uint8_t waveform = (uint8_t)(v->control >> 4);
+  if (!waveform) {
+    /* --- No waveform: the DAC inputs float, holding the last output until it fades (SID §1.6) */
+    return v->floatingTtl ? v->waveformOutput : 0;
+  }
+  uint16_t out = 0x0FFF;
+  if (waveform & 0x1) {
+    /* --- Triangle: the bits below the MSB, inverted when TriXOR = !SAW & ((!sourceMSB & RING) ^ MSB) (the
+       testprogs' SID/ringmod readme): with RING MOD the source's MSB enters inverted, and selecting sawtooth
+       too turns the inversion off (SID §1.4, §2.1; X12) */
+    uint8_t invert = (uint8_t)((v->accumulator >> 23) & 1u);
+    if (v->control & 0x04) invert ^= (uint8_t)(!((sidSource(s, i)->accumulator >> 23) & 1u));
+    if (waveform & 0x2) invert = 0;
+    out &= (uint16_t)(((invert ? ~v->accumulator : v->accumulator) >> 11) & 0x0FFEu);
+  }
+  if (waveform & 0x2) out &= (uint16_t)(v->accumulator >> 12);
+  if (waveform & 0x4) out &= v->pulseOutput;
+  if (waveform & 0x8) {
+    out &= sidNoiseOutput(v->shiftRegister);
+    if (waveform != 0x8) sidNoiseWriteback(v, out);
+  }
+  return out;
+}
+
+/* --- The exponential counter's period for the counter's new value, from the next cycle (SID §3.1) */
+static inline void sidExponentialBreak(SidVoice *v) {
+  switch (v->envelope) {
+    case 0xFF: v->nextExponentialPeriod = 1; break;
+    case 0x5D: v->nextExponentialPeriod = 2; break;
+    case 0x36: v->nextExponentialPeriod = 4; break;
+    case 0x1A: v->nextExponentialPeriod = 8; break;
+    case 0x0E: v->nextExponentialPeriod = 16; break;
+    case 0x06: v->nextExponentialPeriod = 30; break;
+    case 0x00:
+      v->nextExponentialPeriod = 1;
+      v->holdZero = 1; /* a release reaching 0 freezes the counter until the next attack (SID §3.1) */
+      break;
+    default: break;
+  }
+}
+
+/* --- A gate change reaches the state over two cycles (three behind a step in flight): an attack runs at the
+   decay rate in its first cycle and at the attack rate from its second; a release starts when its turn
+   comes (SID §3.2) */
+static inline void sidStatePipeline(SidVoice *v, const uint16_t *periods) {
+  v->statePipeline--;
+  if (v->nextState == SID_ATTACK) {
+    if (v->statePipeline >= 1) {
+      v->ratePeriod = periods[v->attackDecay & 0x0F];
+    } else if (v->statePipeline == 0) {
+      v->state = SID_ATTACK;
+      v->ratePeriod = periods[v->attackDecay >> 4];
+      v->holdZero = 0;
+    }
+  } else if (v->nextState == SID_RELEASE) {
+    if ((v->state == SID_ATTACK && v->statePipeline == 0) || (v->state == SID_DECAY_SUSTAIN && v->statePipeline == 1)) {
+      v->state = SID_RELEASE;
+      v->ratePeriod = periods[v->sustainRelease & 0x0F];
+    }
+  }
+}
+
+/* One envelope cycle (SID §3): ENV3 reads the counter as it was at the start of the cycle */
+static inline void sidClockEnvelope(SidVoice *v) {
+  if (v->nextExponentialPeriod) {
+    v->exponentialPeriod = v->nextExponentialPeriod;
+    v->nextExponentialPeriod = 0;
+  }
+  if (v->statePipeline) sidStatePipeline(v, sidRatePeriods);
+  /* --- A step reaches the counter */
+  if (v->envelopePipeline && --v->envelopePipeline == 0 && !v->holdZero) {
+    if (v->state == SID_ATTACK) {
+      v->envelope = (uint8_t)(v->envelope + 1u);
+      if (v->envelope == 0xFF) {
+        v->state = SID_DECAY_SUSTAIN;
+        v->ratePeriod = sidRatePeriods[v->attackDecay & 0x0F];
+      }
+    } else {
+      /* --- Decay and release count down; a counter at 0 that went to attack and back wraps to $FF and goes
+         on down (SID §3.3) */
+      v->envelope = (uint8_t)(v->envelope - 1u);
+    }
+    sidExponentialBreak(v);
+  }
+  /* --- A completed exponential count: the decay (until the sustain level) or release step follows */
+  if (v->exponentialPipeline && --v->exponentialPipeline == 0) {
+    v->exponentialCounter = 0;
+    if ((v->state == SID_DECAY_SUSTAIN && v->envelope != (uint8_t)((v->sustainRelease >> 4) * 0x11u)) || v->state == SID_RELEASE) {
+      v->envelopePipeline = 1;
+    }
+  } else if (v->rateMatched) {
+    /* --- The rate counter resets a cycle after its match */
+    v->rateCounter = 0;
+    v->rateMatched = 0;
+    if (v->state == SID_ATTACK) {
+      /* --- An attack step resets the exponential counter and reaches the counter two cycles later; a
+         counter at $FF that went to release and back to attack wraps to 0 and freezes (SID §3.3) */
+      v->exponentialCounter = 0;
+      v->envelopePipeline = 2;
+    } else if (!v->holdZero && ++v->exponentialCounter == v->exponentialPeriod) {
+      v->exponentialPipeline = v->exponentialPeriod != 1 ? 2 : 1;
+    }
+  }
+  /* --- The 15-bit rate counter is never reset by a gate: past the period it runs to the wrap (the delay bug) */
+  if (v->rateCounter != v->ratePeriod) {
+    if (++v->rateCounter & 0x8000u) v->rateCounter = (uint16_t)((v->rateCounter + 1u) & 0x7FFFu);
+  } else {
+    v->rateMatched = 1;
+  }
+}
+
+/* A write that takes effect now */
+static void sidApplyWrite(Sid *s, uint8_t reg, uint8_t value) {
+  if (reg < 21) {
+    SidVoice *v = &s->voice[reg / 7];
+    switch (reg % 7) {
+      case 0: v->freq = (uint16_t)((v->freq & 0xFF00u) | value); break;
+      case 1: v->freq = (uint16_t)((v->freq & 0x00FFu) | (value << 8)); break;
+      case 2: v->pw = (uint16_t)((v->pw & 0x0F00u) | value); break;
+      case 3: v->pw = (uint16_t)((v->pw & 0x00FFu) | ((value & 0x0Fu) << 8)); break;
+      case 4: {
+        const uint8_t old = v->control;
+        v->control = value;
+        /* --- Gate on: attack, after a cycle at the decay rate; gate off: release (SID §3.1, §3.2) */
+        const uint8_t gate = (uint8_t)(value & 0x01);
+        if (gate != v->gate) {
+          v->nextState = gate ? SID_ATTACK : SID_RELEASE;
+          if (gate) {
+            v->state = SID_DECAY_SUSTAIN;
+            v->ratePeriod = sidRatePeriods[v->attackDecay & 0x0F];
+            v->statePipeline = SID_ATTACK_PIPELINE;
+            if (!v->holdZero && (v->rateMatched || v->exponentialPipeline == 2)) {
+              v->envelopePipeline = (v->exponentialPeriod == 1 || v->exponentialPipeline == 2) ? 2 : 4;
+            } else if (v->exponentialPipeline == 1) {
+              v->statePipeline = 3;
+            }
+          } else {
+            v->statePipeline = v->envelopePipeline ? 3 : 2;
+          }
+          v->gate = gate;
+        }
+        /* --- TEST: the accumulator is cleared and held, and the shift register's shift is held in phase 1;
+           when TEST falls, phase 2 completes with TEST in the feedback: bit 0 = NOT bit 17 (SID §1.5) */
+        if (value & 0x08) {
+          v->accumulator = 0;
+          v->shiftPipeline = 0;
+          v->pulseOutput = 0x0FFF;
+          if (!(old & 0x08)) v->shiftResetTtl = s->model == SID_8580 ? SID_LFSR_RESET_8580 : SID_LFSR_RESET_6581;
+        } else if (old & 0x08) {
+          const uint32_t r = v->shiftRegister;
+          v->shiftRegister = ((r << 1) & 0x7FFFFEu) | ((~(r >> 17)) & 1u);
+        }
+        /* --- Selecting no waveform starts the floating DAC's fade (SID §1.6) */
+        if (!(value >> 4) && (old >> 4)) v->floatingTtl = s->model == SID_8580 ? SID_FLOATING_TTL_8580 : SID_FLOATING_TTL_6581;
+        break;
+      }
+      case 5:
+        v->attackDecay = value;
+        if (v->state == SID_ATTACK) v->ratePeriod = sidRatePeriods[value >> 4];
+        else if (v->state == SID_DECAY_SUSTAIN) v->ratePeriod = sidRatePeriods[value & 0x0F];
+        break;
+      default:
+        v->sustainRelease = value;
+        if (v->state == SID_RELEASE) v->ratePeriod = sidRatePeriods[value & 0x0F];
+        break;
+    }
+    return;
+  }
+  switch (reg) {
+    case 21: s->fcLo = value; break;
+    case 22: s->fcHi = value; break;
+    case 23: s->resFilt = value; break;
+    case 24: s->modeVol = value; break;
+    default: break;
+  }
+}
+
+/* A CPU write in phi2 (registers $00-$1F; the bus takes the value whatever the register) */
+static void sidWrite(Sid *s, uint8_t reg, uint8_t value) {
+  reg &= 0x1Fu;
+  s->busValue = value;
+  s->busTtl = s->model == SID_8580 ? SID_BUS_TTL_8580 : SID_BUS_TTL_6581;
+  if (s->model == SID_8580) {
+    s->pendingWrite = 2; /* applied in the next cycle's clock */
+    s->pendingReg = reg;
+    s->pendingValue = value;
+  } else {
+    sidApplyWrite(s, reg, value);
+  }
+}
+
+/* A CPU read in phi2 of $1B (OSC3), $1C (ENV3) or a write-only register (the bus value); POTX/POTY are the
+   machine's (`pot` is what it reads there) */
+static uint8_t sidRead(Sid *s, uint8_t reg) {
+  reg &= 0x1Fu;
+  switch (reg) {
+    case 0x1B:
+      s->busValue = (uint8_t)(s->voice[2].waveformOutput >> 4);
+      break;
+    case 0x1C:
+      s->busValue = s->voice[2].envelope;
+      break;
+    default:
+      return s->busTtl ? s->busValue : 0;
+  }
+  s->busTtl = s->model == SID_8580 ? SID_BUS_TTL_8580 : SID_BUS_TTL_6581;
+  return s->busValue;
+}
+
+/* What a read returns without its effect on the bus (the debugger's peek) */
+static uint8_t sidPeek(const Sid *s, uint8_t reg) {
+  reg &= 0x1Fu;
+  if (reg == 0x1B) return (uint8_t)(s->voice[2].waveformOutput >> 4);
+  if (reg == 0x1C) return s->voice[2].envelope;
+  return s->busTtl ? s->busValue : 0;
+}
+
+/* One phi2 cycle */
+static void sidClock(Sid *s) {
+  if (s->pendingWrite && --s->pendingWrite == 0) sidApplyWrite(s, s->pendingReg, s->pendingValue);
+  if (s->busTtl && --s->busTtl == 0) s->busValue = 0;
+  /* --- The oscillators, clocked in parallel (SID §1.3) */
+  for (int i = 0; i < 3; i++) {
+    SidVoice *v = &s->voice[i];
+    if (v->control & 0x08) {
+      v->msbRising = 0;
+      if (v->shiftResetTtl && --v->shiftResetTtl == 0) v->shiftRegister = 0x7FFFFFu;
+      continue;
+    }
+    const uint32_t before = v->accumulator;
+    v->accumulator = (before + v->freq) & 0xFFFFFFu;
+    v->msbRising = (uint8_t)(!(before & 0x800000u) && (v->accumulator & 0x800000u));
+  }
+  /* --- Hard sync after all three: a synced voice whose source's MSB rose restarts, unless the source was
+     itself synced in this cycle (SID §1.3) */
+  uint8_t synced = 0;
+  for (int i = 0; i < 3; i++) {
+    SidVoice *v = &s->voice[i];
+    const int src = (i + 2) % 3;
+    const SidVoice *source = &s->voice[src];
+    if ((v->control & 0x02) && source->msbRising && !((source->control & 0x02) && s->voice[(src + 2) % 3].msbRising)) synced |= (uint8_t)(1u << i);
+  }
+  for (int i = 0; i < 3; i++) {
+    if (synced & (1u << i)) s->voice[i].accumulator = 0;
+  }
+  for (int i = 0; i < 3; i++) {
+    SidVoice *v = &s->voice[i];
+    /* --- Noise: bit 19 rising starts a shift that completes two cycles later on the 6581 (SID §1.5), one on
+       the 8580 (SID/waveforms-80-8580 against the real C64C) */
+    const uint8_t bit19 = (uint8_t)((v->accumulator >> 19) & 1u);
+    if (v->shiftPipeline && --v->shiftPipeline == 0) {
+      const uint32_t r = v->shiftRegister;
+      v->shiftRegister = ((r << 1) & 0x7FFFFEu) | (((r >> 22) ^ (r >> 17)) & 1u);
+    }
+    if (bit19 && !v->bit19 && !(v->control & 0x08)) v->shiftPipeline = s->model == SID_8580 ? 1 : 2;
+    v->bit19 = bit19;
+    /* --- The pulse comparator: a cycle late on the 6581 (SID §1.4), at once on the 8580 (the testprogs'
+       SID/waveforms against gpz's C64C: the 8580's pulse and noise come half a cycle before its triangle/saw) */
+    const uint16_t pulse = (v->control & 0x08) || (uint16_t)(v->accumulator >> 12) >= v->pw ? 0x0FFF : 0;
+    if (s->model == SID_8580) v->pulseOutput = pulse;
+    /* --- The waveform output */
+    if (v->control >> 4) v->waveformOutput = sidWaveform(s, i);
+    else if (v->floatingTtl && --v->floatingTtl == 0) v->waveformOutput = 0;
+    v->pulseOutput = pulse;
+    sidClockEnvelope(v);
+  }
+}
+
+/* The voices' mix for the simple audio path (stage A replaces it): waveform x envelope per voice, voice 3
+   left out with 3OFF, times the volume; FILT routing ignored. -1..1, roughly */
+static float sidSimpleOutput(const Sid *s) {
+  int32_t sum = 0;
+  for (int i = 0; i < 3; i++) {
+    if (i == 2 && (s->modeVol & 0x80)) continue;
+    const SidVoice *v = &s->voice[i];
+    sum += ((int32_t)v->waveformOutput - 0x800) * v->envelope;
+  }
+  return (float)sum * (float)(s->modeVol & 0x0F) / (float)(3 * 0x800 * 0xFF * 15);
+}

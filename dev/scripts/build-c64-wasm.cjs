@@ -20,6 +20,7 @@ const coreDirectory = resolve(root, "src/emu/machines/commodore/c64/wasm/c64");
 const source = resolve(coreDirectory, "c64.c");
 const sharedSources = [
   resolve(root, "src/emu/machines/commodore/common/wasm/cia6526.c"),
+  resolve(root, "src/emu/machines/commodore/common/wasm/sid.c"),
   resolve(root, "src/emu/m6502/wasm/m6502.h"),
   resolve(root, "src/emu/m6502/wasm/m6502.c"),
   resolve(root, "src/emu/m6502/wasm/m6502-ops.gen.c"),
@@ -77,6 +78,8 @@ const EXPORTS = [
   "c64SetPotDevice",
   "c64SetPot",
   "c64GetPotReads",
+  "c64SetSidModel",
+  "c64GetSidModel",
   "c64ReleaseAllKeys",
   "c64Peek",
   "c64SetCapture",

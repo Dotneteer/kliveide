@@ -18,6 +18,7 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
 | `c64/vic2-cycles.gen.c` | per-cycle tables for 63-, 64- and 65-cycle lines (generated) |
 | `c64/c64-input.c` | the keyboard matrix and the CIA pins it drives |
 | `../../common/wasm/cia6526.c` | the CIA, shared with the C128 |
+| `../../common/wasm/sid.c` | the SID's digital part (6581, 8580), shared with the C128 |
 
 ## The hardware model
 
@@ -166,6 +167,20 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   down); P3, the cassette write line, has no pull and keeps the level it was last driven with, then fades, like
   the unconnected P6/P7. All inputs after writing $FF read $DF, after $00 $17 (Lorenz's CPUPORT; trap16/17 keep
   data at $00/$01). The Datasette itself (its sense, motor and read line to CIA1's FLAG) is Phase 7's.
+- **The SID** (`../../common/wasm/sid.c`; C64.md §6.1, SID.md): clocked once per cycle after the CIAs; the
+  CPU's write in phi2 reaches the 6581 in that cycle's clock and the 8580 in the next (SID §1.1). The
+  oscillators (24-bit, TEST holds them at 0), hard sync after all three, the noise shift register (bit 19
+  rising starts a shift that completes 2 cycles later on the 6581, 1 on the 8580; TEST holds it in phase 1, its
+  bits drifting to $7FFFFF after $8000 / $950000 cycles (X8, provisional), and its fall completes the shift
+  with bit 0 = NOT bit 17), the waveforms (triangle folding by TriXOR = !SAW & ((!sourceMSB & RING) ^ MSB),
+  the testprogs' SID/ringmod readme; the pulse comparator a cycle late on the 6581, at once on the 8580),
+  **combined waveforms as a logical AND** with noise writeback from it (the author's decision: the real
+  pull-down model is analog stage A's), the floating DAC of waveform 0, and the envelopes: the 15-bit rate
+  counter that resets a cycle after its match (compare values 8 ... 31250 for 9 ... 31251-cycle steps) and is
+  never reset by a gate (the delay bug), the exponential counter, the 0/$FF wraps, and the gate pipelines.
+  OSC3/ENV3 read the state after the last clock; reads of write-only registers give the bus value, which holds
+  $1D00 cycles on the 6581, $A2000 on the 8580 (POTX/POTY put their value on it too). `c64SetSidModel` picks
+  the chip; `c64Init` gives the board's (the 6581 with the NMOS VIC-IIs, the 8580 with the HMOS ones).
 - **Keyboard**: the passive matrix, readable from either side. A line CIA1 drives low is a strong low; one it
   drives high or leaves as an input is only pulled up, and the low spreads through every chain of pressed keys
   (`c64UpdateCia1Pins`): three keys at three corners of a rectangle ghost the fourth, and a key pulls a line
@@ -215,6 +230,14 @@ after the review, `PIN=1` on the runner rewrites the list (and a new pass goes t
 |---|---|---|---|---|
 | Klive | 192 | 164 + 24 expected errors (`cia-testprogs-pass.txt`) | 0 | 4 |
 | x64sc r45942 | 192 | 142 result lines, all ok (one line per program for most old/new pairs) | | |
+
+| `SID/`, 2026-12-01 | entries | pass | fail | skipped (analyzer, interactive, images) |
+|---|---|---|---|---|
+| Klive | 191 | 123 (`sid-testprogs-pass.txt`) | 44 (pinned, `sid-testprogs-known.txt`) | 24 |
+| x64sc r45942 (reSID) | 191 | 147 | 22 | |
+
+The SID's open groups: the gate pipelines that env_test times (7), combined waveforms and their writeback
+(wb_testsuite, osc_topbit: stage A's model), noiseinit/allinit, oscsample on the 6581, wf12nsr, detect-1-old.
 
 | Lorenz-2.15 (`general/Lorenz-2.15/src/`), 2026-12-01 | entries | pass | fail |
 |---|---|---|---|
@@ -309,6 +332,6 @@ programs uses `int()`.
 In the VIC-II: what the testprogs still fail (above; the demo effects all draw as x64sc does), the sprite multicolour flip-flop's update pixel (7
 NMOS, 6 HMOS: the pair simply follows the shift here), the 6569's "fetch magic" when BMM switches to the
 character ROM, the C128's VIC-IIe. Then the CIAs' exact timer pipeline, old/new interrupt delays and serial
-register, the SID (its registers are stored; reads return an idle SID's values but POTX/POTY),
+register, the SID's analog part (stage A/B; the digital part is in, above),
 NTSC timing in the host. The ROMs are uploaded by the host into `c64BasicPtr()`, `c64KernalPtr()`,
 `c64ChargenPtr()`.

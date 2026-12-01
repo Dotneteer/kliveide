@@ -32,6 +32,8 @@ export const c64WasmRequiredExports = [
   "c64SetPotDevice",
   "c64SetPot",
   "c64GetPotReads",
+  "c64SetSidModel",
+  "c64GetSidModel",
   "c64SetRestore",
   "c64ReleaseAllKeys",
   "c64Peek",
