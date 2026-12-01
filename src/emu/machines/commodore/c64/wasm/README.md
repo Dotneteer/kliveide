@@ -161,7 +161,10 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   written, only a restart of a stopped clock resets the 50/60 Hz divider, the divider is compared only on a
   power-line tick (and wraps at 6), and the alarm comparator compares all the time, so a write that makes
   the time equal to the alarm raises the flag.
-- **Keyboard**: the passive matrix, readable from either side. RESTORE drives /NMI with CIA2.
+- **Keyboard**: the passive matrix, readable from either side. A line CIA1 drives low is a strong low; one it
+  drives high or leaves as an input is only pulled up, and the low spreads through every chain of pressed keys
+  (`c64UpdateCia1Pins`): three keys at three corners of a rectangle ghost the fourth, and a key pulls a line
+  driven high low (the CIA reads a port as its own drive AND the pin). RESTORE drives /NMI with CIA2.
 
 ## Speed
 

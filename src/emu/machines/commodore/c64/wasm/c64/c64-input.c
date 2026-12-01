@@ -28,20 +28,41 @@ void c64ReleaseAllKeys(void) {
   c64UpdateLightPen();
 }
 
-/* CIA1's external pin levels, from the matrix and the lines the CIA drives */
+/*
+ * CIA1's external pin levels, from the matrix and the lines the CIA drives. A line the CIA drives low is a
+ * strong low; a line it drives high, or leaves as an input, is only pulled up, so a pressed key joins it to
+ * whatever the other side carries (the CIA reads a port as its own drive AND the pin, `cia6526PortA`). The
+ * low spreads through every chain of pressed keys: with three keys at three corners of a rectangle the fourth
+ * reads as pressed (ghosting, C64 §4.1), and a key can pull a line the CIA drives high low.
+ */
 static void c64UpdateCia1Pins(void) {
-  const uint8_t paDriven = cia6526DrivenA(&c64Cia1);
-  const uint8_t pbDriven = cia6526DrivenB(&c64Cia1);
-  uint8_t pa = 0xFF;
-  uint8_t pb = 0xFF;
-  for (int line = 0; line < 8; line++) {
-    const uint8_t keys = c64KeyMatrix[line];
-    if (!keys) continue;
-    if (!(paDriven & (1u << line))) pb &= (uint8_t)~keys;
-    if ((uint8_t)~pbDriven & keys) pa &= (uint8_t)~(1u << line);
+  uint8_t any = 0;
+  for (int line = 0; line < 8; line++) any |= c64KeyMatrix[line];
+  if (!any) {
+    c64Cia1.paIn = 0xFF;
+    c64Cia1.pbIn = 0xFF;
+    return;
   }
-  c64Cia1.paIn = pa;
-  c64Cia1.pbIn = pb;
+  const uint8_t ownLowA = (uint8_t)~cia6526DrivenA(&c64Cia1);
+  const uint8_t ownLowB = (uint8_t)~cia6526DrivenB(&c64Cia1);
+  uint8_t lowA = ownLowA;
+  uint8_t lowB = ownLowB;
+  for (;;) {
+    uint8_t nextB = lowB;
+    for (int line = 0; line < 8; line++) {
+      if (lowA & (1u << line)) nextB |= c64KeyMatrix[line];
+    }
+    uint8_t nextA = lowA;
+    for (int line = 0; line < 8; line++) {
+      if (c64KeyMatrix[line] & nextB) nextA |= (uint8_t)(1u << line);
+    }
+    if (nextA == lowA && nextB == lowB) break;
+    lowA = nextA;
+    lowB = nextB;
+  }
+  /* --- The pins carry only what the outside pulls; the CIA ANDs its own drive in when it reads */
+  c64Cia1.paIn = (uint8_t)~(lowA & (uint8_t)~ownLowA);
+  c64Cia1.pbIn = (uint8_t)~(lowB & (uint8_t)~ownLowB);
 }
 
 /*
