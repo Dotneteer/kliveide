@@ -6,7 +6,7 @@ x64sc 147); sound is the simple path of `c64-audio.c` (voices x envelope x volum
 high-pass). Stage A replaces that path with a model of the chip's analog side that is linear apart from the
 combined waveforms and the DACs; stage B (the 6581's non-linear filter) comes after it, behind a quality
 setting. Facts are from `dev/research/commodore/SID.md` (cited as SID §n). **Status: decided 2026-12-01 (§3);
-A1 next.**
+A1 done (2026-12-01, below); A2-A5 next.**
 
 ## 1. Goal and exit criteria
 
@@ -28,6 +28,10 @@ selector transistors at double resistance, pulse+tri's strong pull-down on the L
 fitted by a Klive tool to real-chip data (D-A1), kept as a short constant table in `sid.c` with the fit's
 score recorded. Then the noise writeback from the combined output, and the 6581's sawtooth top-bit pull on the
 accumulator MSB (SID §1.6, osc_topbit). Proof: the 13 testprogs; the fit's bit error against every dump.
+*As built:* the model in `sid.c` with the fitted table (6581 1.0-1.8% of bits off, 8580 1.7-3.7%; the AND 19-47%),
+`dev/scripts/sid/combined-fit.ts` and `combined-emit.ts`; SID/ 134 -> 137 (detect-1-old, osc_topbit pulse and
+triangle). Noise combinations stay ANDed: making noise a driver lost 13 writeback tests, and the dumps have none;
+the 10 gaps left (wb_testsuite 8, osc_topbit noise, wf12nsr) need data on them, a follow-up.
 
 **A2. The DACs.** The 12-bit waveform DAC and the 8-bit envelope DAC as R-2R ladders: the 6581's with a ratio
 of about 2.2 and no termination, the 8580's at 2.0 and terminated (SID §3.1). Klive computes both tables at

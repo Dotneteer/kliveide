@@ -1,6 +1,7 @@
 # The VICE testprogs SID/ entries the C64 core passes (COMMODORE_PLAN.md Phase 5, the SID's digital part; the list only grows).
 # One testprogId per line (test/harness/c64/viceTestprogs.ts); test/c64-hw/vice-testprogs.test.ts runs them. sid-old: the 6581, sid-new: the 8580.
 SID/busvalue/busvalue.prg
+SID/detect/detect-1-old.prg
 SID/detect/detect-1-new.prg
 SID/detect/detect-2-old.prg
 SID/detect/detect-2-new.prg
@@ -111,7 +112,9 @@ SID/osc3-wave0/osc3-wave0.prg
 SID/osc3-wave0/osc3-wave0-new.prg
 SID/osc_topbit/osc_topbit_test_noise_new.prg
 SID/osc_topbit/osc_topbit_test_pulse_new.prg
+SID/osc_topbit/osc_topbit_test_pulse_old.prg
 SID/osc_topbit/osc_topbit_test_triangle_new.prg
+SID/osc_topbit/osc_topbit_test_triangle_old.prg
 SID/oscinit/oscinit.prg
 SID/oscinit/noiseinit.prg
 SID/oscinit/allinit.prg

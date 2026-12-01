@@ -179,8 +179,12 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   after $10000 / $950000 cycles (X8: bounds, not measurements; oscsample's hardware references keep the register
   through its $8000-$C000-cycle TEST), and its fall completes the shift with bit 0 = NOT bit 17), the waveforms (triangle folding by TriXOR = !SAW & ((!sourceMSB & RING) ^ MSB),
   the testprogs' SID/ringmod readme; the pulse comparator a cycle late on the 6581, at once on the 8580),
-  **combined waveforms as a logical AND** with noise writeback from it (the author's decision: the real
-  pull-down model is analog stage A's), the floating DAC of waveform 0, and the envelopes: the 15-bit rate
+  **combined waveforms from Klive's own model** (SID_STAGE_A.md A1): the joined DAC lines as a weighted
+  average of every driver with a pulse term and a threshold, never above the AND, its parameters per chip and
+  combination fitted by `dev/scripts/sid/combined-fit.ts` to the real 6581 and 8580 OSC3 dumps of the testprogs'
+  resid-test (1-4% of bits off, the AND 19-47%), turned into tables at first use; with noise, ANDed with it
+  (making noise a driver lost 13 hardware-checked writeback tests); the 6581's combined sawtooth pulling the
+  accumulator's MSB low when the output's top bit reads 0; noise writeback from the result, the floating DAC of waveform 0, and the envelopes: the 15-bit rate
   counter that resets a cycle after its match (compare values 8 ... 31250 for 9 ... 31251-cycle steps) and is
   never reset by a gate (the delay bug), the exponential counter, the 0/$FF wraps, and the gate pipelines.
   OSC3/ENV3 read the state after the last clock; reads of write-only registers give the bus value, which holds
@@ -243,12 +247,11 @@ after the review, `PIN=1` on the runner rewrites the list (and a new pass goes t
 
 | `SID/`, 2026-12-01 | entries | pass | fail | skipped (analyzer, interactive, images) |
 |---|---|---|---|---|
-| Klive | 191 | 134 (`sid-testprogs-pass.txt`) | 33 (pinned, `sid-testprogs-known.txt`) | 24 |
+| Klive | 191 | 137 (`sid-testprogs-pass.txt`) | 30 (pinned, `sid-testprogs-known.txt`) | 24 |
 | x64sc r45942 (reSID) | 191 | 147 | 22 | |
 
-The 13 entries x64sc passes and Klive fails all need real combined waveforms (stage A's model; the AND stands in
-until then): wb_testsuite 8, osc_topbit 3, wf12nsr (noise+pulse settling at 252), detect-1-old (saw+tri, near 0
-on the 6581).
+The 10 entries x64sc passes and Klive fails all combine noise with other waveforms (wb_testsuite 8,
+osc_topbit's noise, wf12nsr): the dumps the model is fitted to have no noise combinations.
 
 | Lorenz-2.15 (`general/Lorenz-2.15/src/`), 2026-12-01 | entries | pass | fail |
 |---|---|---|---|

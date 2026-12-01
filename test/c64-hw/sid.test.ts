@@ -97,3 +97,37 @@ describe("The SID's simple audio path (c64-audio.c)", () => {
     expect(Math.max(...heard(c64).map(Math.abs))).toBeLessThan(0.01);
   });
 });
+
+describe("The SID's combined waveforms (Klive's fitted model, SID_STAGE_A.md A1)", () => {
+  /* Voice 3: FREQ $1000, TEST, then waveform `wf`; 256 OSC3 samples, one every 4 cycles, into $1000 */
+  function samples(wf: number, model: number): number[] {
+    const c64 = createTestRomSession([
+      0xa9, 0x00, 0x8d, 0x0e, 0xd4, 0xa9, 0x10, 0x8d, 0x0f, 0xd4, 0xa9, 0x08, 0x8d, 0x12, 0xd4, 0xa9, wf, 0x8d, 0x12, 0xd4, 0x4c,
+      0x14, 0xe0
+    ]);
+    c64.x.c64SetSidModel(model);
+    c64.runTo(0xe014);
+    const out: number[] = [];
+    for (let i = 0; i < 256; i++) {
+      out.push(c64.peek(0xd41b));
+      c64.runCycles(16);
+    }
+    return out;
+  }
+
+  it("makes the 6581's saw+tri nearly silent and the 8580's not (the testprogs' SID/detect)", () => {
+    const loud = (values: number[]) => values.filter(v => v !== 0).length;
+    expect(loud(samples(0x30, 0))).toBe(0);
+    expect(loud(samples(0x30, 1))).toBeGreaterThan(20);
+  });
+
+  it("never sets a bit the logical AND of its waveforms clears", () => {
+    // --- saw+tri at state n: tri = n << 1 (unfolded with saw), saw = n; OSC3 its top 8 bits
+    for (const model of [0, 1]) {
+      samples(0x30, model).forEach((v, i) => {
+        const n = (i * 16 + 4) & 0xfff;
+        expect(v & ~((((n << 1) & 0xffe) & n) >> 4)).toBe(0);
+      });
+    }
+  });
+});
