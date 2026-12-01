@@ -238,6 +238,19 @@ in when its log does not go to a terminal (strlen(NULL) in the logger), so it ru
 gives it one, with `SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software`, `-autostartprgmode 1` and without
 `-console` (which breaks `-exitscreenshot`).
 
+## Demo effects (Phase 4, 2026-12-01)
+
+`test/c64-hw/effects/*.k6502.asm` are Klive's own programs, in Klive's 6502 assembler, for the effects
+C64.md §4 names: open top/bottom borders, open side borders (badlines included), FLD, linecrunch, VSP, FLI
+(eight matrices, a forced badline on every line from 52 to 247, the FLI bug), sprite stretching and sprite
+multiplexing (24 sprites). `common.k6502.asm` has the BASIC line, cycle-exact delays and a stable raster
+(`Sync`: from any phase it leaves in cycle 58 of line 250). `test/harness/c64/demoEffects.ts` assembles a
+program into a PRG, autostarts it and runs it to its debug-cartridge exit; the same PRG runs in x64sc with
+`-debugcart -exitscreenshot`. All eight draw exactly as x64sc 3.9 does on the 6569 and the 8565; the pictures
+were checked by eye and are pinned by hash in `test/c64-hw/demo-effects.test.ts` (fast tier).
+`C64_EFFECTS_PNG=<dir>` writes them. Klive's assembler divides in real numbers, so cycle arithmetic in the
+programs uses `int()`.
+
 ## Constants (C64.md §10)
 
 | Constant | Value | Why |
@@ -261,7 +274,7 @@ gives it one, with `SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software`, `-autosta
 
 ## Not yet modelled (Phase 4d-5)
 
-In the VIC-II: what the testprogs still fail (above), the sprite multicolour flip-flop's update pixel (7
+In the VIC-II: what the testprogs still fail (above; the demo effects all draw as x64sc does), the sprite multicolour flip-flop's update pixel (7
 NMOS, 6 HMOS: the pair simply follows the shift here), the 6569's "fetch magic" when BMM switches to the
 character ROM, the C128's VIC-IIe. Then the CIAs' exact timer pipeline, old/new interrupt delays and serial
 register, the SID (its registers are stored; reads return an idle SID's values), joysticks, paddles,

@@ -161,6 +161,33 @@ export async function runTestprog(entry: TestprogEntry, options: TestprogRunOpti
   return result;
 }
 
+/**
+ * The frame buffer as VICE's screenshots frame it: `width` x `height` colour indices whose pixel (32,
+ * `topLeftY`) is VIC X 24 on raster line 51 (the top-left character; `topLeftY` is 35 on PAL, 23 on NTSC).
+ * Pixels outside the frame buffer (an NTSC frame does not cover a reference's last rows) are 0, and 0 in
+ * `covered` when it is given (1 elsewhere).
+ */
+export function vicePicture(c64: C64Session, width = 384, height = 272, topLeftY = 35, covered?: Uint8Array): Uint8Array {
+  const frame = c64.frame();
+  const columnOf = new Map<number, number>();
+  c64.columnX().forEach((x, column) => {
+    if (!columnOf.has(x)) columnOf.set(x, column);
+  });
+  const wrap = c64.x.c64GetXWrap();
+  const picture = new Uint8Array(width * height);
+  for (let y = 0; y < height; y++) {
+    const line = 51 + y - topLeftY;
+    if (line < 0 || line >= frame.height) continue;
+    for (let x = 0; x < width; x++) {
+      const column = columnOf.get((((24 + x - 32) % wrap) + wrap) % wrap);
+      if (column === undefined) continue;
+      picture[y * width + x] = frame.pixels[line * frame.width + column];
+      if (covered) covered[y * width + x] = 1;
+    }
+  }
+  return picture;
+}
+
 /** Runs one entry's program and compares its result */
 async function runTestprogProgram(entry: TestprogEntry, skew: number, options: TestprogRunOptions): Promise<TestprogResult> {
   const id = testprogId(entry);
@@ -194,25 +221,15 @@ async function runTestprogProgram(entry: TestprogEntry, skew: number, options: T
   const reference = await readReference(referenceFile(entry));
   if (typeof reference === "string") return { entry, id, outcome: "noref", detail: reference === "no reference" ? undefined : reference };
 
-  // --- Align: reference (32, topLeftY) is VIC X 24 on raster line 51
-  const frame = c64.frame();
-  const columnOf = new Map<number, number>();
-  c64.columnX().forEach((x, column) => {
-    if (!columnOf.has(x)) columnOf.set(x, column);
-  });
-  const wrap = c64.x.c64GetXWrap();
+  const covered = new Uint8Array(reference.width * reference.height);
+  const ourPicture = vicePicture(c64, reference.width, reference.height, reference.topLeftY, covered);
   let mismatches = 0;
   let first = "";
-  const ourPicture = new Uint8Array(reference.width * reference.height);
   for (let ry = 0; ry < reference.height; ry++) {
-    const line = 51 + ry - reference.topLeftY;
-    if (line < 0 || line >= frame.height) continue;
     for (let rx = 0; rx < reference.width; rx++) {
-      const column = columnOf.get((((24 + rx - 32) % wrap) + wrap) % wrap);
-      if (column === undefined) continue;
-      const ours = frame.pixels[line * frame.width + column];
+      if (!covered[ry * reference.width + rx]) continue;
+      const ours = ourPicture[ry * reference.width + rx];
       const theirs = reference.indices[ry * reference.width + rx];
-      ourPicture[ry * reference.width + rx] = ours;
       if (ours !== theirs) {
         if (!mismatches) first = `(${rx},${ry}): ${ours} != ${theirs}`;
         mismatches++;
