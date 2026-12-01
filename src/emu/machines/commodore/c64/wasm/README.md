@@ -268,12 +268,23 @@ rest of the VIC-II about 12%, the SID about 19% (half of it the analog path), th
 stages when every staged value equals its register's and nothing is armed (checked once a half-cycle: the CPU
 writes between the halves), and a half under the main border with no comparator X in it, no sprite shifting and no
 write to look at, where every pixel is the border colour and the sequencer only steps and loads. `VIC2_FAST=0`
-builds the reference core; `test/c64-hw/vic2-fast-paths.test.ts` runs both on the 6569 and the 8565 (the boot, the
+builds the reference core; `test/c64-hw/fast-paths.test.ts` runs both on the 6569 and the 8565 (the boot, the
 demo effects, a stress program moving every mode bit mid-line with sprites on) and requires identical pixels every
 frame and identical RAM; it was seen to fail on a deliberately broken fast path. The testprog suites are unchanged
-(VIC-II 250, CIA 164 + 24). With them: READY 11.5x without sound, 8.2x with; eight sprites and three filtered
-voices 8.8x / 6.8x (M1's gate: 6.8x). Rendering is now about 30% of the time; the 6510, the SID's digital and
-analog parts, the CIAs and the VIC-II's per-cycle logic share the rest, none above 10%.
+(VIC-II 250, CIA 164 + 24).
+
+**The CIA's fast paths** (`cia6526.c`, `CIA_FAST`): with nothing in the interrupt delay line and no new flag, a
+delay-line cycle only moves its clock, so the catch-up sets it; a stopped timer whose stages hold only the phi2
+source and settled one-shot bits maps them to themselves and moves no counter, so its step is skipped. The same
+differential test covers them (the reference has `CIA_FAST=0`), with a CIA stress program that starts, stops,
+one-shots and force-loads both timers with their interrupts enabled and stores what it reads; it caught a
+deliberately broken idle check at once. The CIA, VIC-II and Lorenz suites are unchanged, the VIC-II's pinned
+failures included.
+
+With both: READY 12.6x without sound, 8.8x with; eight sprites and three filtered voices 9.4x / 7.1x (M1's gate:
+7.1x). Measured by switching parts off in the gate's workload, the SID costs about 31% (its analog path 16%, its
+digital part 15%, the decimator 1%, the POT lines nothing measurable); its exact shortcuts are worth a few percent
+at most. The VIC-II's per-cycle logic and the 6510's tick are lean bookkeeping without a wholesale skip.
 
 
 About 7.4x real time on PAL at the READY prompt (one thread, Node, an Apple-silicon Mac; 2026-12-01: 7.4x with

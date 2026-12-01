@@ -25,7 +25,7 @@ export class C64Session {
   /**
    * @param kernal the KERNAL image (the bundled 901227-03 by default, or a test ROM)
    * @param chip the VIC-II (`c64Init`'s ids, `VIC2_CHIPS`): it sets the timing, the clock and the revision
-   * @param core another build of the core (the VIC-II fast paths' reference, `vic2-fast-paths.test.ts`)
+   * @param core another build of the core (the fast paths' reference, `fast-paths.test.ts`)
    */
   constructor(kernal?: Uint8Array, chip: number = VIC2_CHIPS["6569"], core?: WebAssembly.Module) {
     compiled ??= new WebAssembly.Module(readFileSync(buildC64Wasm().output));

@@ -420,7 +420,7 @@ VIC2_INLINE void vic2ModeStages(Vic2 *v, unsigned g) {
 /*
  * The speed work's fast paths (the C64 core README, "Speed"): each skips work that provably changes nothing, so the
  * pixels and the state are identical either way. VIC2_FAST=0 builds the reference core the differential test
- * (`test/c64-hw/vic2-fast-paths.test.ts`) compares against.
+ * (`test/c64-hw/fast-paths.test.ts`) compares against.
  */
 #ifndef VIC2_FAST
 #define VIC2_FAST 1

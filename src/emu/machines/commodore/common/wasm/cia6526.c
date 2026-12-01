@@ -284,6 +284,21 @@ static inline uint8_t ciaTimerStep(CiaTimer *t) {
   return underflow;
 }
 
+/*
+ * The speed work's fast paths (the C64 core README, "Speed"): each skips a step that provably changes nothing.
+ * CIA_FAST=0 builds the reference the differential test (`test/c64-hw/fast-paths.test.ts`) compares against.
+ */
+#ifndef CIA_FAST
+#define CIA_FAST 1
+#endif
+
+/* A stopped timer at rest: only the phi2 source and settled one-shot bits, so `ciaTimerStep` maps the stages to
+   themselves, moves no counter and cannot load or underflow */
+static inline int ciaTimerIdle(const CiaTimer *t) {
+  const uint16_t rest = (uint16_t)(t->stages & (uint16_t)~CIA_T_PHI2);
+  return rest == 0 || rest == (CIA_T_ONESHOT | CIA_T_ONESHOT0 | CIA_T_ONESHOT1);
+}
+
 /* A control register write (VICE `ciat_set_ctrl`): start, one-shot, force load and the phi2 source */
 static inline void ciaTimerControl(CiaTimer *t, uint8_t v, uint8_t phi2) {
   t->stages &= (uint16_t)~(CIA_T_START | CIA_T_ONESHOT | CIA_T_FLOAD | CIA_T_PHI2);
@@ -461,10 +476,15 @@ static void cia6526TodTick(Cia6526 *c) {
  */
 static inline void cia6526Tick(Cia6526 *c) {
   if (c->sdrActive) ciaSdrCycle(c);
-  ciaIfrCurrent(c);
+  /* --- With nothing in the delay line and no new flag, a delay-line cycle only moves its clock */
+  if (CIA_FAST && !c->delay && !c->newFlags) {
+    if (c->lineClk <= c->clk) c->lineClk = c->clk + 1u;
+  } else {
+    ciaIfrCurrent(c);
+  }
   c->clk++;
-  const uint8_t ta = ciaTimerStep(&c->a);
-  const uint8_t tb = ciaTimerStep(&c->b);
+  const uint8_t ta = CIA_FAST && ciaTimerIdle(&c->a) ? 0 : ciaTimerStep(&c->a);
+  const uint8_t tb = CIA_FAST && ciaTimerIdle(&c->b) ? 0 : ciaTimerStep(&c->b);
   if (ta) {
     cia6526Raise(c, CIA_ICR_TA);
     ciaSdrUnderflow(c);
