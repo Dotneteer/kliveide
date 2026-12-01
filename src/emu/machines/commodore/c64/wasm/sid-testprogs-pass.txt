@@ -113,12 +113,16 @@ SID/osc_topbit/osc_topbit_test_noise_new.prg
 SID/osc_topbit/osc_topbit_test_pulse_new.prg
 SID/osc_topbit/osc_topbit_test_triangle_new.prg
 SID/oscinit/oscinit.prg
+SID/oscinit/noiseinit.prg
+SID/oscinit/allinit.prg
 SID/resid-test/envdelay.prg
 SID/resid-test/envrate.prg
 SID/resid-test/envsustain.prg
 SID/resid-test/envtime.prg
 SID/resid-test/noisetest.prg
+SID/resid-test/oscsample0-6581.prg
 SID/resid-test/oscsample0-8580.prg
+SID/resid-test/oscsample1-6581.prg
 SID/resid-test/oscsample1-8580.prg
 SID/ringmod/ringmodtest.prg
 SID/waveforms/waveforms-10-6581.prg

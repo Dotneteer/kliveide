@@ -174,9 +174,10 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   the pipeline lengths `sidTiming` holds (found by a search over the testprogs' SID/env_test, hardware-checked
   tables; `c64SetSidTiming` sets them for measurements) every envelope testprog passes. The
   oscillators (24-bit, TEST holds them at 0), hard sync after all three, the noise shift register (bit 19
-  rising starts a shift that completes 2 cycles later on the 6581, 1 on the 8580; TEST holds it in phase 1, its
-  bits drifting to $7FFFFF after $8000 / $950000 cycles (X8, provisional), and its fall completes the shift
-  with bit 0 = NOT bit 17), the waveforms (triangle folding by TriXOR = !SAW & ((!sourceMSB & RING) ^ MSB),
+  rising starts a shift that completes 2 cycles later on the 6581, 1 on the 8580; it powers up as $7FFFFE, so
+  noise reads $FE right after power-on (SID/oscinit); TEST holds it in phase 1, its bits drifting to $7FFFFF
+  after $10000 / $950000 cycles (X8: bounds, not measurements; oscsample's hardware references keep the register
+  through its $8000-$C000-cycle TEST), and its fall completes the shift with bit 0 = NOT bit 17), the waveforms (triangle folding by TriXOR = !SAW & ((!sourceMSB & RING) ^ MSB),
   the testprogs' SID/ringmod readme; the pulse comparator a cycle late on the 6581, at once on the 8580),
   **combined waveforms as a logical AND** with noise writeback from it (the author's decision: the real
   pull-down model is analog stage A's), the floating DAC of waveform 0, and the envelopes: the 15-bit rate
@@ -242,11 +243,12 @@ after the review, `PIN=1` on the runner rewrites the list (and a new pass goes t
 
 | `SID/`, 2026-12-01 | entries | pass | fail | skipped (analyzer, interactive, images) |
 |---|---|---|---|---|
-| Klive | 191 | 130 (`sid-testprogs-pass.txt`) | 37 (pinned, `sid-testprogs-known.txt`) | 24 |
+| Klive | 191 | 134 (`sid-testprogs-pass.txt`) | 33 (pinned, `sid-testprogs-known.txt`) | 24 |
 | x64sc r45942 (reSID) | 191 | 147 | 22 | |
 
-The SID's open groups where x64sc passes: combined waveforms and their writeback (wb_testsuite 8, osc_topbit 3:
-stage A's model), noiseinit/allinit, oscsample on the 6581, wf12nsr, detect-1-old.
+The 13 entries x64sc passes and Klive fails all need real combined waveforms (stage A's model; the AND stands in
+until then): wb_testsuite 8, osc_topbit 3, wf12nsr (noise+pulse settling at 252), detect-1-old (saw+tri, near 0
+on the 6581).
 
 | Lorenz-2.15 (`general/Lorenz-2.15/src/`), 2026-12-01 | entries | pass | fail |
 |---|---|---|---|

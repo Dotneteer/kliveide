@@ -51,10 +51,12 @@ static const uint16_t sidRatePeriods[16] = {8, 31, 62, 94, 148, 219, 266, 312, 3
 #define SID_FLOATING_TTL_8580 0x4F0000u
 #endif
 
-/* Cycles of TEST after which the shift register's floating bits have drifted to 1: $7FFFFF (SID §1.5, X8;
-   provisional, to be measured on x64sc) */
+/* Cycles of TEST after which the shift register's floating bits have drifted to 1: $7FFFFF (SID §1.5, X8).
+   Provisional bounds, not measurements: the testprogs' SID/resid-test oscsample holds TEST $8000-$C000 cycles
+   and its references (a real 6581 and a real 8580, identical) show the register kept, against the test's own
+   comment ("$2000-$4000 cycles"); so at least that, $10000 taken. The 8580's longer (its references the same) */
 #ifndef SID_LFSR_RESET_6581
-#define SID_LFSR_RESET_6581 0x8000u
+#define SID_LFSR_RESET_6581 0x10000u
 #endif
 #ifndef SID_LFSR_RESET_8580
 #define SID_LFSR_RESET_8580 0x950000u
@@ -131,7 +133,9 @@ static void sidVoicePowerOn(SidVoice *v) {
   v->sustainRelease = 0;
   v->accumulator = 0x555555u;
   v->msbRising = 0;
-  v->shiftRegister = 0x7FFFFFu;
+  /* --- The shift register powers up with every bit but bit 0 set: noise reads $FE on OSC3 right after power-on
+     (the testprogs' SID/oscinit noiseinit and allinit) */
+  v->shiftRegister = 0x7FFFFEu;
   v->shiftPipeline = 0;
   v->shiftResetTtl = 0;
   v->bit19 = (uint8_t)((v->accumulator >> 19) & 1u);

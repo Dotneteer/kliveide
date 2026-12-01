@@ -32,9 +32,5 @@ SID/wb_testsuite/noise_writeback_check_E_to_8_new.prg	fail: exit $ff
 SID/osc_topbit/osc_topbit_test_noise_old.prg	fail: exit $ff
 SID/osc_topbit/osc_topbit_test_pulse_old.prg	fail: exit $ff
 SID/osc_topbit/osc_topbit_test_triangle_old.prg	fail: exit $ff
-SID/oscinit/noiseinit.prg	fail: exit $ff
-SID/oscinit/allinit.prg	fail: exit $ff
-SID/resid-test/oscsample0-6581.prg	fail: exit $ff
-SID/resid-test/oscsample1-6581.prg	fail: exit $ff
 SID/wf12nsr/wf12nsr.prg	fail: exit $ff
 SID/wf12nsr/wf12nsr-8580.prg	fail: exit $ff
