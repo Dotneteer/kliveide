@@ -50,10 +50,14 @@ const TOLERANCE = {
     6581: {
       /* the lowest cutoff's level against the input level: x64sc's grows 4.3x from one voice to three, Klive's 2.2x */
       "tri1-lp16": 0.5,
-      "tri3-lp16": 0.35,
+      "tri3-lp16": 0.45,
       "tri3-lp48": 0.3,
       /* the highest resonance at three voices */
-      "tri3-lp48-res15": 0.3
+      "tri3-lp48-res15": 0.3,
+      /* after the listening refit (the "middle" weighting, 2026-12-01; measured +12.7%, +12.6%, +16.3%) */
+      "tri1-lp160": 0.23,
+      "pulse-lp48-sus7": 0.23,
+      "pulse-lp48-sus11": 0.27
     },
     /* the 8580's band-pass and high-pass are low in stage A's linear filter (-13%, -20%): to look at later */
     8580: { "tri3-bp48": 0.25, "tri3-hp48": 0.25 }
@@ -122,7 +126,7 @@ const F_PULSE = (3747 * 985249) / 2 ** 24;
 const CASES: Case[] = [
   { name: "tone", body: TONE, frames: 100, check: "tone" },
   { name: "triangle", body: TRIANGLE, frames: 100, check: "level" },
-  ...[16, 48, 96, 160, 224].map((fc) => ({ name: `lowpass-fc${fc}`, body: LOWPASS(fc), frames: 60, check: "brightness" as const })),
+  ...[16, 48, 96, 160, 224].map((fc) => ({ name: `lowpass-fc${fc}`, body: LOWPASS(fc), frames: 60, check: "brightness" as const, f0: F_PULSE })),
   { name: "digi", body: DIGI, frames: 0, check: "level" },
   // --- Stage B (B1): the input level, resonance, modes, the cutoff's shift with level
   ...[1, 2, 3].map((v) => ({ name: `tri${v}-lp48`, body: TRI(v, 0, 0x10, 48), frames: 100, check: "report" as const, stage: "B" as const, f0: F_TRI })),
@@ -275,8 +279,15 @@ function runX64sc(prgFile: string, chip: Chip, stem: string): number[] {
       let verdict = "";
       if (c.check === "brightness") {
         const off = r.klive.centroid / r.x64sc.centroid - 1;
-        const ok = Math.abs(off) <= TOLERANCE.brightness[chip];
-        verdict = `brightness ${(100 * off).toFixed(1)}% (<= ${100 * TOLERANCE.brightness[chip]}%) ${ok ? "ok" : "FAIL"}`;
+        let ok = Math.abs(off) <= TOLERANCE.brightness[chip];
+        verdict = `brightness ${(100 * off).toFixed(1)}% (<= ${100 * TOLERANCE.brightness[chip]}%)`;
+        /* --- The 6581's pulses: their 2nd harmonic too (the listening refit removed an extra one at high cutoffs) */
+        if (chip === 6581 && r.klive.h2 !== undefined && r.x64sc.h2 !== undefined) {
+          const h2 = Math.max(-60, r.klive.h2) - Math.max(-60, r.x64sc.h2);
+          ok &&= Math.abs(h2) <= TOLERANCE.h2Db;
+          verdict += `, H2 ${h2.toFixed(1)} dB (<= ${TOLERANCE.h2Db})`;
+        }
+        verdict += ok ? " ok" : " FAIL";
         if (!ok) failures++;
       } else if (c.check === "level") {
         // --- (The 8580's digi too, since its voices got their DC for VICE parity, 2026-12-01)

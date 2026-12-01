@@ -65,21 +65,23 @@ static float sidFilterBias = 0.0f; /* the 6581 curve's midpoint shift, -1..1 (a 
 static uint8_t sidFilterAccurate = 1;
 
 /* --- The 6581's non-linear filter (stage B2), fitted by `dev/scripts/sid/filter6581-fit.ts` to x64sc's measurements of
-   18 cases at SID_ANALOG_STEP 2, half rate (2026-12-01; B2 error 484 -> 82.7, B3 -> 63.9 at full rate, refitted for
-   half rate -> 63.8:
-   levels within 2 dB but two (FC hi 16: +3.1 / -2.8 dB), H2 rising with level as x64sc's, brightness within 1.6 dB) */
-#define SID_NL_MID 0.4042f    /* the cutoff curve's midpoint, as a fraction of FC's range (bias moves it) */
-#define SID_NL_SLOPE 3.5639f  /* its steepness */
-#define SID_NL_TOP 7956.8f   /* its top in Hz */
-#define SID_NL_A -0.0971f      /* the VCRs' square-law term at a 1 kHz cutoff */
-#define SID_NL_P -1.0372f         /* its growth towards low cutoffs */
-#define SID_NL_S 5.6755f      /* the stages' saturation level */
-#define SID_NL_V0 1.0314f     /* the stages' operating point */
-#define SID_NL_D0 1.4470f    /* the damping at RES 0 */
-#define SID_NL_D1 30.9484f    /* the resonance network: the damping is D0 / (1 + D1 RES / 15) */
-#define SID_NL_G 0.8059f      /* the filter's output gain */
-#define SID_NL_GB 1.7476f        /* the band-pass path's gain in the mixer */
-#define SID_NL_GH 1.4138f        /* the high-pass path's */
+   18 cases at SID_ANALOG_STEP 2, half rate (2026-12-01; B2 error 484 -> 82.7, B3 -> 63.9 at full rate, 63.8 refitted
+   for half rate). Then refitted after the author's listening (the "middle" weighting: H2 / 1.6 dB, H3 / 2.5 dB, the
+   resonance levels twice; FIT_H2_SCALE=1.6 FIT_H3_SCALE=2.5 FIT_RES_WEIGHT=2): the pulses' extra 2nd harmonic at
+   high cutoffs gone (x64sc has none), the low-passed triangles' octave closer, chosen over a stronger weighting
+   that dulled the low-cutoff pulses */
+#define SID_NL_MID 0.3747f    /* the cutoff curve's midpoint, as a fraction of FC's range (bias moves it) */
+#define SID_NL_SLOPE 4.0875f  /* its steepness */
+#define SID_NL_TOP 7943.9f   /* its top in Hz */
+#define SID_NL_A 0.0002f      /* the VCRs' square-law term at a 1 kHz cutoff */
+#define SID_NL_P -1.5000f         /* its growth towards low cutoffs */
+#define SID_NL_S 5.2524f      /* the stages' saturation level */
+#define SID_NL_V0 0.9896f     /* the stages' operating point */
+#define SID_NL_D0 1.4672f    /* the damping at RES 0 */
+#define SID_NL_D1 100.0000f    /* the resonance network: the damping is D0 / (1 + D1 RES / 15) */
+#define SID_NL_G 0.8242f      /* the filter's output gain */
+#define SID_NL_GB 1.7102f        /* the band-pass path's gain in the mixer */
+#define SID_NL_GH 1.3697f        /* the high-pass path's */
 static uint32_t sidAnalogClockHz = 985249u;
 
 /*

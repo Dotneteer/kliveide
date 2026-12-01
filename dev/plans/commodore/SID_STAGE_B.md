@@ -111,6 +111,19 @@ brightness measure tuned against an oracle that distorts mistakes its harmonics 
 by its mode outputs' levels (BP/LP, HP/LP) as well. **Not done:** listening by ear on tunes the author owns (§1),
 which is the author's; the in-app check of the menu (B4).
 
+**After stage B: the listening refit (2026-12-01).** The author compared Klive with x64sc by ear on the A/B page
+(`sid-oracle.ts --wav`): the low-passed triangles at FC hi 48 sounded lower in Klive, resonance 8 and 15 quieter,
+the pulse at FC hi 16 more metallic, the other stage A cases slightly different. Measured: x64sc's octave (H2) is
+stronger on those triangles, Klive's pulse at FC hi 16 has a stronger 3rd harmonic, and at FC hi 96-224 Klive's
+pulses carried a 2nd harmonic (-23 to -30 dB) that x64sc's lack (-50 to -66). The oracle now measures the pulses'
+harmonics too, and the fit weights them more (H2 / 1.6 dB, H3 / 2.5 dB, the resonance levels twice; the tool's
+defaults). Of three versions put on the page (current, middle, a stronger weighting that dulled the low-cutoff
+pulses), the author chose the middle one by ear: the extra pulse distortion gone (-50 to -61 dB), the octave closer
+(two voices -20.9 against -16.4 dB, was -23.3), the cutoff still rising with level; the VCR's square-law term
+fitted to about zero (the stages' saturation carries the distortion). The metallic edge at FC hi 16 stays (H3 -6.4
+against -12.5 dB). Four levels moved past 10% and are pinned at measured + 10 points (tri1-lp160 23%, the pulse at
+sustain 7 and 11 23% and 27%, tri3-lp16 45%); the 6581's pulses' H2 is checked within 8 dB.
+
 ## 3. Decisions
 
 Decided by the project author on 2026-12-01: **D-B1 (b), D-B2 (a), D-B3 (a), D-B4 (a)**, each as recommended;

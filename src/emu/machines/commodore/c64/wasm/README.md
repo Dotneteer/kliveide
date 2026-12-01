@@ -235,6 +235,9 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   bias, in Machine › SID Filter (B4; `MC_C64_SID_FILTER`, `MC_C64_SID_FILTER_BIAS`, applied live, kept by a
   power-on). They are host settings in plain statics: the C64 keeps no keyframes yet, and when it does (Phase 7)
   they, the analog state and the decimators go on the volatile list (`dev/ai/wasm-core-debug.md` T9a).
+  After the author's listening (2026-12-01; SID_STAGE_B.md, "the listening refit") the parameters were refitted
+  with the harmonics weighted more: the pulses' extra 2nd harmonic at high cutoffs is gone and the low-passed
+  triangles' octave is closer to x64sc's; the pulse at FC hi 16 keeps a slightly metallic edge.
   `sid-oracle.ts` pins stage B's tolerances too (SID_STAGE_B.md B5; 44 of 44 checks on 2026-12-01). **A lesson:**
   stage A tuned the 6581's cutoff curve by brightness against x64sc, whose distortion adds harmonics, and put the
   cutoff about four times too high; the mode outputs' level ratios (BP/LP, HP/LP at a known frequency) exposed it.

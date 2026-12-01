@@ -61,7 +61,7 @@ type Spec = {
 /* --- The cases, as `sid-oracle.ts` writes them (voices in phase) */
 const SPECS: Spec[] = [
   { name: "tone", wave: "saw", freq: 7493, voices: 1, sustain: 15, filtered: false, res: 0, mode: 0, fcHi: 0, harmonics: false, brightness: false },
-  ...[16, 48, 96, 160, 224].map((fc) => ({ name: `lowpass-fc${fc}`, wave: "pulse" as const, freq: 3747, voices: 1, sustain: 15, filtered: true, res: 8, mode: 0x10, fcHi: fc, harmonics: false, brightness: true })),
+  ...[16, 48, 96, 160, 224].map((fc) => ({ name: `lowpass-fc${fc}`, wave: "pulse" as const, freq: 3747, voices: 1, sustain: 15, filtered: true, res: 8, mode: 0x10, fcHi: fc, harmonics: true, brightness: true })),
   ...[1, 2, 3].map((v) => ({ name: `tri${v}-lp48`, wave: "tri" as const, freq: 7493, voices: v, sustain: 15, filtered: true, res: 0, mode: 0x10, fcHi: 48, harmonics: true, brightness: false })),
   ...[1, 3].map((v) => ({ name: `tri${v}-lp16`, wave: "tri" as const, freq: 7493, voices: v, sustain: 15, filtered: true, res: 0, mode: 0x10, fcHi: 16, harmonics: true, brightness: false })),
   ...[1, 3].map((v) => ({ name: `tri${v}-lp160`, wave: "tri" as const, freq: 7493, voices: v, sustain: 15, filtered: true, res: 0, mode: 0x10, fcHi: 160, harmonics: true, brightness: false })),
@@ -204,7 +204,15 @@ function measure(x: number[], spec: Spec): Measures {
   return result;
 }
 
-/* --- The error: levels and brightness in dB, harmonics in dB / 3 (floored at -60 dB: below it is noise) */
+/* --- The error: levels and brightness in dB, H2 and H3 in dB over their scales (floored at -60 dB: below it is
+   noise), the resonance cases' levels weighted (the author's listening, 2026-12-01: x64sc's stronger octave on the low-passed
+   triangles, its louder resonance, Klive's more metallic pulse at the lowest cutoff) */
+/* The weights (environment: FIT_H2_SCALE, FIT_H3_SCALE, FIT_RES_WEIGHT): a harmonic's dB difference is divided by its
+   scale, the resonance cases' squared level error multiplied by their weight */
+/* (the defaults are the "middle" weighting the author chose by ear on 2026-12-01; the shipped parameters) */
+const H2_SCALE = Number(process.env.FIT_H2_SCALE ?? 1.6);
+const H3_SCALE = Number(process.env.FIT_H3_SCALE ?? 2.5);
+const RES_WEIGHT = Number(process.env.FIT_RES_WEIGHT ?? 2);
 type Target = Record<string, { x64sc: Measures }>;
 function evaluate(p: Params, targets: Target, report = false): number {
   const tone = measure(simulate(SPECS[0], p), SPECS[0]).rms;
@@ -215,7 +223,7 @@ function evaluate(p: Params, targets: Target, report = false): number {
     if (!t) continue;
     const m = measure(simulate(spec, p), spec);
     const level = 20 * Math.log10((m.rms / tone) / (t.rms / toneX));
-    let e = level * level;
+    let e = (spec.res >= 8 && spec.wave === "tri" ? RES_WEIGHT : 1) * level * level;
     let bright = 0, h2 = 0, h3 = 0;
     if (spec.brightness) {
       bright = 20 * Math.log10(m.centroid / t.centroid);
@@ -223,8 +231,8 @@ function evaluate(p: Params, targets: Target, report = false): number {
     }
     if (spec.harmonics) {
       const f = (v?: number) => Math.max(-60, v ?? -60);
-      h2 = (f(m.h2) - f(t.h2)) / 3;
-      h3 = (f(m.h3) - f(t.h3)) / 3;
+      h2 = (f(m.h2) - f(t.h2)) / H2_SCALE;
+      h3 = (f(m.h3) - f(t.h3)) / H3_SCALE;
       e += h2 * h2 + h3 * h3;
     }
     error += e;
