@@ -83,8 +83,9 @@ Klive's own code from the research pack's description of the long board's read c
   cell, spread over one revolution (300 RPM = 3 200 000 cycles of the 16 MHz reference), so a track's cell length comes
   from its own length. Tracks are index-aligned (R7). The images become this in TypeScript (`D64File.ts`: DOS's format,
   per sector SYNC, header, 9-byte gap, SYNC, data block, the tail gaps sharing what the zone's track length leaves) and
-  are uploaded per half-track (`c64DiskTrackPtr`, `c64DiskSetTrackBits`, `c64DiskInsert`, `c64DiskEject`). A D64's
-  error bytes $02-$05, $09 and $0B are written as the defects the DOS reports for them (6g2; `D64File.ts`).
+  are uploaded per half-track (`c64DiskTrackPtr`, `c64DiskSetTrackBits`, `c64DiskInsert`, `c64DiskEject`). P64 and
+  NIB images are read too (`P64File.ts`, `NibFile.ts`, 6g4). A D64's error bytes $02-$05, $09 and $0B are written
+  as the defects the DOS reports for them (6g2; `D64File.ts`).
 - **The read logic,** per reference cycle: the 2.5 us filter; AGC noise after 18 us without a reversal, then a noise
   reversal every 2 us + 0..22 us (Klive's own constants and xorshift32 with Klive's seed, the author's decision; the
   generator is drawn only at a noise reversal, so a run is reproducible); a reversal loads UE7 with the density and

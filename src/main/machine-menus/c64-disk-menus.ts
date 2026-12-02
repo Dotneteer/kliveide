@@ -116,13 +116,13 @@ async function putDisk(file: string, contents: Uint8Array): Promise<void> {
   await getEmuApi().setDiskFile(0, file, contents);
 }
 
-/** Asks for a D64 or G64 and puts it into drive 8 */
+/** Asks for a D64, G64, P64 or NIB and puts it into drive 8 */
 export async function insertC64DiskFile(window: BrowserWindow): Promise<void> {
   const result = await dialog.showOpenDialog(window, {
     title: t("messages.disk.select"),
     defaultPath: defaultFolder(),
     filters: [
-      { name: t("common.filter.cbmDisks"), extensions: ["d64", "g64"] },
+      { name: t("common.filter.cbmDisks"), extensions: ["d64", "g64", "p64", "nib"] },
       { name: t("common.filter.allFiles"), extensions: ["*"] }
     ],
     properties: ["openFile"]

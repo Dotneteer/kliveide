@@ -45,6 +45,11 @@ export function trackBytes(track: number): number {
   return TRACK_BYTES_BY_ZONE[speedZone(track)];
 }
 
+/** A track's length in bytes at 300 RPM in a speed zone (0-3) */
+export function zoneTrackBytes(zone: number): number {
+  return TRACK_BYTES_BY_ZONE[zone];
+}
+
 /** The 1541's half-tracks (track 1 to 42.5) */
 export const HALF_TRACKS = 84;
 

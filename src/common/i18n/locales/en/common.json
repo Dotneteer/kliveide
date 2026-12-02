@@ -234,7 +234,7 @@
   },
   "common.filter.cbmDisks": "Commodore Disk Images",
   "@common.filter.cbmDisks": {
-    "context": "File type filter in the Insert Disk dialog of the Commodore 64: its 1541 floppy disk images (.d64, .g64). Keep Commodore (the computer maker's name)."
+    "context": "File type filter in the Insert Disk dialog of the Commodore 64: its 1541 floppy disk images (.d64, .g64, .p64, .nib). Keep Commodore (the computer maker's name)."
   },
   "common.filter.d64Disks": "D64 Disk Images",
   "@common.filter.d64Disks": {

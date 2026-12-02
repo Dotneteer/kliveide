@@ -1,3 +1,6 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { CbmDisks, readCbmDisk } from "../../src/emu/machines/commodore/CbmDisks";
@@ -7,10 +10,14 @@ import {
   gcrToD64,
   sectorOffset,
   sectorsOnTrack,
+  speedZone,
   trackBytes
 } from "../../src/emu/machines/commodore/D64File";
 import { g64AsD64, g64ToGcr, gcrToG64, isG64 } from "../../src/emu/machines/commodore/G64File";
+import { findRevolution, isNib, nibToGcr } from "../../src/emu/machines/commodore/NibFile";
+import { isP64, p64ToGcr } from "../../src/emu/machines/commodore/P64File";
 import { createC64Session, type C64Session } from "../harness/c64";
+import { VICE_TESTPROGS } from "../harness/c64/viceTestprogs";
 import { fileNames, testDisk } from "./test-disk";
 
 /*
@@ -86,10 +93,67 @@ describe("G64 images", () => {
   });
 
   it("refuse what is neither a D64 nor a G64", () => {
-    expect(readCbmDisk(new Uint8Array(1000))).toMatch(/Not a D64 or G64/);
+    expect(readCbmDisk(new Uint8Array(1000))).toMatch(/Not a D64, G64, P64 or NIB/);
     const bad = gcrToG64(blankDisk());
     bad[8] = 1;
     expect(readCbmDisk(bad)).toMatch(/version/);
+  });
+});
+
+describe("P64 and NIB images (step 6g4)", () => {
+  const rpmFolder = join(VICE_TESTPROGS, "drive", "rpm");
+
+  it.skipIf(!existsSync(join(rpmFolder, "rpm.p64")))("read VICE's rpm.p64 as the sectors of its rpm.d64", () => {
+    const p64 = new Uint8Array(readFileSync(join(rpmFolder, "rpm.p64")));
+    expect(isP64(p64)).toBe(true);
+    const disk = p64ToGcr(p64);
+    expect(disk.tracks).toBe(35);
+    expect(disk.halfTracks[0]!.bits).toBe(7692 * 8);
+    expect(disk.halfTracks[68]!.bits).toBe(6250 * 8);
+    const d64 = new Uint8Array(readFileSync(join(rpmFolder, "rpm.d64")));
+    expect(gcrToD64(disk)).toEqual({ image: d64, errors: [] });
+    const read = readCbmDisk(p64);
+    expect(typeof read !== "string" && read.source.kind).toBe("p64");
+  });
+
+  it("refuse a P64 whose checksum is wrong", () => {
+    const image = new Uint8Array(40);
+    image.set([..."P64-1541"].map((c) => c.charCodeAt(0)));
+    image[16] = 16; // --- 16 bytes of chunks, CRC 0
+    image[24] = 1;
+    expect(readCbmDisk(image)).toMatch(/checksum/);
+  });
+
+  /** The test disk as nibtools would read it: per track 8192 bytes from an arbitrary angle, more than a revolution */
+  function nibOf(d64: Uint8Array, wholeTracks = false): Uint8Array {
+    const disk = d64ToGcr(d64);
+    const image = new Uint8Array(256 + 35 * 8192);
+    image.set([..."MNIB-1541-RAW"].map((c) => c.charCodeAt(0)));
+    image[13] = 3;
+    for (let track = 1; track <= 35; track++) {
+      const { bytes } = disk.halfTracks[(track - 1) * 2]!;
+      image[0x10 + (track - 1) * 2] = wholeTracks ? track : track * 2;
+      image[0x11 + (track - 1) * 2] = speedZone(track);
+      const from = (track * 997) % bytes.length;
+      for (let i = 0; i < 8192; i++) image[256 + (track - 1) * 8192 + i] = bytes[(from + i) % bytes.length];
+    }
+    return image;
+  }
+
+  it("read a NIB's raw reads back to one revolution each", () => {
+    const nib = nibOf(testDisk());
+    expect(isNib(nib)).toBe(true);
+    const disk = nibToGcr(nib);
+    expect(disk.tracks).toBe(35);
+    for (let track = 1; track <= 35; track++) expect(disk.halfTracks[(track - 1) * 2]!.bits).toBe(trackBytes(track) * 8);
+    expect(gcrToD64(disk)).toEqual({ image: testDisk(), errors: [] });
+    expect(gcrToD64(nibToGcr(nibOf(testDisk(), true)))).toEqual({ image: testDisk(), errors: [] });
+  });
+
+  it("find a revolution that is not the nominal length", () => {
+    const revolution = Uint8Array.from({ length: 7500 }, (_, i) => (i % 400 < 5 ? 0xff : (i * 31 + (i >> 7)) & 0xfe));
+    const read = Uint8Array.from({ length: 8192 }, (_, i) => revolution[(i + 123) % 7500]);
+    expect(findRevolution(read, 7692).length).toBe(7500);
   });
 });
 

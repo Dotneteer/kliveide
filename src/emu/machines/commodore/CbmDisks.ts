@@ -1,5 +1,7 @@
 import { D64_SECTOR_OK, d64Geometry, d64ToGcr, gcrToD64, HALF_TRACKS, sectorOffset, sectorsOnTrack, type GcrDisk } from "./D64File";
 import { g64ToGcr, gcrToG64, isG64 } from "./G64File";
+import { isNib, nibToGcr } from "./NibFile";
+import { isP64, p64ToGcr } from "./P64File";
 
 /*
  * Drive 8 between the media store and the core (`dev/plans/commodore/DRIVE_1541.md` §6, step 6f), as `SamDisks` is
@@ -7,10 +9,12 @@ import { g64ToGcr, gcrToG64, isG64 } from "./G64File";
  * without flux). The tracks are uploaded to the core (`gcr-disk.c`).
  *
  * A change the user makes while the machine runs plays the write-protect sensor's sequence (`c64DiskChange`), so the
- * DOS notices the swap; a disk put in before the machine has run (a project's disk) is there at once.
+ * DOS notices the swap; a disk put in before the machine has run (a project's disk) is there at once. A disk is a
+ * D64, a G64, a P64 or a NIB.
  *
  * Write-back: when the drive's motor stops (the DOS has finished a job) or the machine pauses or stops, the written
- * disk is published as its whole new image; a G64 source always as a G64. A D64 source (step 6g2): the tracks the
+ * disk is published as its whole new image; a G64 source always as a G64, and so are the read-only P64 and NIB (step
+ * 6g4; the main process holds it and offers to save it as a G64). A D64 source (step 6g2): the tracks the
  * drive has not written since the disk went in keep the file's sectors and error bytes as they were; the written ones
  * are decoded, each sector's error byte the code its defect maps to ($01 when it reads). It stays a
  * D64 when every sector reads, or when the file has error bytes and every defect has a code; else it becomes a G64
@@ -37,14 +41,16 @@ export type CbmDiskExports = {
 /** What a disk's file can hold when it is written back */
 type DiskSource =
   | { kind: "d64"; tracks: number; sectors: Uint8Array; errorBytes?: Uint8Array }
-  | { kind: "g64" };
+  | { kind: "g64" | "p64" | "nib" };
 
 /** Reads a disk image's bytes as GCR tracks; a string says why it cannot go in the drive */
 export function readCbmDisk(contents: Uint8Array): { disk: GcrDisk; source: DiskSource } | string {
   try {
     if (isG64(contents)) return { disk: g64ToGcr(contents), source: { kind: "g64" } };
+    if (isP64(contents)) return { disk: p64ToGcr(contents), source: { kind: "p64" } };
+    if (isNib(contents)) return { disk: nibToGcr(contents), source: { kind: "nib" } };
     const geometry = d64Geometry(contents.length);
-    if (!geometry) return `Not a D64 or G64 disk image (${contents.length} bytes)`;
+    if (!geometry) return `Not a D64, G64, P64 or NIB disk image (${contents.length} bytes)`;
     return {
       disk: d64ToGcr(contents),
       source: {

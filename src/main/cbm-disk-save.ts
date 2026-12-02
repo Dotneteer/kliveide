@@ -18,16 +18,19 @@ import { logEmuEvent } from "@main/registeredMachines";
  * disk, which goes in as a G64, once the DOS has formatted it). Otherwise the `.d64` file is left as it was: the G64
  * is held here, and the user is asked to save it as a G64 or discard it before the disk leaves the drive
  * (`settleCbmDisk`). A later D64 of the same disk (the DOS finished what it was writing) replaces the held image and
- * is written.
+ * is written. A `.p64` or `.nib` file (step 6g4) is only read: a written disk is always held and offered as a G64.
  */
 
 /** The G64 images a `.d64` file could not take, by the file's path */
 const heldImages = new Map<string, Uint8Array>();
 
-/** Whether the file name is a Commodore disk image Klive writes back */
+/** The disk files Klive reads but does not write */
+const READ_ONLY = [".p64", ".nib"];
+
+/** Whether the file name is a Commodore disk image Klive writes back (or holds, for a read-only format) */
 export function isCbmDiskFile(file: string): boolean {
   const extension = path.extname(file).toLowerCase();
-  return extension === ".d64" || extension === ".g64";
+  return extension === ".d64" || extension === ".g64" || READ_ONLY.includes(extension);
 }
 
 /** Writes beside the file and renames over it, so a failed write leaves the old disk intact */
@@ -39,6 +42,10 @@ function writeImage(file: string, image: Uint8Array): void {
 
 /** The disk's new image into its file, or held when a `.d64` file cannot take it */
 export function saveCbmDiskImage(file: string, image: Uint8Array): "saved" | "held" {
+  if (READ_ONLY.includes(path.extname(file).toLowerCase())) {
+    heldImages.set(file, image);
+    return "held";
+  }
   if (path.extname(file).toLowerCase() === ".d64" && isG64(image)) {
     const d64 = g64AsD64(image);
     if (!d64) {
@@ -73,13 +80,22 @@ export async function settleCbmDisk(window: BrowserWindow | undefined): Promise<
   }
   const held = heldImages.get(file);
   if (!held) return true;
+  const extension = path.extname(file).toLowerCase();
+  const readOnly = READ_ONLY.includes(extension) ? extension.slice(1) : undefined;
   const options = {
     type: "warning" as const,
     buttons: [t("messages.cbmDisk.saveAsG64"), t("messages.cbmDisk.discard"), t("common.button.cancel")],
     defaultId: 0,
     cancelId: 2,
-    title: t("messages.cbmDisk.notD64Title"),
-    message: t("messages.cbmDisk.notD64Message", { file: path.basename(file) })
+    ...(readOnly
+      ? {
+          title: t("messages.cbmDisk.readOnlyTitle"),
+          message: t("messages.cbmDisk.readOnlyMessage", { file: path.basename(file), format: readOnly.toUpperCase() })
+        }
+      : {
+          title: t("messages.cbmDisk.notD64Title"),
+          message: t("messages.cbmDisk.notD64Message", { file: path.basename(file) })
+        })
   };
   const { response } = window ? await dialog.showMessageBox(window, options) : await dialog.showMessageBox(options);
   if (response === 2) return false;
@@ -90,7 +106,7 @@ export async function settleCbmDisk(window: BrowserWindow | undefined): Promise<
   }
   const saveOptions = {
     title: t("messages.cbmDisk.saveAsG64Title"),
-    defaultPath: file.replace(/\.d64$/i, ".g64"),
+    defaultPath: file.replace(/\.(d64|p64|nib)$/i, ".g64"),
     filters: [{ name: t("common.filter.g64Disks"), extensions: ["g64"] }]
   };
   const result = window ? await dialog.showSaveDialog(window, saveOptions) : await dialog.showSaveDialog(saveOptions);

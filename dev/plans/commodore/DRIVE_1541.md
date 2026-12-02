@@ -138,7 +138,7 @@ C128.md §6.
 | **6g1** ✅ | The bus, the VIAs and the memory map: the drive sees the host's lines a drive cycle late (D-6g1); the VIA timer facts the real-drive references settle (R6); no RAM mirror (R5); the runner mounts G64s and names G64/P64 entries apart; `test/drive-hw/iec-transfer.test.ts` (Klive's own two-bit loader), VIA and open-bus tests. `drive/`: 47 of 55 pass (13 before), `inertia` fails (as on x64sc), 6 skipped | `drive/` pass list |
 | **6g2** ✅ | D64 error bytes applied to the flux (DRIVE §11 D10): the six codes x64sc reproduces written as their defects, the decoder naming them, the write-back keeping a D64's error bytes (D-6g2); `test/drive-hw/drive1541-errors.test.ts` (the DOS reports what x64sc reports), round-trip and write-back tests in `cbm-disks.test.ts`. `drive/` unchanged (`scanner*e` passed since 6g1) | A test of error-coded sectors |
 | **6g3** ✅ | The motor (R4) settled without a model (D-6g3): 300 RPM, no ramp, no wobble; `rpm` passes, `inertia` pinned as on x64sc | Pass list holds |
-| 6g4 | P64 and NIB/NBZ readers (the three P64 entries) | Pass list grows |
+| **6g4** ✅ | P64 and NIB readers, read only (D-6g4): `P64File.ts` (the zlib reference ported), `NibFile.ts` (Klive's own); the Insert dialog takes `.p64`/`.nib`, a written disk is held and offered as a G64; the three P64 entries pass (`drive/`: 50 of 55). NBZ deferred | Pass list grows |
 | 6g5 | The `drive8` debugger (its own design proposal first, CPU_NEUTRAL_DEBUGGING.md §4) | Checked in the app |
 | 6g6 | Fast loaders (Bitfire, Spindle, Krill: downloads need the author's permission) | Loader tests |
 
@@ -204,6 +204,21 @@ C128.md §6.
   half a millisecond: real drives report OK, emulators EMU) stays in `drive-testprogs-known.txt`, as x64sc fails it.
   A stepper model that passes it would need timing nobody has published; it waits for a real reason (a loader or a
   protection that needs it).
+
+### 6g4 as built (2026-12-02)
+- **D-6g4 (the author's decisions):** P64 is read with a TypeScript port of the reading parts of the P64 reference
+  implementation (zlib licence; VICE's `src/lib/p64/p64.c`; THIRD_PARTY_NOTICES.md), NIB with Klive's own reader;
+  both are read only, never written; NBZ waits for a sample image (getting one is a download).
+- **P64 to the track model:** each half-track's pulses become a bit stream with the reference's own conversion
+  (`P64PulseStreamConvertToGCR`: the bit clock taken from each reversal, 1.25 us headroom); the bit length is the
+  speed zone whose cell length the intervals fit best (Klive's rule). VICE's `rpm.p64` reads back to the sectors of
+  `rpm.d64` exactly, and `drive/rpm` 1-3 pass from it. The image's write-protect flag is not used.
+- **NIB:** "MNIB-1541-RAW", a (half-track, density) table from $10, 8192 bytes a track. One revolution is kept: the
+  period (within 10% of the density's nominal length) at which the read repeats best, started two bytes before the
+  first SYNC so the splice falls in a gap. Checked only on NIBs the test builds from Klive's own tracks: no real NIB
+  has been read yet.
+- **Write-back:** a `.p64` or `.nib` file is never written; what the drive wrote is held and the user is asked to
+  save it as a G64 or discard it (`messages.cbmDisk.readOnly*`), as for a `.d64` that cannot hold it.
 
 ## 9. Open questions (one constant each)
 | # | Question | Default | Research |

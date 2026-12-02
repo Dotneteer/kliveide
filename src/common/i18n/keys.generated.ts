@@ -3475,6 +3475,8 @@ export type MessageKey =
   | "messages.cbmDisk.newBlankTitle"
   | "messages.cbmDisk.notD64Message"
   | "messages.cbmDisk.notD64Title"
+  | "messages.cbmDisk.readOnlyMessage"
+  | "messages.cbmDisk.readOnlyTitle"
   | "messages.cbmDisk.saveAsG64"
   | "messages.cbmDisk.saveAsG64Title"
   | "messages.cli.alreadyInstalled"

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 
 import { g64ToGcr } from "../../../src/emu/machines/commodore/G64File";
+import { p64ToGcr } from "../../../src/emu/machines/commodore/P64File";
 import { type C64Session, createC64Session, VIC2_CHIPS } from "./session";
 
 /*
@@ -104,7 +105,7 @@ export function referenceFile(entry: TestprogEntry): string {
 function unsupported(entry: TestprogEntry): string | undefined {
   if (entry.type !== "exitcode" && entry.type !== "screenshot") return entry.type;
   if (!entry.program) return "no program (a mounted image)";
-  const missing = entry.options.find(o => /^(mount(?!d64:|g64:)|reu|geo|plus|dqbb|ramcart|isepic|vdc)/.test(o));
+  const missing = entry.options.find(o => /^(mount(?!d64:|g64:|p64:)|reu|geo|plus|dqbb|ramcart|isepic|vdc)/.test(o));
   return missing ? `option ${missing}` : undefined;
 }
 
@@ -210,12 +211,13 @@ async function runTestprogProgram(entry: TestprogEntry, skew: number, options: T
     if (!existsSync(imageFile)) return { entry, id, outcome: "skip", detail: "disk image missing" };
     c64.mountD64(readFileSync(imageFile));
   }
-  // --- `mountg64:<image>` (step 6g)
-  const g64 = entry.options.find(o => o.startsWith("mountg64:"));
-  if (g64) {
-    const imageFile = join(VICE_TESTPROGS, entry.folder, g64.slice("mountg64:".length));
+  // --- `mountg64:<image>` (step 6g1), `mountp64:<image>` (6g4)
+  const gcr = entry.options.find(o => o.startsWith("mountg64:") || o.startsWith("mountp64:"));
+  if (gcr) {
+    const imageFile = join(VICE_TESTPROGS, entry.folder, gcr.slice("mountg64:".length));
     if (!existsSync(imageFile)) return { entry, id, outcome: "skip", detail: "disk image missing" };
-    c64.mountDisk(g64ToGcr(readFileSync(imageFile)));
+    const image = readFileSync(imageFile);
+    c64.mountDisk(gcr.startsWith("mountg64:") ? g64ToGcr(image) : p64ToGcr(image));
   }
   c64.bootToBasic({ maxFrames: 400 });
   if (skew) c64.runCycles(skew); // --- a rerun starts later: another power-line phase

@@ -12,10 +12,13 @@ drive/iecdelay/iec-bus-delay-auto.prg
 drive/interrupts/timera.prg
 drive/rpm/rpm1.prg [vicii-pal]
 drive/rpm/rpm1.prg [mountg64:rpm.g64 vicii-pal]
+drive/rpm/rpm1.prg [mountp64:rpm.p64 vicii-pal]
 drive/rpm/rpm2.prg [vicii-pal]
 drive/rpm/rpm2.prg [mountg64:rpm.g64 vicii-pal]
+drive/rpm/rpm2.prg [mountp64:rpm.p64 vicii-pal]
 drive/rpm/rpm3.prg [vicii-pal]
 drive/rpm/rpm3.prg [mountg64:rpm.g64 vicii-pal]
+drive/rpm/rpm3.prg [mountp64:rpm.p64 vicii-pal]
 drive/scanner/scanner35.prg
 drive/scanner/scanner35e.prg
 drive/scanner/scanner40.prg
