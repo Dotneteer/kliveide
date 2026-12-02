@@ -240,7 +240,10 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   triangles' octave is closer to x64sc's; the pulse at FC hi 16 keeps a slightly metallic edge. Then the summer's
   and the mixer's input loading (reSID's facts: their gain falls with the inputs connected, silent unrouted voices
   included), one fitted parameter each: resonance 15 and three voices within 8% of x64sc, 3OFF leaving 0.78 of a
-  digi (x64sc 0.745).
+  digi (x64sc 0.745). **The 8580's filter** (VICE parity, 2026-12-01) stays linear with its own constants: reSID's
+  resonance mapping from the die, 1/Q = 2^((4 - RES) / 8), and a cutoff line (57 Hz + 9.9 Hz a step) and output paths
+  (LP 1.03, BP 1.14, HP 1.17) fitted to x64sc by `dev/scripts/sid/filter8580-fit.ts`: every 8580 case within 10%
+  (band-pass -0.7%, high-pass -6.8%, from -13% and -20%). The 6581's Linear setting keeps stage A's filter.
   `sid-oracle.ts` pins stage B's tolerances too (SID_STAGE_B.md B5; 44 of 44 checks on 2026-12-01). **A lesson:**
   stage A tuned the 6581's cutoff curve by brightness against x64sc, whose distortion adds harmonics, and put the
   cutoff about four times too high; the mode outputs' level ratios (BP/LP, HP/LP at a known frequency) exposed it.

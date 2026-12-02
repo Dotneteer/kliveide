@@ -132,6 +132,8 @@ with the middle weights (error 127 -> 93.7). Against x64sc: resonance 15 -19% ->
 -22% -> -8%, the lowest cutoff +41% / -35% -> +28% / -27%, the pulse at sustain 7 and 11 within 4%; worse: three
 triangles at FC hi 160 +21% (was +1%), resonance 8 +11% (was -7%). 3OFF leaves 0.78 of a digi (x64sc 0.745; a new
 oracle case, digi-3off): voice 3 takes its mixer input along. The 8580's mixer shows no loading in x64sc (two thirds).
+The 8580's linear filter then got its own constants (not stage B's model): reSID's resonance mapping, a fitted
+cutoff line and fitted output paths (`filter8580-fit.ts`); every 8580 case within 10% of x64sc.
 
 ## 3. Decisions
 

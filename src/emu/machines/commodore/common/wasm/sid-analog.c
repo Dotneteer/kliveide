@@ -58,6 +58,16 @@ typedef struct SidAnalog {
   float voice[3];               /* the voices' last levels before mixing (the audio mixer's taps) */
 } SidAnalog;
 
+/* --- The 8580's linear filter (VICE parity, 2026-12-01): reSID's resonance mapping from the die (read for facts only,
+   D1), 1/Q = 2^((4 - RES) / 8); the cutoff line and the mixer's paths fitted to x64sc by
+   `dev/scripts/sid/filter8580-fit.ts` (every case within 0.6 dB; stage A had 30 Hz + 10 Hz a step, unity gains) */
+#define SID_8580_F0 56.66f    /* the cutoff at FC 0, Hz */
+#define SID_8580_FS 9.9147f    /* Hz per FC step */
+#define SID_8580_G 1.0348f     /* the low-pass path's gain */
+#define SID_8580_GB 1.1392f    /* the band-pass path's */
+#define SID_8580_GH 1.1693f    /* the high-pass path's */
+static float sid8580Damping[16];
+
 static SidDacs sidDacs[2];
 /* The 6581 non-linear filter's input loading (reSID's summer and mixer, read for facts only, D1: finite-gain stages
    whose gain falls with the inputs connected): by the summer's N (routed voices + the two feedbacks, 2-5) and the
@@ -146,7 +156,7 @@ static inline float sidTanh(float x) {
 /* The cutoff in Hz for FC on a chip (D-A2: Klive's own curves) */
 static float sidCutoffHz(uint8_t model, uint32_t fc) {
   const float x = (float)fc / 2047.0f;
-  if (model == SID_8580) return 30.0f + 10.0f * (float)fc;
+  if (model == SID_8580) return SID_8580_F0 + SID_8580_FS * (float)fc;
   /* --- The midpoint tuned against x64sc's 6581 (a low-passed 220 Hz pulse's spectral centroid at FC hi 16, 48,
      96, 160 and 224: within about 20% at each; the author's decision D-A2) */
   const float mid = 0.3625f + 0.15f * sidFilterBias;
@@ -206,6 +216,7 @@ static void sidBuildDacs(uint8_t model) {
     d->cutoffNl[fc] = 2.0f * SID_ANALOG_PI * sidCutoffNlHz(fc) / (float)sidAnalogClockHz;
     d->vcrNl[fc] = (float)(SID_NL_A * sidPow(1000.0 / (double)sidCutoffNlHz(fc), SID_NL_P));
   }
+  for (int r = 0; r < 16; r++) sid8580Damping[r] = (float)sidPow(2.0, (4.0 - (double)r) / 8.0);
   for (int n = 0; n < 6; n++) sidNlSummerGain[n] = (1.0f + 3.0f / SID_NL_AS) / (1.0f + (float)n / SID_NL_AS);
   for (int m = 0; m < 7; m++) sidNlMixerGain[m] = (1.0f + 4.0f / SID_NL_AM) / (1.0f + (float)(m + 1) / SID_NL_AM);
   sidDacsReady[model] = 1;
@@ -293,8 +304,17 @@ static inline float sidAnalogFilter(const Sid *s, SidAnalog *a, float direct, fl
     gain = SID_NL_G;
     bpGain = SID_NL_GB;
     hpGain = SID_NL_GH;
+  } else if (model == SID_8580) {
+    /* --- The 8580's linear filter: reSID's resonance mapping, the fitted cutoff line and paths */
+    const float f = d->cutoff[fc];
+    hp = filterIn - a->lp - sid8580Damping[routing >> 4] * a->bp;
+    a->bp += f * hp;
+    a->lp += f * a->bp;
+    gain = SID_8580_G;
+    bpGain = SID_8580_GB / SID_8580_G;
+    hpGain = SID_8580_GH / SID_8580_G;
   } else {
-    /* --- The state-variable filter: hp = in - lp - bp/Q; bp += f hp; lp += f bp */
+    /* --- The state-variable filter (the 6581's Linear setting, stage A): hp = in - lp - bp/Q; bp += f hp; lp += f bp */
     const float f = d->cutoff[fc];
     const float damping = 1.41f - 1.25f * (float)(routing >> 4) / 15.0f; /* 1/Q: ~0.7 at RES 0, ~6 at 15 */
     hp = filterIn - a->lp - damping * a->bp;

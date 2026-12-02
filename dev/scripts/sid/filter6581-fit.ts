@@ -37,16 +37,16 @@ import { createTestRomSession } from "../../../test/harness/c64";
 const ROOT = join(__dirname, "../../..");
 const RESULTS = join(ROOT, ".local/sid-oracle/results-6581.json");
 const OUT = join(ROOT, ".local/sid-filter-fit");
-const CLOCK = 985249;
-const DECIMATE = 11; /* about 90 kHz: a box over 11 cycles keeps the audio band flat (the core's FIR is) */
+export const CLOCK = 985249;
+export const DECIMATE = 11; /* about 90 kHz: a box over 11 cycles keeps the audio band flat (the core's FIR is) */
 const RATE = CLOCK / DECIMATE;
 const VOICE_DC = 0.34;
 /* The analog step (`SID_ANALOG_STEP` in `sid-analog.c`); `SID_ANALOG_STEP=1` in the environment fits full rate */
-const STEP = Number(process.env.SID_ANALOG_STEP ?? 2);
+export const STEP = Number(process.env.SID_ANALOG_STEP ?? 2);
 const WAVE_ZERO = 0x380;
 
-type Measures = { rms: number; centroid: number; h2?: number; h3?: number };
-type Spec = {
+export type Measures = { rms: number; centroid: number; h2?: number; h3?: number };
+export type Spec = {
   name: string;
   wave: "saw" | "tri" | "pulse";
   freq: number;
@@ -61,7 +61,7 @@ type Spec = {
 };
 
 /* --- The cases, as `sid-oracle.ts` writes them (voices in phase) */
-const SPECS: Spec[] = [
+export const SPECS: Spec[] = [
   { name: "tone", wave: "saw", freq: 7493, voices: 1, sustain: 15, filtered: false, res: 0, mode: 0, fcHi: 0, harmonics: false, brightness: false },
   ...[16, 48, 96, 160, 224].map((fc) => ({ name: `lowpass-fc${fc}`, wave: "pulse" as const, freq: 3747, voices: 1, sustain: 15, filtered: true, res: 8, mode: 0x10, fcHi: fc, harmonics: true, brightness: true })),
   ...[1, 2, 3].map((v) => ({ name: `tri${v}-lp48`, wave: "tri" as const, freq: 7493, voices: v, sustain: 15, filtered: true, res: 0, mode: 0x10, fcHi: 48, harmonics: true, brightness: false })),
@@ -98,8 +98,8 @@ function voiceLevel(spec: Spec, cycle: number): number {
   return VOICE_DC + (waveDac[w] - zero) * envDac[spec.sustain * 17];
 }
 
-const SETTLE = Math.round(0.06 * CLOCK);
-const N = 16384;
+export const SETTLE = Math.round(0.06 * CLOCK);
+export const N = 16384;
 
 function simulate(spec: Spec, p: Params): number[] {
   const fc = 220 + (p.TOP - 220) * 0.5 * (1 + tanh((spec.fcHi * 8 / 2047 - p.MID) * p.SLOPE));
@@ -189,7 +189,7 @@ function amplitude(y: number[], hz: number): number {
   return Math.hypot(re, im);
 }
 
-function measure(x: number[], spec: Spec): Measures {
+export function measure(x: number[], spec: Spec): Measures {
   const mean = x.reduce((a, v) => a + v, 0) / x.length;
   const y = x.map((v) => v - mean);
   const rms = Math.sqrt(y.reduce((a, v) => a + v * v, 0) / y.length);
@@ -223,7 +223,7 @@ function measure(x: number[], spec: Spec): Measures {
 const H2_SCALE = Number(process.env.FIT_H2_SCALE ?? 1.6);
 const H3_SCALE = Number(process.env.FIT_H3_SCALE ?? 2.5);
 const RES_WEIGHT = Number(process.env.FIT_RES_WEIGHT ?? 2);
-type Target = Record<string, { x64sc: Measures }>;
+export type Target = Record<string, { x64sc: Measures }>;
 function evaluate(p: Params, targets: Target, report = false): number {
   const tone = measure(simulate(SPECS[0], p), SPECS[0]).rms;
   const toneX = targets.tone.x64sc.rms;
@@ -256,7 +256,7 @@ function evaluate(p: Params, targets: Target, report = false): number {
 }
 
 /* --- Random search, then Nelder-Mead from the best */
-function nelderMead(f: (v: number[]) => number, start: number[], steps: number[], iterations: number): number[] {
+export function nelderMead(f: (v: number[]) => number, start: number[], steps: number[], iterations: number): number[] {
   const n = start.length;
   let simplex = [start, ...start.map((_, i) => start.map((v, j) => (i === j ? v + steps[i] : v)))].map((v) => ({ v, f: f(v) }));
   for (let it = 0; it < iterations; it++) {

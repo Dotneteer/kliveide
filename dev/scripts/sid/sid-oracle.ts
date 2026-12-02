@@ -59,8 +59,8 @@ const TOLERANCE = {
       /* (three voices at FC hi 48, resonance 15, the pulse at sustain 7 and 11 and one triangle at FC hi 160 are within
          the plain 10% since this refit) */
     },
-    /* the 8580's band-pass and high-pass are low in stage A's linear filter (-13%, -20%): to look at later */
-    8580: { "tri3-bp48": 0.25, "tri3-hp48": 0.25 }
+    /* (the 8580's band-pass and high-pass, -13% and -20% in stage A, are within 10% since its fitted filter) */
+    8580: {}
   } as Record<number, Record<string, number>>
 };
 
