@@ -31,6 +31,8 @@ export const E2E_CORE_TESTS: string[] = [
   "test/m6502-hw/**/*.test.ts",
   // --- The Commodore 64 (`dev/plans/commodore/C64.md` §9)
   "test/c64-hw/**/*.test.ts",
+  // --- The IEC bus and the 1541: the VIA, the drive (`dev/plans/commodore/DRIVE_1541.md` §8)
+  "test/drive-hw/**/*.test.ts",
   "test/sp128-hw/**/*.test.ts",
   "test/timex-hw/**/*.test.ts",
   "test/spectrum-hw/**/*.test.ts",
