@@ -115,6 +115,12 @@ C128.md §6.
   their pass list in the README; **fast loaders:** Bitfire (BSD-3, may be built from source in a fetch
   step), Spindle and Krill's loader (licences unclear: local runs only), an IRQ-loader demo; a G64 of a
   protected title the developer owns (never committed).
+- **Two SID testprogs wait for the drive (the author's decision, 2026-12-02):** `SID/resid-test/boundary.prg` and
+  `SID/resid-test/envsample.prg` pass on x64sc but are skipped in Klive (`mountd64:` option): each computes its
+  envelope data and then VERIFYs it through the KERNAL (`$FFD5`, device 8) against a file on its D64 (`boundary.d64`,
+  `envsample.d64`, real-chip samples). When the 1541 runs, teach the testprogs runner (`test/harness/c64/
+  viceTestprogs.ts`) the `mountd64:` option, run both and add them to `sid-testprogs-pass.txt`: with them Klive
+  passes all 145 unique entries x64sc passes (today 143, the SID's digital part otherwise at full parity).
 - Oracle: the same disks in VICE x64sc with true drive emulation; observed results recorded.
 - Benchmark: the C64 + 1541 benchmark above 10× real time with the drive busy (a loader running).
 

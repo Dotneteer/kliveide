@@ -344,8 +344,9 @@ after the review, `PIN=1` on the runner rewrites the list (and a new pass goes t
 | Klive | 191 | 145 (`sid-testprogs-pass.txt`) | 22 (pinned, `sid-testprogs-known.txt`) | 24 |
 | x64sc r45942 (reSID) | 191 | 147 | 22 | |
 
-**VICE parity** (2026-12-01): on every entry Klive runs, it passes exactly what x64sc passes (x64sc's 147 also count
-four entries Klive skips). The last 10 gaps combined noise with other waveforms; reSID's rules, read for facts
+**VICE parity** (2026-12-01): on every entry Klive runs, it passes exactly what x64sc passes. x64sc's 147 lines are
+145 unique programs (two run twice); Klive passes 143 of them: the other two, `resid-test/boundary` and `envsample`,
+VERIFY their data against a mounted D64 and wait for the 1541 (Phase 6; DRIVE_1541.md §8, the author's decision). The last 10 gaps combined noise with other waveforms; reSID's rules, read for facts
 only (D1) and written as Klive's own in `sid.c`, closed them: noise + pulse loses more bits (on the 6581 nothing
 below $F00 and a bit needs the two below it, on the 8580 a bit needs the one below it below $FC0, else $FC0); the
 writeback stops while TEST is set and in the cycle before a shift completes; at TEST's fall the old combination's
