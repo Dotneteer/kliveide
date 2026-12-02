@@ -13,11 +13,12 @@ import { logEmuEvent } from "@main/registeredMachines";
 
 /*
  * Writing a Commodore disk back to its file (`dev/plans/commodore/DRIVE_1541.md` §6, step 6f). The C64 publishes the
- * disk in drive 8 as its whole new image (`CbmDisks.ts`): a D64 while every sector decodes, else a G64. A `.g64` file
- * takes either; a `.d64` file takes a D64, and a G64 whose sectors all decode as one (a blank disk, which goes in as a
- * G64, once the DOS has formatted it). Otherwise the `.d64` file is left as it was: the G64 is held here, and
- * the user is asked to save it as a G64 or discard it before the disk leaves the drive (`settleCbmDisk`). A later D64
- * of the same disk (the DOS finished what it was writing) replaces the held image and is written.
+ * disk in drive 8 as its whole new image (`CbmDisks.ts`): a D64 while it is one (error bytes kept, step 6g2), else a
+ * G64. A `.g64` file takes either; a `.d64` file takes a D64, and a G64 whose sectors all decode as one (a blank
+ * disk, which goes in as a G64, once the DOS has formatted it). Otherwise the `.d64` file is left as it was: the G64
+ * is held here, and the user is asked to save it as a G64 or discard it before the disk leaves the drive
+ * (`settleCbmDisk`). A later D64 of the same disk (the DOS finished what it was writing) replaces the held image and
+ * is written.
  */
 
 /** The G64 images a `.d64` file could not take, by the file's path */

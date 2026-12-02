@@ -136,7 +136,7 @@ C128.md §6.
 | **6f** ✅ | The IDE (author's decisions D-6f below): Machine › Disks for drive 8 (insert D64/G64, a blank disk, Load and Run, eject, write protect); the write-protect sensor's disk-change sequence (`drive1541ChangeDisk`); `CbmDisks.ts` between the media store and the core; write-back when the motor stops, on pause/stop and before a disk leaves (D64 while every sector decodes, else G64 by the user's choice); `G64File.ts`; `cbmdos.ts` in the File Manager; `test/drive-hw/{drive1541-diskchange,cbm-disks,cbmdos-dos}.test.ts`, `test/diskfs/cbmdos.test.ts` | Checked in the app: `dev/scripts/c64-disk-ide-check.cjs` |
 | 6g | VICE's `drive/` testprogs (their pass list `c64/wasm/drive-testprogs-pass.txt`, pinned failures beside it), NIB/P64, fast loaders, the `drive8` debugger; split into the commits below (2026-12-02). The two SID testprogs (§8) were done in 6d | Pass lists |
 | **6g1** ✅ | The bus, the VIAs and the memory map: the drive sees the host's lines a drive cycle late (D-6g1); the VIA timer facts the real-drive references settle (R6); no RAM mirror (R5); the runner mounts G64s and names G64/P64 entries apart; `test/drive-hw/iec-transfer.test.ts` (Klive's own two-bit loader), VIA and open-bus tests. `drive/`: 47 of 55 pass (13 before), `inertia` fails (as on x64sc), 6 skipped | `drive/` pass list |
-| 6g2 | D64 error bytes applied to the flux (DRIVE §11 D10; `scanner`, `diskid`, `rpm1` from the G64 and even `scanner*e` already pass since 6g1, so this needs its own test) | A test of error-coded sectors |
+| **6g2** ✅ | D64 error bytes applied to the flux (DRIVE §11 D10): the six codes x64sc reproduces written as their defects, the decoder naming them, the write-back keeping a D64's error bytes (D-6g2); `test/drive-hw/drive1541-errors.test.ts` (the DOS reports what x64sc reports), round-trip and write-back tests in `cbm-disks.test.ts`. `drive/` unchanged (`scanner*e` passed since 6g1) | A test of error-coded sectors |
 | 6g3 | The motor ramp (R4) against `rpm`, `inertia` | Pass list grows |
 | 6g4 | P64 and NIB/NBZ readers (the three P64 entries) | Pass list grows |
 | 6g5 | The `drive8` debugger (its own design proposal first, CPU_NEUTRAL_DEBUGGING.md §4) | Checked in the app |
@@ -163,8 +163,7 @@ C128.md §6.
   front of it (padding them at the splice broke the sector lying across it: found in the app check).
 - **Known limits:** a held G64 is lost if the app quits without an eject or change; a blank disk's `.d64` does not
   exist until it is formatted, so reopening its project before then gives a read error; a File Manager edit of the
-  mounted disk puts it back in with the sensor sequence. D64 error bytes are kept but still not applied to the flux
-  (6g).
+  mounted disk puts it back in with the sensor sequence. D64 error bytes are applied to the flux since 6g2.
 
 ### 6g1 as built (2026-12-02)
 - **D-6g1 (the author's decision): the drive's inputs see the host's ATN, CLK and DATA one drive cycle late**
@@ -180,6 +179,23 @@ C128.md §6.
 - **The memory map (R5):** the 2K of RAM is not mirrored; $0800-$17FF read the open bus (`drive/openbus`).
 - **What the bus delay fixed besides the transfers:** every `scanner` entry, `diskid` and `rpm1` from the G64 failed
   only through the testprogs' two-bit transfer of their results.
+
+### 6g2 as built (2026-12-02)
+- **D-6g2 (the author's decisions): the six codes x64sc reproduces, as Klive's own defects.** The x64sc oracle (U1 of
+  sector 0 on each track of `drive/scanner/scan35err.d64`, track n carrying code n) reports $02-$05 as 20-23, $09 as
+  27, $0B as 29 and every other code as 0 OK. `d64ToGcr` writes: $02 the header's marker $00 instead of $08; $03 the
+  sector's two SYNCs as gap bytes (a whole track of them has no SYNC, 21); $04 the data marker $00 instead of $07; $05
+  the data checksum inverted; $09 the header checksum inverted; $0B both ID bytes inverted (the checksum stays right).
+  Other codes, and $00/$01, are written as good sectors. Klive's DOS run gives x64sc's answers exactly.
+- **The decoder** (`gcrToD64`) gives each unreadable sector the code its defect maps to (the header's defect first,
+  then the data block's; the disk ID is the one most of track 18's headers carry) and keeps its data where the block
+  still decodes; a sector that is not standard GCR any more has no code. One sector's $03 decodes as $02 (its header
+  hides in the sector before), a whole track's as $03.
+- **D-6g2, write-back:** a D64 source's tracks the drive did not write since the disk went in keep the file's sectors
+  and error bytes exactly (any code, even the ones Klive reads as OK); a written track is decoded, each sector's byte
+  the code of its defect, $01 when it reads. The image stays a D64 when every written sector reads, or when the file
+  has error bytes and every defect has a code; otherwise a G64 as in 6f. A plain D64 never grows error bytes.
+  `CbmDisks` collects the written half-tracks from the dirty flags before each publish clears them.
 
 ## 9. Open questions (one constant each)
 | # | Question | Default | Research |

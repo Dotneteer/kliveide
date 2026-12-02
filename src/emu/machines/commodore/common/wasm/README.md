@@ -84,7 +84,7 @@ Klive's own code from the research pack's description of the long board's read c
   from its own length. Tracks are index-aligned (R7). The images become this in TypeScript (`D64File.ts`: DOS's format,
   per sector SYNC, header, 9-byte gap, SYNC, data block, the tail gaps sharing what the zone's track length leaves) and
   are uploaded per half-track (`c64DiskTrackPtr`, `c64DiskSetTrackBits`, `c64DiskInsert`, `c64DiskEject`). A D64's
-  error bytes are not applied yet.
+  error bytes $02-$05, $09 and $0B are written as the defects the DOS reports for them (6g2; `D64File.ts`).
 - **The read logic,** per reference cycle: the 2.5 us filter; AGC noise after 18 us without a reversal, then a noise
   reversal every 2 us + 0..22 us (Klive's own constants and xorshift32 with Klive's seed, the author's decision; the
   generator is drawn only at a noise reversal, so a run is reproducible); a reversal loads UE7 with the density and
@@ -119,15 +119,17 @@ Klive's own code from the research pack's description of the long board's read c
   (the author's decision). A write round more than once (FORMAT) keeps the last revolution's worth, at the drive's
   clock (one revolution at the density's cell length). A write-protected disk keeps nothing; written tracks are dirty
   (`c64DiskIsDirty`). An empty half-track is written as zero bits at the density's length. `D64File.ts`: `gcrToD64`
-  decodes the tracks back to a D64 and lists every sector it cannot read (then the disk is no longer a D64: G64 in 6f);
+  decodes the tracks back to a D64 and lists every sector it cannot read, with its error code where the defect has one
+  (6g2);
   `blankDisk()` is a never-formatted disk (tracks 1-42, no flux).
 - **Disk changes and write-back (6f):** `drive1541ChangeDisk` plays the write-protect sensor's sequence when a disk
   goes in or out while the machine runs (PB4 low 0.6 s on eject; low 1.8 s on insert; a swap is both with 1.2 s high
   between; the old flux leaves at the start, the new comes at the end; counted in drive cycles in `drive1541Cycle`,
   cancelled at power-on). The C64 exports `c64DiskChange`, `c64DiskSetWriteProtected` (at once), `c64DiskClearDirty`.
   `CbmDisks.ts` uploads D64 or G64 tracks and publishes the written disk when the motor goes off (PB2's falling edge)
-  or the machine pauses or stops: a D64 with the source's tracks and error bytes while every sector decodes, else a
-  G64 (`G64File.ts`, whole bytes: the spare bits of a written track are dropped from a gap before a SYNC). The main
+  or the machine pauses or stops: a D64 (tracks the drive did not write as the file has them, error bytes and all; a
+  written track's defects as error codes when the file has error bytes) while every written sector reads or has a
+  code, else a G64 (`G64File.ts`, whole bytes: the spare bits of a written track are dropped from a gap before a SYNC). The main
   process writes it to the disk's file (`src/main/cbm-disk-save.ts`; DRIVE_1541.md "6f as built").
 - **Proof (6e):** the equality test also writes (random port A data, write mode, flushes) and compares both heads'
   disks; a sector's data block rewritten the way the DOS does it in each zone reads back with the other sectors intact;

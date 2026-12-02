@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import { CbmDisks, readCbmDisk } from "../../src/emu/machines/commodore/CbmDisks";
-import { blankDisk, d64ToGcr, gcrToD64 } from "../../src/emu/machines/commodore/D64File";
+import {
+  blankDisk,
+  d64ToGcr,
+  gcrToD64,
+  sectorOffset,
+  sectorsOnTrack,
+  trackBytes
+} from "../../src/emu/machines/commodore/D64File";
 import { g64AsD64, g64ToGcr, gcrToG64, isG64 } from "../../src/emu/machines/commodore/G64File";
 import { createC64Session, type C64Session } from "../harness/c64";
 import { fileNames, testDisk } from "./test-disk";
@@ -20,6 +27,16 @@ function runPublishing(c64: C64Session, disks: CbmDisks, frames: number): Uint8A
     if (image) published.push(image);
   }
   return published;
+}
+
+/** Zeros in the middle of a sector's data block in the drive (no GCR code is 00000), as `d64ToGcr` lays it out */
+function breakDataBlock(c64: C64Session, track: number, sector: number): void {
+  const sectors = sectorsOnTrack(track);
+  const spare = trackBytes(track) - sectors * 354;
+  let at = 0;
+  for (let s = 0; s < sector; s++) at += 354 + Math.floor(spare / sectors) + (s < spare % sectors ? 1 : 0);
+  const pointer = c64.x.c64DiskTrackPtr((track - 1) * 2);
+  new Uint8Array(c64.x.memory.buffer).fill(0, pointer + at + 29 + 100, pointer + at + 29 + 110);
 }
 
 function saveProgram(c64: C64Session): void {
@@ -76,6 +93,56 @@ describe("G64 images", () => {
   });
 });
 
+describe("A D64's error bytes in the flux (step 6g2)", () => {
+  /** The test disk with these error codes (track, sector or "all", code) */
+  function withCodes(codes: [number, number | "all", number][]): Uint8Array {
+    const image = new Uint8Array(174848 + 683);
+    image.set(testDisk());
+    image.fill(1, 174848);
+    for (const [track, sector, code] of codes) {
+      const first = sectorOffset(track, 0) / 256;
+      if (sector === "all") image.fill(code, 174848 + first, 174848 + first + sectorsOnTrack(track));
+      else image[174848 + first + sector] = code;
+    }
+    return image;
+  }
+
+  it("decode back to the codes they were written from, the data kept where its block still reads", () => {
+    const image = withCodes([
+      [2, 1, 0x02],
+      [3, "all", 0x03],
+      [4, 2, 0x04],
+      [17, 0, 0x05], // --- HELLO's first sector
+      [9, 5, 0x09],
+      [11, 6, 0x0b],
+      [12, 7, 0x00], // --- 0 is OK too
+      [13, 8, 0x1f] // --- a code Klive does not write reads as OK
+    ]);
+    const { image: back, errors } = gcrToD64(d64ToGcr(image));
+    expect(errors.map(({ track, sector, code }) => [track, sector, code])).toEqual([
+      [2, 1, 0x02],
+      ...Array.from({ length: 21 }, (_, sector) => [3, sector, 0x03]),
+      [4, 2, 0x04],
+      [9, 5, 0x09],
+      [11, 6, 0x0b],
+      [17, 0, 0x05]
+    ]);
+    // --- Every block but track 3's decodes, so every other sector's data comes back
+    const track3 = [sectorOffset(3, 0), sectorOffset(4, 0)];
+    expect(back.subarray(0, track3[0])).toEqual(testDisk().subarray(0, track3[0]));
+    expect(back.subarray(track3[1])).toEqual(testDisk().subarray(track3[1]));
+  });
+
+  it("read one sector's missing SYNCs as a header not found", () => {
+    const { errors } = gcrToD64(d64ToGcr(withCodes([[5, 4, 0x03]])));
+    expect(errors.map(({ track, sector, code }) => [track, sector, code])).toEqual([[5, 4, 0x02]]);
+  });
+
+  it("leave a disk without error bytes as it was", () => {
+    expect(gcrToD64(d64ToGcr(withCodes([])))).toEqual({ image: testDisk(), errors: [] });
+  });
+});
+
 describe("Drive 8's write-back", () => {
   it("publishes the written disk as a D64 once the motor stops, and only once", () => {
     const c64 = createC64Session();
@@ -125,14 +192,39 @@ describe("Drive 8's write-back", () => {
   it("publishes a written D64 that no longer decodes as a G64 (a blank disk's first writes)", () => {
     const c64 = createC64Session();
     const disks = new CbmDisks(c64.x);
-    const d64 = testDisk();
-    disks.insert(d64, false, false);
+    disks.insert(testDisk(), false, false);
     c64.bootToBasic();
-    // --- A track the DOS will not write, emptied behind the DOS's back: the disk stops being a D64
-    c64.x.c64DiskSetTrackBits(68, 0);
+    // --- A sector the DOS does not touch on a track it writes (18), made bad GCR behind its back: no error code says
+    // --- what that is, so the disk stops being a D64
+    breakDataBlock(c64, 18, 10);
     saveProgram(c64);
     const [image] = runPublishing(c64, disks, 3000);
     expect(isG64(image)).toBe(true);
+  });
+
+  it("keeps the tracks the drive did not write as the file has them, error bytes and all (step 6g2)", () => {
+    const c64 = createC64Session();
+    const disks = new CbmDisks(c64.x);
+    const withErrors = new Uint8Array(174848 + 683);
+    withErrors.set(testDisk());
+    withErrors.fill(1, 174848);
+    withErrors[174848 + sectorOffset(2, 0) / 256] = 0x05; // --- an untouched track's defect
+    withErrors[174848 + sectorOffset(18, 12) / 256] = 0x04; // --- one on the track the SAVE writes
+    withErrors[174848 + sectorOffset(30, 3) / 256] = 0x1f; // --- a code Klive reads as OK: kept as it is
+    disks.insert(withErrors, false, false);
+    c64.bootToBasic();
+    // --- An untouched track emptied behind the DOS's back: the file's sectors stay
+    c64.x.c64DiskSetTrackBits(68, 0);
+    saveProgram(c64);
+    const [second] = runPublishing(c64, disks, 3000);
+    expect(second.length).toBe(withErrors.length);
+    expect(fileNames(second)).toEqual(["HELLO", "DATA", "NEWPROG"]);
+    const errors = second.subarray(174848);
+    expect(errors[sectorOffset(2, 0) / 256]).toBe(0x05);
+    expect(errors[sectorOffset(18, 12) / 256]).toBe(0x04);
+    expect(errors[sectorOffset(30, 3) / 256]).toBe(0x1f);
+    expect([...errors].filter((code) => code !== 1)).toHaveLength(3);
+    expect(second.subarray(sectorOffset(35, 0), 174848)).toEqual(testDisk().subarray(sectorOffset(35, 0)));
   });
 
   it("publishes when the machine pauses, even with the motor still on", () => {

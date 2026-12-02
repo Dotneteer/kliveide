@@ -1,4 +1,4 @@
-import { d64Geometry, d64ToGcr, gcrToD64, HALF_TRACKS, type GcrDisk } from "./D64File";
+import { D64_SECTOR_OK, d64Geometry, d64ToGcr, gcrToD64, HALF_TRACKS, sectorOffset, sectorsOnTrack, type GcrDisk } from "./D64File";
 import { g64ToGcr, gcrToG64, isG64 } from "./G64File";
 
 /*
@@ -10,9 +10,12 @@ import { g64ToGcr, gcrToG64, isG64 } from "./G64File";
  * DOS notices the swap; a disk put in before the machine has run (a project's disk) is there at once.
  *
  * Write-back: when the drive's motor stops (the DOS has finished a job) or the machine pauses or stops, the written
- * disk is published as its whole new image: a D64 (with the source's tracks and error bytes) when every sector decodes,
- * else a G64; a G64 source always as a G64. The main process writes it to the disk's file, or asks the user when a
- * `.d64` file would have to hold a G64 (`cbm-disk-save.ts`).
+ * disk is published as its whole new image; a G64 source always as a G64. A D64 source (step 6g2): the tracks the
+ * drive has not written since the disk went in keep the file's sectors and error bytes as they were; the written ones
+ * are decoded, each sector's error byte the code its defect maps to ($01 when it reads). It stays a
+ * D64 when every sector reads, or when the file has error bytes and every defect has a code; else it becomes a G64
+ * (a plain D64 never grows error bytes on its own). The main process writes it to the disk's file, or asks the user
+ * when a `.d64` file would have to hold a G64 (`cbm-disk-save.ts`).
  */
 
 export type CbmDiskExports = {
@@ -32,7 +35,9 @@ export type CbmDiskExports = {
 };
 
 /** What a disk's file can hold when it is written back */
-type DiskSource = { kind: "d64"; tracks: number; errorBytes?: Uint8Array } | { kind: "g64" };
+type DiskSource =
+  | { kind: "d64"; tracks: number; sectors: Uint8Array; errorBytes?: Uint8Array }
+  | { kind: "g64" };
 
 /** Reads a disk image's bytes as GCR tracks; a string says why it cannot go in the drive */
 export function readCbmDisk(contents: Uint8Array): { disk: GcrDisk; source: DiskSource } | string {
@@ -45,6 +50,7 @@ export function readCbmDisk(contents: Uint8Array): { disk: GcrDisk; source: Disk
       source: {
         kind: "d64",
         tracks: geometry.tracks,
+        sectors: contents.slice(0, geometry.sectors * 256),
         errorBytes: geometry.errors ? contents.slice(geometry.sectors * 256) : undefined
       }
     };
@@ -58,6 +64,8 @@ export class CbmDisks {
   private source?: DiskSource;
   private motorOn = false;
   private writeProtected = false;
+  /** The half-tracks the guest wrote since the disk went in */
+  private readonly written = new Set<number>();
 
   constructor(private readonly core: CbmDiskExports) {}
 
@@ -94,6 +102,7 @@ export class CbmDisks {
     else this.core.c64DiskInsert(writeProtected ? 1 : 0);
     this.contents = contents as Uint8Array;
     this.source = read.source;
+    this.written.clear();
     return undefined;
   }
 
@@ -128,14 +137,37 @@ export class CbmDisks {
     const source = this.source;
     if (!source) return undefined;
     const disk = this.readDisk();
-    if (source.kind === "g64") return gcrToG64(disk);
-    const { image, errors } = gcrToD64(disk, source.tracks);
-    if (errors.length) return gcrToG64(disk);
+    if (source.kind !== "d64") return gcrToG64(disk);
+    this.noteWritten();
+    const decoded = gcrToD64(disk, source.tracks);
+    const image = decoded.image;
+    const errorBytes = source.errorBytes?.slice() ?? new Uint8Array(image.length / 256).fill(D64_SECTOR_OK);
+    const written = (track: number) => this.written.has((track - 1) * 2);
+    for (let track = 1; track <= source.tracks; track++) {
+      const from = sectorOffset(track, 0);
+      const count = sectorsOnTrack(track);
+      // --- A track the drive did not write keeps the file's own sectors and error bytes; a written one reads well
+      // --- but for the defects below
+      if (written(track)) errorBytes.fill(D64_SECTOR_OK, from / 256, from / 256 + count);
+      else image.set(source.sectors.subarray(from, from + count * 256), from);
+    }
+    for (const { track, sector, code } of decoded.errors) {
+      if (!written(track)) continue;
+      if (code === undefined || !source.errorBytes) return gcrToG64(disk);
+      errorBytes[sectorOffset(track, sector) / 256] = code;
+    }
     if (!source.errorBytes) return image;
-    const withErrors = new Uint8Array(image.length + source.errorBytes.length);
+    const withErrors = new Uint8Array(image.length + errorBytes.length);
     withErrors.set(image);
-    withErrors.set(source.errorBytes, image.length);
+    withErrors.set(errorBytes, image.length);
     return withErrors;
+  }
+
+  /** The half-tracks written since the last look into `written` */
+  private noteWritten(): void {
+    for (let halfTrack = 0; halfTrack < HALF_TRACKS; halfTrack++) {
+      if (this.core.c64DiskIsDirty(halfTrack)) this.written.add(halfTrack);
+    }
   }
 
   /** Whether the guest wrote the disk since it went in or was last published */
