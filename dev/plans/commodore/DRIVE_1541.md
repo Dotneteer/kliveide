@@ -140,7 +140,7 @@ C128.md §6.
 | **6g3** ✅ | The motor (R4) settled without a model (D-6g3): 300 RPM, no ramp, no wobble; `rpm` passes, `inertia` pinned as on x64sc | Pass list holds |
 | **6g4** ✅ | P64 and NIB readers, read only (D-6g4): `P64File.ts` (the zlib reference ported), `NibFile.ts` (Klive's own); the Insert dialog takes `.p64`/`.nib`, a written disk is held and offered as a G64; the three P64 entries pass (`drive/`: 50 of 55). NBZ deferred | Pass list grows |
 | **6g5** ✅ (design) | The `drive8` debugger: designed (D-6g5 below); built in Phase 7 with the C64's own debug host, which it needs (the C64 has no TypeScript debug host yet) | Design recorded |
-| 6g6 | Fast loaders (Bitfire, Spindle, Krill: downloads need the author's permission) | Loader tests |
+| **6g6** ✅ | Klive's own fast loader (`test/drive-hw/fast-loader.test.ts`): the drive reads sectors with its own `BVC *` GCR loop and sends them over the two-bit transfer, byte-exact. The published loaders (Krill's, Bitfire, Spindle) wait for the author's permission to download them | Loader tests |
 
 ### 6f as built (2026-12-02)
 - **D-6f (the author's decisions):** drive 8 is the media store's disk A; the menu reuses the disk keys with drive "8"
@@ -240,6 +240,17 @@ C128.md §6.
   labels later. Every new text through `t()`. The history records carry the CPU index already.
 - **Checked in the app** (`dev/scripts/c64-disk-ide-check.cjs` grows a drive case): a breakpoint at the DOS's
   job loop stops the machine, the drive's registers and memory show, stepping the drive works.
+
+### 6g6 as built (2026-12-02)
+- **D-6g6 (the author's decision): Klive's own loader now, the published ones with permission.** The test's drive
+  code (`test/drive-hw/fast-loader/`) has the DOS read 17/0 (to place the head), then with interrupts off sets
+  `$1C0C` to `$EE`, finds each sector's SYNC and header itself, reads the 325 GCR bytes of the data block at BYTE
+  READY (`BVC *`) and sends them raw with the two-bit transfer of `iec-transfer/`, CLK pulled meaning "block ready".
+  Four sectors arrive byte-exact. What the loaders rely on is exercised: SO timing, the drive's own SYNC search, the
+  bus delay (D-6g1).
+- **Facts it taught (from the real ROM):** the DOS leaves BYTE READY off the SO pin when idle (PCR $EC: CA2 low),
+  so a loader sets $EE itself; a read job before `I` ends in 29 (the DOS has no disk ID yet); the `I` command's
+  buffers overwrite $0600, so code loaded there before it is lost.
 
 ## 9. Open questions (one constant each)
 | # | Question | Default | Research |
