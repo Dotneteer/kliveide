@@ -139,7 +139,7 @@ C128.md §6.
 | **6g2** ✅ | D64 error bytes applied to the flux (DRIVE §11 D10): the six codes x64sc reproduces written as their defects, the decoder naming them, the write-back keeping a D64's error bytes (D-6g2); `test/drive-hw/drive1541-errors.test.ts` (the DOS reports what x64sc reports), round-trip and write-back tests in `cbm-disks.test.ts`. `drive/` unchanged (`scanner*e` passed since 6g1) | A test of error-coded sectors |
 | **6g3** ✅ | The motor (R4) settled without a model (D-6g3): 300 RPM, no ramp, no wobble; `rpm` passes, `inertia` pinned as on x64sc | Pass list holds |
 | **6g4** ✅ | P64 and NIB readers, read only (D-6g4): `P64File.ts` (the zlib reference ported), `NibFile.ts` (Klive's own); the Insert dialog takes `.p64`/`.nib`, a written disk is held and offered as a G64; the three P64 entries pass (`drive/`: 50 of 55). NBZ deferred | Pass list grows |
-| 6g5 | The `drive8` debugger (its own design proposal first, CPU_NEUTRAL_DEBUGGING.md §4) | Checked in the app |
+| **6g5** ✅ (design) | The `drive8` debugger: designed (D-6g5 below); built in Phase 7 with the C64's own debug host, which it needs (the C64 has no TypeScript debug host yet) | Design recorded |
 | 6g6 | Fast loaders (Bitfire, Spindle, Krill: downloads need the author's permission) | Loader tests |
 
 ### 6f as built (2026-12-02)
@@ -219,6 +219,27 @@ C128.md §6.
   has been read yet.
 - **Write-back:** a `.p64` or `.nib` file is never written; what the drive wrote is held and the user is asked to
   save it as a G64 or discard it (`messages.cbmDisk.readOnly*`), as for a `.d64` that cannot hold it.
+
+### 6g5: the `drive8` debugger, designed (2026-12-02)
+- **D-6g5 (the author's decision): built in Phase 7, on the C64's debug host.** The C64's core has the 6502 debug
+  exports and the in-core loop, but no TypeScript host uses them yet (`C64WasmV2Machine.executeMachineFrame`:
+  "Phase 7 adds the in-core debug loop's host side"); the drive's debugger is that host with a CPU index, so it
+  comes with it. The design, from CPU_NEUTRAL_DEBUGGING.md §4 and the two-CPU bare machine (`m6502-dual.c`):
+- **Core:** `c64.c` switches the 6502 exports to the indexed mode (`M6502_EXPORT_CPU_AT`: 0 the 6510, 1 the
+  drive) with a drive access log; one 64K stop table per CPU; a debug target. A step of the target runs whole
+  machine cycles (`c64Cycle`, which ticks the drive) to the target's next instruction boundary; the other CPU
+  reaching a flagged instruction or access stops the machine at its own boundary, mid-instruction for the target
+  (`Z80_DEBUG_LOOP_STOP`), as `dualStep`. Conditions read the target's registers. Proof: the equivalence test of the
+  bare machines on the C64 core with drive breakpoints, and the determinism suite.
+- **TypeScript:** the C64's `cpus` gains `{ kind: "m6502", variant: "6502", label: "drive8", index: 1, addressSpace:
+  "drive8" }`; `getCpuState(cpuIndex?)` and `setRegisterValue(cpuIndex, ...)`; `BreakpointInfo.cpuIndex`, keyed and
+  typed `drive8:$EB4B` (parsed with `cu:`/`nr:`, before the partition gate); the stop table is built per CPU.
+- **Panels:** the 6502 CPU panel's header gets a `Dropdown` of the machine's CPUs (the debug target follows it,
+  and the Debug menu has the same choice); the Memory and Disassembly panels get a "Drive 8" segment reading the
+  drive's address space (RAM, ROM; the VIAs through a side-effect-free peek), the disassembler with the drive's ROM
+  labels later. Every new text through `t()`. The history records carry the CPU index already.
+- **Checked in the app** (`dev/scripts/c64-disk-ide-check.cjs` grows a drive case): a breakpoint at the DOS's
+  job loop stops the machine, the drive's registers and memory show, stepping the drive works.
 
 ## 9. Open questions (one constant each)
 | # | Question | Default | Research |
