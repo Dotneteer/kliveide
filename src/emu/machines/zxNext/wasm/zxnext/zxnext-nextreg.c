@@ -280,6 +280,8 @@ static uint8_t zxnextEffectiveScandoubler = 1u;
  */
 static void zxnextTimingSelect(void) {
   uint32_t t = zxnextMachineTiming;
+  zxnextTimingEpoch++;
+  zxnextCopperIdleUntil = 0u;
   /* ~5781: Pentagon timing holds the 50/60 Hz bit at 0 */
   if ((t & 0x04u) != 0u) zxnextNextRegs[0x05u] &= (uint8_t)~0x04u;
   uint32_t is60 = (zxnextNextRegs[0x05u] & 0x04u) != 0u;

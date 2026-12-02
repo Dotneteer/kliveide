@@ -94,6 +94,12 @@ static inline void zxnextCpuMarkFrameCompleted(void) {
   zxnextTimingSelect();
 }
 
+/* The mixer's own first test, inline: most tick groups fall between two samples, and the call is not free */
+static inline void zxnextCpuAudioMixerTick(void) {
+  if ((int64_t)frameTacts28 * (int64_t)zxnextAudioSampleRate >= zxnextMixerNextSampleTactScaled)
+    zxnextAudioMixerSetNextSample(frameTacts28);
+}
+
 /*
  * A CPU speed change waiting to reach the clock (F3-5). cpu_speed latches at the next CPU edge with no
  * bus cycle under way (zxnext.vhd ~5755-5766), one T-state on the old clock in the simulated core, and the
@@ -101,7 +107,7 @@ static inline void zxnextCpuMarkFrameCompleted(void) {
  * the clock pauses until the frame's 28 MHz count reaches the next multiple of the new clock's period
  * (18 speed probes, probes-timing.cjs group S, every phase of 3.5 <-> 28 MHz).
  */
-static inline void zxnextCpuTactPlusNTicks(uint32_t value, uint32_t extraTicks);
+static inline __attribute__((always_inline)) void zxnextCpuTactPlusNTicks(uint32_t value, uint32_t extraTicks);
 
 static inline void zxnextCpuTactPlusN(uint32_t value) {
   if (__builtin_expect(zxnextCpuScalePending != 0u, 0)) {
@@ -115,14 +121,8 @@ static inline void zxnextCpuTactPlusN(uint32_t value) {
   zxnextCpuTactPlusNTicks(value, 0u);
 }
 
-static inline void zxnextCpuTactPlusNTicks(uint32_t value, uint32_t extraTicks) {
-  cpu.tacts += value;
-  tacts += value;
-  const uint32_t ticks28 = value * zxnextCpuTactScale() + extraTicks;
-  frameTacts28 += ticks28;
-#ifndef Z80_BENCH_STRIP_DEBUG
-  zxnextProfileTicks28 += ticks28;
-#endif
+/* The frame ends inside a tick group: once a frame, so out of line */
+__attribute__((noinline)) static void zxnextCpuFrameWrap(void) {
   while (frameTacts28 >= ZXNEXT_TACTS_IN_FRAME) {
     zxnextCtcOnFrameCompleted();
     zxnextPsgOnFrameWrap(ZXNEXT_TACTS_IN_FRAME);
@@ -133,15 +133,30 @@ static inline void zxnextCpuTactPlusNTicks(uint32_t value, uint32_t extraTicks) 
 #endif
     zxnextCpuMarkFrameCompleted();
   }
+}
+
+/*
+ * The tick hub: every T-state group the CPU spends goes through here (about 300,000 calls in a 28 MHz
+ * frame), so it is inlined at its call sites and everything it does only now and then is out of line.
+ */
+static inline __attribute__((always_inline)) void zxnextCpuTactPlusNTicks(uint32_t value, uint32_t extraTicks) {
+  cpu.tacts += value;
+  tacts += value;
+  const uint32_t ticks28 = value * zxnextCpuTactScale() + extraTicks;
+  frameTacts28 += ticks28;
+#ifndef Z80_BENCH_STRIP_DEBUG
+  zxnextProfileTicks28 += ticks28;
+#endif
+  if (__builtin_expect(frameTacts28 >= ZXNEXT_TACTS_IN_FRAME, 0)) zxnextCpuFrameWrap();
   currentFrameTact = frameTacts28 >> 2;
   // Advance the copper's beam to the current ULA tact. The `frameCompleted` guard mirrors
   // `ZxNextMachine.onTactIncremented`, which returns early once the frame is done: a frame
   // can complete part-way through an instruction, and the remaining tact groups of that
   // instruction must not tick the copper into the next frame.
-  if (frameCompleted == 0u) zxnextCopperAdvanceTo(currentFrameTact);
+  if (frameCompleted == 0u && zxnextCopperIsActive()) zxnextCopperAdvanceTo(currentFrameTact);
   zxnextCpuCaptureVideoInterrupts();
   zxnextBeeperSetTacts(tacts);
-  zxnextAudioMixerSetNextSample(frameTacts28);
+  zxnextCpuAudioMixerTick();
 }
 
 /* Before an instruction: a speed change still pending reaches the clock now, on the new clock's edge
@@ -207,11 +222,11 @@ static inline void zxnextCpuTactPlusDmaTicks(uint32_t ticks) {
     zxnextCpuMarkFrameCompleted();
   }
   currentFrameTact = frameTacts28 >> 2;
-  if (frameCompleted == 0u) zxnextCopperAdvanceTo(currentFrameTact);
+  if (frameCompleted == 0u && zxnextCopperIsActive()) zxnextCopperAdvanceTo(currentFrameTact);
   zxnextCpuCaptureVideoInterruptsOver(frames == fromFrames ? fromTact : 0u);
   zxnextCpuCaptureVideoInterrupts();
   zxnextBeeperSetTacts(tacts);
-  zxnextAudioMixerSetNextSample(frameTacts28);
+  zxnextCpuAudioMixerTick();
 }
 
 /*
@@ -442,14 +457,99 @@ static inline void zxnextCpuDelayPortReadTail(uint32_t address) {
  * nothing in the WASM core ever set them from the video timing.
  */
 
-static inline void zxnextCpuCaptureVideoInterrupts(void) {
-  uint32_t renderedFrameTact = currentFrameTact == 0u ? 0u : currentFrameTact - 1u;
+/*
+ * The quiet window: a run of frame tacts in which neither video pulse can be active, so the capture
+ * below would find both low, request nothing and clear both edge latches. The capture runs after every
+ * tick group (about 300,000 times in a 28 MHz frame), and almost all of them fall in such a window, so it is worked out once and reused while every input of the two pulse functions is unchanged.
+ * The keys are those inputs: the timing epoch stands for everything zxnextTimingSelect sets.
+ */
+static uint32_t zxnextVideoQuietStart;
+static uint32_t zxnextVideoQuietEnd;   /* empty while start == end */
+static uint32_t zxnextVideoQuietEpoch;
+static uint32_t zxnextVideoQuietPrevTacts;
+static uint32_t zxnextVideoQuietPrevIntStart;
+static uint16_t zxnextVideoQuietLineInterrupt;
+static uint8_t zxnextVideoQuietSpeed;
+static uint8_t zxnextVideoQuietOffsetBefore;
+static uint8_t zxnextVideoQuietOffsetAfter;
+
+static inline uint32_t zxnextVideoQuietKeysMatch(void) {
+  return zxnextVideoQuietEpoch == zxnextTimingEpoch && zxnextVideoQuietSpeed == cpuEffectiveSpeed &&
+    zxnextVideoQuietLineInterrupt == lineInterrupt && zxnextVideoQuietPrevTacts == zxnextPrevFrameTacts &&
+    zxnextVideoQuietPrevIntStart == zxnextPrevFrameIntStart &&
+    zxnextVideoQuietOffsetBefore == zxnextCopperOffsetBeforeReload &&
+    zxnextVideoQuietOffsetAfter == zxnextCopperOffsetAfterReload;
+}
+
+/* Whether `t` lies in [start, start + length) */
+static inline uint32_t zxnextVideoInSpan(int64_t t, int64_t start, int64_t length) {
+  return t >= start && t < start + length;
+}
+
+/*
+ * Works out the quiet window that starts at `t`, a tact at which both pulses were just found low. Every
+ * pulse lies within spans that are supersets of where the pulse functions report it: the ULA pulse in
+ * [IntStart, + length) or the span wrapped in from the previous frame, the line pulse in [start, + length)
+ * modulo the frame. The window ends at the first span start after `t` (or at the frame end); if `t` is
+ * inside any span, no window is kept and the capture runs in full.
+ */
+static void zxnextVideoQuietCompute(uint32_t t) {
+  zxnextVideoQuietEpoch = zxnextTimingEpoch;
+  zxnextVideoQuietSpeed = cpuEffectiveSpeed;
+  zxnextVideoQuietLineInterrupt = lineInterrupt;
+  zxnextVideoQuietPrevTacts = zxnextPrevFrameTacts;
+  zxnextVideoQuietPrevIntStart = zxnextPrevFrameIntStart;
+  zxnextVideoQuietOffsetBefore = zxnextCopperOffsetBeforeReload;
+  zxnextVideoQuietOffsetAfter = zxnextCopperOffsetAfterReload;
+  zxnextVideoQuietStart = t;
+  zxnextVideoQuietEnd = t;
+
+  const int64_t frame = (int64_t)ZXNEXT_RENDERING_TACTS_IN_FRAME;
+  int64_t end = frame;
+  const int64_t now = (int64_t)t;
+#define ZXNEXT_VIDEO_QUIET_SPAN(spanStart, spanLength) do { \
+    const int64_t s_ = (spanStart), l_ = (spanLength); \
+    if (zxnextVideoInSpan(now, s_, l_)) return; \
+    if (s_ > now && s_ < end) end = s_; \
+  } while (0)
+
+  ZXNEXT_VIDEO_QUIET_SPAN((int64_t)zxnextTimingIntStart, (int64_t)zxnextTimingIntPulseLengthAt(zxnextTimingIntStart));
+  if (zxnextPrevFrameTacts != 0u) {
+    ZXNEXT_VIDEO_QUIET_SPAN((int64_t)zxnextPrevFrameIntStart - (int64_t)zxnextPrevFrameTacts,
+      (int64_t)zxnextTimingIntPulseLengthAt(zxnextPrevFrameIntStart));
+  }
+  const uint32_t lineStart = zxnextVideoLineIntStart();
+  if (lineStart != 0xffffffffu) {
+    const int64_t length = (int64_t)zxnextTimingIntPulseLengthAt(lineStart);
+    ZXNEXT_VIDEO_QUIET_SPAN((int64_t)lineStart, length);
+    ZXNEXT_VIDEO_QUIET_SPAN((int64_t)lineStart - frame, length);
+  }
+#undef ZXNEXT_VIDEO_QUIET_SPAN
+  if (end > now) zxnextVideoQuietEnd = (uint32_t)end;
+}
+
+/* The full capture: the pulses at `renderedFrameTact`, their rising edges, and a new quiet window */
+__attribute__((noinline)) static void zxnextCpuCaptureVideoInterruptsAt(uint32_t renderedFrameTact) {
   uint8_t ulaPulse = (uint8_t)zxnextUlaGetPulseIntActive(renderedFrameTact);
   uint8_t linePulse = (uint8_t)zxnextVideoLineIntActive(renderedFrameTact);
   if (ulaPulse && !zxnextCpuPrevUlaPulse && !ulaInterruptDisabled) zxnextInterruptsRequest(ZXNEXT_INT_ULA, 1, 0);
   if (linePulse && !zxnextCpuPrevLinePulse && lineInterruptEnabled) zxnextInterruptsRequest(ZXNEXT_INT_LINE, 1, 0);
   zxnextCpuPrevUlaPulse = ulaPulse;
   zxnextCpuPrevLinePulse = linePulse;
+  if (!ulaPulse && !linePulse) zxnextVideoQuietCompute(renderedFrameTact);
+}
+
+/* Runs after every tick group, so the quiet-window test is inline and the full capture is not */
+static inline __attribute__((always_inline)) void zxnextCpuCaptureVideoInterrupts(void) {
+  uint32_t renderedFrameTact = currentFrameTact == 0u ? 0u : currentFrameTact - 1u;
+  if (renderedFrameTact >= zxnextVideoQuietStart && renderedFrameTact < zxnextVideoQuietEnd &&
+      zxnextVideoQuietKeysMatch()) {
+    /* What the full capture finds here: both pulses low, nothing requested */
+    zxnextCpuPrevUlaPulse = 0u;
+    zxnextCpuPrevLinePulse = 0u;
+    return;
+  }
+  zxnextCpuCaptureVideoInterruptsAt(renderedFrameTact);
 }
 
 /*
@@ -464,6 +564,16 @@ static inline int32_t zxnextCpuIntSampleTact(void) {
   return (int32_t)currentFrameTact - 2 - (int32_t)(2u >> (cpuEffectiveSpeed & 0x03u));
 }
 
+/*
+ * Whether the video pulses are both low at `sampleTact`, by the capture's quiet window (that window holds
+ * for every tact in it while its keys match): the sample then needs neither pulse function, which cost
+ * a few divisions each, before every instruction. Outside the window the functions decide.
+ */
+static inline uint32_t zxnextCpuVideoQuietAt(int32_t sampleTact) {
+  return sampleTact >= 0 && (uint32_t)sampleTact >= zxnextVideoQuietStart &&
+    (uint32_t)sampleTact < zxnextVideoQuietEnd && zxnextVideoQuietKeysMatch();
+}
+
 static inline uint32_t zxnextCpuShouldRaiseInt(void) {
   zxnextCtcSync();
   /* a byte received or the TX FIFO emptied requests at once (nothing to do while both lines are idle) */
@@ -473,17 +583,20 @@ static inline uint32_t zxnextCpuShouldRaiseInt(void) {
        not in IM 2 pulse instead */
     const int32_t sampleTact = zxnextCpuIntSampleTact();
     return zxnextInterruptsShouldAcceptInt() ||
-      (z80GetInterruptMode() != 2u && !ulaInterruptDisabled && zxnextUlaPulseActiveAt(sampleTact)) ||
+      (z80GetInterruptMode() != 2u && !ulaInterruptDisabled && !zxnextCpuVideoQuietAt(sampleTact) &&
+       zxnextUlaPulseActiveAt(sampleTact)) ||
       zxnextInterruptsPulseActive();
   }
   // --- Pulse mode: any enabled source starts the INT pulse (peripherals.vhd `o_pulse_en`). The ULA frame
   // --- interrupt obeys its disable bit; the line interrupt used to be missing altogether.
   const int32_t sampleTact = zxnextCpuIntSampleTact();
-  return zxnextInterruptsGetSignalInt() ||
-    (!ulaInterruptDisabled && zxnextUlaPulseActiveAt(sampleTact)) ||
-    (lineInterruptEnabled && zxnextVideoLineIntActive(sampleTact < 0 ? 0u : (uint32_t)sampleTact)) ||
-    zxnextInterruptsPulseActive() ||
-    zxnextDmaGetIpSignal();
+  if (zxnextInterruptsGetSignalInt()) return 1u;
+  /* (the line pulse is sampled at tact 0 for a negative sampleTact, which the window never holds) */
+  if ((!ulaInterruptDisabled || lineInterruptEnabled) && !zxnextCpuVideoQuietAt(sampleTact)) {
+    if (!ulaInterruptDisabled && zxnextUlaPulseActiveAt(sampleTact)) return 1u;
+    if (lineInterruptEnabled && zxnextVideoLineIntActive(sampleTact < 0 ? 0u : (uint32_t)sampleTact)) return 1u;
+  }
+  return zxnextInterruptsPulseActive() || zxnextDmaGetIpSignal();
 }
 
 /*
@@ -558,6 +671,16 @@ static void zxnextCpuReset(void) {
   z80Reset();
   z80SetZ80NMode(1);
   z80SetTacts(tacts);
+}
+
+/*
+ * Whether a fetch at `pc` can reach a DivMMC entry point: the RSTs ($0000-$0038), $0066, $04C6-$056A,
+ * $1FF8-$1FFF and $3D00-$3DFF (zx-spectrum-divmmc.c, the Check* functions). Elsewhere every check does
+ * nothing and the ROM 3 test is a pure read, so the fetch only checks the manual CONMEM.
+ */
+static inline uint32_t zxnextCpuDivMmcEntryCandidate(uint32_t pc) {
+  return pc <= 0x0066u || (pc >= 0x04c6u && pc <= 0x056au) || (pc >= 0x1ff8u && pc <= 0x1fffu) ||
+    (pc >= 0x3d00u && pc <= 0x3dffu);
 }
 
 static uint32_t zxnextCpuExecuteInstruction(void) {
@@ -639,7 +762,7 @@ static uint32_t zxnextCpuExecuteInstruction(void) {
    * which sent every following F_READ to the caller's HL (nxmodplayer overwrote its own code page).
    * The manual conmem check is not an entry point and still runs every instruction.
    */
-  if (nmiSignal || intTaken) zxDivMmcCheckManualConmem();
+  if (nmiSignal || intTaken || !zxnextCpuDivMmcEntryCandidate(pcBefore)) zxDivMmcCheckManualConmem();
   else zxDivMmcBeforeOpcodeFetch(pcBefore);
   /* An NMI acknowledge fetches no opcode; the state machine steps at real opcode fetches only. */
   if (!nmiSignal) zxnextNmiBeforeOpcodeFetch(pcBefore);
