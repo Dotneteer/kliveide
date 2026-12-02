@@ -12,7 +12,7 @@ every Commodore core that includes the file, and none of the others.
 | `via6522.c` | MOS 6522 VIA | the 1541 (Phase 6), the VIC-20 later | below |
 | `iec.c` | the IEC serial bus | C64 | below |
 | `drive1541.c` | the 1541 disk drive (its computer) | C64 | below |
-| `gcr-disk.c` | the 1541's disk surface and read logic | C64 | below |
+| `gcr-disk.c` | the 1541's disk surface, read and write logic | C64 | below |
 
 ## The VIA 6522 (`via6522.c`; `dev/plans/commodore/DRIVE_1541.md` §3, step 6b)
 
@@ -60,7 +60,7 @@ Klive's own code from the data sheet's description as `dev/research/commodore/DR
 - **Cost:** the drive's CPU and VIAs take about 15-20% of the C64 core's time (the benchmark's gate case 6.4x with
   sound, the READY prompt 9.9x without); DRIVE_1541.md §5's idle optimisation is for later.
 
-## The disk and its read logic (`gcr-disk.c`; DRIVE_1541.md §4.2, step 6d)
+## The disk and its read and write logic (`gcr-disk.c`; DRIVE_1541.md §4.2, steps 6d-6e)
 
 Klive's own code from the research pack's description of the long board's read circuit (DRIVE §3.5-§3.6).
 
@@ -94,5 +94,25 @@ Klive's own code from the research pack's description of the long board's read c
   no disk the DOS reads only noise and reports `74,DRIVE NOT READY,00,00` after `?FILE NOT FOUND`, as x64sc does; it gives
   up after 1.81 M cycles (x64sc 1.85-1.95 M), and lists `boundary.d64` in 1.63 M (x64sc 1.72-1.79 M): about half a
   revolution sooner, to be settled with the motor's ramp and the `drive/rpm` testprogs (6g).
+- **Writing (6e):** CB2 low. The read side is off (no reversals, no noise), so the counters run on the density alone
+  and frame bits and bytes as in reading, without SYNC. At each byte boundary the write register takes port A as the
+  CPU drives it (in read mode the byte just read, as the research describes the circuit); at each bit point its top
+  bit goes out, and BYTE READY paces the DOS as in reading. While writing, port A's pins are the CPU's (the read latch
+  is off the port). The written bits are kept and, when the write ends (read mode, a step, a disk change,
+  `c64DiskFlush`), **spliced** into the track in place of the cells the head passed over: the track's length changes
+  by the difference (a bit or two), so no written bit is lost where the drive's clock and the track's cells drift apart
+  (the author's decision). A write round more than once (FORMAT) keeps the last revolution's worth, at the drive's
+  clock (one revolution at the density's cell length). A write-protected disk keeps nothing; written tracks are dirty
+  (`c64DiskIsDirty`). An empty half-track is written as zero bits at the density's length. `D64File.ts`: `gcrToD64`
+  decodes the tracks back to a D64 and lists every sector it cannot read (then the disk is no longer a D64: G64 in 6f);
+  `blankDisk()` is a never-formatted disk (tracks 1-42, no flux). Writing the file back is step 6f.
+- **Proof (6e):** the equality test also writes (random port A data, write mode, flushes) and compares both heads'
+  disks; a sector's data block rewritten the way the DOS does it in each zone reads back with the other sectors intact;
+  a write-protected track does not change; a write round more than once onto an empty half-track gives one revolution
+  at the drive's clock that reads back. On the C64 (`test/drive-hw/drive1541-write.test.ts`): `SAVE` then `LOAD` and
+  `RUN`, the disk decoding to a D64 with the file; `26,WRITE PROTECT ON,18,01` on a protected disk (x64sc the same);
+  `N:` on a blank disk (`drive1541-format.test.ts`, slow tier): 664 blocks free, every sector readable. **The D64s
+  Klive writes are byte-identical to x64sc's** after the same `SAVE` and the same `N:` (`.local/c64-wip/disk/
+  klive-ops.ts` against x64sc's written image).
 - **Cost:** the disk adds about 0.22 ms a PAL frame (the benchmark's gate case 5.9x with sound, 6.3x without the disk
   process; READY 8.8x without sound).

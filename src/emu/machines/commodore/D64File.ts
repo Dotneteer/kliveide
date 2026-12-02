@@ -10,6 +10,10 @@
  *
  * Images with error bytes are read, their codes not applied yet (a later step synthesises the errors in the GCR,
  * DRIVE §6.2).
+ *
+ * Back (step 6e): `gcrToD64` decodes the tracks the drive wrote into a D64's sectors, the way the DOS reads them (a
+ * header after a SYNC, its data block after the next), and lists every sector it cannot read: a disk that is no longer
+ * standard GCR cannot be saved as a D64 (the IDE offers G64 then, step 6f). `blankDisk` is a never-formatted disk.
  */
 
 /** The 4-to-5 GCR code of each nibble (DRIVE §3.2) */
@@ -126,3 +130,106 @@ function buildTrack(image: Uint8Array, track: number, id1: number, id2: number):
   }
   return out;
 }
+
+/** A never-formatted disk: tracks 1-42 at their zone's length, no flux (the head reads noise) */
+export function blankDisk(): GcrDisk {
+  const halfTracks: GcrDisk["halfTracks"] = new Array(HALF_TRACKS).fill(undefined);
+  for (let track = 1; track <= 42; track++) {
+    const bytes = new Uint8Array(trackBytes(track));
+    halfTracks[(track - 1) * 2] = { bytes, bits: bytes.length * 8 };
+  }
+  return { halfTracks, tracks: 42 };
+}
+
+const GCR_DECODE = new Map<number, number>(GCR_CODES.map((code, nibble) => [code, nibble]));
+
+/** Five GCR bytes a group to four bytes; undefined where a code is not GCR */
+export function decodeGcr(gcr: ArrayLike<number>): (number | undefined)[] {
+  const out: (number | undefined)[] = [];
+  for (let at = 0; at + 5 <= gcr.length; at += 5) {
+    let bits = 0n;
+    for (let i = 0; i < 5; i++) bits = (bits << 8n) | BigInt(gcr[at + i]);
+    for (let i = 0; i < 4; i++) {
+      const high = GCR_DECODE.get(Number((bits >> BigInt(35 - i * 10)) & 0x1fn));
+      const low = GCR_DECODE.get(Number((bits >> BigInt(30 - i * 10)) & 0x1fn));
+      out.push(high === undefined || low === undefined ? undefined : (high << 4) | low);
+    }
+  }
+  return out;
+}
+
+/** What follows each SYNC on a circular track, as bytes framed from the SYNC's end (at most `length` bytes each) */
+function blocksAfterSyncs(track: { bytes: Uint8Array; bits: number }, length: number): number[][] {
+  const bit = (i: number) => (track.bytes[(i % track.bits) >> 3] >> (7 - ((i % track.bits) & 7))) & 1;
+  // --- Start after a 0, so a SYNC that wraps the track's end is seen whole, and go round once and a block more, so
+  // --- the block after the first header is seen too (a sector can be found twice: the caller keeps the first)
+  let start = 0;
+  while (start < track.bits && bit(start)) start++;
+  if (start === track.bits) return [];
+  const blocks: number[][] = [];
+  let ones = 0;
+  for (let i = start + 1; i <= start + track.bits + (length + 20) * 8; i++) {
+    if (bit(i)) {
+      ones++;
+      continue;
+    }
+    if (ones >= 10) {
+      const block: number[] = [];
+      for (let b = 0; b < length; b++) {
+        let byte = 0;
+        for (let k = 0; k < 8; k++) byte = (byte << 1) | bit(i + b * 8 + k);
+        block.push(byte);
+      }
+      blocks.push(block);
+    }
+    ones = 0;
+  }
+  return blocks;
+}
+
+export type D64Decoded = {
+  image: Uint8Array;
+  /** The sectors that could not be read, with why */
+  errors: { track: number; sector: number; reason: string }[];
+};
+
+/** The tracks back to a D64 (35 tracks, or 40 / 42 when `tracks` says so) */
+export function gcrToD64(disk: GcrDisk, tracks = 35): D64Decoded {
+  let sectors = 0;
+  for (let t = 1; t <= tracks; t++) sectors += sectorsOnTrack(t);
+  const image = new Uint8Array(sectors * 256);
+  const errors: D64Decoded["errors"] = [];
+  for (let track = 1; track <= tracks; track++) {
+    const gcr = disk.halfTracks[(track - 1) * 2];
+    const found = new Map<number, Uint8Array>();
+    const headers = new Set<number>();
+    if (gcr && gcr.bits) {
+      let header = -1;
+      for (const block of blocksAfterSyncs(gcr, 325)) {
+        const bytes = decodeGcr(block);
+        if (bytes[0] === 0x08) {
+          const ok = bytes.slice(1, 6).every((b) => b !== undefined) && bytes[1] === (bytes[2]! ^ bytes[3]! ^ bytes[4]! ^ bytes[5]!);
+          header = ok && bytes[3] === track ? bytes[2]! : -1;
+          if (header >= 0) headers.add(header);
+        } else if (bytes[0] === 0x07 && header >= 0) {
+          const data = bytes.slice(1, 258);
+          if (data.every((b) => b !== undefined)) {
+            let checksum = 0;
+            for (let i = 0; i < 256; i++) checksum ^= data[i]!;
+            if (checksum === data[256] && !found.has(header)) found.set(header, Uint8Array.from(data.slice(0, 256) as number[]));
+          }
+          header = -1;
+        } else {
+          header = -1;
+        }
+      }
+    }
+    for (let sector = 0; sector < sectorsOnTrack(track); sector++) {
+      const data = found.get(sector);
+      if (data) image.set(data, sectorOffset(track, sector));
+      else errors.push({ track, sector, reason: headers.has(sector) ? "data block not readable" : "header not found" });
+    }
+  }
+  return { image, errors };
+}
+

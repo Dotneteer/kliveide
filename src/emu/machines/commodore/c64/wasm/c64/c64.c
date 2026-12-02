@@ -296,9 +296,16 @@ void c64DiskSetTrackBits(uint32_t halfTrack, uint32_t bits) {
 }
 void c64DiskInsert(uint32_t writeProtected) {
   c64Disk8.inserted = 1;
+  for (uint32_t i = 0; i < GCR_HALF_TRACKS; i++) c64Disk8.dirty[i] = 0;
   c64Disk8.writeProtected = (uint8_t)(writeProtected != 0);
   drive1541DiskChanged(&c64Drive8);
 }
+/* Reading the disk back (step 6e): `c64DiskFlush` puts a write in progress into its track first; a track written since
+   the upload is dirty */
+void c64DiskFlush(void) { drive1541FlushWrite(&c64Drive8); }
+uint32_t c64DiskGetTrackBits(uint32_t halfTrack) { return c64Disk8.bits[halfTrack % GCR_HALF_TRACKS]; }
+uint32_t c64DiskIsDirty(uint32_t halfTrack) { return c64Disk8.dirty[halfTrack % GCR_HALF_TRACKS]; }
+uint32_t c64DiskIsInserted(void) { return c64Disk8.inserted; }
 void c64DiskEject(void) {
   c64Disk8.inserted = 0;
   for (uint32_t i = 0; i < GCR_HALF_TRACKS; i++) c64Disk8.bits[i] = 0;

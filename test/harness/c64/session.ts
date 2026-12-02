@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { d64ToGcr } from "../../../src/emu/machines/commodore/D64File";
+import { d64ToGcr, HALF_TRACKS, type GcrDisk } from "../../../src/emu/machines/commodore/D64File";
 import { readCbmRom } from "../commodore/roms";
 import { C64_KEYS, keysForChar, type C64Key } from "./keys";
 import { buildTestRom, STORE_ROUTINE, type TestRomOptions } from "./testRom";
@@ -256,13 +256,33 @@ export class C64Session {
    */
   /** Puts a D64 image into drive 8 (DRIVE_1541.md step 6d): its GCR tracks uploaded into the core */
   mountD64(image: Uint8Array, writeProtected = false): this {
-    const disk = d64ToGcr(image);
+    return this.mountDisk(d64ToGcr(image), writeProtected);
+  }
+
+  /** Puts GCR tracks (a D64's, `blankDisk()`) into drive 8 */
+  mountDisk(disk: GcrDisk, writeProtected = false): this {
     disk.halfTracks.forEach((track, halfTrack) => {
       if (track) this.bytes().set(track.bytes, this.x.c64DiskTrackPtr(halfTrack));
       this.x.c64DiskSetTrackBits(halfTrack, track ? track.bits : 0);
     });
     this.x.c64DiskInsert(writeProtected ? 1 : 0);
     return this;
+  }
+
+  /** The disk in drive 8 as it is now, a write in progress included (step 6e): its tracks, and which were written */
+  readDisk(): GcrDisk & { dirty: boolean[] } {
+    this.x.c64DiskFlush();
+    const halfTracks: GcrDisk["halfTracks"] = [];
+    const dirty: boolean[] = [];
+    let tracks = 0;
+    for (let halfTrack = 0; halfTrack < HALF_TRACKS; halfTrack++) {
+      const bits = this.x.c64DiskGetTrackBits(halfTrack);
+      const pointer = this.x.c64DiskTrackPtr(halfTrack);
+      halfTracks.push(bits ? { bytes: this.bytes().slice(pointer, pointer + Math.ceil(bits / 8)), bits } : undefined);
+      dirty.push(this.x.c64DiskIsDirty(halfTrack) !== 0);
+      if (bits && !(halfTrack & 1)) tracks = halfTrack / 2 + 1;
+    }
+    return { halfTracks, tracks, dirty };
   }
 
   autostartPrg(prg: Uint8Array): this {

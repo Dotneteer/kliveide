@@ -2,21 +2,23 @@ import { readFileSync } from "node:fs";
 
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { d64ToGcr, GCR_CODES, sectorOffset, sectorsOnTrack, speedZone } from "../../src/emu/machines/commodore/D64File";
+import { d64ToGcr, encodeGcr, GCR_CODES, sectorOffset, sectorsOnTrack, speedZone } from "../../src/emu/machines/commodore/D64File";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { buildGcrBareWasm } = require("../../dev/scripts/build-gcr-bare-wasm.cjs");
 
 /*
- * The 1541's read logic (`src/emu/machines/commodore/common/wasm/gcr-disk.c`; DRIVE_1541.md §4.2, step 6d) on its bare
- * test core: one disk, a head run lazily (`gcrAdvance`) and one run a 16 MHz reference cycle at a time (`gcrTick`).
+ * The 1541's read and write logic (`src/emu/machines/commodore/common/wasm/gcr-disk.c`; DRIVE_1541.md §4.2, steps 6d-6e)
+ * on its bare test core: a head run lazily (`gcrAdvance`) and one run a 16 MHz reference cycle at a time (`gcrTick`),
+ * each on its own copy of the disk.
  */
 
 let x: any;
 const LAZY = 0;
 const TICKED = 1;
 const FIELDS = ["time", "rot", "acc", "cell", "since", "noiseAt", "rng", "ue7", "uf4", "shift", "bitCount", "byte",
-  "byteReady", "sync", "halfTrack", "motor", "ds", "length"];
+  "byteReady", "sync", "halfTrack", "motor", "ds", "length", "writeMode", "writeReg", "writeStartRot", "writeTicks",
+  "written"];
 const field = (head: number, name: string) => x.gcrBareField(head, FIELDS.indexOf(name));
 
 beforeEach(() => {
@@ -62,8 +64,9 @@ describe("The lazy read logic", () => {
     }
   });
 
-  it("equals the per-cycle run on random tracks, densities, steps and silences", () => {
+  it("equals the per-cycle run on random tracks, densities, steps, silences and writes", () => {
     const next = random(0x1541);
+    let written = 0;
     for (let round = 0; round < 6; round++) {
       // --- Random tracks: GCR-like bytes, SYNC runs, and stretches without flux (noise)
       for (let halfTrack = 30; halfTrack < 40; halfTrack++) {
@@ -89,8 +92,12 @@ describe("The lazy read logic", () => {
           halfTrack = (halfTrack + (next() < 0.3 ? move : 0)) & 3;
           x.gcrBareSetPortB(portB(halfTrack, next() < 0.85, Math.floor(next() * 4)));
           halfTrack = field(LAZY, "halfTrack");
-        } else if (action < 0.18) {
-          x.gcrBareSetWriteMode(next() < 0.2 ? 1 : 0);
+        } else if (action < 0.2) {
+          x.gcrBareSetWriteMode(next() < 0.5 ? 1 : 0);
+        } else if (action < 0.3) {
+          x.gcrBareSetWriteData(next() < 0.3 ? 0xff : Math.floor(next() * 256));
+        } else if (action < 0.31) {
+          x.gcrBareFlush();
         } else {
           const cycles = next() < 0.1 ? 1 + Math.floor(next() * 200000) : 1 + Math.floor(next() * 400);
           x.gcrBareRun(cycles);
@@ -101,10 +108,27 @@ describe("The lazy read logic", () => {
           const ticked = field(TICKED, name);
           if (lazy !== ticked) expect(`${name} ${lazy}`, `round ${round} step ${step}`).toBe(`${name} ${ticked}`);
         }
+        expectSameDisks(`round ${round} step ${step}`);
       }
+      x.gcrBareFlush();
+      expectSameDisks(`round ${round}, flushed`);
+      for (let halfTrack = 26; halfTrack < 44; halfTrack++) written += x.gcrBareTrackDirty(LAZY, halfTrack);
     }
+    // --- The writes went into tracks (spliced), not only into the heads
+    expect(written).toBeGreaterThan(6);
   });
 });
+
+/** Both heads' disks hold the same tracks */
+function expectSameDisks(where: string) {
+  for (let halfTrack = 26; halfTrack < 44; halfTrack++) {
+    for (const what of ["Bits", "Dirty", "Hash"]) {
+      const lazy = x[`gcrBareTrack${what}`](LAZY, halfTrack);
+      const ticked = x[`gcrBareTrack${what}`](TICKED, halfTrack);
+      if (lazy !== ticked) expect(`${what} of ${halfTrack}: ${lazy}`, where).toBe(`${what} of ${halfTrack}: ${ticked}`);
+    }
+  }
+}
 
 /** The bytes the read logic frames, a drive cycle (16 reference cycles) at a time, each after a SYNC marked */
 function readRevolutions(revolutions: number): (number | "sync")[] {
@@ -289,3 +313,172 @@ describe("D64 images", () => {
     expect(() => d64ToGcr(new Uint8Array(1000))).toThrow();
   });
 });
+
+/* --- Writing */
+
+/** Puts the head on `halfTrack` with the motor on and the density given */
+function seek(halfTrack: number, ds: number) {
+  let at = field(LAZY, "halfTrack");
+  while (at !== halfTrack) {
+    at += at < halfTrack ? 1 : -1;
+    x.gcrBareSetPortB(portB(at, true, ds));
+  }
+  x.gcrBareSetPortB(portB(at, true, ds));
+}
+
+/** The sectors of the track under the head, read over a revolution and a bit: headers and data blocks by sector */
+function readSectors(): { headers: Set<number>; data: Map<number, number[]> } {
+  const blocks: number[][] = [];
+  for (const item of readRevolutions(1.2)) {
+    if (item === "sync") blocks.push([]);
+    else blocks.at(-1)?.push(item);
+  }
+  const headers = new Set<number>();
+  const data = new Map<number, number[]>();
+  let lastHeader = -1;
+  for (const block of blocks.slice(1)) {
+    const bytes = decodeGcr(block);
+    if (bytes[0] === 0x08 && bytes[1] === (bytes[2]! ^ bytes[3]! ^ bytes[4]! ^ bytes[5]!)) {
+      headers.add(bytes[2]!);
+      lastHeader = bytes[2]!;
+    } else if (bytes[0] === 0x07 && bytes.length >= 258 && lastHeader >= 0) {
+      let checksum = 0;
+      for (let i = 1; i <= 256; i++) checksum ^= bytes[i]!;
+      if (checksum === bytes[257]) data.set(lastHeader, bytes.slice(1, 257) as number[]);
+      lastHeader = -1;
+    }
+  }
+  return { headers, data };
+}
+
+/** A data block's GCR bytes: $07, the data, its checksum, $00 $00 */
+function dataBlockGcr(data: number[]): number[] {
+  const block = [0x07, ...data, data.reduce((a, b) => a ^ b, 0), 0, 0];
+  return [...encodeGcr(block)];
+}
+
+/**
+ * Writes `bytes` as the DOS writes a data block: it finds the header of `sector`, lets 8 bytes of the gap pass, switches
+ * to write mode and hands the write logic a byte at each BYTE READY, then switches back after the last one has gone out
+ */
+function writeAfterHeader(sector: number, bytes: number[]) {
+  let state: "seek" | "header" | "gap" | "write" = "seek";
+  let header: number[] = [];
+  let count = 0;
+  let sync = 0;
+  let ready = 0;
+  for (let cycle = 0; cycle < 400000; cycle++) {
+    x.gcrBareAdvance(16);
+    const nowSync = field(LAZY, "sync");
+    const nowReady = field(LAZY, "byteReady");
+    const syncEdge = nowSync && !sync;
+    const readyEdge = nowReady && !ready;
+    sync = nowSync;
+    ready = nowReady;
+    if (state === "seek" && syncEdge) {
+      state = "header";
+      header = [];
+    } else if (state === "header" && readyEdge) {
+      header.push(field(LAZY, "byte"));
+      if (header.length === 10) {
+        const decoded = decodeGcr(header);
+        state = decoded[0] === 0x08 && decoded[2] === sector ? "gap" : "seek";
+        count = 0;
+      }
+    } else if (state === "gap" && readyEdge && ++count === 8) {
+      x.gcrBareSetWriteData(bytes[0]);
+      x.gcrBareSetWriteMode(1);
+      state = "write";
+      count = 0;
+    } else if (state === "write" && readyEdge) {
+      // --- This boundary loaded bytes[count]; the next one takes bytes[count + 1]
+      count++;
+      if (count < bytes.length) x.gcrBareSetWriteData(bytes[count]);
+      else if (count === bytes.length + 1) {
+        x.gcrBareSetWriteMode(0);
+        return;
+      }
+    }
+  }
+  throw new Error(`sector ${sector}'s header was not found`);
+}
+
+describe("Writing", () => {
+  for (const track of [1, 18, 25, 31]) {
+    it(`rewrites a sector's data block on track ${track} (zone ${speedZone(track)}); the other sectors keep theirs`, () => {
+      const image = testImage();
+      const halfTrack = (track - 1) * 2;
+      const gcr = d64ToGcr(image).halfTracks[halfTrack]!;
+      setTrack(halfTrack, gcr.bytes, gcr.bits);
+      x.gcrBareInsert(1, 0);
+      x.gcrBarePowerOn();
+      seek(halfTrack, speedZone(track));
+      const sector = 5;
+      const fresh = Array.from({ length: 256 }, (_, i) => (i * 91 + 17) & 0xff);
+      writeAfterHeader(sector, [0xff, 0xff, 0xff, 0xff, 0xff, ...dataBlockGcr(fresh)]);
+      expect(x.gcrBareTrackDirty(LAZY, halfTrack)).toBe(1);
+      // --- The splice keeps every written bit: the track is longer or shorter by the clocks' drift, a few bits
+      expect(Math.abs(x.gcrBareTrackBits(LAZY, halfTrack) - gcr.bits)).toBeLessThan(4);
+      const { headers, data } = readSectors();
+      expect(headers.size).toBe(sectorsOnTrack(track));
+      expect(data.size).toBe(sectorsOnTrack(track));
+      for (const [s, bytes] of data) {
+        const offset = sectorOffset(track, s);
+        expect(bytes, `sector ${s}`).toEqual(s === sector ? fresh : [...image.subarray(offset, offset + 256)]);
+      }
+    });
+  }
+
+  it("changes nothing on a write-protected disk", () => {
+    const image = testImage();
+    const gcr = d64ToGcr(image).halfTracks[34]!;
+    setTrack(34, gcr.bytes, gcr.bits);
+    x.gcrBareInsert(1, 1);
+    x.gcrBarePowerOn();
+    seek(34, 2);
+    const before = x.gcrBareTrackHash(LAZY, 34);
+    writeAfterHeader(3, [0xff, 0xff, 0xff, 0xff, 0xff, ...dataBlockGcr(new Array(256).fill(0x42))]);
+    expect(x.gcrBareTrackHash(LAZY, 34)).toBe(before);
+    expect(x.gcrBareTrackDirty(LAZY, 34)).toBe(0);
+    const offset = sectorOffset(18, 3);
+    expect(readSectors().data.get(3)).toEqual([...image.subarray(offset, offset + 256)]);
+  });
+
+  it("formats an empty half-track: a write round more than once keeps the last revolution, at the drive's own clock", () => {
+    // --- Track 19's sectors, written over and over onto a blank half-track at zone 2's rate, as FORMAT does
+    const stream = [...d64ToGcr(testImage()).halfTracks[36]!.bytes];
+    x.gcrBareSetTrackBits(36, 0);
+    x.gcrBareInsert(1, 0);
+    x.gcrBarePowerOn();
+    seek(36, 2);
+    let ready = 0;
+    let index = 0;
+    let loaded = 0;
+    x.gcrBareSetWriteData(stream[0]);
+    x.gcrBareSetWriteMode(1);
+    for (let cycle = 0; cycle < 600000; cycle++) {
+      x.gcrBareAdvance(16);
+      const now = field(LAZY, "byteReady");
+      if (now && !ready) {
+        loaded++;
+        index = (index + 1) % stream.length;
+        // --- Past a revolution, stop inside the last sector's tail gap (the splice's seam lands there)
+        if (loaded > stream.length + 10 && index === stream.length - 3) break;
+        x.gcrBareSetWriteData(stream[index]);
+      }
+      ready = now;
+    }
+    x.gcrBareSetWriteMode(0);
+    // --- One revolution at 4 x 14 reference cycles a cell
+    expect(Math.abs(x.gcrBareTrackBits(LAZY, 36) - 3200000 / 56)).toBeLessThan(2);
+    const { headers, data } = readSectors();
+    expect(headers.size).toBe(19);
+    expect(data.size).toBe(19);
+    const image = testImage();
+    for (const [s, bytes] of data) {
+      const offset = sectorOffset(19, s);
+      expect(bytes, `sector ${s}`).toEqual([...image.subarray(offset, offset + 256)]);
+    }
+  });
+});
+

@@ -178,6 +178,8 @@ export const E2E_SLOW_TESTS: string[] = [
   // --- VICE's testbench programs on the C64: the VIC-II pass list (fetched by `npm run cbm-tests:fetch --
   // --- vice`, skipped without it; COMMODORE_PLAN.md Phase 4d)
   "test/c64-hw/vice-testprogs.test.ts",
+  // --- The 1541 formatting a blank disk, all 35 tracks through the write logic (~13 s; DRIVE_1541.md step 6e)
+  "test/drive-hw/drive1541-format.test.ts",
   // --- NextZXOS saving every layer from NextBASIC (45 s; `dev/plans/SCREEN_FILE_VIEWERS_PLAN.md` §8)
   "test/zxnext-hw/sd/nextzxos-save-layer.test.ts",
   // --- The ZX Spectrum timing test kit: the community's test programs on the cores

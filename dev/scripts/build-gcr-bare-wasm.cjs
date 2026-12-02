@@ -1,6 +1,6 @@
 /*
- * Builds the bare read logic - `test/harness/gcr/gcr-bare.c`, one `gcr-disk.c` - as
- * `src/emu/machines/commodore/common/wasm/dist/gcr-bare.wasm` (`dev/plans/commodore/DRIVE_1541.md` §4.2, step 6d).
+ * Builds the bare read and write logic - `test/harness/gcr/gcr-bare.c`, one `gcr-disk.c` - as
+ * `src/emu/machines/commodore/common/wasm/dist/gcr-bare.wasm` (`dev/plans/commodore/DRIVE_1541.md` §4.2, steps 6d-6e).
  *
  * Test-only: the read logic's own tests run it; nothing ships it. Rebuilt only when a source is newer than the artifact.
  */
@@ -16,7 +16,8 @@ const output = resolve(REPO_ROOT, "src/emu/machines/commodore/common/wasm/dist/g
 
 const EXPORTS = [
   "gcrBareTrackPtr", "gcrBareSetTrackBits", "gcrBareInsert", "gcrBarePowerOn", "gcrBareSetPortB", "gcrBareSetWriteMode",
-  "gcrBareRun", "gcrBareSync", "gcrBareAdvance", "gcrBareField", "gcrBareFieldCount"
+  "gcrBareSetWriteData", "gcrBareRun", "gcrBareSync", "gcrBareFlush", "gcrBareAdvance", "gcrBareField",
+  "gcrBareFieldCount", "gcrBareTrackBits", "gcrBareTrackDirty", "gcrBareTrackHash", "gcrBareLazyTrackPtr"
 ];
 
 function isCurrent() {

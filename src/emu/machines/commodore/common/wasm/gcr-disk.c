@@ -1,7 +1,7 @@
 /*
  * The 1541's disk surface and its read logic (`dev/plans/commodore/DRIVE_1541.md` §4.2; research
  * `dev/research/commodore/DRIVE_1541.md` §1.5-§1.8, §3, cited as DRIVE §n). Klive's own code, written from the
- * research pack's description of the long board's read circuit; step 6d: reading (the write path is step 6e).
+ * research pack's description of the long board's read circuit; step 6d: reading, step 6e: writing.
  *
  * - **The surface:** per half-track (0 = track 1, 1 = track 1.5, ... 83 = track 42.5) a circular bit stream, 1 = a
  *   flux reversal in that bit cell. A track's bits are spread evenly over one revolution (300 RPM: 3 200 000 cycles of
@@ -25,6 +25,16 @@
  *   5. SYNC: the last 10 bits all 1 in read mode; it holds the bit counter at 0. Outside SYNC every 8th bit latches
  *      the register's low byte for port A and raises BYTE READY, which lasts while UF4's bit 1 stays set (until the
  *      next UF4 step that clears it, or a reversal): 2 UF4 steps at most, never shorter than a drive cycle (plan R2).
+ * - **Writing** (CB2 low; DRIVE §3.5 step 6, step 6e): the counters run on the density alone (no reversal from the
+ *   surface, no noise: the read side is off), so bits are framed as in reading, without SYNC. At each byte boundary the
+ *   write register is loaded with port A as the CPU drives it (in read mode with the byte just read, as the research
+ *   describes the circuit); at each bit point its top bit goes out. The written bits are collected and, when the write
+ *   ends (read mode again, a step, a disk change, `gcrFlushWrite`), spliced into the track in place of the cells the
+ *   head passed over: the track's length changes by the difference, so no written bit is lost or doubled where the
+ *   drive's clock and the track's cells drift apart (the author's decision). A write that went round more than once
+ *   (FORMAT) keeps the last revolution's worth. A write-protected disk, or no disk, keeps nothing. Written tracks are
+ *   marked dirty for the write-back (6f). An empty half-track is written as if it held zero bits at the length of the
+ *   current density.
  * - **Advanced lazily but exactly** (plan §4.2): an *event* is a cycle that changes more than the counters' values: a
  *   reversal from the surface, a noise reversal, or a UF4 step that shifts a bit in or ends BYTE READY. `gcrAdvance`
  *   runs the events up to a time, each through the same step as `gcrTick`, and leaves the counters behind: between
@@ -43,11 +53,14 @@
 #define GCR_NOISE_SPAN 352u                 /* ... + 0..22 us: Klive's own constants */
 #define GCR_NOISE_SEED 0x15410D64u          /* Klive's seed */
 #define GCR_SINCE_MAX 0xFFFFu               /* the silence counter saturates here (beyond every threshold) */
+#define GCR_TRACK_BITS (GCR_TRACK_BYTES * 8u)
+#define GCR_WRITE_BITS 131072u              /* the written bits kept (a power of 2, two revolutions and more) */
 
 /* The disk in the drive: the surface; owned by the machine, uploaded from the image readers (D64File.ts) */
 typedef struct GcrDisk {
   uint8_t data[GCR_HALF_TRACKS][GCR_TRACK_BYTES];
   uint32_t bits[GCR_HALF_TRACKS];          /* each half-track's length in bits; 0 = nothing recorded */
+  uint8_t dirty[GCR_HALF_TRACKS];          /* written since the image was uploaded */
   uint8_t inserted;
   uint8_t writeProtected;
 } GcrDisk;
@@ -72,6 +85,13 @@ typedef struct GcrHead {
   uint8_t byte;                            /* the latched byte (port A) */
   uint8_t byteReady;                       /* BYTE READY (1 = active; the line is low) */
   uint8_t sync;                            /* SYNC (1 = found; PB7 reads 0) */
+  /* --- The write path */
+  uint8_t writeData;                       /* port A as the CPU drives it */
+  uint8_t writeReg;                        /* the write shift register */
+  uint32_t writeStartRot;                  /* the angle where the current write began */
+  uint32_t writeTicks;                     /* reference cycles the disk turned during it */
+  uint32_t written;                        /* bits written in it (the last GCR_WRITE_BITS kept) */
+  uint8_t writeBits[GCR_WRITE_BITS / 8u];
   uint64_t time;                           /* reference cycles since power-on: the state is at this time */
   uint64_t eventAt;                        /* the next event's cycle (the lazy run; see above) */
 } GcrHead;
@@ -94,7 +114,7 @@ static void gcrSelectTrack(GcrHead *h, const GcrDisk *disk) {
 
 static uint32_t gcrNextEvent(const GcrHead *h);
 
-static void gcrHeadPowerOn(GcrHead *h, const GcrDisk *disk) {
+static void gcrHeadPowerOn(GcrHead *h, GcrDisk *disk) {
   h->motor = 0;
   h->ds = 0;
   h->writeMode = 0;
@@ -110,6 +130,11 @@ static void gcrHeadPowerOn(GcrHead *h, const GcrDisk *disk) {
   h->byte = 0;
   h->byteReady = 0;
   h->sync = 0;
+  h->writeData = 0xFFu;
+  h->writeReg = 0;
+  h->writeStartRot = 0;
+  h->writeTicks = 0;
+  h->written = 0;
   h->time = 0;
   gcrSelectTrack(h, disk);
   h->eventAt = gcrNextEvent(h);
@@ -131,6 +156,15 @@ static inline uint32_t gcrRandom(GcrHead *h) {
 static inline void gcrShiftBit(GcrHead *h) {
   const uint8_t bit = (uint8_t)((h->uf4 & 0x0Cu) == 0);
   h->shift = (uint16_t)(((h->shift << 1) | bit) & 0x3FFu);
+  if (h->writeMode) {
+    /* --- The write register's top bit goes out */
+    const uint32_t at = h->written & (GCR_WRITE_BITS - 1u);
+    const uint8_t mask = (uint8_t)(0x80u >> (at & 7u));
+    if (h->writeReg & 0x80u) h->writeBits[at >> 3] |= mask;
+    else h->writeBits[at >> 3] &= (uint8_t)~mask;
+    h->written++;
+    h->writeReg = (uint8_t)(h->writeReg << 1);
+  }
   h->sync = (uint8_t)(!h->writeMode && h->shift == 0x3FFu);
   if (h->sync) {
     h->bitCount = 0;
@@ -140,6 +174,8 @@ static inline void gcrShiftBit(GcrHead *h) {
     h->bitCount = 0;
     h->byte = (uint8_t)h->shift;
     h->byteReady = 1;
+    /* --- The byte boundary loads the write register: port A when writing, the byte read otherwise */
+    h->writeReg = h->writeMode ? h->writeData : h->byte;
   }
 }
 
@@ -147,7 +183,9 @@ static inline void gcrShiftBit(GcrHead *h) {
 static inline void gcrLogic(GcrHead *h, uint8_t flux) {
   if (h->since < GCR_SINCE_MAX) h->since++;
   uint8_t reversal = 0;
-  if (flux && h->since >= GCR_FILTER) reversal = 1;
+  if (h->writeMode) {
+    /* --- Writing: the read side is off */
+  } else if (flux && h->since >= GCR_FILTER) reversal = 1;
   else if (h->since >= h->noiseAt) reversal = 2;
   if (reversal) {
     h->ue7 = h->ds;
@@ -169,6 +207,7 @@ static inline void gcrTick(GcrHead *h) {
   uint8_t flux = 0;
   if (h->motor) {
     if (++h->rot == GCR_REV) h->rot = 0;
+    if (h->writeMode) h->writeTicks++;
     if (h->length) {
       h->acc += h->length;
       if (h->acc >= GCR_REV) {
@@ -205,6 +244,7 @@ static uint32_t gcrNextEvent(const GcrHead *h) {
   uint32_t steps = 1;
   while (((h->uf4 + steps) & 3u) != 2u && !(h->byteReady && ((h->uf4 + steps) & 3u) == 0)) steps++;
   uint32_t next = (16u - h->ue7) + (steps - 1u) * (16u - h->ds);
+  if (h->writeMode) return next;
   const uint32_t noise = h->since >= h->noiseAt ? 1u : h->noiseAt - h->since;
   if (noise < next) next = noise;
   const uint32_t flux = gcrNextFlux(h, next);
@@ -219,6 +259,7 @@ static void gcrQuiet(GcrHead *h, uint32_t n) {
   if (h->motor) {
     h->rot += n;
     if (h->rot >= GCR_REV) h->rot -= GCR_REV;
+    if (h->writeMode) h->writeTicks += n;
     if (h->length) {
       h->acc += n * h->length;
       if (h->acc >= GCR_REV) {
@@ -259,18 +300,84 @@ static void gcrSync(GcrHead *h, uint64_t target) {
   if (target > h->time) gcrQuiet(h, (uint32_t)(target - h->time));
 }
 
+/* --- The write path: the written bits into the track (see above) */
+
+static uint8_t gcrSpliced[GCR_TRACK_BYTES];
+
+static inline uint8_t gcrWrittenBit(const GcrHead *h, uint32_t k) {
+  const uint32_t at = k & (GCR_WRITE_BITS - 1u);
+  return (uint8_t)((h->writeBits[at >> 3] >> (7u - (at & 7u))) & 1u);
+}
+
+/* The current write's bits into the track under the head; the write goes on from here (if still writing) */
+static void gcrFlushWrite(GcrHead *h, GcrDisk *disk) {
+  if (!h->writeMode) return;
+  const uint32_t n = h->written;
+  const uint32_t startRot = h->writeStartRot, ticks = h->writeTicks;
+  h->written = 0;
+  h->writeTicks = 0;
+  h->writeStartRot = h->rot;
+  if (!n || !disk || !disk->inserted || disk->writeProtected) return;
+  const uint32_t ht = h->halfTrack;
+  /* --- The old track: an empty one counts as zero bits at the current density's length */
+  uint32_t length = disk->bits[ht];
+  const uint8_t empty = length == 0;
+  if (empty) length = GCR_REV / (64u - 4u * h->ds);
+  /* --- The cells the head passed: from the one under it at the start to the one under it now */
+  const uint64_t s = (uint64_t)startRot * length / GCR_REV;
+  const uint64_t e = ((uint64_t)startRot + ticks) * length / GCR_REV;
+  const uint64_t passed = e - s;
+  uint32_t keep, from, newLength;
+  if (passed < length) {
+    /* --- The written bits, then the old cells after the last one passed, round to the first */
+    keep = n < GCR_WRITE_BITS ? n : GCR_WRITE_BITS;
+    from = n - keep;
+    newLength = keep + (uint32_t)(length - passed);
+  } else {
+    /* --- Round more than once: the last revolution's worth */
+    keep = (uint32_t)((uint64_t)n * length / passed);
+    if (keep > n) keep = n;
+    if (keep > GCR_WRITE_BITS) keep = GCR_WRITE_BITS;
+    if (!keep) keep = 1;
+    from = n - keep;
+    newLength = keep;
+  }
+  if (newLength > GCR_TRACK_BITS) newLength = GCR_TRACK_BITS;
+  const uint32_t written = keep < newLength ? keep : newLength;
+  /* --- The last written bit sits under the head: the cell the head is over now on the new length */
+  const uint32_t head = (uint32_t)((uint64_t)h->rot * newLength / GCR_REV);
+  const uint32_t base = (head + newLength - (written - 1u) % newLength) % newLength;
+  for (uint32_t i = 0; i < GCR_TRACK_BYTES; i++) gcrSpliced[i] = 0;
+  const uint8_t *old = disk->data[ht];
+  for (uint32_t k = 0; k < newLength; k++) {
+    uint8_t bit;
+    if (k < written) bit = gcrWrittenBit(h, from + (keep - written) + k);
+    else bit = empty ? 0 : gcrBit(old, (uint32_t)((e + 1u + (k - written)) % length));
+    if (bit) {
+      const uint32_t at = (base + k) % newLength;
+      gcrSpliced[at >> 3] |= (uint8_t)(0x80u >> (at & 7u));
+    }
+  }
+  for (uint32_t i = 0; i < GCR_TRACK_BYTES; i++) disk->data[ht][i] = gcrSpliced[i];
+  disk->bits[ht] = newLength;
+  disk->dirty[ht] = 1;
+  gcrSelectTrack(h, disk);
+}
+
 /* --- The controls (VIA2's outputs), applied at the head's time: `gcrSync` it first */
 
 /* Port B's outputs: the stepper (PB0-PB1), the motor (PB2), the density (PB5-PB6). The stepper's rotor follows the
    energised phase to the nearest half-track that phase holds (a half-track's low two bits): one half-track inward or
    outward, none for the opposite phase; it cannot pass the stop at track 1 (no track-0 sensor, DRIVE §1.7) or the
    last half-track, and catches up once the phases come round again */
-static void gcrSetPortB(GcrHead *h, const GcrDisk *disk, uint8_t pb) {
+static void gcrSetPortB(GcrHead *h, GcrDisk *disk, uint8_t pb) {
   const uint8_t toward = (uint8_t)(((pb & 3u) - h->halfTrack) & 3u);
   if (toward == 1u && h->halfTrack < GCR_HALF_TRACKS - 1u) {
+    gcrFlushWrite(h, disk);
     h->halfTrack++;
     gcrSelectTrack(h, disk);
   } else if (toward == 3u && h->halfTrack > 0) {
+    gcrFlushWrite(h, disk);
     h->halfTrack--;
     gcrSelectTrack(h, disk);
   }
@@ -279,8 +386,17 @@ static void gcrSetPortB(GcrHead *h, const GcrDisk *disk, uint8_t pb) {
   gcrReplan(h);
 }
 
-/* The mode (VIA2's CB2: low = write) */
-static void gcrSetWriteMode(GcrHead *h, uint8_t writeMode) {
+/* The mode (VIA2's CB2: low = write): a write begins at the head's angle, or ends into the track */
+static void gcrSetWriteMode(GcrHead *h, GcrDisk *disk, uint8_t writeMode) {
+  if (writeMode == h->writeMode) return;
+  if (writeMode) {
+    h->writeStartRot = h->rot;
+    h->writeTicks = 0;
+    h->written = 0;
+  } else {
+    gcrFlushWrite(h, disk);
+    h->since = 0;                          /* the read side starts again on the bits just written */
+  }
   h->writeMode = writeMode;
   gcrReplan(h);
 }

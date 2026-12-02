@@ -132,7 +132,7 @@ C128.md §6.
 | **6b** ✅ | `via6522.c`: timers, the shift register, ports, handshakes, IRQ timing (§3); `test/drive-hw/via6522.test.ts` (17) on a bare test core; the quirk constants named for 6g | Klive's VIA tests |
 | **6c** ✅ | `drive1541.c`, `iec.c`, the lockstep scheduler (§5), wired to the C64's CIA2; drive 8 attached by default; `test/drive-hw/drive1541.test.ts`; the gate 6.4x with sound (the common README) | The DOS boots; `OPEN 15,8,15` reads `73,CBM DOS V2.6 1541` |
 | **6d** ✅ | The GCR disk and the read path (§4.2): `gcr-disk.c` (the read logic at 16 MHz, event-driven, equal to the per-cycle run; AGC noise with Klive's constants), VIA2 wired, `D64File.ts`; the two SID testprogs (§8); the no-disk error checked against x64sc (both `74,DRIVE NOT READY`); `test/drive-hw/gcr-disk.test.ts`, `drive1541.test.ts`; gate 5.9x with sound | `LOAD"$",8` and `LOAD"*",8,1` |
-| 6e | The write path | `SAVE`, formatting |
+| **6e** ✅ | The write path: the write register from port A at each byte boundary, the written bits spliced into the track (no bit lost to the clocks' drift; the author's decision), dirty tracks, write protect; `gcrToD64` (the decoder; writing the file back is 6f) and `blankDisk()`; `SAVE`, `N:` and the protected disk tested, the written D64s byte-identical to x64sc's | `SAVE`, formatting |
 | 6f | The IDE: the disk menu, mounting, the file manager, Run from disk (§6) | Checked in the app |
 | 6g | G64/NIB/P64, the `drive/` testprogs, fast loaders, the `drive8` debugger, the two SID testprogs (§8) | Pass lists |
 

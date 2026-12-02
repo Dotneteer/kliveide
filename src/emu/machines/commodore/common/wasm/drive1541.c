@@ -12,8 +12,8 @@
  *   its direction register, as on the board.
  * - VIA2 (DRIVE §1.5): PB0-PB1 the stepper's phases, PB2 the motor, PB3 the LED, PB4 the write-protect sensor (0 =
  *   protected; 1 without a disk, plan R9), PB5-PB6 the density, PB7 SYNC (0 while SYNC); port A the byte read; CA1
- *   BYTE READY (low while active); CA2 SOE, which puts BYTE READY on the 6502's SO pin; CB2 the mode (low = write,
- *   step 6e). Each drive cycle first runs the read logic to the cycle's end (16 reference cycles a drive cycle), so
+ *   BYTE READY (low while active); CA2 SOE, which puts BYTE READY on the 6502's SO pin; CB2 the mode (low = write:
+ *   the read latch leaves port A, whose pins are then the byte the write logic takes, step 6e). Each drive cycle first runs the read logic to the cycle's end (16 reference cycles a drive cycle), so
  *   the CPU's access, VIA2's CA1 edge and the SO pin all see the disk as it is at that cycle (plan R1, R2).
  * - Scheduling (§5): the host calls `drive1541Tick` after each of its own cycles with its accumulator step; the
  *   drive runs the whole cycles that step yields, so it is never ahead of the host.
@@ -31,7 +31,7 @@ typedef struct Drive1541 {
   uint8_t ca1;             /* ATN in as VIA1's CA1 last saw it */
   GcrHead head;            /* the head and the read logic */
   uint8_t headPb;          /* VIA2's port B pins the head last took (stepper, motor, density) */
-  const GcrDisk *disk;     /* the surface, owned by the machine */
+  GcrDisk *disk;           /* the surface, owned by the machine */
   /* --- The scheduler: drive time units per host cycle and per drive cycle (exact integers per host model) */
   uint32_t accumulator, perHostCycle, perDriveCycle;
   uint64_t cycles;         /* drive cycles since power-on */
@@ -77,25 +77,36 @@ static inline void drive1541UpdateVia2Inputs(Drive1541 *d) {
   if (d->disk && d->disk->inserted && d->disk->writeProtected) pb &= (uint8_t)~0x10u;
   if (h->sync) pb &= (uint8_t)~0x80u;
   via6522SetPortB(&d->via2, pb);
-  via6522SetPortA(&d->via2, h->byte);
+  via6522SetPortA(&d->via2, h->writeMode ? 0xFFu : h->byte);
   via6522SetCa1(&d->via2, (uint8_t)!h->byteReady);
 }
 
 /* VIA2's outputs to the head: the stepper, the motor, the density, the mode; applied (the head synced to the cycle's
    end) only when they change */
 static inline void drive1541UpdateHead(Drive1541 *d) {
+  d->head.writeData = via6522PinsA(&d->via2);
   const uint8_t pb = (uint8_t)(via6522PinsB(&d->via2) & 0x67u);
   const uint8_t writeMode = (uint8_t)!via6522Cb2(&d->via2);
   if (pb == d->headPb && writeMode == d->head.writeMode) return;
   gcrSync(&d->head, (d->cycles + 1u) * 16u);
   if (pb != d->headPb) gcrSetPortB(&d->head, d->disk, pb);
-  if (writeMode != d->head.writeMode) gcrSetWriteMode(&d->head, writeMode);
+  if (writeMode != d->head.writeMode) gcrSetWriteMode(&d->head, d->disk, writeMode);
   d->headPb = pb;
+}
+
+/* The written bits into the track now (before the machine reads the disk back; the write goes on) */
+static void drive1541FlushWrite(Drive1541 *d) {
+  gcrSync(&d->head, d->cycles * 16u);
+  gcrFlushWrite(&d->head, d->disk);
+  gcrReplan(&d->head);
 }
 
 /* A disk inserted, changed or taken out: the head reads the new surface from the current time on */
 static void drive1541DiskChanged(Drive1541 *d) {
   gcrSync(&d->head, d->cycles * 16u);
+  d->head.written = 0;                     /* a write in progress went to the disk that left */
+  d->head.writeTicks = 0;
+  d->head.writeStartRot = d->head.rot;
   gcrSelectTrack(&d->head, d->disk);
   gcrReplan(&d->head);
 }
@@ -131,7 +142,7 @@ static inline uint8_t drive1541Peek(const Drive1541 *d, uint16_t address) {
 
 /* Power on: the CPU, both VIAs, RAM cleared; the scheduler for the host's crystal (`hostCrystal / hostDivider`
    host cycles per second against the drive's 16 MHz / 16) */
-static void drive1541PowerOn(Drive1541 *d, const uint8_t *rom, const GcrDisk *disk, uint8_t device, uint32_t hostCrystal,
+static void drive1541PowerOn(Drive1541 *d, const uint8_t *rom, GcrDisk *disk, uint8_t device, uint32_t hostCrystal,
                              uint32_t hostDivider) {
   m6502Init(&d->cpu, M6502_NMOS);
   via6522PowerOn(&d->via1);
