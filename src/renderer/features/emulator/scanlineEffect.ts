@@ -117,6 +117,36 @@ function createZoomAwareScanlinePatternCanvas(
 }
 
 /**
+ * The last overlay built, and what it was built for. The overlay depends only on the canvas size,
+ * the source height and the darkening, so it is built once and reused until one of them changes
+ * (a resize, a zoom step, another machine, another intensity). Building it is a per-pixel loop
+ * over the whole display-sized canvas: 2-11 ms, on the thread that runs the emulator.
+ */
+let cachedPattern: {
+  canvas: HTMLCanvasElement;
+  width: number;
+  height: number;
+  sourceHeight: number;
+  intensity: ScanlineIntensity;
+} | null = null;
+
+/** The scanline overlay for a canvas size, source height and intensity; rebuilt only when one changes. */
+export function getScanlinePatternCanvas(
+  width: number,
+  height: number,
+  sourceHeight: number,
+  intensity: ScanlineIntensity
+): HTMLCanvasElement {
+  const c = cachedPattern;
+  if (c && c.width === width && c.height === height && c.sourceHeight === sourceHeight && c.intensity === intensity) {
+    return c.canvas;
+  }
+  const canvas = createZoomAwareScanlinePatternCanvas(width, height, sourceHeight, intensity);
+  cachedPattern = { canvas, width, height, sourceHeight, intensity };
+  return canvas;
+}
+
+/**
  * Applies scanline effect to canvas using GPU compositing (multiply blend mode)
  * Much faster than CPU pixel manipulation.
  * 
@@ -163,8 +193,8 @@ export function applyScanlineEffectToCanvas(
     return;
   }
 
-  // Create zoom-aware scanline pattern and apply it
-  const scanlinePattern = createZoomAwareScanlinePatternCanvas(
+  // The zoom-aware scanline pattern, built once per size and intensity
+  const scanlinePattern = getScanlinePatternCanvas(
     canvas.width,
     canvas.height,
     sourceHeight,

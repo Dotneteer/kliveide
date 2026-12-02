@@ -42,6 +42,13 @@
 static uint32_t* zxnextRenderTarget = zxnextPixelBuffer;
 static uint32_t zxnextRenderRowFirst = 0u;
 static uint32_t zxnextRenderRowLast = ZXNEXT_SCREEN_HEIGHT - 1u;
+/*
+ * The buffer pixels the mixer composes into zxnextRenderTarget: the layers are rendered for whole rows,
+ * but a span keeps only its own pixels, so it composes only those, straight into its destination. The
+ * whole picture outside a span; a span sets and restores them.
+ */
+static uint32_t zxnextComposeFirst = 0u;
+static uint32_t zxnextComposeEnd = ZXNEXT_PIXEL_COUNT;
 
 static inline uint32_t zxnextRenderRowOff(uint32_t bufferRow) {
   return bufferRow < zxnextRenderRowFirst || bufferRow > zxnextRenderRowLast;
@@ -313,15 +320,6 @@ static inline uint32_t zxnextUlaLoResWrappedY(uint32_t y) {
   return y & 0xffu;
 }
 
-/* One ULA pixel of screen modes 0-3: screen row sourceY, screen x sourceX (both already scrolled). */
-static uint32_t zxnextUlaStandardPixel(uint32_t mode, uint32_t sourceY, uint32_t sourceX) {
-  uint32_t sourceXByte = sourceX >> 3u;
-  uint8_t pixels = (uint8_t)zxnextMemoryReadScreenOffset(zxnextUlaBitmapAddress(mode, sourceY, sourceXByte));
-  uint8_t attr = (uint8_t)zxnextMemoryReadScreenOffset(zxnextUlaAttributeAddress(mode, sourceY, sourceXByte));
-  uint32_t mask = 0x80u >> (sourceX & 0x07u);
-  return zxnextUlaPx(zxnextUlaAttrPaletteIndex(attr, (pixels & mask) != 0u));
-}
-
 /* Screen modes 0-3 (standard, second display file, HiColor): one pipeline, the mode only picks the
  * fetch addresses (zxula.vhd ~230-250). */
 static void zxnextUlaRenderStandardScreen(void) {
@@ -331,6 +329,27 @@ static void zxnextUlaRenderStandardScreen(void) {
     if (zxnextRenderRowOff(ZXNEXT_STANDARD_SCREEN_Y + y)) continue;
     uint32_t outputOffset = (ZXNEXT_STANDARD_SCREEN_Y + y) * ZXNEXT_SCREEN_WIDTH + ZXNEXT_STANDARD_SCREEN_X;
     uint32_t sourceY = (y + ulaScrollYShown) % ZXNEXT_STANDARD_SCREEN_HEIGHT;
+    /*
+     * One fetch per cell: the pixel byte, the attribute and the two
+     * colours they give are the same for the 8 pixels of a cell, and nothing changes them while a
+     * render runs. A cell is fetched again only when the column byte changes.
+     */
+    uint32_t cellXByte = 0xffffffffu;
+    uint32_t cellPixels = 0u;
+    uint32_t cellInk = 0u;
+    uint32_t cellPaper = 0u;
+#define ZXNEXT_ULA_CELL_PIXEL(sourceX, result)                                                          \
+    do {                                                                                                \
+      uint32_t xByte_ = (sourceX) >> 3u;                                                                \
+      if (xByte_ != cellXByte) {                                                                        \
+        cellXByte = xByte_;                                                                             \
+        cellPixels = zxnextMemoryReadScreenOffset(zxnextUlaBitmapAddress(mode, sourceY, xByte_)) & 0xffu; \
+        uint32_t attr_ = zxnextMemoryReadScreenOffset(zxnextUlaAttributeAddress(mode, sourceY, xByte_)) & 0xffu; \
+        cellInk = zxnextUlaPx(zxnextUlaAttrPaletteIndex(attr_, 1u));                                    \
+        cellPaper = zxnextUlaPx(zxnextUlaAttrPaletteIndex(attr_, 0u));                                  \
+      }                                                                                                 \
+      (result) = (cellPixels & (0x80u >> ((sourceX) & 0x07u))) ? cellInk : cellPaper;                   \
+    } while (0)
     for (uint32_t x = 0; x < 256u; x++) {
       uint32_t pixelOffset = outputOffset + x * ZXNEXT_STANDARD_SCREEN_SCALE_X;
       if (zxnextUlaIsClipped(x, y)) {
@@ -338,13 +357,15 @@ static void zxnextUlaRenderStandardScreen(void) {
         zxnextLayerUla[pixelOffset + 1u] = fallbackPixel;
         continue;
       }
-      uint32_t pixel = zxnextUlaStandardPixel(mode, sourceY, (x + ulaScrollXShown) & 0xffu);
+      uint32_t pixel;
+      ZXNEXT_ULA_CELL_PIXEL((x + ulaScrollXShown) & 0xffu, pixel);
       zxnextLayerUla[pixelOffset] = pixel;
       /* zxula.vhd ~397: the half-pixel scroll ($68 bit 2) loads the shift register one more 14 MHz
        * half pixel to the left, so the second half of paper x is the first half of screen x + 1 */
-      zxnextLayerUla[pixelOffset + 1u] =
-        ulaFineScrollShown ? zxnextUlaStandardPixel(mode, sourceY, (x + 1u + ulaScrollXShown) & 0xffu) : pixel;
+      if (ulaFineScrollShown) ZXNEXT_ULA_CELL_PIXEL((x + 1u + ulaScrollXShown) & 0xffu, pixel);
+      zxnextLayerUla[pixelOffset + 1u] = pixel;
     }
+#undef ZXNEXT_ULA_CELL_PIXEL
   }
 }
 
@@ -469,8 +490,8 @@ static void zxnextUlaRenderLayer2_256x192Screen(void) {
     if (y < clipY1 || y > clipY2) continue;
     uint32_t sourceY = zxnextUlaLayer2WrappedY(y + scrollY);
     uint32_t outputOffset = (ZXNEXT_STANDARD_SCREEN_Y + y) * ZXNEXT_SCREEN_WIDTH + ZXNEXT_STANDARD_SCREEN_X;
-    for (uint32_t x = 0; x < ZXNEXT_STANDARD_SCREEN_OUTPUT_WIDTH; x++) {
-      uint32_t displayX = x >> 1u;
+    /* one source pixel per display x, shown as two buffer pixels */
+    for (uint32_t displayX = 0; displayX < ZXNEXT_STANDARD_SCREEN_WIDTH; displayX++) {
       if (displayX < clipX1 || displayX > clipX2) continue;
 
       uint32_t sourceX = (displayX + scrollX) & 0xffu;
@@ -481,7 +502,9 @@ static void zxnextUlaRenderLayer2_256x192Screen(void) {
       uint32_t entryRaw = zxnextPaletteGetLayer2Entry(paletteIndex);
       uint32_t entry = entryRaw & 0x1ffu;
       if ((entry >> 1u) == transparentRgb) continue;
-      zxnextLayerL2[outputOffset + x] = (uint16_t)(zxnextPx(entry) | ((entryRaw & 0x200u) ? ZXNEXT_PX_L2_PRIORITY : 0u));
+      uint16_t px = (uint16_t)(zxnextPx(entry) | ((entryRaw & 0x200u) ? ZXNEXT_PX_L2_PRIORITY : 0u));
+      zxnextLayerL2[outputOffset + (displayX << 1u)] = px;
+      zxnextLayerL2[outputOffset + (displayX << 1u) + 1u] = px;
     }
   }
 }
@@ -505,8 +528,8 @@ static void zxnextUlaRenderLayer2_320x256Screen(void) {
     if (y < clipY1 || y > clipY2) continue;
     uint32_t sourceY = (y + scrollY) & 0xffu;
     uint32_t outputOffset = (ZXNEXT_LAYER2_WIDE_SCREEN_Y + y) * ZXNEXT_SCREEN_WIDTH + ZXNEXT_LAYER2_WIDE_SCREEN_X;
-    for (uint32_t x = 0; x < ZXNEXT_LAYER2_320_SCREEN_OUTPUT_WIDTH; x++) {
-      uint32_t displayX = x >> 1u;
+    /* one source pixel per display x, shown as two buffer pixels */
+    for (uint32_t displayX = 0; displayX < ZXNEXT_LAYER2_320_SCREEN_WIDTH; displayX++) {
       if (displayX < clipX1 || displayX > clipX2) continue;
 
       uint32_t sourceX = zxnextUlaLayer2WideWrappedX(displayX + scrollX);
@@ -517,7 +540,9 @@ static void zxnextUlaRenderLayer2_320x256Screen(void) {
       uint32_t entryRaw = zxnextPaletteGetLayer2Entry(paletteIndex);
       uint32_t entry = entryRaw & 0x1ffu;
       if ((entry >> 1u) == transparentRgb) continue;
-      zxnextLayerL2[outputOffset + x] = (uint16_t)(zxnextPx(entry) | ((entryRaw & 0x200u) ? ZXNEXT_PX_L2_PRIORITY : 0u));
+      uint16_t px = (uint16_t)(zxnextPx(entry) | ((entryRaw & 0x200u) ? ZXNEXT_PX_L2_PRIORITY : 0u));
+      zxnextLayerL2[outputOffset + (displayX << 1u)] = px;
+      zxnextLayerL2[outputOffset + (displayX << 1u) + 1u] = px;
     }
   }
 }
@@ -890,7 +915,21 @@ static void zxnextUlaProcessSprites(uint32_t drawPixels, uint32_t detectCollisio
     if (spriteY > 255) spriteY -= 512;
     uint32_t paletteOffset = resolved->paletteOffset;
 
-    for (uint32_t py = 0u; py < height; py++) {
+    /*
+     * A draw-only pass skips every sprite row outside the render window (zxnextRenderRowOff) before it
+     * does anything, so walk only the window's rows: the raster renders a few rows per span, and each
+     * span used to step through every row of every sprite.
+     */
+    uint32_t pyFirst = 0u;
+    uint32_t pyEnd = height;
+    if (drawPixels && !detectCollisions) {
+      int32_t windowFirst = (int32_t)zxnextRenderRowFirst - (int32_t)ZXNEXT_LAYER2_WIDE_SCREEN_Y - spriteY;
+      int32_t windowEnd = (int32_t)zxnextRenderRowLast + 1 - (int32_t)ZXNEXT_LAYER2_WIDE_SCREEN_Y - spriteY;
+      if (windowFirst > 0) pyFirst = windowFirst >= (int32_t)height ? height : (uint32_t)windowFirst;
+      if (windowEnd < (int32_t)height) pyEnd = windowEnd <= 0 ? 0u : (uint32_t)windowEnd;
+    }
+
+    for (uint32_t py = pyFirst; py < pyEnd; py++) {
       int32_t displayY = spriteY + (int32_t)py;
       if (displayY < 0 || displayY >= (int32_t)ZXNEXT_LAYER2_WIDE_SCREEN_HEIGHT) continue;
       /* Out of time on this line: the sprites after the cut, and the cut sprite past the pixels it got */
@@ -1012,22 +1051,29 @@ static void zxnextUlaRenderTilemapScreen(void) {
     uint32_t ay = (y + scrollY) & 0xffu;
     uint32_t py = ay & 0x07u;
     uint32_t outputOffset = (ZXNEXT_LAYER2_WIDE_SCREEN_Y + y) * ZXNEXT_SCREEN_WIDTH + ZXNEXT_LAYER2_WIDE_SCREEN_X;
-    for (uint32_t x = 0; x < width; x++) {
+    /* ax = (x + scroll X) mod width, stepped; the map entry is read once per run of its 8 pixels */
+    uint32_t ax = scrollX % width;
+    uint32_t rowEntry = (ay >> 3u) * columns;
+    uint32_t lastEntry = 0xffffffffu;
+    uint32_t tile = 0u;
+    uint32_t attr = 0u;
+    uint16_t below = 0u;
+    for (uint32_t x = 0; x < width; x++, ax = ax + 1u == width ? 0u : ax + 1u) {
       uint32_t hc = cols80 ? x >> 1u : x;
       if (hc < clipX1 || hc > clipX2) continue;
-      uint32_t ax = (x + scrollX) % width;
-      uint32_t entry = (ay >> 3u) * columns + (ax >> 3u);
-      uint32_t tile;
-      uint32_t attr;
-      if (eliminateAttrs) {
-        tile = zxnextUlaReadTilemapVram(useBank7, baseMsb, entry);
-        attr = defaultAttr;
-      } else {
-        tile = zxnextUlaReadTilemapVram(useBank7, baseMsb, entry << 1u);
-        attr = zxnextUlaReadTilemapVram(useBank7, baseMsb, (entry << 1u) | 1u);
+      uint32_t entry = rowEntry + (ax >> 3u);
+      if (entry != lastEntry) {
+        lastEntry = entry;
+        if (eliminateAttrs) {
+          tile = zxnextUlaReadTilemapVram(useBank7, baseMsb, entry);
+          attr = defaultAttr;
+        } else {
+          tile = zxnextUlaReadTilemapVram(useBank7, baseMsb, entry << 1u);
+          attr = zxnextUlaReadTilemapVram(useBank7, baseMsb, (entry << 1u) | 1u);
+        }
+        if (tile512Mode && (attr & 0x01u) != 0u) tile |= 0x100u;
+        below = (((attr & 0x01u) != 0u || tile512Mode) && !forceOnTop) ? ZXNEXT_PX_TM_BELOW : 0u;
       }
-      if (tile512Mode && (attr & 0x01u) != 0u) tile |= 0x100u;
-      uint16_t below = (((attr & 0x01u) != 0u || tile512Mode) && !forceOnTop) ? ZXNEXT_PX_TM_BELOW : 0u;
       uint32_t px = ax & 0x07u;
       uint32_t paletteEntry;
       uint32_t transparent;
@@ -1138,8 +1184,10 @@ static inline void zxnextMixParamsUnpack(uint32_t v, ZxnextMixParams* p) {
  */
 #define ZXNEXT_MIX_WHY_SHIFT 12u
 #define ZXNEXT_MIX_WHY(v) (((v) >> ZXNEXT_MIX_WHY_SHIFT) & 0x0fu)
-static inline __attribute__((always_inline)) uint32_t zxnextComposePixel(const ZxnextMixParams* p, uint32_t u, uint32_t t,
-  uint32_t l, uint32_t sp, const uint32_t withWhy) {
+/* zxnextComposePixel with the $15 order passed in: a constant at the live mixer's call sites, so its
+   switch folds away (zxnextComposeRange) */
+static inline __attribute__((always_inline)) uint32_t zxnextComposePixelPrio(const ZxnextMixParams* p, const uint32_t prio,
+  uint32_t u, uint32_t t, uint32_t l, uint32_t sp, const uint32_t withWhy) {
   // --- ula_mix_*: the ULA as blended ($68 bit 7 does not apply); ula_*: as layered
   uint32_t ulaMixT = (u & ZXNEXT_PX_OPAQUE) == 0u;
   uint32_t ulaMixRgb = ulaMixT ? 0u : (u & ZXNEXT_PX_RGB);
@@ -1180,7 +1228,7 @@ static inline __attribute__((always_inline)) uint32_t zxnextComposePixel(const Z
   // --- A sprite that wins in LUS/USL/ULS where the ULA/tilemap pixel was opaque won by that exception
   uint32_t sprUlaWhy = finalT ? ZXNEXT_WHY_SPR : ZXNEXT_WHY_BORDER;
 
-  switch (p->priorities) {
+  switch (prio) {
     case 0u: // SLU
       if (l2Priority) { out = l2Rgb; w = ZXNEXT_WHY_L2_PRIORITY; }
       else if (!sprT) { out = sprRgb; w = ZXNEXT_WHY_SPR; }
@@ -1252,7 +1300,7 @@ static inline __attribute__((always_inline)) uint32_t zxnextComposePixel(const Z
       uint32_t r = ((l2Rgb >> 6u) & 7u) + ((mixRgb >> 6u) & 7u);
       uint32_t g = ((l2Rgb >> 3u) & 7u) + ((mixRgb >> 3u) & 7u);
       uint32_t bl = (l2Rgb & 7u) + (mixRgb & 7u);
-      if (p->priorities == 6u) {
+      if (prio == 6u) {
         if (r > 7u) r = 7u;
         if (g > 7u) g = 7u;
         if (bl > 7u) bl = 7u;
@@ -1262,7 +1310,7 @@ static inline __attribute__((always_inline)) uint32_t zxnextComposePixel(const Z
         bl = bl <= 4u ? 0u : (bl >= 12u ? 7u : bl - 5u);
       }
       uint32_t mixed = ((r & 7u) << 6u) | ((g & 7u) << 3u) | (bl & 7u);
-      uint32_t blendWhy = p->priorities == 6u ? ZXNEXT_WHY_BLEND_ADD : ZXNEXT_WHY_BLEND_SUB;
+      uint32_t blendWhy = prio == 6u ? ZXNEXT_WHY_BLEND_ADD : ZXNEXT_WHY_BLEND_SUB;
       if (l2Priority) { out = mixed; w = blendWhy; }
       else if (!topT) { out = topRgb; w = topWhy; }
       else if (!sprT) { out = sprRgb; w = ZXNEXT_WHY_SPR; }
@@ -1272,6 +1320,11 @@ static inline __attribute__((always_inline)) uint32_t zxnextComposePixel(const Z
     }
   }
   return withWhy ? ((out & ZXNEXT_PX_RGB) | (w << ZXNEXT_MIX_WHY_SHIFT)) : (out & ZXNEXT_PX_RGB);
+}
+
+static inline __attribute__((always_inline)) uint32_t zxnextComposePixel(const ZxnextMixParams* p, uint32_t u, uint32_t t,
+  uint32_t l, uint32_t sp, const uint32_t withWhy) {
+  return zxnextComposePixelPrio(p, p->priorities & 0x07u, u, t, l, sp, withWhy);
 }
 
 // ---------------------------------------------------------------------------
@@ -1337,9 +1390,40 @@ static void zxnextComposeRange(const ZxnextMixParams* p, uint32_t first, uint32_
   uint32_t solo = zxnextLayerDebugSolo & ZXNEXT_LAYER_BITS;
   uint32_t showT = (zxnextLayerDebugFlags & ZXNEXT_LAYER_DEBUG_SHOW_TRANSPARENT) != 0u;
   if (!mask && !solo && !showT) {
-    for (uint32_t i = first; i < end; i++) {
-      target[i] = zxnextRgbaTable[zxnextComposePixel(p, ula[i], tm[i], l2[i], spr[i], 0u)];
+    // --- One loop per $15 order, so the per-pixel switch on it folds away
+    // --- A pixel whose inputs equal the previous pixel's gets its colour: pixels come in pairs, and
+    // --- borders and backgrounds in runs. A disabled layer's value is not an input (zxnextComposePixel
+    // --- reads it only when the layer is on), so it is left out; no real key has the 0x7000 bits set.
+    uint32_t tmMask = p->tmEn ? 0xffffu : 0u;
+    uint32_t l2Mask = p->l2En ? 0xffffu : 0u;
+    uint32_t sprMask = p->sprEn ? 0xffffu : 0u;
+#define ZXNEXT_COMPOSE_LOOP(prio)                                                                         \
+    case prio: {                                                                                          \
+      uint32_t lastA = 0xffffffffu, lastB = 0xffffffffu, lastColor = 0u;                                  \
+      for (uint32_t i = first; i < end; i++) {                                                            \
+        uint32_t u = ula[i], t = tm[i] & tmMask, l = l2[i] & l2Mask, sp = spr[i] & sprMask;               \
+        uint32_t a = (u << 16u) | t, b = (l << 16u) | sp;                                                 \
+        if (a != lastA || b != lastB) {                                                                   \
+          lastA = a;                                                                                      \
+          lastB = b;                                                                                      \
+          lastColor = zxnextRgbaTable[zxnextComposePixelPrio(p, prio, u, t, l, sp, 0u)];                  \
+        }                                                                                                 \
+        target[i] = lastColor;                                                                            \
+      }                                                                                                   \
+      return;                                                                                             \
     }
+    switch (p->priorities & 0x07u) {
+      ZXNEXT_COMPOSE_LOOP(0u)
+      ZXNEXT_COMPOSE_LOOP(1u)
+      ZXNEXT_COMPOSE_LOOP(2u)
+      ZXNEXT_COMPOSE_LOOP(3u)
+      ZXNEXT_COMPOSE_LOOP(4u)
+      ZXNEXT_COMPOSE_LOOP(5u)
+      ZXNEXT_COMPOSE_LOOP(6u)
+      default:
+      ZXNEXT_COMPOSE_LOOP(7u)
+    }
+#undef ZXNEXT_COMPOSE_LOOP
     return;
   }
   uint32_t flag = zxnextRgbaTable[ZXNEXT_LAYER_DEBUG_FLAG_RGB];
@@ -1377,8 +1461,8 @@ static inline uint32_t zxnextLayerDebugActive(void) {
 static ZxnextMixParams zxnextLastMixParams;
 
 static void zxnextUlaCompose(void) {
-  uint32_t first = zxnextRenderRowFirst * ZXNEXT_SCREEN_WIDTH;
-  uint32_t end = (zxnextRenderRowLast + 1u) * ZXNEXT_SCREEN_WIDTH;
+  uint32_t first = zxnextComposeFirst;
+  uint32_t end = zxnextComposeEnd;
   /*
    * The volatile static, not a local: an address-taken local lives on the shadow stack, which is
    * linear memory and so in the state image, and the beam preview composes from another call depth
@@ -1665,7 +1749,6 @@ static uint32_t zxnextUlaGetColumnForTact(uint32_t tact) {
 #define ZXNEXT_RASTER_FIRST_VC zxnextTimingFirstVc
 #define ZXNEXT_RASTER_FIRST_HC zxnextTimingFirstHc
 
-static uint32_t zxnextRasterScratch[ZXNEXT_PIXEL_COUNT];
 /* The frame tact a NextReg write happens at: set by the copper (which runs behind the CPU) while it
    writes; otherwise writes happen at currentFrameTact. */
 static uint32_t zxnextNextRegWriteTactOverride = 0xffffffffu;
@@ -1955,16 +2038,17 @@ static void zxnextRasterRenderSpan(uint32_t endPixel) {
   uint32_t start = zxnextRasterPixel;
   if (endPixel <= start) return;
 
-  // --- Render whole rows into the scratch buffer, then copy only the span the beam covered.
-  zxnextRenderTarget = zxnextRasterScratch;
+  // --- Render the layers for whole rows, and compose only the span the beam covered into the picture.
   zxnextRenderRowFirst = start / ZXNEXT_SCREEN_WIDTH;
   zxnextRenderRowLast = (endPixel - 1u) / ZXNEXT_SCREEN_WIDTH;
+  zxnextComposeFirst = start;
+  zxnextComposeEnd = endPixel;
   zxnextUlaRenderInstantScreen();
-  zxnextRenderTarget = zxnextPixelBuffer;
+  zxnextComposeFirst = 0u;
+  zxnextComposeEnd = ZXNEXT_PIXEL_COUNT;
   zxnextRenderRowFirst = 0u;
   zxnextRenderRowLast = ZXNEXT_SCREEN_HEIGHT - 1u;
 
-  for (uint32_t i = start; i < endPixel; i++) zxnextPixelBuffer[i] = zxnextRasterScratch[i];
   if (zxnextLayerCaptureOn) zxnextLayerCaptureSpan(start, endPixel);
   zxnextRasterPixel = endPixel;
 }
@@ -2115,14 +2199,17 @@ static uint32_t zxnextBeamGetInfo(void) {
 static void zxnextBeamRenderSpan(uint32_t start, uint32_t end) {
   if (end > ZXNEXT_PIXEL_COUNT) end = ZXNEXT_PIXEL_COUNT;
   if (end <= start) return;
-  zxnextRenderTarget = zxnextRasterScratch;
+  zxnextRenderTarget = zxnextLayerPreview;
   zxnextRenderRowFirst = start / ZXNEXT_SCREEN_WIDTH;
   zxnextRenderRowLast = (end - 1u) / ZXNEXT_SCREEN_WIDTH;
+  zxnextComposeFirst = start;
+  zxnextComposeEnd = end;
   zxnextUlaRenderInstantScreen();
+  zxnextComposeFirst = 0u;
+  zxnextComposeEnd = ZXNEXT_PIXEL_COUNT;
   zxnextRenderTarget = zxnextPixelBuffer;
   zxnextRenderRowFirst = 0u;
   zxnextRenderRowLast = ZXNEXT_SCREEN_HEIGHT - 1u;
-  for (uint32_t i = start; i < end; i++) zxnextLayerPreview[i] = zxnextRasterScratch[i];
 }
 
 /*

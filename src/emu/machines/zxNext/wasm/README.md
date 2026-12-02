@@ -69,6 +69,92 @@ Build with `npm run build:zxnext-wasm`. The compiler defaults to `clang`; set `Z
 select another C compiler. The build script uses the portable `wasm32` target and `wasm-ld`, so it
 does not require Emscripten.
 
+## Performance
+
+NextZXOS runs at 28 MHz, so its frames are what the core's speed is judged by: eight times the
+instructions of a 3.5 MHz frame (`npm run benchmark:zxnext-wasm` runs a 3.5 MHz NOP loop and does not
+show it). Measured on 2026-12-02 at the NextZXOS menu: about 7.8 ms a frame in the core (5.35 ms after
+the work below), under 0.1 ms in TypeScript (the wrapper, the audio fetch, the pixel copy), so
+the work is in C.
+
+- **The tick hub runs about 300,000 times a frame.** `zxnextCpuTactPlusNTicks` is called for every
+  T-state group the Z80 spends; it is inlined, and whatever it does only now and then is out of line
+  (the frame wrap, the full video-interrupt capture). Anything added to it costs per T-state.
+- **Cache a derived value by its inputs, not by invalidation.** The video-interrupt capture keeps a
+  quiet window (tacts in which neither pulse can be active) keyed on every input of the two pulse
+  functions, compared on each use; `zxnextTimingEpoch` stands for everything `zxnextTimingSelect` sets.
+  A cache cleared by its writers breaks the day someone adds a writer; one checked against its inputs
+  cannot go stale. Such a change must leave the machine byte-identical: compare per-frame fingerprints
+  (picture hash, tacts, NextReg `$20`, audio) before and after, besides the tests.
+- **Profiling.** Build an artifact with names (`buildZxNextWasm` with `-Wl,--strip-all` removed from
+  the arguments, to a scratch path), boot NextZXOS in the harness (`bootNextZxos`) and sample it with
+  `node:inspector`'s profiler. A booted state can be copied into another build only if the layout
+  fingerprints are equal; code-only experiments usually change it, so boot each experiment instead.
+  Per-function shares overstate what can be saved: on 2026-12-02 the video capture showed 16%, and
+  caching it saved 11%.
+- **The CTC is synced before every instruction**, so `zxnextCtcAdvanceToSysClock` has an inline idle
+  case: with no channel running as a timer nothing in the ring can reach a zero count (counters and
+  trigger-waiting timers move only on an upstream ZC/TO), and the full advance would only move the
+  sync clock. It saved about 5% at the menu.
+- **The opcode-fetch hooks skip what cannot fire.** DivMMC entry points are checked only for a fetch
+  in their ranges ($0000-$0066, $04C6-$056A, $1FF8-$1FFF, $3Dxx: `zxnextCpuDivMmcEntryCandidate`); the
+  NMI state machine returns at once when idle with nothing latched or pending. Test such a fast path
+  where the machine really runs: the NextZXOS menu idles in ROM at $113C, so a first guard at $3E00
+  ("all entry points are below it") saved 1.6% and the exact ranges 7%.
+- **The tape's input sync keeps running before every instruction.** Skipping calls while the input
+  is settled is not exact: the next 1.75 MHz step it schedules depends on when it was last called, and
+  the tape clock (`zxnextClock28Now`) folds every backward step of the frame counter into its base.
+- **The PSG's mix and sums skip what does not change.** The stereo mix is worked out again only when
+  one of its inputs changed (the nine outputs, TurboSound, selection, pans, mono, AY stereo:
+  `ZxNextPsgMixKey`; the gains have their own flag, `zxnextAudioGainsChanged`, because their setter
+  does not ask for a new mix). A silent term is not added to the running sums: they start at +0.0 and
+  add only non-negative products, so none is ever -0.0 and adding +0.0 is a no-op. Floating-point work
+  can be skipped only on such an argument, never reordered or merged. The chips' counters (tone,
+  noise, envelope) still step every 128 ticks: they are state. It saved about 2.4%.
+- **The per-instruction paths reuse what is already proven.** The interrupt sample before every
+  instruction (`zxnextCpuShouldRaiseInt`) asks the capture's quiet window first
+  (`zxnextCpuVideoQuietAt`); the PSG catch-up after every instruction adds only the elapsed time while
+  `zxnextPsgSilent` says every term is zero (set by the reset and the mix refresh, the only writers of
+  the terms). Forcing `zxnextCpuTactPlusN` inline was tried and dropped: no measurable gain, and the
+  artifact grew from 445 KB to 1.6 MB, over the size budget. Together about 5.5%.
+- **The copper skips its waits.** A waiting copper rereads and compares the same WAIT word four times
+  per HC, about 567,000 ticks a frame, and none of them changes anything. With nothing in flight
+  (mode seen, no MOVE output, no write pending) and a WAIT at the list address,
+  `zxnextCopperIdleEnd` gives the first position where something can change: the WAIT's `hc_ula` on
+  its line, or the next `hc_ula` wrap, the only place `cvc`, the `$64` reload and the loop restart
+  move (`zxnextCopperLineAt`). `zxnextCopperAdvanceTo` moves the beam counters over the rest. The
+  skip is cleared rather than keyed on its inputs because every writer of copper state is in
+  `zxnext-copper.c` (each tick, each copper NextReg write, reset, frame end, resync) plus
+  `zxnextTimingSelect`, and each clears it. A new writer must too. A per-line copper list saved
+  1.8-2.0 ms a frame.
+- **The renderers fetch once per source pixel.** The standard ULA screen fetches the pixel byte, the
+  attribute and their two colours once per cell; Layer 2 at 256x192 and 320x256 works out each source
+  pixel once for its two buffer pixels; the tilemap reads a map entry once per run of its pixels and
+  steps `(x + scroll) mod width` instead of dividing. Nothing a renderer reads changes while it runs.
+- **The live mixer has one loop per `$15` order** (`zxnextComposeRange`, `zxnextComposePixelPrio` with
+  the order as a constant), so the per-pixel switch folds away: about 0.1 ms a render with a second
+  layer on. Inside it, a pixel whose inputs equal the previous pixel's takes its colour: pixels come
+  in pairs and backgrounds in runs. A disabled layer's value is masked out of that comparison, because
+  `zxnextComposePixel` never reads it (its buffer is stale, not cleared). The debug view's loops keep
+  the general form.
+- **A span composes only its own pixels.** The layers are rendered for whole rows, but the mixer runs
+  only over `[zxnextComposeFirst, zxnextComposeEnd)`, straight into the picture (or the beam preview):
+  only the mixer writes `zxnextRenderTarget`, so there is no scratch picture and no copy. With the
+  run reuse this took 0.2 ms off a render with a second layer on, and 0.6-0.85 ms off a frame with a
+  per-line copper.
+- **A raster span is a few rows.** Anything that loops over all of a layer's rows or sprites costs
+  that much again at every span, and a copper list that changes a register every line makes 311 spans
+  a frame. The sprite pass of a span walks only the rows in the render window.
+- **What a layer costs** (2026-12-02, NextZXOS idle at 28 MHz, random content, whole-frame render /
+  frame with a copper MOVE every line): ULA 0.19 / 5.81 ms, Layer 2 320x256 0.47 / 6.25 ms, tilemap
+  40x32 0.73 / 6.76 ms, 80x32 1.15 / 7.54 ms, 64 sprites 0.39 / 6.32 ms, before the work above
+  0.29 / 8.11, 0.95 / 9.30, 1.25 / 9.93, 1.68 / 10.95, 0.81 / 9.49 ms. Random content is the worst case
+  for the run reuse; real pictures repeat more. What is left is mostly the layer renderers themselves
+  (the 80-column tilemap most) and rendering whole rows of every layer for a span that ends mid-row.
+- **Where the rest goes** (same date, after steps 1-3): the tick hub (`zxnextCpuTactPlusN`, now inlined
+  into the instruction code) and instruction execution about half; the tape sync about 9%; the PSG's
+  128-tick steps of three chips about 13%.
+
 ## Known Differences From The Hardware
 
 The "Under the hood" chapters describe the machine, not Klive (`dev/ai/hardware-articles-guide.md`), so a

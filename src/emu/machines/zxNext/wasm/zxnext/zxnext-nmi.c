@@ -131,7 +131,18 @@ static void zxnextNmiAfterHoldRelease(void) {
   nmiState = ZXNEXT_NMI_IDLE;
 }
 
-static void zxnextNmiBeforeOpcodeFetch(uint32_t pc) {
+static void zxnextNmiBeforeOpcodeFetchSlow(uint32_t pc);
+
+/*
+ * Runs at every opcode fetch. Idle with nothing latched or pending - nearly always - the source update
+ * finds nothing to assert and nothing to activate, and the IDLE step has no source to raise: no change.
+ */
+static inline void zxnextNmiBeforeOpcodeFetch(uint32_t pc) {
+  if (nmiState == ZXNEXT_NMI_IDLE && !(nmiSourceMf | nmiSourceDivMmc | nmiPendingMf | nmiPendingDivMmc)) return;
+  zxnextNmiBeforeOpcodeFetchSlow(pc);
+}
+
+__attribute__((noinline)) static void zxnextNmiBeforeOpcodeFetchSlow(uint32_t pc) {
   if (zxnextNmiAcceptCause()) zxnextNmiUpdateSources();
   switch (nmiState) {
     case ZXNEXT_NMI_IDLE:

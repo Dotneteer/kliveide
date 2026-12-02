@@ -61,8 +61,18 @@ static inline uint32_t zxnextCopperIsActive(void) {
 static uint32_t zxnextCopperFrameTact;
 static uint32_t zxnextCopperCurrentLine;
 static uint32_t zxnextCopperCurrentColumn;
+/*
+ * While the copper waits for a beam position, a tick changes nothing: it rereads the same WAIT word
+ * and compares it again. zxnextCopperAdvanceTo then skips the positions before this frame tact, which
+ * is the first one where something can change: the WAIT's own position, or the next `hc_ula` wrap,
+ * where `cvc` moves on and a loop-mode list restarts. 0 = no skip. Anything that can change the copper
+ * clears it: every tick (zxnextCopperExecuteTick), every copper NextReg write, a reset, a frame end,
+ * a resync and a timing change (zxnextTimingSelect).
+ */
+static uint32_t zxnextCopperIdleUntil;
 
 static void zxnextCopperReset(void) {
+  zxnextCopperIdleUntil = 0u;
   zxnextCopperStartMode = 0u;
   zxnextCopperInstructionAddress = 0u;
   zxnextCopperStoredByte = 0u;
@@ -94,6 +104,7 @@ static void zxnextCopperHardReset(void) {
 
 static void zxnextCopperSetNextReg(uint32_t reg, uint32_t value) {
   uint8_t byteValue = (uint8_t)value;
+  zxnextCopperIdleUntil = 0u;
   switch (reg & 0xffu) {
     case 0x60u:
       // --- zxnext.vhd: a $60 write at an even address also stores the byte a $63 write commits as MSB
@@ -166,6 +177,7 @@ static inline uint32_t zxnextCopperOffsetAt(uint32_t vc, uint32_t hc) {
 // Bring the beam counters to `frameTact` without executing anything. Used when the copper
 // starts, because a stopped copper does not advance them (see zxnextCopperAdvanceTo).
 static void zxnextCopperResyncBeam(void) {
+  zxnextCopperIdleUntil = 0u;
   zxnextCopperFrameTact = currentFrameTact;
   zxnextCopperCurrentLine = currentFrameTact / ZXNEXT_SCREEN_TOTAL_HC;
   zxnextCopperCurrentColumn = currentFrameTact % ZXNEXT_SCREEN_TOTAL_HC;
@@ -182,6 +194,7 @@ static void zxnextCopperOnFrameCompleted(void) {
   /* cvc carries the last loaded offset into the new frame until its reload loads $64 again */
   zxnextCopperOffsetBeforeReload = zxnextCopperOffsetAfterReload;
   zxnextCopperOffsetAfterReload = zxnextCopperVerticalLineOffset;
+  zxnextCopperIdleUntil = 0u;
   zxnextCopperFrameTact = 0u;
   zxnextCopperCurrentLine = 0u;
   zxnextCopperCurrentColumn = 0u;
@@ -245,9 +258,52 @@ static uint32_t zxnextVideoLineIntActive(uint32_t frameTact) {
   return elapsed < zxnextTimingIntPulseLengthAt(start);
 }
 
+static void zxnextCopperExecuteTick(uint32_t cvc, uint32_t hc);
+
+/*
+ * After the ticks of the position (cvc, hcUla), with zxnextCopperFrameTact already on the next one: the
+ * frame tact up to which the copper only waits (zxnextCopperIdleUntil), or 0 when the next position must
+ * run. Idle means nothing is in flight - the mode was seen, no MOVE output, no NextReg write pending - and
+ * the word at the list address is a WAIT; each such tick only loads that word into zxnextCopperListData
+ * (done here, once). `cvc` stays the same up to the next `hc_ula` wrap (zxnextCopperLineAt: it changes,
+ * and the reload and the loop restart happen, only at `hc_ula` 0), so the WAIT can only be met at its own
+ * `hc_ula` on its own line, or after that wrap.
+ */
+static uint32_t zxnextCopperIdleEnd(uint32_t cvc, uint32_t hcUla) {
+  uint8_t mode = zxnextCopperStartMode;
+  if (mode == 0u || zxnextCopperLastMode != mode || zxnextCopperDout || zxnextCopperDoutDelayed || zxnextCopperReq) {
+    return 0u;
+  }
+  uint32_t word = ((uint32_t)zxnextCopperMemory[zxnextCopperListAddress * 2u] << 8u) |
+    zxnextCopperMemory[zxnextCopperListAddress * 2u + 1u];
+  if ((word & 0x8000u) == 0u) return 0u;
+  uint32_t next = hcUla + 1u;
+  if (next >= ZXNEXT_SCREEN_TOTAL_HC) return 0u; /* the next position is the wrap */
+  uint32_t skip = ZXNEXT_SCREEN_TOTAL_HC - next;
+  if (cvc == (word & 0x1ffu)) {
+    uint32_t waitHc = ((word >> 9u) & 0x3fu) * 8u + 12u;
+    if (waitHc <= next) return 0u;
+    if (waitHc - next < skip) skip = waitHc - next;
+  }
+  zxnextCopperListData = (uint16_t)word;
+  return zxnextCopperFrameTact + skip;
+}
+
 static void zxnextCopperAdvanceTo(uint32_t frameTact) {
   if (!zxnextCopperIsActive()) return;
   while (zxnextCopperFrameTact < frameTact) {
+    if (zxnextCopperFrameTact < zxnextCopperIdleUntil) {
+      // --- Waiting: move the beam counters over the positions whose ticks would change nothing
+      uint32_t stop = zxnextCopperIdleUntil < frameTact ? zxnextCopperIdleUntil : frameTact;
+      uint32_t column = zxnextCopperCurrentColumn + (stop - zxnextCopperFrameTact);
+      while (column >= ZXNEXT_SCREEN_TOTAL_HC) {
+        column -= ZXNEXT_SCREEN_TOTAL_HC;
+        zxnextCopperCurrentLine++;
+      }
+      zxnextCopperCurrentColumn = column;
+      zxnextCopperFrameTact = stop;
+      continue;
+    }
     uint32_t cvc = zxnextCopperLineAt(zxnextCopperCurrentLine, zxnextCopperCurrentColumn);
     uint32_t hcUla = zxnextCopperHcAt(zxnextCopperCurrentColumn);
     for (uint32_t tick = 0u; tick < ZXNEXT_COPPER_TICKS_PER_HC; tick++) zxnextCopperExecuteTick(cvc, hcUla);
@@ -257,6 +313,7 @@ static void zxnextCopperAdvanceTo(uint32_t frameTact) {
       zxnextCopperCurrentLine++;
     }
     zxnextCopperFrameTact++;
+    zxnextCopperIdleUntil = zxnextCopperIdleEnd(cvc, hcUla);
   }
 }
 
@@ -278,6 +335,7 @@ static void zxnextCopperCheckWatch(uint32_t kind, uint32_t cvc, uint32_t hc) {
 // the already-rebased line (see NextComposedScreenDevice.vcToCopperLine).
 // See dev/plans/CSPECT_DIFFERENTIAL_DEBUGGING_PLAN.md 15.5.
 static void zxnextCopperExecuteTick(uint32_t cvc, uint32_t hc) {
+  zxnextCopperIdleUntil = 0u;
   /* zxnext.vhd ~4689-4714, on this edge, from the values before it: copper_req (latched on the previous
    * edge) makes the NextReg write; a rising copper_dout latches the next request. */
   uint32_t write = zxnextCopperReq;
