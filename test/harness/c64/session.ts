@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 
+import { d64ToGcr } from "../../../src/emu/machines/commodore/D64File";
 import { readCbmRom } from "../commodore/roms";
 import { C64_KEYS, keysForChar, type C64Key } from "./keys";
 import { buildTestRom, STORE_ROUTINE, type TestRomOptions } from "./testRom";
@@ -253,6 +254,17 @@ export class C64Session {
    * address, BASIC's pointers ($2D-$32: variables, arrays, end of storage) move to its end, and "RUN" with
    * RETURN goes into the keyboard buffer ($0277, count $C6). Call it after `bootToBasic`.
    */
+  /** Puts a D64 image into drive 8 (DRIVE_1541.md step 6d): its GCR tracks uploaded into the core */
+  mountD64(image: Uint8Array, writeProtected = false): this {
+    const disk = d64ToGcr(image);
+    disk.halfTracks.forEach((track, halfTrack) => {
+      if (track) this.bytes().set(track.bytes, this.x.c64DiskTrackPtr(halfTrack));
+      this.x.c64DiskSetTrackBits(halfTrack, track ? track.bits : 0);
+    });
+    this.x.c64DiskInsert(writeProtected ? 1 : 0);
+    return this;
+  }
+
   autostartPrg(prg: Uint8Array): this {
     const load = prg[0] | (prg[1] << 8);
     const end = load + prg.length - 2;

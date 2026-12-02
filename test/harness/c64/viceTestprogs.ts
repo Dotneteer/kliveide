@@ -102,7 +102,7 @@ export function referenceFile(entry: TestprogEntry): string {
 function unsupported(entry: TestprogEntry): string | undefined {
   if (entry.type !== "exitcode" && entry.type !== "screenshot") return entry.type;
   if (!entry.program) return "no program (a mounted image)";
-  const missing = entry.options.find(o => /^(mount|reu|geo|plus|dqbb|ramcart|isepic|vdc)/.test(o));
+  const missing = entry.options.find(o => /^(mount(?!d64:)|reu|geo|plus|dqbb|ramcart|isepic|vdc)/.test(o));
   return missing ? `option ${missing}` : undefined;
 }
 
@@ -201,6 +201,13 @@ async function runTestprogProgram(entry: TestprogEntry, skew: number, options: T
   if (entry.options.includes("sid-old")) c64.x.c64SetSidModel(0);
   if (entry.options.includes("sid-new")) c64.x.c64SetSidModel(1);
   options.onSession?.(c64);
+  // --- `mountd64:<image>`: the image (beside the program) in drive 8 (DRIVE_1541.md step 6d)
+  const d64 = entry.options.find(o => o.startsWith("mountd64:"));
+  if (d64) {
+    const imageFile = join(VICE_TESTPROGS, entry.folder, d64.slice("mountd64:".length));
+    if (!existsSync(imageFile)) return { entry, id, outcome: "skip", detail: "disk image missing" };
+    c64.mountD64(readFileSync(imageFile));
+  }
   c64.bootToBasic({ maxFrames: 400 });
   if (skew) c64.runCycles(skew); // --- a rerun starts later: another power-line phase
   c64.x.c64SetDebugCart(1);

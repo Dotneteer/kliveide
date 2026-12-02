@@ -14,6 +14,7 @@
 #include "../../../common/wasm/cia6526.c"
 #include "../../../common/wasm/via6522.c"
 #include "../../../common/wasm/iec.c"
+#include "../../../common/wasm/gcr-disk.c"
 #include "../../../common/wasm/drive1541.c"
 #include "../../../common/wasm/sid.c"
 
@@ -26,6 +27,9 @@ static Iec c64Iec;
 static Drive1541 c64Drive8;
 static uint8_t c64Drive8Attached = 1;
 static uint8_t c64DriveRom[DRIVE1541_ROM_SIZE];
+/* --- The disk in drive 8 (step 6d): its surface, uploaded by the image readers (`D64File.ts`); it stays in the
+   drive over a power cycle */
+static GcrDisk c64Disk8;
 static const Drive1541 *c64BusDrive(void) { return c64Drive8Attached ? &c64Drive8 : 0; }
 
 /* Defined below: the VIC's light-pen input (keys and CIA1 move it) and the side-effect-free peek */
@@ -279,6 +283,27 @@ uint32_t c64GetDrivePc(void) { return c64Drive8.cpu.pc; }
 uint32_t c64GetDriveCycles(void) { return (uint32_t)c64Drive8.cycles; }
 uint32_t c64DrivePeek(uint32_t address) { return drive1541Peek(&c64Drive8, (uint16_t)address); }
 uint8_t *c64DriveRamPtr(void) { return c64Drive8.ram; }
+uint32_t c64GetDriveHalfTrack(void) { return c64Drive8.head.halfTrack; }
+/* VIA2's port B pins: the stepper, the motor (PB2), the LED (PB3), the density */
+uint32_t c64GetDriveVia2PortB(void) { return via6522PinsB(&c64Drive8.via2); }
+/* The disk (step 6d): write a half-track's bytes at `c64DiskTrackPtr(halfTrack)` (`c64DiskTrackBytes` at most), set
+   its length in bits, then insert; a length of 0 leaves the half-track without flux */
+uint8_t *c64DiskTrackPtr(uint32_t halfTrack) { return c64Disk8.data[halfTrack % GCR_HALF_TRACKS]; }
+uint32_t c64DiskTrackBytes(void) { return GCR_TRACK_BYTES; }
+void c64DiskSetTrackBits(uint32_t halfTrack, uint32_t bits) {
+  const uint32_t max = GCR_TRACK_BYTES * 8u;
+  c64Disk8.bits[halfTrack % GCR_HALF_TRACKS] = bits < max ? bits : max;
+}
+void c64DiskInsert(uint32_t writeProtected) {
+  c64Disk8.inserted = 1;
+  c64Disk8.writeProtected = (uint8_t)(writeProtected != 0);
+  drive1541DiskChanged(&c64Drive8);
+}
+void c64DiskEject(void) {
+  c64Disk8.inserted = 0;
+  for (uint32_t i = 0; i < GCR_HALF_TRACKS; i++) c64Disk8.bits[i] = 0;
+  drive1541DiskChanged(&c64Drive8);
+}
 uint8_t *c64ChargenPtr(void) { return c64Chargen; }
 uint8_t *c64ColorRamPtr(void) { return c64ColorRam; }
 uint8_t *c64PixelsPtr(void) { return c64Pixels; }
@@ -394,7 +419,7 @@ void c64Init(uint32_t chip) {
   iecReset(&c64Iec);
   c64IecFromCia2();
   const uint32_t crystal = c64CpuHz == 1022727u ? 14318181u : c64CpuHz == 1023445u ? 14328225u : 17734475u;
-  drive1541PowerOn(&c64Drive8, c64DriveRom, 8, crystal, c64CpuHz == 985249u ? 18u : 14u);
+  drive1541PowerOn(&c64Drive8, c64DriveRom, &c64Disk8, 8, crystal, c64CpuHz == 985249u ? 18u : 14u);
   m6502Reset(&c64Drive8.cpu);
 }
 

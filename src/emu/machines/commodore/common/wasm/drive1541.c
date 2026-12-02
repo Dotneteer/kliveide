@@ -1,7 +1,7 @@
 /*
  * The 1541 disk drive (`dev/plans/commodore/DRIVE_1541.md` §4.1, §5; research DRIVE §1.2-§1.5, §4.4). Klive's own
- * code. Step 6c: the drive's computer without its disk: a 6502 (NMOS) at 1 MHz, 2K of RAM, VIA1 on the serial bus,
- * VIA2 on the (absent) disk, the 16K DOS ROM; the disk process comes with step 6d.
+ * code. Step 6c: the drive's computer: a 6502 (NMOS) at 1 MHz, 2K of RAM, VIA1 on the serial bus, VIA2 on the disk,
+ * the 16K DOS ROM. Step 6d: the disk and its read logic (`gcr-disk.c`).
  *
  * - Memory (DRIVE §1.3): RAM $0000-$07FF, mirrored to $0FFF; VIA1 $1800, VIA2 $1C00, each mirrored through its 1K;
  *   the ROM $C000-$FFFF; elsewhere open bus, the last byte on the drive's data bus (plan R5, DRIVE OQ5).
@@ -10,8 +10,11 @@
  *   The DATA line the drive pulls is PB1 OR (ATN-in XOR ATNA), the auto-acknowledge (DRIVE §4.4). Port pins
  *   configured as inputs float high, as the VIA's do: through the 7406s they pull the lines until the DOS sets
  *   its direction register, as on the board.
- * - VIA2 (DRIVE §1.5): PB4 the write-protect sensor (1 = not protected), PB7 SYNC (1 = none), CA1 BYTE READY; the
- *   head, the motor and the LED are its outputs. Without a disk (6c) nothing is read.
+ * - VIA2 (DRIVE §1.5): PB0-PB1 the stepper's phases, PB2 the motor, PB3 the LED, PB4 the write-protect sensor (0 =
+ *   protected; 1 without a disk, plan R9), PB5-PB6 the density, PB7 SYNC (0 while SYNC); port A the byte read; CA1
+ *   BYTE READY (low while active); CA2 SOE, which puts BYTE READY on the 6502's SO pin; CB2 the mode (low = write,
+ *   step 6e). Each drive cycle first runs the read logic to the cycle's end (16 reference cycles a drive cycle), so
+ *   the CPU's access, VIA2's CA1 edge and the SO pin all see the disk as it is at that cycle (plan R1, R2).
  * - Scheduling (§5): the host calls `drive1541Tick` after each of its own cycles with its accumulator step; the
  *   drive runs the whole cycles that step yields, so it is never ahead of the host.
  */
@@ -26,6 +29,9 @@ typedef struct Drive1541 {
   uint8_t device;          /* 8-11: the jumpers */
   uint8_t bus;             /* the last byte on the drive's data bus (open bus) */
   uint8_t ca1;             /* ATN in as VIA1's CA1 last saw it */
+  GcrHead head;            /* the head and the read logic */
+  uint8_t headPb;          /* VIA2's port B pins the head last took (stepper, motor, density) */
+  const GcrDisk *disk;     /* the surface, owned by the machine */
   /* --- The scheduler: drive time units per host cycle and per drive cycle (exact integers per host model) */
   uint32_t accumulator, perHostCycle, perDriveCycle;
   uint64_t cycles;         /* drive cycles since power-on */
@@ -64,8 +70,35 @@ static inline void drive1541UpdateVia1Inputs(Drive1541 *d, const Iec *bus) {
   via6522SetCa1(&d->via1, (uint8_t)!atn);
 }
 
-/* VIA2's inputs without a disk: not write-protected (PB4 = 1), no SYNC (PB7 = 1) */
-static inline void drive1541UpdateVia2Inputs(Drive1541 *d) { via6522SetPortB(&d->via2, 0xFFu); }
+/* VIA2's inputs from the read logic: write protect (PB4), SYNC (PB7), the byte (port A), BYTE READY (CA1) */
+static inline void drive1541UpdateVia2Inputs(Drive1541 *d) {
+  const GcrHead *h = &d->head;
+  uint8_t pb = 0xFFu;
+  if (d->disk && d->disk->inserted && d->disk->writeProtected) pb &= (uint8_t)~0x10u;
+  if (h->sync) pb &= (uint8_t)~0x80u;
+  via6522SetPortB(&d->via2, pb);
+  via6522SetPortA(&d->via2, h->byte);
+  via6522SetCa1(&d->via2, (uint8_t)!h->byteReady);
+}
+
+/* VIA2's outputs to the head: the stepper, the motor, the density, the mode; applied (the head synced to the cycle's
+   end) only when they change */
+static inline void drive1541UpdateHead(Drive1541 *d) {
+  const uint8_t pb = (uint8_t)(via6522PinsB(&d->via2) & 0x67u);
+  const uint8_t writeMode = (uint8_t)!via6522Cb2(&d->via2);
+  if (pb == d->headPb && writeMode == d->head.writeMode) return;
+  gcrSync(&d->head, (d->cycles + 1u) * 16u);
+  if (pb != d->headPb) gcrSetPortB(&d->head, d->disk, pb);
+  if (writeMode != d->head.writeMode) gcrSetWriteMode(&d->head, writeMode);
+  d->headPb = pb;
+}
+
+/* A disk inserted, changed or taken out: the head reads the new surface from the current time on */
+static void drive1541DiskChanged(Drive1541 *d) {
+  gcrSync(&d->head, d->cycles * 16u);
+  gcrSelectTrack(&d->head, d->disk);
+  gcrReplan(&d->head);
+}
 
 /* --- Memory */
 
@@ -98,12 +131,16 @@ static inline uint8_t drive1541Peek(const Drive1541 *d, uint16_t address) {
 
 /* Power on: the CPU, both VIAs, RAM cleared; the scheduler for the host's crystal (`hostCrystal / hostDivider`
    host cycles per second against the drive's 16 MHz / 16) */
-static void drive1541PowerOn(Drive1541 *d, const uint8_t *rom, uint8_t device, uint32_t hostCrystal, uint32_t hostDivider) {
+static void drive1541PowerOn(Drive1541 *d, const uint8_t *rom, const GcrDisk *disk, uint8_t device, uint32_t hostCrystal,
+                             uint32_t hostDivider) {
   m6502Init(&d->cpu, M6502_NMOS);
   via6522PowerOn(&d->via1);
   via6522PowerOn(&d->via2);
   for (uint32_t i = 0; i < sizeof d->ram; i++) d->ram[i] = 0;
   d->rom = rom;
+  d->disk = disk;
+  gcrHeadPowerOn(&d->head, disk);
+  d->headPb = 0xFFu;       /* none yet: the first cycle applies VIA2's pins */
   d->device = device;
   d->bus = 0xFFu;
   d->ca1 = 1;
@@ -121,16 +158,20 @@ static void drive1541Reset(Drive1541 *d) {
   m6502Reset(&d->cpu);
 }
 
-/* One drive cycle: the CPU's pending access, the VIAs' cycle, the interrupt line, the CPU's next step */
+/* One drive cycle: the disk to the cycle's end, the CPU's pending access, the VIAs' cycle, the head's controls, the
+   interrupt and SO lines, the CPU's next step */
 static inline void drive1541Cycle(Drive1541 *d, const Iec *bus) {
   M6502 *c = &d->cpu;
+  gcrAdvance(&d->head, (d->cycles + 1u) * 16u);
   drive1541UpdateVia1Inputs(d, bus);
   drive1541UpdateVia2Inputs(d);
   if (c->rw) c->data = drive1541Read(d, c->addr);
   else drive1541Write(d, c->addr, c->data);
   via6522Tick(&d->via1);
   via6522Tick(&d->via2);
+  drive1541UpdateHead(d);
   c->irq = (uint8_t)(d->via1.irq || d->via2.irq);
+  c->so = (uint8_t)(d->head.byteReady && via6522Ca2(&d->via2));
   m6502Tick(c);
   d->cycles++;
 }

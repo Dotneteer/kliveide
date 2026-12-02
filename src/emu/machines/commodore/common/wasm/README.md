@@ -11,7 +11,8 @@ every Commodore core that includes the file, and none of the others.
 | `sid-decimator.c` | the band-limiting to the host's rate | C64 | `SID_STAGE_A.md` A6 |
 | `via6522.c` | MOS 6522 VIA | the 1541 (Phase 6), the VIC-20 later | below |
 | `iec.c` | the IEC serial bus | C64 | below |
-| `drive1541.c` | the 1541 disk drive (its computer; the disk from step 6d) | C64 | below |
+| `drive1541.c` | the 1541 disk drive (its computer) | C64 | below |
+| `gcr-disk.c` | the 1541's disk surface and read logic | C64 | below |
 
 ## The VIA 6522 (`via6522.c`; `dev/plans/commodore/DRIVE_1541.md` §3, step 6b)
 
@@ -53,9 +54,45 @@ Klive's own code from the data sheet's description as `dev/research/commodore/DR
   the drive. The C64 core attaches drive 8 by default (`c64SetDrive8`); its ROM is uploaded to `c64DriveRomPtr`.
 - **Proof (step 6c):** `test/drive-hw/drive1541.test.ts`: the DOS boots and the C64 reads `73,CBM DOS V2.6 1541,00,00`
   on channel 15; `LOAD"$",8` gives DEVICE NOT PRESENT with the drive off the bus and FILE NOT FOUND with no disk (the
-  1541 has no disk sensor: the DOS tries and reports 74, DRIVE NOT READY, to be compared with x64sc in step 6d).
+  1541 has no disk sensor: the DOS tries and reports 74, DRIVE NOT READY, as x64sc does: below).
   With no drive, `INPUT#` from a channel waits in the KERNAL's TKSA (it waits for the talker's CLK with no timeout,
   before it checks ST); x64sc's default virtual device traps answer there instead, which is not the hardware's.
 - **Cost:** the drive's CPU and VIAs take about 15-20% of the C64 core's time (the benchmark's gate case 6.4x with
   sound, the READY prompt 9.9x without); DRIVE_1541.md §5's idle optimisation is for later.
 
+## The disk and its read logic (`gcr-disk.c`; DRIVE_1541.md §4.2, step 6d)
+
+Klive's own code from the research pack's description of the long board's read circuit (DRIVE §3.5-§3.6).
+
+- **The surface:** per half-track (0 = track 1 ... 83 = track 42.5) a circular bit stream, 1 = a flux reversal in that
+  cell, spread over one revolution (300 RPM = 3 200 000 cycles of the 16 MHz reference), so a track's cell length comes
+  from its own length. Tracks are index-aligned (R7). The images become this in TypeScript (`D64File.ts`: DOS's format,
+  per sector SYNC, header, 9-byte gap, SYNC, data block, the tail gaps sharing what the zone's track length leaves) and
+  are uploaded per half-track (`c64DiskTrackPtr`, `c64DiskSetTrackBits`, `c64DiskInsert`, `c64DiskEject`). A D64's
+  error bytes are not applied yet.
+- **The read logic,** per reference cycle: the 2.5 us filter; AGC noise after 18 us without a reversal, then a noise
+  reversal every 2 us + 0..22 us (Klive's own constants and xorshift32 with Klive's seed, the author's decision; the
+  generator is drawn only at a noise reversal, so a run is reproducible); a reversal loads UE7 with the density and
+  clears UF4, else UE7 counts to 16 and steps UF4; a bit enters the register when UF4's bit 1 rises, 1 when its bits
+  2-3 are clear; SYNC = ten 1s in read mode, holding the bit counter; every 8th bit outside SYNC latches the byte and
+  raises BYTE READY, which lasts while UF4's bit 1 stays set.
+- **Event-driven, exact:** only the cycles that change what the drive can read (a reversal, noise, a UF4 step that
+  shifts a bit or ends BYTE READY) are run; the counters move in closed form between them and are brought up to date
+  (`gcrSync`) before VIA2 changes the controls or a disk is changed. A drive cycle without an event costs one
+  comparison. `test/drive-hw/gcr-disk.test.ts` proves it equal to the per-cycle run (`gcrTick`) on random tracks with
+  steps, density and motor changes and silences, in what the drive reads every cycle and in the whole state; it also
+  reads back every sector of D64 tracks in each zone and checks the byte rate (26/28/30/32 drive cycles). Bare test
+  core: `test/harness/gcr/gcr-bare.c` (`dev/scripts/build-gcr-bare-wasm.cjs`).
+- **VIA2 wiring (`drive1541.c`):** each drive cycle first runs the disk to the cycle's end; port A shows the byte, PB7
+  SYNC (0 while SYNC), PB4 write protect (0 = protected; 1 without a disk), CA1 BYTE READY (low while active), and the
+  6502's SO pin is BYTE READY while CA2 (SOE) is high. PB0-PB1 step the head: the rotor goes to the nearest half-track
+  the energised phase holds (a half-track's low two bits), one half-track at a time, never past track 1's stop (it
+  catches up when the phases come round); PB2 the motor (no spin-up ramp yet, R4); PB5-PB6 the density; CB2 low = write
+  mode (step 6e). The head starts on track 18; the DOS seeks anyway.
+- **Proof (6d):** `LOAD"$",8`, `LOAD"*",8,1` and a three-block file read byte for byte (`test/drive-hw/drive1541.test.ts`,
+  a D64 written by the test); VICE's `SID/resid-test/boundary` and `envsample` VERIFY against their D64s and pass. With
+  no disk the DOS reads only noise and reports `74,DRIVE NOT READY,00,00` after `?FILE NOT FOUND`, as x64sc does; it gives
+  up after 1.81 M cycles (x64sc 1.85-1.95 M), and lists `boundary.d64` in 1.63 M (x64sc 1.72-1.79 M): about half a
+  revolution sooner, to be settled with the motor's ramp and the `drive/rpm` testprogs (6g).
+- **Cost:** the disk adds about 0.22 ms a PAL frame (the benchmark's gate case 5.9x with sound, 6.3x without the disk
+  process; READY 8.8x without sound).

@@ -115,12 +115,13 @@ C128.md §6.
   their pass list in the README; **fast loaders:** Bitfire (BSD-3, may be built from source in a fetch
   step), Spindle and Krill's loader (licences unclear: local runs only), an IRQ-loader demo; a G64 of a
   protected title the developer owns (never committed).
-- **Two SID testprogs wait for the drive (the author's decision, 2026-12-02):** `SID/resid-test/boundary.prg` and
-  `SID/resid-test/envsample.prg` pass on x64sc but are skipped in Klive (`mountd64:` option): each computes its
+- **Two SID testprogs waited for the drive (the author's decision, 2026-12-02; done in 6d):** `SID/resid-test/boundary.prg` and
+  `SID/resid-test/envsample.prg` pass on x64sc and were skipped in Klive (`mountd64:` option): each computes its
   envelope data and then VERIFYs it through the KERNAL (`$FFD5`, device 8) against a file on its D64 (`boundary.d64`,
   `envsample.d64`, real-chip samples). When the 1541 runs, teach the testprogs runner (`test/harness/c64/
   viceTestprogs.ts`) the `mountd64:` option, run both and add them to `sid-testprogs-pass.txt`: with them Klive
-  passes all 145 unique entries x64sc passes (today 143, the SID's digital part otherwise at full parity).
+  passes all 145 unique entries x64sc passes. **Done (6d):** the runner mounts the image, both pass (a corrupted
+  `boundary.d64` fails them, so the VERIFY is real), both are in the pass list.
 - Oracle: the same disks in VICE x64sc with true drive emulation; observed results recorded.
 - Benchmark: the C64 + 1541 benchmark above 10× real time with the drive busy (a loader running).
 
@@ -130,7 +131,7 @@ C128.md §6.
 | **6a** ✅ | The 1541 DOS 2.6 ROM bundled (325302-01 + 901229-05, VICE 3.9's copy by the author's decision; `cbmRomSets.json`, the readme); VICE's `drive/` testprogs fetched (`npm run cbm-tests:fetch -- vice`, ~7.5 MB, local) | `cbm-roms:check`; the tests on disk |
 | **6b** ✅ | `via6522.c`: timers, the shift register, ports, handshakes, IRQ timing (§3); `test/drive-hw/via6522.test.ts` (17) on a bare test core; the quirk constants named for 6g | Klive's VIA tests |
 | **6c** ✅ | `drive1541.c`, `iec.c`, the lockstep scheduler (§5), wired to the C64's CIA2; drive 8 attached by default; `test/drive-hw/drive1541.test.ts`; the gate 6.4x with sound (the common README) | The DOS boots; `OPEN 15,8,15` reads `73,CBM DOS V2.6 1541` |
-| 6d | The GCR disk and the read path (§4.2), D64 to GCR | `LOAD"$",8` and `LOAD"*",8,1` |
+| **6d** ✅ | The GCR disk and the read path (§4.2): `gcr-disk.c` (the read logic at 16 MHz, event-driven, equal to the per-cycle run; AGC noise with Klive's constants), VIA2 wired, `D64File.ts`; the two SID testprogs (§8); the no-disk error checked against x64sc (both `74,DRIVE NOT READY`); `test/drive-hw/gcr-disk.test.ts`, `drive1541.test.ts`; gate 5.9x with sound | `LOAD"$",8` and `LOAD"*",8,1` |
 | 6e | The write path | `SAVE`, formatting |
 | 6f | The IDE: the disk menu, mounting, the file manager, Run from disk (§6) | Checked in the app |
 | 6g | G64/NIB/P64, the `drive/` testprogs, fast loaders, the `drive8` debugger, the two SID testprogs (§8) | Pass lists |
@@ -138,10 +139,10 @@ C128.md §6.
 ## 9. Open questions (one constant each)
 | # | Question | Default | Research |
 |---|---|---|---|
-| R1 | SO latency to V | the CPU's SO rule, one cycle | DRIVE OQ1 |
-| R2 | BYTE READY pulse width; CA1 latching | MAME's description | DRIVE OQ2 |
-| R3 | Reading between two recorded half tracks | the nearer track, else noise | DRIVE OQ3 |
-| R4 | Motor ramps, RPM, wobble | 300 RPM, no wobble; ramps from DRIVE §1 | DRIVE OQ4 |
+| R1 | SO latency to V | the CPU's SO rule, one cycle; 6d: the disk is run to the end of each drive cycle before the CPU samples SO | DRIVE OQ1 |
+| R2 | BYTE READY pulse width; CA1 latching | 6d: from the 8th bit while UF4's bit 1 stays set (2 UF4 steps, cut by a reversal; never under a drive cycle) | DRIVE OQ2 |
+| R3 | Reading between two recorded half tracks | the nearer track, else noise; 6d: a D64's odd half-tracks are equally near both, so they read noise | DRIVE OQ3 |
+| R4 | Motor ramps, RPM, wobble | 300 RPM, no wobble; 6d: no ramp yet (the motor is on or off). Klive finishes `LOAD"$",8` about half a revolution sooner than x64sc, with a disk or without; settle with `drive/rpm`, `drive/inertia` (6g) | DRIVE OQ4 |
 | R5 | Open bus and RAM mirrors | the mirror; open bus = last byte | DRIVE OQ5 |
 | R6 | VIA quirks | as DRIVE §2 records | DRIVE OQ6 |
 | R7 | Track alignment between tracks | index-aligned | DRIVE OQ7 |
