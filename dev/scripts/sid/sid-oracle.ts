@@ -48,16 +48,16 @@ const TOLERANCE = {
   pulseBrightness: 0.25,
   levelOverrides: {
     6581: {
-      /* the lowest cutoff's level against the input level: x64sc's grows 4.3x from one voice to three, Klive's 2.2x */
-      "tri1-lp16": 0.5,
-      "tri3-lp16": 0.45,
-      "tri3-lp48": 0.3,
-      /* the highest resonance at three voices */
-      "tri3-lp48-res15": 0.3,
-      /* after the listening refit (the "middle" weighting, 2026-12-01; measured +12.7%, +12.6%, +16.3%) */
-      "tri1-lp160": 0.23,
-      "pulse-lp48-sus7": 0.23,
-      "pulse-lp48-sus11": 0.27
+      /* measured error + 10 points (the author's rule, B5), as of the input-loading refit (2026-12-01) */
+      /* the lowest cutoff's level against the input level (+28.1%, -27.0%) */
+      "tri1-lp16": 0.39,
+      "tri3-lp16": 0.38,
+      /* three voices at FC hi 160 (+21.4%) */
+      "tri3-lp160": 0.32,
+      /* resonance 8 at three voices (+11.3%) */
+      "tri3-lp48-res8": 0.22
+      /* (three voices at FC hi 48, resonance 15, the pulse at sustain 7 and 11 and one triangle at FC hi 160 are within
+         the plain 10% since this refit) */
     },
     /* the 8580's band-pass and high-pass are low in stage A's linear filter (-13%, -20%): to look at later */
     8580: { "tri3-bp48": 0.25, "tri3-hp48": 0.25 }
@@ -128,6 +128,8 @@ const CASES: Case[] = [
   { name: "triangle", body: TRIANGLE, frames: 100, check: "level" },
   ...[16, 48, 96, 160, 224].map((fc) => ({ name: `lowpass-fc${fc}`, body: LOWPASS(fc), frames: 60, check: "brightness" as const, f0: F_PULSE })),
   { name: "digi", body: DIGI, frames: 0, check: "level" },
+  /* the same with 3OFF: voice 3 leaves the mixer, its DC and its input (the mixer's loading) */
+  { name: "digi-3off", body: DIGI.replace("lda #$0f", "lda #$8f").replace("lda #$00\n  sta $d418", "lda #$80\n  sta $d418"), frames: 0, check: "level" },
   // --- Stage B (B1): the input level, resonance, modes, the cutoff's shift with level
   ...[1, 2, 3].map((v) => ({ name: `tri${v}-lp48`, body: TRI(v, 0, 0x10, 48), frames: 100, check: "report" as const, stage: "B" as const, f0: F_TRI })),
   ...[1, 3].map((v) => ({ name: `tri${v}-lp16`, body: TRI(v, 0, 0x10, 16), frames: 100, check: "report" as const, stage: "B" as const, f0: F_TRI })),

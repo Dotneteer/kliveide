@@ -59,6 +59,10 @@ typedef struct SidAnalog {
 } SidAnalog;
 
 static SidDacs sidDacs[2];
+/* The 6581 non-linear filter's input loading (reSID's summer and mixer, read for facts only, D1: finite-gain stages
+   whose gain falls with the inputs connected): by the summer's N (routed voices + the two feedbacks, 2-5) and the
+   mixer's M (direct voices + selected filter outputs, 0-6) */
+static float sidNlSummerGain[6], sidNlMixerGain[7];
 static uint8_t sidDacsReady[2];
 static float sidFilterBias = 0.0f; /* the 6581 curve's midpoint shift, -1..1 (a user setting later) */
 /* The 6581's filter: 1 the non-linear model (stage B), 0 stage A's linear one (a host setting) */
@@ -70,18 +74,20 @@ static uint8_t sidFilterAccurate = 1;
    resonance levels twice; FIT_H2_SCALE=1.6 FIT_H3_SCALE=2.5 FIT_RES_WEIGHT=2): the pulses' extra 2nd harmonic at
    high cutoffs gone (x64sc has none), the low-passed triangles' octave closer, chosen over a stronger weighting
    that dulled the low-cutoff pulses */
-#define SID_NL_MID 0.3747f    /* the cutoff curve's midpoint, as a fraction of FC's range (bias moves it) */
-#define SID_NL_SLOPE 4.0875f  /* its steepness */
-#define SID_NL_TOP 7943.9f   /* its top in Hz */
-#define SID_NL_A 0.0002f      /* the VCRs' square-law term at a 1 kHz cutoff */
-#define SID_NL_P -1.5000f         /* its growth towards low cutoffs */
-#define SID_NL_S 5.2524f      /* the stages' saturation level */
-#define SID_NL_V0 0.9896f     /* the stages' operating point */
-#define SID_NL_D0 1.4672f    /* the damping at RES 0 */
+#define SID_NL_MID 0.3732f    /* the cutoff curve's midpoint, as a fraction of FC's range (bias moves it) */
+#define SID_NL_SLOPE 4.1211f  /* its steepness */
+#define SID_NL_TOP 7913.6f   /* its top in Hz */
+#define SID_NL_A 0.0027f      /* the VCRs' square-law term at a 1 kHz cutoff */
+#define SID_NL_P -0.2543f         /* its growth towards low cutoffs */
+#define SID_NL_S 5.0702f      /* the stages' saturation level */
+#define SID_NL_V0 0.9427f     /* the stages' operating point */
+#define SID_NL_D0 1.4776f    /* the damping at RES 0 */
 #define SID_NL_D1 100.0000f    /* the resonance network: the damping is D0 / (1 + D1 RES / 15) */
-#define SID_NL_G 0.8242f      /* the filter's output gain */
-#define SID_NL_GB 1.7102f        /* the band-pass path's gain in the mixer */
-#define SID_NL_GH 1.3697f        /* the high-pass path's */
+#define SID_NL_G 0.7287f      /* the filter's output gain */
+#define SID_NL_GB 1.3906f        /* the band-pass path's gain in the mixer */
+#define SID_NL_AS 1.5390f      /* the summer's loading: its gain falls with its inputs, (1 + 3/AS) / (1 + N/AS) */
+#define SID_NL_AM 3.0433f      /* the mixer's: (1 + 4/AM) / (1 + (M + 1)/AM), unity with three inputs */
+#define SID_NL_GH 1.0802f        /* the high-pass path's */
 static uint32_t sidAnalogClockHz = 985249u;
 
 /*
@@ -200,6 +206,8 @@ static void sidBuildDacs(uint8_t model) {
     d->cutoffNl[fc] = 2.0f * SID_ANALOG_PI * sidCutoffNlHz(fc) / (float)sidAnalogClockHz;
     d->vcrNl[fc] = (float)(SID_NL_A * sidPow(1000.0 / (double)sidCutoffNlHz(fc), SID_NL_P));
   }
+  for (int n = 0; n < 6; n++) sidNlSummerGain[n] = (1.0f + 3.0f / SID_NL_AS) / (1.0f + (float)n / SID_NL_AS);
+  for (int m = 0; m < 7; m++) sidNlMixerGain[m] = (1.0f + 4.0f / SID_NL_AM) / (1.0f + (float)(m + 1) / SID_NL_AM);
   sidDacsReady[model] = 1;
 }
 
@@ -266,13 +274,20 @@ static inline float sidAnalogFilter(const Sid *s, SidAnalog *a, float direct, fl
   const uint8_t routing = s->resFilt;
   const uint32_t fc = ((uint32_t)s->fcHi << 3) | (s->fcLo & 7u);
   float hp;
-  float gain = 1.0f, bpGain = 1.0f, hpGain = 1.0f;
+  float gain = 1.0f, bpGain = 1.0f, hpGain = 1.0f, mixerGain = 1.0f;
   if (model == SID_6581 && sidFilterAccurate) {
     /* --- The 6581's non-linear filter (stage B): saturating stages, square-law VCRs */
     const float f = d->cutoffNl[fc];
     const float vcr = d->vcrNl[fc];
     const float damping = SID_NL_D0 / (1.0f + SID_NL_D1 * (float)(routing >> 4) / 15.0f);
-    hp = sidNlSat(filterIn - SID_NL_V0 - a->lp - damping * a->bp);
+    /* --- The inputs connected to the summer and the mixer (3OFF disconnects an unrouted voice 3) */
+    const uint8_t routed = (uint8_t)(routing & 7u);
+    const uint8_t directMask = (uint8_t)(~routing & ((s->modeVol & 0x80u) ? 3u : 7u));
+    const int summerInputs = (routed & 1) + ((routed >> 1) & 1) + ((routed >> 2) & 1) + 2;
+    const int mixerInputs = (directMask & 1) + ((directMask >> 1) & 1) + ((directMask >> 2) & 1) + ((s->modeVol >> 4) & 1) +
+                            ((s->modeVol >> 5) & 1) + ((s->modeVol >> 6) & 1);
+    mixerGain = sidNlMixerGain[mixerInputs];
+    hp = sidNlSat(sidNlSummerGain[summerInputs] * (filterIn - SID_NL_V0 - a->lp - damping * a->bp));
     a->bp = sidNlSat(a->bp + f * hp * sidNlVcr(vcr, hp));
     a->lp = sidNlSat(a->lp + f * a->bp * sidNlVcr(vcr, a->bp));
     gain = SID_NL_G;
@@ -292,7 +307,7 @@ static inline float sidAnalogFilter(const Sid *s, SidAnalog *a, float direct, fl
   if (s->modeVol & 0x40u) filtered += hpGain * hp;
   filtered *= gain;
   /* --- The volume DAC multiplies the mix, DC included (the 6581's digis) */
-  const float mix = (direct + filtered) * (float)(s->modeVol & 0x0Fu) / 15.0f;
+  const float mix = mixerGain * (direct + filtered) * (float)(s->modeVol & 0x0Fu) / 15.0f;
   /* --- The board's output stage: a 16 kHz low-pass, then a 16 Hz high-pass */
   a->outLp += a->stageLpA * (mix - a->outLp);
   a->outHp += a->stageHpA * (a->outLp - a->outHp);

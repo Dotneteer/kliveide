@@ -124,6 +124,15 @@ fitted to about zero (the stages' saturation carries the distortion). The metall
 against -12.5 dB). Four levels moved past 10% and are pinned at measured + 10 points (tri1-lp160 23%, the pulse at
 sustain 7 and 11 23% and 27%, tri3-lp16 45%); the 6581's pulses' H2 is checked within 8 dB.
 
+**The input loading (2026-12-01).** reSID's filter (read for facts only, D1, with the author's permission) models the
+summer and the mixer as finite-gain NMOS stages whose gain depends on how many inputs are connected (2-6 at the
+summer: the routed voices and the two feedbacks; 0-7 at the mixer, silent unrouted voices included). Klive's model
+got one parameter for each (AS 1.54, AM 3.04; the mixer normalised to three inputs, the level reference), refitted
+with the middle weights (error 127 -> 93.7). Against x64sc: resonance 15 -19% -> -3%, three triangles at FC hi 48
+-22% -> -8%, the lowest cutoff +41% / -35% -> +28% / -27%, the pulse at sustain 7 and 11 within 4%; worse: three
+triangles at FC hi 160 +21% (was +1%), resonance 8 +11% (was -7%). 3OFF leaves 0.78 of a digi (x64sc 0.745; a new
+oracle case, digi-3off): voice 3 takes its mixer input along. The 8580's mixer shows no loading in x64sc (two thirds).
+
 ## 3. Decisions
 
 Decided by the project author on 2026-12-01: **D-B1 (b), D-B2 (a), D-B3 (a), D-B4 (a)**, each as recommended;

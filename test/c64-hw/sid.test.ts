@@ -305,11 +305,13 @@ describe("The SID's analog invariants (sid-analog.c; SID_STAGE_A.md A7)", () => 
     expect(step * 15).toBeLessThan(full * 1.05);
   });
 
-  it("carries each 6581 voice's DC: 3OFF takes a third of a digi away", () => {
+  it("carries each 6581 voice's DC through a loaded mixer: 3OFF leaves about three quarters of a digi", () => {
+    // --- Voice 3's DC leaves (two thirds would remain), and with it one of the mixer's inputs, so the other two gain a
+    // --- little (the mixer's loading): x64sc measures 0.745, Klive 0.78 (`sid-oracle.ts` digi-3off)
     const all = height(digi(0x0f, 0x00));
     const without3 = height(digi(0x8f, 0x80));
-    expect(without3 / all).toBeGreaterThan((2 / 3) * 0.97);
-    expect(without3 / all).toBeLessThan((2 / 3) * 1.03);
+    expect(without3 / all).toBeGreaterThan(0.7);
+    expect(without3 / all).toBeLessThan(0.82);
   });
 });
 
