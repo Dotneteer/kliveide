@@ -131,7 +131,7 @@ static inline uint8_t via6522Ca1Active(const Via6522 *v, uint8_t old, uint8_t no
   return (v->pcr & 0x01u) ? (!old && now) : (old && !now);
 }
 
-static void via6522SetCa1(Via6522 *v, uint8_t level) {
+static inline void via6522SetCa1(Via6522 *v, uint8_t level) {
   level = (uint8_t)(level != 0);
   if (level != v->ca1In && via6522Ca1Active(v, v->ca1In, level)) {
     v->ifr |= VIA_IF_CA1;
@@ -142,7 +142,7 @@ static void via6522SetCa1(Via6522 *v, uint8_t level) {
   v->ca1In = level;
 }
 
-static void via6522SetCa2(Via6522 *v, uint8_t level) {
+static inline void via6522SetCa2(Via6522 *v, uint8_t level) {
   level = (uint8_t)(level != 0);
   const uint8_t mode = (uint8_t)((v->pcr >> 1) & 7u);
   if (mode < 4 && level != v->ca2In) {
@@ -155,7 +155,7 @@ static void via6522SetCa2(Via6522 *v, uint8_t level) {
 
 static void via6522ShiftEdge(Via6522 *v, uint8_t rising);
 
-static void via6522SetCb1(Via6522 *v, uint8_t level) {
+static inline void via6522SetCb1(Via6522 *v, uint8_t level) {
   level = (uint8_t)(level != 0);
   if (level != v->cb1In) {
     const uint8_t active = (v->pcr & 0x10u) ? (!v->cb1In && level) : (v->cb1In && !level);
@@ -171,7 +171,7 @@ static void via6522SetCb1(Via6522 *v, uint8_t level) {
   v->cb1In = level;
 }
 
-static void via6522SetCb2(Via6522 *v, uint8_t level) {
+static inline void via6522SetCb2(Via6522 *v, uint8_t level) {
   level = (uint8_t)(level != 0);
   const uint8_t mode = (uint8_t)((v->pcr >> 5) & 7u);
   if (mode < 4 && level != v->cb2In) {

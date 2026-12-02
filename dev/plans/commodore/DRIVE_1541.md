@@ -129,7 +129,7 @@ C128.md §6.
 |---|---|---|
 | **6a** ✅ | The 1541 DOS 2.6 ROM bundled (325302-01 + 901229-05, VICE 3.9's copy by the author's decision; `cbmRomSets.json`, the readme); VICE's `drive/` testprogs fetched (`npm run cbm-tests:fetch -- vice`, ~7.5 MB, local) | `cbm-roms:check`; the tests on disk |
 | **6b** ✅ | `via6522.c`: timers, the shift register, ports, handshakes, IRQ timing (§3); `test/drive-hw/via6522.test.ts` (17) on a bare test core; the quirk constants named for 6g | Klive's VIA tests |
-| 6c | `drive1541.c`, `iec.c`, the lockstep scheduler (§5), wired to the C64's CIA2 | The DOS boots; `OPEN 15,8,15` reads `73,CBM DOS V2.6 1541` |
+| **6c** ✅ | `drive1541.c`, `iec.c`, the lockstep scheduler (§5), wired to the C64's CIA2; drive 8 attached by default; `test/drive-hw/drive1541.test.ts`; the gate 6.4x with sound (the common README) | The DOS boots; `OPEN 15,8,15` reads `73,CBM DOS V2.6 1541` |
 | 6d | The GCR disk and the read path (§4.2), D64 to GCR | `LOAD"$",8` and `LOAD"*",8,1` |
 | 6e | The write path | `SAVE`, formatting |
 | 6f | The IDE: the disk menu, mounting, the file manager, Run from disk (§6) | Checked in the app |

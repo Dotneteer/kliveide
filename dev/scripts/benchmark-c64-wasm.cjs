@@ -5,7 +5,7 @@
  * 44.1 kHz samples (the analog path, Accurate filter), three runs, the best kept.
  *
  * M1's gate (COMMODORE_PLAN.md §4.1, the author's decision of 2026-12-01): above 10x real time with sound, the
- * no-sound figure reported beside it; the 1541 joins the measurement in Phase 6. Until the core reaches it this
+ * no-sound figure reported beside it; drive 8 (a 1541, its DOS idle without a disk) runs with the C64 since step 6c. Until the core reaches it this
  * script only reports (`--gate` fails below it).
  *
  * Usage: npm run benchmark:c64-wasm [-- --gate]   (builds the artifact first)
@@ -31,6 +31,7 @@ async function machine(sound) {
   view(x.c64BasicPtr(), 0x2000).set(readFileSync(join(ROMS, "c64-basic-901226-01.rom")).subarray(0, 0x2000));
   view(x.c64KernalPtr(), 0x2000).set(readFileSync(join(ROMS, "c64-kernal-901227-03.rom")).subarray(0, 0x2000));
   view(x.c64ChargenPtr(), 0x1000).set(readFileSync(join(ROMS, "c64-chargen-901225-01.rom")).subarray(0, 0x1000));
+  view(x.c64DriveRomPtr(), 0x4000).set(readFileSync(join(ROMS, "1541-dos-325302-01-901229-05.rom")));
   x.c64Init(CHIP_6569);
   if (sound) x.c64SetAudioSampleRate(44_100, 0.9998);
   const frames = (n) => {
@@ -92,7 +93,7 @@ function measure(frames) {
   }
   for (const r of rows) console.log(`${r.label.padEnd(46)} ${r.ms.toFixed(3)} ms/frame  ${r.times.toFixed(1)}x real time`);
   const gated = Math.min(...rows.filter((r) => r.sound).map((r) => r.times));
-  console.log(`M1's gate: ${gated.toFixed(1)}x with sound (${GATE}x needed; the 1541 joins in Phase 6)`);
+  console.log(`M1's gate: ${gated.toFixed(1)}x with sound and drive 8 (${GATE}x needed)`);
   if (process.argv.includes("--gate") && gated < GATE) {
     console.error(`The core is below the ${GATE}x real-time gate.`);
     process.exitCode = 1;

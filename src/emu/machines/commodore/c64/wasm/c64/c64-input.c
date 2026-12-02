@@ -84,11 +84,21 @@ static void c64UpdateCia1Pins(void) {
  * CIA2's external pin levels: PA6/PA7 read the serial bus's CLK and DATA lines (C64 §3.6), which only
  * the C64 itself pulls low while no drive is attached (PA4/PA5, through inverting drivers)
  */
-static void c64UpdateCia2Pins(void) {
+/* What CIA2 pulls on the IEC bus: PA3 ATN, PA4 CLK, PA5 DATA through the 7406 inverters (1 = pull low); an input pin
+   floats high, so it pulls its line too, as on the board (DRIVE_1541.md §2) */
+static void c64IecFromCia2(void) {
   const uint8_t paDriven = cia6526DrivenA(&c64Cia2);
+  c64Iec.hostAtn = (uint8_t)((paDriven >> 3) & 1u);
+  c64Iec.hostClk = (uint8_t)((paDriven >> 4) & 1u);
+  c64Iec.hostData = (uint8_t)((paDriven >> 5) & 1u);
+}
+
+/* CIA2's port A inputs: PA6 CLK in, PA7 DATA in, the bus lines' levels with every device's pulls */
+static void c64UpdateCia2Pins(void) {
+  c64IecFromCia2();
   uint8_t pa = 0xFF;
-  if (paDriven & 0x10) pa &= (uint8_t)~0x40;
-  if (paDriven & 0x20) pa &= (uint8_t)~0x80;
+  if (!iecClkLine(&c64Iec, c64BusDrive())) pa &= (uint8_t)~0x40;
+  if (!iecDataLine(&c64Iec, c64BusDrive())) pa &= (uint8_t)~0x80;
   c64Cia2.paIn = pa;
   c64Cia2.pbIn = 0xFF;
 }

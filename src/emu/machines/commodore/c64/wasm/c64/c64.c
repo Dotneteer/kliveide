@@ -12,11 +12,21 @@
  */
 #include "../../../../../m6502/wasm/m6502.c"
 #include "../../../common/wasm/cia6526.c"
+#include "../../../common/wasm/via6522.c"
+#include "../../../common/wasm/iec.c"
+#include "../../../common/wasm/drive1541.c"
 #include "../../../common/wasm/sid.c"
 
 static M6502 c64Cpu;
 static Cia6526 c64Cia1;
 static Cia6526 c64Cia2;
+/* --- The IEC bus and drive 8 (`dev/plans/commodore/DRIVE_1541.md`, step 6c): attached by default, as a C64 with its
+   1541; `c64SetDrive8` takes it off the bus (and its cost off the cycle) */
+static Iec c64Iec;
+static Drive1541 c64Drive8;
+static uint8_t c64Drive8Attached = 1;
+static uint8_t c64DriveRom[DRIVE1541_ROM_SIZE];
+static const Drive1541 *c64BusDrive(void) { return c64Drive8Attached ? &c64Drive8 : 0; }
 
 /* Defined below: the VIC's light-pen input (keys and CIA1 move it) and the side-effect-free peek */
 static void c64UpdateLightPen(void);
@@ -131,7 +141,10 @@ static inline void c64IoWrite(uint16_t address, uint8_t value) {
       const uint8_t reg = (uint8_t)(address & 0x0F);
       const uint8_t ddrChanged = (uint8_t)(reg == 2 && c64Cia2.ddra != value);
       cia6526Write(&c64Cia2, (uint8_t)address, value);
-      if (reg == 0 || reg == 2) c64GlueUpdate(ddrChanged);
+      if (reg == 0 || reg == 2) {
+        c64GlueUpdate(ddrChanged);
+        c64IecFromCia2();
+      }
       break;
     }
     default:
@@ -216,6 +229,8 @@ static inline void c64Cycle(void) {
   c->nmi = (uint8_t)(c64Cia2.irq || c64Cia2.irqRose || c64Restore);
   c64Cia1.irqRose = c64Cia2.irqRose = 0;
   m6502Tick(c);
+  /* --- Drive 8 runs the cycles this one yields, after it: never ahead of the host (DRIVE_1541.md §5) */
+  if (c64Drive8Attached) drive1541Tick(&c64Drive8, &c64Iec);
 }
 
 /*
@@ -256,6 +271,14 @@ static void c64UpdateLightPen(void) {
 uint8_t *c64RamPtr(void) { return c64Ram; }
 uint8_t *c64BasicPtr(void) { return c64Basic; }
 uint8_t *c64KernalPtr(void) { return c64Kernal; }
+/* Drive 8 (DRIVE_1541.md, step 6c): its DOS ROM (16K), attached or not, and views for tests and the debugger */
+uint8_t *c64DriveRomPtr(void) { return c64DriveRom; }
+void c64SetDrive8(uint32_t attached) { c64Drive8Attached = (uint8_t)(attached != 0); }
+uint32_t c64GetDrive8(void) { return c64Drive8Attached; }
+uint32_t c64GetDrivePc(void) { return c64Drive8.cpu.pc; }
+uint32_t c64GetDriveCycles(void) { return (uint32_t)c64Drive8.cycles; }
+uint32_t c64DrivePeek(uint32_t address) { return drive1541Peek(&c64Drive8, (uint16_t)address); }
+uint8_t *c64DriveRamPtr(void) { return c64Drive8.ram; }
 uint8_t *c64ChargenPtr(void) { return c64Chargen; }
 uint8_t *c64ColorRamPtr(void) { return c64ColorRam; }
 uint8_t *c64PixelsPtr(void) { return c64Pixels; }
@@ -366,6 +389,13 @@ void c64Init(uint32_t chip) {
   c64Exrom = 1;
   c64RebuildMap();
   m6502Reset(&c64Cpu);
+  /* --- The IEC bus and drive 8, on the host's crystal (PAL 17.734475 MHz / 18, NTSC 14.318181 MHz / 14, PAL-N
+     14.328225 MHz / 14) */
+  iecReset(&c64Iec);
+  c64IecFromCia2();
+  const uint32_t crystal = c64CpuHz == 1022727u ? 14318181u : c64CpuHz == 1023445u ? 14328225u : 17734475u;
+  drive1541PowerOn(&c64Drive8, c64DriveRom, 8, crystal, c64CpuHz == 985249u ? 18u : 14u);
+  m6502Reset(&c64Drive8.cpu);
 }
 
 /* The RESET line: the CPU, the CIAs and the VIC restart; RAM keeps its contents */
@@ -378,6 +408,9 @@ void c64Reset(void) {
   c64Cpu.portData = 0;
   c64RebuildMap();
   m6502Reset(&c64Cpu);
+  /* --- The serial bus carries RESET: the drives restart too */
+  c64IecFromCia2();
+  drive1541Reset(&c64Drive8);
 }
 
 /* Runs until the VIC starts the next frame (raster line 0, cycle 1) */

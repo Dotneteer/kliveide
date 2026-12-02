@@ -113,6 +113,10 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
     runtime.basic.set((await rom("c64-basic-901226-01")).subarray(0, 0x2000));
     runtime.kernal.set((await rom("c64-kernal-901227-03")).subarray(0, 0x2000));
     runtime.chargen.set((await rom("c64-chargen-901225-01")).subarray(0, 0x1000));
+    // --- Drive 8's DOS (DRIVE_1541.md, step 6c)
+    new Uint8Array(runtime.exports.memory.buffer, runtime.exports.c64DriveRomPtr(), 0x4000).set(
+      (await rom("1541-dos-325302-01-901229-05")).subarray(0, 0x4000)
+    );
     runtime.exports.c64Init(C64_CHIP_6569);
     this.applyPortDevices();
     this.applySidFilter();

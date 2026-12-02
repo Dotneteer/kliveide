@@ -34,6 +34,8 @@ export class C64Session {
     memory.set(readCbmRom("c64-basic-901226-01"), this.x.c64BasicPtr());
     memory.set(kernal ?? readCbmRom("c64-kernal-901227-03"), this.x.c64KernalPtr());
     memory.set(readCbmRom("c64-chargen-901225-01"), this.x.c64ChargenPtr());
+    // --- Drive 8's DOS (DRIVE_1541.md, step 6c)
+    memory.set(readCbmRom("1541-dos-325302-01-901229-05"), this.x.c64DriveRomPtr());
     this.x.c64Init(chip);
   }
 

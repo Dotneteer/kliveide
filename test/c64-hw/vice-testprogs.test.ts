@@ -2,6 +2,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+/* An entry's time limit: the longest programs (spritegap2/3) take about 31 s since drive 8 runs with the C64 (step 6c) */
+const ENTRY_TIMEOUT = 120_000;
+
 import { knownListName, knownResult, readTestList, runTestprog, testprogId, VICE_TESTPROGS } from "../harness/c64/viceTestprogs";
 
 /*
@@ -50,7 +53,7 @@ for (const [folder, list] of Object.entries(LISTS)) {
         const result = await runTestprog(entry);
         const outcome = result.outcome === "xfail" ? "pass" : result.outcome;
         expect(`${outcome}${result.detail && outcome !== "pass" ? ` (${result.detail})` : ""}`).toBe("pass");
-      });
+      }, ENTRY_TIMEOUT);
     }
   });
 
@@ -70,7 +73,7 @@ for (const [folder, list] of Object.entries(LISTS)) {
         const result = await runTestprog(entry);
         // --- A pass is progress: move the entry to the pass list (and re-pin the rest)
         expect(knownResult(result), result.outcome === "pass" ? "now passes: move it to the pass list" : "changed").toBe(pinned);
-      });
+      }, ENTRY_TIMEOUT);
     }
   });
 }
