@@ -252,6 +252,15 @@ From the MOS datasheet transcription (<https://ist.uwaterloo.ca/~schepers/MJK/as
   latch on underflow, in one-shot mode too**, and that the counter reaches $FFFF before the reload
   (`_m6522_tick_t1`). It delays counting and the IRQ output through small per-cycle pipelines
   (`_m6522_tick_pipeline`): the load-to-count delay and a one-cycle delay from flag to IRQ output.
+- *Settled by real drives (Klive step 6g, VICE's `drive/viavarious`, references from a 1541C and a 1541-II):* T1
+  does reload in one-shot mode (`via1` reads $0000 throughout from a one-shot cleared to $0000), but a time-out
+  flags and toggles PB7 only while T1 is armed by a T1C-H write; a one-shot's time-out disarms it, so a timed-out
+  one-shot switched to free-running raises no flag and leaves PB7 alone (`via3a`, `via10`). In PB7 mode a one-shot's
+  time-out toggles PB7 (low when PB7 mode was entered after T1C-H), and port B reads PB7 as the timer's output with
+  DDRB bit 7 an input (`via10`). A switch of T2 between timed and pulse counting acts a cycle late, both ways
+  (`via1`, `via9`). Under the shift register's T2 modes, T2's low byte reloads from its latch at each time-out and its
+  high byte counts the time-outs; the T2 flag comes when the high byte passes 0 (`via20`, `via21`). The 1541's RAM is
+  not mirrored: $0800-$17FF read the open bus (`drive/openbus`, a 1541 (old); a 1570 fails it).
 - **PB7**: in T1 modes 10/11 PB7 is driven by the timer (low during the one-shot, toggling in free-run),
   overriding DDRB bit 7. The VIC-20 tests `VIC20/via_pb7` exercise this.
 - **T2**: 8-bit low latch; writing T2C-H loads the counter and clears the flag. One-shot only (the flag

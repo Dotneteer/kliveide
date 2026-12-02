@@ -134,6 +134,78 @@ describe("The VIA's timer 1", () => {
   });
 });
 
+describe("The VIA's timers against VICE's drive/viavarious on real 1541s (step 6g)", () => {
+  it("reloads T1 in one-shot mode too, but flags only while armed: a timed-out one-shot made free-running stays silent", () => {
+    write(0x4, 0);
+    write(0x5, 0); // one-shot from $0000, armed
+    tick(3);
+    expect(x.viaBareIfr() & 0x40).toBe(0x40);
+    write(0xd, 0x40);
+    tick(10);
+    expect([0, 0xffff]).toContain(x.viaBareT1()); // it reloads $0000 from the latch (via1 A, B read $00)
+    write(0x6, 1); // latch $0001
+    write(0xb, 0x40); // free-running, not armed: no T1C-H since the time-out (via3a B)
+    tick(100);
+    expect(x.viaBareIfr() & 0x40).toBe(0);
+    write(0x5, 0); // T1C-H arms it: a flag every N + 2 = 3 cycles
+    tick(4);
+    expect(x.viaBareIfr() & 0x40).toBe(0x40);
+  });
+
+  it("toggles PB7 at a one-shot's time-out: entered high after T1C-H, it goes low (via10 D)", () => {
+    write(0x4, 5);
+    write(0x5, 0);
+    tick(1);
+    write(0xb, 0x80); // one-shot with PB7, after the timer started: PB7 high
+    tick(1);
+    expect(x.viaBarePinsB() & 0x80).toBe(0x80);
+    tick(10);
+    expect(x.viaBarePinsB() & 0x80).toBe(0);
+  });
+
+  it("reads PB7 under T1 as the timer's output with DDRB bit 7 an input (via10 C reads $9F)", () => {
+    write(0x2, 0x00);
+    write(0xb, 0x80);
+    x.viaBareSetPortB(0x7f); // outside pulls PB7 low (the 1541's SYNC)
+    expect(read(0x0) & 0x80).toBe(0x80);
+    write(0xb, 0x00);
+    expect(read(0x0) & 0x80).toBe(0);
+  });
+
+  it("switches T2 between timed and pulse counting a cycle late, both ways (via1 G, via9)", () => {
+    write(0xb, 0x20);
+    write(0x8, 0x00);
+    write(0x9, 0x10);
+    tick(5);
+    expect(x.viaBareT2()).toBe(0x1000); // no PB6 edges
+    write(0xb, 0x00);
+    tick(1);
+    expect(x.viaBareT2()).toBe(0x1000); // still counting pulses in the write's cycle
+    tick(1);
+    expect(x.viaBareT2()).toBe(0x0fff);
+    write(0xb, 0x20);
+    tick(1);
+    expect(x.viaBareT2()).toBe(0x0ffe); // still timed in the write's cycle
+    tick(5);
+    expect(x.viaBareT2()).toBe(0x0ffe);
+  });
+
+  it("reloads T2's low byte under the shift register and flags when the high byte passes 0 (via20, via21)", () => {
+    write(0xb, 0x10); // SR mode 4: shifting out free-running at T2's rate
+    write(0x8, 0x14);
+    write(0x9, 0x01); // $0114: two low-byte time-outs, not 276 cycles, to the flag
+    let flagged = 0;
+    for (let c = 1; c <= 100 && !flagged; c++) {
+      tick(1);
+      if (x.viaBareIfr() & 0x20) flagged = c;
+    }
+    expect(flagged).toBeGreaterThan(21);
+    expect(flagged).toBeLessThan(50);
+    expect(x.viaBareT2() >> 8).toBe(0xff);
+    expect(x.viaBareT2() & 0xff).toBeLessThanOrEqual(0x14);
+  });
+});
+
 describe("The VIA's timer 2", () => {
   it("flags once N + 2 cycles after T2C-H, then keeps counting without a reload", () => {
     write(0x8, 10);

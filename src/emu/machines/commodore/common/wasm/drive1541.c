@@ -39,6 +39,7 @@ typedef struct Drive1541 {
   uint32_t senseCycles;
   uint8_t sensePhase;      /* DRIVE1541_SENSE_* */
   uint8_t senseInsert;     /* a disk goes in when the sequence ends */
+  Iec hostSeen;            /* the host's pulls as the drive's inputs see them: one drive cycle late (below) */
 } Drive1541;
 
 /*
@@ -177,11 +178,13 @@ static void drive1541SenseCancel(Drive1541 *d) {
   d->senseInsert = 0;
 }
 
-/* --- Memory */
+/* --- Memory: 2K of RAM at $0000-$07FF (not mirrored: $0800-$17FF read the open bus, VICE's `drive/openbus` on real
+   1541s, step 6g), VIA1 at $1800 and VIA2 at $1C00 each through its 1K, the DOS ROM at $C000-$FFFF, the open bus (the
+   last byte on the data bus) elsewhere */
 
 static inline uint8_t drive1541Read(Drive1541 *d, uint16_t address) {
   uint8_t value;
-  if (address < 0x1000u) value = d->ram[address & 0x7FFu];
+  if (address < 0x0800u) value = d->ram[address];
   else if (address >= 0xC000u) value = d->rom ? d->rom[address & 0x3FFFu] : 0xFFu;
   else if ((address & 0xFC00u) == 0x1800u) value = via6522Read(&d->via1, (uint8_t)address);
   else if ((address & 0xFC00u) == 0x1C00u) value = via6522Read(&d->via2, (uint8_t)address);
@@ -192,14 +195,14 @@ static inline uint8_t drive1541Read(Drive1541 *d, uint16_t address) {
 
 static inline void drive1541Write(Drive1541 *d, uint16_t address, uint8_t value) {
   d->bus = value;
-  if (address < 0x1000u) d->ram[address & 0x7FFu] = value;
+  if (address < 0x0800u) d->ram[address] = value;
   else if ((address & 0xFC00u) == 0x1800u) via6522Write(&d->via1, (uint8_t)address, value);
   else if ((address & 0xFC00u) == 0x1C00u) via6522Write(&d->via2, (uint8_t)address, value);
 }
 
 /* A side-effect-free read (the debugger, the tests) */
 static inline uint8_t drive1541Peek(const Drive1541 *d, uint16_t address) {
-  if (address < 0x1000u) return d->ram[address & 0x7FFu];
+  if (address < 0x0800u) return d->ram[address];
   if (address >= 0xC000u) return d->rom ? d->rom[address & 0x3FFFu] : 0xFFu;
   return d->bus;
 }
@@ -222,6 +225,7 @@ static void drive1541PowerOn(Drive1541 *d, const uint8_t *rom, GcrDisk *disk, ui
   d->bus = 0xFFu;
   d->ca1 = 1;
   d->accumulator = 0;
+  iecReset(&d->hostSeen);
   /* --- Drive cycles per host cycle = 1 MHz / (crystal / divider) = (1 000 000 x divider) / crystal */
   d->perHostCycle = 1000000u * hostDivider;
   d->perDriveCycle = hostCrystal;
@@ -236,12 +240,22 @@ static void drive1541Reset(Drive1541 *d) {
   m6502Reset(&d->cpu);
 }
 
-/* One drive cycle: the disk to the cycle's end, the CPU's pending access, the VIAs' cycle, the head's controls, the
-   interrupt and SO lines, the CPU's next step */
+/*
+ * One drive cycle: the disk to the cycle's end, the CPU's pending access, the VIAs' cycle, the head's controls, the
+ * interrupt and SO lines, the CPU's next step.
+ *
+ * The drive's inputs see the host's ATN, CLK and DATA one drive cycle late (`hostSeen`, taken at each cycle's end;
+ * the author's decision in step 6g): a line the host changes in a cycle reaches VIA1 a whole drive cycle after the
+ * drive cycle that ran with it. The 6526 may take up to 1 us after its write cycle to change an output pin, and the
+ * bus's round trip measured by VICE's `drive/iecdelay` (C64 -> drive -> C64) is 2.72-3.01 us on real drives and
+ * 2.95 us on x64sc; without the delay Klive's was 1.94 us, and the testprogs' two-bit transfer (8-cycle slots read
+ * 14 cycles after ATN) lost a slot in about one byte in twenty. The drive's own pulls and the ATN acknowledge on the
+ * host's side are not delayed.
+ */
 static inline void drive1541Cycle(Drive1541 *d, const Iec *bus) {
   M6502 *c = &d->cpu;
   gcrAdvance(&d->head, (d->cycles + 1u) * 16u);
-  drive1541UpdateVia1Inputs(d, bus);
+  drive1541UpdateVia1Inputs(d, &d->hostSeen);
   drive1541UpdateVia2Inputs(d);
   if (c->rw) c->data = drive1541Read(d, c->addr);
   else drive1541Write(d, c->addr, c->data);
@@ -251,6 +265,7 @@ static inline void drive1541Cycle(Drive1541 *d, const Iec *bus) {
   c->irq = (uint8_t)(d->via1.irq || d->via2.irq);
   c->so = (uint8_t)(d->head.byteReady && via6522Ca2(&d->via2));
   m6502Tick(c);
+  d->hostSeen = *bus;
   d->cycles++;
   if (d->senseCycles && !--d->senseCycles) drive1541SenseNext(d);
 }

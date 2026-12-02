@@ -134,7 +134,13 @@ C128.md §6.
 | **6d** ✅ | The GCR disk and the read path (§4.2): `gcr-disk.c` (the read logic at 16 MHz, event-driven, equal to the per-cycle run; AGC noise with Klive's constants), VIA2 wired, `D64File.ts`; the two SID testprogs (§8); the no-disk error checked against x64sc (both `74,DRIVE NOT READY`); `test/drive-hw/gcr-disk.test.ts`, `drive1541.test.ts`; gate 5.9x with sound | `LOAD"$",8` and `LOAD"*",8,1` |
 | **6e** ✅ | The write path: the write register from port A at each byte boundary, the written bits spliced into the track (no bit lost to the clocks' drift; the author's decision), dirty tracks, write protect; `gcrToD64` (the decoder; writing the file back is 6f) and `blankDisk()`; `SAVE`, `N:` and the protected disk tested, the written D64s byte-identical to x64sc's | `SAVE`, formatting |
 | **6f** ✅ | The IDE (author's decisions D-6f below): Machine › Disks for drive 8 (insert D64/G64, a blank disk, Load and Run, eject, write protect); the write-protect sensor's disk-change sequence (`drive1541ChangeDisk`); `CbmDisks.ts` between the media store and the core; write-back when the motor stops, on pause/stop and before a disk leaves (D64 while every sector decodes, else G64 by the user's choice); `G64File.ts`; `cbmdos.ts` in the File Manager; `test/drive-hw/{drive1541-diskchange,cbm-disks,cbmdos-dos}.test.ts`, `test/diskfs/cbmdos.test.ts` | Checked in the app: `dev/scripts/c64-disk-ide-check.cjs` |
-| 6g | G64/NIB/P64, the `drive/` testprogs, fast loaders, the `drive8` debugger, the two SID testprogs (§8) | Pass lists |
+| 6g | VICE's `drive/` testprogs (their pass list `c64/wasm/drive-testprogs-pass.txt`, pinned failures beside it), NIB/P64, fast loaders, the `drive8` debugger; split into the commits below (2026-12-02). The two SID testprogs (§8) were done in 6d | Pass lists |
+| **6g1** ✅ | The bus, the VIAs and the memory map: the drive sees the host's lines a drive cycle late (D-6g1); the VIA timer facts the real-drive references settle (R6); no RAM mirror (R5); the runner mounts G64s and names G64/P64 entries apart; `test/drive-hw/iec-transfer.test.ts` (Klive's own two-bit loader), VIA and open-bus tests. `drive/`: 47 of 55 pass (13 before), `inertia` fails (as on x64sc), 6 skipped | `drive/` pass list |
+| 6g2 | D64 error bytes applied to the flux (DRIVE §11 D10; `scanner`, `diskid`, `rpm1` from the G64 and even `scanner*e` already pass since 6g1, so this needs its own test) | A test of error-coded sectors |
+| 6g3 | The motor ramp (R4) against `rpm`, `inertia` | Pass list grows |
+| 6g4 | P64 and NIB/NBZ readers (the three P64 entries) | Pass list grows |
+| 6g5 | The `drive8` debugger (its own design proposal first, CPU_NEUTRAL_DEBUGGING.md §4) | Checked in the app |
+| 6g6 | Fast loaders (Bitfire, Spindle, Krill: downloads need the author's permission) | Loader tests |
 
 ### 6f as built (2026-12-02)
 - **D-6f (the author's decisions):** drive 8 is the media store's disk A; the menu reuses the disk keys with drive "8"
@@ -160,6 +166,21 @@ C128.md §6.
   mounted disk puts it back in with the sensor sequence. D64 error bytes are kept but still not applied to the flux
   (6g).
 
+### 6g1 as built (2026-12-02)
+- **D-6g1 (the author's decision): the drive's inputs see the host's ATN, CLK and DATA one drive cycle late**
+  (`Drive1541.hostSeen`). Klive's bus round trip was 1.94 us; VICE's `drive/iecdelay` measures 2.72-3.01 us on real
+  1541s and 2.95 us on x64sc, and the testprogs' two-bit transfer (8-cycle slots from 14 cycles after ATN) lost a
+  slot in about one byte in twenty. With the delay Klive measures 2.94 us. The other placements (the C64 seeing the
+  drive late; half each at 16 MHz) gave the same results on every test and were not chosen. `iecdelay`'s own check
+  cannot fail (C64 BASIC compares before it ANDs), so its pass means nothing; its numbers do.
+- **VIA facts from the real-drive references (R6):** T1 reloads in one-shot mode but flags and toggles PB7 only while
+  armed (T1C-H arms, a one-shot's time-out disarms); port B reads PB7 under T1 as the timer's output whatever DDRB
+  says; a switch of T2's mode acts a cycle late, both ways; under the shift register's T2 modes T2's low byte
+  reloads and the flag comes when the high byte passes 0. The research pack's §2.2 records them.
+- **The memory map (R5):** the 2K of RAM is not mirrored; $0800-$17FF read the open bus (`drive/openbus`).
+- **What the bus delay fixed besides the transfers:** every `scanner` entry, `diskid` and `rpm1` from the G64 failed
+  only through the testprogs' two-bit transfer of their results.
+
 ## 9. Open questions (one constant each)
 | # | Question | Default | Research |
 |---|---|---|---|
@@ -167,8 +188,9 @@ C128.md §6.
 | R2 | BYTE READY pulse width; CA1 latching | 6d: from the 8th bit while UF4's bit 1 stays set (2 UF4 steps, cut by a reversal; never under a drive cycle) | DRIVE OQ2 |
 | R3 | Reading between two recorded half tracks | the nearer track, else noise; 6d: a D64's odd half-tracks are equally near both, so they read noise | DRIVE OQ3 |
 | R4 | Motor ramps, RPM, wobble | 300 RPM, no wobble; 6d: no ramp yet (the motor is on or off). Klive finishes `LOAD"$",8` about half a revolution sooner than x64sc, with a disk or without; settle with `drive/rpm`, `drive/inertia` (6g) | DRIVE OQ4 |
-| R5 | Open bus and RAM mirrors | the mirror; open bus = last byte | DRIVE OQ5 |
-| R6 | VIA quirks | as DRIVE §2 records | DRIVE OQ6 |
+| R5 | Open bus and RAM mirrors | no RAM mirror (6g1, `drive/openbus`); open bus = last byte | DRIVE OQ5 |
+| R6 | VIA quirks | as DRIVE §2 records; 6g1 settled T1's one-shot reload and arming, PB7's read and T2's mode switch from `drive/viavarious` (the common README) | DRIVE OQ6 |
+| R11 | When the drive sees a host line change | 6g1: one drive cycle late (D-6g1) | `drive/iecdelay` |
 | R7 | Track alignment between tracks | index-aligned | DRIVE OQ7 |
 | R8 | Highest track | 42 | DRIVE §11 D2 |
 | R9 | Write-protect polarity | PB4 = 0 when protected | DRIVE §11 D4 |

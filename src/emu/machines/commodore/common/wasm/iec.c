@@ -5,7 +5,8 @@
  * side records what it pulls (1 = pulling low); a line's level is resolved when it is read, so a change by one side
  * is seen at once by the other's next read. The host owns ATN; the drive's DATA includes its auto-acknowledge (the
  * XOR of ATN-in and VIA1 PB4), which `drive1541.c` computes from the current ATN whenever DATA is resolved, so it
- * follows the host's ATN without the drive's CPU running (DRIVE §4.4).
+ * follows the host's ATN without the drive's CPU running (DRIVE §4.4). The drive's inputs see the host's pulls one
+ * drive cycle late (`drive1541Cycle`).
  */
 
 typedef struct Iec {

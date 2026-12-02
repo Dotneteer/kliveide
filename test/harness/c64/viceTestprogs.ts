@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import sharp from "sharp";
 
+import { g64ToGcr } from "../../../src/emu/machines/commodore/G64File";
 import { type C64Session, createC64Session, VIC2_CHIPS } from "./session";
 
 /*
@@ -71,7 +72,8 @@ export function readTestList(folderPrefix: string, list = "x64sc-testlist.txt"):
 }
 
 export function testprogId(entry: TestprogEntry): string {
-  const chip = entry.options.filter(o => o.startsWith("vicii-") || o.startsWith("cia-")).join(" ");
+  // --- A G64 or P64 mount names its image: the same program runs from each format (`drive/rpm`); a D64's does not
+  const chip = entry.options.filter(o => /^(vicii-|cia-|mountg64:|mountp64:)/.test(o)).join(" ");
   return `${entry.folder}/${entry.program}${chip ? ` [${chip}]` : ""}`;
 }
 
@@ -102,7 +104,7 @@ export function referenceFile(entry: TestprogEntry): string {
 function unsupported(entry: TestprogEntry): string | undefined {
   if (entry.type !== "exitcode" && entry.type !== "screenshot") return entry.type;
   if (!entry.program) return "no program (a mounted image)";
-  const missing = entry.options.find(o => /^(mount(?!d64:)|reu|geo|plus|dqbb|ramcart|isepic|vdc)/.test(o));
+  const missing = entry.options.find(o => /^(mount(?!d64:|g64:)|reu|geo|plus|dqbb|ramcart|isepic|vdc)/.test(o));
   return missing ? `option ${missing}` : undefined;
 }
 
@@ -207,6 +209,13 @@ async function runTestprogProgram(entry: TestprogEntry, skew: number, options: T
     const imageFile = join(VICE_TESTPROGS, entry.folder, d64.slice("mountd64:".length));
     if (!existsSync(imageFile)) return { entry, id, outcome: "skip", detail: "disk image missing" };
     c64.mountD64(readFileSync(imageFile));
+  }
+  // --- `mountg64:<image>` (step 6g)
+  const g64 = entry.options.find(o => o.startsWith("mountg64:"));
+  if (g64) {
+    const imageFile = join(VICE_TESTPROGS, entry.folder, g64.slice("mountg64:".length));
+    if (!existsSync(imageFile)) return { entry, id, outcome: "skip", detail: "disk image missing" };
+    c64.mountDisk(g64ToGcr(readFileSync(imageFile)));
   }
   c64.bootToBasic({ maxFrames: 400 });
   if (skew) c64.runCycles(skew); // --- a rerun starts later: another power-line phase

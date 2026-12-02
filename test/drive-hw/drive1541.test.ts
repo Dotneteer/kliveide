@@ -47,6 +47,17 @@ describe("The 1541 on the C64's bus", () => {
     expect(screen.some((line) => line.includes("?DEVICE NOT PRESENT"))).toBe(false);
   });
 
+  it("has 2K of RAM, not mirrored: $0800-$17FF read the open bus (VICE's drive/openbus on real 1541s)", () => {
+    const c64 = createC64Session();
+    c64.bootToBasic();
+    const ram = new Uint8Array((c64.x.memory as WebAssembly.Memory).buffer, c64.x.c64DriveRamPtr(), 0x800);
+    const open = c64.x.c64DrivePeek(0x2000);
+    ram[0x10] = open ^ 0xff;
+    expect(c64.x.c64DrivePeek(0x0010)).toBe(open ^ 0xff);
+    expect(c64.x.c64DrivePeek(0x0810)).toBe(open);
+    expect(c64.x.c64DrivePeek(0x1010)).toBe(open);
+  });
+
   it("runs its 6502 at 1 MHz against the PAL host's 985 248.6 Hz", () => {
     const c64 = createC64Session();
     c64.runFrames(10);

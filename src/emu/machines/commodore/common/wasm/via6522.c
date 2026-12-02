@@ -8,8 +8,12 @@
  * A timer starts counting in the cycle after its high byte is written and raises its flag on the step from 0 to
  * $FFFF, so a one-shot's flag reads set N + 2 cycles after the write (the data sheet's "N + 1.5 cycles", its half
  * cycle falling inside that read's cycle) and a free-running T1 repeats every N + 2 cycles: it reloads from the latch
- * in the cycle after the underflow (DRIVE §2.2). T1 reloads in one-shot mode too but flags once per write of T1C-H
- * (the 6502.org analysis DRIVE §2.2 cites); T2 never reloads. The IRQ output follows a set flag `VIA_IRQ_DELAY`
+ * in the cycle after the underflow (DRIVE §2.2). T1 reloads in one-shot mode too (the 6502.org analysis DRIVE §2.2
+ * cites; VICE's `drive/viavarious/via1` reads $0000 from a one-shot cleared to $0000 on real 1541s), but a time-out
+ * flags and toggles PB7 only while the timer is armed: a write of T1C-H arms it, a one-shot's time-out disarms it,
+ * and a free-running timer stays armed. A timed-out one-shot switched to free-running therefore stays silent
+ * (`via3a`, `via10` on real 1541s; step 6g). T2 never reloads; a switch of its mode (ACR bit 5) acts a
+ * cycle late, both ways (`via1`, `via9`). PB7 under T1 reads as the timer's output whatever DDRB bit 7 says (`via10`). The IRQ output follows a set flag `VIA_IRQ_DELAY`
  * cycles later. The constants DRIVE_1541.md R6 calls quirks are named below, so the VICE testprogs can settle them.
  *
  * Pins: the machine gives the external levels of port A and B (1 = released or high) and of CA1, CA2, CB1, CB2 as
@@ -41,6 +45,7 @@ typedef struct Via6522 {
   uint8_t t1Armed, t2Armed;     /* a flag is still due from the last write of the high byte */
   uint8_t pb7;                  /* T1's PB7 output (ACR bit 7) */
   uint8_t t2Pb6;                /* PB6 as T2 last saw it (pulse counting) */
+  uint8_t t2Pulses;             /* ACR bit 5 as T2 counts by it: the last cycle's (a mode switch acts a cycle late) */
   /* --- Shift register */
   uint8_t srCount;              /* bits left in the current byte (0: stopped) */
   uint8_t srClock;              /* CB1 as the internal shift clock drives it */
@@ -63,6 +68,7 @@ static void via6522Reset(Via6522 *v) {
   /* --- Reset clears the registers but the timers' latches and counters and the shift register (DRIVE §2.5) */
   v->orb = v->ora = v->ddrb = v->ddra = 0;
   v->acr = v->pcr = v->ifr = v->ier = 0;
+  v->t2Pulses = 0;
   v->t1Loaded = v->t2Loaded = v->t1Reload = 0;
   v->t1Armed = v->t2Armed = 0;
   v->pb7 = 1;
@@ -86,6 +92,7 @@ static void via6522PowerOn(Via6522 *v) {
   v->ca1In = v->ca2In = v->cb1In = v->cb2In = 1;
   v->paLatch = v->pbLatch = 0xFFu;
   v->t2Pb6 = 1;
+  v->t2Pulses = 0;
   via6522Reset(v);
 }
 
@@ -227,9 +234,13 @@ static uint8_t via6522Read(Via6522 *v, uint8_t reg) {
       v->ifr &= (uint8_t)~VIA_IF_CB1;
       if (((v->pcr >> 5) & 7u) != 1u && ((v->pcr >> 5) & 7u) != 3u) v->ifr &= (uint8_t)~VIA_IF_CB2;
       const uint8_t pins = (v->acr & 0x02u) ? v->pbLatch : via6522PinsB(v);
-      uint8_t out = v->orb;
-      if (v->acr & 0x80u) out = (uint8_t)((out & 0x7Fu) | (v->pb7 ? 0x80u : 0));
-      return (uint8_t)((out & v->ddrb) | (pins & (uint8_t)~v->ddrb));
+      uint8_t out = v->orb, outputs = v->ddrb;
+      if (v->acr & 0x80u) {
+        /* --- PB7 under T1 reads the timer's output, an input or not (`via10`: $9F with DDRB = 0 on real 1541s) */
+        out = (uint8_t)((out & 0x7Fu) | (v->pb7 ? 0x80u : 0));
+        outputs |= 0x80u;
+      }
+      return (uint8_t)((out & outputs) | (pins & (uint8_t)~outputs));
     }
     case 0x1:
     case 0xF: {
@@ -357,15 +368,12 @@ static void via6522Tick(Via6522 *v) {
   } else {
     if (v->t1Counter == 0) {
       v->t1Reload = 1;
-      if (v->acr & 0x40u) {
-        /* --- Free-running: a flag at every time-out, PB7 toggling */
+      if (v->t1Armed) {
+        /* --- Armed: a flag and PB7 toggled (a one-shot's PB7 back high after the write took it low); a one-shot
+           disarms, a free-running timer stays armed */
         v->ifr |= VIA_IF_T1;
         v->pb7 ^= 1u;
-      } else if (v->t1Armed) {
-        /* --- One-shot: one flag per write of T1C-H, PB7 back high */
-        v->t1Armed = 0;
-        v->ifr |= VIA_IF_T1;
-        v->pb7 = 1;
+        if (!(v->acr & 0x40u)) v->t1Armed = 0;
       }
     }
     v->t1Counter = (uint16_t)(v->t1Counter - 1u);
@@ -375,7 +383,20 @@ static void via6522Tick(Via6522 *v) {
   const uint8_t pb6 = (uint8_t)((via6522PinsB(v) >> 6) & 1u);
   if (v->t2Loaded) {
     v->t2Loaded = 0;
-  } else if (!(v->acr & 0x20u) || (v->t2Pb6 && !pb6)) {
+  } else if (!v->t2Pulses && (((v->acr >> 2) & 7u) == 1u || ((v->acr >> 2) & 7u) == 4u || ((v->acr >> 2) & 7u) == 5u)) {
+    /* --- Timing the shift register (SR modes 1, 4, 5): the low byte reloads from its latch at each time-out and the
+       high byte counts the time-outs; the flag comes when the high byte passes 0 (`via20`, `via21` on real 1541s) */
+    if ((v->t2Counter & 0xFFu) == 0) {
+      const uint8_t high = (uint8_t)(v->t2Counter >> 8);
+      if (high == 0 && v->t2Armed) {
+        v->t2Armed = 0;
+        v->ifr |= VIA_IF_T2;
+      }
+      v->t2Counter = (uint16_t)((((high - 1u) & 0xFFu) << 8) | v->t2LatchLow);
+    } else {
+      v->t2Counter--;
+    }
+  } else if (!v->t2Pulses || (v->t2Pb6 && !pb6)) {
     if (v->t2Counter == 0 && v->t2Armed) {
       v->t2Armed = 0;
       v->ifr |= VIA_IF_T2;
@@ -383,6 +404,8 @@ static void via6522Tick(Via6522 *v) {
     v->t2Counter = (uint16_t)(v->t2Counter - 1u);
   }
   v->t2Pb6 = pb6;
+  /* --- A switch of T2's mode acts from the next cycle, both ways (`via1` G, `via9` on real 1541s) */
+  v->t2Pulses = (uint8_t)((v->acr >> 5) & 1u);
 
   /* --- The shift register's internal clocks: phi2 (modes 2, 6) every cycle, T2's rate (1, 4, 5) at each time-out
      of T2's low byte, reloaded from its latch */

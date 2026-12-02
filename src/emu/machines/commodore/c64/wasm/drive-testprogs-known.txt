@@ -1,0 +1,4 @@
+# The VICE testprogs entries the C64 core fails, with their exact result (COMMODORE_PLAN.md Phase 4d).
+# test/c64-hw/vice-testprogs.test.ts pins them: a change to any result fails it until reviewed. Rewrite with
+# PIN=1 npx tsx --tsconfig build/tsconfig.node.json test/harness/c64/runViceTestprogs.ts <prefix>
+drive/inertia/drive-emu-check.prg	fail: exit $ff
