@@ -48,10 +48,14 @@ import {
 } from "./c64MachineInfo";
 import type { AudioSample } from "@emu/abstractions/IAudioDevice";
 import type { IAudioChannelMixer } from "@emu/abstractions/IAudioChannelMixer";
-import { AUDIO_SAMPLE_RATE } from "@emu/machines/machine-props";
+import { AUDIO_SAMPLE_RATE, DISK_A_CHANGES, DISK_A_WP } from "@emu/machines/machine-props";
 import { C64_AUDIO_CHANNELS, createFixedAudioMixer } from "@emu/machines/audioChannelTables";
 import { c1351Count, c64PortDevice, type C64PortDevice } from "./c64PortDevices";
 import { loadC64Wasm, type C64WasmLoaderOptions, type C64WasmRuntime } from "./wasm/C64WasmLoader";
+import { CbmDisks } from "../CbmDisks";
+import { MEDIA_DISK_A } from "@common/structs/project-const";
+import { DSK_WHOLE_IMAGE_KEY } from "@emu/machines/disk/disk-changes";
+import type { SectorChanges } from "@emu/abstractions/SectorChanges";
 
 /*
  * The Commodore 64 in the IDE (`dev/plans/commodore/C64.md`, COMMODORE_PLAN.md Phase 3b): the host of the
@@ -63,6 +67,10 @@ import { loadC64Wasm, type C64WasmLoaderOptions, type C64WasmRuntime } from "./w
  * tape, disk and state files come with Phase 7 (IDE_INTEGRATION.md). The registers read and write the core
  * directly, as `BareM6502Host`'s do.
  */
+/** The KERNAL's loop waiting for a key (the screen editor's input), and its keyboard buffer's size */
+const KERNAL_KEY_WAIT = { from: 0xe5cd, to: 0xe5d4 };
+const KEYBOARD_BUFFER_SIZE = 10;
+
 /** The DC filter's cut-off, as the other cores' (`AudioDeviceBase.DC_FILTER_CUTOFF_HZ`); the core has no `exp` */
 const DC_FILTER_CUTOFF_HZ = 1.4;
 
@@ -118,6 +126,8 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
       (await rom("1541-dos-325302-01-901229-05")).subarray(0, 0x4000)
     );
     runtime.exports.c64Init(C64_CHIP_6569);
+    this.disks ??= new CbmDisks(runtime.exports);
+    this.insertDisk(this.getMachineProperty(MEDIA_DISK_A), false);
     this.applyPortDevices();
     this.applySidFilter();
     this.syncAudioSampleRate();
@@ -131,7 +141,9 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
   override hardReset(): void {
     super.hardReset();
     this.reset();
+    this.publishDiskChanges(true);
     this.core?.c64Init(C64_CHIP_6569);
+    this.disks?.settle();
     this.applyPortDevices();
     this.syncFromCore();
   }
@@ -141,6 +153,7 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
     super.reset();
     this.clockMultiplier = 1;
     this.emulatedKeyStrokes.length = 0;
+    this.typing = [];
     this.executionContext.lastTerminationReason = null;
     this.setTactsInFrame(C64_PAL_FRAME_CYCLES);
     this.core?.c64Reset();
@@ -242,10 +255,12 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
     const core = this.core;
     if (!core) throw new Error("The C64 WASM core is not loaded; call setup() first.");
     this.emulateKeystroke();
+    this.typeIntoKeyboardBuffer();
     core.c64ExecuteFrame();
     this.syncFromCore();
     this.renderScreen();
     this.frameCompleted = core.c64GetFrameCompleted() !== 0;
+    this.framesSinceFlush++;
     this.executionContext.lastTerminationReason = FrameTerminationMode.Normal;
     return FrameTerminationMode.Normal;
   }
@@ -317,6 +332,42 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
   override setMachineProperty(key: string, value?: any): void {
     super.setMachineProperty(key, value);
     if (key === AUDIO_SAMPLE_RATE) this.syncAudioSampleRate();
+    else if (key === MEDIA_DISK_A) this.insertDisk(value, true);
+    else if (key === DISK_A_WP) this.disks?.setWriteProtected(!!value);
+  }
+
+  // ==========================================================================================
+  // Drive 8's disk (`../CbmDisks.ts`, DRIVE_1541.md step 6f)
+
+  private disks?: CbmDisks;
+  /** Why the last disk inserted could not go in the drive, per drive (the media strip shows it) */
+  diskProblems: (string | undefined)[] = [undefined, undefined];
+  /** Frames run since the controller last asked for the disk's writes: none means a pause or a stop asks */
+  private framesSinceFlush = 0;
+
+  /** A disk in or out; with the sensor's sequence once the machine has run (a user's change), else at once */
+  private insertDisk(contents: unknown, userChange: boolean): void {
+    if (!this.disks) return;
+    // --- The main process has taken the leaving disk's writes (`takeDiskImage`) before it changed the media: what is
+    // --- left goes with the disk, never into the next disk's file
+    this.diskProblems[0] = this.disks.insert(contents, !!this.getMachineProperty(DISK_A_WP), userChange && this.frames > 0);
+  }
+
+  /** The guest's writes as the disk's whole new image (`CbmDisks.publish`), for the main process to write back */
+  private publishDiskChanges(force: boolean): void {
+    const image = this.disks?.publish(force);
+    if (image) super.setMachineProperty(DISK_A_CHANGES, new Map([[DSK_WHOLE_IMAGE_KEY, image]]) as SectorChanges);
+  }
+
+  /** The controller asks after every frame and again when it pauses or stops (no frame between: publish anyway) */
+  flushDiskChanges(): void {
+    this.publishDiskChanges(this.framesSinceFlush === 0);
+    this.framesSinceFlush = 0;
+  }
+
+  /** The guest's unpublished writes to drive 8 as the disk's whole new image, taken (the main process saves them) */
+  takeDiskImage(): Uint8Array | undefined {
+    return this.disks?.publish(true);
   }
 
   /** The 6581's filter (`MC_C64_SID_FILTER`, `MC_C64_SID_FILTER_BIAS`; SID_STAGE_B.md B4), host settings, applied live */
@@ -488,6 +539,10 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
    * plugs a device in; both live (the menu also saves the configuration)
    */
   override async executeCustomCommand(command: string): Promise<any> {
+    if (command === "loadAndRunDisk") {
+      this.typeWhenWaiting(['LOAD"*",8,1\r', "RUN\r"]);
+      return;
+    }
     const filter = /^sidFilter:(accurate|linear)$/.exec(command);
     if (filter) {
       this.sidFilterLinear = filter[1] === "linear";
@@ -515,6 +570,33 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
       return;
     }
     return super.executeCustomCommand(command);
+  }
+
+  // ==========================================================================================
+  // Typing through the KERNAL's keyboard buffer (Load and Run Disk in Drive 8, DRIVE_1541.md step 6f)
+
+  /** The lines to type, each when the KERNAL waits for a key again (after the one before has run) */
+  private typing: number[][] = [];
+
+  /** Queues lines (ASCII capitals, digits and signs: their PETSCII codes are the same; \r ends a line) */
+  typeWhenWaiting(lines: string[]): void {
+    this.typing = lines.map((line) => [...line].map((c) => c.charCodeAt(0)));
+  }
+
+  /**
+   * Before a frame: when the KERNAL waits for a key (its key-wait loop, `KERNAL_KEY_WAIT`, with an empty buffer, as the
+   * test harness checks), the next up-to-10 characters go into the buffer ($0277, the count at $C6)
+   */
+  private typeIntoKeyboardBuffer(): void {
+    const line = this.typing[0];
+    const runtime = this.runtime;
+    if (!line || !runtime) return;
+    const pc = this.core!.c64GetCpuPc();
+    if (pc < KERNAL_KEY_WAIT.from || pc > KERNAL_KEY_WAIT.to || runtime.ram[0xc6] !== 0) return;
+    const chunk = line.splice(0, KEYBOARD_BUFFER_SIZE);
+    runtime.ram.set(chunk, 0x0277);
+    runtime.ram[0xc6] = chunk.length;
+    if (!line.length) this.typing.shift();
   }
 
   /** Plays the queued key strokes one at a time, each pressed from its start tact to its end tact */

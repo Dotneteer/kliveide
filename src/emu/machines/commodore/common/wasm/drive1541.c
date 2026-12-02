@@ -35,7 +35,26 @@ typedef struct Drive1541 {
   /* --- The scheduler: drive time units per host cycle and per drive cycle (exact integers per host model) */
   uint32_t accumulator, perHostCycle, perDriveCycle;
   uint64_t cycles;         /* drive cycles since power-on */
+  /* --- The disk-change sequence on the write-protect sensor (step 6f): the phase and the drive cycles left in it */
+  uint32_t senseCycles;
+  uint8_t sensePhase;      /* DRIVE1541_SENSE_* */
+  uint8_t senseInsert;     /* a disk goes in when the sequence ends */
 } Drive1541;
+
+/*
+ * A disk going in or out passes the write-protect light barrier (research DRIVE §1.8): the DOS sees a disk change
+ * on PB4, not by the image changing. The sequence, in drive cycles (the research pack's figures): taking a disk out
+ * covers the sensor for 0.6 s; with another going in, the sensor is open for 1.2 s, then covered for 1.8 s while
+ * the new disk slides in. The old disk's flux leaves when the sequence starts, the new disk's appears when it ends
+ * (the clamp closes last).
+ */
+#define DRIVE1541_SENSE_NONE 0u
+#define DRIVE1541_SENSE_DETACH 1u    /* covered: the old disk going out */
+#define DRIVE1541_SENSE_BETWEEN 2u   /* open: no disk */
+#define DRIVE1541_SENSE_ATTACH 3u    /* covered: the new disk going in */
+#define DRIVE1541_DETACH_CYCLES 600000u
+#define DRIVE1541_BETWEEN_CYCLES 1200000u
+#define DRIVE1541_ATTACH_CYCLES 1800000u
 
 /* --- The serial bus side of VIA1 */
 
@@ -74,7 +93,11 @@ static inline void drive1541UpdateVia1Inputs(Drive1541 *d, const Iec *bus) {
 static inline void drive1541UpdateVia2Inputs(Drive1541 *d) {
   const GcrHead *h = &d->head;
   uint8_t pb = 0xFFu;
-  if (d->disk && d->disk->inserted && d->disk->writeProtected) pb &= (uint8_t)~0x10u;
+  if (d->sensePhase) {
+    if (d->sensePhase != DRIVE1541_SENSE_BETWEEN) pb &= (uint8_t)~0x10u;
+  } else if (d->disk && d->disk->inserted && d->disk->writeProtected) {
+    pb &= (uint8_t)~0x10u;
+  }
   if (h->sync) pb &= (uint8_t)~0x80u;
   via6522SetPortB(&d->via2, pb);
   via6522SetPortA(&d->via2, h->writeMode ? 0xFFu : h->byte);
@@ -109,6 +132,49 @@ static void drive1541DiskChanged(Drive1541 *d) {
   d->head.writeStartRot = d->head.rot;
   gcrSelectTrack(&d->head, d->disk);
   gcrReplan(&d->head);
+}
+
+/* A disk change as the user makes it: the surface (already uploaded when one goes in) is out of reach at once and
+   comes in when the sensor sequence ends */
+static void drive1541ChangeDisk(Drive1541 *d, uint8_t insert) {
+  const uint8_t hadDisk = (uint8_t)(d->disk->inserted || (d->sensePhase && d->senseInsert));
+  d->disk->inserted = 0;
+  drive1541DiskChanged(d);
+  d->senseInsert = insert;
+  if (hadDisk) {
+    d->sensePhase = DRIVE1541_SENSE_DETACH;
+    d->senseCycles = DRIVE1541_DETACH_CYCLES;
+  } else if (insert) {
+    d->sensePhase = DRIVE1541_SENSE_ATTACH;
+    d->senseCycles = DRIVE1541_ATTACH_CYCLES;
+  } else {
+    d->sensePhase = DRIVE1541_SENSE_NONE;
+    d->senseCycles = 0;
+  }
+}
+
+/* The next phase of the sequence when one ends */
+static void drive1541SenseNext(Drive1541 *d) {
+  if (d->sensePhase == DRIVE1541_SENSE_DETACH && d->senseInsert) {
+    d->sensePhase = DRIVE1541_SENSE_BETWEEN;
+    d->senseCycles = DRIVE1541_BETWEEN_CYCLES;
+  } else if (d->sensePhase == DRIVE1541_SENSE_BETWEEN) {
+    d->sensePhase = DRIVE1541_SENSE_ATTACH;
+    d->senseCycles = DRIVE1541_ATTACH_CYCLES;
+  } else {
+    if (d->sensePhase == DRIVE1541_SENSE_ATTACH) {
+      d->disk->inserted = 1;
+      drive1541DiskChanged(d);
+    }
+    d->sensePhase = DRIVE1541_SENSE_NONE;
+  }
+}
+
+/* A disk put in or taken out with no sequence (power-on, a project's disk, tests) */
+static void drive1541SenseCancel(Drive1541 *d) {
+  d->sensePhase = DRIVE1541_SENSE_NONE;
+  d->senseCycles = 0;
+  d->senseInsert = 0;
 }
 
 /* --- Memory */
@@ -160,6 +226,7 @@ static void drive1541PowerOn(Drive1541 *d, const uint8_t *rom, GcrDisk *disk, ui
   d->perHostCycle = 1000000u * hostDivider;
   d->perDriveCycle = hostCrystal;
   d->cycles = 0;
+  drive1541SenseCancel(d);
 }
 
 /* The bus's RESET line: the CPU and both VIAs */
@@ -185,6 +252,7 @@ static inline void drive1541Cycle(Drive1541 *d, const Iec *bus) {
   c->so = (uint8_t)(d->head.byteReady && via6522Ca2(&d->via2));
   m6502Tick(c);
   d->cycles++;
+  if (d->senseCycles && !--d->senseCycles) drive1541SenseNext(d);
 }
 
 /* After a host cycle: the drive cycles it yields (0, 1 or 2) */

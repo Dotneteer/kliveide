@@ -643,5 +643,34 @@
     "placeholders": {
       "card": "The card's ROM set id, shown verbatim, e.g. 'nextzxos-2.10'"
     }
+  },
+  "messages.cbmDisk.notD64Title": "The Disk Is No Longer a D64",
+  "@messages.cbmDisk.notD64Title": {
+    "context": "Title of a question box in the Commodore 64's emulator, shown before a disk leaves drive 8 (eject, or another disk inserted) when the C64 wrote it in a way a .d64 file cannot hold (for example, a format that did not finish, or a copy protection). D64 is a file format's name."
+  },
+  "messages.cbmDisk.notD64Message": "The disk in drive 8 was written in a way a D64 file cannot hold, so {file} was not changed. Save the disk as a G64 file, which keeps its recording as it is, or discard the changes?",
+  "@messages.cbmDisk.notD64Message": {
+    "context": "The question box's text (see messages.cbmDisk.notD64Title). D64 and G64 are file formats' names; 8 is the drive's device number.",
+    "placeholders": {
+      "file": "The disk's .d64 file name, e.g. 'games.d64'"
+    }
+  },
+  "messages.cbmDisk.saveAsG64": "Save as G64...",
+  "@messages.cbmDisk.saveAsG64": {
+    "context": "Button in the question box (see messages.cbmDisk.notD64Title): asks for a .g64 file name and saves the disk there. G64 is a file format's name.",
+    "maxChars": 24
+  },
+  "messages.cbmDisk.discard": "Discard Changes",
+  "@messages.cbmDisk.discard": {
+    "context": "Button in the question box (see messages.cbmDisk.notD64Title): forgets what the C64 wrote to the disk; its .d64 file stays as it was.",
+    "maxChars": 24
+  },
+  "messages.cbmDisk.saveAsG64Title": "Save the Disk as G64",
+  "@messages.cbmDisk.saveAsG64Title": {
+    "context": "Title of the Save dialog that asks where to save the Commodore 64's disk in drive 8 as a .g64 file. G64 is a file format's name."
+  },
+  "messages.cbmDisk.newBlankTitle": "Name the New Disk",
+  "@messages.cbmDisk.newBlankTitle": {
+    "context": "Title of the Save dialog of the Commodore 64's Insert Blank Disk item: asks for the .d64 file the new disk will be saved in once the C64 has formatted it."
   }
 }

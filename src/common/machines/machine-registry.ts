@@ -867,6 +867,8 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
       [MF_JOYSTICK_SUPPORT]: true
     },
     models: C64_MODELS,
+    // --- Drive 8's disk (`CbmDisks.ts`); tape and cartridges come with Phase 7
+    mediaIds: [MEDIA_DISK_A],
     cpus: [{ kind: "m6502", variant: "6510", label: "cpu", index: 0, addressSpace: "cpu" }],
     toolInfo: {
       [CT_DISASSEMBLER]: (

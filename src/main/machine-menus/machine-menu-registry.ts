@@ -1,3 +1,4 @@
+import { c64DiskMenuRenderer } from "./c64-disk-menus";
 import type { MachineMenuInfo, MachineMenuRenderer } from "@common/machines/info-types";
 
 import {
@@ -74,9 +75,9 @@ export const machineMenuRegistry: Record<string, MachineMenuInfo> = {
     viewItems: spectrumIdeRenderer
   },
   [MI_C64]: {
-    // --- The control ports and the palette stage's PAL delay line (`c64-menus.ts`); tape, disks and
-    // --- cartridges come with Phase 7
-    devices: { input: combine(c64InputMenuRenderer, mouseMenuRenderer) },
+    // --- The control ports and the palette stage's PAL delay line (`c64-menus.ts`), drive 8's disk
+    // --- (`c64-disk-menus.ts`); tape and cartridges come with Phase 7
+    devices: { input: combine(c64InputMenuRenderer, mouseMenuRenderer), disks: c64DiskMenuRenderer },
     hardwareItems: c64HardwareRenderer
   },
   [MI_SAM_COUPE]: {

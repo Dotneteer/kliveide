@@ -9,7 +9,7 @@ import { DiskFsError, type DiskFileSystem } from "@common/diskfs/types";
 import {
   buildPlan,
   fmFileSystemOf,
-  isCatalogue,
+  isFlat,
   type FmOutFile,
   type FmPlanItem,
   type FmPlanSource
@@ -176,7 +176,7 @@ function floppySource (drive: FmDriveRef): SourceSession {
           file: {
             name: p,
             data,
-            spectrum: { kind: e.kind, start: e.start, variablesOffset: e.variablesOffset, variableName: e.variableName }
+            spectrum: { kind: e.kind, start: e.start, variablesOffset: e.variablesOffset, variableName: e.variableName, cbm: e.cbm }
           }
         };
       });
@@ -313,7 +313,8 @@ async function floppyTarget (drive: FmDriveRef, deps: FmJobDeps): Promise<Target
         data: await data(),
         start: out?.start,
         variablesOffset: out?.variablesOffset,
-        variableName: out?.variableName
+        variableName: out?.variableName,
+        cbmType: out?.cbmType
       });
     },
     async commit () {
@@ -444,7 +445,7 @@ export async function planTransfer (
     if (into) throw new FmError("intoItself", `${into} cannot be copied into itself.`, { name: imageLeaf(into) });
   }
 
-  const read = isCatalogue(from) || isCatalogue(to);
+  const read = isFlat(from) || isFlat(to);
   let sources: FmPlanSource[];
   try {
     sources = await sourceFor(source, deps).collect(request.paths, read);
@@ -455,7 +456,7 @@ export async function planTransfer (
   const probe = await targetFor(target, request.targetDir, deps);
   let free: { free?: number; block: number } = { block: 4096 };
   try {
-    const relDirs = new Set(sources.map((s) => (isCatalogue(to) ? "" : s.relDir)));
+    const relDirs = new Set(sources.map((s) => (isFlat(to) ? "" : s.relDir)));
     for (const rel of relDirs) existingByDir.set(rel, await probe.existing(rel));
     free = await probe.freeBytes();
   } finally {

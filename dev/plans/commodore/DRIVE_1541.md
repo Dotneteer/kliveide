@@ -133,8 +133,32 @@ C128.md §6.
 | **6c** ✅ | `drive1541.c`, `iec.c`, the lockstep scheduler (§5), wired to the C64's CIA2; drive 8 attached by default; `test/drive-hw/drive1541.test.ts`; the gate 6.4x with sound (the common README) | The DOS boots; `OPEN 15,8,15` reads `73,CBM DOS V2.6 1541` |
 | **6d** ✅ | The GCR disk and the read path (§4.2): `gcr-disk.c` (the read logic at 16 MHz, event-driven, equal to the per-cycle run; AGC noise with Klive's constants), VIA2 wired, `D64File.ts`; the two SID testprogs (§8); the no-disk error checked against x64sc (both `74,DRIVE NOT READY`); `test/drive-hw/gcr-disk.test.ts`, `drive1541.test.ts`; gate 5.9x with sound | `LOAD"$",8` and `LOAD"*",8,1` |
 | **6e** ✅ | The write path: the write register from port A at each byte boundary, the written bits spliced into the track (no bit lost to the clocks' drift; the author's decision), dirty tracks, write protect; `gcrToD64` (the decoder; writing the file back is 6f) and `blankDisk()`; `SAVE`, `N:` and the protected disk tested, the written D64s byte-identical to x64sc's | `SAVE`, formatting |
-| 6f | The IDE: the disk menu, mounting, the file manager, Run from disk (§6) | Checked in the app |
+| **6f** ✅ | The IDE (author's decisions D-6f below): Machine › Disks for drive 8 (insert D64/G64, a blank disk, Load and Run, eject, write protect); the write-protect sensor's disk-change sequence (`drive1541ChangeDisk`); `CbmDisks.ts` between the media store and the core; write-back when the motor stops, on pause/stop and before a disk leaves (D64 while every sector decodes, else G64 by the user's choice); `G64File.ts`; `cbmdos.ts` in the File Manager; `test/drive-hw/{drive1541-diskchange,cbm-disks,cbmdos-dos}.test.ts`, `test/diskfs/cbmdos.test.ts` | Checked in the app: `dev/scripts/c64-disk-ide-check.cjs` |
 | 6g | G64/NIB/P64, the `drive/` testprogs, fast loaders, the `drive8` debugger, the two SID testprogs (§8) | Pass lists |
+
+### 6f as built (2026-12-02)
+- **D-6f (the author's decisions):** drive 8 is the media store's disk A; the menu reuses the disk keys with drive "8"
+  plus "Insert Blank Disk into Drive 8..." and "Load and Run Disk in Drive 8" (types `LOAD"*",8,1` and `RUN` at the
+  KERNAL's key wait; Run from disk proper waits for Phase 7); a disk goes in writable; no "Drive 8 Connected" item
+  (Phase 7). Out of 6f: the status-bar LED, drag-and-drop or opening a `.d64`, the Disk Explorer for D64.
+- **The sensor sequence (DRIVE §1.8), in drive cycles:** eject: PB4 low 0.6 s; insert into an empty drive: low 1.8 s;
+  swap: low 0.6 s, high 1.2 s, low 1.8 s. The old flux leaves at the start, the new comes at the end. No sequence at
+  power-on or for a disk put in before the machine has run (a project's disk); write protect changes at once. Without
+  it the DOS keeps the old disk's BAM and a `SAVE` after a swap spoils the new disk (`drive1541-diskchange.test.ts`
+  fails that way with the sequence removed).
+- **Write-back:** the machine publishes the disk's whole image (`DISK_A_CHANGES`, the whole-image key) when the motor
+  goes off, and forced on pause and stop; main takes it before a disk leaves (`settleCbmDisk`). A D64 keeps its track
+  count and error bytes; a G64 file always gets a G64. A `.d64` file takes a G64 image only when all its sectors decode
+  (`g64AsD64`: a blank disk goes in as a G64 and is saved as a D64 once formatted); otherwise the image is held and
+  the user chooses **Save as G64...** or **Discard Changes** on eject or change. A blank disk asks for its `.d64` name
+  at insert; nothing is written until it decodes.
+- **G64 (`G64File.ts`):** version 0, 84 entries, the nominal speed zones. A G64 stores whole bytes: a written track
+  rarely is, so the stored track starts eight bits before a SYNC and the 1-7 spare bits are dropped from the gap in
+  front of it (padding them at the splice broke the sector lying across it: found in the app check).
+- **Known limits:** a held G64 is lost if the app quits without an eject or change; a blank disk's `.d64` does not
+  exist until it is formatted, so reopening its project before then gives a read error; a File Manager edit of the
+  mounted disk puts it back in with the sensor sequence. D64 error bytes are kept but still not applied to the flux
+  (6g).
 
 ## 9. Open questions (one constant each)
 | # | Question | Default | Research |

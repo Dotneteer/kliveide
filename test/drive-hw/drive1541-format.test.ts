@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { blankDisk, gcrToD64, sectorOffset } from "../../src/emu/machines/commodore/D64File";
+import { g64AsD64, gcrToG64 } from "../../src/emu/machines/commodore/G64File";
 import { createC64Session } from "../harness/c64";
 import { errorChannel, untilDriveIdle } from "./test-disk";
 
@@ -28,5 +29,7 @@ describe("The 1541 formats", () => {
     const { image, errors } = gcrToD64(c64.readDisk());
     expect(errors).toEqual([]);
     expect(String.fromCharCode(...image.subarray(sectorOffset(18, 0) + 0x90, sectorOffset(18, 0) + 0x99))).toBe("KLIVE NEW");
+    // --- A blank disk goes in as a G64 and comes back as one: as such, it is saved to its .d64 (step 6f)
+    expect(g64AsD64(gcrToG64(c64.readDisk()))).toEqual(image);
   });
 });

@@ -959,6 +959,16 @@
     "context": "Checkbox in the Commodore 64's Machine menu: mixes each line's colours with the line above, as a PAL television's delay line does, so alternating colour lines blend into new shades; changing it restarts the machine.",
     "maxChars": 40
   },
+  "menu.c64.insertBlankDisk": "Insert Blank Disk into Drive 8...",
+  "@menu.c64.insertBlankDisk": {
+    "context": "Item of the Commodore 64's Machine › Disks menu: asks for a .d64 file name, then puts a new, never-formatted disk into disk drive 8 (the 1541); the file is written once the C64 has formatted the disk. Keep 8 (the drive's device number).",
+    "maxChars": 44
+  },
+  "menu.c64.loadAndRunDisk": "Load and Run Disk in Drive 8",
+  "@menu.c64.loadAndRunDisk": {
+    "context": "Item of the Commodore 64's Machine › Disks menu: types LOAD\"*\",8,1 and then RUN at the C64's READY prompt, so the first program on the disk in drive 8 loads and starts. Keep 8 (the drive's device number).",
+    "maxChars": 44
+  },
   "menu.c64.sidFilter": "SID Filter",
   "@menu.c64.sidFilter": {
     "context": "Submenu in the Commodore 64's Machine menu: how the sound chip's (SID's) filter is emulated, and its bias. Changes apply at once.",

@@ -14,6 +14,14 @@ export const HELLO = (() => {
 export const DATA = Uint8Array.from({ length: 600 }, (_, i) => (i * 37 + (i >> 8) * 11) & 0xff);
 
 export function testDisk(): Uint8Array {
+  return diskWith([
+    ["HELLO", HELLO, 17],
+    ["DATA", Uint8Array.from([0x00, 0xc0, ...DATA]), 19]
+  ]);
+}
+
+/** A D64 with these PRG files (name, contents with the load address, the track its chain starts on at sector 0) */
+export function diskWith(contents: readonly (readonly [string, Uint8Array, number])[]): Uint8Array {
   const image = new Uint8Array(174848);
   const used = new Set<string>(["18/0", "18/1"]);
   /* A file's chain of sectors from `track`/`first` on, every 10th sector (the DOS's interleave) */
@@ -34,10 +42,7 @@ export function testDisk(): Uint8Array {
     });
     return [track, first, sectors.length];
   };
-  const files = [
-    ["HELLO", writeFile(HELLO, 17, 0)],
-    ["DATA", writeFile(Uint8Array.from([0x00, 0xc0, ...DATA]), 19, 0)]
-  ] as const;
+  const files = contents.map(([name, data, track]) => [name, writeFile(data, track, 0)] as const);
   const petscii = (text: string, length: number) =>
     Array.from({ length }, (_, i) => (i < text.length ? text.charCodeAt(i) : 0xa0));
   // --- The directory (18/1): one entry a file

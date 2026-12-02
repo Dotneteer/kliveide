@@ -105,7 +105,15 @@ Klive's own code from the research pack's description of the long board's read c
   clock (one revolution at the density's cell length). A write-protected disk keeps nothing; written tracks are dirty
   (`c64DiskIsDirty`). An empty half-track is written as zero bits at the density's length. `D64File.ts`: `gcrToD64`
   decodes the tracks back to a D64 and lists every sector it cannot read (then the disk is no longer a D64: G64 in 6f);
-  `blankDisk()` is a never-formatted disk (tracks 1-42, no flux). Writing the file back is step 6f.
+  `blankDisk()` is a never-formatted disk (tracks 1-42, no flux).
+- **Disk changes and write-back (6f):** `drive1541ChangeDisk` plays the write-protect sensor's sequence when a disk
+  goes in or out while the machine runs (PB4 low 0.6 s on eject; low 1.8 s on insert; a swap is both with 1.2 s high
+  between; the old flux leaves at the start, the new comes at the end; counted in drive cycles in `drive1541Cycle`,
+  cancelled at power-on). The C64 exports `c64DiskChange`, `c64DiskSetWriteProtected` (at once), `c64DiskClearDirty`.
+  `CbmDisks.ts` uploads D64 or G64 tracks and publishes the written disk when the motor goes off (PB2's falling edge)
+  or the machine pauses or stops: a D64 with the source's tracks and error bytes while every sector decodes, else a
+  G64 (`G64File.ts`, whole bytes: the spare bits of a written track are dropped from a gap before a SYNC). The main
+  process writes it to the disk's file (`src/main/cbm-disk-save.ts`; DRIVE_1541.md "6f as built").
 - **Proof (6e):** the equality test also writes (random port A data, write mode, flushes) and compares both heads'
   disks; a sector's data block rewritten the way the DOS does it in each zone reads back with the other sectors intact;
   a write-protected track does not change; a write round more than once onto an empty half-track gives one revolution

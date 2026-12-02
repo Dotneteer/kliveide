@@ -5,7 +5,7 @@ import { app, shell } from "electron";
 
 import { FmError, type FmDriveRef, type FmListing } from "@common/fileManager/fmTypes";
 import { MachineControllerState } from "@abstractions/MachineControllerState";
-import { MC_DISK_SUPPORT, MI_ZXNEXT } from "@common/machines/constants";
+import { MC_DISK_SUPPORT, MI_C64, MI_ZXNEXT } from "@common/machines/constants";
 import { hasDivMmc } from "@common/machines/divMmc";
 import { hasInterface1 } from "@common/machines/interface1";
 import { getModelConfig, machineRegistry } from "@common/machines/machine-registry";
@@ -102,7 +102,11 @@ function currentMedia (): FmMachineMedia {
   // --- Only the media this machine has: the settings keep another machine's disks and cartridges
   // --- (a Next lists no Microdrive left in by a 48K with an Interface 1)
   const mediaIds = machineRegistry.find((m) => m.machineId === emu?.machineId)?.mediaIds ?? [];
-  const disks = Number(getModelConfig(emu?.machineId, emu?.modelId)?.[MC_DISK_SUPPORT] ?? emu?.config?.[MC_DISK_SUPPORT] ?? 0);
+  // --- The C64's drive 8 (a 1541) is its disk A
+  const disks =
+    emu?.machineId === MI_C64
+      ? 1
+      : Number(getModelConfig(emu?.machineId, emu?.modelId)?.[MC_DISK_SUPPORT] ?? emu?.config?.[MC_DISK_SUPPORT] ?? 0);
   if (mediaIds.includes(MEDIA_DISK_A) && disks >= 1) out.diskA = fileOf(media[MEDIA_DISK_A]);
   if (mediaIds.includes(MEDIA_DISK_B) && disks >= 2) out.diskB = fileOf(media[MEDIA_DISK_B]);
   if (hasInterface1(emu?.machineId, emu?.modelId, emu?.config)) {

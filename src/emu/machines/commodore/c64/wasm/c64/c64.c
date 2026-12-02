@@ -295,6 +295,7 @@ void c64DiskSetTrackBits(uint32_t halfTrack, uint32_t bits) {
   c64Disk8.bits[halfTrack % GCR_HALF_TRACKS] = bits < max ? bits : max;
 }
 void c64DiskInsert(uint32_t writeProtected) {
+  drive1541SenseCancel(&c64Drive8);
   c64Disk8.inserted = 1;
   for (uint32_t i = 0; i < GCR_HALF_TRACKS; i++) c64Disk8.dirty[i] = 0;
   c64Disk8.writeProtected = (uint8_t)(writeProtected != 0);
@@ -306,11 +307,37 @@ void c64DiskFlush(void) { drive1541FlushWrite(&c64Drive8); }
 uint32_t c64DiskGetTrackBits(uint32_t halfTrack) { return c64Disk8.bits[halfTrack % GCR_HALF_TRACKS]; }
 uint32_t c64DiskIsDirty(uint32_t halfTrack) { return c64Disk8.dirty[halfTrack % GCR_HALF_TRACKS]; }
 uint32_t c64DiskIsInserted(void) { return c64Disk8.inserted; }
+/* The written tracks taken (step 6f): the machine has published them */
+void c64DiskClearDirty(void) {
+  for (uint32_t i = 0; i < GCR_HALF_TRACKS; i++) c64Disk8.dirty[i] = 0;
+}
 void c64DiskEject(void) {
+  drive1541SenseCancel(&c64Drive8);
   c64Disk8.inserted = 0;
   for (uint32_t i = 0; i < GCR_HALF_TRACKS; i++) c64Disk8.bits[i] = 0;
   drive1541DiskChanged(&c64Drive8);
 }
+/* The user's disk change (step 6f): the sensor sequence plays, then the disk uploaded before this call (`insert`)
+   is in reach, or none is. `c64DiskInsert`/`c64DiskEject` change the disk at once, without the sequence */
+void c64DiskChange(uint32_t insert, uint32_t writeProtected) {
+  if (!insert)
+    for (uint32_t i = 0; i < GCR_HALF_TRACKS; i++) c64Disk8.bits[i] = 0;
+  for (uint32_t i = 0; i < GCR_HALF_TRACKS; i++) c64Disk8.dirty[i] = 0;
+  c64Disk8.writeProtected = (uint8_t)(writeProtected != 0);
+  drive1541ChangeDisk(&c64Drive8, (uint8_t)(insert != 0));
+}
+/* Drive cycles left in the disk-change sequence (0: none playing) */
+uint32_t c64DiskChangeCycles(void) {
+  const Drive1541 *d = &c64Drive8;
+  if (!d->sensePhase) return 0;
+  uint32_t left = d->senseCycles;
+  if (d->sensePhase == DRIVE1541_SENSE_DETACH && d->senseInsert) left += DRIVE1541_BETWEEN_CYCLES + DRIVE1541_ATTACH_CYCLES;
+  else if (d->sensePhase == DRIVE1541_SENSE_BETWEEN) left += DRIVE1541_ATTACH_CYCLES;
+  return left;
+}
+/* The write-protect tab, changed with the disk in (the sensor follows at once) */
+void c64DiskSetWriteProtected(uint32_t value) { c64Disk8.writeProtected = (uint8_t)(value != 0); }
+
 uint8_t *c64ChargenPtr(void) { return c64Chargen; }
 uint8_t *c64ColorRamPtr(void) { return c64ColorRam; }
 uint8_t *c64PixelsPtr(void) { return c64Pixels; }

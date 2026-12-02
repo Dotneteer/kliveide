@@ -428,6 +428,14 @@ class EmuApiImpl {
   }
 
   /**
+   * The C64's drive 8 (`CbmDisks.ts`): the guest's writes not yet published, as the disk's whole new image (a D64,
+   * or a G64 when it is no longer standard GCR), taken so they are not published again; undefined when there are none
+   */
+  async takeCbmDiskImage(): Promise<Uint8Array | undefined> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
    * Gets the current CPU state. While the history cursor is in the past it is the state at the
    * cursor (`dev/plans/LITE_STEP_BACK_PLAN.md` D2), with `history` set; `present` asks for the live one.
    */

@@ -42,12 +42,12 @@ export function trackBytes(track: number): number {
 export const HALF_TRACKS = 84;
 
 /** The sizes a D64 can have: 35, 40 or 42 tracks, each with or without one error byte a sector */
-function geometry(size: number): { tracks: number; errors: boolean } | undefined {
+export function d64Geometry(size: number): { tracks: number; sectors: number; errors: boolean } | undefined {
   for (const tracks of [35, 40, 42]) {
     let sectors = 0;
     for (let t = 1; t <= tracks; t++) sectors += sectorsOnTrack(t);
-    if (size === sectors * 256) return { tracks, errors: false };
-    if (size === sectors * 257) return { tracks, errors: true };
+    if (size === sectors * 256) return { tracks, sectors, errors: false };
+    if (size === sectors * 257) return { tracks, sectors, errors: true };
   }
   return undefined;
 }
@@ -79,7 +79,7 @@ export type GcrDisk = {
 
 /** A D64 image as GCR tracks */
 export function d64ToGcr(image: Uint8Array): GcrDisk {
-  const shape = geometry(image.length);
+  const shape = d64Geometry(image.length);
   if (!shape) throw new Error(`Not a D64 image (${image.length} bytes)`);
   // --- The disk ID as the BAM records it (track 18, sector 0, $A2-$A3); every header carries it
   const bamOffset = sectorOffset(18, 0);
