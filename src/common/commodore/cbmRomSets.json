@@ -7,7 +7,9 @@
     "size": 8192,
     "crc32": "f833d117",
     "sha1": "79015323128650c742a3694c9429aa91f355905e",
-    "machines": ["c64"]
+    "machines": [
+      "c64"
+    ]
   },
   "c64-kernal-901227-03": {
     "file": "c64-kernal-901227-03.rom",
@@ -17,7 +19,9 @@
     "size": 8192,
     "crc32": "dbe3e7c7",
     "sha1": "1d503e56df85a62fee696e7618dc5b4e781df1bb",
-    "machines": ["c64"]
+    "machines": [
+      "c64"
+    ]
   },
   "c64-chargen-901225-01": {
     "file": "c64-chargen-901225-01.rom",
@@ -27,6 +31,20 @@
     "size": 4096,
     "crc32": "ec4272ee",
     "sha1": "adc7c31e18c7c7413d54802ef2f4193da14711aa",
-    "machines": ["c64"]
+    "machines": [
+      "c64"
+    ]
+  },
+  "1541-dos-325302-01-901229-05": {
+    "file": "1541-dos-325302-01-901229-05.rom",
+    "part": "325302-01 + 901229-05",
+    "role": "dos",
+    "title": "1541 DOS 2.6 (C000h-DFFFh 325302-01, E000h-FFFFh 901229-05)",
+    "size": 16384,
+    "crc32": "57224cde",
+    "sha1": "ab16f56989b27d89babe5f89c5a8cb3da71a82f0",
+    "machines": [
+      "c64"
+    ]
   }
 }

@@ -13,7 +13,8 @@
  *   npm run cbm-tests:fetch -- vice          VICE's testprogs (the libsidplayfp mirror): VICII/ and CIA/ without the
  *                                            photos of real screens (.jpg, screenshots/), Lorenz-2.15's programs
  *                                            (general/Lorenz-2.15/src/*.prg, ~1.4 MB) and readme, SID/ (~2.4 MB),
- *                                            the mouse and joystick programs (mouse/, joystick/, ~0.3 MB), and the
+ *                                            the mouse and joystick programs (mouse/, joystick/, ~0.3 MB), the 1541's
+ *                                            (drive/ without pictures, ~7.5 MB), and the
  *                                            testbench's readme, x64sc's test list and its published results, into
  *                                            .local/commodore/vice-testprogs/ (~64 MB, never committed)
  *
@@ -57,6 +58,8 @@ const SOURCES = {
       // --- The SID's tests (Phase 5; the paddle programs are among them), and the other control-port devices'
       // --- programs (interactive: probes compared with x64sc)
       ["SID/", "mouse/", "joystick/"].some((folder) => path.startsWith(folder)) ||
+      // --- The 1541's tests (Phase 6, DRIVE_1541.md §8: 1541-testsuite, viavarious, rpm, skew, openbus, ...; ~7.5 MB)
+      (path.startsWith("drive/") && !/\.(jpe?g|png)$/i.test(path)) ||
       ["general/Lorenz-2.15/readme.txt", "testbench/readme.txt", "testbench/x64sc-testlist.txt", "testbench/results/x64sc-r45942-result.txt"].includes(path),
     out: join(LOCAL, "vice-testprogs")
   }

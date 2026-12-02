@@ -18,7 +18,8 @@ const manifest: typeof manifestModule = (manifestModule as any).default ?? manif
 export type CbmRomId = Exclude<keyof typeof manifestModule, "default">;
 
 /** What a ROM is for in its machine */
-export type CbmRomRole = "basic" | "kernal" | "chargen";
+/** (`dos`: a disk drive's DOS, run by the drive's own 6502) */
+export type CbmRomRole = "basic" | "kernal" | "chargen" | "dos";
 
 /** One shipped Commodore ROM image */
 export type CbmRomInfo = {
