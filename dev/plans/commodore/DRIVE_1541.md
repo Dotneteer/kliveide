@@ -137,7 +137,7 @@ C128.md §6.
 | 6g | VICE's `drive/` testprogs (their pass list `c64/wasm/drive-testprogs-pass.txt`, pinned failures beside it), NIB/P64, fast loaders, the `drive8` debugger; split into the commits below (2026-12-02). The two SID testprogs (§8) were done in 6d | Pass lists |
 | **6g1** ✅ | The bus, the VIAs and the memory map: the drive sees the host's lines a drive cycle late (D-6g1); the VIA timer facts the real-drive references settle (R6); no RAM mirror (R5); the runner mounts G64s and names G64/P64 entries apart; `test/drive-hw/iec-transfer.test.ts` (Klive's own two-bit loader), VIA and open-bus tests. `drive/`: 47 of 55 pass (13 before), `inertia` fails (as on x64sc), 6 skipped | `drive/` pass list |
 | **6g2** ✅ | D64 error bytes applied to the flux (DRIVE §11 D10): the six codes x64sc reproduces written as their defects, the decoder naming them, the write-back keeping a D64's error bytes (D-6g2); `test/drive-hw/drive1541-errors.test.ts` (the DOS reports what x64sc reports), round-trip and write-back tests in `cbm-disks.test.ts`. `drive/` unchanged (`scanner*e` passed since 6g1) | A test of error-coded sectors |
-| 6g3 | The motor ramp (R4) against `rpm`, `inertia` | Pass list grows |
+| **6g3** ✅ | The motor (R4) settled without a model (D-6g3): 300 RPM, no ramp, no wobble; `rpm` passes, `inertia` pinned as on x64sc | Pass list holds |
 | 6g4 | P64 and NIB/NBZ readers (the three P64 entries) | Pass list grows |
 | 6g5 | The `drive8` debugger (its own design proposal first, CPU_NEUTRAL_DEBUGGING.md §4) | Checked in the app |
 | 6g6 | Fast loaders (Bitfire, Spindle, Krill: downloads need the author's permission) | Loader tests |
@@ -197,13 +197,21 @@ C128.md §6.
   has error bytes and every defect has a code; otherwise a G64 as in 6f. A plain D64 never grows error bytes.
   `CbmDisks` collects the written half-tracks from the dirty flags before each publish clears them.
 
+### 6g3 as built (2026-12-02)
+- **D-6g3 (the author's decision): no motor model.** The rpm testprogs measure 300 RPM on Klive within their
+  tolerance (297-303), so a ramp or wobble would only add constants nobody has measured (research OQ4). VICE's
+  `DriveRPM`/wobble settings are not copied. `drive/inertia` (Krill's check for a head that cannot follow steps every
+  half a millisecond: real drives report OK, emulators EMU) stays in `drive-testprogs-known.txt`, as x64sc fails it.
+  A stepper model that passes it would need timing nobody has published; it waits for a real reason (a loader or a
+  protection that needs it).
+
 ## 9. Open questions (one constant each)
 | # | Question | Default | Research |
 |---|---|---|---|
 | R1 | SO latency to V | the CPU's SO rule, one cycle; 6d: the disk is run to the end of each drive cycle before the CPU samples SO | DRIVE OQ1 |
 | R2 | BYTE READY pulse width; CA1 latching | 6d: from the 8th bit while UF4's bit 1 stays set (2 UF4 steps, cut by a reversal; never under a drive cycle) | DRIVE OQ2 |
 | R3 | Reading between two recorded half tracks | the nearer track, else noise; 6d: a D64's odd half-tracks are equally near both, so they read noise | DRIVE OQ3 |
-| R4 | Motor ramps, RPM, wobble | 300 RPM, no wobble; 6d: no ramp yet (the motor is on or off). Klive finishes `LOAD"$",8` about half a revolution sooner than x64sc, with a disk or without; settle with `drive/rpm`, `drive/inertia` (6g) | DRIVE OQ4 |
+| R4 | Motor ramps, RPM, wobble | **Settled in 6g3 (D-6g3):** 300 RPM exactly, no ramp (the motor is on or off), no wobble; `drive/rpm` 1-3 pass on the D64 and the G64. `drive/inertia` stays pinned: it tells real drives from emulators by a head that cannot follow fast steps, and x64sc fails it too. Klive's `LOAD"$",8` half a revolution sooner than x64sc stays open; it does not change any test | DRIVE OQ4 |
 | R5 | Open bus and RAM mirrors | no RAM mirror (6g1, `drive/openbus`); open bus = last byte | DRIVE OQ5 |
 | R6 | VIA quirks | as DRIVE §2 records; 6g1 settled T1's one-shot reload and arming, PB7's read and T2's mode switch from `drive/viavarious` (the common README) | DRIVE OQ6 |
 | R11 | When the drive sees a host line change | 6g1: one drive cycle late (D-6g1) | `drive/iecdelay` |
