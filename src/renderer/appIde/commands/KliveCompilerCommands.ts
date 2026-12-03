@@ -37,7 +37,7 @@ import { nexFileNameOf, sdCardNexName } from "@renderer/appIde/utils/nex-file-na
 import { createSourceDebugSidecar, sidecarProgramOf, sourceDebugSidecarPath } from "@common/utils/source-debug-sidecar";
 import { SpectrumModelType } from "@main/z80-compiler/SpectrumModelTypes";
 import { machineRegistry } from "@common/machines/machine-registry";
-import { MF_INJECT_SUPPORT, MI_Z88, MI_ZX80, MI_ZX81, MI_HT1080Z, MI_TVC, MI_ZXNEXT, MI_ENTERPRISE, MI_SAM_COUPE } from "@common/machines/constants";
+import { MF_INJECT_SUPPORT, MI_Z88, MI_ZX80, MI_ZX81, MI_HT1080Z, MI_TVC, MI_ZXNEXT, MI_ENTERPRISE, MI_SAM_COUPE, MI_C64 } from "@common/machines/constants";
 import {
   zx8081ExportFile,
   zx8081ExportFormatOf,
@@ -59,6 +59,8 @@ import {
   placeHt1080zCode
 } from "@common/ht1080z/codePlacement";
 import { describeTvcPlacementProblem, isTvcPlacementProblem, placeTvcCode } from "@common/tvc/codePlacement";
+import { describeC64PlacementProblem, isC64PlacementProblem, placeC64Code } from "@common/commodore/codePlacement";
+import { CbmModelType } from "@main/m6502-compiler/CbmModelTypes";
 import { resolveHt1080zHardware } from "@emu/machines/ht1080z/ht1080zMachineInfo";
 import { ht1080zExportFile, ht1080zExportFormatOf, ht1080zFormatProblem } from "../utils/ht1080z-code";
 import { tvcExportFile, tvcExportFormatOf, tvcFormatProblem } from "../utils/tvc-code";
@@ -1052,6 +1054,13 @@ export async function injectCode(
   if (isSam && (result.modelType === undefined || result.modelType === SpectrumModelType.SamCoupe)) {
     const placement = placeSamCode(result.segments, result.entryAddress);
     if (isSamPlacementProblem(placement)) return commandError(describeSamPlacementProblem(placement));
+  }
+
+  // --- The C64 takes code anywhere in its RAM but the 6510's port (`common/commodore/codePlacement.ts`)
+  const isC64 = emulatorState?.machineId === MI_C64;
+  if (isC64 && (result.modelType === undefined || result.modelType === (CbmModelType.C64 as number))) {
+    const placement = placeC64Code(result.segments, result.entryAddress);
+    if (isC64PlacementProblem(placement)) return commandError(describeC64PlacementProblem(placement));
   }
 
   if (isZxNext && operationType === "inject") {

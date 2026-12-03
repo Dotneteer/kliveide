@@ -63,6 +63,14 @@ import { C64_AUDIO_CHANNELS, createFixedAudioMixer } from "@emu/machines/audioCh
 import { c1351Count, c64PortDevice, type C64PortDevice } from "./c64PortDevices";
 import { loadC64Wasm, type C64WasmLoaderOptions, type C64WasmRuntime } from "./wasm/C64WasmLoader";
 import { CbmDisks } from "../CbmDisks";
+import {
+  c64BasicPointerBytes,
+  c64RunCommand,
+  describeC64PlacementProblem,
+  isC64PlacementProblem,
+  placeC64Code,
+  type C64Placement
+} from "@common/commodore/codePlacement";
 import { MEDIA_DISK_A } from "@common/structs/project-const";
 import { DSK_WHOLE_IMAGE_KEY } from "@emu/machines/disk/disk-changes";
 import type { SectorChanges } from "@emu/abstractions/SectorChanges";
@@ -767,8 +775,9 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
     this.emulatedKeyStrokes.push(new EmulatedKeyStroke(toTactCounter(startTact), toTactCounter(endTact), primary, secondary, ternary));
   }
 
+  /** Keys still to play: the queued strokes and the lines still to type (Run's `RUN`/`SYS`) */
   getKeyQueueLength(): number {
-    return this.emulatedKeyStrokes.length;
+    return this.emulatedKeyStrokes.length + this.typing.length;
   }
 
   // ==========================================================================================
@@ -823,14 +832,54 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
   }
 
   // ==========================================================================================
-  // Code injection: Phase 7
+  // Code injection (COMMODORE_PLAN.md Phase 7b; `@common/commodore/codePlacement.ts`)
 
-  async getCodeInjectionFlow(_model: string): Promise<CodeInjectionFlow> {
-    return [];
+  /**
+   * Where the code goes
+   * @throws when the rules refuse it, with the reason as the message
+   */
+  placeCode(codeToInject: CodeToInject): C64Placement {
+    const placement = placeC64Code(codeToInject.segments, codeToInject.entryAddress);
+    if (isC64PlacementProblem(placement)) throw new Error(describeC64PlacementProblem(placement));
+    return placement;
   }
 
-  injectCodeToRun(_codeToInject: CodeToInject): number {
-    return 0;
+  /**
+   * Run and Debug: power on and run to READY (the KERNAL's key wait), write the code and BASIC's pointers,
+   * then type `RUN` (a BASIC stub at $0801) or `SYS <entry>`. The machine keeps its PC: the KERNAL starts the
+   * code, so an `RTS` from it returns to READY.
+   */
+  async getCodeInjectionFlow(model: string): Promise<CodeInjectionFlow> {
+    if (model !== this.machineId) {
+      throw new Error(`Code for machine model '${model}' cannot run on this virtual machine.`);
+    }
+    return [
+      { type: "ReachExecPoint", rom: 0, execPoint: KERNAL_KEY_WAIT.from, message: "The C64 is at READY" },
+      { type: "Inject" },
+      // --- The placement throws before anything is typed when the rules refuse the code
+      { type: "TypeText", text: (code) => (code ? c64RunCommand(this.placeCode(code)) : "") },
+      { type: "KeepPc" }
+    ];
+  }
+
+  /** Writes the code into RAM where it was assembled and BASIC's pointers after it; returns its entry */
+  injectCodeToRun(codeToInject: CodeToInject): number {
+    const placement = this.placeCode(codeToInject);
+    for (const segment of placement.segments) {
+      for (let i = 0; i < segment.emittedCode.length; i++) {
+        this.doWriteMemory((segment.startAddress + i) & 0xffff, segment.emittedCode[i]);
+      }
+    }
+    for (const [address, value] of c64BasicPointerBytes(placement)) this.doWriteMemory(address, value);
+    return placement.entry;
+  }
+
+  /** Types text through the KERNAL's keyboard buffer, a line at a time (`TypeText` steps; \r or \n ends a line) */
+  typeText(text: string): void {
+    const lines = text
+      .replace(/\n/g, "\r")
+      .split(/(?<=\r)/)
+      .filter((line) => line.length > 0);
+    this.typeWhenWaiting(lines);
   }
 }
-

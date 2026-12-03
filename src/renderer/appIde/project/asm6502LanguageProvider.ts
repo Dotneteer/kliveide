@@ -68,7 +68,8 @@ export const asm6502LanguageProvider: MonacoAwareCustomLanguageInfo = {
     undocumented: bothCases(undocumentedWords),
     registers: bothCases(["a", "x", "y"]),
     directives: directiveWords,
-    pragmas: coreWords((t) => t.pragma, SPECTRUM_ONLY_PRAGMAS),
+    // --- The core's, and the Commodore machines' `.basicstart` (`m6502-token-stream.ts`)
+    pragmas: [...coreWords((t) => t.pragma, SPECTRUM_ONLY_PRAGMAS), ".basicstart", ".BASICSTART", "basicstart", "BASICSTART"],
     statements: coreWords((t) => t.statement),
     functions: coreWords((t) => t.macroTimeFunction || t.parseTimeFunction),
     boolLiterals: ["true", "TRUE", "false", "FALSE", ".false", ".FALSE", ".true", ".TRUE"],

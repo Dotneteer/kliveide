@@ -1120,6 +1120,17 @@
       "highest": "The highest allowed hexadecimal address, $BBFF"
     }
   },
+  "emu.c64.code.empty": "The build has no code to put into the Commodore 64.",
+  "@emu.c64.code.empty": {
+    "context": "Error when building code for the Commodore 64 produced no bytes."
+  },
+  "emu.c64.code.processorPort": "Code at {address} overwrites the 6510's processor port ($0000-$0001), which switches the memory map. Start it at $0002 or above.",
+  "@emu.c64.code.processorPort": {
+    "context": "Error: assembled code for the Commodore 64 starts at address $0000 or $0001, the 6510 CPU's built-in I/O port that selects ROM or RAM. Keep the addresses and the chip name 6510.",
+    "placeholders": {
+      "address": "A hexadecimal address such as $0000"
+    }
+  },
   "emu.media.microdrive.title": "Microdrive {drive}",
   "@emu.media.microdrive.title": {
     "context": "ZX Spectrum media strip under the emulator screen: the name of a Microdrive card (the ZX Interface 1's tape-cartridge drives), shown as the tooltip and accessible name of its icon.",

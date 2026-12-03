@@ -19,7 +19,10 @@ export const M6502Tokens = {
   Y: 1002,
 
   /** Every 6502 mnemonic (documented, undocumented, and their aliases) */
-  Mnemonic: 1100
+  Mnemonic: 1100,
+
+  /** `.basicstart`: the one-line BASIC program `10 SYS <the code after it>` (the Commodore machines) */
+  BasicStartPragma: 1200
 };
 
 export type M6502TokenType = (typeof M6502Tokens)[keyof typeof M6502Tokens];
@@ -34,6 +37,9 @@ for (const [word, token] of [
   resolverHash[word] = token;
   resolverHash[word.toUpperCase()] = token;
 }
+for (const word of [".basicstart", ".BASICSTART", ".BasicStart", "basicstart", "BASICSTART"]) {
+  resolverHash[word] = M6502Tokens.BasicStartPragma;
+}
 
 /**
  * The traits of the 6502's tokens: the core's, the registers and the mnemonics (all of them take their
@@ -44,6 +50,7 @@ m6502TokenTraits.set(M6502Tokens.A, { reg: true });
 m6502TokenTraits.set(M6502Tokens.X, { reg: true });
 m6502TokenTraits.set(M6502Tokens.Y, { reg: true });
 m6502TokenTraits.set(M6502Tokens.Mnemonic, { instruction: true });
+m6502TokenTraits.set(M6502Tokens.BasicStartPragma, { pragma: true });
 
 /**
  * The 6502 assembler's lexer. `#` is the immediate prefix (`lda #$12`), so `#FF` is not a hexadecimal

@@ -2557,6 +2557,8 @@ export type MessageKey =
   | "emu.audioMixer.group.turboSound2"
   | "emu.audioMixer.group.turboSound3"
   | "emu.audioMixer.group.ula"
+  | "emu.c64.code.empty"
+  | "emu.c64.code.processorPort"
   | "emu.debugRecording.cannotSave"
   | "emu.debugRecording.discard.detail"
   | "emu.debugRecording.discard.message"

@@ -54,6 +54,14 @@ export interface M6502Instruction extends PartialAssemblyLine<M6502Instruction> 
 }
 
 /**
+ * `.basicstart`: the BASIC stub `10 SYS <entry>` at the current address, the entry being the byte after it
+ * (`@common/commodore/codePlacement.ts`, `c64BasicStub`)
+ */
+export interface BasicStartPragma {
+  type: "BasicStartPragma";
+}
+
+/**
  * The 6502's own operand kind for macro arguments: `#expr`. The core's `Expression` and `NoneArg`
  * are the others.
  */

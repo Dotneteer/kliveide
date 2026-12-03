@@ -69,7 +69,9 @@ As in `dev/ai/videoton-tvc.md` "Integration checklist"; **(2×)** marks a list k
     operators bind that way), so `#<addr+1` is the low byte of `addr+1`.
   - `jmp ($xxFF)` warns (M1007). Models get IDs from 101 so a 6502 `modelType` never reads as a Spectrum
     model; the default code address is the model's start of BASIC ($0801, $1001, $1001, $1C01).
-  - Open: `.basicstart`, PETSCII strings, Run/Debug/export, the machine-dependent `.asm`, completion data.
+  - `.basicstart` (Phase 7b): no argument; emits `10 SYS <the byte after the stub>` at the current address
+    (`c64BasicStub` in `src/common/commodore/codePlacement.ts`, shared with Run).
+  - Open: PETSCII strings, export, the machine-dependent `.asm`, completion data.
 - **ca65/ld65 integration** (zlib) in `src/main/compiler-integration/` like the SjasmPlus integration: a
   user-installed cc65, project build settings, VICE-label (`-Ln`) and `--dbgfile` import so breakpoints and
   source mapping work on ca65 projects (EXISTING §6.1). KickAssembler, ACME and 64tass are follow-ups.
@@ -83,6 +85,13 @@ As in `dev/ai/videoton-tvc.md` "Integration checklist"; **(2×)** marks a list k
 - **Run/Debug:** boot to the READY landmark (found by running the ROM; harness `bootToBasic` logic shared
   with the IDE), inject the segments, fix the pointers, type `RUN` or `SYS`; Debug stops at the entry point.
   One code path for Run, the CLI (`klive run --machine c64`) and unit tests.
+- **As built (Phase 7b):** `src/common/commodore/codePlacement.ts` (`placeC64Code`): any RAM but the 6510's port
+  ($0000-$0001); Run types `RUN` when the code starts with a BASIC program at $0801 (a `.basicstart` stub), else
+  `SYS <entry>` (`.ent`, else the lowest segment); code in $0801-$9FFF moves $2D/$2F/$31/$AE past its end, code
+  elsewhere leaves BASIC's pointers. The host's flow (`C64WasmV2Machine.getCodeInjectionFlow`): to the KERNAL's
+  key wait ($E5CD), inject, type through the keyboard buffer, keep the PC; Debug arms the breakpoints for the
+  whole run (no forced stop at the entry, as on the other machines). Tests: `test/c64-hw/run-inject.test.ts`,
+  `test/c64/c64-code-placement.test.ts`, `test/m6502-assembler/m6502-basicstart.test.ts`.
 - **Run from disk** (a project setting and a command): build a D64 with the program (`cbmdos.ts`), insert it
   in drive 8, type `LOAD"*",8,1` and `RUN`: the true drive does the loading.
 - **Export:** PRG (all machines), D64, TAP (KERNAL format), CRT for the C64 (normal 8K/16K, from `.org $8000`
@@ -147,7 +156,7 @@ Decisions taken with the list (the author accepted the proposals):
 | Step | Content | Done when |
 |---|---|---|
 | 7a Debug host ✅ (core README "The debugger") | `executeMachineFrame` runs the shared host debug loop (`wasmDebugLoop.ts`) on the core: breakpoints (execution, memory, conditions), step into/over/out, call stack, stop report; `c64` in `debug-loop-equivalence` and the CPU contract check | equivalence passes for `c64`; a KERNAL breakpoint, stepping and the call stack work in the app |
-| 7b Run/Debug/inject | `src/common/commodore/codePlacement.ts` (BASIC pointers, keyboard buffer, `RUN` vs `SYS`); inject shared by Run, Debug (stops at the entry) and tests; `.basicstart`; source-line breakpoints for `.k6502.asm`; `MF_INJECT_SUPPORT` | a `.k6502.asm` program runs and debugs from the IDE with a source-line breakpoint; core tests |
+| 7b Run/Debug/inject ✅ (§4 "As built") | `src/common/commodore/codePlacement.ts` (BASIC pointers, keyboard buffer, `RUN` vs `SYS`); inject shared by Run, Debug (stops at the entry) and tests; `.basicstart`; source-line breakpoints for `.k6502.asm`; `MF_INJECT_SUPPORT` | a `.k6502.asm` program runs and debugs from the IDE with a source-line breakpoint; core tests |
 | 7c New Project | the "Commodore" family, a template in `src/public/project-templates/c64/`, completion data | a new C64 project is created, runs and debugs in the app |
 | 7d CLI and headless | `headlessMachines` + factory, `unitTestMachines`, `wasmArtifacts`, `klive run --machine c64`, `runner-machines` | the CLI e2e runs a C64 program |
 | 7e State files | the core's state layout and volatile list (SID analog state, decimators: T9a), `STATE_MACHINES` (2x), `coreIdOfMachine` | determinism and layout suites list `c64`; save/load in the app with a disk inserted |

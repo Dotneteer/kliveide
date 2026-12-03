@@ -857,8 +857,8 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
     // --- Plain ASCII (`char-codes.ts`) until the PETSCII set comes with Phase 7
     charSet: SamChars,
     features: {
-      // --- Run and Debug come with Phase 7 (IDE_INTEGRATION.md)
-      [MF_INJECT_SUPPORT]: false,
+      // --- Run, Debug and Inject (COMMODORE_PLAN.md Phase 7b, `@common/commodore/codePlacement.ts`)
+      [MF_INJECT_SUPPORT]: true,
       [MF_ALLOW_SCAN_LINES]: false,
       // --- The captured host mouse drives paddles and the 1351 in the control ports (C64.md §5)
       [MF_MOUSE_SUPPORT]: true,
