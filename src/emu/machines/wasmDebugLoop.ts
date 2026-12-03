@@ -49,6 +49,13 @@ export interface WasmDebugLoopHost {
   /** Where a step-out lands (`markStepOutAddress`), -1 when unknown */
   readonly stepOutAddress: number;
   getFrameCommand(): unknown;
+  /**
+   * The breakpoints the step policy and the in-core stop table follow, when they are not the machine's own
+   * CPU's (`executionContext.debugSupport`): a host with several CPUs returns the debug target's store
+   * (`IDebugSupport.cpuStore`, the C64's drive 8), and its `pc`, `stepOutAddress` and `mirrorPc` are that
+   * CPU's. Read once, on entry.
+   */
+  stopStore?(): IDebugSupport | undefined;
 
   /**
    * Once, on entry: frame-level work (begin a new frame, keystrokes, keyboard, audio and clock syncs,
@@ -118,7 +125,7 @@ export interface WasmDebugLoopHost {
  */
 export function runWasmDebugLoop(host: WasmDebugLoopHost): FrameTerminationMode {
   const context = host.executionContext;
-  const debugSupport = context.debugSupport;
+  const debugSupport = host.stopStore ? host.stopStore() : context.debugSupport;
   let instructionsExecuted = 0;
   context.lastTerminationReason = undefined;
 
@@ -127,7 +134,8 @@ export function runWasmDebugLoop(host: WasmDebugLoopHost): FrameTerminationMode 
 
   // --- Mirroring the core's bus activity costs several boundary crossings per instruction and is
   // --- only ever read by the memory/IO breakpoint test, so decide once whether it is needed
-  const watchesBusAccess = debugSupport?.hasAccessBreakpoints() ?? false;
+  // --- (The machine's store answers for every CPU's: another CPU's access breakpoints stop the run too)
+  const watchesBusAccess = (context.debugSupport ?? debugSupport)?.hasAccessBreakpoints() ?? false;
 
   // --- The in-core loop needs the stop table in the core; a step-into is one instruction, so it never
   // --- uses it. A memory or I/O breakpoint makes the core stop after every instruction that touched a
@@ -160,7 +168,7 @@ export function runWasmDebugLoop(host: WasmDebugLoopHost): FrameTerminationMode 
     if (early !== undefined) return host.finish(early);
 
     let frameEnded: boolean | void = undefined;
-    const extraStop = fastPath ? fastPathStop(host, instructionsExecuted) : undefined;
+    const extraStop = fastPath ? fastPathStop(host, instructionsExecuted, debugSupport) : undefined;
     if (extraStop !== undefined) {
       // --- Up to the next place the policy below may stop at, or the end of the frame
       const executed = host.executeUntilStop!(extraStop, stopMask, accessMask);
@@ -290,7 +298,8 @@ function writeConditionPlan(debugSupport: IDebugSupport, plan: Uint32Array): voi
  */
 export function fastPathStop(
   host: Pick<WasmDebugLoopHost, "executionContext" | "getFrameCommand" | "stepOutAddress">,
-  instructionsExecuted: number
+  instructionsExecuted: number,
+  debugSupport = host.executionContext.debugSupport
 ): number | undefined {
   if (host.getFrameCommand()) return undefined;
   const context = host.executionContext;
@@ -307,7 +316,7 @@ export function fastPathStop(
       return extra;
     case DebugStepMode.StepOver: {
       // --- The first instruction decides whether this step waits for a return address
-      const imminent = context.debugSupport?.imminentBreakpoint;
+      const imminent = debugSupport?.imminentBreakpoint;
       return instructionsExecuted > 0 && imminent !== undefined ? another(imminent) : undefined;
     }
     case DebugStepMode.StepOut:
@@ -340,9 +349,9 @@ export function shouldStopAtWasmBreakpoint(
   machine: WasmStopMachine,
   instructionsExecuted: number,
   getSp: () => number,
-  getRegisters: () => ReturnRegisters
+  getRegisters: () => ReturnRegisters,
+  debugSupport = machine.executionContext.debugSupport
 ): boolean {
-  const debugSupport = machine.executionContext.debugSupport;
   if (!debugSupport) return false;
   return shouldStopAtDebugPoint({
     debugSupport,

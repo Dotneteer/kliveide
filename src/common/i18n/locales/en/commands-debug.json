@@ -1459,5 +1459,24 @@
   "commands.bp.interrupt.noAccessOptions": "An interrupt stop watches an interrupt event, not memory, a port or a register",
   "@commands.bp.interrupt.noAccessOptions": {
     "context": "Validation error of the 'bp-set' IDE command when an int: stop is given -r/-w/-i/-o/-c/-v/-m/-attr. Option names and syntax are not translated."
+  },
+  "commands.bp.otherCpu.none": "This machine has no {cpu} processor",
+  "@commands.bp.otherCpu.none": {
+    "context": "Validation error of the 'bp-set', 'bp-del' and 'bp-en' IDE commands (shown before the command runs). 'drive8' is a breakpoint on the Commodore 64's disk drive 8, which has its own processor. Option names and syntax are not translated.",
+    "placeholders": {
+      "cpu": "The prefix the user typed, such as drive8 (never translated)"
+    }
+  },
+  "commands.bp.otherCpu.invalidAddress": "A drive8: breakpoint needs an address between $0000 and $FFFF (drive8:$EBFF)",
+  "@commands.bp.otherCpu.invalidAddress": {
+    "context": "Validation error of the 'bp-set', 'bp-del' and 'bp-en' IDE commands (shown before the command runs). 'drive8' is a breakpoint on the Commodore 64's disk drive 8, which has its own processor. Option names and syntax are not translated."
+  },
+  "commands.bp.otherCpu.noIoOptions": "A drive8: breakpoint takes -r, -w, -len, -hit and -once, not I/O, Copper, value or sprite options",
+  "@commands.bp.otherCpu.noIoOptions": {
+    "context": "Validation error of the 'bp-set', 'bp-del' and 'bp-en' IDE commands (shown before the command runs). 'drive8' is a breakpoint on the Commodore 64's disk drive 8, which has its own processor. Option names and syntax are not translated."
+  },
+  "commands.bp.otherCpu.noConditions": "A drive8: breakpoint has no -if condition or -log message yet",
+  "@commands.bp.otherCpu.noConditions": {
+    "context": "Validation error of the 'bp-set', 'bp-del' and 'bp-en' IDE commands (shown before the command runs). 'drive8' is a breakpoint on the Commodore 64's disk drive 8, which has its own processor. Option names and syntax are not translated."
   }
 }

@@ -1726,6 +1726,27 @@ export class MachineController implements IMachineController {
     this.publishReverseState();
   }
 
+  /**
+   * A stop the timeline cannot return to ends it (`TimelineMachine.reverseUnreachableStop`, D-7.8): said
+   * once, in the output pane and on the status bar, as a desync is
+   */
+  private endTimelineAtUnreachableStop(): void {
+    const reason = (this.machine as Partial<TimelineMachine>).reverseUnreachableStop?.();
+    if (!reason) {
+      this._unreachableStopSaid = false;
+      return;
+    }
+    this.endTimeline();
+    this._reverseDesync = reason;
+    this.publishReverseState();
+    // --- Once for a series: stepping drive 8 stops inside a C64 instruction at most steps
+    if (!this._unreachableStopSaid) void this.sendOutput(reason, "red");
+    this._unreachableStopSaid = true;
+  }
+
+  /** The output pane has been told that stops end the timeline, and no stop it could return to came since */
+  private _unreachableStopSaid = false;
+
   /** What `publishReverseState` dispatched last, to skip repeats */
   private _reverseStateJson?: string;
   /** Why the last timeline ended early, until a new one starts */
@@ -2052,6 +2073,9 @@ export class MachineController implements IMachineController {
           // --- A replay run reached its next journal entry: not a stop - unless this was a single step
           termination =
             debugStepMode === DebugStepMode.StepInto ? FrameTerminationMode.DebugEvent : FrameTerminationMode.Normal;
+        }
+        if (termination === FrameTerminationMode.DebugEvent && !replayedFrame && this._timeline) {
+          this.endTimelineAtUnreachableStop();
         }
         const cpuTime = performance.now() - frameStartTime;
         // --- Logpoint lines of this frame: one IPC call, sent before anything else this frame

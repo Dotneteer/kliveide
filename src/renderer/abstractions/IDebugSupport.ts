@@ -27,6 +27,14 @@ export interface IDebugSupport {
   readonly breakpointDefs: Map<string, BreakpointInfo>;
 
   /**
+   * The store of another CPU's breakpoints (`BreakpointInfo.cpuIndex`: the C64's drive 8 is 1), with its
+   * own flag table; `undefined` when that CPU has no breakpoints yet, unless `create` asks for an empty
+   * one (the step policy of a debug target). `breakpointDefs` and `breakpointFlags` are the machine's own
+   * CPU's.
+   */
+  cpuStore?(cpuIndex: number, create?: boolean): IDebugSupport | undefined;
+
+  /**
    * The list of current execution breakpoints
    */
   readonly breakpoints: BreakpointInfo[];

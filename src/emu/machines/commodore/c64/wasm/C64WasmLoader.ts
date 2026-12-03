@@ -169,6 +169,10 @@ export type C64WasmRuntime = {
   readonly condPlan: Uint32Array;
   /** The last instruction's data accesses (`m6502.h`, `M6502AccessLog`) */
   readonly accessLog: Uint32Array;
+  /** Drive 8's stop table (CPU 1, step 7g): what the core stops the drive at */
+  readonly driveBreakpointFlags: Uint16Array;
+  /** Drive 8's last instruction's data accesses */
+  readonly driveAccessLog: Uint32Array;
 };
 
 let cachedModule: WebAssembly.Module | undefined;
@@ -200,7 +204,9 @@ export async function loadC64Wasm(options: C64WasmLoaderOptions = {}): Promise<C
     memory: new Uint8Array(buffer),
     breakpointFlags: new Uint16Array(buffer, exports.c64BreakpointFlagsPtr(), 0x10000),
     condPlan: new Uint32Array(buffer, exports.c64CondPlanPtr(), WASM_CORE_CONDITION_PLAN_WORDS),
-    accessLog: new Uint32Array(buffer, exports.c64GetAccessLogPtr(), 16)
+    accessLog: new Uint32Array(buffer, exports.c64GetAccessLogPtr(0), 16),
+    driveBreakpointFlags: new Uint16Array(buffer, exports.c64DriveBreakpointFlagsPtr(), 0x10000),
+    driveAccessLog: new Uint32Array(buffer, exports.c64GetAccessLogPtr(1), 16)
   };
 }
 

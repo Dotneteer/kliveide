@@ -970,12 +970,18 @@ class EmuMessageProcessor {
    * Gets the current CPU state: the state at the history cursor while it is in the past
    * (`dev/plans/LITE_STEP_BACK_PLAN.md` D2), unless `present` asks for the live one.
    */
-  getCpuState(options?: { present?: boolean }): CpuState {
+  getCpuState(options?: { present?: boolean; cpuIndex?: number }): CpuState {
     const controller = this.machineService.getMachineController();
     if (!controller) {
       noController();
     }
     const machine = controller.machine;
+    // --- Another CPU's live state (the C64's drive 8): no history records it
+    if (options?.cpuIndex) {
+      const other = machine.getCpuStateOf?.(options.cpuIndex);
+      if (!other) throw new Error(`The machine has no CPU ${options.cpuIndex}`);
+      return other;
+    }
     const state = machine.getCpuState();
     const historical = options?.present ? undefined : controller.historyCursor?.state();
     if (historical) return historicalCpuState(state as Z80CpuState, historical);
@@ -2295,12 +2301,27 @@ class EmuMessageProcessor {
     return requireZxNextIdeMachine(controller.machine).getPaletteVersion();
   }
 
+  /** The CPU the debugger steps (`IAnyMachine.getDebugTarget`) */
+  async getDebugTarget(): Promise<number> {
+    return this.machineService.getMachineController()?.machine.getDebugTarget?.() ?? 0;
+  }
+
+  /** Makes another of the machine's CPUs the one the debugger steps (`IAnyMachine.setDebugTarget`) */
+  async setDebugTarget(cpuIndex: number): Promise<void> {
+    const controller = this.machineService.getMachineController();
+    if (!controller) {
+      noController();
+    }
+    controller.machine.setDebugTarget?.(cpuIndex);
+  }
+
   /**
    * Sets a register value in the emulator.
    * @param register The register name.
    * @param value The value to set.
+   * @param cpuIndex Another of the machine's `cpus`; the machine's own when absent
    */
-  async setRegisterValue(register: string, value: number): Promise<void> {
+  async setRegisterValue(register: string, value: number, cpuIndex?: number): Promise<void> {
     const controller = this.machineService.getMachineController();
     if (!controller) {
       noController();
@@ -2308,6 +2329,13 @@ class EmuMessageProcessor {
     // --- An edit acts on the present: no register edits in the past (LITE_STEP_BACK_PLAN D5)
     controller.clearHistoryCursor?.();
     await controller.interruptRzx?.("registerEdited", register);
+    // --- Another CPU's register (the C64's drive 8)
+    if (cpuIndex) {
+      if (!controller.machine.setCpuRegisterOf?.(cpuIndex, register, value)) {
+        throw new Error(`Cannot set register ${register} of CPU ${cpuIndex}`);
+      }
+      return;
+    }
     const machine = controller.machine as any;
     switch (register.toUpperCase()) {
       case "A":

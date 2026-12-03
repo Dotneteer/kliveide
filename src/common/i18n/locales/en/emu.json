@@ -1402,5 +1402,10 @@
   "panels.controls.nextPalette.flag.watched": "palette breakpoint",
   "@panels.controls.nextPalette.flag.watched": {
     "context": "Role of a ZX Spectrum Next palette entry, listed in its tooltip: a palette breakpoint watches this entry. Lower case, as it appears inside brackets."
+  },
+  "emu.c64.reverse.inexactStop": "Reverse debugging stopped: drive 8 stopped the machine inside a C64 instruction, a point the timeline cannot return to",
+  "@emu.c64.reverse.inexactStop": {
+    "context": "Output pane and status bar, Commodore 64 with advanced debugging: a breakpoint of the disk drive's own processor (drive 8) stopped the emulated machine while the C64's processor was in the middle of an instruction. The reverse-debugging timeline (step back, reverse continue) can only return to points between the C64's instructions, so it ends here.",
+    "maxChars": 160
   }
 }

@@ -264,3 +264,23 @@ export function bankRelativePartition(bank: number, bankOffset: number): number 
 export function bankRelativeAddresses(bankOffset: number): number[] {
   return nextBankSpace.candidateAddresses({ bank: 0, offset: bankOffset });
 }
+
+/**
+ * The key prefix of a breakpoint on another CPU than the machine's own (`BreakpointInfo.cpuIndex`),
+ * as `bp-set` takes it and a key shows it: the C64's drive 8, CPU 1 of its `cpus`
+ * (`dev/plans/commodore/DRIVE_1541.md` D-6g5). `drive8` cannot be a partition label: `r`, `i`, `v` are
+ * not hex digits, and no machine names a partition so.
+ */
+export const OTHER_CPU_PREFIXES: Readonly<Record<number, string>> = { 1: "drive8" };
+
+/** The CPU index a `bp-set` prefix names (`drive8` -> 1), or `undefined` when it names none */
+export function cpuIndexOfPrefix(prefix: string): number | undefined {
+  const lower = prefix.toLowerCase();
+  for (const [index, name] of Object.entries(OTHER_CPU_PREFIXES)) if (name === lower) return Number(index);
+  return undefined;
+}
+
+/** Is this breakpoint on another CPU than the machine's own? */
+export function isOtherCpuBreakpoint(bp: BreakpointInfo): boolean {
+  return (bp?.cpuIndex ?? 0) !== 0;
+}

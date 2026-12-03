@@ -18,7 +18,9 @@ import {
   isDmaStop,
   isNextRegBreakpoint,
   isPaletteStop,
-  isSpriteBreakpoint
+  isSpriteBreakpoint,
+  isOtherCpuBreakpoint,
+  OTHER_CPU_PREFIXES
 } from "./breakpoint-scope";
 import { resolvedPartitionFor } from "./source-breakpoint-partition";
 import { hasSourceLevelDebug, isDebuggableCompilerOutput } from "@renderer/appIde/utils/compiler-utils";
@@ -105,6 +107,16 @@ function buildBreakpointKey(
    */
   if (bp.runTo) {
     return `RT:${buildBreakpointKey({ ...bp, runTo: undefined }, partitionText)}`;
+  }
+
+  /*
+   * A breakpoint on another CPU (`BreakpointInfo.cpuIndex`, the C64's drive 8) names its CPU first:
+   * `DRIVE8:$EBFF`, `DRIVE8:$1800:R`. The rest is the key the same breakpoint has on the machine's own
+   * CPU, so `bp-set drive8:<spec>` takes back what the address spec gives.
+   */
+  if (isOtherCpuBreakpoint(bp)) {
+    const prefix = (OTHER_CPU_PREFIXES[bp.cpuIndex!] ?? `cpu${bp.cpuIndex}`).toUpperCase();
+    return `${prefix}:${buildBreakpointKey({ ...bp, cpuIndex: undefined }, partitionText)}`;
   }
 
   const suffix = breakpointKindSuffix(bp);

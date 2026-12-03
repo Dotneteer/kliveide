@@ -873,7 +873,11 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
     models: C64_MODELS,
     // --- Drive 8's disk (`CbmDisks.ts`); tape and cartridges come with Phase 7
     mediaIds: [MEDIA_DISK_A],
-    cpus: [{ kind: "m6502", variant: "6510", label: "cpu", index: 0, addressSpace: "cpu" }],
+    // --- Drive 8's 6502 is the second CPU (DRIVE_1541.md D-6g5): its breakpoints are `drive8:` (step 7g)
+    cpus: [
+      { kind: "m6502", variant: "6510", label: "cpu", index: 0, addressSpace: "cpu" },
+      { kind: "m6502", variant: "6502", label: "drive8", index: 1, addressSpace: "drive8" }
+    ],
     toolInfo: {
       [CT_DISASSEMBLER]: (
         memorySections: MemorySection[],

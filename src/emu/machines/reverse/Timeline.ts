@@ -54,6 +54,12 @@ export interface TimelineMachine {
   reversePositionExports?(exports: object): HistoryPositionExports;
   /** Whether the core stands at a frame boundary */
   isAtFrameBoundary(): boolean;
+  /**
+   * Why the machine's last stop is a point the timeline cannot return to (the C64 stopped for drive 8 inside
+   * one of its instructions, `IDE_INTEGRATION.md` D-7.8), `undefined` when it can: the controller ends the
+   * timeline there and says why
+   */
+  reverseUnreachableStop?(): string | undefined;
   /** The wrapper's own fields (T7) */
   captureHostState(): unknown;
   /**

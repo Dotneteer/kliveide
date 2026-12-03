@@ -1,3 +1,4 @@
+import { t } from "@common/i18n/i18n";
 import type { KeyMapping } from "@abstractions/KeyMapping";
 import type { CodeToInject } from "@abstractions/CodeToInject";
 import type { CodeInjectionFlow } from "@emu/abstractions/CodeInjectionFlow";
@@ -384,8 +385,176 @@ export class C64WasmV2Machine
   }
 
   override markStepOutAddress(): void {
-    const address = this.core ? this.core.c64GetStepOutAddress() >>> 0 : 0xffffffff;
+    // --- The debug target's: a step-out on drive 8 waits for the drive's return address
+    const address = this.core ? this.core.c64GetStepOutAddress(this.debugTarget) >>> 0 : 0xffffffff;
     this.stepOutAddress = address === 0xffffffff ? -1 : address;
+  }
+
+  // ==========================================================================================
+  // Drive 8's debugger (`dev/plans/commodore/IDE_INTEGRATION.md` step 7g, DRIVE_1541.md D-6g5)
+
+  /**
+   * The CPU the debugger steps (`cpus` index): 0 the C64's 6510, 1 drive 8's 6502. Step Into, Over and Out
+   * and the step policy follow it; breakpoints on either CPU stop the machine whichever it is. The host's,
+   * not the core's: a state or a timeline position restored into the core does not change it.
+   */
+  private debugTarget = 0;
+
+  /** The CPU whose breakpoint ended the last core run (`c64GetStopCpu`), read right after the run */
+  private lastStopCpu = 0;
+
+  /** Drive 8's 6502 (CPU 1): its registers, cycles and last instruction's accesses; CPU 0 is `getCpuState` */
+  getCpuStateOf(cpuIndex: number): M6502CpuState | undefined {
+    if (cpuIndex === 0) return this.getCpuState();
+    const core = this.core;
+    const runtime = this.runtime;
+    if (cpuIndex !== 1 || !core || !runtime) return undefined;
+    const drive = this.driveAccess;
+    importAccessLog(drive, runtime.driveAccessLog, core.c64GetAccessLogCount(1));
+    return {
+      cpuKind: "m6502",
+      variant: core.c64GetCpuKind(1),
+      pc: core.c64GetCpuPc(1),
+      a: core.c64GetCpuA(1),
+      x: core.c64GetCpuX(1),
+      y: core.c64GetCpuY(1),
+      s: core.c64GetCpuS(1),
+      p: core.c64GetCpuP(1),
+      tacts: core.c64GetDriveCycles(),
+      tactsAtLastStart: 0,
+      jammed: core.c64GetCpuJammed(1) !== 0,
+      irqLine: core.c64GetCpuIrqLine(1) !== 0,
+      nmiLine: core.c64GetCpuNmiLine(1) !== 0,
+      portDdr: 0,
+      portData: 0,
+      opStartAddress: core.c64GetCpuOpStart(1),
+      lastMemoryReads: drive.lastMemoryReads.slice(0, drive.lastMemoryReadsCount),
+      lastMemoryReadValue: drive.lastMemoryReadValue,
+      lastMemoryWrites: drive.lastMemoryWrites.slice(0, drive.lastMemoryWritesCount),
+      lastMemoryWriteValue: drive.lastMemoryWriteValue
+    };
+  }
+
+  /** Sets a register of drive 8's 6502 (CPU 1); CPU 0's go through the machine's own setters */
+  setCpuRegisterOf(cpuIndex: number, register: string, value: number): boolean {
+    const core = this.core;
+    if (!core || (cpuIndex !== 0 && cpuIndex !== 1)) return false;
+    switch (register.toUpperCase()) {
+      case "PC":
+        core.c64SetCpuPc(cpuIndex, value & 0xffff);
+        break;
+      case "A":
+        core.c64SetCpuA(cpuIndex, value & 0xff);
+        break;
+      case "X":
+        core.c64SetCpuX(cpuIndex, value & 0xff);
+        break;
+      case "Y":
+        core.c64SetCpuY(cpuIndex, value & 0xff);
+        break;
+      case "S":
+      case "SP":
+        core.c64SetCpuS(cpuIndex, value & 0xff);
+        break;
+      case "P":
+        core.c64SetCpuP(cpuIndex, value & 0xff);
+        break;
+      default:
+        return false;
+    }
+    if (cpuIndex === 0) this.syncFromCore();
+    return true;
+  }
+
+  /** D-7.8: the history records the C64's CPU only, so a stop inside one of its instructions ends the timeline */
+  reverseUnreachableStop(): string | undefined {
+    return this.core && this.core.c64GetPositionExact() === 0 ? t("emu.c64.reverse.inexactStop") : undefined;
+  }
+
+  getDebugTarget(): number {
+    return this.debugTarget;
+  }
+
+  setDebugTarget(cpuIndex: number): void {
+    this.debugTarget = cpuIndex === 1 ? 1 : 0;
+    this.core?.c64SetDebugTarget(this.debugTarget);
+  }
+
+  /** The CPU drive 8's breakpoints and its steps read (its RAM, VIAs and ROM as the drive sees them) */
+  private readonly driveStopMachine = (() => {
+    const self = this;
+    return {
+      get executionContext() {
+        return self.executionContext;
+      },
+      get pc() {
+        return self.core!.c64GetCpuPc(1);
+      },
+      get stepOutAddress() {
+        return self.stepOutAddress;
+      },
+      getPartition: (): number | undefined => undefined,
+      getCallInstructionLength: (): number => {
+        const opcode = self.core!.c64DrivePeek(self.core!.c64GetCpuPc(1));
+        return opcode === 0x20 ? 3 : opcode === 0x00 ? 2 : 0;
+      },
+      getInterruptDepth: (): number => self.core!.c64GetInterruptDepth(1)
+    };
+  })();
+
+  /**
+   * A stop of the CPU that is not the debug target (`c64GetStopCpu`): its breakpoints decide, at its
+   * instruction boundary, while the target may be inside an instruction. Only its breakpoints: the step
+   * policy belongs to the target.
+   */
+  private otherCpuStops(cpu: number): boolean {
+    const main = this.executionContext.debugSupport;
+    const store = cpu === 0 ? main : main?.cpuStore?.(cpu);
+    if (!store) return false;
+    const pc = this.core!.c64GetCpuPc(cpu);
+    if (!store.shouldStopAt(pc, cpu === 0 ? (address) => this.getPartition(address) : () => undefined)) return false;
+    store.lastBreakpoint = pc;
+    store.consumeFiredOneShots();
+    return true;
+  }
+
+  /** The fields drive 8's last instruction's accesses are imported into, for its access breakpoints */
+  private readonly driveAccess = {
+    lastMemoryReads: new Uint16Array(8),
+    lastMemoryReadValues: new Uint8Array(8),
+    lastMemoryReadsCount: 0,
+    lastMemoryReadValue: 0,
+    lastMemoryWrites: new Uint16Array(8),
+    lastMemoryWriteValues: new Uint8Array(8),
+    lastMemoryWritesCount: 0,
+    lastMemoryWriteValue: 0,
+    lastIoReadPort: undefined as unknown as number,
+    lastIoReadValue: 0,
+    lastIoWritePort: undefined as unknown as number,
+    lastIoWriteValue: 0
+  };
+
+  /** The access-breakpoint test for the CPU that stopped: the C64's on its imported log, drive 8's on its own */
+  private hasAccessStop(runtime: C64WasmRuntime): boolean {
+    const main = this.executionContext.debugSupport;
+    if (this.lastStopCpu === 0) {
+      return hasWasmAccessBreakpoint(
+        main,
+        this.busRecord,
+        (address) => this.getPartition(address),
+        this.lastMemoryReadValues,
+        this.lastMemoryWriteValues
+      );
+    }
+    const drive = this.driveAccess;
+    importAccessLog(drive, runtime.driveAccessLog, runtime.exports.c64GetAccessLogCount(1));
+    return hasWasmAccessBreakpoint(
+      main?.cpuStore?.(1),
+      drive,
+      () => undefined,
+      drive.lastMemoryReadValues,
+      drive.lastMemoryWriteValues
+    );
   }
 
   // ==========================================================================================
@@ -462,14 +631,21 @@ export class C64WasmV2Machine
         self.frameCompleted = value;
       },
       get pc() {
-        return self.pc;
+        return self.debugTarget === 0 ? self.pc : wasm.c64GetCpuPc(1);
       },
       get stepOutAddress() {
         return self.stepOutAddress;
       },
       getFrameCommand: () => this.getFrameCommand(),
+      // --- Drive 8 as the debug target: its breakpoints, made empty when it has none, carry the step policy
+      stopStore: () =>
+        this.debugTarget === 0
+          ? this.executionContext.debugSupport
+          : this.executionContext.debugSupport?.cpuStore?.(1, true),
       enter: () => {
         this.frameCompleted = false;
+        wasm.c64SetDebugTarget(this.debugTarget);
+        this.lastStopCpu = this.debugTarget;
         // --- The access log feeds memory breakpoints and the CPU panel's last accesses
         this.setCapture(this.executionContext.debugSupport !== undefined);
         // --- A plain frame before this one may have left the CPU inside an instruction (a reset does too)
@@ -480,33 +656,53 @@ export class C64WasmV2Machine
       },
       executeInstruction: () => {
         wasm.c64ExecuteInstruction();
+        this.lastStopCpu = this.debugTarget;
         return wasm.c64GetFrameCompleted() !== 0;
       },
-      executeUntilStop: (extraStop, mask, accessMask) => wasm.c64ExecuteUntilStop(extraStop, mask, accessMask),
+      executeUntilStop: (extraStop, mask, accessMask) => {
+        const executed = wasm.c64ExecuteUntilStop(extraStop, mask, accessMask);
+        this.lastStopCpu = wasm.c64GetStopCpu();
+        return executed;
+      },
       lastOpStart: () => wasm.c64GetDebugOpStart(),
-      pushBreakpointFlags: (flags) => runtime.breakpointFlags.set(flags),
+      // --- The target's stop table, and the other CPU's breakpoints as they are (no candidates, no conditions
+      // --- the core decides: that CPU's stops go to `otherCpuStops`)
+      pushBreakpointFlags: (flags) => {
+        const main = this.executionContext.debugSupport;
+        const pushOther = (table: Uint16Array, store: { breakpointFlags?: Uint16Array } | undefined) => {
+          if (store?.breakpointFlags) table.set(store.breakpointFlags);
+          else table.fill(0);
+        };
+        if (this.debugTarget === 0) {
+          runtime.breakpointFlags.set(flags);
+          pushOther(runtime.driveBreakpointFlags, main?.cpuStore?.(1));
+        } else {
+          runtime.driveBreakpointFlags.set(flags);
+          pushOther(runtime.breakpointFlags, main);
+        }
+      },
       conditionPlan: () => runtime.condPlan,
       coreFrameCompleted: () => wasm.c64GetFrameCompleted() !== 0,
       // --- The registers are the core's: the PC needs no mirror
-      mirrorPc: () => wasm.c64GetCpuPc(),
+      mirrorPc: () => wasm.c64GetCpuPc(this.debugTarget),
       historyStopReached: () => wasm.m6502HistoryCheckStop() !== 0,
       importBusAccess: () => this.importBusAccess(runtime),
-      hasAccessBreakpoint: () =>
-        hasWasmAccessBreakpoint(
-          this.executionContext.debugSupport,
-          this.busRecord,
-          (address) => this.getPartition(address),
-          this.lastMemoryReadValues,
-          this.lastMemoryWriteValues
-        ),
-      shouldStopAtBreakpoint: (instructionsExecuted) =>
-        shouldStopAtWasmBreakpoint(
-          this,
+      hasAccessBreakpoint: () => this.hasAccessStop(runtime),
+      shouldStopAtBreakpoint: (instructionsExecuted) => {
+        if (this.lastStopCpu !== this.debugTarget) return this.otherCpuStops(this.lastStopCpu);
+        // --- Source-level return values are a Z80 back end's (no 6502 language yet)
+        const noRegisters = () => ({ af: 0, bc: 0, de: 0, hl: 0 });
+        if (this.debugTarget === 0) {
+          return shouldStopAtWasmBreakpoint(this, instructionsExecuted, () => this.sp, noRegisters);
+        }
+        return shouldStopAtWasmBreakpoint(
+          this.driveStopMachine,
           instructionsExecuted,
-          () => this.sp,
-          // --- Source-level return values are a Z80 back end's (no 6502 language yet)
-          () => ({ af: 0, bc: 0, de: 0, hl: 0 })
-        ),
+          () => 0x0100 | wasm.c64GetCpuS(1),
+          noRegisters,
+          this.executionContext.debugSupport?.cpuStore?.(1, true)
+        );
+      },
       finish: (termination) => {
         this.importBusAccess(runtime);
         this.endOfRun();

@@ -99,6 +99,14 @@ export type BreakpointInfo = {
   address?: number;
 
   /**
+   * The CPU whose address space `address` names and whose execution or accesses stop the machine, as
+   * the index of an entry in the machine's `cpus` (`dev/plans/commodore/CPU_NEUTRAL_DEBUGGING.md` §3.1).
+   * Absent means 0, the machine's own CPU; the C64's drive 8 is 1 (`DRIVE8:$EBFF`). Part of the
+   * identity: the key carries the CPU's prefix.
+   */
+  cpuIndex?: number;
+
+  /**
    * The memory partition this breakpoint is scoped to, as an index into the machine's
    * `getPartitionLabels()` map. Negative indices are ROM and other special pages, zero and above
    * are RAM. When absent, the breakpoint fires whatever is paged in at its address.

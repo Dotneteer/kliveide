@@ -309,6 +309,13 @@ condition evaluator; a 6502 has no ports, so access breakpoints are memory ones 
 - Proof: `test/c64-hw/drive-debugger.test.ts` (indexed registers, drive breakpoints from a C64 run, determinism,
   drive steps, the in-core loop on the drive against single steps, the C64's breakpoint from a drive run, a drive
   memory-read breakpoint, exact positions).
+- **The host** (`C64WasmV2Machine`, step 7g 2/3): `drive8:` breakpoints (`BreakpointInfo.cpuIndex` 1) are in their
+  own `DebugSupport` store (`cpuStore(1)`), pushed to `c64DriveBreakpointFlagsPtr` as they are; the debug target's
+  store gets the stop table with its candidates (`stopStore()`). After each core run the host reads
+  `c64GetStopCpu`: the target's stop goes to the step policy (with the drive's PC, S, step-out address and call
+  length when the drive is the target), the other CPU's to its breakpoints alone. The debug target is the host's
+  and is written into the core on every debug run, so a restored image does not change it.
+  `test/c64-hw/drive-debug-host.test.ts` proves it.
 
 ## Execution history and the access profile (Phase 7f)
 

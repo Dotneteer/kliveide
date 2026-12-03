@@ -444,6 +444,21 @@ export interface IAnyMachine extends IAnyCpu, IMachineEventHandler {
   getCpuState(): CpuState;
 
   /**
+   * Another CPU's state (`MachineInfo.cpus` index, the C64's drive 8 is 1); `undefined` when the machine has
+   * no such CPU (`dev/plans/commodore/IDE_INTEGRATION.md` step 7g)
+   */
+  getCpuStateOf?(cpuIndex: number): CpuState | undefined;
+
+  /** Sets another CPU's register (`PC`, `A`, `X`, `Y`, `S`, `P`); false when there is no such CPU or register */
+  setCpuRegisterOf?(cpuIndex: number, register: string, value: number): boolean;
+
+  /** The CPU the debugger steps (`cpus` index); a machine with one CPU has none */
+  getDebugTarget?(): number;
+
+  /** Makes another CPU the one the debugger steps */
+  setDebugTarget?(cpuIndex: number): void;
+
+  /**
    * Gets the structure describing system variables
    */
   get sysVars(): SysVar[];

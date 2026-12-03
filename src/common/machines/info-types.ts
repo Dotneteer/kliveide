@@ -78,7 +78,7 @@ export type CpuDescriptor = {
   label: string;
   /** Its index in the machine: the core's CPU index for the debug API (§4) */
   index: number;
-  /** The address space its memory views and breakpoints use (`cpu`; the C64's drive: `8`) */
+  /** The address space its memory views and breakpoints use (`cpu`; the C64's drive: `drive8`) */
   addressSpace: string;
 };
 

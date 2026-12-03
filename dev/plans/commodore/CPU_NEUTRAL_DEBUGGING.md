@@ -218,7 +218,11 @@ core adds it back. What was removed:
    CPU has its own 64K rather than one shared RAM, since that is what a C64 and its drive have. **Moved to
    Phase 6, with the drive:** the TypeScript debug API's CPU index (`getCpuState(cpuIndex)`,
    `setRegister`), the CPU selector, `drive8:` breakpoints and per-CPU memory views; history records
-   carry the CPU index already (7b).
+   carry the CPU index already (7b). **The TypeScript side as built in IDE_INTEGRATION 7g (2/3):**
+   `getCpuState({ cpuIndex })` and `setRegisterValue(name, value, cpuIndex)` rather than a new
+   signature (the Z80 path keeps the old one); `BreakpointInfo.cpuIndex` with the `DRIVE8:` key; another
+   CPU's breakpoints in a `DebugSupport` store of their own; the shared loop's `stopStore()` for a host
+   whose debug target is not CPU 0. The selector and memory views are 7g (3/3).
 9. Equivalence, budgets (wasm-core-debug D14) and determinism on the bare cores. **Done 2026-11-28**, at
    the core level (the Z80's suites drive the TypeScript host loop, which a 6502 host gets in Phase 7):
    `m6502-equivalence.test.ts` (a session of continues, step-overs and step-outs with execution,
