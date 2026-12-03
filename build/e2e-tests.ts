@@ -180,6 +180,9 @@ export const E2E_SLOW_TESTS: string[] = [
   "test/c64-hw/vice-testprogs.test.ts",
   // --- The 1541 formatting a blank disk, all 35 tracks through the write logic (~13 s; DRIVE_1541.md step 6e)
   "test/drive-hw/drive1541-format.test.ts",
+  // --- The published fast loaders (Krill's, Spindle, Bitfire; ~18 s), fetched by `npm run cbm-tests:fetch` and
+  // --- built by `npm run cbm-loaders:build` (skipped without them; DRIVE_1541.md step 6g6)
+  "test/drive-hw/published-loaders.test.ts",
   // --- NextZXOS saving every layer from NextBASIC (45 s; `dev/plans/SCREEN_FILE_VIEWERS_PLAN.md` §8)
   "test/zxnext-hw/sd/nextzxos-save-layer.test.ts",
   // --- The ZX Spectrum timing test kit: the community's test programs on the cores

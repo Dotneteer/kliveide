@@ -60,6 +60,7 @@
     "next-roms:check": "node dev/scripts/next-roms-check.cjs",
     "cbm-roms:check": "node dev/scripts/cbm-roms-check.cjs",
     "cbm-tests:fetch": "node dev/scripts/cbm-tests-fetch.cjs",
+    "cbm-loaders:build": "node dev/scripts/cbm-loaders-build.cjs",
     "benchmark:m6502": "node dev/scripts/benchmark-m6502.cjs",
     "benchmark:c64-wasm": "node dev/scripts/benchmark-c64-wasm.cjs",
     "build:z88-wasm": "node dev/scripts/build-z88-wasm.cjs",

@@ -251,6 +251,18 @@ C128.md §6.
 - **Facts it taught (from the real ROM):** the DOS leaves BYTE READY off the SO pin when idle (PCR $EC: CA2 low),
   so a loader sets $EE itself; a read job before `I` ends in 29 (the DOS has no disk ID yet); the `I` command's
   buffers overwrite $0600, so code loaded there before it is lost.
+- **The published loaders (2026-12-03, by the author's permission):** `npm run cbm-tests:fetch -- krill spindle
+  bitfire` fetches Krill's Loader (repository version 194, CSDb), Spindle 3.1 and Bitfire (pinned commit) into
+  `.local/commodore/loaders/`; `npm run cbm-loaders:build` builds Spindle's and Bitfire's test disks (cc, xa, acme:
+  GPL tools, only run). `test/drive-hw/published-loaders.test.ts` (slow tier, skipped without them) runs all three
+  on Klive's 1541:
+  - Krill's own `loadertest-c64.d64` loops through raw and ZX0-packed loads with no error. Speeds: x64sc 6.36 kB/s
+    raw, 10.2 and 13.0 packed; Klive 5.6-6.0, 8.7-9.1 and 13.0.
+  - Spindle's `examples/spin` slideshow: all three Koala pictures land at $6000 byte for byte.
+  - Bitfire's benchmark (21 packed files, checksummed; the build script's header says what it changes and why):
+    a whole round passes. The round takes 2008 frames on Klive, 1981 on x64sc.
+  - Klive is a few percent slower on raw loads. That is a lead, not a failure; it may be the same half
+    revolution R4 leaves open.
 
 ## 9. Open questions (one constant each)
 | # | Question | Default | Research |
