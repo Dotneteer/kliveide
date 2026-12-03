@@ -2329,6 +2329,18 @@
     "context": "Group heading in the machine type dropdown of the New Project dialog: other computers with a Z80 processor (ZX80, ZX81, Cambridge Z88).",
     "maxChars": 26
   },
+  "dialog.newProject.family.commodore": "Commodore",
+  "@dialog.newProject.family.commodore": {
+    "context": "Group heading in the machine type dropdown of the New Project dialog: the Commodore home computers (the Commodore 64 now). A company name; usually kept as is.",
+    "maxChars": 20
+  },
+  "dialog.newProject.experimentalMachine": "{name} (experimental)",
+  "@dialog.newProject.experimentalMachine": {
+    "context": "A machine type in the New Project dialog's machine type dropdown that is still being built (the Commodore 64 for now): its name and a mark saying it is experimental. Use the same word as the Machine menu's and the Select Machine dialog's '(experimental)'.",
+    "placeholders": {
+      "name": "The machine's name, such as Commodore 64"
+    }
+  },
   "dialog.newProject.family.other": "Other",
   "@dialog.newProject.family.other": {
     "context": "Group heading in the machine type dropdown of the New Project dialog for machines that belong to no named family.",

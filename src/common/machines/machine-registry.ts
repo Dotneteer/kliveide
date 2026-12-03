@@ -886,12 +886,12 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
 ]);
 
 /**
- * The machines a new project can target: not the experimental ones (`MachineInfo.experimental`), which have
- * no projects, Run or Debug yet
+ * The machines a new project can target: every machine, the experimental ones (`MachineInfo.experimental`)
+ * marked as such by the dialog (`dev/plans/commodore/IDE_INTEGRATION.md` §9, D-7.1)
  * @param registry The machine registry
  */
 export function projectMachines(registry: readonly MachineInfo[]): MachineInfo[] {
-  return registry.filter((machine) => !machine.experimental);
+  return [...registry];
 }
 
 /**

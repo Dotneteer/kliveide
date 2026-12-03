@@ -157,12 +157,12 @@ Decisions taken with the list (the author accepted the proposals):
 |---|---|---|
 | 7a Debug host ✅ (core README "The debugger") | `executeMachineFrame` runs the shared host debug loop (`wasmDebugLoop.ts`) on the core: breakpoints (execution, memory, conditions), step into/over/out, call stack, stop report; `c64` in `debug-loop-equivalence` and the CPU contract check | equivalence passes for `c64`; a KERNAL breakpoint, stepping and the call stack work in the app |
 | 7b Run/Debug/inject ✅ (§4 "As built") | `src/common/commodore/codePlacement.ts` (BASIC pointers, keyboard buffer, `RUN` vs `SYS`); inject shared by Run, Debug (stops at the entry) and tests; `.basicstart`; source-line breakpoints for `.k6502.asm`; `MF_INJECT_SUPPORT` | a `.k6502.asm` program runs and debugs from the IDE with a source-line breakpoint; core tests |
-| 7c New Project | the "Commodore" family, a template in `src/public/project-templates/c64/`, completion data | a new C64 project is created, runs and debugs in the app |
+| 7c New Project ✅ | the "Commodore" family ("Commodore 64 (experimental)"), a template in `src/public/project-templates/c64/` (a `.basicstart` program printing two lines); completion data moved to 7h, beside the KERNAL labels (the Z80's is a full language service, `z80-providers.ts`) | a new C64 project is created, runs and debugs in the app (`dev/scripts/c64-ide-check.cjs`: the template runs; source breakpoint, step into/over/out, a KERNAL breakpoint) |
 | 7d CLI and headless | `headlessMachines` + factory, `unitTestMachines`, `wasmArtifacts`, `klive run --machine c64`, `runner-machines` | the CLI e2e runs a C64 program |
 | 7e State files | the core's state layout and volatile list (SID analog state, decimators: T9a), `STATE_MACHINES` (2x), `coreIdOfMachine` | determinism and layout suites list `c64`; save/load in the app with a disk inserted |
 | 7f History, profile, reverse | `m6502-history.c` and the profile in `c64.c`; reverse stepping, the history panel's 6502 columns, the export's register columns (from Phase 2) | history/profile/reverse/export-contract suites list `c64`; budgets; reverse step in the app |
 | 7g `drive8` debugger | DRIVE_1541.md 6g5's design | equivalence with drive breakpoints; `c64-disk-ide-check.cjs` drive case |
-| 7h Memory and labels | ROMs, colour RAM, I/O as partitions; PETSCII `charSet`; KERNAL jump-table labels (documented API); BASIC V2 listing | seen in the app |
+| 7h Memory and labels | 6502 completion data (mnemonics, pragmas, KERNAL labels; from 7c); ROMs, colour RAM, I/O as partitions; PETSCII `charSet`; KERNAL jump-table labels (documented API); BASIC V2 listing | seen in the app |
 | 7i VIC-II panel | | in the app; theming lessons updated |
 | 7j CIA and SID panels | | in the app |
 | 7k Drive panel, status bar | VIAs, head, motor, zone, SYNC; LED and track; motor and head sounds (off by default) | in the app |

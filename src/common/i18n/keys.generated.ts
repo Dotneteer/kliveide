@@ -2162,6 +2162,8 @@ export type MessageKey =
   | "dialog.newItem.submit"
   | "dialog.newProject.error.openFolder"
   | "dialog.newProject.error.title"
+  | "dialog.newProject.experimentalMachine"
+  | "dialog.newProject.family.commodore"
   | "dialog.newProject.family.other"
   | "dialog.newProject.family.otherZ80"
   | "dialog.newProject.family.spectrumCompatibles"

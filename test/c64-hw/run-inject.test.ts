@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { CodeToInject } from "@abstractions/CodeToInject";
@@ -132,9 +134,29 @@ loop: inx
     expect(m.x).toBe(1);
   });
 
+  it("runs the New Project template: it prints its message and returns to READY", async () => {
+    const m = await createC64Machine();
+    const source = readFileSync(join(__dirname, "../../src/public/project-templates/c64/default/code/code.k6502.asm"), "utf8");
+    const code = await build(source);
+    await playFlow(m, code);
+    runToReady(m);
+    const screen = Array.from({ length: 25 }, (_, row) =>
+      Array.from({ length: 40 }, (_, col) => screenCodeToAscii(m.doReadMemory(0x0400 + row * 40 + col))).join("")
+    );
+    expect(screen.some((line) => line.startsWith("WELCOME TO KLIVE IDE"))).toBe(true);
+    expect(screen.some((line) => line.startsWith("ON THE COMMODORE 64"))).toBe(true);
+  });
+
   it("refuses code on the processor port before typing anything", async () => {
     const m = await createC64Machine();
     const code = await build(".org $0000\n.defb 1, 2\n");
     expect(() => m.injectCodeToRun(code)).toThrow(/6510/);
   });
 });
+
+/** A screen code of the upper-case set as ASCII (letters 1-26, the rest as in ASCII $20-$3F) */
+function screenCodeToAscii(code: number): string {
+  if (code >= 1 && code <= 26) return String.fromCharCode(64 + code);
+  if (code >= 0x20 && code <= 0x3f) return String.fromCharCode(code);
+  return "?";
+}

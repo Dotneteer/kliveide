@@ -52,6 +52,7 @@ const FAMILY_LABEL_KEYS: Readonly<Record<MachineFamilyId, MessageKey>> = {
   zxSpectrum: "dialog.newProject.family.zxSpectrum",
   spectrumCompatibles: "dialog.newProject.family.spectrumCompatibles",
   otherZ80: "dialog.newProject.family.otherZ80",
+  commodore: "dialog.newProject.family.commodore",
   other: "dialog.newProject.family.other"
 };
 
@@ -65,8 +66,9 @@ export function familyLabelOf(family: MachineFamilyId): string {
 export function selectViewModel(state: NewProjectState): NewProjectViewModel {
   return {
     machineType: {
-      options: machineTypeOptionsOf(state).map((option) => ({
+      options: machineTypeOptionsOf(state).map(({ experimental, ...option }) => ({
         ...option,
+        label: experimental ? t("dialog.newProject.experimentalMachine", { name: option.label }) : option.label,
         group: familyLabelOf(option.group)
       })),
       value: state.machineId

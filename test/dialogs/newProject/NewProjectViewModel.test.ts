@@ -9,12 +9,18 @@ describe("NewProjectViewModel — dropdowns", () => {
     const vm = selectViewModel(aState({ machineId: "z88", modelId: "OZ47" }));
 
     expect(vm.machineType.value).toBe("z88");
-    expect(vm.machineType.options.length).toBe(13);
+    expect(vm.machineType.options.length).toBe(14);
     // --- The model groups by family id; the view model shows the family's label.
     expect(vm.machineType.options[0].group).toBe("ZX Spectrum");
     expect(vm.model.value).toBe("OZ47");
     expect(vm.model.options.length).toBe(10);
     expect(vm.model.enabled).toBe(true);
+  });
+
+  it("marks an experimental machine type in its label, under its family", () => {
+    const vm = selectViewModel(aState());
+    const c64 = vm.machineType.options.find((o) => o.value === "c64");
+    expect(c64).toEqual({ value: "c64", label: "Commodore 64 (experimental)", group: "Commodore" });
   });
 
   it("disables, rather than hides, the model of a one-model type", () => {
