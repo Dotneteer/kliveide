@@ -131,3 +131,35 @@ All on `@renderer/controls/data`, `ch` widths, row-size tokens (M1–M3), `--col
 ## 8. i18n
 Every new UI text through `t()` with an English entry and translator context in
 `src/common/i18n/locales/en/`; `npm run i18n:keys`; no translations written by hand.
+
+## 9. The work, in commits (Phase 7, accepted by the author on 2026-12-03)
+
+Branch `dotneteer/c64-ide`. One commit per step, no changeset (D14: the C64's comes with M1 in Phase 8).
+Decisions taken with the list (the author accepted the proposals):
+- **D-7.1** The C64 is offered in New Project from 7c, still marked "(experimental)" (the machine stays
+  experimental in the Machine menu and the Select Machine dialog until M1). This amends D14's 2026-12-03 note.
+- **D-7.2** The template keeps the `.k6502.asm` extension; the machine-dependent `.asm` stays open.
+- **D-7.3** Cartridge types in 7n: normal 8K/16K, Ultimax, Ocean, Magic Desk, EasyFlash (read only).
+- **D-7.4** ca65 (7o) comes after 7n; installing cc65 to test it needs the author's permission.
+- **D-7.5** The virtual keyboard (7p) waits for an approved design (C64.md §5).
+- **D-7.6** The machine guide and the assembler reference go to Phase 8 with M1; speed stays M1's gate.
+
+| Step | Content | Done when |
+|---|---|---|
+| 7a Debug host ✅ (core README "The debugger") | `executeMachineFrame` runs the shared host debug loop (`wasmDebugLoop.ts`) on the core: breakpoints (execution, memory, conditions), step into/over/out, call stack, stop report; `c64` in `debug-loop-equivalence` and the CPU contract check | equivalence passes for `c64`; a KERNAL breakpoint, stepping and the call stack work in the app |
+| 7b Run/Debug/inject | `src/common/commodore/codePlacement.ts` (BASIC pointers, keyboard buffer, `RUN` vs `SYS`); inject shared by Run, Debug (stops at the entry) and tests; `.basicstart`; source-line breakpoints for `.k6502.asm`; `MF_INJECT_SUPPORT` | a `.k6502.asm` program runs and debugs from the IDE with a source-line breakpoint; core tests |
+| 7c New Project | the "Commodore" family, a template in `src/public/project-templates/c64/`, completion data | a new C64 project is created, runs and debugs in the app |
+| 7d CLI and headless | `headlessMachines` + factory, `unitTestMachines`, `wasmArtifacts`, `klive run --machine c64`, `runner-machines` | the CLI e2e runs a C64 program |
+| 7e State files | the core's state layout and volatile list (SID analog state, decimators: T9a), `STATE_MACHINES` (2x), `coreIdOfMachine` | determinism and layout suites list `c64`; save/load in the app with a disk inserted |
+| 7f History, profile, reverse | `m6502-history.c` and the profile in `c64.c`; reverse stepping, the history panel's 6502 columns, the export's register columns (from Phase 2) | history/profile/reverse/export-contract suites list `c64`; budgets; reverse step in the app |
+| 7g `drive8` debugger | DRIVE_1541.md 6g5's design | equivalence with drive breakpoints; `c64-disk-ide-check.cjs` drive case |
+| 7h Memory and labels | ROMs, colour RAM, I/O as partitions; PETSCII `charSet`; KERNAL jump-table labels (documented API); BASIC V2 listing | seen in the app |
+| 7i VIC-II panel | | in the app; theming lessons updated |
+| 7j CIA and SID panels | | in the app |
+| 7k Drive panel, status bar | VIAs, head, motor, zone, SYNC; LED and track; motor and head sounds (off by default) | in the app |
+| 7l Disk workflow | export PRG and D64; Run from disk; drag-and-drop `.d64`/`.g64`; Disk Explorer for D64; Load and Run `.prg`/`.p00`/`.t64` | each in the app |
+| 7m Tape | `cbm-tape.c` (sense, motor, read to FLAG), TAP load and export, tape counter, menu | an exported TAP loads through the real KERNAL in a harness test |
+| 7n Cartridges | `c64-cart.c`, `CrtFile.ts`, attach/reset, CRT export from `.org $8000` segments | the D-7.3 types boot in tests; export round-trips |
+| 7o ca65 | like the SjasmPlus integration; `.dbg` and VICE labels in, VICE labels out | a ca65 project builds and debugs at source level |
+| 7p Virtual keyboard | after design approval | in the app |
+| 7q Close | the remaining cross-core suites, machine-select, menu structure, an app check for Run/Debug, the plan's rows, the slow tier | Phase 7's exit criteria |

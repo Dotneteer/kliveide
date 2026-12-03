@@ -502,13 +502,28 @@ void c64Run(uint32_t cycles) {
   for (uint32_t i = 0; i < cycles; i++) c64Cycle();
 }
 
-/* One instruction: ticks until the next opcode fetch is pending (a jammed CPU: one tick) */
+/*
+ * One instruction: ticks until its opcode fetch is served, then until the next one is pending (a jammed
+ * CPU: one tick). The VIC-II's BA can hold the CPU on an opcode fetch for up to 43 cycles (a badline):
+ * SYNC stays up while the fetch is held, so waiting for SYNC alone would return without running anything.
+ * Called mid-instruction (after a plain frame), it finishes that instruction.
+ */
 void c64ExecuteInstruction(void) {
   c64FrameCompleted = 0;
   c64AccessLog.count = 0;
   do {
     c64Cycle();
-  } while (!c64Cpu.sync && !c64Cpu.jammed);
+  } while (c64Cpu.sync && !c64Cpu.jammed);
+  while (!c64Cpu.sync && !c64Cpu.jammed) c64Cycle();
+}
+
+/*
+ * Finishes the instruction a plain frame stopped in (`c64ExecuteFrame` ends on a cycle, not on an
+ * instruction boundary), so the debugger and the host see whole instructions; nothing when the CPU is at
+ * a boundary already. Leaves the frame-completed flag as it is.
+ */
+void c64FinishInstruction(void) {
+  while (!c64Cpu.sync && !c64Cpu.jammed) c64Cycle();
 }
 
 void c64SetRestore(uint32_t down) { c64Restore = (uint8_t)(down != 0); }

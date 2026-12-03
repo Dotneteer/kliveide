@@ -1,3 +1,6 @@
+import { CONDITION_CORE_EXPORTS } from "@emu/machines/conditionStore";
+import { WASM_CORE_CONDITION_PLAN_WORDS } from "@emu/machines/wasmDebugLoopLayout";
+
 /*
  * Loads the C64 WASM core (`dist/c64.wasm`, built by `dev/scripts/build-c64-wasm.cjs`): compiles it once,
  * instantiates it without imports, checks every export the machine needs and creates the typed views over
@@ -46,6 +49,8 @@ export const c64WasmRequiredExports = [
   "c64Init",
   "c64Reset",
   "c64ExecuteFrame",
+  "c64ExecuteInstruction",
+  "c64FinishInstruction",
   "c64SetKey",
   "c64SetJoystick",
   "c64SetPotDevice",
@@ -97,7 +102,18 @@ export const c64WasmRequiredExports = [
   "c64GetStepOutAddress",
   "c64GetInterruptDepth",
   "c64GetCallDepth",
-  "c64GetCallFrame"
+  "c64GetCallFrame",
+  "c64GetCpuAtFetch",
+  // --- The debugger (COMMODORE_PLAN.md Phase 7a): the shared in-core loop, the access log, the conditions
+  "c64SetCapture",
+  "c64GetAccessLogPtr",
+  "c64GetAccessLogCount",
+  "c64GetAccessLogOverflows",
+  "c64BreakpointFlagsPtr",
+  "c64ExecuteUntilStop",
+  "c64GetDebugOpStart",
+  "c64CondPlanPtr",
+  ...CONDITION_CORE_EXPORTS
 ] as const;
 
 export type C64WasmExports = { memory: WebAssembly.Memory } & {
@@ -120,6 +136,14 @@ export type C64WasmRuntime = {
   readonly pixels: Uint8Array;
   /** The current frame's samples the host plays, [left, right] pairs (`c64-audio.c`) */
   readonly audioSamples: Float64Array;
+  /** The whole linear memory (the condition store's view, `conditionStoreOf`) */
+  readonly memory: Uint8Array;
+  /** The in-core debug loop's stop table (`z80-debug-loop.c`) */
+  readonly breakpointFlags: Uint16Array;
+  /** The core's condition plan (`wasmDebugLoopLayout.ts`) */
+  readonly condPlan: Uint32Array;
+  /** The last instruction's data accesses (`m6502.h`, `M6502AccessLog`) */
+  readonly accessLog: Uint32Array;
 };
 
 let cachedModule: WebAssembly.Module | undefined;
@@ -146,7 +170,11 @@ export async function loadC64Wasm(options: C64WasmLoaderOptions = {}): Promise<C
     chargen: new Uint8Array(buffer, exports.c64ChargenPtr(), 0x1000),
     colorRam: new Uint8Array(buffer, exports.c64ColorRamPtr(), 0x400),
     pixels: new Uint8Array(buffer, exports.c64PixelsPtr(), C64_MAX_PIXELS),
-    audioSamples: new Float64Array(buffer, exports.c64AudioSamplesPtr(), exports.c64GetAudioSampleCapacity() * 2)
+    audioSamples: new Float64Array(buffer, exports.c64AudioSamplesPtr(), exports.c64GetAudioSampleCapacity() * 2),
+    memory: new Uint8Array(buffer),
+    breakpointFlags: new Uint16Array(buffer, exports.c64BreakpointFlagsPtr(), 0x10000),
+    condPlan: new Uint32Array(buffer, exports.c64CondPlanPtr(), WASM_CORE_CONDITION_PLAN_WORDS),
+    accessLog: new Uint32Array(buffer, exports.c64GetAccessLogPtr(), 16)
   };
 }
 

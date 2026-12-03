@@ -18,6 +18,9 @@ expect(c64.screenText()).toContain(" 5");
   Commodore code runs, so a hardware test sees only its own program.
 - `bootToBasic()` runs until the KERNAL waits for a key: the PC in the key-wait loop $E5CD-$E5D4 (found
   by running the KERNAL 901227-03 to READY), an empty keyboard buffer ($C6) and "READY." on the screen.
+- `createC64Machine()` (`machine.ts`) is the IDE's host, `C64WasmV2Machine`, on the same core and ROMs: for
+  tests of what the host adds (the debug loop, code injection, the CLI's runs). `bootMachineToBasic(machine)`
+  runs its plain frames to READY.
 - `runFrames`, `runCycles`, `step`, `runTo`, `runUntil` advance the machine; a frame starts at raster
   line 0, cycle 1.
 - `peek` is the CPU's view without side effects (an I/O read that would clear a register does not);

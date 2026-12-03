@@ -268,6 +268,25 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   fire and right button up. CPU reads of POTX/POTY are counted (`c64GetPotReads`) so the host hides its
   pointer while software reads the mouse.
 
+## The debugger (Phase 7a)
+
+The IDE's host (`C64WasmV2Machine`) runs the shared debug loop (`src/emu/machines/wasmDebugLoop.ts`) on the core's
+in-core loop (`c64ExecuteUntilStop`, from `z80-debug-loop.c`), its stop table and condition plan, and the shared
+condition evaluator; a 6502 has no ports, so access breakpoints are memory ones (an I/O register is memory).
+- **One instruction** (`c64ExecuteInstruction`) ticks until its opcode fetch is served, then until the next fetch
+  is pending. The VIC-II's BA holds the CPU on a read for up to 43 cycles, and SYNC stays up while an opcode fetch
+  is held: waiting for SYNC alone returned after one held cycle without running anything (a step into during a
+  badline did nothing). Called mid-instruction, it finishes that instruction.
+- **Frames end on cycles.** `c64ExecuteFrame` stops when the VIC starts a frame, usually inside an instruction. The
+  host calls `c64FinishInstruction` after a plain frame (and on entering the debug loop), so a pause and the
+  debugger see whole instructions; the debug loop itself ends frames on instruction boundaries.
+- **The access log** (`c64SetCapture`) records the CPU's data accesses only while the debugger runs (memory
+  breakpoints, the CPU panel's last accesses); a plain run turns it off.
+- Proof: `test/wasm/debug-loop-equivalence.test.ts` (the 6502 section: continues, step-overs and step-outs with
+  conditional, hit-count, memory-read, memory-write and I/O-register breakpoints, the KERNAL's IRQ running),
+  `test/c64-hw/debug-host.test.ts`, `test/wasm/wasm-shared-m6502-cpu-contract.test.ts`. Tests build the host on
+  the harness's core with `test/harness/c64/machine.ts`.
+
 ## Speed
 
 `npm run benchmark:c64-wasm` (2026-12-01, one thread, Node, an Apple-silicon Mac, best of three): READY prompt 7.9x

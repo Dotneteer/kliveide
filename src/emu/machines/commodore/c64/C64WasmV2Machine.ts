@@ -30,6 +30,16 @@ import {
 } from "@emu/machines/IHostInputMachine";
 import { IMemorySection, MemorySectionType } from "@abstractions/MemorySection";
 import { FrameTerminationMode } from "@emu/abstractions/FrameTerminationMode";
+import { DebugStepMode } from "@emu/abstractions/DebugStepMode";
+import { conditionStoreOf, type ConditionStore } from "@emu/machines/conditionStore";
+import { importAccessLog } from "@emu/machines/wasmAccessLog";
+import {
+  hasWasmAccessBreakpoint,
+  runWasmDebugLoop,
+  shouldStopAtWasmBreakpoint,
+  type WasmBusRecord,
+  type WasmDebugLoopHost
+} from "@emu/machines/wasmDebugLoop";
 import { EmulatedKeyStroke, tactsPast, toTactCounter } from "@emu/structs/EmulatedKeyStroke";
 import { M6502MachineBase, M6502_FRAME_KINDS, type M6502CallFrame } from "@emu/machines/M6502MachineBase";
 
@@ -63,9 +73,9 @@ import type { SectorChanges } from "@emu/abstractions/SectorChanges";
  * window out of the core's frame buffer and maps its colour indices to RGBA, and puts host keys on the
  * keyboard matrix.
  *
- * Phase 3's skeleton: debugging (the in-core debug loop's host side, conditions, history), code injection,
- * tape, disk and state files come with Phase 7 (IDE_INTEGRATION.md). The registers read and write the core
- * directly, as `BareM6502Host`'s do.
+ * The debugger runs the shared in-core loop (Phase 7a, `executeMachineFrame`); history, code injection, tape and
+ * state files come with the later steps of Phase 7 (IDE_INTEGRATION.md §9). The registers read and write the
+ * core directly, as `BareM6502Host`'s do.
  */
 /** The KERNAL's loop waiting for a key (the screen editor's input), and its keyboard buffer's size */
 const KERNAL_KEY_WAIT = { from: 0xe5cd, to: 0xe5d4 };
@@ -250,19 +260,156 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
   // ==========================================================================================
   // Running
 
-  /** Runs one frame (Phase 3: no debugging yet; Phase 7 adds the in-core debug loop's host side) */
+  /**
+   * Runs one frame. A plain run (no debugger, no execution point) runs the core's frame and then finishes
+   * the instruction it ended in, so a pause and the debugger always see whole instructions; anything else
+   * goes through the shared debug loop (`wasmDebugLoop.ts`, COMMODORE_PLAN.md Phase 7a).
+   */
   executeMachineFrame(): FrameTerminationMode {
     const core = this.core;
     if (!core) throw new Error("The C64 WASM core is not loaded; call setup() first.");
+    const context = this.executionContext;
+    if (context.debugStepMode !== DebugStepMode.NoDebug || context.frameTerminationMode !== FrameTerminationMode.Normal) {
+      return this.executeDebugLoop(this.runtime!);
+    }
+    this.setCapture(false);
     this.emulateKeystroke();
     this.typeIntoKeyboardBuffer();
     core.c64ExecuteFrame();
+    this.frameCompleted = core.c64GetFrameCompleted() !== 0;
+    core.c64FinishInstruction();
+    this.endOfRun();
+    this.framesSinceFlush++;
+    context.lastTerminationReason = FrameTerminationMode.Normal;
+    return FrameTerminationMode.Normal;
+  }
+
+  /** What every run ends with: the host's mirror and the screen up to the beam */
+  private endOfRun(): void {
     this.syncFromCore();
     this.renderScreen();
-    this.frameCompleted = core.c64GetFrameCompleted() !== 0;
-    this.framesSinceFlush++;
-    this.executionContext.lastTerminationReason = FrameTerminationMode.Normal;
-    return FrameTerminationMode.Normal;
+  }
+
+  /** The core's data-access log (`c64SetCapture`): on while the debugger runs, off in a plain run */
+  private capturing = false;
+
+  private setCapture(on: boolean): void {
+    if (on === this.capturing) return;
+    this.capturing = on;
+    this.core?.c64SetCapture(on ? 1 : 0);
+  }
+
+  private debugLoopHost?: { runtime: C64WasmRuntime; host: WasmDebugLoopHost };
+
+  private executeDebugLoop(runtime: C64WasmRuntime): FrameTerminationMode {
+    if (this.debugLoopHost?.runtime !== runtime) {
+      this.debugLoopHost = { runtime, host: this.createDebugLoopHost(runtime) };
+    }
+    return runWasmDebugLoop(this.debugLoopHost.host);
+  }
+
+  private createDebugLoopHost(runtime: C64WasmRuntime): WasmDebugLoopHost {
+    const wasm = runtime.exports;
+    const self = this;
+    return {
+      get executionContext() {
+        return self.executionContext;
+      },
+      get frameCompleted() {
+        return self.frameCompleted;
+      },
+      set frameCompleted(value: boolean) {
+        self.frameCompleted = value;
+      },
+      get pc() {
+        return self.pc;
+      },
+      get stepOutAddress() {
+        return self.stepOutAddress;
+      },
+      getFrameCommand: () => this.getFrameCommand(),
+      enter: () => {
+        this.frameCompleted = false;
+        // --- The access log feeds memory breakpoints and the CPU panel's last accesses
+        this.setCapture(this.executionContext.debugSupport !== undefined);
+        // --- A plain frame before this one may have left the CPU inside an instruction (a reset does too)
+        wasm.c64FinishInstruction();
+        this.emulateKeystroke();
+        this.typeIntoKeyboardBuffer();
+        return undefined;
+      },
+      executeInstruction: () => {
+        wasm.c64ExecuteInstruction();
+        return wasm.c64GetFrameCompleted() !== 0;
+      },
+      executeUntilStop: (extraStop, mask, accessMask) => wasm.c64ExecuteUntilStop(extraStop, mask, accessMask),
+      lastOpStart: () => wasm.c64GetDebugOpStart(),
+      pushBreakpointFlags: (flags) => runtime.breakpointFlags.set(flags),
+      conditionPlan: () => runtime.condPlan,
+      coreFrameCompleted: () => wasm.c64GetFrameCompleted() !== 0,
+      // --- The registers are the core's: the PC needs no mirror
+      mirrorPc: () => wasm.c64GetCpuPc(),
+      // --- No execution history yet (Phase 7f)
+      historyStopReached: () => false,
+      importBusAccess: () => this.importBusAccess(runtime),
+      hasAccessBreakpoint: () =>
+        hasWasmAccessBreakpoint(
+          this.executionContext.debugSupport,
+          this.busRecord,
+          (address) => this.getPartition(address),
+          this.lastMemoryReadValues,
+          this.lastMemoryWriteValues
+        ),
+      shouldStopAtBreakpoint: (instructionsExecuted) =>
+        shouldStopAtWasmBreakpoint(
+          this,
+          instructionsExecuted,
+          () => this.sp,
+          // --- Source-level return values are a Z80 back end's (no 6502 language yet)
+          () => ({ af: 0, bc: 0, de: 0, hl: 0 })
+        ),
+      finish: (termination) => {
+        this.importBusAccess(runtime);
+        this.endOfRun();
+        this.framesSinceFlush++;
+        this.executionContext.lastTerminationReason = termination;
+        return termination;
+      }
+    };
+  }
+
+  /** The access breakpoints' view of the last instruction: its memory accesses; a 6502 has no ports */
+  private readonly busRecord: WasmBusRecord = (() => {
+    const self = this;
+    return {
+      get lastMemoryReads() {
+        return self.lastMemoryReads;
+      },
+      get lastMemoryReadsCount() {
+        return self.lastMemoryReadsCount;
+      },
+      get lastMemoryWrites() {
+        return self.lastMemoryWrites;
+      },
+      get lastMemoryWritesCount() {
+        return self.lastMemoryWritesCount;
+      },
+      lastIoReadPort: undefined as unknown as number,
+      lastIoReadValue: 0,
+      lastIoWritePort: undefined as unknown as number,
+      lastIoWriteValue: 0
+    };
+  })();
+
+  /** The last instruction's data accesses, into the fields the base keeps (`MachineCpuState`) */
+  private importBusAccess(runtime: C64WasmRuntime): void {
+    importAccessLog(this, runtime.accessLog, runtime.exports.c64GetAccessLogCount());
+  }
+
+  /** The core's program store for breakpoint conditions (`conditionStore.ts`) */
+  getConditionStore(): ConditionStore | undefined {
+    const runtime = this.runtime;
+    return runtime ? conditionStoreOf(runtime as unknown as Parameters<typeof conditionStoreOf>[0]) : undefined;
   }
 
   // ==========================================================================================

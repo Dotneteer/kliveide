@@ -100,6 +100,7 @@ const EXPORTS = [
   "c64ExecuteFrame",
   "c64Run",
   "c64ExecuteInstruction",
+  "c64FinishInstruction",
   "c64SetRestore",
   "c64SetKey",
   "c64SetJoystick",
