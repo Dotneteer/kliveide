@@ -49,6 +49,7 @@ import { c64BlendedPalette, c64Palette } from "./c64Palette";
 import {
   C64_CHIP_6569,
   C64_PAL_CLOCK,
+  C64_PAL_CYCLES_PER_LINE,
   C64_PAL_FRAME_CYCLES,
   C64_PAL_PIXEL_ASPECT,
   C64_SCREEN_FIRST_COLUMN,
@@ -75,6 +76,8 @@ import { MEDIA_DISK_A } from "@common/structs/project-const";
 import { DSK_WHOLE_IMAGE_KEY } from "@emu/machines/disk/disk-changes";
 import type { SectorChanges } from "@emu/abstractions/SectorChanges";
 import { captureWasmImage, restoreWasmImage, type MachineStateParts } from "@emu/machines/state/wasmStateImage";
+import { writeCoreBytes } from "@emu/machines/reverse/coreMemoryWrites";
+import type { HistoryPositionExports } from "@emu/machines/reverse/timelinePosition";
 import type { IExecutionHistorySource } from "@emu/abstractions/IExecutionHistorySource";
 import type { IAccessProfileSource } from "@emu/abstractions/IAccessProfileSource";
 import type { ProfileCounts, ProfileEdge, ProfileInfo, ProfileTouchedByte } from "@common/profile/profileTypes";
@@ -259,7 +262,7 @@ export class C64WasmV2Machine
       (await rom("1541-dos-325302-01-901229-05")).subarray(0, 0x4000)
     );
     runtime.exports.c64Init(C64_CHIP_6569);
-    this.disks ??= new CbmDisks(runtime.exports);
+    this.disks ??= new CbmDisks(() => this.requireRuntime().exports, runtime);
     this.insertDisk(this.getMachineProperty(MEDIA_DISK_A), false);
     this.applyPortDevices();
     this.applySidFilter();
@@ -340,7 +343,7 @@ export class C64WasmV2Machine
 
   /** Writes the RAM underneath */
   override doWriteMemory(address: number, value: number): void {
-    if (this.runtime) this.runtime.ram[address & 0xffff] = value & 0xff;
+    if (this.runtime) writeCoreBytes(this.runtime, this.runtime.ram, [value & 0xff], address & 0xffff);
   }
 
   /** The core's time and CPU flags, into the fields the base keeps */
@@ -349,6 +352,8 @@ export class C64WasmV2Machine
     if (!core) return;
     this.tacts = core.c64GetCpuCycles();
     this.frames = core.c64GetFrames();
+    // --- The history's frame position (`M6502_HISTORY_FRAME_TACT`): the timeline's fraction of a frame
+    this.currentFrameTact = core.c64GetRasterLine() * C64_PAL_CYCLES_PER_LINE + Math.max(0, core.c64GetRasterCycle() - 1);
     this.opStartAddress = core.c64GetCpuOpStart();
     this.jammed = core.c64GetCpuJammed() !== 0;
     this.irqLine = core.c64GetCpuIrqLine() !== 0;
@@ -393,6 +398,15 @@ export class C64WasmV2Machine
     const core = this.core;
     if (!core) throw new Error("The C64 WASM core is not loaded; call setup() first.");
     const context = this.executionContext;
+    if (this.hostSyncPending) {
+      // --- The core came back from a timeline's past or replay: the host's live control-port inputs go in again
+      // --- (the values only: a device plugged in again would restart its POT sync, `c64SetPotDevice`)
+      this.hostSyncPending = false;
+      for (const port of [1, 2] as const) {
+        this.sendPots(port);
+        this.sendSwitches(port);
+      }
+    }
     if (context.debugStepMode !== DebugStepMode.NoDebug || context.frameTerminationMode !== FrameTerminationMode.Normal) {
       return this.executeDebugLoop(this.runtime!);
     }
@@ -681,6 +695,49 @@ export class C64WasmV2Machine
     this.renderScreen();
   }
 
+  // ==========================================================================================
+  // Reverse debugging (`reverse/Timeline.ts`; IDE_INTEGRATION.md step 7f): the timeline runs the host frame, and
+  // positions are the 6502 recorder's
+
+  get reverseRuntime(): C64WasmRuntime | undefined {
+    return this.runtime;
+  }
+
+  /** A frame, then the instruction it ended in: frames end on instruction boundaries, as the Z80 cores' do */
+  readonly reverseFrameExport = "c64ExecuteHostFrame";
+
+  /** The recorder's position exports under the names the timeline calls (`m6502HistoryExports`) */
+  reversePositionExports(exports: object): HistoryPositionExports {
+    return m6502HistoryExports(exports as C64WasmRuntime["exports"]);
+  }
+
+  isAtFrameBoundary(): boolean {
+    return this.core?.c64GetFrameCompleted() !== 0;
+  }
+
+  /** The host keeps no machine state of its own: the control ports' mirrors are the live input */
+  captureHostState(): Record<string, unknown> {
+    return {};
+  }
+
+  /** After a replay or a return to the present: queued keys and typing are dropped, the mirrors re-read */
+  restoreHostState(_state: unknown): void {
+    const core = this.requireRuntime().exports;
+    this.emulatedKeyStrokes.length = 0;
+    this.typing = [];
+    this.frameCompleted = core.c64GetFrameCompleted() !== 0;
+    this.setTactsInFrame(core.c64GetFrameCycles());
+    this.syncFromCore();
+    this.renderScreen();
+  }
+
+  /** The control ports' live inputs go into the core again before the next frame */
+  private hostSyncPending = false;
+
+  invalidateHostSync(): void {
+    this.hostSyncPending = true;
+  }
+
   /** The 6581's filter (`MC_C64_SID_FILTER`, `MC_C64_SID_FILTER_BIAS`; SID_STAGE_B.md B4), host settings, applied live */
   private sidFilterLinear?: boolean;
   private sidFilterBias?: number;
@@ -905,8 +962,8 @@ export class C64WasmV2Machine
     const pc = this.core!.c64GetCpuPc();
     if (pc < KERNAL_KEY_WAIT.from || pc > KERNAL_KEY_WAIT.to || runtime.ram[0xc6] !== 0) return;
     const chunk = line.splice(0, KEYBOARD_BUFFER_SIZE);
-    runtime.ram.set(chunk, 0x0277);
-    runtime.ram[0xc6] = chunk.length;
+    writeCoreBytes(runtime, runtime.ram, chunk, 0x0277);
+    writeCoreBytes(runtime, runtime.ram, [chunk.length], 0xc6);
     if (!line.length) this.typing.shift();
   }
 

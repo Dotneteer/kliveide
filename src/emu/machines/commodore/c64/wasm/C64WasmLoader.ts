@@ -44,6 +44,8 @@ export const c64WasmRequiredExports = [
   "c64GetScreenWidth",
   "c64GetScreenHeight",
   "c64GetFrameCycles",
+  "c64GetRasterLine",
+  "c64GetRasterCycle",
   "c64GetFrameCompleted",
   "c64GetFrames",
   "c64GetVicOldLuma",

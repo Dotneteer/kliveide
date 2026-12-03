@@ -303,7 +303,14 @@ condition evaluator; a 6502 has no ports, so access breakpoints are memory ones 
   15000h (`src/common/profile/layouts/c64.ts`); I/O registers are not counted. Time is in CPU cycles.
 - The partitions (RAM 0, BASIC 1, KERNAL 2, character ROM 3, colour RAM 4) are one module,
   `src/common/commodore/c64Partitions.ts`.
-- Proof: `test/c64-hw/history-profile.test.ts`.
+- **Reverse debugging**: the timeline (`reverse/Timeline.ts`) runs `c64ExecuteHostFrame`, so its frames end on
+  instruction boundaries, and reads positions through `m6502HistoryExports`. Every export has a class in
+  `exportContract.ts` (`c64`); the host's direct writes into the core (RAM edits, the typed keyboard buffer, a
+  disk's tracks) go through `writeCoreBytes`, and `CbmDisks` calls the runtime's exports at each call, so the
+  journal sees both. After a replay the host pushes the control ports' switches and pot counts again, never the
+  device (`c64SetPotDevice` restarts the POT lines' sync).
+- Proof: `test/c64-hw/history-profile.test.ts`; `c64` in `test/wasm/reverse/` (export contract, journal-replay
+  determinism) and in `test/emu/reverse-cores-controller.test.ts`, `debug-recording-cores.test.ts`.
 
 ## Speed
 

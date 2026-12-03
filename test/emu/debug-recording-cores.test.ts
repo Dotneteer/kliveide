@@ -30,6 +30,7 @@ import { createHtSession } from "../harness/ht1080z";
 import { createTvcSession } from "../harness/tvc";
 import { createEpSession } from "../harness/enterprise";
 import { createSamSession } from "../harness/samcoupe";
+import { bootMachineToBasic, createC64Machine } from "../harness/c64/machine";
 import { createCore, createSession as createNextSession } from "../harness/zxnext";
 
 /*
@@ -79,6 +80,8 @@ const MACHINES: { name: string; coreId: string; create(): Promise<AnyWasmMachine
   { name: "Videoton TVC 64K+", coreId: "tvc", create: async () => (await createTvcSession({ model: "tvc64p" })).bootToBasic().machine as never },
   { name: "Enterprise 128", coreId: "ep", create: async () => (await createEpSession()).bootToBasic().machine as never },
   { name: "SAM Coupé 512K", coreId: "sam", create: async () => (await createSamSession()).bootToBasic().machine as never },
+  // --- The 6502 recorder's positions (C64 IDE_INTEGRATION.md step 7f): KERNAL at READY, no bus-event fields
+  { name: "Commodore 64", coreId: "c64", create: async () => bootMachineToBasic(await createC64Machine()) as never },
   { name: "ZX Spectrum Next", coreId: "zxnext", create: async () => (await createCore({ hardReset: true })) as never }
 ];
 
@@ -90,8 +93,8 @@ function stateHash(machine: AnyWasmMachine, coreId: string): number {
   const layout = readWasmLayout(runtime.module)!;
   image.fill(0, layout.stack!.address, layout.stack!.address + layout.stack!.size);
   for (const s of layout.scratch ?? []) image.fill(0, s.address, s.address + s.size);
-  const bus = runtime.exports.z80HistoryBusEventFieldsPtr();
-  image.fill(0, bus, bus + runtime.exports.z80HistoryBusEventFieldsSize());
+  const bus = runtime.exports.z80HistoryBusEventFieldsPtr?.();
+  if (bus !== undefined) image.fill(0, bus, bus + runtime.exports.z80HistoryBusEventFieldsSize());
   const words = new Uint32Array(image.buffer, image.byteOffset, image.byteLength >> 2);
   let h = 0x811c9dc5;
   for (let i = 0; i < words.length; i++) h = Math.imul(h ^ words[i], 0x01000193);

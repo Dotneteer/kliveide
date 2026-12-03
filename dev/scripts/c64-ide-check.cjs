@@ -9,7 +9,8 @@
  * and the `.basicstart` stub's SYS calls the code. The check follows the execution point in the editor through
  * the breakpoint, Step Into (into a subroutine), Step Over, Step Out (back past the JSR) and a second hit;
  * a breakpoint in the KERNAL's interrupt handler stops the machine there; without breakpoints the program
- * returns to READY. The Execution History lists the 6502's instructions and their register changes (step 7f). A
+ * returns to READY. The Execution History lists the 6502's instructions and their register changes, and Step Back,
+ * Step Forward, Reverse Continue and Return to Present move the execution point through the past (step 7f). A
  * state file saved while drive 8 loads a directory is loaded after the machine has moved on:
  * the directory still arrives, and the disk's file is untouched (step 7e). Exits 1 on failure.
  *
@@ -76,7 +77,8 @@ const line = (n) => PROGRAM[n - 1];
   // --- The text of the editor line carrying the execution-point decoration
   const executionLine = () =>
     ide.evaluate(() => {
-      const deco = document.querySelector('[class*="activeBreakpointLine"]');
+      // --- The present's marker, or the past's outlined one (reverse stepping, `MonacoEditor.tsx`)
+      const deco = document.querySelector('[class*="activeBreakpointLine"]') ?? document.querySelector('[class*="historyLine"]');
       if (!deco) return undefined;
       const top = deco.getBoundingClientRect().top;
       const row = [...document.querySelectorAll(".monaco-editor .view-line")].find(
@@ -176,6 +178,24 @@ const line = (n) => PROGRAM[n - 1];
     check(/\bX=0[0-3]\b/.test(historyText), "its Changes column shows the 6502's X register changing");
     await shotIde("execution-history");
     await cmd("hide-history", 1000);
+
+    // --- 2c. Reverse stepping (step 7f): from the second hit back through the loop's end, forward again, back to
+    // --- the first hit with Reverse Continue, then the present
+    const expectLine = async (lineNo, what) => {
+      const at = await waitLine(line(lineNo));
+      check(at === line(lineNo), `${what}: execution point on ${JSON.stringify(at)} (line ${lineNo})`);
+    };
+    await cmd("step-back", 1500);
+    await expectLine(9, "Step Back goes to the BNE before the JSR");
+    await cmd("step-back", 1500);
+    await expectLine(8, "a second Step Back goes to the DEX");
+    await shotIde("step-back");
+    await cmd("step-forward", 1500);
+    await expectLine(9, "Step Forward replays the DEX");
+    await cmd("reverse-continue", 3000);
+    await expectLine(7, "Reverse Continue stops at the first hit of the breakpoint");
+    await cmd("history-present", 2000);
+    await expectLine(7, "Return to Present comes back to the second hit");
 
     // --- 3. A breakpoint in the KERNAL's IRQ handler (901227-03)
     await cmd("bp-ea", 800);

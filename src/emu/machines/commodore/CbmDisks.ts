@@ -2,6 +2,7 @@ import { D64_SECTOR_OK, d64Geometry, d64ToGcr, gcrToD64, HALF_TRACKS, sectorOffs
 import { g64ToGcr, gcrToG64, isG64 } from "./G64File";
 import { isNib, nibToGcr } from "./NibFile";
 import { isP64, p64ToGcr } from "./P64File";
+import { writeCoreBytes } from "@emu/machines/reverse/coreMemoryWrites";
 
 /*
  * Drive 8 between the media store and the core (`dev/plans/commodore/DRIVE_1541.md` §6, step 6f), as `SamDisks` is
@@ -78,7 +79,24 @@ export class CbmDisks {
   /** The half-tracks the guest wrote since the disk went in */
   private readonly written = new Set<number>();
 
-  constructor(private readonly core: CbmDiskExports) {}
+  /**
+   * @param exports The core's exports, or a function that gives them at each call: a reverse-debugging timeline
+   * replaces the runtime's exports object with its journaling wrapper, which the disk's calls must go through
+   * @param runtime The core runtime, whose journal (when one is attached) records the uploaded tracks
+   * (`coreMemoryWrites.ts`)
+   */
+  constructor(
+    exports: CbmDiskExports | (() => CbmDiskExports),
+    private readonly runtime: object = {}
+  ) {
+    this.exportsOf = typeof exports === "function" ? exports : () => exports;
+  }
+
+  private readonly exportsOf: () => CbmDiskExports;
+
+  private get core(): CbmDiskExports {
+    return this.exportsOf();
+  }
 
   private bytes(): Uint8Array {
     return new Uint8Array(this.core.memory.buffer);
@@ -107,7 +125,7 @@ export class CbmDisks {
     const memory = this.bytes();
     for (let halfTrack = 0; halfTrack < HALF_TRACKS; halfTrack++) {
       const track = read.disk.halfTracks[halfTrack];
-      if (track) memory.set(track.bytes, this.core.c64DiskTrackPtr(halfTrack));
+      if (track) writeCoreBytes(this.runtime, memory, track.bytes, this.core.c64DiskTrackPtr(halfTrack));
       this.core.c64DiskSetTrackBits(halfTrack, track ? track.bits : 0);
     }
     if (withSequence) this.core.c64DiskChange(1, writeProtected ? 1 : 0);

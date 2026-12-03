@@ -16,6 +16,7 @@ import { createSp128Session } from "../harness/sp128";
 import { createTimexSession } from "../harness/timex";
 import { createZ88Session } from "../harness/z88";
 import { createZx81Session } from "../harness/zx81";
+import { bootMachineToBasic, createC64Machine } from "../harness/c64/machine";
 
 /*
  * Reverse debugging on the machines Phase 7 enabled (`dev/plans/REVERSE_DEBUGGING_PLAN.md` D19), through
@@ -69,7 +70,9 @@ const MACHINES: { name: string; coreId: string; create(): Promise<AnyWasmMachine
     create: async () => (await createZ88Session({ rom: "model" })).runFrames(900).machine as never
   },
   { name: "ZX81", coreId: "zx8081", create: async () => (await createZx81Session({ machineId: MI_ZX81 })).bootToBasic().machine as never },
-  { name: "ZX80", coreId: "zx8081", create: async () => (await createZx81Session({ machineId: MI_ZX80 })).bootToBasic().machine as never }
+  { name: "ZX80", coreId: "zx8081", create: async () => (await createZx81Session({ machineId: MI_ZX80 })).bootToBasic().machine as never },
+  // --- The 6502 recorder's positions (C64 IDE_INTEGRATION.md step 7f): KERNAL at READY, no bus-event fields
+  { name: "Commodore 64", coreId: "c64", create: async () => bootMachineToBasic(await createC64Machine()) as never }
 ];
 
 const key = (p: TimelinePosition) => `${p.sequence}/${p.sub}/${p.phase}`;
@@ -81,8 +84,8 @@ function stateHash(machine: AnyWasmMachine, coreId: string): number {
   const layout = readWasmLayout(runtime.module)!;
   image.fill(0, layout.stack!.address, layout.stack!.address + layout.stack!.size);
   for (const s of layout.scratch ?? []) image.fill(0, s.address, s.address + s.size);
-  const bus = runtime.exports.z80HistoryBusEventFieldsPtr();
-  image.fill(0, bus, bus + runtime.exports.z80HistoryBusEventFieldsSize());
+  const bus = runtime.exports.z80HistoryBusEventFieldsPtr?.();
+  if (bus !== undefined) image.fill(0, bus, bus + runtime.exports.z80HistoryBusEventFieldsSize());
   const words = new Uint32Array(image.buffer, image.byteOffset, image.byteLength >> 2);
   let h = 0x811c9dc5;
   for (let i = 0; i < words.length; i++) h = Math.imul(h ^ words[i], 0x01000193);

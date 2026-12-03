@@ -202,7 +202,7 @@ core adds it back. What was removed:
    flow kinds, `formatM6502RegisterDiff`, history conditions over 6502 registers, and the export's Changes
    column. **Moved to Phase 7, with a 6502 machine:** reverse stepping (rewind, replay target, verify need
    the machine's saved state), the history panel's columns and Changes column, and the export's register
-   columns (the panel's column model).
+   columns (the panel's column model). **Done with the C64 (IDE_INTEGRATION.md step 7f, 2026-12-03).**
    **7c done 2026-11-28**: the profile is not duplicated: `z80-profile.c`'s five CPU reads became macros
    with the Z80's defaults (every Z80 core byte-identical), and a 6502 core includes it with its own;
    the bare machine's bus loop calls the hooks (code fetches, data accesses, instruction and acknowledge
@@ -226,4 +226,4 @@ core adds it back. What was removed:
    the two-CPU machine), `m6502-determinism.test.ts` (debug, history and profile runs end in the plain
    run's state), `m6502-debug-budgets.perf.test.ts` (measured 1.11x / 1.21x / 1.16x, history 1.13x).
    The cross-core history, profile, reverse and state suites list a 6502 machine once one exists
-   (Phases 3 and 7).
+   (Phases 3 and 7). **They list the C64 since steps 7e and 7f.**

@@ -865,9 +865,10 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
       // --- The SID's three voices (`c64-audio.c`)
       [MF_AUDIO_MIXER]: true,
       [MF_JOYSTICK_SUPPORT]: true,
-      // --- The 6502 execution history and the access profile (Phase 7f)
+      // --- The 6502 execution history, the access profile and reverse debugging (Phase 7f)
       [MF_EXEC_HISTORY]: true,
-      [MF_PROFILE]: true
+      [MF_PROFILE]: true,
+      [MF_REVERSE_DEBUG]: true
     },
     models: C64_MODELS,
     // --- Drive 8's disk (`CbmDisks.ts`); tape and cartridges come with Phase 7

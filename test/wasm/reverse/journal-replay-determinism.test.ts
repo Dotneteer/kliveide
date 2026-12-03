@@ -44,6 +44,8 @@ import { createEpSession } from "../../harness/enterprise";
 import { EpKeyCode } from "@emu/machines/enterprise/EpKeyCode";
 import { createSamSession } from "../../harness/samcoupe";
 import { SamKeyCode } from "@emu/machines/samcoupe/SamKeyCode";
+import { C64KeyCode } from "@emu/machines/commodore/c64/C64KeyCode";
+import { bootMachineToBasic, createC64Machine } from "../../harness/c64/machine";
 import { ReverseRig, seededRandom, type SpikeCoreId } from "../../harness/reverseSupport";
 import { expectSameBytes } from "../../expectBytes";
 
@@ -615,6 +617,41 @@ async function samMachine(): Promise<Driver> {
 }
 
 /**
+ * The Commodore 64 at READY (`dev/plans/commodore/IDE_INTEGRATION.md` step 7f): CIA1's timer interrupt, the VIC-II's
+ * badlines, drive 8 idling on the serial bus. Inputs besides keys: RAM edits (journaled host writes), control port
+ * 2's joystick switches, and the paddles plugged in, turned and unplugged again (the POT lines' sync restarts).
+ */
+async function c64Machine(): Promise<Driver> {
+  const m = bootMachineToBasic(await createC64Machine());
+  // --- Through the machine's exports at each call: the rig replaces them with the journal's wrapper
+  const core = () => m.runtime!.exports;
+  return {
+    rig: new ReverseRig("c64", m),
+    executeFrame: () => m.executeMachineFrame(),
+    key: (key, down) => m.setKeyStatus(C64KeyCode[key], down),
+    input: (n) => {
+      switch (n & 3) {
+        case 0:
+          m.doWriteMemory(0xc000 + ((n >> 2) & 0xff), n >> 10);
+          return;
+        case 1:
+          core().c64SetJoystick(2, (n >> 2) & 0x1f);
+          return;
+        case 2:
+          core().c64SetPot(1, (n >> 2) & 0xff, (n >> 10) & 0x3f);
+          return;
+        default:
+          core().c64SetPotDevice(1, (n >> 2) & 1);
+          return;
+      }
+    },
+    setStepMode: (mode) => (m.executionContext.debugStepMode = mode),
+    saveState: () => m.saveMachineState(),
+    loadState: (parts) => m.loadMachineState(parts)
+  };
+}
+
+/**
  * The Timex TC2048 at the BASIC editor (the 48K's frame loop with the SCLD): inputs besides keys are
  * memory edits, the clock multiplier, and the screen-mode port $FF - standard, second screen, hi-colour,
  * hi-res and its ink colours.
@@ -655,6 +692,7 @@ const HT1080Z_KEYS = ["A", "P", "N1", "Enter", "Space", "Shift", "Break", "Clear
 const TVC_KEYS = ["A", "P", "N1", "Return", "Space", "Shift", "Esc", "Up"];
 const EP_KEYS = ["A", "P", "N1", "Enter", "Space", "LShift", "Esc", "Up"];
 const SAM_KEYS = ["A", "P", "N1", "Enter", "Space", "Shift", "Esc", "Up"];
+const C64_KEYS = ["A", "P", "N1", "Return", "Space", "LShift", "RunStop", "CrsrDown"];
 
 /** Two seeds per variant in CI; `KLIVE_REVERSE_SEEDS=1-40` runs more locally */
 const SEEDS = (() => {
@@ -688,7 +726,8 @@ const cores: [SpikeCoreId, MachineFactory, string[], string?][] = [
   ["ht1080z", ht1080zMachine, HT1080Z_KEYS],
   ["tvc", tvcMachine, TVC_KEYS],
   ["ep", epMachine, EP_KEYS],
-  ["sam", samMachine, SAM_KEYS]
+  ["sam", samMachine, SAM_KEYS],
+  ["c64", c64Machine, C64_KEYS]
 ];
 
 /** The cores whose layout stamp names frame-boundary scratch (T5): only they get the scratch proof */
