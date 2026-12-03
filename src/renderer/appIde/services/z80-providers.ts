@@ -297,7 +297,7 @@ function staticItemToCompletion(item: StaticCompletionItem): CompletionResult {
   return { label: item.label, kind, detail: item.detail, insertText, isSnippet };
 }
 
-function symToCompletion(sym: SymbolDefinitionInfo): CompletionResult {
+export function symToCompletion(sym: SymbolDefinitionInfo): CompletionResult {
   let kind: number;
   switch (sym.kind) {
     case "var":    kind = CIK.Variable;  break;

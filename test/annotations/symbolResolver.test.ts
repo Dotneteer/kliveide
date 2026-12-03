@@ -16,6 +16,8 @@ import { buildRoutineMap } from "@common/profile/routineMap";
 import { sp48ProfileLayout } from "@common/profile/layouts/sp48";
 import { profileOffsetOf } from "@common/profile/layouts/profileLayout";
 import { routineText } from "@renderer/appIde/SideBarPanels/CallStackPanel";
+import { machineLabelsOf } from "@renderer/appIde/annotations/machineLabels";
+import { MI_C64 } from "@common/machines/constants";
 
 /*
  * The shared resolver (`dev/patterns/annotations.md`, "The Shared Resolver"): one answer to "what
@@ -250,5 +252,34 @@ describe("the profiler's routine map", () => {
     expect(map.source).toBe("annotations");
     expect(map.routineAt(0x8105).name).toBe("Game");
     expect(map.routineAt(0x03b5 + 4).name).toBe("BEEPER");
+  });
+});
+
+describe("createAddressSymbols: the machine's interface names (step 7h)", () => {
+  const KERNAL = machineLabelsOf(MI_C64)!;
+
+  it("names the C64 KERNAL's jump table, rows and operands, below the build's names", () => {
+    const symbols = createAddressSymbols({ machineLabels: KERNAL });
+    expect(symbols.empty).toBe(false);
+    expect(symbols.labelAt(0xffd2, undefined)).toEqual({ name: "CHROUT", source: "machine", origin: "KERNAL" });
+    expect(symbols.operandResolver(undefined)?.({ operandValue: 0xffe4 } as never)).toBe("GETIN");
+    const withBuild = createAddressSymbols({
+      machineLabels: KERNAL,
+      buildLabels: [{ name: "MyPrint", address: 0xffd2 }]
+    });
+    expect(withBuild.allAt(0xffd2, undefined).map((hit) => [hit.name, hit.source])).toEqual([
+      ["MyPrint", "build"],
+      ["CHROUT", "machine"]
+    ]);
+    expect(withBuild.routineAt(0xffd4, undefined)).toEqual({ name: "MyPrint", offset: 2, source: "build" });
+    expect(symbols.routineAt(0xffd4, undefined)).toEqual({ name: "CHROUT", offset: 2, source: "machine" });
+  });
+
+  it("follows the ROM labels toggle, and only the C64 has the table", () => {
+    const off = createAddressSymbols({ machineLabels: KERNAL, romLabels: false });
+    expect(off.labelAt(0xffd2, undefined)).toBeUndefined();
+    expect(off.empty).toBe(true);
+    expect(machineLabelsOf("sp48")).toBeUndefined();
+    expect(KERNAL).toHaveLength(39);
   });
 });

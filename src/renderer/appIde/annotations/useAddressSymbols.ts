@@ -19,6 +19,7 @@ import {
 } from "./symbolResolver";
 import type { RoutineLabel } from "@common/profile/routineMap";
 import { machineConfigOf, useMachineBankSpace } from "./useMachineBankSpace";
+import { machineLabelsOf } from "./machineLabels";
 
 /*
  * The shared resolver (`symbolResolver.ts`) as the views get it: rebuilt when one of its inputs
@@ -61,9 +62,10 @@ export function useAddressSymbols(
         annotationOrigin: fileNameOf(set?.path),
         romLayersOf,
         romLabels: options.romLabels ?? true,
+        machineLabels: machineLabelsOf(machineId),
         sysVarResolver: options.sysVarResolver
       }),
-    [bankSpace, buildLabels, annotations, set?.path, romLayersOf, options.romLabels, options.sysVarResolver]
+    [bankSpace, buildLabels, annotations, set?.path, romLayersOf, options.romLabels, options.sysVarResolver, machineId]
   );
   return { symbols, bankSpace, annotations };
 }
@@ -91,6 +93,7 @@ export function addressSymbolsForState(
     annotationOrigin: fileNameOf(set?.path),
     romLayersOf: getRomLayersOf(),
     romLabels: options.romLabels ?? true,
+    machineLabels: machineLabelsOf(machineId),
     sysVarResolver: options.sysVarResolver
   });
   return { symbols, bankSpace };

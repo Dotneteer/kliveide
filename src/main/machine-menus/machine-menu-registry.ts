@@ -78,7 +78,9 @@ export const machineMenuRegistry: Record<string, MachineMenuInfo> = {
     // --- The control ports and the palette stage's PAL delay line (`c64-menus.ts`), drive 8's disk
     // --- (`c64-disk-menus.ts`); tape and cartridges come with Phase 7
     devices: { input: combine(c64InputMenuRenderer, mouseMenuRenderer), disks: c64DiskMenuRenderer },
-    hardwareItems: c64HardwareRenderer
+    hardwareItems: c64HardwareRenderer,
+    // --- The BASIC Listing view lists BASIC V2 programs (`c64BasicListing.ts`, step 7h)
+    viewItems: spectrumIdeRenderer
   },
   [MI_SAM_COUPE]: {
     // --- The tape, the internal drives and their disks, the mouse and the ROM version (`sam-menus.ts`)

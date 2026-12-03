@@ -17,6 +17,7 @@ import { customLanguagesRegistry } from "@renderer/registry";
 import { loadCustomTokenColors } from "@renderer/appIde/project/customTokenLoader";
 import { languageIntelSingleton } from "@renderer/appIde/services/LanguageIntelService";
 import { registerZ80Providers } from "@renderer/appIde/services/z80-providers";
+import { registerM6502Providers } from "@renderer/appIde/services/m6502-providers";
 import { basicIntelSingleton } from "@renderer/appIde/services/BasicIntelService";
 import { registerBasicProviders } from "@renderer/appIde/services/basic-providers";
 import {
@@ -71,6 +72,9 @@ export async function initializeMonaco(): Promise<void> {
     getMonacoProjectFolder,
     navigateMonacoToFile
   );
+
+  // --- Klive 6502 assembly (`.k6502.asm`): completion (`dev/plans/commodore/IDE_INTEGRATION.md` step 7h)
+  registerM6502Providers(monaco, () => languageIntelSingleton);
 
   // --- Klive BASIC (`.zxbas`): `dev/plans/BASIC_EDITOR_INTELLIGENCE_PLAN.md`
   registerBasicProviders(monaco, {

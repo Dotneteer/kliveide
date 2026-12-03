@@ -21,6 +21,15 @@ export const C64_PARTITION_KERNAL = 2;
 export const C64_PARTITION_CHAR = 3;
 export const C64_PARTITION_COLOR = 4;
 
+/** The partitions' labels: what the chooser, the bank column and `parsePartitionLabel` use; hardware names, never translated */
+export const C64_PARTITION_LABELS: Readonly<Record<number, string>> = {
+  [C64_PARTITION_RAM]: "RAM",
+  [C64_PARTITION_BASIC]: "BASIC",
+  [C64_PARTITION_KERNAL]: "KERNAL",
+  [C64_PARTITION_CHAR]: "CHAR",
+  [C64_PARTITION_COLOR]: "COLOR"
+};
+
 /** Each partition's size and whether it is ROM */
 export const C64_PARTITIONS: Record<number, { size: number; rom: boolean }> = {
   [C64_PARTITION_RAM]: { size: 0x10000, rom: false },

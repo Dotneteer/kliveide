@@ -1194,5 +1194,514 @@
       "line": "A line number",
       "message": "The assembler's message"
     }
+  },
+  "compiler.m6502.mnemonic.adc": "Add with carry to A",
+  "@compiler.m6502.mnemonic.adc": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"adc\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.and": "Logical AND with A",
+  "@compiler.m6502.mnemonic.and": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"and\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.asl": "Arithmetic shift left",
+  "@compiler.m6502.mnemonic.asl": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"asl\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.bcc": "Branch if carry clear",
+  "@compiler.m6502.mnemonic.bcc": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"bcc\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.bcs": "Branch if carry set",
+  "@compiler.m6502.mnemonic.bcs": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"bcs\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.beq": "Branch if equal (zero set)",
+  "@compiler.m6502.mnemonic.beq": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"beq\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.bit": "Test bits of memory against A",
+  "@compiler.m6502.mnemonic.bit": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"bit\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.bmi": "Branch if minus (negative set)",
+  "@compiler.m6502.mnemonic.bmi": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"bmi\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.bne": "Branch if not equal (zero clear)",
+  "@compiler.m6502.mnemonic.bne": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"bne\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.bpl": "Branch if plus (negative clear)",
+  "@compiler.m6502.mnemonic.bpl": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"bpl\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.brk": "Break: software interrupt",
+  "@compiler.m6502.mnemonic.brk": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"brk\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.bvc": "Branch if overflow clear",
+  "@compiler.m6502.mnemonic.bvc": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"bvc\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.bvs": "Branch if overflow set",
+  "@compiler.m6502.mnemonic.bvs": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"bvs\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.clc": "Clear carry",
+  "@compiler.m6502.mnemonic.clc": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"clc\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.cld": "Clear decimal mode",
+  "@compiler.m6502.mnemonic.cld": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"cld\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.cli": "Clear interrupt disable (allow IRQs)",
+  "@compiler.m6502.mnemonic.cli": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"cli\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.clv": "Clear overflow",
+  "@compiler.m6502.mnemonic.clv": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"clv\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.cmp": "Compare with A",
+  "@compiler.m6502.mnemonic.cmp": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"cmp\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.cpx": "Compare with X",
+  "@compiler.m6502.mnemonic.cpx": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"cpx\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.cpy": "Compare with Y",
+  "@compiler.m6502.mnemonic.cpy": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"cpy\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.dec": "Decrement memory",
+  "@compiler.m6502.mnemonic.dec": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"dec\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.dex": "Decrement X",
+  "@compiler.m6502.mnemonic.dex": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"dex\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.dey": "Decrement Y",
+  "@compiler.m6502.mnemonic.dey": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"dey\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.eor": "Exclusive OR with A",
+  "@compiler.m6502.mnemonic.eor": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"eor\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.inc": "Increment memory",
+  "@compiler.m6502.mnemonic.inc": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"inc\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.inx": "Increment X",
+  "@compiler.m6502.mnemonic.inx": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"inx\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.iny": "Increment Y",
+  "@compiler.m6502.mnemonic.iny": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"iny\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.jmp": "Jump",
+  "@compiler.m6502.mnemonic.jmp": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"jmp\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.jsr": "Jump to subroutine",
+  "@compiler.m6502.mnemonic.jsr": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"jsr\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.lda": "Load A",
+  "@compiler.m6502.mnemonic.lda": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"lda\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.ldx": "Load X",
+  "@compiler.m6502.mnemonic.ldx": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"ldx\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.ldy": "Load Y",
+  "@compiler.m6502.mnemonic.ldy": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"ldy\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.lsr": "Logical shift right",
+  "@compiler.m6502.mnemonic.lsr": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"lsr\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.nop": "No operation",
+  "@compiler.m6502.mnemonic.nop": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"nop\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.ora": "Logical OR with A",
+  "@compiler.m6502.mnemonic.ora": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"ora\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.pha": "Push A",
+  "@compiler.m6502.mnemonic.pha": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"pha\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.php": "Push the processor status",
+  "@compiler.m6502.mnemonic.php": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"php\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.pla": "Pull A",
+  "@compiler.m6502.mnemonic.pla": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"pla\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.plp": "Pull the processor status",
+  "@compiler.m6502.mnemonic.plp": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"plp\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.rol": "Rotate left through carry",
+  "@compiler.m6502.mnemonic.rol": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"rol\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.ror": "Rotate right through carry",
+  "@compiler.m6502.mnemonic.ror": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"ror\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.rti": "Return from interrupt",
+  "@compiler.m6502.mnemonic.rti": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"rti\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.rts": "Return from subroutine",
+  "@compiler.m6502.mnemonic.rts": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"rts\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.sbc": "Subtract with borrow from A",
+  "@compiler.m6502.mnemonic.sbc": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"sbc\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.sec": "Set carry",
+  "@compiler.m6502.mnemonic.sec": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"sec\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.sed": "Set decimal mode",
+  "@compiler.m6502.mnemonic.sed": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"sed\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.sei": "Set interrupt disable (block IRQs)",
+  "@compiler.m6502.mnemonic.sei": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"sei\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.sta": "Store A",
+  "@compiler.m6502.mnemonic.sta": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"sta\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.stx": "Store X",
+  "@compiler.m6502.mnemonic.stx": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"stx\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.sty": "Store Y",
+  "@compiler.m6502.mnemonic.sty": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"sty\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.tax": "Transfer A to X",
+  "@compiler.m6502.mnemonic.tax": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"tax\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.tay": "Transfer A to Y",
+  "@compiler.m6502.mnemonic.tay": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"tay\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.tsx": "Transfer the stack pointer to X",
+  "@compiler.m6502.mnemonic.tsx": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"tsx\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.txa": "Transfer X to A",
+  "@compiler.m6502.mnemonic.txa": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"txa\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.txs": "Transfer X to the stack pointer",
+  "@compiler.m6502.mnemonic.txs": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"txs\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.tya": "Transfer Y to A",
+  "@compiler.m6502.mnemonic.tya": {
+    "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"tya\" in the completion list. A, X and Y are the processor's registers; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.mnemonic.undocumented": "Undocumented instruction",
+  "@compiler.m6502.mnemonic.undocumented": {
+    "context": "Code editor, Klive 6502 assembly: the description beside a mnemonic in the completion list that only the 6502's undocumented (illegal) opcodes have.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.cint": "Initialise the screen editor and the VIC-II",
+  "@compiler.m6502.kernal.cint": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine CINT does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.ioinit": "Initialise the I/O devices",
+  "@compiler.m6502.kernal.ioinit": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine IOINIT does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.ramtas": "Test the RAM and set the memory pointers",
+  "@compiler.m6502.kernal.ramtas": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine RAMTAS does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.restor": "Restore the default I/O vectors",
+  "@compiler.m6502.kernal.restor": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine RESTOR does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.vector": "Read or set the I/O vectors",
+  "@compiler.m6502.kernal.vector": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine VECTOR does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.setmsg": "Turn the KERNAL's messages on or off",
+  "@compiler.m6502.kernal.setmsg": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine SETMSG does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.second": "Send a secondary address after LISTEN",
+  "@compiler.m6502.kernal.second": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine SECOND does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.tksa": "Send a secondary address after TALK",
+  "@compiler.m6502.kernal.tksa": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine TKSA does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.memtop": "Read or set the top of RAM",
+  "@compiler.m6502.kernal.memtop": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine MEMTOP does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.membot": "Read or set the bottom of RAM",
+  "@compiler.m6502.kernal.membot": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine MEMBOT does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.scnkey": "Scan the keyboard",
+  "@compiler.m6502.kernal.scnkey": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine SCNKEY does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.settmo": "Set the IEEE-488 cartridge's timeout",
+  "@compiler.m6502.kernal.settmo": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine SETTMO does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.acptr": "Read a byte from the serial bus",
+  "@compiler.m6502.kernal.acptr": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine ACPTR does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.ciout": "Send a byte to the serial bus",
+  "@compiler.m6502.kernal.ciout": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine CIOUT does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.untlk": "Tell the serial bus devices to stop talking",
+  "@compiler.m6502.kernal.untlk": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine UNTLK does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.unlsn": "Tell the serial bus devices to stop listening",
+  "@compiler.m6502.kernal.unlsn": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine UNLSN does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.listen": "Tell a serial bus device to listen",
+  "@compiler.m6502.kernal.listen": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine LISTEN does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.talk": "Tell a serial bus device to talk",
+  "@compiler.m6502.kernal.talk": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine TALK does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.readst": "Read the I/O status word",
+  "@compiler.m6502.kernal.readst": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine READST does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.setlfs": "Set the logical file number, device and secondary address",
+  "@compiler.m6502.kernal.setlfs": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine SETLFS does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.setnam": "Set the file name",
+  "@compiler.m6502.kernal.setnam": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine SETNAM does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.open": "Open a logical file",
+  "@compiler.m6502.kernal.open": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine OPEN does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.close": "Close a logical file",
+  "@compiler.m6502.kernal.close": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine CLOSE does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.chkin": "Take input from a logical file",
+  "@compiler.m6502.kernal.chkin": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine CHKIN does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.chkout": "Send output to a logical file",
+  "@compiler.m6502.kernal.chkout": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine CHKOUT does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.clrchn": "Restore the default input and output",
+  "@compiler.m6502.kernal.clrchn": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine CLRCHN does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.chrin": "Read a character from the input channel",
+  "@compiler.m6502.kernal.chrin": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine CHRIN does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.chrout": "Write a character to the output channel",
+  "@compiler.m6502.kernal.chrout": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine CHROUT does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.load": "Load or verify memory from a device",
+  "@compiler.m6502.kernal.load": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine LOAD does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.save": "Save memory to a device",
+  "@compiler.m6502.kernal.save": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine SAVE does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.settim": "Set the jiffy clock",
+  "@compiler.m6502.kernal.settim": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine SETTIM does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.rdtim": "Read the jiffy clock",
+  "@compiler.m6502.kernal.rdtim": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine RDTIM does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.stop": "Check the RUN/STOP key",
+  "@compiler.m6502.kernal.stop": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine STOP does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.getin": "Get a character (the keyboard buffer when input is the keyboard)",
+  "@compiler.m6502.kernal.getin": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine GETIN does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.clall": "Close all files",
+  "@compiler.m6502.kernal.clall": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine CLALL does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.udtim": "Advance the jiffy clock",
+  "@compiler.m6502.kernal.udtim": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine UDTIM does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.screen": "Return the screen's columns and rows",
+  "@compiler.m6502.kernal.screen": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine SCREEN does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.plot": "Read or set the cursor position",
+  "@compiler.m6502.kernal.plot": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine PLOT does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.kernal.iobase": "Return the I/O chips' base address",
+  "@compiler.m6502.kernal.iobase": {
+    "context": "Code editor, Klive 6502 assembly: what the Commodore 64 KERNAL (operating system ROM) routine IOBASE does, shown in the completion list beside its name. KERNAL, RUN/STOP, LISTEN, TALK and IEEE-488 are names; keep them.",
+    "maxChars": 70
+  },
+  "compiler.m6502.completion.kernal": "KERNAL {address}: {description}",
+  "@compiler.m6502.completion.kernal": {
+    "context": "Code editor, Klive 6502 assembly: the detail of a Commodore 64 KERNAL routine in the completion list. Choosing it inserts the routine's address.",
+    "placeholders": {
+      "address": "The routine's jump-table address, like $FFD2",
+      "description": "What the routine does (a compiler.m6502.kernal.* message)"
+    },
+    "maxChars": 90
+  },
+  "compiler.m6502.completion.pragma": "Assembler pragma",
+  "@compiler.m6502.completion.pragma": {
+    "context": "Code editor, Klive 6502 assembly: the detail beside a pragma (like .org or .byte) in the completion list.",
+    "maxChars": 40
+  },
+  "compiler.m6502.completion.directive": "Preprocessor directive",
+  "@compiler.m6502.completion.directive": {
+    "context": "Code editor, Klive 6502 assembly: the detail beside a directive (like #if or #include) in the completion list.",
+    "maxChars": 40
+  },
+  "compiler.m6502.completion.statement": "Assembler statement",
+  "@compiler.m6502.completion.statement": {
+    "context": "Code editor, Klive 6502 assembly: the detail beside a statement (like .loop or .if) in the completion list.",
+    "maxChars": 40
+  },
+  "compiler.m6502.completion.function": "Assembler function",
+  "@compiler.m6502.completion.function": {
+    "context": "Code editor, Klive 6502 assembly: the detail beside a built-in function of expressions in the completion list.",
+    "maxChars": 40
   }
 }

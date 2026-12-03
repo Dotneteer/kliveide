@@ -1407,5 +1407,30 @@
   "@emu.c64.reverse.inexactStop": {
     "context": "Output pane and status bar, Commodore 64 with advanced debugging: a breakpoint of the disk drive's own processor (drive 8) stopped the emulated machine while the C64's processor was in the middle of an instruction. The reverse-debugging timeline (step back, reverse continue) can only return to points between the C64's instructions, so it ends here.",
     "maxChars": 160
+  },
+  "emu.c64.partition.ram": "64K RAM",
+  "@emu.c64.partition.ram": {
+    "context": "Memory view, Commodore 64: long name of a memory partition shown in the partition chooser's tooltip and the inspector. The computer's 64 kilobytes of RAM, as a whole, whatever the ROMs and I/O cover.",
+    "maxChars": 40
+  },
+  "emu.c64.partition.basic": "BASIC ROM ($A000-$BFFF)",
+  "@emu.c64.partition.basic": {
+    "context": "Memory view, Commodore 64: long name of a memory partition. The 8K ROM holding the BASIC V2 interpreter; the address range is where it appears when paged in. Keep BASIC, ROM and the addresses as they are.",
+    "maxChars": 40
+  },
+  "emu.c64.partition.kernal": "KERNAL ROM ($E000-$FFFF)",
+  "@emu.c64.partition.kernal": {
+    "context": "Memory view, Commodore 64: long name of a memory partition. The 8K ROM holding the operating system, which Commodore spelled KERNAL; keep that spelling and the addresses.",
+    "maxChars": 40
+  },
+  "emu.c64.partition.char": "Character ROM ($D000-$DFFF)",
+  "@emu.c64.partition.char": {
+    "context": "Memory view, Commodore 64: long name of a memory partition. The 4K ROM holding the bitmaps of the screen's characters; the CPU sees it at $D000 when the I/O area is switched out.",
+    "maxChars": 40
+  },
+  "emu.c64.partition.color": "Colour RAM ($D800-$DBFF)",
+  "@emu.c64.partition.color": {
+    "context": "Memory view, Commodore 64: long name of a memory partition. The 1K of 4-bit memory holding each screen character's colour, in the I/O area.",
+    "maxChars": 40
   }
 }

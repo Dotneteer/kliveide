@@ -14,7 +14,9 @@
  * state file saved while drive 8 loads a directory is loaded after the machine has moved on:
  * the directory still arrives, and the disk's file is untouched (step 7e). The 6502 CPU panel's selector makes
  * drive 8 the debug target; a drive8: breakpoint stops it, Step Into steps it, and the Disassembly and Memory
- * views show its address space (step 7g). Exits 1 on failure.
+ * views show its address space (step 7g). The Memory view offers the C64's partitions (the BASIC ROM's bytes read
+ * through PETSCII), `dis` names KERNAL calls (`jsr CHROUT`), the BASIC Listing view lists a typed program, and
+ * the 6502 editor completes KERNAL names (step 7h). Exits 1 on failure.
  *
  *   npx electron-vite build --config build/electron.vite.config.ts   # out/ must be current
  *   node dev/scripts/c64-ide-check.cjs [<a.d64>]                         # any D64 with a directory
@@ -283,6 +285,48 @@ const line = (n) => PROGRAM[n - 1];
     await cmd("em-debug", 1500);
     check(!/Paused/i.test(await emuText()), "with the computer as the target again, the machine runs on");
 
+    // --- 4c. Memory and labels (step 7h): the partition chips, the BASIC ROM's own bytes in PETSCII, the KERNAL's
+    // --- jump-table names in `dis`, the BASIC Listing view, and code completion in the 6502 editor
+    const bodyText = async () => (await ide.evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
+    /** Clicks a button outside the sidebar whose whole text is `text` (a partition chip) */
+    const docButton = async (text) => {
+      const clicked = await ide.evaluate((wanted) => {
+        const button = [...document.querySelectorAll("button")].find(
+          (b) => b.innerText.trim() === wanted && !b.closest('[class*="_sideBarPanel_"]') && b.offsetParent !== null
+        );
+        button?.click();
+        return !!button;
+      }, text);
+      if (!clicked) throw new Error(`no button "${text}"`);
+    };
+    await cmd("show-memory", 2000);
+    await docCpuButton("Computer");
+    await sleep(800);
+    await docButton("BASIC");
+    await sleep(1500);
+    // --- $A004 holds "CBMBASIC": the Chars column reads it through PETSCII
+    const memoryText = await bodyText();
+    check(["RAM", "KERNAL", "CHAR", "COLOR"].every((chip) => memoryText.includes(chip)), "the Memory view offers the C64's partitions");
+    check(/CBMBASIC/.test(memoryText.replace(/\s+/g, "")), "the BASIC ROM partition shows its own bytes, \"CBMBASIC\" in the Chars column");
+    await shotIde("basic-rom-partition");
+    // --- `jsr $FFD2` at $C000 lists as `jsr CHROUT`, and the jump table's own row is labelled
+    await cmd("em-pause", 1200);
+    for (const [i, b] of [0x20, 0xd2, 0xff].entries()) await cmd(`setmem $${(0xc000 + i).toString(16)} ${b}`, 60);
+    await cmd("dis $c000 $c002", 1500);
+    check(/jsr\s+CHROUT/i.test(await bodyText()), "`dis` names the KERNAL call: jsr CHROUT");
+    await cmd("dis $ffd2 $ffd4", 1500);
+    check(/CHROUT:?\s/.test(await bodyText()), "`dis` labels the jump table's CHROUT row");
+    await shotIde("kernal-names");
+    // --- A two-line program, listed by the BASIC Listing view as LIST would
+    await cmd("em-debug", 1000);
+    await typeC64('10 PRINT"HI";\n20 GOTO 10\n');
+    await sleep(1000);
+    await menu(klive, "show_basic");
+    await sleep(2500);
+    const listing = await bodyText();
+    check(/10 PRINT"HI";/.test(listing) && /20 GOTO 10/.test(listing), "the BASIC Listing view lists the typed program");
+    await shotIde("basic-listing");
+
     // --- 5. A state file with drive 8 busy (step 7e): saved mid-LOAD, loaded after the machine moved on; the
     // --- directory still arrives, and the disk's own file is not touched (the state's disk is detached, D11)
     const disk = path.join(work, "disk.d64");
@@ -310,6 +354,20 @@ const line = (n) => PROGRAM[n - 1];
     await shotEmu("state-loaded-directory");
     check(!/Paused/i.test(await emuText()), "the loaded state runs on");
     check(Buffer.compare(diskBytes, fs.readFileSync(disk)) === 0, "the disk's file is not changed by the save or the load");
+
+    // --- 6. Completion (step 7h): "CHRO" offers CHROUT with its address; the editor is read-only while the machine runs
+    await cmd("em-stop", 2000);
+    await cmd("nav code/code.k6502.asm", 2000);
+    await ide.locator(".monaco-editor .view-line").nth(9).click();
+    await ide.keyboard.press("End");
+    await ide.keyboard.press("Enter");
+    await ide.keyboard.type("    jsr CHRO");
+    await ide.keyboard.press("Control+Space");
+    await sleep(1500);
+    const suggest = await ide.evaluate(() => document.querySelector(".suggest-widget")?.innerText ?? "");
+    check(/CHROUT/.test(suggest) && /\$FFD2/.test(suggest), `the 6502 editor completes CHROUT with its address (${JSON.stringify(suggest.slice(0, 80))})`);
+    await shotIde("completion");
+    await ide.keyboard.press("Escape");
   } catch (err) {
     failures.push(String(err));
     console.log(`FAIL ${err}`);

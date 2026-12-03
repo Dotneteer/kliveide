@@ -9,6 +9,19 @@ import type { MessengerBase } from "@common/messaging/MessengerBase";
 
 import { cbmRomPath } from "@common/commodore/cbmRoms";
 import {
+  C64_MAP_IO,
+  C64_MAP_OPEN,
+  C64_MAP_RAM,
+  C64_PARTITIONS,
+  C64_PARTITION_BASIC,
+  C64_PARTITION_CHAR,
+  C64_PARTITION_COLOR,
+  C64_PARTITION_KERNAL,
+  C64_PARTITION_LABELS,
+  C64_PARTITION_RAM
+} from "@common/commodore/c64Partitions";
+import type { PartitionInfoSet, PartitionKind } from "@common/annotations/partitionInfo";
+import {
   MC_C64_PAL_BLEND,
   MC_C64_PORT1_DEVICE,
   MC_C64_PORT2_DEVICE,
@@ -414,7 +427,10 @@ export class C64WasmV2Machine
     return {
       cpuKind: "m6502",
       variant: core.c64GetCpuKind(1),
-      pc: core.c64GetCpuPc(1),
+      // --- A pause ends on the C64's boundary, usually inside one of the drive's instructions with its PC past the
+      // --- operands: the panel shows that instruction's address, a real one to set a breakpoint at (step 7h, found
+      // --- in the app); the next run finishes the instruction first (`enter`)
+      pc: core.c64GetCpuAtFetch(1) || core.c64GetCpuJammed(1) ? core.c64GetCpuPc(1) : core.c64GetCpuOpStart(1),
       a: core.c64GetCpuA(1),
       x: core.c64GetCpuX(1),
       y: core.c64GetCpuY(1),
@@ -1219,9 +1235,36 @@ export class C64WasmV2Machine
     return flat;
   }
 
-  /** One partition: the RAM (Phase 7 adds the ROMs as partitions of their own) */
-  getMemoryPartition(_index: number): Uint8Array {
-    return this.runtime ? this.runtime.ram : new Uint8Array(0x10000);
+  // ------------------------------------------------------------------------------------------------
+  // Partitions (step 7h, `@common/commodore/c64Partitions.ts`): the 64K of RAM, the BASIC, KERNAL and
+  // character ROMs and the colour RAM, each viewable whole. The PLA maps 4K pages, not the IDE's 8K slots,
+  // so no slot names a partition (`getCurrentPartitions` is empty, D-7.9): the 64K view shows what the CPU
+  // reads, and a partition's own view shows the chip.
+
+  /** One partition's bytes, straight from the core (a write through this view reaches the chip) */
+  getMemoryPartition(index: number): Uint8Array {
+    const runtime = this.runtime;
+    if (!runtime) return new Uint8Array(C64_PARTITIONS[index]?.size ?? 0x10000);
+    switch (index) {
+      case C64_PARTITION_BASIC:
+        return runtime.basic;
+      case C64_PARTITION_KERNAL:
+        return runtime.kernal;
+      case C64_PARTITION_CHAR:
+        return runtime.chargen;
+      case C64_PARTITION_COLOR:
+        return runtime.colorRam;
+      default:
+        return runtime.ram;
+    }
+  }
+
+  /** The Memory view writes the RAM and the colour RAM (only its low nybble exists); the ROMs are read-only */
+  writeMemoryPartition(index: number, offset: number, value: number): void {
+    const runtime = this.runtime;
+    if (!runtime) return;
+    if (index === C64_PARTITION_RAM) writeCoreBytes(runtime, runtime.ram, [value & 0xff], offset & 0xffff);
+    else if (index === C64_PARTITION_COLOR) writeCoreBytes(runtime, runtime.colorRam, [value & 0x0f], offset & 0x3ff);
   }
 
   getCurrentPartitions(): number[] {
@@ -1240,20 +1283,58 @@ export class C64WasmV2Machine
     return [];
   }
 
+  /** The 64K as eight 8K slots: a slot is ROM when the PLA maps a ROM into either of its 4K pages */
   getRomFlags(): boolean[] {
-    return [];
+    const core = this.core;
+    return [0, 1, 2, 3, 4, 5, 6, 7].map((slot) => {
+      if (!core) return slot === 5 || slot === 7;
+      return [slot * 2, slot * 2 + 1].some((page) => {
+        const kind = core.c64GetReadMap(page);
+        return kind !== C64_MAP_RAM && kind !== C64_MAP_IO && kind !== C64_MAP_OPEN;
+      });
+    });
   }
 
   get isOsInitialized(): boolean {
     return true;
   }
 
-  parsePartitionLabel(_label: string): number | undefined {
+  parsePartitionLabel(label: string): number | undefined {
+    const wanted = label.trim().toUpperCase();
+    for (const [key, value] of Object.entries(this.getPartitionLabels())) {
+      if (value === wanted) return Number(key);
+    }
     return undefined;
   }
 
   getPartitionLabels(): Record<number, string> {
-    return {};
+    return { ...C64_PARTITION_LABELS };
+  }
+
+  getPartitionDescriptions(): Record<number, string> {
+    return {
+      [C64_PARTITION_RAM]: t("emu.c64.partition.ram"),
+      [C64_PARTITION_BASIC]: t("emu.c64.partition.basic"),
+      [C64_PARTITION_KERNAL]: t("emu.c64.partition.kernal"),
+      [C64_PARTITION_CHAR]: t("emu.c64.partition.char"),
+      [C64_PARTITION_COLOR]: t("emu.c64.partition.color")
+    };
+  }
+
+  /** The partitions as the shared frame shows them: their real sizes and kinds, in one run of chips */
+  getPartitionInfo(): PartitionInfoSet {
+    const labels = this.getPartitionLabels();
+    const descriptions = this.getPartitionDescriptions();
+    const partitions = Object.keys(C64_PARTITIONS)
+      .map(Number)
+      .map((id) => ({
+        id,
+        name: labels[id],
+        description: descriptions[id],
+        kind: (C64_PARTITIONS[id].rom ? "rom" : "ram") as PartitionKind,
+        size: C64_PARTITIONS[id].size
+      }));
+    return { partitions, layout: [{ key: "c64", shape: "chips", ids: partitions.map((p) => p.id) }] };
   }
 
   getDisassemblySections(_options: Record<string, any>): IMemorySection[] {

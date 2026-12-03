@@ -30,12 +30,14 @@ import { romLayerApplies, romLayerBank, type RomLayer, type RomLayersOf } from "
  *    program's row labels it never had, Q8);
  * 2. **annotation** — the active annotation set, through the machine's bank space;
  * 3. **rom** — the paged ROM page's sidecars: the user's layer, then the shipped one (§5.3);
- * 4. **sysvar** — the machine's system variables, for *data* operands only, as before.
+ * 4. **machine** — the names the machine's documented ROM interface gives fixed addresses (the C64
+ *    KERNAL's jump table, `machineLabels.ts`), shown with the ROM names (the **ROM labels** toggle);
+ * 5. **sysvar** — the machine's system variables, for *data* operands only, as before.
  *
  * A row shows one name; the others are kept for the tooltip (`allAt`), never dropped (T9).
  */
 
-export type SymbolSource = "build" | "annotation" | "rom" | "sysvar";
+export type SymbolSource = "build" | "annotation" | "rom" | "machine" | "sysvar";
 
 export type SymbolHit = {
   name: string;
@@ -49,6 +51,14 @@ export type SymbolHit = {
 /** A build label, in the space its compilation placed it. */
 export type BuildLabel = { name: string; address: number; partition?: number };
 
+/** A name the machine's ROM interface gives a CPU address (`machineLabels.ts`). */
+export type MachineLabel = {
+  name: string;
+  address: number;
+  /** What the tooltip says the name is from: the ROM's own name ("KERNAL"), never translated */
+  origin: string;
+};
+
 export type AddressSymbolsInput = {
   bankSpace?: BankSpace;
   /** The last compilation's labels (`compilationLabels`). */
@@ -61,6 +71,8 @@ export type AddressSymbolsInput = {
   romLayersOf?: RomLayersOf;
   /** Whether ROM names are shown (the Disassembly view's **ROM labels** toggle, §5.5). */
   romLabels?: boolean;
+  /** The machine's interface names (the C64 KERNAL's jump table), shown when `romLabels` is on. */
+  machineLabels?: readonly MachineLabel[];
   /** System variable names for data operands. */
   sysVarResolver?: DisassemblyOperandLabelResolver;
 };
@@ -121,6 +133,13 @@ export function createAddressSymbols(input: AddressSymbolsInput): AddressSymbols
     let list = globalByAddress.get(label.value);
     if (!list) globalByAddress.set(label.value, (list = []));
     list.push(label);
+  }
+
+  // --- The machine's interface names, by address
+  const machineByAddress = new Map<number, MachineLabel[]>();
+  for (const label of romLabels ? (input.machineLabels ?? []) : []) {
+    const address = label.address & 0xffff;
+    machineByAddress.set(address, [...(machineByAddress.get(address) ?? []), label]);
   }
 
   const romSiteCache = new Map<number, AnnotatedSite | null>();
@@ -193,9 +212,12 @@ export function createAddressSymbols(input: AddressSymbolsInput): AddressSymbols
     return hits;
   };
 
+  const machineHits = (address: number): SymbolHit[] =>
+    (machineByAddress.get(address) ?? []).map(({ name, origin }) => ({ name, source: "machine" as const, origin }));
+
   const allAt = (address: number, slots: SlotPaging): SymbolHit[] => {
     const a = address & 0xffff;
-    return [...buildHits(a, slots), ...annotationHits(a, slots), ...romHits(a, slots)];
+    return [...buildHits(a, slots), ...annotationHits(a, slots), ...romHits(a, slots), ...machineHits(a)];
   };
 
   const labelAt = (address: number, slots: SlotPaging): SymbolHit | undefined =>
@@ -248,6 +270,9 @@ export function createAddressSymbols(input: AddressSymbolsInput): AddressSymbols
       });
     }
 
+    // --- 4. The machine's interface names
+    for (const [at, labels] of machineByAddress) offer(labels[0].name, at, "machine", 100);
+
     const found = best as { name: string; at: number; source: SymbolSource } | undefined;
     return found ? { name: found.name, offset: a - found.at, source: found.source } : undefined;
   };
@@ -288,7 +313,8 @@ export function createAddressSymbols(input: AddressSymbolsInput): AddressSymbols
   const empty =
     !input.buildLabels?.length &&
     !annotations &&
-    !(romLabels && input.romLayersOf);
+    !(romLabels && input.romLayersOf) &&
+    machineByAddress.size === 0;
 
   return { labelAt, allAt, routineAt, operandResolver, annotatedSiteAt, empty };
 }

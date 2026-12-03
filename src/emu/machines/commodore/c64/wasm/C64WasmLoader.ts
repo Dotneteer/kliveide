@@ -109,6 +109,7 @@ export const c64WasmRequiredExports = [
   "c64GetCpuNmiLine",
   "c64GetCpuPortDdr",
   "c64GetCpuPortData",
+  "c64GetReadMap",
   "c64GetStepOutAddress",
   "c64GetInterruptDepth",
   "c64GetCallDepth",

@@ -44,7 +44,7 @@ import {
   MI_C64
 } from "./constants";
 import { MEDIA_DISK_A, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_MICRODRIVE_1, MEDIA_MICRODRIVE_2, MEDIA_TAPE } from "@common/structs/project-const";
-import { Ht1080zChars, type Ht1080zCharSetId, ht1080zCharsFor, TvcChars, EpChars, SamChars, Zx80Chars, Zx81Chars, ZxNextChars, ZxSpectrumChars } from "./char-codes";
+import { Ht1080zChars, type Ht1080zCharSetId, ht1080zCharsFor, TvcChars, EpChars, PetsciiChars, SamChars, Zx80Chars, Zx81Chars, ZxNextChars, ZxSpectrumChars } from "./char-codes";
 import { DisassemblyOptions, MemorySection } from "@renderer/appIde/disassemblers/common-types";
 import { Z80Disassembler } from "@renderer/appIde/disassemblers/z80-disassembler/z80-disassembler";
 import { ZxSpectrum48CustomDisassembler } from "@renderer/appIde/disassemblers/z80-disassembler/zx-spectrum-48-disassembler";
@@ -854,8 +854,8 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
     machineId: MI_C64,
     displayName: "Commodore 64",
     experimental: true,
-    // --- Plain ASCII (`char-codes.ts`) until the PETSCII set comes with Phase 7
-    charSet: SamChars,
+    // --- PETSCII, upper-case/graphics mode (`char-codes.ts`, step 7h)
+    charSet: PetsciiChars,
     features: {
       // --- Run, Debug and Inject (COMMODORE_PLAN.md Phase 7b, `@common/commodore/codePlacement.ts`)
       [MF_INJECT_SUPPORT]: true,

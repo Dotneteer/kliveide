@@ -1372,6 +1372,17 @@ greyed or applied to the wrong address space; the memory view is read-only and s
 read-only line. Its gutter commands name the CPU (`drive8:$EBFF`), and entries that act on the computer's
 addresses (Run to Here, Show as Graphics) are left out of its row menu, not disabled.
 
+## A Chars Column Shows Only The Machine's Own Glyphs
+
+A memory view's Chars column (and a BASIC listing) reads bytes through the machine's own character set
+(`MachineInfo.charSet`), never ASCII by default: the C64's is PETSCII, so `$5C` is £ and `$5E` ↑. A
+character that has no faithful Unicode counterpart (PETSCII's block and line graphics) is **"." with the
+translated "graphics character" tooltip**, as the Spectrum's block graphics are, not a look-alike from
+the box-drawing or legacy-computing ranges: a wrong look-alike reads as fact, and the monospace font may
+not have it. A control code is a `$NN` cell in a listing when codes are shown, and nothing otherwise.
+A partition whose size is not 8K or 16K (the C64's 4K character ROM, 1K colour RAM) is still one chip,
+with its real size in the strip's caption; it is never padded to a slot.
+
 ## A Palette Shows Only The Colours The Thing Being Drawn Can Use
 
 A 4-bit sprite can use one row of the palette (its offset's 16 entries), so the sprite editor's palette
