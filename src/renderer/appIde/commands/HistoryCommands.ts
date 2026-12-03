@@ -6,7 +6,7 @@ import type { ValidationMessage } from "@renderer/abstractions/ValidationMessage
 
 import type { KliveCompilerOutput } from "@abstractions/CompilerInfo";
 import { MachineControllerState } from "@abstractions/MachineControllerState";
-import type { Z80CpuState } from "@common/messaging/EmuApi";
+import type { M6502CpuState, Z80CpuState } from "@common/messaging/EmuApi";
 import { MF_EXEC_HISTORY } from "@common/machines/constants";
 import { machineRegistry } from "@common/machines/machine-registry";
 import {
@@ -16,7 +16,7 @@ import {
 import { HISTORY_PANEL_ID } from "@common/state/common-ids";
 import { historyContextDecoder } from "@common/history/contexts";
 import type { ExecutionHistoryInfo } from "@common/history/historyTypes";
-import { decodeHistoryPage, type HistoryRecord, type HistoryRegisters } from "@common/history/historyRecord";
+import { decodeHistoryPage, type HistoryRecord } from "@common/history/historyRecord";
 import {
   collectTrace,
   defaultTraceOptions,
@@ -35,7 +35,7 @@ import type { IOutputBuffer } from "@renderer/appIde/ToolArea/abstractions";
 import { writeInstructionSpans } from "./DisassemblyCommand";
 import type { HistoryServiceSpan } from "@common/history/serviceSpans";
 import { integerSymbolsOf } from "@common/utils/breakpoint-condition/integer-symbols";
-import { createTraceResolvers, historyRegistersOf } from "@renderer/features/history/historyTrace";
+import { createTraceResolvers, historyCpuStateOf, type HistoryCpuState } from "@renderer/features/history/historyTrace";
 import {
   historyReasonText,
   historyStepText,
@@ -197,7 +197,7 @@ export class HistoryCommand extends IdeCommandBase<{ count?: number }> {
     const page = await context.emuApi.getHistoryRecords(from, count);
     if (!page) return commandError(t("commands.history.readFailed"));
     const records = decodeHistoryPage(page);
-    const cpu = (await context.emuApi.getCpuState({ present: true })) as Z80CpuState;
+    const live = historyCpuStateOf((await context.emuApi.getCpuState({ present: true })) as Z80CpuState | M6502CpuState);
     const resolvers = await commandTraceResolvers(context, info);
 
     writeMessage(context.output, t("commands.history.recorded", { count: info.count, capacity: info.capacity }), "cyan");
@@ -205,7 +205,13 @@ export class HistoryCommand extends IdeCommandBase<{ count?: number }> {
     // --- Each column in the disassembly colour set, as every listing shows it
     const lines = exportTraceTextParts(
       [records],
-      { machineId: info.machineId, newestSequence: info.newestSequence, afterLast: historyRegistersOf(cpu) },
+      {
+        machineId: info.machineId,
+        newestSequence: info.newestSequence,
+        afterLast: live.regs,
+        afterLastM6502: live.m6502,
+        cpu: info.cpu
+      },
       [],
       { ...defaultTraceOptions("text"), columns: VIEWER_TRACE_COLUMNS, header: false, repeats: true },
       resolvers
@@ -384,7 +390,7 @@ export class HistoryExportCommand extends IdeCommandBase<HistoryExportArgs> {
       ? (record: HistoryRecord, text: string) => historyRowMatches(filter, record, text)
       : undefined;
 
-    let edges: { first: HistoryRecord; last: HistoryRecord; after?: HistoryRegisters };
+    let edges: { first: HistoryRecord; last: HistoryRecord; after?: HistoryCpuState };
     let spans: HistoryServiceSpan[] = [];
     try {
       edges = await rangeEdges(context, info, from, to);
@@ -401,7 +407,9 @@ export class HistoryExportCommand extends IdeCommandBase<HistoryExportArgs> {
     const meta: TraceMeta = {
       machineId: info.machineId,
       newestSequence: info.newestSequence,
-      afterLast: edges.after,
+      afterLast: edges.after?.regs,
+      afterLastM6502: edges.after?.m6502,
+      cpu: info.cpu,
       appVersion: await context.mainApi.getAppVersion().catch(() => undefined),
       machineName: model?.displayName ?? machine?.displayName,
       range: { first: from, last: to, firstFrame: edges.first.frame, lastFrame: edges.last.frame },
@@ -472,7 +480,7 @@ async function rangeEdges(
   info: ExecutionHistoryInfo,
   from: number,
   to: number
-): Promise<{ first: HistoryRecord; last: HistoryRecord; after?: HistoryRegisters }> {
+): Promise<{ first: HistoryRecord; last: HistoryRecord; after?: HistoryCpuState }> {
   const read = async (sequence: number, count: number) => {
     const page = await context.emuApi.getHistoryRecords(sequence, count);
     if (!page || page.gone) throw new Error(t("commands.history.readFailed"));
@@ -482,11 +490,11 @@ async function rangeEdges(
   const tail = await read(to, to < info.newestSequence ? 2 : 1);
   const last = tail[0];
   if (!first || !last) throw new Error(t("commands.history.readFailed"));
-  const after =
-    tail[1]?.regs ??
-    (to === info.newestSequence
-      ? historyRegistersOf((await context.emuApi.getCpuState({ present: true })) as Z80CpuState)
-      : undefined);
+  const after: HistoryCpuState | undefined = tail[1]
+    ? { regs: tail[1].regs, m6502: tail[1].m6502 }
+    : to === info.newestSequence
+      ? historyCpuStateOf((await context.emuApi.getCpuState({ present: true })) as Z80CpuState | M6502CpuState)
+      : undefined;
   return { first, last, after };
 }
 

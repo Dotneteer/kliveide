@@ -9,13 +9,16 @@
  * and the `.basicstart` stub's SYS calls the code. The check follows the execution point in the editor through
  * the breakpoint, Step Into (into a subroutine), Step Over, Step Out (back past the JSR) and a second hit;
  * a breakpoint in the KERNAL's interrupt handler stops the machine there; without breakpoints the program
- * returns to READY. A state file saved while drive 8 loads a directory is loaded after the machine has moved on:
+ * returns to READY. The Execution History lists the 6502's instructions and their register changes (step 7f). A
+ * state file saved while drive 8 loads a directory is loaded after the machine has moved on:
  * the directory still arrives, and the disk's file is untouched (step 7e). Exits 1 on failure.
  *
  *   npx electron-vite build --config build/electron.vite.config.ts   # out/ must be current
  *   node dev/scripts/c64-ide-check.cjs [<a.d64>]                         # any D64 with a directory
  *
  * The pictures go to `C64_IDE_SHOTS` (default `.local/c64-ide-check/`).
+ * The disk step clicks the app menu, which macOS gives Klive only while one of its windows is focused (`app-menu.ts`,
+ * `templateTransform`): when another app keeps the focus, it fails with "never became available".
  */
 const fs = require("fs");
 const os = require("os");
@@ -58,7 +61,13 @@ const line = (n) => PROGRAM[n - 1];
     if (!ok) failures.push(what);
   };
 
-  const klive = await launchKlive({ home: path.join(work, "home"), height: 900, userHome: path.join(work, "user") });
+  // --- Advanced debugging on: the execution history (step 7f)
+  const klive = await launchKlive({
+    home: path.join(work, "home"),
+    height: 900,
+    userHome: path.join(work, "user"),
+    userSettings: { features: { advancedDebugging: "1" } }
+  });
   const { app, ide, cmd, sleep } = klive;
   const emuText = async () => {
     const emu = app.windows().find((w) => w.url().includes("?emu"));
@@ -159,6 +168,14 @@ const line = (n) => PROGRAM[n - 1];
     await expectStop(8, "Step Out returns past the JSR");
     await cmd("em-debug", 1000);
     await expectStop(7, "Continue hits the breakpoint again");
+
+    // --- 2b. The execution history (step 7f): the 6502's instructions, the Changes column from its registers
+    await cmd("show-history", 2500);
+    const historyText = await ide.evaluate(() => document.body.innerText);
+    check(/jsr\s+Step/i.test(historyText), "the Execution History lists the program's JSR");
+    check(/\bX=0[0-3]\b/.test(historyText), "its Changes column shows the 6502's X register changing");
+    await shotIde("execution-history");
+    await cmd("hide-history", 1000);
 
     // --- 3. A breakpoint in the KERNAL's IRQ handler (901227-03)
     await cmd("bp-ea", 800);

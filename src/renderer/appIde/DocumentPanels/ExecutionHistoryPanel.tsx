@@ -11,7 +11,7 @@ import type { KliveCompilerOutput } from "@abstractions/CompilerInfo";
 import { MEMORY_PANEL_ID } from "@common/state/common-ids";
 import { MF_EXEC_HISTORY } from "@common/machines/constants";
 import { machineRegistry } from "@common/machines/machine-registry";
-import type { Z80CpuState } from "@common/messaging/EmuApi";
+import type { M6502CpuState, Z80CpuState } from "@common/messaging/EmuApi";
 import { historyContextDecoder } from "@common/history/contexts";
 import {
   decodeHistoryPage,
@@ -20,7 +20,7 @@ import {
   type HistoryRegisters
 } from "@common/history/historyRecord";
 import { classifyFlow, type FlowKind } from "@common/history/flowKind";
-import { formatRegisterDiff, registerDiff } from "@common/history/registerDiff";
+import { formatM6502RegisterDiff, formatRegisterDiff, registerDiff } from "@common/history/registerDiff";
 import { historyRowCells, isSeparatorRecord } from "@common/history/historyRow";
 import {
   collectTrace,
@@ -68,7 +68,11 @@ import type { DocumentProps } from "@renderer/features/documents/DocumentsContai
 import {
   HistoryDisassemblyCache,
 } from "@renderer/features/history/historyDisassembly";
-import { createTraceResolvers, historyRegistersOf } from "@renderer/features/history/historyTrace";
+import {
+  createTraceResolvers,
+  historyCpuStateOf,
+  type HistoryCpuState
+} from "@renderer/features/history/historyTrace";
 import {
   foldedHistoryRows,
   historyCountText,
@@ -129,6 +133,15 @@ const REGISTER_ROWS: [keyof HistoryRegisters, string][] = [
   ["wz", "WZ"]
 ];
 
+/** A 6502 record's registers in the detail pane (C64 Phase 7f) */
+const M6502_REGISTER_ROWS: ["a" | "x" | "y" | "s" | "p", string][] = [
+  ["a", "A"],
+  ["x", "X"],
+  ["y", "Y"],
+  ["s", "S"],
+  ["p", "P"]
+];
+
 const ExecutionHistoryPanel = (_props: DocumentProps) => {
   const t = useT();
   const emuApi = useEmuApi();
@@ -144,7 +157,7 @@ const ExecutionHistoryPanel = (_props: DocumentProps) => {
 
   const [state, dispatch] = useReducer(reduceHistoryView, initialHistoryViewState);
   const [partitionLabels, setPartitionLabels] = useState<Record<number, string>>({});
-  const [liveRegs, setLiveRegs] = useState<HistoryRegisters>();
+  const [live, setLive] = useState<HistoryCpuState>();
   const [disassemblyVersion, setDisassemblyVersion] = useState(0);
   const [filteredSequences, setFilteredSequences] = useState<number[]>();
   // --- Folded interrupt service (EXECUTION_HISTORY_ALL_CORES_PLAN D10): the spans of the last stop,
@@ -195,8 +208,8 @@ const ExecutionHistoryPanel = (_props: DocumentProps) => {
       setSpans(newInfo?.count ? ((await emuApi.getHistoryServiceSpans()) ?? []) : []);
       if (newInfo?.count) {
         // --- The state after the newest record is the live one, wherever the history cursor is
-        const cpu = (await emuApi.getCpuState({ present: true })) as Z80CpuState;
-        setLiveRegs(historyRegistersOf(cpu));
+        const cpu = (await emuApi.getCpuState({ present: true })) as Z80CpuState | M6502CpuState;
+        setLive(historyCpuStateOf(cpu));
       }
     },
     [emuApi]
@@ -352,10 +365,8 @@ const ExecutionHistoryPanel = (_props: DocumentProps) => {
   };
 
   // --- The state after a record: the next record's, or the live CPU for the newest (D3)
-  const afterOf = (record: HistoryRecord): HistoryRegisters | undefined =>
-    record.sequence === info?.newestSequence
-      ? liveRegs
-      : historyRecordAt(state, record.sequence + 1)?.regs;
+  const afterOf = (record: HistoryRecord): HistoryCpuState | undefined =>
+    record.sequence === info?.newestSequence ? live : historyRecordAt(state, record.sequence + 1);
 
   const partitionOf = (record: HistoryRecord) =>
     contextDecoder?.partitionFor(record.context, record.regs.pc);
@@ -387,7 +398,9 @@ const ExecutionHistoryPanel = (_props: DocumentProps) => {
       source: sourceText(record),
       changes:
         after && record.kind === HistoryKind.Instruction
-          ? formatRegisterDiff(registerDiff(record.regs, after))
+          ? record.m6502 && after.m6502
+            ? formatM6502RegisterDiff(record.m6502, after.m6502)
+            : formatRegisterDiff(registerDiff(record.regs, after.regs))
           : undefined,
       partitionLabel: partitionLabelOf(record)
     };
@@ -450,7 +463,13 @@ const ExecutionHistoryPanel = (_props: DocumentProps) => {
     const shown = filteredSequences ? new Set(filteredSequences) : undefined;
     const lines = exportTrace(
       [records],
-      { machineId: info.machineId, newestSequence: to, afterLast: liveRegs },
+      {
+        machineId: info.machineId,
+        newestSequence: to,
+        afterLast: live?.regs,
+        afterLastM6502: live?.m6502,
+        cpu: info.cpu
+      },
       [],
       { ...defaultTraceOptions("text"), columns: VIEWER_TRACE_COLUMNS, header: false, repeats: true },
       createTraceResolvers({
@@ -632,7 +651,7 @@ const ExecutionHistoryPanel = (_props: DocumentProps) => {
     const cells = historyRowCells(rowInput(record));
     const previous = historyRecordAt(state, sequence - 1);
     const newFrame = previous !== undefined && previous.frame !== record.frame;
-    const flow = classifyFlow(record, afterOf(record)?.pc);
+    const flow = classifyFlow(record, afterOf(record)?.regs.pc);
     const selected = state.selected === sequence;
     // --- An INT or NMI that starts a service span: folded, or opened by the user
     const span = folded && !filteredSequences ? spanByFirst.get(sequence) : undefined;
@@ -783,7 +802,7 @@ const HistoryDetail = ({
   step
 }: {
   record?: HistoryRecord;
-  after?: HistoryRegisters;
+  after?: HistoryCpuState;
   context?: string;
   frameTactUnit?: string;
   newest: boolean;
@@ -812,9 +831,44 @@ const HistoryDetail = ({
               width="11ch"
             />
           </DataRow>
-          {REGISTER_ROWS.map(([key, name]) => {
+          {record.m6502 && (
+            <>
+              {M6502_REGISTER_ROWS.map(([key, name]) => {
+                const a = record.m6502![key];
+                const b = after?.m6502?.[key];
+                return (
+                  <DataRow key={key} dense={true}>
+                    <DataLabel text={name} width="5ch" />
+                    <DataValue text={hex2(a)} width="6ch" />
+                    <DataValue text={b === undefined ? "" : hex2(b)} width="11ch" changed={b !== undefined && a !== b} />
+                  </DataRow>
+                );
+              })}
+              <DataRow dense={true}>
+                <DataLabel text="PC" width="5ch" />
+                <DataValue text={hex4(before.pc)} width="6ch" />
+                <DataValue
+                  text={after ? hex4(after.regs.pc) : ""}
+                  width="11ch"
+                  changed={!!after && after.regs.pc !== before.pc}
+                />
+              </DataRow>
+              {(["irqLine", "nmiLine"] as const).map((key) => (
+                <DataRow key={key} dense={true}>
+                  <DataLabel text={key === "irqLine" ? "IRQ" : "NMI"} width="5ch" />
+                  <DataValue text={record.m6502![key] ? "1" : "0"} width="6ch" />
+                  <DataValue
+                    text={after?.m6502 ? (after.m6502[key] ? "1" : "0") : ""}
+                    width="11ch"
+                    changed={!!after?.m6502 && after.m6502[key] !== record.m6502![key]}
+                  />
+                </DataRow>
+              ))}
+            </>
+          )}
+          {!record.m6502 && REGISTER_ROWS.map(([key, name]) => {
             const a = before[key] as number;
-            const b = after?.[key] as number | undefined;
+            const b = after?.regs[key] as number | undefined;
             return (
               <DataRow key={key} dense={true}>
                 <DataLabel text={name} width="5ch" />
@@ -827,24 +881,28 @@ const HistoryDetail = ({
               </DataRow>
             );
           })}
-          <DataRow dense={true}>
-            <DataLabel text="IFF1" width="5ch" />
-            <DataValue text={before.iff1 ? "1" : "0"} width="6ch" />
-            <DataValue
-              text={after ? (after.iff1 ? "1" : "0") : ""}
-              width="11ch"
-              changed={!!after && after.iff1 !== before.iff1}
-            />
-          </DataRow>
-          <DataRow dense={true}>
-            <DataLabel text="IM" width="5ch" />
-            <DataValue text={String(before.interruptMode)} width="6ch" />
-            <DataValue
-              text={after ? String(after.interruptMode) : ""}
-              width="11ch"
-              changed={!!after && after.interruptMode !== before.interruptMode}
-            />
-          </DataRow>
+          {!record.m6502 && (
+            <>
+              <DataRow dense={true}>
+                <DataLabel text="IFF1" width="5ch" />
+                <DataValue text={before.iff1 ? "1" : "0"} width="6ch" />
+                <DataValue
+                  text={after ? (after.regs.iff1 ? "1" : "0") : ""}
+                  width="11ch"
+                  changed={!!after && after.regs.iff1 !== before.iff1}
+                />
+              </DataRow>
+              <DataRow dense={true}>
+                <DataLabel text="IM" width="5ch" />
+                <DataValue text={String(before.interruptMode)} width="6ch" />
+                <DataValue
+                  text={after ? String(after.regs.interruptMode) : ""}
+                  width="11ch"
+                  changed={!!after && after.regs.interruptMode !== before.interruptMode}
+                />
+              </DataRow>
+            </>
+          )}
           <SectionHeader title={t("panels.doc.history.detail.when")} />
           <DataRow dense={true}>
             <DataLabel text={t("panels.doc.history.detail.frame")} width="7ch" />
@@ -878,6 +936,10 @@ const HistoryDetail = ({
     </div>
   );
 };
+
+function hex2(value: number): string {
+  return value.toString(16).toUpperCase().padStart(2, "0");
+}
 
 function hex4(value: number): string {
   return value.toString(16).toUpperCase().padStart(4, "0");
