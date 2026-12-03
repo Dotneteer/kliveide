@@ -36,13 +36,13 @@ static uint32_t c64AudioOverflows;
 static double c64AudioSampleLength;
 static double c64AudioNextSample;
 static uint32_t c64AudioCycleInFrame;
-/* 2: the VIC finished a frame in this cycle (the host reads the samples after it); 1: the next cycle starts
-   the new frame's buffer */
+/* 2: the VIC finished a frame (the host reads its samples after the run returns); 1: the host has had them, the
+   next cycle starts the new frame's buffer. A run export moves 2 to 1 as it starts (`c64AudioTakeFrame`), never a
+   cycle: the cycles `c64FinishInstruction` runs past the frame's end go into the frame the host is about to read */
 static uint8_t c64AudioNewFrame;
-/* The voices' taps, summed since the last sample */
-static double c64AudioTapAccumulated[3];
+/* The voices' taps, summed since the last sample (kept whole: the build script's volatile list names it, T9a) */
+static double c64AudioTapAccumulated[3] __attribute__((used));
 static uint32_t c64AudioAccumulatedCycles;
-static double c64DcAlpha; /* the host's DC filter coefficient: unused, the board's output stage is the high-pass */
 static SidAnalog c64SidAnalog;
 static SidAnalog c64SidAnalogHeard;
 /* The analog step (`SID_ANALOG_STEP`): the voices' direct and filtered levels summed over it, the cycles into it,
@@ -117,11 +117,15 @@ static inline void c64AudioCycle(void) {
   c64AudioAccumulatedCycles++;
   c64AudioCycleInFrame++;
   if ((double)c64AudioCycleInFrame >= c64AudioNextSample) c64AudioEmitSample((float)((double)c64AudioCycleInFrame - c64AudioNextSample));
-  if (c64AudioNewFrame == 2) c64AudioNewFrame = 1;
 }
 
-/* The VIC finished a frame: the next cycle starts the next frame's samples */
+/* The VIC finished a frame: its samples stay until the host's next run (`c64AudioTakeFrame`) */
 static inline void c64AudioFrameCompleted(void) { c64AudioNewFrame = 2; }
+
+/* A run export starts: the host has read the finished frame's samples, the next cycle starts a new buffer */
+static inline void c64AudioTakeFrame(void) {
+  if (c64AudioNewFrame == 2) c64AudioNewFrame = 1;
+}
 
 static void c64AudioReset(void) {
   c64AudioSampleCount = 0;
@@ -145,7 +149,7 @@ static void c64AudioReset(void) {
 void c64SetAudioSampleRate(uint32_t rate, double dcAlpha) {
   c64AudioSampleRate = rate;
   c64AudioSampleLength = rate ? (double)c64CpuHz / (double)rate : 0.0;
-  c64DcAlpha = dcAlpha;
+  (void)dcAlpha; /* unused: the board's output stage is the high-pass */
   c64AudioNextSample = (double)c64AudioCycleInFrame + c64AudioSampleLength;
   sidDecimatorConfigure(c64CpuHz, rate);
 }

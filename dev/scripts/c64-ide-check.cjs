@@ -9,10 +9,11 @@
  * and the `.basicstart` stub's SYS calls the code. The check follows the execution point in the editor through
  * the breakpoint, Step Into (into a subroutine), Step Over, Step Out (back past the JSR) and a second hit;
  * a breakpoint in the KERNAL's interrupt handler stops the machine there; without breakpoints the program
- * returns to READY. Exits 1 on failure.
+ * returns to READY. A state file saved while drive 8 loads a directory is loaded after the machine has moved on:
+ * the directory still arrives, and the disk's file is untouched (step 7e). Exits 1 on failure.
  *
  *   npx electron-vite build --config build/electron.vite.config.ts   # out/ must be current
- *   node dev/scripts/c64-ide-check.cjs
+ *   node dev/scripts/c64-ide-check.cjs [<a.d64>]                         # any D64 with a directory
  *
  * The pictures go to `C64_IDE_SHOTS` (default `.local/c64-ide-check/`).
  */
@@ -20,9 +21,12 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { launchKlive } = require("./doc-shots/harness.cjs");
+const { menu } = require("./doc-shots/guides-helpers.cjs");
 const { REPO_ROOT } = require("./repo-root.cjs");
 
 const SHOTS = process.env.C64_IDE_SHOTS ?? path.join(REPO_ROOT, ".local/c64-ide-check");
+/** Any D64 with a directory (step 5); the VICE testprogs' boundary.d64 by default */
+const DISK = process.argv[2] ?? path.join(REPO_ROOT, ".local/commodore/vice-testprogs/SID/resid-test/boundary.d64");
 
 const PROGRAM = [
   "    .model C64", // 1
@@ -90,6 +94,17 @@ const line = (n) => PROGRAM[n - 1];
     }
     return current;
   };
+  /** Types at the C64 through its keyboard buffer ($0277, count at $C6), ten characters at a time */
+  const typeC64 = async (text) => {
+    const codes = [...text.replace(/\n/g, "\r")].map((c) => c.charCodeAt(0));
+    for (let i = 0; i < codes.length; i += 10) {
+      const chunk = codes.slice(i, i + 10);
+      for (let k = 0; k < chunk.length; k++) await cmd(`setmem $${(0x277 + k).toString(16)} ${chunk[k]}`, 60);
+      await cmd(`setmem $c6 ${chunk.length}`, 60);
+      await sleep(500);
+    }
+  };
+
   let shotNo = 0;
   const shotEmu = async (name) => {
     const emu = await klive.emu({ width: 900, height: 760 });
@@ -158,6 +173,34 @@ const line = (n) => PROGRAM[n - 1];
     await cmd("em-debug", 3000);
     check(!/Paused/i.test(await emuText()), "the program runs to its end and returns to READY");
     await shotEmu("back-at-ready");
+
+    // --- 5. A state file with drive 8 busy (step 7e): saved mid-LOAD, loaded after the machine moved on; the
+    // --- directory still arrives, and the disk's own file is not touched (the state's disk is detached, D11)
+    const disk = path.join(work, "disk.d64");
+    fs.copyFileSync(DISK, disk);
+    const diskBytes = fs.readFileSync(disk);
+    await app.evaluate(({ dialog }, file) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] });
+    }, disk);
+    await menu(klive, "c64_insert_disk_8");
+    await sleep(2500); // --- the sensor's insert sequence (1.8 s)
+    await typeC64('LOAD"$",8\n');
+    // --- At once: SEARCHING FOR $, the drive's motor on (the directory takes about 1.6 s)
+    const stateFile = path.join(work, "busy.kls");
+    await cmd(`state-save "${stateFile}"`, 3000);
+    check(fs.existsSync(stateFile) && fs.statSync(stateFile).size > 0, "state-save writes a .kls while drive 8 loads");
+    await sleep(6000);
+    await typeC64('NEW\nPRINT"AFTER THE SAVE"\n');
+    await sleep(1000);
+    await shotEmu("moved-on");
+    // --- -r runs (without it the load debugs, paused at the saved PC)
+    await cmd(`state-load "${stateFile}" -r -y`, 4000);
+    await sleep(7000); // --- the restored LOAD finishes
+    await typeC64("LIST\n");
+    await sleep(1500);
+    await shotEmu("state-loaded-directory");
+    check(!/Paused/i.test(await emuText()), "the loaded state runs on");
+    check(Buffer.compare(diskBytes, fs.readFileSync(disk)) === 0, "the disk's file is not changed by the save or the load");
   } catch (err) {
     failures.push(String(err));
     console.log(`FAIL ${err}`);

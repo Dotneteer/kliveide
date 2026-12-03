@@ -126,6 +126,8 @@ export type C64WasmLoaderOptions = {
 
 export type C64WasmRuntime = {
   readonly exports: C64WasmExports;
+  /** The compiled module: its `klive.layout` stamp is what a Klive state file must match */
+  readonly module: WebAssembly.Module;
   /** The 64K of RAM */
   readonly ram: Uint8Array;
   readonly basic: Uint8Array;
@@ -164,6 +166,7 @@ export async function loadC64Wasm(options: C64WasmLoaderOptions = {}): Promise<C
   const buffer = exports.memory.buffer;
   return {
     exports,
+    module: cachedModule,
     ram: new Uint8Array(buffer, exports.c64RamPtr(), 0x10000),
     basic: new Uint8Array(buffer, exports.c64BasicPtr(), 0x2000),
     kernal: new Uint8Array(buffer, exports.c64KernalPtr(), 0x2000),

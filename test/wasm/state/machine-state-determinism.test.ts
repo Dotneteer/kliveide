@@ -28,6 +28,14 @@ import { createTvcSession } from "../../harness/tvc";
 import { createEpSession } from "../../harness/enterprise";
 import { createSamSession } from "../../harness/samcoupe";
 import { createSession as createNextSession } from "../../harness/zxnext";
+import { bootMachineToBasic, createC64Machine } from "../../harness/c64/machine";
+import { testDisk } from "../../drive-hw/test-disk";
+import type { C64WasmV2Machine } from "@emu/machines/commodore/c64/C64WasmV2Machine";
+import { DebugStepMode } from "@emu/abstractions/DebugStepMode";
+import { FrameTerminationMode } from "@emu/abstractions/FrameTerminationMode";
+import { DebugSupport } from "@emu/machines/DebugSupport";
+import { connectConditionSupport } from "@emu/machines/conditionStore";
+import { MEDIA_DISK_A } from "@common/structs/project-const";
 import { BANK, buildSzx, state128, state48, szxBlock } from "../../spectrum/snapshot/builders";
 import { expectSameBytes } from "../../expectBytes";
 
@@ -293,6 +301,74 @@ start:
     fa.image.fill(0, pixels, pixels + pixelBytes);
     fb.image.fill(0, pixels, pixels + pixelBytes);
     expectSameBytes(fb.image, fa.image, "the images");
+  });
+});
+
+/**
+ * The C64's IDE host as a driver: plain frames, and single steps through the debug loop. Its registers stand in
+ * for the Z80's (`fingerprint`); execution history comes in step 7f (IDE_INTEGRATION.md), so recording is a no-op.
+ */
+function c64Driver(m: C64WasmV2Machine): Driver & { typeAndWait(text: string): void } {
+  const ctx = m.executionContext;
+  const ds = new DebugSupport(undefined, []);
+  connectConditionSupport(ds, m as never);
+  ctx.debugSupport = ds;
+  const frame = (mode: FrameTerminationMode, step: DebugStepMode) => {
+    ctx.frameTerminationMode = mode;
+    ctx.debugStepMode = step;
+    m.executeMachineFrame();
+    ctx.frameTerminationMode = FrameTerminationMode.Normal;
+    ctx.debugStepMode = DebugStepMode.NoDebug;
+  };
+  const driver = {
+    machine: {
+      saveMachineState: () => m.saveMachineState(),
+      loadMachineState: (parts: MachineStateParts) => m.loadMachineState(parts),
+      setHistoryEnabled: () => {},
+      get pc() {
+        return m.pc;
+      },
+      get sp() {
+        return m.s;
+      },
+      get af() {
+        return (m.a << 8) | m.p;
+      },
+      get ir() {
+        return (m.x << 8) | m.y;
+      }
+    },
+    runFrames(n: number) {
+      for (let i = 0; i < n; i++) frame(FrameTerminationMode.Normal, DebugStepMode.NoDebug);
+      return driver;
+    },
+    step(n = 1) {
+      for (let i = 0; i < n; i++) frame(FrameTerminationMode.DebugEvent, DebugStepMode.StepInto);
+      return driver;
+    },
+    /** Types at READY through the keyboard buffer and runs until the host has typed it all */
+    typeAndWait(text: string) {
+      m.typeText(text);
+      for (let i = 0; i < 200 && m.getKeyQueueLength() > 0; i++) driver.runFrames(1);
+      expect(m.getKeyQueueLength()).toBe(0);
+    }
+  };
+  return driver;
+}
+
+describe("machine state: the Commodore 64", () => {
+  it("Commodore 64 with drive 8 reading a disk's directory", async () => {
+    const machineA = await createC64Machine();
+    const machineB = await createC64Machine();
+    // --- A disk in drive 8 before the machine runs is there at once (`CbmDisks.insert`)
+    machineA.setMachineProperty(MEDIA_DISK_A, testDisk());
+    const a = c64Driver(bootMachineToBasic(machineA));
+    const b = c64Driver(machineB);
+    // --- The drive mid-job: its motor on, the head reading track 18, the serial bus busy
+    a.typeAndWait('LOAD"$",8\r');
+    a.runFrames(20).step(333);
+    expect(machineA.runtime!.exports.c64GetDriveVia2PortB() & 0x04, "drive 8's motor").not.toBe(0);
+    proveDeterminism(a, b, 60);
   });
 });
 

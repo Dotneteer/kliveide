@@ -74,6 +74,7 @@ import {
 import { MEDIA_DISK_A } from "@common/structs/project-const";
 import { DSK_WHOLE_IMAGE_KEY } from "@emu/machines/disk/disk-changes";
 import type { SectorChanges } from "@emu/abstractions/SectorChanges";
+import { captureWasmImage, restoreWasmImage, type MachineStateParts } from "@emu/machines/state/wasmStateImage";
 
 /*
  * The Commodore 64 in the IDE (`dev/plans/commodore/C64.md`, COMMODORE_PLAN.md Phase 3b): the host of the
@@ -128,6 +129,11 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
   /** The core's exports; undefined until `setup` loads it */
   private get core() {
     return this.runtime?.exports;
+  }
+
+  private requireRuntime(): C64WasmRuntime {
+    if (!this.runtime) throw new Error("The C64 WASM core is not loaded; call setup() first.");
+    return this.runtime;
   }
 
   /** Loads the core (once), uploads the bundled ROMs and powers the machine on */
@@ -523,6 +529,48 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
   /** The guest's unpublished writes to drive 8 as the disk's whole new image, taken (the main process saves them) */
   takeDiskImage(): Uint8Array | undefined {
     return this.disks?.publish(true);
+  }
+
+  // ==========================================================================================
+  // State files (`dev/plans/SNAPSHOT_SAVING_AND_STATE_FILES_PLAN.md`; IDE_INTEGRATION.md step 7e)
+
+  /** The core's id in state files: one core runs the C64 */
+  get reverseCoreId(): string {
+    return "c64";
+  }
+
+  /** The runtime under the name the state flow reads its module by (`machineStateFile.ts`) */
+  get wasmV2Runtime(): C64WasmRuntime | undefined {
+    return this.runtime;
+  }
+
+  /**
+   * The whole machine as the core's memory image: CPU, RAM, ROMs, the chips, drive 8 with its disk. The sound
+   * output and the debugger's state are volatile (`build-c64-wasm.cjs`), so the host's settings stay out of it.
+   */
+  saveMachineState(): MachineStateParts {
+    const runtime = this.requireRuntime();
+    return { ...captureWasmImage("c64", runtime.module, runtime.exports.memory.buffer), host: {} };
+  }
+
+  /**
+   * Puts the machine back into a saved state. The disk in drive 8 comes from the state, detached from its file
+   * (D11); queued keys and typing of the replaced run are dropped; the live host's settings (audio rate, SID filter,
+   * mixer gains, control ports) stay, as they live in volatile statics or in the host.
+   * @throws MachineStateMismatchError when the state was saved by another core or layout
+   */
+  loadMachineState(parts: MachineStateParts): void {
+    const runtime = this.requireRuntime();
+    restoreWasmImage(parts, "c64", runtime.module, runtime.exports.memory.buffer);
+    this.emulatedKeyStrokes.length = 0;
+    this.typing = [];
+    this.disks?.afterStateLoad();
+    this.framesSinceFlush = 0;
+    // --- The control ports' devices and lines are the state's (`c64-pot.c`): the host's next input changes them
+    this.frameCompleted = runtime.exports.c64GetFrameCompleted() !== 0;
+    this.setTactsInFrame(runtime.exports.c64GetFrameCycles());
+    this.syncFromCore();
+    this.renderScreen();
   }
 
   /** The 6581's filter (`MC_C64_SID_FILTER`, `MC_C64_SID_FILTER_BIAS`; SID_STAGE_B.md B4), host settings, applied live */

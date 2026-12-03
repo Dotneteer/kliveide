@@ -474,6 +474,7 @@ void c64Reset(void) {
 
 /* Runs until the VIC starts the next frame (raster line 0, cycle 1) */
 void c64ExecuteFrame(void) {
+  c64AudioTakeFrame();
   c64FrameCompleted = 0;
   do {
     c64Cycle();
@@ -490,6 +491,7 @@ uint32_t c64GetDebugExit(void) { return c64DebugExit; }
 /* Runs until a debug-cartridge write or `maxCycles` ticks; returns the ticks run */
 uint32_t c64RunUntilExit(uint32_t maxCycles) {
   uint32_t i = 0;
+  c64AudioTakeFrame();
   while (i < maxCycles && !c64DebugExit) {
     c64Cycle();
     i++;
@@ -499,6 +501,7 @@ uint32_t c64RunUntilExit(uint32_t maxCycles) {
 
 /* Runs `cycles` master ticks */
 void c64Run(uint32_t cycles) {
+  c64AudioTakeFrame();
   for (uint32_t i = 0; i < cycles; i++) c64Cycle();
 }
 
@@ -509,6 +512,7 @@ void c64Run(uint32_t cycles) {
  * Called mid-instruction (after a plain frame), it finishes that instruction.
  */
 void c64ExecuteInstruction(void) {
+  c64AudioTakeFrame();
   c64FrameCompleted = 0;
   c64AccessLog.count = 0;
   do {
@@ -520,7 +524,8 @@ void c64ExecuteInstruction(void) {
 /*
  * Finishes the instruction a plain frame stopped in (`c64ExecuteFrame` ends on a cycle, not on an
  * instruction boundary), so the debugger and the host see whole instructions; nothing when the CPU is at
- * a boundary already. Leaves the frame-completed flag as it is.
+ * a boundary already. Leaves the frame-completed flag as it is, and the finished frame's samples: its cycles
+ * join them (`c64AudioTakeFrame`).
  */
 void c64FinishInstruction(void) {
   while (!c64Cpu.sync && !c64Cpu.jammed) c64Cycle();

@@ -11,9 +11,18 @@ const { dirname, resolve } = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { acquireWasmBuildLock } = require("./wasm-build-lock.cjs");
 const { REPO_ROOT } = require("./repo-root.cjs");
-const { m6502CpuExports } = require("./m6502-cpu-exports.cjs");
-const { debugLoopExports } = require("./z80-cpu-exports.cjs");
-const { Z80_CONDITION_EXPORTS } = require("./z80-condition-exports.cjs");
+const { m6502CpuExports, m6502AccessLogVolatileSymbols } = require("./m6502-cpu-exports.cjs");
+const { debugLoopExports, debugLoopVolatileSymbols } = require("./z80-cpu-exports.cjs");
+const { Z80_CONDITION_EXPORTS, Z80_CONDITION_VOLATILE_SYMBOLS } = require("./z80-condition-exports.cjs");
+const { KLIVE_AUDIO_CHANNEL_VOLATILE_SYMBOLS } = require("./zx-audio-channel-exports.cjs");
+const {
+  discardWasmOutput,
+  layoutMapArgs,
+  layoutMapPath,
+  publishWasmOutput,
+  stagingWasmOutput,
+  stampWasmLayout
+} = require("./wasm-layout.cjs");
 
 const root = REPO_ROOT;
 const coreDirectory = resolve(root, "src/emu/machines/commodore/c64/wasm/c64");
@@ -36,6 +45,69 @@ const sharedSources = [
   resolve(root, "src/emu/z80/wasm/z80-condition.c")
 ];
 const output = resolve(root, "src/emu/machines/commodore/c64/wasm/dist/c64.wasm");
+/* The scripts a build depends on besides the C sources: the export list and the volatile list live here */
+const buildScripts = [
+  __filename,
+  resolve(__dirname, "wasm-layout.cjs"),
+  resolve(__dirname, "m6502-cpu-exports.cjs"),
+  resolve(__dirname, "z80-cpu-exports.cjs"),
+  resolve(__dirname, "z80-condition-exports.cjs"),
+  resolve(__dirname, "zx-audio-channel-exports.cjs")
+];
+
+/**
+ * Statics a Klive state file leaves out (`dev/plans/SNAPSHOT_SAVING_AND_STATE_FILES_PLAN.md` trap 10,
+ * `dev/ai/wasm-core-debug.md` T9, T9a): debugging state, and the whole sound output. The sound path reads the
+ * digital SID and writes only its own statics; host settings shape it (the sample rate, the filter's quality and
+ * bias, the mixer's gains), so a setting changed between saving and loading, or between recording and a Step Back,
+ * must not read as a different machine. A restore keeps the live core's bytes there.
+ */
+const C64_VOLATILE_SYMBOLS = [
+  // --- The IDE's breakpoint conditions, the debug loop's flags and plan, the access log and its capture flag
+  ...Z80_CONDITION_VOLATILE_SYMBOLS,
+  ...debugLoopVolatileSymbols("c64"),
+  ...m6502AccessLogVolatileSymbols("c64AccessLog", "c64Capture"),
+  // --- The audio mixer's gains and taps (`common/wasm/audio-channels.c`)
+  ...KLIVE_AUDIO_CHANNEL_VOLATILE_SYMBOLS,
+  // --- The sound output (`c64-audio.c`): the buffers, the host rate's timing, the analog path and the decimators
+  "c64AudioSamples",
+  "c64AudioHeardSamples",
+  "c64AudioSampleCount",
+  "c64AudioSampleRate",
+  "c64AudioOverflows",
+  "c64AudioSampleLength",
+  "c64AudioNextSample",
+  "c64AudioCycleInFrame",
+  "c64AudioNewFrame",
+  "c64AudioTapAccumulated",
+  "c64AudioAccumulatedCycles",
+  "c64AudioDirectSum",
+  "c64AudioFilterSum",
+  "c64AudioHeardDirectSum",
+  "c64AudioHeardFilterSum",
+  "c64AudioStep",
+  "c64AudioHeld",
+  "c64AudioHeardHeld",
+  "c64SidAnalog",
+  "c64SidAnalogHeard",
+  "c64SidDecimator",
+  "c64SidDecimatorHeard",
+  // --- The decimator's FIR, made for the host rate (`sid-decimator.c`)
+  "sidFirTable",
+  "sidFirSlope",
+  "sidFirHalf",
+  "sidFirClockHz",
+  "sidFirRate",
+  // --- The analog SID's tables and settings (`sid-analog.c`): the quality and the bias are host settings
+  "sid8580Damping",
+  "sidDacs",
+  "sidDacsReady",
+  "sidNlSummerGain",
+  "sidNlMixerGain",
+  "sidFilterBias",
+  "sidFilterAccurate",
+  "sidAnalogClockHz"
+];
 
 const EXPORTS = [
   "memory",
@@ -145,7 +217,7 @@ function sources() {
 function isCurrent(outputPath) {
   if (!existsSync(outputPath)) return false;
   const built = statSync(outputPath).mtimeMs;
-  return sources().every((file) => statSync(file).mtimeMs <= built);
+  return [...sources(), ...buildScripts].every((file) => statSync(file).mtimeMs <= built);
 }
 
 function buildC64Wasm({ compiler = process.env.C64_WASM_CC || "clang", outputPath = output, force = false, run = spawnSync } = {}) {
@@ -154,6 +226,8 @@ function buildC64Wasm({ compiler = process.env.C64_WASM_CC || "clang", outputPat
   const release = acquireWasmBuildLock(`${outputPath}.lock`, "c64.wasm");
   try {
     if (!force && isCurrent(outputPath)) return { output: outputPath, built: false };
+    // --- Compiled and stamped beside the output, then renamed into place: a parallel reader sees a whole module
+    const compiledOutput = stagingWasmOutput(outputPath, run === spawnSync);
     const args = [
       "--target=wasm32",
       "-std=c11",
@@ -168,18 +242,29 @@ function buildC64Wasm({ compiler = process.env.C64_WASM_CC || "clang", outputPat
       ...EXPORTS.filter((name) => name !== "memory").map((name) => `-Wl,--export=${name}`),
       source,
       "-o",
-      outputPath
+      compiledOutput
     ];
-    const result = run(compiler, args, { cwd: root, stdio: "inherit" });
+    const layoutMap = layoutMapPath(outputPath);
+    const result = run(compiler, [...args, ...layoutMapArgs(layoutMap)], { cwd: root, stdio: "inherit" });
+    if (result.error || result.status !== 0) discardWasmOutput(compiledOutput, outputPath);
     if (result.error) throw result.error;
     if (result.status !== 0) throw new Error(`The C64 core failed to compile (${result.status}).`);
-    return { output: outputPath, built: true, args };
+    // --- The memory layout a Klive state file depends on (dev/scripts/wasm-layout.cjs)
+    let layout;
+    try {
+      layout = stampWasmLayout(compiledOutput, layoutMap, C64_VOLATILE_SYMBOLS);
+    } catch (err) {
+      discardWasmOutput(compiledOutput, outputPath);
+      throw err;
+    }
+    publishWasmOutput(compiledOutput, outputPath);
+    return { output: outputPath, built: true, args, layout };
   } finally {
     release();
   }
 }
 
-module.exports = { buildC64Wasm, EXPORTS, output, source, sources };
+module.exports = { buildC64Wasm, C64_VOLATILE_SYMBOLS, EXPORTS, output, source, sources };
 
 if (require.main === module) {
   console.log(`Built ${buildC64Wasm({ force: true }).output}`);

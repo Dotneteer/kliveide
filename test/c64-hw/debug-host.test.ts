@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DebugStepMode } from "@emu/abstractions/DebugStepMode";
 import { FrameTerminationMode } from "@emu/abstractions/FrameTerminationMode";
 import { DebugSupport } from "@emu/machines/DebugSupport";
+import { AUDIO_SAMPLE_RATE } from "@emu/machines/machine-props";
 import { connectConditionSupport } from "@emu/machines/conditionStore";
 import type { C64WasmV2Machine } from "@emu/machines/commodore/c64/C64WasmV2Machine";
 
@@ -91,6 +92,19 @@ describe("C64 debug host", () => {
       if (cycles > 10) held++;
     }
     expect(held).toBeGreaterThan(0);
+  });
+
+  it("a plain frame hands the host its whole frame of sound, the cycles past the frame's end included", async () => {
+    const m = await createC64Machine();
+    m.setMachineProperty(AUDIO_SAMPLE_RATE, 44100);
+    // --- 19,656 cycles at 985,248 Hz: 879.8 samples a frame
+    const counts: number[] = [];
+    for (let i = 0; i < 30; i++) {
+      m.executeMachineFrame();
+      counts.push(m.getAudioSamples().length);
+    }
+    for (const count of counts.slice(2)) expect(count).toBeGreaterThanOrEqual(879);
+    expect(counts.slice(2).every((c) => c <= 883)).toBe(true);
   });
 
   it("a plain frame leaves the CPU on an instruction boundary", async () => {
