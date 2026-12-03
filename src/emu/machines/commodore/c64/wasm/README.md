@@ -18,6 +18,10 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
 | `c64/vic2-cycles.gen.c` | per-cycle tables for 63-, 64- and 65-cycle lines (generated) |
 | `c64/c64-input.c` | the keyboard matrix and the CIA pins it drives |
 | `../../common/wasm/cia6526.c` | the CIA, shared with the C128 |
+| `../../common/wasm/sid.c` | the SID's digital part (6581, 8580), shared with the C128 |
+| `c64/c64-audio.c` | the sound output: the SID's analog path run every cycle, band-limited, the audio mixer's three voices |
+| `../../common/wasm/sid-analog.c` | the SID's analog part, stage A (DACs, voices' DC, mixer, filter, the board's output stage), shared with the C128 |
+| `../../common/wasm/sid-decimator.c` | the band-limiting to the host's rate (a CIC, then a windowed-sinc FIR), shared with the C128 |
 
 ## The hardware model
 
@@ -161,12 +165,155 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   written, only a restart of a stopped clock resets the 50/60 Hz divider, the divider is compared only on a
   power-line tick (and wraps at 6), and the alarm comparator compares all the time, so a write that makes
   the time equal to the alarm raises the flag.
-- **Keyboard**: the passive matrix, readable from either side. RESTORE drives /NMI with CIA2.
+- **The 6510's port** (`$00/$01`; the CPU core's port model, `m6502.c`): P0-P2 pulled up; P4, the cassette
+  sense, high with no Datasette; P5, the cassette motor, reads low as an input (the motor driver pulls it
+  down); P3, the cassette write line, has no pull and keeps the level it was last driven with, then fades, like
+  the unconnected P6/P7. All inputs after writing $FF read $DF, after $00 $17 (Lorenz's CPUPORT; trap16/17 keep
+  data at $00/$01). The Datasette itself (its sense, motor and read line to CIA1's FLAG) is Phase 7's.
+- **The SID** (`../../common/wasm/sid.c`; C64.md §6.1, SID.md): clocked once per cycle after the CIAs; the
+  CPU's write in phi2 reaches the 6581's oscillators and waveforms in that cycle's clock and the 8580's in the
+  next (SID §1.1), and the envelope (the gate, AD, SR) a cycle after the waveform side on both: with that and
+  the pipeline lengths `sidTiming` holds (found by a search over the testprogs' SID/env_test, hardware-checked
+  tables; `c64SetSidTiming` sets them for measurements) every envelope testprog passes. The
+  oscillators (24-bit, TEST holds them at 0), hard sync after all three, the noise shift register (bit 19
+  rising starts a shift that completes 2 cycles later on the 6581, 1 on the 8580; it powers up as $7FFFFE, so
+  noise reads $FE right after power-on (SID/oscinit); TEST holds it in phase 1, its bits drifting to $7FFFFF
+  after $10000 / $950000 cycles (X8: bounds, not measurements; oscsample's hardware references keep the register
+  through its $8000-$C000-cycle TEST), and its fall completes the shift with bit 0 = NOT bit 17), the waveforms (triangle folding by TriXOR = !SAW & ((!sourceMSB & RING) ^ MSB),
+  the testprogs' SID/ringmod readme; the pulse comparator a cycle late on the 6581, at once on the 8580),
+  **combined waveforms from Klive's own model** (SID_STAGE_A.md A1): the joined DAC lines as a weighted
+  average of every driver with a pulse term and a threshold, never above the AND, its parameters per chip and
+  combination fitted by `dev/scripts/sid/combined-fit.ts` to the real 6581 and 8580 OSC3 dumps of the testprogs'
+  resid-test (1-4% of bits off, the AND 19-47%), turned into tables at first use; with noise, ANDed with it
+  (making noise a driver lost 13 hardware-checked writeback tests); the 6581's combined sawtooth pulling the
+  accumulator's MSB low when the output's top bit reads 0; noise writeback from the result, the floating DAC of waveform 0, and the envelopes: the 15-bit rate
+  counter that resets a cycle after its match (compare values 8 ... 31250 for 9 ... 31251-cycle steps) and is
+  never reset by a gate (the delay bug), the exponential counter, the 0/$FF wraps, and the gate pipelines.
+  OSC3/ENV3 read the state after the last clock; reads of write-only registers give the bus value, which holds
+  $1D00 cycles on the 6581, $A2000 on the 8580 (POTX/POTY put their value on it too). `c64SetSidModel` picks
+  the chip; `c64Init` gives the board's (the 6581 with the NMOS VIC-IIs, the 8580 with the HMOS ones).
+- **Sound** (`c64-audio.c`, `../../common/wasm/sid-analog.c`, `sid-decimator.c`; SID_STAGE_A.md A2-A7): every cycle the
+  analog path runs: the R-2R DACs (solved per bit at first use: the 6581's at a 2R/R ratio of 2.2 without termination,
+  uneven; the 8580's 2.0 terminated, linear), each voice as its DC plus (waveform DAC - its zero) x envelope DAC
+  (the 6581's zero at $380, DC 0.34 of a voice; the 8580's 0.07, D-A5 revised for VICE parity: both tuned against x64sc's digi), FILT routing, a state-variable filter (the
+  6581's cutoff Klive's own S-curve from 220 Hz to 18 kHz with its midpoint tuned against x64sc and a bias,
+  `c64SetSidFilterBias`; the 8580's 30 Hz + 10 Hz per FC step, also tuned against x64sc; resonance from RES),
+  the volume DAC over the mix with its DC (6581 digis), and the board's 16 kHz low-pass and 16 Hz high-pass.
+  Band-limiting (A6): a third-order CIC down by 4 (about 246 kHz, integer and exact), then a Kaiser-windowed sinc
+  FIR (80 dB, pass band to 0.40 and stop band from 0.60 of the host rate, about 140 taps at 44.1 kHz, interpolated
+  at the host sample's sub-cycle time); it delays the sound by about 0.3 ms. A 3.7 kHz triangle's aliases are at
+  -88 dB (the per-sample average before it: -48). A sawtooth keeps a floor near -40 dB of its own: the SID makes it
+  at its clock, so its harmonics fold there (the nearest images about -50 dB each), as on the chip. With no host
+  rate set (headless runs) the analog path is skipped; skipping it while the app is muted waits for a host signal
+  that keeps recordings (the speed work).
+  **Against the oracle** (D-A3; `npx tsx --tsconfig build/tsconfig.node.json dev/scripts/sid/sid-oracle.ts [6581|8580] [A|B]`, local
+  only, `X64SC=` an installed x64sc 3.9, about a minute): Klive's own register programs recorded by x64sc
+  (`-sounddev wav`) and measured as Klive's output, levels relative to each chip's open sawtooth. **The output level
+  matches x64sc's** (VICE parity, 2026-12-01): the output gain is per chip, 0.5 / 1.74 on the 6581 and 0.5 / 2.30 on
+  the 8580 (Klive's had been 1.74x and 2.30x x64sc's), so both now measure 1.00x. Pinned tolerances (C64.md §6.4) and the 2026-12-01
+  results: a low-passed pulse's brightness at FC hi 16-224 within 25% on the 6581 (-21% to +19%; Klive's own
+  curve, chips differ) and 10% on the 8580 (-7% to +2%); an open triangle's level within 10% (0.0%); the 6581's
+  $D418 digi within 10% (-0.4%), the 8580's too (-0.6%). The open waveforms' brightness reads 2-16% below
+  x64sc's; counting only their harmonics, 3-6%: the rest is the broadband floor of x64sc's 16-bit recording (its
+  default sampling is already its resampling method, `-residsamp 2`). The 3-6% is a slightly darker top end in
+  Klive (its band-limiting passes to 17.6 kHz, reSID's resampler to about 19.8 kHz), left as it is. Not checked: the 6581's
+  low-passed levels run 19-38% above x64sc's (the 8580's within 4%), the filter's gain that stage B's non-linear
+  model is for. **Fast tests** (`test/c64-hw/sid.test.ts`): the DACs' linearity; the 8580 low-pass at -3.0 dB at
+  its cutoff (FC 197, 2 kHz) and -12.4 an octave above; a low-pass damping a 4 kHz triangle 20x; the 6581 digi's
+  height 0.51 for 0 <-> 15, a fifteenth of it a volume step, two thirds with 3OFF (each voice's DC); the 8580's
+  digi 20x quieter; a 3.7 kHz triangle's aliases below -75 dB. The audio mixer has the voices as channels: taps of each voice's level, a
+  heard mix by a second run of the path with the gains (only while a gain is not unity).
+  **The 6581's non-linear filter** (SID_STAGE_B.md B2; `c64SetSidFilterQuality`, 1 Accurate by default, 0 stage A's
+  Linear): the filtered voices with their DC around the stages' operating point, square-law VCR integrators
+  (the cutoff moves with the signal, even harmonics grow with level), saturating stages, its own cutoff curve,
+  damping (the Q growing with RES, B3) and gain, BP and HP with their own gains in the mixer (B3), the VCR's
+  square-law term larger at low cutoffs (B3); twelve parameters fitted to x64sc by
+  `dev/scripts/sid/filter6581-fit.ts`. Against x64sc: H2 -20.0 / -12.5 dB at one / three voices (x64sc -17.5 /
+  -9.1), the cutoff rising with level, band-pass, high-pass and most low-pass levels within 10%; the model's limits
+  are the lowest cutoffs' level against the input level (FC hi 16: +43% at one voice, -27% at three) and RES 15
+  (-19%). It costs 12.6% (5.8x real time with sound against 6.6x Linear). The user picks it, and the 6581 curve's
+  bias, in Machine › SID Filter (B4; `MC_C64_SID_FILTER`, `MC_C64_SID_FILTER_BIAS`, applied live, kept by a
+  power-on). They are host settings in plain statics: the C64 keeps no keyframes yet, and when it does (Phase 7)
+  they, the analog state and the decimators go on the volatile list (`dev/ai/wasm-core-debug.md` T9a).
+  After the author's listening (2026-12-01; SID_STAGE_B.md, "the listening refit") the parameters were refitted
+  with the harmonics weighted more: the pulses' extra 2nd harmonic at high cutoffs is gone and the low-passed
+  triangles' octave is closer to x64sc's; the pulse at FC hi 16 keeps a slightly metallic edge. Then the summer's
+  and the mixer's input loading (reSID's facts: their gain falls with the inputs connected, silent unrouted voices
+  included), one fitted parameter each: resonance 15 and three voices within 8% of x64sc, 3OFF leaving 0.78 of a
+  digi (x64sc 0.745). **The 8580's filter** (VICE parity, 2026-12-01) stays linear with its own constants: reSID's
+  resonance mapping from the die, 1/Q = 2^((4 - RES) / 8), and a cutoff line (57 Hz + 9.9 Hz a step) and output paths
+  (LP 1.03, BP 1.14, HP 1.17) fitted to x64sc by `dev/scripts/sid/filter8580-fit.ts`: every 8580 case within 10%
+  (band-pass -0.7%, high-pass -6.8%, from -13% and -20%). The 6581's Linear setting keeps stage A's filter.
+  `sid-oracle.ts` pins stage B's tolerances too (SID_STAGE_B.md B5; 44 of 44 checks on 2026-12-01). **A lesson:**
+  stage A tuned the 6581's cutoff curve by brightness against x64sc, whose distortion adds harmonics, and put the
+  cutoff about four times too high; the mode outputs' level ratios (BP/LP, HP/LP at a known frequency) exposed it.
+  Judge a filter by those as well as by brightness.
+- **Keyboard**: the passive matrix, readable from either side. A line CIA1 drives low is a strong low; one it
+  drives high or leaves as an input is only pulled up, and the low spreads through every chain of pressed keys
+  (`c64UpdateCia1Pins`): three keys at three corners of a rectangle ghost the fourth, and a key pulls a line
+  driven high low (the CIA reads a port as its own drive AND the pin). RESTORE drives /NMI with CIA2.
+- **Joysticks** (`c64SetJoystick(port, bits)`, bit 0 up ... 4 fire): their switches ground CIA1's lines, port
+  1's PB0-PB4 and port 2's PA0-PA4, as strong lows from outside, so they spread through pressed keys like any
+  low: port 1 reads as keys, and port 2 drives the keyboard. Port 1's fire is PB4, the light-pen line. The host
+  (`C64WasmV2Machine.setJoystickState`) puts the left side on port 2 unless `MC_C64_SWAP_PORTS` (Machine ›
+  Input › Control Ports, applied live).
+- **The POT lines** (`c64-pot.c`; SID.md §5.1): every 512 cycles the SID discharges for 256 cycles and counts
+  for 256, latching each register at the count its pin crosses at, or $FF. The crossing is checked in every
+  counting cycle against the ports CIA1's PA6 (port 1) and PA7 (port 2) select then, two selected ports'
+  counts combining as resistances in parallel (the testprogs' SID/paddles readme). A device is the count it
+  crosses at (`c64SetPotDevice`, `c64SetPot`): paddles their resistance, a 1351 its position (bits 6-1, kept in
+  $40-$BF by the host); the 1351 answers only after four discharges begun with its port selected (its guide's
+  "more than 1.6 ms"). The host's captured mouse drives them (`C64WasmV2Machine.mousePacket`; Machine › Input
+  › Control Ports › Port n); paddle fire buttons are the joystick's left/right lines, the 1351's left button
+  fire and right button up. CPU reads of POTX/POTY are counted (`c64GetPotReads`) so the host hides its
+  pointer while software reads the mouse.
 
 ## Speed
 
-About 16x real time on PAL at the READY prompt (one thread, Node, an Apple-silicon Mac; 2026-11-29; 19x
-before the pixels were drawn in two halves). The register-write pipeline costs nothing without a write:
+`npm run benchmark:c64-wasm` (2026-12-01, one thread, Node, an Apple-silicon Mac, best of three): READY prompt 7.9x
+real time without sound, 6.1x with 44.1 kHz sound; eight sprites and three filtered voices 6.6x / 5.3x. M1's gate
+is 10x with sound (the author's decision; COMMODORE_PLAN.md §4.1), the 1541 attached from Phase 6: 5.3x today. A
+profile with inlining off (attribution only) puts the VIC-II's pixel rendering at about 42% of the time, the
+rest of the VIC-II about 12%, the SID about 19% (half of it the analog path), the CIAs about 10%, the 6510 about
+7%; compiler flags (SIMD, -O2, bulk memory) change nothing measurable.
+
+**The VIC-II's fast paths** (`vic2.c`, `VIC2_FAST`; 2026-12-01) skip work that provably changes nothing: the mode
+stages when every staged value equals its register's and nothing is armed (checked once a half-cycle: the CPU
+writes between the halves), and a half under the main border with no comparator X in it, no sprite shifting and no
+write to look at, where every pixel is the border colour and the sequencer only steps and loads. `VIC2_FAST=0`
+builds the reference core; `test/c64-hw/fast-paths.test.ts` runs both on the 6569 and the 8565 (the boot, the
+demo effects, a stress program moving every mode bit mid-line with sprites on) and requires identical pixels every
+frame and identical RAM; it was seen to fail on a deliberately broken fast path. The testprog suites are unchanged
+(VIC-II 250, CIA 164 + 24).
+
+**The CIA's fast paths** (`cia6526.c`, `CIA_FAST`): with nothing in the interrupt delay line and no new flag, a
+delay-line cycle only moves its clock, so the catch-up sets it; a stopped timer whose stages hold only the phi2
+source and settled one-shot bits maps them to themselves and moves no counter, so its step is skipped. The same
+differential test covers them (the reference has `CIA_FAST=0`), with a CIA stress program that starts, stops,
+one-shots and force-loads both timers with their interrupts enabled and stores what it reads; it caught a
+deliberately broken idle check at once. The CIA, VIC-II and Lorenz suites are unchanged, the VIC-II's pinned
+failures included.
+
+With both: READY 12.6x without sound, 8.8x with; eight sprites and three filtered voices 9.4x / 7.1x (M1's gate:
+7.1x). Measured by switching parts off in the gate's workload, the SID costs about 31% (its analog path 16%, its
+digital part 15%, the decimator 1%, the POT lines nothing measurable); its exact shortcuts are worth a few percent
+at most. The VIC-II's per-cycle logic and the 6510's tick are lean bookkeeping without a wholesale skip.
+
+**The SID's analog path at half rate** (the plan's D-B5 fallback, the author's decision of 2026-12-01;
+`SID_ANALOG_STEP`, 2): the voices are mixed every cycle, the filter, volume and output stage run every second
+cycle on the pair's average, with their coefficients for half the clock, the result held for the decimator. Not
+exact: against full rate the 8580 differs by -40 to -71 dB and open waveforms by -29 to -39 dB (mostly the hold's
+phase), but the 6581's non-linear filter, fitted at full rate, moved seven `sid-oracle.ts` cases out of their
+tolerances, so it was refitted at half rate (`filter6581-fit.ts`, which runs the step as the core does: error
+63.8, against 63.9 at full rate); every oracle check passes again on both chips. Gain: about 2-4% (M1's gate 7.1x
+-> 7.2-7.4x, within the run-to-run noise of about 3%). With everything: READY 12.2-12.6x without sound, 9.1-9.2x
+with; busy 9.1-9.4x / 7.2-7.4x.
+
+
+About 7.4x real time on PAL at the READY prompt (one thread, Node, an Apple-silicon Mac; 2026-12-01: 7.4x with
+the SID, 6.8x with stage A's analog path and band-limiting running at 44.1 kHz (7.2x with A2-A5 averaging each
+sample, 7.6x with the simple mix before them); 8.9x with the Phase 4 VIC-II before the SID; 16x on 2026-11-29 and 19x before the pixels were drawn in two
+halves). Below the M1 gate's 10x (COMMODORE_PLAN.md §4.1): the VIC-II's cost needs a look before M1 ships. The register-write pipeline costs nothing without a write:
 the render body is compiled twice, and only a write's group runs the version with the apply points.
 
 ## VICE testprogs (Phase 4d)
@@ -191,6 +338,34 @@ after the review, `PIN=1` on the runner rewrites the list (and a new pass goes t
 |---|---|---|---|---|
 | Klive | 192 | 164 + 24 expected errors (`cia-testprogs-pass.txt`) | 0 | 4 |
 | x64sc r45942 | 192 | 142 result lines, all ok (one line per program for most old/new pairs) | | |
+
+| `SID/`, 2026-12-02 | entries | pass | fail | skipped (analyzer, interactive, images) |
+|---|---|---|---|---|
+| Klive | 191 | 147 (`sid-testprogs-pass.txt`) | 22 (pinned, `sid-testprogs-known.txt`) | 22 |
+| x64sc r45942 (reSID) | 191 | 147 | 22 | |
+
+**VICE parity** (2026-12-01): on every entry Klive runs, it passes exactly what x64sc passes. x64sc's 147 lines are
+145 unique programs (two run twice); Klive passes all 145: the last two, `resid-test/boundary` and `envsample`,
+VERIFY their data against a mounted D64 (the `mountd64:` option) and pass since the 1541 reads disks (Phase 6, step
+6d; DRIVE_1541.md §8). The last 10 gaps combined noise with other waveforms; reSID's rules, read for facts
+only (D1) and written as Klive's own in `sid.c`, closed them: noise + pulse loses more bits (on the 6581 nothing
+below $F00 and a bit needs the two below it, on the 8580 a bit needs the one below it below $FC0, else $FC0); the
+writeback stops while TEST is set and in the cycle before a shift completes; at TEST's fall the old combination's
+output is written back before the shift only when it combined noise with others, never from noise + pulse but on
+the 8580 to $9 or $E, and on the 6581 not when triangle and sawtooth swap; the 6581's sawtooth clears the
+accumulator's MSB through noise combinations too. The cost, the author's decision for parity: two 6581 entries
+that real chips pass and x64sc fails (noise_writeback_check 8_to_C_old, C_to_C_old) left the pass list. With the
+writeback switched off for $C on the 6581, or fed the bits before the noise + pulse loss, they pass but wf12nsr
+fails: on the real chip $C wrote nothing back in their 6-cycle window (frequency 0) yet cleared the register in
+wf12nsr's (frequency $FFFF), and no rule found fits both.
+
+| Lorenz-2.15 (`general/Lorenz-2.15/src/`), 2026-12-01 | entries | pass | fail |
+|---|---|---|---|
+| Klive | 314 | 314 (`lorenz-testprogs-pass.txt`) | 0 |
+| x64sc r45942 | 314 | 314 | |
+
+Lorenz's suite (the CPU, the CIAs, the 6510's port) runs through the same driver; three failed until the port's
+pins were wired as on the board (the core's model, "The 6510's port").
 
 Entry by entry against x64sc's results: every entry x64sc passes passes here too (184), none only on
 Klive; cia-sdr-icr's test2 variant (4, passing) has no x64sc result line. The 4 skipped need a disk drive
@@ -238,6 +413,19 @@ in when its log does not go to a terminal (strlen(NULL) in the logger), so it ru
 gives it one, with `SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software`, `-autostartprgmode 1` and without
 `-console` (which breaks `-exitscreenshot`).
 
+## Demo effects (Phase 4, 2026-12-01)
+
+`test/c64-hw/effects/*.k6502.asm` are Klive's own programs, in Klive's 6502 assembler, for the effects
+C64.md §4 names: open top/bottom borders, open side borders (badlines included), FLD, linecrunch, VSP, FLI
+(eight matrices, a forced badline on every line from 52 to 247, the FLI bug), sprite stretching and sprite
+multiplexing (24 sprites). `common.k6502.asm` has the BASIC line, cycle-exact delays and a stable raster
+(`Sync`: from any phase it leaves in cycle 58 of line 250). `test/harness/c64/demoEffects.ts` assembles a
+program into a PRG, autostarts it and runs it to its debug-cartridge exit; the same PRG runs in x64sc with
+`-debugcart -exitscreenshot`. All eight draw exactly as x64sc 3.9 does on the 6569 and the 8565; the pictures
+were checked by eye and are pinned by hash in `test/c64-hw/demo-effects.test.ts` (fast tier).
+`C64_EFFECTS_PNG=<dir>` writes them. Klive's assembler divides in real numbers, so cycle arithmetic in the
+programs uses `int()`.
+
 ## Constants (C64.md §10)
 
 | Constant | Value | Why |
@@ -261,9 +449,9 @@ gives it one, with `SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software`, `-autosta
 
 ## Not yet modelled (Phase 4d-5)
 
-In the VIC-II: what the testprogs still fail (above), the sprite multicolour flip-flop's update pixel (7
+In the VIC-II: what the testprogs still fail (above; the demo effects all draw as x64sc does), the sprite multicolour flip-flop's update pixel (7
 NMOS, 6 HMOS: the pair simply follows the shift here), the 6569's "fetch magic" when BMM switches to the
 character ROM, the C128's VIC-IIe. Then the CIAs' exact timer pipeline, old/new interrupt delays and serial
-register, the SID (its registers are stored; reads return an idle SID's values), joysticks, paddles,
+register, the SID's analog part (stage A/B; the digital part is in, above),
 NTSC timing in the host. The ROMs are uploaded by the host into `c64BasicPtr()`, `c64KernalPtr()`,
 `c64ChargenPtr()`.

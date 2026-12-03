@@ -24,6 +24,19 @@ export type DiskSectorRef = {
   sectorIndex: number;
 };
 
+/** A Commodore DOS file's type (the 1541's directory, `cbmdos.ts`) */
+export type CbmFileType = "DEL" | "SEQ" | "PRG" | "USR" | "REL";
+
+/** What a Commodore DOS directory says of a file */
+export type CbmFacts = {
+  type: CbmFileType;
+  /** The size the directory records, in 254-byte blocks */
+  blocks: number;
+  locked: boolean;
+  /** False for a file left open (a "splat" file, `*PRG` in a listing) */
+  closed: boolean;
+};
+
 /** A file on the disk */
 export type DiskFileEntry = {
   /** As the disk's own catalogue shows it: `NAME.EXT` (+3DOS), `NAME<type>` (TR-DOS) */
@@ -54,6 +67,8 @@ export type DiskFileEntry = {
   isDirectory?: boolean;
   /** Hidden (FAT) */
   hidden?: boolean;
+  /** A Commodore DOS file (`cbmdos.ts`) */
+  cbm?: CbmFacts;
 };
 
 /** A new file to put on the disk */
@@ -69,11 +84,13 @@ export type NewDiskFile = {
   /** Arrays: the variable's letter */
   variableName?: string;
   user?: number;
+  /** A Commodore DOS file's type (PRG when omitted) */
+  cbmType?: CbmFileType;
 };
 
 /** The file system as a whole */
 export type DiskFsInfo = {
-  /** "+3DOS", "TR-DOS", "FAT16"/"FAT32", "Microdrive", "TAP"/"TZX" or "MGT" */
+  /** "+3DOS", "TR-DOS", "FAT16"/"FAT32", "Microdrive", "TAP"/"TZX", "MGT" or "CBM DOS" */
   system: string;
   /** The format, e.g. "+3 (173K)", "CPC data", "PCW/+3 double-sided" */
   format: string;
@@ -117,7 +134,7 @@ export class DiskFsError extends Error {
 }
 
 /** The file systems the layer knows */
-export type DiskFsKind = "+3dos" | "trdos" | "fat" | "microdrive" | "tape" | "mgt";
+export type DiskFsKind = "+3dos" | "trdos" | "fat" | "microdrive" | "tape" | "mgt" | "cbmdos";
 
 export interface DiskFileSystem {
   readonly system: DiskFsKind;

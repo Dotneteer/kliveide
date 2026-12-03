@@ -12,7 +12,7 @@ typedef struct {
   uint64_t last;
 } ZxNextClock28;
 
-static uint64_t zxnextClock28Now(ZxNextClock28 *c) {
+static inline uint64_t zxnextClock28Now(ZxNextClock28 *c) {
   if (frames != c->seenFrames) {
     if (frames > c->seenFrames) c->base += (uint64_t)(frames - c->seenFrames) * ZXNEXT_TACTS_IN_FRAME;
     c->seenFrames = frames;

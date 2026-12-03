@@ -1,6 +1,7 @@
 import { diskFileName, hostFileToDiskFiles } from "@common/diskfs/importFiles";
 import { tapeFileBlocks } from "@common/diskfs/tapefs";
-import type { DiskFileKind, DiskFsKind } from "@common/diskfs/types";
+import { cbmTypeOfExtension, nameToPetscii, petsciiToName } from "@common/diskfs/cbmdos";
+import type { CbmFileType, DiskFileKind, DiskFsKind } from "@common/diskfs/types";
 import type { FmDriveRef, FmSpectrumFacts } from "./fmTypes";
 
 /*
@@ -13,7 +14,7 @@ import type { FmDriveRef, FmSpectrumFacts } from "./fmTypes";
  */
 
 /** A target or source file system, as the conversion rules see it */
-export type FmFileSystem = "host" | "fat" | "+3dos" | "trdos" | "microdrive" | "tape" | "mgt";
+export type FmFileSystem = "host" | "fat" | "+3dos" | "trdos" | "microdrive" | "tape" | "mgt" | "cbmdos";
 
 /** How files cross between a file store and a Spectrum catalogue (D6) */
 export type FmTransferMode = "auto" | "headers" | "raw";
@@ -46,7 +47,9 @@ export type FmBecomes =
   | { as: "screen" }
   | { as: "basic"; line?: number }
   | { as: "code"; start: number }
-  | { as: "numberArray" | "charArray"; variableName?: string };
+  | { as: "numberArray" | "charArray"; variableName?: string }
+  /** A Commodore DOS file of this type */
+  | { as: "cbm"; type: CbmFileType };
 
 /** A file to write */
 export type FmOutFile = {
@@ -56,11 +59,19 @@ export type FmOutFile = {
   start?: number;
   variablesOffset?: number;
   variableName?: string;
+  /** On a Commodore DOS disk: the file's type */
+  cbmType?: CbmFileType;
   becomes: FmBecomes;
 };
 
+/** A Spectrum catalogue: files with a Spectrum header (the transfer modes apply between these and file stores) */
 export function isCatalogue (fs: FmFileSystem): boolean {
   return fs === "+3dos" || fs === "trdos" || fs === "microdrive" || fs === "tape" || fs === "mgt";
+}
+
+/** A file system without folders whose files the copy converts: the Spectrum catalogues and Commodore DOS */
+export function isFlat (fs: FmFileSystem): boolean {
+  return isCatalogue(fs) || fs === "cbmdos";
 }
 
 /** The file system the conversion rules see on a drive */
@@ -71,6 +82,7 @@ export function fmFileSystemOf (drive: Pick<FmDriveRef, "kind" | "fileSystem">):
   if (drive.fileSystem === "Microdrive") return "microdrive";
   if (drive.fileSystem === "TAP" || drive.fileSystem === "TZX") return "tape";
   if (drive.fileSystem === "MGT") return "mgt";
+  if (drive.fileSystem === "CBM DOS") return "cbmdos";
   return "fat";
 }
 
@@ -94,7 +106,7 @@ function becomesOf (kind: DiskFileKind, data: Uint8Array, start?: number, variab
 export function splitName (name: string, fs: FmFileSystem): { stem: string; extension: string } {
   const dot = name.lastIndexOf(".");
   if (fs === "trdos") return { stem: dot > 0 ? name.slice(0, dot) : name, extension: "" };
-  if (fs === "microdrive" || fs === "tape" || fs === "mgt" || dot <= 0) return { stem: name, extension: "" };
+  if (fs === "microdrive" || fs === "tape" || fs === "mgt" || fs === "cbmdos" || dot <= 0) return { stem: name, extension: "" };
   return { stem: name.slice(0, dot), extension: name.slice(dot + 1) };
 }
 
@@ -108,6 +120,7 @@ function storeName (name: string, from: FmFileSystem, extension?: string): strin
 
 /** What a file becomes on the target: one file, or several when a `.tap` is split onto a catalogue */
 export function convertFile (src: FmSourceFile, from: FmFileSystem, to: FmFileSystem, options: FmTransferOptions): FmOutFile[] {
+  if (from === "cbmdos" || to === "cbmdos") return convertCbmFile(src, from, to, options);
   const codeStart = options.codeStart ?? 32768;
 
   // --- Store to store: the bytes as they are
@@ -187,6 +200,52 @@ export function convertFile (src: FmSourceFile, from: FmFileSystem, to: FmFileSy
 }
 
 // -------------------------------------------------------------------------------------------------
+// Commodore DOS (a D64, `cbmdos.ts`)
+
+/** A PC64 file's signature (`.p00`, `.s00`, `.u00`, `.r00`): "C64File", a zero, the PETSCII name, then the data at 26 */
+const PC64_SIGNATURE = "C64File";
+const PC64_HEADER = 26;
+const PC64_TYPES: Record<string, CbmFileType> = { p: "PRG", s: "SEQ", u: "USR", r: "REL" };
+
+/**
+ * Copies to and from a Commodore DOS disk. A file keeps its bytes (a PRG's load address is its first two bytes, on
+ * the disk and in a `.prg` alike). Out to a file store a file is `NAME.prg` (`.seq`, `.usr`, `.rel`); in, a `.prg`,
+ * `.seq`, `.usr` or `.rel` becomes that type under its stem, a PC64 file (`.p00`) is unwrapped (its own name and type),
+ * any other file is a PRG under its whole name. Between Commodore DOS and a Spectrum catalogue a file goes as it would
+ * through a file store.
+ */
+function convertCbmFile (src: FmSourceFile, from: FmFileSystem, to: FmFileSystem, options: FmTransferOptions): FmOutFile[] {
+  if (from === "cbmdos") {
+    const type = src.spectrum?.cbm?.type ?? "PRG";
+    if (to === "cbmdos") return [{ name: src.name, data: src.data, kind: "raw", cbmType: type, becomes: { as: "cbm", type } }];
+    const stored: FmOutFile = { name: storeSafeName(`${src.name}.${type.toLowerCase()}`), data: src.data, kind: "raw", becomes: { as: "asIs" } };
+    if (!isCatalogue(to)) return [stored];
+    return convertFile({ name: stored.name, data: src.data }, "host", to, options);
+  }
+  if (isCatalogue(from)) {
+    return convertFile(src, from, "host", options).flatMap((stored) =>
+      convertCbmFile({ name: stored.name, data: stored.data }, "host", "cbmdos", options)
+    );
+  }
+  const dot = src.name.lastIndexOf(".");
+  const stem = dot > 0 ? src.name.slice(0, dot) : src.name;
+  const extension = dot > 0 ? src.name.slice(dot + 1) : "";
+  const pc64 = /^([psur])\d\d$/i.exec(extension);
+  if (pc64 && src.data.length >= PC64_HEADER && String.fromCharCode(...src.data.subarray(0, 7)) === PC64_SIGNATURE && src.data[7] === 0) {
+    const nameBytes = [...src.data.subarray(8, 24)];
+    while (nameBytes.length && nameBytes[nameBytes.length - 1] === 0) nameBytes.pop();
+    const type = PC64_TYPES[pc64[1].toLowerCase()];
+    return [cbmOut(petsciiToName(nameBytes) || stem, src.data.slice(PC64_HEADER), type)];
+  }
+  const type = cbmTypeOfExtension(extension);
+  return [type ? cbmOut(stem, src.data, type) : cbmOut(src.name, src.data, "PRG")];
+}
+
+function cbmOut (name: string, data: Uint8Array, type: CbmFileType): FmOutFile {
+  return { name: petsciiToName(nameToPetscii(name)) || "FILE", data, kind: "raw", cbmType: type, becomes: { as: "cbm", type } };
+}
+
+// -------------------------------------------------------------------------------------------------
 // TAP
 
 /** A one-file `.tap`: the header block and the data block, each with its length and checksum */
@@ -215,7 +274,7 @@ export function storeSafeName (name: string): string {
 }
 
 /** Name lengths on the catalogues: the stem's room */
-const STEM_ROOM: Partial<Record<FmFileSystem, number>> = { "+3dos": 8, trdos: 8, microdrive: 10, tape: 10, mgt: 10 };
+const STEM_ROOM: Partial<Record<FmFileSystem, number>> = { "+3dos": 8, trdos: 8, microdrive: 10, tape: 10, mgt: 10, cbmdos: 16 };
 
 /**
  * A name not in `taken` (lower-case names): on a file store `name (2).ext`, on a catalogue the stem's
@@ -224,13 +283,15 @@ const STEM_ROOM: Partial<Record<FmFileSystem, number>> = { "+3dos": 8, trdos: 8,
 export function freeName (name: string, fs: FmFileSystem, taken: ReadonlySet<string>): string {
   if (!taken.has(name.toLowerCase())) return name;
   const dot = name.lastIndexOf(".");
-  const hasExt = dot > 0 && fs !== "microdrive" && fs !== "tape" && fs !== "mgt";
+  const hasExt = dot > 0 && fs !== "microdrive" && fs !== "tape" && fs !== "mgt" && fs !== "cbmdos";
   const stem = hasExt ? name.slice(0, dot) : name;
   const ext = hasExt ? name.slice(dot) : "";
   for (let n = 2; n < 10000; n++) {
     const room = STEM_ROOM[fs];
+    // --- PETSCII has no tilde
+    const mark = fs === "cbmdos" ? "-" : "~";
     const candidate = room
-      ? `${stem.slice(0, room - `~${n}`.length)}~${n}${ext}`
+      ? `${stem.slice(0, room - `${mark}${n}`.length)}${mark}${n}${ext}`
       : `${stem} (${n})${ext}`;
     if (!taken.has(candidate.toLowerCase())) return candidate;
   }
@@ -306,7 +367,7 @@ export function buildPlan (
     if (!set) planned.set(relDir, (set = new Set()));
     return set;
   };
-  const flatTarget = isCatalogue(to);
+  const flatTarget = isFlat(to);
 
   for (const src of sources) {
     const relDir = flatTarget ? "" : src.relDir;

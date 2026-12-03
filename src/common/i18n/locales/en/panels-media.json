@@ -3892,6 +3892,16 @@
   "@panels.fileManager.col.user": {
     "context": "File Manager (a two-pane file manager document): column header: a +3DOS file's user area (0-15). Narrow column."
   },
+  "panels.fileManager.col.cbmType": "Type",
+  "@panels.fileManager.col.cbmType": {
+    "context": "File Manager (a two-pane file manager document): column header on a Commodore 64 disk (.d64): a file's type as the 1541 drive lists it (PRG, SEQ, USR, REL, DEL; * before a file left open, < after a locked one). Narrow column.",
+    "maxChars": 5
+  },
+  "panels.fileManager.col.blocks": "Blocks",
+  "@panels.fileManager.col.blocks": {
+    "context": "File Manager (a two-pane file manager document): column header on a Commodore 64 disk (.d64): a file's size in the disk's 254-byte blocks, as the drive's directory listing gives it. Narrow column.",
+    "maxChars": 6
+  },
   "panels.fileManager.dirMarker": "<DIR>",
   "@panels.fileManager.dirMarker": {
     "context": "File Manager (a two-pane file manager document): shown in the Size column for a folder, in the style of classic two-pane file managers. Narrow column."
@@ -4107,6 +4117,13 @@
     "context": "File Manager (a two-pane file manager document): copy/move dialog: 'Becomes' column: machine code loaded at an address. CODE is a BASIC keyword, not translated.",
     "placeholders": {
       "start": "The load address, in decimal"
+    }
+  },
+  "panels.fileManager.becomes.cbm": "{type} file",
+  "@panels.fileManager.becomes.cbm": {
+    "context": "File Manager (a two-pane file manager document): copy/move dialog: 'Becomes' column: a file on a Commodore 64 disk (.d64) of this type.",
+    "placeholders": {
+      "type": "The Commodore DOS file type, not translated: PRG, SEQ or USR"
     }
   },
   "panels.fileManager.becomes.numberArray": "number array {name}()",

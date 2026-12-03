@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 
+import { d64ToGcr, HALF_TRACKS, type GcrDisk } from "../../../src/emu/machines/commodore/D64File";
 import { readCbmRom } from "../commodore/roms";
 import { C64_KEYS, keysForChar, type C64Key } from "./keys";
 import { buildTestRom, STORE_ROUTINE, type TestRomOptions } from "./testRom";
@@ -25,14 +26,17 @@ export class C64Session {
   /**
    * @param kernal the KERNAL image (the bundled 901227-03 by default, or a test ROM)
    * @param chip the VIC-II (`c64Init`'s ids, `VIC2_CHIPS`): it sets the timing, the clock and the revision
+   * @param core another build of the core (the fast paths' reference, `fast-paths.test.ts`)
    */
-  constructor(kernal?: Uint8Array, chip: number = VIC2_CHIPS["6569"]) {
+  constructor(kernal?: Uint8Array, chip: number = VIC2_CHIPS["6569"], core?: WebAssembly.Module) {
     compiled ??= new WebAssembly.Module(readFileSync(buildC64Wasm().output));
-    this.x = new WebAssembly.Instance(compiled, {}).exports;
+    this.x = new WebAssembly.Instance(core ?? compiled, {}).exports;
     const memory = this.bytes();
     memory.set(readCbmRom("c64-basic-901226-01"), this.x.c64BasicPtr());
     memory.set(kernal ?? readCbmRom("c64-kernal-901227-03"), this.x.c64KernalPtr());
     memory.set(readCbmRom("c64-chargen-901225-01"), this.x.c64ChargenPtr());
+    // --- Drive 8's DOS (DRIVE_1541.md, step 6c)
+    memory.set(readCbmRom("1541-dos-325302-01-901229-05"), this.x.c64DriveRomPtr());
     this.x.c64Init(chip);
   }
 
@@ -164,6 +168,15 @@ export class C64Session {
     return C64_KEYS[name];
   }
 
+  /**
+   * Holds exactly these switches of the joystick in control port `port` (1 or 2): bit 0 up, 1 down, 2 left,
+   * 3 right, 4 fire (CIA1's bit order; `C64_JOY`)
+   */
+  joystick(port: 1 | 2, bits: number): this {
+    this.x.c64SetJoystick(port, bits);
+    return this;
+  }
+
   setRestore(down: boolean): this {
     this.x.c64SetRestore(down ? 1 : 0);
     return this;
@@ -241,6 +254,37 @@ export class C64Session {
    * address, BASIC's pointers ($2D-$32: variables, arrays, end of storage) move to its end, and "RUN" with
    * RETURN goes into the keyboard buffer ($0277, count $C6). Call it after `bootToBasic`.
    */
+  /** Puts a D64 image into drive 8 (DRIVE_1541.md step 6d): its GCR tracks uploaded into the core */
+  mountD64(image: Uint8Array, writeProtected = false): this {
+    return this.mountDisk(d64ToGcr(image), writeProtected);
+  }
+
+  /** Puts GCR tracks (a D64's, `blankDisk()`) into drive 8 */
+  mountDisk(disk: GcrDisk, writeProtected = false): this {
+    disk.halfTracks.forEach((track, halfTrack) => {
+      if (track) this.bytes().set(track.bytes, this.x.c64DiskTrackPtr(halfTrack));
+      this.x.c64DiskSetTrackBits(halfTrack, track ? track.bits : 0);
+    });
+    this.x.c64DiskInsert(writeProtected ? 1 : 0);
+    return this;
+  }
+
+  /** The disk in drive 8 as it is now, a write in progress included (step 6e): its tracks, and which were written */
+  readDisk(): GcrDisk & { dirty: boolean[] } {
+    this.x.c64DiskFlush();
+    const halfTracks: GcrDisk["halfTracks"] = [];
+    const dirty: boolean[] = [];
+    let tracks = 0;
+    for (let halfTrack = 0; halfTrack < HALF_TRACKS; halfTrack++) {
+      const bits = this.x.c64DiskGetTrackBits(halfTrack);
+      const pointer = this.x.c64DiskTrackPtr(halfTrack);
+      halfTracks.push(bits ? { bytes: this.bytes().slice(pointer, pointer + Math.ceil(bits / 8)), bits } : undefined);
+      dirty.push(this.x.c64DiskIsDirty(halfTrack) !== 0);
+      if (bits && !(halfTrack & 1)) tracks = halfTrack / 2 + 1;
+    }
+    return { halfTracks, tracks, dirty };
+  }
+
   autostartPrg(prg: Uint8Array): this {
     const load = prg[0] | (prg[1] << 8);
     const end = load + prg.length - 2;
@@ -276,14 +320,17 @@ export class C64Session {
 }
 
 /** A C64 with the real ROMs, powered on */
-export function createC64Session(chip?: number): C64Session {
-  return new C64Session(undefined, chip);
+export function createC64Session(chip?: number, core?: WebAssembly.Module): C64Session {
+  return new C64Session(undefined, chip, core);
 }
 
 /** A C64 running Klive's test ROM (`testRom.ts`) in place of the KERNAL */
-export function createTestRomSession(program: number[], options?: TestRomOptions & { chip?: number }): C64Session {
-  return new C64Session(buildTestRom(program, options), options?.chip);
+export function createTestRomSession(program: number[], options?: TestRomOptions & { chip?: number; core?: WebAssembly.Module }): C64Session {
+  return new C64Session(buildTestRom(program, options), options?.chip, options?.core);
 }
+
+/** A joystick's switches as `joystick()` takes them (CIA1's bit order) */
+export const C64_JOY = { up: 0x01, down: 0x02, left: 0x04, right: 0x08, fire: 0x10 } as const;
 
 /** The VIC-II revisions, by `c64Init`'s ids (`vic2.c`) */
 export const VIC2_CHIPS = {

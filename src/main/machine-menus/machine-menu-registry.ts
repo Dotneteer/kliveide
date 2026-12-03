@@ -1,3 +1,4 @@
+import { c64DiskMenuRenderer } from "./c64-disk-menus";
 import type { MachineMenuInfo, MachineMenuRenderer } from "@common/machines/info-types";
 
 import {
@@ -23,7 +24,7 @@ import { ht1080zHardwareRenderer, ht1080zTapeMenuRenderer } from "./ht1080z-menu
 import { tvcDiskMenuRenderer, tvcTapeMenuRenderer } from "./tvc-menus";
 import { epDiskMenuRenderer, epHardwareRenderer } from "./ep-menus";
 import { epTapeMenuRenderer } from "./ep-tape-menus";
-import { c64HardwareRenderer } from "./c64-menus";
+import { c64HardwareRenderer, c64InputMenuRenderer } from "./c64-menus";
 import { samDiskMenuRenderer, samHardwareRenderer, samTapeMenuRenderer } from "./sam-menus";
 import {
   hotkeyMenuRenderer,
@@ -33,7 +34,8 @@ import {
   sdCardMenuRenderer,
   setupZxSpectrumNext
 } from "./zx-next-menus";
-import { joystickMenuRenderer, mouseMenuRenderer } from "./zx-next-input-menus";
+import { joystickMenuRenderer } from "./zx-next-input-menus";
+import { mouseMenuRenderer } from "./mouse-menus";
 import { rzxMenuRenderer } from "./rzx-menus";
 import { timexDockMenuRenderer, timexJoystickMenuRenderer } from "./timex-menus";
 import { divMmcMenuRenderer } from "./divmmc-menus";
@@ -73,7 +75,9 @@ export const machineMenuRegistry: Record<string, MachineMenuInfo> = {
     viewItems: spectrumIdeRenderer
   },
   [MI_C64]: {
-    // --- The palette stage's PAL delay line (`c64-menus.ts`); tape, disks and cartridges come with Phase 7
+    // --- The control ports and the palette stage's PAL delay line (`c64-menus.ts`), drive 8's disk
+    // --- (`c64-disk-menus.ts`); tape and cartridges come with Phase 7
+    devices: { input: combine(c64InputMenuRenderer, mouseMenuRenderer), disks: c64DiskMenuRenderer },
     hardwareItems: c64HardwareRenderer
   },
   [MI_SAM_COUPE]: {

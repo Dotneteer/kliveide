@@ -1,3 +1,4 @@
+import { isCbmDiskFile, saveCbmDiskImage } from "./cbm-disk-save";
 import path from "path";
 import os from "os";
 import { checkSourceAnnotations } from "@common/utils/source-annotations";
@@ -2042,6 +2043,18 @@ function saveDiskChanges(diskIndex: number, changes: SectorChanges): ResponseMes
   // --- The disk file must exist
   if (!diskFile) {
     return errorResponse(`No disk file found for disk ${diskIndex}`);
+  }
+
+  // --- Commodore disks (the C64's drive 8): the whole new image, a D64 or a G64 (`cbm-disk-save.ts`)
+  if (isCbmDiskFile(diskFile)) {
+    const image = changes.get(DSK_WHOLE_IMAGE_KEY);
+    if (!image) return defaultResponse();
+    try {
+      saveCbmDiskImage(diskFile, image);
+    } catch (err) {
+      return errorResponse(`Saving disk changes failed: ${err.message}`);
+    }
+    return defaultResponse();
   }
 
   // --- TR-DOS disks (the Pentagon's Beta 128): a `.trd` takes each change at its file sector; an

@@ -1,3 +1,4 @@
+import type { CbmFacts } from "@common/diskfs/types";
 import { t, translator } from "@common/i18n/i18n";
 import type { MessageKey } from "@common/i18n/keys.generated";
 import type { FmColumnSet, FmDriveRef, FmEntry, FmErrorCode, FmSpectrumFacts } from "@common/fileManager/fmTypes";
@@ -9,7 +10,7 @@ import { isBlocked, paneRows, type FmNotice, type FmState, type PaneSide, type P
  * here, so the view only lays it out.
  */
 
-export type ColumnKey = SortKey | "start" | "attributes" | "user";
+export type ColumnKey = SortKey | "start" | "attributes" | "user" | "blocks";
 
 export type ColumnVm = {
   key: ColumnKey;
@@ -164,6 +165,11 @@ const KIND_KEYS: Record<FmSpectrumFacts["kind"], MessageKey> = {
   raw: "panels.diskExplorer.kind.raw"
 };
 
+/** `*` before an unclosed ("splat") file, `<` after a locked one: the 1541's own listing; the type names stay English */
+function cbmTypeText (cbm: CbmFacts): string {
+  return `${cbm.closed ? "" : "*"}${cbm.type}${cbm.locked ? "<" : ""}`;
+}
+
 function spectrumStart (s: FmSpectrumFacts | undefined): string {
   if (!s) return "";
   if (s.kind === "numberArray" || s.kind === "charArray") return s.variableName ?? "";
@@ -187,6 +193,9 @@ const KIND: ColumnDef = { key: "kind", label: "panels.fileManager.col.kind", wid
 const START: ColumnDef = { key: "start", label: "panels.fileManager.col.start", width: 6, align: "end", sortable: false };
 const ATTR: ColumnDef = { key: "attributes", label: "panels.fileManager.col.attributes", width: 4, align: "start", sortable: false };
 const USER: ColumnDef = { key: "user", label: "panels.fileManager.col.user", width: 4, align: "end", sortable: false };
+/** A Commodore DOS file's type as a 1541 listing shows it (`*PRG<`), and its size in blocks */
+const CBM_TYPE: ColumnDef = { key: "kind", label: "panels.fileManager.col.cbmType", width: 5, align: "start", sortable: true };
+const BLOCKS: ColumnDef = { key: "blocks", label: "panels.fileManager.col.blocks", width: 6, align: "end", sortable: false };
 
 const COLUMN_SETS: Record<FmColumnSet, ColumnDef[]> = {
   host: [NAME, SIZE, MODIFIED],
@@ -195,7 +204,8 @@ const COLUMN_SETS: Record<FmColumnSet, ColumnDef[]> = {
   trdos: [NAME, KIND, SIZE, START],
   microdrive: [NAME, KIND, SIZE, START],
   tape: [NAME, KIND, SIZE, START],
-  mgt: [NAME, KIND, SIZE, START]
+  mgt: [NAME, KIND, SIZE, START],
+  cbmdos: [NAME, CBM_TYPE, BLOCKS]
 };
 
 function cellOf (key: ColumnKey, e: FmEntry): string {
@@ -207,7 +217,10 @@ function cellOf (key: ColumnKey, e: FmEntry): string {
     case "modified":
       return formatModified(e.modified);
     case "kind":
+      if (e.spectrum?.cbm) return cbmTypeText(e.spectrum.cbm);
       return e.spectrum ? t(KIND_KEYS[e.spectrum.kind]) : "";
+    case "blocks":
+      return e.spectrum?.cbm ? String(e.spectrum.cbm.blocks) : "";
     case "start":
       return spectrumStart(e.spectrum);
     case "attributes":
@@ -527,6 +540,8 @@ export function becomesText (b: FmBecomes): string {
     case "numberArray":
     case "charArray":
       return t(b.as === "numberArray" ? "panels.fileManager.becomes.numberArray" : "panels.fileManager.becomes.charArray", { name: b.variableName ?? "" });
+    case "cbm":
+      return t("panels.fileManager.becomes.cbm", { type: b.type });
   }
 }
 

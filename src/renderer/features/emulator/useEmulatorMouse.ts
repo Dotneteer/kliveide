@@ -12,7 +12,7 @@ import {
 import { setMouseCapturedAction } from "@common/state/actions";
 import { useDispatch, useGlobalSetting } from "@renderer/core/RendererProvider";
 import type { IMachineController } from "@renderer/abstractions/IMachineController";
-import type { IZxNextHostInputMachine } from "@emu/machines/zxNext/IZxNextHostInputMachine";
+import type { IHostMouseMachine } from "@emu/machines/IHostInputMachine";
 import { registerMouseCaptureRequest } from "./mouseCaptureBridge";
 
 /**
@@ -415,9 +415,9 @@ function clamp(value: number, min: number, max: number): number {
 /** The running machine, when it is a Next that can take host input at all. */
 function hostInputMachine(
   controllerRef?: MutableRefObject<IMachineController>
-): IZxNextHostInputMachine | undefined {
-  const machine = controllerRef?.current?.machine as Partial<IZxNextHostInputMachine> | undefined;
-  return typeof machine?.mousePacket === "function" ? (machine as IZxNextHostInputMachine) : undefined;
+): IHostMouseMachine | undefined {
+  const machine = controllerRef?.current?.machine as Partial<IHostMouseMachine> | undefined;
+  return typeof machine?.mousePacket === "function" ? (machine as IHostMouseMachine) : undefined;
 }
 
 /**
@@ -428,7 +428,7 @@ function hostInputMachine(
  * without a machine attached.
  */
 export function flushPackets(
-  machine: IZxNextHostInputMachine | undefined,
+  machine: IHostMouseMachine | undefined,
   owed: { x: number; y: number; z: number },
   buttons: number
 ): number {

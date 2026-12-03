@@ -2,6 +2,7 @@ import { isDskImage } from "@emu/machines/disk/disk-changes";
 import { MicrodriveFileSystem } from "./mdrfs";
 import { Plus3DosFileSystem } from "./plus3dos";
 import { MgtFileSystem } from "./mgtfs";
+import { CbmDosFileSystem } from "./cbmdos";
 import { TapeFileSystem } from "./tapefs";
 import { TrdosFileSystem } from "./trdos";
 import { DiskFsError, type DiskFileSystem } from "./types";
@@ -27,6 +28,8 @@ export function openDiskFileSystem (bytes: Uint8Array, fileName: string): DiskFi
   if (/\.tzx$/i.test(fileName)) return new TapeFileSystem(bytes, "tzx");
   // --- MGT +D / DISCiPLE disks (Phase 9): the File Manager's too
   if (/\.mgt$/i.test(fileName)) return new MgtFileSystem(bytes);
+  // --- The 1541's D64 disks (DRIVE_1541.md step 6f): the File Manager's only
+  if (/\.d64$/i.test(fileName)) return new CbmDosFileSystem(bytes);
   const kind = diskImageKind(fileName, bytes);
   if (kind === "dsk") return new Plus3DosFileSystem(bytes);
   if (kind === "trd" || kind === "scl") return new TrdosFileSystem(bytes);

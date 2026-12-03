@@ -20,8 +20,7 @@ import type {
   MachineSelectDialogResult
 } from "@common/messaging/machine-select-dialog";
 import { normalizeMachineFavorites } from "@common/machines/machine-favorites";
-import { EXPERIMENTAL_MACHINES_SETTING, machineRegistry } from "@common/machines/machine-registry";
-import { createSettingsReader } from "@common/utils/SettingsReader";
+import { machineRegistry } from "@common/machines/machine-registry";
 import { MF_ALLOW_SCAN_LINES } from "@common/machines/constants";
 import { SETTING_EMU_MACHINE_FAVORITES, SETTING_EMU_SCANLINE_EFFECT } from "@common/settings/setting-const";
 import { setMachineType } from "./registeredMachines";
@@ -122,8 +121,7 @@ export async function openMachineSelector(): Promise<void> {
     current: appState?.emulatorState?.machineId
       ? { machineId: appState.emulatorState.machineId, modelId: appState.emulatorState.modelId }
       : undefined,
-    downloadNeeded: nextModelsNeedingDownload(),
-    experimentalMachines: !!createSettingsReader(appState).readSetting(EXPERIMENTAL_MACHINES_SETTING)
+    downloadNeeded: nextModelsNeedingDownload()
   };
   const result = (await displayDialogInFocusedWindow(MACHINE_SELECT_DIALOG, data)) as
     | MachineSelectDialogResult

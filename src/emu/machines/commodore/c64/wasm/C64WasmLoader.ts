@@ -15,6 +15,25 @@ export const c64WasmRequiredExports = [
   "c64RamPtr",
   "c64BasicPtr",
   "c64KernalPtr",
+  "c64DriveRomPtr",
+  "c64SetDrive8",
+  "c64GetDrive8",
+  "c64GetDriveVia2PortB",
+  "c64DiskTrackPtr",
+  "c64DiskSetTrackBits",
+  "c64DiskInsert",
+  "c64DiskEject",
+  "c64DiskChange",
+  "c64DiskSetWriteProtected",
+  "c64DiskFlush",
+  "c64DiskGetTrackBits",
+  "c64DiskIsDirty",
+  "c64DiskClearDirty",
+  "c64DiskIsInserted",
+  "c64GetDrivePc",
+  "c64GetDriveCycles",
+  "c64DrivePeek",
+  "c64DriveRamPtr",
   "c64ChargenPtr",
   "c64ColorRamPtr",
   "c64PixelsPtr",
@@ -28,6 +47,30 @@ export const c64WasmRequiredExports = [
   "c64Reset",
   "c64ExecuteFrame",
   "c64SetKey",
+  "c64SetJoystick",
+  "c64SetPotDevice",
+  "c64SetPot",
+  "c64GetPotReads",
+  "c64SetSidModel",
+  "c64GetSidModel",
+  "c64SetSidTiming",
+  "c64SetAudioSampleRate",
+  "c64AudioSamplesPtr",
+  "c64AudioRawSamplesPtr",
+  "c64AudioSetChannelGain",
+  "c64AudioGetChannelGain",
+  "c64AudioSetTapsEnabled",
+  "c64AudioTapsPtr",
+  "c64GetAudioChannelCount",
+  "c64GetAudioSampleCapacity",
+  "c64GetAudioSampleCount",
+  "c64GetAudioSampleRate",
+  "c64GetAudioOverflows",
+  "c64GetSidDac",
+  "c64SetSidFilterBias",
+  "c64SetSidFilterQuality",
+  "c64GetSidFilterQuality",
+  "c64GetSidFilterBias",
   "c64SetRestore",
   "c64ReleaseAllKeys",
   "c64Peek",
@@ -75,6 +118,8 @@ export type C64WasmRuntime = {
   readonly colorRam: Uint8Array;
   /** The frame buffer: one colour index per pixel, `c64GetScreenWidth` × `c64GetScreenHeight` */
   readonly pixels: Uint8Array;
+  /** The current frame's samples the host plays, [left, right] pairs (`c64-audio.c`) */
+  readonly audioSamples: Float64Array;
 };
 
 let cachedModule: WebAssembly.Module | undefined;
@@ -100,7 +145,8 @@ export async function loadC64Wasm(options: C64WasmLoaderOptions = {}): Promise<C
     kernal: new Uint8Array(buffer, exports.c64KernalPtr(), 0x2000),
     chargen: new Uint8Array(buffer, exports.c64ChargenPtr(), 0x1000),
     colorRam: new Uint8Array(buffer, exports.c64ColorRamPtr(), 0x400),
-    pixels: new Uint8Array(buffer, exports.c64PixelsPtr(), C64_MAX_PIXELS)
+    pixels: new Uint8Array(buffer, exports.c64PixelsPtr(), C64_MAX_PIXELS),
+    audioSamples: new Float64Array(buffer, exports.c64AudioSamplesPtr(), exports.c64GetAudioSampleCapacity() * 2)
   };
 }
 

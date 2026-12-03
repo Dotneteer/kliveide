@@ -391,4 +391,28 @@ describe("The keyboard matrix on CIA1", () => {
     c64.keyDown(C64_KEYS.A).runCycles(200);
     expect(c64.ram[0x02]).toBe(0xfd);
   });
+
+  it("ghosts the fourth corner of a rectangle of three pressed keys", () => {
+    // --- PA1 low: W (PA1 x PB1), S (PA1 x PB5), E (PA1 x PB6) are A's neighbours; R (PA2 x PB1), F (PA2 x PB5)
+    const c64 = createTestRomSession(scan(0xff, 0x00, 0x00, 0xfd, 0x01));
+    c64.keyDown(C64_KEYS.W, C64_KEYS.R, C64_KEYS.F).runCycles(50);
+    // --- W reads; R joins PB1 to PA2, F joins PA2 to PB5: S's position reads as pressed too
+    expect(c64.ram[0x02]).toBe(0xdd);
+    c64.keyUp(C64_KEYS.R).runCycles(50);
+    expect(c64.ram[0x02]).toBe(0xfd); // --- two keys: no ghost
+  });
+
+  it("spreads the low through a chain of keys", () => {
+    // --- PA1 -W- PB1 -R- PA2 -T- PB6: T's row reads low with only PA1 driven low
+    const c64 = createTestRomSession(scan(0xff, 0x00, 0x00, 0xfd, 0x01));
+    c64.keyDown(C64_KEYS.W, C64_KEYS.R, C64_KEYS.T).runCycles(50);
+    expect(c64.ram[0x02]).toBe(0xbd);
+  });
+
+  it("lets a key pull a line the CIA drives high low (port A read back)", () => {
+    // --- PA all outputs, PA1 low; PB inputs. W (PA1 x PB1) and R (PA2 x PB1): PA2, driven high, reads low
+    const c64 = createTestRomSession(scan(0xff, 0x00, 0x00, 0xfd, 0x00));
+    c64.keyDown(C64_KEYS.W, C64_KEYS.R).runCycles(50);
+    expect(c64.ram[0x02]).toBe(0xf9);
+  });
 });

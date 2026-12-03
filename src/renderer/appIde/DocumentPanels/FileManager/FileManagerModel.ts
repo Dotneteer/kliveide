@@ -176,6 +176,7 @@ export function entryComparer (sort: PaneSort): (a: FmEntry, b: FmEntry) => numb
 }
 
 function kindKey (e: FmEntry): string {
+  if (e.spectrum?.cbm) return e.spectrum.cbm.type;
   if (e.spectrum) return e.spectrum.kind;
   const dot = e.name.lastIndexOf(".");
   return dot > 0 ? e.name.slice(dot + 1) : "";

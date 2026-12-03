@@ -3,6 +3,8 @@ import { join } from "node:path";
 
 import sharp from "sharp";
 
+import { g64ToGcr } from "../../../src/emu/machines/commodore/G64File";
+import { p64ToGcr } from "../../../src/emu/machines/commodore/P64File";
 import { type C64Session, createC64Session, VIC2_CHIPS } from "./session";
 
 /*
@@ -71,7 +73,8 @@ export function readTestList(folderPrefix: string, list = "x64sc-testlist.txt"):
 }
 
 export function testprogId(entry: TestprogEntry): string {
-  const chip = entry.options.filter(o => o.startsWith("vicii-") || o.startsWith("cia-")).join(" ");
+  // --- A G64 or P64 mount names its image: the same program runs from each format (`drive/rpm`); a D64's does not
+  const chip = entry.options.filter(o => /^(vicii-|cia-|mountg64:|mountp64:)/.test(o)).join(" ");
   return `${entry.folder}/${entry.program}${chip ? ` [${chip}]` : ""}`;
 }
 
@@ -102,7 +105,7 @@ export function referenceFile(entry: TestprogEntry): string {
 function unsupported(entry: TestprogEntry): string | undefined {
   if (entry.type !== "exitcode" && entry.type !== "screenshot") return entry.type;
   if (!entry.program) return "no program (a mounted image)";
-  const missing = entry.options.find(o => /^(mount|reu|geo|plus|dqbb|ramcart|isepic|vdc)/.test(o));
+  const missing = entry.options.find(o => /^(mount(?!d64:|g64:|p64:)|reu|geo|plus|dqbb|ramcart|isepic|vdc)/.test(o));
   return missing ? `option ${missing}` : undefined;
 }
 
@@ -161,6 +164,33 @@ export async function runTestprog(entry: TestprogEntry, options: TestprogRunOpti
   return result;
 }
 
+/**
+ * The frame buffer as VICE's screenshots frame it: `width` x `height` colour indices whose pixel (32,
+ * `topLeftY`) is VIC X 24 on raster line 51 (the top-left character; `topLeftY` is 35 on PAL, 23 on NTSC).
+ * Pixels outside the frame buffer (an NTSC frame does not cover a reference's last rows) are 0, and 0 in
+ * `covered` when it is given (1 elsewhere).
+ */
+export function vicePicture(c64: C64Session, width = 384, height = 272, topLeftY = 35, covered?: Uint8Array): Uint8Array {
+  const frame = c64.frame();
+  const columnOf = new Map<number, number>();
+  c64.columnX().forEach((x, column) => {
+    if (!columnOf.has(x)) columnOf.set(x, column);
+  });
+  const wrap = c64.x.c64GetXWrap();
+  const picture = new Uint8Array(width * height);
+  for (let y = 0; y < height; y++) {
+    const line = 51 + y - topLeftY;
+    if (line < 0 || line >= frame.height) continue;
+    for (let x = 0; x < width; x++) {
+      const column = columnOf.get((((24 + x - 32) % wrap) + wrap) % wrap);
+      if (column === undefined) continue;
+      picture[y * width + x] = frame.pixels[line * frame.width + column];
+      if (covered) covered[y * width + x] = 1;
+    }
+  }
+  return picture;
+}
+
 /** Runs one entry's program and compares its result */
 async function runTestprogProgram(entry: TestprogEntry, skew: number, options: TestprogRunOptions): Promise<TestprogResult> {
   const id = testprogId(entry);
@@ -170,7 +200,25 @@ async function runTestprogProgram(entry: TestprogEntry, skew: number, options: T
   if (!existsSync(programFile)) return { entry, id, outcome: "skip", detail: "program missing" };
 
   const c64 = createC64Session(chipFor(entry.options));
+  // --- x64sc's `sid-old`/`sid-new` options: the 6581 or the 8580 (otherwise the board's, as x64sc's model has)
+  if (entry.options.includes("sid-old")) c64.x.c64SetSidModel(0);
+  if (entry.options.includes("sid-new")) c64.x.c64SetSidModel(1);
   options.onSession?.(c64);
+  // --- `mountd64:<image>`: the image (beside the program) in drive 8 (DRIVE_1541.md step 6d)
+  const d64 = entry.options.find(o => o.startsWith("mountd64:"));
+  if (d64) {
+    const imageFile = join(VICE_TESTPROGS, entry.folder, d64.slice("mountd64:".length));
+    if (!existsSync(imageFile)) return { entry, id, outcome: "skip", detail: "disk image missing" };
+    c64.mountD64(readFileSync(imageFile));
+  }
+  // --- `mountg64:<image>` (step 6g1), `mountp64:<image>` (6g4)
+  const gcr = entry.options.find(o => o.startsWith("mountg64:") || o.startsWith("mountp64:"));
+  if (gcr) {
+    const imageFile = join(VICE_TESTPROGS, entry.folder, gcr.slice("mountg64:".length));
+    if (!existsSync(imageFile)) return { entry, id, outcome: "skip", detail: "disk image missing" };
+    const image = readFileSync(imageFile);
+    c64.mountDisk(gcr.startsWith("mountg64:") ? g64ToGcr(image) : p64ToGcr(image));
+  }
   c64.bootToBasic({ maxFrames: 400 });
   if (skew) c64.runCycles(skew); // --- a rerun starts later: another power-line phase
   c64.x.c64SetDebugCart(1);
@@ -194,25 +242,15 @@ async function runTestprogProgram(entry: TestprogEntry, skew: number, options: T
   const reference = await readReference(referenceFile(entry));
   if (typeof reference === "string") return { entry, id, outcome: "noref", detail: reference === "no reference" ? undefined : reference };
 
-  // --- Align: reference (32, topLeftY) is VIC X 24 on raster line 51
-  const frame = c64.frame();
-  const columnOf = new Map<number, number>();
-  c64.columnX().forEach((x, column) => {
-    if (!columnOf.has(x)) columnOf.set(x, column);
-  });
-  const wrap = c64.x.c64GetXWrap();
+  const covered = new Uint8Array(reference.width * reference.height);
+  const ourPicture = vicePicture(c64, reference.width, reference.height, reference.topLeftY, covered);
   let mismatches = 0;
   let first = "";
-  const ourPicture = new Uint8Array(reference.width * reference.height);
   for (let ry = 0; ry < reference.height; ry++) {
-    const line = 51 + ry - reference.topLeftY;
-    if (line < 0 || line >= frame.height) continue;
     for (let rx = 0; rx < reference.width; rx++) {
-      const column = columnOf.get((((24 + rx - 32) % wrap) + wrap) % wrap);
-      if (column === undefined) continue;
-      const ours = frame.pixels[line * frame.width + column];
+      if (!covered[ry * reference.width + rx]) continue;
+      const ours = ourPicture[ry * reference.width + rx];
       const theirs = reference.indices[ry * reference.width + rx];
-      ourPicture[ry * reference.width + rx] = ours;
       if (ours !== theirs) {
         if (!mismatches) first = `(${rx},${ry}): ${ours} != ${theirs}`;
         mismatches++;

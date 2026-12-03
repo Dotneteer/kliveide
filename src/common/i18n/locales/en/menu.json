@@ -773,20 +773,20 @@
   "@menu.next.stepCopper": {
     "context": "Debug menu (ZX Spectrum Next): runs the Copper display coprocessor one instruction. Keep 'Copper'."
   },
-  "menu.next.mouse": "Mouse",
-  "@menu.next.mouse": {
-    "context": "Machine › Input (ZX Spectrum Next): submenu of the emulated mouse."
+  "menu.mouse.submenu": "Mouse",
+  "@menu.mouse.submenu": {
+    "context": "Machine › Input (ZX Spectrum Next, Commodore 64): submenu of the host mouse's capture, which drives the emulated mouse or paddles."
   },
-  "menu.next.captureMouse": "Capture the mouse",
-  "@menu.next.captureMouse": {
+  "menu.mouse.capture": "Capture the mouse",
+  "@menu.mouse.capture": {
     "context": "Machine › Input › Mouse checkbox: allows the emulated machine to take over the host mouse."
   },
-  "menu.next.showCapturedPointer": "Show the captured pointer",
-  "@menu.next.showCapturedPointer": {
+  "menu.mouse.showCapturedPointer": "Show the captured pointer",
+  "@menu.mouse.showCapturedPointer": {
     "context": "Machine › Input › Mouse: submenu choosing when the host's pointer stays visible while the mouse is captured."
   },
-  "menu.next.sensitivity": "Sensitivity ({level})",
-  "@menu.next.sensitivity": {
+  "menu.mouse.sensitivity": "Sensitivity ({level})",
+  "@menu.mouse.sensitivity": {
     "context": "Machine › Input › Mouse: submenu choosing the mouse speed; the current choice is in brackets.",
     "placeholders": {
       "level": "The current sensitivity as shown in the submenu, e.g. 'Normal (1x)'"
@@ -909,10 +909,110 @@
     "context": "Checkbox in the Enterprise 64/128's Machine menu: draws the machine's colours with evenly spaced brightness levels instead of the levels the real circuit board's resistors produce; changing it restarts the machine.",
     "maxChars": 40
   },
+  "menu.c64.controlPorts": "Control Ports",
+  "@menu.c64.controlPorts": {
+    "context": "Machine › Input (Commodore 64): submenu of the two joystick sockets on the side of the machine (control port 1 and 2).",
+    "maxChars": 30
+  },
+  "menu.c64.portDrivenBy": "Port {port} ({joystick}): driven by",
+  "@menu.c64.portDrivenBy": {
+    "context": "Machine › Input › Control Ports (Commodore 64): submenu choosing which host device (keyboard keys, a gamepad, or nothing) plays the joystick in one control port.",
+    "placeholders": {
+      "port": "The control port's number, 1 or 2",
+      "joystick": "The host joystick's name as shown elsewhere, e.g. 'Joystick 1 (left)'"
+    }
+  },
+  "menu.c64.portDevice": "Port {port}",
+  "@menu.c64.portDevice": {
+    "context": "Machine › Input › Control Ports (Commodore 64): submenu choosing what is plugged into one control port (a joystick, paddles, a mouse, or nothing).",
+    "placeholders": {
+      "port": "The control port's number, 1 or 2"
+    }
+  },
+  "menu.c64.device.joystick": "Joystick",
+  "@menu.c64.device.joystick": {
+    "context": "Machine › Input › Control Ports › Port n (Commodore 64): radio item, a joystick is plugged into the port.",
+    "maxChars": 30
+  },
+  "menu.c64.device.paddles": "Paddles",
+  "@menu.c64.device.paddles": {
+    "context": "Machine › Input › Control Ports › Port n (Commodore 64): radio item, a pair of paddle controllers (rotary knobs) is plugged into the port; the host mouse turns them.",
+    "maxChars": 30
+  },
+  "menu.c64.device.mouse": "1351 Mouse",
+  "@menu.c64.device.mouse": {
+    "context": "Machine › Input › Control Ports › Port n (Commodore 64): radio item, Commodore's 1351 mouse is plugged into the port; the host mouse moves it. '1351' is the product number; keep it.",
+    "maxChars": 30
+  },
+  "menu.c64.device.none": "Nothing",
+  "@menu.c64.device.none": {
+    "context": "Machine › Input › Control Ports › Port n (Commodore 64): radio item, the port is left empty.",
+    "maxChars": 30
+  },
+  "menu.c64.swapPorts": "Swap Control Ports",
+  "@menu.c64.swapPorts": {
+    "context": "Checkbox in Machine › Input › Control Ports (Commodore 64): moves the left host joystick from port 2 (where most games read it) to port 1 and the right one to port 2; it applies at once.",
+    "maxChars": 40
+  },
   "menu.c64.palBlend": "PAL Colour Blending",
   "@menu.c64.palBlend": {
     "context": "Checkbox in the Commodore 64's Machine menu: mixes each line's colours with the line above, as a PAL television's delay line does, so alternating colour lines blend into new shades; changing it restarts the machine.",
     "maxChars": 40
+  },
+  "menu.c64.insertBlankDisk": "Insert Blank Disk into Drive 8...",
+  "@menu.c64.insertBlankDisk": {
+    "context": "Item of the Commodore 64's Machine › Disks menu: asks for a .d64 file name, then puts a new, never-formatted disk into disk drive 8 (the 1541); the file is written once the C64 has formatted the disk. Keep 8 (the drive's device number).",
+    "maxChars": 44
+  },
+  "menu.c64.loadAndRunDisk": "Load and Run Disk in Drive 8",
+  "@menu.c64.loadAndRunDisk": {
+    "context": "Item of the Commodore 64's Machine › Disks menu: types LOAD\"*\",8,1 and then RUN at the C64's READY prompt, so the first program on the disk in drive 8 loads and starts. Keep 8 (the drive's device number).",
+    "maxChars": 44
+  },
+  "menu.c64.sidFilter": "SID Filter",
+  "@menu.c64.sidFilter": {
+    "context": "Submenu in the Commodore 64's Machine menu: how the sound chip's (SID's) filter is emulated, and its bias. Changes apply at once.",
+    "maxChars": 30
+  },
+  "menu.c64.sidFilter.accurate": "Accurate (6581's Non-Linear Filter)",
+  "@menu.c64.sidFilter.accurate": {
+    "context": "Radio item under Machine \u203a SID Filter (Commodore 64): the default; the older 6581 sound chip's filter is emulated with its distortion and its cutoff moving with the sound's level. The newer 8580 chip is not affected.",
+    "maxChars": 45
+  },
+  "menu.c64.sidFilter.linear": "Linear (Faster)",
+  "@menu.c64.sidFilter.linear": {
+    "context": "Radio item under Machine \u203a SID Filter (Commodore 64): a simpler, cleaner and somewhat faster filter for the 6581 sound chip, without its distortion.",
+    "maxChars": 45
+  },
+  "menu.c64.sidFilterBias": "Filter Bias (6581)",
+  "@menu.c64.sidFilterBias": {
+    "context": "Submenu under Machine \u203a SID Filter (Commodore 64): shifts the 6581 sound chip's filter curve, as real 6581 chips differ from one to another; the 8580 chip is not affected.",
+    "maxChars": 30
+  },
+  "menu.c64.sidFilterBias.darkest": "Darkest",
+  "@menu.c64.sidFilterBias.darkest": {
+    "context": "Radio item under Machine \u203a SID Filter \u203a Filter Bias (Commodore 64): the filter lets the fewest high tones through.",
+    "maxChars": 25
+  },
+  "menu.c64.sidFilterBias.darker": "Darker",
+  "@menu.c64.sidFilterBias.darker": {
+    "context": "Radio item under Machine \u203a SID Filter \u203a Filter Bias (Commodore 64): somewhat fewer high tones than normal.",
+    "maxChars": 25
+  },
+  "menu.c64.sidFilterBias.normal": "Normal",
+  "@menu.c64.sidFilterBias.normal": {
+    "context": "Radio item under Machine \u203a SID Filter \u203a Filter Bias (Commodore 64): the default filter curve.",
+    "maxChars": 25
+  },
+  "menu.c64.sidFilterBias.brighter": "Brighter",
+  "@menu.c64.sidFilterBias.brighter": {
+    "context": "Radio item under Machine \u203a SID Filter \u203a Filter Bias (Commodore 64): somewhat more high tones than normal.",
+    "maxChars": 25
+  },
+  "menu.c64.sidFilterBias.brightest": "Brightest",
+  "@menu.c64.sidFilterBias.brightest": {
+    "context": "Radio item under Machine \u203a SID Filter \u203a Filter Bias (Commodore 64): the filter lets the most high tones through.",
+    "maxChars": 25
   },
   "menu.ep.exdos": "EXDOS Floppy Interface",
   "@menu.ep.exdos": {
@@ -1048,6 +1148,13 @@
     "placeholders": {
       "name": "The model's name, shown verbatim, e.g. 'ZX Spectrum Next (KS2, core 3.02.04)'",
       "size": "The download's size in megabytes, e.g. '58.6'"
+    }
+  },
+  "menu.machine.experimental": "{name} (experimental)",
+  "@menu.machine.experimental": {
+    "context": "A machine model in the Machine › Machine type menu when the machine is still being built and may be incomplete or change (the Commodore 64 for now).",
+    "placeholders": {
+      "name": "The model's name, shown verbatim, e.g. 'Commodore 64 (PAL, 6569)'"
     }
   },
   "menu.next.downloadedCards": "Downloaded SD Cards",

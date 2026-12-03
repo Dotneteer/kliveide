@@ -120,6 +120,27 @@ export const MC_EP_HOSTFS = "epHostFs";
 export const MC_EP_EXDOS = "epExdos";
 /** C64 only: the PAL delay line's chroma blend in the palette stage (absent: off; true: on) */
 export const MC_C64_PAL_BLEND = "c64PalBlend";
+/**
+ * C64 only: the host joystick sides on the control ports (absent: the left side drives port 2, where most
+ * games read the joystick, and the right side port 1; true: swapped). Applied live, without a restart.
+ */
+export const MC_C64_SWAP_PORTS = "c64SwapPorts";
+/**
+ * C64 only: what is plugged into control port 1 / 2 (`C64PortDevice`: absent or "joystick", "paddles", "mouse"
+ * for a 1351 in proportional mode, or "none"). Paddles and the 1351 take the captured host mouse. Applied live.
+ */
+export const MC_C64_PORT1_DEVICE = "c64Port1Device";
+export const MC_C64_PORT2_DEVICE = "c64Port2Device";
+/**
+ * C64 only: the 6581's filter (`dev/plans/commodore/SID_STAGE_B.md`): absent or "accurate" for the non-linear model
+ * (stage B), "linear" for stage A's linear filter. The 8580's filter is linear either way. Applied live.
+ */
+export const MC_C64_SID_FILTER = "c64SidFilter";
+/**
+ * C64 only: the 6581 filter curve's bias in thousandths, -1000..1000 (absent: 0): positive moves the curve's
+ * midpoint up, so the same cutoff setting sounds darker, as real 6581s differ from chip to chip. Applied live.
+ */
+export const MC_C64_SID_FILTER_BIAS = "c64SidFilterBias";
 /** SAM Coupé only: the model the core runs (`samMachineInfo.ts`): "512" or "256" */
 export const MC_SAM_MODEL = "samModel";
 /** SAM Coupé only: the internal disk drives fitted, 0, 1 (absent: the default) or 2 */

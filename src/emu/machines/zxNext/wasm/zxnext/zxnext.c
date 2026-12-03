@@ -36,6 +36,8 @@ static uint32_t zxnextTimingDisplayYStart = 64u;
 static uint32_t zxnextTimingIntStart = 0x252u;
 /* INT pulse length in CPU cycles (zxnext.vhd ~1968-1990): 32 for 48K and +3, 36 for 128K and Pentagon */
 static uint32_t zxnextTimingIntPulseCycles = 32u;
+/* Counts zxnextTimingSelect calls: a cache of anything derived from the values above keys on it */
+static uint32_t zxnextTimingEpoch;
 /* The previous frame's interrupt start and length in tacts, recorded at its end; 0 before the first
    frame end (a pulse can wrap into a frame only from a frame that had one) */
 static uint32_t zxnextPrevFrameIntStart;

@@ -1,4 +1,4 @@
-import type { DiskFileAttributes, DiskFileKind } from "@common/diskfs/types";
+import type { CbmFacts, DiskFileAttributes, DiskFileKind } from "@common/diskfs/types";
 
 /*
  * The File Manager's drives and listings (`dev/ai/file-manager.md`). Process-agnostic: the
@@ -28,7 +28,7 @@ export type FmMachineSlot = "sdCard" | "diskA" | "diskB" | "microdrive1" | "micr
 export type FmDriveGroup = "computer" | "project" | "machine" | "images";
 
 /** The columns a listing shows, by its file system (§4.1) */
-export type FmColumnSet = "host" | "plus3dos" | "trdos" | "microdrive" | "fat" | "tape" | "mgt";
+export type FmColumnSet = "host" | "plus3dos" | "trdos" | "microdrive" | "fat" | "tape" | "mgt" | "cbmdos";
 
 /** A drive a pane can show */
 export type FmDriveRef = {
@@ -43,7 +43,7 @@ export type FmDriveRef = {
   root: string;
   /** A hard-disk image's partition */
   partition?: number;
-  /** "+3DOS", "TR-DOS", "Microdrive", "FAT16", "FAT32", or empty on the host */
+  /** "+3DOS", "TR-DOS", "Microdrive", "FAT16", "FAT32", "CBM DOS", or empty on the host */
   fileSystem: string;
   readOnly: boolean;
   freeBytes?: number;
@@ -63,6 +63,8 @@ export type FmSpectrumFacts = {
   user?: number;
   variableName?: string;
   attributes?: DiskFileAttributes;
+  /** A Commodore DOS file's directory facts (a D64) */
+  cbm?: CbmFacts;
 };
 
 /** A file or folder in a listing */
@@ -123,7 +125,7 @@ export type FmErrorCode =
 /** The kinds of image a pane can enter */
 export type FmImageKind = "image" | "hardDisk";
 
-const FLOPPY_IMAGE = /\.(dsk|trd|scl|mdr|tap|tzx|mgt)$/i;
+const FLOPPY_IMAGE = /\.(dsk|trd|scl|mdr|tap|tzx|mgt|d64)$/i;
 const HARD_DISK_IMAGE = /\.(img|hdf|cim)$/i;
 
 /** Is this file an image the File Manager opens as a drive? */
@@ -141,6 +143,7 @@ export function fmColumnSetOf (fileSystem: string): FmColumnSet {
   if (/^FAT/.test(fileSystem)) return "fat";
   if (fileSystem === "TAP" || fileSystem === "TZX") return "tape";
   if (fileSystem === "MGT") return "mgt";
+  if (fileSystem === "CBM DOS") return "cbmdos";
   return "host";
 }
 

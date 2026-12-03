@@ -6,48 +6,21 @@
  * exports were the test harness. These two methods are the whole host-input surface.
  *
  * Deliberately **not** part of `IZxNextIdeMachine`, which is what the IDE panels *read*. This file
- * imports nothing, so a renderer hook can type against it without pulling emulation into the WASM
- * machine's import graph - which `test/wasm/zxNext/wasm-next-separation.test.ts` fails on, even for
- * a type import.
+ * imports only the neutral `../IHostInputMachine.ts`, which imports nothing, so nothing here pulls
+ * emulation into the WASM machine's import graph (`test/wasm/zxNext/wasm-next-separation.test.ts`).
  */
 
-/** The two joystick sockets. `left` is joystick 1 in NextReg `$05`, `right` is joystick 2. */
-export type JoystickConnector = "left" | "right";
+import type { IHostJoystickMachine, IHostMouseMachine, JoystickConnector } from "../IHostInputMachine";
 
-/**
- * The connector's 12 output bits, active high, as `md6_joystick_connector_x2.vhd` reports them.
- *
- * The host sets these pins and nothing else. NextReg `$05` decides what they *mean*: a Kempston
- * mode puts them on port `$1F` / `$37`, an MD mode adds A and START, and the Sinclair, Cursor and
- * user-defined modes make the core press membrane keys through the joymap. So one host binding
- * table serves every joystick mode, and it keeps working when a program changes `$05` mid-game.
+/*
+ * The connector bits (`JOY_*`, `../IHostInputMachine.ts`) are the 12 outputs `md6_joystick_connector_x2.vhd`
+ * reports. The host sets these pins and nothing else; NextReg `$05` decides what they *mean*: a Kempston mode
+ * puts them on port `$1F` / `$37`, an MD mode adds A and START, and the Sinclair, Cursor and user-defined modes
+ * make the core press membrane keys through the joymap. So one host binding table serves every joystick mode,
+ * and it keeps working when a program changes `$05` mid-game. `left` is joystick 1 in NextReg `$05`, `right`
+ * joystick 2.
  */
-export const JOY_RIGHT = 0x001;
-export const JOY_LEFT = 0x002;
-export const JOY_DOWN = 0x004;
-export const JOY_UP = 0x008;
-/** Fire 1 (pin 6). */
-export const JOY_B = 0x010;
-/** Fire 2 (pin 9). */
-export const JOY_C = 0x020;
-/** MD pads only, from here down. */
-export const JOY_A = 0x040;
-export const JOY_START = 0x080;
-export const JOY_Y = 0x100;
-export const JOY_Z = 0x200;
-export const JOY_X = 0x400;
-export const JOY_MODE = 0x800;
-
-/** Mouse buttons as a packet carries them: 1 = pressed, in the order the hardware uses. */
-export const MOUSE_LEFT = 0x01;
-export const MOUSE_RIGHT = 0x02;
-export const MOUSE_MIDDLE = 0x04;
-
-export interface IZxNextHostInputMachine {
-  /**
-   * Hold exactly these connector bits. The value is the whole pin state, not a change: releasing a
-   * direction means sending the word without it.
-   */
+export interface IZxNextHostInputMachine extends IHostJoystickMachine, IHostMouseMachine {
   setJoystickState(side: JoystickConnector, bits: number): void;
 
   /**

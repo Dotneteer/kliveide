@@ -374,7 +374,8 @@ function imageListing (drive: FmDriveRef, diskFs: DiskFileSystem, folder: string
           variablesOffset: f.variablesOffset,
           user: f.user,
           variableName: f.variableName,
-          attributes: f.attributes
+          attributes: f.attributes,
+          cbm: f.cbm
         };
       } else {
         const imageKind = f.isDirectory ? undefined : fmImageKindOf(label);

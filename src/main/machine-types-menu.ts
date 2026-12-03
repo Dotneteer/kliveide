@@ -51,7 +51,9 @@ export function createMachineTypesMenu(
       id: model.modelId ? `machine_${machineId}_${model.modelId}` : `machine_${machineId}`,
       label: download
         ? t("menu.machine.downloadNeeded", { name: model.displayName, size: formatMegabytes(download) })
-        : model.displayName,
+        : registry.find((m) => m.machineId === machineId)?.experimental
+          ? t("menu.machine.experimental", { name: model.displayName })
+          : model.displayName,
       type: "checkbox",
       checked: isRunning(machineId, model.modelId),
       click: async () => {

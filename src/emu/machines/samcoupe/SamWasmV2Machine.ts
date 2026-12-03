@@ -51,7 +51,7 @@ import {
   samPartitionOfPhysical
 } from "./samMachineInfo";
 import { beamAt, drawnUpTo, type BeamPosition, type BeamTiming } from "@common/utils/beamGeometry";
-import { JOY_B, JOY_DOWN, JOY_LEFT, JOY_RIGHT, JOY_UP, type JoystickConnector } from "@emu/machines/zxNext/IZxNextHostInputMachine";
+import { JOY_B, JOY_DOWN, JOY_LEFT, JOY_RIGHT, JOY_UP, type JoystickConnector } from "@emu/machines/IHostInputMachine";
 import type { AudioSample } from "@emu/abstractions/IAudioDevice";
 import {
   AUDIO_SAMPLE_RATE,

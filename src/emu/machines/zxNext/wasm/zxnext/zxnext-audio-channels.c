@@ -43,6 +43,8 @@ static uint32_t zxnextAudioChannelGainMilli[ZXNEXT_AUDIO_CHANNELS] = {
   1000u, 1000u, 1000u, 1000u, 1000u, 1000u, 1000u, 1000u, 1000u,
   1000u, 1000u, 1000u, 1000u, 1000u, 1000u, 1000u, 1000u
 };
+/* A gain changed since the PSG last worked out its mix (zxnextPsgRefreshCurrentStereoOutput reads them) */
+static uint8_t zxnextAudioGainsChanged = 1u;
 /* Every gain is 1000: the heard mix copies the core's own words */
 static uint8_t zxnextAudioGainsUnity = 1u;
 static uint8_t zxnextAudioTapsEnabled;
@@ -53,6 +55,7 @@ static void zxnextAudioSetChannelGainMilli(uint32_t channel, uint32_t milli) {
   if (milli > ZXNEXT_AUDIO_MAX_GAIN_MILLI) milli = ZXNEXT_AUDIO_MAX_GAIN_MILLI;
   zxnextAudioChannelGainMilli[channel] = milli;
   zxnextAudioChannelGain[channel] = (double)milli / 1000.0;
+  zxnextAudioGainsChanged = 1u;
   uint8_t unity = 1u;
   for (uint32_t i = 0u; i < ZXNEXT_AUDIO_CHANNELS; i++) {
     if (zxnextAudioChannelGainMilli[i] != 1000u) unity = 0u;

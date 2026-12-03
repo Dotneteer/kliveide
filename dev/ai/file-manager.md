@@ -65,7 +65,8 @@ project file in Klive's own editor).
   cursor on its **file**, not its row number (a `.bak` appearing above the cursor made the next F5 copy
   the wrong file).
 - **Columns:** host `Name | Size 9ch | Modified 17ch`; FAT `Name | Size`; +3DOS adds
-  `Type 9ch | Start 6ch | Attr. 4ch | User 4ch`. The name column is `minmax(12ch, 1fr)`. A tape listing
+  `Type 9ch | Start 6ch | Attr. 4ch | User 4ch`; CBM DOS `Name | Type 5ch | Blocks 6ch` (`*PRG<`: `*` not
+  closed, `<` locked). The name column is `minmax(12ch, 1fr)`. A tape listing
   marks itself `ordered`: the pane sorts by `position` until a column is chosen.
 - **Hard disks:** IDEDOS: `readIdedos` finds the `PLUSIDEDOS` system partition at LBA 0 or head 1
   (behind an MBR); each type-3 partition is a drive `hd:<file>#<1000 + entry>`.
@@ -84,6 +85,11 @@ project file in Klive's own editor).
 - Between catalogues the header always goes with the file; names are re-fitted.
 - Host ↔ FAT: bytes as they are, long names kept. Folders copy recursively where the target has
   folders; to a flat file system the dialog offers **Flatten folders** or skips them with a warning.
+- **CBM DOS (D64, `cbmdos.ts`; DRIVE_1541.md step 6f):** a flat file system. In: `.prg`, `.seq`, `.usr` as
+  their types; a PC64 file (`.p00`/`.s00`/`.u00`, header `C64File`) unwrapped with its PETSCII name; anything else as
+  a PRG under its whole name; `.rel` refused. Out: `NAME.prg`/`.seq`/`.usr`/`.rel`. To a Spectrum catalogue a CBM file
+  goes as a host file of that name would. Names are PETSCII, 16 characters; codes ASCII does not share show as
+  `{$xx}`; a clash is numbered with `-` (PETSCII has no `~`). F3 shows bytes only.
 - The dialog shows every renamed file before writing (name fitting loses information).
 
 ## Safety rules
@@ -115,6 +121,14 @@ names the DOS (B-DOS by "BDOS" at 232, MasterDOS by a label byte at 210, else SA
 ROM boots `buildMgtImage` disks (`test/sam-hw/fdc.test.ts`), so SAM images do have an oracle. IDEDOS: 4K blocks and 512 directory entries in `formatIdedos`. **No
 oracle:** Klive emulates neither interface, so these are checked against the documents' own examples
 and by round trips, not by a machine reading what Klive wrote.
+
+**CBM DOS (D64):** the 1541 DOS 2.6's own allocation: track 18 holds the BAM (sector 0) and the directory
+(from sector 1, a new sector three on); a file takes the track nearest 18 with room (17, 19, 16, 20, ...) and
+sectors ten apart; delete, rename and lock (bit 6) as the DOS does; DEL and REL are not written. 35 or 40
+tracks, error bytes kept. **Oracle:** the emulated 1541 itself: the DOS loads and runs a file Klive wrote, its
+`VALIDATE` rebuilds the BAM Klive kept, and Klive reads what the DOS saved (`test/drive-hw/cbmdos-dos.test.ts`).
+The C64's drive 8 is the machine's disk A: while the machine is stopped the File Manager edits it like any image
+(`dev/scripts/c64-disk-ide-check.cjs` copies a program in and runs it).
 
 ## Not built, open
 

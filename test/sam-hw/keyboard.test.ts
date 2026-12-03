@@ -4,7 +4,7 @@ import { createSamSession, type SamTestSession } from "../harness/samcoupe";
 import { createBareSam } from "./bare";
 import { SamKeyCode } from "@emu/machines/samcoupe/SamKeyCode";
 import { samKeyMappings } from "@emu/machines/samcoupe/SamKeyMappings";
-import { JOY_B, JOY_LEFT, JOY_UP } from "@emu/machines/zxNext/IZxNextHostInputMachine";
+import { JOY_B, JOY_LEFT, JOY_UP } from "@emu/machines/IHostInputMachine";
 
 /*
  * The keyboard (plan §9.1; SOUND_INPUT_IO.md §3): the matrix through FEh/F9h, row 8 at FFFEh, the

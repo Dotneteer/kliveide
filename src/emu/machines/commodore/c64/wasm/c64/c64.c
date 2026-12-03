@@ -12,10 +12,25 @@
  */
 #include "../../../../../m6502/wasm/m6502.c"
 #include "../../../common/wasm/cia6526.c"
+#include "../../../common/wasm/via6522.c"
+#include "../../../common/wasm/iec.c"
+#include "../../../common/wasm/gcr-disk.c"
+#include "../../../common/wasm/drive1541.c"
+#include "../../../common/wasm/sid.c"
 
 static M6502 c64Cpu;
 static Cia6526 c64Cia1;
 static Cia6526 c64Cia2;
+/* --- The IEC bus and drive 8 (`dev/plans/commodore/DRIVE_1541.md`, step 6c): attached by default, as a C64 with its
+   1541; `c64SetDrive8` takes it off the bus (and its cost off the cycle) */
+static Iec c64Iec;
+static Drive1541 c64Drive8;
+static uint8_t c64Drive8Attached = 1;
+static uint8_t c64DriveRom[DRIVE1541_ROM_SIZE];
+/* --- The disk in drive 8 (step 6d): its surface, uploaded by the image readers (`D64File.ts`); it stays in the
+   drive over a power cycle */
+static GcrDisk c64Disk8;
+static const Drive1541 *c64BusDrive(void) { return c64Drive8Attached ? &c64Drive8 : 0; }
 
 /* Defined below: the VIC's light-pen input (keys and CIA1 move it) and the side-effect-free peek */
 static void c64UpdateLightPen(void);
@@ -28,9 +43,10 @@ static Vic2 c64Vic;
 static uint8_t c64Pixels[VIC2_MAX_LINE_PIXELS * VIC2_MAX_LINES];
 
 #include "c64-input.c"
+#include "c64-pot.c"
 
-/* --- The SID is Phase 5's: its registers are kept, and reads give what an idle SID gives */
-static uint8_t c64SidRegs[32];
+/* --- The SID (`../../../common/wasm/sid.c`): the digital part; POTX/POTY are `c64-pot.c`'s */
+static Sid c64Sid;
 
 /*
  * The clock and the power line per chip (VIC-II §1.2), for the TODs' power-line tick: PAL 17.734475 MHz /
@@ -38,6 +54,9 @@ static uint8_t c64SidRegs[32];
  */
 static uint32_t c64CpuHz;
 static uint32_t c64MainsHz;
+
+#define C64_NOINLINE __attribute__((noinline))
+#include "c64-audio.c"
 static uint32_t c64TodAccumulator;
 
 /*
@@ -71,9 +90,14 @@ static inline uint8_t c64IoRead(uint16_t address) {
     case 0x6:
     case 0x7: {
       const uint8_t reg = (uint8_t)(address & 0x1F);
-      if (reg == 0x19 || reg == 0x1A) return 0xFF; /* the paddles, none attached */
-      if (reg == 0x1B || reg == 0x1C) return 0x00; /* oscillator 3, envelope 3 */
-      return 0x00;
+      if (reg == 0x19 || reg == 0x1A) {
+        /* --- The paddles (`c64-pot.c`); the value is on the SID's bus too */
+        const uint8_t pot = c64PotRead(reg);
+        c64Sid.busValue = pot;
+        c64Sid.busTtl = c64Sid.model == SID_8580 ? SID_BUS_TTL_8580 : SID_BUS_TTL_6581;
+        return pot;
+      }
+      return sidRead(&c64Sid, reg);
     }
     case 0x8:
     case 0x9:
@@ -105,7 +129,7 @@ static inline void c64IoWrite(uint16_t address, uint8_t value) {
     case 0x6:
     case 0x7:
       if (c64DebugCart && address == 0xD7FF) c64DebugExit = 0x100u | value;
-      c64SidRegs[address & 0x1F] = value;
+      sidWrite(&c64Sid, (uint8_t)address, value);
       break;
     case 0x8:
     case 0x9:
@@ -121,7 +145,10 @@ static inline void c64IoWrite(uint16_t address, uint8_t value) {
       const uint8_t reg = (uint8_t)(address & 0x0F);
       const uint8_t ddrChanged = (uint8_t)(reg == 2 && c64Cia2.ddra != value);
       cia6526Write(&c64Cia2, (uint8_t)address, value);
-      if (reg == 0 || reg == 2) c64GlueUpdate(ddrChanged);
+      if (reg == 0 || reg == 2) {
+        c64GlueUpdate(ddrChanged);
+        c64IecFromCia2();
+      }
       break;
     }
     default:
@@ -179,7 +206,10 @@ static inline void c64Cycle(void) {
   M6502 *c = &c64Cpu;
   c64GlueClock++;
   vic2Phi1(&c64Vic);
-  if (c64Vic.frameCompleted) c64FrameCompleted = 1;
+  if (c64Vic.frameCompleted) {
+    c64FrameCompleted = 1;
+    c64AudioFrameCompleted();
+  }
   vic2Phi2(&c64Vic);
   /* A late glue-logic switch lands after the VIC's accesses of the cycle it is due in (both see the
      intermediate bank, as in VICE, whose VIC cycle makes both before its alarm) */
@@ -189,6 +219,9 @@ static inline void c64Cycle(void) {
   vic2RenderSecondHalf(&c64Vic); /* pixels 4-7, output during phi2: they see the CPU's write */
   cia6526Tick(&c64Cia1);
   cia6526Tick(&c64Cia2);
+  c64PotTick();
+  sidClock(&c64Sid);
+  c64AudioCycle();
   c64TodAccumulator += c64MainsHz;
   if (c64TodAccumulator >= c64CpuHz) {
     c64TodAccumulator -= c64CpuHz;
@@ -200,6 +233,8 @@ static inline void c64Cycle(void) {
   c->nmi = (uint8_t)(c64Cia2.irq || c64Cia2.irqRose || c64Restore);
   c64Cia1.irqRose = c64Cia2.irqRose = 0;
   m6502Tick(c);
+  /* --- Drive 8 runs the cycles this one yields, after it: never ahead of the host (DRIVE_1541.md §5) */
+  if (c64Drive8Attached) drive1541Tick(&c64Drive8, &c64Iec);
 }
 
 /*
@@ -240,6 +275,69 @@ static void c64UpdateLightPen(void) {
 uint8_t *c64RamPtr(void) { return c64Ram; }
 uint8_t *c64BasicPtr(void) { return c64Basic; }
 uint8_t *c64KernalPtr(void) { return c64Kernal; }
+/* Drive 8 (DRIVE_1541.md, step 6c): its DOS ROM (16K), attached or not, and views for tests and the debugger */
+uint8_t *c64DriveRomPtr(void) { return c64DriveRom; }
+void c64SetDrive8(uint32_t attached) { c64Drive8Attached = (uint8_t)(attached != 0); }
+uint32_t c64GetDrive8(void) { return c64Drive8Attached; }
+uint32_t c64GetDrivePc(void) { return c64Drive8.cpu.pc; }
+uint32_t c64GetDriveCycles(void) { return (uint32_t)c64Drive8.cycles; }
+uint32_t c64DrivePeek(uint32_t address) { return drive1541Peek(&c64Drive8, (uint16_t)address); }
+uint8_t *c64DriveRamPtr(void) { return c64Drive8.ram; }
+uint32_t c64GetDriveHalfTrack(void) { return c64Drive8.head.halfTrack; }
+/* VIA2's port B pins: the stepper, the motor (PB2), the LED (PB3), the density */
+uint32_t c64GetDriveVia2PortB(void) { return via6522PinsB(&c64Drive8.via2); }
+/* The disk (step 6d): write a half-track's bytes at `c64DiskTrackPtr(halfTrack)` (`c64DiskTrackBytes` at most), set
+   its length in bits, then insert; a length of 0 leaves the half-track without flux */
+uint8_t *c64DiskTrackPtr(uint32_t halfTrack) { return c64Disk8.data[halfTrack % GCR_HALF_TRACKS]; }
+uint32_t c64DiskTrackBytes(void) { return GCR_TRACK_BYTES; }
+void c64DiskSetTrackBits(uint32_t halfTrack, uint32_t bits) {
+  const uint32_t max = GCR_TRACK_BYTES * 8u;
+  c64Disk8.bits[halfTrack % GCR_HALF_TRACKS] = bits < max ? bits : max;
+}
+void c64DiskInsert(uint32_t writeProtected) {
+  drive1541SenseCancel(&c64Drive8);
+  c64Disk8.inserted = 1;
+  for (uint32_t i = 0; i < GCR_HALF_TRACKS; i++) c64Disk8.dirty[i] = 0;
+  c64Disk8.writeProtected = (uint8_t)(writeProtected != 0);
+  drive1541DiskChanged(&c64Drive8);
+}
+/* Reading the disk back (step 6e): `c64DiskFlush` puts a write in progress into its track first; a track written since
+   the upload is dirty */
+void c64DiskFlush(void) { drive1541FlushWrite(&c64Drive8); }
+uint32_t c64DiskGetTrackBits(uint32_t halfTrack) { return c64Disk8.bits[halfTrack % GCR_HALF_TRACKS]; }
+uint32_t c64DiskIsDirty(uint32_t halfTrack) { return c64Disk8.dirty[halfTrack % GCR_HALF_TRACKS]; }
+uint32_t c64DiskIsInserted(void) { return c64Disk8.inserted; }
+/* The written tracks taken (step 6f): the machine has published them */
+void c64DiskClearDirty(void) {
+  for (uint32_t i = 0; i < GCR_HALF_TRACKS; i++) c64Disk8.dirty[i] = 0;
+}
+void c64DiskEject(void) {
+  drive1541SenseCancel(&c64Drive8);
+  c64Disk8.inserted = 0;
+  for (uint32_t i = 0; i < GCR_HALF_TRACKS; i++) c64Disk8.bits[i] = 0;
+  drive1541DiskChanged(&c64Drive8);
+}
+/* The user's disk change (step 6f): the sensor sequence plays, then the disk uploaded before this call (`insert`)
+   is in reach, or none is. `c64DiskInsert`/`c64DiskEject` change the disk at once, without the sequence */
+void c64DiskChange(uint32_t insert, uint32_t writeProtected) {
+  if (!insert)
+    for (uint32_t i = 0; i < GCR_HALF_TRACKS; i++) c64Disk8.bits[i] = 0;
+  for (uint32_t i = 0; i < GCR_HALF_TRACKS; i++) c64Disk8.dirty[i] = 0;
+  c64Disk8.writeProtected = (uint8_t)(writeProtected != 0);
+  drive1541ChangeDisk(&c64Drive8, (uint8_t)(insert != 0));
+}
+/* Drive cycles left in the disk-change sequence (0: none playing) */
+uint32_t c64DiskChangeCycles(void) {
+  const Drive1541 *d = &c64Drive8;
+  if (!d->sensePhase) return 0;
+  uint32_t left = d->senseCycles;
+  if (d->sensePhase == DRIVE1541_SENSE_DETACH && d->senseInsert) left += DRIVE1541_BETWEEN_CYCLES + DRIVE1541_ATTACH_CYCLES;
+  else if (d->sensePhase == DRIVE1541_SENSE_BETWEEN) left += DRIVE1541_ATTACH_CYCLES;
+  return left;
+}
+/* The write-protect tab, changed with the disk in (the sensor follows at once) */
+void c64DiskSetWriteProtected(uint32_t value) { c64Disk8.writeProtected = (uint8_t)(value != 0); }
+
 uint8_t *c64ChargenPtr(void) { return c64Chargen; }
 uint8_t *c64ColorRamPtr(void) { return c64ColorRam; }
 uint8_t *c64PixelsPtr(void) { return c64Pixels; }
@@ -320,8 +418,17 @@ void c64Init(uint32_t chip) {
       break;
   }
   c64LightPenDown = 0;
+  c64PotReset();
   c64InitRam();
   m6502Init(&c64Cpu, M6502_6510);
+  /* The port's pins on the board (C64 §6.1), as Lorenz's CPUPORT reads them back: P0-P2 are pulled up; P4,
+     the cassette sense, is high with no Datasette (PLAY not pressed); P5, the cassette motor, reads low as
+     an input (the motor driver pulls it down); P3, the cassette write line, has no pull, so like the
+     unconnected P6/P7 it keeps the level it was last driven with (then fades). All inputs after $FF: $DF;
+     after $00: $17 */
+  c64Cpu.portConnected = 0x37;
+  c64Cpu.portFloating = 0xC8;
+  c64Cpu.portIn = 0xDF;
   /* The C64's ANE/LXA constants (CPU §6.3, CPU_6502_CORE.md) */
   c64Cpu.aneMagic = 0xEF;
   c64Cpu.lxaMagic = 0xEE;
@@ -330,7 +437,9 @@ void c64Init(uint32_t chip) {
   c64GlueCustom = (uint8_t)(chip == VIC2_8565 || chip == VIC2_8562);
   c64GlueReset();
   vic2Reset(&c64Vic, c64Chip, c64Pixels);
-  for (int i = 0; i < 32; i++) c64SidRegs[i] = 0;
+  /* --- The board's SID: a 6581 with the NMOS VIC-IIs, an 8580 in the C64C (C64.md §2; `c64SetSidModel`) */
+  sidReset(&c64Sid, (chip == VIC2_8565 || chip == VIC2_8562) ? SID_8580 : SID_6581);
+  c64AudioReset();
   c64ClearKeys();
   c64Restore = 0;
   c64TodAccumulator = 0;
@@ -339,6 +448,13 @@ void c64Init(uint32_t chip) {
   c64Exrom = 1;
   c64RebuildMap();
   m6502Reset(&c64Cpu);
+  /* --- The IEC bus and drive 8, on the host's crystal (PAL 17.734475 MHz / 18, NTSC 14.318181 MHz / 14, PAL-N
+     14.328225 MHz / 14) */
+  iecReset(&c64Iec);
+  c64IecFromCia2();
+  const uint32_t crystal = c64CpuHz == 1022727u ? 14318181u : c64CpuHz == 1023445u ? 14328225u : 17734475u;
+  drive1541PowerOn(&c64Drive8, c64DriveRom, &c64Disk8, 8, crystal, c64CpuHz == 985249u ? 18u : 14u);
+  m6502Reset(&c64Drive8.cpu);
 }
 
 /* The RESET line: the CPU, the CIAs and the VIC restart; RAM keeps its contents */
@@ -351,6 +467,9 @@ void c64Reset(void) {
   c64Cpu.portData = 0;
   c64RebuildMap();
   m6502Reset(&c64Cpu);
+  /* --- The serial bus carries RESET: the drives restart too */
+  c64IecFromCia2();
+  drive1541Reset(&c64Drive8);
 }
 
 /* Runs until the VIC starts the next frame (raster line 0, cycle 1) */
@@ -394,6 +513,12 @@ void c64ExecuteInstruction(void) {
 
 void c64SetRestore(uint32_t down) { c64Restore = (uint8_t)(down != 0); }
 
+/* The SID chip: 0 the 6581, 1 the 8580; a power-on of the SID (its state as after power-up) */
+void c64SetSidModel(uint32_t model) { sidReset(&c64Sid, (uint8_t)(model ? SID_8580 : SID_6581)); }
+uint32_t c64GetSidModel(void) { return c64Sid.model; }
+/* The envelope's pipeline lengths (`sid.c`, `sidTiming`), for measurements */
+void c64SetSidTiming(uint32_t index, uint32_t value) { sidSetTiming(index, value); }
+
 /* The CPU's view of a byte, without side effects (I/O registers as they read, without clearing) */
 uint32_t c64Peek(uint32_t address) {
   address &= 0xFFFFu;
@@ -421,6 +546,15 @@ uint32_t c64Peek(uint32_t address) {
           if (reg >= 0x08 && reg <= 0x0B) return cia->tod[reg - 8];
           /* (the other registers read without side effects) */
           return cia6526Read((Cia6526 *)cia, reg);
+        }
+        case 0x4:
+        case 0x5:
+        case 0x6:
+        case 0x7: {
+          /* POTX/POTY without counting the read (`c64PotRead`), the SID without its bus effect */
+          const uint8_t reg = (uint8_t)(address & 0x1F);
+          if (reg == 0x19 || reg == 0x1A) return c64PotLatch[reg == 0x1A ? 1 : 0];
+          return sidPeek(&c64Sid, reg);
         }
         default:
           return c64IoRead((uint16_t)address);

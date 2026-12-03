@@ -3039,6 +3039,23 @@
     "context": "Title of the ZX Spectrum Next SD card download dialog, which appears when a Next model's SD card (the disk image the Next boots NextZXOS from) is not on this computer yet. 'ZX Spectrum Next' is a machine name: keep it.",
     "maxChars": 40
   },
+  "dialog.machineSelect.experimental": "(experimental)",
+  "@dialog.machineSelect.experimental": {
+    "context": "Shown after a machine model's name in the Select Machine dialog when the machine is still being built and may be incomplete or change (the Commodore 64 for now).",
+    "maxChars": 30
+  },
+  "dialog.machineSelect.experimentalMachine": "{name} (experimental)",
+  "@dialog.machineSelect.experimentalMachine": {
+    "context": "The heading of a machine's section in the Select Machine dialog when the machine is still being built and may be incomplete or change (the Commodore 64 for now).",
+    "placeholders": {
+      "name": "The machine's name, shown verbatim, e.g. 'Commodore 64'"
+    }
+  },
+  "dialog.machineSelect.experimentalWord": "experimental",
+  "@dialog.machineSelect.experimentalWord": {
+    "context": "A search word: typing it into the Select Machine dialog's filter lists the machines still being built. One lowercase word, the same as in '(experimental)'.",
+    "maxChars": 20
+  },
   "dialog.nextSdDownload.intro": "The {model} boots NextZXOS from an SD card that is not on this computer yet. Klive can download it from kliveide.net: {download} MB, {size} MB once unpacked.",
   "@dialog.nextSdDownload.intro": {
     "context": "Opening paragraph of the ZX Spectrum Next SD card download dialog, which appears when a Next model's SD card (the disk image the Next boots NextZXOS from) is not on this computer yet. 'NextZXOS' (the Next's operating system) and 'kliveide.net' (Klive's website) are names: keep them. Keep the non-breaking spaces between the numbers and 'MB'.",

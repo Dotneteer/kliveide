@@ -7,7 +7,27 @@ import type { M6502CpuState } from "@common/messaging/EmuApi";
 import type { MessengerBase } from "@common/messaging/MessengerBase";
 
 import { cbmRomPath } from "@common/commodore/cbmRoms";
-import { MC_C64_PAL_BLEND } from "@common/machines/constants";
+import {
+  MC_C64_PAL_BLEND,
+  MC_C64_PORT1_DEVICE,
+  MC_C64_PORT2_DEVICE,
+  MC_C64_SID_FILTER,
+  MC_C64_SID_FILTER_BIAS,
+  MC_C64_SWAP_PORTS
+} from "@common/machines/constants";
+import { c64SidFilterBias, c64SidFilterLinear } from "./c64SidSettings";
+import {
+  JOY_B,
+  JOY_DOWN,
+  JOY_LEFT,
+  JOY_RIGHT,
+  JOY_UP,
+  MOUSE_LEFT,
+  MOUSE_RIGHT,
+  type IHostJoystickMachine,
+  type IHostMouseMachine,
+  type JoystickConnector
+} from "@emu/machines/IHostInputMachine";
 import { IMemorySection, MemorySectionType } from "@abstractions/MemorySection";
 import { FrameTerminationMode } from "@emu/abstractions/FrameTerminationMode";
 import { EmulatedKeyStroke, tactsPast, toTactCounter } from "@emu/structs/EmulatedKeyStroke";
@@ -26,7 +46,16 @@ import {
   C64_SCREEN_HEIGHT,
   C64_SCREEN_WIDTH
 } from "./c64MachineInfo";
+import type { AudioSample } from "@emu/abstractions/IAudioDevice";
+import type { IAudioChannelMixer } from "@emu/abstractions/IAudioChannelMixer";
+import { AUDIO_SAMPLE_RATE, DISK_A_CHANGES, DISK_A_WP } from "@emu/machines/machine-props";
+import { C64_AUDIO_CHANNELS, createFixedAudioMixer } from "@emu/machines/audioChannelTables";
+import { c1351Count, c64PortDevice, type C64PortDevice } from "./c64PortDevices";
 import { loadC64Wasm, type C64WasmLoaderOptions, type C64WasmRuntime } from "./wasm/C64WasmLoader";
+import { CbmDisks } from "../CbmDisks";
+import { MEDIA_DISK_A } from "@common/structs/project-const";
+import { DSK_WHOLE_IMAGE_KEY } from "@emu/machines/disk/disk-changes";
+import type { SectorChanges } from "@emu/abstractions/SectorChanges";
 
 /*
  * The Commodore 64 in the IDE (`dev/plans/commodore/C64.md`, COMMODORE_PLAN.md Phase 3b): the host of the
@@ -38,7 +67,14 @@ import { loadC64Wasm, type C64WasmLoaderOptions, type C64WasmRuntime } from "./w
  * tape, disk and state files come with Phase 7 (IDE_INTEGRATION.md). The registers read and write the core
  * directly, as `BareM6502Host`'s do.
  */
-export class C64WasmV2Machine extends M6502MachineBase {
+/** The KERNAL's loop waiting for a key (the screen editor's input), and its keyboard buffer's size */
+const KERNAL_KEY_WAIT = { from: 0xe5cd, to: 0xe5d4 };
+const KEYBOARD_BUFFER_SIZE = 10;
+
+/** The DC filter's cut-off, as the other cores' (`AudioDeviceBase.DC_FILTER_CUTOFF_HZ`); the core has no `exp` */
+const DC_FILTER_CUTOFF_HZ = 1.4;
+
+export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickMachine, IHostMouseMachine {
   runtime?: C64WasmRuntime;
 
   /** The key strokes to emulate (queued by the IDE) */
@@ -47,6 +83,11 @@ export class C64WasmV2Machine extends M6502MachineBase {
   /** The TV window as RGBA, rebuilt from the core's colour indices after every frame */
   private readonly screen = new Uint32Array(C64_SCREEN_WIDTH * C64_SCREEN_HEIGHT);
   private readonly screenBytes = new Uint8ClampedArray(this.screen.buffer);
+
+  /** The audio mixer's gains and taps: the SID's three voices (`audioChannelTables.ts`) */
+  readonly audioMixer: IAudioChannelMixer = createFixedAudioMixer("c64", C64_AUDIO_CHANNELS, () => this.runtime as any);
+  /** The current frame's samples; the array and its objects are reused */
+  private readonly audioSamples: AudioSample[] = [];
 
   /** The palette stage (D15): the chip's 16 colours, or with the PAL delay line 256 (above << 4 | index) */
   private palette = c64Palette("later");
@@ -80,7 +121,16 @@ export class C64WasmV2Machine extends M6502MachineBase {
     runtime.basic.set((await rom("c64-basic-901226-01")).subarray(0, 0x2000));
     runtime.kernal.set((await rom("c64-kernal-901227-03")).subarray(0, 0x2000));
     runtime.chargen.set((await rom("c64-chargen-901225-01")).subarray(0, 0x1000));
+    // --- Drive 8's DOS (DRIVE_1541.md, step 6c)
+    new Uint8Array(runtime.exports.memory.buffer, runtime.exports.c64DriveRomPtr(), 0x4000).set(
+      (await rom("1541-dos-325302-01-901229-05")).subarray(0, 0x4000)
+    );
     runtime.exports.c64Init(C64_CHIP_6569);
+    this.disks ??= new CbmDisks(runtime.exports);
+    this.insertDisk(this.getMachineProperty(MEDIA_DISK_A), false);
+    this.applyPortDevices();
+    this.applySidFilter();
+    this.syncAudioSampleRate();
     this.preparePalette();
     this.baseClockFrequency = C64_PAL_CLOCK;
     this.setTactsInFrame(runtime.exports.c64GetFrameCycles());
@@ -91,7 +141,10 @@ export class C64WasmV2Machine extends M6502MachineBase {
   override hardReset(): void {
     super.hardReset();
     this.reset();
+    this.publishDiskChanges(true);
     this.core?.c64Init(C64_CHIP_6569);
+    this.disks?.settle();
+    this.applyPortDevices();
     this.syncFromCore();
   }
 
@@ -100,6 +153,7 @@ export class C64WasmV2Machine extends M6502MachineBase {
     super.reset();
     this.clockMultiplier = 1;
     this.emulatedKeyStrokes.length = 0;
+    this.typing = [];
     this.executionContext.lastTerminationReason = null;
     this.setTactsInFrame(C64_PAL_FRAME_CYCLES);
     this.core?.c64Reset();
@@ -201,10 +255,12 @@ export class C64WasmV2Machine extends M6502MachineBase {
     const core = this.core;
     if (!core) throw new Error("The C64 WASM core is not loaded; call setup() first.");
     this.emulateKeystroke();
+    this.typeIntoKeyboardBuffer();
     core.c64ExecuteFrame();
     this.syncFromCore();
     this.renderScreen();
     this.frameCompleted = core.c64GetFrameCompleted() !== 0;
+    this.framesSinceFlush++;
     this.executionContext.lastTerminationReason = FrameTerminationMode.Normal;
     return FrameTerminationMode.Normal;
   }
@@ -271,6 +327,92 @@ export class C64WasmV2Machine extends M6502MachineBase {
   }
 
   // ==========================================================================================
+  // Sound (`wasm/c64/c64-audio.c`): the SID's simple audio path until the analog stages
+
+  override setMachineProperty(key: string, value?: any): void {
+    super.setMachineProperty(key, value);
+    if (key === AUDIO_SAMPLE_RATE) this.syncAudioSampleRate();
+    else if (key === MEDIA_DISK_A) this.insertDisk(value, true);
+    else if (key === DISK_A_WP) this.disks?.setWriteProtected(!!value);
+  }
+
+  // ==========================================================================================
+  // Drive 8's disk (`../CbmDisks.ts`, DRIVE_1541.md step 6f)
+
+  private disks?: CbmDisks;
+  /** Why the last disk inserted could not go in the drive, per drive (the media strip shows it) */
+  diskProblems: (string | undefined)[] = [undefined, undefined];
+  /** Frames run since the controller last asked for the disk's writes: none means a pause or a stop asks */
+  private framesSinceFlush = 0;
+
+  /** A disk in or out; with the sensor's sequence once the machine has run (a user's change), else at once */
+  private insertDisk(contents: unknown, userChange: boolean): void {
+    if (!this.disks) return;
+    // --- The main process has taken the leaving disk's writes (`takeDiskImage`) before it changed the media: what is
+    // --- left goes with the disk, never into the next disk's file
+    this.diskProblems[0] = this.disks.insert(contents, !!this.getMachineProperty(DISK_A_WP), userChange && this.frames > 0);
+  }
+
+  /** The guest's writes as the disk's whole new image (`CbmDisks.publish`), for the main process to write back */
+  private publishDiskChanges(force: boolean): void {
+    const image = this.disks?.publish(force);
+    if (image) super.setMachineProperty(DISK_A_CHANGES, new Map([[DSK_WHOLE_IMAGE_KEY, image]]) as SectorChanges);
+  }
+
+  /** The controller asks after every frame and again when it pauses or stops (no frame between: publish anyway) */
+  flushDiskChanges(): void {
+    this.publishDiskChanges(this.framesSinceFlush === 0);
+    this.framesSinceFlush = 0;
+  }
+
+  /** The guest's unpublished writes to drive 8 as the disk's whole new image, taken (the main process saves them) */
+  takeDiskImage(): Uint8Array | undefined {
+    return this.disks?.publish(true);
+  }
+
+  /** The 6581's filter (`MC_C64_SID_FILTER`, `MC_C64_SID_FILTER_BIAS`; SID_STAGE_B.md B4), host settings, applied live */
+  private sidFilterLinear?: boolean;
+  private sidFilterBias?: number;
+
+  private applySidFilter(): void {
+    const linear = this.sidFilterLinear ?? c64SidFilterLinear(this.config?.[MC_C64_SID_FILTER]);
+    const bias = this.sidFilterBias ?? c64SidFilterBias(this.config?.[MC_C64_SID_FILTER_BIAS]);
+    this.core?.c64SetSidFilterQuality(linear ? 0 : 1);
+    this.core?.c64SetSidFilterBias(bias);
+  }
+
+  /** The host's audio rate (`AUDIO_SAMPLE_RATE`) and the DC filter's coefficient for it */
+  private syncAudioSampleRate(): void {
+    const rate = this.getMachineProperty(AUDIO_SAMPLE_RATE);
+    if (typeof rate === "number" && rate > 0) {
+      this.core?.c64SetAudioSampleRate(rate, Math.exp((-2 * Math.PI * DC_FILTER_CUTOFF_HZ) / rate));
+    }
+  }
+
+  /** The current frame's samples, read from the core's buffer */
+  getAudioSamples(): AudioSample[] {
+    const runtime = this.runtime;
+    const samples = this.audioSamples;
+    if (!runtime) {
+      samples.length = 0;
+      return samples;
+    }
+    const values = runtime.audioSamples;
+    const count = runtime.exports.c64GetAudioSampleCount();
+    for (let i = 0; i < count; i++) {
+      const sample = samples[i];
+      if (sample) {
+        sample.left = values[i * 2];
+        sample.right = values[i * 2 + 1];
+      } else {
+        samples.push({ left: values[i * 2], right: values[i * 2 + 1] });
+      }
+    }
+    samples.length = count;
+    return samples;
+  }
+
+  // ==========================================================================================
   // Keyboard
 
   getKeyCodeSet(): KeyCodeSet {
@@ -286,6 +428,175 @@ export class C64WasmV2Machine extends M6502MachineBase {
     if (!core) return;
     if (key === C64_RESTORE_CODE) core.c64SetRestore(isDown ? 1 : 0);
     else core.c64SetKey(key >> 3, key & 7, isDown ? 1 : 0);
+  }
+
+  // ==========================================================================================
+  // Control ports (C64.md §5)
+
+  /** Whether the left joystick side drives port 1 (`MC_C64_SWAP_PORTS`; by default it drives port 2) */
+  private get portsSwapped(): boolean {
+    return this.swappedPorts ?? this.config?.[MC_C64_SWAP_PORTS] === true;
+  }
+  private swappedPorts?: boolean;
+
+  /** The control port a host joystick side drives: left on port 2 unless swapped */
+  portOf(side: JoystickConnector): 1 | 2 {
+    return (side === "left") !== this.portsSwapped ? 2 : 1;
+  }
+
+  /** What is plugged into each control port (`MC_C64_PORT1_DEVICE` / `MC_C64_PORT2_DEVICE`, or a live change) */
+  private readonly portDevices: [C64PortDevice, C64PortDevice] = [
+    c64PortDevice(this.config?.[MC_C64_PORT1_DEVICE]),
+    c64PortDevice(this.config?.[MC_C64_PORT2_DEVICE])
+  ];
+  /** Per port: the joystick switches the host's sides hold, and the switches the mouse's buttons close */
+  private readonly portJoystick = [0, 0];
+  private readonly portButtons = [0, 0];
+  /** Per port: the paddles' counts, or the 1351's position (unbounded; the mouse reports it modulo 64) */
+  private readonly portX = [128, 128];
+  private readonly portY = [128, 128];
+
+  /** The device in control port `port` */
+  portDevice(port: 1 | 2): C64PortDevice {
+    return this.portDevices[port - 1];
+  }
+
+  /** Holds a host joystick side's pins (`IHostJoystickMachine`) on its control port, in CIA1's bit order */
+  setJoystickState(side: JoystickConnector, bits: number): void {
+    const port = this.portOf(side);
+    const switches =
+      (bits & JOY_UP ? 0x01 : 0) | (bits & JOY_DOWN ? 0x02 : 0) | (bits & JOY_LEFT ? 0x04 : 0) | (bits & JOY_RIGHT ? 0x08 : 0) | (bits & JOY_B ? 0x10 : 0);
+    this.portJoystick[port - 1] = this.portDevice(port) === "joystick" ? switches : 0;
+    this.sendSwitches(port);
+  }
+
+  /**
+   * The captured host mouse (`IHostMouseMachine`) moves the paddles and the 1351s plugged in. Paddles: X
+   * turns the first paddle (POTX), Y the second (POTY), up and right raising the count; the left button is
+   * the first paddle's fire (the joystick's left line), the right button the second's (right). The 1351
+   * (proportional mode): its position, modulo 64, in bits 6-1 of POTX/POTY, moving the mouse up raises POTY;
+   * the left button is fire, the right button up (C64_SYSTEM.md §4.4).
+   */
+  mousePacket(buttons: number, dx: number, dy: number, _dz: number): void {
+    for (const port of [1, 2] as const) {
+      const i = port - 1;
+      const device = this.portDevice(port);
+      if (device === "paddles") {
+        this.portX[i] = Math.max(0, Math.min(255, this.portX[i] + dx));
+        this.portY[i] = Math.max(0, Math.min(255, this.portY[i] + dy));
+        this.portButtons[i] = (buttons & MOUSE_LEFT ? 0x04 : 0) | (buttons & MOUSE_RIGHT ? 0x08 : 0);
+      } else if (device === "mouse") {
+        this.portX[i] += dx;
+        this.portY[i] += dy;
+        this.portButtons[i] = (buttons & MOUSE_LEFT ? 0x10 : 0) | (buttons & MOUSE_RIGHT ? 0x01 : 0);
+      } else {
+        continue;
+      }
+      this.sendPots(port);
+      this.sendSwitches(port);
+    }
+  }
+
+  /** How often software has read POTX/POTY: rising, it draws its own pointer (`IHostMouseMachine`) */
+  mousePortReadCount(): number {
+    return this.core?.c64GetPotReads() ?? 0;
+  }
+
+  /** Plugs `device` into control port `port` in the running machine (the menu also saves it) */
+  setPortDevice(port: 1 | 2, device: C64PortDevice): void {
+    this.portDevices[port - 1] = device;
+    this.portJoystick[port - 1] = 0;
+    this.portButtons[port - 1] = 0;
+    this.applyPortDevice(port);
+  }
+
+  /** Puts every port's device into the core (after a power-on, which unplugs them there) */
+  private applyPortDevices(): void {
+    this.applyPortDevice(1);
+    this.applyPortDevice(2);
+  }
+
+  private applyPortDevice(port: 1 | 2): void {
+    const device = this.portDevice(port);
+    this.core?.c64SetPotDevice(port, device === "paddles" ? 1 : device === "mouse" ? 2 : 0);
+    this.sendPots(port);
+    this.sendSwitches(port);
+  }
+
+  private sendPots(port: 1 | 2): void {
+    const i = port - 1;
+    const device = this.portDevice(port);
+    if (device === "paddles") this.core?.c64SetPot(port, this.portX[i], this.portY[i]);
+    else if (device === "mouse") this.core?.c64SetPot(port, c1351Count(this.portX[i]), c1351Count(this.portY[i]));
+  }
+
+  private sendSwitches(port: 1 | 2): void {
+    this.core?.c64SetJoystick(port, this.portJoystick[port - 1] | this.portButtons[port - 1]);
+  }
+
+  /**
+   * `swapPorts:<0|1>` swaps the host's joystick sides between the control ports, `portDevice:<1|2>:<device>`
+   * plugs a device in; both live (the menu also saves the configuration)
+   */
+  override async executeCustomCommand(command: string): Promise<any> {
+    if (command === "loadAndRunDisk") {
+      this.typeWhenWaiting(['LOAD"*",8,1\r', "RUN\r"]);
+      return;
+    }
+    const filter = /^sidFilter:(accurate|linear)$/.exec(command);
+    if (filter) {
+      this.sidFilterLinear = filter[1] === "linear";
+      this.applySidFilter();
+      return;
+    }
+    const bias = /^sidFilterBias:(-?\d+)$/.exec(command);
+    if (bias) {
+      this.sidFilterBias = c64SidFilterBias(Number(bias[1]));
+      this.applySidFilter();
+      return;
+    }
+    const swap = /^swapPorts:([01])$/.exec(command);
+    if (swap) {
+      // --- A held direction stays on the port it was pressed on otherwise; release both
+      this.portJoystick[0] = this.portJoystick[1] = 0;
+      this.sendSwitches(1);
+      this.sendSwitches(2);
+      this.swappedPorts = swap[1] === "1";
+      return;
+    }
+    const plug = /^portDevice:([12]):(\w+)$/.exec(command);
+    if (plug) {
+      this.setPortDevice(Number(plug[1]) as 1 | 2, c64PortDevice(plug[2]));
+      return;
+    }
+    return super.executeCustomCommand(command);
+  }
+
+  // ==========================================================================================
+  // Typing through the KERNAL's keyboard buffer (Load and Run Disk in Drive 8, DRIVE_1541.md step 6f)
+
+  /** The lines to type, each when the KERNAL waits for a key again (after the one before has run) */
+  private typing: number[][] = [];
+
+  /** Queues lines (ASCII capitals, digits and signs: their PETSCII codes are the same; \r ends a line) */
+  typeWhenWaiting(lines: string[]): void {
+    this.typing = lines.map((line) => [...line].map((c) => c.charCodeAt(0)));
+  }
+
+  /**
+   * Before a frame: when the KERNAL waits for a key (its key-wait loop, `KERNAL_KEY_WAIT`, with an empty buffer, as the
+   * test harness checks), the next up-to-10 characters go into the buffer ($0277, the count at $C6)
+   */
+  private typeIntoKeyboardBuffer(): void {
+    const line = this.typing[0];
+    const runtime = this.runtime;
+    if (!line || !runtime) return;
+    const pc = this.core!.c64GetCpuPc();
+    if (pc < KERNAL_KEY_WAIT.from || pc > KERNAL_KEY_WAIT.to || runtime.ram[0xc6] !== 0) return;
+    const chunk = line.splice(0, KEYBOARD_BUFFER_SIZE);
+    runtime.ram.set(chunk, 0x0277);
+    runtime.ram[0xc6] = chunk.length;
+    if (!line.length) this.typing.shift();
   }
 
   /** Plays the queued key strokes one at a time, each pressed from its start tact to its end tact */
@@ -375,3 +686,4 @@ export class C64WasmV2Machine extends M6502MachineBase {
     return 0;
   }
 }
+

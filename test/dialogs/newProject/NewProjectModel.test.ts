@@ -35,7 +35,7 @@ describe("NewProjectModel — machine types and models", () => {
 
   it("keeps every model of the registry under its type", () => {
     const models = MACHINE_TYPES.flatMap((t) => t.models.map((m) => `${t.machineId}:${m.modelId ?? ""}`));
-    // --- Experimental machines (the C64 until M1) are not offered (`selectableMachines`)
+    // --- Experimental machines (the C64 until M1) are not offered: no projects yet (`projectMachines`)
     const experimental = new Set(machineRegistry.filter((m) => m.experimental).map((m) => m.machineId));
     const registry = getAllMachineModels()
       .filter((m) => !experimental.has(m.machineId))

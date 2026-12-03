@@ -169,8 +169,35 @@ static uint32_t zxnextCtcFirstZcToOffset(ZxNextCtcChannel *ch) {
  * or a timer waiting for its trigger (D3) - is processed after its upstream channel, walking the ring
  * from a channel that runs on its own (CtcDevice.advanceToSysClock).
  */
-static void zxnextCtcAdvanceToSysClock(uint32_t currentSysClock) {
+/*
+ * Whether a channel runs as a timer (S_RUNNING, not counter mode). Only such a channel counts on its own:
+ * a counter, and a timer waiting for its trigger, move only on the upstream channel's ZC/TO, so with no
+ * timer running nothing in the ring can reach a zero count.
+ */
+static inline uint32_t zxnextCtcAnyTimerRunning(void) {
+  for (uint32_t i = 0; i < 4u; i++) {
+    const ZxNextCtcChannel *ch = &zxnextCtcChannels[i];
+    if (ch->state == 3u && (ch->controlReg & 0x10u) == 0u) return 1u;
+  }
+  return 0u;
+}
+
+static void zxnextCtcAdvanceRunningToSysClock(uint32_t currentSysClock);
+
+/*
+ * Runs before every instruction (zxnextCpuShouldRaiseInt), so the idle case is inline: with no timer
+ * running the full advance below finds no zero count anywhere and only moves the sync clock.
+ */
+static inline void zxnextCtcAdvanceToSysClock(uint32_t currentSysClock) {
   if (currentSysClock <= zxnextCtcLastSyncClock) return;
+  if (!zxnextCtcAnyTimerRunning()) {
+    zxnextCtcLastSyncClock = currentSysClock;
+    return;
+  }
+  zxnextCtcAdvanceRunningToSysClock(currentSysClock);
+}
+
+__attribute__((noinline)) static void zxnextCtcAdvanceRunningToSysClock(uint32_t currentSysClock) {
   const uint32_t elapsed = currentSysClock - zxnextCtcLastSyncClock;
   zxnextCtcLastSyncClock = currentSysClock;
 
@@ -388,7 +415,7 @@ void zxnextCtcSetIntEnabled(uint32_t channel, uint32_t enabled) {
 }
 
 /* Brings the CTC up to the current tact - before INT is sampled, so zero counts interrupt on time */
-static void zxnextCtcSync(void) {
+static inline void zxnextCtcSync(void) {
   zxnextCtcAdvanceToSysClock(frameTacts28);
 }
 

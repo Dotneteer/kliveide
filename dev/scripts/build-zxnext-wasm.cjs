@@ -136,7 +136,7 @@ const ZXNEXT_VOLATILE_SYMBOLS = [
   "zxnextTraceCount",
   "zxnextTraceOverflow",
   // --- Layer debugging: the mask, the capture, the preview and the probe (LAYER_COMPOSITION_PLAN
-  // --- D2, T8), and the raster's scratch picture, which every span renders before it reads it
+  // --- D2, T8)
   "zxnextLayerDebugMask",
   "zxnextLayerDebugSolo",
   "zxnextLayerDebugFlags",
@@ -156,7 +156,6 @@ const ZXNEXT_VOLATILE_SYMBOLS = [
   "zxnextDebugMixParams",
   "zxnextLayerAtSpanStart",
   "zxnextLayerThumb",
-  "zxnextRasterScratch",
   // --- The beam position overlay's preview (BEAM_POSITION_OVERLAY_PLAN T2): the save area it restores
   // --- the renderers' statics from, and the info block it reports the beam in
   "zxnextBeamSaveUla",
@@ -179,6 +178,9 @@ const ZXNEXT_VOLATILE_SYMBOLS = [
   "zxnextAudioChannelGain",
   "zxnextAudioChannelGainMilli",
   "zxnextAudioGainsUnity",
+  // --- The PSG's "gains changed, mix again" flag: it only decides when the heard mix (volatile) is worked
+  // --- out again; the machine's own sums come out the same from unchanged inputs
+  "zxnextAudioGainsChanged",
   "zxnextAudioTapsEnabled",
   "zxnextAudioTaps",
   "zxnextMixerHeardLeft",

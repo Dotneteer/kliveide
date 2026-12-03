@@ -12,7 +12,7 @@ import { tEnglish } from "@common/i18n/i18n";
 import type { MessageKey } from "@common/i18n/keys.generated";
 
 /**
- * The connector's pins, in bit order. Matches `IZxNextHostInputMachine`'s `JOY_*` constants and the
+ * The connector's pins, in bit order. Matches the `JOY_*` constants of `@emu/machines/IHostInputMachine` and the
  * order `md6_joystick_connector_x2.vhd` reports: MODE X Z Y START A C B U D L R.
  */
 export const JOYSTICK_BUTTONS = [

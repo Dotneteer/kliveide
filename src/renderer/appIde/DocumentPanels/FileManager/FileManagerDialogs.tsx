@@ -2,7 +2,7 @@ import { useState } from "react";
 import classnames from "classnames";
 
 import { useT } from "@common/i18n/useT";
-import { isCatalogue, type FmPlanItem, type FmTransferOptions } from "@common/fileManager/fmTransfer";
+import { isCatalogue, isFlat, type FmPlanItem, type FmTransferOptions } from "@common/fileManager/fmTransfer";
 import { fmErrorCodeOf } from "@common/fileManager/fmTypes";
 import type { FmTransferPlan } from "@common/fileManager/fmJobTypes";
 import { Button } from "@renderer/controls/Button";
@@ -184,7 +184,7 @@ export const FmTransferDialog = ({ plan: firstPlan, options: firstOptions, sourc
         {plan.skippedFolders.length > 0 && (
           <div className={styles.note}>{t("panels.fileManager.dialog.skippedFolders", { count: plan.skippedFolders.length })}</div>
         )}
-        {isCatalogue(plan.to) && <div className={styles.hint}>{t("panels.fileManager.dialog.imageOnce")}</div>}
+        {isFlat(plan.to) && <div className={styles.hint}>{t("panels.fileManager.dialog.imageOnce")}</div>}
       </div>
     </DialogForm>
   );

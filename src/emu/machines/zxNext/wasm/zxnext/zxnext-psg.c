@@ -64,6 +64,7 @@ static double zxnextPsgSampleRightExact;
 static uint32_t zxnextPsgSampleRight;
 
 static void zxnextPsgRefreshCurrentStereoOutput(void);
+static inline uint32_t zxnextPsgMixKeyChanged(void);
 
 /*
  * The audio mixer (zxnext-audio-channels.c). Per channel (chip x 3 + channel): its output while its
@@ -80,6 +81,8 @@ static double zxnextPsgHeardAccumulatedLeft;
 static double zxnextPsgHeardAccumulatedRight;
 static double zxnextPsgHeardSampleLeft;
 static double zxnextPsgHeardSampleRight;
+/* Every current term of the running sums is zero (set where they are: the reset and the mix refresh) */
+static uint8_t zxnextPsgSilent = 1u;
 
 static inline uint32_t zxnextPsgHeld(void) { return zxnextPsgMode == 0x03u; }
 static inline uint32_t zxnextPsgAyMode(void) { return (zxnextPsgMode & 0x01u) != 0u; }
@@ -142,6 +145,7 @@ static void zxnextPsgReset(void) {
   }
   zxnextPsgHeardCurrentLeft = 0.0;
   zxnextPsgHeardCurrentRight = 0.0;
+  zxnextPsgSilent = 1u;
   zxnextPsgHeardSampleLeft = 0.0;
   zxnextPsgHeardSampleRight = 0.0;
   zxnextPsgResetAudioWindow();
@@ -351,7 +355,7 @@ static void zxnextPsgGenerateAllOutput(void) {
   for (uint32_t chip = 0u; chip < 3u; chip++) {
     zxnextPsgGenerateOutput(chip);
   }
-  zxnextPsgRefreshCurrentStereoOutput();
+  if (zxnextPsgMixKeyChanged()) zxnextPsgRefreshCurrentStereoOutput();
 }
 
 static void zxnextPsgAccumulateCurrentOutputUntil(double frameTact28) {
@@ -360,15 +364,21 @@ static void zxnextPsgAccumulateCurrentOutputUntil(double frameTact28) {
   }
 
   const double duration = frameTact28 - zxnextPsgLastAccumulationFrameTact;
-  zxnextPsgAccumulatedLeft += (double)zxnextPsgCurrentLeft * duration;
-  zxnextPsgAccumulatedRight += (double)zxnextPsgCurrentRight * duration;
   zxnextPsgAccumulatedTacts += duration;
-  for (uint32_t i = 0u; i < 9u; i++) {
-    zxnextPsgChannelAccumulated[i] += (double)zxnextPsgChannelCurrent[i] * duration;
-  }
-  zxnextPsgHeardAccumulatedLeft += zxnextPsgHeardCurrentLeft * duration;
-  zxnextPsgHeardAccumulatedRight += zxnextPsgHeardCurrentRight * duration;
   zxnextPsgLastAccumulationFrameTact = frameTact28;
+  if (zxnextPsgSilent) return;
+  /* A silent term adds +0.0, which changes no sum: they start at +0.0 and only ever add products of
+     non-negative levels and gains, so none is -0.0 (the one value x + 0.0 changes). Skipping is exact,
+     and a silent PSG - the usual case - accumulates nothing but the time. */
+  if (zxnextPsgCurrentLeft | zxnextPsgCurrentRight) {
+    zxnextPsgAccumulatedLeft += (double)zxnextPsgCurrentLeft * duration;
+    zxnextPsgAccumulatedRight += (double)zxnextPsgCurrentRight * duration;
+  }
+  for (uint32_t i = 0u; i < 9u; i++) {
+    if (zxnextPsgChannelCurrent[i]) zxnextPsgChannelAccumulated[i] += (double)zxnextPsgChannelCurrent[i] * duration;
+  }
+  if (zxnextPsgHeardCurrentLeft != 0.0) zxnextPsgHeardAccumulatedLeft += zxnextPsgHeardCurrentLeft * duration;
+  if (zxnextPsgHeardCurrentRight != 0.0) zxnextPsgHeardAccumulatedRight += zxnextPsgHeardCurrentRight * duration;
 }
 
 static void zxnextPsgAdvanceToFrameTact(double frameTact28) {
@@ -393,8 +403,20 @@ static void zxnextPsgOnFrameWrap(uint32_t frameLength28) {
   zxnextPsgLastAccumulationFrameTact -= (double)frameLength28;
 }
 
-static void zxnextPsgCalculateCurrentAudioValue(uint32_t frameTact28) {
-  zxnextPsgAdvanceToFrameTact((double)frameTact28);
+/*
+ * After every instruction. With no PSG clock due and every term silent, the advance adds only the
+ * elapsed time, the same sum done inline (no window reset: the time has not gone back).
+ */
+static inline void zxnextPsgCalculateCurrentAudioValue(uint32_t frameTact28) {
+  const double now = (double)frameTact28;
+  if (zxnextPsgSilent && now >= zxnextPsgLastAccumulationFrameTact && zxnextPsgNextClockFrameTact > now) {
+    if (now > zxnextPsgLastAccumulationFrameTact) {
+      zxnextPsgAccumulatedTacts += now - zxnextPsgLastAccumulationFrameTact;
+      zxnextPsgLastAccumulationFrameTact = now;
+    }
+    return;
+  }
+  zxnextPsgAdvanceToFrameTact(now);
 }
 
 static void zxnextPsgPrepareAudioSample(double sampleEndFrameTact28) {
@@ -464,7 +486,50 @@ static uint32_t zxnextPsgGetStereoRight(uint32_t chipId) {
   return pan == 0u || pan == 2u ? 0u : right;
 }
 
+/*
+ * The inputs the stereo mix was last worked out from (besides the gains, which have their own flag).
+ * The mix is a function of them, so a PSG tick that leaves them as they were leaves it as it was, and
+ * the refresh is skipped (it ran after each of the ~4,400 ticks of a frame).
+ */
+typedef struct ZxNextPsgMixKey {
+  uint32_t outputs[9];
+  uint8_t turbosound;
+  uint8_t selectedChip;
+  uint8_t ayStereo;
+  uint8_t panning[3];
+  uint8_t mono[3];
+} ZxNextPsgMixKey;
+static ZxNextPsgMixKey zxnextPsgMixKey;
+
+static inline void zxnextPsgReadMixKey(ZxNextPsgMixKey *key) {
+  for (uint32_t chip = 0u; chip < 3u; chip++) {
+    for (uint32_t channel = 0u; channel < 3u; channel++) {
+      key->outputs[chip * 3u + channel] = zxnextPsgChips[chip].currentOutput[channel];
+    }
+    key->panning[chip] = zxnextPsgChipPanning[chip];
+    key->mono[chip] = zxnextPsgChipMonoMode[chip];
+  }
+  key->turbosound = zxnextPsgTurbosoundEnabled;
+  key->selectedChip = zxnextPsgSelectedChip;
+  key->ayStereo = zxnextPsgAyStereoMode;
+}
+
+static inline uint32_t zxnextPsgMixKeyChanged(void) {
+  if (zxnextAudioGainsChanged) return 1u;
+  for (uint32_t chip = 0u; chip < 3u; chip++) {
+    for (uint32_t channel = 0u; channel < 3u; channel++) {
+      if (zxnextPsgMixKey.outputs[chip * 3u + channel] != zxnextPsgChips[chip].currentOutput[channel]) return 1u;
+    }
+    if (zxnextPsgMixKey.panning[chip] != zxnextPsgChipPanning[chip] ||
+        zxnextPsgMixKey.mono[chip] != zxnextPsgChipMonoMode[chip]) return 1u;
+  }
+  return zxnextPsgMixKey.turbosound != zxnextPsgTurbosoundEnabled ||
+    zxnextPsgMixKey.selectedChip != zxnextPsgSelectedChip || zxnextPsgMixKey.ayStereo != zxnextPsgAyStereoMode;
+}
+
 static void zxnextPsgRefreshCurrentStereoOutput(void) {
+  zxnextPsgReadMixKey(&zxnextPsgMixKey);
+  zxnextAudioGainsChanged = 0u;
   uint32_t psgLeft = 0u;
   uint32_t psgRight = 0u;
 
@@ -503,6 +568,9 @@ static void zxnextPsgRefreshCurrentStereoOutput(void) {
   }
   zxnextPsgHeardCurrentLeft = heardLeft;
   zxnextPsgHeardCurrentRight = heardRight;
+  uint32_t any = psgLeft | psgRight;
+  for (uint32_t i = 0u; i < 9u; i++) any |= zxnextPsgChannelCurrent[i];
+  zxnextPsgSilent = any == 0u && heardLeft == 0.0 && heardRight == 0.0;
 }
 
 /* A TurboSound channel's (chip x 3 + channel) average over the last host sample, before its gain */

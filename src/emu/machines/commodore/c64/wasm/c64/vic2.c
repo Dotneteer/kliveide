@@ -280,12 +280,9 @@ VIC2_INLINE uint8_t vic2SpriteLatch(const Vic2 *v, uint8_t reg, unsigned k, int 
  * as a hires mode's value (MCM falling). The colour comes from ECM/BMM/MCM and the pixel value; the
  * foreground (sprite priority, collisions) is the pixel's bit 1.
  */
-VIC2_INLINE uint8_t vic2SequencerPixel(Vic2 *v, unsigned k, int p, uint8_t mode, uint8_t *foreground) {
-  (void)mode;
-  const uint16_t c = v->shiftC;
-  const uint8_t colour = (uint8_t)((c >> 8) & 0x0F);
-  const uint8_t ecm = (uint8_t)(v->modeEB & 0x10), bmm = (uint8_t)(v->modeEB & 0x08);
-  const uint8_t pairs = (uint8_t)(v->modeBmmPairs || (colour & 0x08));
+/* The sequencer's state step for one pixel: the pixel register from the shift register, then the shift; the value */
+VIC2_INLINE uint8_t vic2SequencerStep(Vic2 *v) {
+  const uint8_t pairs = (uint8_t)(v->modeBmmPairs || (v->shiftC & 0x0800));
   if (v->modeMcFetch) {
     if (pairs) {
       if (v->mcFlop) v->mcBits = (uint8_t)(v->shift >> 6);
@@ -295,9 +292,17 @@ VIC2_INLINE uint8_t vic2SequencerPixel(Vic2 *v, unsigned k, int p, uint8_t mode,
   } else {
     v->mcBits = (v->shift & 0x80) ? (pairs ? 2u : 3u) : 0u;
   }
-  const uint8_t px = v->mcBits;
   v->shift = (uint8_t)(v->shift << 1);
   v->mcFlop ^= 1;
+  return v->mcBits;
+}
+
+VIC2_INLINE uint8_t vic2SequencerPixel(Vic2 *v, unsigned k, int p, uint8_t mode, uint8_t *foreground) {
+  (void)mode;
+  const uint16_t c = v->shiftC;
+  const uint8_t colour = (uint8_t)((c >> 8) & 0x0F);
+  const uint8_t ecm = (uint8_t)(v->modeEB & 0x10), bmm = (uint8_t)(v->modeEB & 0x08);
+  const uint8_t px = vic2SequencerStep(v);
   *foreground = (uint8_t)((px >> 1) & 1);
   /* The colour by mode (ECM decides an invalid mode's), and whether it comes from a colour register */
   uint8_t out;
@@ -410,6 +415,28 @@ VIC2_INLINE void vic2ModeStages(Vic2 *v, unsigned g) {
   vic2StageBit(&v->blankFgBits, &v->blankFgArmed, 4, x, t[VIC2_ST_YE_R], t[VIC2_ST_YE_F], g);
   vic2StageBit(&v->blankFgBits, &v->blankFgArmed, 2, x, t[VIC2_ST_YB_R], t[VIC2_ST_YB_F], g);
   vic2StageBit(&v->blankFgBits, &v->blankFgArmed, 1, x, t[VIC2_ST_YM_R], t[VIC2_ST_YM_F], g);
+}
+
+/*
+ * The speed work's fast paths (the C64 core README, "Speed"): each skips work that provably changes nothing, so the
+ * pixels and the state are identical either way. VIC2_FAST=0 builds the reference core the differential test
+ * (`test/c64-hw/fast-paths.test.ts`) compares against.
+ */
+#ifndef VIC2_FAST
+#define VIC2_FAST 1
+#endif
+
+/*
+ * Whether the mode stages are settled: every staged value equals its register's and nothing is armed, so
+ * `vic2ModeStages` changes nothing at any pixel. The registers cannot change within a half-cycle (the CPU writes
+ * between the halves), so one check covers a half.
+ */
+VIC2_INLINE int vic2StagesSettled(const Vic2 *v) {
+  const uint8_t mcm = (uint8_t)((v->reg[0x16] & 0x10) != 0);
+  const uint8_t eb = (uint8_t)((v->reg[0x11] & 0x60) >> 2);
+  const uint8_t x = (uint8_t)(((eb & 0x10) ? 4u : 0u) | ((eb & 0x08) ? 2u : 0u) | mcm);
+  return v->modeMc == mcm && v->modeMcFetch == mcm && v->modeEB == eb && v->modeBmmPairs == (uint8_t)((eb & 0x08) != 0) &&
+         v->blankBits == x && v->blankFgBits == x && !v->blankArmed && !v->blankFgArmed;
 }
 
 /* The mode as one number (ECM 4, BMM 2, MCM 1) for the zero-bits pixel */
@@ -650,9 +677,57 @@ static inline void vic2SpriteMcUpdate(Vic2 *v) {
   v->spriteMc = next;
 }
 
+/* The sequencer's load at the pixel where X matches XSCROLL */
+VIC2_INLINE void vic2SequencerLoad(Vic2 *v, unsigned k) {
+  /* The data fetched for these 8 pixels: X - 4 .. X + 3 of the fetch cycle's X window (VIC2_PIXEL_DELAY) */
+  /* Under the vertical border nothing loads: the sequencer runs empty on the last c-data, so an idle line
+     below an opened side border keeps the last character's 0-bit colour (border-bm-idle) */
+  if (!v->vBorder && (k < 4 ? !v->oldUsed : !v->midUsed)) {
+    if (k < 4 ? v->oldG : v->midG) {
+      v->shift = k < 4 ? v->gOld : v->gMid;
+      v->shiftC = k < 4 ? v->cOld : v->cMid;
+    } else {
+      v->shift = 0;
+    }
+    if (k < 4) v->oldUsed = 1;
+    else v->midUsed = 1;
+    v->mcFlop = 1;
+  }
+}
+
+/* Whether one of the border unit's X comparators (left or right, with the current CSEL) falls in the half's four
+   pixels: the X runs on by one a pixel, wrapping at the line's end */
+VIC2_INLINE int vic2BorderEdgeIn(const Vic2 *v, const Vic2Cycle *cy, unsigned from) {
+  const uint16_t x0 = vic2PixelX(v, cy->x, from);
+  const uint16_t left = (v->reg[0x16] & 0x08) ? 24 : 31;
+  const uint16_t right = (v->reg[0x16] & 0x08) ? 344 : 335;
+  const uint16_t dl = (uint16_t)(left >= x0 ? left - x0 : left + v->xWrap - x0);
+  const uint16_t dr = (uint16_t)(right >= x0 ? right - x0 : right + v->xWrap - x0);
+  return dl < 4 || dr < 4;
+}
+
 /* Eight pixels: the border unit's X comparators, the sequencer, the colour (VIC-II §3.5) */
 VIC2_INLINE void vic2RenderBody(Vic2 *v, const Vic2Cycle *cy, int p, unsigned from) {
   uint8_t *out = v->pixels + (uint32_t)v->row * (uint32_t)(v->cyclesPerLine * 8u) + (uint32_t)(v->phiCycle - 1u) * 8u;
+  const int settled = VIC2_FAST && vic2StagesSettled(v);
+  /*
+   * Fast path: a half under the main border that stays there (no comparator X in it), no sprite shifting, no
+   * write to look at, the stages settled. Every pixel is the border colour; the sequencer still steps and loads
+   * (its state shows when the border opens), the sprites' fetch stages and the XSCROLL latch still run.
+   */
+  if (VIC2_FAST && !p && settled && v->mainBorder && !v->spriteActive && !vic2BorderEdgeIn(v, cy, from)) {
+    const uint8_t border = (uint8_t)(v->reg[0x20] & 0x0F);
+    for (unsigned k = from; k < from + 4u; k++) {
+      const unsigned g = (k + 4u) & 7u;
+      if ((vic2PixelX(v, cy->x, k) & 7) == v->xscrollPipe) vic2SequencerLoad(v, k);
+      vic2SequencerStep(v);
+      if (g == (v->hmos ? 6u : 7u)) vic2SpriteMcUpdate(v);
+      vic2SpriteFetchStages(v, g);
+      out[k] = border;
+      if (g == 7 && !v->vBorder && v->midG) v->xscrollPipe = (uint8_t)(v->reg[0x16] & 7);
+    }
+    return;
+  }
   for (unsigned k = from; k < from + 4u; k++) {
     /* The pixel's place in the group after a register write: pixels 4-7 of the writing cycle, 0-3 of the next */
     const unsigned g = (k + 4u) & 7u;
@@ -674,23 +749,8 @@ VIC2_INLINE void vic2RenderBody(Vic2 *v, const Vic2Cycle *cy, int p, unsigned fr
     }
     /* The mode stages act before this pixel's load (VICE: a rising MCM restarts the pairs at pixel 7, and a load
        there sets them again) */
-    vic2ModeStages(v, g);
-    if ((x & 7) == xscroll) {
-      /* The data fetched for these 8 pixels: X - 4 .. X + 3 of the fetch cycle's X window (VIC2_PIXEL_DELAY) */
-      /* Under the vertical border nothing loads: the sequencer runs empty on the last c-data, so an idle line
-         below an opened side border keeps the last character's 0-bit colour (border-bm-idle) */
-      if (!v->vBorder && (k < 4 ? !v->oldUsed : !v->midUsed)) {
-        if (k < 4 ? v->oldG : v->midG) {
-          v->shift = k < 4 ? v->gOld : v->gMid;
-          v->shiftC = k < 4 ? v->cOld : v->cMid;
-        } else {
-          v->shift = 0;
-        }
-        if (k < 4) v->oldUsed = 1;
-        else v->midUsed = 1;
-        v->mcFlop = 1;
-      }
-    }
+    if (!settled) vic2ModeStages(v, g);
+    if ((x & 7) == xscroll) vic2SequencerLoad(v, k);
     const uint8_t mode = vic2StageMode(v);
     uint8_t foreground;
     uint8_t pixel = vic2SequencerPixel(v, g, p, mode, &foreground);
@@ -706,7 +766,7 @@ VIC2_INLINE void vic2RenderBody(Vic2 *v, const Vic2Cycle *cy, int p, unsigned fr
     if (v->spriteActive) pixel = vic2SpritePixel(v, x, g, p, pixel, foreground);
     out[k] = v->mainBorder ? vic2Colour(v, 0x20, g, p) : pixel;
     if (g == 7) {
-      vic2ModeStages(v, 8u); /* the stages after the group's last pixel */
+      if (!settled) vic2ModeStages(v, 8u); /* the stages after the group's last pixel */
       /* XSCROLL for the next group's load, latched at the group's end outside the vertical border (VICE
          `draw_graphics8`, read for facts only, D1): a write moves the load from the group after its own */
       /* ... and only while the next group's data comes from a g-access: a write in the side border moves no

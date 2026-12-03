@@ -1,0 +1,54 @@
+# The VICE testprogs drive/ entries the C64 core passes with its 1541 (DRIVE_1541.md Phase 6, step 6g; the list only grows).
+# One testprogId per line (test/harness/c64/viceTestprogs.ts); test/c64-hw/vice-testprogs.test.ts runs them. A G64 or P64
+# mount is part of the id (`drive/rpm` runs from each format); a D64's is not. drive/iecdelay passes whatever it measures
+# (its check compares before it ANDs): its numbers are read by hand (2.94 us; real 1541s 2.72-3.01, x64sc 2.95).
+drive/1541-testsuite/1541-testsuite.prg
+drive/1541-testsuite/1541-testsuite.prg
+drive/defaults/defaults.prg
+drive/diskid/diskid1.prg
+drive/format/format.prg
+drive/hls-protection/hlstest.prg [mountg64:hlstest.g64]
+drive/iecdelay/iec-bus-delay-auto.prg
+drive/interrupts/timera.prg
+drive/rpm/rpm1.prg [vicii-pal]
+drive/rpm/rpm1.prg [mountg64:rpm.g64 vicii-pal]
+drive/rpm/rpm1.prg [mountp64:rpm.p64 vicii-pal]
+drive/rpm/rpm2.prg [vicii-pal]
+drive/rpm/rpm2.prg [mountg64:rpm.g64 vicii-pal]
+drive/rpm/rpm2.prg [mountp64:rpm.p64 vicii-pal]
+drive/rpm/rpm3.prg [vicii-pal]
+drive/rpm/rpm3.prg [mountg64:rpm.g64 vicii-pal]
+drive/rpm/rpm3.prg [mountp64:rpm.p64 vicii-pal]
+drive/scanner/scanner35.prg
+drive/scanner/scanner35e.prg
+drive/scanner/scanner40.prg
+drive/scanner/scanner40e.prg
+drive/scanner/scanner42.prg
+drive/scanner/scanner42e.prg
+drive/scanner/scanner35.prg [mountg64:scan35.g64]
+drive/scanner/scanner40.prg [mountg64:scan40.g64]
+drive/scanner/scanner42.prg [mountg64:scan42.g64]
+drive/skew/skew1.prg
+drive/skew/skew2.prg [mountg64:skew.g64]
+drive/selftest/selftest.prg
+drive/openbus/openbus.prg
+drive/openbus/openbus2.prg
+drive/viavarious/via1.prg
+drive/viavarious/via2.prg
+drive/viavarious/via3.prg
+drive/viavarious/via3a.prg
+drive/viavarious/via4.prg
+drive/viavarious/via5.prg
+drive/viavarious/via9.prg
+drive/viavarious/via10.prg
+drive/viavarious/via11.prg
+drive/viavarious/via12.prg
+drive/viavarious/via13.prg
+drive/viavarious/via14.prg
+drive/viavarious/via20.prg
+drive/viavarious/via21.prg
+drive/viavarious/via10-2.prg
+drive/viavarious/via11-2.prg
+drive/viavarious/via12-2.prg
+drive/viavarious/via13-2.prg
+drive/viavarious/via14-2.prg
