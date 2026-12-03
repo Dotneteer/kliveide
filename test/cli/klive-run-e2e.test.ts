@@ -14,6 +14,7 @@ import { buildHt1080zWasm } from "../../dev/scripts/build-ht1080z-wasm.cjs";
 import { buildTvcWasm } from "../../dev/scripts/build-tvc-wasm.cjs";
 import { buildEpWasm } from "../../dev/scripts/build-ep-wasm.cjs";
 import { buildSamWasm } from "../../dev/scripts/build-sam-wasm.cjs";
+import { buildC64Wasm } from "../../dev/scripts/build-c64-wasm.cjs";
 import { tvcExportFile } from "@renderer/appIde/utils/tvc-code";
 import { buildZxNextWasmArtifact } from "../wasm/zxNext/wasm-next-test-helpers";
 
@@ -112,6 +113,7 @@ beforeAll(async () => {
   buildHt1080zWasm();
   buildEpWasm();
   buildSamWasm();
+  buildC64Wasm();
   await buildZxNextWasmArtifact();
   out = fs.mkdtempSync(path.join(os.tmpdir(), "klive-run-"));
 }, 300_000);
@@ -297,6 +299,17 @@ describe("klive run: inputs", () => {
     expect(run.result.stop).toBe("pc");
     expect(bytesOf("sam.bin")).toEqual(new Uint8Array([10]));
     expect(run.result.registers.pc).toBe(0x800d);
+  }, 120_000);
+
+  it("builds a C64 project, writes it at $0801 at READY and starts it with RUN; reports the 6502's registers", async () => {
+    const run = await kliveJson(["run", "runc64", "--until-pc", "Done", "--timeout", "120", "--dump-mem", `Counter:1=${file("c64.bin")}`]);
+    expect(run.err).toEqual([]);
+    expect(run.code).toBe(0);
+    expect(run.result.stop).toBe("pc");
+    expect(bytesOf("c64.bin")).toEqual(new Uint8Array([10]));
+    // --- The stub `10 SYS 2061` is 12 bytes: the code starts at $080D, Done is 13 bytes in
+    expect(run.result.registers).toMatchObject({ pc: 0x081a, a: 10, x: 0 });
+    expect(run.result.registers.af).toBeUndefined();
   }, 120_000);
 
   it("loads a TVC .cas with LOAD, and it starts itself", async () => {

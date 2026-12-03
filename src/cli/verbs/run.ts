@@ -39,7 +39,7 @@ When to stop (at least one; frames and T-states count from after --keys):
 
 Input:
   --machine <id>[:<model>]  The machine (sp48, sp128, spp3e, zxnext, zx80, zx81, ht1080z, tvc, ep,
-                            sam); a project's or the file's own by default (a .cas is the HT-1080Z's
+                            sam, c64); a project's or the file's own by default (a .cas is the HT-1080Z's
                             unless --machine tvc)
   --wait-frames <n>         Frames to run before typing (default 0)
   --keys "<text>"           Type at the keyboard: letters, digits, space, \\n for ENTER, symbols
@@ -51,7 +51,8 @@ Input:
 
 After the stop:
   --dump-mem <addr>[:<len>]=<file>  Write memory as the CPU sees it (len: to $FFFF); repeatable
-  --dump-regs <file.json>   Write the registers as JSON ('-' prints them)
+  --dump-regs <file.json>   Write the registers as JSON ('-' prints them; a 6502's are a, x, y, s,
+                            p, pc)
   --screenshot <file.png>   Write the picture
   --save-state <file>       Write a Klive state file (.kls), or a .sna, .z80 or .szx snapshot of a
                             ZX Spectrum
@@ -89,8 +90,14 @@ export function parseDumpOption(text: string): { address: string; length?: strin
   return colon < 0 ? { address: where, file } : { address: where.slice(0, colon).trim(), length: where.slice(colon + 1).trim(), file };
 }
 
-/** The registers as `cpu.get` names them */
+/** The registers as `cpu.get` names them; a 6502's (the C64's) by its own names */
 export function registersOf(machine: Record<string, any>): Record<string, number | boolean> {
+  if (machine.af === undefined && typeof machine.p === "number") {
+    const regs6502: Record<string, number | boolean> = {};
+    for (const name of ["a", "x", "y", "s", "p", "pc"]) regs6502[name] = Number(machine[name] ?? 0);
+    regs6502.tacts = Number(machine.tacts ?? 0);
+    return regs6502;
+  }
   const names = ["af", "bc", "de", "hl", "af_", "bc_", "de_", "hl_", "ix", "iy", "sp", "pc", "i", "r", "wz", "interruptMode"];
   const regs: Record<string, number | boolean> = {};
   for (const name of names) regs[name] = Number(machine[name] ?? 0);
