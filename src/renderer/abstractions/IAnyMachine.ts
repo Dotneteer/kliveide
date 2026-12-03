@@ -449,6 +449,9 @@ export interface IAnyMachine extends IAnyCpu, IMachineEventHandler {
    */
   getCpuStateOf?(cpuIndex: number): CpuState | undefined;
 
+  /** Another CPU's 64K as that CPU reads it, without side effects (the C64's drive 8: its RAM, VIAs and ROM) */
+  getCpuMemoryOf?(cpuIndex: number): Uint8Array | undefined;
+
   /** Sets another CPU's register (`PC`, `A`, `X`, `Y`, `S`, `P`); false when there is no such CPU or register */
   setCpuRegisterOf?(cpuIndex: number, register: string, value: number): boolean;
 

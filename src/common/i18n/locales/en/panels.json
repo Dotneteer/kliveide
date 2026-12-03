@@ -1120,5 +1120,36 @@
   "@panels.document.nextPalettes": {
     "context": "Title of the ZX Spectrum Next Palette document's tab: both banks of each device's palette, what was written since the last stop, and palette breakpoints.",
     "maxChars": 24
+  },
+  "panels.cpus.computer": "Computer",
+  "@panels.cpus.computer": {
+    "context": "Commodore 64 debugging: a selector in the CPU, Memory and Disassembly panels between the computer's own processor and the processor inside its disk drive 8 (a separate computer with its own memory). Shown only on machines with more than one processor. This button picks the computer's own processor.",
+    "maxChars": 12
+  },
+  "panels.cpus.computerTitle": "The computer's own processor and memory",
+  "@panels.cpus.computerTitle": {
+    "context": "Commodore 64 debugging: a selector in the CPU, Memory and Disassembly panels between the computer's own processor and the processor inside its disk drive 8 (a separate computer with its own memory). Shown only on machines with more than one processor. Tooltip of the Computer button."
+  },
+  "panels.cpus.drive8": "Drive 8",
+  "@panels.cpus.drive8": {
+    "context": "Commodore 64 debugging: a selector in the CPU, Memory and Disassembly panels between the computer's own processor and the processor inside its disk drive 8 (a separate computer with its own memory). Shown only on machines with more than one processor. This button picks the disk drive's processor; 8 is the drive's device number, not translated.",
+    "maxChars": 12
+  },
+  "panels.cpus.drive8Title": "The processor and memory of disk drive 8 (its RAM, VIA chips and DOS ROM)",
+  "@panels.cpus.drive8Title": {
+    "context": "Commodore 64 debugging: a selector in the CPU, Memory and Disassembly panels between the computer's own processor and the processor inside its disk drive 8 (a separate computer with its own memory). Shown only on machines with more than one processor. Tooltip of the Drive 8 button. VIA is a chip name, DOS is the drive's operating system: not translated."
+  },
+  "panels.cpus.label": "Processor",
+  "@panels.cpus.label": {
+    "context": "Commodore 64 debugging: a selector in the CPU, Memory and Disassembly panels between the computer's own processor and the processor inside its disk drive 8 (a separate computer with its own memory). Shown only on machines with more than one processor. Accessible name of the selector.",
+    "maxChars": 16
+  },
+  "panels.cpus.debugTargetTitle": "Step Into, Step Over and Step Out step this processor; breakpoints on either one stop the machine",
+  "@panels.cpus.debugTargetTitle": {
+    "context": "Commodore 64 debugging: a selector in the CPU, Memory and Disassembly panels between the computer's own processor and the processor inside its disk drive 8 (a separate computer with its own memory). Shown only on machines with more than one processor. Tooltip of the selector in the CPU panel, where the choice also decides which processor the debugger's step commands step."
+  },
+  "panels.cpus.driveReadOnly": "Drive 8's memory is shown read-only",
+  "@panels.cpus.driveReadOnly": {
+    "context": "Commodore 64 debugging: a selector in the CPU, Memory and Disassembly panels between the computer's own processor and the processor inside its disk drive 8 (a separate computer with its own memory). Shown only on machines with more than one processor. Memory panel: why a byte cannot be edited while the drive's memory is shown."
   }
 }

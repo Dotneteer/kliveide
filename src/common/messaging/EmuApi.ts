@@ -560,8 +560,11 @@ class EmuApiImpl {
   /**
    * Gets the memory contents for the specified partition.
    * @param _partition Optional memory partition index.
+   * @param _options `cpuIndex`: another of the machine's `cpus` (the C64's drive 8 is 1): its 64K as that CPU
+   *   sees it, its PC and SP, and its breakpoints; no partitions, no history. Without it, the machine's own
+   *   CPU's breakpoints only.
    */
-  async getMemoryContents(_partition?: number): Promise<MemoryInfo> {
+  async getMemoryContents(_partition?: number, _options?: { cpuIndex?: number }): Promise<MemoryInfo> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 

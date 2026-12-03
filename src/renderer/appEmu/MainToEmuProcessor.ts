@@ -1227,13 +1227,24 @@ class EmuMessageProcessor {
         return (a.line ?? 0) - (b.line ?? 0);
       });
     const segments: number[][] = [];
+    // --- Another CPU's breakpoint (the C64's `drive8:`) reads that CPU's address space, read once per CPU
+    const otherMemories = new Map<number, Uint8Array | undefined>();
+    const otherMemory = (cpuIndex: number) => {
+      if (!otherMemories.has(cpuIndex)) otherMemories.set(cpuIndex, controller.machine.getCpuMemoryOf?.(cpuIndex));
+      return otherMemories.get(cpuIndex);
+    };
     for (let i = 0; i < execBreakpoints.length; i++) {
       const bp = execBreakpoints[i];
-      const addr = bp.exec ? bp.address : lastOpStart;
+      const cpuIndex = bp.cpuIndex ?? 0;
+      // --- `lastOpStart` is the machine CPU's: another CPU's access breakpoint shows no instruction
+      const addr = bp.exec ? bp.address : cpuIndex ? undefined : lastOpStart;
       segments[i] = [];
       if (!addr) continue;
+      const memory = cpuIndex ? otherMemory(cpuIndex) : undefined;
+      if (cpuIndex && !memory) continue;
       for (let j = 0; j < 8; j++) {
-        segments[i][j] = controller.machine.doReadMemory((addr + j) & 0xffff);
+        const at = (addr + j) & 0xffff;
+        segments[i][j] = memory ? memory[at] : controller.machine.doReadMemory(at);
       }
     }
 
@@ -1260,12 +1271,46 @@ class EmuMessageProcessor {
    * Gets the memory contents for the specified partition.
    * @param partition Optional memory partition index.
    */
-  getMemoryContents(partition?: number) {
+  getMemoryContents(partition?: number, options?: { cpuIndex?: number }) {
     const controller = this.machineService.getMachineController();
     if (!controller) {
       noController();
     }
     const m = controller.machine as any;
+    const cpuIndex = options?.cpuIndex ?? 0;
+    // --- A breakpoint shows in the view of its own CPU's address space (`BreakpointInfo.cpuIndex`)
+    const cpuBreakpoints = (controller.debugSupport?.breakpoints ?? []).filter((bp) => (bp.cpuIndex ?? 0) === cpuIndex);
+    if (cpuIndex) {
+      // --- Another CPU (the C64's drive 8): its address space, registers and breakpoints
+      const memory = controller.machine.getCpuMemoryOf?.(cpuIndex);
+      const state = controller.machine.getCpuStateOf?.(cpuIndex);
+      if (!memory || !state) throw new Error(`The machine has no CPU ${cpuIndex}`);
+      const sp = "s" in state ? 0x0100 | state.s : 0;
+      // --- No Z80 registers, as on the computer's own 6502 (whose machine has none): no register hints
+      const none = undefined as unknown as number;
+      return {
+        memory,
+        pc: state.pc,
+        af: none,
+        bc: none,
+        de: none,
+        hl: none,
+        af_: none,
+        bc_: none,
+        de_: none,
+        hl_: none,
+        sp,
+        ix: none,
+        iy: none,
+        ir: none,
+        wz: none,
+        partitionLabels: [] as string[],
+        slotPartitions: Array.from({ length: 8 }, () => undefined as number | undefined),
+        memBreakpoints: cpuBreakpoints,
+        tacts: state.tacts,
+        osInitialized: true
+      };
+    }
     let memory: Uint8Array;
     if (partition === undefined) {
       memory = (controller.machine as IZxSpectrumMachine).get64KFlatMemory();
@@ -1296,7 +1341,7 @@ class EmuMessageProcessor {
       ),
       selectedRom: controller.machine.getSelectedRomPage?.(),
       selectedBank: controller.machine.getSelectedRamBank?.(),
-      memBreakpoints: controller.debugSupport.breakpoints,
+      memBreakpoints: cpuBreakpoints,
       partitionRoles: this.partitionRolesOf(controller.machine),
       tacts: m.tacts,
       osInitialized: controller.machine?.isOsInitialized ?? false,

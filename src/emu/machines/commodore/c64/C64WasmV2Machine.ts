@@ -435,6 +435,16 @@ export class C64WasmV2Machine
     };
   }
 
+  /** Drive 8's 64K as its 6502 reads it (`c64DrivePeek`: no side effects on the VIAs); CPU 0's is `get64KFlatMemory` */
+  getCpuMemoryOf(cpuIndex: number): Uint8Array | undefined {
+    if (cpuIndex === 0) return this.get64KFlatMemory();
+    const core = this.core;
+    if (cpuIndex !== 1 || !core) return undefined;
+    const memory = new Uint8Array(0x10000);
+    for (let address = 0; address < 0x10000; address++) memory[address] = core.c64DrivePeek(address);
+    return memory;
+  }
+
   /** Sets a register of drive 8's 6502 (CPU 1); CPU 0's go through the machine's own setters */
   setCpuRegisterOf(cpuIndex: number, register: string, value: number): boolean {
     const core = this.core;
@@ -650,6 +660,13 @@ export class C64WasmV2Machine
         this.setCapture(this.executionContext.debugSupport !== undefined);
         // --- A plain frame before this one may have left the CPU inside an instruction (a reset does too)
         wasm.c64FinishInstruction();
+        // --- ...and drive 8, the target, too: a pause ends on the C64's boundary, where the drive is usually
+        // --- inside one of its own instructions, its PC already past the operands. Without this a drive
+        // --- breakpoint at that PC "stopped" before the drive reached it, and a step only finished the
+        // --- instruction in flight (the PC did not move)
+        if (this.debugTarget === 1 && !wasm.c64GetCpuAtFetch(1) && !wasm.c64GetCpuJammed(1)) {
+          wasm.c64ExecuteInstruction();
+        }
         this.emulateKeystroke();
         this.typeIntoKeyboardBuffer();
         return undefined;

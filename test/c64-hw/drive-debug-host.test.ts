@@ -121,6 +121,22 @@ describe("drive 8 in the C64's debugger", () => {
     expect(drivePc(m)).toBe(target);
   });
 
+  it("a step after a drive breakpoint's stop runs the drive's instruction at the breakpoint", async () => {
+    const { m, ds } = await debuggedMachine();
+    // --- The idle DOS's loop: a taken branch ($EC2D) and a DEY ($EC3B), both seen in the IDE
+    for (const target of [idleDrivePc(m), 0xec2d, 0xec3b]) {
+      m.setDebugTarget(1);
+      ds.addBreakpoint({ address: target, cpuIndex: 1, exec: true });
+      debug(m, "continue");
+      expect(drivePc(m)).toBe(target);
+      ds.removeBreakpoint({ address: target, cpuIndex: 1, exec: true });
+      const before = m.getCpuStateOf(1)!.tacts;
+      debug(m, "stepInto");
+      expect(m.getCpuStateOf(1)!.tacts - before).toBeGreaterThanOrEqual(2);
+      expect(drivePc(m), `$${target.toString(16)}`).not.toBe(target);
+    }
+  });
+
   it("the C64's breakpoints stop a run on drive 8, at the C64's instruction", async () => {
     const { m, ds } = await debuggedMachine();
     m.setDebugTarget(1);

@@ -77,6 +77,11 @@ type DisassemblyRefreshParams = {
   emuApi: Pick<EmuApi, "getDisassemblySections" | "getMemoryContents">;
   machineId: string | undefined;
   onFollowPcTopAddress?: (address: number) => void;
+  /**
+   * The CPU whose address space the listing shows (`MachineInfo.cpus` index, the C64's drive 8 is 1); 0 or
+   * absent for the machine's own
+   */
+  cpuIndex?: MutableRefObject<number>;
 };
 
 /** What the annotated listing needs from one refresh. */
@@ -224,7 +229,8 @@ export function useDisassemblyRefresh({
   disassemblerFactory,
   emuApi,
   machineId,
-  onFollowPcTopAddress
+  onFollowPcTopAddress,
+  cpuIndex
 }: DisassemblyRefreshParams): DisassemblyRefreshResult {
   const [items, setItems] = useState<DisassemblyItem[]>([]);
   const [breakpoints, setBreakpoints] = useState<BreakpointInfo[]>([]);
@@ -261,8 +267,11 @@ export function useDisassemblyRefresh({
         do {
           refreshPending.current = false;
           const refreshState = cachedRefreshState.current;
-          const partition = resolveDisassemblyPartition(refreshState);
-          const getMemoryResponse = await emuApi.getMemoryContents(partition);
+          // --- Another CPU's address space (the C64's drive 8): its 64K, none of the computer's partitions,
+          // --- labels, annotations or custom listings
+          const cpu = cpuIndex?.current ?? 0;
+          const partition = cpu ? undefined : resolveDisassemblyPartition(refreshState);
+          const getMemoryResponse = await (cpu ? emuApi.getMemoryContents(partition, { cpuIndex: cpu }) : emuApi.getMemoryContents(partition));
           const memory = getMemoryResponse.memory;
 
           // --- In the past, Follow-PC follows the history cursor (LITE_STEP_BACK_PLAN D2, T2)
@@ -270,7 +279,9 @@ export function useDisassemblyRefresh({
           const pc = history?.pc ?? getMemoryResponse.pc;
           const memSections = refreshState.autoRefresh
             ? createFollowPcMemorySections(pc)
-            : createManualMemorySections(
+            : cpu
+              ? [new MemorySection(0x0000, 0xffff, MemorySectionType.Disassemble)]
+              : createManualMemorySections(
                 await emuApi.getDisassemblySections({
                   ram: refreshState.ram,
                   screen: refreshState.screen
@@ -286,7 +297,9 @@ export function useDisassemblyRefresh({
               allowExtendedSet: machineId === MI_ZXNEXT,
               decimalMode: refreshState.decimalView,
               // --- Built from the paging this very read reported, so a name is never one tick out.
-              operandLabelResolver: operandLabelSource?.(
+              operandLabelResolver: cpu
+                ? undefined
+                : operandLabelSource?.(
                 getMemoryResponse.partitionLabels,
                 getMemoryResponse.slotPartitions
               ),
@@ -313,7 +326,7 @@ export function useDisassemblyRefresh({
             (customDisassembly as (context?: CustomDisassemblyContext) => ICustomDisassembler)(
               customContext
             );
-          if (customDisassembly && typeof customDisassembly === "function") {
+          if (!cpu && customDisassembly && typeof customDisassembly === "function") {
             disassembler.setCustomDisassembler?.(createCustom());
           }
 
@@ -322,7 +335,7 @@ export function useDisassemblyRefresh({
             refreshState.isFullView || refreshState.autoRefresh ? 0xffff : 0x3fff
           );
           let outputItems = output?.outputItems ?? [];
-          if (annotateItems) {
+          if (annotateItems && !cpu) {
             const base =
               partition !== undefined && !refreshState.autoRefresh ? (disassOffset || 0) : 0;
             outputItems = await annotateItems({
@@ -411,7 +424,8 @@ export function useDisassemblyRefresh({
     disassemblerFactory,
     emuApi,
     machineId,
-    onFollowPcTopAddress
+    onFollowPcTopAddress,
+    cpuIndex
   ]);
 
   return {

@@ -16,6 +16,11 @@ type MemoryRefreshParams = {
   cachedRefreshState: MutableRefObject<CachedRefreshState>;
   emuApi: Pick<EmuApi, "getMemoryContents">;
   machineState: MachineControllerState | undefined;
+  /**
+   * The CPU whose address space the view shows (`MachineInfo.cpus` index, the C64's drive 8 is 1); 0 or absent
+   * for the machine's own, the only one with partitions
+   */
+  cpuIndex?: MutableRefObject<number>;
 };
 
 export type MemoryRefreshResult = {
@@ -61,7 +66,8 @@ export function useMemoryRefresh({
   allowRefresh,
   cachedRefreshState,
   emuApi,
-  machineState
+  machineState,
+  cpuIndex
 }: MemoryRefreshParams): MemoryRefreshResult {
   const [memory, setMemory] = useState<Uint8Array>(() => new Uint8Array(0x1_0000));
   const [memoryVersion, setMemoryVersion] = useState(0);
@@ -99,10 +105,10 @@ export function useMemoryRefresh({
             break;
           }
 
-          const partition = resolveMemoryPartition(cachedRefreshState.current);
-          const response = await measureMemoryRefresh(
-            partition,
-            () => emuApi.getMemoryContents(partition)
+          const cpu = cpuIndex?.current ?? 0;
+          const partition = cpu ? undefined : resolveMemoryPartition(cachedRefreshState.current);
+          const response = await measureMemoryRefresh(partition, () =>
+            (cpu ? emuApi.getMemoryContents(partition, { cpuIndex: cpu }) : emuApi.getMemoryContents(partition))
           );
 
           setMemory(new Uint8Array(response.memory));
@@ -117,7 +123,7 @@ export function useMemoryRefresh({
           // --- The baseline: a stop is told from the next by the tact counter; a snapshot of
           // --- another view or another paging is no baseline for this one
           const bytes = new Uint8Array(response.memory);
-          const key = `${partition ?? "64k"}|${(response.slotPartitions ?? []).join(",")}`;
+          const key = `${cpu}|${partition ?? "64k"}|${(response.slotPartitions ?? []).join(",")}`;
           let baseline: Uint8Array | undefined;
           const paused =
             machineState === MachineControllerState.Paused || machineState === MachineControllerState.Stopped;
@@ -161,7 +167,7 @@ export function useMemoryRefresh({
 
     activeRefresh.current = refreshPromise;
     return refreshPromise;
-  }, [allowRefresh, cachedRefreshState, emuApi, machineState]);
+  }, [allowRefresh, cachedRefreshState, cpuIndex, emuApi, machineState]);
 
   return {
     memory,

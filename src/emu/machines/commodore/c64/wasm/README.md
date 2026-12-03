@@ -316,6 +316,11 @@ condition evaluator; a 6502 has no ports, so access breakpoints are memory ones 
   length when the drive is the target), the other CPU's to its breakpoints alone. The debug target is the host's
   and is written into the core on every debug run, so a restored image does not change it.
   `test/c64-hw/drive-debug-host.test.ts` proves it.
+- **A debug run on the drive starts on the drive's boundary.** A pause ends on the C64's boundary, where the drive
+  is usually inside an instruction with its PC already past the operands (`c64GetCpuAtFetch(1)` 0). The host's
+  run entry finishes that instruction (`c64ExecuteInstruction` with the drive as the target), as
+  `c64FinishInstruction` does for the C64; otherwise a drive breakpoint at that PC "stopped" at once and a step
+  only finished the instruction in flight (`test/c64-hw/drive-step-controller.test.ts`).
 
 ## Execution history and the access profile (Phase 7f)
 

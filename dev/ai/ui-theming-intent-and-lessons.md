@@ -1358,6 +1358,20 @@ upright comments and accent labels while its own working copy showed the annotat
 lines looked finished in one and unfinished in the other. A flag that gates tools must not pick
 colours.
 
+## A Second CPU Is A Choice In The Panel, Not A Second Panel
+
+A machine with more than one CPU (the C64 and its drive 8) shows **one** CPU panel, one memory view and
+one disassembly view, each with a `Segmented` CPU selector (`FrameControls`, labelled "Processor") as its
+first control; the choices come from `MachineInfo.cpus` through `cpuChoices()`, and a machine with one
+CPU shows no selector at all. A second panel per CPU would double the sidebar for a view most users never
+open. The selector reuses the frame's own segmented control, so it adds no new chrome or colour.
+
+Another CPU's view shows **only what is true of that CPU**: its own 64K, PC and breakpoints. The
+computer's labels, partitions, heat map, annotations and custom listings go, rather than being shown
+greyed or applied to the wrong address space; the memory view is read-only and says why in its existing
+read-only line. Its gutter commands name the CPU (`drive8:$EBFF`), and entries that act on the computer's
+addresses (Run to Here, Show as Graphics) are left out of its row menu, not disabled.
+
 ## A Palette Shows Only The Colours The Thing Being Drawn Can Use
 
 A 4-bit sprite can use one row of the palette (its offset's 16 entries), so the sprite editor's palette

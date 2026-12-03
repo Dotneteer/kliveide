@@ -1,5 +1,8 @@
 import { Separator } from "@renderer/controls/layout/Separator";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useSelector } from "@renderer/core/RendererProvider";
+import { Segmented } from "@renderer/features/memoryMap/FrameControls";
+import { cpuChoices } from "@renderer/features/cpus/cpuChoices";
 import { useEmuStateListener } from "../useStateRefresh";
 import { useEmuApi } from "@renderer/core/EmuApi";
 import { isZ80CpuState, type M6502CpuState } from "@common/messaging/EmuApi";
@@ -20,6 +23,9 @@ import { useT } from "@common/i18n/useT";
  * A, X, Y, S, PC, the last memory accesses, JAM and the interrupt lines, the processor port on a CPU
  * that has one, and the cycle counters. Built like `Z80CpuPanel`, from the same data controls and the
  * shared `--color-state-value`.
+ *
+ * On a machine with several CPUs (the C64 and its drive 8, `IDE_INTEGRATION.md` step 7g) a selector on top picks
+ * the one the panel shows, which is also the debug target: the CPU Step Into, Over and Out step.
  */
 
 const REG16_ONLY_TOOLTIP = "{r16N}: {r16v}";
@@ -32,17 +38,45 @@ export const M6502CpuPanel = () => {
   const t = useT();
   const emuApi = useEmuApi();
   const [cpuState, setCpuState] = useState<M6502CpuState>(null);
+  const machineId = useSelector((s) => s.emulatorState?.machineId);
+  const choices = useMemo(() => cpuChoices(t, machineId), [t, machineId]);
+  const [target, setTarget] = useState(0);
 
-  useEmuStateListener(emuApi, async () => {
-    const state = await emuApi.getCpuState();
+  const refresh = async () => {
+    // --- The debug target is the emulator's: a machine with one CPU has none
+    const cpuIndex = choices.length > 0 ? await emuApi.getDebugTarget() : 0;
+    const state = await emuApi.getCpuState(cpuIndex ? { cpuIndex } : undefined);
+    setTarget(cpuIndex);
     setCpuState(state && !isZ80CpuState(state) ? state : null);
-  });
+  };
+
+  useEmuStateListener(emuApi, refresh);
+
+  const selectTarget = async (cpuIndex: number) => {
+    await emuApi.setDebugTarget(cpuIndex);
+    await refresh();
+  };
 
   const flag = (bitNo: number) => (cpuState ? !!(cpuState.p & (1 << bitNo)) : undefined);
   const hasPort = !!cpuState && cpuState.variant !== M6502_NMOS;
 
   return (
     <DataPanel autoHeight>
+      {choices.length > 0 && (
+        <>
+          <DataRow dense>
+            <span title={t("panels.cpus.debugTargetTitle")}>
+              <Segmented
+                label={t("panels.cpus.label")}
+                value={target}
+                options={choices}
+                onChange={(cpuIndex) => void selectTarget(cpuIndex)}
+              />
+            </span>
+          </DataRow>
+          <Separator />
+        </>
+      )}
       <DataRow dense>
         <FlagLetter label="P" />
         <VerticalFlagValue label="N" value={flag(7)} tooltip={t("panels.side.m6502Cpu.flag.negative")} iconFill="--color-state-value" />

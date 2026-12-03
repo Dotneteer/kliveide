@@ -12,7 +12,9 @@
  * returns to READY. The Execution History lists the 6502's instructions and their register changes, and Step Back,
  * Step Forward, Reverse Continue and Return to Present move the execution point through the past (step 7f). A
  * state file saved while drive 8 loads a directory is loaded after the machine has moved on:
- * the directory still arrives, and the disk's file is untouched (step 7e). Exits 1 on failure.
+ * the directory still arrives, and the disk's file is untouched (step 7e). The 6502 CPU panel's selector makes
+ * drive 8 the debug target; a drive8: breakpoint stops it, Step Into steps it, and the Disassembly and Memory
+ * views show its address space (step 7g). Exits 1 on failure.
  *
  *   npx electron-vite build --config build/electron.vite.config.ts   # out/ must be current
  *   node dev/scripts/c64-ide-check.cjs [<a.d64>]                         # any D64 with a directory
@@ -25,7 +27,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { launchKlive } = require("./doc-shots/harness.cjs");
-const { menu } = require("./doc-shots/guides-helpers.cjs");
+const { activity, menu, sections } = require("./doc-shots/guides-helpers.cjs");
 const { REPO_ROOT } = require("./repo-root.cjs");
 
 const SHOTS = process.env.C64_IDE_SHOTS ?? path.join(REPO_ROOT, ".local/c64-ide-check");
@@ -210,6 +212,76 @@ const line = (n) => PROGRAM[n - 1];
     await cmd("em-debug", 3000);
     check(!/Paused/i.test(await emuText()), "the program runs to its end and returns to READY");
     await shotEmu("back-at-ready");
+
+    // --- 4b. Drive 8's debugger (step 7g): the 6502 CPU panel's selector makes the drive the debug target and
+    // --- shows its registers; a drive8: breakpoint at its PC stops the machine there; Step Into steps the drive;
+    // --- the Disassembly and Memory views show drive 8's address space
+    await activity(klive, "Debug");
+    await sections(ide, ["6502 CPU", "Breakpoints"]);
+    // --- Every open sidebar panel's text: the CPU panel and the Breakpoints panel are separate panels
+    const sideText = async () =>
+      (await ide.locator('[class*="_sideBarPanel_"]').allInnerTexts()).join(" ").replace(/\s+/g, " ");
+    const panelPc = async () => /\bPC \$?([0-9A-F]{4})\b/i.exec(await sideText())?.[1];
+    const cpuButton = (name) =>
+      ide.locator('[role="group"][aria-label="Processor"] button', { hasText: name }).first();
+    // --- The open document's own selector (the Disassembly or Memory view), not the CPU panel's
+    const docCpuButton = async (name) => {
+      const clicked = await ide.evaluate((text) => {
+        const groups = [...document.querySelectorAll('[role="group"][aria-label="Processor"]')].filter(
+          (g) => !g.closest('[class*="_sideBarPanel_"]') && g.offsetParent !== null
+        );
+        const button = groups.flatMap((g) => [...g.querySelectorAll("button")]).find((b) => b.innerText.trim() === text);
+        button?.click();
+        return !!button;
+      }, name);
+      if (!clicked) throw new Error(`no document CPU button "${name}"`);
+    };
+    // --- An address cell outside the sidebar whose whole text is the address (the listing's own row)
+    const docShowsAddress = (hex) =>
+      ide.evaluate(
+        (text) =>
+          [...document.querySelectorAll("span, div")].some(
+            (el) =>
+              el.childElementCount === 0 &&
+              el.textContent.trim() === text &&
+              !el.closest('[class*="_sideBarPanel_"]') &&
+              el.offsetParent !== null
+          ),
+        hex
+      );
+    await cmd("em-pause", 1500);
+    const c64Pc = await panelPc();
+    await cpuButton("Drive 8").click();
+    await sleep(800);
+    const drivePc = await panelPc();
+    check(!!drivePc && drivePc !== c64Pc, `the CPU panel shows drive 8's PC ($${drivePc}; the C64's: $${c64Pc})`);
+    await cmd(`bp-set drive8:$${drivePc}`, 1000);
+    check(/DRIVE8:\$/.test(await sideText()), "the Breakpoints panel lists the drive8: breakpoint");
+    await cmd("em-debug", 1500);
+    const atDrive = await waitPaused();
+    const stoppedPc = await panelPc();
+    check(!!atDrive && stoppedPc === drivePc, `a drive8: breakpoint stops the machine at the drive's $${drivePc} (panel: $${stoppedPc})`);
+    await shotIde("drive8-breakpoint");
+    await cmd(`bp-del drive8:$${drivePc}`, 800);
+    await cmd("em-sti", 1200);
+    const stepped = await panelPc();
+    check(!!stepped && stepped !== drivePc, `Step Into steps drive 8 ($${drivePc} -> $${stepped})`);
+    await cmd("show-disass", 2500);
+    await docCpuButton("Drive 8");
+    await sleep(1500);
+    check(await docShowsAddress(stepped), `the Disassembly view lists drive 8's code at $${stepped}`);
+    await shotIde("drive8-disassembly");
+    await cmd("show-memory", 2500);
+    await docCpuButton("Drive 8");
+    await sleep(1500);
+    // --- The drive's memory is read-only, and says so
+    check(/read-only/i.test(await ide.evaluate(() => document.body.innerText)), "the Memory view shows drive 8's memory, read-only");
+    await shotIde("drive8-memory");
+    // --- Back to the computer, running
+    await cpuButton("Computer").click();
+    await sleep(500);
+    await cmd("em-debug", 1500);
+    check(!/Paused/i.test(await emuText()), "with the computer as the target again, the machine runs on");
 
     // --- 5. A state file with drive 8 busy (step 7e): saved mid-LOAD, loaded after the machine moved on; the
     // --- directory still arrives, and the disk's own file is not touched (the state's disk is detached, D11)

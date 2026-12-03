@@ -77,6 +77,12 @@ export type DisassemblyRowViewModelParams = {
    * See `dev/plans/CSPECT_DIFFERENTIAL_DEBUGGING_PLAN.md` §15.20.
    */
   bankScope?: { bank: number; bankOffset: number };
+  /**
+   * The `bp-set` prefix of the CPU whose address space the listing shows, when it is not the machine's own
+   * (`drive8`, `IDE_INTEGRATION.md` step 7g): the gutter names its addresses `drive8:$EBFF`, so a click arms
+   * a breakpoint on that CPU.
+   */
+  cpuPrefix?: string;
   breakpoint?: BreakpointInfo;
   currentSegment: number;
   decimalView: boolean;
@@ -211,6 +217,7 @@ export function isAuthoredRow(item: DisassemblyItem): boolean {
 export function deriveDisassemblyRowViewModel({
   bankLabel,
   bankScope,
+  cpuPrefix,
   breakpoint,
   currentSegment,
   decimalView,
@@ -262,9 +269,11 @@ export function deriveDisassemblyRowViewModel({
      * this only because it passes a number rather than a key.
      */
     breakpointAddress:
-      breakpoint?.resource || breakpoint?.bankOffset !== undefined
+      breakpoint?.resource || breakpoint?.bankOffset !== undefined || breakpoint?.cpuIndex
         ? getBreakpointAddressSpec(breakpoint, partitionLabels)
-        : bankScope
+        : cpuPrefix
+          ? `${cpuPrefix}:$${toHexa4(address)}`
+          : bankScope
           ? // --- No breakpoint here yet, and this is a bank listing: name the site the gutter would
             // --- create as an offset in the bank, not as the address the bank currently sits at.
             getBreakpointAddressSpec(
