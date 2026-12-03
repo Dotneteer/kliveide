@@ -205,8 +205,9 @@ const CORE_OVERRIDES: Record<string, Record<string, ExportClass>> = {
     // --- Power on: the chips' reset and the RAM pattern
     Init: "journaled",
     ReleaseAllKeys: "journaled",
-    // --- The access log's capture flag is volatile (`build-c64-wasm.cjs`)
+    // --- The access log's capture flag and the debug target are volatile (`build-c64-wasm.cjs`)
     SetCapture: "debug",
+    SetDebugTarget: "debug",
     // --- A half-track's buffer size, a constant
     DiskTrackBytes: "pure"
   }

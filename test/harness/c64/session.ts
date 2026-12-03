@@ -217,7 +217,7 @@ export class C64Session {
 
   /** Moves the CPU to `address`; call it at an instruction boundary (after `step`) */
   jump(address: number): this {
-    this.x.c64SetCpuPc(address);
+    this.x.c64SetCpuPc(0, address);
     return this;
   }
 

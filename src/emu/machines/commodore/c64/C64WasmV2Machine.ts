@@ -101,6 +101,9 @@ import { WasmProfileSource } from "@emu/machines/profile/WasmProfileSource";
 const KERNAL_KEY_WAIT = { from: 0xe5cd, to: 0xe5d4 };
 const KEYBOARD_BUFFER_SIZE = 10;
 
+/** The C64's CPU in the core's CPU exports, which take a CPU's index first (1 is drive 8's, step 7g) */
+const C64_CPU = 0;
+
 /** The DC filter's cut-off, as the other cores' (`AudioDeviceBase.DC_FILTER_CUTOFF_HZ`); the core has no `exp` */
 const DC_FILTER_CUTOFF_HZ = 1.4;
 
@@ -303,37 +306,37 @@ export class C64WasmV2Machine
     return this.core ? this.core.c64GetCpuPc() : 0;
   }
   override set pc(value: number) {
-    this.core?.c64SetCpuPc(value & 0xffff);
+    this.core?.c64SetCpuPc(C64_CPU, value & 0xffff);
   }
   override get a(): number {
     return this.core ? this.core.c64GetCpuA() : 0;
   }
   override set a(value: number) {
-    this.core?.c64SetCpuA(value & 0xff);
+    this.core?.c64SetCpuA(C64_CPU, value & 0xff);
   }
   override get x(): number {
     return this.core ? this.core.c64GetCpuX() : 0;
   }
   override set x(value: number) {
-    this.core?.c64SetCpuX(value & 0xff);
+    this.core?.c64SetCpuX(C64_CPU, value & 0xff);
   }
   override get y(): number {
     return this.core ? this.core.c64GetCpuY() : 0;
   }
   override set y(value: number) {
-    this.core?.c64SetCpuY(value & 0xff);
+    this.core?.c64SetCpuY(C64_CPU, value & 0xff);
   }
   override get s(): number {
     return this.core ? this.core.c64GetCpuS() : 0;
   }
   override set s(value: number) {
-    this.core?.c64SetCpuS(value & 0xff);
+    this.core?.c64SetCpuS(C64_CPU, value & 0xff);
   }
   override get p(): number {
     return this.core ? this.core.c64GetCpuP() : 0x24;
   }
   override set p(value: number) {
-    this.core?.c64SetCpuP(value & 0xff);
+    this.core?.c64SetCpuP(C64_CPU, value & 0xff);
   }
 
   /** The CPU's view of a byte, without side effects */
@@ -371,7 +374,7 @@ export class C64WasmV2Machine
     const core = this.core;
     if (!core) return [];
     return Array.from({ length: core.c64GetCallDepth() }, (_, i) => {
-      const word = core.c64GetCallFrame(i) >>> 0;
+      const word = core.c64GetCallFrame(C64_CPU, i) >>> 0;
       return { returnAddress: word & 0xffff, kind: M6502_FRAME_KINDS[(word >>> 16) & 0xff] ?? "jsr" };
     });
   }

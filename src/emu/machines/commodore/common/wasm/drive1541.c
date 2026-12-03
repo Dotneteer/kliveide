@@ -252,6 +252,21 @@ static void drive1541Reset(Drive1541 *d) {
  * 14 cycles after ATN) lost a slot in about one byte in twenty. The drive's own pulls and the ATN acknowledge on the
  * host's side are not delayed.
  */
+/*
+ * A machine's debugger hooks (the C64's drive-8 debugger, IDE_INTEGRATION.md step 7g), both nothing by default:
+ *   - `DRIVE1541_AFTER_SERVE(d)`: after the CPU's access is served (the debugger's access log);
+ *   - `DRIVE1541_STOP_AFTER_CYCLE(d, wasSync)`: after a drive cycle, nonzero to stop the drain there (the drive
+ *     reached a breakpoint or the end of a step). The cycles the host cycle still owes the drive stay in the
+ *     accumulator, and `drive1541Drain` runs them first when the machine goes on: the drive's cycles keep their
+ *     place against the host's.
+ */
+#ifndef DRIVE1541_AFTER_SERVE
+#define DRIVE1541_AFTER_SERVE(d) ((void)0)
+#endif
+#ifndef DRIVE1541_STOP_AFTER_CYCLE
+#define DRIVE1541_STOP_AFTER_CYCLE(d, wasSync) 0u
+#endif
+
 static inline void drive1541Cycle(Drive1541 *d, const Iec *bus) {
   M6502 *c = &d->cpu;
   gcrAdvance(&d->head, (d->cycles + 1u) * 16u);
@@ -259,6 +274,7 @@ static inline void drive1541Cycle(Drive1541 *d, const Iec *bus) {
   drive1541UpdateVia2Inputs(d);
   if (c->rw) c->data = drive1541Read(d, c->addr);
   else drive1541Write(d, c->addr, c->data);
+  DRIVE1541_AFTER_SERVE(d);
   via6522Tick(&d->via1);
   via6522Tick(&d->via2);
   drive1541UpdateHead(d);
@@ -270,11 +286,22 @@ static inline void drive1541Cycle(Drive1541 *d, const Iec *bus) {
   if (d->senseCycles && !--d->senseCycles) drive1541SenseNext(d);
 }
 
-/* After a host cycle: the drive cycles it yields (0, 1 or 2) */
-static inline void drive1541Tick(Drive1541 *d, const Iec *bus) {
-  d->accumulator += d->perHostCycle;
+/* The drive cycles the host has yielded and the drive has not run yet; nonzero when a stop hook ended it early */
+static inline uint32_t drive1541Drain(Drive1541 *d, const Iec *bus) {
   while (d->accumulator >= d->perDriveCycle) {
     d->accumulator -= d->perDriveCycle;
+    const uint8_t wasSync = d->cpu.sync;
     drive1541Cycle(d, bus);
+    if (DRIVE1541_STOP_AFTER_CYCLE(d, wasSync)) return 1u;
   }
+  return 0u;
+}
+
+/* Whether the drive owes cycles a stop left (`drive1541Drain` runs them before the host's next cycle) */
+static inline uint32_t drive1541Owes(const Drive1541 *d) { return d->accumulator >= d->perDriveCycle; }
+
+/* After a host cycle: the drive cycles it yields (0, 1 or 2); nonzero when a stop hook ended them early */
+static inline uint32_t drive1541Tick(Drive1541 *d, const Iec *bus) {
+  d->accumulator += d->perHostCycle;
+  return drive1541Drain(d, bus);
 }

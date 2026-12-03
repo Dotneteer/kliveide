@@ -46,6 +46,12 @@ export const c64WasmRequiredExports = [
   "c64GetFrameCycles",
   "c64GetRasterLine",
   "c64GetRasterCycle",
+  // --- The drive-8 debugger (step 7g)
+  "c64SetDebugTarget",
+  "c64GetDebugTarget",
+  "c64GetStopCpu",
+  "c64DriveBreakpointFlagsPtr",
+  "c64GetPositionExact",
   "c64GetFrameCompleted",
   "c64GetFrames",
   "c64GetVicOldLuma",

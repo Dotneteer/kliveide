@@ -290,6 +290,26 @@ condition evaluator; a 6502 has no ports, so access breakpoints are memory ones 
   `test/c64-hw/debug-host.test.ts`, `test/wasm/wasm-shared-m6502-cpu-contract.test.ts`. Tests build the host on
   the harness's core with `test/harness/c64/machine.ts`.
 
+### Two CPUs: drive 8's debugger (step 7g, DRIVE_1541.md D-6g5)
+
+- **The CPU exports take an index** (`m6502-cpu-exports.c`'s indexed mode): 0 the C64's 6510, 1 drive 8's 6502
+  (`c64GetCpuPc(1)`, `c64SetCpuA(0, value)`). A getter called without one reads CPU 0; a setter needs it.
+- Each CPU has its own breakpoint table (`c64BreakpointFlagsPtr`, `c64DriveBreakpointFlagsPtr`) and access log
+  (`c64GetAccessLogPtr(cpu)`). `c64SetDebugTarget` picks the CPU the in-core loop and `c64ExecuteInstruction` step,
+  whose breakpoints and conditions the loop checks; the other CPU's breakpoints stop the machine at that CPU's
+  instruction boundary, inside the target's instruction, and `c64GetStopCpu` says which CPU stopped.
+- **The drive stops exactly at its boundary.** The drive runs 0-2 cycles after each host cycle
+  (`drive1541Tick`); a stop between two of them leaves the second owed in the accumulator, and the next host cycle
+  runs it first (`drive1541Drain`), so a stop never moves the drive against the host
+  (`drive-debugger.test.ts`: a run stopped at drive breakpoints ends in the image of one that was not). Stepping the
+  drive runs whole machine cycles to its next boundary. Plain runs set the drain's watch off.
+- **History positions:** `c64GetPositionExact` is 1 when the 6502 recorder's position names the machine's state:
+  the C64's CPU at the boundary it just reached (`c64SyncHeld` clear: not held there by a badline) and the drive
+  owing nothing. A drive stop usually is not; the IDE ends the timeline there.
+- Proof: `test/c64-hw/drive-debugger.test.ts` (indexed registers, drive breakpoints from a C64 run, determinism,
+  drive steps, the in-core loop on the drive against single steps, the C64's breakpoint from a drive run, a drive
+  memory-read breakpoint, exact positions).
+
 ## Execution history and the access profile (Phase 7f)
 
 - **History**: `m6502-history.c` with 65,536 records, the C64's CPU only (drive 8's records come with its

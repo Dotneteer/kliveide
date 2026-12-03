@@ -78,6 +78,18 @@ const C64_VOLATILE_SYMBOLS = [
   ...Z80_CONDITION_VOLATILE_SYMBOLS,
   ...debugLoopVolatileSymbols("c64"),
   ...m6502AccessLogVolatileSymbols("c64AccessLog", "c64Capture"),
+  // --- The debugger's two CPUs (step 7g): drive 8's breakpoints and bus record, the target, the run's state. Not
+  // --- `c64SyncHeld` (machine state: whether the CPU waits at its opcode fetch)
+  "c64DriveAccessLog",
+  "c64DriveBreakpointFlags",
+  "c64DebugTarget",
+  "c64RunMask",
+  "c64RunAccessMask",
+  "c64DriveWatch",
+  "c64DriveHalt",
+  "c64DriveLogShown",
+  "c64OtherStop",
+  "c64StopCpu",
   // --- The execution history and the access profile (Phase 7f): they describe the present's run, and the
   // --- profile's acknowledge flag with them; the frame-completed flag is a run's result, reset by every run
   ...M6502_HISTORY_VOLATILE_SYMBOLS,
@@ -135,6 +147,12 @@ const EXPORTS = [
   "c64SetDrive8",
   "c64GetDrive8",
   "c64GetDrivePc",
+  // --- The drive-8 debugger (step 7g)
+  "c64SetDebugTarget",
+  "c64GetDebugTarget",
+  "c64GetStopCpu",
+  "c64DriveBreakpointFlagsPtr",
+  "c64GetPositionExact",
   "c64GetDriveCycles",
   "c64DrivePeek",
   "c64DriveRamPtr",
