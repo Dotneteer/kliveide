@@ -178,6 +178,9 @@ const ZXNEXT_VOLATILE_SYMBOLS = [
   "zxnextAudioChannelGain",
   "zxnextAudioChannelGainMilli",
   "zxnextAudioGainsUnity",
+  // --- The PSG's "gains changed, mix again" flag: it only decides when the heard mix (volatile) is worked
+  // --- out again; the machine's own sums come out the same from unchanged inputs
+  "zxnextAudioGainsChanged",
   "zxnextAudioTapsEnabled",
   "zxnextAudioTaps",
   "zxnextMixerHeardLeft",
