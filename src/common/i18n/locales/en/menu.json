@@ -1150,6 +1150,13 @@
       "size": "The download's size in megabytes, e.g. '58.6'"
     }
   },
+  "menu.machine.experimental": "{name} (experimental)",
+  "@menu.machine.experimental": {
+    "context": "A machine model in the Machine › Machine type menu when the machine is still being built and may be incomplete or change (the Commodore 64 for now).",
+    "placeholders": {
+      "name": "The model's name, shown verbatim, e.g. 'Commodore 64 (PAL, 6569)'"
+    }
+  },
   "menu.next.downloadedCards": "Downloaded SD Cards",
   "@menu.next.downloadedCards": {
     "context": "Submenu of Machine › SD Card on a ZX Spectrum Next: the SD cards Klive downloaded for Next models, which the user may delete to free disk space.",

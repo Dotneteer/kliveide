@@ -26,6 +26,8 @@ export type CatalogueEntry = {
   haystack: string;
   /** Bytes to download before the model can run (a Next's SD card), when it must be */
   downloadBytes?: number;
+  /** A machine still being built (`MachineInfo.experimental`): its section and rows say so */
+  experimental?: boolean;
 };
 
 export type ModelRowVm = {
@@ -123,6 +125,7 @@ export function buildCatalogue(
         spec?.cpu,
         spec && formatKb(spec.ramKb),
         spec?.standard,
+        machine.experimental && translate("dialog.machineSelect.experimentalWord"),
         ...(spec?.media ?? []),
         ...(spec?.rom.map((r) => r.id) ?? [])
       ]
@@ -138,7 +141,8 @@ export function buildCatalogue(
         machineName: machine.displayName,
         spec,
         haystack,
-        downloadBytes: downloadNeeded[key]
+        downloadBytes: downloadNeeded[key],
+        experimental: machine.experimental
       };
     });
   });
@@ -163,7 +167,11 @@ export function selectViewModel(
   const noteOf = (e: CatalogueEntry) =>
     e.downloadBytes
       ? t("dialog.machineSelect.downloadNeeded", { size: formatMegabytes(e.downloadBytes) })
-      : undefined;
+      : e.experimental
+        ? t("dialog.machineSelect.experimental")
+        : undefined;
+  const titleOf = (e: CatalogueEntry) =>
+    e.experimental ? t("dialog.machineSelect.experimentalMachine", { name: e.machineName }) : e.machineName;
   const modelRow = (e: CatalogueEntry): ModelRowVm => ({
     key: e.key,
     name: e.name,
@@ -208,13 +216,13 @@ export function selectViewModel(
     const shown = filterActive ? models.filter((e) => matchesFilter(e, state.filter)) : models;
     if (!shown.length) continue;
     if (models.length === 1) {
-      sections.push({ kind: "leaf", id: machineId, title: models[0].machineName, row: modelRow(models[0]) });
+      sections.push({ kind: "leaf", id: machineId, title: titleOf(models[0]), row: modelRow(models[0]) });
       continue;
     }
     sections.push({
       kind: "machine",
       id: machineId,
-      title: models[0].machineName,
+      title: titleOf(models[0]),
       open: filterActive || state.openSections.includes(machineId),
       containsRunning: shown.some((e) => e.key === state.runningKey),
       rows: shown.map(modelRow)

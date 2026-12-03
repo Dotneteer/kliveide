@@ -180,6 +180,12 @@ export const E2E_SLOW_TESTS: string[] = [
   "test/c64-hw/vice-testprogs.test.ts",
   // --- The 1541 formatting a blank disk, all 35 tracks through the write logic (~13 s; DRIVE_1541.md step 6e)
   "test/drive-hw/drive1541-format.test.ts",
+  // --- The C64's heaviest files, kept off CI's pushes and pull requests (the author's decision of 2026-12-03):
+  // --- drive 8's write-back (~44 s), the fast paths against the reference core (~18 s), the DOS on D64 error
+  // --- bytes (~11 s); the 1541's and the C64's other tests stay fast
+  "test/drive-hw/cbm-disks.test.ts",
+  "test/c64-hw/fast-paths.test.ts",
+  "test/drive-hw/drive1541-errors.test.ts",
   // --- The published fast loaders (Krill's, Spindle, Bitfire; ~18 s), fetched by `npm run cbm-tests:fetch` and
   // --- built by `npm run cbm-loaders:build` (skipped without them; DRIVE_1541.md step 6g6)
   "test/drive-hw/published-loaders.test.ts",

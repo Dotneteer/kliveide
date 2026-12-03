@@ -14,8 +14,6 @@ export type MachineSelectDialogData = {
    * NEXT_SD_CARDS_PLAN phase 5): `favoriteKey` -> the download's size in bytes
    */
   downloadNeeded?: Record<string, number>;
-  /** The `devTools.experimentalMachines` developer setting: list the experimental machines too */
-  experimentalMachines?: boolean;
 };
 
 /**

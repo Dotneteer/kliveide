@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { machineRegistry, selectableMachines } from "@common/machines/machine-registry";
+import { machineRegistry } from "@common/machines/machine-registry";
 
 // --- What the dialog lists with the developer setting off: no experimental machines
-const selectable = selectableMachines(machineRegistry);
+const selectable = machineRegistry;
 import { DEFAULT_MACHINE_FAVORITES } from "@common/machines/machine-favorites";
 import {
   FAVORITES_SECTION,
@@ -17,6 +17,7 @@ import {
   buildCatalogue,
   formatKb,
   formatMhz,
+  matchesFilter,
   selectViewModel
 } from "@renderer/appIde/dialogs/machineSelect/MachineSelectViewModel";
 
@@ -61,11 +62,19 @@ describe("Select Machine dialog", () => {
     expect(h.vm.saveEnabled).toBe(false);
   });
 
-  it("lists the experimental machines only with the developer setting on", () => {
+  it("lists the experimental machines, signed as such, and finds them by the word", () => {
     const experimental = machineRegistry.filter((m) => m.experimental).map((m) => m.machineId);
     expect(experimental).toContain("c64");
-    expect(selectable.map((m) => m.machineId)).not.toContain("c64");
-    expect(selectableMachines(machineRegistry, true)).toEqual(machineRegistry);
+    const c64 = catalogue.filter((e) => e.machineId === "c64");
+    expect(c64.length).toBeGreaterThan(0);
+    const h = open();
+    const section = h.vm.sections.find((s) => s.id === "c64")!;
+    expect(section.title).toBe("Commodore 64 (experimental)");
+    const rows = section.kind === "leaf" ? [section.row] : section.kind === "machine" ? section.rows : [];
+    expect(rows.every((r) => r.note === "(experimental)")).toBe(true);
+    expect(catalogue.filter((e) => matchesFilter(e, "experimental")).map((e) => e.machineId)).toEqual(c64.map(() => "c64"));
+    // --- The others carry no such note
+    expect(catalogue.filter((e) => e.machineId !== "c64").every((e) => !e.experimental)).toBe(true);
   });
 
   it("lists every machine type in registry order; single-model ones are leaves", () => {
@@ -74,7 +83,8 @@ describe("Select Machine dialog", () => {
     expect(sections.map((s) => s.id)).toEqual(selectable.map((m) => m.machineId));
     // --- The Enterprise has two models, the 128 and the 64 (`dev/plans/ENTERPRISE_PLAN.md` Phase 6), and the
     // --- Next one per board and core version (`dev/ai/zxnext-models.md` D1)
-    expect(sections.filter((s) => s.kind === "leaf").map((s) => s.id)).toEqual(["scorpion"]);
+    // --- The C64 has one model (`c64-pal`) until M1
+    expect(sections.filter((s) => s.kind === "leaf").map((s) => s.id)).toEqual(["scorpion", "c64"]);
     const ep = sections.find((s) => s.id === "ep")!;
     expect(ep.kind === "machine" && ep.rows.map((r) => r.name)).toEqual(["Enterprise 128", "Enterprise 64"]);
     // --- The SAM Coupé has two models, the 512K and the 256K (`dev/plans/SAM_COUPE_PLAN.md` D2)

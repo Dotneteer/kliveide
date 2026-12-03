@@ -130,3 +130,11 @@ describe("a model that needs a download first (NEXT_SD_CARDS_PLAN phase 5)", () 
     expect(items[0].enabled).not.toBe(false);
   });
 });
+
+describe("an experimental machine (the C64 until M1)", () => {
+  it("is signed as experimental in the menu, and stays selectable", () => {
+    const items = createMachineTypesMenu(machineRegistry, [], "c64", "c64-pal", vi.fn(), vi.fn());
+    expect(shape(items)).toEqual(["✓ Commodore 64 (PAL) (experimental)", "---", "Select machine…"]);
+    expect(items[0].enabled).not.toBe(false);
+  });
+});

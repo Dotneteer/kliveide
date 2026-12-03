@@ -58,9 +58,9 @@ export type MachineInfo = {
   cpus?: CpuDescriptor[];
 
   /**
-   * A machine still being built (`dev/plans/commodore/COMMODORE_PLAN.md` Phase 3: the C64 until M1 ships):
-   * left out of the Select Machine dialog and the New Project dialog unless the developer setting
-   * `devTools.experimentalMachines` is on (`selectableMachines`). It still runs when named directly.
+   * A machine still being built (`dev/plans/commodore/COMMODORE_PLAN.md`: the C64 until M1 ships): listed with
+   * an "experimental" sign in the Machine menu and the Select Machine dialog, and left out of the New Project
+   * dialog (`projectMachines`): it has no projects, Run or Debug yet.
    */
   experimental?: boolean;
 };

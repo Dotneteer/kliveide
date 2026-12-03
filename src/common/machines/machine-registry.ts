@@ -886,18 +886,12 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
 ]);
 
 /**
- * The developer setting that lists the experimental machines (`MachineInfo.experimental`) in the Select
- * Machine dialog: `set -u devTools.experimentalMachines 1`
- */
-export const EXPERIMENTAL_MACHINES_SETTING = "devTools.experimentalMachines";
-
-/**
- * The machines a user can pick: the experimental ones only when `showExperimental` is on
+ * The machines a new project can target: not the experimental ones (`MachineInfo.experimental`), which have
+ * no projects, Run or Debug yet
  * @param registry The machine registry
- * @param showExperimental The `devTools.experimentalMachines` setting
  */
-export function selectableMachines(registry: readonly MachineInfo[], showExperimental = false): MachineInfo[] {
-  return registry.filter((machine) => showExperimental || !machine.experimental);
+export function projectMachines(registry: readonly MachineInfo[]): MachineInfo[] {
+  return registry.filter((machine) => !machine.experimental);
 }
 
 /**

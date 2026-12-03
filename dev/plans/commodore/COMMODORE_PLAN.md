@@ -382,6 +382,10 @@ files list them: C64.md §10, DRIVE_1541.md §9, VIC20.md §7, TED_C16_PLUS4.md 
   first machine but would not test those designs.
 - **D14 — shipping:** **Accepted.** each machine milestone ships with its own `feature` changeset and docs, as a
   completed sub-plan (AGENTS.md "Changesets"); phase commits carry none. *Recommendation: yes.*
+  **Amended 2026-12-03 (the author):** the C64 goes to master after Phase 6 visible as an *experimental* machine
+  (marked "(experimental)" in the Machine menu and the Select Machine dialog, not in New Project; the developer
+  setting `devTools.experimentalMachines` is gone). Master's unreleased breaking changeset
+  `remove-experimental-c64-6554.md` was rewritten to say so; M1's own `feature` changeset still comes with M1.
 - **D15 — palettes:** **Accepted.** Klive computes its own palettes from published measurements and models (Pepto's
   and colodore's methods for the VIC-II, the TED's 16 × 8 luminance model), recorded as facts; no
   VICE-derived palette file is reused. *Recommendation: yes.*
