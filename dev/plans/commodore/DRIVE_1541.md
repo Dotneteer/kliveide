@@ -1,5 +1,8 @@
 # The IEC bus and the accurate 1541
 
+**Status: closed 2026-12-03** (Phase 6 of `COMMODORE_PLAN.md`). What was built, measured against VICE, and what
+moved on is in "Phase 6 closed" after the steps (§9a).
+
 Part of `COMMODORE_PLAN.md` (Phase 6; decisions D7, D12). Research: `DRIVE_1541.md` (DRIVE §n),
 `CPU_6502_FAMILY.md` (CPU §n). The project author asked for **an accurate 1541**: the real DOS ROM on a
 second 6502, every VIA and read/write-logic behaviour that fast loaders and protections depend on. There
@@ -134,13 +137,13 @@ C128.md §6.
 | **6d** ✅ | The GCR disk and the read path (§4.2): `gcr-disk.c` (the read logic at 16 MHz, event-driven, equal to the per-cycle run; AGC noise with Klive's constants), VIA2 wired, `D64File.ts`; the two SID testprogs (§8); the no-disk error checked against x64sc (both `74,DRIVE NOT READY`); `test/drive-hw/gcr-disk.test.ts`, `drive1541.test.ts`; gate 5.9x with sound | `LOAD"$",8` and `LOAD"*",8,1` |
 | **6e** ✅ | The write path: the write register from port A at each byte boundary, the written bits spliced into the track (no bit lost to the clocks' drift; the author's decision), dirty tracks, write protect; `gcrToD64` (the decoder; writing the file back is 6f) and `blankDisk()`; `SAVE`, `N:` and the protected disk tested, the written D64s byte-identical to x64sc's | `SAVE`, formatting |
 | **6f** ✅ | The IDE (author's decisions D-6f below): Machine › Disks for drive 8 (insert D64/G64, a blank disk, Load and Run, eject, write protect); the write-protect sensor's disk-change sequence (`drive1541ChangeDisk`); `CbmDisks.ts` between the media store and the core; write-back when the motor stops, on pause/stop and before a disk leaves (D64 while every sector decodes, else G64 by the user's choice); `G64File.ts`; `cbmdos.ts` in the File Manager; `test/drive-hw/{drive1541-diskchange,cbm-disks,cbmdos-dos}.test.ts`, `test/diskfs/cbmdos.test.ts` | Checked in the app: `dev/scripts/c64-disk-ide-check.cjs` |
-| 6g | VICE's `drive/` testprogs (their pass list `c64/wasm/drive-testprogs-pass.txt`, pinned failures beside it), NIB/P64, fast loaders, the `drive8` debugger; split into the commits below (2026-12-02). The two SID testprogs (§8) were done in 6d | Pass lists |
+| **6g** ✅ | VICE's `drive/` testprogs (their pass list `c64/wasm/drive-testprogs-pass.txt`, pinned failures beside it), NIB/P64, fast loaders, the `drive8` debugger; split into the commits below (2026-12-02). The two SID testprogs (§8) were done in 6d | Pass lists |
 | **6g1** ✅ | The bus, the VIAs and the memory map: the drive sees the host's lines a drive cycle late (D-6g1); the VIA timer facts the real-drive references settle (R6); no RAM mirror (R5); the runner mounts G64s and names G64/P64 entries apart; `test/drive-hw/iec-transfer.test.ts` (Klive's own two-bit loader), VIA and open-bus tests. `drive/`: 47 of 55 pass (13 before), `inertia` fails (as on x64sc), 6 skipped | `drive/` pass list |
 | **6g2** ✅ | D64 error bytes applied to the flux (DRIVE §11 D10): the six codes x64sc reproduces written as their defects, the decoder naming them, the write-back keeping a D64's error bytes (D-6g2); `test/drive-hw/drive1541-errors.test.ts` (the DOS reports what x64sc reports), round-trip and write-back tests in `cbm-disks.test.ts`. `drive/` unchanged (`scanner*e` passed since 6g1) | A test of error-coded sectors |
 | **6g3** ✅ | The motor (R4) settled without a model (D-6g3): 300 RPM, no ramp, no wobble; `rpm` passes, `inertia` pinned as on x64sc | Pass list holds |
 | **6g4** ✅ | P64 and NIB readers, read only (D-6g4): `P64File.ts` (the zlib reference ported), `NibFile.ts` (Klive's own); the Insert dialog takes `.p64`/`.nib`, a written disk is held and offered as a G64; the three P64 entries pass (`drive/`: 50 of 55). NBZ deferred | Pass list grows |
 | **6g5** ✅ (design) | The `drive8` debugger: designed (D-6g5 below); built in Phase 7 with the C64's own debug host, which it needs (the C64 has no TypeScript debug host yet) | Design recorded |
-| **6g6** ✅ | Klive's own fast loader (`test/drive-hw/fast-loader.test.ts`): the drive reads sectors with its own `BVC *` GCR loop and sends them over the two-bit transfer, byte-exact. The published loaders (Krill's, Bitfire, Spindle) wait for the author's permission to download them | Loader tests |
+| **6g6** ✅ | Klive's own fast loader (`test/drive-hw/fast-loader.test.ts`): the drive reads sectors with its own `BVC *` GCR loop and sends them over the two-bit transfer, byte-exact; then the published loaders (Krill's, Spindle, Bitfire; fetched by the author's permission of 2026-12-03) in `published-loaders.test.ts` | Loader tests |
 
 ### 6f as built (2026-12-02)
 - **D-6f (the author's decisions):** drive 8 is the media store's disk A; the menu reuses the disk keys with drive "8"
@@ -263,6 +266,37 @@ C128.md §6.
     a whole round passes. The round takes 2008 frames on Klive, 1981 on x64sc.
   - Klive is a few percent slower on raw loads. That is a lead, not a failure; it may be the same half
     revolution R4 leaves open.
+
+### Phase 6 closed (2026-12-03)
+The phase's "done when" (COMMODORE_PLAN §5, row 6), each met:
+- **LOAD, SAVE and the directory through the real DOS:** `drive1541.test.ts`, `drive1541-write.test.ts`,
+  `cbmdos-dos.test.ts`; formatting (`drive1541-format.test.ts`); the written D64s byte-identical to x64sc's (6e).
+- **The drive testprogs at target:** VICE `drive/` 50 of 55 pass (`drive-testprogs-pass.txt`). The one failure,
+  `inertia`, is pinned; x64sc fails it too. The 4 skipped are interactive. VICE's own record (r45942) has x64sc
+  erroring on via10-14, which pass here.
+- **Three fast loaders:** Klive's own (`fast-loader.test.ts`), then Krill's, Spindle and Bitfire
+  (`published-loaders.test.ts`). Spindle's example plays music from an IRQ while it loads: this is §8's
+  IRQ-loader demo.
+- **A G64 protection test load:** `drive/hls-protection` (`hlstest.g64`) passes.
+- **The scheduler:** `drive1541.test.ts` pins the rational rate (the drive's cycles over 50 PAL frames within one
+  of the exact 1 MHz : 985 248.6 Hz count). The equivalence test §5 asks for guards the idle optimisation, and the
+  optimisation was not built: the drive always runs in lockstep, so nothing needs it.
+
+Measured against x64sc: the DOS's results on error-coded disks match it exactly (6g2). Krill's packed loads run at
+its speed, but raw loads are about 7% slower. A Bitfire round takes 2008 frames here and 1981 on x64sc (1.4%).
+`LOAD"$",8` finishes about half a revolution sooner.
+
+Moved on, by the author's acceptance of these proposals (2026-12-03):
+- **To Phase 7 (the C64 IDE):** the `drive8` debugger (6g5's design), the drive's status-bar LED, drag-and-drop of
+  a `.d64` and the Disk Explorer (6f), and the motor and head sounds (the phase row's "off by default"; none is
+  built, so the drive is silent).
+- **To M1's gate (COMMODORE_PLAN §4.1):** speed. `npm run benchmark:c64-wasm` gives 6.1x real time with sound
+  and drive 8 (9.0x at READY without sound); 10x is needed. The levers are §5's idle optimisation and the analog
+  SID. The decision on a further cut is the author's.
+- **Still open, changing no test:** R4's half revolution and the raw-load gap above (likely the same cause);
+  NBZ images (6g4); a protected original's G64 the developer owns (§8, never committed); nibtools (not
+  approved).
+- **The 1571** stays with the C128 milestone (§7).
 
 ## 9. Open questions (one constant each)
 | # | Question | Default | Research |
