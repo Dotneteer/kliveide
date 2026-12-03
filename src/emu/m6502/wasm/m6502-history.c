@@ -10,12 +10,17 @@
  *   - `M6502_HISTORY_PEEK(address)`: a side-effect-free byte read through the CPU's current map;
  *   - optionally `M6502_HISTORY_CONTEXT(kind, out16)`: the machine's 16-byte context (zeros by default);
  *   - optionally `M6502_HISTORY_FRAME()` and `M6502_HISTORY_FRAME_TACT()`: the frame counter and the
- *     position in the frame (zero by default).
+ *     position in the frame (zero by default);
+ *   - optionally `M6502_HISTORY_PHASE()`: 0 when the CPU stands at an instruction boundary (its next
+ *     cycle is an opcode fetch), 1 inside an instruction (0 by default: a core whose runs all end on a
+ *     boundary).
  *
  * The ring logic is a copy of the Z80 recorder's, not a shared file: sharing it would change every Z80
  * core's binary (the step-2 decision; recorded as technical debt in the plan). Reverse debugging's
- * rewind, replay target and verification are not here yet: they need a 6502 machine that can save and
- * restore its state (Phase 7).
+ * positions, stop target, rewind and verification (`dev/plans/REVERSE_DEBUGGING_PLAN.md` D3, D4, D9) are
+ * the Z80's too, simpler: a 6502 record is never staged and dropped (no HALT or forced-NOP runs), so its
+ * units are always 1, and a position's phase only says whether the CPU is inside the newest record's
+ * instruction (C64 Phase 7f).
  */
 
 #ifndef M6502_HISTORY_CAPACITY
@@ -36,6 +41,15 @@
 #ifndef M6502_HISTORY_FRAME_TACT
 #define M6502_HISTORY_FRAME_TACT() 0u
 #endif
+#ifndef M6502_HISTORY_PHASE
+#define M6502_HISTORY_PHASE() 0u
+#endif
+
+/* The stop target's and the verification's states (`z80-history.h`'s numbers: the reader is shared) */
+#define M6502_HISTORY_STOP_ARMED 0x01u
+#define M6502_HISTORY_STOP_REACHED 0x02u
+#define M6502_HISTORY_VERIFY_ON 0x01u
+#define M6502_HISTORY_VERIFY_MISMATCH 0x02u
 
 #define M6502_HISTORY_MAGIC 0x3536484bu /* "KH65" */
 #define M6502_HISTORY_VERSION 1u
@@ -97,8 +111,21 @@ static void m6502HistoryEnsureHeader(void) {
  * Called at the opcode fetch, after the CPU decided whether an interrupt or a reset replaces the opcode
  * (`m6502.c`, `M6502_HISTORY_HOOK`): the registers still hold their values from before the record's event.
  */
+/*
+ * Replay's self-check (`dev/plans/REVERSE_DEBUGGING_PLAN.md` D9): the slot about to be written may still hold
+ * the record the recorded run wrote for the same sequence (a rewound ring keeps them). If the CPU disagrees
+ * with it, the replay has diverged: the mismatch is marked and the stop target reached, so the run stops.
+ */
+static void m6502HistoryVerifySlot(const M6502HistoryRecord *old, const M6502 *c) {
+  if (old->sequence != m6502HistoryHeader.newestSequenceLo + 1u) return;
+  if (old->pc == c->pc && old->s == c->s && old->a == c->a && old->p == c->p) return;
+  m6502HistoryHeader.verifyState |= M6502_HISTORY_VERIFY_MISMATCH;
+  m6502HistoryHeader.stopState = M6502_HISTORY_STOP_ARMED | M6502_HISTORY_STOP_REACHED;
+}
+
 static void m6502HistoryRecord(const M6502 *c, uint32_t cpuIndex) {
   M6502HistoryRecord *r = &m6502HistoryRing[m6502HistoryHeader.writeIndex];
+  if (m6502HistoryHeader.verifyState != 0u) m6502HistoryVerifySlot(r, c);
   r->sequence = m6502HistoryHeader.newestSequenceLo + 1u;
   r->frame = (uint32_t)(M6502_HISTORY_FRAME());
   r->frameTact = (uint32_t)(M6502_HISTORY_FRAME_TACT());
@@ -166,7 +193,103 @@ void m6502HistoryClear(void) {
   m6502HistoryHeader.generation++;
 }
 
-/* The replay stop target (reverse debugging) is not armed on a 6502 yet: never a stop */
+// -----------------------------------------------------------------------------
+// Positions and the stop target (`dev/plans/REVERSE_DEBUGGING_PLAN.md` D3, D4, T6; `z80-history.c`)
+//
+// A position is `(sequence, sub, phase)`: the newest record's sequence, its units (1, or 0 with no record)
+// and the phase (`M6502_HISTORY_PHASE`). Within a record the CPU is first inside its instruction (phase 1),
+// then at the boundary after it (phase 0), as the Z80's prefix phases come before its 0.
+// -----------------------------------------------------------------------------
+
+static inline uint32_t m6502HistoryCurrentSub(void) {
+  return m6502HistoryHeader.count != 0u ? 1u : 0u;
+}
+
+/*
+ * Marks the target reached once the position is at it, or past it, at an instruction boundary; a core
+ * asks at its boundaries. A target inside an instruction (phase 1) stops at the first cycle that has it.
+ */
+static uint32_t m6502HistoryStopNow(void) {
+  const uint32_t state = m6502HistoryHeader.stopState;
+  if (state == 0u) return 0u;
+  if ((state & M6502_HISTORY_STOP_REACHED) != 0u) return 1u;
+  const uint32_t hi = m6502HistoryHeader.newestSequenceHi;
+  const uint32_t lo = m6502HistoryHeader.newestSequenceLo;
+  const uint32_t thi = m6502HistoryHeader.targetSequenceHi;
+  const uint32_t tlo = m6502HistoryHeader.targetSequenceLo;
+  if (hi < thi || (hi == thi && lo < tlo)) return 0u;
+  const uint32_t phase = (uint32_t)(M6502_HISTORY_PHASE());
+  if (hi == thi && lo == tlo && m6502HistoryHeader.targetPhase != 0u && phase == m6502HistoryHeader.targetPhase) {
+    m6502HistoryHeader.stopState = state | M6502_HISTORY_STOP_REACHED;
+    return 1u;
+  }
+  if (phase != 0u) return 0u;
+  m6502HistoryHeader.stopState = state | M6502_HISTORY_STOP_REACHED;
+  return 1u;
+}
+
+/* Arms the stop target; the core's runs return once the position reaches it (D4) */
+void m6502HistorySetTarget(uint32_t sequenceLo, uint32_t sequenceHi, uint32_t sub, uint32_t phase) {
+  m6502HistoryEnsureHeader();
+  m6502HistoryHeader.targetSequenceLo = sequenceLo;
+  m6502HistoryHeader.targetSequenceHi = sequenceHi;
+  m6502HistoryHeader.targetSub = sub;
+  m6502HistoryHeader.targetPhase = phase;
+  m6502HistoryHeader.stopState = M6502_HISTORY_STOP_ARMED;
+}
+
+void m6502HistoryClearTarget(void) {
+  m6502HistoryEnsureHeader();
+  m6502HistoryHeader.stopState = 0u;
+}
+
+uint32_t m6502HistoryGetSub(void) {
+  return m6502HistoryCurrentSub();
+}
+
+uint32_t m6502HistoryGetPhase(void) {
+  return (uint32_t)(M6502_HISTORY_PHASE());
+}
+
+/*
+ * Rewinds the ring to an earlier sequence it still holds (D9, D17); the later records stay in their slots,
+ * where a verifying replay compares with them. Returns 0 when the ring does not hold the sequence.
+ */
+uint32_t m6502HistoryRewind(uint32_t sequenceLo, uint32_t sequenceHi) {
+  m6502HistoryEnsureHeader();
+  const uint64_t newest = ((uint64_t)m6502HistoryHeader.newestSequenceHi << 32) | m6502HistoryHeader.newestSequenceLo;
+  const uint64_t target = ((uint64_t)sequenceHi << 32) | sequenceLo;
+  if (target > newest) return 0u;
+  const uint64_t delta = newest - target;
+  if (delta >= (uint64_t)m6502HistoryHeader.count) return 0u;
+  m6502HistoryHeader.writeIndex = (m6502HistoryHeader.writeIndex - (uint32_t)delta) & M6502_HISTORY_MASK;
+  m6502HistoryHeader.count -= (uint32_t)delta;
+  m6502HistoryHeader.newestSequenceLo = sequenceLo;
+  m6502HistoryHeader.newestSequenceHi = sequenceHi;
+  m6502HistoryHeader.generation++;
+  return 1u;
+}
+
+/* Turns replay verification on or off, and clears a reported mismatch (D9) */
+void m6502HistorySetVerify(uint32_t on) {
+  m6502HistoryEnsureHeader();
+  m6502HistoryHeader.verifyState = on ? M6502_HISTORY_VERIFY_ON : 0u;
+}
+
+/*
+ * Restarts the ring at a keyframe's position (T6): the host writes the keyframe's newest record into slot 0
+ * first when `hasRecord` is set
+ */
+void m6502HistorySetPosition(uint32_t sequenceLo, uint32_t sequenceHi, uint32_t hasRecord) {
+  m6502HistoryEnsureHeader();
+  m6502HistoryHeader.newestSequenceLo = sequenceLo;
+  m6502HistoryHeader.newestSequenceHi = sequenceHi;
+  m6502HistoryHeader.count = hasRecord ? 1u : 0u;
+  m6502HistoryHeader.writeIndex = hasRecord ? 1u : 0u;
+  m6502HistoryHeader.generation++;
+}
+
+/* The host's per-instruction loops ask this while a replay run is armed (D11): nonzero once reached */
 uint32_t m6502HistoryCheckStop(void) {
-  return 0u;
+  return m6502HistoryStopNow();
 }

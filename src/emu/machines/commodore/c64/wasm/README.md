@@ -278,14 +278,32 @@ condition evaluator; a 6502 has no ports, so access breakpoints are memory ones 
   is held: waiting for SYNC alone returned after one held cycle without running anything (a step into during a
   badline did nothing). Called mid-instruction, it finishes that instruction.
 - **Frames end on cycles.** `c64ExecuteFrame` stops when the VIC starts a frame, usually inside an instruction. The
-  host calls `c64FinishInstruction` after a plain frame (and on entering the debug loop), so a pause and the
-  debugger see whole instructions; the debug loop itself ends frames on instruction boundaries.
+  host runs `c64ExecuteHostFrame` instead (the frame, then the instruction it ended in finished, Phase 7f) and calls
+  `c64FinishInstruction` on entering the debug loop, so a pause, the debugger and a reverse-debugging position see
+  whole instructions; the debug loop itself ends frames on instruction boundaries. `c64FrameCompleted` is volatile:
+  it is a run's result, reset by every run, and a replay that stops at a target mid-frame leaves it as no live run
+  does.
 - **The access log** (`c64SetCapture`) records the CPU's data accesses only while the debugger runs (memory
   breakpoints, the CPU panel's last accesses); a plain run turns it off.
 - Proof: `test/wasm/debug-loop-equivalence.test.ts` (the 6502 section: continues, step-overs and step-outs with
   conditional, hit-count, memory-read, memory-write and I/O-register breakpoints, the KERNAL's IRQ running),
   `test/c64-hw/debug-host.test.ts`, `test/wasm/wasm-shared-m6502-cpu-contract.test.ts`. Tests build the host on
   the harness's core with `test/harness/c64/machine.ts`.
+
+## Execution history and the access profile (Phase 7f)
+
+- **History**: `m6502-history.c` with 65,536 records, the C64's CPU only (drive 8's records come with its
+  debugger, step 7g); a record's context is the CPU's read map, one `C64_MAP_*` per 4K page
+  (`src/common/history/contexts/c64Context.ts` names the partition an address read). A position's phase is 1
+  inside an instruction; `c64ExecuteHostFrame` and the debug loop stop at an armed target on an instruction
+  boundary.
+- **Profile**: `z80-profile.c` with the 6502 macros, as the bare machine's: `c64ProfileBefore`/`After` are out of
+  line, so the cycle pays one load and branch while profiling is off (measured: no difference in the benchmark).
+  The profile's physical space is RAM 00000h, BASIC 10000h, KERNAL 12000h, character ROM 14000h, colour RAM
+  15000h (`src/common/profile/layouts/c64.ts`); I/O registers are not counted. Time is in CPU cycles.
+- The partitions (RAM 0, BASIC 1, KERNAL 2, character ROM 3, colour RAM 4) are one module,
+  `src/common/commodore/c64Partitions.ts`.
+- Proof: `test/c64-hw/history-profile.test.ts`.
 
 ## Speed
 

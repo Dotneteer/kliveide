@@ -74,8 +74,9 @@ BRK or IRQ hijacks it. The fetch right after any BRK/interrupt sequence polls no
   A record keeps the Z80 record's shared fields at their offsets (sequence, frame, kind, PC, SP as
   $0100 + S at 38, the bytes, the context) and puts A X Y S P, the CPU index and the cycle count where the
   Z80 has register pairs; the header's magic "KH65" tells the reader which layout it holds. Reverse
-  debugging (rewind, replay target, verification) is not there yet: it needs a 6502 machine that saves its
-  state (Phase 7). The ring logic is a copy of the Z80's (sharing it would rebuild every Z80 core).
+  debugging's positions, stop target, rewind and verification are the Z80 recorder's (C64 Phase 7f): a position's
+  phase (`M6502_HISTORY_PHASE`, 0 by default) is 1 while the CPU is inside the newest record's instruction, and a
+  core asks `m6502HistoryStopNow()` at its instruction boundaries. The ring logic is a copy of the Z80's (sharing it would rebuild every Z80 core).
 - **The access profile** is the Z80 cores' `z80-profile.c`, shared: its CPU reads are macros
   (`Z80_PROFILE_PC/SP/INTERRUPT_DEPTH/INT_IM2`, Z80 defaults), which a 6502 core sets to its PC, $0100 + S,
   the shadow stack's interrupt depth and 0. The machine's bus loop calls the hooks: `FETCH` for code

@@ -11,7 +11,13 @@ const { dirname, resolve } = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { acquireWasmBuildLock } = require("./wasm-build-lock.cjs");
 const { REPO_ROOT } = require("./repo-root.cjs");
-const { m6502CpuExports, m6502AccessLogVolatileSymbols } = require("./m6502-cpu-exports.cjs");
+const {
+  m6502CpuExports,
+  m6502AccessLogVolatileSymbols,
+  M6502_HISTORY_EXPORTS,
+  M6502_HISTORY_VOLATILE_SYMBOLS
+} = require("./m6502-cpu-exports.cjs");
+const { Z80_PROFILE_EXPORTS, Z80_PROFILE_VOLATILE_SYMBOLS } = require("./z80-profile-exports.cjs");
 const { debugLoopExports, debugLoopVolatileSymbols } = require("./z80-cpu-exports.cjs");
 const { Z80_CONDITION_EXPORTS, Z80_CONDITION_VOLATILE_SYMBOLS } = require("./z80-condition-exports.cjs");
 const { KLIVE_AUDIO_CHANNEL_VOLATILE_SYMBOLS } = require("./zx-audio-channel-exports.cjs");
@@ -41,6 +47,10 @@ const sharedSources = [
   resolve(root, "src/emu/m6502/wasm/m6502-ops.gen.c"),
   resolve(root, "src/emu/m6502/wasm/m6502-cpu-exports.c"),
   resolve(root, "src/emu/m6502/wasm/m6502-condition.h"),
+  resolve(root, "src/emu/m6502/wasm/m6502-history.h"),
+  resolve(root, "src/emu/m6502/wasm/m6502-history.c"),
+  resolve(root, "src/emu/z80/wasm/z80-profile.h"),
+  resolve(root, "src/emu/z80/wasm/z80-profile.c"),
   resolve(root, "src/emu/z80/wasm/z80-debug-loop.c"),
   resolve(root, "src/emu/z80/wasm/z80-condition.c")
 ];
@@ -52,6 +62,7 @@ const buildScripts = [
   resolve(__dirname, "m6502-cpu-exports.cjs"),
   resolve(__dirname, "z80-cpu-exports.cjs"),
   resolve(__dirname, "z80-condition-exports.cjs"),
+  resolve(__dirname, "z80-profile-exports.cjs"),
   resolve(__dirname, "zx-audio-channel-exports.cjs")
 ];
 
@@ -67,6 +78,12 @@ const C64_VOLATILE_SYMBOLS = [
   ...Z80_CONDITION_VOLATILE_SYMBOLS,
   ...debugLoopVolatileSymbols("c64"),
   ...m6502AccessLogVolatileSymbols("c64AccessLog", "c64Capture"),
+  // --- The execution history and the access profile (Phase 7f): they describe the present's run, and the
+  // --- profile's acknowledge flag with them; the frame-completed flag is a run's result, reset by every run
+  ...M6502_HISTORY_VOLATILE_SYMBOLS,
+  ...Z80_PROFILE_VOLATILE_SYMBOLS,
+  "c64ProfileAck",
+  "c64FrameCompleted",
   // --- The audio mixer's gains and taps (`common/wasm/audio-channels.c`)
   ...KLIVE_AUDIO_CHANNEL_VOLATILE_SYMBOLS,
   // --- The sound output (`c64-audio.c`): the buffers, the host rate's timing, the analog path and the decimators
@@ -170,6 +187,7 @@ const EXPORTS = [
   "c64Init",
   "c64Reset",
   "c64ExecuteFrame",
+  "c64ExecuteHostFrame",
   "c64Run",
   "c64ExecuteInstruction",
   "c64FinishInstruction",
@@ -204,7 +222,9 @@ const EXPORTS = [
   "c64SetCapture",
   ...m6502CpuExports("c64", { accessLog: true }),
   ...debugLoopExports("c64"),
-  ...Z80_CONDITION_EXPORTS
+  ...Z80_CONDITION_EXPORTS,
+  ...M6502_HISTORY_EXPORTS,
+  ...Z80_PROFILE_EXPORTS
 ];
 
 function sources() {

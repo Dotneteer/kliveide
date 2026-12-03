@@ -75,6 +75,14 @@ import { MEDIA_DISK_A } from "@common/structs/project-const";
 import { DSK_WHOLE_IMAGE_KEY } from "@emu/machines/disk/disk-changes";
 import type { SectorChanges } from "@emu/abstractions/SectorChanges";
 import { captureWasmImage, restoreWasmImage, type MachineStateParts } from "@emu/machines/state/wasmStateImage";
+import type { IExecutionHistorySource } from "@emu/abstractions/IExecutionHistorySource";
+import type { IAccessProfileSource } from "@emu/abstractions/IAccessProfileSource";
+import type { ProfileCounts, ProfileEdge, ProfileInfo, ProfileTouchedByte } from "@common/profile/profileTypes";
+import type { ExecutionHistoryInfo, ExecutionHistoryPage } from "@common/history/historyTypes";
+import type { HistoryServiceSpan } from "@common/history/serviceSpans";
+import { WasmHistorySource } from "@emu/machines/history/WasmHistorySource";
+import { m6502HistoryExports, type WasmHistoryExports } from "@emu/machines/history/WasmHistoryReader";
+import { WasmProfileSource } from "@emu/machines/profile/WasmProfileSource";
 
 /*
  * The Commodore 64 in the IDE (`dev/plans/commodore/C64.md`, COMMODORE_PLAN.md Phase 3b): the host of the
@@ -82,9 +90,9 @@ import { captureWasmImage, restoreWasmImage, type MachineStateParts } from "@emu
  * window out of the core's frame buffer and maps its colour indices to RGBA, and puts host keys on the
  * keyboard matrix.
  *
- * The debugger runs the shared in-core loop (Phase 7a, `executeMachineFrame`); history, code injection, tape and
- * state files come with the later steps of Phase 7 (IDE_INTEGRATION.md §9). The registers read and write the
- * core directly, as `BareM6502Host`'s do.
+ * The debugger runs the shared in-core loop (Phase 7a, `executeMachineFrame`). The core carries the 6502
+ * execution-history recorder and the shared access profile (Phase 7f), read through the shared readers. The
+ * registers read and write the core directly, as `BareM6502Host`'s do.
  */
 /** The KERNAL's loop waiting for a key (the screen editor's input), and its keyboard buffer's size */
 const KERNAL_KEY_WAIT = { from: 0xe5cd, to: 0xe5d4 };
@@ -93,8 +101,109 @@ const KEYBOARD_BUFFER_SIZE = 10;
 /** The DC filter's cut-off, as the other cores' (`AudioDeviceBase.DC_FILTER_CUTOFF_HZ`); the core has no `exp` */
 const DC_FILTER_CUTOFF_HZ = 1.4;
 
-export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickMachine, IHostMouseMachine {
+export class C64WasmV2Machine
+  extends M6502MachineBase
+  implements IHostJoystickMachine, IHostMouseMachine, IExecutionHistorySource, IAccessProfileSource
+{
   runtime?: C64WasmRuntime;
+
+  // ==========================================================================================
+  // Execution history: the 6502 recorder in the core (`m6502-history.c`), read through the shared reader under
+  // the Z80 recorder's names; the machine id names the context decoder (`contexts/c64Context.ts`)
+
+  get historyMachineId(): string {
+    return this.machineId;
+  }
+
+  /** The recorder's exports under the reader's names, one adapter per loaded core */
+  private historyAdapter?: { runtime: C64WasmRuntime; exports: WasmHistoryExports };
+
+  private historyExports(): WasmHistoryExports | undefined {
+    const runtime = this.runtime;
+    if (!runtime) return undefined;
+    if (this.historyAdapter?.runtime !== runtime) {
+      this.historyAdapter = { runtime, exports: m6502HistoryExports(runtime.exports) };
+    }
+    return this.historyAdapter.exports;
+  }
+
+  private readonly wasmV2History = new WasmHistorySource(
+    () => this.historyExports(),
+    () => this.historyMachineId
+  );
+
+  getHistoryInfo(): ExecutionHistoryInfo | undefined {
+    return this.wasmV2History.info();
+  }
+
+  readHistory(fromSequence: number, count: number): ExecutionHistoryPage | undefined {
+    return this.wasmV2History.read(fromSequence, count);
+  }
+
+  getHistoryServiceSpans(): HistoryServiceSpan[] | undefined {
+    return this.wasmV2History.serviceSpans();
+  }
+
+  clearHistory(): void {
+    this.wasmV2History.clear();
+  }
+
+  setHistoryEnabled(enabled: boolean): void {
+    this.wasmV2History.setEnabled(enabled);
+  }
+
+  // ==========================================================================================
+  // The access profile: the shared module in the core (`layouts/c64.ts`); time in CPU cycles
+
+  get profileMachineId(): string {
+    return this.machineId;
+  }
+
+  private readonly wasmV2Profile = new WasmProfileSource(
+    () => this.runtime?.exports,
+    () => this.profileMachineId,
+    "cycles"
+  );
+
+  getProfileInfo(): ProfileInfo | undefined {
+    return this.wasmV2Profile.info();
+  }
+
+  setProfiling(enabled: boolean, counters: boolean): void {
+    this.wasmV2Profile.setEnabled(enabled, counters);
+  }
+
+  resetProfile(): void {
+    this.wasmV2Profile.reset();
+  }
+
+  readProfileFlags(start: number, length: number): Uint8Array | undefined {
+    return this.wasmV2Profile.flags(start, length);
+  }
+
+  readProfileCounts(start: number, length: number): ProfileCounts | undefined {
+    return this.wasmV2Profile.counts(start, length);
+  }
+
+  readProfileTouched(mask?: number): ProfileTouchedByte[] | undefined {
+    return this.wasmV2Profile.touched(mask);
+  }
+
+  mergeProfile(bytes: readonly ProfileTouchedByte[], totals: { instructions: number; timeTotal: number }): void {
+    this.wasmV2Profile.merge(bytes, totals);
+  }
+
+  setProfileCalls(on: boolean): void {
+    this.wasmV2Profile.setCalls(on);
+  }
+
+  armProfileWindow(start: number | undefined, stop: number | undefined): void {
+    this.wasmV2Profile.arm(start, stop);
+  }
+
+  readProfileEdges(): ProfileEdge[] | undefined {
+    return this.wasmV2Profile.edges();
+  }
 
   /** The key strokes to emulate (queued by the IDE) */
   private readonly emulatedKeyStrokes: EmulatedKeyStroke[] = [];
@@ -275,8 +384,9 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
   // Running
 
   /**
-   * Runs one frame. A plain run (no debugger, no execution point) runs the core's frame and then finishes
-   * the instruction it ended in, so a pause and the debugger always see whole instructions; anything else
+   * Runs one frame. A plain run (no debugger, no execution point) runs the core's host frame: the frame, then
+   * the instruction it ended in finished, so a pause, the debugger and a reverse-debugging position always see
+   * whole instructions (`c64ExecuteHostFrame`, Phase 7f); anything else
    * goes through the shared debug loop (`wasmDebugLoop.ts`, COMMODORE_PLAN.md Phase 7a).
    */
   executeMachineFrame(): FrameTerminationMode {
@@ -289,9 +399,8 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
     this.setCapture(false);
     this.emulateKeystroke();
     this.typeIntoKeyboardBuffer();
-    core.c64ExecuteFrame();
+    core.c64ExecuteHostFrame();
     this.frameCompleted = core.c64GetFrameCompleted() !== 0;
-    core.c64FinishInstruction();
     this.endOfRun();
     this.framesSinceFlush++;
     context.lastTerminationReason = FrameTerminationMode.Normal;
@@ -363,8 +472,7 @@ export class C64WasmV2Machine extends M6502MachineBase implements IHostJoystickM
       coreFrameCompleted: () => wasm.c64GetFrameCompleted() !== 0,
       // --- The registers are the core's: the PC needs no mirror
       mirrorPc: () => wasm.c64GetCpuPc(),
-      // --- No execution history yet (Phase 7f)
-      historyStopReached: () => false,
+      historyStopReached: () => wasm.m6502HistoryCheckStop() !== 0,
       importBusAccess: () => this.importBusAccess(runtime),
       hasAccessBreakpoint: () =>
         hasWasmAccessBreakpoint(

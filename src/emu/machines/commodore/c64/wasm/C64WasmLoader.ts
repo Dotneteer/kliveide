@@ -1,5 +1,6 @@
 import { CONDITION_CORE_EXPORTS } from "@emu/machines/conditionStore";
 import { WASM_CORE_CONDITION_PLAN_WORDS } from "@emu/machines/wasmDebugLoopLayout";
+import { Z80_PROFILE_CORE_EXPORTS } from "@emu/machines/profile/WasmProfileReader";
 
 /*
  * Loads the C64 WASM core (`dist/c64.wasm`, built by `dev/scripts/build-c64-wasm.cjs`): compiles it once,
@@ -49,6 +50,7 @@ export const c64WasmRequiredExports = [
   "c64Init",
   "c64Reset",
   "c64ExecuteFrame",
+  "c64ExecuteHostFrame",
   "c64ExecuteInstruction",
   "c64FinishInstruction",
   "c64SetKey",
@@ -113,7 +115,20 @@ export const c64WasmRequiredExports = [
   "c64ExecuteUntilStop",
   "c64GetDebugOpStart",
   "c64CondPlanPtr",
-  ...CONDITION_CORE_EXPORTS
+  ...CONDITION_CORE_EXPORTS,
+  // --- The execution history (`m6502-history.c`) and the access profile (`z80-profile.c`): Phase 7f
+  "m6502HistoryGetHeaderOffset",
+  "m6502HistorySetEnabled",
+  "m6502HistoryClear",
+  "m6502HistoryCheckStop",
+  "m6502HistorySetTarget",
+  "m6502HistoryClearTarget",
+  "m6502HistoryGetSub",
+  "m6502HistoryGetPhase",
+  "m6502HistorySetPosition",
+  "m6502HistoryRewind",
+  "m6502HistorySetVerify",
+  ...Z80_PROFILE_CORE_EXPORTS
 ] as const;
 
 export type C64WasmExports = { memory: WebAssembly.Memory } & {

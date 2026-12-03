@@ -10,6 +10,22 @@
  * access, the raster and border checks, 8 pixels, BA) and then phi2: a badline's c-access, or the CPU's
  * access (held by RDY = BA on a read), the CIAs' tick, the interrupt lines and the CPU's tick.
  */
+#include "../../../../../m6502/wasm/m6502.h"
+
+/* --- The CPU before `m6502.c`: the history hook names it */
+static M6502 c64Cpu;
+
+/* --- The execution history (`m6502-history.c`, COMMODORE_PLAN.md Phase 7f): the C64's CPU only, at every
+   opcode fetch; drive 8's CPU records nothing yet (its debugger is step 7g) */
+#include "../../../../../m6502/wasm/m6502-history.h"
+#define M6502_HISTORY_HOOK(c) \
+  do { \
+    if (m6502HistoryHeader.enabled && (c) == &c64Cpu) m6502HistoryRecord((c), 0u); \
+  } while (0)
+/* --- The access profile (`z80-profile.c`, shared with the Z80 cores): its header before the core */
+#define Z80_ALWAYS_INLINE static inline __attribute__((always_inline))
+#include "../../../../../z80/wasm/z80-profile.h"
+
 #include "../../../../../m6502/wasm/m6502.c"
 #include "../../../common/wasm/cia6526.c"
 #include "../../../common/wasm/via6522.c"
@@ -18,7 +34,6 @@
 #include "../../../common/wasm/drive1541.c"
 #include "../../../common/wasm/sid.c"
 
-static M6502 c64Cpu;
 static Cia6526 c64Cia1;
 static Cia6526 c64Cia2;
 /* --- The IEC bus and drive 8 (`dev/plans/commodore/DRIVE_1541.md`, step 6c): attached by default, as a C64 with its
@@ -56,6 +71,8 @@ static uint32_t c64CpuHz;
 static uint32_t c64MainsHz;
 
 #define C64_NOINLINE __attribute__((noinline))
+/* The profile's hooks stay out of the cycle's code: the cycle pays a load and a branch while it is off */
+#define C64_PROFILE_NOINLINE __attribute__((noinline))
 #include "c64-audio.c"
 static uint32_t c64TodAccumulator;
 
@@ -201,9 +218,57 @@ static inline void c64Serve(M6502 *c) {
   if (c64Capture && !c->dummy && !c->code) m6502AccessLogRecord(&c64AccessLog, c->addr, c->data, !c->rw);
 }
 
+/* An interrupt acknowledge in progress, for the profile: 0 none, 1 IRQ, 2 NMI */
+static uint8_t c64ProfileAck;
+
+/*
+ * The access profile's view of the C64's CPU in one cycle (`z80-profile.c`, as the bare machine's
+ * `test/harness/m6502/m6502-bare.c`): code fetches (the opcode once the tick knows no interrupt replaced it),
+ * data accesses, the end of an instruction or an acknowledge, and the calls and returns the call tracker
+ * follows. `before` runs before the CPU's access is served, `after` after its tick.
+ */
+static C64_PROFILE_NOINLINE void c64ProfileBefore(const M6502 *c) {
+  if (c->rdy && c->rw) return;
+  if (c->code && !c->sync) Z80_PROFILE_FETCH(c->addr, 0u);
+  else if (!c->dummy && !c->code) {
+    if (c->rw) Z80_PROFILE_READ(c->addr);
+    else Z80_PROFILE_WRITE(c->addr);
+  }
+}
+
+static C64_PROFILE_NOINLINE void c64ProfileAfter(const M6502 *c, uint8_t wasSync) {
+  if (wasSync && !c->halted) {
+    if (c->brkFlags & (M6502_BRK_IRQ | M6502_BRK_NMI)) {
+      /* The sequence that replaced the opcode is an acknowledge, charged to no address */
+      c64ProfileAck = (c->brkFlags & M6502_BRK_NMI) ? 2u : 1u;
+      Z80_PROFILE_MARK();
+      Z80_PROFILE_INT(c64ProfileAck == 2u);
+    } else if (!(c->brkFlags & M6502_BRK_RESET)) {
+      Z80_PROFILE_FETCH(c->opStart, 1u);
+      switch (c->data) {
+        case 0x20: Z80_PROFILE_CALL(0u); break; /* JSR */
+        case 0x00: Z80_PROFILE_CALL(1u); break; /* BRK: a call through a vector, as RST */
+        case 0x60: /* RTS */
+        case 0x40: Z80_PROFILE_RET(); break; /* RTI */
+        default: break;
+      }
+    }
+  }
+  if (c->sync) {
+    if (c64ProfileAck) {
+      Z80_PROFILE_ACK_END(c64ProfileAck == 2u);
+      c64ProfileAck = 0u;
+    } else {
+      Z80_PROFILE_END();
+    }
+  }
+}
+
 /* One master tick (C64.md §3) */
 static inline void c64Cycle(void) {
   M6502 *c = &c64Cpu;
+  const uint8_t wasSync = c->sync;
+  const uint8_t profiling = z80ProfileHeader.enabled;
   c64GlueClock++;
   vic2Phi1(&c64Vic);
   if (c64Vic.frameCompleted) {
@@ -215,6 +280,7 @@ static inline void c64Cycle(void) {
      intermediate bank, as in VICE, whose VIC cycle makes both before its alarm) */
   c64GlueStep();
   c->rdy = c64Vic.ba;
+  if (profiling) c64ProfileBefore(c);
   if (!(c->rdy && c->rw)) c64Serve(c);
   vic2RenderSecondHalf(&c64Vic); /* pixels 4-7, output during phi2: they see the CPU's write */
   cia6526Tick(&c64Cia1);
@@ -233,6 +299,7 @@ static inline void c64Cycle(void) {
   c->nmi = (uint8_t)(c64Cia2.irq || c64Cia2.irqRose || c64Restore);
   c64Cia1.irqRose = c64Cia2.irqRose = 0;
   m6502Tick(c);
+  if (profiling) c64ProfileAfter(c, wasSync);
   /* --- Drive 8 runs the cycles this one yields, after it: never ahead of the host (DRIVE_1541.md §5) */
   if (c64Drive8Attached) drive1541Tick(&c64Drive8, &c64Iec);
 }
@@ -531,6 +598,29 @@ void c64FinishInstruction(void) {
   while (!c64Cpu.sync && !c64Cpu.jammed) c64Cycle();
 }
 
+/*
+ * The host's frame (COMMODORE_PLAN.md Phase 7f): `c64ExecuteFrame`, then the instruction it ended in finished,
+ * as the machine's plain run makes it - so every host frame ends on an instruction boundary, where a
+ * reverse-debugging position names one point (`m6502-history.c`). An armed replay target stops it at the
+ * first instruction boundary at or past the target (REVERSE_DEBUGGING_PLAN D4).
+ */
+void c64ExecuteHostFrame(void) {
+  c64AudioTakeFrame();
+  c64FrameCompleted = 0;
+  if (m6502HistoryHeader.stopState != 0u) {
+    if (m6502HistoryStopNow() != 0u) return;
+    do {
+      c64Cycle();
+      if (c64Cpu.sync && m6502HistoryStopNow() != 0u) return;
+    } while (!c64FrameCompleted);
+  } else {
+    do {
+      c64Cycle();
+    } while (!c64FrameCompleted);
+  }
+  while (!c64Cpu.sync && !c64Cpu.jammed) c64Cycle();
+}
+
 void c64SetRestore(uint32_t down) { c64Restore = (uint8_t)(down != 0); }
 
 /* The SID chip: 0 the 6581, 1 the 8580; a power-on of the SID (its state as after power-up) */
@@ -607,7 +697,7 @@ static inline uint32_t c64AccessHit(const uint16_t *flags, uint32_t accessMask) 
 #define Z80_DEBUG_LOOP_PREFIX c64
 #define Z80_DEBUG_LOOP_PC() (c64Cpu.pc)
 #define Z80_DEBUG_LOOP_STEP() c64ExecuteInstruction()
-#define Z80_DEBUG_LOOP_HISTORY_STOP_NOW() 0u
+#define Z80_DEBUG_LOOP_HISTORY_STOP_NOW() m6502HistoryStopNow()
 #define Z80_DEBUG_LOOP_FRAME_COMPLETED c64FrameCompleted
 #define Z80_DEBUG_LOOP_ACCESS_HIT(accessMask) c64AccessHit(c64BreakpointFlags, accessMask)
 #include "../../../../../z80/wasm/z80-debug-loop.c"
@@ -616,3 +706,62 @@ static inline uint32_t c64AccessHit(const uint16_t *flags, uint32_t accessMask) 
 #define COND_PEEK(address) ((uint8_t)c64Peek(address))
 #include "../../../../../m6502/wasm/m6502-condition.h"
 #include "../../../../../z80/wasm/z80-condition.c"
+
+/* ------------------------------------------------------------------------------------------------
+ * The execution history and the access profile (COMMODORE_PLAN.md Phase 7f)
+ * ---------------------------------------------------------------------------------------------- */
+
+/* --- The history recorder: 65,536 records of the C64's CPU (4 MiB), read through the CPU's map; a position's
+   --- phase is 1 inside an instruction (a run that ended mid-instruction: `c64ExecuteFrame`, `c64Run`) */
+_Static_assert(sizeof(c64ReadMap) == 16u, "the read map is a history record's context");
+#define M6502_HISTORY_CAPACITY 65536u
+#define M6502_HISTORY_PEEK(address) ((uint8_t)c64Peek(address))
+#define M6502_HISTORY_FRAME() (c64Vic.frames)
+#define M6502_HISTORY_FRAME_TACT() ((uint32_t)c64Vic.line * c64Vic.cyclesPerLine + (uint32_t)c64Vic.cycle - 1u)
+#define M6502_HISTORY_PHASE() ((c64Cpu.sync || c64Cpu.jammed) ? 0u : 1u)
+/* The context: the CPU's read map, one byte per 4K page (`C64_MAP_*`): what each address read then
+   (`src/common/history/contexts/c64Context.ts`) */
+#define M6502_HISTORY_CONTEXT(kind, out16) __builtin_memcpy((out16), c64ReadMap, 16u)
+#include "../../../../../m6502/wasm/m6502-history.c"
+
+/*
+ * --- The access profile: one physical space of every byte the CPU reaches - RAM $00000, BASIC $10000,
+ * --- KERNAL $12000, the character ROM $14000, colour RAM $15000 (`src/common/profile/layouts/c64.ts`). The
+ * --- I/O chips' registers are not memory: their accesses are not counted. Time in CPU cycles.
+ */
+#define C64_PROFILE_BASIC 0x10000
+#define C64_PROFILE_KERNAL 0x12000
+#define C64_PROFILE_CHAR 0x14000
+#define C64_PROFILE_COLOR 0x15000
+static inline int32_t c64ProfilePhysRead(uint32_t address) {
+  if (address < 2u) return (int32_t)address;
+  switch (c64ReadMap[address >> 12]) {
+    case C64_MAP_RAM: return (int32_t)address;
+    case C64_MAP_BASIC: return C64_PROFILE_BASIC + (int32_t)(address & 0x1FFFu);
+    case C64_MAP_KERNAL: return C64_PROFILE_KERNAL + (int32_t)(address & 0x1FFFu);
+    case C64_MAP_CHAR: return C64_PROFILE_CHAR + (int32_t)(address & 0x0FFFu);
+    case C64_MAP_IO: return (address & 0x0C00u) == 0x0800u ? C64_PROFILE_COLOR + (int32_t)(address & 0x3FFu) : -1;
+    default: return -1;
+  }
+}
+static inline int32_t c64ProfilePhysWrite(uint32_t address) {
+  const uint32_t page = address >> 12;
+  if (c64ReadMap[page] == C64_MAP_IO) {
+    return (address & 0x0C00u) == 0x0800u ? C64_PROFILE_COLOR + (int32_t)(address & 0x3FFu) : -1;
+  }
+  return c64WriteRam[page] || address < 2u ? (int32_t)address : -1;
+}
+#define Z80_PROFILE_FLAG_BYTES 0x15400u
+#define Z80_PROFILE_POOL_PAGES 11u
+#define Z80_PROFILE_PHYS_READ(address) c64ProfilePhysRead(address)
+#define Z80_PROFILE_PHYS_WRITE(address) c64ProfilePhysWrite(address)
+#define Z80_PROFILE_FRAME_TICKS() ((uint32_t)c64Cpu.cycles)
+#define Z80_PROFILE_PC() (c64Cpu.pc)
+#define Z80_PROFILE_SP() ((uint16_t)(0x0100u | c64Cpu.s))
+#define Z80_PROFILE_INTERRUPT_DEPTH() (m6502InterruptDepth(&c64Cpu))
+#define Z80_PROFILE_INT_IM2() 0u
+/* A replay must not count (REVERSE_DEBUGGING_PLAN D10): the recorder verifies while it runs */
+#define Z80_PROFILE_MUTED() (m6502HistoryHeader.verifyState != 0u)
+/* The Z80's HALT and DMA/snooze time hooks have no 6502 counterpart */
+#pragma clang diagnostic ignored "-Wunused-function"
+#include "../../../../../z80/wasm/z80-profile.c"
