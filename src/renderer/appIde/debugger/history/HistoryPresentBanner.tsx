@@ -25,6 +25,7 @@ const PRESENT_SUBJECTS = {
   epDave: "panels.side.historyPresent.epDave",
   samAsic: "panels.side.historyPresent.samAsic",
   samSaa: "panels.side.historyPresent.samSaa",
+  c64Vic: "panels.side.historyPresent.c64Vic",
   listedBytes: "panels.side.historyPresent.listedBytes",
   variables: "panels.side.historyPresent.variables",
   stackMemory: "panels.side.historyPresent.stackMemory"

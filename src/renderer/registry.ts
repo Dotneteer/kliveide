@@ -107,6 +107,7 @@ import { TvcVideoPanel } from "./appIde/SideBarPanels/TvcVideoPanel";
 import { EpNickPanel } from "./appIde/SideBarPanels/EpNickPanel";
 import { EpDavePanel } from "./appIde/SideBarPanels/EpDavePanel";
 import { SamAsicPanel } from "./appIde/SideBarPanels/SamAsicPanel";
+import { C64VicPanel } from "./appIde/SideBarPanels/C64VicPanel";
 import { SamSaaPanel } from "./appIde/SideBarPanels/SamSaaPanel";
 import {
   CommandPanel,
@@ -133,6 +134,7 @@ import {
   MF_ULA,
   MF_Z80,
   MF_M6502,
+  MI_C64,
   MI_ENTERPRISE,
   MI_SAM_COUPE,
   MI_TVC,
@@ -357,6 +359,14 @@ export const sideBarPanelRegistry: SideBarPanelInfo[] = [
     initialSize: 500,
     restrictTo: [MI_SAM_COUPE]
   }, { title: "panels.side.samSaa.title" }),
+  withTexts({
+    // --- The C64's VIC-II: beam, display logic, mode and pointers, sprites, interrupts (IDE_INTEGRATION.md §6)
+    id: "c64VicPanel",
+    hostActivity: ACTIVITY_DEBUG_ID,
+    renderer: C64VicPanel,
+    initialSize: 500,
+    restrictTo: [MI_C64]
+  }, { title: "panels.side.c64Vic.title" }),
   {
     id: "blinkPanel",
     title: "BLINK",

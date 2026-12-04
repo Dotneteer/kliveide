@@ -60,6 +60,7 @@ import { M6502MachineBase, M6502_FRAME_KINDS, type M6502CallFrame } from "@emu/m
 import { C64KeyCode, C64_RESTORE_CODE } from "./C64KeyCode";
 import { c64KeyMappings } from "./C64KeyMappings";
 import { c64BlendedPalette, c64Palette } from "./c64Palette";
+import { readC64VicDebugState, type C64VicDebugState } from "./C64DebugState";
 import {
   C64_CHIP_6569,
   C64_PAL_CLOCK,
@@ -1335,6 +1336,11 @@ export class C64WasmV2Machine
         size: C64_PARTITIONS[id].size
       }));
     return { partitions, layout: [{ key: "c64", shape: "chips", ids: partitions.map((p) => p.id) }] };
+  }
+
+  /** The VIC-II's state for the IDE's VIC-II panel (step 7i), read without side effects */
+  getC64VicState(): C64VicDebugState {
+    return readC64VicDebugState(this.requireRuntime().exports as unknown as Parameters<typeof readC64VicDebugState>[0], this.palette);
   }
 
   getDisassemblySections(_options: Record<string, any>): IMemorySection[] {

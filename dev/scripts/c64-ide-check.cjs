@@ -16,7 +16,8 @@
  * drive 8 the debug target; a drive8: breakpoint stops it, Step Into steps it, and the Disassembly and Memory
  * views show its address space (step 7g). The Memory view offers the C64's partitions (the BASIC ROM's bytes read
  * through PETSCII), `dis` names KERNAL calls (`jsr CHROUT`), the BASIC Listing view lists a typed program, and
- * the 6502 editor completes KERNAL names (step 7h). Exits 1 on failure.
+ * the 6502 editor completes KERNAL names (step 7h). The VIC-II panel shows the text screen's mode, bank and
+ * pointers and the eight sprites, and follows the running machine (step 7i). Exits 1 on failure.
  *
  *   npx electron-vite build --config build/electron.vite.config.ts   # out/ must be current
  *   node dev/scripts/c64-ide-check.cjs [<a.d64>]                         # any D64 with a directory
@@ -29,7 +30,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { launchKlive } = require("./doc-shots/harness.cjs");
-const { activity, menu, sections } = require("./doc-shots/guides-helpers.cjs");
+const { activity, menu, sections, sectionLocator } = require("./doc-shots/guides-helpers.cjs");
 const { REPO_ROOT } = require("./repo-root.cjs");
 
 const SHOTS = process.env.C64_IDE_SHOTS ?? path.join(REPO_ROOT, ".local/c64-ide-check");
@@ -326,6 +327,39 @@ const line = (n) => PROGRAM[n - 1];
     const listing = await bodyText();
     check(/10 PRINT"HI";/.test(listing) && /20 GOTO 10/.test(listing), "the BASIC Listing view lists the typed program");
     await shotIde("basic-listing");
+
+    // --- 4d. The VIC-II panel (step 7i): the power-on text screen's mode and pointers, the eight sprite rows, and
+    // --- the frame counter moving on after the machine ran
+    await cmd("em-pause", 1200);
+    await activity(klive, "Debug");
+    await sections(ide, ["VIC-II"]);
+    const vic = sectionLocator(ide, "VIC-II");
+    const vicText = async () => (await vic.innerText()).replace(/\s+/g, " ");
+    const vicBefore = await vicText();
+    check(/CHIP 6569/.test(vicBefore) && /MODE Standard text/.test(vicBefore), "the VIC-II panel shows the 6569 in standard text mode");
+    check(
+      /SCRN \$0400/.test(vicBefore) && /CHAR \$1000 \(ROM\)/.test(vicBefore) && /BANK 0 \(\$0000\)/.test(vicBefore),
+      "the VIC-II panel shows bank 0, the screen at $0400 and the character ROM"
+    );
+    check((await vic.locator('[class*="_spriteRow_"]').count()) === 8, "the VIC-II panel lists the eight sprites");
+    // --- The sprite list (the panel's own layout) is no wider than the sidebar; the two-up register rows are the
+    // --- shared register panels' width (2 x (--measure-label + --measure-value)) and scroll as theirs do
+    const spriteFit = await vic.evaluate((panel) => {
+      const list = panel.querySelector('[class*="_spriteList_"]');
+      const rows = [...list.querySelectorAll('[class*="_spriteRow_"]')];
+      const right = Math.max(...rows.flatMap((r) => [...r.children].map((c) => c.getBoundingClientRect().right)));
+      return { right: Math.round(right - panel.getBoundingClientRect().left), width: panel.clientWidth };
+    });
+    check(spriteFit.right <= spriteFit.width, `the sprite list fits the sidebar (${spriteFit.right} <= ${spriteFit.width} px)`);
+    await vic.screenshot({ path: path.join(SHOTS, `${String(++shotNo).padStart(2, "0")}-vic-panel.png`) });
+    await vic.locator('[class*="_spriteList_"]').scrollIntoViewIfNeeded();
+    await vic.screenshot({ path: path.join(SHOTS, `${String(++shotNo).padStart(2, "0")}-vic-sprites.png`) });
+    const framesOf = (text) => Number(/FRM (\d+)/.exec(text)?.[1] ?? NaN);
+    await cmd("em-debug", 1000);
+    await cmd("em-pause", 1200);
+    const vicAfter = await vicText();
+    check(framesOf(vicAfter) > framesOf(vicBefore), `the VIC-II panel follows the machine (frames ${framesOf(vicBefore)} -> ${framesOf(vicAfter)})`);
+    await cmd("em-debug", 800);
 
     // --- 5. A state file with drive 8 busy (step 7e): saved mid-LOAD, loaded after the machine moved on; the
     // --- directory still arrives, and the disk's own file is not touched (the state's disk is detached, D11)

@@ -510,6 +510,24 @@ uint32_t c64GetXWrap(void) { return c64Vic.xWrap; }
 uint32_t c64GetVicOldLuma(void) { return c64Vic.oldLuma; }
 uint32_t c64GetCpuHz(void) { return c64CpuHz; }
 
+/* The VIC-II panel (IDE_INTEGRATION.md step 7i): a register as a read returns it, without clearing the collision
+   latches; the display logic's counters; the last p-access of sprite n; the raster compare value; and the
+   state flags (C64_VIC_FLAG_* in `C64DebugState.ts`): bit 0 display state, 1 badline, 2 BA low, 3 AEC low (the
+   CPU is off the bus: the fourth BA-low cycle on), 4 the main border, 5 the vertical border, 6 /IRQ asserted,
+   7 the light pen not triggered yet this frame */
+uint32_t c64GetVicRegister(uint32_t reg) { return vic2Peek(&c64Vic, (uint8_t)reg); }
+uint32_t c64GetVicVc(void) { return c64Vic.vc; }
+uint32_t c64GetVicVcBase(void) { return c64Vic.vcbase; }
+uint32_t c64GetVicRc(void) { return c64Vic.rc; }
+uint32_t c64GetVicVmli(void) { return c64Vic.vmli; }
+uint32_t c64GetVicRasterCompare(void) { return c64Vic.rasterCompare; }
+uint32_t c64GetSpritePointer(uint32_t n) { return c64Vic.sprite[n & 7u].pointer; }
+uint32_t c64GetVicFlags(void) {
+  return (c64Vic.display ? 0x01u : 0u) | (c64Vic.badline ? 0x02u : 0u) | (c64Vic.ba ? 0x04u : 0u) |
+         (c64Vic.baLowCycles > 3 ? 0x08u : 0u) | (c64Vic.mainBorder ? 0x10u : 0u) | (c64Vic.vBorder ? 0x20u : 0u) |
+         (c64Vic.irq ? 0x40u : 0u) | (c64Vic.lpArmed ? 0x80u : 0u);
+}
+
 /* The CIAs' model (C64 §3.3): 0 = the old 6526 (breadbins), 1 = the new 6526A (C64C) */
 void c64SetCiaModel(uint32_t newModel) {
   c64Cia1.newModel = (uint8_t)(newModel != 0);

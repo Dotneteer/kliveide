@@ -76,6 +76,7 @@ import type { SourceLevelDebugInfo } from "@abstractions/CompilerInfo";
 import type { SourceStepKind } from "@emu/machines/SourceStepDecision";
 import type { EpDaveDebugState, EpNickDebugState } from "@emu/machines/enterprise/EpDebugState";
 import type { SamAsicDebugState, SamSaaDebugState } from "@emu/machines/samcoupe/SamDebugState";
+import type { C64VicDebugState } from "@emu/machines/commodore/c64/C64DebugState";
 import {
   CpuState,
   CpuStateChunk,
@@ -1136,6 +1137,21 @@ class EmuMessageProcessor {
       throw new Error("The SAM Coupé SAA 1099 is not available");
     }
     return machine.getSamSaaState();
+  }
+
+  /**
+   * Gets the C64's VIC-II state.
+   */
+  getC64VicState() {
+    const controller = this.machineService.getMachineController();
+    if (!controller) {
+      noController();
+    }
+    const machine = controller.machine as Partial<{ getC64VicState(): C64VicDebugState }>;
+    if (typeof machine.getC64VicState !== "function") {
+      throw new Error("The C64's VIC-II is not available");
+    }
+    return machine.getC64VicState();
   }
 
   /**

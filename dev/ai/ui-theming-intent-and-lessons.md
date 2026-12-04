@@ -676,9 +676,11 @@ light keys have narrow, darker sides (a 4-unit cap inset): at the project author
 strip, a wide case rim and wide pale key sides all read as wasted, whitish border. The keyboard panel's
 size is the scarce resource; drop decoration that adds rows or rims.
 
-**Chip panels share one swatch style.** The Enterprise's NICK panel and the SAM Coupé's ASIC panel (its
-16 CLUT entries) both use `.swatch` from `EpChipPanels.module.scss`: the machine colour inline, the frame
-`--border-strong`. A new chip panel reuses it rather than adding a third swatch rule.
+**Chip panels share one swatch style.** The Enterprise's NICK panel, the SAM Coupé's ASIC panel (its
+16 CLUT entries) and the C64's VIC-II panel use `.swatch`, `.swatches` and `.swatchLabel` from
+`EpChipPanels.module.scss`: the machine colour inline, the frame `--border-strong`. So do the EN/LAT
+interrupt columns (`.intName`, `.intFlag`). A new chip panel imports these rather than copying them; its own
+stylesheet holds only what is new (the VIC-II's sprite list).
 
 **Anything drawn *on top of* user colour takes its contrast from that colour, never from a token.**
 A swatch is arbitrary machine colour, not a themed surface, so there is no tone-dependent value that
@@ -1382,6 +1384,28 @@ the box-drawing or legacy-computing ranges: a wrong look-alike reads as fact, an
 not have it. A control code is a `$NN` cell in a listing when codes are shown, and nothing otherwise.
 A partition whose size is not 8K or 16K (the C64's 4K character ROM, 1K colour RAM) is still one chip,
 with its real size in the strip's caption; it is never padded to a slot.
+
+## A Chip Panel Reads Without Side Effects; A Unit That Is Off Recedes
+
+A chip panel shows registers **as a read returns them, without the read's side effect**: the VIC-II's
+collision registers ($D01E/$D01F) clear when the CPU reads them, so the panel reads through the core's
+peek (`c64GetVicRegister`), never through the bus. Refreshing a panel must not change what the program
+will see. A register that reads differently from what was written (RASTER, the IRQ latch, unused bits
+reading 1) is shown as read, and its decoded fields are derived from that.
+
+A list of identical units (the VIC-II's eight sprites) shows **every unit, one row each, always**; a unit
+that is switched off (MxE clear) keeps its row and its values in `--data-secondary`, normal weight,
+rather than being hidden: its position, pointer and colour are still state a program set up, and a list
+whose length changes with the program's switches is harder to scan. On/off facets that would each need a
+column go into one fixed-width **flag-letter** column (`EDSXYMB`, `-` for off), explained once in the
+column header's tooltip, as the NICK panel's LPT flags are.
+
+A two-up row (two label/value pairs) is wider than a narrow sidebar, so its **right-hand value is cut first**:
+only a value of two or three cells (a flag, a 0-7 counter, a byte) goes on the right; a frame count, a 9- or
+10-bit counter, an address or a name takes a row of its own (`fullWidth`). A list inside a panel must fit the
+sidebar on its own: a swatch column takes no heading (the swatch is its own label; its meaning is the
+swatch's tooltip), and a value that does not fit stays in the row's tooltip (the VIC-II's MC). Measure it in
+the running app (`c64-ide-check.cjs` 4d measures the sprite list's right edge against the panel).
 
 ## A Palette Shows Only The Colours The Thing Being Drawn Can Use
 

@@ -26,6 +26,7 @@ import type { SourceActivationInfo, SourceStopInfo } from "@abstractions/SourceD
 import type { SourceStepKind } from "@emu/machines/SourceStepDecision";
 import type { EpDaveDebugState, EpNickDebugState } from "@emu/machines/enterprise/EpDebugState";
 import type { SamAsicDebugState, SamSaaDebugState } from "@emu/machines/samcoupe/SamDebugState";
+import type { C64VicDebugState } from "@emu/machines/commodore/c64/C64DebugState";
 import type { ExecutionHistoryInfo, ExecutionHistoryPage } from "@common/history/historyTypes";
 import type {
   ProfileEdges,
@@ -508,6 +509,13 @@ class EmuApiImpl {
    * Gets the SAM Coupé's SAA 1099 state (its registers, decoded per channel).
    */
   async getSamSaaState(): Promise<SamSaaDebugState> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * Gets the C64's VIC-II state (the beam, the display logic, the mode and pointers, the sprites, the IRQ).
+   */
+  async getC64VicState(): Promise<C64VicDebugState> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
