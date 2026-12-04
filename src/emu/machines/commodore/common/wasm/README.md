@@ -142,3 +142,15 @@ Klive's own code from the research pack's description of the long board's read c
   klive-ops.ts` against x64sc's written image).
 - **Cost:** the disk adds about 0.22 ms a PAL frame (the benchmark's gate case 5.9x with sound, 6.3x without the disk
   process; READY 8.8x without sound).
+
+## The drive's mechanical sounds (`drive-sound.c`; IDE_INTEGRATION.md step 7k, D-7.14)
+
+Klive's own synthesis, no recordings, off unless the host sets a level (`driveSoundSetLevel`; the C64's
+`c64SetDriveSound`, Machine › Disks › Drive Sounds, `MC_C64_DRIVE_SOUND`). One host sample at a time, from the drive's
+pins only: the motor (VIA 2 PB2) is low-passed noise and a ~100 Hz hum, swinging with the disk's 5 Hz turn, running up
+over ~0.3 s and down over ~0.5 s; every change of the stepper's energised phase (PB0-PB1) is a short 2.2 kHz tick, or
+a lower, longer knock when it does not move the head (the stop at track 1). Levels: the whir about 0.025 RMS, a
+tick or knock peaking near 0.2, against a SID voice's 0.3-0.5. The core has no libm: coefficients come from a series
+`exp` once per rate, and the waves are two parabolas. The state is sound output, on the volatile list; the sounds
+follow the drive while off, so turning them on plays no stale step.
+

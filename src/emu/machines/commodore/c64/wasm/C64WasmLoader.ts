@@ -67,6 +67,8 @@ export const c64WasmRequiredExports = [
   "c64GetSidField",
   "c64GetViaField",
   "c64GetDriveField",
+  "c64SetDriveSound",
+  "c64GetDriveSound",
   "c64Init",
   "c64Reset",
   "c64ExecuteFrame",

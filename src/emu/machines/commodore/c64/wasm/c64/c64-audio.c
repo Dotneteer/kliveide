@@ -16,6 +16,7 @@
 #include "../../../../common/wasm/audio-channels.c"
 #include "../../../common/wasm/sid-analog.c"
 #include "../../../common/wasm/sid-decimator.c"
+#include "../../../common/wasm/drive-sound.c"
 
 #define C64_AUDIO_SAMPLE_CAPACITY 2048u
 /* A voice spans about 1 at full scale and volume: three of them, without their DC, about 1.5 x this */
@@ -53,6 +54,16 @@ static float c64AudioHeld, c64AudioHeardHeld;
 /* The analog path's output and the heard mix's, band-limited */
 static SidDecimator c64SidDecimator;
 static SidDecimator c64SidDecimatorHeard;
+/* Drive 8's motor and stepper sounds (`drive-sound.c`, step 7k): off unless the host sets a level */
+static DriveSound c64DriveSound;
+
+/* Drive 8's sound for one host sample (0 while it is off the bus or the sounds are off) */
+static inline float c64DriveSoundSample(void) {
+  const uint8_t on = c64Drive8Attached;
+  const uint8_t pins = on ? via6522PinsB(&c64Drive8.via2) : 0;
+  return driveSoundSample(&c64DriveSound, c64AudioSampleRate, (uint8_t)(on && c64Drive8.head.motor), (uint8_t)(pins & 3u),
+                          c64Drive8.head.halfTrack);
+}
 
 /* A host sample, `late` cycles (0..1) before the end of the current cycle */
 static void C64_NOINLINE c64AudioEmitSample(float late) {
@@ -65,6 +76,10 @@ static void C64_NOINLINE c64AudioEmitSample(float late) {
   c64AudioAccumulatedCycles = 0;
   double out = sidDecimatorOutput(&c64SidDecimator, late) * C64_SID_GAIN;
   double heard = kliveAudioGainsUnity ? out : sidDecimatorOutput(&c64SidDecimatorHeard, late) * C64_SID_GAIN;
+  /* --- Drive 8's mechanics, beside the SID in both mixes */
+  const double drive = c64DriveSoundSample();
+  out += drive;
+  heard += drive;
   if (out > 1.0) out = 1.0;
   if (out < -1.0) out = -1.0;
   heard = kliveAudioGainsUnity ? out : kliveAudioClamp(heard);
@@ -143,6 +158,7 @@ static void c64AudioReset(void) {
   sidAnalogReset(&c64SidAnalogHeard);
   sidDecimatorReset(&c64SidDecimator);
   sidDecimatorReset(&c64SidDecimatorHeard);
+  driveSoundReset(&c64DriveSound); /* the level is a host setting: a reset keeps it */
 }
 
 /* The host's sample rate and the DC filter's coefficient (`exp(-2 * pi * 1.4 / rate)`); 0 stops the samples */
@@ -153,6 +169,10 @@ void c64SetAudioSampleRate(uint32_t rate, double dcAlpha) {
   c64AudioNextSample = (double)c64AudioCycleInFrame + c64AudioSampleLength;
   sidDecimatorConfigure(c64CpuHz, rate);
 }
+
+/* Drive 8's motor and head sounds, a host setting in thousandths of the default loudness: 0 turns them off */
+void c64SetDriveSound(uint32_t milli) { driveSoundSetLevel(&c64DriveSound, milli); }
+uint32_t c64GetDriveSound(void) { return (uint32_t)(c64DriveSound.level * 1000.0f + 0.5f); }
 
 /* What the host plays: the audio mixer's heard mix (the core's own samples while every gain is unity) */
 uint32_t c64AudioSamplesPtr(void) { return (uint32_t)(uintptr_t)c64AudioHeardSamples; }

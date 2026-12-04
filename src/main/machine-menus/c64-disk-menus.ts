@@ -9,6 +9,8 @@ import type { MachineMenuItem, MachineMenuRenderer } from "@common/machines/info
 import { blankDisk } from "@emu/machines/commodore/D64File";
 import { gcrToG64 } from "@emu/machines/commodore/G64File";
 import { MEDIA_DISK_A } from "@common/structs/project-const";
+import { MC_C64_DRIVE_SOUND } from "@common/machines/constants";
+import { getModelConfig } from "@common/machines/machine-registry";
 import { t } from "@common/i18n/i18n";
 import { getEmuApi } from "@messaging/MainToEmuMessenger";
 import { mainStore } from "@main/main-store";
@@ -16,7 +18,7 @@ import { saveKliveProject } from "@main/projects";
 import { logEmuEvent } from "@main/registeredMachines";
 import { appSettings } from "@main/settings-utils";
 import { settleCbmDisk } from "@main/cbm-disk-save";
-import { incMenuVersionAction, setMediaAction } from "@state/actions";
+import { incMenuVersionAction, setMachineConfigAction, setMediaAction } from "@state/actions";
 
 /*
  * The C64's drive 8 (`dev/plans/commodore/DRIVE_1541.md` step 6f): insert a D64 or G64, a blank disk, load and run
@@ -95,6 +97,17 @@ export const c64DiskMenuRenderer: MachineMenuRenderer = (windowInfo) => {
       await logEmuEvent(`Write protection turned ${writeProtected ? "on" : "off"} for drive 8`);
     }
   });
+  // --- The drive's motor and head sounds (step 7k): off by default, live, saved with the configuration
+  const sound = mainStore.getState()?.emulatorState?.config?.[MC_C64_DRIVE_SOUND] === true;
+  items.push({
+    id: "c64_drive_sounds",
+    type: "checkbox",
+    checked: sound,
+    label: t("menu.c64.driveSounds"),
+    click: async () => {
+      await setDriveSound(!sound);
+    }
+  });
   return items;
 };
 
@@ -169,4 +182,19 @@ export async function ejectC64Disk(window: BrowserWindow): Promise<void> {
   await getEmuApi().setDiskFile(0);
   await saveKliveProject();
   await logEmuEvent("Disk ejected from drive 8");
+}
+
+/** Turns drive 8's motor and head sounds on or off: the machine's configuration, applied live */
+async function setDriveSound(on: boolean): Promise<void> {
+  const emulatorState = mainStore.getState()?.emulatorState;
+  if (!emulatorState?.machineId) return;
+  const config = { ...(emulatorState.config ?? getModelConfig(emulatorState.machineId, emulatorState.modelId) ?? {}) };
+  if (on) config[MC_C64_DRIVE_SOUND] = true;
+  else delete config[MC_C64_DRIVE_SOUND];
+  mainStore.dispatch(setMachineConfigAction(config));
+  await getEmuApi().issueMachineCommand("custom", `driveSound:${on ? "on" : "off"}`);
+  mainStore.dispatch(incMenuVersionAction());
+  await saveKliveProject();
+  // --- The log stays English (D9)
+  await logEmuEvent(`Drive sounds turned ${on ? "on" : "off"}`);
 }

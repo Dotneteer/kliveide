@@ -3347,6 +3347,7 @@ export type MessageKey =
   | "menu.c64.device.mouse"
   | "menu.c64.device.none"
   | "menu.c64.device.paddles"
+  | "menu.c64.driveSounds"
   | "menu.c64.insertBlankDisk"
   | "menu.c64.loadAndRunDisk"
   | "menu.c64.palBlend"

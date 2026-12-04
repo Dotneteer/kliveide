@@ -969,6 +969,11 @@
     "context": "Item of the Commodore 64's Machine › Disks menu: types LOAD\"*\",8,1 and then RUN at the C64's READY prompt, so the first program on the disk in drive 8 loads and starts. Keep 8 (the drive's device number).",
     "maxChars": 44
   },
+  "menu.c64.driveSounds": "Drive Sounds",
+  "@menu.c64.driveSounds": {
+    "context": "Checkbox item of the Commodore 64's Machine › Disks menu: plays the disk drive's mechanical sounds (the spindle motor's whir, the head's steps and knocks) beside the computer's sound. Off by default.",
+    "maxChars": 44
+  },
   "menu.c64.sidFilter": "SID Filter",
   "@menu.c64.sidFilter": {
     "context": "Submenu in the Commodore 64's Machine menu: how the sound chip's (SID's) filter is emulated, and its bias. Changes apply at once.",

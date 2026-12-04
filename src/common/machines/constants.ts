@@ -142,6 +142,8 @@ export const MC_C64_SID_FILTER = "c64SidFilter";
  * midpoint up, so the same cutoff setting sounds darker, as real 6581s differ from chip to chip. Applied live.
  */
 export const MC_C64_SID_FILTER_BIAS = "c64SidFilterBias";
+/** C64 only: drive 8's motor and head sounds (`drive-sound.c`): true to hear them (absent: off). Applied live */
+export const MC_C64_DRIVE_SOUND = "c64DriveSound";
 /** SAM Coupé only: the model the core runs (`samMachineInfo.ts`): "512" or "256" */
 export const MC_SAM_MODEL = "samModel";
 /** SAM Coupé only: the internal disk drives fitted, 0, 1 (absent: the default) or 2 */

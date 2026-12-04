@@ -42,6 +42,7 @@ const sharedSources = [
   resolve(root, "src/emu/machines/commodore/common/wasm/iec.c"),
   resolve(root, "src/emu/machines/commodore/common/wasm/drive1541.c"),
   resolve(root, "src/emu/machines/commodore/common/wasm/gcr-disk.c"),
+  resolve(root, "src/emu/machines/commodore/common/wasm/drive-sound.c"),
   resolve(root, "src/emu/m6502/wasm/m6502.h"),
   resolve(root, "src/emu/m6502/wasm/m6502.c"),
   resolve(root, "src/emu/m6502/wasm/m6502-ops.gen.c"),
@@ -121,6 +122,8 @@ const C64_VOLATILE_SYMBOLS = [
   "c64SidAnalogHeard",
   "c64SidDecimator",
   "c64SidDecimatorHeard",
+  // --- Drive 8's motor and head sounds (`drive-sound.c`, step 7k)
+  "c64DriveSound",
   // --- The decimator's FIR, made for the host rate (`sid-decimator.c`)
   "sidFirTable",
   "sidFirSlope",
@@ -205,6 +208,8 @@ const EXPORTS = [
   "c64GetSidField",
   "c64GetViaField",
   "c64GetDriveField",
+  "c64SetDriveSound",
+  "c64GetDriveSound",
   "c64GetCpuHz",
   "c64SetLightPen",
   "c64SetCiaModel",

@@ -27,6 +27,7 @@ import {
   MC_C64_PORT1_DEVICE,
   MC_C64_PORT2_DEVICE,
   MC_C64_SID_FILTER,
+  MC_C64_DRIVE_SOUND,
   MC_C64_SID_FILTER_BIAS,
   MC_C64_SWAP_PORTS
 } from "@common/machines/constants";
@@ -296,6 +297,7 @@ export class C64WasmV2Machine
     this.insertDisk(this.getMachineProperty(MEDIA_DISK_A), false);
     this.applyPortDevices();
     this.applySidFilter();
+    this.applyDriveSound();
     this.syncAudioSampleRate();
     this.preparePalette();
     this.baseClockFrequency = C64_PAL_CLOCK;
@@ -994,6 +996,14 @@ export class C64WasmV2Machine
     this.core?.c64SetSidFilterBias(bias);
   }
 
+  /** Drive 8's motor and head sounds (`MC_C64_DRIVE_SOUND`, step 7k): a host setting, off by default, applied live */
+  private driveSound?: boolean;
+
+  private applyDriveSound(): void {
+    const on = this.driveSound ?? this.config?.[MC_C64_DRIVE_SOUND] === true;
+    this.core?.c64SetDriveSound(on ? 1000 : 0);
+  }
+
   /** The host's audio rate (`AUDIO_SAMPLE_RATE`) and the DC filter's coefficient for it */
   private syncAudioSampleRate(): void {
     const rate = this.getMachineProperty(AUDIO_SAMPLE_RATE);
@@ -1154,6 +1164,12 @@ export class C64WasmV2Machine
   override async executeCustomCommand(command: string): Promise<any> {
     if (command === "loadAndRunDisk") {
       this.typeWhenWaiting(['LOAD"*",8,1\r', "RUN\r"]);
+      return;
+    }
+    const sound = /^driveSound:(on|off)$/.exec(command);
+    if (sound) {
+      this.driveSound = sound[1] === "on";
+      this.applyDriveSound();
       return;
     }
     const filter = /^sidFilter:(accurate|linear)$/.exec(command);

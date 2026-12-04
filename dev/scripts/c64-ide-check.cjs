@@ -20,7 +20,8 @@
  * pointers and the eight sprites, and follows the running machine (step 7i). The CIA panel shows CIA 1's timers and
  * the time of day and switches to CIA 2; the SID panel shows the chip and its voices (step 7j). The media strip's
  * drive 8 card lights its LED and shows the track during a LOAD, and the 1541 Drive panel shows the disk, the
- * head and both VIAs (step 7k). Exits 1 on failure.
+ * head and both VIAs; the Machine menu's Drive Sounds item is off by default and turns on (step 7k). Exits 1 on
+ * failure.
  *
  *   npx electron-vite build --config build/electron.vite.config.ts   # out/ must be current
  *   node dev/scripts/c64-ide-check.cjs [<a.d64>]                         # any D64 with a directory
@@ -454,6 +455,15 @@ const line = (n) => PROGRAM[n - 1];
     const via1Text = await driveText();
     check(/ORB/.test(via1Text) && /Handshake/i.test(via1Text), "the drive panel's selector switches to VIA 1");
     await cmd("em-start", 1500);
+    // --- 5c. The drive's motor and head sounds (step 7k part 2): off by default, a Machine menu checkbox
+    const soundsChecked = () =>
+      app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById("c64_drive_sounds")?.checked);
+    check((await soundsChecked()) === false, "the Drive Sounds item is in the Machine menu, off by default");
+    await menu(klive, "c64_drive_sounds");
+    await sleep(1500);
+    check((await soundsChecked()) === true, "Drive Sounds turns on from the Machine menu");
+    await menu(klive, "c64_drive_sounds");
+    await sleep(1000);
 
     // --- 6. Completion (step 7h): "CHRO" offers CHROUT with its address; the editor is read-only while the machine runs
     await cmd("em-stop", 2000);
