@@ -33,7 +33,8 @@ export const MEDIA_INFO_MACHINE_IDS: string[] = [
   MI_SCORPION,
   MI_HT1080Z,
   MI_TVC,
-  MI_SAM_COUPE
+  MI_SAM_COUPE,
+  MI_C64
 ];
 
 /**
@@ -53,7 +54,7 @@ export const BEAM_POSITION_MACHINE_IDS: string[] = [
   MI_HT1080Z,
   MI_TVC,
   MI_ENTERPRISE,
-  MI_SAM_COUPE
+  MI_SAM_COUPE,
 ];
 
 /**

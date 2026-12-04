@@ -588,6 +588,77 @@ uint32_t c64GetSidField(uint32_t v, uint32_t field) {
   }
 }
 
+/* The drive panel (IDE_INTEGRATION.md step 7k): a field of drive 8's VIA `n` (0 = VIA1 on the serial bus, 1 = VIA2
+   on the disk) or of the drive, read without side effects (a VIA read through the bus clears flags). The field
+   numbers are C64_VIA_F_* and C64_DRIVE_F_* in `C64DebugState.ts`; keep the lists in step. */
+uint32_t c64GetViaField(uint32_t n, uint32_t field) {
+  const Via6522 *v = n ? &c64Drive8.via2 : &c64Drive8.via1;
+  switch (field) {
+    case 0: return v->ora;
+    case 1: return v->orb;
+    case 2: return v->ddra;
+    case 3: return v->ddrb;
+    case 4: return via6522PinsA(v);
+    case 5: return via6522PinsB(v);
+    case 6: return v->t1Counter;
+    case 7: return v->t1Latch;
+    case 8: return v->t2Counter;
+    case 9: return v->t2LatchLow;
+    case 10: return v->acr;
+    case 11: return v->pcr;
+    case 12: return via6522IfrRead(v);
+    case 13: return v->ier;
+    case 14: return v->sr;
+    case 15: return v->srCount;
+    case 16: return v->irq;
+    case 17: return v->ca1In;
+    case 18: return via6522Ca2(v);
+    case 19: return v->cb1In;
+    case 20: return via6522Cb2(v);
+    case 21: return v->t1Armed;
+    case 22: return v->t2Armed;
+    default: return 0;
+  }
+}
+
+/* A field of drive 8's head, disk and mechanics. The read logic runs lazily (`gcr-disk.c`): what it latched (the
+   byte, BYTE READY, SYNC) is current to the drive's last cycle, while the angle and the bit cell are brought to that
+   cycle here, in closed form, without moving the head's own state. */
+uint32_t c64GetDriveField(uint32_t field) {
+  const Drive1541 *d = &c64Drive8;
+  const GcrHead *h = &d->head;
+  const uint64_t now = d->cycles * 16u;
+  const uint32_t ahead = (h->motor && now > h->time) ? (uint32_t)(now - h->time) : 0;
+  switch (field) {
+    case 0: return c64Drive8Attached;
+    case 1: return h->halfTrack;
+    case 2: return h->motor;
+    case 3: return (uint32_t)((via6522PinsB(&d->via2) >> 3) & 1u);   /* the LED: PB3 */
+    case 4: return h->ds;
+    case 5: return h->sync;
+    case 6: return h->byte;
+    case 7: return h->byteReady;
+    case 8: return h->writeMode;
+    case 9: return h->length;
+    case 10: return (uint32_t)((h->rot + (uint64_t)ahead) % GCR_REV);
+    case 11:
+      if (!h->length) return 0;
+      return (uint32_t)((h->cell + ((uint64_t)h->acc + (uint64_t)ahead * h->length) / GCR_REV) % h->length);
+    case 12: return d->disk ? d->disk->inserted : 0;
+    case 13: return d->disk ? d->disk->writeProtected : 0;
+    case 14: {
+      uint32_t dirty = 0;
+      if (d->disk) for (uint32_t i = 0; i < GCR_HALF_TRACKS; i++) dirty += d->disk->dirty[i] ? 1u : 0;
+      return dirty;
+    }
+    case 15: return d->sensePhase;
+    case 16: return via6522Ca2(&d->via2);   /* SOE: BYTE READY reaches the CPU's SO pin */
+    case 17: return d->device;
+    case 18: return (uint32_t)(via6522PinsB(&d->via2) & 3u);   /* the stepper's energised phase */
+    default: return 0;
+  }
+}
+
 /* The CIAs' model (C64 §3.3): 0 = the old 6526 (breadbins), 1 = the new 6526A (C64C) */
 void c64SetCiaModel(uint32_t newModel) {
   c64Cia1.newModel = (uint8_t)(newModel != 0);

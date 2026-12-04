@@ -203,6 +203,8 @@ const EXPORTS = [
   "c64GetVicFlags",
   "c64GetCiaField",
   "c64GetSidField",
+  "c64GetViaField",
+  "c64GetDriveField",
   "c64GetCpuHz",
   "c64SetLightPen",
   "c64SetCiaModel",

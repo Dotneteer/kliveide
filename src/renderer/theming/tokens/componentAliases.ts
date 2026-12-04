@@ -254,6 +254,9 @@ export const componentAliases: Record<string, string> = {
   "--bgcolor-display": "var(--device-bezel)",
   "--color-display": "var(--text-primary)",
   "--color-display-hilite": "var(--accent-solid)",
+  /* A drive's activity LED on the media strip (a device surface, so tone-invariant): the 1541's red, or a dark lens */
+  "--color-display-led-on": "var(--device-led-on)",
+  "--color-display-led-off": "var(--device-led-off)",
 
   // --- Keyboard (device surfaces: identical in both tones, §8.2.1) ------------------------------
   "--bgcolor-keyboard": "var(--device-body)",

@@ -48,6 +48,30 @@
     margin-left: var(--space-1);
   }
 
+  // --- A Commodore drive's activity LED: an unlit LED is a dark ring, a lit one glows (the 1541's is red)
+  & .led {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    margin-left: var(--space-1);
+    border-radius: 50%;
+    background-color: var(--color-display-led-off);
+  }
+
+  & .ledOn {
+    background-color: var(--color-display-led-on);
+    box-shadow: 0 0 4px var(--color-display-led-on);
+  }
+
+  // --- The track under the head: a figure, so monospace, and it never wraps or shrinks
+  & .track {
+    flex-shrink: 0;
+    margin-left: var(--space-1);
+    font-family: var(--monospace-font);
+    white-space: nowrap;
+  }
+
   & .fileName {
     flex: 1 1 auto;
     min-width: 0;

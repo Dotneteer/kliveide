@@ -33,7 +33,7 @@ const ARGS = {
   base: "$91", portA: "$C000", portB: "$00DF", group: "WR0", prescaler: 55, bytes: 17, moved: 811, clocks: 223,
   ended: "yes", moving: "no", byte: 5, row: 2, summary: "s", from: "$C000", to: "$00DF", rate: 15695,
   writer: "NextReg $41", cycles: 63, n: 0, y: 50, pointer: "$0D", data: "$0340", mc: 0, mcbase: 0, colour: 7,
-  hz: "440.0", pw: "$800", percent: "50.0", level: "FF", state: "attack"
+  hz: "440.0", pw: "$800", percent: "50.0", level: "FF", state: "attack", degrees: "123.4", cell: 12345
 };
 
 const KEYS = Object.keys(panelsSide).filter((key) => !key.startsWith("@")) as MessageKey[];

@@ -4,12 +4,13 @@ import { useSelector } from "@renderer/core/RendererProvider";
 import { useMainApi } from "@renderer/core/MainApi";
 import { reportMessagingError } from "@renderer/reportError";
 import { useT } from "@common/i18n/useT";
-import { MC_DISK_SUPPORT, MC_SAM_DRIVES, MC_TVC_HBF, MI_SAM_COUPE, MI_TIMEX } from "@common/machines/constants";
+import { MC_DISK_SUPPORT, MC_SAM_DRIVES, MC_TVC_HBF, MI_C64, MI_SAM_COUPE, MI_TIMEX } from "@common/machines/constants";
+import { decodeCbmDriveStatus } from "@common/commodore/driveStatus";
 import { MEDIA_DOCK, MEDIA_MICRODRIVES, MEDIA_TAPE } from "@common/structs/project-const";
 import { hasInterface1 } from "@common/machines/interface1";
 import { getTimexModel } from "@emu/machines/timex/timexModels";
 import styles from "./SpectrumMediaToolArea.module.scss";
-import { describeSpectrumMedia, SpectrumMediaCard } from "./spectrumMedia";
+import { describeC64Media, describeSpectrumMedia, SpectrumMediaCard } from "./spectrumMedia";
 
 /**
  * The ZX Spectrum 48K/128K/+2E/+3E media strip under the emulator screen: which tape file and,
@@ -40,7 +41,12 @@ export const SpectrumMediaToolArea = () => {
     hasInterface1(s.emulatorState?.machineId, s.emulatorState?.modelId, s.emulatorState?.config)
   );
   const motors = useSelector((s) => s.emulatorState?.microdriveMotors ?? 0);
-  const cards = describeSpectrumMedia(media, diskDrives as number, dock, interface1 ? { motors } : undefined);
+  // --- The C64's drive 8: its motor, LED and head (step 7k)
+  const isC64 = useSelector((s) => s.emulatorState?.machineId === MI_C64);
+  const driveStatus = useSelector((s) => s.emulatorState?.driveStatus ?? 0);
+  const cards = isC64
+    ? describeC64Media(media, decodeCbmDriveStatus(driveStatus))
+    : describeSpectrumMedia(media, diskDrives as number, dock, interface1 ? { motors } : undefined);
   return (
     <div className={styles.mediaTools}>
       {cards.map((card) => (
@@ -57,7 +63,11 @@ const MediaCard = ({ card }: { card: SpectrumMediaCard }) => {
   const microdrive = (MEDIA_MICRODRIVES as readonly string[]).includes(card.mediaId);
   const kind =
     card.mediaId === MEDIA_TAPE ? "tape" : card.mediaId === MEDIA_DOCK || microdrive ? "cartridge" : "disk";
-  const iconTitle = card.motorOn ? t("emu.media.microdrive.running", { drive: card.driveLetter ?? "" }) : card.title;
+  const iconTitle = card.motorOn
+    ? microdrive
+      ? t("emu.media.microdrive.running", { drive: card.driveLetter ?? "" })
+      : t("emu.media.cbmDrive.running", { card: card.title })
+    : card.title;
 
   const insert = async () => {
     try {
@@ -93,6 +103,15 @@ const MediaCard = ({ card }: { card: SpectrumMediaCard }) => {
         />
         {/* --- The drive letter (or Microdrive number), on the drive cards only */}
         {card.driveLetter && <span className={styles.driveLetter}>{card.driveLetter}</span>}
+        {/* --- A Commodore drive's activity LED */}
+        {card.led !== undefined && (
+          <span
+            className={classnames(styles.led, { [styles.ledOn]: card.led })}
+            title={card.led ? t("emu.media.cbmDrive.ledOn") : t("emu.media.cbmDrive.ledOff")}
+            role="img"
+            aria-label={card.led ? t("emu.media.cbmDrive.ledOn") : t("emu.media.cbmDrive.ledOff")}
+          />
+        )}
       </span>
       {/*
        * Truncated at the *start*: the end of a name (and its extension) is the part that tells
@@ -105,6 +124,11 @@ const MediaCard = ({ card }: { card: SpectrumMediaCard }) => {
       >
         <bdi>{card.fileName ?? card.emptyText}</bdi>
       </span>
+      {card.track !== undefined && (
+        <span className={styles.track} title={t("emu.media.cbmDrive.track")}>
+          {t("emu.media.cbmDrive.trackValue", { track: card.track })}
+        </span>
+      )}
       {card.writeProtected && (
         <span className={styles.badge} title={t("emu.media.writeProtected")}>
           <Icon iconName="lock" width={12} height={12} fill="--color-display-hilite" />

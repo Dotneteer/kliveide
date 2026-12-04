@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  describeC64Media,
   describeSpectrumMedia,
   mediaFileName
 } from "@renderer/appEmu/machines/spectrumMedia";
+import { decodeCbmDriveStatus, encodeCbmDriveStatus } from "@common/commodore/driveStatus";
 import { machineEmuToolRegistry } from "@renderer/appEmu/tool-registry";
 import {
   MEDIA_INFO_MACHINE_IDS,
@@ -10,7 +12,7 @@ import {
   MI_SPECTRUM_3E,
   MI_SPECTRUM_48,
   MI_TIMEX,
-  MI_HT1080Z, MI_TVC, MI_SAM_COUPE,
+  MI_HT1080Z, MI_TVC, MI_SAM_COUPE, MI_C64,
   MI_SCORPION,
   MI_Z88
 } from "@common/machines/constants";
@@ -86,8 +88,8 @@ describe("Spectrum media strip", () => {
     expect(describeSpectrumMedia({}, 1).map((c) => c.title)).toEqual(["Tape", "Drive A"]);
   });
 
-  it("registers a switchable strip for the Spectrum models, the HT-1080Z, the TVC and the SAM Coupé, and keeps the Z88 strip fixed", () => {
-    expect(MEDIA_INFO_MACHINE_IDS).toEqual([MI_SPECTRUM_48, MI_SPECTRUM_128, MI_SPECTRUM_3E, MI_TIMEX, MI_SCORPION, MI_HT1080Z, MI_TVC, MI_SAM_COUPE]);
+  it("registers a switchable strip for the Spectrum models, the HT-1080Z, the TVC, the SAM Coupé and the C64, and keeps the Z88 strip fixed", () => {
+    expect(MEDIA_INFO_MACHINE_IDS).toEqual([MI_SPECTRUM_48, MI_SPECTRUM_128, MI_SPECTRUM_3E, MI_TIMEX, MI_SCORPION, MI_HT1080Z, MI_TVC, MI_SAM_COUPE, MI_C64]);
     for (const id of MEDIA_INFO_MACHINE_IDS) {
       const entry = machineEmuToolRegistry.find((t) => t.machineId === id);
       expect(entry?.visibilitySetting).toBe(SETTING_EMU_SHOW_MEDIA_INFO);
@@ -97,5 +99,36 @@ describe("Spectrum media strip", () => {
     expect(KliveGlobalSettings[SETTING_EMU_SHOW_MEDIA_INFO]?.type).toBe("boolean");
     // --- On unless the user turns it off
     expect(KliveGlobalSettings[SETTING_EMU_SHOW_MEDIA_INFO]?.defaultValue).toBe(true);
+  });
+
+  it("packs a Commodore drive's status into one number and back", () => {
+    const status = { attached: true, motor: true, led: false, halfTrack: 35 };
+    expect(encodeCbmDriveStatus(status)).toBe(0x2305);
+    expect(decodeCbmDriveStatus(encodeCbmDriveStatus(status))).toEqual(status);
+    expect(decodeCbmDriveStatus(0)).toEqual({ attached: false, motor: false, led: false, halfTrack: 0 });
+  });
+
+  it("shows the C64's drive 8 with its motor, LED and track, and no tape before step 7m", () => {
+    const busy = describeC64Media(
+      { diskA: { diskFile: "/d/game.d64", writeProtected: true } },
+      { attached: true, motor: true, led: true, halfTrack: 35 }
+    );
+    expect(busy).toEqual([
+      {
+        mediaId: "diskA",
+        title: "Drive 8",
+        driveLetter: "8",
+        fileName: "game.d64",
+        fullPath: "/d/game.d64",
+        emptyText: "(no disk)",
+        writeProtected: true,
+        motorOn: true,
+        led: true,
+        track: "18.5"
+      }
+    ]);
+    // --- Off the bus: no track, the LED dark, and the card says so when empty
+    const off = describeC64Media({}, { attached: false, motor: true, led: true, halfTrack: 34 });
+    expect(off[0]).toMatchObject({ fileName: undefined, emptyText: "Drive off", motorOn: false, led: false, track: undefined });
   });
 });

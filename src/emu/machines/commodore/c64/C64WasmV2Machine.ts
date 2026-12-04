@@ -1,3 +1,4 @@
+import { encodeCbmDriveStatus } from "@common/commodore/driveStatus";
 import { t } from "@common/i18n/i18n";
 import type { KeyMapping } from "@abstractions/KeyMapping";
 import type { CodeToInject } from "@abstractions/CodeToInject";
@@ -63,9 +64,13 @@ import { c64BlendedPalette, c64Palette } from "./c64Palette";
 import {
   readC64CiaDebugState,
   readC64SidDebugState,
+  readC64DriveDebugState,
+  C64_DRIVE_F,
+  readC64ViaDebugState,
   readC64VicDebugState,
   type C64CiaDebugState,
   type C64SidDebugState,
+  type C64DrivePanelState,
   type C64VicDebugState
 } from "./C64DebugState";
 import {
@@ -1358,6 +1363,24 @@ export class C64WasmV2Machine
   /** The SID's state for the IDE's SID panel (step 7j), read without side effects */
   getC64SidState(): C64SidDebugState {
     return readC64SidDebugState(this.requireRuntime().exports as unknown as Parameters<typeof readC64SidDebugState>[0]);
+  }
+
+  /** Drive 8's activity for the media strip (step 7k), packed by `encodeCbmDriveStatus`; 0 before the core runs */
+  get driveStatus(): number {
+    const w = this.runtime?.exports as unknown as Record<string, (...args: number[]) => number> | undefined;
+    if (!w) return 0;
+    return encodeCbmDriveStatus({
+      attached: w.c64GetDriveField(C64_DRIVE_F.attached) !== 0,
+      motor: w.c64GetDriveField(C64_DRIVE_F.motor) !== 0,
+      led: w.c64GetDriveField(C64_DRIVE_F.led) !== 0,
+      halfTrack: w.c64GetDriveField(C64_DRIVE_F.halfTrack)
+    });
+  }
+
+  /** Drive 8's state and VIA `viaIndex`'s (0 = VIA1, 1 = VIA2) for the IDE's drive panel (step 7k), without side effects */
+  getC64DriveState(viaIndex: number): C64DrivePanelState {
+    const exports = this.requireRuntime().exports as unknown as Parameters<typeof readC64DriveDebugState>[0];
+    return { drive: readC64DriveDebugState(exports), via: readC64ViaDebugState(exports, viaIndex) };
   }
 
   getDisassemblySections(_options: Record<string, any>): IMemorySection[] {

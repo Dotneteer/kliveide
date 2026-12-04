@@ -177,6 +177,12 @@ export const setMicrodriveMotorsAction: ActionCreator = (numValue: number) => ({
   payload: { numValue }
 });
 
+/** A Commodore drive's activity for the media strip, packed by `encodeCbmDriveStatus` (`common/commodore/driveStatus.ts`) */
+export const setDriveStatusAction: ActionCreator = (numValue: number) => ({
+  type: "SET_DRIVE_STATUS",
+  payload: { numValue }
+});
+
 export const setAudioSampleRateAction: ActionCreator = (numValue: number) => ({
   type: "SET_AUDIO_SAMPLE_RATE",
   payload: { numValue }

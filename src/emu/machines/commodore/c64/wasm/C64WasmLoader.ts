@@ -65,6 +65,8 @@ export const c64WasmRequiredExports = [
   "c64GetVicFlags",
   "c64GetCiaField",
   "c64GetSidField",
+  "c64GetViaField",
+  "c64GetDriveField",
   "c64Init",
   "c64Reset",
   "c64ExecuteFrame",

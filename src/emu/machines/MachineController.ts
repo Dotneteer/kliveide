@@ -49,6 +49,7 @@ import { MachineControllerState } from "@abstractions/MachineControllerState";
 import { MessengerBase } from "@messaging/MessengerBase";
 import {
   setMicrodriveMotorsAction,
+  setDriveStatusAction,
   setDebuggingAction,
   setRzxStateAction,
   incBreakpointHitsVersionAction,
@@ -2201,6 +2202,7 @@ export class MachineController implements IMachineController {
         if (frameCompleted) {
           // --- A fast Microdrive runs unthrottled while a motor runs (MICRODRIVE_PLAN §3 M6)
           const fastMicrodrive = this.trackMicrodriveMotors();
+          this.trackDriveStatus();
           // --- Calculate the time to wait before the next machine frame starts
           if (this.machine.frames % this.machine.uiFrameFrequency === 0) {
             // --- Send recording data (and any other pre-delay work) before sleeping
@@ -2358,6 +2360,21 @@ export class MachineController implements IMachineController {
         ...diskChanges,
         clockMultiplier: this.machine.clockMultiplier
       });
+    }
+  }
+
+  /** A Commodore drive's activity last reported to the store */
+  private _driveStatus = 0;
+
+  /**
+   * Reports a Commodore drive's activity (motor, LED, head) to the store when it changes: the media strip shows it
+   * (`dev/plans/commodore/IDE_INTEGRATION.md` step 7k). Machines without such a drive report 0.
+   */
+  private trackDriveStatus(): void {
+    const status = (this.machine as { driveStatus?: number }).driveStatus ?? 0;
+    if (status !== this._driveStatus) {
+      this._driveStatus = status;
+      this.store?.dispatch(setDriveStatusAction(status), "emu");
     }
   }
 

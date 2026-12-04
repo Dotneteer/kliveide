@@ -1410,6 +1410,17 @@ sidebar on its own: a swatch column takes no heading (the swatch is its own labe
 swatch's tooltip), and a value that does not fit stays in the row's tooltip (the VIC-II's MC). Measure it in
 the running app (`c64-ide-check.cjs` 4d measures the sprite list's right edge against the panel).
 
+## A Lamp On A Device Surface Is A Device Colour, Lit Or Dark
+
+The media strip under the emulator screen is a device surface (`--bgcolor-display`), so a lamp on it - a
+disk drive's activity LED, on the C64's drive 8 card - takes **device** colours, which do not change with the
+tone: `--color-display-led-on` / `-off` alias `--device-led-on` / `-off` (L1 `DEVICE.ledOn`, the drive's own red,
+and `DEVICE.ledOff`, a dark lens just lighter than the bezel). `--status-error` was the first choice and is
+wrong here: it is a different red in each tone, and it means "something failed", which a busy drive is not.
+A lamp is **always drawn**, dark when off, so the card does not change width as it blinks; its state is in its
+tooltip and accessible name ("Activity LED: lit"). A figure beside it that changes while the machine runs
+(the track, `T18.5`) is monospace and never shrinks, for the same reason.
+
 ## A Palette Shows Only The Colours The Thing Being Drawn Can Use
 
 A 4-bit sprite can use one row of the palette (its offset's 16 entries), so the sprite editor's palette

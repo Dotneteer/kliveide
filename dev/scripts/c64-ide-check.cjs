@@ -18,7 +18,9 @@
  * through PETSCII), `dis` names KERNAL calls (`jsr CHROUT`), the BASIC Listing view lists a typed program, and
  * the 6502 editor completes KERNAL names (step 7h). The VIC-II panel shows the text screen's mode, bank and
  * pointers and the eight sprites, and follows the running machine (step 7i). The CIA panel shows CIA 1's timers and
- * the time of day and switches to CIA 2; the SID panel shows the chip and its voices (step 7j). Exits 1 on failure.
+ * the time of day and switches to CIA 2; the SID panel shows the chip and its voices (step 7j). The media strip's
+ * drive 8 card lights its LED and shows the track during a LOAD, and the 1541 Drive panel shows the disk, the
+ * head and both VIAs (step 7k). Exits 1 on failure.
  *
  *   npx electron-vite build --config build/electron.vite.config.ts   # out/ must be current
  *   node dev/scripts/c64-ide-check.cjs [<a.d64>]                         # any D64 with a directory
@@ -407,6 +409,51 @@ const line = (n) => PROGRAM[n - 1];
     await shotEmu("state-loaded-directory");
     check(!/Paused/i.test(await emuText()), "the loaded state runs on");
     check(Buffer.compare(diskBytes, fs.readFileSync(disk)) === 0, "the disk's file is not changed by the save or the load");
+
+    // --- 5b. Drive 8 on the media strip and in the drive panel (step 7k): during a LOAD the card's LED lights and
+    // --- shows the track; paused there, the panel shows the disk's file, the motor, the head and VIA 1 / VIA 2
+    const emuPage = app.windows().find((w) => w.url().includes("?emu"));
+    const stripCards = () =>
+      emuPage.evaluate(() =>
+        [...document.querySelectorAll('[class*="_mediaCard_"]')].map((card) => ({
+          text: card.innerText.replace(/\s+/g, " "),
+          led: !!card.querySelector('[class*="_ledOn_"]')
+        }))
+      );
+    const idle = await stripCards();
+    check(
+      idle.length === 1 && idle[0].text.includes("disk.d64") && /T\d+(\.5)?/.test(idle[0].text),
+      `the media strip shows drive 8's card with the disk and the track (${JSON.stringify(idle.map((c) => c.text))})`
+    );
+    await typeC64('LOAD"$",8\n');
+    let lit;
+    for (let i = 0; i < 40 && !lit; i++) {
+      lit = (await stripCards())[0]?.led;
+      if (!lit) await sleep(150);
+    }
+    check(!!lit, "drive 8's LED lights on the media strip during LOAD\"$\",8");
+    await cmd("em-pause", 1200);
+    const busy = (await stripCards())[0]?.text ?? "";
+    check(/T18\b/.test(busy), `the strip shows the directory's track, 18 (${busy})`);
+    await shotEmu("drive-strip-busy");
+    await activity(klive, "Debug");
+    await sections(ide, ["1541 Drive"]);
+    const drivePanel = sectionLocator(ide, "1541 Drive");
+    const driveText = async () => (await drivePanel.innerText()).replace(/\s+/g, " ");
+    const driveBusy = await driveText();
+    check(
+      /IMG disk\.d64/.test(driveBusy) && /TRK 18\b/.test(driveBusy) && /DS 2\b/.test(driveBusy),
+      "the drive panel shows the disk's file, track 18 and its density"
+    );
+    check(/PB\b/.test(driveBusy) && /Timer 1/i.test(driveBusy), "the drive panel shows VIA 2's ports and timers");
+    await drivePanel.screenshot({ path: path.join(SHOTS, `${String(++shotNo).padStart(2, "0")}-drive-panel.png`) });
+    await drivePanel.locator('[role="group"] button', { hasText: "VIA 1" }).first().click();
+    await sleep(800);
+    await drivePanel.locator('[role="group"]').first().scrollIntoViewIfNeeded();
+    await drivePanel.screenshot({ path: path.join(SHOTS, `${String(++shotNo).padStart(2, "0")}-drive-via1.png`) });
+    const via1Text = await driveText();
+    check(/ORB/.test(via1Text) && /Handshake/i.test(via1Text), "the drive panel's selector switches to VIA 1");
+    await cmd("em-start", 1500);
 
     // --- 6. Completion (step 7h): "CHRO" offers CHROUT with its address; the editor is read-only while the machine runs
     await cmd("em-stop", 2000);

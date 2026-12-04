@@ -1749,7 +1749,7 @@ class MainMessageProcessor {
    * @param mediaId MEDIA_TAPE, MEDIA_DISK_A or MEDIA_DISK_B
    */
   async ejectMediaFile(mediaId: string): Promise<void> {
-    await ejectMachineMedia(mediaId);
+    await ejectMachineMedia(mediaId, this.window);
   }
 
   /**

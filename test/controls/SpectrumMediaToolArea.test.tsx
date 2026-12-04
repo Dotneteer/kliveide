@@ -6,8 +6,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import React from "react";
 import { renderWithProviders, screen, createMockStore, act, fireEvent } from "../react-test-utils";
 import { SpectrumMediaToolArea } from "@renderer/appEmu/machines/SpectrumMediaToolArea";
-import { setMachineConfigAction, setMediaAction } from "@state/actions";
-import { MC_DISK_SUPPORT } from "@common/machines/constants";
+import { setDriveStatusAction, setMachineConfigAction, setMachineTypeAction, setMediaAction } from "@state/actions";
+import { encodeCbmDriveStatus } from "@common/commodore/driveStatus";
+import { MC_DISK_SUPPORT, MI_C64 } from "@common/machines/constants";
 
 const main = {
   selectMediaFile: vi.fn().mockResolvedValue(undefined),
@@ -60,4 +61,30 @@ describe("SpectrumMediaToolArea", () => {
     expect(main.selectMediaFile).toHaveBeenCalledWith("diskB");
     expect(main.selectMediaFile).toHaveBeenCalledWith("diskA");
   });
+
+  it("shows the C64's drive 8 with its LED and track, and routes its buttons as disk A", async () => {
+    const store = createMockStore();
+    store.dispatch(setMachineTypeAction(MI_C64));
+    store.dispatch(setMediaAction("diskA", { diskFile: "/disks/game.d64" }));
+    store.dispatch(setDriveStatusAction(encodeCbmDriveStatus({ attached: true, motor: true, led: true, halfTrack: 34 })));
+    renderWithProviders(<SpectrumMediaToolArea />, { store });
+
+    expect(screen.queryByText("(no tape)")).toBeNull();
+    expect(screen.getByText("game.d64")).toBeTruthy();
+    expect(screen.getByText("T18")).toBeTruthy();
+    expect(screen.getByLabelText("Activity LED: lit")).toBeTruthy();
+    expect(screen.getByTitle("Drive 8: the motor is running")).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText("Eject disk (Drive 8)"));
+    });
+    expect(main.ejectMediaFile).toHaveBeenCalledWith("diskA");
+
+    act(() => {
+      store.dispatch(setDriveStatusAction(encodeCbmDriveStatus({ attached: true, motor: false, led: false, halfTrack: 35 })));
+    });
+    expect(screen.getByText("T18.5")).toBeTruthy();
+    expect(screen.getByLabelText("Activity LED: off")).toBeTruthy();
+  });
 });
+

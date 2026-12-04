@@ -1151,6 +1151,46 @@
       "drive": "The drive number, 1 or 2 (never translated)"
     }
   },
+  "emu.media.cbmDrive.title": "Drive {device}",
+  "@emu.media.cbmDrive.title": {
+    "context": "C64 media strip under the emulator screen (a card per Commodore disk drive): the name of a disk drive card, shown as the tooltip and accessible name of its disk icon.",
+    "maxChars": 14,
+    "placeholders": {
+      "device": "The drive's device number on the serial bus, e.g. 8 (never translated)"
+    }
+  },
+  "emu.media.cbmDrive.off": "Drive off",
+  "@emu.media.cbmDrive.off": {
+    "context": "C64 media strip under the emulator screen (a card per Commodore disk drive): shown on the card instead of a file name while the drive is switched off in the Machine menu.",
+    "maxChars": 20
+  },
+  "emu.media.cbmDrive.running": "{card}: the motor is running",
+  "@emu.media.cbmDrive.running": {
+    "context": "C64 media strip under the emulator screen (a card per Commodore disk drive): tooltip of the card's disk icon while the drive's motor runs.",
+    "placeholders": {
+      "card": "The card's name, e.g. 'Drive 8'"
+    }
+  },
+  "emu.media.cbmDrive.ledOn": "Activity LED: lit",
+  "@emu.media.cbmDrive.ledOn": {
+    "context": "C64 media strip under the emulator screen (a card per Commodore disk drive): tooltip and accessible name of the card's LED while it is lit (the drive is busy, or blinks on an error)."
+  },
+  "emu.media.cbmDrive.ledOff": "Activity LED: off",
+  "@emu.media.cbmDrive.ledOff": {
+    "context": "C64 media strip under the emulator screen (a card per Commodore disk drive): tooltip and accessible name of the card's LED while it is dark."
+  },
+  "emu.media.cbmDrive.track": "The track under the drive's head",
+  "@emu.media.cbmDrive.track": {
+    "context": "C64 media strip under the emulator screen (a card per Commodore disk drive): tooltip of the card's track figure."
+  },
+  "emu.media.cbmDrive.trackValue": "T{track}",
+  "@emu.media.cbmDrive.trackValue": {
+    "context": "C64 media strip under the emulator screen (a card per Commodore disk drive): the track under the drive's head, e.g. 'T18' or 'T18.5'; keep it very short.",
+    "maxChars": 6,
+    "placeholders": {
+      "track": "The track, e.g. '18' or '18.5' (half-tracks)"
+    }
+  },
   "emu.piI2s.notNext": "The machine is not a ZX Spectrum Next",
   "@emu.piI2s.notNext": {
     "context": "Error of the ZX Spectrum Next's Raspberry Pi audio input (the 'pi-audio' IDE command), shown after 'Cannot play it on the Pi audio input: '. The selected machine has no such input."

@@ -392,7 +392,13 @@ export const DEVICE = {
   keySamCtlEdge: "#5f5b51",
   legendSamInk: "#1d1d1b",
   samCase: "#dcd9cf",
-  samWell: "#3b3a36"
+  samWell: "#3b3a36",
+  /*
+   * A disk drive's activity LED on the media strip (the C64's 1541, IDE_INTEGRATION.md step 7k): a lit LED in the
+   * drive's own red, an unlit one a dark lens just lighter than the bezel it sits on
+   */
+  ledOn: "#ff3b30",
+  ledOff: "#3a3c40"
 } as const;
 
 /**

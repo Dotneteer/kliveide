@@ -97,6 +97,13 @@
       "step": "The history step, e.g. '−12' (a minus sign and a count of steps back)"
     }
   },
+  "panels.side.historyPresent.c64Drive": "The drive panel shows the present, not history step {step}",
+  "@panels.side.historyPresent.c64Drive": {
+    "context": "Warning band at the top of the C64's drive panel (disk drive 8, a Commodore 1541), shown while the debugger's history cursor is in the past.",
+    "placeholders": {
+      "step": "The history step, e.g. '−12' (a minus sign and a count of steps back)"
+    }
+  },
   "panels.side.historyPresent.listedBytes": "The listed bytes show the present, not history step {step}",
   "@panels.side.historyPresent.listedBytes": {
     "context": "Warning band at the top of the Disassembly view while the debugger's history cursor is in the past: the disassembled bytes are the current memory.",
@@ -6854,5 +6861,383 @@
   "panels.side.c64Sid.env3": "ENV3 ($D41C): voice 3's envelope level",
   "@panels.side.c64Sid.env3": {
     "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the ENV3 row. ENV3 is the register's name; keep it."
+  },
+  "panels.side.c64Drive.title": "1541 Drive",
+  "@panels.side.c64Drive.title": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): the panel's title.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.notAvailable": "Drive state not available",
+  "@panels.side.c64Drive.notAvailable": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): shown instead of the values while no C64 machine runs."
+  },
+  "panels.side.c64Drive.detached": "Drive 8 is not on the serial bus",
+  "@panels.side.c64Drive.detached": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): shown instead of the values while drive 8 is switched off in the Machine menu."
+  },
+  "panels.side.c64Drive.device": "The device number (8 + the jumpers on the board)",
+  "@panels.side.c64Drive.device": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the DEV row."
+  },
+  "panels.side.c64Drive.disk": "Disk",
+  "@panels.side.c64Drive.disk": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): section heading: the disk in the drive.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.noDisk": "none",
+  "@panels.side.c64Drive.noDisk": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the IMG row while no disk is in the drive.",
+    "maxChars": 12
+  },
+  "panels.side.c64Drive.image": "The disk image in the drive",
+  "@panels.side.c64Drive.image": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the IMG row while no disk is in the drive (with a disk, the tooltip is its path)."
+  },
+  "panels.side.c64Drive.inserted": "A disk is in the drive",
+  "@panels.side.c64Drive.inserted": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the IN flag."
+  },
+  "panels.side.c64Drive.writeProtected": "The disk is write-protected (the notch is covered)",
+  "@panels.side.c64Drive.writeProtected": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the WP flag."
+  },
+  "panels.side.c64Drive.dirty": "Half-tracks the drive has written since the image came in; they are saved when the motor stops",
+  "@panels.side.c64Drive.dirty": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the WRIT row."
+  },
+  "panels.side.c64Drive.dirtyValue": "{count, plural, =0 {none} one {# half-track} other {# half-tracks}}",
+  "@panels.side.c64Drive.dirtyValue": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the WRIT row: how many half-tracks were written.",
+    "placeholders": {
+      "count": "The number of half-tracks written"
+    }
+  },
+  "panels.side.c64Drive.sense": "The disk-change sequence on the write-protect sensor",
+  "@panels.side.c64Drive.sense": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the SENS row."
+  },
+  "panels.side.c64Drive.sense.none": "idle",
+  "@panels.side.c64Drive.sense.none": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SENS row: no disk is going in or out.",
+    "maxChars": 20
+  },
+  "panels.side.c64Drive.sense.detach": "disk going out",
+  "@panels.side.c64Drive.sense.detach": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SENS row: the old disk is sliding out and covers the sensor.",
+    "maxChars": 20
+  },
+  "panels.side.c64Drive.sense.between": "no disk",
+  "@panels.side.c64Drive.sense.between": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SENS row: between two disks, the sensor is open.",
+    "maxChars": 20
+  },
+  "panels.side.c64Drive.sense.attach": "disk going in",
+  "@panels.side.c64Drive.sense.attach": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SENS row: the new disk is sliding in and covers the sensor.",
+    "maxChars": 20
+  },
+  "panels.side.c64Drive.head": "Head",
+  "@panels.side.c64Drive.head": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): section heading: the head, the motor and the LED.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.motor": "The spindle motor runs (VIA 2 PB2)",
+  "@panels.side.c64Drive.motor": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the MOTR flag."
+  },
+  "panels.side.c64Drive.led": "The activity LED is lit (VIA 2 PB3)",
+  "@panels.side.c64Drive.led": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the LED flag."
+  },
+  "panels.side.c64Drive.track": "The track under the head (1-based; .5 between two tracks)",
+  "@panels.side.c64Drive.track": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the TRK value."
+  },
+  "panels.side.c64Drive.halfTrack": "The head's position in half-tracks (0 is track 1)",
+  "@panels.side.c64Drive.halfTrack": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the HT value."
+  },
+  "panels.side.c64Drive.phase": "The stepper motor's energised phase (VIA 2 PB0-PB1)",
+  "@panels.side.c64Drive.phase": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the PHS value."
+  },
+  "panels.side.c64Drive.density": "The density (VIA 2 PB5-PB6): 3 for tracks 1-17, 2 for 18-24, 1 for 25-30, 0 for 31 and above",
+  "@panels.side.c64Drive.density": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the DS value."
+  },
+  "panels.side.c64Drive.angle": "How far the disk has turned since the index, in degrees",
+  "@panels.side.c64Drive.angle": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the ANGL row."
+  },
+  "panels.side.c64Drive.angleValue": "{degrees}°",
+  "@panels.side.c64Drive.angleValue": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the ANGL row: an angle in degrees.",
+    "placeholders": {
+      "degrees": "The angle with one decimal, e.g. '123.4'"
+    }
+  },
+  "panels.side.c64Drive.cell": "The bit cell under the head, of the half-track's bits",
+  "@panels.side.c64Drive.cell": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the BIT row."
+  },
+  "panels.side.c64Drive.cellValue": "{cell} / {bits}",
+  "@panels.side.c64Drive.cellValue": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the BIT row: the bit under the head and the half-track's length in bits.",
+    "placeholders": {
+      "cell": "The bit's index, e.g. '12345'",
+      "bits": "The half-track's length in bits, e.g. '61536'"
+    }
+  },
+  "panels.side.c64Drive.noFlux": "no flux",
+  "@panels.side.c64Drive.noFlux": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the BIT row when nothing is recorded under the head.",
+    "maxChars": 20
+  },
+  "panels.side.c64Drive.readLogic": "Read logic",
+  "@panels.side.c64Drive.readLogic": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): section heading: the read electronics (SYNC, the byte, BYTE READY).",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.sync": "SYNC: ten or more 1 bits found (VIA 2 PB7 reads 0)",
+  "@panels.side.c64Drive.sync": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the SYNC flag."
+  },
+  "panels.side.c64Drive.byteReady": "BYTE READY: a whole byte is latched (VIA 2 CA1 low)",
+  "@panels.side.c64Drive.byteReady": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the BRDY flag."
+  },
+  "panels.side.c64Drive.byte": "The byte the read logic latched last (VIA 2 port A)",
+  "@panels.side.c64Drive.byte": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the BYTE value."
+  },
+  "panels.side.c64Drive.soe": "SOE: BYTE READY sets the 6502's overflow flag (VIA 2 CA2)",
+  "@panels.side.c64Drive.soe": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the SOE flag."
+  },
+  "panels.side.c64Drive.writeMode": "Write mode: the head writes (VIA 2 CB2 low)",
+  "@panels.side.c64Drive.writeMode": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the WRT flag."
+  },
+  "panels.side.c64Drive.selectorLabel": "VIA",
+  "@panels.side.c64Drive.selectorLabel": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): accessible name of the VIA 1 / VIA 2 selector.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.via1": "VIA 1 ($1800): the serial bus and the device number",
+  "@panels.side.c64Drive.via1": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the VIA 1 choice."
+  },
+  "panels.side.c64Drive.via2": "VIA 2 ($1C00): the head, the motor, the LED and the read logic",
+  "@panels.side.c64Drive.via2": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the VIA 2 choice."
+  },
+  "panels.side.c64Drive.ports": "Ports",
+  "@panels.side.c64Drive.ports": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): section heading: the VIA's two ports.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.ora": "Output register A, as written",
+  "@panels.side.c64Drive.ora": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the ORA row."
+  },
+  "panels.side.c64Drive.ddra": "Data direction A (1 = output)",
+  "@panels.side.c64Drive.ddra": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the DDRA row."
+  },
+  "panels.side.c64Drive.portA": "Port A's pins, as a read sees them",
+  "@panels.side.c64Drive.portA": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the PA row."
+  },
+  "panels.side.c64Drive.orb": "Output register B, as written",
+  "@panels.side.c64Drive.orb": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the ORB row."
+  },
+  "panels.side.c64Drive.ddrb": "Data direction B (1 = output)",
+  "@panels.side.c64Drive.ddrb": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the DDRB row."
+  },
+  "panels.side.c64Drive.portB": "Port B's pins, as a read sees them",
+  "@panels.side.c64Drive.portB": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the PB row."
+  },
+  "panels.side.c64Drive.timer1": "Timer 1",
+  "@panels.side.c64Drive.timer1": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): section heading.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.timer2": "Timer 2",
+  "@panels.side.c64Drive.timer2": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): section heading.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.t1Counter": "Timer 1's counter",
+  "@panels.side.c64Drive.t1Counter": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of timer 1's CNT row."
+  },
+  "panels.side.c64Drive.t1Latch": "Timer 1's latch, reloaded into the counter",
+  "@panels.side.c64Drive.t1Latch": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of timer 1's LAT row."
+  },
+  "panels.side.c64Drive.t1Mode": "What timer 1 does after an underflow (ACR bits 6-7)",
+  "@panels.side.c64Drive.t1Mode": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the MODE row."
+  },
+  "panels.side.c64Drive.t1Mode.oneShot": "one-shot",
+  "@panels.side.c64Drive.t1Mode.oneShot": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the MODE row.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.t1Mode.continuous": "continuous",
+  "@panels.side.c64Drive.t1Mode.continuous": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the MODE row.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.t1Mode.oneShotPb7": "one-shot, PB7 pulse",
+  "@panels.side.c64Drive.t1Mode.oneShotPb7": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the MODE row: one-shot with a pulse on PB7.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.t1Mode.squareWave": "continuous, PB7 square wave",
+  "@panels.side.c64Drive.t1Mode.squareWave": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the MODE row: continuous with a square wave on PB7.",
+    "maxChars": 28
+  },
+  "panels.side.c64Drive.t2Counter": "Timer 2's counter",
+  "@panels.side.c64Drive.t2Counter": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of timer 2's CNT row."
+  },
+  "panels.side.c64Drive.t2LatchLow": "Timer 2's latch, low byte (the high byte is written straight to the counter)",
+  "@panels.side.c64Drive.t2LatchLow": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the LATL value."
+  },
+  "panels.side.c64Drive.t2Pulses": "Timer 2 counts pulses on PB6 rather than cycles (ACR bit 5)",
+  "@panels.side.c64Drive.t2Pulses": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the PULS flag."
+  },
+  "panels.side.c64Drive.control": "Control",
+  "@panels.side.c64Drive.control": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): section heading: the auxiliary and peripheral control registers and the shift register.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.acr": "Auxiliary control register",
+  "@panels.side.c64Drive.acr": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the ACR row."
+  },
+  "panels.side.c64Drive.pcr": "Peripheral control register: how CA1, CA2, CB1 and CB2 work",
+  "@panels.side.c64Drive.pcr": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the PCR row."
+  },
+  "panels.side.c64Drive.paLatching": "Port A latches its pins on a CA1 edge (ACR bit 0)",
+  "@panels.side.c64Drive.paLatching": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the PALT flag."
+  },
+  "panels.side.c64Drive.pbLatching": "Port B latches its pins on a CB1 edge (ACR bit 1)",
+  "@panels.side.c64Drive.pbLatching": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the PBLT flag."
+  },
+  "panels.side.c64Drive.sr": "The shift register",
+  "@panels.side.c64Drive.sr": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the SR value."
+  },
+  "panels.side.c64Drive.srMode": "The shift register's mode (ACR bits 2-4)",
+  "@panels.side.c64Drive.srMode": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the SRM row."
+  },
+  "panels.side.c64Drive.srMode.off": "off",
+  "@panels.side.c64Drive.srMode.off": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SRM row.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.srMode.inT2": "in, timer 2 rate",
+  "@panels.side.c64Drive.srMode.inT2": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SRM row: shifts in at timer 2's rate.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.srMode.inPhi2": "in, φ2 rate",
+  "@panels.side.c64Drive.srMode.inPhi2": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SRM row: shifts in at the clock's rate.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.srMode.inCb1": "in, CB1 clock",
+  "@panels.side.c64Drive.srMode.inCb1": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SRM row: shifts in on an external clock on CB1.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.srMode.outFreeT2": "out, free-running",
+  "@panels.side.c64Drive.srMode.outFreeT2": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SRM row: shifts out continuously at timer 2's rate.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.srMode.outT2": "out, timer 2 rate",
+  "@panels.side.c64Drive.srMode.outT2": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SRM row.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.srMode.outPhi2": "out, φ2 rate",
+  "@panels.side.c64Drive.srMode.outPhi2": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SRM row.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.srMode.outCb1": "out, CB1 clock",
+  "@panels.side.c64Drive.srMode.outCb1": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SRM row.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.interrupts": "Interrupts",
+  "@panels.side.c64Drive.interrupts": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): section heading.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.ierEnabled": "Enabled in IER",
+  "@panels.side.c64Drive.ierEnabled": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the EN column of the interrupt rows."
+  },
+  "panels.side.c64Drive.ifrFlag": "Set in IFR (reading or writing the source's register clears it; the panel does not)",
+  "@panels.side.c64Drive.ifrFlag": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the FLG column of the interrupt rows."
+  },
+  "panels.side.c64Drive.ifrCa2": "CA2: an active edge on CA2",
+  "@panels.side.c64Drive.ifrCa2": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the CA2 interrupt row."
+  },
+  "panels.side.c64Drive.ifrCa1": "CA1: an active edge on CA1",
+  "@panels.side.c64Drive.ifrCa1": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the CA1 interrupt row."
+  },
+  "panels.side.c64Drive.ifrSr": "SR: the shift register has shifted 8 bits",
+  "@panels.side.c64Drive.ifrSr": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the SR interrupt row."
+  },
+  "panels.side.c64Drive.ifrCb2": "CB2: an active edge on CB2",
+  "@panels.side.c64Drive.ifrCb2": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the CB2 interrupt row."
+  },
+  "panels.side.c64Drive.ifrCb1": "CB1: an active edge on CB1",
+  "@panels.side.c64Drive.ifrCb1": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the CB1 interrupt row."
+  },
+  "panels.side.c64Drive.ifrT2": "T2: timer 2 has run out",
+  "@panels.side.c64Drive.ifrT2": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the T2 interrupt row."
+  },
+  "panels.side.c64Drive.ifrT1": "T1: timer 1 has run out",
+  "@panels.side.c64Drive.ifrT1": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the T1 interrupt row."
+  },
+  "panels.side.c64Drive.irq": "The VIA's /IRQ output is active (to the drive's 6502)",
+  "@panels.side.c64Drive.irq": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the IRQ flag."
+  },
+  "panels.side.c64Drive.handshake": "Handshake lines",
+  "@panels.side.c64Drive.handshake": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): section heading: the CA1, CA2, CB1 and CB2 lines.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.line": "{line} is high",
+  "@panels.side.c64Drive.line": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of a handshake line's flag.",
+    "placeholders": {
+      "line": "The line's name: CA1, CA2, CB1 or CB2"
+    }
   }
 }

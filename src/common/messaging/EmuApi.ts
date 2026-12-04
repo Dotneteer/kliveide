@@ -26,7 +26,12 @@ import type { SourceActivationInfo, SourceStopInfo } from "@abstractions/SourceD
 import type { SourceStepKind } from "@emu/machines/SourceStepDecision";
 import type { EpDaveDebugState, EpNickDebugState } from "@emu/machines/enterprise/EpDebugState";
 import type { SamAsicDebugState, SamSaaDebugState } from "@emu/machines/samcoupe/SamDebugState";
-import type { C64CiaDebugState, C64SidDebugState, C64VicDebugState } from "@emu/machines/commodore/c64/C64DebugState";
+import type {
+  C64CiaDebugState,
+  C64DrivePanelState,
+  C64SidDebugState,
+  C64VicDebugState
+} from "@emu/machines/commodore/c64/C64DebugState";
 import type { ExecutionHistoryInfo, ExecutionHistoryPage } from "@common/history/historyTypes";
 import type {
   ProfileEdges,
@@ -530,6 +535,13 @@ class EmuApiImpl {
    * Gets the C64's SID state: the three voices, the filter and the volume.
    */
   async getC64SidState(): Promise<C64SidDebugState> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * Gets the C64's drive 8: the head, the disk, the mechanics, and VIA `viaIndex` (0 = VIA1, 1 = VIA2).
+   */
+  async getC64DriveState(_viaIndex: number): Promise<C64DrivePanelState> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 

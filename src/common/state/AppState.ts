@@ -267,6 +267,8 @@ export type EmulatorState = {
   clockMultiplier?: number;
   /** The Interface 1's running Microdrive motors: bit n is drive n + 1 */
   microdriveMotors?: number;
+  /** A Commodore drive's activity (motor, LED, head), packed by `encodeCbmDriveStatus` */
+  driveStatus?: number;
   audioSampleRate?: number;
   breakpointsVersion: number;
   /** Bumped when breakpoint hit counters moved; see `incBreakpointHitsVersionAction`. */

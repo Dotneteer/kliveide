@@ -1,6 +1,8 @@
 import { MEDIA_DISK_A, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_MICRODRIVES, MEDIA_TAPE } from "@common/structs/project-const";
 import type { MediaState } from "@common/state/AppState";
 import { t } from "@common/i18n/i18n";
+import type { CbmDriveStatus } from "@common/commodore/driveStatus";
+import { c64TrackText } from "@emu/machines/commodore/c64/C64DebugState";
 
 /**
  * One card of the ZX Spectrum media strip under the emulator screen.
@@ -10,8 +12,8 @@ export type SpectrumMediaCard = {
   mediaId: string;
   /** The card's title, e.g. "Tape" or "Drive A" (translated) */
   title: string;
-  /** Disks: the drive letter; Microdrives: the drive number - hardware, never translated */
-  driveLetter?: "A" | "B" | "1" | "2";
+  /** Disks: the drive letter (a Commodore drive's device number); Microdrives: the drive number - hardware, never translated */
+  driveLetter?: "A" | "B" | "1" | "2" | "8";
   /** The file name shown on the card; undefined when nothing is inserted */
   fileName?: string;
   /** The full path, for the tooltip; undefined when nothing is inserted */
@@ -20,8 +22,12 @@ export type SpectrumMediaCard = {
   emptyText: string;
   /** Disks and Microdrives: whether the medium is write-protected */
   writeProtected?: boolean;
-  /** Microdrives only: the drive's motor is running */
+  /** Microdrives and Commodore drives: the drive's motor is running */
   motorOn?: boolean;
+  /** Commodore drives: the activity LED, shown only when the card has one (undefined: no LED) */
+  led?: boolean;
+  /** Commodore drives: the track under the head ("18", "18.5"), shown while the drive is on the bus */
+  track?: string;
 };
 
 /**
@@ -109,4 +115,31 @@ export function describeSpectrumMedia(
     });
   }
   return cards;
+}
+
+/**
+ * Describes the C64's media strip (step 7k of `dev/plans/commodore/IDE_INTEGRATION.md`): drive 8, a 1541, with its
+ * motor, its activity LED and the track under the head. The disk is the media store's disk A (`c64-disk-menus.ts`).
+ * The tape's card comes with the C64's tape (step 7m).
+ */
+export function describeC64Media(media: MediaState | undefined, drive: CbmDriveStatus): SpectrumMediaCard[] {
+  const state = media?.[MEDIA_DISK_A];
+  const diskPath =
+    state && typeof state === "object" && typeof state.diskFile === "string" && state.diskFile
+      ? (state.diskFile as string)
+      : undefined;
+  return [
+    {
+      mediaId: MEDIA_DISK_A,
+      title: t("emu.media.cbmDrive.title", { device: 8 }),
+      driveLetter: "8",
+      fileName: diskPath ? mediaFileName(diskPath) : undefined,
+      fullPath: diskPath,
+      emptyText: drive.attached ? t("emu.media.drive.empty") : t("emu.media.cbmDrive.off"),
+      writeProtected: diskPath ? !!state.writeProtected : undefined,
+      motorOn: drive.attached && drive.motor,
+      led: drive.attached && drive.led,
+      track: drive.attached ? c64TrackText(drive.halfTrack) : undefined
+    }
+  ];
 }

@@ -110,6 +110,7 @@ import { SamAsicPanel } from "./appIde/SideBarPanels/SamAsicPanel";
 import { C64VicPanel } from "./appIde/SideBarPanels/C64VicPanel";
 import { C64CiaPanel } from "./appIde/SideBarPanels/C64CiaPanel";
 import { C64SidPanel } from "./appIde/SideBarPanels/C64SidPanel";
+import { C64DrivePanel } from "./appIde/SideBarPanels/C64DrivePanel";
 import { SamSaaPanel } from "./appIde/SideBarPanels/SamSaaPanel";
 import {
   CommandPanel,
@@ -385,6 +386,14 @@ export const sideBarPanelRegistry: SideBarPanelInfo[] = [
     initialSize: 500,
     restrictTo: [MI_C64]
   }, { title: "panels.side.c64Sid.title" }),
+  withTexts({
+    // --- The C64's drive 8: the disk, the head, the read logic, VIA 1 or VIA 2 (IDE_INTEGRATION.md §6)
+    id: "c64DrivePanel",
+    hostActivity: ACTIVITY_DEBUG_ID,
+    renderer: C64DrivePanel,
+    initialSize: 500,
+    restrictTo: [MI_C64]
+  }, { title: "panels.side.c64Drive.title" }),
   {
     id: "blinkPanel",
     title: "BLINK",

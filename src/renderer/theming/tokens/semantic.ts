@@ -284,6 +284,8 @@ export function semanticTokens(tone: Tone, accentId: AccentId): Record<string, s
     "--device-legend-sam-ink": DEVICE.legendSamInk,
     "--device-body-sam": DEVICE.samCase,
     "--device-well-sam": DEVICE.samWell,
+    "--device-led-on": DEVICE.ledOn,
+    "--device-led-off": DEVICE.ledOff,
     /*
      * The accent on a device surface, whatever the app's tone: device surfaces have no light mode
      * (§8.2.1), so a highlight on them cannot follow `--accent-solid`'s tone. Each accent's two tone
