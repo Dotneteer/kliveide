@@ -76,7 +76,7 @@ import type { SourceLevelDebugInfo } from "@abstractions/CompilerInfo";
 import type { SourceStepKind } from "@emu/machines/SourceStepDecision";
 import type { EpDaveDebugState, EpNickDebugState } from "@emu/machines/enterprise/EpDebugState";
 import type { SamAsicDebugState, SamSaaDebugState } from "@emu/machines/samcoupe/SamDebugState";
-import type { C64VicDebugState } from "@emu/machines/commodore/c64/C64DebugState";
+import type { C64CiaDebugState, C64SidDebugState, C64VicDebugState } from "@emu/machines/commodore/c64/C64DebugState";
 import {
   CpuState,
   CpuStateChunk,
@@ -1152,6 +1152,36 @@ class EmuMessageProcessor {
       throw new Error("The C64's VIC-II is not available");
     }
     return machine.getC64VicState();
+  }
+
+  /**
+   * Gets a C64 CIA's state.
+   */
+  getC64CiaState(index: number) {
+    const controller = this.machineService.getMachineController();
+    if (!controller) {
+      noController();
+    }
+    const machine = controller.machine as Partial<{ getC64CiaState(index: number): C64CiaDebugState }>;
+    if (typeof machine.getC64CiaState !== "function") {
+      throw new Error("The C64's CIAs are not available");
+    }
+    return machine.getC64CiaState(index);
+  }
+
+  /**
+   * Gets the C64's SID state.
+   */
+  getC64SidState() {
+    const controller = this.machineService.getMachineController();
+    if (!controller) {
+      noController();
+    }
+    const machine = controller.machine as Partial<{ getC64SidState(): C64SidDebugState }>;
+    if (typeof machine.getC64SidState !== "function") {
+      throw new Error("The C64's SID is not available");
+    }
+    return machine.getC64SidState();
   }
 
   /**

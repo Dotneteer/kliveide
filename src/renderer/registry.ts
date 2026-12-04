@@ -108,6 +108,8 @@ import { EpNickPanel } from "./appIde/SideBarPanels/EpNickPanel";
 import { EpDavePanel } from "./appIde/SideBarPanels/EpDavePanel";
 import { SamAsicPanel } from "./appIde/SideBarPanels/SamAsicPanel";
 import { C64VicPanel } from "./appIde/SideBarPanels/C64VicPanel";
+import { C64CiaPanel } from "./appIde/SideBarPanels/C64CiaPanel";
+import { C64SidPanel } from "./appIde/SideBarPanels/C64SidPanel";
 import { SamSaaPanel } from "./appIde/SideBarPanels/SamSaaPanel";
 import {
   CommandPanel,
@@ -367,6 +369,22 @@ export const sideBarPanelRegistry: SideBarPanelInfo[] = [
     initialSize: 500,
     restrictTo: [MI_C64]
   }, { title: "panels.side.c64Vic.title" }),
+  withTexts({
+    // --- The C64's CIA 1 and CIA 2, one at a time: ports, timers, interrupts, TOD, serial port (IDE_INTEGRATION.md §6)
+    id: "c64CiaPanel",
+    hostActivity: ACTIVITY_DEBUG_ID,
+    renderer: C64CiaPanel,
+    initialSize: 500,
+    restrictTo: [MI_C64]
+  }, { title: "panels.side.c64Cia.title" }),
+  withTexts({
+    // --- The C64's SID: voices, envelopes, filter, volume (IDE_INTEGRATION.md §6)
+    id: "c64SidPanel",
+    hostActivity: ACTIVITY_DEBUG_ID,
+    renderer: C64SidPanel,
+    initialSize: 500,
+    restrictTo: [MI_C64]
+  }, { title: "panels.side.c64Sid.title" }),
   {
     id: "blinkPanel",
     title: "BLINK",

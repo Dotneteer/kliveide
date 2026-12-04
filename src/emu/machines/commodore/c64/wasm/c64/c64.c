@@ -528,6 +528,66 @@ uint32_t c64GetVicFlags(void) {
          (c64Vic.irq ? 0x40u : 0u) | (c64Vic.lpArmed ? 0x80u : 0u);
 }
 
+/* The CIA and SID panels (IDE_INTEGRATION.md step 7j): a field of CIA `n` (0 = CIA 1, 1 = CIA 2) or of the SID,
+   read without side effects (a read of the ICR, the TOD or OSC3/ENV3 through the bus has some). The field numbers
+   are C64_CIA_F_* and C64_SID_F_* in `C64DebugState.ts`; keep the two lists in step. */
+uint32_t c64GetCiaField(uint32_t n, uint32_t field) {
+  const Cia6526 *c = n ? &c64Cia2 : &c64Cia1;
+  switch (field) {
+    case 0: return c->pra;
+    case 1: return c->prb;
+    case 2: return c->ddra;
+    case 3: return c->ddrb;
+    case 4: return cia6526PortA(c);
+    case 5: return cia6526PortB(c);
+    case 6: return c->a.counter;
+    case 7: return c->a.latch;
+    case 8: return c->a.cr;
+    case 9: return c->b.counter;
+    case 10: return c->b.latch;
+    case 11: return c->b.cr;
+    case 12: return c->icr & 0x1Fu;
+    case 13: return c->mask;
+    case 14: return c->irq;
+    case 15: case 16: case 17: case 18: return c->tod[field - 15u];
+    case 19: case 20: case 21: case 22: return c->alarm[field - 19u];
+    case 23: return c->todStopped;
+    case 24: return c->todLatched;
+    case 25: return c->sdr;
+    case 26: return c->bits;
+    case 27: return c->newModel;
+    case 28: return c->a.toggle;
+    case 29: return c->b.toggle;
+    default: return 0;
+  }
+}
+
+/* A field of SID voice `v` (0-2), or of the chip with v = 3 */
+uint32_t c64GetSidField(uint32_t v, uint32_t field) {
+  if (v < 3u) {
+    const SidVoice *x = &c64Sid.voice[v];
+    switch (field) {
+      case 0: return x->freq;
+      case 1: return x->pw;
+      case 2: return x->control;
+      case 3: return x->attackDecay;
+      case 4: return x->sustainRelease;
+      case 5: return x->envelope;
+      case 6: return x->state;
+      case 7: return x->waveformOutput;
+      case 8: return x->accumulator;
+      default: return 0;
+    }
+  }
+  switch (field) {
+    case 0: return c64Sid.model;
+    case 1: return (uint32_t)((c64Sid.fcHi << 3) | (c64Sid.fcLo & 7u));
+    case 2: return c64Sid.resFilt;
+    case 3: return c64Sid.modeVol;
+    default: return 0;
+  }
+}
+
 /* The CIAs' model (C64 §3.3): 0 = the old 6526 (breadbins), 1 = the new 6526A (C64C) */
 void c64SetCiaModel(uint32_t newModel) {
   c64Cia1.newModel = (uint8_t)(newModel != 0);

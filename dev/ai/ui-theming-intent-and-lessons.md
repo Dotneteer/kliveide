@@ -1367,6 +1367,9 @@ one disassembly view, each with a `Segmented` CPU selector (`FrameControls`, lab
 first control; the choices come from `MachineInfo.cpus` through `cpuChoices()`, and a machine with one
 CPU shows no selector at all. A second panel per CPU would double the sidebar for a view most users never
 open. The selector reuses the frame's own segmented control, so it adds no new chrome or colour.
+The same holds for two identical chips: the C64's CIA 1 and CIA 2 are **one** CIA panel with a "CIA 1 /
+CIA 2" `Segmented` selector as its first row (each choice's tooltip says what that chip drives); the rows
+that differ by chip change their label with it (IRQ for CIA 1, NMI for CIA 2) rather than showing both.
 
 Another CPU's view shows **only what is true of that CPU**: its own 64K, PC and breakpoints. The
 computer's labels, partitions, heat map, annotations and custom listings go, rather than being shown

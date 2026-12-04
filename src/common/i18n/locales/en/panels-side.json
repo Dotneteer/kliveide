@@ -83,6 +83,20 @@
       "step": "The history step, e.g. '−12' (a minus sign and a count of steps back)"
     }
   },
+  "panels.side.historyPresent.c64Cia": "The CIA panel shows the present, not history step {step}",
+  "@panels.side.historyPresent.c64Cia": {
+    "context": "Warning band at the top of the CIA panel (the C64's interface chips). CIA is the chip's name., shown while the debugger's history cursor is in the past.",
+    "placeholders": {
+      "step": "The history step, e.g. '−12' (a minus sign and a count of steps back)"
+    }
+  },
+  "panels.side.historyPresent.c64Sid": "The SID panel shows the present, not history step {step}",
+  "@panels.side.historyPresent.c64Sid": {
+    "context": "Warning band at the top of the SID panel (the C64's sound chip). SID is the chip's name., shown while the debugger's history cursor is in the past.",
+    "placeholders": {
+      "step": "The history step, e.g. '−12' (a minus sign and a count of steps back)"
+    }
+  },
   "panels.side.historyPresent.listedBytes": "The listed bytes show the present, not history step {step}",
   "@panels.side.historyPresent.listedBytes": {
     "context": "Warning band at the top of the Disassembly view while the debugger's history cursor is in the past: the disassembled bytes are the current memory.",
@@ -6457,5 +6471,388 @@
   "panels.side.c64Vic.lightPenArmed": "The light pen has not triggered in this frame yet: it latches once a frame",
   "@panels.side.c64Vic.lightPenArmed": {
     "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the ARMD flag."
+  },
+  "panels.side.c64Cia.title": "CIA",
+  "@panels.side.c64Cia.title": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): the panel's title.",
+    "maxChars": 24
+  },
+  "panels.side.c64Cia.notAvailable": "CIA state not available",
+  "@panels.side.c64Cia.notAvailable": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): shown instead of the values while no C64 machine runs."
+  },
+  "panels.side.c64Cia.selectorLabel": "CIA",
+  "@panels.side.c64Cia.selectorLabel": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): accessible name of the CIA 1 / CIA 2 selector.",
+    "maxChars": 24
+  },
+  "panels.side.c64Cia.cia1": "CIA 1 at $DC00: the keyboard, the joysticks and the /IRQ line",
+  "@panels.side.c64Cia.cia1": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the CIA 1 choice. /IRQ is a pin name; keep it."
+  },
+  "panels.side.c64Cia.cia2": "CIA 2 at $DD00: the serial bus, the VIC-II's bank, the user port and the /NMI line",
+  "@panels.side.c64Cia.cia2": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the CIA 2 choice. VIC-II and /NMI are names; keep them."
+  },
+  "panels.side.c64Cia.chip": "The chip: the 6526 (the first C64s) or the 6526A (the C64C)",
+  "@panels.side.c64Cia.chip": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the CHIP row."
+  },
+  "panels.side.c64Cia.ports": "Ports",
+  "@panels.side.c64Cia.ports": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): heading of the section with the two I/O ports.",
+    "maxChars": 24
+  },
+  "panels.side.c64Cia.pra": "PRA: port A's output latch as written",
+  "@panels.side.c64Cia.pra": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the PRA row. PRA is the register's name; keep it."
+  },
+  "panels.side.c64Cia.ddra": "DDRA: port A's direction, a set bit is an output",
+  "@panels.side.c64Cia.ddra": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the DDRA row. DDRA is the register's name; keep it."
+  },
+  "panels.side.c64Cia.portA": "Port A's pins as a read sees them: the outputs, the pull-ups and what pulls them low",
+  "@panels.side.c64Cia.portA": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the PA row."
+  },
+  "panels.side.c64Cia.prb": "PRB: port B's output latch as written",
+  "@panels.side.c64Cia.prb": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the PRB row. PRB is the register's name; keep it."
+  },
+  "panels.side.c64Cia.ddrb": "DDRB: port B's direction, a set bit is an output",
+  "@panels.side.c64Cia.ddrb": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the DDRB row. DDRB is the register's name; keep it."
+  },
+  "panels.side.c64Cia.portB": "Port B's pins as a read sees them, with the timers' outputs on PB6 and PB7 when they are on",
+  "@panels.side.c64Cia.portB": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the PB row. PB6 and PB7 are pin names; keep them."
+  },
+  "panels.side.c64Cia.timerA": "Timer A",
+  "@panels.side.c64Cia.timerA": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): heading of the section with timer A.",
+    "maxChars": 24
+  },
+  "panels.side.c64Cia.timerB": "Timer B",
+  "@panels.side.c64Cia.timerB": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): heading of the section with timer B.",
+    "maxChars": 24
+  },
+  "panels.side.c64Cia.counter": "The counter, counting down to 0 (hex)",
+  "@panels.side.c64Cia.counter": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of a timer's CNT row."
+  },
+  "panels.side.c64Cia.latch": "The latch: the value the counter reloads from after an underflow or a force load (hex)",
+  "@panels.side.c64Cia.latch": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of a timer's LAT row."
+  },
+  "panels.side.c64Cia.cra": "CRA: bit 0 START, 1 PBON, 2 OUTMODE (toggle), 3 RUNMODE (one-shot), 4 LOAD, 5 INMODE (count CNT), 6 SPMODE (serial out), 7 TODIN (50 Hz)",
+  "@panels.side.c64Cia.cra": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the CRA register row. The bit names are hardware names; keep them."
+  },
+  "panels.side.c64Cia.crb": "CRB: bit 0 START, 1 PBON, 2 OUTMODE (toggle), 3 RUNMODE (one-shot), 4 LOAD, 5-6 INMODE (what it counts), 7 ALARM (writing the TOD sets the alarm)",
+  "@panels.side.c64Cia.crb": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the CRB register row. The bit names are hardware names; keep them."
+  },
+  "panels.side.c64Cia.running": "The timer is counting",
+  "@panels.side.c64Cia.running": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of a timer's RUN flag."
+  },
+  "panels.side.c64Cia.oneShot": "One-shot: the timer stops after its underflow",
+  "@panels.side.c64Cia.oneShot": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of a timer's ONE flag."
+  },
+  "panels.side.c64Cia.pb6": "Timer A's underflow appears on PB6",
+  "@panels.side.c64Cia.pb6": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of timer A's PB6 flag. PB6 is a pin name; keep it."
+  },
+  "panels.side.c64Cia.pb7": "Timer B's underflow appears on PB7",
+  "@panels.side.c64Cia.pb7": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of timer B's PB7 flag. PB7 is a pin name; keep it."
+  },
+  "panels.side.c64Cia.toggleMode": "The port output toggles at each underflow (otherwise a one-cycle pulse)",
+  "@panels.side.c64Cia.toggleMode": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of a timer's TOG flag."
+  },
+  "panels.side.c64Cia.source": "What the timer counts",
+  "@panels.side.c64Cia.source": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of a timer's SRC row."
+  },
+  "panels.side.c64Cia.source.phi2": "system clock",
+  "@panels.side.c64Cia.source.phi2": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): value of a timer's SRC row: what the timer counts. CNT is a pin name; keep it.",
+    "maxChars": 32
+  },
+  "panels.side.c64Cia.source.cnt": "CNT edges",
+  "@panels.side.c64Cia.source.cnt": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): value of a timer's SRC row: what the timer counts. CNT is a pin name; keep it.",
+    "maxChars": 32
+  },
+  "panels.side.c64Cia.source.timerA": "timer A underflows",
+  "@panels.side.c64Cia.source.timerA": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): value of a timer's SRC row: what the timer counts. CNT is a pin name; keep it.",
+    "maxChars": 32
+  },
+  "panels.side.c64Cia.source.timerACnt": "timer A underflows, CNT high",
+  "@panels.side.c64Cia.source.timerACnt": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): value of a timer's SRC row: what the timer counts. CNT is a pin name; keep it.",
+    "maxChars": 32
+  },
+  "panels.side.c64Cia.interrupts": "Interrupts",
+  "@panels.side.c64Cia.interrupts": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): heading of the section with the interrupt sources and the interrupt output.",
+    "maxChars": 24
+  },
+  "panels.side.c64Cia.icrEnabled": "Enabled in the mask (a write to $DC0D/$DD0D with bit 7 set)",
+  "@panels.side.c64Cia.icrEnabled": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the EN column of the interrupt rows."
+  },
+  "panels.side.c64Cia.icrLatched": "Latched in the ICR (a read of the ICR clears it; the panel does not)",
+  "@panels.side.c64Cia.icrLatched": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the LAT column of the interrupt rows. ICR is the register's name; keep it."
+  },
+  "panels.side.c64Cia.icrTimerA": "TA: timer A underflowed",
+  "@panels.side.c64Cia.icrTimerA": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the TA interrupt row."
+  },
+  "panels.side.c64Cia.icrTimerB": "TB: timer B underflowed",
+  "@panels.side.c64Cia.icrTimerB": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the TB interrupt row."
+  },
+  "panels.side.c64Cia.icrAlarm": "ALRM: the time of day reached the alarm",
+  "@panels.side.c64Cia.icrAlarm": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the ALRM interrupt row."
+  },
+  "panels.side.c64Cia.icrSerial": "SP: the serial port shifted a whole byte",
+  "@panels.side.c64Cia.icrSerial": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the SP interrupt row."
+  },
+  "panels.side.c64Cia.icrFlag": "FLG: a falling edge on the FLAG pin (CIA 1: the cassette read; CIA 2: the user port)",
+  "@panels.side.c64Cia.icrFlag": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the FLG interrupt row. FLAG is a pin name; keep it."
+  },
+  "panels.side.c64Cia.irq": "CIA 1's /IRQ output is asserted (a latched source is enabled)",
+  "@panels.side.c64Cia.irq": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the IRQ flag. /IRQ is a pin name; keep it."
+  },
+  "panels.side.c64Cia.nmi": "CIA 2's interrupt output, wired to the CPU's /NMI, is asserted",
+  "@panels.side.c64Cia.nmi": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the NMI flag. /NMI is a pin name; keep it."
+  },
+  "panels.side.c64Cia.tod": "Time of day",
+  "@panels.side.c64Cia.tod": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): heading of the section with the time-of-day clock.",
+    "maxChars": 24
+  },
+  "panels.side.c64Cia.todTime": "The time-of-day clock (hours, minutes, seconds, tenths)",
+  "@panels.side.c64Cia.todTime": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the TIME row."
+  },
+  "panels.side.c64Cia.todAlarm": "The alarm time: the ALRM interrupt is raised when the clock reaches it",
+  "@panels.side.c64Cia.todAlarm": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the ALRM row."
+  },
+  "panels.side.c64Cia.todRunning": "The clock runs (a write to the hours stops it until the tenths are written)",
+  "@panels.side.c64Cia.todRunning": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the RUN flag in the time-of-day section."
+  },
+  "panels.side.c64Cia.todLatched": "The read-out is frozen (a read of the hours latches it until the tenths are read)",
+  "@panels.side.c64Cia.todLatched": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the LTCH flag."
+  },
+  "panels.side.c64Cia.tod50Hz": "The clock counts a 50 Hz mains signal (otherwise 60 Hz)",
+  "@panels.side.c64Cia.tod50Hz": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the 50HZ flag."
+  },
+  "panels.side.c64Cia.serial": "Serial port",
+  "@panels.side.c64Cia.serial": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): heading of the section with the serial shift register.",
+    "maxChars": 24
+  },
+  "panels.side.c64Cia.sdr": "SDR: the serial data register (hex)",
+  "@panels.side.c64Cia.sdr": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the SDR row. SDR is the register's name; keep it."
+  },
+  "panels.side.c64Cia.sdrBits": "CNT edges left for the byte being shifted out (0: idle)",
+  "@panels.side.c64Cia.sdrBits": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the BITS row. CNT is a pin name; keep it."
+  },
+  "panels.side.c64Cia.sdrOutput": "The serial port shifts out (otherwise it shifts in)",
+  "@panels.side.c64Cia.sdrOutput": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the OUT flag."
+  },
+  "panels.side.c64Sid.title": "SID",
+  "@panels.side.c64Sid.title": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): the panel's title.",
+    "maxChars": 24
+  },
+  "panels.side.c64Sid.notAvailable": "SID state not available",
+  "@panels.side.c64Sid.notAvailable": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): shown instead of the values while no C64 machine runs."
+  },
+  "panels.side.c64Sid.chip": "The chip: the 6581 (the first C64s) or the 8580 (the C64C)",
+  "@panels.side.c64Sid.chip": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the CHIP row."
+  },
+  "panels.side.c64Sid.volume": "The master volume, 0-15",
+  "@panels.side.c64Sid.volume": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the VOL row."
+  },
+  "panels.side.c64Sid.voice": "Voice {n}",
+  "@panels.side.c64Sid.voice": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): heading of the section with one voice.",
+    "placeholders": {
+      "n": "The voice's number, 1-3"
+    },
+    "maxChars": 24
+  },
+  "panels.side.c64Sid.freq": "The frequency register (16 bits, hex)",
+  "@panels.side.c64Sid.freq": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's FREQ row."
+  },
+  "panels.side.c64Sid.hz": "The oscillator's frequency: the register × the clock / 2^24",
+  "@panels.side.c64Sid.hz": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's HZ row."
+  },
+  "panels.side.c64Sid.hzValue": "{hz} Hz",
+  "@panels.side.c64Sid.hzValue": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): value of a voice's HZ row.",
+    "placeholders": {
+      "hz": "The frequency with one decimal, e.g. '440.1'"
+    },
+    "maxChars": 16
+  },
+  "panels.side.c64Sid.pw": "The pulse width (12 bits) and the duty cycle it gives the pulse waveform",
+  "@panels.side.c64Sid.pw": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's PW row."
+  },
+  "panels.side.c64Sid.pwValue": "{pw} ({percent}%)",
+  "@panels.side.c64Sid.pwValue": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): value of a voice's PW row.",
+    "placeholders": {
+      "pw": "The pulse width in hex, e.g. '$800'",
+      "percent": "The duty cycle with one decimal, e.g. '50.0'"
+    },
+    "maxChars": 20
+  },
+  "panels.side.c64Sid.control": "The control register: bit 0 GATE, 1 SYNC, 2 RING, 3 TEST, 4 triangle, 5 sawtooth, 6 pulse, 7 noise",
+  "@panels.side.c64Sid.control": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's CTRL row. GATE, SYNC, RING and TEST are bit names; keep them."
+  },
+  "panels.side.c64Sid.wave": "The waveforms selected (TRI triangle, SAW sawtooth, PUL pulse, NOI noise); several give a combined waveform",
+  "@panels.side.c64Sid.wave": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's WAVE row. TRI, SAW, PUL and NOI are shown as they are; translate only their meanings."
+  },
+  "panels.side.c64Sid.gate": "GATE: set starts the attack, cleared starts the release",
+  "@panels.side.c64Sid.gate": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's GATE flag."
+  },
+  "panels.side.c64Sid.sync": "SYNC: the voice's oscillator restarts with the previous voice's",
+  "@panels.side.c64Sid.sync": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's SYNC flag."
+  },
+  "panels.side.c64Sid.ring": "RING: the triangle is ring-modulated by the previous voice",
+  "@panels.side.c64Sid.ring": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's RING flag."
+  },
+  "panels.side.c64Sid.test": "TEST: the oscillator is held at zero (and the noise generator is reset)",
+  "@panels.side.c64Sid.test": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's TEST flag."
+  },
+  "panels.side.c64Sid.attack": "Attack rate, 0-15 (2 ms to 8 s)",
+  "@panels.side.c64Sid.attack": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's A row."
+  },
+  "panels.side.c64Sid.decay": "Decay rate, 0-15 (6 ms to 24 s)",
+  "@panels.side.c64Sid.decay": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's D row."
+  },
+  "panels.side.c64Sid.sustain": "Sustain level, 0-15",
+  "@panels.side.c64Sid.sustain": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's S row."
+  },
+  "panels.side.c64Sid.release": "Release rate, 0-15 (6 ms to 24 s)",
+  "@panels.side.c64Sid.release": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's R row."
+  },
+  "panels.side.c64Sid.env": "The envelope's level (0-FF) and its phase",
+  "@panels.side.c64Sid.env": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's ENV row."
+  },
+  "panels.side.c64Sid.envValue": "{level} {state}",
+  "@panels.side.c64Sid.envValue": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): value of a voice's ENV row: the level in hex, then the phase.",
+    "placeholders": {
+      "level": "The level in hex, e.g. 'FF'",
+      "state": "The phase's name, e.g. 'attack'"
+    },
+    "maxChars": 24
+  },
+  "panels.side.c64Sid.envelopeState.attack": "attack",
+  "@panels.side.c64Sid.envelopeState.attack": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): the envelope's phase, shown after its level in a voice's ENV row.",
+    "maxChars": 16
+  },
+  "panels.side.c64Sid.envelopeState.decaySustain": "decay/sustain",
+  "@panels.side.c64Sid.envelopeState.decaySustain": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): the envelope's phase, shown after its level in a voice's ENV row.",
+    "maxChars": 16
+  },
+  "panels.side.c64Sid.envelopeState.release": "release",
+  "@panels.side.c64Sid.envelopeState.release": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): the envelope's phase, shown after its level in a voice's ENV row.",
+    "maxChars": 16
+  },
+  "panels.side.c64Sid.filter": "Filter",
+  "@panels.side.c64Sid.filter": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): heading of the section with the filter and the output.",
+    "maxChars": 24
+  },
+  "panels.side.c64Sid.cutoff": "The filter's cutoff (11 bits, hex)",
+  "@panels.side.c64Sid.cutoff": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the FC row."
+  },
+  "panels.side.c64Sid.resonance": "The filter's resonance, 0-15",
+  "@panels.side.c64Sid.resonance": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the RES row."
+  },
+  "panels.side.c64Sid.filt": "Voice {n} goes through the filter",
+  "@panels.side.c64Sid.filt": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the FLT1, FLT2 and FLT3 flags.",
+    "placeholders": {
+      "n": "The voice's number, 1-3"
+    }
+  },
+  "panels.side.c64Sid.filtExt": "The external input goes through the filter",
+  "@panels.side.c64Sid.filtExt": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the FLTX flag."
+  },
+  "panels.side.c64Sid.lowPass": "Low-pass output on",
+  "@panels.side.c64Sid.lowPass": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the LP flag."
+  },
+  "panels.side.c64Sid.bandPass": "Band-pass output on",
+  "@panels.side.c64Sid.bandPass": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the BP flag."
+  },
+  "panels.side.c64Sid.highPass": "High-pass output on",
+  "@panels.side.c64Sid.highPass": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the HP flag."
+  },
+  "panels.side.c64Sid.voice3Off": "3OFF: voice 3 is off the output unless it goes through the filter",
+  "@panels.side.c64Sid.voice3Off": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the 3OFF flag. 3OFF is the bit's name; keep it."
+  },
+  "panels.side.c64Sid.readBack": "Read back",
+  "@panels.side.c64Sid.readBack": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): heading of the section with the two registers a program reads voice 3 through.",
+    "maxChars": 24
+  },
+  "panels.side.c64Sid.osc3": "OSC3 ($D41B): the upper 8 bits of voice 3's waveform",
+  "@panels.side.c64Sid.osc3": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the OSC3 row. OSC3 is the register's name; keep it."
+  },
+  "panels.side.c64Sid.env3": "ENV3 ($D41C): voice 3's envelope level",
+  "@panels.side.c64Sid.env3": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the ENV3 row. ENV3 is the register's name; keep it."
   }
 }

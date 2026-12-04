@@ -201,6 +201,8 @@ const EXPORTS = [
   "c64GetVicRasterCompare",
   "c64GetSpritePointer",
   "c64GetVicFlags",
+  "c64GetCiaField",
+  "c64GetSidField",
   "c64GetCpuHz",
   "c64SetLightPen",
   "c64SetCiaModel",

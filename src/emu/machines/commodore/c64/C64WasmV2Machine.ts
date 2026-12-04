@@ -60,7 +60,14 @@ import { M6502MachineBase, M6502_FRAME_KINDS, type M6502CallFrame } from "@emu/m
 import { C64KeyCode, C64_RESTORE_CODE } from "./C64KeyCode";
 import { c64KeyMappings } from "./C64KeyMappings";
 import { c64BlendedPalette, c64Palette } from "./c64Palette";
-import { readC64VicDebugState, type C64VicDebugState } from "./C64DebugState";
+import {
+  readC64CiaDebugState,
+  readC64SidDebugState,
+  readC64VicDebugState,
+  type C64CiaDebugState,
+  type C64SidDebugState,
+  type C64VicDebugState
+} from "./C64DebugState";
 import {
   C64_CHIP_6569,
   C64_PAL_CLOCK,
@@ -1341,6 +1348,16 @@ export class C64WasmV2Machine
   /** The VIC-II's state for the IDE's VIC-II panel (step 7i), read without side effects */
   getC64VicState(): C64VicDebugState {
     return readC64VicDebugState(this.requireRuntime().exports as unknown as Parameters<typeof readC64VicDebugState>[0], this.palette);
+  }
+
+  /** CIA `index`'s state (0 = CIA 1, 1 = CIA 2) for the IDE's CIA panel (step 7j), read without side effects */
+  getC64CiaState(index: number): C64CiaDebugState {
+    return readC64CiaDebugState(this.requireRuntime().exports as unknown as Parameters<typeof readC64CiaDebugState>[0], index);
+  }
+
+  /** The SID's state for the IDE's SID panel (step 7j), read without side effects */
+  getC64SidState(): C64SidDebugState {
+    return readC64SidDebugState(this.requireRuntime().exports as unknown as Parameters<typeof readC64SidDebugState>[0]);
   }
 
   getDisassemblySections(_options: Record<string, any>): IMemorySection[] {

@@ -1,7 +1,9 @@
 /*
- * The VIC-II's state for the IDE's VIC-II panel and the tests (`dev/plans/commodore/IDE_INTEGRATION.md` §6,
- * step 7i), read from the core's exports without side effects: the registers through `c64GetVicRegister`
- * (a read of $D01E/$D01F would clear the collision latches), the rest through the panel's getters in `c64.c`.
+ * The VIC-II's, the CIAs' and the SID's state for the IDE's chip panels and the tests
+ * (`dev/plans/commodore/IDE_INTEGRATION.md` §6, steps 7i and 7j), read from the core's exports without side
+ * effects: the VIC-II's registers through `c64GetVicRegister` (a read of $D01E/$D01F would clear the collision
+ * latches), the CIAs and the SID through `c64GetCiaField`/`c64GetSidField` (a read of an ICR clears it), the
+ * rest through the panels' getters in `c64.c`.
  */
 
 type Exports = Record<string, (...args: number[]) => number>;
@@ -204,5 +206,261 @@ export function readC64VicDebugState(w: Exports, palette: ArrayLike<number>): C6
     spriteMulticolours: [0x25, 0x26].map((r) => registers[r] & 0x0f),
     paletteRgb: Array.from({ length: 16 }, (_, i) => palette[i] >>> 0),
     frames: w.c64GetFrames()
+  };
+}
+
+// ================================================================================================
+// The CIAs and the SID (step 7j)
+
+/** `c64GetCiaField`'s field numbers (`c64.c`); keep the two lists in step */
+export const C64_CIA_F = {
+  pra: 0,
+  prb: 1,
+  ddra: 2,
+  ddrb: 3,
+  portA: 4,
+  portB: 5,
+  taCounter: 6,
+  taLatch: 7,
+  taCr: 8,
+  tbCounter: 9,
+  tbLatch: 10,
+  tbCr: 11,
+  icr: 12,
+  mask: 13,
+  irq: 14,
+  tod: 15,
+  alarm: 19,
+  todStopped: 23,
+  todLatched: 24,
+  sdr: 25,
+  sdrBits: 26,
+  newModel: 27,
+  taToggle: 28,
+  tbToggle: 29
+} as const;
+
+/** `c64GetSidField`'s field numbers for a voice (0-2) and for the chip (voice index 3) */
+export const C64_SID_VOICE_F = {
+  freq: 0,
+  pw: 1,
+  control: 2,
+  attackDecay: 3,
+  sustainRelease: 4,
+  envelope: 5,
+  state: 6,
+  waveform: 7,
+  accumulator: 8
+} as const;
+export const C64_SID_CHIP_F = { model: 0, cutoff: 1, resFilt: 2, modeVol: 3 } as const;
+
+/** What a timer counts (CRA bit 5; CRB bits 5-6) */
+export type C64CiaTimerSource = "phi2" | "cnt" | "timerA" | "timerACnt";
+
+export type C64CiaTimer = {
+  counter: number;
+  latch: number;
+  /** The control register as written (without the force-load strobe) */
+  cr: number;
+  running: boolean;
+  oneShot: boolean;
+  /** The underflow appears on PB6 (timer A) or PB7 (timer B), as a toggle or a pulse */
+  pbOn: boolean;
+  toggleMode: boolean;
+  toggle: boolean;
+  source: C64CiaTimerSource;
+};
+
+export type C64CiaDebugState = {
+  /** 1 or 2 */
+  number: number;
+  /** "6526" or "6526A" */
+  model: string;
+  pra: number;
+  prb: number;
+  ddra: number;
+  ddrb: number;
+  /** The port pins as a read sees them (outputs, pull-ups and what pulls them low) */
+  portA: number;
+  portB: number;
+  timerA: C64CiaTimer;
+  timerB: C64CiaTimer;
+  /** The ICR's source flags (TA, TB, ALRM, SP, FLG) and the mask; the /IRQ (CIA 2: /NMI) output */
+  icr: number;
+  mask: number;
+  irq: boolean;
+  /** BCD tenths, seconds, minutes, hours (bit 7 = PM), and the alarm in the same form */
+  tod: number[];
+  alarm: number[];
+  todText: string;
+  alarmText: string;
+  todStopped: boolean;
+  todLatched: boolean;
+  /** CRA bit 7: the TOD counts 50 Hz ticks (set) or 60 Hz */
+  tod50Hz: boolean;
+  sdr: number;
+  /** CRA bit 6: the serial port shifts out */
+  sdrOutput: boolean;
+  /** CNT edges left for the byte being shifted out (0 = idle) */
+  sdrBits: number;
+};
+
+const bcd = (value: number) => `${(value >> 4) & 0x0f}${value & 0x0f}`;
+
+/** A TOD's BCD bytes (tenths, seconds, minutes, hours with PM in bit 7) as "h:mm:ss.t AM" */
+export function c64TodText(t: readonly number[]): string {
+  const hours = t[3] & 0x1f;
+  const h = ((hours >> 4) & 1) * 10 + (hours & 0x0f);
+  return `${h}:${bcd(t[2] & 0x7f)}:${bcd(t[1] & 0x7f)}.${t[0] & 0x0f} ${t[3] & 0x80 ? "PM" : "AM"}`;
+}
+
+function readTimer(cr: number, counter: number, latch: number, toggle: number, isB: boolean): C64CiaTimer {
+  const sources: C64CiaTimerSource[] = ["phi2", "cnt", "timerA", "timerACnt"];
+  return {
+    counter,
+    latch,
+    cr,
+    running: (cr & 0x01) !== 0,
+    oneShot: (cr & 0x08) !== 0,
+    pbOn: (cr & 0x02) !== 0,
+    toggleMode: (cr & 0x04) !== 0,
+    toggle: toggle !== 0,
+    source: isB ? sources[(cr >> 5) & 3] : sources[(cr >> 5) & 1]
+  };
+}
+
+/** Reads CIA `index` (0 = CIA 1, 1 = CIA 2) without side effects */
+export function readC64CiaDebugState(w: Exports, index: number): C64CiaDebugState {
+  const f = (field: number) => w.c64GetCiaField(index, field) >>> 0;
+  const taCr = f(C64_CIA_F.taCr);
+  const tod = [0, 1, 2, 3].map((i) => f(C64_CIA_F.tod + i));
+  const alarm = [0, 1, 2, 3].map((i) => f(C64_CIA_F.alarm + i));
+  return {
+    number: index + 1,
+    model: f(C64_CIA_F.newModel) ? "6526A" : "6526",
+    pra: f(C64_CIA_F.pra),
+    prb: f(C64_CIA_F.prb),
+    ddra: f(C64_CIA_F.ddra),
+    ddrb: f(C64_CIA_F.ddrb),
+    portA: f(C64_CIA_F.portA),
+    portB: f(C64_CIA_F.portB),
+    timerA: readTimer(taCr, f(C64_CIA_F.taCounter), f(C64_CIA_F.taLatch), f(C64_CIA_F.taToggle), false),
+    timerB: readTimer(f(C64_CIA_F.tbCr), f(C64_CIA_F.tbCounter), f(C64_CIA_F.tbLatch), f(C64_CIA_F.tbToggle), true),
+    icr: f(C64_CIA_F.icr),
+    mask: f(C64_CIA_F.mask),
+    irq: f(C64_CIA_F.irq) !== 0,
+    tod,
+    alarm,
+    todText: c64TodText(tod),
+    alarmText: c64TodText(alarm),
+    todStopped: f(C64_CIA_F.todStopped) !== 0,
+    todLatched: f(C64_CIA_F.todLatched) !== 0,
+    tod50Hz: (taCr & 0x80) !== 0,
+    sdr: f(C64_CIA_F.sdr),
+    sdrOutput: (taCr & 0x40) !== 0,
+    sdrBits: f(C64_CIA_F.sdrBits)
+  };
+}
+
+/** The envelope's states (`sid.c`, SID_ATTACK...) */
+export type C64SidEnvelopeState = "attack" | "decaySustain" | "release";
+
+export type C64SidVoice = {
+  freq: number;
+  /** The oscillator's frequency: freq × the clock / 2^24 */
+  frequencyHz: number;
+  /** 12 bits, and the duty cycle in percent */
+  pw: number;
+  pulsePercent: number;
+  control: number;
+  gate: boolean;
+  sync: boolean;
+  ring: boolean;
+  test: boolean;
+  triangle: boolean;
+  sawtooth: boolean;
+  pulse: boolean;
+  noise: boolean;
+  attack: number;
+  decay: number;
+  sustain: number;
+  release: number;
+  /** The envelope counter (0-255) and its state */
+  envelope: number;
+  envelopeState: C64SidEnvelopeState;
+  /** The 12-bit waveform output */
+  waveform: number;
+};
+
+export type C64SidDebugState = {
+  /** "6581" or "8580" */
+  model: string;
+  voices: C64SidVoice[];
+  /** The 11-bit cutoff, the resonance (0-15), the voices routed through the filter (bits 0-3: 1, 2, 3, EXT) */
+  cutoff: number;
+  resonance: number;
+  filterRouting: number;
+  lowPass: boolean;
+  bandPass: boolean;
+  highPass: boolean;
+  /** 3OFF: voice 3 is off the output (unless it goes through the filter) */
+  voice3Off: boolean;
+  volume: number;
+  /** What a read of $D41B (OSC3) and $D41C (ENV3) returns */
+  osc3: number;
+  env3: number;
+};
+
+const ENVELOPE_STATES: C64SidEnvelopeState[] = ["attack", "decaySustain", "release"];
+
+/** Reads the SID without side effects; the frequencies in Hz come from the CPU clock (`c64GetCpuHz`) */
+export function readC64SidDebugState(w: Exports): C64SidDebugState {
+  const clockHz = w.c64GetCpuHz() >>> 0;
+  const voices = [0, 1, 2].map((v): C64SidVoice => {
+    const f = (field: number) => w.c64GetSidField(v, field) >>> 0;
+    const freq = f(C64_SID_VOICE_F.freq);
+    const pw = f(C64_SID_VOICE_F.pw) & 0x0fff;
+    const control = f(C64_SID_VOICE_F.control);
+    const ad = f(C64_SID_VOICE_F.attackDecay);
+    const sr = f(C64_SID_VOICE_F.sustainRelease);
+    return {
+      freq,
+      frequencyHz: (freq * clockHz) / 0x1000000,
+      pw,
+      pulsePercent: (pw / 4095) * 100,
+      control,
+      gate: (control & 0x01) !== 0,
+      sync: (control & 0x02) !== 0,
+      ring: (control & 0x04) !== 0,
+      test: (control & 0x08) !== 0,
+      triangle: (control & 0x10) !== 0,
+      sawtooth: (control & 0x20) !== 0,
+      pulse: (control & 0x40) !== 0,
+      noise: (control & 0x80) !== 0,
+      attack: ad >> 4,
+      decay: ad & 0x0f,
+      sustain: sr >> 4,
+      release: sr & 0x0f,
+      envelope: f(C64_SID_VOICE_F.envelope),
+      envelopeState: ENVELOPE_STATES[f(C64_SID_VOICE_F.state)] ?? "release",
+      waveform: f(C64_SID_VOICE_F.waveform) & 0x0fff
+    };
+  });
+  const chip = (field: number) => w.c64GetSidField(3, field) >>> 0;
+  const resFilt = chip(C64_SID_CHIP_F.resFilt);
+  const modeVol = chip(C64_SID_CHIP_F.modeVol);
+  return {
+    model: chip(C64_SID_CHIP_F.model) ? "8580" : "6581",
+    voices,
+    cutoff: chip(C64_SID_CHIP_F.cutoff) & 0x7ff,
+    resonance: resFilt >> 4,
+    filterRouting: resFilt & 0x0f,
+    lowPass: (modeVol & 0x10) !== 0,
+    bandPass: (modeVol & 0x20) !== 0,
+    highPass: (modeVol & 0x40) !== 0,
+    voice3Off: (modeVol & 0x80) !== 0,
+    volume: modeVol & 0x0f,
+    osc3: voices[2].waveform >> 4,
+    env3: voices[2].envelope
   };
 }

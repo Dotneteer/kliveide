@@ -17,7 +17,8 @@
  * views show its address space (step 7g). The Memory view offers the C64's partitions (the BASIC ROM's bytes read
  * through PETSCII), `dis` names KERNAL calls (`jsr CHROUT`), the BASIC Listing view lists a typed program, and
  * the 6502 editor completes KERNAL names (step 7h). The VIC-II panel shows the text screen's mode, bank and
- * pointers and the eight sprites, and follows the running machine (step 7i). Exits 1 on failure.
+ * pointers and the eight sprites, and follows the running machine (step 7i). The CIA panel shows CIA 1's timers and
+ * the time of day and switches to CIA 2; the SID panel shows the chip and its voices (step 7j). Exits 1 on failure.
  *
  *   npx electron-vite build --config build/electron.vite.config.ts   # out/ must be current
  *   node dev/scripts/c64-ide-check.cjs [<a.d64>]                         # any D64 with a directory
@@ -359,6 +360,24 @@ const line = (n) => PROGRAM[n - 1];
     await cmd("em-pause", 1200);
     const vicAfter = await vicText();
     check(framesOf(vicAfter) > framesOf(vicBefore), `the VIC-II panel follows the machine (frames ${framesOf(vicBefore)} -> ${framesOf(vicAfter)})`);
+
+    // --- 4e. The CIA and SID panels (step 7j): CIA 1's timer A (the KERNAL's interrupt), the selector switching to
+    // --- CIA 2 (the /NMI line); the SID's chip and its three voices
+    await sections(ide, ["CIA"]);
+    const cia = sectionLocator(ide, "CIA");
+    const ciaText = async () => (await cia.innerText()).replace(/\s+/g, " ");
+    const cia1Text = await ciaText();
+    check(/CHIP 6526/.test(cia1Text) && /Timer A/i.test(cia1Text) && /\bIRQ\b/.test(cia1Text), "the CIA panel shows CIA 1 with its timers and /IRQ");
+    check(/SRC system clock/.test(cia1Text) && /TIME \d+:\d\d:\d\d\.\d [AP]M/.test(cia1Text), "the CIA panel shows what timer A counts and the time of day");
+    await cia.screenshot({ path: path.join(SHOTS, `${String(++shotNo).padStart(2, "0")}-cia-panel.png`) });
+    await cia.locator('[role="group"] button', { hasText: "CIA 2" }).first().click();
+    await sleep(800);
+    check(/\bNMI\b/.test(await ciaText()), "the CIA panel's selector switches to CIA 2 (its /NMI line)");
+    await sections(ide, ["SID"]);
+    const sid = sectionLocator(ide, "SID");
+    const sidText = (await sid.innerText()).replace(/\s+/g, " ");
+    check(/CHIP (6581|8580)/.test(sidText) && /Voice 3/.test(sidText) && /HZ [\d.]+ Hz/.test(sidText), "the SID panel shows the chip and its three voices");
+    await sid.screenshot({ path: path.join(SHOTS, `${String(++shotNo).padStart(2, "0")}-sid-panel.png`) });
     await cmd("em-debug", 800);
 
     // --- 5. A state file with drive 8 busy (step 7e): saved mid-LOAD, loaded after the machine moved on; the

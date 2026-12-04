@@ -26,7 +26,7 @@ import type { SourceActivationInfo, SourceStopInfo } from "@abstractions/SourceD
 import type { SourceStepKind } from "@emu/machines/SourceStepDecision";
 import type { EpDaveDebugState, EpNickDebugState } from "@emu/machines/enterprise/EpDebugState";
 import type { SamAsicDebugState, SamSaaDebugState } from "@emu/machines/samcoupe/SamDebugState";
-import type { C64VicDebugState } from "@emu/machines/commodore/c64/C64DebugState";
+import type { C64CiaDebugState, C64SidDebugState, C64VicDebugState } from "@emu/machines/commodore/c64/C64DebugState";
 import type { ExecutionHistoryInfo, ExecutionHistoryPage } from "@common/history/historyTypes";
 import type {
   ProfileEdges,
@@ -516,6 +516,20 @@ class EmuApiImpl {
    * Gets the C64's VIC-II state (the beam, the display logic, the mode and pointers, the sprites, the IRQ).
    */
   async getC64VicState(): Promise<C64VicDebugState> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * Gets a C64 CIA's state (0 = CIA 1, 1 = CIA 2): ports, timers, interrupts, TOD, serial port.
+   */
+  async getC64CiaState(_index: number): Promise<C64CiaDebugState> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * Gets the C64's SID state: the three voices, the filter and the volume.
+   */
+  async getC64SidState(): Promise<C64SidDebugState> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
