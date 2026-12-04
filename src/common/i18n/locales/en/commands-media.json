@@ -478,6 +478,21 @@
   "@commands.compile.run.description": {
     "context": "Help text of the 'klive.run' IDE command."
   },
+  "commands.compile.runDisk.description": "Runs the current project's code on the Commodore 64 from a disk in drive 8: LOAD\"*\",8,1 loads it through the emulated drive",
+  "@commands.compile.runDisk.description": {
+    "context": "Help text of the 'klive.rundisk' IDE command. Keep LOAD\"*\",8,1 (a Commodore 64 command) and 8 (the drive's device number)."
+  },
+  "commands.compile.runDisk.notC64": "Run from disk needs the Commodore 64.",
+  "@commands.compile.runDisk.notC64": {
+    "context": "Error of the 'klive.rundisk' IDE command when the emulated machine is not the Commodore 64."
+  },
+  "commands.compile.c64RunFromDisk": "Drive 8 holds {file}; LOAD\"*\",8,1 loads the program from it.",
+  "@commands.compile.c64RunFromDisk": {
+    "context": "Output line of Run and Debug on the Commodore 64 when Run from disk is on: the build was written onto a disk image, which went into drive 8. Keep LOAD\"*\",8,1 and 8.",
+    "placeholders": {
+      "file": "The disk image's full path"
+    }
+  },
   "commands.compile.debug.description": "Runs the current project's code in the virtual machine with debugging (using the Klive Z80 Compiler)",
   "@commands.compile.debug.description": {
     "context": "Help text of the 'klive.debug' IDE command."
@@ -765,6 +780,13 @@
   "commands.compile.samFormat": "SAM Coupé code exports as an .mgt disk, a .bin file (or Intel HEX), not as {format}.",
   "@commands.compile.samFormat": {
     "context": "Error of the IDE's export command (expc) when SAM Coupé code is asked for a format of another machine. .mgt, .bin and Intel HEX are file formats: keep them.",
+    "placeholders": {
+      "format": "The format the user asked for, e.g. 'tap'"
+    }
+  },
+  "commands.compile.c64Format": "Commodore 64 code exports as a .prg file, a .d64 disk (or Intel HEX), not as {format}.",
+  "@commands.compile.c64Format": {
+    "context": "Error of the IDE's export command (expc) when Commodore 64 code is asked for a format of another machine. .prg, .d64 and Intel HEX are file formats: keep them.",
     "placeholders": {
       "format": "The format the user asked for, e.g. 'tap'"
     }

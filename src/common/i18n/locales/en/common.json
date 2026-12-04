@@ -236,6 +236,10 @@
   "@common.filter.cbmDisks": {
     "context": "File type filter in the Insert Disk dialog of the Commodore 64: its 1541 floppy disk images (.d64, .g64, .p64, .nib). Keep Commodore (the computer maker's name)."
   },
+  "common.filter.c64Files": "Commodore 64 Programs and Disks",
+  "@common.filter.c64Files": {
+    "context": "File type filter in the emulator's File › Open File dialog: the Commodore 64's program files (.prg, .p00, .t64) and its disk images (.d64, .g64). Keep Commodore 64 (the computer's name)."
+  },
   "common.filter.d64Disks": "D64 Disk Images",
   "@common.filter.d64Disks": {
     "context": "File type filter in a Save dialog for a Commodore 1541 disk image in the D64 format (.d64). Keep D64 (a file format's name)."

@@ -15,6 +15,9 @@
  *  - `.kls`: load the Klive state and debug it, stopping at its PC (`state-load -d`, asking before a
  *    load that needs `-y`);
  *  - `.rzx`: play the RZX recording (`zx-rzx`, `dev/plans/RZX_PLAN.md`);
+ *  - `.prg`, `.p00` (`.pNN`), `.t64`: on the C64 only, load the program into RAM and start it as Run does
+ *    (`RUN` or `SYS`, `dev/plans/commodore/IDE_INTEGRATION.md` step 7l);
+ *  - `.d64`, `.g64`: on the C64 only, insert the disk into drive 8 and type `LOAD"*",8,1` and `RUN`;
  *  - `.klr`: open the debug recording (`debug-recording-load`, asking before opening only its end
  *    state, `dev/plans/DEBUG_SESSION_RECORDING_PLAN.md`);
  *  - anything else: refused with a message.
@@ -32,19 +35,28 @@ export type DroppedFileAction =
   | { kind: "tape" }
   | { kind: "htTape" }
   | { kind: "samDisk"; ext: string }
+  | { kind: "cbmProgram"; ext: string }
+  | { kind: "cbmDisk" }
   | { kind: "basic" }
   | { kind: "state"; command: string }
   | { kind: "recording"; command: string }
   | { kind: "unsupported"; message: string };
 
 /** The extensions `droppedFileAction` opens, for File › Open File…'s file filter */
-export const EMULATOR_FILE_EXTENSIONS = ["sna", "z80", "szx", "z88", "kls", "klr", "rzx", "tap", "tzx", "wav", "cas", "cmd", "bas", "mgt", "sad", "sbt", "dsk"];
+export const EMULATOR_FILE_EXTENSIONS = ["sna", "z80", "szx", "z88", "kls", "klr", "rzx", "tap", "tzx", "wav", "cas", "cmd", "bas", "mgt", "sad", "sbt", "dsk", "prg", "p00", "t64", "d64", "g64"];
 
 /** The action for a dropped (or opened) file's path */
 export function droppedFileAction(path: string): DroppedFileAction {
   const lower = path.toLowerCase();
   const ext = lower.includes(".") ? lower.substring(lower.lastIndexOf(".") + 1) : "";
+  if (/^p\d\d$/.test(ext)) return { kind: "cbmProgram", ext };
   switch (ext) {
+    case "prg":
+    case "t64":
+      return { kind: "cbmProgram", ext };
+    case "d64":
+    case "g64":
+      return { kind: "cbmDisk" };
     case "sna":
     case "z80":
     case "szx":

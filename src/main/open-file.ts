@@ -3,12 +3,18 @@
  * one way to open every file the emulator understands. `droppedFileAction` decides what a file is;
  * this module carries the decision out with the same code the old per-type menu items used.
  */
+import fs from "fs";
 import path from "path";
 import { app, BrowserWindow, dialog } from "electron";
 
 import { EMULATOR_FILE_EXTENSIONS, droppedFileAction } from "@common/utils/dropped-file-action";
 import { machineRegistry } from "@common/machines/machine-registry";
-import { MC_SAM_DRIVES, MF_TAPE_SUPPORT, MI_HT1080Z, MI_SAM_COUPE, MI_TVC } from "@common/machines/constants";
+import { MC_SAM_DRIVES, MF_TAPE_SUPPORT, MI_C64, MI_HT1080Z, MI_SAM_COUPE, MI_TVC } from "@common/machines/constants";
+import type { CodeToInject } from "@common/abstractions/CodeToInject";
+import { readCbmProgram } from "@common/commodore/programFiles";
+import { getEmuApi } from "@messaging/MainToEmuMessenger";
+import { logEmuEvent } from "./registeredMachines";
+import { insertC64DiskFromFile } from "./machine-menus/c64-disk-menus";
 import { getIdeApi } from "@messaging/MainToIdeMessenger";
 import { mainStore } from "./main-store";
 import { saveKliveProject } from "./projects";
@@ -42,6 +48,7 @@ export async function pickAndOpenEmulatorFile(window: BrowserWindow): Promise<vo
       { name: t("common.filter.tvcTapes"), extensions: ["cas"] },
       { name: t("common.filter.epTapes"), extensions: ["tap", "wav"] },
       { name: t("common.filter.samDisks"), extensions: ["mgt", "dsk", "sad", "sbt"] },
+      { name: t("common.filter.c64Files"), extensions: ["prg", "p00", "t64", "d64", "g64"] },
       { name: t("common.filter.allFiles"), extensions: ["*"] }
     ],
     properties: ["openFile"]
@@ -105,6 +112,10 @@ export async function openEmulatorFile(
     }
   } else if (action.kind === "samDisk") {
     error = await insertSamDisk(filename, action.ext);
+  } else if (action.kind === "cbmProgram") {
+    error = await loadC64Program(filename, action.ext);
+  } else if (action.kind === "cbmDisk") {
+    error = await loadC64Disk(window, filename);
   } else if (action.kind === "htTape") {
     error = await insertHtTape(filename);
   } else if (action.kind === "tape") {
@@ -165,4 +176,60 @@ async function insertHtTape(filename: string): Promise<string | undefined> {
   const error = await setSelectedTapeFile(filename, false);
   if (!error) await saveKliveProject();
   return error;
+}
+
+/** Why a Commodore 64 file cannot be opened on the machine running now, or undefined on a C64 */
+function c64Refusal(): string | undefined {
+  const machineId = mainStore.getState()?.emulatorState?.machineId;
+  if (machineId === MI_C64) return undefined;
+  const name = machineRegistry.find((m) => m.machineId === machineId)?.displayName;
+  return name ? t("messages.file.c64FileOtherMachine", { machine: name }) : t("messages.file.c64FileNoMachine");
+}
+
+/**
+ * Loads a `.prg`, `.p00` or `.t64` into the C64's RAM and starts it as Run does: power on to READY, the bytes at
+ * the file's load address, BASIC's pointers, then `RUN` (a BASIC program at $0801) or `SYS <address>`
+ * (`dev/plans/commodore/IDE_INTEGRATION.md` step 7l)
+ * @returns An error message, or undefined when the program was started
+ */
+async function loadC64Program(filename: string, ext: string): Promise<string | undefined> {
+  const refusal = c64Refusal();
+  if (refusal) return refusal;
+  let bytes: Uint8Array;
+  try {
+    bytes = new Uint8Array(fs.readFileSync(filename));
+  } catch (err) {
+    return t("messages.cbmProgram.readFailed", { file: filename, error: (err as Error).message });
+  }
+  const program = readCbmProgram(bytes, ext);
+  if (typeof program === "string") return program;
+  const code: CodeToInject = {
+    model: MI_C64,
+    segments: [{ startAddress: program.address, bankOffset: 0, emittedCode: Array.from(program.data) }],
+    options: {}
+  };
+  try {
+    await getEmuApi().runCodeCommand(code, undefined, false, false);
+  } catch (err) {
+    return (err as Error).message ?? String(err);
+  }
+  const address = `$${program.address.toString(16).toUpperCase().padStart(4, "0")}`;
+  await logEmuEvent(`${path.basename(filename)} loaded at ${address} and started`);
+  return undefined;
+}
+
+/**
+ * Puts a `.d64` or `.g64` into drive 8 and loads and runs its first program: the C64 restarts, then
+ * `LOAD"*",8,1` and `RUN` are typed at READY (`dev/plans/commodore/IDE_INTEGRATION.md` step 7l)
+ * @returns An error message, or undefined when the disk went in
+ */
+async function loadC64Disk(window: BrowserWindow | undefined, filename: string): Promise<string | undefined> {
+  const refusal = c64Refusal();
+  if (refusal) return refusal;
+  const error = await insertC64DiskFromFile(window, filename);
+  if (error) return error;
+  await getEmuApi().issueMachineCommand("restart");
+  await getEmuApi().issueMachineCommand("custom", "loadAndRunDisk");
+  await logEmuEvent(`LOAD"*",8,1 and RUN typed`);
+  return undefined;
 }

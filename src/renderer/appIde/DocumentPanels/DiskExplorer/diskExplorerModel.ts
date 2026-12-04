@@ -5,6 +5,7 @@ import { TRD_SECTOR_SIZE, TRD_SECTORS_PER_TRACK } from "@emu/machines/disk/trd/t
 import { MDR_SLOT_SIZE, readMdrSector } from "@emu/machines/microdrive/mdrImage";
 import { diskImageKind, openDiskFileSystem, type DiskImageKind } from "@common/diskfs/open";
 import { TrdosFileSystem } from "@common/diskfs/trdos";
+import { d64Geometry, sectorOffset, sectorsOnTrack } from "@emu/machines/commodore/D64File";
 import {
   DiskFsError,
   type DiskFileEntry,
@@ -151,6 +152,41 @@ export function analyzeDiskImage (bytes: Uint8Array, fileName: string): DiskExpl
         })
       }
     ];
+    return model;
+  }
+
+  // --- A 1541 disk (D64, IDE_INTEGRATION.md step 7l): one side, tracks 1-35 (or 40, 42) of 17-21 sectors of 256
+  // --- bytes, numbered from 0; C is the track's number. A sector the image's error bytes mark as bad reads as a CRC
+  // --- error
+  if (kind === "d64") {
+    const geometry = d64Geometry(bytes.length);
+    if (!geometry) return model;
+    model.cylinders = geometry.tracks;
+    for (let track = 1; track <= geometry.tracks; track++) {
+      model.tracks.push({
+        trackIndex: track - 1,
+        cylinder: track,
+        side: 0,
+        unformatted: false,
+        sectors: Array.from({ length: sectorsOnTrack(track) }, (_, sector) => {
+          const at = sectorOffset(track, sector);
+          const error = geometry.errors ? bytes[geometry.sectors * 256 + at / 256] : 1;
+          return {
+            sectorIndex: sector,
+            c: track,
+            h: 0,
+            r: sector,
+            n: 1,
+            st1: error > 1 ? 0x20 : 0,
+            st2: 0,
+            length: 256,
+            copies: 1,
+            role: roles.get((track - 1) * 256 + sector) ?? unused,
+            data: bytes.subarray(at, at + 256)
+          };
+        })
+      });
+    }
     return model;
   }
 

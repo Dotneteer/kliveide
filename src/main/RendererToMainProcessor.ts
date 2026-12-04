@@ -82,6 +82,7 @@ import {
 } from "./file-manager/fmService";
 import { KLIVE_GITHUB_PAGES } from "./menus/help-menu";
 import { checkZ88SlotFile } from "./machine-menus/z88-menus";
+import { insertC64DiskFromFile } from "./machine-menus/c64-disk-menus";
 import { displaySaveFileDialog } from "./save-file-dialog";
 import {
   MEDIA_DISK_A, MEDIA_MICRODRIVES,
@@ -1623,6 +1624,11 @@ class MainMessageProcessor {
     // --- As the menu does: the project remembers its tape
     if (!error) await saveKliveProject();
     return error;
+  }
+
+  /** Puts a disk image file into the C64's drive 8 (Run from disk, IDE_INTEGRATION.md step 7l) */
+  async insertC64Disk(filename: string): Promise<string | undefined> {
+    return await insertC64DiskFromFile(this.window, filename);
   }
 
   /**

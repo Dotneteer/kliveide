@@ -68,6 +68,8 @@ import { epExportFile, epExportFormatOf, epFormatProblem } from "../utils/ep-cod
 import { describeEpPlacementProblem, isEpPlacementProblem, placeEpCode } from "@common/enterprise/codePlacement";
 import { describeSamPlacementProblem, isSamPlacementProblem, placeSamCode } from "@common/samcoupe/codePlacement";
 import { samExportFile, samExportFormatOf, samFormatProblem } from "../utils/sam-code";
+import { c64ExportFile, c64ExportFormatOf, c64FormatProblem } from "../utils/c64-code";
+import { C64_RUN_FROM_DISK_OPTION, c64RunsFromDisk } from "@common/commodore/programFiles";
 
 const EXPORT_FILE_FOLDER = "KliveExports";
 
@@ -139,6 +141,27 @@ export class KliveRunCodeCommand extends IdeCommandBase {
   }
 }
 
+/**
+ * Runs the build from drive 8 once, whatever the project's `c64.runFromDisk` (IDE_INTEGRATION.md step 7l): the
+ * D64 export goes into the drive, and LOAD"*",8,1 loads it through the true drive
+ */
+export class KliveRunFromDiskCommand extends IdeCommandBase {
+  readonly id = "klive.rundisk";
+  get description() {
+    return t("commands.compile.runDisk.description");
+  }
+  readonly usage = "klive.rundisk";
+  readonly aliases = ["kl.rdisk"];
+
+  async execute(context: IdeCommandContext): Promise<IdeCommandResult> {
+    if (context.store.getState().emulatorState?.machineId !== MI_C64) {
+      return commandError(t("commands.compile.runDisk.notC64"));
+    }
+    context.store.dispatch(setProjectDebuggingAction(false), "ide");
+    return await injectCode(context, "run", undefined, { c64FromDisk: true });
+  }
+}
+
 export class KliveDebugCodeCommand extends IdeCommandBase {
   readonly id = "klive.debug";
   get description() {
@@ -173,7 +196,7 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
     return t("commands.compile.export.description");
   }
   readonly usage =
-    "expc filename [-n name] [-f tap|tzx|hex|nex|dsk|trd|mdr|p|o|cmd|cas|mgt|bin|epr] [-as] [-p] [-c] [-b border] [-sb] [-addr address] [-scr screenfile]";
+    "expc filename [-n name] [-f tap|tzx|hex|nex|dsk|trd|mdr|p|o|cmd|cas|mgt|bin|prg|d64|epr] [-as] [-p] [-c] [-b border] [-sb] [-addr address] [-scr screenfile]";
 
   readonly argumentInfo: CommandArgumentInfo = {
     mandatory: [{ name: "filename" }],
@@ -273,6 +296,24 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
       if (problem) return commandError(problem);
       if (samRequested === "mgt" || samRequested === "bin") {
         const file = samExportFile(samRequested, output as CompilerOutput, args["-n"] ?? args.filename);
+        if ("error" in file) return commandError(file.error);
+        try {
+          const filePath = await context.mainApi.saveBinaryFile(args.filename, file.data, `kliveHome:${EXPORT_FILE_FOLDER}`);
+          return commandSuccessWith(t("commands.compile.exported", { file: filePath }), { file: filePath });
+        } catch (err) {
+          return commandError(err.toString());
+        }
+      }
+    }
+
+    // --- C64 code exports as a .prg or as a .d64 with that PRG on it (`renderer/appIde/utils/c64-code.ts`)
+    const c64Format = c64ExportFormatOf((output as CompilerOutput).modelType, emulatorState?.machineId);
+    if (c64Format) {
+      const c64Requested = args["-f"] ?? c64Format;
+      const problem = c64FormatProblem(c64Requested);
+      if (problem) return commandError(problem);
+      if (c64Requested === "prg" || c64Requested === "d64") {
+        const file = c64ExportFile(c64Requested, output as CompilerOutput, args["-n"] ?? args.filename);
         if ("error" in file) return commandError(file.error);
         try {
           const filePath = await context.mainApi.saveBinaryFile(args.filename, file.data, `kliveHome:${EXPORT_FILE_FOLDER}`);
@@ -872,7 +913,8 @@ export function writeNexWarnings(out: IOutputBuffer, warnings: readonly string[]
 export async function injectCode(
   context: IdeCommandContext,
   operationType: CodeInjectionType,
-  unitTestOf?: (result: KliveCompilerOutput) => UnitTestDebugInfo | string
+  unitTestOf?: (result: KliveCompilerOutput) => UnitTestDebugInfo | string,
+  runOptions?: { c64FromDisk?: boolean }
 ): Promise<IdeCommandResult> {
   /*
    * Refused before compiling, not after: there is nothing to do with the output on a machine that
@@ -1058,9 +1100,31 @@ export async function injectCode(
 
   // --- The C64 takes code anywhere in its RAM but the 6510's port (`common/commodore/codePlacement.ts`)
   const isC64 = emulatorState?.machineId === MI_C64;
-  if (isC64 && (result.modelType === undefined || result.modelType === (CbmModelType.C64 as number))) {
+  const isC64Build = isC64 && (result.modelType === undefined || result.modelType === (CbmModelType.C64 as number));
+  if (isC64Build) {
     const placement = placeC64Code(result.segments, result.entryAddress);
     if (isC64PlacementProblem(placement)) return commandError(describeC64PlacementProblem(placement));
+  }
+
+  // --- Run from disk (IDE_INTEGRATION.md step 7l): the build goes onto a D64 (the `.d64` export) in Klive's export
+  // --- folder, that disk into drive 8, and Run types LOAD"*",8,1 before RUN or SYS: the true drive loads it
+  const c64FromDisk =
+    isC64Build &&
+    operationType !== "inject" &&
+    (runOptions?.c64FromDisk || c64RunsFromDisk(context.store.getState().projectSettings));
+  if (c64FromDisk) {
+    const name = baseNameOf(context.store.getState().project?.folderPath) || "program";
+    const disk = c64ExportFile("d64", result, name);
+    if ("error" in disk) return commandError(disk.error);
+    let diskPath: string;
+    try {
+      diskPath = await context.mainApi.saveBinaryFile(`${name}-run.d64`, disk.data, `kliveHome:${EXPORT_FILE_FOLDER}`);
+    } catch (err) {
+      return commandError(String(err));
+    }
+    const insertError = await context.mainApi.insertC64Disk(diskPath);
+    if (insertError) return commandError(insertError);
+    context.output.writeLine(t("commands.compile.c64RunFromDisk", { file: diskPath }));
   }
 
   if (isZxNext && operationType === "inject") {
@@ -1089,7 +1153,7 @@ export async function injectCode(
       bankOffset: s.bankOffset ?? 0,
       emittedCode: s.emittedCode
     })),
-    options: result.injectOptions
+    options: c64FromDisk ? { ...result.injectOptions, [C64_RUN_FROM_DISK_OPTION]: true } : result.injectOptions
   };
 
   const dispatch = context.store.dispatch;
@@ -1179,4 +1243,9 @@ export async function focusEmulatorAfterStart(context: IdeCommandContext, isUnit
 function placeTvcEntry(result: { segments: { startAddress: number; emittedCode: ArrayLike<number> }[]; entryAddress?: number }): number {
   const placement = placeTvcCode(result.segments, result.entryAddress);
   return isTvcPlacementProblem(placement) ? 0 : placement.entry;
+}
+
+/** The last part of a folder's path */
+function baseNameOf(folder: string | undefined): string {
+  return (folder ?? "").replace(/[\\/]+$/, "").replace(/^.*[\\/]/, "");
 }

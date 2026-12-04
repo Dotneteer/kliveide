@@ -1122,6 +1122,17 @@ export const fileTypeRegistry: FileTypeEditor[] = [
     isReadOnly: true,
     openPermanent: true
   })),
+  // --- The 1541's D64 disks (`dev/plans/commodore/IDE_INTEGRATION.md` step 7l): the same explorer, a row per track
+  {
+    matchType: "ends" as const,
+    pattern: ".d64",
+    ignoreCase: true,
+    editor: DISK_EXPLORER,
+    icon: "floppy",
+    isBinary: true,
+    isReadOnly: true,
+    openPermanent: true
+  },
   // --- Microdrive cartridges (`dev/plans/MICRODRIVE_PLAN.md` Phase 3): the same explorer, one row of sectors
   {
     matchType: "ends" as const,

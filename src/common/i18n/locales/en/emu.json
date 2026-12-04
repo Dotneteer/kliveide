@@ -1131,6 +1131,14 @@
       "address": "A hexadecimal address such as $0000"
     }
   },
+  "emu.c64.code.ioArea": "The program runs from {from} to {to}, through $D000-$DFFF, where LOAD writes to the I/O chips instead of RAM. Move the code out of $D000-$DFFF to export it as a PRG or load it from disk.",
+  "@emu.c64.code.ioArea": {
+    "context": "Error when Commodore 64 code is exported as a .prg/.d64 file or run from disk: the program, one block from its lowest to its highest address, covers the $D000-$DFFF range, where the C64's LOAD command writes to the video, sound and I/O chips rather than to memory. Keep the addresses, PRG and LOAD.",
+    "placeholders": {
+      "from": "The program's first hexadecimal address, e.g. $0801",
+      "to": "The program's last hexadecimal address, e.g. $E1FF"
+    }
+  },
   "emu.media.microdrive.title": "Microdrive {drive}",
   "@emu.media.microdrive.title": {
     "context": "ZX Spectrum media strip under the emulator screen: the name of a Microdrive card (the ZX Interface 1's tape-cartridge drives), shown as the tooltip and accessible name of its icon.",

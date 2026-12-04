@@ -80,6 +80,36 @@ export function cbmTypeOfExtension (extension: string): CbmFileType | undefined 
   return type === "PRG" || type === "SEQ" || type === "USR" || type === "REL" ? type : undefined;
 }
 
+/**
+ * A newly formatted 35-track D64, as the 1541's `NEW` writes it: an empty directory (18/1), every block free but
+ * the BAM's and the directory's, the disk's name and ID in the BAM, `2A` as the DOS version
+ * @param name The disk's name (PETSCII as `nameToPetscii` fits it, at most 16 characters)
+ * @param id The disk's two-character ID
+ */
+export function createFormattedD64 (name: string, id = "KL"): Uint8Array {
+  const image = new Uint8Array(d64Geometry(174848)!.sectors * 256);
+  const bam = image.subarray(sectorOffset(DIR_TRACK, 0), sectorOffset(DIR_TRACK, 0) + 256);
+  bam[0] = DIR_TRACK;
+  bam[1] = 1;
+  bam[2] = 0x41;
+  for (let track = 1; track <= BAM_TRACKS; track++) {
+    const count = sectorsOnTrack(track);
+    let map = (1 << count) - 1;
+    // --- The BAM (18/0) and the directory's first sector (18/1) are in use
+    if (track === DIR_TRACK) map &= ~0b11;
+    let free = 0;
+    for (let s = 0; s < count; s++) free += (map >> s) & 1;
+    bam.set([free, map & 0xff, (map >> 8) & 0xff, (map >> 16) & 0xff], track * 4);
+  }
+  bam.fill(PAD, 0x90, 0xab);
+  bam.set(nameToPetscii(name), 0x90);
+  bam.set(nameToPetscii(id).concat([0x20, 0x20]).slice(0, 2), 0xa2);
+  bam.set([0x32, 0x41], 0xa5);
+  const directory = sectorOffset(DIR_TRACK, 1);
+  image[directory + 1] = 0xff;
+  return image;
+}
+
 type Slot = { sector: number; index: number; offset: number };
 
 export class CbmDosFileSystem implements DiskFileSystem {

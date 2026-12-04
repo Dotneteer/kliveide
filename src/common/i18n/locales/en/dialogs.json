@@ -2618,6 +2618,16 @@
     "context": "Export Code dialog, a choice in the Format list for the SAM Coupé: the program's bytes as they are, with no header. .bin is a file extension: keep it.",
     "maxChars": 24
   },
+  "dialog.exportCode.format.c64Prg": "C64 program (.prg)",
+  "@dialog.exportCode.format.c64Prg": {
+    "context": "Export Code dialog, a choice in the Format list for the Commodore 64: a program file, its load address followed by its bytes, which LOAD reads. .prg is a file extension: keep it.",
+    "maxChars": 24
+  },
+  "dialog.exportCode.format.c64D64": "C64 disk (.d64)",
+  "@dialog.exportCode.format.c64D64": {
+    "context": "Export Code dialog, a choice in the Format list for the Commodore 64: a 1541 floppy disk image with the program as its only file. .d64 is a file extension: keep it.",
+    "maxChars": 24
+  },
   "dialog.exportCode.format.tvcCas": "TVC tape (.cas)",
   "@dialog.exportCode.format.tvcCas": {
     "context": "Export Code dialog, a choice in the Format list: a cassette tape image for the Videoton TVC whose program LOAD runs. .cas is a file extension: keep it.",

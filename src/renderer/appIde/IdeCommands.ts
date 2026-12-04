@@ -161,7 +161,8 @@ import {
   KliveCompileCommand,
   KliveDebugCodeCommand,
   KliveInjectCodeCommand,
-  KliveRunCodeCommand
+  KliveRunCodeCommand,
+  KliveRunFromDiskCommand
 } from "./commands/KliveCompilerCommands";
 import { DisplayDialogCommand } from "./commands/DialogCommands";
 import { ShellCommand } from "./commands/ShellCommand";
@@ -331,6 +332,7 @@ export function registerIdeCommands(cmdSrv: IIdeCommandService): void {
   cmdSrv.registerCommand(new KliveCompileCommand());
   cmdSrv.registerCommand(new KliveInjectCodeCommand());
   cmdSrv.registerCommand(new KliveRunCodeCommand());
+  cmdSrv.registerCommand(new KliveRunFromDiskCommand());
   cmdSrv.registerCommand(new KliveDebugCodeCommand());
 
   cmdSrv.registerCommand(new CompileCommand());

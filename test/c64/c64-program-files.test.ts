@@ -1,0 +1,185 @@
+import { describe, expect, it } from "vitest";
+
+import { CbmDosFileSystem, createFormattedD64 } from "@common/diskfs/cbmdos";
+import { placeC64Code, type C64Placement } from "@common/commodore/codePlacement";
+import {
+  c64DiskFileName,
+  c64PrgImage,
+  c64ProgramDisk,
+  c64RunsFromDisk,
+  isC64PrgProblem,
+  readCbmProgram
+} from "@common/commodore/programFiles";
+import { droppedFileAction, EMULATOR_FILE_EXTENSIONS } from "@common/utils/dropped-file-action";
+import { c64ExportFile, c64ExportFormatOf, c64FormatProblem } from "@renderer/appIde/utils/c64-code";
+import { C64_FORMAT_OPTIONS, commandOf, formatOptionsFor } from "@renderer/appIde/dialogs/exportCode/ExportCodeModel";
+import { selectViewModel } from "@renderer/appIde/dialogs/exportCode/ExportCodeViewModel";
+
+import { aState, anEnv } from "../dialogs/exportCode/fakes";
+
+/*
+ * The C64's program files (`dev/plans/commodore/IDE_INTEGRATION.md` step 7l): the PRG and D64 exports, the program
+ * disk Run from disk loads, the `.prg`/`.p00`/`.t64` readers, and where the Export dialog and a dropped file go.
+ * The disk's LOAD through the true drive is `test/c64-hw/disk-workflow.test.ts`.
+ */
+
+function placed(...segments: [number, number[]][]): C64Placement {
+  const placement = placeC64Code(
+    segments.map(([startAddress, bytes]) => ({ startAddress, emittedCode: bytes })),
+    undefined
+  );
+  if ("code" in placement) throw new Error(placement.code);
+  return placement;
+}
+
+describe("C64 PRG image", () => {
+  it("is the lowest address, then the bytes up to the end of the highest segment, gaps zero", () => {
+    const prg = c64PrgImage(placed([0xc010, [4, 5]], [0xc000, [1, 2, 3]]));
+    expect(isC64PrgProblem(prg)).toBe(false);
+    expect(Array.from(prg as Uint8Array)).toEqual([0x00, 0xc0, 1, 2, 3, ...new Array(13).fill(0), 4, 5]);
+  });
+
+  it("refuses a block that reaches $D000-$DFFF, where LOAD writes the I/O chips", () => {
+    expect(c64PrgImage(placed([0xcfff, [1, 2]]))).toEqual({ code: "ioArea", from: 0xcfff, to: 0xd000 });
+    expect(c64PrgImage(placed([0xc000, [1]], [0xe000, [2]]))).toEqual({ code: "ioArea", from: 0xc000, to: 0xe000 });
+    expect(isC64PrgProblem(c64PrgImage(placed([0xe000, [1, 2]])))).toBe(false);
+    expect(isC64PrgProblem(c64PrgImage(placed([0x0801, new Array(0xc7ff).fill(0)])))).toBe(false);
+  });
+});
+
+describe("C64 program disk", () => {
+  it("formats an empty 35-track disk as NEW does", () => {
+    const fs = new CbmDosFileSystem(createFormattedD64("TEST DISK", "AB"));
+    const info = fs.info();
+    expect(info.label).toBe("TEST DISK,AB");
+    expect(info.freeBytes / info.blockSize).toBe(664);
+    expect(fs.list()).toEqual([]);
+  });
+
+  it("holds the PRG as its only file, under the program's name", () => {
+    const prg = c64PrgImage(placed([0x0801, [1, 2, 3, 4]])) as Uint8Array;
+    const fs = new CbmDosFileSystem(c64ProgramDisk(prg, "/projects/my game.k6502.asm"));
+    const files = fs.list();
+    expect(files.map((f) => [f.name, f.cbm?.type, f.cbm?.blocks])).toEqual([["MY GAME.K6502", "PRG", 1]]);
+    expect(Array.from(fs.read("MY GAME.K6502"))).toEqual(Array.from(prg));
+    expect(fs.info().label.startsWith("MY GAME.K6502,")).toBe(true);
+  });
+
+  it("names a file as a CBM directory can hold it", () => {
+    expect(c64DiskFileName("C:\\games\\hello.prg")).toBe("HELLO");
+    expect(c64DiskFileName("a*b?c")).toBe("A-B-C");
+    expect(c64DiskFileName("a-very-long-program-name")).toBe("A-VERY-LONG-PROG");
+    expect(c64DiskFileName(".prg")).toBe("PROGRAM");
+  });
+});
+
+describe("C64 export", () => {
+  const build = { segments: [{ startAddress: 0xc000, emittedCode: [0x60] }] };
+
+  it("is a .prg for a C64 build, or for a build without a model on a running C64", () => {
+    expect(c64ExportFormatOf(101, undefined)).toBe("prg");
+    expect(c64ExportFormatOf(undefined, "c64")).toBe("prg");
+    expect(c64ExportFormatOf(undefined, "sp48")).toBeUndefined();
+    expect(c64ExportFormatOf(102, "c64")).toBeUndefined();
+  });
+
+  it("writes the PRG, or a D64 with it", () => {
+    expect(c64ExportFile("prg", build, "x")).toEqual({ data: new Uint8Array([0x00, 0xc0, 0x60]) });
+    const disk = c64ExportFile("d64", build, "x") as { data: Uint8Array };
+    expect(Array.from(new CbmDosFileSystem(disk.data).read("X"))).toEqual([0x00, 0xc0, 0x60]);
+  });
+
+  it("reports what Run's rules refuse, and the I/O range", () => {
+    expect(c64ExportFile("prg", { segments: [{ startAddress: 0, emittedCode: [1] }] }, "x")).toHaveProperty("error");
+    expect(c64ExportFile("d64", { segments: [{ startAddress: 0xd000, emittedCode: [1] }] }, "x")).toHaveProperty("error");
+  });
+
+  it("refuses another machine's format but takes HEX", () => {
+    expect(c64FormatProblem("tzx")).toBeDefined();
+    expect(c64FormatProblem("hex")).toBeUndefined();
+    expect(c64FormatProblem("d64")).toBeUndefined();
+  });
+
+  it("offers .prg, .d64 and HEX in the dialog, with none of the Spectrum's loader options", () => {
+    expect(formatOptionsFor("c64").map((o) => o.value)).toEqual(["prg", "d64", "hex"]);
+    const state = (settings: Record<string, unknown>) =>
+      aState({ settings: { exportName: "game", ...settings } }, anEnv({ formats: C64_FORMAT_OPTIONS }));
+    const vm = selectViewModel(state({ formatId: "tzx", startBlock: true }));
+    expect(vm.format.value).toBe("prg");
+    expect(vm.loader.kind).toBe("hidden");
+    expect(vm.startup.kind).toBe("hidden");
+    expect(commandOf(state({ formatId: "d64", programName: "HELLO" })).command).toBe('expc "game.d64" -n HELLO -f d64');
+  });
+});
+
+describe("C64 program files", () => {
+  const prg = [0x01, 0x08, 0xaa, 0xbb];
+
+  it("reads a PRG: its load address, then its bytes", () => {
+    const program = readCbmProgram(new Uint8Array(prg), "PRG");
+    expect(program).toEqual({ address: 0x0801, data: new Uint8Array([0xaa, 0xbb]), name: undefined });
+  });
+
+  it("refuses a PRG too short or loading to the processor port", () => {
+    expect(typeof readCbmProgram(new Uint8Array([1, 8]), "prg")).toBe("string");
+    expect(typeof readCbmProgram(new Uint8Array([1, 0, 9]), "prg")).toBe("string");
+  });
+
+  it("reads a P00: the PC64 header with the C64 name, then the PRG", () => {
+    const header = [..."C64File"].map((c) => c.charCodeAt(0)).concat([0], [..."HELLO"].map((c) => c.charCodeAt(0)));
+    const bytes = new Uint8Array(26 + prg.length);
+    bytes.set(header);
+    bytes.set(prg, 26);
+    expect(readCbmProgram(bytes, "p00")).toEqual({ address: 0x0801, data: new Uint8Array([0xaa, 0xbb]), name: "HELLO" });
+    expect(typeof readCbmProgram(new Uint8Array(30), "p00")).toBe("string");
+  });
+
+  /** A T64 with one directory slot used: `start`/`end` as its entry states them, the data at 96 */
+  function t64(start: number, end: number, data: number[]): Uint8Array {
+    const bytes = new Uint8Array(96 + data.length);
+    bytes.set([..."C64S tape image file"].map((c) => c.charCodeAt(0)));
+    bytes.set([1, 0, 1, 0], 0x22);
+    bytes.set([1, 0x82, start & 0xff, start >> 8, end & 0xff, end >> 8, 0, 0, 96, 0, 0, 0], 64);
+    bytes.set([..."DEMO".padEnd(16, " ")].map((c) => c.charCodeAt(0)), 64 + 16);
+    bytes.set(data, 96);
+    return bytes;
+  }
+
+  it("reads a T64's first program, ending at the file's end when its stated end lies past it", () => {
+    expect(readCbmProgram(t64(0xc000, 0xc002, [1, 2]), "t64")).toEqual({
+      address: 0xc000,
+      data: new Uint8Array([1, 2]),
+      name: "DEMO"
+    });
+    expect(readCbmProgram(t64(0xc000, 0xc3c6, [1, 2, 3]), "T64")).toEqual({
+      address: 0xc000,
+      data: new Uint8Array([1, 2, 3]),
+      name: "DEMO"
+    });
+    expect(typeof readCbmProgram(new Uint8Array(64), "t64")).toBe("string");
+  });
+});
+
+describe("C64 files opened in the emulator", () => {
+  it("are programs (.prg, .p00 and the other .pNN, .t64) or drive 8's disks (.d64, .g64)", () => {
+    expect(droppedFileAction("/g/GAME.PRG")).toEqual({ kind: "cbmProgram", ext: "prg" });
+    expect(droppedFileAction("/g/game.p00")).toEqual({ kind: "cbmProgram", ext: "p00" });
+    expect(droppedFileAction("/g/game.p01")).toEqual({ kind: "cbmProgram", ext: "p01" });
+    expect(droppedFileAction("/g/games.t64")).toEqual({ kind: "cbmProgram", ext: "t64" });
+    expect(droppedFileAction("/g/disk.D64")).toEqual({ kind: "cbmDisk" });
+    expect(droppedFileAction("/g/disk.g64")).toEqual({ kind: "cbmDisk" });
+    expect(EMULATOR_FILE_EXTENSIONS).toEqual(expect.arrayContaining(["prg", "p00", "t64", "d64", "g64"]));
+  });
+
+  it("leave .tap to the tape route (the C64's tape comes with step 7m)", () => {
+    expect(droppedFileAction("/g/game.tap")).toEqual({ kind: "tape" });
+  });
+});
+
+describe("C64 Run from disk setting", () => {
+  it("is the project's c64.runFromDisk, stored nested", () => {
+    expect(c64RunsFromDisk(undefined)).toBe(false);
+    expect(c64RunsFromDisk({ c64: { runFromDisk: true } })).toBe(true);
+    expect(c64RunsFromDisk({ c64: { runFromDisk: false } })).toBe(false);
+  });
+});

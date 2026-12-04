@@ -20,8 +20,11 @@
  * pointers and the eight sprites, and follows the running machine (step 7i). The CIA panel shows CIA 1's timers and
  * the time of day and switches to CIA 2; the SID panel shows the chip and its voices (step 7j). The media strip's
  * drive 8 card lights its LED and shows the track during a LOAD, and the 1541 Drive panel shows the disk, the
- * head and both VIAs; the Machine menu's Drive Sounds item is off by default and turns on (step 7k). Exits 1 on
- * failure.
+ * head and both VIAs; the Machine menu's Drive Sounds item is off by default and turns on (step 7k). The disk
+ * workflow (step 7l): `expc` writes a PRG and a D64, the Disk Explorer opens the D64 (its PRG, the 1541's tracks),
+ * Machine › Disks › Run from Disk is a project setting under which Debug loads the program through drive 8 and stops
+ * at a source breakpoint, `klive.rundisk` runs it from disk once, and File › Open File loads and starts a .prg and puts
+ * a .d64 into drive 8. Exits 1 on failure.
  *
  *   npx electron-vite build --config build/electron.vite.config.ts   # out/ must be current
  *   node dev/scripts/c64-ide-check.cjs [<a.d64>]                         # any D64 with a directory
@@ -464,6 +467,95 @@ const line = (n) => PROGRAM[n - 1];
     check((await soundsChecked()) === true, "Drive Sounds turns on from the Machine menu");
     await menu(klive, "c64_drive_sounds");
     await sleep(1000);
+
+    // --- 5d. The disk workflow (step 7l): the PRG and D64 exports, the D64 in the Disk Explorer, Run from disk (the
+    // --- project setting, Debug through the drive to a source breakpoint, klive.rundisk) and File › Open File
+    await cmd("em-stop", 2000);
+    const outDir = path.join(work, "out");
+    const prgOut = path.join(outDir, "check.prg");
+    const d64Out = path.join(outDir, "check.d64");
+    await cmd(`expc "${prgOut}" -f prg`, 4000);
+    await cmd(`expc "${d64Out}" -n CHECK -f d64`, 4000);
+    const prg = fs.existsSync(prgOut) ? fs.readFileSync(prgOut) : Buffer.alloc(0);
+    check(prg.length > 12 && prg[0] === 0x01 && prg[1] === 0x08, `expc -f prg writes a PRG loading at $0801 (${prg.length} bytes)`);
+    const d64 = fs.existsSync(d64Out) ? fs.readFileSync(d64Out) : Buffer.alloc(0);
+    check(d64.length === 174848 && d64.includes(prg), "expc -f d64 writes a 35-track D64 with the PRG on it");
+    // --- Written into the project by expc; the project tree is rebuilt only while the Explorer shows, and nav
+    // --- finds a file only in that tree
+    await activity(klive, "Explorer");
+    await cmd(`expc "${path.join(debugFolder, "check.d64")}" -n CHECK -f d64`, 4000);
+    let explorer = "";
+    for (let i = 0; i < 5 && !/CBM DOS/.test(explorer); i++) {
+      await cmd(`nav "${path.join(debugFolder, "check.d64")}"`, 3000);
+      explorer = await bodyText();
+    }
+    check(/CBM DOS/.test(explorer) && /CHECK/.test(explorer) && /\bPRG\b/.test(explorer), "the Disk Explorer opens the D64: CBM DOS, the CHECK file as a PRG");
+    await shotIde("disk-explorer-d64");
+    await ide.locator('button[title*="Layout" i], [aria-label*="Layout" i]').first().click().catch(() => {});
+    await sleep(1000);
+    await shotIde("disk-explorer-d64-layout");
+    await activity(klive, "Debug");
+
+    const fromDiskChecked = () =>
+      app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById("c64_run_from_disk")?.checked);
+    check((await fromDiskChecked()) === false, "Machine › Disks › Run from Disk is there, off by default");
+    await menu(klive, "c64_run_from_disk");
+    await sleep(1500);
+    const projectFile = fs.readFileSync(path.join(debugFolder, "klive.project"), "utf8");
+    check((await fromDiskChecked()) === true && /"runFromDisk": true/.test(projectFile), "Run from Disk turns on and is saved with the project");
+    await cmd("nav code/code.k6502.asm", 2000);
+    await cmd("bp-set [code/code.k6502.asm]:12", 1200);
+    await cmd("debug", 3000);
+    // --- The breakpoint stops only once the drive has loaded the program: nothing was written into RAM
+    await expectStop(12, "Debug from disk stops at the breakpoint after LOAD\"*\",8,1");
+    const strip = (await stripCards())[0]?.text ?? "";
+    check(/c64debug-run\.d64/.test(strip), `drive 8 holds the build's disk, c64debug-run.d64 (${strip})`);
+    check(/Drive 8 holds .*c64debug-run\.d64/.test(await bodyText()), "Debug says which disk drive 8 loads from");
+    await cmd("bp-ea", 800);
+    await cmd("em-stop", 2000);
+    await menu(klive, "c64_run_from_disk");
+    await sleep(1500);
+    check((await fromDiskChecked()) === false, "Run from Disk turns off again");
+
+    await cmd("klive.rundisk", 2500);
+    let loading;
+    for (let i = 0; i < 40 && !loading; i++) {
+      loading = (await stripCards())[0]?.led;
+      if (!loading) await sleep(150);
+    }
+    check(!!loading, "klive.rundisk loads through drive 8 (its LED lights)");
+    await sleep(6000);
+    await shotEmu("run-from-disk");
+    check(!/Paused/i.test(await emuText()), "the program loaded from disk runs");
+
+    // --- File › Open File: a .prg is loaded and started, a .d64 goes into drive 8; no error box
+    await app.evaluate(({ dialog }, file) => {
+      globalThis.__c64CheckErrors = [];
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] });
+      dialog.showMessageBox = async (_w, options) => {
+        globalThis.__c64CheckErrors.push((options ?? _w)?.message);
+        return { response: 0 };
+      };
+    }, prgOut);
+    await menu(klive, "open_file", { emu: true });
+    await sleep(5000);
+    await cmd("outp emu", 1500);
+    check(/check\.prg loaded at \$0801 and started/.test(await bodyText()), "File › Open File loads a .prg at its address and starts it");
+    // --- The Output tab hides the command prompt: back to Commands
+    await ide.getByText(/^Commands$/i).first().click();
+    await sleep(800);
+    await shotEmu("open-prg");
+    await app.evaluate(({ dialog }, file) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] });
+    }, d64Out);
+    await menu(klive, "open_file", { emu: true });
+    await sleep(3000);
+    const opened = (await stripCards())[0]?.text ?? "";
+    check(/check\.d64/.test(opened), `File › Open File puts a .d64 into drive 8 (${opened})`);
+    const errors = await app.evaluate(() => globalThis.__c64CheckErrors);
+    check(errors.length === 0, `no error box while opening them (${JSON.stringify(errors)})`);
+    await sleep(6000);
+    await shotEmu("open-d64");
 
     // --- 6. Completion (step 7h): "CHRO" offers CHROUT with its address; the editor is read-only while the machine runs
     await cmd("em-stop", 2000);

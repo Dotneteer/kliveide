@@ -18,7 +18,8 @@ import { saveKliveProject } from "@main/projects";
 import { logEmuEvent } from "@main/registeredMachines";
 import { appSettings } from "@main/settings-utils";
 import { settleCbmDisk } from "@main/cbm-disk-save";
-import { incMenuVersionAction, setMachineConfigAction, setMediaAction } from "@state/actions";
+import { applyProjectSettingAction, incMenuVersionAction, setMachineConfigAction, setMediaAction } from "@state/actions";
+import { C64_RUN_FROM_DISK_SETTING, c64RunsFromDisk } from "@common/commodore/programFiles";
 
 /*
  * The C64's drive 8 (`dev/plans/commodore/DRIVE_1541.md` step 6f): insert a D64 or G64, a blank disk, load and run
@@ -108,6 +109,23 @@ export const c64DiskMenuRenderer: MachineMenuRenderer = (windowInfo) => {
       await setDriveSound(!sound);
     }
   });
+  // --- Run from disk (step 7l): Run and Debug load the build from drive 8; saved with the project
+  const project = mainStore.getState()?.project;
+  const fromDisk = c64RunsFromDisk(mainStore.getState()?.projectSettings);
+  items.push({
+    id: "c64_run_from_disk",
+    type: "checkbox",
+    checked: fromDisk,
+    enabled: !!project?.isKliveProject,
+    label: t("menu.c64.runFromDisk"),
+    click: async () => {
+      mainStore.dispatch(applyProjectSettingAction(C64_RUN_FROM_DISK_SETTING, fromDisk ? undefined : true));
+      mainStore.dispatch(incMenuVersionAction());
+      await saveKliveProject();
+      // --- The log stays English (D9)
+      await logEmuEvent(`Run from disk turned ${fromDisk ? "off" : "on"}`);
+    }
+  });
   return items;
 };
 
@@ -154,6 +172,24 @@ export async function insertC64DiskFile(window: BrowserWindow): Promise<void> {
   await putDisk(file, contents);
   await saveKliveProject();
   await logEmuEvent(`Disk in drive 8 set to ${file}`);
+}
+
+/**
+ * Puts a disk image file into drive 8 without asking for it (Run from disk, a dropped or opened disk; step 7l)
+ * @returns why it could not go in, or undefined
+ */
+export async function insertC64DiskFromFile(window: BrowserWindow | undefined, file: string): Promise<string | undefined> {
+  let contents: Uint8Array;
+  try {
+    contents = new Uint8Array(fs.readFileSync(file));
+  } catch (err) {
+    return t("messages.cbmDisk.readFailed", { file, error: (err as Error).message });
+  }
+  if (!(await settleCbmDisk(window))) return t("messages.cbmDisk.insertCancelled");
+  await putDisk(file, contents);
+  await saveKliveProject();
+  await logEmuEvent(`Disk in drive 8 set to ${file}`);
+  return undefined;
 }
 
 /**

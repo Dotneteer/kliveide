@@ -100,6 +100,7 @@ import {
   placeC64Code,
   type C64Placement
 } from "@common/commodore/codePlacement";
+import { C64_LOAD_FROM_DISK, C64_RUN_FROM_DISK_OPTION } from "@common/commodore/programFiles";
 import { MEDIA_DISK_A } from "@common/structs/project-const";
 import { DSK_WHOLE_IMAGE_KEY } from "@emu/machines/disk/disk-changes";
 import type { SectorChanges } from "@emu/abstractions/SectorChanges";
@@ -1428,15 +1429,24 @@ export class C64WasmV2Machine
     return [
       { type: "ReachExecPoint", rom: 0, execPoint: KERNAL_KEY_WAIT.from, message: "The C64 is at READY" },
       { type: "Inject" },
-      // --- The placement throws before anything is typed when the rules refuse the code
-      { type: "TypeText", text: (code) => (code ? c64RunCommand(this.placeCode(code)) : "") },
+      // --- The placement throws before anything is typed when the rules refuse the code; Run from disk (step 7l)
+      // --- loads the build from drive 8 first
+      {
+        type: "TypeText",
+        text: (code) =>
+          code ? (runsFromDisk(code) ? C64_LOAD_FROM_DISK : "") + c64RunCommand(this.placeCode(code)) : ""
+      },
       { type: "KeepPc" }
     ];
   }
 
-  /** Writes the code into RAM where it was assembled and BASIC's pointers after it; returns its entry */
+  /**
+   * Writes the code into RAM where it was assembled and BASIC's pointers after it; returns its entry. Run from disk
+   * writes nothing: the IDE has put the build's disk into drive 8, and LOAD brings the code in.
+   */
   injectCodeToRun(codeToInject: CodeToInject): number {
     const placement = this.placeCode(codeToInject);
+    if (runsFromDisk(codeToInject)) return placement.entry;
     for (const segment of placement.segments) {
       for (let i = 0; i < segment.emittedCode.length; i++) {
         this.doWriteMemory((segment.startAddress + i) & 0xffff, segment.emittedCode[i]);
@@ -1454,4 +1464,9 @@ export class C64WasmV2Machine
       .filter((line) => line.length > 0);
     this.typeWhenWaiting(lines);
   }
+}
+
+/** Whether Run loads the build from drive 8 (`C64_RUN_FROM_DISK_OPTION`, IDE_INTEGRATION.md step 7l) */
+function runsFromDisk(code: CodeToInject): boolean {
+  return code.options?.[C64_RUN_FROM_DISK_OPTION] === true;
 }

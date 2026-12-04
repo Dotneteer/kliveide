@@ -1154,6 +1154,17 @@ class MainApiImpl {
   }
 
   /**
+   * Puts a disk image file into the C64's drive 8: the same path as Machine › Disks › Insert Disk, so the media
+   * state, the media strip and the project follow; the leaving disk's writes are saved first (IDE_INTEGRATION.md
+   * step 7l, Run from disk)
+   * @param _filename The image's full path (D64, G64, P64 or NIB)
+   * @returns An error message, or undefined when the disk went in
+   */
+  async insertC64Disk(_filename: string): Promise<string | undefined> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
    * Opens a file dropped onto the emulator window (`droppedFileAction`): a snapshot is run through
    * its IDE command, a tape is inserted. Problems are shown in a message box by the main process.
    * @param _path The dropped file's full path
