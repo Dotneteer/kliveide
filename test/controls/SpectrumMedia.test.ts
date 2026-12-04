@@ -150,6 +150,13 @@ describe("Spectrum media strip", () => {
         motorOn: true,
         led: true,
         track: "18.5"
+      },
+      {
+        mediaId: "c64Cartridge",
+        title: "Cartridge",
+        fileName: undefined,
+        fullPath: undefined,
+        emptyText: "(no cartridge)"
       }
     ]);
     // --- Off the bus: no track, the LED dark, and the card says so when empty
@@ -177,5 +184,19 @@ describe("Spectrum media strip", () => {
     // --- RECORD & PLAY on a blank: no file yet, the time recorded so far
     const recording = describeC64Media({}, drive, { held: true, motor: true, recording: true, seconds: 12, totalSeconds: 0 });
     expect(recording[0]).toMatchObject({ fileName: "Blank tape", fullPath: undefined, motorLamp: true, counter: "0:12" });
+  });
+
+  it("shows the cartridge in the expansion port (step 7n)", () => {
+    const drive = { attached: true, motor: false, led: false, halfTrack: 36 };
+    const noTape = { held: false, motor: false, recording: false, seconds: 0, totalSeconds: 0 };
+    const cards = describeC64Media({ c64Cartridge: "/c/game.crt" }, drive, noTape);
+    expect(cards.map((card) => card.mediaId)).toEqual(["tape", "diskA", "c64Cartridge"]);
+    expect(cards[2]).toEqual({
+      mediaId: "c64Cartridge",
+      title: "Cartridge",
+      fileName: "game.crt",
+      fullPath: "/c/game.crt",
+      emptyText: "(no cartridge)"
+    });
   });
 });

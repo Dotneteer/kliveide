@@ -162,6 +162,14 @@
   "@messages.timex.cannotInsert": {
     "context": "Title of an error box: the cartridge file could not be inserted."
   },
+  "messages.c64.insertCartridge": "Insert a Commodore 64 Cartridge",
+  "@messages.c64.insertCartridge": {
+    "context": "Title of an Open File dialog picking a Commodore 64 cartridge (.crt, or a raw .bin/.rom)."
+  },
+  "messages.c64.cannotInsertCartridge": "Cannot insert the cartridge",
+  "@messages.c64.cannotInsertCartridge": {
+    "context": "Title of an error box: the Commodore 64 cartridge file could not be inserted."
+  },
   "messages.fileError": "{file}: {error}",
   "@messages.fileError": {
     "context": "Error text naming a file and what went wrong with it. Usually kept as it is.",

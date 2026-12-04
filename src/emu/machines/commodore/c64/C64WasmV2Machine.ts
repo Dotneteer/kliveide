@@ -109,7 +109,8 @@ import {
   type C64Placement
 } from "@common/commodore/codePlacement";
 import { C64_LOAD_FROM_DISK, C64_RUN_FROM_DISK_OPTION } from "@common/commodore/programFiles";
-import { MEDIA_DISK_A, MEDIA_TAPE } from "@common/structs/project-const";
+import { MEDIA_C64_CARTRIDGE, MEDIA_DISK_A, MEDIA_TAPE } from "@common/structs/project-const";
+import { isCrtProblem, placeCartridge, type CrtImage } from "../CrtFile";
 import { DSK_WHOLE_IMAGE_KEY } from "@emu/machines/disk/disk-changes";
 import type { SectorChanges } from "@emu/abstractions/SectorChanges";
 import { captureWasmImage, restoreWasmImage, type MachineStateParts } from "@emu/machines/state/wasmStateImage";
@@ -145,6 +146,18 @@ const C64_CPU = 0;
 
 /** Machine frames run for each one shown while the tape moves, with fast load on (as the TVC's `FAST_LOAD_FRAMES`) */
 const C64_FAST_LOAD_FRAMES = 25;
+
+/** The core's cartridge exports (`c64-cart.c`) */
+type C64CartCore = {
+  memory: WebAssembly.Memory;
+  c64CartRomLPtr: () => number;
+  c64CartRomHPtr: () => number;
+  c64CartGetRomLBanks: () => number;
+  c64CartGetRomHBanks: () => number;
+  c64CartInsert: (type: number, exrom: number, game: number, banks: number) => void;
+  c64CartRemove: () => void;
+  c64CartGetType: () => number;
+};
 
 /** The DC filter's cut-off, as the other cores' (`AudioDeviceBase.DC_FILTER_CUTOFF_HZ`); the core has no `exp` */
 const DC_FILTER_CUTOFF_HZ = 1.4;
@@ -306,6 +319,8 @@ export class C64WasmV2Machine
     new Uint8Array(runtime.exports.memory.buffer, runtime.exports.c64DriveRomPtr(), 0x4000).set(
       (await rom("1541-dos-325302-01-901229-05")).subarray(0, 0x4000)
     );
+    // --- The cartridge before the power-on: it boots with the machine (D-7.17)
+    this.applyCartridge(this.getMachineProperty(MEDIA_C64_CARTRIDGE));
     runtime.exports.c64Init(C64_CHIP_6569);
     this.disks ??= new CbmDisks(() => this.requireRuntime().exports, runtime);
     this.insertDisk(this.getMachineProperty(MEDIA_DISK_A), false);
@@ -893,6 +908,35 @@ export class C64WasmV2Machine
     else if (key === DISK_A_WP) this.disks?.setWriteProtected(!!value);
     else if (key === MEDIA_TAPE) this.tape?.insert(value);
     else if (key === REWIND_REQUESTED && value !== false) this.tape?.rewind();
+    else if (key === MEDIA_C64_CARTRIDGE) this.applyCartridge(value);
+  }
+
+  // ==========================================================================================
+  // The cartridge port (`../CrtFile.ts`, `wasm/c64/c64-cart.c`; IDE_INTEGRATION.md step 7n, D-7.17)
+
+  /**
+   * A cartridge (a `CrtImage` from the media store) into the core's port, its chips laid out as the core reads
+   * them; anything else empties the port. The host power-cycles the machine after it (the controller's restart,
+   * or the next start), so the cartridge boots with it.
+   */
+  private applyCartridge(value: unknown): void {
+    const runtime = this.runtime;
+    if (!runtime) return;
+    const core = runtime.exports as unknown as C64CartCore;
+    const image = value as CrtImage | undefined;
+    const placed = image && Array.isArray(image.chips) ? placeCartridge(image, core.c64CartGetRomLBanks(), core.c64CartGetRomHBanks()) : undefined;
+    if (!placed || isCrtProblem(placed)) {
+      core.c64CartRemove();
+      return;
+    }
+    new Uint8Array(core.memory.buffer, core.c64CartRomLPtr(), placed.romL.length).set(placed.romL);
+    new Uint8Array(core.memory.buffer, core.c64CartRomHPtr(), placed.romH.length).set(placed.romH);
+    core.c64CartInsert(placed.coreType, placed.exrom, placed.game, placed.banks);
+  }
+
+  /** The type of the cartridge in the port (`c64-cart.c`'s `C64_CART_*`; 0 for none) */
+  get cartridgeType(): number {
+    return this.runtime ? (this.runtime.exports as unknown as C64CartCore).c64CartGetType() : 0;
   }
 
   // ==========================================================================================

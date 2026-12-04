@@ -313,7 +313,7 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
       const c64Requested = args["-f"] ?? c64Format;
       const problem = c64FormatProblem(c64Requested);
       if (problem) return commandError(problem);
-      if (c64Requested === "prg" || c64Requested === "d64" || c64Requested === "tap") {
+      if (c64Requested === "prg" || c64Requested === "d64" || c64Requested === "tap" || c64Requested === "crt") {
         const file = c64ExportFile(c64Requested, output as CompilerOutput, args["-n"] ?? args.filename);
         if ("error" in file) return commandError(file.error);
         try {

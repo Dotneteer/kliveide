@@ -10,6 +10,9 @@ const CHIP_SIGNATURE = "CHIP";
 const CRT_HEADER_LENGTH = 0x40;
 const CHIP_HEADER_LENGTH = 0x10;
 export const CART_BANK_SIZE = 0x2000;
+/** The banks the core's ROML and ROMH hold (`C64_CART_ROML_BANKS`, `C64_CART_ROMH_BANKS` in `c64-cart.c`) */
+export const CART_ROML_BANKS = 128;
+export const CART_ROMH_BANKS = 64;
 
 /** The CRT hardware types Klive runs (D-7.3), by their number in the CRT header */
 export const CRT_NORMAL = 0;

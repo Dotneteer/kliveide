@@ -114,10 +114,11 @@ describe("C64 export", () => {
     expect(c64FormatProblem("hex")).toBeUndefined();
     expect(c64FormatProblem("d64")).toBeUndefined();
     expect(c64FormatProblem("tap")).toBeUndefined();
+    expect(c64FormatProblem("crt")).toBeUndefined();
   });
 
   it("offers .prg, .d64, .tap and HEX in the dialog, with none of the Spectrum's loader options", () => {
-    expect(formatOptionsFor("c64").map((o) => o.value)).toEqual(["prg", "d64", "c64tap", "hex"]);
+    expect(formatOptionsFor("c64").map((o) => o.value)).toEqual(["prg", "d64", "c64tap", "crt", "hex"]);
     const state = (settings: Record<string, unknown>) =>
       aState({ settings: { exportName: "game", ...settings } }, anEnv({ formats: C64_FORMAT_OPTIONS }));
     const vm = selectViewModel(state({ formatId: "tzx", startBlock: true }));
@@ -129,6 +130,8 @@ describe("C64 export", () => {
     expect(commandOf(state({ formatId: "c64tap", programName: "HELLO", startBlock: true })).command).toBe(
       'expc "game.tap" -n HELLO -f tap'
     );
+    // --- The cartridge (step 7n): `-f crt`, the module's name as the cartridge's
+    expect(commandOf(state({ formatId: "crt", programName: "HELLO" })).command).toBe('expc "game.crt" -n HELLO -f crt');
   });
 });
 
@@ -188,7 +191,8 @@ describe("C64 files opened in the emulator", () => {
     expect(droppedFileAction("/g/games.t64")).toEqual({ kind: "cbmProgram", ext: "t64" });
     expect(droppedFileAction("/g/disk.D64")).toEqual({ kind: "cbmDisk" });
     expect(droppedFileAction("/g/disk.g64")).toEqual({ kind: "cbmDisk" });
-    expect(EMULATOR_FILE_EXTENSIONS).toEqual(expect.arrayContaining(["prg", "p00", "t64", "d64", "g64"]));
+    expect(droppedFileAction("/g/GAME.CRT")).toEqual({ kind: "cbmCartridge" });
+    expect(EMULATOR_FILE_EXTENSIONS).toEqual(expect.arrayContaining(["prg", "p00", "t64", "d64", "g64", "crt"]));
   });
 
   it("leave .tap to the tape route (on a C64, the Datasette)", () => {

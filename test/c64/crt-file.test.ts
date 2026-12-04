@@ -12,6 +12,7 @@ import {
   type CartPlacement,
   type CrtImage
 } from "@emu/machines/commodore/CrtFile";
+import { c64CartridgeFile } from "@renderer/appIde/utils/c64-code";
 
 /*
  * C64 cartridge images (`dev/plans/commodore/IDE_INTEGRATION.md` step 7n; `CrtFile.ts`): the CRT reader and writer
@@ -112,5 +113,37 @@ describe("Cartridge placement", () => {
     expect(
       placeCartridge({ hardwareType: CRT_EASYFLASH, exrom: 1, game: 0, name: "", chips: [chip(8, 0xa000, filled(0x2000, 0))] }, 8, 8)
     ).toEqual({ problem: "tooBig" });
+  });
+});
+
+describe("The .crt export (step 7n, D-7.17)", () => {
+  const seg = (startAddress: number, emittedCode: number[]) => ({ startAddress, emittedCode });
+  const exported = (...segments: { startAddress: number; emittedCode: number[] }[]) => {
+    const file = c64CartridgeFile(segments, "my game.asm");
+    if ("error" in file) throw new Error(file.error);
+    return readCrt(file.data) as CrtImage;
+  };
+
+  it("makes $8000 code an 8K cartridge, $FF-filled, named after the module", () => {
+    const image = exported(seg(0x8000, [1, 2]), seg(0x9fff, [3]));
+    expect(image).toMatchObject({ hardwareType: CRT_NORMAL, exrom: 0, game: 1, name: "MY GAME" });
+    expect(image.chips).toHaveLength(1);
+    expect(image.chips[0]).toMatchObject({ chipType: 0, bank: 0, address: 0x8000 });
+    expect(Array.from(image.chips[0].data.subarray(0, 3))).toEqual([1, 2, 0xff]);
+    expect(image.chips[0].data[0x1fff]).toBe(3);
+  });
+
+  it("makes code at $A000 a 16K cartridge (both lines low), and code at $E000 Ultimax (ROML kept)", () => {
+    expect(exported(seg(0x8000, [1]), seg(0xa000, [2]))).toMatchObject({ exrom: 0, game: 0 });
+    const ultimax = exported(seg(0x8000, [1]), seg(0xfffc, [0, 0xe0]));
+    expect(ultimax).toMatchObject({ exrom: 1, game: 0 });
+    expect(ultimax.chips.map((c) => c.address)).toEqual([0x8000, 0xe000]);
+  });
+
+  it("refuses code outside the cartridge's ranges, $A000 with Ultimax, and an empty build", () => {
+    expect(c64CartridgeFile([seg(0x7fff, [1, 2])], "x")).toEqual({ error: expect.stringContaining("$7FFF") });
+    expect(c64CartridgeFile([seg(0xc000, [1])], "x")).toEqual({ error: expect.stringContaining("$C000") });
+    expect(c64CartridgeFile([seg(0xa000, [1]), seg(0xe000, [1])], "x")).toHaveProperty("error");
+    expect(c64CartridgeFile([], "x")).toHaveProperty("error");
   });
 });

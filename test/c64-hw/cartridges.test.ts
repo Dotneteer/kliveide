@@ -11,6 +11,8 @@ import {
   type CrtImage
 } from "@emu/machines/commodore/CrtFile";
 
+import { c64ExportFile } from "@renderer/appIde/utils/c64-code";
+
 import { assemble6502 } from "../m6502-assembler/test-helpers";
 import { createC64Session, type C64Session } from "../harness/c64";
 
@@ -368,5 +370,33 @@ Routine:
     c64.removeCart().bootToBasic();
     expect(c64.cart).toMatchObject({ type: 0, game: 1, exrom: 1 });
     expect(c64.screenText().some((row) => row.startsWith("READY."))).toBe(true);
+  });
+
+  it("the IDE's .crt export (`.org $8000` segments) boots: 8K, 16K and Ultimax, as the CRT file is read back", async () => {
+    const exported = async (source: string): Promise<CrtImage> => {
+      const output = await assemble6502(source);
+      expect(output.errors.map((e) => `${e.errorCode} ${e.message}`)).toEqual([]);
+      const file = c64ExportFile("crt", { segments: output.segments }, "game");
+      if ("error" in file) throw new Error(file.error);
+      const read = readCrt(file.data);
+      if ("problem" in read) throw new Error(read.problem);
+      return read;
+    };
+    const run = (cart: CrtImage, value: number, what: string) => {
+      const c64 = createC64Session().insertCart(cart);
+      c64.runUntil(() => c64.ram[0x0400] === value, { maxFrames: 100 }, what);
+      return c64;
+    };
+    const eight = await exported(`${CBM80}\nCold:\n    lda #$31\n    sta $0400\nLoop:\n    jmp Loop`);
+    expect(eight).toMatchObject({ exrom: 0, game: 1, name: "GAME" });
+    expect(run(eight, 0x31, "the 8K export").cart).toMatchObject({ exrom: 0, game: 1 });
+    const sixteen = await exported(`${CBM80}\nCold:\n    jmp High\n    .org $a000\nHigh:\n    lda #$32\n    sta $0400\nLoop:\n    jmp Loop`);
+    expect(sixteen.chips.map((c) => c.address)).toEqual([0x8000, 0xa000]);
+    expect(run(sixteen, 0x32, "the 16K export").cart).toMatchObject({ exrom: 0, game: 0 });
+    const ultimax = await exported(
+      `    .org $e000\nStart:\n    sei\n    ldx #$ff\n    txs\n    lda #$33\n    sta $0400\nLoop:\n    jmp Loop\n    .org $fffa\n    .defw Start, Start, Start`
+    );
+    expect(ultimax).toMatchObject({ exrom: 1, game: 0 });
+    expect(run(ultimax, 0x33, "the Ultimax export").cart).toMatchObject({ exrom: 1, game: 0 });
   });
 });

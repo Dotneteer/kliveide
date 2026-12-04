@@ -26,7 +26,8 @@
  * at a source breakpoint, `klive.rundisk` runs it from disk once, and File › Open File loads and starts a .prg and puts
  * a .d64 into drive 8. The Datasette (step 7m): `expc -f tap` writes a TAP, File › Open File puts it in the deck and
  * loads it with fast load (the media strip's motor lamp and counter), Machine › Tape › Record records a SAVE to
- * SavedFiles/<name>.tap, and Eject empties the deck. Exits 1 on failure.
+ * SavedFiles/<name>.tap, and Eject empties the deck. A .crt goes into the cartridge port through Open File and boots
+ * (step 7n), a file that is no cartridge is refused, and Remove power-cycles into BASIC. Exits 1 on failure.
  *
  *   npx electron-vite build --config build/electron.vite.config.ts   # out/ must be current
  *   node dev/scripts/c64-ide-check.cjs [<a.d64>]                         # any D64 with a directory
@@ -446,13 +447,19 @@ const line = (n) => PROGRAM[n - 1];
           led: !!card.querySelector('[class*="_ledOn_"]')
         }))
       );
-    // --- The Datasette's card comes first (step 7m), then drive 8's (a card's title is its tooltip, not its text)
+    // --- The Datasette's card comes first (step 7m), then drive 8's, then the cartridge's (step 7n; a card's title is
+    // --- its tooltip, not its text)
     const tapeCard = async () => (await stripCards())[0];
     const driveCard = async () => (await stripCards())[1];
+    const cartCard = async () => (await stripCards())[2];
     const idle = await stripCards();
     check(
-      idle.length === 2 && /\(no tape\)/.test(idle[0].text) && idle[1].text.includes("disk.d64") && /T\d+(\.5)?/.test(idle[1].text),
-      `the media strip shows the Datasette's card, then drive 8's with the disk and the track (${JSON.stringify(idle.map((c) => c.text))})`
+      idle.length === 3 &&
+        /\(no tape\)/.test(idle[0].text) &&
+        idle[1].text.includes("disk.d64") &&
+        /T\d+(\.5)?/.test(idle[1].text) &&
+        /\(no cartridge\)/.test(idle[2].text),
+      `the media strip shows the Datasette's card, drive 8's with the disk and the track, then the empty cartridge port (${JSON.stringify(idle.map((c) => c.text))})`
     );
     await typeC64('LOAD"$",8\n');
     let lit;
@@ -658,6 +665,86 @@ const line = (n) => PROGRAM[n - 1];
     check(/\(no tape\)/.test(ejected) && !/\d:\d\d/.test(ejected), `Eject empties the Datasette (${ejected})`);
     const tapeErrors = await app.evaluate(() => globalThis.__c64CheckErrors);
     check(tapeErrors.length === 0, `no error box in the tape workflow (${JSON.stringify(tapeErrors)})`);
+
+    // --- 5f. The cartridge port (step 7n, D-7.17): File › Open File puts a .crt in and powers the stopped C64 on with
+    // --- it (CBM80: the border goes red, then a loop at $800E); a file that is no cartridge is refused with the reason;
+    // --- Machine › Cartridge › Remove empties the port and the machine power-cycles into BASIC
+    await cmd("em-stop", 2000);
+    const crtOut = path.join(outDir, "check.crt");
+    {
+      const rom = Buffer.alloc(0x2000, 0xff);
+      Buffer.from([0x09, 0x80, 0x09, 0x80, 0xc3, 0xc2, 0xcd, 0x38, 0x30, 0xa9, 0x02, 0x8d, 0x20, 0xd0, 0x4c, 0x0e, 0x80]).copy(rom);
+      const header = Buffer.alloc(0x40);
+      header.write("C64 CARTRIDGE   ", 0, "latin1");
+      header.writeUInt32BE(0x40, 0x10);
+      header.writeUInt16BE(0x0100, 0x14);
+      // --- EXROM low, GAME high: an 8K cartridge
+      header[0x18] = 0;
+      header[0x19] = 1;
+      header.write("CHECK", 0x20, "latin1");
+      const chipHeader = Buffer.alloc(0x10);
+      chipHeader.write("CHIP", 0, "latin1");
+      chipHeader.writeUInt32BE(0x2010, 4);
+      chipHeader.writeUInt16BE(0x8000, 0x0c);
+      chipHeader.writeUInt16BE(0x2000, 0x0e);
+      fs.writeFileSync(crtOut, Buffer.concat([header, chipHeader, rom]));
+    }
+    await app.evaluate(({ dialog }, file) => {
+      globalThis.__c64CheckErrors = [];
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] });
+      dialog.showErrorBox = (_title, content) => {
+        globalThis.__c64CheckErrors.push(content);
+      };
+    }, crtOut);
+    await menu(klive, "open_file", { emu: true });
+    let inserted = "";
+    for (let i = 0; i < 40 && !/check\.crt/.test(inserted); i++) {
+      inserted = (await cartCard())?.text ?? "";
+      if (!/check\.crt/.test(inserted)) await sleep(250);
+    }
+    check(/check\.crt/.test(inserted), `File › Open File puts a .crt into the cartridge port (${inserted})`);
+    await sleep(1500);
+    await shotEmu("cartridge-running");
+    await cmd("em-pause", 1200);
+    const cartPc = await waitPaused();
+    check(
+      !!cartPc && parseInt(cartPc, 16) >= 0x800e && parseInt(cartPc, 16) <= 0x8010,
+      `the C64 starts with the cartridge: its loop at $800E (PC $${cartPc})`
+    );
+    await cmd("outp emu", 1500);
+    check(/Cartridge .*check\.crt inserted/.test(await bodyText()), "the Output says the cartridge went in");
+    await ide.getByText(/^Commands$/i).first().click();
+    await sleep(800);
+    check((await app.evaluate(() => globalThis.__c64CheckErrors)).length === 0, "no error box while inserting the cartridge");
+    // --- A tape is no cartridge: refused with the reason, the cartridge stays in
+    const notCrt = path.join(outDir, "check-not.crt");
+    fs.copyFileSync(tapOut, notCrt);
+    await app.evaluate(({ dialog }, file) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] });
+    }, notCrt);
+    await menu(klive, "c64_cart_insert", { emu: true });
+    await sleep(2000);
+    const refused = await app.evaluate(() => globalThis.__c64CheckErrors);
+    check(
+      refused.length === 1 && /not a Commodore 64 cartridge/.test(refused[0] ?? ""),
+      `Machine › Cartridge › Insert refuses a file that is no cartridge, with the reason (${JSON.stringify(refused)})`
+    );
+    check(/check\.crt/.test((await cartCard())?.text ?? ""), "the refused file leaves the cartridge in");
+    await menu(klive, "c64_cart_remove", { emu: true });
+    let removed = "";
+    for (let i = 0; i < 40 && !/\(no cartridge\)/.test(removed); i++) {
+      removed = (await cartCard())?.text ?? "";
+      if (!/\(no cartridge\)/.test(removed)) await sleep(250);
+    }
+    check(/\(no cartridge\)/.test(removed), `Machine › Cartridge › Remove empties the port (${removed})`);
+    await sleep(3000);
+    await cmd("em-pause", 1200);
+    const basicPc = await waitPaused();
+    check(
+      !!basicPc && (parseInt(basicPc, 16) < 0x8000 || parseInt(basicPc, 16) >= 0xa000),
+      `the C64 power-cycles without it (PC $${basicPc})`
+    );
+    await shotEmu("cartridge-removed");
 
     // --- 6. Completion (step 7h): "CHRO" offers CHROUT with its address; the editor is read-only while the machine runs
     await cmd("em-stop", 2000);

@@ -24,12 +24,12 @@
   },
   "emu.media.cartridge.title": "Cartridge",
   "@emu.media.cartridge.title": {
-    "context": "ZX Spectrum media strip under the emulator screen (Timex 2068): the name of the DOCK cartridge card, shown as the tooltip and accessible name of its icon.",
+    "context": "Media strip under the emulator screen (the Timex 2068's DOCK, the Commodore 64's expansion port): the name of the cartridge card, shown as the tooltip and accessible name of its icon.",
     "maxChars": 14
   },
   "emu.media.cartridge.empty": "(no cartridge)",
   "@emu.media.cartridge.empty": {
-    "context": "ZX Spectrum media strip under the emulator screen (Timex 2068): shown in place of the file name while no cartridge is inserted.",
+    "context": "Media strip under the emulator screen (Timex 2068, Commodore 64): shown in place of the file name while no cartridge is inserted.",
     "maxChars": 20
   },
   "emu.media.writeProtected": "Write-protected",
@@ -254,6 +254,49 @@
   "emu.media.tape.c64.notTap": "{file} is not a Commodore 64 tape (.tap).",
   "@emu.media.tape.c64.notTap": {
     "context": "Error message when a file inserted as a tape on the Commodore 64 is not a TAP tape image (its header is not 'C64-TAPE-RAW'). {file} is the file's path; .tap is a file extension: keep it.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.cartridge.c64.notCrt": "{file} is not a Commodore 64 cartridge (.crt).",
+  "@emu.media.cartridge.c64.notCrt": {
+    "context": "Error message when a file inserted as a Commodore 64 cartridge is not a CRT cartridge image (its header is not 'C64 CARTRIDGE'). .crt is a file extension: keep it.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.cartridge.c64.truncated": "{file} is cut off: a chip in it is incomplete.",
+  "@emu.media.cartridge.c64.truncated": {
+    "context": "Error message when a Commodore 64 cartridge file (.crt) ends in the middle of one of its ROM chips.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.cartridge.c64.empty": "{file} holds no ROM chips.",
+  "@emu.media.cartridge.c64.empty": {
+    "context": "Error message when a Commodore 64 cartridge file (.crt) has a header but no ROM in it.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.cartridge.c64.unsupported": "{file} is a cartridge of hardware type {type}, which Klive does not run. Klive runs normal 8K and 16K cartridges, Ultimax, Ocean, Magic Desk and EasyFlash.",
+  "@emu.media.cartridge.c64.unsupported": {
+    "context": "Error message when a Commodore 64 cartridge (.crt) is of a kind Klive does not emulate. {type} is the number of the cartridge's hardware type in the CRT file. Ultimax, Ocean, Magic Desk and EasyFlash are names of cartridge kinds: keep them.",
+    "placeholders": {
+      "file": "The file's path",
+      "type": "The CRT hardware type number, e.g. 1"
+    }
+  },
+  "emu.media.cartridge.c64.tooBig": "{file} has more ROM banks than the cartridge port holds.",
+  "@emu.media.cartridge.c64.tooBig": {
+    "context": "Error message when a Commodore 64 cartridge (.crt) names a ROM bank past the ones Klive's cartridge emulation has room for.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.cartridge.c64.rawSize": "{file} is not an 8K or 16K cartridge ROM. A raw cartridge binary must be exactly 8192 or 16384 bytes.",
+  "@emu.media.cartridge.c64.rawSize": {
+    "context": "Error message when a raw binary (.bin, .rom) inserted as a Commodore 64 cartridge has a size other than 8K or 16K.",
     "placeholders": {
       "file": "The file's path"
     }

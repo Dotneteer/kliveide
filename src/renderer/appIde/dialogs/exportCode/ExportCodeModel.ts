@@ -69,15 +69,18 @@ export const SAM_FORMAT_OPTIONS: SelectOption[] = [
   HEX_OPTION
 ];
 
-// --- The C64's code goes into a .prg, onto a .d64 as its only file, or onto a .tap in the KERNAL's format
-// --- (`renderer/appIde/utils/c64-code.ts`). The tape has its own id: the Spectrum's "tap" carries a loader and options
+// --- The C64's code goes into a .prg, onto a .d64 as its only file, onto a .tap in the KERNAL's format, or into a
+// --- .crt cartridge from its `.org $8000` segments (`renderer/appIde/utils/c64-code.ts`). The tape has its own id:
+// --- the Spectrum's "tap" carries a loader and options
 export const C64_PRG_FORMAT = "prg";
 export const C64_D64_FORMAT = "d64";
 export const C64_TAP_FORMAT = "c64tap";
+export const C64_CRT_FORMAT = "crt";
 export const C64_FORMAT_OPTIONS: SelectOption[] = [
   labelled({ value: C64_PRG_FORMAT, labelKey: "dialog.exportCode.format.c64Prg" }),
   labelled({ value: C64_D64_FORMAT, labelKey: "dialog.exportCode.format.c64D64" }),
   labelled({ value: C64_TAP_FORMAT, labelKey: "dialog.exportCode.format.c64Tap" }),
+  labelled({ value: C64_CRT_FORMAT, labelKey: "dialog.exportCode.format.c64Crt" }),
   HEX_OPTION
 ];
 

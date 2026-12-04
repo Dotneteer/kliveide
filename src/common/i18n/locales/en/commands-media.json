@@ -784,12 +784,27 @@
       "format": "The format the user asked for, e.g. 'tap'"
     }
   },
-  "commands.compile.c64Format": "Commodore 64 code exports as a .prg file, a .d64 disk (or Intel HEX), not as {format}.",
+  "commands.compile.c64Format": "Commodore 64 code exports as a .prg file, a .d64 disk, a .tap tape, a .crt cartridge (or Intel HEX), not as {format}.",
   "@commands.compile.c64Format": {
-    "context": "Error of the IDE's export command (expc) when Commodore 64 code is asked for a format of another machine. .prg, .d64 and Intel HEX are file formats: keep them.",
+    "context": "Error of the IDE's export command (expc) when Commodore 64 code is asked for a format of another machine. .prg, .d64, .tap, .crt and Intel HEX are file formats: keep them.",
     "placeholders": {
       "format": "The format the user asked for, e.g. 'tap'"
     }
+  },
+  "commands.compile.c64CrtOutside": "A cartridge holds code at $8000-$BFFF and $E000-$FFFF only; this build has code at {address}.",
+  "@commands.compile.c64CrtOutside": {
+    "context": "Error of the IDE's export command (expc) when Commodore 64 code exported as a cartridge (.crt) has bytes outside the cartridge's address ranges.",
+    "placeholders": {
+      "address": "The first address outside, e.g. '$C000'"
+    }
+  },
+  "commands.compile.c64CrtEmpty": "The build has no code to put in a cartridge.",
+  "@commands.compile.c64CrtEmpty": {
+    "context": "Error of the IDE's export command (expc) when a Commodore 64 build exported as a cartridge (.crt) has no bytes."
+  },
+  "commands.compile.c64CrtUltimaxA000": "An Ultimax cartridge (code at $E000-$FFFF) cannot also have code at $A000-$BFFF.",
+  "@commands.compile.c64CrtUltimaxA000": {
+    "context": "Error of the IDE's export command (expc): a Commodore 64 cartridge with code at $E000 is an Ultimax cartridge, whose upper ROM is at $E000, so it cannot hold code at $A000 as well. Ultimax is the name of a cartridge mode: keep it."
   },
   "commands.compile.tvcFormat": "Videoton TVC code exports as a .cas file (or Intel HEX), not as {format}.",
   "@commands.compile.tvcFormat": {

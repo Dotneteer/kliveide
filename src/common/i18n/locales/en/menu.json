@@ -984,6 +984,23 @@
     "context": "Item of the Commodore 64's Machine › Tape menu: holds the Datasette's RECORD and PLAY keys down on a blank tape, so a SAVE in BASIC is recorded; the recording is saved as a new .tap file. A tape in the deck comes out first. Eject releases the keys.",
     "maxChars": 44
   },
+  "menu.c64.insertCartridge": "Insert Cartridge...",
+  "@menu.c64.insertCartridge": {
+    "context": "Item of the Commodore 64's Machine › Cartridge menu: puts a cartridge file (.crt, or a raw 8K/16K .bin) into the expansion port; the machine powers on again with it. The trailing '...' means the item opens a dialog; keep it.",
+    "maxChars": 44
+  },
+  "menu.c64.changeCartridge": "Change Cartridge ({file})...",
+  "@menu.c64.changeCartridge": {
+    "context": "Item of the Commodore 64's Machine › Cartridge menu while a cartridge is in: replaces it with another file. The trailing '...' means the item opens a dialog; keep it.",
+    "placeholders": {
+      "file": "The inserted cartridge's file name"
+    }
+  },
+  "menu.c64.removeCartridge": "Remove Cartridge",
+  "@menu.c64.removeCartridge": {
+    "context": "Item of the Commodore 64's Machine › Cartridge menu: takes the cartridge out of the expansion port; the machine powers on again without it.",
+    "maxChars": 44
+  },
   "menu.c64.sidFilter": "SID Filter",
   "@menu.c64.sidFilter": {
     "context": "Submenu in the Commodore 64's Machine menu: how the sound chip's (SID's) filter is emulated, and its bias. Changes apply at once.",

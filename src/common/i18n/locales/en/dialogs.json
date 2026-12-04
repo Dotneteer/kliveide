@@ -2633,6 +2633,11 @@
     "context": "Export Code dialog, a choice in the Format list for the Commodore 64: a tape image (TAP) with the program written as the C64's own SAVE writes it; LOAD loads it. .tap is a file extension: keep it.",
     "maxChars": 24
   },
+  "dialog.exportCode.format.c64Crt": "C64 cartridge (.crt)",
+  "@dialog.exportCode.format.c64Crt": {
+    "context": "Export Code dialog, a choice in the Format list for the Commodore 64: a cartridge image (CRT) built from the code at the cartridge's addresses ($8000, $A000, $E000). .crt is a file extension: keep it.",
+    "maxChars": 24
+  },
   "dialog.exportCode.format.tvcCas": "TVC tape (.cas)",
   "@dialog.exportCode.format.tvcCas": {
     "context": "Export Code dialog, a choice in the Format list: a cassette tape image for the Videoton TVC whose program LOAD runs. .cas is a file extension: keep it.",

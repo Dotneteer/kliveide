@@ -43,7 +43,15 @@ import {
   MI_SAM_COUPE,
   MI_C64
 } from "./constants";
-import { MEDIA_DISK_A, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_MICRODRIVE_1, MEDIA_MICRODRIVE_2, MEDIA_TAPE } from "@common/structs/project-const";
+import {
+  MEDIA_C64_CARTRIDGE,
+  MEDIA_DISK_A,
+  MEDIA_DISK_B,
+  MEDIA_DOCK,
+  MEDIA_MICRODRIVE_1,
+  MEDIA_MICRODRIVE_2,
+  MEDIA_TAPE
+} from "@common/structs/project-const";
 import { Ht1080zChars, type Ht1080zCharSetId, ht1080zCharsFor, TvcChars, EpChars, PetsciiChars, SamChars, Zx80Chars, Zx81Chars, ZxNextChars, ZxSpectrumChars } from "./char-codes";
 import { DisassemblyOptions, MemorySection } from "@renderer/appIde/disassemblers/common-types";
 import { Z80Disassembler } from "@renderer/appIde/disassemblers/z80-disassembler/z80-disassembler";
@@ -871,8 +879,9 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
       [MF_REVERSE_DEBUG]: true
     },
     models: C64_MODELS,
-    // --- Drive 8's disk (`CbmDisks.ts`); tape and cartridges come with Phase 7
-    mediaIds: [MEDIA_DISK_A],
+    // --- The Datasette (`CbmTape.ts`, step 7m), drive 8's disk (`CbmDisks.ts`) and the cartridge (step 7n): the
+    // --- controller attaches the media store's at every start
+    mediaIds: [MEDIA_TAPE, MEDIA_DISK_A, MEDIA_C64_CARTRIDGE],
     // --- Drive 8's 6502 is the second CPU (DRIVE_1541.md D-6g5): its breakpoints are `drive8:` (step 7g)
     cpus: [
       { kind: "m6502", variant: "6510", label: "cpu", index: 0, addressSpace: "cpu" },

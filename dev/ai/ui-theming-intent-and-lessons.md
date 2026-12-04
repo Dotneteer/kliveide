@@ -3410,7 +3410,8 @@ Two things follow for any later change here:
   in dimmed `--color-display`, and insert/eject/replace as the 14px `@upload` / `@eject` / `@replace`
   images at the right (eject left of insert). A media card is a single line: the medium is named by
   its icon (`cassette-tape`; `floppy` plus the drive letter; `microdrive` plus the drive number;
-  `chip` for the Timex 2068's cartridge), not a caption. The badge is for numbered or lettered drives
+  `chip` for a cartridge, any machine's: the Timex 2068's DOCK and the C64's expansion port), not a caption.
+  One medium is one icon on every machine; a machine's new slot reuses its kind's icon rather than drawing its own. The badge is for numbered or lettered drives
   only: a medium that is the only one of its kind shows its icon alone (deriving the badge from the
   card's title put a stray "e" after the cartridge).
 - **A drive that is working shows it in its icon, not with a new element.** A Microdrive card's icon

@@ -7,7 +7,7 @@ import { useT } from "@common/i18n/useT";
 import { MC_DISK_SUPPORT, MC_SAM_DRIVES, MC_TVC_HBF, MI_C64, MI_SAM_COUPE, MI_TIMEX } from "@common/machines/constants";
 import { decodeCbmDriveStatus } from "@common/commodore/driveStatus";
 import { decodeCbmTapeStatus } from "@common/commodore/tapeStatus";
-import { MEDIA_DOCK, MEDIA_MICRODRIVES, MEDIA_TAPE } from "@common/structs/project-const";
+import { MEDIA_C64_CARTRIDGE, MEDIA_DOCK, MEDIA_MICRODRIVES, MEDIA_TAPE } from "@common/structs/project-const";
 import { hasInterface1 } from "@common/machines/interface1";
 import { getTimexModel } from "@emu/machines/timex/timexModels";
 import styles from "./SpectrumMediaToolArea.module.scss";
@@ -64,8 +64,10 @@ const MediaCard = ({ card }: { card: SpectrumMediaCard }) => {
   const mainApi = useMainApi();
   const inserted = !!card.fileName;
   const microdrive = (MEDIA_MICRODRIVES as readonly string[]).includes(card.mediaId);
+  // --- A cartridge: the Timex DOCK's or the C64's expansion port's
+  const chip = card.mediaId === MEDIA_DOCK || card.mediaId === MEDIA_C64_CARTRIDGE;
   const kind =
-    card.mediaId === MEDIA_TAPE ? "tape" : card.mediaId === MEDIA_DOCK || microdrive ? "cartridge" : "disk";
+    card.mediaId === MEDIA_TAPE ? "tape" : chip || microdrive ? "cartridge" : "disk";
   const iconTitle = card.motorOn
     ? microdrive
       ? t("emu.media.microdrive.running", { drive: card.driveLetter ?? "" })
@@ -96,7 +98,7 @@ const MediaCard = ({ card }: { card: SpectrumMediaCard }) => {
           iconName={
             card.mediaId === MEDIA_TAPE
               ? "cassette-tape"
-              : card.mediaId === MEDIA_DOCK
+              : chip
                 ? "chip"
                 : microdrive
                   ? "microdrive"

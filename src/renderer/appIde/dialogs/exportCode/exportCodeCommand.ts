@@ -28,9 +28,9 @@ export function buildExportCodeCommand(options: ExportCodeCommandOptions) {
     return { command: `expc "${fullFilename}" -f ${options.formatId}${autoRun}`, fullFilename };
   }
   const programName = options.programName || getNodeName(options.exportName);
-  // --- An HT-1080Z .cmd or .cas (a TVC .cas, an Enterprise .com, a SAM .mgt or .bin, a C64 .prg, .d64 or .tap): the program
-  // --- name is the module's name, nothing else applies
-  if (["cmd", "cas", "com", "mgt", "bin", "prg", "d64", "c64tap"].includes(options.formatId)) {
+  // --- An HT-1080Z .cmd or .cas (a TVC .cas, an Enterprise .com, a SAM .mgt or .bin, a C64 .prg, .d64, .tap or .crt):
+  // --- the program name is the module's name, nothing else applies
+  if (["cmd", "cas", "com", "mgt", "bin", "prg", "d64", "c64tap", "crt"].includes(options.formatId)) {
     return { command: `expc "${fullFilename}" -n ${programName} -f ${format}`, fullFilename };
   }
   const command = `expc "${fullFilename}" -n ${programName} -f ${options.formatId}${

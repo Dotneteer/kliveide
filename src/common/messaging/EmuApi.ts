@@ -169,6 +169,22 @@ class EmuApiImpl {
   }
 
   /**
+   * Inserts a cartridge into the C64's expansion port (`dev/plans/commodore/IDE_INTEGRATION.md` step 7n,
+   * D-7.17): a `.crt` file, or a raw 8K/16K `.bin`/`.rom`; a running machine power-cycles
+   * @param _file The cartridge file
+   * @param _contents Its bytes
+   * @returns Why it cannot be inserted, or undefined
+   */
+  async setC64CartridgeFile(_file: string, _contents: Uint8Array): Promise<string | undefined> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /** Removes the C64's cartridge; a running machine power-cycles */
+  async ejectC64Cartridge(): Promise<void> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
    * Loads a `.z88` (OZvm) snapshot into the emulator, rebuilding the machine as a Z88 that fits it
    * when needed (`dev/plans/Z88_SNAPSHOT_PLAN.md` §4.5).
    * @param _contents The `.z88` file

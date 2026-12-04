@@ -17,6 +17,8 @@ import { describeTapProblem } from "@common/commodore/tapProblems";
 import { getEmuApi } from "@messaging/MainToEmuMessenger";
 import { logEmuEvent } from "./registeredMachines";
 import { insertC64DiskFromFile } from "./machine-menus/c64-disk-menus";
+import { setC64CartridgeFile } from "./machine-menus/c64-cart-menus";
+import { MachineControllerState } from "@abstractions/MachineControllerState";
 import { getIdeApi } from "@messaging/MainToIdeMessenger";
 import { mainStore } from "./main-store";
 import { saveKliveProject } from "./projects";
@@ -50,7 +52,7 @@ export async function pickAndOpenEmulatorFile(window: BrowserWindow): Promise<vo
       { name: t("common.filter.tvcTapes"), extensions: ["cas"] },
       { name: t("common.filter.epTapes"), extensions: ["tap", "wav"] },
       { name: t("common.filter.samDisks"), extensions: ["mgt", "dsk", "sad", "sbt"] },
-      { name: t("common.filter.c64Files"), extensions: ["prg", "p00", "t64", "d64", "g64"] },
+      { name: t("common.filter.c64Files"), extensions: ["prg", "p00", "t64", "d64", "g64", "crt"] },
       { name: t("common.filter.allFiles"), extensions: ["*"] }
     ],
     properties: ["openFile"]
@@ -118,6 +120,8 @@ export async function openEmulatorFile(
     error = await loadC64Program(filename, action.ext);
   } else if (action.kind === "cbmDisk") {
     error = await loadC64Disk(window, filename);
+  } else if (action.kind === "cbmCartridge") {
+    error = await loadC64Cartridge(filename);
   } else if (action.kind === "htTape") {
     error = await insertHtTape(filename);
   } else if (action.kind === "tape" && mainStore.getState()?.emulatorState?.machineId === MI_C64) {
@@ -223,11 +227,6 @@ async function loadC64Program(filename: string, ext: string): Promise<string | u
 }
 
 /**
- * Puts a `.d64` or `.g64` into drive 8 and loads and runs its first program: the C64 restarts, then
- * `LOAD"*",8,1` and `RUN` are typed at READY (`dev/plans/commodore/IDE_INTEGRATION.md` step 7l)
- * @returns An error message, or undefined when the disk went in
- */
-/**
  * A `.tap` on the C64 (IDE_INTEGRATION.md step 7m): into the Datasette with PLAY held, then Load and Run (the C64
  * starts and types `LOAD`, then `RUN`). A file the Datasette does not play is refused with the reason.
  */
@@ -248,6 +247,11 @@ async function loadC64Tape(filename: string): Promise<string | undefined> {
   return undefined;
 }
 
+/**
+ * Puts a `.d64` or `.g64` into drive 8 and loads and runs its first program: the C64 restarts, then
+ * `LOAD"*",8,1` and `RUN` are typed at READY (`dev/plans/commodore/IDE_INTEGRATION.md` step 7l)
+ * @returns An error message, or undefined when the disk went in
+ */
 async function loadC64Disk(window: BrowserWindow | undefined, filename: string): Promise<string | undefined> {
   const refusal = c64Refusal();
   if (refusal) return refusal;
@@ -256,5 +260,23 @@ async function loadC64Disk(window: BrowserWindow | undefined, filename: string):
   await getEmuApi().issueMachineCommand("restart");
   await getEmuApi().issueMachineCommand("custom", "loadAndRunDisk");
   await logEmuEvent(`LOAD"*",8,1 and RUN typed`);
+  return undefined;
+}
+
+/**
+ * A `.crt` on the C64 (IDE_INTEGRATION.md step 7n, D-7.17): into the expansion port, and the machine powered on with
+ * it (a running machine power-cycles as the cartridge goes in; a stopped one starts)
+ * @returns An error message, or undefined when the cartridge went in
+ */
+async function loadC64Cartridge(filename: string): Promise<string | undefined> {
+  const refusal = c64Refusal();
+  if (refusal) return refusal;
+  const error = await setC64CartridgeFile(filename, false);
+  if (error) return error;
+  await saveKliveProject();
+  const state = mainStore.getState()?.emulatorState?.machineState;
+  if (state !== MachineControllerState.Running && state !== MachineControllerState.Paused) {
+    await getEmuApi().issueMachineCommand("start");
+  }
   return undefined;
 }

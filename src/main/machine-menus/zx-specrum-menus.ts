@@ -14,11 +14,12 @@ import { mainStore } from "@main/main-store";
 import { saveKliveProject } from "@main/projects";
 import { logEmuEvent, setMachineType } from "@main/registeredMachines";
 import { dialog, BrowserWindow, app } from "electron";
-import { MEDIA_DISK_A, MEDIA_MICRODRIVES, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_TAPE } from "@common/structs/project-const";
+import { MEDIA_C64_CARTRIDGE, MEDIA_DISK_A, MEDIA_MICRODRIVES, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_TAPE } from "@common/structs/project-const";
 import { ejectMicrodrive, selectMicrodriveFile } from "./interface1-menus";
 import { ejectDock, selectDockFile } from "./timex-menus";
 import { ejectC64Disk, insertC64DiskFile } from "./c64-disk-menus";
 import { ejectC64Tape, insertC64TapeFile } from "./c64-tape-menus";
+import { ejectC64Cartridge, selectC64CartridgeFile } from "./c64-cart-menus";
 import { CREATE_DISK_DIALOG } from "@messaging/dialog-ids";
 import { createBooleanSettingsMenu } from "@main/menus/menu-utils";
 import {
@@ -350,6 +351,11 @@ export async function selectMediaFile(browserWindow: BrowserWindow, mediaId: str
     await insertC64TapeFile(browserWindow);
     return;
   }
+  if (mediaId === MEDIA_C64_CARTRIDGE) {
+    // --- The C64's expansion port (its own Machine menu command saves the project)
+    await selectC64CartridgeFile(browserWindow);
+    return;
+  }
   if (mediaId === MEDIA_DOCK) {
     await selectDockFile(browserWindow);
   } else if (mediaId === MEDIA_TAPE) {
@@ -378,6 +384,10 @@ export async function ejectMediaFile(mediaId: string, browserWindow?: BrowserWin
   }
   if (mediaId === MEDIA_TAPE && mainStore.getState().emulatorState?.machineId === MI_C64) {
     await ejectC64Tape(true);
+    return;
+  }
+  if (mediaId === MEDIA_C64_CARTRIDGE) {
+    await ejectC64Cartridge();
     return;
   }
   if (mediaId === MEDIA_DOCK) {

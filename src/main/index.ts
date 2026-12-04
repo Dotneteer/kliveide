@@ -77,7 +77,7 @@ import type { FloatingWindowBounds } from "@messaging/floating-documents";
 import { onEmuWindowLeftFullScreen, resetEmuFullScreenMode } from "./emu-full-screen-mode";
 import { createSettingsReader } from "@utils/SettingsReader";
 import { readAdvancedDebuggingSetting } from "@common/features/advancedDebugging";
-import { MEDIA_DISK_A, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_MICRODRIVES, MEDIA_TAPE } from "@common/structs/project-const";
+import { MEDIA_C64_CARTRIDGE, MEDIA_DISK_A, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_MICRODRIVES, MEDIA_TAPE } from "@common/structs/project-const";
 import { splitSavedSdCardSlots } from "@main/next-sd/sdCardSlots";
 import { setSelectedMicrodriveFile } from "./machine-menus/interface1-menus";
 
@@ -96,6 +96,7 @@ import { getMachineName, getModelConfig, resolveModelId } from "@common/machines
 import { parseKeyMappings } from "./key-mappings/keymapping-parser";
 import { setSelectedDiskFile, setSelectedTapeFile } from "./machine-menus/zx-specrum-menus";
 import { setDockFile } from "./machine-menus/timex-menus";
+import { setC64CartridgeFile } from "./machine-menus/c64-cart-menus";
 import { processBuildFile } from "./build";
 import { machineMenuRegistry } from "./machine-menus/machine-menu-registry";
 import { SETTING_EMU_STAY_ON_TOP, SETTING_IDE_CLOSE_EMU } from "@common/settings/setting-const";
@@ -521,6 +522,11 @@ async function createAppWindows() {
       const dockFile = appSettings.media?.[MEDIA_DOCK];
       if (typeof dockFile === "string" && dockFile) {
         await setDockFile(dockFile, false);
+      }
+      // --- A C64's cartridge (step 7n)
+      const c64CartFile = appSettings.media?.[MEDIA_C64_CARTRIDGE];
+      if (typeof c64CartFile === "string" && c64CartFile) {
+        await setC64CartridgeFile(c64CartFile, false);
       }
 
       // --- The ZX Spectrum Next's kept real-time clocks, for the Settings dialog's Kept clock row

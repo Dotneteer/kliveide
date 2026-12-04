@@ -18,7 +18,7 @@ import { Store } from "@state/redux-light";
 import { TapeDataBlock } from "@common/structs/TapeDataBlock";
 import type { ISpectrumPsgDevice } from "@emu/machines/zxSpectrum/ISpectrumPsgDevice";
 import { isZ88IdeMachine } from "@emu/machines/z88/IZ88IdeMachine";
-import { MEDIA_DISK_A, MEDIA_MICRODRIVES, MEDIA_MICRODRIVE_1, MEDIA_MICRODRIVE_2, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_SD_CARD, MEDIA_TAPE } from "@common/structs/project-const";
+import { MEDIA_DISK_A, MEDIA_MICRODRIVES, MEDIA_MICRODRIVE_1, MEDIA_MICRODRIVE_2, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_SD_CARD, MEDIA_TAPE, MEDIA_C64_CARTRIDGE } from "@common/structs/project-const";
 import { dockBankOf, parseDckFile } from "@common/timex/dckFile";
 import { isZx8081ProgramFileName, parseZxProgramFile } from "@emu/machines/zx8081/ZxPFile";
 import { ht1080zTapeErrorKey, isHt1080zTapeFor, parseHt1080zTapeFile } from "@emu/machines/ht1080z/Ht1080zTapeFile";
@@ -46,6 +46,15 @@ import { getMachineName, machineRegistry } from "@common/machines/machine-regist
 import { isEpTapeFileName, parseEpTapeFile } from "@emu/machines/enterprise/EpTapeFile";
 import { isTapProblem, readTap } from "@emu/machines/commodore/TapFile";
 import { describeTapProblem } from "@common/commodore/tapProblems";
+import { describeCrtProblem } from "@common/commodore/crtProblems";
+import {
+  CART_ROMH_BANKS,
+  CART_ROML_BANKS,
+  isCrtProblem,
+  placeCartridge,
+  rawCartridge,
+  readCrt
+} from "@emu/machines/commodore/CrtFile";
 import { mediaStore } from "@emu/machines/media/media-info";
 import { screenImageOf } from "@common/headless/screenImage";
 import { tapeBlocksOf } from "@common/headless/tapeBlocks";
@@ -326,10 +335,36 @@ class EmuMessageProcessor {
     await this.restartWithDock(undefined);
   }
 
+  /**
+   * Inserts a C64 cartridge (`dev/plans/commodore/IDE_INTEGRATION.md` step 7n, D-7.17): a `.crt` file, or a raw
+   * 8K/16K binary. The media store keeps it for the next machine; a live machine gets it and power-cycles.
+   */
+  async setC64CartridgeFile(file: string, contents: Uint8Array): Promise<string | undefined> {
+    const name = file.replace(/^.*[\\/]/, "").replace(/\.[^.]*$/, "");
+    const image = /\.crt$/i.test(file) ? readCrt(contents) : rawCartridge(contents, name);
+    if (isCrtProblem(image)) return describeCrtProblem(image, file);
+    const placed = placeCartridge(image, CART_ROML_BANKS, CART_ROMH_BANKS);
+    if (isCrtProblem(placed)) return describeCrtProblem(placed, file);
+    mediaStore.addMedia({ id: MEDIA_C64_CARTRIDGE, mediaFile: file, mediaContents: image });
+    await this.restartWithMedia(MEDIA_C64_CARTRIDGE, image);
+    return undefined;
+  }
+
+  /** Removes the C64's cartridge, from the media store and from a live machine, which power-cycles */
+  async ejectC64Cartridge(): Promise<void> {
+    mediaStore.addMedia({ id: MEDIA_C64_CARTRIDGE, mediaFile: undefined, mediaContents: undefined });
+    await this.restartWithMedia(MEDIA_C64_CARTRIDGE, undefined);
+  }
+
   private async restartWithDock(image: unknown): Promise<void> {
+    await this.restartWithMedia(MEDIA_DOCK, image);
+  }
+
+  /** A medium the machine takes only when it starts: set on a live machine, which then restarts if it runs */
+  private async restartWithMedia(id: string, image: unknown): Promise<void> {
     const controller = this.machineService.getMachineController();
     if (!controller?.machine) return;
-    controller.machine.setMachineProperty(MEDIA_DOCK, image);
+    controller.machine.setMachineProperty(id, image);
     const state = controller.state;
     if (state === MachineControllerState.Running || state === MachineControllerState.Paused) {
       await controller.restart();
