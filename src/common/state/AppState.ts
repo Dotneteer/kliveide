@@ -269,6 +269,8 @@ export type EmulatorState = {
   microdriveMotors?: number;
   /** A Commodore drive's activity (motor, LED, head), packed by `encodeCbmDriveStatus` */
   driveStatus?: number;
+  /** A Commodore Datasette's state (the key, the motor, the counter), packed by `encodeCbmTapeStatus` */
+  tapeStatus?: number;
   audioSampleRate?: number;
   breakpointsVersion: number;
   /** Bumped when breakpoint hit counters moved; see `incBreakpointHitsVersionAction`. */

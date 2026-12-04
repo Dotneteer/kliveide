@@ -2,6 +2,7 @@ import { MEDIA_DISK_A, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_MICRODRIVES, MEDIA_TAPE }
 import type { MediaState } from "@common/state/AppState";
 import { t } from "@common/i18n/i18n";
 import type { CbmDriveStatus } from "@common/commodore/driveStatus";
+import { tapeTimeText, type CbmTapeStatus } from "@common/commodore/tapeStatus";
 import { c64TrackText } from "@emu/machines/commodore/c64/C64DebugState";
 
 /**
@@ -28,6 +29,10 @@ export type SpectrumMediaCard = {
   led?: boolean;
   /** Commodore drives: the track under the head ("18", "18.5"), shown while the drive is on the bus */
   track?: string;
+  /** The C64's Datasette: the counter ("1:05 / 10:31"; a blank's time alone) */
+  counter?: string;
+  /** The C64's Datasette: the motor lamp (undefined: no lamp) */
+  motorLamp?: boolean;
 };
 
 /**
@@ -118,17 +123,39 @@ export function describeSpectrumMedia(
 }
 
 /**
- * Describes the C64's media strip (step 7k of `dev/plans/commodore/IDE_INTEGRATION.md`): drive 8, a 1541, with its
- * motor, its activity LED and the track under the head. The disk is the media store's disk A (`c64-disk-menus.ts`).
- * The tape's card comes with the C64's tape (step 7m).
+ * Describes the C64's media strip (steps 7k and 7m of `dev/plans/commodore/IDE_INTEGRATION.md`): the Datasette, with
+ * the tape's time and length and its motor lamp (a blank being recorded shows as such), then drive 8, a 1541, with its
+ * motor, its activity LED and the track under the head. The disk is the media store's disk A (`c64-disk-menus.ts`),
+ * the tape the media store's tape (`c64-tape-menus.ts`).
  */
-export function describeC64Media(media: MediaState | undefined, drive: CbmDriveStatus): SpectrumMediaCard[] {
+export function describeC64Media(
+  media: MediaState | undefined,
+  drive: CbmDriveStatus,
+  tape: CbmTapeStatus
+): SpectrumMediaCard[] {
+  const tapeFile = media?.[MEDIA_TAPE];
+  const tapePath = typeof tapeFile === "string" && tapeFile ? tapeFile : undefined;
+  const tapeCard: SpectrumMediaCard = {
+    mediaId: MEDIA_TAPE,
+    title: t("emu.media.c64Tape.title"),
+    fileName: tapePath ? mediaFileName(tapePath) : tape.recording ? t("emu.media.c64Tape.blank") : undefined,
+    fullPath: tapePath,
+    emptyText: t("emu.media.tape.empty"),
+    motorOn: tape.held && tape.motor,
+    motorLamp: tape.held ? tape.motor : undefined,
+    counter: !tape.held
+      ? undefined
+      : tape.recording
+        ? tapeTimeText(tape.seconds)
+        : t("emu.media.c64Tape.counter", { time: tapeTimeText(tape.seconds), total: tapeTimeText(tape.totalSeconds) })
+  };
   const state = media?.[MEDIA_DISK_A];
   const diskPath =
     state && typeof state === "object" && typeof state.diskFile === "string" && state.diskFile
       ? (state.diskFile as string)
       : undefined;
   return [
+    tapeCard,
     {
       mediaId: MEDIA_DISK_A,
       title: t("emu.media.cbmDrive.title", { device: 8 }),

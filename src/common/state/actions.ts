@@ -183,6 +183,12 @@ export const setDriveStatusAction: ActionCreator = (numValue: number) => ({
   payload: { numValue }
 });
 
+/** A Commodore Datasette's state for the media strip, packed by `encodeCbmTapeStatus` (`common/commodore/tapeStatus.ts`) */
+export const setTapeStatusAction: ActionCreator = (numValue: number) => ({
+  type: "SET_TAPE_STATUS",
+  payload: { numValue }
+});
+
 export const setAudioSampleRateAction: ActionCreator = (numValue: number) => ({
   type: "SET_AUDIO_SAMPLE_RATE",
   payload: { numValue }

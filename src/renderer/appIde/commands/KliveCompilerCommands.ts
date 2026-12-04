@@ -306,13 +306,14 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
       }
     }
 
-    // --- C64 code exports as a .prg or as a .d64 with that PRG on it (`renderer/appIde/utils/c64-code.ts`)
+    // --- C64 code exports as a .prg, as a .d64 with that PRG on it, or as a .tap in the KERNAL's format
+    // --- (`renderer/appIde/utils/c64-code.ts`)
     const c64Format = c64ExportFormatOf((output as CompilerOutput).modelType, emulatorState?.machineId);
     if (c64Format) {
       const c64Requested = args["-f"] ?? c64Format;
       const problem = c64FormatProblem(c64Requested);
       if (problem) return commandError(problem);
-      if (c64Requested === "prg" || c64Requested === "d64") {
+      if (c64Requested === "prg" || c64Requested === "d64" || c64Requested === "tap") {
         const file = c64ExportFile(c64Requested, output as CompilerOutput, args["-n"] ?? args.filename);
         if ("error" in file) return commandError(file.error);
         try {

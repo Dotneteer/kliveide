@@ -25,6 +25,7 @@ import { tvcDiskMenuRenderer, tvcTapeMenuRenderer } from "./tvc-menus";
 import { epDiskMenuRenderer, epHardwareRenderer } from "./ep-menus";
 import { epTapeMenuRenderer } from "./ep-tape-menus";
 import { c64HardwareRenderer, c64InputMenuRenderer } from "./c64-menus";
+import { c64TapeMenuRenderer } from "./c64-tape-menus";
 import { samDiskMenuRenderer, samHardwareRenderer, samTapeMenuRenderer } from "./sam-menus";
 import {
   hotkeyMenuRenderer,
@@ -76,8 +77,8 @@ export const machineMenuRegistry: Record<string, MachineMenuInfo> = {
   },
   [MI_C64]: {
     // --- The control ports and the palette stage's PAL delay line (`c64-menus.ts`), drive 8's disk
-    // --- (`c64-disk-menus.ts`); tape and cartridges come with Phase 7
-    devices: { input: combine(c64InputMenuRenderer, mouseMenuRenderer), disks: c64DiskMenuRenderer },
+    // --- (`c64-disk-menus.ts`), the Datasette (`c64-tape-menus.ts`, step 7m); cartridges come with Phase 7
+    devices: { input: combine(c64InputMenuRenderer, mouseMenuRenderer), tape: c64TapeMenuRenderer, disks: c64DiskMenuRenderer },
     hardwareItems: c64HardwareRenderer,
     // --- The BASIC Listing view lists BASIC V2 programs (`c64BasicListing.ts`, step 7h)
     viewItems: spectrumIdeRenderer

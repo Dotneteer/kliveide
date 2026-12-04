@@ -24,6 +24,7 @@ import { isZx8081ProgramFileName, parseZxProgramFile } from "@emu/machines/zx808
 import { ht1080zTapeErrorKey, isHt1080zTapeFor, parseHt1080zTapeFile } from "@emu/machines/ht1080z/Ht1080zTapeFile";
 import { isTvcCasFileName, parseTvcCasFile } from "@emu/machines/tvc/TvcCasFile";
 import {
+  MI_C64,
   MI_ENTERPRISE,
   MI_HT1080Z,
   MI_SCORPION,
@@ -43,6 +44,8 @@ import type { MemoryFindMatch, MemoryFindResult, MemoryFindScope } from "@common
 import { detectCasFormat, type CasFormat } from "@emu/machines/casFormat";
 import { getMachineName, machineRegistry } from "@common/machines/machine-registry";
 import { isEpTapeFileName, parseEpTapeFile } from "@emu/machines/enterprise/EpTapeFile";
+import { isTapProblem, readTap } from "@emu/machines/commodore/TapFile";
+import { describeTapProblem } from "@common/commodore/tapProblems";
 import { mediaStore } from "@emu/machines/media/media-info";
 import { screenImageOf } from "@common/headless/screenImage";
 import { tapeBlocksOf } from "@common/headless/tapeBlocks";
@@ -358,6 +361,32 @@ class EmuMessageProcessor {
       }
       mediaStore.addMedia({ id: MEDIA_TAPE, mediaFile: file, mediaContents: program });
       this.machineService.getMachineController()?.machine?.setMachineProperty(MEDIA_TAPE, program);
+      if (confirm) {
+        await createMainApi(this.mainMessenger).displayMessageBox(
+          "info",
+          t("emu.media.tape.setTitle"),
+          t("emu.media.tape.setMessage", { file })
+        );
+      }
+      return;
+    }
+
+    // --- A C64 tape (.tap on the C64, `dev/plans/commodore/IDE_INTEGRATION.md` step 7m): the TAP's pulses go into
+    // --- the Datasette with PLAY held (`CbmTape.ts`); before the Spectrum's .tap handling
+    if (this.machineService.getMachineController()?.machine?.machineId === MI_C64 && /\.tap$/i.test(file)) {
+      const tap = readTap(contents);
+      if (isTapProblem(tap)) {
+        if (!suppressError) {
+          await createMainApi(this.mainMessenger).displayMessageBox(
+            "error",
+            t("emu.media.tape.errorTitle"),
+            describeTapProblem(tap, file)
+          );
+        }
+        return;
+      }
+      mediaStore.addMedia({ id: MEDIA_TAPE, mediaFile: file, mediaContents: tap });
+      this.machineService.getMachineController()?.machine?.setMachineProperty(MEDIA_TAPE, tap);
       if (confirm) {
         await createMainApi(this.mainMessenger).displayMessageBox(
           "info",

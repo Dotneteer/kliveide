@@ -11,6 +11,7 @@ import {
   readCbmProgram
 } from "@common/commodore/programFiles";
 import { droppedFileAction, EMULATOR_FILE_EXTENSIONS } from "@common/utils/dropped-file-action";
+import { cbmBlockPayload, decodeCbmTape, readTap, tapPulses, type TapImage } from "@emu/machines/commodore/TapFile";
 import { c64ExportFile, c64ExportFormatOf, c64FormatProblem } from "@renderer/appIde/utils/c64-code";
 import { C64_FORMAT_OPTIONS, commandOf, formatOptionsFor } from "@renderer/appIde/dialogs/exportCode/ExportCodeModel";
 import { selectViewModel } from "@renderer/appIde/dialogs/exportCode/ExportCodeViewModel";
@@ -89,6 +90,20 @@ describe("C64 export", () => {
     expect(Array.from(new CbmDosFileSystem(disk.data).read("X"))).toEqual([0x00, 0xc0, 0x60]);
   });
 
+  it("writes a TAP the KERNAL loads: the header names the program, the data block is the PRG's bytes", () => {
+    const tape = c64ExportFile("tap", build, "x") as { data: Uint8Array };
+    const tap = readTap(tape.data) as TapImage;
+    expect(tap.version).toBe(1);
+    const payloads = decodeCbmTape(tapPulses(tap.data, tap.version)).map((block) => cbmBlockPayload(block));
+    // --- The header (type 3: not a BASIC program at $0801), then its repeat, the data and its repeat
+    expect(payloads).toHaveLength(4);
+    const header = payloads[0]!;
+    expect(header.slice(0, 5)).toEqual([3, 0x00, 0xc0, 0x01, 0xc0]);
+    expect(String.fromCharCode(...header.slice(5, 21)).trimEnd()).toBe("X");
+    expect(payloads[2]).toEqual([0x60]);
+    expect(payloads[3]).toEqual([0x60]);
+  });
+
   it("reports what Run's rules refuse, and the I/O range", () => {
     expect(c64ExportFile("prg", { segments: [{ startAddress: 0, emittedCode: [1] }] }, "x")).toHaveProperty("error");
     expect(c64ExportFile("d64", { segments: [{ startAddress: 0xd000, emittedCode: [1] }] }, "x")).toHaveProperty("error");
@@ -98,10 +113,11 @@ describe("C64 export", () => {
     expect(c64FormatProblem("tzx")).toBeDefined();
     expect(c64FormatProblem("hex")).toBeUndefined();
     expect(c64FormatProblem("d64")).toBeUndefined();
+    expect(c64FormatProblem("tap")).toBeUndefined();
   });
 
-  it("offers .prg, .d64 and HEX in the dialog, with none of the Spectrum's loader options", () => {
-    expect(formatOptionsFor("c64").map((o) => o.value)).toEqual(["prg", "d64", "hex"]);
+  it("offers .prg, .d64, .tap and HEX in the dialog, with none of the Spectrum's loader options", () => {
+    expect(formatOptionsFor("c64").map((o) => o.value)).toEqual(["prg", "d64", "c64tap", "hex"]);
     const state = (settings: Record<string, unknown>) =>
       aState({ settings: { exportName: "game", ...settings } }, anEnv({ formats: C64_FORMAT_OPTIONS }));
     const vm = selectViewModel(state({ formatId: "tzx", startBlock: true }));
@@ -109,6 +125,10 @@ describe("C64 export", () => {
     expect(vm.loader.kind).toBe("hidden");
     expect(vm.startup.kind).toBe("hidden");
     expect(commandOf(state({ formatId: "d64", programName: "HELLO" })).command).toBe('expc "game.d64" -n HELLO -f d64');
+    // --- The C64's tape is a .tap, built by `-f tap` on a C64 build (the Spectrum's .tap is `tap` in the dialog)
+    expect(commandOf(state({ formatId: "c64tap", programName: "HELLO", startBlock: true })).command).toBe(
+      'expc "game.tap" -n HELLO -f tap'
+    );
   });
 });
 
@@ -171,7 +191,7 @@ describe("C64 files opened in the emulator", () => {
     expect(EMULATOR_FILE_EXTENSIONS).toEqual(expect.arrayContaining(["prg", "p00", "t64", "d64", "g64"]));
   });
 
-  it("leave .tap to the tape route (the C64's tape comes with step 7m)", () => {
+  it("leave .tap to the tape route (on a C64, the Datasette)", () => {
     expect(droppedFileAction("/g/game.tap")).toEqual({ kind: "tape" });
   });
 });

@@ -87,11 +87,19 @@ import {
 } from "./c64MachineInfo";
 import type { AudioSample } from "@emu/abstractions/IAudioDevice";
 import type { IAudioChannelMixer } from "@emu/abstractions/IAudioChannelMixer";
-import { AUDIO_SAMPLE_RATE, DISK_A_CHANGES, DISK_A_WP } from "@emu/machines/machine-props";
+import {
+  AUDIO_SAMPLE_RATE,
+  DISK_A_CHANGES,
+  DISK_A_WP,
+  FAST_LOAD,
+  REWIND_REQUESTED,
+  SAVED_TO_TAPE
+} from "@emu/machines/machine-props";
 import { C64_AUDIO_CHANNELS, createFixedAudioMixer } from "@emu/machines/audioChannelTables";
 import { c1351Count, c64PortDevice, type C64PortDevice } from "./c64PortDevices";
 import { loadC64Wasm, type C64WasmLoaderOptions, type C64WasmRuntime } from "./wasm/C64WasmLoader";
 import { CbmDisks } from "../CbmDisks";
+import { CbmTape, type CbmTapeCore } from "../CbmTape";
 import {
   c64BasicPointerBytes,
   c64RunCommand,
@@ -101,7 +109,7 @@ import {
   type C64Placement
 } from "@common/commodore/codePlacement";
 import { C64_LOAD_FROM_DISK, C64_RUN_FROM_DISK_OPTION } from "@common/commodore/programFiles";
-import { MEDIA_DISK_A } from "@common/structs/project-const";
+import { MEDIA_DISK_A, MEDIA_TAPE } from "@common/structs/project-const";
 import { DSK_WHOLE_IMAGE_KEY } from "@emu/machines/disk/disk-changes";
 import type { SectorChanges } from "@emu/abstractions/SectorChanges";
 import { captureWasmImage, restoreWasmImage, type MachineStateParts } from "@emu/machines/state/wasmStateImage";
@@ -129,9 +137,14 @@ import { WasmProfileSource } from "@emu/machines/profile/WasmProfileSource";
 /** The KERNAL's loop waiting for a key (the screen editor's input), and its keyboard buffer's size */
 const KERNAL_KEY_WAIT = { from: 0xe5cd, to: 0xe5d4 };
 const KEYBOARD_BUFFER_SIZE = 10;
+/** KERNAL 901227-03's wait after a tape's FOUND <name>: C= (or Space) goes on, else it times out after ~12 s */
+const KERNAL_TAPE_FOUND_WAIT = { from: 0xe4e0, to: 0xe4eb };
 
 /** The C64's CPU in the core's CPU exports, which take a CPU's index first (1 is drive 8's, step 7g) */
 const C64_CPU = 0;
+
+/** Machine frames run for each one shown while the tape moves, with fast load on (as the TVC's `FAST_LOAD_FRAMES`) */
+const C64_FAST_LOAD_FRAMES = 25;
 
 /** The DC filter's cut-off, as the other cores' (`AudioDeviceBase.DC_FILTER_CUTOFF_HZ`); the core has no `exp` */
 const DC_FILTER_CUTOFF_HZ = 1.4;
@@ -296,6 +309,8 @@ export class C64WasmV2Machine
     runtime.exports.c64Init(C64_CHIP_6569);
     this.disks ??= new CbmDisks(() => this.requireRuntime().exports, runtime);
     this.insertDisk(this.getMachineProperty(MEDIA_DISK_A), false);
+    this.tape ??= new CbmTape(() => this.requireRuntime().exports as unknown as CbmTapeCore, () => C64_PAL_CLOCK);
+    this.tape.insert(this.getMachineProperty(MEDIA_TAPE));
     this.applyPortDevices();
     this.applySidFilter();
     this.applyDriveSound();
@@ -627,7 +642,18 @@ export class C64WasmV2Machine
     this.setCapture(false);
     this.emulateKeystroke();
     this.typeIntoKeyboardBuffer();
+    this.pressAfterFound();
     core.c64ExecuteHostFrame();
+    // --- Fast load (Machine › Tape › Fast Load, on by default): more machine frames while the KERNAL works the tape;
+    // --- it reads the real pulses, only sooner (the TVC's pattern)
+    if (this.getMachineProperty(FAST_LOAD) !== false && this.isTapeBusy()) {
+      for (let i = 1; i < C64_FAST_LOAD_FRAMES && this.isTapeBusy(); i++) {
+        this.typeIntoKeyboardBuffer();
+        this.pressAfterFound();
+        core.c64ExecuteHostFrame();
+      }
+    }
+    this.publishRecording();
     this.frameCompleted = core.c64GetFrameCompleted() !== 0;
     this.endOfRun();
     this.framesSinceFlush++;
@@ -865,6 +891,50 @@ export class C64WasmV2Machine
     if (key === AUDIO_SAMPLE_RATE) this.syncAudioSampleRate();
     else if (key === MEDIA_DISK_A) this.insertDisk(value, true);
     else if (key === DISK_A_WP) this.disks?.setWriteProtected(!!value);
+    else if (key === MEDIA_TAPE) this.tape?.insert(value);
+    else if (key === REWIND_REQUESTED && value !== false) this.tape?.rewind();
+  }
+
+  // ==========================================================================================
+  // The Datasette (`../CbmTape.ts`, `wasm/c64/c64-tape.c`; IDE_INTEGRATION.md step 7m, D-7.16)
+
+  private tape?: CbmTape;
+
+  /** The deck's state for the media strip (`encodeCbmTapeStatus`); 0 before the core runs */
+  get tapeStatus(): number {
+    return this.runtime ? (this.tape?.status ?? 0) : 0;
+  }
+
+  /**
+   * The KERNAL works the tape: it moves, and the KERNAL's motor interlock ($C0) is set, as it is through a LOAD or a
+   * SAVE. A key held at READY also runs the motor (the KERNAL's interrupt), with $C0 clear: the machine then runs at
+   * its own speed while the user types
+   */
+  private isTapeBusy(): boolean {
+    return !!this.tape?.isMoving && !!this.runtime && this.runtime.ram[0xc0] !== 0;
+  }
+
+  /** Hands a recording the core finished over as a `.tap` (`SAVED_TO_TAPE`), as the other machines hand over a SAVE */
+  private publishRecording(): void {
+    const saved = this.tape?.takeRecording();
+    if (saved) super.setMachineProperty(SAVED_TO_TAPE, saved);
+  }
+
+  /**
+   * Load and Run (`tape-load -r`, Machine › Tape): the machine starts and types `LOAD`, presses C= after FOUND, then
+   * types `RUN` once the load is back at READY (a program SAVEd from BASIC starts; machine code loads to its address and RUN finds no BASIC)
+   * @throws when there is no tape in the deck
+   */
+  getTapeLoadFlow(): CodeInjectionFlow {
+    if (!this.tape || this.tape.mode !== 1) throw new Error("There is no tape in the Datasette.");
+    // --- The flow's Start resets the machine, which drops queued typing: the lines are typed after it, each when
+    // --- the KERNAL waits for a key; the C= after FOUND stays armed through the reset
+    this.foundKey = "armed";
+    return [
+      { type: "Start", message: "The C64 starts and LOADs from the tape" },
+      { type: "TypeText", text: "LOAD\rRUN\r" },
+      { type: "KeepPc" }
+    ];
   }
 
   // ==========================================================================================
@@ -935,6 +1005,7 @@ export class C64WasmV2Machine
     this.emulatedKeyStrokes.length = 0;
     this.typing = [];
     this.disks?.afterStateLoad();
+    this.tape?.afterStateLoad();
     this.framesSinceFlush = 0;
     // --- The control ports' devices and lines are the state's (`c64-pot.c`): the host's next input changes them
     this.frameCompleted = runtime.exports.c64GetFrameCompleted() !== 0;
@@ -1167,6 +1238,17 @@ export class C64WasmV2Machine
       this.typeWhenWaiting(['LOAD"*",8,1\r', "RUN\r"]);
       return;
     }
+    // --- Machine › Tape › Record (step 7m): RECORD & PLAY on a blank tape
+    if (command === "tapeRecord") {
+      this.tape?.record();
+      return;
+    }
+    // --- Machine › Tape › Eject, the strip's eject: the keys released, a recording handed over
+    if (command === "tapeEject") {
+      this.tape?.eject();
+      this.publishRecording();
+      return;
+    }
     const sound = /^driveSound:(on|off)$/.exec(command);
     if (sound) {
       this.driveSound = sound[1] === "on";
@@ -1227,6 +1309,26 @@ export class C64WasmV2Machine
     writeCoreBytes(runtime, runtime.ram, chunk, 0x0277);
     writeCoreBytes(runtime, runtime.ram, [chunk.length], 0xc6);
     if (!line.length) this.typing.shift();
+  }
+
+  /** Load and Run's C= after FOUND: armed by the flow, held while the KERNAL's FOUND wait runs, then released */
+  private foundKey: "off" | "armed" | "held" = "off";
+
+  /**
+   * Before a frame: Load and Run presses C= in the KERNAL's FOUND wait, as a user does, so the load goes on at once
+   * instead of after the KERNAL's ~12 s timeout (D-7.16); a LOAD typed by hand waits as on the real machine
+   */
+  private pressAfterFound(): void {
+    if (this.foundKey === "off") return;
+    const pc = this.core!.c64GetCpuPc();
+    const inWait = pc >= KERNAL_TAPE_FOUND_WAIT.from && pc <= KERNAL_TAPE_FOUND_WAIT.to;
+    if (this.foundKey === "armed" && inWait) {
+      this.setKeyStatus(C64KeyCode.Cbm, true);
+      this.foundKey = "held";
+    } else if (this.foundKey === "held" && !inWait) {
+      this.setKeyStatus(C64KeyCode.Cbm, false);
+      this.foundKey = "off";
+    }
   }
 
   /** Plays the queued key strokes one at a time, each pressed from its start tact to its end tact */

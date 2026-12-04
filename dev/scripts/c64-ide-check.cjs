@@ -24,7 +24,9 @@
  * workflow (step 7l): `expc` writes a PRG and a D64, the Disk Explorer opens the D64 (its PRG, the 1541's tracks),
  * Machine › Disks › Run from Disk is a project setting under which Debug loads the program through drive 8 and stops
  * at a source breakpoint, `klive.rundisk` runs it from disk once, and File › Open File loads and starts a .prg and puts
- * a .d64 into drive 8. Exits 1 on failure.
+ * a .d64 into drive 8. The Datasette (step 7m): `expc -f tap` writes a TAP, File › Open File puts it in the deck and
+ * loads it with fast load (the media strip's motor lamp and counter), Machine › Tape › Record records a SAVE to
+ * SavedFiles/<name>.tap, and Eject empties the deck. Exits 1 on failure.
  *
  *   npx electron-vite build --config build/electron.vite.config.ts   # out/ must be current
  *   node dev/scripts/c64-ide-check.cjs [<a.d64>]                         # any D64 with a directory
@@ -85,6 +87,26 @@ const line = (n) => PROGRAM[n - 1];
   const emuText = async () => {
     const emu = app.windows().find((w) => w.url().includes("?emu"));
     return (await emu.evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
+  };
+  /**
+   * A checkbox menu item's state, read as `menu()` clicks: macOS gives Klive its own application menu only while one
+   * of its windows is focused, so the IDE window is focused and the item polled for (undefined when it never shows)
+   */
+  const menuChecked = async (id) => {
+    for (let i = 0; i < 40; i++) {
+      const checked = await app.evaluate(({ app: electronApp, BrowserWindow, Menu }, itemId) => {
+        const win = BrowserWindow.getAllWindows().find((w) => !w.webContents.getURL().includes("?emu"));
+        if (win && !win.isFocused()) {
+          electronApp.focus({ steal: true });
+          win.show();
+          win.focus();
+        }
+        return Menu.getApplicationMenu()?.getMenuItemById(itemId)?.checked;
+      }, id);
+      if (checked !== undefined) return checked;
+      await sleep(400);
+    }
+    return undefined;
   };
   // --- The text of the editor line carrying the execution-point decoration
   const executionLine = () =>
@@ -424,20 +446,23 @@ const line = (n) => PROGRAM[n - 1];
           led: !!card.querySelector('[class*="_ledOn_"]')
         }))
       );
+    // --- The Datasette's card comes first (step 7m), then drive 8's (a card's title is its tooltip, not its text)
+    const tapeCard = async () => (await stripCards())[0];
+    const driveCard = async () => (await stripCards())[1];
     const idle = await stripCards();
     check(
-      idle.length === 1 && idle[0].text.includes("disk.d64") && /T\d+(\.5)?/.test(idle[0].text),
-      `the media strip shows drive 8's card with the disk and the track (${JSON.stringify(idle.map((c) => c.text))})`
+      idle.length === 2 && /\(no tape\)/.test(idle[0].text) && idle[1].text.includes("disk.d64") && /T\d+(\.5)?/.test(idle[1].text),
+      `the media strip shows the Datasette's card, then drive 8's with the disk and the track (${JSON.stringify(idle.map((c) => c.text))})`
     );
     await typeC64('LOAD"$",8\n');
     let lit;
     for (let i = 0; i < 40 && !lit; i++) {
-      lit = (await stripCards())[0]?.led;
+      lit = (await driveCard())?.led;
       if (!lit) await sleep(150);
     }
     check(!!lit, "drive 8's LED lights on the media strip during LOAD\"$\",8");
     await cmd("em-pause", 1200);
-    const busy = (await stripCards())[0]?.text ?? "";
+    const busy = (await driveCard())?.text ?? "";
     check(/T18\b/.test(busy), `the strip shows the directory's track, 18 (${busy})`);
     await shotEmu("drive-strip-busy");
     await activity(klive, "Debug");
@@ -459,8 +484,7 @@ const line = (n) => PROGRAM[n - 1];
     check(/ORB/.test(via1Text) && /Handshake/i.test(via1Text), "the drive panel's selector switches to VIA 1");
     await cmd("em-start", 1500);
     // --- 5c. The drive's motor and head sounds (step 7k part 2): off by default, a Machine menu checkbox
-    const soundsChecked = () =>
-      app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById("c64_drive_sounds")?.checked);
+    const soundsChecked = () => menuChecked("c64_drive_sounds");
     check((await soundsChecked()) === false, "the Drive Sounds item is in the Machine menu, off by default");
     await menu(klive, "c64_drive_sounds");
     await sleep(1500);
@@ -496,8 +520,7 @@ const line = (n) => PROGRAM[n - 1];
     await shotIde("disk-explorer-d64-layout");
     await activity(klive, "Debug");
 
-    const fromDiskChecked = () =>
-      app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById("c64_run_from_disk")?.checked);
+    const fromDiskChecked = () => menuChecked("c64_run_from_disk");
     check((await fromDiskChecked()) === false, "Machine › Disks › Run from Disk is there, off by default");
     await menu(klive, "c64_run_from_disk");
     await sleep(1500);
@@ -508,7 +531,7 @@ const line = (n) => PROGRAM[n - 1];
     await cmd("debug", 3000);
     // --- The breakpoint stops only once the drive has loaded the program: nothing was written into RAM
     await expectStop(12, "Debug from disk stops at the breakpoint after LOAD\"*\",8,1");
-    const strip = (await stripCards())[0]?.text ?? "";
+    const strip = (await driveCard())?.text ?? "";
     check(/c64debug-run\.d64/.test(strip), `drive 8 holds the build's disk, c64debug-run.d64 (${strip})`);
     check(/Drive 8 holds .*c64debug-run\.d64/.test(await bodyText()), "Debug says which disk drive 8 loads from");
     await cmd("bp-ea", 800);
@@ -520,7 +543,7 @@ const line = (n) => PROGRAM[n - 1];
     await cmd("klive.rundisk", 2500);
     let loading;
     for (let i = 0; i < 40 && !loading; i++) {
-      loading = (await stripCards())[0]?.led;
+      loading = (await driveCard())?.led;
       if (!loading) await sleep(150);
     }
     check(!!loading, "klive.rundisk loads through drive 8 (its LED lights)");
@@ -550,12 +573,91 @@ const line = (n) => PROGRAM[n - 1];
     }, d64Out);
     await menu(klive, "open_file", { emu: true });
     await sleep(3000);
-    const opened = (await stripCards())[0]?.text ?? "";
+    const opened = (await driveCard())?.text ?? "";
     check(/check\.d64/.test(opened), `File › Open File puts a .d64 into drive 8 (${opened})`);
     const errors = await app.evaluate(() => globalThis.__c64CheckErrors);
     check(errors.length === 0, `no error box while opening them (${JSON.stringify(errors)})`);
     await sleep(6000);
     await shotEmu("open-d64");
+
+    // --- 5e. The Datasette (step 7m): `expc -f tap`; File › Open File puts the .tap in the deck and Load and Run
+    // --- plays it (the motor lamp, the counter, fast load, C= after FOUND); Machine › Tape › Record holds RECORD &
+    // --- PLAY on a blank, a SAVE becomes SavedFiles/<name>.tap, and Eject empties the deck
+    await cmd("em-stop", 2000);
+    const tapOut = path.join(outDir, "check.tap");
+    await cmd(`expc "${tapOut}" -n CHECK -f tap`, 4000);
+    const tapBytes = fs.existsSync(tapOut) ? fs.readFileSync(tapOut) : Buffer.alloc(0);
+    check(
+      tapBytes.length > 20 && tapBytes.subarray(0, 12).toString("latin1") === "C64-TAPE-RAW" && tapBytes[12] === 1,
+      `expc -f tap writes a version 1 TAP (${tapBytes.length} bytes)`
+    );
+    await app.evaluate(({ dialog }, file) => {
+      globalThis.__c64CheckErrors = [];
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] });
+    }, tapOut);
+    await menu(klive, "open_file", { emu: true });
+    let moving;
+    for (let i = 0; i < 60 && !moving; i++) {
+      moving = (await tapeCard())?.led;
+      if (!moving) await sleep(150);
+    }
+    const playing = (await tapeCard())?.text ?? "";
+    check(!!moving && /check\.tap/.test(playing), `File › Open File puts a .tap in the Datasette and LOAD runs its motor (${playing})`);
+    check(/\d:\d\d \/ 0:1\d/.test(playing), `the Datasette's card shows the counter and the tape's length (${playing})`);
+    await shotEmu("tape-loading");
+    // --- About 14 s of tape: fast load and the C= after FOUND play it in a few seconds
+    let tapeDone = "";
+    const loadStart = Date.now();
+    for (let i = 0; i < 60; i++) {
+      const card = await tapeCard();
+      tapeDone = card?.text ?? "";
+      const [, now, total] = /(\d+:\d\d) \/ (\d+:\d\d)/.exec(tapeDone) ?? [];
+      const secs = (t) => (t ? Number(t.split(":")[0]) * 60 + Number(t.split(":")[1]) : 0);
+      if (!card?.led && now && secs(now) >= secs(total) - 2) break;
+      await sleep(250);
+    }
+    const loadSeconds = (Date.now() - loadStart) / 1000;
+    check(loadSeconds < 10, `Load and Run plays the whole tape in ${loadSeconds.toFixed(1)} s and stops the motor (${tapeDone})`);
+    await sleep(1500);
+    await shotEmu("tape-loaded");
+    check(!/Paused/i.test(await emuText()), "the program loaded from tape runs");
+    await cmd("outp emu", 1500);
+    check(/check\.tap in the Datasette: LOAD and RUN/.test(await bodyText()), "the Output says the .tap went in the Datasette");
+    await ide.getByText(/^Commands$/i).first().click();
+    await sleep(800);
+
+    const savedTap = path.join(debugFolder, "SavedFiles", "rec.tap");
+    await menu(klive, "c64_record_tape", { emu: true });
+    await sleep(1500);
+    const blank = (await tapeCard())?.text ?? "";
+    // --- RECORD held at READY runs the motor (the KERNAL's interrupt), as on the machine: the counter may have moved
+    check(/Blank tape/.test(blank) && /\d:\d\d/.test(blank), `Machine › Tape › Record holds RECORD & PLAY on a blank tape (${blank})`);
+    await typeC64('SAVE"REC"\n');
+    let recordingLamp;
+    for (let i = 0; i < 60 && !recordingLamp; i++) {
+      recordingLamp = (await tapeCard())?.led;
+      if (!recordingLamp) await sleep(150);
+    }
+    check(!!recordingLamp, "SAVE runs the Datasette's motor while it records");
+    await shotEmu("tape-recording");
+    for (let i = 0; i < 120 && !fs.existsSync(savedTap); i++) await sleep(250);
+    // --- The header's stop writes a first .tap; the data's stop the whole file
+    let recorded = Buffer.alloc(0);
+    for (let i = 0; i < 120; i++) {
+      recorded = fs.existsSync(savedTap) ? fs.readFileSync(savedTap) : Buffer.alloc(0);
+      if (recorded.length > 0.8 * tapBytes.length && !(await tapeCard())?.led) break;
+      await sleep(250);
+    }
+    check(
+      recorded.subarray(0, 12).toString("latin1") === "C64-TAPE-RAW" && recorded.length > 0.8 * tapBytes.length,
+      `the SAVE is written to SavedFiles/rec.tap, named after the program (${recorded.length} bytes; the export ${tapBytes.length})`
+    );
+    await menu(klive, "eject_tape", { emu: true });
+    await sleep(1500);
+    const ejected = (await tapeCard())?.text ?? "";
+    check(/\(no tape\)/.test(ejected) && !/\d:\d\d/.test(ejected), `Eject empties the Datasette (${ejected})`);
+    const tapeErrors = await app.evaluate(() => globalThis.__c64CheckErrors);
+    check(tapeErrors.length === 0, `no error box in the tape workflow (${JSON.stringify(tapeErrors)})`);
 
     // --- 6. Completion (step 7h): "CHRO" offers CHROUT with its address; the editor is read-only while the machine runs
     await cmd("em-stop", 2000);

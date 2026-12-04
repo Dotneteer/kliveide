@@ -69,12 +69,15 @@ export const SAM_FORMAT_OPTIONS: SelectOption[] = [
   HEX_OPTION
 ];
 
-// --- The C64's code goes into a .prg, or onto a .d64 as its only file (`renderer/appIde/utils/c64-code.ts`)
+// --- The C64's code goes into a .prg, onto a .d64 as its only file, or onto a .tap in the KERNAL's format
+// --- (`renderer/appIde/utils/c64-code.ts`). The tape has its own id: the Spectrum's "tap" carries a loader and options
 export const C64_PRG_FORMAT = "prg";
 export const C64_D64_FORMAT = "d64";
+export const C64_TAP_FORMAT = "c64tap";
 export const C64_FORMAT_OPTIONS: SelectOption[] = [
   labelled({ value: C64_PRG_FORMAT, labelKey: "dialog.exportCode.format.c64Prg" }),
   labelled({ value: C64_D64_FORMAT, labelKey: "dialog.exportCode.format.c64D64" }),
+  labelled({ value: C64_TAP_FORMAT, labelKey: "dialog.exportCode.format.c64Tap" }),
   HEX_OPTION
 ];
 
@@ -305,7 +308,7 @@ export function effectiveFormatOf(state: ExportCodeState): string {
 // --- always carries its start address: SYSTEM's `/` starts it. A TVC .cas (the same "cas") always
 // --- starts itself, and so does an Enterprise .com (EXOS starts it at 0100h). A SAM .mgt's CODE file
 // --- carries its exec address, and a .bin is raw bytes. A C64 .prg (or the .d64 it goes on) carries its load
-// --- address; RUN or SYS starts it.
+// --- address; RUN or SYS starts it, as after LOAD from its .tap.
 export function supportsLoader(state: ExportCodeState): boolean {
   const format = effectiveFormatOf(state);
   return (
@@ -317,7 +320,8 @@ export function supportsLoader(state: ExportCodeState): boolean {
     format !== SAM_MGT_FORMAT &&
     format !== SAM_BIN_FORMAT &&
     format !== C64_PRG_FORMAT &&
-    format !== C64_D64_FORMAT
+    format !== C64_D64_FORMAT &&
+    format !== C64_TAP_FORMAT
   );
 }
 

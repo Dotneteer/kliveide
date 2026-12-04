@@ -6,6 +6,7 @@ import { reportMessagingError } from "@renderer/reportError";
 import { useT } from "@common/i18n/useT";
 import { MC_DISK_SUPPORT, MC_SAM_DRIVES, MC_TVC_HBF, MI_C64, MI_SAM_COUPE, MI_TIMEX } from "@common/machines/constants";
 import { decodeCbmDriveStatus } from "@common/commodore/driveStatus";
+import { decodeCbmTapeStatus } from "@common/commodore/tapeStatus";
 import { MEDIA_DOCK, MEDIA_MICRODRIVES, MEDIA_TAPE } from "@common/structs/project-const";
 import { hasInterface1 } from "@common/machines/interface1";
 import { getTimexModel } from "@emu/machines/timex/timexModels";
@@ -44,8 +45,10 @@ export const SpectrumMediaToolArea = () => {
   // --- The C64's drive 8: its motor, LED and head (step 7k)
   const isC64 = useSelector((s) => s.emulatorState?.machineId === MI_C64);
   const driveStatus = useSelector((s) => s.emulatorState?.driveStatus ?? 0);
+  // --- Its Datasette: the key, the motor and the counter (step 7m)
+  const tapeStatus = useSelector((s) => s.emulatorState?.tapeStatus ?? 0);
   const cards = isC64
-    ? describeC64Media(media, decodeCbmDriveStatus(driveStatus))
+    ? describeC64Media(media, decodeCbmDriveStatus(driveStatus), decodeCbmTapeStatus(tapeStatus))
     : describeSpectrumMedia(media, diskDrives as number, dock, interface1 ? { motors } : undefined);
   return (
     <div className={styles.mediaTools}>
@@ -66,7 +69,9 @@ const MediaCard = ({ card }: { card: SpectrumMediaCard }) => {
   const iconTitle = card.motorOn
     ? microdrive
       ? t("emu.media.microdrive.running", { drive: card.driveLetter ?? "" })
-      : t("emu.media.cbmDrive.running", { card: card.title })
+      : card.motorLamp !== undefined
+        ? t("emu.media.c64Tape.motorOn")
+        : t("emu.media.cbmDrive.running", { card: card.title })
     : card.title;
 
   const insert = async () => {
@@ -103,6 +108,15 @@ const MediaCard = ({ card }: { card: SpectrumMediaCard }) => {
         />
         {/* --- The drive letter (or Microdrive number), on the drive cards only */}
         {card.driveLetter && <span className={styles.driveLetter}>{card.driveLetter}</span>}
+        {/* --- The C64 Datasette's motor lamp */}
+        {card.motorLamp !== undefined && (
+          <span
+            className={classnames(styles.led, { [styles.ledOn]: card.motorLamp })}
+            title={card.motorLamp ? t("emu.media.c64Tape.motorOn") : t("emu.media.c64Tape.motorOff")}
+            role="img"
+            aria-label={card.motorLamp ? t("emu.media.c64Tape.motorOn") : t("emu.media.c64Tape.motorOff")}
+          />
+        )}
         {/* --- A Commodore drive's activity LED */}
         {card.led !== undefined && (
           <span
@@ -127,6 +141,11 @@ const MediaCard = ({ card }: { card: SpectrumMediaCard }) => {
       {card.track !== undefined && (
         <span className={styles.track} title={t("emu.media.cbmDrive.track")}>
           {t("emu.media.cbmDrive.trackValue", { track: card.track })}
+        </span>
+      )}
+      {card.counter !== undefined && (
+        <span className={styles.track} title={t("emu.media.c64Tape.counterTitle")}>
+          {card.counter}
         </span>
       )}
       {card.writeProtected && (

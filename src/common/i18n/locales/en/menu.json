@@ -979,6 +979,11 @@
     "context": "Checkbox item of the Commodore 64's Machine › Disks menu, saved with the project: when on, Run and Debug write the program onto a disk image, put it into drive 8 and load it from there (LOAD\"*\",8,1) instead of writing it straight into memory. Only enabled when a Klive project is open.",
     "maxChars": 44
   },
+  "menu.c64.recordTape": "Record to a Blank Tape",
+  "@menu.c64.recordTape": {
+    "context": "Item of the Commodore 64's Machine › Tape menu: holds the Datasette's RECORD and PLAY keys down on a blank tape, so a SAVE in BASIC is recorded; the recording is saved as a new .tap file. A tape in the deck comes out first. Eject releases the keys.",
+    "maxChars": 44
+  },
   "menu.c64.sidFilter": "SID Filter",
   "@menu.c64.sidFilter": {
     "context": "Submenu in the Commodore 64's Machine menu: how the sound chip's (SID's) filter is emulated, and its bias. Changes apply at once.",

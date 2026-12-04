@@ -1419,7 +1419,11 @@ and `DEVICE.ledOff`, a dark lens just lighter than the bezel). `--status-error` 
 wrong here: it is a different red in each tone, and it means "something failed", which a busy drive is not.
 A lamp is **always drawn**, dark when off, so the card does not change width as it blinks; its state is in its
 tooltip and accessible name ("Activity LED: lit"). A figure beside it that changes while the machine runs
-(the track, `T18.5`) is monospace and never shrinks, for the same reason.
+(the track, `T18.5`; a tape counter, `1:05 / 3:10`) is monospace and never shrinks, for the same reason.
+Every lamp on the strip is this one lamp: the Datasette's motor lamp reuses the drive LED's class and colours
+rather than a green or an accent of its own; what it means is in its tooltip ("The Datasette's motor is
+running"). A lamp is drawn only while the thing it reports exists - the motor lamp while a key is held, with a
+tape or a blank - and is dark, not missing, while that thing is idle (PLAY held, the motor stopped by the C64).
 
 ## A Palette Shows Only The Colours The Thing Being Drawn Can Use
 

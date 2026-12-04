@@ -5,6 +5,7 @@ import {
   mediaFileName
 } from "@renderer/appEmu/machines/spectrumMedia";
 import { decodeCbmDriveStatus, encodeCbmDriveStatus } from "@common/commodore/driveStatus";
+import { decodeCbmTapeStatus, encodeCbmTapeStatus, tapeTimeText, type CbmTapeStatus } from "@common/commodore/tapeStatus";
 import { machineEmuToolRegistry } from "@renderer/appEmu/tool-registry";
 import {
   MEDIA_INFO_MACHINE_IDS,
@@ -108,12 +109,36 @@ describe("Spectrum media strip", () => {
     expect(decodeCbmDriveStatus(0)).toEqual({ attached: false, motor: false, led: false, halfTrack: 0 });
   });
 
-  it("shows the C64's drive 8 with its motor, LED and track, and no tape before step 7m", () => {
+  it("packs a Datasette's status into one number and back; times read m:ss, h:mm:ss from an hour", () => {
+    const status: CbmTapeStatus = { held: true, motor: true, recording: false, seconds: 75, totalSeconds: 3725 };
+    expect(decodeCbmTapeStatus(encodeCbmTapeStatus(status))).toEqual(status);
+    expect(decodeCbmTapeStatus(0)).toEqual({ held: false, motor: false, recording: false, seconds: 0, totalSeconds: 0 });
+    // --- Whole seconds: a report a second while the tape moves
+    expect(encodeCbmTapeStatus({ ...status, seconds: 75.9 })).toBe(encodeCbmTapeStatus(status));
+    expect(tapeTimeText(0)).toBe("0:00");
+    expect(tapeTimeText(75)).toBe("1:15");
+    expect(tapeTimeText(3725)).toBe("1:02:05");
+  });
+
+  const noTape: CbmTapeStatus = { held: false, motor: false, recording: false, seconds: 0, totalSeconds: 0 };
+
+  it("shows the C64's Datasette, then drive 8 with its motor, LED and track", () => {
     const busy = describeC64Media(
       { diskA: { diskFile: "/d/game.d64", writeProtected: true } },
-      { attached: true, motor: true, led: true, halfTrack: 35 }
+      { attached: true, motor: true, led: true, halfTrack: 35 },
+      noTape
     );
     expect(busy).toEqual([
+      {
+        mediaId: "tape",
+        title: "Datasette",
+        fileName: undefined,
+        fullPath: undefined,
+        emptyText: "(no tape)",
+        motorOn: false,
+        motorLamp: undefined,
+        counter: undefined
+      },
       {
         mediaId: "diskA",
         title: "Drive 8",
@@ -128,7 +153,29 @@ describe("Spectrum media strip", () => {
       }
     ]);
     // --- Off the bus: no track, the LED dark, and the card says so when empty
-    const off = describeC64Media({}, { attached: false, motor: true, led: true, halfTrack: 34 });
-    expect(off[0]).toMatchObject({ fileName: undefined, emptyText: "Drive off", motorOn: false, led: false, track: undefined });
+    const off = describeC64Media({}, { attached: false, motor: true, led: true, halfTrack: 34 }, noTape);
+    expect(off[1]).toMatchObject({ fileName: undefined, emptyText: "Drive off", motorOn: false, led: false, track: undefined });
+  });
+
+  it("shows the tape in the Datasette with its motor lamp and counter, and a blank tape while recording", () => {
+    const drive = { attached: true, motor: false, led: false, halfTrack: 36 };
+    const playing = describeC64Media(
+      { tape: "/t/game.tap" },
+      drive,
+      { held: true, motor: true, recording: false, seconds: 65, totalSeconds: 190 }
+    );
+    expect(playing[0]).toMatchObject({
+      fileName: "game.tap",
+      fullPath: "/t/game.tap",
+      motorOn: true,
+      motorLamp: true,
+      counter: "1:05 / 3:10"
+    });
+    // --- PLAY held, the motor stopped by the C64: the lamp is dark, not missing
+    const stopped = describeC64Media({ tape: "/t/game.tap" }, drive, { held: true, motor: false, recording: false, seconds: 0, totalSeconds: 190 });
+    expect(stopped[0]).toMatchObject({ motorOn: false, motorLamp: false, counter: "0:00 / 3:10" });
+    // --- RECORD & PLAY on a blank: no file yet, the time recorded so far
+    const recording = describeC64Media({}, drive, { held: true, motor: true, recording: true, seconds: 12, totalSeconds: 0 });
+    expect(recording[0]).toMatchObject({ fileName: "Blank tape", fullPath: undefined, motorLamp: true, counter: "0:12" });
   });
 });

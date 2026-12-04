@@ -15,9 +15,11 @@ export type ExportCodeCommandOptions = {
 };
 
 export function buildExportCodeCommand(options: ExportCodeCommandOptions) {
+  // --- The C64's tape (`c64tap`) is a .tap and `expc -f tap` on a C64 build
+  const format = options.formatId === "c64tap" ? "tap" : options.formatId;
   let filename = options.exportName;
   const exportExt = getNodeExtension(filename);
-  if (!exportExt || exportExt === ".") filename += `.${options.formatId}`;
+  if (!exportExt || exportExt === ".") filename += `.${format}`;
   const fullFilename = (options.exportFolder ? `${options.exportFolder}/${filename}` : filename)
     .replaceAll("\\", "/");
   // --- A ZX80/ZX81 program file has none of the Spectrum's tape and loader options
@@ -26,10 +28,10 @@ export function buildExportCodeCommand(options: ExportCodeCommandOptions) {
     return { command: `expc "${fullFilename}" -f ${options.formatId}${autoRun}`, fullFilename };
   }
   const programName = options.programName || getNodeName(options.exportName);
-  // --- An HT-1080Z .cmd or .cas (a TVC .cas, an Enterprise .com, a SAM .mgt or .bin, a C64 .prg or .d64): the program name
-  // --- is the module's name, nothing else applies
-  if (["cmd", "cas", "com", "mgt", "bin", "prg", "d64"].includes(options.formatId)) {
-    return { command: `expc "${fullFilename}" -n ${programName} -f ${options.formatId}`, fullFilename };
+  // --- An HT-1080Z .cmd or .cas (a TVC .cas, an Enterprise .com, a SAM .mgt or .bin, a C64 .prg, .d64 or .tap): the program
+  // --- name is the module's name, nothing else applies
+  if (["cmd", "cas", "com", "mgt", "bin", "prg", "d64", "c64tap"].includes(options.formatId)) {
+    return { command: `expc "${fullFilename}" -n ${programName} -f ${format}`, fullFilename };
   }
   const command = `expc "${fullFilename}" -n ${programName} -f ${options.formatId}${
     options.startBlock ? " -as" : ""

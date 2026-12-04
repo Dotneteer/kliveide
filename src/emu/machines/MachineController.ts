@@ -50,6 +50,7 @@ import { MessengerBase } from "@messaging/MessengerBase";
 import {
   setMicrodriveMotorsAction,
   setDriveStatusAction,
+  setTapeStatusAction,
   setDebuggingAction,
   setRzxStateAction,
   incBreakpointHitsVersionAction,
@@ -2203,6 +2204,7 @@ export class MachineController implements IMachineController {
           // --- A fast Microdrive runs unthrottled while a motor runs (MICRODRIVE_PLAN §3 M6)
           const fastMicrodrive = this.trackMicrodriveMotors();
           this.trackDriveStatus();
+          this.trackTapeStatus();
           // --- Calculate the time to wait before the next machine frame starts
           if (this.machine.frames % this.machine.uiFrameFrequency === 0) {
             // --- Send recording data (and any other pre-delay work) before sleeping
@@ -2375,6 +2377,21 @@ export class MachineController implements IMachineController {
     if (status !== this._driveStatus) {
       this._driveStatus = status;
       this.store?.dispatch(setDriveStatusAction(status), "emu");
+    }
+  }
+
+  /** A Commodore Datasette's state last reported to the store */
+  private _tapeStatus = 0;
+
+  /**
+   * Reports a Commodore Datasette's state (the key, the motor, the counter in whole seconds) to the store when it
+   * changes: the media strip shows it (`dev/plans/commodore/IDE_INTEGRATION.md` step 7m). Other machines report 0.
+   */
+  private trackTapeStatus(): void {
+    const status = (this.machine as { tapeStatus?: number }).tapeStatus ?? 0;
+    if (status !== this._tapeStatus) {
+      this._tapeStatus = status;
+      this.store?.dispatch(setTapeStatusAction(status), "emu");
     }
   }
 

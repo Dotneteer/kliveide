@@ -251,6 +251,34 @@
       "file": "The file's path"
     }
   },
+  "emu.media.tape.c64.notTap": "{file} is not a Commodore 64 tape (.tap).",
+  "@emu.media.tape.c64.notTap": {
+    "context": "Error message when a file inserted as a tape on the Commodore 64 is not a TAP tape image (its header is not 'C64-TAPE-RAW'). {file} is the file's path; .tap is a file extension: keep it.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.tape.c64.version": "{file} is a version 2 TAP (half-waves), which the C64's Datasette does not play.",
+  "@emu.media.tape.c64.version": {
+    "context": "Error message on the Commodore 64: the TAP tape image's version is 2 (it stores half-waves, used by the C16 and Plus/4), which the emulated C64 tape deck (the Datasette) cannot play. {file} is the file's path; keep TAP and Datasette.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.tape.c64.platform": "{file} is a tape for another Commodore computer, not for the C64.",
+  "@emu.media.tape.c64.platform": {
+    "context": "Error message on the Commodore 64: the TAP tape image says it was made for another Commodore computer (a VIC-20, a C16 or Plus/4, a PET...). {file} is the file's path.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.tape.c64.truncated": "{file} has no tape data after its header.",
+  "@emu.media.tape.c64.truncated": {
+    "context": "Error message on the Commodore 64: the TAP tape image ends after its 20-byte header, with none of the pulses its header announces. {file} is the file's path.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
   "emu.media.tape.casForOtherMachine": "{file} is a {machine} tape. It goes into the tape deck when the {machine} runs.",
   "@emu.media.tape.casForOtherMachine": {
     "context": "Message box when a .cas tape is selected (or restored) while another machine runs: .cas files are either HT-1080Z or Videoton TVC tapes, and the file's content says which. The tape is kept and inserted when that machine is selected.",
@@ -1198,6 +1226,36 @@
     "placeholders": {
       "track": "The track, e.g. '18' or '18.5' (half-tracks)"
     }
+  },
+  "emu.media.c64Tape.title": "Datasette",
+  "@emu.media.c64Tape.title": {
+    "context": "C64 media strip under the emulator screen: the title of the card for the Commodore 64's tape deck. Datasette is Commodore's name for it: keep it."
+  },
+  "emu.media.c64Tape.blank": "Blank tape",
+  "@emu.media.c64Tape.blank": {
+    "context": "C64 media strip under the emulator screen: shown on the tape deck's card instead of a file name while RECORD and PLAY are held on a blank tape (Machine › Tape › Record to a Blank Tape).",
+    "maxChars": 24
+  },
+  "emu.media.c64Tape.counter": "{time} / {total}",
+  "@emu.media.c64Tape.counter": {
+    "context": "C64 media strip under the emulator screen: the tape counter, the tape's time at the head and the tape's length, each as m:ss (e.g. '1:05 / 10:31'). Keep it very short.",
+    "maxChars": 20,
+    "placeholders": {
+      "time": "The position, m:ss",
+      "total": "The tape's length, m:ss"
+    }
+  },
+  "emu.media.c64Tape.counterTitle": "The tape's time at the head (and the tape's length)",
+  "@emu.media.c64Tape.counterTitle": {
+    "context": "C64 media strip under the emulator screen: tooltip of the tape deck card's counter."
+  },
+  "emu.media.c64Tape.motorOn": "The Datasette's motor is running",
+  "@emu.media.c64Tape.motorOn": {
+    "context": "C64 media strip under the emulator screen: tooltip and spoken label of the tape deck card's motor lamp while the C64 runs the tape's motor. Keep Datasette."
+  },
+  "emu.media.c64Tape.motorOff": "The Datasette's motor is stopped",
+  "@emu.media.c64Tape.motorOff": {
+    "context": "C64 media strip under the emulator screen: tooltip and spoken label of the tape deck card's motor lamp while the motor is off. Keep Datasette."
   },
   "emu.piI2s.notNext": "The machine is not a ZX Spectrum Next",
   "@emu.piI2s.notNext": {

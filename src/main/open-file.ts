@@ -12,6 +12,8 @@ import { machineRegistry } from "@common/machines/machine-registry";
 import { MC_SAM_DRIVES, MF_TAPE_SUPPORT, MI_C64, MI_HT1080Z, MI_SAM_COUPE, MI_TVC } from "@common/machines/constants";
 import type { CodeToInject } from "@common/abstractions/CodeToInject";
 import { readCbmProgram } from "@common/commodore/programFiles";
+import { isTapProblem, readTap } from "@emu/machines/commodore/TapFile";
+import { describeTapProblem } from "@common/commodore/tapProblems";
 import { getEmuApi } from "@messaging/MainToEmuMessenger";
 import { logEmuEvent } from "./registeredMachines";
 import { insertC64DiskFromFile } from "./machine-menus/c64-disk-menus";
@@ -118,6 +120,8 @@ export async function openEmulatorFile(
     error = await loadC64Disk(window, filename);
   } else if (action.kind === "htTape") {
     error = await insertHtTape(filename);
+  } else if (action.kind === "tape" && mainStore.getState()?.emulatorState?.machineId === MI_C64) {
+    error = await loadC64Tape(filename);
   } else if (action.kind === "tape") {
     const machineId = mainStore.getState()?.emulatorState?.machineId;
     const machine = machineRegistry.find((m) => m.machineId === machineId);
@@ -223,6 +227,27 @@ async function loadC64Program(filename: string, ext: string): Promise<string | u
  * `LOAD"*",8,1` and `RUN` are typed at READY (`dev/plans/commodore/IDE_INTEGRATION.md` step 7l)
  * @returns An error message, or undefined when the disk went in
  */
+/**
+ * A `.tap` on the C64 (IDE_INTEGRATION.md step 7m): into the Datasette with PLAY held, then Load and Run (the C64
+ * starts and types `LOAD`, then `RUN`). A file the Datasette does not play is refused with the reason.
+ */
+async function loadC64Tape(filename: string): Promise<string | undefined> {
+  let bytes: Uint8Array;
+  try {
+    bytes = new Uint8Array(fs.readFileSync(filename));
+  } catch (err) {
+    return t("messages.readFileError", { file: filename, error: (err as Error).message });
+  }
+  const tap = readTap(bytes);
+  if (isTapProblem(tap)) return describeTapProblem(tap, filename);
+  const error = await setSelectedTapeFile(filename, false);
+  if (error) return error;
+  await saveKliveProject();
+  await getEmuApi().startTapeLoad(false);
+  await logEmuEvent(`${path.basename(filename)} in the Datasette: LOAD and RUN`);
+  return undefined;
+}
+
 async function loadC64Disk(window: BrowserWindow | undefined, filename: string): Promise<string | undefined> {
   const refusal = c64Refusal();
   if (refusal) return refusal;
