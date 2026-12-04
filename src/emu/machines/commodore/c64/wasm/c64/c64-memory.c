@@ -24,7 +24,7 @@ static uint8_t c64ColorRam[1024];
 static uint8_t c64ReadMap[16];
 static uint8_t c64WriteRam[16];
 
-/* The cartridge lines, 1 = high (inactive); no cartridge until Phase 7 */
+/* The cartridge lines, 1 = high (inactive): the cartridge's (`c64-cart.c`) */
 static uint8_t c64Game = 1;
 static uint8_t c64Exrom = 1;
 
@@ -131,7 +131,12 @@ static void c64GlueReset(void) {
   c64VicBank = 0;
 }
 
+/* (`c64-cart.c`) */
+static inline uint8_t c64CartVicRomH(uint16_t address);
+
 static inline uint8_t vic2Fetch(uint16_t address) {
+  /* Ultimax: $3000-$3FFF of every bank is the cartridge's ROMH (C64 §2.3) */
+  if (!c64Game && c64Exrom && (address & 0x3000u) == 0x3000u) return c64CartVicRomH(address);
   const uint16_t base = c64VicBankBase();
   if ((address & 0x3000u) == 0x1000u && (base & 0x4000u) == 0) return c64Chargen[address & 0x0FFFu];
   return c64Ram[base | (address & 0x3FFFu)];

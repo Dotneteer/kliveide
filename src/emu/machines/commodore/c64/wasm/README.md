@@ -174,6 +174,21 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   on; as an input the line is low, so the motor runs); the write line is P3 driven high; a pulse's end raises CIA1's
   FLAG bit before the CIA's tick. Exports: `c64TapeInsert`, `c64TapeRewind`, `c64TapeRecord`, `c64TapeEject`, the
   data and recording pointers, the mode, motor, counter, position and the recording's revision.
+- **The cartridge port** (`c64-cart.c`, step 7n, D-7.3 and D-7.17): the cartridge drives /GAME and /EXROM into the
+  PLA's maps (`c64-memory.c`) and answers ROML, ROMH and I/O1/I/O2 ($DE00-$DFFF; without a cartridge that answers,
+  the open bus). Types: normal 8K, 16K and Ultimax (the CRT header's lines), Ocean type 1 (an I/O1 write's low 6
+  bits pick an 8K bank of one flat ROM, seen at ROML and, in 16K mode, at ROMH), Magic Desk (I/O1's low 7 bits pick
+  the ROML bank, bit 7 switches the cartridge off: EXROM high), EasyFlash read only (a bank register and a control
+  register mirrored across I/O1, address bit 1 picks the control register: bit 2 gives GAME to bit 0, 1 = low, else
+  the boot jumper holds it low; bit 1 = 1 pulls EXROM low; both 0 after a reset, so it boots in Ultimax from ROMH
+  bank 0; 256 bytes of RAM in I/O2). In Ultimax the VIC's fetches at $3000-$3FFF of every bank read ROMH
+  (`vic2Fetch`). The ROM (`c64CartRomL`, 128 banks, `c64CartRomH`, 64 banks of 8K) is the host's medium and
+  volatile; the type, lines and registers are machine state. Power-on (`c64Init`) and RESET (`c64Reset`, the port
+  carries /RESET) clear the registers; the cartridge stays in the port. The host lays the chips out
+  (`CrtFile.ts`, `placeCartridge`) and calls `c64CartInsert(type, exrom, game, banks)`, then powers the machine on
+  (D-7.17); `c64CartRemove`, `c64CartGetType`, `-Bank`, `-Control`, `-Lines`. Checked on x64sc 3.9 by
+  `dev/scripts/c64-cart-oracle.ts` (a self-checking cartridge of each type, local only); tests
+  `test/c64-hw/cartridges.test.ts`.
 - **The SID** (`../../common/wasm/sid.c`; C64.md §6.1, SID.md): clocked once per cycle after the CIAs; the
   CPU's write in phi2 reaches the 6581's oscillators and waveforms in that cycle's clock and the 8580's in the
   next (SID §1.1), and the envelope (the gate, AD, SR) a cycle after the waveform side on both: with that and

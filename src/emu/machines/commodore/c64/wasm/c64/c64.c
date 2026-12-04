@@ -127,6 +127,7 @@ static uint8_t c64Pixels[VIC2_MAX_LINE_PIXELS * VIC2_MAX_LINES];
 #include "c64-input.c"
 #include "c64-pot.c"
 #include "c64-tape.c"
+#include "c64-cart.c"
 
 /* --- The SID (`../../../common/wasm/sid.c`): the digital part; POTX/POTY are `c64-pot.c`'s */
 static Sid c64Sid;
@@ -197,7 +198,7 @@ static inline uint8_t c64IoRead(uint16_t address) {
       c64UpdateCia2Pins();
       return cia6526Read(&c64Cia2, (uint8_t)address);
     default:
-      return c64Vic.lastPhi1; /* I/O1 and I/O2 without a cartridge: the open bus (C64 §2.4) */
+      return c64CartIoRead(address); /* I/O1 and I/O2: the cartridge's, else the open bus (C64 §2.4) */
   }
 }
 
@@ -237,6 +238,7 @@ static inline void c64IoWrite(uint16_t address, uint8_t value) {
       break;
     }
     default:
+      c64CartIoWrite(address, value);
       break;
   }
 }
@@ -248,7 +250,9 @@ static inline uint8_t c64CpuRead(uint16_t address) {
     case C64_MAP_KERNAL: return c64Kernal[address & 0x1FFF];
     case C64_MAP_CHAR: return c64Chargen[address & 0x0FFF];
     case C64_MAP_IO: return c64IoRead(address);
-    default: return c64Vic.lastPhi1; /* cartridge areas without a cartridge, Ultimax holes */
+    case C64_MAP_ROML: return c64CartReadRomL(address);
+    case C64_MAP_ROMH: return c64CartReadRomH(address);
+    default: return c64Vic.lastPhi1; /* the Ultimax holes */
   }
 }
 
@@ -735,9 +739,8 @@ void c64Init(uint32_t chip) {
   c64Restore = 0;
   c64TodAccumulator = 0;
   c64FrameCompleted = 0;
-  c64Game = 1;
-  c64Exrom = 1;
-  c64RebuildMap();
+  /* --- The cartridge is not part of the machine: it stays in the port over a power-on, its registers cleared */
+  c64CartReset();
   m6502Reset(&c64Cpu);
   /* --- The IEC bus and drive 8, on the host's crystal (PAL 17.734475 MHz / 18, NTSC 14.318181 MHz / 14, PAL-N
      14.328225 MHz / 14) */
@@ -756,7 +759,8 @@ void c64Reset(void) {
   vic2Reset(&c64Vic, c64Chip, c64Pixels);
   c64Cpu.portDdr = 0;
   c64Cpu.portData = 0;
-  c64RebuildMap();
+  /* --- The port carries /RESET: the cartridge's registers clear, its lines go back (and the maps with them) */
+  c64CartReset();
   m6502Reset(&c64Cpu);
   /* --- The serial bus carries RESET: the drives restart too */
   c64IecFromCia2();

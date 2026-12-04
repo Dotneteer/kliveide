@@ -129,6 +129,10 @@ const C64_VOLATILE_SYMBOLS = [
   // --- disk; the deck's mode, position and pulse are machine state
   "cbmTapeData",
   "cbmTapeRecording",
+  // --- The cartridge's ROM (`c64-cart.c`, step 7n): the host's medium; the type, the lines and the registers are
+  // --- machine state
+  "c64CartRomL",
+  "c64CartRomH",
   // --- The decimator's FIR, made for the host rate (`sid-decimator.c`)
   "sidFirTable",
   "sidFirSlope",
@@ -230,6 +234,16 @@ const EXPORTS = [
   "c64TapeGetRecordingCapacity",
   "c64TapeGetRecordingLength",
   "c64TapeGetRecordingRevision",
+  "c64CartRomLPtr",
+  "c64CartRomHPtr",
+  "c64CartGetRomLBanks",
+  "c64CartGetRomHBanks",
+  "c64CartInsert",
+  "c64CartRemove",
+  "c64CartGetType",
+  "c64CartGetBank",
+  "c64CartGetControl",
+  "c64CartGetLines",
   "c64GetCpuHz",
   "c64SetLightPen",
   "c64SetCiaModel",

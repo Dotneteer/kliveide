@@ -44,6 +44,11 @@ expect(c64.screenText()).toContain(" 5");
   counter (cycles), end and the recording's revision; `recording()` is the recorded pulse data (TAP v1, without a
   header: `writeTap` from `TapFile.ts` makes the file). A KERNAL LOAD plays about 11 s of tape (the header's leader),
   about 3.7 s of a test's time: `test/c64-hw/tape-load.test.ts`, `tape-save.test.ts`.
+- The cartridge port (step 7n, `c64-cart.c`): `insertCart(image)` lays a `CrtImage` (`CrtFile.ts`: `readCrt`,
+  `rawCartridge`) out in the core and powers the machine on, as the IDE does; `removeCart()` empties the port (and
+  powers on); `reset()` pulls RESET (the cartridge's registers clear); `cart` is the type, the bank and control
+  registers and the lines the PLA sees (1 = high). `test/c64-hw/cartridges.test.ts` builds its cartridges with
+  Klive's 6502 assembler.
 - `autostartPrg(prg)` loads a PRG at the READY prompt as VICE's inject mode does and types RUN;
   `columnX()` maps frame-buffer columns to VIC X on every chip.
 - `viceTestprogs.ts` runs VICE's testbench programs (fetched by `npm run cbm-tests:fetch -- vice`);

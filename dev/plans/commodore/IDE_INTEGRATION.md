@@ -212,6 +212,15 @@ Decisions taken with the list (the author accepted the proposals):
   file behind a disk); the deck's mode, position and counter are machine state. Load and Run presses C= when KERNAL
   901227-03 waits after FOUND <name> (its loop at $E4E0-$E4EB), as a user does, instead of waiting out its ~12 s
   timeout; a LOAD typed by hand waits as on the real machine.
+- **D-7.17** (taken in 7n, the author's answers) D-7.3's types only: normal 8K and 16K, Ultimax, Ocean, Magic Desk
+  and EasyFlash read only (its 256 bytes of RAM at $DF00 included); Fun Play, C64GS/System 3 and the freezers are
+  later steps. Inserting or removing a cartridge power-cycles the machine, so it boots at once. The `.crt` export
+  takes its type from the segments ($8000-$9FFF 8K, with $A000-$BFFF 16K, $E000-$FFFF Ultimax); Run and Debug stay
+  as they are (a `.crt` runs through File › Open File; running a build as a cartridge is a later step). Two
+  commits: the core with its harness tests, then the IDE. The EasyFlash control bits (C64 §5.4 names them) are
+  read as: bit 2 gives GAME to bit 0 (1 = low), else the boot jumper holds it low; bit 1 = 1 pulls EXROM low. A
+  self-checking cartridge of each type passes on Klive's core and on x64sc 3.9 with its defaults
+  (`dev/scripts/c64-cart-oracle.ts`, local only).
 
 | Step | Content | Done when |
 |---|---|---|
