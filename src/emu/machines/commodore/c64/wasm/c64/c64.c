@@ -126,6 +126,7 @@ static uint8_t c64Pixels[VIC2_MAX_LINE_PIXELS * VIC2_MAX_LINES];
 
 #include "c64-input.c"
 #include "c64-pot.c"
+#include "c64-tape.c"
 
 /* --- The SID (`../../../common/wasm/sid.c`): the digital part; POTX/POTY are `c64-pot.c`'s */
 static Sid c64Sid;
@@ -351,6 +352,8 @@ static inline void c64Cycle(void) {
   if (profiling) c64ProfileBefore(c);
   if (!(c->rdy && c->rw)) c64Serve(c);
   vic2RenderSecondHalf(&c64Vic); /* pixels 4-7, output during phi2: they see the CPU's write */
+  /* --- The Datasette (step 7m): a pulse's end reaches CIA1's /FLAG before the CIA's tick */
+  if (c64Tape.mode != CBM_TAPE_EMPTY) c64TapeCycle();
   cia6526Tick(&c64Cia1);
   cia6526Tick(&c64Cia2);
   c64PotTick();
@@ -715,6 +718,8 @@ void c64Init(uint32_t chip) {
   c64Cpu.portConnected = 0x37;
   c64Cpu.portFloating = 0xC8;
   c64Cpu.portIn = 0xDF;
+  /* --- The deck is not part of the machine: a tape in it keeps PLAY held over a power-on */
+  c64TapeApplySense();
   /* The C64's ANE/LXA constants (CPU §6.3, CPU_6502_CORE.md) */
   c64Cpu.aneMagic = 0xEF;
   c64Cpu.lxaMagic = 0xEE;

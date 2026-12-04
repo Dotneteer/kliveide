@@ -285,6 +285,47 @@ export class C64Session {
     return { halfTracks, tracks, dirty };
   }
 
+  /**
+   * Puts a tape into the Datasette with PLAY held (IDE_INTEGRATION.md step 7m): a `.tap` file's pulse data, its
+   * version from the header
+   */
+  insertTap(tap: Uint8Array): this {
+    const version = tap[12];
+    const data = tap.subarray(20, 20 + (tap[16] | (tap[17] << 8) | (tap[18] << 16) | (tap[19] << 24)));
+    this.bytes().set(data, this.x.c64TapeDataPtr());
+    this.x.c64TapeInsert(data.length, version);
+    return this;
+  }
+
+  /** RECORD & PLAY held on a blank tape: a new recording */
+  recordTape(): this {
+    this.x.c64TapeRecord();
+    return this;
+  }
+
+  ejectTape(): this {
+    this.x.c64TapeEject();
+    return this;
+  }
+
+  /** The deck: its mode (0 empty, 1 PLAY, 2 RECORD), the motor, the counter in cycles, the recording's revision */
+  get tape(): { mode: number; motor: boolean; cycles: number; ended: boolean; revision: number } {
+    const x = this.x;
+    return {
+      mode: x.c64TapeGetMode(),
+      motor: x.c64TapeGetMotor() !== 0,
+      cycles: x.c64TapeGetCycles() >>> 0,
+      ended: x.c64TapeGetEnded() !== 0,
+      revision: x.c64TapeGetRecordingRevision()
+    };
+  }
+
+  /** The recording's pulse data (TAP v1) */
+  recording(): Uint8Array {
+    const pointer = this.x.c64TapeRecordingPtr();
+    return this.bytes().slice(pointer, pointer + this.x.c64TapeGetRecordingLength());
+  }
+
   autostartPrg(prg: Uint8Array): this {
     const load = prg[0] | (prg[1] << 8);
     const end = load + prg.length - 2;

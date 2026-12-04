@@ -199,6 +199,17 @@ Decisions taken with the list (the author accepted the proposals):
   `saveWithProject` flag of a setting definition is not written to the project file (no setting used it), so the
   project setting goes through `applyProjectSettingAction`, as `sjasmp.*` and `export.sourceFolder` do; the store
   keeps a dotted key nested (`c64RunsFromDisk`).
+- **D-7.16** (taken in 7m, the author's answers) Two commits: the core with its harness tests, then the IDE. The
+  Datasette plays and records: a SAVE is recorded as TAP v1 from the write line and handed over as a new `.tap`
+  through the "saved to tape" path the other machines use; an inserted tape is never changed. Inserting a tape holds
+  PLAY (the sense line low) until it is ejected; Rewind goes back to the start. With an empty deck LOAD keeps
+  asking for PLAY; Machine › Tape › Record holds RECORD & PLAY on a blank tape, and Eject releases it. The media
+  strip's tape card shows the tape's time as m:ss (of the total) and a motor lamp. The export writes the KERNAL's
+  format as the KERNAL's own SAVE writes it on Klive's core (measured, `tape-save.test.ts`: the leaders, the gap
+  after the header, the layout; pulses of 384/528/696 cycles, which a v1 TAP holds exactly), which settles the
+  pulse lengths the research left open: x64sc 3.9, its tape traps off, loads and runs both the export and a tape
+  Klive recorded from SAVE (`dev/scripts/c64-tape-oracle.ts`, local only). The tape's and the recording's bytes are volatile (the host's medium, as the
+  file behind a disk); the deck's mode, position and counter are machine state.
 
 | Step | Content | Done when |
 |---|---|---|

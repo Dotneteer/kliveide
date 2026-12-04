@@ -39,6 +39,11 @@ expect(c64.screenText()).toContain(" 5");
   cycle rendered, `matrix(i)` the VIC's line buffer.
 - `createC64Session(chip)` and `createTestRomSession(program, { chip })` pick the VIC-II (`VIC2_CHIPS`);
   the default is the PAL 6569.
+- The Datasette (step 7m, `cbm-tape.c`): `insertTap(tap)` puts a `.tap` file in the deck with PLAY held,
+  `recordTape()` holds RECORD & PLAY on a blank, `ejectTape()` releases the keys; `tape` is the deck's mode, motor,
+  counter (cycles), end and the recording's revision; `recording()` is the recorded pulse data (TAP v1, without a
+  header: `writeTap` from `TapFile.ts` makes the file). A KERNAL LOAD plays about 11 s of tape (the header's leader),
+  about 3.7 s of a test's time: `test/c64-hw/tape-load.test.ts`, `tape-save.test.ts`.
 - `autostartPrg(prg)` loads a PRG at the READY prompt as VICE's inject mode does and types RUN;
   `columnX()` maps frame-buffer columns to VIC X on every chip.
 - `viceTestprogs.ts` runs VICE's testbench programs (fetched by `npm run cbm-tests:fetch -- vice`);

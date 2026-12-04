@@ -169,7 +169,11 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   sense, high with no Datasette; P5, the cassette motor, reads low as an input (the motor driver pulls it
   down); P3, the cassette write line, has no pull and keeps the level it was last driven with, then fades, like
   the unconnected P6/P7. All inputs after writing $FF read $DF, after $00 $17 (Lorenz's CPUPORT; trap16/17 keep
-  data at $00/$01). The Datasette itself (its sense, motor and read line to CIA1's FLAG) is Phase 7's.
+  data at $00/$01). The Datasette (`c64-tape.c` on the shared `cbm-tape.c`, step 7m) holds P4 low while a key is
+  held (`c64TapeApplySense`, after a power-on too: the deck is not reset with the machine); its motor follows P5 (0 =
+  on; as an input the line is low, so the motor runs); the write line is P3 driven high; a pulse's end raises CIA1's
+  FLAG bit before the CIA's tick. Exports: `c64TapeInsert`, `c64TapeRewind`, `c64TapeRecord`, `c64TapeEject`, the
+  data and recording pointers, the mode, motor, counter, position and the recording's revision.
 - **The SID** (`../../common/wasm/sid.c`; C64.md §6.1, SID.md): clocked once per cycle after the CIAs; the
   CPU's write in phi2 reaches the 6581's oscillators and waveforms in that cycle's clock and the 8580's in the
   next (SID §1.1), and the envelope (the gate, AD, SR) a cycle after the waveform side on both: with that and
