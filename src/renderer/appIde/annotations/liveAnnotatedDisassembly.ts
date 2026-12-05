@@ -2,12 +2,14 @@ import type {
   DisassemblyItem,
   DisassemblyOperandLabelResolver
 } from "@renderer/appIde/disassemblers/common-types";
-import type { Z80Disassembler } from "@renderer/appIde/disassemblers/z80-disassembler/z80-disassembler";
+import type { DisassemblerBase } from "@renderer/appIde/disassemblers/disassembler-base";
+import type { CpuKind } from "@common/machines/info-types";
 import { isRomPartitionOf, type BankSpace, type MemorySite, type SlotPaging } from "@common/annotations/bankSpace";
 
 import { createAnnotatedDisassemblyItems } from "./annotatedDisassembly";
 import { ANNOTATION_BANK_SIZE } from "./programAnnotations";
-import type { AddressSymbols, AnnotatedSite, SymbolHit } from "./symbolResolver";
+import { createAddressSymbols, type AddressSymbols, type AnnotatedSite, type SymbolHit } from "./symbolResolver";
+import type { RomLayersOf } from "./romLayer";
 
 /*
  * The live Disassembly view as an annotated listing
@@ -88,7 +90,9 @@ export type LiveAnnotationOptions = {
   /** The program counter, when paused: runs are cut at it (`pcAnchoredRuns`). */
   pc?: number;
   allowExtendedSet: boolean;
-  prepareDisassembler?: (disassembler: Z80Disassembler) => void;
+  /** The machine's instruction set: the 6502 on a Commodore machine, the Z80 otherwise. */
+  cpu?: CpuKind;
+  prepareDisassembler?: (disassembler: DisassemblerBase) => void;
   /** Names for operands the annotations cannot give: build symbols, ROM labels, system variables. */
   fallbackOperandLabelResolver?: DisassemblyOperandLabelResolver;
   charSet?: (code: number) => string | undefined;
@@ -191,6 +195,7 @@ async function listPiece(
     fallbackOperandLabelResolver: options.fallbackOperandLabelResolver,
     range: { start: firstOffset, end: firstOffset + length - 1 },
     allowExtendedSet: options.allowExtendedSet,
+    cpu: options.cpu,
     prepareDisassembler: options.prepareDisassembler,
     rowLabel: (address) => rowLabelOf(options.symbols, options.slots, address),
     charSet: options.charSet
@@ -232,4 +237,56 @@ function replaceRange(
   const before = items.filter((item) => item.address < start);
   const after = items.filter((item) => item.address > end);
   return [...before, ...replacement, ...after];
+}
+
+/** Another CPU's listing (the C64's drive 8) as the Disassembly view annotates it. */
+export type AddressSpaceListing = {
+  /** Names for the plain listing's operands: the address space's ROM labels. */
+  operandLabelResolver?: DisassemblyOperandLabelResolver;
+  /** The plain listing with the ROM pages re-listed from their regions and every row labelled. */
+  annotate(context: {
+    items: DisassemblyItem[];
+    memory: Uint8Array;
+    memoryBase: number;
+    ranges: readonly [number, number][];
+    pc?: number;
+    decimalView: boolean;
+  }): Promise<DisassemblyItem[]>;
+};
+
+/**
+ * The annotated listing of another CPU's address space: only its ROMs' layers name anything there (none of the
+ * computer's build labels, annotation set, interface names or system variables mean anything in it), through its
+ * own bank space, and the address space has no paging. `undefined` when nothing would be named: the listing stays
+ * plain, as before.
+ */
+export function addressSpaceListing(input: {
+  space: BankSpace;
+  romLayersOf?: RomLayersOf;
+  /** The Disassembly view's **ROM labels** toggle; on when absent. */
+  romLabels?: boolean;
+  cpu?: CpuKind;
+  charSet?: (code: number) => string | undefined;
+}): AddressSpaceListing | undefined {
+  const symbols = createAddressSymbols({
+    bankSpace: input.space,
+    romLayersOf: input.romLayersOf,
+    romLabels: input.romLabels ?? true
+  });
+  if (symbols.empty) return undefined;
+  const operandLabelResolver = symbols.operandResolver(undefined);
+  return {
+    operandLabelResolver,
+    annotate: (context) =>
+      annotateLiveListing({
+        ...context,
+        space: input.space,
+        slots: undefined,
+        symbols,
+        allowExtendedSet: false,
+        cpu: input.cpu,
+        fallbackOperandLabelResolver: operandLabelResolver,
+        charSet: input.charSet
+      })
+  };
 }

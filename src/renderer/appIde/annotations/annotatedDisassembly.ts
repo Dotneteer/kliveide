@@ -8,7 +8,9 @@ import {
   MemorySection
 } from "@renderer/appIde/disassemblers/common-types";
 import { resolveOperandLabel } from "./goToDefinition";
-import { Z80Disassembler } from "@renderer/appIde/disassemblers/z80-disassembler/z80-disassembler";
+import type { CpuKind } from "@common/machines/info-types";
+import type { DisassemblerBase } from "@renderer/appIde/disassemblers/disassembler-base";
+import { createDisassembler } from "@renderer/appIde/disassemblers/createDisassembler";
 import { bytePicture } from "@common/reverse/graphicsDecode";
 import {
   AnnotationRegion,
@@ -166,8 +168,15 @@ export type AnnotatedDisassemblyOptions = {
   range?: { start: number; end: number };
   /** The Next's extended opcodes; on by default (the NEX viewer), off on the other machines. */
   allowExtendedSet?: boolean;
+  /**
+   * The instruction set the code is listed in: the Z80 (the default; `allowExtendedSet` adds the
+   * Next's opcodes) or the 6502 (a Commodore ROM page).
+   */
+  cpu?: CpuKind;
+  /** 6502 only: decode the undocumented opcodes, or list them as `.defb` (the ROM pages). */
+  m6502Undocumented?: boolean;
   /** Set up each instruction run's disassembler: the machine's custom one (RST decoding). */
-  prepareDisassembler?: (disassembler: Z80Disassembler) => void;
+  prepareDisassembler?: (disassembler: DisassemblerBase) => void;
   /**
    * The label a row shows, by address, overriding the annotations' own: the live view's resolver,
    * in which a build symbol outranks an annotation (A8). `undefined` from it falls back.
@@ -209,6 +218,8 @@ export async function createAnnotatedDisassemblyItems({
   hideScreenArea = false,
   range,
   allowExtendedSet = true,
+  cpu = "z80",
+  m6502Undocumented,
   prepareDisassembler,
   rowLabel,
   charSet,
@@ -268,7 +279,7 @@ export async function createAnnotatedDisassemblyItems({
                   ((operand) => (operand.pragma === "L" ? otherPageOperandLabelResolver(operand) : undefined)),
                 fallbackOperandLabelResolver
               ),
-              allowExtendedSet,
+              { cpu, allowExtendedSet, m6502Undocumented },
               prepareDisassembler,
               noLabelPrefix,
               absoluteOperandOffset
@@ -383,17 +394,24 @@ async function createInstructionItems(
   decimalView: boolean,
   addressOffset: number,
   fallbackOperandLabelResolver?: DisassemblyOperandLabelResolver,
-  allowExtendedSet = true,
-  prepareDisassembler?: (disassembler: Z80Disassembler) => void,
+  instructionSet: { cpu: CpuKind; allowExtendedSet: boolean; m6502Undocumented?: boolean } = {
+    cpu: "z80",
+    allowExtendedSet: true
+  },
+  prepareDisassembler?: (disassembler: DisassemblerBase) => void,
   noLabelPrefix = false,
   absoluteOperandOffset?: AnnotatedDisassemblyOptions["absoluteOperandOffset"]
 ): Promise<DisassemblyItem[]> {
-  const disassembler = new Z80Disassembler(
+  // --- The Z80's extended set follows `allowExtendedSet`, whatever the CPU says (the NEX viewer lists a
+  // --- Next program on any machine); the 6502 ignores it
+  const disassembler = createDisassembler(
+    instructionSet.cpu,
     [new MemorySection(start, end, MemorySectionType.Disassemble)],
     contents,
     undefined,
     {
-      allowExtendedSet,
+      allowExtendedSet: instructionSet.allowExtendedSet,
+      ...(instructionSet.m6502Undocumented !== undefined ? { m6502Undocumented: instructionSet.m6502Undocumented } : {}),
       decimalMode: decimalView,
       noLabelPrefix,
       operandLabelResolver: chainOperandLabelResolvers(

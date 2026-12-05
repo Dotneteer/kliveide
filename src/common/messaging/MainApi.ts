@@ -553,12 +553,13 @@ class MainApiImpl {
   }
 
   /**
-   * Assembles Klive Z80 source held in memory and returns its segments and errors, with no file
-   * I/O: how source export (`dev/patterns/reverse-engineering-tools.md`, "Export as source", R10) proves its output
+   * Assembles Klive Z80 (or 6502) source held in memory and returns its segments and errors, with no
+   * file I/O: how source export (`dev/patterns/reverse-engineering-tools.md`, "Export as source", R10) proves its output
    * reassembles to the bytes it came from.
    * @param _source The source text (it names its own `.model`)
+   * @param _cpu `m6502` for Klive 6502 source (a Commodore ROM's export); the Z80 otherwise
    */
-  async assembleText(_source: string): Promise<AssembledText> {
+  async assembleText(_source: string, _cpu?: "z80" | "m6502"): Promise<AssembledText> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 

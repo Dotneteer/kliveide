@@ -57,11 +57,16 @@ export function workingCopyRelativePath(sidecar: string): string {
 
 /**
  * Whether a path relative to `src/public/roms` has the shape of a shipped ROM's or sidecar's: a bare
- * file name, or `zxnext/<setId>/<file>` for a set the manifest has.
+ * file name, `commodore/<file>` (the Commodore ROMs, `cbmRoms.ts`), or `zxnext/<setId>/<file>` for a set
+ * the manifest has.
  */
 export function isShippedSidecarShape(relative: string): boolean {
   const parts = relative.split("/");
-  return parts.length === 1 || (parts.length === 3 && parts[0] === "zxnext" && parts[1] in NEXT_ROM_SETS);
+  return (
+    parts.length === 1 ||
+    (parts.length === 2 && parts[0] === "commodore") ||
+    (parts.length === 3 && parts[0] === "zxnext" && parts[1] in NEXT_ROM_SETS)
+  );
 }
 
 /**

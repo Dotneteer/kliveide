@@ -49,7 +49,24 @@ describe("createRomAnnotationsMenu", () => {
       "HT-1080Z",
       "Videoton TVC",
       "Enterprise",
-      "SAM Coupé"
+      "SAM Coupé",
+      "Commodore 64"
+    ]);
+  });
+
+  it("lists the C64's BASIC and KERNALs, then the 1541's DOS, by file name", () => {
+    const menu = createRomAnnotationsMenu(machineRegistry, vi.fn());
+    const c64 = submenu(submenu(menu).find((item) => item.label === "Commodore 64")!);
+    expect(shape(c64)).toEqual([
+      "c64-basic-901226-01.rom",
+      "c64-kernal-901227-03.rom",
+      "---",
+      "c64-kernal-901227-01.rom",
+      "c64-kernal-901227-02.rom",
+      "sx64-kernal-251104-04.rom",
+      "c64gs-kernal-390852-01.rom",
+      "---",
+      "1541-dos-325302-01-901229-05.rom"
     ]);
   });
 

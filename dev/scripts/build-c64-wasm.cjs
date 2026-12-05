@@ -97,6 +97,9 @@ const C64_VOLATILE_SYMBOLS = [
   ...M6502_HISTORY_VOLATILE_SYMBOLS,
   ...Z80_PROFILE_VOLATILE_SYMBOLS,
   "c64ProfileAck",
+  // --- Drive 8's coverage (ROM_ANNOTATIONS.md Phase 5): a tool's observation, not machine state
+  "c64DriveCoverageOn",
+  "c64DriveCoverage",
   "c64FrameCompleted",
   // --- The audio mixer's gains and taps (`common/wasm/audio-channels.c`)
   ...KLIVE_AUDIO_CHANNEL_VOLATILE_SYMBOLS,
@@ -159,6 +162,8 @@ const EXPORTS = [
   "c64SetDrive8",
   "c64GetDrive8",
   "c64GetDrivePc",
+  "c64SetDriveCoverage",
+  "c64DriveCoveragePtr",
   // --- The drive-8 debugger (step 7g)
   "c64SetDebugTarget",
   "c64GetDebugTarget",

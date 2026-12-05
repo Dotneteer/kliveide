@@ -91,13 +91,26 @@ static uint32_t c64DriveCheckStop(uint8_t sync, uint16_t pc, uint8_t wasSync) {
   return 0u;
 }
 
+/*
+ * Drive 8's code coverage (`dev/plans/commodore/ROM_ANNOTATIONS.md` Phase 5): what the drive's CPU did to each
+ * address of its 64K, for the ROM annotation tools' code/data map of the DOS. Flags only, in the access profile's
+ * bits (`Z80_PF_E/C/R/W`): the profile's time, counters and call tracker are the C64's CPU's, and its layout stays
+ * the host's. Off by default; `c64SetDriveCoverage(1)` clears it and starts, a replay does not count. Volatile.
+ */
+static uint8_t c64DriveCoverageOn;
+static uint8_t c64DriveCoverage[0x10000];
+static __attribute__((noinline)) void c64DriveCoverageAccess(const M6502 *c);
+static __attribute__((noinline)) void c64DriveCoverageCycle(const M6502 *c, uint8_t wasSync);
+
 #define DRIVE1541_AFTER_SERVE(d)                                                              \
   do {                                                                                        \
     if (c64Capture && !(d)->cpu.dummy && !(d)->cpu.code)                                      \
       m6502AccessLogRecord(&c64DriveAccessLog, (d)->cpu.addr, (d)->cpu.data, !(d)->cpu.rw);   \
+    if (c64DriveCoverageOn) c64DriveCoverageAccess(&(d)->cpu);                                \
   } while (0)
-#define DRIVE1541_STOP_AFTER_CYCLE(d, wasSync) \
-  (c64DriveWatch != 0u && c64DriveCheckStop((d)->cpu.sync, (d)->cpu.pc, (wasSync)) != 0u)
+#define DRIVE1541_STOP_AFTER_CYCLE(d, wasSync)                                       \
+  ((c64DriveCoverageOn ? c64DriveCoverageCycle(&(d)->cpu, (wasSync)) : (void)0),     \
+   c64DriveWatch != 0u && c64DriveCheckStop((d)->cpu.sync, (d)->cpu.pc, (wasSync)) != 0u)
 #include "../../../common/wasm/drive1541.c"
 #include "../../../common/wasm/sid.c"
 
@@ -1138,3 +1151,28 @@ static inline int32_t c64ProfilePhysWrite(uint32_t address) {
 /* The Z80's HALT and DMA/snooze time hooks have no 6502 counterpart */
 #pragma clang diagnostic ignored "-Wunused-function"
 #include "../../../../../z80/wasm/z80-profile.c"
+
+/* --- Drive 8's code coverage (declared before `drive1541.c`): its access in a cycle, as `c64ProfileBefore` reads
+   --- the C64's, and the instruction start once the cycle that fetched the opcode knows no interrupt replaced it */
+static __attribute__((noinline)) void c64DriveCoverageAccess(const M6502 *c) {
+  if (m6502HistoryHeader.verifyState != 0u) return;
+  if (c->code) c64DriveCoverage[c->addr] |= (uint8_t)Z80_PF_C;
+  else if (!c->dummy) c64DriveCoverage[c->addr] |= (uint8_t)(c->rw ? Z80_PF_R : Z80_PF_W);
+}
+
+static __attribute__((noinline)) void c64DriveCoverageCycle(const M6502 *c, uint8_t wasSync) {
+  if (!wasSync || c->halted || m6502HistoryHeader.verifyState != 0u) return;
+  if (c->brkFlags & (M6502_BRK_IRQ | M6502_BRK_NMI | M6502_BRK_RESET)) return;
+  c64DriveCoverage[c->opStart] |= (uint8_t)Z80_PF_E;
+}
+
+/* Starts (clearing the flags) or stops drive 8's coverage */
+void c64SetDriveCoverage(uint32_t on) {
+  if (on && !c64DriveCoverageOn) {
+    for (uint32_t i = 0; i < sizeof c64DriveCoverage; i++) c64DriveCoverage[i] = 0;
+  }
+  c64DriveCoverageOn = (uint8_t)(on != 0u);
+}
+
+/* The coverage flags, one byte per drive address */
+uint32_t c64DriveCoveragePtr(void) { return (uint32_t)(uintptr_t)c64DriveCoverage; }

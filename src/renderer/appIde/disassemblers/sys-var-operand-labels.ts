@@ -25,14 +25,15 @@ import type {
  * Which operands are named.
  *
  * Only the **data** operands: `^W` (`ld hl,nn`, `ld (nn),a`, `ld sp,nn`, `ld (nn),hl`, …) and `^w`
- * (Z80N's big-endian `push nn`). Not `^L` — the jump and call targets. A system variable is data,
+ * (Z80N's big-endian `push nn`), and the 6502's zero-page addresses (`z`). Not `^L` — the jump and call targets. A system variable is data,
  * and the sysvar area is not code, so a `jp $5C3A` matching a variable's address is a coincidence
  * far more often than it is a fact worth printing; the branch targets keep their `L5C3A` labels,
  * which is what the listing's own label column is keyed on.
  */
 const DATA_OPERAND_PRAGMAS: ReadonlySet<DisassemblyOperandPragma> = new Set<DisassemblyOperandPragma>([
   "W",
-  "w"
+  "w",
+  "z"
 ]);
 
 /**

@@ -200,3 +200,42 @@ export function findM6502Opcode(mnemonic: string, mode: M6502Mode): M6502OpcodeI
 export function hasM6502Mode(mnemonic: string, mode: M6502Mode): boolean {
   return findM6502Opcode(mnemonic, mode) !== undefined;
 }
+
+/**
+ * The mnemonic and addressing mode of an opcode (documented or undocumented), or undefined for one the
+ * table does not hold (a second encoding of the same instruction, like `sbc #` at $EB)
+ * @param opcode The opcode byte
+ */
+export function m6502OpcodeInfo(opcode: number): { mnemonic: string; mode: M6502Mode } | undefined {
+  return opcodeModeMap().get(opcode & 0xff);
+}
+
+let opcodeModes: Map<number, { mnemonic: string; mode: M6502Mode }> | undefined;
+function opcodeModeMap(): Map<number, { mnemonic: string; mode: M6502Mode }> {
+  if (opcodeModes) return opcodeModes;
+  opcodeModes = new Map();
+  for (const table of [DOCUMENTED, UNDOCUMENTED]) {
+    for (const [mnemonic, modes] of Object.entries(table)) {
+      for (const [mode, opcode] of Object.entries(modes) as [M6502Mode, number][]) {
+        if (!opcodeModes.has(opcode)) opcodeModes.set(opcode, { mnemonic, mode });
+      }
+    }
+  }
+  return opcodeModes;
+}
+
+/** The zero-page mode an absolute mode would shrink to: `abs` to `zp`, `abx` to `zpx`, `aby` to `zpy` */
+const ZERO_PAGE_OF: Partial<Record<M6502Mode, M6502Mode>> = { abs: "zp", abx: "zpx", aby: "zpy" };
+
+/**
+ * Whether an instruction's bytes are an absolute-mode encoding the assembler would shrink to zero page:
+ * its operand is below $0100 and the mnemonic has the zero-page form. Such an instruction reassembles to
+ * the same bytes only with the `a:` override (`lda a:$0012`).
+ * @param bytes The instruction's bytes
+ */
+export function needsAbsoluteOverride(bytes: readonly number[]): boolean {
+  if (bytes.length !== 3 || bytes[2] !== 0) return false;
+  const info = m6502OpcodeInfo(bytes[0]);
+  const zeroPage = info && ZERO_PAGE_OF[info.mode];
+  return !!zeroPage && hasM6502Mode(info.mnemonic, zeroPage);
+}

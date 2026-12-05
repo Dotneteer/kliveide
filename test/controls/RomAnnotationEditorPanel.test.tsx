@@ -213,6 +213,41 @@ describe("the ROM annotation editor", () => {
     expect(opened[0][4]).toMatchObject({ annotationPath: "roms/sp48.rom.dis", annotationReadOnly: true });
   });
 
+  // --- A 6502 page is listed at the address it runs at, which the sidecar's 16K offsets cannot all name
+  for (const [file, base] of [
+    ["c64-basic-901226-01", 0xa000],
+    ["c64-kernal-901227-03", 0xe000],
+    ["1541-dos-325302-01-901229-05", 0xc000]
+  ] as const) {
+    it(`opens ${file} at $${base.toString(16).toUpperCase()}`, async () => {
+      const { opened } = await renderEditor(`roms/commodore/${file}.rom.dis`, {});
+      fireEvent.click(await screen.findByRole("button", { name: "Disassembly" }));
+      await waitFor(() => expect(opened).toHaveLength(1));
+      expect(opened[0][4]).toMatchObject({ disassOffset: base, romPageKind: expect.any(String) });
+    });
+  }
+
+  it("names and opens a 6502 page's next target at its run address", async () => {
+    const raw = JSON.parse(readFileSync(join(ROMS, "commodore/c64-kernal-901227-03.rom.dis"), "utf8"));
+    const bank = raw.banks["0"];
+    // --- IOINIT_BODY ($FDA3) is a jump target: without its label it is the page's next one to name
+    const dropped = bank.localLabels.find((label: { value: number }) => label.value === 0x1da3);
+    expect(dropped).toBeDefined();
+    bank.localLabels = bank.localLabels.filter((label: { value: number }) => label !== dropped);
+    delete bank.lineAnnotations[String(0x1da3)]?.synopsis;
+    delete raw.provenance[`0:${0x1da3}:label`];
+    if (bank.lineAnnotations[String(0x1da3)] && !Object.keys(bank.lineAnnotations[String(0x1da3)]).length) {
+      delete bank.lineAnnotations[String(0x1da3)];
+      delete raw.provenance[`0:${0x1da3}:line`];
+    }
+    raw.level = 0;
+    const working = "/home/me/Klive/RomAnnotations/commodore/c64-kernal-901227-03.rom.dis";
+    const { opened } = await renderEditor(working, { [working]: formatRomSidecar(raw) });
+    fireEvent.click(await screen.findByRole("button", { name: "next $FDA3" }));
+    await waitFor(() => expect(opened).toHaveLength(1));
+    expect(opened[0][4]).toMatchObject({ disassOffset: 0xe000, topAddress: 0xfda3 });
+  });
+
   it("offers a working copy of a shipped sidecar", async () => {
     const { executeCommand } = await renderEditor("roms/sp48.rom.dis", {});
     fireEvent.click(await screen.findByRole("button", { name: "Make working copy" }));

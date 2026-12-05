@@ -17,6 +17,7 @@ import type { DisassemblyOperandLabelResolver } from "../disassemblers/common-ty
 import type { CachedRefreshState } from "./disassemblyViewState";
 import type { BranchCpuSnapshot } from "./branchVerdict";
 import { buildBreakpointMap, type BreakpointsByAddress } from "./breakpointRowMatch";
+import type { AddressSpaceListing } from "../annotations/liveAnnotatedDisassembly";
 
 type DisassemblyOutput = {
   outputItems: DisassemblyItem[];
@@ -82,6 +83,11 @@ type DisassemblyRefreshParams = {
    * absent for the machine's own
    */
   cpuIndex?: MutableRefObject<number>;
+  /**
+   * The selected other CPU's annotated listing (`addressSpaceListing`, the C64's drive 8: its DOS ROM's
+   * annotations); used only while `cpuIndex` is nonzero. Absent leaves that listing plain.
+   */
+  otherCpuListing?: AddressSpaceListing;
 };
 
 /** What the annotated listing needs from one refresh. */
@@ -230,7 +236,8 @@ export function useDisassemblyRefresh({
   emuApi,
   machineId,
   onFollowPcTopAddress,
-  cpuIndex
+  cpuIndex,
+  otherCpuListing
 }: DisassemblyRefreshParams): DisassemblyRefreshResult {
   const [items, setItems] = useState<DisassemblyItem[]>([]);
   const [breakpoints, setBreakpoints] = useState<BreakpointInfo[]>([]);
@@ -268,7 +275,7 @@ export function useDisassemblyRefresh({
           refreshPending.current = false;
           const refreshState = cachedRefreshState.current;
           // --- Another CPU's address space (the C64's drive 8): its 64K, none of the computer's partitions,
-          // --- labels, annotations or custom listings
+          // --- labels, annotations or custom listings; its own ROMs' annotations come from `otherCpuListing`
           const cpu = cpuIndex?.current ?? 0;
           const partition = cpu ? undefined : resolveDisassemblyPartition(refreshState);
           const getMemoryResponse = await (cpu ? emuApi.getMemoryContents(partition, { cpuIndex: cpu }) : emuApi.getMemoryContents(partition));
@@ -298,7 +305,7 @@ export function useDisassemblyRefresh({
               decimalMode: refreshState.decimalView,
               // --- Built from the paging this very read reported, so a name is never one tick out.
               operandLabelResolver: cpu
-                ? undefined
+                ? otherCpuListing?.operandLabelResolver
                 : operandLabelSource?.(
                 getMemoryResponse.partitionLabels,
                 getMemoryResponse.slotPartitions
@@ -354,6 +361,19 @@ export function useDisassemblyRefresh({
                   (instance as DisassemblerInstance).setCustomDisassembler?.(createCustom());
                 }
               }
+            });
+          }
+          if (cpu && otherCpuListing) {
+            // --- Another CPU's address space: its whole 64K at its own addresses, annotated from its own ROMs
+            outputItems = await otherCpuListing.annotate({
+              items: outputItems,
+              memory,
+              memoryBase: 0,
+              ranges: memSections
+                .filter((section) => section.sectionType === MemorySectionType.Disassemble)
+                .map((section) => [section.startAddress, section.endAddress]),
+              pc,
+              decimalView: refreshState.decimalView
             });
           }
           const memoryBreakpoints = getMemoryResponse.memBreakpoints ?? [];
@@ -425,7 +445,8 @@ export function useDisassemblyRefresh({
     emuApi,
     machineId,
     onFollowPcTopAddress,
-    cpuIndex
+    cpuIndex,
+    otherCpuListing
   ]);
 
   return {

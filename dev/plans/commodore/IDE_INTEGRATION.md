@@ -164,6 +164,10 @@ Decisions taken with the list (the author accepted the proposals):
   slots, so no slot names a partition (`getCurrentPartitions` is empty): the 64K view shows what the CPU reads,
   a partition's view shows the chip, and the ROM flags (the 64K strip's ROM bands) follow the read map
   (`c64GetReadMap`). Partition breakpoints are not offered (the machine has no ROM or bank feature).
+  *Amended 2026-12-05 (`ROM_ANNOTATIONS.md` §3.4, Q1):* `getPartition(address)` names an address by BASIC (1) or
+  the KERNAL (2) while the PLA maps that chip there, and nothing else, so the ROM annotations find the C64's ROM
+  pages (`c64BankSpace`). `getCurrentPartitions` stays empty, and no slot is ever named after RAM: a RAM-named
+  slot at $C000 would send a Memory-view write at $D000 into I/O.
 - **D-7.10** (taken in 7h) The KERNAL's jump table (39 entries, the Programmer's Reference Guide's names, allowed
   by the annotation rule D4) is a fifth source of the shared resolver, "machine", after the ROM sidecars and
   under the **ROM labels** toggle. It names - whatever the PLA pages in (the C64 has no slot paging to

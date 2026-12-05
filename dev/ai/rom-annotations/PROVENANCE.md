@@ -2792,3 +2792,133 @@ method — which harness runs, which coverage scenarios, which manual pages, whi
   COMSV is the comms interrupt, not MIDI IN; NMIV is called when not 0; DOSER is where the DOS jumps on
   exit. ANYIV ($5B70) stays as Klive's name, marked as such: the manual lists the address as reserved.
 - **Level:** unchanged, 2 on all four pages.
+
+### 2026-12-05 — Commodore 64: KERNAL 901227-03 and BASIC 901226-01 to level 1
+
+- **What:** two new sidecars, `commodore/c64-kernal-901227-03.rom.dis` (719 labels, 58 regions) and
+  `commodore/c64-basic-901226-01.rom.dis` (664 labels, 57 regions), both level 1, recorded and measured: no
+  unlabelled target, 20 and 12 targets inside an instruction (the `BIT` skips over one or two bytes). Both
+  export as Klive 6502 source that reassembles to the ROM byte for byte
+  (`test/reverse-eng/cbmRomSourceExport.test.ts`). No synopses yet (Phase 3).
+- **Method:** plan `dev/plans/commodore/ROM_ANNOTATIONS.md`, Phases 1-2. Each chip was split into four 2K ranges,
+  each drafted by a helper under `helper-briefs/c64-draft-a-range.md` (D-CR1: names from the code only, nothing
+  remembered from a published listing, `dev/research/` not opened, no web), merged with `merge-drafts.py` and
+  checked with `check-annotations.cjs`. Sources: the bytes through Klive's 6502 disassembler
+  (`tools/c64-dis.cjs`), the coverage run (`npm run rom:annotations -- coverage c64`: BASIC statements, the
+  screen editor, disk LOAD/SAVE/VERIFY), the ROM's own dispatch tables (the KERNAL's RAM vector defaults at
+  $FD30, BASIC's statement, function and operator tables at $A00C, $A052 and $A080, read against the keyword
+  texts at $A09E). No probes were run.
+- **Manual names:** the 39 KERNAL jump-table entries ($FF81-$FFF3, `kernalJumpTable.ts`, the Programmer's
+  Reference Guide), `manual`. BASIC keywords (the User's Guide) qualify the statement and function routines'
+  names (`PRINT_STMT`, `FN_RND`). Everything else is `observed`.
+- **Review:** the merged names were read for any that reproduce a published listing's label. Three helper
+  names built on the zero-page routine's conventional name (`CHRGET_SOURCE` and two more, the code BASIC copies
+  to $0073) were renamed to Klive's own (`NEXT_CHAR_SRC`, `CUR_CHAR_SRC`, `NEXT_CHAR_SRC_RT`); two merge
+  clashes were renamed from their code (`UMUL16_OVERFLOW`, `NEXT_LOGIC_LINE`).
+- **Facts found** (for Phase 3): the RAM vector defaults ($0314-$0333) and BASIC's ($0300-$030B, copied from
+  $E447); BASIC's code runs on into the KERNAL chip ($E000-$E4D2: EXP's tail, the polynomial evaluators, RND,
+  the trigonometric functions, SYS/LOAD/SAVE/VERIFY/OPEN/CLOSE, BASIC's start-up and the RAM copy of the
+  character fetch); $ECE7 is read both as the last VIC-II start value and the first byte of the shift+RUN text,
+  so the two regions meet there; the open-file tables at $0259/$0263/$026D; the 5-byte float format.
+- **Level:** 1 for both, shipped.
+
+### 2026-12-05 — Commodore 64: KERNAL 901227-03 and BASIC 901226-01 to level 2
+
+- **What:** both sidecars at level 2, recorded and measured: a synopsis on every label (719 and 664) and 1,853
+  and 1,657 end-of-line comments. Both still reassemble byte for byte. New: `C64SysVars.ts`, the documented
+  zero-page and page 2-3 variables (179 entries), used by the System Variables panel and to name the operands
+  of the C64 ROM pages (`romSysVarsFor`), and so by the synopses.
+- **Variable names (manual):** the Commodore 64 Programmer's Reference Guide, 1982, chapter 5's memory map,
+  read from the archive.org scan `c64-programmer-ref` (its OCR text). Names and addresses only; the
+  descriptions are Klive's, from the code. Readings: FACEXP printed one row early (put at $61), "M5 1CTR" =
+  M51CTR, "HI BASE" = HIBASE; VERCK and MEMSIZ appear twice in the manual and are kept twice.
+- **Method:** sixteen 1K ranges, each drafted by a helper under `helper-briefs/c64-draft-synopses.md` (D-CR1;
+  the listing `c64-dis.cjs` now names operands by label and by documented variable), with a callers index and
+  the level-1 notes as a starting point to check, not evidence. The helpers corrected the level-1 notes in a
+  dozen places from the code (RAMTAS's second test pattern, IOINIT's CIA port value, BUFPNT for writing, the
+  M51CDR bit RS-232 input tests, ...). The 39 jump-table synopses state the Programmer's Reference Guide's
+  call contracts, checked against the bodies: `manual`. No probes were run, so there are no `Observed:` lines.
+- **Review:** every merged text was scanned for routine names of published listings (none; the hits were
+  message texts, keywords and jump-table names); synopses were read against their code in samples; one
+  statement the code alone could not settle (the multiply's shift after two zero bytes) says so.
+- **Renamed from the code** (helpers' reports): SER_EOI_WAIT_LO/HI swapped (each waits for the opposite
+  level), RS_RX_ARM_START (was RX_SET_A9_AB), TAPE_RD_LEAD_CHK (TAPE_RD_OPEN), STMT_VERIFY_LOAD (STMT_VERIFY:
+  LOAD enters inside its `bit`), RS232_RX_CORR (RS232_HALF_BIT); BASIC: OUT_OF_MEM_JMP (UMUL16_OVERFLOW),
+  INVERT_A_RTS (PRINT_CR_EOR), INPUT_BUF_FINISH (END_INPUT_BUFFER), FTT_RANGE_CONSTS (FP_BELOW_1E8),
+  EVAL_PUSH_FAC (PUSH_FAC_PREC).
+- **Level:** 2 for both, shipped.
+
+### 2026-12-05 — Commodore 64: KERNALs 901227-01, 901227-02, SX-64 251104-04 and C64GS 390852-01 to level 2
+
+- **What:** four sidecars that `inherits` 901227-03's (page 0 to page 0), each at level 2, recorded and
+  measured. Each holds only what binding drops or makes wrong: -01 23 labels, -02 9, SX-64 12, C64GS 57;
+  inherited entries whose bytes are unchanged are not copied. Copied base regions and texts are `derived`.
+- **Method:** `tools/c64-variant.py` found the base label spans with a changed byte; one helper per ROM
+  (`helper-briefs/c64-draft-variant.md`, D-CR1) read the variant's bytes through `c64-dis.cjs` against the
+  base, gave back each span and labelled every new target. A second pass on -01, -02 and the SX-64 rewrote
+  inherited synopses whose spans are unchanged but whose text the new code made wrong (callers gone, `USER`
+  no longer set, tape unreachable). The C64GS helper ran probes on the harness's `c64gs` model (the start
+  screen, the sprite steps, IMAIN, a cartridge signature written to RAM restarting the machine): its
+  `Observed:` lines. Every claim below was read from the bytes; the lead spot-checked them against the ROMs.
+- **What differs from 901227-03, found:**
+  - -01: no PAL/NTSC test ($02A6 never touched; CINT jumps straight to EDITOR_INIT; one jiffy-timer value);
+    cleared rows take colour 1; `SET_LINE_PTRS` no longer sets `USER`; line input always walks back to the
+    line's start row; VIC-II start values $D011/$D012/$D019 differ; one RS-232 baud table, BAUDOF computed,
+    the no-DSR path reached by jmp; the tape "FOUND" pause waits for a key with no time limit; $AA filler at
+    $E4AD-$E4FF and $FF5B-$FF80.
+  - -02: cleared rows take the background colour ($D021); `SET_LINE_PTRS` and line input as -01 (so a delete
+    at column 0 writes its colour through a stale `USER`); the RS-232 start bit no longer sets RIPRTY; $AA
+    filler where -03 has its RS-232 start-bit arm.
+  - SX-64: its own banner and colours; SHIFT+RUN/STOP puts `LOAD":*",8` RETURN `RUN` RETURN (15 bytes, past
+    KEYD into MEMSTR, MEMSIZ and TIMOUT) from bytes that were the tape prompt; OPEN, LOAD and SAVE refuse
+    device 1 with error 9. OPEN has already put the file in the open-file tables by then and the error
+    exit leaves it there, so CHKIN/CHKOUT on it still reach the tape read and write code; OPEN_TAPE, the
+    tape LOAD and SAVE and the header search are unreached (a flow trace from every vector, the jump table
+    and both chips' tables, run on -03 and the SX-64 and compared).
+  - C64GS: the IMAIN default is a start screen and sprite animation ($F72C-$F8C9, with its data to $FB4C)
+    that restarts through the reset vector when a cartridge appears; every former tape call goes to a
+    "device not present" jump; $00 filler and an unread ASCII copyright notice fill the rest of the old tape
+    area; the RAM test checks one byte per page.
+- **Level:** 2 for all four, shipped.
+
+### 2026-12-05 — Commodore 1541: DOS 325302-01/901229-05 to level 2
+
+- **What:** `commodore/1541-dos-325302-01-901229-05.rom.dis`, 16K at $C000 on drive 8's CPU, at level 2,
+  recorded and measured: 1,116 labels, each with a synopsis, 3,907 end-of-line comments and 42 regions (the
+  6502 vectors at $FFFA `manual`). Its export reassembles to the ROM byte for byte.
+- **Sources (D-CR1):** the bytes through Klive's disassembler (`c64-dis.cjs`, the drive's operands never named by
+  the C64's variables), the drive's coverage, the 1541 User's Guide's DOS commands and error numbers, the 6522
+  data sheet and Klive's own `drive1541.c` for the wiring. The command letters, file types and error texts were
+  read from the ROM's own tables. The drive's RAM has no documented names, so it is written by address and use.
+  No commented disassembly, symbol file or `dev/research/` was opened; the merged names were scanned for those of
+  published listings (none).
+- **Coverage:** a separate drive coverage array in the C64 core (`c64SetDriveCoverage`), filled during disk
+  scenarios in `test/rom-annotations/c64-coverage.test.ts`: status, I0, SEQ write, append, read and @ replace,
+  REL with P, R, C, S, patterns, a missing file, U1/U2/B-P/B-A/B-F/M-R/M-W/M-E, V0 and N0 with and without an
+  ID. Only the boot's code marks are kept, because the power-on checksum reads every byte. UJ was dropped: the
+  C64 never got READY after it, and the reset code runs at power-on anyway.
+- **Method:** level 1 in eight 2K ranges (`helper-briefs/c64-draft-a-range.md` + `c64-draft-dos-range.md`), level 2
+  in sixteen 1K ranges (`c64-draft-synopses.md` + `c64-draft-dos-synopses.md`), each merged with
+  `merge-drafts.py`. No probes, so no `Observed:` lines. The level-1 notes were wrong in places (CTRL_IRQ sets
+  CA2 only; SECT_PICK_JOB never picks a type $60 job); the synopses follow the code. The last range added 12
+  labels on unlabelled data tables (the U command table's spare words, the LED masks, the BIT flag bytes, ...).
+- **Renamed from the code:** PARSE_ERR_COLON (PARSE_ERR_NONAME), SEL_DRV_FIELD (SEL_DRV_SHIFT), CLOSE_FREE_INT
+  (CLOSE_FREE_CHAN), CLOSE_WRITE_BAM (CLOSE_DIRECT), FIND_OPEN_FIELD (ALL_FILES_FOUND), GET_BUF_LINK_TS
+  (READ_LINK_TS), NEW_RUN_FORMAT (JOB_RUN_FAC7), QUEUE_JOB_FMTCHK (QUEUE_JOB_IDCHK), PREP_CHAIN_BYTE
+  (PREP_SEQ_BYTE), DIR_ADD_BLOCK (EXTEND_CHAIN), SS_ADD_PREVSS (SS_ADD_NEXTSS), JOB_END_CODE (SYNC_TIMEOUT),
+  SER_DATA_PULL/RELEASE and SER_CLK_PULL/RELEASE (..._SET/CLR: setting the port bit pulls the line low),
+  SER_CHK_ATN_IDLE (SER_CHECK_ATN_ID), DIR_PUT_LINE (DIR_PUT_ENTRY), DIR_LIST_FILL (DIR_LIST_LINE),
+  FMT_MEAS_SYNCRUN (FMT_MEAS_NOSYNC).
+- **Found in the code** (all read, none run):
+  - $C000 ($97) balances the $C000-$DFFF checksum the power-on test computes; failures blink 1-4 times (zero
+    page, $E000 ROM, $C000 ROM, RAM).
+  - Job codes end with a result that JOB_ERROR turns into an error as (code OR $20) - 2 (2 → 20 READ ERROR,
+    8 → 26 WRITE PROTECT ON, $0B → 29 DISK ID MISMATCH). A write job turns itself into a verify (EOR #$30).
+  - The error 74 path enters DOS_ERROR after its message builder, so the 74 text is never built there.
+  - VALIDATE checks only a chain's first block, so cross-linked files pass silently; freeing a block on track
+    18 lowers the free count.
+  - The head-move ramp cannot run with the ROM's own threshold ($64 = 200 against a signed move of at most 128).
+  - The U command table wraps past $FFFF for UL to UP (U< to U@): their targets are read from the job bytes at
+    $0000-$0009.
+  - UI- / UI+ set $23, which turns the talker's per-bit delay off or on; another letter restarts through $65/$66.
+- **Level:** 2, shipped.

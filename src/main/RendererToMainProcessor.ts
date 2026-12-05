@@ -51,6 +51,7 @@ import { mainStore } from "./main-store";
 import { KLIVE_APP_VERSION } from "./app-version";
 import { createHash } from "node:crypto";
 import { Z80Assembler } from "@main/z80-compiler/z80-assembler";
+import { M6502Assembler, M6502AssemblerOptions } from "@main/m6502-compiler/m6502-assembler";
 import { AssemblerOptions } from "@main/compiler-common/assembler-in-out";
 import type { SdCardFingerprint } from "@common/machineState/machineStateTypes";
 import type { NextRtcKeptEntry } from "@common/zxnext/nextRtcKept";
@@ -855,9 +856,12 @@ class MainMessageProcessor {
   }
 
   /** Assembles source held in memory (`MainApi.assembleText`, source export's verification) */
-  async assembleText(source: string) {
+  async assembleText(source: string, cpu?: "z80" | "m6502") {
     if (typeof source !== "string") throw new Error("Invalid source");
-    const output = await new Z80Assembler().compile(source, new AssemblerOptions());
+    const output =
+      cpu === "m6502"
+        ? await new M6502Assembler().compile(source, new M6502AssemblerOptions())
+        : await new Z80Assembler().compile(source, new AssemblerOptions());
     return {
       errors: output.errors.map((e) => ({ line: e.line, message: e.message, isWarning: e.isWarning })),
       segments: output.segments.map((segment) => ({

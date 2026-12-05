@@ -1,6 +1,7 @@
 import type { SysVar } from "@abstractions/SysVar";
 import type { RomPageKind } from "@common/roms/romIdentity";
 
+import { c64SysVars } from "@emu/machines/commodore/c64/C64SysVars";
 import { samSysVars } from "@emu/machines/samcoupe/SamSysVars";
 import { zx80SysVars } from "@emu/machines/zx8081/Zx80SysVars";
 import { zx81SysVars } from "@emu/machines/zx8081/Zx81SysVars";
@@ -46,6 +47,9 @@ export function romSysVarsFor(kind: RomPageKind | undefined): SysVar[] | undefin
     case "sam-rom0":
     case "sam-rom1":
       return samSysVars;
+    case "c64-basic":
+    case "c64-kernal":
+      return c64SysVars;
     default:
       return undefined;
   }

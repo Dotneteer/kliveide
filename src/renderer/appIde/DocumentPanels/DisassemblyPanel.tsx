@@ -1,3 +1,4 @@
+import { cpuKindOf } from "@renderer/appIde/disassemblers/createDisassembler";
 import styles from "./DisassemblyPanel.module.scss";
 import { ExportSourceButton, ReverseToolsMenu } from "@renderer/appIde/reverse/ReverseToolsMenu";
 import { LIVE_VIEW_EXPORT_SCOPE } from "@common/reverse/sourceExportUi";
@@ -12,7 +13,8 @@ import {
   CT_DISASSEMBLER,
   MF_Z80
 } from "@common/machines/constants";
-import { machineRegistry } from "@common/machines/machine-registry";
+import { machineCpus, machineRegistry } from "@common/machines/machine-registry";
+import { bankSpaceForAddressSpace } from "@common/annotations/bankSpace";
 import { useInitializeAsync } from "@renderer/core/useInitializeAsync";
 import {
   incProjectFileVersionAction,
@@ -40,9 +42,14 @@ import { hasMachineFeature } from "@common/features/advancedDebugging";
 import { MF_PROFILE } from "@common/machines/constants";
 import { PF_EXECUTED } from "@common/profile/profileTypes";
 import { useAddressSymbols } from "@renderer/appIde/annotations/useAddressSymbols";
-import { getRomPartition, useRomLayersOf } from "@renderer/appIde/annotations/romAnnotations";
+import {
+  getRomPartition,
+  useAddressSpaceRomLayersOf,
+  useRomLayersOf
+} from "@renderer/appIde/annotations/romAnnotations";
 import { customDisassemblyContextFor } from "@renderer/appIde/annotations/romDisassemblyGate";
 import {
+  addressSpaceListing,
   annotateLiveListing,
   partitionSite
 } from "@renderer/appIde/annotations/liveAnnotatedDisassembly";
@@ -314,13 +321,29 @@ const BankedDisassemblyPanel = ({ document }: DocumentProps) => {
               decimalView: context.decimalView,
               pc: context.partition === undefined ? context.pc : undefined,
               allowExtendedSet: bankSpace.extendedSet,
+              // --- The C64's ROM pages are 6502 code
+              cpu: cpuKindOf(machineId),
               prepareDisassembler: context.prepareDisassembler,
               fallbackOperandLabelResolver: operandLabelSource?.([], slots),
               charSet: machineCharSet
             });
           },
-    [symbols, bankSpace, operandLabelSource, machineCharSet]
+    [symbols, bankSpace, operandLabelSource, machineCharSet, machineId]
   );
+
+  // --- The selected other CPU's listing (the C64's drive 8): annotated from its own ROMs (its DOS), through its
+  // --- own bank space; the ROM labels toggle applies to it as to the computer's
+  const otherAddressSpace = cpuIndexRef.current
+    ? machineCpus(machineId ?? "").find((cpu) => cpu.index === cpuIndexRef.current)?.addressSpace
+    : undefined;
+  const otherRomLayersOf = useAddressSpaceRomLayersOf(otherAddressSpace);
+  const otherCpuListing = useMemo(() => {
+    const space = bankSpaceForAddressSpace(machineId, otherAddressSpace);
+    const cpu = machineCpus(machineId ?? "").find((entry) => entry.addressSpace === otherAddressSpace)?.kind;
+    return space
+      ? addressSpaceListing({ space, romLayersOf: otherRomLayersOf, romLabels, cpu, charSet: machineCharSet })
+      : undefined;
+  }, [machineId, otherAddressSpace, otherRomLayersOf, romLabels, machineCharSet]);
 
   const {
     breakpointMap,
@@ -345,7 +368,8 @@ const BankedDisassemblyPanel = ({ document }: DocumentProps) => {
     annotateItems,
     customDisassemblyContext,
     onFollowPcTopAddress: setFollowPcTopAddress,
-    cpuIndex: cpuIndexRef
+    cpuIndex: cpuIndexRef,
+    otherCpuListing
   });
 
   /*
@@ -359,7 +383,10 @@ const BankedDisassemblyPanel = ({ document }: DocumentProps) => {
   const annotationEditing = useLiveAnnotationEditing({
     items,
     memorySnapshot,
-    bankSpace,
+    // --- Editing resolves a row through the computer's bank space and paging, which do not describe another
+    // --- CPU's addresses (drive 8's $E000 is its DOS, not the KERNAL): its listing offers no annotation entries
+    // --- until editing is routed through that CPU's own space. Its ROM page document edits it meanwhile.
+    bankSpace: otherAddressSpace ? undefined : bankSpace,
     decimalView,
     navigateToAddress: (address) => void jumpToRef.current?.(address)
   });
@@ -582,7 +609,7 @@ const BankedDisassemblyPanel = ({ document }: DocumentProps) => {
     }
     void refreshDisassembly();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [annotateItems, operandLabelSource]);
+  }, [annotateItems, operandLabelSource, otherCpuListing]);
 
   // --- Refresh when the follow PC option changes
   useEffect(() => {

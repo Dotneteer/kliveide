@@ -78,6 +78,11 @@ export type RomLoaderDeps = {
   files: RomLoaderFiles;
   projectService: Pick<IProjectService, "readFileContent">;
   machineId: string | undefined;
+  /**
+   * Another CPU's address space (`CpuDescriptor.addressSpace`, the C64's `drive8`): its ROMs instead of the
+   * machine's own. Absent for the machine's own.
+   */
+  addressSpace?: string;
 };
 
 // --- The working-copy folder and its naming rule live in `@common/roms/romSidecarPaths`
@@ -302,7 +307,9 @@ function originOf(sidecar: string, working: boolean): string {
 export async function loadRomPartitions(deps: RomLoaderDeps): Promise<RomPartitionInfo[]> {
   let sources: Record<number, RomSource>;
   try {
-    sources = await deps.emuApi.getRomSources(true);
+    sources = await (deps.addressSpace
+      ? deps.emuApi.getRomSources(true, deps.addressSpace)
+      : deps.emuApi.getRomSources(true));
   } catch {
     return [];
   }

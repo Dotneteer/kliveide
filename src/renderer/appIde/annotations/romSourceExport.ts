@@ -1,28 +1,43 @@
-import type { RomPageKind } from "@common/roms/romIdentity";
+import { romKindCpu, romKindOrigin, type RomPageKind } from "@common/roms/romIdentity";
 import type { AssembledText, MainApi } from "@common/messaging/MainApi";
 import type { SourceLine } from "@common/reverse/sourceExport";
 import { withInheritedEntries, type InheritedSidecarSource } from "./romInheritance";
 import type { ProgramAnnotations } from "./programAnnotations";
 
 import { t } from "@common/i18n/i18n";
-import { exportSource, kliveDialect } from "@common/reverse/sourceExport";
+import { exportSource, klive6502Dialect, kliveDialect } from "@common/reverse/sourceExport";
 import { DEFAULT_REGION, getBankAnnotation } from "./programAnnotations";
 import { prepareRomDisassembler } from "./romDecoder";
 import type { RomPageMatch } from "./romSidecarMatch";
 
 /*
- * Export a whole ROM annotation file as one Klive Z80 source file that reassembles to the ROM
- * (the ROM annotation editor's "Export as source").
+ * Export a whole ROM annotation file as one Klive source file that reassembles to the ROM
+ * (the ROM annotation editor's "Export as source"): Klive Z80 source for a Z80 ROM, Klive 6502 source
+ * for a Commodore one.
  *
- * Every page the sidecar names is listed from offset 0 at `$0000` — where a ROM page is paged in —
+ * Every Z80 page the sidecar names is listed from offset 0 at `$0000` — where a ROM page is paged in —
  * by the same walk `export-asm` uses (`exportSource`), with the page's own decoding (report codes
  * after `RST $08`, calculator literals after `RST $28`). A ROM of more than one page (128K, +3)
  * would define its pages' names side by side at the same addresses, so each page of such a ROM is
  * its own `.module`, and its `.org $0000` starts its own output segment.
  *
+ * A 6502 page is listed at the address it runs at (`romKindOrigin`: $A000, $E000, $C000), so that a label
+ * in an operand is the address the code uses: a 6502 ROM's jumps are absolute, and `jmp label` must
+ * assemble to the address the bytes hold.
+ *
  * The check assembles the text and compares the segments, in order, with the pages: the export is
  * good only when the assembled output is the ROM image byte for byte.
  */
+
+/** The address a page is listed and assembled at: a 6502 page's run address, a Z80 page's $0000. */
+export function romExportBase(kind: RomPageKind | undefined): number {
+  return romKindCpu(kind) === "m6502" ? romKindOrigin(kind) : 0;
+}
+
+/** The instruction set a ROM file's pages are in: the 6502 when they are Commodore pages. */
+export function romExportCpu(pages: readonly RomExportPage[]): "z80" | "m6502" {
+  return pages.some((page) => romKindCpu(page.kind) === "m6502") ? "m6502" : "z80";
+}
 
 export type RomExportPage = {
   page: number;
@@ -67,6 +82,7 @@ export async function buildRomSourceExport(
 ): Promise<RomSourceExport> {
   const ordered = [...pages].sort((a, b) => a.page - b.page);
   const multiPage = ordered.length > 1;
+  const cpu = romExportCpu(ordered);
   const notes: string[] = [];
   const lines: SourceLine[] = (options.header ?? []).map((text) => ({ kind: "comment", text }));
   if (lines.length) lines.push({ kind: "blank" });
@@ -77,8 +93,9 @@ export async function buildRomSourceExport(
       annotations: pageAnnotations,
       bank: page.page,
       bytes: page.bytes,
-      listingBase: 0,
+      listingBase: romExportBase(page.kind),
       z80n: false,
+      cpu,
       skip: "data",
       prepareDisassembler: page.kind ? (disassembler) => prepareRomDisassembler(disassembler, page.kind) : undefined
     });
@@ -98,12 +115,16 @@ export async function buildRomSourceExport(
     if (multiPage) lines.push({ kind: "directive", text: ".endmodule" });
     lines.push({ kind: "blank" });
   }
-  return { text: kliveDialect.render(lines), notes: [...new Set(notes)], pages: ordered };
+  return {
+    text: (cpu === "m6502" ? klive6502Dialect : kliveDialect).render(lines),
+    notes: [...new Set(notes)],
+    pages: ordered
+  };
 }
 
 /**
  * Compare what the export assembled to with the ROM: segment `i` must be page `i`, starting at
- * `$0000`, byte for byte.
+ * the page's export base (`romExportBase`: `$0000` for a Z80 page), byte for byte.
  */
 export function compareRomAssembly(
   pages: readonly RomExportPage[],
@@ -126,7 +147,7 @@ export function compareRomAssembly(
       differences.push({ page: page.page, offset: 0, expected: page.bytes[0] });
       break;
     }
-    if (segment.startAddress !== 0) {
+    if (segment.startAddress !== romExportBase(page.kind)) {
       differences.push({ page: page.page, startAddress: segment.startAddress });
       continue;
     }
@@ -199,7 +220,9 @@ export async function runRomSourceExport(
   // --- The header is part of the exported file, which stays English
   const header = [
     `Exported by Klive IDE from ${sidecar.path.split(/[\\/]/).pop()}`,
-    "Assemble with the Klive Z80 assembler; the output is the ROM, byte for byte.",
+    romExportCpu(pages) === "m6502"
+      ? "Assemble with the Klive 6502 assembler; the output is the ROM, byte for byte."
+      : "Assemble with the Klive Z80 assembler; the output is the ROM, byte for byte.",
     ...(missingPages.length ? [`Left out (no ROM bytes found): page ${missingPages.join(", ")}`] : [])
   ];
   const { annotations } = await withInheritedEntries(
@@ -211,7 +234,7 @@ export async function runRomSourceExport(
   await mainApi.saveTextFile(file, exported.text);
   let verdict: RomExportVerdict;
   try {
-    verdict = compareRomAssembly(exported.pages, await mainApi.assembleText(exported.text));
+    verdict = compareRomAssembly(exported.pages, await mainApi.assembleText(exported.text, romExportCpu(pages)));
   } catch (err) {
     verdict = { kind: "notAssembled", line: 0, message: err instanceof Error ? err.message : String(err) };
   }

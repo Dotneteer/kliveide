@@ -41,6 +41,14 @@ for (const word of [".basicstart", ".BASICSTART", ".BasicStart", "basicstart", "
   resolverHash[word] = M6502Tokens.BasicStartPragma;
 }
 
+/** Whether a word is one of the 6502 assembler's keywords (a mnemonic, a register, a pragma): not a label */
+export function isM6502Keyword(word: string): boolean {
+  return (
+    Object.prototype.hasOwnProperty.call(resolverHash, word) ||
+    Object.prototype.hasOwnProperty.call(resolverHash, word.toLowerCase())
+  );
+}
+
 /**
  * The traits of the 6502's tokens: the core's, the registers and the mnemonics (all of them take their
  * operands in the parser, so none is `simple`)

@@ -6,13 +6,14 @@ import {
   romKindIsSam,
   romKindIsTvc,
   romKindIsZ88,
+  romKindCpu,
   romKindOrigin,
-  romKindUsesZ80N,
   type RomPageKind
 } from "@common/roms/romIdentity";
 
 import { MemorySection } from "@renderer/appIde/disassemblers/common-types";
-import { Z80Disassembler } from "@renderer/appIde/disassemblers/z80-disassembler/z80-disassembler";
+import type { DisassemblerBase } from "@renderer/appIde/disassemblers/disassembler-base";
+import { createDisassembler } from "@renderer/appIde/disassemblers/createDisassembler";
 import { ZxSpectrum48CustomDisassembler } from "@renderer/appIde/disassemblers/z80-disassembler/zx-spectrum-48-disassembler";
 import {
   plus3SyntaxDecoder,
@@ -41,13 +42,16 @@ import { SamCustomDisassembler } from "@renderer/appIde/disassemblers/z80-disass
  * TVC's BASIC ROMs, the EXOS function code after `RST 30h` on the Enterprise's ROMs (and IS-BASIC's
  * call byte after `RST 10h` on the pages that hold IS-BASIC), the OZ call after `RST 20h` and the
  * floating-point operation after `RST 18h` on the Z88's OZ banks. Any
- * other page decodes as plain Z80. Shared by the authoring tools and the ROM page documents, so a
+ * other Z80 page decodes as plain Z80, and a Commodore page as plain 6502 (it has no inline data the
+ * decoder knows of). Shared by the authoring tools and the ROM page documents, so a
  * listing and the level report never disagree about where the code is.
  */
 export function prepareRomDisassembler(
-  disassembler: Z80Disassembler,
+  disassembler: DisassemblerBase,
   kind: RomPageKind | undefined
 ): void {
+  // --- The custom disassemblers below decode Z80 restarts; a 6502 page has none of them
+  if (romKindCpu(kind) === "m6502") return;
   if (kind === "sp48-basic" || kind === "next-basic") {
     disassembler.setCustomDisassembler(new ZxSpectrum48CustomDisassembler());
   }
@@ -154,12 +158,14 @@ export function romDecoderFor(
 /** The decoder that lists `bytes` from address 0 with the kind's custom decoding. */
 function decoderAtZero(kind: RomPageKind | undefined): RomDecoder {
   return async (bytes, start, end) => {
-    const disassembler = new Z80Disassembler(
+    const disassembler = createDisassembler(
+      romKindCpu(kind),
       [new MemorySection(start, end, MemorySectionType.Disassemble)],
       bytes,
       undefined,
-      // --- The Next's pages use the Z80N's extra opcodes; on any other ROM they are not instructions
-      { allowExtendedSet: romKindUsesZ80N(kind) }
+      // --- The Next's pages use the Z80N's extra opcodes; on any other ROM they are not instructions.
+      // --- A 6502 ROM's undocumented opcodes are listed as `.defb`: in a ROM's code they mean data
+      { allowExtendedSet: romKindCpu(kind) === "z80n", m6502Undocumented: false }
     );
     prepareRomDisassembler(disassembler, kind);
     const output = await disassembler.disassemble(start, end);

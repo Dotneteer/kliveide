@@ -11,9 +11,12 @@
  *                                           the level 1 to-do list: unlabelled call/jump targets
  *   npm run rom:annotations -- bind <file> <rom> [page]
  *                                           which of a sidecar's labels survive on another ROM's bytes
- *   npm run rom:annotations -- coverage     run the ROM through BASIC with the access profile on and
+ *   npm run rom:annotations -- coverage [sp48|c64]
+ *                                           run the ROM through BASIC with the access profile on and
  *                                           write which bytes are code and which data
- *                                           (.local/rom-annotations/coverage-sp48.json)
+ *                                           (.local/rom-annotations/coverage-sp48.json; for the C64
+ *                                           coverage-c64-basic.json, coverage-c64-kernal.json and,
+ *                                           from drive 8's CPU, coverage-c64-dos.json)
  *
  * The rules authors follow, and the provenance log, are in `dev/ai/rom-annotations/`. This script only
  * formats and measures; the logic is `src/common/roms/romAnnotationTools.ts`, which the tests run.
@@ -57,7 +60,7 @@ async function main() {
     case "bind":
       return bind(args[1], args[2], Number(args[3] ?? 0));
     case "coverage":
-      return coverage();
+      return coverage(args[1] ?? "sp48");
     default:
       console.error(`Unknown command '${command}'. See the header of dev/scripts/rom-annotations.cjs.`);
       process.exit(2);
@@ -214,11 +217,21 @@ function bind(name, romFile, page) {
   for (const label of bound) console.log(`  ${label.name}`);
 }
 
-function coverage() {
-  const out = join(root, ".local/rom-annotations/coverage-sp48.json");
+function coverage(machine) {
+  const runs = {
+    // --- The 48K writes one file; the C64's test writes one per chip into a folder
+    sp48: { test: "test/rom-annotations/coverage.test.ts", out: join(root, ".local/rom-annotations/coverage-sp48.json") },
+    c64: { test: "test/rom-annotations/c64-coverage.test.ts", out: join(root, ".local/rom-annotations") }
+  };
+  const run = runs[machine];
+  if (!run) {
+    console.error(`No coverage run for "${machine}"; known: ${Object.keys(runs).join(", ")}`);
+    process.exit(1);
+  }
+  const out = run.out;
   const result = spawnSync(
     "npx",
-    ["vitest", "run", "--config", "build/vitest.config.ts", "--project", "e2e-cores", "test/rom-annotations/coverage.test.ts"],
+    ["vitest", "run", "--config", "build/vitest.config.ts", "--project", "e2e-cores", run.test],
     { cwd: root, stdio: "inherit", env: { ...process.env, ROM_COVERAGE_OUT: out }, shell: process.platform === "win32" }
   );
   if (result.status === 0) console.log(`Coverage written to ${out}`);

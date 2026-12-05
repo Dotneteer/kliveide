@@ -1,10 +1,13 @@
 import type { DisassemblyItem, DisassemblyOperandLabelResolver } from "@renderer/appIde/disassemblers/common-types";
-import type { Z80Disassembler } from "@renderer/appIde/disassemblers/z80-disassembler/z80-disassembler";
+import type { DisassemblerBase } from "@renderer/appIde/disassemblers/disassembler-base";
+import type { CpuKind } from "@common/machines/info-types";
 import type { BankAnnotation, ProgramAnnotations } from "@renderer/appIde/annotations/programAnnotations";
 
 import { createAnnotatedDisassemblyItems } from "@renderer/appIde/annotations/annotatedDisassembly";
 import { getBankAnnotation } from "@renderer/appIde/annotations/programAnnotations";
 import { isZ80Keyword } from "@main/z80-compiler/z80-token-stream";
+import { isM6502Keyword } from "@main/m6502-compiler/m6502-token-stream";
+import { needsAbsoluteOverride } from "@main/m6502-compiler/m6502-opcodes";
 import { t } from "@common/i18n/i18n";
 import { describeNonCanonical, nonCanonicalReason } from "./canonicalEncoding";
 
@@ -49,41 +52,51 @@ function commentLines(comment: string | undefined): string[] {
   return comment ? comment.split(/\r?\n/) : [];
 }
 
+/** Renders Klive assembler source: the Z80's and the 6502's share one syntax for rows and pragmas */
+function renderKlive(lines: readonly SourceLine[]): string {
+  const out: string[] = [];
+  for (const line of lines) {
+    switch (line.kind) {
+      case "blank":
+        out.push("");
+        break;
+      case "comment":
+        for (const text of line.text.split(/\r?\n/)) out.push(text ? `; ${text}` : ";");
+        break;
+      case "directive": {
+        const [first, ...rest] = commentLines(line.comment);
+        out.push(`  ${line.text}${first ? ` ; ${first}` : ""}`);
+        for (const text of rest) out.push(`${" ".repeat(40)} ; ${text}`);
+        break;
+      }
+      case "equ":
+        out.push(`${line.name} .equ ${hex4(line.value)}`);
+        break;
+      case "row": {
+        const label = line.label ? `${line.label}:` : "";
+        const body = label.length >= 15 ? `${label}\n${" ".repeat(16)}${line.text}` : `${label.padEnd(16)}${line.text}`;
+        // --- A multi-line end-of-line comment goes on in the comment column of the lines below
+        const [first, ...rest] = commentLines(line.comment);
+        out.push(first ? `${body.padEnd(40)} ; ${first}` : body.trimEnd());
+        for (const text of rest) out.push(`${" ".repeat(40)} ; ${text}`);
+        break;
+      }
+    }
+  }
+  return `${out.join("\n")}\n`;
+}
+
 export const kliveDialect: SourceDialect = {
   id: "klive",
   extension: ".kz80.asm",
-  render(lines) {
-    const out: string[] = [];
-    for (const line of lines) {
-      switch (line.kind) {
-        case "blank":
-          out.push("");
-          break;
-        case "comment":
-          for (const text of line.text.split(/\r?\n/)) out.push(text ? `; ${text}` : ";");
-          break;
-        case "directive": {
-          const [first, ...rest] = commentLines(line.comment);
-          out.push(`  ${line.text}${first ? ` ; ${first}` : ""}`);
-          for (const text of rest) out.push(`${" ".repeat(40)} ; ${text}`);
-          break;
-        }
-        case "equ":
-          out.push(`${line.name} .equ ${hex4(line.value)}`);
-          break;
-        case "row": {
-          const label = line.label ? `${line.label}:` : "";
-          const body = label.length >= 15 ? `${label}\n${" ".repeat(16)}${line.text}` : `${label.padEnd(16)}${line.text}`;
-          // --- A multi-line end-of-line comment goes on in the comment column of the lines below
-          const [first, ...rest] = commentLines(line.comment);
-          out.push(first ? `${body.padEnd(40)} ; ${first}` : body.trimEnd());
-          for (const text of rest) out.push(`${" ".repeat(40)} ; ${text}`);
-          break;
-        }
-      }
-    }
-    return `${out.join("\n")}\n`;
-  }
+  render: renderKlive
+};
+
+/** The Klive 6502 assembler's source: the same syntax as the Z80's, a 6502 file extension */
+export const klive6502Dialect: SourceDialect = {
+  id: "klive6502",
+  extension: ".k6502.asm",
+  render: renderKlive
 };
 
 export type SourceExportOptions = {
@@ -96,6 +109,8 @@ export type SourceExportOptions = {
   /** Bank offsets to export, inclusive; the whole bank when absent. */
   range?: { start: number; end: number };
   z80n: boolean;
+  /** The instruction set: the Z80 (the default; `z80n` adds the Next's opcodes) or the 6502. */
+  cpu?: CpuKind;
   /** `data` (default): a skip region's bytes as `.defb`; `gap`: a new `.org` past it. */
   skip?: "data" | "gap";
   /** `.model` to write (`Spectrum128`, `next`), when the bytes need one. */
@@ -107,7 +122,7 @@ export type SourceExportOptions = {
   /** Names the annotations cannot give: ROM labels, system variables. Each one used is defined. */
   externalNames?: DisassemblyOperandLabelResolver;
   /** The machine's custom disassembler (RST 08/28 inline bytes on the 48K ROM). */
-  prepareDisassembler?: (disassembler: Z80Disassembler) => void;
+  prepareDisassembler?: (disassembler: DisassemblerBase) => void;
   charSet?: (code: number) => string | undefined;
 };
 
@@ -122,17 +137,18 @@ export type SourceExportResult = {
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 /** Whether the assembler accepts a name as a label: an identifier that is not one of its keywords. */
-export function isAssemblableName(name: string): boolean {
-  return IDENTIFIER.test(name) && !isZ80Keyword(name);
+export function isAssemblableName(name: string, cpu: CpuKind = "z80"): boolean {
+  return IDENTIFIER.test(name) && !(cpu === "m6502" ? isM6502Keyword(name) : isZ80Keyword(name));
 }
 
 export async function exportSource(options: SourceExportOptions): Promise<SourceExportResult> {
   const notes: string[] = [];
+  const cpu = options.cpu ?? "z80";
   // --- Names: the annotations' labels, made assemblable (E-T2) in a copy of the model, so the
   // --- listing writes the safe name wherever it writes the label — definitions and operands alike
   const annotations = withRenamedLabels(
     options.annotations,
-    buildRenames(options.annotations, getBankAnnotation(options.annotations, options.bank), notes)
+    buildRenames(options.annotations, getBankAnnotation(options.annotations, options.bank), notes, cpu)
   );
   const bankAnnotation = getBankAnnotation(annotations, options.bank);
   const start = options.range?.start ?? 0;
@@ -157,6 +173,9 @@ export async function exportSource(options: SourceExportOptions): Promise<Source
       disassOffset: options.listingBase,
       range: { start, end },
       allowExtendedSet: options.z80n,
+      cpu,
+      // --- An undocumented 6502 opcode is listed as `.defb`: the assembler takes them only on request
+      ...(cpu === "m6502" ? { m6502Undocumented: false } : {}),
       prepareDisassembler: options.prepareDisassembler,
       fallbackOperandLabelResolver: externalResolver,
       charSet: options.charSet,
@@ -252,8 +271,8 @@ export async function exportSource(options: SourceExportOptions): Promise<Source
         defbRows(offset, bytes, comment ?? "skip region", label);
       }
     } else if (type === "disassemble" && item.opCodes?.length) {
-      const reason = nonCanonicalReason(bytes, options.z80n);
-      if (!reason && wrapsRound(bytes, addressOf(offset))) {
+      const reason = cpu === "m6502" ? undefined : nonCanonicalReason(bytes, options.z80n);
+      if (!reason && wrapsRound(bytes, addressOf(offset), cpu)) {
         // --- The CPU wraps PC round $FFFF; the assembler measures the distance without wrapping
         defbRows(offset, bytes, `${instruction} (the jump wraps round $FFFF)`, label);
         notes.push(t("media.export.wrapsAsDefb", { address: hex4(addressOf(offset)), instruction }));
@@ -274,7 +293,9 @@ export async function exportSource(options: SourceExportOptions): Promise<Source
           );
         }
       } else {
-        body.push({ kind: "row", ...(label ? { label } : {}), text: instruction, ...(comment ? { comment } : {}) });
+        // --- An absolute operand below $0100 keeps its encoding only with the `a:` override
+        const text = cpu === "m6502" && needsAbsoluteOverride(bytes) ? withAbsoluteOverride(instruction) : instruction;
+        body.push({ kind: "row", ...(label ? { label } : {}), text, ...(comment ? { comment } : {}) });
         emitBytes(offset, bytes);
       }
     } else if (/^\.(def[bwmc]|fillb)\b/i.test(instruction) && (type !== "copper" && type !== "dma")) {
@@ -320,11 +341,23 @@ export async function exportSource(options: SourceExportOptions): Promise<Source
   return { lines, expected, notes };
 }
 
-/** Whether a relative jump (`JR`, `JR cc`, `DJNZ`) at `address` reaches its target only by wrapping. */
-function wrapsRound(bytes: readonly number[], address: number): boolean {
-  if (bytes.length !== 2 || ![0x10, 0x18, 0x20, 0x28, 0x30, 0x38].includes(bytes[0])) return false;
+/** The relative branches' opcodes: the Z80's `JR`, `JR cc`, `DJNZ`; the 6502's `Bcc` */
+const RELATIVE_JUMPS: Readonly<Record<"z80" | "m6502", readonly number[]>> = {
+  z80: [0x10, 0x18, 0x20, 0x28, 0x30, 0x38],
+  m6502: [0x10, 0x30, 0x50, 0x70, 0x90, 0xb0, 0xd0, 0xf0]
+};
+
+/** Whether a relative jump at `address` reaches its target only by wrapping. */
+function wrapsRound(bytes: readonly number[], address: number, cpu: CpuKind): boolean {
+  if (bytes.length !== 2 || !RELATIVE_JUMPS[cpu === "m6502" ? "m6502" : "z80"].includes(bytes[0])) return false;
   const target = address + 2 + (bytes[1] < 0x80 ? bytes[1] : bytes[1] - 0x100);
   return target < 0 || target > 0xffff;
+}
+
+/** A 6502 instruction with the `a:` override on its operand: `lda $0012,x` → `lda a:$0012,x` */
+function withAbsoluteOverride(instruction: string): string {
+  const space = instruction.indexOf(" ");
+  return space < 0 ? instruction : `${instruction.slice(0, space)} a:${instruction.slice(space + 1).trimStart()}`;
 }
 
 /** The bank offset of the first listing row after `index` that is not a synopsis line. */
@@ -362,14 +395,15 @@ function labelValueMap(
 function buildRenames(
   annotations: ProgramAnnotations,
   bank: BankAnnotation | undefined,
-  notes: string[]
+  notes: string[],
+  cpu: CpuKind
 ): Map<string, string> {
   const renames = new Map<string, string>();
   const taken = new Set<string>();
   const all = [...(annotations.globalLabels ?? []), ...(bank?.localLabels ?? [])].map((l) => l.name);
   for (const name of all) {
     if (renames.has(name)) continue;
-    const base = isAssemblableName(name) ? name : `L_${name.replace(/[^A-Za-z0-9_]/g, "_")}`;
+    const base = isAssemblableName(name, cpu) ? name : `L_${name.replace(/[^A-Za-z0-9_]/g, "_")}`;
     let candidate = base;
     for (let n = 2; taken.has(candidate.toLowerCase()); n++) candidate = `${base}_${n}`;
     taken.add(candidate.toLowerCase());
