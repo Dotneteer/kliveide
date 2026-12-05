@@ -1017,6 +1017,7 @@
 /hu/unraveling-book/index.html
 /index.html
 /introduction/index.html
+/klive-live-stats/index.html
 /machine-types/index.html
 /project-templates/index.html
 /pt-BR/get-started/debug-your-program/index.html

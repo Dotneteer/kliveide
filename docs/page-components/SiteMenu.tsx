@@ -5,6 +5,7 @@
  */
 import Link from "next/link";
 import { docsHref, landingTranslator } from "../landing/i18n";
+import { countClick } from "../landing/analytics";
 import { GITHUB_URL } from "./SiteIcons";
 
 /** The header's links to the documentation areas: their text key and area */
@@ -16,7 +17,8 @@ export const SITE_NAV = [
   ["nav.library", "library"]
 ] as const;
 
-export default function SiteMenu({ lang }: Readonly<{ lang: string }>) {
+/** `githubEvent` counts the GitHub link (the landing and book pages); the docs pass none */
+export default function SiteMenu({ lang, githubEvent }: Readonly<{ lang: string; githubEvent?: string }>) {
   const t = landingTranslator(lang);
   return (
     <details className="site-menu">
@@ -31,7 +33,9 @@ export default function SiteMenu({ lang }: Readonly<{ lang: string }>) {
             {t(key)}
           </Link>
         ))}
-        <a href={GITHUB_URL}>{t("nav.github")}</a>
+        <a href={GITHUB_URL} {...(githubEvent ? countClick(githubEvent, "GitHub (menu)") : {})}>
+          {t("nav.github")}
+        </a>
       </nav>
     </details>
   );

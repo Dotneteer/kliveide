@@ -11,24 +11,34 @@
 import Link from "next/link";
 import { bookHref, COVER_RATIO, bookCover, demoCount, readBook } from "./book";
 import { landingTranslator } from "./i18n";
+import { EVENTS, countClick } from "./analytics";
 
 export default function BookCard({ lang }: Readonly<{ lang: string }>) {
   const t = landingTranslator(lang);
   const book = readBook();
   return (
     <aside className="lp-book-card" aria-labelledby="lp-book-card-title">
-      <Link className="lp-book-cover" href={bookHref(lang)} aria-label={t("book.about")}>
+      <Link
+        className="lp-book-cover"
+        href={bookHref(lang)}
+        aria-label={t("book.about")}
+        {...countClick(EVENTS.aboutBookCover, "Book card: cover")}
+      >
         <img src={bookCover(240)} alt="" width={COVER_RATIO.width * 120} height={COVER_RATIO.height * 120} decoding="async" />
       </Link>
       <div>
         {/* --- The heading is the link to the book's page, as a feature's heading is (no "About the book") */}
         <b id="lp-book-card-title" lang="en">
-          <Link href={bookHref(lang)}>{book.title}</Link>
+          <Link href={bookHref(lang)} {...countClick(EVENTS.aboutBookTitle, "Book card: title")}>
+            {book.title}
+          </Link>
         </b>
         <p>{t("book.text", { pages: String(book.pages), demos: String(demoCount(book)) })}</p>
         {/* --- Its own line, so the sentence above keeps to two lines in every language */}
         <p className="lp-book-about">
-          <Link href={bookHref(lang)}>{t("book.about")}</Link>
+          <Link href={bookHref(lang)} {...countClick(EVENTS.aboutBook, "Book card: About the book")}>
+            {t("book.about")}
+          </Link>
         </p>
       </div>
     </aside>

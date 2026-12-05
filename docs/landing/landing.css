@@ -875,6 +875,16 @@ div.lp-body {
   color: var(--site-muted);
 }
 
+.lp-footer-about {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.lp-footer-counts {
+  color: var(--site-subtle);
+}
+
 .lp-footer nav {
   display: flex;
   flex-wrap: wrap;

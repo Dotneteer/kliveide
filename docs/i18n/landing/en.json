@@ -547,6 +547,10 @@
   "@footer.license": {
     "context": "Footer line. 'Klive IDE' and 'MIT' are never translated."
   },
+  "footer.counts": "Anonymous visit counts by GoatCounter, without cookies.",
+  "@footer.counts": {
+    "context": "Footer line under the licence on the landing page and the book page: the site counts visits and a few clicks with GoatCounter (a web statistics service), anonymously and without cookies. 'GoatCounter' is never translated."
+  },
   "footer.changelog": "Changelog",
   "@footer.changelog": {
     "context": "Footer link to the list of changes in each release."

@@ -120,6 +120,8 @@ jobs:
     with:
       deploy: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
       release-tag: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && needs.verify.outputs.tag || '' }}
+    secrets:
+      GOATCOUNTER_STATS_TOKEN: ${{ secrets.GOATCOUNTER_STATS_TOKEN }}
 
   smoke:
     needs: [verify, docs]

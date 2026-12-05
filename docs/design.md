@@ -91,6 +91,35 @@ dark one the way the app derives it; never tune one by hand. The roles:
   height too, windows under 760px tall get a smaller title and lead, and on phones the cover shrinks
   and the lead moves under the stores; a phone still scrolls a little to the stores.
 
+## Statistics
+- The landing pages and the book pages count visits and a few clicks with GoatCounter (cookie-free,
+  hosted, account `dotneteer`); the plan is `dev/plans/GOATCOUNTER_STATS_PLAN.md`. The counts live in
+  GoatCounter, never in the site, so a deploy cannot lose them.
+- What is counted: those pages' views; the GitHub link (icon and menu item, per page); the book card's
+  three links ("About the book", cover, title); every "Download the book" and "Download the examples"
+  button; every Amazon store. The event names are in `landing/analytics.ts`, shared by the pages and
+  the stats page, and are the same in every language. A visitor counts once per page or link in 8
+  hours: GoatCounter's own rule, fixed on goatcounter.com.
+- Only the production build counts: `deploy-doc.yml` passes `NEXT_PUBLIC_GOATCOUNTER_CODE` (the
+  repository variable `GOATCOUNTER_CODE`), previews and local builds have none, and the script skips
+  localhost anyway. The docs pages carry no script.
+- Clicks are counted by one listener on the document (`landing/GoatCounterRoute.tsx`), which finds the
+  `data-goatcounter-click` element when the click happens. GoatCounter's own binding (`no_events`,
+  off) adds a listener to each element once, at load, and an element rendered again later stops
+  counting without a sign: a test run lost a click that way.
+- The landing and book pages share a layout, so a link between them does not reload the page and
+  GoatCounter's script would miss the new page. `GoatCounterRoute` counts it.
+- **A GoatCounter problem never shows on the screen** (the author's rule): a blocked script changes
+  nothing, and our own code reports failures with `console.log` only.
+- The footer says "Anonymous visit counts by GoatCounter, without cookies." on the pages that count.
+- The author's stats page, `/klive-live-stats/`, is linked from nowhere, `noindex`, not in search and
+  not counted. It reads the GoatCounter API in the browser with a token that can only read statistics
+  (the repository secret `GOATCOUNTER_STATS_TOKEN`, which release.yml passes on to deploy-doc.yml).
+  The token is therefore visible in the page's code; the author accepts that, and revoking it in
+  GoatCounter and redeploying with a new one cuts it off. A count it cannot read shows "–".
+- The page's charts are one series each, so one hue, the accent, with the value at each bar's end and
+  the labels in the text colours. English only: it is the author's page.
+
 ## At a glance
 - Two groups of facts under the sheet's 2px rule, no panel: "Get it" (version, platforms, licence)
   and "Write in" (languages, tools), each a bold heading over one or two sentences. They use the

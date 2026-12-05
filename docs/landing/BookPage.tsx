@@ -29,6 +29,8 @@ import {
 } from "./book";
 import ImageViewer from "./ImageViewer";
 import StoreMenus from "./StoreMenus";
+import GoatCounter from "./GoatCounter";
+import { EVENTS, amazonEvent, countClick } from "./analytics";
 import { SiteFooter, SiteHeader } from "./SiteChrome";
 import { landingTranslator, type Translate } from "./i18n";
 
@@ -82,11 +84,11 @@ function rich(text: string, parts: Record<string, ReactNode>): ReactNode[] {
 function Downloads({ t, pdf, zip }: Readonly<{ t: Translate; pdf: string; zip: string }>) {
   return (
     <div className="lp-actions">
-      <a className="lp-button lp-button-primary" href={BOOK_PDF} download>
+      <a className="lp-button lp-button-primary" href={BOOK_PDF} download {...countClick(EVENTS.bookPdf, "Book PDF")}>
         {DOWNLOAD_ICON}
         {t("bookPage.downloadBook")} <span className="bk-size">PDF, {pdf}</span>
       </a>
-      <a className="lp-button" href={BOOK_EXAMPLES} download>
+      <a className="lp-button" href={BOOK_EXAMPLES} download {...countClick(EVENTS.bookExamples, "Book examples ZIP")}>
         {FOLDER_ICON}
         {t("bookPage.downloadExamples")} <span className="bk-size">ZIP, {zip}</span>
       </a>
@@ -112,6 +114,7 @@ function AmazonStores({ t, lang, idPrefix }: Readonly<{ t: Translate; lang: stri
       target="_blank"
       rel="noopener noreferrer"
       title={regions.of(store.region)}
+      {...countClick(amazonEvent(store.region), `Amazon: ${store.host}`)}
     >
       {children ?? store.host}
       {newTab}
@@ -161,7 +164,7 @@ export default function BookPage({ lang }: Readonly<{ lang: string }>) {
   const mono = (text: string) => <span className="lp-mono">{text}</span>;
   return (
     <div className="lp">
-      <SiteHeader lang={lang} pageHref={bookHref} />
+      <SiteHeader lang={lang} pageHref={bookHref} githubEvent={EVENTS.githubBook} />
 
       <main id="main" className="lp-main">
         <section className="bk-hero">
@@ -278,6 +281,7 @@ export default function BookPage({ lang }: Readonly<{ lang: string }>) {
       <SiteFooter lang={lang} />
 
       <StoreMenus />
+      <GoatCounter />
       <ImageViewer label={t("viewer.label")} closeLabel={t("viewer.close")} countLabel={t("viewer.count")} />
     </div>
   );
