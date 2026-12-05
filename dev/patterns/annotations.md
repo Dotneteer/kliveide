@@ -27,6 +27,21 @@ place a machine id is looked at):
 | `sp48` | `$4000` bank 5, `$8000` bank 2, `$C000` bank 0 (the 128K's names, so a 48K file carries over) | none: the fixed address decides |
 | `timex` | HOME as the 48K; DOCK/EXROM are not annotatable | the HOME chunk |
 | `zx81`, `zx80` | the *canonical* address (the lowest one a data read reaches the byte at) in 16K blocks; mirrors depend on the model | none |
+| `c64` | no RAM banks; only the BASIC ($A000, partition 1) and KERNAL ($E000, partition 2) ROM pages, named while the PLA maps them (`getPartition`) | none (no bank breakpoints) |
+
+**Another CPU's address space** (the C64's drive 8, `CpuDescriptor.addressSpace` `drive8`) has its own bank
+space, `bankSpaceForAddressSpace(machineId, addressSpace)`: `c64Drive8BankSpace` names only $C000-$FFFF, the
+1541 DOS ROM as one 16K page (partition -1, counted from $C000, always mapped); its RAM, VIAs and open bus have no
+site. The machine reports that ROM only when asked for the address space (`getRomSources(withBytes, "drive8")`,
+the machine's `getAddressSpaceRomImages`), so its own `getRomSources()` is unchanged. `RomAnnotationsHost` loads
+each other address space's sidecars with the same loader (`loadRomPartitions({ addressSpace })`) into a store of
+their own (`setAddressSpaceRomPartitions`), apart from the machine's ROM partitions, so nothing that walks those
+(routine labels, `ROM:` conditions, `bp ROM:`) meets the DOS. When the Disassembly view's CPU selector is on the
+drive, `addressSpaceListing` gives `useDisassemblyRefresh` the drive's operand names and annotation pass
+(`otherCpuListing`): a resolver built from that store and that bank space alone (none of the computer's build
+labels, annotation set, KERNAL names or system variables), through the same `annotateLiveListing`, honouring the
+**ROM labels** toggle. Annotation editing from the drive listing is not offered yet: the row menu still resolves
+rows through the computer's bank space.
 
 `DebugSupport` takes the machine's bank space, so `bp-set <bank>:+<offset>` and a
 sidecar's bank breakpoints work on every machine with one; a machine without
@@ -206,6 +221,14 @@ reaches every ROM that inherits it. **An `inherits` entry applies to the page wi
 number only** (`inheritsForPage`): a file of several pages lists each base page once
 (`sam-rom31.rom.dis` inherits pages 0 and 1 of `sam-rom30.rom.dis`), because binding is by byte
 position and a base page tried against another page binds wherever bytes match by chance.
+
+**A ROM page has an instruction set** (`romKindCpu`): the Commodore kinds (`c64-basic`, `c64-kernal`,
+`cbm-1541-dos`) are 6502, the rest Z80 (the Next's Z80N). Everything that lists a page builds its
+disassembler through `createDisassembler` with that CPU: the decoder (`romDecoderFor`), the annotated
+listing (`createAnnotatedDisassemblyItems`'s `cpu`), the ROM page document and source export, which
+lists a 6502 page at its run address (`romExportBase`) and writes Klive 6502 source (the `a:` override
+on an absolute operand below $0100, undocumented opcodes as `.defb`). The C64's sidecars live in
+`roms/commodore/` (`commodore/<file>.dis`, working copies in `RomAnnotations/commodore/`).
 
 The machine reports where each ROM partition came from (`getRomSources`: CRC, size, file
 and page). `RomAnnotationsHost` loads the pages' sidecars on every machine or ROM change, on

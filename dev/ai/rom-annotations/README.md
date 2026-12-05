@@ -93,7 +93,7 @@ provenance that names nothing.
 The tools list each ROM through Klive's own disassembler with its ROM kind's decoding, and work on its
 sidecar through the formatter: `tools/sp48-dis.cjs <from> <to> [sidecar]` (the 48K: RST $08 report codes,
 RST $28 calculator codes), `zx81-dis.cjs`, `zx80-dis.cjs`, `ht1080z-dis.cjs` (the `ht1080z-basic` decoding),
-`tvc-dis.cjs` (`RST $30`'s inline function code) and `ep-dis.cjs` (`RST 30h`'s EXOS function code; on the
+`tvc-dis.cjs` (`RST $30`'s inline function code), `c64-dis.cjs` (a Commodore ROM as 6502 at its run address) and `ep-dis.cjs` (`RST 30h`'s EXOS function code; on the
 pages that hold IS-BASIC, kind `ep-exos-basic`, also the call list after `RST 10h`; `PAGE=<n>` for a 32K
 file); `listing-range.py` and `annotated-view.py` (a range with the sidecar's labels and comments);
 `merge-drafts.py`, `apply-draft.py`, `apply-comments.py` and `apply-annotations.cjs` (helpers' drafts into a
@@ -113,6 +113,8 @@ where only one half does, then an alternate register with a prime, `AF'`, or "al
 after a semicolon), `Keeps:` (the main registers that hold their values, never the alternates; optional), and
 `Observed:` (probe results). An alternate register that `Changes:` does not name is unchanged. For example
 `Changes: AF, BC, DE, AF'.` and `Keeps: HL, IX, IY.`
+A 6502 ROM's contract names `A`, `X`, `Y`, `P` and, when it does not come back balanced, `SP`
+(`c64-authoring-guide.md`).
 
 The machine guides beside this file carry each ROM family's method, facts and state of the work:
 `sp48-authoring-guide.md` (the 48K: naming lessons, the calculator traps, the level-2 comment pass and the
@@ -120,7 +122,9 @@ tools added for it), `zx81-authoring-guide.md` (the session method and its helpe
 `ht1080z-authoring-guide.md` (the order of work, the probe recipe), `tvc-authoring-guide.md` (8K pages at
 $C000/$E000, the sources that are off limits) and `ep-authoring-guide.md` (16K segments listed at $C000,
 positive partition numbers, the probe template, the sources that are off limits) and `sam-authoring-guide.md`
-(ROM0 at $0000 and ROM1 at $C000, the restarts' inline data, the symbol file that is off limits).
+(ROM0 at $0000 and ROM1 at $C000, the restarts' inline data, the symbol file that is off limits) and
+`c64-authoring-guide.md` (the Commodore ROMs: 6502 pages listed at their run address, the `a:` override, the
+6502 synopsis contract, the commented disassemblies that are off limits).
 
 ```
 npm run rom:annotations                    # format every sidecar, regenerate the CRC index
@@ -129,6 +133,7 @@ npm run rom:annotations -- level           # each page's level and what keeps it
 npm run rom:annotations -- skeleton sp48.rom.dis
 npm run rom:annotations -- bind sp48.rom.dis sp128-1.rom
 npm run rom:annotations -- coverage        # writes .local/rom-annotations/coverage-sp48.json
+npm run rom:annotations -- coverage c64    # coverage-c64-{basic,kernal,dos}.json (dos: drive 8's CPU)
 npm run rom:annotations:carry -- zxnext/nextzxos-2.08/enNextZX.rom.dis zxnext/nextzxos-2.10/enNextZX.rom
 ```
 

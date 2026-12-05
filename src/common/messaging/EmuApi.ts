@@ -1166,8 +1166,11 @@ class EmuApiImpl {
    * CRC-32 and size, and the file and 16K page holding those bytes
    * (`dev/patterns/annotations.md`, "ROM Annotations"). A machine without partitions reports
    * its one ROM as `-1`. Empty for a machine whose ROMs carry no annotations.
+   *
+   * @param _addressSpace another CPU's address space (`CpuDescriptor.addressSpace`, the C64's `drive8`): that
+   * CPU's ROMs instead of the machine's own
    */
-  async getRomSources(_withBytes?: boolean): Promise<Record<number, RomSource>> {
+  async getRomSources(_withBytes?: boolean, _addressSpace?: string): Promise<Record<number, RomSource>> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 

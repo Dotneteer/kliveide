@@ -62,7 +62,7 @@ developers use it.
 | Call stack, watches | ✅ (+ BASIC and C call stacks) | ✅ | ? | ✗ | ✅ | ◐ |
 | Disassembly insight | ✅ branch verdicts with T-state cost, flow arrows between jumps and targets, label reference counts and an inspector per instruction, find in the listing, system-variable operands, T-state measuring | ✅ | ◐ | ◐ | ✅ | ✗ |
 | NEX reverse engineering | ✅ debug any `.nex` with no project, bank breakpoints and watchpoints, entry stop, live bank vs. file diff, `.nex.dis` annotations with Copper/DMA regions | ◐ (DeZog Analyze) | ✗ | ✗ | ✗ (no Next) | ✗ |
-| General reverse engineering | ✅ annotations on every machine; every shipped ROM annotated to level 2 (48K, 128K, +2A/+3/+3E, ZX80/ZX81, every Next ROM set, HT-1080Z, TVC, the Enterprise's except IS-BASIC 2.0, and the Cambridge Z88's OZ 4.7 from OZ's own source with its author's permission; the SAM Coupé's ROM 3.0 and 3.1); code/data detection from coverage, graphics finder, SkoolKit, source export verified by reassembly | ◐ | ✗ | ✗ | ✅ | ✗ |
+| General reverse engineering | ✅ annotations on every machine; every shipped Z80 machine's ROM annotated to level 2 (the C64's BASIC, all five KERNALs and the 1541 DOS to level 2 too: `dev/plans/commodore/ROM_ANNOTATIONS.md`) (48K, 128K, +2A/+3/+3E, ZX80/ZX81, every Next ROM set, HT-1080Z, TVC, the Enterprise's except IS-BASIC 2.0, and the Cambridge Z88's OZ 4.7 from OZ's own source with its author's permission; the SAM Coupé's ROM 3.0 and 3.1); code/data detection from coverage, graphics finder, SkoolKit, source export verified by reassembly | ◐ | ✗ | ✗ | ✅ | ✗ |
 | **Live Next inspectors** | ✅ Copper (with a raster ruler and list checks), Sprite, Tilemap and Layer 2 Inspectors, layer composition with a pixel probe naming the mixer rule (apparently unique), a Palette document marking the entries written since the last stop with the colours they replaced | ✅ (ZEsarUX) | ? | — | — | ✗ |
 | **Next interrupt debugging** | ✅ the daisy chain at a pause (in service, requesting, held, the vector table's handler words) with diagnostics for the usual traps; an interrupt timeline over 1-4 frames with latencies; interrupt stops (taken, lost, RETN in a handler, a long wait, NMI) | ? | ? | — | — | ✗ |
 | **Next DMA debugging** | ✅ the DMA at a pause: dialect, mode, start and working addresses side by side, progress, the prescaler's exact period at the CPU speed, the status byte and read sequence, the zxnDDMA settings, with warnings for the usual setup traps (enable without a load, deaf, locked bus); a `dma` command; `.dma` summaries, hovers and warnings in the editor; a port write log decoded as the DMA took it; DMA stops and stepping; a bus timeline with lost interrupts; a transfers list with source and destination tinted in the Memory panel | ? | ? | — | — | ✗ |
@@ -89,7 +89,8 @@ developers use it.
    inspectors, the interrupt and DMA views, the
    `.dma`/`.copper` DSLs, `.savenex`, asset editors, a cached NextZXOS boot.
 4. **NEX and ROM reverse engineering:** debug any `.nex` with no project; annotations on every
-   machine; every shipped ROM annotated from scratch (the Z88's OZ 4.7 from OZ's own source, with permission).
+   machine; every shipped Z80 machine's ROM annotated from scratch (the Z88's OZ 4.7 from OZ's own source,
+   with permission); the C64's BASIC, all five KERNALs and the 1541 DOS are at level 2.
 5. **Modern debugging on 1980s machines:** full reverse debugging, coverage, a call-graph profiler,
    deterministic unit tests in CI.
 6. **Engineering credibility:** C/WASM cores citing the hardware sources, real-machine timing suites

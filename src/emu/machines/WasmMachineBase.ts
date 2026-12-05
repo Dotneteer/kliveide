@@ -225,16 +225,31 @@ export abstract class WasmMachineBase extends MachineCpuState implements IAnyMac
   }
 
   /**
+   * The ROM images another CPU's address space holds (`CpuDescriptor.addressSpace`), keyed by the partition the ROM
+   * annotations know each as. None by default: only the C64's drive 8 has one.
+   */
+  protected getAddressSpaceRomImages(_addressSpace: string): Map<number, Uint8Array> {
+    return new Map();
+  }
+
+  /**
    * Where each ROM partition came from, and what it is
    * (`dev/patterns/annotations.md`, "ROM Annotations"): its CRC-32 and size, and the file and
    * 16K page whose bytes it holds. Found by comparing bytes with the ROM files this machine loaded,
    * so a machine that splits a file into pages (the Scorpion's 64K file) or falls back to another
    * (the Timex to `sp48.rom`) needs no bookkeeping of its own. A page whose bytes match no loaded
    * file still has its identity, without a path.
+   *
+   * @param addressSpace another CPU's address space (`drive8`); absent or `cpu` for the machine's own
    */
-  getRomSources(withBytes = false): Record<number, RomSource> {
+  getRomSources(withBytes = false, addressSpace?: string): Record<number, RomSource> {
     const sources: Record<number, RomSource> = {};
-    for (const [partition, image] of this.getRomPartitionImages()) {
+    // --- Another CPU's address space (the C64's drive 8) has its own ROMs; the machine's own is `cpu`
+    const images =
+      addressSpace && addressSpace !== "cpu"
+        ? this.getAddressSpaceRomImages(addressSpace)
+        : this.getRomPartitionImages();
+    for (const [partition, image] of images) {
       const source: RomSource = { ...romPageIdentity(image), page: 0 };
       if (withBytes) source.bytes = image;
       // --- A file this machine loaded; else, for bytes Klive ships, the shipped file (a loader that

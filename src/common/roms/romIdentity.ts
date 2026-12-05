@@ -8,6 +8,8 @@ import {
   MI_ZX81
 } from "@common/machines/constants";
 import { NEXT_ROM_SETS, nextRomAnnotationFile } from "@common/zxnext/romSets";
+import { CBM_ROM_FOLDER, CBM_ROMS, type CbmRomRole } from "@common/commodore/cbmRoms";
+import type { CpuKind } from "@common/machines/info-types";
 
 /*
  * Which ROM a ROM page is (`dev/patterns/annotations.md`, "ROM Annotations").
@@ -82,7 +84,13 @@ export type RomPageKind =
   // --- The SAM Coupé's 32K ROM: ROM0 (page 0) runs at $0000, ROM1 (page 1) at $C000 when LMPR bit 6 is
   // --- set. Their inline data after restarts is decoded by `SamCustomDisassembler` (`romDecoder.ts`)
   | "sam-rom0"
-  | "sam-rom1";
+  | "sam-rom1"
+  // --- The Commodore 64's 8K BASIC ROM ($A000-$BFFF) and its 8K KERNAL ROMs ($E000-$FFFF), plain 6502
+  // --- (`dev/plans/commodore/ROM_ANNOTATIONS.md`)
+  | "c64-basic"
+  | "c64-kernal"
+  // --- The 1541 drive's 16K DOS ROM, run by the drive's own 6502 at $C000-$FFFF
+  | "cbm-1541-dos";
 
 /** A known ROM page: its file (relative to `src/public/roms`), what it holds, and its 16K page. */
 export type KnownRomPage = {
@@ -132,6 +140,27 @@ function nextRomPages(): Record<string, KnownRomPage> {
   return result;
 }
 
+/** The kind of a Commodore ROM by its role; the character ROM holds no code and has none. */
+const CBM_ROLE_KINDS: Readonly<Partial<Record<CbmRomRole, RomPageKind>>> = {
+  basic: "c64-basic",
+  kernal: "c64-kernal",
+  dos: "cbm-1541-dos"
+};
+
+/**
+ * The Commodore ROMs' pages, generated from their manifest (`cbmRomSets.json`): each file is one page,
+ * named by its path (`commodore/c64-kernal-901227-03.rom`).
+ */
+function cbmRomPages(): Record<string, KnownRomPage> {
+  const result: Record<string, KnownRomPage> = {};
+  const folder = CBM_ROM_FOLDER.replace(/^roms\//, "");
+  for (const rom of Object.values(CBM_ROMS)) {
+    const kind = CBM_ROLE_KINDS[rom.role];
+    if (kind && !result[rom.crc32]) result[rom.crc32] = { file: `${folder}/${rom.file}`, kind };
+  }
+  return result;
+}
+
 /**
  * The ROM pages Klive ships, by CRC-32 (`src/public/roms`), each named by its path relative to that
  * folder. Recorded by checksumming the files; the Next's come from its ROM set manifest.
@@ -139,6 +168,7 @@ function nextRomPages(): Record<string, KnownRomPage> {
  */
 export const KNOWN_ROM_PAGES: Readonly<Record<string, KnownRomPage>> = {
   ...nextRomPages(),
+  ...cbmRomPages(),
   ddee531f: { file: "sp48.rom", kind: "sp48-basic" },
   e76799d2: { file: "sp128-0.rom", kind: "sp128-editor" },
   b96a36be: { file: "sp128-1.rom", kind: "sp48-basic" },
@@ -228,6 +258,8 @@ export const KNOWN_ROM_PAGES: Readonly<Record<string, KnownRomPage>> = {
  * this is its default, segment 3. A sidecar's `segments` say where each run really runs.
  *
  * The SAM Coupé's ROM0 runs at $0000 and its ROM1 at $C000 (`samBankSpace`'s `romBase`).
+ *
+ * The C64's BASIC runs at $A000 and its KERNAL at $E000; the 1541's DOS at $C000 in the drive.
  */
 export function romKindOrigin(kind: RomPageKind | undefined): number {
   switch (kind) {
@@ -244,7 +276,12 @@ export function romKindOrigin(kind: RomPageKind | undefined): number {
     case "ep-ext":
     case "z88-oz":
     case "sam-rom1":
+    case "cbm-1541-dos":
       return 0xc000;
+    case "c64-basic":
+      return 0xa000;
+    case "c64-kernal":
+      return 0xe000;
     default:
       return 0;
   }
@@ -273,6 +310,15 @@ export function romKindIsZ88(kind: RomPageKind | undefined): boolean {
 /** Whether a page of this kind is the SAM Coupé's ROM0 or ROM1. */
 export function romKindIsSam(kind: RomPageKind | undefined): boolean {
   return kind === "sam-rom0" || kind === "sam-rom1";
+}
+
+/**
+ * The instruction set a page of this kind is decoded with: the 6502 for the Commodore ROMs, the Z80N on
+ * the Next's pages, the Z80 otherwise (and for a page Klive does not know).
+ */
+export function romKindCpu(kind: RomPageKind | undefined): CpuKind {
+  if (kind === "c64-basic" || kind === "c64-kernal" || kind === "cbm-1541-dos") return "m6502";
+  return romKindUsesZ80N(kind) ? "z80n" : "z80";
 }
 
 /** Whether a page of this kind is the Next's, whose code uses the Z80N's extra opcodes. */

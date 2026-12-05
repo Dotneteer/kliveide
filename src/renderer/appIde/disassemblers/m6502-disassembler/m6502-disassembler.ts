@@ -217,8 +217,10 @@ export class M6502Disassembler extends DisassemblerBase {
         text = this.formatByte(value);
         break;
       case "Z":
+        // --- A zero-page address: a resolver may name it (a documented zero-page variable)
         value = this.fetch();
         text = this.formatByte(value);
+        text = this.resolveOperandLabel("z", value, text, item);
         break;
       case "W":
         value = this.fetchWord();

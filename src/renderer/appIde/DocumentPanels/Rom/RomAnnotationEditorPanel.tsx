@@ -32,6 +32,7 @@ import {
   type RomPageMatch
 } from "@renderer/appIde/annotations/romSidecarMatch";
 import { shippedChangedSince } from "@renderer/appIde/annotations/romWorkingCopy";
+import { romExportBase } from "@renderer/appIde/annotations/romSourceExport";
 import {
   getRomProvenanceMode,
   setRomProvenanceMode,
@@ -289,7 +290,8 @@ const RomAnnotationEditorPanel = ({
         match.bytes,
         {
           disassemblyEnabled: true,
-          disassOffset: 0,
+          // --- A 6502 page is listed where it runs ($A000, $E000, $C000), a Z80 page at $0000
+          disassOffset: romExportBase(match.kind),
           viewMode: view,
           annotationPath: path,
           annotationBank: match.page,
@@ -317,7 +319,7 @@ const RomAnnotationEditorPanel = ({
         visitedTargetsByFile.set(path, next);
         return next;
       });
-      void openPage(match, "disassembly", target);
+      void openPage(match, "disassembly", romExportBase(match.kind) + target);
     },
     [check, openPage, path, visitedTargets]
   );
@@ -695,7 +697,7 @@ const RomAnnotationEditorPanel = ({
                               title={t("panels.rom.nextTargetTitle")}
                               onClick={() => openNextUnlabelled(match)}
                             >
-                              {t("panels.rom.nextTarget", { address: `$${toHexa4(next)}` })}
+                              {t("panels.rom.nextTarget", { address: `$${toHexa4(romExportBase(match.kind) + next)}` })}
                             </button>
                           )}
                         </span>

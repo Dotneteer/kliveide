@@ -37,7 +37,8 @@ import { useByteView } from "@renderer/features/memoryMap/useByteView";
 import { parseGoToNumber } from "@renderer/features/memoryMap/goToTarget";
 import { GO_TO_ERROR_KEYS } from "@renderer/features/memoryMap/goToTarget";
 import { SmallIconButton } from "@renderer/controls/IconButton";
-import { Z80Disassembler } from "@renderer/appIde/disassemblers/z80-disassembler/z80-disassembler";
+import type { DisassemblerBase } from "@renderer/appIde/disassemblers/disassembler-base";
+import { createDisassembler } from "@renderer/appIde/disassemblers/createDisassembler";
 import { Z88CustomDisassembler } from "@renderer/appIde/disassemblers/z80-disassembler/z88-custom.disassembler";
 import { Ht1080zCustomDisassembler } from "@renderer/appIde/disassemblers/z80-disassembler/ht1080z-disassembler";
 import { prepareRomDisassembler } from "@renderer/appIde/annotations/romDecoder";
@@ -48,7 +49,8 @@ import {
 } from "@renderer/appIde/annotations/romRunNaming";
 import { romSysVarsFor } from "@renderer/appIde/annotations/romSysVars";
 import { createSysVarOperandLabelResolver } from "@renderer/appIde/disassemblers/sys-var-operand-labels";
-import { romKindUsesZ80N, type RomPageKind } from "@common/roms/romIdentity";
+import { romKindCpu, romKindUsesZ80N, type RomPageKind } from "@common/roms/romIdentity";
+import { romExportBase } from "@renderer/appIde/annotations/romSourceExport";
 import { MemorySection, type DisassemblyItem } from "@renderer/appIde/disassemblers/common-types";
 import {
   deriveInstructionWidthCh,
@@ -569,11 +571,16 @@ const StaticMemoryDump = ({
   const isRomListing = currentViewState.disassemblyFlavor === "rom";
   const isHt1080zListing = currentViewState.disassemblyFlavor === "ht1080z";
   const romPageKind = currentViewState.romPageKind;
+  // --- A 6502 ROM page runs at a fixed address ($A000, $E000, the 1541's $C000) that the 16K offsets
+  // --- cannot all name: it is listed there, and the offset is not offered as a choice
+  const romListingBase = isRomListing && romKindCpu(romPageKind) === "m6502" ? romExportBase(romPageKind) : undefined;
+  // --- A Commodore ROM page is 6502 code; every other listing here is Z80
+  const listingCpu = isRomListing ? romKindCpu(romPageKind) : "z80";
   // --- A ROM page lists with the ROM's own decoding, in both the annotated and the plain path
   const prepareRomListing = useMemo(
     () =>
       isRomListing
-        ? (disassembler: Z80Disassembler) => prepareRomDisassembler(disassembler, romPageKind)
+        ? (disassembler: DisassemblerBase) => prepareRomDisassembler(disassembler, romPageKind)
         : undefined,
     [isRomListing, romPageKind]
   );
@@ -832,7 +839,8 @@ const StaticMemoryDump = ({
     setCurrentViewState((current) => {
       const next = { ...current };
       let changed = false;
-      const nextDisassOffset = getBankAddressOffset(bankAnnotation.offsetIndex);
+      // --- A 6502 ROM page is listed where it runs, whatever the sidecar's 16K `offsetIndex` says
+      const nextDisassOffset = romListingBase ?? getBankAddressOffset(bankAnnotation.offsetIndex);
       if (next.disassOffset !== nextDisassOffset) {
         next.disassOffset = nextDisassOffset;
         changed = true;
@@ -854,7 +862,7 @@ const StaticMemoryDump = ({
       }
       return changed ? next : current;
     });
-  }, [annotationVm.annotations, viewAnnotationBank]);
+  }, [annotationVm.annotations, viewAnnotationBank, romListingBase]);
   /*
    * The width every row reserves for its label.
    *
@@ -1516,6 +1524,8 @@ const StaticMemoryDump = ({
             fallbackOperandLabelResolver: sysVarLabelResolver,
             hideScreenArea,
             allowExtendedSet: annotationMachine === "next",
+            cpu: listingCpu,
+            ...(listingCpu === "m6502" ? { m6502Undocumented: false } : {}),
             prepareDisassembler: prepareRomListing,
             absoluteOperandOffset,
             otherPageOperandLabelResolver
@@ -1538,7 +1548,8 @@ const StaticMemoryDump = ({
           collected.push(createScreenSkipItem(decimalView, disassOffset));
         }
         for (const [runStart, runEnd] of pcAnchoredRuns(firstOffset, lastOffset, pcBankOffset)) {
-          const disassembler = new Z80Disassembler(
+          const disassembler = createDisassembler(
+            listingCpu,
             [new MemorySection(runStart, runEnd)],
             bankBytes,
             undefined,
@@ -1547,6 +1558,7 @@ const StaticMemoryDump = ({
               // --- ZX81 ROM; they are on the Next's own ROM pages
               allowExtendedSet:
                 !isZ88Listing && !isHt1080zListing && (!isRomListing || romKindUsesZ80N(romPageKind)),
+              ...(listingCpu === "m6502" ? { m6502Undocumented: false } : {}),
               decimalMode: decimalView,
               // --- An un-annotated bank has no labels of its own, so the machine's system variables
               // --- are the only names available here — and the only ones this path ever needs.
@@ -1600,6 +1612,7 @@ const StaticMemoryDump = ({
     isRomListing,
     romPageKind,
     prepareRomListing,
+    listingCpu,
     sysVarLabelResolver,
     absoluteOperandOffset,
     otherPageOperandLabelResolver,
@@ -1665,9 +1678,10 @@ const StaticMemoryDump = ({
                 value={disassOffset}
                 data-testid="disassembly-offset"
                 aria-label={t("panels.feature.memory.offset")}
+                disabled={romListingBase !== undefined}
                 onChange={(e) => changeDisassemblyOffset(parseInt(e.target.value, 10))}
               >
-                {DISASSEMBLY_OFFSETS.map((offset) => (
+                {(romListingBase !== undefined ? [romListingBase] : DISASSEMBLY_OFFSETS).map((offset) => (
                   <option key={offset} value={offset}>
                     {decimalView ? offset : `$${toHexa4(offset)}`}
                   </option>

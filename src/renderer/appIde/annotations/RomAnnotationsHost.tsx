@@ -8,7 +8,13 @@ import { useAppServices } from "@renderer/appIde/services/AppServicesProvider";
 
 import { subscribeAnnotationSession } from "./annotationSession";
 import { loadRomPartitions } from "./romAnnotationLoader";
-import { setRomPartitions, subscribeRomAnnotationsReload } from "./romAnnotations";
+import { machineCpus } from "@common/machines/machine-registry";
+import type { RomPartitionInfo } from "./romAnnotationLoader";
+import {
+  setAddressSpaceRomPartitions,
+  setRomPartitions,
+  subscribeRomAnnotationsReload
+} from "./romAnnotations";
 import { migrateLegacyOverlays } from "./romWorkingCopy";
 import { mergeRomLayers } from "./symbolResolver";
 import { pushConditionSymbols, setRomConditionSymbols } from "@renderer/appIde/utils/condition-symbols";
@@ -65,7 +71,24 @@ export function RomAnnotationsHost() {
         edited();
         return;
       }
+      // --- Every other CPU's address space (the C64's drive 8) with its own ROMs, kept apart (`romAnnotations.ts`)
+      const otherInfos = new Map<string, RomPartitionInfo[]>();
+      for (const cpu of machineId ? machineCpus(machineId) : []) {
+        if (cpu.index === 0) continue;
+        otherInfos.set(
+          cpu.addressSpace,
+          await loadRomPartitions({
+            emuApi: deps.current.emuApi,
+            files: deps.current.mainApi,
+            projectService: deps.current.projectService,
+            machineId,
+            addressSpace: cpu.addressSpace
+          })
+        );
+      }
+      if (cancelled) return;
       setRomPartitions(infos);
+      setAddressSpaceRomPartitions(otherInfos);
       // --- `ROM:<name>` in conditions reads the paged ROM's labels (§5.5)
       setRomConditionSymbols(
         infos.flatMap((info) =>
@@ -80,7 +103,7 @@ export function RomAnnotationsHost() {
       // --- a working sp48 renames on every ROM that inherits it). Only an *edit* re-reads (it
       // --- publishes a new, dirty model): the session's own loading and writing snapshots change
       // --- nothing the layers hold.
-      const followed = infos.flatMap((info) => [
+      const followed = [...infos, ...[...otherInfos.values()].flat()].flatMap((info) => [
         info.workingPath,
         ...info.layers.filter((layer) => layer.kind === "working").map((layer) => layer.path)
       ]);

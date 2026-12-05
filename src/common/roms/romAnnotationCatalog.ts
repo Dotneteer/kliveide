@@ -1,5 +1,6 @@
 import { NEXT_ROM_SETS, nextRomAnnotationFile, type NextRomSet } from "@common/zxnext/romSets";
 import {
+  MI_C64,
   MI_ENTERPRISE,
   MI_HT1080Z,
   MI_SAM_COUPE,
@@ -94,6 +95,21 @@ export const ROM_ANNOTATION_CATALOG: readonly RomCatalogMachine[] = [
     machineId: MI_SAM_COUPE,
     // --- ROM 3.0 (the default) and 3.1, each ROM0 (page 0, at $0000) and ROM1 (page 1, at $C000)
     groups: [pages("sam-rom30.rom", 2), pages("sam-rom31.rom", 2)]
+  },
+  {
+    machineId: MI_C64,
+    // --- BASIC and the default KERNAL, the other KERNALs (the first NTSC C64s', the SX-64's, the C64GS's),
+    // --- then the 1541's DOS (`cbmRomSets.json`; the character ROM holds no code)
+    groups: [
+      files("commodore/c64-basic-901226-01.rom", "commodore/c64-kernal-901227-03.rom"),
+      files(
+        "commodore/c64-kernal-901227-01.rom",
+        "commodore/c64-kernal-901227-02.rom",
+        "commodore/sx64-kernal-251104-04.rom",
+        "commodore/c64gs-kernal-390852-01.rom"
+      ),
+      files("commodore/1541-dos-325302-01-901229-05.rom")
+    ]
   },
   {
     machineId: MI_Z88,

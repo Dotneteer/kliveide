@@ -183,8 +183,15 @@ command ROM; the DOS ROM with its IDEDOS and +3DOS-style jump tables and the SD 
 48K BASIC page NextZXOS extends), the alternate ROM with NextBASIC's editor and its graphics, sound
 and file commands, the DivMMC ROM's file system and the Multiface ROM's NMI menu; the `enNextLG.rom`
 variant shares them. In these ROMs the disassembly lists the address after each call into another
-ROM as a `.defw`, and the error code after each error call as a `.defb`. The other ROMs' annotations
-are still sparse.
+ROM as a `.defw`, and the error code after each error call as a `.defb`. The Commodore 64's BASIC
+and KERNAL ROMs (901226-01 and 901227-03) are complete as well, and so are the other models'
+KERNALs (901227-01, 901227-02, the SX-64's and the C64GS's), which share the 901227-03 annotations
+wherever their bytes match: every routine is labelled and
+described, the KERNAL's jump table says what each call takes and returns, and the listing names the
+zero-page and page 2-3 variables after the Programmer's Reference Guide (`lda TIME`, `jmp (CINV)`). The 1541
+drive's DOS ROM (325302-01/901229-05) is complete too: its annotations show when the Disassembly view's
+CPU selector is on drive 8, from the command parser and the file types to the disk controller's jobs. The other ROMs'
+annotations are still sparse.
 
 Use `bp-set ROM:<name>` to break at a ROM label, and `ROM:<name>` in a breakpoint condition.
 

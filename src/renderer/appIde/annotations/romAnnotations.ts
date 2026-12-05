@@ -72,6 +72,42 @@ export function useRomLayersOf(): RomLayersOf | undefined {
   return useSyncExternalStore(subscribeRomLayers, getRomLayersOf, getRomLayersOf);
 }
 
+// --- Another CPU's address space (the C64's drive 8): its own ROM partitions, apart from the machine's, so that
+// --- nothing that walks the machine's ROM partitions (routine labels, `ROM:` conditions, `bp ROM:`) meets them
+let otherSpaces = new Map<string, { partitions: RomPartitionInfo[]; layersOf?: RomLayersOf }>();
+
+/** Replace the ROM partitions of every other CPU's address space, by address space (`drive8`). */
+export function setAddressSpaceRomPartitions(next: Map<string, RomPartitionInfo[]>): void {
+  otherSpaces = new Map(
+    [...next].map(([space, infos]) => {
+      const byPartition = new Map(
+        infos.filter((info) => info.layers.length > 0).map((info) => [info.partition, info.layers] as const)
+      );
+      // --- A new function identity per change, as `setRomLayers`
+      const layersOf: RomLayersOf | undefined =
+        byPartition.size > 0 ? (partition) => byPartition.get(partition) ?? [] : undefined;
+      return [space, { partitions: infos, layersOf }] as const;
+    })
+  );
+  listeners.forEach((listener) => listener());
+}
+
+/** What is known about one ROM partition of another CPU's address space. */
+export function getAddressSpaceRomPartition(addressSpace: string, partition: number): RomPartitionInfo | undefined {
+  return otherSpaces.get(addressSpace)?.partitions.find((info) => info.partition === partition);
+}
+
+/** The resolver's lookup for another CPU's address space, or `undefined` when its ROMs have no annotations. */
+export function getAddressSpaceRomLayersOf(addressSpace: string | undefined): RomLayersOf | undefined {
+  return addressSpace ? otherSpaces.get(addressSpace)?.layersOf : undefined;
+}
+
+/** That lookup, re-rendering when the layers change. */
+export function useAddressSpaceRomLayersOf(addressSpace: string | undefined): RomLayersOf | undefined {
+  const get = () => getAddressSpaceRomLayersOf(addressSpace);
+  return useSyncExternalStore(subscribeRomLayers, get, get);
+}
+
 // --- A working copy appeared or went (`rom-ann-new`, a hand copy, a delete): the host reloads
 const reloadListeners = new Set<Listener>();
 
@@ -92,6 +128,7 @@ export function resetRomLayersForTests(): void {
   layers = new Map();
   partitions = [];
   layersOf = undefined;
+  otherSpaces = new Map();
   listeners.clear();
   reloadListeners.clear();
 }

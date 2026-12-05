@@ -2326,15 +2326,15 @@ class EmuMessageProcessor {
    * Gets a human-readable name for each partition. Presentation only; the label is the identity.
    */
   /** Where each ROM partition came from (`IAnyMachine.getRomSources`); none for other machines */
-  getRomSources(withBytes?: boolean) {
+  getRomSources(withBytes?: boolean, addressSpace?: string) {
     const controller = this.machineService.getMachineController();
     if (!controller) {
       noController();
     }
     const machine = controller.machine as {
-      getRomSources?: (withBytes?: boolean) => Record<number, RomSource>;
+      getRomSources?: (withBytes?: boolean, addressSpace?: string) => Record<number, RomSource>;
     };
-    return machine.getRomSources?.(withBytes) ?? {};
+    return machine.getRomSources?.(withBytes, addressSpace) ?? {};
   }
 
   getPartitionDescriptions() {

@@ -1,5 +1,13 @@
 import { t } from "@common/i18n/i18n";
 import {
+  C64_DRIVE8_ADDRESS_SPACE,
+  C64_PARTITION_BASIC,
+  C64_PARTITION_KERNAL,
+  DRIVE1541_DOS_BASE,
+  DRIVE1541_DOS_PARTITION
+} from "@common/commodore/c64Partitions";
+import {
+  MI_C64,
   MC_MEM_SIZE,
   MC_ZX80_ROM8K,
   MI_HT1080Z,
@@ -56,6 +64,10 @@ import {
  *   §11): any 16K page can show any segment, so every segment is a bank, its number the partition. The
  *   ROM segments (EXOS 00h-01h, the cartridge 04h, the FILE: ROM 10h, EXDOS 20h-21h) are ROM pages under
  *   their own segment numbers; the 64's missing F8h-FBh are not RAM.
+ * - `c64`: the Commodore 64's ROMs only (`dev/plans/commodore/ROM_ANNOTATIONS.md` §3.4): BASIC
+ *   (partition 1, $A000) and the KERNAL (partition 2, $E000), each an 8K page counted from its own
+ *   start, named at an address only while the PLA maps that chip there (the machine's `getPartition`).
+ *   Its RAM cannot be annotated yet: no banks.
  * - `sam`: the SAM Coupé's 16K pages (`dev/plans/SAM_COUPE_PLAN.md` §11), numbered as the machine numbers
  *   its partitions (`samMachineInfo.ts`): internal pages 0-31 by their number, external pages from 80h,
  *   each a bank; ROM0 (40h, at $0000) and ROM1 (41h, at $C000) are ROM pages. The 256K's pages 16-31
@@ -82,6 +94,7 @@ export type AnnotationMachine =
   | "ep"
   | "sam"
   | "z88"
+  | "c64"
   | "rom";
 
 /** One partition index per 8K slot, as `resolveMem64kPartitions` / `getCurrentPartitions` give it. */
@@ -537,6 +550,66 @@ export function epBankSpace(is128: boolean): BankSpace {
 }
 
 // ------------------------------------------------------------------------------------------------
+// The Commodore 64: its BASIC and KERNAL ROMs (RAM annotations are not offered)
+
+/** The C64's ROM partitions and where each is listed: BASIC at $A000, the KERNAL at $E000 */
+const C64_ROM_BASES: Readonly<Record<number, number>> = {
+  [C64_PARTITION_BASIC]: 0xa000,
+  [C64_PARTITION_KERNAL]: 0xe000
+};
+
+/**
+ * The C64 bank space. A slot names BASIC or the KERNAL only while the PLA maps that chip there (the
+ * machine's `getPartition`); every other address (RAM, I/O, the character ROM, a cartridge) has no site.
+ */
+export const c64BankSpace: BankSpace = {
+  id: "c64",
+  bankSize: BANK_SIZE,
+  maxBank: 0,
+  ramBanks: [],
+  extendedSet: false,
+  bankBreakpoints: false,
+  siteAt(address, slots) {
+    const partition = slotPartition(slots, address);
+    const base = partition === undefined ? undefined : C64_ROM_BASES[partition];
+    if (base === undefined || (address & 0xffff) < base || (address & 0xffff) >= base + 0x2000) return undefined;
+    return { kind: "rom", partition: partition!, offset: (address & 0xffff) - base };
+  },
+  addressesOf: () => [],
+  partitionOf: () => undefined,
+  candidateAddresses: () => [],
+  defaultOffsetIndex: () => 0,
+  romBase: (partition) => C64_ROM_BASES[partition],
+  isRomPartition: (partition) => C64_ROM_BASES[partition] !== undefined
+};
+
+/**
+ * Drive 8's address space (the C64's second CPU, `drive8`): its DOS ROM at $C000-$FFFF is one 16K ROM page
+ * (partition -1, counted from $C000), always mapped; its RAM, VIAs and open bus have no site. It shares the C64's
+ * `id`: it has no banks, so no sidecar is ever written in it, and only the Disassembly view's drive listing uses it.
+ */
+export const c64Drive8BankSpace: BankSpace = {
+  id: "c64",
+  bankSize: BANK_SIZE,
+  maxBank: 0,
+  ramBanks: [],
+  extendedSet: false,
+  bankBreakpoints: false,
+  siteAt(address) {
+    const a = address & 0xffff;
+    return a >= DRIVE1541_DOS_BASE
+      ? { kind: "rom", partition: DRIVE1541_DOS_PARTITION, offset: a - DRIVE1541_DOS_BASE }
+      : undefined;
+  },
+  addressesOf: () => [],
+  partitionOf: () => undefined,
+  candidateAddresses: () => [],
+  defaultOffsetIndex: () => 0,
+  romBase: (partition) => (partition === DRIVE1541_DOS_PARTITION ? DRIVE1541_DOS_BASE : undefined),
+  isRomPartition: (partition) => partition === DRIVE1541_DOS_PARTITION
+};
+
+// ------------------------------------------------------------------------------------------------
 // The SAM Coupé: 16K pages, internal 0-31, ROM0/ROM1 40h/41h, external from 80h
 
 /** The SAM's ROM partitions (`samMachineInfo.ts`): ROM0 at $0000, ROM1 at $C000 */
@@ -719,9 +792,22 @@ export function bankSpaceFor(
       return samBankSpace(config?.[MC_SAM_MODEL] === "256" ? 16 : 32);
     case MI_Z88:
       return z88BankSpace(z88InternalRamBytes(config?.[MC_Z88_INTRAM]));
+    case MI_C64:
+      return c64BankSpace;
     default:
       return undefined;
   }
+}
+
+/**
+ * The bank space of another CPU's address space (`CpuDescriptor.addressSpace`), or `undefined` when its memory
+ * cannot be annotated. The machine's own (`cpu`) is `bankSpaceFor`'s; drive 8's is the C64's only other one.
+ */
+export function bankSpaceForAddressSpace(
+  machineId: string | undefined,
+  addressSpace: string | undefined
+): BankSpace | undefined {
+  return machineId === MI_C64 && addressSpace === C64_DRIVE8_ADDRESS_SPACE ? c64Drive8BankSpace : undefined;
 }
 
 /** The bank space a sidecar's `machine` names, for the machines whose space needs no configuration. */
@@ -753,6 +839,8 @@ export function bankSpaceForAnnotationMachine(machine: AnnotationMachine): BankS
       return samBankSpace(32);
     case "z88":
       return z88BankSpace(z88InternalRamBytes(undefined));
+    case "c64":
+      return c64BankSpace;
     default:
       return undefined;
   }

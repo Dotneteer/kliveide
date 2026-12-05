@@ -6,7 +6,7 @@ repository root. The formatter, the index, `level`, `skeleton`, `bind` and `cove
 
 | Script | What it does |
 |---|---|
-| `sp48-dis.cjs`, `zx81-dis.cjs`, `zx80-dis.cjs`, `ht1080z-dis.cjs`, `tvc-dis.cjs`, `ep-dis.cjs`, `sam-dis.cjs`, `z88-dis.cjs` | A page's listing through Klive's disassembler with its ROM kind's decoding, shaped by the sidecar's regions. `z88-dis.cjs` decodes each run at the address of its segment (the page's `segments`). |
+| `sp48-dis.cjs`, `zx81-dis.cjs`, `zx80-dis.cjs`, `ht1080z-dis.cjs`, `tvc-dis.cjs`, `ep-dis.cjs`, `sam-dis.cjs`, `z88-dis.cjs`, `c64-dis.cjs` | A page's listing through Klive's disassembler with its ROM kind's decoding, shaped by the sidecar's regions. `z88-dis.cjs` decodes each run at the address of its segment (the page's `segments`). `c64-dis.cjs` lists a Commodore ROM as 6502 at its run address, marking each row from the C64 coverage map (the 1541 DOS from drive 8's, `coverage-c64-dos.json`; its operands are never named by the C64's variables). |
 | `z88-synopsis-pack.cjs`, `z88-synopsis-split.cjs`, `z88-synopsis-merge.cjs`, `z88-synopsis-notes.cjs` | The Z88 OZ synopsis pass: a context pack of the labels level 2 still needs (source text, callers), split into slices for helpers (`helper-briefs/z88-draft-synopses.md`), their drafts checked, re-wrapped and merged into `z88-oz47-authored.json`, and their notes collected for `z88-oz47-review.md`. |
 | `z88-working-copy-diff.cjs` | What differs between two Z88 sidecars (a working copy and a new import) in labels, lines, settings and pages, regions left out: proves an install overwrites nothing but the new batch. |
 | `listing-range.py` | Prints address ranges of a listing. |

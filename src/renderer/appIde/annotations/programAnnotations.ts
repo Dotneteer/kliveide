@@ -46,6 +46,8 @@ export const ANNOTATION_MACHINE_MAX_BANK: Record<AnnotationMachine, number> = {
   sam: 0xbf,
   // --- The Cambridge Z88: banks by their own number (slot 0's ROM 00h-1Fh, internal RAM 20h-3Fh, cards)
   z88: 255,
+  // --- The C64: no RAM banks; its ROMs are annotated in their own sidecars (`machine: "rom"`)
+  c64: 0,
   rom: 31
 };
 

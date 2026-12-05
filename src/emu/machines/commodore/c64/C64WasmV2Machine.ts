@@ -10,7 +10,9 @@ import type { MessengerBase } from "@common/messaging/MessengerBase";
 
 import { cbmRomPath } from "@common/commodore/cbmRoms";
 import {
+  C64_MAP_BASIC,
   C64_MAP_IO,
+  C64_MAP_KERNAL,
   C64_MAP_OPEN,
   C64_MAP_RAM,
   C64_PARTITIONS,
@@ -19,7 +21,9 @@ import {
   C64_PARTITION_COLOR,
   C64_PARTITION_KERNAL,
   C64_PARTITION_LABELS,
-  C64_PARTITION_RAM
+  C64_PARTITION_RAM,
+  C64_DRIVE8_ADDRESS_SPACE,
+  DRIVE1541_DOS_PARTITION
 } from "@common/commodore/c64Partitions";
 import type { PartitionInfoSet, PartitionKind } from "@common/annotations/partitionInfo";
 import {
@@ -32,6 +36,8 @@ import {
   MC_C64_SWAP_PORTS
 } from "@common/machines/constants";
 import { c64SidFilterBias, c64SidFilterLinear } from "./c64SidSettings";
+import { c64SysVars } from "./C64SysVars";
+import type { SysVar } from "@abstractions/SysVar";
 import {
   JOY_B,
   JOY_DOWN,
@@ -1433,7 +1439,8 @@ export class C64WasmV2Machine
   // Partitions (step 7h, `@common/commodore/c64Partitions.ts`): the 64K of RAM, the BASIC, KERNAL and
   // character ROMs and the colour RAM, each viewable whole. The PLA maps 4K pages, not the IDE's 8K slots,
   // so no slot names a partition (`getCurrentPartitions` is empty, D-7.9): the 64K view shows what the CPU
-  // reads, and a partition's own view shows the chip.
+  // reads, and a partition's own view shows the chip. `getPartition` names an address by BASIC or the
+  // KERNAL while the PLA maps them (the ROM annotations, `ROM_ANNOTATIONS.md` §3.4).
 
   /** One partition's bytes, straight from the core (a write through this view reaches the chip) */
   getMemoryPartition(index: number): Uint8Array {
@@ -1463,6 +1470,46 @@ export class C64WasmV2Machine
 
   getCurrentPartitions(): number[] {
     return [];
+  }
+
+  /** The documented zero-page and page 2-3 variables (`C64SysVars.ts`), for the System Variables panel */
+  get sysVars(): SysVar[] {
+    return c64SysVars;
+  }
+
+  /**
+   * The ROM an address reads now, when it is BASIC or the KERNAL: what the ROM annotations name an
+   * address by (`c64BankSpace`, `dev/plans/commodore/ROM_ANNOTATIONS.md` §3.4, an amendment to D-7.9).
+   * Every other address (RAM, I/O, the character ROM, a cartridge) has no partition here, so no 8K slot is
+   * ever named after RAM: the Memory view keeps writing RAM through its own array, never through I/O.
+   */
+  override getPartition(address: number): number | undefined {
+    const core = this.core;
+    if (!core) return undefined;
+    switch (core.c64GetReadMap((address & 0xffff) >> 12)) {
+      case C64_MAP_BASIC:
+        return C64_PARTITION_BASIC;
+      case C64_MAP_KERNAL:
+        return C64_PARTITION_KERNAL;
+      default:
+        return undefined;
+    }
+  }
+
+  /** The ROMs the ROM annotations know, as the chips hold them: BASIC and the KERNAL (8K each) */
+  protected override getRomPartitionImages(): Map<number, Uint8Array> {
+    return new Map([
+      [C64_PARTITION_BASIC, this.getMemoryPartition(C64_PARTITION_BASIC).slice()],
+      [C64_PARTITION_KERNAL, this.getMemoryPartition(C64_PARTITION_KERNAL).slice()]
+    ]);
+  }
+
+  /** Drive 8's DOS ROM (16K at $C000 in its own address space), when the model has the drive */
+  protected override getAddressSpaceRomImages(addressSpace: string): Map<number, Uint8Array> {
+    const runtime = this.runtime;
+    if (addressSpace !== C64_DRIVE8_ADDRESS_SPACE || !runtime || !this.profile.iec) return new Map();
+    const dos = new Uint8Array(runtime.exports.memory.buffer, runtime.exports.c64DriveRomPtr(), 0x4000).slice();
+    return new Map([[DRIVE1541_DOS_PARTITION, dos]]);
   }
 
   getSelectedRomPage(): number {
