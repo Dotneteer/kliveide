@@ -427,14 +427,6 @@
   "@book.about": {
     "context": "Link on the book's card, on its own line under the sentence, to the book's own page. Also the accessible name of the cover picture, which links there too."
   },
-  "book.pdf": "Book (PDF)",
-  "@book.pdf": {
-    "context": "Button that downloads the book as a PDF file. Keep it short: it sits beside 'Examples (ZIP)' in a narrow card. 'PDF' is never translated."
-  },
-  "book.examples": "Examples (ZIP)",
-  "@book.examples": {
-    "context": "Button that downloads the book's example programs as a ZIP file (a Klive IDE project). Keep it short. 'ZIP' is never translated."
-  },
   "bookPage.meta.description": "A free {pages}-page book by {author} on the ZX Spectrum Next's hardware, as a programmer sees it, with a Klive IDE project of demos.",
   "@bookPage.meta.description": {
     "context": "The book page's description for search engines and link previews. {pages} is the page count, {author} the author's name. 'ZX Spectrum Next' and 'Klive IDE' are never translated. At most about 160 characters."
@@ -462,6 +454,18 @@
   "bookPage.free": "Free to download. The examples are a Klive IDE project: unzip it, open the {folder} folder and choose {run}.",
   "@bookPage.free": {
     "context": "Small print under the download buttons. {folder} is the folder name 'examples' and {run} is the IDE's 'Run' command, both shown as they are (never translated). 'Klive IDE' is never translated."
+  },
+  "bookPage.buy.title": "Buy the printed book",
+  "@bookPage.buy.title": {
+    "context": "Small heading on the book's page over the buttons that open the Amazon stores selling the printed book (the PDF stays free). The buttons show the stores' addresses (amazon.co.uk, amazon.de, ...), which are never translated."
+  },
+  "bookPage.buy.more": "More stores",
+  "@bookPage.buy.more": {
+    "context": "Button after the Amazon store buttons on the book's page: it opens a list of the other Amazon stores that sell the printed book. Keep it short: it sits in a row of buttons."
+  },
+  "bookPage.buy.newTab": "(opens in a new tab)",
+  "@bookPage.buy.newTab": {
+    "context": "Read by screen readers only, after each Amazon store's link on the book's page: the store opens in a new browser tab. Keep the parentheses."
   },
   "bookPage.facts.label": "The book in numbers",
   "@bookPage.facts.label": {
@@ -533,11 +537,11 @@
   },
   "bookPage.end.title": "Get the book",
   "@bookPage.end.title": {
-    "context": "Heading of the book page's last section, beside the two download buttons."
+    "context": "Heading of the book page's last section, beside the two download buttons and the Amazon store buttons."
   },
-  "bookPage.end.text": "The PDF and the examples, free.",
+  "bookPage.end.text": "The PDF and the examples are free; the printed book is on Amazon.",
   "@bookPage.end.text": {
-    "context": "One line under 'Get the book'. 'PDF' is never translated."
+    "context": "One line under 'Get the book', beside the free downloads and the Amazon stores that sell the printed book. 'PDF' and 'Amazon' are never translated."
   },
   "footer.license": "Klive IDE is free and open source, under the MIT license.",
   "@footer.license": {

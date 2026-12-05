@@ -272,7 +272,7 @@ div.lp-body {
 }
 
 /* --- The book's card (BookCard.tsx): promoted like the download, so it is the one accent-tinted
-   --- panel on the page, with the book's download filled like Klive's own */
+   --- panel on the page. It only leads to the book's page, which has the downloads and the stores. */
 .lp-book-card {
   display: grid;
   grid-template-columns: 4.75rem minmax(0, 1fr);
@@ -320,13 +320,8 @@ div.lp-body {
   color: var(--site-accent);
 }
 
-.lp-book-card .lp-actions {
-  gap: 0.5rem;
-}
-
-.lp-book-card .lp-button {
-  padding: 0.45rem 0.85rem;
-  font-size: 0.9375rem;
+.lp-book-card p:last-child {
+  margin-bottom: 0;
 }
 
 /* --- The cover is a picture of a printed book: a lifted shadow, the same in both themes */

@@ -2,13 +2,15 @@
    --- BookPage.tsx. It is the landing page's sheet (landing.css): the same header, column, buttons,
    --- bands and closing download; only the parts below are its own. */
 
-/* --- The first screen: the cover on the left, the title and the downloads on the right */
+/* --- The first screen: the cover on the left, the title, the downloads and the Amazon stores on the
+   --- right. Both ways to get the book must be visible without scrolling, so the cover is sized by
+   --- the window's height as well as its column (.bk-cover) and the padding stays small. */
 .bk-hero {
   display: grid;
   grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
   gap: 4rem;
   align-items: center;
-  padding: 3rem 0;
+  padding: 2rem 0;
 }
 
 .bk-hero h1 {
@@ -20,13 +22,15 @@
 
 .bk-hero .lp-lead {
   max-width: 36rem;
+  margin-bottom: 1.25rem;
 }
 
 /* --- A picture of a printed book: a lifted shadow, the same in both themes. It opens full size. */
 .bk-cover {
   display: block;
   width: 100%;
-  max-width: 23rem;
+  /* --- Never taller than the first screen leaves it: the window less the header and the padding */
+  max-width: min(23rem, calc((100dvh - 9rem) * 2 / 3));
   margin-left: auto;
   line-height: 0;
   border-radius: 4px;
@@ -60,6 +64,167 @@
 .bk-by {
   margin: 0 0 1.5rem;
   color: var(--site-muted);
+}
+
+/* --- The Amazon stores that sell the printed book (AmazonStores in BookPage.tsx): a small heading,
+   --- the primary stores as buttons and the rest in a menu. Lighter than the downloads: the book is
+   --- free, the print is the extra. */
+.bk-buy {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--site-line);
+}
+
+.bk-buy-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.625rem;
+  font-weight: 600;
+}
+
+.bk-buy-stores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* --- Narrow enough that the primary stores and "More stores" share one row on a laptop */
+.bk-store {
+  gap: 0.375rem;
+  padding: 0.4rem 0.7rem;
+  font-size: 0.9375rem;
+}
+
+/* --- Short windows (a 1366 x 768 laptop leaves about 650px): a smaller title, lead and spacing keep
+   --- the stores on the first screen */
+@media (min-width: 961px) and (max-height: 760px) {
+  .bk-hero {
+    padding: 1.25rem 0;
+  }
+
+  .bk-hero h1 {
+    margin-bottom: 0.5rem;
+    font-size: clamp(2rem, 2.8vw, 2.75rem);
+  }
+
+  .bk-by {
+    margin-bottom: 1rem;
+  }
+
+  .bk-hero .lp-lead {
+    margin-bottom: 1rem;
+    font-size: 1.0625rem;
+  }
+
+  .bk-hero .lp-fine {
+    margin-top: 0.75rem;
+  }
+
+  .bk-hero .bk-buy {
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+  }
+}
+
+/* --- "More stores": a native disclosure whose list opens over the page. The button sits near the
+   --- bottom of the first screen, so the list opens upwards, in two columns where there is room, to
+   --- stay inside the window. StoreMenus.tsx turns it downwards (.bk-more-down) when there is more
+   --- room below, leftwards (.bk-more-left) when it would run off the right edge, and closes it on a
+   --- click outside or Esc. */
+.bk-more {
+  position: relative;
+}
+
+.bk-more > summary {
+  list-style: none;
+}
+
+.bk-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.bk-more > summary svg {
+  transition: transform 0.15s;
+}
+
+.bk-more[open] > summary {
+  background: var(--site-hover);
+}
+
+.bk-more[open] > summary svg {
+  transform: rotate(180deg);
+}
+
+.bk-more-list {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 0.375rem);
+  z-index: 30;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(6, auto);
+  column-gap: 0.25rem;
+  min-width: 16rem;
+  width: max-content;
+  padding: 0.375rem;
+  background: var(--site-raised);
+  border: 1px solid var(--site-line);
+  border-radius: 8px;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.28);
+}
+
+.bk-more-list a {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1.5rem;
+  padding: 0.4rem 0.625rem;
+  border-radius: 5px;
+  color: var(--site-fg);
+  text-decoration: none;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+
+.bk-more-down .bk-more-list {
+  top: calc(100% + 0.375rem);
+  bottom: auto;
+}
+
+.bk-more-left .bk-more-list {
+  left: auto;
+  right: 0;
+}
+
+.bk-more-list a:hover {
+  background: var(--site-accent-soft);
+}
+
+.bk-more-list small {
+  color: var(--site-subtle);
+  font-family: var(--site-font-mono);
+}
+
+/* --- The closing bar: the downloads over the stores, on the right of its text */
+.bk-end-actions .bk-buy {
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* --- Side by side with the text, "More stores" ends at the window's right edge: the menu opens
+   --- leftwards from it. Stacked (960px and under) it opens rightwards like the first screen's. */
+@media (min-width: 961px) {
+  .bk-end-actions .bk-more-list {
+    left: auto;
+    right: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bk-more > summary svg {
+    transition: none;
+  }
 }
 
 /* --- The size after a download's label */
@@ -193,6 +358,12 @@
     margin: 0 auto;
   }
 
+  /* --- Stacked, the menu's widest row must not run off a phone's edge */
+  .bk-more-list {
+    min-width: 0;
+    max-width: calc(100vw - 2rem);
+  }
+
   .bk-facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -201,5 +372,36 @@
 @media (max-width: 560px) {
   .bk-parts {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* --- Phones: a smaller cover, and the lead after the downloads and the stores, so the ways to get
+     --- the book come as early as they can */
+  .bk-hero {
+    padding-top: 1.25rem;
+  }
+
+  .bk-cover {
+    max-width: 9rem;
+  }
+
+  .bk-hero > div {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .bk-hero .lp-lead {
+    order: 1;
+    margin: 1.25rem 0 0;
+    font-size: 1.0625rem;
+  }
+
+  .bk-by {
+    margin-bottom: 1rem;
+  }
+
+  /* --- Two columns of country names only: the addresses would not fit beside them, and the list
+     --- stays short enough to open above or below the button wherever it is on the screen */
+  .bk-more-list small {
+    display: none;
   }
 }
