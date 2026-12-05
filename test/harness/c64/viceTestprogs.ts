@@ -32,10 +32,14 @@ import { type C64Session, createC64Session, VIC2_CHIPS } from "./session";
  *     references, which show no grey dots); `vicii-new` asks for the 8565/8562 and is compared with
  *     `references/<program>-8565.png` (`-8562.png`) where there is one; an NTSC chip without its own picture
  *     is compared with `references/<program>-ntsc.png` where there is one (only modesplit has it);
- *     `vicii-ntscold` is the 6567R56A, `vicii-drean` the 6572.
+ *     `vicii-ntscold` is the 6567R56A, `vicii-drean` the 6572. An entry VICE has no reference for is compared
+ *     with x64sc 3.9's own picture where Klive recorded one (`test/c64-hw/x64sc-references/`, the 6567R56A's).
  */
 
 export const VICE_TESTPROGS = join(__dirname, "../../../.local/commodore/vice-testprogs");
+
+/** x64sc's pictures for the entries VICE has no reference for, committed (`test/c64-hw/x64sc-references/README.md`) */
+export const X64SC_REFERENCES = join(__dirname, "../../c64-hw/x64sc-references");
 
 export type TestprogEntry = {
   /** The folder below the testprogs root, e.g. "VICII/border" */
@@ -98,7 +102,11 @@ export function referenceFile(entry: TestprogEntry): string {
     const own = join(folder, `${entry.program}-${suffix}.png`);
     if (existsSync(own)) return own;
   }
-  return join(folder, `${entry.program}.png`);
+  const vice = join(folder, `${entry.program}.png`);
+  if (existsSync(vice)) return vice;
+  // --- VICE has none: x64sc's own picture, recorded as an oracle (test/c64-hw/x64sc-references/README.md)
+  const oracle = join(X64SC_REFERENCES, entry.folder, `${entry.program}.png`);
+  return existsSync(oracle) ? oracle : vice;
 }
 
 /** What the core cannot run yet: an entry needing it is skipped */

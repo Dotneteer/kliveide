@@ -444,6 +444,10 @@ after the review, `PIN=1` on the runner rewrites the list (and a new pass goes t
 | Klive | 361 | 250 | 39 | 27 | 45 |
 | x64sc r45942 (the target) | 361 | 243 | 45 errors | 27 | |
 
+The 27 without a reference are the 6567R56A's (`[vicii-ntscold]`). Since 2026-12-05 they are compared with x64sc
+3.9's own pictures, recorded as an oracle and checked by eye (`test/c64-hw/x64sc-references/`): all 27 match and
+are on the pass list (277 pass, 0 without a reference).
+
 | `CIA/`, 2026-11-30 | entries | pass | fail | skipped |
 |---|---|---|---|---|
 | Klive | 192 | 164 + 24 expected errors (`cia-testprogs-pass.txt`) | 0 | 4 |
