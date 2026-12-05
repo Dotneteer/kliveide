@@ -1195,6 +1195,21 @@
       "message": "The assembler's message"
     }
   },
+  "compiler.ca65.notFound": "No cc65 (ca65 and ld65) was found, so this project cannot be built. Install cc65 and set its folder in Settings, or put it on the PATH.",
+  "@compiler.ca65.notFound": {
+    "context": "Build error of a ca65 project (6502 assembly for the Commodore 64) when the cc65 toolchain is not installed or not found. ca65, ld65, cc65 and PATH are program and variable names: keep them."
+  },
+  "compiler.ca65.folderMissing": "The cc65 folder set in Settings ({folder}) has no ca65 and ld65. Restore it, or set the folder that holds them.",
+  "@compiler.ca65.folderMissing": {
+    "context": "Build error of a ca65 project when the folder configured for the cc65 toolchain does not contain the ca65 and ld65 programs. ca65, ld65 and cc65 are program names: keep them.",
+    "placeholders": {
+      "folder": "The configured folder's path"
+    }
+  },
+  "compiler.ca65.failed": "ca65 or ld65 stopped without saying why.",
+  "@compiler.ca65.failed": {
+    "context": "Build error of a ca65 project when the assembler or the linker failed without printing an error message. ca65 and ld65 are program names: keep them."
+  },
   "compiler.m6502.mnemonic.adc": "Add with carry to A",
   "@compiler.m6502.mnemonic.adc": {
     "context": "Code editor, Klive 6502 assembly (.k6502.asm): the one-line description beside the 6502 instruction mnemonic \"adc\" in the completion list. A, X and Y are the processor's registers; keep them.",

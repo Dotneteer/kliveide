@@ -40,6 +40,7 @@
     "rom:annotations": "node dev/scripts/rom-annotations.cjs",
     "rom:annotations:carry": "node dev/scripts/rom-annotations-carry.cjs",
     "boriel:fixtures": "node dev/scripts/boriel-fixtures.cjs",
+    "ca65:fixtures": "node dev/scripts/ca65-fixtures.cjs",
     "next-fpga:fetch": "node dev/scripts/next-fpga-fetch.cjs",
     "next-fpga:comments": "node dev/scripts/next-fpga-comments.cjs",
     "next-fpga:diff": "node dev/scripts/next-fpga-diff.cjs",
