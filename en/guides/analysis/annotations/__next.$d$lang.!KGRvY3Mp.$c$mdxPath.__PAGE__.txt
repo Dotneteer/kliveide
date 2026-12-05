@@ -17,7 +17,7 @@ f:I[826,["545","$b","500","$c","436","$d","25","$e"],"TOCProvider"]
 8:X
 8:C
 9:X
-12:T3987,---
+12:T3c39,---
 description: "Name addresses, comment code and mark data in a disassembly, keep the annotations beside the program, and edit the annotations of a ROM."
 ---
 
@@ -202,8 +202,15 @@ command ROM; the DOS ROM with its IDEDOS and +3DOS-style jump tables and the SD 
 48K BASIC page NextZXOS extends), the alternate ROM with NextBASIC's editor and its graphics, sound
 and file commands, the DivMMC ROM's file system and the Multiface ROM's NMI menu; the `enNextLG.rom`
 variant shares them. In these ROMs the disassembly lists the address after each call into another
-ROM as a `.defw`, and the error code after each error call as a `.defb`. The other ROMs' annotations
-are still sparse.
+ROM as a `.defw`, and the error code after each error call as a `.defb`. The Commodore 64's BASIC
+and KERNAL ROMs (901226-01 and 901227-03) are complete as well, and so are the other models'
+KERNALs (901227-01, 901227-02, the SX-64's and the C64GS's), which share the 901227-03 annotations
+wherever their bytes match: every routine is labelled and
+described, the KERNAL's jump table says what each call takes and returns, and the listing names the
+zero-page and page 2-3 variables after the Programmer's Reference Guide (`lda TIME`, `jmp (CINV)`). The 1541
+drive's DOS ROM (325302-01/901229-05) is complete too: its annotations show when the Disassembly view's
+CPU selector is on drive 8, from the command parser and the file types to the disk controller's jobs. The other ROMs'
+annotations are still sparse.
 
 Use `bp-set ROM:<name>` to break at a ROM label, and `ROM:<name>` in a breakpoint condition.
 
@@ -272,7 +279,7 @@ ready, it can be copied into `src/public/roms/` of a Klive checkout unchanged.
 3:[["children",{"s":{"n":"mdxPath","t":"c","k":"guides/analysis/annotations","s":["unraveling-book"]},"h":65600,"d":{"r":["$","$4","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@7","v":"$8","s":"$9"},"c":"$Qa"}]]
 2:[["children",{"s":"(docs)","h":131104,"c":"$Q3"}]]
 1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error","klive-live-stats","unraveling-book"]},"h":196720,"c":"$Q2"}]]
-0:{"t":{"t":{"s":"","h":131152,"c":"$Q1"},"h":{"r":["$","$4","h",{"children":[null,["$","$L18",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1a",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Annotating a Disassembly - Klive IDE"}],["$","meta","1",{"name":"description","content":"Name addresses, comment code and mark data in a disassembly, keep the annotations beside the program, and edit the annotations of a ROM."}],["$","link","2",{"rel":"alternate","hrefLang":"en","href":"/en/guides/analysis/annotations/"}],["$","meta","3",{"property":"og:title","content":"Klive IDE Documentation"}],["$","meta","4",{"property":"og:description","content":"The comprehensive guide to Klive IDE"}],["$","meta","5",{"name":"twitter:card","content":"summary"}],["$","meta","6",{"name":"twitter:title","content":"Klive IDE Documentation"}],["$","meta","7",{"name":"twitter:description","content":"The comprehensive guide to Klive IDE"}],["$","link","8",{"rel":"icon","href":"/images/klive-logo.svg"}],["$","$L1c","9",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1d","v":null,"s":"$9"}},"a":"$@1e","u":"$@1f","b":"9R7RMDg0KPC5inP3uRJqV"}
+0:{"t":{"t":{"s":"","h":131152,"c":"$Q1"},"h":{"r":["$","$4","h",{"children":[null,["$","$L18",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1a",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Annotating a Disassembly - Klive IDE"}],["$","meta","1",{"name":"description","content":"Name addresses, comment code and mark data in a disassembly, keep the annotations beside the program, and edit the annotations of a ROM."}],["$","link","2",{"rel":"alternate","hrefLang":"en","href":"/en/guides/analysis/annotations/"}],["$","meta","3",{"property":"og:title","content":"Klive IDE Documentation"}],["$","meta","4",{"property":"og:description","content":"The comprehensive guide to Klive IDE"}],["$","meta","5",{"name":"twitter:card","content":"summary"}],["$","meta","6",{"name":"twitter:title","content":"Klive IDE Documentation"}],["$","meta","7",{"name":"twitter:description","content":"The comprehensive guide to Klive IDE"}],["$","link","8",{"rel":"icon","href":"/images/klive-logo.svg"}],["$","$L1c","9",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1d","v":null,"s":"$9"}},"a":"$@1e","u":"$@1f","b":"by_ZWvOmfPGn6OeIkooHI"}
 20:I[8500,["545","$b","500","$c","436","$d","25","$e"],""]
 21:I[721,["545","$b","500","$c","436","$d","25","$e"],"HeadingAnchor"]
 4b:I[484,[],"OutletBoundary"]
@@ -329,7 +336,7 @@ its commands for partitions and streams. The ZX Spectrum Next’s ROMs are compl
 pages of NextZXOS (the system ROM with its start-up menu, Browser and window channels; NextBASIC’s
 command ROM; the DOS ROM with its IDEDOS and +3DOS-style jump tables and the SD card driver; and the
 48K BASIC page NextZXOS extends), the alternate ROM with NextBASIC’s editor and its graphics, sound
-and file commands, the DivMMC ROM’s file system and the Multiface ROM’s NMI menu; the 3d:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$50",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"enNextLG.rom"}],"\nvariant shares them. In these ROMs the disassembly lists the address after each call into another\nROM as a ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".defw"}],", and the error code after each error call as a ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".defb"}],". The other ROMs’ annotations\nare still sparse."]}]
+and file commands, the DivMMC ROM’s file system and the Multiface ROM’s NMI menu; the 3d:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$50",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"enNextLG.rom"}],"\nvariant shares them. In these ROMs the disassembly lists the address after each call into another\nROM as a ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".defw"}],", and the error code after each error call as a ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".defb"}],". The Commodore 64’s BASIC\nand KERNAL ROMs (901226-01 and 901227-03) are complete as well, and so are the other models’\nKERNALs (901227-01, 901227-02, the SX-64’s and the C64GS’s), which share the 901227-03 annotations\nwherever their bytes match: every routine is labelled and\ndescribed, the KERNAL’s jump table says what each call takes and returns, and the listing names the\nzero-page and page 2-3 variables after the Programmer’s Reference Guide (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"lda TIME"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"jmp (CINV)"}],"). The 1541\ndrive’s DOS ROM (325302-01/901229-05) is complete too: its annotations show when the Disassembly view’s\nCPU selector is on drive 8, from the command parser and the file types to the disk controller’s jobs. The other ROMs’\nannotations are still sparse."]}]
 3e:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Use ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bp-set ROM:<name>"}]," to break at a ROM label, and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"ROM:<name>"}]," in a breakpoint condition."]}]
 3f:["$","h3",null,{"id":"editing-a-roms-annotations","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["Editing a ROM’s annotations",["$","$L21",null,{"id":"editing-a-roms-annotations"}]]}]
 40:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["A ROM’s annotations are edited in a ",["$","strong",null,{"children":"working copy"}],", never in the shipped file. Make one with\n",["$","$L20",null,{"href":"/en/reference/commands#rom-ann-new","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"rom-ann-new"}]}],", or with ",["$","strong",null,{"children":"Start Editing ROM Annotations…"}]," on a\nROM row’s context menu:"]}]
