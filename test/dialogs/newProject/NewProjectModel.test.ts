@@ -35,16 +35,25 @@ describe("NewProjectModel — machine types and models", () => {
 
   it("keeps every model of the registry under its type", () => {
     const models = MACHINE_TYPES.flatMap((t) => t.models.map((m) => `${t.machineId}:${m.modelId ?? ""}`));
-    // --- Experimental machines (the C64 until M1) are offered too, marked (IDE_INTEGRATION.md §9, D-7.1)
+    // --- Experimental machines are offered too, marked (IDE_INTEGRATION.md §9, D-7.1)
     const registry = getAllMachineModels().map((m) => `${m.machineId}:${m.modelId ?? ""}`);
     expect(models.sort()).toEqual(registry.sort());
   });
 
   it("marks an experimental machine type", () => {
-    const experimental = machineRegistry.filter((m) => m.experimental).map((m) => m.machineId);
-    expect(experimental).toContain("c64");
-    const option = machineTypeOptionsOf(aState()).find((o) => o.value === "c64");
-    expect(option).toEqual({ value: "c64", label: "Commodore 64", group: "commodore", experimental: true });
+    // --- None is experimental since the C64 shipped (D-7.1); a stand-in C64 marked as one keeps the mark tested
+    expect(machineRegistry.filter((m) => m.experimental)).toEqual([]);
+    expect(machineTypeOptionsOf(aState()).find((o) => o.value === "c64")).toEqual({
+      value: "c64", label: "Commodore 64", group: "commodore"
+    });
+    const c64 = MACHINE_TYPES.find((t) => t.machineId === "c64")!;
+    c64.experimental = true;
+    try {
+      const option = machineTypeOptionsOf(aState()).find((o) => o.value === "c64");
+      expect(option).toEqual({ value: "c64", label: "Commodore 64", group: "commodore", experimental: true });
+    } finally {
+      delete c64.experimental;
+    }
   });
 
   it("offers the Amstrad +2A/+3 models next to the +2E/+3E ones", () => {

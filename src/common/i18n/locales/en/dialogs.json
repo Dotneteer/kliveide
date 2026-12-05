@@ -2336,7 +2336,7 @@
   },
   "dialog.newProject.experimentalMachine": "{name} (experimental)",
   "@dialog.newProject.experimentalMachine": {
-    "context": "A machine type in the New Project dialog's machine type dropdown that is still being built (the Commodore 64 for now): its name and a mark saying it is experimental. Use the same word as the Machine menu's and the Select Machine dialog's '(experimental)'.",
+    "context": "A machine type in the New Project dialog's machine type dropdown that is still being built: its name and a mark saying it is experimental. Use the same word as the Machine menu's and the Select Machine dialog's '(experimental)'.",
     "placeholders": {
       "name": "The machine's name, such as Commodore 64"
     }

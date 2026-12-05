@@ -131,10 +131,19 @@ describe("a model that needs a download first (NEXT_SD_CARDS_PLAN phase 5)", () 
   });
 });
 
-describe("an experimental machine (the C64 until M1)", () => {
+describe("an experimental machine", () => {
+  // --- None is experimental since the C64 shipped (D-7.1); a stand-in C64 marked as one keeps the sign tested
+  const withExperimental = machineRegistry.map((m) => (m.machineId === "c64" ? { ...m, experimental: true } : m));
+
   it("is signed as experimental in the menu, and stays selectable", () => {
-    const items = createMachineTypesMenu(machineRegistry, [], "c64", "c64-pal", vi.fn(), vi.fn());
+    const items = createMachineTypesMenu(withExperimental, [], "c64", "c64-pal", vi.fn(), vi.fn());
     expect(shape(items)).toEqual(["✓ Commodore 64 (PAL) (experimental)", "---", "Select machine…"]);
     expect(items[0].enabled).not.toBe(false);
+  });
+
+  it("is none of the registry's machines: the C64 shipped", () => {
+    expect(machineRegistry.filter((m) => m.experimental)).toEqual([]);
+    const items = createMachineTypesMenu(machineRegistry, [], "c64", "c64-pal", vi.fn(), vi.fn());
+    expect(shape(items)).toEqual(["✓ Commodore 64 (PAL)", "---", "Select machine…"]);
   });
 });

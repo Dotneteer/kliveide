@@ -858,10 +858,9 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
     }
   },
   {
-    // --- `dev/plans/commodore/C64.md`: the PAL C64 (COMMODORE_PLAN.md Phase 3), experimental until M1 ships
+    // --- `dev/plans/commodore/C64.md`: the Commodore 64 and its models (M1 shipped in Phase 8, D-7.1)
     machineId: MI_C64,
     displayName: "Commodore 64",
-    experimental: true,
     // --- PETSCII, upper-case/graphics mode (`char-codes.ts`, step 7h)
     charSet: PetsciiChars,
     features: {

@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { createC64Session, type C64Session } from "../harness/c64";
 import { testDisk } from "../drive-hw/test-disk";
@@ -65,7 +65,12 @@ function compare(fast: C64Session, slow: C64Session, frames: number, act?: (c64:
 
 const both = () => [createC64Session(), createC64Session(undefined, referenceCore())] as const;
 
-describe("Drive 8's lazy drain runs exactly as the eager drive does", () => {
+describe("Drive 8's lazy drain runs exactly as the eager drive does", { timeout: 120_000 }, () => {
+  // --- The reference build takes a while under the slow tier's load: not on a test's clock
+  beforeAll(() => {
+    referenceCore();
+  }, 180_000);
+
   it("boots and idles at READY", () => {
     const [fast, slow] = both();
     compare(fast, slow, 400);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { MACHINE_TYPES } from "@renderer/appIde/dialogs/newProject/NewProjectModel";
 import { selectViewModel } from "@renderer/appIde/dialogs/newProject/NewProjectViewModel";
 
 import { aState, anEnv, rejectingValidation } from "./fakes";
@@ -18,9 +19,18 @@ describe("NewProjectViewModel — dropdowns", () => {
   });
 
   it("marks an experimental machine type in its label, under its family", () => {
-    const vm = selectViewModel(aState());
-    const c64 = vm.machineType.options.find((o) => o.value === "c64");
-    expect(c64).toEqual({ value: "c64", label: "Commodore 64 (experimental)", group: "Commodore" });
+    // --- None is experimental since the C64 shipped (D-7.1); a stand-in C64 marked as one keeps the label tested
+    expect(selectViewModel(aState()).machineType.options.find((o) => o.value === "c64")).toEqual({
+      value: "c64", label: "Commodore 64", group: "Commodore"
+    });
+    const type = MACHINE_TYPES.find((t) => t.machineId === "c64")!;
+    type.experimental = true;
+    try {
+      const c64 = selectViewModel(aState()).machineType.options.find((o) => o.value === "c64");
+      expect(c64).toEqual({ value: "c64", label: "Commodore 64 (experimental)", group: "Commodore" });
+    } finally {
+      delete type.experimental;
+    }
   });
 
   it("disables, rather than hides, the model of a one-model type", () => {
