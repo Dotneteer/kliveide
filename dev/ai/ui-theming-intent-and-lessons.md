@@ -756,6 +756,24 @@ legends) takes `--accent-on-device-dark` for every hover, and still gets one pre
 colour (`--accent-device-pressed-ep`, `-ep-fn`, `-ep-f`, `-ep-stop`): one shared tint would turn a
 pressed green key grey.
 
+**When the ROM says what a key types, the legends are read from the ROM, not typed by hand.** The C64's
+caps (`C64Keyboard.tsx`) print the KERNAL's own key tables (normal, SHIFT, C=) and draw the front-face
+PETSCII graphics as 8x8 bitmaps from the character ROM; `dev/scripts/c64-key-legends.cjs` generates
+`c64KeyLegends.generated.ts` and a test checks it against the shipped ROMs. A hand-copied graphic is
+one more place for a wrong glyph that every screenshot hides. Only what the ROM cannot know (word keys,
+the colour names on 1-0) is written in the component.
+
+**Every mark on a cap that means a key combination is its own hit zone, and says which.** On the C64 the
+cap presses the key, a shifted legend or the right-hand graphic adds SHIFT, the left-hand graphic adds C=
+and a colour name adds CTRL: what a user points at is what they get, the same as the 48K's keyword zones.
+A latching key (SHIFT LOCK) is drawn pressed while it holds, and the key it holds (the left SHIFT) is not
+drawn pressed by it, or the keyboard shows two keys down for one.
+
+**A maker's logo printed on a key is drawn as a vector shape in the legend colour, never as text standing
+in for it.** The C= key carries the Commodore logo (`CommodoreLogo`, a ring open to the right and two
+flags), filled with the key's legend token: at the author's review the "C=" text read as a placeholder.
+Upper-case legends follow the caps (F1-F8, not f1-f8), whatever the machine's own manuals use.
+
 ## Alignment In The Register Panels
 
 Three traps found the hard way while aligning the Z80 CPU panel. All three produce offsets small

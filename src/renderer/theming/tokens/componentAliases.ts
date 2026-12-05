@@ -354,6 +354,19 @@ export const componentAliases: Record<string, string> = {
   "--color-keysam-highlight": "var(--accent-on-device-light)",
   "--bgcolor-hilitedsam": "var(--accent-device-pressed-sam)",
   "--bgcolor-hilitedsam-ctl": "var(--accent-device-pressed-sam-ctl)",
+  // --- The C64 virtual keyboard (`C64Keyboard.tsx`): dark keys take the dark tone's highlight, the F-keys the light's
+  "--bgcolor-keyboardc64": "var(--device-body-c64)",
+  "--bgcolor-keyboardc64-well": "var(--device-well-c64)",
+  "--bgcolor-keyc64": "var(--device-key-c64)",
+  "--color-keyc64-edge": "var(--device-key-edge-c64)",
+  "--bgcolor-keyc64-f": "var(--device-key-f-c64)",
+  "--color-keyc64-f-edge": "var(--device-key-f-edge-c64)",
+  "--color-keyc64-main": "var(--device-legend-c64-ink)",
+  "--color-keyc64-f-main": "var(--device-legend-c64-f-ink)",
+  "--color-keyc64-highlight": "var(--accent-on-device-dark)",
+  "--color-keyc64-f-highlight": "var(--accent-on-device-light)",
+  "--bgcolor-hilitedc64": "var(--accent-device-pressed-c64)",
+  "--bgcolor-hilitedc64-f": "var(--accent-device-pressed-c64-f)",
 
   // --- Document area ----------------------------------------------------------------------------
   "--bgcolor-docspanel": "var(--surface-canvas)",

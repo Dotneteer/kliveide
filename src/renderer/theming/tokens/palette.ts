@@ -394,6 +394,19 @@ export const DEVICE = {
   samCase: "#dcd9cf",
   samWell: "#3b3a36",
   /*
+   * The breadbin C64 (sampled from Evan-Amos's photo on Wikimedia Commons, `C64Keyboard.tsx`, D-7.19): dark brown
+   * character keys with darker sides and cream legends, light taupe function keys with dark legends, the beige case
+   * drawn as a hairline around a dark well
+   */
+  keyC64: "#4b3b30",
+  keyC64Edge: "#2f251e",
+  keyC64F: "#b2a693",
+  keyC64FEdge: "#8d8170",
+  legendC64Ink: "#ece3cf",
+  legendC64FInk: "#3a2f27",
+  c64Case: "#d9ccae",
+  c64Well: "#241d18",
+  /*
    * A disk drive's activity LED on the media strip (the C64's 1541, IDE_INTEGRATION.md step 7k): a lit LED in the
    * drive's own red, an unlit one a dark lens just lighter than the bezel it sits on
    */
