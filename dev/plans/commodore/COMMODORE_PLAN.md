@@ -272,7 +272,8 @@ machine. Each machine milestone (M1–M4) is shippable on its own (D14).
 
 ### 4.1 Gates of every machine milestone
 `build:check`, `lint:renderer`, `i18n:check`, `test:fast`, `test:slow`, the Vite build, `doc:build` +
-`doc:check`; the benchmark above 10× real time with the drive attached; the machine checked in the built
+`doc:check`; the benchmark above 10× real time with the drive attached (for the C64's M1 the author shipped at the
+measured 6.0×, 2026-12-05, C64.md D-8.7; 10× stays the target after M1); the machine checked in the built
 app (boot, Run, Debug, a disk, a tape); the changeset (D14).
 
 ---
