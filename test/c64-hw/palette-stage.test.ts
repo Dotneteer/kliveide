@@ -5,7 +5,9 @@ import { describe, expect, it } from "vitest";
 import { MC_C64_PAL_BLEND } from "@common/machines/constants";
 import { C64WasmV2Machine } from "@emu/machines/commodore/c64/C64WasmV2Machine";
 import { c64BlendedPalette, c64Palette } from "@emu/machines/commodore/c64/c64Palette";
-import { C64_SCREEN_FIRST_LINE, C64_SCREEN_WIDTH } from "@emu/machines/commodore/c64/c64MachineInfo";
+import { C64_SCREEN_WIDTH, C64_TIMINGS } from "@emu/machines/commodore/c64/c64MachineInfo";
+
+const C64_SCREEN_FIRST_LINE = C64_TIMINGS.pal.firstLine;
 import { loadC64Wasm } from "@emu/machines/commodore/c64/wasm/C64WasmLoader";
 import { readCbmRom } from "../harness/commodore/roms";
 import { VIC2_CHIPS } from "../harness/c64";

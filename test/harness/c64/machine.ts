@@ -6,6 +6,7 @@ import { FrameTerminationMode } from "@emu/abstractions/FrameTerminationMode";
 import type { MachineConfigSet } from "@common/machines/info-types";
 import { MI_C64 } from "@common/machines/constants";
 import { C64WasmV2Machine } from "@emu/machines/commodore/c64/C64WasmV2Machine";
+import { C64_MODELS } from "@emu/machines/commodore/c64/c64Profiles";
 
 import { KERNAL_KEY_WAIT } from "./session";
 
@@ -21,8 +22,10 @@ const { buildC64Wasm } = require("../../../dev/scripts/build-c64-wasm.cjs");
 const ROMS = join(__dirname, "../../../src/public/roms");
 
 class HarnessC64Machine extends C64WasmV2Machine {
-  constructor(config: MachineConfigSet) {
-    super(MI_C64, undefined, config, undefined, { readArtifact: async () => readFileSync(buildC64Wasm().output) });
+  constructor(config: MachineConfigSet, modelId?: string) {
+    super(MI_C64, C64_MODELS.find((m) => m.modelId === modelId), config, undefined, {
+      readArtifact: async () => readFileSync(buildC64Wasm().output)
+    });
   }
 
   /** Reads the shipped file and records it under the path the app's loader uses */
@@ -31,9 +34,9 @@ class HarnessC64Machine extends C64WasmV2Machine {
   }
 }
 
-/** The C64's IDE host on the real core and ROMs, powered on (the core is built when it is out of date) */
-export async function createC64Machine(config: MachineConfigSet = {}): Promise<C64WasmV2Machine> {
-  const machine = new HarnessC64Machine(config);
+/** The C64's IDE host on the real core and ROMs, powered on (the core is built when it is out of date); `modelId` picks a model (`c64Profiles.ts`), the PAL C64 by default */
+export async function createC64Machine(config: MachineConfigSet = {}, modelId?: string): Promise<C64WasmV2Machine> {
+  const machine = new HarnessC64Machine(config, modelId);
   await machine.setup();
   return machine;
 }

@@ -99,15 +99,9 @@ import {
   SAM_TACTS_PER_LINE
 } from "@emu/machines/samcoupe/samMachineInfo";
 import { SAM_DEFAULT_ROM, SAM_ROM_IMAGES } from "@emu/machines/samcoupe/SamRoms";
-import {
-  C64_PAL_CLOCK,
-  C64_PAL_CYCLES_PER_LINE,
-  C64_PAL_FRAME_CYCLES,
-  C64_PAL_LINES,
-  C64_PAL_PIXEL_ASPECT,
-  C64_SCREEN_HEIGHT,
-  C64_SCREEN_WIDTH
-} from "@emu/machines/commodore/c64/c64MachineInfo";
+import { C64_SCREEN_WIDTH, C64_TIMINGS } from "@emu/machines/commodore/c64/c64MachineInfo";
+import { C64_PROFILES, type C64Profile } from "@emu/machines/commodore/c64/c64Profiles";
+import { CBM_ROMS } from "@common/commodore/cbmRoms";
 import { getP3RomSet } from "@emu/machines/zxSpectrumP3e/p3RomSets";
 import { TIMEX_MODELS_INFO } from "@emu/machines/timex/timexModels";
 import { SP128_TIMINGS } from "@emu/machines/zxSpectrum128/sp128Timings";
@@ -230,6 +224,42 @@ type Overrides = Partial<Omit<SpecSource, "display" | "timing">> & {
 };
 
 type MachineSpecs = { base: SpecSource; models?: Record<string, Overrides> };
+
+/** A C64 model's sheet from its profile (`c64Profiles.ts`): its CPU, clock, KERNAL, VIC-II, timing and SID */
+function c64Sheet(profile: C64Profile): SpecSource {
+  const timing = C64_TIMINGS[profile.timing];
+  return {
+    cpu: profile.cpuName,
+    clockHz: timing.clockHz,
+    rom: [
+      { id: "901226-01", kb: 8, role: tx("hardware.rom.c64Basic") },
+      { id: CBM_ROMS[profile.kernal].part, kb: 8, role: tx("hardware.rom.c64Kernal") },
+      { id: "901225-01", kb: 4, role: tx("hardware.rom.c64Chargen") }
+    ],
+    ramKb: 64,
+    addressSpace: tx("hardware.addressSpace.c64"),
+    display: {
+      kind: "crt",
+      width: 320,
+      height: 200,
+      rasterWidth: C64_SCREEN_WIDTH,
+      rasterHeight: timing.height,
+      pixelAspect: timing.pixelAspect,
+      colours: tx("hardware.colours.c64"),
+      videoChip: `VIC-II ${profile.vicName}`
+    },
+    timing: {
+      unit: "cycles",
+      perLine: timing.cyclesPerLine,
+      linesPerFrame: timing.lines,
+      perFrame: timing.cyclesPerLine * timing.lines,
+      note: tx("hardware.timing.c64")
+    },
+    sound: [tx(profile.sid === "8580" ? "hardware.sound.c64c" : "hardware.sound.c64")],
+    media: [],
+    input: [{ label: KEYBOARD, value: tx("hardware.keyboard.c64") }]
+  };
+}
 
 const SPECTRUM_DISPLAY: DisplaySource = {
   kind: "crt",
@@ -672,38 +702,10 @@ export const HARDWARE_SPECS: Readonly<Record<string, MachineSpecs>> = {
     models: { sam256: { ramKb: 256 } }
   },
   [MI_C64]: {
-    // --- c64MachineInfo.ts, wasm/c64/c64.c (`dev/plans/commodore/C64.md`); experimental until M1
-    base: {
-      cpu: "MOS 6510",
-      clockHz: C64_PAL_CLOCK,
-      rom: [
-        { id: "901226-01", kb: 8, role: tx("hardware.rom.c64Basic") },
-        { id: "901227-03", kb: 8, role: tx("hardware.rom.c64Kernal") },
-        { id: "901225-01", kb: 4, role: tx("hardware.rom.c64Chargen") }
-      ],
-      ramKb: 64,
-      addressSpace: tx("hardware.addressSpace.c64"),
-      display: {
-        kind: "crt",
-        width: 320,
-        height: 200,
-        rasterWidth: C64_SCREEN_WIDTH,
-        rasterHeight: C64_SCREEN_HEIGHT,
-        pixelAspect: C64_PAL_PIXEL_ASPECT,
-        colours: tx("hardware.colours.c64"),
-        videoChip: "VIC-II 6569"
-      },
-      timing: {
-        unit: "cycles",
-        perLine: C64_PAL_CYCLES_PER_LINE,
-        linesPerFrame: C64_PAL_LINES,
-        perFrame: C64_PAL_FRAME_CYCLES,
-        note: tx("hardware.timing.c64")
-      },
-      sound: [tx("hardware.sound.c64")],
-      media: [],
-      input: [{ label: KEYBOARD, value: tx("hardware.keyboard.c64") }]
-    }
+    // --- c64MachineInfo.ts, c64Profiles.ts, wasm/c64/c64.c (`dev/plans/commodore/C64.md`); every model from its
+    // --- profile (8b), the PAL C64 the base
+    base: c64Sheet(C64_PROFILES[0]),
+    models: Object.fromEntries(C64_PROFILES.slice(1).map((p) => [p.modelId, c64Sheet(p)]))
   },
   [MI_ZX80]: {
     base: {

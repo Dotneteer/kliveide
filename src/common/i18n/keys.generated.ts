@@ -3123,6 +3123,7 @@ export type MessageKey =
   | "hardware.sound.ayTimex"
   | "hardware.sound.beeper"
   | "hardware.sound.c64"
+  | "hardware.sound.c64c"
   | "hardware.sound.enterprise"
   | "hardware.sound.nextDac"
   | "hardware.sound.sam"

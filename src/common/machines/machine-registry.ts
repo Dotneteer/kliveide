@@ -86,7 +86,7 @@ import { HT1080Z_MODELS } from "@emu/machines/ht1080z/ht1080zMachineInfo";
 import { TVC_MODELS } from "@emu/machines/tvc/tvcMachineInfo";
 import { EP_MODELS } from "@emu/machines/enterprise/epMachineInfo";
 import { SAM_MODELS } from "@emu/machines/samcoupe/samMachineInfo";
-import { C64_MODELS } from "@emu/machines/commodore/c64/c64MachineInfo";
+import { C64_MODELS } from "@emu/machines/commodore/c64/c64Profiles";
 import { M6502Disassembler } from "@renderer/appIde/disassemblers/m6502-disassembler/m6502-disassembler";
 import {
   EpBasicCustomDisassembler,

@@ -75,16 +75,12 @@ import {
   type C64VicDebugState
 } from "./C64DebugState";
 import {
-  C64_CHIP_6569,
-  C64_PAL_CLOCK,
-  C64_PAL_CYCLES_PER_LINE,
-  C64_PAL_FRAME_CYCLES,
-  C64_PAL_PIXEL_ASPECT,
   C64_SCREEN_FIRST_COLUMN,
-  C64_SCREEN_FIRST_LINE,
-  C64_SCREEN_HEIGHT,
-  C64_SCREEN_WIDTH
+  C64_SCREEN_WIDTH,
+  C64_TIMINGS,
+  type C64Timing
 } from "./c64MachineInfo";
+import { c64ProfileOf, type C64Profile } from "./c64Profiles";
 import type { AudioSample } from "@emu/abstractions/IAudioDevice";
 import type { IAudioChannelMixer } from "@emu/abstractions/IAudioChannelMixer";
 import {
@@ -269,9 +265,14 @@ export class C64WasmV2Machine
   /** The key strokes to emulate (queued by the IDE) */
   private readonly emulatedKeyStrokes: EmulatedKeyStroke[] = [];
 
+  /** The model's profile (`c64Profiles.ts`): its chips, KERNAL and video standard */
+  readonly profile: C64Profile;
+  /** The model's timing and TV window */
+  private readonly timing: C64Timing;
+
   /** The TV window as RGBA, rebuilt from the core's colour indices after every frame */
-  private readonly screen = new Uint32Array(C64_SCREEN_WIDTH * C64_SCREEN_HEIGHT);
-  private readonly screenBytes = new Uint8ClampedArray(this.screen.buffer);
+  private readonly screen: Uint32Array;
+  private readonly screenBytes: Uint8ClampedArray;
 
   /** The audio mixer's gains and taps: the SID's three voices (`audioChannelTables.ts`) */
   readonly audioMixer: IAudioChannelMixer = createFixedAudioMixer("c64", C64_AUDIO_CHANNELS, () => this.runtime as any);
@@ -290,8 +291,12 @@ export class C64WasmV2Machine
     private readonly loaderOptions?: C64WasmLoaderOptions
   ) {
     super(config ?? modelInfo?.config ?? {});
+    this.profile = c64ProfileOf(modelInfo?.modelId);
+    this.timing = C64_TIMINGS[this.profile.timing];
+    this.screen = new Uint32Array(C64_SCREEN_WIDTH * this.timing.height);
+    this.screenBytes = new Uint8ClampedArray(this.screen.buffer);
     this.cpuVariant = 1; // --- the 6510 (`m6502.h`)
-    this.baseClockFrequency = C64_PAL_CLOCK;
+    this.baseClockFrequency = this.timing.clockHz;
     this.clockMultiplier = 1;
     this.reset();
   }
@@ -313,7 +318,7 @@ export class C64WasmV2Machine
     const rom = async (id: Parameters<typeof cbmRomPath>[0]) =>
       this.loadRomFromResource(cbmRomPath(id).replace(/^roms\//, "").replace(/\.rom$/, ""));
     runtime.basic.set((await rom("c64-basic-901226-01")).subarray(0, 0x2000));
-    runtime.kernal.set((await rom("c64-kernal-901227-03")).subarray(0, 0x2000));
+    runtime.kernal.set((await rom(this.profile.kernal)).subarray(0, 0x2000));
     runtime.chargen.set((await rom("c64-chargen-901225-01")).subarray(0, 0x1000));
     // --- Drive 8's DOS (DRIVE_1541.md, step 6c)
     new Uint8Array(runtime.exports.memory.buffer, runtime.exports.c64DriveRomPtr(), 0x4000).set(
@@ -321,17 +326,19 @@ export class C64WasmV2Machine
     );
     // --- The cartridge before the power-on: it boots with the machine (D-7.17)
     this.applyCartridge(this.getMachineProperty(MEDIA_C64_CARTRIDGE));
-    runtime.exports.c64Init(C64_CHIP_6569);
+    // --- The CIAs' generation survives a power-on (`cia6526Reset`); the VIC-II sets the rest (`c64Init`)
+    runtime.exports.c64SetCiaModel(this.profile.newCia ? 1 : 0);
+    runtime.exports.c64Init(this.profile.chip);
     this.disks ??= new CbmDisks(() => this.requireRuntime().exports, runtime);
     this.insertDisk(this.getMachineProperty(MEDIA_DISK_A), false);
-    this.tape ??= new CbmTape(() => this.requireRuntime().exports as unknown as CbmTapeCore, () => C64_PAL_CLOCK);
+    this.tape ??= new CbmTape(() => this.requireRuntime().exports as unknown as CbmTapeCore, () => this.timing.clockHz);
     this.tape.insert(this.getMachineProperty(MEDIA_TAPE));
     this.applyPortDevices();
     this.applySidFilter();
     this.applyDriveSound();
     this.syncAudioSampleRate();
     this.preparePalette();
-    this.baseClockFrequency = C64_PAL_CLOCK;
+    this.baseClockFrequency = this.timing.clockHz;
     this.setTactsInFrame(runtime.exports.c64GetFrameCycles());
     this.syncFromCore();
   }
@@ -341,7 +348,7 @@ export class C64WasmV2Machine
     super.hardReset();
     this.reset();
     this.publishDiskChanges(true);
-    this.core?.c64Init(C64_CHIP_6569);
+    this.core?.c64Init(this.profile.chip);
     this.disks?.settle();
     this.applyPortDevices();
     this.syncFromCore();
@@ -354,7 +361,9 @@ export class C64WasmV2Machine
     this.emulatedKeyStrokes.length = 0;
     this.typing = [];
     this.executionContext.lastTerminationReason = null;
-    this.setTactsInFrame(C64_PAL_FRAME_CYCLES);
+    // --- Before `setup` the constructor runs this too, with the fields not yet set
+    const timing = this.timing ?? C64_TIMINGS.pal;
+    this.setTactsInFrame(timing.cyclesPerLine * timing.lines);
     this.core?.c64Reset();
     this.syncFromCore();
   }
@@ -416,7 +425,7 @@ export class C64WasmV2Machine
     this.tacts = core.c64GetCpuCycles();
     this.frames = core.c64GetFrames();
     // --- The history's frame position (`M6502_HISTORY_FRAME_TACT`): the timeline's fraction of a frame
-    this.currentFrameTact = core.c64GetRasterLine() * C64_PAL_CYCLES_PER_LINE + Math.max(0, core.c64GetRasterCycle() - 1);
+    this.currentFrameTact = core.c64GetRasterLine() * this.timing.cyclesPerLine + Math.max(0, core.c64GetRasterCycle() - 1);
     this.opStartAddress = core.c64GetCpuOpStart();
     this.jammed = core.c64GetCpuJammed() !== 0;
     this.irqLine = core.c64GetCpuIrqLine() !== 0;
@@ -845,10 +854,10 @@ export class C64WasmV2Machine
   }
 
   get screenHeightInPixels(): number {
-    return C64_SCREEN_HEIGHT;
+    return this.timing.height;
   }
 
-  getAspectRatio = (): [number, number] => [C64_PAL_PIXEL_ASPECT, 1];
+  getAspectRatio = (): [number, number] => [this.timing.pixelAspect, 1];
 
   /** The palette of the core's chip (its luma set) and, when `MC_C64_PAL_BLEND` is on, the delay line's */
   private preparePalette(): void {
@@ -870,8 +879,9 @@ export class C64WasmV2Machine
     const blended = this.blendedPalette;
     const palette = this.palette;
     let out = 0;
-    for (let y = 0; y < C64_SCREEN_HEIGHT; y++) {
-      let at = (C64_SCREEN_FIRST_LINE + y) * stride + C64_SCREEN_FIRST_COLUMN;
+    const { firstLine, height } = this.timing;
+    for (let y = 0; y < height; y++) {
+      let at = (firstLine + y) * stride + C64_SCREEN_FIRST_COLUMN;
       if (blended) {
         for (let x = 0; x < C64_SCREEN_WIDTH; x++, at++) {
           this.screen[out++] = blended[((pixels[at - stride] & 0x0f) << 4) | (pixels[at] & 0x0f)];

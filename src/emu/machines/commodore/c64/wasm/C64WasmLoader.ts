@@ -106,6 +106,7 @@ export const c64WasmRequiredExports = [
   "c64SetPot",
   "c64GetPotReads",
   "c64SetSidModel",
+  "c64SetCiaModel",
   "c64GetSidModel",
   "c64SetSidTiming",
   "c64SetAudioSampleRate",

@@ -83,8 +83,20 @@ describe("Select Machine dialog", () => {
     expect(sections.map((s) => s.id)).toEqual(selectable.map((m) => m.machineId));
     // --- The Enterprise has two models, the 128 and the 64 (`dev/plans/ENTERPRISE_PLAN.md` Phase 6), and the
     // --- Next one per board and core version (`dev/ai/zxnext-models.md` D1)
-    // --- The C64 has one model (`c64-pal`) until M1
-    expect(sections.filter((s) => s.kind === "leaf").map((s) => s.id)).toEqual(["scorpion", "c64"]);
+    expect(sections.filter((s) => s.kind === "leaf").map((s) => s.id)).toEqual(["scorpion"]);
+    // --- The C64's models (`dev/plans/commodore/C64.md` §11, D-8.2)
+    const c64 = sections.find((s) => s.id === "c64")!;
+    expect(c64.kind === "machine" && c64.rows.map((r) => r.name)).toEqual([
+      "Commodore 64 (PAL)",
+      "Commodore 64 (NTSC)",
+      "Commodore 64, 1982 (PAL)",
+      "Commodore 64, 1982 (NTSC)",
+      "Commodore 64C (PAL)",
+      "Commodore 64C (NTSC)",
+      "SX-64",
+      "C64 Games System",
+      "Drean Commodore 64 (PAL-N)"
+    ]);
     const ep = sections.find((s) => s.id === "ep")!;
     expect(ep.kind === "machine" && ep.rows.map((r) => r.name)).toEqual(["Enterprise 128", "Enterprise 64"]);
     // --- The SAM Coupé has two models, the 512K and the 256K (`dev/plans/SAM_COUPE_PLAN.md` D2)
@@ -118,7 +130,7 @@ describe("Select Machine dialog", () => {
     const h = open().do({ type: "filterChanged", text: "ntsc" });
     expect(h.vm.sections.some((s) => s.kind === "favorites")).toBe(false);
     const keys = h.vm.sections.flatMap((s) => (s.kind === "leaf" ? [s.row.key] : s.kind === "machine" ? s.rows.map((r) => r.key) : []));
-    expect(keys).toEqual(["sp48/ntsc", "zxnext/ks2-30201", "zxnext/ks2-30204", "zxnext/ks2-30303", "zxnext/ks3-30303", "timex/ts2068", "zx81/zx81-16k-us", "zx81/zx81-1k-us"]);
+    expect(keys).toEqual(["sp48/ntsc", "zxnext/ks2-30201", "zxnext/ks2-30204", "zxnext/ks2-30303", "zxnext/ks3-30303", "timex/ts2068", "zx81/zx81-16k-us", "zx81/zx81-1k-us", "c64/c64-ntsc", "c64/c64-ntsc-old", "c64/c64c-ntsc"]);
     expect(h.vm.sections.every((s) => s.kind === "leaf" || s.open)).toBe(true);
 
     h.do({ type: "filterChanged", text: "z88 128k" });
