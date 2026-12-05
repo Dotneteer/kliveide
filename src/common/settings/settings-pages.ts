@@ -47,6 +47,7 @@ import {
   BEAM_POSITION_MACHINE_IDS,
   TV_NOISE_MACHINE_IDS,
   ULA_TIMING_MACHINE_IDS,
+  MC_C64_PAL_BLEND,
   MC_DISK_SUPPORT,
   MC_SCREEN_SIZE,
   MC_SP48_ROM_FILE,
@@ -163,6 +164,7 @@ export type SettingsStateKey =
   | "theme"
   | "accent"
   | "z88Lcd"
+  | "c64PalBlend"
   | "recordingFps"
   | "recordingQuality"
   | "recordingFormat"
@@ -1081,6 +1083,20 @@ export const SETTINGS_ROWS: SettingsRow[] = [
     when: { kind: "machine", machineIds: [MI_Z88] },
     replaces: "Machine › LCD resolution"
   },
+  // --- The palette stage's PAL delay line (`MC_C64_PAL_BLEND`, C64.md §4): a display choice made once, so a Settings
+  // --- row rather than a Machine menu item (the menu's thirteen-item limit, IDE_INTEGRATION.md step 7q)
+  {
+    id: "c64PalBlend",
+    page: "machine",
+    groupKey: "settings.group.commodore64",
+    titleKey: "settings.machine.c64PalBlend.title",
+    descriptionKey: "settings.machine.c64PalBlend.description",
+    editor: "switch",
+    source: state("c64PalBlend"),
+    defaultValue: false,
+    when: { kind: "machine", machineIds: [MI_C64] },
+    replaces: "Machine › Commodore 64 › PAL Colour Blending"
+  },
 
   // --- Input
   {
@@ -1472,6 +1488,8 @@ export function readSettingsRowValue(row: SettingsRow, appState: AppState | unde
       return appState?.accent ?? DEFAULT_ACCENT;
     case "z88Lcd":
       return emu?.config?.[MC_SCREEN_SIZE] ?? "640x64";
+    case "c64PalBlend":
+      return emu?.config?.[MC_C64_PAL_BLEND] === true;
     case "recordingFps":
       return emu?.screenRecordingFps ?? "native";
     case "recordingQuality":

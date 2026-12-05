@@ -954,11 +954,6 @@
     "context": "Checkbox in Machine › Input › Control Ports (Commodore 64): moves the left host joystick from port 2 (where most games read it) to port 1 and the right one to port 2; it applies at once.",
     "maxChars": 40
   },
-  "menu.c64.palBlend": "PAL Colour Blending",
-  "@menu.c64.palBlend": {
-    "context": "Checkbox in the Commodore 64's Machine menu: mixes each line's colours with the line above, as a PAL television's delay line does, so alternating colour lines blend into new shades; changing it restarts the machine.",
-    "maxChars": 40
-  },
   "menu.c64.insertBlankDisk": "Insert Blank Disk into Drive 8...",
   "@menu.c64.insertBlankDisk": {
     "context": "Item of the Commodore 64's Machine › Disks menu: asks for a .d64 file name, then puts a new, never-formatted disk into disk drive 8 (the 1541); the file is written once the C64 has formatted the disk. Keep 8 (the drive's device number).",

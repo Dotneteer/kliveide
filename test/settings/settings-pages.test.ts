@@ -118,6 +118,11 @@ describe("isSettingsRowApplicable", () => {
     expect(isSettingsRowApplicable(row("sp48Rom"), running("sp48"))).toBe(true);
     expect(isSettingsRowApplicable(row("sp48Rom"), running("zxnext"))).toBe(false);
     expect(isSettingsRowApplicable(row("z88Lcd"), running("z88"))).toBe(true);
+    // --- The C64's PAL colour blending, a Machine menu item until IDE_INTEGRATION.md step 7q
+    expect(isSettingsRowApplicable(row("c64PalBlend"), running("c64"))).toBe(true);
+    expect(isSettingsRowApplicable(row("c64PalBlend"), running("sam"))).toBe(false);
+    expect(readSettingsRowValue(row("c64PalBlend"), running("c64", undefined, { c64PalBlend: true }))).toBe(true);
+    expect(readSettingsRowValue(row("c64PalBlend"), running("c64"))).toBe(false);
     expect(isSettingsRowApplicable(row("mouseCapture"), running("zxnext"))).toBe(true);
     expect(isSettingsRowApplicable(row("mouseCapture"), running("sp48"))).toBe(false);
   });

@@ -209,7 +209,12 @@ const CORE_OVERRIDES: Record<string, Record<string, ExportClass>> = {
     SetCapture: "debug",
     SetDebugTarget: "debug",
     // --- A half-track's buffer size, a constant
-    DiskTrackBytes: "pure"
+    DiskTrackBytes: "pure",
+    // --- The expansion port (`c64-cart.c`, IDE_INTEGRATION.md step 7n): a cartridge in or out changes the PLA's
+    // --- GAME/EXROM lines and the memory map. The host power-cycles around both (`restartWithMedia`), but the calls
+    // --- change the image, so they are journaled like every other Insert/Remove
+    CartInsert: "journaled",
+    CartRemove: "journaled"
   }
 };
 

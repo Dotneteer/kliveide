@@ -58,6 +58,7 @@ import {
   windowRecordingPreferenceAction
 } from "./recording/window-recording/windowRecordingMenu";
 import { setZ88Lcd } from "./machine-menus/z88-menus";
+import { setC64PalBlend } from "./machine-menus/c64-menus";
 import {
   forgetTrdosRom,
   resetSp48RomFile,
@@ -289,6 +290,9 @@ export async function runUiAction(actionId: UiActionId, value?: unknown): Promis
     }
     case "set:z88Lcd":
       await setZ88Lcd(String(value));
+      return undefined;
+    case "set:c64PalBlend":
+      await setC64PalBlend(value === true);
       return undefined;
     // --- The automation server reads these two user settings (`dev/plans/COMMAND_LINE_AUTOMATION_PLAN.md`
     // --- D4, D7) and starts, stops or re-levels itself when they change

@@ -484,6 +484,14 @@
   "@settings.machine.z88Lcd.description": {
     "context": "Help text under the setting 'LCD resolution' (Settings dialog, Machine page). Wraps over several lines."
   },
+  "settings.machine.c64PalBlend.title": "PAL colour blending",
+  "@settings.machine.c64PalBlend.title": {
+    "context": "Settings dialog, Machine page, 'Commodore 64' group: label of an on/off switch. It turns on an emulation of a PAL television's delay line, which mixes each line's colours with the line above. Its help text: 'Mixes each line's colours with the line above, as a PAL TV does. Changing it restarts the machine'"
+  },
+  "settings.machine.c64PalBlend.description": "Mixes each line's colours with the line above, as a PAL TV does. Changing it restarts the machine",
+  "@settings.machine.c64PalBlend.description": {
+    "context": "Help text under the setting 'PAL colour blending' (Settings dialog, Machine page). Wraps over several lines."
+  },
   "settings.input.keyMapping.title": "Key mapping file",
   "@settings.input.keyMapping.title": {
     "context": "Settings dialog, Input page, 'Keyboard' group: label of a file setting (shows the chosen file's name, with buttons beside it). Its help text: 'Maps host keys to the machine's keys'"
@@ -849,6 +857,11 @@
   "settings.group.cambridgeZ88": "Cambridge Z88",
   "@settings.group.cambridgeZ88": {
     "context": "Group heading in the Settings dialog (Machine page). The style shows it in capitals; write it in your language's normal case.",
+    "maxChars": 28
+  },
+  "settings.group.commodore64": "Commodore 64",
+  "@settings.group.commodore64": {
+    "context": "Group heading in the Settings dialog (Machine page): the name of the machine, normally not translated. The style shows it in capitals.",
     "maxChars": 28
   },
   "settings.group.keyboard": "Keyboard",

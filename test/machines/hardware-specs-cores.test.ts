@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import { MI_C64 } from "@common/machines/constants";
+import { createC64Machine } from "../harness/c64/machine";
 import { describe, expect, it } from "vitest";
 
 import { machineRegistry } from "@common/machines/machine-registry";
@@ -164,5 +166,14 @@ describe("hardware specs against the cores", () => {
       }
     })(MI_SAM_COUPE, model, model.config, undefined, { readArtifact: async () => readFileSync(samWasm) });
     await expectMatches(machine, MI_SAM_COUPE, modelId);
+  });
+
+  it("Commodore 64 PAL", async () => {
+    // --- The harness's machine is set up already (the real ROMs); `expectMatches` would set it up again
+    const machine: any = await createC64Machine();
+    const spec = getHardwareSpec(machineRegistry.find((m) => m.machineId === MI_C64)!, "c64-pal")!;
+    expect(spec.clockHz).toBe(machine.baseClockFrequency);
+    expect(spec.timing.perFrame).toBe(machine.tactsInFrame);
+    expect([spec.display.rasterWidth, spec.display.rasterHeight]).toEqual([machine.screenWidthInPixels, machine.screenHeightInPixels]);
   });
 });
