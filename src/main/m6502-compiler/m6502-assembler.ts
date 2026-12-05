@@ -75,6 +75,10 @@ export class M6502Assembler extends CommonAssembler<M6502Node, M6502TokenType> {
     return findCbmModelTypeByName(modelName);
   }
 
+  protected getModelNames(): string[] {
+    return Object.values(CbmModelTypes);
+  }
+
   protected getDefaultStartAddress(): number {
     return cbmDefaultStartAddress(this._output.modelType ?? this._options?.currentModel);
   }

@@ -3,6 +3,15 @@ import { testCodeEmit, codeRaisesError, testFlexibleCodeEmit } from "./test-help
 import { Z80Assembler } from "@main/z80-compiler/z80-assembler";
 
 describe("Assembler - pragmas", async () => {
+  it("model - an unknown name lists every model", async () => {
+    const output = await new Z80Assembler().compile(" .model C64\n nop");
+    expect(output.errors.map((e) => e.errorCode)).toEqual(["Z0303"]);
+    expect(output.errors[0].message).toBe(
+      "'C64' is not a model here. A .model pragma can have only these values: 'SPECTRUM48', 'SPECTRUM128', " +
+        "'SPECTRUMP3', 'NEXT', 'ZX80', 'ZX81', 'HT1080Z', 'TVC', 'ENTERPRISE', 'SAMCOUPE'."
+    );
+  });
+
   it("org - existing segment", async () => {
     const compiler = new Z80Assembler();
     const source = `

@@ -146,9 +146,13 @@
   "@compiler.asm.Z0302": {
     "context": "Z80 assembler message Z0302, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep mnemonics, register names, directive and pragma names (#ifdef, .model, .bank, ...), keywords, quoted identifiers and values exactly as they are."
   },
-  "compiler.asm.Z0303": "A .model pragma can have only these values: 'SPECTRUM48', 'SPECTRUM128', 'SPECTRUMP3', 'NEXT', 'ZX80', 'ZX81', 'HT1080Z'.",
+  "compiler.asm.Z0303": "''{0}'' is not a model here. A .model pragma can have only these values: {1}.",
   "@compiler.asm.Z0303": {
-    "context": "Z80 assembler message Z0303, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep mnemonics, register names, directive and pragma names (#ifdef, .model, .bank, ...), keywords, quoted identifiers and values exactly as they are."
+    "context": "Assembler message Z0303 (the Z80 and the 6502 assemblers), shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). {0} is the name the source wrote; {1} is the list of the assembler's model names, each quoted ('SPECTRUM48', 'C64', ...). Keep mnemonics, register names, directive and pragma names (#ifdef, .model, .bank, ...), keywords, quoted identifiers and values exactly as they are.",
+    "placeholders": {
+      "0": "The model name the source wrote after .model, shown verbatim",
+      "1": "The assembler's model names, each in quotes and separated by commas ('C64', 'VIC20', ...), shown verbatim"
+    }
   },
   "compiler.asm.Z0304": "An .equ pragma must have a label",
   "@compiler.asm.Z0304": {

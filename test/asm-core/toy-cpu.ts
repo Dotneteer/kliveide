@@ -158,6 +158,10 @@ export class ToyAssembler extends CommonAssembler<ToyNode, ToyTokenType> {
     return index < 0 ? undefined : index + 1;
   }
 
+  protected getModelNames(): string[] {
+    return TOY_MODELS;
+  }
+
   protected getDefaultStartAddress(): number {
     return (this._output.modelType ?? 0) === 2 ? 0x0801 : 0x1000;
   }

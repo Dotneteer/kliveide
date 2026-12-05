@@ -253,6 +253,11 @@ export abstract class CommonAssembler<
   protected abstract getModelIdByName(modelName: string): number | undefined;
 
   /**
+   * The names a `.model` pragma accepts, as Z0303 lists them
+   */
+  protected abstract getModelNames(): string[];
+
+  /**
    * Where code with no `.org` goes on the current model (`.model` or the options' `currentModel`).
    * `AssemblerOptions.defaultStartAddress`, when set, overrides it.
    */
@@ -1087,7 +1092,15 @@ export abstract class CommonAssembler<
 
     const modelType = this.getModelIdByName(pragma.modelId);
     if (modelType === undefined) {
-      this.reportAssemblyError("Z0303", pragma, null, pragma.modelId);
+      this.reportAssemblyError(
+        "Z0303",
+        pragma,
+        null,
+        pragma.modelId,
+        this.getModelNames()
+          .map((name) => `'${name.toUpperCase()}'`)
+          .join(", ")
+      );
       return;
     }
     this._output.modelType = modelType;
