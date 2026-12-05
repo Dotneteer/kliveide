@@ -23,6 +23,54 @@
       "c64"
     ]
   },
+  "c64-kernal-901227-01": {
+    "file": "c64-kernal-901227-01.rom",
+    "part": "901227-01",
+    "role": "kernal",
+    "title": "C64 KERNAL, revision 1 (the first NTSC C64s)",
+    "size": 8192,
+    "crc32": "dce782fa",
+    "sha1": "87cc04d61fc748b82df09856847bb5c2754a2033",
+    "machines": [
+      "c64"
+    ]
+  },
+  "c64-kernal-901227-02": {
+    "file": "c64-kernal-901227-02.rom",
+    "part": "901227-02",
+    "role": "kernal",
+    "title": "C64 KERNAL, revision 2 (1982-83 PAL and NTSC)",
+    "size": 8192,
+    "crc32": "a5c687b3",
+    "sha1": "0e2e4ee3f2d41f00bed72f9ab588b83e306fdb13",
+    "machines": [
+      "c64"
+    ]
+  },
+  "sx64-kernal-251104-04": {
+    "file": "sx64-kernal-251104-04.rom",
+    "part": "251104-04",
+    "role": "kernal",
+    "title": "SX-64 KERNAL",
+    "size": 8192,
+    "crc32": "2c5965d4",
+    "sha1": "aa136e91ecf3c5ac64f696b3dbcbfc5ba0871c98",
+    "machines": [
+      "c64"
+    ]
+  },
+  "c64gs-kernal-390852-01": {
+    "file": "c64gs-kernal-390852-01.rom",
+    "part": "390852-01",
+    "role": "kernal",
+    "title": "C64 Games System KERNAL (the 8 KB KERNAL half)",
+    "size": 8192,
+    "crc32": "505365d4",
+    "sha1": "3ad6cc1837c679a11f551ad1cf1a32dd84ace719",
+    "machines": [
+      "c64"
+    ]
+  },
   "c64-chargen-901225-01": {
     "file": "c64-chargen-901225-01.rom",
     "part": "901225-01",
