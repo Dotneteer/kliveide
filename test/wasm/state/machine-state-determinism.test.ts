@@ -370,6 +370,19 @@ describe("machine state: the Commodore 64", () => {
     expect(machineA.runtime!.exports.c64GetDriveVia2PortB() & 0x04, "drive 8's motor").not.toBe(0);
     proveDeterminism(a, b, 60);
   });
+
+  // --- A second model (C64.md §11, 8d): the C64C NTSC's 8562, 6526A, 8580 and NTSC frame
+  it("Commodore 64C (NTSC) with drive 8 reading a disk's directory", async () => {
+    const machineA = await createC64Machine({}, "c64c-ntsc");
+    const machineB = await createC64Machine({}, "c64c-ntsc");
+    machineA.setMachineProperty(MEDIA_DISK_A, testDisk());
+    const a = c64Driver(bootMachineToBasic(machineA));
+    const b = c64Driver(machineB);
+    a.typeAndWait('LOAD"$",8\r');
+    a.runFrames(20).step(333);
+    expect(machineA.runtime!.exports.c64GetDriveVia2PortB() & 0x04, "drive 8's motor").not.toBe(0);
+    proveDeterminism(a, b, 60);
+  });
 });
 
 describe("machine state: refusals", () => {

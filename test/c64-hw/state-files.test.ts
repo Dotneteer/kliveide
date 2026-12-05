@@ -34,8 +34,8 @@ const SID_SWEEP = [
   0x4c, 0x14, 0xc0 // JMP loop
 ];
 
-async function playing(): Promise<C64WasmV2Machine> {
-  const m = bootMachineToBasic(await createC64Machine());
+async function playing(modelId?: string): Promise<C64WasmV2Machine> {
+  const m = bootMachineToBasic(await createC64Machine({}, modelId));
   SID_SWEEP.forEach((byte, i) => m.doWriteMemory(0xc000 + i, byte));
   m.pc = 0xc000;
   return m;
@@ -82,9 +82,10 @@ describe("C64 state files", () => {
     expectSameBytes(a.saveMachineState().image, b.saveMachineState().image, "the images");
   });
 
-  it("load into another machine, which runs on as the first one does", async () => {
-    const a = await playing();
-    const b = bootMachineToBasic(await createC64Machine());
+  // --- A second model (8d): the C64C NTSC differs from the PAL C64 in every chip and in the timing
+  it.each(["c64-pal", "c64c-ntsc"])("load into another machine, which runs on as the first one does (%s)", async (modelId) => {
+    const a = await playing(modelId);
+    const b = bootMachineToBasic(await createC64Machine({}, modelId));
     runFrames(a, 7);
     const saved = a.saveMachineState();
     runFrames(a, 10);
