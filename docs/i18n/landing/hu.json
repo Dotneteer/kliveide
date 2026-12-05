@@ -106,8 +106,6 @@
   "book.author": "Novák István",
   "book.text": "Ingyenes, {pages} oldalas könyv a Next hardveréről, {demos} demóval.",
   "book.about": "A könyvről",
-  "book.pdf": "Könyv (PDF)",
-  "book.examples": "Példák (ZIP)",
   "bookPage.meta.description": "{author} ingyenes, {pages} oldalas könyve a ZX Spectrum Next hardveréről, ahogy egy programozó látja, demókat tartalmazó Klive IDE-projekttel.",
   "bookPage.by": "Írta: {author}, a Klive IDE szerzője",
   "bookPage.lead": "Hogyan működik belülről a ZX Spectrum Next, és hogyan lehet programozni: a Z80N, a memória és a NextRegek, a megjelenítési rétegek, a hangchipek és a keverő, valamint a portok, amelyeken át a világgal kapcsolatot tart. A Klive Next-emulátorának fejlesztése közben készült, a dokumentáció, a valódi gép és az FPGA forráskódja alapján.",

@@ -1,0 +1,41 @@
+/**
+ * What the site counts with GoatCounter (dev/plans/GOATCOUNTER_STATS_PLAN.md, docs/design.md
+ * "Statistics"): the names of the click events, shared by the pages that send them and the stats
+ * page that reads them, and the site code that switches counting on.
+ *
+ * Counting is on only in a production build: `NEXT_PUBLIC_GOATCOUNTER_CODE` is set by
+ * deploy-doc.yml, and a preview (`NEXT_PUBLIC_BASE_PATH` set) never counts. The event attributes
+ * are rendered in every build; without the script they do nothing.
+ */
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
+/** The GoatCounter site code (`<code>.goatcounter.com`); empty where the site does not count */
+export const GOATCOUNTER_CODE = basePath === "" ? safeCode(process.env.NEXT_PUBLIC_GOATCOUNTER_CODE) : "";
+
+function safeCode(code: string | undefined): string {
+  return code && /^[a-z0-9-]+$/.test(code) ? code : "";
+}
+
+/** The click events. Their names are the paths GoatCounter records, the same in every language. */
+export const EVENTS = {
+  githubLanding: "github-landing",
+  githubBook: "github-book",
+  aboutBook: "about-book",
+  aboutBookCover: "about-book-cover",
+  aboutBookTitle: "about-book-title",
+  bookPdf: "book-pdf",
+  bookExamples: "book-examples"
+} as const;
+
+/** An Amazon store's event: `amazon-` and the store's region code, e.g. "amazon-gb" */
+export function amazonEvent(region: string): string {
+  return `amazon-${region.toLowerCase()}`;
+}
+
+/**
+ * The attributes that make GoatCounter count a click on an element. The title is fixed, so the
+ * dashboard does not show the element's (translated) text instead.
+ */
+export function countClick(event: string, title: string) {
+  return { "data-goatcounter-click": event, "data-goatcounter-title": title };
+}

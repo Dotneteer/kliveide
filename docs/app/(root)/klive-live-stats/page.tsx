@@ -1,0 +1,88 @@
+/**
+ * /klive-live-stats/: the author's statistics page (dev/plans/GOATCOUNTER_STATS_PLAN.md §4). It is
+ * linked from nowhere, kept out of search engines and Pagefind, and it does not count itself.
+ *
+ * This server part only gathers what the counters are called on the site (the languages, the
+ * Amazon stores) and hands them to the client dashboard, which reads the counts from GoatCounter.
+ * The page is English only: it is the author's page, so its texts are not in the landing catalog.
+ */
+import { DEFAULT_LOCALE, LOCALE_NAMES, LOCALES } from "../../../i18n/locales.mjs";
+import { AMAZON_STORES } from "../../../landing/book";
+import { EVENTS, amazonEvent } from "../../../landing/analytics";
+import StatsDashboard, { type StatGroup } from "../../../landing/StatsDashboard";
+import "../../../landing/stats.css";
+
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
+export const metadata = {
+  title: "Klive live stats",
+  robots: { index: false, follow: false },
+  icons: { icon: `${basePath}/images/klive-logo.svg` }
+};
+
+/** A language's landing or book path, as GoatCounter records it */
+function langPath(lang: string, page: string): string {
+  return lang === DEFAULT_LOCALE ? `/${page}` : `/${lang}/${page}`;
+}
+
+function languageName(lang: string): string {
+  return (LOCALE_NAMES as Record<string, string>)[lang] ?? lang;
+}
+
+export default function KliveLiveStats() {
+  const regions = new Intl.DisplayNames(["en"], { type: "region" });
+  const groups: StatGroup[] = [
+    {
+      title: "Landing page hits",
+      chartTitle: "By language",
+      items: LOCALES.map((lang: string) => ({ label: languageName(lang), path: langPath(lang, "") }))
+    },
+    {
+      title: "Book page views",
+      chartTitle: "By language",
+      items: LOCALES.map((lang: string) => ({ label: languageName(lang), path: langPath(lang, "unraveling-book/") }))
+    },
+    {
+      title: "GitHub link",
+      chartTitle: "From which page",
+      items: [
+        { label: "Landing page", path: EVENTS.githubLanding },
+        { label: "Book page", path: EVENTS.githubBook }
+      ]
+    },
+    {
+      title: "About the book",
+      chartTitle: "Which link on the book card",
+      items: [
+        { label: "About the book", path: EVENTS.aboutBook },
+        { label: "Cover", path: EVENTS.aboutBookCover },
+        { label: "Title", path: EVENTS.aboutBookTitle }
+      ]
+    },
+    {
+      title: "Book downloads",
+      items: [{ label: "Book (PDF)", path: EVENTS.bookPdf }]
+    },
+    {
+      title: "Examples downloads",
+      items: [{ label: "Examples (ZIP)", path: EVENTS.bookExamples }]
+    },
+    {
+      title: "Amazon clicks",
+      chartTitle: "By store",
+      sorted: true,
+      items: AMAZON_STORES.map((store) => ({
+        label: `${regions.of(store.region) ?? store.region} (${store.host})`,
+        path: amazonEvent(store.region)
+      }))
+    }
+  ];
+
+  return (
+    <div className="lp st">
+      <main id="main" className="lp-main">
+        <StatsDashboard groups={groups} />
+      </main>
+    </div>
+  );
+}

@@ -32,6 +32,40 @@ export function bookHref(lang: string): string {
 export const BOOK_PDF = `${basePath}/books/unraveling-the-zx-spectrum-next.pdf`;
 export const BOOK_EXAMPLES = `${basePath}/books/unraveling-the-zx-spectrum-next-examples.zip`;
 
+/** The printed book's Amazon code (ASIN), the same in every store */
+export const BOOK_ASIN = "B0HSP7CN1X";
+
+/**
+ * The Amazon stores that sell the printed book, each checked by hand (2026-12-05): IN, AE, SA, EG,
+ * TR, AU and SG do not list it. `region` names the store in the reader's language
+ * (Intl.DisplayNames), so the list needs no translations. The `primary` stores get buttons of their
+ * own, the rest share a "More stores" menu (sorted by country name in the page's language).
+ */
+export type AmazonStore = { region: string; host: string; primary?: boolean };
+
+export const AMAZON_STORES: AmazonStore[] = [
+  { region: "GB", host: "amazon.co.uk", primary: true },
+  { region: "DE", host: "amazon.de", primary: true },
+  { region: "ES", host: "amazon.es", primary: true },
+  { region: "US", host: "amazon.com", primary: true },
+  { region: "BR", host: "amazon.com.br" },
+  { region: "FR", host: "amazon.fr" },
+  { region: "IT", host: "amazon.it" },
+  { region: "NL", host: "amazon.nl" },
+  { region: "BE", host: "amazon.com.be" },
+  { region: "IE", host: "amazon.ie" },
+  { region: "PL", host: "amazon.pl" },
+  { region: "SE", host: "amazon.se" },
+  { region: "CA", host: "amazon.ca" },
+  { region: "MX", host: "amazon.com.mx" },
+  { region: "JP", host: "amazon.co.jp" }
+];
+
+/** The book's product page in a store */
+export function amazonHref(store: AmazonStore): string {
+  return `https://www.${store.host}/dp/${BOOK_ASIN}`;
+}
+
 /** The cover at a width the sync script made (240, 720 or 1500) */
 export function bookCover(width: 240 | 720 | 1500): string {
   return `${basePath}/images/books/unraveling-next/cover-${width}.webp`;

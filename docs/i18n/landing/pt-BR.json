@@ -106,8 +106,6 @@
   "book.author": "István Novák",
   "book.text": "{pages} páginas grátis sobre o hardware do Next e {demos} demos.",
   "book.about": "Sobre o livro",
-  "book.pdf": "Livro (PDF)",
-  "book.examples": "Exemplos (ZIP)",
   "bookPage.meta.description": "Um livro gratuito de {pages} páginas de {author} sobre o hardware do ZX Spectrum Next do ponto de vista de um programador, com um projeto de demos para o Klive IDE.",
   "bookPage.by": "por {author}, autor do Klive IDE",
   "bookPage.lead": "Como o ZX Spectrum Next funciona por dentro e como programá-lo: o Z80N, a memória e os NextRegs, as camadas de imagem, os chips de som e o mixer, e as portas que o ligam ao mundo. Escrito durante a construção do emulador do Next no Klive, a partir da documentação, da máquina real e do código-fonte da FPGA.",

@@ -24,6 +24,10 @@ on:
         type: string
         required: false
         default: ""
+    secrets:
+      # The read-only GoatCounter token of the stats page (/klive-live-stats/); release.yml passes it
+      GOATCOUNTER_STATS_TOKEN:
+        required: false
 
 permissions:
   contents: write
@@ -63,6 +67,11 @@ jobs:
       - name: Build the docs site
         env:
           KLIVE_SITE_RELEASE_TAG: ${{ inputs.release-tag }}
+          # GoatCounter (dev/plans/GOATCOUNTER_STATS_PLAN.md): the site code switches counting on, and
+          # the read-only token feeds the stats page. Only this production build has them; previews
+          # and local builds never count.
+          NEXT_PUBLIC_GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
+          NEXT_PUBLIC_GOATCOUNTER_STATS_TOKEN: ${{ secrets.GOATCOUNTER_STATS_TOKEN }}
         run: npm run doc:build
 
       - name: Verify the build against the golden snapshots

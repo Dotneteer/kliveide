@@ -1,0 +1,196 @@
+/* ------------------------------------------------------------------ the stats page (/klive-live-stats/)
+   --- StatsDashboard.tsx. The landing page's sheet and tokens; only the parts below are its own.
+   --- One series per chart, so one hue: the accent. Values and labels wear the text colours. */
+
+.st .lp-main {
+  padding-top: 2rem;
+  padding-bottom: 3rem;
+}
+
+.st-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-bottom: 1.5rem;
+}
+
+.st-head h1 {
+  margin: 0 0 0.25rem;
+  font-size: 2rem;
+  line-height: 1.15;
+}
+
+.st-note {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--site-muted);
+}
+
+.st-refresh {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.st-refresh .lp-button {
+  padding: 0.45rem 0.85rem;
+  font-size: 0.9375rem;
+}
+
+.st-refresh .lp-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* --- The period switch: one segmented control, the chosen period filled */
+.st-periods {
+  display: inline-flex;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--site-line-strong);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.st-periods button {
+  padding: 0.45rem 1rem;
+  border: 0;
+  border-right: 1px solid var(--site-line-strong);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.st-periods button:last-child {
+  border-right: 0;
+}
+
+.st-periods button:hover {
+  background: var(--site-hover);
+}
+
+.st-periods button[aria-pressed="true"] {
+  background: var(--site-accent);
+  color: var(--site-on-accent);
+}
+
+/* --- The summary: a tile per counter, the chosen period large, the other three small under it */
+.st-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+}
+
+.st-tile {
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--site-line);
+  border-radius: 8px;
+}
+
+.st-tile-title {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--site-muted);
+}
+
+.st-tile > b {
+  display: block;
+  margin: 0.125rem 0 0.5rem;
+  font-size: 2rem;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-tile dl {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--site-muted);
+}
+
+.st-tile dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.st-tile dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- The charts: horizontal bars, the value printed at the end of each row */
+.st-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+  gap: 1.5rem 2.5rem;
+}
+
+.st-chart h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.125rem;
+}
+
+.st-chart h2 span {
+  font-weight: 400;
+  color: var(--site-muted);
+}
+
+.st-chart table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.st-chart th {
+  width: 1%;
+  padding: 0.3rem 0.75rem 0.3rem 0;
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.st-chart td {
+  padding: 0.3rem 0;
+}
+
+.st-bar-track {
+  display: block;
+  height: 0.75rem;
+}
+
+/* --- Square at the baseline, rounded at the value's end */
+.st-bar {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--site-accent);
+}
+
+.st-num {
+  width: 1%;
+  padding-left: 0.75rem !important;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-chart tr:hover th,
+.st-chart tr:hover .st-num {
+  color: var(--site-accent);
+}
+
+/* --- Phones: the store names are long; they wrap rather than squeeze the bars away */
+@media (max-width: 560px) {
+  .st-chart th {
+    width: 45%;
+    white-space: normal;
+  }
+}

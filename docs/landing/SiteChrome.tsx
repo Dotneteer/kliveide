@@ -10,6 +10,7 @@ import ThemeToggle from "./ThemeToggle";
 import { docsHref, landingHref, landingTranslator } from "./i18n";
 import { GITHUB_ICON, GITHUB_URL as GITHUB } from "../page-components/SiteIcons";
 import SiteMenu, { SITE_NAV } from "../page-components/SiteMenu";
+import { countClick } from "./analytics";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
@@ -28,11 +29,13 @@ const LOGO = (
 /**
  * The skip link, the four-colour rule and the sticky header row. `pageHref` gives this page's address
  * in another language, so the language menu stays on the same page (the landing page's by default).
+ * `githubEvent` is the GoatCounter event of the GitHub links (the icon and the menu's item).
  */
 export function SiteHeader({
   lang,
-  pageHref = landingHref
-}: Readonly<{ lang: string; pageHref?: (lang: string) => string }>) {
+  pageHref = landingHref,
+  githubEvent
+}: Readonly<{ lang: string; pageHref?: (lang: string) => string; githubEvent: string }>) {
   const t = landingTranslator(lang);
   const languages: [string, string, string][] = LOCALES.map((id: string) => [
     id,
@@ -62,8 +65,14 @@ export function SiteHeader({
             <LanguageSelect current={lang} label={t("nav.language")} languages={languages} />
             <ThemeToggle label={t("nav.theme")} />
             {/* --- Below 900px the links and GitHub move into this menu (landing.css) */}
-            <SiteMenu lang={lang} />
-            <a className="site-icon-button lp-github" href={GITHUB} aria-label={t("nav.github")} title={t("nav.github")}>
+            <SiteMenu lang={lang} githubEvent={githubEvent} />
+            <a
+              className="site-icon-button lp-github"
+              href={GITHUB}
+              aria-label={t("nav.github")}
+              title={t("nav.github")}
+              {...countClick(githubEvent, "GitHub (header)")}
+            >
               {GITHUB_ICON}
             </a>
           </div>
@@ -78,7 +87,11 @@ export function SiteFooter({ lang }: Readonly<{ lang: string }>) {
   return (
     <footer className="lp-footer">
       <div className="lp-footer-in">
-        <span>{t("footer.license")}</span>
+        {/* --- The licence, and under it what the pages count (docs/design.md, "Statistics") */}
+        <div className="lp-footer-about">
+          <span>{t("footer.license")}</span>
+          <span className="lp-footer-counts">{t("footer.counts")}</span>
+        </div>
         <nav aria-label={t("footer.docs")}>
           <Link href={docsHref(lang, "get-started")}>{t("footer.docs")}</Link>
           <Link href={docsHref(lang, "reference", "whats-new/")}>{t("footer.changelog")}</Link>

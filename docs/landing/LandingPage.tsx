@@ -19,6 +19,8 @@ import { docsHref, landingHref, landingTranslator } from "./i18n";
 import { readSiteInfo, versionAtMost } from "./site-info";
 import BookCard from "./BookCard";
 import { SiteFooter, SiteHeader } from "./SiteChrome";
+import { EVENTS } from "./analytics";
+import GoatCounter from "./GoatCounter";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
@@ -77,7 +79,7 @@ export default function LandingPage({ lang }: Readonly<{ lang: string }>) {
 
   return (
     <div className="lp">
-      <SiteHeader lang={lang} />
+      <SiteHeader lang={lang} githubEvent={EVENTS.githubLanding} />
 
       <main id="main" className="lp-main">
         <section className="lp-top">
@@ -248,6 +250,7 @@ export default function LandingPage({ lang }: Readonly<{ lang: string }>) {
       </main>
 
       <SiteFooter lang={lang} />
+      <GoatCounter />
 
       <ImageViewer label={t("viewer.label")} closeLabel={t("viewer.close")} countLabel={t("viewer.count")} />
     </div>

@@ -62,7 +62,8 @@ dark one the way the app derives it; never tune one by hand. The roles:
 ## The book
 - The author's book, *Unraveling the ZX Spectrum Next*, is promoted like the download: a card in the
   first screen under the Download button (`landing/BookCard.tsx`), the page's one panel tinted with
-  `--site-accent-soft` and edged with the accent, its PDF button filled like Download. The cover links
+  `--site-accent-soft` and edged with the accent. The card has no buttons: it only leads to the
+  book's page, which has the free downloads and the Amazon stores (the author's decision). The cover links
   to the book's page. Its heading is the book's English title alone, so it is one line in every
   language at the same widths; "free" is in the translated sentence under it (a translated "Free
   book:" before the title wrapped in four of the five languages). The heading and an "About the
@@ -76,6 +77,48 @@ dark one the way the app derives it; never tune one by hand. The roles:
   is translated like the landing page and uses its header, footer, column, buttons and bands; the
   language menu stays on the book's page. The book's own words stay English. Cover first, downloads with their sizes,
   the book in numbers, its parts, the examples, and the download again at the end.
+- The printed book is sold on Amazon. The book's page shows both ways to get it in the first screen,
+  without scrolling: the free downloads, then "Buy the printed book" with the UK, German, Spanish and
+  US stores as buttons and the other stores in a "More stores" menu (a native `<details>`, like the
+  header's menu). The menu must open without scrolling: its list opens upwards in two columns (the
+  button sits near the bottom of the first screen), and `landing/StoreMenus.tsx` turns it downwards or
+  leftwards where it fits better, scrolls the page only when it fits on neither side, and closes it on
+  a click outside or Esc. On phones the list shows the country names only, in two columns. The stores are one list, `AMAZON_STORES` in `landing/book.ts`, checked by hand: a
+  store goes in only once it lists the book. A button shows the store's address, which needs no
+  translation; the menu names the countries with `Intl.DisplayNames`, sorted in the page's language.
+  Every store opens in a new tab. The store buttons are lighter than the downloads (the book is free,
+  the print is the extra). To keep the stores in the first screen, the cover is sized by the window's
+  height too, windows under 760px tall get a smaller title and lead, and on phones the cover shrinks
+  and the lead moves under the stores; a phone still scrolls a little to the stores.
+
+## Statistics
+- The landing pages and the book pages count visits and a few clicks with GoatCounter (cookie-free,
+  hosted, account `dotneteer`); the plan is `dev/plans/GOATCOUNTER_STATS_PLAN.md`. The counts live in
+  GoatCounter, never in the site, so a deploy cannot lose them.
+- What is counted: those pages' views; the GitHub link (icon and menu item, per page); the book card's
+  three links ("About the book", cover, title); every "Download the book" and "Download the examples"
+  button; every Amazon store. The event names are in `landing/analytics.ts`, shared by the pages and
+  the stats page, and are the same in every language. A visitor counts once per page or link in 8
+  hours: GoatCounter's own rule, fixed on goatcounter.com.
+- Only the production build counts: `deploy-doc.yml` passes `NEXT_PUBLIC_GOATCOUNTER_CODE` (the
+  repository variable `GOATCOUNTER_CODE`), previews and local builds have none, and the script skips
+  localhost anyway. The docs pages carry no script.
+- Clicks are counted by one listener on the document (`landing/GoatCounterRoute.tsx`), which finds the
+  `data-goatcounter-click` element when the click happens. GoatCounter's own binding (`no_events`,
+  off) adds a listener to each element once, at load, and an element rendered again later stops
+  counting without a sign: a test run lost a click that way.
+- The landing and book pages share a layout, so a link between them does not reload the page and
+  GoatCounter's script would miss the new page. `GoatCounterRoute` counts it.
+- **A GoatCounter problem never shows on the screen** (the author's rule): a blocked script changes
+  nothing, and our own code reports failures with `console.log` only.
+- The footer says "Anonymous visit counts by GoatCounter, without cookies." on the pages that count.
+- The author's stats page, `/klive-live-stats/`, is linked from nowhere, `noindex`, not in search and
+  not counted. It reads the GoatCounter API in the browser with a token that can only read statistics
+  (the repository secret `GOATCOUNTER_STATS_TOKEN`, which release.yml passes on to deploy-doc.yml).
+  The token is therefore visible in the page's code; the author accepts that, and revoking it in
+  GoatCounter and redeploying with a new one cuts it off. A count it cannot read shows "–".
+- The page's charts are one series each, so one hue, the accent, with the value at each bar's end and
+  the labels in the text colours. English only: it is the author's page.
 
 ## At a glance
 - Two groups of facts under the sheet's 2px rule, no panel: "Get it" (version, platforms, licence)
