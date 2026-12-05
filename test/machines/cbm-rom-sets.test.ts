@@ -44,4 +44,19 @@ describe("Commodore ROM images", () => {
     const reset = kernal[0x1ffc] | (kernal[0x1ffd] << 8);
     expect(reset).toBeGreaterThanOrEqual(0xe000);
   });
+
+  // --- The KERNALs of the C64 models (C64.md §11, D-8.1): the ID byte at $FF80 that tells the revisions apart
+  // --- (VICE's `c64rom.h`; the SX-64's additive checksum equals revision 2's, its ID byte does not)
+  it.each([
+    ["c64-kernal-901227-01", 0xaa],
+    ["c64-kernal-901227-02", 0x00],
+    ["c64-kernal-901227-03", 0x03],
+    ["sx64-kernal-251104-04", 0x43],
+    ["c64gs-kernal-390852-01", 0x03]
+  ] as const)("%s carries its ID byte at $FF80", (id, expected) => {
+    const kernal = new Uint8Array(readFileSync(cbmRomFile(id)));
+    expect(kernal[0x1f80]).toBe(expected);
+    const reset = kernal[0x1ffc] | (kernal[0x1ffd] << 8);
+    expect(reset).toBeGreaterThanOrEqual(0xe000);
+  });
 });

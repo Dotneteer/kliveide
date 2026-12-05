@@ -484,6 +484,14 @@
   "@settings.machine.z88Lcd.description": {
     "context": "Help text under the setting 'LCD resolution' (Settings dialog, Machine page). Wraps over several lines."
   },
+  "settings.machine.c64PalBlend.title": "PAL colour blending",
+  "@settings.machine.c64PalBlend.title": {
+    "context": "Settings dialog, Machine page, 'Commodore 64' group: label of an on/off switch. It turns on an emulation of a PAL television's delay line, which mixes each line's colours with the line above. Its help text: 'Mixes each line's colours with the line above, as a PAL TV does. Changing it restarts the machine'"
+  },
+  "settings.machine.c64PalBlend.description": "Mixes each line's colours with the line above, as a PAL TV does. Changing it restarts the machine",
+  "@settings.machine.c64PalBlend.description": {
+    "context": "Help text under the setting 'PAL colour blending' (Settings dialog, Machine page). Wraps over several lines."
+  },
   "settings.input.keyMapping.title": "Key mapping file",
   "@settings.input.keyMapping.title": {
     "context": "Settings dialog, Input page, 'Keyboard' group: label of a file setting (shows the chosen file's name, with buttons beside it). Its help text: 'Maps host keys to the machine's keys'"
@@ -604,6 +612,71 @@
   "settings.integrations.sjasmplus.description": "The executable, its options and the build integration",
   "@settings.integrations.sjasmplus.description": {
     "context": "Help text under the setting 'SjasmPlus' (Settings dialog, Integrations page). Wraps over several lines."
+  },
+  "settings.integrations.cc65.title": "cc65 (ca65 and ld65)",
+  "@settings.integrations.cc65.title": {
+    "context": "Settings dialog, Integrations page, 'Assemblers' group, the cc65 row (cc65 is a C compiler and assembler suite for 6502 machines; ca65 is its assembler, ld65 its linker: product names, never translated): label of the row. Its value is ca65's version, with Browse... and Reset buttons."
+  },
+  "settings.integrations.cc65.notFound": "Not found",
+  "@settings.integrations.cc65.notFound": {
+    "context": "Settings dialog, Integrations page, 'Assemblers' group, the cc65 row (cc65 is a C compiler and assembler suite for 6502 machines; ca65 is its assembler, ld65 its linker: product names, never translated): the row's value when Klive finds no cc65 on this computer."
+  },
+  "settings.integrations.cc65.missing": "Not in that folder",
+  "@settings.integrations.cc65.missing": {
+    "context": "Settings dialog, Integrations page, 'Assemblers' group, the cc65 row (cc65 is a C compiler and assembler suite for 6502 machines; ca65 is its assembler, ld65 its linker: product names, never translated): the row's value when the folder the user chose no longer holds ca65 and ld65."
+  },
+  "settings.integrations.cc65.foundDescription": "Builds ca65 projects from {folder}. Browse picks another folder; Reset lets Klive find cc65 again.",
+  "@settings.integrations.cc65.foundDescription": {
+    "context": "Settings dialog, Integrations page, 'Assemblers' group, the cc65 row (cc65 is a C compiler and assembler suite for 6502 machines; ca65 is its assembler, ld65 its linker: product names, never translated): help text under the row when cc65 is found. {folder} is a folder path. Wraps over several lines.",
+    "placeholders": {
+      "folder": "A folder path on the user's computer, shown verbatim"
+    }
+  },
+  "settings.integrations.cc65.notFoundDescription": "Klive looks on the PATH and in the usual folders (Homebrew, /usr/local/bin, C:\\cc65\\bin). Install cc65, or Browse to the folder that holds ca65 and ld65.",
+  "@settings.integrations.cc65.notFoundDescription": {
+    "context": "Settings dialog, Integrations page, 'Assemblers' group, the cc65 row (cc65 is a C compiler and assembler suite for 6502 machines; ca65 is its assembler, ld65 its linker: product names, never translated): help text under the row when no cc65 is found. Keep the folder names exactly. Wraps over several lines."
+  },
+  "settings.integrations.cc65.missingDescription": "{folder} holds no ca65 and ld65. Browse to another folder, or Reset to let Klive find cc65.",
+  "@settings.integrations.cc65.missingDescription": {
+    "context": "Settings dialog, Integrations page, 'Assemblers' group, the cc65 row (cc65 is a C compiler and assembler suite for 6502 machines; ca65 is its assembler, ld65 its linker: product names, never translated): help text under the row when the chosen folder lost cc65. {folder} is a folder path.",
+    "placeholders": {
+      "folder": "A folder path on the user's computer, shown verbatim"
+    }
+  },
+  "settings.integrations.cc65.select": "Select the folder of ca65 and ld65",
+  "@settings.integrations.cc65.select": {
+    "context": "Title of the folder dialog the cc65 row's Browse... button opens (Settings dialog, Integrations page). ca65 and ld65 are program names."
+  },
+  "settings.integrations.cc65.notCc65": "{folder} does not hold ca65 and ld65.",
+  "@settings.integrations.cc65.notCc65": {
+    "context": "Error shown when the folder chosen for cc65 (Settings dialog, Integrations page) lacks its assembler and linker. {folder} is a folder path; ca65 and ld65 are program names.",
+    "placeholders": {
+      "folder": "A folder path on the user's computer, shown verbatim"
+    }
+  },
+  "settings.integrations.ca65LinkerConfig.title": "ca65 linker configuration",
+  "@settings.integrations.ca65LinkerConfig.title": {
+    "context": "Settings dialog, Integrations page, 'Assemblers' group: label of a row that names the ld65 linker configuration file (.cfg) of the open C64 project. Its value is a file name, with Browse... and Forget buttons."
+  },
+  "settings.integrations.ca65LinkerConfig.description": "The ld65 configuration this project links with. Without one, ld65 builds a C64 program with the target's c64-asm.cfg.",
+  "@settings.integrations.ca65LinkerConfig.description": {
+    "context": "Help text under the setting 'ca65 linker configuration' (Settings dialog, Integrations page). ld65 and c64-asm.cfg are names, never translated. Wraps over several lines."
+  },
+  "settings.integrations.ca65LinkerConfig.default": "c64-asm.cfg (the C64 target's)",
+  "@settings.integrations.ca65LinkerConfig.default": {
+    "context": "The 'ca65 linker configuration' row's value when the project names none (Settings dialog, Integrations page). c64-asm.cfg is a file name, never translated."
+  },
+  "settings.integrations.ca65LinkerConfig.select": "Select the ld65 linker configuration",
+  "@settings.integrations.ca65LinkerConfig.select": {
+    "context": "Title of the file dialog the 'ca65 linker configuration' row's Browse... button opens. ld65 is a program name."
+  },
+  "settings.integrations.ca65LinkerConfig.filter": "ld65 configurations",
+  "@settings.integrations.ca65LinkerConfig.filter": {
+    "context": "File-type filter name in the dialog that selects an ld65 linker configuration (.cfg files). ld65 is a program name."
+  },
+  "settings.integrations.ca65LinkerConfig.noProject": "Open a Klive project to choose its linker configuration.",
+  "@settings.integrations.ca65LinkerConfig.noProject": {
+    "context": "Error shown when the 'ca65 linker configuration' row's buttons are used without an open Klive project."
   },
   "settings.integrations.asm6502Undocumented.title": "Undocumented 6502 instructions",
   "@settings.integrations.asm6502Undocumented.title": {
@@ -784,6 +857,11 @@
   "settings.group.cambridgeZ88": "Cambridge Z88",
   "@settings.group.cambridgeZ88": {
     "context": "Group heading in the Settings dialog (Machine page). The style shows it in capitals; write it in your language's normal case.",
+    "maxChars": 28
+  },
+  "settings.group.commodore64": "Commodore 64",
+  "@settings.group.commodore64": {
+    "context": "Group heading in the Settings dialog (Machine page): the name of the machine, normally not translated. The style shows it in capitals.",
     "maxChars": 28
   },
   "settings.group.keyboard": "Keyboard",

@@ -9,6 +9,7 @@ import {
 import { refreshSourceCodeBreakpoints } from "@common/utils/breakpoints";
 import { outputNavigateAction, writeErrorMessageWithLinks } from "@common/utils/output-utils";
 import { SpectrumModelType } from "@main/z80-compiler/SpectrumModelTypes";
+import { CbmModelType } from "@main/m6502-compiler/CbmModelTypes";
 import { Z88DK_SETUP_ERROR_CODE } from "@main/z88dk-integration/z88dk-config";
 import { t } from "@common/i18n/i18n";
 import type { BuildDiagnostic } from "@common/automation/protocol";
@@ -58,6 +59,9 @@ export function modelTypeToMachineType(model: SpectrumModelType): string | null 
       return "ep";
     case SpectrumModelType.SamCoupe:
       return "sam";
+    // --- The Klive 6502 assembler's models (`CbmModelTypes.ts`: IDs from 101)
+    case CbmModelType.C64 as unknown as SpectrumModelType:
+      return "c64";
     default:
       return null;
   }

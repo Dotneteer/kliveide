@@ -49,6 +49,8 @@ import { MachineControllerState } from "@abstractions/MachineControllerState";
 import { MessengerBase } from "@messaging/MessengerBase";
 import {
   setMicrodriveMotorsAction,
+  setDriveStatusAction,
+  setTapeStatusAction,
   setDebuggingAction,
   setRzxStateAction,
   incBreakpointHitsVersionAction,
@@ -1726,6 +1728,27 @@ export class MachineController implements IMachineController {
     this.publishReverseState();
   }
 
+  /**
+   * A stop the timeline cannot return to ends it (`TimelineMachine.reverseUnreachableStop`, D-7.8): said
+   * once, in the output pane and on the status bar, as a desync is
+   */
+  private endTimelineAtUnreachableStop(): void {
+    const reason = (this.machine as Partial<TimelineMachine>).reverseUnreachableStop?.();
+    if (!reason) {
+      this._unreachableStopSaid = false;
+      return;
+    }
+    this.endTimeline();
+    this._reverseDesync = reason;
+    this.publishReverseState();
+    // --- Once for a series: stepping drive 8 stops inside a C64 instruction at most steps
+    if (!this._unreachableStopSaid) void this.sendOutput(reason, "red");
+    this._unreachableStopSaid = true;
+  }
+
+  /** The output pane has been told that stops end the timeline, and no stop it could return to came since */
+  private _unreachableStopSaid = false;
+
   /** What `publishReverseState` dispatched last, to skip repeats */
   private _reverseStateJson?: string;
   /** Why the last timeline ended early, until a new one starts */
@@ -2053,6 +2076,9 @@ export class MachineController implements IMachineController {
           termination =
             debugStepMode === DebugStepMode.StepInto ? FrameTerminationMode.DebugEvent : FrameTerminationMode.Normal;
         }
+        if (termination === FrameTerminationMode.DebugEvent && !replayedFrame && this._timeline) {
+          this.endTimelineAtUnreachableStop();
+        }
         const cpuTime = performance.now() - frameStartTime;
         // --- Logpoint lines of this frame: one IPC call, sent before anything else this frame
         // --- reports (`dev/plans/LOGPOINTS_PLAN.md` L4, L8). Not awaited, to keep the frame rate;
@@ -2177,6 +2203,8 @@ export class MachineController implements IMachineController {
         if (frameCompleted) {
           // --- A fast Microdrive runs unthrottled while a motor runs (MICRODRIVE_PLAN §3 M6)
           const fastMicrodrive = this.trackMicrodriveMotors();
+          this.trackDriveStatus();
+          this.trackTapeStatus();
           // --- Calculate the time to wait before the next machine frame starts
           if (this.machine.frames % this.machine.uiFrameFrequency === 0) {
             // --- Send recording data (and any other pre-delay work) before sleeping
@@ -2334,6 +2362,36 @@ export class MachineController implements IMachineController {
         ...diskChanges,
         clockMultiplier: this.machine.clockMultiplier
       });
+    }
+  }
+
+  /** A Commodore drive's activity last reported to the store */
+  private _driveStatus = 0;
+
+  /**
+   * Reports a Commodore drive's activity (motor, LED, head) to the store when it changes: the media strip shows it
+   * (`dev/plans/commodore/IDE_INTEGRATION.md` step 7k). Machines without such a drive report 0.
+   */
+  private trackDriveStatus(): void {
+    const status = (this.machine as { driveStatus?: number }).driveStatus ?? 0;
+    if (status !== this._driveStatus) {
+      this._driveStatus = status;
+      this.store?.dispatch(setDriveStatusAction(status), "emu");
+    }
+  }
+
+  /** A Commodore Datasette's state last reported to the store */
+  private _tapeStatus = 0;
+
+  /**
+   * Reports a Commodore Datasette's state (the key, the motor, the counter in whole seconds) to the store when it
+   * changes: the media strip shows it (`dev/plans/commodore/IDE_INTEGRATION.md` step 7m). Other machines report 0.
+   */
+  private trackTapeStatus(): void {
+    const status = (this.machine as { tapeStatus?: number }).tapeStatus ?? 0;
+    if (status !== this._tapeStatus) {
+      this._tapeStatus = status;
+      this.store?.dispatch(setTapeStatusAction(status), "emu");
     }
   }
 

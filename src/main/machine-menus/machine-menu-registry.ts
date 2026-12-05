@@ -24,7 +24,9 @@ import { ht1080zHardwareRenderer, ht1080zTapeMenuRenderer } from "./ht1080z-menu
 import { tvcDiskMenuRenderer, tvcTapeMenuRenderer } from "./tvc-menus";
 import { epDiskMenuRenderer, epHardwareRenderer } from "./ep-menus";
 import { epTapeMenuRenderer } from "./ep-tape-menus";
-import { c64HardwareRenderer, c64InputMenuRenderer } from "./c64-menus";
+import { c64InputMenuRenderer, c64SoundRenderer } from "./c64-menus";
+import { c64TapeMenuRenderer } from "./c64-tape-menus";
+import { c64CartridgeMenuRenderer } from "./c64-cart-menus";
 import { samDiskMenuRenderer, samHardwareRenderer, samTapeMenuRenderer } from "./sam-menus";
 import {
   hotkeyMenuRenderer,
@@ -75,10 +77,18 @@ export const machineMenuRegistry: Record<string, MachineMenuInfo> = {
     viewItems: spectrumIdeRenderer
   },
   [MI_C64]: {
-    // --- The control ports and the palette stage's PAL delay line (`c64-menus.ts`), drive 8's disk
-    // --- (`c64-disk-menus.ts`); tape and cartridges come with Phase 7
-    devices: { input: combine(c64InputMenuRenderer, mouseMenuRenderer), disks: c64DiskMenuRenderer },
-    hardwareItems: c64HardwareRenderer
+    // --- The control ports (`c64-menus.ts`), drive 8's disk
+    // --- (`c64-disk-menus.ts`), the Datasette (`c64-tape-menus.ts`, step 7m), the expansion port (`c64-cart-menus.ts`, step 7n)
+    devices: {
+      input: combine(c64InputMenuRenderer, mouseMenuRenderer),
+      tape: c64TapeMenuRenderer,
+      disks: c64DiskMenuRenderer,
+      cartridge: c64CartridgeMenuRenderer
+    },
+    // --- The SID's filter, in Machine › Sound (the PAL delay line is a Settings row: step 7q)
+    soundItems: c64SoundRenderer,
+    // --- The BASIC Listing view lists BASIC V2 programs (`c64BasicListing.ts`, step 7h)
+    viewItems: spectrumIdeRenderer
   },
   [MI_SAM_COUPE]: {
     // --- The tape, the internal drives and their disks, the mouse and the ROM version (`sam-menus.ts`)

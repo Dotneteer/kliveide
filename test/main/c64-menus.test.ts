@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MachineMenuItem } from "@common/machines/info-types";
 
 /*
@@ -30,7 +30,7 @@ vi.mock("@main/portable", () => ({ getKliveHomeBase: () => "/tmp" }));
 import { MC_C64_PORT1_DEVICE, MC_C64_SID_FILTER, MC_C64_SID_FILTER_BIAS, MC_C64_SWAP_PORTS, MI_C64 } from "@common/machines/constants";
 import { SETTING_EMU_JOYSTICK_BINDINGS } from "@common/settings/setting-const";
 import { machineMenuRegistry } from "@main/machine-menus/machine-menu-registry";
-import { c64HardwareRenderer, c64InputMenuRenderer } from "@main/machine-menus/c64-menus";
+import { c64InputMenuRenderer, c64SoundRenderer, setC64PalBlend } from "@main/machine-menus/c64-menus";
 
 
 const portsMenu = (config: Record<string, unknown> = {}): MachineMenuItem[] => {
@@ -102,16 +102,16 @@ describe("the C64's Machine › Input menu", () => {
 });
 
 /*
- * Machine › SID Filter (`dev/plans/commodore/SID_STAGE_B.md` B4): the 6581's non-linear filter or stage A's
+ * Machine › Sound › SID Filter (`dev/plans/commodore/SID_STAGE_B.md` B4; in Sound since IDE_INTEGRATION.md step 7q): the 6581's non-linear filter or stage A's
  * linear one, and the 6581 curve's bias; both live (custom machine commands) and saved in the configuration.
  */
-describe("the C64's Machine › SID Filter menu", () => {
+describe("the C64's Machine › Sound › SID Filter menu", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     state.emulatorState.config = {};
   });
   const sidMenu = (config: Record<string, unknown> = {}): MachineMenuItem[] => {
-    const root = c64HardwareRenderer({} as any, undefined, undefined, config).find((i) => i.id === "c64_sid_filter");
+    const root = c64SoundRenderer({} as any, undefined, undefined, config).find((i) => i.id === "c64_sid_filter");
     return root?.submenu as MachineMenuItem[];
   };
   const biasMenu = (config: Record<string, unknown> = {}) => sidMenu(config).find((i) => i.id === "c64_sid_filter_bias")?.submenu as MachineMenuItem[];
@@ -143,5 +143,58 @@ describe("the C64's Machine › SID Filter menu", () => {
     await biasMenu().find((i) => i.id === "c64_sid_filter_bias_0")?.click?.();
     expect(issueMachineCommand).toHaveBeenCalledWith("custom", "sidFilterBias:0");
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ payload: { value: {} } }));
+  });
+});
+
+/*
+ * PAL colour blending (`MC_C64_PAL_BLEND`) is a Settings row since IDE_INTEGRATION.md step 7q: its action restarts
+ * the machine with the new configuration, and does nothing when the value would not change.
+ */
+describe("the C64's PAL colour blending", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.emulatorState.config = {};
+  });
+  afterEach(() => {
+    state.emulatorState.machineId = "c64";
+    state.emulatorState.modelId = undefined;
+  });
+
+  it("restarts the machine with the delay line on, and off again", async () => {
+    const { setMachineType } = await import("@main/registeredMachines");
+    state.emulatorState.machineId = "c64";
+    state.emulatorState.modelId = "c64-pal";
+    await setC64PalBlend(true);
+    expect(setMachineType).toHaveBeenLastCalledWith("c64", "c64-pal", expect.objectContaining({ c64PalBlend: true }));
+    state.emulatorState.config = { c64PalBlend: true };
+    await setC64PalBlend(true);
+    expect(setMachineType).toHaveBeenCalledTimes(1);
+    await setC64PalBlend(false);
+    expect((setMachineType as any).mock.calls.at(-1)[2]).not.toHaveProperty("c64PalBlend");
+  });
+
+  it("leaves another machine alone", async () => {
+    const { setMachineType } = await import("@main/registeredMachines");
+    state.emulatorState.machineId = "sp48";
+    await setC64PalBlend(true);
+    expect(setMachineType).not.toHaveBeenCalled();
+  });
+});
+
+describe("the C64 models' device menus (8c)", () => {
+  const devices = (modelId: string) => {
+    const d = machineMenuRegistry[MI_C64].devices!;
+    const model = { modelId, displayName: modelId, config: {} };
+    return {
+      tape: d.tape!({} as any, undefined as any, model, {}).length > 0,
+      disks: d.disks!({} as any, undefined as any, model, {}).length > 0,
+      cartridge: d.cartridge!({} as any, undefined as any, model, {}).length > 0
+    };
+  };
+
+  it("shows a menu for each port the model has", () => {
+    expect(devices("c64-pal")).toEqual({ tape: true, disks: true, cartridge: true });
+    expect(devices("sx64")).toEqual({ tape: false, disks: true, cartridge: true });
+    expect(devices("c64gs")).toEqual({ tape: false, disks: false, cartridge: true });
   });
 });

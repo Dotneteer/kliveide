@@ -7,6 +7,7 @@ import { CommonTokenStream } from "@main/compiler-common/common-token-stream";
 import { FixupEntry } from "@main/compiler-common/fixups";
 import { InputStream } from "@main/compiler-common/input-stream";
 import { AssemblyLine, Expression, Operand } from "@main/compiler-common/tree-nodes";
+import { c64BasicStub } from "@common/commodore/codePlacement";
 import { cbmDefaultStartAddress, CbmModelType, CbmModelTypes, findCbmModelTypeByName } from "./CbmModelTypes";
 import { M6502AsmParser } from "./m6502-asm-parser";
 import { findM6502Opcode, hasM6502Mode, isBranchMnemonic, M6502Mode } from "./m6502-opcodes";
@@ -74,6 +75,10 @@ export class M6502Assembler extends CommonAssembler<M6502Node, M6502TokenType> {
     return findCbmModelTypeByName(modelName);
   }
 
+  protected getModelNames(): string[] {
+    return Object.values(CbmModelTypes);
+  }
+
   protected getDefaultStartAddress(): number {
     return cbmDefaultStartAddress(this._output.modelType ?? this._options?.currentModel);
   }
@@ -81,6 +86,27 @@ export class M6502Assembler extends CommonAssembler<M6502Node, M6502TokenType> {
   /** Whether the undocumented instructions are accepted */
   private get allowUndocumented(): boolean {
     return !!(this._options as M6502AssemblerOptions | undefined)?.allowUndocumented;
+  }
+
+  // ==========================================================================
+  // The Commodore machines' pragmas
+
+  /**
+   * `.basicstart`: the BASIC stub `10 SYS <entry>` at the current address, its entry the byte after it, so a
+   * PRG loaded and RUN starts the code that follows (`c64BasicStub`, C64_SYSTEM.md §9.4); Run types `RUN`
+   * for code that starts with it at $0801 (`@common/commodore/codePlacement.ts`)
+   */
+  protected applyCpuPragma(pragma: AssemblyLine<M6502Node>, _label: string | null, emitAction?: (b: number) => void): void {
+    if ((pragma as unknown as { type: string }).type !== "BasicStartPragma") return;
+    const stub = c64BasicStub(this.getCurrentAssemblyAddress() & 0xffff);
+    for (const byte of stub) {
+      if (emitAction) emitAction.call(this, byte);
+      else this.emitByte(byte);
+    }
+  }
+
+  protected isCpuByteEmittingPragma(asmLine: AssemblyLine<M6502Node>): boolean {
+    return (asmLine as unknown as { type: string }).type === "BasicStartPragma";
   }
 
   // ==========================================================================

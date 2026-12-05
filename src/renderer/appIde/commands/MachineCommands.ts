@@ -206,7 +206,9 @@ async function stepCommand (
 ): Promise<IdeCommandResult> {
   const machineState = await getLiveMachineState(context);
   if (machineState === MachineControllerState.Paused) {
-    const cpuState = await context.emuApi.getCpuState({ present: true });
+    // --- The PC of the CPU the step steps (the C64's drive 8 when it is the debug target)
+    const cpuIndex = await context.emuApi.getDebugTarget();
+    const cpuState = await context.emuApi.getCpuState({ present: true, cpuIndex });
     await context.emuApi.issueMachineCommand(cmd);
     writeSuccessMessage(
       context.output,

@@ -162,6 +162,35 @@
   "@messages.timex.cannotInsert": {
     "context": "Title of an error box: the cartridge file could not be inserted."
   },
+  "messages.c64.insertCartridge": "Insert a Commodore 64 Cartridge",
+  "@messages.c64.insertCartridge": {
+    "context": "Title of an Open File dialog picking a Commodore 64 cartridge (.crt, or a raw .bin/.rom)."
+  },
+  "messages.c64.cannotInsertCartridge": "Cannot insert the cartridge",
+  "@messages.c64.cannotInsertCartridge": {
+    "context": "Title of an error box: the Commodore 64 cartridge file could not be inserted."
+  },
+  "messages.c64.noBasic": "The {model} has no BASIC to start a program from. Insert a cartridge (.crt) instead.",
+  "@messages.c64.noBasic": {
+    "context": "Error: Run, Debug or opening a program file on a Commodore model without BASIC (the C64 Games System, which starts only cartridges). {model} is the model's product name, e.g. 'C64 Games System'.",
+    "placeholders": {
+      "model": "The Commodore model's product name, e.g. C64 Games System (not translated)"
+    }
+  },
+  "messages.c64.noDatasette": "The {model} has no cassette port, so it cannot play a tape.",
+  "@messages.c64.noDatasette": {
+    "context": "Error: a tape (.tap) was opened on a Commodore model without a cassette port (the SX-64, the C64 Games System). {model} is the model's product name.",
+    "placeholders": {
+      "model": "The Commodore model's product name, e.g. C64 Games System (not translated)"
+    }
+  },
+  "messages.c64.noDrive": "The {model} has no serial port for a disk drive.",
+  "@messages.c64.noDrive": {
+    "context": "Error: a disk (.d64, .g64) was opened, or Run from disk used, on a Commodore model without the serial (IEC) port for drive 8 (the C64 Games System). {model} is the model's product name.",
+    "placeholders": {
+      "model": "The Commodore model's product name, e.g. C64 Games System (not translated)"
+    }
+  },
   "messages.fileError": "{file}: {error}",
   "@messages.fileError": {
     "context": "Error text naming a file and what went wrong with it. Usually kept as it is.",
@@ -349,6 +378,17 @@
     "placeholders": {
       "machine": "The name of the current machine"
     }
+  },
+  "messages.file.c64FileOtherMachine": "This is a Commodore 64 file; the current machine is {machine}. Switch to the Commodore 64 to open it.",
+  "@messages.file.c64FileOtherMachine": {
+    "context": "Error text: a Commodore 64 program or disk (.prg, .p00, .t64, .d64, .g64) was opened or dropped onto the emulator while another machine runs. Commodore 64 is a machine name: keep it.",
+    "placeholders": {
+      "machine": "The name of the current machine"
+    }
+  },
+  "messages.file.c64FileNoMachine": "This is a Commodore 64 file. Switch to the Commodore 64 to open it.",
+  "@messages.file.c64FileNoMachine": {
+    "context": "Error text: a Commodore 64 program or disk was opened or dropped onto the emulator while no machine runs. Commodore 64 is a machine name: keep it."
   },
   "messages.file.samDiskNoMachine": "This is a SAM Coupé disk; no machine is selected. Switch to the SAM Coupé to insert it.",
   "@messages.file.samDiskNoMachine": {
@@ -684,5 +724,48 @@
   "messages.cbmDisk.newBlankTitle": "Name the New Disk",
   "@messages.cbmDisk.newBlankTitle": {
     "context": "Title of the Save dialog of the Commodore 64's Insert Blank Disk item: asks for the .d64 file the new disk will be saved in once the C64 has formatted it."
+  },
+  "messages.cbmDisk.readFailed": "Klive could not read {file}: {error}",
+  "@messages.cbmDisk.readFailed": {
+    "context": "Error text when a Commodore 64 disk image could not be read before it went into drive 8 (Run from disk, or a disk opened or dropped onto the emulator).",
+    "placeholders": {
+      "file": "The disk image's full path",
+      "error": "The operating system's error message"
+    }
+  },
+  "messages.cbmDisk.insertCancelled": "The disk was not put into drive 8: the disk already there still has changes to save.",
+  "@messages.cbmDisk.insertCancelled": {
+    "context": "Error text: putting a disk into the Commodore 64's drive 8 was cancelled in the question about saving the changes of the disk already in the drive. Keep 8 (the drive's device number)."
+  },
+  "messages.cbmProgram.readFailed": "Klive could not read {file}: {error}",
+  "@messages.cbmProgram.readFailed": {
+    "context": "Error text when a Commodore 64 program file (.prg, .p00, .t64) opened or dropped onto the emulator could not be read.",
+    "placeholders": {
+      "file": "The file's full path",
+      "error": "The operating system's error message"
+    }
+  },
+  "messages.cbmProgram.tooShort": "The file is too short to be a Commodore program: it needs a load address and at least one byte.",
+  "@messages.cbmProgram.tooShort": {
+    "context": "Error text: a Commodore 64 program file (.prg) opened or dropped onto the emulator has fewer than three bytes: a program file starts with the two-byte address it loads to."
+  },
+  "messages.cbmProgram.processorPort": "The program loads to {address}, the 6510's processor port. Klive cannot load it there.",
+  "@messages.cbmProgram.processorPort": {
+    "context": "Error text: a Commodore 64 program file loads to address $0000 or $0001, the 6510 CPU's built-in port that switches ROM and RAM. Keep 6510.",
+    "placeholders": {
+      "address": "A hexadecimal address such as $0000"
+    }
+  },
+  "messages.cbmProgram.notP00": "The file is not a PC64 program file (.p00): it does not start with \"C64File\".",
+  "@messages.cbmProgram.notP00": {
+    "context": "Error text: a .p00 file (the PC64 emulator's program file format) opened or dropped onto the emulator lacks its signature. Keep PC64, .p00 and \"C64File\" (the signature) as they are."
+  },
+  "messages.cbmProgram.notT64": "The file is not a T64 tape archive: it does not start with \"C64\".",
+  "@messages.cbmProgram.notT64": {
+    "context": "Error text: a .t64 file (a tape archive of Commodore 64 programs) opened or dropped onto the emulator lacks its signature. Keep T64 and \"C64\" as they are."
+  },
+  "messages.cbmProgram.t64NoProgram": "The T64 archive holds no program Klive can load.",
+  "@messages.cbmProgram.t64NoProgram": {
+    "context": "Error text: a .t64 tape archive opened or dropped onto the emulator has no normal program entry. Keep T64."
   }
 }

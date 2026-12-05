@@ -526,17 +526,18 @@ export const BreakpointsPanel = () => {
     // --- Any memory information received?
     if (!bpState.memorySegments) return;
 
-    // --- Copy memory segment samples
-    const mem = new Uint8Array(0x1_0000);
-    for (let i = 0; i < bpState.breakpoints.length; i++) {
-      const memSegment = bpState.memorySegments[i];
-      if (!memSegment) continue;
-
-      const addr = getBpAddress(bpState.breakpoints[i]);
+    // --- Each breakpoint's memory sample, in an address space of its own: two CPUs' breakpoints (the
+    // --- C64's and its drive 8's) can name the same address with different bytes there
+    // --- (Another CPU's breakpoint with no sample shows no instruction rather than a zero byte's)
+    const memorySample = (index: number, addr: number, otherCpu: boolean): Uint8Array | undefined => {
+      const memSegment = bpState.memorySegments![index] ?? [];
+      if (otherCpu && !memSegment.length) return undefined;
+      const mem = new Uint8Array(0x1_0000);
       for (let j = 0; j < memSegment.length; j++) {
         mem[(addr + j) & 0xffff] = memSegment[j];
       }
-    }
+      return mem;
+    };
 
     // --- A Copper breakpoint's "instruction" is the Copper word at its index, from the live RAM
     let copperRam: Uint8Array | undefined;
@@ -550,14 +551,15 @@ export const BreakpointsPanel = () => {
 
     // --- Disassemble memory data, pairing each instruction with the breakpoint it belongs to
     const rows: BreakpointRowModel[] = [];
-    for (const bpInfo of bpState.breakpoints) {
+    for (const [bpIndex, bpInfo] of bpState.breakpoints.entries()) {
       let instruction = "";
       if (isCopperBreakpoint(bpInfo) && copperRam) {
         const index = bpInfo.copperIndex! & 0x3ff;
         instruction = formatCopperInstruction(decodeCopperWord(index, copperWordAt(copperRam, index)));
       }
-      if (bpInfo.address !== undefined) {
-        const bpAddr = getBpAddress(bpInfo);
+      const bpAddr = getBpAddress(bpInfo);
+      const mem = bpInfo.address !== undefined ? memorySample(bpIndex, bpAddr, !!bpInfo.cpuIndex) : undefined;
+      if (mem) {
         const disass = createDisassembler(
           cpuKindOf(machineId),
           [new MemorySection(bpAddr, bpAddr, MemorySectionType.Disassemble)],

@@ -185,6 +185,8 @@ export const E2E_SLOW_TESTS: string[] = [
   // --- bytes (~11 s); the 1541's and the C64's other tests stay fast
   "test/drive-hw/cbm-disks.test.ts",
   "test/c64-hw/fast-paths.test.ts",
+  // --- Drive 8's lazy drain and idle skip against the eager reference core (C64.md §11, 8e)
+  "test/c64-hw/drive-lazy.test.ts",
   "test/drive-hw/drive1541-errors.test.ts",
   // --- The published fast loaders (Krill's, Spindle, Bitfire; ~18 s), fetched by `npm run cbm-tests:fetch` and
   // --- built by `npm run cbm-loaders:build` (skipped without them; DRIVE_1541.md step 6g6)

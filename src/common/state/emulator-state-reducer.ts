@@ -112,6 +112,18 @@ export function emulatorStateReducer(
         microdriveMotors: payload?.numValue
       };
 
+    case "SET_TAPE_STATUS":
+      return {
+        ...state,
+        tapeStatus: payload?.numValue
+      };
+
+    case "SET_DRIVE_STATUS":
+      return {
+        ...state,
+        driveStatus: payload?.numValue
+      };
+
     case "SET_AUDIO_SAMPLE_RATE":
       return {
         ...state,

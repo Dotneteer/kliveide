@@ -21,6 +21,7 @@ import { createTvcSession } from "../../harness/tvc";
 import { createEpSession } from "../../harness/enterprise";
 import { createSamSession } from "../../harness/samcoupe";
 import { createSession as createNextSession } from "../../harness/zxnext";
+import { bootMachineToBasic, createC64Machine } from "../../harness/c64/machine";
 
 type Runtime = { module: WebAssembly.Module; exports: Record<string, unknown> & { memory: WebAssembly.Memory } };
 
@@ -125,6 +126,13 @@ loop:
       const s = await createSamSession();
       s.bootToBasic();
       return s.machine.wasmV2Runtime as unknown as Runtime;
+    }
+  ],
+  [
+    "c64",
+    async () => {
+      const m = bootMachineToBasic(await createC64Machine());
+      return m.runtime as unknown as Runtime;
     }
   ]
 ];

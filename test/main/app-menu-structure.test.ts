@@ -331,7 +331,7 @@ describe("the application menu", () => {
 
   it("offers the Audio Mixer on every machine with sound, and not on one without", () => {
     const views = (machineId: string) => labels(submenu(menu(buildMenu(machineId, undefined, "emu"), "View"), "Machine Views"));
-    for (const machineId of ["sp48", "sp128", "zxnext", "z88", "tvc", "ep", "sam"]) {
+    for (const machineId of ["sp48", "sp128", "zxnext", "z88", "tvc", "ep", "sam", "c64"]) {
       expect(views(machineId), machineId).toContain("Audio Mixer");
     }
     for (const machineId of ["zx81", "zx80", "unknown"]) {
@@ -348,6 +348,14 @@ describe("the application menu", () => {
     // --- Not an advanced-debugging feature: it stays with the switch off
     expect(exportSource("sp48", false)).toBeDefined();
     expect(exportSource("unknown")).toBeUndefined();
+  });
+
+  it("puts the C64's SID filter in Sound and keeps no machine-named submenu (IDE_INTEGRATION.md step 7q)", () => {
+    const template = buildMenu("c64", "c64-pal");
+    const machine = menu(template, "Machine");
+    expect(labels(machine)).not.toContain("Commodore 64");
+    expect(labels(machine)).toEqual(expect.arrayContaining(["Sound", "Tape", "Disks", "Cartridge", "Input"]));
+    expect(labels(submenu(machine, "Sound"))).toContain("SID Filter");
   });
 
   it("gives the Z88 its hardware actions and help links, and no setup items", () => {
@@ -375,7 +383,8 @@ describe("the application menu", () => {
       ["zxnext"],
       ["z88"],
       ["zx81"],
-      ["sam"]
+      ["sam"],
+      ["c64", "c64-pal"]
     ] as [string, string?][]) {
       for (const focus of ["emu", "ide"] as const) {
         const template = buildMenu(machineId, modelId, focus);
@@ -492,7 +501,7 @@ describe("the menu in the pseudo-locale", () => {
     setLanguage("qps");
   });
 
-  it.each([["sp48"], ["sp128", "pentagon"], ["zxnext"], ["z88"], ["zx81"], ["zx80"], ["timex", "tc2068"], ["timex", "ts2068"], ["sp3e"], ["scorpion"], ["sam"]])(
+  it.each([["sp48"], ["sp128", "pentagon"], ["zxnext"], ["z88"], ["zx81"], ["zx80"], ["timex", "tc2068"], ["timex", "ts2068"], ["sp3e"], ["scorpion"], ["sam"], ["c64", "c64-pal"]])(
     "labels every %s item in the current language",
     (machineId, model) => {
       const modelId = model === "pentagon" ? pentagonModelId() : model;

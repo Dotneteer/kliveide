@@ -106,6 +106,10 @@ export abstract class Z80MachineAssembler extends CommonAssembler<Z80Node, Z80To
     return findModelTypeByName(modelName);
   }
 
+  protected getModelNames(): string[] {
+    return Object.values(SpectrumModelTypes);
+  }
+
   /**
    * The 128K, +3 and Next page banks; the 48K, the ZX80/ZX81, the HT-1080Z and the others have none
    * @param modelId The model ID to check

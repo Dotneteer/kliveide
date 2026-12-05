@@ -125,7 +125,9 @@ async function renderDisassemblyPanel({
           disassembler: disassemblerFactory
         }
       }
-    ]
+    ],
+    // --- One CPU: the panel shows no CPU selector
+    machineCpus: () => []
   }));
   vi.doMock("@renderer/core/RendererProvider", () => ({
     useDispatch: () => dispatch,

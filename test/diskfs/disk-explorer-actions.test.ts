@@ -143,3 +143,41 @@ describe("Disk Explorer model", () => {
     expect(model.tracks.every((t) => t.unformatted)).toBe(true);
   });
 });
+
+describe("Disk Explorer on a 1541 disk (D64, IDE_INTEGRATION.md step 7l)", () => {
+  it("lays out 35 tracks of 21 to 17 sectors, the BAM, the directory and a file's blocks", async () => {
+    const { CbmDosFileSystem, createFormattedD64 } = await import("@common/diskfs/cbmdos");
+    const fs = new CbmDosFileSystem(createFormattedD64("DEMO"));
+    fs.write({ name: "GAME", kind: "raw", data: new Uint8Array(600), cbmType: "PRG" });
+    const model = analyzeDiskImage(fs.image(), "/p/demo.d64");
+    expect(model).toMatchObject({ kind: "d64", system: "cbmdos", cylinders: 35, sides: 1 });
+    expect(model.tracks.map((t) => t.sectors.length).slice(0, 1)).toEqual([21]);
+    expect(model.tracks[34].sectors.length).toBe(17);
+    expect(model.tracks[17].sectors[0].role).toEqual({ role: "system" });
+    expect(model.tracks[17].sectors[1].role).toEqual({ role: "directory" });
+    const fileSectors = model.tracks.flatMap((t) => t.sectors).filter((s) => s.role.role === "file");
+    expect(fileSectors.length).toBe(3);
+    expect(model.files.map((f) => [f.name, f.cbm?.type])).toEqual([["GAME", "PRG"]]);
+  });
+
+  it("adds host files as the File Manager copies them: a .prg under its stem, no code start asked", async () => {
+    const { CbmDosFileSystem, createFormattedD64 } = await import("@common/diskfs/cbmdos");
+    let asked = 0;
+    const h = harness("/p/demo.d64", createFormattedD64("DEMO"), {
+      askCodeStart: async () => {
+        asked++;
+        return 32768;
+      }
+    });
+    h.state.host.set("/h/hello.prg", new Uint8Array([0x01, 0x08, 0x60]));
+    h.state.host.set("/h/notes.seq", new Uint8Array([0x41, 0x42]));
+    expect(await addHostFiles(h.ports, h.fileName, "cbmdos", [], ["/h/hello.prg", "/h/notes.seq"])).toBe(true);
+    expect(asked).toBe(0);
+    const fs = new CbmDosFileSystem(h.state.file);
+    expect(fs.list().map((f) => [f.name, f.cbm?.type])).toEqual([
+      ["HELLO", "PRG"],
+      ["NOTES", "SEQ"]
+    ]);
+    expect(Array.from(fs.read("HELLO"))).toEqual([0x01, 0x08, 0x60]);
+  });
+});

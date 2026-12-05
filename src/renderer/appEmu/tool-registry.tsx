@@ -1,4 +1,5 @@
 import {
+  MI_C64,
   MI_HT1080Z,
   MI_TVC,
   MI_SAM_COUPE,
@@ -52,6 +53,8 @@ export const machineEmuToolRegistry: EmuToolInfo[] = [
   spectrumMediaTool(MI_TVC),
   // --- The SAM Coupé's tape and its internal drives (`dev/plans/SAM_COUPE_PLAN.md` §11)
   spectrumMediaTool(MI_SAM_COUPE),
+  // --- The C64's drive 8 with its motor, LED and track (`dev/plans/commodore/IDE_INTEGRATION.md` step 7k)
+  spectrumMediaTool(MI_C64),
   // --- The ZX Spectrum Next's Layers strip (`dev/plans/LAYER_COMPOSITION_PLAN.md` §4.5); off by default (Q3)
   {
     machineId: MI_ZXNEXT,

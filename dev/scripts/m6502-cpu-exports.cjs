@@ -53,7 +53,15 @@ const M6502_HISTORY_EXPORTS = [
   "m6502HistoryGetHeaderOffset",
   "m6502HistorySetEnabled",
   "m6502HistoryClear",
-  "m6502HistoryCheckStop"
+  "m6502HistoryCheckStop",
+  // --- Positions and the stop target (`dev/plans/REVERSE_DEBUGGING_PLAN.md` D3, D4; C64 Phase 7f)
+  "m6502HistorySetTarget",
+  "m6502HistoryClearTarget",
+  "m6502HistoryGetSub",
+  "m6502HistoryGetPhase",
+  "m6502HistorySetPosition",
+  "m6502HistoryRewind",
+  "m6502HistorySetVerify"
 ];
 
 /** The ring and its header: debugging state, never in a state file (trap T9) */

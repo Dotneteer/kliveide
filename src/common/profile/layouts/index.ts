@@ -1,3 +1,4 @@
+import { c64ProfileLayout } from "./c64";
 import { epProfileLayout } from "./ep";
 import { ht1080zProfileLayout } from "./ht1080z";
 import type { ProfileLayout } from "./profileLayout";
@@ -28,7 +29,8 @@ const layouts: Record<string, ProfileLayout> = {
   ht1080z: ht1080zProfileLayout,
   tvc: tvcProfileLayout,
   ep: epProfileLayout,
-  sam: samProfileLayout
+  sam: samProfileLayout,
+  c64: c64ProfileLayout
 };
 
 /** The profile layout of a machine; undefined for a machine whose core does not profile */

@@ -1,0 +1,6 @@
+step: ca65
+main.s(2): Error: ':' expected
+main.s(3): Error: Syntax error
+main.s(3): Error: Illegal addressing mode
+main.s(3): Error: Unexpected trailing garbage characters
+main.s(4): Warning: User warning: careful

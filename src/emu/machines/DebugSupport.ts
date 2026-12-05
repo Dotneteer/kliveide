@@ -250,6 +250,41 @@ export class DebugSupport implements IDebugSupport {
 
   private suspendVersionIncrement = false;
 
+  /**
+   * The breakpoints of the machine's other CPUs (`BreakpointInfo.cpuIndex`), one store each, made when
+   * the first breakpoint arrives: the C64's drive 8 (`dev/plans/commodore/DRIVE_1541.md` D-6g5). A
+   * store has its own flag table and counters; the machine pushes each table to its CPU's breakpoint
+   * flags. This store routes a breakpoint to its CPU's store and lists them all.
+   */
+  private readonly cpuStores = new Map<number, DebugSupport>();
+
+  /** The CPU this store's own breakpoints are on: 0 for the machine's store, the index for a CPU store */
+  private ownCpu = 0;
+
+  /** The store of another CPU's breakpoints, `undefined` when there is none yet and `create` is off; this one for its own CPU */
+  cpuStore(cpuIndex: number, create = false): DebugSupport | undefined {
+    if (cpuIndex === this.ownCpu) return this;
+    return create ? this.routeOf({ cpuIndex }) : this.cpuStores.get(cpuIndex);
+  }
+
+  /** The store `bp` belongs to when it is not this one, made on first use */
+  private routeOf(bp: BreakpointInfo): DebugSupport | undefined {
+    const cpu = bp.cpuIndex ?? 0;
+    if (cpu === this.ownCpu) return undefined;
+    let child = this.cpuStores.get(cpu);
+    if (!child) {
+      child = new DebugSupport(undefined, undefined, this.bankSpace);
+      child.ownCpu = cpu;
+      this.cpuStores.set(cpu, child);
+    }
+    return child;
+  }
+
+  /** This store's own definitions, without the other CPUs' */
+  private get ownBreakpoints(): BreakpointInfo[] {
+    return Array.from(this.breakpointDefs.values());
+  }
+
   /** Per-definition hit counters and compiled conditions; see `BreakpointRuntimeState`. */
   private readonly runtime = new Map<string, BreakpointRuntimeState>();
 
@@ -401,7 +436,9 @@ export class DebugSupport implements IDebugSupport {
    * The list of current execution breakpoints
    */
   get breakpoints(): BreakpointInfo[] {
-    return Array.from(this.breakpointDefs.values());
+    const own = this.ownBreakpoints;
+    if (this.cpuStores.size === 0) return own;
+    return [...own, ...[...this.cpuStores.values()].flatMap((child) => child.breakpoints)];
   }
 
   /**
@@ -602,6 +639,8 @@ export class DebugSupport implements IDebugSupport {
         return true;
       }
     }
+    // --- Another CPU's access breakpoints stop the machine too (the core watches that CPU's table)
+    for (const child of this.cpuStores.values()) if (child.hasAccessBreakpoints()) return true;
     return false;
   }
 
@@ -961,6 +1000,7 @@ export class DebugSupport implements IDebugSupport {
    * Erases all breakpoints
    */
   eraseAllBreakpoints(): void {
+    for (const child of this.cpuStores.values()) child.eraseAllBreakpoints();
     this.breakpointDefs.clear();
     this.runtime.clear();
     this.storeDirty = true;
@@ -975,6 +1015,8 @@ export class DebugSupport implements IDebugSupport {
    * @returns True, if a new breakpoint was added; otherwise, if an existing breakpoint was updated, false
    */
   addBreakpoint(bp: BreakpointInfo): boolean {
+    const other = this.routeOf(bp);
+    if (other) return this.bumpAfter(other.addBreakpoint(bp));
     // --- Store the breakpoint definition
     const bpKey = getBreakpointStorageKey(bp);
     const oldBp = this.breakpointDefs.get(bpKey);
@@ -982,6 +1024,8 @@ export class DebugSupport implements IDebugSupport {
       this.breakpointDefs.set(bpKey, {
         address: bp.address,
         partition: bp.partition,
+        // --- Part of the identity (the key's CPU prefix), for the same reason as `owner` below
+        cpuIndex: bp.cpuIndex || undefined,
         // --- Must be carried across: this literal rebuilds the definition field by field, so an
         // --- omitted `owner` would make every breakpoint project-owned the moment it was added,
         // --- and a project save would adopt breakpoints belonging to a `.nex` sidecar.
@@ -1147,6 +1191,8 @@ export class DebugSupport implements IDebugSupport {
    * @returns True, if the breakpoint has just been removed; otherwise, false
    */
   removeBreakpoint(bp: BreakpointInfo): boolean {
+    const other = this.routeOf(bp);
+    if (other) return this.bumpAfter(other.removeBreakpoint(bp));
     // --- Remove definition
     const bpKey = getBreakpointStorageKey(bp);
     const oldBp = this.breakpointDefs.get(bpKey);
@@ -1225,6 +1271,8 @@ export class DebugSupport implements IDebugSupport {
    * @param enabled Is the breakpoint enabled?
    */
   enableBreakpoint(bp: BreakpointInfo, enabled: boolean): boolean {
+    const other = this.routeOf(bp);
+    if (other) return this.bumpAfter(other.enableBreakpoint(bp, enabled));
     // --- Adjust breakpoint definition
     const bpKey = getBreakpointStorageKey(bp);
     const oldBp = this.breakpointDefs.get(bpKey);
@@ -1515,8 +1563,16 @@ export class DebugSupport implements IDebugSupport {
    */
   resetBreakpointsTo(bps: BreakpointInfo[], scope: BreakpointScope): void {
     // --- Everything this call is *not* allowed to touch, captured before the rebuild.
-    const survivors = this.breakpoints.filter((bp) => !breakpointMatchesScope(bp.owner, scope));
-    const installing = (bps ?? []).map((bp) => withScopeOwner(bp, scope));
+    // --- Each other CPU's store resets its own share; this one keeps its own definitions only
+    const own = (bp: BreakpointInfo) => (bp.cpuIndex ?? 0) === this.ownCpu;
+    const otherCpus = new Set([...this.cpuStores.keys(), ...(bps ?? []).filter((bp) => !own(bp)).map((bp) => bp.cpuIndex!)]);
+    for (const cpu of otherCpus) {
+      const share = (bps ?? []).filter((bp) => (bp.cpuIndex ?? 0) === cpu);
+      const child = this.cpuStores.get(cpu) ?? (share.length > 0 ? this.routeOf(share[0]) : undefined);
+      child?.resetBreakpointsTo(share, scope);
+    }
+    const survivors = this.ownBreakpoints.filter((bp) => !breakpointMatchesScope(bp.owner, scope));
+    const installing = (bps ?? []).filter(own).map((bp) => withScopeOwner(bp, scope));
 
     this.breakpointDefs = new Map<string, BreakpointInfo>();
     this.breakpointFlags = new Uint16Array(0x1_0000);
@@ -1581,7 +1637,10 @@ export class DebugSupport implements IDebugSupport {
    * @returns The number of one-shots removed.
    */
   consumeFiredOneShots(): number {
-    if (this.fired.length === 0) return 0;
+    let others = 0;
+    for (const child of this.cpuStores.values()) others += child.consumeFiredOneShots();
+    if (others > 0) this.bumpAfter(true);
+    if (this.fired.length === 0) return others;
     const seen = new Set<string>();
     const hits = this.fired.filter((hit) => !seen.has(hit.key) && !!seen.add(hit.key));
     this.fired = [];
@@ -1595,11 +1654,12 @@ export class DebugSupport implements IDebugSupport {
     for (const bp of fired) {
       if (bp.oneShot && this.removeBreakpoint(bp)) removed++;
     }
-    return removed;
+    return removed + others;
   }
 
   /** A run starts: nothing has fired yet, and the previous stop's report no longer applies. */
   clearFiredBreakpoints(): void {
+    for (const child of this.cpuStores.values()) child.clearFiredBreakpoints();
     this.fired = [];
     this.lastStopBreakpoints = [];
     this.lastStopAccesses = [];
@@ -2068,6 +2128,9 @@ export class DebugSupport implements IDebugSupport {
    * @returns False when `bp` names no breakpoint
    */
   resetHitCounts(bp?: BreakpointInfo): boolean {
+    const other = bp ? this.routeOf(bp) : undefined;
+    if (other) return this.bumpAfter(other.resetHitCounts(bp), incBreakpointHitsVersionAction);
+    if (!bp) for (const child of this.cpuStores.values()) child.resetHitCounts();
     if (bp) {
       const key = getBreakpointStorageKey(bp);
       if (!this.breakpointDefs.has(key)) return false;
@@ -2086,7 +2149,8 @@ export class DebugSupport implements IDebugSupport {
    * loop would flood the store.
    */
   takeHitsChanged(): boolean {
-    const changed = this.hitsChanged;
+    let changed = this.hitsChanged;
+    for (const child of this.cpuStores.values()) if (child.takeHitsChanged()) changed = true;
     this.hitsChanged = false;
     return changed;
   }
@@ -2155,6 +2219,19 @@ export class DebugSupport implements IDebugSupport {
       }
       result.push(listed);
     }
+    for (const child of this.cpuStores.values()) result.push(...child.listBreakpointsWithState());
+    return result;
+  }
+
+  /**
+   * Passes another CPU's store's answer through and tells the IDE the breakpoints changed: a CPU store has
+   * no app store of its own, so the version moves here
+   */
+  private bumpAfter<T>(
+    result: T,
+    action: () => ReturnType<typeof incBreakpointsVersionAction> = incBreakpointsVersionAction
+  ): T {
+    if (!this.suspendVersionIncrement) this.store?.dispatch(action(), "emu");
     return result;
   }
 

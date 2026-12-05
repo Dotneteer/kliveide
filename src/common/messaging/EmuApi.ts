@@ -26,6 +26,12 @@ import type { SourceActivationInfo, SourceStopInfo } from "@abstractions/SourceD
 import type { SourceStepKind } from "@emu/machines/SourceStepDecision";
 import type { EpDaveDebugState, EpNickDebugState } from "@emu/machines/enterprise/EpDebugState";
 import type { SamAsicDebugState, SamSaaDebugState } from "@emu/machines/samcoupe/SamDebugState";
+import type {
+  C64CiaDebugState,
+  C64DrivePanelState,
+  C64SidDebugState,
+  C64VicDebugState
+} from "@emu/machines/commodore/c64/C64DebugState";
 import type { ExecutionHistoryInfo, ExecutionHistoryPage } from "@common/history/historyTypes";
 import type {
   ProfileEdges,
@@ -159,6 +165,22 @@ class EmuApiImpl {
 
   /** Removes the cartridge from the DOCK; a running machine restarts */
   async ejectDock(): Promise<void> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * Inserts a cartridge into the C64's expansion port (`dev/plans/commodore/IDE_INTEGRATION.md` step 7n,
+   * D-7.17): a `.crt` file, or a raw 8K/16K `.bin`/`.rom`; a running machine power-cycles
+   * @param _file The cartridge file
+   * @param _contents Its bytes
+   * @returns Why it cannot be inserted, or undefined
+   */
+  async setC64CartridgeFile(_file: string, _contents: Uint8Array): Promise<string | undefined> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /** Removes the C64's cartridge; a running machine power-cycles */
+  async ejectC64Cartridge(): Promise<void> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
@@ -438,8 +460,27 @@ class EmuApiImpl {
   /**
    * Gets the current CPU state. While the history cursor is in the past it is the state at the
    * cursor (`dev/plans/LITE_STEP_BACK_PLAN.md` D2), with `history` set; `present` asks for the live one.
+   * `cpuIndex` names another of the machine's `cpus` (the C64's drive 8 is 1): its live state, which no
+   * history records.
    */
-  async getCpuState(_options?: { present?: boolean }): Promise<CpuState> {
+  async getCpuState(_options?: { present?: boolean; cpuIndex?: number }): Promise<CpuState> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * The CPU the debugger steps, as an index into the machine's `cpus` (0 when the machine has one)
+   * (`dev/plans/commodore/IDE_INTEGRATION.md` step 7g)
+   */
+  async getDebugTarget(): Promise<number> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * Makes another of the machine's CPUs the one Step Into, Over and Out step; ignored by a machine with
+   * one CPU
+   * @param _cpuIndex An index into the machine's `cpus`
+   */
+  async setDebugTarget(_cpuIndex: number): Promise<void> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
@@ -493,6 +534,34 @@ class EmuApiImpl {
   }
 
   /**
+   * Gets the C64's VIC-II state (the beam, the display logic, the mode and pointers, the sprites, the IRQ).
+   */
+  async getC64VicState(): Promise<C64VicDebugState> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * Gets a C64 CIA's state (0 = CIA 1, 1 = CIA 2): ports, timers, interrupts, TOD, serial port.
+   */
+  async getC64CiaState(_index: number): Promise<C64CiaDebugState> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * Gets the C64's SID state: the three voices, the filter and the volume.
+   */
+  async getC64SidState(): Promise<C64SidDebugState> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * Gets the C64's drive 8: the head, the disk, the mechanics, and VIA `viaIndex` (0 = VIA1, 1 = VIA2).
+   */
+  async getC64DriveState(_viaIndex: number): Promise<C64DrivePanelState> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
    * Gets the current Blink device state.
    */
   async getBlinkState(): Promise<BlinkState> {
@@ -541,8 +610,11 @@ class EmuApiImpl {
   /**
    * Gets the memory contents for the specified partition.
    * @param _partition Optional memory partition index.
+   * @param _options `cpuIndex`: another of the machine's `cpus` (the C64's drive 8 is 1): its 64K as that CPU
+   *   sees it, its PC and SP, and its breakpoints; no partitions, no history. Without it, the machine's own
+   *   CPU's breakpoints only.
    */
-  async getMemoryContents(_partition?: number): Promise<MemoryInfo> {
+  async getMemoryContents(_partition?: number, _options?: { cpuIndex?: number }): Promise<MemoryInfo> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
@@ -1204,8 +1276,9 @@ class EmuApiImpl {
    * Sets a register value in the emulator.
    * @param _register The register name.
    * @param _value The value to set.
+   * @param _cpuIndex Another of the machine's `cpus` (the C64's drive 8 is 1); the machine's own when absent
    */
-  async setRegisterValue(_register: string, _value: number): Promise<void> {
+  async setRegisterValue(_register: string, _value: number, _cpuIndex?: number): Promise<void> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 

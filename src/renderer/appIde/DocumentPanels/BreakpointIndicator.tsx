@@ -10,6 +10,7 @@ import {
   type BreakpointGlyph
 } from "@renderer/appIde/utils/breakpoint-filter-text";
 import { useT } from "@common/i18n/useT";
+import { cpuIndexOfPrefix } from "@common/utils/breakpoint-scope";
 import type { MessageKey } from "@common/i18n/keys.generated";
 
 /**
@@ -203,7 +204,9 @@ export const BreakpointIndicator = ({
    * and the tooltip stops advertising it.
    */
   // --- Likewise a palette breakpoint: `run-to` takes no `pal:` spec
-  const canRunTo = nextReg === undefined && !palette;
+  // --- And another CPU's address (`drive8:$EBFF`): `run-to` runs to the computer's own PC
+  const otherCpu = typeof addrLabel === "string" && cpuIndexOfPrefix(addrLabel.split(":")[0]) !== undefined;
+  const canRunTo = nextReg === undefined && !palette && !otherCpu;
   const filterText = filterLines?.length ? `${filterLines.join("\n")}\n` : "";
   const tooltip =
     `${tooltipCommon}\n` +

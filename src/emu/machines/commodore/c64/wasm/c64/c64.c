@@ -10,15 +10,97 @@
  * access, the raster and border checks, 8 pixels, BA) and then phi2: a badline's c-access, or the CPU's
  * access (held by RDY = BA on a read), the CIAs' tick, the interrupt lines and the CPU's tick.
  */
+#include "../../../../../m6502/wasm/m6502.h"
+
+/* --- The CPU before `m6502.c`: the history hook names it */
+static M6502 c64Cpu;
+
+/* --- The execution history (`m6502-history.c`, COMMODORE_PLAN.md Phase 7f): the C64's CPU only, at every
+   opcode fetch; drive 8's CPU records nothing yet (its debugger is step 7g) */
+#include "../../../../../m6502/wasm/m6502-history.h"
+#define M6502_HISTORY_HOOK(c) \
+  do { \
+    if (m6502HistoryHeader.enabled && (c) == &c64Cpu) m6502HistoryRecord((c), 0u); \
+  } while (0)
+/* --- The access profile (`z80-profile.c`, shared with the Z80 cores): its header before the core */
+#define Z80_ALWAYS_INLINE static inline __attribute__((always_inline))
+#include "../../../../../z80/wasm/z80-profile.h"
+
 #include "../../../../../m6502/wasm/m6502.c"
 #include "../../../common/wasm/cia6526.c"
 #include "../../../common/wasm/via6522.c"
 #include "../../../common/wasm/iec.c"
 #include "../../../common/wasm/gcr-disk.c"
+
+/* ------------------------------------------------------------------------------------------------
+ * The debugger's two CPUs (IDE_INTEGRATION.md step 7g, DRIVE_1541.md D-6g5; the two-CPU bare machine
+ * `test/harness/m6502/m6502-dual.c` proved the model): the C64's 6510 (index 0) and drive 8's 6502 (index 1),
+ * each with its own breakpoint table and access log. One is the debug target: the in-core loop steps it and
+ * checks its breakpoints; the other's breakpoints stop the machine at that CPU's instruction boundary, inside
+ * the target's instruction. All of it is volatile debugging state.
+ * ---------------------------------------------------------------------------------------------- */
+
+/* --- The debug run's bus records */
+static M6502AccessLog c64AccessLog;
+static M6502AccessLog c64DriveAccessLog;
+static uint8_t c64Capture;
+
+static uint16_t c64DriveBreakpointFlags[0x10000];
+/* The debug target: 0 the C64's CPU, 1 drive 8's */
+static uint32_t c64DebugTarget;
+/* The run's masks, for the other CPU's breakpoints */
+static uint32_t c64RunMask;
+static uint32_t c64RunAccessMask;
+/* What the drain watches: 0 nothing, 1 the drive's breakpoints (the C64 is the target), 2 the end of a drive step */
+static uint8_t c64DriveWatch;
+/* The drain stopped at the drive's instruction boundary in the last cycle */
+static uint8_t c64DriveHalt;
+/* A drive stop left its instruction's accesses in the log for the host */
+static uint8_t c64DriveLogShown;
+/* The other CPU's breakpoint ended the step, and which CPU stopped the last run */
+static uint8_t c64OtherStop;
+static uint32_t c64StopCpu;
+
+static uint32_t c64DriveAccessHit(uint32_t accessMask) {
+  const uint32_t count = c64DriveAccessLog.count < M6502_ACCESS_LOG_CAPACITY ? c64DriveAccessLog.count : M6502_ACCESS_LOG_CAPACITY;
+  for (uint32_t i = 0u; i < count; i++) {
+    const uint32_t entry = c64DriveAccessLog.entries[i];
+    const uint32_t bit = (entry & M6502_ACCESS_WRITE) != 0u ? 0x10u : 0x08u;
+    if ((c64DriveBreakpointFlags[entry & 0xffffu] & bit & accessMask) != 0u) return 1u;
+  }
+  return 0u;
+}
+
+/* After a drive cycle that brought its CPU to an instruction boundary: stop there? */
+static uint32_t c64DriveCheckStop(uint8_t sync, uint16_t pc, uint8_t wasSync) {
+  if (wasSync || !sync) return 0u;
+  if (c64DriveWatch == 2u) {
+    c64DriveHalt = 1u;
+    return 1u;
+  }
+  if ((c64DriveBreakpointFlags[pc] & c64RunMask) != 0u ||
+      (c64RunAccessMask != 0u && c64DriveAccessHit(c64RunAccessMask) != 0u)) {
+    c64DriveHalt = 1u;
+    c64OtherStop = 1u;
+    c64StopCpu = 1u;
+    /* --- The host reads the instruction's accesses; the next step empties the log */
+    c64DriveLogShown = 1u;
+    return 1u;
+  }
+  c64DriveAccessLog.count = 0u;
+  return 0u;
+}
+
+#define DRIVE1541_AFTER_SERVE(d)                                                              \
+  do {                                                                                        \
+    if (c64Capture && !(d)->cpu.dummy && !(d)->cpu.code)                                      \
+      m6502AccessLogRecord(&c64DriveAccessLog, (d)->cpu.addr, (d)->cpu.data, !(d)->cpu.rw);   \
+  } while (0)
+#define DRIVE1541_STOP_AFTER_CYCLE(d, wasSync) \
+  (c64DriveWatch != 0u && c64DriveCheckStop((d)->cpu.sync, (d)->cpu.pc, (wasSync)) != 0u)
 #include "../../../common/wasm/drive1541.c"
 #include "../../../common/wasm/sid.c"
 
-static M6502 c64Cpu;
 static Cia6526 c64Cia1;
 static Cia6526 c64Cia2;
 /* --- The IEC bus and drive 8 (`dev/plans/commodore/DRIVE_1541.md`, step 6c): attached by default, as a C64 with its
@@ -44,6 +126,8 @@ static uint8_t c64Pixels[VIC2_MAX_LINE_PIXELS * VIC2_MAX_LINES];
 
 #include "c64-input.c"
 #include "c64-pot.c"
+#include "c64-tape.c"
+#include "c64-cart.c"
 
 /* --- The SID (`../../../common/wasm/sid.c`): the digital part; POTX/POTY are `c64-pot.c`'s */
 static Sid c64Sid;
@@ -56,8 +140,35 @@ static uint32_t c64CpuHz;
 static uint32_t c64MainsHz;
 
 #define C64_NOINLINE __attribute__((noinline))
+/* The profile's hooks stay out of the cycle's code: the cycle pays a load and a branch while it is off */
+#define C64_PROFILE_NOINLINE __attribute__((noinline))
 #include "c64-audio.c"
 static uint32_t c64TodAccumulator;
+
+/*
+ * Drive 8 runs lazily (C64.md §11, 8e) while nothing watches it: no debugger stop or step on it, no access capture,
+ * no drive sounds (they sample its motor and head as time goes). Its cycles are owed then, and run before the host
+ * touches the serial bus (CIA2's port A or its direction) and before any run returns to the host, so whatever reads
+ * the machine sees the drive where the eager drain would have it. The drive's only input is the host's lines, which
+ * stay as they are between those points, and the host's only view of the drive is CIA2's port A, so the order of
+ * their cycles is the eager one; `test/c64-hw/drive-lazy.test.ts` proves it. A run of drive cycles in one go is
+ * cheaper than one drain after every host cycle.
+ */
+#ifndef C64_DRIVE_LAZY
+#define C64_DRIVE_LAZY 1
+#endif
+static inline uint8_t c64DriveLazy(void) {
+#if C64_DRIVE_LAZY
+  return (uint8_t)(c64DriveWatch == 0u && c64DebugTarget == 0u && !c64Capture && c64DriveSound.level == 0.0f);
+#else
+  return 0u;
+#endif
+}
+
+/* Runs the drive cycles a lazy drive owes (nothing when it drains eagerly: a stop's cycles keep their place) */
+static inline void c64DriveSync(void) {
+  if (c64Drive8Attached && drive1541Owes(&c64Drive8) && c64DriveLazy()) drive1541Drain(&c64Drive8, &c64Iec);
+}
 
 /*
  * The VICE testbench's "debug cartridge" (`testbench/readme.txt` in VICE's testprogs): a test writes its
@@ -109,10 +220,12 @@ static inline uint8_t c64IoRead(uint16_t address) {
       c64UpdateCia1Pins();
       return cia6526Read(&c64Cia1, (uint8_t)address);
     case 0xD:
+      /* --- Port A reads the serial bus: the drive catches up first */
+      if ((address & 0x0Fu) == 0u) c64DriveSync();
       c64UpdateCia2Pins();
       return cia6526Read(&c64Cia2, (uint8_t)address);
     default:
-      return c64Vic.lastPhi1; /* I/O1 and I/O2 without a cartridge: the open bus (C64 §2.4) */
+      return c64CartIoRead(address); /* I/O1 and I/O2: the cartridge's, else the open bus (C64 §2.4) */
   }
 }
 
@@ -143,6 +256,8 @@ static inline void c64IoWrite(uint16_t address, uint8_t value) {
       break;
     case 0xD: {
       const uint8_t reg = (uint8_t)(address & 0x0F);
+      /* --- Port A drives the serial bus: the drive runs its owed cycles with the old lines first */
+      if (reg == 0 || reg == 2) c64DriveSync();
       const uint8_t ddrChanged = (uint8_t)(reg == 2 && c64Cia2.ddra != value);
       cia6526Write(&c64Cia2, (uint8_t)address, value);
       if (reg == 0 || reg == 2) {
@@ -152,6 +267,7 @@ static inline void c64IoWrite(uint16_t address, uint8_t value) {
       break;
     }
     default:
+      c64CartIoWrite(address, value);
       break;
   }
 }
@@ -163,7 +279,9 @@ static inline uint8_t c64CpuRead(uint16_t address) {
     case C64_MAP_KERNAL: return c64Kernal[address & 0x1FFF];
     case C64_MAP_CHAR: return c64Chargen[address & 0x0FFF];
     case C64_MAP_IO: return c64IoRead(address);
-    default: return c64Vic.lastPhi1; /* cartridge areas without a cartridge, Ultimax holes */
+    case C64_MAP_ROML: return c64CartReadRomL(address);
+    case C64_MAP_ROMH: return c64CartReadRomH(address);
+    default: return c64Vic.lastPhi1; /* the Ultimax holes */
   }
 }
 
@@ -175,10 +293,6 @@ static inline void c64CpuWrite(uint16_t address, uint8_t value) {
     c64Ram[address] = value;
   }
 }
-
-/* --- The debug run's bus record (volatile debugging state) */
-static M6502AccessLog c64AccessLog;
-static uint8_t c64Capture;
 
 void c64SetCapture(uint32_t on) { c64Capture = (uint8_t)(on != 0); }
 
@@ -201,9 +315,64 @@ static inline void c64Serve(M6502 *c) {
   if (c64Capture && !c->dummy && !c->code) m6502AccessLogRecord(&c64AccessLog, c->addr, c->data, !c->rw);
 }
 
+/* An interrupt acknowledge in progress, for the profile: 0 none, 1 IRQ, 2 NMI */
+static uint8_t c64ProfileAck;
+
+/*
+ * The access profile's view of the C64's CPU in one cycle (`z80-profile.c`, as the bare machine's
+ * `test/harness/m6502/m6502-bare.c`): code fetches (the opcode once the tick knows no interrupt replaced it),
+ * data accesses, the end of an instruction or an acknowledge, and the calls and returns the call tracker
+ * follows. `before` runs before the CPU's access is served, `after` after its tick.
+ */
+static C64_PROFILE_NOINLINE void c64ProfileBefore(const M6502 *c) {
+  if (c->rdy && c->rw) return;
+  if (c->code && !c->sync) Z80_PROFILE_FETCH(c->addr, 0u);
+  else if (!c->dummy && !c->code) {
+    if (c->rw) Z80_PROFILE_READ(c->addr);
+    else Z80_PROFILE_WRITE(c->addr);
+  }
+}
+
+static C64_PROFILE_NOINLINE void c64ProfileAfter(const M6502 *c, uint8_t wasSync) {
+  if (wasSync && !c->halted) {
+    if (c->brkFlags & (M6502_BRK_IRQ | M6502_BRK_NMI)) {
+      /* The sequence that replaced the opcode is an acknowledge, charged to no address */
+      c64ProfileAck = (c->brkFlags & M6502_BRK_NMI) ? 2u : 1u;
+      Z80_PROFILE_MARK();
+      Z80_PROFILE_INT(c64ProfileAck == 2u);
+    } else if (!(c->brkFlags & M6502_BRK_RESET)) {
+      Z80_PROFILE_FETCH(c->opStart, 1u);
+      switch (c->data) {
+        case 0x20: Z80_PROFILE_CALL(0u); break; /* JSR */
+        case 0x00: Z80_PROFILE_CALL(1u); break; /* BRK: a call through a vector, as RST */
+        case 0x60: /* RTS */
+        case 0x40: Z80_PROFILE_RET(); break; /* RTI */
+        default: break;
+      }
+    }
+  }
+  if (c->sync) {
+    if (c64ProfileAck) {
+      Z80_PROFILE_ACK_END(c64ProfileAck == 2u);
+      c64ProfileAck = 0u;
+    } else {
+      Z80_PROFILE_END();
+    }
+  }
+}
+
+/* The CPU has waited at its opcode fetch for more than the cycle that brought it there (a badline's BA) */
+static uint8_t c64SyncHeld;
+
 /* One master tick (C64.md §3) */
 static inline void c64Cycle(void) {
   M6502 *c = &c64Cpu;
+  /* --- Drive cycles a debugger stop left come first: they belong before this host cycle (a lazy drive owes them
+     --- until `c64DriveSync`) */
+  const uint8_t driveLazy = c64DriveLazy();
+  if (c64Drive8Attached && !driveLazy && drive1541Owes(&c64Drive8) && drive1541Drain(&c64Drive8, &c64Iec)) return;
+  const uint8_t wasSync = c->sync;
+  const uint8_t profiling = z80ProfileHeader.enabled;
   c64GlueClock++;
   vic2Phi1(&c64Vic);
   if (c64Vic.frameCompleted) {
@@ -215,8 +384,11 @@ static inline void c64Cycle(void) {
      intermediate bank, as in VICE, whose VIC cycle makes both before its alarm) */
   c64GlueStep();
   c->rdy = c64Vic.ba;
+  if (profiling) c64ProfileBefore(c);
   if (!(c->rdy && c->rw)) c64Serve(c);
   vic2RenderSecondHalf(&c64Vic); /* pixels 4-7, output during phi2: they see the CPU's write */
+  /* --- The Datasette (step 7m): a pulse's end reaches CIA1's /FLAG before the CIA's tick */
+  if (c64Tape.mode != CBM_TAPE_EMPTY) c64TapeCycle();
   cia6526Tick(&c64Cia1);
   cia6526Tick(&c64Cia2);
   c64PotTick();
@@ -233,8 +405,15 @@ static inline void c64Cycle(void) {
   c->nmi = (uint8_t)(c64Cia2.irq || c64Cia2.irqRose || c64Restore);
   c64Cia1.irqRose = c64Cia2.irqRose = 0;
   m6502Tick(c);
-  /* --- Drive 8 runs the cycles this one yields, after it: never ahead of the host (DRIVE_1541.md §5) */
-  if (c64Drive8Attached) drive1541Tick(&c64Drive8, &c64Iec);
+  if (profiling) c64ProfileAfter(c, wasSync);
+  /* --- The opcode fetch held by RDY past the cycle it became due: not the instruction boundary a position names */
+  c64SyncHeld = (uint8_t)(wasSync && c->sync);
+  /* --- Drive 8 runs the cycles this one yields, after it: never ahead of the host (DRIVE_1541.md §5); a lazy one owes
+     --- them */
+  if (c64Drive8Attached) {
+    if (driveLazy) c64Drive8.accumulator += c64Drive8.perHostCycle;
+    else drive1541Tick(&c64Drive8, &c64Iec);
+  }
 }
 
 /*
@@ -373,6 +552,155 @@ uint32_t c64GetXWrap(void) { return c64Vic.xWrap; }
 uint32_t c64GetVicOldLuma(void) { return c64Vic.oldLuma; }
 uint32_t c64GetCpuHz(void) { return c64CpuHz; }
 
+/* The VIC-II panel (IDE_INTEGRATION.md step 7i): a register as a read returns it, without clearing the collision
+   latches; the display logic's counters; the last p-access of sprite n; the raster compare value; and the
+   state flags (C64_VIC_FLAG_* in `C64DebugState.ts`): bit 0 display state, 1 badline, 2 BA low, 3 AEC low (the
+   CPU is off the bus: the fourth BA-low cycle on), 4 the main border, 5 the vertical border, 6 /IRQ asserted,
+   7 the light pen not triggered yet this frame */
+uint32_t c64GetVicRegister(uint32_t reg) { return vic2Peek(&c64Vic, (uint8_t)reg); }
+uint32_t c64GetVicVc(void) { return c64Vic.vc; }
+uint32_t c64GetVicVcBase(void) { return c64Vic.vcbase; }
+uint32_t c64GetVicRc(void) { return c64Vic.rc; }
+uint32_t c64GetVicVmli(void) { return c64Vic.vmli; }
+uint32_t c64GetVicRasterCompare(void) { return c64Vic.rasterCompare; }
+uint32_t c64GetSpritePointer(uint32_t n) { return c64Vic.sprite[n & 7u].pointer; }
+uint32_t c64GetVicFlags(void) {
+  return (c64Vic.display ? 0x01u : 0u) | (c64Vic.badline ? 0x02u : 0u) | (c64Vic.ba ? 0x04u : 0u) |
+         (c64Vic.baLowCycles > 3 ? 0x08u : 0u) | (c64Vic.mainBorder ? 0x10u : 0u) | (c64Vic.vBorder ? 0x20u : 0u) |
+         (c64Vic.irq ? 0x40u : 0u) | (c64Vic.lpArmed ? 0x80u : 0u);
+}
+
+/* The CIA and SID panels (IDE_INTEGRATION.md step 7j): a field of CIA `n` (0 = CIA 1, 1 = CIA 2) or of the SID,
+   read without side effects (a read of the ICR, the TOD or OSC3/ENV3 through the bus has some). The field numbers
+   are C64_CIA_F_* and C64_SID_F_* in `C64DebugState.ts`; keep the two lists in step. */
+uint32_t c64GetCiaField(uint32_t n, uint32_t field) {
+  const Cia6526 *c = n ? &c64Cia2 : &c64Cia1;
+  switch (field) {
+    case 0: return c->pra;
+    case 1: return c->prb;
+    case 2: return c->ddra;
+    case 3: return c->ddrb;
+    case 4: return cia6526PortA(c);
+    case 5: return cia6526PortB(c);
+    case 6: return c->a.counter;
+    case 7: return c->a.latch;
+    case 8: return c->a.cr;
+    case 9: return c->b.counter;
+    case 10: return c->b.latch;
+    case 11: return c->b.cr;
+    case 12: return c->icr & 0x1Fu;
+    case 13: return c->mask;
+    case 14: return c->irq;
+    case 15: case 16: case 17: case 18: return c->tod[field - 15u];
+    case 19: case 20: case 21: case 22: return c->alarm[field - 19u];
+    case 23: return c->todStopped;
+    case 24: return c->todLatched;
+    case 25: return c->sdr;
+    case 26: return c->bits;
+    case 27: return c->newModel;
+    case 28: return c->a.toggle;
+    case 29: return c->b.toggle;
+    default: return 0;
+  }
+}
+
+/* A field of SID voice `v` (0-2), or of the chip with v = 3 */
+uint32_t c64GetSidField(uint32_t v, uint32_t field) {
+  if (v < 3u) {
+    const SidVoice *x = &c64Sid.voice[v];
+    switch (field) {
+      case 0: return x->freq;
+      case 1: return x->pw;
+      case 2: return x->control;
+      case 3: return x->attackDecay;
+      case 4: return x->sustainRelease;
+      case 5: return x->envelope;
+      case 6: return x->state;
+      case 7: return x->waveformOutput;
+      case 8: return x->accumulator;
+      default: return 0;
+    }
+  }
+  switch (field) {
+    case 0: return c64Sid.model;
+    case 1: return (uint32_t)((c64Sid.fcHi << 3) | (c64Sid.fcLo & 7u));
+    case 2: return c64Sid.resFilt;
+    case 3: return c64Sid.modeVol;
+    default: return 0;
+  }
+}
+
+/* The drive panel (IDE_INTEGRATION.md step 7k): a field of drive 8's VIA `n` (0 = VIA1 on the serial bus, 1 = VIA2
+   on the disk) or of the drive, read without side effects (a VIA read through the bus clears flags). The field
+   numbers are C64_VIA_F_* and C64_DRIVE_F_* in `C64DebugState.ts`; keep the lists in step. */
+uint32_t c64GetViaField(uint32_t n, uint32_t field) {
+  const Via6522 *v = n ? &c64Drive8.via2 : &c64Drive8.via1;
+  switch (field) {
+    case 0: return v->ora;
+    case 1: return v->orb;
+    case 2: return v->ddra;
+    case 3: return v->ddrb;
+    case 4: return via6522PinsA(v);
+    case 5: return via6522PinsB(v);
+    case 6: return v->t1Counter;
+    case 7: return v->t1Latch;
+    case 8: return v->t2Counter;
+    case 9: return v->t2LatchLow;
+    case 10: return v->acr;
+    case 11: return v->pcr;
+    case 12: return via6522IfrRead(v);
+    case 13: return v->ier;
+    case 14: return v->sr;
+    case 15: return v->srCount;
+    case 16: return v->irq;
+    case 17: return v->ca1In;
+    case 18: return via6522Ca2(v);
+    case 19: return v->cb1In;
+    case 20: return via6522Cb2(v);
+    case 21: return v->t1Armed;
+    case 22: return v->t2Armed;
+    default: return 0;
+  }
+}
+
+/* A field of drive 8's head, disk and mechanics. The read logic runs lazily (`gcr-disk.c`): what it latched (the
+   byte, BYTE READY, SYNC) is current to the drive's last cycle, while the angle and the bit cell are brought to that
+   cycle here, in closed form, without moving the head's own state. */
+uint32_t c64GetDriveField(uint32_t field) {
+  const Drive1541 *d = &c64Drive8;
+  const GcrHead *h = &d->head;
+  const uint64_t now = d->cycles * 16u;
+  const uint32_t ahead = (h->motor && now > h->time) ? (uint32_t)(now - h->time) : 0;
+  switch (field) {
+    case 0: return c64Drive8Attached;
+    case 1: return h->halfTrack;
+    case 2: return h->motor;
+    case 3: return (uint32_t)((via6522PinsB(&d->via2) >> 3) & 1u);   /* the LED: PB3 */
+    case 4: return h->ds;
+    case 5: return h->sync;
+    case 6: return h->byte;
+    case 7: return h->byteReady;
+    case 8: return h->writeMode;
+    case 9: return h->length;
+    case 10: return (uint32_t)((h->rot + (uint64_t)ahead) % GCR_REV);
+    case 11:
+      if (!h->length) return 0;
+      return (uint32_t)((h->cell + ((uint64_t)h->acc + (uint64_t)ahead * h->length) / GCR_REV) % h->length);
+    case 12: return d->disk ? d->disk->inserted : 0;
+    case 13: return d->disk ? d->disk->writeProtected : 0;
+    case 14: {
+      uint32_t dirty = 0;
+      if (d->disk) for (uint32_t i = 0; i < GCR_HALF_TRACKS; i++) dirty += d->disk->dirty[i] ? 1u : 0;
+      return dirty;
+    }
+    case 15: return d->sensePhase;
+    case 16: return via6522Ca2(&d->via2);   /* SOE: BYTE READY reaches the CPU's SO pin */
+    case 17: return d->device;
+    case 18: return (uint32_t)(via6522PinsB(&d->via2) & 3u);   /* the stepper's energised phase */
+    default: return 0;
+  }
+}
+
 /* The CIAs' model (C64 §3.3): 0 = the old 6526 (breadbins), 1 = the new 6526A (C64C) */
 void c64SetCiaModel(uint32_t newModel) {
   c64Cia1.newModel = (uint8_t)(newModel != 0);
@@ -429,6 +757,8 @@ void c64Init(uint32_t chip) {
   c64Cpu.portConnected = 0x37;
   c64Cpu.portFloating = 0xC8;
   c64Cpu.portIn = 0xDF;
+  /* --- The deck is not part of the machine: a tape in it keeps PLAY held over a power-on */
+  c64TapeApplySense();
   /* The C64's ANE/LXA constants (CPU §6.3, CPU_6502_CORE.md) */
   c64Cpu.aneMagic = 0xEF;
   c64Cpu.lxaMagic = 0xEE;
@@ -444,9 +774,8 @@ void c64Init(uint32_t chip) {
   c64Restore = 0;
   c64TodAccumulator = 0;
   c64FrameCompleted = 0;
-  c64Game = 1;
-  c64Exrom = 1;
-  c64RebuildMap();
+  /* --- The cartridge is not part of the machine: it stays in the port over a power-on, its registers cleared */
+  c64CartReset();
   m6502Reset(&c64Cpu);
   /* --- The IEC bus and drive 8, on the host's crystal (PAL 17.734475 MHz / 18, NTSC 14.318181 MHz / 14, PAL-N
      14.328225 MHz / 14) */
@@ -459,13 +788,15 @@ void c64Init(uint32_t chip) {
 
 /* The RESET line: the CPU, the CIAs and the VIC restart; RAM keeps its contents */
 void c64Reset(void) {
+  c64DriveSync();
   cia6526Reset(&c64Cia1);
   cia6526Reset(&c64Cia2);
   c64GlueReset();
   vic2Reset(&c64Vic, c64Chip, c64Pixels);
   c64Cpu.portDdr = 0;
   c64Cpu.portData = 0;
-  c64RebuildMap();
+  /* --- The port carries /RESET: the cartridge's registers clear, its lines go back (and the maps with them) */
+  c64CartReset();
   m6502Reset(&c64Cpu);
   /* --- The serial bus carries RESET: the drives restart too */
   c64IecFromCia2();
@@ -474,10 +805,13 @@ void c64Reset(void) {
 
 /* Runs until the VIC starts the next frame (raster line 0, cycle 1) */
 void c64ExecuteFrame(void) {
+  c64DriveWatch = 0u;
+  c64AudioTakeFrame();
   c64FrameCompleted = 0;
   do {
     c64Cycle();
   } while (!c64FrameCompleted);
+  c64DriveSync();
 }
 
 /* The debug cartridge (test harnesses only) */
@@ -489,26 +823,113 @@ uint32_t c64GetDebugExit(void) { return c64DebugExit; }
 
 /* Runs until a debug-cartridge write or `maxCycles` ticks; returns the ticks run */
 uint32_t c64RunUntilExit(uint32_t maxCycles) {
+  c64DriveWatch = 0u;
   uint32_t i = 0;
+  c64AudioTakeFrame();
   while (i < maxCycles && !c64DebugExit) {
     c64Cycle();
     i++;
   }
+  c64DriveSync();
   return i;
 }
 
 /* Runs `cycles` master ticks */
 void c64Run(uint32_t cycles) {
+  c64DriveWatch = 0u;
+  c64AudioTakeFrame();
   for (uint32_t i = 0; i < cycles; i++) c64Cycle();
+  c64DriveSync();
 }
 
-/* One instruction: ticks until the next opcode fetch is pending (a jammed CPU: one tick) */
+/*
+ * One instruction: ticks until its opcode fetch is served, then until the next one is pending (a jammed
+ * CPU: one tick). The VIC-II's BA can hold the CPU on an opcode fetch for up to 43 cycles (a badline):
+ * SYNC stays up while the fetch is held, so waiting for SYNC alone would return without running anything.
+ * Called mid-instruction (after a plain frame), it finishes that instruction.
+ */
+static void c64DebugStep(void);
+
 void c64ExecuteInstruction(void) {
+  /* --- From the host: one instruction of the debug target; no breakpoint of the other CPU stops it */
+  c64RunMask = 0u;
+  c64RunAccessMask = 0u;
+  c64StopCpu = c64DebugTarget;
+  c64DebugStep();
+}
+
+/* One instruction of the C64's CPU; with `c64DriveWatch` 1, a drive breakpoint ends it early (`c64OtherStop`) */
+static void c64StepC64(void) {
+  c64AudioTakeFrame();
   c64FrameCompleted = 0;
   c64AccessLog.count = 0;
+  c64DriveHalt = 0u;
   do {
     c64Cycle();
-  } while (!c64Cpu.sync && !c64Cpu.jammed);
+    if (c64DriveHalt) return;
+  } while (c64Cpu.sync && !c64Cpu.jammed);
+  while (!c64Cpu.sync && !c64Cpu.jammed) {
+    c64Cycle();
+    if (c64DriveHalt) return;
+  }
+}
+
+/* Selects the debug target (0 the C64's CPU, 1 drive 8's) */
+void c64SetDebugTarget(uint32_t cpu) { c64DebugTarget = cpu != 0u ? 1u : 0u; }
+uint32_t c64GetDebugTarget(void) { return c64DebugTarget; }
+/* Which CPU ended the last debug run or step: its breakpoint, or the target's own stop */
+uint32_t c64GetStopCpu(void) { return c64StopCpu; }
+uint16_t *c64DriveBreakpointFlagsPtr(void) { return c64DriveBreakpointFlags; }
+
+/*
+ * Whether the machine stands where a history position names exactly: the C64's CPU at the instruction boundary
+ * it just reached (not still held there by RDY), the drive owing no cycles. A drive stop is inside a C64
+ * instruction or cycle, which the 6502 recorder's positions cannot name (the timeline ends there).
+ */
+uint32_t c64GetPositionExact(void) {
+  if (!c64Cpu.sync || c64SyncHeld) return 0u;
+  return c64Drive8Attached && drive1541Owes(&c64Drive8) ? 0u : 1u;
+}
+
+/*
+ * Finishes the instruction a plain frame stopped in (`c64ExecuteFrame` ends on a cycle, not on an
+ * instruction boundary), so the debugger and the host see whole instructions; nothing when the CPU is at
+ * a boundary already. Leaves the frame-completed flag as it is, and the finished frame's samples: its cycles
+ * join them (`c64AudioTakeFrame`).
+ */
+void c64FinishInstruction(void) {
+  c64DriveWatch = 0u;
+  while (!c64Cpu.sync && !c64Cpu.jammed) c64Cycle();
+  c64DriveSync();
+}
+
+/*
+ * The host's frame (COMMODORE_PLAN.md Phase 7f): `c64ExecuteFrame`, then the instruction it ended in finished,
+ * as the machine's plain run makes it - so every host frame ends on an instruction boundary, where a
+ * reverse-debugging position names one point (`m6502-history.c`). An armed replay target stops it at the
+ * first instruction boundary at or past the target (REVERSE_DEBUGGING_PLAN D4).
+ */
+static void c64HostFrame(void);
+void c64ExecuteHostFrame(void) {
+  c64HostFrame();
+  c64DriveSync();
+}
+static void c64HostFrame(void) {
+  c64DriveWatch = 0u;
+  c64AudioTakeFrame();
+  c64FrameCompleted = 0;
+  if (m6502HistoryHeader.stopState != 0u) {
+    if (m6502HistoryStopNow() != 0u) return;
+    do {
+      c64Cycle();
+      if (c64Cpu.sync && m6502HistoryStopNow() != 0u) return;
+    } while (!c64FrameCompleted);
+  } else {
+    do {
+      c64Cycle();
+    } while (!c64FrameCompleted);
+  }
+  while (!c64Cpu.sync && !c64Cpu.jammed) c64Cycle();
 }
 
 void c64SetRestore(uint32_t down) { c64Restore = (uint8_t)(down != 0); }
@@ -569,9 +990,10 @@ uint32_t c64Peek(uint32_t address) {
  * and the shared condition evaluator
  * ---------------------------------------------------------------------------------------------- */
 
+/* Every CPU export takes the CPU's index first: 0 the C64's, 1 drive 8's (`m6502-cpu-exports.c`'s indexed mode) */
 #define M6502_EXPORT_PREFIX c64
-#define M6502_EXPORT_CPU (&c64Cpu)
-#define M6502_EXPORT_ACCESS_LOG (&c64AccessLog)
+#define M6502_EXPORT_CPU_AT(index) ((index) != 0u ? &c64Drive8.cpu : &c64Cpu)
+#define M6502_EXPORT_ACCESS_LOG_AT(index) ((index) != 0u ? &c64DriveAccessLog : &c64AccessLog)
 #include "../../../../../m6502/wasm/m6502-cpu-exports.c"
 
 static inline uint32_t c64AccessHit(const uint16_t *flags, uint32_t accessMask) {
@@ -584,15 +1006,135 @@ static inline uint32_t c64AccessHit(const uint16_t *flags, uint32_t accessMask) 
   return 0u;
 }
 
+/* --- A run of the in-core loop: the masks, and the drive's breakpoints watched while the C64 is the target */
+static inline void c64DebugBegin(uint32_t mask, uint32_t accessMask) {
+  c64RunMask = mask;
+  c64RunAccessMask = accessMask;
+  c64StopCpu = c64DebugTarget;
+  c64OtherStop = 0u;
+}
+
 #define Z80_DEBUG_LOOP_PREFIX c64
-#define Z80_DEBUG_LOOP_PC() (c64Cpu.pc)
-#define Z80_DEBUG_LOOP_STEP() c64ExecuteInstruction()
-#define Z80_DEBUG_LOOP_HISTORY_STOP_NOW() 0u
+#define Z80_DEBUG_LOOP_PC() (c64DebugTarget != 0u ? c64Drive8.cpu.pc : c64Cpu.pc)
+#define Z80_DEBUG_LOOP_STEP() c64DebugStep()
+#define Z80_DEBUG_LOOP_HISTORY_STOP_NOW() m6502HistoryStopNow()
 #define Z80_DEBUG_LOOP_FRAME_COMPLETED c64FrameCompleted
-#define Z80_DEBUG_LOOP_ACCESS_HIT(accessMask) c64AccessHit(c64BreakpointFlags, accessMask)
+#define Z80_DEBUG_LOOP_STOP() c64OtherStop
+#define Z80_DEBUG_LOOP_FLAGS(pc) (c64DebugTarget != 0u ? c64DriveBreakpointFlags[pc] : c64BreakpointFlags[pc])
+#define Z80_DEBUG_LOOP_BEGIN(extraStop, mask, accessMask) c64DebugBegin(mask, accessMask)
+#define Z80_DEBUG_LOOP_ACCESS_HIT(accessMask) \
+  (c64DebugTarget != 0u ? c64DriveAccessHit(accessMask) : c64AccessHit(c64BreakpointFlags, accessMask))
 #include "../../../../../z80/wasm/z80-debug-loop.c"
 
-#define M6502_CONDITION_CPU (&c64Cpu)
-#define COND_PEEK(address) ((uint8_t)c64Peek(address))
+/*
+ * One instruction of drive 8's CPU: whole machine cycles until the drive reaches its next instruction boundary,
+ * where the drain stops (the C64's CPU is then anywhere in its instruction). The C64's breakpoints end it early,
+ * at the C64's instruction boundary (`c64OtherStop`). Nothing when the drive is detached or jammed.
+ */
+static void c64StepDrive(void) {
+  if (!c64Drive8Attached || c64Drive8.cpu.jammed) return;
+  c64AudioTakeFrame();
+  c64FrameCompleted = 0;
+  c64DriveAccessLog.count = 0;
+  c64DriveHalt = 0u;
+  c64DriveWatch = 2u;
+  for (;;) {
+    const uint8_t was = c64Cpu.sync;
+    c64Cycle();
+    if (c64DriveHalt || c64Drive8.cpu.jammed) break;
+    if (!was && c64Cpu.sync && !c64Cpu.jammed) {
+      if ((c64BreakpointFlags[c64Cpu.pc] & c64RunMask) != 0u ||
+          (c64RunAccessMask != 0u && c64AccessHit(c64BreakpointFlags, c64RunAccessMask) != 0u)) {
+        c64OtherStop = 1u;
+        c64StopCpu = 0u;
+        c64AccessLog.count = 0u;
+        break;
+      }
+      c64AccessLog.count = 0u;
+    }
+  }
+  c64DriveWatch = 0u;
+}
+
+/* One step of the debug target (the loop's step, and the host's single step) */
+static void c64DebugStep(void) {
+  c64OtherStop = 0u;
+  if (c64DriveLogShown) {
+    c64DriveLogShown = 0u;
+    c64DriveAccessLog.count = 0u;
+  }
+  if (c64DebugTarget != 0u) {
+    c64StepDrive();
+    return;
+  }
+  c64DriveWatch = c64Drive8Attached && (c64RunMask != 0u || c64RunAccessMask != 0u) ? 1u : 0u;
+  c64StepC64();
+  c64DriveWatch = 0u;
+  c64DriveSync();
+}
+
+/* Conditions read the debug target's registers and address space */
+#define M6502_CONDITION_CPU (c64DebugTarget != 0u ? &c64Drive8.cpu : &c64Cpu)
+#define COND_PEEK(address) \
+  (c64DebugTarget != 0u ? drive1541Peek(&c64Drive8, (uint16_t)(address)) : (uint8_t)c64Peek(address))
 #include "../../../../../m6502/wasm/m6502-condition.h"
 #include "../../../../../z80/wasm/z80-condition.c"
+
+/* ------------------------------------------------------------------------------------------------
+ * The execution history and the access profile (COMMODORE_PLAN.md Phase 7f)
+ * ---------------------------------------------------------------------------------------------- */
+
+/* --- The history recorder: 65,536 records of the C64's CPU (4 MiB), read through the CPU's map; a position's
+   --- phase is 1 inside an instruction (a run that ended mid-instruction: `c64ExecuteFrame`, `c64Run`) */
+_Static_assert(sizeof(c64ReadMap) == 16u, "the read map is a history record's context");
+#define M6502_HISTORY_CAPACITY 65536u
+#define M6502_HISTORY_PEEK(address) ((uint8_t)c64Peek(address))
+#define M6502_HISTORY_FRAME() (c64Vic.frames)
+#define M6502_HISTORY_FRAME_TACT() ((uint32_t)c64Vic.line * c64Vic.cyclesPerLine + (uint32_t)c64Vic.cycle - 1u)
+#define M6502_HISTORY_PHASE() ((c64Cpu.sync || c64Cpu.jammed) ? 0u : 1u)
+/* The context: the CPU's read map, one byte per 4K page (`C64_MAP_*`): what each address read then
+   (`src/common/history/contexts/c64Context.ts`) */
+#define M6502_HISTORY_CONTEXT(kind, out16) __builtin_memcpy((out16), c64ReadMap, 16u)
+#include "../../../../../m6502/wasm/m6502-history.c"
+
+/*
+ * --- The access profile: one physical space of every byte the CPU reaches - RAM $00000, BASIC $10000,
+ * --- KERNAL $12000, the character ROM $14000, colour RAM $15000 (`src/common/profile/layouts/c64.ts`). The
+ * --- I/O chips' registers are not memory: their accesses are not counted. Time in CPU cycles.
+ */
+#define C64_PROFILE_BASIC 0x10000
+#define C64_PROFILE_KERNAL 0x12000
+#define C64_PROFILE_CHAR 0x14000
+#define C64_PROFILE_COLOR 0x15000
+static inline int32_t c64ProfilePhysRead(uint32_t address) {
+  if (address < 2u) return (int32_t)address;
+  switch (c64ReadMap[address >> 12]) {
+    case C64_MAP_RAM: return (int32_t)address;
+    case C64_MAP_BASIC: return C64_PROFILE_BASIC + (int32_t)(address & 0x1FFFu);
+    case C64_MAP_KERNAL: return C64_PROFILE_KERNAL + (int32_t)(address & 0x1FFFu);
+    case C64_MAP_CHAR: return C64_PROFILE_CHAR + (int32_t)(address & 0x0FFFu);
+    case C64_MAP_IO: return (address & 0x0C00u) == 0x0800u ? C64_PROFILE_COLOR + (int32_t)(address & 0x3FFu) : -1;
+    default: return -1;
+  }
+}
+static inline int32_t c64ProfilePhysWrite(uint32_t address) {
+  const uint32_t page = address >> 12;
+  if (c64ReadMap[page] == C64_MAP_IO) {
+    return (address & 0x0C00u) == 0x0800u ? C64_PROFILE_COLOR + (int32_t)(address & 0x3FFu) : -1;
+  }
+  return c64WriteRam[page] || address < 2u ? (int32_t)address : -1;
+}
+#define Z80_PROFILE_FLAG_BYTES 0x15400u
+#define Z80_PROFILE_POOL_PAGES 11u
+#define Z80_PROFILE_PHYS_READ(address) c64ProfilePhysRead(address)
+#define Z80_PROFILE_PHYS_WRITE(address) c64ProfilePhysWrite(address)
+#define Z80_PROFILE_FRAME_TICKS() ((uint32_t)c64Cpu.cycles)
+#define Z80_PROFILE_PC() (c64Cpu.pc)
+#define Z80_PROFILE_SP() ((uint16_t)(0x0100u | c64Cpu.s))
+#define Z80_PROFILE_INTERRUPT_DEPTH() (m6502InterruptDepth(&c64Cpu))
+#define Z80_PROFILE_INT_IM2() 0u
+/* A replay must not count (REVERSE_DEBUGGING_PLAN D10): the recorder verifies while it runs */
+#define Z80_PROFILE_MUTED() (m6502HistoryHeader.verifyState != 0u)
+/* The Z80's HALT and DMA/snooze time hooks have no 6502 counterpart */
+#pragma clang diagnostic ignored "-Wunused-function"
+#include "../../../../../z80/wasm/z80-profile.c"

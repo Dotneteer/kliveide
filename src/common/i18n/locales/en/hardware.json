@@ -473,5 +473,9 @@
   "hardware.sound.c64": "SID 6581: three voices and a filter",
   "@hardware.sound.c64": {
     "context": "An item of the Sound row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Commodore 64: its sound chip, the SID 6581, with three voices and an analogue filter. SID 6581 is the chip's name: keep it."
+  },
+  "hardware.sound.c64c": "SID 8580: three voices and a filter",
+  "@hardware.sound.c64c": {
+    "context": "An item of the Sound row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Commodore 64C and the C64 Games System: their sound chip, the SID 8580, with three voices and an analogue filter. SID 8580 is the chip's name: keep it."
   }
 }

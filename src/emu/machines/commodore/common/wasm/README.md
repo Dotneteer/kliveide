@@ -13,6 +13,8 @@ every Commodore core that includes the file, and none of the others.
 | `iec.c` | the IEC serial bus | C64 | below |
 | `drive1541.c` | the 1541 disk drive (its computer) | C64 | below |
 | `gcr-disk.c` | the 1541's disk surface, read and write logic | C64 | below |
+| `drive-sound.c` | the 1541's motor and head sounds | C64 | below |
+| `cbm-tape.c` | the Datasette (1530/C2N): TAP playing and recording | C64 (VIC-20, TED later) | below |
 
 ## The VIA 6522 (`via6522.c`; `dev/plans/commodore/DRIVE_1541.md` §3, step 6b)
 
@@ -142,3 +144,33 @@ Klive's own code from the research pack's description of the long board's read c
   klive-ops.ts` against x64sc's written image).
 - **Cost:** the disk adds about 0.22 ms a PAL frame (the benchmark's gate case 5.9x with sound, 6.3x without the disk
   process; READY 8.8x without sound).
+
+## The drive's mechanical sounds (`drive-sound.c`; IDE_INTEGRATION.md step 7k, D-7.14)
+
+Klive's own synthesis, no recordings, off unless the host sets a level (`driveSoundSetLevel`; the C64's
+`c64SetDriveSound`, Machine › Disks › Drive Sounds, `MC_C64_DRIVE_SOUND`). One host sample at a time, from the drive's
+pins only: the motor (VIA 2 PB2) is low-passed noise and a ~100 Hz hum, swinging with the disk's 5 Hz turn, running up
+over ~0.3 s and down over ~0.5 s; every change of the stepper's energised phase (PB0-PB1) is a short 2.2 kHz tick, or
+a lower, longer knock when it does not move the head (the stop at track 1). Levels: the whir about 0.025 RMS, a
+tick or knock peaking near 0.2, against a SID voice's 0.3-0.5. The core has no libm: coefficients come from a series
+`exp` once per rate, and the waves are two parabolas. The state is sound output, on the volatile list; the sounds
+follow the drive while off, so turning them on plays no stale step.
+
+## The Datasette (`cbm-tape.c`; IDE_INTEGRATION.md step 7m, D-7.16)
+
+One deck per machine, wired by the machine (the C64's `c64-tape.c`): the motor and the write line come from its
+port, the sense line goes back to it, and the end of every pulse is a falling edge on the read line (the C64's CIA1
+/FLAG). The deck is empty, holds PLAY on a tape, or holds RECORD & PLAY on a blank; the tape moves while the motor
+runs and a key is held, and the machine calls `cbmTapeCycle` only then (one byte compare per cycle otherwise).
+
+- **Playing**: the TAP's pulse data (the header stays with the host, `TapFile.ts`) is read one pulse at a time:
+  v0's $00 is 256 units of 8 cycles; v1's $00 and three bytes is the exact length. Past the last pulse the read line
+  stays quiet and `ended` is set. The counter is the tape's time in cycles; Rewind sets it and the position to 0.
+- **Recording**: one pulse per full period of the write line, rising edge to rising edge, written as TAP v1 (a pulse
+  under 8 or over 2047 cycles as $00 and three bytes); the time the motor is off does not count. When the motor
+  stops after a recorded pulse, or the tape is ejected, the revision goes up and the host hands the whole recording
+  over. The KERNAL's SAVE stops the motor after the header and after the data, so one SAVE is two revisions.
+- **State**: the tape's bytes (8 MiB) and the recording's (4 MiB) are the host's medium, on the volatile list: a
+  checkpoint or a Klive state file does not carry them, and a restore keeps the live core's. The deck's mode,
+  position, pulse and counter are machine state.
+

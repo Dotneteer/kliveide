@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  describeC64Media,
   describeSpectrumMedia,
   mediaFileName
 } from "@renderer/appEmu/machines/spectrumMedia";
+import { decodeCbmDriveStatus, encodeCbmDriveStatus } from "@common/commodore/driveStatus";
+import { decodeCbmTapeStatus, encodeCbmTapeStatus, tapeTimeText, type CbmTapeStatus } from "@common/commodore/tapeStatus";
 import { machineEmuToolRegistry } from "@renderer/appEmu/tool-registry";
 import {
   MEDIA_INFO_MACHINE_IDS,
@@ -10,7 +13,7 @@ import {
   MI_SPECTRUM_3E,
   MI_SPECTRUM_48,
   MI_TIMEX,
-  MI_HT1080Z, MI_TVC, MI_SAM_COUPE,
+  MI_HT1080Z, MI_TVC, MI_SAM_COUPE, MI_C64,
   MI_SCORPION,
   MI_Z88
 } from "@common/machines/constants";
@@ -86,8 +89,8 @@ describe("Spectrum media strip", () => {
     expect(describeSpectrumMedia({}, 1).map((c) => c.title)).toEqual(["Tape", "Drive A"]);
   });
 
-  it("registers a switchable strip for the Spectrum models, the HT-1080Z, the TVC and the SAM Coupé, and keeps the Z88 strip fixed", () => {
-    expect(MEDIA_INFO_MACHINE_IDS).toEqual([MI_SPECTRUM_48, MI_SPECTRUM_128, MI_SPECTRUM_3E, MI_TIMEX, MI_SCORPION, MI_HT1080Z, MI_TVC, MI_SAM_COUPE]);
+  it("registers a switchable strip for the Spectrum models, the HT-1080Z, the TVC, the SAM Coupé and the C64, and keeps the Z88 strip fixed", () => {
+    expect(MEDIA_INFO_MACHINE_IDS).toEqual([MI_SPECTRUM_48, MI_SPECTRUM_128, MI_SPECTRUM_3E, MI_TIMEX, MI_SCORPION, MI_HT1080Z, MI_TVC, MI_SAM_COUPE, MI_C64]);
     for (const id of MEDIA_INFO_MACHINE_IDS) {
       const entry = machineEmuToolRegistry.find((t) => t.machineId === id);
       expect(entry?.visibilitySetting).toBe(SETTING_EMU_SHOW_MEDIA_INFO);
@@ -97,5 +100,112 @@ describe("Spectrum media strip", () => {
     expect(KliveGlobalSettings[SETTING_EMU_SHOW_MEDIA_INFO]?.type).toBe("boolean");
     // --- On unless the user turns it off
     expect(KliveGlobalSettings[SETTING_EMU_SHOW_MEDIA_INFO]?.defaultValue).toBe(true);
+  });
+
+  it("packs a Commodore drive's status into one number and back", () => {
+    const status = { attached: true, motor: true, led: false, halfTrack: 35 };
+    expect(encodeCbmDriveStatus(status)).toBe(0x2305);
+    expect(decodeCbmDriveStatus(encodeCbmDriveStatus(status))).toEqual(status);
+    expect(decodeCbmDriveStatus(0)).toEqual({ attached: false, motor: false, led: false, halfTrack: 0 });
+  });
+
+  it("packs a Datasette's status into one number and back; times read m:ss, h:mm:ss from an hour", () => {
+    const status: CbmTapeStatus = { held: true, motor: true, recording: false, seconds: 75, totalSeconds: 3725 };
+    expect(decodeCbmTapeStatus(encodeCbmTapeStatus(status))).toEqual(status);
+    expect(decodeCbmTapeStatus(0)).toEqual({ held: false, motor: false, recording: false, seconds: 0, totalSeconds: 0 });
+    // --- Whole seconds: a report a second while the tape moves
+    expect(encodeCbmTapeStatus({ ...status, seconds: 75.9 })).toBe(encodeCbmTapeStatus(status));
+    expect(tapeTimeText(0)).toBe("0:00");
+    expect(tapeTimeText(75)).toBe("1:15");
+    expect(tapeTimeText(3725)).toBe("1:02:05");
+  });
+
+  const noTape: CbmTapeStatus = { held: false, motor: false, recording: false, seconds: 0, totalSeconds: 0 };
+
+  it("shows the C64's Datasette, then drive 8 with its motor, LED and track", () => {
+    const busy = describeC64Media(
+      { diskA: { diskFile: "/d/game.d64", writeProtected: true } },
+      { attached: true, motor: true, led: true, halfTrack: 35 },
+      noTape
+    );
+    expect(busy).toEqual([
+      {
+        mediaId: "tape",
+        title: "Datasette",
+        fileName: undefined,
+        fullPath: undefined,
+        emptyText: "(no tape)",
+        motorOn: false,
+        motorLamp: undefined,
+        counter: undefined
+      },
+      {
+        mediaId: "diskA",
+        title: "Drive 8",
+        driveLetter: "8",
+        fileName: "game.d64",
+        fullPath: "/d/game.d64",
+        emptyText: "(no disk)",
+        writeProtected: true,
+        motorOn: true,
+        led: true,
+        track: "18.5"
+      },
+      {
+        mediaId: "c64Cartridge",
+        title: "Cartridge",
+        fileName: undefined,
+        fullPath: undefined,
+        emptyText: "(no cartridge)"
+      }
+    ]);
+    // --- Off the bus: no track, the LED dark, and the card says so when empty
+    const off = describeC64Media({}, { attached: false, motor: true, led: true, halfTrack: 34 }, noTape);
+    expect(off[1]).toMatchObject({ fileName: undefined, emptyText: "Drive off", motorOn: false, led: false, track: undefined });
+  });
+
+  it("shows only the ports the C64 model has (8c)", () => {
+    const drive = { attached: true, motor: false, led: false, halfTrack: 36 };
+    const ids = (modelId?: string) => describeC64Media({}, drive, noTape, modelId).map((c) => c.mediaId);
+    expect(ids()).toEqual(["tape", "diskA", "c64Cartridge"]);
+    expect(ids("c64c-ntsc")).toEqual(["tape", "diskA", "c64Cartridge"]);
+    expect(ids("sx64")).toEqual(["diskA", "c64Cartridge"]);
+    expect(ids("c64gs")).toEqual(["c64Cartridge"]);
+  });
+
+  it("shows the tape in the Datasette with its motor lamp and counter, and a blank tape while recording", () => {
+    const drive = { attached: true, motor: false, led: false, halfTrack: 36 };
+    const playing = describeC64Media(
+      { tape: "/t/game.tap" },
+      drive,
+      { held: true, motor: true, recording: false, seconds: 65, totalSeconds: 190 }
+    );
+    expect(playing[0]).toMatchObject({
+      fileName: "game.tap",
+      fullPath: "/t/game.tap",
+      motorOn: true,
+      motorLamp: true,
+      counter: "1:05 / 3:10"
+    });
+    // --- PLAY held, the motor stopped by the C64: the lamp is dark, not missing
+    const stopped = describeC64Media({ tape: "/t/game.tap" }, drive, { held: true, motor: false, recording: false, seconds: 0, totalSeconds: 190 });
+    expect(stopped[0]).toMatchObject({ motorOn: false, motorLamp: false, counter: "0:00 / 3:10" });
+    // --- RECORD & PLAY on a blank: no file yet, the time recorded so far
+    const recording = describeC64Media({}, drive, { held: true, motor: true, recording: true, seconds: 12, totalSeconds: 0 });
+    expect(recording[0]).toMatchObject({ fileName: "Blank tape", fullPath: undefined, motorLamp: true, counter: "0:12" });
+  });
+
+  it("shows the cartridge in the expansion port (step 7n)", () => {
+    const drive = { attached: true, motor: false, led: false, halfTrack: 36 };
+    const noTape = { held: false, motor: false, recording: false, seconds: 0, totalSeconds: 0 };
+    const cards = describeC64Media({ c64Cartridge: "/c/game.crt" }, drive, noTape);
+    expect(cards.map((card) => card.mediaId)).toEqual(["tape", "diskA", "c64Cartridge"]);
+    expect(cards[2]).toEqual({
+      mediaId: "c64Cartridge",
+      title: "Cartridge",
+      fileName: "game.crt",
+      fullPath: "/c/game.crt",
+      emptyText: "(no cartridge)"
+    });
   });
 });

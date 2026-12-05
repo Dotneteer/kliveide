@@ -76,6 +76,34 @@
       "step": "The history step, e.g. '−12' (a minus sign and a count of steps back)"
     }
   },
+  "panels.side.historyPresent.c64Vic": "The VIC-II panel shows the present, not history step {step}",
+  "@panels.side.historyPresent.c64Vic": {
+    "context": "Warning band at the top of the VIC-II panel (the C64's video chip) while the debugger's history cursor is in the past. VIC-II is the chip's name.",
+    "placeholders": {
+      "step": "The history step, e.g. '−12' (a minus sign and a count of steps back)"
+    }
+  },
+  "panels.side.historyPresent.c64Cia": "The CIA panel shows the present, not history step {step}",
+  "@panels.side.historyPresent.c64Cia": {
+    "context": "Warning band at the top of the CIA panel (the C64's interface chips). CIA is the chip's name., shown while the debugger's history cursor is in the past.",
+    "placeholders": {
+      "step": "The history step, e.g. '−12' (a minus sign and a count of steps back)"
+    }
+  },
+  "panels.side.historyPresent.c64Sid": "The SID panel shows the present, not history step {step}",
+  "@panels.side.historyPresent.c64Sid": {
+    "context": "Warning band at the top of the SID panel (the C64's sound chip). SID is the chip's name., shown while the debugger's history cursor is in the past.",
+    "placeholders": {
+      "step": "The history step, e.g. '−12' (a minus sign and a count of steps back)"
+    }
+  },
+  "panels.side.historyPresent.c64Drive": "The drive panel shows the present, not history step {step}",
+  "@panels.side.historyPresent.c64Drive": {
+    "context": "Warning band at the top of the C64's drive panel (disk drive 8, a Commodore 1541), shown while the debugger's history cursor is in the past.",
+    "placeholders": {
+      "step": "The history step, e.g. '−12' (a minus sign and a count of steps back)"
+    }
+  },
   "panels.side.historyPresent.listedBytes": "The listed bytes show the present, not history step {step}",
   "@panels.side.historyPresent.listedBytes": {
     "context": "Warning band at the top of the Disassembly view while the debugger's history cursor is in the past: the disassembled bytes are the current memory.",
@@ -6110,5 +6138,1106 @@
   "@panels.side.samSaa.shapeRepeatAttack": {
     "context": "Debug side-bar panel of the SAM Coupé's SAA 1099 sound chip: envelope shape 7: a rising sawtooth.",
     "maxChars": 24
+  },
+  "panels.side.c64Vic.title": "VIC-II",
+  "@panels.side.c64Vic.title": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): the panel's title.",
+    "maxChars": 24
+  },
+  "panels.side.c64Vic.notAvailable": "VIC-II state not available",
+  "@panels.side.c64Vic.notAvailable": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): shown instead of the values while no C64 machine runs."
+  },
+  "panels.side.c64Vic.beam": "Beam and bus",
+  "@panels.side.c64Vic.beam": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): heading of the section with the raster position and the bus signals.",
+    "maxChars": 24
+  },
+  "panels.side.c64Vic.chip": "The VIC-II revision (its part number)",
+  "@panels.side.c64Vic.chip": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the CHIP row."
+  },
+  "panels.side.c64Vic.frames": "Frames completed since the machine started",
+  "@panels.side.c64Vic.frames": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the FRM row."
+  },
+  "panels.side.c64Vic.line": "The raster line the VIC-II draws (RASTER, $D012 and bit 7 of $D011), 0 to {lines} - 1",
+  "@panels.side.c64Vic.line": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the LINE row. RASTER is the register's name; keep it.",
+    "placeholders": {
+      "lines": "The number of lines in a frame, e.g. 312"
+    }
+  },
+  "panels.side.c64Vic.cycle": "The cycle within the line, 1 to {cycles}",
+  "@panels.side.c64Vic.cycle": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the CYC row.",
+    "placeholders": {
+      "cycles": "The number of cycles in a line, e.g. 63"
+    }
+  },
+  "panels.side.c64Vic.x": "The X coordinate at the start of this cycle (hex), as the sprite and border comparators use it",
+  "@panels.side.c64Vic.x": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the X row."
+  },
+  "panels.side.c64Vic.rasterCompare": "The raster line that raises the raster interrupt (written to $D012 and bit 7 of $D011)",
+  "@panels.side.c64Vic.rasterCompare": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the CMP row."
+  },
+  "panels.side.c64Vic.ba": "BA low: the VIC-II needs the bus (a badline or a sprite's fetches) and holds the CPU at its next read",
+  "@panels.side.c64Vic.ba": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the BA flag. BA (Bus Available) is the pin's name; keep it."
+  },
+  "panels.side.c64Vic.aec": "AEC low in phi2: the VIC-II has the bus and the CPU is stopped (from the fourth cycle after BA fell)",
+  "@panels.side.c64Vic.aec": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the AEC flag. AEC (Address Enable Control) and phi2 are names; keep them."
+  },
+  "panels.side.c64Vic.badline": "Badline: the VIC-II fetches the next character row's 40 characters and colours in this line",
+  "@panels.side.c64Vic.badline": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the BADL flag. Badline is the VIC-II's documented term; keep it or use the term common in your language's C64 literature."
+  },
+  "panels.side.c64Vic.displayLogic": "Display logic",
+  "@panels.side.c64Vic.displayLogic": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): heading of the section with the display state and the video counters.",
+    "maxChars": 24
+  },
+  "panels.side.c64Vic.displayState": "display",
+  "@panels.side.c64Vic.displayState": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): value of the STAT row when the VIC-II is in the display state (it reads screen and character data).",
+    "maxChars": 12
+  },
+  "panels.side.c64Vic.idleState": "idle",
+  "@panels.side.c64Vic.idleState": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): value of the STAT row when the VIC-II is in the idle state (it shows the idle byte at $3FFF).",
+    "maxChars": 12
+  },
+  "panels.side.c64Vic.state": "Display or idle state: in the idle state the VIC-II reads $3FFF (or $39FF) instead of screen data",
+  "@panels.side.c64Vic.state": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the STAT row."
+  },
+  "panels.side.c64Vic.vc": "VC: the video counter, the screen position of the character being read (10 bits, hex)",
+  "@panels.side.c64Vic.vc": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the VC row. VC is the counter's name; keep it."
+  },
+  "panels.side.c64Vic.vcBase": "VCBASE: the video counter's value at the start of the character row (hex)",
+  "@panels.side.c64Vic.vcBase": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the VCB row. VCBASE is the counter's name; keep it."
+  },
+  "panels.side.c64Vic.rc": "RC: the row counter, the pixel row within the character row (0-7)",
+  "@panels.side.c64Vic.rc": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the RC row. RC is the counter's name; keep it."
+  },
+  "panels.side.c64Vic.vmli": "VMLI: the index into the 40-entry line buffer of characters and colours",
+  "@panels.side.c64Vic.vmli": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the VMLI row. VMLI is the counter's name; keep it."
+  },
+  "panels.side.c64Vic.mainBorder": "The main border flip-flop: set, the border colour covers the picture",
+  "@panels.side.c64Vic.mainBorder": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the MBRD flag."
+  },
+  "panels.side.c64Vic.verticalBorder": "The vertical border flip-flop: set, the border covers the whole line (the top and bottom border)",
+  "@panels.side.c64Vic.verticalBorder": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the VBRD flag."
+  },
+  "panels.side.c64Vic.modeSection": "Mode",
+  "@panels.side.c64Vic.modeSection": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): heading of the section with the graphics mode and the scroll registers.",
+    "maxChars": 24
+  },
+  "panels.side.c64Vic.modeTooltip": "The graphics mode, from ECM and BMM ($D011) and MCM ($D016)",
+  "@panels.side.c64Vic.modeTooltip": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the MODE row. ECM, BMM and MCM are bit names; keep them."
+  },
+  "panels.side.c64Vic.mode.standardText": "Standard text",
+  "@panels.side.c64Vic.mode.standardText": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): value of the MODE row: one of the VIC-II's eight graphics modes; the invalid ones show black.",
+    "maxChars": 32
+  },
+  "panels.side.c64Vic.mode.multicolourText": "Multicolour text",
+  "@panels.side.c64Vic.mode.multicolourText": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): value of the MODE row: one of the VIC-II's eight graphics modes; the invalid ones show black.",
+    "maxChars": 32
+  },
+  "panels.side.c64Vic.mode.standardBitmap": "Standard bitmap",
+  "@panels.side.c64Vic.mode.standardBitmap": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): value of the MODE row: one of the VIC-II's eight graphics modes; the invalid ones show black.",
+    "maxChars": 32
+  },
+  "panels.side.c64Vic.mode.multicolourBitmap": "Multicolour bitmap",
+  "@panels.side.c64Vic.mode.multicolourBitmap": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): value of the MODE row: one of the VIC-II's eight graphics modes; the invalid ones show black.",
+    "maxChars": 32
+  },
+  "panels.side.c64Vic.mode.ecmText": "Extended colour text",
+  "@panels.side.c64Vic.mode.ecmText": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): value of the MODE row: one of the VIC-II's eight graphics modes; the invalid ones show black.",
+    "maxChars": 32
+  },
+  "panels.side.c64Vic.mode.invalidText": "Invalid text mode (black)",
+  "@panels.side.c64Vic.mode.invalidText": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): value of the MODE row: one of the VIC-II's eight graphics modes; the invalid ones show black.",
+    "maxChars": 32
+  },
+  "panels.side.c64Vic.mode.invalidBitmap1": "Invalid bitmap mode 1 (black)",
+  "@panels.side.c64Vic.mode.invalidBitmap1": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): value of the MODE row: one of the VIC-II's eight graphics modes; the invalid ones show black.",
+    "maxChars": 32
+  },
+  "panels.side.c64Vic.mode.invalidBitmap2": "Invalid bitmap mode 2 (black)",
+  "@panels.side.c64Vic.mode.invalidBitmap2": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): value of the MODE row: one of the VIC-II's eight graphics modes; the invalid ones show black.",
+    "maxChars": 32
+  },
+  "panels.side.c64Vic.d011": "$D011: bits 0-2 YSCROLL, bit 3 RSEL, bit 4 DEN, bit 5 BMM, bit 6 ECM, bit 7 RASTER bit 8",
+  "@panels.side.c64Vic.d011": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the D011 register row. The bit names are hardware names; keep them."
+  },
+  "panels.side.c64Vic.d016": "$D016: bits 0-2 XSCROLL, bit 3 CSEL, bit 4 MCM, bit 5 RES (unused on the C64)",
+  "@panels.side.c64Vic.d016": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the D016 register row. The bit names are hardware names; keep them."
+  },
+  "panels.side.c64Vic.den": "DEN: the display is enabled (checked in line $30 for the frame's badlines)",
+  "@panels.side.c64Vic.den": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the DEN flag. DEN is the bit's name; keep it."
+  },
+  "panels.side.c64Vic.rsel": "RSEL: 25 rows (set) or 24 rows",
+  "@panels.side.c64Vic.rsel": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the RSEL flag. RSEL is the bit's name; keep it."
+  },
+  "panels.side.c64Vic.csel": "CSEL: 40 columns (set) or 38 columns",
+  "@panels.side.c64Vic.csel": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the CSEL flag. CSEL is the bit's name; keep it."
+  },
+  "panels.side.c64Vic.yscroll": "YSCROLL: the vertical scroll, 0-7 pixels",
+  "@panels.side.c64Vic.yscroll": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the YSCR row. YSCROLL is the bits' name; keep it."
+  },
+  "panels.side.c64Vic.xscroll": "XSCROLL: the horizontal scroll, 0-7 pixels",
+  "@panels.side.c64Vic.xscroll": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the XSCR row. XSCROLL is the bits' name; keep it."
+  },
+  "panels.side.c64Vic.memory": "Memory",
+  "@panels.side.c64Vic.memory": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): heading of the section with the VIC-II's 16K bank and the addresses it reads screen, characters and bitmap from.",
+    "maxChars": 24
+  },
+  "panels.side.c64Vic.d018": "$D018: bits 1-3 the character base, bit 3 the bitmap base, bits 4-7 the screen base, within the bank",
+  "@panels.side.c64Vic.d018": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the D018 register row."
+  },
+  "panels.side.c64Vic.bank": "The 16K bank the VIC-II sees, set by CIA 2's port A (bits 0-1, inverted)",
+  "@panels.side.c64Vic.bank": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the BANK row. CIA is the chip's name; keep it."
+  },
+  "panels.side.c64Vic.screen": "Screen memory: the 1000 character codes, and the sprite pointers at +$3F8",
+  "@panels.side.c64Vic.screen": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the SCRN row."
+  },
+  "panels.side.c64Vic.char": "The character set the text modes read; banks 0 and 2 see the character ROM at $1000-$1FFF",
+  "@panels.side.c64Vic.char": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the CHAR row."
+  },
+  "panels.side.c64Vic.charRomValue": "{address} (ROM)",
+  "@panels.side.c64Vic.charRomValue": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): value of the CHAR row when the VIC-II reads the character ROM there. ROM as in read-only memory.",
+    "placeholders": {
+      "address": "The address in hex, e.g. '$1000'"
+    },
+    "maxChars": 16
+  },
+  "panels.side.c64Vic.bitmap": "Bitmap memory, read in the bitmap modes",
+  "@panels.side.c64Vic.bitmap": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the BMP row."
+  },
+  "panels.side.c64Vic.colours": "Colours",
+  "@panels.side.c64Vic.colours": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): heading of the section with the border, background and sprite multicolour registers as colour swatches.",
+    "maxChars": 24
+  },
+  "panels.side.c64Vic.colour": "{what}: colour {index}",
+  "@panels.side.c64Vic.colour": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of a colour swatch.",
+    "placeholders": {
+      "what": "The register's address, e.g. '$D020' (not translated)",
+      "index": "The colour's number, 0-15"
+    }
+  },
+  "panels.side.c64Vic.border": "The border colour ($D020)",
+  "@panels.side.c64Vic.border": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the BRD row."
+  },
+  "panels.side.c64Vic.backgrounds": "The background colours 0-3 ($D021-$D024)",
+  "@panels.side.c64Vic.backgrounds": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the BG0-3 row."
+  },
+  "panels.side.c64Vic.spriteMulticolours": "The sprites' shared multicolours 0 and 1 ($D025, $D026)",
+  "@panels.side.c64Vic.spriteMulticolours": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the SMC row."
+  },
+  "panels.side.c64Vic.sprites": "Sprites",
+  "@panels.side.c64Vic.sprites": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): heading of the section with the eight sprites, one row each.",
+    "maxChars": 24
+  },
+  "panels.side.c64Vic.spriteHeader.number": "The sprite's number, 0-7",
+  "@panels.side.c64Vic.spriteHeader.number": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the sprite list's # column."
+  },
+  "panels.side.c64Vic.spriteHeader.x": "X: the sprite's X position (9 bits, hex)",
+  "@panels.side.c64Vic.spriteHeader.x": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the sprite list's X column."
+  },
+  "panels.side.c64Vic.spriteHeader.y": "Y: the sprite's Y position (hex)",
+  "@panels.side.c64Vic.spriteHeader.y": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the sprite list's Y column."
+  },
+  "panels.side.c64Vic.spriteHeader.pointer": "PTR: the sprite pointer the VIC-II fetched last; the data is at pointer × 64 in the bank",
+  "@panels.side.c64Vic.spriteHeader.pointer": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the sprite list's PTR column. PTR abbreviates pointer."
+  },
+  "panels.side.c64Vic.spriteHeader.flags": "Flags",
+  "@panels.side.c64Vic.spriteHeader.flags": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): heading of the sprite list's flag-letter column.",
+    "maxChars": 8
+  },
+  "panels.side.c64Vic.spriteHeader.flagsTooltip": "E enabled, D DMA on, S shown, X wide, Y tall, M multicolour, B behind the foreground; - when off",
+  "@panels.side.c64Vic.spriteHeader.flagsTooltip": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the sprite list's flag column. The letters E, D, S, X, Y, M, B are shown in the list and are not translated; translate only their meanings."
+  },
+  "panels.side.c64Vic.spriteHeader.colourTooltip": "The sprite's own colour ($D027-$D02E)",
+  "@panels.side.c64Vic.spriteHeader.colourTooltip": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the colour swatch at the end of each sprite's row."
+  },
+  "panels.side.c64Vic.spriteRow": "Sprite {n}: X {x}, Y {y}, pointer {pointer} (data at {data}), MC {mc}, MCBASE {mcbase}, colour {colour}",
+  "@panels.side.c64Vic.spriteRow": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of one sprite's row. MC and MCBASE are counter names; keep them.",
+    "placeholders": {
+      "n": "The sprite's number, 0-7",
+      "x": "X in decimal",
+      "y": "Y in decimal",
+      "pointer": "The pointer in hex, e.g. '$0D'",
+      "data": "The data's address in hex, e.g. '$0340'",
+      "mc": "The data counter, 0-63",
+      "mcbase": "The counter's base, 0-63",
+      "colour": "The colour's number, 0-15"
+    }
+  },
+  "panels.side.c64Vic.interrupts": "Interrupts",
+  "@panels.side.c64Vic.interrupts": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): heading of the section with the four interrupt sources, the IRQ line and the collision registers.",
+    "maxChars": 24
+  },
+  "panels.side.c64Vic.irqEnabled": "Enabled in $D01A",
+  "@panels.side.c64Vic.irqEnabled": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the EN column of the interrupt rows."
+  },
+  "panels.side.c64Vic.irqLatched": "Latched in $D019 (a write of 1 clears it)",
+  "@panels.side.c64Vic.irqLatched": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the LAT column of the interrupt rows."
+  },
+  "panels.side.c64Vic.irqRaster": "RST: the raster line reached the compare value",
+  "@panels.side.c64Vic.irqRaster": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the RST interrupt row. RST is the bit's name; keep it."
+  },
+  "panels.side.c64Vic.irqSpriteBackground": "MBC: a sprite collided with the foreground graphics",
+  "@panels.side.c64Vic.irqSpriteBackground": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the MBC interrupt row. MBC is the bit's name; keep it."
+  },
+  "panels.side.c64Vic.irqSpriteSprite": "MMC: two sprites collided",
+  "@panels.side.c64Vic.irqSpriteSprite": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the MMC interrupt row. MMC is the bit's name; keep it."
+  },
+  "panels.side.c64Vic.irqLightPen": "LP: the light pen triggered",
+  "@panels.side.c64Vic.irqLightPen": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the LP interrupt row. LP is the bit's name; keep it."
+  },
+  "panels.side.c64Vic.irq": "The VIC-II's /IRQ output is asserted (a latched source is enabled)",
+  "@panels.side.c64Vic.irq": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the IRQ flag. /IRQ is the pin's name; keep it."
+  },
+  "panels.side.c64Vic.spriteCollisions": "$D01E: the sprites that collided with another sprite (reading it in a program clears it; the panel does not)",
+  "@panels.side.c64Vic.spriteCollisions": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the D01E register row."
+  },
+  "panels.side.c64Vic.backgroundCollisions": "$D01F: the sprites that collided with the foreground graphics (reading it in a program clears it; the panel does not)",
+  "@panels.side.c64Vic.backgroundCollisions": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the D01F register row."
+  },
+  "panels.side.c64Vic.lightPen": "Light pen",
+  "@panels.side.c64Vic.lightPen": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): heading of the section with the light pen's latched position.",
+    "maxChars": 24
+  },
+  "panels.side.c64Vic.lightPenX": "$D013: the light pen's X position, halved",
+  "@panels.side.c64Vic.lightPenX": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the LPX row."
+  },
+  "panels.side.c64Vic.lightPenY": "$D014: the light pen's Y position (the raster line)",
+  "@panels.side.c64Vic.lightPenY": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the LPY row."
+  },
+  "panels.side.c64Vic.lightPenArmed": "The light pen has not triggered in this frame yet: it latches once a frame",
+  "@panels.side.c64Vic.lightPenArmed": {
+    "context": "Debug side-bar panel of the C64's VIC-II (the C64's video chip; VIC-II is its name, keep it): tooltip of the ARMD flag."
+  },
+  "panels.side.c64Cia.title": "CIA",
+  "@panels.side.c64Cia.title": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): the panel's title.",
+    "maxChars": 24
+  },
+  "panels.side.c64Cia.notAvailable": "CIA state not available",
+  "@panels.side.c64Cia.notAvailable": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): shown instead of the values while no C64 machine runs."
+  },
+  "panels.side.c64Cia.selectorLabel": "CIA",
+  "@panels.side.c64Cia.selectorLabel": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): accessible name of the CIA 1 / CIA 2 selector.",
+    "maxChars": 24
+  },
+  "panels.side.c64Cia.cia1": "CIA 1 at $DC00: the keyboard, the joysticks and the /IRQ line",
+  "@panels.side.c64Cia.cia1": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the CIA 1 choice. /IRQ is a pin name; keep it."
+  },
+  "panels.side.c64Cia.cia2": "CIA 2 at $DD00: the serial bus, the VIC-II's bank, the user port and the /NMI line",
+  "@panels.side.c64Cia.cia2": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the CIA 2 choice. VIC-II and /NMI are names; keep them."
+  },
+  "panels.side.c64Cia.chip": "The chip: the 6526 (the first C64s) or the 6526A (the C64C)",
+  "@panels.side.c64Cia.chip": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the CHIP row."
+  },
+  "panels.side.c64Cia.ports": "Ports",
+  "@panels.side.c64Cia.ports": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): heading of the section with the two I/O ports.",
+    "maxChars": 24
+  },
+  "panels.side.c64Cia.pra": "PRA: port A's output latch as written",
+  "@panels.side.c64Cia.pra": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the PRA row. PRA is the register's name; keep it."
+  },
+  "panels.side.c64Cia.ddra": "DDRA: port A's direction, a set bit is an output",
+  "@panels.side.c64Cia.ddra": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the DDRA row. DDRA is the register's name; keep it."
+  },
+  "panels.side.c64Cia.portA": "Port A's pins as a read sees them: the outputs, the pull-ups and what pulls them low",
+  "@panels.side.c64Cia.portA": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the PA row."
+  },
+  "panels.side.c64Cia.prb": "PRB: port B's output latch as written",
+  "@panels.side.c64Cia.prb": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the PRB row. PRB is the register's name; keep it."
+  },
+  "panels.side.c64Cia.ddrb": "DDRB: port B's direction, a set bit is an output",
+  "@panels.side.c64Cia.ddrb": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the DDRB row. DDRB is the register's name; keep it."
+  },
+  "panels.side.c64Cia.portB": "Port B's pins as a read sees them, with the timers' outputs on PB6 and PB7 when they are on",
+  "@panels.side.c64Cia.portB": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the PB row. PB6 and PB7 are pin names; keep them."
+  },
+  "panels.side.c64Cia.timerA": "Timer A",
+  "@panels.side.c64Cia.timerA": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): heading of the section with timer A.",
+    "maxChars": 24
+  },
+  "panels.side.c64Cia.timerB": "Timer B",
+  "@panels.side.c64Cia.timerB": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): heading of the section with timer B.",
+    "maxChars": 24
+  },
+  "panels.side.c64Cia.counter": "The counter, counting down to 0 (hex)",
+  "@panels.side.c64Cia.counter": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of a timer's CNT row."
+  },
+  "panels.side.c64Cia.latch": "The latch: the value the counter reloads from after an underflow or a force load (hex)",
+  "@panels.side.c64Cia.latch": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of a timer's LAT row."
+  },
+  "panels.side.c64Cia.cra": "CRA: bit 0 START, 1 PBON, 2 OUTMODE (toggle), 3 RUNMODE (one-shot), 4 LOAD, 5 INMODE (count CNT), 6 SPMODE (serial out), 7 TODIN (50 Hz)",
+  "@panels.side.c64Cia.cra": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the CRA register row. The bit names are hardware names; keep them."
+  },
+  "panels.side.c64Cia.crb": "CRB: bit 0 START, 1 PBON, 2 OUTMODE (toggle), 3 RUNMODE (one-shot), 4 LOAD, 5-6 INMODE (what it counts), 7 ALARM (writing the TOD sets the alarm)",
+  "@panels.side.c64Cia.crb": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the CRB register row. The bit names are hardware names; keep them."
+  },
+  "panels.side.c64Cia.running": "The timer is counting",
+  "@panels.side.c64Cia.running": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of a timer's RUN flag."
+  },
+  "panels.side.c64Cia.oneShot": "One-shot: the timer stops after its underflow",
+  "@panels.side.c64Cia.oneShot": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of a timer's ONE flag."
+  },
+  "panels.side.c64Cia.pb6": "Timer A's underflow appears on PB6",
+  "@panels.side.c64Cia.pb6": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of timer A's PB6 flag. PB6 is a pin name; keep it."
+  },
+  "panels.side.c64Cia.pb7": "Timer B's underflow appears on PB7",
+  "@panels.side.c64Cia.pb7": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of timer B's PB7 flag. PB7 is a pin name; keep it."
+  },
+  "panels.side.c64Cia.toggleMode": "The port output toggles at each underflow (otherwise a one-cycle pulse)",
+  "@panels.side.c64Cia.toggleMode": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of a timer's TOG flag."
+  },
+  "panels.side.c64Cia.source": "What the timer counts",
+  "@panels.side.c64Cia.source": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of a timer's SRC row."
+  },
+  "panels.side.c64Cia.source.phi2": "system clock",
+  "@panels.side.c64Cia.source.phi2": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): value of a timer's SRC row: what the timer counts. CNT is a pin name; keep it.",
+    "maxChars": 32
+  },
+  "panels.side.c64Cia.source.cnt": "CNT edges",
+  "@panels.side.c64Cia.source.cnt": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): value of a timer's SRC row: what the timer counts. CNT is a pin name; keep it.",
+    "maxChars": 32
+  },
+  "panels.side.c64Cia.source.timerA": "timer A underflows",
+  "@panels.side.c64Cia.source.timerA": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): value of a timer's SRC row: what the timer counts. CNT is a pin name; keep it.",
+    "maxChars": 32
+  },
+  "panels.side.c64Cia.source.timerACnt": "timer A underflows, CNT high",
+  "@panels.side.c64Cia.source.timerACnt": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): value of a timer's SRC row: what the timer counts. CNT is a pin name; keep it.",
+    "maxChars": 32
+  },
+  "panels.side.c64Cia.interrupts": "Interrupts",
+  "@panels.side.c64Cia.interrupts": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): heading of the section with the interrupt sources and the interrupt output.",
+    "maxChars": 24
+  },
+  "panels.side.c64Cia.icrEnabled": "Enabled in the mask (a write to $DC0D/$DD0D with bit 7 set)",
+  "@panels.side.c64Cia.icrEnabled": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the EN column of the interrupt rows."
+  },
+  "panels.side.c64Cia.icrLatched": "Latched in the ICR (a read of the ICR clears it; the panel does not)",
+  "@panels.side.c64Cia.icrLatched": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the LAT column of the interrupt rows. ICR is the register's name; keep it."
+  },
+  "panels.side.c64Cia.icrTimerA": "TA: timer A underflowed",
+  "@panels.side.c64Cia.icrTimerA": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the TA interrupt row."
+  },
+  "panels.side.c64Cia.icrTimerB": "TB: timer B underflowed",
+  "@panels.side.c64Cia.icrTimerB": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the TB interrupt row."
+  },
+  "panels.side.c64Cia.icrAlarm": "ALRM: the time of day reached the alarm",
+  "@panels.side.c64Cia.icrAlarm": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the ALRM interrupt row."
+  },
+  "panels.side.c64Cia.icrSerial": "SP: the serial port shifted a whole byte",
+  "@panels.side.c64Cia.icrSerial": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the SP interrupt row."
+  },
+  "panels.side.c64Cia.icrFlag": "FLG: a falling edge on the FLAG pin (CIA 1: the cassette read; CIA 2: the user port)",
+  "@panels.side.c64Cia.icrFlag": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the FLG interrupt row. FLAG is a pin name; keep it."
+  },
+  "panels.side.c64Cia.irq": "CIA 1's /IRQ output is asserted (a latched source is enabled)",
+  "@panels.side.c64Cia.irq": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the IRQ flag. /IRQ is a pin name; keep it."
+  },
+  "panels.side.c64Cia.nmi": "CIA 2's interrupt output, wired to the CPU's /NMI, is asserted",
+  "@panels.side.c64Cia.nmi": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the NMI flag. /NMI is a pin name; keep it."
+  },
+  "panels.side.c64Cia.tod": "Time of day",
+  "@panels.side.c64Cia.tod": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): heading of the section with the time-of-day clock.",
+    "maxChars": 24
+  },
+  "panels.side.c64Cia.todTime": "The time-of-day clock (hours, minutes, seconds, tenths)",
+  "@panels.side.c64Cia.todTime": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the TIME row."
+  },
+  "panels.side.c64Cia.todAlarm": "The alarm time: the ALRM interrupt is raised when the clock reaches it",
+  "@panels.side.c64Cia.todAlarm": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the ALRM row."
+  },
+  "panels.side.c64Cia.todRunning": "The clock runs (a write to the hours stops it until the tenths are written)",
+  "@panels.side.c64Cia.todRunning": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the RUN flag in the time-of-day section."
+  },
+  "panels.side.c64Cia.todLatched": "The read-out is frozen (a read of the hours latches it until the tenths are read)",
+  "@panels.side.c64Cia.todLatched": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the LTCH flag."
+  },
+  "panels.side.c64Cia.tod50Hz": "The clock counts a 50 Hz mains signal (otherwise 60 Hz)",
+  "@panels.side.c64Cia.tod50Hz": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the 50HZ flag."
+  },
+  "panels.side.c64Cia.serial": "Serial port",
+  "@panels.side.c64Cia.serial": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): heading of the section with the serial shift register.",
+    "maxChars": 24
+  },
+  "panels.side.c64Cia.sdr": "SDR: the serial data register (hex)",
+  "@panels.side.c64Cia.sdr": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the SDR row. SDR is the register's name; keep it."
+  },
+  "panels.side.c64Cia.sdrBits": "CNT edges left for the byte being shifted out (0: idle)",
+  "@panels.side.c64Cia.sdrBits": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the BITS row. CNT is a pin name; keep it."
+  },
+  "panels.side.c64Cia.sdrOutput": "The serial port shifts out (otherwise it shifts in)",
+  "@panels.side.c64Cia.sdrOutput": {
+    "context": "Debug side-bar panel of the C64's CIAs (the two 6526 interface chips: ports, timers, interrupts, time of day; CIA is the chip's name, keep it): tooltip of the OUT flag."
+  },
+  "panels.side.c64Sid.title": "SID",
+  "@panels.side.c64Sid.title": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): the panel's title.",
+    "maxChars": 24
+  },
+  "panels.side.c64Sid.notAvailable": "SID state not available",
+  "@panels.side.c64Sid.notAvailable": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): shown instead of the values while no C64 machine runs."
+  },
+  "panels.side.c64Sid.chip": "The chip: the 6581 (the first C64s) or the 8580 (the C64C)",
+  "@panels.side.c64Sid.chip": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the CHIP row."
+  },
+  "panels.side.c64Sid.volume": "The master volume, 0-15",
+  "@panels.side.c64Sid.volume": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the VOL row."
+  },
+  "panels.side.c64Sid.voice": "Voice {n}",
+  "@panels.side.c64Sid.voice": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): heading of the section with one voice.",
+    "placeholders": {
+      "n": "The voice's number, 1-3"
+    },
+    "maxChars": 24
+  },
+  "panels.side.c64Sid.freq": "The frequency register (16 bits, hex)",
+  "@panels.side.c64Sid.freq": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's FREQ row."
+  },
+  "panels.side.c64Sid.hz": "The oscillator's frequency: the register × the clock / 2^24",
+  "@panels.side.c64Sid.hz": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's HZ row."
+  },
+  "panels.side.c64Sid.hzValue": "{hz} Hz",
+  "@panels.side.c64Sid.hzValue": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): value of a voice's HZ row.",
+    "placeholders": {
+      "hz": "The frequency with one decimal, e.g. '440.1'"
+    },
+    "maxChars": 16
+  },
+  "panels.side.c64Sid.pw": "The pulse width (12 bits) and the duty cycle it gives the pulse waveform",
+  "@panels.side.c64Sid.pw": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's PW row."
+  },
+  "panels.side.c64Sid.pwValue": "{pw} ({percent}%)",
+  "@panels.side.c64Sid.pwValue": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): value of a voice's PW row.",
+    "placeholders": {
+      "pw": "The pulse width in hex, e.g. '$800'",
+      "percent": "The duty cycle with one decimal, e.g. '50.0'"
+    },
+    "maxChars": 20
+  },
+  "panels.side.c64Sid.control": "The control register: bit 0 GATE, 1 SYNC, 2 RING, 3 TEST, 4 triangle, 5 sawtooth, 6 pulse, 7 noise",
+  "@panels.side.c64Sid.control": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's CTRL row. GATE, SYNC, RING and TEST are bit names; keep them."
+  },
+  "panels.side.c64Sid.wave": "The waveforms selected (TRI triangle, SAW sawtooth, PUL pulse, NOI noise); several give a combined waveform",
+  "@panels.side.c64Sid.wave": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's WAVE row. TRI, SAW, PUL and NOI are shown as they are; translate only their meanings."
+  },
+  "panels.side.c64Sid.gate": "GATE: set starts the attack, cleared starts the release",
+  "@panels.side.c64Sid.gate": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's GATE flag."
+  },
+  "panels.side.c64Sid.sync": "SYNC: the voice's oscillator restarts with the previous voice's",
+  "@panels.side.c64Sid.sync": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's SYNC flag."
+  },
+  "panels.side.c64Sid.ring": "RING: the triangle is ring-modulated by the previous voice",
+  "@panels.side.c64Sid.ring": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's RING flag."
+  },
+  "panels.side.c64Sid.test": "TEST: the oscillator is held at zero (and the noise generator is reset)",
+  "@panels.side.c64Sid.test": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's TEST flag."
+  },
+  "panels.side.c64Sid.attack": "Attack rate, 0-15 (2 ms to 8 s)",
+  "@panels.side.c64Sid.attack": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's A row."
+  },
+  "panels.side.c64Sid.decay": "Decay rate, 0-15 (6 ms to 24 s)",
+  "@panels.side.c64Sid.decay": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's D row."
+  },
+  "panels.side.c64Sid.sustain": "Sustain level, 0-15",
+  "@panels.side.c64Sid.sustain": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's S row."
+  },
+  "panels.side.c64Sid.release": "Release rate, 0-15 (6 ms to 24 s)",
+  "@panels.side.c64Sid.release": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's R row."
+  },
+  "panels.side.c64Sid.env": "The envelope's level (0-FF) and its phase",
+  "@panels.side.c64Sid.env": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of a voice's ENV row."
+  },
+  "panels.side.c64Sid.envValue": "{level} {state}",
+  "@panels.side.c64Sid.envValue": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): value of a voice's ENV row: the level in hex, then the phase.",
+    "placeholders": {
+      "level": "The level in hex, e.g. 'FF'",
+      "state": "The phase's name, e.g. 'attack'"
+    },
+    "maxChars": 24
+  },
+  "panels.side.c64Sid.envelopeState.attack": "attack",
+  "@panels.side.c64Sid.envelopeState.attack": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): the envelope's phase, shown after its level in a voice's ENV row.",
+    "maxChars": 16
+  },
+  "panels.side.c64Sid.envelopeState.decaySustain": "decay/sustain",
+  "@panels.side.c64Sid.envelopeState.decaySustain": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): the envelope's phase, shown after its level in a voice's ENV row.",
+    "maxChars": 16
+  },
+  "panels.side.c64Sid.envelopeState.release": "release",
+  "@panels.side.c64Sid.envelopeState.release": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): the envelope's phase, shown after its level in a voice's ENV row.",
+    "maxChars": 16
+  },
+  "panels.side.c64Sid.filter": "Filter",
+  "@panels.side.c64Sid.filter": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): heading of the section with the filter and the output.",
+    "maxChars": 24
+  },
+  "panels.side.c64Sid.cutoff": "The filter's cutoff (11 bits, hex)",
+  "@panels.side.c64Sid.cutoff": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the FC row."
+  },
+  "panels.side.c64Sid.resonance": "The filter's resonance, 0-15",
+  "@panels.side.c64Sid.resonance": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the RES row."
+  },
+  "panels.side.c64Sid.filt": "Voice {n} goes through the filter",
+  "@panels.side.c64Sid.filt": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the FLT1, FLT2 and FLT3 flags.",
+    "placeholders": {
+      "n": "The voice's number, 1-3"
+    }
+  },
+  "panels.side.c64Sid.filtExt": "The external input goes through the filter",
+  "@panels.side.c64Sid.filtExt": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the FLTX flag."
+  },
+  "panels.side.c64Sid.lowPass": "Low-pass output on",
+  "@panels.side.c64Sid.lowPass": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the LP flag."
+  },
+  "panels.side.c64Sid.bandPass": "Band-pass output on",
+  "@panels.side.c64Sid.bandPass": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the BP flag."
+  },
+  "panels.side.c64Sid.highPass": "High-pass output on",
+  "@panels.side.c64Sid.highPass": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the HP flag."
+  },
+  "panels.side.c64Sid.voice3Off": "3OFF: voice 3 is off the output unless it goes through the filter",
+  "@panels.side.c64Sid.voice3Off": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the 3OFF flag. 3OFF is the bit's name; keep it."
+  },
+  "panels.side.c64Sid.readBack": "Read back",
+  "@panels.side.c64Sid.readBack": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): heading of the section with the two registers a program reads voice 3 through.",
+    "maxChars": 24
+  },
+  "panels.side.c64Sid.osc3": "OSC3 ($D41B): the upper 8 bits of voice 3's waveform",
+  "@panels.side.c64Sid.osc3": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the OSC3 row. OSC3 is the register's name; keep it."
+  },
+  "panels.side.c64Sid.env3": "ENV3 ($D41C): voice 3's envelope level",
+  "@panels.side.c64Sid.env3": {
+    "context": "Debug side-bar panel of the C64's SID (its sound chip; SID is the chip's name, keep it): tooltip of the ENV3 row. ENV3 is the register's name; keep it."
+  },
+  "panels.side.c64Drive.title": "1541 Drive",
+  "@panels.side.c64Drive.title": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): the panel's title.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.notAvailable": "Drive state not available",
+  "@panels.side.c64Drive.notAvailable": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): shown instead of the values while no C64 machine runs."
+  },
+  "panels.side.c64Drive.detached": "Drive 8 is not on the serial bus",
+  "@panels.side.c64Drive.detached": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): shown instead of the values while drive 8 is switched off in the Machine menu."
+  },
+  "panels.side.c64Drive.device": "The device number (8 + the jumpers on the board)",
+  "@panels.side.c64Drive.device": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the DEV row."
+  },
+  "panels.side.c64Drive.disk": "Disk",
+  "@panels.side.c64Drive.disk": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): section heading: the disk in the drive.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.noDisk": "none",
+  "@panels.side.c64Drive.noDisk": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the IMG row while no disk is in the drive.",
+    "maxChars": 12
+  },
+  "panels.side.c64Drive.image": "The disk image in the drive",
+  "@panels.side.c64Drive.image": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the IMG row while no disk is in the drive (with a disk, the tooltip is its path)."
+  },
+  "panels.side.c64Drive.inserted": "A disk is in the drive",
+  "@panels.side.c64Drive.inserted": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the IN flag."
+  },
+  "panels.side.c64Drive.writeProtected": "The disk is write-protected (the notch is covered)",
+  "@panels.side.c64Drive.writeProtected": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the WP flag."
+  },
+  "panels.side.c64Drive.dirty": "Half-tracks the drive has written since the image came in; they are saved when the motor stops",
+  "@panels.side.c64Drive.dirty": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the WRIT row."
+  },
+  "panels.side.c64Drive.dirtyValue": "{count, plural, =0 {none} one {# half-track} other {# half-tracks}}",
+  "@panels.side.c64Drive.dirtyValue": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the WRIT row: how many half-tracks were written.",
+    "placeholders": {
+      "count": "The number of half-tracks written"
+    }
+  },
+  "panels.side.c64Drive.sense": "The disk-change sequence on the write-protect sensor",
+  "@panels.side.c64Drive.sense": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the SENS row."
+  },
+  "panels.side.c64Drive.sense.none": "idle",
+  "@panels.side.c64Drive.sense.none": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SENS row: no disk is going in or out.",
+    "maxChars": 20
+  },
+  "panels.side.c64Drive.sense.detach": "disk going out",
+  "@panels.side.c64Drive.sense.detach": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SENS row: the old disk is sliding out and covers the sensor.",
+    "maxChars": 20
+  },
+  "panels.side.c64Drive.sense.between": "no disk",
+  "@panels.side.c64Drive.sense.between": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SENS row: between two disks, the sensor is open.",
+    "maxChars": 20
+  },
+  "panels.side.c64Drive.sense.attach": "disk going in",
+  "@panels.side.c64Drive.sense.attach": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SENS row: the new disk is sliding in and covers the sensor.",
+    "maxChars": 20
+  },
+  "panels.side.c64Drive.head": "Head",
+  "@panels.side.c64Drive.head": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): section heading: the head, the motor and the LED.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.motor": "The spindle motor runs (VIA 2 PB2)",
+  "@panels.side.c64Drive.motor": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the MOTR flag."
+  },
+  "panels.side.c64Drive.led": "The activity LED is lit (VIA 2 PB3)",
+  "@panels.side.c64Drive.led": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the LED flag."
+  },
+  "panels.side.c64Drive.track": "The track under the head (1-based; .5 between two tracks)",
+  "@panels.side.c64Drive.track": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the TRK value."
+  },
+  "panels.side.c64Drive.halfTrack": "The head's position in half-tracks (0 is track 1)",
+  "@panels.side.c64Drive.halfTrack": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the HT value."
+  },
+  "panels.side.c64Drive.phase": "The stepper motor's energised phase (VIA 2 PB0-PB1)",
+  "@panels.side.c64Drive.phase": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the PHS value."
+  },
+  "panels.side.c64Drive.density": "The density (VIA 2 PB5-PB6): 3 for tracks 1-17, 2 for 18-24, 1 for 25-30, 0 for 31 and above",
+  "@panels.side.c64Drive.density": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the DS value."
+  },
+  "panels.side.c64Drive.angle": "How far the disk has turned since the index, in degrees",
+  "@panels.side.c64Drive.angle": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the ANGL row."
+  },
+  "panels.side.c64Drive.angleValue": "{degrees}°",
+  "@panels.side.c64Drive.angleValue": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the ANGL row: an angle in degrees.",
+    "placeholders": {
+      "degrees": "The angle with one decimal, e.g. '123.4'"
+    }
+  },
+  "panels.side.c64Drive.cell": "The bit cell under the head, of the half-track's bits",
+  "@panels.side.c64Drive.cell": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the BIT row."
+  },
+  "panels.side.c64Drive.cellValue": "{cell} / {bits}",
+  "@panels.side.c64Drive.cellValue": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the BIT row: the bit under the head and the half-track's length in bits.",
+    "placeholders": {
+      "cell": "The bit's index, e.g. '12345'",
+      "bits": "The half-track's length in bits, e.g. '61536'"
+    }
+  },
+  "panels.side.c64Drive.noFlux": "no flux",
+  "@panels.side.c64Drive.noFlux": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the BIT row when nothing is recorded under the head.",
+    "maxChars": 20
+  },
+  "panels.side.c64Drive.readLogic": "Read logic",
+  "@panels.side.c64Drive.readLogic": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): section heading: the read electronics (SYNC, the byte, BYTE READY).",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.sync": "SYNC: ten or more 1 bits found (VIA 2 PB7 reads 0)",
+  "@panels.side.c64Drive.sync": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the SYNC flag."
+  },
+  "panels.side.c64Drive.byteReady": "BYTE READY: a whole byte is latched (VIA 2 CA1 low)",
+  "@panels.side.c64Drive.byteReady": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the BRDY flag."
+  },
+  "panels.side.c64Drive.byte": "The byte the read logic latched last (VIA 2 port A)",
+  "@panels.side.c64Drive.byte": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the BYTE value."
+  },
+  "panels.side.c64Drive.soe": "SOE: BYTE READY sets the 6502's overflow flag (VIA 2 CA2)",
+  "@panels.side.c64Drive.soe": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the SOE flag."
+  },
+  "panels.side.c64Drive.writeMode": "Write mode: the head writes (VIA 2 CB2 low)",
+  "@panels.side.c64Drive.writeMode": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the WRT flag."
+  },
+  "panels.side.c64Drive.selectorLabel": "VIA",
+  "@panels.side.c64Drive.selectorLabel": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): accessible name of the VIA 1 / VIA 2 selector.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.via1": "VIA 1 ($1800): the serial bus and the device number",
+  "@panels.side.c64Drive.via1": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the VIA 1 choice."
+  },
+  "panels.side.c64Drive.via2": "VIA 2 ($1C00): the head, the motor, the LED and the read logic",
+  "@panels.side.c64Drive.via2": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the VIA 2 choice."
+  },
+  "panels.side.c64Drive.ports": "Ports",
+  "@panels.side.c64Drive.ports": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): section heading: the VIA's two ports.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.ora": "Output register A, as written",
+  "@panels.side.c64Drive.ora": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the ORA row."
+  },
+  "panels.side.c64Drive.ddra": "Data direction A (1 = output)",
+  "@panels.side.c64Drive.ddra": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the DDRA row."
+  },
+  "panels.side.c64Drive.portA": "Port A's pins, as a read sees them",
+  "@panels.side.c64Drive.portA": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the PA row."
+  },
+  "panels.side.c64Drive.orb": "Output register B, as written",
+  "@panels.side.c64Drive.orb": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the ORB row."
+  },
+  "panels.side.c64Drive.ddrb": "Data direction B (1 = output)",
+  "@panels.side.c64Drive.ddrb": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the DDRB row."
+  },
+  "panels.side.c64Drive.portB": "Port B's pins, as a read sees them",
+  "@panels.side.c64Drive.portB": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the PB row."
+  },
+  "panels.side.c64Drive.timer1": "Timer 1",
+  "@panels.side.c64Drive.timer1": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): section heading.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.timer2": "Timer 2",
+  "@panels.side.c64Drive.timer2": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): section heading.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.t1Counter": "Timer 1's counter",
+  "@panels.side.c64Drive.t1Counter": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of timer 1's CNT row."
+  },
+  "panels.side.c64Drive.t1Latch": "Timer 1's latch, reloaded into the counter",
+  "@panels.side.c64Drive.t1Latch": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of timer 1's LAT row."
+  },
+  "panels.side.c64Drive.t1Mode": "What timer 1 does after an underflow (ACR bits 6-7)",
+  "@panels.side.c64Drive.t1Mode": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the MODE row."
+  },
+  "panels.side.c64Drive.t1Mode.oneShot": "one-shot",
+  "@panels.side.c64Drive.t1Mode.oneShot": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the MODE row.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.t1Mode.continuous": "continuous",
+  "@panels.side.c64Drive.t1Mode.continuous": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the MODE row.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.t1Mode.oneShotPb7": "one-shot, PB7 pulse",
+  "@panels.side.c64Drive.t1Mode.oneShotPb7": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the MODE row: one-shot with a pulse on PB7.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.t1Mode.squareWave": "continuous, PB7 square wave",
+  "@panels.side.c64Drive.t1Mode.squareWave": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the MODE row: continuous with a square wave on PB7.",
+    "maxChars": 28
+  },
+  "panels.side.c64Drive.t2Counter": "Timer 2's counter",
+  "@panels.side.c64Drive.t2Counter": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of timer 2's CNT row."
+  },
+  "panels.side.c64Drive.t2LatchLow": "Timer 2's latch, low byte (the high byte is written straight to the counter)",
+  "@panels.side.c64Drive.t2LatchLow": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the LATL value."
+  },
+  "panels.side.c64Drive.t2Pulses": "Timer 2 counts pulses on PB6 rather than cycles (ACR bit 5)",
+  "@panels.side.c64Drive.t2Pulses": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the PULS flag."
+  },
+  "panels.side.c64Drive.control": "Control",
+  "@panels.side.c64Drive.control": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): section heading: the auxiliary and peripheral control registers and the shift register.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.acr": "Auxiliary control register",
+  "@panels.side.c64Drive.acr": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the ACR row."
+  },
+  "panels.side.c64Drive.pcr": "Peripheral control register: how CA1, CA2, CB1 and CB2 work",
+  "@panels.side.c64Drive.pcr": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the PCR row."
+  },
+  "panels.side.c64Drive.paLatching": "Port A latches its pins on a CA1 edge (ACR bit 0)",
+  "@panels.side.c64Drive.paLatching": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the PALT flag."
+  },
+  "panels.side.c64Drive.pbLatching": "Port B latches its pins on a CB1 edge (ACR bit 1)",
+  "@panels.side.c64Drive.pbLatching": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the PBLT flag."
+  },
+  "panels.side.c64Drive.sr": "The shift register",
+  "@panels.side.c64Drive.sr": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the SR value."
+  },
+  "panels.side.c64Drive.srMode": "The shift register's mode (ACR bits 2-4)",
+  "@panels.side.c64Drive.srMode": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the SRM row."
+  },
+  "panels.side.c64Drive.srMode.off": "off",
+  "@panels.side.c64Drive.srMode.off": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SRM row.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.srMode.inT2": "in, timer 2 rate",
+  "@panels.side.c64Drive.srMode.inT2": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SRM row: shifts in at timer 2's rate.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.srMode.inPhi2": "in, φ2 rate",
+  "@panels.side.c64Drive.srMode.inPhi2": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SRM row: shifts in at the clock's rate.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.srMode.inCb1": "in, CB1 clock",
+  "@panels.side.c64Drive.srMode.inCb1": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SRM row: shifts in on an external clock on CB1.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.srMode.outFreeT2": "out, free-running",
+  "@panels.side.c64Drive.srMode.outFreeT2": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SRM row: shifts out continuously at timer 2's rate.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.srMode.outT2": "out, timer 2 rate",
+  "@panels.side.c64Drive.srMode.outT2": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SRM row.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.srMode.outPhi2": "out, φ2 rate",
+  "@panels.side.c64Drive.srMode.outPhi2": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SRM row.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.srMode.outCb1": "out, CB1 clock",
+  "@panels.side.c64Drive.srMode.outCb1": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): value of the SRM row.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.interrupts": "Interrupts",
+  "@panels.side.c64Drive.interrupts": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): section heading.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.ierEnabled": "Enabled in IER",
+  "@panels.side.c64Drive.ierEnabled": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the EN column of the interrupt rows."
+  },
+  "panels.side.c64Drive.ifrFlag": "Set in IFR (reading or writing the source's register clears it; the panel does not)",
+  "@panels.side.c64Drive.ifrFlag": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the FLG column of the interrupt rows."
+  },
+  "panels.side.c64Drive.ifrCa2": "CA2: an active edge on CA2",
+  "@panels.side.c64Drive.ifrCa2": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the CA2 interrupt row."
+  },
+  "panels.side.c64Drive.ifrCa1": "CA1: an active edge on CA1",
+  "@panels.side.c64Drive.ifrCa1": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the CA1 interrupt row."
+  },
+  "panels.side.c64Drive.ifrSr": "SR: the shift register has shifted 8 bits",
+  "@panels.side.c64Drive.ifrSr": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the SR interrupt row."
+  },
+  "panels.side.c64Drive.ifrCb2": "CB2: an active edge on CB2",
+  "@panels.side.c64Drive.ifrCb2": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the CB2 interrupt row."
+  },
+  "panels.side.c64Drive.ifrCb1": "CB1: an active edge on CB1",
+  "@panels.side.c64Drive.ifrCb1": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the CB1 interrupt row."
+  },
+  "panels.side.c64Drive.ifrT2": "T2: timer 2 has run out",
+  "@panels.side.c64Drive.ifrT2": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the T2 interrupt row."
+  },
+  "panels.side.c64Drive.ifrT1": "T1: timer 1 has run out",
+  "@panels.side.c64Drive.ifrT1": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the T1 interrupt row."
+  },
+  "panels.side.c64Drive.irq": "The VIA's /IRQ output is active (to the drive's 6502)",
+  "@panels.side.c64Drive.irq": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of the IRQ flag."
+  },
+  "panels.side.c64Drive.handshake": "Handshake lines",
+  "@panels.side.c64Drive.handshake": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): section heading: the CA1, CA2, CB1 and CB2 lines.",
+    "maxChars": 24
+  },
+  "panels.side.c64Drive.line": "{line} is high",
+  "@panels.side.c64Drive.line": {
+    "context": "Debug side-bar panel of the C64's disk drive 8 (a Commodore 1541: its disk, head, read logic and its two VIA chips; VIA is the chip's name, keep it): tooltip of a handshake line's flag.",
+    "placeholders": {
+      "line": "The line's name: CA1, CA2, CB1 or CB2"
+    }
   }
 }

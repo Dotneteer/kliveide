@@ -3,6 +3,7 @@ import { Pasta80Compiler } from "@main/pasta80-integration/Pasta80Compiler";
 import { SjasmPCompiler } from "@main/sjasmp-integration/SjasmPCompiler";
 import { Z80Compiler } from "@main/z80-compiler/Z80Compiler";
 import { M6502Compiler } from "@main/m6502-compiler/M6502Compiler";
+import { Ca65Compiler } from "@main/ca65-integration/Ca65Compiler";
 import { ZxBasicDispatcher } from "@main/zxb-integration/ZxBasicDispatcher";
 import { Z88dkCompiler } from "@main/z88dk-integration/Z88dkCompiler";
 
@@ -30,6 +31,7 @@ export function createCompilerRegistry(): CompilerRegistry {
   const registry = new CompilerRegistry();
   registry.registerCompiler(new Z80Compiler());
   registry.registerCompiler(new M6502Compiler());
+  registry.registerCompiler(new Ca65Compiler());
   registry.registerCompiler(new ZxBasicDispatcher());
   registry.registerCompiler(new SjasmPCompiler());
   registry.registerCompiler(new Pasta80Compiler());

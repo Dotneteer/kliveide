@@ -18,12 +18,13 @@ import { Store } from "@state/redux-light";
 import { TapeDataBlock } from "@common/structs/TapeDataBlock";
 import type { ISpectrumPsgDevice } from "@emu/machines/zxSpectrum/ISpectrumPsgDevice";
 import { isZ88IdeMachine } from "@emu/machines/z88/IZ88IdeMachine";
-import { MEDIA_DISK_A, MEDIA_MICRODRIVES, MEDIA_MICRODRIVE_1, MEDIA_MICRODRIVE_2, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_SD_CARD, MEDIA_TAPE } from "@common/structs/project-const";
+import { MEDIA_DISK_A, MEDIA_MICRODRIVES, MEDIA_MICRODRIVE_1, MEDIA_MICRODRIVE_2, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_SD_CARD, MEDIA_TAPE, MEDIA_C64_CARTRIDGE } from "@common/structs/project-const";
 import { dockBankOf, parseDckFile } from "@common/timex/dckFile";
 import { isZx8081ProgramFileName, parseZxProgramFile } from "@emu/machines/zx8081/ZxPFile";
 import { ht1080zTapeErrorKey, isHt1080zTapeFor, parseHt1080zTapeFile } from "@emu/machines/ht1080z/Ht1080zTapeFile";
 import { isTvcCasFileName, parseTvcCasFile } from "@emu/machines/tvc/TvcCasFile";
 import {
+  MI_C64,
   MI_ENTERPRISE,
   MI_HT1080Z,
   MI_SCORPION,
@@ -43,6 +44,17 @@ import type { MemoryFindMatch, MemoryFindResult, MemoryFindScope } from "@common
 import { detectCasFormat, type CasFormat } from "@emu/machines/casFormat";
 import { getMachineName, machineRegistry } from "@common/machines/machine-registry";
 import { isEpTapeFileName, parseEpTapeFile } from "@emu/machines/enterprise/EpTapeFile";
+import { isTapProblem, readTap } from "@emu/machines/commodore/TapFile";
+import { describeTapProblem } from "@common/commodore/tapProblems";
+import { describeCrtProblem } from "@common/commodore/crtProblems";
+import {
+  CART_ROMH_BANKS,
+  CART_ROML_BANKS,
+  isCrtProblem,
+  placeCartridge,
+  rawCartridge,
+  readCrt
+} from "@emu/machines/commodore/CrtFile";
 import { mediaStore } from "@emu/machines/media/media-info";
 import { screenImageOf } from "@common/headless/screenImage";
 import { tapeBlocksOf } from "@common/headless/tapeBlocks";
@@ -76,6 +88,12 @@ import type { SourceLevelDebugInfo } from "@abstractions/CompilerInfo";
 import type { SourceStepKind } from "@emu/machines/SourceStepDecision";
 import type { EpDaveDebugState, EpNickDebugState } from "@emu/machines/enterprise/EpDebugState";
 import type { SamAsicDebugState, SamSaaDebugState } from "@emu/machines/samcoupe/SamDebugState";
+import type {
+  C64CiaDebugState,
+  C64DrivePanelState,
+  C64SidDebugState,
+  C64VicDebugState
+} from "@emu/machines/commodore/c64/C64DebugState";
 import {
   CpuState,
   CpuStateChunk,
@@ -317,10 +335,36 @@ class EmuMessageProcessor {
     await this.restartWithDock(undefined);
   }
 
+  /**
+   * Inserts a C64 cartridge (`dev/plans/commodore/IDE_INTEGRATION.md` step 7n, D-7.17): a `.crt` file, or a raw
+   * 8K/16K binary. The media store keeps it for the next machine; a live machine gets it and power-cycles.
+   */
+  async setC64CartridgeFile(file: string, contents: Uint8Array): Promise<string | undefined> {
+    const name = file.replace(/^.*[\\/]/, "").replace(/\.[^.]*$/, "");
+    const image = /\.crt$/i.test(file) ? readCrt(contents) : rawCartridge(contents, name);
+    if (isCrtProblem(image)) return describeCrtProblem(image, file);
+    const placed = placeCartridge(image, CART_ROML_BANKS, CART_ROMH_BANKS);
+    if (isCrtProblem(placed)) return describeCrtProblem(placed, file);
+    mediaStore.addMedia({ id: MEDIA_C64_CARTRIDGE, mediaFile: file, mediaContents: image });
+    await this.restartWithMedia(MEDIA_C64_CARTRIDGE, image);
+    return undefined;
+  }
+
+  /** Removes the C64's cartridge, from the media store and from a live machine, which power-cycles */
+  async ejectC64Cartridge(): Promise<void> {
+    mediaStore.addMedia({ id: MEDIA_C64_CARTRIDGE, mediaFile: undefined, mediaContents: undefined });
+    await this.restartWithMedia(MEDIA_C64_CARTRIDGE, undefined);
+  }
+
   private async restartWithDock(image: unknown): Promise<void> {
+    await this.restartWithMedia(MEDIA_DOCK, image);
+  }
+
+  /** A medium the machine takes only when it starts: set on a live machine, which then restarts if it runs */
+  private async restartWithMedia(id: string, image: unknown): Promise<void> {
     const controller = this.machineService.getMachineController();
     if (!controller?.machine) return;
-    controller.machine.setMachineProperty(MEDIA_DOCK, image);
+    controller.machine.setMachineProperty(id, image);
     const state = controller.state;
     if (state === MachineControllerState.Running || state === MachineControllerState.Paused) {
       await controller.restart();
@@ -352,6 +396,32 @@ class EmuMessageProcessor {
       }
       mediaStore.addMedia({ id: MEDIA_TAPE, mediaFile: file, mediaContents: program });
       this.machineService.getMachineController()?.machine?.setMachineProperty(MEDIA_TAPE, program);
+      if (confirm) {
+        await createMainApi(this.mainMessenger).displayMessageBox(
+          "info",
+          t("emu.media.tape.setTitle"),
+          t("emu.media.tape.setMessage", { file })
+        );
+      }
+      return;
+    }
+
+    // --- A C64 tape (.tap on the C64, `dev/plans/commodore/IDE_INTEGRATION.md` step 7m): the TAP's pulses go into
+    // --- the Datasette with PLAY held (`CbmTape.ts`); before the Spectrum's .tap handling
+    if (this.machineService.getMachineController()?.machine?.machineId === MI_C64 && /\.tap$/i.test(file)) {
+      const tap = readTap(contents);
+      if (isTapProblem(tap)) {
+        if (!suppressError) {
+          await createMainApi(this.mainMessenger).displayMessageBox(
+            "error",
+            t("emu.media.tape.errorTitle"),
+            describeTapProblem(tap, file)
+          );
+        }
+        return;
+      }
+      mediaStore.addMedia({ id: MEDIA_TAPE, mediaFile: file, mediaContents: tap });
+      this.machineService.getMachineController()?.machine?.setMachineProperty(MEDIA_TAPE, tap);
       if (confirm) {
         await createMainApi(this.mainMessenger).displayMessageBox(
           "info",
@@ -970,12 +1040,18 @@ class EmuMessageProcessor {
    * Gets the current CPU state: the state at the history cursor while it is in the past
    * (`dev/plans/LITE_STEP_BACK_PLAN.md` D2), unless `present` asks for the live one.
    */
-  getCpuState(options?: { present?: boolean }): CpuState {
+  getCpuState(options?: { present?: boolean; cpuIndex?: number }): CpuState {
     const controller = this.machineService.getMachineController();
     if (!controller) {
       noController();
     }
     const machine = controller.machine;
+    // --- Another CPU's live state (the C64's drive 8): no history records it
+    if (options?.cpuIndex) {
+      const other = machine.getCpuStateOf?.(options.cpuIndex);
+      if (!other) throw new Error(`The machine has no CPU ${options.cpuIndex}`);
+      return other;
+    }
     const state = machine.getCpuState();
     const historical = options?.present ? undefined : controller.historyCursor?.state();
     if (historical) return historicalCpuState(state as Z80CpuState, historical);
@@ -1133,6 +1209,66 @@ class EmuMessageProcessor {
   }
 
   /**
+   * Gets the C64's VIC-II state.
+   */
+  getC64VicState() {
+    const controller = this.machineService.getMachineController();
+    if (!controller) {
+      noController();
+    }
+    const machine = controller.machine as Partial<{ getC64VicState(): C64VicDebugState }>;
+    if (typeof machine.getC64VicState !== "function") {
+      throw new Error("The C64's VIC-II is not available");
+    }
+    return machine.getC64VicState();
+  }
+
+  /**
+   * Gets a C64 CIA's state.
+   */
+  getC64CiaState(index: number) {
+    const controller = this.machineService.getMachineController();
+    if (!controller) {
+      noController();
+    }
+    const machine = controller.machine as Partial<{ getC64CiaState(index: number): C64CiaDebugState }>;
+    if (typeof machine.getC64CiaState !== "function") {
+      throw new Error("The C64's CIAs are not available");
+    }
+    return machine.getC64CiaState(index);
+  }
+
+  /**
+   * Gets the C64's SID state.
+   */
+  getC64SidState() {
+    const controller = this.machineService.getMachineController();
+    if (!controller) {
+      noController();
+    }
+    const machine = controller.machine as Partial<{ getC64SidState(): C64SidDebugState }>;
+    if (typeof machine.getC64SidState !== "function") {
+      throw new Error("The C64's SID is not available");
+    }
+    return machine.getC64SidState();
+  }
+
+  /**
+   * Gets the C64's drive 8 and one of its VIAs.
+   */
+  getC64DriveState(viaIndex: number) {
+    const controller = this.machineService.getMachineController();
+    if (!controller) {
+      noController();
+    }
+    const machine = controller.machine as Partial<{ getC64DriveState(viaIndex: number): C64DrivePanelState }>;
+    if (typeof machine.getC64DriveState !== "function") {
+      throw new Error("The C64's drive 8 is not available");
+    }
+    return machine.getC64DriveState(viaIndex);
+  }
+
+  /**
    * Gets the current Blink device state.
    */
   getBlinkState() {
@@ -1221,13 +1357,24 @@ class EmuMessageProcessor {
         return (a.line ?? 0) - (b.line ?? 0);
       });
     const segments: number[][] = [];
+    // --- Another CPU's breakpoint (the C64's `drive8:`) reads that CPU's address space, read once per CPU
+    const otherMemories = new Map<number, Uint8Array | undefined>();
+    const otherMemory = (cpuIndex: number) => {
+      if (!otherMemories.has(cpuIndex)) otherMemories.set(cpuIndex, controller.machine.getCpuMemoryOf?.(cpuIndex));
+      return otherMemories.get(cpuIndex);
+    };
     for (let i = 0; i < execBreakpoints.length; i++) {
       const bp = execBreakpoints[i];
-      const addr = bp.exec ? bp.address : lastOpStart;
+      const cpuIndex = bp.cpuIndex ?? 0;
+      // --- `lastOpStart` is the machine CPU's: another CPU's access breakpoint shows no instruction
+      const addr = bp.exec ? bp.address : cpuIndex ? undefined : lastOpStart;
       segments[i] = [];
       if (!addr) continue;
+      const memory = cpuIndex ? otherMemory(cpuIndex) : undefined;
+      if (cpuIndex && !memory) continue;
       for (let j = 0; j < 8; j++) {
-        segments[i][j] = controller.machine.doReadMemory((addr + j) & 0xffff);
+        const at = (addr + j) & 0xffff;
+        segments[i][j] = memory ? memory[at] : controller.machine.doReadMemory(at);
       }
     }
 
@@ -1254,12 +1401,46 @@ class EmuMessageProcessor {
    * Gets the memory contents for the specified partition.
    * @param partition Optional memory partition index.
    */
-  getMemoryContents(partition?: number) {
+  getMemoryContents(partition?: number, options?: { cpuIndex?: number }) {
     const controller = this.machineService.getMachineController();
     if (!controller) {
       noController();
     }
     const m = controller.machine as any;
+    const cpuIndex = options?.cpuIndex ?? 0;
+    // --- A breakpoint shows in the view of its own CPU's address space (`BreakpointInfo.cpuIndex`)
+    const cpuBreakpoints = (controller.debugSupport?.breakpoints ?? []).filter((bp) => (bp.cpuIndex ?? 0) === cpuIndex);
+    if (cpuIndex) {
+      // --- Another CPU (the C64's drive 8): its address space, registers and breakpoints
+      const memory = controller.machine.getCpuMemoryOf?.(cpuIndex);
+      const state = controller.machine.getCpuStateOf?.(cpuIndex);
+      if (!memory || !state) throw new Error(`The machine has no CPU ${cpuIndex}`);
+      const sp = "s" in state ? 0x0100 | state.s : 0;
+      // --- No Z80 registers, as on the computer's own 6502 (whose machine has none): no register hints
+      const none = undefined as unknown as number;
+      return {
+        memory,
+        pc: state.pc,
+        af: none,
+        bc: none,
+        de: none,
+        hl: none,
+        af_: none,
+        bc_: none,
+        de_: none,
+        hl_: none,
+        sp,
+        ix: none,
+        iy: none,
+        ir: none,
+        wz: none,
+        partitionLabels: [] as string[],
+        slotPartitions: Array.from({ length: 8 }, () => undefined as number | undefined),
+        memBreakpoints: cpuBreakpoints,
+        tacts: state.tacts,
+        osInitialized: true
+      };
+    }
     let memory: Uint8Array;
     if (partition === undefined) {
       memory = (controller.machine as IZxSpectrumMachine).get64KFlatMemory();
@@ -1290,7 +1471,7 @@ class EmuMessageProcessor {
       ),
       selectedRom: controller.machine.getSelectedRomPage?.(),
       selectedBank: controller.machine.getSelectedRamBank?.(),
-      memBreakpoints: controller.debugSupport.breakpoints,
+      memBreakpoints: cpuBreakpoints,
       partitionRoles: this.partitionRolesOf(controller.machine),
       tacts: m.tacts,
       osInitialized: controller.machine?.isOsInitialized ?? false,
@@ -2295,12 +2476,27 @@ class EmuMessageProcessor {
     return requireZxNextIdeMachine(controller.machine).getPaletteVersion();
   }
 
+  /** The CPU the debugger steps (`IAnyMachine.getDebugTarget`) */
+  async getDebugTarget(): Promise<number> {
+    return this.machineService.getMachineController()?.machine.getDebugTarget?.() ?? 0;
+  }
+
+  /** Makes another of the machine's CPUs the one the debugger steps (`IAnyMachine.setDebugTarget`) */
+  async setDebugTarget(cpuIndex: number): Promise<void> {
+    const controller = this.machineService.getMachineController();
+    if (!controller) {
+      noController();
+    }
+    controller.machine.setDebugTarget?.(cpuIndex);
+  }
+
   /**
    * Sets a register value in the emulator.
    * @param register The register name.
    * @param value The value to set.
+   * @param cpuIndex Another of the machine's `cpus`; the machine's own when absent
    */
-  async setRegisterValue(register: string, value: number): Promise<void> {
+  async setRegisterValue(register: string, value: number, cpuIndex?: number): Promise<void> {
     const controller = this.machineService.getMachineController();
     if (!controller) {
       noController();
@@ -2308,6 +2504,13 @@ class EmuMessageProcessor {
     // --- An edit acts on the present: no register edits in the past (LITE_STEP_BACK_PLAN D5)
     controller.clearHistoryCursor?.();
     await controller.interruptRzx?.("registerEdited", register);
+    // --- Another CPU's register (the C64's drive 8)
+    if (cpuIndex) {
+      if (!controller.machine.setCpuRegisterOf?.(cpuIndex, register, value)) {
+        throw new Error(`Cannot set register ${register} of CPU ${cpuIndex}`);
+      }
+      return;
+    }
     const machine = controller.machine as any;
     switch (register.toUpperCase()) {
       case "A":

@@ -1,0 +1,48 @@
+@use "@styles/core.scss" as *;
+
+/*
+ * The C64's VIC-II side-bar panel. A `DataPanel` built from the register rows, so font, size and leading
+ * come from `Data.module.scss`; the swatches and the interrupt rows are the chip panels' own
+ * (`EpChipPanels.module.scss`); this file only lays out the sprite list. Widths are `ch` (M2).
+ */
+
+/* The sprite list: one row a sprite, no wider than the sidebar (MC is in the row's tooltip) */
+.spriteList {
+  border-block: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.spriteRow {
+  overflow: hidden;
+}
+
+/* A sprite whose MxE bit is off: its values recede to the secondary text, the row stays readable */
+.disabled.disabled span {
+  color: var(--data-secondary);
+  font-weight: normal;
+}
+
+span.colNumber {
+  width: 2ch;
+  flex-shrink: 0;
+}
+
+span.colCoord {
+  width: 4ch;
+  flex-shrink: 0;
+}
+
+span.colY {
+  width: 3ch;
+  flex-shrink: 0;
+}
+
+span.colPointer {
+  width: 4ch;
+  flex-shrink: 0;
+}
+
+span.colFlags {
+  width: 9ch;
+  flex-shrink: 0;
+}

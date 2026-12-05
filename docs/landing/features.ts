@@ -32,6 +32,13 @@ export const FEATURES: Feature[] = [
     more: { area: "guides", rest: "languages/boriel-basic/" }
   },
   {
+    // --- `dev/plans/commodore/C64.md` §11, 8f: the C64 ships with M1, the first release after 0.70.0
+    id: "commodore64",
+    since: "0.71.0",
+    image: { path: "en/guides/machines/commodore-64/c64-keyboard.webp" },
+    more: { area: "guides", rest: "machines/commodore-64/" }
+  },
+  {
     id: "timeTravel",
     since: "0.64.0",
     image: { path: "working-with-ide/step-back-over.png" },

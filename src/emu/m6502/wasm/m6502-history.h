@@ -6,7 +6,7 @@
  *
  * The header has the Z80 recorder's layout (`z80-history.h`), so the TypeScript reader parses both; its
  * magic, "KH65", says the records are 6502 records. Reverse debugging's fields (the stop target, verify)
- * are there and stay zero: replay comes with a 6502 machine that can save its state (Phase 7).
+ * are the Z80's too (C64 Phase 7f).
  */
 #ifndef KLIVE_M6502_HISTORY_H
 #define KLIVE_M6502_HISTORY_H
@@ -25,7 +25,7 @@ typedef struct M6502HistoryHeader {
   uint32_t newestSequenceHi; /* 28 */
   uint32_t generation; /* 32: bumped by every clear */
   uint32_t ringOffset; /* 36: where the records start in linear memory */
-  uint32_t targetSequenceLo; /* 40: reverse debugging (Phase 7); zero */
+  uint32_t targetSequenceLo; /* 40: reverse debugging's stop target */
   uint32_t targetSequenceHi; /* 44 */
   uint32_t targetSub;  /* 48 */
   uint32_t stopState;  /* 52 */
@@ -41,5 +41,8 @@ static M6502HistoryHeader m6502HistoryHeader;
 
 /* Records the instruction (or the interrupt/reset sequence) the CPU is about to start; see the .c */
 static void m6502HistoryRecord(const M6502 *c, uint32_t cpuIndex);
+
+/* Whether an armed replay target is reached (see the .c): a core asks at its instruction boundaries */
+static uint32_t m6502HistoryStopNow(void);
 
 #endif

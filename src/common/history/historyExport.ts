@@ -95,6 +95,10 @@ export type TraceMeta = {
   newestSequence: number;
   /** The registers after the range's last record: the next record's, or the live CPU (T4) */
   afterLast?: HistoryRegisters;
+  /** A 6502's registers after the range's last record (with `afterLast`'s PC and SP) */
+  afterLastM6502?: M6502HistoryRegisters;
+  /** The records' CPU (the ring header's): a 6502's `regs` and `flags` columns are its own (C64 Phase 7f) */
+  cpu?: "m6502";
   appVersion?: string;
   machineName?: string;
   /** The range, for the header */
@@ -173,6 +177,10 @@ export function historyExportCommandText(
 /** The register order of the `regs` column (D4) */
 const REGS_TEXT = "AF BC DE HL AF' BC' DE' HL' IX IY SP I R WZ";
 const REGS_CSV = ["AF", "BC", "DE", "HL", "AF'", "BC'", "DE'", "HL'", "IX", "IY", "SP", "I", "R", "WZ"];
+/** A 6502's registers and interrupt inputs (C64 Phase 7f): its records' own columns */
+const M6502_REGS_TEXT = "A X Y S P";
+const M6502_REGS_CSV = ["A", "X", "Y", "S", "P"];
+const M6502_FLAGS_CSV = ["IRQ", "NMI"];
 
 /**
  * The header's lines, without the comment character: a text trace writes them as `;` lines, a CSV
@@ -212,9 +220,11 @@ export function traceHeaderLines(meta: TraceMeta, options: TraceExportOptions): 
     lines.push(`History cursor: step ${signed(meta.cursorStep, "−")} (the trace covers the present's history)`);
   }
   if (options.format === "text" && options.columns.includes("regs")) {
-    lines.push(`regs: ${REGS_TEXT}, before the instruction`);
+    lines.push(`regs: ${meta.cpu === "m6502" ? M6502_REGS_TEXT : REGS_TEXT}, before the instruction`);
   }
-  if (options.format === "text" && options.columns.includes("flags")) lines.push("flags: IFF1 IFF2 IM");
+  if (options.format === "text" && options.columns.includes("flags")) {
+    lines.push(meta.cpu === "m6502" ? "flags: the IRQ and NMI lines" : "flags: IFF1 IFF2 IM");
+  }
   return lines;
 }
 
@@ -275,7 +285,6 @@ const TEXT_LAYOUT: Record<TraceColumn, [number, "start" | "end"]> = {
 const PREFIX_COLUMNS: readonly TraceColumn[] = ["seq", "step", "frame", "tact"];
 
 function textCell(c: TraceCells, column: TraceColumn): string {
-  const regs = c.record.regs;
   switch (column) {
     case "seq":
       return String(c.seq);
@@ -296,9 +305,9 @@ function textCell(c: TraceCells, column: TraceColumn): string {
     case "changes":
       return c.changes;
     case "regs":
-      return registerValues(regs).join(" ");
+      return registerValues(c.record).join(" ");
     case "flags":
-      return `${regs.iff1 ? 1 : 0} ${regs.iff2 ? 1 : 0} ${regs.interruptMode}`;
+      return flagValues(c.record).join(" ");
     case "ctx":
       return c.ctx;
   }
@@ -358,8 +367,11 @@ function textLine(c: TraceCells, columns: readonly TraceColumn[], separatorText?
     .join("");
 }
 
-/** The CSV column names (T5: `part` beside `addr`; D6: `repeat` beside `instr`; D4: a column per register) */
-export function traceCsvColumnNames(columns: readonly TraceColumn[]): string[] {
+/**
+ * The CSV column names (T5: `part` beside `addr`; D6: `repeat` beside `instr`; D4: a column per register)
+ * @param cpu The records' CPU: a 6502's registers and interrupt inputs have their own columns
+ */
+export function traceCsvColumnNames(columns: readonly TraceColumn[], cpu?: "m6502"): string[] {
   return columns.flatMap((col) => {
     switch (col) {
       case "addr":
@@ -367,9 +379,9 @@ export function traceCsvColumnNames(columns: readonly TraceColumn[]): string[] {
       case "instr":
         return ["instr", "repeat"];
       case "regs":
-        return REGS_CSV;
+        return cpu === "m6502" ? M6502_REGS_CSV : REGS_CSV;
       case "flags":
-        return ["IFF1", "IFF2", "IM"];
+        return cpu === "m6502" ? M6502_FLAGS_CSV : ["IFF1", "IFF2", "IM"];
       default:
         return [col];
     }
@@ -408,9 +420,9 @@ function csvLine(
       case "changes":
         return [csvCell(c.changes)];
       case "regs":
-        return registerValues(regs).map((v) => csvCell(v));
+        return registerValues(c.record).map((v) => csvCell(v));
       case "flags":
-        return [csvCell(regs.iff1 ? 1 : 0, true), csvCell(regs.iff2 ? 1 : 0, true), csvCell(regs.interruptMode, true)];
+        return flagValues(c.record).map((v) => csvCell(v, true));
       case "ctx":
         return [csvCell(c.ctx)];
     }
@@ -418,7 +430,11 @@ function csvLine(
   return csvRow(cells);
 }
 
-function registerValues(regs: HistoryRegisters): string[] {
+/** A record's `regs` cells: a 6502's A X Y S P, a Z80's register pairs (without PC, which `addr` shows) */
+function registerValues(record: HistoryRecord): string[] {
+  const m = record.m6502;
+  if (m) return [hex(m.a, 2), hex(m.x, 2), hex(m.y, 2), hex(m.s, 2), hex(m.p, 2)];
+  const regs = record.regs;
   return [
     hex(regs.af, 4),
     hex(regs.bc, 4),
@@ -435,6 +451,14 @@ function registerValues(regs: HistoryRegisters): string[] {
     hex(regs.ir & 0xff, 2),
     hex(regs.wz, 4)
   ];
+}
+
+/** A record's `flags` cells: a 6502's IRQ and NMI inputs, a Z80's IFF1, IFF2 and interrupt mode */
+function flagValues(record: HistoryRecord): number[] {
+  const m = record.m6502;
+  if (m) return [m.irqLine ? 1 : 0, m.nmiLine ? 1 : 0];
+  const regs = record.regs;
+  return [regs.iff1 ? 1 : 0, regs.iff2 ? 1 : 0, regs.interruptMode];
 }
 
 /** One line of text with the viewer's columns: the `history` command's, "Copy row" */
@@ -502,7 +526,7 @@ async function* traceLines<T>(
 ): AsyncGenerator<T> {
   const csv = options.format === "csv";
   if (csv) {
-    yield plain(csvRow(traceCsvColumnNames(options.columns).map((name) => csvCell(name))));
+    yield plain(csvRow(traceCsvColumnNames(options.columns, meta.cpu).map((name) => csvCell(name))));
   } else if (options.header) {
     for (const line of traceHeaderLines(meta, options)) yield plain(`; ${line}`);
   }
@@ -601,7 +625,7 @@ async function* traceLines<T>(
       pending = record;
     }
   }
-  if (pending) yield* await rowLines(pending, meta.afterLast);
+  if (pending) yield* await rowLines(pending, meta.afterLast, meta.afterLastM6502);
   if (dropped) {
     const marker = markerLine(dropped, true);
     if (marker !== undefined) yield marker;

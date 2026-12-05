@@ -8,7 +8,7 @@ import { TrdosFileSystem } from "./trdos";
 import { DiskFsError, type DiskFileSystem } from "./types";
 
 /** The kinds of disk image the file-system layer opens */
-export type DiskImageKind = "dsk" | "trd" | "scl" | "mdr";
+export type DiskImageKind = "dsk" | "trd" | "scl" | "mdr" | "d64";
 
 /** The image kind a file's name (or, failing that, its bytes) says */
 export function diskImageKind (fileName: string, bytes?: Uint8Array): DiskImageKind {
@@ -17,6 +17,7 @@ export function diskImageKind (fileName: string, bytes?: Uint8Array): DiskImageK
   if (lower.endsWith(".trd")) return "trd";
   if (lower.endsWith(".dsk")) return "dsk";
   if (lower.endsWith(".mdr")) return "mdr";
+  if (lower.endsWith(".d64")) return "d64";
   return bytes && isDskImage(bytes) ? "dsk" : "trd";
 }
 
@@ -28,7 +29,8 @@ export function openDiskFileSystem (bytes: Uint8Array, fileName: string): DiskFi
   if (/\.tzx$/i.test(fileName)) return new TapeFileSystem(bytes, "tzx");
   // --- MGT +D / DISCiPLE disks (Phase 9): the File Manager's too
   if (/\.mgt$/i.test(fileName)) return new MgtFileSystem(bytes);
-  // --- The 1541's D64 disks (DRIVE_1541.md step 6f): the File Manager's only
+  // --- The 1541's D64 disks (DRIVE_1541.md step 6f): the File Manager's, and the Disk Explorer's since
+  // --- IDE_INTEGRATION.md step 7l
   if (/\.d64$/i.test(fileName)) return new CbmDosFileSystem(bytes);
   const kind = diskImageKind(fileName, bytes);
   if (kind === "dsk") return new Plus3DosFileSystem(bytes);

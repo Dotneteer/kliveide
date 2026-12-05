@@ -2,6 +2,7 @@ import { D64_SECTOR_OK, d64Geometry, d64ToGcr, gcrToD64, HALF_TRACKS, sectorOffs
 import { g64ToGcr, gcrToG64, isG64 } from "./G64File";
 import { isNib, nibToGcr } from "./NibFile";
 import { isP64, p64ToGcr } from "./P64File";
+import { writeCoreBytes } from "@emu/machines/reverse/coreMemoryWrites";
 
 /*
  * Drive 8 between the media store and the core (`dev/plans/commodore/DRIVE_1541.md` §6, step 6f), as `SamDisks` is
@@ -67,13 +68,35 @@ export function readCbmDisk(contents: Uint8Array): { disk: GcrDisk; source: Disk
 
 export class CbmDisks {
   private contents?: Uint8Array;
+  /**
+   * The disk came back with a Klive state: its file is detached (state-files plan D11), so the guest's writes are
+   * not written back until a disk is inserted again
+   */
+  private detached = false;
   private source?: DiskSource;
   private motorOn = false;
   private writeProtected = false;
   /** The half-tracks the guest wrote since the disk went in */
   private readonly written = new Set<number>();
 
-  constructor(private readonly core: CbmDiskExports) {}
+  /**
+   * @param exports The core's exports, or a function that gives them at each call: a reverse-debugging timeline
+   * replaces the runtime's exports object with its journaling wrapper, which the disk's calls must go through
+   * @param runtime The core runtime, whose journal (when one is attached) records the uploaded tracks
+   * (`coreMemoryWrites.ts`)
+   */
+  constructor(
+    exports: CbmDiskExports | (() => CbmDiskExports),
+    private readonly runtime: object = {}
+  ) {
+    this.exportsOf = typeof exports === "function" ? exports : () => exports;
+  }
+
+  private readonly exportsOf: () => CbmDiskExports;
+
+  private get core(): CbmDiskExports {
+    return this.exportsOf();
+  }
 
   private bytes(): Uint8Array {
     return new Uint8Array(this.core.memory.buffer);
@@ -96,20 +119,39 @@ export class CbmDisks {
       else this.core.c64DiskEject();
       this.contents = undefined;
       this.source = undefined;
+      this.detached = false;
       return typeof read === "string" ? read : undefined;
     }
     const memory = this.bytes();
     for (let halfTrack = 0; halfTrack < HALF_TRACKS; halfTrack++) {
       const track = read.disk.halfTracks[halfTrack];
-      if (track) memory.set(track.bytes, this.core.c64DiskTrackPtr(halfTrack));
+      if (track) writeCoreBytes(this.runtime, memory, track.bytes, this.core.c64DiskTrackPtr(halfTrack));
       this.core.c64DiskSetTrackBits(halfTrack, track ? track.bits : 0);
     }
     if (withSequence) this.core.c64DiskChange(1, writeProtected ? 1 : 0);
     else this.core.c64DiskInsert(writeProtected ? 1 : 0);
     this.contents = contents as Uint8Array;
     this.source = read.source;
+    this.detached = false;
     this.written.clear();
     return undefined;
+  }
+
+  /**
+   * A Klive state replaced the core's memory, the disk in the drive included: the host forgets the file it had, so
+   * the restored disk's writes never reach it (D11), and takes the motor's state from the restored drive
+   */
+  afterStateLoad(): void {
+    this.contents = undefined;
+    this.source = undefined;
+    this.detached = this.core.c64DiskIsInserted() !== 0;
+    this.written.clear();
+    this.motorOn = (this.core.c64GetDriveVia2PortB() & 0x04) !== 0;
+  }
+
+  /** Whether the disk in the drive came with a Klive state, detached from any file */
+  get isDetached(): boolean {
+    return this.detached;
   }
 
   setWriteProtected(value: boolean): void {

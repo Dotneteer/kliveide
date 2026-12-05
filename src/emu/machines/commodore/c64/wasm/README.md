@@ -128,7 +128,7 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
 - **The palette stage** is the host's (`../c64Palette.ts`, D15): the core emits colour indices; the machine
   maps them with Pepto's 2017 model for the chip's luma set (`c64GetVicOldLuma`: five levels on the first
   revisions, nine on the later ones), which reproduces the model's published default colours exactly. With
-  `MC_C64_PAL_BLEND` (Machine › PAL Colour Blending) a PAL delay line averages each pixel's chroma with the
+  `MC_C64_PAL_BLEND` (Settings › Machine › PAL colour blending) a PAL delay line averages each pixel's chroma with the
   pixel above it; Hanover bars (the odd lines' phase error) are not modelled.
 - **The chips** (`c64Init`'s ids): 0 6569 (PAL), 1 6567R8 (NTSC), 2 6567R56A (old NTSC), 3 8565 (PAL HMOS),
   4 8562 (NTSC HMOS), 5 6569R1 (the first PAL revision), 6 6572 (PAL-N). Each has its cycle table, line
@@ -169,7 +169,26 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   sense, high with no Datasette; P5, the cassette motor, reads low as an input (the motor driver pulls it
   down); P3, the cassette write line, has no pull and keeps the level it was last driven with, then fades, like
   the unconnected P6/P7. All inputs after writing $FF read $DF, after $00 $17 (Lorenz's CPUPORT; trap16/17 keep
-  data at $00/$01). The Datasette itself (its sense, motor and read line to CIA1's FLAG) is Phase 7's.
+  data at $00/$01). The Datasette (`c64-tape.c` on the shared `cbm-tape.c`, step 7m) holds P4 low while a key is
+  held (`c64TapeApplySense`, after a power-on too: the deck is not reset with the machine); its motor follows P5 (0 =
+  on; as an input the line is low, so the motor runs); the write line is P3 driven high; a pulse's end raises CIA1's
+  FLAG bit before the CIA's tick. Exports: `c64TapeInsert`, `c64TapeRewind`, `c64TapeRecord`, `c64TapeEject`, the
+  data and recording pointers, the mode, motor, counter, position and the recording's revision.
+- **The cartridge port** (`c64-cart.c`, step 7n, D-7.3 and D-7.17): the cartridge drives /GAME and /EXROM into the
+  PLA's maps (`c64-memory.c`) and answers ROML, ROMH and I/O1/I/O2 ($DE00-$DFFF; without a cartridge that answers,
+  the open bus). Types: normal 8K, 16K and Ultimax (the CRT header's lines), Ocean type 1 (an I/O1 write's low 6
+  bits pick an 8K bank of one flat ROM, seen at ROML and, in 16K mode, at ROMH), Magic Desk (I/O1's low 7 bits pick
+  the ROML bank, bit 7 switches the cartridge off: EXROM high), EasyFlash read only (a bank register and a control
+  register mirrored across I/O1, address bit 1 picks the control register: bit 2 gives GAME to bit 0, 1 = low, else
+  the boot jumper holds it low; bit 1 = 1 pulls EXROM low; both 0 after a reset, so it boots in Ultimax from ROMH
+  bank 0; 256 bytes of RAM in I/O2). In Ultimax the VIC's fetches at $3000-$3FFF of every bank read ROMH
+  (`vic2Fetch`). The ROM (`c64CartRomL`, 128 banks, `c64CartRomH`, 64 banks of 8K) is the host's medium and
+  volatile; the type, lines and registers are machine state. Power-on (`c64Init`) and RESET (`c64Reset`, the port
+  carries /RESET) clear the registers; the cartridge stays in the port. The host lays the chips out
+  (`CrtFile.ts`, `placeCartridge`) and calls `c64CartInsert(type, exrom, game, banks)`, then powers the machine on
+  (D-7.17); `c64CartRemove`, `c64CartGetType`, `-Bank`, `-Control`, `-Lines`. Checked on x64sc 3.9 by
+  `dev/scripts/c64-cart-oracle.ts` (a self-checking cartridge of each type, local only); tests
+  `test/c64-hw/cartridges.test.ts`.
 - **The SID** (`../../common/wasm/sid.c`; C64.md §6.1, SID.md): clocked once per cycle after the CIAs; the
   CPU's write in phi2 reaches the 6581's oscillators and waveforms in that cycle's clock and the 8580's in the
   next (SID §1.1), and the envelope (the gate, AD, SR) a cycle after the waveform side on both: with that and
@@ -222,7 +241,8 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   its cutoff (FC 197, 2 kHz) and -12.4 an octave above; a low-pass damping a 4 kHz triangle 20x; the 6581 digi's
   height 0.51 for 0 <-> 15, a fifteenth of it a volume step, two thirds with 3OFF (each voice's DC); the 8580's
   digi 20x quieter; a 3.7 kHz triangle's aliases below -75 dB. The audio mixer has the voices as channels: taps of each voice's level, a
-  heard mix by a second run of the path with the gains (only while a gain is not unity).
+  heard mix by a second run of the path with the gains (only while a gain is not unity). Drive 8's motor and head
+  sounds (`../../common/wasm/drive-sound.c`, step 7k) are added to both mixes per host sample when switched on.
   **The 6581's non-linear filter** (SID_STAGE_B.md B2; `c64SetSidFilterQuality`, 1 Accurate by default, 0 stage A's
   Linear): the filtered voices with their DC around the stages' operating point, square-law VCR integrators
   (the cutoff moves with the signal, even harmonics grow with level), saturating stages, its own cutoff curve,
@@ -268,6 +288,82 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   fire and right button up. CPU reads of POTX/POTY are counted (`c64GetPotReads`) so the host hides its
   pointer while software reads the mouse.
 
+## The debugger (Phase 7a)
+
+The IDE's host (`C64WasmV2Machine`) runs the shared debug loop (`src/emu/machines/wasmDebugLoop.ts`) on the core's
+in-core loop (`c64ExecuteUntilStop`, from `z80-debug-loop.c`), its stop table and condition plan, and the shared
+condition evaluator; a 6502 has no ports, so access breakpoints are memory ones (an I/O register is memory).
+- **One instruction** (`c64ExecuteInstruction`) ticks until its opcode fetch is served, then until the next fetch
+  is pending. The VIC-II's BA holds the CPU on a read for up to 43 cycles, and SYNC stays up while an opcode fetch
+  is held: waiting for SYNC alone returned after one held cycle without running anything (a step into during a
+  badline did nothing). Called mid-instruction, it finishes that instruction.
+- **Frames end on cycles.** `c64ExecuteFrame` stops when the VIC starts a frame, usually inside an instruction. The
+  host runs `c64ExecuteHostFrame` instead (the frame, then the instruction it ended in finished, Phase 7f) and calls
+  `c64FinishInstruction` on entering the debug loop, so a pause, the debugger and a reverse-debugging position see
+  whole instructions; the debug loop itself ends frames on instruction boundaries. `c64FrameCompleted` is volatile:
+  it is a run's result, reset by every run, and a replay that stops at a target mid-frame leaves it as no live run
+  does.
+- **The access log** (`c64SetCapture`) records the CPU's data accesses only while the debugger runs (memory
+  breakpoints, the CPU panel's last accesses); a plain run turns it off.
+- Proof: `test/wasm/debug-loop-equivalence.test.ts` (the 6502 section: continues, step-overs and step-outs with
+  conditional, hit-count, memory-read, memory-write and I/O-register breakpoints, the KERNAL's IRQ running),
+  `test/c64-hw/debug-host.test.ts`, `test/wasm/wasm-shared-m6502-cpu-contract.test.ts`. Tests build the host on
+  the harness's core with `test/harness/c64/machine.ts`.
+
+### Two CPUs: drive 8's debugger (step 7g, DRIVE_1541.md D-6g5)
+
+- **The CPU exports take an index** (`m6502-cpu-exports.c`'s indexed mode): 0 the C64's 6510, 1 drive 8's 6502
+  (`c64GetCpuPc(1)`, `c64SetCpuA(0, value)`). A getter called without one reads CPU 0; a setter needs it.
+- Each CPU has its own breakpoint table (`c64BreakpointFlagsPtr`, `c64DriveBreakpointFlagsPtr`) and access log
+  (`c64GetAccessLogPtr(cpu)`). `c64SetDebugTarget` picks the CPU the in-core loop and `c64ExecuteInstruction` step,
+  whose breakpoints and conditions the loop checks; the other CPU's breakpoints stop the machine at that CPU's
+  instruction boundary, inside the target's instruction, and `c64GetStopCpu` says which CPU stopped.
+- **The drive stops exactly at its boundary.** The drive runs 0-2 cycles after each host cycle
+  (`drive1541Tick`); a stop between two of them leaves the second owed in the accumulator, and the next host cycle
+  runs it first (`drive1541Drain`), so a stop never moves the drive against the host
+  (`drive-debugger.test.ts`: a run stopped at drive breakpoints ends in the image of one that was not). Stepping the
+  drive runs whole machine cycles to its next boundary. Plain runs set the drain's watch off.
+- **History positions:** `c64GetPositionExact` is 1 when the 6502 recorder's position names the machine's state:
+  the C64's CPU at the boundary it just reached (`c64SyncHeld` clear: not held there by a badline) and the drive
+  owing nothing. A drive stop usually is not; the IDE ends the timeline there.
+- Proof: `test/c64-hw/drive-debugger.test.ts` (indexed registers, drive breakpoints from a C64 run, determinism,
+  drive steps, the in-core loop on the drive against single steps, the C64's breakpoint from a drive run, a drive
+  memory-read breakpoint, exact positions).
+- **The host** (`C64WasmV2Machine`, step 7g 2/3): `drive8:` breakpoints (`BreakpointInfo.cpuIndex` 1) are in their
+  own `DebugSupport` store (`cpuStore(1)`), pushed to `c64DriveBreakpointFlagsPtr` as they are; the debug target's
+  store gets the stop table with its candidates (`stopStore()`). After each core run the host reads
+  `c64GetStopCpu`: the target's stop goes to the step policy (with the drive's PC, S, step-out address and call
+  length when the drive is the target), the other CPU's to its breakpoints alone. The debug target is the host's
+  and is written into the core on every debug run, so a restored image does not change it.
+  `test/c64-hw/drive-debug-host.test.ts` proves it.
+- **A debug run on the drive starts on the drive's boundary.** A pause ends on the C64's boundary, where the drive
+  is usually inside an instruction with its PC already past the operands (`c64GetCpuAtFetch(1)` 0). The host's
+  run entry finishes that instruction (`c64ExecuteInstruction` with the drive as the target), as
+  `c64FinishInstruction` does for the C64; otherwise a drive breakpoint at that PC "stopped" at once and a step
+  only finished the instruction in flight (`test/c64-hw/drive-step-controller.test.ts`).
+
+## Execution history and the access profile (Phase 7f)
+
+- **History**: `m6502-history.c` with 65,536 records, the C64's CPU only (drive 8's records come with its
+  debugger, step 7g); a record's context is the CPU's read map, one `C64_MAP_*` per 4K page
+  (`src/common/history/contexts/c64Context.ts` names the partition an address read). A position's phase is 1
+  inside an instruction; `c64ExecuteHostFrame` and the debug loop stop at an armed target on an instruction
+  boundary.
+- **Profile**: `z80-profile.c` with the 6502 macros, as the bare machine's: `c64ProfileBefore`/`After` are out of
+  line, so the cycle pays one load and branch while profiling is off (measured: no difference in the benchmark).
+  The profile's physical space is RAM 00000h, BASIC 10000h, KERNAL 12000h, character ROM 14000h, colour RAM
+  15000h (`src/common/profile/layouts/c64.ts`); I/O registers are not counted. Time is in CPU cycles.
+- The partitions (RAM 0, BASIC 1, KERNAL 2, character ROM 3, colour RAM 4) are one module,
+  `src/common/commodore/c64Partitions.ts`.
+- **Reverse debugging**: the timeline (`reverse/Timeline.ts`) runs `c64ExecuteHostFrame`, so its frames end on
+  instruction boundaries, and reads positions through `m6502HistoryExports`. Every export has a class in
+  `exportContract.ts` (`c64`); the host's direct writes into the core (RAM edits, the typed keyboard buffer, a
+  disk's tracks) go through `writeCoreBytes`, and `CbmDisks` calls the runtime's exports at each call, so the
+  journal sees both. After a replay the host pushes the control ports' switches and pot counts again, never the
+  device (`c64SetPotDevice` restarts the POT lines' sync).
+- Proof: `test/c64-hw/history-profile.test.ts`; `c64` in `test/wasm/reverse/` (export contract, journal-replay
+  determinism) and in `test/emu/reverse-cores-controller.test.ts`, `debug-recording-cores.test.ts`.
+
 ## Speed
 
 `npm run benchmark:c64-wasm` (2026-12-01, one thread, Node, an Apple-silicon Mac, best of three): READY prompt 7.9x
@@ -309,6 +405,20 @@ tolerances, so it was refitted at half rate (`filter6581-fit.ts`, which runs the
 -> 7.2-7.4x, within the run-to-run noise of about 3%). With everything: READY 12.2-12.6x without sound, 9.1-9.2x
 with; busy 9.1-9.4x / 7.2-7.4x.
 
+**Drive 8's lazy drain** (`c64.c` `c64DriveSync`, `C64_DRIVE_LAZY`; Phase 8e, 2026-12-05): while nothing watches the
+drive (no debugger target or step on it, no capture, no drive sounds) its cycles are owed, not run, and drained in one
+go before the host reads or drives CIA2's port A or its direction, at a reset, and before every run returns. Its
+`accumulator` is 64 bits for that (a frame owes about 3.5e11 units). `C64_DRIVE_LAZY=0` builds the reference;
+`test/c64-hw/drive-lazy.test.ts` runs both (idle, a directory load, the error channel, a program hammering $DD00) and
+requires the same C64 RAM, pixels, drive RAM, drive CPU, VIAs and drive clock every frame; it fails at once when the
+port-A read sync is removed. Gain: about 7% (busy with sound 3.48 -> 3.25 ms/frame in one A/B run). An exact *idle
+skip* for the drive's DOS loop was tried and dropped: with the motor off the read logic still clocks noise in (a bit
+every 50-60 drive cycles), so VIA2's port A, its latch and the CA1 flag never repeat and the head always has an
+event within one turn of the loop; the snapshot and compare cost more than they saved. Skipping it would need the
+head and VIA2's inputs replayed in closed form across the skip. Detaching the drive altogether gives the ceiling:
+about 7.0x busy with sound against 6.0x with the lazy drive (2026-12-05, a loaded machine: run-to-run noise is
+larger than the 3% above).
+
 
 About 7.4x real time on PAL at the READY prompt (one thread, Node, an Apple-silicon Mac; 2026-12-01: 7.4x with
 the SID, 6.8x with stage A's analog path and band-limiting running at 44.1 kHz (7.2x with A2-A5 averaging each
@@ -333,6 +443,10 @@ after the review, `PIN=1` on the runner rewrites the list (and a new pass goes t
 |---|---|---|---|---|---|
 | Klive | 361 | 250 | 39 | 27 | 45 |
 | x64sc r45942 (the target) | 361 | 243 | 45 errors | 27 | |
+
+The 27 without a reference are the 6567R56A's (`[vicii-ntscold]`). Since 2026-12-05 they are compared with x64sc
+3.9's own pictures, recorded as an oracle and checked by eye (`test/c64-hw/x64sc-references/`): all 27 match and
+are on the pass list (277 pass, 0 without a reference).
 
 | `CIA/`, 2026-11-30 | entries | pass | fail | skipped |
 |---|---|---|---|---|

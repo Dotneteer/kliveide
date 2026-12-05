@@ -5,7 +5,7 @@ import fs from "fs";
 import type { MachineMenuRenderer, MachineMenuItem } from "@common/machines/info-types";
 import type { AppState } from "@state/AppState";
 
-import { MF_TAPE_SUPPORT, MC_DISK_SUPPORT, MC_SP48_ROM_FILE } from "@common/machines/constants";
+import { MF_TAPE_SUPPORT, MC_DISK_SUPPORT, MC_SP48_ROM_FILE, MI_C64 } from "@common/machines/constants";
 import { getEmuApi } from "@messaging/MainToEmuMessenger";
 import { getIdeApi } from "@messaging/MainToIdeMessenger";
 import { setVolatileDocStateAction, setMediaAction, incMenuVersionAction } from "@state/actions";
@@ -14,9 +14,12 @@ import { mainStore } from "@main/main-store";
 import { saveKliveProject } from "@main/projects";
 import { logEmuEvent, setMachineType } from "@main/registeredMachines";
 import { dialog, BrowserWindow, app } from "electron";
-import { MEDIA_DISK_A, MEDIA_MICRODRIVES, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_TAPE } from "@common/structs/project-const";
+import { MEDIA_C64_CARTRIDGE, MEDIA_DISK_A, MEDIA_MICRODRIVES, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_TAPE } from "@common/structs/project-const";
 import { ejectMicrodrive, selectMicrodriveFile } from "./interface1-menus";
 import { ejectDock, selectDockFile } from "./timex-menus";
+import { ejectC64Disk, insertC64DiskFile } from "./c64-disk-menus";
+import { ejectC64Tape, insertC64TapeFile } from "./c64-tape-menus";
+import { ejectC64Cartridge, selectC64CartridgeFile } from "./c64-cart-menus";
 import { CREATE_DISK_DIALOG } from "@messaging/dialog-ids";
 import { createBooleanSettingsMenu } from "@main/menus/menu-utils";
 import {
@@ -338,6 +341,21 @@ export async function setSelectedTapeFile(
  * @param mediaId MEDIA_TAPE, MEDIA_DISK_A or MEDIA_DISK_B
  */
 export async function selectMediaFile(browserWindow: BrowserWindow, mediaId: string): Promise<void> {
+  if (mediaId === MEDIA_DISK_A && mainStore.getState().emulatorState?.machineId === MI_C64) {
+    // --- The C64's drive 8 (its own Machine menu command saves the project)
+    await insertC64DiskFile(browserWindow);
+    return;
+  }
+  if (mediaId === MEDIA_TAPE && mainStore.getState().emulatorState?.machineId === MI_C64) {
+    // --- The C64's Datasette (its own Machine menu command saves the project)
+    await insertC64TapeFile(browserWindow);
+    return;
+  }
+  if (mediaId === MEDIA_C64_CARTRIDGE) {
+    // --- The C64's expansion port (its own Machine menu command saves the project)
+    await selectC64CartridgeFile(browserWindow);
+    return;
+  }
   if (mediaId === MEDIA_DOCK) {
     await selectDockFile(browserWindow);
   } else if (mediaId === MEDIA_TAPE) {
@@ -357,8 +375,21 @@ export async function selectMediaFile(browserWindow: BrowserWindow, mediaId: str
  * Ejects a tape (after the same confirmation the menu asks for) or a disk, exactly as the Machine
  * menu does. The emulator's media strip uses it.
  * @param mediaId MEDIA_TAPE, MEDIA_DISK_A or MEDIA_DISK_B
+ * @param browserWindow The window that owns a dialog the eject may need (the C64 asks how to save a written disk)
  */
-export async function ejectMediaFile(mediaId: string): Promise<void> {
+export async function ejectMediaFile(mediaId: string, browserWindow?: BrowserWindow): Promise<void> {
+  if (mediaId === MEDIA_DISK_A && mainStore.getState().emulatorState?.machineId === MI_C64) {
+    await ejectC64Disk(browserWindow);
+    return;
+  }
+  if (mediaId === MEDIA_TAPE && mainStore.getState().emulatorState?.machineId === MI_C64) {
+    await ejectC64Tape(true);
+    return;
+  }
+  if (mediaId === MEDIA_C64_CARTRIDGE) {
+    await ejectC64Cartridge();
+    return;
+  }
   if (mediaId === MEDIA_DOCK) {
     await ejectDock();
   } else if (mediaId === MEDIA_TAPE) {

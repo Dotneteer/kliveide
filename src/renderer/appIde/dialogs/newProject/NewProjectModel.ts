@@ -18,10 +18,10 @@ export const NEW_PROJECT_FOLDER_SETTINGS_KEY = "newProjectFolder";
 // --- worse than one that reports a timeout.
 export const PROJECT_CREATION_TIMEOUT_MS = 30_000;
 
-export type MachineOption = { value: string; label: string; group?: string };
+export type MachineOption = { value: string; label: string; group?: string; experimental?: boolean };
 
 /** The families the type list is grouped into; the view model turns the id into its label */
-export type MachineFamilyId = "zxSpectrum" | "spectrumCompatibles" | "otherZ80" | "other";
+export type MachineFamilyId = "zxSpectrum" | "spectrumCompatibles" | "otherZ80" | "commodore" | "other";
 
 /**
  * A machine type and its models, as the dialog offers them: the type first, then (when it has more
@@ -32,6 +32,8 @@ export type MachineType = {
   label: string;
   family: MachineFamilyId;
   models: { modelId?: string; label: string }[];
+  /** Still being built (`MachineInfo.experimental`): the dialog says so */
+  experimental?: boolean;
 };
 
 /**
@@ -41,7 +43,8 @@ export type MachineType = {
 export const MACHINE_FAMILIES: readonly { id: MachineFamilyId; machineIds: readonly string[] }[] = [
   { id: "zxSpectrum", machineIds: ["sp48", "sp128", "spp3e", "zxnext"] },
   { id: "spectrumCompatibles", machineIds: ["timex", "scorpion"] },
-  { id: "otherZ80", machineIds: ["zx81", "zx80", "z88", "ht1080z", "tvc", "ep", "sam"] }
+  { id: "otherZ80", machineIds: ["zx81", "zx80", "z88", "ht1080z", "tvc", "ep", "sam"] },
+  { id: "commodore", machineIds: ["c64"] }
 ];
 export const OTHER_FAMILY: MachineFamilyId = "other";
 
@@ -55,6 +58,7 @@ export const MACHINE_TYPES: MachineType[] = (() => {
     machineId: machine.machineId,
     label: machine.displayName,
     family: familyOf(machine.machineId),
+    ...(machine.experimental ? { experimental: true } : {}),
     models: machine.models?.length
       ? machine.models.map((m) => ({ modelId: m.modelId, label: m.displayName }))
       : [{ label: machine.displayName }]
@@ -277,7 +281,8 @@ export function machineTypeOptionsOf(
   return MACHINE_TYPES.filter((t) => !available || available.includes(t.machineId)).map((t) => ({
     value: t.machineId,
     label: t.label,
-    group: t.family
+    group: t.family,
+    ...(t.experimental ? { experimental: true } : {})
   }));
 }
 

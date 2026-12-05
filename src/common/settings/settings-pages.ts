@@ -47,6 +47,7 @@ import {
   BEAM_POSITION_MACHINE_IDS,
   TV_NOISE_MACHINE_IDS,
   ULA_TIMING_MACHINE_IDS,
+  MC_C64_PAL_BLEND,
   MC_DISK_SUPPORT,
   MC_SCREEN_SIZE,
   MC_SP48_ROM_FILE,
@@ -56,13 +57,15 @@ import {
   MI_SPECTRUM_48,
   MI_TIMEX,
   MI_Z88,
-  MI_ZXNEXT
+  MI_ZXNEXT,
+  MI_C64
 } from "@common/machines/constants";
 import { isDivMmcMachine } from "@common/machines/divMmc";
 import { hasInterface1 } from "@common/machines/interface1";
 import { getTimexModel, type TimexModelId } from "@emu/machines/timex/timexModels";
 import { createSettingsReader } from "@common/utils/SettingsReader";
 import { BORIEL_INSTALL_FOLDER } from "@main/boriel-integration/boriel-config";
+import { CA65_LINKER_CONFIG } from "@main/ca65-integration/ca65-config";
 import {
   Z88DK_CLIB,
   Z88DK_COMPILER,
@@ -161,6 +164,7 @@ export type SettingsStateKey =
   | "theme"
   | "accent"
   | "z88Lcd"
+  | "c64PalBlend"
   | "recordingFps"
   | "recordingQuality"
   | "recordingFormat"
@@ -179,7 +183,9 @@ export type SettingsStateKey =
   | "z88dkCompiler"
   | "z88dkClib"
   | "z88dkOptimise"
-  | "nextRtcKept";
+  | "nextRtcKept"
+  | "cc65Installation"
+  | "ca65LinkerConfig";
 
 export type SettingsRowSource =
   | { kind: "setting"; settingId: string }
@@ -209,6 +215,8 @@ export type SettingsRowCondition =
   /** A machine with the Interface 1 connected (`MC_INTERFACE1`, MICRODRIVE_PLAN) */
   | { kind: "interface1" }
   | { kind: "kliveProject" }
+  /** A Klive project whose machine is the C64 (the ca65 linker configuration) */
+  | { kind: "c64Project" }
   /** The advanced-debugging feature switch is on (`@common/features/advancedDebugging`) */
   | { kind: "advancedDebugging" }
   /**
@@ -236,6 +244,8 @@ export type SettingsRow = {
    * value its `source` reads, and wins over the others
    */
   describeValue?: (value: unknown, appState: AppState | undefined) => string | undefined;
+  /** What a `file` row shows for its value, when not the file name (the cc65 row shows ca65's version) */
+  formatValue?: (value: unknown, appState: AppState | undefined) => string;
   /**
    * The menu path the row replaces: the search finds the new place by the old one. English on
    * purpose: it names the old menus, which were English.
@@ -1073,6 +1083,20 @@ export const SETTINGS_ROWS: SettingsRow[] = [
     when: { kind: "machine", machineIds: [MI_Z88] },
     replaces: "Machine › LCD resolution"
   },
+  // --- The palette stage's PAL delay line (`MC_C64_PAL_BLEND`, C64.md §4): a display choice made once, so a Settings
+  // --- row rather than a Machine menu item (the menu's thirteen-item limit, IDE_INTEGRATION.md step 7q)
+  {
+    id: "c64PalBlend",
+    page: "machine",
+    groupKey: "settings.group.commodore64",
+    titleKey: "settings.machine.c64PalBlend.title",
+    descriptionKey: "settings.machine.c64PalBlend.description",
+    editor: "switch",
+    source: state("c64PalBlend"),
+    defaultValue: false,
+    when: { kind: "machine", machineIds: [MI_C64] },
+    replaces: "Machine › Commodore 64 › PAL Colour Blending"
+  },
 
   // --- Input
   {
@@ -1247,6 +1271,37 @@ export const SETTINGS_ROWS: SettingsRow[] = [
     replaces: "IDE › Integrations › SjasmPlus Assembler"
   },
   {
+    // --- `dev/plans/commodore/IDE_INTEGRATION.md` step 7o, D-7.18: the cc65 main found (the setting, PATH, the usual
+    // --- folders) and ca65's version; Browse sets the folder, Reset goes back to finding it
+    id: "cc65",
+    page: "integrations",
+    groupKey: "settings.group.assemblers",
+    titleKey: "settings.integrations.cc65.title",
+    editor: "file",
+    source: state("cc65Installation"),
+    formatValue: cc65ValueText,
+    describeValue: cc65DescriptionText,
+    buttons: [
+      { labelKey: "settings.button.browse", action: "cc65:select" },
+      { labelKey: "settings.button.reset", action: "cc65:reset" }
+    ]
+  },
+  {
+    // --- A C64 project's ld65 configuration (`ca65.linkerConfig`, a project setting); else the target's c64-asm.cfg
+    id: "ca65LinkerConfig",
+    page: "integrations",
+    groupKey: "settings.group.assemblers",
+    titleKey: "settings.integrations.ca65LinkerConfig.title",
+    descriptionKey: "settings.integrations.ca65LinkerConfig.description",
+    editor: "file",
+    source: state("ca65LinkerConfig"),
+    buttons: [
+      { labelKey: "settings.button.browse", action: "ca65cfg:select" },
+      { labelKey: "settings.button.forget", action: "ca65cfg:forget", needsValue: true }
+    ],
+    when: { kind: "c64Project" }
+  },
+  {
     id: "asm6502Undocumented",
     page: "integrations",
     groupKey: "settings.group.assemblers",
@@ -1371,6 +1426,22 @@ export function borielInstallationFolder(appState: AppState | undefined): string
   return String(settings?.readSetting(BORIEL_INSTALL_FOLDER) ?? "").trim();
 }
 
+/** The cc65 row's value: ca65's version, or what is wrong */
+export function cc65ValueText(_value: unknown, appState: AppState | undefined): string {
+  const cc65 = appState?.cc65;
+  if (cc65?.missing) return t("settings.integrations.cc65.missing");
+  if (!cc65?.folder) return t("settings.integrations.cc65.notFound");
+  return cc65.version ? `ca65 ${cc65.version}` : "ca65";
+}
+
+/** The cc65 row's help text: where it is, or where Klive looked */
+export function cc65DescriptionText(_value: unknown, appState: AppState | undefined): string {
+  const cc65 = appState?.cc65;
+  if (cc65?.missing) return t("settings.integrations.cc65.missingDescription", { folder: cc65.missing });
+  if (!cc65?.folder) return t("settings.integrations.cc65.notFoundDescription");
+  return t("settings.integrations.cc65.foundDescription", { folder: cc65.folder });
+}
+
 /** The setting that holds the running Timex model's ROM */
 export function timexRomSettingIdOf(appState: AppState | undefined): string {
   const ids: Record<TimexModelId, string> = {
@@ -1417,6 +1488,8 @@ export function readSettingsRowValue(row: SettingsRow, appState: AppState | unde
       return appState?.accent ?? DEFAULT_ACCENT;
     case "z88Lcd":
       return emu?.config?.[MC_SCREEN_SIZE] ?? "640x64";
+    case "c64PalBlend":
+      return emu?.config?.[MC_C64_PAL_BLEND] === true;
     case "recordingFps":
       return emu?.screenRecordingFps ?? "native";
     case "recordingQuality":
@@ -1453,6 +1526,10 @@ export function readSettingsRowValue(row: SettingsRow, appState: AppState | unde
       return z88dkProjectOption(appState, Z88DK_CLIB, "classic");
     case "z88dkOptimise":
       return z88dkProjectOption(appState, Z88DK_OPTIMISE, "O2");
+    case "cc65Installation":
+      return appState?.cc65?.folder ?? "";
+    case "ca65LinkerConfig":
+      return z88dkProjectOption(appState, CA65_LINKER_CONFIG, "");
     case "nextRtcKept":
       // --- The running Next model's kept clock (its last save), or nothing
       return emu?.machineId === MI_ZXNEXT ? appState?.nextRtcKept?.[nextProfileOf(emu.modelId).id] : undefined;
@@ -1489,6 +1566,8 @@ export function isSettingsRowApplicable(row: SettingsRow, appState: AppState | u
       return hasInterface1(machineId, appState?.emulatorState?.modelId, appState?.emulatorState?.config);
     case "kliveProject":
       return !!appState?.project?.isKliveProject;
+    case "c64Project":
+      return !!appState?.project?.isKliveProject && machineId === MI_C64;
     case "advancedDebugging":
       return isAdvancedDebuggingEnabled(appState);
     case "i18nDevTools":

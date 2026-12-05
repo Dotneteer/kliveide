@@ -1,8 +1,14 @@
 import type { KliveCompilerOutput } from "@abstractions/CompilerInfo";
 import { historyContextDecoder } from "@common/history/contexts";
-import { HistoryKind, type HistoryRecord, type HistoryRegisters } from "@common/history/historyRecord";
+import {
+  HistoryKind,
+  NO_Z80_REGISTERS,
+  type HistoryRecord,
+  type HistoryRegisters,
+  type M6502HistoryRegisters
+} from "@common/history/historyRecord";
 import type { TraceResolvers } from "@common/history/historyExport";
-import type { Z80CpuState } from "@common/messaging/EmuApi";
+import type { M6502CpuState, Z80CpuState } from "@common/messaging/EmuApi";
 import { locateSource } from "@renderer/appIde/utils/source-location";
 import type { HistoryDisassemblyCache } from "./historyDisassembly";
 
@@ -45,8 +51,12 @@ export function createTraceResolvers(sources: TraceResolverSources): TraceResolv
   };
 }
 
+/** A record's state, or the live CPU's in a record's shape: what a row's "after" is (T4) */
+export type HistoryCpuState = { regs: HistoryRegisters; m6502?: M6502HistoryRegisters };
+
 /** The history's register set of a live CPU state (the "after" of the newest record, T4) */
-export function historyRegistersOf(cpu: Z80CpuState): HistoryRegisters {
+export function historyRegistersOf(cpu: Z80CpuState | M6502CpuState): HistoryRegisters {
+  if (isM6502State(cpu)) return { ...NO_Z80_REGISTERS, pc: cpu.pc, sp: 0x0100 | cpu.s };
   return {
     pc: cpu.pc,
     af: cpu.af,
@@ -66,4 +76,29 @@ export function historyRegistersOf(cpu: Z80CpuState): HistoryRegisters {
     iff2: cpu.iff2,
     interruptMode: cpu.interruptMode
   };
+}
+
+/** A live 6502's registers in a 6502 record's shape; undefined for a Z80 (C64 Phase 7f) */
+export function m6502HistoryRegistersOf(cpu: Z80CpuState | M6502CpuState): M6502HistoryRegisters | undefined {
+  if (!isM6502State(cpu)) return undefined;
+  return {
+    a: cpu.a,
+    x: cpu.x,
+    y: cpu.y,
+    s: cpu.s,
+    p: cpu.p,
+    cpuIndex: 0,
+    cycles: cpu.tacts,
+    irqLine: cpu.irqLine,
+    nmiLine: cpu.nmiLine
+  };
+}
+
+/** The live CPU's state as a row's "after" */
+export function historyCpuStateOf(cpu: Z80CpuState | M6502CpuState): HistoryCpuState {
+  return { regs: historyRegistersOf(cpu), m6502: m6502HistoryRegistersOf(cpu) };
+}
+
+function isM6502State(cpu: Z80CpuState | M6502CpuState): cpu is M6502CpuState {
+  return (cpu as M6502CpuState).cpuKind === "m6502";
 }

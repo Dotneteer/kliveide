@@ -89,7 +89,7 @@ export type M6502HistoryRegisters = {
 export type HistoryRecordCpu = "z80" | "m6502";
 
 /** The fields a 6502 record does not have, in a Z80 record's shape */
-const NO_Z80_REGISTERS: Omit<HistoryRegisters, "pc" | "sp"> = {
+export const NO_Z80_REGISTERS: Omit<HistoryRegisters, "pc" | "sp"> = {
   af: 0,
   bc: 0,
   de: 0,

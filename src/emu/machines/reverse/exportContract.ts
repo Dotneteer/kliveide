@@ -34,13 +34,16 @@ export const CORE_EXPORT_PREFIXES: Record<string, readonly string[]> = {
   ht1080z: ["ht1080z"],
   tvc: ["tvc"],
   ep: ["ep"],
-  sam: ["sam"]
+  sam: ["sam"],
+  c64: ["c64"]
 };
 
 /** Exports shared by every Z80 core, by exact name prefix */
 const SHARED: [RegExp, ExportClass][] = [
   // --- The execution-history recorder: volatile ring, header and stop target
   [/^z80History/, "debug"],
+  // --- The 6502's recorder (`m6502-history.c`), the same volatile ring, header and stop target
+  [/^m6502History/, "debug"],
   // --- The access profile: volatile flags, page map, counter pool and header
   // --- (`dev/plans/CODE_COVERAGE_AND_HEAT_MAP_PLAN.md` T4, T7)
   [/^z80Profile/, "debug"],
@@ -191,6 +194,27 @@ const CORE_OVERRIDES: Record<string, Record<string, ExportClass>> = {
   sam: {
     // --- A byte of an internal page, without a bus cycle (FFh for a page not fitted)
     ReadPage: "pure"
+  },
+  c64: {
+    // --- The host frame (a frame, then the instruction it ended in), the instruction's end alone, and the
+    // --- test runs by cycles and to the debug cartridge's exit
+    ExecuteHostFrame: "execution",
+    FinishInstruction: "execution",
+    Run: "execution",
+    RunUntilExit: "execution",
+    // --- Power on: the chips' reset and the RAM pattern
+    Init: "journaled",
+    ReleaseAllKeys: "journaled",
+    // --- The access log's capture flag and the debug target are volatile (`build-c64-wasm.cjs`)
+    SetCapture: "debug",
+    SetDebugTarget: "debug",
+    // --- A half-track's buffer size, a constant
+    DiskTrackBytes: "pure",
+    // --- The expansion port (`c64-cart.c`, IDE_INTEGRATION.md step 7n): a cartridge in or out changes the PLA's
+    // --- GAME/EXROM lines and the memory map. The host power-cycles around both (`restartWithMedia`), but the calls
+    // --- change the image, so they are journaled like every other Insert/Remove
+    CartInsert: "journaled",
+    CartRemove: "journaled"
   }
 };
 

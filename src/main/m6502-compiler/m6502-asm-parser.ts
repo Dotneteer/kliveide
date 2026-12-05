@@ -27,6 +27,22 @@ export class M6502AsmParser extends CommonAsmParser<M6502Node, M6502TokenType> {
   }
 
   /**
+   * The Commodore machines' pragma: `.basicstart` (no argument)
+   * @param parsePoint The pragma token (already consumed) and its traits
+   */
+  protected parseCpuPragma(parsePoint: ParsePoint): PartialAssemblyLine<M6502Node> | null {
+    if (parsePoint.start.type === M6502Tokens.BasicStartPragma) {
+      return { type: "BasicStartPragma" } as unknown as PartialAssemblyLine<M6502Node>;
+    }
+    return null;
+  }
+
+  /** `.basicstart` emits bytes */
+  protected isCpuByteEmittingPragma(tokenType: CommonTokenType): boolean {
+    return tokenType === M6502Tokens.BasicStartPragma;
+  }
+
+  /**
    * instruction
    *   : mnemonic
    *   | mnemonic "a"

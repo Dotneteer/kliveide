@@ -116,14 +116,29 @@ describe("klive run: inputs and outputs", () => {
     });
   });
 
+  it("reports a 6502's registers by their own names", () => {
+    expect(registersOf({ a: 1, x: 2, y: 3, s: 0xf0, p: 0x24, pc: 0x0810, tacts: 5 })).toEqual({
+      a: 1,
+      x: 2,
+      y: 3,
+      s: 0xf0,
+      p: 0x24,
+      pc: 0x0810,
+      tacts: 5
+    });
+  });
+
   it("runs the Spectrums, the Next and the ZX80/81 headless, and names the others", () => {
-    expect(HEADLESS_MACHINES).toEqual(["sp48", "sp128", "spp3e", "zxnext", "zx80", "zx81", "ht1080z", "tvc", "ep", "sam"]);
+    expect(HEADLESS_MACHINES).toEqual(["sp48", "sp128", "spp3e", "zxnext", "zx80", "zx81", "ht1080z", "tvc", "ep", "sam", "c64"]);
     expect(artifactNameOf("zx81")).toBe("zx8081.wasm");
     expect(artifactNameOf("zx80")).toBe("zx8081.wasm");
     expect(headlessUnsupportedMessage("zx81")).toBeUndefined();
     expect(headlessUnsupportedMessage("z88")).toMatch(/Cambridge Z88/);
     // --- Unit tests still need code injection, which the ZX81 does not have
     expect(unsupportedMachineMessage("zx81")).toMatch(/Sinclair ZX81/);
+    // --- The C64 runs headless, but the runner's test library is Z80 (IDE_INTEGRATION.md D-7.7)
+    expect(headlessUnsupportedMessage("c64")).toBeUndefined();
+    expect(unsupportedMachineMessage("c64")).toMatch(/Commodore 64/);
   });
 });
 

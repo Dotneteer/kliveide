@@ -1,4 +1,5 @@
 import type { BreakpointInfo } from "@abstractions/BreakpointInfo";
+import { cpuIndexOfPrefix } from "@common/utils/breakpoint-scope";
 import type { DisassemblyItem } from "@renderer/appIde/disassemblers/common-types";
 import type { NexAnnotationMenuAction } from "@renderer/appIde/DocumentPanels/Next/annotationEditor/NexAnnotationEditorViewModel";
 
@@ -165,20 +166,33 @@ export function disassemblyRowMenuItems(
       { id: "addOnce", text: t("panels.doc.rowMenu.addOneShot"), hint: ONE_SHOT_GESTURE, disabled: owned, command: `bp-set ${target.spec} -once` }
     );
   }
+  // --- A row of another CPU's listing (`drive8:$EBFF`): run-to and the graphics finder act on the computer's
+  // --- own addresses, so they are not offered
+  const otherCpu = cpuIndexOfPrefix(target.spec.split(":")[0]) !== undefined;
+  if (!otherCpu) {
+    items.push({
+      id: "runTo",
+      text: t("panels.doc.rowMenu.runToHere"),
+      hint: `${runToModifier}+Click`,
+      separatorBefore: true,
+      command: `run-to $${toHexa4(target.address)}`
+    });
+  }
   items.push({
-    id: "runTo",
-    text: t("panels.doc.rowMenu.runToHere"),
-    hint: `${runToModifier}+Click`,
-    separatorBefore: true,
-    command: `run-to $${toHexa4(target.address)}`
+    id: "edit",
+    text: t("panels.doc.rowMenu.editBreakpoint"),
+    hint: "Double-Click",
+    disabled: !bp,
+    ...(otherCpu ? { separatorBefore: true } : {})
   });
-  items.push({ id: "edit", text: t("panels.doc.rowMenu.editBreakpoint"), hint: "Double-Click", disabled: !bp });
   // --- The graphics finder at the row (`dev/patterns/reverse-engineering-tools.md`, "Graphics finder")
-  items.push({
-    id: "showGraphics",
-    text: t("panels.doc.rowMenu.showAsGraphics"),
-    separatorBefore: true,
-    command: `gfx $${toHexa4(target.address)}`
-  });
+  if (!otherCpu) {
+    items.push({
+      id: "showGraphics",
+      text: t("panels.doc.rowMenu.showAsGraphics"),
+      separatorBefore: true,
+      command: `gfx $${toHexa4(target.address)}`
+    });
+  }
   return items;
 }

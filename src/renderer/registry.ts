@@ -107,6 +107,10 @@ import { TvcVideoPanel } from "./appIde/SideBarPanels/TvcVideoPanel";
 import { EpNickPanel } from "./appIde/SideBarPanels/EpNickPanel";
 import { EpDavePanel } from "./appIde/SideBarPanels/EpDavePanel";
 import { SamAsicPanel } from "./appIde/SideBarPanels/SamAsicPanel";
+import { C64VicPanel } from "./appIde/SideBarPanels/C64VicPanel";
+import { C64CiaPanel } from "./appIde/SideBarPanels/C64CiaPanel";
+import { C64SidPanel } from "./appIde/SideBarPanels/C64SidPanel";
+import { C64DrivePanel } from "./appIde/SideBarPanels/C64DrivePanel";
 import { SamSaaPanel } from "./appIde/SideBarPanels/SamSaaPanel";
 import {
   CommandPanel,
@@ -133,6 +137,7 @@ import {
   MF_ULA,
   MF_Z80,
   MF_M6502,
+  MI_C64,
   MI_ENTERPRISE,
   MI_SAM_COUPE,
   MI_TVC,
@@ -230,6 +235,7 @@ import { CallStackPanel } from "./appIde/SideBarPanels/CallStackPanel";
 import { PalettePanel, PalettePanelActions } from "./appIde/SideBarPanels/PalettePanel";
 import { sjasmZ80LanguageProvider } from "./appIde/project/sjasmZ80LanguageProvider";
 import { asm6502LanguageProvider } from "./appIde/project/asm6502LanguageProvider";
+import { ca65LanguageProvider } from "./appIde/project/ca65LanguageProvider";
 import { WatchPanel } from "./appIde/SideBarPanels/WatchPanel";
 import { turboPascalLanguageProvider } from "./appIde/project/turboPascalLanguageProvider";
 import { cLanguageProvider } from "./appIde/project/cLanguageProvider";
@@ -357,6 +363,38 @@ export const sideBarPanelRegistry: SideBarPanelInfo[] = [
     initialSize: 500,
     restrictTo: [MI_SAM_COUPE]
   }, { title: "panels.side.samSaa.title" }),
+  withTexts({
+    // --- The C64's VIC-II: beam, display logic, mode and pointers, sprites, interrupts (IDE_INTEGRATION.md §6)
+    id: "c64VicPanel",
+    hostActivity: ACTIVITY_DEBUG_ID,
+    renderer: C64VicPanel,
+    initialSize: 500,
+    restrictTo: [MI_C64]
+  }, { title: "panels.side.c64Vic.title" }),
+  withTexts({
+    // --- The C64's CIA 1 and CIA 2, one at a time: ports, timers, interrupts, TOD, serial port (IDE_INTEGRATION.md §6)
+    id: "c64CiaPanel",
+    hostActivity: ACTIVITY_DEBUG_ID,
+    renderer: C64CiaPanel,
+    initialSize: 500,
+    restrictTo: [MI_C64]
+  }, { title: "panels.side.c64Cia.title" }),
+  withTexts({
+    // --- The C64's SID: voices, envelopes, filter, volume (IDE_INTEGRATION.md §6)
+    id: "c64SidPanel",
+    hostActivity: ACTIVITY_DEBUG_ID,
+    renderer: C64SidPanel,
+    initialSize: 500,
+    restrictTo: [MI_C64]
+  }, { title: "panels.side.c64Sid.title" }),
+  withTexts({
+    // --- The C64's drive 8: the disk, the head, the read logic, VIA 1 or VIA 2 (IDE_INTEGRATION.md §6)
+    id: "c64DrivePanel",
+    hostActivity: ACTIVITY_DEBUG_ID,
+    renderer: C64DrivePanel,
+    initialSize: 500,
+    restrictTo: [MI_C64]
+  }, { title: "panels.side.c64Drive.title" }),
   {
     id: "blinkPanel",
     title: "BLINK",
@@ -886,6 +924,15 @@ export const fileTypeRegistry: FileTypeEditor[] = [
     icon: "file-k6502-asm"
   },
   {
+    // --- ca65 sources, built by a user-installed cc65 (`dev/plans/commodore/IDE_INTEGRATION.md` step 7o)
+    matchType: "ends",
+    pattern: ".s",
+    editor: CODE_EDITOR,
+    subType: "ca65",
+    canBeBuildRoot: true,
+    icon: "file-k6502-asm"
+  },
+  {
     matchType: "ends",
     pattern: ".sjasm",
     editor: CODE_EDITOR,
@@ -1085,6 +1132,17 @@ export const fileTypeRegistry: FileTypeEditor[] = [
     isReadOnly: true,
     openPermanent: true
   })),
+  // --- The 1541's D64 disks (`dev/plans/commodore/IDE_INTEGRATION.md` step 7l): the same explorer, a row per track
+  {
+    matchType: "ends" as const,
+    pattern: ".d64",
+    ignoreCase: true,
+    editor: DISK_EXPLORER,
+    icon: "floppy",
+    isBinary: true,
+    isReadOnly: true,
+    openPermanent: true
+  },
   // --- Microdrive cartridges (`dev/plans/MICRODRIVE_PLAN.md` Phase 3): the same explorer, one row of sectors
   {
     matchType: "ends" as const,
@@ -1531,6 +1589,7 @@ export const customLanguagesRegistry: MonacoAwareCustomLanguageInfo[] = [
   ksxLanguageProvider,
   sjasmZ80LanguageProvider,
   asm6502LanguageProvider,
+  ca65LanguageProvider,
   turboPascalLanguageProvider,
   cLanguageProvider,
 ];

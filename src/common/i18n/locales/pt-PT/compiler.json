@@ -31,7 +31,6 @@
   "compiler.asm.Z0208": "Diretiva #endif inesperada",
   "compiler.asm.Z0209": "A diretiva #line precisa de um número de linha inteiro positivo.",
   "compiler.asm.Z0302": "Uma pragma .model só pode ser usada uma vez.",
-  "compiler.asm.Z0303": "Uma pragma .model só pode ter estes valores: 'SPECTRUM48', 'SPECTRUM128', 'SPECTRUMP3', 'NEXT', 'ZX80', 'ZX81'.",
   "compiler.asm.Z0304": "Uma pragma .equ tem de ter uma etiqueta",
   "compiler.asm.Z0305": "A pragma .bank não pode ter uma etiqueta.",
   "compiler.asm.Z0306": "O valor da pragma .bank tem de estar entre 0 e 7 (Spectrum 128) ou entre 0 e 111 (Next).",

@@ -254,6 +254,9 @@ export const componentAliases: Record<string, string> = {
   "--bgcolor-display": "var(--device-bezel)",
   "--color-display": "var(--text-primary)",
   "--color-display-hilite": "var(--accent-solid)",
+  /* A drive's activity LED on the media strip (a device surface, so tone-invariant): the 1541's red, or a dark lens */
+  "--color-display-led-on": "var(--device-led-on)",
+  "--color-display-led-off": "var(--device-led-off)",
 
   // --- Keyboard (device surfaces: identical in both tones, §8.2.1) ------------------------------
   "--bgcolor-keyboard": "var(--device-body)",
@@ -351,6 +354,19 @@ export const componentAliases: Record<string, string> = {
   "--color-keysam-highlight": "var(--accent-on-device-light)",
   "--bgcolor-hilitedsam": "var(--accent-device-pressed-sam)",
   "--bgcolor-hilitedsam-ctl": "var(--accent-device-pressed-sam-ctl)",
+  // --- The C64 virtual keyboard (`C64Keyboard.tsx`): dark keys take the dark tone's highlight, the F-keys the light's
+  "--bgcolor-keyboardc64": "var(--device-body-c64)",
+  "--bgcolor-keyboardc64-well": "var(--device-well-c64)",
+  "--bgcolor-keyc64": "var(--device-key-c64)",
+  "--color-keyc64-edge": "var(--device-key-edge-c64)",
+  "--bgcolor-keyc64-f": "var(--device-key-f-c64)",
+  "--color-keyc64-f-edge": "var(--device-key-f-edge-c64)",
+  "--color-keyc64-main": "var(--device-legend-c64-ink)",
+  "--color-keyc64-f-main": "var(--device-legend-c64-f-ink)",
+  "--color-keyc64-highlight": "var(--accent-on-device-dark)",
+  "--color-keyc64-f-highlight": "var(--accent-on-device-light)",
+  "--bgcolor-hilitedc64": "var(--accent-device-pressed-c64)",
+  "--bgcolor-hilitedc64-f": "var(--accent-device-pressed-c64-f)",
 
   // --- Document area ----------------------------------------------------------------------------
   "--bgcolor-docspanel": "var(--surface-canvas)",

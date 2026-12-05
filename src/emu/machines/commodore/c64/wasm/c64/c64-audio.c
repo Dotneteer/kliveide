@@ -16,6 +16,7 @@
 #include "../../../../common/wasm/audio-channels.c"
 #include "../../../common/wasm/sid-analog.c"
 #include "../../../common/wasm/sid-decimator.c"
+#include "../../../common/wasm/drive-sound.c"
 
 #define C64_AUDIO_SAMPLE_CAPACITY 2048u
 /* A voice spans about 1 at full scale and volume: three of them, without their DC, about 1.5 x this */
@@ -36,13 +37,13 @@ static uint32_t c64AudioOverflows;
 static double c64AudioSampleLength;
 static double c64AudioNextSample;
 static uint32_t c64AudioCycleInFrame;
-/* 2: the VIC finished a frame in this cycle (the host reads the samples after it); 1: the next cycle starts
-   the new frame's buffer */
+/* 2: the VIC finished a frame (the host reads its samples after the run returns); 1: the host has had them, the
+   next cycle starts the new frame's buffer. A run export moves 2 to 1 as it starts (`c64AudioTakeFrame`), never a
+   cycle: the cycles `c64FinishInstruction` runs past the frame's end go into the frame the host is about to read */
 static uint8_t c64AudioNewFrame;
-/* The voices' taps, summed since the last sample */
-static double c64AudioTapAccumulated[3];
+/* The voices' taps, summed since the last sample (kept whole: the build script's volatile list names it, T9a) */
+static double c64AudioTapAccumulated[3] __attribute__((used));
 static uint32_t c64AudioAccumulatedCycles;
-static double c64DcAlpha; /* the host's DC filter coefficient: unused, the board's output stage is the high-pass */
 static SidAnalog c64SidAnalog;
 static SidAnalog c64SidAnalogHeard;
 /* The analog step (`SID_ANALOG_STEP`): the voices' direct and filtered levels summed over it, the cycles into it,
@@ -53,6 +54,16 @@ static float c64AudioHeld, c64AudioHeardHeld;
 /* The analog path's output and the heard mix's, band-limited */
 static SidDecimator c64SidDecimator;
 static SidDecimator c64SidDecimatorHeard;
+/* Drive 8's motor and stepper sounds (`drive-sound.c`, step 7k): off unless the host sets a level */
+static DriveSound c64DriveSound;
+
+/* Drive 8's sound for one host sample (0 while it is off the bus or the sounds are off) */
+static inline float c64DriveSoundSample(void) {
+  const uint8_t on = c64Drive8Attached;
+  const uint8_t pins = on ? via6522PinsB(&c64Drive8.via2) : 0;
+  return driveSoundSample(&c64DriveSound, c64AudioSampleRate, (uint8_t)(on && c64Drive8.head.motor), (uint8_t)(pins & 3u),
+                          c64Drive8.head.halfTrack);
+}
 
 /* A host sample, `late` cycles (0..1) before the end of the current cycle */
 static void C64_NOINLINE c64AudioEmitSample(float late) {
@@ -65,6 +76,10 @@ static void C64_NOINLINE c64AudioEmitSample(float late) {
   c64AudioAccumulatedCycles = 0;
   double out = sidDecimatorOutput(&c64SidDecimator, late) * C64_SID_GAIN;
   double heard = kliveAudioGainsUnity ? out : sidDecimatorOutput(&c64SidDecimatorHeard, late) * C64_SID_GAIN;
+  /* --- Drive 8's mechanics, beside the SID in both mixes */
+  const double drive = c64DriveSoundSample();
+  out += drive;
+  heard += drive;
   if (out > 1.0) out = 1.0;
   if (out < -1.0) out = -1.0;
   heard = kliveAudioGainsUnity ? out : kliveAudioClamp(heard);
@@ -117,11 +132,15 @@ static inline void c64AudioCycle(void) {
   c64AudioAccumulatedCycles++;
   c64AudioCycleInFrame++;
   if ((double)c64AudioCycleInFrame >= c64AudioNextSample) c64AudioEmitSample((float)((double)c64AudioCycleInFrame - c64AudioNextSample));
-  if (c64AudioNewFrame == 2) c64AudioNewFrame = 1;
 }
 
-/* The VIC finished a frame: the next cycle starts the next frame's samples */
+/* The VIC finished a frame: its samples stay until the host's next run (`c64AudioTakeFrame`) */
 static inline void c64AudioFrameCompleted(void) { c64AudioNewFrame = 2; }
+
+/* A run export starts: the host has read the finished frame's samples, the next cycle starts a new buffer */
+static inline void c64AudioTakeFrame(void) {
+  if (c64AudioNewFrame == 2) c64AudioNewFrame = 1;
+}
 
 static void c64AudioReset(void) {
   c64AudioSampleCount = 0;
@@ -139,16 +158,21 @@ static void c64AudioReset(void) {
   sidAnalogReset(&c64SidAnalogHeard);
   sidDecimatorReset(&c64SidDecimator);
   sidDecimatorReset(&c64SidDecimatorHeard);
+  driveSoundReset(&c64DriveSound); /* the level is a host setting: a reset keeps it */
 }
 
 /* The host's sample rate and the DC filter's coefficient (`exp(-2 * pi * 1.4 / rate)`); 0 stops the samples */
 void c64SetAudioSampleRate(uint32_t rate, double dcAlpha) {
   c64AudioSampleRate = rate;
   c64AudioSampleLength = rate ? (double)c64CpuHz / (double)rate : 0.0;
-  c64DcAlpha = dcAlpha;
+  (void)dcAlpha; /* unused: the board's output stage is the high-pass */
   c64AudioNextSample = (double)c64AudioCycleInFrame + c64AudioSampleLength;
   sidDecimatorConfigure(c64CpuHz, rate);
 }
+
+/* Drive 8's motor and head sounds, a host setting in thousandths of the default loudness: 0 turns them off */
+void c64SetDriveSound(uint32_t milli) { driveSoundSetLevel(&c64DriveSound, milli); }
+uint32_t c64GetDriveSound(void) { return (uint32_t)(c64DriveSound.level * 1000.0f + 0.5f); }
 
 /* What the host plays: the audio mixer's heard mix (the core's own samples while every gain is unity) */
 uint32_t c64AudioSamplesPtr(void) { return (uint32_t)(uintptr_t)c64AudioHeardSamples; }

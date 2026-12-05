@@ -69,6 +69,24 @@ export const SAM_FORMAT_OPTIONS: SelectOption[] = [
   HEX_OPTION
 ];
 
+// --- The C64's code goes into a .prg, onto a .d64 as its only file, onto a .tap in the KERNAL's format, or into a
+// --- .crt cartridge from its `.org $8000` segments (`renderer/appIde/utils/c64-code.ts`). The tape has its own id:
+// --- the Spectrum's "tap" carries a loader and options
+export const C64_PRG_FORMAT = "prg";
+export const C64_D64_FORMAT = "d64";
+export const C64_TAP_FORMAT = "c64tap";
+export const C64_CRT_FORMAT = "crt";
+/** The build's labels as a VICE label file (`al C:0801 .start`), for VICE's monitor (step 7o, D-7.18) */
+export const C64_LBL_FORMAT = "lbl";
+export const C64_FORMAT_OPTIONS: SelectOption[] = [
+  labelled({ value: C64_PRG_FORMAT, labelKey: "dialog.exportCode.format.c64Prg" }),
+  labelled({ value: C64_D64_FORMAT, labelKey: "dialog.exportCode.format.c64D64" }),
+  labelled({ value: C64_TAP_FORMAT, labelKey: "dialog.exportCode.format.c64Tap" }),
+  labelled({ value: C64_CRT_FORMAT, labelKey: "dialog.exportCode.format.c64Crt" }),
+  labelled({ value: C64_LBL_FORMAT, labelKey: "dialog.exportCode.format.c64Lbl" }),
+  HEX_OPTION
+];
+
 // --- A bootable disk (`dev/plans/DISK_IMAGES_AND_FILE_SYSTEMS_PLAN.md` B6): a +3DOS `.dsk` on the
 // --- +2A/+3, a TR-DOS `.trd` on the machines with a Beta 128 (the Pentagon, the Scorpion)
 export const DSK_FORMAT = "dsk";
@@ -87,6 +105,7 @@ export function formatOptionsFor(machineId: string | undefined): SelectOption[] 
   if (machineId === "tvc") return TVC_FORMAT_OPTIONS;
   if (machineId === "ep") return EP_FORMAT_OPTIONS;
   if (machineId === "sam") return SAM_FORMAT_OPTIONS;
+  if (machineId === "c64") return C64_FORMAT_OPTIONS;
   if (machineId === "spp3e") return [...FORMAT_OPTIONS, DSK_OPTION];
   if (machineId === "sp128") return [...FORMAT_OPTIONS, TRD_OPTION, MDR_OPTION];
   if (machineId === "scorpion") return [...FORMAT_OPTIONS, TRD_OPTION];
@@ -294,7 +313,8 @@ export function effectiveFormatOf(state: ExportCodeState): string {
 // --- itself. On a ZX81 program the checkbox makes it run once loaded. An HT-1080Z .cmd or .cas
 // --- always carries its start address: SYSTEM's `/` starts it. A TVC .cas (the same "cas") always
 // --- starts itself, and so does an Enterprise .com (EXOS starts it at 0100h). A SAM .mgt's CODE file
-// --- carries its exec address, and a .bin is raw bytes.
+// --- carries its exec address, and a .bin is raw bytes. A C64 .prg (or the .d64 it goes on) carries its load
+// --- address; RUN or SYS starts it, as after LOAD from its .tap.
 export function supportsLoader(state: ExportCodeState): boolean {
   const format = effectiveFormatOf(state);
   return (
@@ -304,7 +324,11 @@ export function supportsLoader(state: ExportCodeState): boolean {
     format !== HT1080Z_CAS_FORMAT &&
     format !== EP_COM_FORMAT &&
     format !== SAM_MGT_FORMAT &&
-    format !== SAM_BIN_FORMAT
+    format !== SAM_BIN_FORMAT &&
+    format !== C64_PRG_FORMAT &&
+    format !== C64_D64_FORMAT &&
+    format !== C64_TAP_FORMAT &&
+    format !== C64_LBL_FORMAT
   );
 }
 

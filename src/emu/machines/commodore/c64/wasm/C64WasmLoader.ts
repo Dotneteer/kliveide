@@ -1,3 +1,7 @@
+import { CONDITION_CORE_EXPORTS } from "@emu/machines/conditionStore";
+import { WASM_CORE_CONDITION_PLAN_WORDS } from "@emu/machines/wasmDebugLoopLayout";
+import { Z80_PROFILE_CORE_EXPORTS } from "@emu/machines/profile/WasmProfileReader";
+
 /*
  * Loads the C64 WASM core (`dist/c64.wasm`, built by `dev/scripts/build-c64-wasm.cjs`): compiles it once,
  * instantiates it without imports, checks every export the machine needs and creates the typed views over
@@ -40,18 +44,69 @@ export const c64WasmRequiredExports = [
   "c64GetScreenWidth",
   "c64GetScreenHeight",
   "c64GetFrameCycles",
+  "c64GetRasterLine",
+  "c64GetRasterCycle",
+  // --- The drive-8 debugger (step 7g)
+  "c64SetDebugTarget",
+  "c64GetDebugTarget",
+  "c64GetStopCpu",
+  "c64DriveBreakpointFlagsPtr",
+  "c64GetPositionExact",
   "c64GetFrameCompleted",
   "c64GetFrames",
   "c64GetVicOldLuma",
+  "c64GetVicRegister",
+  "c64GetVicVc",
+  "c64GetVicVcBase",
+  "c64GetVicRc",
+  "c64GetVicVmli",
+  "c64GetVicRasterCompare",
+  "c64GetSpritePointer",
+  "c64GetVicFlags",
+  "c64GetCiaField",
+  "c64GetSidField",
+  "c64GetViaField",
+  "c64GetDriveField",
+  "c64SetDriveSound",
+  // --- The Datasette (`c64-tape.c`, step 7m)
+  "c64TapeDataPtr",
+  "c64TapeGetCapacity",
+  "c64TapeInsert",
+  "c64TapeRewind",
+  "c64TapeRecord",
+  "c64TapeEject",
+  "c64TapeGetMode",
+  "c64TapeGetMotor",
+  "c64TapeGetCycles",
+  "c64TapeGetEnded",
+  "c64TapeRecordingPtr",
+  "c64TapeGetRecordingLength",
+  "c64TapeGetRecordingRevision",
+  // --- The cartridge port (`c64-cart.c`, step 7n)
+  "c64CartRomLPtr",
+  "c64CartRomHPtr",
+  "c64CartGetRomLBanks",
+  "c64CartGetRomHBanks",
+  "c64CartInsert",
+  "c64CartRemove",
+  "c64CartGetType",
+  "c64CartGetBank",
+  "c64CartGetControl",
+  "c64CartGetLines",
+  "c64GetDriveSound",
   "c64Init",
   "c64Reset",
   "c64ExecuteFrame",
+  "c64ExecuteHostFrame",
+  "c64ExecuteInstruction",
+  "c64FinishInstruction",
   "c64SetKey",
   "c64SetJoystick",
   "c64SetPotDevice",
   "c64SetPot",
   "c64GetPotReads",
   "c64SetSidModel",
+  "c64SetCiaModel",
   "c64GetSidModel",
   "c64SetSidTiming",
   "c64SetAudioSampleRate",
@@ -94,10 +149,35 @@ export const c64WasmRequiredExports = [
   "c64GetCpuNmiLine",
   "c64GetCpuPortDdr",
   "c64GetCpuPortData",
+  "c64GetReadMap",
   "c64GetStepOutAddress",
   "c64GetInterruptDepth",
   "c64GetCallDepth",
-  "c64GetCallFrame"
+  "c64GetCallFrame",
+  "c64GetCpuAtFetch",
+  // --- The debugger (COMMODORE_PLAN.md Phase 7a): the shared in-core loop, the access log, the conditions
+  "c64SetCapture",
+  "c64GetAccessLogPtr",
+  "c64GetAccessLogCount",
+  "c64GetAccessLogOverflows",
+  "c64BreakpointFlagsPtr",
+  "c64ExecuteUntilStop",
+  "c64GetDebugOpStart",
+  "c64CondPlanPtr",
+  ...CONDITION_CORE_EXPORTS,
+  // --- The execution history (`m6502-history.c`) and the access profile (`z80-profile.c`): Phase 7f
+  "m6502HistoryGetHeaderOffset",
+  "m6502HistorySetEnabled",
+  "m6502HistoryClear",
+  "m6502HistoryCheckStop",
+  "m6502HistorySetTarget",
+  "m6502HistoryClearTarget",
+  "m6502HistoryGetSub",
+  "m6502HistoryGetPhase",
+  "m6502HistorySetPosition",
+  "m6502HistoryRewind",
+  "m6502HistorySetVerify",
+  ...Z80_PROFILE_CORE_EXPORTS
 ] as const;
 
 export type C64WasmExports = { memory: WebAssembly.Memory } & {
@@ -110,6 +190,8 @@ export type C64WasmLoaderOptions = {
 
 export type C64WasmRuntime = {
   readonly exports: C64WasmExports;
+  /** The compiled module: its `klive.layout` stamp is what a Klive state file must match */
+  readonly module: WebAssembly.Module;
   /** The 64K of RAM */
   readonly ram: Uint8Array;
   readonly basic: Uint8Array;
@@ -120,6 +202,18 @@ export type C64WasmRuntime = {
   readonly pixels: Uint8Array;
   /** The current frame's samples the host plays, [left, right] pairs (`c64-audio.c`) */
   readonly audioSamples: Float64Array;
+  /** The whole linear memory (the condition store's view, `conditionStoreOf`) */
+  readonly memory: Uint8Array;
+  /** The in-core debug loop's stop table (`z80-debug-loop.c`) */
+  readonly breakpointFlags: Uint16Array;
+  /** The core's condition plan (`wasmDebugLoopLayout.ts`) */
+  readonly condPlan: Uint32Array;
+  /** The last instruction's data accesses (`m6502.h`, `M6502AccessLog`) */
+  readonly accessLog: Uint32Array;
+  /** Drive 8's stop table (CPU 1, step 7g): what the core stops the drive at */
+  readonly driveBreakpointFlags: Uint16Array;
+  /** Drive 8's last instruction's data accesses */
+  readonly driveAccessLog: Uint32Array;
 };
 
 let cachedModule: WebAssembly.Module | undefined;
@@ -140,13 +234,20 @@ export async function loadC64Wasm(options: C64WasmLoaderOptions = {}): Promise<C
   const buffer = exports.memory.buffer;
   return {
     exports,
+    module: cachedModule,
     ram: new Uint8Array(buffer, exports.c64RamPtr(), 0x10000),
     basic: new Uint8Array(buffer, exports.c64BasicPtr(), 0x2000),
     kernal: new Uint8Array(buffer, exports.c64KernalPtr(), 0x2000),
     chargen: new Uint8Array(buffer, exports.c64ChargenPtr(), 0x1000),
     colorRam: new Uint8Array(buffer, exports.c64ColorRamPtr(), 0x400),
     pixels: new Uint8Array(buffer, exports.c64PixelsPtr(), C64_MAX_PIXELS),
-    audioSamples: new Float64Array(buffer, exports.c64AudioSamplesPtr(), exports.c64GetAudioSampleCapacity() * 2)
+    audioSamples: new Float64Array(buffer, exports.c64AudioSamplesPtr(), exports.c64GetAudioSampleCapacity() * 2),
+    memory: new Uint8Array(buffer),
+    breakpointFlags: new Uint16Array(buffer, exports.c64BreakpointFlagsPtr(), 0x10000),
+    condPlan: new Uint32Array(buffer, exports.c64CondPlanPtr(), WASM_CORE_CONDITION_PLAN_WORDS),
+    accessLog: new Uint32Array(buffer, exports.c64GetAccessLogPtr(0), 16),
+    driveBreakpointFlags: new Uint16Array(buffer, exports.c64DriveBreakpointFlagsPtr(), 0x10000),
+    driveAccessLog: new Uint32Array(buffer, exports.c64GetAccessLogPtr(1), 16)
   };
 }
 

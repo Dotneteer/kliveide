@@ -18,7 +18,7 @@ export const MI_TVC = "tvc";
 export const MI_ENTERPRISE = "ep";
 /** The SAM Coupé (`dev/plans/SAM_COUPE_PLAN.md`): the 512K and the 256K as models */
 export const MI_SAM_COUPE = "sam";
-/** The Commodore 64 (`dev/plans/commodore/C64.md`); experimental until milestone M1 ships */
+/** The Commodore 64 (`dev/plans/commodore/C64.md`) */
 export const MI_C64 = "c64";
 
 /**
@@ -33,7 +33,8 @@ export const MEDIA_INFO_MACHINE_IDS: string[] = [
   MI_SCORPION,
   MI_HT1080Z,
   MI_TVC,
-  MI_SAM_COUPE
+  MI_SAM_COUPE,
+  MI_C64
 ];
 
 /**
@@ -53,7 +54,7 @@ export const BEAM_POSITION_MACHINE_IDS: string[] = [
   MI_HT1080Z,
   MI_TVC,
   MI_ENTERPRISE,
-  MI_SAM_COUPE
+  MI_SAM_COUPE,
 ];
 
 /**
@@ -141,6 +142,8 @@ export const MC_C64_SID_FILTER = "c64SidFilter";
  * midpoint up, so the same cutoff setting sounds darker, as real 6581s differ from chip to chip. Applied live.
  */
 export const MC_C64_SID_FILTER_BIAS = "c64SidFilterBias";
+/** C64 only: drive 8's motor and head sounds (`drive-sound.c`): true to hear them (absent: off). Applied live */
+export const MC_C64_DRIVE_SOUND = "c64DriveSound";
 /** SAM Coupé only: the model the core runs (`samMachineInfo.ts`): "512" or "256" */
 export const MC_SAM_MODEL = "samModel";
 /** SAM Coupé only: the internal disk drives fitted, 0, 1 (absent: the default) or 2 */

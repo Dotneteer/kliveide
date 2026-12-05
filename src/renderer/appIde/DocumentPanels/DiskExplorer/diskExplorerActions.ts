@@ -1,7 +1,8 @@
 import type { DiskImageEditStart } from "@common/messaging/MainApi";
 import { hostFileToDiskFiles } from "@common/diskfs/importFiles";
-import { DiskFsError, type DiskFileEntry, type DiskFsKind } from "@common/diskfs/types";
+import { DiskFsError, type DiskFileEntry, type DiskFsKind, type NewDiskFile } from "@common/diskfs/types";
 import { applyDiskEdit, readDiskFile, type DiskEdit } from "@common/diskfs/edit";
+import { convertFile, DEFAULT_TRANSFER_OPTIONS } from "@common/fileManager/fmTransfer";
 
 /*
  * What the Disk Explorer does with the user's actions (dev/plans/DISK_IMAGES_AND_FILE_SYSTEMS_PLAN.md,
@@ -70,10 +71,18 @@ export async function addHostFiles (
 ): Promise<boolean> {
   const paths = hostPaths ?? [await ports.pickHostFile()].filter((p): p is string => !!p);
   if (paths.length === 0) return false;
-  const files = [];
+  const files: NewDiskFile[] = [];
   try {
     for (const hostPath of paths) {
       const bytes = await ports.readHostFile(hostPath);
+      // --- A CBM DOS disk (a D64) takes a file as the File Manager copies it: no Spectrum code start to ask for
+      if (system === "cbmdos") {
+        const name = hostPath.replace(/^.*[\\/]/, "");
+        for (const out of convertFile({ name, data: bytes }, "host", "cbmdos", DEFAULT_TRANSFER_OPTIONS)) {
+          files.push({ name: out.name, kind: out.kind, data: out.data, cbmType: out.cbmType });
+        }
+        continue;
+      }
       const lower = hostPath.toLowerCase();
       const plain = !/\.(tap|scr|bas)$/.test(lower) || (lower.endsWith(".scr") && bytes.length !== 6912);
       const codeStart = plain ? await ports.askCodeStart(hostPath) : undefined;

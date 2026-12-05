@@ -55,6 +55,8 @@ import { ANNOTATION_BANK_LAST_OFFSET } from "@renderer/appIde/annotations/progra
 import { parseCommand, TokenType } from "@renderer/appIde/services/command-parser";
 import { MF_BANK, MF_ROM, MI_ZXNEXT } from "@common/machines/constants";
 import { cpuKindOf } from "@renderer/appIde/disassemblers/createDisassembler";
+import { machineCpus } from "@common/machines/machine-registry";
+import { cpuIndexOfPrefix } from "@common/utils/breakpoint-scope";
 import { createEmuApi } from "@common/messaging/EmuApi";
 import { BreakpointInfo } from "@abstractions/BreakpointInfo";
 import { t } from "@common/i18n/i18n";
@@ -225,6 +227,8 @@ export type BreakpointWithAddressArgs = {
   "-m"?: number;
   /** The Next Register a `nr:<register>` spec named. */
   nextReg?: number;
+  /** The CPU a `drive8:<address>` spec named (`BreakpointInfo.cpuIndex`): the C64's drive 8 is 1 */
+  cpuIndex?: number;
   /** The Copper list index of a `cu:` breakpoint (ZX Spectrum Next only), `$000-$3FF`. */
   copperIndex?: number;
   /** The sprite of an `sp:` breakpoint (ZX Spectrum Next only), `$00-$7F`. */
@@ -300,6 +304,7 @@ function breakpointFromArgs(args: BreakpointWithAddressArgs): BreakpointInfo {
   const attrMask = isSprite && args["-attr"] !== undefined ? parseSpriteAttrList(args["-attr"]) : undefined;
   return {
     address: args.address,
+    ...(args.cpuIndex ? { cpuIndex: args.cpuIndex } : {}),
     partition: args.partition,
     bank: args.bank,
     bankOffset: args.bankOffset,
@@ -484,6 +489,27 @@ export abstract class BreakpointWithAddressCommand extends IdeCommandBase<Breakp
              * (NEXT_PALETTE_DEBUGGING_PLAN §3). `P` is not a hex digit, so `pal` cannot be a
              * partition label.
              */
+            /*
+             * `drive8:<address>` - a breakpoint on another CPU than the machine's own
+             * (`BreakpointInfo.cpuIndex`, the C64's drive 8: `IDE_INTEGRATION.md` step 7g). Its address space
+             * has no partitions, so the rest is an address only.
+             */
+            if (segments.length === 2 && cpuIndexOfPrefix(segments[0]) !== undefined) {
+              const cpu = cpuIndexOfPrefix(segments[0])!;
+              const { machine } = context.service.machineService.getMachineInfo();
+              if (!machineCpus(machine.machineId)[cpu]) {
+                messages = [validationError(t("commands.bp.otherCpu.none", { cpu: segments[0] }))];
+                break;
+              }
+              const address = parseNumericSpec(segments[1]);
+              if (address === undefined || address < 0 || address > 0xffff) {
+                messages = [validationError(t("commands.bp.otherCpu.invalidAddress"))];
+                break;
+              }
+              args.cpuIndex = cpu;
+              args.address = address;
+              break;
+            }
             if (segments[0] === "pal" && segments.length >= 2) {
               const { machine } = context.service.machineService.getMachineInfo();
               if (machine.machineId !== MI_ZXNEXT) {
@@ -868,6 +894,12 @@ export abstract class BreakpointWithAddressCommand extends IdeCommandBase<Breakp
     ) {
       return [validationError(t("commands.bp.palette.noAccessOptions"))];
     }
+    if (
+      args.cpuIndex &&
+      (args["-i"] || args["-o"] || args["-c"] || args["-v"] !== undefined || args["-m"] !== undefined || args["-attr"] !== undefined)
+    ) {
+      return [validationError(t("commands.bp.otherCpu.noIoOptions"))];
+    }
     if (args["-changed"] && args.paletteStop === undefined) {
       return [validationError(t("commands.bp.changed.paletteOnly"))];
     }
@@ -973,6 +1005,11 @@ export class SetBreakpointCommand extends BreakpointWithAddressCommand {
       context.service.machineService.getMachineInfo()?.machine?.machineId,
       this.partitionLabels
     );
+
+    if (args.cpuIndex && (args["-if"] !== undefined || args["-log"] !== undefined)) {
+      // --- Conditions and log templates read the machine's own CPU (step 7g leaves them out)
+      return [validationError(t("commands.bp.otherCpu.noConditions"))];
+    }
 
     if (args["-once"] && args["-log"] !== undefined) {
       // --- A logpoint never stops the machine, so a one-shot one would never be spent

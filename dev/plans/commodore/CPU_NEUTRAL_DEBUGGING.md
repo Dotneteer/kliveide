@@ -202,7 +202,7 @@ core adds it back. What was removed:
    flow kinds, `formatM6502RegisterDiff`, history conditions over 6502 registers, and the export's Changes
    column. **Moved to Phase 7, with a 6502 machine:** reverse stepping (rewind, replay target, verify need
    the machine's saved state), the history panel's columns and Changes column, and the export's register
-   columns (the panel's column model).
+   columns (the panel's column model). **Done with the C64 (IDE_INTEGRATION.md step 7f, 2026-12-03).**
    **7c done 2026-11-28**: the profile is not duplicated: `z80-profile.c`'s five CPU reads became macros
    with the Z80's defaults (every Z80 core byte-identical), and a 6502 core includes it with its own;
    the bare machine's bus loop calls the hooks (code fetches, data accesses, instruction and acknowledge
@@ -218,7 +218,11 @@ core adds it back. What was removed:
    CPU has its own 64K rather than one shared RAM, since that is what a C64 and its drive have. **Moved to
    Phase 6, with the drive:** the TypeScript debug API's CPU index (`getCpuState(cpuIndex)`,
    `setRegister`), the CPU selector, `drive8:` breakpoints and per-CPU memory views; history records
-   carry the CPU index already (7b).
+   carry the CPU index already (7b). **The TypeScript side as built in IDE_INTEGRATION 7g (2/3):**
+   `getCpuState({ cpuIndex })` and `setRegisterValue(name, value, cpuIndex)` rather than a new
+   signature (the Z80 path keeps the old one); `BreakpointInfo.cpuIndex` with the `DRIVE8:` key; another
+   CPU's breakpoints in a `DebugSupport` store of their own; the shared loop's `stopStore()` for a host
+   whose debug target is not CPU 0. The selector and memory views are 7g (3/3).
 9. Equivalence, budgets (wasm-core-debug D14) and determinism on the bare cores. **Done 2026-11-28**, at
    the core level (the Z80's suites drive the TypeScript host loop, which a 6502 host gets in Phase 7):
    `m6502-equivalence.test.ts` (a session of continues, step-overs and step-outs with execution,
@@ -226,4 +230,4 @@ core adds it back. What was removed:
    the two-CPU machine), `m6502-determinism.test.ts` (debug, history and profile runs end in the plain
    run's state), `m6502-debug-budgets.perf.test.ts` (measured 1.11x / 1.21x / 1.16x, history 1.13x).
    The cross-core history, profile, reverse and state suites list a 6502 machine once one exists
-   (Phases 3 and 7).
+   (Phases 3 and 7). **They list the C64 since steps 7e and 7f.**

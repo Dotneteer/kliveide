@@ -33,6 +33,8 @@ export const SD_CARD_DIVMMC = 2;
 export const MEDIA_SD_CARD_2 = "sdCard2";
 /** The Timex 2068s' cartridge (`.dck`) in the DOCK */
 export const MEDIA_DOCK = "dock";
+/** The C64's cartridge (`.crt`, or a raw 8K/16K `.bin`) in its expansion port (`dev/plans/commodore/IDE_INTEGRATION.md` 7n) */
+export const MEDIA_C64_CARTRIDGE = "c64Cartridge";
 /** The Interface 1's Microdrives 1 and 2 (`.mdr` cartridges; `dev/plans/MICRODRIVE_PLAN.md`) */
 export const MEDIA_MICRODRIVE_1 = "microdrive1";
 export const MEDIA_MICRODRIVE_2 = "microdrive2";

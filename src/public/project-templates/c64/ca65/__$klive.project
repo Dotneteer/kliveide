@@ -1,0 +1,12 @@
+{
+  "builder": {
+    "roots": [
+      "code/main.s"
+    ]
+  },
+  "settings": {
+    "languages": {
+      "ca65": ".s"
+    }
+  }
+}

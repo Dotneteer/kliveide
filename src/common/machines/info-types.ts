@@ -59,8 +59,8 @@ export type MachineInfo = {
 
   /**
    * A machine still being built (`dev/plans/commodore/COMMODORE_PLAN.md`: the C64 until M1 ships): listed with
-   * an "experimental" sign in the Machine menu and the Select Machine dialog, and left out of the New Project
-   * dialog (`projectMachines`): it has no projects, Run or Debug yet.
+   * an "experimental" sign in the Machine menu, the Select Machine dialog and the New Project dialog
+   * (`dev/plans/commodore/IDE_INTEGRATION.md` §9, D-7.1: offered for projects from Phase 7c).
    */
   experimental?: boolean;
 };
@@ -78,7 +78,7 @@ export type CpuDescriptor = {
   label: string;
   /** Its index in the machine: the core's CPU index for the debug API (§4) */
   index: number;
-  /** The address space its memory views and breakpoints use (`cpu`; the C64's drive: `8`) */
+  /** The address space its memory views and breakpoints use (`cpu`; the C64's drive: `drive8`) */
   addressSpace: string;
 };
 

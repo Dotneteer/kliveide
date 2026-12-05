@@ -13,6 +13,7 @@ import { createZx81Session } from "../harness/zx81";
 import { createTvcSession } from "../harness/tvc";
 import { createEpSession } from "../harness/enterprise";
 import { createSamSession } from "../harness/samcoupe";
+import { bootMachineToBasic, createC64Machine } from "../harness/c64/machine";
 
 /**
  * The debugger's in-core loop decides exactly as the instruction-by-instruction loop does
@@ -224,6 +225,110 @@ describe("debug loop: in the core = instruction by instruction", () => {
       const perInstruction = await stops(id, false);
       expect(inCore).toEqual(perInstruction);
       // --- The program reached both breakpoints and the steps moved
+      expect(new Set(inCore.map((s) => s.pc)).size).toBeGreaterThan(3);
+    });
+  }
+});
+
+/*
+ * The 6502 machines (COMMODORE_PLAN.md Phase 7a): the same session on a 6502 program, with the same kinds of
+ * breakpoints. A 6502 has no ports, so the third access breakpoint reads an I/O register as memory (CIA1's port
+ * B on the C64). Interrupts stay on: the KERNAL's raster IRQ runs between the program's instructions.
+ */
+type M6502Machine = {
+  pc: number;
+  a: number;
+  x: number;
+  y: number;
+  s: number;
+  p: number;
+  tacts: number;
+  executionContext: Machine["executionContext"];
+  executeMachineFrame(): FrameTerminationMode;
+  markStepOutAddress(): void;
+  doWriteMemory(address: number, value: number): void;
+};
+
+type M6502Setup = { machine: M6502Machine; base: number; counter: number; io: number };
+
+const M6502_MACHINES: Record<string, () => Promise<M6502Setup>> = {
+  c64: async () => {
+    const machine = bootMachineToBasic(await createC64Machine());
+    return { machine: machine as unknown as M6502Machine, base: 0xc000, counter: 0xc100, io: 0xdc01 };
+  }
+};
+
+/** A loop that calls a routine ten times, then counts its rounds and reads an I/O register */
+function program6502(base: number, counter: number, io: number) {
+  const code: number[] = [];
+  const at = () => base + code.length;
+  const word = (v: number) => code.push(v & 0xff, (v >> 8) & 0xff);
+  code.push(0x58); // cli
+  const start = at();
+  code.push(0xa2, 0x0a); // ldx #10
+  const loop = at();
+  code.push(0x20);
+  const callAt = code.length;
+  word(0); // jsr sub
+  code.push(0xca); // dex
+  code.push(0xd0, (loop - (at() + 2)) & 0xff); // bne loop
+  code.push(0xee); word(counter); // inc counter
+  code.push(0xd0, 0x03); // bne skip
+  code.push(0xee); word(counter + 1); // inc counter+1
+  code.push(0xad); word(io); // skip: lda io
+  code.push(0x4c); word(start); // jmp start
+  const sub = at();
+  code[callAt] = sub & 0xff;
+  code[callAt + 1] = sub >> 8;
+  code.push(0x8a, 0x0a, 0x48, 0x68, 0x60); // txa; asl a; pha; pla; rts
+  return { code, start, loop, sub, entry: base };
+}
+
+type Stop6502 = { action: string; pc: number; a: number; x: number; y: number; s: number; p: number; tacts: number; decision?: number };
+
+async function stops6502(id: string, inCore: boolean): Promise<Stop6502[]> {
+  const { machine: m, base, counter, io } = await M6502_MACHINES[id]();
+  const p = program6502(base, counter, io);
+  p.code.forEach((v, i) => m.doWriteMemory(base + i, v));
+  m.doWriteMemory(counter, 0);
+  m.doWriteMemory(counter + 1, 0);
+  m.pc = p.entry;
+
+  const ds = new DebugSupport(undefined, []);
+  connectConditionSupport(ds, m as never);
+  m.executionContext.debugSupport = ds;
+  ds.addBreakpoint({ address: p.sub, exec: true, condition: "X == 3" });
+  ds.addBreakpoint({ address: p.start, exec: true, hitMode: "every", hitCount: 3 });
+  ds.addBreakpoint({ address: p.loop, exec: true, condition: "X < 4", hitMode: "every", hitCount: 2 });
+  ds.addBreakpoint({ address: counter, memoryRead: true, hitMode: "every", hitCount: 2 });
+  ds.addBreakpoint({ address: counter + 1, memoryWrite: true });
+  ds.addBreakpoint({ address: io, memoryRead: true });
+
+  wasmDebugLoopOptions.inCore = inCore;
+  const out: Stop6502[] = [];
+  const record = (action: string) =>
+    out.push({ action, pc: m.pc, a: m.a, x: m.x, y: m.y, s: m.s, p: m.p, tacts: m.tacts, decision: ds.lastDecisionPc });
+  const actions: ("continue" | "stepOver" | "stepOut")[] = [
+    "continue", "continue", "continue", "stepOver", "stepOver", "stepOut", "continue",
+    "stepOver", "stepOver", "stepOver", "continue", "stepOut", "continue", "continue"
+  ];
+  try {
+    for (const action of actions) {
+      debug(m as unknown as Machine, action);
+      record(action);
+    }
+  } finally {
+    wasmDebugLoopOptions.inCore = true;
+  }
+  return out;
+}
+
+describe("debug loop on the 6502 machines: in the core = instruction by instruction", () => {
+  for (const id of Object.keys(M6502_MACHINES)) {
+    it(id, async () => {
+      const inCore = await stops6502(id, true);
+      const perInstruction = await stops6502(id, false);
+      expect(inCore).toEqual(perInstruction);
       expect(new Set(inCore.map((s) => s.pc)).size).toBeGreaterThan(3);
     });
   }

@@ -954,11 +954,6 @@
     "context": "Checkbox in Machine › Input › Control Ports (Commodore 64): moves the left host joystick from port 2 (where most games read it) to port 1 and the right one to port 2; it applies at once.",
     "maxChars": 40
   },
-  "menu.c64.palBlend": "PAL Colour Blending",
-  "@menu.c64.palBlend": {
-    "context": "Checkbox in the Commodore 64's Machine menu: mixes each line's colours with the line above, as a PAL television's delay line does, so alternating colour lines blend into new shades; changing it restarts the machine.",
-    "maxChars": 40
-  },
   "menu.c64.insertBlankDisk": "Insert Blank Disk into Drive 8...",
   "@menu.c64.insertBlankDisk": {
     "context": "Item of the Commodore 64's Machine › Disks menu: asks for a .d64 file name, then puts a new, never-formatted disk into disk drive 8 (the 1541); the file is written once the C64 has formatted the disk. Keep 8 (the drive's device number).",
@@ -967,6 +962,38 @@
   "menu.c64.loadAndRunDisk": "Load and Run Disk in Drive 8",
   "@menu.c64.loadAndRunDisk": {
     "context": "Item of the Commodore 64's Machine › Disks menu: types LOAD\"*\",8,1 and then RUN at the C64's READY prompt, so the first program on the disk in drive 8 loads and starts. Keep 8 (the drive's device number).",
+    "maxChars": 44
+  },
+  "menu.c64.driveSounds": "Drive Sounds",
+  "@menu.c64.driveSounds": {
+    "context": "Checkbox item of the Commodore 64's Machine › Disks menu: plays the disk drive's mechanical sounds (the spindle motor's whir, the head's steps and knocks) beside the computer's sound. Off by default.",
+    "maxChars": 44
+  },
+  "menu.c64.runFromDisk": "Run from Disk",
+  "@menu.c64.runFromDisk": {
+    "context": "Checkbox item of the Commodore 64's Machine › Disks menu, saved with the project: when on, Run and Debug write the program onto a disk image, put it into drive 8 and load it from there (LOAD\"*\",8,1) instead of writing it straight into memory. Only enabled when a Klive project is open.",
+    "maxChars": 44
+  },
+  "menu.c64.recordTape": "Record to a Blank Tape",
+  "@menu.c64.recordTape": {
+    "context": "Item of the Commodore 64's Machine › Tape menu: holds the Datasette's RECORD and PLAY keys down on a blank tape, so a SAVE in BASIC is recorded; the recording is saved as a new .tap file. A tape in the deck comes out first. Eject releases the keys.",
+    "maxChars": 44
+  },
+  "menu.c64.insertCartridge": "Insert Cartridge...",
+  "@menu.c64.insertCartridge": {
+    "context": "Item of the Commodore 64's Machine › Cartridge menu: puts a cartridge file (.crt, or a raw 8K/16K .bin) into the expansion port; the machine powers on again with it. The trailing '...' means the item opens a dialog; keep it.",
+    "maxChars": 44
+  },
+  "menu.c64.changeCartridge": "Change Cartridge ({file})...",
+  "@menu.c64.changeCartridge": {
+    "context": "Item of the Commodore 64's Machine › Cartridge menu while a cartridge is in: replaces it with another file. The trailing '...' means the item opens a dialog; keep it.",
+    "placeholders": {
+      "file": "The inserted cartridge's file name"
+    }
+  },
+  "menu.c64.removeCartridge": "Remove Cartridge",
+  "@menu.c64.removeCartridge": {
+    "context": "Item of the Commodore 64's Machine › Cartridge menu: takes the cartridge out of the expansion port; the machine powers on again without it.",
     "maxChars": 44
   },
   "menu.c64.sidFilter": "SID Filter",

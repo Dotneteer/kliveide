@@ -1,0 +1,93 @@
+---
+description: "The Klive 6502 assembler builds machine code for the Commodore 64 from .k6502.asm files, with the Klive Z80 assembler's language around the NMOS 6502's instructions."
+---
+
+# The Klive 6502 Assembler
+
+The Klive 6502 assembler builds machine code for the Commodore 64. It is built into Klive, so a
+Commodore 64 project needs no other tool. It speaks the same language as the
+[Klive Z80 Assembler](/en/reference/z80-assembler/): the same labels, literals, expressions,
+directives, pragmas, statements, macros, structures and modules. Only the instructions, their operands
+and a few Commodore-specific details differ.
+
+## Main features
+
+- **The NMOS 6502's instruction set**, every documented instruction in every addressing mode, in the
+  usual syntax (`lda #$12`, `sta ($fb),y`, `jmp ($0314)`).
+- **Zero-page optimisation.** An address the assembler knows to be $00-$FF uses the shorter zero-page
+  form; `z:` and `a:` force the size where you want the other one.
+- **Low and high byte selectors**: `lda #<Message` and `lda #>Message`.
+- **Undocumented instructions** (`lax`, `sax`, `slo`, `nop #n` and the others) under their usual names
+  and aliases, turned on by a setting.
+- **The Commodore models**: `.model C64`, `VIC20`, `C264` and `C128` set where the code starts, and
+  `.basicstart` writes the `10 SYS ...` line that starts the code after `RUN`.
+- **Everything the Klive assembler's core offers**: preprocessor directives, loops, `.if`, macros with
+  arguments, structures, procedures and modules.
+
+## Source files
+
+Klive 6502 assembly lives in files whose name ends in `.k6502.asm`. A new Commodore 64 project
+(`newp c64 <name>` in the command prompt) has one,
+`code/code.k6502.asm`, as its build root. A file with a plain `.asm` extension is not built with the
+6502 assembler.
+
+## A first program
+
+This is the program a new Commodore 64 project starts with. It prints two lines through the KERNAL's
+`CHROUT` routine and returns to BASIC:
+
+```text
+; A Commodore 64 machine-code program. Run (or Debug) boots to READY, writes the code into RAM and types
+; RUN: the BASIC line .basicstart makes (10 SYS 2061) calls the code, so RTS goes back to BASIC.
+    .model C64
+    .org $0801
+    .basicstart
+
+Start:
+    ldx #0
+NextChar:
+    lda Message,x
+    beq Done
+    jsr $FFD2           ; CHROUT: the KERNAL prints the character in A at the cursor
+    inx
+    bne NextChar
+Done:
+    rts                 ; back to BASIC
+
+; PETSCII: the capitals are their ASCII codes, 13 is RETURN
+Message:
+    .defm "WELCOME TO KLIVE IDE"
+    .defb 13
+    .defm "ON THE COMMODORE 64"
+    .defb 13, 0
+```
+
+`.org $0801` puts the code where BASIC programs start, and `.basicstart` writes the BASIC line
+`10 SYS 2061` there, so the machine code begins at $080D (2061). **Run** finds a BASIC program at
+$0801 and types `RUN`. [Commodore 64](/en/reference/m6502-assembler/commodore-64/) explains where Run
+puts code and how it starts it.
+
+The code blocks on these pages are shown without syntax colouring: the documentation site has no 6502
+grammar yet.
+
+## How the assembler works
+
+The assembler works in the same phases as the Z80 assembler: the preprocessor applies the directives,
+the macros are collected, the code is emitted (with a *fixup* for every symbol that is defined later),
+and the fixups are resolved at the end. The
+[Z80 assembler's overview](/en/reference/z80-assembler/) describes the phases. They matter for the
+6502 in one place: the zero-page optimisation decides on an instruction's size when it reaches the
+line, before the later symbols are known ([Language and syntax](/en/reference/m6502-assembler/language/)).
+
+## In this section
+
+- [Language and syntax](/en/reference/m6502-assembler/language/): what differs from the Z80 assembler's
+  language: literals, operands, the zero-page optimisation, byte selectors.
+- [6502 instructions](/en/reference/m6502-assembler/instructions/): the instruction set, the addressing
+  modes, the undocumented instructions and the assembler's messages.
+- [Directives and pragmas](/en/reference/m6502-assembler/directives-and-pragmas/): which of the shared
+  directives, pragmas and statements apply, `.model` and `.basicstart`.
+- [Commodore 64](/en/reference/m6502-assembler/commodore-64/): Run, Debug, Run from Disk and the export
+  formats.
+- [The ca65 assembler](/en/reference/m6502-assembler/ca65/): building a Commodore 64 project with an
+  installed cc65 instead.

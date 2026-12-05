@@ -645,7 +645,8 @@ function headerTitle (model: DiskExplorerModel, t: T): string {
 }
 
 function kindText (file: DiskFileEntry, t: T): string {
-  const text = t(KIND_KEYS[file.kind]);
+  // --- A CBM DOS file shows its own type (PRG, SEQ, USR, REL), a format name no language translates
+  const text = file.cbm ? file.cbm.type : t(KIND_KEYS[file.kind]);
   return file.deleted ? t("panels.diskExplorer.deletedKind", { kind: text }) : text;
 }
 

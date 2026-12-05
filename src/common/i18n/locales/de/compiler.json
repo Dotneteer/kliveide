@@ -31,7 +31,6 @@
   "compiler.asm.Z0208": "Unerwartete #endif-Direktive",
   "compiler.asm.Z0209": "Die #line-Direktive benötigt eine positive ganze Zeilennummer.",
   "compiler.asm.Z0302": "Ein .model-Pragma kann nur einmal verwendet werden.",
-  "compiler.asm.Z0303": "Ein .model-Pragma kann nur diese Werte haben: 'SPECTRUM48', 'SPECTRUM128', 'SPECTRUMP3', 'NEXT', 'ZX80', 'ZX81'.",
   "compiler.asm.Z0304": "Ein .equ-Pragma muss ein Label haben",
   "compiler.asm.Z0305": "Das .bank-Pragma darf kein Label haben.",
   "compiler.asm.Z0306": "Der Wert des .bank-Pragmas muss zwischen 0 und 7 (Spectrum 128) oder 0 und 111 (Next) liegen.",

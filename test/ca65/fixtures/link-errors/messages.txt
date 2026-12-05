@@ -1,0 +1,5 @@
+step: ld65
+main.s(2): Warning: User warning: linked anyway
+Unresolved external 'ext' referenced in:
+  main.s(3)
+ld65: Error: 1 unresolved external(s) found - cannot create output file

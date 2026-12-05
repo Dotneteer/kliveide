@@ -2329,6 +2329,18 @@
     "context": "Group heading in the machine type dropdown of the New Project dialog: other computers with a Z80 processor (ZX80, ZX81, Cambridge Z88).",
     "maxChars": 26
   },
+  "dialog.newProject.family.commodore": "Commodore",
+  "@dialog.newProject.family.commodore": {
+    "context": "Group heading in the machine type dropdown of the New Project dialog: the Commodore home computers (the Commodore 64 now). A company name; usually kept as is.",
+    "maxChars": 20
+  },
+  "dialog.newProject.experimentalMachine": "{name} (experimental)",
+  "@dialog.newProject.experimentalMachine": {
+    "context": "A machine type in the New Project dialog's machine type dropdown that is still being built: its name and a mark saying it is experimental. Use the same word as the Machine menu's and the Select Machine dialog's '(experimental)'.",
+    "placeholders": {
+      "name": "The machine's name, such as Commodore 64"
+    }
+  },
   "dialog.newProject.family.other": "Other",
   "@dialog.newProject.family.other": {
     "context": "Group heading in the machine type dropdown of the New Project dialog for machines that belong to no named family.",
@@ -2604,6 +2616,26 @@
   "dialog.exportCode.format.samBin": "Raw bytes (.bin)",
   "@dialog.exportCode.format.samBin": {
     "context": "Export Code dialog, a choice in the Format list for the SAM Coupé: the program's bytes as they are, with no header. .bin is a file extension: keep it.",
+    "maxChars": 24
+  },
+  "dialog.exportCode.format.c64Prg": "C64 program (.prg)",
+  "@dialog.exportCode.format.c64Prg": {
+    "context": "Export Code dialog, a choice in the Format list for the Commodore 64: a program file, its load address followed by its bytes, which LOAD reads. .prg is a file extension: keep it.",
+    "maxChars": 24
+  },
+  "dialog.exportCode.format.c64D64": "C64 disk (.d64)",
+  "@dialog.exportCode.format.c64D64": {
+    "context": "Export Code dialog, a choice in the Format list for the Commodore 64: a 1541 floppy disk image with the program as its only file. .d64 is a file extension: keep it.",
+    "maxChars": 24
+  },
+  "dialog.exportCode.format.c64Tap": "C64 tape (.tap)",
+  "@dialog.exportCode.format.c64Tap": {
+    "context": "Export Code dialog, a choice in the Format list for the Commodore 64: a tape image (TAP) with the program written as the C64's own SAVE writes it; LOAD loads it. .tap is a file extension: keep it.",
+    "maxChars": 24
+  },
+  "dialog.exportCode.format.c64Crt": "C64 cartridge (.crt)",
+  "@dialog.exportCode.format.c64Crt": {
+    "context": "Export Code dialog, a choice in the Format list for the Commodore 64: a cartridge image (CRT) built from the code at the cartridge's addresses ($8000, $A000, $E000). .crt is a file extension: keep it.",
     "maxChars": 24
   },
   "dialog.exportCode.format.tvcCas": "TVC tape (.cas)",
@@ -3385,5 +3417,10 @@
   "dialog.breakpoint.palette.stopNote": "Stops after the instruction during which the entry was written or the bank flipped. In a condition, palNew and palOld are the stored values, palSlot and palIndex the bank (0-7) and the entry.",
   "@dialog.breakpoint.palette.stopNote": {
     "context": "Note in the breakpoint dialog (ZX Spectrum Next palette breakpoints): where it stops and what a condition can read. palNew, palOld, palSlot and palIndex are names in the condition language: keep them."
+  },
+  "dialog.exportCode.format.c64Lbl": "VICE labels (.lbl)",
+  "@dialog.exportCode.format.c64Lbl": {
+    "context": "Export Code dialog, a choice in the Format list for the Commodore 64: the build's labels as a VICE label file, which the VICE emulator's monitor loads. VICE is a product name and .lbl a file extension: keep them.",
+    "maxChars": 24
   }
 }

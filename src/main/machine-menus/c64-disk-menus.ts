@@ -1,4 +1,5 @@
 import fs from "fs";
+import { c64ModelRefusal } from "@emu/machines/commodore/c64/c64Profiles";
 import path from "path";
 
 import type { BrowserWindow } from "electron";
@@ -9,6 +10,8 @@ import type { MachineMenuItem, MachineMenuRenderer } from "@common/machines/info
 import { blankDisk } from "@emu/machines/commodore/D64File";
 import { gcrToG64 } from "@emu/machines/commodore/G64File";
 import { MEDIA_DISK_A } from "@common/structs/project-const";
+import { MC_C64_DRIVE_SOUND } from "@common/machines/constants";
+import { getModelConfig } from "@common/machines/machine-registry";
 import { t } from "@common/i18n/i18n";
 import { getEmuApi } from "@messaging/MainToEmuMessenger";
 import { mainStore } from "@main/main-store";
@@ -16,7 +19,8 @@ import { saveKliveProject } from "@main/projects";
 import { logEmuEvent } from "@main/registeredMachines";
 import { appSettings } from "@main/settings-utils";
 import { settleCbmDisk } from "@main/cbm-disk-save";
-import { incMenuVersionAction, setMediaAction } from "@state/actions";
+import { applyProjectSettingAction, incMenuVersionAction, setMachineConfigAction, setMediaAction } from "@state/actions";
+import { C64_RUN_FROM_DISK_SETTING, c64RunsFromDisk } from "@common/commodore/programFiles";
 
 /*
  * The C64's drive 8 (`dev/plans/commodore/DRIVE_1541.md` step 6f): insert a D64 or G64, a blank disk, load and run
@@ -35,7 +39,9 @@ function driveState(): DriveState {
   return typeof media === "object" && media ? media : {};
 }
 
-export const c64DiskMenuRenderer: MachineMenuRenderer = (windowInfo) => {
+export const c64DiskMenuRenderer: MachineMenuRenderer = (windowInfo, _machine, model) => {
+  // --- A model without the port has no such menu (8c)
+  if (c64ModelRefusal(model?.modelId, "iec")) return [];
   const emuWindow = windowInfo.emuWindow;
   const state = driveState();
   const hasDisk = !!state.diskFile;
@@ -95,6 +101,34 @@ export const c64DiskMenuRenderer: MachineMenuRenderer = (windowInfo) => {
       await logEmuEvent(`Write protection turned ${writeProtected ? "on" : "off"} for drive 8`);
     }
   });
+  // --- The drive's motor and head sounds (step 7k): off by default, live, saved with the configuration
+  const sound = mainStore.getState()?.emulatorState?.config?.[MC_C64_DRIVE_SOUND] === true;
+  items.push({
+    id: "c64_drive_sounds",
+    type: "checkbox",
+    checked: sound,
+    label: t("menu.c64.driveSounds"),
+    click: async () => {
+      await setDriveSound(!sound);
+    }
+  });
+  // --- Run from disk (step 7l): Run and Debug load the build from drive 8; saved with the project
+  const project = mainStore.getState()?.project;
+  const fromDisk = c64RunsFromDisk(mainStore.getState()?.projectSettings);
+  items.push({
+    id: "c64_run_from_disk",
+    type: "checkbox",
+    checked: fromDisk,
+    enabled: !!project?.isKliveProject,
+    label: t("menu.c64.runFromDisk"),
+    click: async () => {
+      mainStore.dispatch(applyProjectSettingAction(C64_RUN_FROM_DISK_SETTING, fromDisk ? undefined : true));
+      mainStore.dispatch(incMenuVersionAction());
+      await saveKliveProject();
+      // --- The log stays English (D9)
+      await logEmuEvent(`Run from disk turned ${fromDisk ? "off" : "on"}`);
+    }
+  });
   return items;
 };
 
@@ -144,6 +178,24 @@ export async function insertC64DiskFile(window: BrowserWindow): Promise<void> {
 }
 
 /**
+ * Puts a disk image file into drive 8 without asking for it (Run from disk, a dropped or opened disk; step 7l)
+ * @returns why it could not go in, or undefined
+ */
+export async function insertC64DiskFromFile(window: BrowserWindow | undefined, file: string): Promise<string | undefined> {
+  let contents: Uint8Array;
+  try {
+    contents = new Uint8Array(fs.readFileSync(file));
+  } catch (err) {
+    return t("messages.cbmDisk.readFailed", { file, error: (err as Error).message });
+  }
+  if (!(await settleCbmDisk(window))) return t("messages.cbmDisk.insertCancelled");
+  await putDisk(file, contents);
+  await saveKliveProject();
+  await logEmuEvent(`Disk in drive 8 set to ${file}`);
+  return undefined;
+}
+
+/**
  * A never-formatted disk in drive 8 (`blankDisk`), named first: nothing is written to the file until the disk is
  * formatted and decodes as a D64
  */
@@ -169,4 +221,19 @@ export async function ejectC64Disk(window: BrowserWindow): Promise<void> {
   await getEmuApi().setDiskFile(0);
   await saveKliveProject();
   await logEmuEvent("Disk ejected from drive 8");
+}
+
+/** Turns drive 8's motor and head sounds on or off: the machine's configuration, applied live */
+async function setDriveSound(on: boolean): Promise<void> {
+  const emulatorState = mainStore.getState()?.emulatorState;
+  if (!emulatorState?.machineId) return;
+  const config = { ...(emulatorState.config ?? getModelConfig(emulatorState.machineId, emulatorState.modelId) ?? {}) };
+  if (on) config[MC_C64_DRIVE_SOUND] = true;
+  else delete config[MC_C64_DRIVE_SOUND];
+  mainStore.dispatch(setMachineConfigAction(config));
+  await getEmuApi().issueMachineCommand("custom", `driveSound:${on ? "on" : "off"}`);
+  mainStore.dispatch(incMenuVersionAction());
+  await saveKliveProject();
+  // --- The log stays English (D9)
+  await logEmuEvent(`Drive sounds turned ${on ? "on" : "off"}`);
 }

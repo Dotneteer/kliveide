@@ -128,6 +128,13 @@ describe("6502 assembler - models", () => {
     expect(await codes6502(" .model Spectrum48\n nop")).toEqual(["Z0303"]);
   });
 
+  it("names its own models when a model is unknown", async () => {
+    const output = await assemble6502(" .model Spectrum48\n nop");
+    expect(output.errors[0].message).toBe(
+      "'Spectrum48' is not a model here. A .model pragma can have only these values: 'C64', 'VIC20', 'C264', 'C128'."
+    );
+  });
+
   it("#ifmod tests the model", async () => {
     const source = " .model VIC20\n#ifmod VIC20\n nop\n#endif\n#ifnmod C64\n rts\n#endif";
     expect(await bytes6502(source)).toEqual([0xea, 0x60]);

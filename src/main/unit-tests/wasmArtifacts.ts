@@ -10,7 +10,7 @@ import path from "path";
  * - a packaged app has only the renderer's hashed copy, `out/renderer/assets/<name>-<hash>.wasm`.
  */
 
-/** The machine folder of each core under `src/emu/machines` */
+/** The machine folder of each core under `src/emu/machines` (and under a packaged app's `wasm/`) */
 const CORE_FOLDERS: Record<string, string> = {
   "zx-spectrum48.wasm": "zxSpectrum48",
   "zx-spectrum128.wasm": "zxSpectrum128",
@@ -22,7 +22,8 @@ const CORE_FOLDERS: Record<string, string> = {
   "ht1080z.wasm": "ht1080z",
   "tvc.wasm": "tvc",
   "ep.wasm": "enterprise",
-  "sam.wasm": "samcoupe"
+  "sam.wasm": "samcoupe",
+  "c64.wasm": "commodore/c64"
 };
 
 /**

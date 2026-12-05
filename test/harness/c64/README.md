@@ -18,6 +18,9 @@ expect(c64.screenText()).toContain(" 5");
   Commodore code runs, so a hardware test sees only its own program.
 - `bootToBasic()` runs until the KERNAL waits for a key: the PC in the key-wait loop $E5CD-$E5D4 (found
   by running the KERNAL 901227-03 to READY), an empty keyboard buffer ($C6) and "READY." on the screen.
+- `createC64Machine()` (`machine.ts`) is the IDE's host, `C64WasmV2Machine`, on the same core and ROMs: for
+  tests of what the host adds (the debug loop, code injection, the CLI's runs). `bootMachineToBasic(machine)`
+  runs its plain frames to READY.
 - `runFrames`, `runCycles`, `step`, `runTo`, `runUntil` advance the machine; a frame starts at raster
   line 0, cycle 1.
 - `peek` is the CPU's view without side effects (an I/O read that would clear a register does not);
@@ -36,6 +39,16 @@ expect(c64.screenText()).toContain(" 5");
   cycle rendered, `matrix(i)` the VIC's line buffer.
 - `createC64Session(chip)` and `createTestRomSession(program, { chip })` pick the VIC-II (`VIC2_CHIPS`);
   the default is the PAL 6569.
+- The Datasette (step 7m, `cbm-tape.c`): `insertTap(tap)` puts a `.tap` file in the deck with PLAY held,
+  `recordTape()` holds RECORD & PLAY on a blank, `ejectTape()` releases the keys; `tape` is the deck's mode, motor,
+  counter (cycles), end and the recording's revision; `recording()` is the recorded pulse data (TAP v1, without a
+  header: `writeTap` from `TapFile.ts` makes the file). A KERNAL LOAD plays about 11 s of tape (the header's leader),
+  about 3.7 s of a test's time: `test/c64-hw/tape-load.test.ts`, `tape-save.test.ts`.
+- The cartridge port (step 7n, `c64-cart.c`): `insertCart(image)` lays a `CrtImage` (`CrtFile.ts`: `readCrt`,
+  `rawCartridge`) out in the core and powers the machine on, as the IDE does; `removeCart()` empties the port (and
+  powers on); `reset()` pulls RESET (the cartridge's registers clear); `cart` is the type, the bank and control
+  registers and the lines the PLA sees (1 = high). `test/c64-hw/cartridges.test.ts` builds its cartridges with
+  Klive's 6502 assembler.
 - `autostartPrg(prg)` loads a PRG at the READY prompt as VICE's inject mode does and types RUN;
   `columnX()` maps frame-buffer columns to VIC X on every chip.
 - `viceTestprogs.ts` runs VICE's testbench programs (fetched by `npm run cbm-tests:fetch -- vice`);

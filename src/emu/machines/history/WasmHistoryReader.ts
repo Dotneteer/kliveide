@@ -42,17 +42,36 @@ export const HISTORY_MAGIC = 0x5453484b;
 /** "KH65": the 6502 recorder's rings (`m6502-history.c`), whose records have the 6502 layout */
 export const M6502_HISTORY_MAGIC = 0x3536484b;
 
-/**
- * A 6502 core's recorder under the names the reader calls: its exports are the Z80 recorder's with the
- * `m6502` prefix (`dev/scripts/m6502-cpu-exports.cjs`)
- */
-export function m6502HistoryExports(core: {
+/** A 6502 recorder's exports (`dev/scripts/m6502-cpu-exports.cjs`, `M6502_HISTORY_EXPORTS`) */
+export type M6502HistoryCoreExports = {
   readonly memory: WebAssembly.Memory;
   m6502HistoryGetHeaderOffset(): number;
   m6502HistorySetEnabled(enabled: number): void;
   m6502HistoryClear(): void;
   m6502HistoryCheckStop(): number;
-}): WasmHistoryExports {
+  // --- Positions and the stop target (C64 Phase 7f)
+  m6502HistorySetTarget(sequenceLo: number, sequenceHi: number, sub: number, phase: number): void;
+  m6502HistoryClearTarget(): void;
+  m6502HistoryGetSub(): number;
+  m6502HistoryGetPhase(): number;
+  m6502HistorySetPosition(sequenceLo: number, sequenceHi: number, hasRecord: number): void;
+  m6502HistoryRewind(sequenceLo: number, sequenceHi: number): number;
+  m6502HistorySetVerify(on: number): void;
+};
+
+/**
+ * A 6502 core's recorder under the names the reader and the timeline's position port call: its exports are
+ * the Z80 recorder's with the `m6502` prefix
+ */
+export function m6502HistoryExports(core: M6502HistoryCoreExports): WasmHistoryExports & {
+  z80HistorySetTarget(sequenceLo: number, sequenceHi: number, sub: number, phase: number): void;
+  z80HistoryClearTarget(): void;
+  z80HistoryGetSub(): number;
+  z80HistoryGetPhase(): number;
+  z80HistorySetPosition(sequenceLo: number, sequenceHi: number, hasRecord: number): void;
+  z80HistoryRewind(sequenceLo: number, sequenceHi: number): number;
+  z80HistorySetVerify(on: number): void;
+} {
   return {
     get memory() {
       return core.memory;
@@ -60,7 +79,14 @@ export function m6502HistoryExports(core: {
     z80HistoryGetHeaderOffset: () => core.m6502HistoryGetHeaderOffset(),
     z80HistorySetEnabled: (enabled) => core.m6502HistorySetEnabled(enabled),
     z80HistoryClear: () => core.m6502HistoryClear(),
-    z80HistoryCheckStop: () => core.m6502HistoryCheckStop()
+    z80HistoryCheckStop: () => core.m6502HistoryCheckStop(),
+    z80HistorySetTarget: (lo, hi, sub, phase) => core.m6502HistorySetTarget(lo, hi, sub, phase),
+    z80HistoryClearTarget: () => core.m6502HistoryClearTarget(),
+    z80HistoryGetSub: () => core.m6502HistoryGetSub(),
+    z80HistoryGetPhase: () => core.m6502HistoryGetPhase(),
+    z80HistorySetPosition: (lo, hi, hasRecord) => core.m6502HistorySetPosition(lo, hi, hasRecord),
+    z80HistoryRewind: (lo, hi) => core.m6502HistoryRewind(lo, hi),
+    z80HistorySetVerify: (on) => core.m6502HistorySetVerify(on)
   };
 }
 export const HISTORY_VERSION = 1;

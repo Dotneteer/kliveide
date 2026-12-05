@@ -1,6 +1,7 @@
 import type { MachineMenuItem, MachineMenuRenderer } from "@common/machines/info-types";
 
 import {
+  MI_C64,
   MC_C64_PAL_BLEND,
   MC_C64_PORT1_DEVICE,
   MC_C64_PORT2_DEVICE,
@@ -31,27 +32,23 @@ import { getSettingValue, setSettingValue } from "@main/settings-utils";
 import { incMenuVersionAction, setMachineConfigAction } from "@state/actions";
 
 /**
- * The Commodore 64's hardware items (`dev/plans/commodore/C64.md` §4): the palette stage's PAL delay line
- * (`MC_C64_PAL_BLEND`), which averages each pixel's colour with the line above it as a PAL television does.
+ * The palette stage's PAL delay line (`MC_C64_PAL_BLEND`, `dev/plans/commodore/C64.md` §4), which averages each pixel's
+ * colour with the line above it as a PAL television does: a row on the Machine page of Settings (`c64PalBlend`).
  * Switching it restarts the machine with the new configuration, as the Enterprise's palette switch does.
  */
-export const c64HardwareRenderer: MachineMenuRenderer = (_windowInfo, _machine, model, config) => {
+export async function setC64PalBlend(on: boolean): Promise<void> {
+  const emulatorState = mainStore.getState()?.emulatorState;
+  if (emulatorState?.machineId !== MI_C64 || (emulatorState.config?.[MC_C64_PAL_BLEND] === true) === on) return;
+  await setC64Config(MC_C64_PAL_BLEND, on ? true : undefined, on ? "PAL delay line on" : "PAL delay line off");
+}
+
+/**
+ * The C64's sound choices, after the levels in Machine › Sound: the SID's filter. It was in a "Commodore 64" submenu
+ * with the PAL delay line until the Machine menu outgrew its thirteen items (IDE_INTEGRATION.md step 7q).
+ */
+export const c64SoundRenderer: MachineMenuRenderer = (_windowInfo, _machine, model, config) => {
   const effective = config ?? mainStore.getState()?.emulatorState?.config ?? model?.config;
-  const blend = effective?.[MC_C64_PAL_BLEND] === true;
-  const items: MachineMenuItem[] = [
-    { type: "separator" },
-    {
-      id: "c64_pal_blend",
-      label: t("menu.c64.palBlend"),
-      type: "checkbox",
-      checked: blend,
-      click: async () => {
-        await setC64Config(MC_C64_PAL_BLEND, blend ? undefined : true, blend ? "PAL delay line off" : "PAL delay line on");
-      }
-    },
-    sidFilterMenu(effective)
-  ];
-  return items;
+  return [{ type: "separator" }, sidFilterMenu(effective)];
 };
 
 /**

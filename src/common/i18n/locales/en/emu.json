@@ -24,12 +24,12 @@
   },
   "emu.media.cartridge.title": "Cartridge",
   "@emu.media.cartridge.title": {
-    "context": "ZX Spectrum media strip under the emulator screen (Timex 2068): the name of the DOCK cartridge card, shown as the tooltip and accessible name of its icon.",
+    "context": "Media strip under the emulator screen (the Timex 2068's DOCK, the Commodore 64's expansion port): the name of the cartridge card, shown as the tooltip and accessible name of its icon.",
     "maxChars": 14
   },
   "emu.media.cartridge.empty": "(no cartridge)",
   "@emu.media.cartridge.empty": {
-    "context": "ZX Spectrum media strip under the emulator screen (Timex 2068): shown in place of the file name while no cartridge is inserted.",
+    "context": "Media strip under the emulator screen (Timex 2068, Commodore 64): shown in place of the file name while no cartridge is inserted.",
     "maxChars": 20
   },
   "emu.media.writeProtected": "Write-protected",
@@ -247,6 +247,77 @@
   "emu.media.tape.tvcNotCas": "{file} is not a Videoton TVC tape (.cas).",
   "@emu.media.tape.tvcNotCas": {
     "context": "Error message when a file inserted as a tape on the Videoton TV Computer (TVC) is not a valid .cas tape image. {file} is the file's path.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.tape.c64.notTap": "{file} is not a Commodore 64 tape (.tap).",
+  "@emu.media.tape.c64.notTap": {
+    "context": "Error message when a file inserted as a tape on the Commodore 64 is not a TAP tape image (its header is not 'C64-TAPE-RAW'). {file} is the file's path; .tap is a file extension: keep it.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.cartridge.c64.notCrt": "{file} is not a Commodore 64 cartridge (.crt).",
+  "@emu.media.cartridge.c64.notCrt": {
+    "context": "Error message when a file inserted as a Commodore 64 cartridge is not a CRT cartridge image (its header is not 'C64 CARTRIDGE'). .crt is a file extension: keep it.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.cartridge.c64.truncated": "{file} is cut off: a chip in it is incomplete.",
+  "@emu.media.cartridge.c64.truncated": {
+    "context": "Error message when a Commodore 64 cartridge file (.crt) ends in the middle of one of its ROM chips.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.cartridge.c64.empty": "{file} holds no ROM chips.",
+  "@emu.media.cartridge.c64.empty": {
+    "context": "Error message when a Commodore 64 cartridge file (.crt) has a header but no ROM in it.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.cartridge.c64.unsupported": "{file} is a cartridge of hardware type {type}, which Klive does not run. Klive runs normal 8K and 16K cartridges, Ultimax, Ocean, Magic Desk and EasyFlash.",
+  "@emu.media.cartridge.c64.unsupported": {
+    "context": "Error message when a Commodore 64 cartridge (.crt) is of a kind Klive does not emulate. {type} is the number of the cartridge's hardware type in the CRT file. Ultimax, Ocean, Magic Desk and EasyFlash are names of cartridge kinds: keep them.",
+    "placeholders": {
+      "file": "The file's path",
+      "type": "The CRT hardware type number, e.g. 1"
+    }
+  },
+  "emu.media.cartridge.c64.tooBig": "{file} has more ROM banks than the cartridge port holds.",
+  "@emu.media.cartridge.c64.tooBig": {
+    "context": "Error message when a Commodore 64 cartridge (.crt) names a ROM bank past the ones Klive's cartridge emulation has room for.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.cartridge.c64.rawSize": "{file} is not an 8K or 16K cartridge ROM. A raw cartridge binary must be exactly 8192 or 16384 bytes.",
+  "@emu.media.cartridge.c64.rawSize": {
+    "context": "Error message when a raw binary (.bin, .rom) inserted as a Commodore 64 cartridge has a size other than 8K or 16K.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.tape.c64.version": "{file} is a version 2 TAP (half-waves), which the C64's Datasette does not play.",
+  "@emu.media.tape.c64.version": {
+    "context": "Error message on the Commodore 64: the TAP tape image's version is 2 (it stores half-waves, used by the C16 and Plus/4), which the emulated C64 tape deck (the Datasette) cannot play. {file} is the file's path; keep TAP and Datasette.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.tape.c64.platform": "{file} is a tape for another Commodore computer, not for the C64.",
+  "@emu.media.tape.c64.platform": {
+    "context": "Error message on the Commodore 64: the TAP tape image says it was made for another Commodore computer (a VIC-20, a C16 or Plus/4, a PET...). {file} is the file's path.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.tape.c64.truncated": "{file} has no tape data after its header.",
+  "@emu.media.tape.c64.truncated": {
+    "context": "Error message on the Commodore 64: the TAP tape image ends after its 20-byte header, with none of the pulses its header announces. {file} is the file's path.",
     "placeholders": {
       "file": "The file's path"
     }
@@ -1120,6 +1191,25 @@
       "highest": "The highest allowed hexadecimal address, $BBFF"
     }
   },
+  "emu.c64.code.empty": "The build has no code to put into the Commodore 64.",
+  "@emu.c64.code.empty": {
+    "context": "Error when building code for the Commodore 64 produced no bytes."
+  },
+  "emu.c64.code.processorPort": "Code at {address} overwrites the 6510's processor port ($0000-$0001), which switches the memory map. Start it at $0002 or above.",
+  "@emu.c64.code.processorPort": {
+    "context": "Error: assembled code for the Commodore 64 starts at address $0000 or $0001, the 6510 CPU's built-in I/O port that selects ROM or RAM. Keep the addresses and the chip name 6510.",
+    "placeholders": {
+      "address": "A hexadecimal address such as $0000"
+    }
+  },
+  "emu.c64.code.ioArea": "The program runs from {from} to {to}, through $D000-$DFFF, where LOAD writes to the I/O chips instead of RAM. Move the code out of $D000-$DFFF to export it as a PRG or load it from disk.",
+  "@emu.c64.code.ioArea": {
+    "context": "Error when Commodore 64 code is exported as a .prg/.d64 file or run from disk: the program, one block from its lowest to its highest address, covers the $D000-$DFFF range, where the C64's LOAD command writes to the video, sound and I/O chips rather than to memory. Keep the addresses, PRG and LOAD.",
+    "placeholders": {
+      "from": "The program's first hexadecimal address, e.g. $0801",
+      "to": "The program's last hexadecimal address, e.g. $E1FF"
+    }
+  },
   "emu.media.microdrive.title": "Microdrive {drive}",
   "@emu.media.microdrive.title": {
     "context": "ZX Spectrum media strip under the emulator screen: the name of a Microdrive card (the ZX Interface 1's tape-cartridge drives), shown as the tooltip and accessible name of its icon.",
@@ -1139,6 +1229,76 @@
     "placeholders": {
       "drive": "The drive number, 1 or 2 (never translated)"
     }
+  },
+  "emu.media.cbmDrive.title": "Drive {device}",
+  "@emu.media.cbmDrive.title": {
+    "context": "C64 media strip under the emulator screen (a card per Commodore disk drive): the name of a disk drive card, shown as the tooltip and accessible name of its disk icon.",
+    "maxChars": 14,
+    "placeholders": {
+      "device": "The drive's device number on the serial bus, e.g. 8 (never translated)"
+    }
+  },
+  "emu.media.cbmDrive.off": "Drive off",
+  "@emu.media.cbmDrive.off": {
+    "context": "C64 media strip under the emulator screen (a card per Commodore disk drive): shown on the card instead of a file name while the drive is switched off in the Machine menu.",
+    "maxChars": 20
+  },
+  "emu.media.cbmDrive.running": "{card}: the motor is running",
+  "@emu.media.cbmDrive.running": {
+    "context": "C64 media strip under the emulator screen (a card per Commodore disk drive): tooltip of the card's disk icon while the drive's motor runs.",
+    "placeholders": {
+      "card": "The card's name, e.g. 'Drive 8'"
+    }
+  },
+  "emu.media.cbmDrive.ledOn": "Activity LED: lit",
+  "@emu.media.cbmDrive.ledOn": {
+    "context": "C64 media strip under the emulator screen (a card per Commodore disk drive): tooltip and accessible name of the card's LED while it is lit (the drive is busy, or blinks on an error)."
+  },
+  "emu.media.cbmDrive.ledOff": "Activity LED: off",
+  "@emu.media.cbmDrive.ledOff": {
+    "context": "C64 media strip under the emulator screen (a card per Commodore disk drive): tooltip and accessible name of the card's LED while it is dark."
+  },
+  "emu.media.cbmDrive.track": "The track under the drive's head",
+  "@emu.media.cbmDrive.track": {
+    "context": "C64 media strip under the emulator screen (a card per Commodore disk drive): tooltip of the card's track figure."
+  },
+  "emu.media.cbmDrive.trackValue": "T{track}",
+  "@emu.media.cbmDrive.trackValue": {
+    "context": "C64 media strip under the emulator screen (a card per Commodore disk drive): the track under the drive's head, e.g. 'T18' or 'T18.5'; keep it very short.",
+    "maxChars": 6,
+    "placeholders": {
+      "track": "The track, e.g. '18' or '18.5' (half-tracks)"
+    }
+  },
+  "emu.media.c64Tape.title": "Datasette",
+  "@emu.media.c64Tape.title": {
+    "context": "C64 media strip under the emulator screen: the title of the card for the Commodore 64's tape deck. Datasette is Commodore's name for it: keep it."
+  },
+  "emu.media.c64Tape.blank": "Blank tape",
+  "@emu.media.c64Tape.blank": {
+    "context": "C64 media strip under the emulator screen: shown on the tape deck's card instead of a file name while RECORD and PLAY are held on a blank tape (Machine › Tape › Record to a Blank Tape).",
+    "maxChars": 24
+  },
+  "emu.media.c64Tape.counter": "{time} / {total}",
+  "@emu.media.c64Tape.counter": {
+    "context": "C64 media strip under the emulator screen: the tape counter, the tape's time at the head and the tape's length, each as m:ss (e.g. '1:05 / 10:31'). Keep it very short.",
+    "maxChars": 20,
+    "placeholders": {
+      "time": "The position, m:ss",
+      "total": "The tape's length, m:ss"
+    }
+  },
+  "emu.media.c64Tape.counterTitle": "The tape's time at the head (and the tape's length)",
+  "@emu.media.c64Tape.counterTitle": {
+    "context": "C64 media strip under the emulator screen: tooltip of the tape deck card's counter."
+  },
+  "emu.media.c64Tape.motorOn": "The Datasette's motor is running",
+  "@emu.media.c64Tape.motorOn": {
+    "context": "C64 media strip under the emulator screen: tooltip and spoken label of the tape deck card's motor lamp while the C64 runs the tape's motor. Keep Datasette."
+  },
+  "emu.media.c64Tape.motorOff": "The Datasette's motor is stopped",
+  "@emu.media.c64Tape.motorOff": {
+    "context": "C64 media strip under the emulator screen: tooltip and spoken label of the tape deck card's motor lamp while the motor is off. Keep Datasette."
   },
   "emu.piI2s.notNext": "The machine is not a ZX Spectrum Next",
   "@emu.piI2s.notNext": {
@@ -1391,5 +1551,35 @@
   "panels.controls.nextPalette.flag.watched": "palette breakpoint",
   "@panels.controls.nextPalette.flag.watched": {
     "context": "Role of a ZX Spectrum Next palette entry, listed in its tooltip: a palette breakpoint watches this entry. Lower case, as it appears inside brackets."
+  },
+  "emu.c64.reverse.inexactStop": "Reverse debugging stopped: drive 8 stopped the machine inside a C64 instruction, a point the timeline cannot return to",
+  "@emu.c64.reverse.inexactStop": {
+    "context": "Output pane and status bar, Commodore 64 with advanced debugging: a breakpoint of the disk drive's own processor (drive 8) stopped the emulated machine while the C64's processor was in the middle of an instruction. The reverse-debugging timeline (step back, reverse continue) can only return to points between the C64's instructions, so it ends here.",
+    "maxChars": 160
+  },
+  "emu.c64.partition.ram": "64K RAM",
+  "@emu.c64.partition.ram": {
+    "context": "Memory view, Commodore 64: long name of a memory partition shown in the partition chooser's tooltip and the inspector. The computer's 64 kilobytes of RAM, as a whole, whatever the ROMs and I/O cover.",
+    "maxChars": 40
+  },
+  "emu.c64.partition.basic": "BASIC ROM ($A000-$BFFF)",
+  "@emu.c64.partition.basic": {
+    "context": "Memory view, Commodore 64: long name of a memory partition. The 8K ROM holding the BASIC V2 interpreter; the address range is where it appears when paged in. Keep BASIC, ROM and the addresses as they are.",
+    "maxChars": 40
+  },
+  "emu.c64.partition.kernal": "KERNAL ROM ($E000-$FFFF)",
+  "@emu.c64.partition.kernal": {
+    "context": "Memory view, Commodore 64: long name of a memory partition. The 8K ROM holding the operating system, which Commodore spelled KERNAL; keep that spelling and the addresses.",
+    "maxChars": 40
+  },
+  "emu.c64.partition.char": "Character ROM ($D000-$DFFF)",
+  "@emu.c64.partition.char": {
+    "context": "Memory view, Commodore 64: long name of a memory partition. The 4K ROM holding the bitmaps of the screen's characters; the CPU sees it at $D000 when the I/O area is switched out.",
+    "maxChars": 40
+  },
+  "emu.c64.partition.color": "Colour RAM ($D800-$DBFF)",
+  "@emu.c64.partition.color": {
+    "context": "Memory view, Commodore 64: long name of a memory partition. The 1K of 4-bit memory holding each screen character's colour, in the I/O area.",
+    "maxChars": 40
   }
 }

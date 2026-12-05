@@ -1,3 +1,4 @@
+import { isCrtProblem, placeCartridge, type CrtImage } from "@emu/machines/commodore/CrtFile";
 import { readFileSync } from "node:fs";
 
 import { d64ToGcr, HALF_TRACKS, type GcrDisk } from "../../../src/emu/machines/commodore/D64File";
@@ -28,7 +29,7 @@ export class C64Session {
    * @param chip the VIC-II (`c64Init`'s ids, `VIC2_CHIPS`): it sets the timing, the clock and the revision
    * @param core another build of the core (the fast paths' reference, `fast-paths.test.ts`)
    */
-  constructor(kernal?: Uint8Array, chip: number = VIC2_CHIPS["6569"], core?: WebAssembly.Module) {
+  constructor(kernal?: Uint8Array, private readonly chip: number = VIC2_CHIPS["6569"], core?: WebAssembly.Module) {
     compiled ??= new WebAssembly.Module(readFileSync(buildC64Wasm().output));
     this.x = new WebAssembly.Instance(core ?? compiled, {}).exports;
     const memory = this.bytes();
@@ -217,7 +218,7 @@ export class C64Session {
 
   /** Moves the CPU to `address`; call it at an instruction boundary (after `step`) */
   jump(address: number): this {
-    this.x.c64SetCpuPc(address);
+    this.x.c64SetCpuPc(0, address);
     return this;
   }
 
@@ -283,6 +284,87 @@ export class C64Session {
       if (bits && !(halfTrack & 1)) tracks = halfTrack / 2 + 1;
     }
     return { halfTracks, tracks, dirty };
+  }
+
+  /**
+   * Puts a tape into the Datasette with PLAY held (IDE_INTEGRATION.md step 7m): a `.tap` file's pulse data, its
+   * version from the header
+   */
+  insertTap(tap: Uint8Array): this {
+    const version = tap[12];
+    const data = tap.subarray(20, 20 + (tap[16] | (tap[17] << 8) | (tap[18] << 16) | (tap[19] << 24)));
+    this.bytes().set(data, this.x.c64TapeDataPtr());
+    this.x.c64TapeInsert(data.length, version);
+    return this;
+  }
+
+  /** RECORD & PLAY held on a blank tape: a new recording */
+  recordTape(): this {
+    this.x.c64TapeRecord();
+    return this;
+  }
+
+  ejectTape(): this {
+    this.x.c64TapeEject();
+    return this;
+  }
+
+  /** The deck: its mode (0 empty, 1 PLAY, 2 RECORD), the motor, the counter in cycles, the recording's revision */
+  get tape(): { mode: number; motor: boolean; cycles: number; ended: boolean; revision: number } {
+    const x = this.x;
+    return {
+      mode: x.c64TapeGetMode(),
+      motor: x.c64TapeGetMotor() !== 0,
+      cycles: x.c64TapeGetCycles() >>> 0,
+      ended: x.c64TapeGetEnded() !== 0,
+      revision: x.c64TapeGetRecordingRevision()
+    };
+  }
+
+  /**
+   * A cartridge in the port (`CrtFile.ts`: its chips laid out as the core reads them), and the machine power-cycled,
+   * as the IDE does (D-7.17)
+   * @throws when the cartridge is not one the core runs or does not fit
+   */
+  insertCart(image: CrtImage): this {
+    const placed = placeCartridge(image, this.x.c64CartGetRomLBanks(), this.x.c64CartGetRomHBanks());
+    if (isCrtProblem(placed)) throw new Error(`The cartridge cannot go in: ${placed.problem}`);
+    this.bytes().set(placed.romL, this.x.c64CartRomLPtr());
+    this.bytes().set(placed.romH, this.x.c64CartRomHPtr());
+    this.x.c64CartInsert(placed.coreType, placed.exrom, placed.game, placed.banks);
+    this.x.c64Init(this.chip);
+    return this;
+  }
+
+  /** The port empty, the machine power-cycled */
+  removeCart(): this {
+    this.x.c64CartRemove();
+    this.x.c64Init(this.chip);
+    return this;
+  }
+
+  /** The RESET line (the cartridge's registers clear with it) */
+  reset(): this {
+    this.x.c64Reset();
+    return this;
+  }
+
+  /** The cartridge: its type (`c64-cart.c`), bank and control registers, and the lines the PLA sees (1 = high) */
+  get cart(): { type: number; bank: number; control: number; game: number; exrom: number } {
+    const lines = this.x.c64CartGetLines();
+    return {
+      type: this.x.c64CartGetType(),
+      bank: this.x.c64CartGetBank(),
+      control: this.x.c64CartGetControl(),
+      game: lines & 1,
+      exrom: (lines >> 1) & 1
+    };
+  }
+
+  /** The recording's pulse data (TAP v1) */
+  recording(): Uint8Array {
+    const pointer = this.x.c64TapeRecordingPtr();
+    return this.bytes().slice(pointer, pointer + this.x.c64TapeGetRecordingLength());
   }
 
   autostartPrg(prg: Uint8Array): this {

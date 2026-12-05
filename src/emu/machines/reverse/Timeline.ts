@@ -47,8 +47,19 @@ export interface TimelineMachine {
   readonly reverseRuntime: { module: WebAssembly.Module; exports: object } | undefined;
   /** The core's fast frame export (`sp48ExecuteFrame`, `zxnextExecuteFrame`) */
   readonly reverseFrameExport: string;
+  /**
+   * The recorder's position exports under the Z80 recorder's names, for a core whose recorder has other names
+   * (the 6502's `m6502History*`); without it, the core's own exports
+   */
+  reversePositionExports?(exports: object): HistoryPositionExports;
   /** Whether the core stands at a frame boundary */
   isAtFrameBoundary(): boolean;
+  /**
+   * Why the machine's last stop is a point the timeline cannot return to (the C64 stopped for drive 8 inside
+   * one of its instructions, `IDE_INTEGRATION.md` D-7.8), `undefined` when it can: the controller ends the
+   * timeline there and says why
+   */
+  reverseUnreachableStop?(): string | undefined;
   /** The wrapper's own fields (T7) */
   captureHostState(): unknown;
   /**
@@ -274,7 +285,7 @@ export class Timeline {
     const layout = readWasmLayout(runtime.module);
     if (!layout) throw new Error(`The ${machine.reverseCoreId} core has no layout stamp`);
     const raw = runtime.exports as HistoryPositionExports & Record<string, (...a: number[]) => number>;
-    this.port = new HistoryPositionPort(raw);
+    this.port = new HistoryPositionPort(machine.reversePositionExports?.(raw) ?? raw);
     // --- Keyframes at frame boundaries leave the core's frame-boundary scratch out (T5)
     this.store = new KeyframeStore({ layout, budgetBytes: options.budgetBytes, scratch: "layout" });
     this.handle = installJournal(runtime, machine.reverseCoreId, this.journal, this.port);

@@ -63,6 +63,8 @@ export function createMockEmuApi(): any {
     eraseAllBreakpoints: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     enableBreakpoint: vi.fn<(address: any, enabled: boolean) => Promise<boolean>>().mockResolvedValue(true),
     getCpuState: vi.fn<() => Promise<any>>().mockResolvedValue({ pc: 0x8000 }),
+    // --- The CPU the debugger steps: the machine's own (a C64 can make it drive 8)
+    getDebugTarget: vi.fn<() => Promise<number>>().mockResolvedValue(0),
     // --- Machine commands read the authoritative machine state from the emulator rather than
     // --- from the (asynchronously mirrored) store, so this must be present for them to exercise
     // --- their real code path. `createMockContextWithMachineState` fills in the actual state.

@@ -173,6 +173,7 @@
 /en/guides/languages/z88dk/index.html
 /en/guides/languages/zx-basic/index.html
 /en/guides/machines/cambridge-z88/index.html
+/en/guides/machines/commodore-64/index.html
 /en/guides/machines/enterprise/index.html
 /en/guides/machines/ht1080z/index.html
 /en/guides/machines/sam-coupe/index.html
@@ -813,6 +814,12 @@
 /en/reference/klive-basic/types-and-variables/index.html
 /en/reference/klive-script/index.html
 /en/reference/klive-script/syntax/index.html
+/en/reference/m6502-assembler/ca65/index.html
+/en/reference/m6502-assembler/commodore-64/index.html
+/en/reference/m6502-assembler/directives-and-pragmas/index.html
+/en/reference/m6502-assembler/index.html
+/en/reference/m6502-assembler/instructions/index.html
+/en/reference/m6502-assembler/language/index.html
 /en/reference/machine-types/index.html
 /en/reference/whats-new/index.html
 /en/reference/z80-assembler/directives/index.html

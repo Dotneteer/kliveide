@@ -28,19 +28,32 @@ import { aState, anEnv, rejectingValidation } from "./fakes";
 describe("NewProjectModel — machine types and models", () => {
   it("offers each machine type once, grouped by family in family order", () => {
     expect(MACHINE_TYPES.map((t) => t.machineId)).toEqual([
-      "sp48", "sp128", "spp3e", "zxnext", "timex", "scorpion", "zx81", "zx80", "z88", "ht1080z", "tvc", "ep", "sam"
+      "sp48", "sp128", "spp3e", "zxnext", "timex", "scorpion", "zx81", "zx80", "z88", "ht1080z", "tvc", "ep", "sam", "c64"
     ]);
     expect(machineTypeOptionsOf(aState())[0]).toEqual({ value: "sp48", label: "ZX Spectrum 48K", group: "zxSpectrum" });
   });
 
   it("keeps every model of the registry under its type", () => {
     const models = MACHINE_TYPES.flatMap((t) => t.models.map((m) => `${t.machineId}:${m.modelId ?? ""}`));
-    // --- Experimental machines (the C64 until M1) are not offered: no projects yet (`projectMachines`)
-    const experimental = new Set(machineRegistry.filter((m) => m.experimental).map((m) => m.machineId));
-    const registry = getAllMachineModels()
-      .filter((m) => !experimental.has(m.machineId))
-      .map((m) => `${m.machineId}:${m.modelId ?? ""}`);
+    // --- Experimental machines are offered too, marked (IDE_INTEGRATION.md §9, D-7.1)
+    const registry = getAllMachineModels().map((m) => `${m.machineId}:${m.modelId ?? ""}`);
     expect(models.sort()).toEqual(registry.sort());
+  });
+
+  it("marks an experimental machine type", () => {
+    // --- None is experimental since the C64 shipped (D-7.1); a stand-in C64 marked as one keeps the mark tested
+    expect(machineRegistry.filter((m) => m.experimental)).toEqual([]);
+    expect(machineTypeOptionsOf(aState()).find((o) => o.value === "c64")).toEqual({
+      value: "c64", label: "Commodore 64", group: "commodore"
+    });
+    const c64 = MACHINE_TYPES.find((t) => t.machineId === "c64")!;
+    c64.experimental = true;
+    try {
+      const option = machineTypeOptionsOf(aState()).find((o) => o.value === "c64");
+      expect(option).toEqual({ value: "c64", label: "Commodore 64", group: "commodore", experimental: true });
+    } finally {
+      delete c64.experimental;
+    }
   });
 
   it("offers the Amstrad +2A/+3 models next to the +2E/+3E ones", () => {

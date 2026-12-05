@@ -77,7 +77,7 @@ import type { FloatingWindowBounds } from "@messaging/floating-documents";
 import { onEmuWindowLeftFullScreen, resetEmuFullScreenMode } from "./emu-full-screen-mode";
 import { createSettingsReader } from "@utils/SettingsReader";
 import { readAdvancedDebuggingSetting } from "@common/features/advancedDebugging";
-import { MEDIA_DISK_A, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_MICRODRIVES, MEDIA_TAPE } from "@common/structs/project-const";
+import { MEDIA_C64_CARTRIDGE, MEDIA_DISK_A, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_MICRODRIVES, MEDIA_TAPE } from "@common/structs/project-const";
 import { splitSavedSdCardSlots } from "@main/next-sd/sdCardSlots";
 import { setSelectedMicrodriveFile } from "./machine-menus/interface1-menus";
 
@@ -96,6 +96,7 @@ import { getMachineName, getModelConfig, resolveModelId } from "@common/machines
 import { parseKeyMappings } from "./key-mappings/keymapping-parser";
 import { setSelectedDiskFile, setSelectedTapeFile } from "./machine-menus/zx-specrum-menus";
 import { setDockFile } from "./machine-menus/timex-menus";
+import { setC64CartridgeFile } from "./machine-menus/c64-cart-menus";
 import { processBuildFile } from "./build";
 import { machineMenuRegistry } from "./machine-menus/machine-menu-registry";
 import { SETTING_EMU_STAY_ON_TOP, SETTING_IDE_CLOSE_EMU } from "@common/settings/setting-const";
@@ -109,6 +110,7 @@ import {
 } from "./settings-utils";
 import { KLIVE_HOME_FOLDER } from "./settings";
 import { nextRtcStore } from "./zxnext-rtc";
+import { refreshCc65Info } from "./ca65-integration/cc65-main";
 import { KLIVE_APP_VERSION } from "./app-version";
 import { EMU_INITIAL_MIN_HEIGHT, EMU_MIN_CONTENT_WIDTH } from "@common/utils/emu-window-size";
 import { emuMachineSizeStore } from "./emu-machine-sizes";
@@ -522,6 +524,11 @@ async function createAppWindows() {
       if (typeof dockFile === "string" && dockFile) {
         await setDockFile(dockFile, false);
       }
+      // --- A C64's cartridge (step 7n)
+      const c64CartFile = appSettings.media?.[MEDIA_C64_CARTRIDGE];
+      if (typeof c64CartFile === "string" && c64CartFile) {
+        await setC64CartridgeFile(c64CartFile, false);
+      }
 
       // --- The ZX Spectrum Next's kept real-time clocks, for the Settings dialog's Kept clock row
       try {
@@ -529,6 +536,9 @@ async function createAppWindows() {
       } catch {
         // --- Intentionally ignored: the row then shows no kept clock
       }
+
+      // --- The cc65 that builds ca65 projects, for the Settings dialog's cc65 row (step 7o)
+      void refreshCc65Info().catch(() => undefined);
 
       // --- Set key mappings
       if (appSettings.keyMappingFile) {

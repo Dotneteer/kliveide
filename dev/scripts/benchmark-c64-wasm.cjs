@@ -66,7 +66,7 @@ function busy(m) {
   m.ram.fill(0xaa, 0x0340, 0x0340 + 63);
   m.ram.fill(0x0d, 0x07f8, 0x0800);
   m.ram.set(code, 0xc000);
-  m.x.c64SetCpuPc(0xc000);
+  m.x.c64SetCpuPc(0, 0xc000); // --- CPU 0, the C64's (the exports take a CPU index, step 7g)
   m.frames(10);
 }
 

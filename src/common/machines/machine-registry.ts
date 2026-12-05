@@ -43,8 +43,16 @@ import {
   MI_SAM_COUPE,
   MI_C64
 } from "./constants";
-import { MEDIA_DISK_A, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_MICRODRIVE_1, MEDIA_MICRODRIVE_2, MEDIA_TAPE } from "@common/structs/project-const";
-import { Ht1080zChars, type Ht1080zCharSetId, ht1080zCharsFor, TvcChars, EpChars, SamChars, Zx80Chars, Zx81Chars, ZxNextChars, ZxSpectrumChars } from "./char-codes";
+import {
+  MEDIA_C64_CARTRIDGE,
+  MEDIA_DISK_A,
+  MEDIA_DISK_B,
+  MEDIA_DOCK,
+  MEDIA_MICRODRIVE_1,
+  MEDIA_MICRODRIVE_2,
+  MEDIA_TAPE
+} from "@common/structs/project-const";
+import { Ht1080zChars, type Ht1080zCharSetId, ht1080zCharsFor, TvcChars, EpChars, PetsciiChars, SamChars, Zx80Chars, Zx81Chars, ZxNextChars, ZxSpectrumChars } from "./char-codes";
 import { DisassemblyOptions, MemorySection } from "@renderer/appIde/disassemblers/common-types";
 import { Z80Disassembler } from "@renderer/appIde/disassemblers/z80-disassembler/z80-disassembler";
 import { ZxSpectrum48CustomDisassembler } from "@renderer/appIde/disassemblers/z80-disassembler/zx-spectrum-48-disassembler";
@@ -78,7 +86,7 @@ import { HT1080Z_MODELS } from "@emu/machines/ht1080z/ht1080zMachineInfo";
 import { TVC_MODELS } from "@emu/machines/tvc/tvcMachineInfo";
 import { EP_MODELS } from "@emu/machines/enterprise/epMachineInfo";
 import { SAM_MODELS } from "@emu/machines/samcoupe/samMachineInfo";
-import { C64_MODELS } from "@emu/machines/commodore/c64/c64MachineInfo";
+import { C64_MODELS } from "@emu/machines/commodore/c64/c64Profiles";
 import { M6502Disassembler } from "@renderer/appIde/disassemblers/m6502-disassembler/m6502-disassembler";
 import {
   EpBasicCustomDisassembler,
@@ -850,26 +858,34 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
     }
   },
   {
-    // --- `dev/plans/commodore/C64.md`: the PAL C64 (COMMODORE_PLAN.md Phase 3), experimental until M1 ships
+    // --- `dev/plans/commodore/C64.md`: the Commodore 64 and its models (M1 shipped in Phase 8, D-7.1)
     machineId: MI_C64,
     displayName: "Commodore 64",
-    experimental: true,
-    // --- Plain ASCII (`char-codes.ts`) until the PETSCII set comes with Phase 7
-    charSet: SamChars,
+    // --- PETSCII, upper-case/graphics mode (`char-codes.ts`, step 7h)
+    charSet: PetsciiChars,
     features: {
-      // --- Run and Debug come with Phase 7 (IDE_INTEGRATION.md)
-      [MF_INJECT_SUPPORT]: false,
+      // --- Run, Debug and Inject (COMMODORE_PLAN.md Phase 7b, `@common/commodore/codePlacement.ts`)
+      [MF_INJECT_SUPPORT]: true,
       [MF_ALLOW_SCAN_LINES]: false,
       // --- The captured host mouse drives paddles and the 1351 in the control ports (C64.md §5)
       [MF_MOUSE_SUPPORT]: true,
       // --- The SID's three voices (`c64-audio.c`)
       [MF_AUDIO_MIXER]: true,
-      [MF_JOYSTICK_SUPPORT]: true
+      [MF_JOYSTICK_SUPPORT]: true,
+      // --- The 6502 execution history, the access profile and reverse debugging (Phase 7f)
+      [MF_EXEC_HISTORY]: true,
+      [MF_PROFILE]: true,
+      [MF_REVERSE_DEBUG]: true
     },
     models: C64_MODELS,
-    // --- Drive 8's disk (`CbmDisks.ts`); tape and cartridges come with Phase 7
-    mediaIds: [MEDIA_DISK_A],
-    cpus: [{ kind: "m6502", variant: "6510", label: "cpu", index: 0, addressSpace: "cpu" }],
+    // --- The Datasette (`CbmTape.ts`, step 7m), drive 8's disk (`CbmDisks.ts`) and the cartridge (step 7n): the
+    // --- controller attaches the media store's at every start
+    mediaIds: [MEDIA_TAPE, MEDIA_DISK_A, MEDIA_C64_CARTRIDGE],
+    // --- Drive 8's 6502 is the second CPU (DRIVE_1541.md D-6g5): its breakpoints are `drive8:` (step 7g)
+    cpus: [
+      { kind: "m6502", variant: "6510", label: "cpu", index: 0, addressSpace: "cpu" },
+      { kind: "m6502", variant: "6502", label: "drive8", index: 1, addressSpace: "drive8" }
+    ],
     toolInfo: {
       [CT_DISASSEMBLER]: (
         memorySections: MemorySection[],
@@ -886,12 +902,12 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
 ]);
 
 /**
- * The machines a new project can target: not the experimental ones (`MachineInfo.experimental`), which have
- * no projects, Run or Debug yet
+ * The machines a new project can target: every machine, the experimental ones (`MachineInfo.experimental`)
+ * marked as such by the dialog (`dev/plans/commodore/IDE_INTEGRATION.md` §9, D-7.1)
  * @param registry The machine registry
  */
 export function projectMachines(registry: readonly MachineInfo[]): MachineInfo[] {
-  return registry.filter((machine) => !machine.experimental);
+  return [...registry];
 }
 
 /**

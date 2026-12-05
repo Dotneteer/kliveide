@@ -527,6 +527,23 @@ class MainApiImpl {
   }
 
   /**
+   * Follow a label file the project imports (`c64.labelFiles`, an absolute path) for changes: the main process
+   * calls `IdeApi.labelFileChanged` when it changes on disk. Counted like `watchAnnotationFile`.
+   * @param _filePath An absolute label file path
+   */
+  async watchLabelFile(_filePath: string): Promise<boolean> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * Release one `watchLabelFile` of a label file.
+   * @param _filePath An absolute label file path
+   */
+  async unwatchLabelFile(_filePath: string): Promise<void> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
    * Whether a file can be written next to the given one (its folder exists and is writable): a
    * user ROM's sidecar goes beside it when it can, in the Klive home folder when it cannot.
    * @param _filePath An absolute file path
@@ -1150,6 +1167,17 @@ class MainApiImpl {
    * @returns An error message, or undefined when the tape was inserted
    */
   async setTapeFile(_filename: string): Promise<string | undefined> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * Puts a disk image file into the C64's drive 8: the same path as Machine › Disks › Insert Disk, so the media
+   * state, the media strip and the project follow; the leaving disk's writes are saved first (IDE_INTEGRATION.md
+   * step 7l, Run from disk)
+   * @param _filename The image's full path (D64, G64, P64 or NIB)
+   * @returns An error message, or undefined when the disk went in
+   */
+  async insertC64Disk(_filename: string): Promise<string | undefined> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 

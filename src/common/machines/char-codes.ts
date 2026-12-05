@@ -739,3 +739,30 @@ function buildSamChars(): Record<number, CharDescriptor> {
 }
 
 export const SamChars: Record<number, CharDescriptor> = buildSamChars();
+
+/*
+ * The Commodore 64's character set for the memory panel (`dev/plans/commodore/IDE_INTEGRATION.md` step 7h):
+ * PETSCII in the power-on upper-case/graphics mode, the codes a program's strings, the BASIC program text
+ * and the KERNAL's messages use (screen memory holds screen codes, a different numbering). 20h-3Fh are as
+ * ASCII; 40h-5Fh are @, A-Z, [, £, ], ↑ and ←; π is 7Eh, DEh and FFh. 00h-1Fh and 80h-9Fh are control codes
+ * (colours, cursor moves, RETURN, CLR/HOME, the function keys); the rest are graphics characters. Pinned by
+ * `test/c64-hw/petscii-chars.test.ts` against the ROMs' own messages.
+ */
+function buildPetsciiChars(): Record<number, CharDescriptor> {
+  const chars: Record<number, CharDescriptor> = {};
+  for (let code = 0; code < 0x100; code++) {
+    if (code < 0x20 || (code >= 0x80 && code < 0xa0)) chars[code] = { c: "ctrl" };
+    else if (code >= 0x60) chars[code] = { c: "graph" };
+  }
+  chars[0x20] = { v: "\xa0", t: "(space)" };
+  for (let code = 0x21; code < 0x5b; code++) chars[code] = { v: String.fromCharCode(code) };
+  chars[0x5b] = { v: "[" };
+  chars[0x5c] = { v: "£" };
+  chars[0x5d] = { v: "]" };
+  chars[0x5e] = { v: "↑" };
+  chars[0x5f] = { v: "←" };
+  for (const code of [0x7e, 0xde, 0xff]) chars[code] = { v: "π" };
+  return chars;
+}
+
+export const PetsciiChars: Record<number, CharDescriptor> = buildPetsciiChars();

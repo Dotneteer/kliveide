@@ -143,6 +143,14 @@ abstract class IdeApiImpl {
   }
 
   /**
+   * A label file the project imports changed on disk: the IDE reads its labels again.
+   * @param _filePath The label file's absolute path
+   */
+  async labelFileChanged(_filePath: string): Promise<void> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
    * The machine wrote to a disk image file (dev/plans/DISK_IMAGES_AND_FILE_SYSTEMS_PLAN.md, D4): a Disk
    * Explorer showing it reloads
    * @param _filePath The image's absolute path

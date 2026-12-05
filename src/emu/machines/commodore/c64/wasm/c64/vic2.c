@@ -1078,8 +1078,9 @@ static inline void vic2Phi2(Vic2 *v) {
   v->cycle = (uint16_t)(v->cycle >= v->cyclesPerLine ? 1 : v->cycle + 1);
 }
 
-/* --- The registers (VIC-II §9): 64, repeating every 64 bytes; unused bits read 1 */
-static uint8_t vic2Read(Vic2 *v, uint8_t reg) {
+/* --- The registers (VIC-II §9): 64, repeating every 64 bytes; unused bits read 1. `vic2Peek` is what a read
+       returns, without its side effect (the debugger's VIC-II panel); `vic2Read` is the CPU's read */
+static uint8_t vic2Peek(const Vic2 *v, uint8_t reg) {
   reg &= 0x3F;
   switch (reg) {
     case 0x11: return (uint8_t)((v->reg[0x11] & 0x7F) | ((v->line & 0x100) >> 1));
@@ -1088,18 +1089,19 @@ static uint8_t vic2Read(Vic2 *v, uint8_t reg) {
     case 0x18: return (uint8_t)(v->reg[0x18] | 0x01);
     case 0x19: return (uint8_t)(v->irqLatch | 0x70 | (v->irq ? 0x80 : 0));
     case 0x1A: return (uint8_t)(v->reg[0x1A] | 0xF0);
-    case 0x1E:
-    case 0x1F: {
-      /* The collision latches clear on read (VIC-II §4.3) */
-      const uint8_t value = v->reg[reg];
-      v->reg[reg] = 0;
-      return value;
-    }
     default:
       if (reg >= 0x20 && reg <= 0x2E) return (uint8_t)(v->reg[reg] | 0xF0);
       if (reg >= 0x2F) return 0xFF;
       return v->reg[reg];
   }
+}
+
+static uint8_t vic2Read(Vic2 *v, uint8_t reg) {
+  reg &= 0x3F;
+  const uint8_t value = vic2Peek(v, reg);
+  /* The collision latches clear on read (VIC-II §4.3) */
+  if (reg == 0x1E || reg == 0x1F) v->reg[reg] = 0;
+  return value;
 }
 
 static void vic2Write(Vic2 *v, uint8_t reg, uint8_t value) {

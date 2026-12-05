@@ -75,6 +75,7 @@ import { HistoryPresentBanner } from "../debugger/history/HistoryPresentBanner";
 import classnames from "classnames";
 import frame from "@renderer/features/memoryMap/MemoryMap.module.scss";
 import { Check, FindBox, GoToBox, Segmented, ToolGroup } from "@renderer/features/memoryMap/FrameControls";
+import { cpuChoices } from "@renderer/features/cpus/cpuChoices";
 import { MemoryMapBar, PartitionBar } from "@renderer/features/memoryMap/MemoryMapBar";
 import { PartitionRow } from "@renderer/features/memoryMap/PartitionRow";
 import { RegisterStrip } from "@renderer/features/memoryMap/RegisterStrip";
@@ -137,6 +138,13 @@ const BankedDisassemblyPanel = ({ document }: DocumentProps) => {
   // --- Get the machine information
   const machineState = useSelector((s) => s.emulatorState?.machineState);
   const machineId = useSelector((s) => s.emulatorState.machineId);
+  // --- Another CPU's address space (the C64's drive 8, `IDE_INTEGRATION.md` step 7g): the whole 64K as code,
+  // --- with its own PC and breakpoints and none of the computer's labels or annotations. This session only.
+  const cpuOptions = useMemo(() => cpuChoices(t, machineId), [t, machineId]);
+  const [cpuIndex, setCpuIndex] = useState(0);
+  const cpuIndexRef = useRef(0);
+  cpuIndexRef.current = cpuOptions.length > 0 ? cpuIndex : 0;
+  const cpuPrefix = cpuOptions.find((option) => option.value === cpuIndexRef.current)?.breakpointPrefix;
 
   const machineInfo = machineRegistry.find((mi) => mi.machineId === machineId);
   const machineSetup = useDisassemblyMachineSetup(machineId, emuApi);
@@ -336,7 +344,8 @@ const BankedDisassemblyPanel = ({ document }: DocumentProps) => {
     operandLabelSource,
     annotateItems,
     customDisassemblyContext,
-    onFollowPcTopAddress: setFollowPcTopAddress
+    onFollowPcTopAddress: setFollowPcTopAddress,
+    cpuIndex: cpuIndexRef
   });
 
   /*
@@ -589,6 +598,7 @@ const BankedDisassemblyPanel = ({ document }: DocumentProps) => {
     currentSegment,
     disassOffset,
     emuViewVersion,
+    cpuIndex,
     // --- Operand names arrive asynchronously — the system variable table over IPC, a launched
     // --- NEX's labels from its sidecar — so they are usually not there yet when the listing is
     // --- first decoded. Without this, a stopped machine would keep showing `$5C08` until something
@@ -1054,6 +1064,7 @@ const BankedDisassemblyPanel = ({ document }: DocumentProps) => {
   const rowSpecOf = (item: DisassemblyItem) => {
     const vm = deriveDisassemblyRowViewModel({
       bankLabel,
+      cpuPrefix,
       breakpoint: undefined,
       currentSegment,
       decimalView,
@@ -1093,10 +1104,21 @@ const BankedDisassemblyPanel = ({ document }: DocumentProps) => {
     <div className={frame.document}>
       {/* ─── Toolbar (§4.1, §6) ──────────────────────────────────────────────────────── */}
       <div className={frame.toolbar} ref={toolbarRef}>
+        {cpuOptions.length > 0 && (
+          <Segmented
+            label={t("panels.cpus.label")}
+            value={cpuIndexRef.current}
+            options={cpuOptions}
+            onChange={(cpu) => {
+              setCpuIndex(cpu);
+              if (cpu !== 0) setIsFullView(true);
+            }}
+          />
+        )}
         <GoToBox
           placeholder={t("panels.memoryMap.goToPlaceholder")}
           title={t("panels.memoryMap.goToTitle")}
-          suggestions={(text) => suggestLabels(text, namedLocations)}
+          suggestions={(text) => (cpuPrefix ? [] : suggestLabels(text, namedLocations))}
           onGo={goToText}
         />
         <button
@@ -1277,6 +1299,7 @@ const BankedDisassemblyPanel = ({ document }: DocumentProps) => {
               return (
                 <DisassemblyRow
                   bankLabel={bankLabel}
+                  cpuPrefix={cpuPrefix}
                   breakpoint={selectRowBreakpoint(
                     breakpointMap.get(item.address),
                     resolveRowPartition(

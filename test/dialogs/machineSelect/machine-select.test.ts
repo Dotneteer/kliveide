@@ -63,18 +63,22 @@ describe("Select Machine dialog", () => {
   });
 
   it("lists the experimental machines, signed as such, and finds them by the word", () => {
-    const experimental = machineRegistry.filter((m) => m.experimental).map((m) => m.machineId);
-    expect(experimental).toContain("c64");
-    const c64 = catalogue.filter((e) => e.machineId === "c64");
+    // --- None is experimental since the C64 shipped (D-7.1); a stand-in C64 marked as one keeps the sign tested
+    expect(machineRegistry.filter((m) => m.experimental)).toEqual([]);
+    expect(catalogue.some((e) => e.experimental)).toBe(false);
+    const registry = selectable.map((m) => (m.machineId === "c64" ? { ...m, experimental: true } : m));
+    const marked = buildCatalogue(registry);
+    const c64 = marked.filter((e) => e.machineId === "c64");
     expect(c64.length).toBeGreaterThan(0);
-    const h = open();
+    const state = createInitialState({ favorites: undefined, current: { machineId: "spp3e", modelId: "fdd1" } }, registry);
+    const h = { vm: selectViewModel(state, marked) };
     const section = h.vm.sections.find((s) => s.id === "c64")!;
     expect(section.title).toBe("Commodore 64 (experimental)");
     const rows = section.kind === "leaf" ? [section.row] : section.kind === "machine" ? section.rows : [];
     expect(rows.every((r) => r.note === "(experimental)")).toBe(true);
-    expect(catalogue.filter((e) => matchesFilter(e, "experimental")).map((e) => e.machineId)).toEqual(c64.map(() => "c64"));
+    expect(marked.filter((e) => matchesFilter(e, "experimental")).map((e) => e.machineId)).toEqual(c64.map(() => "c64"));
     // --- The others carry no such note
-    expect(catalogue.filter((e) => e.machineId !== "c64").every((e) => !e.experimental)).toBe(true);
+    expect(marked.filter((e) => e.machineId !== "c64").every((e) => !e.experimental)).toBe(true);
   });
 
   it("lists every machine type in registry order; single-model ones are leaves", () => {
@@ -83,8 +87,20 @@ describe("Select Machine dialog", () => {
     expect(sections.map((s) => s.id)).toEqual(selectable.map((m) => m.machineId));
     // --- The Enterprise has two models, the 128 and the 64 (`dev/plans/ENTERPRISE_PLAN.md` Phase 6), and the
     // --- Next one per board and core version (`dev/ai/zxnext-models.md` D1)
-    // --- The C64 has one model (`c64-pal`) until M1
-    expect(sections.filter((s) => s.kind === "leaf").map((s) => s.id)).toEqual(["scorpion", "c64"]);
+    expect(sections.filter((s) => s.kind === "leaf").map((s) => s.id)).toEqual(["scorpion"]);
+    // --- The C64's models (`dev/plans/commodore/C64.md` §11, D-8.2)
+    const c64 = sections.find((s) => s.id === "c64")!;
+    expect(c64.kind === "machine" && c64.rows.map((r) => r.name)).toEqual([
+      "Commodore 64 (PAL)",
+      "Commodore 64 (NTSC)",
+      "Commodore 64, 1982 (PAL)",
+      "Commodore 64, 1982 (NTSC)",
+      "Commodore 64C (PAL)",
+      "Commodore 64C (NTSC)",
+      "SX-64",
+      "C64 Games System",
+      "Drean Commodore 64 (PAL-N)"
+    ]);
     const ep = sections.find((s) => s.id === "ep")!;
     expect(ep.kind === "machine" && ep.rows.map((r) => r.name)).toEqual(["Enterprise 128", "Enterprise 64"]);
     // --- The SAM Coupé has two models, the 512K and the 256K (`dev/plans/SAM_COUPE_PLAN.md` D2)
@@ -118,7 +134,7 @@ describe("Select Machine dialog", () => {
     const h = open().do({ type: "filterChanged", text: "ntsc" });
     expect(h.vm.sections.some((s) => s.kind === "favorites")).toBe(false);
     const keys = h.vm.sections.flatMap((s) => (s.kind === "leaf" ? [s.row.key] : s.kind === "machine" ? s.rows.map((r) => r.key) : []));
-    expect(keys).toEqual(["sp48/ntsc", "zxnext/ks2-30201", "zxnext/ks2-30204", "zxnext/ks2-30303", "zxnext/ks3-30303", "timex/ts2068", "zx81/zx81-16k-us", "zx81/zx81-1k-us"]);
+    expect(keys).toEqual(["sp48/ntsc", "zxnext/ks2-30201", "zxnext/ks2-30204", "zxnext/ks2-30303", "zxnext/ks3-30303", "timex/ts2068", "zx81/zx81-16k-us", "zx81/zx81-1k-us", "c64/c64-ntsc", "c64/c64-ntsc-old", "c64/c64c-ntsc"]);
     expect(h.vm.sections.every((s) => s.kind === "leaf" || s.open)).toBe(true);
 
     h.do({ type: "filterChanged", text: "z88 128k" });

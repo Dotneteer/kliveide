@@ -19,6 +19,8 @@ import {
 } from "./symbolResolver";
 import type { RoutineLabel } from "@common/profile/routineMap";
 import { machineConfigOf, useMachineBankSpace } from "./useMachineBankSpace";
+import { machineLabelsOf } from "./machineLabels";
+import { getImportedLabels, importedLabelsFor, useImportedLabels } from "./importedLabels";
 
 /*
  * The shared resolver (`symbolResolver.ts`) as the views get it: rebuilt when one of its inputs
@@ -47,6 +49,7 @@ export function useAddressSymbols(
   const { set, annotations } = useActiveAnnotations(projectService);
   const bankSpace = useMachineBankSpace();
   const romLayersOf = useRomLayersOf();
+  const imported = useImportedLabels();
   const buildLabels = useMemo(
     () => buildLabelsOfCompilation(compilation, machineId),
     [compilation, machineId]
@@ -57,13 +60,15 @@ export function useAddressSymbols(
       createAddressSymbols({
         bankSpace,
         buildLabels,
+        importedLabels: importedLabelsFor(machineId, imported),
         annotations,
         annotationOrigin: fileNameOf(set?.path),
         romLayersOf,
         romLabels: options.romLabels ?? true,
+        machineLabels: machineLabelsOf(machineId),
         sysVarResolver: options.sysVarResolver
       }),
-    [bankSpace, buildLabels, annotations, set?.path, romLayersOf, options.romLabels, options.sysVarResolver]
+    [bankSpace, buildLabels, imported, annotations, set?.path, romLayersOf, options.romLabels, options.sysVarResolver, machineId]
   );
   return { symbols, bankSpace, annotations };
 }
@@ -87,10 +92,12 @@ export function addressSymbolsForState(
       state.compilation?.result as KliveCompilerOutput | undefined,
       machineId
     ),
+    importedLabels: importedLabelsFor(machineId, getImportedLabels()),
     annotations,
     annotationOrigin: fileNameOf(set?.path),
     romLayersOf: getRomLayersOf(),
     romLabels: options.romLabels ?? true,
+    machineLabels: machineLabelsOf(machineId),
     sysVarResolver: options.sysVarResolver
   });
   return { symbols, bankSpace };

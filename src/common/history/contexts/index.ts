@@ -1,4 +1,5 @@
 import type { HistoryRecord } from "../historyRecord";
+import { c64PartitionFor, describeC64Context } from "./c64Context";
 import { describeEpContext, epPartitionFor } from "./epContext";
 import { describeSamContext, samPartitionFor } from "./samContext";
 import { describeHt1080zContext, ht1080zPartitionFor } from "./ht1080zContext";
@@ -51,6 +52,8 @@ const decoders: Record<string, HistoryContextDecoder> = {
   tvc: tStates(tvcPartitionFor, describeTvcContext),
   ep: tStates(epPartitionFor, describeEpContext),
   sam: tStates(samPartitionFor, describeSamContext),
+  // --- A 6502's frame position counts its cycles
+  c64: { partitionFor: c64PartitionFor, describe: describeC64Context, frameTactUnit: "cycles", frameTactsPerBaseT: 1 },
   zxnext: {
     partitionFor: zxNextPartitionFor,
     describe: describeZxNextContext,

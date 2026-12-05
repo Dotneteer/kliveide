@@ -55,6 +55,7 @@ import type { NavigationLocator } from "@renderer/abstractions/NavigationLocatio
 import { HistoryPresentBanner } from "@renderer/appIde/debugger/history/HistoryPresentBanner";
 import { useAddressSymbols } from "@renderer/appIde/annotations/useAddressSymbols";
 import { Check, FindBox, GoToBox, Segmented, ToolGroup } from "@renderer/features/memoryMap/FrameControls";
+import { cpuChoices } from "@renderer/features/cpus/cpuChoices";
 import { MemoryMapBar, PartitionBar } from "@renderer/features/memoryMap/MemoryMapBar";
 import { PartitionRow } from "@renderer/features/memoryMap/PartitionRow";
 import { RegisterStrip } from "@renderer/features/memoryMap/RegisterStrip";
@@ -107,6 +108,13 @@ const BankedMemoryPanel = ({ document }: DocumentProps) => {
   const machineState = useSelector((s) => s.emulatorState?.machineState);
   const machineId = useSelector((s) => s.emulatorState.machineId);
   const machineSetup = useMemoryMachineSetup(machineId, emuApi);
+  // --- Another CPU's address space (the C64's drive 8, `IDE_INTEGRATION.md` step 7g): read-only, without the
+  // --- computer's partitions, labels and heat map. This session only.
+  const cpuOptions = useMemo(() => cpuChoices(t, machineId), [t, machineId]);
+  const [cpuIndex, setCpuIndex] = useState(0);
+  const cpuIndexRef = useRef(0);
+  cpuIndexRef.current = cpuOptions.length > 0 ? cpuIndex : 0;
+  const otherCpu = cpuIndexRef.current !== 0;
   const { set: partitionSet, partitions } = usePartitionInfo(emuApi);
   const allowRefresh = useRef(true);
   const emuViewVersion = useSelector((s) => s.emulatorState?.emuViewVersion);
@@ -115,13 +123,15 @@ const BankedMemoryPanel = ({ document }: DocumentProps) => {
   // --- The heat map (`dev/plans/CODE_COVERAGE_AND_HEAT_MAP_PLAN.md` D14)
   const storedHeatMode = useSelector((s) => s.ideView?.memoryHeatMode);
   const heatMode: HeatMode = HEAT_MODES.includes(storedHeatMode as HeatMode) ? (storedHeatMode as HeatMode) : "off";
-  const heatAvailable = useSelector((s) =>
+  const machineHeat = useSelector((s) =>
     hasMachineFeature(
       machineRegistry.find((m) => m.machineId === s.emulatorState?.machineId),
       MF_PROFILE,
       s
     )
   );
+  // --- The profile counts the computer's accesses only
+  const heatAvailable = machineHeat && !otherCpu;
   const profileVersion = useSelector((s) => s.emulatorState?.profileVersion);
   const [heatView, setHeatView] = useState<ProfileView | undefined>();
   const heatViewRef = useRef<ProfileView | undefined>(undefined);
@@ -139,6 +149,8 @@ const BankedMemoryPanel = ({ document }: DocumentProps) => {
   );
   const [charDump, setCharDump] = useState(() => loadedViewState?.charDump ?? true);
   const [labelGutter, setLabelGutter] = useState(() => loadedViewState?.labelGutter ?? true);
+  // --- The project's labels name the computer's addresses
+  const showLabelGutter = labelGutter && !otherCpu;
   const [inspectorShown, setInspectorShown] = useState(() => loadedViewState?.inspector ?? true);
   const [follow, setFollow] = useState(() => loadedViewState?.follow ?? "");
 
@@ -167,7 +179,13 @@ const BankedMemoryPanel = ({ document }: DocumentProps) => {
   const byteCount = getByteCount(viewMode);
 
   const cachedRefreshState = useRef<CachedRefreshState>({ isFullView, decimalView, currentSegment });
-  const memoryRefresh = useMemoryRefresh({ allowRefresh, cachedRefreshState, emuApi, machineState });
+  const memoryRefresh = useMemoryRefresh({
+    allowRefresh,
+    cachedRefreshState,
+    emuApi,
+    machineState,
+    cpuIndex: cpuIndexRef
+  });
   const memory = memoryRefresh.memory;
   const memoryItems = useMemo(
     () => createRowAddresses(memoryRefresh.memoryLength, bytesPerRow),
@@ -250,7 +268,7 @@ const BankedMemoryPanel = ({ document }: DocumentProps) => {
   useEffect(() => {
     if (machineSetup.isInitializing) return;
     void memoryRefresh.refreshMemoryView();
-  }, [currentSegment, isFullView, decimalView, emuViewVersion, machineSetup.isInitializing, memoryRefresh.refreshMemoryView]);
+  }, [currentSegment, isFullView, decimalView, cpuIndex, emuViewVersion, machineSetup.isInitializing, memoryRefresh.refreshMemoryView]);
 
   // --- The heat map's data follows the profile, the view and the memory refresh
   useEffect(() => {
@@ -580,6 +598,7 @@ const BankedMemoryPanel = ({ document }: DocumentProps) => {
 
   const readOnlyReason = useCallback(
     (address: number): string | undefined => {
+      if (otherCpu) return t("panels.cpus.driveReadOnly");
       const at = locate(address);
       if (at) {
         return isWritableKind(at.partition.kind)
@@ -591,7 +610,7 @@ const BankedMemoryPanel = ({ document }: DocumentProps) => {
       }
       return undefined;
     },
-    [locate, isFullView, machineSetup.romFlags, t]
+    [locate, isFullView, machineSetup.romFlags, otherCpu, t]
   );
 
   const writeBytes = useCallback(
@@ -920,7 +939,7 @@ const BankedMemoryPanel = ({ document }: DocumentProps) => {
   if (!isReady) return null;
 
   const shouldHideUntilScrolled = topIndex > 0 && !hasScrolled;
-  const hasPartitions = !!partitionSet && partitionSet.partitions.length > 0;
+  const hasPartitions = !otherCpu && !!partitionSet && partitionSet.partitions.length > 0;
   const followOptions = registers ? [...PRIMARY_REGISTERS, ...SECONDARY_REGISTERS] : [];
   const columnsText = Array.from({ length: bytesPerRow }, (_, i) =>
     decimalView ? `+${i}`.padEnd(3) : `+${i.toString(16).toUpperCase()}`
@@ -930,10 +949,21 @@ const BankedMemoryPanel = ({ document }: DocumentProps) => {
     <div className={frame.document} style={{ opacity: shouldHideUntilScrolled ? 0 : 1 }}>
       {/* ─── Toolbar (§4.1) ─────────────────────────────────────────────────────────── */}
       <div className={frame.toolbar} ref={toolbarRef}>
+        {cpuOptions.length > 0 && (
+          <Segmented
+            label={t("panels.cpus.label")}
+            value={cpuIndexRef.current}
+            options={cpuOptions}
+            onChange={(cpu) => {
+              setCpuIndex(cpu);
+              if (cpu !== 0 && !isFullView) selectView(undefined);
+            }}
+          />
+        )}
         <GoToBox
           placeholder={t("panels.memoryMap.goToPlaceholder")}
           title={t("panels.memoryMap.goToTitle")}
-          suggestions={(text) => suggestLabels(text, namedLocations)}
+          suggestions={(text) => (otherCpu ? [] : suggestLabels(text, namedLocations))}
           onGo={goToText}
           onFocusChange={handleRefreshPauseChanged}
         />
@@ -1115,7 +1145,7 @@ const BankedMemoryPanel = ({ document }: DocumentProps) => {
           style={{ outline: "none" }}
         >
           <div className={styles.columnHeads} aria-hidden>
-            {labelGutter && <span style={{ width: `${LABEL_GUTTER_CH}ch` }}>{t("panels.memoryView.labelColumn")}</span>}
+            {showLabelGutter && <span style={{ width: `${LABEL_GUTTER_CH}ch` }}>{t("panels.memoryView.labelColumn")}</span>}
             <span style={{ width: `calc(${8 + partitionWidthCh + (decimalView ? 8 : 7)}ch + 8px)` }}>
               {showPartitionColumn ? t("panels.memoryView.partAddr") : t("panels.memoryView.addr")}
             </span>
@@ -1176,7 +1206,7 @@ const BankedMemoryPanel = ({ document }: DocumentProps) => {
               // --- The label gutter: the row's first label and the registers pointing into it
               let gutterLabel: string | undefined;
               const tags: string[] = [];
-              if (labelGutter) {
+              if (showLabelGutter) {
                 for (let i = 0; i < byteCount; i++) {
                   if (!gutterLabel) gutterLabel = labelAt(address + i)?.name;
                   const pointed = pointedInView[address + i];
@@ -1190,7 +1220,7 @@ const BankedMemoryPanel = ({ document }: DocumentProps) => {
                   hoverBackgroundColor="--bgcolor-disass-hover"
                   height={`${memoryRowItemSize}px`}
                 >
-                  {labelGutter && (
+                  {showLabelGutter && (
                     <span className={styles.gutter} style={{ width: `${LABEL_GUTTER_CH}ch` }}>
                       {gutterLabel && (
                         <span className={styles.gutterLabel} title={gutterLabel}>

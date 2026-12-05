@@ -676,9 +676,11 @@ light keys have narrow, darker sides (a 4-unit cap inset): at the project author
 strip, a wide case rim and wide pale key sides all read as wasted, whitish border. The keyboard panel's
 size is the scarce resource; drop decoration that adds rows or rims.
 
-**Chip panels share one swatch style.** The Enterprise's NICK panel and the SAM Coupé's ASIC panel (its
-16 CLUT entries) both use `.swatch` from `EpChipPanels.module.scss`: the machine colour inline, the frame
-`--border-strong`. A new chip panel reuses it rather than adding a third swatch rule.
+**Chip panels share one swatch style.** The Enterprise's NICK panel, the SAM Coupé's ASIC panel (its
+16 CLUT entries) and the C64's VIC-II panel use `.swatch`, `.swatches` and `.swatchLabel` from
+`EpChipPanels.module.scss`: the machine colour inline, the frame `--border-strong`. So do the EN/LAT
+interrupt columns (`.intName`, `.intFlag`). A new chip panel imports these rather than copying them; its own
+stylesheet holds only what is new (the VIC-II's sprite list).
 
 **Anything drawn *on top of* user colour takes its contrast from that colour, never from a token.**
 A swatch is arbitrary machine colour, not a themed surface, so there is no tone-dependent value that
@@ -753,6 +755,24 @@ A keyboard whose every face is dark (the Enterprise's grey, green, blue and red 
 legends) takes `--accent-on-device-dark` for every hover, and still gets one pressed tint per face
 colour (`--accent-device-pressed-ep`, `-ep-fn`, `-ep-f`, `-ep-stop`): one shared tint would turn a
 pressed green key grey.
+
+**When the ROM says what a key types, the legends are read from the ROM, not typed by hand.** The C64's
+caps (`C64Keyboard.tsx`) print the KERNAL's own key tables (normal, SHIFT, C=) and draw the front-face
+PETSCII graphics as 8x8 bitmaps from the character ROM; `dev/scripts/c64-key-legends.cjs` generates
+`c64KeyLegends.generated.ts` and a test checks it against the shipped ROMs. A hand-copied graphic is
+one more place for a wrong glyph that every screenshot hides. Only what the ROM cannot know (word keys,
+the colour names on 1-0) is written in the component.
+
+**Every mark on a cap that means a key combination is its own hit zone, and says which.** On the C64 the
+cap presses the key, a shifted legend or the right-hand graphic adds SHIFT, the left-hand graphic adds C=
+and a colour name adds CTRL: what a user points at is what they get, the same as the 48K's keyword zones.
+A latching key (SHIFT LOCK) is drawn pressed while it holds, and the key it holds (the left SHIFT) is not
+drawn pressed by it, or the keyboard shows two keys down for one.
+
+**A maker's logo printed on a key is drawn as a vector shape in the legend colour, never as text standing
+in for it.** The C= key carries the Commodore logo (`CommodoreLogo`, a ring open to the right and two
+flags), filled with the key's legend token: at the author's review the "C=" text read as a placeholder.
+Upper-case legends follow the caps (F1-F8, not f1-f8), whatever the machine's own manuals use.
 
 ## Alignment In The Register Panels
 
@@ -1357,6 +1377,71 @@ whether the bank's annotations are *loaded* (`annotationsShown`), never whether 
 upright comments and accent labels while its own working copy showed the annotated colours: the same
 lines looked finished in one and unfinished in the other. A flag that gates tools must not pick
 colours.
+
+## A Second CPU Is A Choice In The Panel, Not A Second Panel
+
+A machine with more than one CPU (the C64 and its drive 8) shows **one** CPU panel, one memory view and
+one disassembly view, each with a `Segmented` CPU selector (`FrameControls`, labelled "Processor") as its
+first control; the choices come from `MachineInfo.cpus` through `cpuChoices()`, and a machine with one
+CPU shows no selector at all. A second panel per CPU would double the sidebar for a view most users never
+open. The selector reuses the frame's own segmented control, so it adds no new chrome or colour.
+The same holds for two identical chips: the C64's CIA 1 and CIA 2 are **one** CIA panel with a "CIA 1 /
+CIA 2" `Segmented` selector as its first row (each choice's tooltip says what that chip drives); the rows
+that differ by chip change their label with it (IRQ for CIA 1, NMI for CIA 2) rather than showing both.
+
+Another CPU's view shows **only what is true of that CPU**: its own 64K, PC and breakpoints. The
+computer's labels, partitions, heat map, annotations and custom listings go, rather than being shown
+greyed or applied to the wrong address space; the memory view is read-only and says why in its existing
+read-only line. Its gutter commands name the CPU (`drive8:$EBFF`), and entries that act on the computer's
+addresses (Run to Here, Show as Graphics) are left out of its row menu, not disabled.
+
+## A Chars Column Shows Only The Machine's Own Glyphs
+
+A memory view's Chars column (and a BASIC listing) reads bytes through the machine's own character set
+(`MachineInfo.charSet`), never ASCII by default: the C64's is PETSCII, so `$5C` is £ and `$5E` ↑. A
+character that has no faithful Unicode counterpart (PETSCII's block and line graphics) is **"." with the
+translated "graphics character" tooltip**, as the Spectrum's block graphics are, not a look-alike from
+the box-drawing or legacy-computing ranges: a wrong look-alike reads as fact, and the monospace font may
+not have it. A control code is a `$NN` cell in a listing when codes are shown, and nothing otherwise.
+A partition whose size is not 8K or 16K (the C64's 4K character ROM, 1K colour RAM) is still one chip,
+with its real size in the strip's caption; it is never padded to a slot.
+
+## A Chip Panel Reads Without Side Effects; A Unit That Is Off Recedes
+
+A chip panel shows registers **as a read returns them, without the read's side effect**: the VIC-II's
+collision registers ($D01E/$D01F) clear when the CPU reads them, so the panel reads through the core's
+peek (`c64GetVicRegister`), never through the bus. Refreshing a panel must not change what the program
+will see. A register that reads differently from what was written (RASTER, the IRQ latch, unused bits
+reading 1) is shown as read, and its decoded fields are derived from that.
+
+A list of identical units (the VIC-II's eight sprites) shows **every unit, one row each, always**; a unit
+that is switched off (MxE clear) keeps its row and its values in `--data-secondary`, normal weight,
+rather than being hidden: its position, pointer and colour are still state a program set up, and a list
+whose length changes with the program's switches is harder to scan. On/off facets that would each need a
+column go into one fixed-width **flag-letter** column (`EDSXYMB`, `-` for off), explained once in the
+column header's tooltip, as the NICK panel's LPT flags are.
+
+A two-up row (two label/value pairs) is wider than a narrow sidebar, so its **right-hand value is cut first**:
+only a value of two or three cells (a flag, a 0-7 counter, a byte) goes on the right; a frame count, a 9- or
+10-bit counter, an address or a name takes a row of its own (`fullWidth`). A list inside a panel must fit the
+sidebar on its own: a swatch column takes no heading (the swatch is its own label; its meaning is the
+swatch's tooltip), and a value that does not fit stays in the row's tooltip (the VIC-II's MC). Measure it in
+the running app (`c64-ide-check.cjs` 4d measures the sprite list's right edge against the panel).
+
+## A Lamp On A Device Surface Is A Device Colour, Lit Or Dark
+
+The media strip under the emulator screen is a device surface (`--bgcolor-display`), so a lamp on it - a
+disk drive's activity LED, on the C64's drive 8 card - takes **device** colours, which do not change with the
+tone: `--color-display-led-on` / `-off` alias `--device-led-on` / `-off` (L1 `DEVICE.ledOn`, the drive's own red,
+and `DEVICE.ledOff`, a dark lens just lighter than the bezel). `--status-error` was the first choice and is
+wrong here: it is a different red in each tone, and it means "something failed", which a busy drive is not.
+A lamp is **always drawn**, dark when off, so the card does not change width as it blinks; its state is in its
+tooltip and accessible name ("Activity LED: lit"). A figure beside it that changes while the machine runs
+(the track, `T18.5`; a tape counter, `1:05 / 3:10`) is monospace and never shrinks, for the same reason.
+Every lamp on the strip is this one lamp: the Datasette's motor lamp reuses the drive LED's class and colours
+rather than a green or an accent of its own; what it means is in its tooltip ("The Datasette's motor is
+running"). A lamp is drawn only while the thing it reports exists - the motor lamp while a key is held, with a
+tape or a blank - and is dark, not missing, while that thing is idle (PLAY held, the motor stopped by the C64).
 
 ## A Palette Shows Only The Colours The Thing Being Drawn Can Use
 
@@ -3343,7 +3428,8 @@ Two things follow for any later change here:
   in dimmed `--color-display`, and insert/eject/replace as the 14px `@upload` / `@eject` / `@replace`
   images at the right (eject left of insert). A media card is a single line: the medium is named by
   its icon (`cassette-tape`; `floppy` plus the drive letter; `microdrive` plus the drive number;
-  `chip` for the Timex 2068's cartridge), not a caption. The badge is for numbered or lettered drives
+  `chip` for a cartridge, any machine's: the Timex 2068's DOCK and the C64's expansion port), not a caption.
+  One medium is one icon on every machine; a machine's new slot reuses its kind's icon rather than drawing its own. The badge is for numbered or lettered drives
   only: a medium that is the only one of its kind shows its icon alone (deriving the badge from the
   card's title put a stray "e" after the cartridge).
 - **A drive that is working shows it in its icon, not with a new element.** A Microdrive card's icon

@@ -284,6 +284,16 @@ export function semanticTokens(tone: Tone, accentId: AccentId): Record<string, s
     "--device-legend-sam-ink": DEVICE.legendSamInk,
     "--device-body-sam": DEVICE.samCase,
     "--device-well-sam": DEVICE.samWell,
+    "--device-key-c64": DEVICE.keyC64,
+    "--device-key-edge-c64": DEVICE.keyC64Edge,
+    "--device-key-f-c64": DEVICE.keyC64F,
+    "--device-key-f-edge-c64": DEVICE.keyC64FEdge,
+    "--device-legend-c64-ink": DEVICE.legendC64Ink,
+    "--device-legend-c64-f-ink": DEVICE.legendC64FInk,
+    "--device-body-c64": DEVICE.c64Case,
+    "--device-well-c64": DEVICE.c64Well,
+    "--device-led-on": DEVICE.ledOn,
+    "--device-led-off": DEVICE.ledOff,
     /*
      * The accent on a device surface, whatever the app's tone: device surfaces have no light mode
      * (§8.2.1), so a highlight on them cannot follow `--accent-solid`'s tone. Each accent's two tone
@@ -304,6 +314,8 @@ export function semanticTokens(tone: Tone, accentId: AccentId): Record<string, s
     "--accent-device-pressed-ep-stop": mix(accent.solid.dark, DEVICE.keyEpStop, 45),
     "--accent-device-pressed-sam": mix(accent.solid.dark, DEVICE.keySam, 45),
     "--accent-device-pressed-sam-ctl": mix(accent.solid.dark, DEVICE.keySamCtl, 45),
+    "--accent-device-pressed-c64": mix(accent.solid.dark, DEVICE.keyC64, 45),
+    "--accent-device-pressed-c64-f": mix(accent.solid.dark, DEVICE.keyC64F, 45),
     ...Object.fromEntries(
       Object.entries(DEVICE_INK).map(([k, v]) => [`--device-ink-${k.toLowerCase()}`, v])
     )

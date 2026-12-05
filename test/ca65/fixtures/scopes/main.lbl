@@ -1,0 +1,13 @@
+al 000811 .__BSS_LOAD__
+al 000811 .__BSS_RUN__
+al 000000 .__BSS_SIZE__
+al 000001 .__LOADADDR__
+al 000000 .__ZP_FILEOFFS__
+al 000002 .__ZP_LAST__
+al 0000FE .__ZP_SIZE__
+al 000002 .__ZP_START__
+al 00080A .start
+al 000809 .value
+al 000806 .inner
+al 000803 .@again
+al 000801 .main

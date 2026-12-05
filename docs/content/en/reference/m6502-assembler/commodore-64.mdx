@@ -1,0 +1,95 @@
+---
+description: "How Klive runs, debugs and exports Commodore 64 code from the Klive 6502 assembler: where Run writes the code, when it types RUN or SYS, Run from Disk, and the .prg, .d64, .tap, .crt and label exports."
+---
+
+# Commodore 64 Development
+
+Klive assembles machine code for the Commodore 64, runs it in the emulated machine, debugs it at the
+source level, and exports it as a program file, a disk, a tape or a cartridge that other emulators and
+real hardware load.
+
+*Applies to: Commodore 64 (every model)*
+
+## Quick Start
+
+Create a project for the Commodore 64 (`newp c64 <name>`), and its `code/code.k6502.asm` is the program
+on the [overview page](/en/reference/m6502-assembler/): a `.basicstart` line at $0801 and a loop that
+prints a message through the KERNAL. Use **Run** or **Debug**, and the message appears under `READY.`.
+
+## How Run starts the code
+
+Run (and Debug) does what a `LOAD` followed by `RUN` or `SYS` would do:
+
+1. It starts the machine and waits until BASIC shows `READY.` and waits for a key.
+2. It writes every segment of the build into RAM, at the addresses it was assembled for. Code may go
+   anywhere in RAM except $0000-$0001, the 6510's processor port; code under the ROMs and the I/O area
+   is written to the RAM there, as `LOAD` would write it.
+3. When code lies in BASIC's program space ($0801-$9FFF), it moves BASIC's pointers (the start of
+   variables and arrays, the end of arrays, the end of the load) past the end of that code, as `LOAD`
+   does, so BASIC's variables and strings never overwrite it. Code elsewhere leaves the pointers alone.
+4. It types one command through the keyboard buffer:
+   - `RUN` when the code starts with a BASIC program at $0801, which is what `.basicstart` writes
+     ([Directives and pragmas](/en/reference/m6502-assembler/directives-and-pragmas/));
+   - `SYS <entry>` otherwise. The entry is the `.ent` address, or the lowest segment's start when the
+     source has no `.ent`.
+
+Code that ends with `rts` returns to BASIC in both cases. A program that starts at $C000, the 4K of RAM
+BASIC does not use, needs no BASIC line:
+
+```text
+    .model C64
+    .org $c000
+Start:
+    inc $d020       ; change the border colour
+    rts             ; Run types SYS 49152
+```
+
+## Debugging
+
+Debug starts the code the same way, with the breakpoints armed for the whole run. It does not stop at
+the entry by itself: put a breakpoint on the first instruction to stop there. Breakpoints go on
+instruction lines. The Disassembly view names the KERNAL's jump-table entries (`jsr $FFD2` shows as
+`jsr CHROUT`).
+
+## KERNAL routines
+
+The KERNAL's jump-table names are not symbols of the assembler: `jsr CHROUT` needs a definition such as
+`CHROUT .equ $FFD2`. The editor's code completion lists them: typing `jsr CHR` offers `CHROUT`, and
+choosing it writes its address, `$FFD2`. The completion covers the documented entries from `CINT`
+($FF81) to `IOBASE` ($FFF3).
+
+## Run from Disk
+
+**Machine › Disks › Run from Disk** (saved with the project, available when a project is open) makes
+Run and Debug load the program the way a user would: Klive writes the build as a `.d64` disk to
+`KliveExports/<project>-run.d64`, puts it into drive 8, types `LOAD"*",8,1` and then `RUN` or `SYS`,
+by the rules above. The emulated 1541 does the loading.
+
+## Exporting the code
+
+The **Export Code** dialog and the `expc` command write C64 code in these formats:
+
+| Format | `expc -f` | What it holds |
+| --- | --- | --- |
+| C64 program (`.prg`) | `prg` | The load address and the bytes from the lowest segment to the end of the highest. `LOAD"name",8,1` and then `RUN` or `SYS` start it. `prg` is the default format of C64 code. |
+| C64 disk (`.d64`) | `d64` | A newly formatted 1541 disk with that program as its only file: the disk Run from Disk uses. |
+| C64 tape (`.tap`) | `tap` | The program in the KERNAL's tape format, as the C64's own `SAVE` writes it. |
+| C64 cartridge (`.crt`) | `crt` | A normal cartridge made from the segments at the cartridge's addresses: $8000-$9FFF alone is an 8K cartridge, with $A000-$BFFF a 16K one. Code at $E000-$FFFF makes an Ultimax cartridge. Unused bytes are $FF. The code brings its own start-up: the `CBM80` signature at $8004, or the Ultimax vectors. |
+| VICE labels (`.lbl`) | `lbl` | The build's code labels as a VICE label file (`al C:0801 .start`), which VICE's monitor loads. |
+| Intel HEX | `hex` | The segments as Intel HEX. |
+
+A program file holds one block of memory, so `.prg`, `.d64` and `.tap` refuse a program that runs
+through $D000-$DFFF, where `LOAD` writes to the I/O chips instead of RAM. Move the code out of that
+area to export it.
+
+## Other Commodore models
+
+`.model VIC20`, `C264` and `C128` set the start address of the code
+([Directives and pragmas](/en/reference/m6502-assembler/directives-and-pragmas/)), but Klive does not
+emulate these machines, so their code cannot be run or exported from the IDE.
+
+## Related
+
+- [The Commodore 64](/en/guides/machines/commodore-64/): the emulated machine, its models and panels.
+- [The ca65 assembler](/en/reference/m6502-assembler/ca65/): building C64 code with cc65 instead.
+- [IDE commands](/en/reference/commands/): `expc`, `newp` and `vice-labels`.

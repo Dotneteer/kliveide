@@ -177,6 +177,18 @@ export const setMicrodriveMotorsAction: ActionCreator = (numValue: number) => ({
   payload: { numValue }
 });
 
+/** A Commodore drive's activity for the media strip, packed by `encodeCbmDriveStatus` (`common/commodore/driveStatus.ts`) */
+export const setDriveStatusAction: ActionCreator = (numValue: number) => ({
+  type: "SET_DRIVE_STATUS",
+  payload: { numValue }
+});
+
+/** A Commodore Datasette's state for the media strip, packed by `encodeCbmTapeStatus` (`common/commodore/tapeStatus.ts`) */
+export const setTapeStatusAction: ActionCreator = (numValue: number) => ({
+  type: "SET_TAPE_STATUS",
+  payload: { numValue }
+});
+
 export const setAudioSampleRateAction: ActionCreator = (numValue: number) => ({
   type: "SET_AUDIO_SAMPLE_RATE",
   payload: { numValue }
@@ -498,6 +510,12 @@ export const startScreenDisplayedAction: ActionCreator = () => ({
 
 export const setNextRtcKeptAction: ActionCreator = (value) => ({
   type: "SET_NEXT_RTC_KEPT",
+  payload: { value }
+});
+
+/** The cc65 Klive found (`dev/plans/commodore/IDE_INTEGRATION.md` step 7o): main probes it, Settings shows it */
+export const setCc65InfoAction: ActionCreator = (value) => ({
+  type: "SET_CC65_INFO",
   payload: { value }
 });
 

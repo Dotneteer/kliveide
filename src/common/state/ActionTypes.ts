@@ -43,6 +43,8 @@ export interface ActionTypes {
   SET_SOUND_LEVEL: null;
   SET_CLOCK_MULTIPLIER: null;
   SET_MICRODRIVE_MOTORS: null;
+  SET_DRIVE_STATUS: null;
+  SET_TAPE_STATUS: null;
   SET_AUDIO_SAMPLE_RATE: null;
   SET_DISK_FILE: null;
   PROTECT_DISK: null;
@@ -87,6 +89,7 @@ export interface ActionTypes {
   START_SCREEN_DISPLAYED: null;
   SET_KEY_MAPPINGS: null;
   SET_NEXT_RTC_KEPT: null;
+  SET_CC65_INFO: null;
   SET_MEDIA: null;
 
   INC_EXPLORER_VIEW_VERSION: null;

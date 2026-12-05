@@ -1,0 +1,7 @@
+{
+  "kliveVersion": "0.65.0",
+  "machineType": "c64",
+  "builder": {
+    "roots": ["code/main.k6502.asm"]
+  }
+}

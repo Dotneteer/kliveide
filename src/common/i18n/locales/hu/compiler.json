@@ -31,7 +31,6 @@
   "compiler.asm.Z0208": "Váratlan #endif direktíva",
   "compiler.asm.Z0209": "A #line direktívához pozitív egész sorszám szükséges.",
   "compiler.asm.Z0302": "A .model pragma csak egyszer használható.",
-  "compiler.asm.Z0303": "A .model pragma értéke csak ez lehet: 'SPECTRUM48', 'SPECTRUM128', 'SPECTRUMP3', 'NEXT', 'ZX80', 'ZX81'.",
   "compiler.asm.Z0304": "Az .equ pragmának címkével kell rendelkeznie",
   "compiler.asm.Z0305": "A .bank pragmának nem lehet címkéje.",
   "compiler.asm.Z0306": "A .bank pragma értékének 0 és 7 (Spectrum 128), illetve 0 és 111 (Next) között kell lennie.",

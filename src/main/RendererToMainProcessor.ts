@@ -82,6 +82,7 @@ import {
 } from "./file-manager/fmService";
 import { KLIVE_GITHUB_PAGES } from "./menus/help-menu";
 import { checkZ88SlotFile } from "./machine-menus/z88-menus";
+import { insertC64DiskFromFile } from "./machine-menus/c64-disk-menus";
 import { displaySaveFileDialog } from "./save-file-dialog";
 import {
   MEDIA_DISK_A, MEDIA_MICRODRIVES,
@@ -166,7 +167,7 @@ import {
 import type { RecordingFormat } from "@common/state/AppState";
 import { copyZxNextStorageFile as copyZxNextStorageFileOnHost } from "./zx-next-storage-copy";
 import { applyEmuContentSizeHints } from "./emu-window-sizing";
-import { AnnotationFileWatcher } from "./annotation-file-watcher";
+import { AnnotationFileWatcher, isAbsoluteFilePath } from "./annotation-file-watcher";
 import { emuMachineSizeStore } from "./emu-machine-sizes";
 import type { UnitTestRunRequest, UnitTestRunResponse } from "@common/unit-tests/unitTestTypes";
 import { addUnitTestSupport, type AddUnitTestSupportResult } from "./unit-tests/addUnitTestSupport";
@@ -227,6 +228,20 @@ const annotationFileWatcher = new AnnotationFileWatcher((filePath) => {
       // --- No IDE window to tell: it reads the file afresh when it opens it
     });
 });
+
+// --- And the label files a project imports (`c64.labelFiles`, `dev/plans/commodore/IDE_INTEGRATION.md` step 7o)
+const labelFileWatcher = new AnnotationFileWatcher(
+  (filePath) => {
+    void Promise.resolve()
+      .then(() => broadcastToIdeRenderers((api) => api.labelFileChanged(filePath)))
+      .catch(() => {
+        // --- No IDE window to tell: it reads the file when it loads the project
+      });
+  },
+  undefined,
+  undefined,
+  isAbsoluteFilePath
+);
 
 /** Shows the IDE window and gives it the focus */
 function bringIdeWindowForward(): void {
@@ -878,6 +893,16 @@ class MainMessageProcessor {
   /** Release one follow of a sidecar (`MainApi.unwatchAnnotationFile`) */
   unwatchAnnotationFile(filePath: string) {
     annotationFileWatcher.unwatch(filePath);
+  }
+
+  /** Follow an imported label file for outside changes (`MainApi.watchLabelFile`) */
+  watchLabelFile(filePath: string) {
+    return labelFileWatcher.watch(filePath);
+  }
+
+  /** Release one follow of an imported label file (`MainApi.unwatchLabelFile`) */
+  unwatchLabelFile(filePath: string) {
+    labelFileWatcher.unwatch(filePath);
   }
 
   /** Whether the folder of a file is writable (`MainApi.canWriteBeside`) */
@@ -1625,6 +1650,11 @@ class MainMessageProcessor {
     return error;
   }
 
+  /** Puts a disk image file into the C64's drive 8 (Run from disk, IDE_INTEGRATION.md step 7l) */
+  async insertC64Disk(filename: string): Promise<string | undefined> {
+    return await insertC64DiskFromFile(this.window, filename);
+  }
+
   /**
    * Opens a file dropped onto the emulator window (`dev/plans/ZX_SPECTRUM_SNAPSHOT_PLAN.md` §4.10).
    * @param filename The dropped file's full path
@@ -1749,7 +1779,7 @@ class MainMessageProcessor {
    * @param mediaId MEDIA_TAPE, MEDIA_DISK_A or MEDIA_DISK_B
    */
   async ejectMediaFile(mediaId: string): Promise<void> {
-    await ejectMachineMedia(mediaId);
+    await ejectMachineMedia(mediaId, this.window);
   }
 
   /**

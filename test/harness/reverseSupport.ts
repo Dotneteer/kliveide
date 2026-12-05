@@ -11,9 +11,10 @@ import { ReplayEngine, type ReplayCore } from "@emu/machines/reverse/ReplayEngin
 import { HistoryPositionPort, type HistoryPositionExports } from "@emu/machines/reverse/timelinePosition";
 import { readWasmLayout, type WasmLayout } from "@emu/machines/state/wasmLayout";
 import { captureWasmImage } from "@emu/machines/state/wasmStateImage";
+import { m6502HistoryExports } from "@emu/machines/history/WasmHistoryReader";
 
 /** The cores a rig drives (the export contract's ids) */
-export type SpikeCoreId = "sp48" | "zxnext" | "timex" | "sp128" | "spp3e" | "z88" | "zx8081" | "ht1080z" | "tvc" | "ep" | "sam";
+export type SpikeCoreId = "sp48" | "zxnext" | "timex" | "sp128" | "spp3e" | "z88" | "zx8081" | "ht1080z" | "tvc" | "ep" | "sam" | "c64";
 
 /** What the rig needs of a machine: its WASM runtime */
 type RuntimeOwner = {
@@ -32,9 +33,13 @@ const FRAME_PREFIX: Record<SpikeCoreId, string> = {
   ht1080z: "ht1080z",
   tvc: "tvc",
   ep: "ep",
-  sam: "sam"
+  sam: "sam",
+  c64: "c64"
 };
-const FRAME_EXPORT = (id: SpikeCoreId) => `${FRAME_PREFIX[id]}ExecuteFrame`;
+/** The C64 runs its host frame: a frame, then the instruction it ended in (`C64WasmV2Machine.reverseFrameExport`) */
+const FRAME_EXPORT = (id: SpikeCoreId) => (id === "c64" ? "c64ExecuteHostFrame" : `${FRAME_PREFIX[id]}ExecuteFrame`);
+/** The cores with the 6502 recorder (`m6502-history.c`): its exports under the Z80 recorder's names */
+const M6502_CORES: readonly SpikeCoreId[] = ["c64"];
 const FRAME_COMPLETED_EXPORT = (id: SpikeCoreId) => `${FRAME_PREFIX[id]}GetFrameCompleted`;
 const FRAMES_EXPORT = (id: SpikeCoreId) => `${FRAME_PREFIX[id]}GetFrames`;
 
@@ -57,7 +62,7 @@ export class ReverseRig {
     if (!layout) throw new Error("The core has no layout stamp");
     this.layout = layout;
     const raw = runtime.exports as unknown as HistoryPositionExports & Record<string, (...a: number[]) => number>;
-    this.port = new HistoryPositionPort(raw);
+    this.port = new HistoryPositionPort(M6502_CORES.includes(coreId) ? m6502HistoryExports(raw as never) : raw);
     this.handle = installJournal(runtime, coreId, this.journal, this.port);
     const frame = raw[FRAME_EXPORT(coreId)];
     const handle = this.handle;
@@ -97,14 +102,15 @@ export class ReverseRig {
     const stack = this.layout.stack;
     if (stack) image.fill(0, stack.address, stack.address + stack.size);
     if (maskBusEvents) {
-      const at = this.raw.z80HistoryBusEventFieldsPtr();
-      image.fill(0, at, at + this.raw.z80HistoryBusEventFieldsSize());
+      const { address, size } = this.busEventFields;
+      image.fill(0, address, address + size);
     }
     return image;
   }
 
-  /** The CPU's bus-event fields (T15) */
+  /** The CPU's bus-event fields (T15); the 6502 recorder has none */
   get busEventFields(): MemoryRange {
+    if (!this.raw.z80HistoryBusEventFieldsPtr) return { address: 0, size: 0 };
     return { address: this.raw.z80HistoryBusEventFieldsPtr(), size: this.raw.z80HistoryBusEventFieldsSize() };
   }
 

@@ -288,6 +288,7 @@ describe("Monaco bootstrap", () => {
     const registerEditorOpener = vi.fn();
     const registerZ80Providers = vi.fn();
     const registerBasicProviders = vi.fn();
+    const registerM6502Providers = vi.fn();
     const loadCustomTokenColors = vi.fn(() => Promise.resolve());
     const monaco = {
       languages: {
@@ -344,6 +345,9 @@ describe("Monaco bootstrap", () => {
     vi.doMock("@renderer/appIde/services/z80-providers", () => ({
       registerZ80Providers
     }));
+    vi.doMock("@renderer/appIde/services/m6502-providers", () => ({
+      registerM6502Providers
+    }));
     vi.doMock("@renderer/appIde/services/BasicIntelService", () => ({
       basicIntelSingleton: {}
     }));
@@ -375,6 +379,7 @@ describe("Monaco bootstrap", () => {
     expect(defineTheme).not.toHaveBeenCalled();
     expect(registerZ80Providers).toHaveBeenCalledTimes(1);
     expect(registerBasicProviders).toHaveBeenCalledTimes(1);
+    expect(registerM6502Providers).toHaveBeenCalledTimes(1);
     expect(registerEditorOpener).toHaveBeenCalledTimes(1);
 
     // --- The opener passes the definition's column on, not just its line.

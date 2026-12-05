@@ -78,6 +78,11 @@ export type AppState = {
    * to date with `zxnext-rtc.json`; the Settings dialog's Kept clock row shows the active model's)
    */
   nextRtcKept?: NextRtcKeptState;
+  /**
+   * The cc65 that builds ca65 projects (`dev/plans/commodore/IDE_INTEGRATION.md` step 7o, D-7.18): the folder in use
+   * and ca65's version, or the configured folder that has no cc65. Main probes it; the Settings row shows it.
+   */
+  cc65?: Cc65Info;
   keyMappings?: { mapping: KeyMapping; merge: boolean };
   userSettings?: Record<string, any>;
   menuVersion?: number;
@@ -267,6 +272,10 @@ export type EmulatorState = {
   clockMultiplier?: number;
   /** The Interface 1's running Microdrive motors: bit n is drive n + 1 */
   microdriveMotors?: number;
+  /** A Commodore drive's activity (motor, LED, head), packed by `encodeCbmDriveStatus` */
+  driveStatus?: number;
+  /** A Commodore Datasette's state (the key, the motor, the counter), packed by `encodeCbmTapeStatus` */
+  tapeStatus?: number;
   audioSampleRate?: number;
   breakpointsVersion: number;
   /** Bumped when breakpoint hit counters moved; see `incBreakpointHitsVersionAction`. */
@@ -443,4 +452,11 @@ export const initialAppState: AppState = {
   logpointGroups: { enabled: true },
   sourceComments: {},
   unitTests: { results: {}, version: 0 }
+};
+
+/** What main found of cc65: `folder` and `version` when it is there, `missing` when the configured folder lacks it */
+export type Cc65Info = {
+  folder?: string;
+  version?: string;
+  missing?: string;
 };

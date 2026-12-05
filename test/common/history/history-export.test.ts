@@ -568,3 +568,34 @@ describe("exportTraceTextParts (the history command's coloured columns)", () => 
     expect(lines[0].find((part) => part.column === "instr")?.names).toEqual(["PrintIt"]);
   });
 });
+
+describe("trace export: a 6502's records (C64 Phase 7f)", () => {
+  /** LDA #$12 at $C000, then TAX: the 6502 registers before each */
+  function m6502Program(): HistoryRecord[] {
+    const m6502 = (a: number, x: number, p: number) => ({ a, x, y: 0, s: 0xf6, p, cpuIndex: 0, cycles: 0, irqLine: false, nmiLine: false });
+    return [
+      { ...record({ sequence: 10, bytes: [0xa9, 0x12, 0, 0], regs: { pc: 0xc000, sp: 0x01f6 } }), m6502: m6502(0x00, 0x00, 0x26) },
+      { ...record({ sequence: 11, bytes: [0xaa, 0, 0, 0], regs: { pc: 0xc002, sp: 0x01f6 } }), m6502: m6502(0x12, 0x00, 0x24) }
+    ];
+  }
+  const after = { a: 0x12, x: 0x12, y: 0, s: 0xf6, p: 0x24, cpuIndex: 0, cycles: 0, irqLine: true, nmiLine: false };
+
+  it("writes the 6502's registers and interrupt inputs in the regs and flags columns", async () => {
+    const lines = await exportLines(
+      m6502Program(),
+      { columns: ["addr", "changes", "regs", "flags"] },
+      { cpu: "m6502", afterLast: record({ regs: { pc: 0xc003, sp: 0x01f6 } }).regs, afterLastM6502: after }
+    );
+    expect(lines.map((l) => l.replace(/ +/g, " "))).toEqual(["C000 A=12 Z↓ 00 00 00 F6 26 0 0", "C002 X=12 12 00 00 F6 24 0 0"]);
+  });
+
+  it("names the 6502's columns in a CSV header and a text header", async () => {
+    expect(traceCsvColumnNames(["regs", "flags"], "m6502")).toEqual(["A", "X", "Y", "S", "P", "IRQ", "NMI"]);
+    const header = traceHeaderLines({ newestSequence: 11, cpu: "m6502" }, {
+      ...defaultTraceOptions("text"),
+      columns: ["regs", "flags"]
+    });
+    expect(header).toContain("regs: A X Y S P, before the instruction");
+    expect(header).toContain("flags: the IRQ and NMI lines");
+  });
+});
