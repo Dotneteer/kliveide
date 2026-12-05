@@ -10,6 +10,7 @@ import { app, BrowserWindow, dialog } from "electron";
 import { EMULATOR_FILE_EXTENSIONS, droppedFileAction } from "@common/utils/dropped-file-action";
 import { machineRegistry } from "@common/machines/machine-registry";
 import { MC_SAM_DRIVES, MF_TAPE_SUPPORT, MI_C64, MI_HT1080Z, MI_SAM_COUPE, MI_TVC } from "@common/machines/constants";
+import { c64ModelRefusal, type C64Part } from "@emu/machines/commodore/c64/c64Profiles";
 import type { CodeToInject } from "@common/abstractions/CodeToInject";
 import { readCbmProgram } from "@common/commodore/programFiles";
 import { isTapProblem, readTap } from "@emu/machines/commodore/TapFile";
@@ -186,10 +187,14 @@ async function insertHtTape(filename: string): Promise<string | undefined> {
   return error;
 }
 
-/** Why a Commodore 64 file cannot be opened on the machine running now, or undefined on a C64 */
-function c64Refusal(): string | undefined {
-  const machineId = mainStore.getState()?.emulatorState?.machineId;
-  if (machineId === MI_C64) return undefined;
+/**
+ * Why a Commodore 64 file cannot be opened on the machine running now, or undefined on a C64 model that has the part
+ * the file needs (8c: the SX-64 has no cassette port, the C64GS no cassette or serial port and no BASIC)
+ */
+function c64Refusal(part?: C64Part): string | undefined {
+  const emu = mainStore.getState()?.emulatorState;
+  const machineId = emu?.machineId;
+  if (machineId === MI_C64) return part ? c64ModelRefusal(emu?.modelId, part) : undefined;
   const name = machineRegistry.find((m) => m.machineId === machineId)?.displayName;
   return name ? t("messages.file.c64FileOtherMachine", { machine: name }) : t("messages.file.c64FileNoMachine");
 }
@@ -201,7 +206,7 @@ function c64Refusal(): string | undefined {
  * @returns An error message, or undefined when the program was started
  */
 async function loadC64Program(filename: string, ext: string): Promise<string | undefined> {
-  const refusal = c64Refusal();
+  const refusal = c64Refusal("basic");
   if (refusal) return refusal;
   let bytes: Uint8Array;
   try {
@@ -231,6 +236,8 @@ async function loadC64Program(filename: string, ext: string): Promise<string | u
  * starts and types `LOAD`, then `RUN`). A file the Datasette does not play is refused with the reason.
  */
 async function loadC64Tape(filename: string): Promise<string | undefined> {
+  const refusal = c64Refusal("datasette");
+  if (refusal) return refusal;
   let bytes: Uint8Array;
   try {
     bytes = new Uint8Array(fs.readFileSync(filename));
@@ -253,7 +260,7 @@ async function loadC64Tape(filename: string): Promise<string | undefined> {
  * @returns An error message, or undefined when the disk went in
  */
 async function loadC64Disk(window: BrowserWindow | undefined, filename: string): Promise<string | undefined> {
-  const refusal = c64Refusal();
+  const refusal = c64Refusal("iec");
   if (refusal) return refusal;
   const error = await insertC64DiskFromFile(window, filename);
   if (error) return error;

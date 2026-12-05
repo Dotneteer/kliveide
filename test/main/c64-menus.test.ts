@@ -180,3 +180,21 @@ describe("the C64's PAL colour blending", () => {
     expect(setMachineType).not.toHaveBeenCalled();
   });
 });
+
+describe("the C64 models' device menus (8c)", () => {
+  const devices = (modelId: string) => {
+    const d = machineMenuRegistry[MI_C64].devices!;
+    const model = { modelId, displayName: modelId, config: {} };
+    return {
+      tape: d.tape!({} as any, undefined as any, model, {}).length > 0,
+      disks: d.disks!({} as any, undefined as any, model, {}).length > 0,
+      cartridge: d.cartridge!({} as any, undefined as any, model, {}).length > 0
+    };
+  };
+
+  it("shows a menu for each port the model has", () => {
+    expect(devices("c64-pal")).toEqual({ tape: true, disks: true, cartridge: true });
+    expect(devices("sx64")).toEqual({ tape: false, disks: true, cartridge: true });
+    expect(devices("c64gs")).toEqual({ tape: false, disks: false, cartridge: true });
+  });
+});

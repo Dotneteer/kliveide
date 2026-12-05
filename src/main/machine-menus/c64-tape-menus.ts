@@ -1,4 +1,5 @@
 import path from "path";
+import { c64ModelRefusal } from "@emu/machines/commodore/c64/c64Profiles";
 
 import type { BrowserWindow } from "electron";
 import { app, dialog } from "electron";
@@ -26,7 +27,9 @@ const TAPE_FILE_FOLDER = "tapeFileFolder";
  * tape, and a SAVE is handed over as a new `.tap` (in the project's save folder); Eject releases the keys. Fast load
  * runs the machine faster while the tape moves.
  */
-export const c64TapeMenuRenderer: MachineMenuRenderer = (windowInfo) => {
+export const c64TapeMenuRenderer: MachineMenuRenderer = (windowInfo, _machine, model) => {
+  // --- A model without the port has no such menu (8c)
+  if (c64ModelRefusal(model?.modelId, "datasette")) return [];
   const emuWindow = windowInfo.emuWindow;
   const state = mainStore.getState();
   const hasTape = !!state.media?.[MEDIA_TAPE];

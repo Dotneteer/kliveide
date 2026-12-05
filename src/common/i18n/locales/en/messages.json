@@ -170,6 +170,27 @@
   "@messages.c64.cannotInsertCartridge": {
     "context": "Title of an error box: the Commodore 64 cartridge file could not be inserted."
   },
+  "messages.c64.noBasic": "The {model} has no BASIC to start a program from. Insert a cartridge (.crt) instead.",
+  "@messages.c64.noBasic": {
+    "context": "Error: Run, Debug or opening a program file on a Commodore model without BASIC (the C64 Games System, which starts only cartridges). {model} is the model's product name, e.g. 'C64 Games System'.",
+    "placeholders": {
+      "model": "The Commodore model's product name, e.g. C64 Games System (not translated)"
+    }
+  },
+  "messages.c64.noDatasette": "The {model} has no cassette port, so it cannot play a tape.",
+  "@messages.c64.noDatasette": {
+    "context": "Error: a tape (.tap) was opened on a Commodore model without a cassette port (the SX-64, the C64 Games System). {model} is the model's product name.",
+    "placeholders": {
+      "model": "The Commodore model's product name, e.g. C64 Games System (not translated)"
+    }
+  },
+  "messages.c64.noDrive": "The {model} has no serial port for a disk drive.",
+  "@messages.c64.noDrive": {
+    "context": "Error: a disk (.d64, .g64) was opened, or Run from disk used, on a Commodore model without the serial (IEC) port for drive 8 (the C64 Games System). {model} is the model's product name.",
+    "placeholders": {
+      "model": "The Commodore model's product name, e.g. C64 Games System (not translated)"
+    }
+  },
   "messages.fileError": "{file}: {error}",
   "@messages.fileError": {
     "context": "Error text naming a file and what went wrong with it. Usually kept as it is.",

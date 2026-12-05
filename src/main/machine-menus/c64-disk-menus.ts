@@ -1,4 +1,5 @@
 import fs from "fs";
+import { c64ModelRefusal } from "@emu/machines/commodore/c64/c64Profiles";
 import path from "path";
 
 import type { BrowserWindow } from "electron";
@@ -38,7 +39,9 @@ function driveState(): DriveState {
   return typeof media === "object" && media ? media : {};
 }
 
-export const c64DiskMenuRenderer: MachineMenuRenderer = (windowInfo) => {
+export const c64DiskMenuRenderer: MachineMenuRenderer = (windowInfo, _machine, model) => {
+  // --- A model without the port has no such menu (8c)
+  if (c64ModelRefusal(model?.modelId, "iec")) return [];
   const emuWindow = windowInfo.emuWindow;
   const state = driveState();
   const hasDisk = !!state.diskFile;

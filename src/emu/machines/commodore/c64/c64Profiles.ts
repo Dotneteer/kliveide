@@ -1,3 +1,5 @@
+import { t } from "@common/i18n/i18n";
+import { MI_C64 } from "@common/machines/constants";
 import type { MachineModel } from "@common/machines/info-types";
 import type { CbmRomId } from "@common/commodore/cbmRoms";
 
@@ -38,6 +40,12 @@ export type C64Profile = {
   /** The CPU's part number (the C64C's board has the 8500, the HMOS 6510) */
   cpuName: string;
   kernal: CbmRomId;
+  /** The ports and parts the model has (8c): a keyboard, a cassette port, the serial (IEC) port with drive 8, and
+   * a KERNAL that starts BASIC (the C64GS's waits for a cartridge instead) */
+  keyboard: boolean;
+  datasette: boolean;
+  iec: boolean;
+  basic: boolean;
 };
 
 export const C64_PROFILES: readonly C64Profile[] = [
@@ -50,7 +58,11 @@ export const C64_PROFILES: readonly C64Profile[] = [
     newCia: false,
     sid: "6581",
     cpuName: "MOS 6510",
-    kernal: "c64-kernal-901227-03"
+    kernal: "c64-kernal-901227-03",
+    keyboard: true,
+    datasette: true,
+    iec: true,
+    basic: true
   },
   {
     modelId: "c64-ntsc",
@@ -61,7 +73,11 @@ export const C64_PROFILES: readonly C64Profile[] = [
     newCia: false,
     sid: "6581",
     cpuName: "MOS 6510",
-    kernal: "c64-kernal-901227-03"
+    kernal: "c64-kernal-901227-03",
+    keyboard: true,
+    datasette: true,
+    iec: true,
+    basic: true
   },
   {
     modelId: "c64-pal-old",
@@ -72,7 +88,11 @@ export const C64_PROFILES: readonly C64Profile[] = [
     newCia: false,
     sid: "6581",
     cpuName: "MOS 6510",
-    kernal: "c64-kernal-901227-02"
+    kernal: "c64-kernal-901227-02",
+    keyboard: true,
+    datasette: true,
+    iec: true,
+    basic: true
   },
   {
     modelId: "c64-ntsc-old",
@@ -83,7 +103,11 @@ export const C64_PROFILES: readonly C64Profile[] = [
     newCia: false,
     sid: "6581",
     cpuName: "MOS 6510",
-    kernal: "c64-kernal-901227-01"
+    kernal: "c64-kernal-901227-01",
+    keyboard: true,
+    datasette: true,
+    iec: true,
+    basic: true
   },
   {
     modelId: "c64c-pal",
@@ -94,7 +118,11 @@ export const C64_PROFILES: readonly C64Profile[] = [
     newCia: true,
     sid: "8580",
     cpuName: "MOS 8500",
-    kernal: "c64-kernal-901227-03"
+    kernal: "c64-kernal-901227-03",
+    keyboard: true,
+    datasette: true,
+    iec: true,
+    basic: true
   },
   {
     modelId: "c64c-ntsc",
@@ -105,7 +133,11 @@ export const C64_PROFILES: readonly C64Profile[] = [
     newCia: true,
     sid: "8580",
     cpuName: "MOS 8500",
-    kernal: "c64-kernal-901227-03"
+    kernal: "c64-kernal-901227-03",
+    keyboard: true,
+    datasette: true,
+    iec: true,
+    basic: true
   },
   {
     modelId: "sx64",
@@ -116,7 +148,11 @@ export const C64_PROFILES: readonly C64Profile[] = [
     newCia: false,
     sid: "6581",
     cpuName: "MOS 6510",
-    kernal: "sx64-kernal-251104-04"
+    kernal: "sx64-kernal-251104-04",
+    keyboard: true,
+    datasette: false,
+    iec: true,
+    basic: true
   },
   {
     modelId: "c64gs",
@@ -127,7 +163,11 @@ export const C64_PROFILES: readonly C64Profile[] = [
     newCia: true,
     sid: "8580",
     cpuName: "MOS 8500",
-    kernal: "c64gs-kernal-390852-01"
+    kernal: "c64gs-kernal-390852-01",
+    keyboard: false,
+    datasette: false,
+    iec: false,
+    basic: false
   },
   {
     modelId: "c64-drean",
@@ -138,7 +178,11 @@ export const C64_PROFILES: readonly C64Profile[] = [
     newCia: false,
     sid: "6581",
     cpuName: "MOS 6510",
-    kernal: "c64-kernal-901227-03"
+    kernal: "c64-kernal-901227-03",
+    keyboard: true,
+    datasette: true,
+    iec: true,
+    basic: true
   }
 ];
 
@@ -153,4 +197,30 @@ export function c64ProfileOf(modelId?: string): C64Profile {
 /** A model's timing */
 export function c64TimingOf(modelId?: string): C64Timing {
   return C64_TIMINGS[c64ProfileOf(modelId).timing];
+}
+
+/** Whether a machine's model has a keyboard to show (the C64GS has none, 8c); every other machine has one */
+export function machineHasKeyboard(machineId: string | undefined, modelId: string | undefined): boolean {
+  return machineId !== MI_C64 || c64ProfileOf(modelId).keyboard;
+}
+
+/** A part a C64 program or medium needs: BASIC's READY (Run, programs), the cassette port or drive 8 */
+export type C64Part = "basic" | "datasette" | "iec";
+
+/**
+ * Why the model cannot do what needs the part (the SX-64 has no cassette port; the C64GS no cassette or serial port,
+ * and no BASIC prompt to start a program from), or undefined when it can
+ */
+export function c64ModelRefusal(modelId: string | undefined, part: C64Part): string | undefined {
+  const profile = c64ProfileOf(modelId);
+  if (profile[part]) return undefined;
+  const model = profile.displayName;
+  switch (part) {
+    case "basic":
+      return t("messages.c64.noBasic", { model });
+    case "datasette":
+      return t("messages.c64.noDatasette", { model });
+    default:
+      return t("messages.c64.noDrive", { model });
+  }
 }

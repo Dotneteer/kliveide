@@ -164,6 +164,15 @@ describe("Spectrum media strip", () => {
     expect(off[1]).toMatchObject({ fileName: undefined, emptyText: "Drive off", motorOn: false, led: false, track: undefined });
   });
 
+  it("shows only the ports the C64 model has (8c)", () => {
+    const drive = { attached: true, motor: false, led: false, halfTrack: 36 };
+    const ids = (modelId?: string) => describeC64Media({}, drive, noTape, modelId).map((c) => c.mediaId);
+    expect(ids()).toEqual(["tape", "diskA", "c64Cartridge"]);
+    expect(ids("c64c-ntsc")).toEqual(["tape", "diskA", "c64Cartridge"]);
+    expect(ids("sx64")).toEqual(["diskA", "c64Cartridge"]);
+    expect(ids("c64gs")).toEqual(["c64Cartridge"]);
+  });
+
   it("shows the tape in the Datasette with its motor lamp and counter, and a blank tape while recording", () => {
     const drive = { attached: true, motor: false, led: false, halfTrack: 36 };
     const playing = describeC64Media(

@@ -44,11 +44,12 @@ export const SpectrumMediaToolArea = () => {
   const motors = useSelector((s) => s.emulatorState?.microdriveMotors ?? 0);
   // --- The C64's drive 8: its motor, LED and head (step 7k)
   const isC64 = useSelector((s) => s.emulatorState?.machineId === MI_C64);
+  const modelId = useSelector((s) => s.emulatorState?.modelId);
   const driveStatus = useSelector((s) => s.emulatorState?.driveStatus ?? 0);
   // --- Its Datasette: the key, the motor and the counter (step 7m)
   const tapeStatus = useSelector((s) => s.emulatorState?.tapeStatus ?? 0);
   const cards = isC64
-    ? describeC64Media(media, decodeCbmDriveStatus(driveStatus), decodeCbmTapeStatus(tapeStatus))
+    ? describeC64Media(media, decodeCbmDriveStatus(driveStatus), decodeCbmTapeStatus(tapeStatus), modelId)
     : describeSpectrumMedia(media, diskDrives as number, dock, interface1 ? { motors } : undefined);
   return (
     <div className={styles.mediaTools}>

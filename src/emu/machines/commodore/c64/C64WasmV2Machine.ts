@@ -80,7 +80,7 @@ import {
   C64_TIMINGS,
   type C64Timing
 } from "./c64MachineInfo";
-import { c64ProfileOf, type C64Profile } from "./c64Profiles";
+import { c64ModelRefusal, c64ProfileOf, type C64Profile } from "./c64Profiles";
 import type { AudioSample } from "@emu/abstractions/IAudioDevice";
 import type { IAudioChannelMixer } from "@emu/abstractions/IAudioChannelMixer";
 import {
@@ -329,10 +329,12 @@ export class C64WasmV2Machine
     // --- The CIAs' generation survives a power-on (`cia6526Reset`); the VIC-II sets the rest (`c64Init`)
     runtime.exports.c64SetCiaModel(this.profile.newCia ? 1 : 0);
     runtime.exports.c64Init(this.profile.chip);
+    // --- The model's ports (8c): the C64GS has no serial port, so no drive 8; it and the SX-64 have no cassette port
+    runtime.exports.c64SetDrive8(this.profile.iec ? 1 : 0);
     this.disks ??= new CbmDisks(() => this.requireRuntime().exports, runtime);
-    this.insertDisk(this.getMachineProperty(MEDIA_DISK_A), false);
+    if (this.profile.iec) this.insertDisk(this.getMachineProperty(MEDIA_DISK_A), false);
     this.tape ??= new CbmTape(() => this.requireRuntime().exports as unknown as CbmTapeCore, () => this.timing.clockHz);
-    this.tape.insert(this.getMachineProperty(MEDIA_TAPE));
+    if (this.profile.datasette) this.tape.insert(this.getMachineProperty(MEDIA_TAPE));
     this.applyPortDevices();
     this.applySidFilter();
     this.applyDriveSound();
@@ -349,6 +351,7 @@ export class C64WasmV2Machine
     this.reset();
     this.publishDiskChanges(true);
     this.core?.c64Init(this.profile.chip);
+    this.core?.c64SetDrive8(this.profile.iec ? 1 : 0);
     this.disks?.settle();
     this.applyPortDevices();
     this.syncFromCore();
@@ -914,9 +917,13 @@ export class C64WasmV2Machine
   override setMachineProperty(key: string, value?: any): void {
     super.setMachineProperty(key, value);
     if (key === AUDIO_SAMPLE_RATE) this.syncAudioSampleRate();
-    else if (key === MEDIA_DISK_A) this.insertDisk(value, true);
+    else if (key === MEDIA_DISK_A) {
+      if (this.profile.iec) this.insertDisk(value, true);
+    }
     else if (key === DISK_A_WP) this.disks?.setWriteProtected(!!value);
-    else if (key === MEDIA_TAPE) this.tape?.insert(value);
+    else if (key === MEDIA_TAPE) {
+      if (this.profile.datasette) this.tape?.insert(value);
+    }
     else if (key === REWIND_REQUESTED && value !== false) this.tape?.rewind();
     else if (key === MEDIA_C64_CARTRIDGE) this.applyCartridge(value);
   }
@@ -1174,7 +1181,8 @@ export class C64WasmV2Machine
 
   setKeyStatus(key: number, isDown: boolean): void {
     const core = this.core;
-    if (!core) return;
+    // --- The C64GS has no keyboard (8c): neither the matrix nor RESTORE
+    if (!core || !this.profile.keyboard) return;
     if (key === C64_RESTORE_CODE) core.c64SetRestore(isDown ? 1 : 0);
     else core.c64SetKey(key >> 3, key & 7, isDown ? 1 : 0);
   }
@@ -1582,6 +1590,9 @@ export class C64WasmV2Machine
     if (model !== this.machineId) {
       throw new Error(`Code for machine model '${model}' cannot run on this virtual machine.`);
     }
+    // --- The C64GS's KERNAL waits for a cartridge and never reaches READY (8c)
+    const refusal = c64ModelRefusal(this.profile.modelId, "basic");
+    if (refusal) throw new Error(refusal);
     return [
       { type: "ReachExecPoint", rom: 0, execPoint: KERNAL_KEY_WAIT.from, message: "The C64 is at READY" },
       { type: "Inject" },
@@ -1601,6 +1612,8 @@ export class C64WasmV2Machine
    * writes nothing: the IDE has put the build's disk into drive 8, and LOAD brings the code in.
    */
   injectCodeToRun(codeToInject: CodeToInject): number {
+    const driveRefusal = runsFromDisk(codeToInject) ? c64ModelRefusal(this.profile.modelId, "iec") : undefined;
+    if (driveRefusal) throw new Error(driveRefusal);
     const placement = this.placeCode(codeToInject);
     if (runsFromDisk(codeToInject)) return placement.entry;
     for (const segment of placement.segments) {

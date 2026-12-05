@@ -1,4 +1,5 @@
 import fs from "fs";
+import { c64ProfileOf } from "@emu/machines/commodore/c64/c64Profiles";
 import path from "path";
 
 import { app, shell } from "electron";
@@ -102,10 +103,12 @@ function currentMedia (): FmMachineMedia {
   // --- Only the media this machine has: the settings keep another machine's disks and cartridges
   // --- (a Next lists no Microdrive left in by a 48K with an Interface 1)
   const mediaIds = machineRegistry.find((m) => m.machineId === emu?.machineId)?.mediaIds ?? [];
-  // --- The C64's drive 8 (a 1541) is its disk A
+  // --- The C64's drive 8 (a 1541) is its disk A; the C64GS has no serial port for it (8c)
   const disks =
     emu?.machineId === MI_C64
-      ? 1
+      ? c64ProfileOf(emu?.modelId).iec
+        ? 1
+        : 0
       : Number(getModelConfig(emu?.machineId, emu?.modelId)?.[MC_DISK_SUPPORT] ?? emu?.config?.[MC_DISK_SUPPORT] ?? 0);
   if (mediaIds.includes(MEDIA_DISK_A) && disks >= 1) out.diskA = fileOf(media[MEDIA_DISK_A]);
   if (mediaIds.includes(MEDIA_DISK_B) && disks >= 2) out.diskB = fileOf(media[MEDIA_DISK_B]);
@@ -113,7 +116,9 @@ function currentMedia (): FmMachineMedia {
     out.microdrive1 = fileOf(media[MEDIA_MICRODRIVE_1]);
     out.microdrive2 = fileOf(media[MEDIA_MICRODRIVE_2]);
   }
-  if (mediaIds.includes(MEDIA_TAPE)) out.tape = fileOf(media[MEDIA_TAPE]);
+  if (mediaIds.includes(MEDIA_TAPE) && (emu?.machineId !== MI_C64 || c64ProfileOf(emu?.modelId).datasette)) {
+    out.tape = fileOf(media[MEDIA_TAPE]);
+  }
   return out;
 }
 

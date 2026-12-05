@@ -1,3 +1,4 @@
+import { machineHasKeyboard } from "@emu/machines/commodore/c64/c64Profiles";
 import { useDispatch, useGlobalSetting, useSelector } from "@renderer/core/RendererProvider";
 import { muteSoundAction } from "@state/actions";
 import { IconButton } from "./IconButton";
@@ -44,6 +45,9 @@ export const ViewControls = ({ recordingManagerRef }: Props) => {
   const mainApi = useMainApi();
   const machineId = useSelector((s) => s.emulatorState.machineId);
   const machineInfo = machineRegistry.find((mi) => mi.machineId === machineId);
+  const modelId = useSelector((s) => s.emulatorState.modelId);
+  // --- No keyboard button on a model without a keyboard (the C64GS, 8c)
+  const hasKeyboard = machineHasKeyboard(machineId, modelId);
   const state = useSelector((s) => s.emulatorState?.machineState);
   const showKeyboard = useGlobalSetting(SETTING_EMU_SHOW_KEYBOARD);
   const showInstantScreen = useGlobalSetting(SETTING_EMU_SHOW_INSTANT_SCREEN);
@@ -130,14 +134,18 @@ export const ViewControls = ({ recordingManagerRef }: Props) => {
           }
         ]
       : []),
-    {
-      id: "keyboard",
-      text: t("toolbar.view.keyboard"),
-      iconName: "keyboard",
-      iconFill: "--color-toolbarbutton",
-      toggled: !!showKeyboard,
-      clicked: toggle(SETTING_EMU_SHOW_KEYBOARD, !!showKeyboard)
-    }
+    ...(hasKeyboard
+      ? [
+          {
+            id: "keyboard",
+            text: t("toolbar.view.keyboard"),
+            iconName: "keyboard",
+            iconFill: "--color-toolbarbutton",
+            toggled: !!showKeyboard,
+            clicked: toggle(SETTING_EMU_SHOW_KEYBOARD, !!showKeyboard)
+          }
+        ]
+      : [])
   ];
 
   const mouseTitle = mouseCaptureEnabled
@@ -256,17 +264,19 @@ export const ViewControls = ({ recordingManagerRef }: Props) => {
             clicked={toggle(SETTING_EMU_SHOW_BEAM_POSITION, !!showBeamPosition)}
           />
         )}
-        <ToolbarSeparator />
-        <IconButton
-          iconName="keyboard"
-          iconSize={SECONDARY_ICON_SIZE}
-          buttonWidth={TOOLBAR_BUTTON_SIZE}
-          buttonHeight={TOOLBAR_BUTTON_SIZE}
-          fill="--color-toolbarbutton"
-          selected={showKeyboard}
-          title={t("toolbar.keyboard")}
-          clicked={toggle(SETTING_EMU_SHOW_KEYBOARD, !!showKeyboard)}
-        />
+        {hasKeyboard && <ToolbarSeparator />}
+        {hasKeyboard && (
+          <IconButton
+            iconName="keyboard"
+            iconSize={SECONDARY_ICON_SIZE}
+            buttonWidth={TOOLBAR_BUTTON_SIZE}
+            buttonHeight={TOOLBAR_BUTTON_SIZE}
+            fill="--color-toolbarbutton"
+            selected={showKeyboard}
+            title={t("toolbar.keyboard")}
+            clicked={toggle(SETTING_EMU_SHOW_KEYBOARD, !!showKeyboard)}
+          />
+        )}
       </ToolbarGroup>
       {mouseSupport && (
         <ToolbarGroup

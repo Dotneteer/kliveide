@@ -12,6 +12,7 @@ import {
 import { useMainApi } from "@renderer/core/MainApi";
 import { incProjectFileVersionAction } from "@common/state/actions";
 import { isHeightMap, keyboardHeightFor } from "./keyboardHeight";
+import { machineHasKeyboard } from "@emu/machines/commodore/c64/c64Profiles";
 
 export const EmulatorArea = () => {
   const dispatch = useDispatch();
@@ -24,6 +25,9 @@ export const EmulatorArea = () => {
   let api = useRef<KeyboardApi>();
 
   const machineType = useSelector((s) => s.emulatorState?.machineId);
+  const modelId = useSelector((s) => s.emulatorState?.modelId);
+  // --- A model without a keyboard (the C64GS, 8c) shows none
+  const hasKeyboard = machineHasKeyboard(machineType, modelId);
   const keyboardPanelHeight = keyboardHeightFor(keyboardHeights, machineType, lastKeyboardHeight);
 
   return (
@@ -31,7 +35,7 @@ export const EmulatorArea = () => {
       <SplitPanel
         primaryLocation="bottom"
         initialPrimarySize={keyboardPanelHeight}
-        primaryVisible={keyboardVisible}
+        primaryVisible={!!keyboardVisible && hasKeyboard}
         secondaryVisible={true}
         minSize={120}
         onPrimarySizeUpdateCompleted={(size: string) => {

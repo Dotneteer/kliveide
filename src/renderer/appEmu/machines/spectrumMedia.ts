@@ -4,6 +4,7 @@ import { t } from "@common/i18n/i18n";
 import type { CbmDriveStatus } from "@common/commodore/driveStatus";
 import { tapeTimeText, type CbmTapeStatus } from "@common/commodore/tapeStatus";
 import { c64TrackText } from "@emu/machines/commodore/c64/C64DebugState";
+import { c64ProfileOf } from "@emu/machines/commodore/c64/c64Profiles";
 
 /**
  * One card of the ZX Spectrum media strip under the emulator screen.
@@ -127,13 +128,16 @@ export function describeSpectrumMedia(
  * the tape's time and length and its motor lamp (a blank being recorded shows as such), then drive 8, a 1541, with its
  * motor, its activity LED and the track under the head, then the expansion port's cartridge (step 7n). The disk is
  * the media store's disk A (`c64-disk-menus.ts`), the tape the media store's tape (`c64-tape-menus.ts`), the
- * cartridge the media store's C64 cartridge (`c64-cart-menus.ts`).
+ * cartridge the media store's C64 cartridge (`c64-cart-menus.ts`). A model shows only the ports it has (8c): the
+ * SX-64 has no Datasette, the C64GS neither a Datasette nor drive 8.
  */
 export function describeC64Media(
   media: MediaState | undefined,
   drive: CbmDriveStatus,
-  tape: CbmTapeStatus
+  tape: CbmTapeStatus,
+  modelId?: string
 ): SpectrumMediaCard[] {
+  const profile = c64ProfileOf(modelId);
   const tapeFile = media?.[MEDIA_TAPE];
   const tapePath = typeof tapeFile === "string" && tapeFile ? tapeFile : undefined;
   const tapeCard: SpectrumMediaCard = {
@@ -157,9 +161,7 @@ export function describeC64Media(
       : undefined;
   const cartFile = media?.[MEDIA_C64_CARTRIDGE];
   const cartPath = typeof cartFile === "string" && cartFile ? cartFile : undefined;
-  return [
-    tapeCard,
-    {
+  const driveCard: SpectrumMediaCard = {
       mediaId: MEDIA_DISK_A,
       title: t("emu.media.cbmDrive.title", { device: 8 }),
       driveLetter: "8",
@@ -170,7 +172,10 @@ export function describeC64Media(
       motorOn: drive.attached && drive.motor,
       led: drive.attached && drive.led,
       track: drive.attached ? c64TrackText(drive.halfTrack) : undefined
-    },
+  };
+  return [
+    ...(profile.datasette ? [tapeCard] : []),
+    ...(profile.iec ? [driveCard] : []),
     {
       mediaId: MEDIA_C64_CARTRIDGE,
       title: t("emu.media.cartridge.title"),

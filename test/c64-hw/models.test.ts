@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { DebugStepMode } from "@emu/abstractions/DebugStepMode";
 import { FrameTerminationMode } from "@emu/abstractions/FrameTerminationMode";
 
-import { C64_PROFILES } from "@emu/machines/commodore/c64/c64Profiles";
+import { C64_PROFILES, c64ModelRefusal } from "@emu/machines/commodore/c64/c64Profiles";
+import { decodeCbmDriveStatus } from "@common/commodore/driveStatus";
+import { C64KeyCode } from "@emu/machines/commodore/c64/C64KeyCode";
 import { C64_TIMINGS } from "@emu/machines/commodore/c64/c64MachineInfo";
 import { readC64CiaDebugState, readC64SidDebugState } from "@emu/machines/commodore/c64/C64DebugState";
 
@@ -78,5 +80,68 @@ describe("C64 models", () => {
     const machine = await createC64Machine({});
     expect((machine as any).runtime.exports.c64GetVicChip()).toBe(C64_PROFILES[0].chip);
     expect(machine.screenHeightInPixels).toBe(272);
+  });
+});
+
+/*
+ * The models' ports (C64.md §11, step 8c): the SX-64 has no cassette port, the C64GS no keyboard, no cassette and no
+ * serial port (drive 8 is off its bus), and no BASIC to start a program from.
+ */
+describe("C64 models' ports", () => {
+  /** The keys the host put into the core's matrix (`c64SetKey`, RESTORE included) while a key went down and up */
+  const keysSent = (machine: Awaited<ReturnType<typeof createC64Machine>>): number => {
+    const runtime = (machine as any).runtime;
+    const exports = runtime.exports;
+    let sent = 0;
+    // --- The core's exports are frozen: a stand-in inherits them and counts the key calls
+    runtime.exports = Object.create(exports, {
+      c64SetKey: { value: (...args: number[]) => (sent++, exports.c64SetKey(...args)) },
+      c64SetRestore: { value: (down: number) => (sent++, exports.c64SetRestore(down)) }
+    });
+    try {
+      machine.setKeyStatus(C64KeyCode.A, true);
+      machine.setKeyStatus(C64KeyCode.A, false);
+    } finally {
+      runtime.exports = exports;
+    }
+    return sent;
+  };
+
+  it("puts keys into the matrix on a C64 but not on a C64GS", async () => {
+    expect(keysSent(await createC64Machine({}, "c64-pal"))).toBe(2);
+    expect(keysSent(await createC64Machine({}, "c64gs"))).toBe(0);
+  });
+
+  it.each([
+    ["c64-pal", true],
+    ["sx64", true],
+    ["c64gs", false]
+  ])("%s: drive 8 on the serial bus is %s", async (modelId, attached) => {
+    const machine = await createC64Machine({}, modelId as string);
+    expect(decodeCbmDriveStatus(machine.driveStatus).attached).toBe(attached);
+    machine.hardReset();
+    expect(decodeCbmDriveStatus(machine.driveStatus).attached).toBe(attached);
+  });
+
+  it("refuses Run on the C64GS, which has no BASIC", async () => {
+    const machine = await createC64Machine({}, "c64gs");
+    await expect(machine.getCodeInjectionFlow("c64")).rejects.toThrow(/no BASIC/);
+    const c64 = await createC64Machine({}, "c64-pal");
+    await expect(c64.getCodeInjectionFlow("c64")).resolves.toBeDefined();
+  });
+
+  it.each([
+    ["c64-pal", undefined, undefined, undefined],
+    ["sx64", undefined, "cassette", undefined],
+    ["c64gs", "BASIC", "cassette", "serial"]
+  ])("%s refuses what it lacks", (modelId, basic, datasette, iec) => {
+    const check = (part: "basic" | "datasette" | "iec", word?: string) => {
+      const refusal = c64ModelRefusal(modelId as string, part);
+      if (word) expect(refusal).toContain(word);
+      else expect(refusal).toBeUndefined();
+    };
+    check("basic", basic as string | undefined);
+    check("datasette", datasette as string | undefined);
+    check("iec", iec as string | undefined);
   });
 });
