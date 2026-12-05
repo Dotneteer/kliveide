@@ -1,0 +1,113 @@
+---
+description: "The 6502 instructions the Klive 6502 assembler accepts, with their addressing modes, the undocumented instructions and their aliases, and the assembler's 6502 messages."
+---
+
+# 6502 Instructions
+
+The Klive 6502 assembler knows the NMOS 6502's instruction set, which the C64's 6510 runs unchanged.
+Every opcode has one form in the assembler: where several opcodes do the same thing, it emits the
+canonical one, and the IDE's 6502 disassembler reads every opcode back to the same source.
+
+## Addressing modes
+
+| Mode | Syntax | Bytes |
+| --- | --- | --- |
+| Implied | `clc` | 1 |
+| Accumulator | `asl` or `asl a` | 1 |
+| Immediate | `lda #$12` | 2 |
+| Zero page | `lda $12` | 2 |
+| Zero page,X | `lda $12,x` | 2 |
+| Zero page,Y | `ldx $12,y` | 2 |
+| Absolute | `lda $1234` | 3 |
+| Absolute,X | `lda $1234,x` | 3 |
+| Absolute,Y | `lda $1234,y` | 3 |
+| Indexed indirect | `lda ($12,x)` | 2 |
+| Indirect indexed | `lda ($12),y` | 2 |
+| Indirect | `jmp ($1234)` | 3 |
+| Relative | `bne label` | 2 |
+
+[Language and syntax](/en/reference/m6502-assembler/language/) explains how the assembler picks between
+the zero-page and absolute forms.
+
+## The documented instructions
+
+In the table, *imp* is implied, *acc* accumulator, *imm* immediate, *zp* zero page, *abs* absolute,
+*(zp,x)* indexed indirect, *(zp),y* indirect indexed, *(abs)* indirect and *rel* relative.
+
+| Mnemonic | Addressing modes |
+| --- | --- |
+| `adc`, `and`, `cmp`, `eor`, `lda`, `ora`, `sbc` | imm, zp, zp,x, abs, abs,x, abs,y, (zp,x), (zp),y |
+| `sta` | zp, zp,x, abs, abs,x, abs,y, (zp,x), (zp),y |
+| `asl`, `lsr`, `rol`, `ror` | acc, zp, zp,x, abs, abs,x |
+| `dec`, `inc` | zp, zp,x, abs, abs,x |
+| `ldx` | imm, zp, zp,y, abs, abs,y |
+| `ldy` | imm, zp, zp,x, abs, abs,x |
+| `stx` | zp, zp,y, abs |
+| `sty` | zp, zp,x, abs |
+| `cpx`, `cpy` | imm, zp, abs |
+| `bit` | zp, abs |
+| `jmp` | abs, (abs) |
+| `jsr` | abs |
+| `bcc`, `bcs`, `beq`, `bmi`, `bne`, `bpl`, `bvc`, `bvs` | rel |
+| `brk`, `clc`, `cld`, `cli`, `clv`, `dex`, `dey`, `inx`, `iny`, `nop`, `pha`, `php`, `pla`, `plp`, `rti`, `rts`, `sec`, `sed`, `sei`, `tax`, `tay`, `tsx`, `txa`, `txs`, `tya` | imp |
+
+A few details:
+
+- `brk` is one byte ($00). Add the byte the 6502 skips after it with `.defb` if your code needs one.
+- A branch reaches -128 to +127 bytes from the instruction after it; a target outside that range is an
+  error (Z0403), also when the target is defined later. Branches wrap around the 64K address space.
+- `jmp ($xxFF)` assembles, with a warning (M1007): the NMOS 6502 reads the high byte of the target
+  from $xx00 of the same page, not from the next page.
+- `nop` is $EA and `sbc #n` is $E9. Neither needs the undocumented instructions.
+
+## Undocumented instructions
+
+The NMOS 6502 has opcodes that are not in its data sheet but do something useful, and many C64
+programs use them. The assembler accepts them only when **Settings › Integrations › Assemblers ›
+Undocumented 6502 instructions** is on (the `asm6502.undocumentedInstructions` setting, off by
+default). A project can set it for itself, and the project's value wins over the user's. With the
+setting off, an undocumented instruction is an error (M1005).
+
+| Mnemonic | Addressing modes | Aliases |
+| --- | --- | --- |
+| `slo` | zp, zp,x, abs, abs,x, abs,y, (zp,x), (zp),y | `aso` |
+| `rla` | zp, zp,x, abs, abs,x, abs,y, (zp,x), (zp),y | |
+| `sre` | zp, zp,x, abs, abs,x, abs,y, (zp,x), (zp),y | `lse` |
+| `rra` | zp, zp,x, abs, abs,x, abs,y, (zp,x), (zp),y | |
+| `dcp` | zp, zp,x, abs, abs,x, abs,y, (zp,x), (zp),y | `dcm` |
+| `isc` | zp, zp,x, abs, abs,x, abs,y, (zp,x), (zp),y | `isb`, `ins` |
+| `sax` | zp, zp,y, abs, (zp,x) | |
+| `lax` | imm, zp, zp,y, abs, abs,y, (zp,x), (zp),y | |
+| `anc` | imm | |
+| `alr` | imm | `asr` |
+| `arr` | imm | |
+| `ane` | imm | `xaa` |
+| `lxa` | imm | |
+| `sbx` | imm | `axs` |
+| `las` | abs,y | `lar`, `lae` |
+| `sha` | abs,y, (zp),y | `ahx`, `axa` |
+| `shx` | abs,y | `sxa` |
+| `shy` | abs,x | `sya` |
+| `tas` | abs,y | `shs` |
+| `jam` | imp | `kil`, `hlt` |
+| `nop` | imm, zp, zp,x, abs, abs,x | |
+
+The canonical opcodes: `anc #` is $0B, `jam` is $02, `nop #` is $80, `nop zp` $04, `nop zp,x` $14,
+`nop abs` $0C and `nop abs,x` $1C. `lax #n` is $AB, the same opcode as `lxa #n`, as ca65 assembles it.
+The mnemonics are the ones the IDE's 6502 disassembler shows; the aliases are the names other
+assemblers use. A message about an alias names it as you wrote it.
+
+## Messages
+
+Besides the errors it shares with the Z80 assembler (codes starting with `Z`), the 6502 assembler
+reports these:
+
+| Code | Message |
+| --- | --- |
+| M1001 | Register X expected (in `(expr,x)`) |
+| M1002 | Register Y expected (in `(expr),y`) |
+| M1003 | Register X or Y expected after the comma |
+| M1004 | The instruction has no addressing mode for this operand (`sta #1`, `lda ($1234)`, `stx $1234,x`, `bne a:Label`) |
+| M1005 | An undocumented 6502 instruction while the setting is off |
+| M1006 | A zero-page address must be between $00 and $FF |
+| M1007 | (warning) `jmp ($xxFF)` reads the high byte of its target from $xx00 |

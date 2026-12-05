@@ -380,6 +380,22 @@ merely uncoloured, which no route diff can see.
 - The drives are two WD1772s on the shared `wd1793.c` (`WD1793_VARIANT 1772`, the file included twice): a
   change there rebuilds the Beta 128's, TVC's and Enterprise's cores, which must stay byte-identical.
 
+## Commodore 64
+
+- One C/WASM core runs the C64 and drive 8 (machine `c64`, nine models): `src/emu/machines/commodore/c64/wasm/` -
+  read its `README.md` (the VIC-II's cycle stepper and fast paths, the CIAs, the SID and its analog stages, the
+  glue, cartridges, the Datasette, the 1541) before changing it. Start with `dev/ai/commodore.md`: where things
+  are, the rules and the models; the plans are `dev/plans/commodore/` (`COMMODORE_PLAN.md`, `C64.md` with Phase 8
+  in §11, `IDE_INTEGRATION.md`).
+- Provenance (plan D1): Klive's own code. VICE, reSID and the other GPL emulators are read for facts only;
+  x64sc and sidplayfp are run as oracles, recording observed results. The ROMs are committed under the author's
+  decision (`src/public/roms/commodore/cbm-roms-readme.txt`, `cbmRomSets.json`).
+- A model is a profile (`c64Profiles.ts`): chip, timing, CIAs, SID, KERNAL and the parts it has. Nothing reads
+  "which C64" from a literal.
+- Test with the harness in `test/harness/c64/` (`createC64Machine(config, modelId)`, `bootMachineToBasic`);
+  hardware tests go in `test/c64-hw/`. The VICE testprogs (`npm run cbm-tests:fetch -- vice`, never committed)
+  are pinned by pass lists that only grow and known-failure lists (`wasm/*-testprogs-{pass,known}.txt`).
+
 ## ROM Annotations (reverse engineering the ROMs)
 
 - The shipped ROM sidecars (`src/public/roms/*.rom.dis`) are written from scratch: **read

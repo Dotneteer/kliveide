@@ -1,0 +1,153 @@
+---
+description: "How Klive 6502 assembly differs from the Klive Z80 assembler's language: literals, strings, reserved words, operand syntax, the zero-page optimisation with z: and a:, and the < and > byte selectors."
+---
+
+# Language and Syntax
+
+A Klive 6502 source follows the
+[Klive Z80 assembly language structure](/en/reference/z80-assembler/language-structure/): one
+instruction, directive, pragma or statement per line, an optional label in front, `;` and `//`
+comments to the end of the line, `/* */` comments within a line, temporary labels that start with a
+backtick, and scoped names. Reserved words (mnemonics, pragmas, the `a`, `x` and `y` registers) are
+written in lower case or in upper case, not mixed: `lda`, `LDA`, `asl a` and `ROR A` are accepted,
+`Lda` is not. Labels and symbols are matched case-insensitively.
+
+This page lists what is different on the 6502.
+
+## Literals
+
+| Kind | Forms | Notes |
+| --- | --- | --- |
+| Hexadecimal | `$1F`, `0x1F`, `1Fh` | **Not** `#1F`: `#` is the immediate prefix (`lda #$1F`). A number with the `h` suffix starts with a digit (`0FFh`). |
+| Binary | `%0101`, `0b0101`, `0101b` | `_` and `'` may separate the digits, as on the Z80. |
+| Decimal, octal, real | `12`, `17q`, `1.5` | As on the Z80. |
+| Character | `'A'` | Its code ($41). |
+| Current address | `*`, `$` | `jmp *` loops on itself; `*` is still multiplication between two operands. |
+
+The other literals (Booleans, octal numbers, reals) are the
+[Z80 assembler's](/en/reference/z80-assembler/language-structure/).
+
+## Strings and characters
+
+Strings and characters take the C escapes, not the ZX Spectrum's:
+
+| Escape | Code | Character |
+| --- | --- | --- |
+| `\n` | $0A | line feed |
+| `\r` | $0D | carriage return (RETURN on the Commodore machines) |
+| `\t` | $09 | tab |
+| `\0` | $00 | zero |
+| `\\` | $5C | backslash |
+| `\'` | $27 | single quote |
+| `\"` | $22 | double quote |
+| `\xHH` | $HH | the byte given by two hexadecimal digits |
+
+Any other escaped character stands for itself. The assembler writes a string's characters as their
+ASCII codes, with no PETSCII conversion: upper-case letters, digits and most punctuation have the same
+codes in PETSCII and print as expected on the C64's start-up character set, while lower-case ASCII
+letters print as graphics characters there. Write the text in capitals, or give the PETSCII codes with
+`.defb`.
+
+## Reserved words
+
+The mnemonics (documented, undocumented and their aliases) and `a`, `x` and `y` are reserved, so they
+cannot be labels. The Z80's mnemonics and registers are not reserved on the 6502: `hl` and `ld` are
+ordinary symbol names in a `.k6502.asm` file.
+
+## Operands
+
+| Source | Addressing mode |
+| --- | --- |
+| `clc` | implied |
+| `asl` or `asl a` | accumulator |
+| `lda #expr` | immediate |
+| `lda expr` | zero page or absolute |
+| `lda expr,x`, `ldx expr,y` | zero page or absolute, indexed |
+| `lda (expr,x)` | indexed indirect (zero page) |
+| `lda (expr),y` | indirect indexed (zero page) |
+| `jmp (expr)` | indirect |
+| `bne label` | relative |
+
+An operand that starts with `(` is indirect only when the parentheses enclose the whole address:
+`(expr,x)`, `(expr),y` or `(expr)` alone. Otherwise the parentheses group an expression:
+`lda (1+2)*3` is `lda 9`, and `lda ($10),x` is the zero page,X form at $10. Square brackets always
+group, so `lda [$10+2]` is `lda $12`. Indirect operands may hold grouped expressions, as in
+`lda ((Base+2)*3),y`.
+
+## Zero page or absolute
+
+Many instructions have a short zero-page form (two bytes) and a long absolute form (three bytes). The
+assembler chooses this way:
+
+1. `z:` in front of the address forces zero page, `a:` forces absolute: `lda a:$12` is three bytes,
+   `sta z:Ptr` two. They are the forms ca65 uses.
+2. An instruction that has only one of the two forms for the operand uses it. `lda (Ptr),y`,
+   `lda (Ptr,x)` and `stx Ptr,y` are always zero page; `lda $12,y` is always absolute, because `lda` has
+   no zero page,Y form.
+3. Otherwise an address that is known to be $00-$FF **when the assembler reaches the line** is zero
+   page, anything else is absolute.
+
+The third rule means that a symbol defined later in the source is assembled as absolute, even if its
+value turns out to be in the zero page:
+
+```text
+Ptr .equ $fb
+    lda Ptr         ; $A5 $FB: zero page, Ptr is already known
+    lda Later       ; $AD $FC $00: absolute, Later is not known yet
+    lda z:Later     ; $A5 $FC: zero page, forced
+Later .equ $fc
+```
+
+Define zero-page symbols before the code that uses them, or write `z:`. A zero-page address outside
+$00-$FF is an error (M1006), whether it is known on the line or resolved later. `z:` and `a:` cannot be
+used on a branch, and `z:` on an instruction without a zero-page form for the operand is an error
+(M1004), as in `lda z:$12,y`.
+
+## Low and high byte selectors
+
+`<` in front of an expression takes its low byte, `>` its high byte:
+
+```text
+Screen .equ $0400
+    lda #<Screen    ; $A9 $00
+    sta $fb
+    lda #>Screen    ; $A9 $04
+    sta $fc
+    rts
+Vector:
+    .defb <Handler, >Handler
+Handler:
+    rts
+```
+
+The selector applies to the whole expression that follows it, so `#<Addr+1` is the low byte of
+`Addr+1`, and `#>Addr+1` its high byte. The selectors work on labels defined later, in data pragmas, and
+as addresses (`lda >Table` reads the zero-page address that is the high byte of `Table`). Between two
+operands, `<` and `>` are still the comparison operators, and `<<`, `>>`, `<?` and `>?` keep their
+meaning ([Expressions](/en/reference/z80-assembler/expressions/)). The `low()` and `high()` functions
+give the same bytes.
+
+## Expressions and functions
+
+Expressions, operators and functions are the
+[Z80 assembler's](/en/reference/z80-assembler/expressions/). The `lreg()` and `hreg()` parse-time
+functions take Z80 register pairs and do not exist on the 6502. `textof()` takes 6502 mnemonics and
+registers: `.defm textof(lda)` writes `LDA`.
+
+## Macro arguments
+
+Macros work as on the Z80 ([Macros](/en/reference/z80-assembler/macros/)). An argument may be an
+immediate operand, which keeps its `#`:
+
+```text
+Load: .macro(value)
+    lda {{value}}
+    .endm
+
+    Load(#5)        ; lda #5
+    Load($1234)     ; lda $1234
+    Load($12)       ; lda $12 (zero page)
+```
+
+`<` and `>` inside a macro body apply to the argument's value: `lda #<{{addr}}` takes the low byte of
+the address passed.

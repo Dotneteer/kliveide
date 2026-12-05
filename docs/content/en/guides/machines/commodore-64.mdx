@@ -1,0 +1,146 @@
+---
+description: "Run the Commodore 64 in Klive: the nine models from the breadbin to the C64C, the SX-64, the C64 Games System and the Drean, the keyboard, joysticks, paddles and the 1351 mouse, drive 8, tapes and cartridges, machine code from the Klive 6502 assembler or ca65, and the VIC-II, CIA, SID and 1541 panels."
+---
+
+import { Callout } from 'nextra/components'
+
+# The Commodore 64
+
+The Commodore 64 was Commodore's home computer of 1982: a MOS 6510 at about 1 MHz, the VIC-II video chip
+with 16 colours and eight hardware sprites, the SID sound chip, 64K of RAM and Commodore BASIC V2 in ROM.
+Klive runs it with drive 8, a 1541 disk drive, on its serial bus. This page covers the models, starting
+up, the keyboard and the control ports, disks, tapes and cartridges, running your own machine code, and
+debugging.
+
+*Applies to: Commodore 64, Commodore 64C, SX-64, C64 Games System, Drean Commodore 64*
+
+## Models
+
+Choose a model with **Machine › Machine Type** or **Select machine…** (see
+[Choosing a machine](/en/guides/emulator/choosing-a-machine/)):
+
+| Model | Video | VIC-II | SID | KERNAL |
+|---|---|---|---|---|
+| Commodore 64 (PAL), the default | PAL, 50 Hz | 6569 | 6581 | 901227-03 |
+| Commodore 64 (NTSC) | NTSC, 60 Hz | 6567R8 | 6581 | 901227-03 |
+| Commodore 64, 1982 (PAL) | PAL | 6569R1 | 6581 | 901227-02 |
+| Commodore 64, 1982 (NTSC) | NTSC | 6567R56A | 6581 | 901227-01 |
+| Commodore 64C (PAL) | PAL | 8565 | 8580 | 901227-03 |
+| Commodore 64C (NTSC) | NTSC | 8562 | 8580 | 901227-03 |
+| SX-64 | PAL | 6569 | 6581 | 251104-04 |
+| C64 Games System | PAL | 8565 | 8580 | 390852-01 |
+| Drean Commodore 64 (PAL-N) | PAL-N, 50 Hz | 6572 | 6581 | 901227-03 |
+
+The models differ as the real machines do. The 1982 chips have their own timing and colours, the C64C has
+the new CIAs, and an NTSC screen shows fewer lines at 60 frames a second. The SX-64 is the portable C64: its
+drive 8 is built in, it has no cassette port, and it starts with white and cyan colours. The C64 Games
+System is a console without a keyboard, a cassette port or a serial port. Without a cartridge it shows
+its own title screen and waits for one. [Machine types](/en/reference/machine-types/#commodore-64) lists
+the model IDs.
+
+## Starting up
+
+At power-on the KERNAL tests the memory, then BASIC shows its start-up screen with the bytes free and
+`READY.`. That takes about three seconds.
+
+## The keyboard and the control ports
+
+Your keyboard maps to the C64's keys by position. The keys a PC keyboard lacks are here:
+
+| C64 key | Your key |
+|---|---|
+| RUN/STOP | Escape |
+| RESTORE | Page Up |
+| CTRL | Tab |
+| C= (the Commodore key) | Left Control |
+| CLR/HOME | Home |
+| INST/DEL | Backspace or Delete |
+| £ | Insert |
+| ← | The key left of 1 |
+| ↑ | Backslash |
+| F1, F3, F5, F7 | F1, F3, F5, F7 |
+| F2, F4, F6, F8 | F2, F4, F6, F8 (SHIFT with F1, F3, F5, F7) |
+| CRSR | The arrow keys (left and up are SHIFT with right and down) |
+
+The on-screen keyboard (**Show/Hide keyboard** in the emulator's toolbar) is the breadbin C64's. Click a
+key to press it. Clicking the graphic symbol on the front of a key presses SHIFT or C= with it, and the
+key legends come from the machine's own character set. The C64 Games System has no keyboard, so it has no
+on-screen keyboard either.
+
+<Shot
+  src="guides/machines/commodore-64/c64-keyboard.webp"
+  alt="The emulator window of a Commodore 64 with BASIC's start-up screen and a line typed, and the on-screen keyboard under it with the function keys on the right"
+  caption="BASIC V2 on the Commodore 64 (PAL), with the on-screen keyboard"
+  width={760}
+/>
+
+**Machine › Input › Control Ports** chooses what is plugged into each control port: a joystick (the
+default), paddles, the 1351 mouse, or nothing. The emulator's joystick settings drive the joysticks. The
+left joystick plays on port 2, where most games read it. **Swap Control Ports** moves it to port 1.
+
+## Disks
+
+Drive 8 reads `.d64` and `.g64` images. Insert a disk with **Machine › Disks**, the media strip under the
+screen, or by opening the file while the C64 runs. Opening a disk also loads and runs its first program
+with `LOAD"*",8,1` and `RUN`. **Insert Blank Disk into Drive 8...** creates a formatted disk image.
+Klive writes what the machine saves back into the image file. The media strip shows the drive's motor,
+its activity light and the track under the head. **Drive Sounds** (off by default) plays the motor and
+the head.
+
+The Disk Explorer opens `.d64` images and lists their files.
+
+## Tapes
+
+The Datasette plays `.tap` files. Insert one with **Machine › Tape**, then type `LOAD` and press PLAY, or
+open the file: Klive starts the machine and types `LOAD`, then `RUN`. The media strip shows the tape's
+counter and the motor. **Fast load** (on by default) runs the machine faster while the KERNAL reads the
+tape. **Record to a Blank Tape** saves what the machine writes to a new `.tap` file. The SX-64 and the C64
+Games System have no cassette port.
+
+## Cartridges
+
+**Machine › Cartridge › Insert Cartridge...** plugs a `.crt` file (or a raw `.bin` or `.rom` image) into
+the expansion port and restarts the machine with it. Klive runs normal 8K and 16K cartridges, Ultimax
+cartridges, Ocean, Magic Desk and EasyFlash (read only). On the C64 Games System a cartridge is how
+software starts.
+
+## Programs
+
+Opening a `.prg`, `.p00` or `.t64` file loads the program into memory where it belongs, then starts it with
+`RUN` (a BASIC program) or `SYS` (machine code). The C64 Games System cannot start programs this way,
+because it has no BASIC to type `RUN` in.
+
+## Running your own machine code
+
+Create a project for the Commodore 64, or put `.model C64` in a `.k6502.asm` source file, and use **Run**
+or **Debug**. Klive starts the machine, waits for `READY.`, writes your code into memory, and types `RUN`
+(for a program with a BASIC line in front) or `SYS` with your entry address. **Machine › Disks › Run from
+Disk** puts the build on a disk in drive 8 and loads it from there instead. **Export** writes the code as a
+`.prg` file, a `.d64` disk, a `.tap` tape or a `.crt` cartridge. See the
+[Klive 6502 Assembler](/en/reference/m6502-assembler/). Projects can also build with the external ca65
+assembler.
+
+## Debugging
+
+The debugger works as on the other machines: breakpoints, stepping, the memory and disassembly views, the
+execution history, step back, and code coverage. The disassembly names the KERNAL's jump-table entries,
+and the BASIC Listing view lists the BASIC program in memory. The memory view shows the RAM, the BASIC,
+KERNAL and character ROMs, and the colour RAM.
+
+Drive 8 has its own 6502. The CPU, Memory and Disassembly panels have a CPU selector: choose drive 8 in the
+CPU panel to set breakpoints in the drive and step through its DOS.
+
+The Debug activity has four C64 panels:
+
+- **VIC-II** shows the beam's position, the display logic, the screen and character memory, the colours
+  and the sprites.
+- **CIA** shows either CIA: its ports, timers, the time-of-day clock and the interrupts.
+- **SID** shows the three voices, the filter and the volume.
+- **1541 Drive** shows the disk, the head and the motor, and the drive's two VIAs.
+
+## Sound and picture settings
+
+**Machine › Sound › SID Filter** chooses the 6581's accurate, non-linear filter (the default) or a faster
+linear one, and the filter's bias, since real 6581 chips differ. **Settings › Machine › PAL colour
+blending** (off by default) mixes each line's colours with the line above, as a PAL TV does. Changing it
+restarts the machine.

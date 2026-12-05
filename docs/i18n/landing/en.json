@@ -267,6 +267,26 @@
   "@feature.basicDebug.point3": {
     "context": "Bullet point."
   },
+  "feature.commodore64.title": "The Commodore 64, too",
+  "@feature.commodore64.title": {
+    "context": "Feature heading: Klive now emulates the Commodore 64, a 6502 machine, beside its Z80 machines."
+  },
+  "feature.commodore64.text": "Nine C64 models, from the 1982 breadbin to the C64C, the SX-64 and the C64 Games System, with drive 8, tapes and cartridges. Write 6502 code in Klive's own assembler or ca65 and debug it with the same tools as Z80 code.",
+  "@feature.commodore64.text": {
+    "context": "The feature's paragraph. C64, C64C, SX-64, C64 Games System, ca65 are product names: keep them."
+  },
+  "feature.commodore64.point1": "VIC-II, SID, CIA and 1541 panels",
+  "@feature.commodore64.point1": {
+    "context": "Bullet point: the debugger has panels for the C64's chips and its disk drive. Chip names are kept."
+  },
+  "feature.commodore64.point2": "Step back and breakpoints in the disk drive's own CPU",
+  "@feature.commodore64.point2": {
+    "context": "Bullet point: reverse stepping, and breakpoints inside the emulated 1541 disk drive's processor."
+  },
+  "feature.commodore64.point3": "Checked against the VICE test programs",
+  "@feature.commodore64.point3": {
+    "context": "Bullet point: the emulation is tested with the test programs of VICE, another C64 emulator (a name)."
+  },
   "feature.timeTravel.title": "Go back in time",
   "@feature.timeTravel.title": {
     "context": "Feature heading: the debugger can run the machine backwards."

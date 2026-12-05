@@ -1,0 +1,90 @@
+---
+description: "Which of the Klive assembler's directives, pragmas and statements the 6502 assembler shares with the Z80 assembler, the Commodore models of .model, and the .basicstart pragma."
+---
+
+# Directives and Pragmas
+
+The Klive 6502 assembler and the Klive Z80 assembler are built on the same CPU-neutral core, so most
+directives, pragmas and statements are the same in both. This page lists what applies to the 6502 and
+describes the pragmas that are the 6502 assembler's own. Every form of a name works as on the Z80:
+`.org`, `org`, `.ORG` and `ORG` are the same pragma.
+
+## Shared with the Z80 assembler
+
+These work on the 6502 exactly as the Z80 pages describe them:
+
+| Area | What | Reference |
+| --- | --- | --- |
+| Directives | `#if`, `#ifdef`, `#ifndef`, `#ifmod`, `#ifnmod`, `#else`, `#endif`, `#define`, `#undef`, `#include`, `#line` | [Directives](/en/reference/z80-assembler/directives/) |
+| Placing code | `.org`, `.ent`, `.disp`, `.align`, `.skip` | [Pragmas](/en/reference/z80-assembler/pragmas/) |
+| Symbols | `.equ`, `.var`, `.extern` | [Pragmas](/en/reference/z80-assembler/pragmas/) |
+| Data | `.defb`, `.defw`, `.defm`, `.defn`, `.defc`, `.defh`, `.defs`, `.fillb`, `.fillw`, `.defg`, `.defgx`, `.includebin` | [Pragmas](/en/reference/z80-assembler/pragmas/) |
+| Build control | `.error`, `.trace`, `.tracehex`, `.rndseed`, `.comparebin`, `.onsuccess` | [Pragmas](/en/reference/z80-assembler/pragmas/) |
+| Statements | `.loop`, `.repeat`/`.until`, `.while`/`.endw`, `.for`/`.next`, `.if`/`.elif`/`.else`/`.endif`, `.ifused`/`.ifnused`, `.proc`/`.endp`, `.break`, `.continue` | [Statements](/en/reference/z80-assembler/statements/) |
+| Macros | `.macro`/`.endm` and the macro-related functions | [Macros](/en/reference/z80-assembler/macros/) |
+| Structures | `.struct`/`.ends`, field assignments with `->` | [Structs](/en/reference/z80-assembler/structs/) |
+| Modules | `.module`/`.endmodule`, `::` and `@` names | [Modules](/en/reference/z80-assembler/modules/) |
+
+`.defw` writes its words low byte first, as the 6502 reads them. The strings of `.defm`, `.defn` and
+`.defc` take the 6502's escapes ([Language and syntax](/en/reference/m6502-assembler/language/)).
+
+## Not on the 6502
+
+- `.bank` and `.page` are errors (Z0308, Z0333): the Commodore models have no ZX Spectrum memory banks
+  or Next pages.
+- The ZX Spectrum and Next pragmas of the Z80 assembler (`.defzx`, `.savenex`, `.dma`, `.copper`) do not
+  exist in `.k6502.asm` files.
+- `.injectopt` is accepted, but Run on the Commodore 64 does not use its options.
+- The `lreg()` and `hreg()` parse-time functions take Z80 register pairs and do not exist.
+
+## The `.model` pragma
+
+`.model` names the Commodore machine the code is for. It accepts `C64`, `VIC20`, `C264` and `C128`, in
+any letter case. The model sets the address the code starts at when the source has no `.org`, which is
+where the model's BASIC program starts, so a PRG loads there:
+
+| Model | Machines | Default start |
+| --- | --- | --- |
+| `C64` | Commodore 64 | $0801 |
+| `VIC20` | VIC-20 | $1001 |
+| `C264` | Commodore 16, 116 and Plus/4 | $1001 |
+| `C128` | Commodore 128 | $1C01 |
+
+A source with no `.model` is assembled for the C64. Klive emulates only the Commodore 64 of these, so
+Run, Debug and the export formats work only on C64 code; the other models set the start address.
+
+`#ifmod` and `#ifnmod` test the model, as on the Z80:
+
+```text
+    .model VIC20
+#ifmod VIC20
+Screen .equ $1e00
+#else
+Screen .equ $0400
+#endif
+```
+
+The ZX Spectrum models are not accepted in a `.k6502.asm` file.
+
+## The `.basicstart` pragma
+
+`.basicstart` takes no argument. It writes a one-line BASIC program, `10 SYS <entry>`, at the current
+address, where the entry is the first byte after the line. When the program is loaded and started with
+`RUN`, BASIC calls the code that follows `.basicstart`.
+
+```text
+    .model C64
+    .org $0801
+    .basicstart     ; 10 SYS 2061: 12 bytes at $0801-$080C
+Start:
+    inc $d020       ; $080D: the first instruction
+    rts
+```
+
+At $0801 the line is 12 bytes long and the code starts at $080D (2061). `.basicstart` works at any
+address and counts the entry's digits: at $C000 the line is 13 bytes long and calls 49165. With no
+`.org`, it goes to the model's default start. `.basicstart`, `basicstart` and `.BASICSTART` are the
+same pragma.
+
+Run types `RUN` for code that starts with a BASIC program at $0801, and `SYS` for any other code
+([Commodore 64](/en/reference/m6502-assembler/commodore-64/)).

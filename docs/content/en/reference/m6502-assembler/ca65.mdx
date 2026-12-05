@@ -1,0 +1,75 @@
+---
+description: "Build a Commodore 64 project with ca65 and ld65 from a cc65 you installed: where Klive finds cc65, the linker configuration, and what Run, Debug, the exports and VICE labels support."
+---
+
+import { Steps } from 'nextra/components'
+
+# The ca65 Assembler
+
+A Commodore 64 project can be built with ca65, the assembler of the cc65 suite, instead of the Klive
+6502 assembler. Klive does not ship or download cc65: install it yourself (for example with Homebrew,
+your Linux distribution's package, or the Windows snapshot unpacked to `C:\cc65`), and Klive runs it.
+This page says what the integration supports; ca65's language is described in cc65's own
+documentation.
+
+*Applies to: Commodore 64*
+
+## Setting it up
+
+<Steps>
+
+### Install cc65
+
+Klive needs the `ca65` and `ld65` programs. It looks for them in the folder set in **Settings ›
+Integrations › cc65 (ca65 and ld65)**; with no folder set, on the PATH and then in `/opt/homebrew/bin`,
+`/usr/local/bin`, `/usr/bin` and `C:\cc65\bin`. The settings row shows the folder in use and ca65's
+version. **Browse** picks another folder; **Reset** lets Klive find cc65 again.
+
+### Create a ca65 project
+
+`newp c64 <name> ca65` creates a Commodore 64 project whose build root is `code/main.s`, a program that
+prints a message through the KERNAL. Klive builds `.s` files with ca65.
+
+</Steps>
+
+## How Klive builds
+
+Klive runs ca65 and then ld65 on the build root:
+
+- ca65 assembles it for the C64 target with debug information (`ca65 -t c64 -g`);
+- ld65 links it with `c64.lib` and the target's `c64-asm.cfg`, which makes a program at $0801 that
+  starts with `SYS 2049`, and writes a debug information file (`--dbgfile`) and VICE labels (`-Ln`).
+
+A project can name its own linker configuration in **Settings › Integrations › ca65 linker
+configuration** (the `ca65.linkerConfig` setting, saved with the project; a path relative to the project
+folder, or an absolute one). The row appears when a C64 project is open.
+
+ca65's and ld65's errors and warnings appear in the Output pane and in the editor, at the source line
+they name. The tools' intermediate files go to a temporary folder that Klive removes after the build.
+
+## What works
+
+Klive reads the linked program, the debug information and the labels, so a ca65 build is handled like
+the Klive 6502 assembler's:
+
+- **Run and Debug** place and start the code by the same rules
+  ([Commodore 64](/en/reference/m6502-assembler/commodore-64/)): the template's program is started with
+  `SYS 2049`.
+- **Source-level debugging**: breakpoints on instruction lines of the `.s` files, and the source line of
+  the execution point, from ca65's debug information.
+- **Labels**: the build's symbols name addresses in the Disassembly view.
+- **Export**: the `.prg`, `.d64`, `.tap`, `.crt` and VICE label exports work as for Klive's own
+  assembler.
+
+## Strings and PETSCII
+
+ca65's C64 target converts strings to PETSCII. On the C64's start-up character set, lower-case letters
+in the source print as capitals, and upper-case letters print as graphics characters. The template's
+message is written in lower case for this reason. The Klive 6502 assembler does no such conversion
+([Language and syntax](/en/reference/m6502-assembler/language/)).
+
+## VICE label files
+
+A C64 project can also load VICE label files (`al C:xxxx .name`) written by any tool: the
+`vice-labels <file>` command adds one, and Klive reloads it when the file changes. Their names appear
+in the Disassembly view below the build's own labels. See [IDE commands](/en/reference/commands/).
