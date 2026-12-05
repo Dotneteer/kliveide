@@ -405,6 +405,20 @@ tolerances, so it was refitted at half rate (`filter6581-fit.ts`, which runs the
 -> 7.2-7.4x, within the run-to-run noise of about 3%). With everything: READY 12.2-12.6x without sound, 9.1-9.2x
 with; busy 9.1-9.4x / 7.2-7.4x.
 
+**Drive 8's lazy drain** (`c64.c` `c64DriveSync`, `C64_DRIVE_LAZY`; Phase 8e, 2026-12-05): while nothing watches the
+drive (no debugger target or step on it, no capture, no drive sounds) its cycles are owed, not run, and drained in one
+go before the host reads or drives CIA2's port A or its direction, at a reset, and before every run returns. Its
+`accumulator` is 64 bits for that (a frame owes about 3.5e11 units). `C64_DRIVE_LAZY=0` builds the reference;
+`test/c64-hw/drive-lazy.test.ts` runs both (idle, a directory load, the error channel, a program hammering $DD00) and
+requires the same C64 RAM, pixels, drive RAM, drive CPU, VIAs and drive clock every frame; it fails at once when the
+port-A read sync is removed. Gain: about 7% (busy with sound 3.48 -> 3.25 ms/frame in one A/B run). An exact *idle
+skip* for the drive's DOS loop was tried and dropped: with the motor off the read logic still clocks noise in (a bit
+every 50-60 drive cycles), so VIA2's port A, its latch and the CA1 flag never repeat and the head always has an
+event within one turn of the loop; the snapshot and compare cost more than they saved. Skipping it would need the
+head and VIA2's inputs replayed in closed form across the skip. Detaching the drive altogether gives the ceiling:
+about 7.0x busy with sound against 6.0x with the lazy drive (2026-12-05, a loaded machine: run-to-run noise is
+larger than the 3% above).
+
 
 About 7.4x real time on PAL at the READY prompt (one thread, Node, an Apple-silicon Mac; 2026-12-01: 7.4x with
 the SID, 6.8x with stage A's analog path and band-limiting running at 44.1 kHz (7.2x with A2-A5 averaging each

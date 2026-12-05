@@ -33,7 +33,8 @@ typedef struct Drive1541 {
   uint8_t headPb;          /* VIA2's port B pins the head last took (stepper, motor, density) */
   GcrDisk *disk;           /* the surface, owned by the machine */
   /* --- The scheduler: drive time units per host cycle and per drive cycle (exact integers per host model) */
-  uint32_t accumulator, perHostCycle, perDriveCycle;
+  uint64_t accumulator;    /* 64 bits: a lazy drive owes a whole frame (C64.md §11, 8e) */
+  uint32_t perHostCycle, perDriveCycle;
   uint64_t cycles;         /* drive cycles since power-on */
   /* --- The disk-change sequence on the write-protect sensor (step 6f): the phase and the drive cycles left in it */
   uint32_t senseCycles;

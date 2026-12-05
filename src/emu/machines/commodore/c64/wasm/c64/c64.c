@@ -146,6 +146,31 @@ static uint32_t c64MainsHz;
 static uint32_t c64TodAccumulator;
 
 /*
+ * Drive 8 runs lazily (C64.md §11, 8e) while nothing watches it: no debugger stop or step on it, no access capture,
+ * no drive sounds (they sample its motor and head as time goes). Its cycles are owed then, and run before the host
+ * touches the serial bus (CIA2's port A or its direction) and before any run returns to the host, so whatever reads
+ * the machine sees the drive where the eager drain would have it. The drive's only input is the host's lines, which
+ * stay as they are between those points, and the host's only view of the drive is CIA2's port A, so the order of
+ * their cycles is the eager one; `test/c64-hw/drive-lazy.test.ts` proves it. A run of drive cycles in one go is
+ * cheaper than one drain after every host cycle.
+ */
+#ifndef C64_DRIVE_LAZY
+#define C64_DRIVE_LAZY 1
+#endif
+static inline uint8_t c64DriveLazy(void) {
+#if C64_DRIVE_LAZY
+  return (uint8_t)(c64DriveWatch == 0u && c64DebugTarget == 0u && !c64Capture && c64DriveSound.level == 0.0f);
+#else
+  return 0u;
+#endif
+}
+
+/* Runs the drive cycles a lazy drive owes (nothing when it drains eagerly: a stop's cycles keep their place) */
+static inline void c64DriveSync(void) {
+  if (c64Drive8Attached && drive1541Owes(&c64Drive8) && c64DriveLazy()) drive1541Drain(&c64Drive8, &c64Iec);
+}
+
+/*
  * The VICE testbench's "debug cartridge" (`testbench/readme.txt` in VICE's testprogs): a test writes its
  * result to $D7FF, $00 pass and $FF fail. Off unless a harness switches it on; then a write there ends
  * `c64RunUntilExit` and is kept as 0x100 | value.
@@ -195,6 +220,8 @@ static inline uint8_t c64IoRead(uint16_t address) {
       c64UpdateCia1Pins();
       return cia6526Read(&c64Cia1, (uint8_t)address);
     case 0xD:
+      /* --- Port A reads the serial bus: the drive catches up first */
+      if ((address & 0x0Fu) == 0u) c64DriveSync();
       c64UpdateCia2Pins();
       return cia6526Read(&c64Cia2, (uint8_t)address);
     default:
@@ -229,6 +256,8 @@ static inline void c64IoWrite(uint16_t address, uint8_t value) {
       break;
     case 0xD: {
       const uint8_t reg = (uint8_t)(address & 0x0F);
+      /* --- Port A drives the serial bus: the drive runs its owed cycles with the old lines first */
+      if (reg == 0 || reg == 2) c64DriveSync();
       const uint8_t ddrChanged = (uint8_t)(reg == 2 && c64Cia2.ddra != value);
       cia6526Write(&c64Cia2, (uint8_t)address, value);
       if (reg == 0 || reg == 2) {
@@ -338,8 +367,10 @@ static uint8_t c64SyncHeld;
 /* One master tick (C64.md §3) */
 static inline void c64Cycle(void) {
   M6502 *c = &c64Cpu;
-  /* --- Drive cycles a debugger stop left come first: they belong before this host cycle */
-  if (c64Drive8Attached && drive1541Owes(&c64Drive8) && drive1541Drain(&c64Drive8, &c64Iec)) return;
+  /* --- Drive cycles a debugger stop left come first: they belong before this host cycle (a lazy drive owes them
+     --- until `c64DriveSync`) */
+  const uint8_t driveLazy = c64DriveLazy();
+  if (c64Drive8Attached && !driveLazy && drive1541Owes(&c64Drive8) && drive1541Drain(&c64Drive8, &c64Iec)) return;
   const uint8_t wasSync = c->sync;
   const uint8_t profiling = z80ProfileHeader.enabled;
   c64GlueClock++;
@@ -377,8 +408,12 @@ static inline void c64Cycle(void) {
   if (profiling) c64ProfileAfter(c, wasSync);
   /* --- The opcode fetch held by RDY past the cycle it became due: not the instruction boundary a position names */
   c64SyncHeld = (uint8_t)(wasSync && c->sync);
-  /* --- Drive 8 runs the cycles this one yields, after it: never ahead of the host (DRIVE_1541.md §5) */
-  if (c64Drive8Attached) drive1541Tick(&c64Drive8, &c64Iec);
+  /* --- Drive 8 runs the cycles this one yields, after it: never ahead of the host (DRIVE_1541.md §5); a lazy one owes
+     --- them */
+  if (c64Drive8Attached) {
+    if (driveLazy) c64Drive8.accumulator += c64Drive8.perHostCycle;
+    else drive1541Tick(&c64Drive8, &c64Iec);
+  }
 }
 
 /*
@@ -753,6 +788,7 @@ void c64Init(uint32_t chip) {
 
 /* The RESET line: the CPU, the CIAs and the VIC restart; RAM keeps its contents */
 void c64Reset(void) {
+  c64DriveSync();
   cia6526Reset(&c64Cia1);
   cia6526Reset(&c64Cia2);
   c64GlueReset();
@@ -775,6 +811,7 @@ void c64ExecuteFrame(void) {
   do {
     c64Cycle();
   } while (!c64FrameCompleted);
+  c64DriveSync();
 }
 
 /* The debug cartridge (test harnesses only) */
@@ -793,6 +830,7 @@ uint32_t c64RunUntilExit(uint32_t maxCycles) {
     c64Cycle();
     i++;
   }
+  c64DriveSync();
   return i;
 }
 
@@ -801,6 +839,7 @@ void c64Run(uint32_t cycles) {
   c64DriveWatch = 0u;
   c64AudioTakeFrame();
   for (uint32_t i = 0; i < cycles; i++) c64Cycle();
+  c64DriveSync();
 }
 
 /*
@@ -861,6 +900,7 @@ uint32_t c64GetPositionExact(void) {
 void c64FinishInstruction(void) {
   c64DriveWatch = 0u;
   while (!c64Cpu.sync && !c64Cpu.jammed) c64Cycle();
+  c64DriveSync();
 }
 
 /*
@@ -869,7 +909,12 @@ void c64FinishInstruction(void) {
  * reverse-debugging position names one point (`m6502-history.c`). An armed replay target stops it at the
  * first instruction boundary at or past the target (REVERSE_DEBUGGING_PLAN D4).
  */
+static void c64HostFrame(void);
 void c64ExecuteHostFrame(void) {
+  c64HostFrame();
+  c64DriveSync();
+}
+static void c64HostFrame(void) {
   c64DriveWatch = 0u;
   c64AudioTakeFrame();
   c64FrameCompleted = 0;
@@ -1025,6 +1070,7 @@ static void c64DebugStep(void) {
   c64DriveWatch = c64Drive8Attached && (c64RunMask != 0u || c64RunAccessMask != 0u) ? 1u : 0u;
   c64StepC64();
   c64DriveWatch = 0u;
+  c64DriveSync();
 }
 
 /* Conditions read the debug target's registers and address space */
