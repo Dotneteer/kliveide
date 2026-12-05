@@ -235,6 +235,7 @@ import { CallStackPanel } from "./appIde/SideBarPanels/CallStackPanel";
 import { PalettePanel, PalettePanelActions } from "./appIde/SideBarPanels/PalettePanel";
 import { sjasmZ80LanguageProvider } from "./appIde/project/sjasmZ80LanguageProvider";
 import { asm6502LanguageProvider } from "./appIde/project/asm6502LanguageProvider";
+import { ca65LanguageProvider } from "./appIde/project/ca65LanguageProvider";
 import { WatchPanel } from "./appIde/SideBarPanels/WatchPanel";
 import { turboPascalLanguageProvider } from "./appIde/project/turboPascalLanguageProvider";
 import { cLanguageProvider } from "./appIde/project/cLanguageProvider";
@@ -923,6 +924,15 @@ export const fileTypeRegistry: FileTypeEditor[] = [
     icon: "file-k6502-asm"
   },
   {
+    // --- ca65 sources, built by a user-installed cc65 (`dev/plans/commodore/IDE_INTEGRATION.md` step 7o)
+    matchType: "ends",
+    pattern: ".s",
+    editor: CODE_EDITOR,
+    subType: "ca65",
+    canBeBuildRoot: true,
+    icon: "file-k6502-asm"
+  },
+  {
     matchType: "ends",
     pattern: ".sjasm",
     editor: CODE_EDITOR,
@@ -1579,6 +1589,7 @@ export const customLanguagesRegistry: MonacoAwareCustomLanguageInfo[] = [
   ksxLanguageProvider,
   sjasmZ80LanguageProvider,
   asm6502LanguageProvider,
+  ca65LanguageProvider,
   turboPascalLanguageProvider,
   cLanguageProvider,
 ];

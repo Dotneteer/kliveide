@@ -113,7 +113,14 @@ export function rowLabelOf(
     name: first.name,
     origin: describeOrigin(first),
     // --- A machine interface name (the KERNAL's jump table) is a ROM name to the row's style
-    ...(first.source === "machine" ? { source: "rom" as const } : first.source !== "sysvar" ? { source: first.source } : {}),
+    // --- and an imported one a program label, as the build's are
+    ...(first.source === "machine"
+      ? { source: "rom" as const }
+      : first.source === "imported"
+        ? { source: "build" as const }
+        : first.source !== "sysvar"
+          ? { source: first.source }
+          : {}),
     ...(rest.length ? { alternatives: rest.map((hit) => `${hit.name} (${describeOrigin(hit)})`) } : {}),
     ...(first.mirrorOf !== undefined ? { mirrorOf: first.mirrorOf } : {})
   };

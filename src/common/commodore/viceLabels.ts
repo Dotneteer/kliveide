@@ -26,7 +26,7 @@ export function readViceLabels(text: string): ViceLabel[] {
 }
 
 /** A VICE label file in VICE's own form (`al C:xxxx .name`), sorted by address, then by name */
-export function writeViceLabels(labels: ViceLabel[]): string {
+export function writeViceLabels(labels: readonly ViceLabel[]): string {
   return labels
     .slice()
     .sort((a, b) => a.address - b.address || a.name.localeCompare(b.name))

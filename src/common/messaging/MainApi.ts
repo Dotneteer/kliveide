@@ -527,6 +527,23 @@ class MainApiImpl {
   }
 
   /**
+   * Follow a label file the project imports (`c64.labelFiles`, an absolute path) for changes: the main process
+   * calls `IdeApi.labelFileChanged` when it changes on disk. Counted like `watchAnnotationFile`.
+   * @param _filePath An absolute label file path
+   */
+  async watchLabelFile(_filePath: string): Promise<boolean> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * Release one `watchLabelFile` of a label file.
+   * @param _filePath An absolute label file path
+   */
+  async unwatchLabelFile(_filePath: string): Promise<void> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
    * Whether a file can be written next to the given one (its folder exists and is writable): a
    * user ROM's sidecar goes beside it when it can, in the Klive home folder when it cannot.
    * @param _filePath An absolute file path

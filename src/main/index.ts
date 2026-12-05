@@ -110,6 +110,7 @@ import {
 } from "./settings-utils";
 import { KLIVE_HOME_FOLDER } from "./settings";
 import { nextRtcStore } from "./zxnext-rtc";
+import { refreshCc65Info } from "./ca65-integration/cc65-main";
 import { KLIVE_APP_VERSION } from "./app-version";
 import { EMU_INITIAL_MIN_HEIGHT, EMU_MIN_CONTENT_WIDTH } from "@common/utils/emu-window-size";
 import { emuMachineSizeStore } from "./emu-machine-sizes";
@@ -535,6 +536,9 @@ async function createAppWindows() {
       } catch {
         // --- Intentionally ignored: the row then shows no kept clock
       }
+
+      // --- The cc65 that builds ca65 projects, for the Settings dialog's cc65 row (step 7o)
+      void refreshCc65Info().catch(() => undefined);
 
       // --- Set key mappings
       if (appSettings.keyMappingFile) {

@@ -1984,5 +1984,57 @@
   "commands.palettes.badDevice": "Unknown palette device '{device}'; use ula, l2, spr or tm",
   "@commands.palettes.badDevice": {
     "context": "Error of the 'show-palettes' IDE command for an unknown device argument. {device} is what the user typed; ula, l2, spr and tm are argument values: keep them."
+  },
+  "commands.viceLabels.description": "Imports labels from VICE label files into the C64 project; with no file, lists them",
+  "@commands.viceLabels.description": {
+    "context": "Description of the 'vice-labels' interactive command, shown by 'help' and after an argument error. VICE is a C64 emulator's name."
+  },
+  "commands.viceLabels.noProject": "Open a Klive project to import VICE label files.",
+  "@commands.viceLabels.noProject": {
+    "context": "Interactive command output (the IDE's command prompt pane, also returned to 'klive ide' scripts). 'vice-labels' is a command name: keep it. A VICE label file lists names for C64 addresses, written by the VICE emulator or the cc65 linker."
+  },
+  "commands.viceLabels.removeNeedsFile": "Name the label file to remove.",
+  "@commands.viceLabels.removeNeedsFile": {
+    "context": "Interactive command output (the IDE's command prompt pane, also returned to 'klive ide' scripts). 'vice-labels' is a command name: keep it. A VICE label file lists names for C64 addresses, written by the VICE emulator or the cc65 linker. Shown when '-r' (remove) is given without a file."
+  },
+  "commands.viceLabels.none": "The project imports no VICE label files.",
+  "@commands.viceLabels.none": {
+    "context": "Interactive command output (the IDE's command prompt pane, also returned to 'klive ide' scripts). 'vice-labels' is a command name: keep it. A VICE label file lists names for C64 addresses, written by the VICE emulator or the cc65 linker."
+  },
+  "commands.viceLabels.notImported": "The project does not import {file}.",
+  "@commands.viceLabels.notImported": {
+    "context": "Interactive command output (the IDE's command prompt pane, also returned to 'klive ide' scripts). 'vice-labels' is a command name: keep it. A VICE label file lists names for C64 addresses, written by the VICE emulator or the cc65 linker.",
+    "placeholders": {
+      "file": "A label file path, shown verbatim"
+    }
+  },
+  "commands.viceLabels.removed": "{file} is no longer imported.",
+  "@commands.viceLabels.removed": {
+    "context": "Interactive command output (the IDE's command prompt pane, also returned to 'klive ide' scripts). 'vice-labels' is a command name: keep it. A VICE label file lists names for C64 addresses, written by the VICE emulator or the cc65 linker.",
+    "placeholders": {
+      "file": "A label file path, shown verbatim"
+    }
+  },
+  "commands.viceLabels.cannotRead": "Cannot read {file}.",
+  "@commands.viceLabels.cannotRead": {
+    "context": "Interactive command output (the IDE's command prompt pane, also returned to 'klive ide' scripts). 'vice-labels' is a command name: keep it. A VICE label file lists names for C64 addresses, written by the VICE emulator or the cc65 linker.",
+    "placeholders": {
+      "file": "A label file path, shown verbatim"
+    }
+  },
+  "commands.viceLabels.noLabels": "{file} holds no C64 labels.",
+  "@commands.viceLabels.noLabels": {
+    "context": "Interactive command output (the IDE's command prompt pane, also returned to 'klive ide' scripts). 'vice-labels' is a command name: keep it. A VICE label file lists names for C64 addresses, written by the VICE emulator or the cc65 linker.",
+    "placeholders": {
+      "file": "A label file path, shown verbatim"
+    }
+  },
+  "commands.viceLabels.added": "{count, plural, one {{file}: # label imported.} other {{file}: # labels imported.}}",
+  "@commands.viceLabels.added": {
+    "context": "Interactive command output (the IDE's command prompt pane, also returned to 'klive ide' scripts). 'vice-labels' is a command name: keep it. A VICE label file lists names for C64 addresses, written by the VICE emulator or the cc65 linker.",
+    "placeholders": {
+      "file": "A label file path, shown verbatim",
+      "count": "The number of labels in the file"
+    }
   }
 }

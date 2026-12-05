@@ -1,3 +1,4 @@
+import { ViceLabelsCommand } from "./commands/ViceLabelsCommand";
 import {
   RzxPlayCommand,
   RzxRecordCommand,
@@ -390,6 +391,7 @@ export function registerIdeCommands(cmdSrv: IIdeCommandService): void {
   cmdSrv.registerCommand(new SkoolImportCommand());
   cmdSrv.registerCommand(new SkoolExportCommand());
   cmdSrv.registerCommand(new AnnotationOpenCommand());
+  cmdSrv.registerCommand(new ViceLabelsCommand());
   cmdSrv.registerCommand(new AnnotationNewCommand());
   cmdSrv.registerCommand(new AnnotationCloseCommand());
   cmdSrv.registerCommand(new AnnotationInfoCommand());

@@ -784,9 +784,9 @@
       "format": "The format the user asked for, e.g. 'tap'"
     }
   },
-  "commands.compile.c64Format": "Commodore 64 code exports as a .prg file, a .d64 disk, a .tap tape, a .crt cartridge (or Intel HEX), not as {format}.",
+  "commands.compile.c64Format": "Commodore 64 code exports as a .prg file, a .d64 disk, a .tap tape, a .crt cartridge, a .lbl VICE label file (or Intel HEX), not as {format}.",
   "@commands.compile.c64Format": {
-    "context": "Error of the IDE's export command (expc) when Commodore 64 code is asked for a format of another machine. .prg, .d64, .tap, .crt and Intel HEX are file formats: keep them.",
+    "context": "Error of the IDE's export command (expc) when Commodore 64 code is asked for a format of another machine. .prg, .d64, .tap, .crt, .lbl and Intel HEX are file formats, VICE an emulator's name: keep them.",
     "placeholders": {
       "format": "The format the user asked for, e.g. 'tap'"
     }
@@ -2144,5 +2144,9 @@
   "commands.tapeLoad.refusedTvcTapeNoMachine": "Loading a Videoton TVC tape requires the Videoton TVC; no machine is selected.",
   "@commands.tapeLoad.refusedTvcTapeNoMachine": {
     "context": "Validation error of 'tape-load' for a .cas file in the Videoton TVC's format when no machine is selected. Videoton TVC is a machine name: keep it."
+  },
+  "commands.compile.c64NoLabels": "The build has no labels to export.",
+  "@commands.compile.c64NoLabels": {
+    "context": "Error of the IDE's export command (expc -f lbl) when a Commodore 64 build defines no code labels to write into a VICE label file."
   }
 }

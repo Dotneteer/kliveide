@@ -76,11 +76,14 @@ export const C64_PRG_FORMAT = "prg";
 export const C64_D64_FORMAT = "d64";
 export const C64_TAP_FORMAT = "c64tap";
 export const C64_CRT_FORMAT = "crt";
+/** The build's labels as a VICE label file (`al C:0801 .start`), for VICE's monitor (step 7o, D-7.18) */
+export const C64_LBL_FORMAT = "lbl";
 export const C64_FORMAT_OPTIONS: SelectOption[] = [
   labelled({ value: C64_PRG_FORMAT, labelKey: "dialog.exportCode.format.c64Prg" }),
   labelled({ value: C64_D64_FORMAT, labelKey: "dialog.exportCode.format.c64D64" }),
   labelled({ value: C64_TAP_FORMAT, labelKey: "dialog.exportCode.format.c64Tap" }),
   labelled({ value: C64_CRT_FORMAT, labelKey: "dialog.exportCode.format.c64Crt" }),
+  labelled({ value: C64_LBL_FORMAT, labelKey: "dialog.exportCode.format.c64Lbl" }),
   HEX_OPTION
 ];
 
@@ -324,7 +327,8 @@ export function supportsLoader(state: ExportCodeState): boolean {
     format !== SAM_BIN_FORMAT &&
     format !== C64_PRG_FORMAT &&
     format !== C64_D64_FORMAT &&
-    format !== C64_TAP_FORMAT
+    format !== C64_TAP_FORMAT &&
+    format !== C64_LBL_FORMAT
   );
 }
 

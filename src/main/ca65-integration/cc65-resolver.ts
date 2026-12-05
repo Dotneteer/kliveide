@@ -8,13 +8,6 @@ import path from "path";
  * unpacked to `C:\cc65`).
  */
 
-/** The folder of `ca65` and `ld65` (a user or project setting) */
-export const CA65_BIN_FOLDER = "ca65.binFolder";
-/** A linker configuration the project names (relative to the project folder, or absolute); else `c64-asm.cfg` */
-export const CA65_LINKER_CONFIG = "ca65.linkerConfig";
-/** The IDE's language ID of ca65 sources (`.s` files) */
-export const CA65_LANGUAGE = "ca65";
-
 export const CC65_WELL_KNOWN_FOLDERS = ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "C:\\cc65\\bin"];
 
 export function cc65ToolName(tool: "ca65" | "ld65", isWindows = process.platform === "win32"): string {
@@ -62,4 +55,9 @@ export function resolveCc65Folder(
   const folder = configured?.trim();
   if (folder) return isCc65Folder(folder, isWindows, exists) ? folder : { missing: folder };
   return cc65FolderCandidates(undefined, envPath, isWindows, exists)[0] ?? "";
+}
+
+/** ca65's version line ("ca65 V2.18 - N/A" gives "V2.18"), or undefined when it does not run */
+export function parseCa65Version(output: string): string | undefined {
+  return /\bca65\s+(V\S+)/i.exec(output)?.[1];
 }

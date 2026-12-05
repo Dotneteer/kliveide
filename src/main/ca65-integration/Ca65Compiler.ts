@@ -13,7 +13,8 @@ import { M6502_ALIASES, M6502_MNEMONICS, M6502_UNDOCUMENTED_MNEMONICS } from "@m
 import { stripAnsi } from "@main/cli-integration/ansi";
 import { cc65BuildOutput } from "./cc65-debug-info";
 import { parseCc65Messages } from "./cc65-messages";
-import { CA65_BIN_FOLDER, CA65_LANGUAGE, CA65_LINKER_CONFIG, cc65ToolName, resolveCc65Folder } from "./cc65-resolver";
+import { CA65_BIN_FOLDER, CA65_LANGUAGE, CA65_LINKER_CONFIG } from "./ca65-config";
+import { cc65ToolName, resolveCc65Folder } from "./cc65-resolver";
 
 /*
  * The ca65/ld65 integration (`dev/plans/commodore/IDE_INTEGRATION.md` step 7o, D-7.18): a user-installed cc65 builds

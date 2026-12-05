@@ -115,10 +115,11 @@ describe("C64 export", () => {
     expect(c64FormatProblem("d64")).toBeUndefined();
     expect(c64FormatProblem("tap")).toBeUndefined();
     expect(c64FormatProblem("crt")).toBeUndefined();
+    expect(c64FormatProblem("lbl")).toBeUndefined();
   });
 
   it("offers .prg, .d64, .tap and HEX in the dialog, with none of the Spectrum's loader options", () => {
-    expect(formatOptionsFor("c64").map((o) => o.value)).toEqual(["prg", "d64", "c64tap", "crt", "hex"]);
+    expect(formatOptionsFor("c64").map((o) => o.value)).toEqual(["prg", "d64", "c64tap", "crt", "lbl", "hex"]);
     const state = (settings: Record<string, unknown>) =>
       aState({ settings: { exportName: "game", ...settings } }, anEnv({ formats: C64_FORMAT_OPTIONS }));
     const vm = selectViewModel(state({ formatId: "tzx", startBlock: true }));
@@ -132,6 +133,11 @@ describe("C64 export", () => {
     );
     // --- The cartridge (step 7n): `-f crt`, the module's name as the cartridge's
     expect(commandOf(state({ formatId: "crt", programName: "HELLO" })).command).toBe('expc "game.crt" -n HELLO -f crt');
+    // --- The build's labels for VICE (step 7o): `-f lbl`, no loader options
+    expect(commandOf(state({ formatId: "lbl", programName: "HELLO", startBlock: true })).command).toBe(
+      'expc "game.lbl" -n HELLO -f lbl'
+    );
+    expect(selectViewModel(state({ formatId: "lbl" })).loader.kind).toBe("hidden");
   });
 });
 

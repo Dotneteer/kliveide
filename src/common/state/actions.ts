@@ -513,6 +513,12 @@ export const setNextRtcKeptAction: ActionCreator = (value) => ({
   payload: { value }
 });
 
+/** The cc65 Klive found (`dev/plans/commodore/IDE_INTEGRATION.md` step 7o): main probes it, Settings shows it */
+export const setCc65InfoAction: ActionCreator = (value) => ({
+  type: "SET_CC65_INFO",
+  payload: { value }
+});
+
 export const setKeyMappingsAction: ActionCreator = (file, value) => ({
   type: "SET_KEY_MAPPINGS",
   payload: { file, value }

@@ -89,6 +89,7 @@ export interface ActionTypes {
   START_SCREEN_DISPLAYED: null;
   SET_KEY_MAPPINGS: null;
   SET_NEXT_RTC_KEPT: null;
+  SET_CC65_INFO: null;
   SET_MEDIA: null;
 
   INC_EXPLORER_VIEW_VERSION: null;

@@ -28,16 +28,18 @@ import { romLayerApplies, romLayerBank, type RomLayer, type RomLayersOf } from "
  *
  * 1. **build** — the last compilation's labels (which also gives the live view the compiled
  *    program's row labels it never had, Q8);
- * 2. **annotation** — the active annotation set, through the machine's bank space;
- * 3. **rom** — the paged ROM page's sidecars: the user's layer, then the shipped one (§5.3);
- * 4. **machine** — the names the machine's documented ROM interface gives fixed addresses (the C64
+ * 2. **imported** — the labels a project imports from VICE label files (`importedLabels.ts`): another tool's
+ *    build of the same program, ranked below the build's own;
+ * 3. **annotation** — the active annotation set, through the machine's bank space;
+ * 4. **rom** — the paged ROM page's sidecars: the user's layer, then the shipped one (§5.3);
+ * 5. **machine** — the names the machine's documented ROM interface gives fixed addresses (the C64
  *    KERNAL's jump table, `machineLabels.ts`), shown with the ROM names (the **ROM labels** toggle);
- * 5. **sysvar** — the machine's system variables, for *data* operands only, as before.
+ * 6. **sysvar** — the machine's system variables, for *data* operands only, as before.
  *
  * A row shows one name; the others are kept for the tooltip (`allAt`), never dropped (T9).
  */
 
-export type SymbolSource = "build" | "annotation" | "rom" | "machine" | "sysvar";
+export type SymbolSource = "build" | "imported" | "annotation" | "rom" | "machine" | "sysvar";
 
 export type SymbolHit = {
   name: string;
@@ -63,6 +65,8 @@ export type AddressSymbolsInput = {
   bankSpace?: BankSpace;
   /** The last compilation's labels (`compilationLabels`). */
   buildLabels?: readonly BuildLabel[];
+  /** The labels the project imports (VICE label files); `origin` is the file's name. */
+  importedLabels?: readonly MachineLabel[];
   /** The active annotation set. */
   annotations?: ProgramAnnotations;
   /** The active set's file name, for the tooltip. */
@@ -142,6 +146,15 @@ export function createAddressSymbols(input: AddressSymbolsInput): AddressSymbols
     machineByAddress.set(address, [...(machineByAddress.get(address) ?? []), label]);
   }
 
+  // --- The imported labels, by address, and sorted for `routineAt`
+  const importedByAddress = new Map<number, MachineLabel[]>();
+  for (const label of input.importedLabels ?? []) {
+    const address = label.address & 0xffff;
+    const list = importedByAddress.get(address) ?? [];
+    if (!list.some((other) => other.name === label.name)) list.push(label);
+    importedByAddress.set(address, list);
+  }
+
   const romSiteCache = new Map<number, AnnotatedSite | null>();
 
   const partitionAt = (address: number, slots: SlotPaging) => slots?.[(address >> 13) & 0x07];
@@ -212,12 +225,21 @@ export function createAddressSymbols(input: AddressSymbolsInput): AddressSymbols
     return hits;
   };
 
+  const importedHits = (address: number): SymbolHit[] =>
+    (importedByAddress.get(address) ?? []).map(({ name, origin }) => ({ name, source: "imported" as const, origin }));
+
   const machineHits = (address: number): SymbolHit[] =>
     (machineByAddress.get(address) ?? []).map(({ name, origin }) => ({ name, source: "machine" as const, origin }));
 
   const allAt = (address: number, slots: SlotPaging): SymbolHit[] => {
     const a = address & 0xffff;
-    return [...buildHits(a, slots), ...annotationHits(a, slots), ...romHits(a, slots), ...machineHits(a)];
+    return [
+      ...buildHits(a, slots),
+      ...importedHits(a),
+      ...annotationHits(a, slots),
+      ...romHits(a, slots),
+      ...machineHits(a)
+    ];
   };
 
   const labelAt = (address: number, slots: SlotPaging): SymbolHit | undefined =>
@@ -249,7 +271,10 @@ export function createAddressSymbols(input: AddressSymbolsInput): AddressSymbols
       break;
     }
 
-    // --- 2. The annotation set: global labels, then the bank's local labels
+    // --- 2. The imported labels, below the build's at the same address
+    for (const [at, labels] of importedByAddress) offer(labels[0].name, at, "imported", 0.5);
+
+    // --- 3. The annotation set: global labels, then the bank's local labels
     const site = siteAt(a, slots);
     if (annotations) {
       for (const label of annotations.globalLabels ?? []) offer(label.name, label.value, "annotation", 1);
@@ -260,7 +285,7 @@ export function createAddressSymbols(input: AddressSymbolsInput): AddressSymbols
       }
     }
 
-    // --- 3. The ROM page's layers
+    // --- 4. The ROM page's layers
     if (romLabels && site?.kind === "rom" && input.romLayersOf) {
       input.romLayersOf(site.partition).forEach((layer, index) => {
         for (const label of romLayerBank(layer)?.localLabels ?? []) {
@@ -270,7 +295,7 @@ export function createAddressSymbols(input: AddressSymbolsInput): AddressSymbols
       });
     }
 
-    // --- 4. The machine's interface names
+    // --- 5. The machine's interface names
     for (const [at, labels] of machineByAddress) offer(labels[0].name, at, "machine", 100);
 
     const found = best as { name: string; at: number; source: SymbolSource } | undefined;
@@ -312,6 +337,7 @@ export function createAddressSymbols(input: AddressSymbolsInput): AddressSymbols
 
   const empty =
     !input.buildLabels?.length &&
+    importedByAddress.size === 0 &&
     !annotations &&
     !(romLabels && input.romLayersOf) &&
     machineByAddress.size === 0;

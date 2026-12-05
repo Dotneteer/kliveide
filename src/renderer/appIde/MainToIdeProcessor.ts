@@ -30,6 +30,7 @@ import { OutputPaneBuffer } from "./ToolArea/OutputPaneBuffer";
 import type { CapturedCommandResult } from "@common/messaging/IdeApi";
 import { openRendererDialog } from "@renderer/controls/overlay/dialogRequestBridge";
 import { reloadAnnotationSessionFromDisk } from "./annotations/annotationSession";
+import { reloadImportedLabelFile } from "./annotations/importedLabels";
 import type {
   DockedDocumentRequest,
   FloatingDocumentReveal
@@ -282,6 +283,17 @@ class IdeMessageProcessor {
     if (typeof filePath !== "string") return;
     // --- Input validated
     await reloadAnnotationSessionFromDisk(filePath, this.projectService);
+  }
+
+  /**
+   * A label file the project imports (`c64.labelFiles`) changed on disk: read its labels again.
+   * @param filePath The label file's absolute path
+   */
+  async labelFileChanged(filePath: string) {
+    // Input validation
+    if (typeof filePath !== "string" || !filePath) return;
+    // --- Input validated
+    await reloadImportedLabelFile(filePath);
   }
 
   /**

@@ -22,6 +22,7 @@ import { useMainApi } from "@renderer/core/MainApi";
 import { IdeDialogBridge } from "./IdeDialogBridge";
 import { ActiveAnnotationSetHost } from "./annotations/ActiveAnnotationSetHost";
 import { AnnotationFileWatchHost } from "./annotations/AnnotationFileWatchHost";
+import { ImportedLabelsHost } from "./annotations/ImportedLabelsHost";
 import { RomAnnotationsHost } from "./annotations/RomAnnotationsHost";
 import {
   SETTING_IDE_MAXIMIZE_TOOLS,
@@ -76,6 +77,7 @@ const IdeApp = () => {
       <IdeEventsHandler />
       <IdeDialogBridge />
       <AnnotationFileWatchHost />
+      <ImportedLabelsHost />
       <ActiveAnnotationSetHost />
       <RomAnnotationsHost />
       {showToolbar && <Toolbar ide={true} kliveProjectLoaded={kliveProjectLoaded} />}

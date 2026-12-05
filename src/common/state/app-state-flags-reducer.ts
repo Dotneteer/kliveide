@@ -90,6 +90,9 @@ export function appStateFlagsReducer (
     case "SET_NEXT_RTC_KEPT":
       return { ...state, nextRtcKept: payload?.value };
 
+    case "SET_CC65_INFO":
+      return { ...state, cc65: payload?.value };
+
     case "INC_MENU_VERSION":
       return { ...state, menuVersion: (state?.menuVersion ?? 0) + 1 };
 

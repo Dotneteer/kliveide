@@ -1,5 +1,6 @@
 import { MI_C64 } from "@common/machines/constants";
 import { t } from "@common/i18n/i18n";
+import { writeViceLabels } from "@common/commodore/viceLabels";
 import {
   describeC64PlacementProblem,
   isC64PlacementProblem,
@@ -34,7 +35,7 @@ import { CART_BANK_SIZE, CRT_NORMAL, writeCrt, type CrtChip } from "@emu/machine
 /** The Klive 6502 assembler's model ID for the C64 (`CbmModelType.C64`, a const enum of the main process) */
 const MODEL_C64 = 101;
 
-export type C64ExportFormat = "prg" | "d64" | "tap" | "crt";
+export type C64ExportFormat = "prg" | "d64" | "tap" | "crt" | "lbl";
 
 /** The format a C64 build exports as by default: `.prg` for `.model C64`, or no model on a running C64 */
 export function c64ExportFormatOf(modelType: number | undefined, machineId: string | undefined): C64ExportFormat | undefined {
@@ -71,10 +72,20 @@ export function c64ExportFile(
 
 /** Why a C64 build cannot be exported in a format of another machine, or undefined */
 export function c64FormatProblem(format: string | undefined): string | undefined {
-  if (!format || format === "prg" || format === "d64" || format === "tap" || format === "crt" || format === "hex") {
+  if (!format || ["prg", "d64", "tap", "crt", "lbl", "hex"].includes(format)) {
     return undefined;
   }
   return t("commands.compile.c64Format", { format });
+}
+
+/**
+ * The build's labels as a VICE label file (step 7o, D-7.18): `al C:0801 .start`, sorted by address, what VICE's
+ * `-moncommands` and its monitor's `load_labels` read
+ * @param labels The build's code labels (`compilationLabels`)
+ */
+export function c64LabelFile(labels: readonly { name: string; address: number }[]): { text: string } | { error: string } {
+  if (!labels.length) return { error: t("commands.compile.c64NoLabels") };
+  return { text: writeViceLabels(labels) };
 }
 
 /** The cartridge's windows: ROML, ROMH at $A000 (16K), ROMH at $E000 (Ultimax) */

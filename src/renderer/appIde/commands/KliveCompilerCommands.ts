@@ -6,6 +6,7 @@ import type {
   InjectableOutput,
   KliveCompilerOutput
 } from "@abstractions/CompilerInfo";
+import { compilationLabels } from "@common/profile/routineMap";
 import type { IdeCommandContext } from "@renderer/abstractions/IdeCommandContext";
 import type { IdeCommandResult } from "@renderer/abstractions/IdeCommandResult";
 import type { CodeToInject, UnitTestDebugInfo } from "@abstractions/CodeToInject";
@@ -68,7 +69,7 @@ import { epExportFile, epExportFormatOf, epFormatProblem } from "../utils/ep-cod
 import { describeEpPlacementProblem, isEpPlacementProblem, placeEpCode } from "@common/enterprise/codePlacement";
 import { describeSamPlacementProblem, isSamPlacementProblem, placeSamCode } from "@common/samcoupe/codePlacement";
 import { samExportFile, samExportFormatOf, samFormatProblem } from "../utils/sam-code";
-import { c64ExportFile, c64ExportFormatOf, c64FormatProblem } from "../utils/c64-code";
+import { c64ExportFile, c64ExportFormatOf, c64FormatProblem, c64LabelFile } from "../utils/c64-code";
 import { C64_RUN_FROM_DISK_OPTION, c64RunsFromDisk } from "@common/commodore/programFiles";
 
 const EXPORT_FILE_FOLDER = "KliveExports";
@@ -313,6 +314,17 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
       const c64Requested = args["-f"] ?? c64Format;
       const problem = c64FormatProblem(c64Requested);
       if (problem) return commandError(problem);
+      // --- The build's labels for VICE's monitor (step 7o): a text file, not the program
+      if (c64Requested === "lbl") {
+        const file = c64LabelFile(compilationLabels(output as Parameters<typeof compilationLabels>[0], emulatorState?.machineId));
+        if ("error" in file) return commandError(file.error);
+        try {
+          const filePath = await context.mainApi.saveTextFile(args.filename, file.text, `kliveHome:${EXPORT_FILE_FOLDER}`);
+          return commandSuccessWith(t("commands.compile.exported", { file: filePath }), { file: filePath });
+        } catch (err) {
+          return commandError(err.toString());
+        }
+      }
       if (c64Requested === "prg" || c64Requested === "d64" || c64Requested === "tap" || c64Requested === "crt") {
         const file = c64ExportFile(c64Requested, output as CompilerOutput, args["-n"] ?? args.filename);
         if ("error" in file) return commandError(file.error);

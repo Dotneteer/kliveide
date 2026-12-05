@@ -39,6 +39,7 @@ export const IDE_API_ROUTING: Record<IdeApiMethodName, IdeApiRouting> = {
   executeCommandCaptured: "ide",
   saveAllBeforeQuit: "fanout",
   annotationFileChanged: "broadcast",
+  labelFileChanged: "broadcast",
   diskImageChanged: "broadcast",
   getProjectStructure: "ide",
   fileContentChanged: "broadcast",

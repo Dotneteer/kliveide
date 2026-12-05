@@ -42,7 +42,9 @@ export class AnnotationFileWatcher {
   constructor(
     private readonly onChange: AnnotationChangeListener,
     private readonly settleMs = ANNOTATION_CHANGE_SETTLE_MS,
-    private readonly watchFolder: typeof fs.watch = fs.watch
+    private readonly watchFolder: typeof fs.watch = fs.watch,
+    /** The files this watcher follows: annotation sidecars, unless told otherwise (imported label files) */
+    private readonly accepts: (filePath: unknown) => filePath is string = isSidecarPath
   ) {}
 
   /**
@@ -50,7 +52,7 @@ export class AnnotationFileWatcher {
    * outside the IDE can be editing a file there that the IDE has open.
    */
   watch(filePath: string): boolean {
-    if (!isSidecarPath(filePath)) return false;
+    if (!this.accepts(filePath)) return false;
     const folder = path.dirname(filePath);
     const name = path.basename(filePath);
     let entry = this.folders.get(folder);
@@ -76,7 +78,7 @@ export class AnnotationFileWatcher {
 
   /** Stop following a sidecar; the folder's watch closes with its last file */
   unwatch(filePath: string): void {
-    if (!isSidecarPath(filePath)) return;
+    if (!this.accepts(filePath)) return;
     const folder = path.dirname(filePath);
     const name = path.basename(filePath);
     const entry = this.folders.get(folder);
@@ -143,6 +145,11 @@ export class AnnotationFileWatcher {
     }
     this.folders.delete(folder);
   }
+}
+
+/** Any absolute path: the watch for a project's imported label files (`c64.labelFiles`), whatever their names */
+export function isAbsoluteFilePath(filePath: unknown): filePath is string {
+  return typeof filePath === "string" && path.isAbsolute(filePath);
 }
 
 /** Only absolute `.dis` paths: the watch is for annotation sidecars and nothing else */

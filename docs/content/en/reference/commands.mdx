@@ -607,6 +607,7 @@ These are the input arguments and options:
   - `mdr`: a Microdrive cartridge that boots the program: the Interface 1 runs its `run` loader on `RUN` ([details](/en/guides/media/microdrives/#booting-a-cartridge))
   - `p`: ZX81 program file (the default for ZX81 code); only `-as` applies to it
   - `o`: ZX80 program file (the default for ZX80 code); none of the other options apply to it
+  - `lbl`: on the Commodore 64, the build's labels as a VICE label file (`al C:0801 .start`), which VICE's monitor loads
 - `-as`: Autostart the exported code after loading it (on a `.p` file: the program runs itself once loaded)
 - `-p`: Add a PAUSE statement into the loader (before starting the loaded code)
 - `-c`: Add a clear statement to keep the end of the BASIC code before the start address of the exported code
@@ -1129,6 +1130,20 @@ ann-open <file>
 The file is read and checked first; one that does not validate is refused. If it was written for a
 different machine whose banks mean something else, Klive warns. A 48K file on a 128K is the normal
 case and gets no warning: both name the same memory as banks 5, 2 and 0.
+
+## `vice-labels`
+
+Imports the labels of VICE label files into the open C64 project, so the Disassembly view, `dis`, the Call Stack and
+the other views name those addresses.
+
+```
+vice-labels [<file>] [-r]
+```
+
+With a file, the command adds it to the project's `c64.labelFiles` setting (a file inside the project folder is kept
+relative to it). `-r` removes the file from the list, and with no file the command lists the imported files. Klive
+reads them when the project opens and again when one changes on disk. A label from the build wins over an imported
+one at the same address. Both forms are read: `al C:0801 .start` (VICE) and `al 000801 .start` (the cc65 linker).
 
 ## `ann-new`
 

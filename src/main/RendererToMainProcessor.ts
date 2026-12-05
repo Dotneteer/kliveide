@@ -167,7 +167,7 @@ import {
 import type { RecordingFormat } from "@common/state/AppState";
 import { copyZxNextStorageFile as copyZxNextStorageFileOnHost } from "./zx-next-storage-copy";
 import { applyEmuContentSizeHints } from "./emu-window-sizing";
-import { AnnotationFileWatcher } from "./annotation-file-watcher";
+import { AnnotationFileWatcher, isAbsoluteFilePath } from "./annotation-file-watcher";
 import { emuMachineSizeStore } from "./emu-machine-sizes";
 import type { UnitTestRunRequest, UnitTestRunResponse } from "@common/unit-tests/unitTestTypes";
 import { addUnitTestSupport, type AddUnitTestSupportResult } from "./unit-tests/addUnitTestSupport";
@@ -228,6 +228,20 @@ const annotationFileWatcher = new AnnotationFileWatcher((filePath) => {
       // --- No IDE window to tell: it reads the file afresh when it opens it
     });
 });
+
+// --- And the label files a project imports (`c64.labelFiles`, `dev/plans/commodore/IDE_INTEGRATION.md` step 7o)
+const labelFileWatcher = new AnnotationFileWatcher(
+  (filePath) => {
+    void Promise.resolve()
+      .then(() => broadcastToIdeRenderers((api) => api.labelFileChanged(filePath)))
+      .catch(() => {
+        // --- No IDE window to tell: it reads the file when it loads the project
+      });
+  },
+  undefined,
+  undefined,
+  isAbsoluteFilePath
+);
 
 /** Shows the IDE window and gives it the focus */
 function bringIdeWindowForward(): void {
@@ -879,6 +893,16 @@ class MainMessageProcessor {
   /** Release one follow of a sidecar (`MainApi.unwatchAnnotationFile`) */
   unwatchAnnotationFile(filePath: string) {
     annotationFileWatcher.unwatch(filePath);
+  }
+
+  /** Follow an imported label file for outside changes (`MainApi.watchLabelFile`) */
+  watchLabelFile(filePath: string) {
+    return labelFileWatcher.watch(filePath);
+  }
+
+  /** Release one follow of an imported label file (`MainApi.unwatchLabelFile`) */
+  unwatchLabelFile(filePath: string) {
+    labelFileWatcher.unwatch(filePath);
   }
 
   /** Whether the folder of a file is writable (`MainApi.canWriteBeside`) */

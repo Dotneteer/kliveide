@@ -69,6 +69,12 @@ import { forgetEsxDosRom, selectEsxDosRomFile } from "./machine-menus/divmmc-men
 import { forgetInterface1Rom, selectInterface1RomFile } from "./machine-menus/interface1-menus";
 import { forgetScorpionRom, selectScorpionRomFile } from "./machine-menus/scorpion-menus";
 import { nextRtcForget, nextRtcSetToHost } from "./zxnext-rtc";
+import {
+  forgetCa65LinkerConfig,
+  resetCc65Folder,
+  selectCa65LinkerConfig,
+  selectCc65Folder
+} from "./ca65-integration/cc65-main";
 import { toggleWindowRecording } from "./recording/window-recording/windowRecordingController";
 import { focusEmuWindow, getAppWindows, isIdeWindowFocused, isIdeWindowVisible, showIdeWindow } from ".";
 import { t } from "@common/i18n/i18n";
@@ -352,6 +358,16 @@ export async function runUiAction(actionId: UiActionId, value?: unknown): Promis
     case "rom:scorpion:forget":
       await forgetScorpionRom();
       return undefined;
+    // --- cc65 for ca65 projects (`dev/plans/commodore/IDE_INTEGRATION.md` step 7o, D-7.18)
+    case "cc65:select":
+      return await selectCc65Folder(owner);
+    case "cc65:reset":
+      await resetCc65Folder();
+      return undefined;
+    case "ca65cfg:select":
+      return await selectCa65LinkerConfig(owner);
+    case "ca65cfg:forget":
+      return await forgetCa65LinkerConfig();
     case "keymap:select":
       await selectKeyMappingFile(owner);
       return undefined;

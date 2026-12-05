@@ -81,6 +81,8 @@ function emptyFileText(row: SettingsRow): string {
       return t("settings.file.none");
     case "borielBasic":
       return t("settings.file.notSetUp");
+    case "ca65LinkerConfig":
+      return t("settings.integrations.ca65LinkerConfig.default");
     default:
       return t("settings.file.notSet");
   }
@@ -104,7 +106,12 @@ export function rowViewModel(row: SettingsRow, state: SettingsState): SettingsRo
       value: optionKey(o.value),
       label: o.label
     })),
-    displayValue: row.editor === "file" ? formatFileValue(value, emptyFileText(row)) : undefined,
+    displayValue:
+      row.editor !== "file"
+        ? undefined
+        : row.formatValue
+          ? row.formatValue(value, appState)
+          : formatFileValue(value, emptyFileText(row)),
     buttons: (row.buttons ?? []).map((b, index) => ({
       label: t(b.labelKey),
       index,

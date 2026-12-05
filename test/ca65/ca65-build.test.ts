@@ -48,6 +48,28 @@ describe.skipIf(typeof folder !== "string" || !folder)("ca65 build with an insta
     expect(out.symbols).toEqual(expected.symbols);
   });
 
+  it("builds the ca65 New Project template: a PRG at $0801, its first instruction on its own line", async () => {
+    const template = path.join(__dirname, "../../src/public/project-templates/c64/ca65/code/main.s");
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), "klive-ca65-test-"));
+    try {
+      const out = (await build(folder as string, template, "c64-asm.cfg", work)) as any;
+      expect(out.errors).toEqual([]);
+      expect(out.segments[0].startAddress).toBe(0x0801);
+      const startLine = fs.readFileSync(template, "utf8").split("\n").findIndex((l) => /^start:/.test(l)) + 1;
+      const mapped = Object.values(out.sourceMap as Record<string, { line: number }>).map((m) => m.line);
+      expect(mapped.some((line) => line >= startLine)).toBe(true);
+      expect(out.symbols["start"]).toMatchObject({ value: { _value: 0x0801 } });
+      // --- Its message prints as capitals: PETSCII $41-$5A, never the graphics characters at $C1-$DA
+      const memory = new Map<number, number>();
+      for (const segment of out.segments) segment.emittedCode.forEach((b: number, i: number) => memory.set(segment.startAddress + i, b));
+      const bytes: number[] = [];
+      for (let a = out.symbols["message"].value._value; memory.get(a); a++) bytes.push(memory.get(a)!);
+      expect(String.fromCharCode(...bytes)).toBe("WELCOME TO KLIVE IDE\rON THE COMMODORE 64\r");
+    } finally {
+      fs.rmSync(work, { recursive: true, force: true });
+    }
+  });
+
   it("links with the project's own configuration", async () => {
     const out = await buildFixture("custom-config", path.join(FIXTURES, "custom-config", "raw.cfg"));
     expect(out.segments).toEqual(committed("custom-config").segments);
