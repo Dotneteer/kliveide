@@ -10,16 +10,17 @@ Today Klive is the frame of its main window: a toolbar on top, a status bar at t
 empty middle. The UI shell plan (`.ai/plans/UI_SHELL_PLAN.md`) fills it next: side bars,
 documents, panes and the emulator, first as simple fakes.
 
-The code is two projects so far:
+The code is three projects so far:
 
 | Project | What it does |
 |---|---|
 | `src/Klive.App` | Starts the app and opens the main window |
+| `src/Klive.Shell` | The shell around the documents: the user settings so far |
 | `src/Klive.Theming` | The design tokens and the fonts, for both themes and every accent |
 
-The UI shell plan adds two more libraries: Klive.Layout (the layout of side bars, regions and
-panes, with nothing about Klive in it) and Klive.Shell (commands, menus, settings, documents and
-panes). `Klive.App` stays thin: it starts the app and wires the libraries together.
+The UI shell plan adds one more library, Klive.Layout: the layout of side bars, regions and
+panes, with nothing about Klive in it. `Klive.Shell` grows the commands, menus, documents and
+panes. `Klive.App` stays thin: it starts the app and wires the libraries together.
 
 ## How the app looks
 
@@ -54,13 +55,18 @@ starts the app to run an install, update or uninstall step, Velopack does that a
 normal start it returns at once.
 
 Then Avalonia starts. `Program.BuildAvaloniaApp` picks the platform's windowing system and
-registers the bundled fonts (`KliveFonts`). `App` loads its styles, installs the design tokens
-and, once the framework is ready, creates `MainWindow` and makes it the main window. Everything so
-far runs on Avalonia's UI thread.
+registers the bundled fonts (`KliveFonts`). `App` loads its styles, installs the design tokens,
+reads the user settings (`SettingsStore`) and applies their theme and accent. Once the framework
+is ready, it creates `MainWindow` and makes it the main window. Everything so far runs on
+Avalonia's UI thread.
 
 When the app is started with `--smoke-test`, `SmokeTest` watches the main window: once it has
 drawn a frame, the app exits with code 0, and if that takes more than a minute, with code 1. The
 kit workflow uses this to check that each packed app starts on its own platform.
+
+The user settings live in a JSON file in the user's `Klive` folder. Reading it never fails the
+start: a broken value falls back to its default, and a damaged file loads the defaults and is kept
+as a backup when the settings are next saved.
 
 ## How it is tested
 

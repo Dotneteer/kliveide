@@ -39,7 +39,15 @@ csharp_prefer_braces = when_multiline:suggestion
 dotnet_diagnostic.IDE0005.severity = warning   # unnecessary using
 csharp_style_unused_value_expression_statement_preference = discard_variable:suggestion
 
-# Naming: private fields are _camelCase
+# Naming: constants are PascalCase, private fields (static readonly ones too) _camelCase. The
+# more specific rule comes first.
+dotnet_naming_rule.constants.symbols = constants
+dotnet_naming_rule.constants.style = pascal
+dotnet_naming_rule.constants.severity = warning
+dotnet_naming_symbols.constants.applicable_kinds = field
+dotnet_naming_symbols.constants.required_modifiers = const
+dotnet_naming_style.pascal.capitalization = pascal_case
+
 dotnet_naming_rule.private_fields.symbols = private_fields
 dotnet_naming_rule.private_fields.style = underscore_camel
 dotnet_naming_rule.private_fields.severity = warning

@@ -1,0 +1,45 @@
+using Klive.Theming;
+
+namespace Klive.Shell.Settings;
+
+/// <summary>Where the menus are on macOS (UI shell plan, B3). Windows and Linux always show them in the window.</summary>
+public enum MacMenuBar
+{
+    /// <summary>In the system's menu bar at the top of the screen, the default.</summary>
+    Native,
+
+    /// <summary>In a menu bar inside the main window, as on Windows and Linux.</summary>
+    InWindow,
+}
+
+/// <summary>
+/// The user's settings, the same for every project. Every property has its default here, so a
+/// missing or broken value in the file falls back to it.
+/// </summary>
+public sealed record UserSettings
+{
+    /// <summary>The smallest zoom, in percent.</summary>
+    public const int MinZoomPercent = 50;
+
+    /// <summary>The largest zoom, in percent.</summary>
+    public const int MaxZoomPercent = 300;
+
+    /// <summary>One zoom step, in percent (UI shell plan, V13).</summary>
+    public const int ZoomStepPercent = 10;
+
+    /// <summary>The theme (V2).</summary>
+    public Theme Theme { get; init; } = Theme.Dark;
+
+    /// <summary>The accent (V2, V4).</summary>
+    public AccentId Accent { get; init; } = AccentId.SinclairBlue;
+
+    /// <summary>The zoom of the whole UI, in percent: a step between the minimum and the maximum (V13).</summary>
+    public int ZoomPercent { get; init; } = 100;
+
+    /// <summary>Where the menus are on macOS (B3).</summary>
+    public MacMenuBar MacMenuBar { get; init; } = MacMenuBar.Native;
+
+    /// <summary>Whether a zoom value is one the IDE offers.</summary>
+    public static bool IsValidZoom(int percent) =>
+        percent is >= MinZoomPercent and <= MaxZoomPercent && percent % ZoomStepPercent == 0;
+}

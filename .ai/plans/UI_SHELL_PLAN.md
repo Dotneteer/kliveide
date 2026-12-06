@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-3 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-4 are built.
 
 ## Goal
 
@@ -679,12 +679,31 @@ replaces them.
       tokens; the status bar's sides sit at the inset. The rendered-frame test reads pixels of the
       strips, their borders and the middle in both themes; it decodes RGBA and BGRA frames, since
       the headless frame's byte order is not fixed.
-- [ ] **4. Settings storage.**
+- [x] **4. Settings storage.**
   - A user settings file with source-generated JSON: theme, accent, zoom, the menu bar mode, and
     later the layout. Unknown or broken values fall back to defaults. Just enough for this plan;
     the Settings dialog is its own plan.
   - **Tests:** save and load round-trip in a temporary folder; a damaged file loads the defaults
     and is not overwritten silently.
+  - As built:
+    - `src/Klive.Shell` starts here, with its tests. `UserSettings` (theme, accent, zoom in
+      percent, the macOS menu bar) and `SettingsStore`; `App` reads the settings at startup and
+      applies the theme and accent. Zoom and the menu bar are stored, not used yet.
+    - **The file is `~/Klive/klive-preview.settings`**, beside the current Klive IDE's
+      `klive.settings` but separate, because the formats differ. `KLIVE_SETTINGS_FILE` overrides it
+      with an absolute path, as in the current Klive IDE. The name is to be reviewed when the
+      preview ends.
+    - Values are camelCase names with kebab-case strings (`"accent": "sinclair-blue"`). Each value
+      is read on its own, so one broken value does not reset the others. Comments and trailing
+      commas are accepted.
+    - **"Not overwritten silently"** means: the next save keeps the damaged file as
+      `klive-preview.settings.damaged` (numbered when one exists), and the load result says the
+      file was damaged. Showing that to the user waits for a notification surface.
+    - Values the file holds that this version does not know are written back unchanged.
+    - `.editorconfig` now names constants in PascalCase; private fields keep the `_` prefix.
+    - Tests: 20 in `tests/Klive.Shell.Tests` (round-trip, broken values, damaged files and
+      backups, unknown values, the path), one in `tests/Klive.App.Tests` (the settings choose the
+      theme and accent).
 
 ### Phase 2: commands, menus, themes and zoom
 
