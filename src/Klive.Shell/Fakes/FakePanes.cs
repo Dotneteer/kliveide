@@ -14,14 +14,17 @@ public static class FakePanes
 {
     /// <summary>
     /// Adds the current Klive IDE's activities to <paramref name="bar"/>: Explorer, Debug, Machine
-    /// Info, Scripting and Testing. Debug's badge counts its fake breakpoints.
+    /// Info, Scripting and Testing. Debug's badge counts its fake breakpoints. With
+    /// <paramref name="documents"/>, Klive Project lists fake files that open as documents, and
+    /// Z80 CPU's commands open the fake memory and disassembly viewers.
     /// </summary>
-    public static void AddActivities(ActivityBarModel bar)
+    public static void AddActivities(ActivityBarModel bar, FakeDocuments? documents = null)
     {
         ArgumentNullException.ThrowIfNull(bar);
         var explorer = new Activity("explorer", "Explorer", "Ex");
         Add(explorer, "openEditors", "Open Editors", isExpanded: false, Command("Close All", "×"));
-        Add(explorer, "kliveProject", "Klive Project", isExpanded: true, Command("New File", "+"), Command("Refresh", "↻"));
+        var project = Pane("kliveProject", "Klive Project", isExpanded: true, [Command("New File", "+"), Command("Refresh", "↻")], documents?.ProjectTree());
+        explorer.Panes.Add(project);
 
         var debug = new Activity("debug", "Debug", "Db") { Badge = 2 };
         Add(debug, "variables", "Variables", isExpanded: false, Command("Refresh", "↻"));
@@ -32,7 +35,15 @@ public static class FakePanes
         Add(debug, "callStack", "Call Stack", isExpanded: true, Command("Refresh", "↻"));
 
         var machine = new Activity("machineInfo", "Machine Info", "MI");
-        Add(machine, "z80Cpu", "Z80 CPU", isExpanded: true, Command("Refresh", "↻"));
+        Add(machine, "z80Cpu", "Z80 CPU", isExpanded: true,
+        [
+            Command("Refresh", "↻"),
+            .. documents is null ? Array.Empty<PaneCommand>() :
+            [
+                Command("Show Memory", "▦", () => documents.OpenMemory()),
+                Command("Show Disassembly", "≡", () => documents.OpenDisassembly()),
+            ],
+        ]);
         Add(machine, "ula", "ULA & I/O", isExpanded: true, Command("Refresh", "↻"));
         Add(machine, "systemVariables", "System Variables", isExpanded: false, Command("Refresh", "↻"));
 
@@ -77,8 +88,8 @@ public static class FakePanes
     private static void Add(Activity activity, string id, string name, bool isExpanded, params PaneCommand[] commands) =>
         activity.Panes.Add(Pane(id, name, isExpanded, commands));
 
-    private static Pane Pane(string id, string name, bool isExpanded, PaneCommand[] commands) =>
-        new(id, name, new TextBlock
+    private static Pane Pane(string id, string name, bool isExpanded, PaneCommand[] commands, object? content = null) =>
+        new(id, name, content ?? new TextBlock
         {
             Classes = { "placeholder" },
             Text = $"{name}: its content comes here.",

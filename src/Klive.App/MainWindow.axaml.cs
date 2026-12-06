@@ -13,8 +13,11 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Documents = new DocumentArea();
+        FakeDocuments = new FakeDocuments(Documents);
+        DocumentAreaView.Area = Documents;
         Activities = new ActivityBarModel(WindowLayout);
-        FakePanes.AddActivities(Activities);
+        FakePanes.AddActivities(Activities, FakeDocuments);
         ActivityBarView.Model = Activities;
         PrimarySideBarView.Activities = Activities;
         var secondary = FakePanes.SecondaryGroup();
@@ -27,7 +30,14 @@ public partial class MainWindow : Window
         PrimarySideBarView.Arrangement = Arrangement;
         SecondarySideBarView.Arrangement = Arrangement;
         PanelView.Arrangement = Arrangement;
+        FakeDocuments.OpenWelcome();
     }
+
+    /// <summary>The main content area's regions and documents (C1, C6).</summary>
+    internal DocumentArea Documents { get; }
+
+    /// <summary>The fake documents, until the real ones come.</summary>
+    internal FakeDocuments FakeDocuments { get; }
 
     /// <summary>Where every pane is: hiding, showing and Reset Layout (P5, P6).</summary>
     internal PaneArrangement Arrangement { get; }

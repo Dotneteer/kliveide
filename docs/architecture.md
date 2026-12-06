@@ -15,7 +15,7 @@ The code is four projects so far:
 | Project | What it does |
 |---|---|
 | `src/Klive.App` | Starts the app and opens the main window |
-| `src/Klive.Layout` | The layout of side bars, the main content area and the panel, and its views, with nothing about Klive in it |
+| `src/Klive.Layout` | The layout of side bars, the main content area and the panel, its regions and documents, and its views, with nothing about Klive in it |
 | `src/Klive.Shell` | The shell around the documents: settings, commands and menus so far |
 | `src/Klive.Theming` | The design tokens and the fonts, for both themes and every accent |
 

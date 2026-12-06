@@ -70,7 +70,14 @@ Debug, Machine Info, Scripting, Testing) and some of their panes, gives the seco
 bar two panes, and fills the panel with Output and Commands (one pane each, as in the current
 Klive IDE) and Machine Log (three panes side by side). Each pane is a line of text with one or two commands that do little; Debug's
 badge counts fake breakpoints. The icons are short text marks until the icon set arrives with
-the toolbar. These are the built-in panes that Reset Layout brings back. Real panes replace them in later plans.
+the toolbar. These are the built-in panes that Reset Layout brings back.
+
+`FakeDocuments` (in `Fakes/FakeDocuments.cs`) opens fake documents in a `DocumentArea`: Welcome,
+a memory and a disassembly viewer (opened by Z80 CPU's Show Memory and Show Disassembly
+commands), and three project files listed in the Klive Project pane. A click on a file opens it
+in a temporary tab, a double click in a permanent one; a file's Make a Change command shows the
+unsaved marker, Save clears it. Each document is made once, so opening it again brings its tab
+to the front. Real panes replace them in later plans.
 
 ## Rules
 

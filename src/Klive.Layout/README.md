@@ -52,6 +52,15 @@ and its pane's commands go to the tab row (`TabRowCommands`, K4); a tab with sev
 name of its own and pane headers. `Arrange` and `MoveSplitterAfter` work as in a `PaneGroup`,
 across. `PanelModel` holds the tabs and the selected one.
 
+A `Document` is an item of the main content area: an id, a name, an icon for its kind, its
+content and commands, and whether it has unsaved changes or is in a temporary tab (C4, C5). A
+`Region` holds documents as tabs and the active one; `DocumentArea` holds the regions and the
+active one (C6). `DocumentArea.Open` puts a document into the active region, or brings one of the
+same id to the front where it is (C10). A temporary opening takes the temporary tab's place, any
+other goes to the end, as in the current Klive IDE; a change, a double click or a permanent
+opening makes a temporary tab permanent. Closing the active document activates the one active
+before it. Until splitting (step 16), the area has one region.
+
 `PaneArrangement` keeps every pane in exactly one place, or hidden (P5, P6). Created once the
 built-in panes are in place, it records that arrangement. `Hide` takes a pane out; an activity
 or panel tab left empty leaves the bar or the panel (M8), and the selection moves to the first
@@ -89,6 +98,13 @@ below it a `PanelTabView` for each tab, only the selected one shown. Each tab ke
 its panes keep their state. `PanelTabView` lays a tab's panes side by side with splitters between
 them; in a tab with several panes each has a header with its name and its commands, always
 shown (P4).
+
+`DocumentAreaView` shows the area's regions, each in a `RegionView`, the active one with the
+`active` class; a press or the focus inside a region makes it active. A `RegionView` is a tab row
+above the active document's content. Each tab (`documentTab`) has the document's icon, its name,
+an unsaved marker and a close button, and the `selected` and `temporary` classes; the tabs scroll
+when they do not fit, and the active one scrolls into view. The row's right end holds the active
+document's commands and a button whose menu lists every document of the region.
 
 Given a `PaneArrangement` (their `Arrangement` property), the views offer `PaneMenus`' context
 menus. A pane's header, and a single-pane tab's button, offer "Hide" for that pane; the activity

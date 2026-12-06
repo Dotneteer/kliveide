@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-13 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-14 are built.
 
 ## Goal
 
@@ -955,7 +955,7 @@ replaces them.
 
 ### Phase 4: documents and regions
 
-- [ ] **14. Regions and fake documents** (C1, C4, C5, C6).
+- [x] **14. Regions and fake documents** (C1, C4, C5, C6).
   - The main content area with one region and its tab row: name, icon, unsaved marker, close
     button, scrolling and a list of the region's documents.
   - Fake documents: a Welcome document, and fake viewers (memory, disassembly) opened from fake
@@ -963,6 +963,34 @@ replaces them.
   - **Tests:** opening goes into the active region; a single-click open replaces the temporary
     tab, editing or double-clicking makes it permanent; headless: the tab row shows the markers
     and the overflow list.
+  - As built:
+    - In `src/Klive.Layout`: the model (`Document`, `Region`, `DocumentArea`) and the views
+      (`DocumentAreaView`, `RegionView`). Until step 16 the area has one region; the views
+      already show several side by side, and the model tests add a second one internally.
+    - Fakes (`Klive.Shell`'s `FakeDocuments`): Welcome, opened at start; Memory and Disassembly,
+      opened by Z80 CPU's new Show Memory and Show Disassembly commands; three project files in
+      the Klive Project pane, which open temporary on a click and permanent on a double click.
+      A file's Make a Change command shows the unsaved marker and makes the tab permanent; Save
+      clears the marker.
+    - Choices the rules left open, as in the current Klive IDE: a temporary opening takes the
+      temporary tab's place, any other goes to the end; closing the active document activates
+      the one active before it. Opening a document of an id that is open brings it to the front
+      (C10), which step 15 refines for code editors.
+    - Looks: the tab row is the panel surface at `Klive.Strip.DocumentHeader`; the active tab
+      is on the canvas with a bottom line, the accent in the active region and a strong border
+      elsewhere; the unsaved marker (●) sits before the close button (×). Icons are symbols
+      until the icon set arrives. The row's right end has the active document's commands and a
+      ⌄ button whose menu lists the region's documents.
+    - Checked by hand on macOS (AOT build): Welcome at start; a click on a file opens it in
+      italics and the next click replaces it; Make a Change shows the marker and turns the tab
+      upright. The viewers' commands and the overflow were checked headless only: the commands
+      show on hover, which the test tool cannot do in a window in the background.
+    - Tests: 5 model tests in `tests/Klive.Layout.Tests/DocumentAreaTests.cs` (the active region
+      and C10, replacing the temporary tab, making it permanent, closing, changes reaching the
+      region); 6 headless in `tests/Klive.App.Tests/DocumentViewTests.cs` (Welcome's tab,
+      temporary tabs from the tree, double clicks, the tab row's commands and the unsaved
+      marker, the viewers, scrolling and the document list). The frame test now samples the
+      tab row and the document.
 - [ ] **15. The fake code editor** (CE4, CE7, C10).
   - File > Open File... opens a file in a fake code editor: a plain text box over the document
     model, which holds the text, the unsaved state and the undo history (CE7). The text box says

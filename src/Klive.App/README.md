@@ -29,7 +29,8 @@ the kits pack. Its tests are in `tests/Klive.App.Tests`.
   holds the activity bar, the side bars, the main content area and the panel. The activity bar,
   the side bars and the panel show `Klive.Shell`'s fake activities, panes and panel tabs; the main window's styles give
   them their look. Its `Arrangement` (a `PaneArrangement` over those fakes) gives the views
-  their menus for hiding panes and bringing them back, and Reset Layout acts on it. The main content area shows a line saying what it will hold; the panel's own two commands sit
+  their menus for hiding panes and bringing them back, and Reset Layout acts on it. The main content area shows `Klive.Layout`'s `DocumentAreaView` over `Documents`, and the
+  fake documents (`FakeDocuments`) open there, starting with Welcome; the panel's own two commands sit
   at the right end of its tab row.
 - `SmokeTest`: the `--smoke-test` switch. The app exits with 0 once the main window has drawn a
   frame, or with 1 after a minute.
