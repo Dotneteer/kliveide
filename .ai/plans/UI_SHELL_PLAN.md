@@ -1,0 +1,806 @@
+# UI shell plan
+
+**Status: ready.** The design is agreed and the steps are written. Nothing is built yet.
+
+## Goal
+
+The main window of the new Klive IDE: one window that holds the IDE and the emulator together, with
+documents, side bars and a panel that the user can arrange freely. Its features follow the current
+Klive IDE's IDE window (inventory Part 4, `.ai/current-klive-features.md`). Its behavior follows
+the conventions of today's widely used code editors, so that it feels familiar.
+
+## How to read this plan
+
+- Statements without a mark are the agreed design.
+- Items marked *Proposed* follow from the general direction ("behave like a modern code editor")
+  and wait for the project author's yes or change. Once confirmed, the mark is removed.
+- Design items are numbered by section: L (layout), C (main content area), P (panes), K (commands),
+  M (moving), W (pop-out windows), EM (emulator document), B (bars and menus), S (saving),
+  V (visual style), CE (code editor), TC (technology).
+
+## How this differs from the current Klive IDE
+
+| | Current Klive IDE | New Klive IDE |
+|---|---|---|
+| Windows | An emulator window (the main window) and a separate IDE window, plus up to 4 floating document windows | One main window, plus up to 16 pop-out windows for documents |
+| Emulator | Has its own window | A document, like a Z80 assembly file |
+| Side bars | One side bar, left or right | A primary side bar (left by default) and a secondary side bar (right by default, hidden) |
+| Tool area / panel | Two fixed tabs (Commands, Output) | Tabs that each hold one to three panes |
+| Arranging views | Side bar panels are fixed to their activity | Panes can move between side bars, activities and the panel |
+| Menus | One menu, shown in both windows | One menu for the whole IDE; pop-out windows have toolbars or commands instead |
+| Processes | One process per window | One process for all windows (rewrite goal) |
+
+## Terms
+
+- **Document:** an item in the main content area, such as a code editor, a file viewer, the memory
+  view, or the emulator. Documents are shown as tabs.
+- **Region:** a part of the main content area (or of a pop-out window) that holds documents as tabs.
+- **Pane:** an item in a side bar or in the panel, such as Breakpoints, Watch, Output or Commands.
+- **Activity:** a named group of panes with an icon on the activity bar. The activity bar selects
+  which activity the primary side bar shows.
+- **Panel tab:** a tab of the panel. It holds one to three panes.
+- **Sizes** are in logical pixels, as Avalonia measures them. On a 200% display, 1024 × 768 covers
+  2048 × 1536 physical pixels.
+
+## 1. Window layout
+
+```text
+┌──────────────────────────────────────────────────────────────────┐
+│ Toolbar                                                          │
+├──┬────────────┬╥┬───────────────────────────────┬╥┬──────────────┤
+│A │ Primary    │║│ Main content area             │║│ Secondary    │
+│c │ side bar   │║│ (regions of documents:        │║│ side bar     │
+│t │            │║│  editors, viewers, emulator)  │║│ (hidden by   │
+│i │            │║│                               │║│  default)    │
+│v │            │║╞═══════════════════════════════╡║│              │
+│i │            │║│ Panel: Output │ Commands │ …  │║│              │
+│t │            │║│                               │║│              │
+│y │            │║│                               │║│              │
+├──┴────────────┴╨┴───────────────────────────────┴╨┴──────────────┤
+│ Status bar                                                       │
+└──────────────────────────────────────────────────────────────────┘
+  ║ and ═ are splitters
+```
+
+- **L1. One main window** with these parts: toolbar (top), activity bar, primary side bar (left by
+  default), main content area, secondary side bar (right by default, hidden by default), panel
+  (below the main content area), status bar (bottom).
+- **L2. The side bars run from the toolbar to the status bar.** The panel belongs to the middle
+  column, between the two side bars.
+- **L3. The activity bar sits on the outer edge, next to the primary side bar.** When the primary
+  side bar moves to the right, the activity bar moves with it, and the secondary side bar moves to
+  the left.
+- **L4. Splitters** separate the side bars from the middle column, the main content area from the
+  panel, and neighboring regions, panes and panel panes.
+- **L5. Minimum sizes.**
+  - The main window: 1024 × 768.
+  - Side bars: 128 pixels wide. The panel: 128 pixels high.
+  - Each region of the main content area: 128 × 128.
+  - With every part at its minimum, the layout needs about 700 × 600 pixels, so it always fits
+    the minimum window.
+- **L6. Dragging a side bar's or the panel's splitter below the minimum hides it.** Past half of
+  the minimum it snaps closed; dragging the edge back out opens it again at the minimum.
+  Regions and panes stop at their minimum instead of hiding.
+- **L7. When the window shrinks, the main content area gives up space first.** Its regions shrink
+  in proportion. Once they reach their minimum, the side bars and the panel shrink, down to their
+  own minimum. When the window grows, the main content area takes the extra space; the side bars
+  and the panel keep their size.
+- **L8. Showing and hiding.** Each side bar and the panel has a show/hide command with a keyboard
+  shortcut. Clicking the icon of the activity that is already shown hides the primary side bar.
+- **L9. The panel can be maximized** to fill the middle column, and restored to its previous size.
+  It can sit below (the default) or above the main content area.
+
+## 2. Main content area: regions and documents
+
+- **C1. The main content area is split into regions.**
+  - Each region holds documents as tabs.
+  - A new region can be created to the left, right, top or bottom of an existing one.
+  - There are at most three regions vertically and three horizontally. Any region can be split
+    again, but a straight line across the main content area never crosses more than three
+    regions. For example, the left column can hold three regions above each other while the
+    right column holds one.
+- **C2. The emulator is a document.** It has a tab and moves like any other document, but it
+  cannot be closed (section 7).
+- **C3. There is only one emulator document.** Opening the emulator when it is already open, in the
+  main window or its pop-out window, brings it to the front.
+- **C4. A region's tab row** shows, for each document: its name, an icon for its kind, a marker
+  for unsaved changes, and a close button. Tabs that do not fit can be scrolled, and a menu lists
+  every open document of the region.
+- **C5. Temporary documents.** A document opened with a single click (for example from the
+  project tree) opens as a temporary tab, shown in italics. The next single-click opening replaces
+  it. Editing it, double-clicking it or its tab makes it permanent. The current Klive IDE has the
+  same behavior.
+- **C6. One region is active**: the one that last had the focus, marked visually. Commands such as
+  Save act on its active document. Opening a document puts it into the active region.
+- **C7. When the last document of a region closes, the region disappears** and its neighbors take
+  its space. The last region of the main content area always stays, empty.
+- **C8. A tab's context menu** offers: Close, Close Others, Close to the Right, Close All; Split
+  Left / Right / Up / Down; Move to another region; Pop Out to a new window.
+- **C9. A code editor can be split into a new region.** Both regions then show the same file, and
+  an edit in either one appears in the other at once.
+  - The views share the undo history (CE7), breakpoints and error marks.
+  - Each view has its own cursor, selection, scroll position and folding.
+  - Closing one view leaves the other open. The file closes, and asks about unsaved changes,
+    only when its last view closes.
+- **C10. Code editors are the only documents that can be open in more than one place at once.**
+  Opening any other document that is already open brings its tab to the front.
+
+## 3. Side bars, activities, the panel and panes
+
+- **P1. The side bars hold panes** that can be expanded and collapsed.
+  - Expanded panes are stacked, with splitters between them. A collapsed pane shows only its
+    header.
+  - An activity, and the secondary side bar, each hold at most eight panes (M6).
+- **P2. The activity bar selects what the primary side bar shows.** The secondary side bar has no
+  activity bar: it always shows the same panes.
+  - The activity icons can show a badge, such as the number of breakpoints. The current Klive IDE
+    has these.
+  - Activities can be reordered by dragging their icons.
+- **P3. The panel holds tabs, and each tab holds one to three panes.**
+  - The panes sit side by side, with splitters between them.
+- **P4. A pane has a header.**
+  - In a side bar, clicking the header collapses or expands the pane, and the pane's command icons
+    appear in the header while the mouse is over it.
+  - In a panel tab with two or three panes, each pane has a header with its name and its commands.
+    The commands are always shown there, and panel panes do not collapse.
+  - In a panel tab with a single pane, the pane has no header: the tab shows its name, and the tab
+    row shows its commands (K4).
+- **P5. Panes can be hidden** from their context menu, and brought back from a list of all panes.
+  A **Reset Layout** command puts every pane back where it started and shows the built-in ones
+  again.
+- **P6. A pane is in exactly one place at a time.**
+
+## 4. Commands on documents and panes
+
+- **K1. Documents and panes have a name and optional commands.** Each command is shown as an icon,
+  and its name is the icon's tooltip.
+- **K2. Commands travel with their document or pane** when it moves.
+- **K3. Where commands appear:**
+  - documents: in the region's tab row, for the active tab (K4);
+  - panes in a side bar: in the pane's header, on hover (P4);
+  - panes in a panel tab: in the pane headers when the tab has several panes (P4); in the tab row
+    when it has one.
+- **K4. A tab row shows the commands of its active document or pane**, at its right end. They
+  change when another tab is selected.
+
+## 5. Moving documents and panes
+
+- **M1. Moves are made by drag and drop or from a context menu.** Both offer the same moves.
+- **M2. Documents stay in document regions.** They never move to the panel, a side bar or the
+  activity bar. A pop-out window's regions count as document regions (W1).
+- **M3. Panes stay in the side bars and the panel.** They never move into a document region.
+- **M4. What can move where:**
+
+| Item | Drop target | Result |
+|---|---|---|
+| Document | Its own tab row | Reorders the tabs |
+| Document | Another region's tab row or middle | Moves it into that region |
+| Document | The edge of a region | Creates a new region on that side, within the C1 limit |
+| Document | A pop-out window's region | Moves it into that window |
+| Pane | Another place in the same side bar | Reorders it |
+| Pane | The other side bar | Moves it there |
+| Pane | Empty space on the activity bar | Creates a new activity holding only this pane |
+| Pane | An activity's icon | Adds it to that activity |
+| Pane | The panel's tab row | Creates a new panel tab holding only this pane |
+| Pane | Inside an existing panel tab | Adds it next to the panes already there |
+
+- **M5. Drag feedback.** While dragging, the place where the item would land is highlighted. A
+  target that does not accept it shows no highlight, and dropping there does nothing.
+- **M6. A panel tab holds at most three panes; an activity and the secondary side bar hold at most
+  eight.** A full one does not accept another pane; dropping one there shows no highlight (M5).
+- **M7. Activities and panel tabs made from a pane** take that pane's name and icon.
+- **M8. Empty activities and panel tabs disappear.** When the last pane moves out of an activity or
+  a panel tab, its icon or tab goes away. A built-in activity comes back with Reset Layout (P5).
+
+## 6. Pop-out windows
+
+- **W1. Any document can pop out into its own window.**
+  - The window is not modal: the main window stays usable.
+  - It can be moved to another monitor.
+  - It has no menu; it shows its document's commands (B4).
+  - It works like a main content area of its own, with regions and tab rows, and
+    documents can be dragged between it and the main window.
+- **W2. At most 16 pop-out windows are open at once.** When 16 are open, Pop Out is disabled
+  until one closes. The emulator's pop-out window counts as one of them. The current Klive IDE
+  allowed 4, because each window ran as a separate process; the new Klive IDE runs them all in
+  one process, so the limit can be higher.
+- **W3. Moving a document back:** drag its tab into the main window, or use **Move to Main Window**
+  from the tab's context menu. Closing a pop-out window closes its documents, asking first about
+  unsaved changes.
+- **W4. Any window can go full screen**, a pop-out window too, on whichever monitor it is on.
+  The popped-out emulator's full-screen mode is EM7.
+- **W5. These rules are for documents in general.** The emulator's pop-out window differs: see
+  section 7.
+
+## 7. The emulator document
+
+- **EM1. The emulator document is always open.** It cannot be closed or hidden: it is either a tab
+  in the main window or in its own pop-out window.
+  - Its tab has no close button, and Close Others and Close All leave it open.
+- **EM2. It can be popped out into its own window and put back among the document tabs.**
+  - Closing its pop-out window puts it back, because it cannot be closed (EM1). It
+    returns to the region it came from, or to the active region if that one is gone.
+- **EM3. The emulator window holds only the emulator.** Unlike other pop-out windows (W1), it has
+  no regions or other tabs, because it has its own toolbar and minimum size.
+- **EM4. The main toolbar has everything the current Klive IDE's toolbars have**, the emulator's
+  controls included. Its content does not change when the emulator pops out.
+- **EM5. A popped-out emulator window has its own toolbar, with only the emulator's controls.**
+- **EM6. The popped-out emulator window cannot be smaller than 720 × 480.**
+- **EM7. The popped-out emulator window supports full-screen mode.**
+  - As in the current Klive IDE, full screen shows only the machine's picture, and the
+    toolbar slides in when the mouse touches the top edge. A shortcut and Esc leave it.
+- **EM8. Keyboard focus.**
+  - Popping the emulator out gives its window the focus.
+  - Key presses go to the active window only. While another window is active, the machine gets no
+    keys.
+  - In the main window, the machine gets keys only while the emulator tab has the
+    keyboard focus, not merely while the main window is active.
+- **EM9. Some actions move the focus to the emulator:** its tab in the main window comes to the
+  front and gets the focus, or its pop-out window is activated. Starting a project from the IDE is
+  one of them.
+  - The others are Run and Debug, Start, Restart and Continue of the machine, and loading a tape,
+    snapshot or disk that starts the machine.
+  - The current Klive IDE's setting "Focus the emulator after Run/Debug" stays, on by default, so
+    users who keep typing in the editor can turn it off.
+- **EM10. The machine keeps running, with sound, while another tab is in front of the emulator
+  tab.** Only drawing the picture stops until the emulator tab is in front again.
+- **EM11. The virtual keyboard, the media strip and the emulator's status information are always
+  part of the emulator document**, both as a tab and in its own window. The status information
+  (frame time, frame count, clock speed and so on) can be turned on and off.
+
+## 8. Toolbar, status bar and menus
+
+- **B1. One toolbar** at the top of the main window. Its content is EM4.
+- **B2. One status bar** at the bottom of the main window.
+  - The left side shows items about the whole IDE, such as the machine's state and the build
+    result. The right side shows items about the active document, such as a code editor's line and
+    column.
+  - Its context menu hides and shows individual items.
+- **B3. Where the menus are shown.**
+  - On macOS the menus are in the native menu bar at the top of the screen, by default.
+  - A setting switches macOS to the in-window menu bar, to check how the menus look on Windows and
+    Linux. The project author works on a Mac.
+    - The setting is available in every build, not only in development builds; it is
+      harmless and lets anyone compare.
+    - It may need a restart to take effect: Avalonia turns native menus off with
+      `MacOSPlatformOptions.DisableNativeMenus`, which is set when the app starts. The shell
+      prototype should check whether switching while running is possible.
+  - On Windows and Linux the menus are in a menu bar inside the main window, below the title bar,
+    as in the current Klive IDE.
+  - **What Avalonia offers on macOS** (from the docs, 2026-12-06):
+    - `NativeMenu.Menu` on the `Application` (in `App.axaml`) fills the application menu, the
+      leftmost menu with the app's name. Avalonia adds the standard items after ours, Quit with
+      Cmd+Q among them.
+    - `NativeMenu.Menu` on a `Window` sets that window's menus (File, Edit and so on) in the
+      global menu bar.
+    - Items are `NativeMenuItem` and `NativeMenuItemSeparator`. They have `Command`, `Gesture`
+      (e.g. `Meta+O`, where Meta is Cmd), `ToggleType` and `IsChecked`.
+    - Sources: https://docs.avaloniaui.net/docs/reference/controls/nativemenu and
+      https://docs.avaloniaui.net/docs/platform-specific-guides/macos
+  - **Not stated in the docs, so the prototype must check:**
+    - How the same menu shows on Windows and Linux. The docs name only macOS and "some Linux
+      distributions" for `NativeMenu`. `NativeMenuBar` is likely the in-window bar on Windows, but
+      its documentation page says nothing about platforms.
+    - What macOS shows when a pop-out window is in front (B4).
+    - Whether `Gesture` shortcuts work while the menu is closed.
+    - Whether items can be added, removed, enabled or checked after startup. The current Klive IDE
+      changes its menus with the machine type.
+- **B4. One menu for the whole IDE.** There are no separate menus for the emulator and the IDE.
+  - Pop-out windows have no menu of their own. They have a toolbar or commands instead, depending
+    on what kind of document they hold: the emulator window has its toolbar (EM5), other documents
+    their commands (K1).
+  - On macOS the global menu bar stays the same whichever window is in front. On
+    Windows and Linux only the main window has a menu bar. The menu's shortcuts also work while a
+    pop-out window is active, as they do in the current Klive IDE's floating windows.
+- **B5. The menus are the current Klive IDE's menus, as they are** (inventory Part 4 §4,
+  `src/main/menus/*` and `src/main/machine-menus/*` in the current Klive IDE).
+- **B6. The first menus are for the IDE alone.** Work starts with the IDE and no emulators, so the
+  first menu structure holds only items whose features exist then. Other items join the menus with
+  their features. The first structure (items in italics replace an item of the current
+  Klive IDE that belongs to the old two-window layout):
+
+  | Menu | Items |
+  |---|---|
+  | Klive (macOS only) | About Klive IDE; Settings... (Cmd+,); Hide Klive IDE, Hide Others, Show All; Quit |
+  | File | New Project..., Open Folder..., Open Recent ›, Make Klive Project...; Open File...; Close Folder; Settings... (Windows and Linux); Exit (Windows and Linux) |
+  | Edit (macOS only, as today) | Undo, Redo; Cut, Copy, Paste, Paste and Match Style, Delete; Select All |
+  | View | Toolbar, Status Bar, *Primary Side Bar*, *Secondary Side Bar*, *Panel*; Go Back, Go Forward; Zoom › Actual Size, Zoom In, Zoom Out; Toggle Full Screen; Switch to Light/Dark Theme; *Reset Layout* (P5) |
+  | Help | About (Windows and Linux); Klive IDE Home Page; Welcome Screen |
+
+  - **Added later, with their features:** the Machine, Debug and Build menus; View › Machine
+    Views; File's snapshot and machine-state items, File Manager... and Automation ›; Install
+    Command Line Tool... in the Klive menu; Help's machine resources.
+  - **Changed when the emulator arrives**, because the emulator window is gone:
+    - View's "Emulator window" items (Toolbar, Status Bar, Virtual Keyboard) become commands of
+      the emulator document (EM11).
+    - Fit Window to Screen and Fit Window to Screen at 1x apply to the popped-out emulator window.
+    - Show IDE is dropped: the IDE is always the main window.
+  - "Developer Tools" was the browser's developer tools in the current Klive IDE. Avalonia 12
+    removed its free inspector, and its successor is a commercial product, so the item is left
+    out.
+
+## 9. Saving the layout
+
+- **S1. The IDE saves the layout and restores it the next time it starts.** It saves:
+  - the position and size of the main window and of every pop-out window;
+  - the regions, their sizes, the documents open in each, their order, and the active tab;
+  - the state of each document, such as a code editor's cursor and scroll position;
+  - where each pane is (side bar, activity or panel tab), its size, and whether it is collapsed or
+    hidden;
+  - the activities and panel tabs, their order, and the active one;
+  - the sizes, positions and visibility of the side bars and the panel.
+- **S2. Where it is saved:**
+  - in the user's settings, the same for every project: window positions, and the arrangement of
+    side bars, activities, panes and panel tabs;
+  - in the project: the regions and the documents open in them, because they name the project's
+    files. Without an open project, these go to the user's settings.
+- **S3. A window whose monitor is gone** moves onto a connected monitor, and shrinks to fit when the
+  screen is smaller. A pop-out emulator left on an unplugged second monitor is the likely case.
+
+## 10. Style system
+
+The current Klive IDE's style system is described in `dev/ai/ui-design-system.md` (architecture
+and numbers) and `dev/ai/ui-theming-intent-and-lessons.md` (rules and lessons, about 3,900 lines)
+in `/Users/dotneteer/source/kliveide`. The new Klive IDE starts from them.
+
+- **V1. Every color, spacing, size and font comes from design tokens.** No control or view uses a
+  literal value.
+- **V2. Light and dark themes, and accents.** The theme and the accent are two separate user
+  settings.
+- **V3. The token layers of the current Klive IDE stay:**
+  - **Layer 1, primitives:** 12-step color ramps (gray, accent, and red/amber/green/blue for status).
+    Light and dark are two sets of values with the same names, and step *n* has the same role in
+    both.
+  - **Layer 2, semantics:** what a color means, not what it is: surfaces (canvas, chrome, panel, raised,
+    overlay, hover, selected), text levels, borders, accent, focus ring, status colors.
+  - **Layer 3, dimensions:** spacing, radii, strip and row heights, font sizes, icon sizes, durations.
+    These are the same in both themes.
+  - **Layer 4, component tokens,** are left out. They existed only to migrate the old stylesheets, which
+    the new Klive IDE does not have.
+- **V4. The six accents carry over** with their light and dark values and their derived secondary
+  accents: Sinclair Blue (the default), Spectrum Magenta, Ember, Ultraviolet, Deep Teal, Phosphor
+  Green.
+- **V5. Emulated hardware does not follow the theme.** Keyboards, bezels and machine colors look
+  the same in light and dark, as in the current Klive IDE.
+- **V6. Tests guard the tokens**, as in the current Klive IDE: both themes define the same tokens,
+  every token that is used exists, and every accent and theme pair keeps its contrast (4.5:1 for
+  text, 3:1 for indicators) and stays far enough from the status colors.
+- **V7. The shell's sizes are tokens too:** toolbar, status bar, tab row and pane header heights,
+  the activity bar's width, splitter thickness. The current Klive IDE's values (toolbar 38, status
+  bar 26, tab row 36, side bar header 34, activity bar 48 pixels) are the starting point.
+
+### Fonts
+
+What the current Klive IDE has (`src/common/settings/monospace-fonts.ts`,
+`src/renderer/assets/styles/fonts.css`, `src/common/settings/font-sizes.ts`):
+
+| Font | Kind | Width of a character | Used for |
+|---|---|---|---|
+| Inter | Proportional | n/a | All UI text (labels, menus, tabs, buttons) |
+| Iosevka (default) | Monospace | 0.5 em | Code and data; fits about 17% more columns |
+| Inconsolata | Monospace | 0.5 em | Code and data |
+| Noto Sans Mono | Monospace | 0.6 em | Code and data |
+| JetBrains Mono | Monospace | 0.6 em | Code and data; the only one with a true italic |
+| Fira Code | Monospace | 0.6 em | Code and data; ligatures turned off |
+| ZX Spectrum | Monospace | about 1 em | The Spectrum ROM's character set; 122 characters, the rest fall back to Iosevka |
+| Consolas (Windows) / Menlo, DejaVu Sans Mono (macOS, Linux) | Monospace, system | 0.55-0.6 em | Code and data |
+
+- Two settings pick from the same list of monospace fonts: the **editor font** (Monaco) and the
+  **panel font** (memory, disassembly, registers, watch, breakpoints, output, the status bar's
+  values, address inputs). Each has its own size: the editor 12-24 pixels (default 16), the
+  panels 10-16 pixels (default 12).
+- Every bundled font is under the SIL Open Font License 1.1, except the ZX Spectrum font. The
+  current Klive IDE records no source for it.
+- The ZX Spectrum font was repaired: its `x` was wider than the other characters.
+- Inter uses tabular figures everywhere, so changing numbers do not jitter. Ligatures are off for
+  code and data.
+
+What Avalonia offers (checked in the Avalonia 12.2.1 packages):
+- Avalonia draws all text itself, with Skia and HarfBuzz, on every platform. A bundled font
+  therefore looks the same on macOS, Windows and Linux; only a system font differs.
+- `Avalonia.Fonts.Inter` ships Inter as TTF files (Thin to Bold, no italic), registered with
+  `WithInterFont()`. The tutorial prototype already uses it.
+- Any other TTF or OTF file can be embedded as an Avalonia resource and used as a font family.
+- `FontFeatures` turns OpenType features on and off (tabular figures, no ligatures), and
+  `FontVariations` sets the axes of variable fonts.
+- No support for WOFF or WOFF2 appears in Avalonia's API, and the current Klive IDE ships its
+  fonts only as WOFF2.
+
+The design:
+- **V8. All fonts are bundled, and the defaults look the same on every platform.** Inter for the
+  UI, Iosevka for the editor and the panels.
+- **V9. The bundled monospace fonts can be used everywhere, not only in Monaco.** Monaco and
+  Avalonia load the same font files: the WebView from the app's local files (CE3), Avalonia as
+  embedded resources. So a panel showing a memory dump and an editor showing the source use the
+  same font, at the same width, on every platform.
+  - The editor font and the panel font stay two settings, picking from the same list, each with
+    its own size, as in the current Klive IDE.
+  - The monospace fonts are for code and data only. Menus, tabs, headers, buttons and dialogs use
+    Inter.
+- **V10. The fonts ship as TTF files**, subset to Latin and Latin Extended as in the current
+  Klive IDE, because Avalonia does not read WOFF2. WebViews read TTF too, so one copy of each
+  file serves both. A TTF is larger than a WOFF2, roughly twice; the fonts stay a small part of
+  the installer.
+  - Inter comes from `Avalonia.Fonts.Inter`. Its italic, used for temporary tabs (C5), is added
+    as a file of our own, or Avalonia's slanted fallback is used if it looks good enough.
+  - Variable fonts are used where Avalonia renders them correctly, otherwise their regular and
+    bold instances. The prototype checks this.
+- **V11. The system fonts (Consolas, Menlo, DejaVu Sans Mono) are dropped.** They are the only
+  choices that look different on each platform, and every bundled font is available everywhere.
+ 
+- **V12. Klive draws its own ZX Spectrum font.** A script builds a TTF from the 8 × 8 character
+  set in the Spectrum ROM, which Klive ships anyway, so the font has no third-party licence. It
+  keeps the current font's role: a monospace choice for the editor and the panels, with Iosevka
+  for the characters the ROM does not have. One pixel of the ROM's grid becomes one square
+  of the outline, and every character is 8 pixels wide, like the machine's own.
+  The current Klive IDE's font cannot be carried over (checked on 2026-12-06):
+  - Its file names its source: "ZX-Spectrum", "WhoAmI Design, July'98 --
+    www.btinternet.com/~whoami", made with FontMonger. It has no licence text, and the website is
+    long gone. Its embedding flags (`fsType` 6) are restrictive.
+  - It is not the "ZX Spectrum" font on DaFont (https://www.dafont.com/zx-spectrum.font, by Mark
+    sensen, 2019): their outlines, widths and character sets differ. That font's licence, the
+    FontStruct Commercial EULA in its download, forbids redistributing and modifying it, so it
+    cannot be used either.
+  - "The 8bit Font Collection"
+    (https://spectrumcomputing.co.uk/entry/25364/ZX-Spectrum/The_8bit_Font_Collection), by Paul
+    van der Laan (2007), is 8 × 8 fonts for the Spectrum itself, on a tape file, "Freeware (free
+    but copyrighted)". It is not a TTF and not the source of Klive's font.
+
+### Zoom
+
+The current Klive IDE uses the browser's own page zoom: View > Zoom > Actual Size, Zoom In and Zoom
+Out, with the usual shortcuts. Each window has its own zoom factor, saved between runs (the IDE
+window's and the emulator window's); pop-out windows use the IDE window's factor. Each step is
+about 10%. The emulator's picture is not affected, because it fits its panel by itself.
+
+Avalonia has no page zoom. Two ways to build one:
+- **Scaling the tokens:** the zoom factor multiplies every font size and every dimension token
+  (V3, V7), and controls are laid out at the new sizes. Text is drawn at its real size, so it
+  stays sharp. Popups, tooltips and menus are scaled too, because they read the same tokens.
+  This works only if nothing uses a literal size, which V1 already requires.
+- **A layout transform** at the root of each window (`LayoutTransformControl` with a scale): no
+  token work, but popups are separate windows outside that root and need their own transform, and
+  custom-drawn views are drawn scaled rather than at their size.
+
+WebViews are not scaled by either; each needs the factor sent to its page.
+
+- **V13. The whole UI can be zoomed**, with View > Zoom > Actual Size, Zoom In and Zoom Out, and
+  their shortcuts.
+  - One zoom factor for the whole IDE: the main window, every pop-out window, popups, tooltips and
+    dialogs. The current Klive IDE's two factors came from its two windows.
+  - Steps of 10%, from 50% to 300%.
+  - The zoom works by scaling the tokens. The layout transform is the fallback if the prototype
+    finds a problem.
+  - Editors and other WebView pages get the same factor, through the page protocol (TC5).
+  - The emulator's picture is not zoomed; it keeps fitting its area. Its keyboard and status
+    information are zoomed like the rest of the UI.
+  - The native macOS menu bar is not zoomed: it belongs to the system.
+  - The zoom is saved in the user's settings (S2).
+  - It is separate from the editor and panel font sizes (V9): those change the text in their own
+    area, while the zoom changes everything.
+
+## 11. Code editor
+
+- **CE1. The code editor is the Monaco Editor in a WebView.** The project author has already tried
+  this successfully.
+- **CE2. The editor's colors come from the tokens.** The IDE builds the Monaco theme from the
+  current theme and accent, and sends a new one when either changes. The syntax colors are tokens
+  too, as in the current Klive IDE.
+- **CE3. Monaco ships with the Klive IDE** and loads from local files, so the editor works without
+  a network connection.
+- **CE4. The file's text is owned by the IDE (C#), not by the WebView.** The WebView shows and
+  edits it, and reports changes back. This keeps unsaved text safe when a WebView is reloaded or
+  moved to another window, and lets the compilers read the current text. The Monaco prototype
+  (TC3) found this to be one of the conditions for the editor to work well.
+- **CE5. Editor views stay alive.** Switching tabs does not rebuild a document's view. In the
+  prototype, rebuilding the view rebooted Monaco on every tab switch: a blank flash and a lost undo
+  history.
+- **CE6. IDE shortcuts are forwarded from the editor.** While Monaco has the focus, the WebView gets
+  every key first; Cmd+S, for example, reaches only Monaco. The editor page therefore passes the
+  IDE's shortcuts (F5, F10, the menu shortcuts) on to the IDE, and keeps the editing keys. The
+  keyboard shortcuts plan decides which keys are the IDE's.
+- **CE7. The IDE keeps each file's undo history, in the document model (CE4)**, not in Monaco.
+  - Every view of a file uses it, so undo in one view of a split editor (C9) undoes the last edit
+    to the file, whichever view made it. Each view still has its own cursor and selection.
+  - The history does not depend on a WebView, so it survives a WebView being reloaded, moved to a
+    pop-out window, or shared between editors (TC5).
+  - The editor page hands Undo and Redo to the IDE instead of using Monaco's own history, and
+    applies the edits the IDE sends back. The editor-host prototype (TC5) builds this on the same
+    message protocol, and checks that typing stays grouped into sensible undo steps.
+
+## 12. Technology
+
+- **TC1. The layout is our own library**, not a docking library. It is built on Avalonia's own
+  panels and `GridSplitter`, with our own drag and drop, so it can follow the rules of sections
+  1-6 exactly: what may move where (M2-M4), the limit on regions (C1), panel tabs of one to three
+  panes (P3), and panes becoming activities (M4). It keeps document views alive (CE5).
+- **TC2. Platform:** Avalonia 12 and .NET 10, the versions the prototypes used (Avalonia 12.2.1 in
+  `/Users/dotneteer/source/AvaloniaTutorial`).
+- **TC3. The WebView is `NativeWebView` from the `Avalonia.Controls.WebView` package.**
+  - It uses the operating system's own browser engine: WebView2 on Windows, WKWebView on macOS,
+    WebKitGTK on Linux. No browser is bundled, which keeps the installer small.
+  - The prototype measured Monaco ready in about 0.2 s, and a call from .NET to the page in about
+    5 ms (Avalonia 12.2, .NET 10, macOS; source: `book/21-capstone.md` in the tutorial repository).
+  - **To check:** the package's licence, and which system packages Windows and Linux users need
+    (the WebView2 runtime, WebKitGTK). The packaging plan must cover them.
+- **TC4. Nothing Avalonia draws can appear over a WebView** (the "airspace" limit). The prototype
+  confirmed this. Anything that must appear over an editor is either a popup, which Avalonia shows
+  as a separate native window, or drawn inside Monaco.
+  - Tooltips, menus and other popups are therefore fine.
+  - Drop highlights while dragging (M5) are not drawn by the layout itself over an editor region.
+    The layout library shows them in a transparent popup over the region, or replaces the
+    region's WebViews with a still picture of them during the drag. The editor host prototype
+    (TC5) decides which works.
+- **TC5. The editor host: a model that can switch WebView strategies and measure them.** A session
+  will have a dozen or two dozen editor files open. Which of these uses less memory and works
+  better is decided by measuring, not guessing:
+  - **one WebView per editor view**;
+  - **shared WebViews**, for example one per region, each holding several Monaco editors and
+    showing the active one.
+
+  The design keeps the switch between the two as small as possible:
+  - **The document model** (CE4) holds the file's text, its version and its change events. It
+    knows nothing about WebViews.
+  - **An editor view** is what the layout shows in a tab. The layout, the tabs and the rest of the
+    IDE only see this abstraction, never a WebView.
+  - **A view provider** creates editor views for documents, and is the only part that knows about
+    WebViews. Each strategy is one provider: a dedicated-WebView provider and a shared-WebView
+    provider. A setting chooses the provider when the IDE starts.
+  - **One message protocol between .NET and the editor page**, the same for both providers: open
+    and close an editor, apply edits, report changes, set the theme, forward a shortcut. The page
+    can hold one editor or several, so both providers use the same page.
+  - **A measurement command** opens a given number of files (for example 12 and 24) and reports
+    memory and timings: total memory, the WebView engine's own helper processes included (WebView2
+    and WKWebView run in separate processes, so the app's own memory alone is misleading), the time
+    to open an editor, and the time to switch tabs.
+
+## Not in this plan
+
+- What the panes, documents and panel tabs contain. They come from the inventory's Part 4 in later
+  plans.
+- The full token values and the theming rules; section 10 only sets the direction.
+- The code editor's language features (completion, hover, diagnostics and so on), and how they
+  talk to the compilers.
+- Localization, settings, and the command system.
+- How the emulator runs on background threads. This plan only sets where its picture is shown.
+- **Separate plans:**
+  - How Start and Debug work, depending on whether a Klive project is open.
+  - Keyboard shortcuts: F5, F10 and the other function keys, and which keys reach the machine
+    while the emulator has the focus. Several machines use function keys themselves: the
+    Commodore 64 has F1-F8, and the current Klive IDE maps the ZX Spectrum Next's hardware buttons
+    to F1-F10.
+
+## Steps
+
+The steps build the shell with **fake content**: every document, pane and the emulator is a simple
+placeholder that names itself and says in a few lines what it will show when it is built ("The
+Breakpoints pane will list the breakpoints of the project: address, condition, hit count."). The
+shell around them is real: layout, moving, pop-out windows, menus, themes, zoom and saving.
+
+**Before step 1:** the build plan's foundation steps F1-F4 and the documentation plan's steps 1-2
+are done, so every step below lands with CI, kits and documentation checks already running.
+
+**Every step:**
+- is one pull request into `dotneteer/aui`, small enough to review in one sitting;
+- adds something that can be seen or tried in the running app;
+- comes with its tests: plain unit tests for the models, headless UI tests for the views, a
+  rendered-frame test only where the step is about looks;
+- updates the documentation it changes (documentation plan, M1): `docs/architecture.md` when a
+  part is added, the project's `README.md`, and `.ai/` notes for what an agent must know;
+- keeps the kits' smoke test passing.
+
+**Projects.** The steps add these projects to `src/`, each with its `.Tests` project:
+`Klive.Theming` (tokens, fonts, zoom), `Klive.Layout` (the layout library, TC1: models and views,
+nothing about Klive), `Klive.Shell` (commands, menus, settings, documents, panes, the fakes) and
+`Klive.App` (startup and windows). The layout models are plain C# with no Avalonia, so most of the
+behavior is tested without a UI.
+
+**Shortcuts.** Commands get placeholder shortcuts from one table; the keyboard shortcuts plan
+replaces them.
+
+### Phase 1: style, fonts and the window frame
+
+- [ ] **1. Design tokens** (V1-V7).
+  - The Layer 1 ramps, Layer 2 semantics and Layer 3 dimensions as Avalonia resource
+    dictionaries: one per theme, one swappable dictionary per accent; the shell's sizes as tokens
+    (V7).
+  - **Tests:** both themes define the same keys; every token used resolves; every accent and theme
+    pair meets 4.5:1 for text and 3:1 for indicators and keeps its distance from the status colors
+    (V6).
+- [ ] **2. Fonts** (V8-V11).
+  - Inter from `Avalonia.Fonts.Inter`, plus an Inter italic file; Iosevka, Inconsolata, Noto Sans
+    Mono, JetBrains Mono and Fira Code as TTF files, subset by a script in `build/`; one registry
+    of the monospace fonts.
+  - Check whether Avalonia draws the variable fonts correctly; record the answer in V10.
+  - **Tests:** every font loads as a resource; a monospace character measures 0.5 em in Iosevka and
+    0.6 em in JetBrains Mono; digits in Inter have equal widths (tabular figures).
+- [ ] **3. The window frame** (L1, L5, B1, B2's frame).
+  - The main window with a toolbar, a status bar and an empty middle; 1024 × 768 minimum.
+  - **Tests (headless):** the window cannot be made smaller than its minimum; the toolbar and
+    status bar have their token heights. One rendered-frame test each for light and dark.
+- [ ] **4. Settings storage.**
+  - A user settings file with source-generated JSON: theme, accent, zoom, the menu bar mode, and
+    later the layout. Unknown or broken values fall back to defaults. Just enough for this plan;
+    the Settings dialog is its own plan.
+  - **Tests:** save and load round-trip in a temporary folder; a damaged file loads the defaults
+    and is not overwritten silently.
+
+### Phase 2: commands, menus, themes and zoom
+
+- [ ] **5. Commands.**
+  - A command registry: id, name, icon, shortcut, whether it can run now. Menus, toolbars and tab
+    rows show commands from it (K1).
+  - **Tests:** registering, running, can-run changes, duplicate ids rejected.
+- [ ] **6. Menus** (B3-B6).
+  - The first menu structure of B6, built from the command registry, holding only the items that
+    work by now: About (a fake About dialog), Quit or Exit, Settings (opens a small dialog with
+    theme, accent, zoom and the menu bar mode), Klive IDE Home Page, Welcome Screen (opens a fake
+    Welcome document once documents exist). Other items join with their steps.
+  - Native menu on macOS, in-window menu bar on Windows and Linux, and the setting that switches
+    macOS to the in-window bar.
+  - Answer B3's open checks (switching while running, Windows and Linux behavior, changing items
+    after startup, shortcuts while the menu is closed) and record them in B3.
+  - **Tests:** the menu model holds the B6 items in order, per platform; headless: with native
+    menus off, the in-window bar shows and its items run their commands. The native macOS menu is
+    checked by hand, with the list of checks in the step's pull request.
+- [ ] **7. Theme and accent switching** (V2).
+  - View > Switch to Light/Dark Theme; the accent from the Settings dialog; both apply at once,
+    with no restart, and are saved.
+  - **Tests:** switching swaps the resource dictionaries and a control's brush changes; the
+    setting is saved. Rendered frames: one per accent in dark.
+- [ ] **8. Zoom** (V13).
+  - View > Zoom > Actual Size, Zoom In, Zoom Out: 10% steps from 50% to 300%, by scaling the
+    tokens; popups and dialogs follow; saved in the settings.
+  - Check that the minimum window sizes still make sense at 300%; record the answer in V13.
+  - **Tests:** the factor stays within its range; at 150% every size and font token is 1.5 times
+    its base; a popup's text grows with the window's.
+
+### Phase 3: the layout
+
+- [ ] **9. The layout model** (L1-L9, TC1).
+  - Plain C# in `Klive.Layout`: the activity bar, the two side bars, the middle column with the
+    main content area and the panel; sizes, visibility, which side the primary side bar is on, the
+    panel's position and maximized state.
+  - **Tests:** minimum sizes (L5), snapping closed below half the minimum and reopening at the
+    minimum (L6), the shrink and grow order (L7), moving the primary side bar to the right also
+    moves the activity bar and the secondary side bar (L3).
+- [ ] **10. The layout view** (L2, L4, L8, L9).
+  - Avalonia views over the model, with splitters; View > Toolbar, Status Bar, Primary Side Bar,
+    Secondary Side Bar and Panel; maximizing the panel and moving it above the main content area.
+  - **Tests (headless):** dragging a splitter with simulated mouse input resizes and snaps;
+    the View commands show and hide each part; resizing the window keeps the L7 order.
+- [ ] **11. Activities and side bar panes with fakes** (P1, P2, P4, K3).
+  - Fake panes for the current Klive IDE's activities (for example Explorer, Debug with
+    Breakpoints, Watch, Call Stack, Machine Info), each with one or two fake commands; the activity
+    bar selects the primary side bar's activity; clicking the shown activity's icon hides the side
+    bar (L8); a fake badge; the secondary side bar with fixed fake panes.
+  - Pane headers collapse and expand; their commands show on hover; expanded panes are stacked
+    with splitters.
+  - **Tests:** the model keeps at most eight panes per activity and in the secondary side bar
+    (P1); headless: clicking a header collapses it, hovering shows its commands, selecting an
+    activity swaps the side bar's panes.
+- [ ] **12. Panel tabs with fakes** (P3, P4, K3, K4).
+  - Fake Output and Commands panes, and a fake tab holding three panes side by side; headers only
+    in tabs with several panes; a single pane's commands in the tab row.
+  - **Tests:** a panel tab holds one to three panes; headless: the tab row shows the active
+    single pane's commands and changes them when another tab is selected.
+- [ ] **13. Hiding panes and Reset Layout** (P5, P6).
+  - Hide from a pane's context menu, bring back from a list of all panes; View > Reset Layout.
+  - **Tests:** a pane is in exactly one place after every operation; Reset Layout restores the
+    built-in arrangement and shows hidden built-in panes.
+
+### Phase 4: documents and regions
+
+- [ ] **14. Regions and fake documents** (C1, C4, C5, C6).
+  - The main content area with one region and its tab row: name, icon, unsaved marker, close
+    button, scrolling and a list of the region's documents.
+  - Fake documents: a Welcome document, and fake viewers (memory, disassembly) opened from fake
+    commands of the fake panes. The active region (C6); temporary tabs in italics (C5).
+  - **Tests:** opening goes into the active region; a single-click open replaces the temporary
+    tab, editing or double-clicking makes it permanent; headless: the tab row shows the markers
+    and the overflow list.
+- [ ] **15. The fake code editor** (CE4, CE7, C10).
+  - File > Open File... opens a file in a fake code editor: a plain text box over the document
+    model, which holds the text, the unsaved state and the undo history (CE7). The text box says
+    the real editor (Monaco) comes later. Edit > Undo and Redo act on the model. Saving writes the
+    file.
+  - **Tests:** the document model's edits, undo grouping and redo; opening a file that is open
+    brings its tab to the front; saving clears the unsaved marker; closing a changed file asks
+    first.
+- [ ] **16. Splitting regions** (C1, C7, C8).
+  - Split Left, Right, Up and Down from the tab's context menu; regions disappear when their last
+    document closes; the last region stays.
+  - **Tests (mostly the model):** the three-region rule along any straight line (C1), including the
+    example of three regions in the left column and one in the right; closing documents removes
+    regions and gives their space to the neighbors.
+- [ ] **17. Split code editor** (C9, C10).
+  - A fake code editor can be split into a second region; both views show the same document.
+  - **Tests:** an edit in one view shows in the other; undo in either view undoes the file's last
+    edit; each view keeps its own caret; closing one view keeps the file open; any other kind of
+    document is never shown twice.
+- [ ] **18. The tab context menu** (C8).
+  - Close, Close Others, Close to the Right, Close All; Move to another region; Pop Out comes in
+    step 23.
+  - **Tests:** each command on the model, including the unsaved-changes question.
+- [ ] **19. The status bar** (B2).
+  - Fake items: the machine's state and the build result on the left, the fake code editor's line
+    and column on the right; its context menu hides and shows items.
+  - **Tests:** the right side follows the active document; hidden items stay hidden after a
+    restart.
+
+### Phase 5: the fake emulator
+
+- [ ] **20. The emulator document** (C2, C3, EM1, EM4, EM8-EM11).
+  - A fake emulator: a dark area with "the machine's picture will be here", a fake frame counter
+    that counts while the fake machine runs, a fake virtual keyboard, media strip and status
+    information (EM11), and the emulator's controls on the main toolbar (Start, Pause, Stop,
+    Restart, Step and so on) changing the fake machine's state.
+  - It is always open: no close button, untouched by Close Others and Close All (EM1); opening it
+    again brings it to the front (C3).
+  - It shows the last key it received, only while its tab has the keyboard focus (EM8); Start
+    focuses it (EM9); the counter keeps counting while another tab is in front, while drawing
+    stops (EM10).
+  - **Tests:** the model's state changes from the toolbar commands; headless: keys reach it only
+    with the focus; closing commands leave it open; drawing stops and the count goes on behind
+    another tab.
+
+### Phase 6: drag and drop
+
+- [ ] **21. Moving documents** (M1, M2, M4, M5).
+  - Drag a tab within its tab row, to another region, or to a region's edge to make a new region
+    within the C1 limit; drop highlights; the context menu's Move offers the same moves.
+  - **Tests:** the model accepts and refuses each move of the M4 table; headless: a simulated drag
+    reorders and moves tabs, and a refused target shows no highlight.
+- [ ] **22. Moving panes** (M3, M4, M6-M8, K2, P2).
+  - Every pane row of the M4 table: reorder, the other side bar, a new activity from the activity
+    bar's empty space, onto an activity's icon, a new panel tab, into a panel tab; reordering
+    activity icons; full targets refuse; empty activities and tabs disappear; commands go with
+    their pane.
+  - **Tests:** the model for every row and limit; headless: one drag per kind of target.
+
+### Phase 7: pop-out windows
+
+- [ ] **23. Popping out documents** (W1-W5, B4, C8's Pop Out).
+  - Pop Out opens a document in its own window with its own regions and tab rows; Move to Main
+    Window; closing the window closes its documents, asking about unsaved ones; at most 16 windows;
+    full screen for any window; the menu's shortcuts work while a pop-out window is active.
+  - **Tests:** the 16-window limit disables Pop Out; headless: a pop-out window opens with the
+    document, and Move to Main Window brings it back.
+- [ ] **24. Dragging between windows** (M4's pop-out row, W1).
+  - **Tests:** a simulated drag moves a tab between the main window and a pop-out window, both
+    ways.
+- [ ] **25. The emulator's pop-out window** (EM2, EM3, EM5-EM8, W2).
+  - Its own window with only the emulator and its own toolbar; 720 × 480 minimum; full screen
+    showing only the fake picture, with the toolbar sliding in at the top edge; closing it puts the
+    emulator back where it came from, or into the active region; popping out focuses it; it counts
+    toward the 16 windows.
+  - **Tests:** where the emulator returns when its region is gone; the window's minimum size;
+    focus after popping out.
+
+### Phase 8: saving the layout
+
+- [ ] **26. Saving and restoring** (S1, S2).
+  - Everything S1 lists, the pop-out windows included, saved when the app closes and restored when
+    it starts. With no projects yet, the project part goes to the user settings (S2).
+  - **Tests:** round-trip of a complex layout through the settings file; a file from an older
+    layout version, or a broken one, falls back to the default layout.
+- [ ] **27. Windows on missing monitors** (S3).
+  - **Tests:** a pure function moves a window rectangle onto the connected screens and shrinks it
+    when the screen is smaller, for every case (screen gone, smaller screen, partly off-screen).
+
+### Phase 9: finishing
+
+- [ ] **28. Review and close the plan.**
+  - The kits' smoke test opens every fake document and pane once.
+  - The documentation review of a finished plan (documentation plan, M4): `docs/architecture.md`
+    tells the shell's story; the design facts that describe the code move there (H4).
+  - **Status: done** at the top of this plan.
+
+### Left for later plans
+
+- The Monaco code editor (CE1-CE3, CE5, CE6, TC3-TC5), with the build plan's E2E tests, replaces
+  the fake code editor.
+- The ZX Spectrum font built from the ROM (V12), when the first Spectrum emulator brings its ROM.
+- The real emulators, the real panes and documents, the Settings dialog, projects, Start and
+  Debug, and the keyboard shortcuts, each in its own plan.
+- View > Go Back and Go Forward, with the code editor's navigation history.
