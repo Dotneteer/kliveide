@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-4 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-5 are built.
 
 ## Goal
 
@@ -707,10 +707,22 @@ replaces them.
 
 ### Phase 2: commands, menus, themes and zoom
 
-- [ ] **5. Commands.**
+- [x] **5. Commands.**
   - A command registry: id, name, icon, shortcut, whether it can run now. Menus, toolbars and tab
     rows show commands from it (K1).
   - **Tests:** registering, running, can-run changes, duplicate ids rejected.
+  - As built:
+    - In `src/Klive.Shell/Commands`: `Command` (an `ICommand`; `NotifyCanRunChanged` when its
+      can-run check may answer differently), `CommandRegistry` (by id, in registration order,
+      duplicates rejected, `BindShortcuts`), `Shortcuts` (the one table) and `CommandIds`.
+    - The command gets its shortcut from the table when it is registered; it does not name one
+      itself. `Cmd` in the table means the platform's command key.
+    - **To try it:** the first real command, View › Toggle Full Screen, with the current Klive
+      IDE's Ctrl+Shift+F9. `App` registers it; creating the main window binds the shortcuts, so
+      it works with no menu yet. Full screen goes back to the state the window had before.
+    - Icons are names for now; the icon set comes with the toolbar.
+    - Tests: 12 in `tests/Klive.Shell.Tests`, two in `tests/Klive.App.Tests` (the command is
+      registered with its shortcut; pressing it toggles full screen and back).
 - [ ] **6. Menus** (B3-B6).
   - The first menu structure of B6, built from the command registry, holding only the items that
     work by now: About (a fake About dialog), Quit or Exit, Settings (opens a small dialog with

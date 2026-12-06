@@ -15,7 +15,7 @@ The code is three projects so far:
 | Project | What it does |
 |---|---|
 | `src/Klive.App` | Starts the app and opens the main window |
-| `src/Klive.Shell` | The shell around the documents: the user settings so far |
+| `src/Klive.Shell` | The shell around the documents: the user settings and the commands so far |
 | `src/Klive.Theming` | The design tokens and the fonts, for both themes and every accent |
 
 The UI shell plan adds one more library, Klive.Layout: the layout of side bars, regions and
@@ -63,6 +63,10 @@ Avalonia's UI thread.
 When the app is started with `--smoke-test`, `SmokeTest` watches the main window: once it has
 drawn a frame, the app exits with code 0, and if that takes more than a minute, with code 1. The
 kit workflow uses this to check that each packed app starts on its own platform.
+
+Everything the user can do is a command, kept in one registry (`CommandRegistry`) by id. Menus,
+toolbars and tab rows will show commands from it; the main window binds their shortcuts, which
+come from one table, so they work whether or not a menu is open.
 
 The user settings live in a JSON file in the user's `Klive` folder. Reading it never fails the
 start: a broken value falls back to its default, and a damaged file loads the defaults and is kept

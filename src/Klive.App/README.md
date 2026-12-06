@@ -11,6 +11,8 @@ the kits pack. Its tests are in `tests/Klive.App.Tests`.
 - `App`: the Avalonia application. It installs the design tokens (`Klive.Theming`), applies the
   theme and accent of the user settings, and creates `MainWindow` once the framework is ready.
   Created without a store, as the tests do, it uses the default settings: dark, Sinclair Blue.
+  It owns the command registry (`Commands`) and registers the commands that work so far: Toggle
+  Full Screen. Creating the main window binds the commands' shortcuts to it.
 - `MainWindow`: the IDE's main window, 1280 × 800 at first, never smaller than 1024 × 768. A
   toolbar on top and a status bar at the bottom, both on the chrome surface at their token heights,
   frame the middle. The status bar has a left side (`StatusBarLeft`, the whole IDE) and a right
