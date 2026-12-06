@@ -42,6 +42,9 @@ before writing tests that touch Avalonia objects, or before changing the menus o
 
 - A control that draws in `Render` is hit-tested only where it draws: fill its bounds with
   `Brushes.Transparent` first to make all of it take the mouse (`LayoutSplitter`).
+- A control has one visual parent. Removing a `ContentControl` from the tree does not free its
+  content: set its `Content` to `null` first, or the next view that shows the same content
+  throws "already has a visual parent" on its first measure (`PaneGroupView`).
 - `AvaloniaProperty.Register` belongs in a static field initializer or static constructor; a
   helper method that calls it fails the build (AVP1001).
 

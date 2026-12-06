@@ -77,6 +77,26 @@ public class SideBarViewTests
         Assert.DoesNotContain("selected", Bar(window).ButtonOf(Activity(window, "explorer")).Classes);
     }
 
+    // P2: a pane's content lives in the model and comes back with its activity.
+    [AvaloniaFact]
+    public void Switching_back_to_an_activity_shows_its_panes_content_again()
+    {
+        var window = Open();
+        var explorer = Activity(window, "explorer");
+        var project = Pane(explorer, "kliveProject");
+        var content = (Control)project.Content!;
+
+        Click(window, Bar(window).ButtonOf(Activity(window, "debug")));
+        Click(window, Bar(window).ButtonOf(explorer));
+        Click(window, Bar(window).ButtonOf(Activity(window, "testing")));
+        Click(window, Bar(window).ButtonOf(explorer));
+
+        Assert.Same(explorer.Panes, Primary(window).Panes.Group);
+        Assert.Same(content, ((ContentControl)Primary(window).Panes.BodyOf(project)).Content);
+        Assert.True(content.IsEffectivelyVisible);
+        Assert.True(content.Bounds.Height > 0);
+    }
+
     // L8
     [AvaloniaFact]
     public void Clicking_the_shown_activitys_icon_hides_the_side_bar()

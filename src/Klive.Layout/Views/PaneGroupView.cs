@@ -119,6 +119,9 @@ public sealed class PaneGroupView : Control
         foreach (var gone in _views.Keys.Except(panes).ToList())
         {
             var (header, body, splitter) = _views[gone];
+            // Let go of the content first: it lives in the model, and the next view that shows
+            // the pane can take it only once it has no parent.
+            body.Content = null;
             foreach (Control control in new Control[] { header, body, splitter })
             {
                 VisualChildren.Remove(control);
