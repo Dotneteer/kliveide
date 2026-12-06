@@ -307,7 +307,7 @@ request into `dotneteer/aui`. The documentation plan's steps 1-2 run beside step
     `dotneteer/aui`, was blocked, and closed. Found while testing it: a push run also reported a
     skipped `ci`, which GitHub counts as passing, so a pull request looked mergeable until its own
     run finished. Push runs now report `ci (push)`, and only a pull request's run reports `ci`.
-- [x] **F4. Kits** (I1-I7, E3, G3, Q4).
+- [ ] **F4. Kits** (I1-I7, E3, G3, Q4).
   - The `--smoke-test` switch: open the main window, wait for it to render, exit with 0.
   - `kits.yml` with Velopack, one job per platform and architecture, ad-hoc signing on macOS, kit
     sizes in the summary, kits as workflow artifacts.
