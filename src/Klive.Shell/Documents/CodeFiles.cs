@@ -17,7 +17,11 @@ public enum SaveChoice
 }
 
 /// <summary>A file open in the fake code editor: its path and its text (CE4).</summary>
-public sealed record CodeFile(string Path, TextBuffer Buffer);
+public sealed record CodeFile(string Path, TextBuffer Buffer)
+{
+    /// <summary>One save at a time: a second Save waits for the first to finish writing.</summary>
+    internal SemaphoreSlim Saving { get; } = new(1, 1);
+}
 
 /// <summary>
 /// Opens files in the fake code editor (UI shell plan, step 15), and saves, undoes and redoes
@@ -83,9 +87,23 @@ public sealed class CodeFiles(DocumentArea area, Func<string, Task<SaveChoice>> 
             return false;
         }
 
-        await File.WriteAllTextAsync(file.Path, file.Buffer.Text).ConfigureAwait(true);
-        file.Buffer.MarkSaved();
-        return true;
+        await file.Saving.WaitAsync().ConfigureAwait(true);
+        try
+        {
+            // An edit made while the file was being written leaves the text unsaved.
+            var text = file.Buffer.Text;
+            await File.WriteAllTextAsync(file.Path, text).ConfigureAwait(true);
+            if (file.Buffer.Text == text)
+            {
+                file.Buffer.MarkSaved();
+            }
+
+            return true;
+        }
+        finally
+        {
+            file.Saving.Release();
+        }
     }
 
     /// <summary>Undoes the last edit of <paramref name="document"/>'s file (CE7).</summary>

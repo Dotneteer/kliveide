@@ -118,7 +118,14 @@ public sealed class CodeEditorTests : IDisposable
         Assert.True(document.IsUnsaved);
 
         Run(window, CommandIds.Save);
+        // The command writes in the background; the marker goes once the file is written.
+        for (var wait = 0; document.IsUnsaved && wait < 500; wait++)
+        {
+            await Task.Delay(10);
+            Dispatcher.UIThread.RunJobs();
+        }
 
+        window.UpdateLayout();
         Assert.Equal("xnop", await System.IO.File.ReadAllTextAsync(path));
         Assert.False(document.IsUnsaved);
         Assert.False(Region(window).UnsavedMarkerOf(document).IsVisible);

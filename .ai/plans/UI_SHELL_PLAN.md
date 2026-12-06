@@ -1019,6 +1019,9 @@ replaces them.
       Save, Don't Save and Cancel. Don't Save drops the changes; the file is read again when it
       opens next.
     - The fake project files of step 14 stay fakes; Open File opens real files.
+    - Saves of one file wait for each other, and an edit made while the file is being written
+      leaves the marker on. The Save command writes in the background, so a test of it waits for
+      the marker to go before reading the file: on Windows the file is locked while it is written.
     - Checked by hand on macOS (AOT build): File › Open File... shows the system's file picker.
       The test tool cannot type into it in the background, so the editor itself was checked
       with a headless rendering: the note line, the text on the document surface in the
