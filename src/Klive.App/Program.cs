@@ -1,4 +1,6 @@
 using Avalonia;
+using Klive.Shell.Settings;
+using Klive.Theming;
 using Velopack;
 
 namespace Klive.App;
@@ -11,16 +13,19 @@ internal static class Program
         // Velopack's install, update and uninstall hooks run here and may exit the process. It
         // must come first, before any window opens.
         VelopackApp.Build().Run();
-        return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        return BuildAvaloniaApp(() => new App(SettingsStore.ForUser())).StartWithClassicDesktopLifetime(args);
     }
+
+    /// <summary>The app with the default settings, for Avalonia's designer and tools.</summary>
+    public static AppBuilder BuildAvaloniaApp() => BuildAvaloniaApp(() => new App());
 
     /// <summary>
     /// Configures the app for the desktop. The tests configure the same <see cref="App"/> for the
     /// headless platform instead.
     /// </summary>
-    public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<App>()
+    private static AppBuilder BuildAvaloniaApp(Func<App> createApp) =>
+        AppBuilder.Configure(createApp)
             .UsePlatformDetect()
-            .WithInterFont()
+            .WithKliveFonts()
             .LogToTrace();
 }

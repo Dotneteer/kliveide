@@ -15,7 +15,9 @@ public sealed record DocsProblem(string File, int Line, string Message)
 /// <summary>What the code holds, for checking names in the documentation.</summary>
 /// <param name="Words">Every identifier-like word of the code files.</param>
 /// <param name="Namespaces">The namespaces declared in C# files, and the project names.</param>
-internal sealed record CodeIndex(IReadOnlySet<string> Words, IReadOnlySet<string> Namespaces);
+/// <param name="DottedNames">Every dotted name written in the code, such as a resource key.</param>
+internal sealed record CodeIndex(
+    IReadOnlySet<string> Words, IReadOnlySet<string> Namespaces, IReadOnlySet<string> DottedNames);
 
 /// <summary>
 /// Checks the documentation against the code (documentation plan, M3): links and paths exist,
@@ -153,7 +155,8 @@ public static partial class DocsChecker
     /// Every type name in backticks still exists in the code. A PascalCase name such as
     /// <c>MainWindow</c> must be a word of the code. A dotted name that starts like a namespace or
     /// project, such as <c>Klive.App</c>, must start with a real one, and the rest must be words;
-    /// any other dotted name, such as <c>Program.Main</c>, must be words in all its parts.
+    /// any other dotted name, such as <c>Program.Main</c>, must be words in all its parts. A dotted
+    /// name written in the code as it is, such as the resource key <c>Klive.Surface.Canvas</c>, passes.
     /// </summary>
     internal static IEnumerable<DocsProblem> CheckTypeNames(string document, string[] lines, CodeIndex code)
     {
@@ -178,6 +181,12 @@ public static partial class DocsChecker
 
     private static string? MissingParts(string name, CodeIndex code)
     {
+        // A dotted name written in the code as it is, such as a resource key in a string.
+        if (code.DottedNames.Contains(name))
+        {
+            return null;
+        }
+
         var parts = name.Split('.');
         var start = 0;
         var root = parts[0];
@@ -261,6 +270,7 @@ public static partial class DocsChecker
     {
         var words = new HashSet<string>(StringComparer.Ordinal);
         var namespaces = new HashSet<string>(StringComparer.Ordinal);
+        var dotted = new HashSet<string>(StringComparer.Ordinal);
         foreach (var file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
         {
             var relative = Relative(root, file);
@@ -282,6 +292,11 @@ public static partial class DocsChecker
                 words.Add(match.Value);
             }
 
+            foreach (Match match in DottedPattern().Matches(text))
+            {
+                dotted.Add(match.Value);
+            }
+
             if (extension == ".cs")
             {
                 foreach (Match match in NamespacePattern().Matches(text))
@@ -291,7 +306,7 @@ public static partial class DocsChecker
             }
         }
 
-        return new CodeIndex(words, namespaces);
+        return new CodeIndex(words, namespaces, dotted);
     }
 
     private static IEnumerable<string> CodeSpans(string line) =>
@@ -306,7 +321,8 @@ public static partial class DocsChecker
         }
 
         var extension = Path.GetExtension(code.TrimEnd('/'));
-        if (_pathExtensions.Contains(extension, StringComparer.Ordinal))
+        if (Path.GetFileNameWithoutExtension(code.TrimEnd('/')).Length > 0
+            && _pathExtensions.Contains(extension, StringComparer.Ordinal))
         {
             return true;
         }
@@ -351,6 +367,9 @@ public static partial class DocsChecker
 
     [GeneratedRegex(@"[A-Za-z_][A-Za-z0-9_]*")]
     private static partial Regex WordPattern();
+
+    [GeneratedRegex(@"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+")]
+    private static partial Regex DottedPattern();
 
     [GeneratedRegex(@"^\s*namespace\s+([A-Za-z_][A-Za-z0-9_.]*)", RegexOptions.Multiline)]
     private static partial Regex NamespacePattern();

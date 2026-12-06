@@ -6,19 +6,39 @@ grows with it. The details live next to the code, in each project's `README.md`.
 
 ## Where the app stands
 
-Today Klive is an empty window. The UI shell plan (`.ai/plans/UI_SHELL_PLAN.md`) builds the IDE's
-window around it next: side bars, documents, panes and the emulator, first as simple fakes.
+Today Klive is the frame of its main window: a toolbar on top, a status bar at the bottom, and an
+empty middle. The UI shell plan (`.ai/plans/UI_SHELL_PLAN.md`) fills it next: side bars,
+documents, panes and the emulator, first as simple fakes.
 
-The code is one project so far:
+The code is three projects so far:
 
 | Project | What it does |
 |---|---|
 | `src/Klive.App` | Starts the app and opens the main window |
+| `src/Klive.Shell` | The shell around the documents: the user settings so far |
+| `src/Klive.Theming` | The design tokens and the fonts, for both themes and every accent |
 
-The UI shell plan adds three libraries below it: Klive.Theming (colors, fonts, zoom),
-Klive.Layout (the layout of side bars, regions and panes, with nothing about Klive in it) and
-Klive.Shell (commands, menus, settings, documents and panes). `Klive.App` stays thin: it starts
-the app and wires the libraries together.
+The UI shell plan adds one more library, Klive.Layout: the layout of side bars, regions and
+panes, with nothing about Klive in it. `Klive.Shell` grows the commands, menus, documents and
+panes. `Klive.App` stays thin: it starts the app and wires the libraries together.
+
+## How the app looks
+
+Every color and size comes from a design token; no view writes one. `Klive.Theming` holds them in
+three layers. The palette holds the raw values, the only place a color is written. The semantic
+tokens say what a color means: a surface, a level of text, a border, the accent. The dimensions
+are the shell's sizes: strip heights, spacing, font sizes.
+
+Every font is bundled, so text looks the same on macOS, Windows and Linux: Avalonia draws all text
+itself. Inter is the UI font; five monospace fonts, Iosevka first, are for code and data. They ship
+as TTF files inside `Klive.Theming`, cut down to the Latin characters by `build/build-fonts.py`.
+
+The app has a dark and a light theme, and six accents, chosen apart from each other. At startup
+`App` installs the tokens into its resources with `KliveTheme`: Avalonia's theme variant picks the
+dark or light values, and the accent sits in a dictionary of its own that can be swapped. Views
+refer to the tokens by name, such as `Klive.Surface.Canvas`, so they follow both choices without
+knowing about them. Tests guard the tokens: both themes define the same ones, and every accent
+stays readable and apart from the status colors in both themes.
 
 ## How the app starts
 
@@ -35,12 +55,18 @@ starts the app to run an install, update or uninstall step, Velopack does that a
 normal start it returns at once.
 
 Then Avalonia starts. `Program.BuildAvaloniaApp` picks the platform's windowing system and
-registers the Inter font. `App` loads its styles and, once the framework is ready, creates
-`MainWindow` and makes it the main window. Everything so far runs on Avalonia's UI thread.
+registers the bundled fonts (`KliveFonts`). `App` loads its styles, installs the design tokens,
+reads the user settings (`SettingsStore`) and applies their theme and accent. Once the framework
+is ready, it creates `MainWindow` and makes it the main window. Everything so far runs on
+Avalonia's UI thread.
 
 When the app is started with `--smoke-test`, `SmokeTest` watches the main window: once it has
 drawn a frame, the app exits with code 0, and if that takes more than a minute, with code 1. The
 kit workflow uses this to check that each packed app starts on its own platform.
+
+The user settings live in a JSON file in the user's `Klive` folder. Reading it never fails the
+start: a broken value falls back to its default, and a damaged file loads the defaults and is kept
+as a backup when the settings are next saved.
 
 ## How it is tested
 

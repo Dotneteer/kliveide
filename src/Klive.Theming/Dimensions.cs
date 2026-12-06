@@ -1,0 +1,59 @@
+using Avalonia;
+
+namespace Klive.Theming;
+
+/// <summary>
+/// Layer 3, the dimensions (rules V3, V7): spacing, radii, the shell's strip and row heights, sizes,
+/// icon and font sizes, and durations, in logical pixels. They are the same in both themes. The
+/// values are the current Klive IDE's (`dimensions.ts`); the splitter thickness is new.
+/// </summary>
+public static class Dimensions
+{
+    /// <summary>The spacing unit: every space is a multiple of it.</summary>
+    public const double SpaceUnit = 4;
+
+    /// <summary>Every dimension token with its value: a double, a Thickness, a CornerRadius or a
+    /// TimeSpan.</summary>
+    public static IReadOnlyDictionary<string, object> All { get; } = new Dictionary<string, object>
+    {
+        [TokenKeys.Space1] = SpaceUnit,
+        [TokenKeys.Space2] = 2 * SpaceUnit,
+        [TokenKeys.Space3] = 3 * SpaceUnit,
+        [TokenKeys.Space4] = 4 * SpaceUnit,
+        [TokenKeys.Space6] = 6 * SpaceUnit,
+        [TokenKeys.Space8] = 8 * SpaceUnit,
+        // Padding takes a Thickness: a double resource does not convert to one.
+        [TokenKeys.InsetStrip] = new Thickness(2 * SpaceUnit, 0),
+        [TokenKeys.RadiusXs] = new CornerRadius(2),
+        [TokenKeys.RadiusSm] = new CornerRadius(4),
+        [TokenKeys.RadiusMd] = new CornerRadius(6),
+        [TokenKeys.RadiusLg] = new CornerRadius(10),
+        [TokenKeys.RadiusFull] = new CornerRadius(999),
+        // The toolbar's tallest child is a 26-pixel button; 36 leaves 3 pixels above and below it
+        // with the toolbar's 2-pixel padding.
+        [TokenKeys.StripToolbar] = 36d,
+        [TokenKeys.StripStatusBar] = 26d,
+        [TokenKeys.StripTabRow] = 36d,
+        [TokenKeys.StripPaneHeader] = 34d,
+        [TokenKeys.StripDocumentHeader] = 30d,
+        [TokenKeys.RowHeader] = 26d,
+        [TokenKeys.RowList] = 22d,
+        [TokenKeys.SizeControlSm] = 24d,
+        [TokenKeys.SizeControlMd] = 30d,
+        [TokenKeys.SizeActivityBar] = 48d,
+        [TokenKeys.SizeActivityButton] = 44d,
+        [TokenKeys.SizeSplitter] = 4d,
+        [TokenKeys.IconXs] = 12d,
+        [TokenKeys.IconSm] = 16d,
+        [TokenKeys.IconMd] = 20d,
+        [TokenKeys.IconLg] = 24d,
+        // Absolute sizes, never relative to a parent's (the current Klive IDE's rule M1).
+        [TokenKeys.FontSize50] = 10d,
+        [TokenKeys.FontSize100] = 11d,
+        [TokenKeys.FontSize200] = 12d,
+        [TokenKeys.FontSize300] = 13d,
+        [TokenKeys.FontSize400] = 15d,
+        [TokenKeys.DurationFast] = TimeSpan.FromMilliseconds(80),
+        [TokenKeys.DurationBase] = TimeSpan.FromMilliseconds(140),
+    };
+}

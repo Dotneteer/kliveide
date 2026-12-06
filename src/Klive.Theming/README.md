@@ -1,0 +1,51 @@
+# Klive.Theming
+
+The look of the new Klive IDE as data: the design tokens for colors and dimensions, the fonts,
+and later the zoom. Views never write a color or a size; they ask for a token. Its tests are in
+`tests/Klive.Theming.Tests`.
+
+## The token layers
+
+- **Layer 1, `Palette`:** the only place where a color value is written. The neutral roles
+  (canvas, chrome, panel, raised, overlay, hover, borders, text levels), the status colors, the
+  device surfaces and the six accents, each with a dark and a light value (`ThemedColor`). The
+  values come from the current Klive IDE.
+- **Layer 2, `SemanticTokens`:** what a color means: surfaces, text, borders, status, the accent
+  and its secondary hue, the focus ring. Views read only these.
+- **Layer 3, `Dimensions`:** spacing, insets, radii, the shell's strip and row heights, control, icon and
+  font sizes, durations. They are the same in both themes.
+
+`TokenKeys` names every token. `KliveTheme.Install` puts them into an app's resources: the theme
+tokens with a dark and a light variant, which Avalonia's theme variant chooses between, and the
+accent in a dictionary of its own that `KliveTheme.SetAccent` swaps. In AXAML a view writes
+`{DynamicResource Klive.Surface.Canvas}`; color tokens are brushes.
+
+## The fonts
+
+`KliveFonts` holds the bundled fonts, the TTF files in `Fonts`. `WithKliveFonts()` on the app
+builder registers them as the `fonts:Klive` collection and makes Inter the default family.
+
+- **Inter** is the UI font, in Regular, Medium, SemiBold, Bold and Italic. Its digits are tabular
+  (all the same width), built into the files.
+- **The monospace fonts** are for code and data: Iosevka (the default, 0.5 em), Inconsolata
+  (0.5 em), Noto Sans Mono and JetBrains Mono (0.6 em) and Fira Code (0.615 em). Each one's
+  `MonospaceFont` record gives its id for settings, its name and its character width.
+  `MonospaceOf` falls back to Iosevka for an unknown id.
+
+`build/build-fonts.py` makes the files from the fonts' releases; its header says where each one
+comes from. It keeps the Latin characters, punctuation, arrows, box drawing and block elements, and
+cuts static instances from the variable fonts, because Avalonia draws a variable font only at its
+default instance. Each family's licence (all SIL OFL) is in `Fonts/Licenses`.
+
+## Rules
+
+- A view never writes a color value. A new color goes into `Palette`, and its meaning into
+  `SemanticTokens`; `TokenTests` fails on a color written in an `.axaml` file under `src/`.
+- Both themes define the same tokens, and every accent defines the same tokens in both themes.
+- Every accent, in both themes, keeps 4.5:1 for text and 3:1 for indicators, and stays at least
+  ΔE00 12 from the error, warning and success colors (`ColorMath`). Change a value only with
+  `TokenTests` passing.
+- Device surfaces are the same in both themes: emulated hardware has no light mode.
+- Every font file has its licence in `Fonts/Licenses`, and no font is loaded from the system.
+- A face that Avalonia simulates (a smeared bold, a slanted italic) is a missing file: `FontTests`
+  checks that every face loads as itself.

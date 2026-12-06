@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Nothing is built yet.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-4 are built.
 
 ## Goal
 
@@ -399,10 +399,13 @@ What Avalonia offers (checked in the Avalonia 12.2.1 packages):
 - Avalonia draws all text itself, with Skia and HarfBuzz, on every platform. A bundled font
   therefore looks the same on macOS, Windows and Linux; only a system font differs.
 - `Avalonia.Fonts.Inter` ships Inter as TTF files (Thin to Bold, no italic), registered with
-  `WithInterFont()`. The tutorial prototype already uses it.
+  `WithInterFont()`. Klive does not use it (V10).
 - Any other TTF or OTF file can be embedded as an Avalonia resource and used as a font family.
-- `FontFeatures` turns OpenType features on and off (tabular figures, no ligatures), and
-  `FontVariations` sets the axes of variable fonts.
+- `FontFeatures` turns OpenType features on and off (tabular figures, no ligatures).
+  `FontVariations` exists, but in 12.2.1 a variable font draws only its default instance: the
+  `wght` axis has no effect, and a bold weight is a simulated (smeared) bold.
+- Two font collections that both hold a family of the same name do not merge their styles: an
+  italic of our own cannot be added to `Avalonia.Fonts.Inter`'s Inter.
 - No support for WOFF or WOFF2 appears in Avalonia's API, and the current Klive IDE ships its
   fonts only as WOFF2.
 
@@ -421,10 +424,12 @@ The design:
   Klive IDE, because Avalonia does not read WOFF2. WebViews read TTF too, so one copy of each
   file serves both. A TTF is larger than a WOFF2, roughly twice; the fonts stay a small part of
   the installer.
-  - Inter comes from `Avalonia.Fonts.Inter`. Its italic, used for temporary tabs (C5), is added
-    as a file of our own, or Avalonia's slanted fallback is used if it looks good enough.
-  - Variable fonts are used where Avalonia renders them correctly, otherwise their regular and
-    bold instances. The prototype checks this.
+  - Klive ships Inter itself, from Inter 4.1: Regular, Medium, SemiBold, Bold and Italic, with
+    tabular digits built in, so numbers in the UI line up without a font feature.
+  - Every font ships as static instances (Regular, Bold, and Italic where the family has one),
+    cut from the variable fonts, because Avalonia draws a variable font only at its default
+    instance.
+  - All fonts sit in one font collection, `fonts:Klive`, which is also the default family.
 - **V11. The system fonts (Consolas, Menlo, DejaVu Sans Mono) are dropped.** They are the only
   choices that look different on each platform, and every bundled font is available everywhere.
  
@@ -581,7 +586,9 @@ shell around them is real: layout, moving, pop-out windows, menus, themes, zoom 
 are done, so every step below lands with CI, kits and documentation checks already running.
 
 **Every step:**
-- is one pull request into `dotneteer/aui`, small enough to review in one sitting;
+- is one commit on the work branch `dotneteer/aui-prototype`, small enough to review in one
+  sitting, and is reviewed before the next step starts. The project author merges the branch into
+  `dotneteer/aui` when and how they choose, not after every step;
 - adds something that can be seen or tried in the running app;
 - comes with its tests: plain unit tests for the models, headless UI tests for the views, a
   rendered-frame test only where the step is about looks;
@@ -600,30 +607,103 @@ replaces them.
 
 ### Phase 1: style, fonts and the window frame
 
-- [ ] **1. Design tokens** (V1-V7).
+- [x] **1. Design tokens** (V1-V7).
   - The Layer 1 ramps, Layer 2 semantics and Layer 3 dimensions as Avalonia resource
     dictionaries: one per theme, one swappable dictionary per accent; the shell's sizes as tokens
     (V7).
   - **Tests:** both themes define the same keys; every token used resolves; every accent and theme
     pair meets 4.5:1 for text and 3:1 for indicators and keeps its distance from the status colors
     (V6).
-- [ ] **2. Fonts** (V8-V11).
-  - Inter from `Avalonia.Fonts.Inter`, plus an Inter italic file; Iosevka, Inconsolata, Noto Sans
+  - As built:
+    - `src/Klive.Theming`: `Palette` (layer 1), `SemanticTokens` (layer 2), `Dimensions`
+      (layer 3), `TokenKeys`, `ColorMath` (WCAG contrast, CIEDE2000) and `KliveTheme`, which
+      installs the tokens: one dictionary with dark and light theme dictionaries, one accent
+      dictionary (also dark and light) that `SetAccent` swaps. Color tokens are brushes, named
+      like `Klive.Surface.Canvas`. The app starts dark with Sinclair Blue; the main window's
+      background, text and font size use tokens.
+    - **Layer 1 is not 12-step ramps.** The current Klive IDE's code (`palette.ts`) holds named
+      neutral roles (canvas, chrome, panel, raised, overlay, hover, active, selected, three
+      borders, four text levels), one solid and one secondary value per accent, and one value per
+      status color; its design note's "12-step ramps" describe an earlier stage. Layer 1 carries
+      those values over as they are rather than inventing ramps. V3 waits for the project
+      author's review of this.
+    - **The toolbar is 36, not 38**: the current Klive IDE's `dimensions.ts` changed it to 36
+      when its toolbar buttons shrank (a 26-pixel button with 3 pixels around it). The splitter
+      thickness, 4, is new.
+    - **Two light secondary accents are darker** than the current Klive IDE's, which failed
+      4.5:1 as text: Ember's #658A00 (4.05:1 on white) is now #5B7C00, Phosphor Green's #6D7A16
+      (4.44:1 on the panel) is now #6B7816; hue kept.
+    - Tertiary text promises 4.5:1 on the canvas and the panel only, as in the current Klive IDE;
+      on the chrome and raised surfaces it is 4.3-4.4:1.
+    - Left for the steps that need them: the data-panel, heat-map, ANSI, syntax and keyboard
+      colors, the shadows, and the header-band surfaces.
+    - Tests: 47 in `tests/Klive.Theming.Tests` (the contrast and ΔE00 checks for all 12 accent
+      and theme pairs, the published CIEDE2000 test data, no color written in an `.axaml` file),
+      two in `tests/Klive.App.Tests`.
+    - The documentation checker learned two things on the way: a dotted name written in the code
+      as it is (a resource key) passes, and a bare extension such as `.axaml` is not a path.
+- [x] **2. Fonts** (V8-V11).
+  - Inter, with its italic; Iosevka, Inconsolata, Noto Sans
     Mono, JetBrains Mono and Fira Code as TTF files, subset by a script in `build/`; one registry
     of the monospace fonts.
   - Check whether Avalonia draws the variable fonts correctly; record the answer in V10.
   - **Tests:** every font loads as a resource; a monospace character measures 0.5 em in Iosevka and
     0.6 em in JetBrains Mono; digits in Inter have equal widths (tabular figures).
-- [ ] **3. The window frame** (L1, L5, B1, B2's frame).
+  - As built:
+    - `build/build-fonts.py` (Python with fonttools) subsets and instances the fonts into
+      `src/Klive.Theming/Fonts`: 17 TTF files, 1.8 MB, with each family's OFL licence. Sources:
+      Iosevka from the current Klive IDE's fontsource WOFF2 files (its slashed zero, `cv76`,
+      built in); Inter 4.1, JetBrains Mono 2.304 and Fira Code 6.2 from their releases;
+      Inconsolata and Noto Sans Mono from google/fonts.
+    - `KliveFonts` registers the collection (`WithKliveFonts()`, used by the app and the tests),
+      makes Inter the default family, and holds the monospace registry: id, name and width.
+    - **Avalonia's variable-font check failed** (V10): only static instances ship.
+    - **Inter is ours, not `Avalonia.Fonts.Inter`** (V10): its italic could not join that
+      package's family, and the package cannot carry tabular digits.
+    - **Fira Code is 0.615 em**, not 0.6.
+    - Tests: every face loads as itself, not simulated; every monospace font measures its
+      registered width; Inter is the default; Inter's digits are equal; every file has a licence.
+      The theme tests now run in the headless session too: Avalonia objects made on another test
+      thread broke the session's cleanup.
+- [x] **3. The window frame** (L1, L5, B1, B2's frame).
   - The main window with a toolbar, a status bar and an empty middle; 1024 × 768 minimum.
   - **Tests (headless):** the window cannot be made smaller than its minimum; the toolbar and
     status bar have their token heights. One rendered-frame test each for light and dark.
-- [ ] **4. Settings storage.**
+  - As built:
+    - `MainWindow` is a dock of three parts: `Toolbar` (36) and `StatusBar` (26), both on the
+      chrome surface with a subtle border towards the middle, and `Middle`. The status bar has a
+      left and a right side (B2). Each part shows a placeholder line in tertiary text.
+    - **A new token, `Klive.Inset.Strip`**, a `Thickness` of 8 pixels left and right: the strips'
+      padding. A double token cannot set a padding through a dynamic resource.
+    - Tests: the minimum size holds when the window asks for less; the strips' bounds match their
+      tokens; the status bar's sides sit at the inset. The rendered-frame test reads pixels of the
+      strips, their borders and the middle in both themes; it decodes RGBA and BGRA frames, since
+      the headless frame's byte order is not fixed.
+- [x] **4. Settings storage.**
   - A user settings file with source-generated JSON: theme, accent, zoom, the menu bar mode, and
     later the layout. Unknown or broken values fall back to defaults. Just enough for this plan;
     the Settings dialog is its own plan.
   - **Tests:** save and load round-trip in a temporary folder; a damaged file loads the defaults
     and is not overwritten silently.
+  - As built:
+    - `src/Klive.Shell` starts here, with its tests. `UserSettings` (theme, accent, zoom in
+      percent, the macOS menu bar) and `SettingsStore`; `App` reads the settings at startup and
+      applies the theme and accent. Zoom and the menu bar are stored, not used yet.
+    - **The file is `~/Klive/klive-preview.settings`**, beside the current Klive IDE's
+      `klive.settings` but separate, because the formats differ. `KLIVE_SETTINGS_FILE` overrides it
+      with an absolute path, as in the current Klive IDE. The name is to be reviewed when the
+      preview ends.
+    - Values are camelCase names with kebab-case strings (`"accent": "sinclair-blue"`). Each value
+      is read on its own, so one broken value does not reset the others. Comments and trailing
+      commas are accepted.
+    - **"Not overwritten silently"** means: the next save keeps the damaged file as
+      `klive-preview.settings.damaged` (numbered when one exists), and the load result says the
+      file was damaged. Showing that to the user waits for a notification surface.
+    - Values the file holds that this version does not know are written back unchanged.
+    - `.editorconfig` now names constants in PascalCase; private fields keep the `_` prefix.
+    - Tests: 20 in `tests/Klive.Shell.Tests` (round-trip, broken values, damaged files and
+      backups, unknown values, the path), one in `tests/Klive.App.Tests` (the settings choose the
+      theme and accent).
 
 ### Phase 2: commands, menus, themes and zoom
 

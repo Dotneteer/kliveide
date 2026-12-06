@@ -15,8 +15,11 @@
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
-    <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="Velopack" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Klive.Shell\Klive.Shell.csproj" />
+    <ProjectReference Include="..\Klive.Theming\Klive.Theming.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Klive.App.Tests" />

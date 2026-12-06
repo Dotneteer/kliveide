@@ -1,0 +1,204 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization.Metadata;
+
+namespace Klive.Shell.Settings;
+
+/// <summary>What <see cref="SettingsStore.Load"/> found in the file.</summary>
+public enum SettingsFileState
+{
+    /// <summary>There is no file yet: the defaults.</summary>
+    Missing,
+
+    /// <summary>The file was read. Broken values, if any, fell back to their defaults.</summary>
+    Loaded,
+
+    /// <summary>
+    /// The file could not be read as settings: the defaults. The next save keeps the file as a
+    /// backup instead of overwriting it.
+    /// </summary>
+    Damaged,
+}
+
+/// <summary>The settings a load produced, and what it found on the way.</summary>
+/// <param name="Settings">The settings: the file's values, with defaults for the rest.</param>
+/// <param name="State">What the file was like.</param>
+/// <param name="Problems">One line for each value that fell back to its default, or why the file is damaged.</param>
+public sealed record SettingsLoad(UserSettings Settings, SettingsFileState State, IReadOnlyList<string> Problems);
+
+/// <summary>
+/// Reads and writes the user settings file (UI shell plan, S2). The file is JSON; values it does
+/// not know, from a newer version, are kept when it saves. Not thread-safe: the UI thread owns it.
+/// </summary>
+/// <param name="path">The settings file's absolute path.</param>
+public sealed class SettingsStore(string path)
+{
+    /// <summary>
+    /// The settings file's name. While the current Klive IDE is in use, the preview keeps its own
+    /// file beside the current one's <c>klive.settings</c>: the two formats differ.
+    /// </summary>
+    public const string FileName = "klive-preview.settings";
+
+    /// <summary>The folder under the user's home folder, shared with the current Klive IDE.</summary>
+    public const string FolderName = "Klive";
+
+    /// <summary>An environment variable that names another settings file, for isolated test runs.</summary>
+    public const string OverrideVariable = "KLIVE_SETTINGS_FILE";
+
+    private const string ThemeName = "theme";
+    private const string AccentName = "accent";
+    private const string ZoomName = "zoomPercent";
+    private const string MacMenuBarName = "macMenuBar";
+    private static readonly string[] _knownNames = [ThemeName, AccentName, ZoomName, MacMenuBarName];
+
+    private static readonly JsonDocumentOptions _readOptions =
+        new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
+
+    private bool _loaded;
+    private bool _damaged;
+    private JsonObject _unknown = [];
+
+    /// <summary>The settings file's absolute path.</summary>
+    public string Path { get; } = System.IO.Path.IsPathFullyQualified(path)
+        ? path
+        : throw new ArgumentException($"The settings file needs an absolute path: {path}", nameof(path));
+
+    /// <summary>The store of the user's own settings file, or the one the environment names.</summary>
+    public static SettingsStore ForUser() => new(ResolvePath(
+        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+        Environment.GetEnvironmentVariable(OverrideVariable)));
+
+    /// <summary>
+    /// The settings file under <paramref name="home"/>, unless <paramref name="overridePath"/> names
+    /// another one. The override must be absolute, so a test never writes somewhere by accident.
+    /// </summary>
+    public static string ResolvePath(string home, string? overridePath)
+    {
+        if (string.IsNullOrEmpty(overridePath))
+        {
+            return System.IO.Path.Combine(home, FolderName, FileName);
+        }
+
+        return System.IO.Path.IsPathFullyQualified(overridePath)
+            ? System.IO.Path.GetFullPath(overridePath)
+            : throw new ArgumentException($"{OverrideVariable} must be an absolute path: {overridePath}");
+    }
+
+    /// <summary>Reads the file. It never throws for the file's content: what it cannot use falls back to the defaults.</summary>
+    public SettingsLoad Load()
+    {
+        _loaded = true;
+        _damaged = false;
+        _unknown = [];
+        var defaults = new UserSettings();
+        if (!File.Exists(Path))
+        {
+            return new(defaults, SettingsFileState.Missing, []);
+        }
+
+        JsonObject root;
+        try
+        {
+            root = JsonNode.Parse(File.ReadAllText(Path), documentOptions: _readOptions) as JsonObject
+                ?? throw new JsonException("The file does not hold a JSON object.");
+        }
+        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
+        {
+            _damaged = true;
+            return new(defaults, SettingsFileState.Damaged, [e.Message]);
+        }
+
+        var problems = new List<string>();
+        var ctx = SettingsJsonContext.Default;
+        var settings = new UserSettings
+        {
+            Theme = Read(root, ThemeName, ctx.Theme, defaults.Theme, Enum.IsDefined, problems),
+            Accent = Read(root, AccentName, ctx.AccentId, defaults.Accent, Enum.IsDefined, problems),
+            ZoomPercent = Read(root, ZoomName, ctx.Int32, defaults.ZoomPercent, UserSettings.IsValidZoom, problems),
+            MacMenuBar = Read(root, MacMenuBarName, ctx.MacMenuBar, defaults.MacMenuBar, Enum.IsDefined, problems),
+        };
+        foreach (var (name, value) in root)
+        {
+            if (!_knownNames.Contains(name))
+            {
+                _unknown[name] = value?.DeepClone();
+            }
+        }
+
+        return new(settings, SettingsFileState.Loaded, problems);
+    }
+
+    /// <summary>
+    /// Writes the settings, with the values the file held that this version does not know. A
+    /// damaged file is first kept as a backup beside it (<c>klive-preview.settings.damaged</c>),
+    /// never overwritten.
+    /// </summary>
+    public void Save(UserSettings settings)
+    {
+        if (!_loaded)
+        {
+            Load();
+        }
+
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
+        if (_damaged && File.Exists(Path))
+        {
+            File.Move(Path, FreeBackupPath());
+        }
+
+        _damaged = false;
+
+        var ctx = SettingsJsonContext.Default;
+        var root = new JsonObject
+        {
+            [ThemeName] = JsonSerializer.SerializeToNode(settings.Theme, ctx.Theme),
+            [AccentName] = JsonSerializer.SerializeToNode(settings.Accent, ctx.AccentId),
+            [ZoomName] = settings.ZoomPercent,
+            [MacMenuBarName] = JsonSerializer.SerializeToNode(settings.MacMenuBar, ctx.MacMenuBar),
+        };
+        foreach (var (name, value) in _unknown)
+        {
+            root[name] = value?.DeepClone();
+        }
+
+        // Write a whole new file, then swap it in: a crash midway leaves the old file intact.
+        var temporary = Path + ".tmp";
+        File.WriteAllText(temporary, root.ToJsonString(ctx.Options));
+        File.Move(temporary, Path, overwrite: true);
+    }
+
+    private string FreeBackupPath()
+    {
+        var backup = Path + ".damaged";
+        for (var n = 2; File.Exists(backup); n++)
+        {
+            backup = $"{Path}.damaged-{n}";
+        }
+
+        return backup;
+    }
+
+    private static T Read<T>(
+        JsonObject root, string name, JsonTypeInfo<T> type, T fallback, Func<T, bool> isValid, List<string> problems)
+    {
+        if (!root.TryGetPropertyValue(name, out var node))
+        {
+            return fallback;
+        }
+
+        try
+        {
+            if (node is not null && node.Deserialize(type) is { } value && isValid(value))
+            {
+                return value;
+            }
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException)
+        {
+            // Reported below, like any other value that cannot be used.
+        }
+
+        problems.Add($"\"{name}\": {node?.ToJsonString() ?? "null"} is not valid; the default is used.");
+        return fallback;
+    }
+}

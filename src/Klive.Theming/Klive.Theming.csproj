@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The design tokens, fonts and zoom of the new Klive IDE (UI shell plan, section 10). -->
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The bundled fonts (UI shell plan, V8-V11), built by build/build-fonts.py, and their licences. -->
+    <AvaloniaResource Include="Fonts\**\*.ttf" />
+    <AvaloniaResource Include="Fonts\Licenses\*.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Klive.Theming.Tests" />
+  </ItemGroup>
+</Project>
