@@ -1,0 +1,100 @@
+# Builds the install kits of the new Klive IDE (build plan, G3).
+#
+# Started by hand, in one of two ways:
+#   - add the label "kits" to a pull request (each later push to it builds them again, until the
+#     label is removed);
+#   - from the Actions page, for any branch. GitHub offers that only for workflows that are also on
+#     the default branch (master), so it needs a copy of this file's trigger there.
+# The release workflow (G4) will call it.
+# Each job runs `dotnet run build/klive.cs -- kit` on a runner of its own platform, because
+# Native AOT cannot cross-compile: it publishes, packs with Velopack, starts the packed app with
+# --smoke-test (E3), and writes the kit sizes to the job summary (I6).
+#
+# It never publishes anything: the kits stay workflow artifacts.
+#
+# The kits are not signed: there are no certificates (I5). macOS bundles are signed ad hoc. When
+# signing secrets are added, the signing goes into the kit command's Velopack call, behind them.
+
+name: Kits
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Leave the commit hash out of the kit names
+        type: boolean
+        default: false
+  pull_request:
+    types: [labeled, synchronize]
+  workflow_call:
+    inputs:
+      release:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+
+concurrency:
+  group: kits-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kit:
+    name: kit (${{ matrix.rid }})
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'kits')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: win-x64, os: windows-latest }
+          - { rid: win-arm64, os: windows-11-arm }
+          - { rid: osx-arm64, os: macos-latest }
+          - { rid: osx-x64, os: macos-15-intel }
+          - { rid: linux-x64, os: ubuntu-latest }
+          - { rid: linux-arm64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A pull request's kits are built from its branch, not from GitHub's test merge, so the
+          # commit hash in their names is one that exists on the branch.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-kit-${{ matrix.rid }}-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj', '.config/dotnet-tools.json') }}
+          restore-keys: nuget-kit-${{ matrix.rid }}-
+      - name: Install the Linux build and display tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q clang zlib1g-dev xvfb libfontconfig1
+      - name: Restore Velopack
+        run: dotnet tool restore
+      - name: Build, pack and smoke-test the kits
+        shell: bash
+        env:
+          RELEASE: ${{ inputs.release && '--release' || '' }}
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            xvfb-run -a dotnet run build/klive.cs -- kit $RELEASE
+          else
+            dotnet run build/klive.cs -- kit $RELEASE
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: KliveIde-${{ matrix.rid }}
+          path: artifacts/kits/${{ matrix.rid }}/*
+          if-no-files-found: error
+          # The kits are zipped or compressed already.
+          compression-level: 0

@@ -6,6 +6,8 @@
 // Commands:
 //   test-all   every test except E2E, the Slow ones included
 //   coverage   the unit tests with code coverage, and a summary of it
+//   kit        this platform's install kits, smoke-tested; `kit --release` leaves the commit
+//              hash out of the kit names
 //
 // It is a .NET 10 file-based app, so it needs nothing but the .NET SDK, on every platform.
 // File-based apps publish with Native AOT by default; this script is only ever run, so that is
@@ -14,6 +16,7 @@
 
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Xml.Linq;
 
 var root = FindRepositoryRoot();
@@ -23,6 +26,7 @@ return command switch
 {
     "test-all" => Run("dotnet", "test", "Klive.slnx", "--settings", "build/all.runsettings"),
     "coverage" => Coverage(),
+    "kit" => Kit(args.Contains("--release")),
     _ => Help(),
 };
 
@@ -32,6 +36,7 @@ int Help()
     Console.WriteLine();
     Console.WriteLine("  test-all   every test except E2E, the Slow ones included");
     Console.WriteLine("  coverage   the unit tests with code coverage, and a summary of it");
+    Console.WriteLine("  kit        this platform's install kits, smoke-tested (--release: no commit hash)");
     return command == "help" ? 0 : 1;
 }
 
@@ -89,6 +94,159 @@ int Coverage()
 
     Console.WriteLine($"Reports: {results}");
     return 0;
+}
+
+// The install kits of the platform this runs on (build plan, I1-I7 and E3): a Native AOT publish,
+// packed by Velopack, renamed to KliveIde-<version>[-<commit>]-<os>-<arch>-<kind>, and the packed
+// app started with --smoke-test. The kits are in artifacts/kits/<rid>.
+int Kit(bool release)
+{
+    // While the current Klive IDE is in use, the rewrite installs under its own name beside it.
+    const string PackId = "KliveIdePreview";
+    const string Title = "Klive IDE Preview";
+    const string BundleId = "dotneteer.kliveide.preview";
+
+    var os = OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsMacOS() ? "osx" : "linux";
+    var arch = RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant();
+    var rid = $"{os}-{arch}";
+    var version = (string?)XDocument.Load(Path.Combine(root, "Directory.Build.props"))
+        .Descendants("Version").FirstOrDefault()
+        ?? throw new InvalidOperationException("No <Version> in Directory.Build.props.");
+    var label = release ? version : $"{version}-{Capture("git", "rev-parse", "--short", "HEAD")}";
+
+    var publishDir = Path.Combine(root, "artifacts", "publish", rid);
+    var packDir = Path.Combine(root, "artifacts", "velopack", rid);
+    var kitDir = Path.Combine(root, "artifacts", "kits", rid);
+    foreach (var dir in new[] { publishDir, packDir, kitDir })
+    {
+        if (Directory.Exists(dir))
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    var exitCode = Run("dotnet", "publish", "src/Klive.App", "-c", "Release", "-r", rid, "-o", publishDir);
+    if (exitCode != 0)
+    {
+        return exitCode;
+    }
+
+    var icon = os switch { "win" => "klive-logo.ico", "osx" => "klive-logo.icns", _ => "klive-logo.png" };
+    var pack = new List<string>
+    {
+        "vpk", "pack", "--packId", PackId, "--packVersion", version, "--packTitle", Title,
+        "--packAuthors", "Dotneteer", "--packDir", publishDir, "--mainExe", os == "win" ? "Klive.exe" : "Klive",
+        "--icon", Path.Combine(root, "packaging", icon), "--runtime", rid, "--channel", rid,
+        "--outputDir", packDir,
+    };
+    if (os == "osx")
+    {
+        // No certificate (I5): "-" signs the bundle ad hoc, which Apple silicon needs to start it.
+        pack.AddRange(["--bundleId", BundleId, "--signAppIdentity", "-"]);
+    }
+
+    exitCode = Run("dotnet", [.. pack]);
+    if (exitCode != 0)
+    {
+        return exitCode;
+    }
+
+    // Only the kits a user installs are kept; the update feed files wait for the release plan.
+    Directory.CreateDirectory(kitDir);
+    var kits = new List<string>();
+    foreach (var file in Directory.EnumerateFiles(packDir))
+    {
+        var name = Path.GetFileName(file);
+        var kind = name.Contains("-Setup", StringComparison.Ordinal) ? "Setup"
+            : name.Contains("-Portable", StringComparison.Ordinal) ? "Portable"
+            : name.EndsWith(".AppImage", StringComparison.Ordinal) ? "" : null;
+        if (kind == null)
+        {
+            continue;
+        }
+
+        var kit = Path.Combine(kitDir,
+            $"KliveIde-{label}-{rid}{(kind.Length > 0 ? "-" + kind : "")}{Path.GetExtension(name)}");
+        File.Copy(file, kit);
+        kits.Add(kit);
+    }
+
+    var summary = new List<string> { $"### Kits: {rid}", "", "| Kit | Size |", "|---|---:|" };
+    foreach (var kit in kits.Order(StringComparer.Ordinal))
+    {
+        var size = string.Create(CultureInfo.InvariantCulture, $"{new FileInfo(kit).Length / 1048576.0:F1} MB");
+        Console.WriteLine($"  {Path.GetFileName(kit),-50} {size,10}");
+        summary.Add($"| {Path.GetFileName(kit)} | {size} |");
+    }
+
+    var summaryFile = Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY");
+    if (!string.IsNullOrEmpty(summaryFile))
+    {
+        File.AppendAllLines(summaryFile, summary);
+    }
+
+    return SmokeTestKit(os, kits, Title);
+}
+
+// Starts the app from the packed kit (E3): the portable zip on Windows and macOS, the AppImage on
+// Linux. Linux needs a display: in CI it runs under xvfb-run.
+int SmokeTestKit(string os, List<string> kits, string title)
+{
+    var unpacked = Path.Combine(root, "artifacts", "smoke-test");
+    if (Directory.Exists(unpacked))
+    {
+        Directory.Delete(unpacked, recursive: true);
+    }
+
+    Directory.CreateDirectory(unpacked);
+    string app;
+    if (os == "linux")
+    {
+        app = kits.Single(k => k.EndsWith(".AppImage", StringComparison.Ordinal));
+        File.SetUnixFileMode(app, File.GetUnixFileMode(app) | UnixFileMode.UserExecute);
+        // No FUSE on CI runners: the AppImage unpacks itself to a temporary folder instead.
+        Environment.SetEnvironmentVariable("APPIMAGE_EXTRACT_AND_RUN", "1");
+    }
+    else
+    {
+        var zip = kits.Single(k => k.EndsWith("-Portable.zip", StringComparison.Ordinal));
+        if (os == "osx")
+        {
+            // ditto keeps the bundle's signature and symbolic links; a plain unzip does not.
+            var exitCode = Run("ditto", "-x", "-k", zip, unpacked);
+            if (exitCode != 0)
+            {
+                return exitCode;
+            }
+
+            app = Path.Combine(unpacked, $"{title}.app", "Contents", "MacOS", "Klive");
+        }
+        else
+        {
+            System.IO.Compression.ZipFile.ExtractToDirectory(zip, unpacked);
+            app = Path.Combine(unpacked, "current", "Klive.exe");
+        }
+    }
+
+    Console.WriteLine($"Smoke test: {app}");
+    var result = Run(app, "--smoke-test");
+    Console.WriteLine(result == 0 ? "Smoke test passed." : $"Smoke test failed with exit code {result}.");
+    return result;
+}
+
+string Capture(string fileName, params string[] arguments)
+{
+    var startInfo = new ProcessStartInfo(fileName) { WorkingDirectory = root, RedirectStandardOutput = true };
+    foreach (var argument in arguments)
+    {
+        startInfo.ArgumentList.Add(argument);
+    }
+
+    using var process = Process.Start(startInfo)
+        ?? throw new InvalidOperationException($"Could not start {fileName}.");
+    var output = process.StandardOutput.ReadToEnd().Trim();
+    process.WaitForExit();
+    return output;
 }
 
 int Run(string fileName, params string[] arguments)

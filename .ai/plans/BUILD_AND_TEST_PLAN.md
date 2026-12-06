@@ -1,6 +1,6 @@
 # Build and test plan
 
-**Status: ready.** The design is agreed and the steps are written. Nothing is built yet.
+**Status: ready.** The design is agreed and the steps are written. The foundation steps F1-F4 are built.
 
 ## Goal
 
@@ -307,7 +307,7 @@ request into `dotneteer/aui`. The documentation plan's steps 1-2 run beside step
     `dotneteer/aui`, was blocked, and closed. Found while testing it: a push run also reported a
     skipped `ci`, which GitHub counts as passing, so a pull request looked mergeable until its own
     run finished. Push runs now report `ci (push)`, and only a pull request's run reports `ci`.
-- [ ] **F4. Kits** (I1-I7, E3, G3, Q4).
+- [x] **F4. Kits** (I1-I7, E3, G3, Q4).
   - The `--smoke-test` switch: open the main window, wait for it to render, exit with 0.
   - `kits.yml` with Velopack, one job per platform and architecture, ad-hoc signing on macOS, kit
     sizes in the summary, kits as workflow artifacts.
@@ -318,6 +318,30 @@ request into `dotneteer/aui`. The documentation plan's steps 1-2 run beside step
     the AOT restore brings 10.0.15 and no advisory.
   - **Tests:** every kit's smoke test passes on its own runner; a kit installed by hand on the
     project author's Mac starts after Open Anyway.
+  - As built:
+    - Native AOT works on all six platforms, Windows arm64 included (runner `windows-11-arm`),
+      with no trimming or AOT warnings; I3's fallback was not needed. `PublishAot` is set in the
+      app project, so the AOT analyzers run in every build (Q4).
+    - Velopack 1.2.161 is a local tool (`.config/dotnet-tools.json`). `--signAppIdentity -` signs
+      the macOS bundle ad hoc, with the hardened runtime; without it only the binary carried a
+      linker signature and `codesign --verify --strict` failed.
+    - `dotnet run build/klive.cs -- kit` does the whole job, in CI too (D2): publish, pack, keep
+      the Setup, Portable and AppImage kits (the update feed files wait for the release plan),
+      name them `KliveIde-<version>-<commit>-<rid>-<kind>`, write their sizes, and start the
+      packed app with `--smoke-test` (the portable zip on Windows and macOS, the AppImage with
+      `APPIMAGE_EXTRACT_AND_RUN` under `xvfb-run` on Linux).
+    - Kit sizes: 18.5-26.7 MB (Windows Setup 24-27 MB, every other kit 18-21 MB), against
+      151-196 MB for the current Klive IDE.
+    - While the current Klive IDE is in use, the kits install as "Klive IDE Preview"
+      (`dotneteer.kliveide.preview`, Velopack id `KliveIdePreview`), so they do not replace it.
+      The name is set in one place, the `kit` command.
+    - `kits.yml` starts from the `kits` label on a pull request. `workflow_dispatch` is in it too,
+      but GitHub offers it only for workflows that are also on the default branch, `master`.
+    - On macOS, a `clang` other than Apple's first on the `PATH` (Homebrew's) fails the link with
+      "library 'dl' not found".
+    - Tested with Dotneteer/kliveide#1722: all six kits built and passed their smoke tests in
+      under four minutes. The project author installed the macOS arm64 `.pkg`, downloaded in a
+      browser, by hand: after Open Anyway, "Klive IDE Preview" started.
 
 The E2E tests (E1, E2) start with the code editor's plan: until Monaco is in, there is no page
 for Playwright to test, and the smoke test covers the real app. The release workflow (G4) comes

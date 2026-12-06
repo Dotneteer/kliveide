@@ -13,7 +13,12 @@ public partial class App : Application
         // The headless test platform has no desktop lifetime: the tests open their own windows.
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow();
+            var window = new MainWindow();
+            desktop.MainWindow = window;
+            if (SmokeTest.IsRequested(desktop.Args))
+            {
+                SmokeTest.Watch(window, exitCode => desktop.Shutdown(exitCode), SmokeTest.Timeout);
+            }
         }
 
         base.OnFrameworkInitializationCompleted();
