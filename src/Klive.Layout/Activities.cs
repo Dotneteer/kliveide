@@ -96,4 +96,42 @@ public sealed class ActivityBarModel(WindowLayout layout)
 
         Changed?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>
+    /// Takes <paramref name="activity"/> off the bar (M8). When it was selected, the first
+    /// activity left is selected.
+    /// </summary>
+    internal void Remove(Activity activity)
+    {
+        if (_activities.Remove(activity))
+        {
+            if (Selected == activity)
+            {
+                Selected = _activities.FirstOrDefault();
+            }
+
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Puts <paramref name="activity"/> back at <paramref name="index"/>.</summary>
+    internal void Insert(int index, Activity activity)
+    {
+        _activities.Insert(Math.Clamp(index, 0, _activities.Count), activity);
+        Selected ??= activity;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Replaces the activities; the selected one stays if it is among them (Reset Layout).</summary>
+    internal void SetActivities(IEnumerable<Activity> activities)
+    {
+        _activities.Clear();
+        _activities.AddRange(activities);
+        if (Selected is null || !_activities.Contains(Selected))
+        {
+            Selected = _activities.FirstOrDefault();
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
 }

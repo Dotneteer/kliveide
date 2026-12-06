@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-12 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-13 are built.
 
 ## Goal
 
@@ -927,10 +927,31 @@ replaces them.
       single-pane names and commands, side by side and splitters, the selected tab); 5 headless
       in `tests/Klive.App.Tests/PanelViewTests.cs` (the tabs, the tab row's commands following
       the selected tab, headers only with several panes, a splitter drag, the panel's commands).
-- [ ] **13. Hiding panes and Reset Layout** (P5, P6).
+- [x] **13. Hiding panes and Reset Layout** (P5, P6).
   - Hide from a pane's context menu, bring back from a list of all panes; View > Reset Layout.
   - **Tests:** a pane is in exactly one place after every operation; Reset Layout restores the
     built-in arrangement and shows hidden built-in panes.
+  - As built:
+    - In `src/Klive.Layout`: `PaneArrangement`, which records the built-in arrangement and hides,
+      shows and resets; and `Views/PaneMenus`, the context menus, built each time they open.
+    - Hide: a pane header's menu, and a single-pane tab's button's menu (the tab stands for its
+      pane, P4), offer "Hide <pane>". The list of all panes is in every such menu and on the
+      activity bar, a side bar's title row and the panel's tab row: each pane, grouped by where it
+      starts, checked while shown; choosing it hides or shows it.
+    - Choices the rules left open: a pane shown again goes back where it started, among the
+      panes still there, in the built-in order; an activity or tab left empty goes (M8) and comes
+      back with its pane. Reset Layout restores the panes, activities, tabs and expanded states,
+      not the side bars' and panel's sizes or visibility; the selected activity and tab stay.
+    - The activity bar and the panel now drop the button and view of an activity or tab that
+      goes, and keep the model's order. A dropped tab view lets go of its panes' content first,
+      the same trap as step 11's crash.
+    - Checked by hand on macOS (AOT build): View › Reset Layout. Right-click menus were checked
+      headless only: the test tool cannot open a context menu in a window in the background.
+    - Tests: 4 model tests in `tests/Klive.Layout.Tests/PaneArrangementTests.cs` (the list of
+      panes, hide and show with one place per pane, empty activities and tabs going and coming
+      back, Reset Layout); 4 headless in `tests/Klive.App.Tests/PaneMenuTests.cs` (a header's
+      menu hides and checks, the list brings back an activity in place, a single-pane tab comes
+      back showing the same content, View › Reset Layout).
 
 ### Phase 4: documents and regions
 

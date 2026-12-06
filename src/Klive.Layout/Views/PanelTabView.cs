@@ -21,6 +21,7 @@ public sealed class PanelTabView : Control
 
     private readonly Dictionary<Pane, (Border Header, ContentControl Body, LayoutSplitter Splitter)> _views = [];
     private IReadOnlyList<PanelPaneSlot> _slots = [];
+    private PaneArrangement? _arrangement;
 
     static PanelTabView() => AffectsMeasure<PanelTabView>(HeaderHeightProperty, SplitterThicknessProperty);
 
@@ -29,8 +30,19 @@ public sealed class PanelTabView : Control
     {
         ArgumentNullException.ThrowIfNull(tab);
         Tab = tab;
-        tab.Changed += (_, _) => Sync();
+        tab.Changed += OnTabChanged;
         Sync();
+    }
+
+    /// <summary>Where every pane is; when set, each pane header gets the menu for hiding panes (P5).</summary>
+    public PaneArrangement? Arrangement
+    {
+        get => _arrangement;
+        set
+        {
+            _arrangement = value;
+            Sync();
+        }
     }
 
     /// <summary>The tab drawn.</summary>
@@ -94,6 +106,21 @@ public sealed class PanelTabView : Control
         return finalSize;
     }
 
+    /// <summary>
+    /// Lets go of the tab and its panes' content, when the panel drops the view: the content lives
+    /// in the model, and the next view that shows it can take it only once it has no parent.
+    /// </summary>
+    internal void Release()
+    {
+        Tab.Changed -= OnTabChanged;
+        foreach (var (_, body, _) in _views.Values)
+        {
+            body.Content = null;
+        }
+    }
+
+    private void OnTabChanged(object? sender, EventArgs e) => Sync();
+
     private void Sync()
     {
         foreach (var gone in _views.Keys.Except(Tab.Panes).ToList())
@@ -137,6 +164,11 @@ public sealed class PanelTabView : Control
             }
 
             views.Header.IsVisible = !Tab.IsSinglePane;
+            if (_arrangement is not null && views.Header.ContextMenu is null)
+            {
+                PaneMenus.Attach(views.Header, _arrangement, pane);
+            }
+
             views.Splitter.IsVisible = pane != Tab.Panes[^1];
         }
 

@@ -204,5 +204,26 @@ public sealed class PaneGroup
         OnChanged();
     }
 
+    /// <summary>Puts <paramref name="pane"/> at <paramref name="index"/>; for bringing a hidden pane back.</summary>
+    internal void Insert(int index, Pane pane)
+    {
+        _panes.Insert(Math.Clamp(index, 0, _panes.Count), pane);
+        OnChanged();
+    }
+
+    /// <summary>Replaces the panes, each with its expanded state and an even share; for Reset Layout.</summary>
+    internal void SetPanes(IEnumerable<(Pane Pane, bool IsExpanded)> panes)
+    {
+        _panes.Clear();
+        foreach (var (pane, isExpanded) in panes)
+        {
+            pane.IsExpanded = isExpanded;
+            pane.Weight = 1;
+            _panes.Add(pane);
+        }
+
+        OnChanged();
+    }
+
     private void OnChanged() => Changed?.Invoke(this, EventArgs.Empty);
 }

@@ -147,6 +147,7 @@ public partial class App : Application
             () => _mainWindow!.WindowLayout.PanelPosition =
                 _mainWindow.WindowLayout.PanelPosition == PanelPosition.Below ? PanelPosition.Above : PanelPosition.Below,
             hasWindow));
+        Commands.Register(new Command(CommandIds.ResetLayout, "Reset Layout", () => _mainWindow!.Arrangement.Reset(), hasWindow));
 
         void TogglePart(string id, string name, LayoutPart part) =>
             Toggle(id, name, w => w.WindowLayout.IsVisible(part), w => w.WindowLayout.Toggle(part));

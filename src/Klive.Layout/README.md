@@ -52,6 +52,14 @@ and its pane's commands go to the tab row (`TabRowCommands`, K4); a tab with sev
 name of its own and pane headers. `Arrange` and `MoveSplitterAfter` work as in a `PaneGroup`,
 across. `PanelModel` holds the tabs and the selected one.
 
+`PaneArrangement` keeps every pane in exactly one place, or hidden (P5, P6). Created once the
+built-in panes are in place, it records that arrangement. `Hide` takes a pane out; an activity
+or panel tab left empty leaves the bar or the panel (M8), and the selection moves to the first
+one left. `Show` puts a hidden pane back where it started, with its activity or tab if that had
+gone. `Reset` (Reset Layout) restores every built-in pane, activity and tab, with the expanded
+states they started with. `All` lists the built-in panes for the menus, and `PlaceOf` says where
+one is now.
+
 ## The views
 
 `LayoutHost` (in `Views/`) draws a model. Its five slots, `ActivityBar`, `PrimarySideBar`,
@@ -81,6 +89,13 @@ below it a `PanelTabView` for each tab, only the selected one shown. Each tab ke
 its panes keep their state. `PanelTabView` lays a tab's panes side by side with splitters between
 them; in a tab with several panes each has a header with its name and its commands, always
 shown (P4).
+
+Given a `PaneArrangement` (their `Arrangement` property), the views offer `PaneMenus`' context
+menus. A pane's header, and a single-pane tab's button, offer "Hide" for that pane; the activity
+bar, a side bar's title row and the panel's tab row list every pane, grouped by where it starts
+and checked while shown, and choosing one hides or shows it. The items are built each time a
+menu opens. When an activity or tab goes, its view goes too: the panel's tab view lets go of its
+panes' content, so a view made when the tab comes back can show it.
 
 ## Rules
 

@@ -22,16 +22,35 @@ public sealed class SideBarView : DockPanel
     public static readonly StyledProperty<PaneGroup?> GroupProperty =
         AvaloniaProperty.Register<SideBarView, PaneGroup?>(nameof(Group));
 
+    private readonly Border _titleRow;
     private readonly TextBlock _title = new() { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
 
     /// <summary>Creates an empty side bar: a title row with the <c>sideBarTitle</c> class above the panes.</summary>
     public SideBarView()
     {
-        var titleRow = new Border { Classes = { "sideBarTitle" }, Child = _title };
+        var titleRow = new Border { Classes = { "sideBarTitle" }, Child = _title, Background = Avalonia.Media.Brushes.Transparent };
+        _titleRow = titleRow;
         SetDock(titleRow, Avalonia.Controls.Dock.Top);
         Children.Add(titleRow);
         Children.Add(Panes);
     }
+
+    /// <summary>Where every pane is; when set, the title row and the headers get the menus for hiding panes (P5).</summary>
+    public PaneArrangement? Arrangement
+    {
+        get => Panes.Arrangement;
+        set
+        {
+            Panes.Arrangement = value;
+            if (value is not null)
+            {
+                PaneMenus.Attach(_titleRow, value);
+            }
+        }
+    }
+
+    /// <summary>The title row; its context menu lists every pane.</summary>
+    public Border TitleRow => _titleRow;
 
     /// <summary>The panes' view.</summary>
     public PaneGroupView Panes { get; } = new();

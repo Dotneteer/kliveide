@@ -18,12 +18,30 @@ public sealed class ActivityBarView : StackPanel
         AvaloniaProperty.Register<ActivityBarView, ActivityBarModel?>(nameof(Model));
 
     private readonly Dictionary<Activity, (Button Button, Border Badge, TextBlock BadgeText)> _buttons = [];
+    private PaneArrangement? _arrangement;
 
     /// <summary>The activities to show.</summary>
     public ActivityBarModel? Model
     {
         get => GetValue(ModelProperty);
         set => SetValue(ModelProperty, value);
+    }
+
+    /// <summary>Creates an empty bar: its whole height takes the mouse, for its context menu.</summary>
+    public ActivityBarView() => Background = Avalonia.Media.Brushes.Transparent;
+
+    /// <summary>Where every pane is; when set, the bar's context menu lists every pane (P5).</summary>
+    public PaneArrangement? Arrangement
+    {
+        get => _arrangement;
+        set
+        {
+            _arrangement = value;
+            if (value is not null)
+            {
+                PaneMenus.Attach(this, value);
+            }
+        }
     }
 
     /// <summary>The button of <paramref name="activity"/>.</summary>
@@ -81,7 +99,19 @@ public sealed class ActivityBarView : StackPanel
             button.Click += (_, _) => Model?.Click(activity);
             activity.Changed += OnChanged;
             _buttons[activity] = (button, badge, badgeText);
-            Children.Add(button);
+        }
+
+        // The buttons of the activities on the bar, in its order; an activity gone loses its button (M8).
+        foreach (var gone in _buttons.Keys.Except(activities).ToList())
+        {
+            gone.Changed -= OnChanged;
+            _buttons.Remove(gone);
+        }
+
+        Children.Clear();
+        foreach (var activity in activities)
+        {
+            Children.Add(_buttons[activity].Button);
         }
 
         foreach (var (activity, (button, badge, badgeText)) in _buttons)

@@ -24,6 +24,7 @@ public sealed class PaneGroupView : Control
 
     private readonly Dictionary<Pane, (PaneHeader Header, ContentControl Body, LayoutSplitter Splitter)> _views = [];
     private IReadOnlyList<PaneSlot> _slots = [];
+    private PaneArrangement? _arrangement;
 
     static PaneGroupView() => AffectsMeasure<PaneGroupView>(HeaderHeightProperty, SplitterThicknessProperty);
 
@@ -46,6 +47,17 @@ public sealed class PaneGroupView : Control
     {
         get => GetValue(SplitterThicknessProperty);
         set => SetValue(SplitterThicknessProperty, value);
+    }
+
+    /// <summary>Where every pane is; when set, each header gets the menu for hiding panes (P5).</summary>
+    public PaneArrangement? Arrangement
+    {
+        get => _arrangement;
+        set
+        {
+            _arrangement = value;
+            Sync();
+        }
     }
 
     /// <summary>The header of <paramref name="pane"/>.</summary>
@@ -160,6 +172,11 @@ public sealed class PaneGroupView : Control
             }
 
             views.Header.Update();
+            if (_arrangement is not null && views.Header.ContextMenu is null)
+            {
+                PaneMenus.Attach(views.Header, _arrangement, pane);
+            }
+
             views.Body.IsVisible = pane.IsExpanded;
             views.Splitter.IsVisible = Group!.HasSplitterBelow(pane) || views.Splitter.IsDragging;
         }

@@ -17,11 +17,20 @@ public partial class MainWindow : Window
         FakePanes.AddActivities(Activities);
         ActivityBarView.Model = Activities;
         PrimarySideBarView.Activities = Activities;
-        SecondarySideBarView.Group = FakePanes.SecondaryGroup();
+        var secondary = FakePanes.SecondaryGroup();
+        SecondarySideBarView.Group = secondary;
         Panel = new PanelModel();
         FakePanes.AddPanelTabs(Panel);
         PanelView.Model = Panel;
+        Arrangement = new PaneArrangement(Activities, secondary, Panel);
+        ActivityBarView.Arrangement = Arrangement;
+        PrimarySideBarView.Arrangement = Arrangement;
+        SecondarySideBarView.Arrangement = Arrangement;
+        PanelView.Arrangement = Arrangement;
     }
+
+    /// <summary>Where every pane is: hiding, showing and Reset Layout (P5, P6).</summary>
+    internal PaneArrangement Arrangement { get; }
 
     /// <summary>The panel's tabs, and the one it shows (P3).</summary>
     internal PanelModel Panel { get; }

@@ -139,6 +139,26 @@ public sealed class PanelTab
 
         Changed?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>Puts <paramref name="pane"/> at <paramref name="index"/>; for bringing a hidden pane back.</summary>
+    internal void Insert(int index, Pane pane)
+    {
+        _panes.Insert(Math.Clamp(index, 0, _panes.Count), pane);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Replaces the panes, each with an even share; for Reset Layout and for a tab coming back.</summary>
+    internal void SetPanes(IEnumerable<Pane> panes)
+    {
+        _panes.Clear();
+        foreach (var pane in panes)
+        {
+            pane.Weight = 1;
+            _panes.Add(pane);
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
 }
 
 /// <summary>The panel's tabs and the one it shows (rule P3).</summary>
@@ -178,6 +198,44 @@ public sealed class PanelModel
         }
 
         Selected = tab;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Takes <paramref name="tab"/> out of the panel (M8). When it was selected, the first tab left
+    /// is selected.
+    /// </summary>
+    internal void Remove(PanelTab tab)
+    {
+        if (_tabs.Remove(tab))
+        {
+            if (Selected == tab)
+            {
+                Selected = _tabs.FirstOrDefault();
+            }
+
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Puts <paramref name="tab"/> back at <paramref name="index"/>.</summary>
+    internal void Insert(int index, PanelTab tab)
+    {
+        _tabs.Insert(Math.Clamp(index, 0, _tabs.Count), tab);
+        Selected ??= tab;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Replaces the tabs; the selected one stays if it is among them (Reset Layout).</summary>
+    internal void SetTabs(IEnumerable<PanelTab> tabs)
+    {
+        _tabs.Clear();
+        _tabs.AddRange(tabs);
+        if (Selected is null || !_tabs.Contains(Selected))
+        {
+            Selected = _tabs.FirstOrDefault();
+        }
+
         Changed?.Invoke(this, EventArgs.Empty);
     }
 }

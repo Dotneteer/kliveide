@@ -70,7 +70,7 @@ Debug, Machine Info, Scripting, Testing) and some of their panes, gives the seco
 bar two panes, and fills the panel with Output and Commands (one pane each, as in the current
 Klive IDE) and Machine Log (three panes side by side). Each pane is a line of text with one or two commands that do little; Debug's
 badge counts fake breakpoints. The icons are short text marks until the icon set arrives with
-the toolbar. Real panes replace them in later plans.
+the toolbar. These are the built-in panes that Reset Layout brings back. Real panes replace them in later plans.
 
 ## Rules
 

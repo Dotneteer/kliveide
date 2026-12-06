@@ -25,6 +25,8 @@ public sealed class PanelView : DockPanel
     private readonly ContentControl _end = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly Panel _body = new();
     private readonly Dictionary<PanelTab, (Button Button, PanelTabView View)> _views = [];
+    private readonly Border _row;
+    private PaneArrangement? _arrangement;
 
     /// <summary>
     /// Creates an empty panel: a tab row with the <c>tabRow</c> class above the panes; its right
@@ -36,7 +38,13 @@ public sealed class PanelView : DockPanel
         // The class lets the app space the tab's commands apart from the panel's own.
         var end = new StackPanel { Orientation = Orientation.Horizontal, Classes = { "tabRowEnd" }, Children = { _commands, _end } };
         SetDock(end, Avalonia.Controls.Dock.Right);
-        var row = new Border { Classes = { "tabRow" }, Child = new DockPanel { Children = { end, _tabs } } };
+        var row = new Border
+        {
+            Classes = { "tabRow" },
+            Child = new DockPanel { Children = { end, _tabs } },
+            Background = Avalonia.Media.Brushes.Transparent,
+        };
+        _row = row;
         SetDock(row, Avalonia.Controls.Dock.Top);
         Children.Add(row);
         Children.Add(_body);
@@ -55,6 +63,28 @@ public sealed class PanelView : DockPanel
         get => GetValue(TabRowEndProperty);
         set => SetValue(TabRowEndProperty, value);
     }
+
+    /// <summary>
+    /// Where every pane is; when set, the tab row lists every pane in its context menu, a
+    /// single-pane tab's button offers to hide its pane, and so do the pane headers (P5).
+    /// </summary>
+    public PaneArrangement? Arrangement
+    {
+        get => _arrangement;
+        set
+        {
+            _arrangement = value;
+            if (value is not null)
+            {
+                PaneMenus.Attach(_row, value);
+            }
+
+            Sync();
+        }
+    }
+
+    /// <summary>The tab row; its context menu lists every pane.</summary>
+    public Border TabRow => _row;
 
     /// <summary>The tab row's buttons for the selected tab's commands (K4).</summary>
     public IReadOnlyList<Button> TabRowCommandButtons => [.. _commands.Children.OfType<Button>()];
@@ -93,20 +123,43 @@ public sealed class PanelView : DockPanel
 
     private void Sync()
     {
-        foreach (var tab in (Model?.Tabs ?? []).Where(t => !_views.ContainsKey(t)))
+        var tabs = Model?.Tabs ?? [];
+        // A tab gone loses its button and view, which lets go of its panes (M8).
+        foreach (var gone in _views.Keys.Except(tabs).ToList())
+        {
+            var (_, view) = _views[gone];
+            gone.Changed -= OnChanged;
+            view.Release();
+            _body.Children.Remove(view);
+            _views.Remove(gone);
+        }
+
+        foreach (var tab in tabs.Where(t => !_views.ContainsKey(t)))
         {
             var button = new Button { Content = tab.Name, Classes = { "panelTab" } };
             button.Click += (_, _) => Model?.Select(tab);
             var view = new PanelTabView(tab);
             tab.Changed += OnChanged;
             _views[tab] = (button, view);
-            _tabs.Children.Add(button);
             _body.Children.Add(view);
+        }
+
+        _tabs.Children.Clear();
+        foreach (var tab in tabs)
+        {
+            _tabs.Children.Add(_views[tab].Button);
         }
 
         var selected = Model?.Selected;
         foreach (var (tab, (button, view)) in _views)
         {
+            view.Arrangement ??= _arrangement;
+            if (_arrangement is not null)
+            {
+                // A single-pane tab stands for its pane (P4), so its menu hides that pane.
+                PaneMenus.Attach(button, _arrangement, tab.IsSinglePane ? tab.Panes[0] : null);
+            }
+
             button.Content = tab.Name;
             button.Classes.Set("selected", tab == selected);
             view.IsVisible = tab == selected;
