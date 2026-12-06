@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-8 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-9 are built.
 
 ## Goal
 
@@ -821,13 +821,27 @@ replaces them.
 
 ### Phase 3: the layout
 
-- [ ] **9. The layout model** (L1-L9, TC1).
+- [x] **9. The layout model** (L1-L9, TC1).
   - Plain C# in `Klive.Layout`: the activity bar, the two side bars, the middle column with the
     main content area and the panel; sizes, visibility, which side the primary side bar is on, the
     panel's position and maximized state.
   - **Tests:** minimum sizes (L5), snapping closed below half the minimum and reopening at the
     minimum (L6), the shrink and grow order (L7), moving the primary side bar to the right also
     moves the activity bar and the secondary side bar (L3).
+  - As built:
+    - `src/Klive.Layout`, a new library with no Avalonia in it yet. `WindowLayout` covers the
+      space between the toolbar and the status bar; `Columns` and `Rows` give what is shown, in
+      order and with sizes; `Drag`, `Resize`, `SetVisible`, `Toggle`, `MaximizePanel` and
+      `RestorePanel` change it; `Changed` tells the views.
+    - Choices the rules left open: the side bars start at 256 pixels and the panel at 200 (to
+      check against the current Klive IDE in step 10); past the main content area's minimum the
+      side bars shrink in proportion to what each has above its minimum; a hidden part keeps its
+      size and shows again at it; a maximized panel stays maximized while hidden; dragging the
+      panel's splitter ends its maximized state; splitters take no space in the model.
+    - The activity bar's width is given by the view, because it follows the zoom; the L5
+      minimums are not zoomed (V13's *Proposed* item).
+    - Tests: 19 in `tests/Klive.Layout.Tests`, among them the four the step names, every part at
+      its minimum fitting the minimum window at 300%, and showing a side bar that does not fit.
 - [ ] **10. The layout view** (L2, L4, L8, L9).
   - Avalonia views over the model, with splitters; View > Toolbar, Status Bar, Primary Side Bar,
     Secondary Side Bar and Panel; maximizing the panel and moving it above the main content area.

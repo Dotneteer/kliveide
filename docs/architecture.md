@@ -10,17 +10,18 @@ Today Klive is the frame of its main window: a toolbar on top, a status bar at t
 empty middle. The UI shell plan (`.ai/plans/UI_SHELL_PLAN.md`) fills it next: side bars,
 documents, panes and the emulator, first as simple fakes.
 
-The code is three projects so far:
+The code is four projects so far:
 
 | Project | What it does |
 |---|---|
 | `src/Klive.App` | Starts the app and opens the main window |
+| `src/Klive.Layout` | The layout of side bars, the main content area and the panel, with nothing about Klive in it |
 | `src/Klive.Shell` | The shell around the documents: settings, commands and menus so far |
 | `src/Klive.Theming` | The design tokens and the fonts, for both themes and every accent |
 
-The UI shell plan adds one more library, Klive.Layout: the layout of side bars, regions and
-panes, with nothing about Klive in it. `Klive.Shell` grows the commands, menus, documents and
-panes. `Klive.App` stays thin: it starts the app and wires the libraries together.
+`Klive.Layout` is a model in plain C# so far: the sizes and the rules of the layout, such as the
+minimum sizes and which part gives up space when the window shrinks. The views over it come next.
+`Klive.Shell` grows the commands, menus, documents and panes. `Klive.App` stays thin: it starts the app and wires the libraries together.
 
 ## How the app looks
 

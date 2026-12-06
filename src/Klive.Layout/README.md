@@ -1,0 +1,38 @@
+# Klive.Layout
+
+The layout of the main window, with nothing about Klive in it (UI shell plan, TC1): the activity
+bar, the two side bars, and the middle column with the main content area and the panel. Today it
+is the model, in plain C#; the Avalonia views over it come in the next step of the plan. Its tests
+are in `tests/Klive.Layout.Tests`.
+
+## The model
+
+`WindowLayout` covers the space between the toolbar and the status bar. It holds:
+
+- the width of each side bar and the height of the panel, and whether each is shown;
+- which side the primary side bar is on: the activity bar is always on the same side, the
+  secondary side bar on the other (L3);
+- whether the panel is below or above the main content area, and whether it is maximized (L9).
+
+`Columns` and `Rows` give what is shown, in order, with their sizes; the views lay them out as
+they are. `Changed` tells the views after every change.
+
+The views report back:
+
+- `Drag` when a splitter moves (L6). Below half of a part's minimum the part hides; up to the
+  minimum it stops at the minimum, so dragging back out opens it at the minimum. A part never
+  grows past `MaximumOf`, where the main content area keeps its minimum.
+- `Resize` when the window's size changes (L7). The main content area gives up space first, then
+  the side bars (in proportion to what each has above its minimum) and the panel, down to their
+  minimum. A growing window gives the extra to the main content area.
+- `SetVisible`, `Toggle`, `MaximizePanel` and `RestorePanel` for the View commands (L8, L9). A
+  hidden part keeps its size and shows again at it, shrinking the others if it does not fit.
+
+The minimums of rule L5 are in `LayoutMinimums`. The activity bar's width comes from the views,
+because it follows the zoom; the minimums do not.
+
+## Rules
+
+- No Avalonia in the model: it is plain C# and tested without a UI.
+- The model never leaves a rule broken: every change ends by fitting the parts into the space.
+- Splitters take no space of their own in the model; the views draw them over the edges.
