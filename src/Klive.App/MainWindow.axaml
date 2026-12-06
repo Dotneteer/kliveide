@@ -201,6 +201,24 @@
     <Style Selector="ContentControl.documentBody">
       <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
     </Style>
+    <!-- The fake code editor (step 15): a plain text box on the document's surface. -->
+    <Style Selector="TextBlock.editorNote">
+      <Setter Property="Margin" Value="{DynamicResource Klive.Inset.Strip}" />
+    </Style>
+    <Style Selector="TextBox.codeEditor">
+      <Setter Property="Background" Value="{DynamicResource Klive.Surface.Canvas}" />
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Primary}" />
+      <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.200}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector="TextBox.codeEditor:pointerover /template/ Border#PART_BorderElement, TextBox.codeEditor:focus /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="{DynamicResource Klive.Surface.Canvas}" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="TextBox.codeEditor:pointerover, TextBox.codeEditor:focus">
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Primary}" />
+    </Style>
     <Style Selector="Button.treeItem">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="CornerRadius" Value="0" />

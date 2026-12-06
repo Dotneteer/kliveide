@@ -5,6 +5,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
 using Klive.Layout;
 using Klive.Shell.Commands;
+using Klive.Shell.Documents;
 using Klive.Shell.Menus;
 using Klive.Shell.Settings;
 using Klive.Theming;
@@ -147,6 +148,7 @@ public partial class App : Application
             () => _mainWindow!.WindowLayout.PanelPosition =
                 _mainWindow.WindowLayout.PanelPosition == PanelPosition.Below ? PanelPosition.Above : PanelPosition.Below,
             hasWindow));
+        RegisterFileCommands(hasWindow);
         Commands.Register(new Command(CommandIds.ResetLayout, "Reset Layout", () => _mainWindow!.Arrangement.Reset(), hasWindow));
 
         void TogglePart(string id, string name, LayoutPart part) =>
@@ -161,6 +163,31 @@ public partial class App : Application
             {
                 IsCheckedWhen = () => _mainWindow is { } window && isShown(window),
             });
+    }
+
+    /// <summary>Open File..., Save, Undo and Redo, on the fake code editor's files (step 15).</summary>
+    private void RegisterFileCommands(Func<bool> hasWindow)
+    {
+        Commands.Register(new Command(CommandIds.OpenFile, "Open File...", () => _ = _mainWindow!.OpenFileAsync(), hasWindow));
+        Commands.Register(new Command(
+            CommandIds.Save, "Save", () => _ = _mainWindow!.CodeFiles.SaveAsync(ActiveDocument!), () => ActiveFile is not null));
+        Commands.Register(new Command(
+            CommandIds.Undo, "Undo", () => _mainWindow!.CodeFiles.Undo(ActiveDocument), () => ActiveFile?.Buffer.CanUndo == true));
+        Commands.Register(new Command(
+            CommandIds.Redo, "Redo", () => _mainWindow!.CodeFiles.Redo(ActiveDocument), () => ActiveFile?.Buffer.CanRedo == true));
+    }
+
+    private Document? ActiveDocument => _mainWindow?.Documents.ActiveDocument;
+
+    private CodeFile? ActiveFile => _mainWindow?.CodeFiles.FileOf(ActiveDocument);
+
+    /// <summary>Tells the menus whether Save, Undo and Redo can run now.</summary>
+    private void UpdateFileCommands()
+    {
+        foreach (var id in new[] { CommandIds.Save, CommandIds.Undo, CommandIds.Redo })
+        {
+            Commands[id].NotifyCanRunChanged();
+        }
     }
 
     private static string PanelMaximizedName(bool maximized) => maximized ? "Restore Panel" : "Maximize Panel";
@@ -198,6 +225,9 @@ public partial class App : Application
         _mainWindow.BindPanelCommands(Commands[CommandIds.TogglePanelPosition], Commands[CommandIds.TogglePanelMaximized]);
         // A splitter drag can hide a part; the menus' check marks follow.
         _mainWindow.WindowLayout.Changed += (_, _) => UpdateLayoutCommands();
+        _mainWindow.Documents.Changed += (_, _) => UpdateFileCommands();
+        _mainWindow.Documents.DocumentsChanged += (_, _) => UpdateFileCommands();
+        _mainWindow.CodeFiles.Changed += (_, _) => UpdateFileCommands();
         var menus = MenuStructure.Build(Commands, MenuBar);
         if (MenuBar == MenuBarKind.MacOSNative)
         {

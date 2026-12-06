@@ -116,4 +116,25 @@ public class DocumentAreaTests
 
         Assert.Equal(2, changes);
     }
+
+    // C4
+    [Fact]
+    public async Task Closing_from_the_tab_asks_the_document_first()
+    {
+        var area = new DocumentArea();
+        var region = area.ActiveRegion;
+        var answer = false;
+        var a = area.Open(Doc("a"));
+        a.ConfirmClose = () => Task.FromResult(answer);
+        var b = area.Open(Doc("b"));
+
+        Assert.False(await region.RequestCloseAsync(a));
+        Assert.Equal([a, b], region.Documents);
+
+        answer = true;
+        Assert.True(await region.RequestCloseAsync(a));
+        Assert.True(await region.RequestCloseAsync(b));
+        Assert.False(await region.RequestCloseAsync(b));
+        Assert.Empty(region.Documents);
+    }
 }

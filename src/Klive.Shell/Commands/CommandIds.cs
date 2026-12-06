@@ -28,6 +28,9 @@ public static class CommandIds
     /// <summary>File › Open File...</summary>
     public const string OpenFile = "file.openFile";
 
+    /// <summary>Save: writes the active document's file (C6). In no menu, as in the current Klive IDE; Cmd+S runs it.</summary>
+    public const string Save = "document.save";
+
     /// <summary>File › Close Folder.</summary>
     public const string CloseFolder = "file.closeFolder";
 

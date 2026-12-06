@@ -32,6 +32,10 @@ public static class Shortcuts
         [CommandIds.ToggleSecondarySideBar] = Shortcut.Everywhere("Cmd+Alt+B"),
         [CommandIds.TogglePanel] = Shortcut.Everywhere("Cmd+J"),
         [CommandIds.ToggleFullScreen] = Shortcut.Everywhere("Ctrl+Shift+F9"),
+        [CommandIds.OpenFile] = Shortcut.Everywhere("Cmd+O"),
+        [CommandIds.Save] = Shortcut.Everywhere("Cmd+S"),
+        [CommandIds.Undo] = Shortcut.Everywhere("Cmd+Z"),
+        [CommandIds.Redo] = new("Cmd+Shift+Z", "Ctrl+Y"),
     };
 
     /// <summary>The table's shortcuts as gestures for one platform.</summary>

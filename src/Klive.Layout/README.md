@@ -59,7 +59,10 @@ active one (C6). `DocumentArea.Open` puts a document into the active region, or 
 same id to the front where it is (C10). A temporary opening takes the temporary tab's place, any
 other goes to the end, as in the current Klive IDE; a change, a double click or a permanent
 opening makes a temporary tab permanent. Closing the active document activates the one active
-before it. Until splitting (step 16), the area has one region.
+before it. A tab's close button calls `RequestCloseAsync`, which first asks the document's
+`ConfirmClose`, if set, for example about unsaved changes. `DocumentsChanged` tells when any
+region's documents changed, so the app can update commands such as Save. Until splitting
+(step 16), the area has one region.
 
 `PaneArrangement` keeps every pane in exactly one place, or hidden (P5, P6). Created once the
 built-in panes are in place, it records that arrangement. `Hide` takes a pane out; an activity

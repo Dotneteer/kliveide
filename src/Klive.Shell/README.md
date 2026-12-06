@@ -63,6 +63,20 @@ its command. Separators never start, end or repeat, and an empty menu or submenu
 `NativeMenu` objects for macOS. The application menu must be set while the application
 initializes (`SetNativeApplicationMenu`); the window menus come with the window.
 
+## Documents
+
+`TextBuffer` (in `Documents/`) is a file's text as the IDE owns it (CE4): the text, whether it
+differs from what was saved, and the undo history (CE7). Typing joins one undo step while it goes
+on where the last character went, and so does deleting backwards or forwards; a new line, a
+paste, a jump elsewhere, a save or an undo starts a new one. Undoing back to the saved text
+clears the unsaved state. `SetText` turns a text box's whole new text into one edit, ending at
+the caret.
+
+`CodeFiles` opens files in `FakeCodeEditor`, a plain text box over a `TextBuffer` with its own
+undo turned off, and a line saying the real editor (Monaco) comes later. A file already open
+comes to the front (C10). It saves, undoes and redoes the active document's file, and asks before
+a file with unsaved changes closes (`SaveChoice`).
+
 ## The fakes
 
 `FakePanes` (in `Fakes/FakePanes.cs`) fills the activity bar with the current Klive IDE's activities (Explorer,

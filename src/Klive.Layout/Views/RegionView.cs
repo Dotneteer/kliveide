@@ -158,7 +158,7 @@ public sealed class RegionView : DockPanel
         close.Click += (_, e) =>
         {
             e.Handled = true;
-            Region.Close(document);
+            _ = Region.RequestCloseAsync(document);
         };
         var button = new Button
         {

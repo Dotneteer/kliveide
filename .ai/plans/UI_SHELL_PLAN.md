@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-14 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-15 are built.
 
 ## Goal
 
@@ -991,7 +991,7 @@ replaces them.
       temporary tabs from the tree, double clicks, the tab row's commands and the unsaved
       marker, the viewers, scrolling and the document list). The frame test now samples the
       tab row and the document.
-- [ ] **15. The fake code editor** (CE4, CE7, C10).
+- [x] **15. The fake code editor** (CE4, CE7, C10).
   - File > Open File... opens a file in a fake code editor: a plain text box over the document
     model, which holds the text, the unsaved state and the undo history (CE7). The text box says
     the real editor (Monaco) comes later. Edit > Undo and Redo act on the model. Saving writes the
@@ -999,6 +999,36 @@ replaces them.
   - **Tests:** the document model's edits, undo grouping and redo; opening a file that is open
     brings its tab to the front; saving clears the unsaved marker; closing a changed file asks
     first.
+  - As built:
+    - In `src/Klive.Shell/Documents`: `TextBuffer` (the text, the unsaved state and the undo
+      history), `FakeCodeEditor` (a text box with its own undo off, over a buffer) and
+      `CodeFiles` (opening, saving, undo and redo, the question before closing). In
+      `Klive.Layout`: `Document.ConfirmClose`, `Region.RequestCloseAsync`, which the tab's close
+      button calls, and `DocumentArea.DocumentsChanged`. In `Klive.App`: `SaveChangesWindow`.
+    - Undo grouping: typing joins a step while it goes on where the last character went, and so
+      does deleting backwards or forwards; a new line, a paste, a jump elsewhere, a save or an
+      undo starts a new step. Undoing back to the saved text clears the unsaved marker. The
+      text box reports its whole text; the buffer turns it into the edit that ends at the caret.
+    - Commands: File › Open File... (Cmd+O, a file picker, several files at once); Edit › Undo
+      (Cmd+Z) and Redo (Cmd+Shift+Z on macOS, Ctrl+Y elsewhere), shown on macOS only, as the
+      Edit menu is (B6); a new Save command (Cmd+S) in no menu, as in the current Klive IDE, and
+      a Save icon in the tab row. They act on the active document's file and are disabled for
+      other documents. The Edit menu shows only Undo and Redo until Cut, Copy and the rest are
+      registered.
+    - The question before closing: "Do you want to save the changes you made to <file>?" with
+      Save, Don't Save and Cancel. Don't Save drops the changes; the file is read again when it
+      opens next.
+    - The fake project files of step 14 stay fakes; Open File opens real files.
+    - Checked by hand on macOS (AOT build): File › Open File... shows the system's file picker.
+      The test tool cannot type into it in the background, so the editor itself was checked
+      with a headless rendering: the note line, the text on the document surface in the
+      monospace font, and the unsaved marker after typing.
+    - Tests: 10 model tests in `tests/Klive.Shell.Tests/TextBufferTests.cs` (edits, typing and
+      deleting steps, redo, the unsaved state, turning a whole text into an edit); 1 more in
+      `tests/Klive.Layout.Tests/DocumentAreaTests.cs` (closing asks the document); 6 headless
+      in `tests/Klive.App.Tests/CodeEditorTests.cs` (an open file comes to the front, typing and
+      Undo/Redo, saving, and the question before closing with each answer). The native menu
+      test now expects File and Edit.
 - [ ] **16. Splitting regions** (C1, C7, C8).
   - Split Left, Right, Up and Down from the tab's context menu; regions disappear when their last
     document closes; the last region stays.

@@ -1,0 +1,113 @@
+using Klive.Layout;
+using Klive.Shell.Commands;
+
+namespace Klive.Shell.Documents;
+
+/// <summary>What to do with unsaved changes of a file that closes.</summary>
+public enum SaveChoice
+{
+    /// <summary>Save the file, then close it.</summary>
+    Save,
+
+    /// <summary>Close it and lose the changes.</summary>
+    DontSave,
+
+    /// <summary>Keep it open.</summary>
+    Cancel,
+}
+
+/// <summary>A file open in the fake code editor: its path and its text (CE4).</summary>
+public sealed record CodeFile(string Path, TextBuffer Buffer);
+
+/// <summary>
+/// Opens files in the fake code editor (UI shell plan, step 15), and saves, undoes and redoes
+/// them. A file's text and undo history are in its <see cref="TextBuffer"/> (CE4, CE7); its
+/// document shows the unsaved marker while the text differs from the file, and asks
+/// <paramref name="askToSave"/> before it closes with unsaved changes.
+/// </summary>
+/// <param name="area">The area the files open in.</param>
+/// <param name="askToSave">Asks what to do with the unsaved changes of the file named.</param>
+public sealed class CodeFiles(DocumentArea area, Func<string, Task<SaveChoice>> askToSave)
+{
+    private readonly Dictionary<Document, CodeFile> _files = [];
+
+    /// <summary>Raised when a file's text, unsaved state or undo history changed.</summary>
+    public event EventHandler? Changed;
+
+    /// <summary>
+    /// Opens the file at <paramref name="path"/>: a file already open comes to the front (C10);
+    /// any other is read and opens in the active region (C6).
+    /// </summary>
+    public async Task<Document> OpenAsync(string path, bool temporary = false)
+    {
+        var fullPath = Path.GetFullPath(path);
+        var id = $"code:{fullPath}";
+        if (area.Regions.SelectMany(r => r.Documents).FirstOrDefault(d => d.Id == id) is { } open)
+        {
+            return area.Open(open, temporary);
+        }
+
+        var text = await File.ReadAllTextAsync(fullPath).ConfigureAwait(true);
+        var buffer = new TextBuffer(text);
+        Document? document = null;
+        document = new Document(
+            id, Path.GetFileName(fullPath), "¶", new FakeCodeEditor(buffer),
+            [new PaneCommand("Save", "✓", new Command($"fake.save.{fullPath}", "Save", () => _ = SaveAsync(document!)))]);
+        document.ConfirmClose = () => ConfirmCloseAsync(document);
+        buffer.StateChanged += (_, _) =>
+        {
+            document.IsUnsaved = buffer.IsUnsaved;
+            Changed?.Invoke(this, EventArgs.Empty);
+        };
+
+        // Closed documents are forgotten: opening the file again reads it again.
+        foreach (var closed in _files.Keys.Where(d => !IsOpen(d)).ToList())
+        {
+            _files.Remove(closed);
+        }
+
+        _files[document] = new CodeFile(fullPath, buffer);
+        return area.Open(document, temporary);
+    }
+
+    /// <summary>The file <paramref name="document"/> shows, if it shows one.</summary>
+    public CodeFile? FileOf(Document? document) =>
+        document is not null && _files.TryGetValue(document, out var file) ? file : null;
+
+    /// <summary>Writes <paramref name="document"/>'s text to its file and clears its unsaved marker.</summary>
+    /// <returns>Whether it was a file and was written.</returns>
+    public async Task<bool> SaveAsync(Document document)
+    {
+        if (FileOf(document) is not { } file)
+        {
+            return false;
+        }
+
+        await File.WriteAllTextAsync(file.Path, file.Buffer.Text).ConfigureAwait(true);
+        file.Buffer.MarkSaved();
+        return true;
+    }
+
+    /// <summary>Undoes the last edit of <paramref name="document"/>'s file (CE7).</summary>
+    public bool Undo(Document? document) => FileOf(document)?.Buffer.Undo() ?? false;
+
+    /// <summary>Redoes the last undone edit of <paramref name="document"/>'s file (CE7).</summary>
+    public bool Redo(Document? document) => FileOf(document)?.Buffer.Redo() ?? false;
+
+    private async Task<bool> ConfirmCloseAsync(Document document)
+    {
+        if (FileOf(document) is not { Buffer.IsUnsaved: true })
+        {
+            return true;
+        }
+
+        return await askToSave(document.Name).ConfigureAwait(true) switch
+        {
+            SaveChoice.Save => await SaveAsync(document).ConfigureAwait(true),
+            SaveChoice.DontSave => true,
+            _ => false,
+        };
+    }
+
+    private bool IsOpen(Document document) => area.Regions.Any(r => r.Documents.Contains(document));
+}

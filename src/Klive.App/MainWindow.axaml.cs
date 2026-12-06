@@ -1,6 +1,8 @@
 using Avalonia.Controls;
+using Avalonia.Platform.Storage;
 using Klive.Layout;
 using Klive.Shell.Commands;
+using Klive.Shell.Documents;
 using Klive.Shell.Fakes;
 
 namespace Klive.App;
@@ -15,6 +17,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         Documents = new DocumentArea();
         FakeDocuments = new FakeDocuments(Documents);
+        CodeFiles = new CodeFiles(Documents, AskToSave);
         DocumentAreaView.Area = Documents;
         Activities = new ActivityBarModel(WindowLayout);
         FakePanes.AddActivities(Activities, FakeDocuments);
@@ -35,6 +38,30 @@ public partial class MainWindow : Window
 
     /// <summary>The main content area's regions and documents (C1, C6).</summary>
     internal DocumentArea Documents { get; }
+
+    /// <summary>The files open in the fake code editor (step 15).</summary>
+    internal CodeFiles CodeFiles { get; }
+
+    /// <summary>
+    /// Asks what to do with a file's unsaved changes before it closes; the tests replace it.
+    /// </summary>
+    internal Func<string, Task<SaveChoice>>? AskToSaveOverride { get; set; }
+
+    /// <summary>File › Open File...: picks files and opens them in the fake code editor.</summary>
+    internal async Task OpenFileAsync()
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Open File", AllowMultiple = true });
+        foreach (var file in files)
+        {
+            if (file.TryGetLocalPath() is { } path)
+            {
+                await CodeFiles.OpenAsync(path);
+            }
+        }
+    }
+
+    private Task<SaveChoice> AskToSave(string fileName) =>
+        AskToSaveOverride is { } ask ? ask(fileName) : new SaveChangesWindow(fileName).ShowDialog<SaveChoice>(this);
 
     /// <summary>The fake documents, until the real ones come.</summary>
     internal FakeDocuments FakeDocuments { get; }

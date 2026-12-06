@@ -69,6 +69,12 @@ public sealed class Document
     /// </summary>
     public bool IsTemporary { get; private set; }
 
+    /// <summary>
+    /// Asked before the document closes from its tab, for example about unsaved changes; it
+    /// answers whether to close. <see langword="null"/> closes at once.
+    /// </summary>
+    public Func<Task<bool>>? ConfirmClose { get; set; }
+
     internal void SetTemporary(bool value)
     {
         if (value != IsTemporary)
@@ -173,6 +179,23 @@ public sealed class Region
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>
+    /// Closes <paramref name="document"/> as its tab's close button does: after asking
+    /// <see cref="Document.ConfirmClose"/>, if set.
+    /// </summary>
+    /// <returns>Whether the document closed.</returns>
+    public async Task<bool> RequestCloseAsync(Document document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        if (!_documents.Contains(document) || (document.ConfirmClose is { } confirm && !await confirm()))
+        {
+            return false;
+        }
+
+        Close(document);
+        return true;
+    }
+
     private void Activate(Document document)
     {
         _recent.Remove(document);
@@ -202,11 +225,14 @@ public sealed class DocumentArea
     public DocumentArea()
     {
         ActiveRegion = new Region();
-        _regions.Add(ActiveRegion);
+        Add(ActiveRegion);
     }
 
     /// <summary>Raised when a region was added or another one activated.</summary>
     public event EventHandler? Changed;
+
+    /// <summary>Raised when any region's documents changed: opened, closed, selected or changed.</summary>
+    public event EventHandler? DocumentsChanged;
 
     /// <summary>The regions.</summary>
     public IReadOnlyList<Region> Regions => _regions;
@@ -259,8 +285,14 @@ public sealed class DocumentArea
     internal Region AddRegion()
     {
         var region = new Region();
-        _regions.Add(region);
+        Add(region);
         Changed?.Invoke(this, EventArgs.Empty);
         return region;
+    }
+
+    private void Add(Region region)
+    {
+        _regions.Add(region);
+        region.Changed += (_, _) => DocumentsChanged?.Invoke(this, EventArgs.Empty);
     }
 }
