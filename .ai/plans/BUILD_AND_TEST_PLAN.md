@@ -165,7 +165,9 @@ What Playwright can and cannot reach in this app:
 ## 6. GitHub workflows
 
 - **G1. `ci.yml`: build and test on every pull request and every merge.**
-  - Runs on pull requests into `dotneteer/aui` and on pushes to it (a merge is a push).
+  - Runs on every pull request and on pushes to `dotneteer/aui` (a merge is a push). Only the
+    rewrite's branches hold `ci.yml`, so in practice these are pull requests into `dotneteer/aui`
+    or into a work branch made from it.
   - **Optional runs on every push:** a repository variable turns on CI for pushes to any branch,
     so it can be switched on and off without editing the workflow.
   - Jobs:
@@ -176,6 +178,7 @@ What Playwright can and cannot reach in this app:
     - the Windows app E2E test (E1), on Windows;
     - the documentation check (M3 in `DOCUMENTATION_PLAN.md`), on Linux.
   - A newer push to the same pull request cancels the older run.
+  - One job, `ci`, collects the others' results; it is the check a ruleset requires.
   - Changes only to `.ai/` or other documentation finish the run at once, with success. The
     workflow still runs: a required check (G2) whose workflow is skipped by a path filter stays
     "pending" and blocks the merge.
@@ -285,13 +288,25 @@ request into `dotneteer/aui`. The documentation plan's steps 1-2 run beside step
     `--filter` on the command line only narrows the run further.
   - **Tests:** `dotnet build` has no warnings, `dotnet test` passes, `dotnet format
     --verify-no-changes` passes, on macOS.
-- [ ] **F3. CI** (G1, G2, G5, U6).
+- [x] **F3. CI** (G1, G2, G5, U6).
   - `ci.yml`: build and unit tests on Linux, Windows and macOS; format check and coverage summary
     on Linux; the optional any-branch runs behind a repository variable; documentation-only
     changes finish at once.
   - The ruleset on `dotneteer/aui` that requires `ci.yml` (asks the go-ahead first).
   - **Tests:** a pull request with a failing test and one with a formatting error are both
     blocked; a documentation-only pull request passes quickly.
+  - As built: `.github/workflows/ci.yml`, with the repository variable `CI_ON_EVERY_PUSH` for the
+    any-branch runs; `.gitattributes` keeps LF line endings in Windows checkouts; the `coverage`
+    command also writes its table to the job summary. A push CI ignores still shows as a skipped
+    run in the Actions list. Tested with pull requests into the prototype branch: a failing test
+    (#1718) and a formatting error (#1719) failed `ci` (about 80 seconds); a documentation-only
+    change (#1720) passed in about 10 seconds; all closed. Dotneteer/kliveide#1717 (the prototype
+    branch into `dotneteer/aui`) passed on all three platforms.
+  - The ruleset is "Require CI on the rewrite" (id 28869494) on `dotneteer/aui`: the `ci` check,
+    a pull request, no force pushes or deletion, no bypass. #1721, a failing test into
+    `dotneteer/aui`, was blocked, and closed. Found while testing it: a push run also reported a
+    skipped `ci`, which GitHub counts as passing, so a pull request looked mergeable until its own
+    run finished. Push runs now report `ci (push)`, and only a pull request's run reports `ci`.
 - [ ] **F4. Kits** (I1-I7, E3, G3, Q4).
   - The `--smoke-test` switch: open the main window, wait for it to render, exit with 0.
   - `kits.yml` with Velopack, one job per platform and architecture, ad-hoc signing on macOS, kit
