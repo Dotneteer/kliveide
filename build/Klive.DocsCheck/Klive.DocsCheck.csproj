@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The documentation checks (documentation plan, M3); build/klive.cs runs them as its docs command. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Klive.DocsCheck.Tests" />
+  </ItemGroup>
+</Project>

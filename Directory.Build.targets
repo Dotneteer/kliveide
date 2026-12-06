@@ -1,0 +1,8 @@
+<Project>
+  <!-- Read after each project file, so a project's OutputType is known here. -->
+  <PropertyGroup Condition="'$(OutputType)' != 'Library'">
+    <!-- Public members need an XML documentation comment only in the libraries (documentation
+         plan, H3): apps and test projects have no callers to document them for. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+</Project>

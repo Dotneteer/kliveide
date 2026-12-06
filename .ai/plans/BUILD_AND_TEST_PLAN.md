@@ -58,10 +58,11 @@ How the new Klive IDE is built, tested and packaged, from its first commit:
   - `tests/E2E/`: the end-to-end tests (section 4).
   - `web/`: the editor page and other WebView pages, with Monaco (CE3 in the UI shell plan).
   - `packaging/`: icons, `Info.plist`, entitlements, installer scripts.
-  - `build/`: the developer commands' script (D1).
+  - `build/`: the developer commands' script (D1), and the libraries only it uses, such as the
+    documentation checks.
   - `.github/workflows/`: CI and kits.
-- **R3. The root stays short** (AGENTS.md): only the solution, the shared `.props` files,
-  `global.json`, `README.md`, `AGENTS.md` and the licence sit there.
+- **R3. The root stays short** (AGENTS.md): only the solution, the shared `.props` and `.targets`
+  files, `global.json`, `README.md`, `AGENTS.md` and the licence sit there.
 
 ## 2. Unit tests
 
@@ -296,7 +297,9 @@ request into `dotneteer/aui`. The documentation plan's steps 1-2 run beside step
   - **Tests:** a pull request with a failing test and one with a formatting error are both
     blocked; a documentation-only pull request passes quickly.
   - As built: `.github/workflows/ci.yml`, with the repository variable `CI_ON_EVERY_PUSH` for the
-    any-branch runs; `.gitattributes` keeps LF line endings in Windows checkouts; the `coverage`
+    any-branch runs (since documentation step 1, in `ci-push.yml`, which calls `ci.yml`; its
+    checks are named `push / …`, so a skipped push run never reports a check named `ci`);
+    `.gitattributes` keeps LF line endings in Windows checkouts; the `coverage`
     command also writes its table to the job summary. A push CI ignores still shows as a skipped
     run in the Actions list. Tested with pull requests into the prototype branch: a failing test
     (#1718) and a formatting error (#1719) failed `ci` (about 80 seconds); a documentation-only
@@ -306,7 +309,7 @@ request into `dotneteer/aui`. The documentation plan's steps 1-2 run beside step
     a pull request, no force pushes or deletion, no bypass. #1721, a failing test into
     `dotneteer/aui`, was blocked, and closed. Found while testing it: a push run also reported a
     skipped `ci`, which GitHub counts as passing, so a pull request looked mergeable until its own
-    run finished. Push runs now report `ci (push)`, and only a pull request's run reports `ci`.
+    run finished. Now only `ci.yml`'s own runs (pull requests and `dotneteer/aui`) report `ci`.
 - [x] **F4. Kits** (I1-I7, E3, G3, Q4).
   - The `--smoke-test` switch: open the main window, wait for it to render, exit with 0.
   - `kits.yml` with Velopack, one job per platform and architecture, ad-hoc signing on macOS, kit

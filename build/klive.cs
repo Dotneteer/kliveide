@@ -8,16 +8,19 @@
 //   coverage   the unit tests with code coverage, and a summary of it
 //   kit        this platform's install kits, smoke-tested; `kit --release` leaves the commit
 //              hash out of the kit names
+//   docs       the documentation checks (Klive.DocsCheck)
 //
 // It is a .NET 10 file-based app, so it needs nothing but the .NET SDK, on every platform.
 // File-based apps publish with Native AOT by default; this script is only ever run, so that is
 // off, which also keeps the AOT compiler package out of its restore.
 #:property PublishAot=false
+#:project Klive.DocsCheck/Klive.DocsCheck.csproj
 
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Xml.Linq;
+using Klive.DocsCheck;
 
 var root = FindRepositoryRoot();
 var command = args.Length > 0 ? args[0] : "help";
@@ -27,6 +30,7 @@ return command switch
     "test-all" => Run("dotnet", "test", "Klive.slnx", "--settings", "build/all.runsettings"),
     "coverage" => Coverage(),
     "kit" => Kit(args.Contains("--release")),
+    "docs" => Docs(),
     _ => Help(),
 };
 
@@ -37,7 +41,22 @@ int Help()
     Console.WriteLine("  test-all   every test except E2E, the Slow ones included");
     Console.WriteLine("  coverage   the unit tests with code coverage, and a summary of it");
     Console.WriteLine("  kit        this platform's install kits, smoke-tested (--release: no commit hash)");
+    Console.WriteLine("  docs       the documentation checks");
     return command == "help" ? 0 : 1;
+}
+
+int Docs()
+{
+    var problems = DocsChecker.Check(root);
+    foreach (var problem in problems)
+    {
+        Console.Error.WriteLine(problem);
+    }
+
+    Console.WriteLine(problems.Count == 0
+        ? "The documentation checks passed."
+        : $"The documentation checks found {problems.Count} problem(s).");
+    return problems.Count == 0 ? 0 : 1;
 }
 
 int Coverage()

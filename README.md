@@ -17,6 +17,7 @@ repository root.
 | All tests but E2E, `Slow` included | `dotnet run build/klive.cs -- test-all` |
 | Coverage summary | `dotnet run build/klive.cs -- coverage` |
 | This platform's install kits, smoke-tested | `dotnet run build/klive.cs -- kit` |
+| Check the documentation | `dotnet run build/klive.cs -- docs` |
 | Fix the formatting | `dotnet format` |
 
 Warnings are errors, and CI checks the formatting with `dotnet format --verify-no-changes`.
@@ -24,7 +25,7 @@ Warnings are errors, and CI checks the formatting with `dotnet format --verify-n
 The kits are built with Native AOT, which needs the platform's C toolchain: Xcode's command line
 tools on macOS, Visual Studio's C++ workload on Windows, `clang` and `zlib1g-dev` on Linux. On
 macOS, Apple's `clang` must come first on the `PATH`; another one, such as Homebrew's, fails to
-link. The `kits` label on a pull request builds the kits for every platform on GitHub.
+link.
 
 ## Installing a kit
 
@@ -36,6 +37,11 @@ Preview", beside it.
   for example `xattr -d com.apple.quarantine KliveIde-*-Setup.pkg`.
 - **Windows:** SmartScreen warns about an unknown publisher; choose More info > Run anyway.
 - **Linux:** make the AppImage executable (`chmod +x`) and run it.
+
+## Where to go next
+
+- [docs/architecture.md](docs/architecture.md): how the app is put together.
+- [docs/contributing.md](docs/contributing.md): branches, tests, pull requests and documentation.
 
 ## Licence
 

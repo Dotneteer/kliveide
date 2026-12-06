@@ -11,10 +11,10 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <!-- Needed for IDE0005 (unnecessary usings) on build. Missing XML comments (CS1591) become
-         errors for the libraries with the documentation plan's step 2. -->
+    <!-- Needed for IDE0005 (unnecessary usings) on build. It also reports public members without
+         an XML documentation comment (CS1591), an error in the libraries; Directory.Build.targets
+         turns that off for apps and test projects (documentation plan, H3). -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
 
     <!-- The one version number of the app and its kits (build plan, I7). -->
     <Version>0.1.0</Version>

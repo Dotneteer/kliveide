@@ -1,0 +1,69 @@
+# Architecture
+
+This is the big picture of the new Klive IDE: the parts of the app, how they work together, and
+how the app is built, tested and shipped. It tells the story as far as the code goes today and
+grows with it. The details live next to the code, in each project's `README.md`.
+
+## Where the app stands
+
+Today Klive is an empty window. The UI shell plan (`.ai/plans/UI_SHELL_PLAN.md`) builds the IDE's
+window around it next: side bars, documents, panes and the emulator, first as simple fakes.
+
+The code is one project so far:
+
+| Project | What it does |
+|---|---|
+| `src/Klive.App` | Starts the app and opens the main window |
+
+The UI shell plan adds three libraries below it: Klive.Theming (colors, fonts, zoom),
+Klive.Layout (the layout of side bars, regions and panes, with nothing about Klive in it) and
+Klive.Shell (commands, menus, settings, documents and panes). `Klive.App` stays thin: it starts
+the app and wires the libraries together.
+
+## How the app starts
+
+```mermaid
+flowchart LR
+    Main["Program.Main"] --> Velopack["VelopackApp.Run"]
+    Velopack --> Avalonia["Avalonia app builder"]
+    Avalonia --> App["App"]
+    App --> Window["MainWindow"]
+```
+
+`Program.Main` first hands control to Velopack, the installer and updater. When the installer
+starts the app to run an install, update or uninstall step, Velopack does that and exits; on a
+normal start it returns at once.
+
+Then Avalonia starts. `Program.BuildAvaloniaApp` picks the platform's windowing system and
+registers the Inter font. `App` loads its styles and, once the framework is ready, creates
+`MainWindow` and makes it the main window. Everything so far runs on Avalonia's UI thread.
+
+When the app is started with `--smoke-test`, `SmokeTest` watches the main window: once it has
+drawn a frame, the app exits with code 0, and if that takes more than a minute, with code 1. The
+kit workflow uses this to check that each packed app starts on its own platform.
+
+## How it is tested
+
+The tests run the real `App` on Avalonia's headless platform (`TestAppBuilder` in the tests):
+the same windows and controls, with simulated input and no screen. Skia draws real pixels, and
+the app's own font makes text measure the same on every machine. Plain C# code, such as the
+layout model to come, is tested without Avalonia at all.
+
+## How it is built and shipped
+
+- **Shared settings.** `Directory.Build.props` holds what every project shares: .NET 10, nullable
+  reference types, warnings as errors, the analyzers, and the one version number.
+  `Directory.Packages.props` holds every package version.
+- **Developer commands.** The plain `dotnet` commands do most of the work. `build/klive.cs`, a
+  .NET file-based app, runs the ones with several steps: all tests, coverage, and the kits.
+- **CI.** `.github/workflows/ci.yml` builds and tests every pull request on Linux, Windows and
+  macOS, and checks the formatting. Its `ci` check must pass before anything merges into
+  `dotneteer/aui`.
+- **Kits.** The app is published with Native AOT, so it starts fast and needs no .NET installed.
+  Velopack packs it into the kits: an installer and a portable zip on Windows and macOS, an
+  AppImage on Linux. `.github/workflows/kits.yml` builds them on each platform's own runner.
+- **Documentation checks.** `dotnet run build/klive.cs -- docs` checks that the documents match
+  the code: links, paths and type names exist, and the size limits hold. The rules live in a small
+  library, `build/Klive.DocsCheck`, with its own tests; CI runs them on every pull request.
+- **The `master` guard.** `master` holds the current Klive IDE. A required check there,
+  `guard-rewrite`, stops anything from this rewrite from merging into it.
