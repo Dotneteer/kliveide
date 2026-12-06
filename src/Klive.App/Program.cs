@@ -1,4 +1,5 @@
 using Avalonia;
+using Klive.Shell.Menus;
 using Klive.Shell.Settings;
 using Klive.Theming;
 using Velopack;
@@ -13,7 +14,16 @@ internal static class Program
         // Velopack's install, update and uninstall hooks run here and may exit the process. It
         // must come first, before any window opens.
         VelopackApp.Build().Run();
-        return BuildAvaloniaApp(() => new App(SettingsStore.ForUser())).StartWithClassicDesktopLifetime(args);
+
+        // The settings come first: the menu bar setting must reach the platform before it starts.
+        var store = SettingsStore.ForUser();
+        var load = store.Load();
+        return BuildAvaloniaApp(() => new App(store, load))
+            .With(new MacOSPlatformOptions
+            {
+                DisableNativeMenus = App.MenuBarFor(load.Settings) == MenuBarKind.InWindow,
+            })
+            .StartWithClassicDesktopLifetime(args);
     }
 
     /// <summary>The app with the default settings, for Avalonia's designer and tools.</summary>

@@ -13,7 +13,8 @@ current. The build commands are in the [README](../README.md); the big picture i
 - Larger changes follow a plan in `.ai/plans/`. A plan's steps each land as one reviewable commit
   on a work branch, such as `dotneteer/aui-prototype`. One draft pull request from the work branch
   into `dotneteer/aui` stays open, so CI checks every push; it is merged when the project author
-  chooses, not after every step.
+  chooses, not after every step. After that merge, the next steps start on a new work branch from
+  `dotneteer/aui`, with a new draft pull request; the merged branch is not merged back.
 
 ## Tests
 

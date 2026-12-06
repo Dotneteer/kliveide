@@ -1,0 +1,19 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Klive.App.AboutWindow"
+        Title="About Klive IDE"
+        SizeToContent="WidthAndHeight" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource Klive.Surface.Raised}"
+        Foreground="{DynamicResource Klive.Text.Primary}">
+  <!-- A fake for now (UI shell plan, step 6): the real About dialog comes with its own plan. -->
+  <StackPanel Margin="{DynamicResource Klive.Inset.Dialog}" Spacing="{DynamicResource Klive.Space.2}" MinWidth="320">
+    <TextBlock Text="Klive IDE" FontSize="{DynamicResource Klive.FontSize.400}" FontWeight="SemiBold" />
+    <TextBlock Name="Version" FontSize="{DynamicResource Klive.FontSize.200}" />
+    <TextBlock Name="Platform" FontSize="{DynamicResource Klive.FontSize.100}"
+               Foreground="{DynamicResource Klive.Text.Secondary}" />
+    <TextBlock Text="A preview of the new Klive IDE, rewritten with Avalonia."
+               FontSize="{DynamicResource Klive.FontSize.100}" Foreground="{DynamicResource Klive.Text.Secondary}" />
+    <Button Name="CloseButton" Content="Close" HorizontalAlignment="Right" IsDefault="True" IsCancel="True" />
+  </StackPanel>
+</Window>

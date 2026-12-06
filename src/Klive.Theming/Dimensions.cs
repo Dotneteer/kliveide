@@ -24,6 +24,7 @@ public static class Dimensions
         [TokenKeys.Space8] = 8 * SpaceUnit,
         // Padding takes a Thickness: a double resource does not convert to one.
         [TokenKeys.InsetStrip] = new Thickness(2 * SpaceUnit, 0),
+        [TokenKeys.InsetDialog] = new Thickness(6 * SpaceUnit),
         [TokenKeys.RadiusXs] = new CornerRadius(2),
         [TokenKeys.RadiusSm] = new CornerRadius(4),
         [TokenKeys.RadiusMd] = new CornerRadius(6),

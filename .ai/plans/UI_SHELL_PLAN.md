@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-5 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-6 are built.
 
 ## Goal
 
@@ -262,9 +262,9 @@ the conventions of today's widely used code editors, so that it feels familiar.
     Linux. The project author works on a Mac.
     - The setting is available in every build, not only in development builds; it is
       harmless and lets anyone compare.
-    - It may need a restart to take effect: Avalonia turns native menus off with
-      `MacOSPlatformOptions.DisableNativeMenus`, which is set when the app starts. The shell
-      prototype should check whether switching while running is possible.
+    - It takes effect when the app starts again: Avalonia turns native menus off with
+      `MacOSPlatformOptions.DisableNativeMenus`, which it reads only when the platform starts.
+      The Settings dialog says so.
   - On Windows and Linux the menus are in a menu bar inside the main window, below the title bar,
     as in the current Klive IDE.
   - **What Avalonia offers on macOS** (from the docs, 2026-12-06):
@@ -277,14 +277,23 @@ the conventions of today's widely used code editors, so that it feels familiar.
       (e.g. `Meta+O`, where Meta is Cmd), `ToggleType` and `IsChecked`.
     - Sources: https://docs.avaloniaui.net/docs/reference/controls/nativemenu and
       https://docs.avaloniaui.net/docs/platform-specific-guides/macos
-  - **Not stated in the docs, so the prototype must check:**
-    - How the same menu shows on Windows and Linux. The docs name only macOS and "some Linux
-      distributions" for `NativeMenu`. `NativeMenuBar` is likely the in-window bar on Windows, but
-      its documentation page says nothing about platforms.
-    - What macOS shows when a pop-out window is in front (B4).
-    - Whether `Gesture` shortcuts work while the menu is closed.
-    - Whether items can be added, removed, enabled or checked after startup. The current Klive IDE
-      changes its menus with the machine type.
+  - **What step 6 found** (Avalonia 12.2.1, macOS 26, checked by hand):
+    - `NativeMenu` is used on macOS only. The in-window bar, on every platform, is an Avalonia
+      `Menu` built from the same menu model, so Windows and Linux do not depend on `NativeMenu`'s
+      platform support.
+    - The application menu must be set while the application initializes; set later, Avalonia
+      keeps its default one ("About Avalonia"). The app's `Name` titles it and its Hide item.
+    - A window's menus show only while its app is the active one.
+    - macOS adds its own "Enter Full Screen" to a menu titled View, so the native View menu
+      leaves out Toggle Full Screen; its shortcut still works.
+    - `Gesture` shortcuts work while the menu is closed. A shortcut that is both a native menu
+      key equivalent and a window key binding (Cmd+, for Settings) runs once.
+    - Items enable and disable after startup: About and Settings start disabled (no window yet)
+      and enable when the main window opens. Adding and removing items after startup is still
+      to check, when the machine menus arrive.
+    - With native menus off, macOS's application menu is empty, so the in-window File menu holds
+      Settings and Quit, and Cmd+Q is the app's own key binding.
+    - What macOS shows when a pop-out window is in front (B4) waits for pop-out windows.
 - **B4. One menu for the whole IDE.** There are no separate menus for the emulator and the IDE.
   - Pop-out windows have no menu of their own. They have a toolbar or commands instead, depending
     on what kind of document they hold: the emulator window has its toolbar (EM5), other documents
@@ -723,7 +732,7 @@ replaces them.
     - Icons are names for now; the icon set comes with the toolbar.
     - Tests: 12 in `tests/Klive.Shell.Tests`, two in `tests/Klive.App.Tests` (the command is
       registered with its shortcut; pressing it toggles full screen and back).
-- [ ] **6. Menus** (B3-B6).
+- [x] **6. Menus** (B3-B6).
   - The first menu structure of B6, built from the command registry, holding only the items that
     work by now: About (a fake About dialog), Quit or Exit, Settings (opens a small dialog with
     theme, accent, zoom and the menu bar mode), Klive IDE Home Page, Welcome Screen (opens a fake
@@ -735,6 +744,24 @@ replaces them.
   - **Tests:** the menu model holds the B6 items in order, per platform; headless: with native
     menus off, the in-window bar shows and its items run their commands. The native macOS menu is
     checked by hand, with the list of checks in the step's pull request.
+  - As built:
+    - `src/Klive.Shell/Menus`: `MenuStructure` writes B6 once, for the native macOS bar and for
+      the in-window bar, with every item's command id (`CommandIds` names them all). A menu
+      shows only the commands registered so far; separators and menus left empty disappear.
+      `MenuBars` makes Avalonia's in-window `Menu` or macOS's `NativeMenu` from it.
+    - Working items: About Klive IDE (a fake dialog with the version and platform), Settings...
+      (a small dialog: theme, accent, zoom, and on macOS the menu bar; theme and accent apply at
+      once and everything is saved), Quit or Exit, Toggle Full Screen, Klive IDE Home Page.
+      Welcome Screen waits for documents.
+    - The menu bar is fixed at startup: `Program` reads the settings before the platform starts.
+    - Shortcuts: Cmd+, for Settings and Cmd+Q for Quit, on macOS only. The table now gives each
+      shortcut per platform.
+    - A new token, `Klive.Inset.Dialog` (24 pixels), pads the dialogs. The dialogs use Fluent's
+      controls as they are; restyling them waits for the Settings dialog's plan.
+    - B3's checks are answered in B3 above.
+    - Tests: 6 more in `tests/Klive.Shell.Tests` (the B6 order per bar, registered commands only,
+      separators, shortcuts), 6 more in `tests/Klive.App.Tests` (the in-window bar and an item
+      running its command, the native menus, the dialogs).
 - [ ] **7. Theme and accent switching** (V2).
   - View > Switch to Light/Dark Theme; the accent from the Settings dialog; both apply at once,
     with no restart, and are saved.

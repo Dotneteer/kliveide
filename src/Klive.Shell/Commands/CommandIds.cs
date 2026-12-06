@@ -1,8 +1,102 @@
 namespace Klive.Shell.Commands;
 
-/// <summary>The ids of the IDE's commands, so code and the shortcut table name them the same way.</summary>
+/// <summary>
+/// The ids of the IDE's commands, so code, the shortcut table and the menus name them the same way.
+/// The menus list every command of the first menu structure (UI shell plan, B6); a menu shows a
+/// command once its feature registers it.
+/// </summary>
 public static class CommandIds
 {
+    /// <summary>About Klive IDE: the version and the platform.</summary>
+    public const string About = "app.about";
+
+    /// <summary>Settings...: the user settings dialog.</summary>
+    public const string Settings = "app.settings";
+
+    /// <summary>Quit (macOS) or Exit: ends the app.</summary>
+    public const string Quit = "app.quit";
+
+    /// <summary>File › New Project...</summary>
+    public const string NewProject = "file.newProject";
+
+    /// <summary>File › Open Folder...</summary>
+    public const string OpenFolder = "file.openFolder";
+
+    /// <summary>File › Make Klive Project...</summary>
+    public const string MakeProject = "file.makeProject";
+
+    /// <summary>File › Open File...</summary>
+    public const string OpenFile = "file.openFile";
+
+    /// <summary>File › Close Folder.</summary>
+    public const string CloseFolder = "file.closeFolder";
+
+    /// <summary>Edit › Undo (macOS).</summary>
+    public const string Undo = "edit.undo";
+
+    /// <summary>Edit › Redo (macOS).</summary>
+    public const string Redo = "edit.redo";
+
+    /// <summary>Edit › Cut (macOS).</summary>
+    public const string Cut = "edit.cut";
+
+    /// <summary>Edit › Copy (macOS).</summary>
+    public const string Copy = "edit.copy";
+
+    /// <summary>Edit › Paste (macOS).</summary>
+    public const string Paste = "edit.paste";
+
+    /// <summary>Edit › Paste and Match Style (macOS).</summary>
+    public const string PasteAndMatchStyle = "edit.pasteAndMatchStyle";
+
+    /// <summary>Edit › Delete (macOS).</summary>
+    public const string Delete = "edit.delete";
+
+    /// <summary>Edit › Select All (macOS).</summary>
+    public const string SelectAll = "edit.selectAll";
+
+    /// <summary>View › Toolbar: shows or hides the toolbar.</summary>
+    public const string ToggleToolbar = "view.toggleToolbar";
+
+    /// <summary>View › Status Bar: shows or hides the status bar.</summary>
+    public const string ToggleStatusBar = "view.toggleStatusBar";
+
+    /// <summary>View › Primary Side Bar.</summary>
+    public const string TogglePrimarySideBar = "view.togglePrimarySideBar";
+
+    /// <summary>View › Secondary Side Bar.</summary>
+    public const string ToggleSecondarySideBar = "view.toggleSecondarySideBar";
+
+    /// <summary>View › Panel.</summary>
+    public const string TogglePanel = "view.togglePanel";
+
+    /// <summary>View › Go Back.</summary>
+    public const string GoBack = "view.goBack";
+
+    /// <summary>View › Go Forward.</summary>
+    public const string GoForward = "view.goForward";
+
+    /// <summary>View › Zoom › Actual Size.</summary>
+    public const string ZoomReset = "view.zoomReset";
+
+    /// <summary>View › Zoom › Zoom In.</summary>
+    public const string ZoomIn = "view.zoomIn";
+
+    /// <summary>View › Zoom › Zoom Out.</summary>
+    public const string ZoomOut = "view.zoomOut";
+
     /// <summary>View › Toggle Full Screen: the main window fills the screen, or stops filling it.</summary>
     public const string ToggleFullScreen = "view.toggleFullScreen";
+
+    /// <summary>View › Switch to Light/Dark Theme.</summary>
+    public const string ToggleTheme = "view.toggleTheme";
+
+    /// <summary>View › Reset Layout.</summary>
+    public const string ResetLayout = "view.resetLayout";
+
+    /// <summary>Help › Klive IDE Home Page: opens the web site in the browser.</summary>
+    public const string HomePage = "help.homePage";
+
+    /// <summary>Help › Welcome Screen.</summary>
+    public const string Welcome = "help.welcome";
 }

@@ -21,8 +21,17 @@ public class ShortcutsTests
     {
         var gestures = Shortcuts.For(macOS);
 
-        Assert.Equal(Shortcuts.Table.Count, gestures.Count);
+        Assert.Equal(Shortcuts.Table.Values.Count(s => (macOS ? s.MacOS : s.Others) is not null), gestures.Count);
         Assert.Equal(gestures.Count, gestures.Values.Distinct().Count());
+    }
+
+    [Fact]
+    public void Settings_and_Quit_have_the_macOS_shortcuts_and_none_elsewhere()
+    {
+        Assert.Equal(new KeyGesture(Key.OemComma, KeyModifiers.Meta), Shortcuts.For(macOS: true)[CommandIds.Settings]);
+        Assert.Equal(new KeyGesture(Key.Q, KeyModifiers.Meta), Shortcuts.For(macOS: true)[CommandIds.Quit]);
+        Assert.DoesNotContain(CommandIds.Settings, Shortcuts.For(macOS: false).Keys);
+        Assert.DoesNotContain(CommandIds.Quit, Shortcuts.For(macOS: false).Keys);
     }
 
     [Fact]

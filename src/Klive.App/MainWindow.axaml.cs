@@ -9,6 +9,19 @@ public partial class MainWindow : Window
 
     public MainWindow() => InitializeComponent();
 
+    /// <summary>The in-window menu bar, or <see langword="null"/> when macOS shows the menus.</summary>
+    internal Menu? MenuBar { get; private set; }
+
+    /// <summary>Shows <paramref name="menuBar"/> at the top of the window, above the toolbar (B3).</summary>
+    internal void ShowMenuBar(Menu menuBar)
+    {
+        // The name is for the style in the AXAML; code finds the bar through MenuBar.
+        menuBar.Name = "MenuBar";
+        MenuBar = menuBar;
+        DockPanel.SetDock(menuBar, Dock.Top);
+        Frame.Children.Insert(0, menuBar);
+    }
+
     /// <summary>Fills the screen, or goes back to the state the window had before.</summary>
     internal void ToggleFullScreen()
     {

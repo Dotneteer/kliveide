@@ -5,14 +5,19 @@ the kits pack. Its tests are in `tests/Klive.App.Tests`.
 
 ## Main types
 
-- `Program`: the entry point. It runs Velopack's install hooks first, then starts Avalonia with
-  the desktop platform, the bundled fonts (`KliveFonts`) and an `App` that reads the user's
-  settings file (`SettingsStore`).
+- `Program`: the entry point. It runs Velopack's install hooks first, then reads the user's
+  settings (`SettingsStore`), because the macOS menu bar setting must reach the platform before
+  it starts. Then it starts Avalonia with the desktop platform, the bundled fonts (`KliveFonts`)
+  and an `App` with those settings.
 - `App`: the Avalonia application. It installs the design tokens (`Klive.Theming`), applies the
   theme and accent of the user settings, and creates `MainWindow` once the framework is ready.
   Created without a store, as the tests do, it uses the default settings: dark, Sinclair Blue.
-  It owns the command registry (`Commands`) and registers the commands that work so far: Toggle
-  Full Screen. Creating the main window binds the commands' shortcuts to it.
+  It owns the command registry (`Commands`) and registers the commands that work so far: About,
+  Settings, Quit or Exit, Toggle Full Screen and the home page. On macOS with native menus it
+  fills the application menu while it initializes. Creating the main window gives it its menus,
+  native or in-window, and binds the commands' shortcuts to it.
+- `AboutWindow`, `SettingsWindow`: the About dialog (a fake: the version and the platform) and a
+  small settings dialog for theme, accent, zoom and the macOS menu bar.
 - `MainWindow`: the IDE's main window, 1280 × 800 at first, never smaller than 1024 × 768. A
   toolbar on top and a status bar at the bottom, both on the chrome surface at their token heights,
   frame the middle. The status bar has a left side (`StatusBarLeft`, the whole IDE) and a right

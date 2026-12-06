@@ -13,10 +13,13 @@
       <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.100}" />
       <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Tertiary}" />
     </Style>
+    <Style Selector="Menu#MenuBar">
+      <Setter Property="Background" Value="{DynamicResource Klive.Surface.Chrome}" />
+    </Style>
   </Window.Styles>
 
   <!-- L1: the toolbar on top, the status bar at the bottom, the rest of the shell between them. -->
-  <DockPanel>
+  <DockPanel Name="Frame">
     <Border Name="Toolbar" DockPanel.Dock="Top"
             Height="{DynamicResource Klive.Strip.Toolbar}"
             Padding="{DynamicResource Klive.Inset.Strip}"
