@@ -9,16 +9,30 @@ grows with it. The details live next to the code, in each project's `README.md`.
 Today Klive is an empty window. The UI shell plan (`.ai/plans/UI_SHELL_PLAN.md`) builds the IDE's
 window around it next: side bars, documents, panes and the emulator, first as simple fakes.
 
-The code is one project so far:
+The code is two projects so far:
 
 | Project | What it does |
 |---|---|
 | `src/Klive.App` | Starts the app and opens the main window |
+| `src/Klive.Theming` | The design tokens: colors and dimensions, for both themes and every accent |
 
-The UI shell plan adds three libraries below it: Klive.Theming (colors, fonts, zoom),
-Klive.Layout (the layout of side bars, regions and panes, with nothing about Klive in it) and
-Klive.Shell (commands, menus, settings, documents and panes). `Klive.App` stays thin: it starts
-the app and wires the libraries together.
+The UI shell plan adds two more libraries: Klive.Layout (the layout of side bars, regions and
+panes, with nothing about Klive in it) and Klive.Shell (commands, menus, settings, documents and
+panes). `Klive.App` stays thin: it starts the app and wires the libraries together.
+
+## How the app looks
+
+Every color and size comes from a design token; no view writes one. `Klive.Theming` holds them in
+three layers. The palette holds the raw values, the only place a color is written. The semantic
+tokens say what a color means: a surface, a level of text, a border, the accent. The dimensions
+are the shell's sizes: strip heights, spacing, font sizes.
+
+The app has a dark and a light theme, and six accents, chosen apart from each other. At startup
+`App` installs the tokens into its resources with `KliveTheme`: Avalonia's theme variant picks the
+dark or light values, and the accent sits in a dictionary of its own that can be swapped. Views
+refer to the tokens by name, such as `Klive.Surface.Canvas`, so they follow both choices without
+knowing about them. Tests guard the tokens: both themes define the same ones, and every accent
+stays readable and apart from the status colors in both themes.
 
 ## How the app starts
 
@@ -35,8 +49,8 @@ starts the app to run an install, update or uninstall step, Velopack does that a
 normal start it returns at once.
 
 Then Avalonia starts. `Program.BuildAvaloniaApp` picks the platform's windowing system and
-registers the Inter font. `App` loads its styles and, once the framework is ready, creates
-`MainWindow` and makes it the main window. Everything so far runs on Avalonia's UI thread.
+registers the Inter font. `App` loads its styles, installs the design tokens and, once the
+framework is ready, creates `MainWindow` and makes it the main window. Everything so far runs on Avalonia's UI thread.
 
 When the app is started with `--smoke-test`, `SmokeTest` watches the main window: once it has
 drawn a frame, the app exits with code 0, and if that takes more than a minute, with code 1. The

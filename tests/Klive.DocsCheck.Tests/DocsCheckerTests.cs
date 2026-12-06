@@ -32,7 +32,7 @@ public class DocsCheckerTests
             .Write("src/Klive.App/Program.cs", "")
             .Write(".ai/plans/README.md", "")
             .Write(".ai/README.md",
-                "`plans/README.md`, `src/Klive.App`, `dotneteer/aui`, `KliveIde-<version>.zip`");
+                "`plans/README.md`, `src/Klive.App`, `dotneteer/aui`, `KliveIde-<version>.zip`, `.axaml` files");
 
         Assert.Empty(DocsChecker.CheckPaths(repo.Root, ".ai/README.md", repo.Lines(".ai/README.md")));
     }
@@ -51,9 +51,10 @@ public class DocsCheckerTests
         Assert.Contains(problems, p => p.Message.Contains("global.json", StringComparison.Ordinal));
     }
 
-    private static CodeIndex Index(string[] words, string[] namespaces) =>
+    private static CodeIndex Index(string[] words, string[] namespaces, string[]? dotted = null) =>
         new(new HashSet<string>(words, StringComparer.Ordinal),
-            new HashSet<string>(namespaces, StringComparer.Ordinal));
+            new HashSet<string>(namespaces, StringComparer.Ordinal),
+            new HashSet<string>(dotted ?? [], StringComparer.Ordinal));
 
     [Fact]
     public void Type_names_in_the_code_pass_and_other_words_are_left_alone()
@@ -89,10 +90,21 @@ public class DocsCheckerTests
     }
 
     [Fact]
+    public void A_dotted_name_written_in_the_code_passes()
+    {
+        string[] lines = ["Views ask for `Klive.Surface.Canvas`, not `Klive.Surface.Floor`."];
+        var code = Index(["Klive", "Surface", "Canvas"], ["Klive.Theming"], ["Klive.Surface.Canvas"]);
+
+        var problem = Assert.Single(DocsChecker.CheckTypeNames("docs/architecture.md", lines, code));
+        Assert.Contains("Klive.Surface.Floor", problem.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_code_index_reads_code_files_only()
     {
         using var repo = new SampleRepository()
-            .Write("src/App/MainWindow.cs", "namespace Klive.App;\npublic class MainWindow { }")
+            .Write("src/App/MainWindow.cs",
+                "namespace Klive.App;\npublic class MainWindow { const string K = \"Klive.Key.Name\"; }")
             .Write("src/App/Klive.App.csproj", "<PublishAot>true</PublishAot>")
             .Write("docs/notes.md", "SomethingOnlyInDocs")
             .Write("src/App/bin/Debug/Old.cs", "namespace Old.Stuff; class StaleType { }");
@@ -104,6 +116,7 @@ public class DocsCheckerTests
         Assert.DoesNotContain("SomethingOnlyInDocs", code.Words);
         Assert.DoesNotContain("StaleType", code.Words);
         Assert.Equal(["Klive.App"], code.Namespaces);
+        Assert.Contains("Klive.Key.Name", code.DottedNames);
     }
 
     [Fact]

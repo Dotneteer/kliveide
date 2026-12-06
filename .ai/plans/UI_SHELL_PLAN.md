@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Nothing is built yet.
+**Status: ready.** The design is agreed and the steps are written. Step 1 is built.
 
 ## Goal
 
@@ -581,7 +581,9 @@ shell around them is real: layout, moving, pop-out windows, menus, themes, zoom 
 are done, so every step below lands with CI, kits and documentation checks already running.
 
 **Every step:**
-- is one pull request into `dotneteer/aui`, small enough to review in one sitting;
+- is one commit on the work branch `dotneteer/aui-prototype`, small enough to review in one
+  sitting, and is reviewed before the next step starts. The project author merges the branch into
+  `dotneteer/aui` when and how they choose, not after every step;
 - adds something that can be seen or tried in the running app;
 - comes with its tests: plain unit tests for the models, headless UI tests for the views, a
   rendered-frame test only where the step is about looks;
@@ -600,13 +602,41 @@ replaces them.
 
 ### Phase 1: style, fonts and the window frame
 
-- [ ] **1. Design tokens** (V1-V7).
+- [x] **1. Design tokens** (V1-V7).
   - The Layer 1 ramps, Layer 2 semantics and Layer 3 dimensions as Avalonia resource
     dictionaries: one per theme, one swappable dictionary per accent; the shell's sizes as tokens
     (V7).
   - **Tests:** both themes define the same keys; every token used resolves; every accent and theme
     pair meets 4.5:1 for text and 3:1 for indicators and keeps its distance from the status colors
     (V6).
+  - As built:
+    - `src/Klive.Theming`: `Palette` (layer 1), `SemanticTokens` (layer 2), `Dimensions`
+      (layer 3), `TokenKeys`, `ColorMath` (WCAG contrast, CIEDE2000) and `KliveTheme`, which
+      installs the tokens: one dictionary with dark and light theme dictionaries, one accent
+      dictionary (also dark and light) that `SetAccent` swaps. Color tokens are brushes, named
+      like `Klive.Surface.Canvas`. The app starts dark with Sinclair Blue; the main window's
+      background, text and font size use tokens.
+    - **Layer 1 is not 12-step ramps.** The current Klive IDE's code (`palette.ts`) holds named
+      neutral roles (canvas, chrome, panel, raised, overlay, hover, active, selected, three
+      borders, four text levels), one solid and one secondary value per accent, and one value per
+      status color; its design note's "12-step ramps" describe an earlier stage. Layer 1 carries
+      those values over as they are rather than inventing ramps. V3 waits for the project
+      author's review of this.
+    - **The toolbar is 36, not 38**: the current Klive IDE's `dimensions.ts` changed it to 36
+      when its toolbar buttons shrank (a 26-pixel button with 3 pixels around it). The splitter
+      thickness, 4, is new.
+    - **Two light secondary accents are darker** than the current Klive IDE's, which failed
+      4.5:1 as text: Ember's #658A00 (4.05:1 on white) is now #5B7C00, Phosphor Green's #6D7A16
+      (4.44:1 on the panel) is now #6B7816; hue kept.
+    - Tertiary text promises 4.5:1 on the canvas and the panel only, as in the current Klive IDE;
+      on the chrome and raised surfaces it is 4.3-4.4:1.
+    - Left for the steps that need them: the data-panel, heat-map, ANSI, syntax and keyboard
+      colors, the shadows, and the header-band surfaces.
+    - Tests: 47 in `tests/Klive.Theming.Tests` (the contrast and ΔE00 checks for all 12 accent
+      and theme pairs, the published CIEDE2000 test data, no color written in an `.axaml` file),
+      two in `tests/Klive.App.Tests`.
+    - The documentation checker learned two things on the way: a dotted name written in the code
+      as it is (a resource key) passes, and a bare extension such as `.axaml` is not a path.
 - [ ] **2. Fonts** (V8-V11).
   - Inter from `Avalonia.Fonts.Inter`, plus an Inter italic file; Iosevka, Inconsolata, Noto Sans
     Mono, JetBrains Mono and Fira Code as TTF files, subset by a script in `build/`; one registry

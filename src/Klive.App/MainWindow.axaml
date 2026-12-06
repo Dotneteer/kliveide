@@ -3,8 +3,11 @@
         x:Class="Klive.App.MainWindow"
         Title="Klive IDE"
         Width="1280" Height="800"
-        MinWidth="1024" MinHeight="768">
+        MinWidth="1024" MinHeight="768"
+        Background="{DynamicResource Klive.Surface.Canvas}"
+        Foreground="{DynamicResource Klive.Text.Primary}">
   <TextBlock Name="Placeholder"
              HorizontalAlignment="Center" VerticalAlignment="Center"
+             FontSize="{DynamicResource Klive.FontSize.300}"
              Text="Klive IDE: the shell comes here, step by step (.ai/plans/UI_SHELL_PLAN.md)." />
 </Window>

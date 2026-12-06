@@ -19,6 +19,9 @@
     <PackageReference Include="Velopack" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Klive.Theming\Klive.Theming.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Klive.App.Tests" />
   </ItemGroup>
 </Project>

@@ -4,9 +4,11 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Klive.App/Klive.App.csproj" />
+    <Project Path="src/Klive.Theming/Klive.Theming.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Klive.App.Tests/Klive.App.Tests.csproj" />
     <Project Path="tests/Klive.DocsCheck.Tests/Klive.DocsCheck.Tests.csproj" />
+    <Project Path="tests/Klive.Theming.Tests/Klive.Theming.Tests.csproj" />
   </Folder>
 </Solution>

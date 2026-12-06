@@ -7,7 +7,8 @@ the kits pack. Its tests are in `tests/Klive.App.Tests`.
 
 - `Program`: the entry point. It runs Velopack's install hooks first, then starts Avalonia with
   the desktop platform and the Inter font.
-- `App`: the Avalonia application. It creates `MainWindow` once the framework is ready.
+- `App`: the Avalonia application. It installs the design tokens (`Klive.Theming`), starts in the
+  dark theme with the Sinclair Blue accent, and creates `MainWindow` once the framework is ready.
 - `MainWindow`: the IDE's main window, 1280 × 800 at first, never smaller than 1024 × 768.
 - `SmokeTest`: the `--smoke-test` switch. The app exits with 0 once the main window has drawn a
   frame, or with 1 after a minute.

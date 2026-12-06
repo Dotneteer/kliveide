@@ -1,0 +1,94 @@
+namespace Klive.Theming;
+
+/// <summary>
+/// The resource keys of the tokens. Views use them as <c>{DynamicResource Klive.Surface.Canvas}</c>
+/// in AXAML, or through these constants in code. Color tokens are brushes.
+/// </summary>
+public static class TokenKeys
+{
+#pragma warning disable CS1591 // Each name says what it is; the groups below are documented.
+    // Layer 2: surfaces, text and borders (theme-dependent).
+    public const string SurfaceCanvas = "Klive.Surface.Canvas";
+    public const string SurfaceChrome = "Klive.Surface.Chrome";
+    public const string SurfacePanel = "Klive.Surface.Panel";
+    public const string SurfaceRaised = "Klive.Surface.Raised";
+    public const string SurfaceOverlay = "Klive.Surface.Overlay";
+    public const string SurfaceOverlayHover = "Klive.Surface.OverlayHover";
+    public const string SurfaceHover = "Klive.Surface.Hover";
+    public const string SurfaceActive = "Klive.Surface.Active";
+    public const string SurfaceSelected = "Klive.Surface.Selected";
+    public const string SurfaceStage = "Klive.Surface.Stage";
+    public const string TextPrimary = "Klive.Text.Primary";
+    public const string TextSecondary = "Klive.Text.Secondary";
+    public const string TextTertiary = "Klive.Text.Tertiary";
+    public const string TextDisabled = "Klive.Text.Disabled";
+    public const string BorderSubtle = "Klive.Border.Subtle";
+    public const string BorderDefault = "Klive.Border.Default";
+    public const string BorderStrong = "Klive.Border.Strong";
+    public const string StatusError = "Klive.Status.Error";
+    public const string StatusWarning = "Klive.Status.Warning";
+    public const string StatusSuccess = "Klive.Status.Success";
+    public const string StatusInfo = "Klive.Status.Info";
+    public const string StatusErrorSubtle = "Klive.Status.ErrorSubtle";
+    public const string StatusWarningSubtle = "Klive.Status.WarningSubtle";
+    public const string StatusSuccessSubtle = "Klive.Status.SuccessSubtle";
+
+    // Layer 2: the accent (theme- and accent-dependent).
+    public const string AccentSolid = "Klive.Accent.Solid";
+    public const string AccentSolidHover = "Klive.Accent.SolidHover";
+    public const string AccentSubtle = "Klive.Accent.Subtle";
+    public const string AccentBorder = "Klive.Accent.Border";
+    public const string AccentText = "Klive.Accent.Text";
+    public const string AccentTextSubtle = "Klive.Accent.TextSubtle";
+    public const string AccentSecondarySolid = "Klive.Accent.Secondary.Solid";
+    public const string AccentSecondarySolidHover = "Klive.Accent.Secondary.SolidHover";
+    public const string AccentSecondarySubtle = "Klive.Accent.Secondary.Subtle";
+    public const string AccentSecondaryBorder = "Klive.Accent.Secondary.Border";
+    public const string AccentSecondaryText = "Klive.Accent.Secondary.Text";
+    public const string AccentSecondaryTextSubtle = "Klive.Accent.Secondary.TextSubtle";
+    public const string TextOnAccent = "Klive.Text.OnAccent";
+    public const string TextOnAccentSecondary = "Klive.Text.OnAccentSecondary";
+    public const string FocusRing = "Klive.FocusRing";
+
+    // Device surfaces (the same in both themes, rule V5).
+    public const string DeviceBezel = "Klive.Device.Bezel";
+    public const string DeviceBody = "Klive.Device.Body";
+
+    // Layer 3: dimensions (the same in both themes). Sizes are doubles, radii CornerRadius values,
+    // durations TimeSpan values.
+    public const string Space1 = "Klive.Space.1";
+    public const string Space2 = "Klive.Space.2";
+    public const string Space3 = "Klive.Space.3";
+    public const string Space4 = "Klive.Space.4";
+    public const string Space6 = "Klive.Space.6";
+    public const string Space8 = "Klive.Space.8";
+    public const string RadiusXs = "Klive.Radius.Xs";
+    public const string RadiusSm = "Klive.Radius.Sm";
+    public const string RadiusMd = "Klive.Radius.Md";
+    public const string RadiusLg = "Klive.Radius.Lg";
+    public const string RadiusFull = "Klive.Radius.Full";
+    public const string StripToolbar = "Klive.Strip.Toolbar";
+    public const string StripStatusBar = "Klive.Strip.StatusBar";
+    public const string StripTabRow = "Klive.Strip.TabRow";
+    public const string StripPaneHeader = "Klive.Strip.PaneHeader";
+    public const string StripDocumentHeader = "Klive.Strip.DocumentHeader";
+    public const string RowHeader = "Klive.Row.Header";
+    public const string RowList = "Klive.Row.List";
+    public const string SizeControlSm = "Klive.Size.ControlSm";
+    public const string SizeControlMd = "Klive.Size.ControlMd";
+    public const string SizeActivityBar = "Klive.Size.ActivityBar";
+    public const string SizeActivityButton = "Klive.Size.ActivityButton";
+    public const string SizeSplitter = "Klive.Size.Splitter";
+    public const string IconXs = "Klive.Icon.Xs";
+    public const string IconSm = "Klive.Icon.Sm";
+    public const string IconMd = "Klive.Icon.Md";
+    public const string IconLg = "Klive.Icon.Lg";
+    public const string FontSize50 = "Klive.FontSize.50";
+    public const string FontSize100 = "Klive.FontSize.100";
+    public const string FontSize200 = "Klive.FontSize.200";
+    public const string FontSize300 = "Klive.FontSize.300";
+    public const string FontSize400 = "Klive.FontSize.400";
+    public const string DurationFast = "Klive.Duration.Fast";
+    public const string DurationBase = "Klive.Duration.Base";
+#pragma warning restore CS1591
+}
