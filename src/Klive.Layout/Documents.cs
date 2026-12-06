@@ -89,7 +89,7 @@ public sealed class Document
 /// A region of the main content area (rule C1): its documents as tabs, and the active one, which
 /// the region shows.
 /// </summary>
-public sealed class Region
+public sealed class Region : RegionNode
 {
     private readonly List<Document> _documents = [];
 
@@ -211,34 +211,53 @@ public sealed class Region
     }
 
     private void OnDocumentChanged(object? sender, EventArgs e) => Changed?.Invoke(this, EventArgs.Empty);
+
+    internal override int Crossed(bool vertical, Region? extra, bool extraVertical) =>
+        this == extra && vertical == extraVertical ? 2 : 1;
 }
 
 /// <summary>
-/// The main content area's documents (rules C1, C6): its regions and the active one, which
-/// openings go into.
+/// The main content area's documents (rules C1, C6, C7): a tree of regions, and the active one,
+/// which openings go into. A region can be split to any side as long as no straight line across
+/// the area crosses more than three regions; a region whose last document closes disappears, and
+/// its neighbors take its space, but the last region stays.
 /// </summary>
 public sealed class DocumentArea
 {
-    private readonly List<Region> _regions = [];
+    /// <summary>The most regions a straight line across the area may cross (C1).</summary>
+    public const int MaximumAcross = 3;
+
+    // The regions in the order they were last active, the latest first.
+    private readonly List<Region> _recent = [];
+    private Region _activeRegion;
 
     /// <summary>Creates the area with one empty region, which is active.</summary>
-    public DocumentArea()
+    /// <param name="minimumRegionSize">The smallest width or height a splitter leaves a region, in pixels.</param>
+    public DocumentArea(double minimumRegionSize = 128)
     {
-        ActiveRegion = new Region();
-        Add(ActiveRegion);
+        MinimumRegionSize = minimumRegionSize;
+        _activeRegion = Watch(new Region());
+        _recent.Add(_activeRegion);
+        Root = _activeRegion;
     }
 
-    /// <summary>Raised when a region was added or another one activated.</summary>
+    /// <summary>Raised when the regions or the active one changed.</summary>
     public event EventHandler? Changed;
 
     /// <summary>Raised when any region's documents changed: opened, closed, selected or changed.</summary>
     public event EventHandler? DocumentsChanged;
 
-    /// <summary>The regions.</summary>
-    public IReadOnlyList<Region> Regions => _regions;
+    /// <summary>The tree of regions; a single region until one is split.</summary>
+    public RegionNode Root { get; private set; }
+
+    /// <summary>The smallest width or height a splitter leaves a region, in pixels.</summary>
+    public double MinimumRegionSize { get; }
+
+    /// <summary>The regions, left to right and top to bottom in the tree.</summary>
+    public IReadOnlyList<Region> Regions => [.. Leaves(Root)];
 
     /// <summary>The region that last had the focus (C6); openings go into it.</summary>
-    public Region ActiveRegion { get; private set; }
+    public Region ActiveRegion => _activeRegion;
 
     /// <summary>The active region's active document, which commands such as Save act on (C6).</summary>
     public Document? ActiveDocument => ActiveRegion.Active;
@@ -252,7 +271,7 @@ public sealed class DocumentArea
     public Document Open(Document document, bool temporary = false)
     {
         ArgumentNullException.ThrowIfNull(document);
-        foreach (var region in _regions)
+        foreach (var region in Regions)
         {
             if (region.Documents.FirstOrDefault(d => d.Id == document.Id) is { } open)
             {
@@ -269,30 +288,253 @@ public sealed class DocumentArea
     /// <summary>Makes <paramref name="region"/> the active one (C6): it got the focus.</summary>
     public void Activate(Region region)
     {
-        if (!_regions.Contains(region))
+        if (!Regions.Contains(region))
         {
             throw new ArgumentException("The region is not in the area.", nameof(region));
         }
 
-        if (region != ActiveRegion)
+        _recent.Remove(region);
+        _recent.Insert(0, region);
+        if (region != _activeRegion)
         {
-            ActiveRegion = region;
+            _activeRegion = region;
             Changed?.Invoke(this, EventArgs.Empty);
         }
     }
 
-    /// <summary>Adds an empty region; splitting (step 16) replaces it.</summary>
-    internal Region AddRegion()
+    /// <summary>The region <paramref name="document"/> is open in, if any.</summary>
+    public Region? RegionOf(Document document) => Regions.FirstOrDefault(r => r.Documents.Contains(document));
+
+    /// <summary>
+    /// Whether <paramref name="region"/> can be split to <paramref name="side"/>: afterwards no
+    /// straight line across the area crosses more than <see cref="MaximumAcross"/> regions (C1).
+    /// </summary>
+    public bool CanSplit(Region region, SplitSide side)
     {
-        var region = new Region();
-        Add(region);
+        ArgumentNullException.ThrowIfNull(region);
+        var vertical = side is SplitSide.Up or SplitSide.Down;
+        return Regions.Contains(region)
+            && Root.Crossed(vertical: true, region, vertical) <= MaximumAcross
+            && Root.Crossed(vertical: false, region, vertical) <= MaximumAcross;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="document"/> can move into a new region on <paramref name="side"/>
+    /// of its own: its region keeps other documents, and the split keeps rule C1.
+    /// </summary>
+    public bool CanSplit(Document document, SplitSide side) =>
+        RegionOf(document) is { } region && region.Documents.Count > 1 && CanSplit(region, side);
+
+    /// <summary>
+    /// Split Left, Right, Up or Down (C8): moves <paramref name="document"/> into a new region on
+    /// <paramref name="side"/> of its region, which becomes the active one. The new region and its
+    /// neighbor share the neighbor's space.
+    /// </summary>
+    /// <returns>The new region.</returns>
+    public Region Split(Document document, SplitSide side)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        if (!CanSplit(document, side))
+        {
+            throw new InvalidOperationException("The document cannot be split to that side.");
+        }
+
+        var region = RegionOf(document)!;
+        var created = Watch(new Region());
+        var isRow = side is SplitSide.Left or SplitSide.Right;
+        var before = side is SplitSide.Left or SplitSide.Up;
+        if (region.Parent is { } parent && parent.IsRow == isRow)
+        {
+            created.Weight = region.Weight / 2;
+            region.Weight /= 2;
+            parent.Insert(parent.IndexOf(region) + (before ? 0 : 1), created);
+        }
+        else
+        {
+            var split = new RegionSplit(isRow) { Weight = region.Weight };
+            Replace(region, split);
+            region.Weight = 1;
+            created.Weight = 1;
+            split.Insert(0, before ? created : region);
+            split.Insert(1, before ? region : created);
+        }
+
+        var temporary = document.IsTemporary;
+        region.Close(document);
+        created.Open(document, temporary);
+        Activate(created);
         Changed?.Invoke(this, EventArgs.Empty);
+        return created;
+    }
+
+    /// <summary>
+    /// Where each region and each edge between regions goes in an area of
+    /// <paramref name="width"/> × <paramref name="height"/> pixels, in whole pixels.
+    /// </summary>
+    public (IReadOnlyList<RegionSlot> Regions, IReadOnlyList<RegionEdge> Edges) Arrange(double width, double height)
+    {
+        var regions = new List<RegionSlot>();
+        var edges = new List<RegionEdge>();
+        Place(Root, 0, 0, Math.Round(width), Math.Round(height));
+        return (regions, edges);
+
+        void Place(RegionNode node, double left, double top, double w, double h)
+        {
+            if (node is Region region)
+            {
+                regions.Add(new RegionSlot(region, left, top, w, h));
+                return;
+            }
+
+            var split = (RegionSplit)node;
+            var size = split.IsRow ? w : h;
+            split.LastSize = size;
+            var total = split.Children.Sum(c => c.Weight);
+            var start = 0.0;
+            var used = 0.0;
+            for (var i = 0; i < split.Children.Count; i++)
+            {
+                used += split.Children[i].Weight;
+                // Whole pixels: each edge is rounded, so the sizes add up to the split's.
+                var end = i == split.Children.Count - 1 ? size : Math.Round(size * used / total);
+                if (split.IsRow)
+                {
+                    Place(split.Children[i], left + start, top, end - start, h);
+                }
+                else
+                {
+                    Place(split.Children[i], left, top + start, w, end - start);
+                }
+
+                if (i < split.Children.Count - 1)
+                {
+                    edges.Add(split.IsRow
+                        ? new RegionEdge(split, i, left + end, top, h)
+                        : new RegionEdge(split, i, left, top + end, w));
+                }
+
+                start = end;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Moves the edge after child <paramref name="index"/> of <paramref name="split"/> by
+    /// <paramref name="distance"/> pixels (right or down is positive), trading size between the two
+    /// children; neither goes below <see cref="MinimumRegionSize"/> for each region it holds
+    /// across. Call <see cref="Arrange"/> first, so the split's size is known.
+    /// </summary>
+    public void MoveEdge(RegionSplit split, int index, double distance)
+    {
+        ArgumentNullException.ThrowIfNull(split);
+        if (split.LastSize <= 0 || index < 0 || index >= split.Children.Count - 1)
+        {
+            return;
+        }
+
+        var a = split.Children[index];
+        var b = split.Children[index + 1];
+        var perPixel = split.Children.Sum(c => c.Weight) / split.LastSize;
+        var pair = a.Weight + b.Weight;
+        var minimumA = MinimumRegionSize * a.Crossed(!split.IsRow, null, false) * perPixel;
+        var minimumB = MinimumRegionSize * b.Crossed(!split.IsRow, null, false) * perPixel;
+        if (minimumA + minimumB > pair)
+        {
+            return;
+        }
+
+        var weight = Math.Clamp(a.Weight + (distance * perPixel), minimumA, pair - minimumB);
+        a.Weight = weight;
+        b.Weight = pair - weight;
+    }
+
+    private Region Watch(Region region)
+    {
+        region.Changed += (_, _) =>
+        {
+            DocumentsChanged?.Invoke(this, EventArgs.Empty);
+            if (region.Documents.Count == 0)
+            {
+                Remove(region);
+            }
+        };
         return region;
     }
 
-    private void Add(Region region)
+    /// <summary>
+    /// Takes an empty region out of the tree (C7): its siblings take its space in proportion to
+    /// theirs, and a split left with one child gives way to it. The last region stays.
+    /// </summary>
+    private void Remove(Region region)
     {
-        _regions.Add(region);
-        region.Changed += (_, _) => DocumentsChanged?.Invoke(this, EventArgs.Empty);
+        if (region.Parent is not { } parent)
+        {
+            return;
+        }
+
+        var index = parent.IndexOf(region);
+        parent.RemoveAt(index);
+        var rest = parent.Children.Sum(c => c.Weight);
+        foreach (var child in parent.Children)
+        {
+            child.Weight *= (rest + region.Weight) / rest;
+        }
+
+        if (parent.Children.Count == 1)
+        {
+            var only = parent.Children[0];
+            parent.RemoveAt(0);
+            only.Weight = parent.Weight;
+            if (only is RegionSplit inner && parent.Parent is { } grand && grand.IsRow == inner.IsRow)
+            {
+                // A row in a row (or a column in a column) joins it.
+                var at = grand.IndexOf(parent);
+                grand.RemoveAt(at);
+                var innerTotal = inner.Children.Sum(c => c.Weight);
+                foreach (var child in inner.Children.ToList())
+                {
+                    child.Weight = child.Weight / innerTotal * parent.Weight;
+                    grand.Insert(at++, child);
+                }
+            }
+            else
+            {
+                Replace(parent, only);
+            }
+        }
+
+        _recent.Remove(region);
+        if (_activeRegion == region)
+        {
+            _activeRegion = _recent.FirstOrDefault() ?? Regions[0];
+            _recent.Remove(_activeRegion);
+            _recent.Insert(0, _activeRegion);
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
     }
+
+    private void Replace(RegionNode old, RegionNode node)
+    {
+        if (old.Parent is { } parent)
+        {
+            var index = parent.IndexOf(old);
+            parent.RemoveAt(index);
+            parent.Insert(index, node);
+        }
+        else
+        {
+            node.Parent = null;
+            Root = node;
+        }
+
+        old.Parent = null;
+    }
+
+    private static IEnumerable<Region> Leaves(RegionNode node) => node switch
+    {
+        Region region => [region],
+        RegionSplit split => split.Children.SelectMany(Leaves),
+        _ => [],
+    };
 }

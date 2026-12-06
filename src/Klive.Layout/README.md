@@ -61,8 +61,19 @@ other goes to the end, as in the current Klive IDE; a change, a double click or 
 opening makes a temporary tab permanent. Closing the active document activates the one active
 before it. A tab's close button calls `RequestCloseAsync`, which first asks the document's
 `ConfirmClose`, if set, for example about unsaved changes. `DocumentsChanged` tells when any
-region's documents changed, so the app can update commands such as Save. Until splitting
-(step 16), the area has one region.
+region's documents changed, so the app can update commands such as Save.
+
+The area's regions form a tree (`Root`): a `Region`, or a `RegionSplit` of nodes side by side
+(a row) or above each other (a column), each with a weight. `Split` moves a document into a new
+region on any side of its own (C8); the new region shares its neighbor's space and becomes active.
+`CanSplit` allows it only while the region keeps another document and no straight line across
+the area would cross more than three regions (C1). The count comes from the tree: a line crosses
+every child of a split across it and one child of a split along it, so the rule holds wherever
+the splitters stand. A region whose last document closes leaves the tree (C7): its siblings take
+its space in proportion, a split left with one child gives way to it (joining a split of the same
+direction around it), and the last region stays. `Arrange` gives each region and each edge
+between regions in whole pixels; `MoveEdge` trades size across an edge, leaving each side at
+least `MinimumRegionSize` per region across.
 
 `PaneArrangement` keeps every pane in exactly one place, or hidden (P5, P6). Created once the
 built-in panes are in place, it records that arrangement. `Hide` takes a pane out; an activity
@@ -102,12 +113,15 @@ its panes keep their state. `PanelTabView` lays a tab's panes side by side with 
 them; in a tab with several panes each has a header with its name and its commands, always
 shown (P4).
 
-`DocumentAreaView` shows the area's regions, each in a `RegionView`, the active one with the
-`active` class; a press or the focus inside a region makes it active. A `RegionView` is a tab row
+`DocumentAreaView` shows the area's regions, each in a `RegionView` where `Arrange` puts it, the
+active one with the `active` class, and a `LayoutSplitter` over each edge between regions; a
+press or the focus inside a region makes it active. The splitters are made when the tree changes,
+never during a drag. A `RegionView` is a tab row
 above the active document's content. Each tab (`documentTab`) has the document's icon, its name,
 an unsaved marker and a close button, and the `selected` and `temporary` classes; the tabs scroll
 when they do not fit, and the active one scrolls into view. The row's right end holds the active
-document's commands and a button whose menu lists every document of the region.
+document's commands and a button whose menu lists every document of the region. A tab's context
+menu offers Split Left, Right, Up and Down, disabled where `CanSplit` says no.
 
 Given a `PaneArrangement` (their `Arrangement` property), the views offer `PaneMenus`' context
 menus. A pane's header, and a single-pane tab's button, offer "Hide" for that pane; the activity

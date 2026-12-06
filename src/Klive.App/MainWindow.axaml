@@ -277,7 +277,8 @@
           <layout:SideBarView Name="SecondarySideBarView" Title="Secondary Side Bar" />
         </layout:LayoutHost.SecondarySideBar>
         <layout:LayoutHost.MainContent>
-          <layout:DocumentAreaView Name="DocumentAreaView" />
+          <layout:DocumentAreaView Name="DocumentAreaView"
+                                   SplitterThickness="{DynamicResource Klive.Size.Splitter}" />
         </layout:LayoutHost.MainContent>
         <layout:LayoutHost.PanelContent>
           <layout:PanelView Name="PanelView">

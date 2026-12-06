@@ -105,6 +105,25 @@ public sealed class RegionView : DockPanel
         }),
     ];
 
+    /// <summary>
+    /// The items of a tab's context menu now (C8): Split Left, Right, Up and Down, each enabled
+    /// while the split keeps rule C1 and the region keeps another document.
+    /// </summary>
+    public static IReadOnlyList<MenuItem> TabMenuItems(DocumentArea area, Document document)
+    {
+        ArgumentNullException.ThrowIfNull(area);
+        return
+        [
+            .. new[] { (SplitSide.Left, "Split Left"), (SplitSide.Right, "Split Right"), (SplitSide.Up, "Split Up"), (SplitSide.Down, "Split Down") }
+                .Select(entry =>
+                {
+                    var item = new MenuItem { Header = entry.Item2, IsEnabled = area.CanSplit(document, entry.Item1) };
+                    item.Click += (_, _) => area.Split(document, entry.Item1);
+                    return item;
+                }),
+        ];
+    }
+
     /// <summary>Whether the region is the active one (C6); the app marks it.</summary>
     internal void SetActive(bool isActive) => Classes.Set("active", isActive);
 
@@ -166,6 +185,13 @@ public sealed class RegionView : DockPanel
             Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { icon, name, unsaved, close } },
         };
         button.Click += (_, _) => Region.Select(document);
+        if (Area is { } area)
+        {
+            var menu = new ContextMenu();
+            menu.Opening += (_, _) => menu.ItemsSource = TabMenuItems(area, document);
+            button.ContextMenu = menu;
+        }
+
         // Double-clicking a temporary tab makes it permanent (C5).
         button.DoubleTapped += (_, _) => Region.MakePermanent(document);
         return new Tab(button, unsaved, close);

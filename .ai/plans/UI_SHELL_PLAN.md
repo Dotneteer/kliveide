@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-15 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-16 are built.
 
 ## Goal
 
@@ -1032,12 +1032,42 @@ replaces them.
       in `tests/Klive.App.Tests/CodeEditorTests.cs` (an open file comes to the front, typing and
       Undo/Redo, saving, and the question before closing with each answer). The native menu
       test now expects File and Edit.
-- [ ] **16. Splitting regions** (C1, C7, C8).
+- [x] **16. Splitting regions** (C1, C7, C8).
   - Split Left, Right, Up and Down from the tab's context menu; regions disappear when their last
     document closes; the last region stays.
   - **Tests (mostly the model):** the three-region rule along any straight line (C1), including the
     example of three regions in the left column and one in the right; closing documents removes
     regions and gives their space to the neighbors.
+  - As built:
+    - In `src/Klive.Layout`: `RegionTree.cs` (`RegionNode`, `RegionSplit`, `SplitSide`, the
+      slots and edges); `DocumentArea` holds the tree, splits, removes empty regions, arranges
+      and moves edges. `DocumentAreaView` now places the regions itself, with a splitter over
+      each edge, as `PanelTabView` does; `RegionView` gives each tab its context menu.
+    - Choices the rules left open:
+      - Split moves the document into the new region; the region split must keep another
+        document, so a region's only document cannot be split (step 17 lets a code editor be
+        shown twice instead). The new region takes half of its neighbor's space and becomes
+        active.
+      - The three-region rule is counted on the tree, not on the pixels: a line crosses every
+        child of a split across it and one child of a split along it. So it holds wherever the
+        splitters are dragged. It refuses some layouts whose splitters happen to line up, such as
+        two rows of two regions each with a region split down on the left above and on the
+        right below; those would cross four regions once the splitters stand apart.
+      - A closed region's space goes to its siblings in proportion to theirs; a split left with
+        one child gives way to it, and a row inside a row (or column in a column) joins it. The
+        region active before it becomes active.
+      - An edge stops at `MinimumRegionSize` (128 pixels) for each region across on its side.
+      - The tab menu holds only the four Split items for now; step 18 adds the rest of C8.
+    - Checked headless only, with a rendering of a split layout (Welcome on the left, Memory
+      above Disassembly on the right, the active region's tab with the accent): the test tool
+      cannot open a context menu in a window in the background.
+    - Tests: 6 model tests in `tests/Klive.Layout.Tests/RegionTreeTests.cs` (splitting to each
+      side, the plan's example, the rule wherever the splitters are, removing regions and
+      giving their space, collapsing splits and keeping the last region, whole pixels and edge
+      minimums); 5 headless in `tests/Klive.App.Tests/RegionSplitTests.cs` (the tab menu,
+      Split Right, activating a region by a click, closing a region's last document, dragging
+      a splitter). The first test of `DocumentAreaTests` now makes its second region by a
+      split.
 - [ ] **17. Split code editor** (C9, C10).
   - A fake code editor can be split into a second region; both views show the same document.
   - **Tests:** an edit in one view shows in the other; undo in either view undoes the file's last

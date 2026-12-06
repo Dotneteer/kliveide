@@ -12,22 +12,25 @@ public class DocumentAreaTests
     {
         var area = new DocumentArea();
         var first = area.ActiveRegion;
-        var second = area.AddRegion();
-        Assert.Same(first, area.ActiveRegion);
-
         var a = area.Open(Doc("a"));
-        area.Activate(second);
-        var b = area.Open(Doc("b"));
+        var moved = area.Open(Doc("moved"));
+        var second = area.Split(moved, SplitSide.Right);
+        Assert.Same(second, area.ActiveRegion);
 
-        Assert.Equal([a], first.Documents);
-        Assert.Equal([b], second.Documents);
-        Assert.Same(b, area.ActiveDocument);
+        var b = area.Open(Doc("b"));
+        area.Activate(first);
+        var c = area.Open(Doc("c"));
+
+        Assert.Equal([a, c], first.Documents);
+        Assert.Equal([moved, b], second.Documents);
+        Assert.Same(c, area.ActiveDocument);
 
         // C10: a document of the same id is not opened twice; its region becomes active.
+        area.Activate(second);
         var again = area.Open(Doc("a"));
         Assert.Same(a, again);
         Assert.Same(first, area.ActiveRegion);
-        Assert.Single(first.Documents);
+        Assert.Equal([a, c], first.Documents);
         Assert.Same(a, area.ActiveDocument);
     }
 
