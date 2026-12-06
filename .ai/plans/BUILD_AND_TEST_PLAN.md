@@ -58,10 +58,11 @@ How the new Klive IDE is built, tested and packaged, from its first commit:
   - `tests/E2E/`: the end-to-end tests (section 4).
   - `web/`: the editor page and other WebView pages, with Monaco (CE3 in the UI shell plan).
   - `packaging/`: icons, `Info.plist`, entitlements, installer scripts.
-  - `build/`: the developer commands' script (D1).
+  - `build/`: the developer commands' script (D1), and the libraries only it uses, such as the
+    documentation checks.
   - `.github/workflows/`: CI and kits.
-- **R3. The root stays short** (AGENTS.md): only the solution, the shared `.props` files,
-  `global.json`, `README.md`, `AGENTS.md` and the licence sit there.
+- **R3. The root stays short** (AGENTS.md): only the solution, the shared `.props` and `.targets`
+  files, `global.json`, `README.md`, `AGENTS.md` and the licence sit there.
 
 ## 2. Unit tests
 

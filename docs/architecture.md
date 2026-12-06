@@ -15,9 +15,9 @@ The code is one project so far:
 |---|---|
 | `src/Klive.App` | Starts the app and opens the main window |
 
-The UI shell plan adds three libraries below it: `Klive.Theming` (colors, fonts, zoom),
-`Klive.Layout` (the layout of side bars, regions and panes, with nothing about Klive in it) and
-`Klive.Shell` (commands, menus, settings, documents and panes). `Klive.App` stays thin: it starts
+The UI shell plan adds three libraries below it: Klive.Theming (colors, fonts, zoom),
+Klive.Layout (the layout of side bars, regions and panes, with nothing about Klive in it) and
+Klive.Shell (commands, menus, settings, documents and panes). `Klive.App` stays thin: it starts
 the app and wires the libraries together.
 
 ## How the app starts
@@ -62,5 +62,8 @@ layout model to come, is tested without Avalonia at all.
 - **Kits.** The app is published with Native AOT, so it starts fast and needs no .NET installed.
   Velopack packs it into the kits: an installer and a portable zip on Windows and macOS, an
   AppImage on Linux. `.github/workflows/kits.yml` builds them on each platform's own runner.
+- **Documentation checks.** `dotnet run build/klive.cs -- docs` checks that the documents match
+  the code: links, paths and type names exist, and the size limits hold. The rules live in a small
+  library, `build/Klive.DocsCheck`, with its own tests; CI runs them on every pull request.
 - **The `master` guard.** `master` holds the current Klive IDE. A required check there,
   `guard-rewrite`, stops anything from this rewrite from merging into it.

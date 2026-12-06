@@ -32,6 +32,7 @@ the rest only when the task needs it.
 | All tests but E2E | `dotnet run build/klive.cs -- test-all` |
 | Formatting | `dotnet format` (CI runs `dotnet format --verify-no-changes`) |
 | Kits for this platform | `dotnet run build/klive.cs -- kit` |
+| Documentation checks | `dotnet run build/klive.cs -- docs` |
 
 ## Working rules
 

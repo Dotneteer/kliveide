@@ -7,8 +7,9 @@
 #   - pushes to any other branch, through ci-push.yml, when the repository variable
 #     CI_ON_EVERY_PUSH is true.
 #
-# A change only to documentation (.ai/, docs/, Markdown files, LICENSE) skips the build and
-# finishes at once. The workflow still runs, so the required check below never waits.
+# A change only to documentation (.ai/, docs/, Markdown files, LICENSE) skips the build and tests
+# and runs only the documentation checks. The workflow still runs, so the required check below
+# never waits.
 #
 # The check to require in a ruleset is "ci", the last job: it passes only when every other job
 # passed or was skipped for a documentation-only change. The pushes CI ignores are left to
@@ -112,9 +113,26 @@ jobs:
       - name: Coverage summary
         run: dotnet run build/klive.cs -- coverage
 
+  docs:
+    name: documentation checks
+    # Runs for documentation-only changes too: they are what it checks.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - name: Check the documentation
+        run: dotnet run build/klive.cs -- docs
+
   ci:
     name: ci
-    needs: [changes, build-test, quality]
+    needs: [changes, build-test, quality, docs]
     if: always()
     runs-on: ubuntu-latest
     steps:

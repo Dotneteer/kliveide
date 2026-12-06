@@ -1,6 +1,6 @@
 # Documentation plan
 
-**Status: ready.** The design is agreed and the steps are written. Step 1 is built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1 and 2 are built.
 
 ## Goal
 
@@ -137,7 +137,7 @@ grows with every step of every plan (M1), and step 3 repeats at the end of each 
     only the README's commands (build, both test commands, start with `--smoke-test`, the format
     check), and with a script that every link and path in the documents exists. Pull request
     Dotneteer/kliveide#1723.
-- [ ] **2. The checks** (M3).
+- [x] **2. The checks** (M3).
   - A `docs` command in `build/klive.cs`: links and paths exist, backticked type names exist in
     the code, the size limits hold (A1, A4), every project in `src/` has a `README.md`.
   - XML documentation comments required on the public members of the libraries (the compiler's
@@ -145,6 +145,24 @@ grows with every step of every plan (M1), and step 3 repeats at the end of each 
   - The check runs as a job of `ci.yml`.
   - **Tests:** the checker's own unit tests, one per rule, each with a passing and a failing
     sample.
+  - As built:
+    - The rules are a library, `build/Klive.DocsCheck`, so they have unit tests
+      (`tests/Klive.DocsCheck.Tests`, 13 tests); `build/klive.cs` references it with `#:project`.
+    - Covered: `README.md`, `AGENTS.md`, `docs/`, the project READMEs and the notes in `.ai/`.
+      The plans and `current-klive-features.md` are not checked, because plans name what does
+      not exist yet.
+    - A path is a backticked name with a known file extension, or with `/` and a first folder
+      that exists, so branch names such as `dotneteer/aui` are not paths.
+    - A type name is a backticked PascalCase name; each part must be a word of the code files. A
+      dotted name that starts like a namespace or project must start with a real one, so a planned
+      `Klive.Layout` fails even though both words occur in the code. This gave the rule
+      "backticks mean it exists" in `docs/contributing.md`: a planned name goes in plain text.
+    - Web links are not checked: the check must not depend on the network (U4).
+    - Missing XML comments (CS1591) are errors in libraries only: `Directory.Build.targets`,
+      read after each project file, turns the warning off when `OutputType` is not `Library`.
+    - CI runs the checks as the `documentation checks` job, also for documentation-only changes.
+    - The first run found four problems, all fixed: two planned libraries in backticks in
+      `docs/architecture.md`, and two sample plan names in `.ai/plans/README.md`.
 - [ ] **3. The end-of-plan review** (M4, H4), at the end of each plan: the plan's design facts
   that describe the code move into `docs/`, and a newcomer's read-through fixes what no longer
   matches.

@@ -57,11 +57,15 @@ The rules:
   connects to the parts around it. It names types and folders, but has no code listings and does
   not list every class. Diagrams are Mermaid.
 - **Comments say why, not what.** Public members of the libraries have an XML documentation
-  comment: one sentence on what it is for, and the rules a caller must keep.
+  comment: one sentence on what it is for, and the rules a caller must keep. In a library, a
+  missing one fails the build.
 - **Notes for AI agents are standing briefs, not logs.** A note in `.ai/` is rewritten when
   something changes: new learning goes into the right section, outdated text goes, and history
   stays in git. Notes hold what agents need beyond `docs/`: rules, traps, how to check a kind of
   work. They point to `docs/` instead of retelling it.
+- **Backticks mean it exists.** A path or a type name in backticks must exist in the repository;
+  write a planned one in plain text. `dotnet run build/klive.cs -- docs` checks this, with the
+  links and size limits, and CI runs it on every pull request.
 - **Style:** short sentences, present tense, plain words, and the terms the plans define (region,
   pane, activity, document). Start each document with two or three sentences on what it covers.
 - **When a plan is done**, its design facts that still describe the code move into

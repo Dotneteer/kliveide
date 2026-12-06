@@ -17,6 +17,7 @@ repository root.
 | All tests but E2E, `Slow` included | `dotnet run build/klive.cs -- test-all` |
 | Coverage summary | `dotnet run build/klive.cs -- coverage` |
 | This platform's install kits, smoke-tested | `dotnet run build/klive.cs -- kit` |
+| Check the documentation | `dotnet run build/klive.cs -- docs` |
 | Fix the formatting | `dotnet format` |
 
 Warnings are errors, and CI checks the formatting with `dotnet format --verify-no-changes`.
