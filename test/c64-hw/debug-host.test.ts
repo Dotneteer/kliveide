@@ -80,9 +80,12 @@ describe("C64 debug host", () => {
 
   it("runs one instruction per step into, also while a badline holds an opcode fetch", async () => {
     const { m } = await debuggedMachine();
-    // --- Two frames of single steps cross every badline of the text screen
+    // --- A frame is 19,656 cycles, so 6,000 single steps (at least 12,000 cycles, about 3.4 on average)
+    // --- run past a whole frame and cross every badline of the text screen. Each step is a debug-loop
+    // --- round trip, so twice as many put this test near its 30 s limit on a busy CI runner.
     let held = 0;
-    for (let i = 0; i < 12_000; i++) {
+    let stepped = 0;
+    for (let i = 0; i < 6_000; i++) {
       const before = m.tacts;
       const pc = m.pc;
       debug(m, "stepInto");
@@ -90,7 +93,9 @@ describe("C64 debug host", () => {
       // --- Every 6502 instruction takes at least two cycles; an interrupt's entry is the BRK sequence's seven
       expect(cycles, `step ${i} at $${pc.toString(16)}`).toBeGreaterThanOrEqual(2);
       if (cycles > 10) held++;
+      stepped += cycles;
     }
+    expect(stepped).toBeGreaterThan(19_656);
     expect(held).toBeGreaterThan(0);
   });
 
