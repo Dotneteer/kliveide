@@ -1,7 +1,6 @@
 # Documentation plan
 
-**Status: ready.** The design is agreed and the steps are written. Nothing is written yet beyond
-`AGENTS.md` and `.ai/`.
+**Status: ready.** The design is agreed and the steps are written. Step 1 is built.
 
 ## Goal
 
@@ -122,7 +121,7 @@ to the rest. Two copies of a fact drift apart; one copy can be checked.
 Steps 1 and 2 run beside the build plan's foundation steps (F2-F3). After them, the documentation
 grows with every step of every plan (M1), and step 3 repeats at the end of each plan.
 
-- [ ] **1. The skeleton** (H1-H3, H5, H6, A1-A3, A5, A7).
+- [x] **1. The skeleton** (H1-H3, H5, H6, A1-A3, A5, A7).
   - `README.md` with what Klive is and the build, test and start commands.
   - `docs/architecture.md` with its opening and the story so far (an app that opens a window), and
     `docs/contributing.md` (branches, tests, pull requests, the documentation rules).
@@ -133,6 +132,11 @@ grows with every step of every plan (M1), and step 3 repeats at the end of each 
   - The writing rules (H2, H3, A3, A5) go into `docs/contributing.md` and apply from here on.
   - **Tests:** read through once as a newcomer: the README alone is enough to build, test and
     start the app on a clean machine.
+  - As built: `AGENTS.md` has 52 lines; `src/Klive.App/README.md` is the first project README;
+    the pull request template is `.github/pull_request_template.md`. Tested on a fresh clone with
+    only the README's commands (build, both test commands, start with `--smoke-test`, the format
+    check), and with a script that every link and path in the documents exists. Pull request
+    Dotneteer/kliveide#1723.
 - [ ] **2. The checks** (M3).
   - A `docs` command in `build/klive.cs`: links and paths exist, backticked type names exist in
     the code, the size limits hold (A1, A4), every project in `src/` has a `README.md`.
