@@ -9,8 +9,8 @@
 # A change only to documentation (.ai/, docs/, Markdown files, LICENSE) skips the build and
 # finishes at once. The workflow still runs, so the required check below never waits.
 #
-# The check to require in a ruleset is the "ci" job: it passes only when every other job passed
-# or was skipped for a documentation-only change.
+# The check to require in a ruleset is "ci", the last job of a pull request's run: it passes only
+# when every other job passed or was skipped for a documentation-only change.
 
 name: CI
 
@@ -113,7 +113,10 @@ jobs:
         run: dotnet run build/klive.cs -- coverage
 
   ci:
-    name: ci
+    # Only a pull request's run reports "ci", the required check. A push run reports "ci (push)":
+    # on a push CI ignores this job is skipped, and GitHub counts a skipped check as passing, so a
+    # skipped "ci" would let a pull request look mergeable before its own run finished.
+    name: ${{ github.event_name == 'pull_request' && 'ci' || 'ci (push)' }}
     needs: [changes, build-test, quality]
     # Not for a push CI ignores (changes skipped); otherwise always, so a failure is reported.
     if: always() && needs.changes.result != 'skipped'
