@@ -110,6 +110,46 @@
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
+    <!-- The panel and its tabs (P3, P4, K4). -->
+    <Style Selector="layout|PanelView">
+      <Setter Property="Background" Value="{DynamicResource Klive.Surface.Panel}" />
+    </Style>
+    <Style Selector="Border.tabRow">
+      <Setter Property="Height" Value="{DynamicResource Klive.Strip.TabRow}" />
+      <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
+    </Style>
+    <Style Selector="Button.panelTab">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.100}" />
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Secondary}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="{DynamicResource Klive.Indicator.Bottom}" />
+    </Style>
+    <Style Selector="Button.panelTab.selected">
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Primary}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Klive.Accent.Solid}" />
+    </Style>
+    <Style Selector="Button.panelTab.selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource Klive.Accent.Solid}" />
+    </Style>
+    <Style Selector="StackPanel.tabRowEnd">
+      <Setter Property="Spacing" Value="{DynamicResource Klive.Space.4}" />
+    </Style>
+    <Style Selector="layout|PanelTabView">
+      <Setter Property="HeaderHeight" Value="{DynamicResource Klive.Row.Header}" />
+      <Setter Property="SplitterThickness" Value="{DynamicResource Klive.Size.Splitter}" />
+    </Style>
+    <Style Selector="Border.panelPaneHeader">
+      <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
+    </Style>
+    <Style Selector="Border.panelPaneHeader TextBlock.name">
+      <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.100}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
     <Style Selector="ContentControl.paneBody">
       <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
     </Style>
@@ -168,16 +208,15 @@
           </Border>
         </layout:LayoutHost.MainContent>
         <layout:LayoutHost.PanelContent>
-          <Border Classes="part" Background="{DynamicResource Klive.Surface.Panel}">
-            <DockPanel VerticalAlignment="Top">
-              <!-- The panel's commands, until its tab row arrives. -->
-              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="{DynamicResource Klive.Space.2}">
-                <Button Name="PanelPositionButton" />
-                <Button Name="PanelMaximizeButton" />
+          <layout:PanelView Name="PanelView">
+            <layout:PanelView.TabRowEnd>
+              <!-- The panel's own commands, after the selected tab's (L9). -->
+              <StackPanel Orientation="Horizontal">
+                <Button Name="PanelPositionButton" Classes="paneCommand" />
+                <Button Name="PanelMaximizeButton" Classes="paneCommand" />
               </StackPanel>
-              <TextBlock Classes="placeholder" Text="Panel: its tabs come here." />
-            </DockPanel>
-          </Border>
+            </layout:PanelView.TabRowEnd>
+          </layout:PanelView>
         </layout:LayoutHost.PanelContent>
       </layout:LayoutHost>
     </Panel>

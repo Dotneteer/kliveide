@@ -21,9 +21,7 @@ public sealed class PaneHeader : Border
         var name = new TextBlock { Text = pane.Name, Classes = { "name" }, VerticalAlignment = VerticalAlignment.Center };
         foreach (var command in pane.Commands)
         {
-            var button = new Button { Content = command.Icon, Command = command.Command, Classes = { "paneCommand" } };
-            ToolTip.SetTip(button, command.Name);
-            _commands.Children.Add(button);
+            _commands.Children.Add(CommandButtons.Create(command));
         }
 
         DockPanel.SetDock(_chevron, Dock.Left);

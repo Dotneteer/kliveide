@@ -216,13 +216,13 @@ public class LayoutViewTests
         var host = Host(window);
         var maximize = window.GetControl<Button>("PanelMaximizeButton");
         var position = window.GetControl<Button>("PanelPositionButton");
-        Assert.Equal("Maximize Panel", maximize.Content);
+        Assert.Equal("Maximize Panel", ToolTip.GetTip(maximize));
 
         maximize.Command!.Execute(null);
         window.UpdateLayout();
         Assert.False(host.MainContent!.IsVisible);
         Assert.Equal(host.Bounds.Height, host.PanelContent!.Bounds.Height);
-        Assert.Equal("Restore Panel", maximize.Content);
+        Assert.Equal("Restore Panel", ToolTip.GetTip(maximize));
 
         maximize.Command.Execute(null);
         position.Command!.Execute(null);
@@ -230,7 +230,7 @@ public class LayoutViewTests
         Assert.True(host.MainContent.IsVisible);
         Assert.Equal(0, host.PanelContent.Bounds.Y);
         Assert.Equal(host.PanelContent.Bounds.Bottom, host.MainContent.Bounds.Y);
-        Assert.Equal("Move Panel Below", position.Content);
+        Assert.Equal("Move Panel Below", ToolTip.GetTip(position));
     }
 
     // L7

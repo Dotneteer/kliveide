@@ -47,6 +47,11 @@ holds the activities and the one the primary side bar shows; `Click` is what cli
 does: it selects the activity and shows the side bar, or hides the side bar when that activity is
 already shown (P2, L8).
 
+A `PanelTab` holds one to three panes side by side (P3, M6). A tab with one pane is named after it,
+and its pane's commands go to the tab row (`TabRowCommands`, K4); a tab with several panes has a
+name of its own and pane headers. `Arrange` and `MoveSplitterAfter` work as in a `PaneGroup`,
+across. `PanelModel` holds the tabs and the selected one.
+
 ## The views
 
 `LayoutHost` (in `Views/`) draws a model. Its five slots, `ActivityBar`, `PrimarySideBar`,
@@ -69,6 +74,13 @@ group. `PaneGroupView` draws a group: a `PaneHeader` for each pane (a chevron, t
 commands while the mouse is over it; clicking it collapses or expands the pane), the expanded
 panes' content, and a `LayoutSplitter` between expanded neighbors. The views add classes; the
 app's styles give them their look.
+
+`PanelView` is the panel: a tab row (the `tabRow` class) with a button for each tab, then at its
+right end the selected tab's commands and the `TabRowEnd` control (the app's panel commands), and
+below it a `PanelTabView` for each tab, only the selected one shown. Each tab keeps its view, so
+its panes keep their state. `PanelTabView` lays a tab's panes side by side with splitters between
+them; in a tab with several panes each has a header with its name and its commands, always
+shown (P4).
 
 ## Rules
 

@@ -48,6 +48,23 @@ public static class FakePanes
         }
     }
 
+    /// <summary>
+    /// Adds the panel's fake tabs to <paramref name="panel"/>: Output and Commands, one pane each,
+    /// as in the current Klive IDE, and Machine Log with three panes side by side.
+    /// </summary>
+    public static void AddPanelTabs(PanelModel panel)
+    {
+        ArgumentNullException.ThrowIfNull(panel);
+        panel.Add(new PanelTab("output", null, [Pane("output", "Output", isExpanded: true, [Command("Clear", "×"), Command("Scroll Lock", "↓")])]));
+        panel.Add(new PanelTab("commands", null, [Pane("commands", "Commands", isExpanded: true, [Command("Clear History", "×")])]));
+        panel.Add(new PanelTab("machineLog", "Machine Log",
+        [
+            Pane("events", "Events", isExpanded: true, [Command("Clear", "×")]),
+            Pane("ports", "Ports", isExpanded: true, [Command("Refresh", "↻")]),
+            Pane("interrupts", "Interrupts", isExpanded: true, [Command("Refresh", "↻")]),
+        ]));
+    }
+
     /// <summary>The secondary side bar's fixed fake panes.</summary>
     public static PaneGroup SecondaryGroup()
     {

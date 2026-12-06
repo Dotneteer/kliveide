@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-11 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-12 are built.
 
 ## Goal
 
@@ -904,11 +904,29 @@ replaces them.
       headless in `tests/Klive.App.Tests/SideBarViewTests.cs` (activities, swapping panes,
       hiding by the shown icon, badges, collapsing headers, commands on hover, a command not
       collapsing its pane, dragging a pane splitter, the secondary side bar, the marker's side).
-- [ ] **12. Panel tabs with fakes** (P3, P4, K3, K4).
+- [x] **12. Panel tabs with fakes** (P3, P4, K3, K4).
   - Fake Output and Commands panes, and a fake tab holding three panes side by side; headers only
     in tabs with several panes; a single pane's commands in the tab row.
   - **Tests:** a panel tab holds one to three panes; headless: the tab row shows the active
     single pane's commands and changes them when another tab is selected.
+  - As built:
+    - In `src/Klive.Layout`: `PanelTab` and `PanelModel`, and the views `PanelView` and
+      `PanelTabView`. A tab's view is kept while another tab is shown, so nothing is re-parented.
+    - Fakes: Output (Clear, Scroll Lock) and Commands (Clear History), as in the current Klive
+      IDE, and Machine Log with Events, Ports and Interrupts side by side.
+    - The panel's Maximize/Restore and Move Above/Below commands moved from the fake buttons to the
+      tab row's right end, after the tab's own commands and set apart from them, as symbols
+      (▲ ▼ ↑ ↓) with their names as tooltips until the icon set arrives. A new token,
+      `Klive.Indicator.Bottom`, marks the selected tab.
+    - A tab with one pane takes the pane's name; a tab with several has its own. A tab keeps at
+      least one pane: emptying a tab removes it, which comes with moving panes (M8).
+    - A panel pane stops at 128 pixels wide when a splitter is dragged.
+    - Checked by hand on macOS (AOT build): the tab row with Output selected and its commands;
+      Machine Log's three panes with their headers and commands.
+    - Tests: 4 model tests in `tests/Klive.Layout.Tests/PanelTabTests.cs` (one to three panes,
+      single-pane names and commands, side by side and splitters, the selected tab); 5 headless
+      in `tests/Klive.App.Tests/PanelViewTests.cs` (the tabs, the tab row's commands following
+      the selected tab, headers only with several panes, a splitter drag, the panel's commands).
 - [ ] **13. Hiding panes and Reset Layout** (P5, P6).
   - Hide from a pane's context menu, bring back from a list of all panes; View > Reset Layout.
   - **Tests:** a pane is in exactly one place after every operation; Reset Layout restores the

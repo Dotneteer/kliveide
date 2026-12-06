@@ -66,8 +66,9 @@ initializes (`SetNativeApplicationMenu`); the window menus come with the window.
 ## The fakes
 
 `FakePanes` (in `Fakes/FakePanes.cs`) fills the activity bar with the current Klive IDE's activities (Explorer,
-Debug, Machine Info, Scripting, Testing) and some of their panes, and gives the secondary side
-bar two panes. Each pane is a line of text with one or two commands that do little; Debug's
+Debug, Machine Info, Scripting, Testing) and some of their panes, gives the secondary side
+bar two panes, and fills the panel with Output and Commands (one pane each, as in the current
+Klive IDE) and Machine Log (three panes side by side). Each pane is a line of text with one or two commands that do little; Debug's
 badge counts fake breakpoints. The icons are short text marks until the icon set arrives with
 the toolbar. Real panes replace them in later plans.
 

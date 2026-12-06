@@ -18,7 +18,13 @@ public partial class MainWindow : Window
         ActivityBarView.Model = Activities;
         PrimarySideBarView.Activities = Activities;
         SecondarySideBarView.Group = FakePanes.SecondaryGroup();
+        Panel = new PanelModel();
+        FakePanes.AddPanelTabs(Panel);
+        PanelView.Model = Panel;
     }
+
+    /// <summary>The panel's tabs, and the one it shows (P3).</summary>
+    internal PanelModel Panel { get; }
 
     /// <summary>The activities of the activity bar, and the one the primary side bar shows (P2).</summary>
     internal ActivityBarModel Activities { get; }
@@ -53,7 +59,10 @@ public partial class MainWindow : Window
         set => StatusBar.IsVisible = value;
     }
 
-    /// <summary>Gives the panel's buttons their commands; a button's text is its command's name.</summary>
+    /// <summary>
+    /// Gives the panel's buttons their commands: each shows a symbol for what its command will do,
+    /// with the command's name as the tooltip, until the icon set arrives.
+    /// </summary>
     internal void BindPanelCommands(Command position, Command maximize)
     {
         Bind(PanelPositionButton, position);
@@ -62,8 +71,20 @@ public partial class MainWindow : Window
         static void Bind(Button button, Command command)
         {
             button.Command = command;
-            button.Content = command.Name;
-            command.NameChanged += (_, _) => button.Content = command.Name;
+            Show();
+            command.NameChanged += (_, _) => Show();
+
+            void Show()
+            {
+                ToolTip.SetTip(button, command.Name);
+                button.Content = command.Name switch
+                {
+                    "Maximize Panel" => "▲",
+                    "Restore Panel" => "▼",
+                    "Move Panel Above" => "↑",
+                    _ => "↓",
+                };
+            }
         }
     }
 
