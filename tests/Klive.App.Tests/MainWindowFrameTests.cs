@@ -41,7 +41,7 @@ public class MainWindowFrameTests
         Assert.Equal(tokens[TokenKeys.SurfaceChrome], Pixel(frame, 640, statusTop + 13));
     }
 
-    private static Color Pixel(WriteableBitmap frame, int x, int y)
+    internal static Color Pixel(WriteableBitmap frame, int x, int y)
     {
         using var buffer = frame.Lock();
         var at = (y * buffer.RowBytes) + (x * 4);

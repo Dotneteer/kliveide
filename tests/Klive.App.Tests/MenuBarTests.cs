@@ -63,7 +63,7 @@ public class MenuBarTests
 
         Assert.Null(window.MenuBar);
         var menus = NativeMenu.GetMenu(window)!.Items.OfType<NativeMenuItem>().ToList();
-        Assert.Equal(["Help"], menus.Select(m => m.Header));
-        Assert.Equal(["Klive IDE Home Page"], menus[0].Menu!.Items.OfType<NativeMenuItem>().Select(i => i.Header));
+        Assert.Equal(["View", "Help"], menus.Select(m => m.Header));
+        Assert.Equal(["Klive IDE Home Page"], menus[1].Menu!.Items.OfType<NativeMenuItem>().Select(i => i.Header));
     }
 }

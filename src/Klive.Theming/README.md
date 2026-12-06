@@ -17,7 +17,9 @@ and later the zoom. Views never write a color or a size; they ask for a token. I
 
 `TokenKeys` names every token. `KliveTheme.Install` puts them into an app's resources: the theme
 tokens with a dark and a light variant, which Avalonia's theme variant chooses between, and the
-accent in a dictionary of its own that `KliveTheme.SetAccent` swaps. In AXAML a view writes
+accent in a dictionary of its own that `KliveTheme.SetAccent` swaps. The accent dictionary also
+sets Fluent's accent colors (`KliveTheme.FluentAccentKeys`), so Avalonia's Fluent controls follow
+the Klive accent. In AXAML a view writes
 `{DynamicResource Klive.Surface.Canvas}`; color tokens are brushes.
 
 ## The fonts

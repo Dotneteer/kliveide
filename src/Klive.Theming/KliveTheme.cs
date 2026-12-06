@@ -12,6 +12,17 @@ namespace Klive.Theming;
 /// </summary>
 public static class KliveTheme
 {
+    /// <summary>
+    /// The keys of Fluent's accent colors. The accent dictionary sets them too, so Avalonia's
+    /// Fluent controls (selections, focus borders, checked states) follow the accent.
+    /// </summary>
+    public static IReadOnlyList<string> FluentAccentKeys { get; } =
+    [
+        "SystemAccentColor",
+        "SystemAccentColorLight1", "SystemAccentColorLight2", "SystemAccentColorLight3",
+        "SystemAccentColorDark1", "SystemAccentColorDark2", "SystemAccentColorDark3",
+    ];
+
     /// <summary>Adds the tokens to <paramref name="resources"/>, with <paramref name="accent"/>.</summary>
     public static void Install(IResourceDictionary resources, AccentId accent)
     {
@@ -65,9 +76,31 @@ public static class KliveTheme
     {
         var accent = Palette.AccentOf(id);
         var dictionary = new AccentResources(id);
-        dictionary.ThemeDictionaries[ThemeVariant.Dark] = Brushes(SemanticTokens.ForAccent(Theme.Dark, accent));
-        dictionary.ThemeDictionaries[ThemeVariant.Light] = Brushes(SemanticTokens.ForAccent(Theme.Light, accent));
+        foreach (var (variant, theme) in new[] { (ThemeVariant.Dark, Theme.Dark), (ThemeVariant.Light, Theme.Light) })
+        {
+            var brushes = Brushes(SemanticTokens.ForAccent(theme, accent));
+            AddFluentAccent(brushes, accent.Solid.In(theme));
+            dictionary.ThemeDictionaries[variant] = brushes;
+        }
+
         return dictionary;
+    }
+
+    /// <summary>Fluent's accent colors: the accent, and three steps towards white and towards black.</summary>
+    private static void AddFluentAccent(ResourceDictionary dictionary, Color solid)
+    {
+        dictionary[FluentAccentKeys[0]] = solid;
+        for (var step = 1; step <= 3; step++)
+        {
+            dictionary[FluentAccentKeys[step]] = Mix(solid, Colors.White, 0.15 * step);
+            dictionary[FluentAccentKeys[step + 3]] = Mix(solid, Colors.Black, 0.15 * step);
+        }
+    }
+
+    private static Color Mix(Color from, Color to, double amount)
+    {
+        byte Channel(byte a, byte b) => (byte)Math.Round(a + ((b - a) * amount));
+        return Color.FromRgb(Channel(from.R, to.R), Channel(from.G, to.G), Channel(from.B, to.B));
     }
 
     private static ResourceDictionary Brushes(IReadOnlyDictionary<string, Color> colors)

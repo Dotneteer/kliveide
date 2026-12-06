@@ -15,7 +15,6 @@ public partial class App : Application
     /// <summary>The web site Help › Klive IDE Home Page opens, as in the current Klive IDE.</summary>
     public static readonly Uri HomePage = new("https://dotneteer.github.io/kliveide");
 
-    private readonly SettingsStore? _store;
     private readonly SettingsLoad? _load;
     private MainWindow? _mainWindow;
 
@@ -27,9 +26,12 @@ public partial class App : Application
     /// <summary>An app with the settings <paramref name="load"/> read from <paramref name="store"/>, where it saves them.</summary>
     public App(SettingsStore store, SettingsLoad load)
     {
-        _store = store;
+        Store = store;
         _load = load;
     }
+
+    /// <summary>Where the settings are saved; <see langword="null"/> in the tests, unless one sets it.</summary>
+    internal SettingsStore? Store { get; set; }
 
     /// <summary>The user's settings.</summary>
     public UserSettings Settings { get; private set; } = new();
@@ -56,7 +58,7 @@ public partial class App : Application
         {
             foreach (var problem in _load.Problems)
             {
-                Trace.WriteLine($"Settings ({_store!.Path}): {problem}");
+                Trace.WriteLine($"Settings ({Store!.Path}): {problem}");
             }
 
             Settings = _load.Settings;
@@ -71,13 +73,28 @@ public partial class App : Application
         }
     }
 
-    /// <summary>Shows the app with <paramref name="settings"/>' theme and accent.</summary>
+    /// <summary>Shows the app with <paramref name="settings"/>' theme and accent, at once.</summary>
     internal void Apply(UserSettings settings)
     {
         Settings = settings;
         RequestedThemeVariant = settings.Theme == Theme.Light ? ThemeVariant.Light : ThemeVariant.Dark;
         KliveTheme.SetAccent(Resources, settings.Accent);
+        Commands.Find(CommandIds.ToggleTheme)?.Rename(ToggleThemeName(settings.Theme));
     }
+
+    /// <summary>Applies <paramref name="settings"/> and saves them, when the app has a settings file.</summary>
+    internal void ChangeSettings(UserSettings settings)
+    {
+        Apply(settings);
+        Store?.Save(settings);
+    }
+
+    /// <summary>View › Switch to Light/Dark Theme (V2): the other theme, applied and saved.</summary>
+    internal void ToggleTheme() =>
+        ChangeSettings(Settings with { Theme = Settings.Theme == Theme.Dark ? Theme.Light : Theme.Dark });
+
+    private static string ToggleThemeName(Theme current) =>
+        current == Theme.Dark ? "Switch to Light Theme" : "Switch to Dark Theme";
 
     private void RegisterCommands()
     {
@@ -90,6 +107,7 @@ public partial class App : Application
             () => ApplicationLifetime is IClassicDesktopStyleApplicationLifetime));
         Commands.Register(new Command(
             CommandIds.ToggleFullScreen, "Toggle Full Screen", () => _mainWindow?.ToggleFullScreen(), HasWindow));
+        Commands.Register(new Command(CommandIds.ToggleTheme, ToggleThemeName(Settings.Theme), ToggleTheme));
         Commands.Register(new Command(
             CommandIds.HomePage, "Klive IDE Home Page", () => _ = _mainWindow?.Launcher.LaunchUriAsync(HomePage), HasWindow));
     }
@@ -131,8 +149,7 @@ public partial class App : Application
             return;
         }
 
-        Apply(edited);
-        _store?.Save(edited);
+        ChangeSettings(edited);
     }
 
     public override void OnFrameworkInitializationCompleted()

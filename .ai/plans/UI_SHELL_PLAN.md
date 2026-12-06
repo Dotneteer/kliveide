@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-6 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-7 are built.
 
 ## Goal
 
@@ -762,11 +762,28 @@ replaces them.
     - Tests: 6 more in `tests/Klive.Shell.Tests` (the B6 order per bar, registered commands only,
       separators, shortcuts), 6 more in `tests/Klive.App.Tests` (the in-window bar and an item
       running its command, the native menus, the dialogs).
-- [ ] **7. Theme and accent switching** (V2).
+- [x] **7. Theme and accent switching** (V2).
   - View > Switch to Light/Dark Theme; the accent from the Settings dialog; both apply at once,
     with no restart, and are saved.
   - **Tests:** switching swaps the resource dictionaries and a control's brush changes; the
     setting is saved. Rendered frames: one per accent in dark.
+  - As built:
+    - View › Switch to Light Theme / Switch to Dark Theme (`view.toggleTheme`, no shortcut, as in
+      the current Klive IDE). Its name says what it will do; `Command.Rename` changes it, and
+      both menu bars follow.
+    - `App.ChangeSettings` applies and saves; the theme command and the Settings dialog both use
+      it. Nothing needs a restart but the menu bar.
+    - **Fluent's accent follows ours:** the accent dictionary also sets Fluent's
+      `SystemAccentColor` and its three lighter and three darker steps, so Fluent's controls
+      (selections, focus borders) use the Klive accent instead of the system's.
+    - Nothing in the shell shows the accent yet; it appears in Fluent's controls and, later, in
+      the tabs and the activity bar.
+    - Checked by hand on macOS: the native item switches the theme at once, renames itself, and
+      the setting is saved.
+    - Tests: one in `tests/Klive.Shell.Tests` (renaming), three in `tests/Klive.App.Tests`
+      (switching changes a brush and renames the in-window item; an accent switch swaps the
+      dictionary and Fluent's accent; both are saved), and six rendered frames, one per accent in
+      dark, switched while the window is open.
 - [ ] **8. Zoom** (V13).
   - View > Zoom > Actual Size, Zoom In, Zoom Out: 10% steps from 50% to 300%, by scaling the
     tokens; popups and dialogs follow; saved in the settings.

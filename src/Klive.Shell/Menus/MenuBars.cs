@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Klive.Shell.Commands;
 
 namespace Klive.Shell.Menus;
 
@@ -58,12 +59,7 @@ public static class MenuBars
 
     private static Control InWindowItem(MenuEntry entry) => entry switch
     {
-        CommandEntry { Command: var command } => new MenuItem
-        {
-            Header = command.Name,
-            Command = command,
-            InputGesture = command.Shortcut,
-        },
+        CommandEntry { Command: var command } => InWindowCommandItem(command),
         SubmenuEntry submenu => new MenuItem
         {
             Header = submenu.Label,
@@ -72,12 +68,27 @@ public static class MenuBars
         _ => new Separator(),
     };
 
+    private static MenuItem InWindowCommandItem(Command command)
+    {
+        var item = new MenuItem { Header = command.Name, Command = command, InputGesture = command.Shortcut };
+        // Menus live as long as the app, so the handler never needs removing.
+        command.NameChanged += (_, _) => item.Header = command.Name;
+        return item;
+    }
+
+    private static NativeMenuItem NativeCommandItem(Command command)
+    {
+        var item = new NativeMenuItem { Header = command.Name, Command = command, Gesture = command.Shortcut };
+        command.NameChanged += (_, _) => item.Header = command.Name;
+        return item;
+    }
+
     private static NativeMenuItemBase NativeItem(MenuEntry entry)
     {
         switch (entry)
         {
             case CommandEntry { Command: var command }:
-                return new NativeMenuItem { Header = command.Name, Command = command, Gesture = command.Shortcut };
+                return NativeCommandItem(command);
             case SubmenuEntry submenu:
                 return new NativeMenuItem { Header = submenu.Label, Menu = Native(submenu.Entries) };
             default:

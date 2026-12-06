@@ -21,6 +21,8 @@ before writing tests that touch Avalonia objects, or before changing the menus o
 - A window's `NativeMenu` shows only while the app is active: a test tool that leaves the app in
   the background sees only the application menu.
 - macOS adds "Enter Full Screen" to any menu titled View.
+- Quitting the app with AppleScript (`quit app id ...`) reports "User cancelled" (-128), yet the
+  app quits. Check the process, not the error.
 - `MacOSPlatformOptions.DisableNativeMenus` is read once, when the platform starts; it leaves an
   empty application menu.
 

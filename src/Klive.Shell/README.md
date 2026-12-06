@@ -37,7 +37,9 @@ dialog is a plan of its own; the layout joins the settings in a later step.
 A `Command` is something the user can do: an id (`view.toggleFullScreen`), a name for menus and
 tooltips, an optional icon, a shortcut, and whether it can run now. It is an `ICommand`, so menu
 items, buttons and key bindings run it directly. When the answer of its can-run check may have
-changed, its owner calls `NotifyCanRunChanged`, and whatever shows the command asks again.
+changed, its owner calls `NotifyCanRunChanged`, and whatever shows the command asks again. A
+command whose name says what it will do next, such as Switch to Light Theme, changes it with
+`Rename`; the menus show the new name.
 
 `CommandRegistry` holds every command by id, in the order they were registered, and rejects a
 second command with the same id. `BindShortcuts` binds the shortcuts on a window, so they work

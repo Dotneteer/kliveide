@@ -110,4 +110,18 @@ public class CommandRegistryTests
         Assert.Equal(new KeyGesture(Key.S, KeyModifiers.Control), save.Shortcut);
         Assert.Null(open.Shortcut);
     }
+
+    [Fact]
+    public void Renaming_a_command_tells_whoever_shows_it_once()
+    {
+        var command = new Command("test.theme", "Switch to Light Theme", () => { });
+        var renamed = 0;
+        command.NameChanged += (_, _) => renamed++;
+
+        command.Rename("Switch to Dark Theme");
+        command.Rename("Switch to Dark Theme");
+
+        Assert.Equal("Switch to Dark Theme", command.Name);
+        Assert.Equal(1, renamed);
+    }
 }

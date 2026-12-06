@@ -17,8 +17,14 @@ public sealed class Command(string id, string name, Action run, Func<bool>? canR
     /// <summary>The command's unique id. Settings and the shortcut table refer to it.</summary>
     public string Id { get; } = !string.IsNullOrWhiteSpace(id) ? id : throw new ArgumentException("A command needs an id.", nameof(id));
 
-    /// <summary>The name in menus, and the tooltip of its icon.</summary>
-    public string Name { get; } = name;
+    /// <summary>
+    /// The name in menus, and the tooltip of its icon. A command whose name says what it will do
+    /// next, such as Switch to Light Theme, changes it with <see cref="Rename"/>.
+    /// </summary>
+    public string Name { get; private set; } = name;
+
+    /// <summary>Raised when <see cref="Name"/> changes, so menus can show the new one.</summary>
+    public event EventHandler? NameChanged;
 
     /// <summary>The name of its icon, or <see langword="null"/> for a command shown only as text.</summary>
     public string? Icon { get; init; }
@@ -43,6 +49,16 @@ public sealed class Command(string id, string name, Action run, Func<bool>? canR
 
         run();
         return true;
+    }
+
+    /// <summary>Gives the command a new name, and tells whoever shows it.</summary>
+    public void Rename(string newName)
+    {
+        if (newName != Name)
+        {
+            Name = newName;
+            NameChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>Tells the menus and buttons showing the command to ask <see cref="CanRun"/> again.</summary>
