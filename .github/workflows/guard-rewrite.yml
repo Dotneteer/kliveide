@@ -12,13 +12,17 @@
 # To revoke the rule: set the repository variable ALLOW_REWRITE_INTO_MASTER to true (the check
 # then passes), or delete the ruleset.
 #
-# pull_request_target runs master's own copy of this file, so a pull request cannot change the
-# check. It never checks out or runs the pull request's code: it only reads its commits with git.
+# It runs on pull_request, not pull_request_target: GitHub blocks pull_request_target on public
+# repositories by default (enforced since 2026-12-02). With pull_request, the pull request's own
+# copy of this file runs, so a pull request that edits this file can weaken the check. The guard
+# is a safety net against accidental merges, not against deliberate ones, and editing it is a
+# deliberate act. It never checks out or runs the pull request's code: it only reads its commits
+# with git.
 
 name: Guard rewrite
 
 on:
-  pull_request_target:
+  pull_request:
     branches: [master]
     types: [opened, synchronize, reopened]
 
