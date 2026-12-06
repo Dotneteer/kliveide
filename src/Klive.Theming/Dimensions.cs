@@ -12,7 +12,8 @@ public static class Dimensions
     /// <summary>The spacing unit: every space is a multiple of it.</summary>
     public const double SpaceUnit = 4;
 
-    /// <summary>Every dimension token with its value: a double, a CornerRadius or a TimeSpan.</summary>
+    /// <summary>Every dimension token with its value: a double, a Thickness, a CornerRadius or a
+    /// TimeSpan.</summary>
     public static IReadOnlyDictionary<string, object> All { get; } = new Dictionary<string, object>
     {
         [TokenKeys.Space1] = SpaceUnit,
@@ -21,6 +22,8 @@ public static class Dimensions
         [TokenKeys.Space4] = 4 * SpaceUnit,
         [TokenKeys.Space6] = 6 * SpaceUnit,
         [TokenKeys.Space8] = 8 * SpaceUnit,
+        // Padding takes a Thickness: a double resource does not convert to one.
+        [TokenKeys.InsetStrip] = new Thickness(2 * SpaceUnit, 0),
         [TokenKeys.RadiusXs] = new CornerRadius(2),
         [TokenKeys.RadiusSm] = new CornerRadius(4),
         [TokenKeys.RadiusMd] = new CornerRadius(6),

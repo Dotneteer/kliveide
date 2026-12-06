@@ -54,14 +54,15 @@ public static class TokenKeys
     public const string DeviceBezel = "Klive.Device.Bezel";
     public const string DeviceBody = "Klive.Device.Body";
 
-    // Layer 3: dimensions (the same in both themes). Sizes are doubles, radii CornerRadius values,
-    // durations TimeSpan values.
+    // Layer 3: dimensions (the same in both themes). Sizes are doubles, insets Thickness values,
+    // radii CornerRadius values, durations TimeSpan values.
     public const string Space1 = "Klive.Space.1";
     public const string Space2 = "Klive.Space.2";
     public const string Space3 = "Klive.Space.3";
     public const string Space4 = "Klive.Space.4";
     public const string Space6 = "Klive.Space.6";
     public const string Space8 = "Klive.Space.8";
+    public const string InsetStrip = "Klive.Inset.Strip";
     public const string RadiusXs = "Klive.Radius.Xs";
     public const string RadiusSm = "Klive.Radius.Sm";
     public const string RadiusMd = "Klive.Radius.Md";

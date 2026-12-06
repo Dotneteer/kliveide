@@ -6,8 +6,9 @@ grows with it. The details live next to the code, in each project's `README.md`.
 
 ## Where the app stands
 
-Today Klive is an empty window. The UI shell plan (`.ai/plans/UI_SHELL_PLAN.md`) builds the IDE's
-window around it next: side bars, documents, panes and the emulator, first as simple fakes.
+Today Klive is the frame of its main window: a toolbar on top, a status bar at the bottom, and an
+empty middle. The UI shell plan (`.ai/plans/UI_SHELL_PLAN.md`) fills it next: side bars,
+documents, panes and the emulator, first as simple fakes.
 
 The code is two projects so far:
 

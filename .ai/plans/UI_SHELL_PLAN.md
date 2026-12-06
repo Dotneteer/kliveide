@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Step 1 is built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-3 are built.
 
 ## Goal
 
@@ -665,10 +665,20 @@ replaces them.
       registered width; Inter is the default; Inter's digits are equal; every file has a licence.
       The theme tests now run in the headless session too: Avalonia objects made on another test
       thread broke the session's cleanup.
-- [ ] **3. The window frame** (L1, L5, B1, B2's frame).
+- [x] **3. The window frame** (L1, L5, B1, B2's frame).
   - The main window with a toolbar, a status bar and an empty middle; 1024 × 768 minimum.
   - **Tests (headless):** the window cannot be made smaller than its minimum; the toolbar and
     status bar have their token heights. One rendered-frame test each for light and dark.
+  - As built:
+    - `MainWindow` is a dock of three parts: `Toolbar` (36) and `StatusBar` (26), both on the
+      chrome surface with a subtle border towards the middle, and `Middle`. The status bar has a
+      left and a right side (B2). Each part shows a placeholder line in tertiary text.
+    - **A new token, `Klive.Inset.Strip`**, a `Thickness` of 8 pixels left and right: the strips'
+      padding. A double token cannot set a padding through a dynamic resource.
+    - Tests: the minimum size holds when the window asks for less; the strips' bounds match their
+      tokens; the status bar's sides sit at the inset. The rendered-frame test reads pixels of the
+      strips, their borders and the middle in both themes; it decodes RGBA and BGRA frames, since
+      the headless frame's byte order is not fixed.
 - [ ] **4. Settings storage.**
   - A user settings file with source-generated JSON: theme, accent, zoom, the menu bar mode, and
     later the layout. Unknown or broken values fall back to defaults. Just enough for this plan;

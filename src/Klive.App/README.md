@@ -9,7 +9,11 @@ the kits pack. Its tests are in `tests/Klive.App.Tests`.
   the desktop platform and the bundled fonts (`KliveFonts`).
 - `App`: the Avalonia application. It installs the design tokens (`Klive.Theming`), starts in the
   dark theme with the Sinclair Blue accent, and creates `MainWindow` once the framework is ready.
-- `MainWindow`: the IDE's main window, 1280 × 800 at first, never smaller than 1024 × 768.
+- `MainWindow`: the IDE's main window, 1280 × 800 at first, never smaller than 1024 × 768. A
+  toolbar on top and a status bar at the bottom, both on the chrome surface at their token heights,
+  frame the middle. The status bar has a left side (`StatusBarLeft`, the whole IDE) and a right
+  side (`StatusBarRight`, the active document). For now each part shows a line saying what it
+  will hold.
 - `SmokeTest`: the `--smoke-test` switch. The app exits with 0 once the main window has drawn a
   frame, or with 1 after a minute.
 

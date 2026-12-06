@@ -6,8 +6,46 @@
         MinWidth="1024" MinHeight="768"
         Background="{DynamicResource Klive.Surface.Canvas}"
         Foreground="{DynamicResource Klive.Text.Primary}">
-  <TextBlock Name="Placeholder"
-             HorizontalAlignment="Center" VerticalAlignment="Center"
-             FontSize="{DynamicResource Klive.FontSize.300}"
-             Text="Klive IDE: the shell comes here, step by step (.ai/plans/UI_SHELL_PLAN.md)." />
+  <Window.Styles>
+    <!-- The fake content: each strip names itself and what it will hold (UI shell plan, Steps). -->
+    <Style Selector="TextBlock.placeholder">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.100}" />
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Tertiary}" />
+    </Style>
+  </Window.Styles>
+
+  <!-- L1: the toolbar on top, the status bar at the bottom, the rest of the shell between them. -->
+  <DockPanel>
+    <Border Name="Toolbar" DockPanel.Dock="Top"
+            Height="{DynamicResource Klive.Strip.Toolbar}"
+            Padding="{DynamicResource Klive.Inset.Strip}"
+            Background="{DynamicResource Klive.Surface.Chrome}"
+            BorderBrush="{DynamicResource Klive.Border.Subtle}" BorderThickness="0,0,0,1">
+      <TextBlock Classes="placeholder"
+                 Text="Toolbar: the machine's controls and the IDE's commands come here." />
+    </Border>
+
+    <!-- B2: items about the whole IDE on the left, about the active document on the right. -->
+    <Border Name="StatusBar" DockPanel.Dock="Bottom"
+            Height="{DynamicResource Klive.Strip.StatusBar}"
+            Padding="{DynamicResource Klive.Inset.Strip}"
+            Background="{DynamicResource Klive.Surface.Chrome}"
+            BorderBrush="{DynamicResource Klive.Border.Subtle}" BorderThickness="0,1,0,0">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Name="StatusBarLeft" Orientation="Horizontal">
+          <TextBlock Classes="placeholder" Text="Status bar: the machine's state and the build result" />
+        </StackPanel>
+        <StackPanel Name="StatusBarRight" Grid.Column="1" Orientation="Horizontal">
+          <TextBlock Classes="placeholder" Text="The active document's items" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Panel Name="Middle">
+      <TextBlock Name="Placeholder" Classes="placeholder"
+                 HorizontalAlignment="Center"
+                 Text="The side bars, the documents and the panel come here." />
+    </Panel>
+  </DockPanel>
 </Window>

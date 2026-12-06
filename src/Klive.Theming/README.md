@@ -12,7 +12,7 @@ and later the zoom. Views never write a color or a size; they ask for a token. I
   values come from the current Klive IDE.
 - **Layer 2, `SemanticTokens`:** what a color means: surfaces, text, borders, status, the accent
   and its secondary hue, the focus ring. Views read only these.
-- **Layer 3, `Dimensions`:** spacing, radii, the shell's strip and row heights, control, icon and
+- **Layer 3, `Dimensions`:** spacing, insets, radii, the shell's strip and row heights, control, icon and
   font sizes, durations. They are the same in both themes.
 
 `TokenKeys` names every token. `KliveTheme.Install` puts them into an app's resources: the theme
