@@ -10,3 +10,5 @@ Implementation plans for the Klive IDE rewrite.
   agreed, steps written), **Status: done**.
 - A finished plan stays here as the record of why the code looks the way it does; mark it
   **Status: done** at the top.
+
+A documentation-only change, for testing CI.
