@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Klive.App/Klive.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Klive.App.Tests/Klive.App.Tests.csproj" />
+  </Folder>
+</Solution>

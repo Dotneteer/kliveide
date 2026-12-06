@@ -165,7 +165,9 @@ What Playwright can and cannot reach in this app:
 ## 6. GitHub workflows
 
 - **G1. `ci.yml`: build and test on every pull request and every merge.**
-  - Runs on pull requests into `dotneteer/aui` and on pushes to it (a merge is a push).
+  - Runs on every pull request and on pushes to `dotneteer/aui` (a merge is a push). Only the
+    rewrite's branches hold `ci.yml`, so in practice these are pull requests into `dotneteer/aui`
+    or into a work branch made from it.
   - **Optional runs on every push:** a repository variable turns on CI for pushes to any branch,
     so it can be switched on and off without editing the workflow.
   - Jobs:
@@ -176,6 +178,7 @@ What Playwright can and cannot reach in this app:
     - the Windows app E2E test (E1), on Windows;
     - the documentation check (M3 in `DOCUMENTATION_PLAN.md`), on Linux.
   - A newer push to the same pull request cancels the older run.
+  - One job, `ci`, collects the others' results; it is the check a ruleset requires.
   - Changes only to `.ai/` or other documentation finish the run at once, with success. The
     workflow still runs: a required check (G2) whose workflow is skipped by a path filter stays
     "pending" and blocks the merge.
@@ -231,9 +234,11 @@ What Playwright can and cannot reach in this app:
       `*.axaml` or `*.slnx` files. This catches rewrite files copied or cherry-picked without
       their history.
 
-    It runs on `pull_request_target`, so it always uses `master`'s own copy of the check, which a
-    pull request cannot change. It only runs `git` commands on the pull request's commits, never
-    their code.
+    It runs on `pull_request`. GitHub blocks `pull_request_target` on public repositories by
+    default (enforced since 2026-12-02), so the first version, which used it, never started. With
+    `pull_request`, a pull request runs its own copy of the check, so one that edits the guard can
+    weaken it; the guard stops accidental merges, and editing it is a deliberate act. It only runs
+    `git` commands on the pull request's commits, never their code.
   - **`master` requires that check.** A ruleset on `master` makes the guard a required
     status check, requires pull requests (no direct pushes), and blocks force pushes, with no
     bypass, not even for the repository's admin. Today `master` requires pull requests, but its
@@ -257,16 +262,20 @@ What Playwright can and cannot reach in this app:
 These are the foundation steps. They come before the UI shell plan's steps, and each is one pull
 request into `dotneteer/aui`. The documentation plan's steps 1-2 run beside steps F2-F3.
 
-- [ ] **F1. Guard `master`** (B3, B4). Asks the project author's go-ahead first, because it changes
+- [x] **F1. Guard `master`** (B3, B4). Asks the project author's go-ahead first, because it changes
   `master` and the repository's settings.
   - Add `guard-rewrite.yml` to `master` and the ruleset on `master`, with no bypass.
   - **Tests:** a throwaway branch made from `dotneteer/aui`, and one with a copied `.ai/` file,
     each opened as a pull request into `master`, both fail the guard and cannot be merged; a
     harmless pull request into `master` passes. The throwaway pull requests are closed and their
     branches deleted.
-- [ ] **F2. The empty app** (R1-R3, U1-U5, Q1-Q3, D2; TC2 of the UI shell plan).
-  - `global.json`, `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`,
-    `Klive.slnx`.
+  - As built: the guard came in Dotneteer/kliveide#1712 and was moved to `pull_request` in #1716;
+    the ruleset is "Keep the rewrite out of master" (id 28865367). Tested with #1713 (joined
+    history: blocked), #1714 (copied `.ai/` file: blocked) and #1715 (harmless: passed), all
+    closed. A reopened pull request did not rerun the check; a new commit on its branch did.
+- [x] **F2. The empty app** (R1-R3, U1-U5, Q1-Q3, D2; TC2 of the UI shell plan).
+  - `global.json` (SDK 10.0.400 or a later 10.0 band), `Directory.Build.props`,
+    `Directory.Packages.props`, `.editorconfig`, `Klive.slnx`.
   - `src/Klive.App`: an Avalonia app that opens an empty main window titled "Klive IDE", with
     Inter registered.
   - `tests/Klive.App.Tests`: the headless test setup and one test that the main window opens with
@@ -274,20 +283,39 @@ request into `dotneteer/aui`. The documentation plan's steps 1-2 run beside step
   - `build/klive.cs` with its first commands, `test-all` and `coverage` (D1), and the README's
     "Building" section listing them (D2).
   - The test rules (U1, U3-U5) apply from here on to every step of every plan.
+  - As built: `dotnet test` leaves out `Slow` and `E2E` through `build/default.runsettings`
+    (set in `Directory.Build.props`); `test-all` passes `build/all.runsettings` instead, because a
+    `--filter` on the command line only narrows the run further.
   - **Tests:** `dotnet build` has no warnings, `dotnet test` passes, `dotnet format
     --verify-no-changes` passes, on macOS.
-- [ ] **F3. CI** (G1, G2, G5, U6).
+- [x] **F3. CI** (G1, G2, G5, U6).
   - `ci.yml`: build and unit tests on Linux, Windows and macOS; format check and coverage summary
     on Linux; the optional any-branch runs behind a repository variable; documentation-only
     changes finish at once.
   - The ruleset on `dotneteer/aui` that requires `ci.yml` (asks the go-ahead first).
   - **Tests:** a pull request with a failing test and one with a formatting error are both
     blocked; a documentation-only pull request passes quickly.
+  - As built: `.github/workflows/ci.yml`, with the repository variable `CI_ON_EVERY_PUSH` for the
+    any-branch runs; `.gitattributes` keeps LF line endings in Windows checkouts; the `coverage`
+    command also writes its table to the job summary. A push CI ignores still shows as a skipped
+    run in the Actions list. Tested with pull requests into the prototype branch: a failing test
+    (#1718) and a formatting error (#1719) failed `ci` (about 80 seconds); a documentation-only
+    change (#1720) passed in about 10 seconds; all closed. Dotneteer/kliveide#1717 (the prototype
+    branch into `dotneteer/aui`) passed on all three platforms.
+  - The ruleset is "Require CI on the rewrite" (id 28869494) on `dotneteer/aui`: the `ci` check,
+    a pull request, no force pushes or deletion, no bypass. #1721, a failing test into
+    `dotneteer/aui`, was blocked, and closed. Found while testing it: a push run also reported a
+    skipped `ci`, which GitHub counts as passing, so a pull request looked mergeable until its own
+    run finished. Push runs now report `ci (push)`, and only a pull request's run reports `ci`.
 - [ ] **F4. Kits** (I1-I7, E3, G3, Q4).
   - The `--smoke-test` switch: open the main window, wait for it to render, exit with 0.
   - `kits.yml` with Velopack, one job per platform and architecture, ad-hoc signing on macOS, kit
     sizes in the summary, kits as workflow artifacts.
   - Native AOT first; if it fails, trimmed ReadyToRun, and the reason recorded in I3.
+  - Found in F2: SDK 10.0.201 restored `Microsoft.DotNet.ILCompiler` 10.0.5 for Native AOT, which
+    NuGet flags with a high-severity advisory (GHSA-p3jp-9v83-76w9). `global.json` now asks for
+    10.0.400 or a later 10.0 feature band (the C# Dev Kit also needs 10.0.400); with SDK 10.0.404
+    the AOT restore brings 10.0.15 and no advisory.
   - **Tests:** every kit's smoke test passes on its own runner; a kit installed by hand on the
     project author's Mac starts after Open Anyway.
 

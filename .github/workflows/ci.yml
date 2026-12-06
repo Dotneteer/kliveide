@@ -1,0 +1,135 @@
+# Builds and tests the new Klive IDE (build plan, G1).
+#
+# It runs on
+#   - every pull request. Only branches of the rewrite hold this file, so in practice these are
+#     pull requests into dotneteer/aui, or into a work branch made from it;
+#   - every push to dotneteer/aui (a merge is a push);
+#   - pushes to any other branch, when the repository variable CI_ON_EVERY_PUSH is true.
+#
+# A change only to documentation (.ai/, docs/, Markdown files, LICENSE) skips the build and
+# finishes at once. The workflow still runs, so the required check below never waits.
+#
+# The check to require in a ruleset is "ci", the last job of a pull request's run: it passes only
+# when every other job passed or was skipped for a documentation-only change.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+
+jobs:
+  changes:
+    name: changes
+    if: >-
+      github.event_name == 'pull_request' ||
+      github.ref == 'refs/heads/dotneteer/aui' ||
+      vars.CI_ON_EVERY_PUSH == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - name: Find what changed
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "pull_request" ]; then
+            # The checkout is the pull request merged into its base; its first parent is the base.
+            files=$(git diff --name-only HEAD^1 HEAD)
+          elif [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            files=""   # a new branch: nothing to compare with, so build everything
+          else
+            git fetch --quiet --depth=1 origin "$BEFORE"
+            files=$(git diff --name-only "$BEFORE" HEAD)
+          fi
+          code=true
+          if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -qvE '^(\.ai/|docs/)|\.md$|^LICENSE$'; then
+            code=false
+          fi
+          printf 'Changed files:\n%s\n' "${files:-(not known)}"
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+
+  build-test:
+    name: build and test (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - name: Build
+        run: dotnet build
+      - name: Test (Slow included)
+        run: dotnet run build/klive.cs -- test-all
+
+  quality:
+    name: format and coverage
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - name: Check the formatting
+        run: dotnet format --verify-no-changes
+      - name: Coverage summary
+        run: dotnet run build/klive.cs -- coverage
+
+  ci:
+    # Only a pull request's run reports "ci", the required check. A push run reports "ci (push)":
+    # on a push CI ignores this job is skipped, and GitHub counts a skipped check as passing, so a
+    # skipped "ci" would let a pull request look mergeable before its own run finished.
+    name: ${{ github.event_name == 'pull_request' && 'ci' || 'ci (push)' }}
+    needs: [changes, build-test, quality]
+    # Not for a push CI ignores (changes skipped); otherwise always, so a failure is reported.
+    if: always() && needs.changes.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Collect the results
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) echo "::error::A CI job did not pass."; exit 1 ;;
+            esac
+          done

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Every test but E2E, Slow included: the test-all command of build/klive.cs passes this file. -->
+<RunSettings>
+  <RunConfiguration>
+    <TestCaseFilter>Category!=E2E</TestCaseFilter>
+  </RunConfiguration>
+</RunSettings>

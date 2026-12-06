@@ -1,0 +1,10 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Klive.App.MainWindow"
+        Title="Klive IDE"
+        Width="1280" Height="800"
+        MinWidth="1024" MinHeight="768">
+  <TextBlock Name="Placeholder"
+             HorizontalAlignment="Center" VerticalAlignment="Center"
+             Text="Klive IDE: the shell comes here, step by step (.ai/plans/UI_SHELL_PLAN.md)." />
+</Window>
