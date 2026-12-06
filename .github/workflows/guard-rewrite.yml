@@ -1,0 +1,80 @@
+# Keeps the C# / Avalonia rewrite (branch dotneteer/aui) out of master.
+#
+# The rewrite started from an empty history, so GitHub refuses a pull request from it into master.
+# This check catches what that does not: a branch where the two histories were joined
+# (git merge --allow-unrelated-histories), and rewrite files copied over without their history.
+# A ruleset on master makes this check required, with no bypass.
+#
+# It fails a pull request into master when
+#   - its commits include the rewrite's first commit, or
+#   - it adds files only the rewrite has: anything under .ai/, or *.cs, *.csproj, *.axaml, *.slnx.
+#
+# To revoke the rule: set the repository variable ALLOW_REWRITE_INTO_MASTER to true (the check
+# then passes), or delete the ruleset.
+#
+# pull_request_target runs master's own copy of this file, so a pull request cannot change the
+# check. It never checks out or runs the pull request's code: it only reads its commits with git.
+
+name: Guard rewrite
+
+on:
+  pull_request_target:
+    branches: [master]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  guard-rewrite:
+    name: guard-rewrite
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the pull request
+        env:
+          ALLOWED: ${{ vars.ALLOW_REWRITE_INTO_MASTER }}
+          REPO_URL: https://github.com/${{ github.repository }}.git
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          # The first commit of dotneteer/aui ("Start the Klive IDE rewrite (C# / Avalonia UI)").
+          REWRITE_ROOT: 845fa309719fa7b9e3eb084d7d69445cbf7a5e2a
+        run: |
+          set -euo pipefail
+
+          if [ "${ALLOWED:-}" = "true" ]; then
+            echo "ALLOW_REWRITE_INTO_MASTER is true: the guard is off."
+            exit 0
+          fi
+
+          git init -q guard && cd guard
+          git remote add origin "$REPO_URL"
+          git fetch -q --filter=blob:none origin \
+            "+refs/heads/master:refs/remotes/origin/master" \
+            "+refs/pull/${PR_NUMBER}/head:refs/remotes/pr/head"
+
+          failed=0
+
+          # Read all root commits first: grep -q would stop early and, with pipefail, fail the pipe.
+          roots=$(git rev-list --max-parents=0 pr/head)
+          if grep -qx "$REWRITE_ROOT" <<< "$roots"; then
+            echo "::error::This pull request contains the rewrite's history (commit ${REWRITE_ROOT}). The rewrite must not be merged into master."
+            failed=1
+          fi
+
+          if ! base=$(git merge-base origin/master pr/head); then
+            echo "::error::This pull request has no history in common with master."
+            exit 1
+          fi
+
+          added=$(git diff --name-only --no-renames --diff-filter=A "$base" pr/head \
+            | grep -E '^\.ai/|\.(cs|csproj|axaml|slnx)$' || true)
+          if [ -n "$added" ]; then
+            echo "::error::This pull request adds files that belong to the rewrite:"
+            echo "$added" | sed 's/^/  /'
+            failed=1
+          fi
+
+          if [ "$failed" -ne 0 ]; then
+            echo "The rewrite (dotneteer/aui) stays out of master until the project author revokes the rule."
+            exit 1
+          fi
+          echo "No rewrite history or files: OK."
