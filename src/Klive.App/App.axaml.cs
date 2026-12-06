@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
+using Klive.Layout;
 using Klive.Shell.Commands;
 using Klive.Shell.Menus;
 using Klive.Shell.Settings;
@@ -113,6 +114,7 @@ public partial class App : Application
             CommandIds.Quit, OperatingSystem.IsMacOS() ? "Quit Klive IDE" : "Exit",
             () => (ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown(),
             () => ApplicationLifetime is IClassicDesktopStyleApplicationLifetime));
+        RegisterLayoutCommands(HasWindow);
         Commands.Register(new Command(
             CommandIds.ToggleFullScreen, "Toggle Full Screen", () => _mainWindow?.ToggleFullScreen(), HasWindow));
         Commands.Register(new Command(CommandIds.ToggleTheme, ToggleThemeName(Settings.Theme), ToggleTheme));
@@ -129,6 +131,62 @@ public partial class App : Application
             CommandIds.HomePage, "Klive IDE Home Page", () => _ = _mainWindow?.Launcher.LaunchUriAsync(HomePage), HasWindow));
     }
 
+    /// <summary>View › Toolbar, Status Bar, the side bars and the panel (L8), and the panel's commands (L9).</summary>
+    private void RegisterLayoutCommands(Func<bool> hasWindow)
+    {
+        Toggle(CommandIds.ToggleToolbar, "Toolbar", w => w.IsToolbarVisible, w => w.IsToolbarVisible = !w.IsToolbarVisible);
+        Toggle(CommandIds.ToggleStatusBar, "Status Bar", w => w.IsStatusBarVisible, w => w.IsStatusBarVisible = !w.IsStatusBarVisible);
+        TogglePart(CommandIds.TogglePrimarySideBar, "Primary Side Bar", LayoutPart.PrimarySideBar);
+        TogglePart(CommandIds.ToggleSecondarySideBar, "Secondary Side Bar", LayoutPart.SecondarySideBar);
+        TogglePart(CommandIds.TogglePanel, "Panel", LayoutPart.Panel);
+        Commands.Register(new Command(
+            CommandIds.TogglePanelMaximized, PanelMaximizedName(maximized: false),
+            () => _mainWindow!.WindowLayout.TogglePanelMaximized(), hasWindow));
+        Commands.Register(new Command(
+            CommandIds.TogglePanelPosition, PanelPositionName(PanelPosition.Below),
+            () => _mainWindow!.WindowLayout.PanelPosition =
+                _mainWindow.WindowLayout.PanelPosition == PanelPosition.Below ? PanelPosition.Above : PanelPosition.Below,
+            hasWindow));
+
+        void TogglePart(string id, string name, LayoutPart part) =>
+            Toggle(id, name, w => w.WindowLayout.IsVisible(part), w => w.WindowLayout.Toggle(part));
+
+        void Toggle(string id, string name, Func<MainWindow, bool> isShown, Action<MainWindow> toggle) =>
+            Commands.Register(new Command(id, name, () =>
+            {
+                toggle(_mainWindow!);
+                UpdateLayoutCommands();
+            }, hasWindow)
+            {
+                IsCheckedWhen = () => _mainWindow is { } window && isShown(window),
+            });
+    }
+
+    private static string PanelMaximizedName(bool maximized) => maximized ? "Restore Panel" : "Maximize Panel";
+
+    private static string PanelPositionName(PanelPosition position) =>
+        position == PanelPosition.Below ? "Move Panel Above" : "Move Panel Below";
+
+    /// <summary>Gives the layout commands the main window's state: check marks and names.</summary>
+    private void UpdateLayoutCommands()
+    {
+        foreach (var id in new[]
+        {
+            CommandIds.ToggleToolbar, CommandIds.ToggleStatusBar, CommandIds.TogglePrimarySideBar,
+            CommandIds.ToggleSecondarySideBar, CommandIds.TogglePanel,
+        })
+        {
+            Commands[id].NotifyCheckedChanged();
+        }
+
+        if (_mainWindow?.WindowLayout is { } layout)
+        {
+            Commands[CommandIds.TogglePanelMaximized].Rename(
+                PanelMaximizedName(layout.IsPanelMaximized && layout.IsVisible(LayoutPart.Panel)));
+            Commands[CommandIds.TogglePanelPosition].Rename(PanelPositionName(layout.PanelPosition));
+        }
+    }
+
     /// <summary>
     /// Creates the main window, which the commands act on, gives it the menus, and binds the
     /// commands' shortcuts to it.
@@ -136,6 +194,9 @@ public partial class App : Application
     internal MainWindow CreateMainWindow()
     {
         _mainWindow = new MainWindow();
+        _mainWindow.BindPanelCommands(Commands[CommandIds.TogglePanelPosition], Commands[CommandIds.TogglePanelMaximized]);
+        // A splitter drag can hide a part; the menus' check marks follow.
+        _mainWindow.WindowLayout.Changed += (_, _) => UpdateLayoutCommands();
         var menus = MenuStructure.Build(Commands, MenuBar);
         if (MenuBar == MenuBarKind.MacOSNative)
         {
@@ -151,6 +212,8 @@ public partial class App : Application
         {
             command.NotifyCanRunChanged();
         }
+
+        UpdateLayoutCommands();
 
         return _mainWindow;
     }

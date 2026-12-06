@@ -28,6 +28,9 @@ public static class Shortcuts
         [CommandIds.ZoomReset] = Shortcut.Everywhere("Cmd+D0"),
         [CommandIds.ZoomIn] = Shortcut.Everywhere("Cmd+OemPlus"),
         [CommandIds.ZoomOut] = Shortcut.Everywhere("Cmd+OemMinus"),
+        [CommandIds.TogglePrimarySideBar] = Shortcut.Everywhere("Cmd+B"),
+        [CommandIds.ToggleSecondarySideBar] = Shortcut.Everywhere("Cmd+Alt+B"),
+        [CommandIds.TogglePanel] = Shortcut.Everywhere("Cmd+J"),
         [CommandIds.ToggleFullScreen] = Shortcut.Everywhere("Ctrl+Shift+F9"),
     };
 

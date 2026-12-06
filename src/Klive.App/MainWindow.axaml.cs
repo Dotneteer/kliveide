@@ -1,4 +1,6 @@
 using Avalonia.Controls;
+using Klive.Layout;
+using Klive.Shell.Commands;
 
 namespace Klive.App;
 
@@ -20,6 +22,37 @@ public partial class MainWindow : Window
         MenuBar = menuBar;
         DockPanel.SetDock(menuBar, Dock.Top);
         Frame.Children.Insert(0, menuBar);
+    }
+
+    /// <summary>The layout of the side bars, the main content area and the panel (L1-L9).</summary>
+    internal WindowLayout WindowLayout => Layout.Layout;
+
+    /// <summary>Whether the toolbar is shown (View › Toolbar).</summary>
+    internal bool IsToolbarVisible
+    {
+        get => Toolbar.IsVisible;
+        set => Toolbar.IsVisible = value;
+    }
+
+    /// <summary>Whether the status bar is shown (View › Status Bar).</summary>
+    internal bool IsStatusBarVisible
+    {
+        get => StatusBar.IsVisible;
+        set => StatusBar.IsVisible = value;
+    }
+
+    /// <summary>Gives the panel's buttons their commands; a button's text is its command's name.</summary>
+    internal void BindPanelCommands(Command position, Command maximize)
+    {
+        Bind(PanelPositionButton, position);
+        Bind(PanelMaximizeButton, maximize);
+
+        static void Bind(Button button, Command command)
+        {
+            button.Command = command;
+            button.Content = command.Name;
+            command.NameChanged += (_, _) => button.Content = command.Name;
+        }
     }
 
     /// <summary>Fills the screen, or goes back to the state the window had before.</summary>

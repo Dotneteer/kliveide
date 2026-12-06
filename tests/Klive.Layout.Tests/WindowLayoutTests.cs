@@ -6,21 +6,32 @@ public class WindowLayoutTests
 {
     private const double ActivityBar = 48;
 
-    private static WindowLayout Layout(double width = 1280, double height = 700) => new(width, height, ActivityBar);
+    /// <summary>A layout with the side bars 256 wide and the panel 200 high, the secondary side bar hidden.</summary>
+    private static WindowLayout Layout(double width = 1280, double height = 700)
+    {
+        var layout = new WindowLayout(1280, 700, ActivityBar);
+        layout.Drag(LayoutPart.SecondarySideBar, 256);
+        layout.SetVisible(LayoutPart.SecondarySideBar, false);
+        layout.Drag(LayoutPart.PrimarySideBar, 256);
+        layout.Drag(LayoutPart.Panel, 200);
+        layout.Resize(width, height);
+        return layout;
+    }
 
     [Fact]
     public void The_default_layout_shows_the_primary_side_bar_on_the_left_and_the_panel_below()
     {
-        var layout = Layout();
+        var layout = new WindowLayout(1280, 700, ActivityBar);
 
+        // The current Klive IDE's starting sizes: a quarter of the width, a third of the height.
         Assert.Equal(
             [
                 new(ColumnKind.ActivityBar, 48),
-                new(ColumnKind.PrimarySideBar, 256),
-                new(ColumnKind.Middle, 1280 - 48 - 256),
+                new(ColumnKind.PrimarySideBar, 320),
+                new(ColumnKind.Middle, 1280 - 48 - 320),
             ],
             layout.Columns);
-        Assert.Equal([new(RowKind.MainContent, 500), new(RowKind.Panel, 200)], layout.Rows);
+        Assert.Equal([new(RowKind.MainContent, 469), new(RowKind.Panel, 231)], layout.Rows);
         Assert.False(layout.IsVisible(LayoutPart.SecondarySideBar));
         Assert.Equal(Side.Right, layout.SecondarySide);
     }
@@ -269,5 +280,20 @@ public class WindowLayoutTests
         layout.ActivityBarWidth = 144;
 
         Assert.Equal(1280 - 144 - 256, layout.MainContentWidth);
+    }
+
+    // L7
+    [Fact]
+    public void Shrinking_side_bars_keep_whole_pixels()
+    {
+        var layout = Layout();
+        layout.SetVisible(LayoutPart.SecondarySideBar, true);
+        layout.Drag(LayoutPart.PrimarySideBar, 333);
+
+        layout.Resize(48 + 333 + 256 + 128 - 77, 700);
+
+        Assert.Equal(128, layout.MainContentWidth);
+        Assert.Equal(Math.Round(layout.SizeOf(LayoutPart.PrimarySideBar)), layout.SizeOf(LayoutPart.PrimarySideBar));
+        Assert.Equal(Math.Round(layout.SizeOf(LayoutPart.SecondarySideBar)), layout.SizeOf(LayoutPart.SecondarySideBar));
     }
 }

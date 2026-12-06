@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-9 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-10 are built.
 
 ## Goal
 
@@ -833,8 +833,8 @@ replaces them.
       space between the toolbar and the status bar; `Columns` and `Rows` give what is shown, in
       order and with sizes; `Drag`, `Resize`, `SetVisible`, `Toggle`, `MaximizePanel` and
       `RestorePanel` change it; `Changed` tells the views.
-    - Choices the rules left open: the side bars start at 256 pixels and the panel at 200 (to
-      check against the current Klive IDE in step 10); past the main content area's minimum the
+    - Choices the rules left open: the side bars start at 256 pixels and the panel at 200 (step
+      10 changed this to the current Klive IDE's 25% and 33%); past the main content area's minimum the
       side bars shrink in proportion to what each has above its minimum; a hidden part keeps its
       size and shows again at it; a maximized panel stays maximized while hidden; dragging the
       panel's splitter ends its maximized state; splitters take no space in the model.
@@ -842,11 +842,34 @@ replaces them.
       minimums are not zoomed (V13's *Proposed* item).
     - Tests: 19 in `tests/Klive.Layout.Tests`, among them the four the step names, every part at
       its minimum fitting the minimum window at 300%, and showing a side bar that does not fit.
-- [ ] **10. The layout view** (L2, L4, L8, L9).
+- [x] **10. The layout view** (L2, L4, L8, L9).
   - Avalonia views over the model, with splitters; View > Toolbar, Status Bar, Primary Side Bar,
     Secondary Side Bar and Panel; maximizing the panel and moving it above the main content area.
   - **Tests (headless):** dragging a splitter with simulated mouse input resizes and snaps;
     the View commands show and hide each part; resizing the window keeps the L7 order.
+  - As built:
+    - `LayoutHost` and `LayoutSplitter` in `src/Klive.Layout/Views`: our own control with five
+      slots and our own splitters, not a `Grid` with `GridSplitter`s, because the model decides
+      every size (snapping, L7) and a `GridSplitter` would fight it. TC1 still holds: Avalonia's
+      own layout, no docking library.
+    - The side bars start at 25% of the width and the panel at 33% of the height, as in the
+      current Klive IDE's settings; sizes stay whole pixels.
+    - View › Toolbar, Status Bar, Primary Side Bar, Secondary Side Bar and Panel are check-mark
+      items (the current Klive IDE's are too), with `IsCheckedWhen` on `Command`. Shortcuts,
+      VS Code's: Cmd+B, Cmd+Alt+B (Option on macOS), Cmd+J; none for the toolbar and status bar,
+      as today. A splitter drag that hides a part clears its check mark.
+    - Maximize Panel / Restore Panel and Move Panel Above / Below are commands
+      (`view.togglePanelMaximized`, `view.togglePanelPosition`) with no menu item, since B6 lists
+      none; two buttons on the fake panel run them until its tab row arrives.
+    - What the View commands change is not saved yet; saving the layout is phase 8.
+    - Checked by hand on macOS (AOT build): dragging the primary side bar's splitter resizes it
+      and, far enough, snaps it closed; Maximize, Restore and Move Panel Above work; View ›
+      Secondary Side Bar and Status Bar work from the native menu. The 4-pixel splitter is
+      narrow to grab; a wider grab area is a choice for review.
+    - Tests: 12 in `tests/Klive.App.Tests/LayoutViewTests.cs` (the parts' places, splitter drags
+      with simulated mouse input on both sides, the View commands and their check marks, the
+      shortcuts, the panel's commands, shrinking and growing the window), one model test for
+      whole pixels, one for a command's check mark.
 - [ ] **11. Activities and side bar panes with fakes** (P1, P2, P4, K3).
   - Fake panes for the current Klive IDE's activities (for example Explorer, Debug with
     Breakpoints, Watch, Call Stack, Machine Info), each with one or two fake commands; the activity

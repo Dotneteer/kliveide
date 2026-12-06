@@ -15,12 +15,14 @@ The code is four projects so far:
 | Project | What it does |
 |---|---|
 | `src/Klive.App` | Starts the app and opens the main window |
-| `src/Klive.Layout` | The layout of side bars, the main content area and the panel, with nothing about Klive in it |
+| `src/Klive.Layout` | The layout of side bars, the main content area and the panel, and its views, with nothing about Klive in it |
 | `src/Klive.Shell` | The shell around the documents: settings, commands and menus so far |
 | `src/Klive.Theming` | The design tokens and the fonts, for both themes and every accent |
 
-`Klive.Layout` is a model in plain C# so far: the sizes and the rules of the layout, such as the
-minimum sizes and which part gives up space when the window shrinks. The views over it come next.
+`Klive.Layout` keeps the layout as a model in plain C#: the sizes and the rules, such as the
+minimum sizes and which part gives up space when the window shrinks. Its views draw the model
+and turn splitter drags and window sizes into calls on it, so the rules live in one place and
+are tested without a UI.
 `Klive.Shell` grows the commands, menus, documents and panes. `Klive.App` stays thin: it starts the app and wires the libraries together.
 
 ## How the app looks

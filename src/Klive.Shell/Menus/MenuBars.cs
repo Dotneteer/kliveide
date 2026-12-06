@@ -71,8 +71,15 @@ public static class MenuBars
     private static MenuItem InWindowCommandItem(Command command)
     {
         var item = new MenuItem { Header = command.Name, Command = command, InputGesture = command.Shortcut };
-        // Menus live as long as the app, so the handler never needs removing.
+        // Menus live as long as the app, so the handlers never need removing.
         command.NameChanged += (_, _) => item.Header = command.Name;
+        if (command.IsToggle)
+        {
+            item.ToggleType = MenuItemToggleType.CheckBox;
+            item.IsChecked = command.IsChecked;
+            command.CheckedChanged += (_, _) => item.IsChecked = command.IsChecked;
+        }
+
         return item;
     }
 
@@ -80,6 +87,13 @@ public static class MenuBars
     {
         var item = new NativeMenuItem { Header = command.Name, Command = command, Gesture = command.Shortcut };
         command.NameChanged += (_, _) => item.Header = command.Name;
+        if (command.IsToggle)
+        {
+            item.ToggleType = MenuItemToggleType.CheckBox;
+            item.IsChecked = command.IsChecked;
+            command.CheckedChanged += (_, _) => item.IsChecked = command.IsChecked;
+        }
+
         return item;
     }
 

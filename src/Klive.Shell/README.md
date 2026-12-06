@@ -39,7 +39,9 @@ tooltips, an optional icon, a shortcut, and whether it can run now. It is an `IC
 items, buttons and key bindings run it directly. When the answer of its can-run check may have
 changed, its owner calls `NotifyCanRunChanged`, and whatever shows the command asks again. A
 command whose name says what it will do next, such as Switch to Light Theme, changes it with
-`Rename`; the menus show the new name.
+`Rename`; the menus show the new name. A command that shows or hides something, such as View ›
+Panel, gives `IsCheckedWhen`: menus show it with a check mark, and its owner calls
+`NotifyCheckedChanged` when that may have changed.
 
 `CommandRegistry` holds every command by id, in the order they were registered, and rejects a
 second command with the same id. `BindShortcuts` binds the shortcuts on a window, so they work

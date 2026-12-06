@@ -70,6 +70,12 @@ public static class CommandIds
     /// <summary>View › Panel.</summary>
     public const string TogglePanel = "view.togglePanel";
 
+    /// <summary>Maximize Panel / Restore Panel (L9): on the panel, not in the menus.</summary>
+    public const string TogglePanelMaximized = "view.togglePanelMaximized";
+
+    /// <summary>Move Panel Above / Move Panel Below (L9): on the panel, not in the menus.</summary>
+    public const string TogglePanelPosition = "view.togglePanelPosition";
+
     /// <summary>View › Go Back.</summary>
     public const string GoBack = "view.goBack";
 

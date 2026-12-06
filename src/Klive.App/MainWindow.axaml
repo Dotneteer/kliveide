@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:layout="using:Klive.Layout.Views"
         x:Class="Klive.App.MainWindow"
         Title="Klive IDE"
         Width="1280" Height="800"
@@ -12,6 +13,16 @@
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.100}" />
       <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Tertiary}" />
+    </Style>
+    <Style Selector="layout|LayoutSplitter">
+      <Setter Property="LineBrush" Value="{DynamicResource Klive.Border.Subtle}" />
+      <Setter Property="HighlightBrush" Value="{DynamicResource Klive.Accent.Solid}" />
+    </Style>
+    <Style Selector="Border.part">
+      <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
+    </Style>
+    <Style Selector="Border.part > TextBlock.placeholder, Border.part StackPanel > TextBlock.placeholder">
+      <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style Selector="Menu#MenuBar">
       <Setter Property="Background" Value="{DynamicResource Klive.Surface.Chrome}" />
@@ -45,10 +56,45 @@
       </Grid>
     </Border>
 
+    <!-- L1-L9: the side bars, the main content area and the panel, with fakes until their steps. -->
     <Panel Name="Middle">
-      <TextBlock Name="Placeholder" Classes="placeholder"
-                 HorizontalAlignment="Center"
-                 Text="The side bars, the documents and the panel come here." />
+      <layout:LayoutHost Name="Layout"
+                         ActivityBarWidth="{DynamicResource Klive.Size.ActivityBar}"
+                         SplitterThickness="{DynamicResource Klive.Size.Splitter}">
+        <layout:LayoutHost.ActivityBar>
+          <Border Classes="part" Background="{DynamicResource Klive.Surface.Chrome}" />
+        </layout:LayoutHost.ActivityBar>
+        <layout:LayoutHost.PrimarySideBar>
+          <Border Classes="part" Background="{DynamicResource Klive.Surface.Panel}">
+            <TextBlock Classes="placeholder" VerticalAlignment="Top"
+                       Text="Primary side bar: the activity's panes come here." />
+          </Border>
+        </layout:LayoutHost.PrimarySideBar>
+        <layout:LayoutHost.SecondarySideBar>
+          <Border Classes="part" Background="{DynamicResource Klive.Surface.Panel}">
+            <TextBlock Classes="placeholder" VerticalAlignment="Top"
+                       Text="Secondary side bar: its fixed panes come here." />
+          </Border>
+        </layout:LayoutHost.SecondarySideBar>
+        <layout:LayoutHost.MainContent>
+          <Border Classes="part">
+            <TextBlock Classes="placeholder" HorizontalAlignment="Center"
+                       Text="Main content area: the regions of documents come here." />
+          </Border>
+        </layout:LayoutHost.MainContent>
+        <layout:LayoutHost.PanelContent>
+          <Border Classes="part" Background="{DynamicResource Klive.Surface.Panel}">
+            <DockPanel VerticalAlignment="Top">
+              <!-- The panel's commands, until its tab row arrives. -->
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="{DynamicResource Klive.Space.2}">
+                <Button Name="PanelPositionButton" />
+                <Button Name="PanelMaximizeButton" />
+              </StackPanel>
+              <TextBlock Classes="placeholder" Text="Panel: its tabs come here." />
+            </DockPanel>
+          </Border>
+        </layout:LayoutHost.PanelContent>
+      </layout:LayoutHost>
     </Panel>
   </DockPanel>
 </Window>

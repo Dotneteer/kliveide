@@ -1,9 +1,9 @@
 # Klive.Layout
 
 The layout of the main window, with nothing about Klive in it (UI shell plan, TC1): the activity
-bar, the two side bars, and the middle column with the main content area and the panel. Today it
-is the model, in plain C#; the Avalonia views over it come in the next step of the plan. Its tests
-are in `tests/Klive.Layout.Tests`.
+bar, the two side bars, and the middle column with the main content area and the panel. It is a
+model in plain C# and the Avalonia views over it. The model's tests are in
+`tests/Klive.Layout.Tests`; the views are tested in the app's window, in `tests/Klive.App.Tests`.
 
 ## The model
 
@@ -29,10 +29,27 @@ The views report back:
   hidden part keeps its size and shows again at it, shrinking the others if it does not fit.
 
 The minimums of rule L5 are in `LayoutMinimums`. The activity bar's width comes from the views,
-because it follows the zoom; the minimums do not.
+because it follows the zoom; the minimums do not. The side bars start at a quarter of the width
+and the panel at a third of the height, as in the current Klive IDE, in whole pixels. Shrinking
+keeps whole pixels too, so the edges stay sharp.
+
+## The views
+
+`LayoutHost` (in `Views/`) draws a model. Its five slots, `ActivityBar`, `PrimarySideBar`,
+`SecondarySideBar`, `MainContent` and `PanelContent`, take any control; the host places each
+where the model says and hides what the model hides. It gives the model its size on every layout
+pass, so a resized window keeps rule L7.
+
+A `LayoutSplitter` sits on the inner edge of each side bar and of the panel, over the parts on
+both sides: it takes no space of its own. It draws a line (`LineBrush`) and, while the mouse is
+over it or drags it, fills itself (`HighlightBrush`). Dragging it calls the model's `Drag`; a
+splitter being dragged stays while its part is hidden, so dragging back out opens it again. The
+app styles the brushes and gives the activity bar's width and the splitter's thickness from
+tokens.
 
 ## Rules
 
-- No Avalonia in the model: it is plain C# and tested without a UI.
+- No Avalonia in the model: it is plain C# and tested without a UI. Only `Views/` uses Avalonia.
+- Nothing about Klive: no tokens, no commands. The app passes in what the views need.
 - The model never leaves a rule broken: every change ends by fitting the parts into the space.
 - Splitters take no space of their own in the model; the views draw them over the edges.

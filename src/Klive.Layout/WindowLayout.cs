@@ -9,20 +9,24 @@ namespace Klive.Layout;
 /// </summary>
 public sealed class WindowLayout
 {
-    /// <summary>A side bar's width before the user changes it.</summary>
-    public const double DefaultSideBarWidth = 256;
+    /// <summary>A side bar's starting width, as a share of the layout's width: the current Klive IDE's.</summary>
+    public const double DefaultSideBarShare = 0.25;
 
-    /// <summary>The panel's height before the user changes it.</summary>
-    public const double DefaultPanelHeight = 200;
+    /// <summary>The panel's starting height, as a share of the layout's height: the current Klive IDE's.</summary>
+    public const double DefaultPanelShare = 0.33;
 
-    private readonly Part _primary = new(DefaultSideBarWidth, visible: true);
-    private readonly Part _secondary = new(DefaultSideBarWidth, visible: false);
-    private readonly Part _panel = new(DefaultPanelHeight, visible: true);
+    private readonly Part _primary;
+    private readonly Part _secondary;
+    private readonly Part _panel;
     private double _activityBarWidth;
     private Side _primarySide = Side.Left;
     private PanelPosition _panelPosition = PanelPosition.Below;
 
-    /// <summary>Creates the default layout for a space of <paramref name="width"/> × <paramref name="height"/>.</summary>
+    /// <summary>
+    /// Creates the default layout for a space of <paramref name="width"/> × <paramref name="height"/>:
+    /// the primary side bar and the panel shown, the secondary side bar hidden, each at its share of
+    /// the space.
+    /// </summary>
     /// <param name="width">The width between the window's edges.</param>
     /// <param name="height">The height between the toolbar and the status bar.</param>
     /// <param name="activityBarWidth">The activity bar's width, which does not change with dragging.</param>
@@ -32,6 +36,10 @@ public sealed class WindowLayout
         Minimums = minimums ?? LayoutMinimums.Default;
         ArgumentOutOfRangeException.ThrowIfNegative(activityBarWidth);
         _activityBarWidth = activityBarWidth;
+        // Whole pixels, so the edges stay sharp.
+        _primary = new(Math.Round(width * DefaultSideBarShare), visible: true);
+        _secondary = new(Math.Round(width * DefaultSideBarShare), visible: false);
+        _panel = new(Math.Round(height * DefaultPanelShare), visible: true);
         Resize(width, height);
     }
 
@@ -291,7 +299,8 @@ public sealed class WindowLayout
 
     /// <summary>
     /// Takes <paramref name="deficit"/> from <paramref name="parts"/>, each in proportion to what it
-    /// has above <paramref name="minimum"/>, and none below it.
+    /// has above <paramref name="minimum"/>, and none below it. Every part but the last gives whole
+    /// pixels; the last gives the rest, so the parts stay whole when the space is.
     /// </summary>
     private static void Shrink(Part[] parts, double deficit, double minimum)
     {
@@ -301,10 +310,15 @@ public sealed class WindowLayout
             return;
         }
 
-        var share = Math.Min(1, deficit / spare);
-        foreach (var part in parts)
+        var toTake = Math.Min(deficit, spare);
+        var taken = 0.0;
+        for (var i = 0; i < parts.Length; i++)
         {
-            part.Size -= Math.Max(0, part.Size - minimum) * share;
+            var above = Math.Max(0, parts[i].Size - minimum);
+            var take = i == parts.Length - 1 ? toTake - taken : Math.Round(above * toTake / spare);
+            take = Math.Clamp(take, 0, above);
+            parts[i].Size -= take;
+            taken += take;
         }
     }
 

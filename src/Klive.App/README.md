@@ -13,8 +13,9 @@ the kits pack. Its tests are in `tests/Klive.App.Tests`.
   theme and accent of the user settings, and creates `MainWindow` once the framework is ready.
   Created without a store, as the tests do, it uses the default settings: dark, Sinclair Blue.
   It owns the command registry (`Commands`) and registers the commands that work so far: About,
-  Settings, Quit or Exit, Toggle Full Screen, Switch to Light/Dark Theme, View › Zoom and the
-  home page. `ChangeSettings` applies new settings (theme, accent, zoom) at once and saves them.
+  Settings, Quit or Exit, Toggle Full Screen, Switch to Light/Dark Theme, View › Zoom, View ›
+  Toolbar, Status Bar, Primary Side Bar, Secondary Side Bar and Panel (checked while shown), the
+  panel's Maximize and Move commands, and the home page. `ChangeSettings` applies new settings (theme, accent, zoom) at once and saves them.
   A style in `App.axaml` takes every window's and popup's font size from a token, so the zoom
   reaches Fluent's controls too. On macOS with native menus it
   fills the application menu while it initializes. Creating the main window gives it its menus,
@@ -24,8 +25,10 @@ the kits pack. Its tests are in `tests/Klive.App.Tests`.
 - `MainWindow`: the IDE's main window, 1280 × 800 at first, never smaller than 1024 × 768. A
   toolbar on top and a status bar at the bottom, both on the chrome surface at their token heights,
   frame the middle. The status bar has a left side (`StatusBarLeft`, the whole IDE) and a right
-  side (`StatusBarRight`, the active document). For now each part shows a line saying what it
-  will hold.
+  side (`StatusBarRight`, the active document). Between them, `Klive.Layout`'s `LayoutHost`
+  holds the activity bar, the side bars, the main content area and the panel. For now each part
+  shows a line saying what it will hold; the panel has buttons for its two commands until its
+  tab row arrives.
 - `SmokeTest`: the `--smoke-test` switch. The app exits with 0 once the main window has drawn a
   frame, or with 1 after a minute.
 

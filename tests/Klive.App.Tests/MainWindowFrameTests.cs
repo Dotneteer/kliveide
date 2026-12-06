@@ -35,8 +35,11 @@ public class MainWindowFrameTests
 
         Assert.Equal(tokens[TokenKeys.SurfaceChrome], Pixel(frame, 1270, toolbar / 2));
         Assert.Equal(tokens[TokenKeys.BorderSubtle], Pixel(frame, 1270, toolbar - 1));
-        Assert.Equal(tokens[TokenKeys.SurfaceCanvas], Pixel(frame, 10, toolbar));
-        Assert.Equal(tokens[TokenKeys.SurfaceCanvas], Pixel(frame, 10, statusTop - 1));
+        // The activity bar on the chrome surface, the main content area on the canvas, the panel
+        // on its own surface.
+        Assert.Equal(tokens[TokenKeys.SurfaceChrome], Pixel(frame, 10, toolbar));
+        Assert.Equal(tokens[TokenKeys.SurfaceCanvas], Pixel(frame, 1270, toolbar));
+        Assert.Equal(tokens[TokenKeys.SurfacePanel], Pixel(frame, 1270, statusTop - 1));
         Assert.Equal(tokens[TokenKeys.BorderSubtle], Pixel(frame, 640, statusTop));
         Assert.Equal(tokens[TokenKeys.SurfaceChrome], Pixel(frame, 640, statusTop + 13));
     }
