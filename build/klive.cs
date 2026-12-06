@@ -67,11 +67,24 @@ int Coverage()
         }
     }
 
+    // On GitHub Actions the same table goes to the job's summary page too.
+    var summaryFile = Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY");
+    var summary = new List<string>
+    {
+        "### Line coverage", "", "| Assembly | Lines | Covered |", "|---|---:|---:|",
+    };
     foreach (var (name, (covered, valid)) in byAssembly)
     {
         var percent = valid == 0 ? 100.0 : 100.0 * covered / valid;
         Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
             $"  {name,-30} {percent,6:F1}%  ({covered}/{valid} lines)"));
+        summary.Add(string.Create(CultureInfo.InvariantCulture,
+            $"| {name} | {covered}/{valid} | {percent:F1}% |"));
+    }
+
+    if (!string.IsNullOrEmpty(summaryFile))
+    {
+        File.AppendAllLines(summaryFile, summary);
     }
 
     Console.WriteLine($"Reports: {results}");
