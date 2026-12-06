@@ -4,12 +4,19 @@
     <AssemblyName>Klive</AssemblyName>
     <RootNamespace>Klive.App</RootNamespace>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- Kits are Native AOT (build plan, I3). Setting it here also turns on the trimming and AOT
+         analyzers in every build, so a change that breaks them fails at once (Q4). -->
+    <PublishAot>true</PublishAot>
+    <!-- Keep the debug symbols and the XML documentation out of the kits. -->
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    <PublishDocumentationFile>false</PublishDocumentationFile>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="Velopack" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Klive.App.Tests" />
