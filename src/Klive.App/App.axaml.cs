@@ -79,8 +79,16 @@ public partial class App : Application
         Settings = settings;
         RequestedThemeVariant = settings.Theme == Theme.Light ? ThemeVariant.Light : ThemeVariant.Dark;
         KliveTheme.SetAccent(Resources, settings.Accent);
+        KliveTheme.SetZoom(Resources, settings.ZoomPercent / 100.0);
         Commands.Find(CommandIds.ToggleTheme)?.Rename(ToggleThemeName(settings.Theme));
+        foreach (var id in new[] { CommandIds.ZoomReset, CommandIds.ZoomIn, CommandIds.ZoomOut })
+        {
+            Commands.Find(id)?.NotifyCanRunChanged();
+        }
     }
+
+    /// <summary>View › Zoom: applies and saves a new zoom.</summary>
+    internal void Zoom(int percent) => ChangeSettings(Settings with { ZoomPercent = percent });
 
     /// <summary>Applies <paramref name="settings"/> and saves them, when the app has a settings file.</summary>
     internal void ChangeSettings(UserSettings settings)
@@ -108,6 +116,15 @@ public partial class App : Application
         Commands.Register(new Command(
             CommandIds.ToggleFullScreen, "Toggle Full Screen", () => _mainWindow?.ToggleFullScreen(), HasWindow));
         Commands.Register(new Command(CommandIds.ToggleTheme, ToggleThemeName(Settings.Theme), ToggleTheme));
+        Commands.Register(new Command(
+            CommandIds.ZoomReset, "Actual Size", () => Zoom(UserSettings.ActualSizePercent),
+            () => Settings.ZoomPercent != UserSettings.ActualSizePercent));
+        Commands.Register(new Command(
+            CommandIds.ZoomIn, "Zoom In", () => Zoom(UserSettings.ZoomedIn(Settings.ZoomPercent)),
+            () => Settings.ZoomPercent < UserSettings.MaxZoomPercent));
+        Commands.Register(new Command(
+            CommandIds.ZoomOut, "Zoom Out", () => Zoom(UserSettings.ZoomedOut(Settings.ZoomPercent)),
+            () => Settings.ZoomPercent > UserSettings.MinZoomPercent));
         Commands.Register(new Command(
             CommandIds.HomePage, "Klive IDE Home Page", () => _ = _mainWindow?.Launcher.LaunchUriAsync(HomePage), HasWindow));
     }

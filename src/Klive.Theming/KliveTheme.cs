@@ -27,7 +27,7 @@ public static class KliveTheme
     public static void Install(IResourceDictionary resources, AccentId accent)
     {
         ArgumentNullException.ThrowIfNull(resources);
-        var tokens = new ResourceDictionary();
+        var tokens = new TokenResources();
         foreach (var (key, value) in Dimensions.All)
         {
             tokens[key] = value;
@@ -52,6 +52,29 @@ public static class KliveTheme
             ?? throw new InvalidOperationException("The tokens are not installed in these resources.");
         resources.MergedDictionaries[index] = AccentDictionary(accent);
     }
+
+    /// <summary>
+    /// Zooms the whole UI (rule V13): every dimension token becomes its base value times
+    /// <paramref name="factor"/>, and whatever refers to the tokens grows or shrinks at once.
+    /// </summary>
+    public static void SetZoom(IResourceDictionary resources, double factor)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(factor);
+        var tokens = Tokens(resources);
+        foreach (var (key, value) in Dimensions.Scaled(factor))
+        {
+            tokens[key] = value;
+        }
+
+        tokens.Zoom = factor;
+    }
+
+    /// <summary>The zoom factor <see cref="SetZoom"/> set last, 1 at first.</summary>
+    public static double CurrentZoom(IResourceDictionary resources) => Tokens(resources).Zoom;
+
+    private static TokenResources Tokens(IResourceDictionary resources) =>
+        resources.MergedDictionaries.OfType<TokenResources>().SingleOrDefault()
+        ?? throw new InvalidOperationException("The tokens are not installed in these resources.");
 
     /// <summary>The accent that <see cref="Install"/> or <see cref="SetAccent"/> put in last.</summary>
     public static AccentId? CurrentAccent(IResourceDictionary resources) =>
@@ -112,6 +135,12 @@ public static class KliveTheme
         }
 
         return dictionary;
+    }
+
+    /// <summary>The dictionary of the theme tokens and dimensions, marked so the zoom can find it.</summary>
+    private sealed class TokenResources : ResourceDictionary
+    {
+        public double Zoom { get; set; } = 1;
     }
 
     /// <summary>The accent's dictionary, marked so it can be found and swapped.</summary>

@@ -38,7 +38,9 @@ The app has a dark and a light theme, and six accents, chosen apart from each ot
 dark or light values, and the accent sits in a dictionary of its own that can be swapped. Views
 refer to the tokens by name, such as `Klive.Surface.Canvas`, so they follow both choices without
 knowing about them, and both switch while the app runs. The accent dictionary also feeds Fluent's
-accent colors, so Avalonia's own controls follow it too. Tests guard the tokens: both themes
+accent colors, so Avalonia's own controls follow it too. The zoom works the same way: it
+multiplies every dimension token, and a style takes each window's and popup's font size from a
+token, so everything grows or shrinks at once. Tests guard the tokens: both themes
 define the same ones, and every accent stays readable and apart from the status colors in both
 themes.
 

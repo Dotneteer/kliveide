@@ -57,4 +57,19 @@ public static class Dimensions
         [TokenKeys.DurationFast] = TimeSpan.FromMilliseconds(80),
         [TokenKeys.DurationBase] = TimeSpan.FromMilliseconds(140),
     };
+
+    /// <summary>
+    /// Every dimension token multiplied by <paramref name="factor"/>, the zoom (rule V13): sizes,
+    /// spacing, insets, radii and font sizes. Durations do not change.
+    /// </summary>
+    public static IReadOnlyDictionary<string, object> Scaled(double factor) =>
+        All.ToDictionary(entry => entry.Key, entry => entry.Value switch
+        {
+            double size => size * factor,
+            Thickness inset => new Thickness(
+                inset.Left * factor, inset.Top * factor, inset.Right * factor, inset.Bottom * factor),
+            CornerRadius radius => new CornerRadius(
+                radius.TopLeft * factor, radius.TopRight * factor, radius.BottomRight * factor, radius.BottomLeft * factor),
+            var other => other,
+        });
 }

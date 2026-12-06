@@ -1,7 +1,7 @@
 # Klive.Theming
 
 The look of the new Klive IDE as data: the design tokens for colors and dimensions, the fonts,
-and later the zoom. Views never write a color or a size; they ask for a token. Its tests are in
+and the zoom. Views never write a color or a size; they ask for a token. Its tests are in
 `tests/Klive.Theming.Tests`.
 
 ## The token layers
@@ -21,6 +21,12 @@ accent in a dictionary of its own that `KliveTheme.SetAccent` swaps. The accent 
 sets Fluent's accent colors (`KliveTheme.FluentAccentKeys`), so Avalonia's Fluent controls follow
 the Klive accent. In AXAML a view writes
 `{DynamicResource Klive.Surface.Canvas}`; color tokens are brushes.
+
+## The zoom
+
+`KliveTheme.SetZoom` zooms the whole UI: every dimension token becomes its base value times the
+factor (`Dimensions.Scaled`): sizes, spacing, insets, radii and font sizes; durations stay. Views
+that refer to the tokens follow at once. `KliveTheme.CurrentZoom` reads the factor back.
 
 ## The fonts
 

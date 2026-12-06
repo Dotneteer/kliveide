@@ -13,8 +13,10 @@ the kits pack. Its tests are in `tests/Klive.App.Tests`.
   theme and accent of the user settings, and creates `MainWindow` once the framework is ready.
   Created without a store, as the tests do, it uses the default settings: dark, Sinclair Blue.
   It owns the command registry (`Commands`) and registers the commands that work so far: About,
-  Settings, Quit or Exit, Toggle Full Screen, Switch to Light/Dark Theme and the home page.
-  `ChangeSettings` applies new settings at once and saves them. On macOS with native menus it
+  Settings, Quit or Exit, Toggle Full Screen, Switch to Light/Dark Theme, View › Zoom and the
+  home page. `ChangeSettings` applies new settings (theme, accent, zoom) at once and saves them.
+  A style in `App.axaml` takes every window's and popup's font size from a token, so the zoom
+  reaches Fluent's controls too. On macOS with native menus it
   fills the application menu while it initializes. Creating the main window gives it its menus,
   native or in-window, and binds the commands' shortcuts to it.
 - `AboutWindow`, `SettingsWindow`: the About dialog (a fake: the version and the platform) and a

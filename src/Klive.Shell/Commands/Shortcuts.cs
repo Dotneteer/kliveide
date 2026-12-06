@@ -25,6 +25,9 @@ public static class Shortcuts
     {
         [CommandIds.Settings] = new("Cmd+OemComma", null),
         [CommandIds.Quit] = new("Cmd+Q", null),
+        [CommandIds.ZoomReset] = Shortcut.Everywhere("Cmd+D0"),
+        [CommandIds.ZoomIn] = Shortcut.Everywhere("Cmd+OemPlus"),
+        [CommandIds.ZoomOut] = Shortcut.Everywhere("Cmd+OemMinus"),
         [CommandIds.ToggleFullScreen] = Shortcut.Everywhere("Ctrl+Shift+F9"),
     };
 

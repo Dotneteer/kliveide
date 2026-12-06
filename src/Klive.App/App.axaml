@@ -4,5 +4,15 @@
              Name="Klive IDE">
   <Application.Styles>
     <FluentTheme />
+    <!-- The text of every window and popup, Fluent's controls included, starts from a font size
+         token, so the zoom (UI shell plan, V13) reaches them too. A popup is a top level of its
+         own, or an overlay host that sets its own size: it does not inherit the window's. Fluent
+         fixes the tooltip's size. -->
+    <Style Selector=":is(TopLevel), OverlayPopupHost">
+      <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.300}" />
+    </Style>
+    <Style Selector="ToolTip">
+      <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.100}" />
+    </Style>
   </Application.Styles>
 </Application>

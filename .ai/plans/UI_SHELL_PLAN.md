@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-7 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-8 are built.
 
 ## Goal
 
@@ -492,6 +492,19 @@ WebViews are not scaled by either; each needs the factor sent to its page.
   - The zoom is saved in the user's settings (S2).
   - It is separate from the editor and panel font sizes (V9): those change the text in their own
     area, while the zoom changes everything.
+  - **How it works** (step 6's prototype, step 8): the zoom rewrites every dimension token
+    (sizes, spacing, insets, radii, font sizes) to its base value times the factor; durations
+    stay. Fluent's controls have no size tokens of their own: they inherit the font size of their
+    window, which a style takes from a token. A popup does not inherit the window's font size, so
+    the same style sets it on every top level and overlay popup host. Fluent fixes the tooltip's
+    size, so a style gives it a token too. Fluent's paddings and minimum heights do not zoom; its
+    controls grow with their text. The layout transform was not needed.
+  - **The minimum window at 300%** (checked by hand): the toolbar and status bar take 186 of the
+    768 pixels, so the frame fits. The status bar's two sides meet at 1280 pixels wide and
+    overlap at 1024: status bar items need to trim or drop out when space runs short (B2).
+  - *Proposed:* the minimum window stays 1024 × 768 at every zoom, and the layout minimums of L5
+    (128 pixels for side bars, the panel and regions) are not zoomed. At 300% a zoomed side bar
+    minimum alone would be 384 pixels, and L5's sum would not fit the window.
 
 ## 11. Code editor
 
@@ -784,12 +797,27 @@ replaces them.
       (switching changes a brush and renames the in-window item; an accent switch swaps the
       dictionary and Fluent's accent; both are saved), and six rendered frames, one per accent in
       dark, switched while the window is open.
-- [ ] **8. Zoom** (V13).
+- [x] **8. Zoom** (V13).
   - View > Zoom > Actual Size, Zoom In, Zoom Out: 10% steps from 50% to 300%, by scaling the
     tokens; popups and dialogs follow; saved in the settings.
   - Check that the minimum window sizes still make sense at 300%; record the answer in V13.
   - **Tests:** the factor stays within its range; at 150% every size and font token is 1.5 times
     its base; a popup's text grows with the window's.
+  - As built:
+    - `KliveTheme.SetZoom` rewrites the dimension tokens from `Dimensions.Scaled`; the app sets
+      it from the zoom setting in `App.Apply`. A style in `src/Klive.App/App.axaml` gives every
+      top level, overlay popup host and tooltip a font size token, so Fluent's controls zoom too.
+    - View › Zoom › Actual Size, Zoom In, Zoom Out with Cmd+0, Cmd+= and Cmd+- (Ctrl on Windows
+      and Linux), as in the current Klive IDE. Each command can run only when it would change
+      something. The Settings dialog's zoom applies at once too. All are saved.
+    - V13 records how the zoom works and the 300% check; one *Proposed* item there waits for the
+      project author.
+    - Checked by hand on macOS: five Zoom In steps reach 150% at once; the Settings dialog opens
+      at 150%, Fluent's controls included; the setting is saved; 300% from the settings file.
+    - Tests: three in `tests/Klive.Theming.Tests` (every token at 150%, base values untouched, a
+      bound size follows), one in `tests/Klive.Shell.Tests` (the steps and the range), four in
+      `tests/Klive.App.Tests` (the commands and their limits, can-run changes, saving, and the
+      window's, a menu item's, a popup's and a tooltip's text growing).
 
 ### Phase 3: the layout
 

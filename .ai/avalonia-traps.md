@@ -26,6 +26,12 @@ before writing tests that touch Avalonia objects, or before changing the menus o
 - `MacOSPlatformOptions.DisableNativeMenus` is read once, when the platform starts; it leaves an
   empty application menu.
 
+- A popup's content does not inherit the window's `FontSize`: on the desktop it is a top level
+  of its own, and the headless platform's `OverlayPopupHost` sets 14. Fluent's `ToolTip` fixes
+  12, its `TabItem` 24. Style them explicitly.
+- Read `Bounds` only after a layout pass (`UpdateLayout`); a resource change alone does not
+  update them.
+
 ## Fonts
 
 - A variable font draws only at its default instance: `FontWeight.Bold` gives a simulated bold,
