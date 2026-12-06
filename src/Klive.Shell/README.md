@@ -1,7 +1,7 @@
 # Klive.Shell
 
-The IDE's shell: what the user works with around the documents. Today that is the user settings;
-the UI shell plan adds commands, menus, documents, panes and their fakes here. Its tests are in
+The IDE's shell: what the user works with around the documents. Today that is the user settings,
+the commands and the menus; the UI shell plan adds documents, panes and their fakes here. Its tests are in
 `tests/Klive.Shell.Tests`.
 
 ## The settings
@@ -32,10 +32,42 @@ dialog is a plan of its own; the layout joins the settings in a later step.
   never costs the user their settings.
 - Values this version does not know, written by a newer one, are kept when it saves.
 
+## The commands
+
+A `Command` is something the user can do: an id (`view.toggleFullScreen`), a name for menus and
+tooltips, an optional icon, a shortcut, and whether it can run now. It is an `ICommand`, so menu
+items, buttons and key bindings run it directly. When the answer of its can-run check may have
+changed, its owner calls `NotifyCanRunChanged`, and whatever shows the command asks again. A
+command whose name says what it will do next, such as Switch to Light Theme, changes it with
+`Rename`; the menus show the new name.
+
+`CommandRegistry` holds every command by id, in the order they were registered, and rejects a
+second command with the same id. `BindShortcuts` binds the shortcuts on a window, so they work
+whether or not a menu shows the command.
+
+The shortcuts come from one table, `Shortcuts.Table`, by command id. They are placeholders until
+the keyboard shortcuts plan. `Cmd` in the table is the Command key on macOS and Ctrl elsewhere.
+`CommandIds` names the IDE's command ids.
+
+## The menus
+
+`MenuStructure` holds the IDE's one menu structure (UI shell plan, B6), written once with every
+item, for two menu bars (`MenuBarKind`): macOS's own bar, with the application menu first and an
+Edit menu, and the in-window bar of Windows and Linux. `Build` turns it into `TopMenu` records
+with only the commands registered so far, so an item joins the menus when its feature registers
+its command. Separators never start, end or repeat, and an empty menu or submenu is left out.
+
+`MenuBars` makes Avalonia's menus from the model: a `Menu` control for the in-window bar, or
+`NativeMenu` objects for macOS. The application menu must be set while the application
+initializes (`SetNativeApplicationMenu`); the window menus come with the window.
+
 ## Rules
 
 - The JSON is source-generated (`SettingsJsonContext`): the app publishes with Native AOT, and
   `IsAotCompatible` makes the analyzers report code that needs reflection.
+- A menu item is a command id in `MenuStructure`, never a separate click handler.
+- A command's shortcut goes into `Shortcuts.Table`, not into the command; no two shortcuts of the
+  table may share a gesture.
 - A new setting gets a default in `UserSettings`, a name in `SettingsStore`, a check of its values,
   and a round-trip test.
 - Loading never throws for the file's content. Saving writes a new file and then swaps it in, so a

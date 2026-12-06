@@ -108,6 +108,26 @@ public sealed class SettingsStoreTests : IDisposable
     public void Zoom_is_a_10_percent_step_from_50_to_300(int percent, bool valid) =>
         Assert.Equal(valid, UserSettings.IsValidZoom(percent));
 
+    [Fact]
+    public void Zooming_steps_10_percent_and_stays_within_50_to_300()
+    {
+        Assert.Equal(110, UserSettings.ZoomedIn(100));
+        Assert.Equal(90, UserSettings.ZoomedOut(100));
+        Assert.Equal(300, UserSettings.ZoomedIn(300));
+        Assert.Equal(50, UserSettings.ZoomedOut(50));
+
+        var percent = UserSettings.MinZoomPercent;
+        var steps = 0;
+        while (percent < UserSettings.MaxZoomPercent)
+        {
+            percent = UserSettings.ZoomedIn(percent);
+            Assert.True(UserSettings.IsValidZoom(percent));
+            steps++;
+        }
+
+        Assert.Equal(25, steps);
+    }
+
     [Theory]
     [InlineData("{ \"theme\": ")]
     [InlineData("[1, 2, 3]")]

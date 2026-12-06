@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-4 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-8 are built.
 
 ## Goal
 
@@ -262,9 +262,9 @@ the conventions of today's widely used code editors, so that it feels familiar.
     Linux. The project author works on a Mac.
     - The setting is available in every build, not only in development builds; it is
       harmless and lets anyone compare.
-    - It may need a restart to take effect: Avalonia turns native menus off with
-      `MacOSPlatformOptions.DisableNativeMenus`, which is set when the app starts. The shell
-      prototype should check whether switching while running is possible.
+    - It takes effect when the app starts again: Avalonia turns native menus off with
+      `MacOSPlatformOptions.DisableNativeMenus`, which it reads only when the platform starts.
+      The Settings dialog says so.
   - On Windows and Linux the menus are in a menu bar inside the main window, below the title bar,
     as in the current Klive IDE.
   - **What Avalonia offers on macOS** (from the docs, 2026-12-06):
@@ -277,14 +277,23 @@ the conventions of today's widely used code editors, so that it feels familiar.
       (e.g. `Meta+O`, where Meta is Cmd), `ToggleType` and `IsChecked`.
     - Sources: https://docs.avaloniaui.net/docs/reference/controls/nativemenu and
       https://docs.avaloniaui.net/docs/platform-specific-guides/macos
-  - **Not stated in the docs, so the prototype must check:**
-    - How the same menu shows on Windows and Linux. The docs name only macOS and "some Linux
-      distributions" for `NativeMenu`. `NativeMenuBar` is likely the in-window bar on Windows, but
-      its documentation page says nothing about platforms.
-    - What macOS shows when a pop-out window is in front (B4).
-    - Whether `Gesture` shortcuts work while the menu is closed.
-    - Whether items can be added, removed, enabled or checked after startup. The current Klive IDE
-      changes its menus with the machine type.
+  - **What step 6 found** (Avalonia 12.2.1, macOS 26, checked by hand):
+    - `NativeMenu` is used on macOS only. The in-window bar, on every platform, is an Avalonia
+      `Menu` built from the same menu model, so Windows and Linux do not depend on `NativeMenu`'s
+      platform support.
+    - The application menu must be set while the application initializes; set later, Avalonia
+      keeps its default one ("About Avalonia"). The app's `Name` titles it and its Hide item.
+    - A window's menus show only while its app is the active one.
+    - macOS adds its own "Enter Full Screen" to a menu titled View, so the native View menu
+      leaves out Toggle Full Screen; its shortcut still works.
+    - `Gesture` shortcuts work while the menu is closed. A shortcut that is both a native menu
+      key equivalent and a window key binding (Cmd+, for Settings) runs once.
+    - Items enable and disable after startup: About and Settings start disabled (no window yet)
+      and enable when the main window opens. Adding and removing items after startup is still
+      to check, when the machine menus arrive.
+    - With native menus off, macOS's application menu is empty, so the in-window File menu holds
+      Settings and Quit, and Cmd+Q is the app's own key binding.
+    - What macOS shows when a pop-out window is in front (B4) waits for pop-out windows.
 - **B4. One menu for the whole IDE.** There are no separate menus for the emulator and the IDE.
   - Pop-out windows have no menu of their own. They have a toolbar or commands instead, depending
     on what kind of document they hold: the emulator window has its toolbar (EM5), other documents
@@ -483,6 +492,19 @@ WebViews are not scaled by either; each needs the factor sent to its page.
   - The zoom is saved in the user's settings (S2).
   - It is separate from the editor and panel font sizes (V9): those change the text in their own
     area, while the zoom changes everything.
+  - **How it works** (step 6's prototype, step 8): the zoom rewrites every dimension token
+    (sizes, spacing, insets, radii, font sizes) to its base value times the factor; durations
+    stay. Fluent's controls have no size tokens of their own: they inherit the font size of their
+    window, which a style takes from a token. A popup does not inherit the window's font size, so
+    the same style sets it on every top level and overlay popup host. Fluent fixes the tooltip's
+    size, so a style gives it a token too. Fluent's paddings and minimum heights do not zoom; its
+    controls grow with their text. The layout transform was not needed.
+  - **The minimum window at 300%** (checked by hand): the toolbar and status bar take 186 of the
+    768 pixels, so the frame fits. The status bar's two sides meet at 1280 pixels wide and
+    overlap at 1024: status bar items need to trim or drop out when space runs short (B2).
+  - *Proposed:* the minimum window stays 1024 × 768 at every zoom, and the layout minimums of L5
+    (128 pixels for side bars, the panel and regions) are not zoomed. At 300% a zoomed side bar
+    minimum alone would be 384 pixels, and L5's sum would not fit the window.
 
 ## 11. Code editor
 
@@ -707,11 +729,23 @@ replaces them.
 
 ### Phase 2: commands, menus, themes and zoom
 
-- [ ] **5. Commands.**
+- [x] **5. Commands.**
   - A command registry: id, name, icon, shortcut, whether it can run now. Menus, toolbars and tab
     rows show commands from it (K1).
   - **Tests:** registering, running, can-run changes, duplicate ids rejected.
-- [ ] **6. Menus** (B3-B6).
+  - As built:
+    - In `src/Klive.Shell/Commands`: `Command` (an `ICommand`; `NotifyCanRunChanged` when its
+      can-run check may answer differently), `CommandRegistry` (by id, in registration order,
+      duplicates rejected, `BindShortcuts`), `Shortcuts` (the one table) and `CommandIds`.
+    - The command gets its shortcut from the table when it is registered; it does not name one
+      itself. `Cmd` in the table means the platform's command key.
+    - **To try it:** the first real command, View › Toggle Full Screen, with the current Klive
+      IDE's Ctrl+Shift+F9. `App` registers it; creating the main window binds the shortcuts, so
+      it works with no menu yet. Full screen goes back to the state the window had before.
+    - Icons are names for now; the icon set comes with the toolbar.
+    - Tests: 12 in `tests/Klive.Shell.Tests`, two in `tests/Klive.App.Tests` (the command is
+      registered with its shortcut; pressing it toggles full screen and back).
+- [x] **6. Menus** (B3-B6).
   - The first menu structure of B6, built from the command registry, holding only the items that
     work by now: About (a fake About dialog), Quit or Exit, Settings (opens a small dialog with
     theme, accent, zoom and the menu bar mode), Klive IDE Home Page, Welcome Screen (opens a fake
@@ -723,17 +757,67 @@ replaces them.
   - **Tests:** the menu model holds the B6 items in order, per platform; headless: with native
     menus off, the in-window bar shows and its items run their commands. The native macOS menu is
     checked by hand, with the list of checks in the step's pull request.
-- [ ] **7. Theme and accent switching** (V2).
+  - As built:
+    - `src/Klive.Shell/Menus`: `MenuStructure` writes B6 once, for the native macOS bar and for
+      the in-window bar, with every item's command id (`CommandIds` names them all). A menu
+      shows only the commands registered so far; separators and menus left empty disappear.
+      `MenuBars` makes Avalonia's in-window `Menu` or macOS's `NativeMenu` from it.
+    - Working items: About Klive IDE (a fake dialog with the version and platform), Settings...
+      (a small dialog: theme, accent, zoom, and on macOS the menu bar; theme and accent apply at
+      once and everything is saved), Quit or Exit, Toggle Full Screen, Klive IDE Home Page.
+      Welcome Screen waits for documents.
+    - The menu bar is fixed at startup: `Program` reads the settings before the platform starts.
+    - Shortcuts: Cmd+, for Settings and Cmd+Q for Quit, on macOS only. The table now gives each
+      shortcut per platform.
+    - A new token, `Klive.Inset.Dialog` (24 pixels), pads the dialogs. The dialogs use Fluent's
+      controls as they are; restyling them waits for the Settings dialog's plan.
+    - B3's checks are answered in B3 above.
+    - Tests: 6 more in `tests/Klive.Shell.Tests` (the B6 order per bar, registered commands only,
+      separators, shortcuts), 6 more in `tests/Klive.App.Tests` (the in-window bar and an item
+      running its command, the native menus, the dialogs).
+- [x] **7. Theme and accent switching** (V2).
   - View > Switch to Light/Dark Theme; the accent from the Settings dialog; both apply at once,
     with no restart, and are saved.
   - **Tests:** switching swaps the resource dictionaries and a control's brush changes; the
     setting is saved. Rendered frames: one per accent in dark.
-- [ ] **8. Zoom** (V13).
+  - As built:
+    - View › Switch to Light Theme / Switch to Dark Theme (`view.toggleTheme`, no shortcut, as in
+      the current Klive IDE). Its name says what it will do; `Command.Rename` changes it, and
+      both menu bars follow.
+    - `App.ChangeSettings` applies and saves; the theme command and the Settings dialog both use
+      it. Nothing needs a restart but the menu bar.
+    - **Fluent's accent follows ours:** the accent dictionary also sets Fluent's
+      `SystemAccentColor` and its three lighter and three darker steps, so Fluent's controls
+      (selections, focus borders) use the Klive accent instead of the system's.
+    - Nothing in the shell shows the accent yet; it appears in Fluent's controls and, later, in
+      the tabs and the activity bar.
+    - Checked by hand on macOS: the native item switches the theme at once, renames itself, and
+      the setting is saved.
+    - Tests: one in `tests/Klive.Shell.Tests` (renaming), three in `tests/Klive.App.Tests`
+      (switching changes a brush and renames the in-window item; an accent switch swaps the
+      dictionary and Fluent's accent; both are saved), and six rendered frames, one per accent in
+      dark, switched while the window is open.
+- [x] **8. Zoom** (V13).
   - View > Zoom > Actual Size, Zoom In, Zoom Out: 10% steps from 50% to 300%, by scaling the
     tokens; popups and dialogs follow; saved in the settings.
   - Check that the minimum window sizes still make sense at 300%; record the answer in V13.
   - **Tests:** the factor stays within its range; at 150% every size and font token is 1.5 times
     its base; a popup's text grows with the window's.
+  - As built:
+    - `KliveTheme.SetZoom` rewrites the dimension tokens from `Dimensions.Scaled`; the app sets
+      it from the zoom setting in `App.Apply`. A style in `src/Klive.App/App.axaml` gives every
+      top level, overlay popup host and tooltip a font size token, so Fluent's controls zoom too.
+    - View › Zoom › Actual Size, Zoom In, Zoom Out with Cmd+0, Cmd+= and Cmd+- (Ctrl on Windows
+      and Linux), as in the current Klive IDE. Each command can run only when it would change
+      something. The Settings dialog's zoom applies at once too. All are saved.
+    - V13 records how the zoom works and the 300% check; one *Proposed* item there waits for the
+      project author.
+    - Checked by hand on macOS: five Zoom In steps reach 150% at once; the Settings dialog opens
+      at 150%, Fluent's controls included; the setting is saved; 300% from the settings file.
+    - Tests: three in `tests/Klive.Theming.Tests` (every token at 150%, base values untouched, a
+      bound size follows), one in `tests/Klive.Shell.Tests` (the steps and the range), four in
+      `tests/Klive.App.Tests` (the commands and their limits, can-run changes, saving, and the
+      window's, a menu item's, a popup's and a tooltip's text growing).
 
 ### Phase 3: the layout
 

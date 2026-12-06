@@ -39,6 +39,15 @@ public sealed record UserSettings
     /// <summary>Where the menus are on macOS (B3).</summary>
     public MacMenuBar MacMenuBar { get; init; } = MacMenuBar.Native;
 
+    /// <summary>The zoom of View › Zoom › Actual Size.</summary>
+    public const int ActualSizePercent = 100;
+
+    /// <summary>The zoom one step in from <paramref name="percent"/>, never past the maximum.</summary>
+    public static int ZoomedIn(int percent) => Math.Min(MaxZoomPercent, percent + ZoomStepPercent);
+
+    /// <summary>The zoom one step out from <paramref name="percent"/>, never past the minimum.</summary>
+    public static int ZoomedOut(int percent) => Math.Max(MinZoomPercent, percent - ZoomStepPercent);
+
     /// <summary>Whether a zoom value is one the IDE offers.</summary>
     public static bool IsValidZoom(int percent) =>
         percent is >= MinZoomPercent and <= MaxZoomPercent && percent % ZoomStepPercent == 0;

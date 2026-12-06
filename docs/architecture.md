@@ -15,7 +15,7 @@ The code is three projects so far:
 | Project | What it does |
 |---|---|
 | `src/Klive.App` | Starts the app and opens the main window |
-| `src/Klive.Shell` | The shell around the documents: the user settings so far |
+| `src/Klive.Shell` | The shell around the documents: settings, commands and menus so far |
 | `src/Klive.Theming` | The design tokens and the fonts, for both themes and every accent |
 
 The UI shell plan adds one more library, Klive.Layout: the layout of side bars, regions and
@@ -37,8 +37,12 @@ The app has a dark and a light theme, and six accents, chosen apart from each ot
 `App` installs the tokens into its resources with `KliveTheme`: Avalonia's theme variant picks the
 dark or light values, and the accent sits in a dictionary of its own that can be swapped. Views
 refer to the tokens by name, such as `Klive.Surface.Canvas`, so they follow both choices without
-knowing about them. Tests guard the tokens: both themes define the same ones, and every accent
-stays readable and apart from the status colors in both themes.
+knowing about them, and both switch while the app runs. The accent dictionary also feeds Fluent's
+accent colors, so Avalonia's own controls follow it too. The zoom works the same way: it
+multiplies every dimension token, and a style takes each window's and popup's font size from a
+token, so everything grows or shrinks at once. Tests guard the tokens: both themes
+define the same ones, and every accent stays readable and apart from the status colors in both
+themes.
 
 ## How the app starts
 
@@ -63,6 +67,12 @@ Avalonia's UI thread.
 When the app is started with `--smoke-test`, `SmokeTest` watches the main window: once it has
 drawn a frame, the app exits with code 0, and if that takes more than a minute, with code 1. The
 kit workflow uses this to check that each packed app starts on its own platform.
+
+Everything the user can do is a command, kept in one registry (`CommandRegistry`) by id. Menus,
+toolbars and tab rows show commands from it; the main window binds their shortcuts, which come
+from one table, so they work whether or not a menu is open. The menus are one structure
+(`MenuStructure`) that lists command ids and shows only the commands registered so far. On macOS
+they go to the system's menu bar, elsewhere (or when the user asks) to a menu bar in the window.
 
 The user settings live in a JSON file in the user's `Klive` folder. Reading it never fails the
 start: a broken value falls back to its default, and a damaged file loads the defaults and is kept

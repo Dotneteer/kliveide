@@ -63,6 +63,7 @@ public static class TokenKeys
     public const string Space6 = "Klive.Space.6";
     public const string Space8 = "Klive.Space.8";
     public const string InsetStrip = "Klive.Inset.Strip";
+    public const string InsetDialog = "Klive.Inset.Dialog";
     public const string RadiusXs = "Klive.Radius.Xs";
     public const string RadiusSm = "Klive.Radius.Sm";
     public const string RadiusMd = "Klive.Radius.Md";

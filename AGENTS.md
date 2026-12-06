@@ -51,3 +51,5 @@ the rest only when the task needs it.
 - When the author says to go on, first commit the previous step's changes, then start the next
   step.
 - Do not merge branches or pull requests: the author decides the merging strategy.
+- When the author has merged the work branch's pull request, start the next step on a new branch
+  from `dotneteer/aui` (`docs/contributing.md`, Branches); do not merge `dotneteer/aui` back.

@@ -1,0 +1,106 @@
+using Klive.Shell.Commands;
+
+namespace Klive.Shell.Menus;
+
+/// <summary>
+/// The IDE's one menu structure (UI shell plan, B4-B6), written once with every item of B6. A
+/// menu shows only the commands registered so far: items join the menus with their features, and
+/// separators and menus left empty disappear.
+/// </summary>
+public static class MenuStructure
+{
+    private const string Separator = "-";
+
+    /// <summary>The menus for a menu bar, with the commands of <paramref name="commands"/>.</summary>
+    public static IReadOnlyList<TopMenu> Build(CommandRegistry commands, MenuBarKind kind)
+    {
+        var mac = kind == MenuBarKind.MacOSNative;
+        var menus = new List<TopMenu>();
+        if (mac)
+        {
+            // The system adds Hide, Hide Others, Show All and Quit after these.
+            Add("Klive IDE", [CommandIds.About, Separator, CommandIds.Settings], isApplicationMenu: true);
+        }
+
+        Add("File", [
+            CommandIds.NewProject, CommandIds.OpenFolder, CommandIds.MakeProject, Separator,
+            CommandIds.OpenFile, Separator,
+            CommandIds.CloseFolder,
+            .. mac ? Array.Empty<object>() : [Separator, CommandIds.Settings, Separator, CommandIds.Quit],
+        ]);
+        if (mac)
+        {
+            Add("Edit", [
+                CommandIds.Undo, CommandIds.Redo, Separator,
+                CommandIds.Cut, CommandIds.Copy, CommandIds.Paste, CommandIds.PasteAndMatchStyle,
+                CommandIds.Delete, Separator,
+                CommandIds.SelectAll,
+            ]);
+        }
+
+        Add("View", [
+            CommandIds.ToggleToolbar, CommandIds.ToggleStatusBar, CommandIds.TogglePrimarySideBar,
+            CommandIds.ToggleSecondarySideBar, CommandIds.TogglePanel, Separator,
+            CommandIds.GoBack, CommandIds.GoForward, Separator,
+            new Submenu("Zoom", [CommandIds.ZoomReset, CommandIds.ZoomIn, CommandIds.ZoomOut]),
+            // macOS adds its own Enter Full Screen to a menu titled View; ours would repeat it.
+            .. mac ? Array.Empty<object>() : [CommandIds.ToggleFullScreen],
+            Separator,
+            CommandIds.ToggleTheme, Separator,
+            CommandIds.ResetLayout,
+        ]);
+        Add("Help", [
+            .. mac ? Array.Empty<object>() : [CommandIds.About],
+            CommandIds.HomePage, CommandIds.Welcome,
+        ]);
+        return menus;
+
+        void Add(string label, object[] items, bool isApplicationMenu = false)
+        {
+            var entries = Resolve(items, commands);
+            if (entries.Count > 0)
+            {
+                menus.Add(new TopMenu(label, entries, isApplicationMenu));
+            }
+        }
+    }
+
+    /// <summary>Turns the written structure into entries: registered commands only, separators tidied.</summary>
+    private static List<MenuEntry> Resolve(IEnumerable<object> items, CommandRegistry commands)
+    {
+        var entries = new List<MenuEntry>();
+        foreach (var item in items)
+        {
+            MenuEntry? entry = item switch
+            {
+                Separator => new SeparatorEntry(),
+                string id => commands.Find(id) is { } command ? new CommandEntry(command) : null,
+                Submenu submenu => Resolve(submenu.Items, commands) is { Count: > 0 } inner
+                    ? new SubmenuEntry(submenu.Label, inner)
+                    : null,
+                _ => throw new InvalidOperationException($"Unknown menu item {item}."),
+            };
+
+            // No separator first, and none right after another.
+            if (entry is SeparatorEntry && (entries.Count == 0 || entries[^1] is SeparatorEntry))
+            {
+                continue;
+            }
+
+            if (entry is not null)
+            {
+                entries.Add(entry);
+            }
+        }
+
+        // No separator last.
+        if (entries.Count > 0 && entries[^1] is SeparatorEntry)
+        {
+            entries.RemoveAt(entries.Count - 1);
+        }
+
+        return entries;
+    }
+
+    private sealed record Submenu(string Label, string[] Items);
+}

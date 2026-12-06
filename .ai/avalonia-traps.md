@@ -1,7 +1,7 @@
 # Avalonia traps
 
 What Avalonia 12.2 does that is easy to get wrong, found while building the new Klive IDE. Read it
-before writing tests that touch Avalonia objects or before changing the fonts.
+before writing tests that touch Avalonia objects, or before changing the menus or the fonts.
 
 ## Tests
 
@@ -10,6 +10,27 @@ before writing tests that touch Avalonia objects or before changing the fonts.
   A plain `[Fact]` runs on another thread, in parallel, and can break the headless session's
   cleanup with "The calling thread cannot access this object". The failure moves between tests
   from run to run.
+
+## Windows and menus
+
+- A control added in code after the window loaded cannot join its name scope ("NameScope is
+  completed"): keep a reference to it instead of finding it by name.
+- macOS's application menu (`NativeMenu.SetMenu` on the `Application`) must be set during
+  `Initialize`; set later, Avalonia's default menu with "About Avalonia" stays. `Name` in
+  `src/Klive.App/App.axaml` titles it.
+- A window's `NativeMenu` shows only while the app is active: a test tool that leaves the app in
+  the background sees only the application menu.
+- macOS adds "Enter Full Screen" to any menu titled View.
+- Quitting the app with AppleScript (`quit app id ...`) reports "User cancelled" (-128), yet the
+  app quits. Check the process, not the error.
+- `MacOSPlatformOptions.DisableNativeMenus` is read once, when the platform starts; it leaves an
+  empty application menu.
+
+- A popup's content does not inherit the window's `FontSize`: on the desktop it is a top level
+  of its own, and the headless platform's `OverlayPopupHost` sets 14. Fluent's `ToolTip` fixes
+  12, its `TabItem` 24. Style them explicitly.
+- Read `Bounds` only after a layout pass (`UpdateLayout`); a resource change alone does not
+  update them.
 
 ## Fonts
 

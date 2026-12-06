@@ -1,10 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The IDE's shell: settings now; commands, menus, documents and panes in later steps (UI shell
+  <!-- The IDE's shell: settings and commands now; menus, documents and panes in later steps (UI shell
        plan, Steps). -->
   <PropertyGroup>
     <!-- The app publishes with Native AOT: the analyzers report code that would break it. -->
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Klive.Theming\Klive.Theming.csproj" />
   </ItemGroup>
