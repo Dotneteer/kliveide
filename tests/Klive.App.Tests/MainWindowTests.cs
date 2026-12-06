@@ -11,7 +11,7 @@ public class MainWindowTests
         var window = new MainWindow();
         window.Show();
 
-        Assert.True(window.IsVisible);
+            Assert.True(window.IsVisible);
         Assert.Equal("Klive IDE", window.Title);
     }
 
