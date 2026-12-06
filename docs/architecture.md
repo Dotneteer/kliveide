@@ -14,7 +14,7 @@ The code is two projects so far:
 | Project | What it does |
 |---|---|
 | `src/Klive.App` | Starts the app and opens the main window |
-| `src/Klive.Theming` | The design tokens: colors and dimensions, for both themes and every accent |
+| `src/Klive.Theming` | The design tokens and the fonts, for both themes and every accent |
 
 The UI shell plan adds two more libraries: Klive.Layout (the layout of side bars, regions and
 panes, with nothing about Klive in it) and Klive.Shell (commands, menus, settings, documents and
@@ -26,6 +26,10 @@ Every color and size comes from a design token; no view writes one. `Klive.Themi
 three layers. The palette holds the raw values, the only place a color is written. The semantic
 tokens say what a color means: a surface, a level of text, a border, the accent. The dimensions
 are the shell's sizes: strip heights, spacing, font sizes.
+
+Every font is bundled, so text looks the same on macOS, Windows and Linux: Avalonia draws all text
+itself. Inter is the UI font; five monospace fonts, Iosevka first, are for code and data. They ship
+as TTF files inside `Klive.Theming`, cut down to the Latin characters by `build/build-fonts.py`.
 
 The app has a dark and a light theme, and six accents, chosen apart from each other. At startup
 `App` installs the tokens into its resources with `KliveTheme`: Avalonia's theme variant picks the
@@ -49,8 +53,9 @@ starts the app to run an install, update or uninstall step, Velopack does that a
 normal start it returns at once.
 
 Then Avalonia starts. `Program.BuildAvaloniaApp` picks the platform's windowing system and
-registers the Inter font. `App` loads its styles, installs the design tokens and, once the
-framework is ready, creates `MainWindow` and makes it the main window. Everything so far runs on Avalonia's UI thread.
+registers the bundled fonts (`KliveFonts`). `App` loads its styles, installs the design tokens
+and, once the framework is ready, creates `MainWindow` and makes it the main window. Everything so
+far runs on Avalonia's UI thread.
 
 When the app is started with `--smoke-test`, `SmokeTest` watches the main window: once it has
 drawn a frame, the app exits with code 0, and if that takes more than a minute, with code 1. The

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Headless;
 using Klive.App.Tests;
+using Klive.Theming;
 
 [assembly: AvaloniaTestApplication(typeof(TestAppBuilder))]
 
@@ -15,6 +16,6 @@ public static class TestAppBuilder
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>()
             .UseSkia()
-            .WithInterFont()
+            .WithKliveFonts()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
 }

@@ -1,4 +1,5 @@
 using Avalonia;
+using Klive.Theming;
 using Velopack;
 
 namespace Klive.App;
@@ -21,6 +22,6 @@ internal static class Program
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>()
             .UsePlatformDetect()
-            .WithInterFont()
+            .WithKliveFonts()
             .LogToTrace();
 }

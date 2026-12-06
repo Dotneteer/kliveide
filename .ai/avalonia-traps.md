@@ -1,0 +1,22 @@
+# Avalonia traps
+
+What Avalonia 12.2 does that is easy to get wrong, found while building the new Klive IDE. Read it
+before writing tests that touch Avalonia objects or before changing the fonts.
+
+## Tests
+
+- In a test project with `[AvaloniaTestApplication]`, every test that makes an Avalonia object (a
+  `ResourceDictionary`, a brush, a `TextLayout`) is an `[AvaloniaFact]` or `[AvaloniaTheory]`.
+  A plain `[Fact]` runs on another thread, in parallel, and can break the headless session's
+  cleanup with "The calling thread cannot access this object". The failure moves between tests
+  from run to run.
+
+## Fonts
+
+- A variable font draws only at its default instance: `FontWeight.Bold` gives a simulated bold,
+  and `FontVariations` (`wght=700`) has no effect. Ship static instances; `build/build-fonts.py`
+  makes them.
+- Two font collections holding a family of the same name do not merge their styles: the first
+  collection wins and the other's faces are never found. Keep every face of a family in one
+  collection.
+- `GlyphTypeface.FontSimulations` tells whether a face was faked; `FontTests` checks it is `None`.

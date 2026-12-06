@@ -1,11 +1,13 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Xunit;
 
 namespace Klive.Theming.Tests;
 
+/// <summary>Avalonia objects belong to its UI thread, so these run in the headless session too.</summary>
 public class KliveThemeTests
 {
     private static object? Resolve(IResourceDictionary resources, string key, ThemeVariant variant) =>
@@ -14,7 +16,7 @@ public class KliveThemeTests
     private static Color BrushColor(IResourceDictionary resources, string key, ThemeVariant variant) =>
         Assert.IsAssignableFrom<ISolidColorBrush>(Resolve(resources, key, variant)).Color;
 
-    [Fact]
+    [AvaloniaFact]
     public void Every_token_resolves_in_both_theme_variants()
     {
         var resources = new ResourceDictionary();
@@ -27,7 +29,7 @@ public class KliveThemeTests
         }
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void The_theme_variant_picks_the_value()
     {
         var resources = new ResourceDictionary();
@@ -37,7 +39,7 @@ public class KliveThemeTests
         Assert.Equal(Color.Parse("#ffffff"), BrushColor(resources, TokenKeys.SurfaceCanvas, ThemeVariant.Light));
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Device_surfaces_are_the_same_in_both_themes()
     {
         var resources = new ResourceDictionary();
@@ -49,7 +51,7 @@ public class KliveThemeTests
         }
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Dimensions_have_their_types()
     {
         var resources = new ResourceDictionary();
@@ -60,7 +62,7 @@ public class KliveThemeTests
         Assert.Equal(TimeSpan.FromMilliseconds(80), Resolve(resources, TokenKeys.DurationFast, ThemeVariant.Dark));
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Setting_the_accent_swaps_its_tokens_only()
     {
         var resources = new ResourceDictionary();
@@ -76,7 +78,7 @@ public class KliveThemeTests
         Assert.Equal(Color.Parse("#141517"), BrushColor(resources, TokenKeys.SurfaceCanvas, ThemeVariant.Dark));
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Setting_the_accent_before_installing_fails() =>
         Assert.Throws<InvalidOperationException>(() => KliveTheme.SetAccent(new ResourceDictionary(), AccentId.Ember));
 }

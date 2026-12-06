@@ -399,10 +399,13 @@ What Avalonia offers (checked in the Avalonia 12.2.1 packages):
 - Avalonia draws all text itself, with Skia and HarfBuzz, on every platform. A bundled font
   therefore looks the same on macOS, Windows and Linux; only a system font differs.
 - `Avalonia.Fonts.Inter` ships Inter as TTF files (Thin to Bold, no italic), registered with
-  `WithInterFont()`. The tutorial prototype already uses it.
+  `WithInterFont()`. Klive does not use it (V10).
 - Any other TTF or OTF file can be embedded as an Avalonia resource and used as a font family.
-- `FontFeatures` turns OpenType features on and off (tabular figures, no ligatures), and
-  `FontVariations` sets the axes of variable fonts.
+- `FontFeatures` turns OpenType features on and off (tabular figures, no ligatures).
+  `FontVariations` exists, but in 12.2.1 a variable font draws only its default instance: the
+  `wght` axis has no effect, and a bold weight is a simulated (smeared) bold.
+- Two font collections that both hold a family of the same name do not merge their styles: an
+  italic of our own cannot be added to `Avalonia.Fonts.Inter`'s Inter.
 - No support for WOFF or WOFF2 appears in Avalonia's API, and the current Klive IDE ships its
   fonts only as WOFF2.
 
@@ -421,10 +424,12 @@ The design:
   Klive IDE, because Avalonia does not read WOFF2. WebViews read TTF too, so one copy of each
   file serves both. A TTF is larger than a WOFF2, roughly twice; the fonts stay a small part of
   the installer.
-  - Inter comes from `Avalonia.Fonts.Inter`. Its italic, used for temporary tabs (C5), is added
-    as a file of our own, or Avalonia's slanted fallback is used if it looks good enough.
-  - Variable fonts are used where Avalonia renders them correctly, otherwise their regular and
-    bold instances. The prototype checks this.
+  - Klive ships Inter itself, from Inter 4.1: Regular, Medium, SemiBold, Bold and Italic, with
+    tabular digits built in, so numbers in the UI line up without a font feature.
+  - Every font ships as static instances (Regular, Bold, and Italic where the family has one),
+    cut from the variable fonts, because Avalonia draws a variable font only at its default
+    instance.
+  - All fonts sit in one font collection, `fonts:Klive`, which is also the default family.
 - **V11. The system fonts (Consolas, Menlo, DejaVu Sans Mono) are dropped.** They are the only
   choices that look different on each platform, and every bundled font is available everywhere.
  
@@ -637,13 +642,29 @@ replaces them.
       two in `tests/Klive.App.Tests`.
     - The documentation checker learned two things on the way: a dotted name written in the code
       as it is (a resource key) passes, and a bare extension such as `.axaml` is not a path.
-- [ ] **2. Fonts** (V8-V11).
-  - Inter from `Avalonia.Fonts.Inter`, plus an Inter italic file; Iosevka, Inconsolata, Noto Sans
+- [x] **2. Fonts** (V8-V11).
+  - Inter, with its italic; Iosevka, Inconsolata, Noto Sans
     Mono, JetBrains Mono and Fira Code as TTF files, subset by a script in `build/`; one registry
     of the monospace fonts.
   - Check whether Avalonia draws the variable fonts correctly; record the answer in V10.
   - **Tests:** every font loads as a resource; a monospace character measures 0.5 em in Iosevka and
     0.6 em in JetBrains Mono; digits in Inter have equal widths (tabular figures).
+  - As built:
+    - `build/build-fonts.py` (Python with fonttools) subsets and instances the fonts into
+      `src/Klive.Theming/Fonts`: 17 TTF files, 1.8 MB, with each family's OFL licence. Sources:
+      Iosevka from the current Klive IDE's fontsource WOFF2 files (its slashed zero, `cv76`,
+      built in); Inter 4.1, JetBrains Mono 2.304 and Fira Code 6.2 from their releases;
+      Inconsolata and Noto Sans Mono from google/fonts.
+    - `KliveFonts` registers the collection (`WithKliveFonts()`, used by the app and the tests),
+      makes Inter the default family, and holds the monospace registry: id, name and width.
+    - **Avalonia's variable-font check failed** (V10): only static instances ship.
+    - **Inter is ours, not `Avalonia.Fonts.Inter`** (V10): its italic could not join that
+      package's family, and the package cannot carry tabular digits.
+    - **Fira Code is 0.615 em**, not 0.6.
+    - Tests: every face loads as itself, not simulated; every monospace font measures its
+      registered width; Inter is the default; Inter's digits are equal; every file has a licence.
+      The theme tests now run in the headless session too: Avalonia objects made on another test
+      thread broke the session's cleanup.
 - [ ] **3. The window frame** (L1, L5, B1, B2's frame).
   - The main window with a toolbar, a status bar and an empty middle; 1024 × 768 minimum.
   - **Tests (headless):** the window cannot be made smaller than its minimum; the toolbar and

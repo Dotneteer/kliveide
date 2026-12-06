@@ -6,7 +6,7 @@ the kits pack. Its tests are in `tests/Klive.App.Tests`.
 ## Main types
 
 - `Program`: the entry point. It runs Velopack's install hooks first, then starts Avalonia with
-  the desktop platform and the Inter font.
+  the desktop platform and the bundled fonts (`KliveFonts`).
 - `App`: the Avalonia application. It installs the design tokens (`Klive.Theming`), starts in the
   dark theme with the Sinclair Blue accent, and creates `MainWindow` once the framework is ready.
 - `MainWindow`: the IDE's main window, 1280 × 800 at first, never smaller than 1024 × 768.
