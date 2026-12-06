@@ -10,7 +10,10 @@ current. The build commands are in the [README](../README.md); the big picture i
   with a pull request.
 - `master` holds the current Klive IDE. Nothing from the rewrite merges into it: a required check,
   `guard-rewrite`, fails any pull request that brings the rewrite's history or its files there.
-- Larger changes follow a plan in `.ai/plans/`. A plan's steps each land as one reviewable change.
+- Larger changes follow a plan in `.ai/plans/`. A plan's steps each land as one reviewable commit
+  on a work branch, such as `dotneteer/aui-prototype`. One draft pull request from the work branch
+  into `dotneteer/aui` stays open, so CI checks every push; it is merged when the project author
+  chooses, not after every step.
 
 ## Tests
 
