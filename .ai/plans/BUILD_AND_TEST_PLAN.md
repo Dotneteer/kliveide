@@ -231,9 +231,11 @@ What Playwright can and cannot reach in this app:
       `*.axaml` or `*.slnx` files. This catches rewrite files copied or cherry-picked without
       their history.
 
-    It runs on `pull_request_target`, so it always uses `master`'s own copy of the check, which a
-    pull request cannot change. It only runs `git` commands on the pull request's commits, never
-    their code.
+    It runs on `pull_request`. GitHub blocks `pull_request_target` on public repositories by
+    default (enforced since 2026-12-02), so the first version, which used it, never started. With
+    `pull_request`, a pull request runs its own copy of the check, so one that edits the guard can
+    weaken it; the guard stops accidental merges, and editing it is a deliberate act. It only runs
+    `git` commands on the pull request's commits, never their code.
   - **`master` requires that check.** A ruleset on `master` makes the guard a required
     status check, requires pull requests (no direct pushes), and blocks force pushes, with no
     bypass, not even for the repository's admin. Today `master` requires pull requests, but its
@@ -257,13 +259,17 @@ What Playwright can and cannot reach in this app:
 These are the foundation steps. They come before the UI shell plan's steps, and each is one pull
 request into `dotneteer/aui`. The documentation plan's steps 1-2 run beside steps F2-F3.
 
-- [ ] **F1. Guard `master`** (B3, B4). Asks the project author's go-ahead first, because it changes
+- [x] **F1. Guard `master`** (B3, B4). Asks the project author's go-ahead first, because it changes
   `master` and the repository's settings.
   - Add `guard-rewrite.yml` to `master` and the ruleset on `master`, with no bypass.
   - **Tests:** a throwaway branch made from `dotneteer/aui`, and one with a copied `.ai/` file,
     each opened as a pull request into `master`, both fail the guard and cannot be merged; a
     harmless pull request into `master` passes. The throwaway pull requests are closed and their
     branches deleted.
+  - As built: the guard came in Dotneteer/kliveide#1712 and was moved to `pull_request` in #1716;
+    the ruleset is "Keep the rewrite out of master" (id 28865367). Tested with #1713 (joined
+    history: blocked), #1714 (copied `.ai/` file: blocked) and #1715 (harmless: passed), all
+    closed. A reopened pull request did not rerun the check; a new commit on its branch did.
 - [x] **F2. The empty app** (R1-R3, U1-U5, Q1-Q3, D2; TC2 of the UI shell plan).
   - `global.json` (SDK 10.0.400 or a later 10.0 band), `Directory.Build.props`,
     `Directory.Packages.props`, `.editorconfig`, `Klive.slnx`.
