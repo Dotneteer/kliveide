@@ -1,6 +1,6 @@
 # Build and test plan
 
-**Status: ready.** The design is agreed and the steps are written. Nothing is built yet.
+**Status: ready.** The design is agreed and the steps are written. The foundation steps F1-F4 are built.
 
 ## Goal
 
@@ -307,7 +307,7 @@ request into `dotneteer/aui`. The documentation plan's steps 1-2 run beside step
     `dotneteer/aui`, was blocked, and closed. Found while testing it: a push run also reported a
     skipped `ci`, which GitHub counts as passing, so a pull request looked mergeable until its own
     run finished. Push runs now report `ci (push)`, and only a pull request's run reports `ci`.
-- [ ] **F4. Kits** (I1-I7, E3, G3, Q4).
+- [x] **F4. Kits** (I1-I7, E3, G3, Q4).
   - The `--smoke-test` switch: open the main window, wait for it to render, exit with 0.
   - `kits.yml` with Velopack, one job per platform and architecture, ad-hoc signing on macOS, kit
     sizes in the summary, kits as workflow artifacts.
@@ -340,7 +340,8 @@ request into `dotneteer/aui`. The documentation plan's steps 1-2 run beside step
     - On macOS, a `clang` other than Apple's first on the `PATH` (Homebrew's) fails the link with
       "library 'dl' not found".
     - Tested with Dotneteer/kliveide#1722: all six kits built and passed their smoke tests in
-      under four minutes.
+      under four minutes. The project author installed the macOS arm64 `.pkg`, downloaded in a
+      browser, by hand: after Open Anyway, "Klive IDE Preview" started.
 
 The E2E tests (E1, E2) start with the code editor's plan: until Monaco is in, there is no page
 for Playwright to test, and the smoke test covers the real app. The release workflow (G4) comes
