@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-10 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-11 are built.
 
 ## Goal
 
@@ -870,7 +870,7 @@ replaces them.
       with simulated mouse input on both sides, the View commands and their check marks, the
       shortcuts, the panel's commands, shrinking and growing the window), one model test for
       whole pixels, one for a command's check mark.
-- [ ] **11. Activities and side bar panes with fakes** (P1, P2, P4, K3).
+- [x] **11. Activities and side bar panes with fakes** (P1, P2, P4, K3).
   - Fake panes for the current Klive IDE's activities (for example Explorer, Debug with
     Breakpoints, Watch, Call Stack, Machine Info), each with one or two fake commands; the activity
     bar selects the primary side bar's activity; clicking the shown activity's icon hides the side
@@ -880,6 +880,30 @@ replaces them.
   - **Tests:** the model keeps at most eight panes per activity and in the secondary side bar
     (P1); headless: clicking a header collapses it, hovering shows its commands, selecting an
     activity swaps the side bar's panes.
+  - As built:
+    - In `src/Klive.Layout`: the model (`Pane`, `PaneGroup`, `Activity`, `ActivityBarModel`) and
+      the views (`ActivityBarView`, `SideBarView`, `PaneGroupView`, `PaneHeader`).
+      `LayoutSplitter` now reports how far it moved, so the pane splitters reuse it.
+    - A pane's commands are `PaneCommand`s (a name, an icon, an `ICommand`), so `Klive.Layout`
+      stays free of `Klive.Shell`; `Klive.Shell` references `Klive.Layout` and holds the fakes
+      (`Fakes/FakePanes`): Explorer, Debug, Machine Info, Scripting and Testing with the current
+      Klive IDE's panes; Debug's badge counts fake breakpoints; the secondary side bar has
+      Outline and Notes.
+    - No icon set yet (it comes with the toolbar): activities show two-letter marks and pane
+      commands a symbol (+, ×, ↻, ▶, −), with their names as tooltips.
+    - Choices the rules left open: an expanded pane's content stops at 64 pixels when a splitter
+      is dragged; a splitter sits only between two neighboring expanded panes; the selected
+      activity's marker is a 2-pixel accent line on the window's edge, which moves with the
+      activity bar (new tokens `Klive.Indicator.Left/Right`, and `Klive.Inset.Badge`).
+    - Checked by hand on macOS (AOT build): the activity bar with the Debug badge; selecting
+      Debug swaps the panes; Breakpoints and Call Stack share the height with a splitter between
+      them. Hovering a header was checked headless only: the test tool cannot move the mouse
+      over a window in the background.
+    - Tests: 9 model tests in `tests/Klive.Layout.Tests/PaneGroupTests.cs` (eight panes at most,
+      arranging, whole pixels, splitters and their minimum, activity clicks, badges); 10
+      headless in `tests/Klive.App.Tests/SideBarViewTests.cs` (activities, swapping panes,
+      hiding by the shown icon, badges, collapsing headers, commands on hover, a command not
+      collapsing its pane, dragging a pane splitter, the secondary side bar, the marker's side).
 - [ ] **12. Panel tabs with fakes** (P3, P4, K3, K4).
   - Fake Output and Commands panes, and a fake tab holding three panes side by side; headers only
     in tabs with several panes; a single pane's commands in the tab row.

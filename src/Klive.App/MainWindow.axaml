@@ -24,6 +24,95 @@
     <Style Selector="Border.part > TextBlock.placeholder, Border.part StackPanel > TextBlock.placeholder">
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
+    <!-- The activity bar (P2). -->
+    <Style Selector="Button.activity">
+      <Setter Property="Width" Value="{DynamicResource Klive.Size.ActivityBar}" />
+      <Setter Property="Height" Value="{DynamicResource Klive.Size.ActivityButton}" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="BorderThickness" Value="{DynamicResource Klive.Indicator.Left}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Tertiary}" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.activity:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Klive.Surface.Hover}" />
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Primary}" />
+    </Style>
+    <Style Selector="Button.activity.right">
+      <Setter Property="BorderThickness" Value="{DynamicResource Klive.Indicator.Right}" />
+    </Style>
+    <Style Selector="Button.activity.selected">
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Primary}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Klive.Accent.Solid}" />
+    </Style>
+    <Style Selector="Button.activity.selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource Klive.Accent.Solid}" />
+    </Style>
+    <Style Selector="Button.activity TextBlock.icon">
+      <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.200}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.badge">
+      <Setter Property="Background" Value="{DynamicResource Klive.Accent.Solid}" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Klive.Radius.Full}" />
+      <Setter Property="MinWidth" Value="{DynamicResource Klive.Icon.Sm}" />
+      <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Badge}" />
+    </Style>
+    <Style Selector="Border.badge > TextBlock">
+      <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.50}" />
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.OnAccent}" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <!-- The side bars and their panes (P1, P4). -->
+    <Style Selector="layout|SideBarView">
+      <Setter Property="Background" Value="{DynamicResource Klive.Surface.Panel}" />
+    </Style>
+    <Style Selector="Border.sideBarTitle">
+      <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
+      <Setter Property="Height" Value="{DynamicResource Klive.Strip.PaneHeader}" />
+    </Style>
+    <Style Selector="Border.sideBarTitle > TextBlock">
+      <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.100}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Secondary}" />
+    </Style>
+    <Style Selector="layout|PaneGroupView">
+      <Setter Property="HeaderHeight" Value="{DynamicResource Klive.Row.Header}" />
+      <Setter Property="SplitterThickness" Value="{DynamicResource Klive.Size.Splitter}" />
+    </Style>
+    <Style Selector="layout|PaneHeader">
+      <Setter Property="Background" Value="{DynamicResource Klive.Surface.Panel}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Klive.Border.Subtle}" />
+      <Setter Property="BorderThickness" Value="0,1,0,0" />
+      <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="layout|PaneHeader TextBlock.chevron">
+      <Setter Property="Width" Value="{DynamicResource Klive.Icon.Sm}" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Secondary}" />
+    </Style>
+    <Style Selector="layout|PaneHeader TextBlock.name">
+      <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.100}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.paneCommand">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Width" Value="{DynamicResource Klive.Size.ControlSm}" />
+      <Setter Property="Height" Value="{DynamicResource Klive.Size.ControlSm}" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ContentControl.paneBody">
+      <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
+    </Style>
     <Style Selector="Menu#MenuBar">
       <Setter Property="Background" Value="{DynamicResource Klive.Surface.Chrome}" />
     </Style>
@@ -62,19 +151,15 @@
                          ActivityBarWidth="{DynamicResource Klive.Size.ActivityBar}"
                          SplitterThickness="{DynamicResource Klive.Size.Splitter}">
         <layout:LayoutHost.ActivityBar>
-          <Border Classes="part" Background="{DynamicResource Klive.Surface.Chrome}" />
+          <Border Background="{DynamicResource Klive.Surface.Chrome}">
+            <layout:ActivityBarView Name="ActivityBarView" />
+          </Border>
         </layout:LayoutHost.ActivityBar>
         <layout:LayoutHost.PrimarySideBar>
-          <Border Classes="part" Background="{DynamicResource Klive.Surface.Panel}">
-            <TextBlock Classes="placeholder" VerticalAlignment="Top"
-                       Text="Primary side bar: the activity's panes come here." />
-          </Border>
+          <layout:SideBarView Name="PrimarySideBarView" />
         </layout:LayoutHost.PrimarySideBar>
         <layout:LayoutHost.SecondarySideBar>
-          <Border Classes="part" Background="{DynamicResource Klive.Surface.Panel}">
-            <TextBlock Classes="placeholder" VerticalAlignment="Top"
-                       Text="Secondary side bar: its fixed panes come here." />
-          </Border>
+          <layout:SideBarView Name="SecondarySideBarView" Title="Secondary Side Bar" />
         </layout:LayoutHost.SecondarySideBar>
         <layout:LayoutHost.MainContent>
           <Border Classes="part">

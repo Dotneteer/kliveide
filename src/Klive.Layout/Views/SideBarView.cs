@@ -1,0 +1,99 @@
+using Avalonia;
+using Avalonia.Controls;
+
+namespace Klive.Layout.Views;
+
+/// <summary>
+/// A side bar: a title row and the panes of a group below it (rule P1). The primary side bar
+/// follows the activity bar: it shows the selected activity's name and panes (P2). The secondary
+/// side bar shows a fixed group.
+/// </summary>
+public sealed class SideBarView : DockPanel
+{
+    /// <summary>The activities, for the primary side bar; <see langword="null"/> for a fixed group.</summary>
+    public static readonly StyledProperty<ActivityBarModel?> ActivitiesProperty =
+        AvaloniaProperty.Register<SideBarView, ActivityBarModel?>(nameof(Activities));
+
+    /// <summary>The title, for a side bar with a fixed group.</summary>
+    public static readonly StyledProperty<string?> TitleProperty =
+        AvaloniaProperty.Register<SideBarView, string?>(nameof(Title));
+
+    /// <summary>The fixed group, for the secondary side bar.</summary>
+    public static readonly StyledProperty<PaneGroup?> GroupProperty =
+        AvaloniaProperty.Register<SideBarView, PaneGroup?>(nameof(Group));
+
+    private readonly TextBlock _title = new() { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+
+    /// <summary>Creates an empty side bar: a title row with the <c>sideBarTitle</c> class above the panes.</summary>
+    public SideBarView()
+    {
+        var titleRow = new Border { Classes = { "sideBarTitle" }, Child = _title };
+        SetDock(titleRow, Avalonia.Controls.Dock.Top);
+        Children.Add(titleRow);
+        Children.Add(Panes);
+    }
+
+    /// <summary>The panes' view.</summary>
+    public PaneGroupView Panes { get; } = new();
+
+    /// <summary>The activities, for the primary side bar.</summary>
+    public ActivityBarModel? Activities
+    {
+        get => GetValue(ActivitiesProperty);
+        set => SetValue(ActivitiesProperty, value);
+    }
+
+    /// <summary>The title, for a side bar with a fixed group.</summary>
+    public string? Title
+    {
+        get => GetValue(TitleProperty);
+        set => SetValue(TitleProperty, value);
+    }
+
+    /// <summary>The fixed group, for the secondary side bar.</summary>
+    public PaneGroup? Group
+    {
+        get => GetValue(GroupProperty);
+        set => SetValue(GroupProperty, value);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == ActivitiesProperty)
+        {
+            if (change.OldValue is ActivityBarModel old)
+            {
+                old.Changed -= OnActivitiesChanged;
+            }
+
+            if (change.NewValue is ActivityBarModel model)
+            {
+                model.Changed += OnActivitiesChanged;
+            }
+
+            Sync();
+        }
+        else if (change.Property == TitleProperty || change.Property == GroupProperty)
+        {
+            Sync();
+        }
+    }
+
+    private void OnActivitiesChanged(object? sender, EventArgs e) => Sync();
+
+    private void Sync()
+    {
+        if (Activities is { } activities)
+        {
+            _title.Text = activities.Selected?.Name;
+            Panes.Group = activities.Selected?.Panes;
+        }
+        else
+        {
+            _title.Text = Title;
+            Panes.Group = Group;
+        }
+    }
+}

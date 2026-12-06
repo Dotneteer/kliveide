@@ -9,6 +9,7 @@
     <PackageReference Include="Avalonia" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Klive.Layout\Klive.Layout.csproj" />
     <ProjectReference Include="..\Klive.Theming\Klive.Theming.csproj" />
   </ItemGroup>
   <ItemGroup>

@@ -6,10 +6,10 @@ using Avalonia.Media;
 namespace Klive.Layout.Views;
 
 /// <summary>
-/// The splitter on the inner edge of a side bar or the panel (rules L4, L6). It draws a line on
-/// the edge, and fills itself while the mouse is over it or drags it. Dragging it asks the model
-/// for a new size, which may hide the part; the splitter stays until the drag ends, so dragging
-/// back out opens the part again.
+/// A splitter on an edge between two parts (rule L4): the inner edge of a side bar or the panel,
+/// or the edge between two expanded panes. It draws a line on the edge, and fills itself while
+/// the mouse is over it or drags it. While it is dragged, it reports how far it has moved since the
+/// drag started; its owner asks the model for the new sizes.
 /// </summary>
 public sealed class LayoutSplitter : Control
 {
@@ -21,21 +21,29 @@ public sealed class LayoutSplitter : Control
     public static readonly StyledProperty<IBrush?> HighlightBrushProperty =
         AvaloniaProperty.Register<LayoutSplitter, IBrush?>(nameof(HighlightBrush));
 
-    private readonly LayoutHost _host;
+    private readonly Action _dragStarted;
+    private readonly Action<double> _dragged;
+    private readonly Action _dragEnded;
     private Point _start;
-    private double _startSize;
 
     static LayoutSplitter() => AffectsRender<LayoutSplitter>(LineBrushProperty, HighlightBrushProperty);
 
-    internal LayoutSplitter(LayoutHost host, LayoutPart part)
+    /// <summary>Creates a splitter.</summary>
+    /// <param name="isHorizontal">Whether it lies horizontally, between parts above and below each other.</param>
+    /// <param name="dragStarted">Called when a drag starts.</param>
+    /// <param name="dragged">Called while dragging, with the distance moved since the drag started: right or down is positive.</param>
+    /// <param name="dragEnded">Called when the drag ends.</param>
+    internal LayoutSplitter(bool isHorizontal, Action dragStarted, Action<double> dragged, Action dragEnded)
     {
-        _host = host;
-        Part = part;
-        Cursor = new Cursor(part == LayoutPart.Panel ? StandardCursorType.SizeNorthSouth : StandardCursorType.SizeWestEast);
+        IsHorizontal = isHorizontal;
+        _dragStarted = dragStarted;
+        _dragged = dragged;
+        _dragEnded = dragEnded;
+        Cursor = new Cursor(isHorizontal ? StandardCursorType.SizeNorthSouth : StandardCursorType.SizeWestEast);
     }
 
-    /// <summary>The part whose size the splitter changes.</summary>
-    public LayoutPart Part { get; }
+    /// <summary>Whether the splitter lies horizontally, between parts above and below each other.</summary>
+    public bool IsHorizontal { get; }
 
     /// <summary>Whether the splitter is being dragged.</summary>
     public bool IsDragging { get; private set; }
@@ -67,7 +75,7 @@ public sealed class LayoutSplitter : Control
         else if (LineBrush is { } line)
         {
             // The line sits on the edge itself, which is the splitter's middle.
-            context.FillRectangle(line, Part == LayoutPart.Panel
+            context.FillRectangle(line, IsHorizontal
                 ? new Rect(0, Math.Floor(bounds.Height / 2), bounds.Width, 1)
                 : new Rect(Math.Floor(bounds.Width / 2), 0, 1, bounds.Height));
         }
@@ -83,9 +91,10 @@ public sealed class LayoutSplitter : Control
         }
 
         e.Pointer.Capture(this);
-        _start = e.GetPosition(_host);
-        _startSize = _host.ShownSizeOf(Part);
+        // Measured against the parent, which does not move while the splitter does.
+        _start = e.GetPosition(Parent as Visual);
         IsDragging = true;
+        _dragStarted();
         e.Handled = true;
         InvalidateVisual();
     }
@@ -99,8 +108,8 @@ public sealed class LayoutSplitter : Control
             return;
         }
 
-        var moved = e.GetPosition(_host) - _start;
-        _host.DragTo(Part, _startSize + (_host.GrowsTowardsPositive(Part) ? 1 : -1) * (Part == LayoutPart.Panel ? moved.Y : moved.X));
+        var moved = e.GetPosition(Parent as Visual) - _start;
+        _dragged(IsHorizontal ? moved.Y : moved.X);
         e.Handled = true;
     }
 
@@ -120,7 +129,7 @@ public sealed class LayoutSplitter : Control
     {
         base.OnPointerCaptureLost(e);
         IsDragging = false;
-        _host.Sync();
+        _dragEnded();
         InvalidateVisual();
     }
 

@@ -33,6 +33,20 @@ because it follows the zoom; the minimums do not. The side bars start at a quart
 and the panel at a third of the height, as in the current Klive IDE, in whole pixels. Shrinking
 keeps whole pixels too, so the edges stay sharp.
 
+## Activities and panes
+
+A `Pane` is an item of a side bar: an id, a name, its content (any object; the views show it,
+the model never looks inside), its commands (`PaneCommand`: a name, an icon and an `ICommand`,
+P4) and whether it is expanded. A `PaneGroup` stacks panes from top to bottom, at most eight
+(M6): `Arrange` says where each goes, collapsed ones showing only their header and expanded ones
+sharing the rest in whole pixels; `MoveSplitterBelow` trades height between two expanded
+neighbors, neither below `MinimumBodyHeight` (panes stop at their minimum instead of hiding, L6).
+
+An `Activity` is a named group of panes with an icon and an optional badge. `ActivityBarModel`
+holds the activities and the one the primary side bar shows; `Click` is what clicking an icon
+does: it selects the activity and shows the side bar, or hides the side bar when that activity is
+already shown (P2, L8).
+
 ## The views
 
 `LayoutHost` (in `Views/`) draws a model. Its five slots, `ActivityBar`, `PrimarySideBar`,
@@ -46,6 +60,15 @@ over it or drags it, fills itself (`HighlightBrush`). Dragging it calls the mode
 splitter being dragged stays while its part is hidden, so dragging back out opens it again. The
 app styles the brushes and gives the activity bar's width and the splitter's thickness from
 tokens.
+
+`ActivityBarView` shows a button for each activity, with its badge; the shown activity's button
+has the `selected` class, and every button the `right` class while the bar is on the right, so
+the app can put the marker on the window's edge. `SideBarView` is a title row and a
+`PaneGroupView`: the primary side bar follows the activity bar, the secondary one shows a fixed
+group. `PaneGroupView` draws a group: a `PaneHeader` for each pane (a chevron, the name, and the
+commands while the mouse is over it; clicking it collapses or expands the pane), the expanded
+panes' content, and a `LayoutSplitter` between expanded neighbors. The views add classes; the
+app's styles give them their look.
 
 ## Rules
 

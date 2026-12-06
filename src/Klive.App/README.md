@@ -26,8 +26,9 @@ the kits pack. Its tests are in `tests/Klive.App.Tests`.
   toolbar on top and a status bar at the bottom, both on the chrome surface at their token heights,
   frame the middle. The status bar has a left side (`StatusBarLeft`, the whole IDE) and a right
   side (`StatusBarRight`, the active document). Between them, `Klive.Layout`'s `LayoutHost`
-  holds the activity bar, the side bars, the main content area and the panel. For now each part
-  shows a line saying what it will hold; the panel has buttons for its two commands until its
+  holds the activity bar, the side bars, the main content area and the panel. The activity bar
+  and the side bars show `Klive.Shell`'s fake activities and panes; the main window's styles give
+  them their look. The main content area shows a line saying what it will hold; the panel has buttons for its two commands until its
   tab row arrives.
 - `SmokeTest`: the `--smoke-test` switch. The app exits with 0 once the main window has drawn a
   frame, or with 1 after a minute.

@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Klive.Layout;
 using Klive.Shell.Commands;
+using Klive.Shell.Fakes;
 
 namespace Klive.App;
 
@@ -9,7 +10,18 @@ public partial class MainWindow : Window
 {
     private WindowState _stateBeforeFullScreen = WindowState.Normal;
 
-    public MainWindow() => InitializeComponent();
+    public MainWindow()
+    {
+        InitializeComponent();
+        Activities = new ActivityBarModel(WindowLayout);
+        FakePanes.AddActivities(Activities);
+        ActivityBarView.Model = Activities;
+        PrimarySideBarView.Activities = Activities;
+        SecondarySideBarView.Group = FakePanes.SecondaryGroup();
+    }
+
+    /// <summary>The activities of the activity bar, and the one the primary side bar shows (P2).</summary>
+    internal ActivityBarModel Activities { get; }
 
     /// <summary>The in-window menu bar, or <see langword="null"/> when macOS shows the menus.</summary>
     internal Menu? MenuBar { get; private set; }

@@ -41,6 +41,7 @@ public sealed class LayoutHost : Control
 
     private readonly Dictionary<LayoutPart, LayoutSplitter> _splitters;
     private bool _resizing;
+    private double _dragStartSize;
 
     static LayoutHost() => AffectsMeasure<LayoutHost>(SplitterThicknessProperty);
 
@@ -55,7 +56,11 @@ public sealed class LayoutHost : Control
                 Sync();
             }
         };
-        _splitters = Enum.GetValues<LayoutPart>().ToDictionary(part => part, part => new LayoutSplitter(this, part));
+        _splitters = Enum.GetValues<LayoutPart>().ToDictionary(part => part, part => new LayoutSplitter(
+            part == LayoutPart.Panel,
+            () => _dragStartSize = ShownSizeOf(part),
+            moved => DragTo(part, _dragStartSize + (GrowsTowardsPositive(part) ? moved : -moved)),
+            Sync));
         foreach (var splitter in _splitters.Values)
         {
             // Over the parts whose edge they sit on.

@@ -25,6 +25,10 @@ public static class Dimensions
         // Padding takes a Thickness: a double resource does not convert to one.
         [TokenKeys.InsetStrip] = new Thickness(2 * SpaceUnit, 0),
         [TokenKeys.InsetDialog] = new Thickness(6 * SpaceUnit),
+        [TokenKeys.InsetBadge] = new Thickness(SpaceUnit, 0),
+        // The selected activity's marker, on the activity bar's outer edge.
+        [TokenKeys.IndicatorLeft] = new Thickness(2, 0, 0, 0),
+        [TokenKeys.IndicatorRight] = new Thickness(0, 0, 2, 0),
         [TokenKeys.RadiusXs] = new CornerRadius(2),
         [TokenKeys.RadiusSm] = new CornerRadius(4),
         [TokenKeys.RadiusMd] = new CornerRadius(6),
