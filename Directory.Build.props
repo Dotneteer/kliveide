@@ -1,0 +1,27 @@
+<Project>
+  <!-- Shared by every project in the repository (build plan, R1). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+
+    <!-- Code quality (build plan, Q1-Q3): warnings are errors, analyzers on, style checked. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Needed for IDE0005 (unnecessary usings) on build. Missing XML comments (CS1591) become
+         errors for the libraries with the documentation plan's step 2. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+
+    <!-- The one version number of the app and its kits (build plan, I7). -->
+    <Version>0.1.0</Version>
+    <Product>Klive IDE</Product>
+    <Company>Klive IDE</Company>
+
+    <!-- `dotnet test` leaves out the Slow and E2E tests (build plan, U5, E2). -->
+    <RunSettingsFilePath>$(MSBuildThisFileDirectory)build/default.runsettings</RunSettingsFilePath>
+  </PropertyGroup>
+</Project>

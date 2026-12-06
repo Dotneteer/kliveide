@@ -264,9 +264,9 @@ request into `dotneteer/aui`. The documentation plan's steps 1-2 run beside step
     each opened as a pull request into `master`, both fail the guard and cannot be merged; a
     harmless pull request into `master` passes. The throwaway pull requests are closed and their
     branches deleted.
-- [ ] **F2. The empty app** (R1-R3, U1-U5, Q1-Q3, D2; TC2 of the UI shell plan).
-  - `global.json`, `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`,
-    `Klive.slnx`.
+- [x] **F2. The empty app** (R1-R3, U1-U5, Q1-Q3, D2; TC2 of the UI shell plan).
+  - `global.json` (SDK 10.0.400 or a later 10.0 band), `Directory.Build.props`,
+    `Directory.Packages.props`, `.editorconfig`, `Klive.slnx`.
   - `src/Klive.App`: an Avalonia app that opens an empty main window titled "Klive IDE", with
     Inter registered.
   - `tests/Klive.App.Tests`: the headless test setup and one test that the main window opens with
@@ -274,6 +274,9 @@ request into `dotneteer/aui`. The documentation plan's steps 1-2 run beside step
   - `build/klive.cs` with its first commands, `test-all` and `coverage` (D1), and the README's
     "Building" section listing them (D2).
   - The test rules (U1, U3-U5) apply from here on to every step of every plan.
+  - As built: `dotnet test` leaves out `Slow` and `E2E` through `build/default.runsettings`
+    (set in `Directory.Build.props`); `test-all` passes `build/all.runsettings` instead, because a
+    `--filter` on the command line only narrows the run further.
   - **Tests:** `dotnet build` has no warnings, `dotnet test` passes, `dotnet format
     --verify-no-changes` passes, on macOS.
 - [ ] **F3. CI** (G1, G2, G5, U6).
@@ -288,6 +291,10 @@ request into `dotneteer/aui`. The documentation plan's steps 1-2 run beside step
   - `kits.yml` with Velopack, one job per platform and architecture, ad-hoc signing on macOS, kit
     sizes in the summary, kits as workflow artifacts.
   - Native AOT first; if it fails, trimmed ReadyToRun, and the reason recorded in I3.
+  - Found in F2: SDK 10.0.201 restored `Microsoft.DotNet.ILCompiler` 10.0.5 for Native AOT, which
+    NuGet flags with a high-severity advisory (GHSA-p3jp-9v83-76w9). `global.json` now asks for
+    10.0.400 or a later 10.0 feature band (the C# Dev Kit also needs 10.0.400); with SDK 10.0.404
+    the AOT restore brings 10.0.15 and no advisory.
   - **Tests:** every kit's smoke test passes on its own runner; a kit installed by hand on the
     project author's Mac starts after Open Anyway.
 

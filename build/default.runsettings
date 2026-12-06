@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by every "dotnet test" run (Directory.Build.props). The Slow and E2E tests run only when
+     asked for, with the test-all and e2e commands of build/klive.cs (build plan, U5 and E2). -->
+<RunSettings>
+  <RunConfiguration>
+    <TestCaseFilter>Category!=Slow&amp;Category!=E2E</TestCaseFilter>
+  </RunConfiguration>
+</RunSettings>
