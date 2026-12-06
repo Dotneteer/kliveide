@@ -157,4 +157,32 @@ public class RegionTreeTests
         area.MoveEdge(between.Split, between.Index, 1000);
         Assert.Equal([801.0, 801, 100], Widths(area, 901));
     }
+
+    // C9, C10
+    [Fact]
+    public void A_document_with_a_second_view_splits_into_it_and_any_other_moves()
+    {
+        var area = new DocumentArea();
+        var views = 0;
+        Document View() => new("code:main", "main", "·") { CreateView = () => { views++; return View(); } };
+        var editor = area.Open(View());
+        var left = area.ActiveRegion;
+
+        Assert.True(area.CanSplit(editor, SplitSide.Right));
+        var right = area.Split(editor, SplitSide.Right);
+
+        Assert.Equal(1, views);
+        Assert.Same(editor, Assert.Single(left.Documents));
+        var second = Assert.Single(right.Documents);
+        Assert.NotSame(editor, second);
+        Assert.Equal(editor.Id, second.Id);
+        Assert.Same(right, area.ActiveRegion);
+
+        // A document without a second view moves, so it is never shown twice.
+        var welcome = area.Open(new Document("welcome", "Welcome", "·"));
+        var third = area.Split(welcome, SplitSide.Down);
+        Assert.DoesNotContain(welcome, right.Documents);
+        Assert.Same(welcome, Assert.Single(third.Documents));
+        Assert.False(area.CanSplit(welcome, SplitSide.Right));
+    }
 }

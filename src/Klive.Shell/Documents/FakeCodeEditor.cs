@@ -50,7 +50,20 @@ public sealed class FakeCodeEditor : DockPanel
     /// <summary>The text box.</summary>
     public TextBox TextBox { get; }
 
-    // An undo, a redo or another view changed the text: show it, the caret after the change.
+    /// <summary>
+    /// Where a caret goes when <paramref name="change"/> happens elsewhere (C9): it stays before
+    /// the change, moves with the text after it, and goes to the change's end from inside it.
+    /// </summary>
+    public static int CaretAfter(int caret, TextChange change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        return caret <= change.Start ? caret
+            : caret >= change.Start + change.Length ? caret + change.Text.Length - change.Length
+            : change.Start + change.Text.Length;
+    }
+
+    // An undo, a redo or another view changed the text. The view with the focus, where the undo
+    // or redo was asked for, puts its caret after the change; any other keeps its own (C9).
     private void Show(TextChange change)
     {
         if (TextBox.Text == Buffer.Text)
@@ -61,8 +74,9 @@ public sealed class FakeCodeEditor : DockPanel
         _applying = true;
         try
         {
+            var caret = TextBox.IsFocused ? change.Start + change.Text.Length : CaretAfter(TextBox.CaretIndex, change);
             TextBox.Text = Buffer.Text;
-            TextBox.CaretIndex = change.Start + change.Text.Length;
+            TextBox.CaretIndex = caret;
         }
         finally
         {

@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Klive.Layout;
 using Klive.Layout.Views;
 using Klive.Shell.Commands;
 using Klive.Shell.Documents;
@@ -167,5 +168,97 @@ public sealed class CodeEditorTests : IDisposable
         Assert.Equal(!staysOpen, closed);
         Assert.Equal(staysOpen, window.Documents.ActiveRegion.Documents.Contains(document));
         Assert.Equal(saved, await System.IO.File.ReadAllTextAsync(path));
+    }
+
+    private static FakeCodeEditor EditorOf(Document document) => (FakeCodeEditor)document.Content!;
+
+    private static void TypeIn(MainWindow window, Document document, int caret, string text)
+    {
+        EditorOf(document).TextBox.Focus();
+        EditorOf(document).TextBox.CaretIndex = caret;
+        Type(window, text);
+    }
+
+    // C9
+    [AvaloniaFact]
+    public async Task A_lone_file_splits_into_a_second_view_and_an_edit_in_either_shows_in_both()
+    {
+        var window = Open();
+        var left = await window.CodeFiles.OpenAsync(File("main.kz80.asm", "ld a,1\nret"));
+        window.Documents.ActiveRegion.Close(window.Documents.ActiveRegion.Documents.First(d => d.Name == "Welcome"));
+        Assert.True(window.Documents.CanSplit(left, SplitSide.Right));
+
+        var region = window.Documents.Split(left, SplitSide.Right);
+        window.UpdateLayout();
+        var right = Assert.Single(region.Documents);
+
+        Assert.Equal([left, right], window.CodeFiles.ViewsOf(left));
+        Assert.NotSame(EditorOf(left).TextBox, EditorOf(right).TextBox);
+        Assert.Same(EditorOf(left).Buffer, EditorOf(right).Buffer);
+
+        TypeIn(window, right, 0, "; ");
+        Assert.Equal("; ld a,1\nret", EditorOf(left).TextBox.Text);
+        Assert.True(left.IsUnsaved);
+        Assert.True(right.IsUnsaved);
+
+        TypeIn(window, left, 12, "i");
+        Assert.Equal("; ld a,1\nreti", EditorOf(right).TextBox.Text);
+    }
+
+    // C9, CE7
+    [AvaloniaFact]
+    public async Task Undo_in_either_view_undoes_the_files_last_edit_and_each_view_keeps_its_caret()
+    {
+        var window = Open();
+        var left = await window.CodeFiles.OpenAsync(File("main.kz80.asm", "ld a,1\nret"));
+        var right = Assert.Single(window.Documents.Split(left, SplitSide.Right).Documents);
+        window.UpdateLayout();
+
+        TypeIn(window, right, 10, "i");
+        TypeIn(window, left, 0, "; ");
+        Assert.Equal(13, EditorOf(right).TextBox.CaretIndex);
+        Assert.Equal(2, EditorOf(left).TextBox.CaretIndex);
+
+        // Undo from the right view undoes the left view's edit, the file's last one.
+        EditorOf(right).TextBox.Focus();
+        window.Documents.Activate(window.Documents.RegionOf(right)!);
+        Run(window, CommandIds.Undo);
+        Assert.Equal("ld a,1\nreti", EditorOf(left).TextBox.Text);
+        Assert.Equal("ld a,1\nreti", EditorOf(right).TextBox.Text);
+        Assert.Equal(0, EditorOf(left).TextBox.CaretIndex);
+        Assert.Equal(0, EditorOf(right).TextBox.CaretIndex);
+
+        Run(window, CommandIds.Undo);
+        Assert.Equal("ld a,1\nret", EditorOf(left).TextBox.Text);
+    }
+
+    // C9
+    [AvaloniaFact]
+    public async Task Closing_one_view_keeps_the_file_open_and_only_the_last_view_asks()
+    {
+        var window = Open();
+        var asked = 0;
+        window.AskToSaveOverride = _ =>
+        {
+            asked++;
+            return Task.FromResult(SaveChoice.Cancel);
+        };
+        var path = File("main.kz80.asm", "nop");
+        var left = await window.CodeFiles.OpenAsync(path);
+        var right = Assert.Single(window.Documents.Split(left, SplitSide.Right).Documents);
+        window.UpdateLayout();
+        TypeIn(window, right, 0, "x");
+        Assert.True(right.IsUnsaved);
+
+        Assert.True(await window.Documents.RegionOf(left)!.RequestCloseAsync(left));
+        Assert.Equal(0, asked);
+        Assert.Equal([right], window.CodeFiles.ViewsOf(right));
+        Assert.Equal("xnop", EditorOf(right).TextBox.Text);
+
+        // Opening the file again brings its view to the front.
+        Assert.Same(right, await window.CodeFiles.OpenAsync(path));
+
+        Assert.False(await window.Documents.RegionOf(right)!.RequestCloseAsync(right));
+        Assert.Equal(1, asked);
     }
 }

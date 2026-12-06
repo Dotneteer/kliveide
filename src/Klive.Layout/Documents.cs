@@ -75,6 +75,12 @@ public sealed class Document
     /// </summary>
     public Func<Task<bool>>? ConfirmClose { get; set; }
 
+    /// <summary>
+    /// Makes another view of the same thing, for a split (C9): a code editor's second view of its
+    /// file. Only a document that has it may be shown in two regions (C10); any other moves.
+    /// </summary>
+    public Func<Document>? CreateView { get; set; }
+
     internal void SetTemporary(bool value)
     {
         if (value != IsTemporary)
@@ -319,16 +325,21 @@ public sealed class DocumentArea
     }
 
     /// <summary>
-    /// Whether <paramref name="document"/> can move into a new region on <paramref name="side"/>
-    /// of its own: its region keeps other documents, and the split keeps rule C1.
+    /// Whether <paramref name="document"/> can go into a new region on <paramref name="side"/> of
+    /// its own: the split keeps rule C1, and the document can show a second view (C9) or its
+    /// region keeps other documents.
     /// </summary>
     public bool CanSplit(Document document, SplitSide side) =>
-        RegionOf(document) is { } region && region.Documents.Count > 1 && CanSplit(region, side);
+        RegionOf(document) is { } region
+        && (document.CreateView is not null || region.Documents.Count > 1)
+        && CanSplit(region, side);
 
     /// <summary>
-    /// Split Left, Right, Up or Down (C8): moves <paramref name="document"/> into a new region on
-    /// <paramref name="side"/> of its region, which becomes the active one. The new region and its
-    /// neighbor share the neighbor's space.
+    /// Split Left, Right, Up or Down (C8): a new region on <paramref name="side"/> of
+    /// <paramref name="document"/>'s region, which becomes the active one, showing the document.
+    /// A document with <see cref="Document.CreateView"/> stays and the new region shows a second
+    /// view of it (C9); any other moves (C10). The new region and its neighbor share the neighbor's
+    /// space.
     /// </summary>
     /// <returns>The new region.</returns>
     public Region Split(Document document, SplitSide side)
@@ -359,9 +370,18 @@ public sealed class DocumentArea
             split.Insert(1, before ? region : created);
         }
 
-        var temporary = document.IsTemporary;
-        region.Close(document);
-        created.Open(document, temporary);
+        if (document.CreateView is { } createView)
+        {
+            region.MakePermanent(document);
+            created.Open(createView(), temporary: false);
+        }
+        else
+        {
+            var temporary = document.IsTemporary;
+            region.Close(document);
+            created.Open(document, temporary);
+        }
+
         Activate(created);
         Changed?.Invoke(this, EventArgs.Empty);
         return created;

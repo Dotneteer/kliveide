@@ -52,17 +52,8 @@ public sealed class CodeFiles(DocumentArea area, Func<string, Task<SaveChoice>> 
         }
 
         var text = await File.ReadAllTextAsync(fullPath).ConfigureAwait(true);
-        var buffer = new TextBuffer(text);
-        Document? document = null;
-        document = new Document(
-            id, Path.GetFileName(fullPath), "¶", new FakeCodeEditor(buffer),
-            [new PaneCommand("Save", "✓", new Command($"fake.save.{fullPath}", "Save", () => _ = SaveAsync(document!)))]);
-        document.ConfirmClose = () => ConfirmCloseAsync(document);
-        buffer.StateChanged += (_, _) =>
-        {
-            document.IsUnsaved = buffer.IsUnsaved;
-            Changed?.Invoke(this, EventArgs.Empty);
-        };
+        var file = new CodeFile(fullPath, new TextBuffer(text));
+        file.Buffer.StateChanged += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
 
         // Closed documents are forgotten: opening the file again reads it again.
         foreach (var closed in _files.Keys.Where(d => !IsOpen(d)).ToList())
@@ -70,8 +61,31 @@ public sealed class CodeFiles(DocumentArea area, Func<string, Task<SaveChoice>> 
             _files.Remove(closed);
         }
 
-        _files[document] = new CodeFile(fullPath, buffer);
-        return area.Open(document, temporary);
+        return area.Open(CreateView(file), temporary);
+    }
+
+    /// <summary>The open views of <paramref name="document"/>'s file, itself included (C9).</summary>
+    public IReadOnlyList<Document> ViewsOf(Document document) =>
+        FileOf(document) is { } file ? [.. _files.Where(e => e.Value == file && IsOpen(e.Key)).Select(e => e.Key)] : [];
+
+    /// <summary>
+    /// A document showing <paramref name="file"/> in an editor of its own: its own caret and
+    /// scroll position over the file's text and undo history (C9, CE7). A split makes another.
+    /// </summary>
+    private Document CreateView(CodeFile file)
+    {
+        Document? document = null;
+        document = new Document(
+            $"code:{file.Path}", Path.GetFileName(file.Path), "¶", new FakeCodeEditor(file.Buffer),
+            [new PaneCommand("Save", "✓", new Command($"fake.save.{file.Path}", "Save", () => _ = SaveAsync(document!)))])
+        {
+            IsUnsaved = file.Buffer.IsUnsaved,
+        };
+        document.ConfirmClose = () => ConfirmCloseAsync(document);
+        document.CreateView = () => CreateView(file);
+        file.Buffer.StateChanged += (_, _) => document.IsUnsaved = file.Buffer.IsUnsaved;
+        _files[document] = file;
+        return document;
     }
 
     /// <summary>The file <paramref name="document"/> shows, if it shows one.</summary>
@@ -114,7 +128,8 @@ public sealed class CodeFiles(DocumentArea area, Func<string, Task<SaveChoice>> 
 
     private async Task<bool> ConfirmCloseAsync(Document document)
     {
-        if (FileOf(document) is not { Buffer.IsUnsaved: true })
+        // Only the file's last view asks (C9): closing another view loses nothing.
+        if (FileOf(document) is not { Buffer.IsUnsaved: true } || ViewsOf(document).Count > 1)
         {
             return true;
         }

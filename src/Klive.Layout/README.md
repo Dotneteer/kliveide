@@ -64,10 +64,12 @@ before it. A tab's close button calls `RequestCloseAsync`, which first asks the 
 region's documents changed, so the app can update commands such as Save.
 
 The area's regions form a tree (`Root`): a `Region`, or a `RegionSplit` of nodes side by side
-(a row) or above each other (a column), each with a weight. `Split` moves a document into a new
+(a row) or above each other (a column), each with a weight. `Split` puts a document into a new
 region on any side of its own (C8); the new region shares its neighbor's space and becomes active.
-`CanSplit` allows it only while the region keeps another document and no straight line across
-the area would cross more than three regions (C1). The count comes from the tree: a line crosses
+A document with `CreateView` (a code editor) stays, and the new region shows a second view of it
+(C9); any other document moves, so it is never shown twice (C10). `CanSplit` allows a split only
+while no straight line across the area would cross more than three regions (C1), and, for a
+document that moves, while its region keeps another document. The count comes from the tree: a line crosses
 every child of a split across it and one child of a split along it, so the rule holds wherever
 the splitters stand. A region whose last document closes leaves the tree (C7): its siblings take
 its space in proportion, a split left with one child gives way to it (joining a split of the same

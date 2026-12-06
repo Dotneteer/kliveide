@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-16 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-17 are built.
 
 ## Goal
 
@@ -1068,11 +1068,31 @@ replaces them.
       Split Right, activating a region by a click, closing a region's last document, dragging
       a splitter). The first test of `DocumentAreaTests` now makes its second region by a
       split.
-- [ ] **17. Split code editor** (C9, C10).
+- [x] **17. Split code editor** (C9, C10).
   - A fake code editor can be split into a second region; both views show the same document.
   - **Tests:** an edit in one view shows in the other; undo in either view undoes the file's last
     edit; each view keeps its own caret; closing one view keeps the file open; any other kind of
     document is never shown twice.
+  - As built:
+    - In `Klive.Layout`: `Document.CreateView`. `DocumentArea.Split` keeps a document that has
+      it and opens a second view in the new region; any other document moves (C10). A code
+      editor can therefore be split when it is its region's only tab.
+    - In `Klive.Shell`: each view of a file is its own `Document` and `FakeCodeEditor` over the
+      file's one `TextBuffer`, with the same id, so opening the file brings a view to the front.
+      `CodeFiles.ViewsOf` lists a file's open views; closing one view loses nothing and does not
+      ask, only the last one does. Splitting a temporary tab makes it permanent.
+    - Carets: the view with the focus, where Undo or Redo was asked for, puts its caret after
+      the change; any other view keeps its caret where its text is (`CaretAfter`). Scroll
+      position and folding come with the real editor.
+    - The fake project files of step 14 are still not code editors, so they move like any other
+      document.
+    - Checked headless only: File › Open File... needs the system's file picker, which the test
+      tool cannot type into in the background.
+    - Tests: 1 model test in `tests/Klive.Layout.Tests/RegionTreeTests.cs` (a second view versus
+      moving); 7 cases in `tests/Klive.Shell.Tests/FakeCodeEditorTests.cs` (a caret after an
+      edit elsewhere); 3 headless in `tests/Klive.App.Tests/CodeEditorTests.cs` (a lone file
+      splits and edits show in both views, Undo across views with each view's caret, closing
+      one view and asking only for the last).
 - [ ] **18. The tab context menu** (C8).
   - Close, Close Others, Close to the Right, Close All; Move to another region; Pop Out comes in
     step 23.

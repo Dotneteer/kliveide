@@ -74,7 +74,11 @@ the caret.
 
 `CodeFiles` opens files in `FakeCodeEditor`, a plain text box over a `TextBuffer` with its own
 undo turned off, and a line saying the real editor (Monaco) comes later. A file already open
-comes to the front (C10). It saves, undoes and redoes the active document's file, and asks before
+comes to the front (C10). A split makes a second view of the file (C9): another document and
+editor over the same buffer, so an edit in either shows in both and Undo undoes the file's last
+edit whichever view made it. Each view keeps its own caret: an edit from elsewhere moves it only
+as the text around it moves (`FakeCodeEditor.CaretAfter`). Closing one view keeps the file open;
+only its last view asks about unsaved changes. It saves, undoes and redoes the active document's file, and asks before
 a file with unsaved changes closes (`SaveChoice`).
 
 ## The fakes
