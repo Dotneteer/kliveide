@@ -1,9 +1,15 @@
 # .ai
 
-AI-oriented notes for the Klive IDE rewrite (C# / Avalonia UI): guides, conventions and lessons
-that an assistant should read before related work. Nothing here ships.
+Notes for AI agents working on the new Klive IDE: one line per note, with when to read it. Read
+only the notes your task names. Nothing here ships; the rules for writing notes are in
+`docs/contributing.md` (Documentation).
 
-- `plans/` - implementation plans, current and finished (see `plans/README.md`).
-
-Add a note here when a review or a mistake teaches something worth keeping, and link it from
-`AGENTS.md` when it applies to a whole area of work.
+- `plans/README.md`: before writing or updating a plan.
+- `plans/BUILD_AND_TEST_PLAN.md`: before changing the build, the tests, CI, the kits or the `master`
+  guard.
+- `plans/DOCUMENTATION_PLAN.md`: before changing `docs/`, `AGENTS.md`, these notes or the
+  documentation checks.
+- `plans/UI_SHELL_PLAN.md`: before working on the main window, layout, theming, commands, menus or
+  documents and panes.
+- `current-klive-features.md`: reference, not reading. Search it (grep) for a feature of the
+  current Klive IDE; check a plan against it so nothing is lost.

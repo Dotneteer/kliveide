@@ -4,19 +4,23 @@
 #   - every pull request. Only branches of the rewrite hold this file, so in practice these are
 #     pull requests into dotneteer/aui, or into a work branch made from it;
 #   - every push to dotneteer/aui (a merge is a push);
-#   - pushes to any other branch, when the repository variable CI_ON_EVERY_PUSH is true.
+#   - pushes to any other branch, through ci-push.yml, when the repository variable
+#     CI_ON_EVERY_PUSH is true.
 #
 # A change only to documentation (.ai/, docs/, Markdown files, LICENSE) skips the build and
 # finishes at once. The workflow still runs, so the required check below never waits.
 #
-# The check to require in a ruleset is "ci", the last job of a pull request's run: it passes only
-# when every other job passed or was skipped for a documentation-only change.
+# The check to require in a ruleset is "ci", the last job: it passes only when every other job
+# passed or was skipped for a documentation-only change. The pushes CI ignores are left to
+# ci-push.yml, so they never report a skipped "ci", which GitHub would count as passing.
 
 name: CI
 
 on:
   pull_request:
   push:
+    branches: [dotneteer/aui]
+  workflow_call:
 
 permissions:
   contents: read
@@ -34,10 +38,6 @@ env:
 jobs:
   changes:
     name: changes
-    if: >-
-      github.event_name == 'pull_request' ||
-      github.ref == 'refs/heads/dotneteer/aui' ||
-      vars.CI_ON_EVERY_PUSH == 'true'
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.diff.outputs.code }}
@@ -113,13 +113,9 @@ jobs:
         run: dotnet run build/klive.cs -- coverage
 
   ci:
-    # Only a pull request's run reports "ci", the required check. A push run reports "ci (push)":
-    # on a push CI ignores this job is skipped, and GitHub counts a skipped check as passing, so a
-    # skipped "ci" would let a pull request look mergeable before its own run finished.
-    name: ${{ github.event_name == 'pull_request' && 'ci' || 'ci (push)' }}
+    name: ci
     needs: [changes, build-test, quality]
-    # Not for a push CI ignores (changes skipped); otherwise always, so a failure is reported.
-    if: always() && needs.changes.result != 'skipped'
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Collect the results

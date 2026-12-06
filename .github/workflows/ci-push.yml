@@ -1,0 +1,21 @@
+# Runs CI (ci.yml) on pushes to every branch but dotneteer/aui, when the repository variable
+# CI_ON_EVERY_PUSH is true (build plan, G1). ci.yml itself runs for pull requests and for pushes to
+# dotneteer/aui.
+#
+# Its checks are named "push / ...", never "ci": when the variable is off, the job is skipped,
+# and GitHub counts a skipped check as passing, so a skipped "ci" could stand in for the required
+# check of a pull request.
+
+name: CI on every push
+
+on:
+  push:
+    branches-ignore: [dotneteer/aui]
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    if: vars.CI_ON_EVERY_PUSH == 'true'
+    uses: ./.github/workflows/ci.yml
