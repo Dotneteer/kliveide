@@ -122,6 +122,15 @@ the status information (EM11), the keyboard and the status information shown and
 document's commands. Its document cannot be closed. It gets keys only while it has the keyboard
 focus (EM8), and draws only while it is shown, while the machine counts on (EM10).
 
+## The icons
+
+`IconIds` says what each icon means (icons plan, `.ai/plans/ICONS_PLAN.md`, I5): `Refresh`,
+`StepInto`, `Explorer`, `CodeFile` and so on, each the id of an icon of the set in
+`Klive.Theming` (`KliveIcons`). Commands, panes, activities and documents take their icon from
+`IconIds`, never as a literal id, so one meaning has one icon everywhere and changing it is one
+line. `IconIdsTests` checks both ways: every meaning names an icon of the set, and every vendored
+icon has a meaning, so the Lucide manifest keeps nothing unused.
+
 ## Rules
 
 - The JSON is source-generated (`SettingsJsonContext`): the app publishes with Native AOT, and

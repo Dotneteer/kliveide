@@ -163,7 +163,8 @@ Each step is one commit on `dotneteer/aui-icons`; stop after each for review.
    the SVGs as `AvaloniaResource`s. Tests (headless): every vendored icon parses; an unsupported
    element is refused; the unknown-id fallback; the icon follows `Foreground` and the size tokens
    and the zoom; a filled part and a dashed part draw as such.
-3. **Name them.** `IconIds` in `Klive.Shell` (I5) with the ids of the table; a test that every
+3. **Name them.** *(Done: `Klive.Shell.Icons.IconIds`; `IconIdsTests` also checks that every
+   vendored icon has a meaning, so the manifest keeps nothing unused.)* `IconIds` in `Klive.Shell` (I5) with the ids of the table; a test that every
    value is a vendored icon.
 4. **Use them.** The icon factory in `Klive.Layout`'s views (I8); `ActivityBarView`,
    `RegionView` (the tab's icon, close and unsaved marks), `CommandButtons`, `MachineToolbar` and
