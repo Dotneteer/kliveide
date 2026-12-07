@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The emulated machines, in plain C# with no Avalonia (ZX Spectrum 48K plan, N6). -->
+  <PropertyGroup>
+    <!-- The app publishes with Native AOT: the analyzers report code that would break it. -->
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Klive.Emulation.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,6 +1,6 @@
 # ZX Spectrum 48K plan
 
-**Status: ready.** The design is agreed with the project author; the core is ported to C# (N1).
+**Status: ready.** The design is agreed with the project author; the core is ported to C# (N1). Step 1 is built.
 
 ## Goal
 
@@ -70,6 +70,12 @@ with paths relative to `/Users/dotneteer/source/kliveide`, at commit `f0f84414ca
   need is an empty method that compiles to nothing. The simpler choice, an interface or virtual
   methods, costs a call on every memory access; step 1 measures both on the instruction tests and
   keeps the generic bus only if it is clearly faster.
+  - *Measured in step 1* (`dotnet run -c Release build/z80-bus-benchmark.cs`, Apple M4 Pro,
+    .NET 10.0.15, JIT): 350 million tacts of a mixed program (block copies, indexed loads and
+    stores, ALU, CALL/RET, PUSH/POP, a CB read-modify-write, port I/O) take 0.165 s with the
+    struct bus and 0.230 s through the interface: the struct bus is 1.4 times as fast (about
+    600 times a 48K's speed against 430). The generic bus stays. The 48K's hooks do more
+    (contention), so inlining them should matter more there.
 - **N4. A machine is an object, not globals.** Several machines can live in one process: the tests
   run in parallel, and later the headless machines of the automation API and the C64's drive.
 - **N5. The tact counter is 64 bits.** The C core's 32-bit counter needed an epoch and a rebase
@@ -183,7 +189,13 @@ The port is right when it passes what the C core passes. Four layers, from the C
   bit, IX and IY operations, interrupts, the R register), as xUnit tests over a C#
   `Z80TestMachine` with the same API (`InitCode`, `Run`, `ShouldKeepRegisters`,
   `ShouldKeepMemory`). The TypeScript files are mechanical, so a script may translate them; the
-  result is reviewed and committed as C#. The Z80N cases wait for the Next.
+  result is reviewed and committed as C#.
+  - *Done in step 1:* 1,476 tests in `tests/Klive.Emulation.Tests/Z80/` (the DAA samples and
+    the R-counting cases became theories, so the count differs). The Z80N cases run too: the
+    port kept the Z80N instructions, behind `Z80NMode`, because leaving them out would have
+    broken the ED table's order. `memoryOp.test.ts` stays out, as it does in the current Klive
+    IDE (`test/wasm/z80/unsupported-tests.md`): it counts opcode fetches as memory reads, and the
+    core logs data accesses only; `AccessLogTests` checks the log instead.
 - **Q2. The 48K's core tests are ported** from `test/wasm/zxSpectrum/`, those that apply to the
   48K: contention, the beeper's samples, keystrokes, the ULA's first border row, the audio
   channels. The tact-rebase test goes, with the rebase (N5).
@@ -218,9 +230,11 @@ The port is right when it passes what the C core passes. Four layers, from the C
 Each step is one reviewable commit, with its tests and the documentation it changes
 (`docs/architecture.md`, the projects' READMEs, `.ai/` notes), and keeps the smoke test passing.
 
-1. [ ] **The Z80.** Add `Klive.Emulation` and its tests (N6), port `z80.c` (N2, N3, N7) and the
+1. [x] **The Z80.** Add `Klive.Emulation` and its tests (N6), port `z80.c` (N2, N3, N7) and the
    Z80 test cases (Q1). Measure the generic bus against an interface (N3) and record the numbers
-   here.
+   here. *Done:* the numbers are under N3, the tests under Q1. The C core's jump tables became
+   `switch` statements, and its macro families (shifts, BIT, RES, SET) one method each that
+   decodes the opcode's fields.
 2. [ ] **The 48K core.** Port `sp48.c`, `sp48-memory.c` and the shared parts but tape (N7), with
    the ROM as an embedded resource and the three models. *Tests:* the ported core tests (Q2); the
    ROM boots to its copyright screen.

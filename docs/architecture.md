@@ -13,11 +13,12 @@ arranges freely, and pop-out windows for documents and the emulator. The UI shel
 emulator and machine, fake panes and documents, and a plain text box for the code editor. The
 plans that follow replace the fakes one by one.
 
-The code is four projects so far:
+The code is five projects so far:
 
 | Project | What it does |
 |---|---|
 | `src/Klive.App` | Starts the app, opens the main window and the pop-out windows, and wires the libraries together |
+| `src/Klive.Emulation` | The emulated machines, in plain C# with no UI: the Z80 so far, ported from the current Klive IDE's C cores |
 | `src/Klive.Layout` | The layout of side bars, panes, the main content area and the panel, its regions and documents, and its views, with nothing about Klive in it |
 | `src/Klive.Shell` | The shell around the documents: settings, commands, menus, the code files, and the fakes |
 | `src/Klive.Theming` | The design tokens and the fonts, for both themes and every accent |
@@ -28,6 +29,10 @@ and turn splitter drags, tab and pane drags and window sizes into calls on it, s
 in one place and are tested without a UI. `Klive.Shell` holds what is about Klive: the commands,
 the menus, the settings and the documents and panes. `Klive.App` stays thin: it starts the app
 and wires the libraries together.
+
+`Klive.Emulation` is ported from the current Klive IDE's C cores, function by function, so a fix
+can be carried between the two (`.ai/plans/ZX_SPECTRUM_48_PLAN.md`). A machine connects to its
+Z80 through a bus struct, which the JIT inlines into the CPU's code, as the C core's macros were.
 
 ## How the app looks
 
@@ -140,7 +145,8 @@ as a backup when the settings are next saved.
 The tests run the real `App` on Avalonia's headless platform (`TestAppBuilder` in the tests):
 the same windows and controls, with simulated input and no screen. Skia draws real pixels, and
 the app's own font makes text measure the same on every machine. Plain C# code, such as the
-layout model and the settings, is tested without Avalonia at all.
+layout model and the settings, is tested without Avalonia at all. The emulation's tests are
+ported from the current Klive IDE's core tests, so both cores answer to the same cases.
 
 ## How it is built and shipped
 
