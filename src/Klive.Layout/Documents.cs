@@ -390,6 +390,35 @@ public sealed class DocumentArea
     /// <summary>Opens <paramref name="document"/> in the active region, permanent, without looking for it elsewhere.</summary>
     internal void Receive(Document document) => ActiveRegion.Open(document, temporary: false);
 
+    /// <summary>
+    /// Whether a document from another window's area can land on <paramref name="drop"/> here
+    /// (M4, W1): onto a tab row or a region's middle, or onto an edge where a new region keeps
+    /// rule C1.
+    /// </summary>
+    internal bool CanTakeIn(DocumentDrop drop) =>
+        Regions.Contains(drop.Region) && (drop is not DropOnEdge edge || CanSplit(drop.Region, edge.Side, gone: null));
+
+    /// <summary>
+    /// Puts <paramref name="document"/>, taken out of another window's area, on
+    /// <paramref name="drop"/> here, permanent; its region becomes active. When this area already
+    /// shows another view of it (C9), that one comes to the front instead.
+    /// </summary>
+    internal void TakeIn(Document document, DocumentDrop drop)
+    {
+        if (BringToFront(document.Id, temporary: false) is not null)
+        {
+            return;
+        }
+
+        var target = drop is DropOnEdge edge ? AddBeside(edge.Region, edge.Side) : drop.Region;
+        Activate(target);
+        target.Open(document, temporary: false, drop is DropOnTabRow row ? row.Index : null);
+        if (drop is DropOnEdge)
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     /// <summary>Makes <paramref name="region"/> the active one (C6): it got the focus.</summary>
     public void Activate(Region region)
     {

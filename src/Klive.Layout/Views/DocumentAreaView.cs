@@ -35,6 +35,13 @@ public sealed class DocumentAreaView : Control
     private Rect _highlightRect;
     private readonly DispatcherTimer _autoScroll;
 
+    // The view the dragged tab is over, this one or another window's (W1), and where, in its coordinates.
+    private DocumentAreaView? _target;
+    private Point _targetAt;
+
+    // The views in a window: a tab dragged out of its window may land in another one's.
+    private static readonly List<DocumentAreaView> _attached = [];
+
     static DocumentAreaView() => AffectsMeasure<DocumentAreaView>(SplitterThicknessProperty);
 
     /// <summary>Creates the view, with its drop highlight hidden.</summary>
@@ -136,7 +143,7 @@ public sealed class DocumentAreaView : Control
         }
 
         _draggedAt = point;
-        Follow(area);
+        Follow();
     }
 
     /// <summary>
@@ -147,39 +154,90 @@ public sealed class DocumentAreaView : Control
     /// <returns>Whether the row scrolled.</returns>
     internal bool AutoScroll()
     {
-        if (DraggedDocument is null || Area is not { } area
-            || _views.Values.FirstOrDefault(v => BoundsIn(v.TabRow).Contains(_draggedAt)) is not { } view)
+        if (DraggedDocument is null || _target is not { } target
+            || target._views.Values.FirstOrDefault(v => target.BoundsIn(v.TabRow).Contains(_targetAt)) is not { } view)
         {
             return false;
         }
 
         var strip = view.TabStrip;
-        if (this.TranslatePoint(_draggedAt, strip) is not { } at || !strip.StepTowards(at.X))
+        if (target.TranslatePoint(_targetAt, strip) is not { } at || !strip.StepTowards(at.X))
         {
             return false;
         }
 
-        Follow(area);
+        Follow();
         return true;
     }
 
-    private void Follow(DocumentArea area) =>
-        ShowHighlight(DraggedDocument is { } dragged && DropAt(_draggedAt) is { } drop && area.CanDrop(dragged, drop) ? drop : null);
+    // The highlight goes to the view under the dragged tab, where the document would land.
+    private void Follow()
+    {
+        var (view, at) = TargetAt(_draggedAt);
+        if (_target is { } old && old != view)
+        {
+            old.ShowHighlight(null);
+        }
+
+        _target = view;
+        _targetAt = at;
+        view.ShowHighlight(DraggedDocument is { } dragged && view.DropAt(at) is { } drop && CanDrop(dragged, view, drop) ? drop : null);
+    }
+
+    private bool CanDrop(Document document, DocumentAreaView view, DocumentDrop drop) =>
+        Area?.Windows is { } windows && view.Area is { } target
+            ? windows.CanDrop(document, target, drop)
+            : Area?.CanDrop(document, drop) == true;
+
+    /// <summary>
+    /// The view under <paramref name="point"/> (in this view's coordinates) and the point in its
+    /// coordinates. Of several windows (W1), a pop-out window is taken to be above the main
+    /// window, and of the pop-out windows the one active last above the others: Avalonia does not
+    /// tell which window is in front.
+    /// </summary>
+    private (DocumentAreaView View, Point At) TargetAt(Point point)
+    {
+        if (Area?.Windows is not { } windows || TopLevel.GetTopLevel(this) is null)
+        {
+            return (this, point);
+        }
+
+        var screen = this.PointToScreen(point);
+        foreach (var area in windows.ByRecency.Where(windows.IsPopOut).Append(windows.Main))
+        {
+            if (_attached.FirstOrDefault(v => v.Area == area && v.IsEffectivelyVisible
+                    && TopLevel.GetTopLevel(v) is not Window { WindowState: WindowState.Minimized }) is { } view
+                && view.PointToClient(screen) is var at && new Rect(view.Bounds.Size).Contains(at))
+            {
+                return (view, at);
+            }
+        }
+
+        return (this, point);
+    }
 
     /// <summary>The tab was let go: a drag drops its document where the highlight is.</summary>
     /// <returns>Whether a drag ended, so the press is not a click.</returns>
     internal bool ReleaseTab(Point point)
     {
         var dragged = DraggedDocument;
+        var (view, at) = dragged is null ? (this, point) : TargetAt(point);
         EndDrag();
         if (dragged is null || Area is not { } area)
         {
             return false;
         }
 
-        if (DropAt(point) is { } drop)
+        if (view.DropAt(at) is { } drop)
         {
-            area.Drop(dragged, drop);
+            if (area.Windows is { } windows && view.Area is { } target)
+            {
+                windows.Drop(dragged, target, drop);
+            }
+            else
+            {
+                area.Drop(dragged, drop);
+            }
         }
 
         return true;
@@ -191,7 +249,23 @@ public sealed class DocumentAreaView : Control
         _pressed = null;
         DraggedDocument = null;
         _autoScroll.Stop();
+        _target?.ShowHighlight(null);
+        _target = null;
         ShowHighlight(null);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _attached.Add(this);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _attached.Remove(this);
     }
 
     private void ShowHighlight(DocumentDrop? drop)

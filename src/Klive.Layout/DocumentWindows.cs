@@ -14,6 +14,9 @@ public sealed class DocumentWindows
 
     private readonly List<DocumentArea> _popOuts = [];
 
+    // Every area, in the order their windows were last active, the latest first.
+    private readonly List<DocumentArea> _recent = [];
+
     /// <summary>The windows of <paramref name="main"/>, the main window's area, with no pop-out window yet.</summary>
     public DocumentWindows(DocumentArea main)
     {
@@ -21,6 +24,7 @@ public sealed class DocumentWindows
         Main = main;
         main.Windows = this;
         ActiveArea = main;
+        _recent.Add(main);
     }
 
     /// <summary>Raised when a document popped out: the argument is the new window's area, which the app shows.</summary>
@@ -49,6 +53,9 @@ public sealed class DocumentWindows
 
     /// <summary>The area of the window that was active last; commands such as Save act on its active document (C6).</summary>
     public DocumentArea ActiveArea { get; private set; }
+
+    /// <summary>Every area, in the order their windows were last active: the latest first.</summary>
+    public IReadOnlyList<DocumentArea> ByRecency => _recent;
 
     /// <summary>The active area's active document.</summary>
     public Document? ActiveDocument => ActiveArea.ActiveDocument;
@@ -97,6 +104,7 @@ public sealed class DocumentWindows
         };
         _popOuts.Add(area);
         ActiveArea = area;
+        _recent.Insert(0, area);
         PoppedOut?.Invoke(this, area);
         Changed?.Invoke(this, EventArgs.Empty);
         return area;
@@ -129,6 +137,54 @@ public sealed class DocumentWindows
     }
 
     /// <summary>
+    /// Whether <paramref name="document"/> can be dropped on <paramref name="drop"/> in
+    /// <paramref name="target"/>'s window (M4, M5): within its own window as
+    /// <see cref="DocumentArea.CanDrop"/> says; into another window's tab row, region or region's
+    /// edge (W1), within rule C1. The emulator goes into no pop-out window: it gets one of its own
+    /// (EM3).
+    /// </summary>
+    public bool CanDrop(Document document, DocumentArea target, DocumentDrop drop)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(drop);
+        if (AreaOf(document) is not { } source || !Areas.Contains(target))
+        {
+            return false;
+        }
+
+        return source == target
+            ? target.CanDrop(document, drop)
+            : (target == Main || document.CanClose) && target.CanTakeIn(drop);
+    }
+
+    /// <summary>
+    /// Drops <paramref name="document"/> on <paramref name="drop"/> in <paramref name="target"/>'s
+    /// window, if <see cref="CanDrop"/> allows. Into another window, it leaves its own, which goes
+    /// if it was a pop-out window's last document, and the target window comes to the front.
+    /// </summary>
+    /// <returns>Whether it moved.</returns>
+    public bool Drop(Document document, DocumentArea target, DocumentDrop drop)
+    {
+        if (!CanDrop(document, target, drop))
+        {
+            return false;
+        }
+
+        var source = AreaOf(document)!;
+        if (source == target)
+        {
+            return target.Drop(document, drop);
+        }
+
+        source.Take(document);
+        target.TakeIn(document, drop);
+        Activate(target);
+        BroughtToFront?.Invoke(this, target);
+        return true;
+    }
+
+    /// <summary>
     /// Closing a pop-out window (W3) closes its documents, asking about each as its tab's close
     /// button does; an answer that keeps one open keeps the window open.
     /// </summary>
@@ -154,6 +210,8 @@ public sealed class DocumentWindows
         if (area != ActiveArea && Areas.Contains(area))
         {
             ActiveArea = area;
+            _recent.Remove(area);
+            _recent.Insert(0, area);
             Changed?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -180,9 +238,10 @@ public sealed class DocumentWindows
     private void Remove(DocumentArea area)
     {
         _popOuts.Remove(area);
+        _recent.Remove(area);
         if (ActiveArea == area)
         {
-            ActiveArea = Main;
+            ActiveArea = _recent[0];
         }
 
         Closed?.Invoke(this, area);

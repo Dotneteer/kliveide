@@ -134,4 +134,61 @@ public class DocumentWindowsTests
         Assert.DoesNotContain(windows.Main.Regions, r => r.Documents.Any(d => d.Id == "b"));
         Assert.Contains(b, windows.Main.AllRegions.SelectMany(r => r.Documents));
     }
+
+    // M4, W1
+    [Fact]
+    public void A_document_dropped_into_another_window_moves_there_and_its_pop_out_window_goes_when_emptied()
+    {
+        var (windows, a, b) = TwoOpen();
+        var area = windows.PopOut(b)!;
+        var c = windows.Main.Open(Doc("c"));
+        var fronted = new List<DocumentArea>();
+        windows.BroughtToFront += (_, shown) => fronted.Add(shown);
+
+        // Onto the pop-out window's tab row, before b.
+        var row = new DropOnTabRow(area.ActiveRegion, 0);
+        Assert.True(windows.CanDrop(c, area, row));
+        Assert.True(windows.Drop(c, area, row));
+        Assert.Equal([c, b], area.ActiveRegion.Documents);
+        Assert.Same(c, area.ActiveDocument);
+        Assert.Same(area, windows.ActiveArea);
+        Assert.Equal([area], fronted);
+        Assert.Equal([a], windows.Main.ActiveRegion.Documents);
+
+        // Onto an edge of the main window's region: a new region there.
+        var edge = new DropOnEdge(windows.Main.ActiveRegion, SplitSide.Right);
+        Assert.True(windows.Drop(c, windows.Main, edge));
+        Assert.Equal(2, windows.Main.Regions.Count);
+        Assert.Equal([c], windows.Main.Regions[1].Documents);
+        Assert.Same(windows.Main.Regions[1], windows.Main.ActiveRegion);
+
+        // The pop-out window's last document leaving closes it.
+        Assert.True(windows.Drop(b, windows.Main, new DropOnRegion(windows.Main.Regions[0])));
+        Assert.Empty(windows.PopOuts);
+        Assert.Equal([a, b], windows.Main.Regions[0].Documents);
+    }
+
+    // C1, EM3, M5
+    [Fact]
+    public void A_drop_into_another_window_keeps_the_region_limit_and_the_emulator_stays_out_of_pop_out_windows()
+    {
+        var (windows, _, b) = TwoOpen();
+        var emulator = windows.Main.Open(new Document("emulator", "Emulator", "·") { CanClose = false });
+        var area = windows.PopOut(b)!;
+        var target = area.ActiveRegion;
+        Assert.False(windows.CanDrop(emulator, area, new DropOnRegion(target)));
+
+        // Three regions across the pop-out window: no fourth.
+        for (var i = 0; i < 2; i++)
+        {
+            Assert.True(windows.Drop(windows.Main.Open(Doc($"x{i}")), area, new DropOnEdge(area.Regions[^1], SplitSide.Right)));
+        }
+
+        var last = windows.Main.Open(Doc("last"));
+        Assert.False(windows.CanDrop(last, area, new DropOnEdge(area.Regions[^1], SplitSide.Right)));
+        Assert.False(windows.Drop(last, area, new DropOnEdge(area.Regions[^1], SplitSide.Right)));
+        Assert.True(windows.CanDrop(last, area, new DropOnEdge(area.Regions[^1], SplitSide.Down)));
+        Assert.Equal(3, area.Regions.Count);
+        Assert.Same(windows.Main, windows.AreaOf(last));
+    }
 }

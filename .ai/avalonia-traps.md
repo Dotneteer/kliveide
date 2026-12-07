@@ -14,6 +14,10 @@ before writing tests that touch Avalonia objects, or before changing the menus o
   `Dispatcher.UIThread.RunJobs()`; then `UpdateLayout()` lays it out at the new size.
 - `window.MouseDown`, `MouseMove` and `MouseUp` (`Avalonia.Headless`) drive a drag; positions are
   in the window's coordinates (`TranslatePoint`).
+- A drag into another window: headless windows keep their `Position`, and `PointToScreen` and
+  `PointToClient` honor it, so place the windows apart and send the other window's point, in the
+  source window's coordinates, to the source window (`WindowDragTests`). The pressed control
+  keeps getting the moves, as a captured pointer does on the desktop.
 - A `DispatcherTimer` the app starts (the fake machine's clock) can fire during
   `Dispatcher.UIThread.RunJobs()` in a headless test. Assert counts relative to a value read
   after the last `RunJobs`, or check them before the dispatcher runs.
@@ -39,6 +43,10 @@ before writing tests that touch Avalonia objects, or before changing the menus o
   no `NativeMenuItemToggleType` in Avalonia 12.
 - Quitting the app with AppleScript (`quit app id ...`) reports "User cancelled" (-128), yet the
   app quits. Check the process, not the error.
+- Avalonia does not tell which window is in front, so a drag that lands in another window picks
+  one by a rule of its own (`DocumentAreaView.TargetAt`: pop-out windows over the main window).
+- A context menu item clicked right after the menu opens, with no pointer move over it, may not
+  run when the app is driven by hand with a test tool: move the pointer onto the item first.
 - `MacOSPlatformOptions.DisableNativeMenus` is read once, when the platform starts; it leaves an
   empty application menu.
 

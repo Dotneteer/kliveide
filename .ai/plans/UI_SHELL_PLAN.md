@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-23 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-24 are built.
 
 ## Goal
 
@@ -1301,9 +1301,21 @@ replaces them.
     - Checked by hand on macOS (AOT build): Pop Out from a tab's menu opens a window titled with
       the document, its tab styled as in the main window, with the full menu bar; in it, Pop Out
       is disabled and Move to Main Window brings the tab back and closes the window.
-- [ ] **24. Dragging between windows** (M4's pop-out row, W1).
+- [x] **24. Dragging between windows** (M4's pop-out row, W1).
   - **Tests:** a simulated drag moves a tab between the main window and a pop-out window, both
     ways.
+  - As built:
+    - `DocumentWindows.CanDrop` and `Drop` move a document into another window's tab row, region
+      or region's edge, within rule C1, and front that window; a pop-out window emptied this way
+      closes. The emulator goes into no pop-out window (step 25).
+    - `DocumentAreaView` finds the view under a tab dragged out of its window through screen
+      coordinates, and that view shows the highlight. Avalonia does not tell which window is in
+      front, so pop-out windows count as above the main window, and the pop-out window active
+      last above the other pop-out windows. Auto-scroll works on the tab row of the window under
+      the mouse.
+    - Checked by hand on macOS (AOT build): a tab dragged from a pop-out window onto the main
+      window's region edge made a new region there and the emptied pop-out window closed; a tab
+      dragged from the main window onto a pop-out window's tab row joined it there.
 - [ ] **25. The emulator's pop-out window** (EM2, EM3, EM5-EM8, W2).
   - Its own window with only the emulator and its own toolbar; 720 × 480 minimum; full screen
     showing only the fake picture, with the toolbar sliding in at the top edge; closing it puts the

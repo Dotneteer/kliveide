@@ -99,7 +99,10 @@ document leaves goes (`Closed`), and `CloseAsync` closes a pop-out window's docu
 about each, as closing its window does. `ActiveArea` is the window that was active last, whose
 active document the commands act on. An area of several windows (`DocumentArea.Windows`) opens
 a document already open in another window there, raising `BroughtToFront` (C10);
-`AllRegions` lists every window's regions.
+`AllRegions` lists every window's regions. `CanDrop` and `Drop` take a document dragged into
+another window's tab row, region or region's edge (M4, W1), within rule C1; the emulator goes
+into no pop-out window, and the target window comes to the front. `ByRecency` lists the areas
+in the order their windows were last active.
 
 A document with `CanClose` off, the emulator, stays open (EM1): `Close` and `RequestCloseAsync`
 leave it, and Close Others, Close to the Right and Close All close the others around it. It
