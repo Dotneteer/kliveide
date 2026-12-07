@@ -1,6 +1,6 @@
 # ZX Spectrum 48K plan
 
-**Status: ready.** The design is agreed with the project author; the core is ported to C# (N1). Steps 1 and 2 are built.
+**Status: ready.** The design is agreed with the project author; the core is ported to C# (N1). Steps 1 to 3 are built.
 
 ## Goal
 
@@ -205,6 +205,8 @@ The port is right when it passes what the C core passes. Four layers, from the C
   reports PASS or FAIL is asserted; a picture is compared with the real-machine picture, never
   with a golden recorded from Klive itself, as the current kit's rule says.
   - *To check:* that each program's licence lets it be copied into this repository too.
+  - *Moved to step 9:* every 48K program loads from a tape, by the ROM's fast-load trap or in
+    real time (Timing Tests 48K), so the kit waits for the tape (T1).
 - **Q4. The port is compared with the C core.** A small Node script in `build/`
   runs the current Klive IDE's `zx-spectrum48.wasm` from its checkout, for a few scenarios (the
   ROM's boot, typing a BASIC line, a fast tape load), and writes the registers, the tact count
@@ -212,6 +214,12 @@ The port is right when it passes what the C core passes. Four layers, from the C
   each of the first 100,000 instructions. The files are committed as test data; a test runs the
   same scenarios on the port and points to the first frame or instruction that differs. This is a
   check of the port, not of accuracy, so it does not break Q3's rule.
+  - *Done in step 3:* `build/sp48-reference.mjs` writes
+    `tests/Klive.Emulation.Tests/ZxSpectrum48/Reference/`: the boot on the three models and with
+    late timing, and typing `PRINT 1+1` (200-250 frames each), and the boot's first 100,000
+    instructions; `ReferenceTests` replays them. Every frame record holds the CPU's registers,
+    the tacts, and FNV-1a checksums of the memory, the pixel buffer and the frame's audio. The
+    tape scenario comes with step 9.
 - Headless UI tests for the document, the keyboard focus and the Machine menu, as the UI shell
   plan's tests do for the fakes.
 
@@ -243,8 +251,9 @@ Each step is one reviewable commit, with its tests and the documentation it chan
    and tact-rebase tests (the counters are 64-bit, N5), and the audio-channel cases about the
    host's mixer (channel ids, groups) and the state image, which come with sound (A1-A3). The tape
    hooks are stubs until step 9.
-3. [ ] **Checked against the C core** (Q4), then **the accuracy kit** (Q3). Fix what differs in
-   the port, function by function, until both pass.
+3. [x] **Checked against the C core** (Q4). Fix what differs in the port, function by function,
+   until it passes. *Done:* nothing differed. The accuracy kit (Q3) moved to step 9: every 48K
+   program in it loads from a tape.
 4. [ ] **The machine thread and controller** (R1-R4). `MachineController` replaces `FakeMachine`
    behind the toolbar and the status bar; the fake screen shows the real frame count.
    *Tests:* the state rules, frame pacing with a fake clock, commands between frames.
@@ -255,8 +264,8 @@ Each step is one reviewable commit, with its tests and the documentation it chan
 7. [ ] **The virtual keyboard** (K3). *Tests:* headless: clicks press keys, the shifts latch.
 8. [ ] **Sound** (A1-A3). Choose the audio package, play the beeper. *Tests:* the ring buffer's
    timing nudge with a fake device; by hand on all three platforms.
-9. [ ] **Tape** (T1-T4). *Tests:* the readers on sample files; a fast and a real-time load, a
-   SAVE; Q4's tape scenario; the media strip follows.
+9. [ ] **Tape** (T1-T4), then **the accuracy kit** (Q3). *Tests:* the readers on sample files; a
+   fast and a real-time load, a SAVE; Q4's tape scenario; the media strip follows; the kit passes.
 10. [ ] **The Machine menu and settings** (U1-U3). *Tests:* the settings round trip, the menu's
     items, a model change restarts the machine.
 11. [ ] **Finishing.** Remove the fakes this plan replaced, check the kits on all five runtimes,

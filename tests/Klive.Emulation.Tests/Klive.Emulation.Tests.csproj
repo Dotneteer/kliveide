@@ -11,6 +11,10 @@
     <PackageReference Include="coverlet.collector" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The C core's reference runs (ZX Spectrum 48K plan, Q4), written by build/sp48-reference.mjs -->
+    <None Include="ZxSpectrum48/Reference/*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Klive.Emulation\Klive.Emulation.csproj" />
   </ItemGroup>
 </Project>

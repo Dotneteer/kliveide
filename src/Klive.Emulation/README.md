@@ -56,6 +56,18 @@ The ROM is embedded (`Klive.Emulation.Roms.sp48.rom`); a constructor also takes 
 Not ported yet: the tape (its hooks are stubs that keep it passive), the history, RZX, DivMMC and
 Interface 1, each marked with a comment where it hooks in, and the Timex 2068's memory map.
 
+## Checked against the C core
+
+`tests/Klive.Emulation.Tests/ZxSpectrum48/Reference/` holds runs of the current Klive IDE's C core:
+the state after every frame of a few scenarios, and after each of the boot's first 100,000
+instructions. `ReferenceTests` runs the same scenarios on the port and names the first frame or
+instruction that differs. After a change carried over from the C core, rebuild that IDE's core and
+write the files again:
+
+```bash
+node build/sp48-reference.mjs ../kliveide
+```
+
 ## Rules
 
 - No Avalonia, no I/O, no threads: a machine is an object the caller drives (N4). Several can run

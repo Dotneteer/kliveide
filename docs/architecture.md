@@ -148,7 +148,8 @@ The tests run the real `App` on Avalonia's headless platform (`TestAppBuilder` i
 the same windows and controls, with simulated input and no screen. Skia draws real pixels, and
 the app's own font makes text measure the same on every machine. Plain C# code, such as the
 layout model and the settings, is tested without Avalonia at all. The emulation's tests are
-ported from the current Klive IDE's core tests, so both cores answer to the same cases.
+ported from the current Klive IDE's core tests, so both cores answer to the same cases, and the
+48K's runs are compared with runs recorded from the C core, frame by frame.
 
 ## How it is built and shipped
 
