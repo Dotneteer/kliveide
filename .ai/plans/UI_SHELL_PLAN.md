@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-27 are built.
+**Status: done.** Every step is built; what the plan left for later is listed at the end.
 
 ## Goal
 
@@ -1402,11 +1402,22 @@ replaces them.
 
 ### Phase 9: finishing
 
-- [ ] **28. Review and close the plan.**
+- [x] **28. Review and close the plan.**
   - The kits' smoke test opens every fake document and pane once.
   - The documentation review of a finished plan (documentation plan, M4): `docs/architecture.md`
     tells the shell's story; the design facts that describe the code move there (H4).
   - **Status: done** at the top of this plan.
+  - As built:
+    - `--smoke-test` now takes a tour (`MainWindow.TourSteps`), one step a frame: each fake
+      document, each activity and the secondary side bar with every pane expanded, and each
+      panel tab, 16 steps. A step that throws fails the test. It starts from the default layout
+      and writes no settings, so a kit tried on a developer's machine leaves their layout alone.
+      The AOT build on macOS passed it.
+    - `docs/architecture.md` tells the shell's story (the main window, regions and pop-out
+      windows, the emulator, saving the layout); the READMEs' openings say what each project
+      holds now.
+    - One *Proposed* item is still open, in V13: whether the minimum window and the layout
+      minimums stay unzoomed. The code works that way today.
 
 ### Left for later plans
 

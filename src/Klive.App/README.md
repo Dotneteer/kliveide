@@ -1,7 +1,7 @@
 # Klive.App
 
-The app itself: it starts Klive and opens the main window. It builds the executable `Klive`, which
-the kits pack. Its tests are in `tests/Klive.App.Tests`.
+The app itself: it starts Klive, opens the main window and the pop-out windows, and saves and
+restores their layout. It builds the executable `Klive`, which the kits pack. Its tests are in `tests/Klive.App.Tests`.
 
 ## Main types
 
@@ -67,8 +67,11 @@ the kits pack. Its tests are in `tests/Klive.App.Tests`.
   puts a window coming back on the screens connected now (`WindowFit`, S3).
 - `ShellStyles.axaml`: the shell's styles, which `App.axaml` includes for every window, so the
   main window and the pop-out windows look the same.
-- `SmokeTest`: the `--smoke-test` switch. The app exits with 0 once the main window has drawn a
-  frame, or with 1 after a minute.
+- `SmokeTest`: the `--smoke-test` switch. From the default layout, without touching the settings
+  file, the main window draws a frame, then each step of `MainWindow.TourSteps`, one a frame:
+  every fake document, every activity and the secondary side bar with every pane expanded, and
+  every panel tab. The app exits with 0 once done, or with 1 when a step throws or a minute
+  passes.
 
 ## Rules
 

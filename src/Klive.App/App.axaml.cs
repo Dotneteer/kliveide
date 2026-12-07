@@ -541,13 +541,21 @@ public partial class App : Application
         // The headless test platform has no desktop lifetime: the tests open their own windows.
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            var smokeTest = SmokeTest.IsRequested(desktop.Args);
+            if (smokeTest)
+            {
+                // The smoke test starts from the default layout and leaves the settings file alone.
+                Apply(Settings with { Layout = null, Documents = null });
+                Store = null;
+            }
+
             var window = CreateMainWindow();
             desktop.MainWindow = window;
             // The IDE quits with its main window, closing the pop-out windows (W1).
             desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
-            if (SmokeTest.IsRequested(desktop.Args))
+            if (smokeTest)
             {
-                SmokeTest.Watch(window, exitCode => desktop.Shutdown(exitCode), SmokeTest.Timeout);
+                SmokeTest.Watch(window, exitCode => desktop.Shutdown(exitCode), SmokeTest.Timeout, window.TourSteps());
             }
         }
 

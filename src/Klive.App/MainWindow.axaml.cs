@@ -227,4 +227,59 @@ public partial class MainWindow : Window
 
     /// <summary>Fills the screen, or goes back to the state the window had before (W4).</summary>
     internal void ToggleFullScreen() => FullScreen.Toggle(this);
+
+    /// <summary>
+    /// The smoke test's tour (step 28): steps that each show one fake document or one place of
+    /// panes, every pane expanded, so each draws once. The side bars and the panel are shown on
+    /// the way; each step's name says what it shows.
+    /// </summary>
+    internal IEnumerable<(string Name, Action Show)> TourSteps()
+    {
+        yield return ("Memory", () => FakeDocuments.OpenMemory());
+        yield return ("Disassembly", () => FakeDocuments.OpenDisassembly());
+        foreach (var name in FakeDocuments.Files)
+        {
+            yield return (name, () => FakeDocuments.OpenFile(name, temporary: false));
+        }
+
+        yield return ("Welcome", () => FakeDocuments.OpenWelcome());
+        yield return ("Emulator", () => Documents.Open(Emulator.Document));
+        foreach (var activity in Activities.Activities.ToList())
+        {
+            yield return (activity.Name, () =>
+            {
+                if (Activities.Selected != activity || !WindowLayout.IsVisible(LayoutPart.PrimarySideBar))
+                {
+                    Activities.Click(activity);
+                }
+
+                ExpandAll(activity.Panes);
+            }
+            );
+        }
+
+        yield return ("Secondary Side Bar", () =>
+        {
+            WindowLayout.SetVisible(LayoutPart.SecondarySideBar, true);
+            ExpandAll(Arrangement.Secondary);
+        }
+        );
+        foreach (var tab in Panel.Tabs.ToList())
+        {
+            yield return (tab.Name, () =>
+            {
+                WindowLayout.SetVisible(LayoutPart.Panel, true);
+                Panel.Select(tab);
+            }
+            );
+        }
+
+        static void ExpandAll(PaneGroup group)
+        {
+            foreach (var pane in group.Panes.Where(p => !p.IsExpanded).ToList())
+            {
+                group.SetExpanded(pane, true);
+            }
+        }
+    }
 }

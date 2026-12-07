@@ -1,8 +1,8 @@
 # Klive.Shell
 
-The IDE's shell: what the user works with around the documents. Today that is the user settings,
-the commands and the menus; the UI shell plan adds documents, panes and their fakes here. Its tests are in
-`tests/Klive.Shell.Tests`.
+The IDE's shell: what the user works with around the documents. It holds the user settings, the
+commands, the menus, the code files, and the fake documents, panes, machine and emulator that
+stand in for the real ones until their plans. Its tests are in `tests/Klive.Shell.Tests`.
 
 ## The settings
 

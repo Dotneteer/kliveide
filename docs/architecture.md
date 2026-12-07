@@ -6,24 +6,28 @@ grows with it. The details live next to the code, in each project's `README.md`.
 
 ## Where the app stands
 
-Today Klive is the frame of its main window: a toolbar on top, a status bar at the bottom, and an
-empty middle. The UI shell plan (`.ai/plans/UI_SHELL_PLAN.md`) fills it next: side bars,
-documents, panes and the emulator, first as simple fakes.
+Klive is the shell of an IDE that holds the emulator: one main window with a toolbar, a status
+bar, an activity bar, two side bars, a panel and a main content area of documents, which the user
+arranges freely, and pop-out windows for documents and the emulator. The UI shell plan
+(`.ai/plans/UI_SHELL_PLAN.md`, done) built it with fakes where the real parts come later: a fake
+emulator and machine, fake panes and documents, and a plain text box for the code editor. The
+plans that follow replace the fakes one by one.
 
 The code is four projects so far:
 
 | Project | What it does |
 |---|---|
-| `src/Klive.App` | Starts the app and opens the main window |
-| `src/Klive.Layout` | The layout of side bars, the main content area and the panel, its regions and documents, and its views, with nothing about Klive in it |
-| `src/Klive.Shell` | The shell around the documents: settings, commands and menus so far |
+| `src/Klive.App` | Starts the app, opens the main window and the pop-out windows, and wires the libraries together |
+| `src/Klive.Layout` | The layout of side bars, panes, the main content area and the panel, its regions and documents, and its views, with nothing about Klive in it |
+| `src/Klive.Shell` | The shell around the documents: settings, commands, menus, the code files, and the fakes |
 | `src/Klive.Theming` | The design tokens and the fonts, for both themes and every accent |
 
 `Klive.Layout` keeps the layout as a model in plain C#: the sizes and the rules, such as the
 minimum sizes and which part gives up space when the window shrinks. Its views draw the model
-and turn splitter drags and window sizes into calls on it, so the rules live in one place and
-are tested without a UI.
-`Klive.Shell` grows the commands, menus, documents and panes. `Klive.App` stays thin: it starts the app and wires the libraries together.
+and turn splitter drags, tab and pane drags and window sizes into calls on it, so the rules live
+in one place and are tested without a UI. `Klive.Shell` holds what is about Klive: the commands,
+the menus, the settings and the documents and panes. `Klive.App` stays thin: it starts the app
+and wires the libraries together.
 
 ## How the app looks
 
@@ -47,6 +51,47 @@ token, so everything grows or shrinks at once. Tests guard the tokens: both them
 define the same ones, and every accent stays readable and apart from the status colors in both
 themes.
 
+## The main window
+
+```mermaid
+flowchart TB
+    Toolbar["Toolbar: the machine's controls"]
+    subgraph Middle["The layout (WindowLayout)"]
+        direction LR
+        Bar["Activity bar"] --- Primary["Primary side bar: an activity's panes"]
+        Primary --- Content["Main content area: regions of documents"]
+        Content --- Secondary["Secondary side bar"]
+        Content --- Panel["Panel: tabs of panes"]
+    end
+    Status["Status bar"]
+    Toolbar --- Middle --- Status
+```
+
+`WindowLayout` holds the sizes and the visibility of the side bars and the panel, which side the
+primary side bar is on and where the panel is; `LayoutHost` draws it. A pane is an item of a side
+bar or a panel tab. Activities group the panes of the primary side bar, the activity bar switches
+between them, and the panel shows one tab at a time. `PaneArrangement` keeps every pane in one
+place, or hidden: dragging a pane moves it into another place, or makes a new activity or panel
+tab of it, and Reset Layout puts every pane back.
+
+The main content area (`DocumentArea`) is a tree of regions, each with a row of tabs over its
+active document. Splitting and dragging tabs make regions, at most three across either way;
+temporary tabs, second views of a file and documents that cannot be closed, such as the
+emulator, follow rules that the tests keep. `DocumentWindows` adds the pop-out windows: each has
+an area of its own, tabs drag between the windows, and the emulator pops out alone, into a window
+with its own toolbar that can fill the screen with the picture.
+
+The emulator is a document (`FakeEmulator` until the real ones come): it is always open and
+gets the keyboard only while it has the focus. Commands act on the window active last and its
+active document, so Save, Undo and Redo work in pop-out windows too.
+
+When the main window closes, the app saves the layout into the settings file: the windows'
+places, the side bars, the panel, the panes, the regions and their documents with each one's
+state. The next start brings it back, puts each window on a screen that is connected now
+(`WindowFit`), and leaves out what cannot come back, such as a file that is gone. A saved layout
+from another version, or a broken one, gives way to the default layout. The documents are a
+project's part of the layout; until there are projects they stay in the user settings.
+
 ## How the app starts
 
 ```mermaid
@@ -64,12 +109,13 @@ normal start it returns at once.
 Then Avalonia starts. `Program.BuildAvaloniaApp` picks the platform's windowing system and
 registers the bundled fonts (`KliveFonts`). `App` loads its styles, installs the design tokens,
 reads the user settings (`SettingsStore`) and applies their theme and accent. Once the framework
-is ready, it creates `MainWindow` and makes it the main window. Everything so far runs on
-Avalonia's UI thread.
+is ready, it creates `MainWindow` from the saved layout, makes it the main window, and opens the
+saved documents and pop-out windows. Everything runs on Avalonia's UI thread.
 
-When the app is started with `--smoke-test`, `SmokeTest` watches the main window: once it has
-drawn a frame, the app exits with code 0, and if that takes more than a minute, with code 1. The
-kit workflow uses this to check that each packed app starts on its own platform.
+When the app is started with `--smoke-test`, `SmokeTest` watches the main window from the default
+layout: once it has drawn a frame, it shows every fake document and pane in turn, one a frame,
+and the app exits with code 0; if that takes more than a minute, or a step throws, with code 1.
+The kit workflow uses this to check that each packed app starts on its own platform.
 
 Everything the user can do is a command, kept in one registry (`CommandRegistry`) by id. Menus,
 toolbars and tab rows show commands from it; the main window binds their shortcuts, which come
@@ -86,7 +132,7 @@ as a backup when the settings are next saved.
 The tests run the real `App` on Avalonia's headless platform (`TestAppBuilder` in the tests):
 the same windows and controls, with simulated input and no screen. Skia draws real pixels, and
 the app's own font makes text measure the same on every machine. Plain C# code, such as the
-layout model to come, is tested without Avalonia at all.
+layout model and the settings, is tested without Avalonia at all.
 
 ## How it is built and shipped
 
