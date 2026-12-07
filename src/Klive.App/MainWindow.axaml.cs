@@ -35,6 +35,8 @@ public partial class MainWindow : Window
         PrimarySideBarView.Arrangement = Arrangement;
         SecondarySideBarView.Arrangement = Arrangement;
         PanelView.Arrangement = Arrangement;
+        // M4: panes and activity icons are dragged in the layout.
+        Layout.Arrangement = Arrangement;
         Machine = new FakeMachine();
         Emulator = new FakeEmulator(Machine);
         // The fake machine completes a frame every 20 milliseconds while it runs.

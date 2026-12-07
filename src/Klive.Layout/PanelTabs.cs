@@ -19,7 +19,7 @@ public sealed class PanelTab
 
     /// <summary>Creates a tab with one to three panes.</summary>
     /// <param name="id">The tab's unique id.</param>
-    /// <param name="name">The tab's name; a tab with one pane shows that pane's name when this is <see langword="null"/>.</param>
+    /// <param name="name">The tab's name; when <see langword="null"/>, the first pane's.</param>
     /// <param name="panes">Its panes, from left to right.</param>
     /// <param name="minimumPaneWidth">The narrowest a pane gets by dragging a splitter.</param>
     public PanelTab(string id, string? name, IEnumerable<Pane> panes, double minimumPaneWidth = 128)
@@ -34,6 +34,7 @@ public sealed class PanelTab
 
         Id = id;
         OwnName = name;
+        Name = name ?? _panes[0].Name;
         MinimumPaneWidth = minimumPaneWidth;
     }
 
@@ -43,8 +44,11 @@ public sealed class PanelTab
     /// <summary>The tab's unique id.</summary>
     public string Id { get; }
 
-    /// <summary>The tab's name: its own, or its single pane's.</summary>
-    public string Name => OwnName ?? _panes[0].Name;
+    /// <summary>
+    /// The tab's name: its own, or the name of the pane it was made with, which it keeps when
+    /// other panes join it (M7).
+    /// </summary>
+    public string Name { get; }
 
     /// <summary>The name the tab was given, if any.</summary>
     public string? OwnName { get; }

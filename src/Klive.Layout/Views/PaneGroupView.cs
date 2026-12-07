@@ -60,6 +60,9 @@ public sealed class PaneGroupView : Control
         }
     }
 
+    /// <summary>Where each pane went in the last layout pass.</summary>
+    internal IReadOnlyList<PaneSlot> Slots => _slots;
+
     /// <summary>The header of <paramref name="pane"/>.</summary>
     public PaneHeader HeaderOf(Pane pane) => _views[pane].Header;
 
@@ -164,6 +167,8 @@ public sealed class PaneGroupView : Control
                         () => { })
                     { ZIndex = 1 });
                 _views[pane] = views;
+                // M4: a header can be dragged to move its pane.
+                PaneDrag.Attach(views.Header, () => pane);
                 foreach (Control control in new Control[] { views.Header, views.Body, views.Splitter })
                 {
                     VisualChildren.Add(control);

@@ -63,6 +63,9 @@ before writing tests that touch Avalonia objects, or before changing the menus o
   drag from a button (a document tab), listen with `AddHandler(..., handledEventsToo: true)`;
   the moves keep coming to the button while the mouse is elsewhere. Mark the release handled in
   the tunnel phase when a drag ended there, or the button clicks.
+  A source that is not a button (a pane header, a `Border`) captures nothing by itself: capture
+  the pointer on the press (`e.Pointer.Capture`), or the moves go to whatever is under the mouse.
+  `PaneDrag.Attach` does both kinds.
 
 ## Fonts
 

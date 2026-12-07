@@ -20,11 +20,16 @@ public sealed class Pane
     /// <param name="content">What the view shows below the header.</param>
     /// <param name="commands">Its commands, shown in its header (K3).</param>
     /// <param name="isExpanded">Whether it starts expanded.</param>
-    public Pane(string id, string name, object? content = null, IReadOnlyList<PaneCommand>? commands = null, bool isExpanded = true)
+    /// <param name="icon">
+    /// Its icon's name, for an activity made from it (M7); by default the first letters of its
+    /// first two words, or of its one word.
+    /// </param>
+    public Pane(string id, string name, object? content = null, IReadOnlyList<PaneCommand>? commands = null, bool isExpanded = true, string? icon = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         Id = id;
         Name = name;
+        Icon = icon ?? DefaultIcon(name);
         Content = content;
         Commands = commands ?? [];
         IsExpanded = isExpanded;
@@ -39,6 +44,9 @@ public sealed class Pane
     /// <summary>What the view shows below the header.</summary>
     public object? Content { get; }
 
+    /// <summary>Its icon's name: an activity made from it takes it (M7).</summary>
+    public string Icon { get; }
+
     /// <summary>Its commands, shown in its header.</summary>
     public IReadOnlyList<PaneCommand> Commands { get; }
 
@@ -47,6 +55,17 @@ public sealed class Pane
 
     /// <summary>Its share of the height the expanded panes share.</summary>
     internal double Weight { get; set; } = 1;
+
+    private static string DefaultIcon(string name)
+    {
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => char.IsLetterOrDigit(w[0])).ToArray();
+        return words.Length switch
+        {
+            0 => "·",
+            1 => words[0].Length > 1 ? $"{char.ToUpperInvariant(words[0][0])}{words[0][1]}" : words[0].ToUpperInvariant(),
+            _ => $"{char.ToUpperInvariant(words[0][0])}{char.ToUpperInvariant(words[1][0])}",
+        };
+    }
 }
 
 /// <summary>Where a pane goes in its group.</summary>

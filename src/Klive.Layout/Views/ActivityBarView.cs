@@ -50,6 +50,45 @@ public sealed class ActivityBarView : StackPanel
     /// <summary>The badge of <paramref name="activity"/>; shown while it has one.</summary>
     public Border BadgeOf(Activity activity) => _buttons[activity].Badge;
 
+    /// <summary>
+    /// Where a pane dropped at <paramref name="point"/> (in this bar's coordinates) goes: onto the
+    /// activity whose icon is under it, or onto the empty space below the icons; with the
+    /// highlight's place, the icon or the empty space (M4, M5).
+    /// </summary>
+    internal (PaneDrop Drop, Rect Highlight, bool IsBar)? PaneDropAt(Point point)
+    {
+        if (Model is not { } model)
+        {
+            return null;
+        }
+
+        foreach (var activity in model.Activities)
+        {
+            var button = _buttons[activity].Button;
+            if (button.Bounds.Contains(point))
+            {
+                return (new DropOnActivity(activity), button.Bounds, false);
+            }
+        }
+
+        var bottom = model.Activities.Select(a => _buttons[a].Button.Bounds.Bottom).DefaultIfEmpty(0).Max();
+        return point.Y >= bottom ? (new DropOnActivityBar(), new Rect(0, bottom, Bounds.Width, Math.Max(0, Bounds.Height - bottom)), false) : null;
+    }
+
+    /// <summary>
+    /// Where a dragged activity icon goes for <paramref name="point"/> (in this bar's
+    /// coordinates): before the icon whose middle is below it, or after the last; with a bar
+    /// <paramref name="thickness"/> thick where it would go (P2).
+    /// </summary>
+    internal (int Index, Rect Highlight) ActivityIndexAt(Point point, double thickness)
+    {
+        var buttons = (Model?.Activities ?? []).Select(a => _buttons[a].Button).ToList();
+        var index = buttons.Count(b => b.Bounds.Center.Y < point.Y);
+        var y = index < buttons.Count ? buttons[index].Bounds.Top : buttons.Count > 0 ? buttons[^1].Bounds.Bottom : 0;
+        var top = Math.Clamp(y - (thickness / 2), 0, Math.Max(0, Bounds.Height - thickness));
+        return (index, new Rect(0, top, Bounds.Width, thickness));
+    }
+
     /// <inheritdoc/>
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
@@ -97,6 +136,8 @@ public sealed class ActivityBarView : StackPanel
             };
             ToolTip.SetTip(button, activity.Name);
             button.Click += (_, _) => Model?.Click(activity);
+            // P2: an icon can be dragged to reorder the activities.
+            PaneDrag.Attach(button, () => activity);
             activity.Changed += OnChanged;
             _buttons[activity] = (button, badge, badgeText);
         }

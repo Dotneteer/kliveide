@@ -108,7 +108,14 @@ or panel tab left empty leaves the bar or the panel (M8), and the selection move
 one left. `Show` puts a hidden pane back where it started, with its activity or tab if that had
 gone. `Reset` (Reset Layout) restores every built-in pane, activity and tab, with the expanded
 states they started with. `All` lists the built-in panes for the menus, and `PlaceOf` says where
-one is now.
+one is now. `CanDrop` and `Drop` move a dragged pane (M4): `DropInGroup` into a side bar's panes
+(its own reorders it), `DropOnActivityBar` to a new activity, `DropOnActivity` into one,
+`DropOnPanelTabRow` to a new panel tab, `DropInPanelTab` into one (its own reorders it). A full
+place refuses (M6), a pane alone in its activity or tab cannot make a new one, and a hidden pane
+does not move. A new activity or tab takes the pane's name and `Icon` (M7; by default the first
+letters of its first two words); a panel tab keeps the name it was made with when panes join it.
+An emptied activity or tab goes (M8), and the place a pane lands in is shown. Reset Layout drops
+the activities and tabs moves made. `ActivityBarModel.Reorder` moves an activity's icon (P2).
 
 ## The views
 
@@ -130,7 +137,8 @@ the app can put the marker on the window's edge. `SideBarView` is a title row an
 `PaneGroupView`: the primary side bar follows the activity bar, the secondary one shows a fixed
 group. `PaneGroupView` draws a group: a `PaneHeader` for each pane (a chevron, the name, and the
 commands while the mouse is over it; clicking it collapses or expands the pane), the expanded
-panes' content, and a `LayoutSplitter` between expanded neighbors. The views add classes; the
+panes' content, and a `LayoutSplitter` between expanded neighbors. A header collapses or
+expands its pane when let go, not when pressed, so a press can start a drag. The views add classes; the
 app's styles give them their look.
 
 `PanelView` is the panel: a tab row (the `tabRow` class) with a button for each tab, then at its
@@ -162,6 +170,15 @@ where the tab would land, a bar on a tab row (the `insert` class) or a region or
 only where `CanDrop` accepts; letting go calls `Drop`. A short move is still a click. Held near either end of
 a tab row whose tabs do not fit, a dragged tab scrolls the row by `AutoScrollStep` every
 `AutoScrollInterval`; the insert bar stays where the tabs show.
+
+Panes and activity icons are dragged in the `LayoutHost` (M4, M5, P2), given its `Arrangement`.
+A side bar's pane header, a panel pane's header, a single-pane panel tab's button (it stands for
+its pane) and an activity's icon start a drag past `DocumentAreaView.DragThreshold`. `PaneDropAt`
+asks the view under the mouse: `ActivityBarView` (an icon, or the empty space below the icons),
+`SideBarView` (before the pane whose middle is below the mouse) or `PanelView` (its tab row, or
+the shown tab's panes). `DropHighlight` shows the place where `CanDrop` accepts, a bar (the
+`insert` class) or an icon or the empty space; the main content area takes no pane (M3). An
+activity's icon dragged along the bar shows a bar where it would go and reorders on letting go.
 
 `StatusBarView` shows a status bar: its left and right sides (`statusSide`), each item a
 `statusItem` text that follows the item's text, hidden items left out. Its context menu lists

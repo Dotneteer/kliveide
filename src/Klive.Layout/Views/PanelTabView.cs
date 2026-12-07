@@ -62,6 +62,9 @@ public sealed class PanelTabView : Control
         set => SetValue(SplitterThicknessProperty, value);
     }
 
+    /// <summary>Where each pane went in the last layout pass.</summary>
+    internal IReadOnlyList<PanelPaneSlot> Slots => _slots;
+
     /// <summary>The header of <paramref name="pane"/>; shown only in a tab with several panes.</summary>
     public Border HeaderOf(Pane pane) => _views[pane].Header;
 
@@ -156,6 +159,8 @@ public sealed class PanelTabView : Control
                         () => { })
                     { ZIndex = 1 });
                 _views[pane] = views;
+                // M4: a header can be dragged to move its pane.
+                PaneDrag.Attach(views.Header, () => pane);
                 foreach (var control in new Control[] { views.Header, views.Body, views.Splitter })
                 {
                     VisualChildren.Add(control);
@@ -188,6 +193,8 @@ public sealed class PanelTabView : Control
         return new Border
         {
             Classes = { "panelPaneHeader" },
+            // The whole header takes the mouse, for dragging.
+            Background = Avalonia.Media.Brushes.Transparent,
             Child = new DockPanel
             {
                 Children =

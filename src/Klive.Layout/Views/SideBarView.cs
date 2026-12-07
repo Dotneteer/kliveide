@@ -76,6 +76,29 @@ public sealed class SideBarView : DockPanel
         set => SetValue(GroupProperty, value);
     }
 
+    /// <summary>
+    /// Where a pane dropped at <paramref name="point"/> (in this side bar's coordinates) goes:
+    /// among the panes shown, before the one whose middle is below it, or after the last; with a
+    /// bar <paramref name="thickness"/> thick where it would go (M4, M5).
+    /// </summary>
+    internal (PaneDrop Drop, Rect Highlight, bool IsBar)? PaneDropAt(Point point, double thickness)
+    {
+        if (Panes.Group is not { } group)
+        {
+            return null;
+        }
+
+        var panes = Panes.Bounds;
+        var slots = Panes.Slots;
+        var y = point.Y - panes.Top;
+        var index = slots.Count(s => s.Top + ((Panes.HeaderHeight + s.BodyHeight) / 2) < y);
+        var at = index < slots.Count ? slots[index].Top
+            : slots.Count > 0 ? slots[^1].Top + Panes.HeaderHeight + slots[^1].BodyHeight
+            : 0;
+        var top = panes.Top + Math.Clamp(at - (thickness / 2), 0, Math.Max(0, panes.Height - thickness));
+        return (new DropInGroup(group, index), new Rect(panes.Left, top, panes.Width, thickness), true);
+    }
+
     /// <inheritdoc/>
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {

@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-21 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-22 are built.
 
 ## Goal
 
@@ -1236,12 +1236,32 @@ replaces them.
       a code view joining its file's view); 3 headless in
       `tests/Klive.App.Tests/DocumentDragTests.cs` (reordering with the insert bar, an edge and
       a middle, a refused target with no highlight and a short move as a click).
-- [ ] **22. Moving panes** (M3, M4, M6-M8, K2, P2).
+- [x] **22. Moving panes** (M3, M4, M6-M8, K2, P2).
   - Every pane row of the M4 table: reorder, the other side bar, a new activity from the activity
     bar's empty space, onto an activity's icon, a new panel tab, into a panel tab; reordering
     activity icons; full targets refuse; empty activities and tabs disappear; commands go with
     their pane.
   - **Tests:** the model for every row and limit; headless: one drag per kind of target.
+  - As built:
+    - In `Klive.Layout`: `PaneDrop` (`DropInGroup`, `DropOnActivityBar`, `DropOnActivity`,
+      `DropOnPanelTabRow`, `DropInPanelTab`), `PaneArrangement.CanDrop` and `Drop`,
+      `ActivityBarModel.Reorder`, and `Pane.Icon` for M7. `LayoutHost` runs the drag with
+      `DropHighlight`, as `DocumentAreaView` does for tabs, and asks the activity bar, the side
+      bars and the panel where a drop lands.
+    - Drag sources: a side bar's pane header, a panel pane's header, a single-pane panel tab
+      (it stands for its pane, P4) and an activity's icon. A side bar's header now collapses and
+      expands on letting go, so a press can start a drag.
+    - Highlights: an insert bar in a side bar, the panel's tab row or among a panel tab's panes;
+      the icon of the activity a pane would join; the activity bar's empty space for a new one.
+    - Choices the rules left open:
+      - The activity or panel tab a pane lands in is shown, with the primary side bar if needed.
+      - A pane alone in its activity or panel tab cannot make a new one: nothing would change but
+        the name.
+      - A panel tab keeps the name it was made with when other panes join it, so Output stays
+        Output.
+      - A default pane icon is the first letters of its first two words ("Klive Project" → KP)
+        until the icon set comes.
+      - M1's context menu moves for panes are not built in this step: its rules list leaves out M1.
 
 ### Phase 7: pop-out windows
 

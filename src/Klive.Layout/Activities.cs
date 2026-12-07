@@ -98,6 +98,34 @@ public sealed class ActivityBarModel(WindowLayout layout)
     }
 
     /// <summary>
+    /// Moves <paramref name="activity"/>'s icon before the icon at <paramref name="index"/>, counted
+    /// before it moves, or after the last (P2).
+    /// </summary>
+    /// <returns>Whether the bar holds the activity, so it moved.</returns>
+    public bool Reorder(Activity activity, int index)
+    {
+        var from = _activities.IndexOf(activity);
+        if (from < 0)
+        {
+            return false;
+        }
+
+        index = Math.Clamp(index, 0, _activities.Count);
+        _activities.RemoveAt(from);
+        _activities.Insert(index > from ? index - 1 : index, activity);
+        Changed?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
+    /// <summary>Shows <paramref name="activity"/> in the primary side bar, showing the side bar if needed.</summary>
+    internal void Show(Activity activity)
+    {
+        Selected = activity;
+        Layout.SetVisible(LayoutPart.PrimarySideBar, true);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
     /// Takes <paramref name="activity"/> off the bar (M8). When it was selected, the first
     /// activity left is selected.
     /// </summary>

@@ -95,6 +95,44 @@ public sealed class PanelView : DockPanel
     /// <summary>The view of <paramref name="tab"/>'s panes.</summary>
     public PanelTabView ViewOf(PanelTab tab) => _views[tab].View;
 
+    /// <summary>
+    /// Where a pane dropped at <paramref name="point"/> (in this panel's coordinates) goes: onto
+    /// the tab row, a new tab before the tab whose middle is right of it; into the shown tab,
+    /// before the pane whose middle is right of it. With a bar <paramref name="thickness"/> thick
+    /// where it would go (M4, M5).
+    /// </summary>
+    internal (PaneDrop Drop, Rect Highlight, bool IsBar)? PaneDropAt(Point point, double thickness)
+    {
+        if (Model is not { } model)
+        {
+            return null;
+        }
+
+        var row = _row.Bounds;
+        if (row.Contains(point))
+        {
+            var buttons = model.Tabs.Select(t => BoundsIn(_views[t].Button)).ToList();
+            var index = buttons.Count(b => b.Center.X < point.X);
+            var x = index < buttons.Count ? buttons[index].Left : buttons.Count > 0 ? buttons[^1].Right : row.Left;
+            var left = Math.Clamp(x - (thickness / 2), row.Left, Math.Max(row.Left, row.Right - thickness));
+            return (new DropOnPanelTabRow(index), new Rect(left, row.Top, thickness, row.Height), true);
+        }
+
+        if (model.Selected is { } tab && _views[tab].View is var view && BoundsIn(view) is var body && body.Contains(point))
+        {
+            var slots = view.Slots;
+            var index = slots.Count(s => body.Left + s.Left + (s.Width / 2) < point.X);
+            var at = index < slots.Count ? slots[index].Left : slots.Count > 0 ? slots[^1].Left + slots[^1].Width : 0;
+            var left = body.Left + Math.Clamp(at - (thickness / 2), 0, Math.Max(0, body.Width - thickness));
+            return (new DropInPanelTab(tab, index), new Rect(left, body.Top, thickness, body.Height), true);
+        }
+
+        return null;
+    }
+
+    private Rect BoundsIn(Visual visual) =>
+        visual.TranslatePoint(default, this) is { } topLeft ? new Rect(topLeft, visual.Bounds.Size) : default;
+
     /// <inheritdoc/>
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
@@ -138,6 +176,8 @@ public sealed class PanelView : DockPanel
         {
             var button = new Button { Content = tab.Name, Classes = { "panelTab" } };
             button.Click += (_, _) => Model?.Select(tab);
+            // M4: a single-pane tab stands for its pane (P4), so dragging it moves the pane.
+            PaneDrag.Attach(button, () => tab.IsSinglePane ? tab.Panes[0] : null);
             var view = new PanelTabView(tab);
             tab.Changed += OnChanged;
             _views[tab] = (button, view);
