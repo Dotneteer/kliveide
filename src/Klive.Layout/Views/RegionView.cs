@@ -1,0 +1,222 @@
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Threading;
+
+namespace Klive.Layout.Views;
+
+/// <summary>
+/// A region of the main content area (rules C4, C5, C6, K4): a tab row above the active document.
+/// Each tab (the <c>documentTab</c> class) shows the document's icon, its name, a marker for
+/// unsaved changes and a close button; a temporary tab has the <c>temporary</c> class, the active
+/// one <c>selected</c>. The tabs scroll when they do not fit; at the row's right end are the active
+/// document's commands and a button (the <c>documentList</c> class) whose menu lists every document
+/// of the region. The view has the <c>active</c> class while its region is the active one.
+/// </summary>
+public sealed class RegionView : DockPanel
+{
+    private readonly StackPanel _tabs = new() { Orientation = Orientation.Horizontal };
+    private readonly ScrollViewer _scroller;
+    private readonly StackPanel _commands = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+    private readonly Button _list;
+    private readonly ContentControl _body = new() { Classes = { "documentBody" } };
+    private readonly Dictionary<Document, Tab> _tabViews = [];
+
+    /// <summary>Shows <paramref name="region"/>; <paramref name="area"/>, if given, learns when it gets the focus (C6).</summary>
+    public RegionView(Region region, DocumentArea? area = null)
+    {
+        ArgumentNullException.ThrowIfNull(region);
+        Region = region;
+        Area = area;
+        _scroller = new ScrollViewer
+        {
+            Content = _tabs,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        };
+        _list = new Button { Content = "⌄", Classes = { "paneCommand", "documentList" } };
+        ToolTip.SetTip(_list, "Open Documents");
+        var menu = new MenuFlyout();
+        menu.Opening += (_, _) => menu.ItemsSource = ListItems();
+        _list.Flyout = menu;
+
+        var end = new StackPanel { Orientation = Orientation.Horizontal, Classes = { "tabRowEnd" }, Children = { _commands, _list } };
+        SetDock(end, Avalonia.Controls.Dock.Right);
+        TabRow = new Border
+        {
+            Classes = { "tabRow", "documentTabRow" },
+            Child = new DockPanel { Children = { end, _scroller } },
+        };
+        SetDock(TabRow, Avalonia.Controls.Dock.Top);
+        Children.Add(TabRow);
+        Children.Add(_body);
+
+        // Any press inside the region makes it the active one, even one a control handles (C6).
+        AddHandler(PointerPressedEvent, (_, _) => Area?.Activate(Region), RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(GotFocusEvent, (_, _) => Area?.Activate(Region), handledEventsToo: true);
+        region.Changed += (_, _) => Sync();
+        Sync();
+    }
+
+    /// <summary>The region shown.</summary>
+    public Region Region { get; }
+
+    /// <summary>The area the region is in, told when the region gets the focus.</summary>
+    public DocumentArea? Area { get; }
+
+    /// <summary>The tab row.</summary>
+    public Border TabRow { get; }
+
+    /// <summary>The scroller of the tabs that do not fit (C4).</summary>
+    public ScrollViewer TabScroller => _scroller;
+
+    /// <summary>The button whose menu lists every document of the region (C4).</summary>
+    public Button DocumentListButton => _list;
+
+    /// <summary>The tab row's buttons for the active document's commands (K4).</summary>
+    public IReadOnlyList<Button> TabRowCommandButtons => [.. _commands.Children.OfType<Button>()];
+
+    /// <summary>What the region shows: the active document's content.</summary>
+    public ContentControl Body => _body;
+
+    /// <summary>The tab of <paramref name="document"/>.</summary>
+    public Button TabOf(Document document) => _tabViews[document].Button;
+
+    /// <summary>The unsaved marker on <paramref name="document"/>'s tab.</summary>
+    public TextBlock UnsavedMarkerOf(Document document) => _tabViews[document].Unsaved;
+
+    /// <summary>The close button on <paramref name="document"/>'s tab.</summary>
+    public Button CloseButtonOf(Document document) => _tabViews[document].Close;
+
+    /// <summary>The items of the document list's menu now: every document, the active one checked.</summary>
+    public IReadOnlyList<MenuItem> ListItems() =>
+    [
+        .. Region.Documents.Select(document =>
+        {
+            var item = new MenuItem
+            {
+                Header = document.Name,
+                ToggleType = MenuItemToggleType.Radio,
+                IsChecked = document == Region.Active,
+            };
+            item.Click += (_, _) => Region.Select(document);
+            return item;
+        }),
+    ];
+
+    /// <summary>
+    /// The items of a tab's context menu now (C8): Close, Close Others, Close to the Right and
+    /// Close All, which ask about unsaved changes as the close button does; Split Left, Right, Up
+    /// and Down, enabled while <see cref="DocumentArea.CanSplit(Document, SplitSide)"/> allows;
+    /// Move to Previous Region and Move to Next Region, enabled where there is one.
+    /// </summary>
+    public static IReadOnlyList<Control> TabMenuItems(DocumentArea area, Document document)
+    {
+        ArgumentNullException.ThrowIfNull(area);
+        ArgumentNullException.ThrowIfNull(document);
+        if (area.RegionOf(document) is not { } region)
+        {
+            return [];
+        }
+
+        var documents = region.Documents;
+        var previous = area.RegionNextTo(region, -1);
+        var next = area.RegionNextTo(region, +1);
+        return
+        [
+            Item("Close", true, () => _ = region.RequestCloseAsync(document)),
+            Item("Close Others", documents.Count > 1, () => _ = region.CloseOthersAsync(document)),
+            Item("Close to the Right", documents[^1] != document, () => _ = region.CloseToTheRightAsync(document)),
+            Item("Close All", true, () => _ = region.CloseAllAsync()),
+            new Separator(),
+            .. new[] { (SplitSide.Left, "Split Left"), (SplitSide.Right, "Split Right"), (SplitSide.Up, "Split Up"), (SplitSide.Down, "Split Down") }
+                .Select(entry => Item(entry.Item2, area.CanSplit(document, entry.Item1), () => area.Split(document, entry.Item1))),
+            new Separator(),
+            Item("Move to Previous Region", previous is not null, () => area.Move(document, previous!)),
+            Item("Move to Next Region", next is not null, () => area.Move(document, next!)),
+        ];
+
+        static MenuItem Item(string header, bool isEnabled, Action run)
+        {
+            var item = new MenuItem { Header = header, IsEnabled = isEnabled };
+            item.Click += (_, _) => run();
+            return item;
+        }
+    }
+
+    /// <summary>Whether the region is the active one (C6); the app marks it.</summary>
+    internal void SetActive(bool isActive) => Classes.Set("active", isActive);
+
+    private void Sync()
+    {
+        var documents = Region.Documents;
+        foreach (var gone in _tabViews.Keys.Except(documents).ToList())
+        {
+            _tabViews.Remove(gone);
+        }
+
+        _tabs.Children.Clear();
+        foreach (var document in documents)
+        {
+            if (!_tabViews.TryGetValue(document, out var tab))
+            {
+                tab = CreateTab(document);
+                _tabViews[document] = tab;
+            }
+
+            tab.Button.Classes.Set("selected", document == Region.Active);
+            tab.Button.Classes.Set("temporary", document.IsTemporary);
+            tab.Unsaved.IsVisible = document.IsUnsaved;
+            _tabs.Children.Add(tab.Button);
+        }
+
+        // The content stays in the model: the body shows the active document's.
+        _body.Content = Region.Active?.Content;
+        _commands.Children.Clear();
+        foreach (var command in Region.Active?.Commands ?? [])
+        {
+            _commands.Children.Add(CommandButtons.Create(command));
+        }
+
+        if (Region.Active is { } active)
+        {
+            // After the next layout pass, when a new tab has its place.
+            var tab = _tabViews[active].Button;
+            Dispatcher.UIThread.Post(() => tab.BringIntoView(), DispatcherPriority.Loaded);
+        }
+    }
+
+    private Tab CreateTab(Document document)
+    {
+        var icon = new TextBlock { Text = document.Icon, Classes = { "icon" }, VerticalAlignment = VerticalAlignment.Center };
+        var name = new TextBlock { Text = document.Name, Classes = { "name" }, VerticalAlignment = VerticalAlignment.Center };
+        var unsaved = new TextBlock { Text = "●", Classes = { "unsaved" }, VerticalAlignment = VerticalAlignment.Center };
+        ToolTip.SetTip(unsaved, "Unsaved changes");
+        var close = new Button { Content = "×", Classes = { "paneCommand", "closeTab" } };
+        ToolTip.SetTip(close, "Close");
+        close.Click += (_, e) =>
+        {
+            e.Handled = true;
+            _ = Region.RequestCloseAsync(document);
+        };
+        var button = new Button
+        {
+            Classes = { "documentTab" },
+            Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { icon, name, unsaved, close } },
+        };
+        button.Click += (_, _) => Region.Select(document);
+        if (Area is { } area)
+        {
+            var menu = new ContextMenu();
+            menu.Opening += (_, _) => menu.ItemsSource = TabMenuItems(area, document);
+            button.ContextMenu = menu;
+        }
+
+        // Double-clicking a temporary tab makes it permanent (C5).
+        button.DoubleTapped += (_, _) => Region.MakePermanent(document);
+        return new Tab(button, unsaved, close);
+    }
+
+    private sealed record Tab(Button Button, TextBlock Unsaved, Button Close);
+}

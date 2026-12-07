@@ -18,6 +18,7 @@
     <PackageReference Include="Velopack" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Klive.Layout\Klive.Layout.csproj" />
     <ProjectReference Include="..\Klive.Shell\Klive.Shell.csproj" />
     <ProjectReference Include="..\Klive.Theming\Klive.Theming.csproj" />
   </ItemGroup>

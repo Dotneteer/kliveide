@@ -124,4 +124,22 @@ public class CommandRegistryTests
         Assert.Equal("Switch to Dark Theme", command.Name);
         Assert.Equal(1, renamed);
     }
+
+    [Fact]
+    public void A_command_that_shows_something_has_a_check_mark_that_follows_it()
+    {
+        var shown = false;
+        var command = new Command("test.toggle", "Thing", () => shown = !shown) { IsCheckedWhen = () => shown };
+        var notified = 0;
+        command.CheckedChanged += (_, _) => notified++;
+
+        Assert.True(command.IsToggle);
+        Assert.False(command.IsChecked);
+        command.Run();
+        command.NotifyCheckedChanged();
+
+        Assert.True(command.IsChecked);
+        Assert.Equal(1, notified);
+        Assert.False(new Command("test.plain", "Plain", () => { }).IsToggle);
+    }
 }

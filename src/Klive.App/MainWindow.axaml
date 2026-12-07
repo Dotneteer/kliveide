@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:layout="using:Klive.Layout.Views"
         x:Class="Klive.App.MainWindow"
         Title="Klive IDE"
         Width="1280" Height="800"
@@ -12,6 +13,229 @@
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.100}" />
       <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Tertiary}" />
+    </Style>
+    <Style Selector="layout|LayoutSplitter">
+      <Setter Property="LineBrush" Value="{DynamicResource Klive.Border.Subtle}" />
+      <Setter Property="HighlightBrush" Value="{DynamicResource Klive.Accent.Solid}" />
+    </Style>
+    <Style Selector="Border.part">
+      <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
+    </Style>
+    <Style Selector="Border.part > TextBlock.placeholder, Border.part StackPanel > TextBlock.placeholder">
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <!-- The activity bar (P2). -->
+    <Style Selector="Button.activity">
+      <Setter Property="Width" Value="{DynamicResource Klive.Size.ActivityBar}" />
+      <Setter Property="Height" Value="{DynamicResource Klive.Size.ActivityButton}" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="BorderThickness" Value="{DynamicResource Klive.Indicator.Left}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Tertiary}" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.activity:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Klive.Surface.Hover}" />
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Primary}" />
+    </Style>
+    <Style Selector="Button.activity.right">
+      <Setter Property="BorderThickness" Value="{DynamicResource Klive.Indicator.Right}" />
+    </Style>
+    <Style Selector="Button.activity.selected">
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Primary}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Klive.Accent.Solid}" />
+    </Style>
+    <Style Selector="Button.activity.selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource Klive.Accent.Solid}" />
+    </Style>
+    <Style Selector="Button.activity TextBlock.icon">
+      <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.200}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.badge">
+      <Setter Property="Background" Value="{DynamicResource Klive.Accent.Solid}" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Klive.Radius.Full}" />
+      <Setter Property="MinWidth" Value="{DynamicResource Klive.Icon.Sm}" />
+      <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Badge}" />
+    </Style>
+    <Style Selector="Border.badge > TextBlock">
+      <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.50}" />
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.OnAccent}" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <!-- The side bars and their panes (P1, P4). -->
+    <Style Selector="layout|SideBarView">
+      <Setter Property="Background" Value="{DynamicResource Klive.Surface.Panel}" />
+    </Style>
+    <Style Selector="Border.sideBarTitle">
+      <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
+      <Setter Property="Height" Value="{DynamicResource Klive.Strip.PaneHeader}" />
+    </Style>
+    <Style Selector="Border.sideBarTitle > TextBlock">
+      <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.100}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Secondary}" />
+    </Style>
+    <Style Selector="layout|PaneGroupView">
+      <Setter Property="HeaderHeight" Value="{DynamicResource Klive.Row.Header}" />
+      <Setter Property="SplitterThickness" Value="{DynamicResource Klive.Size.Splitter}" />
+    </Style>
+    <Style Selector="layout|PaneHeader">
+      <Setter Property="Background" Value="{DynamicResource Klive.Surface.Panel}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Klive.Border.Subtle}" />
+      <Setter Property="BorderThickness" Value="0,1,0,0" />
+      <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="layout|PaneHeader TextBlock.chevron">
+      <Setter Property="Width" Value="{DynamicResource Klive.Icon.Sm}" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Secondary}" />
+    </Style>
+    <Style Selector="layout|PaneHeader TextBlock.name">
+      <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.100}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.paneCommand">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Width" Value="{DynamicResource Klive.Size.ControlSm}" />
+      <Setter Property="Height" Value="{DynamicResource Klive.Size.ControlSm}" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <!-- The panel and its tabs (P3, P4, K4). -->
+    <Style Selector="layout|PanelView">
+      <Setter Property="Background" Value="{DynamicResource Klive.Surface.Panel}" />
+    </Style>
+    <Style Selector="Border.tabRow">
+      <Setter Property="Height" Value="{DynamicResource Klive.Strip.TabRow}" />
+      <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
+    </Style>
+    <Style Selector="Button.panelTab">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.100}" />
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Secondary}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="{DynamicResource Klive.Indicator.Bottom}" />
+    </Style>
+    <Style Selector="Button.panelTab.selected">
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Primary}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Klive.Accent.Solid}" />
+    </Style>
+    <Style Selector="Button.panelTab.selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource Klive.Accent.Solid}" />
+    </Style>
+    <Style Selector="StackPanel.tabRowEnd">
+      <Setter Property="Spacing" Value="{DynamicResource Klive.Space.4}" />
+    </Style>
+    <Style Selector="layout|PanelTabView">
+      <Setter Property="HeaderHeight" Value="{DynamicResource Klive.Row.Header}" />
+      <Setter Property="SplitterThickness" Value="{DynamicResource Klive.Size.Splitter}" />
+    </Style>
+    <Style Selector="Border.panelPaneHeader">
+      <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
+    </Style>
+    <Style Selector="Border.panelPaneHeader TextBlock.name">
+      <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.100}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="ContentControl.paneBody">
+      <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
+    </Style>
+    <!-- The main content area's regions and their documents (C4, C5, C6). -->
+    <Style Selector="layout|RegionView">
+      <Setter Property="Background" Value="{DynamicResource Klive.Surface.Canvas}" />
+    </Style>
+    <Style Selector="Border.documentTabRow">
+      <Setter Property="Height" Value="{DynamicResource Klive.Strip.DocumentHeader}" />
+      <Setter Property="Background" Value="{DynamicResource Klive.Surface.Panel}" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="Button.documentTab">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.100}" />
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Secondary}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="{DynamicResource Klive.Indicator.Bottom}" />
+    </Style>
+    <Style Selector="Button.documentTab > StackPanel">
+      <Setter Property="Spacing" Value="{DynamicResource Klive.Space.4}" />
+    </Style>
+    <Style Selector="Button.documentTab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Klive.Surface.Hover}" />
+    </Style>
+    <Style Selector="Button.documentTab.selected">
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Primary}" />
+      <Setter Property="Background" Value="{DynamicResource Klive.Surface.Canvas}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Klive.Border.Strong}" />
+    </Style>
+    <Style Selector="Button.documentTab.selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Klive.Surface.Canvas}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Klive.Border.Strong}" />
+    </Style>
+    <!-- The active region's active tab carries the accent (C6). -->
+    <Style Selector="layout|RegionView.active Button.documentTab.selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource Klive.Accent.Solid}" />
+    </Style>
+    <Style Selector="Button.documentTab.temporary TextBlock.name">
+      <Setter Property="FontStyle" Value="Italic" />
+    </Style>
+    <Style Selector="Button.documentTab TextBlock.icon, Button.documentTab TextBlock.unsaved">
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Secondary}" />
+    </Style>
+    <Style Selector="ContentControl.documentBody">
+      <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
+    </Style>
+    <!-- The status bar's items (B2). -->
+    <Style Selector="StackPanel.statusSide">
+      <Setter Property="Spacing" Value="{DynamicResource Klive.Space.6}" />
+    </Style>
+    <Style Selector="TextBlock.statusItem">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.100}" />
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Secondary}" />
+    </Style>
+    <!-- The fake code editor (step 15): a plain text box on the document's surface. -->
+    <Style Selector="TextBlock.editorNote">
+      <Setter Property="Margin" Value="{DynamicResource Klive.Inset.Strip}" />
+    </Style>
+    <Style Selector="TextBox.codeEditor">
+      <Setter Property="Background" Value="{DynamicResource Klive.Surface.Canvas}" />
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Primary}" />
+      <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.200}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector="TextBox.codeEditor:pointerover /template/ Border#PART_BorderElement, TextBox.codeEditor:focus /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="{DynamicResource Klive.Surface.Canvas}" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="TextBox.codeEditor:pointerover, TextBox.codeEditor:focus">
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Primary}" />
+    </Style>
+    <Style Selector="Button.treeItem">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="MinHeight" Value="{DynamicResource Klive.Row.List}" />
+      <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.100}" />
     </Style>
     <Style Selector="Menu#MenuBar">
       <Setter Property="Background" Value="{DynamicResource Klive.Surface.Chrome}" />
@@ -35,20 +259,41 @@
             Padding="{DynamicResource Klive.Inset.Strip}"
             Background="{DynamicResource Klive.Surface.Chrome}"
             BorderBrush="{DynamicResource Klive.Border.Subtle}" BorderThickness="0,1,0,0">
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Name="StatusBarLeft" Orientation="Horizontal">
-          <TextBlock Classes="placeholder" Text="Status bar: the machine's state and the build result" />
-        </StackPanel>
-        <StackPanel Name="StatusBarRight" Grid.Column="1" Orientation="Horizontal">
-          <TextBlock Classes="placeholder" Text="The active document's items" />
-        </StackPanel>
-      </Grid>
+      <layout:StatusBarView Name="StatusBarView" />
     </Border>
 
+    <!-- L1-L9: the side bars, the main content area and the panel, with fakes until their steps. -->
     <Panel Name="Middle">
-      <TextBlock Name="Placeholder" Classes="placeholder"
-                 HorizontalAlignment="Center"
-                 Text="The side bars, the documents and the panel come here." />
+      <layout:LayoutHost Name="Layout"
+                         ActivityBarWidth="{DynamicResource Klive.Size.ActivityBar}"
+                         SplitterThickness="{DynamicResource Klive.Size.Splitter}">
+        <layout:LayoutHost.ActivityBar>
+          <Border Background="{DynamicResource Klive.Surface.Chrome}">
+            <layout:ActivityBarView Name="ActivityBarView" />
+          </Border>
+        </layout:LayoutHost.ActivityBar>
+        <layout:LayoutHost.PrimarySideBar>
+          <layout:SideBarView Name="PrimarySideBarView" />
+        </layout:LayoutHost.PrimarySideBar>
+        <layout:LayoutHost.SecondarySideBar>
+          <layout:SideBarView Name="SecondarySideBarView" Title="Secondary Side Bar" />
+        </layout:LayoutHost.SecondarySideBar>
+        <layout:LayoutHost.MainContent>
+          <layout:DocumentAreaView Name="DocumentAreaView"
+                                   SplitterThickness="{DynamicResource Klive.Size.Splitter}" />
+        </layout:LayoutHost.MainContent>
+        <layout:LayoutHost.PanelContent>
+          <layout:PanelView Name="PanelView">
+            <layout:PanelView.TabRowEnd>
+              <!-- The panel's own commands, after the selected tab's (L9). -->
+              <StackPanel Orientation="Horizontal">
+                <Button Name="PanelPositionButton" Classes="paneCommand" />
+                <Button Name="PanelMaximizeButton" Classes="paneCommand" />
+              </StackPanel>
+            </layout:PanelView.TabRowEnd>
+          </layout:PanelView>
+        </layout:LayoutHost.PanelContent>
+      </layout:LayoutHost>
     </Panel>
   </DockPanel>
 </Window>

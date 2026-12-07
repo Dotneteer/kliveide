@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-8 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-19 are built.
 
 ## Goal
 
@@ -821,19 +821,56 @@ replaces them.
 
 ### Phase 3: the layout
 
-- [ ] **9. The layout model** (L1-L9, TC1).
+- [x] **9. The layout model** (L1-L9, TC1).
   - Plain C# in `Klive.Layout`: the activity bar, the two side bars, the middle column with the
     main content area and the panel; sizes, visibility, which side the primary side bar is on, the
     panel's position and maximized state.
   - **Tests:** minimum sizes (L5), snapping closed below half the minimum and reopening at the
     minimum (L6), the shrink and grow order (L7), moving the primary side bar to the right also
     moves the activity bar and the secondary side bar (L3).
-- [ ] **10. The layout view** (L2, L4, L8, L9).
+  - As built:
+    - `src/Klive.Layout`, a new library with no Avalonia in it yet. `WindowLayout` covers the
+      space between the toolbar and the status bar; `Columns` and `Rows` give what is shown, in
+      order and with sizes; `Drag`, `Resize`, `SetVisible`, `Toggle`, `MaximizePanel` and
+      `RestorePanel` change it; `Changed` tells the views.
+    - Choices the rules left open: the side bars start at 256 pixels and the panel at 200 (step
+      10 changed this to the current Klive IDE's 25% and 33%); past the main content area's minimum the
+      side bars shrink in proportion to what each has above its minimum; a hidden part keeps its
+      size and shows again at it; a maximized panel stays maximized while hidden; dragging the
+      panel's splitter ends its maximized state; splitters take no space in the model.
+    - The activity bar's width is given by the view, because it follows the zoom; the L5
+      minimums are not zoomed (V13's *Proposed* item).
+    - Tests: 19 in `tests/Klive.Layout.Tests`, among them the four the step names, every part at
+      its minimum fitting the minimum window at 300%, and showing a side bar that does not fit.
+- [x] **10. The layout view** (L2, L4, L8, L9).
   - Avalonia views over the model, with splitters; View > Toolbar, Status Bar, Primary Side Bar,
     Secondary Side Bar and Panel; maximizing the panel and moving it above the main content area.
   - **Tests (headless):** dragging a splitter with simulated mouse input resizes and snaps;
     the View commands show and hide each part; resizing the window keeps the L7 order.
-- [ ] **11. Activities and side bar panes with fakes** (P1, P2, P4, K3).
+  - As built:
+    - `LayoutHost` and `LayoutSplitter` in `src/Klive.Layout/Views`: our own control with five
+      slots and our own splitters, not a `Grid` with `GridSplitter`s, because the model decides
+      every size (snapping, L7) and a `GridSplitter` would fight it. TC1 still holds: Avalonia's
+      own layout, no docking library.
+    - The side bars start at 25% of the width and the panel at 33% of the height, as in the
+      current Klive IDE's settings; sizes stay whole pixels.
+    - View › Toolbar, Status Bar, Primary Side Bar, Secondary Side Bar and Panel are check-mark
+      items (the current Klive IDE's are too), with `IsCheckedWhen` on `Command`. Shortcuts,
+      VS Code's: Cmd+B, Cmd+Alt+B (Option on macOS), Cmd+J; none for the toolbar and status bar,
+      as today. A splitter drag that hides a part clears its check mark.
+    - Maximize Panel / Restore Panel and Move Panel Above / Below are commands
+      (`view.togglePanelMaximized`, `view.togglePanelPosition`) with no menu item, since B6 lists
+      none; two buttons on the fake panel run them until its tab row arrives.
+    - What the View commands change is not saved yet; saving the layout is phase 8.
+    - Checked by hand on macOS (AOT build): dragging the primary side bar's splitter resizes it
+      and, far enough, snaps it closed; Maximize, Restore and Move Panel Above work; View ›
+      Secondary Side Bar and Status Bar work from the native menu. The 4-pixel splitter is
+      narrow to grab; a wider grab area is a choice for review.
+    - Tests: 12 in `tests/Klive.App.Tests/LayoutViewTests.cs` (the parts' places, splitter drags
+      with simulated mouse input on both sides, the View commands and their check marks, the
+      shortcuts, the panel's commands, shrinking and growing the window), one model test for
+      whole pixels, one for a command's check mark.
+- [x] **11. Activities and side bar panes with fakes** (P1, P2, P4, K3).
   - Fake panes for the current Klive IDE's activities (for example Explorer, Debug with
     Breakpoints, Watch, Call Stack, Machine Info), each with one or two fake commands; the activity
     bar selects the primary side bar's activity; clicking the shown activity's icon hides the side
@@ -843,19 +880,82 @@ replaces them.
   - **Tests:** the model keeps at most eight panes per activity and in the secondary side bar
     (P1); headless: clicking a header collapses it, hovering shows its commands, selecting an
     activity swaps the side bar's panes.
-- [ ] **12. Panel tabs with fakes** (P3, P4, K3, K4).
+  - As built:
+    - In `src/Klive.Layout`: the model (`Pane`, `PaneGroup`, `Activity`, `ActivityBarModel`) and
+      the views (`ActivityBarView`, `SideBarView`, `PaneGroupView`, `PaneHeader`).
+      `LayoutSplitter` now reports how far it moved, so the pane splitters reuse it.
+    - A pane's commands are `PaneCommand`s (a name, an icon, an `ICommand`), so `Klive.Layout`
+      stays free of `Klive.Shell`; `Klive.Shell` references `Klive.Layout` and holds the fakes
+      (`Fakes/FakePanes`): Explorer, Debug, Machine Info, Scripting and Testing with the current
+      Klive IDE's panes; Debug's badge counts fake breakpoints; the secondary side bar has
+      Outline and Notes.
+    - No icon set yet (it comes with the toolbar): activities show two-letter marks and pane
+      commands a symbol (+, ×, ↻, ▶, −), with their names as tooltips.
+    - Choices the rules left open: an expanded pane's content stops at 64 pixels when a splitter
+      is dragged; a splitter sits only between two neighboring expanded panes; the selected
+      activity's marker is a 2-pixel accent line on the window's edge, which moves with the
+      activity bar (new tokens `Klive.Indicator.Left/Right`, and `Klive.Inset.Badge`).
+    - Checked by hand on macOS (AOT build): the activity bar with the Debug badge; selecting
+      Debug swaps the panes; Breakpoints and Call Stack share the height with a splitter between
+      them. Hovering a header was checked headless only: the test tool cannot move the mouse
+      over a window in the background.
+    - Tests: 9 model tests in `tests/Klive.Layout.Tests/PaneGroupTests.cs` (eight panes at most,
+      arranging, whole pixels, splitters and their minimum, activity clicks, badges); 10
+      headless in `tests/Klive.App.Tests/SideBarViewTests.cs` (activities, swapping panes,
+      hiding by the shown icon, badges, collapsing headers, commands on hover, a command not
+      collapsing its pane, dragging a pane splitter, the secondary side bar, the marker's side).
+- [x] **12. Panel tabs with fakes** (P3, P4, K3, K4).
   - Fake Output and Commands panes, and a fake tab holding three panes side by side; headers only
     in tabs with several panes; a single pane's commands in the tab row.
   - **Tests:** a panel tab holds one to three panes; headless: the tab row shows the active
     single pane's commands and changes them when another tab is selected.
-- [ ] **13. Hiding panes and Reset Layout** (P5, P6).
+  - As built:
+    - In `src/Klive.Layout`: `PanelTab` and `PanelModel`, and the views `PanelView` and
+      `PanelTabView`. A tab's view is kept while another tab is shown, so nothing is re-parented.
+    - Fakes: Output (Clear, Scroll Lock) and Commands (Clear History), as in the current Klive
+      IDE, and Machine Log with Events, Ports and Interrupts side by side.
+    - The panel's Maximize/Restore and Move Above/Below commands moved from the fake buttons to the
+      tab row's right end, after the tab's own commands and set apart from them, as symbols
+      (▲ ▼ ↑ ↓) with their names as tooltips until the icon set arrives. A new token,
+      `Klive.Indicator.Bottom`, marks the selected tab.
+    - A tab with one pane takes the pane's name; a tab with several has its own. A tab keeps at
+      least one pane: emptying a tab removes it, which comes with moving panes (M8).
+    - A panel pane stops at 128 pixels wide when a splitter is dragged.
+    - Checked by hand on macOS (AOT build): the tab row with Output selected and its commands;
+      Machine Log's three panes with their headers and commands.
+    - Tests: 4 model tests in `tests/Klive.Layout.Tests/PanelTabTests.cs` (one to three panes,
+      single-pane names and commands, side by side and splitters, the selected tab); 5 headless
+      in `tests/Klive.App.Tests/PanelViewTests.cs` (the tabs, the tab row's commands following
+      the selected tab, headers only with several panes, a splitter drag, the panel's commands).
+- [x] **13. Hiding panes and Reset Layout** (P5, P6).
   - Hide from a pane's context menu, bring back from a list of all panes; View > Reset Layout.
   - **Tests:** a pane is in exactly one place after every operation; Reset Layout restores the
     built-in arrangement and shows hidden built-in panes.
+  - As built:
+    - In `src/Klive.Layout`: `PaneArrangement`, which records the built-in arrangement and hides,
+      shows and resets; and `Views/PaneMenus`, the context menus, built each time they open.
+    - Hide: a pane header's menu, and a single-pane tab's button's menu (the tab stands for its
+      pane, P4), offer "Hide <pane>". The list of all panes is in every such menu and on the
+      activity bar, a side bar's title row and the panel's tab row: each pane, grouped by where it
+      starts, checked while shown; choosing it hides or shows it.
+    - Choices the rules left open: a pane shown again goes back where it started, among the
+      panes still there, in the built-in order; an activity or tab left empty goes (M8) and comes
+      back with its pane. Reset Layout restores the panes, activities, tabs and expanded states,
+      not the side bars' and panel's sizes or visibility; the selected activity and tab stay.
+    - The activity bar and the panel now drop the button and view of an activity or tab that
+      goes, and keep the model's order. A dropped tab view lets go of its panes' content first,
+      the same trap as step 11's crash.
+    - Checked by hand on macOS (AOT build): View › Reset Layout. Right-click menus were checked
+      headless only: the test tool cannot open a context menu in a window in the background.
+    - Tests: 4 model tests in `tests/Klive.Layout.Tests/PaneArrangementTests.cs` (the list of
+      panes, hide and show with one place per pane, empty activities and tabs going and coming
+      back, Reset Layout); 4 headless in `tests/Klive.App.Tests/PaneMenuTests.cs` (a header's
+      menu hides and checks, the list brings back an activity in place, a single-pane tab comes
+      back showing the same content, View › Reset Layout).
 
 ### Phase 4: documents and regions
 
-- [ ] **14. Regions and fake documents** (C1, C4, C5, C6).
+- [x] **14. Regions and fake documents** (C1, C4, C5, C6).
   - The main content area with one region and its tab row: name, icon, unsaved marker, close
     button, scrolling and a list of the region's documents.
   - Fake documents: a Welcome document, and fake viewers (memory, disassembly) opened from fake
@@ -863,7 +963,35 @@ replaces them.
   - **Tests:** opening goes into the active region; a single-click open replaces the temporary
     tab, editing or double-clicking makes it permanent; headless: the tab row shows the markers
     and the overflow list.
-- [ ] **15. The fake code editor** (CE4, CE7, C10).
+  - As built:
+    - In `src/Klive.Layout`: the model (`Document`, `Region`, `DocumentArea`) and the views
+      (`DocumentAreaView`, `RegionView`). Until step 16 the area has one region; the views
+      already show several side by side, and the model tests add a second one internally.
+    - Fakes (`Klive.Shell`'s `FakeDocuments`): Welcome, opened at start; Memory and Disassembly,
+      opened by Z80 CPU's new Show Memory and Show Disassembly commands; three project files in
+      the Klive Project pane, which open temporary on a click and permanent on a double click.
+      A file's Make a Change command shows the unsaved marker and makes the tab permanent; Save
+      clears the marker.
+    - Choices the rules left open, as in the current Klive IDE: a temporary opening takes the
+      temporary tab's place, any other goes to the end; closing the active document activates
+      the one active before it. Opening a document of an id that is open brings it to the front
+      (C10), which step 15 refines for code editors.
+    - Looks: the tab row is the panel surface at `Klive.Strip.DocumentHeader`; the active tab
+      is on the canvas with a bottom line, the accent in the active region and a strong border
+      elsewhere; the unsaved marker (●) sits before the close button (×). Icons are symbols
+      until the icon set arrives. The row's right end has the active document's commands and a
+      ⌄ button whose menu lists the region's documents.
+    - Checked by hand on macOS (AOT build): Welcome at start; a click on a file opens it in
+      italics and the next click replaces it; Make a Change shows the marker and turns the tab
+      upright. The viewers' commands and the overflow were checked headless only: the commands
+      show on hover, which the test tool cannot do in a window in the background.
+    - Tests: 5 model tests in `tests/Klive.Layout.Tests/DocumentAreaTests.cs` (the active region
+      and C10, replacing the temporary tab, making it permanent, closing, changes reaching the
+      region); 6 headless in `tests/Klive.App.Tests/DocumentViewTests.cs` (Welcome's tab,
+      temporary tabs from the tree, double clicks, the tab row's commands and the unsaved
+      marker, the viewers, scrolling and the document list). The frame test now samples the
+      tab row and the document.
+- [x] **15. The fake code editor** (CE4, CE7, C10).
   - File > Open File... opens a file in a fake code editor: a plain text box over the document
     model, which holds the text, the unsaved state and the undo history (CE7). The text box says
     the real editor (Monaco) comes later. Edit > Undo and Redo act on the model. Saving writes the
@@ -871,26 +999,151 @@ replaces them.
   - **Tests:** the document model's edits, undo grouping and redo; opening a file that is open
     brings its tab to the front; saving clears the unsaved marker; closing a changed file asks
     first.
-- [ ] **16. Splitting regions** (C1, C7, C8).
+  - As built:
+    - In `src/Klive.Shell/Documents`: `TextBuffer` (the text, the unsaved state and the undo
+      history), `FakeCodeEditor` (a text box with its own undo off, over a buffer) and
+      `CodeFiles` (opening, saving, undo and redo, the question before closing). In
+      `Klive.Layout`: `Document.ConfirmClose`, `Region.RequestCloseAsync`, which the tab's close
+      button calls, and `DocumentArea.DocumentsChanged`. In `Klive.App`: `SaveChangesWindow`.
+    - Undo grouping: typing joins a step while it goes on where the last character went, and so
+      does deleting backwards or forwards; a new line, a paste, a jump elsewhere, a save or an
+      undo starts a new step. Undoing back to the saved text clears the unsaved marker. The
+      text box reports its whole text; the buffer turns it into the edit that ends at the caret.
+    - Commands: File › Open File... (Cmd+O, a file picker, several files at once); Edit › Undo
+      (Cmd+Z) and Redo (Cmd+Shift+Z on macOS, Ctrl+Y elsewhere), shown on macOS only, as the
+      Edit menu is (B6); a new Save command (Cmd+S) in no menu, as in the current Klive IDE, and
+      a Save icon in the tab row. They act on the active document's file and are disabled for
+      other documents. The Edit menu shows only Undo and Redo until Cut, Copy and the rest are
+      registered.
+    - The question before closing: "Do you want to save the changes you made to <file>?" with
+      Save, Don't Save and Cancel. Don't Save drops the changes; the file is read again when it
+      opens next.
+    - The fake project files of step 14 stay fakes; Open File opens real files.
+    - Saves of one file wait for each other, and an edit made while the file is being written
+      leaves the marker on. The Save command writes in the background, so a test of it waits for
+      the marker to go before reading the file: on Windows the file is locked while it is written.
+    - Checked by hand on macOS (AOT build): File › Open File... shows the system's file picker.
+      The test tool cannot type into it in the background, so the editor itself was checked
+      with a headless rendering: the note line, the text on the document surface in the
+      monospace font, and the unsaved marker after typing.
+    - Tests: 10 model tests in `tests/Klive.Shell.Tests/TextBufferTests.cs` (edits, typing and
+      deleting steps, redo, the unsaved state, turning a whole text into an edit); 1 more in
+      `tests/Klive.Layout.Tests/DocumentAreaTests.cs` (closing asks the document); 6 headless
+      in `tests/Klive.App.Tests/CodeEditorTests.cs` (an open file comes to the front, typing and
+      Undo/Redo, saving, and the question before closing with each answer). The native menu
+      test now expects File and Edit.
+- [x] **16. Splitting regions** (C1, C7, C8).
   - Split Left, Right, Up and Down from the tab's context menu; regions disappear when their last
     document closes; the last region stays.
   - **Tests (mostly the model):** the three-region rule along any straight line (C1), including the
     example of three regions in the left column and one in the right; closing documents removes
     regions and gives their space to the neighbors.
-- [ ] **17. Split code editor** (C9, C10).
+  - As built:
+    - In `src/Klive.Layout`: `RegionTree.cs` (`RegionNode`, `RegionSplit`, `SplitSide`, the
+      slots and edges); `DocumentArea` holds the tree, splits, removes empty regions, arranges
+      and moves edges. `DocumentAreaView` now places the regions itself, with a splitter over
+      each edge, as `PanelTabView` does; `RegionView` gives each tab its context menu.
+    - Choices the rules left open:
+      - Split moves the document into the new region; the region split must keep another
+        document, so a region's only document cannot be split (step 17 lets a code editor be
+        shown twice instead). The new region takes half of its neighbor's space and becomes
+        active.
+      - The three-region rule is counted on the tree, not on the pixels: a line crosses every
+        child of a split across it and one child of a split along it. So it holds wherever the
+        splitters are dragged. It refuses some layouts whose splitters happen to line up, such as
+        two rows of two regions each with a region split down on the left above and on the
+        right below; those would cross four regions once the splitters stand apart.
+      - A closed region's space goes to its siblings in proportion to theirs; a split left with
+        one child gives way to it, and a row inside a row (or column in a column) joins it. The
+        region active before it becomes active.
+      - An edge stops at `MinimumRegionSize` (128 pixels) for each region across on its side.
+      - The tab menu holds only the four Split items for now; step 18 adds the rest of C8.
+    - Checked headless only, with a rendering of a split layout (Welcome on the left, Memory
+      above Disassembly on the right, the active region's tab with the accent): the test tool
+      cannot open a context menu in a window in the background.
+    - Tests: 6 model tests in `tests/Klive.Layout.Tests/RegionTreeTests.cs` (splitting to each
+      side, the plan's example, the rule wherever the splitters are, removing regions and
+      giving their space, collapsing splits and keeping the last region, whole pixels and edge
+      minimums); 5 headless in `tests/Klive.App.Tests/RegionSplitTests.cs` (the tab menu,
+      Split Right, activating a region by a click, closing a region's last document, dragging
+      a splitter). The first test of `DocumentAreaTests` now makes its second region by a
+      split.
+- [x] **17. Split code editor** (C9, C10).
   - A fake code editor can be split into a second region; both views show the same document.
   - **Tests:** an edit in one view shows in the other; undo in either view undoes the file's last
     edit; each view keeps its own caret; closing one view keeps the file open; any other kind of
     document is never shown twice.
-- [ ] **18. The tab context menu** (C8).
+  - As built:
+    - In `Klive.Layout`: `Document.CreateView`. `DocumentArea.Split` keeps a document that has
+      it and opens a second view in the new region; any other document moves (C10). A code
+      editor can therefore be split when it is its region's only tab.
+    - In `Klive.Shell`: each view of a file is its own `Document` and `FakeCodeEditor` over the
+      file's one `TextBuffer`, with the same id, so opening the file brings a view to the front.
+      `CodeFiles.ViewsOf` lists a file's open views; closing one view loses nothing and does not
+      ask, only the last one does. Splitting a temporary tab makes it permanent.
+    - Carets: the view with the focus, where Undo or Redo was asked for, puts its caret after
+      the change; any other view keeps its caret where its text is (`CaretAfter`). Scroll
+      position and folding come with the real editor.
+    - The fake project files of step 14 are still not code editors, so they move like any other
+      document.
+    - Checked headless only: File › Open File... needs the system's file picker, which the test
+      tool cannot type into in the background.
+    - Tests: 1 model test in `tests/Klive.Layout.Tests/RegionTreeTests.cs` (a second view versus
+      moving); 7 cases in `tests/Klive.Shell.Tests/FakeCodeEditorTests.cs` (a caret after an
+      edit elsewhere); 3 headless in `tests/Klive.App.Tests/CodeEditorTests.cs` (a lone file
+      splits and edits show in both views, Undo across views with each view's caret, closing
+      one view and asking only for the last).
+- [x] **18. The tab context menu** (C8).
   - Close, Close Others, Close to the Right, Close All; Move to another region; Pop Out comes in
     step 23.
   - **Tests:** each command on the model, including the unsaved-changes question.
-- [ ] **19. The status bar** (B2).
+  - As built:
+    - The menu: Close, Close Others, Close to the Right, Close All; Split Left, Right, Up, Down;
+      Move to Previous Region, Move to Next Region (the current Klive IDE's previous and next
+      editor area, in "left to right, top to bottom" order). Items that cannot act are disabled.
+    - In `Klive.Layout`: `Region.CloseOthersAsync`, `CloseToTheRightAsync`, `CloseAllAsync`;
+      `DocumentArea.Move` and `RegionNextTo`.
+    - Choices the rules left open:
+      - Closing several documents asks about each changed one in turn; Cancel keeps that one
+        and stops, leaving the rest open, as the documents before it are already closed.
+      - Close All in a split region removes the region (C7); in the last region it stays, empty.
+      - A moved document becomes permanent, so it never replaces the target's temporary tab,
+        and its new region becomes active. A code view moved where another view of its file is
+        shown closes, and that view comes to the front (C9, C10).
+    - Checked headless only: the test tool cannot open a context menu in a window in the
+      background.
+    - Tests: 4 model tests in `tests/Klive.Layout.Tests/TabCommandTests.cs` (closing with
+      questions and stopping, Close All removing a split region, moving and the regions next to
+      each other, moving a code view onto another view); 1 headless in
+      `tests/Klive.App.Tests/RegionSplitTests.cs` (the menu's items, Close to the Right, Move to
+      Next Region showing the content) and 1 in `tests/Klive.App.Tests/CodeEditorTests.cs`
+      (Close Others asking about a changed file and stopping).
+- [x] **19. The status bar** (B2).
   - Fake items: the machine's state and the build result on the left, the fake code editor's line
     and column on the right; its context menu hides and shows items.
   - **Tests:** the right side follows the active document; hidden items stay hidden after a
     restart.
+  - As built:
+    - In `Klive.Layout`: `StatusBarItem` (an id, a menu name, a text that can change),
+      `StatusBarModel` (the IDE's items on the left, the active document's `StatusItems` on the
+      right, hidden items by id) and `StatusBarView`. In `Klive.Shell`: `FakeStatusItems`
+      ("Machine: stopped", "Build: not built yet") and `FakeCodeEditor.Position` ("Ln 2, Col 3").
+    - The hidden items are a user setting, `hiddenStatusBarItems`, a list of ids; `App` saves it
+      when the menu hides or shows an item. `UserSettings` compares the list by its items.
+    - Choices the rules left open:
+      - The context menu lists the items on the bar now: the IDE's, a separator, the active
+        document's. An item hidden by id stays hidden while it is not on the bar, so hiding a
+        code editor's line and column hides it in every code editor.
+      - Each code editor view has its own item, since each view keeps its own caret (C9).
+      - The items do not trim or drop out yet when space runs short (the note on the minimum window at
+        300% zoom): the real items come with the emulator and the build.
+    - Checked with a headless rendering: the two fake items on the left and the line and column
+      on the right. The context menu is checked by headless tests.
+    - Tests: 3 model tests in `tests/Klive.Layout.Tests/StatusBarTests.cs`; 3 headless and 6
+      cases in `tests/Klive.App.Tests/StatusBarViewTests.cs` (the right side following the active
+      document and the caret, hiding and showing from the menu surviving a restart, a document's
+      hidden item staying hidden in another file, line and column); the settings round trip and
+      the broken-value test in `tests/Klive.Shell.Tests/SettingsStoreTests.cs` cover the new value.
 
 ### Phase 5: the fake emulator
 

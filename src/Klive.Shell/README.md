@@ -7,7 +7,7 @@ the commands and the menus; the UI shell plan adds documents, panes and their fa
 ## The settings
 
 `UserSettings` holds the user's settings, the same for every project: the theme, the accent, the
-zoom and where macOS shows the menus. Every property has its default in the record. The Settings
+zoom, where macOS shows the menus and the status bar items the user hid. Every property has its default in the record. The Settings
 dialog is a plan of its own; the layout joins the settings in a later step.
 
 `SettingsStore` reads and writes them as JSON, in `~/Klive/klive-preview.settings`:
@@ -17,7 +17,8 @@ dialog is a plan of its own; the layout joins the settings in a later step.
   "theme": "light",
   "accent": "sinclair-blue",
   "zoomPercent": 100,
-  "macMenuBar": "native"
+  "macMenuBar": "native",
+  "hiddenStatusBarItems": ["build.result"]
 }
 ```
 
@@ -39,7 +40,9 @@ tooltips, an optional icon, a shortcut, and whether it can run now. It is an `IC
 items, buttons and key bindings run it directly. When the answer of its can-run check may have
 changed, its owner calls `NotifyCanRunChanged`, and whatever shows the command asks again. A
 command whose name says what it will do next, such as Switch to Light Theme, changes it with
-`Rename`; the menus show the new name.
+`Rename`; the menus show the new name. A command that shows or hides something, such as View ›
+Panel, gives `IsCheckedWhen`: menus show it with a check mark, and its owner calls
+`NotifyCheckedChanged` when that may have changed.
 
 `CommandRegistry` holds every command by id, in the order they were registered, and rejects a
 second command with the same id. `BindShortcuts` binds the shortcuts on a window, so they work
@@ -60,6 +63,45 @@ its command. Separators never start, end or repeat, and an empty menu or submenu
 `MenuBars` makes Avalonia's menus from the model: a `Menu` control for the in-window bar, or
 `NativeMenu` objects for macOS. The application menu must be set while the application
 initializes (`SetNativeApplicationMenu`); the window menus come with the window.
+
+## Documents
+
+`TextBuffer` (in `Documents/`) is a file's text as the IDE owns it (CE4): the text, whether it
+differs from what was saved, and the undo history (CE7). Typing joins one undo step while it goes
+on where the last character went, and so does deleting backwards or forwards; a new line, a
+paste, a jump elsewhere, a save or an undo starts a new one. Undoing back to the saved text
+clears the unsaved state. `SetText` turns a text box's whole new text into one edit, ending at
+the caret.
+
+`CodeFiles` opens files in `FakeCodeEditor`, a plain text box over a `TextBuffer` with its own
+undo turned off, and a line saying the real editor (Monaco) comes later. A file already open
+comes to the front (C10). A split makes a second view of the file (C9): another document and
+editor over the same buffer, so an edit in either shows in both and Undo undoes the file's last
+edit whichever view made it. Each view keeps its own caret: an edit from elsewhere moves it only
+as the text around it moves (`FakeCodeEditor.CaretAfter`). Closing one view keeps the file open;
+only its last view asks about unsaved changes. Each view's `Position` is a status bar item with
+its caret's line and column (`FakeCodeEditor.LineAndColumn`), which the status bar's right side
+shows while the view is active. It saves, undoes and redoes the active document's file, and asks before
+a file with unsaved changes closes (`SaveChoice`).
+
+## The fakes
+
+`FakePanes` (in `Fakes/FakePanes.cs`) fills the activity bar with the current Klive IDE's activities (Explorer,
+Debug, Machine Info, Scripting, Testing) and some of their panes, gives the secondary side
+bar two panes, and fills the panel with Output and Commands (one pane each, as in the current
+Klive IDE) and Machine Log (three panes side by side). Each pane is a line of text with one or two commands that do little; Debug's
+badge counts fake breakpoints. The icons are short text marks until the icon set arrives with
+the toolbar. These are the built-in panes that Reset Layout brings back.
+
+`FakeDocuments` (in `Fakes/FakeDocuments.cs`) opens fake documents in a `DocumentArea`: Welcome,
+a memory and a disassembly viewer (opened by Z80 CPU's Show Memory and Show Disassembly
+commands), and three project files listed in the Klive Project pane. A click on a file opens it
+in a temporary tab, a double click in a permanent one; a file's Make a Change command shows the
+unsaved marker, Save clears it. Each document is made once, so opening it again brings its tab
+to the front. Real panes replace them in later plans.
+
+`FakeStatusItems` (in `Fakes/FakeStatusItems.cs`) puts the status bar's fake items about the
+whole IDE on its left side: the machine's state and the build result.
 
 ## Rules
 

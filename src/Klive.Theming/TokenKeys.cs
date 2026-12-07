@@ -64,6 +64,10 @@ public static class TokenKeys
     public const string Space8 = "Klive.Space.8";
     public const string InsetStrip = "Klive.Inset.Strip";
     public const string InsetDialog = "Klive.Inset.Dialog";
+    public const string InsetBadge = "Klive.Inset.Badge";
+    public const string IndicatorLeft = "Klive.Indicator.Left";
+    public const string IndicatorRight = "Klive.Indicator.Right";
+    public const string IndicatorBottom = "Klive.Indicator.Bottom";
     public const string RadiusXs = "Klive.Radius.Xs";
     public const string RadiusSm = "Klive.Radius.Sm";
     public const string RadiusMd = "Klive.Radius.Md";

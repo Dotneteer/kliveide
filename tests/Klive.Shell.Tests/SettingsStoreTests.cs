@@ -52,6 +52,7 @@ public sealed class SettingsStoreTests : IDisposable
             Accent = AccentId.PhosphorGreen,
             ZoomPercent = 130,
             MacMenuBar = MacMenuBar.InWindow,
+            HiddenStatusBarItems = ["build.result", "editor.position"],
         };
 
         Store().Save(settings);
@@ -85,6 +86,7 @@ public sealed class SettingsStoreTests : IDisposable
               "accent": "neon",
               "zoomPercent": 125,
               "macMenuBar": 1,
+              "hiddenStatusBarItems": ["machine.state", ""],
             }
             """);
 
@@ -92,7 +94,8 @@ public sealed class SettingsStoreTests : IDisposable
 
         Assert.Equal(SettingsFileState.Loaded, load.State);
         Assert.Equal(new UserSettings { Theme = Theme.Light }, load.Settings);
-        Assert.Equal(3, load.Problems.Count);
+        Assert.Equal(4, load.Problems.Count);
+        Assert.Contains(load.Problems, p => p.Contains("\"hiddenStatusBarItems\"", StringComparison.Ordinal));
         Assert.Contains(load.Problems, p => p.Contains("\"accent\"", StringComparison.Ordinal));
         Assert.Contains(load.Problems, p => p.Contains("\"zoomPercent\"", StringComparison.Ordinal));
         Assert.Contains(load.Problems, p => p.Contains("\"macMenuBar\"", StringComparison.Ordinal));

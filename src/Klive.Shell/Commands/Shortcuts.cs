@@ -28,7 +28,14 @@ public static class Shortcuts
         [CommandIds.ZoomReset] = Shortcut.Everywhere("Cmd+D0"),
         [CommandIds.ZoomIn] = Shortcut.Everywhere("Cmd+OemPlus"),
         [CommandIds.ZoomOut] = Shortcut.Everywhere("Cmd+OemMinus"),
+        [CommandIds.TogglePrimarySideBar] = Shortcut.Everywhere("Cmd+B"),
+        [CommandIds.ToggleSecondarySideBar] = Shortcut.Everywhere("Cmd+Alt+B"),
+        [CommandIds.TogglePanel] = Shortcut.Everywhere("Cmd+J"),
         [CommandIds.ToggleFullScreen] = Shortcut.Everywhere("Ctrl+Shift+F9"),
+        [CommandIds.OpenFile] = Shortcut.Everywhere("Cmd+O"),
+        [CommandIds.Save] = Shortcut.Everywhere("Cmd+S"),
+        [CommandIds.Undo] = Shortcut.Everywhere("Cmd+Z"),
+        [CommandIds.Redo] = new("Cmd+Shift+Z", "Ctrl+Y"),
     };
 
     /// <summary>The table's shortcuts as gestures for one platform.</summary>

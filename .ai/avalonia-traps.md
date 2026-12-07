@@ -10,6 +10,10 @@ before writing tests that touch Avalonia objects, or before changing the menus o
   A plain `[Fact]` runs on another thread, in parallel, and can break the headless session's
   cleanup with "The calling thread cannot access this object". The failure moves between tests
   from run to run.
+- A headless window that is already shown takes a new `Width` or `Height` only after
+  `Dispatcher.UIThread.RunJobs()`; then `UpdateLayout()` lays it out at the new size.
+- `window.MouseDown`, `MouseMove` and `MouseUp` (`Avalonia.Headless`) drive a drag; positions are
+  in the window's coordinates (`TranslatePoint`).
 
 ## Windows and menus
 
@@ -21,6 +25,8 @@ before writing tests that touch Avalonia objects, or before changing the menus o
 - A window's `NativeMenu` shows only while the app is active: a test tool that leaves the app in
   the background sees only the application menu.
 - macOS adds "Enter Full Screen" to any menu titled View.
+- `NativeMenuItem.ToggleType` takes a `MenuItemToggleType`, the same enum as `MenuItem`'s; there is
+  no `NativeMenuItemToggleType` in Avalonia 12.
 - Quitting the app with AppleScript (`quit app id ...`) reports "User cancelled" (-128), yet the
   app quits. Check the process, not the error.
 - `MacOSPlatformOptions.DisableNativeMenus` is read once, when the platform starts; it leaves an
@@ -31,6 +37,18 @@ before writing tests that touch Avalonia objects, or before changing the menus o
   12, its `TabItem` 24. Style them explicitly.
 - Read `Bounds` only after a layout pass (`UpdateLayout`); a resource change alone does not
   update them.
+
+## Controls
+
+- A control that draws in `Render` is hit-tested only where it draws: fill its bounds with
+  `Brushes.Transparent` first to make all of it take the mouse (`LayoutSplitter`).
+- A control has one visual parent. Removing a `ContentControl` from the tree does not free its
+  content: set its `Content` to `null` first, or the next view that shows the same content
+  throws "already has a visual parent" on its first measure (`PaneGroupView`).
+- `BringIntoView` on a control that has not been laid out yet does nothing: post it to the
+  dispatcher at `DispatcherPriority.Loaded`, after the layout pass (`RegionView`).
+- `AvaloniaProperty.Register` belongs in a static field initializer or static constructor; a
+  helper method that calls it fails the build (AVP1001).
 
 ## Fonts
 

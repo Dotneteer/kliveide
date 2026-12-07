@@ -3,7 +3,9 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
+using Klive.Layout;
 using Klive.Shell.Commands;
+using Klive.Shell.Documents;
 using Klive.Shell.Menus;
 using Klive.Shell.Settings;
 using Klive.Theming;
@@ -113,6 +115,7 @@ public partial class App : Application
             CommandIds.Quit, OperatingSystem.IsMacOS() ? "Quit Klive IDE" : "Exit",
             () => (ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown(),
             () => ApplicationLifetime is IClassicDesktopStyleApplicationLifetime));
+        RegisterLayoutCommands(HasWindow);
         Commands.Register(new Command(
             CommandIds.ToggleFullScreen, "Toggle Full Screen", () => _mainWindow?.ToggleFullScreen(), HasWindow));
         Commands.Register(new Command(CommandIds.ToggleTheme, ToggleThemeName(Settings.Theme), ToggleTheme));
@@ -129,6 +132,89 @@ public partial class App : Application
             CommandIds.HomePage, "Klive IDE Home Page", () => _ = _mainWindow?.Launcher.LaunchUriAsync(HomePage), HasWindow));
     }
 
+    /// <summary>View › Toolbar, Status Bar, the side bars and the panel (L8), and the panel's commands (L9).</summary>
+    private void RegisterLayoutCommands(Func<bool> hasWindow)
+    {
+        Toggle(CommandIds.ToggleToolbar, "Toolbar", w => w.IsToolbarVisible, w => w.IsToolbarVisible = !w.IsToolbarVisible);
+        Toggle(CommandIds.ToggleStatusBar, "Status Bar", w => w.IsStatusBarVisible, w => w.IsStatusBarVisible = !w.IsStatusBarVisible);
+        TogglePart(CommandIds.TogglePrimarySideBar, "Primary Side Bar", LayoutPart.PrimarySideBar);
+        TogglePart(CommandIds.ToggleSecondarySideBar, "Secondary Side Bar", LayoutPart.SecondarySideBar);
+        TogglePart(CommandIds.TogglePanel, "Panel", LayoutPart.Panel);
+        Commands.Register(new Command(
+            CommandIds.TogglePanelMaximized, PanelMaximizedName(maximized: false),
+            () => _mainWindow!.WindowLayout.TogglePanelMaximized(), hasWindow));
+        Commands.Register(new Command(
+            CommandIds.TogglePanelPosition, PanelPositionName(PanelPosition.Below),
+            () => _mainWindow!.WindowLayout.PanelPosition =
+                _mainWindow.WindowLayout.PanelPosition == PanelPosition.Below ? PanelPosition.Above : PanelPosition.Below,
+            hasWindow));
+        RegisterFileCommands(hasWindow);
+        Commands.Register(new Command(CommandIds.ResetLayout, "Reset Layout", () => _mainWindow!.Arrangement.Reset(), hasWindow));
+
+        void TogglePart(string id, string name, LayoutPart part) =>
+            Toggle(id, name, w => w.WindowLayout.IsVisible(part), w => w.WindowLayout.Toggle(part));
+
+        void Toggle(string id, string name, Func<MainWindow, bool> isShown, Action<MainWindow> toggle) =>
+            Commands.Register(new Command(id, name, () =>
+            {
+                toggle(_mainWindow!);
+                UpdateLayoutCommands();
+            }, hasWindow)
+            {
+                IsCheckedWhen = () => _mainWindow is { } window && isShown(window),
+            });
+    }
+
+    /// <summary>Open File..., Save, Undo and Redo, on the fake code editor's files (step 15).</summary>
+    private void RegisterFileCommands(Func<bool> hasWindow)
+    {
+        Commands.Register(new Command(CommandIds.OpenFile, "Open File...", () => _ = _mainWindow!.OpenFileAsync(), hasWindow));
+        Commands.Register(new Command(
+            CommandIds.Save, "Save", () => _ = _mainWindow!.CodeFiles.SaveAsync(ActiveDocument!), () => ActiveFile is not null));
+        Commands.Register(new Command(
+            CommandIds.Undo, "Undo", () => _mainWindow!.CodeFiles.Undo(ActiveDocument), () => ActiveFile?.Buffer.CanUndo == true));
+        Commands.Register(new Command(
+            CommandIds.Redo, "Redo", () => _mainWindow!.CodeFiles.Redo(ActiveDocument), () => ActiveFile?.Buffer.CanRedo == true));
+    }
+
+    private Document? ActiveDocument => _mainWindow?.Documents.ActiveDocument;
+
+    private CodeFile? ActiveFile => _mainWindow?.CodeFiles.FileOf(ActiveDocument);
+
+    /// <summary>Tells the menus whether Save, Undo and Redo can run now.</summary>
+    private void UpdateFileCommands()
+    {
+        foreach (var id in new[] { CommandIds.Save, CommandIds.Undo, CommandIds.Redo })
+        {
+            Commands[id].NotifyCanRunChanged();
+        }
+    }
+
+    private static string PanelMaximizedName(bool maximized) => maximized ? "Restore Panel" : "Maximize Panel";
+
+    private static string PanelPositionName(PanelPosition position) =>
+        position == PanelPosition.Below ? "Move Panel Above" : "Move Panel Below";
+
+    /// <summary>Gives the layout commands the main window's state: check marks and names.</summary>
+    private void UpdateLayoutCommands()
+    {
+        foreach (var id in new[]
+        {
+            CommandIds.ToggleToolbar, CommandIds.ToggleStatusBar, CommandIds.TogglePrimarySideBar,
+            CommandIds.ToggleSecondarySideBar, CommandIds.TogglePanel,
+        })
+        {
+            Commands[id].NotifyCheckedChanged();
+        }
+
+        if (_mainWindow?.WindowLayout is { } layout)
+        {
+            Commands[CommandIds.TogglePanelMaximized].Rename(
+                PanelMaximizedName(layout.IsPanelMaximized && layout.IsVisible(LayoutPart.Panel)));
+            Commands[CommandIds.TogglePanelPosition].Rename(PanelPositionName(layout.PanelPosition));
+        }
+    }
+
     /// <summary>
     /// Creates the main window, which the commands act on, gives it the menus, and binds the
     /// commands' shortcuts to it.
@@ -136,6 +222,17 @@ public partial class App : Application
     internal MainWindow CreateMainWindow()
     {
         _mainWindow = new MainWindow();
+        _mainWindow.BindPanelCommands(Commands[CommandIds.TogglePanelPosition], Commands[CommandIds.TogglePanelMaximized]);
+        // A splitter drag can hide a part; the menus' check marks follow.
+        _mainWindow.WindowLayout.Changed += (_, _) => UpdateLayoutCommands();
+        _mainWindow.Documents.Changed += (_, _) => UpdateFileCommands();
+        _mainWindow.Documents.DocumentsChanged += (_, _) => UpdateFileCommands();
+        _mainWindow.CodeFiles.Changed += (_, _) => UpdateFileCommands();
+        // B2: the hidden status bar items are user settings, saved when one is hidden or shown.
+        var statusBar = _mainWindow.StatusBarModel;
+        statusBar.SetHiddenIds(Settings.HiddenStatusBarItems);
+        statusBar.HiddenChanged += (_, _) =>
+            ChangeSettings(Settings with { HiddenStatusBarItems = [.. statusBar.HiddenIds] });
         var menus = MenuStructure.Build(Commands, MenuBar);
         if (MenuBar == MenuBarKind.MacOSNative)
         {
@@ -151,6 +248,8 @@ public partial class App : Application
         {
             command.NotifyCanRunChanged();
         }
+
+        UpdateLayoutCommands();
 
         return _mainWindow;
     }

@@ -49,7 +49,8 @@ public sealed class SettingsStore(string path)
     private const string AccentName = "accent";
     private const string ZoomName = "zoomPercent";
     private const string MacMenuBarName = "macMenuBar";
-    private static readonly string[] _knownNames = [ThemeName, AccentName, ZoomName, MacMenuBarName];
+    private const string HiddenStatusBarItemsName = "hiddenStatusBarItems";
+    private static readonly string[] _knownNames = [ThemeName, AccentName, ZoomName, MacMenuBarName, HiddenStatusBarItemsName];
 
     private static readonly JsonDocumentOptions _readOptions =
         new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
@@ -116,6 +117,9 @@ public sealed class SettingsStore(string path)
             Accent = Read(root, AccentName, ctx.AccentId, defaults.Accent, Enum.IsDefined, problems),
             ZoomPercent = Read(root, ZoomName, ctx.Int32, defaults.ZoomPercent, UserSettings.IsValidZoom, problems),
             MacMenuBar = Read(root, MacMenuBarName, ctx.MacMenuBar, defaults.MacMenuBar, Enum.IsDefined, problems),
+            HiddenStatusBarItems = Read(
+                root, HiddenStatusBarItemsName, ctx.StringArray, [.. defaults.HiddenStatusBarItems],
+                ids => ids.All(id => !string.IsNullOrWhiteSpace(id)), problems),
         };
         foreach (var (name, value) in root)
         {
@@ -155,6 +159,7 @@ public sealed class SettingsStore(string path)
             [AccentName] = JsonSerializer.SerializeToNode(settings.Accent, ctx.AccentId),
             [ZoomName] = settings.ZoomPercent,
             [MacMenuBarName] = JsonSerializer.SerializeToNode(settings.MacMenuBar, ctx.MacMenuBar),
+            [HiddenStatusBarItemsName] = JsonSerializer.SerializeToNode([.. settings.HiddenStatusBarItems], ctx.StringArray),
         };
         foreach (var (name, value) in _unknown)
         {

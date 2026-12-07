@@ -28,6 +28,9 @@ public static class CommandIds
     /// <summary>File › Open File...</summary>
     public const string OpenFile = "file.openFile";
 
+    /// <summary>Save: writes the active document's file (C6). In no menu, as in the current Klive IDE; Cmd+S runs it.</summary>
+    public const string Save = "document.save";
+
     /// <summary>File › Close Folder.</summary>
     public const string CloseFolder = "file.closeFolder";
 
@@ -69,6 +72,12 @@ public static class CommandIds
 
     /// <summary>View › Panel.</summary>
     public const string TogglePanel = "view.togglePanel";
+
+    /// <summary>Maximize Panel / Restore Panel (L9): on the panel, not in the menus.</summary>
+    public const string TogglePanelMaximized = "view.togglePanelMaximized";
+
+    /// <summary>Move Panel Above / Move Panel Below (L9): on the panel, not in the menus.</summary>
+    public const string TogglePanelPosition = "view.togglePanelPosition";
 
     /// <summary>View › Go Back.</summary>
     public const string GoBack = "view.goBack";

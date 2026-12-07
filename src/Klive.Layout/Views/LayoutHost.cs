@@ -1,0 +1,298 @@
+using Avalonia;
+using Avalonia.Controls;
+
+namespace Klive.Layout.Views;
+
+/// <summary>
+/// Draws a <see cref="WindowLayout"/>: it places the activity bar, the side bars, the main content
+/// area and the panel where the model says, with a splitter on the inner edge of each side bar and
+/// of the panel (rules L1-L4). The model follows the host's size (L7), and what the model shows and
+/// hides, the host shows and hides (L8, L9).
+/// </summary>
+public sealed class LayoutHost : Control
+{
+    /// <summary>The activity bar's content.</summary>
+    public static readonly StyledProperty<Control?> ActivityBarProperty =
+        AvaloniaProperty.Register<LayoutHost, Control?>(nameof(ActivityBar));
+
+    /// <summary>The primary side bar's content.</summary>
+    public static readonly StyledProperty<Control?> PrimarySideBarProperty =
+        AvaloniaProperty.Register<LayoutHost, Control?>(nameof(PrimarySideBar));
+
+    /// <summary>The secondary side bar's content.</summary>
+    public static readonly StyledProperty<Control?> SecondarySideBarProperty =
+        AvaloniaProperty.Register<LayoutHost, Control?>(nameof(SecondarySideBar));
+
+    /// <summary>The main content area's content.</summary>
+    public static readonly StyledProperty<Control?> MainContentProperty =
+        AvaloniaProperty.Register<LayoutHost, Control?>(nameof(MainContent));
+
+    /// <summary>The panel's content.</summary>
+    public static readonly StyledProperty<Control?> PanelContentProperty =
+        AvaloniaProperty.Register<LayoutHost, Control?>(nameof(PanelContent));
+
+    /// <summary>The activity bar's width; a view gives it from a size token, so it follows the zoom.</summary>
+    public static readonly StyledProperty<double> ActivityBarWidthProperty =
+        AvaloniaProperty.Register<LayoutHost, double>(nameof(ActivityBarWidth), 48);
+
+    /// <summary>How wide a splitter is to grab, across its edge.</summary>
+    public static readonly StyledProperty<double> SplitterThicknessProperty =
+        AvaloniaProperty.Register<LayoutHost, double>(nameof(SplitterThickness), 4);
+
+    private readonly Dictionary<LayoutPart, LayoutSplitter> _splitters;
+    private bool _resizing;
+    private double _dragStartSize;
+
+    static LayoutHost() => AffectsMeasure<LayoutHost>(SplitterThicknessProperty);
+
+    /// <summary>Creates a host over the default layout of a 1280 × 720 space; its first measure gives the real size.</summary>
+    public LayoutHost()
+    {
+        Layout = new WindowLayout(1280, 720, ActivityBarWidth);
+        Layout.Changed += (_, _) =>
+        {
+            if (!_resizing)
+            {
+                Sync();
+            }
+        };
+        _splitters = Enum.GetValues<LayoutPart>().ToDictionary(part => part, part => new LayoutSplitter(
+            part == LayoutPart.Panel,
+            () => _dragStartSize = ShownSizeOf(part),
+            moved => DragTo(part, _dragStartSize + (GrowsTowardsPositive(part) ? moved : -moved)),
+            Sync));
+        foreach (var splitter in _splitters.Values)
+        {
+            // Over the parts whose edge they sit on.
+            splitter.ZIndex = 1;
+            VisualChildren.Add(splitter);
+            LogicalChildren.Add(splitter);
+        }
+
+        Sync();
+    }
+
+    /// <summary>The model the host draws. Changing it changes the view.</summary>
+    public WindowLayout Layout { get; }
+
+    /// <summary>The activity bar's content.</summary>
+    public Control? ActivityBar
+    {
+        get => GetValue(ActivityBarProperty);
+        set => SetValue(ActivityBarProperty, value);
+    }
+
+    /// <summary>The primary side bar's content.</summary>
+    public Control? PrimarySideBar
+    {
+        get => GetValue(PrimarySideBarProperty);
+        set => SetValue(PrimarySideBarProperty, value);
+    }
+
+    /// <summary>The secondary side bar's content.</summary>
+    public Control? SecondarySideBar
+    {
+        get => GetValue(SecondarySideBarProperty);
+        set => SetValue(SecondarySideBarProperty, value);
+    }
+
+    /// <summary>The main content area's content.</summary>
+    public Control? MainContent
+    {
+        get => GetValue(MainContentProperty);
+        set => SetValue(MainContentProperty, value);
+    }
+
+    /// <summary>The panel's content.</summary>
+    public Control? PanelContent
+    {
+        get => GetValue(PanelContentProperty);
+        set => SetValue(PanelContentProperty, value);
+    }
+
+    /// <summary>The activity bar's width.</summary>
+    public double ActivityBarWidth
+    {
+        get => GetValue(ActivityBarWidthProperty);
+        set => SetValue(ActivityBarWidthProperty, value);
+    }
+
+    /// <summary>How wide a splitter is to grab, across its edge.</summary>
+    public double SplitterThickness
+    {
+        get => GetValue(SplitterThicknessProperty);
+        set => SetValue(SplitterThicknessProperty, value);
+    }
+
+    /// <summary>The splitter of <paramref name="part"/>.</summary>
+    public LayoutSplitter SplitterOf(LayoutPart part) => _splitters[part];
+
+    /// <inheritdoc/>
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == ActivityBarWidthProperty)
+        {
+            Layout.ActivityBarWidth = change.GetNewValue<double>();
+        }
+        else if (change.Property.PropertyType == typeof(Control) && change.Property.OwnerType == typeof(LayoutHost))
+        {
+            if (change.OldValue is Control old)
+            {
+                VisualChildren.Remove(old);
+                LogicalChildren.Remove(old);
+            }
+
+            if (change.NewValue is Control content)
+            {
+                VisualChildren.Add(content);
+                LogicalChildren.Add(content);
+            }
+
+            Sync();
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        var size = new Size(
+            double.IsFinite(availableSize.Width) ? availableSize.Width : Layout.Width,
+            double.IsFinite(availableSize.Height) ? availableSize.Height : Layout.Height);
+        Fit(size);
+        foreach (var (control, rect) in Places())
+        {
+            control.Measure(rect.Size);
+        }
+
+        return size;
+    }
+
+    /// <inheritdoc/>
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        Fit(finalSize);
+        foreach (var (control, rect) in Places())
+        {
+            control.Arrange(rect);
+        }
+
+        return finalSize;
+    }
+
+    /// <summary>A part's size as shown now: zero while hidden, the whole height while maximized.</summary>
+    internal double ShownSizeOf(LayoutPart part) =>
+        !Layout.IsVisible(part) ? 0
+        : part == LayoutPart.Panel ? Layout.PanelHeight
+        : Layout.SizeOf(part);
+
+    /// <summary>Whether dragging the splitter of <paramref name="part"/> right or down makes the part bigger.</summary>
+    internal bool GrowsTowardsPositive(LayoutPart part) => part switch
+    {
+        LayoutPart.PrimarySideBar => Layout.PrimarySide == Side.Left,
+        LayoutPart.SecondarySideBar => Layout.SecondarySide == Side.Left,
+        _ => Layout.PanelPosition == PanelPosition.Above,
+    };
+
+    /// <summary>A splitter drag: asks the model for the size (L6).</summary>
+    internal void DragTo(LayoutPart part, double size) => Layout.Drag(part, Math.Max(0, size));
+
+    /// <summary>Shows what the model shows, and lays it out again.</summary>
+    internal void Sync()
+    {
+        SetVisible(PrimarySideBar, Layout.IsVisible(LayoutPart.PrimarySideBar));
+        SetVisible(SecondarySideBar, Layout.IsVisible(LayoutPart.SecondarySideBar));
+        SetVisible(PanelContent, Layout.IsVisible(LayoutPart.Panel));
+        SetVisible(MainContent, Layout.Rows.Any(r => r.Kind == RowKind.MainContent));
+        foreach (var (part, splitter) in _splitters)
+        {
+            // A splitter being dragged stays, so dragging back out opens its hidden part again.
+            splitter.IsVisible = Layout.IsVisible(part) || splitter.IsDragging;
+        }
+
+        InvalidateMeasure();
+
+        static void SetVisible(Control? control, bool visible)
+        {
+            if (control is not null)
+            {
+                control.IsVisible = visible;
+            }
+        }
+    }
+
+    private void Fit(Size size)
+    {
+        if (size.Width == Layout.Width && size.Height == Layout.Height)
+        {
+            return;
+        }
+
+        // The layout pass is running: the model's change needs no new one.
+        _resizing = true;
+        try
+        {
+            Layout.Resize(size.Width, size.Height);
+        }
+        finally
+        {
+            _resizing = false;
+        }
+    }
+
+    /// <summary>Where each content and splitter goes, from the model.</summary>
+    private IEnumerable<(Control Control, Rect Rect)> Places()
+    {
+        var height = Layout.Height;
+        var x = 0.0;
+        var middle = default(Rect);
+        foreach (var column in Layout.Columns)
+        {
+            var rect = new Rect(x, 0, column.Width, height);
+            x += column.Width;
+            switch (column.Kind)
+            {
+                case ColumnKind.ActivityBar when ActivityBar is { } activityBar:
+                    yield return (activityBar, rect);
+                    break;
+                case ColumnKind.PrimarySideBar when PrimarySideBar is { } primary:
+                    yield return (primary, rect);
+                    break;
+                case ColumnKind.SecondarySideBar when SecondarySideBar is { } secondary:
+                    yield return (secondary, rect);
+                    break;
+                case ColumnKind.Middle:
+                    middle = rect;
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        var y = 0.0;
+        foreach (var row in Layout.Rows)
+        {
+            var rect = new Rect(middle.X, y, middle.Width, row.Height);
+            y += row.Height;
+            if ((row.Kind == RowKind.MainContent ? MainContent : PanelContent) is { } content)
+            {
+                yield return (content, rect);
+            }
+        }
+
+        // Each splitter sits on the edge between its part and the middle column, also while its
+        // part is hidden and being dragged back out.
+        var half = SplitterThickness / 2;
+        foreach (var part in new[] { LayoutPart.PrimarySideBar, LayoutPart.SecondarySideBar })
+        {
+            var side = part == LayoutPart.PrimarySideBar ? Layout.PrimarySide : Layout.SecondarySide;
+            var edge = side == Side.Left ? middle.Left : middle.Right;
+            yield return (_splitters[part], new Rect(edge - half, 0, SplitterThickness, height));
+        }
+
+        var panelEdge = Layout.PanelPosition == PanelPosition.Below
+            ? height - Layout.PanelHeight
+            : Layout.PanelHeight;
+        yield return (_splitters[LayoutPart.Panel], new Rect(middle.X, panelEdge - half, middle.Width, SplitterThickness));
+    }
+}

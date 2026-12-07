@@ -38,6 +38,22 @@ public sealed class Command(string id, string name, Action run, Func<bool>? canR
     /// <summary>Raised when <see cref="CanRun"/> may have changed.</summary>
     public event EventHandler? CanExecuteChanged;
 
+    /// <summary>
+    /// For a command that shows or hides something, such as View › Panel: whether it is shown now.
+    /// Menus show such a command with a check mark. Call <see cref="NotifyCheckedChanged"/> when its
+    /// answer may have changed.
+    /// </summary>
+    public Func<bool>? IsCheckedWhen { get; init; }
+
+    /// <summary>Whether the command shows or hides something, and so has a check mark in menus.</summary>
+    public bool IsToggle => IsCheckedWhen is not null;
+
+    /// <summary>Whether the command's check mark is on now.</summary>
+    public bool IsChecked => IsCheckedWhen?.Invoke() ?? false;
+
+    /// <summary>Raised when <see cref="IsChecked"/> may have changed.</summary>
+    public event EventHandler? CheckedChanged;
+
     /// <summary>Runs the command if it can run now.</summary>
     /// <returns>Whether it ran.</returns>
     public bool Run()
@@ -63,6 +79,9 @@ public sealed class Command(string id, string name, Action run, Func<bool>? canR
 
     /// <summary>Tells the menus and buttons showing the command to ask <see cref="CanRun"/> again.</summary>
     public void NotifyCanRunChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Tells the menus showing the command to ask <see cref="IsChecked"/> again.</summary>
+    public void NotifyCheckedChanged() => CheckedChanged?.Invoke(this, EventArgs.Empty);
 
     bool ICommand.CanExecute(object? parameter) => CanRun;
 
