@@ -1,0 +1,245 @@
+# ZX Spectrum 48K plan
+
+**Status: ready.** The design is agreed with the project author; the core is ported to C# (N1).
+
+## Goal
+
+The first real emulator of the new Klive IDE: the current Klive IDE's ZX Spectrum 48K, with its
+16K and NTSC models, replaces the fake machine and the fake emulator of the UI shell plan
+(`UI_SHELL_PLAN.md`, Phase 5). The user starts the machine from the toolbar, sees its picture in
+the emulator document, hears it, types on it with the host keyboard or the virtual keyboard, and
+loads and saves programs on tape. It runs as accurately as it does in the current Klive IDE.
+
+The plan also lays the ground the other machines reuse: a Z80 in C#, the Spectrum family's
+shared parts, how a machine runs beside the UI, and how its picture, sound and keys travel. The
+128K, the Next and the rest come in their own plans on top of it.
+
+## What the current Klive IDE has
+
+The inventory (`.ai/current-klive-features.md`, Part 1 §1, §15 and §16) lists the 48K. In short,
+with paths relative to `/Users/dotneteer/source/kliveide`, at commit `f0f84414ca`:
+
+- **The core is C**, compiled to WebAssembly: one translation unit,
+  `src/emu/machines/zxSpectrum48/wasm/sp48/sp48.c`, which includes `sp48-memory.c`, the Spectrum
+  family's shared files in `src/emu/machines/zxSpectrum/wasm/common/` (ULA, beeper, keyboard,
+  ports, frame, tape, audio channels, and the IF1, DivMMC, PSG and RZX parts it can switch on) and
+  the shared Z80 in `src/emu/z80/wasm/` (the CPU, 3,800 lines, with its debugging support:
+  history, profile, conditions and the in-core debug loop). About 12,800 lines in all. The core
+  keeps its state in globals and exports flat functions with an `sp48` prefix.
+- **The Z80's hooks are C macros**: a core defines `Z80_DELAY_MEMORY_READ`, `Z80_DELAY_PORT_READ`,
+  `Z80_DELAY_ADDRESS_BUS_ACCESS` and the rest before it includes `z80.c`
+  (`src/emu/z80/wasm/README.md`, "Contention hooks"), so every memory and port access compiles
+  into the machine's own code.
+- **The accuracy** is proven by the community's timing test programs, vendored with their
+  licences in `dev/vendor/spectrum-tests/` and run by `test/spectrum-kit/` (Butler, HALT2INT,
+  floating bus, IR contention, border and screen time, the ULA pictures), and guarded by
+  1,470 Z80 test cases in `test/wasm/z80/` and the core tests in `test/wasm/zxSpectrum/`.
+- **The TypeScript host** (`ZxSpectrum48WasmV2Machine.ts`, about 1,450 lines, over
+  `WasmMachineBase.ts` and `MachineController.ts`) loads the ROM, runs frames, moves the picture,
+  the samples and the keys, reads TAP and TZX files (`src/emu/machines/tape/*`) and uploads their
+  blocks, and adds snapshots, RZX, IF1, DivMMC, debugging and machine-state files.
+- **The keyboard mapping** is `src/emu/machines/zxSpectrum/SpectrumKeyMappings.ts` and the
+  remappable `src/public/keymappings/default.mapping.json`; the virtual keyboard is in
+  `src/renderer/appEmu/Keyboard/`. The ROM is `src/public/roms/sp48.rom`.
+
+## How to read this plan
+
+- Every statement is the agreed design. Items marked *To check* are facts to confirm in their step.
+- Items are numbered by section: N (the core in C#), R (running the machine), P (picture),
+  A (audio), K (keyboard), T (tape), U (user interface), Q (testing).
+
+## 1. The core in C#
+
+- **N1. The core is ported from C to C#.** Agreed with the project author.
+  - Why: one language and one toolchain; `dotnet build` builds everything on every platform with
+    no C compiler; the debugger, the profiler and the analyzers see the whole emulator; and the
+    machine's state is plain objects the IDE can read.
+  - The cost: about 6,000 lines of C for the 48K's own parts and its Z80 now, more with every
+    machine, and the risk of losing accuracy the C core has proven. Section 8 is there to catch
+    that: every test the C core passes, the port passes too.
+  - The two IDEs' cores drift apart from here: a fix made in one is carried to the other by hand
+    (N2).
+- **N2. The port is faithful, not a redesign.** Each C file becomes one C# file with the same
+  functions in the same order, under the C# naming rules (`sp48CpuReadPort` becomes
+  `ReadPort` of `ZxSpectrum48Core`), and each starts with a comment naming its C source and the
+  commit it was ported from. A fix in the C can be found and carried over, and a diff of behaviour
+  points to one function. Clean-ups wait until the tests of section 8 pass.
+- **N3. The Z80's hooks become a generic bus.** `Z80Cpu<TBus> where TBus : struct,
+  IZ80Bus`: the machine's bus is a struct, so the compiler makes a copy of the CPU for each machine
+  and inlines its memory, port and contention calls, as the C macros do. A hook a machine does not
+  need is an empty method that compiles to nothing. The simpler choice, an interface or virtual
+  methods, costs a call on every memory access; step 1 measures both on the instruction tests and
+  keeps the generic bus only if it is clearly faster.
+- **N4. A machine is an object, not globals.** Several machines can live in one process: the tests
+  run in parallel, and later the headless machines of the automation API and the C64's drive.
+- **N5. The tact counter is 64 bits.** The C core's 32-bit counter needed an epoch and a rebase
+  (`zxSpectrum48/wasm/README.md`, issue #1374); a `long` never wraps in practice, so the port
+  leaves the rebase out. The places that compare absolute tacts become `long` too.
+- **N6. `Klive.Emulation` holds the emulation**, plain C# with no Avalonia, AOT-compatible
+  (`IsAotCompatible`), with `Klive.Emulation.Tests`. Its folders follow the C: `Z80/`,
+  `Spectrum/` (the parts the family shares: ULA, beeper, keyboard, ports, frame, tape, audio
+  channels), `Machines/ZxSpectrum48/`, and `Media/` for the tape files. What the 128K will share
+  goes into `Spectrum/` from the start.
+- **N7. What is ported now:** `z80.c`; `sp48.c` and `sp48-memory.c`; the ULA (contention, the
+  floating bus, the rendering, late timing and the snow effect), the beeper, the keyboard, the
+  ports, the frame and the audio channels of the beeper, MIC and tape; the tape device in its own
+  step (T1).
+  - **Not now:** the Z80's history, profile, condition and debug-loop parts, which come with the
+    debugging plans, and the IF1, DivMMC, PSG and RZX parts. The port keeps a comment where the C
+    calls a history or profile hook, so those plans know where they go.
+- **N8. Speed is measured, not hoped for.** The port avoids allocations inside a frame and uses
+  arrays and spans for memory. Step 11 measures the time per frame in the AOT build; the target is
+  the current Klive IDE's highest clock multiplier, 24×, in real time on the author's Mac, with
+  room to spare.
+
+## 2. Running the machine
+
+- **R1. The machine runs on a thread of its own**, not on the UI thread. It runs one frame at a
+  time (69,888 T-states on the PAL 48K, 59,136 on NTSC), then waits until the frame's time has
+  come: 1/50.08 of a second on PAL, 1/59.94 on NTSC, divided by the clock multiplier.
+  - The UI thread never touches the machine. It sends commands (start, pause, a key, a tape) into
+    a queue that the machine thread takes between frames, and gets back the finished frame and the
+    state (R3).
+- **R2. `IMachine` and `MachineController` replace `FakeMachine`.** The
+  controller keeps the states and controls the toolbar already shows (stopped, running, paused;
+  Run, Debug, Pause, Continue, Stop, Restart), with the same rules for what can run when.
+  - Start after Stop does a hard reset, as in the current Klive IDE; Restart is Stop and Start.
+    *To check against* `MachineController.ts`.
+  - Debug Machine runs as Run does until the debugging plan brings breakpoints. Step Into, Over and
+    Out stay on the toolbar, disabled, until that plan.
+- **R3. A finished frame is handed over, not shared.** The machine thread copies the pixel buffer
+  into one of two buffers and swaps them; the UI draws the newer one at its next render. A slow UI
+  frame drops a picture and never slows the machine. The samples go to the audio queue (A2).
+- **R4. The machine keeps running behind another tab** (EM10): only the drawing stops.
+
+## 3. The picture
+
+- **P1. The emulator document shows the machine's pixel buffer** through an Avalonia
+  `WriteableBitmap` the size of the buffer (352 × 288 on the 48K, with the border), scaled up
+  with nearest-neighbour sampling, so pixels stay sharp. The picture keeps its aspect ratio and is
+  centred on the device surface (`Klive.Inset.Stage`).
+- **P2. Pop-out, full screen and the picture-only mode** keep working as the fake emulator's do:
+  only the content changes, not the windows.
+- *Later:* the zoom steps, the scanline effect, the beam position and the instant screen while
+  paused (inventory Part 1 §16), with the debugging and display plans.
+
+## 4. Sound
+
+- **A1. Sound plays through a .NET package that ships its native libraries** for all five
+  runtimes of the kits, so nothing is compiled here and the user installs no system package.
+  Step 8 compares SDL3 and OpenAL Soft bindings on what they ship for each runtime,
+  their licences, whether they work with Native AOT and trimming, and the latency they reach, and
+  records the choice here.
+- **A2. The machine produces the samples** at the host's rate (44,100 or 48,000 Hz), as the C
+  core does for the AudioWorklet today. The machine thread pushes them into a ring buffer that the
+  audio callback reads. A buffer running low or high nudges the frame timing a little, so sound
+  and picture stay together without clicks.
+- **A3. The volume levels** are the current Klive IDE's: Mute, Low (0.2), Medium (0.4), High
+  (0.8) and Highest (1.0), a user setting. The audio mixer comes with its own plan.
+
+## 5. The keyboard
+
+- **K1. The host keyboard maps to the 40-key matrix by position**, from `SpectrumKeyMappings.ts`
+  and `default.mapping.json`, using Avalonia's `PhysicalKey`, so a German or French keyboard types
+  the key in the same place. The combinations the current Klive IDE maps (Backspace as Caps
+  Shift + 0, the arrows, and so on) come too.
+- **K2. The focus rules stay** (EM8, EM9): the machine gets keys only while the emulator has the
+  keyboard focus, and the IDE's shortcuts still win.
+- **K3. The virtual keyboard of the 48K** replaces the fake one: the keys, their colours and their
+  keywords as the current Klive IDE draws them (`src/renderer/appEmu/Keyboard/`), drawn with the
+  device tokens and the bundled fonts, no bitmaps. Clicking a key presses it; Caps Shift and
+  Symbol Shift latch for the next key, as today. *To check:* how the current one handles the
+  right button and long presses.
+- *Later:* remapping with `.keymap` files and the text typers for the IDE's flows.
+
+## 6. Tape
+
+- **T1. The tape device is ported** from `zx-spectrum-tape.c` (N2), with the ROM traps of fast
+  loading and saving, **and the TAP and TZX readers** from `src/emu/machines/tape/` (TypeScript),
+  into `Media/`: the blocks a Spectrum tape uses, with the TZX blocks the current reader covers.
+  The C core's upload format is not needed: the readers hand the device their blocks as objects.
+- **T2. Loading is fast by default** (the ROM trap) and real time as a setting, as today.
+- **T3. SAVE is captured as a `.tzx`** in `~/Klive/SavedFiles`, as the current Klive IDE does
+  without a project.
+- **T4. Machine › Select Tape File...** chooses a `.tap` or `.tzx`; **Rewind Tape** starts it
+  again. The media strip shows the tape's name and position.
+
+## 7. The user interface
+
+- **U1. A Machine menu** joins the menus (B6 lists it): the model (ZX Spectrum 48K, 48K NTSC,
+  16K), the clock multiplier (the current Klive IDE's steps, 1× to 24×), Late ULA Timing, Snow
+  Effect, Fast Load, the sound level, and the tape commands (T4). Choosing a model restarts the
+  machine.
+- **U2. The choices are user settings** until projects come, each with its default and a check
+  of its values (the settings rules in `src/Klive.Shell/README.md`).
+- **U3. The status information** (EM11) shows the real frame count, frame time and clock speed;
+  the status bar's machine state follows the controller.
+
+## 8. Testing
+
+The port is right when it passes what the C core passes. Four layers, from the CPU up:
+
+- **Q1. The Z80 tests are ported**: the 1,470 cases of `test/wasm/z80/` (standard, extended,
+  bit, IX and IY operations, interrupts, the R register), as xUnit tests over a C#
+  `Z80TestMachine` with the same API (`InitCode`, `Run`, `ShouldKeepRegisters`,
+  `ShouldKeepMemory`). The TypeScript files are mechanical, so a script may translate them; the
+  result is reviewed and committed as C#. The Z80N cases wait for the Next.
+- **Q2. The 48K's core tests are ported** from `test/wasm/zxSpectrum/`, those that apply to the
+  48K: contention, the beeper's samples, keystrokes, the ULA's first border row, the audio
+  channels. The tact-rebase test goes, with the rebase (N5).
+- **Q3. The accuracy kit runs on the port**: the 48K programs of `dev/vendor/spectrum-tests/`
+  are copied into `tests/Klive.Emulation.Tests/SpectrumTests/` with the kit's README and its
+  licence table, and `test/spectrum-kit/`'s 48K tests are ported, marked Slow. A program that
+  reports PASS or FAIL is asserted; a picture is compared with the real-machine picture, never
+  with a golden recorded from Klive itself, as the current kit's rule says.
+  - *To check:* that each program's licence lets it be copied into this repository too.
+- **Q4. The port is compared with the C core.** A small Node script in `build/`
+  runs the current Klive IDE's `zx-spectrum48.wasm` from its checkout, for a few scenarios (the
+  ROM's boot, typing a BASIC line, a fast tape load), and writes the registers, the tact count
+  and a checksum of the memory and the pixel buffer after every frame, and the CPU's state after
+  each of the first 100,000 instructions. The files are committed as test data; a test runs the
+  same scenarios on the port and points to the first frame or instruction that differs. This is a
+  check of the port, not of accuracy, so it does not break Q3's rule.
+- Headless UI tests for the document, the keyboard focus and the Machine menu, as the UI shell
+  plan's tests do for the fakes.
+
+## Not in this plan
+
+- Debugging: breakpoints, stepping, the registers and memory views, history, profile, reverse
+  debugging. The debugging plans port the C core's support for them (N7) and bring their UI.
+- Snapshots (SNA, Z80, SZX), `.kls` machine states, RZX, Interface 1 and Microdrives, DivMMC, a
+  project's own ROM, code injection: the media and project plans.
+- The audio mixer, video recording, the display effects, remappable keymaps.
+- The ZX Spectrum font made from the ROM (UI shell plan, V12): this plan brings the ROM, so it can
+  follow as a small step of its own.
+
+## Steps
+
+Each step is one reviewable commit, with its tests and the documentation it changes
+(`docs/architecture.md`, the projects' READMEs, `.ai/` notes), and keeps the smoke test passing.
+
+1. [ ] **The Z80.** Add `Klive.Emulation` and its tests (N6), port `z80.c` (N2, N3, N7) and the
+   Z80 test cases (Q1). Measure the generic bus against an interface (N3) and record the numbers
+   here.
+2. [ ] **The 48K core.** Port `sp48.c`, `sp48-memory.c` and the shared parts but tape (N7), with
+   the ROM as an embedded resource and the three models. *Tests:* the ported core tests (Q2); the
+   ROM boots to its copyright screen.
+3. [ ] **Checked against the C core** (Q4), then **the accuracy kit** (Q3). Fix what differs in
+   the port, function by function, until both pass.
+4. [ ] **The machine thread and controller** (R1-R4). `MachineController` replaces `FakeMachine`
+   behind the toolbar and the status bar; the fake screen shows the real frame count.
+   *Tests:* the state rules, frame pacing with a fake clock, commands between frames.
+5. [ ] **The picture** (P1, P2). The emulator document draws the machine; the fake screen goes.
+   *Tests:* headless: a rendered frame shows the boot screen; drawing stops behind another tab.
+6. [ ] **The keyboard** (K1, K2). *Tests:* the mapping table; headless: keys reach the matrix only
+   with the focus.
+7. [ ] **The virtual keyboard** (K3). *Tests:* headless: clicks press keys, the shifts latch.
+8. [ ] **Sound** (A1-A3). Choose the audio package, play the beeper. *Tests:* the ring buffer's
+   timing nudge with a fake device; by hand on all three platforms.
+9. [ ] **Tape** (T1-T4). *Tests:* the readers on sample files; a fast and a real-time load, a
+   SAVE; Q4's tape scenario; the media strip follows.
+10. [ ] **The Machine menu and settings** (U1-U3). *Tests:* the settings round trip, the menu's
+    items, a model change restarts the machine.
+11. [ ] **Finishing.** Remove the fakes this plan replaced, check the kits on all five runtimes,
+    measure the time per frame and the highest multiplier that keeps real time (N8), and record
+    the numbers here.
