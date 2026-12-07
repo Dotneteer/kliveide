@@ -14,6 +14,9 @@ before writing tests that touch Avalonia objects, or before changing the menus o
   `Dispatcher.UIThread.RunJobs()`; then `UpdateLayout()` lays it out at the new size.
 - `window.MouseDown`, `MouseMove` and `MouseUp` (`Avalonia.Headless`) drive a drag; positions are
   in the window's coordinates (`TranslatePoint`).
+- A `DispatcherTimer` the app starts (the fake machine's clock) can fire during
+  `Dispatcher.UIThread.RunJobs()` in a headless test. Assert counts relative to a value read
+  after the last `RunJobs`, or check them before the dispatcher runs.
 
 ## Windows and menus
 

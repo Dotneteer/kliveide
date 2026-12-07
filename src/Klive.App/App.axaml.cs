@@ -6,6 +6,7 @@ using Avalonia.Styling;
 using Klive.Layout;
 using Klive.Shell.Commands;
 using Klive.Shell.Documents;
+using Klive.Shell.Fakes;
 using Klive.Shell.Menus;
 using Klive.Shell.Settings;
 using Klive.Theming;
@@ -149,6 +150,7 @@ public partial class App : Application
                 _mainWindow.WindowLayout.PanelPosition == PanelPosition.Below ? PanelPosition.Above : PanelPosition.Below,
             hasWindow));
         RegisterFileCommands(hasWindow);
+        RegisterMachineCommands();
         Commands.Register(new Command(CommandIds.ResetLayout, "Reset Layout", () => _mainWindow!.Arrangement.Reset(), hasWindow));
 
         void TogglePart(string id, string name, LayoutPart part) =>
@@ -175,6 +177,68 @@ public partial class App : Application
             CommandIds.Undo, "Undo", () => _mainWindow!.CodeFiles.Undo(ActiveDocument), () => ActiveFile?.Buffer.CanUndo == true));
         Commands.Register(new Command(
             CommandIds.Redo, "Redo", () => _mainWindow!.CodeFiles.Redo(ActiveDocument), () => ActiveFile?.Buffer.CanRedo == true));
+    }
+
+    /// <summary>The machine's controls on the toolbar (EM4), acting on the fake machine (step 20).</summary>
+    private void RegisterMachineCommands()
+    {
+        Machine(CommandIds.MachineRun, RunName(debug: false), m => m.CanStart || m.IsPaused, m => Run(m, debug: false), focus: true);
+        Machine(CommandIds.MachineDebug, RunName(debug: true), m => m.CanStart || m.IsPaused, m => Run(m, debug: true), focus: true);
+        Machine(CommandIds.MachinePause, "Pause", m => m.CanPause, m => m.Pause());
+        Machine(CommandIds.MachineStop, "Stop", m => m.CanStopOrRestart, m => m.Stop());
+        Machine(CommandIds.MachineRestart, "Restart", m => m.CanStopOrRestart, m => m.Restart(), focus: true);
+        Machine(CommandIds.StepInto, "Step Into", m => m.IsPaused, m => m.Step());
+        Machine(CommandIds.StepOver, "Step Over", m => m.IsPaused, m => m.Step());
+        Machine(CommandIds.StepOut, "Step Out", m => m.IsPaused, m => m.Step());
+
+        static void Run(FakeMachine machine, bool debug)
+        {
+            if (machine.IsPaused)
+            {
+                machine.Continue(debug);
+            }
+            else
+            {
+                machine.Start(debug);
+            }
+        }
+
+        // EM9: Run, Debug, Continue and Restart give the emulator the focus.
+        void Machine(string id, string name, Func<FakeMachine, bool> canRun, Action<FakeMachine> run, bool focus = false) =>
+            Commands.Register(new Command(id, name, () =>
+            {
+                run(_mainWindow!.Machine);
+                if (focus)
+                {
+                    _mainWindow.FocusEmulator();
+                }
+            }, () => _mainWindow is { } window && canRun(window.Machine)));
+    }
+
+    private string RunName(bool debug) => (debug, _mainWindow?.Machine.IsPaused == true) switch
+    {
+        (false, false) => "Run Machine",
+        (false, true) => "Continue",
+        (true, false) => "Debug Machine",
+        (true, true) => "Continue Debugging",
+    };
+
+    private static readonly string[] _machineCommands =
+    [
+        CommandIds.MachineRun, CommandIds.MachineDebug, CommandIds.MachinePause, CommandIds.MachineStop,
+        CommandIds.MachineRestart, CommandIds.StepInto, CommandIds.StepOver, CommandIds.StepOut,
+    ];
+
+    /// <summary>Gives the machine's controls the machine's state: whether each can run, and Run's and Debug's names.</summary>
+    private void UpdateMachineCommands()
+    {
+        foreach (var id in _machineCommands)
+        {
+            Commands[id].NotifyCanRunChanged();
+        }
+
+        Commands[CommandIds.MachineRun].Rename(RunName(debug: false));
+        Commands[CommandIds.MachineDebug].Rename(RunName(debug: true));
     }
 
     private Document? ActiveDocument => _mainWindow?.Documents.ActiveDocument;
@@ -228,6 +292,8 @@ public partial class App : Application
         _mainWindow.Documents.Changed += (_, _) => UpdateFileCommands();
         _mainWindow.Documents.DocumentsChanged += (_, _) => UpdateFileCommands();
         _mainWindow.CodeFiles.Changed += (_, _) => UpdateFileCommands();
+        _mainWindow.BindToolbar(_machineCommands.Select(id => Commands[id]));
+        _mainWindow.Machine.StateChanged += (_, _) => UpdateMachineCommands();
         // B2: the hidden status bar items are user settings, saved when one is hidden or shown.
         var statusBar = _mainWindow.StatusBarModel;
         statusBar.SetHiddenIds(Settings.HiddenStatusBarItems);
@@ -250,6 +316,7 @@ public partial class App : Application
         }
 
         UpdateLayoutCommands();
+        UpdateMachineCommands();
 
         return _mainWindow;
     }

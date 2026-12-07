@@ -68,9 +68,12 @@ public class RegionSplitTests
     public void A_tabs_menu_splits_only_when_the_region_keeps_another_document()
     {
         var window = Open();
-        var welcome = window.Documents.ActiveDocument!;
+        // The emulator, alone once Welcome closes, cannot move out of its region.
+        window.Documents.ActiveRegion.Close(window.Documents.ActiveDocument!);
+        var emulator = window.Emulator.Document;
+        Settle(window);
 
-        var items = TabMenu(window, welcome);
+        var items = TabMenu(window, emulator);
         var splits = items.Where(i => ((string?)i.Header)!.StartsWith("Split", StringComparison.Ordinal)).ToList();
         Assert.Equal(["Split Left", "Split Right", "Split Up", "Split Down"], splits.Select(i => (string?)i.Header));
         Assert.All(splits, item => Assert.False(item.IsEnabled));
@@ -78,7 +81,7 @@ public class RegionSplitTests
         window.FakeDocuments.OpenMemory();
         Settle(window);
         Assert.All(
-            TabMenu(window, welcome).Where(i => ((string?)i.Header)!.StartsWith("Split", StringComparison.Ordinal)),
+            TabMenu(window, emulator).Where(i => ((string?)i.Header)!.StartsWith("Split", StringComparison.Ordinal)),
             item => Assert.True(item.IsEnabled));
     }
 
@@ -190,15 +193,18 @@ public class RegionSplitTests
         Assert.False(items.Single(i => (string?)i.Header == "Move to Next Region").IsEnabled);
 
         Choose(window, TabMenu(window, welcome), "Close to the Right");
-        Assert.Equal([welcome], window.Documents.ActiveRegion.Documents);
+        var emulator = window.Emulator.Document;
+        Assert.Equal([emulator, welcome], window.Documents.ActiveRegion.Documents);
 
         memory = window.FakeDocuments.OpenMemory();
         Settle(window);
         Choose(window, TabMenu(window, memory), "Split Right");
         Choose(window, TabMenu(window, welcome), "Move to Next Region");
 
-        // Welcome joined Memory's region, which shows it; its own region went away.
-        var region = Assert.Single(window.Documents.Regions);
+        // Welcome joined Memory's region, which shows it; the emulator keeps its own (EM1).
+        Assert.Equal(2, window.Documents.Regions.Count);
+        Assert.Equal([emulator], window.Documents.Regions[0].Documents);
+        var region = window.Documents.Regions[1];
         Assert.Equal([memory, welcome], region.Documents);
         Assert.Same(welcome.Content, ViewOf(window, welcome).Body.Content);
     }

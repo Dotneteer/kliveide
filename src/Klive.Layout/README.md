@@ -83,6 +83,12 @@ open stops the rest. `DocumentArea.Move` takes a document into another region (`
 finds the previous or next one), which becomes active; the document becomes permanent. A view
 moved where another view of its file is shown closes, and that view comes to the front.
 
+A document with `CanClose` off, the emulator, stays open (EM1): `Close` and `RequestCloseAsync`
+leave it, and Close Others, Close to the Right and Close All close the others around it. It
+still splits and moves like any other document; a region it holds never empties, so it stays.
+Its tab has no close button, and the tab menu's closing items are disabled where they would
+close nothing.
+
 `StatusBarModel` is the status bar (B2). Its left side holds the items about the whole IDE
 (`Add`); its right side is the active document's `StatusItems`, so it follows the active
 document. A `StatusBarItem` has an id, a name for the menu and a text that can change. Items are

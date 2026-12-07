@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-19 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-20 are built.
 
 ## Goal
 
@@ -1147,7 +1147,7 @@ replaces them.
 
 ### Phase 5: the fake emulator
 
-- [ ] **20. The emulator document** (C2, C3, EM1, EM4, EM8-EM11).
+- [x] **20. The emulator document** (C2, C3, EM1, EM4, EM8-EM11).
   - A fake emulator: a dark area with "the machine's picture will be here", a fake frame counter
     that counts while the fake machine runs, a fake virtual keyboard, media strip and status
     information (EM11), and the emulator's controls on the main toolbar (Start, Pause, Stop,
@@ -1160,6 +1160,36 @@ replaces them.
   - **Tests:** the model's state changes from the toolbar commands; headless: keys reach it only
     with the focus; closing commands leave it open; drawing stops and the count goes on behind
     another tab.
+  - As built:
+    - In `Klive.Layout`: `Document.CanClose`. In `Klive.Shell`: `FakeMachine` and
+      `FakeEmulator`; the status bar's machine state follows the machine. In `Klive.App`: the
+      machine's commands, the toolbar's buttons, a 20-millisecond clock and `FocusEmulator`.
+    - The toolbar has the current Klive IDE's execution controls: Run Machine and Debug Machine
+      (Continue and Continue Debugging while paused), Pause, Stop, Restart, Step Into, Step Over
+      and Step Out, with its shortcuts (F5, Ctrl+F5, Shift+F5, F4, Shift+F4, F10, and F12 and
+      Shift+F12 on macOS, F11 and Shift+F11 elsewhere). The buttons show symbols until the icon
+      set arrives. The current Klive IDE's split buttons (Run or Debug), its step-mode and
+      history buttons and the emulator toolbar's toggles come with their features.
+    - New tokens: `Klive.Device.Text` (text on the bezel and the keyboard, 4.5:1 on both),
+      `Klive.Inset.Stage` (around the screen) and `Klive.Size.Keyboard` (the fake keyboard).
+    - Choices the rules left open:
+      - The emulator is the first tab at start, with Welcome in front of it.
+      - Clicking the emulator's screen gives it the keyboard; clicking its tab does not, so a
+        key pressed after choosing the tab still goes nowhere. Run, Debug, Continue and Restart
+        focus it (EM9). The setting that turns this off comes with the Settings plan.
+      - The emulator does not mark keys handled, so the IDE's shortcuts (F5 and so on) work
+        while it has the focus.
+      - "Drawing" is counted: the fake draws a frame only while it is in the window and shown.
+    - Checked by hand (macOS 26, AOT build): Run brings the emulator to the front with the
+      keyboard, the frame counter counts, counts on behind Welcome and shows the new count when
+      the tab comes back, a key shows on the screen after a click on it, and the toolbar's
+      buttons enable and disable with the state.
+    - Tests: 2 model tests in `tests/Klive.Layout.Tests/UncloseableDocumentTests.cs`, 2 in
+      `tests/Klive.Shell.Tests/FakeMachineTests.cs`, 5 headless in
+      `tests/Klive.App.Tests/EmulatorTests.cs` (the toolbar's controls and Run's focus, keys only
+      with the focus, closing commands and opening again, drawing behind another tab, the
+      keyboard and status toggles), 1 in `tests/Klive.Theming.Tests/TokenTests.cs` (device text
+      contrast). Tests that counted the starting region's tabs now count the emulator too.
 
 ### Phase 6: drag and drop
 

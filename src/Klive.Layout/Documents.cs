@@ -39,6 +39,12 @@ public sealed class Document
     /// <summary>The commands the tab row shows while the document is active (K1, K4).</summary>
     public IReadOnlyList<PaneCommand> Commands { get; }
 
+    /// <summary>
+    /// Whether the document can be closed. The emulator cannot (EM1): its tab has no close
+    /// button, and Close Others and Close All leave it open. It still moves like any other.
+    /// </summary>
+    public bool CanClose { get; init; } = true;
+
     /// <summary>The items the status bar's right side shows while the document is active (B2).</summary>
     public IReadOnlyList<StatusBarItem> StatusItems { get; init; } = [];
 
@@ -168,10 +174,20 @@ public sealed class Region : RegionNode
     }
 
     /// <summary>
-    /// Closes <paramref name="document"/>. When it was active, the document active before it
-    /// becomes active.
+    /// Closes <paramref name="document"/>, unless it cannot be closed (EM1). When it was active,
+    /// the document active before it becomes active.
     /// </summary>
     public void Close(Document document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        if (document.CanClose)
+        {
+            Remove(document);
+        }
+    }
+
+    /// <summary>Takes <paramref name="document"/> out of the region, closing or moving it.</summary>
+    internal void Remove(Document document)
     {
         if (!_documents.Remove(document))
         {
@@ -196,7 +212,7 @@ public sealed class Region : RegionNode
     public async Task<bool> RequestCloseAsync(Document document)
     {
         ArgumentNullException.ThrowIfNull(document);
-        if (!_documents.Contains(document) || (document.ConfirmClose is { } confirm && !await confirm()))
+        if (!document.CanClose || !_documents.Contains(document) || (document.ConfirmClose is { } confirm && !await confirm()))
         {
             return false;
         }
@@ -221,7 +237,8 @@ public sealed class Region : RegionNode
 
     private async Task<bool> CloseEachAsync(IReadOnlyList<Document> documents)
     {
-        foreach (var document in documents)
+        // A document that cannot be closed stays, and does not stop the others (EM1).
+        foreach (var document in documents.Where(d => d.CanClose))
         {
             if (!await RequestCloseAsync(document).ConfigureAwait(true))
             {
@@ -408,7 +425,7 @@ public sealed class DocumentArea
         else
         {
             var temporary = document.IsTemporary;
-            region.Close(document);
+            region.Remove(document);
             created.Open(document, temporary);
         }
 
@@ -447,7 +464,7 @@ public sealed class DocumentArea
         var shown = target.Documents.FirstOrDefault(d => d.Id == document.Id);
         // Activate first: if the source empties, the target is the region active before it.
         Activate(target);
-        source.Close(document);
+        source.Remove(document);
         target.Open(shown ?? document, temporary: false);
     }
 

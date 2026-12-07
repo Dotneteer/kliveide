@@ -53,6 +53,7 @@ public static class TokenKeys
     // Device surfaces (the same in both themes, rule V5).
     public const string DeviceBezel = "Klive.Device.Bezel";
     public const string DeviceBody = "Klive.Device.Body";
+    public const string DeviceText = "Klive.Device.Text";
 
     // Layer 3: dimensions (the same in both themes). Sizes are doubles, insets Thickness values,
     // radii CornerRadius values, durations TimeSpan values.
@@ -65,6 +66,7 @@ public static class TokenKeys
     public const string InsetStrip = "Klive.Inset.Strip";
     public const string InsetDialog = "Klive.Inset.Dialog";
     public const string InsetBadge = "Klive.Inset.Badge";
+    public const string InsetStage = "Klive.Inset.Stage";
     public const string IndicatorLeft = "Klive.Indicator.Left";
     public const string IndicatorRight = "Klive.Indicator.Right";
     public const string IndicatorBottom = "Klive.Indicator.Bottom";
@@ -85,6 +87,7 @@ public static class TokenKeys
     public const string SizeActivityBar = "Klive.Size.ActivityBar";
     public const string SizeActivityButton = "Klive.Size.ActivityButton";
     public const string SizeSplitter = "Klive.Size.Splitter";
+    public const string SizeKeyboard = "Klive.Size.Keyboard";
     public const string IconXs = "Klive.Icon.Xs";
     public const string IconSm = "Klive.Icon.Sm";
     public const string IconMd = "Klive.Icon.Md";

@@ -53,7 +53,8 @@ default instance. Each family's licence (all SIL OFL) is in `Fonts/Licenses`.
 - Every accent, in both themes, keeps 4.5:1 for text and 3:1 for indicators, and stays at least
   ΔE00 12 from the error, warning and success colors (`ColorMath`). Change a value only with
   `TokenTests` passing.
-- Device surfaces are the same in both themes: emulated hardware has no light mode.
+- Device surfaces are the same in both themes: emulated hardware has no light mode. Text on them
+  (`Klive.Device.Text`) keeps 4.5:1 on the bezel and a keyboard's ground.
 - Every font file has its licence in `Fonts/Licenses`, and no font is loaded from the system.
 - A face that Avalonia simulates (a smeared bold, a slanted italic) is a missing file: `FontTests`
   checks that every face loads as itself.

@@ -81,7 +81,7 @@ public class DocumentViewTests
 
         Click(window, TreeRow(window, "screen.kz80.asm"));
 
-        Assert.Equal(["Welcome", "screen.kz80.asm"], window.Documents.ActiveRegion.Documents.Select(d => d.Name));
+        Assert.Equal(["Emulator", "Welcome", "screen.kz80.asm"], window.Documents.ActiveRegion.Documents.Select(d => d.Name));
         Assert.Contains("temporary", Region(window).TabOf(window.Documents.ActiveDocument!).Classes);
     }
 
@@ -121,7 +121,7 @@ public class DocumentViewTests
         Assert.False(Region(window).UnsavedMarkerOf(main).IsVisible);
 
         Click(window, Region(window).CloseButtonOf(main));
-        Assert.Equal(["Welcome"], window.Documents.ActiveRegion.Documents.Select(d => d.Name));
+        Assert.Equal(["Emulator", "Welcome"], window.Documents.ActiveRegion.Documents.Select(d => d.Name));
         Assert.Empty(Region(window).TabRowCommandButtons);
     }
 
@@ -137,13 +137,13 @@ public class DocumentViewTests
         showMemory.Execute(null);
         showDisassembly.Execute(null);
         window.UpdateLayout();
-        Assert.Equal(["Welcome", "Memory", "Disassembly"], window.Documents.ActiveRegion.Documents.Select(d => d.Name));
+        Assert.Equal(["Emulator", "Welcome", "Memory", "Disassembly"], window.Documents.ActiveRegion.Documents.Select(d => d.Name));
         Assert.Equal(["Refresh"], Tips(Region(window).TabRowCommandButtons));
 
         showMemory.Execute(null);
         window.UpdateLayout();
 
-        Assert.Equal(3, window.Documents.ActiveRegion.Documents.Count);
+        Assert.Equal(4, window.Documents.ActiveRegion.Documents.Count);
         Assert.Equal("Memory", window.Documents.ActiveDocument!.Name);
         Assert.Equal(["Refresh", "Go to Address"], Tips(Region(window).TabRowCommandButtons));
     }
@@ -175,10 +175,10 @@ public class DocumentViewTests
 
         Click(window, Region(window).DocumentListButton);
         var items = Region(window).ListItems();
-        Assert.Equal(["Welcome", "Memory", "Disassembly", .. FakeDocuments.Files], items.Select(i => (string?)i.Header));
+        Assert.Equal(["Emulator", "Welcome", "Memory", "Disassembly", .. FakeDocuments.Files], items.Select(i => (string?)i.Header));
         Assert.True(items[^1].IsChecked);
 
-        items[0].RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+        items[1].RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
         window.UpdateLayout();
         Assert.Equal("Welcome", window.Documents.ActiveDocument!.Name);
     }

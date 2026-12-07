@@ -92,6 +92,9 @@ public static class Palette
 
         /// <summary>The ground of a keyboard.</summary>
         public static readonly Color Body = Color.Parse("#181818");
+
+        /// <summary>Text on the bezel or a keyboard's ground, such as the fake emulator's lines.</summary>
+        public static readonly Color Text = Color.Parse("#a4aab4");
     }
 
     /// <summary>

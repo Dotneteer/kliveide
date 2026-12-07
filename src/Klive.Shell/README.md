@@ -101,7 +101,16 @@ unsaved marker, Save clears it. Each document is made once, so opening it again 
 to the front. Real panes replace them in later plans.
 
 `FakeStatusItems` (in `Fakes/FakeStatusItems.cs`) puts the status bar's fake items about the
-whole IDE on its left side: the machine's state and the build result.
+whole IDE on its left side: the machine's state, which follows the fake machine, and the build
+result.
+
+`FakeMachine` (in `Fakes/FakeMachine.cs`) has the current Klive IDE's machine states (stopped,
+running, paused) and controls; it counts a frame on each `Tick` while it runs, and `Step` adds
+one while it is paused. `FakeEmulator` is the emulator document (C2, C3, EM1): a dark screen
+with the last frame drawn and the last key received, a fake virtual keyboard, a media strip and
+the status information (EM11), the keyboard and the status information shown and hidden by its
+document's commands. Its document cannot be closed. It gets keys only while it has the keyboard
+focus (EM8), and draws only while it is shown, while the machine counts on (EM10).
 
 ## Rules
 

@@ -201,6 +201,56 @@
     <Style Selector="ContentControl.documentBody">
       <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
     </Style>
+    <!-- The toolbar (EM4): the machine's controls, until the icon set arrives as symbols. -->
+    <Style Selector="StackPanel.toolbar">
+      <Setter Property="Spacing" Value="{DynamicResource Klive.Space.2}" />
+    </Style>
+    <Style Selector="Button.toolbarButton">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Width" Value="{DynamicResource Klive.Size.ControlSm}" />
+      <Setter Property="Height" Value="{DynamicResource Klive.Size.ControlSm}" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.toolbarButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Klive.Surface.Hover}" />
+    </Style>
+    <Style Selector="Button.toolbarButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Disabled}" />
+    </Style>
+    <!-- The fake emulator (step 20): a dark screen on the stage, the device strips below (EM11). -->
+    <Style Selector="DockPanel.emulator">
+      <Setter Property="Background" Value="{DynamicResource Klive.Surface.Stage}" />
+    </Style>
+    <Style Selector="Border.emulatorScreen">
+      <Setter Property="Background" Value="{DynamicResource Klive.Device.Bezel}" />
+      <Setter Property="Margin" Value="{DynamicResource Klive.Inset.Stage}" />
+    </Style>
+    <Style Selector="StackPanel.emulatorScreenText">
+      <Setter Property="Spacing" Value="{DynamicResource Klive.Space.4}" />
+    </Style>
+    <Style Selector="TextBlock.emulatorText">
+      <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.200}" />
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Device.Text}" />
+    </Style>
+    <Style Selector="Border.emulatorKeyboard">
+      <Setter Property="Background" Value="{DynamicResource Klive.Device.Body}" />
+      <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
+      <Setter Property="Height" Value="{DynamicResource Klive.Size.Keyboard}" />
+    </Style>
+    <Style Selector="Border.emulatorKeyboard > TextBlock.placeholder">
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Device.Text}" />
+    </Style>
+    <Style Selector="Border.emulatorMedia, Border.emulatorStatus">
+      <Setter Property="Background" Value="{DynamicResource Klive.Surface.Chrome}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Klive.Border.Subtle}" />
+      <Setter Property="BorderThickness" Value="0,1,0,0" />
+      <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
+      <Setter Property="Height" Value="{DynamicResource Klive.Strip.StatusBar}" />
+    </Style>
     <!-- The status bar's items (B2). -->
     <Style Selector="StackPanel.statusSide">
       <Setter Property="Spacing" Value="{DynamicResource Klive.Space.6}" />
@@ -249,8 +299,10 @@
             Padding="{DynamicResource Klive.Inset.Strip}"
             Background="{DynamicResource Klive.Surface.Chrome}"
             BorderBrush="{DynamicResource Klive.Border.Subtle}" BorderThickness="0,0,0,1">
-      <TextBlock Classes="placeholder"
-                 Text="Toolbar: the machine's controls and the IDE's commands come here." />
+      <StackPanel Classes="toolbar" Orientation="Horizontal">
+        <StackPanel Name="MachineControls" Classes="toolbar" Orientation="Horizontal" />
+        <TextBlock Classes="placeholder" Text="The IDE's other commands come here." />
+      </StackPanel>
     </Border>
 
     <!-- B2: items about the whole IDE on the left, about the active document on the right. -->

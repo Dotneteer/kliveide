@@ -87,7 +87,7 @@ public sealed class StatusBarViewTests : IDisposable
         Assert.Equal(["Ln 1, Col 1"], Texts(bar.RightSide));
         window.Documents.Activate(window.Documents.RegionOf(file)!);
         Assert.Equal(["Ln 2, Col 4"], Texts(bar.RightSide));
-        Assert.Same(welcome, window.Documents.Regions[0].Documents[0]);
+        Assert.Contains(welcome, window.Documents.Regions[0].Documents);
     }
 
     [Theory]

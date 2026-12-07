@@ -125,10 +125,12 @@ public sealed class RegionView : DockPanel
         var next = area.RegionNextTo(region, +1);
         return
         [
-            Item("Close", true, () => _ = region.RequestCloseAsync(document)),
-            Item("Close Others", documents.Count > 1, () => _ = region.CloseOthersAsync(document)),
-            Item("Close to the Right", documents[^1] != document, () => _ = region.CloseToTheRightAsync(document)),
-            Item("Close All", true, () => _ = region.CloseAllAsync()),
+            Item("Close", document.CanClose, () => _ = region.RequestCloseAsync(document)),
+            Item("Close Others", documents.Any(d => d != document && d.CanClose), () => _ = region.CloseOthersAsync(document)),
+            Item(
+                "Close to the Right", documents.Skip(documents.ToList().IndexOf(document) + 1).Any(d => d.CanClose),
+                () => _ = region.CloseToTheRightAsync(document)),
+            Item("Close All", documents.Any(d => d.CanClose), () => _ = region.CloseAllAsync()),
             new Separator(),
             .. new[] { (SplitSide.Left, "Split Left"), (SplitSide.Right, "Split Right"), (SplitSide.Up, "Split Up"), (SplitSide.Down, "Split Down") }
                 .Select(entry => Item(entry.Item2, area.CanSplit(document, entry.Item1), () => area.Split(document, entry.Item1))),
@@ -193,7 +195,8 @@ public sealed class RegionView : DockPanel
         var name = new TextBlock { Text = document.Name, Classes = { "name" }, VerticalAlignment = VerticalAlignment.Center };
         var unsaved = new TextBlock { Text = "●", Classes = { "unsaved" }, VerticalAlignment = VerticalAlignment.Center };
         ToolTip.SetTip(unsaved, "Unsaved changes");
-        var close = new Button { Content = "×", Classes = { "paneCommand", "closeTab" } };
+        // EM1: a document that cannot be closed has no close button.
+        var close = new Button { Content = "×", Classes = { "paneCommand", "closeTab" }, IsVisible = document.CanClose };
         ToolTip.SetTip(close, "Close");
         close.Click += (_, e) =>
         {
