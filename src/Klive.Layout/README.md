@@ -103,9 +103,10 @@ hidden by id (`SetHidden`, `Toggle`, `SetHiddenIds`), so a hidden item of a clos
 stays hidden in its next view; `HiddenChanged` tells the app to save them.
 
 `PaneArrangement` keeps every pane in exactly one place, or hidden (P5, P6). Created once the
-built-in panes are in place, it records that arrangement. `Hide` takes a pane out; an activity
-or panel tab left empty leaves the bar or the panel (M8), and the selection moves to the first
-one left. `Show` puts a hidden pane back where it started, with its activity or tab if that had
+built-in panes are in place, it records that arrangement. `Hide` takes a pane out; a panel tab,
+or an activity made from a pane, left empty leaves the panel or the bar, and the selection moves
+to the first one left; a built-in activity (`IsBuiltIn`) left empty stays, with an empty side bar
+(M8). `Show` puts a hidden pane back where it started, with its activity or tab if that had
 gone. `Reset` (Reset Layout) restores every built-in pane, activity and tab, with the expanded
 states they started with. `All` lists the built-in panes for the menus, and `PlaceOf` says where
 one is now. `CanDrop` and `Drop` move a dragged pane (M4): `DropInGroup` into a side bar's panes
@@ -114,7 +115,8 @@ one is now. `CanDrop` and `Drop` move a dragged pane (M4): `DropInGroup` into a 
 place refuses (M6), a pane alone in its activity or tab cannot make a new one, and a hidden pane
 does not move. A new activity or tab takes the pane's name and `Icon` (M7; by default the first
 letters of its first two words); a panel tab keeps the name it was made with when panes join it.
-An emptied activity or tab goes (M8), and the place a pane lands in is shown. Reset Layout drops
+An emptied panel tab or made activity goes, an emptied built-in activity stays (M8), and the
+place a pane lands in is shown. Reset Layout drops
 the activities and tabs moves made. `ActivityBarModel.Reorder` moves an activity's icon (P2).
 
 ## The views
@@ -138,7 +140,8 @@ the app can put the marker on the window's edge. `SideBarView` is a title row an
 group. `PaneGroupView` draws a group: a `PaneHeader` for each pane (a chevron, the name, and the
 commands while the mouse is over it; clicking it collapses or expands the pane), the expanded
 panes' content, and a `LayoutSplitter` between expanded neighbors. A header collapses or
-expands its pane when let go, not when pressed, so a press can start a drag. The views add classes; the
+expands its pane when let go, not when pressed, so a press can start a drag. An empty group
+shows `EmptyHint` ("Drag a pane here."), and its side bar takes a dropped pane as a whole. The views add classes; the
 app's styles give them their look.
 
 `PanelView` is the panel: a tab row (the `tabRow` class) with a button for each tab, then at its

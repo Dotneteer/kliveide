@@ -28,6 +28,25 @@ public sealed class PaneGroupView : Control
 
     static PaneGroupView() => AffectsMeasure<PaneGroupView>(HeaderHeightProperty, SplitterThicknessProperty);
 
+    /// <summary>Creates the view, with its hint for an empty group hidden.</summary>
+    public PaneGroupView()
+    {
+        VisualChildren.Add(EmptyHint);
+        LogicalChildren.Add(EmptyHint);
+    }
+
+    /// <summary>
+    /// The text an empty group shows (the <c>emptyHint</c> class): a built-in activity whose panes
+    /// all moved away stays, and takes them back by dragging (M8).
+    /// </summary>
+    public TextBlock EmptyHint { get; } = new()
+    {
+        Text = "Drag a pane here.",
+        Classes = { "emptyHint", "placeholder" },
+        TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+        IsVisible = false,
+    };
+
     /// <summary>The group to draw.</summary>
     public PaneGroup? Group
     {
@@ -98,6 +117,7 @@ public sealed class PaneGroupView : Control
         var height = double.IsFinite(availableSize.Height) ? availableSize.Height : 0;
         var width = double.IsFinite(availableSize.Width) ? availableSize.Width : 0;
         _slots = Group?.Arrange(height, HeaderHeight) ?? [];
+        EmptyHint.Measure(new Size(width, height));
         foreach (var slot in _slots)
         {
             var (header, body, splitter) = _views[slot.Pane];
@@ -113,6 +133,7 @@ public sealed class PaneGroupView : Control
     protected override Size ArrangeOverride(Size finalSize)
     {
         _slots = Group?.Arrange(finalSize.Height, HeaderHeight) ?? [];
+        EmptyHint.Arrange(new Rect(0, 0, finalSize.Width, EmptyHint.DesiredSize.Height));
         foreach (var slot in _slots)
         {
             var (header, body, splitter) = _views[slot.Pane];
@@ -131,6 +152,7 @@ public sealed class PaneGroupView : Control
     private void Sync()
     {
         var panes = Group?.Panes ?? [];
+        EmptyHint.IsVisible = Group is not null && panes.Count == 0;
         foreach (var gone in _views.Keys.Except(panes).ToList())
         {
             var (header, body, splitter) = _views[gone];

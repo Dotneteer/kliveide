@@ -153,6 +153,10 @@
     <Style Selector="ContentControl.paneBody">
       <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
     </Style>
+    <!-- A built-in activity whose panes all moved away (M8). -->
+    <Style Selector="TextBlock.emptyHint">
+      <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
+    </Style>
     <!-- The main content area's regions and their documents (C4, C5, C6). -->
     <Style Selector="layout|RegionView">
       <Setter Property="Background" Value="{DynamicResource Klive.Surface.Canvas}" />

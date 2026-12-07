@@ -90,11 +90,15 @@ public sealed class SideBarView : DockPanel
 
         var panes = Panes.Bounds;
         var slots = Panes.Slots;
+        if (slots.Count == 0)
+        {
+            // An empty side bar takes the pane as a whole (M8).
+            return (new DropInGroup(group, 0), panes, false);
+        }
+
         var y = point.Y - panes.Top;
         var index = slots.Count(s => s.Top + ((Panes.HeaderHeight + s.BodyHeight) / 2) < y);
-        var at = index < slots.Count ? slots[index].Top
-            : slots.Count > 0 ? slots[^1].Top + Panes.HeaderHeight + slots[^1].BodyHeight
-            : 0;
+        var at = index < slots.Count ? slots[index].Top : slots[^1].Top + Panes.HeaderHeight + slots[^1].BodyHeight;
         var top = panes.Top + Math.Clamp(at - (thickness / 2), 0, Math.Max(0, panes.Height - thickness));
         return (new DropInGroup(group, index), new Rect(panes.Left, top, panes.Width, thickness), true);
     }

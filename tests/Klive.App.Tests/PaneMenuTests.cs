@@ -79,21 +79,24 @@ public class PaneMenuTests
 
     // P5, M8
     [AvaloniaFact]
-    public void The_pane_list_brings_back_a_hidden_pane_and_its_activity()
+    public void Hiding_an_activitys_last_pane_leaves_it_empty_and_the_pane_list_brings_the_pane_back()
     {
         var window = Open();
         var scripting = window.Activities.Activities.First(a => a.Id == "scripting");
+        window.Activities.Click(scripting);
 
         Choose(window, RightClick(window, Bar(window)), "Script History");
 
-        Assert.DoesNotContain(scripting, window.Activities.Activities);
-        Assert.DoesNotContain(Bar(window).Children, c => c is Button { Content: "Sc" });
+        // Scripting stays, its side bar empty with a hint.
+        Assert.Contains(scripting, window.Activities.Activities);
+        Assert.Empty(scripting.Panes.Panes);
+        Assert.True(Primary(window).Panes.EmptyHint.IsVisible);
 
         Choose(window, RightClick(window, Primary(window).TitleRow), "Script History");
 
-        Assert.Contains(scripting, window.Activities.Activities);
+        Assert.Equal(["scriptHistory"], scripting.Panes.Panes.Select(p => p.Id));
+        Assert.False(Primary(window).Panes.EmptyHint.IsVisible);
         Assert.Equal(3, window.Activities.Activities.ToList().IndexOf(scripting));
-        Assert.Same(Bar(window).ButtonOf(scripting), Bar(window).Children[3]);
     }
 
     // P4, P5, M8
@@ -128,7 +131,9 @@ public class PaneMenuTests
         }
 
         window.UpdateLayout();
-        Assert.Equal("debug", window.Activities.Selected!.Id);
+        // Explorer stays, empty (M8).
+        Assert.Equal("explorer", window.Activities.Selected!.Id);
+        Assert.Empty(window.Activities.Selected.Panes.Panes);
 
         Assert.True(App.Commands.Run(CommandIds.ResetLayout));
         window.UpdateLayout();
@@ -137,7 +142,8 @@ public class PaneMenuTests
         Assert.Equal(["explorer", "debug", "machineInfo", "scripting", "testing"], window.Activities.Activities.Select(a => a.Id));
         Assert.Equal(["output", "commands", "machineLog"], window.Panel.Tabs.Select(t => t.Id));
         Assert.Equal(["Outline", "Notes"], window.GetControl<SideBarView>("SecondarySideBarView").Group!.Panes.Select(p => p.Name));
-        Assert.True(Primary(window).Panes.HeaderOf(Pane(window, "callStack")).IsEffectivelyVisible);
+        Assert.True(Primary(window).Panes.HeaderOf(Pane(window, "kliveProject")).IsEffectivelyVisible);
+        Assert.False(Primary(window).Panes.EmptyHint.IsVisible);
     }
 }
 

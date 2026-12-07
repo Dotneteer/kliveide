@@ -189,8 +189,11 @@ the conventions of today's widely used code editors, so that it feels familiar.
 - **M6. A panel tab holds at most three panes; an activity and the secondary side bar hold at most
   eight.** A full one does not accept another pane; dropping one there shows no highlight (M5).
 - **M7. Activities and panel tabs made from a pane** take that pane's name and icon.
-- **M8. Empty activities and panel tabs disappear.** When the last pane moves out of an activity or
-  a panel tab, its icon or tab goes away. A built-in activity comes back with Reset Layout (P5).
+- **M8. Empty panel tabs disappear; empty built-in activities stay.** When the last pane moves out
+  of a panel tab, its tab goes away; a built-in panel tab comes back with Reset Layout (P5). A
+  built-in activity whose last pane moves out or is hidden stays on the activity bar, with an
+  empty side bar that a pane can be dragged back into. An activity made from a pane (M7) goes
+  away when emptied, since dropping a pane on the activity bar makes it again.
 
 ## 6. Pop-out windows
 
@@ -1262,6 +1265,9 @@ replaces them.
       - A default pane icon is the first letters of its first two words ("Klive Project" → KP)
         until the icon set comes.
       - M1's context menu moves for panes are not built in this step: its rules list leaves out M1.
+    - After review, M8 changed: an emptied built-in activity stays, so its side bar is never lost.
+      Its side bar shows "Drag a pane here." and takes a dropped pane as a whole. A built-in
+      activity's lone pane can now make a new activity, leaving the built-in one empty.
 
 ### Phase 7: pop-out windows
 

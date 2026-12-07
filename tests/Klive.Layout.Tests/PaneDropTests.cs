@@ -99,9 +99,20 @@ public class PaneDropTests
         Assert.Equal([places.Explorer, places.Debug], places.Bar.Activities);
         Assert.Same(places.Debug, places.Bar.Selected);
 
-        // The last pane out of Explorer takes Explorer off the bar; Reset Layout brings it back.
+        // The last pane out of Explorer leaves Explorer on the bar, empty, and a pane can come back.
         Assert.True(arrangement.Drop(places["files"], new DropOnActivity(places.Debug)));
-        Assert.Equal([places.Debug], places.Bar.Activities);
+        Assert.Equal([places.Explorer, places.Debug], places.Bar.Activities);
+        Assert.Empty(places.Explorer.Panes.Panes);
+        Assert.True(arrangement.IsBuiltIn(places.Explorer));
+        Assert.True(arrangement.CanDrop(places["files"], new DropInGroup(places.Explorer.Panes, 0)));
+        Assert.True(arrangement.Drop(places["files"], new DropOnActivity(places.Explorer)));
+        Assert.Equal(["files"], Places.Ids(places.Explorer.Panes.Panes));
+
+        // A built-in activity's lone pane can make a new activity: the built-in one stays, empty.
+        Assert.True(arrangement.Drop(places["files"], new DropOnActivityBar()));
+        Assert.Equal(3, places.Bar.Activities.Count);
+        Assert.Empty(places.Explorer.Panes.Panes);
+        Assert.False(arrangement.IsBuiltIn(places.Bar.Activities[^1]));
         arrangement.Reset();
         Assert.Equal([places.Explorer, places.Debug], places.Bar.Activities);
         Assert.Equal(["files", "open"], Places.Ids(places.Explorer.Panes.Panes));
@@ -119,7 +130,8 @@ public class PaneDropTests
         var made = places.Panel.Tabs[1];
         Assert.Equal("Watch", made.Name);
         Assert.Same(made, places.Panel.Selected);
-        Assert.DoesNotContain(places.Debug, places.Bar.Activities);
+        Assert.Contains(places.Debug, places.Bar.Activities);
+        Assert.Empty(places.Debug.Panes.Panes);
 
         // Into Log, between its panes; then reordered within it.
         Assert.True(arrangement.Drop(watch, new DropInPanelTab(places.Log, 1)));

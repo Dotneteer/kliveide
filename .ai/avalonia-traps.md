@@ -18,8 +18,9 @@ before writing tests that touch Avalonia objects, or before changing the menus o
   `Dispatcher.UIThread.RunJobs()` in a headless test. Assert counts relative to a value read
   after the last `RunJobs`, or check them before the dispatcher runs.
 - Do not count on a `DispatcherTimer` to tick in a headless test, even with `Thread.Sleep` between
-  `RunJobs` calls: a test of a timer's work calls its step itself (`DocumentAreaView.AutoScroll`,
-  reached through `InternalsVisibleTo`).
+  `RunJobs` calls, nor on it not ticking: it may fire now and then. A test of a timer's work calls
+  its step itself (`DocumentAreaView.AutoScroll`, reached through `InternalsVisibleTo`) and
+  asserts what holds however many ticks came first.
 - Headless hit testing uses the last frame drawn: after changing a `ScrollViewer`'s offset, call
   `window.CaptureRenderedFrame()?.Dispose()` before clicking, or the click lands where the old
   offset put things.

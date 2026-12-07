@@ -3,7 +3,8 @@ namespace Klive.Layout;
 /// <summary>
 /// Where every pane is (rules P5, P6): in an activity, in the secondary side bar, in a panel tab,
 /// or hidden. It records the built-in arrangement when it is created. Hiding takes a pane out of
-/// its place, and an activity or panel tab left empty disappears (M8); showing puts a pane back
+/// its place; a built-in activity left empty stays, with an empty side bar a pane can be dropped
+/// into, while an activity made from a pane or a panel tab left empty disappears (M8); showing puts a pane back
 /// where it started; <see cref="Reset"/> puts every pane back and shows them all. A dragged pane
 /// moves with <see cref="Drop"/> (M4), within the limits of M6.
 /// </summary>
@@ -69,7 +70,10 @@ public sealed class PaneArrangement
         _activityPanes.FirstOrDefault(e => e.Value.Any(p => p.Pane == pane)).Key?.Name
         ?? (_secondaryPanes.Any(p => p.Pane == pane) ? "Secondary Side Bar" : "Panel");
 
-    /// <summary>Hides <paramref name="pane"/> (P5). An activity or panel tab left empty disappears (M8).</summary>
+    /// <summary>
+    /// Hides <paramref name="pane"/> (P5). A made activity or a panel tab left empty disappears; a
+    /// built-in activity stays (M8).
+    /// </summary>
     public void Hide(Pane pane)
     {
         if (PlaceOf(pane) is not { } place)
@@ -162,7 +166,8 @@ public sealed class PaneArrangement
         {
             DropInGroup into when GroupsOnShow().Contains(into.Group) =>
                 GroupOf(place) == into.Group ? !alone : !into.Group.IsFull,
-            DropOnActivityBar => !(place is Activity && alone),
+            // A made activity would go and come back as it was; a built-in one stays, empty.
+            DropOnActivityBar => !(place is Activity made && alone && !IsBuiltIn(made)),
             DropOnActivity onto => Activities.Activities.Contains(onto.Activity) && onto.Activity != place && !onto.Activity.Panes.IsFull,
             DropOnPanelTabRow => !(place is PanelTab && alone),
             DropInPanelTab into when Panel.Tabs.Contains(into.Tab) => into.Tab == place ? !alone : !into.Tab.IsFull,
@@ -172,7 +177,7 @@ public sealed class PaneArrangement
 
     /// <summary>
     /// Moves <paramref name="pane"/> to <paramref name="drop"/>, if <see cref="CanDrop"/> allows
-    /// (M4). An activity or panel tab it leaves empty disappears (M8); one it makes takes its name
+    /// (M4). A made activity or a panel tab it leaves empty disappears; a built-in activity stays (M8); one it makes takes its name
     /// and icon (M7). The activity or panel tab it lands in is shown. Its commands go with it (K2).
     /// </summary>
     /// <returns>Whether it moved.</returns>
@@ -241,14 +246,21 @@ public sealed class PaneArrangement
         _ => null,
     };
 
-    // Takes the pane out of its place; an activity or tab left empty goes (M8).
+    /// <summary>
+    /// Whether <paramref name="activity"/> is one of the activities the arrangement started with:
+    /// it stays on the bar when its last pane leaves (M8).
+    /// </summary>
+    public bool IsBuiltIn(Activity activity) => _activities.Contains(activity);
+
+    // Takes the pane out of its place: a made activity or a tab left empty goes, a built-in
+    // activity stays (M8).
     private void TakeOut(Pane pane, object place)
     {
         switch (place)
         {
             case Activity activity:
                 activity.Panes.Remove(pane);
-                if (activity.Panes.Panes.Count == 0)
+                if (activity.Panes.Panes.Count == 0 && !IsBuiltIn(activity))
                 {
                     Activities.Remove(activity);
                 }
