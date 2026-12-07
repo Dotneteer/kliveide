@@ -25,6 +25,10 @@ before writing tests that touch Avalonia objects, or before changing the menus o
   `RunJobs` calls, nor on it not ticking: it may fire now and then. A test of a timer's work calls
   its step itself (`DocumentAreaView.AutoScroll`, reached through `InternalsVisibleTo`) and
   asserts what holds however many ticks came first.
+- `RequestAnimationFrame` asked for from inside an animation frame's callback that itself was
+  asked for from inside another one did not come in the headless tests, however many
+  `ForceRenderTimerTick` calls followed. Post the follow-up to the dispatcher and ask for frames
+  from there (`SmokeTest`).
 - Headless hit testing uses the last frame drawn: after changing a `ScrollViewer`'s offset, call
   `window.CaptureRenderedFrame()?.Dispose()` before clicking, or the click lands where the old
   offset put things.

@@ -1,14 +1,18 @@
 # Klive.Shell
 
-The IDE's shell: what the user works with around the documents. Today that is the user settings,
-the commands and the menus; the UI shell plan adds documents, panes and their fakes here. Its tests are in
-`tests/Klive.Shell.Tests`.
+The IDE's shell: what the user works with around the documents. It holds the user settings, the
+commands, the menus, the code files, and the fake documents, panes, machine and emulator that
+stand in for the real ones until their plans. Its tests are in `tests/Klive.Shell.Tests`.
 
 ## The settings
 
 `UserSettings` holds the user's settings, the same for every project: the theme, the accent, the
 zoom, where macOS shows the menus and the status bar items the user hid. Every property has its default in the record. The Settings
-dialog is a plan of its own; the layout joins the settings in a later step.
+dialog is a plan of its own. The layout saved when the IDE closed last is there too (S1, S2):
+`Layout` (`SavedShell`: the main window, the side bars, the panel and the panes) and `Documents`
+(`SavedDocuments`: the regions and documents of the main window and the pop-out windows, with
+their windows' places). The documents are a project's part of the layout; while there are no
+projects they stay in the user settings.
 
 `SettingsStore` reads and writes them as JSON, in `~/Klive/klive-preview.settings`:
 
@@ -32,6 +36,9 @@ dialog is a plan of its own; the layout joins the settings in a later step.
   save first keeps it as `klive-preview.settings.damaged` (then `.damaged-2` and on), so a typo
   never costs the user their settings.
 - Values this version does not know, written by a newer one, are kept when it saves.
+- `"layout"` and `"documents"` each carry a `version`. A part of another version, without one, or
+  with anything missing or broken, is left out with a problem reported, and the IDE starts with
+  the default layout or documents; the other values stay.
 
 ## The commands
 
@@ -82,7 +89,9 @@ as the text around it moves (`FakeCodeEditor.CaretAfter`). Closing one view keep
 only its last view asks about unsaved changes. Each view's `Position` is a status bar item with
 its caret's line and column (`FakeCodeEditor.LineAndColumn`), which the status bar's right side
 shows while the view is active. It saves, undoes and redoes the active document's file, and asks before
-a file with unsaved changes closes (`SaveChoice`).
+a file with unsaved changes closes (`SaveChoice`). `Restore` makes the document of a saved
+`code:` id when the layout comes back, reading the file at once; a file that is gone gives
+nothing. A view saves its caret (`FakeCodeEditor.SaveState`) and gets it back.
 
 ## The fakes
 
@@ -98,7 +107,8 @@ a memory and a disassembly viewer (opened by Z80 CPU's Show Memory and Show Disa
 commands), and three project files listed in the Klive Project pane. A click on a file opens it
 in a temporary tab, a double click in a permanent one; a file's Make a Change command shows the
 unsaved marker, Save clears it. Each document is made once, so opening it again brings its tab
-to the front. Real panes replace them in later plans.
+to the front; `Restore` makes one from its id when the layout comes back. Real panes replace
+them in later plans.
 
 `FakeStatusItems` (in `Fakes/FakeStatusItems.cs`) puts the status bar's fake items about the
 whole IDE on its left side: the machine's state, which follows the fake machine, and the build
@@ -121,5 +131,9 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   table may share a gesture.
 - A new setting gets a default in `UserSettings`, a name in `SettingsStore`, a check of its values,
   and a round-trip test.
+- The generated JSON code sets a record member the file leaves out to `null` (or `0`, `false`),
+  whatever default the record gives it, and lists may hold `null` items: check a saved object
+  whole before using it (`SettingsStore.IsWhole`). A change to the saved layout's format raises
+  its `CurrentVersion`.
 - Loading never throws for the file's content. Saving writes a new file and then swaps it in, so a
   crash leaves the old one whole.

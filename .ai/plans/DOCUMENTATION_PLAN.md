@@ -166,3 +166,6 @@ grows with every step of every plan (M1), and step 3 repeats at the end of each 
 - [ ] **3. The end-of-plan review** (M4, H4), at the end of each plan: the plan's design facts
   that describe the code move into `docs/`, and a newcomer's read-through fixes what no longer
   matches.
+  - Done for the UI shell plan (its step 28): `docs/architecture.md` gained the main window's
+    story, and the READMEs' openings were brought up to date. The step stays open for the plans
+    to come.

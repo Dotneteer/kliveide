@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
+using Klive.Layout;
 
 namespace Klive.Shell.Settings;
 
@@ -50,7 +51,10 @@ public sealed class SettingsStore(string path)
     private const string ZoomName = "zoomPercent";
     private const string MacMenuBarName = "macMenuBar";
     private const string HiddenStatusBarItemsName = "hiddenStatusBarItems";
-    private static readonly string[] _knownNames = [ThemeName, AccentName, ZoomName, MacMenuBarName, HiddenStatusBarItemsName];
+    private const string LayoutName = "layout";
+    private const string DocumentsName = "documents";
+    private static readonly string[] _knownNames =
+        [ThemeName, AccentName, ZoomName, MacMenuBarName, HiddenStatusBarItemsName, LayoutName, DocumentsName];
 
     private static readonly JsonDocumentOptions _readOptions =
         new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
@@ -120,6 +124,9 @@ public sealed class SettingsStore(string path)
             HiddenStatusBarItems = Read(
                 root, HiddenStatusBarItemsName, ctx.StringArray, [.. defaults.HiddenStatusBarItems],
                 ids => ids.All(id => !string.IsNullOrWhiteSpace(id)), problems),
+            // S1: a layout from another version, or a broken one, gives way to the default layout.
+            Layout = ReadOptional(root, LayoutName, ctx.SavedShell, IsWhole, problems),
+            Documents = ReadOptional(root, DocumentsName, ctx.SavedDocuments, IsWhole, problems),
         };
         foreach (var (name, value) in root)
         {
@@ -161,6 +168,16 @@ public sealed class SettingsStore(string path)
             [MacMenuBarName] = JsonSerializer.SerializeToNode(settings.MacMenuBar, ctx.MacMenuBar),
             [HiddenStatusBarItemsName] = JsonSerializer.SerializeToNode([.. settings.HiddenStatusBarItems], ctx.StringArray),
         };
+        if (settings.Layout is { } layout)
+        {
+            root[LayoutName] = JsonSerializer.SerializeToNode(layout, ctx.SavedShell);
+        }
+
+        if (settings.Documents is { } documents)
+        {
+            root[DocumentsName] = JsonSerializer.SerializeToNode(documents, ctx.SavedDocuments);
+        }
+
         foreach (var (name, value) in _unknown)
         {
             root[name] = value?.DeepClone();
@@ -183,6 +200,32 @@ public sealed class SettingsStore(string path)
         return backup;
     }
 
+    // S1: a saved layout of this version with nothing missing. The generated JSON code sets a
+    // member the file leaves out to null, whatever the record's default, and lists may hold nulls.
+    private static bool IsWhole(SavedShell layout) =>
+        layout.Version == SavedShell.CurrentVersion
+        && layout.Parts is { PrimarySideBar: not null, SecondarySideBar: not null, Panel: not null }
+        && layout.Panes is { Activities: { } activities, SecondaryPanes: { } secondary, PanelTabs: { } tabs }
+        && activities.All(a => a is { Id: not null, Name: not null, Icon: not null } && Whole(a.Panes))
+        && Whole(secondary)
+        && tabs.All(t => t is { Id: not null } && Whole(t.Panes));
+
+    private static bool IsWhole(SavedDocuments documents) =>
+        documents.Version == SavedDocuments.CurrentVersion
+        && Whole(documents.Main)
+        && documents.PopOuts is { } popOuts && popOuts.All(p => p is not null && Whole(p.Root));
+
+    private static bool Whole(IReadOnlyList<SavedPane>? panes) => panes is not null && panes.All(p => p is { Id: not null });
+
+    private static bool Whole(SavedRegionNode? node) =>
+        node is { Documents: { } documents }
+        && documents.All(d => d is { Id: not null })
+        && (node.Children?.All(Whole) ?? true);
+
+    private static T? ReadOptional<T>(JsonObject root, string name, JsonTypeInfo<T> type, Func<T, bool> isValid, List<string> problems)
+        where T : class =>
+        root.ContainsKey(name) ? Read(root, name, type, null!, v => v is not null && isValid(v), problems) : null;
+
     private static T Read<T>(
         JsonObject root, string name, JsonTypeInfo<T> type, T fallback, Func<T, bool> isValid, List<string> problems)
     {
@@ -203,7 +246,8 @@ public sealed class SettingsStore(string path)
             // Reported below, like any other value that cannot be used.
         }
 
-        problems.Add($"\"{name}\": {node?.ToJsonString() ?? "null"} is not valid; the default is used.");
+        var text = node?.ToJsonString() ?? "null";
+        problems.Add($"\"{name}\": {(text.Length > 60 ? text[..60] + "..." : text)} is not valid; the default is used.");
         return fallback;
     }
 }

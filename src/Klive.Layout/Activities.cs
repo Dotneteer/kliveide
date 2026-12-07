@@ -117,6 +117,13 @@ public sealed class ActivityBarModel(WindowLayout layout)
         return true;
     }
 
+    /// <summary>Makes <paramref name="activity"/> the one the primary side bar shows, without showing the side bar.</summary>
+    internal void Select(Activity activity)
+    {
+        Selected = activity;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>Shows <paramref name="activity"/> in the primary side bar, showing the side bar if needed.</summary>
     internal void Show(Activity activity)
     {

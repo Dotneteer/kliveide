@@ -13,7 +13,16 @@ public partial class MainWindow : Window
 {
     private readonly DispatcherTimer _clock;
 
+    /// <summary>A main window with the default layout, the emulator and Welcome open.</summary>
     public MainWindow()
+        : this(null) => OpenDocuments(null);
+
+    /// <summary>
+    /// A main window with the layout saved when the IDE closed last (S1), or the default one
+    /// where nothing was saved or it cannot come back; no document is open until
+    /// <see cref="OpenDocuments"/>.
+    /// </summary>
+    internal MainWindow(SavedShell? layout)
     {
         InitializeComponent();
         Documents = new DocumentArea();
@@ -46,10 +55,47 @@ public partial class MainWindow : Window
         StatusBarModel = new StatusBarModel(Documents);
         FakeStatusItems.AddTo(StatusBarModel, Machine);
         StatusBarView.Model = StatusBarModel;
-        // EM1: the emulator is always open, the first tab; Welcome is in front at start.
-        Documents.Open(Emulator.Document);
-        FakeDocuments.OpenWelcome();
+        if (layout is not null)
+        {
+            WindowLayout.Restore(layout.Parts);
+            Arrangement.Restore(layout.Panes);
+        }
     }
+
+    /// <summary>
+    /// Opens the documents saved when the IDE closed last (S1), the pop-out windows' too, which
+    /// <see cref="DocumentWindows.PoppedOut"/> tells the app to show; or, where nothing was saved
+    /// or it cannot come back, the default ones: the emulator and Welcome. <paramref name="placed"/>
+    /// learns each pop-out window's saved place before it is shown.
+    /// </summary>
+    internal void OpenDocuments(SavedDocuments? documents, Action<DocumentArea, SavedWindow?>? placed = null)
+    {
+        if (documents is null || !DocumentWindows.Restore(documents, OpenSaved, placed))
+        {
+            // EM1: the emulator is always open, the first tab; Welcome is in front at start.
+            Documents.Open(Emulator.Document);
+            FakeDocuments.OpenWelcome();
+        }
+        else if (DocumentWindows.AreaOf(Emulator.Document) is null)
+        {
+            // EM1: a layout without the emulator, such as one where it was alone in its window,
+            // still has it: in the active region, behind the document in front.
+            var active = Documents.ActiveDocument;
+            Documents.Open(Emulator.Document);
+            if (active is not null)
+            {
+                Documents.ActiveRegion.Select(active);
+            }
+        }
+    }
+
+    // S1: the document of a saved id, made anew, or null when it cannot come back.
+    private Document? OpenSaved(string id) =>
+        id == Emulator.Document.Id ? Emulator.Document : FakeDocuments.Restore(id) ?? CodeFiles.Restore(id);
+
+    /// <summary>The side bars, the panel and the panes as the settings save them (S1); <paramref name="window"/> is the main window's place.</summary>
+    internal SavedShell SaveLayout(SavedWindow? window) =>
+        new() { MainWindow = window, Parts = WindowLayout.Save(), Panes = Arrangement.Save() };
 
     /// <summary>The main content area's regions and documents (C1, C6).</summary>
     internal DocumentArea Documents { get; }
@@ -181,4 +227,59 @@ public partial class MainWindow : Window
 
     /// <summary>Fills the screen, or goes back to the state the window had before (W4).</summary>
     internal void ToggleFullScreen() => FullScreen.Toggle(this);
+
+    /// <summary>
+    /// The smoke test's tour (step 28): steps that each show one fake document or one place of
+    /// panes, every pane expanded, so each draws once. The side bars and the panel are shown on
+    /// the way; each step's name says what it shows.
+    /// </summary>
+    internal IEnumerable<(string Name, Action Show)> TourSteps()
+    {
+        yield return ("Memory", () => FakeDocuments.OpenMemory());
+        yield return ("Disassembly", () => FakeDocuments.OpenDisassembly());
+        foreach (var name in FakeDocuments.Files)
+        {
+            yield return (name, () => FakeDocuments.OpenFile(name, temporary: false));
+        }
+
+        yield return ("Welcome", () => FakeDocuments.OpenWelcome());
+        yield return ("Emulator", () => Documents.Open(Emulator.Document));
+        foreach (var activity in Activities.Activities.ToList())
+        {
+            yield return (activity.Name, () =>
+            {
+                if (Activities.Selected != activity || !WindowLayout.IsVisible(LayoutPart.PrimarySideBar))
+                {
+                    Activities.Click(activity);
+                }
+
+                ExpandAll(activity.Panes);
+            }
+            );
+        }
+
+        yield return ("Secondary Side Bar", () =>
+        {
+            WindowLayout.SetVisible(LayoutPart.SecondarySideBar, true);
+            ExpandAll(Arrangement.Secondary);
+        }
+        );
+        foreach (var tab in Panel.Tabs.ToList())
+        {
+            yield return (tab.Name, () =>
+            {
+                WindowLayout.SetVisible(LayoutPart.Panel, true);
+                Panel.Select(tab);
+            }
+            );
+        }
+
+        static void ExpandAll(PaneGroup group)
+        {
+            foreach (var pane in group.Panes.Where(p => !p.IsExpanded).ToList())
+            {
+                group.SetExpanded(pane, true);
+            }
+        }
+    }
 }

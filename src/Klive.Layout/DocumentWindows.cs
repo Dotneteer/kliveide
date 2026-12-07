@@ -123,8 +123,15 @@ public sealed class DocumentWindows
         }
 
         AreaOf(document)!.Take(document);
-        var area = new DocumentArea(Main.MinimumRegionSize) { Windows = this };
+        var area = NewPopOut();
         area.Receive(document);
+        Add(area);
+        return area;
+    }
+
+    private DocumentArea NewPopOut()
+    {
+        var area = new DocumentArea(Main.MinimumRegionSize) { Windows = this };
         // A pop-out window whose last document leaves goes away.
         area.DocumentsChanged += (_, _) =>
         {
@@ -133,12 +140,92 @@ public sealed class DocumentWindows
                 Remove(area);
             }
         };
-        _popOuts.Add(area);
-        ActiveArea = area;
-        _recent.Insert(0, area);
-        PoppedOut?.Invoke(this, area);
-        Changed?.Invoke(this, EventArgs.Empty);
         return area;
+    }
+
+    private void Add(DocumentArea popOut)
+    {
+        _popOuts.Add(popOut);
+        ActiveArea = popOut;
+        _recent.Insert(0, popOut);
+        PoppedOut?.Invoke(this, popOut);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Every window's regions and documents as the settings save them (S1);
+    /// <paramref name="windowOf"/> gives a pop-out window's place and size, and
+    /// <paramref name="aloneWindow"/> the window of the document popped out alone, if there is one.
+    /// </summary>
+    public SavedDocuments Save(Func<DocumentArea, SavedWindow?> windowOf, SavedWindow? aloneWindow)
+    {
+        ArgumentNullException.ThrowIfNull(windowOf);
+        return new()
+        {
+            Main = Main.Save(),
+            PopOuts = [.. _popOuts.Select(area => new SavedPopOut { Window = windowOf(area), Root = area.Save() })],
+            EmulatorWindow = Alone is null ? null : aloneWindow ?? new SavedWindow(),
+        };
+    }
+
+    /// <summary>
+    /// Brings back the saved windows (S1) while the main window's area holds nothing and no
+    /// pop-out window is open: the main window's regions, then each pop-out window's, which the
+    /// app shows as <see cref="PoppedOut"/> says. <paramref name="open"/> makes the document of an
+    /// id, or gives <see langword="null"/> for one that cannot come back; an id saved more than
+    /// once comes back as a second view (C9), or not at all if the document has none. A document
+    /// that cannot be closed goes into no pop-out window (EM3). The main window's area becomes the
+    /// active one. Where the document popped out alone goes is the app's to say.
+    /// <paramref name="placed"/>, if given, learns each pop-out window's saved place before
+    /// <see cref="PoppedOut"/> is raised for it.
+    /// </summary>
+    /// <returns>
+    /// Whether the main window's regions came back; when not, nothing did, and the caller opens
+    /// the default documents.
+    /// </returns>
+    public bool Restore(SavedDocuments saved, Func<string, Document?> open, Action<DocumentArea, SavedWindow?>? placed = null)
+    {
+        ArgumentNullException.ThrowIfNull(saved);
+        ArgumentNullException.ThrowIfNull(open);
+        if (_popOuts.Count > 0 || Alone is not null)
+        {
+            return false;
+        }
+
+        var made = new Dictionary<string, Document>();
+        if (!Main.Restore(saved.Main, each => Make(each, inPopOut: false)))
+        {
+            return false;
+        }
+
+        foreach (var popOut in saved.PopOuts.Take(MaximumPopOuts - (saved.EmulatorWindow is null ? 0 : 1)))
+        {
+            var area = NewPopOut();
+            if (area.Restore(popOut.Root, each => Make(each, inPopOut: true)))
+            {
+                placed?.Invoke(area, popOut.Window);
+                Add(area);
+            }
+        }
+
+        Activate(Main);
+        return true;
+
+        Document? Make(SavedDocument each, bool inPopOut)
+        {
+            if (made.TryGetValue(each.Id, out var first))
+            {
+                return inPopOut && !first.CanClose ? null : first.CreateView?.Invoke();
+            }
+
+            if (open(each.Id) is not { } document || (inPopOut && !document.CanClose) || AreaOf(document) is not null)
+            {
+                return null;
+            }
+
+            made[each.Id] = document;
+            return document;
+        }
     }
 
     // EM2: out of its region, which goes if emptied (C7), into a window of its own; its region and

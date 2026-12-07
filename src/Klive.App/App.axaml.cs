@@ -312,7 +312,17 @@ public partial class App : Application
     /// </summary>
     internal MainWindow CreateMainWindow()
     {
-        _mainWindow = new MainWindow();
+        // S1: the layout saved when the IDE closed last, the main window's place too.
+        _mainWindow = new MainWindow(Settings.Layout);
+        WindowPlaces.Apply(_mainWindow, Settings.Layout?.MainWindow);
+        WindowPlaces.Track(_mainWindow);
+        _mainWindow.Closing += (_, e) =>
+        {
+            if (!e.Cancel)
+            {
+                SaveLayout();
+            }
+        };
         _mainWindow.BindPanelCommands(Commands[CommandIds.TogglePanelPosition], Commands[CommandIds.TogglePanelMaximized]);
         // A splitter drag can hide a part; the menus' check marks follow.
         _mainWindow.WindowLayout.Changed += (_, _) => UpdateLayoutCommands();
@@ -346,7 +356,16 @@ public partial class App : Application
         UpdateLayoutCommands();
         UpdateMachineCommands();
 
-        return _mainWindow;
+        // The pop-out windows show once the main window does, each where it was.
+        var main = _mainWindow;
+        main.OpenDocuments(Settings.Documents, (area, place) => _places[area] = place);
+        if (Settings.Documents?.EmulatorWindow is { } emulatorPlace && main.DocumentWindows.Alone is null)
+        {
+            _emulatorPlace = emulatorPlace;
+            main.DocumentWindows.PopOut(main.Emulator.Document);
+        }
+
+        return main;
     }
 
     /// <summary>Shows a window for each pop-out area, closes it when the area goes, and brings windows to the front (W1-W3).</summary>
@@ -387,22 +406,79 @@ public partial class App : Application
             ((Window?)(_popOuts.TryGetValue(area, out var window) ? window : main))?.Activate();
     }
 
+    /// <summary>
+    /// Saves the layout (S1): the main window's and the pop-out windows' places, the side bars,
+    /// the panel, the panes and the documents, into the settings file. The main window closing
+    /// saves it.
+    /// </summary>
+    internal void SaveLayout()
+    {
+        if (_mainWindow is not { } main)
+        {
+            return;
+        }
+
+        // Only the file learns the layout: the app's settings keep the one it started with, so a
+        // main window made later, as the tests make them, starts from the same.
+        var settings = Settings with
+        {
+            Layout = main.SaveLayout(WindowPlaces.Of(main)),
+            Documents = main.DocumentWindows.Save(
+                area => _popOuts.TryGetValue(area, out var window) ? WindowPlaces.Of(window) : null,
+                EmulatorWindow is { } emulator ? WindowPlaces.Of(emulator) : null),
+        };
+        Store?.Save(settings);
+    }
+
+    // The saved places of the pop-out windows coming back (S1), until they show.
+    private readonly Dictionary<DocumentArea, SavedWindow?> _places = [];
+
+    // The saved place of the emulator's window coming back (S1), until it shows.
+    private SavedWindow? _emulatorPlace;
+
     // How far apart, in pixels, the pop-out windows open from the main window's corner.
     private const int PopOutOffset = 32;
+
+    // Runs show once the main window is shown: at start, the pop-out windows coming back wait for it.
+    private static void WhenShown(MainWindow main, Action show)
+    {
+        if (main.IsVisible)
+        {
+            show();
+            return;
+        }
+
+        main.Opened += Opened;
+
+        void Opened(object? sender, EventArgs e)
+        {
+            main.Opened -= Opened;
+            show();
+        }
+    }
 
     private void ShowPopOut(MainWindow main, DocumentArea area)
     {
         var window = new PopOutWindow(main.DocumentWindows, area);
-        // Each new window a little lower and to the right of the main window's corner.
-        var offset = PopOutOffset * (_popOuts.Count + 1);
-        window.WindowStartupLocation = WindowStartupLocation.Manual;
-        window.Position = new PixelPoint(main.Position.X + offset, main.Position.Y + offset);
+        if (_places.Remove(area, out var place) && place is not null)
+        {
+            WindowPlaces.Apply(window, place);
+        }
+        else
+        {
+            // Each new window a little lower and to the right of the main window's corner.
+            var offset = PopOutOffset * (_popOuts.Count + 1);
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Position = new PixelPoint(main.Position.X + offset, main.Position.Y + offset);
+        }
+
+        WindowPlaces.Track(window);
         _popOuts[area] = window;
         window.Activated += (_, _) => _emulatorInFront = false;
         area.Changed += (_, _) => UpdateFileCommands();
         area.DocumentsChanged += (_, _) => UpdateFileCommands();
         BindMenus(window);
-        window.Show();
+        WhenShown(main, window.Show);
     }
 
     // B4: a window with no menu of its own, where the menu's shortcuts work too; on macOS the
@@ -421,16 +497,29 @@ public partial class App : Application
     {
         var window = new EmulatorWindow(main.DocumentWindows, main.Emulator);
         MachineToolbar.Fill(window.MachineControls, _machineCommands.Select(id => Commands[id]));
-        window.WindowStartupLocation = WindowStartupLocation.Manual;
-        window.Position = new PixelPoint(main.Position.X + PopOutOffset, main.Position.Y + PopOutOffset);
+        if (_emulatorPlace is { } place)
+        {
+            _emulatorPlace = null;
+            WindowPlaces.Apply(window, place);
+        }
+        else
+        {
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Position = new PixelPoint(main.Position.X + PopOutOffset, main.Position.Y + PopOutOffset);
+        }
+
+        WindowPlaces.Track(window);
         window.Activated += (_, _) => _emulatorInFront = true;
         BindMenus(window);
         EmulatorWindow = window;
         _emulatorInFront = true;
-        window.Show();
-        window.Activate();
-        // After the first layout pass, when the emulator is in the window.
-        Dispatcher.UIThread.Post(() => main.Emulator.Focus(), DispatcherPriority.Loaded);
+        WhenShown(main, () =>
+        {
+            window.Show();
+            window.Activate();
+            // After the first layout pass, when the emulator is in the window.
+            Dispatcher.UIThread.Post(() => main.Emulator.Focus(), DispatcherPriority.Loaded);
+        });
     }
 
     private async Task ShowAboutAsync() => await new AboutWindow().ShowDialog(_mainWindow!);
@@ -452,13 +541,21 @@ public partial class App : Application
         // The headless test platform has no desktop lifetime: the tests open their own windows.
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            var smokeTest = SmokeTest.IsRequested(desktop.Args);
+            if (smokeTest)
+            {
+                // The smoke test starts from the default layout and leaves the settings file alone.
+                Apply(Settings with { Layout = null, Documents = null });
+                Store = null;
+            }
+
             var window = CreateMainWindow();
             desktop.MainWindow = window;
             // The IDE quits with its main window, closing the pop-out windows (W1).
             desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
-            if (SmokeTest.IsRequested(desktop.Args))
+            if (smokeTest)
             {
-                SmokeTest.Watch(window, exitCode => desktop.Shutdown(exitCode), SmokeTest.Timeout);
+                SmokeTest.Watch(window, exitCode => desktop.Shutdown(exitCode), SmokeTest.Timeout, window.TourSteps());
             }
         }
 

@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Klive.Layout;
 using Klive.Shell.Settings;
 using Klive.Theming;
 using Xunit;
@@ -179,14 +180,14 @@ public sealed class SettingsStoreTests : IDisposable
     [Fact]
     public void Values_this_version_does_not_know_are_kept_when_it_saves()
     {
-        WriteFile("""{ "theme": "light", "layout": { "panel": { "height": 240 } } }""");
+        WriteFile("""{ "theme": "light", "recentProjects": { "panel": { "height": 240 } } }""");
         var store = Store();
         var settings = store.Load().Settings;
 
         store.Save(settings with { Accent = AccentId.Ember });
 
         var root = JsonNode.Parse(File.ReadAllText(FilePath))!.AsObject();
-        Assert.Equal(240, (int?)root["layout"]!["panel"]!["height"]);
+        Assert.Equal(240, (int?)root["recentProjects"]!["panel"]!["height"]);
         Assert.Equal("ember", (string?)root["accent"]);
     }
 
@@ -217,5 +218,103 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Equal(other, SettingsStore.ResolvePath("/home", other));
         Assert.Throws<ArgumentException>(() => SettingsStore.ResolvePath("/home", "relative.settings"));
         Assert.Throws<ArgumentException>(() => new SettingsStore("relative.settings"));
+    }
+
+    private static readonly SavedShell _layout = new()
+    {
+        MainWindow = new() { X = -1200, Y = 40, Width = 1400, Height = 900, IsMaximized = true },
+        Parts = new()
+        {
+            PrimarySideBar = new() { Size = 280, IsVisible = true },
+            SecondarySideBar = new() { Size = 240, IsVisible = false },
+            Panel = new() { Size = 300, IsVisible = true },
+            PanelPosition = PanelPosition.Above,
+            PrimarySide = Side.Right,
+            IsPanelMaximized = true,
+        },
+        Panes = new()
+        {
+            Activities =
+            [
+                new() { Id = "explorer", Name = "Explorer", Icon = "E", Panes = [new() { Id = "files", IsExpanded = false, Weight = 2.5 }] },
+                new() { Id = "watch.moved", Name = "Watch", Icon = "W", Panes = [new() { Id = "watch" }] },
+            ],
+            SelectedActivity = "watch.moved",
+            SecondaryPanes = [new() { Id = "outline" }],
+            PanelTabs = [new() { Id = "output", Panes = [new() { Id = "output" }] }, new() { Id = "log", Name = "Log", Panes = [] }],
+            SelectedPanelTab = "log",
+        },
+    };
+
+    private static readonly SavedDocuments _documents = new()
+    {
+        Main = new()
+        {
+            IsRow = true,
+            Children =
+            [
+                new() { Weight = 3, Documents = [new() { Id = "emulator" }, new() { Id = "file:main.kz80.asm", IsTemporary = true }], Active = "emulator" },
+                new() { Documents = [new() { Id = "code:/tmp/a.asm", State = "17" }], Active = "code:/tmp/a.asm", IsActiveRegion = true },
+            ],
+        },
+        PopOuts = [new() { Window = new() { X = 100, Y = 120, Width = 640, Height = 480 }, Root = new() { Documents = [new() { Id = "memory" }] } }],
+        EmulatorWindow = null,
+    };
+
+    // S1, S2
+    [Fact]
+    public void A_complex_layout_and_its_documents_round_trip_through_the_file()
+    {
+        var settings = new UserSettings { Theme = Theme.Light, Layout = _layout, Documents = _documents };
+
+        Store().Save(settings);
+        var load = Store().Load();
+
+        Assert.Empty(load.Problems);
+        Assert.Equal(settings, load.Settings);
+        Assert.NotEqual(settings with { Layout = _layout with { Parts = _layout.Parts with { PrimarySide = Side.Left } } }, load.Settings);
+        var root = JsonNode.Parse(File.ReadAllText(FilePath))!.AsObject();
+        Assert.Equal(1, (int?)root["layout"]!["version"]);
+        Assert.Equal("above", (string?)root["layout"]!["parts"]!["panelPosition"]);
+        Assert.Equal("right", (string?)root["layout"]!["parts"]!["primarySide"]);
+        Assert.Equal(1, (int?)root["documents"]!["version"]);
+        Assert.False(root["documents"]!.AsObject().ContainsKey("emulatorWindow"));
+    }
+
+    // S1
+    [Theory]
+    [InlineData("layout", """{ "version": 0, "parts": { "panelPosition": "above" } }""")]
+    [InlineData("layout", """{ "parts": { "panelPosition": "above" } }""")]
+    [InlineData("layout", """{ "version": 1, "parts": { "panelPosition": "sideways" } }""")]
+    [InlineData("layout", """{ "version": 1, "panes": { "activities": 7 } }""")]
+    [InlineData("layout", """{ "version": 1, "panes": { "secondaryPanes": [ null ] } }""")]
+    [InlineData("layout", """[ 1, 2 ]""")]
+    [InlineData("documents", """{ "version": 0, "main": { "documents": [ { "id": "welcome" } ] } }""")]
+    [InlineData("documents", """{ "main": { "documents": [ { "id": "welcome" } ] } }""")]
+    [InlineData("documents", """{ "version": 1, "main": null }""")]
+    [InlineData("documents", """{ "version": 1, "main": { "children": [ null ] } }""")]
+    [InlineData("documents", """{ "version": 1, "popOuts": [ { "root": { "documents": [ { "id": null } ] } } ] }""")]
+    [InlineData("documents", "\"broken\"")]
+    public void A_layout_from_an_older_version_or_a_broken_one_falls_back_to_the_default_layout(string part, string value)
+    {
+        WriteFile($$"""{ "theme": "light", "{{part}}": {{value}} }""");
+
+        var load = Store().Load();
+
+        Assert.Equal(SettingsFileState.Loaded, load.State);
+        Assert.Equal(new UserSettings { Theme = Theme.Light }, load.Settings);
+        Assert.StartsWith($"\"{part}\"", Assert.Single(load.Problems), StringComparison.Ordinal);
+    }
+
+    // S1
+    [Fact]
+    public void Without_a_saved_layout_the_file_has_none_and_the_default_layout_loads()
+    {
+        Store().Save(new UserSettings());
+
+        var root = JsonNode.Parse(File.ReadAllText(FilePath))!.AsObject();
+        Assert.False(root.ContainsKey("layout"));
+        Assert.False(root.ContainsKey("documents"));
+        Assert.Null(Store().Load().Settings.Layout);
     }
 }

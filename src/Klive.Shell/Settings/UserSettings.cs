@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Klive.Layout;
 using Klive.Theming;
 
 namespace Klive.Shell.Settings;
@@ -45,10 +47,31 @@ public sealed record UserSettings
     /// </summary>
     public IReadOnlyList<string> HiddenStatusBarItems { get; init; } = [];
 
-    /// <summary>Whether <paramref name="other"/> holds the same values, the hidden items compared one by one.</summary>
+    /// <summary>
+    /// The layout the IDE had when it closed last (S1): the main window, the side bars, the panel
+    /// and the panes; <see langword="null"/> for the default layout.
+    /// </summary>
+    public SavedShell? Layout { get; init; }
+
+    /// <summary>
+    /// The documents open when the IDE closed last, in the main window and the pop-out windows
+    /// (S1); <see langword="null"/> for the default ones. They are a project's part of the layout,
+    /// kept in the user settings while there are no projects (S2).
+    /// </summary>
+    public SavedDocuments? Documents { get; init; }
+
+    /// <summary>
+    /// Whether <paramref name="other"/> holds the same values, the hidden items compared one by
+    /// one and the layout as the file writes it.
+    /// </summary>
     public bool Equals(UserSettings? other) =>
         other is not null && Theme == other.Theme && Accent == other.Accent && ZoomPercent == other.ZoomPercent
-        && MacMenuBar == other.MacMenuBar && HiddenStatusBarItems.SequenceEqual(other.HiddenStatusBarItems);
+        && MacMenuBar == other.MacMenuBar && HiddenStatusBarItems.SequenceEqual(other.HiddenStatusBarItems)
+        && Json(Layout, SettingsJsonContext.Default.SavedShell) == Json(other.Layout, SettingsJsonContext.Default.SavedShell)
+        && Json(Documents, SettingsJsonContext.Default.SavedDocuments) == Json(other.Documents, SettingsJsonContext.Default.SavedDocuments);
+
+    private static string? Json<T>(T? value, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> type)
+        where T : class => value is null ? null : JsonSerializer.Serialize(value, type);
 
     /// <inheritdoc/>
     public override int GetHashCode() => HashCode.Combine(Theme, Accent, ZoomPercent, MacMenuBar, HiddenStatusBarItems.Count);
