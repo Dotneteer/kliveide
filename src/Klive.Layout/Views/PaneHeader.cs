@@ -6,13 +6,14 @@ namespace Klive.Layout.Views;
 
 /// <summary>
 /// The header of a pane in a side bar (rule P4): a chevron and the pane's name. Clicking it
-/// collapses or expands the pane; the pane's commands show at its right end while the mouse is
+/// collapses or expands the pane, and dragging it moves the pane (M4); the pane's commands show at its right end while the mouse is
 /// over it (K3).
 /// </summary>
 public sealed class PaneHeader : Border
 {
     private readonly TextBlock _chevron = new() { Classes = { "chevron" }, VerticalAlignment = VerticalAlignment.Center };
     private readonly StackPanel _commands = new() { Orientation = Orientation.Horizontal, IsVisible = false };
+    private bool _pressed;
 
     internal PaneHeader(PaneGroup group, Pane pane)
     {
@@ -53,9 +54,30 @@ public sealed class PaneHeader : Border
         // A command's button handles its own press, so this runs only for the header itself.
         if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
+            _pressed = true;
+            e.Handled = true;
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+        // A click: a drag of the header marks its release handled (M4), so it does not get here.
+        if (_pressed && e.InitialPressMouseButton == MouseButton.Left && Bounds.WithX(0).WithY(0).Contains(e.GetPosition(this)))
+        {
             Group.ToggleExpanded(Pane);
             e.Handled = true;
         }
+
+        _pressed = false;
+    }
+
+    /// <inheritdoc/>
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        _pressed = false;
     }
 
     /// <inheritdoc/>

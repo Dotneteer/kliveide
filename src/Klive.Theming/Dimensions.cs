@@ -26,6 +26,10 @@ public static class Dimensions
         [TokenKeys.InsetStrip] = new Thickness(2 * SpaceUnit, 0),
         [TokenKeys.InsetDialog] = new Thickness(6 * SpaceUnit),
         [TokenKeys.InsetBadge] = new Thickness(SpaceUnit, 0),
+        // The space around the emulator's screen on its stage.
+        [TokenKeys.InsetStage] = new Thickness(8 * SpaceUnit),
+        // Around a scroll bar's handle, inside its track.
+        [TokenKeys.InsetScrollBar] = new Thickness(2),
         // The selected activity's marker, on the activity bar's outer edge, and the selected tab's,
         // below it.
         [TokenKeys.IndicatorLeft] = new Thickness(2, 0, 0, 0),
@@ -50,6 +54,11 @@ public static class Dimensions
         [TokenKeys.SizeActivityBar] = 48d,
         [TokenKeys.SizeActivityButton] = 44d,
         [TokenKeys.SizeSplitter] = 4d,
+        // The fake virtual keyboard's height, until the machines' keyboards come.
+        [TokenKeys.SizeKeyboard] = 120d,
+        // The thin scroll bar's track, on tab rows: a 6-pixel handle within its inset (the current
+        // Klive IDE's `thinScrollBar`).
+        [TokenKeys.SizeScrollBarThin] = 10d,
         [TokenKeys.IconXs] = 12d,
         [TokenKeys.IconSm] = 16d,
         [TokenKeys.IconMd] = 20d,

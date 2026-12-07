@@ -281,8 +281,8 @@ public sealed class CodeEditorTests : IDisposable
 
         Assert.False(await region.CloseOthersAsync(memory));
 
-        // Welcome closed; the changed file asked, stayed, and stopped the rest.
+        // The emulator stayed (EM1); Welcome closed; the changed file asked, stayed, and stopped the rest.
         Assert.Equal(["main.kz80.asm"], asked);
-        Assert.Equal(["main.kz80.asm", "Memory"], region.Documents.Select(d => d.Name));
+        Assert.Equal(["Emulator", "main.kz80.asm", "Memory"], region.Documents.Select(d => d.Name));
     }
 }

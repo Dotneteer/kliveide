@@ -16,7 +16,9 @@ the kits pack. Its tests are in `tests/Klive.App.Tests`.
   Settings, Quit or Exit, Toggle Full Screen, Switch to Light/Dark Theme, View › Zoom, View ›
   Toolbar, Status Bar, Primary Side Bar, Secondary Side Bar and Panel (checked while shown), the
   panel's Maximize and Move commands, View › Reset Layout, File › Open File..., Edit › Undo and
-  Redo, Save (Cmd+S, in no menu), and the home page. Save, Undo and Redo act on the active
+  Redo, Save (Cmd+S, in no menu), the home page, and the machine's controls on the toolbar (Run
+  and Debug Machine, which become Continue while paused, Pause, Stop, Restart, Step Into, Over and
+  Out, with the current Klive IDE's F-key shortcuts; no Machine or Debug menu yet). Save, Undo and Redo act on the active
   document's file (C6). `ChangeSettings` applies new settings (theme, accent, zoom) at once and saves them.
   A style in `App.axaml` takes every window's and popup's font size from a token, so the zoom
   reaches Fluent's controls too. On macOS with native menus it
@@ -35,8 +37,27 @@ the kits pack. Its tests are in `tests/Klive.App.Tests`.
   the side bars and the panel show `Klive.Shell`'s fake activities, panes and panel tabs; the main window's styles give
   them their look. Its `Arrangement` (a `PaneArrangement` over those fakes) gives the views
   their menus for hiding panes and bringing them back, and Reset Layout acts on it. The main content area shows `Klive.Layout`'s `DocumentAreaView` over `Documents`, and the
-  fake documents (`FakeDocuments`) open there, starting with Welcome; the panel's own two commands sit
-  at the right end of its tab row.
+  fake documents (`FakeDocuments`) open there, starting with the emulator (`Emulator`, always
+  open) and Welcome; the panel's own two commands sit at the right end of its tab row. The
+  toolbar's `MachineControls` show the machine's commands (`BindToolbar`); a clock completes a
+  frame of the fake `Machine` every 20 milliseconds while it runs, and `FocusEmulator` brings the
+  emulator's tab to the front with the keyboard focus (EM9).
+- `PopOutWindow`: a pop-out window (W1): a `DocumentAreaView` over one of
+  `MainWindow.DocumentWindows`' pop-out areas, titled with its active document's name, with no
+  menu. `App` opens one for each document popped out, a little apart from the main window's
+  corner, binds the commands' shortcuts to it and, on macOS with native menus, gives it the same
+  menus (B4); it closes when its area goes. Closing it closes its documents first, asking about
+  unsaved ones (W3); quitting the app closes it at once. The IDE quits when its main window closes.
+  Toggle Full Screen acts on the window active last (`ActiveWindow`, W4; `FullScreen`), and Save,
+  Undo and Redo on that window's active document.
+- `EmulatorWindow`: the emulator's own window (EM2, EM3, EM5-EM7), opened when the emulator pops
+  out: the emulator alone under a toolbar of the machine's controls (`MachineToolbar`, as on the
+  main window's toolbar), no menu but the shortcuts, never smaller than 720 × 480. It takes the
+  focus when it opens (EM8). In full screen only the picture shows (`FakeEmulator.PictureOnly`),
+  the toolbar slides in over it while the mouse is within its height of the top edge, and Esc
+  leaves full screen. Closing it puts the emulator back (`DocumentWindows.PutBack`).
+- `ShellStyles.axaml`: the shell's styles, which `App.axaml` includes for every window, so the
+  main window and the pop-out windows look the same.
 - `SmokeTest`: the `--smoke-test` switch. The app exits with 0 once the main window has drawn a
   frame, or with 1 after a minute.
 

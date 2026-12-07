@@ -1,0 +1,206 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Klive.Layout;
+using Klive.Shell.Commands;
+
+namespace Klive.Shell.Fakes;
+
+/// <summary>
+/// The fake emulator document (UI shell plan, step 20): a dark screen saying where the machine's
+/// picture will be, with the last frame drawn and the last key received; below it a fake virtual
+/// keyboard, a media strip and the status information (EM11). It is always open (EM1) and there
+/// is one (C3). It gets keys only while it has the keyboard focus (EM8). The machine counts on
+/// while another tab is in front; only drawing stops (EM10).
+/// </summary>
+public sealed class FakeEmulator : DockPanel
+{
+    /// <summary>The emulator document's id: there is only one (C3).</summary>
+    public const string DocumentId = "emulator";
+
+    private readonly TextBlock _frame;
+    private readonly TextBlock _key;
+    private readonly TextBlock _status;
+    private bool _keyboardShown = true;
+    private bool _statusShown = true;
+    private bool _pictureOnly;
+
+    /// <summary>Creates the emulator of <paramref name="machine"/>, and its document.</summary>
+    public FakeEmulator(FakeMachine machine)
+    {
+        Machine = machine ?? throw new ArgumentNullException(nameof(machine));
+        Focusable = true;
+        Classes.Add("emulator");
+
+        _status = new TextBlock { Classes = { "placeholder" } };
+        StatusInformation = Strip("emulatorStatus", _status);
+        Media = Strip("emulatorMedia", new TextBlock
+        {
+            Classes = { "placeholder" },
+            Text = "Media: no tape, no disk. The tape and disk controls will be here.",
+        });
+        Keyboard = Strip("emulatorKeyboard", new TextBlock
+        {
+            Classes = { "placeholder" },
+            Text = "Virtual keyboard: the machine's keyboard will be here.",
+        });
+        _frame = new TextBlock { Classes = { "emulatorText" }, HorizontalAlignment = HorizontalAlignment.Center };
+        _key = new TextBlock { Classes = { "emulatorText" }, HorizontalAlignment = HorizontalAlignment.Center };
+        Screen = new Border
+        {
+            Classes = { "emulatorScreen" },
+            Child = new StackPanel
+            {
+                Classes = { "emulatorScreenText" },
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Children =
+                {
+                    new TextBlock
+                    {
+                        Classes = { "emulatorText" },
+                        Text = "The machine's picture will be here.",
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                    },
+                    _frame,
+                    _key,
+                },
+            },
+        };
+        foreach (var strip in new[] { StatusInformation, Media, Keyboard })
+        {
+            SetDock(strip, Avalonia.Controls.Dock.Bottom);
+            Children.Add(strip);
+        }
+
+        Children.Add(Screen);
+
+        Document = new Document(
+            DocumentId, "Emulator", "▣", this,
+            [
+                new PaneCommand("Show/Hide Keyboard", "⌨", new Command("fake.emulator.keyboard", "Show/Hide Keyboard", () =>
+                {
+                    _keyboardShown = !_keyboardShown;
+                    ShowStrips();
+                })),
+                new PaneCommand("Show/Hide Status Information", "ⓘ", new Command(
+                    "fake.emulator.status", "Show/Hide Status Information", () =>
+                    {
+                        _statusShown = !_statusShown;
+                        ShowStrips();
+                    })),
+            ])
+        {
+            CanClose = false,
+        };
+
+        machine.FrameCompleted += (_, _) => Draw();
+        machine.StateChanged += (_, _) => Draw();
+        Draw();
+        ShowKey();
+    }
+
+    /// <summary>The machine it shows.</summary>
+    public FakeMachine Machine { get; }
+
+    /// <summary>The emulator's document: always open, with no close button (EM1).</summary>
+    public Document Document { get; }
+
+    /// <summary>Where the machine's picture will be.</summary>
+    public Border Screen { get; }
+
+    /// <summary>The fake virtual keyboard (EM11); its document command shows and hides it.</summary>
+    public Border Keyboard { get; }
+
+    /// <summary>The fake media strip (EM11).</summary>
+    public Border Media { get; }
+
+    /// <summary>The status information (EM11): frame count, frame time, clock; its document command shows and hides it.</summary>
+    public Border StatusInformation { get; }
+
+    /// <summary>
+    /// Whether only the machine's picture shows, as in the emulator window's full screen (EM7): the
+    /// keyboard, the media strip and the status information hide, and come back as they were.
+    /// </summary>
+    public bool PictureOnly
+    {
+        get => _pictureOnly;
+        set
+        {
+            _pictureOnly = value;
+            ShowStrips();
+        }
+    }
+
+    /// <summary>The frames drawn: only while the emulator is shown (EM10).</summary>
+    public long DrawnFrames { get; private set; }
+
+    /// <summary>The last frame drawn on the screen.</summary>
+    public long LastDrawnFrame { get; private set; }
+
+    /// <summary>The last key the machine got (EM8); <see langword="null"/> before the first.</summary>
+    public Key? LastKey { get; private set; }
+
+    /// <summary>Whether the emulator is shown, so it draws its frames (EM10).</summary>
+    public bool IsDrawing => IsEffectivelyVisible && TopLevel.GetTopLevel(this) is not null;
+
+    /// <inheritdoc/>
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        Draw();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == IsKeyboardFocusWithinProperty)
+        {
+            ShowKey();
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        Focus();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        // Not handled: the IDE's shortcuts, such as F5, still work while the emulator has the focus.
+        LastKey = e.Key;
+        ShowKey();
+    }
+
+    private void ShowStrips()
+    {
+        Keyboard.IsVisible = _keyboardShown && !_pictureOnly;
+        StatusInformation.IsVisible = _statusShown && !_pictureOnly;
+        Media.IsVisible = !_pictureOnly;
+    }
+
+    private static Border Strip(string kind, Control content) => new() { Classes = { kind }, Child = content };
+
+    private void Draw()
+    {
+        _status.Text = $"Frame {Machine.FrameCount:N0} · {FakeMachine.FrameMilliseconds:0} ms per frame · 3.5469 MHz · {Machine.State}";
+        if (!IsDrawing)
+        {
+            return;
+        }
+
+        DrawnFrames++;
+        LastDrawnFrame = Machine.FrameCount;
+        _frame.Text = $"Frame {LastDrawnFrame:N0}";
+    }
+
+    private void ShowKey() => _key.Text = !IsKeyboardFocusWithin
+        ? "Click here to give the machine the keyboard."
+        : LastKey is { } key ? $"Last key: {key}" : "The machine has the keyboard.";
+}

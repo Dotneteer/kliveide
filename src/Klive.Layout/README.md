@@ -83,6 +83,37 @@ open stops the rest. `DocumentArea.Move` takes a document into another region (`
 finds the previous or next one), which becomes active; the document becomes permanent. A view
 moved where another view of its file is shown closes, and that view comes to the front.
 
+`CanDrop` and `Drop` move a dragged document (M4). `DropOnTabRow` onto its own tab row reorders
+the tabs (`Region.Reorder`); onto another region's, or `DropOnRegion` onto its middle, moves it
+there, as `Move` does. `DropOnEdge` makes a new region on that side of the region: of its own
+region it is `Split`; of another, the C1 count leaves out the document's region when that region
+would empty and go. Its own region's middle, and its own tab row when it is the only tab, do
+nothing.
+
+`DocumentWindows` holds the main window's area and the pop-out windows' areas (W1-W3), each a
+`DocumentArea` with regions of its own. `PopOut` takes a document into a new area, raising
+`PoppedOut` for the app to show its window; `CanPopOut` says no at `MaximumPopOuts` (16) and for a
+document alone in its pop-out window. A document that cannot be closed, the emulator, pops out
+alone instead (EM2, EM3): it becomes `Alone`, in a window with no regions (`PoppedOutAlone`), and
+counts toward the limit (`PopOutCount`). `PutBack`, when that window closes, raises `AloneClosed`
+for the window to let go of it, then puts it back at its place in the region it came from, or
+into the active region if that one is gone; opening it meanwhile raises `AloneBroughtToFront`.
+`MoveToMain` takes it back into the main window's active region. An area whose last
+document leaves goes (`Closed`), and `CloseAsync` closes a pop-out window's documents, asking
+about each, as closing its window does. `ActiveArea` is the window that was active last, whose
+active document the commands act on. An area of several windows (`DocumentArea.Windows`) opens
+a document already open in another window there, raising `BroughtToFront` (C10);
+`AllRegions` lists every window's regions. `CanDrop` and `Drop` take a document dragged into
+another window's tab row, region or region's edge (M4, W1), within rule C1; the emulator goes
+into no pop-out window, and the target window comes to the front. `ByRecency` lists the areas
+in the order their windows were last active.
+
+A document with `CanClose` off, the emulator, stays open (EM1): `Close` and `RequestCloseAsync`
+leave it, and Close Others, Close to the Right and Close All close the others around it. It
+still splits and moves like any other document; a region it holds never empties, so it stays.
+Its tab has no close button, and the tab menu's closing items are disabled where they would
+close nothing.
+
 `StatusBarModel` is the status bar (B2). Its left side holds the items about the whole IDE
 (`Add`); its right side is the active document's `StatusItems`, so it follows the active
 document. A `StatusBarItem` has an id, a name for the menu and a text that can change. Items are
@@ -91,11 +122,21 @@ stays hidden in its next view; `HiddenChanged` tells the app to save them.
 
 `PaneArrangement` keeps every pane in exactly one place, or hidden (P5, P6). Created once the
 built-in panes are in place, it records that arrangement. `Hide` takes a pane out; an activity
-or panel tab left empty leaves the bar or the panel (M8), and the selection moves to the first
-one left. `Show` puts a hidden pane back where it started, with its activity or tab if that had
+or panel tab made from a pane and left empty leaves the bar or the panel, and the selection moves
+to the first one left; a built-in one (`IsBuiltIn`) left empty stays, and a pane can be dropped
+back into it (M8). `Show` puts a hidden pane back where it started, with its activity or tab if that had
 gone. `Reset` (Reset Layout) restores every built-in pane, activity and tab, with the expanded
 states they started with. `All` lists the built-in panes for the menus, and `PlaceOf` says where
-one is now.
+one is now. `CanDrop` and `Drop` move a dragged pane (M4): `DropInGroup` into a side bar's panes
+(its own reorders it), `DropOnActivityBar` to a new activity, `DropOnActivity` into one,
+`DropOnPanelTabRow` to a new panel tab, `DropInPanelTab` into one (its own reorders it). A full
+place refuses (M6), a pane alone in its activity or tab cannot make a new one, and a hidden pane
+does not move. A new activity or tab takes the pane's name and `Icon` (M7; by default the first
+letters of its first two words); a panel tab keeps the name it was made with when panes join it.
+An emptied made activity or tab goes, an emptied built-in one stays (M8), and the place a pane
+lands in is shown. Reset Layout drops
+the activities and tabs moves made. `ActivityBarModel.Reorder` moves an activity's icon (P2), and
+`PanelModel.Reorder` a panel tab.
 
 ## The views
 
@@ -117,15 +158,19 @@ the app can put the marker on the window's edge. `SideBarView` is a title row an
 `PaneGroupView`: the primary side bar follows the activity bar, the secondary one shows a fixed
 group. `PaneGroupView` draws a group: a `PaneHeader` for each pane (a chevron, the name, and the
 commands while the mouse is over it; clicking it collapses or expands the pane), the expanded
-panes' content, and a `LayoutSplitter` between expanded neighbors. The views add classes; the
+panes' content, and a `LayoutSplitter` between expanded neighbors. A header collapses or
+expands its pane when let go, not when pressed, so a press can start a drag. An empty group
+shows `EmptyHint` ("Drag a pane here."), and its side bar takes a dropped pane as a whole. The views add classes; the
 app's styles give them their look.
 
 `PanelView` is the panel: a tab row (the `tabRow` class) with a button for each tab, then at its
 right end the selected tab's commands and the `TabRowEnd` control (the app's panel commands), and
 below it a `PanelTabView` for each tab, only the selected one shown. Each tab keeps its view, so
-its panes keep their state. `PanelTabView` lays a tab's panes side by side with splitters between
+its panes keep their state. The tabs scroll when they do not fit, as a region's do (below), and
+the selected one is shown whole. `PanelTabView` lays a tab's panes side by side with splitters between
 them; in a tab with several panes each has a header with its name and its commands, always
-shown (P4).
+shown (P4). An empty tab shows `EmptyHint` ("Drag a pane here.") and takes a dropped pane as a
+whole.
 
 `DocumentAreaView` shows the area's regions, each in a `RegionView` where `Arrange` puts it, the
 active one with the `active` class, and a `LayoutSplitter` over each edge between regions; a
@@ -133,10 +178,37 @@ press or the focus inside a region makes it active. The splitters are made when 
 never during a drag. A `RegionView` is a tab row
 above the active document's content. Each tab (`documentTab`) has the document's icon, its name,
 an unsaved marker and a close button, and the `selected` and `temporary` classes; the tabs scroll
-when they do not fit, and the active one scrolls into view. The row's right end holds the active
+when they do not fit, with the mouse wheel (either direction, `WheelStep` pixels a step) or
+`TabScrollBar`, a thin bar over the tabs' bottom that is there only while they do not fit and that
+the app's style shows while the mouse is over the row; the active one is scrolled just enough to
+show it whole. Both tab rows scroll through `TabStrip`, which holds the scroller, the bar, the
+wheel, the reveal and the auto-scroll step of a drag. The row's right end holds the active
 document's commands and a button whose menu lists every document of the region. A tab's context
 menu (C8) offers Close, Close Others, Close to the Right and Close All; Split Left, Right, Up and
-Down, disabled where `CanSplit` says no; and Move to Previous Region and Move to Next Region.
+Down, disabled where `CanSplit` says no; Move Tab Left and Move Tab Right; Move to Previous
+Region and Move to Next Region; and, for an area of several windows, Pop Out, with Move to Main
+Window in a pop-out window.
+
+A tab can be dragged (M4, M5). Past `DragThreshold` pixels the drag starts; `DropAt` finds the
+target under the mouse: a tab row (before the tab whose middle is right of the mouse), a
+region's edge (within `EdgeShare` of its width or height) or its middle. `DropHighlight` shows
+where the tab would land, a bar on a tab row (the `insert` class) or a region or half of one, and
+only where `CanDrop` accepts; letting go calls `Drop`. A short move is still a click. Held near either end of
+a tab row whose tabs do not fit, a dragged tab scrolls the row by `TabStrip.AutoScrollStep` every
+`TabStrip.AutoScrollInterval`; the insert bar stays where the tabs show.
+
+Panes and activity icons are dragged in the `LayoutHost` (M4, M5, P2), given its `Arrangement`.
+A side bar's pane header, a panel pane's header, a panel tab's button and an activity's icon
+start a drag past `DocumentAreaView.DragThreshold`. A panel tab dragged along the panel's tab row
+reorders the tabs (`PanelModel.Reorder`); dragged elsewhere, a single-pane tab stands for its
+pane, and a tab of several panes goes nowhere. `PaneDropAt`
+asks the view under the mouse: `ActivityBarView` (an icon, or the empty space below the icons),
+`SideBarView` (before the pane whose middle is below the mouse) or `PanelView` (its tab row, or
+the shown tab's panes). `DropHighlight` shows the place where `CanDrop` accepts, a bar (the
+`insert` class) or an icon or the empty space; the main content area takes no pane (M3). An
+activity's icon dragged along the bar shows a bar where it would go and reorders on letting go.
+A pane or panel tab held near either end of the panel's tab row scrolls it, as a document tab
+does a region's.
 
 `StatusBarView` shows a status bar: its left and right sides (`statusSide`), each item a
 `statusItem` text that follows the item's text, hidden items left out. Its context menu lists

@@ -8,7 +8,8 @@ public readonly record struct PanelPaneSlot(Pane Pane, double Left, double Width
 
 /// <summary>
 /// A tab of the panel, holding one to three panes side by side (rules P3, M6). A tab with one pane
-/// shows no pane header: the tab is named after it and its commands go to the tab row (P4, K4).
+/// shows no pane header: the tab is named after it and its commands go to the tab row (P4, K4). A
+/// built-in tab whose panes all moved away stays empty (M8).
 /// </summary>
 public sealed class PanelTab
 {
@@ -19,7 +20,7 @@ public sealed class PanelTab
 
     /// <summary>Creates a tab with one to three panes.</summary>
     /// <param name="id">The tab's unique id.</param>
-    /// <param name="name">The tab's name; a tab with one pane shows that pane's name when this is <see langword="null"/>.</param>
+    /// <param name="name">The tab's name; when <see langword="null"/>, the first pane's.</param>
     /// <param name="panes">Its panes, from left to right.</param>
     /// <param name="minimumPaneWidth">The narrowest a pane gets by dragging a splitter.</param>
     public PanelTab(string id, string? name, IEnumerable<Pane> panes, double minimumPaneWidth = 128)
@@ -34,6 +35,7 @@ public sealed class PanelTab
 
         Id = id;
         OwnName = name;
+        Name = name ?? _panes[0].Name;
         MinimumPaneWidth = minimumPaneWidth;
     }
 
@@ -43,8 +45,11 @@ public sealed class PanelTab
     /// <summary>The tab's unique id.</summary>
     public string Id { get; }
 
-    /// <summary>The tab's name: its own, or its single pane's.</summary>
-    public string Name => OwnName ?? _panes[0].Name;
+    /// <summary>
+    /// The tab's name: its own, or the name of the pane it was made with, which it keeps when
+    /// other panes join it (M7).
+    /// </summary>
+    public string Name { get; }
 
     /// <summary>The name the tab was given, if any.</summary>
     public string? OwnName { get; }
@@ -93,6 +98,15 @@ public sealed class PanelTab
 
         Changed?.Invoke(this, EventArgs.Empty);
         return true;
+    }
+
+    /// <summary>Takes <paramref name="pane"/> out of the tab, even the last one: a built-in tab stays empty (M8).</summary>
+    internal void Empty(Pane pane)
+    {
+        if (_panes.Remove(pane))
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>Where each pane goes in a tab <paramref name="width"/> wide, in whole pixels, each by its share.</summary>
@@ -199,6 +213,26 @@ public sealed class PanelModel
 
         Selected = tab;
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Moves <paramref name="tab"/> before the tab at <paramref name="index"/>, counted before it
+    /// moves, or after the last.
+    /// </summary>
+    /// <returns>Whether the panel holds the tab, so it moved.</returns>
+    public bool Reorder(PanelTab tab, int index)
+    {
+        var from = _tabs.IndexOf(tab);
+        if (from < 0)
+        {
+            return false;
+        }
+
+        index = Math.Clamp(index, 0, _tabs.Count);
+        _tabs.RemoveAt(from);
+        _tabs.Insert(index > from ? index - 1 : index, tab);
+        Changed?.Invoke(this, EventArgs.Empty);
+        return true;
     }
 
     /// <summary>

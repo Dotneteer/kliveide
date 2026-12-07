@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Klive.Layout;
 using Klive.Layout.Views;
 using Klive.Shell.Commands;
@@ -79,41 +80,48 @@ public class PaneMenuTests
 
     // P5, M8
     [AvaloniaFact]
-    public void The_pane_list_brings_back_a_hidden_pane_and_its_activity()
+    public void Hiding_an_activitys_last_pane_leaves_it_empty_and_the_pane_list_brings_the_pane_back()
     {
         var window = Open();
         var scripting = window.Activities.Activities.First(a => a.Id == "scripting");
+        window.Activities.Click(scripting);
 
         Choose(window, RightClick(window, Bar(window)), "Script History");
 
-        Assert.DoesNotContain(scripting, window.Activities.Activities);
-        Assert.DoesNotContain(Bar(window).Children, c => c is Button { Content: "Sc" });
+        // Scripting stays, its side bar empty with a hint.
+        Assert.Contains(scripting, window.Activities.Activities);
+        Assert.Empty(scripting.Panes.Panes);
+        Assert.True(Primary(window).Panes.EmptyHint.IsVisible);
 
         Choose(window, RightClick(window, Primary(window).TitleRow), "Script History");
 
-        Assert.Contains(scripting, window.Activities.Activities);
+        Assert.Equal(["scriptHistory"], scripting.Panes.Panes.Select(p => p.Id));
+        Assert.False(Primary(window).Panes.EmptyHint.IsVisible);
         Assert.Equal(3, window.Activities.Activities.ToList().IndexOf(scripting));
-        Assert.Same(Bar(window).ButtonOf(scripting), Bar(window).Children[3]);
     }
 
     // P4, P5, M8
     [AvaloniaFact]
-    public void A_single_pane_tab_hides_its_pane_and_comes_back_showing_the_same_content()
+    public void A_single_pane_tab_hides_its_pane_stays_empty_and_shows_the_same_content_again()
     {
         var window = Open();
         var output = window.Panel.Tabs.First(t => t.Id == "output");
 
         Choose(window, RightClick(window, Panel(window).ButtonOf(output)), "Hide Output");
 
-        Assert.DoesNotContain(output, window.Panel.Tabs);
-        Assert.Equal("commands", window.Panel.Selected!.Id);
+        // The built-in tab stays, empty, with a hint (M8).
+        window.UpdateLayout();
+        Assert.Contains(output, window.Panel.Tabs);
+        Assert.Empty(output.Panes);
+        Assert.True(Panel(window).ViewOf(output).EmptyHint.IsVisible);
 
         Choose(window, RightClick(window, Panel(window).TabRow), "Output");
         window.Panel.Select(output);
         window.UpdateLayout();
 
-        // The content is the model's: the tab's new view can show it only if the old one let it go.
+        // The content is the model's: the pane's new body can show it only if the old one let it go.
         Assert.Same(Pane(window, "output").Content, Panel(window).ViewOf(output).BodyOf(Pane(window, "output")).Content);
+        Assert.False(Panel(window).ViewOf(output).EmptyHint.IsVisible);
         Assert.Equal(["Output", "Commands", "Machine Log"], Panel(window).TabRow.TabNames());
     }
 
@@ -128,7 +136,9 @@ public class PaneMenuTests
         }
 
         window.UpdateLayout();
-        Assert.Equal("debug", window.Activities.Selected!.Id);
+        // Explorer stays, empty (M8).
+        Assert.Equal("explorer", window.Activities.Selected!.Id);
+        Assert.Empty(window.Activities.Selected.Panes.Panes);
 
         Assert.True(App.Commands.Run(CommandIds.ResetLayout));
         window.UpdateLayout();
@@ -137,7 +147,8 @@ public class PaneMenuTests
         Assert.Equal(["explorer", "debug", "machineInfo", "scripting", "testing"], window.Activities.Activities.Select(a => a.Id));
         Assert.Equal(["output", "commands", "machineLog"], window.Panel.Tabs.Select(t => t.Id));
         Assert.Equal(["Outline", "Notes"], window.GetControl<SideBarView>("SecondarySideBarView").Group!.Panes.Select(p => p.Name));
-        Assert.True(Primary(window).Panes.HeaderOf(Pane(window, "callStack")).IsEffectivelyVisible);
+        Assert.True(Primary(window).Panes.HeaderOf(Pane(window, "kliveProject")).IsEffectivelyVisible);
+        Assert.False(Primary(window).Panes.EmptyHint.IsVisible);
     }
 }
 
@@ -145,8 +156,7 @@ internal static class TabRowExtensions
 {
     /// <summary>The tab buttons' names, in the tab row's order.</summary>
     public static IEnumerable<string?> TabNames(this Border row) =>
-        ((DockPanel)row.Child!).Children.OfType<StackPanel>()
-            .SelectMany(s => s.Children.OfType<Button>())
+        row.GetVisualDescendants().OfType<Button>()
             .Where(b => b.Classes.Contains("panelTab"))
             .Select(b => b.Content as string);
 }

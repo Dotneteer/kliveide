@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-19 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-25 are built.
 
 ## Goal
 
@@ -189,8 +189,10 @@ the conventions of today's widely used code editors, so that it feels familiar.
 - **M6. A panel tab holds at most three panes; an activity and the secondary side bar hold at most
   eight.** A full one does not accept another pane; dropping one there shows no highlight (M5).
 - **M7. Activities and panel tabs made from a pane** take that pane's name and icon.
-- **M8. Empty activities and panel tabs disappear.** When the last pane moves out of an activity or
-  a panel tab, its icon or tab goes away. A built-in activity comes back with Reset Layout (P5).
+- **M8. Empty built-in activities and panel tabs stay; made ones disappear.** A built-in activity
+  or panel tab whose last pane moves out or is hidden stays, empty, and a pane can be dragged back
+  into it. An activity or panel tab made from a pane (M7) goes away when emptied, since dropping a
+  pane on the activity bar or the panel's tab row makes it again.
 
 ## 6. Pop-out windows
 
@@ -1147,7 +1149,7 @@ replaces them.
 
 ### Phase 5: the fake emulator
 
-- [ ] **20. The emulator document** (C2, C3, EM1, EM4, EM8-EM11).
+- [x] **20. The emulator document** (C2, C3, EM1, EM4, EM8-EM11).
   - A fake emulator: a dark area with "the machine's picture will be here", a fake frame counter
     that counts while the fake machine runs, a fake virtual keyboard, media strip and status
     information (EM11), and the emulator's controls on the main toolbar (Start, Pause, Stop,
@@ -1160,39 +1162,186 @@ replaces them.
   - **Tests:** the model's state changes from the toolbar commands; headless: keys reach it only
     with the focus; closing commands leave it open; drawing stops and the count goes on behind
     another tab.
+  - As built:
+    - In `Klive.Layout`: `Document.CanClose`. In `Klive.Shell`: `FakeMachine` and
+      `FakeEmulator`; the status bar's machine state follows the machine. In `Klive.App`: the
+      machine's commands, the toolbar's buttons, a 20-millisecond clock and `FocusEmulator`.
+    - The toolbar has the current Klive IDE's execution controls: Run Machine and Debug Machine
+      (Continue and Continue Debugging while paused), Pause, Stop, Restart, Step Into, Step Over
+      and Step Out, with its shortcuts (F5, Ctrl+F5, Shift+F5, F4, Shift+F4, F10, and F12 and
+      Shift+F12 on macOS, F11 and Shift+F11 elsewhere). The buttons show symbols until the icon
+      set arrives. The current Klive IDE's split buttons (Run or Debug), its step-mode and
+      history buttons and the emulator toolbar's toggles come with their features.
+    - New tokens: `Klive.Device.Text` (text on the bezel and the keyboard, 4.5:1 on both),
+      `Klive.Inset.Stage` (around the screen) and `Klive.Size.Keyboard` (the fake keyboard).
+    - Choices the rules left open:
+      - The emulator is the first tab at start, with Welcome in front of it.
+      - Clicking the emulator's screen gives it the keyboard; clicking its tab does not, so a
+        key pressed after choosing the tab still goes nowhere. Run, Debug, Continue and Restart
+        focus it (EM9). The setting that turns this off comes with the Settings plan.
+      - The emulator does not mark keys handled, so the IDE's shortcuts (F5 and so on) work
+        while it has the focus.
+      - "Drawing" is counted: the fake draws a frame only while it is in the window and shown.
+    - Checked by hand (macOS 26, AOT build): Run brings the emulator to the front with the
+      keyboard, the frame counter counts, counts on behind Welcome and shows the new count when
+      the tab comes back, a key shows on the screen after a click on it, and the toolbar's
+      buttons enable and disable with the state.
+    - Tests: 2 model tests in `tests/Klive.Layout.Tests/UncloseableDocumentTests.cs`, 2 in
+      `tests/Klive.Shell.Tests/FakeMachineTests.cs`, 5 headless in
+      `tests/Klive.App.Tests/EmulatorTests.cs` (the toolbar's controls and Run's focus, keys only
+      with the focus, closing commands and opening again, drawing behind another tab, the
+      keyboard and status toggles), 1 in `tests/Klive.Theming.Tests/TokenTests.cs` (device text
+      contrast). Tests that counted the starting region's tabs now count the emulator too.
 
 ### Phase 6: drag and drop
 
-- [ ] **21. Moving documents** (M1, M2, M4, M5).
+- [x] **21. Moving documents** (M1, M2, M4, M5).
   - Drag a tab within its tab row, to another region, or to a region's edge to make a new region
     within the C1 limit; drop highlights; the context menu's Move offers the same moves.
   - **Tests:** the model accepts and refuses each move of the M4 table; headless: a simulated drag
     reorders and moves tabs, and a refused target shows no highlight.
-- [ ] **22. Moving panes** (M3, M4, M6-M8, K2, P2).
+  - As built:
+    - In `Klive.Layout`: `DocumentDrop` (`DropOnTabRow`, `DropOnRegion`, `DropOnEdge`),
+      `DocumentArea.CanDrop` and `Drop`, `Region.Reorder`; `DocumentAreaView` runs the drag and
+      shows `DropHighlight`. Our own drag (TC1), with the mouse, not the system's drag and drop.
+    - A drag starts after 4 pixels; a shorter move is a click. On a tab row the tab goes before
+      the tab whose middle is right of the mouse; within a quarter of a region's width or height
+      from an edge it goes to a new region on that side; elsewhere into the region.
+    - Highlights: a bar as thick as a splitter on a tab row, in the solid accent; the region's
+      body, or the half toward the edge, in the subtle accent with a hairline border.
+    - A tab row whose tabs do not fit: a dragged tab held within a row's height of either end
+      scrolls the row 8 pixels every 20 ms, so every place in it can be reached; the insert bar
+      stays where the tabs show. A tab that becomes active and is cut at either end is scrolled
+      just enough to show it whole (C4); the scroll is set from the tab's place after layout,
+      not with `BringIntoView`.
+    - As in the current Klive IDE, an overflowing tab row has a thin scroll bar over the tabs'
+      bottom, shown only while the mouse is over the row (at once: the current Klive IDE's fade is
+      left for when the shell gets transitions), and the mouse wheel scrolls it sideways, either way it turns. New tokens:
+      `Klive.Size.ScrollBarThin` (10, the track) and `Klive.Inset.ScrollBar` (2, around the handle);
+      the handle uses `Klive.Text.Disabled`, `Tertiary` on hover and `Secondary` while dragged.
+    - Choices the rules left open:
+      - Dropping on its own region's edge is Split (M1), so a code editor gets a second view;
+        dropping on another region's edge moves the document.
+      - A region the drag empties goes (C7), and the C1 count leaves it out, so a lone document
+        can move to the edge of another column when there are already three.
+      - Reordering keeps a temporary tab temporary; moving to another region makes it
+        permanent, as Move does.
+      - The context menu got Move Tab Left and Move Tab Right for reordering. Moving to the
+        edge of another region is drag only: the menu's Splits make regions beside the
+        document's own region.
+      - The highlight is drawn by the layout. Over a WebView it will need TC4's popup or still
+        picture, which comes with the editor host.
+    - Checked by hand (macOS 26, AOT build): dragging Welcome to the right edge made a region on
+      the right. The highlights were checked in headless renderings: the tool cannot pause a drag.
+    - Tests: 4 model tests in `tests/Klive.Layout.Tests/DocumentDropTests.cs` (reordering, moving
+      into another region's tab row or middle, edges within C1 with an emptied region left out,
+      a code view joining its file's view); 3 headless in
+      `tests/Klive.App.Tests/DocumentDragTests.cs` (reordering with the insert bar, an edge and
+      a middle, a refused target with no highlight and a short move as a click).
+- [x] **22. Moving panes** (M3, M4, M6-M8, K2, P2).
   - Every pane row of the M4 table: reorder, the other side bar, a new activity from the activity
     bar's empty space, onto an activity's icon, a new panel tab, into a panel tab; reordering
     activity icons; full targets refuse; empty activities and tabs disappear; commands go with
     their pane.
   - **Tests:** the model for every row and limit; headless: one drag per kind of target.
+  - As built:
+    - In `Klive.Layout`: `PaneDrop` (`DropInGroup`, `DropOnActivityBar`, `DropOnActivity`,
+      `DropOnPanelTabRow`, `DropInPanelTab`), `PaneArrangement.CanDrop` and `Drop`,
+      `ActivityBarModel.Reorder`, and `Pane.Icon` for M7. `LayoutHost` runs the drag with
+      `DropHighlight`, as `DocumentAreaView` does for tabs, and asks the activity bar, the side
+      bars and the panel where a drop lands.
+    - Drag sources: a side bar's pane header, a panel pane's header, a panel tab and an
+      activity's icon. Along the panel's tab row a dragged tab reorders the tabs; elsewhere a
+      single-pane tab stands for its pane (P4), and a tab of several panes goes nowhere. A side bar's header now collapses and
+      expands on letting go, so a press can start a drag.
+    - Highlights: an insert bar in a side bar, the panel's tab row or among a panel tab's panes;
+      the icon of the activity a pane would join; the activity bar's empty space for a new one.
+    - Choices the rules left open:
+      - The activity or panel tab a pane lands in is shown, with the primary side bar if needed.
+      - A pane alone in its activity or panel tab cannot make a new one: nothing would change but
+        the name.
+      - A panel tab keeps the name it was made with when other panes join it, so Output stays
+        Output.
+      - A default pane icon is the first letters of its first two words ("Klive Project" → KP)
+        until the icon set comes.
+      - M1's context menu moves for panes are not built in this step: its rules list leaves out M1.
+    - After review, M8 changed: an emptied built-in activity or panel tab stays, so it is never
+      lost. Its side bar or tab shows "Drag a pane here." and takes a dropped pane as a whole. A
+      built-in activity's or tab's lone pane can now make a new one, leaving the built-in one empty.
+    - After review, the panel's tab row scrolls as a region's does: the wheel, the thin bar shown
+      while the mouse is over the row, the selected tab shown whole, and auto-scroll while a pane
+      or panel tab is held near either end. Both rows share `TabStrip`, taken out of `RegionView`;
+      `AutoScrollStep`, `AutoScrollInterval` and `WheelStep` moved to it.
 
 ### Phase 7: pop-out windows
 
-- [ ] **23. Popping out documents** (W1-W5, B4, C8's Pop Out).
+- [x] **23. Popping out documents** (W1-W5, B4, C8's Pop Out).
   - Pop Out opens a document in its own window with its own regions and tab rows; Move to Main
     Window; closing the window closes its documents, asking about unsaved ones; at most 16 windows;
     full screen for any window; the menu's shortcuts work while a pop-out window is active.
   - **Tests:** the 16-window limit disables Pop Out; headless: a pop-out window opens with the
     document, and Move to Main Window brings it back.
-- [ ] **24. Dragging between windows** (M4's pop-out row, W1).
+  - As built:
+    - In `Klive.Layout`: `DocumentWindows` over the main window's `DocumentArea` and one area per
+      pop-out window, with `PopOut`, `MoveToMain`, `CloseAsync`, `ActiveArea` and the events the
+      app shows, closes and fronts windows by. The tab menu gets Pop Out, and Move to Main Window
+      in a pop-out window. In `Klive.App`: `PopOutWindow`, and the shell's styles moved from the
+      main window into `ShellStyles.axaml` for every window.
+    - Choices the rules left open:
+      - A pop-out window closes when its last document leaves it, by a move or a close.
+      - A document alone in its pop-out window cannot pop out again: nothing would change.
+      - The emulator does not pop out here: its own window is step 25 (EM2, EM3).
+      - The commands (Save, Undo, Redo, Toggle Full Screen) act on the window active last.
+      - Opening a document already open in a pop-out window brings that window to the front (C10).
+      - The IDE quits when its main window closes, closing the pop-out windows without asking,
+        as the main window's documents close.
+      - On macOS the pop-out window gets its own copy of the native menus, so the menu bar stays
+        the same (B4); on Windows and Linux it has none, only the shortcuts.
+    - The status bar still shows the main window's active document only.
+    - Checked by hand on macOS (AOT build): Pop Out from a tab's menu opens a window titled with
+      the document, its tab styled as in the main window, with the full menu bar; in it, Pop Out
+      is disabled and Move to Main Window brings the tab back and closes the window.
+- [x] **24. Dragging between windows** (M4's pop-out row, W1).
   - **Tests:** a simulated drag moves a tab between the main window and a pop-out window, both
     ways.
-- [ ] **25. The emulator's pop-out window** (EM2, EM3, EM5-EM8, W2).
+  - As built:
+    - `DocumentWindows.CanDrop` and `Drop` move a document into another window's tab row, region
+      or region's edge, within rule C1, and front that window; a pop-out window emptied this way
+      closes. The emulator goes into no pop-out window (step 25).
+    - `DocumentAreaView` finds the view under a tab dragged out of its window through screen
+      coordinates, and that view shows the highlight. Avalonia does not tell which window is in
+      front, so pop-out windows count as above the main window, and the pop-out window active
+      last above the other pop-out windows. Auto-scroll works on the tab row of the window under
+      the mouse.
+    - Checked by hand on macOS (AOT build): a tab dragged from a pop-out window onto the main
+      window's region edge made a new region there and the emptied pop-out window closed; a tab
+      dragged from the main window onto a pop-out window's tab row joined it there.
+- [x] **25. The emulator's pop-out window** (EM2, EM3, EM5-EM8, W2).
   - Its own window with only the emulator and its own toolbar; 720 × 480 minimum; full screen
     showing only the fake picture, with the toolbar sliding in at the top edge; closing it puts the
     emulator back where it came from, or into the active region; popping out focuses it; it counts
     toward the 16 windows.
   - **Tests:** where the emulator returns when its region is gone; the window's minimum size;
     focus after popping out.
+  - As built:
+    - `DocumentWindows` pops a document that cannot be closed out alone (`Alone`) and keeps its
+      region and place; `PutBack` returns it there, or into the active region. `EmulatorWindow`
+      in `Klive.App` shows it with the machine's controls (`MachineToolbar`, shared with the
+      main toolbar) and the menus' shortcuts.
+    - Full screen: `FakeEmulator.PictureOnly` hides the keyboard, media and status strips and
+      brings them back as they were; the toolbar slides over the picture with
+      `Klive.Duration.Base`, and Esc leaves full screen before the machine gets the key.
+    - Choices the rules left open:
+      - The toolbar slides in while the mouse is within the toolbar's height of the top, not
+        only at the very edge: in macOS full screen the system menu bar takes the mouse there.
+      - The emulator returns as a permanent tab at the index it had, made active, and the main
+        window comes to the front.
+      - The emulator still goes into no pop-out window of documents (EM3), by Pop Out or drag.
+    - Checked by hand on macOS (AOT build): Pop Out on the emulator tab opens its window with
+      the toolbar and the keyboard focus; Run runs the machine from there; Ctrl+Shift+F9 fills
+      the screen with the picture alone; the toolbar slides in near the top and away below it;
+      Esc leaves full screen with the strips back; closing the window puts the emulator back as
+      the first tab.
 
 ### Phase 8: saving the layout
 

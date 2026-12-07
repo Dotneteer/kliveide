@@ -106,6 +106,32 @@ public static class CommandIds
     /// <summary>Help › Klive IDE Home Page: opens the web site in the browser.</summary>
     public const string HomePage = "help.homePage";
 
+    // The machine's controls, on the toolbar (EM4); the Machine and Debug menus come later (B6).
+
+    /// <summary>Run Machine (Continue while paused): starts the machine and focuses the emulator (EM9).</summary>
+    public const string MachineRun = "machine.run";
+
+    /// <summary>Debug Machine (Continue Debugging while paused): Run Machine, for debugging.</summary>
+    public const string MachineDebug = "machine.debug";
+
+    /// <summary>Pause: pauses the running machine.</summary>
+    public const string MachinePause = "machine.pause";
+
+    /// <summary>Stop: stops the machine.</summary>
+    public const string MachineStop = "machine.stop";
+
+    /// <summary>Restart: starts the machine again and focuses the emulator (EM9).</summary>
+    public const string MachineRestart = "machine.restart";
+
+    /// <summary>Step Into: steps the paused machine.</summary>
+    public const string StepInto = "debug.stepInto";
+
+    /// <summary>Step Over: steps the paused machine over a call.</summary>
+    public const string StepOver = "debug.stepOver";
+
+    /// <summary>Step Out: runs the paused machine out of the current routine.</summary>
+    public const string StepOut = "debug.stepOut";
+
     /// <summary>Help › Welcome Screen.</summary>
     public const string Welcome = "help.welcome";
 }

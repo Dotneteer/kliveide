@@ -116,6 +116,16 @@ public partial class TokenTests
         }
     }
 
+    [Fact]
+    public void Device_text_is_readable_on_the_device_surfaces()
+    {
+        foreach (var surface in new[] { TokenKeys.DeviceBezel, TokenKeys.DeviceBody })
+        {
+            AssertContrast(
+                SemanticTokens.Device[TokenKeys.DeviceText], SemanticTokens.Device[surface], 4.5, $"device text on {surface}");
+        }
+    }
+
     [Theory]
     [MemberData(nameof(AccentsAndThemes))]
     public void Every_accent_is_readable_as_text_and_visible_as_an_indicator(Theme theme, AccentId id)

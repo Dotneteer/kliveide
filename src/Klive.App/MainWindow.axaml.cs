@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using Klive.Layout;
 using Klive.Shell.Commands;
 using Klive.Shell.Documents;
@@ -10,12 +11,13 @@ namespace Klive.App;
 /// <summary>The IDE's main window. The UI shell plan fills it step by step.</summary>
 public partial class MainWindow : Window
 {
-    private WindowState _stateBeforeFullScreen = WindowState.Normal;
+    private readonly DispatcherTimer _clock;
 
     public MainWindow()
     {
         InitializeComponent();
         Documents = new DocumentArea();
+        DocumentWindows = new DocumentWindows(Documents);
         FakeDocuments = new FakeDocuments(Documents);
         CodeFiles = new CodeFiles(Documents, AskToSave);
         DocumentAreaView.Area = Documents;
@@ -33,14 +35,51 @@ public partial class MainWindow : Window
         PrimarySideBarView.Arrangement = Arrangement;
         SecondarySideBarView.Arrangement = Arrangement;
         PanelView.Arrangement = Arrangement;
+        // M4: panes and activity icons are dragged in the layout.
+        Layout.Arrangement = Arrangement;
+        Machine = new FakeMachine();
+        Emulator = new FakeEmulator(Machine);
+        // The fake machine completes a frame every 20 milliseconds while it runs.
+        _clock = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(FakeMachine.FrameMilliseconds) };
+        _clock.Tick += (_, _) => Machine.Tick();
+        Machine.StateChanged += (_, _) => _clock.IsEnabled = Machine.State == FakeMachineState.Running;
         StatusBarModel = new StatusBarModel(Documents);
-        FakeStatusItems.AddTo(StatusBarModel);
+        FakeStatusItems.AddTo(StatusBarModel, Machine);
         StatusBarView.Model = StatusBarModel;
+        // EM1: the emulator is always open, the first tab; Welcome is in front at start.
+        Documents.Open(Emulator.Document);
         FakeDocuments.OpenWelcome();
     }
 
     /// <summary>The main content area's regions and documents (C1, C6).</summary>
     internal DocumentArea Documents { get; }
+
+    /// <summary>The main content area's documents and the pop-out windows' (W1-W3).</summary>
+    internal DocumentWindows DocumentWindows { get; }
+
+    /// <summary>The fake machine the toolbar's controls act on (step 20).</summary>
+    internal FakeMachine Machine { get; }
+
+    /// <summary>The fake emulator, whose document is always open (EM1).</summary>
+    internal FakeEmulator Emulator { get; }
+
+    /// <summary>
+    /// Brings the emulator's tab to the front, in its region, which becomes active (C3), and gives
+    /// the emulator the keyboard focus (EM9).
+    /// </summary>
+    internal void FocusEmulator()
+    {
+        // C3: a popped-out emulator's window comes to the front instead (DocumentWindows.Alone).
+        Documents.Open(Emulator.Document);
+        // After the next layout pass, when the emulator is in the window.
+        Dispatcher.UIThread.Post(() => Emulator.Focus(), DispatcherPriority.Loaded);
+    }
+
+    /// <summary>
+    /// Puts the machine's controls on the toolbar (EM4): a button for each command
+    /// (<see cref="MachineToolbar"/>).
+    /// </summary>
+    internal void BindToolbar(IEnumerable<Command> commands) => MachineToolbar.Fill(MachineControls, commands);
 
     /// <summary>The status bar's items, and which are hidden (B2).</summary>
     internal StatusBarModel StatusBarModel { get; }
@@ -140,17 +179,6 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Fills the screen, or goes back to the state the window had before.</summary>
-    internal void ToggleFullScreen()
-    {
-        if (WindowState == WindowState.FullScreen)
-        {
-            WindowState = _stateBeforeFullScreen;
-        }
-        else
-        {
-            _stateBeforeFullScreen = WindowState;
-            WindowState = WindowState.FullScreen;
-        }
-    }
+    /// <summary>Fills the screen, or goes back to the state the window had before (W4).</summary>
+    internal void ToggleFullScreen() => FullScreen.Toggle(this);
 }

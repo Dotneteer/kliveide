@@ -75,5 +75,6 @@ public static class SemanticTokens
     {
         [TokenKeys.DeviceBezel] = Palette.Device.Bezel,
         [TokenKeys.DeviceBody] = Palette.Device.Body,
+        [TokenKeys.DeviceText] = Palette.Device.Text,
     };
 }

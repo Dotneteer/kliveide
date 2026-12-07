@@ -1,5 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace Klive.Layout.Views;
 
@@ -7,7 +9,9 @@ namespace Klive.Layout.Views;
 /// Draws a <see cref="WindowLayout"/>: it places the activity bar, the side bars, the main content
 /// area and the panel where the model says, with a splitter on the inner edge of each side bar and
 /// of the panel (rules L1-L4). The model follows the host's size (L7), and what the model shows and
-/// hides, the host shows and hides (L8, L9).
+/// hides, the host shows and hides (L8, L9). Panes and activity icons are dragged here (M4, P2):
+/// the place a pane would land shows <see cref="DropHighlight"/>, and a place that refuses it shows
+/// none (M5).
 /// </summary>
 public sealed class LayoutHost : Control
 {
@@ -42,6 +46,11 @@ public sealed class LayoutHost : Control
     private readonly Dictionary<LayoutPart, LayoutSplitter> _splitters;
     private bool _resizing;
     private double _dragStartSize;
+    private object? _pressed;
+    private Point _pressedAt;
+    private Point _draggedAt;
+    private Rect _highlightRect;
+    private readonly DispatcherTimer _autoScroll = new() { Interval = TabStrip.AutoScrollInterval };
 
     static LayoutHost() => AffectsMeasure<LayoutHost>(SplitterThicknessProperty);
 
@@ -49,6 +58,7 @@ public sealed class LayoutHost : Control
     public LayoutHost()
     {
         Layout = new WindowLayout(1280, 720, ActivityBarWidth);
+        _autoScroll.Tick += (_, _) => AutoScroll();
         Layout.Changed += (_, _) =>
         {
             if (!_resizing)
@@ -69,8 +79,198 @@ public sealed class LayoutHost : Control
             LogicalChildren.Add(splitter);
         }
 
+        DropHighlight = new Border { Classes = { "dropHighlight" }, IsHitTestVisible = false, IsVisible = false, ZIndex = 2 };
+        VisualChildren.Add(DropHighlight);
+        LogicalChildren.Add(DropHighlight);
         Sync();
     }
+
+    /// <summary>Where every pane is: dragged panes move in it (M4).</summary>
+    public PaneArrangement? Arrangement { get; set; }
+
+    /// <summary>
+    /// Where a dragged pane or activity icon would land (M5): an activity's icon, the activity
+    /// bar's empty space, or a bar where it would go (the <c>insert</c> class). Hidden when the
+    /// place refuses it.
+    /// </summary>
+    public Border DropHighlight { get; }
+
+    /// <summary>
+    /// The <see cref="Pane"/>, <see cref="Activity"/> or <see cref="PanelTab"/> being dragged;
+    /// <see langword="null"/> when none is.
+    /// </summary>
+    public object? DraggedItem { get; private set; }
+
+    /// <summary>
+    /// Where a pane dropped at <paramref name="point"/> (in this host's coordinates) goes, with the
+    /// highlight's place and whether it is a bar: the activity bar, a side bar or the panel under
+    /// the point; <see langword="null"/> elsewhere, such as over the main content area (M3).
+    /// </summary>
+    public (PaneDrop Drop, Rect Highlight, bool IsBar)? PaneDropAt(Point point)
+    {
+        foreach (var target in DropTargets())
+        {
+            if (BoundsIn(target) is not { } bounds || !bounds.Contains(point))
+            {
+                continue;
+            }
+
+            var local = point - bounds.Position;
+            var found = target switch
+            {
+                ActivityBarView bar => bar.PaneDropAt(local),
+                SideBarView side => side.PaneDropAt(local, SplitterThickness),
+                PanelView panel => panel.PaneDropAt(local, SplitterThickness),
+                _ => null,
+            };
+            if (found is { } drop)
+            {
+                return (drop.Drop, drop.Highlight.Translate(bounds.Position), drop.IsBar);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>A pane or an activity icon was pressed: a drag of <paramref name="item"/> may start from <paramref name="point"/>.</summary>
+    internal void Press(object item, Point point)
+    {
+        _pressed = item;
+        _pressedAt = point;
+    }
+
+    /// <summary>The mouse moved with an item pressed: past the threshold the drag starts, and the highlight follows.</summary>
+    internal void Move(Point point)
+    {
+        if (_pressed is null)
+        {
+            return;
+        }
+
+        if (DraggedItem is null)
+        {
+            if (Math.Abs(point.X - _pressedAt.X) < DocumentAreaView.DragThreshold && Math.Abs(point.Y - _pressedAt.Y) < DocumentAreaView.DragThreshold)
+            {
+                return;
+            }
+
+            DraggedItem = _pressed;
+            _autoScroll.Start();
+        }
+
+        _draggedAt = point;
+        ShowHighlight(Target(point));
+    }
+
+    /// <summary>
+    /// Held near either end of the panel's tab row whose tabs do not all fit, a dragged pane or
+    /// panel tab scrolls the row one <see cref="TabStrip.AutoScrollStep"/> that way, so every place
+    /// in it can be reached; the highlight follows (C4).
+    /// </summary>
+    /// <returns>Whether the row scrolled.</returns>
+    internal bool AutoScroll()
+    {
+        if (DraggedItem is not (Pane or PanelTab) || PanelOf() is not { } panel || BoundsIn(panel) is not { } bounds
+            || !panel.AutoScrollTabs(_draggedAt - bounds.Position))
+        {
+            return false;
+        }
+
+        ShowHighlight(Target(_draggedAt));
+        return true;
+    }
+
+    /// <summary>The item was let go: a drag drops it where the highlight is.</summary>
+    /// <returns>Whether a drag ended, so the press is not a click.</returns>
+    internal bool Release(Point point)
+    {
+        var dragged = DraggedItem;
+        var target = dragged is null ? null : Target(point);
+        EndDrag();
+        if (dragged is null)
+        {
+            return false;
+        }
+
+        switch (target?.Drop)
+        {
+            case PaneDrop drop when dragged is Pane pane:
+                Arrangement?.Drop(pane, drop);
+                break;
+            case int index when dragged is Activity activity:
+                ActivityBarOf()?.Model?.Reorder(activity, index);
+                break;
+            case int index when dragged is PanelTab tab:
+                PanelOf()?.Model?.Reorder(tab, index);
+                break;
+            case PaneDrop drop when dragged is PanelTab { IsSinglePane: true } tab:
+                Arrangement?.Drop(tab.Panes[0], drop);
+                break;
+            default:
+                break;
+        }
+
+        return true;
+    }
+
+    /// <summary>Ends a drag without dropping, as when the mouse capture is lost.</summary>
+    internal void EndDrag()
+    {
+        _autoScroll.Stop();
+        _pressed = null;
+        DraggedItem = null;
+        ShowHighlight(null);
+    }
+
+    // Where the dragged item would land and its highlight: a pane drop that the arrangement
+    // accepts, or for an activity icon, an index on the activity bar.
+    private (object Drop, Rect Highlight, bool IsBar)? Target(Point point)
+    {
+        switch (DraggedItem)
+        {
+            case Pane pane when PaneDropAt(point) is { } found && Arrangement?.CanDrop(pane, found.Drop) == true:
+                return found;
+            case Activity when ActivityBarOf() is { } bar && BoundsIn(bar) is { } bounds && bounds.Contains(point):
+                var (index, highlight) = bar.ActivityIndexAt(point - bounds.Position, SplitterThickness);
+                return (index, highlight.Translate(bounds.Position), true);
+            // A panel tab: along the tab row it reorders; elsewhere a single-pane tab moves its pane.
+            case PanelTab when PanelOf() is { } panel && BoundsIn(panel) is { } bounds
+                && panel.TabIndexAt(point - bounds.Position, SplitterThickness) is { } at:
+                return (at.Index, at.Highlight.Translate(bounds.Position), true);
+            case PanelTab { IsSinglePane: true } tab when PaneDropAt(point) is { } found && Arrangement?.CanDrop(tab.Panes[0], found.Drop) == true:
+                return found;
+            default:
+                return null;
+        }
+    }
+
+    private ActivityBarView? ActivityBarOf() => DropTargets().OfType<ActivityBarView>().FirstOrDefault();
+
+    private PanelView? PanelOf() => DropTargets().OfType<PanelView>().FirstOrDefault();
+
+    // The views panes drop into: the activity bar's, the side bars' and the panel's, where shown.
+    private IEnumerable<Control> DropTargets() =>
+        new[] { ActivityBar, PrimarySideBar, SecondarySideBar, PanelContent }
+            .OfType<Control>()
+            .Where(c => c.IsEffectivelyVisible)
+            .Select(c => c is ActivityBarView or SideBarView or PanelView
+                ? c
+                : c.GetVisualDescendants().FirstOrDefault(d => d is ActivityBarView or SideBarView or PanelView) as Control)
+            .OfType<Control>();
+
+    private void ShowHighlight((object Drop, Rect Highlight, bool IsBar)? target)
+    {
+        DropHighlight.IsVisible = target is not null;
+        DropHighlight.Classes.Set("insert", target?.IsBar == true);
+        if (target is { } shown)
+        {
+            _highlightRect = shown.Highlight;
+            InvalidateArrange();
+        }
+    }
+
+    private Rect? BoundsIn(Visual visual) =>
+        visual.TranslatePoint(default, this) is { } topLeft ? new Rect(topLeft, visual.Bounds.Size) : null;
 
     /// <summary>The model the host draws. Changing it changes the view.</summary>
     public WindowLayout Layout { get; }
@@ -165,6 +365,7 @@ public sealed class LayoutHost : Control
             control.Measure(rect.Size);
         }
 
+        DropHighlight.Measure(size);
         return size;
     }
 
@@ -177,6 +378,7 @@ public sealed class LayoutHost : Control
             control.Arrange(rect);
         }
 
+        DropHighlight.Arrange(_highlightRect);
         return finalSize;
     }
 

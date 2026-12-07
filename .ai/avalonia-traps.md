@@ -14,6 +14,20 @@ before writing tests that touch Avalonia objects, or before changing the menus o
   `Dispatcher.UIThread.RunJobs()`; then `UpdateLayout()` lays it out at the new size.
 - `window.MouseDown`, `MouseMove` and `MouseUp` (`Avalonia.Headless`) drive a drag; positions are
   in the window's coordinates (`TranslatePoint`).
+- A drag into another window: headless windows keep their `Position`, and `PointToScreen` and
+  `PointToClient` honor it, so place the windows apart and send the other window's point, in the
+  source window's coordinates, to the source window (`WindowDragTests`). The pressed control
+  keeps getting the moves, as a captured pointer does on the desktop.
+- A `DispatcherTimer` the app starts (the fake machine's clock) can fire during
+  `Dispatcher.UIThread.RunJobs()` in a headless test. Assert counts relative to a value read
+  after the last `RunJobs`, or check them before the dispatcher runs.
+- Do not count on a `DispatcherTimer` to tick in a headless test, even with `Thread.Sleep` between
+  `RunJobs` calls, nor on it not ticking: it may fire now and then. A test of a timer's work calls
+  its step itself (`DocumentAreaView.AutoScroll`, reached through `InternalsVisibleTo`) and
+  asserts what holds however many ticks came first.
+- Headless hit testing uses the last frame drawn: after changing a `ScrollViewer`'s offset, call
+  `window.CaptureRenderedFrame()?.Dispose()` before clicking, or the click lands where the old
+  offset put things.
 
 ## Windows and menus
 
@@ -29,6 +43,13 @@ before writing tests that touch Avalonia objects, or before changing the menus o
   no `NativeMenuItemToggleType` in Avalonia 12.
 - Quitting the app with AppleScript (`quit app id ...`) reports "User cancelled" (-128), yet the
   app quits. Check the process, not the error.
+- Avalonia does not tell which window is in front, so a drag that lands in another window picks
+  one by a rule of its own (`DocumentAreaView.TargetAt`: pop-out windows over the main window).
+- A context menu item clicked right after the menu opens, with no pointer move over it, may not
+  run when the app is driven by hand with a test tool: move the pointer onto the item first.
+- In macOS full screen the system's menu bar takes the mouse at the screen's top edge: the
+  window gets no pointer moves there, so an edge-triggered reveal needs a band, not a pixel
+  (`EmulatorWindow`).
 - `MacOSPlatformOptions.DisableNativeMenus` is read once, when the platform starts; it leaves an
   empty application menu.
 
@@ -49,6 +70,14 @@ before writing tests that touch Avalonia objects, or before changing the menus o
   dispatcher at `DispatcherPriority.Loaded`, after the layout pass (`RegionView`).
 - `AvaloniaProperty.Register` belongs in a static field initializer or static constructor; a
   helper method that calls it fails the build (AVP1001).
+
+- A `Button` marks the pointer press handled and keeps the pointer captured until release. To
+  drag from a button (a document tab), listen with `AddHandler(..., handledEventsToo: true)`;
+  the moves keep coming to the button while the mouse is elsewhere. Mark the release handled in
+  the tunnel phase when a drag ended there, or the button clicks.
+  A source that is not a button (a pane header, a `Border`) captures nothing by itself: capture
+  the pointer on the press (`e.Pointer.Capture`), or the moves go to whatever is under the mouse.
+  `PaneDrag.Attach` does both kinds.
 
 ## Fonts
 

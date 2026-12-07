@@ -2,7 +2,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
-using Avalonia.Threading;
 
 namespace Klive.Layout.Views;
 
@@ -10,31 +9,33 @@ namespace Klive.Layout.Views;
 /// A region of the main content area (rules C4, C5, C6, K4): a tab row above the active document.
 /// Each tab (the <c>documentTab</c> class) shows the document's icon, its name, a marker for
 /// unsaved changes and a close button; a temporary tab has the <c>temporary</c> class, the active
-/// one <c>selected</c>. The tabs scroll when they do not fit; at the row's right end are the active
+/// one <c>selected</c>. The tabs scroll when they do not fit, with the mouse wheel or a thin
+/// <see cref="TabScrollBar"/> shown while the mouse is over the row; at the row's right end are the active
 /// document's commands and a button (the <c>documentList</c> class) whose menu lists every document
 /// of the region. The view has the <c>active</c> class while its region is the active one.
 /// </summary>
 public sealed class RegionView : DockPanel
 {
     private readonly StackPanel _tabs = new() { Orientation = Orientation.Horizontal };
-    private readonly ScrollViewer _scroller;
+    private readonly TabStrip _strip;
     private readonly StackPanel _commands = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
     private readonly Button _list;
     private readonly ContentControl _body = new() { Classes = { "documentBody" } };
     private readonly Dictionary<Document, Tab> _tabViews = [];
 
-    /// <summary>Shows <paramref name="region"/>; <paramref name="area"/>, if given, learns when it gets the focus (C6).</summary>
-    public RegionView(Region region, DocumentArea? area = null)
+    private readonly DocumentAreaView? _host;
+
+    /// <summary>
+    /// Shows <paramref name="region"/>; <paramref name="area"/>, if given, learns when it gets the
+    /// focus (C6). Its tabs can be dragged in <paramref name="host"/>, if given (M4).
+    /// </summary>
+    public RegionView(Region region, DocumentArea? area = null, DocumentAreaView? host = null)
     {
         ArgumentNullException.ThrowIfNull(region);
         Region = region;
         Area = area;
-        _scroller = new ScrollViewer
-        {
-            Content = _tabs,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
-        };
+        _host = host;
+        _strip = new TabStrip(_tabs);
         _list = new Button { Content = "⌄", Classes = { "paneCommand", "documentList" } };
         ToolTip.SetTip(_list, "Open Documents");
         var menu = new MenuFlyout();
@@ -46,7 +47,7 @@ public sealed class RegionView : DockPanel
         TabRow = new Border
         {
             Classes = { "tabRow", "documentTabRow" },
-            Child = new DockPanel { Children = { end, _scroller } },
+            Child = new DockPanel { Children = { end, _strip } },
         };
         SetDock(TabRow, Avalonia.Controls.Dock.Top);
         Children.Add(TabRow);
@@ -68,8 +69,17 @@ public sealed class RegionView : DockPanel
     /// <summary>The tab row.</summary>
     public Border TabRow { get; }
 
+    /// <summary>The scrolling part of the tab row (C4).</summary>
+    public TabStrip TabStrip => _strip;
+
     /// <summary>The scroller of the tabs that do not fit (C4).</summary>
-    public ScrollViewer TabScroller => _scroller;
+    public ScrollViewer TabScroller => _strip.Scroller;
+
+    /// <summary>
+    /// The scroll bar of the tabs (the <c>tabScrollBar</c> class): visible only while they do not
+    /// fit, and shown by the style while the mouse is over the tab row (C4).
+    /// </summary>
+    public ScrollBar TabScrollBar => _strip.ScrollBar;
 
     /// <summary>The button whose menu lists every document of the region (C4).</summary>
     public Button DocumentListButton => _list;
@@ -109,7 +119,11 @@ public sealed class RegionView : DockPanel
     /// The items of a tab's context menu now (C8): Close, Close Others, Close to the Right and
     /// Close All, which ask about unsaved changes as the close button does; Split Left, Right, Up
     /// and Down, enabled while <see cref="DocumentArea.CanSplit(Document, SplitSide)"/> allows;
-    /// Move to Previous Region and Move to Next Region, enabled where there is one.
+    /// Move Tab Left and Right in the tab row; Move to Previous Region and Move to Next Region,
+    /// enabled where there is one. They are the moves of dragging the tab (M1). When the area is one
+    /// of several windows' (<see cref="DocumentArea.Windows"/>), Pop Out, enabled while
+    /// <see cref="DocumentWindows.CanPopOut"/> allows, and in a pop-out window Move to Main Window
+    /// (W1, W3).
     /// </summary>
     public static IReadOnlyList<Control> TabMenuItems(DocumentArea area, Document document)
     {
@@ -121,21 +135,42 @@ public sealed class RegionView : DockPanel
         }
 
         var documents = region.Documents;
+        var index = documents.ToList().IndexOf(document);
         var previous = area.RegionNextTo(region, -1);
         var next = area.RegionNextTo(region, +1);
         return
         [
-            Item("Close", true, () => _ = region.RequestCloseAsync(document)),
-            Item("Close Others", documents.Count > 1, () => _ = region.CloseOthersAsync(document)),
-            Item("Close to the Right", documents[^1] != document, () => _ = region.CloseToTheRightAsync(document)),
-            Item("Close All", true, () => _ = region.CloseAllAsync()),
+            Item("Close", document.CanClose, () => _ = region.RequestCloseAsync(document)),
+            Item("Close Others", documents.Any(d => d != document && d.CanClose), () => _ = region.CloseOthersAsync(document)),
+            Item(
+                "Close to the Right", documents.Skip(index + 1).Any(d => d.CanClose),
+                () => _ = region.CloseToTheRightAsync(document)),
+            Item("Close All", documents.Any(d => d.CanClose), () => _ = region.CloseAllAsync()),
             new Separator(),
             .. new[] { (SplitSide.Left, "Split Left"), (SplitSide.Right, "Split Right"), (SplitSide.Up, "Split Up"), (SplitSide.Down, "Split Down") }
                 .Select(entry => Item(entry.Item2, area.CanSplit(document, entry.Item1), () => area.Split(document, entry.Item1))),
             new Separator(),
+            Item("Move Tab Left", index > 0, () => region.Reorder(document, index - 1)),
+            Item("Move Tab Right", index < documents.Count - 1, () => region.Reorder(document, index + 2)),
             Item("Move to Previous Region", previous is not null, () => area.Move(document, previous!)),
             Item("Move to Next Region", next is not null, () => area.Move(document, next!)),
+            .. WindowItems(),
         ];
+
+        IEnumerable<Control> WindowItems()
+        {
+            if (area.Windows is not { } windows)
+            {
+                yield break;
+            }
+
+            yield return new Separator();
+            yield return Item("Pop Out", windows.CanPopOut(document), () => windows.PopOut(document));
+            if (windows.IsPopOut(area))
+            {
+                yield return Item("Move to Main Window", windows.CanMoveToMain(document), () => windows.MoveToMain(document));
+            }
+        }
 
         static MenuItem Item(string header, bool isEnabled, Action run)
         {
@@ -181,9 +216,7 @@ public sealed class RegionView : DockPanel
 
         if (Region.Active is { } active)
         {
-            // After the next layout pass, when a new tab has its place.
-            var tab = _tabViews[active].Button;
-            Dispatcher.UIThread.Post(() => tab.BringIntoView(), DispatcherPriority.Loaded);
+            _strip.Reveal(_tabViews[active].Button);
         }
     }
 
@@ -193,7 +226,8 @@ public sealed class RegionView : DockPanel
         var name = new TextBlock { Text = document.Name, Classes = { "name" }, VerticalAlignment = VerticalAlignment.Center };
         var unsaved = new TextBlock { Text = "●", Classes = { "unsaved" }, VerticalAlignment = VerticalAlignment.Center };
         ToolTip.SetTip(unsaved, "Unsaved changes");
-        var close = new Button { Content = "×", Classes = { "paneCommand", "closeTab" } };
+        // EM1: a document that cannot be closed has no close button.
+        var close = new Button { Content = "×", Classes = { "paneCommand", "closeTab" }, IsVisible = document.CanClose };
         ToolTip.SetTip(close, "Close");
         close.Click += (_, e) =>
         {
@@ -205,7 +239,28 @@ public sealed class RegionView : DockPanel
             Classes = { "documentTab" },
             Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { icon, name, unsaved, close } },
         };
-        button.Click += (_, _) => Region.Select(document);
+        button.Click += (_, _) =>
+        {
+            if (Region.Documents.Contains(document))
+            {
+                Region.Select(document);
+            }
+        };
+        if (_host is { } host)
+        {
+            // M4: a press may start a drag. The button handles the press, so listen to handled ones too.
+            button.AddHandler(PointerPressedEvent, (_, e) =>
+            {
+                if (e.GetCurrentPoint(host).Properties.IsLeftButtonPressed)
+                {
+                    host.PressTab(document, e.GetPosition(host));
+                }
+            }, RoutingStrategies.Tunnel, handledEventsToo: true);
+            button.AddHandler(PointerMovedEvent, (_, e) => host.MoveTab(e.GetPosition(host)), handledEventsToo: true);
+            // Tunnel: a drag that ends here is not a click.
+            button.AddHandler(PointerReleasedEvent, (_, e) => e.Handled |= host.ReleaseTab(e.GetPosition(host)), RoutingStrategies.Tunnel, handledEventsToo: true);
+            button.AddHandler(PointerCaptureLostEvent, (_, _) => host.EndDrag());
+        }
         if (Area is { } area)
         {
             var menu = new ContextMenu();

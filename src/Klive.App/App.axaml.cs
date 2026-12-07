@@ -1,11 +1,14 @@
 using System.Diagnostics;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using Klive.Layout;
 using Klive.Shell.Commands;
 using Klive.Shell.Documents;
+using Klive.Shell.Fakes;
 using Klive.Shell.Menus;
 using Klive.Shell.Settings;
 using Klive.Theming;
@@ -19,6 +22,21 @@ public partial class App : Application
 
     private readonly SettingsLoad? _load;
     private MainWindow? _mainWindow;
+    private readonly Dictionary<DocumentArea, PopOutWindow> _popOuts = [];
+
+    /// <summary>The open pop-out windows (W1), in the order they opened.</summary>
+    internal IReadOnlyList<PopOutWindow> PopOutWindows => [.. _popOuts.Values];
+
+    /// <summary>The window that was active last: the main window or a pop-out window.</summary>
+    internal Window? ActiveWindow =>
+        _emulatorInFront && EmulatorWindow is { } emulator ? emulator
+        : _mainWindow is { } main && _popOuts.TryGetValue(main.DocumentWindows.ActiveArea, out var popOut) ? popOut : _mainWindow;
+
+    /// <summary>The emulator's own window, while the emulator is popped out (EM2); <see langword="null"/> otherwise.</summary>
+    internal EmulatorWindow? EmulatorWindow { get; private set; }
+
+    // Whether the emulator's window was the one active last.
+    private bool _emulatorInFront;
 
     /// <summary>An app with the default settings and no settings file: the tests' app.</summary>
     public App()
@@ -117,7 +135,7 @@ public partial class App : Application
             () => ApplicationLifetime is IClassicDesktopStyleApplicationLifetime));
         RegisterLayoutCommands(HasWindow);
         Commands.Register(new Command(
-            CommandIds.ToggleFullScreen, "Toggle Full Screen", () => _mainWindow?.ToggleFullScreen(), HasWindow));
+            CommandIds.ToggleFullScreen, "Toggle Full Screen", () => ToggleFullScreen(), HasWindow));
         Commands.Register(new Command(CommandIds.ToggleTheme, ToggleThemeName(Settings.Theme), ToggleTheme));
         Commands.Register(new Command(
             CommandIds.ZoomReset, "Actual Size", () => Zoom(UserSettings.ActualSizePercent),
@@ -149,6 +167,7 @@ public partial class App : Application
                 _mainWindow.WindowLayout.PanelPosition == PanelPosition.Below ? PanelPosition.Above : PanelPosition.Below,
             hasWindow));
         RegisterFileCommands(hasWindow);
+        RegisterMachineCommands();
         Commands.Register(new Command(CommandIds.ResetLayout, "Reset Layout", () => _mainWindow!.Arrangement.Reset(), hasWindow));
 
         void TogglePart(string id, string name, LayoutPart part) =>
@@ -177,7 +196,79 @@ public partial class App : Application
             CommandIds.Redo, "Redo", () => _mainWindow!.CodeFiles.Redo(ActiveDocument), () => ActiveFile?.Buffer.CanRedo == true));
     }
 
-    private Document? ActiveDocument => _mainWindow?.Documents.ActiveDocument;
+    /// <summary>The machine's controls on the toolbar (EM4), acting on the fake machine (step 20).</summary>
+    private void RegisterMachineCommands()
+    {
+        Machine(CommandIds.MachineRun, RunName(debug: false), m => m.CanStart || m.IsPaused, m => Run(m, debug: false), focus: true);
+        Machine(CommandIds.MachineDebug, RunName(debug: true), m => m.CanStart || m.IsPaused, m => Run(m, debug: true), focus: true);
+        Machine(CommandIds.MachinePause, "Pause", m => m.CanPause, m => m.Pause());
+        Machine(CommandIds.MachineStop, "Stop", m => m.CanStopOrRestart, m => m.Stop());
+        Machine(CommandIds.MachineRestart, "Restart", m => m.CanStopOrRestart, m => m.Restart(), focus: true);
+        Machine(CommandIds.StepInto, "Step Into", m => m.IsPaused, m => m.Step());
+        Machine(CommandIds.StepOver, "Step Over", m => m.IsPaused, m => m.Step());
+        Machine(CommandIds.StepOut, "Step Out", m => m.IsPaused, m => m.Step());
+
+        static void Run(FakeMachine machine, bool debug)
+        {
+            if (machine.IsPaused)
+            {
+                machine.Continue(debug);
+            }
+            else
+            {
+                machine.Start(debug);
+            }
+        }
+
+        // EM9: Run, Debug, Continue and Restart give the emulator the focus.
+        void Machine(string id, string name, Func<FakeMachine, bool> canRun, Action<FakeMachine> run, bool focus = false) =>
+            Commands.Register(new Command(id, name, () =>
+            {
+                run(_mainWindow!.Machine);
+                if (focus)
+                {
+                    _mainWindow.FocusEmulator();
+                }
+            }, () => _mainWindow is { } window && canRun(window.Machine)));
+    }
+
+    private string RunName(bool debug) => (debug, _mainWindow?.Machine.IsPaused == true) switch
+    {
+        (false, false) => "Run Machine",
+        (false, true) => "Continue",
+        (true, false) => "Debug Machine",
+        (true, true) => "Continue Debugging",
+    };
+
+    private static readonly string[] _machineCommands =
+    [
+        CommandIds.MachineRun, CommandIds.MachineDebug, CommandIds.MachinePause, CommandIds.MachineStop,
+        CommandIds.MachineRestart, CommandIds.StepInto, CommandIds.StepOver, CommandIds.StepOut,
+    ];
+
+    /// <summary>Gives the machine's controls the machine's state: whether each can run, and Run's and Debug's names.</summary>
+    private void UpdateMachineCommands()
+    {
+        foreach (var id in _machineCommands)
+        {
+            Commands[id].NotifyCanRunChanged();
+        }
+
+        Commands[CommandIds.MachineRun].Rename(RunName(debug: false));
+        Commands[CommandIds.MachineDebug].Rename(RunName(debug: true));
+    }
+
+    // W4: the active window fills the screen, a pop-out window too.
+    private void ToggleFullScreen()
+    {
+        if (ActiveWindow is { } window)
+        {
+            FullScreen.Toggle(window);
+        }
+    }
+
+    // C6: Save, Undo and Redo act on the active window's active document.
+    private Document? ActiveDocument => _mainWindow?.DocumentWindows.ActiveDocument;
 
     private CodeFile? ActiveFile => _mainWindow?.CodeFiles.FileOf(ActiveDocument);
 
@@ -228,6 +319,9 @@ public partial class App : Application
         _mainWindow.Documents.Changed += (_, _) => UpdateFileCommands();
         _mainWindow.Documents.DocumentsChanged += (_, _) => UpdateFileCommands();
         _mainWindow.CodeFiles.Changed += (_, _) => UpdateFileCommands();
+        WatchPopOuts(_mainWindow);
+        _mainWindow.BindToolbar(_machineCommands.Select(id => Commands[id]));
+        _mainWindow.Machine.StateChanged += (_, _) => UpdateMachineCommands();
         // B2: the hidden status bar items are user settings, saved when one is hidden or shown.
         var statusBar = _mainWindow.StatusBarModel;
         statusBar.SetHiddenIds(Settings.HiddenStatusBarItems);
@@ -250,8 +344,93 @@ public partial class App : Application
         }
 
         UpdateLayoutCommands();
+        UpdateMachineCommands();
 
         return _mainWindow;
+    }
+
+    /// <summary>Shows a window for each pop-out area, closes it when the area goes, and brings windows to the front (W1-W3).</summary>
+    private void WatchPopOuts(MainWindow main)
+    {
+        var windows = main.DocumentWindows;
+        main.Activated += (_, _) =>
+        {
+            _emulatorInFront = false;
+            windows.Activate(windows.Main);
+        };
+        windows.Changed += (_, _) => UpdateFileCommands();
+        windows.PoppedOut += (_, area) =>
+        {
+            _emulatorInFront = false;
+            ShowPopOut(main, area);
+        };
+        windows.PoppedOutAlone += (_, _) => ShowEmulatorWindow(main);
+        windows.AloneClosed += (_, _) =>
+        {
+            EmulatorWindow?.LetGo();
+            EmulatorWindow = null;
+            _emulatorInFront = false;
+        };
+        windows.AloneBroughtToFront += (_, _) =>
+        {
+            _emulatorInFront = true;
+            EmulatorWindow?.Activate();
+        };
+        windows.Closed += (_, area) =>
+        {
+            if (_popOuts.Remove(area, out var window))
+            {
+                window.CloseGone();
+            }
+        };
+        windows.BroughtToFront += (_, area) =>
+            ((Window?)(_popOuts.TryGetValue(area, out var window) ? window : main))?.Activate();
+    }
+
+    // How far apart, in pixels, the pop-out windows open from the main window's corner.
+    private const int PopOutOffset = 32;
+
+    private void ShowPopOut(MainWindow main, DocumentArea area)
+    {
+        var window = new PopOutWindow(main.DocumentWindows, area);
+        // Each new window a little lower and to the right of the main window's corner.
+        var offset = PopOutOffset * (_popOuts.Count + 1);
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Position = new PixelPoint(main.Position.X + offset, main.Position.Y + offset);
+        _popOuts[area] = window;
+        window.Activated += (_, _) => _emulatorInFront = false;
+        area.Changed += (_, _) => UpdateFileCommands();
+        area.DocumentsChanged += (_, _) => UpdateFileCommands();
+        BindMenus(window);
+        window.Show();
+    }
+
+    // B4: a window with no menu of its own, where the menu's shortcuts work too; on macOS the
+    // global menu bar stays the same whichever window is in front.
+    private void BindMenus(Window window)
+    {
+        Commands.BindShortcuts(window);
+        if (MenuBar == MenuBarKind.MacOSNative)
+        {
+            MenuBars.SetNativeWindowMenus(MenuStructure.Build(Commands, MenuBar), window);
+        }
+    }
+
+    // EM2, EM5, EM8: the emulator's own window, with the machine's controls, takes the focus.
+    private void ShowEmulatorWindow(MainWindow main)
+    {
+        var window = new EmulatorWindow(main.DocumentWindows, main.Emulator);
+        MachineToolbar.Fill(window.MachineControls, _machineCommands.Select(id => Commands[id]));
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Position = new PixelPoint(main.Position.X + PopOutOffset, main.Position.Y + PopOutOffset);
+        window.Activated += (_, _) => _emulatorInFront = true;
+        BindMenus(window);
+        EmulatorWindow = window;
+        _emulatorInFront = true;
+        window.Show();
+        window.Activate();
+        // After the first layout pass, when the emulator is in the window.
+        Dispatcher.UIThread.Post(() => main.Emulator.Focus(), DispatcherPriority.Loaded);
     }
 
     private async Task ShowAboutAsync() => await new AboutWindow().ShowDialog(_mainWindow!);
@@ -275,6 +454,8 @@ public partial class App : Application
         {
             var window = CreateMainWindow();
             desktop.MainWindow = window;
+            // The IDE quits with its main window, closing the pop-out windows (W1).
+            desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
             if (SmokeTest.IsRequested(desktop.Args))
             {
                 SmokeTest.Watch(window, exitCode => desktop.Shutdown(exitCode), SmokeTest.Timeout);

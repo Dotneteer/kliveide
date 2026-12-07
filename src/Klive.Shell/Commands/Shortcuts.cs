@@ -36,6 +36,14 @@ public static class Shortcuts
         [CommandIds.Save] = Shortcut.Everywhere("Cmd+S"),
         [CommandIds.Undo] = Shortcut.Everywhere("Cmd+Z"),
         [CommandIds.Redo] = new("Cmd+Shift+Z", "Ctrl+Y"),
+        [CommandIds.MachineRun] = Shortcut.Everywhere("F5"),
+        [CommandIds.MachineDebug] = Shortcut.Everywhere("Ctrl+F5"),
+        [CommandIds.MachinePause] = Shortcut.Everywhere("Shift+F5"),
+        [CommandIds.MachineStop] = Shortcut.Everywhere("F4"),
+        [CommandIds.MachineRestart] = Shortcut.Everywhere("Shift+F4"),
+        [CommandIds.StepInto] = new("F12", "F11"),
+        [CommandIds.StepOver] = Shortcut.Everywhere("F10"),
+        [CommandIds.StepOut] = new("Shift+F12", "Shift+F11"),
     };
 
     /// <summary>The table's shortcuts as gestures for one platform.</summary>
