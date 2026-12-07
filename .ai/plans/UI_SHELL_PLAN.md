@@ -504,7 +504,7 @@ WebViews are not scaled by either; each needs the factor sent to its page.
   - **The minimum window at 300%** (checked by hand): the toolbar and status bar take 186 of the
     768 pixels, so the frame fits. The status bar's two sides meet at 1280 pixels wide and
     overlap at 1024: status bar items need to trim or drop out when space runs short (B2).
-  - *Proposed:* the minimum window stays 1024 × 768 at every zoom, and the layout minimums of L5
+  - The minimum window stays 1024 × 768 at every zoom, and the layout minimums of L5
     (128 pixels for side bars, the panel and regions) are not zoomed. At 300% a zoomed side bar
     minimum alone would be 384 pixels, and L5's sum would not fit the window.
 
@@ -812,8 +812,8 @@ replaces them.
     - View › Zoom › Actual Size, Zoom In, Zoom Out with Cmd+0, Cmd+= and Cmd+- (Ctrl on Windows
       and Linux), as in the current Klive IDE. Each command can run only when it would change
       something. The Settings dialog's zoom applies at once too. All are saved.
-    - V13 records how the zoom works and the 300% check; one *Proposed* item there waits for the
-      project author.
+    - V13 records how the zoom works and the 300% check; its one *Proposed* item, the unzoomed
+      minimums, was confirmed when the plan closed.
     - Checked by hand on macOS: five Zoom In steps reach 150% at once; the Settings dialog opens
       at 150%, Fluent's controls included; the setting is saved; 300% from the settings file.
     - Tests: three in `tests/Klive.Theming.Tests` (every token at 150%, base values untouched, a
@@ -841,7 +841,7 @@ replaces them.
       size and shows again at it; a maximized panel stays maximized while hidden; dragging the
       panel's splitter ends its maximized state; splitters take no space in the model.
     - The activity bar's width is given by the view, because it follows the zoom; the L5
-      minimums are not zoomed (V13's *Proposed* item).
+      minimums are not zoomed (V13, confirmed at step 28).
     - Tests: 19 in `tests/Klive.Layout.Tests`, among them the four the step names, every part at
       its minimum fitting the minimum window at 300%, and showing a side bar that does not fit.
 - [x] **10. The layout view** (L2, L4, L8, L9).
@@ -1416,8 +1416,8 @@ replaces them.
     - `docs/architecture.md` tells the shell's story (the main window, regions and pop-out
       windows, the emulator, saving the layout); the READMEs' openings say what each project
       holds now.
-    - One *Proposed* item is still open, in V13: whether the minimum window and the layout
-      minimums stay unzoomed. The code works that way today.
+    - V13's last *Proposed* item, the minimum window and the layout minimums staying unzoomed,
+      was confirmed by the project author.
 
 ### Left for later plans
 
