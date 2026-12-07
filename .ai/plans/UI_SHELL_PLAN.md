@@ -1212,6 +1212,11 @@ replaces them.
       stays where the tabs show. A tab that becomes active and is cut at either end is scrolled
       just enough to show it whole (C4); the scroll is set from the tab's place after layout,
       not with `BringIntoView`.
+    - As in the current Klive IDE, an overflowing tab row has a thin scroll bar over the tabs'
+      bottom, shown only while the mouse is over the row (at once: the current Klive IDE's fade is
+      left for when the shell gets transitions), and the mouse wheel scrolls it sideways, either way it turns. New tokens:
+      `Klive.Size.ScrollBarThin` (10, the track) and `Klive.Inset.ScrollBar` (2, around the handle);
+      the handle uses `Klive.Text.Disabled`, `Tertiary` on hover and `Secondary` while dragged.
     - Choices the rules left open:
       - Dropping on its own region's edge is Split (M1), so a code editor gets a second view;
         dropping on another region's edge moves the document.

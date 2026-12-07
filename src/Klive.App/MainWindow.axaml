@@ -201,6 +201,42 @@
     <Style Selector="ContentControl.documentBody">
       <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
     </Style>
+    <!--
+      The tab row's scroll bar (C4): the current Klive IDE's thin bar over the tabs' bottom, a
+      rounded handle and no arrows, shown while the mouse is over the row. Only the handle takes the
+      mouse, so a click on a tab's bottom still reaches the tab.
+    -->
+    <Style Selector="ScrollBar.tabScrollBar">
+      <Setter Property="Height" Value="{DynamicResource Klive.Size.ScrollBarThin}" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Track Name="PART_Track" Orientation="Horizontal" Margin="{DynamicResource Klive.Inset.ScrollBar}"
+                 Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+                 Value="{TemplateBinding Value, Mode=TwoWay}" ViewportSize="{TemplateBinding ViewportSize}">
+            <Thumb Name="thumb" />
+          </Track>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Border.documentTabRow:pointerover ScrollBar.tabScrollBar">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="ScrollBar.tabScrollBar /template/ Thumb#thumb">
+      <Setter Property="Background" Value="{DynamicResource Klive.Text.Disabled}" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource Klive.Radius.Full}" />
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="ScrollBar.tabScrollBar /template/ Thumb#thumb:pointerover">
+      <Setter Property="Background" Value="{DynamicResource Klive.Text.Tertiary}" />
+    </Style>
+    <Style Selector="ScrollBar.tabScrollBar /template/ Thumb#thumb:pressed">
+      <Setter Property="Background" Value="{DynamicResource Klive.Text.Secondary}" />
+    </Style>
     <!-- Where a dragged tab would land (M5). -->
     <Style Selector="Border.dropHighlight">
       <Setter Property="Background" Value="{DynamicResource Klive.Accent.Subtle}" />

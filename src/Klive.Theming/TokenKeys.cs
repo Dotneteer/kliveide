@@ -67,6 +67,7 @@ public static class TokenKeys
     public const string InsetDialog = "Klive.Inset.Dialog";
     public const string InsetBadge = "Klive.Inset.Badge";
     public const string InsetStage = "Klive.Inset.Stage";
+    public const string InsetScrollBar = "Klive.Inset.ScrollBar";
     public const string IndicatorLeft = "Klive.Indicator.Left";
     public const string IndicatorRight = "Klive.Indicator.Right";
     public const string IndicatorBottom = "Klive.Indicator.Bottom";
@@ -88,6 +89,7 @@ public static class TokenKeys
     public const string SizeActivityButton = "Klive.Size.ActivityButton";
     public const string SizeSplitter = "Klive.Size.Splitter";
     public const string SizeKeyboard = "Klive.Size.Keyboard";
+    public const string SizeScrollBarThin = "Klive.Size.ScrollBarThin";
     public const string IconXs = "Klive.Icon.Xs";
     public const string IconSm = "Klive.Icon.Sm";
     public const string IconMd = "Klive.Icon.Md";

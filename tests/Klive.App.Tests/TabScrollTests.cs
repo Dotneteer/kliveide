@@ -144,4 +144,59 @@ public class TabScrollTests
         Assert.Null(area.DraggedDocument);
         Assert.Equal(0, scroller.Offset.X);
     }
+
+    // C4
+    [AvaloniaFact]
+    public void The_scroll_bar_is_there_only_while_the_tabs_do_not_fit_and_shows_while_the_mouse_is_over_the_row()
+    {
+        var (window, view) = Open();
+        var scroller = view.TabScroller;
+        var bar = view.TabScrollBar;
+        Assert.True(bar.IsVisible);
+        Assert.Equal(scroller.Extent.Width - scroller.Viewport.Width, bar.Maximum);
+        Assert.Equal(scroller.Viewport.Width, bar.ViewportSize);
+
+        // Shown while the mouse is over the row.
+        Assert.Equal(0, bar.Opacity);
+        window.MouseMove(Center(view.TabRow, window));
+        Settle(window);
+        Assert.Equal(1, bar.Opacity);
+        window.MouseMove(Center(view.Body, window));
+        Settle(window);
+        Assert.Equal(0, bar.Opacity);
+
+        // The bar and the tabs follow each other.
+        bar.Value = 100;
+        Assert.Equal(100, scroller.Offset.X);
+        ScrollTo(window, scroller, 40);
+        Assert.Equal(40, bar.Value);
+
+        // Once the tabs fit, there is no bar.
+        window.Width = 4000;
+        Settle(window);
+        Assert.False(bar.IsVisible);
+    }
+
+    // C4
+    [AvaloniaFact]
+    public void The_mouse_wheel_scrolls_the_tabs_sideways()
+    {
+        var (window, view) = Open();
+        var scroller = view.TabScroller;
+        var farthest = scroller.Extent.Width - scroller.Viewport.Width;
+        var over = Center(scroller, window);
+        ScrollTo(window, scroller, 0);
+
+        // A wheel turned toward the user scrolls right, one either way.
+        window.MouseWheel(over, new Vector(0, -1));
+        Assert.Equal(RegionView.WheelStep, scroller.Offset.X);
+        window.MouseWheel(over, new Vector(0, 1));
+        Assert.Equal(0, scroller.Offset.X);
+
+        // A sideways swipe scrolls too, and the row stops at its ends.
+        window.MouseWheel(over, new Vector(-100, 1));
+        Assert.Equal(farthest, scroller.Offset.X);
+        window.MouseWheel(over, new Vector(0, 100));
+        Assert.Equal(0, scroller.Offset.X);
+    }
 }

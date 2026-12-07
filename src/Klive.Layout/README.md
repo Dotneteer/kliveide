@@ -146,7 +146,10 @@ press or the focus inside a region makes it active. The splitters are made when 
 never during a drag. A `RegionView` is a tab row
 above the active document's content. Each tab (`documentTab`) has the document's icon, its name,
 an unsaved marker and a close button, and the `selected` and `temporary` classes; the tabs scroll
-when they do not fit, and the active one is scrolled just enough to show it whole. The row's right end holds the active
+when they do not fit, with the mouse wheel (either direction, `WheelStep` pixels a step) or
+`TabScrollBar`, a thin bar over the tabs' bottom that is there only while they do not fit and that
+the app's style shows while the mouse is over the row; the active one is scrolled just enough to
+show it whole. The row's right end holds the active
 document's commands and a button whose menu lists every document of the region. A tab's context
 menu (C8) offers Close, Close Others, Close to the Right and Close All; Split Left, Right, Up and
 Down, disabled where `CanSplit` says no; Move Tab Left and Move Tab Right; and Move to Previous

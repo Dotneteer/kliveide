@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
@@ -9,7 +10,8 @@ namespace Klive.Layout.Views;
 /// A region of the main content area (rules C4, C5, C6, K4): a tab row above the active document.
 /// Each tab (the <c>documentTab</c> class) shows the document's icon, its name, a marker for
 /// unsaved changes and a close button; a temporary tab has the <c>temporary</c> class, the active
-/// one <c>selected</c>. The tabs scroll when they do not fit; at the row's right end are the active
+/// one <c>selected</c>. The tabs scroll when they do not fit, with the mouse wheel or a thin
+/// <see cref="TabScrollBar"/> shown while the mouse is over the row; at the row's right end are the active
 /// document's commands and a button (the <c>documentList</c> class) whose menu lists every document
 /// of the region. The view has the <c>active</c> class while its region is the active one.
 /// </summary>
@@ -17,6 +19,7 @@ public sealed class RegionView : DockPanel
 {
     private readonly StackPanel _tabs = new() { Orientation = Orientation.Horizontal };
     private readonly ScrollViewer _scroller;
+    private readonly ScrollBar _bar;
     private readonly StackPanel _commands = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
     private readonly Button _list;
     private readonly ContentControl _body = new() { Classes = { "documentBody" } };
@@ -47,12 +50,40 @@ public sealed class RegionView : DockPanel
         menu.Opening += (_, _) => menu.ItemsSource = ListItems();
         _list.Flyout = menu;
 
+        // C4: a thin scroll bar over the tabs' bottom, there only while they do not fit; the style
+        // shows it while the mouse is over the row. Only its thumb takes the mouse.
+        _bar = new ScrollBar
+        {
+            Orientation = Orientation.Horizontal,
+            Visibility = ScrollBarVisibility.Auto,
+            AllowAutoHide = false,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Classes = { "tabScrollBar" },
+        };
+        _scroller.ScrollChanged += (_, _) => UpdateBar();
+        _scroller.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ScrollViewer.ExtentProperty || e.Property == ScrollViewer.ViewportProperty)
+            {
+                UpdateBar();
+            }
+        };
+        _bar.ValueChanged += (_, e) =>
+        {
+            if (e.NewValue != _scroller.Offset.X)
+            {
+                _scroller.Offset = _scroller.Offset.WithX(e.NewValue);
+            }
+        };
+        // C4: the mouse wheel scrolls the tabs sideways, whichever way it turns.
+        _scroller.AddHandler(PointerWheelChangedEvent, (_, e) => e.Handled = ScrollTabsByWheel(e.Delta), RoutingStrategies.Tunnel);
+
         var end = new StackPanel { Orientation = Orientation.Horizontal, Classes = { "tabRowEnd" }, Children = { _commands, _list } };
         SetDock(end, Avalonia.Controls.Dock.Right);
         TabRow = new Border
         {
             Classes = { "tabRow", "documentTabRow" },
-            Child = new DockPanel { Children = { end, _scroller } },
+            Child = new DockPanel { Children = { end, new Panel { Children = { _scroller, _bar } } } },
         };
         SetDock(TabRow, Avalonia.Controls.Dock.Top);
         Children.Add(TabRow);
@@ -78,6 +109,15 @@ public sealed class RegionView : DockPanel
 
     /// <summary>The scroller of the tabs that do not fit (C4).</summary>
     public ScrollViewer TabScroller => _scroller;
+
+    /// <summary>
+    /// The scroll bar of the tabs (the <c>tabScrollBar</c> class): visible only while they do not
+    /// fit, and shown by the style while the mouse is over the tab row (C4).
+    /// </summary>
+    public ScrollBar TabScrollBar => _bar;
+
+    /// <summary>How far one step of the mouse wheel scrolls the tabs, in pixels: Avalonia's own step.</summary>
+    public const double WheelStep = 50;
 
     /// <summary>The button whose menu lists every document of the region (C4).</summary>
     public Button DocumentListButton => _list;
@@ -195,6 +235,27 @@ public sealed class RegionView : DockPanel
 
         _revealActive = Region.Active is not null;
         _scroller.InvalidateArrange();
+    }
+
+    private void UpdateBar()
+    {
+        _bar.Maximum = Math.Max(0, _scroller.Extent.Width - _scroller.Viewport.Width);
+        _bar.ViewportSize = _scroller.Viewport.Width;
+        _bar.Value = _scroller.Offset.X;
+    }
+
+    // The larger of the wheel's two directions scrolls, so a plain wheel and a trackpad both work.
+    private bool ScrollTabsByWheel(Vector delta)
+    {
+        var step = Math.Abs(delta.X) > Math.Abs(delta.Y) ? delta.X : delta.Y;
+        var most = Math.Max(0, _scroller.Extent.Width - _scroller.Viewport.Width);
+        if (step == 0 || most == 0)
+        {
+            return false;
+        }
+
+        _scroller.Offset = _scroller.Offset.WithX(Math.Clamp(_scroller.Offset.X - (step * WheelStep), 0, most));
+        return true;
     }
 
     /// <summary>
