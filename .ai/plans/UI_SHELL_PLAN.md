@@ -1250,8 +1250,9 @@ replaces them.
       `ActivityBarModel.Reorder`, and `Pane.Icon` for M7. `LayoutHost` runs the drag with
       `DropHighlight`, as `DocumentAreaView` does for tabs, and asks the activity bar, the side
       bars and the panel where a drop lands.
-    - Drag sources: a side bar's pane header, a panel pane's header, a single-pane panel tab
-      (it stands for its pane, P4) and an activity's icon. A side bar's header now collapses and
+    - Drag sources: a side bar's pane header, a panel pane's header, a panel tab and an
+      activity's icon. Along the panel's tab row a dragged tab reorders the tabs; elsewhere a
+      single-pane tab stands for its pane (P4), and a tab of several panes goes nowhere. A side bar's header now collapses and
       expands on letting go, so a press can start a drag.
     - Highlights: an insert bar in a side bar, the panel's tab row or among a panel tab's panes;
       the icon of the activity a pane would join; the activity bar's empty space for a new one.

@@ -91,7 +91,10 @@ public sealed class LayoutHost : Control
     /// </summary>
     public Border DropHighlight { get; }
 
-    /// <summary>The <see cref="Pane"/> or <see cref="Activity"/> being dragged; <see langword="null"/> when none is.</summary>
+    /// <summary>
+    /// The <see cref="Pane"/>, <see cref="Activity"/> or <see cref="PanelTab"/> being dragged;
+    /// <see langword="null"/> when none is.
+    /// </summary>
     public object? DraggedItem { get; private set; }
 
     /// <summary>
@@ -173,6 +176,12 @@ public sealed class LayoutHost : Control
             case int index when dragged is Activity activity:
                 ActivityBarOf()?.Model?.Reorder(activity, index);
                 break;
+            case int index when dragged is PanelTab tab:
+                PanelOf()?.Model?.Reorder(tab, index);
+                break;
+            case PaneDrop drop when dragged is PanelTab { IsSinglePane: true } tab:
+                Arrangement?.Drop(tab.Panes[0], drop);
+                break;
             default:
                 break;
         }
@@ -199,12 +208,20 @@ public sealed class LayoutHost : Control
             case Activity when ActivityBarOf() is { } bar && BoundsIn(bar) is { } bounds && bounds.Contains(point):
                 var (index, highlight) = bar.ActivityIndexAt(point - bounds.Position, SplitterThickness);
                 return (index, highlight.Translate(bounds.Position), true);
+            // A panel tab: along the tab row it reorders; elsewhere a single-pane tab moves its pane.
+            case PanelTab when PanelOf() is { } panel && BoundsIn(panel) is { } bounds
+                && panel.TabIndexAt(point - bounds.Position, SplitterThickness) is { } at:
+                return (at.Index, at.Highlight.Translate(bounds.Position), true);
+            case PanelTab { IsSinglePane: true } tab when PaneDropAt(point) is { } found && Arrangement?.CanDrop(tab.Panes[0], found.Drop) == true:
+                return found;
             default:
                 return null;
         }
     }
 
     private ActivityBarView? ActivityBarOf() => DropTargets().OfType<ActivityBarView>().FirstOrDefault();
+
+    private PanelView? PanelOf() => DropTargets().OfType<PanelView>().FirstOrDefault();
 
     // The views panes drop into: the activity bar's, the side bars' and the panel's, where shown.
     private IEnumerable<Control> DropTargets() =>

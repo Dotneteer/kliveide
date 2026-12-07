@@ -109,13 +109,9 @@ public sealed class PanelView : DockPanel
         }
 
         var row = _row.Bounds;
-        if (row.Contains(point))
+        if (TabIndexAt(point, thickness) is { } onRow)
         {
-            var buttons = model.Tabs.Select(t => BoundsIn(_views[t].Button)).ToList();
-            var index = buttons.Count(b => b.Center.X < point.X);
-            var x = index < buttons.Count ? buttons[index].Left : buttons.Count > 0 ? buttons[^1].Right : row.Left;
-            var left = Math.Clamp(x - (thickness / 2), row.Left, Math.Max(row.Left, row.Right - thickness));
-            return (new DropOnPanelTabRow(index), new Rect(left, row.Top, thickness, row.Height), true);
+            return (new DropOnPanelTabRow(onRow.Index), onRow.Highlight, true);
         }
 
         if (model.Selected is { } tab && _views[tab].View is var view && BoundsIn(view) is var body && body.Contains(point))
@@ -134,6 +130,26 @@ public sealed class PanelView : DockPanel
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Where a tab goes for <paramref name="point"/> (in this panel's coordinates) on the tab row:
+    /// before the tab whose middle is right of it, or after the last; with a bar
+    /// <paramref name="thickness"/> thick where it would go. <see langword="null"/> off the tab row.
+    /// </summary>
+    internal (int Index, Rect Highlight)? TabIndexAt(Point point, double thickness)
+    {
+        var row = _row.Bounds;
+        if (Model is not { } model || !row.Contains(point))
+        {
+            return null;
+        }
+
+        var buttons = model.Tabs.Select(t => BoundsIn(_views[t].Button)).ToList();
+        var index = buttons.Count(b => b.Center.X < point.X);
+        var x = index < buttons.Count ? buttons[index].Left : buttons.Count > 0 ? buttons[^1].Right : row.Left;
+        var left = Math.Clamp(x - (thickness / 2), row.Left, Math.Max(row.Left, row.Right - thickness));
+        return (index, new Rect(left, row.Top, thickness, row.Height));
     }
 
     private Rect BoundsIn(Visual visual) =>
@@ -182,8 +198,9 @@ public sealed class PanelView : DockPanel
         {
             var button = new Button { Content = tab.Name, Classes = { "panelTab" } };
             button.Click += (_, _) => Model?.Select(tab);
-            // M4: a single-pane tab stands for its pane (P4), so dragging it moves the pane.
-            PaneDrag.Attach(button, () => tab.IsSinglePane ? tab.Panes[0] : null);
+            // Along the tab row a dragged tab reorders the tabs; elsewhere a single-pane tab stands
+            // for its pane (P4), so dragging it there moves the pane (M4).
+            PaneDrag.Attach(button, () => tab);
             var view = new PanelTabView(tab);
             tab.Changed += OnChanged;
             _views[tab] = (button, view);

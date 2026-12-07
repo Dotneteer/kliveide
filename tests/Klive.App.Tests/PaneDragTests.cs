@@ -192,4 +192,27 @@ public class PaneDragTests
         Release(window, new Point(at.X + 2, at.Y));
         Assert.False(project.IsExpanded);
     }
+
+    // Panel tabs reorder along the tab row, and are not copied.
+    [AvaloniaFact]
+    public void A_panel_tab_dragged_along_the_tab_row_reorders_the_tabs()
+    {
+        var window = Open();
+        var tabs = window.Panel.Tabs.ToList();
+        var (output, commands, log) = (tabs[0], tabs[1], tabs[2]);
+
+        // Output onto Commands' right half: after it, with a bar; still one Output with its pane.
+        Drop(window, Panel(window).ButtonOf(output), In(Panel(window).ButtonOf(commands), window, 0.8, 0.5));
+        Assert.Equal([commands, output, log], window.Panel.Tabs);
+        Assert.Equal(["output"], output.Panes.Select(p => p.Id));
+
+        // Machine Log, with three panes, onto Commands' left half: first.
+        Drop(window, Panel(window).ButtonOf(log), In(Panel(window).ButtonOf(commands), window, 0.2, 0.5));
+        Assert.Equal([log, commands, output], window.Panel.Tabs);
+
+        // A tab of several panes stands for no pane: a side bar refuses it.
+        Drop(window, Panel(window).ButtonOf(log), In(Primary(window), window, 0.5, 0.99), highlighted: false);
+        Assert.Equal(3, log.Panes.Count);
+        Assert.Equal([log, commands, output], window.Panel.Tabs);
+    }
 }

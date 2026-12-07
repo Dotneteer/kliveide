@@ -117,7 +117,8 @@ does not move. A new activity or tab takes the pane's name and `Icon` (M7; by de
 letters of its first two words); a panel tab keeps the name it was made with when panes join it.
 An emptied made activity or tab goes, an emptied built-in one stays (M8), and the place a pane
 lands in is shown. Reset Layout drops
-the activities and tabs moves made. `ActivityBarModel.Reorder` moves an activity's icon (P2).
+the activities and tabs moves made. `ActivityBarModel.Reorder` moves an activity's icon (P2), and
+`PanelModel.Reorder` a panel tab.
 
 ## The views
 
@@ -176,8 +177,10 @@ a tab row whose tabs do not fit, a dragged tab scrolls the row by `AutoScrollSte
 `AutoScrollInterval`; the insert bar stays where the tabs show.
 
 Panes and activity icons are dragged in the `LayoutHost` (M4, M5, P2), given its `Arrangement`.
-A side bar's pane header, a panel pane's header, a single-pane panel tab's button (it stands for
-its pane) and an activity's icon start a drag past `DocumentAreaView.DragThreshold`. `PaneDropAt`
+A side bar's pane header, a panel pane's header, a panel tab's button and an activity's icon
+start a drag past `DocumentAreaView.DragThreshold`. A panel tab dragged along the panel's tab row
+reorders the tabs (`PanelModel.Reorder`); dragged elsewhere, a single-pane tab stands for its
+pane, and a tab of several panes goes nowhere. `PaneDropAt`
 asks the view under the mouse: `ActivityBarView` (an icon, or the empty space below the icons),
 `SideBarView` (before the pane whose middle is below the mouse) or `PanelView` (its tab row, or
 the shown tab's panes). `DropHighlight` shows the place where `CanDrop` accepts, a bar (the

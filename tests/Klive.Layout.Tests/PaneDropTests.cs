@@ -189,7 +189,7 @@ public class PaneDropTests
 
     // K2: commands travel with the pane; P2: activities reorder.
     [Fact]
-    public void Commands_travel_with_the_pane_and_activities_reorder()
+    public void Commands_travel_with_the_pane_and_activities_and_panel_tabs_reorder()
     {
         var places = new Places();
         var command = new PaneCommand("Clear", "×", new NoCommand());
@@ -203,6 +203,12 @@ public class PaneDropTests
         Assert.True(places.Bar.Reorder(places.Debug, 2));
         Assert.Equal([places.Explorer, places.Debug], places.Bar.Activities);
         Assert.False(places.Bar.Reorder(new Activity("other", "Other", "Ot"), 0));
+
+        // Panel tabs reorder the same way.
+        var tab = places.Panel.Tabs[0];
+        Assert.True(places.Panel.Reorder(tab, places.Panel.Tabs.Count));
+        Assert.Same(tab, places.Panel.Tabs[^1]);
+        Assert.False(places.Panel.Reorder(new PanelTab("other", "Other", [new Pane("o", "O")]), 0));
     }
 
     private sealed class NoCommand : System.Windows.Input.ICommand

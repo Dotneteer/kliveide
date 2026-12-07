@@ -216,6 +216,26 @@ public sealed class PanelModel
     }
 
     /// <summary>
+    /// Moves <paramref name="tab"/> before the tab at <paramref name="index"/>, counted before it
+    /// moves, or after the last.
+    /// </summary>
+    /// <returns>Whether the panel holds the tab, so it moved.</returns>
+    public bool Reorder(PanelTab tab, int index)
+    {
+        var from = _tabs.IndexOf(tab);
+        if (from < 0)
+        {
+            return false;
+        }
+
+        index = Math.Clamp(index, 0, _tabs.Count);
+        _tabs.RemoveAt(from);
+        _tabs.Insert(index > from ? index - 1 : index, tab);
+        Changed?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
+    /// <summary>
     /// Takes <paramref name="tab"/> out of the panel (M8). When it was selected, the first tab left
     /// is selected.
     /// </summary>
