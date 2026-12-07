@@ -22,7 +22,7 @@ public enum ZxSpectrum48Model
 }
 
 /// <summary>The ZX Spectrum 48K, and its 16K and NTSC models.</summary>
-public sealed partial class ZxSpectrum48Machine : ZxSpectrumCore
+public sealed partial class ZxSpectrum48Machine : ZxSpectrumCore, IMachine
 {
     private const int MemorySize = 0x10000;
 
@@ -232,6 +232,9 @@ public sealed partial class ZxSpectrum48Machine : ZxSpectrumCore
         ClearRam(is16k);
         Reset();
     }
+
+    /// <summary>Power-on as the current <see cref="Model"/>.</summary>
+    public void HardReset() => HardReset(Model);
 
     /// <summary>Draws the whole picture from the memory as it is now.</summary>
     public void RenderInstantScreen() => RenderUlaDisplay();

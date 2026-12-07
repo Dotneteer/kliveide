@@ -1,0 +1,298 @@
+using System.Collections.Concurrent;
+using Klive.Emulation;
+
+namespace Klive.Shell.Machines;
+
+/// <summary>
+/// Runs a machine on a thread of its own (ZX Spectrum 48K plan, R1-R4) and keeps the states and
+/// rules of the toolbar's controls (R2), as the current Klive IDE's <c>MachineController.ts</c> does.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The UI thread calls the commands; each changes <see cref="State"/> at once, so the controls follow
+/// without waiting, and queues the work for the machine thread, which takes the queue between
+/// frames. The machine thread runs one frame, hands its picture over (<see cref="Frames"/>), and
+/// waits until the next frame's time: <see cref="IMachine.TactsInFrame"/> clock periods after the
+/// last one's. A frame with a clock multiplier holds that many times the tacts in the same time.
+/// </para>
+/// <para>
+/// What the machine thread reports reaches the UI through the post delegate, so the events come on
+/// the UI thread. A report of a run that has been stopped or restarted since is dropped.
+/// </para>
+/// </remarks>
+public sealed class MachineController : IDisposable
+{
+    /* How many frames late the machine may fall before it stops catching up and keeps the pace from now */
+    private const int MaxLagFrames = 5;
+
+    private readonly IMachine _machine;
+    private readonly IFrameClock _clock;
+    private readonly Action<Action> _post;
+    private readonly ConcurrentQueue<Action> _commands = new();
+    private readonly AutoResetEvent _wake = new(false);
+    private readonly Thread? _thread;
+
+    /* The machine thread's own state: only it reads and writes these */
+    private bool _running;
+    private bool _exit;
+    private int _threadRun;
+    private long _nextFrameTime;
+    private bool _paceFromNow;
+
+    /* The UI's run: a report of an older one is dropped */
+    private int _run;
+    private bool _disposed;
+
+    /// <summary>Creates the controller of <paramref name="machine"/> and starts its thread.</summary>
+    /// <param name="machine">The machine; from now on only the machine thread touches it.</param>
+    /// <param name="post">Runs an action on the UI thread, later.</param>
+    /// <param name="clock">The clock; the real one if omitted.</param>
+    public MachineController(IMachine machine, Action<Action> post, IFrameClock? clock = null)
+        : this(machine, post, clock ?? new SystemFrameClock(), startThread: true)
+    {
+    }
+
+    /* Without a thread, the tests turn the machine thread's loop by hand (RunIteration) */
+    internal MachineController(IMachine machine, Action<Action> post, IFrameClock clock, bool startThread)
+    {
+        _machine = machine ?? throw new ArgumentNullException(nameof(machine));
+        _post = post ?? throw new ArgumentNullException(nameof(post));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        BaseClockFrequency = machine.BaseClockFrequency;
+        TactsInFrame = machine.TactsInFrame;
+        if (startThread)
+        {
+            _thread = new Thread(ThreadLoop) { IsBackground = true, Name = "Klive machine" };
+            _thread.Start();
+        }
+    }
+
+    /// <summary>Raised on the UI thread after the state changed.</summary>
+    public event EventHandler? StateChanged;
+
+    /// <summary>Raised on the UI thread after the machine completed a frame.</summary>
+    public event EventHandler? FrameCompleted;
+
+    /// <summary>The machine's state.</summary>
+    public MachineState State { get; private set; }
+
+    /// <summary>Whether it was started with Debug rather than Run.</summary>
+    public bool IsDebugging { get; private set; }
+
+    /// <summary>The frames completed since the machine started, as last reported.</summary>
+    public long FrameCount { get; private set; }
+
+    /// <summary>The machine's time for the last frame, in milliseconds.</summary>
+    public double LastFrameCpuMilliseconds { get; private set; }
+
+    /// <summary>The finished frames' pictures.</summary>
+    public MachineFrames Frames { get; } = new();
+
+    /// <summary>The machine's base clock frequency in Hz.</summary>
+    public int BaseClockFrequency { get; private set; }
+
+    /// <summary>The tacts of a frame at the base clock.</summary>
+    public int TactsInFrame { get; private set; }
+
+    /// <summary>A frame's time, in milliseconds.</summary>
+    public double FrameMilliseconds => TactsInFrame * 1000.0 / BaseClockFrequency;
+
+    /// <summary>Whether Run and Debug can start it.</summary>
+    public bool CanStart => State == MachineState.Stopped;
+
+    /// <summary>Whether Pause can pause it.</summary>
+    public bool CanPause => State == MachineState.Running;
+
+    /// <summary>Whether Continue can go on.</summary>
+    public bool IsPaused => State == MachineState.Paused;
+
+    /// <summary>Whether Stop and Restart act.</summary>
+    public bool CanStopOrRestart => State != MachineState.Stopped;
+
+    /// <summary>Whether Step Into, Step Over and Step Out can step: not until the debugging plan (R2).</summary>
+    public static bool CanStep => false;
+
+    /// <summary>A line about the state, for the status bar: "Machine: running".</summary>
+    public string StateText => State switch
+    {
+        MachineState.Running => IsDebugging ? "Machine: debugging" : "Machine: running",
+        MachineState.Paused => "Machine: paused",
+        _ => "Machine: stopped",
+    };
+
+    /// <summary>Starts the stopped machine from a hard reset; Debug runs as Run until the debugging plan (R2).</summary>
+    public void Start(bool debug)
+    {
+        if (CanStart)
+        {
+            IsDebugging = debug;
+            StartRun();
+        }
+    }
+
+    /// <summary>Pauses the running machine after its current frame.</summary>
+    public void Pause()
+    {
+        if (CanPause)
+        {
+            Send(() => _running = false);
+            Set(MachineState.Paused);
+        }
+    }
+
+    /// <summary>Goes on from a pause, debugging or not.</summary>
+    public void Continue(bool debug)
+    {
+        if (IsPaused)
+        {
+            IsDebugging = debug;
+            Send(() =>
+            {
+                _running = true;
+                _paceFromNow = true;
+            });
+            Set(MachineState.Running);
+        }
+    }
+
+    /// <summary>Stops the machine; the next start is a hard reset.</summary>
+    public void Stop()
+    {
+        if (CanStopOrRestart)
+        {
+            _run++;
+            var run = _run;
+            Send(() =>
+            {
+                _running = false;
+                _threadRun = run;
+            });
+            IsDebugging = false;
+            Set(MachineState.Stopped);
+        }
+    }
+
+    /// <summary>Stop, then Start: the machine runs again from a hard reset.</summary>
+    public void Restart()
+    {
+        if (CanStopOrRestart)
+        {
+            StartRun();
+        }
+    }
+
+    /// <summary>Presses or releases a key of the machine, between frames.</summary>
+    public void SetKeyStatus(int key, bool down) => Send(() => _machine.SetKeyStatus(key, down));
+
+    /// <summary>Ends the machine thread; the machine stops where it is.</summary>
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+        _disposed = true;
+        _commands.Enqueue(() => _exit = true);
+        _wake.Set();
+        _thread?.Join();
+        _wake.Dispose();
+    }
+
+    /* A start from Stopped and a restart both begin with a hard reset, as in the current Klive IDE */
+    private void StartRun()
+    {
+        _run++;
+        var run = _run;
+        FrameCount = 0;
+        LastFrameCpuMilliseconds = 0;
+        Send(() =>
+        {
+            _machine.HardReset();
+            _threadRun = run;
+            _running = true;
+            _paceFromNow = true;
+        });
+        Set(MachineState.Running);
+    }
+
+    /* Queues work for the machine thread; after Dispose there is none to do it */
+    private void Send(Action command)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+        _commands.Enqueue(command);
+        _wake.Set();
+    }
+
+    private void Set(MachineState state)
+    {
+        State = state;
+        StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ThreadLoop()
+    {
+        while (!_exit)
+        {
+            if (!RunIteration() && !_exit)
+            {
+                _wake.WaitOne();
+            }
+        }
+    }
+
+    /*
+     * One turn of the machine thread: the queued commands, then a frame if one is due, or a wait
+     * until it is. False when there is nothing to do until the next command.
+     */
+    internal bool RunIteration()
+    {
+        while (_commands.TryDequeue(out var command))
+        {
+            command();
+        }
+        if (_exit || !_running)
+        {
+            return false;
+        }
+
+        var now = _clock.Now;
+        var frameTicks = TactsInFrame * _clock.Frequency / BaseClockFrequency;
+        if (_paceFromNow || now - _nextFrameTime > MaxLagFrames * frameTicks)
+        {
+            _paceFromNow = false;
+            _nextFrameTime = now;
+        }
+        if (now < _nextFrameTime)
+        {
+            _clock.WaitUntil(_nextFrameTime, _wake);
+            return true;
+        }
+
+        RunFrame();
+        _nextFrameTime += frameTicks;
+        return true;
+    }
+
+    private void RunFrame()
+    {
+        var start = _clock.Now;
+        _machine.ExecuteFrame();
+        var cpuMilliseconds = (_clock.Now - start) * 1000.0 / _clock.Frequency;
+        Frames.Publish(_machine);
+        var run = _threadRun;
+        var frames = _machine.Frames;
+        _post(() =>
+        {
+            if (run != _run)
+            {
+                return;
+            }
+            FrameCount = frames;
+            LastFrameCpuMilliseconds = cpuMilliseconds;
+            FrameCompleted?.Invoke(this, EventArgs.Empty);
+        });
+    }
+}

@@ -1,8 +1,8 @@
 # Klive.Shell
 
 The IDE's shell: what the user works with around the documents. It holds the user settings, the
-commands, the menus, the code files, and the fake documents, panes, machine and emulator that
-stand in for the real ones until their plans. Its tests are in `tests/Klive.Shell.Tests`.
+commands, the menus, the code files, the machine's controller, and the fake documents, panes and
+emulator that stand in for the real ones until their plans. Its tests are in `tests/Klive.Shell.Tests`.
 
 ## The settings
 
@@ -111,17 +111,33 @@ unsaved marker, Save clears it. Each document is made once, so opening it again 
 to the front; `Restore` makes one from its id when the layout comes back. Real panes replace
 them in later plans.
 
-`FakeStatusItems` (in `Fakes/FakeStatusItems.cs`) puts the status bar's fake items about the
-whole IDE on its left side: the machine's state, which follows the fake machine, and the build
-result.
+`FakeStatusItems` (in `Fakes/FakeStatusItems.cs`) puts the status bar's items about the whole
+IDE on its left side: the machine's state, which follows the machine's controller, and the fake
+build result.
 
-`FakeMachine` (in `Fakes/FakeMachine.cs`) has the current Klive IDE's machine states (stopped,
-running, paused) and controls; it counts a frame on each `Tick` while it runs, and `Step` adds
-one while it is paused. `FakeEmulator` is the emulator document (C2, C3, EM1): a dark screen
-with the last frame drawn and the last key received, a fake virtual keyboard, a media strip and
+`FakeEmulator` is the emulator document (C2, C3, EM1): a dark screen with the machine's last
+frame number drawn and the last key received, a fake virtual keyboard, a media strip and
 the status information (EM11), the keyboard and the status information shown and hidden by its
 document's commands. Its document cannot be closed. It gets keys only while it has the keyboard
 focus (EM8), and draws only while it is shown, while the machine counts on (EM10).
+
+## The machine
+
+`Machines/` runs an emulated machine (`IMachine`, from `Klive.Emulation`) for the IDE (ZX Spectrum
+48K plan, R1-R4):
+
+- `MachineController` keeps the current Klive IDE's states (stopped, running, paused) and the
+  rules of the toolbar's controls. Start after Stop and Restart begin with a hard reset; Continue
+  goes on. Debug runs as Run, and the Step commands stay disabled, until the debugging plan.
+- The machine runs on a thread of its own, one frame per frame time, and nothing else touches it.
+  A command changes the state at once on the UI thread and queues the work, which the machine
+  thread does between frames; keys go the same way. What the thread reports comes back through
+  the post delegate, on the UI thread; a report of a run that was stopped since is dropped.
+- `MachineFrames` hands the finished picture over in two buffers, swapped under a lock: the UI
+  reads only the newer one, so a slow UI drops pictures and never slows the machine.
+- `IFrameClock` is the thread's clock; `SystemFrameClock` sleeps until shortly before the frame's
+  time and yields the rest, as a sleep can end a timer tick late (about 15.6 ms on Windows). The
+  tests give a fake clock and turn the thread's loop by hand (`RunIteration`).
 
 ## The icons
 

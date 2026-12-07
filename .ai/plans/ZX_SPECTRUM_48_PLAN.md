@@ -1,6 +1,6 @@
 # ZX Spectrum 48K plan
 
-**Status: ready.** The design is agreed with the project author; the core is ported to C# (N1). Steps 1 to 3 are built.
+**Status: ready.** The design is agreed with the project author; the core is ported to C# (N1). Steps 1 to 4 are built.
 
 ## Goal
 
@@ -102,7 +102,8 @@ with paths relative to `/Users/dotneteer/source/kliveide`, at commit `f0f84414ca
 
 - **R1. The machine runs on a thread of its own**, not on the UI thread. It runs one frame at a
   time (69,888 T-states on the PAL 48K, 59,136 on NTSC), then waits until the frame's time has
-  come: 1/50.08 of a second on PAL, 1/59.94 on NTSC, divided by the clock multiplier.
+  come: 1/50.08 of a second on PAL, 1/59.65 on NTSC (59,136 tacts at 3.5275 MHz). A clock
+  multiplier makes a frame hold more tacts in the same time, as the C core's frame length does.
   - The UI thread never touches the machine. It sends commands (start, pause, a key, a tape) into
     a queue that the machine thread takes between frames, and gets back the finished frame and the
     state (R3).
@@ -254,9 +255,15 @@ Each step is one reviewable commit, with its tests and the documentation it chan
 3. [x] **Checked against the C core** (Q4). Fix what differs in the port, function by function,
    until it passes. *Done:* nothing differed. The accuracy kit (Q3) moved to step 9: every 48K
    program in it loads from a tape.
-4. [ ] **The machine thread and controller** (R1-R4). `MachineController` replaces `FakeMachine`
+4. [x] **The machine thread and controller** (R1-R4). `MachineController` replaces `FakeMachine`
    behind the toolbar and the status bar; the fake screen shows the real frame count.
    *Tests:* the state rules, frame pacing with a fake clock, commands between frames.
+   *Done:* `IMachine` is in `Klive.Emulation`; `MachineController`, its clock and the frame
+   handover (`MachineFrames`) are in `Klive.Shell/Machines/`. A machine more than five frames late
+   keeps the pace from now instead of catching up in a burst. The Step commands are disabled. To
+   check on Windows: a sleep there can end up to 15.6 ms late, so the frames keep their average
+   rate but not an even pace; the clock sleeps to 2 ms before the frame time and yields the rest.
+   The sound step (A2) may pace frames by the audio device instead.
 5. [ ] **The picture** (P1, P2). The emulator document draws the machine; the fake screen goes.
    *Tests:* headless: a rendered frame shows the boot screen; drawing stops behind another tab.
 6. [ ] **The keyboard** (K1, K2). *Tests:* the mapping table; headless: keys reach the matrix only

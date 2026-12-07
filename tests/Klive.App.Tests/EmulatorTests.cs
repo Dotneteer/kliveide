@@ -9,12 +9,16 @@ using Klive.Layout.Views;
 using Klive.Shell.Commands;
 using Klive.Shell.Documents;
 using Klive.Shell.Fakes;
+using Klive.Shell.Machines;
 using Klive.Shell.Menus;
 using Xunit;
 
 namespace Klive.App.Tests;
 
-/// <summary>The fake emulator document and the machine's controls (UI shell plan, step 20).</summary>
+/// <summary>
+/// The fake emulator document and the machine's controls (UI shell plan, step 20), on the real
+/// machine's controller (ZX Spectrum 48K plan, step 4).
+/// </summary>
 public sealed class EmulatorTests : IDisposable
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("klive-emulator-");
@@ -45,6 +49,19 @@ public sealed class EmulatorTests : IDisposable
         Settle(window);
     }
 
+    /* Lets the machine thread run until the window has seen `count` more frames */
+    private static void WaitForFrames(MainWindow window, int count)
+    {
+        var target = window.Machine.FrameCount + count;
+        var started = DateTime.UtcNow;
+        while (window.Machine.FrameCount < target && DateTime.UtcNow - started < TimeSpan.FromSeconds(10))
+        {
+            Thread.Sleep(5);
+            Dispatcher.UIThread.RunJobs();
+        }
+        Assert.True(window.Machine.FrameCount >= target, $"{window.Machine.FrameCount} frames, waiting for {target}");
+    }
+
     private static Button[] Toolbar(MainWindow window) =>
         [.. window.GetControl<StackPanel>("MachineControls").Children.OfType<Button>()];
 
@@ -62,29 +79,31 @@ public sealed class EmulatorTests : IDisposable
         Assert.Equal("Welcome", window.Documents.ActiveDocument!.Name);
 
         Run(window, CommandIds.MachineRun);
-        Assert.Equal(FakeMachineState.Running, machine.State);
+        Assert.Equal(MachineState.Running, machine.State);
         Assert.Same(window.Emulator.Document, window.Documents.ActiveDocument);
         Assert.True(window.Emulator.IsKeyboardFocusWithin);
         Assert.Equal("Machine: running", window.StatusBarModel.Left[0].Text);
         Assert.Equal([false, false, true, true, true, false, false, false], buttons.Select(b => b.IsEffectivelyEnabled));
 
+        WaitForFrames(window, 1);
+
         Run(window, CommandIds.MachinePause);
         Assert.Equal("Continue", ToolTip.GetTip(buttons[0]));
         Assert.Equal("Continue Debugging", ToolTip.GetTip(buttons[1]));
-        var frames = machine.FrameCount;
-        Run(window, CommandIds.StepOver);
-        Assert.Equal(frames + 1, machine.FrameCount);
+        // R2: the Step commands wait for the debugging plan.
+        Assert.Equal([true, true, false, true, true, false, false, false], buttons.Select(b => b.IsEffectivelyEnabled));
+        Assert.False(App.Commands.Run(CommandIds.StepOver));
 
         Run(window, CommandIds.MachineDebug);
         Assert.True(machine.IsDebugging);
         Assert.Equal("Machine: debugging", window.StatusBarModel.Left[0].Text);
-        machine.Tick();
-        // Checked before the dispatcher runs, so the window's clock adds no frame.
+        WaitForFrames(window, 1);
+        // Checked before the dispatcher runs: the restarted run starts its count again.
         Assert.True(App.Commands.Run(CommandIds.MachineRestart));
         Assert.Equal(0, machine.FrameCount);
 
         Run(window, CommandIds.MachineStop);
-        Assert.Equal(FakeMachineState.Stopped, machine.State);
+        Assert.Equal(MachineState.Stopped, machine.State);
         Assert.Equal("Run Machine", ToolTip.GetTip(buttons[0]));
     }
 
@@ -149,28 +168,22 @@ public sealed class EmulatorTests : IDisposable
     {
         var window = Open();
         var emulator = window.Emulator;
-        // The window's clock ticks too, while the test lets the dispatcher run: counts are relative.
+        // The machine runs on its own thread while the test lets the dispatcher run: counts are relative.
         Run(window, CommandIds.MachineRun);
-        window.Machine.Tick();
+        WaitForFrames(window, 1);
         Assert.Equal(window.Machine.FrameCount, emulator.LastDrawnFrame);
 
         window.FakeDocuments.OpenWelcome();
         Settle(window);
         var drawn = emulator.DrawnFrames;
         var lastDrawn = emulator.LastDrawnFrame;
-        var frames = window.Machine.FrameCount;
-        for (var i = 0; i < 10; i++)
-        {
-            window.Machine.Tick();
-        }
-
-        Assert.Equal(frames + 10, window.Machine.FrameCount);
+        WaitForFrames(window, 10);
         Assert.Equal(drawn, emulator.DrawnFrames);
         Assert.Equal(lastDrawn, emulator.LastDrawnFrame);
 
         window.FocusEmulator();
         Settle(window);
-        window.Machine.Tick();
+        WaitForFrames(window, 1);
         Assert.Equal(window.Machine.FrameCount, emulator.LastDrawnFrame);
         Assert.True(emulator.DrawnFrames > drawn);
         Run(window, CommandIds.MachineStop);

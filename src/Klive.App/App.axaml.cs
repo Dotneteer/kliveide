@@ -8,8 +8,8 @@ using Avalonia.Threading;
 using Klive.Layout;
 using Klive.Shell.Commands;
 using Klive.Shell.Documents;
-using Klive.Shell.Fakes;
 using Klive.Shell.Icons;
+using Klive.Shell.Machines;
 using Klive.Shell.Menus;
 using Klive.Shell.Settings;
 using Klive.Theming;
@@ -234,7 +234,10 @@ public partial class App : Application
             CommandIds.Redo, "Redo", () => _mainWindow!.CodeFiles.Redo(ActiveDocument), () => ActiveFile?.Buffer.CanRedo == true));
     }
 
-    /// <summary>The machine's controls on the toolbar (EM4), acting on the fake machine (step 20).</summary>
+    /// <summary>
+    /// The machine's controls on the toolbar (EM4), acting on the machine's controller (ZX Spectrum
+    /// 48K plan, R2). The Step commands stay disabled until the debugging plan.
+    /// </summary>
     private void RegisterMachineCommands()
     {
         Machine(CommandIds.MachineRun, RunName(debug: false), IconIds.Run, m => m.CanStart || m.IsPaused, m => Run(m, debug: false), focus: true);
@@ -242,11 +245,11 @@ public partial class App : Application
         Machine(CommandIds.MachinePause, "Pause", IconIds.Pause, m => m.CanPause, m => m.Pause());
         Machine(CommandIds.MachineStop, "Stop", IconIds.Stop, m => m.CanStopOrRestart, m => m.Stop());
         Machine(CommandIds.MachineRestart, "Restart", IconIds.Restart, m => m.CanStopOrRestart, m => m.Restart(), focus: true);
-        Machine(CommandIds.StepInto, "Step Into", IconIds.StepInto, m => m.IsPaused, m => m.Step());
-        Machine(CommandIds.StepOver, "Step Over", IconIds.StepOver, m => m.IsPaused, m => m.Step());
-        Machine(CommandIds.StepOut, "Step Out", IconIds.StepOut, m => m.IsPaused, m => m.Step());
+        Machine(CommandIds.StepInto, "Step Into", IconIds.StepInto, _ => MachineController.CanStep, _ => { });
+        Machine(CommandIds.StepOver, "Step Over", IconIds.StepOver, _ => MachineController.CanStep, _ => { });
+        Machine(CommandIds.StepOut, "Step Out", IconIds.StepOut, _ => MachineController.CanStep, _ => { });
 
-        static void Run(FakeMachine machine, bool debug)
+        static void Run(MachineController machine, bool debug)
         {
             if (machine.IsPaused)
             {
@@ -259,7 +262,7 @@ public partial class App : Application
         }
 
         // EM9: Run, Debug, Continue and Restart give the emulator the focus.
-        void Machine(string id, string name, string icon, Func<FakeMachine, bool> canRun, Action<FakeMachine> run, bool focus = false) =>
+        void Machine(string id, string name, string icon, Func<MachineController, bool> canRun, Action<MachineController> run, bool focus = false) =>
             Commands.Register(new Command(id, name, () =>
             {
                 run(_mainWindow!.Machine);

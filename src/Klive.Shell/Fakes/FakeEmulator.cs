@@ -5,12 +5,14 @@ using Avalonia.Layout;
 using Klive.Layout;
 using Klive.Shell.Commands;
 using Klive.Shell.Icons;
+using Klive.Shell.Machines;
 
 namespace Klive.Shell.Fakes;
 
 /// <summary>
 /// The fake emulator document (UI shell plan, step 20): a dark screen saying where the machine's
-/// picture will be, with the last frame drawn and the last key received; below it a fake virtual
+/// picture will be, with the last frame the real machine drew (ZX Spectrum 48K plan, step 4) and
+/// the last key received; below it a fake virtual
 /// keyboard, a media strip and the status information (EM11). It is always open (EM1) and there
 /// is one (C3). It gets keys only while it has the keyboard focus (EM8). The machine counts on
 /// while another tab is in front; only drawing stops (EM10).
@@ -28,7 +30,7 @@ public sealed class FakeEmulator : DockPanel
     private bool _pictureOnly;
 
     /// <summary>Creates the emulator of <paramref name="machine"/>, and its document.</summary>
-    public FakeEmulator(FakeMachine machine)
+    public FakeEmulator(MachineController machine)
     {
         Machine = machine ?? throw new ArgumentNullException(nameof(machine));
         Focusable = true;
@@ -103,7 +105,7 @@ public sealed class FakeEmulator : DockPanel
     }
 
     /// <summary>The machine it shows.</summary>
-    public FakeMachine Machine { get; }
+    public MachineController Machine { get; }
 
     /// <summary>The emulator's document: always open, with no close button (EM1).</summary>
     public Document Document { get; }
@@ -190,7 +192,8 @@ public sealed class FakeEmulator : DockPanel
 
     private void Draw()
     {
-        _status.Text = $"Frame {Machine.FrameCount:N0} · {FakeMachine.FrameMilliseconds:0} ms per frame · 3.5469 MHz · {Machine.State}";
+        _status.Text = $"Frame {Machine.FrameCount:N0} · {Machine.FrameMilliseconds:0.00} ms per frame · " +
+            $"{Machine.BaseClockFrequency / 1e6:0.0000} MHz · {Machine.State}";
         if (!IsDrawing)
         {
             return;

@@ -4,8 +4,10 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media.Transformation;
+using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Layout;
 using Klive.Shell.Fakes;
+using Klive.Shell.Machines;
 using Klive.Theming;
 
 namespace Klive.App;
@@ -24,7 +26,7 @@ public partial class EmulatorWindow : Window
 
     /// <summary>For the AXAML previewer only.</summary>
     public EmulatorWindow()
-        : this(new DocumentWindows(new DocumentArea()), new FakeEmulator(new FakeMachine()))
+        : this(new DocumentWindows(new DocumentArea()), new FakeEmulator(new MachineController(new ZxSpectrum48Machine(), _ => { })))
     {
     }
 

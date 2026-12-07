@@ -1,11 +1,13 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Layout;
 using Klive.Shell.Commands;
 using Klive.Shell.Documents;
 using Klive.Shell.Fakes;
 using Klive.Shell.Icons;
+using Klive.Shell.Machines;
 using Klive.Theming.Icons;
 
 namespace Klive.App;
@@ -13,8 +15,6 @@ namespace Klive.App;
 /// <summary>The IDE's main window. The UI shell plan fills it step by step.</summary>
 public partial class MainWindow : Window
 {
-    private readonly DispatcherTimer _clock;
-
     /// <summary>A main window with the default layout, the emulator and Welcome open.</summary>
     public MainWindow()
         : this(null) => OpenDocuments(null);
@@ -48,12 +48,10 @@ public partial class MainWindow : Window
         PanelView.Arrangement = Arrangement;
         // M4: panes and activity icons are dragged in the layout.
         Layout.Arrangement = Arrangement;
-        Machine = new FakeMachine();
+        // R1: the machine runs on a thread of its own; what it reports comes back on the UI thread.
+        Machine = new MachineController(new ZxSpectrum48Machine(), action => Dispatcher.UIThread.Post(action));
+        Closed += (_, _) => Machine.Dispose();
         Emulator = new FakeEmulator(Machine);
-        // The fake machine completes a frame every 20 milliseconds while it runs.
-        _clock = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(FakeMachine.FrameMilliseconds) };
-        _clock.Tick += (_, _) => Machine.Tick();
-        Machine.StateChanged += (_, _) => _clock.IsEnabled = Machine.State == FakeMachineState.Running;
         StatusBarModel = new StatusBarModel(Documents);
         FakeStatusItems.AddTo(StatusBarModel, Machine);
         StatusBarView.Model = StatusBarModel;
@@ -105,8 +103,8 @@ public partial class MainWindow : Window
     /// <summary>The main content area's documents and the pop-out windows' (W1-W3).</summary>
     internal DocumentWindows DocumentWindows { get; }
 
-    /// <summary>The fake machine the toolbar's controls act on (step 20).</summary>
-    internal FakeMachine Machine { get; }
+    /// <summary>The ZX Spectrum 48K's controller, which the toolbar's controls act on (ZX Spectrum 48K plan, R2).</summary>
+    internal MachineController Machine { get; }
 
     /// <summary>The fake emulator, whose document is always open (EM1).</summary>
     internal FakeEmulator Emulator { get; }

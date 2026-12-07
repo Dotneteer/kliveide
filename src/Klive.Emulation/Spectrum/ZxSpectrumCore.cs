@@ -160,14 +160,14 @@ public abstract partial class ZxSpectrumCore
     public int ScreenHeight => CurrentScreenHeight();
 
     /// <summary>
-    /// The picture as ARGB words, <see cref="ScreenWidth"/> a line from the first visible line,
-    /// with guard lines after it.
+    /// The picture as ARGB words, <see cref="ScreenWidth"/> a line, with guard lines around it: it
+    /// starts at <see cref="PixelBufferStartOffset"/>.
     /// </summary>
     public ReadOnlySpan<uint> PixelBuffer => _pixelBuffer;
 
     /// <summary>
-    /// The offset the current Klive IDE's screen reads <see cref="PixelBuffer"/> from
-    /// (<c>sp48GetPixelBufferStartOffset</c>); the buffer's row 0 is the first visible line.
+    /// Where the picture's first visible line starts in <see cref="PixelBuffer"/>, after a guard
+    /// line (<c>sp48GetPixelBufferStartOffset</c>).
     /// </summary>
     public int PixelBufferStartOffset => CurrentScreenWidth();
 

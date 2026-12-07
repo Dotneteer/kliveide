@@ -1,10 +1,12 @@
 using Klive.Layout;
+using Klive.Shell.Machines;
 
 namespace Klive.Shell.Fakes;
 
 /// <summary>
-/// The fake status bar items about the whole IDE (UI shell plan, step 19): the fake machine's
-/// state and the build result. The real machine and build replace them in later plans.
+/// The status bar items about the whole IDE (UI shell plan, step 19): the machine's state, which
+/// is real since the ZX Spectrum 48K plan's step 4, and the fake build result, which the build
+/// plan replaces.
 /// </summary>
 public static class FakeStatusItems
 {
@@ -18,7 +20,7 @@ public static class FakeStatusItems
     /// Adds the fake items to the left side of <paramref name="bar"/>; the machine's state
     /// follows <paramref name="machine"/>.
     /// </summary>
-    public static void AddTo(StatusBarModel bar, FakeMachine machine)
+    public static void AddTo(StatusBarModel bar, MachineController machine)
     {
         ArgumentNullException.ThrowIfNull(bar);
         ArgumentNullException.ThrowIfNull(machine);
