@@ -53,6 +53,11 @@ before writing tests that touch Avalonia objects, or before changing the menus o
 - `AvaloniaProperty.Register` belongs in a static field initializer or static constructor; a
   helper method that calls it fails the build (AVP1001).
 
+- A `Button` marks the pointer press handled and keeps the pointer captured until release. To
+  drag from a button (a document tab), listen with `AddHandler(..., handledEventsToo: true)`;
+  the moves keep coming to the button while the mouse is elsewhere. Mark the release handled in
+  the tunnel phase when a drag ended there, or the button clicks.
+
 ## Fonts
 
 - A variable font draws only at its default instance: `FontWeight.Bold` gives a simulated bold,

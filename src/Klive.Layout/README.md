@@ -83,6 +83,13 @@ open stops the rest. `DocumentArea.Move` takes a document into another region (`
 finds the previous or next one), which becomes active; the document becomes permanent. A view
 moved where another view of its file is shown closes, and that view comes to the front.
 
+`CanDrop` and `Drop` move a dragged document (M4). `DropOnTabRow` onto its own tab row reorders
+the tabs (`Region.Reorder`); onto another region's, or `DropOnRegion` onto its middle, moves it
+there, as `Move` does. `DropOnEdge` makes a new region on that side of the region: of its own
+region it is `Split`; of another, the C1 count leaves out the document's region when that region
+would empty and go. Its own region's middle, and its own tab row when it is the only tab, do
+nothing.
+
 A document with `CanClose` off, the emulator, stays open (EM1): `Close` and `RequestCloseAsync`
 leave it, and Close Others, Close to the Right and Close All close the others around it. It
 still splits and moves like any other document; a region it holds never empties, so it stays.
@@ -142,7 +149,14 @@ an unsaved marker and a close button, and the `selected` and `temporary` classes
 when they do not fit, and the active one scrolls into view. The row's right end holds the active
 document's commands and a button whose menu lists every document of the region. A tab's context
 menu (C8) offers Close, Close Others, Close to the Right and Close All; Split Left, Right, Up and
-Down, disabled where `CanSplit` says no; and Move to Previous Region and Move to Next Region.
+Down, disabled where `CanSplit` says no; Move Tab Left and Move Tab Right; and Move to Previous
+Region and Move to Next Region.
+
+A tab can be dragged (M4, M5). Past `DragThreshold` pixels the drag starts; `DropAt` finds the
+target under the mouse: a tab row (before the tab whose middle is right of the mouse), a
+region's edge (within `EdgeShare` of its width or height) or its middle. `DropHighlight` shows
+where the tab would land, a bar on a tab row (the `insert` class) or a region or half of one, and
+only where `CanDrop` accepts; letting go calls `Drop`. A short move is still a click.
 
 `StatusBarView` shows a status bar: its left and right sides (`statusSide`), each item a
 `statusItem` text that follows the item's text, hidden items left out. Its context menu lists

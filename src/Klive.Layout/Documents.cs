@@ -127,7 +127,7 @@ public sealed class Region : RegionNode
     /// document already here is only made active, and made permanent unless the opening is
     /// temporary.
     /// </summary>
-    internal void Open(Document document, bool temporary)
+    internal void Open(Document document, bool temporary, int? index = null)
     {
         if (_documents.Contains(document))
         {
@@ -144,7 +144,7 @@ public sealed class Region : RegionNode
         }
         else
         {
-            _documents.Add(document);
+            _documents.Insert(Math.Clamp(index ?? _documents.Count, 0, _documents.Count), document);
             document.SetTemporary(temporary);
         }
 
@@ -162,6 +162,28 @@ public sealed class Region : RegionNode
         }
 
         Activate(document);
+    }
+
+    /// <summary>
+    /// Moves <paramref name="document"/>'s tab to <paramref name="index"/> of the tab row (M4): the
+    /// place before the tab now at that index, or the end.
+    /// </summary>
+    public void Reorder(Document document, int index)
+    {
+        var from = _documents.IndexOf(document);
+        if (from < 0)
+        {
+            throw new ArgumentException("The document is not in the region.", nameof(document));
+        }
+
+        var to = Math.Clamp(index, 0, _documents.Count);
+        to = to > from ? to - 1 : to;
+        if (to != from)
+        {
+            _documents.RemoveAt(from);
+            _documents.Insert(to, document);
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>Makes a temporary tab permanent (C5): double-clicking it does this.</summary>
@@ -265,8 +287,8 @@ public sealed class Region : RegionNode
 
     private void OnDocumentChanged(object? sender, EventArgs e) => Changed?.Invoke(this, EventArgs.Empty);
 
-    internal override int Crossed(bool vertical, Region? extra, bool extraVertical) =>
-        this == extra && vertical == extraVertical ? 2 : 1;
+    internal override int Crossed(bool vertical, Region? extra, bool extraVertical, Region? gone = null) =>
+        this == gone ? 0 : this == extra && vertical == extraVertical ? 2 : 1;
 }
 
 /// <summary>
@@ -362,13 +384,15 @@ public sealed class DocumentArea
     /// Whether <paramref name="region"/> can be split to <paramref name="side"/>: afterwards no
     /// straight line across the area crosses more than <see cref="MaximumAcross"/> regions (C1).
     /// </summary>
-    public bool CanSplit(Region region, SplitSide side)
+    public bool CanSplit(Region region, SplitSide side) => CanSplit(region, side, gone: null);
+
+    private bool CanSplit(Region region, SplitSide side, Region? gone)
     {
         ArgumentNullException.ThrowIfNull(region);
         var vertical = side is SplitSide.Up or SplitSide.Down;
         return Regions.Contains(region)
-            && Root.Crossed(vertical: true, region, vertical) <= MaximumAcross
-            && Root.Crossed(vertical: false, region, vertical) <= MaximumAcross;
+            && Root.Crossed(vertical: true, region, vertical, gone) <= MaximumAcross
+            && Root.Crossed(vertical: false, region, vertical, gone) <= MaximumAcross;
     }
 
     /// <summary>
@@ -398,6 +422,95 @@ public sealed class DocumentArea
         }
 
         var region = RegionOf(document)!;
+        var created = AddBeside(region, side);
+        if (document.CreateView is { } createView)
+        {
+            region.MakePermanent(document);
+            created.Open(createView(), temporary: false);
+        }
+        else
+        {
+            var temporary = document.IsTemporary;
+            region.Remove(document);
+            created.Open(document, temporary);
+        }
+
+        Activate(created);
+        Changed?.Invoke(this, EventArgs.Empty);
+        return created;
+    }
+
+    /// <summary>
+    /// Whether dropping <paramref name="document"/> on <paramref name="drop"/> moves it (M4): onto
+    /// its own tab row to reorder, onto another region's tab row or middle, or onto a region's edge
+    /// for a new region there within rule C1. Its own region's middle does nothing.
+    /// </summary>
+    public bool CanDrop(Document document, DocumentDrop drop)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(drop);
+        if (RegionOf(document) is not { } source || !Regions.Contains(drop.Region))
+        {
+            return false;
+        }
+
+        var own = source == drop.Region;
+        return drop switch
+        {
+            DropOnTabRow => !own || source.Documents.Count > 1,
+            DropOnRegion => !own,
+            // Onto its own region's edge: Split (M1). Onto another's: its region may empty and go.
+            DropOnEdge edge => own
+                ? CanSplit(document, edge.Side)
+                : CanSplit(drop.Region, edge.Side, source.Documents.Count == 1 ? source : null),
+            _ => false,
+        };
+    }
+
+    /// <summary>
+    /// Drops <paramref name="document"/> on <paramref name="drop"/>, if <see cref="CanDrop"/>
+    /// allows. A document moved into another region becomes permanent and its region active; a
+    /// region left empty disappears (C7).
+    /// </summary>
+    /// <returns>Whether it moved.</returns>
+    public bool Drop(Document document, DocumentDrop drop)
+    {
+        if (!CanDrop(document, drop))
+        {
+            return false;
+        }
+
+        var source = RegionOf(document)!;
+        switch (drop)
+        {
+            case DropOnTabRow row when row.Region == source:
+                source.Reorder(document, row.Index);
+                break;
+            case DropOnTabRow row:
+                Move(document, row.Region, row.Index);
+                break;
+            case DropOnRegion middle:
+                Move(document, middle.Region);
+                break;
+            case DropOnEdge edge when edge.Region == source:
+                Split(document, edge.Side);
+                break;
+            case DropOnEdge edge:
+                var created = AddBeside(edge.Region, edge.Side);
+                // Active first: if the source empties, it goes and this one stays active.
+                Activate(created);
+                source.Remove(document);
+                created.Open(document, temporary: false);
+                Changed?.Invoke(this, EventArgs.Empty);
+                break;
+        }
+
+        return true;
+    }
+
+    /// <summary>A new, empty region on <paramref name="side"/> of <paramref name="region"/>, sharing its space.</summary>
+    private Region AddBeside(Region region, SplitSide side)
+    {
         var created = Watch(new Region());
         var isRow = side is SplitSide.Left or SplitSide.Right;
         var before = side is SplitSide.Left or SplitSide.Up;
@@ -417,20 +530,6 @@ public sealed class DocumentArea
             split.Insert(1, before ? region : created);
         }
 
-        if (document.CreateView is { } createView)
-        {
-            region.MakePermanent(document);
-            created.Open(createView(), temporary: false);
-        }
-        else
-        {
-            var temporary = document.IsTemporary;
-            region.Remove(document);
-            created.Open(document, temporary);
-        }
-
-        Activate(created);
-        Changed?.Invoke(this, EventArgs.Empty);
         return created;
     }
 
@@ -451,7 +550,9 @@ public sealed class DocumentArea
     /// When <paramref name="target"/> already shows another view of it (C9), the moved view closes
     /// and that one comes to the front. A region left empty disappears (C7).
     /// </summary>
-    public void Move(Document document, Region target)
+    public void Move(Document document, Region target) => Move(document, target, index: null);
+
+    private void Move(Document document, Region target, int? index)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(target);
@@ -465,7 +566,7 @@ public sealed class DocumentArea
         // Activate first: if the source empties, the target is the region active before it.
         Activate(target);
         source.Remove(document);
-        target.Open(shown ?? document, temporary: false);
+        target.Open(shown ?? document, temporary: false, shown is null ? index : null);
     }
 
     /// <summary>

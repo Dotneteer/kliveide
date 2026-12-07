@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-20 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-21 are built.
 
 ## Goal
 
@@ -1193,11 +1193,39 @@ replaces them.
 
 ### Phase 6: drag and drop
 
-- [ ] **21. Moving documents** (M1, M2, M4, M5).
+- [x] **21. Moving documents** (M1, M2, M4, M5).
   - Drag a tab within its tab row, to another region, or to a region's edge to make a new region
     within the C1 limit; drop highlights; the context menu's Move offers the same moves.
   - **Tests:** the model accepts and refuses each move of the M4 table; headless: a simulated drag
     reorders and moves tabs, and a refused target shows no highlight.
+  - As built:
+    - In `Klive.Layout`: `DocumentDrop` (`DropOnTabRow`, `DropOnRegion`, `DropOnEdge`),
+      `DocumentArea.CanDrop` and `Drop`, `Region.Reorder`; `DocumentAreaView` runs the drag and
+      shows `DropHighlight`. Our own drag (TC1), with the mouse, not the system's drag and drop.
+    - A drag starts after 4 pixels; a shorter move is a click. On a tab row the tab goes before
+      the tab whose middle is right of the mouse; within a quarter of a region's width or height
+      from an edge it goes to a new region on that side; elsewhere into the region.
+    - Highlights: a bar as thick as a splitter on a tab row, in the solid accent; the region's
+      body, or the half toward the edge, in the subtle accent with a hairline border.
+    - Choices the rules left open:
+      - Dropping on its own region's edge is Split (M1), so a code editor gets a second view;
+        dropping on another region's edge moves the document.
+      - A region the drag empties goes (C7), and the C1 count leaves it out, so a lone document
+        can move to the edge of another column when there are already three.
+      - Reordering keeps a temporary tab temporary; moving to another region makes it
+        permanent, as Move does.
+      - The context menu got Move Tab Left and Move Tab Right for reordering. Moving to the
+        edge of another region is drag only: the menu's Splits make regions beside the
+        document's own region.
+      - The highlight is drawn by the layout. Over a WebView it will need TC4's popup or still
+        picture, which comes with the editor host.
+    - Checked by hand (macOS 26, AOT build): dragging Welcome to the right edge made a region on
+      the right. The highlights were checked in headless renderings: the tool cannot pause a drag.
+    - Tests: 4 model tests in `tests/Klive.Layout.Tests/DocumentDropTests.cs` (reordering, moving
+      into another region's tab row or middle, edges within C1 with an emptied region left out,
+      a code view joining its file's view); 3 headless in
+      `tests/Klive.App.Tests/DocumentDragTests.cs` (reordering with the insert bar, an edge and
+      a middle, a refused target with no highlight and a short move as a click).
 - [ ] **22. Moving panes** (M3, M4, M6-M8, K2, P2).
   - Every pane row of the M4 table: reorder, the other side bar, a new activity from the activity
     bar's empty space, onto an activity's icon, a new panel tab, into a panel tab; reordering

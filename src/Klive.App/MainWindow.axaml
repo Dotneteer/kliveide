@@ -201,6 +201,16 @@
     <Style Selector="ContentControl.documentBody">
       <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
     </Style>
+    <!-- Where a dragged tab would land (M5). -->
+    <Style Selector="Border.dropHighlight">
+      <Setter Property="Background" Value="{DynamicResource Klive.Accent.Subtle}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Klive.Accent.Border}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.dropHighlight.insert">
+      <Setter Property="Background" Value="{DynamicResource Klive.Accent.Solid}" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
     <!-- The toolbar (EM4): the machine's controls, until the icon set arrives as symbols. -->
     <Style Selector="StackPanel.toolbar">
       <Setter Property="Spacing" Value="{DynamicResource Klive.Space.2}" />

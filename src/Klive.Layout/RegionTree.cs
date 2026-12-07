@@ -36,9 +36,11 @@ public abstract class RegionNode
     /// How many regions a straight line across the node crosses at most: a vertical line when
     /// <paramref name="vertical"/>, a horizontal one otherwise. <paramref name="extra"/>, if
     /// given, counts as split into two along <paramref name="extraVertical"/>, so a split can be
-    /// tried before it is made. The count holds wherever the splitters are.
+    /// tried before it is made. <paramref name="gone"/>, if given, counts as taken out, as a
+    /// region that empties when its last document moves away (C7). The count holds wherever the
+    /// splitters are.
     /// </summary>
-    internal abstract int Crossed(bool vertical, Region? extra, bool extraVertical);
+    internal abstract int Crossed(bool vertical, Region? extra, bool extraVertical, Region? gone = null);
 }
 
 /// <summary>Nodes side by side (a row) or above each other (a column), each with its share.</summary>
@@ -67,9 +69,9 @@ public sealed class RegionSplit : RegionNode
 
     internal int IndexOf(RegionNode node) => _children.IndexOf(node);
 
-    internal override int Crossed(bool vertical, Region? extra, bool extraVertical)
+    internal override int Crossed(bool vertical, Region? extra, bool extraVertical, Region? gone = null)
     {
-        var counts = _children.Select(c => c.Crossed(vertical, extra, extraVertical));
+        var counts = _children.Select(c => c.Crossed(vertical, extra, extraVertical, gone));
         // A vertical line crosses every child of a column, and one child of a row.
         return vertical == !IsRow ? counts.Sum() : counts.Max();
     }

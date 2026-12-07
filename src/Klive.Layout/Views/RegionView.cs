@@ -23,12 +23,18 @@ public sealed class RegionView : DockPanel
     private readonly ContentControl _body = new() { Classes = { "documentBody" } };
     private readonly Dictionary<Document, Tab> _tabViews = [];
 
-    /// <summary>Shows <paramref name="region"/>; <paramref name="area"/>, if given, learns when it gets the focus (C6).</summary>
-    public RegionView(Region region, DocumentArea? area = null)
+    private readonly DocumentAreaView? _host;
+
+    /// <summary>
+    /// Shows <paramref name="region"/>; <paramref name="area"/>, if given, learns when it gets the
+    /// focus (C6). Its tabs can be dragged in <paramref name="host"/>, if given (M4).
+    /// </summary>
+    public RegionView(Region region, DocumentArea? area = null, DocumentAreaView? host = null)
     {
         ArgumentNullException.ThrowIfNull(region);
         Region = region;
         Area = area;
+        _host = host;
         _scroller = new ScrollViewer
         {
             Content = _tabs,
@@ -109,7 +115,8 @@ public sealed class RegionView : DockPanel
     /// The items of a tab's context menu now (C8): Close, Close Others, Close to the Right and
     /// Close All, which ask about unsaved changes as the close button does; Split Left, Right, Up
     /// and Down, enabled while <see cref="DocumentArea.CanSplit(Document, SplitSide)"/> allows;
-    /// Move to Previous Region and Move to Next Region, enabled where there is one.
+    /// Move Tab Left and Right in the tab row; Move to Previous Region and Move to Next Region,
+    /// enabled where there is one. They are the moves of dragging the tab (M1).
     /// </summary>
     public static IReadOnlyList<Control> TabMenuItems(DocumentArea area, Document document)
     {
@@ -121,6 +128,7 @@ public sealed class RegionView : DockPanel
         }
 
         var documents = region.Documents;
+        var index = documents.ToList().IndexOf(document);
         var previous = area.RegionNextTo(region, -1);
         var next = area.RegionNextTo(region, +1);
         return
@@ -128,13 +136,15 @@ public sealed class RegionView : DockPanel
             Item("Close", document.CanClose, () => _ = region.RequestCloseAsync(document)),
             Item("Close Others", documents.Any(d => d != document && d.CanClose), () => _ = region.CloseOthersAsync(document)),
             Item(
-                "Close to the Right", documents.Skip(documents.ToList().IndexOf(document) + 1).Any(d => d.CanClose),
+                "Close to the Right", documents.Skip(index + 1).Any(d => d.CanClose),
                 () => _ = region.CloseToTheRightAsync(document)),
             Item("Close All", documents.Any(d => d.CanClose), () => _ = region.CloseAllAsync()),
             new Separator(),
             .. new[] { (SplitSide.Left, "Split Left"), (SplitSide.Right, "Split Right"), (SplitSide.Up, "Split Up"), (SplitSide.Down, "Split Down") }
                 .Select(entry => Item(entry.Item2, area.CanSplit(document, entry.Item1), () => area.Split(document, entry.Item1))),
             new Separator(),
+            Item("Move Tab Left", index > 0, () => region.Reorder(document, index - 1)),
+            Item("Move Tab Right", index < documents.Count - 1, () => region.Reorder(document, index + 2)),
             Item("Move to Previous Region", previous is not null, () => area.Move(document, previous!)),
             Item("Move to Next Region", next is not null, () => area.Move(document, next!)),
         ];
@@ -208,7 +218,28 @@ public sealed class RegionView : DockPanel
             Classes = { "documentTab" },
             Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { icon, name, unsaved, close } },
         };
-        button.Click += (_, _) => Region.Select(document);
+        button.Click += (_, _) =>
+        {
+            if (Region.Documents.Contains(document))
+            {
+                Region.Select(document);
+            }
+        };
+        if (_host is { } host)
+        {
+            // M4: a press may start a drag. The button handles the press, so listen to handled ones too.
+            button.AddHandler(PointerPressedEvent, (_, e) =>
+            {
+                if (e.GetCurrentPoint(host).Properties.IsLeftButtonPressed)
+                {
+                    host.PressTab(document, e.GetPosition(host));
+                }
+            }, RoutingStrategies.Tunnel, handledEventsToo: true);
+            button.AddHandler(PointerMovedEvent, (_, e) => host.MoveTab(e.GetPosition(host)), handledEventsToo: true);
+            // Tunnel: a drag that ends here is not a click.
+            button.AddHandler(PointerReleasedEvent, (_, e) => e.Handled |= host.ReleaseTab(e.GetPosition(host)), RoutingStrategies.Tunnel, handledEventsToo: true);
+            button.AddHandler(PointerCaptureLostEvent, (_, _) => host.EndDrag());
+        }
         if (Area is { } area)
         {
             var menu = new ContextMenu();
