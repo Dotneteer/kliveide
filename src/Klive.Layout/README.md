@@ -83,6 +83,12 @@ open stops the rest. `DocumentArea.Move` takes a document into another region (`
 finds the previous or next one), which becomes active; the document becomes permanent. A view
 moved where another view of its file is shown closes, and that view comes to the front.
 
+`StatusBarModel` is the status bar (B2). Its left side holds the items about the whole IDE
+(`Add`); its right side is the active document's `StatusItems`, so it follows the active
+document. A `StatusBarItem` has an id, a name for the menu and a text that can change. Items are
+hidden by id (`SetHidden`, `Toggle`, `SetHiddenIds`), so a hidden item of a closed document
+stays hidden in its next view; `HiddenChanged` tells the app to save them.
+
 `PaneArrangement` keeps every pane in exactly one place, or hidden (P5, P6). Created once the
 built-in panes are in place, it records that arrangement. `Hide` takes a pane out; an activity
 or panel tab left empty leaves the bar or the panel (M8), and the selection moves to the first
@@ -131,6 +137,10 @@ when they do not fit, and the active one scrolls into view. The row's right end 
 document's commands and a button whose menu lists every document of the region. A tab's context
 menu (C8) offers Close, Close Others, Close to the Right and Close All; Split Left, Right, Up and
 Down, disabled where `CanSplit` says no; and Move to Previous Region and Move to Next Region.
+
+`StatusBarView` shows a status bar: its left and right sides (`statusSide`), each item a
+`statusItem` text that follows the item's text, hidden items left out. Its context menu lists
+the items on the bar, left then right, checked while shown; choosing one hides or shows it.
 
 Given a `PaneArrangement` (their `Arrangement` property), the views offer `PaneMenus`' context
 menus. A pane's header, and a single-pane tab's button, offer "Hide" for that pane; the activity

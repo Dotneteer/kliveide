@@ -201,6 +201,15 @@
     <Style Selector="ContentControl.documentBody">
       <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
     </Style>
+    <!-- The status bar's items (B2). -->
+    <Style Selector="StackPanel.statusSide">
+      <Setter Property="Spacing" Value="{DynamicResource Klive.Space.6}" />
+    </Style>
+    <Style Selector="TextBlock.statusItem">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.100}" />
+      <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Secondary}" />
+    </Style>
     <!-- The fake code editor (step 15): a plain text box on the document's surface. -->
     <Style Selector="TextBlock.editorNote">
       <Setter Property="Margin" Value="{DynamicResource Klive.Inset.Strip}" />
@@ -250,14 +259,7 @@
             Padding="{DynamicResource Klive.Inset.Strip}"
             Background="{DynamicResource Klive.Surface.Chrome}"
             BorderBrush="{DynamicResource Klive.Border.Subtle}" BorderThickness="0,1,0,0">
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Name="StatusBarLeft" Orientation="Horizontal">
-          <TextBlock Classes="placeholder" Text="Status bar: the machine's state and the build result" />
-        </StackPanel>
-        <StackPanel Name="StatusBarRight" Grid.Column="1" Orientation="Horizontal">
-          <TextBlock Classes="placeholder" Text="The active document's items" />
-        </StackPanel>
-      </Grid>
+      <layout:StatusBarView Name="StatusBarView" />
     </Border>
 
     <!-- L1-L9: the side bars, the main content area and the panel, with fakes until their steps. -->

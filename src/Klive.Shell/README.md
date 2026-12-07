@@ -7,7 +7,7 @@ the commands and the menus; the UI shell plan adds documents, panes and their fa
 ## The settings
 
 `UserSettings` holds the user's settings, the same for every project: the theme, the accent, the
-zoom and where macOS shows the menus. Every property has its default in the record. The Settings
+zoom, where macOS shows the menus and the status bar items the user hid. Every property has its default in the record. The Settings
 dialog is a plan of its own; the layout joins the settings in a later step.
 
 `SettingsStore` reads and writes them as JSON, in `~/Klive/klive-preview.settings`:
@@ -17,7 +17,8 @@ dialog is a plan of its own; the layout joins the settings in a later step.
   "theme": "light",
   "accent": "sinclair-blue",
   "zoomPercent": 100,
-  "macMenuBar": "native"
+  "macMenuBar": "native",
+  "hiddenStatusBarItems": ["build.result"]
 }
 ```
 
@@ -78,7 +79,9 @@ comes to the front (C10). A split makes a second view of the file (C9): another 
 editor over the same buffer, so an edit in either shows in both and Undo undoes the file's last
 edit whichever view made it. Each view keeps its own caret: an edit from elsewhere moves it only
 as the text around it moves (`FakeCodeEditor.CaretAfter`). Closing one view keeps the file open;
-only its last view asks about unsaved changes. It saves, undoes and redoes the active document's file, and asks before
+only its last view asks about unsaved changes. Each view's `Position` is a status bar item with
+its caret's line and column (`FakeCodeEditor.LineAndColumn`), which the status bar's right side
+shows while the view is active. It saves, undoes and redoes the active document's file, and asks before
 a file with unsaved changes closes (`SaveChoice`).
 
 ## The fakes
@@ -96,6 +99,9 @@ commands), and three project files listed in the Klive Project pane. A click on 
 in a temporary tab, a double click in a permanent one; a file's Make a Change command shows the
 unsaved marker, Save clears it. Each document is made once, so opening it again brings its tab
 to the front. Real panes replace them in later plans.
+
+`FakeStatusItems` (in `Fakes/FakeStatusItems.cs`) puts the status bar's fake items about the
+whole IDE on its left side: the machine's state and the build result.
 
 ## Rules
 

@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-18 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-19 are built.
 
 ## Goal
 
@@ -1118,11 +1118,32 @@ replaces them.
       `tests/Klive.App.Tests/RegionSplitTests.cs` (the menu's items, Close to the Right, Move to
       Next Region showing the content) and 1 in `tests/Klive.App.Tests/CodeEditorTests.cs`
       (Close Others asking about a changed file and stopping).
-- [ ] **19. The status bar** (B2).
+- [x] **19. The status bar** (B2).
   - Fake items: the machine's state and the build result on the left, the fake code editor's line
     and column on the right; its context menu hides and shows items.
   - **Tests:** the right side follows the active document; hidden items stay hidden after a
     restart.
+  - As built:
+    - In `Klive.Layout`: `StatusBarItem` (an id, a menu name, a text that can change),
+      `StatusBarModel` (the IDE's items on the left, the active document's `StatusItems` on the
+      right, hidden items by id) and `StatusBarView`. In `Klive.Shell`: `FakeStatusItems`
+      ("Machine: stopped", "Build: not built yet") and `FakeCodeEditor.Position` ("Ln 2, Col 3").
+    - The hidden items are a user setting, `hiddenStatusBarItems`, a list of ids; `App` saves it
+      when the menu hides or shows an item. `UserSettings` compares the list by its items.
+    - Choices the rules left open:
+      - The context menu lists the items on the bar now: the IDE's, a separator, the active
+        document's. An item hidden by id stays hidden while it is not on the bar, so hiding a
+        code editor's line and column hides it in every code editor.
+      - Each code editor view has its own item, since each view keeps its own caret (C9).
+      - The items do not trim or drop out yet when space runs short (the note on the minimum window at
+        300% zoom): the real items come with the emulator and the build.
+    - Checked with a headless rendering: the two fake items on the left and the line and column
+      on the right. The context menu is checked by headless tests.
+    - Tests: 3 model tests in `tests/Klive.Layout.Tests/StatusBarTests.cs`; 3 headless and 6
+      cases in `tests/Klive.App.Tests/StatusBarViewTests.cs` (the right side following the active
+      document and the caret, hiding and showing from the menu surviving a restart, a document's
+      hidden item staying hidden in another file, line and column); the settings round trip and
+      the broken-value test in `tests/Klive.Shell.Tests/SettingsStoreTests.cs` cover the new value.
 
 ### Phase 5: the fake emulator
 

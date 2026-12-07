@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Klive.Layout.Views;
 using Klive.Theming;
 using Xunit;
 
@@ -51,8 +52,8 @@ public class MainWindowTests
     {
         var window = new MainWindow();
         window.Show();
-        var left = window.GetControl<StackPanel>("StatusBarLeft");
-        var right = window.GetControl<StackPanel>("StatusBarRight");
+        var bar = window.GetControl<StatusBarView>("StatusBarView");
+        var (left, right) = (bar.LeftSide, bar.RightSide);
 
         var leftEdge = left.TranslatePoint(default, window)!.Value.X;
         var rightEdge = right.TranslatePoint(new Point(right.Bounds.Width, 0), window)!.Value.X;

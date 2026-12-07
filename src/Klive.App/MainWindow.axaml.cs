@@ -33,11 +33,17 @@ public partial class MainWindow : Window
         PrimarySideBarView.Arrangement = Arrangement;
         SecondarySideBarView.Arrangement = Arrangement;
         PanelView.Arrangement = Arrangement;
+        StatusBarModel = new StatusBarModel(Documents);
+        FakeStatusItems.AddTo(StatusBarModel);
+        StatusBarView.Model = StatusBarModel;
         FakeDocuments.OpenWelcome();
     }
 
     /// <summary>The main content area's regions and documents (C1, C6).</summary>
     internal DocumentArea Documents { get; }
+
+    /// <summary>The status bar's items, and which are hidden (B2).</summary>
+    internal StatusBarModel StatusBarModel { get; }
 
     /// <summary>The files open in the fake code editor (step 15).</summary>
     internal CodeFiles CodeFiles { get; }

@@ -75,11 +75,13 @@ public sealed class CodeFiles(DocumentArea area, Func<string, Task<SaveChoice>> 
     private Document CreateView(CodeFile file)
     {
         Document? document = null;
+        var editor = new FakeCodeEditor(file.Buffer);
         document = new Document(
-            $"code:{file.Path}", Path.GetFileName(file.Path), "¶", new FakeCodeEditor(file.Buffer),
+            $"code:{file.Path}", Path.GetFileName(file.Path), "¶", editor,
             [new PaneCommand("Save", "✓", new Command($"fake.save.{file.Path}", "Save", () => _ = SaveAsync(document!)))])
         {
             IsUnsaved = file.Buffer.IsUnsaved,
+            StatusItems = [editor.Position],
         };
         document.ConfirmClose = () => ConfirmCloseAsync(document);
         document.CreateView = () => CreateView(file);

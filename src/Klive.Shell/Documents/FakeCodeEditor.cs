@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Klive.Layout;
 using Klive.Theming;
 
 namespace Klive.Shell.Documents;
@@ -42,13 +43,46 @@ public sealed class FakeCodeEditor : DockPanel
             }
         };
         buffer.TextChanged += (_, change) => Show(change);
+        TextBox.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == TextBox.CaretIndexProperty || e.Property == TextBox.TextProperty)
+            {
+                ShowPosition();
+            }
+        };
+        ShowPosition();
     }
+
+    /// <summary>The id of the status bar item with the caret's line and column (B2).</summary>
+    public const string PositionItemId = "editor.position";
 
     /// <summary>The text the editor shows and edits.</summary>
     public TextBuffer Buffer { get; }
 
     /// <summary>The text box.</summary>
     public TextBox TextBox { get; }
+
+    /// <summary>The status bar item with the caret's line and column, such as "Ln 3, Col 7" (B2).</summary>
+    public StatusBarItem Position { get; } = new(PositionItemId, "Line and Column");
+
+    /// <summary>The line and column of <paramref name="caret"/> in <paramref name="text"/>, both from 1.</summary>
+    public static (int Line, int Column) LineAndColumn(string text, int caret)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        caret = Math.Clamp(caret, 0, text.Length);
+        var line = 1;
+        var lineStart = 0;
+        for (var i = 0; i < caret; i++)
+        {
+            if (text[i] == '\n')
+            {
+                line++;
+                lineStart = i + 1;
+            }
+        }
+
+        return (line, caret - lineStart + 1);
+    }
 
     /// <summary>
     /// Where a caret goes when <paramref name="change"/> happens elsewhere (C9): it stays before
@@ -60,6 +94,12 @@ public sealed class FakeCodeEditor : DockPanel
         return caret <= change.Start ? caret
             : caret >= change.Start + change.Length ? caret + change.Text.Length - change.Length
             : change.Start + change.Text.Length;
+    }
+
+    private void ShowPosition()
+    {
+        var (line, column) = LineAndColumn(TextBox.Text ?? "", TextBox.CaretIndex);
+        Position.Text = $"Ln {line}, Col {column}";
     }
 
     // An undo, a redo or another view changed the text. The view with the focus, where the undo

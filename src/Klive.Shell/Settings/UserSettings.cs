@@ -39,6 +39,20 @@ public sealed record UserSettings
     /// <summary>Where the menus are on macOS (B3).</summary>
     public MacMenuBar MacMenuBar { get; init; } = MacMenuBar.Native;
 
+    /// <summary>
+    /// The ids of the status bar items the user hid (B2), sorted. An id the IDE does not show now
+    /// stays: its item may come back, for example with its document.
+    /// </summary>
+    public IReadOnlyList<string> HiddenStatusBarItems { get; init; } = [];
+
+    /// <summary>Whether <paramref name="other"/> holds the same values, the hidden items compared one by one.</summary>
+    public bool Equals(UserSettings? other) =>
+        other is not null && Theme == other.Theme && Accent == other.Accent && ZoomPercent == other.ZoomPercent
+        && MacMenuBar == other.MacMenuBar && HiddenStatusBarItems.SequenceEqual(other.HiddenStatusBarItems);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => HashCode.Combine(Theme, Accent, ZoomPercent, MacMenuBar, HiddenStatusBarItems.Count);
+
     /// <summary>The zoom of View › Zoom › Actual Size.</summary>
     public const int ActualSizePercent = 100;
 

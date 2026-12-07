@@ -28,8 +28,9 @@ the kits pack. Its tests are in `tests/Klive.App.Tests`.
   `MainWindow.CodeFiles` asks through it; the tests answer through `AskToSaveOverride`.
 - `MainWindow`: the IDE's main window, 1280 × 800 at first, never smaller than 1024 × 768. A
   toolbar on top and a status bar at the bottom, both on the chrome surface at their token heights,
-  frame the middle. The status bar has a left side (`StatusBarLeft`, the whole IDE) and a right
-  side (`StatusBarRight`, the active document). Between them, `Klive.Layout`'s `LayoutHost`
+  frame the middle. The status bar is `Klive.Layout`'s `StatusBarView` over `StatusBarModel`: the whole IDE's
+  items on the left (`Klive.Shell`'s fake ones), the active document's on the right. The items
+  hidden from its context menu are a user setting, which `App` saves when one is hidden or shown. Between them, `Klive.Layout`'s `LayoutHost`
   holds the activity bar, the side bars, the main content area and the panel. The activity bar,
   the side bars and the panel show `Klive.Shell`'s fake activities, panes and panel tabs; the main window's styles give
   them their look. Its `Arrangement` (a `PaneArrangement` over those fakes) gives the views

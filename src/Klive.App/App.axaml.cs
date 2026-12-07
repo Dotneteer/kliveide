@@ -228,6 +228,11 @@ public partial class App : Application
         _mainWindow.Documents.Changed += (_, _) => UpdateFileCommands();
         _mainWindow.Documents.DocumentsChanged += (_, _) => UpdateFileCommands();
         _mainWindow.CodeFiles.Changed += (_, _) => UpdateFileCommands();
+        // B2: the hidden status bar items are user settings, saved when one is hidden or shown.
+        var statusBar = _mainWindow.StatusBarModel;
+        statusBar.SetHiddenIds(Settings.HiddenStatusBarItems);
+        statusBar.HiddenChanged += (_, _) =>
+            ChangeSettings(Settings with { HiddenStatusBarItems = [.. statusBar.HiddenIds] });
         var menus = MenuStructure.Build(Commands, MenuBar);
         if (MenuBar == MenuBarKind.MacOSNative)
         {

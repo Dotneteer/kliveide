@@ -39,6 +39,9 @@ public sealed class Document
     /// <summary>The commands the tab row shows while the document is active (K1, K4).</summary>
     public IReadOnlyList<PaneCommand> Commands { get; }
 
+    /// <summary>The items the status bar's right side shows while the document is active (B2).</summary>
+    public IReadOnlyList<StatusBarItem> StatusItems { get; init; } = [];
+
     /// <summary>
     /// Whether the document has unsaved changes (C4). Changing a temporary document makes it
     /// permanent (C5).

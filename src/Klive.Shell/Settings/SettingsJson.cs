@@ -15,6 +15,7 @@ namespace Klive.Shell.Settings;
 [JsonSerializable(typeof(AccentId))]
 [JsonSerializable(typeof(MacMenuBar))]
 [JsonSerializable(typeof(int))]
+[JsonSerializable(typeof(string[]))]
 internal sealed partial class SettingsJsonContext : JsonSerializerContext;
 
 internal sealed class ThemeJsonConverter()
