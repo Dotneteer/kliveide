@@ -115,9 +115,12 @@ them in later plans.
 IDE on its left side: the machine's state, which follows the machine's controller, and the fake
 build result.
 
-`FakeEmulator` is the emulator document (C2, C3, EM1): the machine's picture on a dark bezel
-(`MachineScreen`), a fake virtual keyboard, a fake media strip and the status information (EM11), the keyboard and the status information shown and hidden by its
-document's commands. Its document cannot be closed. It gets keys only while it has the keyboard
+`FakeEmulator` is the emulator document (C2, C3, EM1): the machine's picture (a dark rectangle before the first picture)
+(`MachineScreen`), the machine's virtual keyboard (`ZxSpectrum48Keyboard`), a fake media strip
+and the status information (EM11). A `LayoutSplitter` between the screen and the keyboard sets the
+keyboard's height, leaving the screen at least `MinScreenHeight`; it hides with the keyboard.
+The keyboard keeps a margin around its keys (`Klive.Inset.Keyboard`). The keyboard and the
+status information are shown and hidden by its document's commands. Its document cannot be closed. It gets keys only while it has the keyboard
 focus (EM8), and draws only while it is shown, while the machine counts on (EM10).
 
 ## The machine
@@ -142,7 +145,13 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   (`SpectrumKeyMapping`, from the current Klive IDE's default mapping). Keys go in only while the
   machine runs and the emulator has the focus; a key with Command or Ctrl is the IDE's shortcut;
   every held key is let go where key-ups stop arriving (Command released, focus lost, the window
-  deactivated, a pause or a stop).
+  deactivated, a pause or a stop). It also holds the virtual keyboard's clicks: a click's keys
+  stay down until the button goes up, and a shift clicked alone latches until the next key's
+  click ends.
+- `ZxSpectrum48Keyboard` draws the 48K's keyboard as the current Klive IDE does, in its units
+  scaled to fit, and each legend is a place to click (K3). The extended-mode and graphics legends
+  have the machine type their keys: `MachineController.Type` presses and releases a queue of
+  keystrokes around the frames, on the machine thread, as the current IDE's `queueKeystroke`.
 - `IFrameClock` is the thread's clock; `SystemFrameClock` sleeps until shortly before the frame's
   time and yields the rest, as a sleep can end a timer tick late (about 15.6 ms on Windows). The
   tests give a fake clock and turn the thread's loop by hand (`RunIteration`).

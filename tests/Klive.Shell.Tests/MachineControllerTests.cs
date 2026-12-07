@@ -151,6 +151,62 @@ public class MachineControllerTests
     }
 
     [Fact]
+    public void Typed_keystrokes_go_down_and_up_around_frames_after_their_delay()
+    {
+        var (controller, machine, _) = Create();
+        controller.Type([new(0, 1, [1])]);
+        Assert.False(controller.IsTyping);
+
+        controller.Start(debug: false);
+        RunFrames(controller, 1);
+        controller.Type([new(0, 2, [0, 36]), new(3, 1, [10])]);
+        Assert.True(controller.IsTyping);
+        RunFrames(controller, 6);
+
+        Assert.Equal(
+            [
+                "reset", "frame",
+                "key 0 down", "key 36 down", "frame", "frame", "key 0 up", "key 36 up",
+                "frame", "frame", "frame",
+                "key 10 down", "frame", "key 10 up",
+            ],
+            machine.Log);
+        Assert.False(controller.IsTyping);
+    }
+
+    [Fact]
+    public void A_typed_sequence_whose_condition_fails_is_skipped()
+    {
+        var (controller, machine, _) = Create();
+        controller.Start(debug: false);
+        machine.Memory[0x5C41] = 0x02;
+
+        controller.Type([new(0, 1, [21])], m => (m.ReadMemory(0x5C41) & 0x02) == 0);
+        controller.Type([new(0, 1, [10])]);
+        RunFrames(controller, 1);
+
+        Assert.Equal(["reset", "key 10 down", "frame", "key 10 up"], machine.Log);
+        Assert.False(controller.IsTyping);
+    }
+
+    [Fact]
+    public void A_stop_drops_the_typing_and_lets_go_of_its_keys()
+    {
+        var (controller, machine, _) = Create();
+        controller.Start(debug: false);
+        controller.Type([new(0, 5, [10]), new(0, 1, [11])]);
+        RunFrames(controller, 1);
+
+        controller.Stop();
+        Assert.False(controller.IsTyping);
+        controller.RunIteration();
+        controller.Start(debug: false);
+        RunFrames(controller, 1);
+
+        Assert.Equal(["reset", "key 10 down", "frame", "key 10 up", "reset", "frame"], machine.Log);
+    }
+
+    [Fact]
     public void A_report_of_a_stopped_run_is_dropped()
     {
         var posts = new Queue<Action>();
@@ -293,6 +349,10 @@ public class MachineControllerTests
             _pixels[4] = (uint)Frames;
             Log.Add("frame");
         }
+
+        public byte[] Memory { get; } = new byte[0x10000];
+
+        public byte ReadMemory(int address) => Memory[address & 0xffff];
 
         public void SetKeyStatus(int key, bool down) => Log.Add($"key {key} {(down ? "down" : "up")}");
     }

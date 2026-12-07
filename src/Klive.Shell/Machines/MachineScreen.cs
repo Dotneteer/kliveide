@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Klive.Theming;
 
 namespace Klive.Shell.Machines;
 
@@ -12,7 +13,8 @@ namespace Klive.Shell.Machines;
 /// scaled up to fill the control with nearest-neighbour sampling, so the pixels stay sharp. It
 /// keeps the picture's aspect ratio and is centred. A picture that has to shrink, in a small
 /// window, is smoothed instead: nearest-neighbour would drop whole lines of it. The bitmap is let go when the control leaves
-/// the window (a pop-out moves it), and the next frame makes it again.
+/// the window (a pop-out moves it), and the next frame makes it again. Before the first picture,
+/// the screen is a dark rectangle of <see cref="EmptySize"/> (<c>Klive.Device.Screen</c>).
 /// </summary>
 #pragma warning disable CA1001 // A control is not disposed: it lets the bitmap go when it leaves the visual tree.
 public sealed class MachineScreen : Control
@@ -26,16 +28,27 @@ public sealed class MachineScreen : Control
     /// <summary>The picture, once a frame was shown; its size is the machine's picture's.</summary>
     public WriteableBitmap? Bitmap => _bitmap;
 
-    /// <summary>Where the picture is drawn in the control.</summary>
+    /// <summary>The picture's size before the first frame, for the dark rectangle drawn instead.</summary>
+    public PixelSize EmptySize
+    {
+        get;
+        set
+        {
+            field = value;
+            InvalidateVisual();
+        }
+    }
+
+    /// <summary>Where the picture, or the dark rectangle before it, is drawn in the control.</summary>
     public Rect PictureBounds
     {
         get
         {
-            if (_bitmap is null || Bounds.Width <= 0 || Bounds.Height <= 0)
+            var size = _bitmap?.PixelSize ?? EmptySize;
+            if (size.Width <= 0 || size.Height <= 0 || Bounds.Width <= 0 || Bounds.Height <= 0)
             {
                 return default;
             }
-            var size = _bitmap.PixelSize;
             var scale = Math.Min(Bounds.Width / size.Width, Bounds.Height / size.Height);
             var width = size.Width * scale;
             var height = size.Height * scale;
@@ -67,11 +80,15 @@ public sealed class MachineScreen : Control
     public override void Render(DrawingContext context)
     {
         base.Render(context);
+        var bounds = PictureBounds;
         if (_bitmap is null)
         {
+            if (bounds.Width > 0 && this.TryFindResource(TokenKeys.DeviceScreen, ActualThemeVariant, out var value) && value is IBrush dark)
+            {
+                context.FillRectangle(dark, bounds);
+            }
             return;
         }
-        var bounds = PictureBounds;
         using (context.PushRenderOptions(bounds.Width >= _bitmap.PixelSize.Width ? _sharpPixels : _smoothPixels))
         {
             context.DrawImage(_bitmap, new Rect(_bitmap.Size), bounds);

@@ -38,7 +38,9 @@ keyboard, port $FE, the beeper and the frame loop.
 
 The machine runs on a thread of its own, never on the UI thread. `MachineController` in
 `Klive.Shell` owns that thread: the UI sends it commands, which it takes between frames, and gets
-back the finished frames, handed over in two buffers so neither side waits for the other.
+back the finished frames, handed over in two buffers so neither side waits for the other. Keys
+go the same way: the host's, the virtual keyboard's clicks, and the keystrokes the machine types
+by itself, which the thread presses and releases around its frames.
 
 ## How the app looks
 

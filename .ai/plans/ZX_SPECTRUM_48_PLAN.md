@@ -1,6 +1,6 @@
 # ZX Spectrum 48K plan
 
-**Status: ready.** The design is agreed with the project author; the core is ported to C# (N1). Steps 1 to 6 are built.
+**Status: ready.** The design is agreed with the project author; the core is ported to C# (N1). Steps 1 to 7 are built.
 
 ## Goal
 
@@ -124,7 +124,9 @@ with paths relative to `/Users/dotneteer/source/kliveide`, at commit `f0f84414ca
 - **P1. The emulator document shows the machine's pixel buffer** through an Avalonia
   `WriteableBitmap` the size of the buffer (352 × 288 on the 48K, with the border), scaled up
   with nearest-neighbour sampling, so pixels stay sharp. The picture keeps its aspect ratio and is
-  centred on the device surface (`Klive.Inset.Stage`).
+  centred within a margin (`Klive.Inset.Stage`), on the document's own ground: no bezel around
+  it. Before the first picture, the picture's place is a dark rectangle (`Klive.Device.Screen`);
+  after a stop, the last picture stays, as in the current Klive IDE.
 - **P2. Pop-out, full screen and the picture-only mode** keep working as the fake emulator's do:
   only the content changes, not the windows.
 - *Later:* the zoom steps, the scanline effect, the beam position and the instant screen while
@@ -155,8 +157,10 @@ with paths relative to `/Users/dotneteer/source/kliveide`, at commit `f0f84414ca
 - **K3. The virtual keyboard of the 48K** replaces the fake one: the keys, their colours and their
   keywords as the current Klive IDE draws them (`src/renderer/appEmu/Keyboard/`), drawn with the
   device tokens and the bundled fonts, no bitmaps. Clicking a key presses it; Caps Shift and
-  Symbol Shift latch for the next key, as today. *To check:* how the current one handles the
-  right button and long presses.
+  Symbol Shift latch for the next key. *Checked:* in the current one each legend is a place to
+  click (the extended-mode and graphics legends type their keys from a keystroke queue), the
+  right button adds Caps Shift, a long press holds the key, and the shifts do not latch: the
+  latch is new.
 - *Later:* remapping with `.keymap` files and the text typers for the IDE's flows.
 
 ## 6. Tape
@@ -282,7 +286,22 @@ Each step is one reviewable commit, with its tests and the documentation it chan
    uses it), and a Spectrum key two host keys hold (Shift and Backspace both press Caps Shift)
    goes up only with the last of them. A key the machine takes is marked handled, so arrows and
    Space do not move the focus; no IDE shortcut is a bare mapped key.
-7. [ ] **The virtual keyboard** (K3). *Tests:* headless: clicks press keys, the shifts latch.
+7. [x] **The virtual keyboard** (K3). *Tests:* headless: clicks press keys, the shifts latch.
+   *Done:* `ZxSpectrum48Keyboard` (Klive.Shell/Machines) draws the current IDE's `Sp48Keyboard`
+   in its own units, scaled to fit, with new device tokens for the key, the legends and the inks.
+   Its places to click are the current IDE's: the key and its letter, the Symbol Shift legend,
+   the white legend above a number key (with Caps Shift), the extended-mode legends above and
+   below, the graphics blocks; the right button adds Caps Shift. `MachineController.Type` is the
+   current IDE's `queueKeystroke`: keystrokes with a delay and a hold in frames, typed by the
+   machine thread around its frames, with a condition read on that thread (the graphics blocks
+   skip when the ROM's MODE is graphics already). `MachineKeys` holds a click's keys with the
+   host's, and latches a shift clicked alone until the next key's click ends or the shift is
+   clicked again; typing and a pause or stop let the latch go. `IMachine` gained `ReadMemory`.
+   The keyboard strip is 260 pixels high at first, so the smallest legends stay readable, with
+   a margin around the keys; a splitter (the layout's `LayoutSplitter`) between the screen and the
+   keyboard sets its height, from 80 pixels to what leaves the screen 120; the old
+   arrows on 5-8 and the underscore on 0 are characters Inter does not have, so they are ← ↓ ↑ →
+   and `_`.
 8. [ ] **Sound** (A1-A3). Choose the audio package, play the beeper. *Tests:* the ring buffer's
    timing nudge with a fake device; by hand on all three platforms.
 9. [ ] **Tape** (T1-T4), then **the accuracy kit** (Q3). *Tests:* the readers on sample files; a

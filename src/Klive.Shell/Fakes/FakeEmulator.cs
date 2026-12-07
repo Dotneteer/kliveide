@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Klive.Layout;
+using Klive.Layout.Views;
 using Klive.Shell.Commands;
 using Klive.Shell.Icons;
 using Klive.Shell.Machines;
@@ -10,8 +11,8 @@ namespace Klive.Shell.Fakes;
 
 /// <summary>
 /// The emulator document (UI shell plan, step 20): the machine's picture (ZX Spectrum 48K plan,
-/// P1) on a dark bezel; below it a fake virtual keyboard, a fake media strip and the status
-/// information (EM11). It is always open (EM1) and there
+/// P1), a dark rectangle before the first picture; below it, under a splitter that sets its height, the machine's virtual
+/// keyboard (K3), then a fake media strip and the status information (EM11). It is always open (EM1) and there
 /// is one (C3). It gets keys only while it has the keyboard focus (EM8), and passes them to the
 /// machine by their place on the keyboard (ZX Spectrum 48K plan, K1, K2). The machine counts on
 /// while another tab is in front; only drawing stops (EM10).
@@ -25,6 +26,7 @@ public sealed class FakeEmulator : DockPanel
     private bool _keyboardShown = true;
     private bool _statusShown = true;
     private bool _pictureOnly;
+    private double _dragStartHeight;
     private WindowBase? _window;
 
     /// <summary>Creates the emulator of <paramref name="machine"/>, and its document.</summary>
@@ -42,14 +44,19 @@ public sealed class FakeEmulator : DockPanel
             Classes = { "placeholder" },
             Text = "Media: no tape, no disk. The tape and disk controls will be here.",
         });
-        Keyboard = Strip("emulatorKeyboard", new TextBlock
-        {
-            Classes = { "placeholder" },
-            Text = "Virtual keyboard: the machine's keyboard will be here.",
-        });
-        Picture = new MachineScreen();
+        VirtualKeyboard = new ZxSpectrum48Keyboard(Keys);
+        Keyboard = Strip("emulatorKeyboard", VirtualKeyboard);
+        Picture = new MachineScreen { EmptySize = new PixelSize(machine.ScreenWidth, machine.ScreenHeight) };
         Screen = new Border { Classes = { "emulatorScreen" }, Child = Picture };
-        foreach (var strip in new[] { StatusInformation, Media, Keyboard })
+        KeyboardSplitter = new LayoutSplitter(
+            isHorizontal: true,
+            () => _dragStartHeight = Keyboard.Bounds.Height,
+            moved => Keyboard.Height = KeyboardHeightFor(_dragStartHeight - moved),
+            () => { })
+        {
+            Classes = { "emulatorSplitter" },
+        };
+        foreach (var strip in new Control[] { StatusInformation, Media, Keyboard, KeyboardSplitter })
         {
             SetDock(strip, Avalonia.Controls.Dock.Bottom);
             Children.Add(strip);
@@ -87,14 +94,29 @@ public sealed class FakeEmulator : DockPanel
     /// <summary>The emulator's document: always open, with no close button (EM1).</summary>
     public Document Document { get; }
 
-    /// <summary>The bezel around the machine's picture.</summary>
+    /// <summary>The place of the machine's picture, inside a margin.</summary>
     public Border Screen { get; }
 
     /// <summary>The machine's picture (P1).</summary>
     public MachineScreen Picture { get; }
 
-    /// <summary>The fake virtual keyboard (EM11); its document command shows and hides it.</summary>
+    /// <summary>The strip of the virtual keyboard (EM11); its document command shows and hides it.</summary>
     public Border Keyboard { get; }
+
+    /// <summary>
+    /// The splitter between the screen and the keyboard: dragging it sets the keyboard's height,
+    /// within <see cref="MinKeyboardHeight"/> and a screen of <see cref="MinScreenHeight"/>.
+    /// </summary>
+    public LayoutSplitter KeyboardSplitter { get; }
+
+    /// <summary>The keyboard's least height: below it the legends cannot be read.</summary>
+    public const double MinKeyboardHeight = 80;
+
+    /// <summary>The least height the keyboard leaves to the screen.</summary>
+    public const double MinScreenHeight = 120;
+
+    /// <summary>The ZX Spectrum 48K's virtual keyboard (K3).</summary>
+    public ZxSpectrum48Keyboard VirtualKeyboard { get; }
 
     /// <summary>The fake media strip (EM11).</summary>
     public Border Media { get; }
@@ -122,7 +144,7 @@ public sealed class FakeEmulator : DockPanel
     /// <summary>The machine's frame number of the last picture drawn.</summary>
     public long LastDrawnFrame { get; private set; }
 
-    /// <summary>The host's keys, passed to the machine (K1, K2).</summary>
+    /// <summary>The host's keys and the virtual keyboard's clicks, passed to the machine (K1-K3).</summary>
     public MachineKeys Keys { get; }
 
     /// <summary>The last key the emulator got (EM8); <see langword="null"/> before the first.</summary>
@@ -198,8 +220,16 @@ public sealed class FakeEmulator : DockPanel
     private void ShowStrips()
     {
         Keyboard.IsVisible = _keyboardShown && !_pictureOnly;
+        KeyboardSplitter.IsVisible = Keyboard.IsVisible;
         StatusInformation.IsVisible = _statusShown && !_pictureOnly;
         Media.IsVisible = !_pictureOnly;
+    }
+
+    /* The keyboard's height for a drag: the screen keeps its least height, then the keyboard */
+    private double KeyboardHeightFor(double height)
+    {
+        var room = Screen.Bounds.Height + Keyboard.Bounds.Height - MinScreenHeight;
+        return Math.Max(MinKeyboardHeight, Math.Min(height, room));
     }
 
     private static Border Strip(string kind, Control content) => new() { Classes = { kind }, Child = content };

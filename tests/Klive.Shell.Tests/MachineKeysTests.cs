@@ -133,6 +133,106 @@ public class MachineKeysTests
         Assert.Equal(["Q down", "Q up", "W down", "W up"], machine.Keys);
     }
 
+    [Fact]
+    public void A_click_holds_its_keys_until_the_button_goes_up_and_only_while_the_machine_runs()
+    {
+        var (keys, machine, controller) = Create();
+        Assert.False(keys.Click([Q]));
+
+        controller.Start(debug: false);
+        var changes = 0;
+        keys.Changed += (_, _) => changes++;
+        Assert.True(keys.Click([Q, CShift]));
+        Assert.False(keys.Click([W]));
+        Assert.Equal([CShift, Q], keys.Pressed.Order());
+        keys.EndClick();
+        keys.EndClick();
+        controller.RunIteration();
+
+        Assert.Equal(["Q down", "CShift down", "Q up", "CShift up"], machine.Keys);
+        Assert.Empty(keys.Latched);
+        Assert.Equal(2, changes);
+    }
+
+    [Fact]
+    public void A_clicked_shift_latches_until_the_next_key_s_click_ends()
+    {
+        var (keys, machine, controller) = Create();
+        controller.Start(debug: false);
+
+        keys.Click([CShift]);
+        keys.EndClick();
+        Assert.Equal([CShift], keys.Latched);
+        Assert.True(keys.IsPressed(CShift));
+        keys.Click([SShift]);
+        keys.EndClick();
+        Assert.Equal([CShift, SShift], keys.Latched.Order());
+
+        keys.Click([N1]);
+        Assert.Equal([CShift, N1, SShift], keys.Pressed.Order());
+        keys.EndClick();
+        controller.RunIteration();
+
+        Assert.Empty(keys.Latched);
+        Assert.Empty(keys.Pressed);
+        Assert.Equal(["CShift down", "SShift down", "N1 down", "N1 up", "CShift up", "SShift up"], machine.Keys);
+    }
+
+    [Fact]
+    public void A_click_on_a_latched_shift_lets_it_go()
+    {
+        var (keys, machine, controller) = Create();
+        controller.Start(debug: false);
+
+        keys.Click([CShift]);
+        keys.EndClick();
+        keys.Click([CShift]);
+        Assert.True(keys.IsPressed(CShift));
+        keys.EndClick();
+        controller.RunIteration();
+
+        Assert.Empty(keys.Latched);
+        Assert.Equal(["CShift down", "CShift up"], machine.Keys);
+    }
+
+    [Fact]
+    public void Typing_lets_the_latched_shifts_go_and_waits_for_no_click()
+    {
+        var (keys, machine, controller) = Create();
+        controller.Start(debug: false);
+        keys.Click([SShift]);
+        keys.EndClick();
+
+        Assert.True(keys.Type([new(0, 1, [(int)Q])]));
+        Assert.Empty(keys.Latched);
+        Assert.True(controller.IsTyping);
+        Assert.False(keys.Click([W]));
+        Assert.False(keys.Type([new(0, 1, [(int)E])]));
+        controller.RunIteration();
+
+        Assert.Equal(["SShift down", "SShift up", "Q down", "Q up"], machine.Keys);
+        Assert.False(controller.IsTyping);
+    }
+
+    [Fact]
+    public void A_stop_or_letting_go_of_everything_releases_the_latched_shifts_and_the_click()
+    {
+        var (keys, machine, controller) = Create();
+        controller.Start(debug: false);
+        keys.Click([CShift]);
+        keys.EndClick();
+        keys.Click([Q]);
+        keys.ReleaseAll();
+        keys.EndClick();
+        keys.Click([SShift]);
+        keys.EndClick();
+        controller.Stop();
+        controller.RunIteration();
+
+        Assert.Empty(keys.Latched);
+        Assert.Equal(["CShift down", "Q down", "Q up", "CShift up", "SShift down", "SShift up"], machine.Keys);
+    }
+
     private static (MachineKeys Keys, KeyLog Machine, MachineController Controller) Create()
     {
         var machine = new KeyLog();
@@ -168,6 +268,8 @@ public class MachineKeysTests
         public void ExecuteFrame()
         {
         }
+
+        public byte ReadMemory(int address) => 0;
 
         public void SetKeyStatus(int key, bool down) => Keys.Add($"{(SpectrumKey)key} {(down ? "down" : "up")}");
     }

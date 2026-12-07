@@ -19,6 +19,10 @@ namespace Klive.Shell.Machines;
 /// What the machine thread reports reaches the UI through the post delegate, so the events come on
 /// the UI thread. A report of a run that has been stopped or restarted since is dropped.
 /// </para>
+/// <para>
+/// The machine can type by itself (<see cref="Type"/>): around each frame, the machine thread
+/// presses and releases the keys of the keystrokes queued, which a stop or a restart drops.
+/// </para>
 /// </remarks>
 public sealed class MachineController : IDisposable
 {
@@ -38,6 +42,12 @@ public sealed class MachineController : IDisposable
     private int _threadRun;
     private long _nextFrameTime;
     private bool _paceFromNow;
+    private readonly Queue<KeySequence> _sequences = new();
+    private KeySequence? _sequence;
+    private int _strokeIndex;
+    private int _strokeDelay;
+    private int _strokeHold;
+    private bool _strokeDown;
 
     /* The UI's run: a report of an older one is dropped */
     private int _run;
@@ -60,6 +70,8 @@ public sealed class MachineController : IDisposable
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         BaseClockFrequency = machine.BaseClockFrequency;
         TactsInFrame = machine.TactsInFrame;
+        ScreenWidth = machine.ScreenWidth;
+        ScreenHeight = machine.ScreenHeight;
         if (startThread)
         {
             _thread = new Thread(ThreadLoop) { IsBackground = true, Name = "Klive machine" };
@@ -94,8 +106,23 @@ public sealed class MachineController : IDisposable
     /// <summary>The tacts of a frame at the base clock.</summary>
     public int TactsInFrame { get; private set; }
 
+    /// <summary>The machine's picture's width in pixels, as it was when the controller was made.</summary>
+    public int ScreenWidth { get; }
+
+    /// <summary>The machine's picture's height in pixels, as it was when the controller was made.</summary>
+    public int ScreenHeight { get; }
+
     /// <summary>A frame's time, in milliseconds.</summary>
     public double FrameMilliseconds => TactsInFrame * 1000.0 / BaseClockFrequency;
+
+    /// <summary>
+    /// Whether the machine is typing keystrokes by itself (<see cref="Type"/>): the sequences it
+    /// was given and has not finished.
+    /// </summary>
+    public bool IsTyping => PendingSequences > 0;
+
+    /* The sequences typed and not finished yet, as the UI knows them */
+    private int PendingSequences { get; set; }
 
     /// <summary>Whether Run and Debug can start it.</summary>
     public bool CanStart => State == MachineState.Stopped;
@@ -162,10 +189,12 @@ public sealed class MachineController : IDisposable
         {
             _run++;
             var run = _run;
+            PendingSequences = 0;
             Send(() =>
             {
                 _running = false;
                 _threadRun = run;
+                ClearKeystrokes();
             });
             IsDebugging = false;
             Set(MachineState.Stopped);
@@ -183,6 +212,23 @@ public sealed class MachineController : IDisposable
 
     /// <summary>Presses or releases a key of the machine, between frames.</summary>
     public void SetKeyStatus(int key, bool down) => Send(() => _machine.SetKeyStatus(key, down));
+
+    /// <summary>
+    /// Has the running machine type <paramref name="keystrokes"/> by itself, frame by frame (K3),
+    /// after the sequences given before. <paramref name="when"/>, if given, decides on the machine
+    /// thread, as the sequence starts, whether it is typed at all: it may read the machine.
+    /// </summary>
+    public void Type(IReadOnlyList<Keystroke> keystrokes, Func<IMachine, bool>? when = null)
+    {
+        ArgumentNullException.ThrowIfNull(keystrokes);
+        if (State != MachineState.Running || keystrokes.Count == 0)
+        {
+            return;
+        }
+        PendingSequences++;
+        var sequence = new KeySequence(keystrokes, when, _run);
+        Send(() => _sequences.Enqueue(sequence));
+    }
 
     /// <summary>Ends the machine thread; the machine stops where it is.</summary>
     public void Dispose()
@@ -205,8 +251,10 @@ public sealed class MachineController : IDisposable
         var run = _run;
         FrameCount = 0;
         LastFrameCpuMilliseconds = 0;
+        PendingSequences = 0;
         Send(() =>
         {
+            ClearKeystrokes();
             _machine.HardReset();
             _threadRun = run;
             _running = true;
@@ -271,10 +319,92 @@ public sealed class MachineController : IDisposable
             return true;
         }
 
+        BeforeFrameKeystroke();
         RunFrame();
+        AfterFrameKeystroke();
         _nextFrameTime += frameTicks;
         return true;
     }
+
+    /* The typed keystroke's keys go down before a frame, once its delay passed */
+    private void BeforeFrameKeystroke()
+    {
+        while (_sequence is null && _sequences.TryDequeue(out var next))
+        {
+            if (next.When is { } when && !when(_machine))
+            {
+                Finished(next);
+                continue;
+            }
+            _sequence = next;
+            _strokeIndex = 0;
+            BeginKeystroke();
+        }
+        if (_sequence is null || _strokeDown)
+        {
+            return;
+        }
+        if (_strokeDelay > 0)
+        {
+            _strokeDelay--;
+            return;
+        }
+        SetKeys(_sequence.Keystrokes[_strokeIndex], true);
+        _strokeDown = true;
+    }
+
+    /* ... and go up after its last frame; then the next keystroke begins */
+    private void AfterFrameKeystroke()
+    {
+        if (_sequence is null || !_strokeDown || --_strokeHold > 0)
+        {
+            return;
+        }
+        SetKeys(_sequence.Keystrokes[_strokeIndex], false);
+        _strokeDown = false;
+        if (++_strokeIndex < _sequence.Keystrokes.Count)
+        {
+            BeginKeystroke();
+            return;
+        }
+        Finished(_sequence);
+        _sequence = null;
+    }
+
+    private void BeginKeystroke()
+    {
+        var keystroke = _sequence!.Keystrokes[_strokeIndex];
+        _strokeDelay = Math.Max(0, keystroke.Delay);
+        _strokeHold = Math.Max(1, keystroke.Hold);
+    }
+
+    private void SetKeys(Keystroke keystroke, bool down)
+    {
+        foreach (var key in keystroke.Keys)
+        {
+            _machine.SetKeyStatus(key, down);
+        }
+    }
+
+    /* A stop or a restart drops what is left to type, and lets go of its keys */
+    private void ClearKeystrokes()
+    {
+        if (_sequence is not null && _strokeDown)
+        {
+            SetKeys(_sequence.Keystrokes[_strokeIndex], false);
+        }
+        _sequence = null;
+        _strokeDown = false;
+        _sequences.Clear();
+    }
+
+    private void Finished(KeySequence sequence) => _post(() =>
+    {
+        if (sequence.Run == _run && PendingSequences > 0)
+        {
+            PendingSequences--;
+        }
+    });
 
     private void RunFrame()
     {
@@ -295,4 +425,6 @@ public sealed class MachineController : IDisposable
             FrameCompleted?.Invoke(this, EventArgs.Empty);
         });
     }
+
+    private sealed record KeySequence(IReadOnlyList<Keystroke> Keystrokes, Func<IMachine, bool>? When, int Run);
 }

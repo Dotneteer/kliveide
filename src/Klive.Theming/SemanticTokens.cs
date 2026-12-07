@@ -24,9 +24,6 @@ public static class SemanticTokens
         [TokenKeys.SurfaceHover] = N.Hover.In(theme),
         [TokenKeys.SurfaceActive] = N.Active.In(theme),
         [TokenKeys.SurfaceSelected] = N.Selected.In(theme),
-        // The ground the emulated machine sits on: lighter than the bezel on dark, recessed below
-        // the panel on light, so a dark device does not sit on a glaring white field.
-        [TokenKeys.SurfaceStage] = theme == Theme.Dark ? Color.Parse("#2a2d32") : Color.Parse("#c8ccd2"),
         [TokenKeys.TextPrimary] = N.Text.In(theme),
         [TokenKeys.TextSecondary] = N.TextSecondary.In(theme),
         [TokenKeys.TextTertiary] = N.TextTertiary.In(theme),
@@ -79,8 +76,22 @@ public static class SemanticTokens
     /// <summary>The device surfaces: the same in both themes (rule V5).</summary>
     public static IReadOnlyDictionary<string, Color> Device { get; } = new Dictionary<string, Color>
     {
-        [TokenKeys.DeviceBezel] = Palette.Device.Bezel,
+        [TokenKeys.DeviceScreen] = Palette.Device.Screen,
         [TokenKeys.DeviceBody] = Palette.Device.Body,
         [TokenKeys.DeviceText] = Palette.Device.Text,
+        [TokenKeys.DeviceKey] = Palette.Device.Key,
+        [TokenKeys.DeviceLegendMain] = Palette.Device.LegendMain,
+        [TokenKeys.DeviceLegendSymbol] = Palette.Device.LegendSymbol,
+        [TokenKeys.DeviceLegendAbove] = Palette.Device.LegendAbove,
+        [TokenKeys.DeviceLegendBelow] = Palette.Device.LegendBelow,
+        [TokenKeys.DeviceInkBlue] = Palette.Device.Ink.Blue,
+        [TokenKeys.DeviceInkRed] = Palette.Device.Ink.Red,
+        [TokenKeys.DeviceInkMagenta] = Palette.Device.Ink.Magenta,
+        [TokenKeys.DeviceInkGreen] = Palette.Device.Ink.Green,
+        [TokenKeys.DeviceInkCyan] = Palette.Device.Ink.Cyan,
+        [TokenKeys.DeviceInkYellow] = Palette.Device.Ink.Yellow,
+        [TokenKeys.DeviceInkWhite] = Palette.Device.Ink.White,
+        [TokenKeys.DeviceInkGrey] = Palette.Device.Ink.Grey,
+        [TokenKeys.DeviceInkGreyDark] = Palette.Device.Ink.GreyDark,
     };
 }

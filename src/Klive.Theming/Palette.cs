@@ -83,18 +83,67 @@ public static class Palette
 
     /// <summary>
     /// The surfaces of the emulated hardware (rule V5). Hardware has no light mode, so these are the
-    /// same in both themes. The emulator plan adds the machines' keyboards and legends.
+    /// same in both themes. The keys and their legends are the current Klive IDE's.
     /// </summary>
     public static class Device
     {
-        /// <summary>The frame around the emulator's screen.</summary>
-        public static readonly Color Bezel = Color.Parse("#0f1012");
+        /// <summary>The emulator's screen before the machine's first picture: a set switched off.</summary>
+        public static readonly Color Screen = Color.Parse("#0f1012");
 
         /// <summary>The ground of a keyboard.</summary>
         public static readonly Color Body = Color.Parse("#181818");
 
-        /// <summary>Text on the bezel or a keyboard's ground, such as the fake emulator's lines.</summary>
+        /// <summary>Text on the dark screen or a keyboard's ground.</summary>
         public static readonly Color Text = Color.Parse("#a4aab4");
+
+        /// <summary>A key of a virtual keyboard.</summary>
+        public static readonly Color Key = Color.Parse("#707070");
+
+        /// <summary>A key's main legend: its letter, its keyword.</summary>
+        public static readonly Color LegendMain = Color.Parse("#e0e0e0");
+
+        /// <summary>A key's Symbol Shift legend, red on the ZX Spectrum 48K.</summary>
+        public static readonly Color LegendSymbol = Color.Parse("#c00000");
+
+        /// <summary>The extended-mode legend above a key, green on the ZX Spectrum 48K.</summary>
+        public static readonly Color LegendAbove = Color.Parse("#00a000");
+
+        /// <summary>The extended-mode legend below a key, red on the ZX Spectrum 48K.</summary>
+        public static readonly Color LegendBelow = Color.Parse("#d02000");
+
+        /// <summary>
+        /// The ink names printed above the ZX Spectrum's number keys, in their colours: the
+        /// machine's own eight, with a grey for UNBRIGHT and a dark grey for BLACK.
+        /// </summary>
+        public static class Ink
+        {
+            /// <summary>BLUE.</summary>
+            public static readonly Color Blue = Color.Parse("#0030ff");
+
+            /// <summary>RED.</summary>
+            public static readonly Color Red = Color.Parse("#ff0000");
+
+            /// <summary>MAGENTA.</summary>
+            public static readonly Color Magenta = Color.Parse("#e000e0");
+
+            /// <summary>GREEN.</summary>
+            public static readonly Color Green = Color.Parse("#00c000");
+
+            /// <summary>CYAN.</summary>
+            public static readonly Color Cyan = Color.Parse("#00c0c0");
+
+            /// <summary>YELLOW.</summary>
+            public static readonly Color Yellow = Color.Parse("#fff000");
+
+            /// <summary>WHITE.</summary>
+            public static readonly Color White = Color.Parse("#ffffff");
+
+            /// <summary>UNBRIGHT.</summary>
+            public static readonly Color Grey = Color.Parse("#a0a0a0");
+
+            /// <summary>BLACK.</summary>
+            public static readonly Color GreyDark = Color.Parse("#505050");
+        }
     }
 
     /// <summary>

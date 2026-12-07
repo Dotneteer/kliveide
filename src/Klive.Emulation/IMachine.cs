@@ -2,7 +2,7 @@ namespace Klive.Emulation;
 
 /// <summary>
 /// What the IDE needs of an emulated machine to run it (ZX Spectrum 48K plan, R2): frames, the
-/// picture and the keys. A machine is not thread-safe: one thread drives it at a time.
+/// picture, the memory and the keys. A machine is not thread-safe: one thread drives it at a time.
 /// </summary>
 public interface IMachine
 {
@@ -35,6 +35,9 @@ public interface IMachine
 
     /// <summary>Runs the machine to the end of its current frame.</summary>
     void ExecuteFrame();
+
+    /// <summary>Reads the memory as the IDE sees it, with no side effect on the machine.</summary>
+    byte ReadMemory(int address);
 
     /// <summary>Presses or releases a key of the machine's keyboard, by the machine's own number.</summary>
     void SetKeyStatus(int key, bool down);

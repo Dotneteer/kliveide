@@ -33,7 +33,7 @@ public sealed class LayoutSplitter : Control
     /// <param name="dragStarted">Called when a drag starts.</param>
     /// <param name="dragged">Called while dragging, with the distance moved since the drag started: right or down is positive.</param>
     /// <param name="dragEnded">Called when the drag ends.</param>
-    internal LayoutSplitter(bool isHorizontal, Action dragStarted, Action<double> dragged, Action dragEnded)
+    public LayoutSplitter(bool isHorizontal, Action dragStarted, Action<double> dragged, Action dragEnded)
     {
         IsHorizontal = isHorizontal;
         _dragStarted = dragStarted;
