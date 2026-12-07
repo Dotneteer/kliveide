@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-24 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-25 are built.
 
 ## Goal
 
@@ -1316,13 +1316,32 @@ replaces them.
     - Checked by hand on macOS (AOT build): a tab dragged from a pop-out window onto the main
       window's region edge made a new region there and the emptied pop-out window closed; a tab
       dragged from the main window onto a pop-out window's tab row joined it there.
-- [ ] **25. The emulator's pop-out window** (EM2, EM3, EM5-EM8, W2).
+- [x] **25. The emulator's pop-out window** (EM2, EM3, EM5-EM8, W2).
   - Its own window with only the emulator and its own toolbar; 720 × 480 minimum; full screen
     showing only the fake picture, with the toolbar sliding in at the top edge; closing it puts the
     emulator back where it came from, or into the active region; popping out focuses it; it counts
     toward the 16 windows.
   - **Tests:** where the emulator returns when its region is gone; the window's minimum size;
     focus after popping out.
+  - As built:
+    - `DocumentWindows` pops a document that cannot be closed out alone (`Alone`) and keeps its
+      region and place; `PutBack` returns it there, or into the active region. `EmulatorWindow`
+      in `Klive.App` shows it with the machine's controls (`MachineToolbar`, shared with the
+      main toolbar) and the menus' shortcuts.
+    - Full screen: `FakeEmulator.PictureOnly` hides the keyboard, media and status strips and
+      brings them back as they were; the toolbar slides over the picture with
+      `Klive.Duration.Base`, and Esc leaves full screen before the machine gets the key.
+    - Choices the rules left open:
+      - The toolbar slides in while the mouse is within the toolbar's height of the top, not
+        only at the very edge: in macOS full screen the system menu bar takes the mouse there.
+      - The emulator returns as a permanent tab at the index it had, made active, and the main
+        window comes to the front.
+      - The emulator still goes into no pop-out window of documents (EM3), by Pop Out or drag.
+    - Checked by hand on macOS (AOT build): Pop Out on the emulator tab opens its window with
+      the toolbar and the keyboard focus; Run runs the machine from there; Ctrl+Shift+F9 fills
+      the screen with the picture alone; the toolbar slides in near the top and away below it;
+      Esc leaves full screen with the strips back; closing the window puts the emulator back as
+      the first tab.
 
 ### Phase 8: saving the layout
 

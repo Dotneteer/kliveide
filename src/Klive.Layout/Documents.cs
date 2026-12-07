@@ -391,6 +391,18 @@ public sealed class DocumentArea
     internal void Receive(Document document) => ActiveRegion.Open(document, temporary: false);
 
     /// <summary>
+    /// Puts <paramref name="document"/> back into <paramref name="region"/> at
+    /// <paramref name="index"/>, permanent, when the region is still here, or else into the
+    /// active region; the region becomes active (EM2).
+    /// </summary>
+    internal void Return(Document document, Region? region, int index)
+    {
+        var target = region is not null && Regions.Contains(region) ? region : ActiveRegion;
+        Activate(target);
+        target.Open(document, temporary: false, target == region ? Math.Min(index, target.Documents.Count) : null);
+    }
+
+    /// <summary>
     /// Whether a document from another window's area can land on <paramref name="drop"/> here
     /// (M4, W1): onto a tab row or a region's middle, or onto an edge where a new region keeps
     /// rule C1.

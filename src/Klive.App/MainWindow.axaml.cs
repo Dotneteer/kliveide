@@ -69,42 +69,17 @@ public partial class MainWindow : Window
     /// </summary>
     internal void FocusEmulator()
     {
+        // C3: a popped-out emulator's window comes to the front instead (DocumentWindows.Alone).
         Documents.Open(Emulator.Document);
         // After the next layout pass, when the emulator is in the window.
         Dispatcher.UIThread.Post(() => Emulator.Focus(), DispatcherPriority.Loaded);
     }
 
     /// <summary>
-    /// Puts the machine's controls on the toolbar (EM4): a button for each command, showing a
-    /// symbol for it until the icon set arrives, with the command's name as the tooltip.
+    /// Puts the machine's controls on the toolbar (EM4): a button for each command
+    /// (<see cref="MachineToolbar"/>).
     /// </summary>
-    internal void BindToolbar(IEnumerable<Command> commands)
-    {
-        foreach (var command in commands)
-        {
-            var button = new Button { Classes = { "toolbarButton" }, Command = command, Content = ToolbarSymbol(command.Id) };
-            ToolTip.SetTip(button, command.Name);
-            command.NameChanged += (_, _) =>
-            {
-                ToolTip.SetTip(button, command.Name);
-                button.Content = ToolbarSymbol(command.Id);
-            };
-            MachineControls.Children.Add(button);
-        }
-
-        string ToolbarSymbol(string id) => id switch
-        {
-            CommandIds.MachineRun => "▶",
-            CommandIds.MachineDebug => "▷",
-            CommandIds.MachinePause => "‖",
-            CommandIds.MachineStop => "■",
-            CommandIds.MachineRestart => "↻",
-            CommandIds.StepInto => "↓",
-            CommandIds.StepOver => "↷",
-            CommandIds.StepOut => "↑",
-            _ => "·",
-        };
-    }
+    internal void BindToolbar(IEnumerable<Command> commands) => MachineToolbar.Fill(MachineControls, commands);
 
     /// <summary>The status bar's items, and which are hidden (B2).</summary>
     internal StatusBarModel StatusBarModel { get; }

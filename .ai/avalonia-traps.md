@@ -47,6 +47,9 @@ before writing tests that touch Avalonia objects, or before changing the menus o
   one by a rule of its own (`DocumentAreaView.TargetAt`: pop-out windows over the main window).
 - A context menu item clicked right after the menu opens, with no pointer move over it, may not
   run when the app is driven by hand with a test tool: move the pointer onto the item first.
+- In macOS full screen the system's menu bar takes the mouse at the screen's top edge: the
+  window gets no pointer moves there, so an edge-triggered reveal needs a band, not a pixel
+  (`EmulatorWindow`).
 - `MacOSPlatformOptions.DisableNativeMenus` is read once, when the platform starts; it leaves an
   empty application menu.
 

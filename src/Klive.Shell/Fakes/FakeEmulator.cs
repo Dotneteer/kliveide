@@ -22,6 +22,9 @@ public sealed class FakeEmulator : DockPanel
     private readonly TextBlock _frame;
     private readonly TextBlock _key;
     private readonly TextBlock _status;
+    private bool _keyboardShown = true;
+    private bool _statusShown = true;
+    private bool _pictureOnly;
 
     /// <summary>Creates the emulator of <paramref name="machine"/>, and its document.</summary>
     public FakeEmulator(FakeMachine machine)
@@ -76,9 +79,17 @@ public sealed class FakeEmulator : DockPanel
         Document = new Document(
             DocumentId, "Emulator", "▣", this,
             [
-                new PaneCommand("Show/Hide Keyboard", "⌨", new Command("fake.emulator.keyboard", "Show/Hide Keyboard", () => Keyboard.IsVisible = !Keyboard.IsVisible)),
+                new PaneCommand("Show/Hide Keyboard", "⌨", new Command("fake.emulator.keyboard", "Show/Hide Keyboard", () =>
+                {
+                    _keyboardShown = !_keyboardShown;
+                    ShowStrips();
+                })),
                 new PaneCommand("Show/Hide Status Information", "ⓘ", new Command(
-                    "fake.emulator.status", "Show/Hide Status Information", () => StatusInformation.IsVisible = !StatusInformation.IsVisible)),
+                    "fake.emulator.status", "Show/Hide Status Information", () =>
+                    {
+                        _statusShown = !_statusShown;
+                        ShowStrips();
+                    })),
             ])
         {
             CanClose = false,
@@ -107,6 +118,20 @@ public sealed class FakeEmulator : DockPanel
 
     /// <summary>The status information (EM11): frame count, frame time, clock; its document command shows and hides it.</summary>
     public Border StatusInformation { get; }
+
+    /// <summary>
+    /// Whether only the machine's picture shows, as in the emulator window's full screen (EM7): the
+    /// keyboard, the media strip and the status information hide, and come back as they were.
+    /// </summary>
+    public bool PictureOnly
+    {
+        get => _pictureOnly;
+        set
+        {
+            _pictureOnly = value;
+            ShowStrips();
+        }
+    }
 
     /// <summary>The frames drawn: only while the emulator is shown (EM10).</summary>
     public long DrawnFrames { get; private set; }
@@ -151,6 +176,13 @@ public sealed class FakeEmulator : DockPanel
         // Not handled: the IDE's shortcuts, such as F5, still work while the emulator has the focus.
         LastKey = e.Key;
         ShowKey();
+    }
+
+    private void ShowStrips()
+    {
+        Keyboard.IsVisible = _keyboardShown && !_pictureOnly;
+        StatusInformation.IsVisible = _statusShown && !_pictureOnly;
+        Media.IsVisible = !_pictureOnly;
     }
 
     private static Border Strip(string kind, Control content) => new() { Classes = { kind }, Child = content };

@@ -92,9 +92,13 @@ nothing.
 
 `DocumentWindows` holds the main window's area and the pop-out windows' areas (W1-W3), each a
 `DocumentArea` with regions of its own. `PopOut` takes a document into a new area, raising
-`PoppedOut` for the app to show its window; `CanPopOut` says no at `MaximumPopOuts` (16), for a
-document alone in its pop-out window, and for the emulator, which gets a window of its own in a
-later step. `MoveToMain` takes it back into the main window's active region. An area whose last
+`PoppedOut` for the app to show its window; `CanPopOut` says no at `MaximumPopOuts` (16) and for a
+document alone in its pop-out window. A document that cannot be closed, the emulator, pops out
+alone instead (EM2, EM3): it becomes `Alone`, in a window with no regions (`PoppedOutAlone`), and
+counts toward the limit (`PopOutCount`). `PutBack`, when that window closes, raises `AloneClosed`
+for the window to let go of it, then puts it back at its place in the region it came from, or
+into the active region if that one is gone; opening it meanwhile raises `AloneBroughtToFront`.
+`MoveToMain` takes it back into the main window's active region. An area whose last
 document leaves goes (`Closed`), and `CloseAsync` closes a pop-out window's documents, asking
 about each, as closing its window does. `ActiveArea` is the window that was active last, whose
 active document the commands act on. An area of several windows (`DocumentArea.Windows`) opens

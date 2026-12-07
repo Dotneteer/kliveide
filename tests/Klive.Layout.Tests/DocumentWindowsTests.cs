@@ -87,14 +87,78 @@ public class DocumentWindowsTests
         Assert.True(windows.CanPopOut(last));
     }
 
-    // EM1, EM2
+    private static Document Emulator() => new("emulator", "Emulator", "·") { CanClose = false };
+
+    // EM2, EM3
     [Fact]
-    public void A_document_that_cannot_be_closed_does_not_pop_out_with_the_others()
+    public void The_emulator_pops_out_alone_and_goes_back_to_its_place_when_its_window_closes()
     {
         var windows = new DocumentWindows(new DocumentArea());
-        var emulator = windows.Main.Open(new Document("emulator", "Emulator", "·") { CanClose = false });
-        Assert.False(windows.CanPopOut(emulator));
+        var emulator = windows.Main.Open(Emulator());
+        var a = windows.Main.Open(Doc("a"));
+        var region = windows.Main.ActiveRegion;
+        var events = new List<string>();
+        windows.PoppedOutAlone += (_, d) => events.Add($"out {d.Id}");
+        windows.AloneClosed += (_, d) => events.Add($"closed {d.Id} {windows.AreaOf(d) is null}");
+
+        Assert.True(windows.CanPopOut(emulator));
         Assert.Null(windows.PopOut(emulator));
+        Assert.Same(emulator, windows.Alone);
+        Assert.Empty(windows.PopOuts);
+        Assert.Equal(1, windows.PopOutCount);
+        Assert.Null(windows.AreaOf(emulator));
+        Assert.Equal([a], region.Documents);
+        Assert.False(windows.CanPopOut(emulator));
+
+        windows.Main.Open(Doc("b"));
+        windows.PutBack();
+        Assert.Null(windows.Alone);
+        // Its place in the region it came from: the first tab. Its window let go of it first.
+        Assert.Equal(["emulator", "a", "b"], region.Documents.Select(d => d.Id));
+        Assert.Same(emulator, windows.Main.ActiveDocument);
+        Assert.Equal(["out emulator", "closed emulator True"], events);
+    }
+
+    // EM2, C7
+    [Fact]
+    public void The_emulator_goes_back_into_the_active_region_when_its_own_is_gone()
+    {
+        var windows = new DocumentWindows(new DocumentArea());
+        var emulator = windows.Main.Open(Emulator());
+        var a = windows.Main.Open(Doc("a"));
+        windows.Main.Split(a, SplitSide.Right);
+        var right = windows.Main.ActiveRegion;
+
+        // Alone in its region, the emulator leaves; the region goes.
+        windows.PopOut(emulator);
+        Assert.Equal([right], windows.Main.Regions);
+        var b = windows.Main.Open(Doc("b"));
+
+        windows.PutBack();
+        Assert.Equal([a, b, emulator], right.Documents);
+        Assert.Same(right, windows.Main.ActiveRegion);
+    }
+
+    // C3, EM9, W2
+    [Fact]
+    public void Opening_the_popped_out_emulator_brings_its_window_to_the_front_and_its_window_counts_toward_the_limit()
+    {
+        var windows = new DocumentWindows(new DocumentArea());
+        var emulator = windows.Main.Open(Emulator());
+        windows.PopOut(emulator);
+        var fronted = new List<Document>();
+        windows.AloneBroughtToFront += (_, d) => fronted.Add(d);
+
+        Assert.Same(emulator, windows.Main.Open(emulator));
+        Assert.Equal([emulator], fronted);
+        Assert.Null(windows.AreaOf(emulator));
+
+        for (var i = 0; i < DocumentWindows.MaximumPopOuts - 1; i++)
+        {
+            Assert.NotNull(windows.PopOut(windows.Main.Open(Doc($"d{i}"))));
+        }
+
+        Assert.False(windows.CanPopOut(windows.Main.Open(Doc("last"))));
     }
 
     // W3

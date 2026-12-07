@@ -50,6 +50,12 @@ the kits pack. Its tests are in `tests/Klive.App.Tests`.
   unsaved ones (W3); quitting the app closes it at once. The IDE quits when its main window closes.
   Toggle Full Screen acts on the window active last (`ActiveWindow`, W4; `FullScreen`), and Save,
   Undo and Redo on that window's active document.
+- `EmulatorWindow`: the emulator's own window (EM2, EM3, EM5-EM7), opened when the emulator pops
+  out: the emulator alone under a toolbar of the machine's controls (`MachineToolbar`, as on the
+  main window's toolbar), no menu but the shortcuts, never smaller than 720 × 480. It takes the
+  focus when it opens (EM8). In full screen only the picture shows (`FakeEmulator.PictureOnly`),
+  the toolbar slides in over it while the mouse is within its height of the top edge, and Esc
+  leaves full screen. Closing it puts the emulator back (`DocumentWindows.PutBack`).
 - `ShellStyles.axaml`: the shell's styles, which `App.axaml` includes for every window, so the
   main window and the pop-out windows look the same.
 - `SmokeTest`: the `--smoke-test` switch. The app exits with 0 once the main window has drawn a

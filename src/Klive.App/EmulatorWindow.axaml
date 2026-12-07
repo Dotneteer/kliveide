@@ -1,0 +1,24 @@
+<!--
+  The emulator's own window (UI shell plan, EM2, EM3, EM5-EM7): only the emulator, under a toolbar
+  with the machine's controls. In full screen the picture fills the window and the toolbar slides
+  in over it from the top edge.
+-->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Klive.App.EmulatorWindow"
+        Title="Emulator"
+        Width="960" Height="720"
+        MinWidth="720" MinHeight="480"
+        Background="{DynamicResource Klive.Surface.Canvas}"
+        Foreground="{DynamicResource Klive.Text.Primary}">
+  <Grid Name="Frame" RowDefinitions="Auto,*">
+    <ContentControl Name="Stage" Grid.Row="1" />
+    <Border Name="Toolbar" Grid.Row="0" ZIndex="1" VerticalAlignment="Top"
+            Height="{DynamicResource Klive.Strip.Toolbar}"
+            Padding="{DynamicResource Klive.Inset.Strip}"
+            Background="{DynamicResource Klive.Surface.Chrome}"
+            BorderBrush="{DynamicResource Klive.Border.Subtle}" BorderThickness="0,0,0,1">
+      <StackPanel Name="MachineControls" Classes="toolbar" Orientation="Horizontal" />
+    </Border>
+  </Grid>
+</Window>

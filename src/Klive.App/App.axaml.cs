@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using Klive.Layout;
 using Klive.Shell.Commands;
 using Klive.Shell.Documents;
@@ -28,7 +29,14 @@ public partial class App : Application
 
     /// <summary>The window that was active last: the main window or a pop-out window.</summary>
     internal Window? ActiveWindow =>
-        _mainWindow is { } main && _popOuts.TryGetValue(main.DocumentWindows.ActiveArea, out var popOut) ? popOut : _mainWindow;
+        _emulatorInFront && EmulatorWindow is { } emulator ? emulator
+        : _mainWindow is { } main && _popOuts.TryGetValue(main.DocumentWindows.ActiveArea, out var popOut) ? popOut : _mainWindow;
+
+    /// <summary>The emulator's own window, while the emulator is popped out (EM2); <see langword="null"/> otherwise.</summary>
+    internal EmulatorWindow? EmulatorWindow { get; private set; }
+
+    // Whether the emulator's window was the one active last.
+    private bool _emulatorInFront;
 
     /// <summary>An app with the default settings and no settings file: the tests' app.</summary>
     public App()
@@ -345,9 +353,29 @@ public partial class App : Application
     private void WatchPopOuts(MainWindow main)
     {
         var windows = main.DocumentWindows;
-        main.Activated += (_, _) => windows.Activate(windows.Main);
+        main.Activated += (_, _) =>
+        {
+            _emulatorInFront = false;
+            windows.Activate(windows.Main);
+        };
         windows.Changed += (_, _) => UpdateFileCommands();
-        windows.PoppedOut += (_, area) => ShowPopOut(main, area);
+        windows.PoppedOut += (_, area) =>
+        {
+            _emulatorInFront = false;
+            ShowPopOut(main, area);
+        };
+        windows.PoppedOutAlone += (_, _) => ShowEmulatorWindow(main);
+        windows.AloneClosed += (_, _) =>
+        {
+            EmulatorWindow?.LetGo();
+            EmulatorWindow = null;
+            _emulatorInFront = false;
+        };
+        windows.AloneBroughtToFront += (_, _) =>
+        {
+            _emulatorInFront = true;
+            EmulatorWindow?.Activate();
+        };
         windows.Closed += (_, area) =>
         {
             if (_popOuts.Remove(area, out var window))
@@ -370,17 +398,39 @@ public partial class App : Application
         window.WindowStartupLocation = WindowStartupLocation.Manual;
         window.Position = new PixelPoint(main.Position.X + offset, main.Position.Y + offset);
         _popOuts[area] = window;
+        window.Activated += (_, _) => _emulatorInFront = false;
         area.Changed += (_, _) => UpdateFileCommands();
         area.DocumentsChanged += (_, _) => UpdateFileCommands();
-        // B4: no menu of its own, but the menu's shortcuts work here too; on macOS the global
-        // menu bar stays the same whichever window is in front.
+        BindMenus(window);
+        window.Show();
+    }
+
+    // B4: a window with no menu of its own, where the menu's shortcuts work too; on macOS the
+    // global menu bar stays the same whichever window is in front.
+    private void BindMenus(Window window)
+    {
         Commands.BindShortcuts(window);
         if (MenuBar == MenuBarKind.MacOSNative)
         {
             MenuBars.SetNativeWindowMenus(MenuStructure.Build(Commands, MenuBar), window);
         }
+    }
 
+    // EM2, EM5, EM8: the emulator's own window, with the machine's controls, takes the focus.
+    private void ShowEmulatorWindow(MainWindow main)
+    {
+        var window = new EmulatorWindow(main.DocumentWindows, main.Emulator);
+        MachineToolbar.Fill(window.MachineControls, _machineCommands.Select(id => Commands[id]));
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Position = new PixelPoint(main.Position.X + PopOutOffset, main.Position.Y + PopOutOffset);
+        window.Activated += (_, _) => _emulatorInFront = true;
+        BindMenus(window);
+        EmulatorWindow = window;
+        _emulatorInFront = true;
         window.Show();
+        window.Activate();
+        // After the first layout pass, when the emulator is in the window.
+        Dispatcher.UIThread.Post(() => main.Emulator.Focus(), DispatcherPriority.Loaded);
     }
 
     private async Task ShowAboutAsync() => await new AboutWindow().ShowDialog(_mainWindow!);
