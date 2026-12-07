@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Klive.Layout;
 using Klive.Shell.Commands;
+using Klive.Shell.Icons;
 
 namespace Klive.Shell.Fakes;
 
@@ -77,14 +78,14 @@ public sealed class FakeEmulator : DockPanel
         Children.Add(Screen);
 
         Document = new Document(
-            DocumentId, "Emulator", "▣", this,
+            DocumentId, "Emulator", IconIds.Emulator, this,
             [
-                new PaneCommand("Show/Hide Keyboard", "⌨", new Command("fake.emulator.keyboard", "Show/Hide Keyboard", () =>
+                new PaneCommand("Show/Hide Keyboard", IconIds.Keyboard, new Command("fake.emulator.keyboard", "Show/Hide Keyboard", () =>
                 {
                     _keyboardShown = !_keyboardShown;
                     ShowStrips();
                 })),
-                new PaneCommand("Show/Hide Status Information", "ⓘ", new Command(
+                new PaneCommand("Show/Hide Status Information", IconIds.Info, new Command(
                     "fake.emulator.status", "Show/Hide Status Information", () =>
                     {
                         _statusShown = !_statusShown;

@@ -11,7 +11,7 @@ namespace Klive.Layout.Views;
 /// </summary>
 public sealed class PaneHeader : Border
 {
-    private readonly TextBlock _chevron = new() { Classes = { "chevron" }, VerticalAlignment = VerticalAlignment.Center };
+    private readonly Decorator _chevron = new() { Classes = { "chevron" }, VerticalAlignment = VerticalAlignment.Center };
     private readonly StackPanel _commands = new() { Orientation = Orientation.Horizontal, IsVisible = false };
     private bool _pressed;
 
@@ -43,7 +43,7 @@ public sealed class PaneHeader : Border
     /// <summary>Shows the pane's state: the chevron points down while it is expanded.</summary>
     internal void Update()
     {
-        _chevron.Text = Pane.IsExpanded ? "▾" : "▸";
+        _chevron.Child = LayoutIcons.Create(Pane.IsExpanded ? LayoutIcons.Expanded : LayoutIcons.Collapsed);
         Classes.Set("expanded", Pane.IsExpanded);
     }
 

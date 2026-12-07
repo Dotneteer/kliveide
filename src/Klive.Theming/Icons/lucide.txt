@@ -42,8 +42,12 @@ chevron-down
 panel-top
 panel-bottom
 
+# The layout's own marks
+chevron-right
+
 # Documents
 house
+monitor
 memory-stick
 binary
 file-code

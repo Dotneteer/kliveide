@@ -1,5 +1,6 @@
 using Klive.Layout;
 using Klive.Shell.Commands;
+using Klive.Shell.Icons;
 
 namespace Klive.Shell.Documents;
 
@@ -109,8 +110,8 @@ public sealed class CodeFiles(DocumentArea area, Func<string, Task<SaveChoice>> 
         Document? document = null;
         var editor = new FakeCodeEditor(file.Buffer);
         document = new Document(
-            IdPrefix + file.Path, Path.GetFileName(file.Path), "¶", editor,
-            [new PaneCommand("Save", "✓", new Command($"fake.save.{file.Path}", "Save", () => _ = SaveAsync(document!)))])
+            IdPrefix + file.Path, Path.GetFileName(file.Path), IconIds.CodeFile, editor,
+            [new PaneCommand("Save", IconIds.Save, new Command($"fake.save.{file.Path}", "Save", () => _ = SaveAsync(document!)))])
         {
             IsUnsaved = file.Buffer.IsUnsaved,
             StatusItems = [editor.Position],

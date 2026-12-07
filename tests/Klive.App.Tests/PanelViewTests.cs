@@ -7,7 +7,9 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Klive.Layout;
 using Klive.Layout.Views;
+using Klive.Shell.Icons;
 using Klive.Shell.Menus;
+using Klive.Theming.Icons;
 using Xunit;
 
 namespace Klive.App.Tests;
@@ -133,6 +135,6 @@ public class PanelViewTests
 
         Assert.True(maximize.IsEffectivelyVisible);
         Assert.True(maximize.TranslatePoint(default, window)!.Value.X > clear.TranslatePoint(default, window)!.Value.X);
-        Assert.Equal("▲", maximize.Content);
+        Assert.Equal(IconIds.Maximize, Assert.IsType<KliveIcon>(maximize.Content).Icon);
     }
 }

@@ -99,8 +99,9 @@ nothing. A view saves its caret (`FakeCodeEditor.SaveState`) and gets it back.
 Debug, Machine Info, Scripting, Testing) and some of their panes, gives the secondary side
 bar two panes, and fills the panel with Output and Commands (one pane each, as in the current
 Klive IDE) and Machine Log (three panes side by side). Each pane is a line of text with one or two commands that do little; Debug's
-badge counts fake breakpoints. The icons are short text marks until the icon set arrives with
-the toolbar. These are the built-in panes that Reset Layout brings back.
+badge counts fake breakpoints. Their icons come from `IconIds`; the panes have no icons of their
+own, so an activity made from one draws the fallback. These are the built-in panes that Reset
+Layout brings back.
 
 `FakeDocuments` (in `Fakes/FakeDocuments.cs`) opens fake documents in a `DocumentArea`: Welcome,
 a memory and a disassembly viewer (opened by Z80 CPU's Show Memory and Show Disassembly

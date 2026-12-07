@@ -131,7 +131,7 @@ public sealed class ActivityBarView : StackPanel
                 Classes = { "activity" },
                 Content = new Panel
                 {
-                    Children = { new TextBlock { Text = activity.Icon, Classes = { "icon" } }, badge },
+                    Children = { LayoutIcons.Create(activity.Icon), badge },
                 },
             };
             ToolTip.SetTip(button, activity.Name);

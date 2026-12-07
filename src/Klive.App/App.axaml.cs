@@ -9,6 +9,7 @@ using Klive.Layout;
 using Klive.Shell.Commands;
 using Klive.Shell.Documents;
 using Klive.Shell.Fakes;
+using Klive.Shell.Icons;
 using Klive.Shell.Menus;
 using Klive.Shell.Settings;
 using Klive.Theming;
@@ -72,6 +73,7 @@ public partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+        AppIcons.Install();
         // The design tokens (UI shell plan, V1-V7), then the user's theme and accent.
         KliveTheme.Install(Resources, AccentId.SinclairBlue);
         if (_load is not null)
@@ -199,14 +201,14 @@ public partial class App : Application
     /// <summary>The machine's controls on the toolbar (EM4), acting on the fake machine (step 20).</summary>
     private void RegisterMachineCommands()
     {
-        Machine(CommandIds.MachineRun, RunName(debug: false), m => m.CanStart || m.IsPaused, m => Run(m, debug: false), focus: true);
-        Machine(CommandIds.MachineDebug, RunName(debug: true), m => m.CanStart || m.IsPaused, m => Run(m, debug: true), focus: true);
-        Machine(CommandIds.MachinePause, "Pause", m => m.CanPause, m => m.Pause());
-        Machine(CommandIds.MachineStop, "Stop", m => m.CanStopOrRestart, m => m.Stop());
-        Machine(CommandIds.MachineRestart, "Restart", m => m.CanStopOrRestart, m => m.Restart(), focus: true);
-        Machine(CommandIds.StepInto, "Step Into", m => m.IsPaused, m => m.Step());
-        Machine(CommandIds.StepOver, "Step Over", m => m.IsPaused, m => m.Step());
-        Machine(CommandIds.StepOut, "Step Out", m => m.IsPaused, m => m.Step());
+        Machine(CommandIds.MachineRun, RunName(debug: false), IconIds.Run, m => m.CanStart || m.IsPaused, m => Run(m, debug: false), focus: true);
+        Machine(CommandIds.MachineDebug, RunName(debug: true), IconIds.RunDebug, m => m.CanStart || m.IsPaused, m => Run(m, debug: true), focus: true);
+        Machine(CommandIds.MachinePause, "Pause", IconIds.Pause, m => m.CanPause, m => m.Pause());
+        Machine(CommandIds.MachineStop, "Stop", IconIds.Stop, m => m.CanStopOrRestart, m => m.Stop());
+        Machine(CommandIds.MachineRestart, "Restart", IconIds.Restart, m => m.CanStopOrRestart, m => m.Restart(), focus: true);
+        Machine(CommandIds.StepInto, "Step Into", IconIds.StepInto, m => m.IsPaused, m => m.Step());
+        Machine(CommandIds.StepOver, "Step Over", IconIds.StepOver, m => m.IsPaused, m => m.Step());
+        Machine(CommandIds.StepOut, "Step Out", IconIds.StepOut, m => m.IsPaused, m => m.Step());
 
         static void Run(FakeMachine machine, bool debug)
         {
@@ -221,7 +223,7 @@ public partial class App : Application
         }
 
         // EM9: Run, Debug, Continue and Restart give the emulator the focus.
-        void Machine(string id, string name, Func<FakeMachine, bool> canRun, Action<FakeMachine> run, bool focus = false) =>
+        void Machine(string id, string name, string icon, Func<FakeMachine, bool> canRun, Action<FakeMachine> run, bool focus = false) =>
             Commands.Register(new Command(id, name, () =>
             {
                 run(_mainWindow!.Machine);
@@ -229,7 +231,8 @@ public partial class App : Application
                 {
                     _mainWindow.FocusEmulator();
                 }
-            }, () => _mainWindow is { } window && canRun(window.Machine)));
+            }, () => _mainWindow is { } window && canRun(window.Machine))
+            { Icon = icon });
     }
 
     private string RunName(bool debug) => (debug, _mainWindow?.Machine.IsPaused == true) switch

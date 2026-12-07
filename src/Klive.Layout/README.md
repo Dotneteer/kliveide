@@ -150,8 +150,8 @@ one is now. `CanDrop` and `Drop` move a dragged pane (M4): `DropInGroup` into a 
 (its own reorders it), `DropOnActivityBar` to a new activity, `DropOnActivity` into one,
 `DropOnPanelTabRow` to a new panel tab, `DropInPanelTab` into one (its own reorders it). A full
 place refuses (M6), a pane alone in its activity or tab cannot make a new one, and a hidden pane
-does not move. A new activity or tab takes the pane's name and `Icon` (M7; by default the first
-letters of its first two words); a panel tab keeps the name it was made with when panes join it.
+does not move. A new activity or tab takes the pane's name and `Icon` (M7; by default none, an
+empty id); a panel tab keeps the name it was made with when panes join it.
 An emptied made activity or tab goes, an emptied built-in one stays (M8), and the place a pane
 lands in is shown. Reset Layout drops
 the activities and tabs moves made. `ActivityBarModel.Reorder` moves an activity's icon (P2), and
@@ -163,6 +163,12 @@ the activities and tabs moves made. `ActivityBarModel.Reorder` moves an activity
 `SecondarySideBar`, `MainContent` and `PanelContent`, take any control; the host places each
 where the model says and hides what the model hides. It gives the model its size on every layout
 pass, so a resized window keeps rule L7.
+
+The views know no icon set (icons plan, I8). They make every icon through `LayoutIcons`: the
+icons of activities, documents and commands, and their own marks (a tab's close button and
+unsaved mark, a pane's chevron, the open-documents button), each with the `icon` class. By
+default an icon is its id as text; the app sets `LayoutIcons.Factory` and the marks' ids once at
+start, before it makes a view (`AppIcons` in `Klive.App`).
 
 A `LayoutSplitter` sits on the inner edge of each side bar and of the panel, over the parts on
 both sides: it takes no space of its own. It draws a line (`LineBrush`) and, while the mouse is

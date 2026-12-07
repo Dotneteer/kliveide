@@ -166,7 +166,11 @@ Each step is one commit on `dotneteer/aui-icons`; stop after each for review.
 3. **Name them.** *(Done: `Klive.Shell.Icons.IconIds`; `IconIdsTests` also checks that every
    vendored icon has a meaning, so the manifest keeps nothing unused.)* `IconIds` in `Klive.Shell` (I5) with the ids of the table; a test that every
    value is a vendored icon.
-4. **Use them.** The icon factory in `Klive.Layout`'s views (I8); `ActivityBarView`,
+4. **Use them.** *(Done: `LayoutIcons` in `Klive.Layout`, installed by `AppIcons`; two more icons,
+   `chevron-right` and `monitor`, for the pane chevrons and the emulator; panes have no icon of
+   their own yet, so an activity made from one draws the fallback. `IconViewTests` checks that
+   every icon the main window shows is of the set and no button shows a symbol. Checked in both
+   themes on macOS (headless renders); Windows not checked.)* The icon factory in `Klive.Layout`'s views (I8); `ActivityBarView`,
    `RegionView` (the tab's icon, close and unsaved marks), `CommandButtons`, `MachineToolbar` and
    `MainWindow`'s panel commands draw `KliveIcon`s; the fakes and `CodeFiles` take `IconIds`;
    `Pane`'s default icon becomes `IconIds.Fallback` instead of initials. `ShellStyles.axaml`'s

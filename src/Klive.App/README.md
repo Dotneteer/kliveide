@@ -67,6 +67,9 @@ restores their layout. It builds the executable `Klive`, which the kits pack. It
   puts a window coming back on the screens connected now (`WindowFit`, S3).
 - `ShellStyles.axaml`: the shell's styles, which `App.axaml` includes for every window, so the
   main window and the pop-out windows look the same.
+- `AppIcons`: gives the layout's views the icon set at start (icons plan, I8): every icon is a
+  `KliveIcon`, and the views' own marks take their `IconIds`. The machine's commands carry their
+  icons (`Command.Icon`), which `MachineToolbar` shows.
 - `SmokeTest`: the `--smoke-test` switch. From the default layout, without touching the settings
   file, the main window draws a frame, then each step of `MainWindow.TourSteps`, one a frame:
   every fake document, every activity and the secondary side bar with every pane expanded, and

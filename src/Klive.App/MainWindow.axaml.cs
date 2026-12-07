@@ -5,6 +5,8 @@ using Klive.Layout;
 using Klive.Shell.Commands;
 using Klive.Shell.Documents;
 using Klive.Shell.Fakes;
+using Klive.Shell.Icons;
+using Klive.Theming.Icons;
 
 namespace Klive.App;
 
@@ -197,8 +199,8 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Gives the panel's buttons their commands: each shows a symbol for what its command will do,
-    /// with the command's name as the tooltip, until the icon set arrives.
+    /// Gives the panel's buttons their commands: each shows the icon of what its command will do,
+    /// with the command's name as the tooltip.
     /// </summary>
     internal void BindPanelCommands(Command position, Command maximize)
     {
@@ -214,12 +216,16 @@ public partial class MainWindow : Window
             void Show()
             {
                 ToolTip.SetTip(button, command.Name);
-                button.Content = command.Name switch
+                button.Content = new KliveIcon
                 {
-                    "Maximize Panel" => "▲",
-                    "Restore Panel" => "▼",
-                    "Move Panel Above" => "↑",
-                    _ => "↓",
+                    Classes = { "icon" },
+                    Icon = command.Name switch
+                    {
+                        "Maximize Panel" => IconIds.Maximize,
+                        "Restore Panel" => IconIds.Restore,
+                        "Move Panel Above" => IconIds.PanelTop,
+                        _ => IconIds.PanelBottom,
+                    },
                 };
             }
         }

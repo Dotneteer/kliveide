@@ -67,6 +67,9 @@ public static class IconIds
     /// <summary>Close a tab or a window.</summary>
     public const string Close = "x";
 
+    /// <summary>Close every document.</summary>
+    public const string CloseAll = "x";
+
     /// <summary>A document has unsaved changes.</summary>
     public const string Unsaved = "dot";
 
@@ -103,6 +106,17 @@ public static class IconIds
     /// <summary>Move the panel below the main content area.</summary>
     public const string PanelBottom = "panel-bottom";
 
+    // --- The layout's own marks
+
+    /// <summary>An expanded pane's chevron.</summary>
+    public const string PaneExpanded = "chevron-down";
+
+    /// <summary>A collapsed pane's chevron.</summary>
+    public const string PaneCollapsed = "chevron-right";
+
+    /// <summary>The tab row's button that lists the open documents.</summary>
+    public const string DocumentList = "chevron-down";
+
     // --- Documents
 
     /// <summary>The Welcome page.</summary>
@@ -110,6 +124,9 @@ public static class IconIds
 
     /// <summary>The memory viewer.</summary>
     public const string Memory = "memory-stick";
+
+    /// <summary>The emulator: the machine's screen.</summary>
+    public const string Emulator = "monitor";
 
     /// <summary>The disassembly viewer.</summary>
     public const string Disassembly = "binary";
