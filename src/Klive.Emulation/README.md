@@ -48,10 +48,13 @@ files into each machine's file, where they use the machine's statics by name; he
 the fields of the abstract class `ZxSpectrumCore`, and its partial files keep the C files' split:
 the ULA (timing tables, contention, the picture, snow, the floating bus), the keyboard, port $FE,
 the beeper, the audio mixer's gains and taps, and the frame loop (`ExecuteFrame`).
+`SpectrumKey` names the 40 keys of the matrix by the numbers `SetKeyStatus` takes.
 
 `Machines/ZxSpectrum48/` holds the 48K, ported from sp48.c and sp48-memory.c:
 `ZxSpectrum48Machine` with its three models (`Pal48`, `Ntsc48`, `Pal16`) and `ZxSpectrum48Bus`.
 The ROM is embedded (`Klive.Emulation.Roms.sp48.rom`); a constructor also takes another ROM.
+It implements `IMachine`, what the IDE needs of a machine to run it: frames, the picture and the
+keys.
 
 Not ported yet: the tape (its hooks are stubs that keep it passive), the history, RZX, DivMMC and
 Interface 1, each marked with a comment where it hooks in, and the Timex 2068's memory map.

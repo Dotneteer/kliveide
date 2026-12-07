@@ -12,7 +12,8 @@ namespace Klive.Shell.Fakes;
 /// The emulator document (UI shell plan, step 20): the machine's picture (ZX Spectrum 48K plan,
 /// P1) on a dark bezel; below it a fake virtual keyboard, a fake media strip and the status
 /// information (EM11). It is always open (EM1) and there
-/// is one (C3). It gets keys only while it has the keyboard focus (EM8). The machine counts on
+/// is one (C3). It gets keys only while it has the keyboard focus (EM8), and passes them to the
+/// machine by their place on the keyboard (ZX Spectrum 48K plan, K1, K2). The machine counts on
 /// while another tab is in front; only drawing stops (EM10).
 /// </summary>
 public sealed class FakeEmulator : DockPanel
@@ -24,11 +25,13 @@ public sealed class FakeEmulator : DockPanel
     private bool _keyboardShown = true;
     private bool _statusShown = true;
     private bool _pictureOnly;
+    private WindowBase? _window;
 
     /// <summary>Creates the emulator of <paramref name="machine"/>, and its document.</summary>
     public FakeEmulator(MachineController machine)
     {
         Machine = machine ?? throw new ArgumentNullException(nameof(machine));
+        Keys = new MachineKeys(machine);
         Focusable = true;
         Classes.Add("emulator");
 
@@ -119,7 +122,10 @@ public sealed class FakeEmulator : DockPanel
     /// <summary>The machine's frame number of the last picture drawn.</summary>
     public long LastDrawnFrame { get; private set; }
 
-    /// <summary>The last key the machine got (EM8); <see langword="null"/> before the first.</summary>
+    /// <summary>The host's keys, passed to the machine (K1, K2).</summary>
+    public MachineKeys Keys { get; }
+
+    /// <summary>The last key the emulator got (EM8); <see langword="null"/> before the first.</summary>
     public Key? LastKey { get; private set; }
 
     /// <summary>Whether the emulator is shown, so it draws its frames (EM10).</summary>
@@ -129,7 +135,35 @@ public sealed class FakeEmulator : DockPanel
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        _window = TopLevel.GetTopLevel(this) as WindowBase;
+        if (_window is not null)
+        {
+            _window.Deactivated += ReleaseKeys;
+        }
         Draw();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        if (_window is not null)
+        {
+            _window.Deactivated -= ReleaseKeys;
+            _window = null;
+        }
+        Keys.ReleaseAll();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        // K2: key-ups go elsewhere once the emulator loses the focus.
+        if (change.Property == IsKeyboardFocusWithinProperty && !IsKeyboardFocusWithin)
+        {
+            Keys.ReleaseAll();
+        }
     }
 
     /// <inheritdoc/>
@@ -143,9 +177,23 @@ public sealed class FakeEmulator : DockPanel
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        // Not handled: the IDE's shortcuts, such as F5, still work while the emulator has the focus.
         LastKey = e.Key;
+        // A key the machine takes is handled, so it does not move the focus; the others, such as
+        // F5 and Cmd+S, are left to the IDE's shortcuts (K2).
+        if (Keys.KeyDown(e.PhysicalKey, e.KeyModifiers))
+        {
+            e.Handled = true;
+        }
     }
+
+    /// <inheritdoc/>
+    protected override void OnKeyUp(KeyEventArgs e)
+    {
+        base.OnKeyUp(e);
+        Keys.KeyUp(e.PhysicalKey, e.KeyModifiers);
+    }
+
+    private void ReleaseKeys(object? sender, EventArgs e) => Keys.ReleaseAll();
 
     private void ShowStrips()
     {

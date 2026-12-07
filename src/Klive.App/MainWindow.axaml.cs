@@ -49,7 +49,8 @@ public partial class MainWindow : Window
         // M4: panes and activity icons are dragged in the layout.
         Layout.Arrangement = Arrangement;
         // R1: the machine runs on a thread of its own; what it reports comes back on the UI thread.
-        Machine = new MachineController(new ZxSpectrum48Machine(), action => Dispatcher.UIThread.Post(action));
+        Spectrum = new ZxSpectrum48Machine();
+        Machine = new MachineController(Spectrum, action => Dispatcher.UIThread.Post(action));
         Closed += (_, _) => Machine.Dispose();
         Emulator = new FakeEmulator(Machine);
         StatusBarModel = new StatusBarModel(Documents);
@@ -105,6 +106,9 @@ public partial class MainWindow : Window
 
     /// <summary>The ZX Spectrum 48K's controller, which the toolbar's controls act on (ZX Spectrum 48K plan, R2).</summary>
     internal MachineController Machine { get; }
+
+    /// <summary>The emulated ZX Spectrum 48K: only the machine thread touches it, the tests only read it.</summary>
+    internal ZxSpectrum48Machine Spectrum { get; }
 
     /// <summary>The fake emulator, whose document is always open (EM1).</summary>
     internal FakeEmulator Emulator { get; }

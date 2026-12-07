@@ -138,6 +138,11 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   to fill the control in proportion and centred, with nearest-neighbour sampling so the pixels
   stay sharp. Only a picture that has to shrink is smoothed, as nearest-neighbour would drop its
   lines. The emulator copies a frame into it only while it is shown (EM10).
+- `MachineKeys` passes the host's keys to the machine by their place on the keyboard
+  (`SpectrumKeyMapping`, from the current Klive IDE's default mapping). Keys go in only while the
+  machine runs and the emulator has the focus; a key with Command or Ctrl is the IDE's shortcut;
+  every held key is let go where key-ups stop arriving (Command released, focus lost, the window
+  deactivated, a pause or a stop).
 - `IFrameClock` is the thread's clock; `SystemFrameClock` sleeps until shortly before the frame's
   time and yields the rest, as a sleep can end a timer tick late (about 15.6 ms on Windows). The
   tests give a fake clock and turn the thread's loop by hand (`RunIteration`).

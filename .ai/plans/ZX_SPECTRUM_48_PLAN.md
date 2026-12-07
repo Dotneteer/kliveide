@@ -1,6 +1,6 @@
 # ZX Spectrum 48K plan
 
-**Status: ready.** The design is agreed with the project author; the core is ported to C# (N1). Steps 1 to 5 are built.
+**Status: ready.** The design is agreed with the project author; the core is ported to C# (N1). Steps 1 to 6 are built.
 
 ## Goal
 
@@ -272,8 +272,16 @@ Each step is one reviewable commit, with its tests and the documentation it chan
    emulator document keeps its name, `FakeEmulator`, while its keyboard and media strips are
    fakes; step 11 renames it. The last-key text on the screen went with the fake screen; the
    keyboard steps show what the machine gets.
-6. [ ] **The keyboard** (K1, K2). *Tests:* the mapping table; headless: keys reach the matrix only
+6. [x] **The keyboard** (K1, K2). *Tests:* the mapping table; headless: keys reach the matrix only
    with the focus.
+   *Done:* `SpectrumKey` (Klive.Emulation) numbers the matrix; `SpectrumKeyMapping` and
+   `MachineKeys` (Klive.Shell/Machines) map and pass the keys, with the current IDE's rules from
+   `useEmulatorKeyboard.ts`: keys only while running, none with Command, all released when
+   Command goes up, on focus loss, window deactivation and pause or stop. Two changes: a key with
+   Ctrl is left to the IDE too (Ctrl is the shortcut key on Windows and Linux, and no Spectrum key
+   uses it), and a Spectrum key two host keys hold (Shift and Backspace both press Caps Shift)
+   goes up only with the last of them. A key the machine takes is marked handled, so arrows and
+   Space do not move the focus; no IDE shortcut is a bare mapped key.
 7. [ ] **The virtual keyboard** (K3). *Tests:* headless: clicks press keys, the shifts latch.
 8. [ ] **Sound** (A1-A3). Choose the audio package, play the beeper. *Tests:* the ring buffer's
    timing nudge with a fake device; by hand on all three platforms.

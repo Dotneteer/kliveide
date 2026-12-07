@@ -107,12 +107,14 @@ public sealed class EmulatorTests : IDisposable
         Assert.Equal("Run Machine", ToolTip.GetTip(buttons[0]));
     }
 
-    // EM8
+    // EM8, K1, K2
     [AvaloniaFact]
-    public async Task Keys_reach_the_emulator_only_while_it_has_the_focus()
+    public async Task Keys_reach_the_machines_matrix_only_while_the_emulator_has_the_focus()
     {
         var window = Open();
         var emulator = window.Emulator;
+        Run(window, CommandIds.MachineRun);
+        WaitForFrames(window, 1);
         var path = Path.Combine(_folder.FullName, "main.kz80.asm");
         await File.WriteAllTextAsync(path, "");
         var file = await window.CodeFiles.OpenAsync(path);
@@ -120,19 +122,51 @@ public sealed class EmulatorTests : IDisposable
         Settle(window);
 
         // The emulator is shown, but the code editor has the focus: the editor gets the key.
-        ((FakeCodeEditor)file.Content!).TextBox.Focus();
+        var editor = ((FakeCodeEditor)file.Content!).TextBox;
+        editor.Focus();
         window.Documents.ActiveRegion.Select(window.Documents.ActiveRegion.Documents[0]);
         Settle(window);
+        Assert.False(emulator.IsKeyboardFocusWithin);
         window.KeyPressQwerty(PhysicalKey.A, RawInputModifiers.None);
         Settle(window);
+        WaitForFrames(window, 2);
         Assert.Null(emulator.LastKey);
+        Assert.Equal(0, window.Spectrum.GetKeyboardLine(1));
 
-        // A click on the emulator gives it the focus, and the keys.
+        // A click on the emulator gives it the focus, and the keys, by their place: Q is line 2, bit 0.
         window.FocusEmulator();
         Settle(window);
         Assert.True(emulator.IsKeyboardFocusWithin);
         window.KeyPressQwerty(PhysicalKey.Q, RawInputModifiers.None);
         Assert.Equal(Key.Q, emulator.LastKey);
+        WaitUntil(() => window.Spectrum.GetKeyboardLine(2) == 0x01, "Q down in the matrix");
+
+        // The focus moves to the editor before Q's key-up: the emulator lets go of it.
+        window.Documents.Open(file);
+        Settle(window);
+        editor.Focus();
+        Settle(window);
+        Assert.False(emulator.IsKeyboardFocusWithin);
+        Assert.Empty(emulator.Keys.Pressed);
+        WaitUntil(() => window.Spectrum.GetKeyboardLine(2) == 0x00, "Q up in the matrix");
+
+        // The IDE's shortcuts still work while the emulator has the keys: F4 stops the machine.
+        window.FocusEmulator();
+        Settle(window);
+        window.KeyPressQwerty(PhysicalKey.F4, RawInputModifiers.None);
+        Settle(window);
+        Assert.Equal(MachineState.Stopped, window.Machine.State);
+    }
+
+    private static void WaitUntil(Func<bool> condition, string what)
+    {
+        var started = DateTime.UtcNow;
+        while (!condition() && DateTime.UtcNow - started < TimeSpan.FromSeconds(10))
+        {
+            Thread.Sleep(5);
+            Dispatcher.UIThread.RunJobs();
+        }
+        Assert.True(condition(), what);
     }
 
     // EM1, C3

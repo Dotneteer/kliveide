@@ -19,9 +19,13 @@ icons.
   `PointToClient` honor it, so place the windows apart and send the other window's point, in the
   source window's coordinates, to the source window (`WindowDragTests`). The pressed control
   keeps getting the moves, as a captured pointer does on the desktop.
-- A `DispatcherTimer` the app starts (the fake machine's clock) can fire during
-  `Dispatcher.UIThread.RunJobs()` in a headless test. Assert counts relative to a value read
-  after the last `RunJobs`, or check them before the dispatcher runs.
+- The machine runs on its own thread and posts each frame to the UI thread, so frames arrive
+  during `Dispatcher.UIThread.RunJobs()` in a headless test. Wait for them with a loop of
+  `Thread.Sleep` and `RunJobs` (`EmulatorTests.WaitForFrames`); assert counts relative to a value
+  read after the last `RunJobs`, or check them before the dispatcher runs.
+- `Focus()` on a control that is not shown does nothing and reports nothing: after
+  `FocusEmulator`, a document in the same region as the emulator is behind it, so open its tab
+  again before focusing its content.
 - Do not count on a `DispatcherTimer` to tick in a headless test, even with `Thread.Sleep` between
   `RunJobs` calls, nor on it not ticking: it may fire now and then. A test of a timer's work calls
   its step itself (`DocumentAreaView.AutoScroll`, reached through `InternalsVisibleTo`) and
