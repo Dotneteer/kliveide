@@ -26,6 +26,7 @@ public sealed class PanelView : DockPanel
     private readonly Panel _body = new();
     private readonly Dictionary<PanelTab, (Button Button, PanelTabView View)> _views = [];
     private readonly Border _row;
+    private readonly TabStrip _strip;
     private PaneArrangement? _arrangement;
 
     /// <summary>
@@ -38,10 +39,12 @@ public sealed class PanelView : DockPanel
         // The class lets the app space the tab's commands apart from the panel's own.
         var end = new StackPanel { Orientation = Orientation.Horizontal, Classes = { "tabRowEnd" }, Children = { _commands, _end } };
         SetDock(end, Avalonia.Controls.Dock.Right);
+        // The tabs scroll when they do not fit, as a region's do (C4).
+        _strip = new TabStrip(_tabs);
         var row = new Border
         {
             Classes = { "tabRow" },
-            Child = new DockPanel { Children = { end, _tabs } },
+            Child = new DockPanel { Children = { end, _strip } },
             Background = Avalonia.Media.Brushes.Transparent,
         };
         _row = row;
@@ -86,6 +89,18 @@ public sealed class PanelView : DockPanel
     /// <summary>The tab row; its context menu lists every pane.</summary>
     public Border TabRow => _row;
 
+    /// <summary>The scrolling part of the tab row: its tabs scroll when they do not fit (C4).</summary>
+    public TabStrip TabStrip => _strip;
+
+    /// <summary>The scroller of the tabs that do not fit.</summary>
+    public ScrollViewer TabScroller => _strip.Scroller;
+
+    /// <summary>
+    /// The scroll bar of the tabs (the <c>tabScrollBar</c> class): visible only while they do not
+    /// fit, and shown by the style while the mouse is over the tab row.
+    /// </summary>
+    public Avalonia.Controls.Primitives.ScrollBar TabScrollBar => _strip.ScrollBar;
+
     /// <summary>The tab row's buttons for the selected tab's commands (K4).</summary>
     public IReadOnlyList<Button> TabRowCommandButtons => [.. _commands.Children.OfType<Button>()];
 
@@ -108,7 +123,6 @@ public sealed class PanelView : DockPanel
             return null;
         }
 
-        var row = _row.Bounds;
         if (TabIndexAt(point, thickness) is { } onRow)
         {
             return (new DropOnPanelTabRow(onRow.Index), onRow.Highlight, true);
@@ -135,7 +149,8 @@ public sealed class PanelView : DockPanel
     /// <summary>
     /// Where a tab goes for <paramref name="point"/> (in this panel's coordinates) on the tab row:
     /// before the tab whose middle is right of it, or after the last; with a bar
-    /// <paramref name="thickness"/> thick where it would go. <see langword="null"/> off the tab row.
+    /// <paramref name="thickness"/> thick where it would go, kept within the tabs shown.
+    /// <see langword="null"/> off the tab row.
     /// </summary>
     internal (int Index, Rect Highlight)? TabIndexAt(Point point, double thickness)
     {
@@ -147,8 +162,9 @@ public sealed class PanelView : DockPanel
 
         var buttons = model.Tabs.Select(t => BoundsIn(_views[t].Button)).ToList();
         var index = buttons.Count(b => b.Center.X < point.X);
-        var x = index < buttons.Count ? buttons[index].Left : buttons.Count > 0 ? buttons[^1].Right : row.Left;
-        var left = Math.Clamp(x - (thickness / 2), row.Left, Math.Max(row.Left, row.Right - thickness));
+        var shown = BoundsIn(_strip);
+        var x = index < buttons.Count ? buttons[index].Left : buttons.Count > 0 ? buttons[^1].Right : shown.Left;
+        var left = Math.Clamp(x - (thickness / 2), shown.Left, Math.Max(shown.Left, shown.Right - thickness));
         return (index, new Rect(left, row.Top, thickness, row.Height));
     }
 
@@ -234,5 +250,18 @@ public sealed class PanelView : DockPanel
         {
             _commands.Children.Add(CommandButtons.Create(command));
         }
+
+        if (selected is not null)
+        {
+            _strip.Reveal(_views[selected].Button);
+        }
     }
+
+    /// <summary>
+    /// One step of a drag held at <paramref name="point"/> (in this panel's coordinates) near
+    /// either end of the tab row: its tabs scroll that way (C4).
+    /// </summary>
+    /// <returns>Whether they scrolled.</returns>
+    internal bool AutoScrollTabs(Point point) =>
+        _row.Bounds.Contains(point) && this.TranslatePoint(point, _strip) is { } at && _strip.StepTowards(at.X);
 }

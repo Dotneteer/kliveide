@@ -123,7 +123,7 @@ public class TabScrollTests
             steps++;
         }
 
-        Assert.InRange(steps, 1, Math.Ceiling(farthest / DocumentAreaView.AutoScrollStep));
+        Assert.InRange(steps, 1, Math.Ceiling(farthest / TabStrip.AutoScrollStep));
         Assert.Equal(0, scroller.Offset.X);
 
         // In the middle of the row nothing scrolls.
@@ -190,7 +190,7 @@ public class TabScrollTests
 
         // A wheel turned toward the user scrolls right, one either way.
         window.MouseWheel(over, new Vector(0, -1));
-        Assert.Equal(RegionView.WheelStep, scroller.Offset.X);
+        Assert.Equal(TabStrip.WheelStep, scroller.Offset.X);
         window.MouseWheel(over, new Vector(0, 1));
         Assert.Equal(0, scroller.Offset.X);
 

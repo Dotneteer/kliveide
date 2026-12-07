@@ -148,7 +148,8 @@ app's styles give them their look.
 `PanelView` is the panel: a tab row (the `tabRow` class) with a button for each tab, then at its
 right end the selected tab's commands and the `TabRowEnd` control (the app's panel commands), and
 below it a `PanelTabView` for each tab, only the selected one shown. Each tab keeps its view, so
-its panes keep their state. `PanelTabView` lays a tab's panes side by side with splitters between
+its panes keep their state. The tabs scroll when they do not fit, as a region's do (below), and
+the selected one is shown whole. `PanelTabView` lays a tab's panes side by side with splitters between
 them; in a tab with several panes each has a header with its name and its commands, always
 shown (P4). An empty tab shows `EmptyHint` ("Drag a pane here.") and takes a dropped pane as a
 whole.
@@ -162,7 +163,8 @@ an unsaved marker and a close button, and the `selected` and `temporary` classes
 when they do not fit, with the mouse wheel (either direction, `WheelStep` pixels a step) or
 `TabScrollBar`, a thin bar over the tabs' bottom that is there only while they do not fit and that
 the app's style shows while the mouse is over the row; the active one is scrolled just enough to
-show it whole. The row's right end holds the active
+show it whole. Both tab rows scroll through `TabStrip`, which holds the scroller, the bar, the
+wheel, the reveal and the auto-scroll step of a drag. The row's right end holds the active
 document's commands and a button whose menu lists every document of the region. A tab's context
 menu (C8) offers Close, Close Others, Close to the Right and Close All; Split Left, Right, Up and
 Down, disabled where `CanSplit` says no; Move Tab Left and Move Tab Right; and Move to Previous
@@ -173,8 +175,8 @@ target under the mouse: a tab row (before the tab whose middle is right of the m
 region's edge (within `EdgeShare` of its width or height) or its middle. `DropHighlight` shows
 where the tab would land, a bar on a tab row (the `insert` class) or a region or half of one, and
 only where `CanDrop` accepts; letting go calls `Drop`. A short move is still a click. Held near either end of
-a tab row whose tabs do not fit, a dragged tab scrolls the row by `AutoScrollStep` every
-`AutoScrollInterval`; the insert bar stays where the tabs show.
+a tab row whose tabs do not fit, a dragged tab scrolls the row by `TabStrip.AutoScrollStep` every
+`TabStrip.AutoScrollInterval`; the insert bar stays where the tabs show.
 
 Panes and activity icons are dragged in the `LayoutHost` (M4, M5, P2), given its `Arrangement`.
 A side bar's pane header, a panel pane's header, a panel tab's button and an activity's icon
@@ -186,6 +188,8 @@ asks the view under the mouse: `ActivityBarView` (an icon, or the empty space be
 the shown tab's panes). `DropHighlight` shows the place where `CanDrop` accepts, a bar (the
 `insert` class) or an icon or the empty space; the main content area takes no pane (M3). An
 activity's icon dragged along the bar shows a bar where it would go and reorders on letting go.
+A pane or panel tab held near either end of the panel's tab row scrolls it, as a document tab
+does a region's.
 
 `StatusBarView` shows a status bar: its left and right sides (`statusSide`), each item a
 `statusItem` text that follows the item's text, hidden items left out. Its context menu lists

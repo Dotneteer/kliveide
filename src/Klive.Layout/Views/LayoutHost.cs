@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 
 namespace Klive.Layout.Views;
@@ -47,7 +48,9 @@ public sealed class LayoutHost : Control
     private double _dragStartSize;
     private object? _pressed;
     private Point _pressedAt;
+    private Point _draggedAt;
     private Rect _highlightRect;
+    private readonly DispatcherTimer _autoScroll = new() { Interval = TabStrip.AutoScrollInterval };
 
     static LayoutHost() => AffectsMeasure<LayoutHost>(SplitterThicknessProperty);
 
@@ -55,6 +58,7 @@ public sealed class LayoutHost : Control
     public LayoutHost()
     {
         Layout = new WindowLayout(1280, 720, ActivityBarWidth);
+        _autoScroll.Tick += (_, _) => AutoScroll();
         Layout.Changed += (_, _) =>
         {
             if (!_resizing)
@@ -151,9 +155,29 @@ public sealed class LayoutHost : Control
             }
 
             DraggedItem = _pressed;
+            _autoScroll.Start();
         }
 
+        _draggedAt = point;
         ShowHighlight(Target(point));
+    }
+
+    /// <summary>
+    /// Held near either end of the panel's tab row whose tabs do not all fit, a dragged pane or
+    /// panel tab scrolls the row one <see cref="TabStrip.AutoScrollStep"/> that way, so every place
+    /// in it can be reached; the highlight follows (C4).
+    /// </summary>
+    /// <returns>Whether the row scrolled.</returns>
+    internal bool AutoScroll()
+    {
+        if (DraggedItem is not (Pane or PanelTab) || PanelOf() is not { } panel || BoundsIn(panel) is not { } bounds
+            || !panel.AutoScrollTabs(_draggedAt - bounds.Position))
+        {
+            return false;
+        }
+
+        ShowHighlight(Target(_draggedAt));
+        return true;
     }
 
     /// <summary>The item was let go: a drag drops it where the highlight is.</summary>
@@ -192,6 +216,7 @@ public sealed class LayoutHost : Control
     /// <summary>Ends a drag without dropping, as when the mouse capture is lost.</summary>
     internal void EndDrag()
     {
+        _autoScroll.Stop();
         _pressed = null;
         DraggedItem = null;
         ShowHighlight(null);

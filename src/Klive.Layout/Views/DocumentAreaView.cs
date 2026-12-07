@@ -27,15 +27,6 @@ public sealed class DocumentAreaView : Control
     /// <summary>The share of a region's width or height, from an edge, that drops onto that edge.</summary>
     public const double EdgeShare = 0.25;
 
-    /// <summary>
-    /// How far a tab row scrolls at each <see cref="AutoScrollInterval"/> while a dragged tab is
-    /// held near one of its ends, in pixels.
-    /// </summary>
-    public const double AutoScrollStep = 8;
-
-    /// <summary>How often a tab row scrolls while a dragged tab is held near one of its ends.</summary>
-    public static readonly TimeSpan AutoScrollInterval = TimeSpan.FromMilliseconds(20);
-
     private readonly Dictionary<Region, RegionView> _views = [];
     private readonly List<LayoutSplitter> _splitters = [];
     private Document? _pressed;
@@ -52,7 +43,7 @@ public sealed class DocumentAreaView : Control
         DropHighlight = new Border { Classes = { "dropHighlight" }, IsHitTestVisible = false, IsVisible = false, ZIndex = 2 };
         VisualChildren.Add(DropHighlight);
         LogicalChildren.Add(DropHighlight);
-        _autoScroll = new DispatcherTimer { Interval = AutoScrollInterval };
+        _autoScroll = new DispatcherTimer { Interval = TabStrip.AutoScrollInterval };
         _autoScroll.Tick += (_, _) => AutoScroll();
     }
 
@@ -150,7 +141,7 @@ public sealed class DocumentAreaView : Control
 
     /// <summary>
     /// Held near either end of a tab row whose tabs do not all fit, a dragged tab scrolls the row
-    /// one <see cref="AutoScrollStep"/> that way, so every place in it can be reached; the
+    /// one <see cref="TabStrip.AutoScrollStep"/> that way, so every place in it can be reached; the
     /// highlight follows. The ends are as wide as the row is high.
     /// </summary>
     /// <returns>Whether the row scrolled.</returns>
@@ -162,20 +153,12 @@ public sealed class DocumentAreaView : Control
             return false;
         }
 
-        var scroller = view.TabScroller;
-        var tabs = BoundsIn(scroller);
-        var step = _draggedAt.X < tabs.Left + tabs.Height ? -AutoScrollStep
-            : _draggedAt.X > tabs.Right - tabs.Height ? AutoScrollStep
-            : 0;
-        var offset = Math.Clamp(scroller.Offset.X + step, 0, Math.Max(0, scroller.Extent.Width - scroller.Viewport.Width));
-        if (offset == scroller.Offset.X)
+        var strip = view.TabStrip;
+        if (this.TranslatePoint(_draggedAt, strip) is not { } at || !strip.StepTowards(at.X))
         {
             return false;
         }
 
-        scroller.Offset = scroller.Offset.WithX(offset);
-        // The tabs move now, so the highlight is placed by where they are.
-        scroller.UpdateLayout();
         Follow(area);
         return true;
     }

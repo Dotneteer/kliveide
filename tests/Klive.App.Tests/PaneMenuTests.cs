@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Klive.Layout;
 using Klive.Layout.Views;
 using Klive.Shell.Commands;
@@ -155,8 +156,7 @@ internal static class TabRowExtensions
 {
     /// <summary>The tab buttons' names, in the tab row's order.</summary>
     public static IEnumerable<string?> TabNames(this Border row) =>
-        ((DockPanel)row.Child!).Children.OfType<StackPanel>()
-            .SelectMany(s => s.Children.OfType<Button>())
+        row.GetVisualDescendants().OfType<Button>()
             .Where(b => b.Classes.Contains("panelTab"))
             .Select(b => b.Content as string);
 }

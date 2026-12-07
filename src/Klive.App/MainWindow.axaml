@@ -224,7 +224,7 @@
         </ControlTemplate>
       </Setter>
     </Style>
-    <Style Selector="Border.documentTabRow:pointerover ScrollBar.tabScrollBar">
+    <Style Selector="Border.tabRow:pointerover ScrollBar.tabScrollBar">
       <Setter Property="Opacity" Value="1" />
     </Style>
     <Style Selector="ScrollBar.tabScrollBar /template/ Thumb#thumb">

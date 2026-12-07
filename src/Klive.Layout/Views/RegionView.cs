@@ -1,4 +1,3 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
@@ -18,15 +17,13 @@ namespace Klive.Layout.Views;
 public sealed class RegionView : DockPanel
 {
     private readonly StackPanel _tabs = new() { Orientation = Orientation.Horizontal };
-    private readonly ScrollViewer _scroller;
-    private readonly ScrollBar _bar;
+    private readonly TabStrip _strip;
     private readonly StackPanel _commands = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
     private readonly Button _list;
     private readonly ContentControl _body = new() { Classes = { "documentBody" } };
     private readonly Dictionary<Document, Tab> _tabViews = [];
 
     private readonly DocumentAreaView? _host;
-    private bool _revealActive;
 
     /// <summary>
     /// Shows <paramref name="region"/>; <paramref name="area"/>, if given, learns when it gets the
@@ -38,52 +35,19 @@ public sealed class RegionView : DockPanel
         Region = region;
         Area = area;
         _host = host;
-        _scroller = new ScrollViewer
-        {
-            Content = _tabs,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
-        };
+        _strip = new TabStrip(_tabs);
         _list = new Button { Content = "⌄", Classes = { "paneCommand", "documentList" } };
         ToolTip.SetTip(_list, "Open Documents");
         var menu = new MenuFlyout();
         menu.Opening += (_, _) => menu.ItemsSource = ListItems();
         _list.Flyout = menu;
 
-        // C4: a thin scroll bar over the tabs' bottom, there only while they do not fit; the style
-        // shows it while the mouse is over the row. Only its thumb takes the mouse.
-        _bar = new ScrollBar
-        {
-            Orientation = Orientation.Horizontal,
-            Visibility = ScrollBarVisibility.Auto,
-            AllowAutoHide = false,
-            VerticalAlignment = VerticalAlignment.Bottom,
-            Classes = { "tabScrollBar" },
-        };
-        _scroller.ScrollChanged += (_, _) => UpdateBar();
-        _scroller.PropertyChanged += (_, e) =>
-        {
-            if (e.Property == ScrollViewer.ExtentProperty || e.Property == ScrollViewer.ViewportProperty)
-            {
-                UpdateBar();
-            }
-        };
-        _bar.ValueChanged += (_, e) =>
-        {
-            if (e.NewValue != _scroller.Offset.X)
-            {
-                _scroller.Offset = _scroller.Offset.WithX(e.NewValue);
-            }
-        };
-        // C4: the mouse wheel scrolls the tabs sideways, whichever way it turns.
-        _scroller.AddHandler(PointerWheelChangedEvent, (_, e) => e.Handled = ScrollTabsByWheel(e.Delta), RoutingStrategies.Tunnel);
-
         var end = new StackPanel { Orientation = Orientation.Horizontal, Classes = { "tabRowEnd" }, Children = { _commands, _list } };
         SetDock(end, Avalonia.Controls.Dock.Right);
         TabRow = new Border
         {
             Classes = { "tabRow", "documentTabRow" },
-            Child = new DockPanel { Children = { end, new Panel { Children = { _scroller, _bar } } } },
+            Child = new DockPanel { Children = { end, _strip } },
         };
         SetDock(TabRow, Avalonia.Controls.Dock.Top);
         Children.Add(TabRow);
@@ -92,8 +56,6 @@ public sealed class RegionView : DockPanel
         // Any press inside the region makes it the active one, even one a control handles (C6).
         AddHandler(PointerPressedEvent, (_, _) => Area?.Activate(Region), RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(GotFocusEvent, (_, _) => Area?.Activate(Region), handledEventsToo: true);
-        // After a layout pass the tabs have their places: the active one can be shown whole (C4).
-        _scroller.LayoutUpdated += (_, _) => RevealActive();
         region.Changed += (_, _) => Sync();
         Sync();
     }
@@ -107,17 +69,17 @@ public sealed class RegionView : DockPanel
     /// <summary>The tab row.</summary>
     public Border TabRow { get; }
 
+    /// <summary>The scrolling part of the tab row (C4).</summary>
+    public TabStrip TabStrip => _strip;
+
     /// <summary>The scroller of the tabs that do not fit (C4).</summary>
-    public ScrollViewer TabScroller => _scroller;
+    public ScrollViewer TabScroller => _strip.Scroller;
 
     /// <summary>
     /// The scroll bar of the tabs (the <c>tabScrollBar</c> class): visible only while they do not
     /// fit, and shown by the style while the mouse is over the tab row (C4).
     /// </summary>
-    public ScrollBar TabScrollBar => _bar;
-
-    /// <summary>How far one step of the mouse wheel scrolls the tabs, in pixels: Avalonia's own step.</summary>
-    public const double WheelStep = 50;
+    public ScrollBar TabScrollBar => _strip.ScrollBar;
 
     /// <summary>The button whose menu lists every document of the region (C4).</summary>
     public Button DocumentListButton => _list;
@@ -233,59 +195,9 @@ public sealed class RegionView : DockPanel
             _commands.Children.Add(CommandButtons.Create(command));
         }
 
-        _revealActive = Region.Active is not null;
-        _scroller.InvalidateArrange();
-    }
-
-    private void UpdateBar()
-    {
-        _bar.Maximum = Math.Max(0, _scroller.Extent.Width - _scroller.Viewport.Width);
-        _bar.ViewportSize = _scroller.Viewport.Width;
-        _bar.Value = _scroller.Offset.X;
-    }
-
-    // The larger of the wheel's two directions scrolls, so a plain wheel and a trackpad both work.
-    private bool ScrollTabsByWheel(Vector delta)
-    {
-        var step = Math.Abs(delta.X) > Math.Abs(delta.Y) ? delta.X : delta.Y;
-        var most = Math.Max(0, _scroller.Extent.Width - _scroller.Viewport.Width);
-        if (step == 0 || most == 0)
+        if (Region.Active is { } active)
         {
-            return false;
-        }
-
-        _scroller.Offset = _scroller.Offset.WithX(Math.Clamp(_scroller.Offset.X - (step * WheelStep), 0, most));
-        return true;
-    }
-
-    /// <summary>
-    /// Scrolls the tabs so the active one is shown whole, the least it takes: a tab cut at the
-    /// left comes to the left end, one cut at the right to the right end (C4).
-    /// </summary>
-    private void RevealActive()
-    {
-        var viewport = _scroller.Viewport.Width;
-        if (!_revealActive || viewport <= 0 || Region.Active is not { } active || !_tabViews.TryGetValue(active, out var tab))
-        {
-            return;
-        }
-
-        _revealActive = false;
-        var bounds = tab.Button.Bounds;
-        var offset = _scroller.Offset.X;
-        if (bounds.Left < offset)
-        {
-            offset = bounds.Left;
-        }
-        else if (bounds.Right > offset + viewport)
-        {
-            // A tab wider than the row shows its start.
-            offset = Math.Min(bounds.Left, bounds.Right - viewport);
-        }
-
-        if (offset != _scroller.Offset.X)
-        {
-            _scroller.Offset = _scroller.Offset.WithX(offset);
+            _strip.Reveal(_tabViews[active].Button);
         }
     }
 

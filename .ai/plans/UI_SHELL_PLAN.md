@@ -1268,6 +1268,10 @@ replaces them.
     - After review, M8 changed: an emptied built-in activity or panel tab stays, so it is never
       lost. Its side bar or tab shows "Drag a pane here." and takes a dropped pane as a whole. A
       built-in activity's or tab's lone pane can now make a new one, leaving the built-in one empty.
+    - After review, the panel's tab row scrolls as a region's does: the wheel, the thin bar shown
+      while the mouse is over the row, the selected tab shown whole, and auto-scroll while a pane
+      or panel tab is held near either end. Both rows share `TabStrip`, taken out of `RegionView`;
+      `AutoScrollStep`, `AutoScrollInterval` and `WheelStep` moved to it.
 
 ### Phase 7: pop-out windows
 
