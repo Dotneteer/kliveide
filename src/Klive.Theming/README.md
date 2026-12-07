@@ -54,6 +54,22 @@ version, checks the hash and copies the listed icons verbatim, with Lucide's lic
 `Icons/Licenses`. To add an icon, add its Lucide name to the manifest and run the command; never
 edit `Icons/Lucide` by hand. `IconManifestTests` checks that the folder and the manifest agree.
 
+The SVGs are embedded (`avares://Klive.Theming/Icons/...`). `KliveIcons` finds an icon by id, its
+file name, in `Icons/Lucide` and then in a Klive folder beside it, which holds Klive's own icons,
+named `klive-<name>` (none yet),
+reads it on first use and keeps it; an unknown id gives the fallback, `circle-help`, and is logged
+once. `SvgIconParser` reads Lucide's subset of SVG: `path`, `circle`, `ellipse`, `rect`, `line`,
+`polyline`, `polygon` and `g`, painted with `currentColor` or `none`, with SVG's stroke, dash,
+fill-rule and opacity attributes. Anything else (a mask, a gradient, a style, a transform, a
+concrete colour) is refused, so an icon file Klive cannot draw as written fails `IconTests` rather
+than drawing wrong. Every shape becomes path data for Avalonia's path parser, which reads SVG's compact forms.
+
+`KliveIcon` is the control: `Icon` is the id, and `Size` the width and height, by default the
+`Klive.Icon.Sm` token, which follows the zoom. It paints with the inherited `Foreground`, as text
+does, so a style that colours a button's text colours its icon, hover and disabled included. The
+view box is scaled to the size and the strokes with it, as Lucide draws them: a 2-unit stroke is
+1.33 px at 16 px.
+
 ## Rules
 
 - A view never writes a color value. A new color goes into `Palette`, and its meaning into
@@ -67,5 +83,7 @@ edit `Icons/Lucide` by hand. `IconManifestTests` checks that the folder and the 
 - Every font file has its licence in `Fonts/Licenses`, and no font is loaded from the system.
 - Every icon is a vector icon: a Lucide icon under its Lucide name, or a Klive icon drawn by
   Lucide's rules. No bitmap images.
+- An icon is drawn only through `KliveIcon`, and its colour comes from `Foreground`: no icon
+  file or view writes a colour.
 - A face that Avalonia simulates (a smeared bold, a slanted italic) is a missing file: `FontTests`
   checks that every face loads as itself.

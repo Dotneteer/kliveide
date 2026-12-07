@@ -76,7 +76,8 @@ tab-row commands in `MainWindow` map ids to symbols. `RegionView` draws the clos
   disabled states come for free from `Foreground`, no `currentColor` emulation, no extra package,
   and it works the same on every platform. The risk: Avalonia's path parser and SVG's path
   syntax differ at the edges (packed numbers such as `.5.5`, arc flags written together); step 2's
-  test parses every vendored icon, and the parser normalizes those forms if needed.
+  test parses every vendored icon. (Step 2 found Avalonia 12 reads those forms as SVG does; a test
+  holds it to that.)
 - **I7. `KliveIcon` control in `Klive.Theming`.** Properties: `Icon` (the id), `Size` (default
   `Klive.Icon.Sm`), and the inherited `Foreground` (it adds itself as an owner of
   `TextElement.Foreground`, so a button's style colours it). An unknown id draws Lucide's
@@ -157,7 +158,8 @@ Each step is one commit on `dotneteer/aui-icons`; stop after each for review.
    (I3), the vendored SVGs of the table above, and Lucide's licence (I11). A test in
    `Klive.Theming.Tests`: the manifest and the folder list the same names. `README.md`'s command
    table gets the command.
-2. **Draw them.** In `Klive.Theming`: the SVG subset parser and the cache (I6), `KliveIcon` (I7),
+2. **Draw them.** *(Done: `Klive.Theming.Icons`; `IconTests` renders to check fills, the nonzero
+   rule and dashes.)* In `Klive.Theming`: the SVG subset parser and the cache (I6), `KliveIcon` (I7),
    the SVGs as `AvaloniaResource`s. Tests (headless): every vendored icon parses; an unsupported
    element is refused; the unknown-id fallback; the icon follows `Foreground` and the size tokens
    and the zoom; a filled part and a dashed part draw as such.
