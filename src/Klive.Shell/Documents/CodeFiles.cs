@@ -45,7 +45,7 @@ public sealed class CodeFiles(DocumentArea area, Func<string, Task<SaveChoice>> 
     public async Task<Document> OpenAsync(string path, bool temporary = false)
     {
         var fullPath = Path.GetFullPath(path);
-        var id = $"code:{fullPath}";
+        var id = IdPrefix + fullPath;
         if (area.AllRegions.SelectMany(r => r.Documents).FirstOrDefault(d => d.Id == id) is { } open)
         {
             return area.Open(open, temporary);
@@ -64,6 +64,38 @@ public sealed class CodeFiles(DocumentArea area, Func<string, Task<SaveChoice>> 
         return area.Open(CreateView(file), temporary);
     }
 
+    /// <summary>The prefix of a code file's document id; the file's full path follows it.</summary>
+    public const string IdPrefix = "code:";
+
+    /// <summary>
+    /// Makes the document of <paramref name="id"/> for a layout coming back (S1), without opening
+    /// it: the file is read now. <see langword="null"/> when the id is not a code file's, or the
+    /// file cannot be read, such as one that is gone.
+    /// </summary>
+    public Document? Restore(string id)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        if (!id.StartsWith(IdPrefix, StringComparison.Ordinal) || id[IdPrefix.Length..] is not { Length: > 0 } path
+            || !Path.IsPathFullyQualified(path))
+        {
+            return null;
+        }
+
+        string text;
+        try
+        {
+            text = File.ReadAllText(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
+        {
+            return null;
+        }
+
+        var file = new CodeFile(Path.GetFullPath(path), new TextBuffer(text));
+        file.Buffer.StateChanged += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
+        return CreateView(file);
+    }
+
     /// <summary>The open views of <paramref name="document"/>'s file, itself included (C9).</summary>
     public IReadOnlyList<Document> ViewsOf(Document document) =>
         FileOf(document) is { } file ? [.. _files.Where(e => e.Value == file && IsOpen(e.Key)).Select(e => e.Key)] : [];
@@ -77,7 +109,7 @@ public sealed class CodeFiles(DocumentArea area, Func<string, Task<SaveChoice>> 
         Document? document = null;
         var editor = new FakeCodeEditor(file.Buffer);
         document = new Document(
-            $"code:{file.Path}", Path.GetFileName(file.Path), "¶", editor,
+            IdPrefix + file.Path, Path.GetFileName(file.Path), "¶", editor,
             [new PaneCommand("Save", "✓", new Command($"fake.save.{file.Path}", "Save", () => _ = SaveAsync(document!)))])
         {
             IsUnsaved = file.Buffer.IsUnsaved,
@@ -85,6 +117,8 @@ public sealed class CodeFiles(DocumentArea area, Func<string, Task<SaveChoice>> 
         };
         document.ConfirmClose = () => ConfirmCloseAsync(document);
         document.CreateView = () => CreateView(file);
+        document.SaveState = editor.SaveState;
+        document.RestoreState = editor.RestoreState;
         file.Buffer.StateChanged += (_, _) => document.IsUnsaved = file.Buffer.IsUnsaved;
         _files[document] = file;
         return document;

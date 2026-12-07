@@ -13,7 +13,16 @@ public partial class MainWindow : Window
 {
     private readonly DispatcherTimer _clock;
 
+    /// <summary>A main window with the default layout, the emulator and Welcome open.</summary>
     public MainWindow()
+        : this(null) => OpenDocuments(null);
+
+    /// <summary>
+    /// A main window with the layout saved when the IDE closed last (S1), or the default one
+    /// where nothing was saved or it cannot come back; no document is open until
+    /// <see cref="OpenDocuments"/>.
+    /// </summary>
+    internal MainWindow(SavedShell? layout)
     {
         InitializeComponent();
         Documents = new DocumentArea();
@@ -46,10 +55,47 @@ public partial class MainWindow : Window
         StatusBarModel = new StatusBarModel(Documents);
         FakeStatusItems.AddTo(StatusBarModel, Machine);
         StatusBarView.Model = StatusBarModel;
-        // EM1: the emulator is always open, the first tab; Welcome is in front at start.
-        Documents.Open(Emulator.Document);
-        FakeDocuments.OpenWelcome();
+        if (layout is not null)
+        {
+            WindowLayout.Restore(layout.Parts);
+            Arrangement.Restore(layout.Panes);
+        }
     }
+
+    /// <summary>
+    /// Opens the documents saved when the IDE closed last (S1), the pop-out windows' too, which
+    /// <see cref="DocumentWindows.PoppedOut"/> tells the app to show; or, where nothing was saved
+    /// or it cannot come back, the default ones: the emulator and Welcome. <paramref name="placed"/>
+    /// learns each pop-out window's saved place before it is shown.
+    /// </summary>
+    internal void OpenDocuments(SavedDocuments? documents, Action<DocumentArea, SavedWindow?>? placed = null)
+    {
+        if (documents is null || !DocumentWindows.Restore(documents, OpenSaved, placed))
+        {
+            // EM1: the emulator is always open, the first tab; Welcome is in front at start.
+            Documents.Open(Emulator.Document);
+            FakeDocuments.OpenWelcome();
+        }
+        else if (DocumentWindows.AreaOf(Emulator.Document) is null)
+        {
+            // EM1: a layout without the emulator, such as one where it was alone in its window,
+            // still has it: in the active region, behind the document in front.
+            var active = Documents.ActiveDocument;
+            Documents.Open(Emulator.Document);
+            if (active is not null)
+            {
+                Documents.ActiveRegion.Select(active);
+            }
+        }
+    }
+
+    // S1: the document of a saved id, made anew, or null when it cannot come back.
+    private Document? OpenSaved(string id) =>
+        id == Emulator.Document.Id ? Emulator.Document : FakeDocuments.Restore(id) ?? CodeFiles.Restore(id);
+
+    /// <summary>The side bars, the panel and the panes as the settings save them (S1); <paramref name="window"/> is the main window's place.</summary>
+    internal SavedShell SaveLayout(SavedWindow? window) =>
+        new() { MainWindow = window, Parts = WindowLayout.Save(), Panes = Arrangement.Save() };
 
     /// <summary>The main content area's regions and documents (C1, C6).</summary>
     internal DocumentArea Documents { get; }

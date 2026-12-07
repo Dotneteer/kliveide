@@ -90,6 +90,15 @@ public sealed class Document
     /// </summary>
     public Func<Document>? CreateView { get; set; }
 
+    /// <summary>
+    /// What the document keeps of itself when the layout is saved (S1), such as a code editor's
+    /// caret and scroll position; <see langword="null"/> keeps nothing.
+    /// </summary>
+    public Func<string?>? SaveState { get; set; }
+
+    /// <summary>Takes back what <see cref="SaveState"/> kept, when the layout is restored (S1).</summary>
+    public Action<string>? RestoreState { get; set; }
+
     internal void SetTemporary(bool value)
     {
         if (value != IsTemporary)
@@ -389,6 +398,119 @@ public sealed class DocumentArea
 
     /// <summary>Opens <paramref name="document"/> in the active region, permanent, without looking for it elsewhere.</summary>
     internal void Receive(Document document) => ActiveRegion.Open(document, temporary: false);
+
+    /// <summary>The regions and their documents as the settings save them (S1).</summary>
+    public SavedRegionNode Save() => Save(Root);
+
+    private SavedRegionNode Save(RegionNode node) => node switch
+    {
+        RegionSplit split => new() { Weight = split.Weight, IsRow = split.IsRow, Children = [.. split.Children.Select(Save)] },
+        Region region => new()
+        {
+            Weight = region.Weight,
+            Documents = [.. region.Documents.Select(d => new SavedDocument { Id = d.Id, IsTemporary = d.IsTemporary, State = d.SaveState?.Invoke() })],
+            Active = region.Active?.Id,
+            IsActiveRegion = region == ActiveRegion,
+        },
+        _ => new(),
+    };
+
+    /// <summary>
+    /// Brings back saved regions (S1) into an area that holds nothing yet; <paramref name="open"/>
+    /// makes each saved document, or gives <see langword="null"/> for one that cannot come back,
+    /// such as a file that is gone. A region left with no document is left out, and a split
+    /// left with one part gives way to it.
+    /// </summary>
+    /// <returns>
+    /// Whether any region came back within rule C1; when not, the area stays as it was.
+    /// </returns>
+    internal bool Restore(SavedRegionNode saved, Func<SavedDocument, Document?> open)
+    {
+        if (Regions.Any(r => r.Documents.Count > 0) || Build(saved, depth: 0) is not { } root)
+        {
+            return false;
+        }
+
+        root.Parent = null;
+        if (root.Crossed(vertical: true, null, false) > MaximumAcross || root.Crossed(vertical: false, null, false) > MaximumAcross)
+        {
+            return false;
+        }
+
+        Root = root;
+        var regions = Regions;
+        _activeRegion = _marked is { } marked && regions.Contains(marked) ? marked : regions[0];
+        _marked = null;
+        _recent.Clear();
+        _recent.Add(_activeRegion);
+        Changed?.Invoke(this, EventArgs.Empty);
+        return true;
+
+        RegionNode? Build(SavedRegionNode node, int depth)
+        {
+            if (depth > 2 * MaximumAcross)
+            {
+                return null;
+            }
+
+            var weight = double.IsFinite(node.Weight) && node.Weight > 0 ? node.Weight : 1;
+            if (node.Children is { } children)
+            {
+                var parts = children.Select(c => Build(c, depth + 1)).OfType<RegionNode>().ToList();
+                if (parts.Count <= 1)
+                {
+                    if (parts.Count == 1)
+                    {
+                        parts[0].Weight = weight;
+                    }
+
+                    return parts.FirstOrDefault();
+                }
+
+                var split = new RegionSplit(node.IsRow) { Weight = weight };
+                for (var i = 0; i < parts.Count; i++)
+                {
+                    split.Insert(i, parts[i]);
+                }
+
+                return split;
+            }
+
+            var region = Watch(new Region());
+            region.Weight = weight;
+            foreach (var each in node.Documents)
+            {
+                if (region.Documents.All(d => d.Id != each.Id) && open(each) is { } document)
+                {
+                    region.Open(document, each.IsTemporary);
+                    if (each.State is { } state)
+                    {
+                        document.RestoreState?.Invoke(state);
+                    }
+                }
+            }
+
+            if (region.Documents.Count == 0)
+            {
+                return null;
+            }
+
+            if (region.Documents.FirstOrDefault(d => d.Id == node.Active) is { } active)
+            {
+                region.Select(active);
+            }
+
+            if (node.IsActiveRegion)
+            {
+                _marked ??= region;
+            }
+
+            return region;
+        }
+    }
+
+    // The region a restore found marked active.
+    private Region? _marked;
 
     /// <summary>
     /// Puts <paramref name="document"/> back into <paramref name="region"/> at

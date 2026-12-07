@@ -108,6 +108,23 @@ another window's tab row, region or region's edge (M4, W1), within rule C1; the 
 into no pop-out window, and the target window comes to the front. `ByRecency` lists the areas
 in the order their windows were last active.
 
+The layout is saved when the IDE closes and comes back when it starts (S1), as the plain records
+of `SavedLayout.cs`, which the settings write as JSON. `WindowLayout.Save` and `Restore` keep the
+side bars' and the panel's sizes and visibility, the panel's position and maximized state and the
+primary side bar's side; the next `Resize` fits them into the window (L7). `PaneArrangement.Save`
+and `Restore` keep every pane's place, expanded state and share, the activities and panel tabs
+with the ones moves made, and the selected ones; a pane named nowhere is hidden, a built-in
+activity or tab left out comes back empty (M8), and an arrangement that names an unknown pane,
+names one twice or overfills a place (M6) changes nothing. `DocumentArea.Save` and `Restore` keep
+the regions and their weights, each region's documents in order with their temporary state,
+the active tab and the active region; each document's own state goes through its `SaveState`
+and `RestoreState`. A document that cannot come back is left out, and so is a region it leaves
+empty; a tree that breaks rule C1 changes nothing. `DocumentWindows.Save` and `Restore` do this
+for every window: the pop-out windows come back through `PoppedOut`, an id saved twice comes back
+as a second view (`CreateView`, C9), and a document that cannot be closed goes into no pop-out
+window. `SavedDocuments.EmulatorWindow` says the emulator was alone in its window; the app pops
+it out again.
+
 A document with `CanClose` off, the emulator, stays open (EM1): `Close` and `RequestCloseAsync`
 leave it, and Close Others, Close to the Right and Close All close the others around it. It
 still splits and moves like any other document; a region it holds never empties, so it stays.

@@ -22,32 +22,55 @@ public sealed class FakeDocuments(DocumentArea area)
     public DocumentArea Area { get; } = area;
 
     /// <summary>Opens the Welcome document.</summary>
-    public Document OpenWelcome() => Area.Open(Get("welcome", () => new Document(
-        "welcome", "Welcome", "★", Placeholder("Welcome: the start page comes here, with recent projects and the first steps."))));
+    public Document OpenWelcome() => Area.Open(Welcome());
 
     /// <summary>Opens the fake memory viewer.</summary>
-    public Document OpenMemory() => Area.Open(Get("memory", () => new Document(
-        "memory", "Memory", "▦",
-        Placeholder("Memory: the memory viewer will show the machine's memory here, as addresses, bytes and characters."),
-        [Command("Refresh", "↻"), Command("Go to Address", "→")])));
+    public Document OpenMemory() => Area.Open(Memory());
 
     /// <summary>Opens the fake disassembly viewer.</summary>
-    public Document OpenDisassembly() => Area.Open(Get("disassembly", () => new Document(
-        "disassembly", "Disassembly", "≡",
-        Placeholder("Disassembly: the disassembly viewer will show the Z80 instructions around the program counter here."),
-        [Command("Refresh", "↻")])));
+    public Document OpenDisassembly() => Area.Open(Disassembly());
 
     /// <summary>
     /// Opens a fake project file: temporary for a single click (C5). Its commands make a change,
     /// which shows the unsaved marker and makes the tab permanent, and save it.
     /// </summary>
-    public Document OpenFile(string name, bool temporary)
+    public Document OpenFile(string name, bool temporary) => Area.Open(File(name), temporary);
+
+    /// <summary>
+    /// The fake document of <paramref name="id"/>, for a layout coming back (S1), without opening
+    /// it; <see langword="null"/> for an id that is not a fake document's.
+    /// </summary>
+    public Document? Restore(string id) => id switch
     {
-        var document = Get($"file:{name}", () =>
+        "welcome" => Welcome(),
+        "memory" => Memory(),
+        "disassembly" => Disassembly(),
+        _ when id.StartsWith(FilePrefix, StringComparison.Ordinal) && Files.Contains(id[FilePrefix.Length..]) =>
+            File(id[FilePrefix.Length..]),
+        _ => null,
+    };
+
+    private const string FilePrefix = "file:";
+
+    private Document Welcome() => Get("welcome", () => new Document(
+        "welcome", "Welcome", "★", Placeholder("Welcome: the start page comes here, with recent projects and the first steps.")));
+
+    private Document Memory() => Get("memory", () => new Document(
+        "memory", "Memory", "▦",
+        Placeholder("Memory: the memory viewer will show the machine's memory here, as addresses, bytes and characters."),
+        [Command("Refresh", "↻"), Command("Go to Address", "→")]));
+
+    private Document Disassembly() => Get("disassembly", () => new Document(
+        "disassembly", "Disassembly", "≡",
+        Placeholder("Disassembly: the disassembly viewer will show the Z80 instructions around the program counter here."),
+        [Command("Refresh", "↻")]));
+
+    private Document File(string name) =>
+        Get(FilePrefix + name, () =>
         {
             Document? file = null;
             file = new Document(
-                $"file:{name}", name, "¶",
+                FilePrefix + name, name, "¶",
                 Placeholder($"{name}: the code editor will show this file here."),
                 [
                     Command("Make a Change", "✎", () => file!.IsUnsaved = true),
@@ -55,8 +78,6 @@ public sealed class FakeDocuments(DocumentArea area)
                 ]);
             return file;
         });
-        return Area.Open(document, temporary);
-    }
 
     /// <summary>
     /// The fake project tree: a row for each file. A click opens the file in a temporary tab, a

@@ -96,6 +96,18 @@ public sealed class FakeCodeEditor : DockPanel
             : change.Start + change.Text.Length;
     }
 
+    /// <summary>What the layout keeps of the editor when the IDE closes (S1): where the caret is.</summary>
+    public string SaveState() => TextBox.CaretIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Puts the caret back where <see cref="SaveState"/> found it, within the text; anything else is ignored.</summary>
+    public void RestoreState(string state)
+    {
+        if (int.TryParse(state, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var caret))
+        {
+            TextBox.CaretIndex = Math.Min(caret, TextBox.Text?.Length ?? 0);
+        }
+    }
+
     private void ShowPosition()
     {
         var (line, column) = LineAndColumn(TextBox.Text ?? "", TextBox.CaretIndex);

@@ -272,6 +272,46 @@ public sealed class WindowLayout
         }
     }
 
+    /// <summary>The side bars and the panel as the settings save them (S1).</summary>
+    public SavedLayoutParts Save() => new()
+    {
+        PrimarySideBar = Save(_primary),
+        SecondarySideBar = Save(_secondary),
+        Panel = Save(_panel),
+        PanelPosition = _panelPosition,
+        PrimarySide = _primarySide,
+        IsPanelMaximized = IsPanelMaximized,
+    };
+
+    /// <summary>
+    /// Brings back saved sizes and visibility (S1). Each size is kept at least its minimum; the
+    /// next <see cref="Resize"/> fits them into the window as rule L7 says, so a layout saved in a
+    /// larger window is not cut down to the size the model starts with.
+    /// </summary>
+    public void Restore(SavedLayoutParts saved)
+    {
+        ArgumentNullException.ThrowIfNull(saved);
+        Restore(_primary, saved.PrimarySideBar, Minimums.SideBarWidth);
+        Restore(_secondary, saved.SecondarySideBar, Minimums.SideBarWidth);
+        Restore(_panel, saved.Panel, Minimums.PanelHeight);
+        _panelPosition = Enum.IsDefined(saved.PanelPosition) ? saved.PanelPosition : PanelPosition.Below;
+        _primarySide = Enum.IsDefined(saved.PrimarySide) ? saved.PrimarySide : Side.Left;
+        IsPanelMaximized = saved.IsPanelMaximized && _panel.Visible;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static SavedPart Save(Part part) => new() { Size = part.Size, IsVisible = part.Visible };
+
+    private static void Restore(Part part, SavedPart saved, double minimum)
+    {
+        if (double.IsFinite(saved.Size))
+        {
+            part.Size = Math.Round(Math.Max(minimum, saved.Size));
+        }
+
+        part.Visible = saved.IsVisible;
+    }
+
     private Part PartOf(LayoutPart part) => part switch
     {
         LayoutPart.PrimarySideBar => _primary,

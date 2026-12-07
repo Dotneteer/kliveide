@@ -322,6 +322,127 @@ public sealed class PaneArrangement
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Where every pane is, as the settings save it (S1).</summary>
+    public SavedPanes Save() => new()
+    {
+        Activities = [.. Activities.Activities.Select(a => new SavedActivity { Id = a.Id, Name = a.Name, Icon = a.Icon, Panes = Save(a.Panes.Panes) })],
+        SelectedActivity = Activities.Selected?.Id,
+        SecondaryPanes = Save(Secondary.Panes),
+        PanelTabs = [.. Panel.Tabs.Select(t => new SavedPanelTab { Id = t.Id, Name = t.OwnName, Panes = Save(t.Panes) })],
+        SelectedPanelTab = Panel.Selected?.Id,
+    };
+
+    /// <summary>
+    /// Puts every pane where <paramref name="saved"/> says (S1): activities and panel tabs made
+    /// from a pane come back with their names and icons, a built-in one the saved layout leaves out
+    /// comes back empty at the end (M8), and a pane it names nowhere is hidden. A saved layout
+    /// that names a pane the IDE does not have, names one twice, or breaks rule M6 changes nothing.
+    /// </summary>
+    /// <returns>Whether the layout was restored.</returns>
+    public bool Restore(SavedPanes saved)
+    {
+        ArgumentNullException.ThrowIfNull(saved);
+        var panes = All.ToDictionary(p => p.Id);
+        var used = new HashSet<Pane>();
+        var activities = new List<(Activity Activity, List<(Pane Pane, SavedPane Saved)> Panes)>();
+        foreach (var each in saved.Activities)
+        {
+            var activity = _activities.FirstOrDefault(a => a.Id == each.Id)
+                ?? (string.IsNullOrWhiteSpace(each.Id) || each.Panes.Count == 0 ? null : new Activity(each.Id, each.Name, each.Icon));
+            if (activity is null || activities.Any(a => a.Activity.Id == each.Id)
+                || Resolve(each.Panes, PaneGroup.MaxPanes) is not { } resolved)
+            {
+                return false;
+            }
+
+            activities.Add((activity, resolved));
+        }
+
+        if (Resolve(saved.SecondaryPanes, PaneGroup.MaxPanes) is not { } secondary)
+        {
+            return false;
+        }
+
+        var tabs = new List<(PanelTab Tab, List<(Pane Pane, SavedPane Saved)> Panes)>();
+        foreach (var each in saved.PanelTabs)
+        {
+            var builtIn = _tabs.FirstOrDefault(t => t.Id == each.Id);
+            if (tabs.Any(t => t.Tab.Id == each.Id) || Resolve(each.Panes, PanelTab.MaxPanes) is not { } resolved
+                || (builtIn is null && (string.IsNullOrWhiteSpace(each.Id) || resolved.Count == 0)))
+            {
+                return false;
+            }
+
+            tabs.Add((builtIn ?? new PanelTab(each.Id, each.Name, resolved.Select(r => r.Pane)), resolved));
+        }
+
+        // M8: the built-in activities and tabs always stay; one left out comes back empty.
+        activities.AddRange(_activities.Where(a => activities.All(r => r.Activity != a)).Select(a => (a, new List<(Pane, SavedPane)>())));
+        tabs.AddRange(_tabs.Where(t => tabs.All(r => r.Tab != t)).Select(t => (t, new List<(Pane, SavedPane)>())));
+
+        foreach (var (activity, list) in activities)
+        {
+            activity.Panes.SetPanes(list.Select(r => (r.Pane, r.Saved.IsExpanded)));
+            Weigh(list);
+        }
+
+        Activities.SetActivities(activities.Select(a => a.Activity));
+        if (Activities.Activities.FirstOrDefault(a => a.Id == saved.SelectedActivity) is { } selected)
+        {
+            Activities.Select(selected);
+        }
+
+        Secondary.SetPanes(secondary.Select(r => (r.Pane, r.Saved.IsExpanded)));
+        Weigh(secondary);
+        foreach (var (tab, list) in tabs)
+        {
+            tab.SetPanes(list.Select(r => r.Pane));
+            Weigh(list);
+        }
+
+        Panel.SetTabs(tabs.Select(t => t.Tab));
+        if (Panel.Tabs.FirstOrDefault(t => t.Id == saved.SelectedPanelTab) is { } tabShown)
+        {
+            Panel.Select(tabShown);
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+        return true;
+
+        // The panes of a place: known, each in one place only, at most max of them.
+        List<(Pane Pane, SavedPane Saved)>? Resolve(IReadOnlyList<SavedPane> list, int max)
+        {
+            if (list.Count > max)
+            {
+                return null;
+            }
+
+            var result = new List<(Pane, SavedPane)>();
+            foreach (var each in list)
+            {
+                if (!panes.TryGetValue(each.Id, out var pane) || !used.Add(pane))
+                {
+                    return null;
+                }
+
+                result.Add((pane, each));
+            }
+
+            return result;
+        }
+
+        static void Weigh(List<(Pane Pane, SavedPane Saved)> list)
+        {
+            foreach (var (pane, each) in list)
+            {
+                pane.Weight = double.IsFinite(each.Weight) && each.Weight > 0 ? each.Weight : 1;
+            }
+        }
+    }
+
+    private static List<SavedPane> Save(IEnumerable<Pane> panes) =>
+        [.. panes.Select(p => new SavedPane { Id = p.Id, IsExpanded = p.IsExpanded, Weight = p.Weight })];
+
     /// <summary>
     /// Where <paramref name="item"/> goes among <paramref name="present"/>: after the items that
     /// come before it in the built-in <paramref name="order"/> and are present.

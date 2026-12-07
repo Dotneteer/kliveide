@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-25 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-26 are built.
 
 ## Goal
 
@@ -1345,11 +1345,40 @@ replaces them.
 
 ### Phase 8: saving the layout
 
-- [ ] **26. Saving and restoring** (S1, S2).
+- [x] **26. Saving and restoring** (S1, S2).
   - Everything S1 lists, the pop-out windows included, saved when the app closes and restored when
     it starts. With no projects yet, the project part goes to the user settings (S2).
   - **Tests:** round-trip of a complex layout through the settings file; a file from an older
     layout version, or a broken one, falls back to the default layout.
+  - As built:
+    - The models save to plain records (`SavedLayout.cs` in `Klive.Layout`) and restore from
+      them: `WindowLayout`, `PaneArrangement`, `DocumentArea` and `DocumentWindows`. The
+      settings file holds two parts, each with a version: `"layout"` (`SavedShell`: the main
+      window's place, the side bars, the panel and the panes) and `"documents"`
+      (`SavedDocuments`: the regions and documents of every window, the pop-out windows' places,
+      and the emulator's window's place when it was popped out). A part of another version, or
+      a broken one, is left out and the default stands.
+    - Choices the rules left open:
+      - The pop-out windows' and the emulator window's places go with the documents, since the
+        windows exist for their documents; the main window's place goes with the user part (S2).
+      - A document that cannot come back, such as a file that is gone, is left out, with any
+        region it leaves empty; documents restore only if the main window's regions do,
+        otherwise the emulator and Welcome open.
+      - An id saved twice comes back as a second view (C9), or is left out for a document with
+        none.
+      - The emulator always comes back (EM1): popped out again if it was, otherwise in the
+        active region behind the active document if the saved layout lacks it.
+      - The code editor's state is its caret; the fake editor has no scroll position worth
+        keeping until the real editor comes.
+      - A window comes back maximized with the size it had before; full screen is not restored.
+        A saved place no screen shows is left to the system until step 27.
+      - The layout saves when the main window closes, not on each change: a crash keeps the
+        last layout saved.
+    - Checked by hand on macOS (AOT build), with a scratch settings file: with main.kz80.asm
+      opened, the Debug activity shown and the panel moved above, closing the main window wrote
+      `"layout"` and `"documents"`; the next start came back with the window in the same place,
+      Debug shown, the panel above and the same three tabs, main.kz80.asm in front. Pop-out
+      windows were checked by the tests only: the check tool could not drag in the background.
 - [ ] **27. Windows on missing monitors** (S3).
   - **Tests:** a pure function moves a window rectangle onto the connected screens and shrinks it
     when the screen is smaller, for every case (screen gone, smaller screen, partly off-screen).

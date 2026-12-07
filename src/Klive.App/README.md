@@ -56,6 +56,15 @@ the kits pack. Its tests are in `tests/Klive.App.Tests`.
   focus when it opens (EM8). In full screen only the picture shows (`FakeEmulator.PictureOnly`),
   the toolbar slides in over it while the mouse is within its height of the top edge, and Esc
   leaves full screen. Closing it puts the emulator back (`DocumentWindows.PutBack`).
+- Saving the layout (S1, S2): `App.CreateMainWindow` makes the main window from the layout in the
+  settings (`MainWindow(SavedShell)`), puts it where it was, then opens the saved documents
+  (`MainWindow.OpenDocuments`), or the emulator and Welcome when there are none or they cannot
+  come back. The pop-out windows and the emulator's window come back where they were, once the
+  main window shows. Closing the main window saves everything into the settings file
+  (`App.SaveLayout`); the app's own settings keep the layout they started with, so the tests'
+  next main window starts from the same. `WindowPlaces` follows each window's place and size
+  while it is neither maximized nor full screen, saves them with whether it is maximized, and
+  leaves a window whose saved corner no screen shows to the system.
 - `ShellStyles.axaml`: the shell's styles, which `App.axaml` includes for every window, so the
   main window and the pop-out windows look the same.
 - `SmokeTest`: the `--smoke-test` switch. The app exits with 0 once the main window has drawn a
