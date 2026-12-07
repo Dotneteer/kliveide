@@ -71,12 +71,15 @@ public class RegionSplitTests
         var welcome = window.Documents.ActiveDocument!;
 
         var items = TabMenu(window, welcome);
-        Assert.Equal(["Split Left", "Split Right", "Split Up", "Split Down"], items.Select(i => (string?)i.Header));
-        Assert.All(items, item => Assert.False(item.IsEnabled));
+        var splits = items.Where(i => ((string?)i.Header)!.StartsWith("Split", StringComparison.Ordinal)).ToList();
+        Assert.Equal(["Split Left", "Split Right", "Split Up", "Split Down"], splits.Select(i => (string?)i.Header));
+        Assert.All(splits, item => Assert.False(item.IsEnabled));
 
         window.FakeDocuments.OpenMemory();
         Settle(window);
-        Assert.All(TabMenu(window, welcome), item => Assert.True(item.IsEnabled));
+        Assert.All(
+            TabMenu(window, welcome).Where(i => ((string?)i.Header)!.StartsWith("Split", StringComparison.Ordinal)),
+            item => Assert.True(item.IsEnabled));
     }
 
     // C1, C6, C8
@@ -167,5 +170,36 @@ public class RegionSplitTests
 
         Assert.Equal(before - 80, ViewOf(window, welcome).Bounds.Width);
         Assert.Equal(ViewOf(window, welcome).Bounds.Right, ViewOf(window, memory).Bounds.Left);
+    }
+
+    // C8
+    [AvaloniaFact]
+    public void A_tabs_menu_closes_and_moves_where_it_can()
+    {
+        var window = Open();
+        var welcome = window.Documents.ActiveDocument!;
+        var memory = window.FakeDocuments.OpenMemory();
+        var disassembly = window.FakeDocuments.OpenDisassembly();
+        Settle(window);
+
+        var items = TabMenu(window, disassembly);
+        Assert.Equal(
+            ["Close", "Close Others", "Close to the Right", "Close All", "Split Left", "Split Right", "Split Up", "Split Down", "Move to Previous Region", "Move to Next Region"],
+            items.Select(i => (string?)i.Header));
+        Assert.False(items.Single(i => (string?)i.Header == "Close to the Right").IsEnabled);
+        Assert.False(items.Single(i => (string?)i.Header == "Move to Next Region").IsEnabled);
+
+        Choose(window, TabMenu(window, welcome), "Close to the Right");
+        Assert.Equal([welcome], window.Documents.ActiveRegion.Documents);
+
+        memory = window.FakeDocuments.OpenMemory();
+        Settle(window);
+        Choose(window, TabMenu(window, memory), "Split Right");
+        Choose(window, TabMenu(window, welcome), "Move to Next Region");
+
+        // Welcome joined Memory's region, which shows it; its own region went away.
+        var region = Assert.Single(window.Documents.Regions);
+        Assert.Equal([memory, welcome], region.Documents);
+        Assert.Same(welcome.Content, ViewOf(window, welcome).Body.Content);
     }
 }

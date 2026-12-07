@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-17 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-18 are built.
 
 ## Goal
 
@@ -1093,10 +1093,31 @@ replaces them.
       edit elsewhere); 3 headless in `tests/Klive.App.Tests/CodeEditorTests.cs` (a lone file
       splits and edits show in both views, Undo across views with each view's caret, closing
       one view and asking only for the last).
-- [ ] **18. The tab context menu** (C8).
+- [x] **18. The tab context menu** (C8).
   - Close, Close Others, Close to the Right, Close All; Move to another region; Pop Out comes in
     step 23.
   - **Tests:** each command on the model, including the unsaved-changes question.
+  - As built:
+    - The menu: Close, Close Others, Close to the Right, Close All; Split Left, Right, Up, Down;
+      Move to Previous Region, Move to Next Region (the current Klive IDE's previous and next
+      editor area, in "left to right, top to bottom" order). Items that cannot act are disabled.
+    - In `Klive.Layout`: `Region.CloseOthersAsync`, `CloseToTheRightAsync`, `CloseAllAsync`;
+      `DocumentArea.Move` and `RegionNextTo`.
+    - Choices the rules left open:
+      - Closing several documents asks about each changed one in turn; Cancel keeps that one
+        and stops, leaving the rest open, as the documents before it are already closed.
+      - Close All in a split region removes the region (C7); in the last region it stays, empty.
+      - A moved document becomes permanent, so it never replaces the target's temporary tab,
+        and its new region becomes active. A code view moved where another view of its file is
+        shown closes, and that view comes to the front (C9, C10).
+    - Checked headless only: the test tool cannot open a context menu in a window in the
+      background.
+    - Tests: 4 model tests in `tests/Klive.Layout.Tests/TabCommandTests.cs` (closing with
+      questions and stopping, Close All removing a split region, moving and the regions next to
+      each other, moving a code view onto another view); 1 headless in
+      `tests/Klive.App.Tests/RegionSplitTests.cs` (the menu's items, Close to the Right, Move to
+      Next Region showing the content) and 1 in `tests/Klive.App.Tests/CodeEditorTests.cs`
+      (Close Others asking about a changed file and stopping).
 - [ ] **19. The status bar** (B2).
   - Fake items: the machine's state and the build result on the left, the fake code editor's line
     and column on the right; its context menu hides and shows items.

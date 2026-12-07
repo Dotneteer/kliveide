@@ -106,22 +106,43 @@ public sealed class RegionView : DockPanel
     ];
 
     /// <summary>
-    /// The items of a tab's context menu now (C8): Split Left, Right, Up and Down, each enabled
-    /// while the split keeps rule C1 and the region keeps another document.
+    /// The items of a tab's context menu now (C8): Close, Close Others, Close to the Right and
+    /// Close All, which ask about unsaved changes as the close button does; Split Left, Right, Up
+    /// and Down, enabled while <see cref="DocumentArea.CanSplit(Document, SplitSide)"/> allows;
+    /// Move to Previous Region and Move to Next Region, enabled where there is one.
     /// </summary>
-    public static IReadOnlyList<MenuItem> TabMenuItems(DocumentArea area, Document document)
+    public static IReadOnlyList<Control> TabMenuItems(DocumentArea area, Document document)
     {
         ArgumentNullException.ThrowIfNull(area);
+        ArgumentNullException.ThrowIfNull(document);
+        if (area.RegionOf(document) is not { } region)
+        {
+            return [];
+        }
+
+        var documents = region.Documents;
+        var previous = area.RegionNextTo(region, -1);
+        var next = area.RegionNextTo(region, +1);
         return
         [
+            Item("Close", true, () => _ = region.RequestCloseAsync(document)),
+            Item("Close Others", documents.Count > 1, () => _ = region.CloseOthersAsync(document)),
+            Item("Close to the Right", documents[^1] != document, () => _ = region.CloseToTheRightAsync(document)),
+            Item("Close All", true, () => _ = region.CloseAllAsync()),
+            new Separator(),
             .. new[] { (SplitSide.Left, "Split Left"), (SplitSide.Right, "Split Right"), (SplitSide.Up, "Split Up"), (SplitSide.Down, "Split Down") }
-                .Select(entry =>
-                {
-                    var item = new MenuItem { Header = entry.Item2, IsEnabled = area.CanSplit(document, entry.Item1) };
-                    item.Click += (_, _) => area.Split(document, entry.Item1);
-                    return item;
-                }),
+                .Select(entry => Item(entry.Item2, area.CanSplit(document, entry.Item1), () => area.Split(document, entry.Item1))),
+            new Separator(),
+            Item("Move to Previous Region", previous is not null, () => area.Move(document, previous!)),
+            Item("Move to Next Region", next is not null, () => area.Move(document, next!)),
         ];
+
+        static MenuItem Item(string header, bool isEnabled, Action run)
+        {
+            var item = new MenuItem { Header = header, IsEnabled = isEnabled };
+            item.Click += (_, _) => run();
+            return item;
+        }
     }
 
     /// <summary>Whether the region is the active one (C6); the app marks it.</summary>

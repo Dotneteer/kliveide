@@ -261,4 +261,28 @@ public sealed class CodeEditorTests : IDisposable
         Assert.False(await window.Documents.RegionOf(right)!.RequestCloseAsync(right));
         Assert.Equal(1, asked);
     }
+
+    // C8, C4
+    [AvaloniaFact]
+    public async Task Close_Others_asks_about_a_changed_file_and_stops_when_it_stays()
+    {
+        var window = Open();
+        var asked = new List<string>();
+        window.AskToSaveOverride = name =>
+        {
+            asked.Add(name);
+            return Task.FromResult(SaveChoice.Cancel);
+        };
+        var file = await window.CodeFiles.OpenAsync(File("main.kz80.asm", "nop"));
+        window.UpdateLayout();
+        TypeIn(window, file, 0, "x");
+        var memory = window.FakeDocuments.OpenMemory();
+        var region = window.Documents.ActiveRegion;
+
+        Assert.False(await region.CloseOthersAsync(memory));
+
+        // Welcome closed; the changed file asked, stayed, and stopped the rest.
+        Assert.Equal(["main.kz80.asm"], asked);
+        Assert.Equal(["main.kz80.asm", "Memory"], region.Documents.Select(d => d.Name));
+    }
 }

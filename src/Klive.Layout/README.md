@@ -77,6 +77,12 @@ direction around it), and the last region stays. `Arrange` gives each region and
 between regions in whole pixels; `MoveEdge` trades size across an edge, leaving each side at
 least `MinimumRegionSize` per region across.
 
+A region's `CloseOthersAsync`, `CloseToTheRightAsync` and `CloseAllAsync` close documents one by
+one through `RequestCloseAsync`, so each may ask about unsaved changes; an answer that keeps one
+open stops the rest. `DocumentArea.Move` takes a document into another region (`RegionNextTo`
+finds the previous or next one), which becomes active; the document becomes permanent. A view
+moved where another view of its file is shown closes, and that view comes to the front.
+
 `PaneArrangement` keeps every pane in exactly one place, or hidden (P5, P6). Created once the
 built-in panes are in place, it records that arrangement. `Hide` takes a pane out; an activity
 or panel tab left empty leaves the bar or the panel (M8), and the selection moves to the first
@@ -123,7 +129,8 @@ above the active document's content. Each tab (`documentTab`) has the document's
 an unsaved marker and a close button, and the `selected` and `temporary` classes; the tabs scroll
 when they do not fit, and the active one scrolls into view. The row's right end holds the active
 document's commands and a button whose menu lists every document of the region. A tab's context
-menu offers Split Left, Right, Up and Down, disabled where `CanSplit` says no.
+menu (C8) offers Close, Close Others, Close to the Right and Close All; Split Left, Right, Up and
+Down, disabled where `CanSplit` says no; and Move to Previous Region and Move to Next Region.
 
 Given a `PaneArrangement` (their `Arrangement` property), the views offer `PaneMenus`' context
 menus. A pane's header, and a single-pane tab's button, offer "Hide" for that pane; the activity

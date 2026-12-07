@@ -202,6 +202,33 @@ public sealed class Region : RegionNode
         return true;
     }
 
+    /// <summary>Close Others (C8): closes every document but <paramref name="document"/>, asking each.</summary>
+    /// <returns>Whether all of them closed; an answer that keeps one open stops the rest.</returns>
+    public Task<bool> CloseOthersAsync(Document document) =>
+        CloseEachAsync(_documents.Where(d => d != document).ToList());
+
+    /// <summary>Close to the Right (C8): closes the documents after <paramref name="document"/>, asking each.</summary>
+    /// <returns>Whether all of them closed; an answer that keeps one open stops the rest.</returns>
+    public Task<bool> CloseToTheRightAsync(Document document) =>
+        CloseEachAsync(_documents.Skip(_documents.IndexOf(document) + 1).ToList());
+
+    /// <summary>Close All (C8): closes every document of the region, asking each.</summary>
+    /// <returns>Whether all of them closed; an answer that keeps one open stops the rest.</returns>
+    public Task<bool> CloseAllAsync() => CloseEachAsync(_documents.ToList());
+
+    private async Task<bool> CloseEachAsync(IReadOnlyList<Document> documents)
+    {
+        foreach (var document in documents)
+        {
+            if (!await RequestCloseAsync(document).ConfigureAwait(true))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private void Activate(Document document)
     {
         _recent.Remove(document);
@@ -385,6 +412,40 @@ public sealed class DocumentArea
         Activate(created);
         Changed?.Invoke(this, EventArgs.Empty);
         return created;
+    }
+
+    /// <summary>
+    /// The region before (<paramref name="offset"/> -1) or after (+1) <paramref name="region"/>,
+    /// left to right and top to bottom; <see langword="null"/> past the ends.
+    /// </summary>
+    public Region? RegionNextTo(Region region, int offset)
+    {
+        var regions = Regions.ToList();
+        var index = regions.IndexOf(region) + offset;
+        return regions.Contains(region) && index >= 0 && index < regions.Count ? regions[index] : null;
+    }
+
+    /// <summary>
+    /// Move to Previous or Next Region (C8): takes <paramref name="document"/> out of its region
+    /// and into <paramref name="target"/>, which becomes active; the document becomes permanent.
+    /// When <paramref name="target"/> already shows another view of it (C9), the moved view closes
+    /// and that one comes to the front. A region left empty disappears (C7).
+    /// </summary>
+    public void Move(Document document, Region target)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(target);
+        var source = RegionOf(document) ?? throw new ArgumentException("The document is not open.", nameof(document));
+        if (source == target || !Regions.Contains(target))
+        {
+            return;
+        }
+
+        var shown = target.Documents.FirstOrDefault(d => d.Id == document.Id);
+        // Activate first: if the source empties, the target is the region active before it.
+        Activate(target);
+        source.Close(document);
+        target.Open(shown ?? document, temporary: false);
     }
 
     /// <summary>
