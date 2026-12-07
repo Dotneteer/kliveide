@@ -4,9 +4,12 @@
   <PropertyGroup>
     <!-- The app publishes with Native AOT: the analyzers report code that would break it. -->
     <IsAotCompatible>true</IsAotCompatible>
+    <!-- SDL3's audio callback works on pointers (Audio/SdlAudioOutput.cs). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" />
+    <PackageReference Include="ppy.SDL3-CS" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Klive.Emulation\Klive.Emulation.csproj" />

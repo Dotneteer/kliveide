@@ -40,7 +40,9 @@ The machine runs on a thread of its own, never on the UI thread. `MachineControl
 `Klive.Shell` owns that thread: the UI sends it commands, which it takes between frames, and gets
 back the finished frames, handed over in two buffers so neither side waits for the other. Keys
 go the same way: the host's, the virtual keyboard's clicks, and the keystrokes the machine types
-by itself, which the thread presses and releases around its frames.
+by itself, which the thread presses and releases around its frames. Each frame's sound goes into
+a ring that SDL3's audio thread reads; the ring's queue nudges the frame timing, so the machine
+keeps the sound device's pace.
 
 ## How the app looks
 

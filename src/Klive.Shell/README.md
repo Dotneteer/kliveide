@@ -156,6 +156,21 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   time and yields the rest, as a sleep can end a timer tick late (about 15.6 ms on Windows). The
   tests give a fake clock and turn the thread's loop by hand (`RunIteration`).
 
+## The sound
+
+`Audio/` plays the machine's sound (ZX Spectrum 48K plan, A1-A3):
+
+- `SdlAudioOutput` is the audio device, through SDL3 (`ppy.SDL3-CS`, which ships the native
+  library for every kit). It opens the default output at the device's own rate, 32-bit float
+  stereo; SDL's audio thread asks for samples. Where no device opens, the IDE runs silent.
+- `AudioRing` holds the samples between the machine thread and the device, with the current
+  Klive IDE's rules: it holds back three frames before playing, drops the oldest beyond five, and
+  fades out when it runs dry. Its `PaceFactor` nudges the frame timing by up to 1%, so the machine
+  keeps the device's pace and the queue neither empties nor overflows.
+- `MachineController` sets the machine's sample rate to the device's, writes each frame's samples
+  into the ring at the sound level (`SoundLevels`), and plays or pauses the device with the
+  machine.
+
 ## The icons
 
 `IconIds` says what each icon means (icons plan, `.ai/plans/ICONS_PLAN.md`, I5): `Refresh`,

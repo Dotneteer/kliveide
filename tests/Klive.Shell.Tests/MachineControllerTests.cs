@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Klive.Emulation;
 using Klive.Emulation.Machines.ZxSpectrum48;
+using Klive.Shell.Audio;
 using Klive.Shell.Machines;
 using Xunit;
 
@@ -134,6 +135,41 @@ public class MachineControllerTests
         RunFrames(controller, 2);
 
         Assert.Equal([0, 7 * FrameTicks, 8 * FrameTicks], machine.FrameTimes);
+    }
+
+    [Fact]
+    public void The_sound_goes_to_the_output_at_its_rate_and_its_queue_paces_the_frames()
+    {
+        var machine = new TestMachine { Samples = Enumerable.Repeat((short)1000, 958 * 2).ToArray() };
+        var audio = new FakeAudio();
+        using var controller = new MachineController(machine, action => action(), new FakeClock(machine), startThread: false, audio);
+        Assert.Equal(48_000, machine.SampleRate);
+        Assert.Equal(48_000.0 * 69_888 / 3_500_000, controller.AudioRing!.SamplesPerFrame, 6);
+
+        controller.Start(debug: false);
+        // Nobody reads the ring: its queue starts low, then fills, and the frames lengthen.
+        RunFrames(controller, 80);
+        var gaps = machine.FrameTimes.Zip(machine.FrameTimes.Skip(1), (a, b) => b - a).ToList();
+        Assert.Equal((long)(FrameTicks * (1 - AudioRing.MaxNudge)), gaps[0]);
+        Assert.Equal((long)(FrameTicks * (1 + AudioRing.MaxNudge)), gaps[^1]);
+        Assert.Equal(AudioRing.MaxLagFrames, controller.AudioRing.QueuedFrames, 0);
+
+        controller.Pause();
+        controller.Continue(debug: false);
+        controller.Stop();
+        Assert.Equal(["play", "pause", "play", "pause"], audio.Calls);
+    }
+
+    [Fact]
+    public void The_sound_level_is_clamped_and_high_by_default()
+    {
+        var (controller, _, _) = Create();
+        Assert.Equal(SoundLevels.High, controller.SoundLevel, 5);
+        controller.SoundLevel = 2;
+        Assert.Equal(1, controller.SoundLevel);
+        controller.SoundLevel = -1;
+        Assert.Equal(0, controller.SoundLevel);
+        Assert.Null(controller.AudioRing);
     }
 
     [Fact]
@@ -292,6 +328,24 @@ public class MachineControllerTests
         Assert.Equal(target, controller.FrameCount);
     }
 
+    /* An audio output that only logs its calls; nothing reads its ring */
+    private sealed class FakeAudio : IAudioOutput
+    {
+        public List<string> Calls { get; } = [];
+
+        public int SampleRate => 48_000;
+
+        public AudioRing CreateRing(double samplesPerFrame) => new(samplesPerFrame);
+
+        public void Play() => Calls.Add("play");
+
+        public void Pause() => Calls.Add("pause");
+
+        public void Dispose()
+        {
+        }
+    }
+
     /* A clock whose waits pass at once */
     private sealed class FakeClock(TestMachine machine) : IFrameClock
     {
@@ -353,6 +407,14 @@ public class MachineControllerTests
         public byte[] Memory { get; } = new byte[0x10000];
 
         public byte ReadMemory(int address) => Memory[address & 0xffff];
+
+        public ReadOnlySpan<short> AudioSamples => Samples;
+
+        public short[] Samples { get; set; } = [];
+
+        public int SampleRate { get; private set; }
+
+        public void SetAudioSampleRate(int rate) => SampleRate = rate;
 
         public void SetKeyStatus(int key, bool down) => Log.Add($"key {key} {(down ? "down" : "up")}");
     }

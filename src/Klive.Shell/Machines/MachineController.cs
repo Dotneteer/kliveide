@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Klive.Emulation;
+using Klive.Shell.Audio;
 
 namespace Klive.Shell.Machines;
 
@@ -20,6 +21,11 @@ namespace Klive.Shell.Machines;
 /// the UI thread. A report of a run that has been stopped or restarted since is dropped.
 /// </para>
 /// <para>
+/// The machine's sound goes to the audio output, if there is one: the machine makes its samples
+/// at the device's rate, and each frame's go into the output's ring. The ring's queue nudges the
+/// frame timing (<see cref="AudioRing.PaceFactor"/>), so the machine keeps the device's pace.
+/// </para>
+/// <para>
 /// The machine can type by itself (<see cref="Type"/>): around each frame, the machine thread
 /// presses and releases the keys of the keystrokes queued, which a stop or a restart drops.
 /// </para>
@@ -35,6 +41,9 @@ public sealed class MachineController : IDisposable
     private readonly ConcurrentQueue<Action> _commands = new();
     private readonly AutoResetEvent _wake = new(false);
     private readonly Thread? _thread;
+    private readonly IAudioOutput? _audio;
+    private readonly AudioRing? _ring;
+    private volatile float _gain = (float)SoundLevels.High;
 
     /* The machine thread's own state: only it reads and writes these */
     private bool _running;
@@ -57,13 +66,14 @@ public sealed class MachineController : IDisposable
     /// <param name="machine">The machine; from now on only the machine thread touches it.</param>
     /// <param name="post">Runs an action on the UI thread, later.</param>
     /// <param name="clock">The clock; the real one if omitted.</param>
-    public MachineController(IMachine machine, Action<Action> post, IFrameClock? clock = null)
-        : this(machine, post, clock ?? new SystemFrameClock(), startThread: true)
+    /// <param name="audio">Where the sound goes; none if omitted.</param>
+    public MachineController(IMachine machine, Action<Action> post, IFrameClock? clock = null, IAudioOutput? audio = null)
+        : this(machine, post, clock ?? new SystemFrameClock(), startThread: true, audio)
     {
     }
 
     /* Without a thread, the tests turn the machine thread's loop by hand (RunIteration) */
-    internal MachineController(IMachine machine, Action<Action> post, IFrameClock clock, bool startThread)
+    internal MachineController(IMachine machine, Action<Action> post, IFrameClock clock, bool startThread, IAudioOutput? audio = null)
     {
         _machine = machine ?? throw new ArgumentNullException(nameof(machine));
         _post = post ?? throw new ArgumentNullException(nameof(post));
@@ -72,6 +82,12 @@ public sealed class MachineController : IDisposable
         TactsInFrame = machine.TactsInFrame;
         ScreenWidth = machine.ScreenWidth;
         ScreenHeight = machine.ScreenHeight;
+        if (audio is not null)
+        {
+            _audio = audio;
+            machine.SetAudioSampleRate(audio.SampleRate);
+            _ring = audio.CreateRing((double)audio.SampleRate * TactsInFrame / BaseClockFrequency);
+        }
         if (startThread)
         {
             _thread = new Thread(ThreadLoop) { IsBackground = true, Name = "Klive machine" };
@@ -111,6 +127,16 @@ public sealed class MachineController : IDisposable
 
     /// <summary>The machine's picture's height in pixels, as it was when the controller was made.</summary>
     public int ScreenHeight { get; }
+
+    /// <summary>The ring the sound goes through; <see langword="null"/> without an audio output.</summary>
+    public AudioRing? AudioRing => _ring;
+
+    /// <summary>The sound level, from 0 (mute) to 1 (<see cref="SoundLevels"/>); it takes effect at the next frame.</summary>
+    public double SoundLevel
+    {
+        get => _gain;
+        set => _gain = (float)Math.Clamp(value, 0, 1);
+    }
 
     /// <summary>A frame's time, in milliseconds.</summary>
     public double FrameMilliseconds => TactsInFrame * 1000.0 / BaseClockFrequency;
@@ -276,6 +302,15 @@ public sealed class MachineController : IDisposable
 
     private void Set(MachineState state)
     {
+        // The device asks for samples only while the machine makes them; a pause empties the ring.
+        if (state == MachineState.Running)
+        {
+            _audio?.Play();
+        }
+        else
+        {
+            _audio?.Pause();
+        }
         State = state;
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -322,7 +357,8 @@ public sealed class MachineController : IDisposable
         BeforeFrameKeystroke();
         RunFrame();
         AfterFrameKeystroke();
-        _nextFrameTime += frameTicks;
+        // A2: the sound's queue lengthens or shortens the next frame a little.
+        _nextFrameTime += _ring is null ? frameTicks : (long)(frameTicks * _ring.PaceFactor);
         return true;
     }
 
@@ -411,6 +447,7 @@ public sealed class MachineController : IDisposable
         var start = _clock.Now;
         _machine.ExecuteFrame();
         var cpuMilliseconds = (_clock.Now - start) * 1000.0 / _clock.Frequency;
+        _ring?.Write(_machine.AudioSamples, _gain);
         Frames.Publish(_machine);
         var run = _threadRun;
         var frames = _machine.Frames;

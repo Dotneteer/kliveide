@@ -1,6 +1,6 @@
 # ZX Spectrum 48K plan
 
-**Status: ready.** The design is agreed with the project author; the core is ported to C# (N1). Steps 1 to 7 are built.
+**Status: ready.** The design is agreed with the project author; the core is ported to C# (N1). Steps 1 to 8 are built.
 
 ## Goal
 
@@ -136,9 +136,14 @@ with paths relative to `/Users/dotneteer/source/kliveide`, at commit `f0f84414ca
 
 - **A1. Sound plays through a .NET package that ships its native libraries** for all five
   runtimes of the kits, so nothing is compiled here and the user installs no system package.
-  Step 8 compares SDL3 and OpenAL Soft bindings on what they ship for each runtime,
-  their licences, whether they work with Native AOT and trimming, and the latency they reach, and
-  records the choice here.
+  *Chosen in step 8:* SDL3, through `ppy.SDL3-CS` (the osu! team's bindings, MIT; SDL3 is
+  zlib). One package carries the bindings and the native library for all six kit runtimes (win,
+  osx and linux, x64 and arm64), 3 to 4.5 MB each. Its functions are `DllImport`s with blittable
+  types and its callbacks unmanaged function pointers, which Native AOT and trimming take; SDL's
+  audio stream asks for samples from its own thread, with a 512-frame device buffer (about
+  11 ms). Not chosen: OpenAL Soft through Silk.NET, whose native library is LGPL (the kits would
+  have to let the user swap it), dates from April 2024, and streams by polling and requeueing
+  buffers.
 - **A2. The machine produces the samples** at the host's rate (44,100 or 48,000 Hz), as the C
   core does for the AudioWorklet today. The machine thread pushes them into a ring buffer that the
   audio callback reads. A buffer running low or high nudges the frame timing a little, so sound
@@ -302,8 +307,20 @@ Each step is one reviewable commit, with its tests and the documentation it chan
    keyboard sets its height, from 80 pixels to what leaves the screen 120; the old
    arrows on 5-8 and the underscore on 0 are characters Inter does not have, so they are ← ↓ ↑ →
    and `_`.
-8. [ ] **Sound** (A1-A3). Choose the audio package, play the beeper. *Tests:* the ring buffer's
+8. [x] **Sound** (A1-A3). Choose the audio package, play the beeper. *Tests:* the ring buffer's
    timing nudge with a fake device; by hand on all three platforms.
+   *Done:* `Klive.Shell/Audio/`: `SdlAudioOutput` opens the default output at its own rate (SDL's
+   audio only, so Avalonia's windows are left alone) and runs without sound where it cannot open.
+   `AudioRing` is the current IDE's `Sampling.worklet.js` (three frames held back, the oldest
+   dropped beyond five, a fade out when dry and in when playing again), plus the nudge: the queue,
+   smoothed, lengthens or shortens the next frame by up to 1%. A device 0.5% off the machine's
+   clock plays ten minutes with no gap or skip in the test; without the nudge it fails within the
+   minute. `MachineController` sets the machine's rate to the device's, writes each frame's
+   samples at the sound level, and plays or pauses the device with the machine; `IMachine` gained
+   `AudioSamples` and `SetAudioSampleRate`. `SoundLevels` holds A3's levels (High, 0.8, by
+   default); the menu that sets them comes with step 10. The tests use SDL's `dummy` driver. To
+   check by hand on Windows and Linux; the Native AOT kits are checked by CI (the kit build does not
+   link on this Mac's Command Line Tools).
 9. [ ] **Tape** (T1-T4), then **the accuracy kit** (Q3). *Tests:* the readers on sample files; a
    fast and a real-time load, a SAVE; Q4's tape scenario; the media strip follows; the kit passes.
 10. [ ] **The Machine menu and settings** (U1-U3). *Tests:* the settings round trip, the menu's

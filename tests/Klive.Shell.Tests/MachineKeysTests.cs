@@ -271,6 +271,12 @@ public class MachineKeysTests
 
         public byte ReadMemory(int address) => 0;
 
+        public ReadOnlySpan<short> AudioSamples => [];
+
+        public void SetAudioSampleRate(int rate)
+        {
+        }
+
         public void SetKeyStatus(int key, bool down) => Keys.Add($"{(SpectrumKey)key} {(down ? "down" : "up")}");
     }
 }

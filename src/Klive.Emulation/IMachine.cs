@@ -2,7 +2,7 @@ namespace Klive.Emulation;
 
 /// <summary>
 /// What the IDE needs of an emulated machine to run it (ZX Spectrum 48K plan, R2): frames, the
-/// picture, the memory and the keys. A machine is not thread-safe: one thread drives it at a time.
+/// picture, the sound, the memory and the keys. A machine is not thread-safe: one thread drives it at a time.
 /// </summary>
 public interface IMachine
 {
@@ -29,6 +29,15 @@ public interface IMachine
 
     /// <summary>Where the picture's first line starts in <see cref="PixelBuffer"/>.</summary>
     int PixelBufferStartOffset { get; }
+
+    /// <summary>
+    /// The last frame's sound: 16-bit samples, left and right interleaved, at the rate
+    /// <see cref="SetAudioSampleRate"/> set.
+    /// </summary>
+    ReadOnlySpan<short> AudioSamples { get; }
+
+    /// <summary>Sets the rate the machine makes its samples at: the host's audio device's (A2).</summary>
+    void SetAudioSampleRate(int rate);
 
     /// <summary>Power-on: the machine starts from scratch.</summary>
     void HardReset();

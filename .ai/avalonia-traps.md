@@ -101,6 +101,16 @@ icons.
   the pointer on the press (`e.Pointer.Capture`), or the moves go to whatever is under the mouse.
   `PaneDrag.Attach` does both kinds.
 
+## Native libraries
+
+- On macOS and Linux, `Environment.SetEnvironmentVariable` changes .NET's own copy of the
+  environment only: a native library's `getenv` does not see it. Pass a setting to SDL as a hint
+  (`SDL_SetHint`), as `SdlAudioOutput.TryOpen` does with the tests' `dummy` audio driver.
+- SDL3 comes from `ppy.SDL3-CS`, whose package carries the native library for each runtime;
+  `dotnet run`, the tests and the kits find it with no step of ours. Its functions are
+  `DllImport`s and its callbacks unmanaged function pointers, so a callback is an
+  `[UnmanagedCallersOnly]` static method that finds its object through a `GCHandle`.
+
 ## Fonts
 
 - A variable font draws only at its default instance: `FontWeight.Bold` gives a simulated bold,

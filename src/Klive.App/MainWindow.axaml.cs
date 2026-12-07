@@ -3,6 +3,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Layout;
+using Klive.Shell.Audio;
 using Klive.Shell.Commands;
 using Klive.Shell.Documents;
 using Klive.Shell.Fakes;
@@ -50,8 +51,15 @@ public partial class MainWindow : Window
         Layout.Arrangement = Arrangement;
         // R1: the machine runs on a thread of its own; what it reports comes back on the UI thread.
         Spectrum = new ZxSpectrum48Machine();
-        Machine = new MachineController(Spectrum, action => Dispatcher.UIThread.Post(action));
-        Closed += (_, _) => Machine.Dispose();
+        // A1: the sound, where the host has an audio device; without one the machine runs silent.
+        Audio = SdlAudioOutput.TryOpen(out var audioError, AudioDriver);
+        AudioError = audioError;
+        Machine = new MachineController(Spectrum, action => Dispatcher.UIThread.Post(action), audio: Audio);
+        Closed += (_, _) =>
+        {
+            Machine.Dispose();
+            Audio?.Dispose();
+        };
         Emulator = new FakeEmulator(Machine);
         StatusBarModel = new StatusBarModel(Documents);
         FakeStatusItems.AddTo(StatusBarModel, Machine);
@@ -106,6 +114,15 @@ public partial class MainWindow : Window
 
     /// <summary>The ZX Spectrum 48K's controller, which the toolbar's controls act on (ZX Spectrum 48K plan, R2).</summary>
     internal MachineController Machine { get; }
+
+    /// <summary>The audio output the machine plays through; <see langword="null"/> where it could not open (<see cref="AudioError"/>).</summary>
+    internal SdlAudioOutput? Audio { get; }
+
+    /// <summary>The SDL audio driver the main window opens; the system's if <see langword="null"/>. The tests name <c>dummy</c>.</summary>
+    internal static string? AudioDriver { get; set; }
+
+    /// <summary>Why the audio output could not open, or <see langword="null"/>.</summary>
+    internal string? AudioError { get; }
 
     /// <summary>The emulated ZX Spectrum 48K: only the machine thread touches it, the tests only read it.</summary>
     internal ZxSpectrum48Machine Spectrum { get; }

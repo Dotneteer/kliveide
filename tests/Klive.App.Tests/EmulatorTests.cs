@@ -7,6 +7,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Klive.Emulation.Spectrum;
 using Klive.Layout.Views;
+using Klive.Shell.Audio;
 using Klive.Shell.Commands;
 using Klive.Shell.Documents;
 using Klive.Shell.Fakes;
@@ -438,6 +439,29 @@ public sealed class EmulatorTests : IDisposable
         emulator.PictureOnly = false;
         Settle(window);
         Assert.True(splitter.IsEffectivelyVisible);
+    }
+
+    // A1, A2
+    [AvaloniaFact]
+    public void The_machines_sound_plays_through_SDL_at_the_devices_rate()
+    {
+        var window = Open();
+        Assert.True(window.Audio is not null, window.AudioError);
+        Assert.Equal("dummy", SdlAudioOutput.DriverName);
+        var ring = window.Machine.AudioRing!;
+        Assert.Equal(window.Audio.SampleRate * 69_888.0 / 3_500_000, ring.SamplesPerFrame, 6);
+
+        // The device takes the samples while the machine runs: playback starts, and the queue
+        // stays bounded.
+        Run(window, CommandIds.MachineRun);
+        WaitForFrames(window, 25);
+        WaitUntil(() => !ring.IsPriming, "the sound playing");
+        Assert.InRange(ring.QueuedFrames, 0, AudioRing.MaxLagFrames);
+
+        // A pause empties the ring.
+        Run(window, CommandIds.MachinePause);
+        Assert.Equal(0, ring.QueuedFrames);
+        Run(window, CommandIds.MachineStop);
     }
 
     // EM11
