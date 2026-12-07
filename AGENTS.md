@@ -33,6 +33,7 @@ the rest only when the task needs it.
 | Formatting | `dotnet format` (CI runs `dotnet format --verify-no-changes`) |
 | Kits for this platform | `dotnet run build/klive.cs -- kit` |
 | Documentation checks | `dotnet run build/klive.cs -- docs` |
+| Lucide icons (after editing `src/Klive.Theming/Icons/lucide.txt`) | `dotnet run build/klive.cs -- icons` |
 
 ## Working rules
 

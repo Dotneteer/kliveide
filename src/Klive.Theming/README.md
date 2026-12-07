@@ -45,6 +45,15 @@ comes from. It keeps the Latin characters, punctuation, arrows, box drawing and 
 cuts static instances from the variable fonts, because Avalonia draws a variable font only at its
 default instance. Each family's licence (all SIL OFL) is in `Fonts/Licenses`.
 
+## The icons
+
+The icons are [Lucide](https://lucide.dev) icons, vendored in `Icons/Lucide` (icons plan,
+`.ai/plans/ICONS_PLAN.md`). `Icons/lucide.txt` pins the `lucide-static` version and its npm
+integrity hash and lists the icons Klive uses; `dotnet run build/klive.cs -- icons` downloads that
+version, checks the hash and copies the listed icons verbatim, with Lucide's licence (ISC) into
+`Icons/Licenses`. To add an icon, add its Lucide name to the manifest and run the command; never
+edit `Icons/Lucide` by hand. `IconManifestTests` checks that the folder and the manifest agree.
+
 ## Rules
 
 - A view never writes a color value. A new color goes into `Palette`, and its meaning into
@@ -56,5 +65,7 @@ default instance. Each family's licence (all SIL OFL) is in `Fonts/Licenses`.
 - Device surfaces are the same in both themes: emulated hardware has no light mode. Text on them
   (`Klive.Device.Text`) keeps 4.5:1 on the bezel and a keyboard's ground.
 - Every font file has its licence in `Fonts/Licenses`, and no font is loaded from the system.
+- Every icon is a vector icon: a Lucide icon under its Lucide name, or a Klive icon drawn by
+  Lucide's rules. No bitmap images.
 - A face that Avalonia simulates (a smeared bold, a slanted italic) is a missing file: `FontTests`
   checks that every face loads as itself.
