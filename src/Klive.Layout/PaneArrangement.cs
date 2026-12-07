@@ -3,8 +3,8 @@ namespace Klive.Layout;
 /// <summary>
 /// Where every pane is (rules P5, P6): in an activity, in the secondary side bar, in a panel tab,
 /// or hidden. It records the built-in arrangement when it is created. Hiding takes a pane out of
-/// its place; a built-in activity left empty stays, with an empty side bar a pane can be dropped
-/// into, while an activity made from a pane or a panel tab left empty disappears (M8); showing puts a pane back
+/// its place; a built-in activity or panel tab left empty stays, and a pane can be dropped back
+/// into it, while one made from a pane disappears (M8); showing puts a pane back
 /// where it started; <see cref="Reset"/> puts every pane back and shows them all. A dragged pane
 /// moves with <see cref="Drop"/> (M4), within the limits of M6.
 /// </summary>
@@ -71,8 +71,8 @@ public sealed class PaneArrangement
         ?? (_secondaryPanes.Any(p => p.Pane == pane) ? "Secondary Side Bar" : "Panel");
 
     /// <summary>
-    /// Hides <paramref name="pane"/> (P5). A made activity or a panel tab left empty disappears; a
-    /// built-in activity stays (M8).
+    /// Hides <paramref name="pane"/> (P5). A made activity or panel tab left empty disappears; a
+    /// built-in one stays (M8).
     /// </summary>
     public void Hide(Pane pane)
     {
@@ -142,8 +142,8 @@ public sealed class PaneArrangement
 
     /// <summary>
     /// Whether <paramref name="pane"/> can be dropped at <paramref name="drop"/> (M4, M6): it is
-    /// shown, the target has room for it, and the move changes something. A pane alone in its
-    /// activity or panel tab cannot make a new one, or reorder there.
+    /// shown, the target has room for it, and the move changes something. A pane alone in an
+    /// activity or panel tab made from a pane cannot make a new one; a lone pane cannot reorder.
     /// </summary>
     public bool CanDrop(Pane pane, PaneDrop drop)
     {
@@ -169,7 +169,7 @@ public sealed class PaneArrangement
             // A made activity would go and come back as it was; a built-in one stays, empty.
             DropOnActivityBar => !(place is Activity made && alone && !IsBuiltIn(made)),
             DropOnActivity onto => Activities.Activities.Contains(onto.Activity) && onto.Activity != place && !onto.Activity.Panes.IsFull,
-            DropOnPanelTabRow => !(place is PanelTab && alone),
+            DropOnPanelTabRow => !(place is PanelTab made && alone && !IsBuiltIn(made)),
             DropInPanelTab into when Panel.Tabs.Contains(into.Tab) => into.Tab == place ? !alone : !into.Tab.IsFull,
             _ => false,
         };
@@ -177,7 +177,7 @@ public sealed class PaneArrangement
 
     /// <summary>
     /// Moves <paramref name="pane"/> to <paramref name="drop"/>, if <see cref="CanDrop"/> allows
-    /// (M4). A made activity or a panel tab it leaves empty disappears; a built-in activity stays (M8); one it makes takes its name
+    /// (M4). A made activity or panel tab it leaves empty disappears; a built-in one stays (M8); one it makes takes its name
     /// and icon (M7). The activity or panel tab it lands in is shown. Its commands go with it (K2).
     /// </summary>
     /// <returns>Whether it moved.</returns>
@@ -252,8 +252,14 @@ public sealed class PaneArrangement
     /// </summary>
     public bool IsBuiltIn(Activity activity) => _activities.Contains(activity);
 
-    // Takes the pane out of its place: a made activity or a tab left empty goes, a built-in
-    // activity stays (M8).
+    /// <summary>
+    /// Whether <paramref name="tab"/> is one of the panel tabs the arrangement started with: it
+    /// stays in the panel when its last pane leaves (M8).
+    /// </summary>
+    public bool IsBuiltIn(PanelTab tab) => _tabs.Contains(tab);
+
+    // Takes the pane out of its place: a made activity or panel tab left empty goes, a built-in
+    // one stays (M8).
     private void TakeOut(Pane pane, object place)
     {
         switch (place)
@@ -269,8 +275,11 @@ public sealed class PaneArrangement
             case PaneGroup group:
                 group.Remove(pane);
                 break;
+            case PanelTab tab when IsBuiltIn(tab):
+                tab.Empty(pane);
+                break;
             case PanelTab tab when !tab.Remove(pane):
-                // Its last pane: the tab goes, and keeps the pane for when it comes back.
+                // The last pane of a made tab: the tab goes.
                 Panel.Remove(tab);
                 break;
             default:

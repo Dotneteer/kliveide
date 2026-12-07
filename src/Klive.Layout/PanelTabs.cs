@@ -8,7 +8,8 @@ public readonly record struct PanelPaneSlot(Pane Pane, double Left, double Width
 
 /// <summary>
 /// A tab of the panel, holding one to three panes side by side (rules P3, M6). A tab with one pane
-/// shows no pane header: the tab is named after it and its commands go to the tab row (P4, K4).
+/// shows no pane header: the tab is named after it and its commands go to the tab row (P4, K4). A
+/// built-in tab whose panes all moved away stays empty (M8).
 /// </summary>
 public sealed class PanelTab
 {
@@ -97,6 +98,15 @@ public sealed class PanelTab
 
         Changed?.Invoke(this, EventArgs.Empty);
         return true;
+    }
+
+    /// <summary>Takes <paramref name="pane"/> out of the tab, even the last one: a built-in tab stays empty (M8).</summary>
+    internal void Empty(Pane pane)
+    {
+        if (_panes.Remove(pane))
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>Where each pane goes in a tab <paramref name="width"/> wide, in whole pixels, each by its share.</summary>

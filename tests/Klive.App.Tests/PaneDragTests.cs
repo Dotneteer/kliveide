@@ -140,7 +140,10 @@ public class PaneDragTests
         // Output's tab stands for its pane: dragged into the shown tab, it joins Klive Project.
         Drop(window, Panel(window).ButtonOf(output), In(Panel(window).ViewOf(made), window, 0.9, 0.5));
         Assert.Equal(["kliveProject", "output"], made.Panes.Select(p => p.Id));
-        Assert.DoesNotContain(output, window.Panel.Tabs);
+        // Output is built in: it stays, empty, with a hint (M8).
+        Assert.Contains(output, window.Panel.Tabs);
+        Assert.Empty(output.Panes);
+        Assert.True(Panel(window).ViewOf(output).EmptyHint.IsVisible);
 
         // Machine Log holds three panes: its body refuses Commands, and nothing moves.
         var log = window.Panel.Tabs.Single(t => t.Id == "machineLog");
@@ -155,6 +158,14 @@ public class PaneDragTests
         var events = PaneOf(window, "events");
         Drop(window, Panel(window).ViewOf(log).HeaderOf(events), In(Primary(window), window, 0.5, 0.99));
         Assert.Same(events, Primary(window).Group!.Panes[^1]);
+
+        // The empty Output tab takes a pane as a whole: Commands' tab dropped into its body.
+        window.Panel.Select(output);
+        Settle(window);
+        Drop(window, Panel(window).ButtonOf(commands), In(Panel(window).ViewOf(output), window, 0.5, 0.5), insert: false);
+        Assert.Equal(["commands"], output.Panes.Select(p => p.Id));
+        Assert.False(Panel(window).ViewOf(output).EmptyHint.IsVisible);
+        Assert.Contains(commands, window.Panel.Tabs);
     }
 
     // M3, M5: the main content area refuses a pane; P2: an activity's icon reorders.

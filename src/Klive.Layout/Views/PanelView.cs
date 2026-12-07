@@ -121,8 +121,14 @@ public sealed class PanelView : DockPanel
         if (model.Selected is { } tab && _views[tab].View is var view && BoundsIn(view) is var body && body.Contains(point))
         {
             var slots = view.Slots;
+            if (slots.Count == 0)
+            {
+                // An empty tab takes the pane as a whole (M8).
+                return (new DropInPanelTab(tab, 0), body, false);
+            }
+
             var index = slots.Count(s => body.Left + s.Left + (s.Width / 2) < point.X);
-            var at = index < slots.Count ? slots[index].Left : slots.Count > 0 ? slots[^1].Left + slots[^1].Width : 0;
+            var at = index < slots.Count ? slots[index].Left : slots[^1].Left + slots[^1].Width;
             var left = body.Left + Math.Clamp(at - (thickness / 2), 0, Math.Max(0, body.Width - thickness));
             return (new DropInPanelTab(tab, index), new Rect(left, body.Top, thickness, body.Height), true);
         }

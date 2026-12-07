@@ -120,7 +120,7 @@ public class PaneDropTests
 
     // M4, M7, M8: the panel's tab row and inside a panel tab.
     [Fact]
-    public void A_pane_makes_a_new_panel_tab_or_joins_one_and_an_emptied_tab_goes()
+    public void A_pane_makes_a_new_panel_tab_or_joins_one_and_an_emptied_made_tab_goes()
     {
         var places = new Places();
         var arrangement = places.Arrangement;
@@ -142,11 +142,22 @@ public class PaneDropTests
 
         // Output's only pane joins Log? Log is full (M6). A side bar pane joins Output instead.
         Assert.False(arrangement.CanDrop(places["output"], new DropInPanelTab(places.Log, 0)));
-        Assert.False(arrangement.CanDrop(places["output"], new DropOnPanelTabRow(0)));
+        // Output is built in, so its lone pane can make a new tab, leaving Output empty.
+        Assert.True(arrangement.CanDrop(places["output"], new DropOnPanelTabRow(0)));
         Assert.True(arrangement.Drop(places["files"], new DropInPanelTab(places.Output, 0)));
         Assert.Equal(["files", "output"], Places.Ids(places.Output.Panes));
         Assert.Equal("Output", places.Output.Name);
         Assert.Empty(places.Output.TabRowCommands);
+
+        // Both panes out of Output: the built-in tab stays, empty, and takes a pane back (M8).
+        Assert.True(arrangement.Drop(places["files"], new DropOnActivity(places.Explorer)));
+        Assert.True(arrangement.Drop(places["output"], new DropOnPanelTabRow(0)));
+        Assert.Contains(places.Output, places.Panel.Tabs);
+        Assert.Empty(places.Output.Panes);
+        Assert.True(arrangement.IsBuiltIn(places.Output));
+        Assert.True(arrangement.Drop(places["output"], new DropInPanelTab(places.Output, 0)));
+        Assert.Equal(["output"], Places.Ids(places.Output.Panes));
+        Assert.Equal(["output", "log"], places.Panel.Tabs.Select(t => t.Id));
     }
 
     // M6: a full activity or side bar refuses a pane.

@@ -101,22 +101,26 @@ public class PaneMenuTests
 
     // P4, P5, M8
     [AvaloniaFact]
-    public void A_single_pane_tab_hides_its_pane_and_comes_back_showing_the_same_content()
+    public void A_single_pane_tab_hides_its_pane_stays_empty_and_shows_the_same_content_again()
     {
         var window = Open();
         var output = window.Panel.Tabs.First(t => t.Id == "output");
 
         Choose(window, RightClick(window, Panel(window).ButtonOf(output)), "Hide Output");
 
-        Assert.DoesNotContain(output, window.Panel.Tabs);
-        Assert.Equal("commands", window.Panel.Selected!.Id);
+        // The built-in tab stays, empty, with a hint (M8).
+        window.UpdateLayout();
+        Assert.Contains(output, window.Panel.Tabs);
+        Assert.Empty(output.Panes);
+        Assert.True(Panel(window).ViewOf(output).EmptyHint.IsVisible);
 
         Choose(window, RightClick(window, Panel(window).TabRow), "Output");
         window.Panel.Select(output);
         window.UpdateLayout();
 
-        // The content is the model's: the tab's new view can show it only if the old one let it go.
+        // The content is the model's: the pane's new body can show it only if the old one let it go.
         Assert.Same(Pane(window, "output").Content, Panel(window).ViewOf(output).BodyOf(Pane(window, "output")).Content);
+        Assert.False(Panel(window).ViewOf(output).EmptyHint.IsVisible);
         Assert.Equal(["Output", "Commands", "Machine Log"], Panel(window).TabRow.TabNames());
     }
 

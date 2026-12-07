@@ -118,7 +118,7 @@ public class PaneArrangementTests
 
     // M8
     [Fact]
-    public void Hiding_the_last_pane_keeps_a_built_in_activity_removes_a_tab_and_showing_brings_them_back_in_place()
+    public void Hiding_the_last_pane_keeps_a_built_in_activity_or_tab_empty_and_showing_fills_it_again()
     {
         var places = new Places();
         places.Bar.Click(places.Debug);
@@ -126,12 +126,13 @@ public class PaneArrangementTests
         places.Arrangement.Hide(places["watch"]);
         places.Arrangement.Hide(places["output"]);
 
-        // Debug stays, empty and shown; Output's tab goes.
+        // Debug and Output stay, empty and shown.
         Assert.Equal([places.Explorer, places.Debug], places.Bar.Activities);
         Assert.Same(places.Debug, places.Bar.Selected);
         Assert.Empty(places.Debug.Panes.Panes);
-        Assert.Equal([places.Log], places.Panel.Tabs);
-        Assert.Same(places.Log, places.Panel.Selected);
+        Assert.Equal([places.Output, places.Log], places.Panel.Tabs);
+        Assert.Same(places.Output, places.Panel.Selected);
+        Assert.Empty(places.Output.Panes);
         places.AssertEachPaneInOnePlace();
 
         places.Arrangement.Show(places["output"]);

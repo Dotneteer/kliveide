@@ -103,10 +103,10 @@ hidden by id (`SetHidden`, `Toggle`, `SetHiddenIds`), so a hidden item of a clos
 stays hidden in its next view; `HiddenChanged` tells the app to save them.
 
 `PaneArrangement` keeps every pane in exactly one place, or hidden (P5, P6). Created once the
-built-in panes are in place, it records that arrangement. `Hide` takes a pane out; a panel tab,
-or an activity made from a pane, left empty leaves the panel or the bar, and the selection moves
-to the first one left; a built-in activity (`IsBuiltIn`) left empty stays, with an empty side bar
-(M8). `Show` puts a hidden pane back where it started, with its activity or tab if that had
+built-in panes are in place, it records that arrangement. `Hide` takes a pane out; an activity
+or panel tab made from a pane and left empty leaves the bar or the panel, and the selection moves
+to the first one left; a built-in one (`IsBuiltIn`) left empty stays, and a pane can be dropped
+back into it (M8). `Show` puts a hidden pane back where it started, with its activity or tab if that had
 gone. `Reset` (Reset Layout) restores every built-in pane, activity and tab, with the expanded
 states they started with. `All` lists the built-in panes for the menus, and `PlaceOf` says where
 one is now. `CanDrop` and `Drop` move a dragged pane (M4): `DropInGroup` into a side bar's panes
@@ -115,8 +115,8 @@ one is now. `CanDrop` and `Drop` move a dragged pane (M4): `DropInGroup` into a 
 place refuses (M6), a pane alone in its activity or tab cannot make a new one, and a hidden pane
 does not move. A new activity or tab takes the pane's name and `Icon` (M7; by default the first
 letters of its first two words); a panel tab keeps the name it was made with when panes join it.
-An emptied panel tab or made activity goes, an emptied built-in activity stays (M8), and the
-place a pane lands in is shown. Reset Layout drops
+An emptied made activity or tab goes, an emptied built-in one stays (M8), and the place a pane
+lands in is shown. Reset Layout drops
 the activities and tabs moves made. `ActivityBarModel.Reorder` moves an activity's icon (P2).
 
 ## The views
@@ -149,7 +149,8 @@ right end the selected tab's commands and the `TabRowEnd` control (the app's pan
 below it a `PanelTabView` for each tab, only the selected one shown. Each tab keeps its view, so
 its panes keep their state. `PanelTabView` lays a tab's panes side by side with splitters between
 them; in a tab with several panes each has a header with its name and its commands, always
-shown (P4).
+shown (P4). An empty tab shows `EmptyHint` ("Drag a pane here.") and takes a dropped pane as a
+whole.
 
 `DocumentAreaView` shows the area's regions, each in a `RegionView` where `Arrange` puts it, the
 active one with the `active` class, and a `LayoutSplitter` over each edge between regions; a

@@ -31,8 +31,22 @@ public sealed class PanelTabView : Control
         ArgumentNullException.ThrowIfNull(tab);
         Tab = tab;
         tab.Changed += OnTabChanged;
+        VisualChildren.Add(EmptyHint);
+        LogicalChildren.Add(EmptyHint);
         Sync();
     }
+
+    /// <summary>
+    /// The text an empty tab shows (the <c>emptyHint</c> class): a built-in tab whose panes all
+    /// moved away stays, and takes them back by dragging (M8).
+    /// </summary>
+    public TextBlock EmptyHint { get; } = new()
+    {
+        Text = "Drag a pane here.",
+        Classes = { "emptyHint", "placeholder" },
+        TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+        IsVisible = false,
+    };
 
     /// <summary>Where every pane is; when set, each pane header gets the menu for hiding panes (P5).</summary>
     public PaneArrangement? Arrangement
@@ -81,6 +95,7 @@ public sealed class PanelTabView : Control
         var height = double.IsFinite(availableSize.Height) ? availableSize.Height : 0;
         var header = Tab.IsSinglePane ? 0 : HeaderHeight;
         _slots = Tab.Arrange(width);
+        EmptyHint.Measure(new Size(width, height));
         foreach (var slot in _slots)
         {
             var views = _views[slot.Pane];
@@ -97,6 +112,7 @@ public sealed class PanelTabView : Control
     {
         var header = Tab.IsSinglePane ? 0 : HeaderHeight;
         _slots = Tab.Arrange(finalSize.Width);
+        EmptyHint.Arrange(new Rect(0, 0, finalSize.Width, EmptyHint.DesiredSize.Height));
         foreach (var slot in _slots)
         {
             var views = _views[slot.Pane];
@@ -126,6 +142,7 @@ public sealed class PanelTabView : Control
 
     private void Sync()
     {
+        EmptyHint.IsVisible = Tab.Panes.Count == 0;
         foreach (var gone in _views.Keys.Except(Tab.Panes).ToList())
         {
             var (header, body, splitter) = _views[gone];
