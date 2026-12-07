@@ -18,7 +18,7 @@ The code is five projects so far:
 | Project | What it does |
 |---|---|
 | `src/Klive.App` | Starts the app, opens the main window and the pop-out windows, and wires the libraries together |
-| `src/Klive.Emulation` | The emulated machines, in plain C# with no UI: the Z80 so far, ported from the current Klive IDE's C cores |
+| `src/Klive.Emulation` | The emulated machines, in plain C# with no UI: the Z80 and the ZX Spectrum 48K, ported from the current Klive IDE's C cores |
 | `src/Klive.Layout` | The layout of side bars, panes, the main content area and the panel, its regions and documents, and its views, with nothing about Klive in it |
 | `src/Klive.Shell` | The shell around the documents: settings, commands, menus, the code files, and the fakes |
 | `src/Klive.Theming` | The design tokens and the fonts, for both themes and every accent |
@@ -33,6 +33,8 @@ and wires the libraries together.
 `Klive.Emulation` is ported from the current Klive IDE's C cores, function by function, so a fix
 can be carried between the two (`.ai/plans/ZX_SPECTRUM_48_PLAN.md`). A machine connects to its
 Z80 through a bus struct, which the JIT inlines into the CPU's code, as the C core's macros were.
+The Spectrum models derive from `ZxSpectrumCore`, which holds what they share: the ULA, the
+keyboard, port $FE, the beeper and the frame loop.
 
 ## How the app looks
 

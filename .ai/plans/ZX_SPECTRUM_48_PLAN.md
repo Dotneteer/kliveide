@@ -1,6 +1,6 @@
 # ZX Spectrum 48K plan
 
-**Status: ready.** The design is agreed with the project author; the core is ported to C# (N1). Step 1 is built.
+**Status: ready.** The design is agreed with the project author; the core is ported to C# (N1). Steps 1 and 2 are built.
 
 ## Goal
 
@@ -235,9 +235,14 @@ Each step is one reviewable commit, with its tests and the documentation it chan
    here. *Done:* the numbers are under N3, the tests under Q1. The C core's jump tables became
    `switch` statements, and its macro families (shifts, BIT, RES, SET) one method each that
    decodes the opcode's fields.
-2. [ ] **The 48K core.** Port `sp48.c`, `sp48-memory.c` and the shared parts but tape (N7), with
+2. [x] **The 48K core.** Port `sp48.c`, `sp48-memory.c` and the shared parts but tape (N7), with
    the ROM as an embedded resource and the three models. *Tests:* the ported core tests (Q2); the
-   ROM boots to its copyright screen.
+   ROM boots to its copyright screen. *Done:* the shared C files are the partial class
+   `ZxSpectrumCore`, the 48K is `ZxSpectrum48Machine`. Ported: the contention, first-row border,
+   beeper and audio-channel tests (the 48K's cases). Not ported, by design: the keystroke-queue
+   and tact-rebase tests (the counters are 64-bit, N5), and the audio-channel cases about the
+   host's mixer (channel ids, groups) and the state image, which come with sound (A1-A3). The tape
+   hooks are stubs until step 9.
 3. [ ] **Checked against the C core** (Q4), then **the accuracy kit** (Q3). Fix what differs in
    the port, function by function, until both pass.
 4. [ ] **The machine thread and controller** (R1-R4). `MachineController` replaces `FakeMachine`

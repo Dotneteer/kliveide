@@ -7,4 +7,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Klive.Emulation.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The machines' ROMs, read by their resource names (Klive.Emulation.Roms.<file>). -->
+    <EmbeddedResource Include="Machines/**/Roms/*.rom" LogicalName="Klive.Emulation.Roms.%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>
