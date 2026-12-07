@@ -90,6 +90,17 @@ region it is `Split`; of another, the C1 count leaves out the document's region 
 would empty and go. Its own region's middle, and its own tab row when it is the only tab, do
 nothing.
 
+`DocumentWindows` holds the main window's area and the pop-out windows' areas (W1-W3), each a
+`DocumentArea` with regions of its own. `PopOut` takes a document into a new area, raising
+`PoppedOut` for the app to show its window; `CanPopOut` says no at `MaximumPopOuts` (16), for a
+document alone in its pop-out window, and for the emulator, which gets a window of its own in a
+later step. `MoveToMain` takes it back into the main window's active region. An area whose last
+document leaves goes (`Closed`), and `CloseAsync` closes a pop-out window's documents, asking
+about each, as closing its window does. `ActiveArea` is the window that was active last, whose
+active document the commands act on. An area of several windows (`DocumentArea.Windows`) opens
+a document already open in another window there, raising `BroughtToFront` (C10);
+`AllRegions` lists every window's regions.
+
 A document with `CanClose` off, the emulator, stays open (EM1): `Close` and `RequestCloseAsync`
 leave it, and Close Others, Close to the Right and Close All close the others around it. It
 still splits and moves like any other document; a region it holds never empties, so it stays.
@@ -167,8 +178,9 @@ show it whole. Both tab rows scroll through `TabStrip`, which holds the scroller
 wheel, the reveal and the auto-scroll step of a drag. The row's right end holds the active
 document's commands and a button whose menu lists every document of the region. A tab's context
 menu (C8) offers Close, Close Others, Close to the Right and Close All; Split Left, Right, Up and
-Down, disabled where `CanSplit` says no; Move Tab Left and Move Tab Right; and Move to Previous
-Region and Move to Next Region.
+Down, disabled where `CanSplit` says no; Move Tab Left and Move Tab Right; Move to Previous
+Region and Move to Next Region; and, for an area of several windows, Pop Out, with Move to Main
+Window in a pop-out window.
 
 A tab can be dragged (M4, M5). Past `DragThreshold` pixels the drag starts; `DropAt` finds the
 target under the mouse: a tab row (before the tab whose middle is right of the mouse), a

@@ -340,15 +340,40 @@ public sealed class DocumentArea
     /// <summary>
     /// Opens <paramref name="document"/>, temporary for a single-click opening (C5). A document
     /// with the same id that is already open is brought to the front in its region, which becomes
-    /// active (C10); anything else goes into the active region (C6).
+    /// active (C10), even in another window (<see cref="Windows"/>); anything else goes into the
+    /// active region (C6).
     /// </summary>
     /// <returns>The document shown: <paramref name="document"/>, or the one already open.</returns>
     public Document Open(Document document, bool temporary = false)
     {
         ArgumentNullException.ThrowIfNull(document);
+        if ((BringToFront(document.Id, temporary) ?? Windows?.BringToFrontElsewhere(this, document.Id, temporary)) is { } open)
+        {
+            return open;
+        }
+
+        ActiveRegion.Open(document, temporary);
+        return document;
+    }
+
+    /// <summary>
+    /// The windows this area shares documents with (W1): the main window's area and the pop-out
+    /// windows' areas; <see langword="null"/> for an area on its own.
+    /// </summary>
+    public DocumentWindows? Windows { get; internal set; }
+
+    /// <summary>The regions of every window's area (<see cref="Windows"/>), or this area's alone.</summary>
+    public IReadOnlyList<Region> AllRegions => Windows is { } windows ? [.. windows.Areas.SelectMany(a => a.Regions)] : Regions;
+
+    /// <summary>
+    /// Brings the document of <paramref name="id"/> to the front in its region of this area, which
+    /// becomes active; <see langword="null"/> when none is open here.
+    /// </summary>
+    internal Document? BringToFront(string id, bool temporary)
+    {
         foreach (var region in Regions)
         {
-            if (region.Documents.FirstOrDefault(d => d.Id == document.Id) is { } open)
+            if (region.Documents.FirstOrDefault(d => d.Id == id) is { } open)
             {
                 region.Open(open, temporary);
                 Activate(region);
@@ -356,9 +381,14 @@ public sealed class DocumentArea
             }
         }
 
-        ActiveRegion.Open(document, temporary);
-        return document;
+        return null;
     }
+
+    /// <summary>Takes <paramref name="document"/> out of its region here, which disappears if emptied (C7).</summary>
+    internal void Take(Document document) => RegionOf(document)?.Remove(document);
+
+    /// <summary>Opens <paramref name="document"/> in the active region, permanent, without looking for it elsewhere.</summary>
+    internal void Receive(Document document) => ActiveRegion.Open(document, temporary: false);
 
     /// <summary>Makes <paramref name="region"/> the active one (C6): it got the focus.</summary>
     public void Activate(Region region)

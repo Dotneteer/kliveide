@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
@@ -20,6 +21,14 @@ public partial class App : Application
 
     private readonly SettingsLoad? _load;
     private MainWindow? _mainWindow;
+    private readonly Dictionary<DocumentArea, PopOutWindow> _popOuts = [];
+
+    /// <summary>The open pop-out windows (W1), in the order they opened.</summary>
+    internal IReadOnlyList<PopOutWindow> PopOutWindows => [.. _popOuts.Values];
+
+    /// <summary>The window that was active last: the main window or a pop-out window.</summary>
+    internal Window? ActiveWindow =>
+        _mainWindow is { } main && _popOuts.TryGetValue(main.DocumentWindows.ActiveArea, out var popOut) ? popOut : _mainWindow;
 
     /// <summary>An app with the default settings and no settings file: the tests' app.</summary>
     public App()
@@ -118,7 +127,7 @@ public partial class App : Application
             () => ApplicationLifetime is IClassicDesktopStyleApplicationLifetime));
         RegisterLayoutCommands(HasWindow);
         Commands.Register(new Command(
-            CommandIds.ToggleFullScreen, "Toggle Full Screen", () => _mainWindow?.ToggleFullScreen(), HasWindow));
+            CommandIds.ToggleFullScreen, "Toggle Full Screen", () => ToggleFullScreen(), HasWindow));
         Commands.Register(new Command(CommandIds.ToggleTheme, ToggleThemeName(Settings.Theme), ToggleTheme));
         Commands.Register(new Command(
             CommandIds.ZoomReset, "Actual Size", () => Zoom(UserSettings.ActualSizePercent),
@@ -241,7 +250,17 @@ public partial class App : Application
         Commands[CommandIds.MachineDebug].Rename(RunName(debug: true));
     }
 
-    private Document? ActiveDocument => _mainWindow?.Documents.ActiveDocument;
+    // W4: the active window fills the screen, a pop-out window too.
+    private void ToggleFullScreen()
+    {
+        if (ActiveWindow is { } window)
+        {
+            FullScreen.Toggle(window);
+        }
+    }
+
+    // C6: Save, Undo and Redo act on the active window's active document.
+    private Document? ActiveDocument => _mainWindow?.DocumentWindows.ActiveDocument;
 
     private CodeFile? ActiveFile => _mainWindow?.CodeFiles.FileOf(ActiveDocument);
 
@@ -292,6 +311,7 @@ public partial class App : Application
         _mainWindow.Documents.Changed += (_, _) => UpdateFileCommands();
         _mainWindow.Documents.DocumentsChanged += (_, _) => UpdateFileCommands();
         _mainWindow.CodeFiles.Changed += (_, _) => UpdateFileCommands();
+        WatchPopOuts(_mainWindow);
         _mainWindow.BindToolbar(_machineCommands.Select(id => Commands[id]));
         _mainWindow.Machine.StateChanged += (_, _) => UpdateMachineCommands();
         // B2: the hidden status bar items are user settings, saved when one is hidden or shown.
@@ -321,6 +341,48 @@ public partial class App : Application
         return _mainWindow;
     }
 
+    /// <summary>Shows a window for each pop-out area, closes it when the area goes, and brings windows to the front (W1-W3).</summary>
+    private void WatchPopOuts(MainWindow main)
+    {
+        var windows = main.DocumentWindows;
+        main.Activated += (_, _) => windows.Activate(windows.Main);
+        windows.Changed += (_, _) => UpdateFileCommands();
+        windows.PoppedOut += (_, area) => ShowPopOut(main, area);
+        windows.Closed += (_, area) =>
+        {
+            if (_popOuts.Remove(area, out var window))
+            {
+                window.CloseGone();
+            }
+        };
+        windows.BroughtToFront += (_, area) =>
+            ((Window?)(_popOuts.TryGetValue(area, out var window) ? window : main))?.Activate();
+    }
+
+    // How far apart, in pixels, the pop-out windows open from the main window's corner.
+    private const int PopOutOffset = 32;
+
+    private void ShowPopOut(MainWindow main, DocumentArea area)
+    {
+        var window = new PopOutWindow(main.DocumentWindows, area);
+        // Each new window a little lower and to the right of the main window's corner.
+        var offset = PopOutOffset * (_popOuts.Count + 1);
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Position = new PixelPoint(main.Position.X + offset, main.Position.Y + offset);
+        _popOuts[area] = window;
+        area.Changed += (_, _) => UpdateFileCommands();
+        area.DocumentsChanged += (_, _) => UpdateFileCommands();
+        // B4: no menu of its own, but the menu's shortcuts work here too; on macOS the global
+        // menu bar stays the same whichever window is in front.
+        Commands.BindShortcuts(window);
+        if (MenuBar == MenuBarKind.MacOSNative)
+        {
+            MenuBars.SetNativeWindowMenus(MenuStructure.Build(Commands, MenuBar), window);
+        }
+
+        window.Show();
+    }
+
     private async Task ShowAboutAsync() => await new AboutWindow().ShowDialog(_mainWindow!);
 
     private async Task ShowSettingsAsync()
@@ -342,6 +404,8 @@ public partial class App : Application
         {
             var window = CreateMainWindow();
             desktop.MainWindow = window;
+            // The IDE quits with its main window, closing the pop-out windows (W1).
+            desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
             if (SmokeTest.IsRequested(desktop.Args))
             {
                 SmokeTest.Watch(window, exitCode => desktop.Shutdown(exitCode), SmokeTest.Timeout);

@@ -120,7 +120,10 @@ public sealed class RegionView : DockPanel
     /// Close All, which ask about unsaved changes as the close button does; Split Left, Right, Up
     /// and Down, enabled while <see cref="DocumentArea.CanSplit(Document, SplitSide)"/> allows;
     /// Move Tab Left and Right in the tab row; Move to Previous Region and Move to Next Region,
-    /// enabled where there is one. They are the moves of dragging the tab (M1).
+    /// enabled where there is one. They are the moves of dragging the tab (M1). When the area is one
+    /// of several windows' (<see cref="DocumentArea.Windows"/>), Pop Out, enabled while
+    /// <see cref="DocumentWindows.CanPopOut"/> allows, and in a pop-out window Move to Main Window
+    /// (W1, W3).
     /// </summary>
     public static IReadOnlyList<Control> TabMenuItems(DocumentArea area, Document document)
     {
@@ -151,7 +154,23 @@ public sealed class RegionView : DockPanel
             Item("Move Tab Right", index < documents.Count - 1, () => region.Reorder(document, index + 2)),
             Item("Move to Previous Region", previous is not null, () => area.Move(document, previous!)),
             Item("Move to Next Region", next is not null, () => area.Move(document, next!)),
+            .. WindowItems(),
         ];
+
+        IEnumerable<Control> WindowItems()
+        {
+            if (area.Windows is not { } windows)
+            {
+                yield break;
+            }
+
+            yield return new Separator();
+            yield return Item("Pop Out", windows.CanPopOut(document), () => windows.PopOut(document));
+            if (windows.IsPopOut(area))
+            {
+                yield return Item("Move to Main Window", windows.CanMoveToMain(document), () => windows.MoveToMain(document));
+            }
+        }
 
         static MenuItem Item(string header, bool isEnabled, Action run)
         {

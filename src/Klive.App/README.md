@@ -42,6 +42,16 @@ the kits pack. Its tests are in `tests/Klive.App.Tests`.
   toolbar's `MachineControls` show the machine's commands (`BindToolbar`); a clock completes a
   frame of the fake `Machine` every 20 milliseconds while it runs, and `FocusEmulator` brings the
   emulator's tab to the front with the keyboard focus (EM9).
+- `PopOutWindow`: a pop-out window (W1): a `DocumentAreaView` over one of
+  `MainWindow.DocumentWindows`' pop-out areas, titled with its active document's name, with no
+  menu. `App` opens one for each document popped out, a little apart from the main window's
+  corner, binds the commands' shortcuts to it and, on macOS with native menus, gives it the same
+  menus (B4); it closes when its area goes. Closing it closes its documents first, asking about
+  unsaved ones (W3); quitting the app closes it at once. The IDE quits when its main window closes.
+  Toggle Full Screen acts on the window active last (`ActiveWindow`, W4; `FullScreen`), and Save,
+  Undo and Redo on that window's active document.
+- `ShellStyles.axaml`: the shell's styles, which `App.axaml` includes for every window, so the
+  main window and the pop-out windows look the same.
 - `SmokeTest`: the `--smoke-test` switch. The app exits with 0 once the main window has drawn a
   frame, or with 1 after a minute.
 

@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-22 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-23 are built.
 
 ## Goal
 
@@ -1275,12 +1275,32 @@ replaces them.
 
 ### Phase 7: pop-out windows
 
-- [ ] **23. Popping out documents** (W1-W5, B4, C8's Pop Out).
+- [x] **23. Popping out documents** (W1-W5, B4, C8's Pop Out).
   - Pop Out opens a document in its own window with its own regions and tab rows; Move to Main
     Window; closing the window closes its documents, asking about unsaved ones; at most 16 windows;
     full screen for any window; the menu's shortcuts work while a pop-out window is active.
   - **Tests:** the 16-window limit disables Pop Out; headless: a pop-out window opens with the
     document, and Move to Main Window brings it back.
+  - As built:
+    - In `Klive.Layout`: `DocumentWindows` over the main window's `DocumentArea` and one area per
+      pop-out window, with `PopOut`, `MoveToMain`, `CloseAsync`, `ActiveArea` and the events the
+      app shows, closes and fronts windows by. The tab menu gets Pop Out, and Move to Main Window
+      in a pop-out window. In `Klive.App`: `PopOutWindow`, and the shell's styles moved from the
+      main window into `ShellStyles.axaml` for every window.
+    - Choices the rules left open:
+      - A pop-out window closes when its last document leaves it, by a move or a close.
+      - A document alone in its pop-out window cannot pop out again: nothing would change.
+      - The emulator does not pop out here: its own window is step 25 (EM2, EM3).
+      - The commands (Save, Undo, Redo, Toggle Full Screen) act on the window active last.
+      - Opening a document already open in a pop-out window brings that window to the front (C10).
+      - The IDE quits when its main window closes, closing the pop-out windows without asking,
+        as the main window's documents close.
+      - On macOS the pop-out window gets its own copy of the native menus, so the menu bar stays
+        the same (B4); on Windows and Linux it has none, only the shortcuts.
+    - The status bar still shows the main window's active document only.
+    - Checked by hand on macOS (AOT build): Pop Out from a tab's menu opens a window titled with
+      the document, its tab styled as in the main window, with the full menu bar; in it, Pop Out
+      is disabled and Move to Main Window brings the tab back and closes the window.
 - [ ] **24. Dragging between windows** (M4's pop-out row, W1).
   - **Tests:** a simulated drag moves a tab between the main window and a pop-out window, both
     ways.

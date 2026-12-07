@@ -1,0 +1,12 @@
+<!-- A pop-out window (UI shell plan, W1): regions and tab rows of its own, and no menu (B4). -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:layout="using:Klive.Layout.Views"
+        x:Class="Klive.App.PopOutWindow"
+        Width="960" Height="640"
+        MinWidth="480" MinHeight="320"
+        Background="{DynamicResource Klive.Surface.Canvas}"
+        Foreground="{DynamicResource Klive.Text.Primary}">
+  <layout:DocumentAreaView Name="DocumentAreaView"
+                           SplitterThickness="{DynamicResource Klive.Size.Splitter}" />
+</Window>

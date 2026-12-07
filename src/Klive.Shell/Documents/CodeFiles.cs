@@ -46,7 +46,7 @@ public sealed class CodeFiles(DocumentArea area, Func<string, Task<SaveChoice>> 
     {
         var fullPath = Path.GetFullPath(path);
         var id = $"code:{fullPath}";
-        if (area.Regions.SelectMany(r => r.Documents).FirstOrDefault(d => d.Id == id) is { } open)
+        if (area.AllRegions.SelectMany(r => r.Documents).FirstOrDefault(d => d.Id == id) is { } open)
         {
             return area.Open(open, temporary);
         }
@@ -144,5 +144,5 @@ public sealed class CodeFiles(DocumentArea area, Func<string, Task<SaveChoice>> 
         };
     }
 
-    private bool IsOpen(Document document) => area.Regions.Any(r => r.Documents.Contains(document));
+    private bool IsOpen(Document document) => area.AllRegions.Any(r => r.Documents.Contains(document));
 }

@@ -12,12 +12,12 @@ namespace Klive.App;
 public partial class MainWindow : Window
 {
     private readonly DispatcherTimer _clock;
-    private WindowState _stateBeforeFullScreen = WindowState.Normal;
 
     public MainWindow()
     {
         InitializeComponent();
         Documents = new DocumentArea();
+        DocumentWindows = new DocumentWindows(Documents);
         FakeDocuments = new FakeDocuments(Documents);
         CodeFiles = new CodeFiles(Documents, AskToSave);
         DocumentAreaView.Area = Documents;
@@ -53,6 +53,9 @@ public partial class MainWindow : Window
 
     /// <summary>The main content area's regions and documents (C1, C6).</summary>
     internal DocumentArea Documents { get; }
+
+    /// <summary>The main content area's documents and the pop-out windows' (W1-W3).</summary>
+    internal DocumentWindows DocumentWindows { get; }
 
     /// <summary>The fake machine the toolbar's controls act on (step 20).</summary>
     internal FakeMachine Machine { get; }
@@ -201,17 +204,6 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Fills the screen, or goes back to the state the window had before.</summary>
-    internal void ToggleFullScreen()
-    {
-        if (WindowState == WindowState.FullScreen)
-        {
-            WindowState = _stateBeforeFullScreen;
-        }
-        else
-        {
-            _stateBeforeFullScreen = WindowState;
-            WindowState = WindowState.FullScreen;
-        }
-    }
+    /// <summary>Fills the screen, or goes back to the state the window had before (W4).</summary>
+    internal void ToggleFullScreen() => FullScreen.Toggle(this);
 }

@@ -14,5 +14,6 @@
     <Style Selector="ToolTip">
       <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.100}" />
     </Style>
+    <StyleInclude Source="avares://Klive/ShellStyles.axaml" />
   </Application.Styles>
 </Application>

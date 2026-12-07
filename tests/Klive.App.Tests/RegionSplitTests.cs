@@ -187,7 +187,7 @@ public class RegionSplitTests
 
         var items = TabMenu(window, disassembly);
         Assert.Equal(
-            ["Close", "Close Others", "Close to the Right", "Close All", "Split Left", "Split Right", "Split Up", "Split Down", "Move Tab Left", "Move Tab Right", "Move to Previous Region", "Move to Next Region"],
+            ["Close", "Close Others", "Close to the Right", "Close All", "Split Left", "Split Right", "Split Up", "Split Down", "Move Tab Left", "Move Tab Right", "Move to Previous Region", "Move to Next Region", "Pop Out"],
             items.Select(i => (string?)i.Header));
         Assert.False(items.Single(i => (string?)i.Header == "Close to the Right").IsEnabled);
         Assert.False(items.Single(i => (string?)i.Header == "Move to Next Region").IsEnabled);
