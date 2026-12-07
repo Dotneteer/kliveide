@@ -36,30 +36,42 @@ public class ThemeSwitchingTests
     private static Color BrushColor(IBrush? brush) => Assert.IsAssignableFrom<ISolidColorBrush>(brush).Color;
 
     [AvaloniaFact]
-    public void Switching_the_theme_changes_the_brushes_at_once_and_renames_the_command() => Isolated(() =>
+    public void View_Theme_lists_every_accent_in_dark_then_in_light_and_checks_the_current_one() => Isolated(() =>
     {
         App.MenuBar = MenuBarKind.InWindow;
         var window = App.CreateMainWindow();
         window.Show();
-        var command = App.Commands[CommandIds.ToggleTheme];
         var view = window.MenuBar!.Items.OfType<MenuItem>().Single(i => (string?)i.Header == "View");
         view.Open();
-        var item = view.Items.OfType<MenuItem>().Single(i => i.Command == command);
-        Assert.Equal("Switch to Light Theme", command.Name);
-        Assert.Equal("Switch to Light Theme", item.Header);
+        var theme = view.Items.OfType<MenuItem>().Single(i => (string?)i.Header == "Theme");
+        theme.Open();
+        var items = theme.Items.Cast<Control>().ToList();
+        var accents = Palette.Accents.Count;
 
-        command.Run();
+        Assert.Equal((2 * accents) + 1, items.Count);
+        Assert.IsType<Separator>(items[accents]);
+        Assert.Equal(
+            [.. Palette.Accents.Select(a => $"Dark: {a.Label}"), .. Palette.Accents.Select(a => $"Light: {a.Label}")],
+            items.OfType<MenuItem>().Select(i => (string?)i.Header));
+        MenuItem Item(Theme t, AccentId a) =>
+            items.OfType<MenuItem>().Single(i => i.Command == App.Commands[CommandIds.ThemeWithAccent(t, a)]);
+        Assert.True(Item(Theme.Dark, AccentId.SinclairBlue).IsChecked);
+        Assert.Single(items.OfType<MenuItem>(), i => i.IsChecked);
+
+        App.Commands.Run(CommandIds.ThemeWithAccent(Theme.Light, AccentId.Ember));
 
         Assert.Equal(ThemeVariant.Light, App.RequestedThemeVariant);
-        Assert.Equal(Theme.Light, App.Settings.Theme);
+        Assert.Equal(new UserSettings { Theme = Theme.Light, Accent = AccentId.Ember }, App.Settings);
         Assert.Equal(Palette.Neutral.Chrome.Light, BrushColor(window.GetControl<Border>("Toolbar").Background));
-        Assert.Equal("Switch to Dark Theme", item.Header);
+        Assert.True(Item(Theme.Light, AccentId.Ember).IsChecked);
+        Assert.Single(items.OfType<MenuItem>(), i => i.IsChecked);
 
-        command.Run();
+        App.Commands.Run(CommandIds.ThemeWithAccent(Theme.Dark, AccentId.Ember));
 
         Assert.Equal(ThemeVariant.Dark, App.RequestedThemeVariant);
         Assert.Equal(Palette.Neutral.Chrome.Dark, BrushColor(window.GetControl<Border>("Toolbar").Background));
-        Assert.Equal("Switch to Light Theme", item.Header);
+        Assert.True(Item(Theme.Dark, AccentId.Ember).IsChecked);
+        Assert.False(Item(Theme.Light, AccentId.Ember).IsChecked);
     });
 
     [AvaloniaFact]
@@ -88,8 +100,7 @@ public class ThemeSwitchingTests
             var file = Path.Combine(folder.FullName, SettingsStore.FileName);
             App.Store = new SettingsStore(file);
 
-            App.ToggleTheme();
-            App.ChangeSettings(App.Settings with { Accent = AccentId.Ultraviolet });
+            App.Commands.Run(CommandIds.ThemeWithAccent(Theme.Light, AccentId.Ultraviolet));
 
             Assert.Equal(
                 new UserSettings { Theme = Theme.Light, Accent = AccentId.Ultraviolet },

@@ -7,6 +7,9 @@
     <!-- The bundled fonts (UI shell plan, V8-V11), built by build/build-fonts.py, and their licences. -->
     <AvaloniaResource Include="Fonts\**\*.ttf" />
     <AvaloniaResource Include="Fonts\Licenses\*.txt" />
+    <!-- The icon set and the Lucide icons' licence (icons plan, I6, I11). -->
+    <AvaloniaResource Include="Icons\**\*.svg" />
+    <AvaloniaResource Include="Icons\Licenses\*.txt" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Klive.Theming.Tests" />

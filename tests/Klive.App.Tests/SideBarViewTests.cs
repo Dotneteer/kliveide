@@ -7,7 +7,9 @@ using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Klive.Layout;
 using Klive.Layout.Views;
+using Klive.Shell.Icons;
 using Klive.Shell.Menus;
+using Klive.Theming.Icons;
 using Xunit;
 
 namespace Klive.App.Tests;
@@ -144,11 +146,14 @@ public class SideBarViewTests
         Click(window, panes.HeaderOf(project));
         Assert.False(project.IsExpanded);
         Assert.False(panes.BodyOf(project).IsVisible);
-        Assert.Equal("▸", panes.HeaderOf(project).GetLogicalDescendants().OfType<TextBlock>().First().Text);
+        Assert.Equal(IconIds.PaneCollapsed, Chevron(panes.HeaderOf(project)));
 
         Click(window, panes.HeaderOf(project));
         Assert.True(project.IsExpanded);
         Assert.True(panes.BodyOf(project).IsVisible);
+        Assert.Equal(IconIds.PaneExpanded, Chevron(panes.HeaderOf(project)));
+
+        static string? Chevron(PaneHeader header) => header.GetLogicalDescendants().OfType<KliveIcon>().First().Icon;
     }
 
     // P4, K3

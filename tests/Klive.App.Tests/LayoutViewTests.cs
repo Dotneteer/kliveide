@@ -95,28 +95,181 @@ public class LayoutViewTests
         Assert.Equal(start + 50, Content(window, LayoutPart.PrimarySideBar).Bounds.Width);
 
         // Down to 70 pixels it stops at the minimum; at 60 it snaps closed; back at 64 it opens at
-        // the minimum, all in one drag.
+        // the minimum, all in one drag. Each snap slides (L6a), on the test's clock.
+        var host = Host(window);
+        var now = TimeSpan.Zero;
+        host.Clock = () => now;
+        var content = Content(window, LayoutPart.PrimarySideBar);
+        var splitter = host.SplitterOf(LayoutPart.PrimarySideBar);
         var size = layout.SizeOf(LayoutPart.PrimarySideBar);
         var point = SplitterPoint(window, LayoutPart.PrimarySideBar);
         window.MouseDown(point, MouseButton.Left);
         window.MouseMove(point - new Vector(size - 70, 0));
         window.UpdateLayout();
-        Assert.Equal(128, Content(window, LayoutPart.PrimarySideBar).Bounds.Width);
+        Assert.Equal(128, content.Bounds.Width);
+
         window.MouseMove(point - new Vector(size - 60, 0));
         window.UpdateLayout();
-        Assert.False(Content(window, LayoutPart.PrimarySideBar).IsVisible);
-        Assert.True(Host(window).SplitterOf(LayoutPart.PrimarySideBar).IsVisible);
+        Assert.False(layout.IsVisible(LayoutPart.PrimarySideBar));
+        Assert.True(host.IsSliding(LayoutPart.PrimarySideBar));
+        Assert.True(content.IsVisible);
+        Assert.True(splitter.IsVisible);
+        now = host.SnapDuration;
+        host.TickSlides();
+        window.UpdateLayout();
+        Assert.False(content.IsVisible);
+
         window.MouseMove(point - new Vector(size - 64, 0));
         window.UpdateLayout();
-        Assert.True(Content(window, LayoutPart.PrimarySideBar).IsVisible);
-        Assert.Equal(128, Content(window, LayoutPart.PrimarySideBar).Bounds.Width);
+        Assert.True(content.IsVisible);
+        now += host.SnapDuration;
+        host.TickSlides();
+        window.UpdateLayout();
+        Assert.Equal(128, content.Bounds.Width);
+
         window.MouseMove(point - new Vector(size - 10, 0));
         window.MouseUp(point - new Vector(size - 10, 0), MouseButton.Left);
+        now += host.SnapDuration;
+        host.TickSlides();
         window.UpdateLayout();
 
-        Assert.False(Content(window, LayoutPart.PrimarySideBar).IsVisible);
-        Assert.False(Host(window).SplitterOf(LayoutPart.PrimarySideBar).IsVisible);
+        Assert.False(content.IsVisible);
+        Assert.False(splitter.IsVisible);
         Assert.False(App.Commands[CommandIds.TogglePrimarySideBar].IsChecked);
+    }
+
+    // L6a
+    [AvaloniaFact]
+    public void Below_the_minimum_the_content_fades_and_the_cursor_points_one_way()
+    {
+        var window = Open();
+        var host = Host(window);
+        var layout = window.WindowLayout;
+        var content = Content(window, LayoutPart.PrimarySideBar);
+        var splitter = host.SplitterOf(LayoutPart.PrimarySideBar);
+        var size = layout.SizeOf(LayoutPart.PrimarySideBar);
+        var point = SplitterPoint(window, LayoutPart.PrimarySideBar);
+        window.MouseDown(point, MouseButton.Left);
+        window.MouseMove(point - new Vector(size - 200, 0));
+        window.UpdateLayout();
+        Assert.Equal(1, content.Opacity);
+        Assert.Equal(StandardCursorType.SizeWestEast, splitter.CursorType);
+
+        // 96 pixels asked: the part stays at 128, and the content is halfway faded, as 96 is
+        // halfway between the minimum and where it closes.
+        window.MouseMove(point - new Vector(size - 96, 0));
+        window.UpdateLayout();
+        Assert.Equal(128, content.Bounds.Width);
+        Assert.Equal(LayoutHost.ClosingOpacity + ((1 - LayoutHost.ClosingOpacity) / 2), content.Opacity, 3);
+        Assert.Equal(StandardCursorType.LeftSide, splitter.CursorType);
+
+        // Closed, dragging out opens it: the cursor points that way.
+        window.MouseMove(point - new Vector(size - 40, 0));
+        window.UpdateLayout();
+        Assert.False(layout.IsVisible(LayoutPart.PrimarySideBar));
+        Assert.Equal(StandardCursorType.RightSide, splitter.CursorType);
+
+        window.MouseUp(point - new Vector(size - 40, 0), MouseButton.Left);
+        window.UpdateLayout();
+        Assert.Equal(StandardCursorType.SizeWestEast, splitter.CursorType);
+    }
+
+    // L6a
+    [AvaloniaFact]
+    public void The_panel_shows_the_same_below_its_minimum_and_slides_down_under_the_status_bar()
+    {
+        var window = Open();
+        var host = Host(window);
+        var layout = window.WindowLayout;
+        var now = TimeSpan.Zero;
+        host.Clock = () => now;
+        var panel = Content(window, LayoutPart.Panel);
+        var splitter = host.SplitterOf(LayoutPart.Panel);
+
+        host.DragTo(LayoutPart.Panel, 96);
+        window.UpdateLayout();
+        Assert.Equal(128, panel.Bounds.Height);
+        // The panel is below: it closes downwards.
+        Assert.Equal(StandardCursorType.BottomSide, splitter.CursorType);
+
+        host.DragTo(LayoutPart.Panel, 20);
+        now = host.SnapDuration / 2;
+        host.TickSlides();
+        window.UpdateLayout();
+        Assert.Equal(StandardCursorType.TopSide, splitter.CursorType);
+        Assert.Equal(new Rect(panel.Bounds.X, layout.Height - 16, panel.Bounds.Width, 128), panel.Bounds);
+        Assert.Equal(layout.Height - 16, host.MainContent!.Bounds.Height, 3);
+    }
+
+    // L6a
+    [AvaloniaFact]
+    public void The_selected_activitys_marker_fades_with_the_side_bar_and_goes_when_it_has_slid_closed()
+    {
+        var window = Open();
+        var host = Host(window);
+        var now = TimeSpan.Zero;
+        host.Clock = () => now;
+        var bar = window.GetControl<ActivityBarView>("ActivityBarView");
+        var button = bar.ButtonOf(bar.Model!.Selected!);
+        double MarkerOpacity() => Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>(button.BorderBrush).Opacity;
+        Assert.Contains("selected", button.Classes);
+        Assert.Equal(1, MarkerOpacity());
+        var accent = Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>(button.BorderBrush).Color;
+
+        // Halfway through the dead zone: the marker fades as the content does.
+        host.DragTo(LayoutPart.PrimarySideBar, 96);
+        window.UpdateLayout();
+        Assert.Equal(Content(window, LayoutPart.PrimarySideBar).Opacity, MarkerOpacity(), 3);
+
+        // Halfway through the slide closed: an eighth of the side bar shows, so an eighth of the
+        // faded marker.
+        host.DragTo(LayoutPart.PrimarySideBar, 20);
+        now = host.SnapDuration / 2;
+        host.TickSlides();
+        window.UpdateLayout();
+        Assert.Contains("selected", button.Classes);
+        Assert.Equal(LayoutHost.ClosingOpacity / 8, MarkerOpacity(), 3);
+
+        now = host.SnapDuration;
+        host.TickSlides();
+        window.UpdateLayout();
+        Assert.DoesNotContain("selected", button.Classes);
+        Assert.NotEqual(accent, (button.BorderBrush as Avalonia.Media.ISolidColorBrush)?.Color);
+    }
+
+    // L6a
+    [AvaloniaFact]
+    public void A_snapped_part_slides_closed_under_its_edge()
+    {
+        var window = Open();
+        var host = Host(window);
+        var layout = window.WindowLayout;
+        var now = TimeSpan.Zero;
+        host.Clock = () => now;
+        var content = Content(window, LayoutPart.PrimarySideBar);
+
+        host.DragTo(LayoutPart.PrimarySideBar, 128);
+        window.UpdateLayout();
+        host.DragTo(LayoutPart.PrimarySideBar, 20);
+        // Halfway through, eased out: 7/8 of the way, so 16 of its 128 pixels show.
+        now = host.SnapDuration / 2;
+        host.TickSlides();
+        window.UpdateLayout();
+
+        Assert.Equal(16, host.DisplayedSizeOf(LayoutPart.PrimarySideBar), 3);
+        Assert.Equal(48 + 16, host.MainContent!.Bounds.X, 3);
+        // The content keeps its width and slides under the activity bar, clipped to what shows.
+        Assert.Equal(new Rect(48 + 16 - 128, 0, 128, layout.Height), content.Bounds);
+        Assert.Equal(new Rect(112, 0, 16, layout.Height), content.Clip!.Bounds);
+        Assert.Equal(LayoutHost.ClosingOpacity, content.Opacity);
+
+        now = host.SnapDuration;
+        host.TickSlides();
+        window.UpdateLayout();
+        Assert.False(host.IsSliding(LayoutPart.PrimarySideBar));
+        Assert.False(content.IsVisible);
+        Assert.Null(content.Clip);
+        Assert.Equal(48, host.MainContent.Bounds.X);
     }
 
     // L4, L6

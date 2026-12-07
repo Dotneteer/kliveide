@@ -9,6 +9,7 @@ using Klive.Layout;
 using Klive.Shell.Commands;
 using Klive.Shell.Documents;
 using Klive.Shell.Fakes;
+using Klive.Shell.Icons;
 using Klive.Shell.Menus;
 using Klive.Shell.Settings;
 using Klive.Theming;
@@ -72,6 +73,7 @@ public partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+        AppIcons.Install();
         // The design tokens (UI shell plan, V1-V7), then the user's theme and accent.
         KliveTheme.Install(Resources, AccentId.SinclairBlue);
         if (_load is not null)
@@ -100,12 +102,22 @@ public partial class App : Application
         RequestedThemeVariant = settings.Theme == Theme.Light ? ThemeVariant.Light : ThemeVariant.Dark;
         KliveTheme.SetAccent(Resources, settings.Accent);
         KliveTheme.SetZoom(Resources, settings.ZoomPercent / 100.0);
-        Commands.Find(CommandIds.ToggleTheme)?.Rename(ToggleThemeName(settings.Theme));
         foreach (var id in new[] { CommandIds.ZoomReset, CommandIds.ZoomIn, CommandIds.ZoomOut })
         {
             Commands.Find(id)?.NotifyCanRunChanged();
         }
+
+        foreach (var id in ThemeAndZoomChoiceIds())
+        {
+            Commands.Find(id)?.NotifyCheckedChanged();
+        }
     }
+
+    // The ids of View › Theme's and View › Zoom's checked items.
+    private static IEnumerable<string> ThemeAndZoomChoiceIds() =>
+        Enum.GetValues<Theme>()
+            .SelectMany(theme => Palette.Accents.Select(accent => CommandIds.ThemeWithAccent(theme, accent.Id)))
+            .Concat(UserSettings.ZoomLevels.Select(CommandIds.ZoomLevel));
 
     /// <summary>View › Zoom: applies and saves a new zoom.</summary>
     internal void Zoom(int percent) => ChangeSettings(Settings with { ZoomPercent = percent });
@@ -117,18 +129,20 @@ public partial class App : Application
         Store?.Save(settings);
     }
 
-    /// <summary>View › Switch to Light/Dark Theme (V2): the other theme, applied and saved.</summary>
-    internal void ToggleTheme() =>
-        ChangeSettings(Settings with { Theme = Settings.Theme == Theme.Dark ? Theme.Light : Theme.Dark });
-
-    private static string ToggleThemeName(Theme current) =>
-        current == Theme.Dark ? "Switch to Light Theme" : "Switch to Dark Theme";
+    /// <summary>View › Theme (V2): a theme and an accent, applied and saved.</summary>
+    internal void ChooseTheme(Theme theme, AccentId accent) =>
+        ChangeSettings(Settings with { Theme = theme, Accent = accent });
 
     private void RegisterCommands()
     {
         bool HasWindow() => _mainWindow is not null;
         Commands.Register(new Command(CommandIds.About, "About Klive IDE", () => _ = ShowAboutAsync(), HasWindow));
-        Commands.Register(new Command(CommandIds.Settings, "Settings...", () => _ = ShowSettingsAsync(), HasWindow));
+        // The dialog holds only the macOS menu bar setting so far: elsewhere it would be empty.
+        if (OperatingSystem.IsMacOS())
+        {
+            Commands.Register(new Command(CommandIds.Settings, "Settings...", () => _ = ShowSettingsAsync(), HasWindow));
+        }
+
         Commands.Register(new Command(
             CommandIds.Quit, OperatingSystem.IsMacOS() ? "Quit Klive IDE" : "Exit",
             () => (ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown(),
@@ -136,7 +150,7 @@ public partial class App : Application
         RegisterLayoutCommands(HasWindow);
         Commands.Register(new Command(
             CommandIds.ToggleFullScreen, "Toggle Full Screen", () => ToggleFullScreen(), HasWindow));
-        Commands.Register(new Command(CommandIds.ToggleTheme, ToggleThemeName(Settings.Theme), ToggleTheme));
+        RegisterThemeCommands();
         Commands.Register(new Command(
             CommandIds.ZoomReset, "Actual Size", () => Zoom(UserSettings.ActualSizePercent),
             () => Settings.ZoomPercent != UserSettings.ActualSizePercent));
@@ -146,8 +160,32 @@ public partial class App : Application
         Commands.Register(new Command(
             CommandIds.ZoomOut, "Zoom Out", () => Zoom(UserSettings.ZoomedOut(Settings.ZoomPercent)),
             () => Settings.ZoomPercent > UserSettings.MinZoomPercent));
+        foreach (var percent in UserSettings.ZoomLevels)
+        {
+            Commands.Register(new Command(CommandIds.ZoomLevel(percent), $"{percent}%", () => Zoom(percent))
+            {
+                IsCheckedWhen = () => Settings.ZoomPercent == percent,
+            });
+        }
+
         Commands.Register(new Command(
             CommandIds.HomePage, "Klive IDE Home Page", () => _ = _mainWindow?.Launcher.LaunchUriAsync(HomePage), HasWindow));
+    }
+
+    /// <summary>View › Theme (V2): every theme with every accent, the current pair checked.</summary>
+    private void RegisterThemeCommands()
+    {
+        foreach (var theme in Enum.GetValues<Theme>())
+        {
+            foreach (var accent in Palette.Accents)
+            {
+                Commands.Register(new Command(
+                    CommandIds.ThemeWithAccent(theme, accent.Id), $"{theme}: {accent.Label}", () => ChooseTheme(theme, accent.Id))
+                {
+                    IsCheckedWhen = () => Settings.Theme == theme && Settings.Accent == accent.Id,
+                });
+            }
+        }
     }
 
     /// <summary>View › Toolbar, Status Bar, the side bars and the panel (L8), and the panel's commands (L9).</summary>
@@ -199,14 +237,14 @@ public partial class App : Application
     /// <summary>The machine's controls on the toolbar (EM4), acting on the fake machine (step 20).</summary>
     private void RegisterMachineCommands()
     {
-        Machine(CommandIds.MachineRun, RunName(debug: false), m => m.CanStart || m.IsPaused, m => Run(m, debug: false), focus: true);
-        Machine(CommandIds.MachineDebug, RunName(debug: true), m => m.CanStart || m.IsPaused, m => Run(m, debug: true), focus: true);
-        Machine(CommandIds.MachinePause, "Pause", m => m.CanPause, m => m.Pause());
-        Machine(CommandIds.MachineStop, "Stop", m => m.CanStopOrRestart, m => m.Stop());
-        Machine(CommandIds.MachineRestart, "Restart", m => m.CanStopOrRestart, m => m.Restart(), focus: true);
-        Machine(CommandIds.StepInto, "Step Into", m => m.IsPaused, m => m.Step());
-        Machine(CommandIds.StepOver, "Step Over", m => m.IsPaused, m => m.Step());
-        Machine(CommandIds.StepOut, "Step Out", m => m.IsPaused, m => m.Step());
+        Machine(CommandIds.MachineRun, RunName(debug: false), IconIds.Run, m => m.CanStart || m.IsPaused, m => Run(m, debug: false), focus: true);
+        Machine(CommandIds.MachineDebug, RunName(debug: true), IconIds.RunDebug, m => m.CanStart || m.IsPaused, m => Run(m, debug: true), focus: true);
+        Machine(CommandIds.MachinePause, "Pause", IconIds.Pause, m => m.CanPause, m => m.Pause());
+        Machine(CommandIds.MachineStop, "Stop", IconIds.Stop, m => m.CanStopOrRestart, m => m.Stop());
+        Machine(CommandIds.MachineRestart, "Restart", IconIds.Restart, m => m.CanStopOrRestart, m => m.Restart(), focus: true);
+        Machine(CommandIds.StepInto, "Step Into", IconIds.StepInto, m => m.IsPaused, m => m.Step());
+        Machine(CommandIds.StepOver, "Step Over", IconIds.StepOver, m => m.IsPaused, m => m.Step());
+        Machine(CommandIds.StepOut, "Step Out", IconIds.StepOut, m => m.IsPaused, m => m.Step());
 
         static void Run(FakeMachine machine, bool debug)
         {
@@ -221,7 +259,7 @@ public partial class App : Application
         }
 
         // EM9: Run, Debug, Continue and Restart give the emulator the focus.
-        void Machine(string id, string name, Func<FakeMachine, bool> canRun, Action<FakeMachine> run, bool focus = false) =>
+        void Machine(string id, string name, string icon, Func<FakeMachine, bool> canRun, Action<FakeMachine> run, bool focus = false) =>
             Commands.Register(new Command(id, name, () =>
             {
                 run(_mainWindow!.Machine);
@@ -229,7 +267,8 @@ public partial class App : Application
                 {
                     _mainWindow.FocusEmulator();
                 }
-            }, () => _mainWindow is { } window && canRun(window.Machine)));
+            }, () => _mainWindow is { } window && canRun(window.Machine))
+            { Icon = icon });
     }
 
     private string RunName(bool debug) => (debug, _mainWindow?.Machine.IsPaused == true) switch
@@ -526,7 +565,7 @@ public partial class App : Application
 
     private async Task ShowSettingsAsync()
     {
-        var edited = await new SettingsWindow(Settings, showMenuBar: OperatingSystem.IsMacOS())
+        var edited = await new SettingsWindow(Settings)
             .ShowDialog<UserSettings?>(_mainWindow!);
         if (edited is null)
         {

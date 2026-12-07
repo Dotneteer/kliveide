@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using Klive.Layout;
 using Klive.Layout.Views;
 using Klive.Shell.Menus;
+using Klive.Theming.Icons;
 using Xunit;
 
 namespace Klive.App.Tests;
@@ -110,10 +111,12 @@ public class PaneDragTests
         var project = PaneOf(window, "kliveProject");
         Drop(window, Primary(window).HeaderOf(project), In(Bar(window), window, 0.5, 0.95), insert: false);
         var made = window.Activities.Activities[^1];
-        Assert.Equal(("Klive Project", "KP"), (made.Name, made.Icon));
+        Assert.Equal(("Klive Project", project.Icon), (made.Name, made.Icon));
         Assert.Same(made, window.Activities.Selected);
         Assert.Same(project, Primary(window).Group!.Panes.Single());
-        Assert.Equal("KP", ((TextBlock)((Panel)Bar(window).ButtonOf(made).Content!).Children[0]).Text);
+        // A pane with no icon of its own makes an activity that draws the fallback.
+        var icon = Assert.IsType<KliveIcon>(((Panel)Bar(window).ButtonOf(made).Content!).Children[0]);
+        Assert.Equal(KliveIcons.Fallback, icon.Drawing.Name);
 
         // Onto Debug's icon: it joins Debug, which is shown, and the made activity goes.
         var debug = ActivityOf(window, "debug");

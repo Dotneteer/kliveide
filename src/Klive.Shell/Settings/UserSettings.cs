@@ -79,6 +79,9 @@ public sealed record UserSettings
     /// <summary>The zoom of View › Zoom › Actual Size.</summary>
     public const int ActualSizePercent = 100;
 
+    /// <summary>The zoom levels View › Zoom lists, every one valid (<see cref="IsValidZoom"/>).</summary>
+    public static IReadOnlyList<int> ZoomLevels { get; } = [50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 200, 250, 300];
+
     /// <summary>The zoom one step in from <paramref name="percent"/>, never past the maximum.</summary>
     public static int ZoomedIn(int percent) => Math.Min(MaxZoomPercent, percent + ZoomStepPercent);
 

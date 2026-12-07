@@ -1,0 +1,56 @@
+# The Lucide icons the new Klive IDE uses (icons plan, I2, I3).
+#
+# `dotnet run build/klive.cs -- icons` downloads the lucide-static package of this version from
+# npm, checks it against the integrity hash, and copies the icons listed below into Lucide/, with
+# Lucide's licence into Licenses/. To add an icon, add its Lucide name (https://lucide.dev/icons)
+# and run the command; `icons --latest` pins the latest version first. Never edit Lucide/ by hand.
+version 1.88.0
+integrity sha512-/E43zb8yw9O9PKXZQjH9lxf/5Bqq5FhRgVx23y+b+WlHhLsMxjUMo6N59L6A18DVjBx31GRGek303JI4Ia+/2A==
+
+# Activities
+files
+bug
+cpu
+scroll-text
+flask-conical
+
+# The machine's toolbar
+play
+bug-play
+pause
+square
+rotate-ccw
+arrow-down-to-dot
+redo-dot
+arrow-up-from-dot
+
+# Pane and document commands
+refresh-cw
+plus
+list-x
+x
+dot
+chevrons-down-up
+arrow-down-to-line
+save
+pencil
+arrow-right
+keyboard
+info
+chevron-up
+chevron-down
+panel-top
+panel-bottom
+
+# The layout's own marks
+chevron-right
+
+# Documents
+house
+monitor
+memory-stick
+binary
+file-code
+
+# The fallback for an unknown icon
+circle-help

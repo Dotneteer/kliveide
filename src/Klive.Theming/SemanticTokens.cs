@@ -41,6 +41,10 @@ public static class SemanticTokens
         [TokenKeys.StatusErrorSubtle] = ColorMath.WithAlpha(S.Error.In(theme), 18),
         [TokenKeys.StatusWarningSubtle] = ColorMath.WithAlpha(S.Warning.In(theme), 18),
         [TokenKeys.StatusSuccessSubtle] = ColorMath.WithAlpha(S.Success.In(theme), 18),
+        // The current Klive IDE's toolbar colours: green, red and orange are the status colours.
+        [TokenKeys.ToolbarIconRun] = S.Success.In(theme),
+        [TokenKeys.ToolbarIconStop] = S.Error.In(theme),
+        [TokenKeys.ToolbarIconView] = S.Warning.In(theme),
     };
 
     /// <summary>The tokens that depend on the theme and the accent.</summary>
@@ -67,6 +71,8 @@ public static class SemanticTokens
             [TokenKeys.TextOnAccentSecondary] = Palette.OnAccent.In(theme),
             // One focus treatment for the whole app; nothing invents its own.
             [TokenKeys.FocusRing] = ColorMath.WithAlpha(solid, 70),
+            // The current Klive IDE's blue toolbar buttons follow the accent.
+            [TokenKeys.ToolbarIconDebug] = solid,
         };
     }
 

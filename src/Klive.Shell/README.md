@@ -46,9 +46,9 @@ A `Command` is something the user can do: an id (`view.toggleFullScreen`), a nam
 tooltips, an optional icon, a shortcut, and whether it can run now. It is an `ICommand`, so menu
 items, buttons and key bindings run it directly. When the answer of its can-run check may have
 changed, its owner calls `NotifyCanRunChanged`, and whatever shows the command asks again. A
-command whose name says what it will do next, such as Switch to Light Theme, changes it with
-`Rename`; the menus show the new name. A command that shows or hides something, such as View ›
-Panel, gives `IsCheckedWhen`: menus show it with a check mark, and its owner calls
+command whose name says what it will do next changes it with `Rename`; the menus show the new
+name. A command that shows or hides something, such as View › Panel, or picks one of a set, such
+as an item of View › Theme or View › Zoom, gives `IsCheckedWhen`: menus show it with a check mark, and its owner calls
 `NotifyCheckedChanged` when that may have changed.
 
 `CommandRegistry` holds every command by id, in the order they were registered, and rejects a
@@ -99,8 +99,9 @@ nothing. A view saves its caret (`FakeCodeEditor.SaveState`) and gets it back.
 Debug, Machine Info, Scripting, Testing) and some of their panes, gives the secondary side
 bar two panes, and fills the panel with Output and Commands (one pane each, as in the current
 Klive IDE) and Machine Log (three panes side by side). Each pane is a line of text with one or two commands that do little; Debug's
-badge counts fake breakpoints. The icons are short text marks until the icon set arrives with
-the toolbar. These are the built-in panes that Reset Layout brings back.
+badge counts fake breakpoints. Their icons come from `IconIds`; the panes have no icons of their
+own, so an activity made from one draws the fallback. These are the built-in panes that Reset
+Layout brings back.
 
 `FakeDocuments` (in `Fakes/FakeDocuments.cs`) opens fake documents in a `DocumentArea`: Welcome,
 a memory and a disassembly viewer (opened by Z80 CPU's Show Memory and Show Disassembly
@@ -121,6 +122,15 @@ with the last frame drawn and the last key received, a fake virtual keyboard, a 
 the status information (EM11), the keyboard and the status information shown and hidden by its
 document's commands. Its document cannot be closed. It gets keys only while it has the keyboard
 focus (EM8), and draws only while it is shown, while the machine counts on (EM10).
+
+## The icons
+
+`IconIds` says what each icon means (icons plan, `.ai/plans/ICONS_PLAN.md`, I5): `Refresh`,
+`StepInto`, `Explorer`, `CodeFile` and so on, each the id of an icon of the set in
+`Klive.Theming` (`KliveIcons`). Commands, panes, activities and documents take their icon from
+`IconIds`, never as a literal id, so one meaning has one icon everywhere and changing it is one
+line. `IconIdsTests` checks both ways: every meaning names an icon of the set, and every vendored
+icon has a meaning, so the Lucide manifest keeps nothing unused.
 
 ## Rules
 

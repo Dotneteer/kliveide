@@ -1,7 +1,8 @@
 # Avalonia traps
 
 What Avalonia 12.2 does that is easy to get wrong, found while building the new Klive IDE. Read it
-before writing tests that touch Avalonia objects, or before changing the menus or the fonts.
+before writing tests that touch Avalonia objects, or before changing the menus, the fonts or the
+icons.
 
 ## Tests
 
@@ -32,6 +33,19 @@ before writing tests that touch Avalonia objects, or before changing the menus o
 - Headless hit testing uses the last frame drawn: after changing a `ScrollViewer`'s offset, call
   `window.CaptureRenderedFrame()?.Dispose()` before clicking, or the click lands where the old
   offset put things.
+
+- A `RenderTargetBitmap`'s bytes are in the platform's order: RGBA on macOS, BGRA elsewhere.
+  A pixel test reads `bitmap.Format` (`PixelFormats.Rgba8888`) before picking the red byte
+  (`IconTests`).
+
+## Drawing
+
+- `StreamGeometry.Parse` fills even-odd unless the data starts with `F1`; SVG fills nonzero. Put
+  `F1 ` in front of path data taken from SVG (`SvgIconParser`).
+- A `DashStyle`'s dashes are in stroke widths, not in units: SVG's `stroke-dasharray` has to be
+  divided by the stroke width (`KliveIcon`).
+- Avalonia's path parser does read SVG's compact path data (`.5.5`, `a2 2 0 011 1`, implicit
+  repeats); `IconTests` checks it, so an Avalonia update that changes this shows up there.
 
 ## Windows and menus
 

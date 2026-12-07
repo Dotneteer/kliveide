@@ -57,7 +57,7 @@ public class KliveThemeTests
         var resources = new ResourceDictionary();
         KliveTheme.Install(resources, AccentId.SinclairBlue);
 
-        Assert.Equal(36d, Resolve(resources, TokenKeys.StripToolbar, ThemeVariant.Dark));
+        Assert.Equal(45d, Resolve(resources, TokenKeys.StripToolbar, ThemeVariant.Dark));
         Assert.Equal(new CornerRadius(4), Resolve(resources, TokenKeys.RadiusSm, ThemeVariant.Light));
         Assert.Equal(TimeSpan.FromMilliseconds(80), Resolve(resources, TokenKeys.DurationFast, ThemeVariant.Dark));
     }

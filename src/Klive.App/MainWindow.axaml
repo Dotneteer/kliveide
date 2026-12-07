@@ -34,7 +34,8 @@
     <Panel Name="Middle">
       <layout:LayoutHost Name="Layout"
                          ActivityBarWidth="{DynamicResource Klive.Size.ActivityBar}"
-                         SplitterThickness="{DynamicResource Klive.Size.Splitter}">
+                         SplitterThickness="{DynamicResource Klive.Size.Splitter}"
+                         SnapDuration="{DynamicResource Klive.Duration.Base}">
         <layout:LayoutHost.ActivityBar>
           <Border Background="{DynamicResource Klive.Surface.Chrome}">
             <layout:ActivityBarView Name="ActivityBarView" />

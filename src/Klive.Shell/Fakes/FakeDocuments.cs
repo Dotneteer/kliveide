@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Klive.Layout;
 using Klive.Shell.Commands;
+using Klive.Shell.Icons;
 
 namespace Klive.Shell.Fakes;
 
@@ -53,28 +54,28 @@ public sealed class FakeDocuments(DocumentArea area)
     private const string FilePrefix = "file:";
 
     private Document Welcome() => Get("welcome", () => new Document(
-        "welcome", "Welcome", "★", Placeholder("Welcome: the start page comes here, with recent projects and the first steps.")));
+        "welcome", "Welcome", IconIds.Welcome, Placeholder("Welcome: the start page comes here, with recent projects and the first steps.")));
 
     private Document Memory() => Get("memory", () => new Document(
-        "memory", "Memory", "▦",
+        "memory", "Memory", IconIds.Memory,
         Placeholder("Memory: the memory viewer will show the machine's memory here, as addresses, bytes and characters."),
-        [Command("Refresh", "↻"), Command("Go to Address", "→")]));
+        [Command("Refresh", IconIds.Refresh), Command("Go to Address", IconIds.GoTo)]));
 
     private Document Disassembly() => Get("disassembly", () => new Document(
-        "disassembly", "Disassembly", "≡",
+        "disassembly", "Disassembly", IconIds.Disassembly,
         Placeholder("Disassembly: the disassembly viewer will show the Z80 instructions around the program counter here."),
-        [Command("Refresh", "↻")]));
+        [Command("Refresh", IconIds.Refresh)]));
 
     private Document File(string name) =>
         Get(FilePrefix + name, () =>
         {
             Document? file = null;
             file = new Document(
-                FilePrefix + name, name, "¶",
+                FilePrefix + name, name, IconIds.CodeFile,
                 Placeholder($"{name}: the code editor will show this file here."),
                 [
-                    Command("Make a Change", "✎", () => file!.IsUnsaved = true),
-                    Command("Save", "✓", () => file!.IsUnsaved = false),
+                    Command("Make a Change", IconIds.Edit, () => file!.IsUnsaved = true),
+                    Command("Save", IconIds.Save, () => file!.IsUnsaved = false),
                 ]);
             return file;
         });

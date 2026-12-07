@@ -36,7 +36,7 @@ public sealed class RegionView : DockPanel
         Area = area;
         _host = host;
         _strip = new TabStrip(_tabs);
-        _list = new Button { Content = "⌄", Classes = { "paneCommand", "documentList" } };
+        _list = new Button { Content = LayoutIcons.Create(LayoutIcons.DocumentList), Classes = { "paneCommand", "documentList" } };
         ToolTip.SetTip(_list, "Open Documents");
         var menu = new MenuFlyout();
         menu.Opening += (_, _) => menu.ItemsSource = ListItems();
@@ -94,7 +94,7 @@ public sealed class RegionView : DockPanel
     public Button TabOf(Document document) => _tabViews[document].Button;
 
     /// <summary>The unsaved marker on <paramref name="document"/>'s tab.</summary>
-    public TextBlock UnsavedMarkerOf(Document document) => _tabViews[document].Unsaved;
+    public Control UnsavedMarkerOf(Document document) => _tabViews[document].Unsaved;
 
     /// <summary>The close button on <paramref name="document"/>'s tab.</summary>
     public Button CloseButtonOf(Document document) => _tabViews[document].Close;
@@ -222,12 +222,15 @@ public sealed class RegionView : DockPanel
 
     private Tab CreateTab(Document document)
     {
-        var icon = new TextBlock { Text = document.Icon, Classes = { "icon" }, VerticalAlignment = VerticalAlignment.Center };
+        var icon = LayoutIcons.Create(document.Icon);
+        icon.VerticalAlignment = VerticalAlignment.Center;
         var name = new TextBlock { Text = document.Name, Classes = { "name" }, VerticalAlignment = VerticalAlignment.Center };
-        var unsaved = new TextBlock { Text = "●", Classes = { "unsaved" }, VerticalAlignment = VerticalAlignment.Center };
+        var unsaved = LayoutIcons.Create(LayoutIcons.Unsaved);
+        unsaved.Classes.Add("unsaved");
+        unsaved.VerticalAlignment = VerticalAlignment.Center;
         ToolTip.SetTip(unsaved, "Unsaved changes");
         // EM1: a document that cannot be closed has no close button.
-        var close = new Button { Content = "×", Classes = { "paneCommand", "closeTab" }, IsVisible = document.CanClose };
+        var close = new Button { Content = LayoutIcons.Create(LayoutIcons.Close), Classes = { "paneCommand", "closeTab" }, IsVisible = document.CanClose };
         ToolTip.SetTip(close, "Close");
         close.Click += (_, e) =>
         {
@@ -273,5 +276,5 @@ public sealed class RegionView : DockPanel
         return new Tab(button, unsaved, close);
     }
 
-    private sealed record Tab(Button Button, TextBlock Unsaved, Button Close);
+    private sealed record Tab(Button Button, Control Unsaved, Button Close);
 }

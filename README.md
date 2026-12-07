@@ -18,6 +18,7 @@ repository root.
 | Coverage summary | `dotnet run build/klive.cs -- coverage` |
 | This platform's install kits, smoke-tested | `dotnet run build/klive.cs -- kit` |
 | Check the documentation | `dotnet run build/klive.cs -- docs` |
+| Fetch the Lucide icons the manifest lists | `dotnet run build/klive.cs -- icons` |
 | Fix the formatting | `dotnet format` |
 
 Warnings are errors, and CI checks the formatting with `dotnet format --verify-no-changes`.

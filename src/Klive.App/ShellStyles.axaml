@@ -4,7 +4,8 @@
 -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:layout="using:Klive.Layout.Views">
+        xmlns:layout="using:Klive.Layout.Views"
+        xmlns:icons="using:Klive.Theming.Icons">
   <!-- The fake content: each strip names itself and what it will hold (UI shell plan, Steps). -->
   <Style Selector="TextBlock.placeholder">
     <Setter Property="VerticalAlignment" Value="Center" />
@@ -48,9 +49,9 @@
   <Style Selector="Button.activity.selected /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="BorderBrush" Value="{DynamicResource Klive.Accent.Solid}" />
   </Style>
-  <Style Selector="Button.activity TextBlock.icon">
-    <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.200}" />
-    <Setter Property="FontWeight" Value="SemiBold" />
+  <!-- Icons (icons plan): the activity bar's are the large ones; the colour is the button's. -->
+  <Style Selector="Button.activity icons|KliveIcon.icon">
+    <Setter Property="Size" Value="{DynamicResource Klive.Icon.Lg}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
@@ -89,9 +90,10 @@
     <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
     <Setter Property="Cursor" Value="Hand" />
   </Style>
-  <Style Selector="layout|PaneHeader TextBlock.chevron">
+  <Style Selector="layout|PaneHeader Decorator.chevron">
     <Setter Property="Width" Value="{DynamicResource Klive.Icon.Sm}" />
-    <Setter Property="TextAlignment" Value="Center" />
+  </Style>
+  <Style Selector="layout|PaneHeader Decorator.chevron > icons|KliveIcon">
     <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Secondary}" />
   </Style>
   <Style Selector="layout|PaneHeader TextBlock.name">
@@ -196,7 +198,7 @@
   <Style Selector="Button.documentTab.temporary TextBlock.name">
     <Setter Property="FontStyle" Value="Italic" />
   </Style>
-  <Style Selector="Button.documentTab TextBlock.icon, Button.documentTab TextBlock.unsaved">
+  <Style Selector="Button.documentTab icons|KliveIcon.icon">
     <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Secondary}" />
   </Style>
   <Style Selector="ContentControl.documentBody">
@@ -248,15 +250,15 @@
     <Setter Property="Background" Value="{DynamicResource Klive.Accent.Solid}" />
     <Setter Property="BorderThickness" Value="0" />
   </Style>
-  <!-- The toolbar (EM4): the machine's controls, until the icon set arrives as symbols. -->
+  <!-- The toolbar (EM4): the machine's controls, as icons. -->
   <Style Selector="StackPanel.toolbar">
     <Setter Property="Spacing" Value="{DynamicResource Klive.Space.2}" />
   </Style>
   <Style Selector="Button.toolbarButton">
     <Setter Property="Padding" Value="0" />
     <Setter Property="MinHeight" Value="0" />
-    <Setter Property="Width" Value="{DynamicResource Klive.Size.ControlSm}" />
-    <Setter Property="Height" Value="{DynamicResource Klive.Size.ControlSm}" />
+    <Setter Property="Width" Value="{DynamicResource Klive.Size.ControlMd}" />
+    <Setter Property="Height" Value="{DynamicResource Klive.Size.ControlMd}" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -266,6 +268,27 @@
   </Style>
   <Style Selector="Button.toolbarButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Disabled}" />
+  </Style>
+  <!-- A size up from the other icons, chosen by the project author (icons plan, I15). -->
+  <Style Selector="Button.toolbarButton icons|KliveIcon">
+    <Setter Property="Size" Value="{DynamicResource Klive.Icon.Md}" />
+  </Style>
+  <!-- The icons' colours, as in the current Klive IDE: what the button does to the machine. -->
+  <Style Selector="Button.toolbarButton.run icons|KliveIcon">
+    <Setter Property="Foreground" Value="{DynamicResource Klive.ToolbarIcon.Run}" />
+  </Style>
+  <Style Selector="Button.toolbarButton.debug icons|KliveIcon">
+    <Setter Property="Foreground" Value="{DynamicResource Klive.ToolbarIcon.Debug}" />
+  </Style>
+  <Style Selector="Button.toolbarButton.stop icons|KliveIcon">
+    <Setter Property="Foreground" Value="{DynamicResource Klive.ToolbarIcon.Stop}" />
+  </Style>
+  <Style Selector="Button.toolbarButton.view icons|KliveIcon">
+    <Setter Property="Foreground" Value="{DynamicResource Klive.ToolbarIcon.View}" />
+  </Style>
+  <!-- After the colours, so a disabled button's icon is grey whatever its group. -->
+  <Style Selector="Button.toolbarButton:disabled icons|KliveIcon">
     <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Disabled}" />
   </Style>
   <!-- The fake emulator (step 20): a dark screen on the stage, the device strips below (EM11). -->

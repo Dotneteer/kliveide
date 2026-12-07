@@ -150,8 +150,8 @@ one is now. `CanDrop` and `Drop` move a dragged pane (M4): `DropInGroup` into a 
 (its own reorders it), `DropOnActivityBar` to a new activity, `DropOnActivity` into one,
 `DropOnPanelTabRow` to a new panel tab, `DropInPanelTab` into one (its own reorders it). A full
 place refuses (M6), a pane alone in its activity or tab cannot make a new one, and a hidden pane
-does not move. A new activity or tab takes the pane's name and `Icon` (M7; by default the first
-letters of its first two words); a panel tab keeps the name it was made with when panes join it.
+does not move. A new activity or tab takes the pane's name and `Icon` (M7; by default none, an
+empty id); a panel tab keeps the name it was made with when panes join it.
 An emptied made activity or tab goes, an emptied built-in one stays (M8), and the place a pane
 lands in is shown. Reset Layout drops
 the activities and tabs moves made. `ActivityBarModel.Reorder` moves an activity's icon (P2), and
@@ -164,12 +164,35 @@ the activities and tabs moves made. `ActivityBarModel.Reorder` moves an activity
 where the model says and hides what the model hides. It gives the model its size on every layout
 pass, so a resized window keeps rule L7.
 
+The views know no icon set (icons plan, I8). They make every icon through `LayoutIcons`: the
+icons of activities, documents and commands, and their own marks (a tab's close button and
+unsaved mark, a pane's chevron, the open-documents button), each with the `icon` class. By
+default an icon is its id as text; the app sets `LayoutIcons.Factory` and the marks' ids once at
+start, before it makes a view (`AppIcons` in `Klive.App`).
+
 A `LayoutSplitter` sits on the inner edge of each side bar and of the panel, over the parts on
 both sides: it takes no space of its own. It draws a line (`LineBrush`) and, while the mouse is
 over it or drags it, fills itself (`HighlightBrush`). Dragging it calls the model's `Drag`; a
 splitter being dragged stays while its part is hidden, so dragging back out opens it again. The
 app styles the brushes and gives the activity bar's width and the splitter's thickness from
 tokens.
+
+The host shows that a snap is on purpose (L6a, `Views/LayoutHost.Snap.cs`); the model still snaps at
+once, and only the drawing differs:
+
+- Below the minimum the splitter's cursor points one way: towards closing while the part is
+  shown, towards opening while it is hidden and dragged back out (Avalonia's `LeftSide`,
+  `RightSide`, `TopSide` and `BottomSide` cursors; how each platform draws them is not checked
+  yet on Windows and Linux).
+- Between the minimum and half of it, where the part stays at the minimum, the part's content
+  fades to `ClosingOpacity` as it nears the closing point.
+- A part that snaps closed or open slides there over `SnapDuration` (the app gives it from a
+  token; zero snaps at once). While it slides, its content keeps the minimum size against the
+  middle column and is clipped to what shows, so it slides under the edge instead of squeezing.
+  The tests drive the slide with `Clock` and `TickSlides`.
+- The selected activity's marker on the activity bar fades with the primary side bar: through
+  the dead zone as its content does, and in step with its slide, so it goes when the side bar
+  has slid closed (`ActivityBarView.MarkerFade`, which the host sets).
 
 `ActivityBarView` shows a button for each activity, with its badge; the shown activity's button
 has the `selected` class, and every button the `right` class while the bar is on the right, so
@@ -230,7 +253,8 @@ A pane or panel tab held near either end of the panel's tab row scrolls it, as a
 does a region's.
 
 `StatusBarView` shows a status bar: its left and right sides (`statusSide`), each item a
-`statusItem` text that follows the item's text, hidden items left out. Its context menu lists
+`statusItem` text that follows the item's text, hidden items left out. An item with no text takes
+no space, so an item can come and go, as the app's layout hint does. Its context menu lists
 the items on the bar, left then right, checked while shown; choosing one hides or shows it.
 
 Given a `PaneArrangement` (their `Arrangement` property), the views offer `PaneMenus`' context

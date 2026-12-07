@@ -86,7 +86,7 @@ public class PaneDropTests
 
         Assert.True(arrangement.Drop(open, new DropOnActivityBar()));
         var made = places.Bar.Activities[^1];
-        Assert.Equal(("Open Editors", "OE"), (made.Name, made.Icon));
+        Assert.Equal(("Open Editors", open.Icon), (made.Name, made.Icon));
         Assert.Equal([open], made.Panes.Panes);
         Assert.Same(made, places.Bar.Selected);
         Assert.True(places.Layout.IsVisible(LayoutPart.PrimarySideBar));

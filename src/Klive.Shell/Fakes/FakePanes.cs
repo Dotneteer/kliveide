@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Klive.Layout;
 using Klive.Shell.Commands;
+using Klive.Shell.Icons;
 
 namespace Klive.Shell.Fakes;
 
@@ -21,37 +22,37 @@ public static class FakePanes
     public static void AddActivities(ActivityBarModel bar, FakeDocuments? documents = null)
     {
         ArgumentNullException.ThrowIfNull(bar);
-        var explorer = new Activity("explorer", "Explorer", "Ex");
-        Add(explorer, "openEditors", "Open Editors", isExpanded: false, Command("Close All", "×"));
-        var project = Pane("kliveProject", "Klive Project", isExpanded: true, [Command("New File", "+"), Command("Refresh", "↻")], documents?.ProjectTree());
+        var explorer = new Activity("explorer", "Explorer", IconIds.Explorer);
+        Add(explorer, "openEditors", "Open Editors", isExpanded: false, Command("Close All", IconIds.CloseAll));
+        var project = Pane("kliveProject", "Klive Project", isExpanded: true, [Command("New File", IconIds.Add), Command("Refresh", IconIds.Refresh)], documents?.ProjectTree());
         explorer.Panes.Add(project);
 
-        var debug = new Activity("debug", "Debug", "Db") { Badge = 2 };
-        Add(debug, "variables", "Variables", isExpanded: false, Command("Refresh", "↻"));
-        Add(debug, "watch", "Watch", isExpanded: false, Command("Add Watch", "+"), Command("Remove All", "×"));
+        var debug = new Activity("debug", "Debug", IconIds.Debug) { Badge = 2 };
+        Add(debug, "variables", "Variables", isExpanded: false, Command("Refresh", IconIds.Refresh));
+        Add(debug, "watch", "Watch", isExpanded: false, Command("Add Watch", IconIds.Add), Command("Remove All", IconIds.ClearAll));
         Add(debug, "breakpoints", "Breakpoints", isExpanded: true,
-            Command("Add Breakpoint", "+", () => debug.Badge = (debug.Badge ?? 0) + 1),
-            Command("Remove All", "×", () => debug.Badge = null));
-        Add(debug, "callStack", "Call Stack", isExpanded: true, Command("Refresh", "↻"));
+            Command("Add Breakpoint", IconIds.Add, () => debug.Badge = (debug.Badge ?? 0) + 1),
+            Command("Remove All", IconIds.ClearAll, () => debug.Badge = null));
+        Add(debug, "callStack", "Call Stack", isExpanded: true, Command("Refresh", IconIds.Refresh));
 
-        var machine = new Activity("machineInfo", "Machine Info", "MI");
+        var machine = new Activity("machineInfo", "Machine Info", IconIds.MachineInfo);
         Add(machine, "z80Cpu", "Z80 CPU", isExpanded: true,
         [
-            Command("Refresh", "↻"),
+            Command("Refresh", IconIds.Refresh),
             .. documents is null ? Array.Empty<PaneCommand>() :
             [
-                Command("Show Memory", "▦", () => documents.OpenMemory()),
-                Command("Show Disassembly", "≡", () => documents.OpenDisassembly()),
+                Command("Show Memory", IconIds.Memory, () => documents.OpenMemory()),
+                Command("Show Disassembly", IconIds.Disassembly, () => documents.OpenDisassembly()),
             ],
         ]);
-        Add(machine, "ula", "ULA & I/O", isExpanded: true, Command("Refresh", "↻"));
-        Add(machine, "systemVariables", "System Variables", isExpanded: false, Command("Refresh", "↻"));
+        Add(machine, "ula", "ULA & I/O", isExpanded: true, Command("Refresh", IconIds.Refresh));
+        Add(machine, "systemVariables", "System Variables", isExpanded: false, Command("Refresh", IconIds.Refresh));
 
-        var scripting = new Activity("scripting", "Scripting", "Sc");
-        Add(scripting, "scriptHistory", "Script History", isExpanded: true, Command("Clear", "×"));
+        var scripting = new Activity("scripting", "Scripting", IconIds.Scripting);
+        Add(scripting, "scriptHistory", "Script History", isExpanded: true, Command("Clear", IconIds.ClearAll));
 
-        var testing = new Activity("testing", "Testing", "Te");
-        Add(testing, "unitTests", "Unit Tests", isExpanded: true, Command("Run All", "▶"), Command("Refresh", "↻"));
+        var testing = new Activity("testing", "Testing", IconIds.Testing);
+        Add(testing, "unitTests", "Unit Tests", isExpanded: true, Command("Run All", IconIds.Run), Command("Refresh", IconIds.Refresh));
 
         foreach (var activity in new[] { explorer, debug, machine, scripting, testing })
         {
@@ -66,13 +67,13 @@ public static class FakePanes
     public static void AddPanelTabs(PanelModel panel)
     {
         ArgumentNullException.ThrowIfNull(panel);
-        panel.Add(new PanelTab("output", null, [Pane("output", "Output", isExpanded: true, [Command("Clear", "×"), Command("Scroll Lock", "↓")])]));
-        panel.Add(new PanelTab("commands", null, [Pane("commands", "Commands", isExpanded: true, [Command("Clear History", "×")])]));
+        panel.Add(new PanelTab("output", null, [Pane("output", "Output", isExpanded: true, [Command("Clear", IconIds.ClearAll), Command("Scroll Lock", IconIds.ScrollLock)])]));
+        panel.Add(new PanelTab("commands", null, [Pane("commands", "Commands", isExpanded: true, [Command("Clear History", IconIds.ClearAll)])]));
         panel.Add(new PanelTab("machineLog", "Machine Log",
         [
-            Pane("events", "Events", isExpanded: true, [Command("Clear", "×")]),
-            Pane("ports", "Ports", isExpanded: true, [Command("Refresh", "↻")]),
-            Pane("interrupts", "Interrupts", isExpanded: true, [Command("Refresh", "↻")]),
+            Pane("events", "Events", isExpanded: true, [Command("Clear", IconIds.ClearAll)]),
+            Pane("ports", "Ports", isExpanded: true, [Command("Refresh", IconIds.Refresh)]),
+            Pane("interrupts", "Interrupts", isExpanded: true, [Command("Refresh", IconIds.Refresh)]),
         ]));
     }
 
@@ -80,8 +81,8 @@ public static class FakePanes
     public static PaneGroup SecondaryGroup()
     {
         var group = new PaneGroup();
-        group.Add(Pane("outline", "Outline", isExpanded: true, [Command("Collapse All", "−")]));
-        group.Add(Pane("notes", "Notes", isExpanded: true, [Command("New Note", "+")]));
+        group.Add(Pane("outline", "Outline", isExpanded: true, [Command("Collapse All", IconIds.CollapseAll)]));
+        group.Add(Pane("notes", "Notes", isExpanded: true, [Command("New Note", IconIds.Add)]));
         return group;
     }
 

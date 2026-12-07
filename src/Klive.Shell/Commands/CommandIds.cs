@@ -1,3 +1,5 @@
+using Klive.Theming;
+
 namespace Klive.Shell.Commands;
 
 /// <summary>
@@ -94,11 +96,16 @@ public static class CommandIds
     /// <summary>View › Zoom › Zoom Out.</summary>
     public const string ZoomOut = "view.zoomOut";
 
+    /// <summary>View › Zoom › a zoom level: <paramref name="percent"/>, one of <see cref="Settings.UserSettings.ZoomLevels"/>.</summary>
+    public static string ZoomLevel(int percent) => $"view.zoom.{percent}";
+
+    /// <summary>View › Theme › a theme with an accent: one item for each pair.</summary>
+    public static string ThemeWithAccent(Theme theme, AccentId accent) =>
+        $"view.theme.{CamelCase(theme.ToString())}.{CamelCase(accent.ToString())}";
+
     /// <summary>View › Toggle Full Screen: the main window fills the screen, or stops filling it.</summary>
     public const string ToggleFullScreen = "view.toggleFullScreen";
 
-    /// <summary>View › Switch to Light/Dark Theme.</summary>
-    public const string ToggleTheme = "view.toggleTheme";
 
     /// <summary>View › Reset Layout.</summary>
     public const string ResetLayout = "view.resetLayout";
@@ -134,4 +141,6 @@ public static class CommandIds
 
     /// <summary>Help › Welcome Screen.</summary>
     public const string Welcome = "help.welcome";
+
+    private static string CamelCase(string name) => string.Concat(char.ToLowerInvariant(name[0]).ToString(), name[1..]);
 }
