@@ -40,6 +40,14 @@ Every font is bundled, so text looks the same on macOS, Windows and Linux: Avalo
 itself. Inter is the UI font; five monospace fonts, Iosevka first, are for code and data. They ship
 as TTF files inside `Klive.Theming`, cut down to the Latin characters by `build/build-fonts.py`.
 
+Every icon is a vector icon from [Lucide](https://lucide.dev), or a Klive icon drawn by its rules
+(`.ai/plans/ICONS_PLAN.md`). The SVG files of the icons Klive uses are in the repository, inside
+`Klive.Theming`, fetched at a pinned version by `dotnet run build/klive.cs -- icons`; the build
+needs no network. `KliveIcon` draws one as Avalonia geometry in the colour of the text around it,
+so the themes, the accents, hover and disabled states and the zoom reach icons as they reach
+text. What an icon means lives in one table, `IconIds` in `Klive.Shell`: Refresh looks the same
+everywhere. `Klive.Layout` knows no icon set; the app hands its views the icons at start.
+
 The app has a dark and a light theme, and six accents, chosen apart from each other. At startup
 `App` installs the tokens into its resources with `KliveTheme`: Avalonia's theme variant picks the
 dark or light values, and the accent sits in a dictionary of its own that can be swapped. Views

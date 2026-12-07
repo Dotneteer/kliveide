@@ -13,7 +13,9 @@ restores their layout. It builds the executable `Klive`, which the kits pack. It
   theme and accent of the user settings, and creates `MainWindow` once the framework is ready.
   Created without a store, as the tests do, it uses the default settings: dark, Sinclair Blue.
   It owns the command registry (`Commands`) and registers the commands that work so far: About,
-  Settings, Quit or Exit, Toggle Full Screen, Switch to Light/Dark Theme, View › Zoom, View ›
+  Settings (macOS only), Quit or Exit, Toggle Full Screen, View › Theme (every theme with every
+  accent, the current one checked), View › Zoom (Actual Size, Zoom In, Zoom Out and the checked
+  zoom levels), View ›
   Toolbar, Status Bar, Primary Side Bar, Secondary Side Bar and Panel (checked while shown), the
   panel's Maximize and Move commands, View › Reset Layout, File › Open File..., Edit › Undo and
   Redo, Save (Cmd+S, in no menu), the home page, and the machine's controls on the toolbar (Run
@@ -25,7 +27,8 @@ restores their layout. It builds the executable `Klive`, which the kits pack. It
   fills the application menu while it initializes. Creating the main window gives it its menus,
   native or in-window, and binds the commands' shortcuts to it.
 - `AboutWindow`, `SettingsWindow`: the About dialog (a fake: the version and the platform) and a
-  small settings dialog for theme, accent, zoom and the macOS menu bar.
+  small settings dialog for the macOS menu bar. The theme, the accent and the zoom are in the View
+  menu. Elsewhere the dialog would be empty, so Settings is registered on macOS only.
 - `SaveChangesWindow`: asks Save, Don't Save or Cancel before a file with unsaved changes closes.
   `MainWindow.CodeFiles` asks through it; the tests answer through `AskToSaveOverride`.
 - `MainWindow`: the IDE's main window, 1280 × 800 at first, never smaller than 1024 × 768. A
@@ -69,7 +72,9 @@ restores their layout. It builds the executable `Klive`, which the kits pack. It
   main window and the pop-out windows look the same.
 - `AppIcons`: gives the layout's views the icon set at start (icons plan, I8): every icon is a
   `KliveIcon`, and the views' own marks take their `IconIds`. The machine's commands carry their
-  icons (`Command.Icon`), which `MachineToolbar` shows.
+  icons (`Command.Icon`), which `MachineToolbar` shows, coloured as the current Klive IDE colours
+  them: each button has the class of its group (`run`, `debug`, `stop`), which picks a
+  `Klive.ToolbarIcon` token in `ShellStyles.axaml`; a disabled button's icon is grey.
 - `SmokeTest`: the `--smoke-test` switch. From the default layout, without touching the settings
   file, the main window draws a frame, then each step of `MainWindow.TourSteps`, one a frame:
   every fake document, every activity and the secondary side bar with every pane expanded, and

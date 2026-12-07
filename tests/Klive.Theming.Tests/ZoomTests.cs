@@ -40,7 +40,7 @@ public class ZoomTests
     {
         _ = Dimensions.Scaled(3);
 
-        Assert.Equal(36d, Dimensions.All[TokenKeys.StripToolbar]);
+        Assert.Equal(45d, Dimensions.All[TokenKeys.StripToolbar]);
     }
 
     [AvaloniaFact]
@@ -55,12 +55,12 @@ public class ZoomTests
         window.Content = strip;
         window.Show();
         Assert.Equal(1, KliveTheme.CurrentZoom(resources));
-        Assert.Equal(36, strip.Height);
+        Assert.Equal(45, strip.Height);
 
         KliveTheme.SetZoom(resources, 1.5);
 
         Assert.Equal(1.5, KliveTheme.CurrentZoom(resources));
-        Assert.Equal(54, strip.Height);
+        Assert.Equal(67.5, strip.Height);
         Assert.Throws<ArgumentOutOfRangeException>(() => KliveTheme.SetZoom(resources, 0));
     }
 }

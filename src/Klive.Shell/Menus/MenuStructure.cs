@@ -1,4 +1,6 @@
 using Klive.Shell.Commands;
+using Klive.Shell.Settings;
+using Klive.Theming;
 
 namespace Klive.Shell.Menus;
 
@@ -42,11 +44,15 @@ public static class MenuStructure
             CommandIds.ToggleToolbar, CommandIds.ToggleStatusBar, CommandIds.TogglePrimarySideBar,
             CommandIds.ToggleSecondarySideBar, CommandIds.TogglePanel, Separator,
             CommandIds.GoBack, CommandIds.GoForward, Separator,
-            new Submenu("Zoom", [CommandIds.ZoomReset, CommandIds.ZoomIn, CommandIds.ZoomOut]),
+            new Submenu("Zoom", [
+                CommandIds.ZoomReset, CommandIds.ZoomIn, CommandIds.ZoomOut, Separator,
+                .. UserSettings.ZoomLevels.Select(CommandIds.ZoomLevel),
+            ]),
             // macOS adds its own Enter Full Screen to a menu titled View; ours would repeat it.
             .. mac ? Array.Empty<object>() : [CommandIds.ToggleFullScreen],
             Separator,
-            CommandIds.ToggleTheme, Separator,
+            new Submenu("Theme", [.. ThemeItems(Theme.Dark), Separator, .. ThemeItems(Theme.Light)]),
+            Separator,
             CommandIds.ResetLayout,
         ]);
         Add("Help", [
@@ -64,6 +70,10 @@ public static class MenuStructure
             }
         }
     }
+
+    /// <summary>View › Theme's items for <paramref name="theme"/>: one for each accent, in the palette's order.</summary>
+    private static IEnumerable<string> ThemeItems(Theme theme) =>
+        Palette.Accents.Select(accent => CommandIds.ThemeWithAccent(theme, accent.Id));
 
     /// <summary>Turns the written structure into entries: registered commands only, separators tidied.</summary>
     private static List<MenuEntry> Resolve(IEnumerable<object> items, CommandRegistry commands)

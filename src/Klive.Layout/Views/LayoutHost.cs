@@ -13,7 +13,7 @@ namespace Klive.Layout.Views;
 /// the place a pane would land shows <see cref="DropHighlight"/>, and a place that refuses it shows
 /// none (M5).
 /// </summary>
-public sealed class LayoutHost : Control
+public sealed partial class LayoutHost : Control
 {
     /// <summary>The activity bar's content.</summary>
     public static readonly StyledProperty<Control?> ActivityBarProperty =
@@ -70,7 +70,7 @@ public sealed class LayoutHost : Control
             part == LayoutPart.Panel,
             () => _dragStartSize = ShownSizeOf(part),
             moved => DragTo(part, _dragStartSize + (GrowsTowardsPositive(part) ? moved : -moved)),
-            Sync));
+            EndSplitterDrag));
         foreach (var splitter in _splitters.Values)
         {
             // Over the parts whose edge they sit on.
@@ -335,6 +335,7 @@ public sealed class LayoutHost : Control
         {
             Layout.ActivityBarWidth = change.GetNewValue<double>();
         }
+
         else if (change.Property.PropertyType == typeof(Control) && change.Property.OwnerType == typeof(LayoutHost))
         {
             if (change.OldValue is Control old)
@@ -396,23 +397,39 @@ public sealed class LayoutHost : Control
         _ => Layout.PanelPosition == PanelPosition.Above,
     };
 
-    /// <summary>A splitter drag: asks the model for the size (L6).</summary>
-    internal void DragTo(LayoutPart part, double size) => Layout.Drag(part, Math.Max(0, size));
-
     /// <summary>Shows what the model shows, and lays it out again.</summary>
     internal void Sync()
     {
-        SetVisible(PrimarySideBar, Layout.IsVisible(LayoutPart.PrimarySideBar));
-        SetVisible(SecondarySideBar, Layout.IsVisible(LayoutPart.SecondarySideBar));
-        SetVisible(PanelContent, Layout.IsVisible(LayoutPart.Panel));
+        // A part sliding closed stays until its slide ends (L6a).
+        Show(PrimarySideBar, LayoutPart.PrimarySideBar);
+        Show(SecondarySideBar, LayoutPart.SecondarySideBar);
+        Show(PanelContent, LayoutPart.Panel);
         SetVisible(MainContent, Layout.Rows.Any(r => r.Kind == RowKind.MainContent));
+        if (ActivityBarOf() is { } activityBar)
+        {
+            activityBar.MarkerFade = MarkerFade();
+        }
+
         foreach (var (part, splitter) in _splitters)
         {
             // A splitter being dragged stays, so dragging back out opens its hidden part again.
             splitter.IsVisible = Layout.IsVisible(part) || splitter.IsDragging;
+            if (!splitter.IsDragging && _draggedPart != part)
+            {
+                splitter.CursorType = TwoWayCursor(part);
+            }
         }
 
         InvalidateMeasure();
+
+        void Show(Control? content, LayoutPart part)
+        {
+            SetVisible(content, Layout.IsVisible(part) || IsSliding(part));
+            if (content is not null)
+            {
+                content.Opacity = OpacityOf(part);
+            }
+        }
 
         static void SetVisible(Control? control, bool visible)
         {
@@ -442,13 +459,13 @@ public sealed class LayoutHost : Control
         }
     }
 
-    /// <summary>Where each content and splitter goes, from the model.</summary>
+    /// <summary>Where each content and splitter goes, from the model and the slides (L6a).</summary>
     private IEnumerable<(Control Control, Rect Rect)> Places()
     {
         var height = Layout.Height;
         var x = 0.0;
         var middle = default(Rect);
-        foreach (var column in Layout.Columns)
+        foreach (var column in DisplayedColumns())
         {
             var rect = new Rect(x, 0, column.Width, height);
             x += column.Width;
@@ -458,10 +475,10 @@ public sealed class LayoutHost : Control
                     yield return (activityBar, rect);
                     break;
                 case ColumnKind.PrimarySideBar when PrimarySideBar is { } primary:
-                    yield return (primary, rect);
+                    yield return Placed(LayoutPart.PrimarySideBar, primary, rect);
                     break;
                 case ColumnKind.SecondarySideBar when SecondarySideBar is { } secondary:
-                    yield return (secondary, rect);
+                    yield return Placed(LayoutPart.SecondarySideBar, secondary, rect);
                     break;
                 case ColumnKind.Middle:
                     middle = rect;
@@ -472,13 +489,22 @@ public sealed class LayoutHost : Control
         }
 
         var y = 0.0;
-        foreach (var row in Layout.Rows)
+        var panelEdge = 0.0;
+        foreach (var row in DisplayedRows())
         {
             var rect = new Rect(middle.X, y, middle.Width, row.Height);
             y += row.Height;
-            if ((row.Kind == RowKind.MainContent ? MainContent : PanelContent) is { } content)
+            if (row.Kind == RowKind.MainContent && MainContent is { } main)
             {
-                yield return (content, rect);
+                yield return (main, rect);
+            }
+            else if (row.Kind == RowKind.Panel)
+            {
+                panelEdge = Layout.PanelPosition == PanelPosition.Below ? rect.Top : rect.Bottom;
+                if (PanelContent is { } panel)
+                {
+                    yield return Placed(LayoutPart.Panel, panel, rect);
+                }
             }
         }
 
@@ -492,9 +518,11 @@ public sealed class LayoutHost : Control
             yield return (_splitters[part], new Rect(edge - half, 0, SplitterThickness, height));
         }
 
-        var panelEdge = Layout.PanelPosition == PanelPosition.Below
-            ? height - Layout.PanelHeight
-            : Layout.PanelHeight;
+        if (!DisplayedRows().Any(r => r.Kind == RowKind.Panel))
+        {
+            panelEdge = Layout.PanelPosition == PanelPosition.Below ? height : 0;
+        }
+
         yield return (_splitters[LayoutPart.Panel], new Rect(middle.X, panelEdge - half, middle.Width, SplitterThickness));
     }
 }

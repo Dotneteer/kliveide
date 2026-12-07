@@ -1,6 +1,6 @@
 # Icons plan
 
-**Status: ready**
+**Status: done.** Every step is built; what is left is listed under Open questions.
 
 Replace the prototype's stand-in symbols (▶, ↻, ×, two-letter activity marks) with one icon set,
 taken from [Lucide](https://lucide.dev), as the current Klive IDE does.
@@ -96,9 +96,27 @@ tab-row commands in `MainWindow` map ids to symbols. `RegionView` draws the clos
   colour, the parser of I6 learns a concrete colour on an inner element then (the current IDE's
   rule: a concrete colour stays as drawn, `currentColor` follows the theme). Decided by the project
   author.
+- **I13. A lighter stroke: 1.5.** Lucide's 2-unit stroke looked too heavy. The project author
+  compared eight weights (2, 1.75, 1.5, 1.25 and 1 unit, scaled with the icon, and 1, 1.25 and
+  1.5 px fixed) and chose 1.5 units: 1 px at 16 px, 1.5 px at 24 px. `KliveIcon.StrokeWidth`
+  (default 1.5) draws Lucide's 2 at that width and scales every stroke by the same ratio; the SVG
+  files stay as Lucide ships them, and a Klive icon is drawn at Lucide's 2 too.
+- **I14. Coloured toolbar icons, as in the current Klive IDE.** Its toolbar colours each icon by
+  what it does to the machine (`ExecutionControls.tsx`, `componentAliases.ts`): green
+  (`--status-success`) for Run, Continue and Restart; blue (`--accent-solid`) for Debug, Pause, the
+  steps and the history buttons; red (`--status-error`) for Stop; orange (`--status-warning`) for
+  Sync Breakpoints, Show Memory and Show Disassembly. The new tokens keep those meanings:
+  `Klive.ToolbarIcon.Run`, `.Debug`, `.Stop` and `.View`, aliases of the status colours and the
+  accent. A disabled button's icon is `Klive.Text.Disabled`, whatever its group. Asked for by the
+  project author.
+- **I15. Larger toolbar icons.** The toolbar's icons are a quarter larger than the other icons:
+  `Klive.Icon.Md` (20) in `Klive.Size.ControlMd` (30) buttons, where they were `Klive.Icon.Sm`
+  (16) in `Klive.Size.ControlSm` (24) ones, and `Klive.Strip.Toolbar` grew from 36 to 45 with
+  them. The emulator window's toolbar takes the same sizes. Asked for by the project author.
 - **I11. The licence ships.** Lucide is ISC-licensed (parts from Feather, MIT); the licence text
   goes to `Icons/Licenses/Lucide-LICENSE.txt` as an `AvaloniaResource`, like the fonts' licences,
-  and the About window's notices list it if they list the fonts.
+  and the About window's notices list it if they list the fonts. *(The About window lists no
+  notices yet, the fonts' included; the licence ships as a resource.)*
 
 ## The first icons
 
@@ -170,20 +188,31 @@ Each step is one commit on `dotneteer/aui-icons`; stop after each for review.
    `chevron-right` and `monitor`, for the pane chevrons and the emulator; panes have no icon of
    their own yet, so an activity made from one draws the fallback. `IconViewTests` checks that
    every icon the main window shows is of the set and no button shows a symbol. Checked in both
-   themes on macOS (headless renders); Windows not checked.)* The icon factory in `Klive.Layout`'s views (I8); `ActivityBarView`,
+   themes on macOS (headless renders); Windows not checked. The default pane icon became an
+   empty id rather than `IconIds.Fallback`, because `Klive.Layout` cannot see `IconIds`.)* The
+   icon factory in `Klive.Layout`'s views (I8); `ActivityBarView`,
    `RegionView` (the tab's icon, close and unsaved marks), `CommandButtons`, `MachineToolbar` and
    `MainWindow`'s panel commands draw `KliveIcon`s; the fakes and `CodeFiles` take `IconIds`;
    `Pane`'s default icon becomes `IconIds.Fallback` instead of initials. `ShellStyles.axaml`'s
    `TextBlock.icon` styles become `KliveIcon` styles, colours still from tokens. Check both themes,
    every accent, the zoom, hover and disabled, on macOS and on Windows.
-5. **Document them.** An Icons section in `src/Klive.Theming/README.md` (how to add a Lucide icon,
+5. **Document them.** *(Done: the Theming README says how to add a Lucide or a Klive icon and
+   how to upgrade Lucide; `docs/architecture.md` has a paragraph; the UI shell plan's notes point
+   here. Step 2 found no path-syntax trap but two others, in `.ai/avalonia-traps.md`.)* An Icons section in `src/Klive.Theming/README.md` (how to add a Lucide icon,
    the rules for a Klive icon, I4–I6), a line in `docs/architecture.md`, the UI shell plan's notes
    that the icon set "arrives with the toolbar" pointed here, this plan marked done, and a
    `.ai/avalonia-traps.md` note if step 2 finds path-syntax traps.
 
 ## Open questions
 
-- **The debug family.** `bug-play` (I9) or a port of the current IDE's masked `debug` glyphs drawn
-  without a mask? Compare them in step 4's review.
-- **Stroke at small sizes.** Lucide's scaled stroke is 1 px at 12 px (`Klive.Icon.Xs`). If that
-  looks too thin, `KliveIcon` can keep a minimum stroke width; decide in step 4.
+- **The debug family.** The toolbar uses Lucide's `bug-play` (I9). Whether to port the current
+  IDE's `debug`, `debug-continue` and `debug-continue-with-bug` glyphs, redrawn without a mask, is
+  for the debugger's plan, which needs the continue variants anyway.
+- **Stroke at small sizes.** With the 1.5 weight (I13) a line is 0.75 px at 12 px
+  (`Klive.Icon.Xs`). No view uses that size yet; if one does and it looks too faint, set a heavier
+  `StrokeWidth` on it or give `KliveIcon` a minimum width in pixels.
+- **Pane icons.** The fake panes have no icons, so an activity made from one shows the fallback.
+  The real panes get icons in their own plans.
+- **Windows and Linux.** The icons were checked on macOS only (headless renders). They are drawn
+  as geometry, so they should not differ, but the next look at the app on Windows should confirm
+  it.

@@ -39,7 +39,21 @@ public sealed class LayoutSplitter : Control
         _dragStarted = dragStarted;
         _dragged = dragged;
         _dragEnded = dragEnded;
-        Cursor = new Cursor(isHorizontal ? StandardCursorType.SizeNorthSouth : StandardCursorType.SizeWestEast);
+        CursorType = isHorizontal ? StandardCursorType.SizeNorthSouth : StandardCursorType.SizeWestEast;
+    }
+
+    /// <summary>The splitter's cursor: two-way, or one-way below its part's minimum (L6a).</summary>
+    internal StandardCursorType CursorType
+    {
+        get;
+        set
+        {
+            if (field != value || Cursor is null)
+            {
+                field = value;
+                Cursor = new Cursor(value);
+            }
+        }
     }
 
     /// <summary>Whether the splitter lies horizontally, between parts above and below each other.</summary>

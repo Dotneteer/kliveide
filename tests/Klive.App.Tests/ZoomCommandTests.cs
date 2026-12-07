@@ -110,9 +110,31 @@ public class ZoomCommandTests
         Assert.Equal(19.5, window.FontSize);
         Assert.Equal(19.5, file.FontSize);
         Assert.Equal(19.5, popupText.FontSize);
-        Assert.Equal(54, window.GetControl<Border>("Toolbar").Bounds.Height);
+        // 67.5, rounded by the layout to whole pixels.
+        Assert.Equal(68, window.GetControl<Border>("Toolbar").Bounds.Height);
         Assert.Equal(16.5, Tip(window));
         Assert.Equal(1024, window.MinWidth);
+    });
+
+    [AvaloniaFact]
+    public void View_Zoom_lists_the_zoom_levels_and_checks_the_current_one() => Isolated(() =>
+    {
+        Assert.All(UserSettings.ZoomLevels, percent => Assert.True(UserSettings.IsValidZoom(percent)));
+        var levels = UserSettings.ZoomLevels.Select(percent => App.Commands[CommandIds.ZoomLevel(percent)]).ToList();
+        Assert.Equal(UserSettings.ZoomLevels.Select(percent => $"{percent}%"), levels.Select(c => c.Name));
+        Assert.Equal([CommandIds.ZoomLevel(100)], levels.Where(c => c.IsChecked).Select(c => c.Id));
+
+        App.Commands.Run(CommandIds.ZoomLevel(250));
+
+        Assert.Equal(250, App.Settings.ZoomPercent);
+        Assert.Equal(2.5, KliveTheme.CurrentZoom(App.Resources), precision: 9);
+        Assert.Equal([CommandIds.ZoomLevel(250)], levels.Where(c => c.IsChecked).Select(c => c.Id));
+
+        // A zoom stepped to between the levels checks none.
+        App.Commands.Run(CommandIds.ZoomIn);
+
+        Assert.Equal(260, App.Settings.ZoomPercent);
+        Assert.DoesNotContain(levels, c => c.IsChecked);
     });
 
     private static double Tip(Window window)

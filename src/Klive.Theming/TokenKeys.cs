@@ -33,6 +33,13 @@ public static class TokenKeys
     public const string StatusWarningSubtle = "Klive.Status.WarningSubtle";
     public const string StatusSuccessSubtle = "Klive.Status.SuccessSubtle";
 
+    // Layer 2: the toolbar's icon colours, as in the current Klive IDE: what a button does to the
+    // machine. Run starts or goes on (Run, Continue, Restart), Stop ends it, View opens a view of it
+    // (memory, disassembly); Debug (Debug, Pause, the steps) is in the accent group below.
+    public const string ToolbarIconRun = "Klive.ToolbarIcon.Run";
+    public const string ToolbarIconStop = "Klive.ToolbarIcon.Stop";
+    public const string ToolbarIconView = "Klive.ToolbarIcon.View";
+
     // Layer 2: the accent (theme- and accent-dependent).
     public const string AccentSolid = "Klive.Accent.Solid";
     public const string AccentSolidHover = "Klive.Accent.SolidHover";
@@ -49,6 +56,7 @@ public static class TokenKeys
     public const string TextOnAccent = "Klive.Text.OnAccent";
     public const string TextOnAccentSecondary = "Klive.Text.OnAccentSecondary";
     public const string FocusRing = "Klive.FocusRing";
+    public const string ToolbarIconDebug = "Klive.ToolbarIcon.Debug";
 
     // Device surfaces (the same in both themes, rule V5).
     public const string DeviceBezel = "Klive.Device.Bezel";

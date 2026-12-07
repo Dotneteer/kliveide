@@ -172,6 +172,29 @@ public partial class TokenTests
         }
     }
 
+    [Theory]
+    [MemberData(nameof(AccentsAndThemes))]
+    public void Toolbar_icon_colours_are_visible_on_the_toolbar(Theme theme, AccentId id)
+    {
+        var t = SemanticTokens.ForTheme(theme);
+        var a = SemanticTokens.ForAccent(theme, Palette.AccentOf(id));
+        var colours = new Dictionary<string, Color>
+        {
+            [TokenKeys.ToolbarIconRun] = t[TokenKeys.ToolbarIconRun],
+            [TokenKeys.ToolbarIconStop] = t[TokenKeys.ToolbarIconStop],
+            [TokenKeys.ToolbarIconView] = t[TokenKeys.ToolbarIconView],
+            [TokenKeys.ToolbarIconDebug] = a[TokenKeys.ToolbarIconDebug],
+        };
+        foreach (var (key, colour) in colours)
+        {
+            // An icon is a graphic: 3:1, on the toolbar and under the pointer.
+            foreach (var surface in new[] { TokenKeys.SurfaceChrome, TokenKeys.SurfaceHover })
+            {
+                AssertContrast(colour, t[surface], 3, $"{key} on {surface} ({id})");
+            }
+        }
+    }
+
     private static void AssertContrast(Color foreground, Color background, double minimum, string what)
     {
         var ratio = ColorMath.ContrastRatio(foreground, background);

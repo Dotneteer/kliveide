@@ -40,9 +40,10 @@ public static class Dimensions
         [TokenKeys.RadiusMd] = new CornerRadius(6),
         [TokenKeys.RadiusLg] = new CornerRadius(10),
         [TokenKeys.RadiusFull] = new CornerRadius(999),
-        // The toolbar's tallest child is a 26-pixel button; 36 leaves 3 pixels above and below it
-        // with the toolbar's 2-pixel padding.
-        [TokenKeys.StripToolbar] = 36d,
+        // The toolbar's buttons are Size.ControlMd (30) with Icon.Md (20) icons, a quarter larger
+        // than the other strips' (icons plan, I15); 45, a quarter more than the first 36, leaves 7
+        // pixels above and below them over the toolbar's 1-pixel bottom border.
+        [TokenKeys.StripToolbar] = 45d,
         [TokenKeys.StripStatusBar] = 26d,
         [TokenKeys.StripTabRow] = 36d,
         [TokenKeys.StripPaneHeader] = 34d,

@@ -6,19 +6,14 @@
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{DynamicResource Klive.Surface.Raised}"
         Foreground="{DynamicResource Klive.Text.Primary}">
-  <!-- A small dialog for this plan's settings; the Settings dialog has its own plan. -->
+  <!-- A small dialog for this plan's settings; the Settings dialog has its own plan. The theme, the
+       accent and the zoom are in the View menu. -->
   <StackPanel Margin="{DynamicResource Klive.Inset.Dialog}" Spacing="{DynamicResource Klive.Space.4}" MinWidth="360">
-    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto"
           ColumnSpacing="{DynamicResource Klive.Space.4}" RowSpacing="{DynamicResource Klive.Space.2}">
-      <TextBlock Grid.Row="0" Text="Theme" VerticalAlignment="Center" />
-      <ComboBox Grid.Row="0" Grid.Column="1" Name="ThemeChoice" HorizontalAlignment="Stretch" />
-      <TextBlock Grid.Row="1" Text="Accent" VerticalAlignment="Center" />
-      <ComboBox Grid.Row="1" Grid.Column="1" Name="AccentChoice" HorizontalAlignment="Stretch" />
-      <TextBlock Grid.Row="2" Text="Zoom" VerticalAlignment="Center" />
-      <ComboBox Grid.Row="2" Grid.Column="1" Name="ZoomChoice" HorizontalAlignment="Stretch" />
-      <TextBlock Grid.Row="3" Name="MenuBarLabel" Text="Menu bar" VerticalAlignment="Center" />
-      <ComboBox Grid.Row="3" Grid.Column="1" Name="MenuBarChoice" HorizontalAlignment="Stretch" />
-      <TextBlock Grid.Row="4" Grid.Column="1" Name="MenuBarNote"
+      <TextBlock Grid.Row="0" Text="Menu bar" VerticalAlignment="Center" />
+      <ComboBox Grid.Row="0" Grid.Column="1" Name="MenuBarChoice" HorizontalAlignment="Stretch" />
+      <TextBlock Grid.Row="1" Grid.Column="1" Name="MenuBarNote"
                  Text="A new menu bar shows when Klive IDE starts again."
                  FontSize="{DynamicResource Klive.FontSize.100}" Foreground="{DynamicResource Klive.Text.Secondary}" />
     </Grid>

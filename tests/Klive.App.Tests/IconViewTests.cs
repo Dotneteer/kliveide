@@ -2,9 +2,11 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
+using Avalonia.Media;
 using Klive.Layout.Views;
 using Klive.Shell.Icons;
 using Klive.Shell.Menus;
+using Klive.Theming;
 using Klive.Theming.Icons;
 using Xunit;
 
@@ -78,5 +80,41 @@ public class IconViewTests
              IconIds.StepInto, IconIds.StepOver, IconIds.StepOut],
             icons);
         window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Toolbar_icons_are_a_size_up_from_the_others()
+    {
+        // Icons plan, I15: Icon.Md in ControlMd buttons, on a 45-pixel toolbar.
+        var window = Open();
+        window.UpdateLayout();
+        var button = window.MachineControls.Children.OfType<Button>().First();
+        var icon = Assert.IsType<KliveIcon>(button.Content);
+
+        Assert.Equal(20, icon.EffectiveSize);
+        Assert.Equal(new Size(30, 30), button.Bounds.Size);
+        Assert.Equal(45, window.GetControl<Border>("Toolbar").Bounds.Height);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Toolbar_icons_are_coloured_by_what_they_do_and_grey_when_disabled()
+    {
+        // The machine is stopped: Run and Debug can run, the rest cannot.
+        var window = Open();
+        var buttons = window.MachineControls.Children.OfType<Button>().ToList();
+
+        Assert.Equal(["run", "debug", "debug", "stop", "run", "debug", "debug", "debug"],
+            buttons.Select(b => b.Classes.Single(c => c is "run" or "debug" or "stop")));
+        Assert.Equal(Colour(window, TokenKeys.ToolbarIconRun), IconColour(buttons[0]));
+        Assert.Equal(Colour(window, TokenKeys.ToolbarIconDebug), IconColour(buttons[1]));
+        Assert.All(buttons.Skip(2), b => Assert.Equal(Colour(window, TokenKeys.TextDisabled), IconColour(b)));
+        window.Close();
+
+        static Color IconColour(Button button) =>
+            ((ISolidColorBrush)Assert.IsType<KliveIcon>(button.Content).Foreground!).Color;
+
+        static Color Colour(MainWindow window, string key) =>
+            window.TryFindResource(key, window.ActualThemeVariant, out var value) ? ((ISolidColorBrush)value!).Color : default;
     }
 }

@@ -46,9 +46,9 @@ A `Command` is something the user can do: an id (`view.toggleFullScreen`), a nam
 tooltips, an optional icon, a shortcut, and whether it can run now. It is an `ICommand`, so menu
 items, buttons and key bindings run it directly. When the answer of its can-run check may have
 changed, its owner calls `NotifyCanRunChanged`, and whatever shows the command asks again. A
-command whose name says what it will do next, such as Switch to Light Theme, changes it with
-`Rename`; the menus show the new name. A command that shows or hides something, such as View ›
-Panel, gives `IsCheckedWhen`: menus show it with a check mark, and its owner calls
+command whose name says what it will do next changes it with `Rename`; the menus show the new
+name. A command that shows or hides something, such as View › Panel, or picks one of a set, such
+as an item of View › Theme or View › Zoom, gives `IsCheckedWhen`: menus show it with a check mark, and its owner calls
 `NotifyCheckedChanged` when that may have changed.
 
 `CommandRegistry` holds every command by id, in the order they were registered, and rejects a

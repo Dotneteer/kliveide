@@ -177,16 +177,39 @@ public class IconTests
     [AvaloniaFact]
     public void Dashes_are_measured_in_view_box_units()
     {
-        // At 24 px a unit is a pixel: four on, four off, from the left edge.
+        // At 48 px a unit is two pixels: four units on, four off, from the left edge, whatever the
+        // stroke's weight.
         KliveIcons.Add("test-dashed", Svg("""<path d="M0 12H24" stroke-linecap="butt" stroke-dasharray="4 4" />"""));
 
-        var pixels = Render("test-dashed", 24);
+        var pixels = Render("test-dashed", 48);
 
-        Assert.True(pixels.IsRed(2, 12));
-        Assert.True(pixels.IsEmpty(6, 12));
-        Assert.True(pixels.IsRed(10, 12));
-        Assert.True(pixels.IsEmpty(14, 12));
+        Assert.True(pixels.IsRed(4, 24));
+        Assert.True(pixels.IsEmpty(12, 24));
+        Assert.True(pixels.IsRed(20, 24));
+        Assert.True(pixels.IsEmpty(28, 24));
     }
+
+    [AvaloniaTheory]
+    [InlineData(KliveIcon.DefaultStrokeWidth, 3)]
+    [InlineData(2, 4)]
+    [InlineData(1, 2)]
+    public void Strokes_are_drawn_at_the_icon_weight(double strokeWidth, int pixels)
+    {
+        // A 2-unit horizontal line through the middle; at 48 px a unit is two pixels.
+        KliveIcons.Add("test-line", Svg("""<path d="M0 12H24" stroke-linecap="butt" />"""));
+
+        var drawn = Render("test-line", 48, strokeWidth);
+        var rows = Enumerable.Range(0, 48).Count(y => drawn.IsRed(10, y));
+        var touched = Enumerable.Range(0, 48).Count(y => !drawn.IsEmpty(10, y));
+
+        // Whole rows plus, for an odd width, the two half-covered rows at its edges.
+        Assert.Equal(pixels - (pixels % 2 == 1 ? 1 : 0), rows);
+        Assert.Equal(pixels + (pixels % 2 == 1 ? 1 : 0), touched);
+    }
+
+    [AvaloniaFact]
+    public void Klives_icon_weight_is_one_and_a_half_units() =>
+        Assert.Equal(1.5, new KliveIcon().StrokeWidth);
 
     private static string Svg(string body) =>
         $"""
@@ -194,9 +217,9 @@ public class IconTests
              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{body}</svg>
         """;
 
-    private static Pixels Render(string id, int size)
+    private static Pixels Render(string id, int size, double strokeWidth = KliveIcon.DefaultStrokeWidth)
     {
-        var icon = new KliveIcon { Icon = id, Size = size, Foreground = Brushes.Red };
+        var icon = new KliveIcon { Icon = id, Size = size, Foreground = Brushes.Red, StrokeWidth = strokeWidth };
         icon.Measure(new Size(size, size));
         icon.Arrange(new Rect(0, 0, size, size));
         using var bitmap = new RenderTargetBitmap(new PixelSize(size, size));

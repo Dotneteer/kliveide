@@ -1,6 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
 
 namespace Klive.Layout.Views;
 
@@ -157,13 +161,70 @@ public sealed class ActivityBarView : StackPanel
 
         foreach (var (activity, (button, badge, badgeText)) in _buttons)
         {
-            var shown = Model is { } model && model.Selected == activity
-                && model.Layout.IsVisible(LayoutPart.PrimarySideBar);
-            button.Classes.Set("selected", shown);
             // The selected activity's marker goes on the window's edge (L3).
             button.Classes.Set("right", Model?.Layout.ActivityBarSide == Side.Right);
             badge.IsVisible = activity.Badge is not null;
             badgeText.Text = activity.Badge?.ToString(System.Globalization.CultureInfo.CurrentCulture);
+        }
+
+        ApplyMarker();
+    }
+
+    /// <summary>
+    /// How strongly the selected activity's marker is drawn while the primary side bar fades or
+    /// slides (L6a), from 0 to 1; <see langword="null"/> draws it as the side bar's visibility says.
+    /// The <see cref="LayoutHost"/> sets it, so the marker fades with the side bar.
+    /// </summary>
+    internal double? MarkerFade
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                ApplyMarker();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gives the selected activity's button the <c>selected</c> class while the side bar shows it,
+    /// or while it slides with some of its marker left, and fades the marker's border by
+    /// <see cref="MarkerFade"/>.
+    /// </summary>
+    private void ApplyMarker()
+    {
+        foreach (var (activity, (button, _, _)) in _buttons)
+        {
+            var fade = MarkerFade;
+            var shown = Model is { } model && model.Selected == activity
+                && (model.Layout.IsVisible(LayoutPart.PrimarySideBar) || fade > 0);
+            button.Classes.Set("selected", shown);
+            Fade(button, shown ? fade : null);
+        }
+    }
+
+    // The styles give the button and its content presenter the marker's brush; a fade draws them
+    // at a part of their opacity.
+    private static void Fade(Button button, double? fade)
+    {
+        var presenter = button.Presenter;
+        button.ClearValue(TemplatedControl.BorderBrushProperty);
+        presenter?.ClearValue(ContentPresenter.BorderBrushProperty);
+        if (fade is not { } opacity || opacity >= 1)
+        {
+            return;
+        }
+
+        if (button.BorderBrush is ISolidColorBrush own)
+        {
+            button.BorderBrush = new ImmutableSolidColorBrush(own.Color, own.Opacity * opacity);
+        }
+
+        if (presenter?.BorderBrush is ISolidColorBrush presented)
+        {
+            presenter.BorderBrush = new ImmutableSolidColorBrush(presented.Color, presented.Opacity * opacity);
         }
     }
 }

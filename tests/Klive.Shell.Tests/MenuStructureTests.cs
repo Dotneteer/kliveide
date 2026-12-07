@@ -1,14 +1,27 @@
 using Avalonia.Input;
 using Klive.Shell.Commands;
 using Klive.Shell.Menus;
+using Klive.Shell.Settings;
+using Klive.Theming;
 using Xunit;
 
 namespace Klive.Shell.Tests;
 
 public class MenuStructureTests
 {
+    private static readonly string[] _themeIds =
+    [
+        .. Enum.GetValues<Theme>().SelectMany(t => Palette.Accents.Select(a => CommandIds.ThemeWithAccent(t, a.Id))),
+    ];
+
+    private static readonly string[] _zoomLevelIds = [.. UserSettings.ZoomLevels.Select(CommandIds.ZoomLevel)];
+
     private static readonly string[] _allIds =
-        [.. typeof(CommandIds).GetFields().Select(f => (string)f.GetRawConstantValue()!)];
+    [
+        .. typeof(CommandIds).GetFields().Select(f => (string)f.GetRawConstantValue()!),
+        .. _themeIds,
+        .. _zoomLevelIds,
+    ];
 
     private static CommandRegistry Registry(params string[] ids)
     {
@@ -45,8 +58,9 @@ public class MenuStructureTests
             text["File"]);
         Assert.Equal(
             "view.toggleToolbar, view.toggleStatusBar, view.togglePrimarySideBar, view.toggleSecondarySideBar, view.togglePanel, -, " +
-            "view.goBack, view.goForward, -, Zoom›[view.zoomReset, view.zoomIn, view.zoomOut], view.toggleFullScreen, -, " +
-            "view.toggleTheme, -, view.resetLayout",
+            "view.goBack, view.goForward, -, " +
+            $"Zoom›[view.zoomReset, view.zoomIn, view.zoomOut, -, {string.Join(", ", _zoomLevelIds)}], view.toggleFullScreen, -, " +
+            $"Theme›[{string.Join(", ", _themeIds[..6])}, -, {string.Join(", ", _themeIds[6..])}], -, view.resetLayout",
             text["View"]);
         Assert.Equal("app.about, help.homePage, help.welcome", text["Help"]);
     }
@@ -90,6 +104,20 @@ public class MenuStructureTests
                 ["Help"] = "help.homePage",
             },
             Menus(registry, MenuBarKind.MacOSNative));
+    }
+
+    [Fact]
+    public void View_Theme_lists_every_accent_in_dark_then_in_light()
+    {
+        var accents = Palette.Accents.Select(a => a.Id).ToList();
+
+        Assert.Equal(
+            [
+                .. accents.Select(a => CommandIds.ThemeWithAccent(Theme.Dark, a)), "-",
+                .. accents.Select(a => CommandIds.ThemeWithAccent(Theme.Light, a)),
+            ],
+            Menus(Registry(_themeIds), MenuBarKind.InWindow)["View"]["Theme›[".Length..^1].Split(", "));
+        Assert.Equal("view.theme.light.spectrumMagenta", CommandIds.ThemeWithAccent(Theme.Light, AccentId.SpectrumMagenta));
     }
 
     [Fact]

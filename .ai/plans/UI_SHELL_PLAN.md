@@ -81,6 +81,16 @@ the conventions of today's widely used code editors, so that it feels familiar.
 - **L6. Dragging a side bar's or the panel's splitter below the minimum hides it.** Past half of
   the minimum it snaps closed; dragging the edge back out opens it again at the minimum.
   Regions and panes stop at their minimum instead of hiding.
+- **L6a. A snap shows that it is on purpose.** Added later, at the project author's request, so
+  the snap does not look like a bug. Below the minimum the splitter's cursor points one way
+  (towards closing, or towards opening while the part is hidden and dragged back out). Between
+  the minimum and half of it, the part's content fades as it nears the closing point. A part
+  that snaps closed or open slides there over `Klive.Duration.Base` instead of jumping. The
+  selected activity's marker fades with the primary side bar and slides out with it. The model
+  is unchanged: only the views draw this (`src/Klive.Layout/README.md`).
+  - Tried and left out, after a prototype with a switch for each: a guide line following the
+    pointer below the minimum, a status bar note on how to get the part back, and a strip to drag
+    a hidden part back out from after the drag has ended. Chosen by the project author.
 - **L7. When the window shrinks, the main content area gives up space first.** Its regions shrink
   in proportion. Once they reach their minimum, the side bars and the panel shrink, down to their
   own minimum. When the window grows, the main content area takes the extra space; the side bars
@@ -315,7 +325,7 @@ the conventions of today's widely used code editors, so that it feels familiar.
   | Klive (macOS only) | About Klive IDE; Settings... (Cmd+,); Hide Klive IDE, Hide Others, Show All; Quit |
   | File | New Project..., Open Folder..., Open Recent ›, Make Klive Project...; Open File...; Close Folder; Settings... (Windows and Linux); Exit (Windows and Linux) |
   | Edit (macOS only, as today) | Undo, Redo; Cut, Copy, Paste, Paste and Match Style, Delete; Select All |
-  | View | Toolbar, Status Bar, *Primary Side Bar*, *Secondary Side Bar*, *Panel*; Go Back, Go Forward; Zoom › Actual Size, Zoom In, Zoom Out; Toggle Full Screen; Switch to Light/Dark Theme; *Reset Layout* (P5) |
+  | View | Toolbar, Status Bar, *Primary Side Bar*, *Secondary Side Bar*, *Panel*; Go Back, Go Forward; Zoom › Actual Size, Zoom In, Zoom Out, the zoom levels; Toggle Full Screen; Theme › every accent in dark, every accent in light; *Reset Layout* (P5) |
   | Help | About (Windows and Linux); Klive IDE Home Page; Welcome Screen |
 
   - **Added later, with their features:** the Machine, Debug and Build menus; View › Machine
@@ -651,7 +661,7 @@ replaces them.
       status color; its design note's "12-step ramps" describe an earlier stage. Layer 1 carries
       those values over as they are rather than inventing ramps. V3 waits for the project
       author's review of this.
-    - **The toolbar is 36, not 38**: the current Klive IDE's `dimensions.ts` changed it to 36
+    - **The toolbar is 36, not 38** (45 since the icons plan's I15 enlarged its icons): the current Klive IDE's `dimensions.ts` changed it to 36
       when its toolbar buttons shrank (a 26-pixel button with 3 pixels around it). The splitter
       thickness, 4, is new.
     - **Two light secondary accents are darker** than the current Klive IDE's, which failed
@@ -744,7 +754,7 @@ replaces them.
     - **To try it:** the first real command, View › Toggle Full Screen, with the current Klive
       IDE's Ctrl+Shift+F9. `App` registers it; creating the main window binds the shortcuts, so
       it works with no menu yet. Full screen goes back to the state the window had before.
-    - Icons are names for now; the icon set comes with the toolbar.
+    - Icons are names for now; the icon set comes with the toolbar. *(It came with the icons plan (`ICONS_PLAN.md`).)*
     - Tests: 12 in `tests/Klive.Shell.Tests`, two in `tests/Klive.App.Tests` (the command is
       registered with its shortcut; pressing it toggles full screen and back).
 - [x] **6. Menus** (B3-B6).
@@ -795,6 +805,10 @@ replaces them.
       the tabs and the activity bar.
     - Checked by hand on macOS: the native item switches the theme at once, renames itself, and
       the setting is saved.
+    - **Changed later, at the project author's request:** View › Theme, a submenu, replaced
+      Switch to Light/Dark Theme. It lists every accent in dark, a separator, then every accent in
+      light (`view.theme.<theme>.<accent>`, from `CommandIds.ThemeWithAccent`), the current pair
+      checked. The theme and the accent left the Settings dialog.
     - Tests: one in `tests/Klive.Shell.Tests` (renaming), three in `tests/Klive.App.Tests`
       (switching changes a brush and renames the in-window item; an accent switch swaps the
       dictionary and Fluent's accent; both are saved), and six rendered frames, one per accent in
@@ -812,6 +826,10 @@ replaces them.
     - View › Zoom › Actual Size, Zoom In, Zoom Out with Cmd+0, Cmd+= and Cmd+- (Ctrl on Windows
       and Linux), as in the current Klive IDE. Each command can run only when it would change
       something. The Settings dialog's zoom applies at once too. All are saved.
+    - **Changed later, at the project author's request:** View › Zoom also lists the zoom levels
+      of `UserSettings.ZoomLevels` (50% to 150% by ten, then 200%, 250% and 300%;
+      `view.zoom.<percent>`), the current one checked. The zoom left the Settings dialog, which
+      keeps only the macOS menu bar; Settings is registered on macOS only.
     - V13 records how the zoom works and the 300% check; its one *Proposed* item, the unzoomed
       minimums, was confirmed when the plan closed.
     - Checked by hand on macOS: five Zoom In steps reach 150% at once; the Settings dialog opens
@@ -892,7 +910,8 @@ replaces them.
       Klive IDE's panes; Debug's badge counts fake breakpoints; the secondary side bar has
       Outline and Notes.
     - No icon set yet (it comes with the toolbar): activities show two-letter marks and pane
-      commands a symbol (+, ×, ↻, ▶, −), with their names as tooltips.
+      commands a symbol (+, ×, ↻, ▶, −), with their names as tooltips. *(Replaced by Lucide icons
+      in the icons plan (`ICONS_PLAN.md`).)*
     - Choices the rules left open: an expanded pane's content stops at 64 pixels when a splitter
       is dragged; a splitter sits only between two neighboring expanded panes; the selected
       activity's marker is a 2-pixel accent line on the window's edge, which moves with the
@@ -918,7 +937,7 @@ replaces them.
       IDE, and Machine Log with Events, Ports and Interrupts side by side.
     - The panel's Maximize/Restore and Move Above/Below commands moved from the fake buttons to the
       tab row's right end, after the tab's own commands and set apart from them, as symbols
-      (▲ ▼ ↑ ↓) with their names as tooltips until the icon set arrives. A new token,
+      (▲ ▼ ↑ ↓) with their names as tooltips until the icon set arrives (the icons plan (`ICONS_PLAN.md`)). A new token,
       `Klive.Indicator.Bottom`, marks the selected tab.
     - A tab with one pane takes the pane's name; a tab with several has its own. A tab keeps at
       least one pane: emptying a tab removes it, which comes with moving panes (M8).
@@ -981,7 +1000,7 @@ replaces them.
     - Looks: the tab row is the panel surface at `Klive.Strip.DocumentHeader`; the active tab
       is on the canvas with a bottom line, the accent in the active region and a strong border
       elsewhere; the unsaved marker (●) sits before the close button (×). Icons are symbols
-      until the icon set arrives. The row's right end has the active document's commands and a
+      until the icon set arrives (the icons plan (`ICONS_PLAN.md`)). The row's right end has the active document's commands and a
       ⌄ button whose menu lists the region's documents.
     - Checked by hand on macOS (AOT build): Welcome at start; a click on a file opens it in
       italics and the next click replaces it; Make a Change shows the marker and turns the tab
@@ -1170,7 +1189,7 @@ replaces them.
       (Continue and Continue Debugging while paused), Pause, Stop, Restart, Step Into, Step Over
       and Step Out, with its shortcuts (F5, Ctrl+F5, Shift+F5, F4, Shift+F4, F10, and F12 and
       Shift+F12 on macOS, F11 and Shift+F11 elsewhere). The buttons show symbols until the icon
-      set arrives. The current Klive IDE's split buttons (Run or Debug), its step-mode and
+      set arrives (the icons plan (`ICONS_PLAN.md`)). The current Klive IDE's split buttons (Run or Debug), its step-mode and
       history buttons and the emulator toolbar's toggles come with their features.
     - New tokens: `Klive.Device.Text` (text on the bezel and the keyboard, 4.5:1 on both),
       `Klive.Inset.Stage` (around the screen) and `Klive.Size.Keyboard` (the fake keyboard).
@@ -1263,7 +1282,7 @@ replaces them.
       - A panel tab keeps the name it was made with when other panes join it, so Output stays
         Output.
       - A default pane icon is the first letters of its first two words ("Klive Project" → KP)
-        until the icon set comes.
+        until the icon set comes. *(Since the icons plan (`ICONS_PLAN.md`): no icon, drawn as the fallback.)*
       - M1's context menu moves for panes are not built in this step: its rules list leaves out M1.
     - After review, M8 changed: an emptied built-in activity or panel tab stays, so it is never
       lost. Its side bar or tab shows "Drag a pane here." and takes a dropped pane as a whole. A
