@@ -64,7 +64,7 @@ the kits pack. Its tests are in `tests/Klive.App.Tests`.
   (`App.SaveLayout`); the app's own settings keep the layout they started with, so the tests'
   next main window starts from the same. `WindowPlaces` follows each window's place and size
   while it is neither maximized nor full screen, saves them with whether it is maximized, and
-  leaves a window whose saved corner no screen shows to the system.
+  puts a window coming back on the screens connected now (`WindowFit`, S3).
 - `ShellStyles.axaml`: the shell's styles, which `App.axaml` includes for every window, so the
   main window and the pop-out windows look the same.
 - `SmokeTest`: the `--smoke-test` switch. The app exits with 0 once the main window has drawn a

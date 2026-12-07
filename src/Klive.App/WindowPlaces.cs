@@ -8,16 +8,12 @@ namespace Klive.App;
 /// <summary>
 /// Where windows are, saved when the IDE closes and put back when it starts (UI shell plan, S1):
 /// the place and size a window has while it is neither maximized nor full screen, and whether it
-/// is maximized.
+/// is maximized. A window whose monitor is gone comes back on one that is connected (S3).
 /// </summary>
 internal static class WindowPlaces
 {
     // The place and size each followed window had last while it was neither maximized nor full screen.
     private static readonly ConditionalWeakTable<Window, StrongBox<SavedWindow?>> _normal = [];
-
-    // How much of a window's top left corner, in pixels, must be on a screen for it to come back
-    // there: enough of the title bar to drag it.
-    private const int VisibleCorner = 48;
 
     /// <summary>Starts following where <paramref name="window"/> is, so <see cref="Of"/> knows its size before it was maximized.</summary>
     public static void Track(Window window)
@@ -48,32 +44,24 @@ internal static class WindowPlaces
     }
 
     /// <summary>
-    /// Puts <paramref name="window"/>, not shown yet, where <paramref name="saved"/> says. A saved
-    /// place no screen shows now, such as one on a monitor that is gone, is left to the system;
-    /// the size still comes back.
+    /// Puts <paramref name="window"/>, not shown yet, where <paramref name="saved"/> says, on the
+    /// screens connected now (S3): a window whose monitor is gone, or that is partly off the
+    /// screens, moves onto one and shrinks to fit it (<see cref="WindowFit"/>).
     /// </summary>
     public static void Apply(Window window, SavedWindow? saved)
     {
-        if (saved is null)
+        if (saved is null || !IsSize(saved.Width) || !IsSize(saved.Height))
         {
             return;
         }
 
-        if (IsSize(saved.Width) && IsSize(saved.Height))
-        {
-            window.Width = saved.Width;
-            window.Height = saved.Height;
-        }
-
-        var corner = new PixelRect(saved.X, saved.Y, VisibleCorner, VisibleCorner);
-        var screens = window.Screens.All;
-        if (screens.Count == 0 || screens.Any(s => s.WorkingArea.Intersects(corner)))
-        {
-            window.WindowStartupLocation = WindowStartupLocation.Manual;
-            window.Position = new PixelPoint(saved.X, saved.Y);
-        }
-
-        if (saved.IsMaximized)
+        var place = WindowFit.Fit(saved, [.. window.Screens.All.Select(s =>
+            new ScreenArea(s.WorkingArea.X, s.WorkingArea.Y, s.WorkingArea.Width, s.WorkingArea.Height, s.Scaling))]);
+        window.Width = place.Width;
+        window.Height = place.Height;
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Position = new PixelPoint(place.X, place.Y);
+        if (place.IsMaximized)
         {
             window.WindowState = WindowState.Maximized;
         }

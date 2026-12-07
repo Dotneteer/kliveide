@@ -123,7 +123,9 @@ empty; a tree that breaks rule C1 changes nothing. `DocumentWindows.Save` and `R
 for every window: the pop-out windows come back through `PoppedOut`, an id saved twice comes back
 as a second view (`CreateView`, C9), and a document that cannot be closed goes into no pop-out
 window. `SavedDocuments.EmulatorWindow` says the emulator was alone in its window; the app pops
-it out again.
+it out again. `WindowFit.Fit` puts a saved window on the screens connected now (S3): one whose
+monitor is gone, or that is partly off the screens, moves onto the screen it is most on, or the
+nearest, and shrinks to fit a smaller screen.
 
 A document with `CanClose` off, the emulator, stays open (EM1): `Close` and `RequestCloseAsync`
 leave it, and Close Others, Close to the Right and Close All close the others around it. It

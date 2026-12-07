@@ -1,6 +1,6 @@
 # UI shell plan
 
-**Status: ready.** The design is agreed and the steps are written. Steps 1-26 are built.
+**Status: ready.** The design is agreed and the steps are written. Steps 1-27 are built.
 
 ## Goal
 
@@ -1371,7 +1371,7 @@ replaces them.
       - The code editor's state is its caret; the fake editor has no scroll position worth
         keeping until the real editor comes.
       - A window comes back maximized with the size it had before; full screen is not restored.
-        A saved place no screen shows is left to the system until step 27.
+        Step 27 puts a window on the screens connected now.
       - The layout saves when the main window closes, not on each change: a crash keeps the
         last layout saved.
     - Checked by hand on macOS (AOT build), with a scratch settings file: with main.kz80.asm
@@ -1379,9 +1379,26 @@ replaces them.
       `"layout"` and `"documents"`; the next start came back with the window in the same place,
       Debug shown, the panel above and the same three tabs, main.kz80.asm in front. Pop-out
       windows were checked by the tests only: the check tool could not drag in the background.
-- [ ] **27. Windows on missing monitors** (S3).
+- [x] **27. Windows on missing monitors** (S3).
   - **Tests:** a pure function moves a window rectangle onto the connected screens and shrinks it
     when the screen is smaller, for every case (screen gone, smaller screen, partly off-screen).
+  - As built:
+    - `WindowFit.Fit` (in `Klive.Layout`) takes a saved window and the screens' working areas
+      with their scaling (`ScreenArea`). `WindowPlaces.Apply` runs it for the main window, the
+      pop-out windows and the emulator's window as they come back.
+    - Choices the rules left open:
+      - A window whole on one screen stays where it is. Any other moves onto the screen it is
+        most on, or, on none, the screen nearest its centre, keeping as much of its place as
+        fits; it shrinks only where that screen is smaller. A window saved over the edge between
+        two screens comes back whole on one of them.
+      - Places are screen pixels and sizes device-independent pixels, as Avalonia gives them;
+        the fit uses each screen's scaling. The title bar is outside the size on macOS, so a
+        window moved to a screen's bottom may still reach under the dock by its height.
+      - Only windows coming back are fitted. A monitor unplugged while the IDE runs is left to
+        the system, which moves its windows.
+    - Checked by hand on macOS (AOT build), with a scratch settings file: the main window saved
+      at (-6000, -4000), 1400 × 900, came back whole at the screen's top left corner with its
+      size, and saved its new place on closing.
 
 ### Phase 9: finishing
 
