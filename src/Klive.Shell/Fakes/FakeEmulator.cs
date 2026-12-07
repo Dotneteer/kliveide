@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Layout;
 using Klive.Layout;
 using Klive.Shell.Commands;
 using Klive.Shell.Icons;
@@ -10,10 +9,9 @@ using Klive.Shell.Machines;
 namespace Klive.Shell.Fakes;
 
 /// <summary>
-/// The fake emulator document (UI shell plan, step 20): a dark screen saying where the machine's
-/// picture will be, with the last frame the real machine drew (ZX Spectrum 48K plan, step 4) and
-/// the last key received; below it a fake virtual
-/// keyboard, a media strip and the status information (EM11). It is always open (EM1) and there
+/// The emulator document (UI shell plan, step 20): the machine's picture (ZX Spectrum 48K plan,
+/// P1) on a dark bezel; below it a fake virtual keyboard, a fake media strip and the status
+/// information (EM11). It is always open (EM1) and there
 /// is one (C3). It gets keys only while it has the keyboard focus (EM8). The machine counts on
 /// while another tab is in front; only drawing stops (EM10).
 /// </summary>
@@ -22,8 +20,6 @@ public sealed class FakeEmulator : DockPanel
     /// <summary>The emulator document's id: there is only one (C3).</summary>
     public const string DocumentId = "emulator";
 
-    private readonly TextBlock _frame;
-    private readonly TextBlock _key;
     private readonly TextBlock _status;
     private bool _keyboardShown = true;
     private bool _statusShown = true;
@@ -48,29 +44,8 @@ public sealed class FakeEmulator : DockPanel
             Classes = { "placeholder" },
             Text = "Virtual keyboard: the machine's keyboard will be here.",
         });
-        _frame = new TextBlock { Classes = { "emulatorText" }, HorizontalAlignment = HorizontalAlignment.Center };
-        _key = new TextBlock { Classes = { "emulatorText" }, HorizontalAlignment = HorizontalAlignment.Center };
-        Screen = new Border
-        {
-            Classes = { "emulatorScreen" },
-            Child = new StackPanel
-            {
-                Classes = { "emulatorScreenText" },
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                Children =
-                {
-                    new TextBlock
-                    {
-                        Classes = { "emulatorText" },
-                        Text = "The machine's picture will be here.",
-                        HorizontalAlignment = HorizontalAlignment.Center,
-                    },
-                    _frame,
-                    _key,
-                },
-            },
-        };
+        Picture = new MachineScreen();
+        Screen = new Border { Classes = { "emulatorScreen" }, Child = Picture };
         foreach (var strip in new[] { StatusInformation, Media, Keyboard })
         {
             SetDock(strip, Avalonia.Controls.Dock.Bottom);
@@ -101,7 +76,6 @@ public sealed class FakeEmulator : DockPanel
         machine.FrameCompleted += (_, _) => Draw();
         machine.StateChanged += (_, _) => Draw();
         Draw();
-        ShowKey();
     }
 
     /// <summary>The machine it shows.</summary>
@@ -110,8 +84,11 @@ public sealed class FakeEmulator : DockPanel
     /// <summary>The emulator's document: always open, with no close button (EM1).</summary>
     public Document Document { get; }
 
-    /// <summary>Where the machine's picture will be.</summary>
+    /// <summary>The bezel around the machine's picture.</summary>
     public Border Screen { get; }
+
+    /// <summary>The machine's picture (P1).</summary>
+    public MachineScreen Picture { get; }
 
     /// <summary>The fake virtual keyboard (EM11); its document command shows and hides it.</summary>
     public Border Keyboard { get; }
@@ -139,7 +116,7 @@ public sealed class FakeEmulator : DockPanel
     /// <summary>The frames drawn: only while the emulator is shown (EM10).</summary>
     public long DrawnFrames { get; private set; }
 
-    /// <summary>The last frame drawn on the screen.</summary>
+    /// <summary>The machine's frame number of the last picture drawn.</summary>
     public long LastDrawnFrame { get; private set; }
 
     /// <summary>The last key the machine got (EM8); <see langword="null"/> before the first.</summary>
@@ -156,16 +133,6 @@ public sealed class FakeEmulator : DockPanel
     }
 
     /// <inheritdoc/>
-    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-    {
-        base.OnPropertyChanged(change);
-        if (change.Property == IsKeyboardFocusWithinProperty)
-        {
-            ShowKey();
-        }
-    }
-
-    /// <inheritdoc/>
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
@@ -178,7 +145,6 @@ public sealed class FakeEmulator : DockPanel
         base.OnKeyDown(e);
         // Not handled: the IDE's shortcuts, such as F5, still work while the emulator has the focus.
         LastKey = e.Key;
-        ShowKey();
     }
 
     private void ShowStrips()
@@ -199,12 +165,10 @@ public sealed class FakeEmulator : DockPanel
             return;
         }
 
-        DrawnFrames++;
-        LastDrawnFrame = Machine.FrameCount;
-        _frame.Text = $"Frame {LastDrawnFrame:N0}";
+        if (Picture.Show(Machine.Frames) is { } frame)
+        {
+            DrawnFrames++;
+            LastDrawnFrame = frame;
+        }
     }
-
-    private void ShowKey() => _key.Text = !IsKeyboardFocusWithin
-        ? "Click here to give the machine the keyboard."
-        : LastKey is { } key ? $"Last key: {key}" : "The machine has the keyboard.";
 }

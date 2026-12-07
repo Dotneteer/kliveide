@@ -3,7 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
-using Avalonia.LogicalTree;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Klive.Layout.Views;
 using Klive.Shell.Commands;
@@ -133,7 +133,6 @@ public sealed class EmulatorTests : IDisposable
         Assert.True(emulator.IsKeyboardFocusWithin);
         window.KeyPressQwerty(PhysicalKey.Q, RawInputModifiers.None);
         Assert.Equal(Key.Q, emulator.LastKey);
-        Assert.Contains("Last key: Q", emulator.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text));
     }
 
     // EM1, C3
@@ -171,7 +170,8 @@ public sealed class EmulatorTests : IDisposable
         // The machine runs on its own thread while the test lets the dispatcher run: counts are relative.
         Run(window, CommandIds.MachineRun);
         WaitForFrames(window, 1);
-        Assert.Equal(window.Machine.FrameCount, emulator.LastDrawnFrame);
+        // R3: the picture drawn is at least as new as the frame reported.
+        Assert.True(emulator.LastDrawnFrame >= window.Machine.FrameCount);
 
         window.FakeDocuments.OpenWelcome();
         Settle(window);
@@ -184,8 +184,47 @@ public sealed class EmulatorTests : IDisposable
         window.FocusEmulator();
         Settle(window);
         WaitForFrames(window, 1);
-        Assert.Equal(window.Machine.FrameCount, emulator.LastDrawnFrame);
+        Assert.True(emulator.LastDrawnFrame >= window.Machine.FrameCount);
         Assert.True(emulator.DrawnFrames > drawn);
+        Run(window, CommandIds.MachineStop);
+    }
+
+    // P1
+    [AvaloniaFact]
+    public void The_emulator_draws_the_machines_boot_screen_sharp_and_in_proportion()
+    {
+        var window = Open();
+        // Room for the picture at more than its own size, so it is drawn with sharp pixels.
+        window.Width = 1600;
+        window.Height = 1200;
+        var picture = window.Emulator.Picture;
+        Run(window, CommandIds.MachineRun);
+        WaitForFrames(window, 120);
+        Run(window, CommandIds.MachinePause);
+        Settle(window);
+
+        var bitmap = picture.Bitmap!;
+        Assert.Equal(new PixelSize(352, 288), bitmap.PixelSize);
+        var bounds = picture.PictureBounds;
+        Assert.True(bounds.Width >= 352, $"{bounds.Width} wide");
+        Assert.Equal(352.0 / 288.0, bounds.Width / bounds.Height, 3);
+        Assert.True(Math.Abs(bounds.Center.X - (picture.Bounds.Width / 2)) < 1 && Math.Abs(bounds.Center.Y - (picture.Bounds.Height / 2)) < 1);
+
+        using var frame = window.CaptureRenderedFrame()!;
+        var origin = picture.TranslatePoint(bounds.TopLeft, window)!.Value;
+        var scale = bounds.Width / 352;
+        Color At(int x, int y) => MainWindowFrameTests.Pixel(frame, (int)(origin.X + ((x + 0.5) * scale)), (int)(origin.Y + ((y + 0.5) * scale)));
+
+        // The ROM's screen: white paper and border, the copyright line in black ink on the last
+        // row (48 pixels of border, then 23 character rows of 8 lines), and nothing in the first.
+        var white = Color.FromRgb(0xaa, 0xaa, 0xaa);
+        Assert.Equal(white, At(4, 4));
+        Assert.Equal(white, At(176, 144));
+        int Ink(int row) =>
+            Enumerable.Range(48, 256).Sum(x => Enumerable.Range(48 + (row * 8), 8).Count(y => At(x, y) == Colors.Black));
+        Assert.True(Ink(23) > 100, $"{Ink(23)} ink pixels in the copyright line");
+        Assert.Equal(0, Ink(0));
+
         Run(window, CommandIds.MachineStop);
     }
 

@@ -115,9 +115,8 @@ them in later plans.
 IDE on its left side: the machine's state, which follows the machine's controller, and the fake
 build result.
 
-`FakeEmulator` is the emulator document (C2, C3, EM1): a dark screen with the machine's last
-frame number drawn and the last key received, a fake virtual keyboard, a media strip and
-the status information (EM11), the keyboard and the status information shown and hidden by its
+`FakeEmulator` is the emulator document (C2, C3, EM1): the machine's picture on a dark bezel
+(`MachineScreen`), a fake virtual keyboard, a fake media strip and the status information (EM11), the keyboard and the status information shown and hidden by its
 document's commands. Its document cannot be closed. It gets keys only while it has the keyboard
 focus (EM8), and draws only while it is shown, while the machine counts on (EM10).
 
@@ -135,6 +134,10 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   the post delegate, on the UI thread; a report of a run that was stopped since is dropped.
 - `MachineFrames` hands the finished picture over in two buffers, swapped under a lock: the UI
   reads only the newer one, so a slow UI drops pictures and never slows the machine.
+- `MachineScreen` draws the newer picture: a bitmap the size of the machine's picture, scaled
+  to fill the control in proportion and centred, with nearest-neighbour sampling so the pixels
+  stay sharp. Only a picture that has to shrink is smoothed, as nearest-neighbour would drop its
+  lines. The emulator copies a frame into it only while it is shown (EM10).
 - `IFrameClock` is the thread's clock; `SystemFrameClock` sleeps until shortly before the frame's
   time and yields the rest, as a sleep can end a timer tick late (about 15.6 ms on Windows). The
   tests give a fake clock and turn the thread's loop by hand (`RunIteration`).

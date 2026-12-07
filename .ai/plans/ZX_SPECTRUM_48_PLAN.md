@@ -1,6 +1,6 @@
 # ZX Spectrum 48K plan
 
-**Status: ready.** The design is agreed with the project author; the core is ported to C# (N1). Steps 1 to 4 are built.
+**Status: ready.** The design is agreed with the project author; the core is ported to C# (N1). Steps 1 to 5 are built.
 
 ## Goal
 
@@ -264,8 +264,14 @@ Each step is one reviewable commit, with its tests and the documentation it chan
    check on Windows: a sleep there can end up to 15.6 ms late, so the frames keep their average
    rate but not an even pace; the clock sleeps to 2 ms before the frame time and yields the rest.
    The sound step (A2) may pace frames by the audio device instead.
-5. [ ] **The picture** (P1, P2). The emulator document draws the machine; the fake screen goes.
+5. [x] **The picture** (P1, P2). The emulator document draws the machine; the fake screen goes.
    *Tests:* headless: a rendered frame shows the boot screen; drawing stops behind another tab.
+   *Done:* `MachineScreen` in `Klive.Shell/Machines/` draws the picture. Nearest-neighbour
+   sampling is kept for scaling up; a picture that has to shrink (a window smaller than 352 × 288
+   for the picture) is smoothed, as nearest-neighbour drops whole lines and breaks the text. The
+   emulator document keeps its name, `FakeEmulator`, while its keyboard and media strips are
+   fakes; step 11 renames it. The last-key text on the screen went with the fake screen; the
+   keyboard steps show what the machine gets.
 6. [ ] **The keyboard** (K1, K2). *Tests:* the mapping table; headless: keys reach the matrix only
    with the focus.
 7. [ ] **The virtual keyboard** (K3). *Tests:* headless: clicks press keys, the shifts latch.

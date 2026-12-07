@@ -291,20 +291,13 @@
   <Style Selector="Button.toolbarButton:disabled icons|KliveIcon">
     <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Disabled}" />
   </Style>
-  <!-- The fake emulator (step 20): a dark screen on the stage, the device strips below (EM11). -->
+  <!-- The emulator (step 20): the machine's picture on a bezel on the stage (P1), the device strips below (EM11). -->
   <Style Selector="DockPanel.emulator">
     <Setter Property="Background" Value="{DynamicResource Klive.Surface.Stage}" />
   </Style>
   <Style Selector="Border.emulatorScreen">
     <Setter Property="Background" Value="{DynamicResource Klive.Device.Bezel}" />
     <Setter Property="Margin" Value="{DynamicResource Klive.Inset.Stage}" />
-  </Style>
-  <Style Selector="StackPanel.emulatorScreenText">
-    <Setter Property="Spacing" Value="{DynamicResource Klive.Space.4}" />
-  </Style>
-  <Style Selector="TextBlock.emulatorText">
-    <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.200}" />
-    <Setter Property="Foreground" Value="{DynamicResource Klive.Device.Text}" />
   </Style>
   <Style Selector="Border.emulatorKeyboard">
     <Setter Property="Background" Value="{DynamicResource Klive.Device.Body}" />
