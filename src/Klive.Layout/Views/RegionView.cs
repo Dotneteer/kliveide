@@ -2,7 +2,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
-using Avalonia.Threading;
 
 namespace Klive.Layout.Views;
 
@@ -24,6 +23,7 @@ public sealed class RegionView : DockPanel
     private readonly Dictionary<Document, Tab> _tabViews = [];
 
     private readonly DocumentAreaView? _host;
+    private bool _revealActive;
 
     /// <summary>
     /// Shows <paramref name="region"/>; <paramref name="area"/>, if given, learns when it gets the
@@ -61,6 +61,8 @@ public sealed class RegionView : DockPanel
         // Any press inside the region makes it the active one, even one a control handles (C6).
         AddHandler(PointerPressedEvent, (_, _) => Area?.Activate(Region), RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(GotFocusEvent, (_, _) => Area?.Activate(Region), handledEventsToo: true);
+        // After a layout pass the tabs have their places: the active one can be shown whole (C4).
+        _scroller.LayoutUpdated += (_, _) => RevealActive();
         region.Changed += (_, _) => Sync();
         Sync();
     }
@@ -191,11 +193,38 @@ public sealed class RegionView : DockPanel
             _commands.Children.Add(CommandButtons.Create(command));
         }
 
-        if (Region.Active is { } active)
+        _revealActive = Region.Active is not null;
+        _scroller.InvalidateArrange();
+    }
+
+    /// <summary>
+    /// Scrolls the tabs so the active one is shown whole, the least it takes: a tab cut at the
+    /// left comes to the left end, one cut at the right to the right end (C4).
+    /// </summary>
+    private void RevealActive()
+    {
+        var viewport = _scroller.Viewport.Width;
+        if (!_revealActive || viewport <= 0 || Region.Active is not { } active || !_tabViews.TryGetValue(active, out var tab))
         {
-            // After the next layout pass, when a new tab has its place.
-            var tab = _tabViews[active].Button;
-            Dispatcher.UIThread.Post(() => tab.BringIntoView(), DispatcherPriority.Loaded);
+            return;
+        }
+
+        _revealActive = false;
+        var bounds = tab.Button.Bounds;
+        var offset = _scroller.Offset.X;
+        if (bounds.Left < offset)
+        {
+            offset = bounds.Left;
+        }
+        else if (bounds.Right > offset + viewport)
+        {
+            // A tab wider than the row shows its start.
+            offset = Math.Min(bounds.Left, bounds.Right - viewport);
+        }
+
+        if (offset != _scroller.Offset.X)
+        {
+            _scroller.Offset = _scroller.Offset.WithX(offset);
         }
     }
 

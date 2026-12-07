@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Threading;
 
 namespace Klive.Layout.Views;
 
@@ -26,11 +27,22 @@ public sealed class DocumentAreaView : Control
     /// <summary>The share of a region's width or height, from an edge, that drops onto that edge.</summary>
     public const double EdgeShare = 0.25;
 
+    /// <summary>
+    /// How far a tab row scrolls at each <see cref="AutoScrollInterval"/> while a dragged tab is
+    /// held near one of its ends, in pixels.
+    /// </summary>
+    public const double AutoScrollStep = 8;
+
+    /// <summary>How often a tab row scrolls while a dragged tab is held near one of its ends.</summary>
+    public static readonly TimeSpan AutoScrollInterval = TimeSpan.FromMilliseconds(20);
+
     private readonly Dictionary<Region, RegionView> _views = [];
     private readonly List<LayoutSplitter> _splitters = [];
     private Document? _pressed;
     private Point _pressedAt;
+    private Point _draggedAt;
     private Rect _highlightRect;
+    private readonly DispatcherTimer _autoScroll;
 
     static DocumentAreaView() => AffectsMeasure<DocumentAreaView>(SplitterThicknessProperty);
 
@@ -40,6 +52,8 @@ public sealed class DocumentAreaView : Control
         DropHighlight = new Border { Classes = { "dropHighlight" }, IsHitTestVisible = false, IsVisible = false, ZIndex = 2 };
         VisualChildren.Add(DropHighlight);
         LogicalChildren.Add(DropHighlight);
+        _autoScroll = new DispatcherTimer { Interval = AutoScrollInterval };
+        _autoScroll.Tick += (_, _) => AutoScroll();
     }
 
     /// <summary>
@@ -127,10 +141,47 @@ public sealed class DocumentAreaView : Control
             }
 
             DraggedDocument = _pressed;
+            _autoScroll.Start();
         }
 
-        ShowHighlight(DropAt(point) is { } drop && area.CanDrop(DraggedDocument, drop) ? drop : null);
+        _draggedAt = point;
+        Follow(area);
     }
+
+    /// <summary>
+    /// Held near either end of a tab row whose tabs do not all fit, a dragged tab scrolls the row
+    /// one <see cref="AutoScrollStep"/> that way, so every place in it can be reached; the
+    /// highlight follows. The ends are as wide as the row is high.
+    /// </summary>
+    /// <returns>Whether the row scrolled.</returns>
+    internal bool AutoScroll()
+    {
+        if (DraggedDocument is null || Area is not { } area
+            || _views.Values.FirstOrDefault(v => BoundsIn(v.TabRow).Contains(_draggedAt)) is not { } view)
+        {
+            return false;
+        }
+
+        var scroller = view.TabScroller;
+        var tabs = BoundsIn(scroller);
+        var step = _draggedAt.X < tabs.Left + tabs.Height ? -AutoScrollStep
+            : _draggedAt.X > tabs.Right - tabs.Height ? AutoScrollStep
+            : 0;
+        var offset = Math.Clamp(scroller.Offset.X + step, 0, Math.Max(0, scroller.Extent.Width - scroller.Viewport.Width));
+        if (offset == scroller.Offset.X)
+        {
+            return false;
+        }
+
+        scroller.Offset = scroller.Offset.WithX(offset);
+        // The tabs move now, so the highlight is placed by where they are.
+        scroller.UpdateLayout();
+        Follow(area);
+        return true;
+    }
+
+    private void Follow(DocumentArea area) =>
+        ShowHighlight(DraggedDocument is { } dragged && DropAt(_draggedAt) is { } drop && area.CanDrop(dragged, drop) ? drop : null);
 
     /// <summary>The tab was let go: a drag drops its document where the highlight is.</summary>
     /// <returns>Whether a drag ended, so the press is not a click.</returns>
@@ -156,6 +207,7 @@ public sealed class DocumentAreaView : Control
     {
         _pressed = null;
         DraggedDocument = null;
+        _autoScroll.Stop();
         ShowHighlight(null);
     }
 
@@ -186,12 +238,13 @@ public sealed class DocumentAreaView : Control
     private Rect InsertBar(RegionView view, int index)
     {
         var row = BoundsIn(view.TabRow);
+        // Kept where the tabs show: a place scrolled out of sight is marked at the end it is past.
+        var shown = BoundsIn(view.TabScroller);
         var documents = view.Region.Documents;
         var x = index < documents.Count
             ? BoundsIn(view.TabOf(documents[index])).Left
             : documents.Count > 0 ? BoundsIn(view.TabOf(documents[^1])).Right : row.Left;
-        // Kept inside the row, so the bar before the first tab does not cross the region's edge.
-        var left = Math.Clamp(x - (SplitterThickness / 2), row.Left, Math.Max(row.Left, row.Right - SplitterThickness));
+        var left = Math.Clamp(x - (SplitterThickness / 2), shown.Left, Math.Max(shown.Left, shown.Right - SplitterThickness));
         return new Rect(left, row.Top, SplitterThickness, row.Height);
     }
 

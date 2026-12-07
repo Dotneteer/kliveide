@@ -10,5 +10,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Klive.Layout.Tests" />
+    <InternalsVisibleTo Include="Klive.App.Tests" />
   </ItemGroup>
 </Project>

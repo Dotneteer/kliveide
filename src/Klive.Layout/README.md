@@ -146,7 +146,7 @@ press or the focus inside a region makes it active. The splitters are made when 
 never during a drag. A `RegionView` is a tab row
 above the active document's content. Each tab (`documentTab`) has the document's icon, its name,
 an unsaved marker and a close button, and the `selected` and `temporary` classes; the tabs scroll
-when they do not fit, and the active one scrolls into view. The row's right end holds the active
+when they do not fit, and the active one is scrolled just enough to show it whole. The row's right end holds the active
 document's commands and a button whose menu lists every document of the region. A tab's context
 menu (C8) offers Close, Close Others, Close to the Right and Close All; Split Left, Right, Up and
 Down, disabled where `CanSplit` says no; Move Tab Left and Move Tab Right; and Move to Previous
@@ -156,7 +156,9 @@ A tab can be dragged (M4, M5). Past `DragThreshold` pixels the drag starts; `Dro
 target under the mouse: a tab row (before the tab whose middle is right of the mouse), a
 region's edge (within `EdgeShare` of its width or height) or its middle. `DropHighlight` shows
 where the tab would land, a bar on a tab row (the `insert` class) or a region or half of one, and
-only where `CanDrop` accepts; letting go calls `Drop`. A short move is still a click.
+only where `CanDrop` accepts; letting go calls `Drop`. A short move is still a click. Held near either end of
+a tab row whose tabs do not fit, a dragged tab scrolls the row by `AutoScrollStep` every
+`AutoScrollInterval`; the insert bar stays where the tabs show.
 
 `StatusBarView` shows a status bar: its left and right sides (`statusSide`), each item a
 `statusItem` text that follows the item's text, hidden items left out. Its context menu lists

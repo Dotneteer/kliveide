@@ -1207,6 +1207,11 @@ replaces them.
       from an edge it goes to a new region on that side; elsewhere into the region.
     - Highlights: a bar as thick as a splitter on a tab row, in the solid accent; the region's
       body, or the half toward the edge, in the subtle accent with a hairline border.
+    - A tab row whose tabs do not fit: a dragged tab held within a row's height of either end
+      scrolls the row 8 pixels every 20 ms, so every place in it can be reached; the insert bar
+      stays where the tabs show. A tab that becomes active and is cut at either end is scrolled
+      just enough to show it whole (C4); the scroll is set from the tab's place after layout,
+      not with `BringIntoView`.
     - Choices the rules left open:
       - Dropping on its own region's edge is Split (M1), so a code editor gets a second view;
         dropping on another region's edge moves the document.
