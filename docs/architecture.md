@@ -18,7 +18,7 @@ The code is five projects so far:
 | Project | What it does |
 |---|---|
 | `src/Klive.App` | Starts the app, opens the main window and the pop-out windows, and wires the libraries together |
-| `src/Klive.Emulation` | The emulated machines, in plain C# with no UI: the Z80 and the ZX Spectrum 48K, ported from the current Klive IDE's C cores |
+| `src/Klive.Emulation` | The emulated machines, in plain C# with no UI: the Z80, the ZX Spectrum 48K and 128K, ported from the current Klive IDE's C cores |
 | `src/Klive.Layout` | The layout of side bars, panes, the main content area and the panel, its regions and documents, and its views, with nothing about Klive in it |
 | `src/Klive.Shell` | The shell around the documents: settings, commands, menus, the code files, the machine's controller, and the fakes |
 | `src/Klive.Theming` | The design tokens and the fonts, for both themes and every accent |
@@ -31,10 +31,13 @@ the menus, the settings and the documents and panes. `Klive.App` stays thin: it 
 and wires the libraries together.
 
 `Klive.Emulation` is ported from the current Klive IDE's C cores, function by function, so a fix
-can be carried between the two (`.ai/plans/ZX_SPECTRUM_48_PLAN.md`). A machine connects to its
+can be carried between the two (`.ai/plans/ZX_SPECTRUM_48_PLAN.md`,
+`.ai/plans/ZX_SPECTRUM_128_PLAN.md`). A machine connects to its
 Z80 through a bus struct, which the JIT inlines into the CPU's code, as the C core's macros were.
 The Spectrum models derive from `ZxSpectrumCore`, which holds what they share: the ULA, the
-keyboard, port $FE, the beeper, the tape device and the frame loop. The tape files (TAP, TZX)
+keyboard, port $FE, the beeper, the AY sound chip, the tape device and the frame loop. A machine
+gives the core its own numbers (the frame, the interrupt's length, the sound's scale) and keeps
+its own memory: the 48K a flat 64K, the 128K its ROMs and RAM banks paged into four slots. The tape files (TAP, TZX)
 are read into blocks in `Klive.Emulation/Media/`, apart from any machine.
 
 The machine runs on a thread of its own, never on the UI thread. `MachineController` in
@@ -43,7 +46,8 @@ back the finished frames, handed over in two buffers so neither side waits for t
 go the same way: the host's, the virtual keyboard's clicks, and the keystrokes the machine types
 by itself, which the thread presses and releases around its frames. Each frame's sound goes into
 a ring that SDL3's audio thread reads; the ring's queue nudges the frame timing, so the machine
-keeps the sound device's pace.
+keeps the sound device's pace. `MachineModels` lists the machine types the IDE offers; choosing
+one of another machine has the controller swap the machine object on its thread.
 
 ## How the app looks
 
@@ -158,7 +162,9 @@ the same windows and controls, with simulated input and no screen. Skia draws re
 the app's own font makes text measure the same on every machine. Plain C# code, such as the
 layout model and the settings, is tested without Avalonia at all. The emulation's tests are
 ported from the current Klive IDE's core tests, so both cores answer to the same cases, and the
-48K's runs are compared with runs recorded from the C core, frame by frame.
+48K's and the 128K's runs are compared with runs recorded from the C core, frame by frame. The
+accuracy kit's third-party test programs run on both, and their results are checked against real
+machines.
 
 ## How it is built and shipped
 

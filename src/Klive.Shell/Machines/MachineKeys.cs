@@ -26,6 +26,7 @@ public sealed class MachineKeys
     private readonly List<SpectrumKey> _clicked = [];
     private readonly HashSet<SpectrumKey> _latched = [];
     private bool _unlatchedByClick;
+    private bool _latchClick = true;
 
     /// <summary>Takes the keys for <paramref name="machine"/>, with <paramref name="mapping"/> or the default one.</summary>
     public MachineKeys(MachineController machine, IReadOnlyDictionary<PhysicalKey, SpectrumKey[]>? mapping = null)
@@ -62,9 +63,10 @@ public sealed class MachineKeys
     /// The virtual keyboard's button went down on a key (K3): <paramref name="keys"/> go down until
     /// <see cref="EndClick"/>. A click on a shift alone latches it: it stays down after the button
     /// goes up, until the next click on another key ends, or until a click on the latched shift. Returns
-    /// whether the machine took the click: only while it runs and types nothing by itself.
+    /// whether the machine took the click: only while it runs and types nothing by itself. Without
+    /// <paramref name="latch"/>, the shifts go up with the button: the 128K's EXTEND MODE is one key.
     /// </summary>
-    public bool Click(IReadOnlyList<SpectrumKey> keys)
+    public bool Click(IReadOnlyList<SpectrumKey> keys, bool latch = true)
     {
         ArgumentNullException.ThrowIfNull(keys);
         if (_machine.State != MachineState.Running || _machine.IsTyping || IsClicking || keys.Count == 0)
@@ -72,6 +74,7 @@ public sealed class MachineKeys
             return false;
         }
         var distinct = keys.Distinct().ToList();
+        _latchClick = latch;
         // A click on a latched shift lets it go.
         _unlatchedByClick = distinct.All(IsShift) && distinct.Any(_latched.Contains);
         foreach (var key in distinct)
@@ -95,7 +98,7 @@ public sealed class MachineKeys
         }
         var clicked = _clicked.ToList();
         _clicked.Clear();
-        if (clicked.All(IsShift))
+        if (_latchClick && clicked.All(IsShift))
         {
             foreach (var key in clicked)
             {

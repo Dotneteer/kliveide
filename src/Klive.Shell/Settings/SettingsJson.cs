@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Layout;
 using Klive.Shell.Machines;
 using Klive.Theming;
@@ -18,11 +17,11 @@ namespace Klive.Shell.Settings;
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     RespectNullableAnnotations = true,
-    Converters = [typeof(ThemeJsonConverter), typeof(AccentIdJsonConverter), typeof(MacMenuBarJsonConverter), typeof(PanelPositionJsonConverter), typeof(SideJsonConverter), typeof(ZxSpectrum48ModelJsonConverter), typeof(ScreenScalingJsonConverter)])]
+    Converters = [typeof(ThemeJsonConverter), typeof(AccentIdJsonConverter), typeof(MacMenuBarJsonConverter), typeof(PanelPositionJsonConverter), typeof(SideJsonConverter), typeof(ScreenScalingJsonConverter)])]
 [JsonSerializable(typeof(Theme))]
 [JsonSerializable(typeof(AccentId))]
 [JsonSerializable(typeof(MacMenuBar))]
-[JsonSerializable(typeof(ZxSpectrum48Model))]
+[JsonSerializable(typeof(string))]
 [JsonSerializable(typeof(ScreenScaling))]
 [JsonSerializable(typeof(int))]
 [JsonSerializable(typeof(double))]
@@ -46,9 +45,6 @@ internal sealed class PanelPositionJsonConverter()
 
 internal sealed class SideJsonConverter()
     : JsonStringEnumConverter<Side>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false);
-
-internal sealed class ZxSpectrum48ModelJsonConverter()
-    : JsonStringEnumConverter<ZxSpectrum48Model>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false);
 
 internal sealed class ScreenScalingJsonConverter()
     : JsonStringEnumConverter<ScreenScaling>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false);

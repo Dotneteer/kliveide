@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using Klive.Emulation.Machines.ZxSpectrum128;
 using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Shell.Audio;
 using Klive.Shell.Commands;
@@ -41,7 +42,7 @@ public sealed class MachineMenuTests : IDisposable
     {
         App.Apply(new UserSettings());
         var window = Open();
-        Assert.True(App.Commands[CommandIds.MachineModel(ZxSpectrum48Model.Pal48)].IsChecked);
+        Assert.True(App.Commands[CommandIds.MachineModel(MachineModels.Sp48Pal.Id)].IsChecked);
         Assert.True(App.Commands[CommandIds.ClockMultiplier(1)].IsChecked);
         Assert.True(App.Commands[CommandIds.SoundLevel("High")].IsChecked);
         Assert.True(App.Commands[CommandIds.FastLoad].IsChecked);
@@ -75,16 +76,16 @@ public sealed class MachineMenuTests : IDisposable
 
         Assert.NotNull(window.Emulator.Picture.Bitmap);
 
-        Run(CommandIds.MachineModel(ZxSpectrum48Model.Ntsc48));
+        Run(CommandIds.MachineModel(MachineModels.Sp48Ntsc.Id));
 
         Assert.Equal(MachineState.Stopped, window.Machine.State);
         WaitUntil(() => window.Machine.TactsInFrame == 59_136, "the NTSC frame");
         Assert.Null(window.Emulator.Picture.Bitmap);
         Assert.Equal("Not yet started. Press F5 to start or Ctrl+F5 to debug machine.", window.Emulator.StateOverlay.Text);
-        Assert.Equal(ZxSpectrum48Model.Ntsc48, window.Spectrum.Model);
+        Assert.Equal(ZxSpectrum48Model.Ntsc48, Assert.IsType<ZxSpectrum48Machine>(window.Spectrum).Model);
         Assert.StartsWith("ZX Spectrum 48K (NTSC) · ", window.Emulator.StatusText, StringComparison.Ordinal);
         Assert.Contains("3.5275 MHz", window.Emulator.StatusText, StringComparison.Ordinal);
-        Assert.True(App.Commands[CommandIds.MachineModel(ZxSpectrum48Model.Ntsc48)].IsChecked);
+        Assert.True(App.Commands[CommandIds.MachineModel(MachineModels.Sp48Ntsc.Id)].IsChecked);
         Run(CommandIds.MachineRun);
         WaitUntil(() => window.Machine.FrameCount > 5, "the NTSC machine's frames");
         Run(CommandIds.MachineStop);
@@ -94,17 +95,55 @@ public sealed class MachineMenuTests : IDisposable
     [AvaloniaFact]
     public void A_new_window_gets_the_saved_settings()
     {
-        App.Apply(new UserSettings { MachineModel = ZxSpectrum48Model.Pal16, ClockMultiplier = 2, SnowEffect = false });
+        App.Apply(new UserSettings { MachineModel = MachineModels.Sp48Pal16K.Id, ClockMultiplier = 2, SnowEffect = false });
 
         var window = Open();
+        var spectrum = (ZxSpectrum48Machine)window.Spectrum;
         // The model, the multiplier and the snow are commands of their own on the machine thread.
-        WaitUntil(() => window.Spectrum.Model == ZxSpectrum48Model.Pal16 && window.Spectrum.TargetClockMultiplier == 2
-            && !window.Spectrum.SnowEffect, "the 16K's settings");
+        WaitUntil(() => spectrum.Model == ZxSpectrum48Model.Pal16 && spectrum.TargetClockMultiplier == 2
+            && !spectrum.SnowEffect, "the 16K's settings");
 
-        Assert.Equal(2, window.Spectrum.TargetClockMultiplier);
-        Assert.False(window.Spectrum.SnowEffect);
+        Assert.Equal(2, spectrum.TargetClockMultiplier);
+        Assert.False(spectrum.SnowEffect);
         Assert.Equal(MachineState.Stopped, window.Machine.State);
         Assert.StartsWith("ZX Spectrum 16K · ", window.Emulator.StatusText, StringComparison.Ordinal);
+        window.Close();
+    }
+
+    /* ZX Spectrum 128K plan, Q4: the 128K from the menu, its submenu's name, the status, and back */
+    [AvaloniaFact]
+    public void The_128K_from_Machine_Type_replaces_the_48K_and_names_the_machines_submenu()
+    {
+        App.Apply(new UserSettings { ClockMultiplier = 2 });
+        var window = Open();
+        Run(CommandIds.MachineRun);
+        WaitUntil(() => window.Machine.FrameCount > 20, "the 48K's first frames");
+        Assert.Equal("ZX Spectrum 48K", App.MachineName.Text);
+
+        Run(CommandIds.MachineModel(MachineModels.Sp128Model.Id));
+
+        Assert.Equal(MachineState.Stopped, window.Machine.State);
+        WaitUntil(() => window.Machine.TactsInFrame == 70_908, "the 128K's frame");
+        Assert.IsType<ZxSpectrum128Machine>(window.Spectrum);
+        Assert.Null(window.Emulator.Picture.Bitmap);
+        Assert.Equal("Not yet started. Press F5 to start or Ctrl+F5 to debug machine.", window.Emulator.StateOverlay.Text);
+        Assert.True(App.Commands[CommandIds.MachineModel(MachineModels.Sp128Model.Id)].IsChecked);
+        Assert.False(App.Commands[CommandIds.MachineModel(MachineModels.Sp48Pal.Id)].IsChecked);
+        Assert.Equal("ZX Spectrum 128K", App.MachineName.Text);
+        Assert.StartsWith("ZX Spectrum 128K · ", window.Emulator.StatusText, StringComparison.Ordinal);
+        Assert.Equal("sp128/sp128", new SettingsStore(FilePath).Load().Settings.MachineModel);
+
+        // It runs, at the Speed setting, which its reset would have put back to 1.
+        Run(CommandIds.MachineRun);
+        WaitUntil(() => window.Machine.FrameCount > 20, "the 128K's frames");
+        Assert.Equal(2, window.Machine.Machine.TargetClockMultiplier);
+        Assert.Contains("7.0938 MHz", window.Emulator.StatusText, StringComparison.Ordinal);
+        Assert.NotNull(window.Emulator.Picture.Bitmap);
+
+        Run(CommandIds.MachineModel(MachineModels.Sp48Pal.Id));
+        WaitUntil(() => window.Machine.TactsInFrame == 69_888, "the 48K's frame again");
+        Assert.IsType<ZxSpectrum48Machine>(window.Spectrum);
+        Assert.Equal("ZX Spectrum 48K", App.MachineName.Text);
         window.Close();
     }
 

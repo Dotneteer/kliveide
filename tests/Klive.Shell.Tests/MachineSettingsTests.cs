@@ -1,0 +1,234 @@
+using Klive.Emulation.Machines.ZxSpectrum128;
+using Klive.Emulation.Machines.ZxSpectrum48;
+using Klive.Emulation.Media;
+using Klive.Shell.Audio;
+using Klive.Shell.Machines;
+using Klive.Shell.Settings;
+using Xunit;
+
+namespace Klive.Shell.Tests;
+
+/// <summary>
+/// The Machine menu's settings reach the machine (ZX Spectrum 48K plan, U1, U2; ZX Spectrum 128K
+/// plan, R1, R2, U1, Q4): a 48K model by a hard reset, the 128K by another machine.
+/// </summary>
+public class MachineSettingsTests
+{
+    [Fact]
+    public void The_models_have_the_current_Klive_IDEs_ids_and_names_in_the_menus_order()
+    {
+        Assert.Equal(
+            ["sp48/pal", "sp48/ntsc", "sp48/pal-16k", "sp128/sp128"],
+            MachineModels.All.Select(m => m.Id));
+        Assert.Equal(
+            ["ZX Spectrum 48K", "ZX Spectrum 48K (NTSC)", "ZX Spectrum 16K", "ZX Spectrum 128K"],
+            MachineModels.All.Select(m => m.Name));
+        Assert.Equal(
+            ["ZX Spectrum 48K", "ZX Spectrum 48K", "ZX Spectrum 48K", "ZX Spectrum 128K"],
+            MachineModels.All.Select(m => m.MachineName));
+        Assert.Same(MachineModels.Sp48Pal, MachineModels.Of("zx81"));
+        Assert.Same(MachineModels.Sp48Ntsc, MachineModels.ModelOf(new ZxSpectrum48Machine(ZxSpectrum48Model.Ntsc48)));
+        Assert.Same(MachineModels.Sp128Model, MachineModels.ModelOf(new ZxSpectrum128Machine()));
+    }
+
+    [Fact]
+    public void The_first_time_every_setting_reaches_the_stopped_machine_which_stays_stopped()
+    {
+        var (controller, machine) = Create();
+        var settings = new UserSettings
+        {
+            MachineModel = MachineModels.Sp48Ntsc.Id,
+            ClockMultiplier = 4,
+            SoundLevel = SoundLevels.Low,
+            FastLoad = false,
+            SnowEffect = false,
+            LateUlaTiming = true,
+        };
+
+        MachineSettings.Apply(controller, null, settings);
+        controller.RunIteration();
+
+        Assert.Equal(MachineState.Stopped, controller.State);
+        Assert.Equal(ZxSpectrum48Model.Ntsc48, machine.Model);
+        Assert.Equal(4, machine.TargetClockMultiplier);
+        Assert.False(machine.FastLoad);
+        Assert.False(machine.SnowEffect);
+        Assert.True(machine.LateTiming);
+        Assert.Equal(SoundLevels.Low, controller.SoundLevel, 6);
+        // The controller reads the model's clock and frame again.
+        Assert.Equal((machine.BaseClockFrequency, machine.TactsInFrame), (controller.BaseClockFrequency, controller.TactsInFrame));
+        Assert.Equal(59_136, controller.TactsInFrame);
+        Assert.Equal(4L * machine.BaseClockFrequency, controller.ClockFrequency);
+    }
+
+    [Fact]
+    public void Another_model_stops_a_running_machine_which_waits_to_start_and_the_other_settings_do_not()
+    {
+        var (controller, machine) = Create();
+        var settings = new UserSettings();
+        MachineSettings.Apply(controller, null, settings);
+        controller.Start(debug: false);
+        RunFrames(controller, 3);
+
+        var faster = settings with { ClockMultiplier = 2, LateUlaTiming = true };
+        MachineSettings.Apply(controller, settings, faster);
+        RunFrames(controller, 1);
+        Assert.Equal(4, controller.FrameCount);
+        Assert.Equal(2, machine.ClockMultiplier);
+        Assert.True(machine.LateTiming);
+
+        Assert.True(controller.HasStarted);
+        MachineSettings.Apply(controller, faster, faster with { MachineModel = MachineModels.Sp48Pal16K.Id });
+        Assert.False(controller.RunIteration());
+
+        // As the current Klive IDE makes a new machine: it waits for Run, with no picture.
+        Assert.Equal(MachineState.Stopped, controller.State);
+        Assert.False(controller.HasStarted);
+        Assert.False(controller.Frames.Read(_ => { }));
+        Assert.Equal(ZxSpectrum48Model.Pal16, machine.Model);
+        controller.Start(debug: false);
+        RunFrames(controller, 1);
+        Assert.Equal(1, controller.FrameCount);
+        // The 16K has no RAM above $8000.
+        Assert.Equal(0xff, machine.ReadMemory(0x9000));
+    }
+
+    [Fact]
+    public void Settings_the_machine_has_already_are_not_sent_again()
+    {
+        var (controller, _) = Create();
+        var settings = new UserSettings();
+        MachineSettings.Apply(controller, null, settings);
+        controller.RunIteration();
+        var configured = 0;
+        controller.Configured += (_, _) => configured++;
+
+        MachineSettings.Apply(controller, settings, settings with { });
+        controller.RunIteration();
+
+        Assert.Equal(0, configured);
+    }
+
+    [Fact]
+    public void The_128K_replaces_a_running_48K_which_waits_to_start_with_the_128Ks_frame_and_the_settings()
+    {
+        var (controller, first) = Create();
+        var settings = new UserSettings { ClockMultiplier = 2, FastLoad = false, SnowEffect = false, LateUlaTiming = true };
+        MachineSettings.Apply(controller, null, settings);
+        controller.Start(debug: false);
+        RunFrames(controller, 3);
+        var configured = 0;
+        controller.Configured += (_, _) => configured++;
+
+        var sp128 = settings with { MachineModel = MachineModels.Sp128Model.Id };
+        MachineSettings.Apply(controller, settings, sp128);
+        Assert.False(controller.RunIteration());
+
+        var machine = Assert.IsType<ZxSpectrum128Machine>(controller.Machine);
+        Assert.NotSame(first, machine);
+        Assert.Equal(MachineState.Stopped, controller.State);
+        Assert.False(controller.HasStarted);
+        Assert.False(controller.Frames.Read(_ => { }));
+        Assert.True(configured > 0);
+        Assert.Equal((3_546_900, 70_908), (controller.BaseClockFrequency, controller.TactsInFrame));
+        Assert.Equal((machine.ScreenWidth, machine.ScreenHeight), (controller.ScreenWidth, controller.ScreenHeight));
+        Assert.Equal(2, machine.TargetClockMultiplier);
+        Assert.False(machine.FastLoad);
+        Assert.False(machine.SnowEffect);
+        Assert.True(machine.LateTiming);
+
+        // Run powers it on with a hard reset, which the 128K's sets the multiplier back after (R1).
+        controller.Start(debug: false);
+        RunFrames(controller, 2);
+        Assert.Equal(2, machine.TargetClockMultiplier);
+        Assert.Equal(2, machine.ClockMultiplier);
+        Assert.Equal(2, controller.FrameCount);
+
+        // And back: a 48K model is another machine again.
+        MachineSettings.Apply(controller, sp128, sp128 with { MachineModel = MachineModels.Sp48Ntsc.Id });
+        controller.RunIteration();
+        var back = Assert.IsType<ZxSpectrum48Machine>(controller.Machine);
+        Assert.Equal(ZxSpectrum48Model.Ntsc48, back.Model);
+        Assert.Equal(59_136, controller.TactsInFrame);
+        Assert.Equal(MachineState.Stopped, controller.State);
+    }
+
+    [Fact]
+    public void A_48K_model_of_the_running_48K_is_a_hard_reset_of_the_same_machine()
+    {
+        var (controller, machine) = Create();
+        var settings = new UserSettings();
+        MachineSettings.Apply(controller, null, settings);
+
+        MachineSettings.Apply(controller, settings, settings with { MachineModel = MachineModels.Sp48Pal16K.Id });
+        controller.RunIteration();
+
+        Assert.Same(machine, controller.Machine);
+        Assert.Equal(ZxSpectrum48Model.Pal16, machine.Model);
+    }
+
+    [Fact]
+    public void The_settings_start_on_the_128K_when_the_file_says_so()
+    {
+        var (controller, _) = Create();
+
+        MachineSettings.Apply(controller, null, new UserSettings { MachineModel = MachineModels.Sp128Model.Id });
+        controller.RunIteration();
+
+        Assert.IsType<ZxSpectrum128Machine>(controller.Machine);
+        Assert.Equal(70_908, controller.TactsInFrame);
+    }
+
+    [Fact]
+    public void The_tape_goes_into_the_new_machine_and_back_in_after_the_128Ks_reset()
+    {
+        var (controller, _) = Create();
+        var settings = new UserSettings();
+        MachineSettings.Apply(controller, null, settings);
+        TapeDataBlock[] tape = [new() { Data = [0x00, 0x03, 0x41, 0x42] }];
+        controller.InsertTape("test.tap", tape);
+        controller.RunIteration();
+
+        MachineSettings.Apply(controller, settings, settings with { MachineModel = MachineModels.Sp128Model.Id });
+        controller.RunIteration();
+        var deck = Assert.IsAssignableFrom<ITapeDeck>(controller.Machine);
+        Assert.Same(tape, deck.TapeBlocks);
+        Assert.Equal("test.tap", controller.TapeName);
+
+        // The 128K's reset takes the tape out (T1a); the controller puts it back.
+        controller.Start(debug: false);
+        RunFrames(controller, 1);
+        Assert.Same(tape, deck.TapeBlocks);
+
+        controller.EjectTape();
+        controller.Restart();
+        RunFrames(controller, 1);
+        Assert.Empty(deck.TapeBlocks);
+    }
+
+    private static (MachineController Controller, ZxSpectrum48Machine Machine) Create()
+    {
+        var machine = new ZxSpectrum48Machine();
+        return (new MachineController(machine, action => action(), new Clock(), startThread: false), machine);
+    }
+
+    private static void RunFrames(MachineController controller, int count)
+    {
+        var target = controller.FrameCount + count;
+        for (var i = 0; i < 100 && controller.FrameCount < target; i++)
+        {
+            controller.RunIteration();
+        }
+        Assert.Equal(target, controller.FrameCount);
+    }
+
+    /* A clock that is always at the next frame's time */
+    private sealed class Clock : IFrameClock
+    {
+        public long Frequency => 1_000_000_000;
+
+        public long Now { get; private set; }
+
+        public void WaitUntil(long deadline, WaitHandle wake) => Now = Math.Max(Now, deadline);
+    }
+}

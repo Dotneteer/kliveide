@@ -34,6 +34,16 @@ icons.
     the UI dispatcher between tests, and a post that reads it then may make it on the machine
     thread. The next test's setup then fails with "The calling thread cannot access this object"
     in `DefaultRenderLoop.Add`, on CI and now and then.
+  - Close every window whose machine ran (`EmulatorTests.Dispose`): closing ends the machine's
+    thread. A machine left running posts its frames into the next tests' dispatcher, and a later
+    test's cleanup (`Dispatcher.ResetForUnitTests`) lays out that old window and fails with "Could
+    not create glyphTypeface" for Inter, on CI and now and then, in whichever test comes next.
+  - A command sent to the machine thread runs between frames, after the frame it is making: a
+    pause empties the sound ring on the thread as well as on the UI thread, or that frame is left
+    in it.
+  - To count what the UI does with frames that piled up, pause the machine before the UI
+    catches up (`RunJobs`): under coverage the catching up is slow, and frames made meanwhile
+    are counted too (`EmulatorStatusTests`).
 - `Focus()` on a control that is not shown does nothing and reports nothing: after
   `FocusEmulator`, a document in the same region as the emulator is behind it, so open its tab
   again before focusing its content.
@@ -48,6 +58,11 @@ icons.
 - Headless hit testing uses the last frame drawn: after changing a `ScrollViewer`'s offset, call
   `window.CaptureRenderedFrame()?.Dispose()` before clicking, or the click lands where the old
   offset put things.
+- To look at a control as drawn, a throwaway headless test can save the window:
+  `window.CaptureRenderedFrame()!.Save(path)` (obsolete overload, so `#pragma warning disable
+  CS0618`), then read the PNG. The main window opens on Welcome: call
+  `window.Documents.Open(window.Emulator.Document)` first to see the emulator and its keyboard.
+  Delete the test before committing.
 
 - A `RenderTargetBitmap`'s bytes are in the platform's order: RGBA on macOS, BGRA elsewhere.
   A pixel test reads `bitmap.Format` (`PixelFormats.Rgba8888`) before picking the red byte

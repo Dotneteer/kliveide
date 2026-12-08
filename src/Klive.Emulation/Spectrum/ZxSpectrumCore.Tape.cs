@@ -18,7 +18,13 @@ public abstract partial class ZxSpectrumCore
     private const int TapeDataPilotCount = 3223;
     private const int TapeMinSavePilotPulseCount = 3000;
     private const int TapeSavePulseTolerance = 24;
-    private const long TapeTooLongSavePause = 3500000;
+    /*
+     * A SAVE has ended once the MIC bit stays still this many frames. The ROM's SA-CONTROL waits 50
+     * frames (50 HALTs) between the header and the data, so the limit is in frames: the C core's
+     * 3,500,000 T-states passed that wait on the 128K (50 x 70,908) and at 2x or faster, and the
+     * data started a new SAVE without its header (ZX Spectrum 128K plan, T2).
+     */
+    private const int TapeTooLongSavePauseFrames = 75;
     private const int TapePilotPulseLength = 2168;
     private const int TapeSync1PulseLength = 667;
     private const int TapeSync2PulseLength = 735;
@@ -270,7 +276,7 @@ public abstract partial class ZxSpectrumCore
         _tapeSaveLastPulse = TapeMicPulseNone;
     }
 
-    private void TapeClear()
+    private protected void TapeClear()
     {
         _tapeBlocks = [];
         _tapeCurrentBlockIndex = 0;
@@ -480,7 +486,14 @@ public abstract partial class ZxSpectrumCore
     /* The first byte the C core held for a block: a pulse entry starts with its length's low byte */
     private static int TapeBlockFirstByte(TapeDataBlock block) => block.Pulses is { } pulses ? pulses[0].Length & 0xff : block.Data[0];
 
-    private long TapeBlockPauseTacts(TapeDataBlock block) => (long)(_baseClockFrequency / 1000) * block.PauseAfter;
+    private long TapeBlockPauseTacts(TapeDataBlock block) => TapePauseTacts(block.PauseAfter);
+
+    /*
+     * tapeBlockPauseTacts: the clock / 1000, times the pause in milliseconds. The machine's clock
+     * variable has its own type in each C core: the 48K's is an integer, so the division truncates
+     * (3,527 T a millisecond on the NTSC model, not 3,527.5).
+     */
+    private protected virtual long TapePauseTacts(int pauseAfter) => (long)(_baseClockFrequency / 1000) * pauseAfter;
 
     private bool CurrentTapeBlockAvailable() => _tapeLoaded && !_tapeEof && _tapeCurrentBlockIndex < _tapeBlocks.Count;
 
@@ -689,11 +702,13 @@ public abstract partial class ZxSpectrumCore
             return;
         }
 
-        if (_tapeMode == TapeModeSave && (pc == 0x0008 || _tacts - _tapeSaveLastMicBitTact > TapeTooLongSavePause))
+        if (_tapeMode == TapeModeSave && (pc == 0x0008 || _tacts - _tapeSaveLastMicBitTact > TapeTooLongSavePause()))
         {
             SetTapeModeInternal(TapeModePassive);
         }
     }
+
+    private long TapeTooLongSavePause() => (long)TapeTooLongSavePauseFrames * _tactsInFrame * _clockMultiplier;
 
     private void SetTapeEarBit(byte value)
     {

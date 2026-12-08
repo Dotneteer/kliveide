@@ -341,7 +341,8 @@ request into `dotneteer/aui`. The documentation plan's steps 1-2 run beside step
     - `kits.yml` starts from the `kits` label on a pull request. `workflow_dispatch` is in it too,
       but GitHub offers it only for workflows that are also on the default branch, `master`.
     - On macOS, a `clang` other than Apple's first on the `PATH` (Homebrew's) fails the link with
-      "library 'dl' not found".
+      "library 'dl' not found". Put Apple's first for the command:
+      `PATH=/usr/bin:$PATH dotnet run build/klive.cs -- kit`.
     - Tested with Dotneteer/kliveide#1722: all six kits built and passed their smoke tests in
       under four minutes. The project author installed the macOS arm64 `.pkg`, downloaded in a
       browser, by hand: after Open Anyway, "Klive IDE Preview" started.

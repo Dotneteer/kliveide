@@ -36,7 +36,14 @@ namespace Klive.Shell.Machines;
 /// A machine with a tape deck (<see cref="ITapeDeck"/>) gets its tapes through the controller
 /// (ZX Spectrum 48K plan, T4): a tape stays in the deck over restarts, and plays from its start
 /// after each. The deck's position comes back with each frame; a block a SAVE completed comes back
-/// as the whole SAVE so far, a <c>.tzx</c> file (<see cref="TapeSaved"/>).
+/// as the whole SAVE so far, a <c>.tzx</c> file (<see cref="TapeSaved"/>). The controller keeps the
+/// tape and puts it in again after each reset, as the current Klive IDE does: the 128K's reset
+/// takes it out (ZX Spectrum 128K plan, T1a).
+/// </para>
+/// <para>
+/// The machine can be swapped for another (<see cref="SwitchMachine"/>, ZX Spectrum 128K plan, R1):
+/// between frames, on the machine thread, with the frame, the clock, the picture's size, the sound
+/// ring and the tape deck following.
 /// </para>
 /// </remarks>
 public sealed class MachineController : IDisposable
@@ -44,7 +51,8 @@ public sealed class MachineController : IDisposable
     /* How many frames late the machine may fall before it stops catching up and keeps the pace from now */
     private const int MaxLagFrames = 5;
 
-    private readonly IMachine _machine;
+    /* The machine thread's machine, its deck and the sound's ring: SwitchMachine changes them there */
+    private IMachine _machine;
     private readonly IFrameClock _clock;
     private readonly Action<Action> _post;
     private readonly ConcurrentQueue<Action> _commands = new();
@@ -52,8 +60,8 @@ public sealed class MachineController : IDisposable
     private readonly Thread? _thread;
     private readonly IDisposable? _ownedClock;
     private readonly IAudioOutput? _audio;
-    private readonly AudioRing? _ring;
-    private readonly ITapeDeck? _deck;
+    private volatile AudioRing? _ring;
+    private ITapeDeck? _deck;
     private volatile float _gain = (float)SoundLevels.High;
 
     /* The machine thread's own state: only it reads and writes these */
@@ -71,6 +79,9 @@ public sealed class MachineController : IDisposable
     private int _savedRevision;
     private long _threadMeasuredFrames;
     private double _threadAverageMilliseconds;
+    private int _threadClockMultiplier = 1;
+    private bool _threadFastLoad = true;
+    private IReadOnlyList<TapeDataBlock>? _threadTape;
 
     /*
      * The newest frame's report (performance plan, step 3). The machine thread writes it under the
@@ -106,6 +117,7 @@ public sealed class MachineController : IDisposable
         _post = post ?? throw new ArgumentNullException(nameof(post));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _applyReport = ApplyReport;
+        Machine = machine;
         BaseClockFrequency = machine.BaseClockFrequency;
         TactsInFrame = machine.TactsInFrame;
         ScreenWidth = machine.ScreenWidth;
@@ -158,8 +170,14 @@ public sealed class MachineController : IDisposable
     /// <summary>The machine's state.</summary>
     public MachineState State { get; private set; }
 
+    /// <summary>
+    /// The machine, as the UI knows it: <see cref="SwitchMachine"/> changes it at once, the machine
+    /// thread at its next turn. Only the machine thread touches the machine; the UI may ask what it is.
+    /// </summary>
+    public IMachine Machine { get; private set; }
+
     /// <summary>Whether the machine has a tape deck.</summary>
-    public bool HasTapeDeck => _deck is not null;
+    public bool HasTapeDeck => Machine is ITapeDeck;
 
     /// <summary>The tape's name in the deck, its file's name; <see langword="null"/> when there is none.</summary>
     public string? TapeName { get; private set; }
@@ -177,10 +195,11 @@ public sealed class MachineController : IDisposable
         set
         {
             field = value;
-            if (_deck is { } deck)
+            Send(() =>
             {
-                Send(() => deck.FastLoad = value);
-            }
+                _threadFastLoad = value;
+                _deck?.FastLoad = value;
+            });
         }
     } = true;
 
@@ -215,7 +234,11 @@ public sealed class MachineController : IDisposable
         set
         {
             field = value;
-            Send(() => _machine.TargetClockMultiplier = value);
+            Send(() =>
+            {
+                _threadClockMultiplier = value;
+                _machine.TargetClockMultiplier = value;
+            });
             Configured?.Invoke(this, EventArgs.Empty);
         }
     } = 1;
@@ -308,6 +331,9 @@ public sealed class MachineController : IDisposable
             Send(() =>
             {
                 _running = false;
+                // The device's pause empties the ring at once; a frame finished after it is
+                // dropped here, where no frame follows.
+                _ring?.Reset();
                 ReportProgramCounter();
             });
             Set(MachineState.Paused);
@@ -341,6 +367,7 @@ public sealed class MachineController : IDisposable
             {
                 _running = false;
                 _threadRun = run;
+                _ring?.Reset();
                 ClearKeystrokes();
                 ReportProgramCounter();
             });
@@ -383,24 +410,28 @@ public sealed class MachineController : IDisposable
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(blocks);
-        if (_deck is not { } deck)
+        if (!HasTapeDeck)
         {
             return;
         }
         TapeName = name;
         TapeBlockCount = blocks.Count;
         TapeBlockIndex = 0;
-        Send(() => deck.InsertTape(blocks));
+        Send(() =>
+        {
+            _threadTape = blocks;
+            _deck?.InsertTape(blocks);
+        });
         TapeChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Starts the tape again from its first block.</summary>
     public void RewindTape()
     {
-        if (_deck is { } deck && TapeName is not null)
+        if (TapeName is not null)
         {
             TapeBlockIndex = 0;
-            Send(deck.RewindTape);
+            Send(() => _deck?.RewindTape());
             TapeChanged?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -408,12 +439,16 @@ public sealed class MachineController : IDisposable
     /// <summary>Takes the tape out of the deck.</summary>
     public void EjectTape()
     {
-        if (_deck is { } deck && TapeName is not null)
+        if (TapeName is not null)
         {
             TapeName = null;
             TapeBlockCount = 0;
             TapeBlockIndex = 0;
-            Send(deck.EjectTape);
+            Send(() =>
+            {
+                _threadTape = null;
+                _deck?.EjectTape();
+            });
             TapeChanged?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -450,6 +485,47 @@ public sealed class MachineController : IDisposable
                 Configured?.Invoke(this, EventArgs.Empty);
             });
         });
+    }
+
+    /// <summary>
+    /// Runs <paramref name="machine"/> from now on, in place of the machine (ZX Spectrum 128K plan,
+    /// R1, U1): as a change to another model, the machine that runs or is paused stops, its picture
+    /// goes, and the new one waits to be started (<see cref="HasStarted"/>). It gets the sound's
+    /// rate, the clock multiplier, fast loading and the tape; the sound's ring is made for its frame,
+    /// and the clock, the frame and the picture's size are read again (<see cref="Configured"/>).
+    /// </summary>
+    /// <param name="machine">The machine, powered on; from now on only the machine thread touches it.</param>
+    public void SwitchMachine(IMachine machine)
+    {
+        ArgumentNullException.ThrowIfNull(machine);
+        HasStarted = false;
+        Stop();
+        Machine = machine;
+        if (machine is not ITapeDeck && TapeName is not null)
+        {
+            TapeName = null;
+            TapeBlockCount = 0;
+            TapeBlockIndex = 0;
+            TapeChanged?.Invoke(this, EventArgs.Empty);
+        }
+        Configure(_ =>
+        {
+            _machine = machine;
+            _deck = machine as ITapeDeck;
+            _savedRevision = 0;
+            machine.TargetClockMultiplier = _threadClockMultiplier;
+            if (_deck is { } deck)
+            {
+                deck.FastLoad = _threadFastLoad;
+            }
+            InsertKeptTape();
+            if (_audio is { } audio)
+            {
+                machine.SetAudioSampleRate(audio.SampleRate);
+                // A new ring, as the frame may differ; the device reads the newest one.
+                _ring = audio.CreateRing((double)audio.SampleRate * machine.TactsInFrame / machine.BaseClockFrequency);
+            }
+        }, newMachine: true);
     }
 
     /// <summary>Ends the machine thread; the machine stops where it is.</summary>
@@ -492,6 +568,9 @@ public sealed class MachineController : IDisposable
         {
             ClearKeystrokes();
             _machine.HardReset();
+            // The 128K's reset sets the multiplier back to 1 and takes the tape out (R1, T1a).
+            _machine.TargetClockMultiplier = _threadClockMultiplier;
+            InsertKeptTape();
             _threadRun = run;
             _threadMeasuredFrames = 0;
             _threadAverageMilliseconds = 0;
@@ -499,6 +578,15 @@ public sealed class MachineController : IDisposable
             _paceFromNow = true;
         });
         Set(MachineState.Running);
+    }
+
+    /* On the machine thread: the tape the user put in goes into the deck again, at its start */
+    private void InsertKeptTape()
+    {
+        if (_threadTape is { } tape && _deck is { } deck)
+        {
+            deck.InsertTape(tape);
+        }
     }
 
     /* Queues work for the machine thread; after Dispose there is none to do it */

@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Layout;
 using Klive.Shell.Audio;
 using Klive.Shell.Machines;
@@ -56,8 +55,11 @@ public sealed record UserSettings
     /// <summary>How the emulator's picture is scaled into its space, from View › Emulator Screen.</summary>
     public ScreenScaling EmulatorScreen { get; init; } = ScreenScaling.Fit;
 
-    /// <summary>The machine's model, from Machine › Machine Type (ZX Spectrum 48K plan, U1, U2).</summary>
-    public ZxSpectrum48Model MachineModel { get; init; } = ZxSpectrum48Model.Pal48;
+    /// <summary>
+    /// The machine's model, from Machine › Machine Type (ZX Spectrum 48K plan, U1, U2): its id in
+    /// <see cref="MachineModels"/>, <c>sp48/pal</c> or <c>sp128/sp128</c> (ZX Spectrum 128K plan, U3).
+    /// </summary>
+    public string MachineModel { get; init; } = MachineModels.Sp48Pal.Id;
 
     /// <summary>The clock multiplier, from Machine › Speed: one of <see cref="ClockMultipliers"/>.</summary>
     public int ClockMultiplier { get; init; } = 1;

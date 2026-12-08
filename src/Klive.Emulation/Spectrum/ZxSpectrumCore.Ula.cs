@@ -405,7 +405,7 @@ public abstract partial class ZxSpectrumCore
 
     private protected static bool IsContendedIoAddress(int address) => (address & 0xc000) == 0x4000;
 
-    private protected bool ShouldRaiseInterrupt() => CurrentFrameTact() < 32;
+    private protected bool ShouldRaiseInterrupt() => CurrentFrameTact() < _interruptTacts;
 
     private protected void BeginBorderFrame(long frameStartTact)
     {

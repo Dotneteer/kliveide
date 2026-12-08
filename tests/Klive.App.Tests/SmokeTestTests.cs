@@ -79,6 +79,7 @@ public class SmokeTestTests
         Assert.Equal(window.Activities.Activities.Select(a => a.Name), steps.Select(s => s.Name).Intersect(window.Activities.Activities.Select(a => a.Name)));
         Assert.All(window.Arrangement.All, pane => Assert.True(pane.IsExpanded || window.Panel.Tabs.Any(t => t.Panes.Contains(pane)), pane.Name));
         Assert.Contains("Secondary Side Bar", steps.Select(s => s.Name));
+        Assert.IsType<Klive.Emulation.Machines.ZxSpectrum128.ZxSpectrum128Machine>(window.Machine.Machine);
         Assert.Equal(window.Panel.Tabs.Select(t => t.Name), steps.TakeLast(window.Panel.Tabs.Count).Select(s => s.Name));
         Assert.True(window.WindowLayout.IsVisible(LayoutPart.SecondarySideBar));
         Assert.True(window.WindowLayout.IsVisible(LayoutPart.Panel));

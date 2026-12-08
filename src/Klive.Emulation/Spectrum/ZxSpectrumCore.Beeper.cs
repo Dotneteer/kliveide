@@ -1,8 +1,8 @@
 // Ported from the current Klive IDE's src/emu/machines/zxSpectrum/wasm/common/zx-spectrum-beeper.c,
 // commit f0f84414ca (ZX Spectrum 48K plan, N2, N7): the beeper's audio. A sample is the exact
 // average of the EAR and MIC levels over its window, through a DC-blocking filter, as the real
-// machine's capacitor couples it. The AY's parts (SP48_AUDIO_EXTRA_* and the AY taps) are zero
-// here; the 128K plan adds them.
+// machine's capacitor couples it. The C file's SP48_AUDIO_* hooks, which a machine with an AY
+// fills, are the virtual methods at the end; they are zero here.
 
 namespace Klive.Emulation.Spectrum;
 
@@ -198,6 +198,7 @@ public abstract partial class ZxSpectrumCore
         }
 
         Span<double> stateShare = stackalloc double[4];
+        BeforeAudioSample(_audioNextSampleTact);
         var rawLeft = GetExactWindowAudioSample(_audioNextSampleTact, stateShare);
 
         /*
@@ -209,27 +210,27 @@ public abstract partial class ZxSpectrumCore
         {
             var tap = _audioTaps.AsSpan(_audioSampleCount * AudioChannels, AudioChannels);
             var earLevel = (stateShare[2] + stateShare[3]) * 0.66;
-            tap[AudioChannelBeeper] = earChannel == AudioChannelBeeper ? AudioTapWord(earLevel, AudioSampleScale) : (short)0;
-            tap[AudioChannelTape] = earChannel == AudioChannelTape ? AudioTapWord(earLevel, AudioSampleScale) : (short)0;
-            tap[AudioChannelMic] = AudioTapWord((stateShare[1] + stateShare[3]) * 0.33, AudioSampleScale);
-            tap[AudioChannelAyA] = AudioTapWord(0.0, AudioSampleScale);
-            tap[AudioChannelAyB] = AudioTapWord(0.0, AudioSampleScale);
-            tap[AudioChannelAyC] = AudioTapWord(0.0, AudioSampleScale);
+            tap[AudioChannelBeeper] = earChannel == AudioChannelBeeper ? AudioTapWord(earLevel, _audioSampleScale) : (short)0;
+            tap[AudioChannelTape] = earChannel == AudioChannelTape ? AudioTapWord(earLevel, _audioSampleScale) : (short)0;
+            tap[AudioChannelMic] = AudioTapWord((stateShare[1] + stateShare[3]) * 0.33, _audioSampleScale);
+            tap[AudioChannelAyA] = AudioTapWord(AyChannelAudioLevel(0), _audioSampleScale);
+            tap[AudioChannelAyB] = AudioTapWord(AyChannelAudioLevel(1), _audioSampleScale);
+            tap[AudioChannelAyC] = AudioTapWord(AyChannelAudioLevel(2), _audioSampleScale);
         }
 
         /* The beeper and the AY are mixed before the DC-blocking filter, as on the real machines */
         var alpha = AudioDcFilterAlpha();
-        var inLeft = rawLeft + 0.0;
+        var inLeft = rawLeft + AudioExtraLevel();
         // The C core takes the right input from the left level too (`rawLeft + SP48_AUDIO_EXTRA_RIGHT()`).
-        var inRight = rawLeft + 0.0;
+        var inRight = rawLeft + AudioExtraLevel();
         var outLeft = inLeft - _dcFilterPrevInputLeft + (alpha * _dcFilterPrevOutputLeft);
         var outRight = inRight - _dcFilterPrevInputRight + (alpha * _dcFilterPrevOutputRight);
         _dcFilterPrevInputLeft = inLeft;
         _dcFilterPrevInputRight = inRight;
         _dcFilterPrevOutputLeft = outLeft;
         _dcFilterPrevOutputRight = outRight;
-        _audioSamples[_audioSampleCount * 2] = ClampAudioWord(outLeft * AudioSampleScale);
-        _audioSamples[(_audioSampleCount * 2) + 1] = ClampAudioWord(outRight * AudioSampleScale);
+        _audioSamples[_audioSampleCount * 2] = ClampAudioWord(outLeft * _audioSampleScale);
+        _audioSamples[(_audioSampleCount * 2) + 1] = ClampAudioWord(outRight * _audioSampleScale);
 
         /*
          * The heard mix: the same filter on the mix with the mixer's gains. At unity it takes the
@@ -244,8 +245,8 @@ public abstract partial class ZxSpectrumCore
             var beeper = (stateShare[1] * 0.33 * micGain)
                 + (stateShare[2] * 0.66 * earGain)
                 + (stateShare[3] * ((2.0 * earGain) + micGain) / 3.0);
-            heardLeft = beeper;
-            heardRight = beeper;
+            heardLeft = beeper + HeardAudioExtraLevel();
+            heardRight = beeper + HeardAudioExtraLevel();
         }
         var heardOutLeft = heardLeft - _audioHeardDcPrevInputLeft + (alpha * _audioHeardDcPrevOutputLeft);
         var heardOutRight = heardRight - _audioHeardDcPrevInputRight + (alpha * _audioHeardDcPrevOutputRight);
@@ -253,12 +254,32 @@ public abstract partial class ZxSpectrumCore
         _audioHeardDcPrevInputRight = heardRight;
         _audioHeardDcPrevOutputLeft = heardOutLeft;
         _audioHeardDcPrevOutputRight = heardOutRight;
-        _audioHeardSamples[_audioSampleCount * 2] = ClampAudioWord(heardOutLeft * AudioSampleScale);
-        _audioHeardSamples[(_audioSampleCount * 2) + 1] = ClampAudioWord(heardOutRight * AudioSampleScale);
+        _audioHeardSamples[_audioSampleCount * 2] = ClampAudioWord(heardOutLeft * _audioSampleScale);
+        _audioHeardSamples[(_audioSampleCount * 2) + 1] = ClampAudioWord(heardOutRight * _audioSampleScale);
         _audioSampleCount++;
         _audioNextSampleTact += _audioSampleLength * _clockMultiplier;
         UpdateNextAudioSampleTactFloor();
     }
+
+    /*
+     * The C file's hooks for a sound source beside the beeper (the AY). Its LEFT and RIGHT hooks are
+     * one method here, as every machine that fills them gives both sides the same mono level. They
+     * run once a sample, never per tact (`.ai/performance.md`).
+     */
+
+    /* SP48_AUDIO_BEFORE_SAMPLE: brings the source up to the sample's end tact */
+    private protected virtual void BeforeAudioSample(double sampleEndTact)
+    {
+    }
+
+    /* SP48_AUDIO_EXTRA_LEFT and _RIGHT: the source's level, added to the beeper's */
+    private protected virtual double AudioExtraLevel() => 0.0;
+
+    /* SP48_AUDIO_AY_CHANNEL_LEVEL: an AY channel's level (0-2), for the mixer's taps */
+    private protected virtual double AyChannelAudioLevel(int channel) => 0.0;
+
+    /* SP48_AUDIO_HEARD_EXTRA_LEFT and _RIGHT: the source's level with the mixer's gains */
+    private protected virtual double HeardAudioExtraLevel() => 0.0;
 
     /// <summary>Sets the host's audio sample rate; 0 means 44,100 Hz.</summary>
     public void SetAudioSampleRate(int rate)

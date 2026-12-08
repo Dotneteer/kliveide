@@ -25,7 +25,37 @@ public sealed record SeparatorEntry : MenuEntry;
 /// <summary>An item that opens a submenu, such as View › Zoom.</summary>
 /// <param name="Label">The item's text.</param>
 /// <param name="Entries">The submenu's entries.</param>
-public sealed record SubmenuEntry(string Label, IReadOnlyList<MenuEntry> Entries) : MenuEntry;
+/// <param name="LiveLabel">The item's text when it changes, as the machine's submenu's does; it wins over <paramref name="Label"/>.</param>
+public sealed record SubmenuEntry(string Label, IReadOnlyList<MenuEntry> Entries, MenuLabel? LiveLabel = null) : MenuEntry
+{
+    /// <summary>The item's text now.</summary>
+    public string Text => LiveLabel?.Text ?? Label;
+}
+
+/// <summary>
+/// A submenu's text that changes while the menus live, such as Machine › ZX Spectrum 48K, which is
+/// named after the machine (ZX Spectrum 128K plan, U2).
+/// </summary>
+/// <param name="text">The text at first.</param>
+public sealed class MenuLabel(string text)
+{
+    /// <summary>The text; the menus follow a change.</summary>
+    public string Text
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                Changed?.Invoke(this, EventArgs.Empty);
+            }
+        }
+    } = text;
+
+    /// <summary>Raised after <see cref="Text"/> changed.</summary>
+    public event EventHandler? Changed;
+}
 
 /// <summary>A menu of the menu bar, such as File.</summary>
 /// <param name="Label">The menu's title.</param>

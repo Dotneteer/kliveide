@@ -99,6 +99,12 @@ public static class Palette
         /// <summary>A key of a virtual keyboard.</summary>
         public static readonly Color Key = Color.Parse("#707070");
 
+        /// <summary>The ZX Spectrum 128K keyboard's ground around each key.</summary>
+        public static readonly Color Key128 = Color.Parse("#1c1c1c");
+
+        /// <summary>The raised face of a ZX Spectrum 128K key.</summary>
+        public static readonly Color KeyRaise = Color.Parse("#303030");
+
         /// <summary>A key's main legend: its letter, its keyword.</summary>
         public static readonly Color LegendMain = Color.Parse("#e0e0e0");
 

@@ -20,7 +20,9 @@ public abstract partial class ZxSpectrumCore : ITapeDeck
     private protected const int PixelBufferGuardLines = 4;
     private protected const int PixelBufferWordsMax = ScreenBufferWidthMax * (ScreenBufferLinesMax + PixelBufferGuardLines);
     private protected const int TactsPerFramePal = 69888;
-    private protected const int TactsPerFrameMax = TactsPerFramePal;
+    /* The per-tact tables hold the longest frame: the 128K's 311 lines of 228 T */
+    private protected const int TactsPerFrameMax = 70908;
+    private protected const int InterruptTacts48 = 32;
     private protected const int BaseClockFrequencyPal = 3500000;
     private protected const int BaseClockFrequencyNtsc = 3527500;
     private protected const int DefaultSampleRate = 44100;
@@ -29,7 +31,7 @@ public abstract partial class ZxSpectrumCore : ITapeDeck
     public const int AudioSampleCapacity = 2048;
 
     private protected const int AudioTransitionCapacity = 8192;
-    private protected const double AudioSampleScale = 32767.0;
+    private protected const double AudioSampleScale48 = 32767.0;
 
     private protected const byte TapeModePassive = 0;
     private protected const byte TapeModeLoad = 1;
@@ -82,7 +84,16 @@ public abstract partial class ZxSpectrumCore : ITapeDeck
     private protected int _displayTopLine;
     private protected int _baseClockFrequency = BaseClockFrequencyPal;
 
+    /* The lines of the pixel buffer before the picture's first line (PixelBufferStartOffset) */
+    private protected int _pixelBufferStartLines = 1;
+
+    /* How many T-states the INT pulse lasts from the frame's start: 32 on the 48K, 35 on the 128K */
+    private protected int _interruptTacts = InterruptTacts48;
+
     /* The beeper */
+
+    /* A level of 1.0 as an audio word (SP48_AUDIO_SAMPLE_SCALE): lower where the AY adds to the beeper */
+    private protected double _audioSampleScale = AudioSampleScale48;
     private protected int _audioSampleRate = DefaultSampleRate;
     private protected int _audioSampleCount;
     private protected double _audioSampleLength;
@@ -166,13 +177,17 @@ public abstract partial class ZxSpectrumCore : ITapeDeck
     public ReadOnlySpan<uint> PixelBuffer => _pixelBuffer;
 
     /// <summary>
-    /// Where the picture's first visible line starts in <see cref="PixelBuffer"/>, after a guard
-    /// line (<c>sp48GetPixelBufferStartOffset</c>).
+    /// Where the picture's first visible line starts in <see cref="PixelBuffer"/>: after a guard
+    /// line on the 48K (<c>sp48GetPixelBufferStartOffset</c>), at 0 on the 128K
+    /// (<c>sp128GetPixelBufferStartOffset</c>).
     /// </summary>
-    public int PixelBufferStartOffset => CurrentScreenWidth();
+    public int PixelBufferStartOffset => _pixelBufferStartLines * CurrentScreenWidth();
 
     /// <summary>The audio samples of the last frame, left and right interleaved, as the host plays them.</summary>
     public ReadOnlySpan<short> AudioSamples => _audioHeardSamples.AsSpan(0, _audioSampleCount * 2);
+
+    /* The machine's own samples, before the mixer's gains: the heard mix's at unity */
+    internal ReadOnlySpan<short> MachineAudioSamples => _audioSamples.AsSpan(0, _audioSampleCount * 2);
 
     /// <summary>The base clock frequency in Hz.</summary>
     public int BaseClockFrequency => _baseClockFrequency;

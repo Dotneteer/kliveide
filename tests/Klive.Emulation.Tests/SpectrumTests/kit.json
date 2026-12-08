@@ -340,6 +340,112 @@
           "extracted": true
         }
       ]
+    },
+    {
+      "id": "ula128-timing",
+      "title": "ULA 128 Timing Test",
+      "machines": [
+        "128K"
+      ],
+      "wiki": "https://github.com/redcode/ZXSpectrum/wiki/ULA-128-Timing-Test",
+      "licence": "not stated",
+      "downloads": [
+        {
+          "file": "ULA 128 Timing Test (2012-10-06)(azesmbog)[!].tap",
+          "url": "https://zxe.io/depot/software/ZX%20Spectrum/ULA%20128%20Timing%20Test%20(2012-10-06)(azesmbog)%5B!%5D.tap",
+          "size": 16338,
+          "sha256": "59578bae6352d6a92b1887b392ee786aa9f162624a1ddef9541037b517b0c90f",
+          "extracted": false
+        }
+      ]
+    },
+    {
+      "id": "timing-tests-128k",
+      "title": "ZX Spectrum Timing Tests - 128K",
+      "machines": [
+        "128K"
+      ],
+      "wiki": "https://github.com/redcode/ZXSpectrum/wiki/ZX-Spectrum-Timing-Tests-128K",
+      "licence": "not stated",
+      "downloads": [
+        {
+          "file": "ZX Spectrum Timing Tests - 128K v1.0 (2015-03-30)(Butler, Richard; Butler, Tim)[!].szx",
+          "url": "https://zxe.io/depot/software/ZX%20Spectrum/ZX%20Spectrum%20Timing%20Tests%20-%20128K%20v1.0%20(2015-03-30)(Butler%2C%20Richard%3B%20Butler%2C%20Tim)%5B!%5D.szx",
+          "size": 6170,
+          "sha256": "cc380ad8f77fa8a66d4c1e92cd7be4bad71dac6d051da9464d6ca5ca942a7261",
+          "extracted": false
+        }
+      ]
+    },
+    {
+      "id": "float128k",
+      "title": "Float128K",
+      "machines": [
+        "128K"
+      ],
+      "wiki": "https://github.com/redcode/ZXSpectrum/wiki/Float128K",
+      "licence": "not stated",
+      "downloads": [
+        {
+          "file": "Float128K (2008-04-02)(Woodmass, Mark)[!].tap",
+          "url": "https://zxe.io/depot/software/ZX%20Spectrum/Float128K%20(2008-04-02)(Woodmass%2C%20Mark)%5B!%5D.tap",
+          "size": 723,
+          "sha256": "bb33aadc2cb354e2020768a0e8ce57a2b3383f64fee92dd7188c6d6c3214816f",
+          "extracted": false
+        }
+      ]
+    },
+    {
+      "id": "snow128n",
+      "title": "Snow128N",
+      "machines": [
+        "128K"
+      ],
+      "wiki": "https://github.com/redcode/ZXSpectrum/wiki/Snow128N",
+      "licence": "not stated",
+      "downloads": [
+        {
+          "file": "Snow128N (2023-04-04)(Weiv)[!].zip",
+          "url": "https://zxe.io/depot/software/ZX%20Spectrum/Snow128N%20(2023-04-04)(Weiv)%5B!%5D.zip",
+          "size": 483,
+          "sha256": "c0692851cf372c5f9d1eb0577a7700c2913953e5160e59a0a14b6835e918b0db",
+          "extracted": true
+        }
+      ]
+    },
+    {
+      "id": "ula-snow-crash",
+      "title": "ULA Snow Crash",
+      "machines": [],
+      "wiki": "https://github.com/redcode/ZXSpectrum/wiki/ULA-Snow-Crash",
+      "licence": "not stated",
+      "downloads": [
+        {
+          "file": "ULA Snow Crash (2018-02-06)(Panov, Astamur)[!].tap",
+          "url": "https://zxe.io/depot/software/ZX%20Spectrum/ULA%20Snow%20Crash%20(2018-02-06)(Panov%2C%20Astamur)%5B!%5D.tap",
+          "size": 174,
+          "sha256": "06dee881e353d4f21ad54cf24e094380fb85eff9f3a44060c462e84b7a77a302",
+          "extracted": false
+        }
+      ]
+    },
+    {
+      "id": "ir-contention-128",
+      "title": "IR Contention 128",
+      "machines": [
+        "128K/+2"
+      ],
+      "wiki": "https://github.com/redcode/ZXSpectrum/wiki/IR-Contention-128",
+      "licence": "not stated",
+      "downloads": [
+        {
+          "file": "IR Contention 128 (2023-07-02)(Woodmass, Mark)[!].tap",
+          "url": "https://zxe.io/depot/software/ZX%20Spectrum/IR%20Contention%20128%20(2023-07-02)(Woodmass%2C%20Mark)%5B!%5D.tap",
+          "size": 646,
+          "sha256": "c52f750ed36bf5426e227a38faebde5987f3ab03e33fb0e0e3740a7fe5d2ffa7",
+          "extracted": false
+        }
+      ]
     }
   ]
 }

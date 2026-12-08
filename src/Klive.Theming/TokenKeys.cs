@@ -62,6 +62,8 @@ public static class TokenKeys
     public const string DeviceBody = "Klive.Device.Body";
     public const string DeviceText = "Klive.Device.Text";
     public const string DeviceKey = "Klive.Device.Key";
+    public const string DeviceKey128 = "Klive.Device.Key128";
+    public const string DeviceKeyRaise = "Klive.Device.KeyRaise";
     public const string DeviceLegendMain = "Klive.Device.Legend.Main";
     public const string DeviceLegendSymbol = "Klive.Device.Legend.Symbol";
     public const string DeviceLegendAbove = "Klive.Device.Legend.Above";

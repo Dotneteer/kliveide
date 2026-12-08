@@ -23,15 +23,29 @@ namespace Klive.App.Tests;
 public sealed class EmulatorTests : IDisposable
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("klive-emulator-");
+    private readonly List<MainWindow> _windows = [];
 
     private static App App => (App)Application.Current!;
 
-    public void Dispose() => _folder.Delete(recursive: true);
+    /*
+     * Each window closes, which ends its machine's thread: a machine left running posts its
+     * frames into the next tests' dispatcher, whose cleanup then lays out a window of a test gone
+     * by ("Could not create glyphTypeface" on CI).
+     */
+    public void Dispose()
+    {
+        foreach (var window in _windows)
+        {
+            window.Close();
+        }
+        _folder.Delete(recursive: true);
+    }
 
-    private static MainWindow Open()
+    private MainWindow Open()
     {
         App.MenuBar = MenuBarKind.MacOSNative;
         var window = App.CreateMainWindow();
+        _windows.Add(window);
         window.Show();
         Settle(window);
         return window;
@@ -333,7 +347,7 @@ public sealed class EmulatorTests : IDisposable
         var places = 0;
         foreach (var key in Enum.GetValues<SpectrumKey>())
         {
-            foreach (var zone in Enum.GetValues<ZxSpectrum48Keyboard.KeyZone>())
+            foreach (var zone in Enum.GetValues<KeyZone>())
             {
                 if (keyboard.PointOf(key, zone) is { } point)
                 {
@@ -346,7 +360,7 @@ public sealed class EmulatorTests : IDisposable
         // key) and one below; 10 Caps Shift legends above the numbers; 8 graphics blocks.
         Assert.Equal(40 + (3 * 36) + 10 + 8, places);
 
-        Point At(SpectrumKey key, ZxSpectrum48Keyboard.KeyZone zone) =>
+        Point At(SpectrumKey key, KeyZone zone) =>
             keyboard.TranslatePoint(keyboard.PointOf(key, zone)!.Value, window)!.Value;
         Color Ground(SpectrumKey key)
         {
@@ -358,7 +372,7 @@ public sealed class EmulatorTests : IDisposable
         Assert.Equal(keyColor, Ground(SpectrumKey.Q));
 
         // A click holds the key until the button goes up: Q is line 2, bit 0.
-        var q = At(SpectrumKey.Q, ZxSpectrum48Keyboard.KeyZone.Key);
+        var q = At(SpectrumKey.Q, KeyZone.Key);
         window.MouseDown(q, MouseButton.Left);
         Settle(window);
         WaitUntil(() => window.Spectrum.GetKeyboardLine(2) == 0x01, "Q down in the matrix");
@@ -368,7 +382,7 @@ public sealed class EmulatorTests : IDisposable
         WaitUntil(() => window.Spectrum.GetKeyboardLine(2) == 0x00, "Q up in the matrix");
 
         // Caps Shift (line 0, bit 0) stays down after its click...
-        var capsShift = At(SpectrumKey.CShift, ZxSpectrum48Keyboard.KeyZone.Key);
+        var capsShift = At(SpectrumKey.CShift, KeyZone.Key);
         window.MouseDown(capsShift, MouseButton.Left);
         window.MouseUp(capsShift, MouseButton.Left);
         Settle(window);
@@ -378,7 +392,7 @@ public sealed class EmulatorTests : IDisposable
         Assert.NotEqual(keyColor, Ground(SpectrumKey.CShift));
 
         // ...until the next key's click ends: 1 is line 3, bit 0.
-        var one = At(SpectrumKey.N1, ZxSpectrum48Keyboard.KeyZone.Key);
+        var one = At(SpectrumKey.N1, KeyZone.Key);
         window.MouseDown(one, MouseButton.Left);
         Settle(window);
         WaitUntil(() => window.Spectrum.GetKeyboardLine(3) == 0x01 && window.Spectrum.GetKeyboardLine(0) == 0x01,
@@ -414,7 +428,7 @@ public sealed class EmulatorTests : IDisposable
             "the machine ready to type");
         window.UpdateLayout();
         window.CaptureRenderedFrame()?.Dispose();
-        var extendedQ = At(SpectrumKey.Q, ZxSpectrum48Keyboard.KeyZone.Extended);
+        var extendedQ = At(SpectrumKey.Q, KeyZone.Extended);
         var target = window.InputHitTest(extendedQ);
         window.MouseDown(extendedQ, MouseButton.Left);
         // The headless MouseDown runs the dispatcher's jobs and a render around the click: on a slow
@@ -427,7 +441,7 @@ public sealed class EmulatorTests : IDisposable
         sampler.Join();
         Assert.True(bothShifts, $"both shifts down in the matrix after the click: {click}");
         Assert.True(qTyped, $"Q typed after the click: {click}");
-        window.MouseUp(At(SpectrumKey.Q, ZxSpectrum48Keyboard.KeyZone.Extended), MouseButton.Left);
+        window.MouseUp(At(SpectrumKey.Q, KeyZone.Extended), MouseButton.Left);
         Assert.True(Enumerable.Range(0, 8).All(line => window.Spectrum.GetKeyboardLine(line) == 0));
 
         Run(window, CommandIds.MachineStop);
@@ -500,8 +514,11 @@ public sealed class EmulatorTests : IDisposable
         WaitUntil(() => !ring.IsPriming, "the sound playing");
         Assert.InRange(ring.QueuedFrames, 0, AudioRing.MaxLagFrames);
 
-        // A pause empties the ring.
+        // A pause empties the ring, on the machine thread too: a frame it was making when the
+        // pause came is not left in it.
         Run(window, CommandIds.MachinePause);
+        WaitUntil(() => ring.QueuedFrames == 0, "the ring emptied by the pause");
+        Thread.Sleep(50);
         Assert.Equal(0, ring.QueuedFrames);
         Run(window, CommandIds.MachineStop);
     }

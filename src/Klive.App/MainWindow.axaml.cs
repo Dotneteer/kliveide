@@ -3,6 +3,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Emulation.Media;
+using Klive.Emulation.Spectrum;
 using Klive.Layout;
 using Klive.Shell.Audio;
 using Klive.Shell.Commands;
@@ -51,7 +52,6 @@ public partial class MainWindow : Window
         // M4: panes and activity icons are dragged in the layout.
         Layout.Arrangement = Arrangement;
         // R1: the machine runs on a thread of its own; what it reports comes back on the UI thread.
-        Spectrum = new ZxSpectrum48Machine();
         // A1: the sound, where the host has an audio device; without one the machine runs silent.
         Audio = SdlAudioOutput.TryOpen(out var audioError, AudioDriver);
         AudioError = audioError;
@@ -60,7 +60,7 @@ public partial class MainWindow : Window
         // from it could make the dispatcher there, owned by the wrong thread, in a headless test
         // session that has just reset it.
         var dispatcher = Dispatcher.UIThread;
-        Machine = new MachineController(Spectrum, action => dispatcher.Post(action), audio: Audio)
+        Machine = new MachineController(new ZxSpectrum48Machine(), action => dispatcher.Post(action), audio: Audio)
         {
             Statistics = FrameStatistics.FromEnvironment(),
         };
@@ -123,7 +123,7 @@ public partial class MainWindow : Window
     /// <summary>The main content area's documents and the pop-out windows' (W1-W3).</summary>
     internal DocumentWindows DocumentWindows { get; }
 
-    /// <summary>The ZX Spectrum 48K's controller, which the toolbar's controls act on (ZX Spectrum 48K plan, R2).</summary>
+    /// <summary>The machine's controller, which the toolbar's controls act on (ZX Spectrum 48K plan, R2).</summary>
     internal MachineController Machine { get; }
 
     /// <summary>The audio output the machine plays through; <see langword="null"/> where it could not open (<see cref="AudioError"/>).</summary>
@@ -141,8 +141,11 @@ public partial class MainWindow : Window
     /// <summary>Why the audio output could not open, or <see langword="null"/>.</summary>
     internal string? AudioError { get; }
 
-    /// <summary>The emulated ZX Spectrum 48K: only the machine thread touches it, the tests only read it.</summary>
-    internal ZxSpectrum48Machine Spectrum { get; }
+    /// <summary>
+    /// The emulated ZX Spectrum, the 48K or the 128K (ZX Spectrum 128K plan, R1): only the machine
+    /// thread touches it, the tests only read it.
+    /// </summary>
+    internal ZxSpectrumCore Spectrum => (ZxSpectrumCore)Machine.Machine;
 
     /// <summary>The fake emulator, whose document is always open (EM1).</summary>
     internal Emulator Emulator { get; }
@@ -320,7 +323,7 @@ public partial class MainWindow : Window
     /// <summary>
     /// The smoke test's tour (step 28): steps that each show one fake document or one place of
     /// panes, every pane expanded, so each draws once. The side bars and the panel are shown on
-    /// the way; each step's name says what it shows.
+    /// the way, and the emulator shows the ZX Spectrum 128K; each step's name says what it shows.
     /// </summary>
     internal IEnumerable<(string Name, Action Show)> TourSteps()
     {
@@ -332,7 +335,15 @@ public partial class MainWindow : Window
         }
 
         yield return ("Welcome", () => FakeDocuments.OpenWelcome());
-        yield return ("Emulator", () => Documents.Open(Emulator.Document));
+        // As the ZX Spectrum 128K, with its keyboard: the 128K loads its ROMs from the assembly's
+        // resources, which the AOT kit must carry. Opening the document draws a frame; a switch
+        // alone, of a machine not started, draws none in the headless tests.
+        yield return ("Emulator", () =>
+        {
+            Machine.SwitchMachine(MachineModels.Sp128Model.CreateMachine());
+            Documents.Open(Emulator.Document);
+        }
+        );
         foreach (var activity in Activities.Activities.ToList())
         {
             yield return (activity.Name, () =>

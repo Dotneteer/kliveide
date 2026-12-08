@@ -1,9 +1,10 @@
-# ZX Spectrum 48K test programs
+# ZX Spectrum 48K and 128K test programs
 
 Third-party test programs for the ZX Spectrum's ULA, contention, floating bus, snow and interrupt
-timing: the 48K programs of the current Klive IDE's accuracy kit (`dev/vendor/spectrum-tests/` on
-`master`, commit f0f84414ca), copied for the ZX Spectrum 48K plan's Q3
-(`.ai/plans/ZX_SPECTRUM_48_PLAN.md`).
+timing: the 48K and 128K programs of the current Klive IDE's accuracy kit
+(`dev/vendor/spectrum-tests/` on `master`, commit f0f84414ca), copied for the ZX Spectrum 48K
+plan's Q3 (`.ai/plans/ZX_SPECTRUM_48_PLAN.md`) and the ZX Spectrum 128K plan's Q3
+(`.ai/plans/ZX_SPECTRUM_128_PLAN.md`).
 
 They are **not** part of Klive and are never packaged with it: they live in the test project only.
 Each one belongs to its author; Klive's MIT licence does not apply to anything in this folder.
@@ -23,9 +24,9 @@ Every file was downloaded from the **ZXE depot** (`https://zxe.io/depot/software
 which the ZXE wiki's test catalogue (https://github.com/redcode/ZXSpectrum/wiki/Tests) links to.
 `kit.json` records, for every download, its URL, size and SHA-256, and whether it was an archive that
 was extracted. Archives (`.zip`, `.7z`) are stored extracted; files that were not archives are stored
-byte for byte with the depot's file names. Two archives are stored in part, as only their 48K
-programs are here: HALT2INT without `halt2int128.tap` and its source, and Snow Tests with `snow.tap`
-and `snow48+.tap` only.
+byte for byte with the depot's file names. Snow Tests is stored in part: `snow.tap`, `snow48+.tap`,
+`snow128+.tap` and `ula128.tap`. The kit's +2A/+3 program (ULA 128E +3 Test) is not here: the
+port has no +3 yet.
 
 ## The programs
 
@@ -42,10 +43,16 @@ and `snow48+.tap` only.
 | `snow-contention` | Snow Contention | Mark Woodmass, 2009 | any | not stated |
 | `snow-hold` | Snow Hold | Mark Woodmass, 2025 | any | GPLv2 (`COPYING`); source included |
 | `snow-r` | Snow R | Neo Spectruman, 2022 | any | not stated |
-| `snow-tests` | Snow Tests (`snow.tap`, `snow48+.tap`) | Weiv, 2022 | any | not stated |
+| `snow-tests` | Snow Tests (`snow.tap`, `snow48+.tap`, `snow128+.tap`, `ula128.tap`) | Weiv, 2022 | any | not stated |
 | `snow48` | Snow48 and its ten variants | azesmbog, 2021 | 48K | not stated |
 | `ir-contention` | IR Contention | Mark Woodmass, 2023 | 48K | not stated |
-| `halt2int` | HALT2INT v3 (`halt2int.tap`) | Mark Woodmass, 2022 | 48K | GPLv2 (`COPYING`); source included |
+| `halt2int` | HALT2INT v3 (`halt2int.tap`, `halt2int128.tap`) | Mark Woodmass, 2022 | 48K, 128K | GPLv2 (`COPYING`); source included |
+| `ula128-timing` | ULA 128 Timing Test | azesmbog, 2012 | 128K | not stated |
+| `timing-tests-128k` | ZX Spectrum Timing Tests - 128K v1.0 (`.szx`) | Richard and Tim Butler, 2015 | 128K | not stated |
+| `float128k` | Float128K | Mark Woodmass, 2008 | 128K | not stated |
+| `snow128n` | Snow128N | Weiv, 2023 | 128K | not stated |
+| `ula-snow-crash` | ULA Snow Crash | Astamur Panov, 2018 | any | not stated |
+| `ir-contention-128` | IR Contention 128 | Mark Woodmass, 2023 | 128K/+2 | not stated |
 | `time-to-first-int` | Time to First INT | Peter Helcmanovsky, 2022 | any | MIT (in `rom_first_int.asm`) |
 
 "Any" means the wiki gives no machine. Each program's wiki page (linked in `kit.json`) describes
@@ -56,6 +63,11 @@ what it tests and, for many, shows its result on real hardware.
 - **Real-hardware references.** `halt2int/Real 48k (early).png` and `Real 48k (late).png` are the
   author's photos of a real 48K in early and late timing.
 - **Time to First INT is a ROM**, not a tape: `1stint.rom` replaces the machine's ROM.
+- **The Butler Timing Tests 128K is a snapshot** (`.szx`), not a tape: the test project's
+  `ZxSpectrum128/SzxReader.cs` reads the blocks it holds. Its tests are compared with its authors'
+  128K, a late-timing machine.
+- **The 128K programs load as the current IDE loads them:** from a hard reset to the start-up menu,
+  then ENTER on Tape Loader.
 - **Licences.** The GPL and MIT programs may be copied with their source and licence, as they are
   here. Where the table says "not stated", the program was published freely by its author but
   without a licence; it was in this repository already, on `master`, and this copy is in the same

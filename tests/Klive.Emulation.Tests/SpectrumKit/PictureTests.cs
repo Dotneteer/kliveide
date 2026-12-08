@@ -116,14 +116,14 @@ public class PictureTests
     }
 
     /* A ZX colour, brightness ignored */
-    private static int ZxColour(int rgb)
+    internal static int ZxColour(int rgb)
     {
         static int On(int v) => v > 0x40 ? 1 : 0;
         return (On(rgb >> 16) * 2) + (On((rgb >> 8) & 0xff) * 4) + On(rgb & 0xff);
     }
 
     /* A picture row as runs of ZX colours */
-    private static List<(int From, int Colour)> Row(KitSession s, int y)
+    internal static List<(int From, int Colour)> Row(KitSession s, int y)
     {
         var runs = new List<(int From, int Colour)>();
         for (var x = 0; x < 352; x++)

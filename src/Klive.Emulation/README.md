@@ -30,7 +30,8 @@ behavior points to one function.
   hooks, as the C macros were (N3). Measured on the plan's workload, this is 1.4 times as fast as
   calling the hooks through the interface; `build/z80-bus-benchmark.cs` repeats the measurement.
   `build/zx-spectrum-48-benchmark.cs` measures the 48K's time per frame at each clock multiplier
-  (ZX Spectrum 48K plan, N8).
+  (ZX Spectrum 48K plan, N8), and `build/zx-spectrum-128-benchmark.cs` the 128K's (ZX Spectrum
+  128K plan, F2).
 
 A bus implements every member, with an empty method for a hook it does not need; a default
 interface method would box the struct. The timing hooks add the tacts themselves: a plain machine
@@ -49,7 +50,12 @@ src/emu/machines/zxSpectrum/wasm/common files and the statics of sp48.c. The C c
 files into each machine's file, where they use the machine's statics by name; here the statics are
 the fields of the abstract class `ZxSpectrumCore`, and its partial files keep the C files' split:
 the ULA (timing tables, contention, the picture, snow, the floating bus), the keyboard, port $FE,
-the beeper, the audio mixer's gains and taps, and the frame loop (`ExecuteFrame`).
+the beeper, the AY-3-8912 (`Psg`, which only a machine with an AY wires to its ports), the audio
+mixer's gains and taps, and the frame loop (`ExecuteFrame`).
+Where the C files take a machine's value or code through a macro, the core has a field the
+machine sets (the interrupt's length, the audio scale) or a virtual method it overrides (the
+beeper's `SP48_AUDIO_*` hooks for the AY, the ports beside $FE). Those hooks run once a sample or
+once a port access, never per tact (`.ai/performance.md`).
 `SpectrumKey` names the 40 keys of the matrix by the numbers `SetKeyStatus` takes.
 
 `Machines/ZxSpectrum48/` holds the 48K, ported from sp48.c and sp48-memory.c:
@@ -58,12 +64,22 @@ The ROM is embedded (`Klive.Emulation.Roms.sp48.rom`); a constructor also takes 
 It implements `IMachine`, what the IDE needs of a machine to run it: frames, the picture and the
 keys.
 
+`Machines/ZxSpectrum128/` holds the Sinclair 128K, ported from sp128.c: `ZxSpectrum128Machine` and
+`ZxSpectrum128Bus`. Its two ROMs and eight RAM banks are one array, and each 16K slot is an offset
+into it, which $7FFD's paging moves. Its floating bus and its contention by slot are its own, as
+in the C core. Its AY answers $FFFD and $BFFD, and its sample joins the beeper's through the
+beeper's hooks. The ROMs are embedded (`Klive.Emulation.Roms.sp128-0.rom` and `sp128-1.rom`).
+
 `Spectrum/ZxSpectrumCore.Tape.cs` is the tape device, ported from zx-spectrum-tape.c: the ROM's fast-load
 trap, real-time playback through the EAR bit, and SAVE, whose pulses on the MIC bit it turns back
-into blocks. `ZxSpectrumCore` is the machine's `ITapeDeck`.
+into blocks. `ZxSpectrumCore` is the machine's `ITapeDeck`. On the 128K the trap works only while
+ROM 1, the 48 BASIC, is paged in. A SAVE ends once the MIC bit is still for 75 frames, not the C
+core's 3,500,000 T-states, which the ROM's 50-frame wait between the header and the data passes
+on the 128K and at 2x.
 
 Not ported yet: the history, RZX, DivMMC and Interface 1, each marked with a comment where it
-hooks in, and the Timex 2068's memory map.
+hooks in, the Timex 2068's memory map, and the Pentagon's and the Scorpion's
+timing and paging.
 
 ## The tape files
 
@@ -77,20 +93,23 @@ instruction after its last bit, as the C core's does, and the ROM can miss that 
 
 ## The accuracy kit
 
-`tests/Klive.Emulation.Tests/SpectrumTests/` holds the 48K programs of the current Klive IDE's
-accuracy kit, with its licence table. `SpectrumKit/` runs them (marked Slow): it loads each from
-its tape, asserts what a program reports, and compares a picture with the real machine's.
+`tests/Klive.Emulation.Tests/SpectrumTests/` holds the 48K and 128K programs of the current Klive
+IDE's accuracy kit, with its licence table. `SpectrumKit/` runs them (marked Slow): it loads each
+from its tape (on the 128K, through the start-up menu's Tape Loader) or, for the Butler Timing
+Tests 128K, from its `.szx` through the test project's `SzxReader`, asserts what a
+program reports, and compares a picture with the real machine's.
 
 ## Checked against the C core
 
-`tests/Klive.Emulation.Tests/ZxSpectrum48/Reference/` holds runs of the current Klive IDE's C core:
-the state after every frame of a few scenarios, and after each of the boot's first 100,000
-instructions. `ReferenceTests` runs the same scenarios on the port and names the first frame or
-instruction that differs. After a change carried over from the C core, rebuild that IDE's core and
-write the files again:
+`tests/Klive.Emulation.Tests/ZxSpectrum48/Reference/` and `ZxSpectrum128/Reference/` hold runs of
+the current Klive IDE's C cores: the state after every frame of a few scenarios, and after each
+of the boot's first 100,000 instructions. `ReferenceTests` runs the same scenarios on the port
+and names the first frame or instruction that differs. After a change carried over from the C
+core, rebuild that IDE's core and write the files again:
 
 ```bash
 node build/sp48-reference.mjs ../kliveide
+node build/sp128-reference.mjs ../kliveide
 ```
 
 ## Rules
@@ -100,10 +119,14 @@ node build/sp48-reference.mjs ../kliveide
 - Nothing allocates while a machine runs (N8).
 - The tact counter is a `long`, so it never wraps (N5).
 - Port faithfully first; clean-ups wait until the machine's tests pass (N2).
+- A shared C file takes each machine's variables by macro, and their types differ: the 128K's
+  clock is a `double`, the 48K's an integer, so the same expression divides differently. Where
+  the shared core's arithmetic touches such a variable, port it with the type each machine's C
+  core has; a virtual method (`TapePauseTacts`) takes the difference.
 - The hot path keeps the JIT's inlining (performance plan, step 6). A check that runs at every
   tact step or instruction (`SetNextAudioSample`, `UpdateTapeMode`) is a small method that calls
   the rest only when there is work. Inlining stops at a method with a `stackalloc` or a large
   body, and the call alone cost a third of the 48K's frame. These splits are the one place where
   a C function became two methods.
-- `build/zx-spectrum-48-benchmark.cs` gives a change to the core's speed its numbers: run it in
-  Release before and after.
+- `build/zx-spectrum-48-benchmark.cs` and `build/zx-spectrum-128-benchmark.cs` give a change to
+  the core's speed its numbers: run them in Release before and after.

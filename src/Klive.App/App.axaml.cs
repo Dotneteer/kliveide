@@ -6,7 +6,6 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
 using Avalonia.Threading;
-using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Layout;
 using Klive.Shell.Audio;
 using Klive.Shell.Commands;
@@ -94,7 +93,7 @@ public partial class App : Application
         RegisterCommands();
         if (MenuBar == MenuBarKind.MacOSNative)
         {
-            MenuBars.SetNativeApplicationMenu(MenuStructure.Build(Commands, MenuBar), this);
+            MenuBars.SetNativeApplicationMenu(MenuStructure.Build(Commands, MenuBar, MachineName), this);
         }
     }
 
@@ -286,10 +285,10 @@ public partial class App : Application
             CommandIds.EjectTape, "Eject Tape", () => _mainWindow!.Machine.EjectTape(), () => _mainWindow?.Machine.TapeName is not null));
 
         // U1, U2: the machine's settings, user settings that reach the machine as they change.
-        foreach (var model in Enum.GetValues<ZxSpectrum48Model>())
+        foreach (var model in MachineModels.All)
         {
-            Setting(CommandIds.MachineModel(model), ZxSpectrum48Settings.ModelName(model),
-                s => s with { MachineModel = model }, s => s.MachineModel == model);
+            Setting(CommandIds.MachineModel(model.Id), model.Name,
+                s => s with { MachineModel = model.Id }, s => s.MachineModel == model.Id);
         }
 
         foreach (var multiplier in UserSettings.ClockMultipliers)
@@ -381,6 +380,9 @@ public partial class App : Application
     /* The settings the main window's machine has, so a change applies only what differs */
     private UserSettings? _machineSettings;
 
+    /// <summary>The machine's name, which names its own submenu in the Machine menu (ZX Spectrum 128K plan, U2).</summary>
+    internal MenuLabel MachineName { get; } = new(MachineModels.Sp48Pal.MachineName);
+
     /// <summary>Gives the main window's machine the machine settings (U1, U2) that changed since it got them last.</summary>
     private void ApplyMachineSettings()
     {
@@ -389,8 +391,10 @@ public partial class App : Application
             return;
         }
 
-        ZxSpectrum48Settings.Apply(window.Machine, _machineSettings, Settings);
-        window.Emulator.MachineName = ZxSpectrum48Settings.ModelName(Settings.MachineModel);
+        MachineSettings.Apply(window.Machine, _machineSettings, Settings);
+        var model = MachineModels.Of(Settings.MachineModel);
+        window.Emulator.MachineName = model.Name;
+        MachineName.Text = model.MachineName;
         window.Emulator.Picture.Scaling = Settings.EmulatorScreen;
         window.Emulator.KeyboardShown = Settings.ShowKeyboard;
         _machineSettings = Settings;
@@ -500,7 +504,7 @@ public partial class App : Application
         statusBar.SetHiddenIds(Settings.HiddenStatusBarItems);
         statusBar.HiddenChanged += (_, _) =>
             ChangeSettings(Settings with { HiddenStatusBarItems = [.. statusBar.HiddenIds] });
-        var menus = MenuStructure.Build(Commands, MenuBar);
+        var menus = MenuStructure.Build(Commands, MenuBar, MachineName);
         if (MenuBar == MenuBarKind.MacOSNative)
         {
             MenuBars.SetNativeWindowMenus(menus, _mainWindow);
@@ -651,7 +655,7 @@ public partial class App : Application
         Commands.BindShortcuts(window);
         if (MenuBar == MenuBarKind.MacOSNative)
         {
-            MenuBars.SetNativeWindowMenus(MenuStructure.Build(Commands, MenuBar), window);
+            MenuBars.SetNativeWindowMenus(MenuStructure.Build(Commands, MenuBar, MachineName), window);
         }
     }
 
