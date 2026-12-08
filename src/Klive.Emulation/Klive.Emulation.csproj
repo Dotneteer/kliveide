@@ -4,6 +4,14 @@
     <!-- The app publishes with Native AOT: the analyzers report code that would break it. -->
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(KliveDebugEmulation)' != 'true'">
+    <!-- The machines run optimized in Debug too, so the app keeps real time however it is
+         started: unoptimized, a 48K frame takes 6 times as long, with spikes over a frame's time
+         (performance plan, D4). Build with -p:KliveDebugEmulation=true to step through a core.
+         Switching it needs a full build (the no-incremental option of dotnet build): an
+         incremental build does not see the change and keeps the old code. -->
+    <Optimize>true</Optimize>
+  </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Klive.Emulation.Tests" />
   </ItemGroup>

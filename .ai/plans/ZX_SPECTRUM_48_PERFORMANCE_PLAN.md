@@ -194,10 +194,26 @@ Each step lands as one commit, and the author reviews each one before the next s
      - **The UI's frame is cheap** (0.1 ms), and so are the picture's copy and handover. U1 and H3
        matter more for allocations and smoothness than for time. Step 5's priority drops: what is
        left to measure there is the upload on the render thread (U4) and the pacing (U3).
-2. [ ] **An optimized core in Debug** (D4).
+2. [x] **An optimized core in Debug** (D4).
    - Set `Optimize` on `Klive.Emulation`.
    - Add a README note that `-c Release` gives the app's real speed.
    - *Expected:* the Debug numbers come close to Release.
+   - *Done:* `Klive.Emulation.csproj` sets `Optimize` unless `KliveDebugEmulation` is `true`. The
+     README has a Release start command and a note about the opt-out. The Debug benchmark now
+     matches Release: 0.38 ms at 1x and 3.9 ms at 24x, where it was 2.4 ms and 33 ms. 24x keeps
+     real time in Debug, which only managed 12x before. The emulation tests run in 5 s instead of
+     14 s. The other projects stay unoptimized in Debug.
+   - *A trap:* an incremental build does not notice a changed `Optimize`. Switching
+     `KliveDebugEmulation` needs `--no-incremental`, or the old code stays; the README and the
+     project file say so. A file-based script such as the benchmark also reuses its cached build,
+     so it needs `--no-cache` as well. Coverage of `Klive.Emulation` is now measured on optimized
+     code; `coverage` has no thresholds, so nothing breaks.
+   - *The Debug app* (diagnostic on, about 35 s, idle at the © 1982 screen): the machine takes
+     0.5-1.5 ms a frame, worst 1.2-2.9 ms (one 7.9 ms while the JIT warmed up). Before, it took
+     3.0-3.4 ms, worst 4.4-5.6 ms. That is the Release app's range, so the 4 ms is gone. The UI's
+     frame is still about 0.1 ms. As in the Release app, the core takes 2-4 times its benchmark
+     time, except in the one second the UI thread was blocked (a post waited 655 ms), when it took
+     0.48 ms. That is step 6a's question.
 3. [ ] **No allocations and no backlog on the machine thread** (H1, H2).
    - `RunFrame` writes its report into a snapshot (frame count, times, tape block) under a lock or
      with `Volatile`.

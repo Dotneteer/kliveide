@@ -13,6 +13,7 @@ repository root.
 |---|---|
 | Build | `dotnet build` |
 | Start the app | `dotnet run --project src/Klive.App` |
+| Start the app at its real speed | `dotnet run -c Release --project src/Klive.App` |
 | Unit tests (without `Slow` and `E2E`) | `dotnet test` |
 | All tests but E2E, `Slow` included | `dotnet run build/klive.cs -- test-all` |
 | Coverage summary | `dotnet run build/klive.cs -- coverage` |
@@ -22,6 +23,12 @@ repository root.
 | Fix the formatting | `dotnet format` |
 
 Warnings are errors, and CI checks the formatting with `dotnet format --verify-no-changes`.
+
+A Debug build optimizes the emulated machines (`Klive.Emulation`), so the machine keeps real time
+in Debug as well. The IDE around them is still slower in Debug, so use Release to judge the speed.
+To step through a machine's code in the debugger, build it unoptimized with
+`-p:KliveDebugEmulation=true --no-incremental`. Add `--no-incremental` whenever you switch it on
+or off: an incremental build does not notice the change and keeps the old code.
 
 The kits are built with Native AOT, which needs the platform's C toolchain: Xcode's command line
 tools on macOS, Visual Studio's C++ workload on Windows, `clang` and `zlib1g-dev` on Linux. On
