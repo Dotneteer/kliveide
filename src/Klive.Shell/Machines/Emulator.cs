@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
@@ -29,6 +30,7 @@ public sealed class Emulator : DockPanel
     private bool _pictureOnly;
     private double _dragStartHeight;
     private WindowBase? _window;
+    private double? _pictureMilliseconds;
 
     /// <summary>Creates the emulator of <paramref name="machine"/>, and its document.</summary>
     public Emulator(MachineController machine)
@@ -91,7 +93,7 @@ public sealed class Emulator : DockPanel
             CanClose = false,
         };
 
-        machine.FrameCompleted += (_, _) => Draw();
+        machine.FrameCompleted += (_, _) => DrawFrame();
         machine.StateChanged += (_, _) => Draw();
         machine.ProgramCounterChanged += (_, _) => Draw();
         machine.Configured += (_, _) =>
@@ -333,6 +335,23 @@ public sealed class Emulator : DockPanel
 
     private static Border Strip(string kind, Control content) => new() { Classes = { kind }, Child = content };
 
+    /* A frame the machine completed; the frame diagnostic, when it is on, measures its handling */
+    private void DrawFrame()
+    {
+        if (Machine.Statistics is not { } statistics)
+        {
+            Draw();
+            return;
+        }
+        var allocated = GC.GetAllocatedBytesForCurrentThread();
+        var start = Stopwatch.GetTimestamp();
+        _pictureMilliseconds = null;
+        Draw();
+        statistics.RecordDraw(
+            Stopwatch.GetElapsedTime(start).TotalMilliseconds, _pictureMilliseconds,
+            GC.GetAllocatedBytesForCurrentThread() - allocated);
+    }
+
     private void Draw()
     {
         _status.Text = string.Create(
@@ -341,10 +360,13 @@ public sealed class Emulator : DockPanel
             $"{Machine.LastFrameCpuMilliseconds:0.00} / {Machine.AverageFrameCpuMilliseconds:0.00} ms · " +
             $"{Machine.ClockFrequency / 1e6:0.0000} MHz · {Machine.State}");
         StateOverlay.Update(Machine);
+        var pictureStart = Stopwatch.GetTimestamp();
         if (IsDrawing && Picture.Show(Machine.Frames) is { } frame)
         {
             DrawnFrames++;
             LastDrawnFrame = frame;
+            // The copy into the bitmap; the upload to the GPU happens later, on the render thread.
+            _pictureMilliseconds = Stopwatch.GetElapsedTime(pictureStart).TotalMilliseconds;
         }
 
         // After the picture: its size decides where it sits.

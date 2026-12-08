@@ -1,7 +1,7 @@
 # ZX Spectrum 48K performance plan
 
-**Status: draft.** Written from a review of the code and two benchmark runs; the project author
-has not agreed to the design yet.
+**Status: ready.** Written from a review of the code and the benchmark runs; the project author
+started it. Step 1 is done.
 
 ## Goal
 
@@ -139,7 +139,7 @@ Debug.
 
 Each step lands as one commit, and the author reviews each one before the next starts.
 
-1. [ ] **Measure the whole path.**
+1. [x] **Measure the whole path.**
    - Extend the benchmark: bytes allocated per frame, and the time for `Frames.Publish`.
    - Add a hidden diagnostic (an environment variable) that logs, once a second:
      - the UI thread's time in `Draw`;
@@ -149,6 +149,51 @@ Each step lands as one commit, and the author reviews each one before the next s
    - Record the numbers for the Release and Debug app and the AOT kit, on macOS, and on Windows if
      possible.
    - *Done when:* this plan has a baseline table for each part of a frame.
+   - *Done:* the benchmark prints the bytes each frame allocates and the time to copy the picture.
+     `KLIVE_FRAME_STATS=1` switches on `FrameStatistics` (`Klive.Shell/Machines/`). It logs one
+     line a second to stderr, covering:
+     - the machine's run time, the handover's time, and how late each frame started;
+     - each post's wait in the UI queue;
+     - the UI's `Draw` and the picture's copy into the bitmap;
+     - the bytes each thread allocated;
+     - the GC's counts and pause time.
+
+     The kit (AOT) and Windows are not measured yet. The baseline below is from macOS, with the app
+     started from `bin/` and left idle at the © 1982 screen, while the author moved around the IDE
+     during the Release run. Times are in ms, written as average/worst.
+
+     | Part of a frame | Benchmark, Release | App, Release (~45 s) | App, Debug (~5 s) |
+     |---|---|---|---|
+     | The machine runs the frame | 0.38/0.42 | **0.7-1.75/2.3-3.9** (one 8.4) | **3.0-3.4/4.4-5.6** |
+     | Picture handover (`Publish`) | 0.007 copy | 0.02-0.04/0.1 | 0.01/0.04 |
+     | Frame started late | | 0.00-0.17/up to 8.3 | 0.00/0.02 |
+     | Post's wait in the UI queue | | 0.02-0.3/up to 13.6; 214/692 and 35/272 while the UI thread was blocked | 0.02/0.35 |
+     | UI `Draw` / picture copy | | 0.06-0.11 / 0.03-0.04 | 0.04 / 0.02 |
+     | Allocated: machine thread, UI thread | 0 B/frame | 216 B/frame, ~870 B/draw | same |
+     | Allocated: whole process | | 0.6 MB/s idle; 3-14 MB/s while the IDE was used | 0.6 MB/s |
+     | GC | none | idle: none; in use: 1-3 a second, **pauses of 5-18 ms** | none |
+
+     What it shows:
+     - **The 4 ms the author saw is the Debug app.** Its core takes 3.0-3.4 ms in the app, against
+       2.4 ms in the Debug benchmark. Step 2 stays the first fix.
+     - **In the app, the Release core takes 2-4 times as long as in the benchmark** (1.1 ms against
+       0.38 ms). In the one second the UI thread was blocked (a post waited 692 ms, so nothing was
+       drawn), the core took 0.39 ms, its benchmark time. So something the UI and render threads
+       do slows the machine thread down:
+       - the scheduler (the thread's QoS, or a slower core);
+       - or cache contention with the render thread.
+
+       This is new, and a new step tests it (step 6a).
+     - **GC pauses stop the machine thread.** While the IDE was in use, the process allocated 3-14
+       MB a second. The gen0 collections it caused paused every thread for 5-18 ms, and frames then
+       started up to 8 ms late. The machine's own allocations (216 B a frame) and the UI's (~870 B
+       a draw) are a small part of that; most comes from Avalonia while the IDE is used. Steps 3
+       and 4 remove our part. Step 6a also tries a larger gen0 budget.
+     - **Posts pile up (H2 confirmed).** After the UI thread was blocked, it drew 57-58 frames in
+       one second, catching up on the backlog. Step 3's coalescing fixes this.
+     - **The UI's frame is cheap** (0.1 ms), and so are the picture's copy and handover. U1 and H3
+       matter more for allocations and smoothness than for time. Step 5's priority drops: what is
+       left to measure there is the upload on the render thread (U4) and the pacing (U3).
 2. [ ] **An optimized core in Debug** (D4).
    - Set `Optimize` on `Klive.Emulation`.
    - Add a README note that `-c Release` gives the app's real speed.
@@ -191,6 +236,12 @@ Each step lands as one commit, and the author reviews each one before the next s
      - put the per-tact table into one array of structs.
    - *Tests:* `ReferenceTests` and the instruction tests, unchanged. Benchmark at 1x and 24x, in
      Release and Debug.
+6a. [ ] **The machine thread beside the UI** (found in step 1).
+   - Try the machine thread at a higher priority, and on macOS at the user-interactive QoS
+     (`pthread_set_qos_class_self_np`).
+   - Try a larger gen0 budget (`GCgen0size`) and `System.GC.ConserveMemory` off.
+   - Keep what brings the in-app run time to the benchmark's and removes the late frames, on
+     all three platforms.
 7. [ ] **Caches** (C5, D3).
    - Static, immutable timing tables for each config and late-timing pair, shared by reference.
    - The attribute color table and the ROM image become static.

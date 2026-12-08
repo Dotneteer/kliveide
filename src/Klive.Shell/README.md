@@ -150,6 +150,11 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   the post delegate, on the UI thread; a report of a run that was stopped since is dropped.
 - `MachineFrames` hands the finished picture over in two buffers, swapped under a lock: the UI
   reads only the newer one, so a slow UI drops pictures and never slows the machine.
+- `FrameStatistics` is a diagnostic of where a frame's time goes (ZX Spectrum 48K performance
+  plan, step 1). It is off unless `KLIVE_FRAME_STATS=1` is set when the app starts; then it writes
+  one line a second to stderr: the machine's run, the handover, the post's wait in the UI queue,
+  the UI's draw, the bytes each thread allocated, and the GC's counts and pauses. Off, it costs
+  nothing.
 - `MachineScreen` draws the newer picture: a bitmap the size of the machine's picture, scaled
   into the control in proportion and centred on whole units, with nearest-neighbour sampling so
   the pixels stay sharp. View › Emulator Screen sets the scale (`ScreenScaling`, a user setting),

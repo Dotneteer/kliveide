@@ -202,6 +202,13 @@ public sealed class MachineController : IDisposable
     /// <summary>The clock frequency with the multiplier, in Hz.</summary>
     public long ClockFrequency => (long)BaseClockFrequency * ClockMultiplier;
 
+    /// <summary>
+    /// The frame diagnostic (performance plan, step 1), or <see langword="null"/> while it is off:
+    /// the machine thread records each frame into it, and the frame's report records its wait in
+    /// the UI thread's queue.
+    /// </summary>
+    public FrameStatistics? Statistics { get; init; }
+
     /// <summary>The finished frames' pictures.</summary>
     public MachineFrames Frames { get; } = new();
 
@@ -538,7 +545,7 @@ public sealed class MachineController : IDisposable
         }
 
         BeforeFrameKeystroke();
-        RunFrame();
+        RunFrame(now - _nextFrameTime);
         AfterFrameKeystroke();
         // A2: the sound's queue lengthens or shortens the next frame a little.
         _nextFrameTime += _ring is null ? frameTicks : (long)(frameTicks * _ring.PaceFactor);
@@ -625,19 +632,27 @@ public sealed class MachineController : IDisposable
         }
     });
 
-    private void RunFrame()
+    /* `lateTicks`: how long after its time the frame starts */
+    private void RunFrame(long lateTicks)
     {
+        var statistics = Statistics;
+        var allocated = statistics is null ? 0 : GC.GetAllocatedBytesForCurrentThread();
         var start = _clock.Now;
         _machine.ExecuteFrame();
-        var cpuMilliseconds = (_clock.Now - start) * 1000.0 / _clock.Frequency;
+        var ran = _clock.Now;
+        var cpuMilliseconds = Milliseconds(ran - start);
         _ring?.Write(_machine.AudioSamples, _gain);
+        var publishStart = _clock.Now;
         Frames.Publish(_machine);
+        var publishMilliseconds = Milliseconds(_clock.Now - publishStart);
         var run = _threadRun;
         var frames = _machine.Frames;
         var tapeBlock = _deck?.TapeBlockIndex ?? 0;
         var saved = SavedTape();
+        var posted = _clock.Now;
         _post(() =>
         {
+            statistics?.RecordPostDelay(Milliseconds(_clock.Now - posted));
             if (saved is { } file)
             {
                 // A file a SAVE wrote is the user's even after a stop.
@@ -658,7 +673,13 @@ public sealed class MachineController : IDisposable
             }
             FrameCompleted?.Invoke(this, EventArgs.Empty);
         });
+        // The post's closure counts too: it is part of the frame's cost.
+        statistics?.RecordMachineFrame(
+            Milliseconds(lateTicks), cpuMilliseconds, publishMilliseconds,
+            GC.GetAllocatedBytesForCurrentThread() - allocated);
     }
+
+    private double Milliseconds(long ticks) => ticks * 1000.0 / _clock.Frequency;
 
     /* The SAVE's blocks so far as a .tzx file, when it completed a block since the last frame */
     private (string Name, byte[] Contents)? SavedTape()

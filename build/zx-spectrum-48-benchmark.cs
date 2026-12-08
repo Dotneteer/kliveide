@@ -6,6 +6,10 @@
 //
 // The machine boots the 48K ROM and runs its editor, which scans the keyboard every frame: the work
 // of an idle machine, with the screen rendered and the beeper sampled at 48 kHz, as the IDE runs it.
+//
+// It also prints the bytes the frames allocate (performance plan, D5: none, once the JIT has warmed
+// up) and the time to copy the finished picture out of the machine, as the machine thread's frame
+// handover (MachineFrames.Publish) does after each frame.
 #:property PublishAot=false
 #:project ../src/Klive.Emulation/Klive.Emulation.csproj
 
@@ -30,7 +34,7 @@ for (var i = 0; i < 150; i++)
 
 Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"ZX Spectrum 48K, {Environment.ProcessorCount} cores, .NET {Environment.Version}"));
 Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"PAL frame: {PalFrameMs:F2} ms"));
-Console.WriteLine("multiplier   avg ms   worst ms   load   real time");
+Console.WriteLine("multiplier   avg ms   worst ms   load   real time   bytes/frame");
 var highest = 0;
 foreach (var multiplier in multipliers)
 {
@@ -41,6 +45,7 @@ foreach (var multiplier in multipliers)
     }
 
     var worst = 0.0;
+    var allocated = GC.GetAllocatedBytesForCurrentThread();
     var total = Stopwatch.StartNew();
     for (var i = 0; i < MeasuredFrames; i++)
     {
@@ -49,12 +54,30 @@ foreach (var multiplier in multipliers)
         worst = Math.Max(worst, Stopwatch.GetElapsedTime(start).TotalMilliseconds);
     }
     var average = total.Elapsed.TotalMilliseconds / MeasuredFrames;
+    var bytesPerFrame = (GC.GetAllocatedBytesForCurrentThread() - allocated) / (double)MeasuredFrames;
     var realTime = average < PalFrameMs;
     if (realTime)
     {
         highest = multiplier;
     }
     Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
-        $"{multiplier,10}x {average,8:F3} {worst,10:F3} {average / PalFrameMs,6:P0}   {(realTime ? "yes" : "no")}"));
+        $"{multiplier,10}x {average,8:F3} {worst,10:F3} {average / PalFrameMs,6:P0}   {(realTime ? "yes" : "no "),-9} {bytesPerFrame,11:F0}"));
 }
+
+// The frame handover's copy: the visible picture out of the machine's pixel buffer.
+var picture = new uint[machine.ScreenWidth * machine.ScreenHeight];
+for (var i = 0; i < WarmUpFrames; i++)
+{
+    machine.PixelBuffer.Slice(machine.PixelBufferStartOffset, picture.Length).CopyTo(picture);
+}
+var copyWorst = 0.0;
+var copies = Stopwatch.StartNew();
+for (var i = 0; i < MeasuredFrames; i++)
+{
+    var start = Stopwatch.GetTimestamp();
+    machine.PixelBuffer.Slice(machine.PixelBufferStartOffset, picture.Length).CopyTo(picture);
+    copyWorst = Math.Max(copyWorst, Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+}
+Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
+    $"Picture copy ({machine.ScreenWidth} x {machine.ScreenHeight}): {copies.Elapsed.TotalMilliseconds / MeasuredFrames:F3} ms avg, {copyWorst:F3} ms worst"));
 Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Highest multiplier in real time: {highest}x"));
