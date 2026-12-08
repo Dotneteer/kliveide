@@ -190,9 +190,12 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   current Klive IDE's texts: not yet started, paused or stopped at the program counter, or
   debugging. A click hides it; a click on the picture brings it back. The status information shows the model, the frame count, the
   machine's time for the last frame and on average, and the clock with the multiplier.
-- `IFrameClock` is the thread's clock; `SystemFrameClock` sleeps until shortly before the frame's
-  time and yields the rest, as a sleep can end a timer tick late (about 15.6 ms on Windows). The
-  tests give a fake clock and turn the thread's loop by hand (`RunIteration`).
+- `IFrameClock` is the thread's clock. `SystemFrameClock` waits without spinning (performance
+  plan, step 8): on Windows on a high-resolution waitable timer, as a plain wait ends on a timer
+  tick (about 15.6 ms); elsewhere in halving waits, as macOS ends a wait late by about a sixth of
+  its length. Frames start about 0.6 ms late. The controller disposes a clock it made, which on
+  Windows holds the timer. The tests give a fake clock and turn the thread's loop by hand
+  (`RunIteration`); `SystemFrameClockTests` checks the real one on each system CI runs.
 
 ## The tape
 

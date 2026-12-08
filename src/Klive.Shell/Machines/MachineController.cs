@@ -50,6 +50,7 @@ public sealed class MachineController : IDisposable
     private readonly ConcurrentQueue<Action> _commands = new();
     private readonly AutoResetEvent _wake = new(false);
     private readonly Thread? _thread;
+    private readonly IDisposable? _ownedClock;
     private readonly IAudioOutput? _audio;
     private readonly AudioRing? _ring;
     private readonly ITapeDeck? _deck;
@@ -94,6 +95,8 @@ public sealed class MachineController : IDisposable
     public MachineController(IMachine machine, Action<Action> post, IFrameClock? clock = null, IAudioOutput? audio = null)
         : this(machine, post, clock ?? new SystemFrameClock(), startThread: true, audio)
     {
+        // The controller frees a clock it made: the Windows clock holds a timer.
+        _ownedClock = clock is null ? _clock as IDisposable : null;
     }
 
     /* Without a thread, the tests turn the machine thread's loop by hand (RunIteration) */
@@ -461,6 +464,7 @@ public sealed class MachineController : IDisposable
         _wake.Set();
         _thread?.Join();
         _wake.Dispose();
+        _ownedClock?.Dispose();
     }
 
     /* On the machine thread: where the machine stopped, for the UI */

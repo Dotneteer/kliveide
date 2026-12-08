@@ -69,7 +69,8 @@ Step 1 confirms which. These runs were made while another session's tests were u
   405 KB pixel buffer on the machine thread. `MachineScreen.Copy` copies it again into the
   `WriteableBitmap`, one `Marshal.Copy` per line (288 calls). Skia then uploads it to the GPU.
 - **H4. The frame clock spins.** `SystemFrameClock` calls `Thread.Yield` in a loop for the last
-  2 ms of each frame. That uses about 10 % of a core all the time just to wait.
+  2 ms of each frame. That uses about 10 % of a core all the time just to wait (step 8 measured
+  3-4 %).
 
 ### The UI thread (`Emulator.Draw`, `MachineScreen.Show`)
 
@@ -379,11 +380,30 @@ Each step lands as one commit, and the author reviews each one before the next s
      test helper (`SetContentionValue`) writes to them: copy-on-write for no gain anyone sees. The
      colour table (2 KB, built once per machine) and the ROM (16 KB read once per machine) cost
      less still.
-8. [ ] **A frame clock that does not spin** (H4).
+8. [x] **A frame clock that does not spin** (H4).
    - On Windows, use a high-resolution waitable timer (`CREATE_WAITABLE_TIMER_HIGH_RESOLUTION`).
    - On macOS and Linux, a plain wait is accurate to well under 1 ms, so shorten the spin there
      or drop it.
    - Measure CPU use at idle and how even the frame pacing is on all three platforms.
+   - *Done:* the plan's premise was wrong for macOS. A wait there ends late by about a sixth of
+     its length (timer coalescing, the same for `WaitOne`, `Thread.Sleep` and `nanosleep`, and at
+     any QoS): 2-3 ms for a frame's 17 ms, a quarter of a millisecond for 1 ms. A plain wait
+     started frames 3 ms late on average. So `SystemFrameClock` now waits:
+     - on Windows, on a high-resolution waitable timer (`CreateWaitableTimerExW`), with the wake
+       event, through `WaitHandle.WaitAny`; where Windows has none (before 10 version 1803), as
+       before;
+     - elsewhere, half the time left, again and again, ending with a 1 ms wait. No yields.
+
+     The clock alone, 400 frames on macOS: the old wait started frames 0.4-0.5 ms late on average
+     but up to 7 ms, for 3-4 % of a core (not the 10 % H4 guessed); the new one 0.6 ms on average
+     and at most 1.3 ms, for 0.5 %. In the Release app, 30 s idle: the process used 5.1 s of CPU
+     instead of 7.4 s (17 % of a core instead of 25 %); frames started 0.57 ms late on average
+     instead of 0.13, but the worst was 2-5 ms instead of 14 ms, and seconds with a frame over
+     2 ms late fell from 6 of 24 to 1-2. The controller disposes a clock it made.
+     `SystemFrameClockTests` runs the real clock on each CI system: no frame starts early, they
+     average under 3 ms late, a wake ends a wait at once, and Windows 10 1803 and later get the
+     timer. Not measured by hand on Windows or Linux: CI's run of those tests is the first check
+     there.
 9. [ ] **Finishing.**
    - Record the final numbers here and in `ZX_SPECTRUM_48_PLAN.md` (N8, step 11).
    - Update `src/Klive.Shell/README.md` and `.ai/` with the rules this plan sets: nothing
