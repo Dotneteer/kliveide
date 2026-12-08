@@ -395,8 +395,17 @@ public sealed class EmulatorTests : IDisposable
         })
         { IsBackground = true };
         sampler.Start();
-        window.MouseDown(At(SpectrumKey.Q, ZxSpectrum48Keyboard.KeyZone.Extended), MouseButton.Left);
-        Assert.True(window.Machine.IsTyping);
+        // The click lands where the last frame drew the keyboard, so draw the layout it is aimed at,
+        // and wait until the machine takes a typed sequence (it runs, types nothing, no click holds keys).
+        Settle(window);
+        window.CaptureRenderedFrame()?.Dispose();
+        WaitUntil(() => window.Machine.State == MachineState.Running && !window.Machine.IsTyping && !window.Emulator.Keys.IsClicking,
+            "the machine ready to type");
+        var extendedQ = At(SpectrumKey.Q, ZxSpectrum48Keyboard.KeyZone.Extended);
+        window.MouseDown(extendedQ, MouseButton.Left);
+        Assert.True(window.Machine.IsTyping,
+            $"typing after the click: state {window.Machine.State}, clicking {window.Emulator.Keys.IsClicking}, "
+            + $"hit {keyboard.HitTest(window.TranslatePoint(extendedQ, keyboard)!.Value)}");
         WaitUntil(() => !window.Machine.IsTyping, "the typing done");
         sampling.Cancel();
         sampler.Join();
