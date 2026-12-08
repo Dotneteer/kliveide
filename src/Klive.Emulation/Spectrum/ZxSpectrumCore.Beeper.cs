@@ -173,12 +173,20 @@ public abstract partial class ZxSpectrumCore
         return mixed;
     }
 
+    /*
+     * Runs at every tact step of the CPU: the check stays small enough to inline, and the sample's
+     * work is a call only when one is due.
+     */
     private protected void SetNextAudioSample()
     {
-        if (_tacts < _audioNextSampleTactFloor)
+        if (_tacts >= _audioNextSampleTactFloor)
         {
-            return;
+            TakeAudioSample();
         }
+    }
+
+    private void TakeAudioSample()
+    {
         if (_tacts < _audioNextSampleTact)
         {
             return;

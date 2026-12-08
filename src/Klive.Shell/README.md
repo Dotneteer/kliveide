@@ -147,16 +147,28 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
 - The machine runs on a thread of its own, one frame per frame time, and nothing else touches it.
   A command changes the state at once on the UI thread and queues the work, which the machine
   thread does between frames; keys go the same way. What the thread reports comes back through
-  the post delegate, on the UI thread; a report of a run that was stopped since is dropped.
+  the post delegate, on the UI thread; a report of a run that was stopped since is dropped. A
+  frame's report has one post in flight at most: while it waits, newer frames update it, so a busy
+  UI thread gets the newest frame, not a queue of old ones. The controller allocates nothing per
+  frame, and a test holds it to that; in the app, Avalonia's post allocates about 150 B.
 - `MachineFrames` hands the finished picture over in two buffers, swapped under a lock: the UI
   reads only the newer one, so a slow UI drops pictures and never slows the machine.
+- `FrameStatistics` is a diagnostic of where a frame's time goes (ZX Spectrum 48K performance
+  plan, step 1). It is off unless `KLIVE_FRAME_STATS=1` is set when the app starts; then it writes
+  one line a second to stderr: the machine's run, the handover, the post's wait in the UI queue,
+  the UI's draw, the bytes each thread allocated, and the GC's counts and pauses. Off, it costs
+  nothing.
+- A frame's report costs the UI thread only the picture: the emulator's status information
+  follows the frames at most every 250 ms (`Emulator.StatusInterval`), and the state overlay
+  follows the state, not the frames.
 - `MachineScreen` draws the newer picture: a bitmap the size of the machine's picture, scaled
   into the control in proportion and centred on whole units, with nearest-neighbour sampling so
   the pixels stay sharp. View › Emulator Screen sets the scale (`ScreenScaling`, a user setting),
   as the current Klive IDE's zoom steps: Fit to Space (the default), Half Steps (0.5x, 1x, 1.5x)
   or Whole Steps (1x, 2x, 3x), the fit snapped down to the step. The scale is never under 0.5x;
   a picture that then does not fit is cut at the control's edges. Only a picture that has to shrink is smoothed, as nearest-neighbour would drop its
-  lines. The emulator copies a frame into it only while it is shown (EM10).
+  lines. It copies the newest frame when it renders (`Source`): once per render, however many
+  frames arrived, and not at all while it is not shown (EM10). A frame only invalidates it.
 - `MachineKeys` passes the host's keys to the machine by their place on the keyboard
   (`SpectrumKeyMapping`, from the current Klive IDE's default mapping). Keys go in only while the
   machine runs and the emulator has the focus; a key with Command or Ctrl is the IDE's shortcut;
@@ -178,9 +190,13 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   current Klive IDE's texts: not yet started, paused or stopped at the program counter, or
   debugging. A click hides it; a click on the picture brings it back. The status information shows the model, the frame count, the
   machine's time for the last frame and on average, and the clock with the multiplier.
-- `IFrameClock` is the thread's clock; `SystemFrameClock` sleeps until shortly before the frame's
-  time and yields the rest, as a sleep can end a timer tick late (about 15.6 ms on Windows). The
-  tests give a fake clock and turn the thread's loop by hand (`RunIteration`).
+- `IFrameClock` is the thread's clock. `SystemFrameClock` waits without spinning (performance
+  plan, step 8): on Windows on a high-resolution waitable timer, as a plain wait ends on a timer
+  tick (about 15.6 ms); elsewhere in halving waits, as macOS ends a wait late by about a sixth of
+  its length. Frames start about 0.6 ms late. The controller disposes a clock it made, which on
+  Windows holds the timer. The tests give a fake clock and turn the thread's loop by hand
+  (`RunIteration`); `SystemFrameClockTests` checks the real one on each system CI runs, all but
+  its accuracy, which shared CI machines cannot keep.
 
 ## The tape
 
@@ -235,3 +251,11 @@ icon has a meaning, so the Lucide manifest keeps nothing unused.
   its `CurrentVersion`.
 - Loading never throws for the file's content. Saving writes a new file and then swaps it in, so a
   crash leaves the old one whole.
+- What runs once a frame allocates nothing: on the machine thread no closure, boxing or string,
+  and on the UI thread nothing beyond what Avalonia's post and draw allocate (ZX Spectrum 48K
+  performance plan). A lambda that captures a pattern variable of an `if` allocates its closure
+  each time the enclosing block runs, so a rare post goes into a method of its own
+  (`PostSavedTape`).
+- A frame's report touches only the picture; anything else the UI shows follows a state change
+  or the status interval. Measure a change to the frame's path with `KLIVE_FRAME_STATS=1` and
+  `build/zx-spectrum-48-benchmark.cs`, before and after.

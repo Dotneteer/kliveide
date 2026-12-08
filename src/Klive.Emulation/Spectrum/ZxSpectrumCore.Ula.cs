@@ -77,9 +77,15 @@ public abstract partial class ZxSpectrumCore
 
     private int PixelBufferWordCount() => CurrentScreenWidth() * (CurrentScreenHeight() + PixelBufferGuardLines);
 
+    /* PixelBufferWordCount() as the timing tables set it: the renderer checks every pixel pair against it */
+    private int _pixelBufferWords = ScreenBufferWidthMax * (ScreenBufferLinesMax + PixelBufferGuardLines);
+
     private static uint GetBorderPixel(byte color) => SpectrumColors[color & 0x07];
 
     private int FlashFlag() => ((_frames / 16) & 0x01) == 0 ? 1 : 0;
+
+    /* The index in _attrColors of a pixel: ink (1) or paper (0) of an attribute, flash phase applied */
+    private static int AttrColorIndex(int flash, int attr, int ink) => (flash << 9) | (attr << 1) | ink;
 
     private void InitializeAttrColorTables()
     {
@@ -98,27 +104,33 @@ public abstract partial class ZxSpectrumCore
                 {
                     (ink, paper) = (paper, ink);
                 }
-                _attrColors[flash, attr, 0] = SpectrumColors[paper];
-                _attrColors[flash, attr, 1] = SpectrumColors[ink];
+                _attrColors[AttrColorIndex(flash, attr, 0)] = SpectrumColors[paper];
+                _attrColors[AttrColorIndex(flash, attr, 1)] = SpectrumColors[ink];
             }
         }
         _attrColorsInitialized = true;
     }
 
+    /*
+     * The tact in the current frame, clock multiplier applied. It runs at every memory access, so
+     * it divides in 32 bits, and only with a multiplier over 1.
+     */
     private protected int CurrentFrameTact()
     {
-        if (_tactsInFrame == 0)
+        var elapsedTacts = _tacts - _nextFrameStartTact;
+        if (elapsedTacts <= 0 || _tactsInFrame == 0)
         {
             return 0;
         }
-        var elapsedTacts = _tacts >= _nextFrameStartTact ? _tacts - _nextFrameStartTact : 0;
-        var multiplier = _clockMultiplier == 0 ? 1 : _clockMultiplier;
-        var tact = multiplier == 1 ? elapsedTacts : elapsedTacts / multiplier;
-        if (tact >= _tactsInFrame)
-        {
-            tact = _tactsInFrame - 1;
-        }
-        return (int)tact;
+        var tact = ClampToFrameTact(elapsedTacts);
+        return tact < _tactsInFrame ? tact : _tactsInFrame - 1;
+    }
+
+    /* Positive elapsed tacts in 32 bits, divided by the clock multiplier (0 counts as 1) */
+    private int ClampToFrameTact(long elapsedTacts)
+    {
+        var tact = elapsedTacts < int.MaxValue ? (int)elapsedTacts : int.MaxValue;
+        return _clockMultiplier > 1 ? tact / _clockMultiplier : tact;
     }
 
     private ushort CalcPixelAddress(int line, int tactInLine)
@@ -149,17 +161,14 @@ public abstract partial class ZxSpectrumCore
     private void ClearTimingTables()
     {
         Array.Clear(_contention);
-        Array.Clear(_renderingPhase);
-        Array.Clear(_renderingPixelAddress);
-        Array.Clear(_renderingAttributeAddress);
-        Array.Clear(_renderingPixelIndex);
+        Array.Clear(_rendering);
     }
 
     private void SetRenderingTact(int tact, byte phase, ushort pixelAddress, ushort attributeAddress, byte contention)
     {
-        _renderingPhase[tact] = phase;
-        _renderingPixelAddress[tact] = pixelAddress;
-        _renderingAttributeAddress[tact] = attributeAddress;
+        _rendering[tact].Phase = phase;
+        _rendering[tact].PixelAddress = pixelAddress;
+        _rendering[tact].AttributeAddress = attributeAddress;
         _contention[tact] = contention;
     }
 
@@ -177,6 +186,7 @@ public abstract partial class ZxSpectrumCore
         _rasterLines = _firstDisplayLine + config.DisplayLines + config.BorderBottomLines + config.NonVisibleBorderBottomLines;
         _timingScreenLines = config.BorderTopLines + config.DisplayLines + config.BorderBottomLines - 1;
         _timingScreenWidth = 2 * (config.BorderLeftTime + config.DisplayLineTime + config.BorderRightTime);
+        _pixelBufferWords = PixelBufferWordCount();
         _displayLeftPixel = 2 * config.BorderLeftTime;
         _screenLineTime = config.BorderLeftTime + config.DisplayLineTime + config.BorderRightTime
             + config.NonVisibleBorderRightTime + config.HorizontalBlankingTime;
@@ -312,7 +322,7 @@ public abstract partial class ZxSpectrumCore
 
             if (phase != RenderPhaseNone)
             {
-                _renderingPixelIndex[tact] = CalculateTimingBufferIndex(line, tactInLine);
+                _rendering[tact].PixelIndex = CalculateTimingBufferIndex(line, tactInLine);
                 SetRenderingTact(tact, phase, pixelAddress, attributeAddress, contention);
             }
         }
@@ -364,11 +374,7 @@ public abstract partial class ZxSpectrumCore
         for (; lo < hi; lo++, hi--)
         {
             (_contention[lo], _contention[hi]) = (_contention[hi], _contention[lo]);
-            (_renderingPhase[lo], _renderingPhase[hi]) = (_renderingPhase[hi], _renderingPhase[lo]);
-            (_renderingPixelAddress[lo], _renderingPixelAddress[hi]) = (_renderingPixelAddress[hi], _renderingPixelAddress[lo]);
-            (_renderingAttributeAddress[lo], _renderingAttributeAddress[hi]) =
-                (_renderingAttributeAddress[hi], _renderingAttributeAddress[lo]);
-            (_renderingPixelIndex[lo], _renderingPixelIndex[hi]) = (_renderingPixelIndex[hi], _renderingPixelIndex[lo]);
+            (_rendering[lo], _rendering[hi]) = (_rendering[hi], _rendering[lo]);
         }
     }
 
@@ -414,7 +420,7 @@ public abstract partial class ZxSpectrumCore
 
     private void RenderBorderPixelsAt(int index)
     {
-        if (index + 1 >= PixelBufferWordCount())
+        if (index + 1 >= _pixelBufferWords)
         {
             return;
         }
@@ -423,28 +429,21 @@ public abstract partial class ZxSpectrumCore
         _pixelBuffer[index + 1] = pixel;
     }
 
-    private void RenderByte1PixelsAt(int index)
-    {
-        if (index + 1 >= PixelBufferWordCount())
-        {
-            return;
-        }
-        var flash = FlashFlag();
-        _pixelBuffer[index] = _attrColors[flash, _attrByte1, (_pixelByte1 & 0x80) != 0 ? 1 : 0];
-        _pixelBuffer[index + 1] = _attrColors[flash, _attrByte1, (_pixelByte1 & 0x40) != 0 ? 1 : 0];
-        _pixelByte1 = (byte)(_pixelByte1 << 2);
-    }
+    private void RenderByte1PixelsAt(int index) => RenderPixelPairAt(index, _attrByte1, ref _pixelByte1);
 
-    private void RenderByte2PixelsAt(int index)
+    private void RenderByte2PixelsAt(int index) => RenderPixelPairAt(index, _attrByte2, ref _pixelByte2);
+
+    /* The next two pixels of a bitmap byte, its top bits, in their attribute's colours */
+    private void RenderPixelPairAt(int index, byte attr, ref byte pixels)
     {
-        if (index + 1 >= PixelBufferWordCount())
+        if (index + 1 >= _pixelBufferWords)
         {
             return;
         }
-        var flash = FlashFlag();
-        _pixelBuffer[index] = _attrColors[flash, _attrByte2, (_pixelByte2 & 0x80) != 0 ? 1 : 0];
-        _pixelBuffer[index + 1] = _attrColors[flash, _attrByte2, (_pixelByte2 & 0x40) != 0 ? 1 : 0];
-        _pixelByte2 = (byte)(_pixelByte2 << 2);
+        var colors = AttrColorIndex(FlashFlag(), attr, 0);
+        _pixelBuffer[index] = _attrColors[colors | (pixels >> 7)];
+        _pixelBuffer[index + 1] = _attrColors[colors | ((pixels >> 6) & 1)];
+        pixels = (byte)(pixels << 2);
     }
 
     private void RenderUlaTact(int tact)
@@ -453,41 +452,42 @@ public abstract partial class ZxSpectrumCore
         {
             return;
         }
-        var index = _renderingPixelIndex[tact];
-        switch (_renderingPhase[tact])
+        ref readonly var entry = ref _rendering[tact];
+        var index = entry.PixelIndex;
+        switch (entry.Phase)
         {
             case RenderPhaseBorder:
                 RenderBorderPixelsAt(index);
                 break;
             case RenderPhaseBorderFetchPixel:
                 RenderBorderPixelsAt(index);
-                _pixelByte1 = _ulaPixelByte1Latch = ReadScreenMemoryOffset(_renderingPixelAddress[tact]);
+                _pixelByte1 = _ulaPixelByte1Latch = ReadScreenMemoryOffset(entry.PixelAddress);
                 break;
             case RenderPhaseBorderFetchAttr:
                 RenderBorderPixelsAt(index);
-                _attrByte1 = ReadScreenMemoryOffset(_renderingAttributeAddress[tact]);
+                _attrByte1 = ReadScreenMemoryOffset(entry.AttributeAddress);
                 break;
             case RenderPhaseDisplayB1:
                 RenderByte1PixelsAt(index);
                 break;
             case RenderPhaseDisplayB1FetchB2:
                 RenderByte1PixelsAt(index);
-                _pixelByte2 = ReadScreenMemoryOffset(_renderingPixelAddress[tact]);
+                _pixelByte2 = ReadScreenMemoryOffset(entry.PixelAddress);
                 break;
             case RenderPhaseDisplayB1FetchA2:
                 RenderByte1PixelsAt(index);
-                _attrByte2 = ReadScreenMemoryOffset(_renderingAttributeAddress[tact]);
+                _attrByte2 = ReadScreenMemoryOffset(entry.AttributeAddress);
                 break;
             case RenderPhaseDisplayB2:
                 RenderByte2PixelsAt(index);
                 break;
             case RenderPhaseDisplayB2FetchB1:
                 RenderByte2PixelsAt(index);
-                _pixelByte1 = _ulaPixelByte1Latch = ReadScreenMemoryOffset(_renderingPixelAddress[tact]);
+                _pixelByte1 = _ulaPixelByte1Latch = ReadScreenMemoryOffset(entry.PixelAddress);
                 break;
             case RenderPhaseDisplayB2FetchA1:
                 RenderByte2PixelsAt(index);
-                _attrByte1 = ReadScreenMemoryOffset(_renderingAttributeAddress[tact]);
+                _attrByte1 = ReadScreenMemoryOffset(entry.AttributeAddress);
                 break;
         }
     }
@@ -501,32 +501,32 @@ public abstract partial class ZxSpectrumCore
      */
     private void UlaSnowFetch(int tact, int mode, byte low)
     {
-        var index = _renderingPixelIndex[tact];
-        switch (_renderingPhase[tact])
+        var index = _rendering[tact].PixelIndex;
+        switch (_rendering[tact].Phase)
         {
             case RenderPhaseBorderFetchPixel:
                 RenderBorderPixelsAt(index);
-                _pixelByte1 = _ulaPixelByte1Latch = ReadScreenMemoryOffset((_renderingPixelAddress[tact] & ~0x7f) | low);
+                _pixelByte1 = _ulaPixelByte1Latch = ReadScreenMemoryOffset((_rendering[tact].PixelAddress & ~0x7f) | low);
                 break;
             case RenderPhaseBorderFetchAttr:
                 RenderBorderPixelsAt(index);
-                _attrByte1 = ReadScreenMemoryOffset((_renderingAttributeAddress[tact] & ~0x7f) | low);
+                _attrByte1 = ReadScreenMemoryOffset((_rendering[tact].AttributeAddress & ~0x7f) | low);
                 break;
             case RenderPhaseDisplayB2FetchB1:
                 RenderByte2PixelsAt(index);
-                _pixelByte1 = _ulaPixelByte1Latch = ReadScreenMemoryOffset((_renderingPixelAddress[tact] & ~0x7f) | low);
+                _pixelByte1 = _ulaPixelByte1Latch = ReadScreenMemoryOffset((_rendering[tact].PixelAddress & ~0x7f) | low);
                 break;
             case RenderPhaseDisplayB2FetchA1:
                 RenderByte2PixelsAt(index);
-                _attrByte1 = ReadScreenMemoryOffset((_renderingAttributeAddress[tact] & ~0x7f) | low);
+                _attrByte1 = ReadScreenMemoryOffset((_rendering[tact].AttributeAddress & ~0x7f) | low);
                 break;
             case RenderPhaseDisplayB1FetchB2:
                 RenderByte1PixelsAt(index);
-                _pixelByte2 = mode == 2 ? _ulaPixelByte1Latch : ReadScreenMemoryOffset(_renderingPixelAddress[tact]);
+                _pixelByte2 = mode == 2 ? _ulaPixelByte1Latch : ReadScreenMemoryOffset(_rendering[tact].PixelAddress);
                 break;
             case RenderPhaseDisplayB1FetchA2:
                 RenderByte1PixelsAt(index);
-                _attrByte2 = mode == 2 ? _attrByte1 : ReadScreenMemoryOffset(_renderingAttributeAddress[tact]);
+                _attrByte2 = mode == 2 ? _attrByte1 : ReadScreenMemoryOffset(_rendering[tact].AttributeAddress);
                 break;
             default:
                 RenderUlaTact(tact);
@@ -551,7 +551,7 @@ public abstract partial class ZxSpectrumCore
         {
             return;
         }
-        var phase = _renderingPhase[tact];
+        var phase = _rendering[tact].Phase;
         int mode;
         if (phase is RenderPhaseBorderFetchPixel or RenderPhaseDisplayB2FetchB1)
         {
@@ -599,12 +599,12 @@ public abstract partial class ZxSpectrumCore
         var from = machineTact >= back ? ((machineTact - back) & ~3) + _ulaRasterShift : 0;
         for (var tact = from; tact < _lastRenderedFrameTact; tact++)
         {
-            switch (_renderingPhase[tact])
+            switch (_rendering[tact].Phase)
             {
                 case RenderPhaseBorder:
                 case RenderPhaseBorderFetchPixel:
                 case RenderPhaseBorderFetchAttr:
-                    RenderBorderPixelsAt(_renderingPixelIndex[tact]);
+                    RenderBorderPixelsAt(_rendering[tact].PixelIndex);
                     break;
             }
         }
@@ -612,34 +612,33 @@ public abstract partial class ZxSpectrumCore
 
     private byte FloatingPixel(int tact) =>
         ReadScreenMemoryOffset((uint)tact == _ulaSnowTact
-            ? (_renderingPixelAddress[tact] & ~0x7f) | _ulaSnowLow
-            : _renderingPixelAddress[tact]);
+            ? (_rendering[tact].PixelAddress & ~0x7f) | _ulaSnowLow
+            : _rendering[tact].PixelAddress);
 
     private byte FloatingAttr(int tact) =>
         ReadScreenMemoryOffset((uint)tact == unchecked(_ulaSnowTact + 1)
-            ? (_renderingAttributeAddress[tact] & ~0x7f) | _ulaSnowLow
-            : _renderingAttributeAddress[tact]);
+            ? (_rendering[tact].AttributeAddress & ~0x7f) | _ulaSnowLow
+            : _rendering[tact].AttributeAddress);
 
     /* The frame tact the renderer counts from, clock multiplier applied */
     private int UlaMachineTact()
     {
-        var elapsedTacts = _tacts >= _borderFrameStartTact ? _tacts - _borderFrameStartTact : 0;
-        var multiplier = _clockMultiplier == 0 ? 1 : _clockMultiplier;
-        var machineTact = elapsedTacts / multiplier;
-        if (machineTact >= _tactsInFrame)
-        {
-            machineTact = _tactsInFrame - 1;
-        }
-        return (int)machineTact;
+        var elapsedTacts = _tacts - _borderFrameStartTact;
+        var machineTact = elapsedTacts <= 0 ? 0 : ClampToFrameTact(elapsedTacts);
+        return machineTact < _tactsInFrame ? machineTact : _tactsInFrame - 1;
     }
 
     /* Renders every tact up to and including `lastTact` */
     private void RenderUlaUntilFrameTact(int lastTact)
     {
-        while (_lastRenderedFrameTact <= lastTact && _lastRenderedFrameTact < _tactsInFrame)
+        var end = Math.Min(lastTact + 1, _tactsInFrame);
+        for (var tact = _lastRenderedFrameTact; tact < end; tact++)
         {
-            RenderUlaTact(_lastRenderedFrameTact);
-            _lastRenderedFrameTact++;
+            RenderUlaTact(tact);
+        }
+        if (end > _lastRenderedFrameTact)
+        {
+            _lastRenderedFrameTact = end;
         }
     }
 
@@ -702,7 +701,7 @@ public abstract partial class ZxSpectrumCore
     internal byte ReadFloatingBus()
     {
         var currentTactIndex = (CurrentFrameTact() + _tactsInFrame - 5) % _tactsInFrame;
-        switch (_renderingPhase[currentTactIndex])
+        switch (_rendering[currentTactIndex].Phase)
         {
             case RenderPhaseBorderFetchPixel:
             case RenderPhaseDisplayB1FetchB2:
@@ -715,5 +714,19 @@ public abstract partial class ZxSpectrumCore
             default:
                 return 0xff;
         }
+    }
+
+    /* The ULA's work at a frame tact: what it draws and reads, and where the pixels go */
+    private protected struct UlaTact
+    {
+        /* The first of the two pixel words the tact draws */
+        public int PixelIndex;
+
+        /* The screen memory offsets of the bitmap and attribute bytes the tact fetches */
+        public ushort PixelAddress;
+        public ushort AttributeAddress;
+
+        /* One of the RenderPhase constants */
+        public byte Phase;
     }
 }

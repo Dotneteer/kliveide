@@ -63,6 +63,18 @@ public sealed class EmulatorTests : IDisposable
         Assert.True(window.Machine.FrameCount >= target, $"{window.Machine.FrameCount} frames, waiting for {target}");
     }
 
+    /*
+     * The picture is drawn at a render, which the headless dispatcher may run before or after the
+     * frame's report: render once more, then compare with the frames reported before it.
+     */
+    private static void AssertDrawnFrameIsCurrent(MainWindow window)
+    {
+        var reported = window.Machine.FrameCount;
+        window.CaptureRenderedFrame()?.Dispose();
+        var drawn = window.Emulator.LastDrawnFrame;
+        Assert.True(drawn >= reported, $"{drawn} drawn, {reported} reported");
+    }
+
     private static Button[] Toolbar(MainWindow window) =>
         [.. window.GetControl<StackPanel>("MachineControls").Children.OfType<Button>()];
 
@@ -207,7 +219,7 @@ public sealed class EmulatorTests : IDisposable
         Run(window, CommandIds.MachineRun);
         WaitForFrames(window, 1);
         // R3: the picture drawn is at least as new as the frame reported.
-        Assert.True(emulator.LastDrawnFrame >= window.Machine.FrameCount);
+        AssertDrawnFrameIsCurrent(window);
 
         window.FakeDocuments.OpenWelcome();
         Settle(window);
@@ -220,7 +232,7 @@ public sealed class EmulatorTests : IDisposable
         window.FocusEmulator();
         Settle(window);
         WaitForFrames(window, 1);
-        Assert.True(emulator.LastDrawnFrame >= window.Machine.FrameCount);
+        AssertDrawnFrameIsCurrent(window);
         Assert.True(emulator.DrawnFrames > drawn);
         Run(window, CommandIds.MachineStop);
     }
@@ -405,14 +417,16 @@ public sealed class EmulatorTests : IDisposable
         var extendedQ = At(SpectrumKey.Q, ZxSpectrum48Keyboard.KeyZone.Extended);
         var target = window.InputHitTest(extendedQ);
         window.MouseDown(extendedQ, MouseButton.Left);
-        Assert.True(window.Machine.IsTyping,
-            $"typing after the click: state {window.Machine.State}, clicking {window.Emulator.Keys.IsClicking}, "
-            + $"hit {keyboard.HitTest(window.TranslatePoint(extendedQ, keyboard)!.Value)}, input element {target}");
+        // The headless MouseDown runs the dispatcher's jobs and a render around the click: on a slow
+        // runner the typing can be over, its end reported, before it returns. So the sampler's
+        // record is what shows the click typed, not IsTyping right after it.
+        var click = $"state {window.Machine.State}, clicking {window.Emulator.Keys.IsClicking}, "
+            + $"hit {keyboard.HitTest(window.TranslatePoint(extendedQ, keyboard)!.Value)}, input element {target}";
         WaitUntil(() => !window.Machine.IsTyping, "the typing done");
         sampling.Cancel();
         sampler.Join();
-        Assert.True(bothShifts, "both shifts down in the matrix");
-        Assert.True(qTyped, "Q typed");
+        Assert.True(bothShifts, $"both shifts down in the matrix after the click: {click}");
+        Assert.True(qTyped, $"Q typed after the click: {click}");
         window.MouseUp(At(SpectrumKey.Q, ZxSpectrum48Keyboard.KeyZone.Extended), MouseButton.Left);
         Assert.True(Enumerable.Range(0, 8).All(line => window.Spectrum.GetKeyboardLine(line) == 0));
 

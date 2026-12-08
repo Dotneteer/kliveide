@@ -52,14 +52,13 @@ public abstract partial class ZxSpectrumCore : ITapeDeck
 
     /* The ULA's timing tables, by frame tact */
     private protected readonly byte[] _contention = new byte[TactsPerFrameMax];
-    private protected readonly byte[] _renderingPhase = new byte[TactsPerFrameMax];
-    private protected readonly ushort[] _renderingPixelAddress = new ushort[TactsPerFrameMax];
-    private protected readonly ushort[] _renderingAttributeAddress = new ushort[TactsPerFrameMax];
-    private protected readonly int[] _renderingPixelIndex = new int[TactsPerFrameMax];
+    /* The renderer's tables in one array: a tact reads all its fields together */
+    private protected readonly UlaTact[] _rendering = new UlaTact[TactsPerFrameMax];
 
     /* The picture, ARGB words */
     private protected readonly uint[] _pixelBuffer = new uint[PixelBufferWordsMax];
-    private protected readonly uint[,,] _attrColors = new uint[2, 256, 2];
+    /* A pixel's colour by AttrColorIndex: flat, as a multi-dimensional array costs a check per index */
+    private protected readonly uint[] _attrColors = new uint[2 * 256 * 2];
     private protected bool _attrColorsInitialized;
 
     /* The machine's samples: left and right words, interleaved */

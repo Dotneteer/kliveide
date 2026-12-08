@@ -106,6 +106,10 @@ with paths relative to `/Users/dotneteer/source/kliveide`, at commit `f0f84414ca
     The benchmark's Native AOT build does not link on this Mac's Command Line Tools, as the kits
     do not (step 8), so the AOT build is not measured here; the JIT's code after its warm-up is
     what the numbers show.
+  - *After the performance plan* (`ZX_SPECTRUM_48_PERFORMANCE_PLAN.md`): 0.29 ms a frame at 1×
+    and 2.37 ms at 24×, 12% of the frame time, in Release and Debug alike. In the app a frame
+    takes about 1 ms, as the processor clocks down between frames; the benchmark's last line
+    measures that.
 
 ## 2. Running the machine
 

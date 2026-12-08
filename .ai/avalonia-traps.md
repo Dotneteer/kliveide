@@ -28,6 +28,12 @@ icons.
     work is done, then assert what it saw (`EmulatorTests`, the virtual keyboard's extended mode).
   - Settings sent one after another reach the machine as separate commands: wait until all of
     them show, not the first (`MachineMenuTests.A_new_window_gets_the_saved_settings`).
+  - A thread of its own posts to a dispatcher read on the UI thread (`var dispatcher =
+    Dispatcher.UIThread;` then `dispatcher.Post`), never to `Dispatcher.UIThread` read on that
+    thread. A test leaves windows and their machine threads running; the headless session resets
+    the UI dispatcher between tests, and a post that reads it then may make it on the machine
+    thread. The next test's setup then fails with "The calling thread cannot access this object"
+    in `DefaultRenderLoop.Add`, on CI and now and then.
 - `Focus()` on a control that is not shown does nothing and reports nothing: after
   `FocusEmulator`, a document in the same region as the emulator is behind it, so open its tab
   again before focusing its content.

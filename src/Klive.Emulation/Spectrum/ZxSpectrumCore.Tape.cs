@@ -641,10 +641,21 @@ public abstract partial class ZxSpectrumCore
         CompleteFastLoadBlock();
     }
 
-    /* Before and after each CPU cycle: the ROM's LD-BYTES and SA-BYTES switch the tape's mode */
-    private protected void UpdateTapeMode()
+    /*
+     * Before and after each CPU cycle: the ROM's LD-BYTES and SA-BYTES switch the tape's mode. The
+     * machine passes its CPU's PC: a read through the abstract Cpu would cost a virtual call. The
+     * usual case, no tape running and the PC on neither routine, is a check small enough to inline.
+     */
+    private protected void UpdateTapeMode(ushort pc)
     {
-        var pc = Cpu.PC;
+        if (_tapeMode != TapeModePassive || pc == TapeLoadBytesRoutine || pc == TapeSaveBytesRoutine)
+        {
+            UpdateRunningTapeMode(pc);
+        }
+    }
+
+    private void UpdateRunningTapeMode(ushort pc)
+    {
         if (_tapeMode == TapeModePassive)
         {
             if (pc == TapeLoadBytesRoutine)
