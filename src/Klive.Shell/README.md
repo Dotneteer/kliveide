@@ -158,6 +158,9 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   one line a second to stderr: the machine's run, the handover, the post's wait in the UI queue,
   the UI's draw, the bytes each thread allocated, and the GC's counts and pauses. Off, it costs
   nothing.
+- A frame's report costs the UI thread only the picture: the emulator's status information
+  follows the frames at most every 250 ms (`Emulator.StatusInterval`), and the state overlay
+  follows the state, not the frames.
 - `MachineScreen` draws the newer picture: a bitmap the size of the machine's picture, scaled
   into the control in proportion and centred on whole units, with nearest-neighbour sampling so
   the pixels stay sharp. View › Emulator Screen sets the scale (`ScreenScaling`, a user setting),

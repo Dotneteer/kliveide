@@ -237,7 +237,7 @@ Each step lands as one commit, and the author reviews each one before the next s
      posts coalesce: that is Avalonia's `DispatcherOperation` for the one post (the tests' post
      allocates nothing). Step 5's pull from the display's schedule removes the post altogether.
      The UI still allocates ~870 B a draw (step 4).
-4. [ ] **A lighter UI frame** (U1, U2).
+4. [x] **A lighter UI frame** (U1, U2).
    - The status line updates at most 4 times a second, and only when its text changed. A
      cached formatter keeps it from allocating when nothing changed.
    - `PlaceStateOverlay` runs only when the bounds, the scaling or the picture size change. The
@@ -246,6 +246,22 @@ Each step lands as one commit, and the author reviews each one before the next s
    - `MachineScreen.Show` becomes a `TryRead` that does not allocate.
    - *Tests:* the emulator tests for the status text and the overlay, with a fake clock for the
      throttle.
+   - *Done:* a frame's report draws the picture and nothing else:
+     - the status information updates at most every `Emulator.StatusInterval` (250 ms), and only
+       when one of its values changed;
+     - a state, clock or machine change still updates it at once, and so does a frame that
+       arrives while the machine is not running, so a pause shows the last frame's count;
+     - the overlay's text follows the state only;
+     - the overlay is placed again only when the picture's size, the bounds, the scaling or the
+       theme change;
+     - `MachineScreen.Show` reads the frame through one cached delegate.
+
+     `EmulatorStatusTests` checks the interval while 40 frames run, and that a pause shows the
+     final count.
+   - *In the Release app* (about 35 s): the UI allocates ~540 B a draw instead of ~870 B, and the
+     idle process 0.4 MB/s instead of 0.6. A draw takes 0.03-0.07 ms, which is now all the picture's
+     copy. The ~540 B left come from Avalonia: `WriteableBitmap.Lock` and `InvalidateVisual` on
+     every frame. Step 5 looks at them.
 5. [ ] **The picture on the display's schedule** (U3, H3, U4).
    - The emulator asks for `TopLevel.RequestAnimationFrame` while the machine runs and is shown.
      On each callback it pulls the newest frame if its number changed.

@@ -25,9 +25,20 @@ public sealed class MachineScreen : Control
     private static readonly RenderOptions _smoothPixels = new() { BitmapInterpolationMode = BitmapInterpolationMode.HighQuality };
 
     private WriteableBitmap? _bitmap;
+    private readonly Action<MachineFrame> _copyFrame;
+    private long _copiedNumber;
 
     /// <summary>Creates the screen; what does not fit is cut.</summary>
-    public MachineScreen() => ClipToBounds = true;
+    public MachineScreen()
+    {
+        ClipToBounds = true;
+        // One delegate for every frame: a lambda in Show would make a closure each time.
+        _copyFrame = frame =>
+        {
+            Copy(frame);
+            _copiedNumber = frame.Number;
+        };
+    }
 
     /// <summary>The picture, once a frame was shown; its size is the machine's picture's.</summary>
     public WriteableBitmap? Bitmap => _bitmap;
@@ -99,17 +110,12 @@ public sealed class MachineScreen : Control
     public long? Show(MachineFrames frames)
     {
         ArgumentNullException.ThrowIfNull(frames);
-        long? number = null;
-        frames.Read(frame =>
+        if (!frames.Read(_copyFrame))
         {
-            Copy(frame);
-            number = frame.Number;
-        });
-        if (number is not null)
-        {
-            InvalidateVisual();
+            return null;
         }
-        return number;
+        InvalidateVisual();
+        return _copiedNumber;
     }
 
     /// <summary>Lets the picture go, as for a new machine: the dark rectangle shows until the next frame.</summary>
