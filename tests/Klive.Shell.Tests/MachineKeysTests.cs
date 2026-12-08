@@ -247,6 +247,8 @@ public class MachineKeysTests
 
         public int BaseClockFrequency => 3_500_000;
 
+        public ushort ProgramCounter { get; set; }
+
         public int TactsInFrame => 69_888;
 
         public int TargetClockMultiplier { get; set; } = 1;

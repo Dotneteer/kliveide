@@ -89,6 +89,7 @@ public static class TokenKeys
     public const string InsetBadge = "Klive.Inset.Badge";
     public const string InsetStage = "Klive.Inset.Stage";
     public const string InsetKeyboard = "Klive.Inset.Keyboard";
+    public const string InsetOverlay = "Klive.Inset.Overlay";
     public const string InsetScrollBar = "Klive.Inset.ScrollBar";
     public const string IndicatorLeft = "Klive.Indicator.Left";
     public const string IndicatorRight = "Klive.Indicator.Right";

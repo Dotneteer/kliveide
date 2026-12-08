@@ -56,6 +56,15 @@ public sealed class MachineFrames
         }
     }
 
+    /// <summary>Forgets the frames, as for a new machine: <see cref="Read"/> is false until the next one.</summary>
+    internal void Clear()
+    {
+        lock (_lock)
+        {
+            _hasFrame = false;
+        }
+    }
+
     /// <summary>
     /// Lets <paramref name="reader"/> read the newer frame, under the lock; keep it short. False
     /// before the first frame.

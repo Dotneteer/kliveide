@@ -1,6 +1,6 @@
 # ZX Spectrum 48K plan
 
-**Status: ready.** The design is agreed with the project author; the core is ported to C# (N1). Steps 1 to 9 are built.
+**Status: ready.** The design is agreed with the project author; the core is ported to C# (N1). Steps 1 to 10 are built.
 
 ## Goal
 
@@ -129,8 +129,12 @@ with paths relative to `/Users/dotneteer/source/kliveide`, at commit `f0f84414ca
   after a stop, the last picture stays, as in the current Klive IDE.
 - **P2. Pop-out, full screen and the picture-only mode** keep working as the fake emulator's do:
   only the content changes, not the windows.
-- *Later:* the zoom steps, the scanline effect, the beam position and the instant screen while
-  paused (inventory Part 1 §16), with the debugging and display plans.
+- *Added after step 10, at the project author's request:* the zoom steps, as View › Emulator
+  Screen: Fit to Space (the default, by the author's choice; the current Klive IDE's is Half
+  Steps), Half Steps (0.5x, 1x, 1.5x) and Whole Steps (1x, 2x, 3x). The fit snaps down to the step and never goes under 0.5x, where the picture
+  is cut instead. The current IDE's Quarter Steps and its 1x least scale are not kept.
+- *Later:* the scanline effect, the beam position and the instant screen while paused (inventory
+  Part 1 §16), with the debugging and display plans.
 
 ## 4. Sound
 
@@ -199,6 +203,19 @@ with paths relative to `/Users/dotneteer/source/kliveide`, at commit `f0f84414ca
   of its values (the settings rules in `src/Klive.Shell/README.md`).
 - **U3. The status information** (EM11) shows the real frame count, frame time and clock speed;
   the status bar's machine state follows the controller.
+- *Done in step 10:* the Machine menu follows the current Klive IDE's: Machine Type ›; Run
+  Machine, Pause, Stop, Restart; Speed › (Normal, 2x to 24x); Sound ›; Tape › (Select Tape
+  File..., Rewind Tape, Eject Tape, Fast Load); and ZX Spectrum 48K › (Snow Effect, Late ULA
+  Timing), the submenu the current IDE names after the machine. The defaults are the current
+  IDE's: the 48K, Normal, High, Fast Load and Snow on, Late ULA Timing off. Speed, sound, fast
+  load, snow and late timing take effect while the machine runs, as there; another model is
+  another machine, as there: a running one stops, its picture goes, and it waits for Run. The
+  current IDE's execution state overlay comes too: over the picture's top left, "Not yet
+  started...", "Paused (PC: $xxxx)", "Stopped (PC: $xxxx)" or "Debug mode"; a click hides it, a
+  click on the picture brings it back. The status information shows the model, the frame count, the
+  machine's time for the last frame and on average (as the current IDE's), the clock with the
+  multiplier, and the state. The sound ring stays sized for the PAL frame; an NTSC frame is
+  shorter, so its queue's target is a little more than three frames.
 
 ## 8. Testing
 
@@ -338,9 +355,12 @@ Each step is one reviewable commit, with its tests and the documentation it chan
    *Done:* nothing in the port differed from the C core on either tape scenario, and the kit
    passes. A SAVE writes `<name>.tzx` into `~/Klive/SavedFiles` after each block it completes.
    Eject Tape was added (T4); Fast Load waits for step 10.
-10. [ ] **The Machine menu and settings** (U1-U3). *Tests:* the settings round trip, the menu's
-    items, a model change restarts the machine. The Machine menu holds the tape commands already;
-    Fast Load joins it here.
+10. [x] **The Machine menu and settings** (U1-U3). *Tests:* the settings round trip, the menu's
+    items, a model change restarts the machine. *Done:* see U3's note; Run Machine, Pause, Stop
+    and Restart joined the menu too, as the current Klive IDE has them there. At the author's
+    request, the toolbar has the current IDE's Show/Hide Keyboard, Fast Load (a rocket) and
+    Rewind Tape buttons after the machine's controls, the virtual keyboard's least height is
+    200 pixels, and whether the keyboard shows is a user setting, as in the current IDE.
 11. [ ] **Finishing.** Remove the fakes this plan replaced, check the kits on all five runtimes,
     measure the time per frame and the highest multiplier that keeps real time (N8), and record
     the numbers here.

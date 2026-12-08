@@ -285,6 +285,39 @@ public class MachineControllerTests
     }
 
     [Fact]
+    public void The_frame_times_are_the_last_and_the_average_since_the_start()
+    {
+        var (controller, machine, _) = Create();
+        controller.Start(debug: false);
+
+        machine.FrameCost = 1_000_000;
+        RunFrames(controller, 1);
+        machine.FrameCost = 3_000_000;
+        RunFrames(controller, 1);
+
+        Assert.Equal(3, controller.LastFrameCpuMilliseconds, 6);
+        Assert.Equal(2, controller.AverageFrameCpuMilliseconds, 6);
+        controller.Restart();
+        Assert.Equal(0, controller.AverageFrameCpuMilliseconds);
+    }
+
+    [Fact]
+    public void The_clock_multiplier_reaches_the_machine_between_frames()
+    {
+        var (controller, machine, _) = Create();
+        var configured = 0;
+        controller.Configured += (_, _) => configured++;
+
+        controller.ClockMultiplier = 8;
+        Assert.Equal(1, machine.TargetClockMultiplier);
+        controller.RunIteration();
+
+        Assert.Equal(8, machine.TargetClockMultiplier);
+        Assert.Equal(28_000_000, controller.ClockFrequency);
+        Assert.Equal(1, configured);
+    }
+
+    [Fact]
     public void The_48K_runs_on_its_own_thread_in_real_time()
     {
         var posts = new ConcurrentQueue<Action>();
@@ -374,6 +407,8 @@ public class MachineControllerTests
         public List<long> FrameTimes { get; } = [];
 
         public int BaseClockFrequency => 3_500_000;
+
+        public ushort ProgramCounter { get; set; }
 
         public int TactsInFrame => 69_888;
 

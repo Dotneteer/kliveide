@@ -90,6 +90,9 @@ icons.
   throws "already has a visual parent" on its first measure (`PaneGroupView`).
 - `BringIntoView` on a control that has not been laid out yet does nothing: post it to the
   dispatcher at `DispatcherPriority.Loaded`, after the layout pass (`RegionView`).
+- A style's type selector matches only that exact type: `Border.x` does not style a class
+  derived from `Border`. Override `StyleKeyOverride` to return the base type, and the base's
+  styles and the theme's template apply (`MachineStateOverlay`).
 - `AvaloniaProperty.Register` belongs in a static field initializer or static constructor; a
   helper method that calls it fails the build (AVP1001).
 

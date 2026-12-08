@@ -277,6 +277,9 @@ public sealed partial class ZxSpectrum48Machine : ZxSpectrumCore, IMachine
     /// <summary>The clock multiplier of the current frame.</summary>
     public int ClockMultiplier => _clockMultiplier;
 
+    /// <inheritdoc/>
+    public ushort ProgramCounter => _cpu.PC;
+
     internal override void ExecuteInstruction()
     {
         // RZX: a playing recording runs sp48ExecutePlayInstruction instead.

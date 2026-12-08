@@ -10,9 +10,10 @@ namespace Klive.Shell.Machines;
 
 /// <summary>
 /// The machine's picture (ZX Spectrum 48K plan, P1): a bitmap the size of the machine's picture,
-/// scaled up to fill the control with nearest-neighbour sampling, so the pixels stay sharp. It
-/// keeps the picture's aspect ratio and is centred. A picture that has to shrink, in a small
-/// window, is smoothed instead: nearest-neighbour would drop whole lines of it. The bitmap is let go when the control leaves
+/// scaled into the control by <see cref="Scaling"/> with nearest-neighbour sampling, so the pixels
+/// stay sharp. It keeps the picture's aspect ratio and is centred on whole units, so a step's
+/// pixels stay even. A picture that has to shrink is smoothed instead: nearest-neighbour would
+/// drop whole lines of it. The bitmap is let go when the control leaves
 /// the window (a pop-out moves it), and the next frame makes it again. Before the first picture,
 /// the screen is a dark rectangle of <see cref="EmptySize"/> (<c>Klive.Device.Screen</c>).
 /// </summary>
@@ -24,6 +25,9 @@ public sealed class MachineScreen : Control
     private static readonly RenderOptions _smoothPixels = new() { BitmapInterpolationMode = BitmapInterpolationMode.HighQuality };
 
     private WriteableBitmap? _bitmap;
+
+    /// <summary>Creates the screen; what does not fit is cut.</summary>
+    public MachineScreen() => ClipToBounds = true;
 
     /// <summary>The picture, once a frame was shown; its size is the machine's picture's.</summary>
     public WriteableBitmap? Bitmap => _bitmap;
@@ -39,7 +43,39 @@ public sealed class MachineScreen : Control
         }
     }
 
-    /// <summary>Where the picture, or the dark rectangle before it, is drawn in the control.</summary>
+    /// <summary>How the picture is scaled into the control (View › Emulator Screen); to fit by default.</summary>
+    public ScreenScaling Scaling
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+            field = value;
+            InvalidateVisual();
+            ScalingChanged?.Invoke(this, EventArgs.Empty);
+        }
+    } = ScreenScaling.Fit;
+
+    /// <summary>Raised when <see cref="Scaling"/> changed, and with it <see cref="PictureBounds"/>.</summary>
+    public event EventHandler? ScalingChanged;
+
+    /// <summary>The picture's scale: machine pixels to the control's units, by <see cref="Scaling"/>.</summary>
+    public double Scale
+    {
+        get
+        {
+            var size = _bitmap?.PixelSize ?? EmptySize;
+            return ScreenScalingRule.Scale(Scaling, size.Width, size.Height, Bounds.Width, Bounds.Height);
+        }
+    }
+
+    /// <summary>
+    /// Where the picture, or the dark rectangle before it, is drawn in the control: centred, at
+    /// <see cref="Scale"/>. A picture larger than the control, at the least scale, is cut at its edges.
+    /// </summary>
     public Rect PictureBounds
     {
         get
@@ -49,10 +85,10 @@ public sealed class MachineScreen : Control
             {
                 return default;
             }
-            var scale = Math.Min(Bounds.Width / size.Width, Bounds.Height / size.Height);
+            var scale = Scale;
             var width = size.Width * scale;
             var height = size.Height * scale;
-            return new Rect((Bounds.Width - width) / 2, (Bounds.Height - height) / 2, width, height);
+            return new Rect(Math.Round((Bounds.Width - width) / 2), Math.Round((Bounds.Height - height) / 2), width, height);
         }
     }
 
@@ -74,6 +110,14 @@ public sealed class MachineScreen : Control
             InvalidateVisual();
         }
         return number;
+    }
+
+    /// <summary>Lets the picture go, as for a new machine: the dark rectangle shows until the next frame.</summary>
+    public void Clear()
+    {
+        _bitmap?.Dispose();
+        _bitmap = null;
+        InvalidateVisual();
     }
 
     /// <inheritdoc/>

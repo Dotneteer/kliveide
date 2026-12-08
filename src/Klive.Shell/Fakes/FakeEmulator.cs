@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -6,6 +7,7 @@ using Klive.Layout.Views;
 using Klive.Shell.Commands;
 using Klive.Shell.Icons;
 using Klive.Shell.Machines;
+using Klive.Theming;
 
 namespace Klive.Shell.Fakes;
 
@@ -24,7 +26,6 @@ public sealed class FakeEmulator : DockPanel
 
     private readonly TextBlock _status;
     private readonly TextBlock _media;
-    private bool _keyboardShown = true;
     private bool _statusShown = true;
     private bool _pictureOnly;
     private double _dragStartHeight;
@@ -45,7 +46,18 @@ public sealed class FakeEmulator : DockPanel
         VirtualKeyboard = new ZxSpectrum48Keyboard(Keys);
         Keyboard = Strip("emulatorKeyboard", VirtualKeyboard);
         Picture = new MachineScreen { EmptySize = new PixelSize(machine.ScreenWidth, machine.ScreenHeight) };
-        Screen = new Border { Classes = { "emulatorScreen" }, Child = Picture };
+        StateOverlay = new MachineStateOverlay();
+        Screen = new Border { Classes = { "emulatorScreen" }, Child = new Panel { Children = { Picture, StateOverlay } } };
+        // A click on the picture brings back the state overlay a click hid, as in the current Klive IDE.
+        Picture.PointerPressed += (_, _) => StateOverlay.Show();
+        Picture.ScalingChanged += (_, _) => PlaceStateOverlay();
+        Picture.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == BoundsProperty)
+            {
+                PlaceStateOverlay();
+            }
+        };
         KeyboardSplitter = new LayoutSplitter(
             isHorizontal: true,
             () => _dragStartHeight = Keyboard.Bounds.Height,
@@ -67,8 +79,7 @@ public sealed class FakeEmulator : DockPanel
             [
                 new PaneCommand("Show/Hide Keyboard", IconIds.Keyboard, new Command("fake.emulator.keyboard", "Show/Hide Keyboard", () =>
                 {
-                    _keyboardShown = !_keyboardShown;
-                    ShowStrips();
+                    KeyboardShown = !KeyboardShown;
                 })),
                 new PaneCommand("Show/Hide Status Information", IconIds.Info, new Command(
                     "fake.emulator.status", "Show/Hide Status Information", () =>
@@ -83,6 +94,17 @@ public sealed class FakeEmulator : DockPanel
 
         machine.FrameCompleted += (_, _) => Draw();
         machine.StateChanged += (_, _) => Draw();
+        machine.ProgramCounterChanged += (_, _) => Draw();
+        machine.Configured += (_, _) =>
+        {
+            // Another machine waits to be started: its predecessor's picture goes (U1).
+            if (!machine.HasStarted)
+            {
+                Picture.Clear();
+                Picture.EmptySize = new PixelSize(machine.ScreenWidth, machine.ScreenHeight);
+            }
+            Draw();
+        };
         machine.TapeChanged += (_, _) => ShowTape();
         ShowTape();
         Draw();
@@ -100,6 +122,9 @@ public sealed class FakeEmulator : DockPanel
     /// <summary>The machine's picture (P1).</summary>
     public MachineScreen Picture { get; }
 
+    /// <summary>The machine's state over the top left of its picture, as in the current Klive IDE.</summary>
+    public MachineStateOverlay StateOverlay { get; }
+
     /// <summary>The strip of the virtual keyboard (EM11); its document command shows and hides it.</summary>
     public Border Keyboard { get; }
 
@@ -109,8 +134,8 @@ public sealed class FakeEmulator : DockPanel
     /// </summary>
     public LayoutSplitter KeyboardSplitter { get; }
 
-    /// <summary>The keyboard's least height: below it the legends cannot be read.</summary>
-    public const double MinKeyboardHeight = 80;
+    /// <summary>The keyboard's least height, with its margin, as the project author set it.</summary>
+    public const double MinKeyboardHeight = 200;
 
     /// <summary>The least height the keyboard leaves to the screen.</summary>
     public const double MinScreenHeight = 120;
@@ -135,8 +160,26 @@ public sealed class FakeEmulator : DockPanel
         }
     }
 
-    /// <summary>The status information (EM11): frame count, frame time, clock; its document command shows and hides it.</summary>
+    /// <summary>
+    /// The status information (EM11, ZX Spectrum 48K plan, U3): the machine's name, the frame
+    /// count, the machine's time for the last frame and on average, the clock with its multiplier
+    /// and the state. Its document command shows and hides it.
+    /// </summary>
     public Border StatusInformation { get; }
+
+    /// <summary>The status information's text.</summary>
+    public string? StatusText => _status.Text;
+
+    /// <summary>The machine's name, which the status information starts with.</summary>
+    public string MachineName
+    {
+        get;
+        set
+        {
+            field = value;
+            Draw();
+        }
+    } = "";
 
     /// <summary>
     /// Whether only the machine's picture shows, as in the emulator window's full screen (EM7): the
@@ -151,6 +194,28 @@ public sealed class FakeEmulator : DockPanel
             ShowStrips();
         }
     }
+
+    /// <summary>
+    /// Whether the virtual keyboard is shown (outside the picture-only mode): its document command
+    /// and the toolbar's Show/Hide Keyboard turn it.
+    /// </summary>
+    public bool KeyboardShown
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+            field = value;
+            ShowStrips();
+            KeyboardShownChanged?.Invoke(this, EventArgs.Empty);
+        }
+    } = true;
+
+    /// <summary>Raised when <see cref="KeyboardShown"/> changed.</summary>
+    public event EventHandler? KeyboardShownChanged;
 
     /// <summary>The frames drawn: only while the emulator is shown (EM10).</summary>
     public long DrawnFrames { get; private set; }
@@ -233,7 +298,7 @@ public sealed class FakeEmulator : DockPanel
 
     private void ShowStrips()
     {
-        Keyboard.IsVisible = _keyboardShown && !_pictureOnly;
+        Keyboard.IsVisible = KeyboardShown && !_pictureOnly;
         KeyboardSplitter.IsVisible = Keyboard.IsVisible;
         StatusInformation.IsVisible = _statusShown && !_pictureOnly;
         Media.IsVisible = !_pictureOnly;
@@ -252,28 +317,38 @@ public sealed class FakeEmulator : DockPanel
         _media.Text = (TapeError, Machine.TapeName) switch
         {
             ({ } error, _) => $"Tape: {error}",
-            (null, null) => "Tape: none. Machine › Select Tape File... puts one in the deck.",
+            (null, null) => "Tape: none. Machine › Tape › Select Tape File... puts one in the deck.",
             (null, { } name) when Machine.TapeBlockIndex >= Machine.TapeBlockCount =>
                 $"Tape: {name} · at its end ({Machine.TapeBlockCount} blocks)",
             (null, { } name) => $"Tape: {name} · block {Machine.TapeBlockIndex + 1} of {Machine.TapeBlockCount}",
         };
     }
 
+    /* The overlay sits a step in from the picture's top left corner, wherever the picture is centred */
+    private void PlaceStateOverlay()
+    {
+        var bounds = Picture.PictureBounds;
+        var step = this.TryFindResource(TokenKeys.Space2, out var value) && value is double space ? space : 0;
+        StateOverlay.Margin = new Thickness(bounds.X + step, bounds.Y + step, 0, 0);
+    }
+
     private static Border Strip(string kind, Control content) => new() { Classes = { kind }, Child = content };
 
     private void Draw()
     {
-        _status.Text = $"Frame {Machine.FrameCount:N0} · {Machine.FrameMilliseconds:0.00} ms per frame · " +
-            $"{Machine.BaseClockFrequency / 1e6:0.0000} MHz · {Machine.State}";
-        if (!IsDrawing)
-        {
-            return;
-        }
-
-        if (Picture.Show(Machine.Frames) is { } frame)
+        _status.Text = string.Create(
+            CultureInfo.InvariantCulture,
+            $"{(MachineName.Length > 0 ? MachineName + " · " : "")}Frame {Machine.FrameCount:N0} · " +
+            $"{Machine.LastFrameCpuMilliseconds:0.00} / {Machine.AverageFrameCpuMilliseconds:0.00} ms · " +
+            $"{Machine.ClockFrequency / 1e6:0.0000} MHz · {Machine.State}");
+        StateOverlay.Update(Machine);
+        if (IsDrawing && Picture.Show(Machine.Frames) is { } frame)
         {
             DrawnFrames++;
             LastDrawnFrame = frame;
         }
+
+        // After the picture: its size decides where it sits.
+        PlaceStateOverlay();
     }
 }

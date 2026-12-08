@@ -7,7 +7,10 @@ emulator that stand in for the real ones until their plans. Its tests are in `te
 ## The settings
 
 `UserSettings` holds the user's settings, the same for every project: the theme, the accent, the
-zoom, where macOS shows the menus and the status bar items the user hid. Every property has its default in the record. The Settings
+zoom, where macOS shows the menus, the status bar items the user hid, and the Machine menu's
+choices (ZX Spectrum 48K plan, U1, U2): the model, the clock multiplier, the sound level, Fast
+Load, Snow Effect and Late ULA Timing; View › Emulator Screen's scaling; and whether the
+emulator shows its virtual keyboard. Every property has its default in the record. The Settings
 dialog is a plan of its own. The layout saved when the IDE closed last is there too (S1, S2):
 `Layout` (`SavedShell`: the main window, the side bars, the panel and the panes) and `Documents`
 (`SavedDocuments`: the regions and documents of the main window and the pop-out windows, with
@@ -22,7 +25,15 @@ projects they stay in the user settings.
   "accent": "sinclair-blue",
   "zoomPercent": 100,
   "macMenuBar": "native",
-  "hiddenStatusBarItems": ["build.result"]
+  "hiddenStatusBarItems": ["build.result"],
+  "machineModel": "pal48",
+  "clockMultiplier": 1,
+  "soundLevel": 0.8,
+  "fastLoad": true,
+  "snowEffect": true,
+  "lateUlaTiming": false,
+  "emulatorScreen": "fit",
+  "showKeyboard": true
 }
 ```
 
@@ -115,10 +126,10 @@ them in later plans.
 IDE on its left side: the machine's state, which follows the machine's controller, and the fake
 build result.
 
-`FakeEmulator` is the emulator document (C2, C3, EM1): the machine's picture (a dark rectangle before the first picture)
+`FakeEmulator` is the emulator document (C2, C3, EM1): the machine's picture (a dark rectangle before the first picture) with its state over it (`MachineStateOverlay`)
 (`MachineScreen`), the machine's virtual keyboard (`ZxSpectrum48Keyboard`), a fake media strip
 and the status information (EM11). A `LayoutSplitter` between the screen and the keyboard sets the
-keyboard's height, leaving the screen at least `MinScreenHeight`; it hides with the keyboard.
+keyboard's height, at least `MinKeyboardHeight` (200), leaving the screen at least `MinScreenHeight`; it hides with the keyboard.
 The keyboard keeps a margin around its keys (`Klive.Inset.Keyboard`). The keyboard and the
 status information are shown and hidden by its document's commands. Its document cannot be closed. It gets keys only while it has the keyboard
 focus (EM8), and draws only while it is shown, while the machine counts on (EM10).
@@ -138,8 +149,11 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
 - `MachineFrames` hands the finished picture over in two buffers, swapped under a lock: the UI
   reads only the newer one, so a slow UI drops pictures and never slows the machine.
 - `MachineScreen` draws the newer picture: a bitmap the size of the machine's picture, scaled
-  to fill the control in proportion and centred, with nearest-neighbour sampling so the pixels
-  stay sharp. Only a picture that has to shrink is smoothed, as nearest-neighbour would drop its
+  into the control in proportion and centred on whole units, with nearest-neighbour sampling so
+  the pixels stay sharp. View › Emulator Screen sets the scale (`ScreenScaling`, a user setting),
+  as the current Klive IDE's zoom steps: Fit to Space (the default), Half Steps (0.5x, 1x, 1.5x)
+  or Whole Steps (1x, 2x, 3x), the fit snapped down to the step. The scale is never under 0.5x;
+  a picture that then does not fit is cut at the control's edges. Only a picture that has to shrink is smoothed, as nearest-neighbour would drop its
   lines. The emulator copies a frame into it only while it is shown (EM10).
 - `MachineKeys` passes the host's keys to the machine by their place on the keyboard
   (`SpectrumKeyMapping`, from the current Klive IDE's default mapping). Keys go in only while the
@@ -152,6 +166,16 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   scaled to fit, and each legend is a place to click (K3). The extended-mode and graphics legends
   have the machine type their keys: `MachineController.Type` presses and releases a queue of
   keystrokes around the frames, on the machine thread, as the current IDE's `queueKeystroke`.
+- `Configure` changes the machine on its thread, between frames, and reads its clock and frame
+  again (`Configured`); `ClockMultiplier` sets the speed. `ZxSpectrum48Settings` gives the
+  machine the Machine menu's settings that changed: another model is another machine, as in the
+  current Klive IDE, so a running one stops, its picture goes and it waits to be started
+  (`HasStarted`); the rest take effect as it runs. At a pause and a stop the thread reads the
+  program counter (`ProgramCounter`).
+- `MachineStateOverlay` shows the machine's state over the top left of its picture, with the
+  current Klive IDE's texts: not yet started, paused or stopped at the program counter, or
+  debugging. A click hides it; a click on the picture brings it back. The status information shows the model, the frame count, the
+  machine's time for the last frame and on average, and the clock with the multiplier.
 - `IFrameClock` is the thread's clock; `SystemFrameClock` sleeps until shortly before the frame's
   time and yields the rest, as a sleep can end a timer tick late (about 15.6 ms on Windows). The
   tests give a fake clock and turn the thread's loop by hand (`RunIteration`).
@@ -163,12 +187,12 @@ The machine's tape deck (ZX Spectrum 48K plan, T1-T4):
 - `MachineController` holds the deck of a machine that has one (`ITapeDeck`, from
   `Klive.Emulation`): `InsertTape`, `RewindTape` and `EjectTape` go to the machine thread as the
   other commands do, and the thread posts back where the tape plays (`TapeChanged`). Fast loading
-  is on; its setting comes with the Machine menu's step.
+  follows Machine › Tape › Fast Load.
 - After each block a SAVE completes, the thread posts the SAVE so far as a TZX file
   (`TapeSaved`), and the window writes it with `SavedFiles` into `~/Klive/SavedFiles`, over the
   file of the same name. `SavedFiles` keeps a name inside the folder and legal on every system.
-- The Machine menu holds Select Tape File..., Rewind Tape and Eject Tape; they stay off the
-  toolbar. The emulator's media strip shows the tape, its block and why a file could not be read.
+- Machine › Tape holds Select Tape File..., Rewind Tape, Eject Tape and Fast Load; Fast Load and
+  Rewind Tape are on the toolbar too, as in the current Klive IDE. The emulator's media strip shows the tape, its block and why a file could not be read.
 
 ## The sound
 

@@ -20,7 +20,9 @@ restores their layout. It builds the executable `Klive`, which the kits pack. It
   panel's Maximize and Move commands, View › Reset Layout, File › Open File..., Edit › Undo and
   Redo, Save (Cmd+S, in no menu), the home page, and the machine's controls on the toolbar (Run
   and Debug Machine, which become Continue while paused, Pause, Stop, Restart, Step Into, Over and
-  Out, with the current Klive IDE's F-key shortcuts; no Machine or Debug menu yet). Save, Undo and Redo act on the active
+  Out, with the current Klive IDE's F-key shortcuts; then, past dividers as in the current
+  IDE's toolbar, Show/Hide Keyboard, Fast Load and Rewind Tape; no Debug menu yet). A button
+  whose command is on or off has an accent border while it is on (`MachineToolbar`). Save, Undo and Redo act on the active
   document's file (C6). `ChangeSettings` applies new settings (theme, accent, zoom) at once and saves them.
   A style in `App.axaml` takes every window's and popup's font size from a token, so the zoom
   reaches Fluent's controls too. On macOS with native menus it

@@ -69,6 +69,7 @@ public sealed class MachineController : IDisposable
 
     /* The UI's run: a report of an older one is dropped */
     private int _run;
+    private long _measuredFrames;
     private bool _disposed;
 
     /// <summary>Creates the controller of <paramref name="machine"/> and starts its thread.</summary>
@@ -124,6 +125,15 @@ public sealed class MachineController : IDisposable
     /// <summary>Raised on the UI thread when the tape, or where it plays, changed.</summary>
     public event EventHandler? TapeChanged;
 
+    /// <summary>
+    /// Raised on the UI thread after <see cref="Configure"/> changed the machine, or the clock
+    /// multiplier changed: the clock, the frame and the picture's size may differ now.
+    /// </summary>
+    public event EventHandler? Configured;
+
+    /// <summary>Raised on the UI thread when <see cref="ProgramCounter"/> was read: at a pause and at a stop.</summary>
+    public event EventHandler? ProgramCounterChanged;
+
     /// <summary>The machine's state.</summary>
     public MachineState State { get; private set; }
 
@@ -153,6 +163,15 @@ public sealed class MachineController : IDisposable
         }
     } = true;
 
+    /// <summary>
+    /// Whether the machine was started since it was made, or since <see cref="Configure"/> made it
+    /// another machine; a stopped machine that was not shows "Not yet started".
+    /// </summary>
+    public bool HasStarted { get; private set; }
+
+    /// <summary>The CPU's program counter, as read at the last pause or stop.</summary>
+    public ushort ProgramCounter { get; private set; }
+
     /// <summary>Whether it was started with Debug rather than Run.</summary>
     public bool IsDebugging { get; private set; }
 
@@ -161,6 +180,27 @@ public sealed class MachineController : IDisposable
 
     /// <summary>The machine's time for the last frame, in milliseconds.</summary>
     public double LastFrameCpuMilliseconds { get; private set; }
+
+    /// <summary>The machine's average time for a frame since it started, in milliseconds.</summary>
+    public double AverageFrameCpuMilliseconds { get; private set; }
+
+    /// <summary>
+    /// The clock multiplier (ZX Spectrum 48K plan, U1): a frame holds this many times the tacts in
+    /// the same time. It takes effect at the next frame.
+    /// </summary>
+    public int ClockMultiplier
+    {
+        get;
+        set
+        {
+            field = value;
+            Send(() => _machine.TargetClockMultiplier = value);
+            Configured?.Invoke(this, EventArgs.Empty);
+        }
+    } = 1;
+
+    /// <summary>The clock frequency with the multiplier, in Hz.</summary>
+    public long ClockFrequency => (long)BaseClockFrequency * ClockMultiplier;
 
     /// <summary>The finished frames' pictures.</summary>
     public MachineFrames Frames { get; } = new();
@@ -171,11 +211,11 @@ public sealed class MachineController : IDisposable
     /// <summary>The tacts of a frame at the base clock.</summary>
     public int TactsInFrame { get; private set; }
 
-    /// <summary>The machine's picture's width in pixels, as it was when the controller was made.</summary>
-    public int ScreenWidth { get; }
+    /// <summary>The machine's picture's width in pixels.</summary>
+    public int ScreenWidth { get; private set; }
 
-    /// <summary>The machine's picture's height in pixels, as it was when the controller was made.</summary>
-    public int ScreenHeight { get; }
+    /// <summary>The machine's picture's height in pixels.</summary>
+    public int ScreenHeight { get; private set; }
 
     /// <summary>The ring the sound goes through; <see langword="null"/> without an audio output.</summary>
     public AudioRing? AudioRing => _ring;
@@ -237,7 +277,11 @@ public sealed class MachineController : IDisposable
     {
         if (CanPause)
         {
-            Send(() => _running = false);
+            Send(() =>
+            {
+                _running = false;
+                ReportProgramCounter();
+            });
             Set(MachineState.Paused);
         }
     }
@@ -270,6 +314,7 @@ public sealed class MachineController : IDisposable
                 _running = false;
                 _threadRun = run;
                 ClearKeystrokes();
+                ReportProgramCounter();
             });
             IsDebugging = false;
             Set(MachineState.Stopped);
@@ -345,6 +390,40 @@ public sealed class MachineController : IDisposable
         }
     }
 
+    /// <summary>
+    /// Changes the machine on the machine thread, between frames: <paramref name="change"/> may set
+    /// its options or power it on as another model (U1). With <paramref name="newMachine"/>, the
+    /// change makes it another machine, as the current Klive IDE makes a new one for another model:
+    /// a machine that runs or is paused stops, its picture goes, and it waits to be started
+    /// (<see cref="HasStarted"/>). The clock, the frame and the picture's size are read again
+    /// afterwards (<see cref="Configured"/>).
+    /// </summary>
+    public void Configure(Action<IMachine> change, bool newMachine = false)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        if (newMachine)
+        {
+            HasStarted = false;
+            Stop();
+        }
+        Send(() =>
+        {
+            change(_machine);
+            if (newMachine)
+            {
+                Frames.Clear();
+            }
+            var (clock, tacts) = (_machine.BaseClockFrequency, _machine.TactsInFrame);
+            var (width, height) = (_machine.ScreenWidth, _machine.ScreenHeight);
+            _post(() =>
+            {
+                (BaseClockFrequency, TactsInFrame) = (clock, tacts);
+                (ScreenWidth, ScreenHeight) = (width, height);
+                Configured?.Invoke(this, EventArgs.Empty);
+            });
+        });
+    }
+
     /// <summary>Ends the machine thread; the machine stops where it is.</summary>
     public void Dispose()
     {
@@ -359,13 +438,27 @@ public sealed class MachineController : IDisposable
         _wake.Dispose();
     }
 
+    /* On the machine thread: where the machine stopped, for the UI */
+    private void ReportProgramCounter()
+    {
+        var pc = _machine.ProgramCounter;
+        _post(() =>
+        {
+            ProgramCounter = pc;
+            ProgramCounterChanged?.Invoke(this, EventArgs.Empty);
+        });
+    }
+
     /* A start from Stopped and a restart both begin with a hard reset, as in the current Klive IDE */
     private void StartRun()
     {
+        HasStarted = true;
         _run++;
         var run = _run;
         FrameCount = 0;
         LastFrameCpuMilliseconds = 0;
+        AverageFrameCpuMilliseconds = 0;
+        _measuredFrames = 0;
         PendingSequences = 0;
         Send(() =>
         {
@@ -431,7 +524,8 @@ public sealed class MachineController : IDisposable
         }
 
         var now = _clock.Now;
-        var frameTicks = TactsInFrame * _clock.Frequency / BaseClockFrequency;
+        // The machine's own values: a model's frame and clock may differ (U1).
+        var frameTicks = _machine.TactsInFrame * _clock.Frequency / _machine.BaseClockFrequency;
         if (_paceFromNow || now - _nextFrameTime > MaxLagFrames * frameTicks)
         {
             _paceFromNow = false;
@@ -555,6 +649,8 @@ public sealed class MachineController : IDisposable
             }
             FrameCount = frames;
             LastFrameCpuMilliseconds = cpuMilliseconds;
+            _measuredFrames++;
+            AverageFrameCpuMilliseconds += (cpuMilliseconds - AverageFrameCpuMilliseconds) / _measuredFrames;
             if (TapeName is not null && tapeBlock != TapeBlockIndex)
             {
                 TapeBlockIndex = Math.Min(tapeBlock, TapeBlockCount);

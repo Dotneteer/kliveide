@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Klive.Emulation.Media;
@@ -26,7 +27,7 @@ public sealed class TapeTests : IDisposable
     public void The_media_strip_follows_the_tape_and_the_commands_need_one()
     {
         var window = Open();
-        Assert.Equal("Tape: none. Machine › Select Tape File... puts one in the deck.", window.Emulator.MediaText);
+        Assert.Equal("Tape: none. Machine › Tape › Select Tape File... puts one in the deck.", window.Emulator.MediaText);
         Assert.True(App.Commands[CommandIds.SelectTapeFile].CanRun);
         Assert.False(App.Commands[CommandIds.RewindTape].CanRun);
         Assert.False(App.Commands[CommandIds.EjectTape].CanRun);
@@ -37,8 +38,58 @@ public sealed class TapeTests : IDisposable
         Assert.Equal("Tape: Border Time (2011-08-20)(Bobrowski, Jan)[!].tap · block 1 of 4", window.Emulator.MediaText);
         Assert.True(App.Commands[CommandIds.RewindTape].CanRun);
         Assert.True(App.Commands.Run(CommandIds.EjectTape));
-        Assert.Equal("Tape: none. Machine › Select Tape File... puts one in the deck.", window.Emulator.MediaText);
+        Assert.Equal("Tape: none. Machine › Tape › Select Tape File... puts one in the deck.", window.Emulator.MediaText);
         Assert.False(App.Commands[CommandIds.EjectTape].CanRun);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_toolbar_has_the_keyboard_and_the_tapes_buttons_as_the_current_Klive_IDE()
+    {
+        var window = Open();
+        var children = window.MachineControls.Children.ToList();
+        var buttons = children.OfType<Button>().ToList();
+        Button Button(string name) => buttons.Single(b => (string?)ToolTip.GetTip(b) == name);
+        // Dividers part the groups: the machine's controls, the keyboard, the tape.
+        Assert.Equal(2, children.OfType<Border>().Count(b => b.Classes.Contains("toolbarSeparator")));
+        Assert.IsType<Border>(children[children.IndexOf(Button("Show/Hide Keyboard")) - 1]);
+        Assert.IsType<Border>(children[children.IndexOf(Button("Fast Load")) - 1]);
+
+        // Show/Hide Keyboard is marked while the keyboard shows.
+        var keyboard = Button("Show/Hide Keyboard");
+        Assert.Contains("selected", keyboard.Classes);
+        keyboard.Command!.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(window.Emulator.KeyboardShown);
+        Assert.DoesNotContain("selected", keyboard.Classes);
+        keyboard.Command.Execute(null);
+        Assert.True(window.Emulator.KeyboardShown);
+
+        // Fast Load is the Machine menu's setting.
+        var settings = App.Settings;
+        var store = App.Store;
+        App.Store = null;
+        try
+        {
+            var fastLoad = Button("Fast Load");
+            Assert.Equal(App.Settings.FastLoad, fastLoad.Classes.Contains("selected"));
+            fastLoad.Command!.Execute(null);
+            Assert.Equal(!settings.FastLoad, App.Settings.FastLoad);
+            Assert.Equal(App.Settings.FastLoad, fastLoad.Classes.Contains("selected"));
+            Assert.Equal(App.Settings.FastLoad, window.Machine.FastLoad);
+        }
+        finally
+        {
+            App.Store = store;
+            App.Apply(settings);
+        }
+
+        // Rewind needs a tape.
+        var rewind = Button("Rewind Tape");
+        Assert.False(rewind.IsEffectivelyEnabled);
+        Assert.True(window.InsertTapeFile(_borderTime));
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(rewind.IsEffectivelyEnabled);
         window.Close();
     }
 

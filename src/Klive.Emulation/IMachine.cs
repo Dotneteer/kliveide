@@ -45,6 +45,9 @@ public interface IMachine
     /// <summary>Runs the machine to the end of its current frame.</summary>
     void ExecuteFrame();
 
+    /// <summary>The CPU's program counter: where the machine is, for the IDE to show.</summary>
+    ushort ProgramCounter { get; }
+
     /// <summary>Reads the memory as the IDE sees it, with no side effect on the machine.</summary>
     byte ReadMemory(int address);
 

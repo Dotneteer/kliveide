@@ -73,7 +73,8 @@ public sealed class EmulatorTests : IDisposable
     {
         var window = Open();
         var machine = window.Machine;
-        var buttons = Toolbar(window);
+        // The machine's controls: the first eight buttons; the keyboard and the tape's follow.
+        var buttons = Toolbar(window)[..8];
         Assert.Equal(
             ["Run Machine", "Debug Machine", "Pause", "Stop", "Restart", "Step Into", "Step Over", "Step Out"],
             buttons.Select(b => (string?)ToolTip.GetTip(b)));
@@ -480,5 +481,47 @@ public sealed class EmulatorTests : IDisposable
         Assert.False(emulator.Keyboard.IsVisible);
         Assert.False(emulator.StatusInformation.IsVisible);
         Assert.True(emulator.Media.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public void The_machines_state_shows_over_the_pictures_top_left_until_a_click_hides_it()
+    {
+        var window = Open();
+        window.Width = 1600;
+        window.Height = 1200;
+        window.Documents.Open(window.Emulator.Document);
+        Settle(window);
+        var overlay = window.Emulator.StateOverlay;
+        var picture = window.Emulator.Picture;
+        Assert.True(overlay.IsVisible);
+        Assert.Equal("Not yet started. Press F5 to start or Ctrl+F5 to debug machine.", overlay.Text);
+        // A step (8 pixels) in from the picture's corner, wherever the picture is centred.
+        var corner = picture.PictureBounds.TopLeft;
+        var at = overlay.TranslatePoint(default, picture)!.Value;
+        // Layout rounds the margin to whole pixels.
+        Assert.Equal(corner.X + 8, at.X, 0.5);
+        Assert.Equal(corner.Y + 8, at.Y, 0.5);
+
+        Run(window, CommandIds.MachineRun);
+        WaitForFrames(window, 10);
+        Assert.False(overlay.IsVisible);
+        Run(window, CommandIds.MachinePause);
+        WaitUntil(() => overlay.Text.StartsWith("Paused (PC: $", StringComparison.Ordinal), "the pause's text");
+        Assert.True(overlay.IsVisible);
+
+        // A click on the overlay hides it; one on the picture brings it back.
+        var middle = overlay.TranslatePoint(new Point(overlay.Bounds.Width / 2, overlay.Bounds.Height / 2), window)!.Value;
+        window.MouseDown(middle, MouseButton.Left);
+        window.MouseUp(middle, MouseButton.Left);
+        Settle(window);
+        Assert.False(overlay.IsVisible);
+        Run(window, CommandIds.MachineStop);
+        Assert.False(overlay.IsVisible);
+        var centre = picture.TranslatePoint(picture.PictureBounds.Center, window)!.Value;
+        window.MouseDown(centre, MouseButton.Left);
+        window.MouseUp(centre, MouseButton.Left);
+        Settle(window);
+        Assert.True(overlay.IsVisible);
+        Assert.StartsWith("Stopped (PC: $", overlay.Text, StringComparison.Ordinal);
     }
 }

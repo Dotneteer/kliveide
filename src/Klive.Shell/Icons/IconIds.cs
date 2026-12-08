@@ -91,6 +91,12 @@ public static class IconIds
     /// <summary>Show or hide a keyboard.</summary>
     public const string Keyboard = "keyboard";
 
+    /// <summary>Fast loading from the tape: the current Klive IDE's rocket.</summary>
+    public const string FastLoad = "rocket";
+
+    /// <summary>Rewind the tape.</summary>
+    public const string RewindTape = "rewind";
+
     /// <summary>Show information.</summary>
     public const string Info = "info";
 

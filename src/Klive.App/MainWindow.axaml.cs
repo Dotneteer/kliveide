@@ -155,7 +155,7 @@ public partial class MainWindow : Window
     /// Puts the machine's controls on the toolbar (EM4): a button for each command
     /// (<see cref="MachineToolbar"/>).
     /// </summary>
-    internal void BindToolbar(IEnumerable<Command> commands) => MachineToolbar.Fill(MachineControls, commands);
+    internal void BindToolbar(IEnumerable<Command?> commands) => MachineToolbar.Fill(MachineControls, commands);
 
     /// <summary>The status bar's items, and which are hidden (B2).</summary>
     internal StatusBarModel StatusBarModel { get; }

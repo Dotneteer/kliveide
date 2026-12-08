@@ -30,6 +30,8 @@ public static class Dimensions
         [TokenKeys.InsetStage] = new Thickness(8 * SpaceUnit),
         // The margin around the virtual keyboard's keys, inside its strip.
         [TokenKeys.InsetKeyboard] = new Thickness(2 * SpaceUnit),
+        // Inside the machine's state overlay over the emulator's screen: the current Klive IDE's.
+        [TokenKeys.InsetOverlay] = new Thickness(3 * SpaceUnit, 2, 3 * SpaceUnit, 4),
         // Around a scroll bar's handle, inside its track.
         [TokenKeys.InsetScrollBar] = new Thickness(2),
         // The selected activity's marker, on the activity bar's outer edge, and the selected tab's,
