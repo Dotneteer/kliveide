@@ -121,7 +121,30 @@ public class TapeTests
         loader.TypeKeys([[SpectrumKey.J], [SpectrumKey.SShift, SpectrumKey.P], [SpectrumKey.SShift, SpectrumKey.P], [SpectrumKey.Enter]], hold: 5, gap: 10);
         loader.RunFrames(100);
         Assert.Contains("Program: abc", loader.ScreenText(), StringComparison.Ordinal);
-        Assert.Equal(s.Machine.Memory[0x5ccb..0x5cd5].ToArray(), loader.Machine.Memory[0x5ccb..0x5cd5].ToArray());
+        Assert.Equal(s.Spectrum48.Memory[0x5ccb..0x5cd5].ToArray(), loader.Spectrum48.Memory[0x5ccb..0x5cd5].ToArray());
+    }
+
+    /*
+     * ZX Spectrum 128K plan, T2: the ROM's 50-frame wait between the header and the data is longer
+     * than 3,500,000 T-states at 2x; it does not end the SAVE, and the header stays.
+     */
+    [Fact]
+    public void A_SAVE_at_2x_keeps_its_header()
+    {
+        var s = new KitSession();
+        s.Spectrum48.TargetClockMultiplier = 2;
+        s.BootToBasic();
+        s.TypeKeys([[SpectrumKey.N1], [SpectrumKey.N0], [SpectrumKey.P], [SpectrumKey.N7], [SpectrumKey.Enter]]);
+        s.TypeKeys(
+            [[SpectrumKey.S], [SpectrumKey.SShift, SpectrumKey.P], [SpectrumKey.A], [SpectrumKey.SShift, SpectrumKey.P], [SpectrumKey.Enter]],
+            hold: 5,
+            gap: 10);
+        s.RunFrames(50);
+        s.Press(SpectrumKey.Enter);
+
+        RunUntil(s, () => s.Machine.TapeSavedRevision == 2, 800);
+
+        Assert.Equal([19, 15], s.Machine.TapeSavedBlocks.Select(b => b.Length));
     }
 
     /* Runs frames until the condition holds; returns how many it took */

@@ -18,7 +18,13 @@ public abstract partial class ZxSpectrumCore
     private const int TapeDataPilotCount = 3223;
     private const int TapeMinSavePilotPulseCount = 3000;
     private const int TapeSavePulseTolerance = 24;
-    private const long TapeTooLongSavePause = 3500000;
+    /*
+     * A SAVE has ended once the MIC bit stays still this many frames. The ROM's SA-CONTROL waits 50
+     * frames (50 HALTs) between the header and the data, so the limit is in frames: the C core's
+     * 3,500,000 T-states passed that wait on the 128K (50 x 70,908) and at 2x or faster, and the
+     * data started a new SAVE without its header (ZX Spectrum 128K plan, T2).
+     */
+    private const int TapeTooLongSavePauseFrames = 75;
     private const int TapePilotPulseLength = 2168;
     private const int TapeSync1PulseLength = 667;
     private const int TapeSync2PulseLength = 735;
@@ -696,11 +702,13 @@ public abstract partial class ZxSpectrumCore
             return;
         }
 
-        if (_tapeMode == TapeModeSave && (pc == 0x0008 || _tacts - _tapeSaveLastMicBitTact > TapeTooLongSavePause))
+        if (_tapeMode == TapeModeSave && (pc == 0x0008 || _tacts - _tapeSaveLastMicBitTact > TapeTooLongSavePause()))
         {
             SetTapeModeInternal(TapeModePassive);
         }
     }
+
+    private long TapeTooLongSavePause() => (long)TapeTooLongSavePauseFrames * _tactsInFrame * _clockMultiplier;
 
     private void SetTapeEarBit(byte value)
     {

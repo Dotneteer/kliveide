@@ -1,7 +1,7 @@
 # ZX Spectrum 128K plan
 
 **Status: ready.** Written from a survey of the current Klive IDE's 128K core and host; the
-author narrowed it to the Sinclair 128K and settled its question. Steps 1 to 7 are built.
+author narrowed it to the Sinclair 128K and settled its question. Steps 1 to 8 are built.
 
 ## Goal
 
@@ -158,10 +158,13 @@ Paths are relative to `/Users/dotneteer/source/kliveide`, at commit `f0f84414ca`
 - **T1. The tape device is the 48K's.** The fast-load trap is armed only while ROM 1 is paged in
   (sp128.c:1260), which is when the 128K's Tape Loader calls the 48 BASIC's LD-BYTES.
 - **T1a. The 128K's reset takes the tape out** (`sp128Reset` calls `sp128TapeClear`); the 48K's
-  only rewinds it. *To check* in step 8: the host inserts the tape again after a reset, as the
-  current IDE does, or the 128K keeps it.
+  only rewinds it. *Settled in step 6:* the host inserts the tape again after a reset, as the
+  current IDE does.
 - **T2. SAVE** from 128 BASIC goes through ROM 1 as well, and is captured as a `.tzx` as on the
-  48K. *To check* in the reference scenarios.
+  48K. *Checked in step 8:* the C core lost the header. A SAVE ends once the MIC bit is still for
+  3,500,000 T-states, and the ROM waits 50 frames between the header and the data: 3,545,400
+  T-states on the 128K, so the data began a new SAVE. The 48K at 2x or faster lost it too. The
+  limit is now 75 frames, whatever the frame's length and the clock multiplier.
 
 ## 7. The user interface
 
@@ -302,7 +305,16 @@ the 48K's tests and benchmark where they are.
    *Tests:* `ZxSpectrum128KeyboardTests` (every legend's place, INV VIDEO, the full stop, EXTEND
    MODE, ENTER's legendless half, the latch, the keyboard following the machine) and
    `MachineKeysTests` (a click that does not latch).
-8. [ ] **Tape and the accuracy kit** (T1, T2, Q3). *Tests:* a fast and a real-time load through the
-   Tape Loader, a SAVE, the kit's 128K programs.
+8. [x] **Tape and the accuracy kit** (T1, T2, Q3). The kit's session runs a 128K too: a tape loads
+   as the current IDE loads it (a hard reset, the start-up menu, the tape in, ENTER on Tape
+   Loader), and its screen is read from the bank shown, with ROM 1's character set. The Butler
+   Timing Tests 128K loads through a test-only `SzxReader` (the blocks the file holds: `CRTR`,
+   `Z80R`, `SPCR`, compressed `RAMP`s, `AY`, and an `MFCE` that is not paged in). `PageThrough`
+   takes a prompt, so a key is pressed only when the program asks for one. The SAVE's end is
+   measured in frames (T2). *Tests:* the 128K's `TapeTests` (a fast and a real-time load through
+   the Tape Loader, a SAVE from 128 BASIC that loads back), the 48K's SAVE at 2x,
+   `SzxReaderTests`, and `Sp128KitTests` (Slow): Float128K, HALT2INT 128 early and late, the ULA
+   128 Timing Test's rows, IR Contention 128, the drawing programs, and the Butler Timing Tests
+   128K, which passes with late timing and fails contended tests with early timing.
 9. [ ] **Finishing.** The numbers in N and F, the architecture and the projects' READMEs, the
    `.ai` notes, and the kits on CI.

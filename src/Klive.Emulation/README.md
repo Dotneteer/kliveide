@@ -71,7 +71,10 @@ beeper's hooks. The ROMs are embedded (`Klive.Emulation.Roms.sp128-0.rom` and `s
 
 `Spectrum/ZxSpectrumCore.Tape.cs` is the tape device, ported from zx-spectrum-tape.c: the ROM's fast-load
 trap, real-time playback through the EAR bit, and SAVE, whose pulses on the MIC bit it turns back
-into blocks. `ZxSpectrumCore` is the machine's `ITapeDeck`.
+into blocks. `ZxSpectrumCore` is the machine's `ITapeDeck`. On the 128K the trap works only while
+ROM 1, the 48 BASIC, is paged in. A SAVE ends once the MIC bit is still for 75 frames, not the C
+core's 3,500,000 T-states, which the ROM's 50-frame wait between the header and the data passes
+on the 128K and at 2x.
 
 Not ported yet: the history, RZX, DivMMC and Interface 1, each marked with a comment where it
 hooks in, the Timex 2068's memory map, and the Pentagon's and the Scorpion's
@@ -89,9 +92,11 @@ instruction after its last bit, as the C core's does, and the ROM can miss that 
 
 ## The accuracy kit
 
-`tests/Klive.Emulation.Tests/SpectrumTests/` holds the 48K programs of the current Klive IDE's
-accuracy kit, with its licence table. `SpectrumKit/` runs them (marked Slow): it loads each from
-its tape, asserts what a program reports, and compares a picture with the real machine's.
+`tests/Klive.Emulation.Tests/SpectrumTests/` holds the 48K and 128K programs of the current Klive
+IDE's accuracy kit, with its licence table. `SpectrumKit/` runs them (marked Slow): it loads each
+from its tape (on the 128K, through the start-up menu's Tape Loader) or, for the Butler Timing
+Tests 128K, from its `.szx` through the test project's `SzxReader`, asserts what a
+program reports, and compares a picture with the real machine's.
 
 ## Checked against the C core
 

@@ -1,34 +1,54 @@
 // Ported from the current Klive IDE's test/spectrum-kit/kit.ts and the parts of
-// test/harness/sp48/session.ts the kit uses, commit f0f84414ca (ZX Spectrum 48K plan, Q3).
+// test/harness/sp48/session.ts and test/harness/sp128/session.ts the kit uses, commit f0f84414ca
+// (ZX Spectrum 48K plan, Q3; ZX Spectrum 128K plan, Q3).
 
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
+using Klive.Emulation.Machines.ZxSpectrum128;
 using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Emulation.Media;
 using Klive.Emulation.Spectrum;
+using Klive.Emulation.Tests.ZxSpectrum128;
 
 namespace Klive.Emulation.Tests.SpectrumKit;
 
 /// <summary>
-/// A ZX Spectrum 48K running a program of the accuracy kit (<c>SpectrumTests/</c>): loaded from its
-/// tape as a user loads it, then run frame by frame, with its screen read as text and as a picture.
+/// A ZX Spectrum 48K or 128K running a program of the accuracy kit (<c>SpectrumTests/</c>): loaded
+/// from its tape as a user loads it, then run frame by frame, with its screen read as text and as a
+/// picture.
 /// </summary>
 internal sealed class KitSession
 {
-    /* The ROM's main loop, where BASIC waits for a line (SP48_MAIN_ENTRY) */
+    /* The 48K ROM's main loop, where BASIC waits for a line (SP48_MAIN_ENTRY) */
     private const ushort MainEntry = 0x12ac;
 
-    /* The ROM's character set, codes 32-127 */
+    /* The 128K's start-up menu waits for a key here, in ROM 0 (SP128_MAIN_WAITING_LOOP) */
+    private const ushort MenuWaitingLoop = 0x2653;
+
+    /* The 48 BASIC ROM's character set, codes 32-127 */
     private const int RomCharset = 0x3d00;
+
+    private readonly IMachine _machine;
 
     /// <summary>A 48K with the ULA's options; the snow effect is on by default, as in the current kit.</summary>
     public KitSession(bool lateTiming = false, bool snow = true, byte[]? rom = null)
     {
-        Machine = rom is null ? new ZxSpectrum48Machine() : new ZxSpectrum48Machine(rom);
-        Machine.LateTiming = lateTiming;
-        Machine.SnowEffect = snow;
-        Machine.HardReset();
+        var machine = rom is null ? new ZxSpectrum48Machine() : new ZxSpectrum48Machine(rom);
+        machine.LateTiming = lateTiming;
+        machine.SnowEffect = snow;
+        machine.HardReset();
+        (Machine, _machine) = (machine, machine);
+    }
+
+    private KitSession(ZxSpectrum128Machine machine) => (Machine, _machine) = (machine, machine);
+
+    /// <summary>A 128K with the ULA's options, as the current kit's <c>kitMachine({ model: "128k" })</c>.</summary>
+    public static KitSession Sp128(bool lateTiming = false, bool snow = true)
+    {
+        var machine = new ZxSpectrum128Machine { LateTiming = lateTiming, SnowEffect = snow };
+        machine.HardReset();
+        return new KitSession(machine);
     }
 
     /// <summary>The kit's folder in the repository.</summary>
@@ -37,7 +57,14 @@ internal sealed class KitSession
     /// <summary>Where the runs' pictures go, for a check by eye: <c>.local/spectrum-kit/</c>.</summary>
     public static string OutputFolder { get; } = Path.Combine(RepositoryRoot(), ".local", "spectrum-kit");
 
-    public ZxSpectrum48Machine Machine { get; }
+    /// <summary>The machine, the 48K or the 128K.</summary>
+    public ZxSpectrumCore Machine { get; }
+
+    /// <summary>The 48K, for what only it has.</summary>
+    public ZxSpectrum48Machine Spectrum48 => (ZxSpectrum48Machine)Machine;
+
+    /// <summary>The 128K, for what only it has.</summary>
+    public ZxSpectrum128Machine Spectrum128 => (ZxSpectrum128Machine)Machine;
 
     /// <summary>The frames run since the session started.</summary>
     public int Frames { get; private set; }
@@ -50,23 +77,34 @@ internal sealed class KitSession
             var start = Machine.Frames;
             while (Machine.Frames == start)
             {
-                Machine.ExecuteFrame();
+                _machine.ExecuteFrame();
             }
             Frames++;
         }
         return this;
     }
 
-    /// <summary>Runs until the ROM waits for a BASIC line.</summary>
-    public KitSession BootToBasic(int maxFrames = 400)
+    /// <summary>Runs until the 48K's ROM waits for a BASIC line.</summary>
+    public KitSession BootToBasic(int maxFrames = 400) => RunUntil(() => Machine.Cpu.PC == MainEntry, maxFrames);
+
+    /// <summary>Loads a 128K <c>.szx</c> snapshot of the kit (<see cref="SzxReader"/>).</summary>
+    public KitSession LoadSnapshot(string file)
+    {
+        SzxReader.Load(Spectrum128, File.ReadAllBytes(Path.Combine(KitFolder, file)));
+        Frames = 0;
+        return this;
+    }
+
+    /* Runs instruction by instruction until the condition holds */
+    private KitSession RunUntil(Func<bool> condition, int maxFrames)
     {
         var limit = Machine.Frames + maxFrames;
-        while (Machine.Cpu.PC != MainEntry)
+        while (!condition())
         {
             Machine.ExecuteInstruction();
             if (Machine.Frames > limit)
             {
-                throw new InvalidOperationException("The ROM did not reach its main loop.");
+                throw new InvalidOperationException("The machine did not reach the point it was run to.");
             }
         }
         Frames = (int)Machine.Frames;
@@ -74,13 +112,25 @@ internal sealed class KitSession
     }
 
     /// <summary>
-    /// Loads a kit tape as a user does: boots to BASIC, puts the tape in the deck, and types
-    /// <c>LOAD ""</c> and ENTER; run frames afterwards for the program to load and start.
-    /// <paramref name="slow"/>: at the real tape speed, for a program with its own loader.
+    /// Loads a kit tape as a user does: on the 48K, boots to BASIC, puts the tape in the deck, and
+    /// types <c>LOAD ""</c> and ENTER; on the 128K, as the current IDE's tape-load flow, runs from a
+    /// hard reset to the start-up menu, puts the tape in, and presses ENTER on Tape Loader. Run
+    /// frames afterwards for the program to load and start. <paramref name="slow"/>: at the real
+    /// tape speed, for a program with its own loader.
     /// </summary>
     public KitSession LoadTape(string file, bool slow = false)
     {
         var tape = TapeFile.Read(File.ReadAllBytes(Path.Combine(KitFolder, file)));
+        if (Machine is ZxSpectrum128Machine sp128)
+        {
+            // The 128K's reset takes the tape out: it goes in at the menu.
+            sp128.HardReset();
+            Frames = 0;
+            RunUntil(() => sp128.Cpu.PC == MenuWaitingLoop && sp128.SelectedRom == 0, 400);
+            Machine.FastLoad = !slow;
+            Machine.InsertTape(tape.Blocks);
+            return TypeKeys([[SpectrumKey.Enter]], hold: 5, gap: 0);
+        }
         if (Frames == 0)
         {
             BootToBasic();
@@ -101,33 +151,38 @@ internal sealed class KitSession
         {
             foreach (var key in chord)
             {
-                Machine.SetKeyStatus((int)key, true);
+                _machine.SetKeyStatus((int)key, true);
             }
             RunFrames(hold);
             foreach (var key in chord)
             {
-                Machine.SetKeyStatus((int)key, false);
+                _machine.SetKeyStatus((int)key, false);
             }
             RunFrames(gap);
         }
         return this;
     }
 
+    /// <summary>Reads the memory as the CPU sees it now, with no side effect.</summary>
+    public byte Peek(int address) => _machine.ReadMemory(address);
+
     /// <summary>Presses a chord: held 5 frames, then 10 frames free.</summary>
     public KitSession Press(params SpectrumKey[] keys) => TypeKeys([keys], hold: 5, gap: 10);
 
     /// <summary>
     /// The character in a screen cell (row 0-23, column 0-31), found by comparing the cell's eight
-    /// pixel rows with the ROM's character set (codes 32-127), INVERSE or not; <see langword="null"/>
-    /// for a cell that matches none.
+    /// pixel rows with the 48 BASIC ROM's character set (codes 32-127), INVERSE or not;
+    /// <see langword="null"/> for a cell that matches none. The 128K's screen is the bank it shows.
     /// </summary>
     public char? ScreenChar(int row, int col)
     {
         Span<byte> cell = stackalloc byte[8];
         for (var line = 0; line < 8; line++)
         {
-            var address = 0x4000 | ((row & 0x18) << 8) | (line << 8) | ((row & 0x07) << 5) | col;
-            cell[line] = Machine.ReadMemory(address);
+            var offset = ((row & 0x18) << 8) | (line << 8) | ((row & 0x07) << 5) | col;
+            cell[line] = Machine is ZxSpectrum128Machine sp128
+                ? sp128.ReadRamBank(sp128.ScreenBank, offset)
+                : _machine.ReadMemory(0x4000 | offset);
         }
         for (var code = 32; code < 128; code++)
         {
@@ -136,7 +191,9 @@ internal sealed class KitSession
             var inverse = true;
             for (var line = 0; line < 8; line++)
             {
-                var glyph = Machine.ReadMemory(glyphs + line);
+                var glyph = Machine is ZxSpectrum128Machine sp128
+                    ? sp128.ReadRomBank(1, glyphs + line)
+                    : _machine.ReadMemory(glyphs + line);
                 same &= cell[line] == glyph;
                 inverse &= cell[line] == (byte)~glyph;
             }
@@ -180,9 +237,11 @@ internal sealed class KitSession
     /// <summary>
     /// Pages through a program that shows one result screen after another and waits for a key:
     /// runs <paramref name="frames"/> frames, keeps the text, presses SPACE, until
-    /// <paramref name="done"/> matches the text or <paramref name="maxPages"/> pass.
+    /// <paramref name="done"/> matches the text or <paramref name="maxPages"/> pass. With a
+    /// <paramref name="prompt"/>, SPACE is pressed for a single frame, and only while the text
+    /// asks for a key: a key held through a test can change its result.
     /// </summary>
-    public List<string> PageThrough(Func<string, bool> done, int frames = 300, int maxPages = 120, Action<string>? onPage = null)
+    public List<string> PageThrough(Func<string, bool> done, int frames = 300, int maxPages = 120, Action<string>? onPage = null, Func<string, bool>? prompt = null)
     {
         var pages = new List<string>();
         for (var page = 0; page < maxPages; page++)
@@ -195,7 +254,14 @@ internal sealed class KitSession
             {
                 break;
             }
-            Press(SpectrumKey.Space);
+            if (prompt is null)
+            {
+                Press(SpectrumKey.Space);
+            }
+            else if (prompt(text))
+            {
+                TypeKeys([[SpectrumKey.Space]], hold: 1, gap: 10);
+            }
         }
         return pages;
     }
