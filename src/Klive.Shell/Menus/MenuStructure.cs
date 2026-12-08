@@ -1,4 +1,3 @@
-using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Shell.Audio;
 using Klive.Shell.Commands;
 using Klive.Shell.Machines;
@@ -16,8 +15,12 @@ public static class MenuStructure
 {
     private const string Separator = "-";
 
-    /// <summary>The menus for a menu bar, with the commands of <paramref name="commands"/>.</summary>
-    public static IReadOnlyList<TopMenu> Build(CommandRegistry commands, MenuBarKind kind)
+    /// <summary>
+    /// The menus for a menu bar, with the commands of <paramref name="commands"/>.
+    /// <paramref name="machineName"/>, if given, names the machine's own submenu as it changes
+    /// (ZX Spectrum 128K plan, U2); it is the 48K's otherwise.
+    /// </summary>
+    public static IReadOnlyList<TopMenu> Build(CommandRegistry commands, MenuBarKind kind, MenuLabel? machineName = null)
     {
         var mac = kind == MenuBarKind.MacOSNative;
         var menus = new List<TopMenu>();
@@ -62,7 +65,7 @@ public static class MenuStructure
         // ZX Spectrum 48K plan, U1, as the current Klive IDE's Machine menu: the machine type, running
         // it, its speed and sound, its tape, and its hardware's options in a submenu named after it.
         Add("Machine", [
-            new Submenu("Machine Type", [.. Enum.GetValues<ZxSpectrum48Model>().Select(CommandIds.MachineModel)]),
+            new Submenu("Machine Type", [.. MachineModels.All.Select(m => CommandIds.MachineModel(m.Id))]),
             Separator,
             CommandIds.MachineRun, CommandIds.MachinePause, CommandIds.MachineStop, CommandIds.MachineRestart,
             Separator,
@@ -72,7 +75,7 @@ public static class MenuStructure
             new Submenu("Tape", [
                 CommandIds.SelectTapeFile, CommandIds.RewindTape, CommandIds.EjectTape, Separator, CommandIds.FastLoad,
             ]),
-            new Submenu("ZX Spectrum 48K", [CommandIds.SnowEffect, CommandIds.LateUlaTiming]),
+            new Submenu(MachineModels.Sp48Pal.MachineName, [CommandIds.SnowEffect, CommandIds.LateUlaTiming], machineName),
         ]);
         Add("Help", [
             .. mac ? Array.Empty<object>() : [CommandIds.About],
@@ -105,7 +108,7 @@ public static class MenuStructure
                 Separator => new SeparatorEntry(),
                 string id => commands.Find(id) is { } command ? new CommandEntry(command) : null,
                 Submenu submenu => Resolve(submenu.Items, commands) is { Count: > 0 } inner
-                    ? new SubmenuEntry(submenu.Label, inner)
+                    ? new SubmenuEntry(submenu.Label, inner, submenu.LiveLabel)
                     : null,
                 _ => throw new InvalidOperationException($"Unknown menu item {item}."),
             };
@@ -131,5 +134,5 @@ public static class MenuStructure
         return entries;
     }
 
-    private sealed record Submenu(string Label, string[] Items);
+    private sealed record Submenu(string Label, string[] Items, MenuLabel? LiveLabel = null);
 }

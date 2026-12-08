@@ -1,5 +1,4 @@
 using System.Globalization;
-using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Theming;
 
 namespace Klive.Shell.Commands;
@@ -152,9 +151,11 @@ public static class CommandIds
     /// <summary>Machine › Tape › Fast Load: loads by the ROM's trap rather than in real time (T2).</summary>
     public const string FastLoad = "machine.fastLoad";
 
-    /// <summary>Machine › Machine Type › a model: powers the machine on as <paramref name="model"/> (U1).</summary>
-    public static string MachineModel(ZxSpectrum48Model model) =>
-        $"machine.model.{model.ToString().ToLowerInvariant()}";
+    /// <summary>
+    /// Machine › Machine Type › a model: powers the machine on as the model of
+    /// <paramref name="modelId"/> (U1), <c>machine.model.sp48.pal</c> for <c>sp48/pal</c>.
+    /// </summary>
+    public static string MachineModel(string modelId) => $"machine.model.{modelId.Replace('/', '.')}";
 
     /// <summary>Machine › Speed › a clock multiplier, one of <see cref="Settings.UserSettings.ClockMultipliers"/>.</summary>
     public static string ClockMultiplier(int multiplier) =>

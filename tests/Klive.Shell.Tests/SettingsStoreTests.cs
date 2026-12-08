@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Layout;
 using Klive.Shell.Audio;
 using Klive.Shell.Machines;
@@ -110,7 +109,7 @@ public sealed class SettingsStoreTests : IDisposable
     {
         var settings = new UserSettings
         {
-            MachineModel = ZxSpectrum48Model.Pal16,
+            MachineModel = MachineModels.Sp48Pal16K.Id,
             ClockMultiplier = 24,
             SoundLevel = SoundLevels.Mute,
             FastLoad = false,
@@ -121,7 +120,7 @@ public sealed class SettingsStoreTests : IDisposable
         };
         Store().Save(settings);
         var file = File.ReadAllText(FilePath);
-        Assert.Contains("\"machineModel\": \"pal16\"", file, StringComparison.Ordinal);
+        Assert.Contains("\"machineModel\": \"sp48/pal-16k\"", file, StringComparison.Ordinal);
         Assert.Contains("\"soundLevel\": 0", file, StringComparison.Ordinal);
         Assert.Contains("\"emulatorScreen\": \"whole-steps\"", file, StringComparison.Ordinal);
         Assert.Contains("\"showKeyboard\": false", file, StringComparison.Ordinal);
@@ -137,9 +136,31 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Equal(ScreenScaling.Fit, new UserSettings().EmulatorScreen);
         Assert.True(new UserSettings().ShowKeyboard);
         Assert.Equal(1, new UserSettings().ClockMultiplier);
-        Assert.Equal(ZxSpectrum48Model.Pal48, new UserSettings().MachineModel);
+        Assert.Equal("sp48/pal", new UserSettings().MachineModel);
         Assert.Equal(SoundLevels.High, new UserSettings().SoundLevel);
         Assert.True(new UserSettings().FastLoad && new UserSettings().SnowEffect && !new UserSettings().LateUlaTiming);
+    }
+
+    /* ZX Spectrum 128K plan, U3: the 48K's setting held its model's name; a file with it still loads */
+    [Theory]
+    [InlineData("pal48", "sp48/pal")]
+    [InlineData("ntsc48", "sp48/ntsc")]
+    [InlineData("pal16", "sp48/pal-16k")]
+    [InlineData("Pal48", "sp48/pal")]
+    [InlineData("Ntsc48", "sp48/ntsc")]
+    [InlineData("Pal16", "sp48/pal-16k")]
+    [InlineData("sp128/sp128", "sp128/sp128")]
+    [InlineData("sp48/ntsc", "sp48/ntsc")]
+    public void The_machine_model_loads_from_a_model_id_or_the_48Ks_old_value(string value, string modelId)
+    {
+        WriteFile($$"""{ "machineModel": "{{value}}" }""");
+
+        var load = Store().Load();
+
+        Assert.Empty(load.Problems);
+        Assert.Equal(modelId, load.Settings.MachineModel);
+        Store().Save(load.Settings);
+        Assert.Contains($"\"machineModel\": \"{modelId}\"", File.ReadAllText(FilePath), StringComparison.Ordinal);
     }
 
     [Theory]

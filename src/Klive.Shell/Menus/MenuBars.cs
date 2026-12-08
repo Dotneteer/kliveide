@@ -60,13 +60,31 @@ public static class MenuBars
     private static Control InWindowItem(MenuEntry entry) => entry switch
     {
         CommandEntry { Command: var command } => InWindowCommandItem(command),
-        SubmenuEntry submenu => new MenuItem
-        {
-            Header = submenu.Label,
-            ItemsSource = submenu.Entries.Select(InWindowItem).ToList(),
-        },
+        SubmenuEntry submenu => InWindowSubmenu(submenu),
         _ => new Separator(),
     };
+
+    private static MenuItem InWindowSubmenu(SubmenuEntry submenu)
+    {
+        var item = new MenuItem { Header = submenu.Text, ItemsSource = submenu.Entries.Select(InWindowItem).ToList() };
+        if (submenu.LiveLabel is { } label)
+        {
+            label.Changed += (_, _) => item.Header = label.Text;
+        }
+
+        return item;
+    }
+
+    private static NativeMenuItem NativeSubmenu(SubmenuEntry submenu)
+    {
+        var item = new NativeMenuItem { Header = submenu.Text, Menu = Native(submenu.Entries) };
+        if (submenu.LiveLabel is { } label)
+        {
+            label.Changed += (_, _) => item.Header = label.Text;
+        }
+
+        return item;
+    }
 
     private static MenuItem InWindowCommandItem(Command command)
     {
@@ -104,7 +122,7 @@ public static class MenuBars
             case CommandEntry { Command: var command }:
                 return NativeCommandItem(command);
             case SubmenuEntry submenu:
-                return new NativeMenuItem { Header = submenu.Label, Menu = Native(submenu.Entries) };
+                return NativeSubmenu(submenu);
             default:
                 return new NativeMenuItemSeparator();
         }

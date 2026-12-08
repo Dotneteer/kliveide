@@ -181,11 +181,19 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   have the machine type their keys: `MachineController.Type` presses and releases a queue of
   keystrokes around the frames, on the machine thread, as the current IDE's `queueKeystroke`.
 - `Configure` changes the machine on its thread, between frames, and reads its clock and frame
-  again (`Configured`); `ClockMultiplier` sets the speed. `ZxSpectrum48Settings` gives the
+  again (`Configured`); `ClockMultiplier` sets the speed. `SwitchMachine` runs another machine
+  object from the next turn, with its clock, frame, picture size, sound ring and tape deck
+  (ZX Spectrum 128K plan, R1). The controller keeps the tape and the speed and gives them to the
+  machine again after each hard reset, as the 128K's reset takes the tape out and sets the
+  multiplier back to 1. `MachineModels` lists the models by the current Klive IDE's ids
+  (`sp48/pal`, `sp48/ntsc`, `sp48/pal-16k`, `sp128/sp128`); the `machineModel` setting holds one,
+  and the 48K's old values (`pal48`, `ntsc48`, `pal16`) still load. `MachineSettings` gives the
   machine the Machine menu's settings that changed: another model is another machine, as in the
   current Klive IDE, so a running one stops, its picture goes and it waits to be started
-  (`HasStarted`); the rest take effect as it runs. At a pause and a stop the thread reads the
-  program counter (`ProgramCounter`).
+  (`HasStarted`). A 48K model of the 48K is a hard reset of the same object; the 128K, or a 48K
+  model of the 128K, is a new object. The rest take effect as it runs. The machine's own submenu
+  is named after the machine through a `MenuLabel`, which the menus follow. At a pause and a stop
+  the thread reads the program counter (`ProgramCounter`).
 - `MachineStateOverlay` shows the machine's state over the top left of its picture, with the
   current Klive IDE's texts: not yet started, paused or stopped at the program counter, or
   debugging. A click hides it; a click on the picture brings it back. The status information shows the model, the frame count, the

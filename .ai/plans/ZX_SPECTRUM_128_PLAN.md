@@ -1,7 +1,7 @@
 # ZX Spectrum 128K plan
 
 **Status: ready.** Written from a survey of the current Klive IDE's 128K core and host; the
-author narrowed it to the Sinclair 128K and settled its question. Steps 1 to 5 are built.
+author narrowed it to the Sinclair 128K and settled its question. Steps 1 to 6 are built.
 
 ## Goal
 
@@ -279,8 +279,19 @@ the 48K's tests and benchmark where they are.
    does; the gap to the 48K is the AY's work. *Tests:* `AllocationTests` (paging, the AY, the
    shadow screen and the sound allocate nothing) and the machine thread's
    `The_machine_thread_allocates_nothing_for_a_frame_of_the_128K`.
-6. [ ] **More than one machine in the host** (R1, R2, P1, U1-U4). *Tests:* Q4's switching and
-   settings tests.
+6. [x] **More than one machine in the host** (R1, R2, P1, U1-U4). `MachineModels` in
+   Klive.Shell lists the four models by the current IDE's ids, with their names and how a machine
+   becomes each. `MachineController.SwitchMachine` swaps the machine object on the machine thread;
+   the ring is made again for the new frame rather than once for the longest, as the device reads
+   whichever ring is newest. The controller keeps the tape and the Speed and gives them back after
+   every hard reset, which settles R1's multiplier and T1a in the host. `ZxSpectrum48Settings`
+   became `MachineSettings`; a 48K model of the 48K stays a hard reset. The machine's submenu
+   follows a `MenuLabel`, so the menus are not built again. The `machineModel` setting is the
+   model's id, and `pal48`, `ntsc48` and `pal16` in any case load as their models. The 128K still
+   shows the 48K's virtual keyboard until step 7. *Tests:* `MachineSettingsTests` (the switch
+   both ways, the tape across it and across the 128K's reset, the multiplier after the reset),
+   `SettingsStoreTests` (the old values), `MenuStructureTests` (the items and the submenu's name)
+   and `MachineMenuTests` (the 128K from the menu, its status, Run at 2x, and back).
 7. [ ] **The 128K's virtual keyboard** (K2). *Tests:* headless clicks, as the 48K's.
 8. [ ] **Tape and the accuracy kit** (T1, T2, Q3). *Tests:* a fast and a real-time load through the
    Tape Loader, a SAVE, the kit's 128K programs.

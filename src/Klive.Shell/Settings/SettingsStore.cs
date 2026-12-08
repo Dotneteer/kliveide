@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
 using Klive.Layout;
+using Klive.Shell.Machines;
 
 namespace Klive.Shell.Settings;
 
@@ -139,7 +140,9 @@ public sealed class SettingsStore(string path)
             // S1: a layout from another version, or a broken one, gives way to the default layout.
             Layout = ReadOptional(root, LayoutName, ctx.SavedShell, IsWhole, problems),
             Documents = ReadOptional(root, DocumentsName, ctx.SavedDocuments, IsWhole, problems),
-            MachineModel = Read(root, MachineModelName, ctx.ZxSpectrum48Model, defaults.MachineModel, Enum.IsDefined, problems),
+            // U3: the 48K's values (pal48, ntsc48, pal16) load as their models.
+            MachineModel = MachineModels.IdOfSetting(Read(
+                root, MachineModelName, ctx.String, defaults.MachineModel, v => MachineModels.IdOfSetting(v) is not null, problems))!,
             ClockMultiplier = Read(
                 root, ClockMultiplierName, ctx.Int32, defaults.ClockMultiplier, UserSettings.IsValidClockMultiplier, problems),
             SoundLevel = Read(root, SoundLevelName, ctx.Double, defaults.SoundLevel, UserSettings.IsValidSoundLevel, problems),
@@ -188,7 +191,7 @@ public sealed class SettingsStore(string path)
             [ZoomName] = settings.ZoomPercent,
             [MacMenuBarName] = JsonSerializer.SerializeToNode(settings.MacMenuBar, ctx.MacMenuBar),
             [HiddenStatusBarItemsName] = JsonSerializer.SerializeToNode([.. settings.HiddenStatusBarItems], ctx.StringArray),
-            [MachineModelName] = JsonSerializer.SerializeToNode(settings.MachineModel, ctx.ZxSpectrum48Model),
+            [MachineModelName] = settings.MachineModel,
             [ClockMultiplierName] = settings.ClockMultiplier,
             [SoundLevelName] = settings.SoundLevel,
             [FastLoadName] = settings.FastLoad,

@@ -1,5 +1,4 @@
 using Avalonia.Input;
-using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Shell.Audio;
 using Klive.Shell.Commands;
 using Klive.Shell.Machines;
@@ -19,7 +18,7 @@ public class MenuStructureTests
 
     private static readonly string[] _zoomLevelIds = [.. UserSettings.ZoomLevels.Select(CommandIds.ZoomLevel)];
 
-    private static readonly string[] _modelIds = [.. Enum.GetValues<ZxSpectrum48Model>().Select(CommandIds.MachineModel)];
+    private static readonly string[] _modelIds = [.. MachineModels.All.Select(m => CommandIds.MachineModel(m.Id))];
 
     private static readonly string[] _speedIds = [.. UserSettings.ClockMultipliers.Select(CommandIds.ClockMultiplier)];
 
@@ -53,9 +52,26 @@ public class MenuStructureTests
     private static string Show(IEnumerable<MenuEntry> entries) => string.Join(", ", entries.Select(e => e switch
     {
         CommandEntry c => c.Command.Id,
-        SubmenuEntry s => $"{s.Label}›[{Show(s.Entries)}]",
+        SubmenuEntry s => $"{s.Text}›[{Show(s.Entries)}]",
         _ => "-",
     }));
+
+    [Fact]
+    public void The_machines_submenu_is_named_after_the_machine_as_it_changes()
+    {
+        var name = new MenuLabel("ZX Spectrum 48K");
+        var machine = MenuStructure.Build(Registry(_allIds), MenuBarKind.InWindow, name).Single(m => m.Label == "Machine");
+        var submenu = machine.Entries.OfType<SubmenuEntry>().Last();
+        var changes = 0;
+        name.Changed += (_, _) => changes++;
+
+        name.Text = "ZX Spectrum 128K";
+        name.Text = "ZX Spectrum 128K";
+
+        Assert.Equal("ZX Spectrum 128K", submenu.Text);
+        Assert.Equal(1, changes);
+        Assert.Equal("ZX Spectrum 128K›[machine.snowEffect, machine.lateUlaTiming]", Show([submenu]));
+    }
 
     private static Dictionary<string, string> Menus(CommandRegistry registry, MenuBarKind kind) =>
         MenuStructure.Build(registry, kind).ToDictionary(m => m.Label, m => Show(m.Entries));
@@ -81,7 +97,7 @@ public class MenuStructureTests
             text["View"]);
         Assert.Equal("app.about, help.homePage, help.welcome", text["Help"]);
         Assert.Equal(
-            "Machine Type›[machine.model.pal48, machine.model.ntsc48, machine.model.pal16], -, " +
+            "Machine Type›[machine.model.sp48.pal, machine.model.sp48.ntsc, machine.model.sp48.pal-16k, machine.model.sp128.sp128], -, " +
             "machine.run, machine.pause, machine.stop, machine.restart, -, " +
             $"Speed›[{string.Join(", ", _speedIds)}], " +
             "Sound›[machine.sound.mute, machine.sound.low, machine.sound.medium, machine.sound.high, machine.sound.highest], -, " +
