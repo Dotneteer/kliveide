@@ -55,8 +55,12 @@ public partial class MainWindow : Window
         // A1: the sound, where the host has an audio device; without one the machine runs silent.
         Audio = SdlAudioOutput.TryOpen(out var audioError, AudioDriver);
         AudioError = audioError;
-        // Performance plan, step 1: KLIVE_FRAME_STATS=1 logs where the frames' time goes.
-        Machine = new MachineController(Spectrum, action => Dispatcher.UIThread.Post(action), audio: Audio)
+        // Performance plan, step 1: KLIVE_FRAME_STATS=1 logs where the frames' time goes. The machine
+        // thread posts to the dispatcher taken here, on the UI thread: reading Dispatcher.UIThread
+        // from it could make the dispatcher there, owned by the wrong thread, in a headless test
+        // session that has just reset it.
+        var dispatcher = Dispatcher.UIThread;
+        Machine = new MachineController(Spectrum, action => dispatcher.Post(action), audio: Audio)
         {
             Statistics = FrameStatistics.FromEnvironment(),
         };

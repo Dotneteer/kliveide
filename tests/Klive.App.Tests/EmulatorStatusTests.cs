@@ -15,7 +15,8 @@ public sealed class EmulatorStatusTests
     [AvaloniaFact]
     public void Frames_refresh_the_status_information_at_most_every_interval_and_a_pause_at_once()
     {
-        using var controller = new MachineController(new ZxSpectrum48Machine(), action => Dispatcher.UIThread.Post(action));
+        var dispatcher = Dispatcher.UIThread;
+        using var controller = new MachineController(new ZxSpectrum48Machine(), action => dispatcher.Post(action));
         var emulator = new Emulator(controller);
         var window = new Window { Content = emulator };
         window.Show();
@@ -52,7 +53,8 @@ public sealed class EmulatorStatusTests
     [AvaloniaFact]
     public void Frames_that_arrive_between_two_renders_cost_one_copy_of_the_newest()
     {
-        using var controller = new MachineController(new ZxSpectrum48Machine(), action => Dispatcher.UIThread.Post(action));
+        var dispatcher = Dispatcher.UIThread;
+        using var controller = new MachineController(new ZxSpectrum48Machine(), action => dispatcher.Post(action));
         var emulator = new Emulator(controller);
         var window = new Window { Content = emulator, Width = 800, Height = 600 };
         window.Show();

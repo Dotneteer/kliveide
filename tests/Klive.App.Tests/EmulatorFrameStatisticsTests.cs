@@ -16,7 +16,8 @@ public sealed class EmulatorFrameStatisticsTests
     {
         // The machine thread and the UI thread both write lines.
         var lines = new ConcurrentQueue<string>();
-        using var controller = new MachineController(new ZxSpectrum48Machine(), action => Dispatcher.UIThread.Post(action))
+        var dispatcher = Dispatcher.UIThread;
+        using var controller = new MachineController(new ZxSpectrum48Machine(), action => dispatcher.Post(action))
         {
             Statistics = new FrameStatistics(lines.Enqueue),
         };
