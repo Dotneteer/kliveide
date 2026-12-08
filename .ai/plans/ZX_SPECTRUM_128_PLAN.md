@@ -1,7 +1,7 @@
 # ZX Spectrum 128K plan
 
 **Status: ready.** Written from a survey of the current Klive IDE's 128K core and host; the
-author narrowed it to the Sinclair 128K and settled its question. Steps 1 to 6 are built.
+author narrowed it to the Sinclair 128K and settled its question. Steps 1 to 7 are built.
 
 ## Goal
 
@@ -292,7 +292,16 @@ the 48K's tests and benchmark where they are.
    both ways, the tape across it and across the 128K's reset, the multiplier after the reset),
    `SettingsStoreTests` (the old values), `MenuStructureTests` (the items and the submenu's name)
    and `MachineMenuTests` (the 128K from the menu, its status, Run at 2x, and back).
-7. [ ] **The 128K's virtual keyboard** (K2). *Tests:* headless clicks, as the 48K's.
+7. [x] **The 128K's virtual keyboard** (K2). The 48K's keyboard became `SpectrumKeyboard`, which
+   draws and clicks, and `ZxSpectrum48Keyboard`, which gives the keys; `ZxSpectrum128Keyboard`
+   gives the 128K's 58 keys in `Sp128Keyboard.tsx`'s units, with ENTER in its two halves. The
+   emulator changes keyboards with the machine. The current IDE's 128K differences are kept: the
+   right button on a legend above a key adds Caps Shift, and the graphics block closes after six
+   frames, not ten. A key that stands for two latches neither (EXTEND MODE would otherwise latch
+   both shifts). The full-width underscore on 0 is a plain one, as Inter has no full-width one.
+   *Tests:* `ZxSpectrum128KeyboardTests` (every legend's place, INV VIDEO, the full stop, EXTEND
+   MODE, ENTER's legendless half, the latch, the keyboard following the machine) and
+   `MachineKeysTests` (a click that does not latch).
 8. [ ] **Tape and the accuracy kit** (T1, T2, Q3). *Tests:* a fast and a real-time load through the
    Tape Loader, a SAVE, the kit's 128K programs.
 9. [ ] **Finishing.** The numbers in N and F, the architecture and the projects' READMEs, the

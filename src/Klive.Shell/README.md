@@ -176,9 +176,12 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   deactivated, a pause or a stop). It also holds the virtual keyboard's clicks: a click's keys
   stay down until the button goes up, and a shift clicked alone latches until the next key's
   click ends.
-- `ZxSpectrum48Keyboard` draws the 48K's keyboard as the current Klive IDE does, in its units
-  scaled to fit, and each legend is a place to click (K3). The extended-mode and graphics legends
-  have the machine type their keys: `MachineController.Type` presses and releases a queue of
+- `SpectrumKeyboard` draws a ZX Spectrum keyboard as the current Klive IDE does, in its units
+  scaled to fit, and each legend is a place to click (K3, `KeyZone`). `ZxSpectrum48Keyboard` and
+  `ZxSpectrum128Keyboard` give its keys and legends; the emulator shows the one of the machine it
+  runs. A 128K key that stands for two (INV VIDEO, the arrows, EXTEND MODE) clicks both and
+  latches neither (`MachineKeys.Click`'s `latch`). The extended-mode and graphics legends have
+  the machine type their keys: `MachineController.Type` presses and releases a queue of
   keystrokes around the frames, on the machine thread, as the current IDE's `queueKeystroke`.
 - `Configure` changes the machine on its thread, between frames, and reads its clock and frame
   again (`Configured`); `ClockMultiplier` sets the speed. `SwitchMachine` runs another machine

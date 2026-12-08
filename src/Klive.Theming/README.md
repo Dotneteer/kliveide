@@ -105,9 +105,10 @@ Step Into, a code file) to an id, and code names icons only through it.
   (debug, pause, the steps) the accent. Each keeps 3:1 on the toolbar and under the pointer, in
   both themes and every accent (`TokenTests`).
 - Device surfaces are the same in both themes: emulated hardware has no light mode. Text on them
-  (`Klive.Device.Text`) keeps 4.5:1 on the dark screen and a keyboard's ground. The keys, their legends
-  and the inks (`Klive.Device.Key`, `Klive.Device.Legend.*`, `Klive.Device.Ink.*`) are the current
-  Klive IDE's colours, printed as on the machine, so they have no contrast rule.
+  (`Klive.Device.Text`) keeps 4.5:1 on the dark screen and a keyboard's ground. The keys, their
+  legends and the inks (`Klive.Device.Key`, the 128K's `Klive.Device.Key128` and
+  `Klive.Device.KeyRaise`, `Klive.Device.Legend.*`, `Klive.Device.Ink.*`) are the current Klive
+  IDE's colours, printed as on the machine, so they have no contrast rule.
 - Every font file has its licence in `Fonts/Licenses`, and no font is loaded from the system.
 - Every icon is a vector icon: a Lucide icon under its Lucide name, or a Klive icon drawn by
   Lucide's rules. No bitmap images.

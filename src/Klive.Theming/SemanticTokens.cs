@@ -80,6 +80,8 @@ public static class SemanticTokens
         [TokenKeys.DeviceBody] = Palette.Device.Body,
         [TokenKeys.DeviceText] = Palette.Device.Text,
         [TokenKeys.DeviceKey] = Palette.Device.Key,
+        [TokenKeys.DeviceKey128] = Palette.Device.Key128,
+        [TokenKeys.DeviceKeyRaise] = Palette.Device.KeyRaise,
         [TokenKeys.DeviceLegendMain] = Palette.Device.LegendMain,
         [TokenKeys.DeviceLegendSymbol] = Palette.Device.LegendSymbol,
         [TokenKeys.DeviceLegendAbove] = Palette.Device.LegendAbove,

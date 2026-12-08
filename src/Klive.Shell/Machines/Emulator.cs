@@ -4,6 +4,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Klive.Emulation;
+using Klive.Emulation.Machines.ZxSpectrum128;
 using Klive.Layout;
 using Klive.Layout.Views;
 using Klive.Shell.Commands;
@@ -54,7 +56,7 @@ public sealed class Emulator : DockPanel
         StatusInformation = Strip("emulatorStatus", _status);
         _media = new TextBlock { Classes = { "placeholder" } };
         Media = Strip("emulatorMedia", _media);
-        VirtualKeyboard = new ZxSpectrum48Keyboard(Keys);
+        VirtualKeyboard = KeyboardFor(machine.Machine);
         Keyboard = Strip("emulatorKeyboard", VirtualKeyboard);
         Picture = new MachineScreen
         {
@@ -121,6 +123,12 @@ public sealed class Emulator : DockPanel
                 Picture.Clear();
                 Picture.EmptySize = new PixelSize(machine.ScreenWidth, machine.ScreenHeight);
             }
+            // The 128K and the 48K each have their own keyboard (ZX Spectrum 128K plan, K2).
+            if (KeyboardFor(machine.Machine, VirtualKeyboard) is { } keyboard)
+            {
+                VirtualKeyboard = keyboard;
+                Keyboard.Child = keyboard;
+            }
             Draw();
         };
         machine.TapeChanged += (_, _) => ShowTape();
@@ -158,8 +166,8 @@ public sealed class Emulator : DockPanel
     /// <summary>The least height the keyboard leaves to the screen.</summary>
     public const double MinScreenHeight = 120;
 
-    /// <summary>The ZX Spectrum 48K's virtual keyboard (K3).</summary>
-    public ZxSpectrum48Keyboard VirtualKeyboard { get; }
+    /// <summary>The machine's virtual keyboard: the 48K's (K3) or the 128K's (ZX Spectrum 128K plan, K2).</summary>
+    public SpectrumKeyboard VirtualKeyboard { get; private set; }
 
     /// <summary>The media strip (EM11): the tape in the deck and where it plays (T4).</summary>
     public Border Media { get; }
@@ -352,6 +360,15 @@ public sealed class Emulator : DockPanel
     }
 
     private static Border Strip(string kind, Control content) => new() { Classes = { kind }, Child = content };
+
+    /* The keyboard of `machine`, or null when `current` is already one */
+    private SpectrumKeyboard? KeyboardFor(IMachine machine, SpectrumKeyboard? current) => machine switch
+    {
+        ZxSpectrum128Machine => current is ZxSpectrum128Keyboard ? null : new ZxSpectrum128Keyboard(Keys),
+        _ => current is ZxSpectrum48Keyboard ? null : new ZxSpectrum48Keyboard(Keys),
+    };
+
+    private SpectrumKeyboard KeyboardFor(IMachine machine) => KeyboardFor(machine, null)!;
 
     /* A frame the machine completed; the frame diagnostic, when it is on, measures its handling */
     private void DrawFrame()

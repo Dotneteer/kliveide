@@ -48,6 +48,11 @@ icons.
 - Headless hit testing uses the last frame drawn: after changing a `ScrollViewer`'s offset, call
   `window.CaptureRenderedFrame()?.Dispose()` before clicking, or the click lands where the old
   offset put things.
+- To look at a control as drawn, a throwaway headless test can save the window:
+  `window.CaptureRenderedFrame()!.Save(path)` (obsolete overload, so `#pragma warning disable
+  CS0618`), then read the PNG. The main window opens on Welcome: call
+  `window.Documents.Open(window.Emulator.Document)` first to see the emulator and its keyboard.
+  Delete the test before committing.
 
 - A `RenderTargetBitmap`'s bytes are in the platform's order: RGBA on macOS, BGRA elsewhere.
   A pixel test reads `bitmap.Format` (`PixelFormats.Rgba8888`) before picking the red byte

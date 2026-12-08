@@ -178,6 +178,21 @@ public class MachineKeysTests
         Assert.Equal(["CShift down", "SShift down", "N1 down", "N1 up", "CShift up", "SShift up"], machine.Keys);
     }
 
+    /* ZX Spectrum 128K plan, K2: EXTEND MODE is one key, both shifts, and latches neither */
+    [Fact]
+    public void A_click_that_does_not_latch_lets_both_shifts_go_with_the_button()
+    {
+        var (keys, _, controller) = Create();
+        controller.Start(debug: false);
+
+        keys.Click([SShift, CShift], latch: false);
+        Assert.Equal([CShift, SShift], keys.Pressed.Order());
+        keys.EndClick();
+
+        Assert.Empty(keys.Latched);
+        Assert.Empty(keys.Pressed);
+    }
+
     [Fact]
     public void A_click_on_a_latched_shift_lets_it_go()
     {
