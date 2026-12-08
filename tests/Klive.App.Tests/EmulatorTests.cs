@@ -380,12 +380,29 @@ public sealed class EmulatorTests : IDisposable
         Assert.Equal(keyColor, Ground(SpectrumKey.CShift));
 
         // An extended-mode legend types both shifts, then the key, by itself.
+        // The machine thread holds each keystroke for a frame or two, so a sampler thread watches
+        // the matrix: a poll from the UI thread can miss a press on a slow runner.
+        var bothShifts = false;
+        var qTyped = false;
+        using var sampling = new CancellationTokenSource();
+        var sampler = new Thread(() =>
+        {
+            while (!sampling.IsCancellationRequested)
+            {
+                bothShifts |= window.Spectrum.GetKeyboardLine(0) == 0x01 && window.Spectrum.GetKeyboardLine(7) == 0x02;
+                qTyped |= window.Spectrum.GetKeyboardLine(2) == 0x01;
+                Thread.SpinWait(50);
+            }
+        })
+        { IsBackground = true };
+        sampler.Start();
         window.MouseDown(At(SpectrumKey.Q, ZxSpectrum48Keyboard.KeyZone.Extended), MouseButton.Left);
         Assert.True(window.Machine.IsTyping);
-        WaitUntil(() => window.Spectrum.GetKeyboardLine(0) == 0x01 && window.Spectrum.GetKeyboardLine(7) == 0x02,
-            "both shifts down in the matrix");
-        WaitUntil(() => window.Spectrum.GetKeyboardLine(2) == 0x01, "Q typed");
         WaitUntil(() => !window.Machine.IsTyping, "the typing done");
+        sampling.Cancel();
+        sampler.Join();
+        Assert.True(bothShifts, "both shifts down in the matrix");
+        Assert.True(qTyped, "Q typed");
         window.MouseUp(At(SpectrumKey.Q, ZxSpectrum48Keyboard.KeyZone.Extended), MouseButton.Left);
         Assert.True(Enumerable.Range(0, 8).All(line => window.Spectrum.GetKeyboardLine(line) == 0));
 

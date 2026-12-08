@@ -97,7 +97,9 @@ public sealed class MachineMenuTests : IDisposable
         App.Apply(new UserSettings { MachineModel = ZxSpectrum48Model.Pal16, ClockMultiplier = 2, SnowEffect = false });
 
         var window = Open();
-        WaitUntil(() => window.Spectrum.Model == ZxSpectrum48Model.Pal16, "the 16K");
+        // The model, the multiplier and the snow are commands of their own on the machine thread.
+        WaitUntil(() => window.Spectrum.Model == ZxSpectrum48Model.Pal16 && window.Spectrum.TargetClockMultiplier == 2
+            && !window.Spectrum.SnowEffect, "the 16K's settings");
 
         Assert.Equal(2, window.Spectrum.TargetClockMultiplier);
         Assert.False(window.Spectrum.SnowEffect);

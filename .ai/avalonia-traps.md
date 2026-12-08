@@ -23,6 +23,11 @@ icons.
   during `Dispatcher.UIThread.RunJobs()` in a headless test. Wait for them with a loop of
   `Thread.Sleep` and `RunJobs` (`EmulatorTests.WaitForFrames`); assert counts relative to a value
   read after the last `RunJobs`, or check them before the dispatcher runs.
+  - A state the machine thread holds for a frame or two (a typed keystroke's keys) can come and go
+    between two polls on a slow CI runner. Watch it from a sampler thread that spins until the
+    work is done, then assert what it saw (`EmulatorTests`, the virtual keyboard's extended mode).
+  - Settings sent one after another reach the machine as separate commands: wait until all of
+    them show, not the first (`MachineMenuTests.A_new_window_gets_the_saved_settings`).
 - `Focus()` on a control that is not shown does nothing and reports nothing: after
   `FocusEmulator`, a document in the same region as the emulator is behind it, so open its tab
   again before focusing its content.
