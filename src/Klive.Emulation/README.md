@@ -95,14 +95,15 @@ its tape, asserts what a program reports, and compares a picture with the real m
 
 ## Checked against the C core
 
-`tests/Klive.Emulation.Tests/ZxSpectrum48/Reference/` holds runs of the current Klive IDE's C core:
-the state after every frame of a few scenarios, and after each of the boot's first 100,000
-instructions. `ReferenceTests` runs the same scenarios on the port and names the first frame or
-instruction that differs. After a change carried over from the C core, rebuild that IDE's core and
-write the files again:
+`tests/Klive.Emulation.Tests/ZxSpectrum48/Reference/` and `ZxSpectrum128/Reference/` hold runs of
+the current Klive IDE's C cores: the state after every frame of a few scenarios, and after each
+of the boot's first 100,000 instructions. `ReferenceTests` runs the same scenarios on the port
+and names the first frame or instruction that differs. After a change carried over from the C
+core, rebuild that IDE's core and write the files again:
 
 ```bash
 node build/sp48-reference.mjs ../kliveide
+node build/sp128-reference.mjs ../kliveide
 ```
 
 ## Rules
@@ -112,6 +113,10 @@ node build/sp48-reference.mjs ../kliveide
 - Nothing allocates while a machine runs (N8).
 - The tact counter is a `long`, so it never wraps (N5).
 - Port faithfully first; clean-ups wait until the machine's tests pass (N2).
+- A shared C file takes each machine's variables by macro, and their types differ: the 128K's
+  clock is a `double`, the 48K's an integer, so the same expression divides differently. Where
+  the shared core's arithmetic touches such a variable, port it with the type each machine's C
+  core has; a virtual method (`TapePauseTacts`) takes the difference.
 - The hot path keeps the JIT's inlining (performance plan, step 6). A check that runs at every
   tact step or instruction (`SetNextAudioSample`, `UpdateTapeMode`) is a small method that calls
   the rest only when there is work. Inlining stops at a method with a `stackalloc` or a large

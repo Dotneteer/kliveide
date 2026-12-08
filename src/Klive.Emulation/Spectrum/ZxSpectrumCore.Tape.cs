@@ -480,7 +480,14 @@ public abstract partial class ZxSpectrumCore
     /* The first byte the C core held for a block: a pulse entry starts with its length's low byte */
     private static int TapeBlockFirstByte(TapeDataBlock block) => block.Pulses is { } pulses ? pulses[0].Length & 0xff : block.Data[0];
 
-    private long TapeBlockPauseTacts(TapeDataBlock block) => (long)(_baseClockFrequency / 1000) * block.PauseAfter;
+    private long TapeBlockPauseTacts(TapeDataBlock block) => TapePauseTacts(block.PauseAfter);
+
+    /*
+     * tapeBlockPauseTacts: the clock / 1000, times the pause in milliseconds. The machine's clock
+     * variable has its own type in each C core: the 48K's is an integer, so the division truncates
+     * (3,527 T a millisecond on the NTSC model, not 3,527.5).
+     */
+    private protected virtual long TapePauseTacts(int pauseAfter) => (long)(_baseClockFrequency / 1000) * pauseAfter;
 
     private bool CurrentTapeBlockAvailable() => _tapeLoaded && !_tapeEof && _tapeCurrentBlockIndex < _tapeBlocks.Count;
 

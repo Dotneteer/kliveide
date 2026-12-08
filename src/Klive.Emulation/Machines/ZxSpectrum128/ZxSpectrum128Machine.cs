@@ -197,6 +197,12 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
         WritePort7ffd(value);
     }
 
+    /*
+     * sp128BaseClockFrequency is a double, so the tape's pause keeps the clock's fraction (3,546.9 T
+     * a millisecond), and the product is truncated where tapeBlockPauseTacts returns it.
+     */
+    private protected override long TapePauseTacts(int pauseAfter) => (long)((double)_baseClockFrequency / 1000 * pauseAfter);
+
     // ------------------------------------------------------------------------------------------
     // The AY's sample in the beeper's (the SP48_AUDIO_* defines before sp128.c includes the beeper)
 

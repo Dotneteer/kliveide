@@ -1,7 +1,7 @@
 # ZX Spectrum 128K plan
 
 **Status: ready.** Written from a survey of the current Klive IDE's 128K core and host; the
-author narrowed it to the Sinclair 128K and settled its question. Steps 1 to 3 are built.
+author narrowed it to the Sinclair 128K and settled its question. Steps 1 to 4 are built.
 
 ## Goal
 
@@ -253,7 +253,14 @@ the 48K's tests and benchmark where they are.
    rest). *Tests:* `PsgTests` (the AY cases of `wasm-psg-audio.test.ts`, the +3E's B and C case
    on the 128K) and the 128K's `AudioChannelsTests` (the AY's taps and gains). *Benchmark:* the
    48K's 1x 0.285 ms, 24x 2.308 ms, 0 bytes: no change.
-4. [ ] **Checked against the C core** (Q2). Fix what differs, function by function.
+4. [x] **Checked against the C core** (Q2). Fix what differs, function by function.
+   `build/sp128-reference.mjs` records seven scenarios on the C core: the boot and the boot with
+   late timing, 128 BASIC's and 48 BASIC's `PRINT 1+1` from the menu, the golden test's program
+   (the AY, the paging, the shadow screen, the floating bus), and a fast and a real-time load
+   through the Tape Loader. It also records the boot's first 100,000 instructions.
+   `ZxSpectrum128/ReferenceTests` replays them bit for bit. One difference was found: the C core's
+   128K clock is a `double`, so the shared tape code's pause is 3,546.9 T a millisecond there, not
+   the 48K's integer division. `TapePauseTacts` is now the machine's (the 48K keeps its integer).
 5. [ ] **The benchmark** (F1-F3). Measure; fix only what measures. Record the numbers here.
 6. [ ] **More than one machine in the host** (R1, R2, P1, U1-U4). *Tests:* Q4's switching and
    settings tests.
