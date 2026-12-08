@@ -147,7 +147,10 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
 - The machine runs on a thread of its own, one frame per frame time, and nothing else touches it.
   A command changes the state at once on the UI thread and queues the work, which the machine
   thread does between frames; keys go the same way. What the thread reports comes back through
-  the post delegate, on the UI thread; a report of a run that was stopped since is dropped.
+  the post delegate, on the UI thread; a report of a run that was stopped since is dropped. A
+  frame's report has one post in flight at most: while it waits, newer frames update it, so a busy
+  UI thread gets the newest frame, not a queue of old ones. Nothing on the machine thread
+  allocates per frame; a test holds it to that.
 - `MachineFrames` hands the finished picture over in two buffers, swapped under a lock: the UI
   reads only the newer one, so a slow UI drops pictures and never slows the machine.
 - `FrameStatistics` is a diagnostic of where a frame's time goes (ZX Spectrum 48K performance

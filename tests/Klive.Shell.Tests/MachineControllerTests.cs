@@ -343,6 +343,71 @@ public class MachineControllerTests
         Assert.True(controller.Frames.Read(f => Assert.Equal((352, 288), (f.Width, f.Height))));
     }
 
+    // Performance plan, step 3 (H2)
+    [Fact]
+    public void Frames_run_while_a_report_waits_come_to_the_UI_as_one_report_of_the_newest()
+    {
+        var machine = new TestMachine();
+        var posts = new Queue<Action>();
+        using var controller = new MachineController(machine, posts.Enqueue, new FakeClock(machine), startThread: false);
+        var completed = 0;
+        controller.FrameCompleted += (_, _) => completed++;
+        controller.Start(debug: false);
+
+        // The UI thread is busy: the frames run, and only the first one posts.
+        machine.FrameCost = 1_000_000;
+        for (var i = 0; i < 10 && machine.Frames < 2; i++)
+        {
+            controller.RunIteration();
+        }
+        machine.FrameCost = 3_000_000;
+        for (var i = 0; i < 10 && machine.Frames < 5; i++)
+        {
+            controller.RunIteration();
+        }
+        Assert.Equal(5, machine.Frames);
+        Assert.Single(posts);
+
+        posts.Dequeue()();
+        Assert.Equal(1, completed);
+        Assert.Equal(5, controller.FrameCount);
+        Assert.Equal(3, controller.LastFrameCpuMilliseconds, 6);
+        Assert.Equal((1 + 1 + 3 + 3 + 3) / 5.0, controller.AverageFrameCpuMilliseconds, 6);
+
+        // Once the report was taken, the next frame posts again.
+        for (var i = 0; i < 10 && machine.Frames < 6; i++)
+        {
+            controller.RunIteration();
+        }
+        posts.Dequeue()();
+        Assert.Equal(2, completed);
+        Assert.Equal(6, controller.FrameCount);
+    }
+
+    // Performance plan, step 3 (H1, D5)
+    [Fact]
+    public void The_machine_thread_allocates_nothing_for_a_frame_of_the_48K()
+    {
+        var clock = new SteppingClock();
+        using var controller = new MachineController(new ZxSpectrum48Machine(), action => action(), clock, startThread: false);
+        var frames = 0;
+        controller.FrameCompleted += (_, _) => frames++;
+        controller.Start(debug: false);
+        // The first frames allocate the pictures' buffers and let the JIT settle.
+        while (frames < 300)
+        {
+            controller.RunIteration();
+        }
+
+        var allocated = GC.GetAllocatedBytesForCurrentThread();
+        while (frames < 400)
+        {
+            controller.RunIteration();
+        }
+
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - allocated);
+    }
+
     private static (MachineController Controller, TestMachine Machine, FakeClock Clock) Create()
     {
         var machine = new TestMachine();
@@ -377,6 +442,16 @@ public class MachineControllerTests
         public void Dispose()
         {
         }
+    }
+
+    /* A clock of its own whose waits pass at once */
+    private sealed class SteppingClock : IFrameClock
+    {
+        public long Frequency => 1_000_000_000;
+
+        public long Now { get; private set; }
+
+        public void WaitUntil(long deadline, WaitHandle wake) => Now = Math.Max(Now, deadline);
     }
 
     /* A clock whose waits pass at once */

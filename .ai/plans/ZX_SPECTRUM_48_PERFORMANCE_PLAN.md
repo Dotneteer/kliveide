@@ -214,13 +214,29 @@ Each step lands as one commit, and the author reviews each one before the next s
      frame is still about 0.1 ms. As in the Release app, the core takes 2-4 times its benchmark
      time, except in the one second the UI thread was blocked (a post waited 655 ms), when it took
      0.48 ms. That is step 6a's question.
-3. [ ] **No allocations and no backlog on the machine thread** (H1, H2).
+3. [x] **No allocations and no backlog on the machine thread** (H1, H2).
    - `RunFrame` writes its report into a snapshot (frame count, times, tape block) under a lock or
      with `Volatile`.
    - It posts one cached delegate, and only when no earlier post is still pending (an
      `Interlocked` flag).
    - `TapeSaved` stays a separate post, which is rare.
    - *Tests:* the existing controller tests, plus D5's allocation test on `RunIteration`.
+   - *Done:* `RunFrame` writes a `FrameReport` (a struct) under a lock. It posts one cached
+     delegate, and only when no post is pending; the UI takes the newest report. The average frame
+     time moved to the machine thread, so frames the UI never saw still count. `FrameCompleted`
+     now means one or more frames. Two tests cover it: frames run while a post waits arrive as
+     one report with the right averages, and 100 frames of the 48K allocate 0 bytes on the
+     machine thread.
+   - *A trap, found by that test:* a lambda in `RunFrame` captured the `saved` pattern variable of
+     an `if`. C# makes the closure's object where the variable's scope starts, which for a pattern
+     variable is the enclosing block, so it was allocated on every frame (40 B), not only when a
+     SAVE finished. The post moved into a method of its own (`PostSavedTape`).
+   - *In the Release app* (about 45 s, with the UI thread blocked by a menu or a drag a few times):
+     when a post waited 654 ms, the UI drew 19 frames that second and 51 the next. Before this
+     step, it drew 57-83 to catch up. The machine thread allocates 152 B a frame, 56-113 B when
+     posts coalesce: that is Avalonia's `DispatcherOperation` for the one post (the tests' post
+     allocates nothing). Step 5's pull from the display's schedule removes the post altogether.
+     The UI still allocates ~870 B a draw (step 4).
 4. [ ] **A lighter UI frame** (U1, U2).
    - The status line updates at most 4 times a second, and only when its text changed. A
      cached formatter keeps it from allocating when nothing changed.

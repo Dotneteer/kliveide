@@ -19,7 +19,9 @@ namespace Klive.Shell.Machines;
 /// </para>
 /// <para>
 /// What the machine thread reports reaches the UI through the post delegate, so the events come on
-/// the UI thread. A report of a run that has been stopped or restarted since is dropped.
+/// the UI thread. A report of a run that has been stopped or restarted since is dropped. A frame's
+/// report goes through one post at a time: while it waits, newer frames only update it, so a busy
+/// UI thread never builds up a queue of frames (performance plan, step 3).
 /// </para>
 /// <para>
 /// The machine's sound goes to the audio output, if there is one: the machine makes its samples
@@ -66,10 +68,22 @@ public sealed class MachineController : IDisposable
     private int _strokeHold;
     private bool _strokeDown;
     private int _savedRevision;
+    private long _threadMeasuredFrames;
+    private double _threadAverageMilliseconds;
+
+    /*
+     * The newest frame's report (performance plan, step 3). The machine thread writes it under the
+     * lock after each frame and posts `_applyReport` only when no post is pending, so a busy UI
+     * thread gets one post, which reads the newest report, instead of a queue of them. Nothing
+     * here allocates per frame.
+     */
+    private readonly Lock _reportLock = new();
+    private readonly Action _applyReport;
+    private FrameReport _report;
+    private int _reportPending;
 
     /* The UI's run: a report of an older one is dropped */
     private int _run;
-    private long _measuredFrames;
     private bool _disposed;
 
     /// <summary>Creates the controller of <paramref name="machine"/> and starts its thread.</summary>
@@ -88,6 +102,7 @@ public sealed class MachineController : IDisposable
         _machine = machine ?? throw new ArgumentNullException(nameof(machine));
         _post = post ?? throw new ArgumentNullException(nameof(post));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        _applyReport = ApplyReport;
         BaseClockFrequency = machine.BaseClockFrequency;
         TactsInFrame = machine.TactsInFrame;
         ScreenWidth = machine.ScreenWidth;
@@ -113,7 +128,10 @@ public sealed class MachineController : IDisposable
     /// <summary>Raised on the UI thread after the state changed.</summary>
     public event EventHandler? StateChanged;
 
-    /// <summary>Raised on the UI thread after the machine completed a frame.</summary>
+    /// <summary>
+    /// Raised on the UI thread after the machine completed one or more frames: while the UI
+    /// thread is busy, the frames it missed come as one report (performance plan, step 3).
+    /// </summary>
     public event EventHandler? FrameCompleted;
 
     /// <summary>
@@ -465,13 +483,14 @@ public sealed class MachineController : IDisposable
         FrameCount = 0;
         LastFrameCpuMilliseconds = 0;
         AverageFrameCpuMilliseconds = 0;
-        _measuredFrames = 0;
         PendingSequences = 0;
         Send(() =>
         {
             ClearKeystrokes();
             _machine.HardReset();
             _threadRun = run;
+            _threadMeasuredFrames = 0;
+            _threadAverageMilliseconds = 0;
             _running = true;
             _paceFromNow = true;
         });
@@ -645,38 +664,62 @@ public sealed class MachineController : IDisposable
         var publishStart = _clock.Now;
         Frames.Publish(_machine);
         var publishMilliseconds = Milliseconds(_clock.Now - publishStart);
-        var run = _threadRun;
-        var frames = _machine.Frames;
-        var tapeBlock = _deck?.TapeBlockIndex ?? 0;
-        var saved = SavedTape();
-        var posted = _clock.Now;
-        _post(() =>
+        _threadMeasuredFrames++;
+        _threadAverageMilliseconds += (cpuMilliseconds - _threadAverageMilliseconds) / _threadMeasuredFrames;
+        if (SavedTape() is { } saved)
         {
-            statistics?.RecordPostDelay(Milliseconds(_clock.Now - posted));
-            if (saved is { } file)
-            {
-                // A file a SAVE wrote is the user's even after a stop.
-                TapeSaved?.Invoke(this, new TapeSavedEventArgs(file.Name, file.Contents));
-            }
-            if (run != _run)
-            {
-                return;
-            }
-            FrameCount = frames;
-            LastFrameCpuMilliseconds = cpuMilliseconds;
-            _measuredFrames++;
-            AverageFrameCpuMilliseconds += (cpuMilliseconds - AverageFrameCpuMilliseconds) / _measuredFrames;
-            if (TapeName is not null && tapeBlock != TapeBlockIndex)
-            {
-                TapeBlockIndex = Math.Min(tapeBlock, TapeBlockCount);
-                TapeChanged?.Invoke(this, EventArgs.Empty);
-            }
-            FrameCompleted?.Invoke(this, EventArgs.Empty);
-        });
-        // The post's closure counts too: it is part of the frame's cost.
+            PostSavedTape(saved.Name, saved.Contents);
+        }
+        bool post;
+        lock (_reportLock)
+        {
+            post = _reportPending == 0;
+            _reportPending = 1;
+            _report = new FrameReport(
+                _threadRun, _machine.Frames, cpuMilliseconds, _threadAverageMilliseconds,
+                _deck?.TapeBlockIndex ?? 0, post ? _clock.Now : _report.PostedAt);
+        }
+        // Outside the lock: a post may run at once, as the tests' does.
+        if (post)
+        {
+            _post(_applyReport);
+        }
         statistics?.RecordMachineFrame(
             Milliseconds(lateTicks), cpuMilliseconds, publishMilliseconds,
             GC.GetAllocatedBytesForCurrentThread() - allocated);
+    }
+
+    /*
+     * A file a SAVE wrote is the user's even after a stop. Rare, so it has a post of its own, in a
+     * method of its own: a lambda in RunFrame would make its closure on every frame.
+     */
+    private void PostSavedTape(string name, byte[] contents) =>
+        _post(() => TapeSaved?.Invoke(this, new TapeSavedEventArgs(name, contents)));
+
+    /* On the UI thread: the newest frame's report, however many frames ran since the last one */
+    private void ApplyReport()
+    {
+        FrameReport report;
+        lock (_reportLock)
+        {
+            report = _report;
+            _reportPending = 0;
+        }
+        Statistics?.RecordPostDelay(Milliseconds(_clock.Now - report.PostedAt));
+        // A report of a run that has been stopped or restarted since is dropped.
+        if (report.Run != _run)
+        {
+            return;
+        }
+        FrameCount = report.Frames;
+        LastFrameCpuMilliseconds = report.LastMilliseconds;
+        AverageFrameCpuMilliseconds = report.AverageMilliseconds;
+        if (TapeName is not null && report.TapeBlock != TapeBlockIndex)
+        {
+            TapeBlockIndex = Math.Min(report.TapeBlock, TapeBlockCount);
+            TapeChanged?.Invoke(this, EventArgs.Empty);
+        }
+        FrameCompleted?.Invoke(this, EventArgs.Empty);
     }
 
     private double Milliseconds(long ticks) => ticks * 1000.0 / _clock.Frequency;
@@ -697,6 +740,10 @@ public sealed class MachineController : IDisposable
         _savedRevision = revision;
         return Klive.Emulation.Media.SavedTape.ToTzx(deck.TapeSavedBlocks);
     }
+
+    /* What the UI learns of the newest frame; PostedAt is when its post went, for the diagnostic */
+    private readonly record struct FrameReport(
+        int Run, long Frames, double LastMilliseconds, double AverageMilliseconds, int TapeBlock, long PostedAt);
 
     private sealed record KeySequence(IReadOnlyList<Keystroke> Keystrokes, Func<IMachine, bool>? When, int Run);
 }
