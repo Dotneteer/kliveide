@@ -338,12 +338,34 @@ Each step lands as one commit, and the author reviews each one before the next s
      The benchmark, Release and Debug alike: 0.29 ms at 1x (was 0.38) and 2.37 ms at 24x (was
      3.9), 0 bytes a frame. All tests pass, the Slow kit's pictures and results included, so the
      behaviour is bit-for-bit the same. `src/Klive.Emulation/README.md` has the inlining rule.
-6a. [ ] **The machine thread beside the UI** (found in step 1).
+6a. [x] **The machine thread beside the UI** (found in step 1).
    - Try the machine thread at a higher priority, and on macOS at the user-interactive QoS
      (`pthread_set_qos_class_self_np`).
    - Try a larger gen0 budget (`GCgen0size`) and `System.GC.ConserveMemory` off.
    - Keep what brings the in-app run time to the benchmark's and removes the late frames, on
      all three platforms.
+   - *Done, with no change to the app* (macOS, Apple silicon). The in-app frame is not slowed by
+     the UI or by the scheduler's priority; it is slowed by the sleep between frames:
+     - In the Release app (25 s, idle at the © 1982 screen) the machine took 0.7-1.2 ms a frame,
+       worst about 2 ms, against 0.29 ms in the benchmark.
+     - The same frames run by a console program, paced at 50 a second with the app's wait (sleep,
+       then yield for the last 2 ms), took 0.87 ms, with no UI at all. Spinning instead of
+       sleeping took 0.25 ms. The processor clocks down while the thread sleeps 19 ms of each 20,
+       and each frame starts on a slow core.
+     - The user-interactive QoS (`pthread_set_qos_class_self_np`) and `ThreadPriority.Highest`
+       changed nothing (0.90 and 0.96 ms). Spinning would fix it but keeps a core busy for a load
+       of 5 %: not worth it, since the frame keeps real time with room to spare.
+     - The GC: 0.4 MB/s, 5 gen0 collections a minute, about 4 ms each, about 20 ms in all. In the
+       seconds they happened no frame started late, as a frame has 19 ms to spare. With a 64 MB
+       gen0 budget (`DOTNET_GCgen0size`) there were none, but the frame time (1.12 ms) and the
+       worst late start (8.2 ms, against 6.9 ms) did not improve: the late starts are the sleep
+       waking late, not the GC. `System.GC.ConserveMemory` is off by default, and nothing sets it.
+
+     The benchmark now ends with a 1x run paced at the frame rate (1.1 ms avg), so the gap shows
+     there without the app. Windows and Linux were not measured: their timers and power
+     management differ, and step 8, which changes the wait on each, measures them with this
+     benchmark. For step 8: the last 2 ms of yields did not keep the core fast, so dropping them
+     on macOS costs no frame time.
 7. [ ] **Caches** (C5, D3).
    - Static, immutable timing tables for each config and late-timing pair, shared by reference.
    - The attribute color table and the ROM image become static.

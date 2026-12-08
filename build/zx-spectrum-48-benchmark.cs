@@ -10,6 +10,10 @@
 // It also prints the bytes the frames allocate (performance plan, D5: none, once the JIT has warmed
 // up) and the time to copy the finished picture out of the machine, as the machine thread's frame
 // handover (MachineFrames.Publish) does after each frame.
+//
+// Last, it runs 1x frames paced at the PAL frame rate, sleeping between them as the machine thread
+// does (performance plan, step 6a). A frame then takes 3-4 times as long as back to back: the
+// processor clocks down while the thread sleeps. That, not the UI, is the app's frame time.
 #:property PublishAot=false
 #:project ../src/Klive.Emulation/Klive.Emulation.csproj
 
@@ -81,3 +85,29 @@ for (var i = 0; i < MeasuredFrames; i++)
 Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
     $"Picture copy ({machine.ScreenWidth} x {machine.ScreenHeight}): {copies.Elapsed.TotalMilliseconds / MeasuredFrames:F3} ms avg, {copyWorst:F3} ms worst"));
 Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Highest multiplier in real time: {highest}x"));
+
+// 1x at the PAL frame rate: a sleep until 2 ms before each frame's time, then yields, as the app's
+// SystemFrameClock waits.
+const int PacedFrames = 250;
+machine.TargetClockMultiplier = 1;
+var paced = new double[PacedFrames];
+var frameTicks = (long)(Stopwatch.Frequency * PalFrameMs / 1000);
+var next = Stopwatch.GetTimestamp();
+for (var i = 0; i < PacedFrames; i++)
+{
+    next += frameTicks;
+    var sleep = (next - Stopwatch.GetTimestamp()) * 1000 / Stopwatch.Frequency - 2;
+    if (sleep > 0)
+    {
+        Thread.Sleep((int)sleep);
+    }
+    while (Stopwatch.GetTimestamp() < next)
+    {
+        Thread.Yield();
+    }
+    var start = Stopwatch.GetTimestamp();
+    machine.ExecuteFrame();
+    paced[i] = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+}
+Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
+    $"1x paced at the frame rate: {paced.Average():F3} ms avg, {paced.Max():F3} ms worst"));
