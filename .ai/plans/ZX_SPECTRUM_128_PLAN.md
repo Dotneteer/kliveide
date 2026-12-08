@@ -1,7 +1,7 @@
 # ZX Spectrum 128K plan
 
 **Status: ready.** Written from a survey of the current Klive IDE's 128K core and host; the
-author narrowed it to the Sinclair 128K and settled its question. Steps 1 and 2 are built.
+author narrowed it to the Sinclair 128K and settled its question. Steps 1 to 3 are built.
 
 ## Goal
 
@@ -246,8 +246,13 @@ the 48K's tests and benchmark where they are.
    The AY's ports read $FF and ignore writes until step 3. *Tests:* `ZxSpectrum128/` has Q1's
    paging, shadow screen, interrupt, floating bus and contention cases, and the real ROMs boot to
    the 128 menu. Contention starts at tact 14,361, the real 128K's.
-3. [ ] **The AY** (N4, A1, A2): the PSG on its ports, its sample in the beeper's. *Tests:* Q1's AY
-   cases.
+3. [x] **The AY** (N4, A1, A2): the PSG on its ports, its sample in the beeper's.
+   `zx-spectrum-psg.c` is `Spectrum/ZxSpectrumCore.Psg.cs`, with the channel taps always on, as
+   the Spectrums define `SP128_PSG_CHANNEL_TAPS`; the 128K wires it to $FFFD and $BFFD, the
+   beeper's hooks and its reset, and shows its registers to the IDE (`AyRegisterIndex` and the
+   rest). *Tests:* `PsgTests` (the AY cases of `wasm-psg-audio.test.ts`, the +3E's B and C case
+   on the 128K) and the 128K's `AudioChannelsTests` (the AY's taps and gains). *Benchmark:* the
+   48K's 1x 0.285 ms, 24x 2.308 ms, 0 bytes: no change.
 4. [ ] **Checked against the C core** (Q2). Fix what differs, function by function.
 5. [ ] **The benchmark** (F1-F3). Measure; fix only what measures. Record the numbers here.
 6. [ ] **More than one machine in the host** (R1, R2, P1, U1-U4). *Tests:* Q4's switching and

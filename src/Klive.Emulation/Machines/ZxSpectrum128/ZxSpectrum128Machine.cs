@@ -2,7 +2,8 @@
 // f0f84414ca (ZX Spectrum 128K plan, N1, N5): the 128K's timing, CPU hooks, ports, lifecycle and
 // frame. Not ported: the Pentagon's and the Scorpion's timing and ports, Beta 128, the DivMMC, the
 // Interface 1, RZX, the tact rebase (48K plan, N5), and the history, profile, condition and
-// debug-loop parts; the code keeps a comment where they hook in. The AY's ports wait for step 3.
+// debug-loop parts; the code keeps a comment where they hook in. The AY is the shared core's
+// (ZxSpectrumCore.Psg.cs); this file wires it to its ports and to the beeper's hooks.
 
 using Klive.Emulation.Spectrum;
 using Klive.Emulation.Z80;
@@ -167,8 +168,7 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
     {
         if ((address & 0xc002) == 0xc000)
         {
-            // The AY: sp128PsgDataRead() answers $FFFD (step 3).
-            return 0xff;
+            return PsgDataRead();
         }
         if ((address & 0x00e0) == 0)
         {
@@ -183,11 +183,57 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
     {
         if ((address & 0xc002) != 0x4000)
         {
-            // The AY: $FFFD selects a register (sp128PsgAddressWrite), $BFFD writes it (step 3).
+            if ((address & 0xc002) == 0xc000)
+            {
+                PsgAddressWrite(value & 0x0f);
+                return;
+            }
+            if ((address & 0xc002) == 0x8000)
+            {
+                PsgDataWrite(value);
+            }
             return;
         }
         WritePort7ffd(value);
     }
+
+    // ------------------------------------------------------------------------------------------
+    // The AY's sample in the beeper's (the SP48_AUDIO_* defines before sp128.c includes the beeper)
+
+    private protected override void BeforeAudioSample(double sampleEndTact) => PsgPrepareAudioSample(sampleEndTact);
+
+    private protected override double AudioExtraLevel() => PsgAudioLevel();
+
+    private protected override double AyChannelAudioLevel(int channel) => PsgChannelAudioLevel(channel);
+
+    private protected override double HeardAudioExtraLevel() => PsgHeardAudioLevel();
+
+    // ------------------------------------------------------------------------------------------
+    // The AY's state for the IDE (sp128GetPsg*, sp128SetPsgRegisterIndex, sp128*PsgRegisterValue)
+
+    /// <summary>The AY register selected, 0-31; from 16 on the AY ignores its data port.</summary>
+    public int AyRegisterIndex => PsgRegisterIndex;
+
+    /// <summary>Selects an AY register as $FFFD does, without moving the AY's clock.</summary>
+    public void SetAyRegisterIndex(int index) => PsgSetRegisterIndex(index);
+
+    /// <summary>An AY register's value as written, 0-15.</summary>
+    public byte GetAyRegisterValue(int index) => PsgGetRegisterValue(index);
+
+    /// <summary>Writes the selected AY register as $BFFD does.</summary>
+    public void WriteAyRegisterValue(byte value) => PsgDataWrite(value);
+
+    /// <summary>Reads the selected AY register as $FFFD does, through its read mask.</summary>
+    public byte ReadAyRegisterValue() => PsgDataRead();
+
+    /// <summary>A channel's (0-2: A, B, C) tone period.</summary>
+    public int GetAyTonePeriod(int channel) => PsgTonePeriod(channel);
+
+    /// <summary>A channel's (0-2: A, B, C) fixed volume, 0-15.</summary>
+    public int GetAyVolume(int channel) => PsgVolume(channel);
+
+    /// <summary>The sum of the three channels' levels on MAME's 16-bit volume table, now.</summary>
+    public int AyCurrentOutput => PsgCurrentOutput;
 
     /*
      * The 128K's floating bus (sp128ReadFloatingBus): the byte the ULA fetches 3 T-states before
@@ -294,7 +340,7 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
         _borderFrameStartTact = 0;
         _lastRenderedFrameTact = 0;
         _diagnosticFlags = 0;
-        // The AY: resetPsg() (step 3).
+        ResetPsg();
         TapeClear();
         _totalContentionDelaySinceStart = 0;
         _contentionDelaySincePause = 0;

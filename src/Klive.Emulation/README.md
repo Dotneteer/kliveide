@@ -49,7 +49,8 @@ src/emu/machines/zxSpectrum/wasm/common files and the statics of sp48.c. The C c
 files into each machine's file, where they use the machine's statics by name; here the statics are
 the fields of the abstract class `ZxSpectrumCore`, and its partial files keep the C files' split:
 the ULA (timing tables, contention, the picture, snow, the floating bus), the keyboard, port $FE,
-the beeper, the audio mixer's gains and taps, and the frame loop (`ExecuteFrame`).
+the beeper, the AY-3-8912 (`Psg`, which only a machine with an AY wires to its ports), the audio
+mixer's gains and taps, and the frame loop (`ExecuteFrame`).
 Where the C files take a machine's value or code through a macro, the core has a field the
 machine sets (the interrupt's length, the audio scale) or a virtual method it overrides (the
 beeper's `SP48_AUDIO_*` hooks for the AY, the ports beside $FE). Those hooks run once a sample or
@@ -65,14 +66,15 @@ keys.
 `Machines/ZxSpectrum128/` holds the Sinclair 128K, ported from sp128.c: `ZxSpectrum128Machine` and
 `ZxSpectrum128Bus`. Its two ROMs and eight RAM banks are one array, and each 16K slot is an offset
 into it, which $7FFD's paging moves. Its floating bus and its contention by slot are its own, as
-in the C core. The ROMs are embedded (`Klive.Emulation.Roms.sp128-0.rom` and `sp128-1.rom`).
+in the C core. Its AY answers $FFFD and $BFFD, and its sample joins the beeper's through the
+beeper's hooks. The ROMs are embedded (`Klive.Emulation.Roms.sp128-0.rom` and `sp128-1.rom`).
 
 `Spectrum/ZxSpectrumCore.Tape.cs` is the tape device, ported from zx-spectrum-tape.c: the ROM's fast-load
 trap, real-time playback through the EAR bit, and SAVE, whose pulses on the MIC bit it turns back
 into blocks. `ZxSpectrumCore` is the machine's `ITapeDeck`.
 
 Not ported yet: the history, RZX, DivMMC and Interface 1, each marked with a comment where it
-hooks in, the Timex 2068's memory map, the 128K's AY, and the Pentagon's and the Scorpion's
+hooks in, the Timex 2068's memory map, and the Pentagon's and the Scorpion's
 timing and paging.
 
 ## The tape files

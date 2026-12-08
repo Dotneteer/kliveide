@@ -186,6 +186,9 @@ public abstract partial class ZxSpectrumCore : ITapeDeck
     /// <summary>The audio samples of the last frame, left and right interleaved, as the host plays them.</summary>
     public ReadOnlySpan<short> AudioSamples => _audioHeardSamples.AsSpan(0, _audioSampleCount * 2);
 
+    /* The machine's own samples, before the mixer's gains: the heard mix's at unity */
+    internal ReadOnlySpan<short> MachineAudioSamples => _audioSamples.AsSpan(0, _audioSampleCount * 2);
+
     /// <summary>The base clock frequency in Hz.</summary>
     public int BaseClockFrequency => _baseClockFrequency;
 
