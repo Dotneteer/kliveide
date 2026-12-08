@@ -366,11 +366,19 @@ Each step lands as one commit, and the author reviews each one before the next s
      management differ, and step 8, which changes the wait on each, measures them with this
      benchmark. For step 8: the last 2 ms of yields did not keep the core fast, so dropping them
      on macOS costs no frame time.
-7. [ ] **Caches** (C5, D3).
+7. [x] **Caches** (C5, D3). *Dropped.*
    - Static, immutable timing tables for each config and late-timing pair, shared by reference.
    - The attribute color table and the ROM image become static.
    - `HardReset` and a model change stop rebuilding the tables.
    - *Tests:* switching models and late timing gives the same tables as building them fresh.
+   - *Measured first, then dropped by the author* (Release, after step 6): a `HardReset` takes 0.7 ms and
+     allocates nothing; switching late timing takes 0.26 ms; a second machine's constructor
+     1.4 ms. The app calls them only on a user's action (Start, Restart, a model or late-timing
+     change in Settings), never per frame, so the caches would save under 1 ms a click. Sharing
+     the tables would also make them read-only, while late timing rotates them in place and a
+     test helper (`SetContentionValue`) writes to them: copy-on-write for no gain anyone sees. The
+     colour table (2 KB, built once per machine) and the ROM (16 KB read once per machine) cost
+     less still.
 8. [ ] **A frame clock that does not spin** (H4).
    - On Windows, use a high-resolution waitable timer (`CREATE_WAITABLE_TIMER_HIGH_RESOLUTION`).
    - On macOS and Linux, a plain wait is accurate to well under 1 ms, so shorten the spin there
