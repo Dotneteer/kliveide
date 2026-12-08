@@ -83,14 +83,16 @@ public abstract partial class ZxSpectrumCore
     private byte _psgRegisterIndex;
     private bool _psgActive;
     private readonly byte[] _psgRegisters = new byte[16];
-    private readonly PsgTone[] _psgTone = new PsgTone[3];
+
+    /* The three channels' tones: fields, not an array, as the clock step runs every 16 T */
+    private PsgTone _psgToneA;
+    private PsgTone _psgToneB;
+    private PsgTone _psgToneC;
     private PsgEnvelope _psgEnvelope;
     private int _psgNoiseCounter;
     private byte _psgNoisePrescale;
     private uint _psgNoiseRng;
-    private readonly byte[] _psgVolEnabled = new byte[3];
     private long _psgNextClockTact;
-    private readonly double[] _psgStreamOutput = new double[3];
     private double _psgCurrentRoutedOutput;
     private double _psgAccumulatedOutput;
     private double _psgAccumulatedTacts;
@@ -102,8 +104,12 @@ public abstract partial class ZxSpectrumCore
      * Each channel's routed output now, its integral since the last host sample, and that sample's
      * average: the audio mixer's tap, before the channel's gain
      */
-    private readonly double[] _psgChannelRouted = new double[3];
-    private readonly double[] _psgChannelAccumulated = new double[3];
+    private double _psgChannelRoutedA;
+    private double _psgChannelRoutedB;
+    private double _psgChannelRoutedC;
+    private double _psgChannelAccumulatedA;
+    private double _psgChannelAccumulatedB;
+    private double _psgChannelAccumulatedC;
     private readonly double[] _psgChannelLevel = new double[3];
 
     /*
@@ -175,9 +181,9 @@ public abstract partial class ZxSpectrumCore
         _psgRegisterIndex = 0;
         _psgActive = true;
         Array.Clear(_psgRegisters);
-        Array.Clear(_psgTone);
-        Array.Clear(_psgVolEnabled);
-        Array.Clear(_psgStreamOutput);
+        _psgToneA = default;
+        _psgToneB = default;
+        _psgToneC = default;
         _psgEnvelope = default;
         _psgNoiseCounter = 0;
         _psgNoisePrescale = 0;
@@ -189,19 +195,37 @@ public abstract partial class ZxSpectrumCore
         _psgLastAccumulationTact = _tacts;
         _psgAudioSampleLevel = 0.0;
         _psgCurrentOutput = 0;
-        Array.Clear(_psgChannelRouted);
-        Array.Clear(_psgChannelAccumulated);
+        _psgChannelRoutedA = 0.0;
+        _psgChannelRoutedB = 0.0;
+        _psgChannelRoutedC = 0.0;
+        _psgChannelAccumulatedA = 0.0;
+        _psgChannelAccumulatedB = 0.0;
+        _psgChannelAccumulatedC = 0.0;
         Array.Clear(_psgChannelLevel);
         _psgHeardRoutedOutput = 0.0;
         _psgHeardAccumulatedOutput = 0.0;
         _psgHeardAudioSampleLevel = 0.0;
     }
 
+    /* A channel's (0-2) tone, for the register writes and the IDE */
+    private ref PsgTone PsgToneOf(int channel)
+    {
+        switch (channel)
+        {
+            case 0:
+                return ref _psgToneA;
+            case 1:
+                return ref _psgToneB;
+            default:
+                return ref _psgToneC;
+        }
+    }
+
     private void PsgSetTonePeriod(int channel)
     {
         uint fine = _psgRegisters[channel * 2];
         var coarse = (uint)(_psgRegisters[(channel * 2) + 1] & 0x0f);
-        _psgTone[channel].Period = fine | (coarse << 8);
+        PsgToneOf(channel).Period = fine | (coarse << 8);
     }
 
     private void PsgWriteRegister(int registerIndex, byte value)
@@ -224,13 +248,13 @@ public abstract partial class ZxSpectrumCore
                 PsgSetTonePeriod(2);
                 break;
             case AyAVolume:
-                _psgTone[0].Volume = value;
+                _psgToneA.Volume = value;
                 break;
             case AyBVolume:
-                _psgTone[1].Volume = value;
+                _psgToneB.Volume = value;
                 break;
             case AyCVolume:
-                _psgTone[2].Volume = value;
+                _psgToneC.Volume = value;
                 break;
             case AyEnvelopeFine:
             case AyEnvelopeCoarse:
@@ -250,20 +274,47 @@ public abstract partial class ZxSpectrumCore
         _psgNoiseRng = (_psgNoiseRng >> 1) | (feedback << 16);
     }
 
+    /* A tone's counter moves on one step; its square flips each period */
+    private static void PsgStepTone(ref PsgTone tone)
+    {
+        var period = tone.Period == 0 ? 1 : (int)tone.Period;
+        tone.Count++;
+        while (tone.Count >= period)
+        {
+            tone.DutyCycle = (byte)((tone.DutyCycle - 1) & 0x1f);
+            tone.Output = (byte)(tone.DutyCycle & 0x01);
+            tone.Count -= period;
+        }
+    }
+
+    /* A channel's stream output from its volume register, and its level on MAME's 16-bit table */
+    private double PsgStreamOutput(byte toneVolume, bool volEnabled, ref int diagnosticOutput)
+    {
+        int volumeIndex;
+        double output;
+        if (((toneVolume >> 4) & 0x01) != 0)
+        {
+            volumeIndex = volEnabled ? _psgEnvelope.Volume : 0;
+            output = _psgEnvelopeTable[volumeIndex & 0x0f];
+        }
+        else
+        {
+            volumeIndex = volEnabled ? toneVolume : 0;
+            output = _psgVolumeTable[volumeIndex & 0x0f];
+        }
+        diagnosticOutput += AyVolumeTable[volumeIndex & 0x0f];
+        return output;
+    }
+
+    /*
+     * One prescaler step. The C loops over the three channels; here they are unrolled, with the
+     * same arithmetic in the same order, so the sums are the C's to the bit.
+     */
     private void PsgGenerateStreamSample()
     {
-        for (var channel = 0; channel < 3; channel++)
-        {
-            ref var tone = ref _psgTone[channel];
-            var period = tone.Period == 0 ? 1 : (int)tone.Period;
-            tone.Count++;
-            while (tone.Count >= period)
-            {
-                tone.DutyCycle = (byte)((tone.DutyCycle - 1) & 0x1f);
-                tone.Output = (byte)(tone.DutyCycle & 0x01);
-                tone.Count -= period;
-            }
-        }
+        PsgStepTone(ref _psgToneA);
+        PsgStepTone(ref _psgToneB);
+        PsgStepTone(ref _psgToneC);
 
         _psgNoiseCounter++;
         var noisePeriod = (uint)(_psgRegisters[AyNoisePeriod] & 0x1f);
@@ -278,14 +329,10 @@ public abstract partial class ZxSpectrumCore
         }
 
         var enable = _psgRegisters[AyEnable];
-        for (var channel = 0; channel < 3; channel++)
-        {
-            var toneDisabled = (enable & (1 << channel)) != 0 ? 1 : 0;
-            var noiseDisabled = (enable & (1 << (channel + 3))) != 0 ? 1 : 0;
-            var toneOutput = _psgTone[channel].Output | toneDisabled;
-            var noiseOutput = (int)(_psgNoiseRng & 0x01) | noiseDisabled;
-            _psgVolEnabled[channel] = (byte)(toneOutput & noiseOutput);
-        }
+        var noise = (int)(_psgNoiseRng & 0x01);
+        var volEnabledA = ((_psgToneA.Output | (enable & 0x01)) & (noise | ((enable >> 3) & 0x01))) != 0;
+        var volEnabledB = ((_psgToneB.Output | ((enable >> 1) & 0x01)) & (noise | ((enable >> 4) & 0x01))) != 0;
+        var volEnabledC = ((_psgToneC.Output | ((enable >> 2) & 0x01)) & (noise | ((enable >> 5) & 0x01))) != 0;
 
         if (_psgEnvelope.Holding == 0)
         {
@@ -320,28 +367,22 @@ public abstract partial class ZxSpectrumCore
         _psgEnvelope.Volume = (byte)(_psgEnvelope.Step ^ _psgEnvelope.Attack);
 
         var diagnosticOutput = 0;
+        var routedA = PsgStreamOutput(_psgToneA.Volume, volEnabledA, ref diagnosticOutput) * PsgRouteGain;
+        var routedB = PsgStreamOutput(_psgToneB.Volume, volEnabledB, ref diagnosticOutput) * PsgRouteGain;
+        var routedC = PsgStreamOutput(_psgToneC.Volume, volEnabledC, ref diagnosticOutput) * PsgRouteGain;
+        _psgChannelRoutedA = routedA;
+        _psgChannelRoutedB = routedB;
+        _psgChannelRoutedC = routedC;
+
+        /* The C's sums start at 0.0 and add channel by channel: 0.0 + x is kept, as it is for -0.0 */
         var routedOutput = 0.0;
+        routedOutput += routedA;
+        routedOutput += routedB;
+        routedOutput += routedC;
         var heardRoutedOutput = 0.0;
-        for (var channel = 0; channel < 3; channel++)
-        {
-            var toneVolume = _psgTone[channel].Volume;
-            int volumeIndex;
-            if (((toneVolume >> 4) & 0x01) != 0)
-            {
-                volumeIndex = _psgVolEnabled[channel] != 0 ? _psgEnvelope.Volume : 0;
-                _psgStreamOutput[channel] = _psgEnvelopeTable[volumeIndex & 0x0f];
-            }
-            else
-            {
-                volumeIndex = _psgVolEnabled[channel] != 0 ? toneVolume : 0;
-                _psgStreamOutput[channel] = _psgVolumeTable[volumeIndex & 0x0f];
-            }
-            diagnosticOutput += AyVolumeTable[volumeIndex & 0x0f];
-            routedOutput += _psgStreamOutput[channel] * PsgRouteGain;
-            var channelRouted = _psgStreamOutput[channel] * PsgRouteGain;
-            _psgChannelRouted[channel] = channelRouted;
-            heardRoutedOutput += channelRouted * _audioChannelGain[AudioChannelAyA + channel];
-        }
+        heardRoutedOutput += routedA * _audioChannelGain[AudioChannelAyA];
+        heardRoutedOutput += routedB * _audioChannelGain[AudioChannelAyB];
+        heardRoutedOutput += routedC * _audioChannelGain[AudioChannelAyC];
         _psgCurrentOutput = diagnosticOutput;
         _psgCurrentRoutedOutput = routedOutput;
         _psgHeardRoutedOutput = heardRoutedOutput;
@@ -356,10 +397,9 @@ public abstract partial class ZxSpectrumCore
         var duration = tact - _psgLastAccumulationTact;
         _psgAccumulatedOutput += _psgCurrentRoutedOutput * duration;
         _psgAccumulatedTacts += duration;
-        for (var channel = 0; channel < 3; channel++)
-        {
-            _psgChannelAccumulated[channel] += _psgChannelRouted[channel] * duration;
-        }
+        _psgChannelAccumulatedA += _psgChannelRoutedA * duration;
+        _psgChannelAccumulatedB += _psgChannelRoutedB * duration;
+        _psgChannelAccumulatedC += _psgChannelRoutedC * duration;
         _psgHeardAccumulatedOutput += _psgHeardRoutedOutput * duration;
         _psgLastAccumulationTact = tact;
     }
@@ -382,11 +422,12 @@ public abstract partial class ZxSpectrumCore
         if (_psgAccumulatedTacts > 0.0)
         {
             _psgAudioSampleLevel = _psgAccumulatedOutput / _psgAccumulatedTacts;
-            for (var channel = 0; channel < 3; channel++)
-            {
-                _psgChannelLevel[channel] = _psgChannelAccumulated[channel] / _psgAccumulatedTacts;
-                _psgChannelAccumulated[channel] = 0.0;
-            }
+            _psgChannelLevel[0] = _psgChannelAccumulatedA / _psgAccumulatedTacts;
+            _psgChannelLevel[1] = _psgChannelAccumulatedB / _psgAccumulatedTacts;
+            _psgChannelLevel[2] = _psgChannelAccumulatedC / _psgAccumulatedTacts;
+            _psgChannelAccumulatedA = 0.0;
+            _psgChannelAccumulatedB = 0.0;
+            _psgChannelAccumulatedC = 0.0;
             _psgHeardAudioSampleLevel = _psgHeardAccumulatedOutput / _psgAccumulatedTacts;
             _psgHeardAccumulatedOutput = 0.0;
             _psgAccumulatedOutput = 0.0;
@@ -445,9 +486,9 @@ public abstract partial class ZxSpectrumCore
 
     private protected byte PsgGetRegisterValue(int index) => _psgRegisters[index & 0x0f];
 
-    private protected int PsgTonePeriod(int channel) => (uint)channel < 3 ? (int)_psgTone[channel].Period : 0;
+    private protected int PsgTonePeriod(int channel) => (uint)channel < 3 ? (int)PsgToneOf(channel).Period : 0;
 
-    private protected int PsgVolume(int channel) => (uint)channel < 3 ? _psgTone[channel].Volume & 0x0f : 0;
+    private protected int PsgVolume(int channel) => (uint)channel < 3 ? PsgToneOf(channel).Volume & 0x0f : 0;
 
     private protected int PsgCurrentOutput => _psgCurrentOutput;
 }

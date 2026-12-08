@@ -1,7 +1,7 @@
 # ZX Spectrum 128K plan
 
 **Status: ready.** Written from a survey of the current Klive IDE's 128K core and host; the
-author narrowed it to the Sinclair 128K and settled its question. Steps 1 to 4 are built.
+author narrowed it to the Sinclair 128K and settled its question. Steps 1 to 5 are built.
 
 ## Goal
 
@@ -261,7 +261,24 @@ the 48K's tests and benchmark where they are.
    `ZxSpectrum128/ReferenceTests` replays them bit for bit. One difference was found: the C core's
    128K clock is a `double`, so the shared tape code's pause is 3,546.9 T a millisecond there, not
    the 48K's integer division. `TapePauseTacts` is now the machine's (the 48K keeps its integer).
-5. [ ] **The benchmark** (F1-F3). Measure; fix only what measures. Record the numbers here.
+5. [x] **The benchmark** (F1-F3). Measure; fix only what measures. Record the numbers here.
+   `build/zx-spectrum-128-benchmark.cs` runs the 128 menu. Best of five, on the author's Mac:
+
+   | | 1x | 24x | 1x paced | bytes a frame |
+   |---|---|---|---|---|
+   | 128K, first measured | 0.341 ms | 3.256 ms | 0.95 ms | 0 |
+   | 128K, after the AY's change | 0.311 ms | 2.749 ms | 0.94 ms | 0 |
+   | 48K, unchanged | 0.283 ms | 2.282 ms | | 0 |
+
+   The 128K runs as many instructions a frame as the 48K. A profile (`.ai/performance.md`) put
+   a third of its 24x frame in the AY, which steps every 16 T (106,000 times a frame at 24x). Its
+   per-channel arrays became unrolled fields, with the C's arithmetic in the C's order, so the
+   reference tests' sound stays bit for bit: 24x 3.26 → 2.75 ms. Measured and not kept: a
+   bounds-check-free slot read and a smaller write hook (within the noise, so F2's direct read is
+   not needed), and a branch-free channel enable. The CPU's own path now costs what the 48K's
+   does; the gap to the 48K is the AY's work. *Tests:* `AllocationTests` (paging, the AY, the
+   shadow screen and the sound allocate nothing) and the machine thread's
+   `The_machine_thread_allocates_nothing_for_a_frame_of_the_128K`.
 6. [ ] **More than one machine in the host** (R1, R2, P1, U1-U4). *Tests:* Q4's switching and
    settings tests.
 7. [ ] **The 128K's virtual keyboard** (K2). *Tests:* headless clicks, as the 48K's.

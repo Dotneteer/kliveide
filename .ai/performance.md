@@ -16,6 +16,15 @@ measurements; this note has what to do with them.
   (`dotnet run -c Release --project src/Klive.App`).
 - A scratch probe (a file-based `.cs` in `build/`, deleted after) times one function: the ULA's
   whole-frame render, a hard reset. Name it without `_` (CA1707).
+- `build/zx-spectrum-128-benchmark.cs` does the same for the 128K. Divide a frame's time by its
+  instructions (the core's `_cpuInstructionsExecuted`) before comparing two machines: the 128
+  menu and the 48K's editor run about as many, so a gap per frame is a gap per instruction.
+- A profile beats guessing. On macOS: run the probe with `DOTNET_PerfMapEnabled=1`, take
+  `sample <pid> 4 -file out.txt`, and look the addresses of its "top of stack" list up in
+  `/tmp/perf-<pid>.map` (start, size, name a line); JIT code has no other names there.
+  `DOTNET_JitStdOutFile` with `DOTNET_JitDisasm='<method>'` shows a method's code in Release.
+- Stubbing a hook out to time it can mislead: the 128 menu writes the AY's ports, and each write
+  catches the AY up, so turning off its sample hook only moved its work.
 - `Optimize` is not seen by an incremental build: switching it needs `--no-incremental`, and a
   file-based script `--no-cache`. `Klive.Emulation` is optimized in Debug too, unless
   `-p:KliveDebugEmulation=true`.
@@ -45,6 +54,11 @@ These ran per tact or per instruction; the 48K's frame went from 0.40 to 0.29 ms
   the abstract call direct), a 32-bit division in `CurrentFrameTact`, dropping a bounds check,
   caching the flash phase. Abstract calls such as `ReadScreenMemoryOffset` are fine.
 - The ULA's render is over half the 1x frame (0.17 ms). It is the place to look first.
+- A device stepped on a fixed clock (the AY: every 16 T, 106,000 times a 24x frame) is the 128K's
+  hot spot. Per-channel arrays in its step became unrolled fields: 24x 3.26 → 2.75 ms. Keep the
+  C's arithmetic and its order (a sum starting at 0.0, channel by channel), so the reference
+  tests' sound stays bit for bit. Not worth it, measured: a branch-free select for a channel's
+  enable, a bounds-check-free read through the 128K's slots, a smaller write hook.
 - Nothing allocates in `ExecuteFrame`; the benchmark's bytes column shows 0.
 - A hard reset (0.7 ms) and the timing tables run only on a click: no caches for them.
 

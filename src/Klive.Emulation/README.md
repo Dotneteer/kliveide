@@ -122,5 +122,5 @@ node build/sp128-reference.mjs ../kliveide
   the rest only when there is work. Inlining stops at a method with a `stackalloc` or a large
   body, and the call alone cost a third of the 48K's frame. These splits are the one place where
   a C function became two methods.
-- `build/zx-spectrum-48-benchmark.cs` gives a change to the core's speed its numbers: run it in
-  Release before and after.
+- `build/zx-spectrum-48-benchmark.cs` and `build/zx-spectrum-128-benchmark.cs` give a change to
+  the core's speed its numbers: run them in Release before and after.
