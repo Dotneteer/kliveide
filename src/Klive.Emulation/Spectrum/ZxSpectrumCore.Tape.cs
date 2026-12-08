@@ -270,7 +270,7 @@ public abstract partial class ZxSpectrumCore
         _tapeSaveLastPulse = TapeMicPulseNone;
     }
 
-    private void TapeClear()
+    private protected void TapeClear()
     {
         _tapeBlocks = [];
         _tapeCurrentBlockIndex = 0;

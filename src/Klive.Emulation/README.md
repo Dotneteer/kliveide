@@ -62,12 +62,18 @@ The ROM is embedded (`Klive.Emulation.Roms.sp48.rom`); a constructor also takes 
 It implements `IMachine`, what the IDE needs of a machine to run it: frames, the picture and the
 keys.
 
+`Machines/ZxSpectrum128/` holds the Sinclair 128K, ported from sp128.c: `ZxSpectrum128Machine` and
+`ZxSpectrum128Bus`. Its two ROMs and eight RAM banks are one array, and each 16K slot is an offset
+into it, which $7FFD's paging moves. Its floating bus and its contention by slot are its own, as
+in the C core. The ROMs are embedded (`Klive.Emulation.Roms.sp128-0.rom` and `sp128-1.rom`).
+
 `Spectrum/ZxSpectrumCore.Tape.cs` is the tape device, ported from zx-spectrum-tape.c: the ROM's fast-load
 trap, real-time playback through the EAR bit, and SAVE, whose pulses on the MIC bit it turns back
 into blocks. `ZxSpectrumCore` is the machine's `ITapeDeck`.
 
 Not ported yet: the history, RZX, DivMMC and Interface 1, each marked with a comment where it
-hooks in, and the Timex 2068's memory map.
+hooks in, the Timex 2068's memory map, the 128K's AY, and the Pentagon's and the Scorpion's
+timing and paging.
 
 ## The tape files
 

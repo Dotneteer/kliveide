@@ -84,6 +84,9 @@ public abstract partial class ZxSpectrumCore : ITapeDeck
     private protected int _displayTopLine;
     private protected int _baseClockFrequency = BaseClockFrequencyPal;
 
+    /* The lines of the pixel buffer before the picture's first line (PixelBufferStartOffset) */
+    private protected int _pixelBufferStartLines = 1;
+
     /* How many T-states the INT pulse lasts from the frame's start: 32 on the 48K, 35 on the 128K */
     private protected int _interruptTacts = InterruptTacts48;
 
@@ -174,10 +177,11 @@ public abstract partial class ZxSpectrumCore : ITapeDeck
     public ReadOnlySpan<uint> PixelBuffer => _pixelBuffer;
 
     /// <summary>
-    /// Where the picture's first visible line starts in <see cref="PixelBuffer"/>, after a guard
-    /// line (<c>sp48GetPixelBufferStartOffset</c>).
+    /// Where the picture's first visible line starts in <see cref="PixelBuffer"/>: after a guard
+    /// line on the 48K (<c>sp48GetPixelBufferStartOffset</c>), at 0 on the 128K
+    /// (<c>sp128GetPixelBufferStartOffset</c>).
     /// </summary>
-    public int PixelBufferStartOffset => CurrentScreenWidth();
+    public int PixelBufferStartOffset => _pixelBufferStartLines * CurrentScreenWidth();
 
     /// <summary>The audio samples of the last frame, left and right interleaved, as the host plays them.</summary>
     public ReadOnlySpan<short> AudioSamples => _audioHeardSamples.AsSpan(0, _audioSampleCount * 2);

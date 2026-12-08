@@ -1,7 +1,7 @@
 # ZX Spectrum 128K plan
 
 **Status: ready.** Written from a survey of the current Klive IDE's 128K core and host; the
-author narrowed it to the Sinclair 128K and settled its question. Step 1 is built.
+author narrowed it to the Sinclair 128K and settled its question. Steps 1 and 2 are built.
 
 ## Goal
 
@@ -102,9 +102,14 @@ Paths are relative to `/Users/dotneteer/source/kliveide`, at commit `f0f84414ca`
   `sp128ReadFloatingBus`, which reads the screen without the snow address) and its port
   contention (`isContendedIoAddress` by the slots), as the 48K machine already has its own
   `CpuDelayPortAccess`. The 48K's reference tests stay bit for bit through this.
-- **N3. The memory is the C's**: the slot map, the paging, the flat mirror and the visible
-  screen's catch-up, ported as they are. Whether the flat mirror is worth its double writes is a
-  question for F2, not for the port.
+- **N3. The memory is the C's**: the slot map, the paging and the visible screen's catch-up,
+  ported as they are. The ROMs and the eight banks are one array, and a slot is an offset into it.
+  The C's flat 64K copy (`sp128Memory`) is not ported: it is there for the JavaScript host's
+  pointer into the memory, and every write to a paged bank pays for it. The IDE reads through the
+  slots (`ReadMemory`, `ReadRamBank`).
+- **N3a. The picture starts at the buffer's first word** on the 128K
+  (`sp128GetPixelBufferStartOffset` is 0), a line earlier than the 48K's: `PixelBufferStartOffset`
+  takes the machine's `_pixelBufferStartLines`.
 - **N4. The AY joins the beeper's sample** through the hooks the C uses. The AY catches up only
   in the cold path (a register access, a sample being taken), never in the per-tact check (F1).
 - **N5. Ported now:** the 128K's timing, memory, paging and ports from `sp128.c`,
@@ -123,6 +128,8 @@ Paths are relative to `/Users/dotneteer/source/kliveide`, at commit `f0f84414ca`
   switching by hard reset.
   - *To check:* what reads `TactsInFrame`, `BaseClockFrequency`, `ScreenWidth` and
     `ScreenHeight` once and keeps it (the controller, `MachineFrames`, `AudioRing`, the status).
+  - *To check:* the 128K's `Reset` sets the target clock multiplier back to 1, as `sp128Reset`
+    does and the 48K's does not. The host sends the Speed setting again after a reset.
 - **R2. The machine knows its model:** an id per model, the current IDE's (`sp48` and its
   models, `sp128`), to name it in the menus and the settings.
 
@@ -150,6 +157,9 @@ Paths are relative to `/Users/dotneteer/source/kliveide`, at commit `f0f84414ca`
 
 - **T1. The tape device is the 48K's.** The fast-load trap is armed only while ROM 1 is paged in
   (sp128.c:1260), which is when the 128K's Tape Loader calls the 48 BASIC's LD-BYTES.
+- **T1a. The 128K's reset takes the tape out** (`sp128Reset` calls `sp128TapeClear`); the 48K's
+  only rewinds it. *To check* in step 8: the host inserts the tape again after a reset, as the
+  current IDE does, or the 128K keeps it.
 - **T2. SAVE** from 128 BASIC goes through ROM 1 as well, and is captured as a `.tzx` as on the
   48K. *To check* in the reference scenarios.
 
@@ -232,8 +242,10 @@ the 48K's tests and benchmark where they are.
    scale are fields, the tables hold 70,908 T, and the beeper has the AY hooks, empty for the
    48K. *Tests:* the 48K's reference tests and kit pass unchanged. *Benchmark,* best of five
    against the commit before: 1x 0.281 → 0.287 ms, 24x 2.340 → 2.320 ms, 0 bytes: no change.
-2. [ ] **The 128K machine** (N1, N3, N5, N6): memory, paging, ports, the timing, the ROMs.
-   *Tests:* Q1's paging, shadow screen, interrupt and contention cases; it boots to the 128 menu.
+2. [x] **The 128K machine** (N1, N3, N5, N6): memory, paging, ports, the timing, the ROMs.
+   The AY's ports read $FF and ignore writes until step 3. *Tests:* `ZxSpectrum128/` has Q1's
+   paging, shadow screen, interrupt, floating bus and contention cases, and the real ROMs boot to
+   the 128 menu. Contention starts at tact 14,361, the real 128K's.
 3. [ ] **The AY** (N4, A1, A2): the PSG on its ports, its sample in the beeper's. *Tests:* Q1's AY
    cases.
 4. [ ] **Checked against the C core** (Q2). Fix what differs, function by function.
