@@ -1,7 +1,7 @@
 # ZX Spectrum 128K plan
 
 **Status: ready.** Written from a survey of the current Klive IDE's 128K core and host; the
-author narrowed it to the Sinclair 128K and settled its question. Steps 1 to 8 are built.
+author narrowed it to the Sinclair 128K and settled its question. Steps 1 to 9 are built.
 
 ## Goal
 
@@ -316,5 +316,19 @@ the 48K's tests and benchmark where they are.
    `SzxReaderTests`, and `Sp128KitTests` (Slow): Float128K, HALT2INT 128 early and late, the ULA
    128 Timing Test's rows, IR Contention 128, the drawing programs, and the Butler Timing Tests
    128K, which passes with late timing and fails contended tests with early timing.
-9. [ ] **Finishing.** The numbers in N and F, the architecture and the projects' READMEs, the
-   `.ai` notes, and the kits on CI.
+9. [x] **Finishing.** N's numbers hold in the code (35 T, 24,576, 70,908, the picture's first
+   line). F2, measured again after steps 6 to 8, best of five on the author's Mac:
+
+   | | 1x | 24x | 1x paced | bytes a frame |
+   |---|---|---|---|---|
+   | 128K, finished | 0.308 ms | 2.733 ms | 1.22 ms | 0 |
+   | 48K, finished | 0.282 ms | 2.279 ms | 1.03 ms | 0 |
+
+   Steps 6 to 8 cost nothing: the host's switch and the SAVE's limit are cold. 1x paced is the
+   noisiest column: it sleeps between frames, and the CPU's clock drops in between. The 128K
+   keeps 24x in real time at 14 % of its frame. `docs/architecture.md`, the Emulation and Shell
+   READMEs and the kit's README name the 128K. The kit's smoke test shows the emulator as the
+   128K, so the AOT app loads its ROMs from its resources: the macOS arm64 kit builds with no AOT
+   warning and passes (`PATH=/usr/bin:$PATH` on the author's Mac, `BUILD_AND_TEST_PLAN.md`). The
+   kits of the other platforms build on CI, from the pull request's `kits` label. *Tests:*
+   `SmokeTestTests` (the tour ends with the 128K in the emulator).

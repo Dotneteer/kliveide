@@ -133,7 +133,7 @@ build result.
 
 `Emulator` (in `Machines/Emulator.cs`) is the emulator document (C2, C3, EM1): the machine's
 picture (`MachineScreen`, a dark rectangle before the first picture) with its state over it
-(`MachineStateOverlay`), the machine's virtual keyboard (`ZxSpectrum48Keyboard`), the media strip
+(`MachineStateOverlay`), the machine's virtual keyboard (`ZxSpectrum48Keyboard` or `ZxSpectrum128Keyboard`), the media strip
 with the tape (T4) and the status information (EM11). A `LayoutSplitter` between the screen and
 the keyboard sets the keyboard's height, at least `MinKeyboardHeight` (200), leaving the screen at
 least `MinScreenHeight`; it hides with the keyboard. The keyboard keeps a margin around its keys
@@ -222,6 +222,9 @@ The machine's tape deck (ZX Spectrum 48K plan, T1-T4):
   file of the same name. `SavedFiles` keeps a name inside the folder and legal on every system.
 - Machine › Tape holds Select Tape File..., Rewind Tape, Eject Tape and Fast Load; Fast Load and
   Rewind Tape are on the toolbar too, as in the current Klive IDE. The emulator's media strip shows the tape, its block and why a file could not be read.
+- The 128K loads a tape through its start-up menu's Tape Loader, which runs the 48 BASIC's
+  loader in ROM 1; its hard reset takes the tape out, and the controller puts it back (ZX
+  Spectrum 128K plan, T1, T1a).
 
 ## The sound
 

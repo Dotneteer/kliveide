@@ -30,7 +30,8 @@ behavior points to one function.
   hooks, as the C macros were (N3). Measured on the plan's workload, this is 1.4 times as fast as
   calling the hooks through the interface; `build/z80-bus-benchmark.cs` repeats the measurement.
   `build/zx-spectrum-48-benchmark.cs` measures the 48K's time per frame at each clock multiplier
-  (ZX Spectrum 48K plan, N8).
+  (ZX Spectrum 48K plan, N8), and `build/zx-spectrum-128-benchmark.cs` the 128K's (ZX Spectrum
+  128K plan, F2).
 
 A bus implements every member, with an empty method for a hook it does not need; a default
 interface method would box the struct. The timing hooks add the tacts themselves: a plain machine
