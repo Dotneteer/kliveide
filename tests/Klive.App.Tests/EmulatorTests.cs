@@ -417,14 +417,16 @@ public sealed class EmulatorTests : IDisposable
         var extendedQ = At(SpectrumKey.Q, ZxSpectrum48Keyboard.KeyZone.Extended);
         var target = window.InputHitTest(extendedQ);
         window.MouseDown(extendedQ, MouseButton.Left);
-        Assert.True(window.Machine.IsTyping,
-            $"typing after the click: state {window.Machine.State}, clicking {window.Emulator.Keys.IsClicking}, "
-            + $"hit {keyboard.HitTest(window.TranslatePoint(extendedQ, keyboard)!.Value)}, input element {target}");
+        // The headless MouseDown runs the dispatcher's jobs and a render around the click: on a slow
+        // runner the typing can be over, its end reported, before it returns. So the sampler's
+        // record is what shows the click typed, not IsTyping right after it.
+        var click = $"state {window.Machine.State}, clicking {window.Emulator.Keys.IsClicking}, "
+            + $"hit {keyboard.HitTest(window.TranslatePoint(extendedQ, keyboard)!.Value)}, input element {target}";
         WaitUntil(() => !window.Machine.IsTyping, "the typing done");
         sampling.Cancel();
         sampler.Join();
-        Assert.True(bothShifts, "both shifts down in the matrix");
-        Assert.True(qTyped, "Q typed");
+        Assert.True(bothShifts, $"both shifts down in the matrix after the click: {click}");
+        Assert.True(qTyped, $"Q typed after the click: {click}");
         window.MouseUp(At(SpectrumKey.Q, ZxSpectrum48Keyboard.KeyZone.Extended), MouseButton.Left);
         Assert.True(Enumerable.Range(0, 8).All(line => window.Spectrum.GetKeyboardLine(line) == 0));
 
