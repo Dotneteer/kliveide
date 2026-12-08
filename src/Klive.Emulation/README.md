@@ -50,6 +50,10 @@ files into each machine's file, where they use the machine's statics by name; he
 the fields of the abstract class `ZxSpectrumCore`, and its partial files keep the C files' split:
 the ULA (timing tables, contention, the picture, snow, the floating bus), the keyboard, port $FE,
 the beeper, the audio mixer's gains and taps, and the frame loop (`ExecuteFrame`).
+Where the C files take a machine's value or code through a macro, the core has a field the
+machine sets (the interrupt's length, the audio scale) or a virtual method it overrides (the
+beeper's `SP48_AUDIO_*` hooks for the AY, the ports beside $FE). Those hooks run once a sample or
+once a port access, never per tact (`.ai/performance.md`).
 `SpectrumKey` names the 40 keys of the matrix by the numbers `SetKeyStatus` takes.
 
 `Machines/ZxSpectrum48/` holds the 48K, ported from sp48.c and sp48-memory.c:

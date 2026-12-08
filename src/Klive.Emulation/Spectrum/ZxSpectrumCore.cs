@@ -20,7 +20,9 @@ public abstract partial class ZxSpectrumCore : ITapeDeck
     private protected const int PixelBufferGuardLines = 4;
     private protected const int PixelBufferWordsMax = ScreenBufferWidthMax * (ScreenBufferLinesMax + PixelBufferGuardLines);
     private protected const int TactsPerFramePal = 69888;
-    private protected const int TactsPerFrameMax = TactsPerFramePal;
+    /* The per-tact tables hold the longest frame: the 128K's 311 lines of 228 T */
+    private protected const int TactsPerFrameMax = 70908;
+    private protected const int InterruptTacts48 = 32;
     private protected const int BaseClockFrequencyPal = 3500000;
     private protected const int BaseClockFrequencyNtsc = 3527500;
     private protected const int DefaultSampleRate = 44100;
@@ -29,7 +31,7 @@ public abstract partial class ZxSpectrumCore : ITapeDeck
     public const int AudioSampleCapacity = 2048;
 
     private protected const int AudioTransitionCapacity = 8192;
-    private protected const double AudioSampleScale = 32767.0;
+    private protected const double AudioSampleScale48 = 32767.0;
 
     private protected const byte TapeModePassive = 0;
     private protected const byte TapeModeLoad = 1;
@@ -82,7 +84,13 @@ public abstract partial class ZxSpectrumCore : ITapeDeck
     private protected int _displayTopLine;
     private protected int _baseClockFrequency = BaseClockFrequencyPal;
 
+    /* How many T-states the INT pulse lasts from the frame's start: 32 on the 48K, 35 on the 128K */
+    private protected int _interruptTacts = InterruptTacts48;
+
     /* The beeper */
+
+    /* A level of 1.0 as an audio word (SP48_AUDIO_SAMPLE_SCALE): lower where the AY adds to the beeper */
+    private protected double _audioSampleScale = AudioSampleScale48;
     private protected int _audioSampleRate = DefaultSampleRate;
     private protected int _audioSampleCount;
     private protected double _audioSampleLength;

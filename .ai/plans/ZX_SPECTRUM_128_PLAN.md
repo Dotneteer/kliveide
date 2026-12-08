@@ -1,7 +1,7 @@
 # ZX Spectrum 128K plan
 
 **Status: ready.** Written from a survey of the current Klive IDE's 128K core and host; the
-author narrowed it to the Sinclair 128K and settled its question.
+author narrowed it to the Sinclair 128K and settled its question. Step 1 is built.
 
 ## Goal
 
@@ -89,14 +89,19 @@ Paths are relative to `/Users/dotneteer/source/kliveide`, at commit `f0f84414ca`
   a partial file of the shared core, `Spectrum/ZxSpectrumCore.Psg.cs`, as the +3 and the Next will
   use it too. Each file names its C source and commit. Functions keep the C's order.
 - **N2. The shared core takes the 128K's data, not its code.** What the 48K fixed becomes a
-  property of the model's `ScreenConfig` or the machine:
-  - the interrupt's length (32 T now, 35 T on the 128K);
-  - where the floating bus reads (−5 T now, −3 T on the 128K);
-  - the tables' size: `TactsPerFrameMax` grows to 70,908, and the pixel buffer to the 128K's
-    picture if it is larger (*To check*: `SP128_SCREEN_HEIGHT` is 296 with the guard lines);
-  - the beeper's AY hooks (N4).
+  field the machine sets:
+  - the interrupt's length, `_interruptTacts` (32 T, 35 T on the 128K);
+  - the audio word of a level of 1.0, `_audioSampleScale` (32,767; 24,576 on the 128K, whose AY
+    adds to the beeper);
+  - the tables' size: `TactsPerFrameMax` is 70,908. The 128K's picture is the 48K's,
+    352 × 287 (its config gives 48 + 192 + 48 − 1 lines); the C's `SP128_SCREEN_HEIGHT` of 296
+    is only its buffer's size, so the pixel buffer stays;
+  - the beeper's AY hooks (N4), virtual methods that are empty on the 48K.
 
-  The 48K's reference tests stay bit for bit through this.
+  What is the 128K's own code in `sp128.c` stays the machine's: its floating bus (at −3 T,
+  `sp128ReadFloatingBus`, which reads the screen without the snow address) and its port
+  contention (`isContendedIoAddress` by the slots), as the 48K machine already has its own
+  `CpuDelayPortAccess`. The 48K's reference tests stay bit for bit through this.
 - **N3. The memory is the C's**: the slot map, the paging, the flat mirror and the visible
   screen's catch-up, ported as they are. Whether the flat mirror is worth its double writes is a
   question for F2, not for the port.
@@ -223,9 +228,10 @@ The port is right when it passes what the C core passes (48K plan, section 8).
 Each step is one reviewable commit, with its tests and the documentation it changes, and keeps
 the 48K's tests and benchmark where they are.
 
-1. [ ] **The shared core takes more than the 48K** (N2). Move the interrupt length, the floating
-   bus and the table sizes into the model's data, and add the beeper's AY hooks, empty for the
-   48K. *Tests:* the 48K's reference tests and kit unchanged; the benchmark unchanged.
+1. [x] **The shared core takes more than the 48K** (N2). The interrupt length and the audio
+   scale are fields, the tables hold 70,908 T, and the beeper has the AY hooks, empty for the
+   48K. *Tests:* the 48K's reference tests and kit pass unchanged. *Benchmark,* best of five
+   against the commit before: 1x 0.281 → 0.287 ms, 24x 2.340 → 2.320 ms, 0 bytes: no change.
 2. [ ] **The 128K machine** (N1, N3, N5, N6): memory, paging, ports, the timing, the ROMs.
    *Tests:* Q1's paging, shadow screen, interrupt and contention cases; it boots to the 128 menu.
 3. [ ] **The AY** (N4, A1, A2): the PSG on its ports, its sample in the beeper's. *Tests:* Q1's AY
