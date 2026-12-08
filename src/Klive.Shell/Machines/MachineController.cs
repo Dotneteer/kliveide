@@ -331,6 +331,9 @@ public sealed class MachineController : IDisposable
             Send(() =>
             {
                 _running = false;
+                // The device's pause empties the ring at once; a frame finished after it is
+                // dropped here, where no frame follows.
+                _ring?.Reset();
                 ReportProgramCounter();
             });
             Set(MachineState.Paused);
@@ -364,6 +367,7 @@ public sealed class MachineController : IDisposable
             {
                 _running = false;
                 _threadRun = run;
+                _ring?.Reset();
                 ClearKeystrokes();
                 ReportProgramCounter();
             });

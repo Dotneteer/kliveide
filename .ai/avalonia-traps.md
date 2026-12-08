@@ -34,6 +34,13 @@ icons.
     the UI dispatcher between tests, and a post that reads it then may make it on the machine
     thread. The next test's setup then fails with "The calling thread cannot access this object"
     in `DefaultRenderLoop.Add`, on CI and now and then.
+  - Close every window whose machine ran (`EmulatorTests.Dispose`): closing ends the machine's
+    thread. A machine left running posts its frames into the next tests' dispatcher, and a later
+    test's cleanup (`Dispatcher.ResetForUnitTests`) lays out that old window and fails with "Could
+    not create glyphTypeface" for Inter, on CI and now and then, in whichever test comes next.
+  - A command sent to the machine thread runs between frames, after the frame it is making: a
+    pause empties the sound ring on the thread as well as on the UI thread, or that frame is left
+    in it.
 - `Focus()` on a control that is not shown does nothing and reports nothing: after
   `FocusEmulator`, a document in the same region as the emulator is behind it, so open its tab
   again before focusing its content.

@@ -23,15 +23,29 @@ namespace Klive.App.Tests;
 public sealed class EmulatorTests : IDisposable
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("klive-emulator-");
+    private readonly List<MainWindow> _windows = [];
 
     private static App App => (App)Application.Current!;
 
-    public void Dispose() => _folder.Delete(recursive: true);
+    /*
+     * Each window closes, which ends its machine's thread: a machine left running posts its
+     * frames into the next tests' dispatcher, whose cleanup then lays out a window of a test gone
+     * by ("Could not create glyphTypeface" on CI).
+     */
+    public void Dispose()
+    {
+        foreach (var window in _windows)
+        {
+            window.Close();
+        }
+        _folder.Delete(recursive: true);
+    }
 
-    private static MainWindow Open()
+    private MainWindow Open()
     {
         App.MenuBar = MenuBarKind.MacOSNative;
         var window = App.CreateMainWindow();
+        _windows.Add(window);
         window.Show();
         Settle(window);
         return window;
@@ -500,8 +514,11 @@ public sealed class EmulatorTests : IDisposable
         WaitUntil(() => !ring.IsPriming, "the sound playing");
         Assert.InRange(ring.QueuedFrames, 0, AudioRing.MaxLagFrames);
 
-        // A pause empties the ring.
+        // A pause empties the ring, on the machine thread too: a frame it was making when the
+        // pause came is not left in it.
         Run(window, CommandIds.MachinePause);
+        WaitUntil(() => ring.QueuedFrames == 0, "the ring emptied by the pause");
+        Thread.Sleep(50);
         Assert.Equal(0, ring.QueuedFrames);
         Run(window, CommandIds.MachineStop);
     }
