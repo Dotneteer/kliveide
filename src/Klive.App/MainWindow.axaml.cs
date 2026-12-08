@@ -63,7 +63,7 @@ public partial class MainWindow : Window
         };
         // T3: a SAVE's file goes to the saved files' folder, rewritten as each block completes.
         Machine.TapeSaved += (_, e) => SaveTapeFile(e);
-        Emulator = new FakeEmulator(Machine);
+        Emulator = new Emulator(Machine);
         StatusBarModel = new StatusBarModel(Documents);
         FakeStatusItems.AddTo(StatusBarModel, Machine);
         StatusBarView.Model = StatusBarModel;
@@ -137,7 +137,7 @@ public partial class MainWindow : Window
     internal ZxSpectrum48Machine Spectrum { get; }
 
     /// <summary>The fake emulator, whose document is always open (EM1).</summary>
-    internal FakeEmulator Emulator { get; }
+    internal Emulator Emulator { get; }
 
     /// <summary>
     /// Brings the emulator's tab to the front, in its region, which becomes active (C3), and gives

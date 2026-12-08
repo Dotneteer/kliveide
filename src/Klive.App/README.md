@@ -58,7 +58,7 @@ restores their layout. It builds the executable `Klive`, which the kits pack. It
 - `EmulatorWindow`: the emulator's own window (EM2, EM3, EM5-EM7), opened when the emulator pops
   out: the emulator alone under a toolbar of the machine's controls (`MachineToolbar`, as on the
   main window's toolbar), no menu but the shortcuts, never smaller than 720 × 480. It takes the
-  focus when it opens (EM8). In full screen only the picture shows (`FakeEmulator.PictureOnly`),
+  focus when it opens (EM8). In full screen only the picture shows (`Emulator.PictureOnly`),
   the toolbar slides in over it while the mouse is within its height of the top edge, and Esc
   leaves full screen. Closing it puts the emulator back (`DocumentWindows.PutBack`).
 - Saving the layout (S1, S2): `App.CreateMainWindow` makes the main window from the layout in the

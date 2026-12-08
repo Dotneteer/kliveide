@@ -6,10 +6,9 @@ using Klive.Layout;
 using Klive.Layout.Views;
 using Klive.Shell.Commands;
 using Klive.Shell.Icons;
-using Klive.Shell.Machines;
 using Klive.Theming;
 
-namespace Klive.Shell.Fakes;
+namespace Klive.Shell.Machines;
 
 /// <summary>
 /// The emulator document (UI shell plan, step 20): the machine's picture (ZX Spectrum 48K plan,
@@ -19,7 +18,7 @@ namespace Klive.Shell.Fakes;
 /// machine by their place on the keyboard (ZX Spectrum 48K plan, K1, K2). The machine counts on
 /// while another tab is in front; only drawing stops (EM10).
 /// </summary>
-public sealed class FakeEmulator : DockPanel
+public sealed class Emulator : DockPanel
 {
     /// <summary>The emulator document's id: there is only one (C3).</summary>
     public const string DocumentId = "emulator";
@@ -32,7 +31,7 @@ public sealed class FakeEmulator : DockPanel
     private WindowBase? _window;
 
     /// <summary>Creates the emulator of <paramref name="machine"/>, and its document.</summary>
-    public FakeEmulator(MachineController machine)
+    public Emulator(MachineController machine)
     {
         Machine = machine ?? throw new ArgumentNullException(nameof(machine));
         Keys = new MachineKeys(machine);
@@ -77,12 +76,12 @@ public sealed class FakeEmulator : DockPanel
         Document = new Document(
             DocumentId, "Emulator", IconIds.Emulator, this,
             [
-                new PaneCommand("Show/Hide Keyboard", IconIds.Keyboard, new Command("fake.emulator.keyboard", "Show/Hide Keyboard", () =>
+                new PaneCommand("Show/Hide Keyboard", IconIds.Keyboard, new Command("emulator.keyboard", "Show/Hide Keyboard", () =>
                 {
                     KeyboardShown = !KeyboardShown;
                 })),
                 new PaneCommand("Show/Hide Status Information", IconIds.Info, new Command(
-                    "fake.emulator.status", "Show/Hide Status Information", () =>
+                    "emulator.status", "Show/Hide Status Information", () =>
                     {
                         _statusShown = !_statusShown;
                         ShowStrips();

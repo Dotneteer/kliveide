@@ -14,6 +14,8 @@ only the notes your task names. Nothing here ships; the rules for writing notes 
 - `plans/ICONS_PLAN.md`: before adding, drawing or changing an icon.
 - `plans/ZX_SPECTRUM_48_PLAN.md`: before working on the ZX Spectrum 48K, a machine core, the
   machine thread, the emulator's picture, sound, keyboard or tape.
+- `plans/ZX_SPECTRUM_48_PERFORMANCE_PLAN.md`: before tuning the machine's speed, its frame handover,
+  the picture's drawing, or adding anything that runs once per frame.
 - `avalonia-traps.md`: before writing tests that touch Avalonia objects, deriving or styling a control, or changing the menus,
   the fonts, the icons or a native library (SDL3's sound).
 - `current-klive-features.md`: reference, not reading. Search it (grep) for a feature of the

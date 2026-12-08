@@ -97,6 +97,15 @@ with paths relative to `/Users/dotneteer/source/kliveide`, at commit `f0f84414ca
   arrays and spans for memory. Step 11 measures the time per frame in the AOT build; the target is
   the current Klive IDE's highest clock multiplier, 24×, in real time on the author's Mac, with
   room to spare.
+  - *Measured in step 11* (`dotnet run -c Release build/zx-spectrum-48-benchmark.cs`, Apple M4
+    Pro, .NET 10.0.15, JIT): the 48K's editor waiting for a key, with the screen rendered and the
+    beeper sampled at 48 kHz, takes 0.40 ms a frame at 1×, 1.54 ms at 8× and 4.11 ms at 24×
+    (the worst frame 4.4 ms), against the PAL frame's 19.97 ms: 24× uses 21% of the frame time,
+    and each step of the multiplier adds about 0.16 ms. All of Machine › Speed keeps real time.
+    The time is the machine's alone; the picture's copy and the drawing are on other threads.
+    The benchmark's Native AOT build does not link on this Mac's Command Line Tools, as the kits
+    do not (step 8), so the AOT build is not measured here; the JIT's code after its warm-up is
+    what the numbers show.
 
 ## 2. Running the machine
 
@@ -361,6 +370,11 @@ Each step is one reviewable commit, with its tests and the documentation it chan
     request, the toolbar has the current IDE's Show/Hide Keyboard, Fast Load (a rocket) and
     Rewind Tape buttons after the machine's controls, the virtual keyboard's least height is
     200 pixels, and whether the keyboard shows is a user setting, as in the current IDE.
-11. [ ] **Finishing.** Remove the fakes this plan replaced, check the kits on all five runtimes,
+11. [x] **Finishing.** Remove the fakes this plan replaced, check the kits on all five runtimes,
     measure the time per frame and the highest multiplier that keeps real time (N8), and record
     the numbers here.
+    *Done:* `FakeEmulator` is `Emulator`, in `Klive.Shell/Machines/`, and its commands lost the
+    `fake.` prefix; `FakeMachine` went in step 4. `FakeStatusItems` stays for the build plan's
+    fake build result, and `FakePanes`, `FakeDocuments` and `FakeCodeEditor` for their own plans.
+    The numbers are under N8. The kits are six now (`kits.yml`: Windows, macOS and Linux, each on
+    x64 and Arm64); the `kits` label on the pull request builds and smoke-tests them on CI.

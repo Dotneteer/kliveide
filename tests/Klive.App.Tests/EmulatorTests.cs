@@ -10,7 +10,6 @@ using Klive.Layout.Views;
 using Klive.Shell.Audio;
 using Klive.Shell.Commands;
 using Klive.Shell.Documents;
-using Klive.Shell.Fakes;
 using Klive.Shell.Machines;
 using Klive.Shell.Menus;
 using Xunit;
@@ -195,7 +194,7 @@ public sealed class EmulatorTests : IDisposable
         window.FocusEmulator();
         Settle(window);
         Assert.Same(emulator, window.Documents.ActiveDocument);
-        Assert.Single(window.Documents.Regions.SelectMany(r => r.Documents), d => d.Id == FakeEmulator.DocumentId);
+        Assert.Single(window.Documents.Regions.SelectMany(r => r.Documents), d => d.Id == Emulator.DocumentId);
     }
 
     // EM10
@@ -441,10 +440,10 @@ public sealed class EmulatorTests : IDisposable
         Assert.Equal(360, emulator.Keyboard.Bounds.Height);
         Assert.Equal(emulator.Keyboard.Bounds.Top, splitter.Bounds.Bottom);
         Drag(1000);
-        Assert.Equal(FakeEmulator.MinKeyboardHeight, emulator.Keyboard.Bounds.Height);
+        Assert.Equal(Emulator.MinKeyboardHeight, emulator.Keyboard.Bounds.Height);
         // The screen keeps its least height.
         Drag(-2000);
-        Assert.Equal(FakeEmulator.MinScreenHeight, emulator.Screen.Bounds.Height, 0.5);
+        Assert.Equal(Emulator.MinScreenHeight, emulator.Screen.Bounds.Height, 0.5);
 
         // The splitter hides with the keyboard.
         emulator.Document.Commands[0].Command.Execute(null);

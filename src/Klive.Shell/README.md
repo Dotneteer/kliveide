@@ -126,18 +126,20 @@ them in later plans.
 IDE on its left side: the machine's state, which follows the machine's controller, and the fake
 build result.
 
-`FakeEmulator` is the emulator document (C2, C3, EM1): the machine's picture (a dark rectangle before the first picture) with its state over it (`MachineStateOverlay`)
-(`MachineScreen`), the machine's virtual keyboard (`ZxSpectrum48Keyboard`), a fake media strip
-and the status information (EM11). A `LayoutSplitter` between the screen and the keyboard sets the
-keyboard's height, at least `MinKeyboardHeight` (200), leaving the screen at least `MinScreenHeight`; it hides with the keyboard.
-The keyboard keeps a margin around its keys (`Klive.Inset.Keyboard`). The keyboard and the
-status information are shown and hidden by its document's commands. Its document cannot be closed. It gets keys only while it has the keyboard
-focus (EM8), and draws only while it is shown, while the machine counts on (EM10).
-
 ## The machine
 
 `Machines/` runs an emulated machine (`IMachine`, from `Klive.Emulation`) for the IDE (ZX Spectrum
 48K plan, R1-R4):
+
+`Emulator` (in `Machines/Emulator.cs`) is the emulator document (C2, C3, EM1): the machine's
+picture (`MachineScreen`, a dark rectangle before the first picture) with its state over it
+(`MachineStateOverlay`), the machine's virtual keyboard (`ZxSpectrum48Keyboard`), the media strip
+with the tape (T4) and the status information (EM11). A `LayoutSplitter` between the screen and
+the keyboard sets the keyboard's height, at least `MinKeyboardHeight` (200), leaving the screen at
+least `MinScreenHeight`; it hides with the keyboard. The keyboard keeps a margin around its keys
+(`Klive.Inset.Keyboard`). The keyboard and the status information are shown and hidden by its
+document's commands. Its document cannot be closed. It gets keys only while it has the keyboard
+focus (EM8), and draws only while it is shown, while the machine counts on (EM10).
 
 - `MachineController` keeps the current Klive IDE's states (stopped, running, paused) and the
   rules of the toolbar's controls. Start after Stop and Restart begin with a hard reset; Continue

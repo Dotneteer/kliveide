@@ -29,6 +29,8 @@ behavior points to one function.
   is a struct type argument, so the JIT makes a copy of the CPU for each machine and inlines the
   hooks, as the C macros were (N3). Measured on the plan's workload, this is 1.4 times as fast as
   calling the hooks through the interface; `build/z80-bus-benchmark.cs` repeats the measurement.
+  `build/zx-spectrum-48-benchmark.cs` measures the 48K's time per frame at each clock multiplier
+  (ZX Spectrum 48K plan, N8).
 
 A bus implements every member, with an empty method for a hook it does not need; a default
 interface method would box the struct. The timing hooks add the tacts themselves: a plain machine

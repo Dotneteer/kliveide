@@ -105,7 +105,7 @@ emulator, follow rules that the tests keep. `DocumentWindows` adds the pop-out w
 an area of its own, tabs drag between the windows, and the emulator pops out alone, into a window
 with its own toolbar that can fill the screen with the picture.
 
-The emulator is a document (`FakeEmulator` until the real ones come): it is always open and
+The emulator is a document (`Emulator`, in `Klive.Shell/Machines/`): it is always open and
 gets the keyboard only while it has the focus. Commands act on the window active last and its
 active document, so Save, Undo and Redo work in pop-out windows too.
 

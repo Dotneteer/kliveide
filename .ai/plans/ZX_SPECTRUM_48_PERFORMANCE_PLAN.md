@@ -1,0 +1,218 @@
+# ZX Spectrum 48K performance plan
+
+**Status: draft.** Written from a review of the code and two benchmark runs; the project author
+has not agreed to the design yet.
+
+## Goal
+
+The ZX Spectrum 48K feels slow in the new Klive IDE. Find where the time goes, then make the
+machine, the frame handover and the picture cheaper. Each frame should allocate nothing, on the
+machine thread or on the UI thread. Behaviour must not change: the reference tests
+(`ZX_SPECTRUM_48_PLAN.md`, section 8) must pass bit for bit after every step.
+
+## What was measured
+
+`build/zx-spectrum-48-benchmark.cs` (uncommitted in the working tree), Apple M-series, .NET 10.0.15,
+JIT, the ROM's editor idling with the screen rendered and the beeper sampled at 48 kHz:
+
+| Build | 1x avg / worst | 24x avg / worst | Highest multiplier in real time |
+|---|---|---|---|
+| Release | 0.40 / 0.51 ms | 4.20 / 4.77 ms | 24x (21 % of a frame) |
+| Debug | 2.62 / **37.9** ms | 33.5 / 63.7 ms | 12x |
+
+Allocations in `ExecuteFrame`, Release, after the JIT warms up: **0 bytes a frame**. The only
+allocation seen (3,984 bytes a frame) came from the first frames after a multiplier change, while
+the JIT was still working.
+
+What this tells us:
+
+1. **The core is not the main problem in Release.** At 1x it uses 2 % of the frame's time.
+2. **The Debug build is 6.5 times slower, with 40-100 ms spikes.** The README starts the app with
+   `dotnet run --project src/Klive.App`, which builds Debug. A Debug core misses frames, and that
+   alone looks like "poor performance".
+3. **The allocations and most of the work per frame are on the host side**: the machine thread's
+   post to the UI and the UI's work for each frame (below). These are not measured yet; step 1
+   measures them.
+
+*The author's report:* the status information shows **more than 4 ms** for a frame when the app
+runs without the debugger. The app in `src/Klive.App/bin/` was a Debug build, made by
+`dotnet run --project src/Klive.App` or an IDE's Run.
+
+To see whether running one frame every 20 ms slows the core (for example, the OS moving a
+mostly idle thread to a slower core), a background thread ran the same frames back to back and
+then paced at 20 ms:
+
+| Build | Back to back avg / worst | Paced avg / worst |
+|---|---|---|
+| Release | 0.40 / 0.44 ms | 0.41 / 0.99 ms |
+| Debug | 2.43 / 2.54 ms | 2.46 / 5.12 ms |
+
+Pacing does not slow the core. On its own, the Debug core takes about 2.5 ms a frame. The extra
+~1.5 ms the app shows must come from the app itself. The likely causes are:
+
+- GC pauses triggered by the UI thread's allocations (H1, U1, U2), which stop the machine thread
+  in the middle of a frame;
+- competition for the CPU from the UI and render threads.
+
+Step 1 confirms which. These runs were made while another session's tests were using two cores.
+
+## What the review found
+
+### The machine thread (`Klive.Shell/Machines/MachineController.cs`, `MachineFrame.cs`, `IFrameClock.cs`)
+
+- **H1. `RunFrame` allocates every frame.** It creates a closure that captures 7 values, a
+  delegate, and a `Dispatcher.UIThread.Post` job. At 50 posts a second, this keeps the GC busy.
+- **H2. Posts are not coalesced.** When the UI thread is busy (layout, a drag, a menu), the frame
+  posts pile up in the dispatcher's queue. When it catches up, it runs `Draw` for each one, so the
+  picture lags further behind the machine.
+- **H3. The picture is copied twice, and then uploaded.** `MachineFrames.Publish` copies the
+  405 KB pixel buffer on the machine thread. `MachineScreen.Copy` copies it again into the
+  `WriteableBitmap`, one `Marshal.Copy` per line (288 calls). Skia then uploads it to the GPU.
+- **H4. The frame clock spins.** `SystemFrameClock` calls `Thread.Yield` in a loop for the last
+  2 ms of each frame. That uses about 10 % of a core all the time just to wait.
+
+### The UI thread (`Emulator.Draw`, `MachineScreen.Show`)
+
+- **U1. `Draw` runs on every frame and does more than draw:**
+  - It formats the status line (5 values) into a new string.
+  - It sets `TextBlock.Text`, which invalidates measure and runs a layout pass of the document
+    50 times a second.
+  - It calls `StateOverlay.Update`.
+  - It calls `PlaceStateOverlay`, which runs `TryFindResource` (a walk up the tree) each time.
+- **U2. `MachineScreen.Show` allocates a closure** (it captures `number` and `this`) for each frame.
+- **U3. The picture is pushed, not pulled.** Frames arrive at the machine's 50.08 Hz, on the
+  dispatcher's schedule, not on the display's refresh. On a 60 Hz or 120 Hz display this causes
+  uneven frame pacing. A frame that arrives just after a render has to wait a full refresh.
+- **U4. `PixelFormat.Rgba8888` is not the native format** on macOS (Metal) or Windows. Both use
+  BGRA. Skia may convert every pixel during the upload. This needs measuring before we change it.
+
+### The core (`Klive.Emulation`)
+
+These cost little in Release (the 1x frame is 0.4 ms). They matter at high multipliers and in
+Debug.
+
+- **C1. Most instructions call through a virtual method or an abstract property.**
+  - `ExecuteFrame` (base class) calls the abstract `ExecuteInstruction` once per instruction.
+  - `UpdateTapeMode` reads `Cpu.PC` through the abstract `Cpu` property, twice per instruction.
+- **C2. `CurrentFrameTact()` runs on every contended access and once per instruction**
+  (`ShouldRaiseInterrupt`). It does three branches and, with a multiplier, a 64-bit division.
+  This is why the 24x frame costs 10 times the 1x frame instead of about 24 times the cheap part.
+  `UlaMachineTact()` has the same cost.
+- **C3. The tact counter is kept twice.** `CpuTactPlusN` adds to `_cpu.Tacts` and to `_tacts`, and
+  calls `SetNextAudioSample`, which does two comparisons, on every tact step.
+- **C4. The ULA renderer does extra work for each pixel pair.**
+  - `_attrColors` is a `uint[,,]`. Multi-dimensional arrays are slow in .NET: every access does a
+    bounds check per dimension and a multiply.
+  - `FlashFlag()` divides `_frames` again for each pair.
+  - `PixelBufferWordCount()` recomputes the width and height for each pair.
+  - The per-tact data is spread over 4 separate arrays (phase, pixel index, pixel address,
+    attribute address).
+- **C5. `HardReset` rebuilds the timing tables every time.** Each Start and Restart reruns
+  `InitializeTimingTables`: 5 arrays of 69,888 entries plus the reverse tables. The tables depend
+  only on the model's `ScreenConfig` and the late-timing setting.
+
+## Decisions
+
+- **D1. Measure first, and keep measuring.** Each step records its before and after numbers in
+  this plan. A step that does not pay off is reverted.
+- **D2. The reference tests are the safety net.** Core changes must keep every frame's checksums
+  and the first 100,000 instructions identical (`ReferenceTests`). This relaxes N2 ("the port is
+  faithful, not a redesign") for the hot path only. The functions keep their names and their
+  order, so a fix in the C core can still be found and carried over.
+- **D3. There is one machine in the app; the tests run several.** The author's rule is that the
+  app uses a single ZX Spectrum instance. We use that rule to cache whatever is immutable:
+  - the timing tables for each (config, late timing) pair;
+  - the attribute color table;
+  - the ROM image.
+
+  These caches are static and built once. Mutable state stays on the instance, because N4 still
+  holds for the tests, which run machines in parallel. A static cache is safe there too, as long
+  as it is never written after it is built.
+- **D4. The Debug core is optimized.** `Klive.Emulation` builds with `<Optimize>true</Optimize>` in
+  Debug too, so the app runs in real time however it is started. A property
+  (`KliveDebugEmulation=true`) switches the optimization off when the core itself needs a
+  debugger.
+- **D5. Nothing allocates per frame**, on either thread. A test checks this with
+  `GC.GetAllocatedBytesForCurrentThread` around a run of frames, after a warm-up.
+
+## Steps
+
+Each step lands as one commit, and the author reviews each one before the next starts.
+
+1. [ ] **Measure the whole path.**
+   - Extend the benchmark: bytes allocated per frame, and the time for `Frames.Publish`.
+   - Add a hidden diagnostic (an environment variable) that logs, once a second:
+     - the UI thread's time in `Draw`;
+     - frames drawn against frames run;
+     - GC counts;
+     - the dispatcher's backlog.
+   - Record the numbers for the Release and Debug app and the AOT kit, on macOS, and on Windows if
+     possible.
+   - *Done when:* this plan has a baseline table for each part of a frame.
+2. [ ] **An optimized core in Debug** (D4).
+   - Set `Optimize` on `Klive.Emulation`.
+   - Add a README note that `-c Release` gives the app's real speed.
+   - *Expected:* the Debug numbers come close to Release.
+3. [ ] **No allocations and no backlog on the machine thread** (H1, H2).
+   - `RunFrame` writes its report into a snapshot (frame count, times, tape block) under a lock or
+     with `Volatile`.
+   - It posts one cached delegate, and only when no earlier post is still pending (an
+     `Interlocked` flag).
+   - `TapeSaved` stays a separate post, which is rare.
+   - *Tests:* the existing controller tests, plus D5's allocation test on `RunIteration`.
+4. [ ] **A lighter UI frame** (U1, U2).
+   - The status line updates at most 4 times a second, and only when its text changed. A
+     cached formatter keeps it from allocating when nothing changed.
+   - `PlaceStateOverlay` runs only when the bounds, the scaling or the picture size change. The
+     `Space2` value is cached and read again on a theme change.
+   - `StateOverlay.Update` runs on state changes only.
+   - `MachineScreen.Show` becomes a `TryRead` that does not allocate.
+   - *Tests:* the emulator tests for the status text and the overlay, with a fake clock for the
+     throttle.
+5. [ ] **The picture on the display's schedule** (U3, H3, U4).
+   - The emulator asks for `TopLevel.RequestAnimationFrame` while the machine runs and is shown.
+     On each callback it pulls the newest frame if its number changed.
+   - Copy into the bitmap in one block when `RowBytes == Width * 4`.
+   - Measure `Bgra8888` against `Rgba8888`. If BGRA wins, swap the palette's byte order when
+     copying, so the core's pixel buffer (and its checksums) stay as they are.
+   - Optional, if step 1 shows the machine thread's copy matters: drop it by swapping the core's
+     pixel buffer at the end of a frame (triple buffer). First, verify that each frame writes
+     every visible pixel.
+   - *Tests:* the headless picture tests; drawing stops behind another tab (R4).
+6. [ ] **The core's hot path** (C1-C4), with no change in behaviour (D2).
+   - Move the frame loop into the sealed `ZxSpectrum48Machine` and read `_cpu.PC` directly.
+   - Keep the frame tact incrementally, or take a fast path when the multiplier is 1. This removes
+     the division from `CurrentFrameTact` and `UlaMachineTact`.
+   - Keep one tact counter, and fold `SetNextAudioSample`'s two comparisons into one.
+   - In the ULA renderer:
+     - flatten `_attrColors` into a 1-D array;
+     - compute the flash once per frame;
+     - cache the pixel buffer's size;
+     - put the per-tact table into one array of structs.
+   - *Tests:* `ReferenceTests` and the instruction tests, unchanged. Benchmark at 1x and 24x, in
+     Release and Debug.
+7. [ ] **Caches** (C5, D3).
+   - Static, immutable timing tables for each config and late-timing pair, shared by reference.
+   - The attribute color table and the ROM image become static.
+   - `HardReset` and a model change stop rebuilding the tables.
+   - *Tests:* switching models and late timing gives the same tables as building them fresh.
+8. [ ] **A frame clock that does not spin** (H4).
+   - On Windows, use a high-resolution waitable timer (`CREATE_WAITABLE_TIMER_HIGH_RESOLUTION`).
+   - On macOS and Linux, a plain wait is accurate to well under 1 ms, so shorten the spin there
+     or drop it.
+   - Measure CPU use at idle and how even the frame pacing is on all three platforms.
+9. [ ] **Finishing.**
+   - Record the final numbers here and in `ZX_SPECTRUM_48_PLAN.md` (N8, step 11).
+   - Update `src/Klive.Shell/README.md` and `.ai/` with the rules this plan sets: nothing
+     allocates per frame, and the caches are immutable.
+   - Commit the benchmark.
+
+## Open questions for the author
+
+- *Answered:* the slowness is seen in the app started without the debugger, which was a Debug
+  build: more than 4 ms a frame. Step 2 should bring that under 1 ms. Step 1 still has to
+  explain the extra ~1.5 ms over the core alone.
+- D3 reads "only one ZX Spectrum emulator instance" as permission for static caches of immutable
+  data, while the tests keep running machines in parallel. Did you mean more than that, for
+  example making the machine's mutable state static too? That would break the parallel tests and
+  N4.
