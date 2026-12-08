@@ -66,13 +66,15 @@ public sealed class EmulatorStatusTests
             Dispatcher.UIThread.RunJobs();
         }
 
-        // The UI thread is busy for 200 ms: about ten frames run, and nothing renders.
+        // The UI thread is busy for 200 ms: about ten frames run, and nothing renders. The pause
+        // comes before the UI catches up, so that frames made while it does (a slow CI runner,
+        // coverage) do not count: the machine finishes the frame it is making, at most.
         var drawn = emulator.DrawnFrames;
         var frames = controller.FrameCount;
         Thread.Sleep(200);
+        controller.Pause();
         Dispatcher.UIThread.RunJobs();
         window.CaptureRenderedFrame()?.Dispose();
-        controller.Pause();
 
         Assert.True(controller.FrameCount - frames >= 5, $"{controller.FrameCount - frames} frames");
         Assert.InRange(emulator.DrawnFrames - drawn, 1, 2);

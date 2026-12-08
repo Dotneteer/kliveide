@@ -41,6 +41,9 @@ icons.
   - A command sent to the machine thread runs between frames, after the frame it is making: a
     pause empties the sound ring on the thread as well as on the UI thread, or that frame is left
     in it.
+  - To count what the UI does with frames that piled up, pause the machine before the UI
+    catches up (`RunJobs`): under coverage the catching up is slow, and frames made meanwhile
+    are counted too (`EmulatorStatusTests`).
 - `Focus()` on a control that is not shown does nothing and reports nothing: after
   `FocusEmulator`, a document in the same region as the emulator is behind it, so open its tab
   again before focusing its content.
