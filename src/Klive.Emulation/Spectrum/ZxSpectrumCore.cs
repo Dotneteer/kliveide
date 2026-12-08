@@ -4,15 +4,16 @@
 // machine's file, where they use the machine's `sp48` statics by name; here those statics are the
 // fields of this base class, and each machine derives from it.
 
+using Klive.Emulation.Media;
 using Klive.Emulation.Z80;
 
 namespace Klive.Emulation.Spectrum;
 
 /// <summary>
 /// What the ZX Spectrum models share: the ULA (timing, contention, the picture, the floating bus),
-/// the keyboard, port $FE, the beeper and its audio channels, and the frame loop.
+/// the keyboard, port $FE, the beeper and its audio channels, the tape deck, and the frame loop.
 /// </summary>
-public abstract partial class ZxSpectrumCore
+public abstract partial class ZxSpectrumCore : ITapeDeck
 {
     private protected const int ScreenBufferWidthMax = 352;
     private protected const int ScreenBufferLinesMax = 288;
@@ -137,9 +138,9 @@ public abstract partial class ZxSpectrumCore
     private protected long _earBitChangedFrom1Tacts;
     private protected bool _captureBusEvents = true;
 
-    /* The tape (zx-spectrum-tape.c) comes with the tape step (T1): until then it stays passive */
+    /* The tape's mode and EAR level, which the ports and the beeper read (ZxSpectrumCore.Tape.cs) */
     private protected byte _tapeMode = TapeModePassive;
-    private protected byte _tapeEarBit;
+    private protected byte _tapeEarBit = 1;
 
     /// <summary>The machine's Z80, for the frame loop.</summary>
     public abstract Z80Core Cpu { get; }
@@ -188,17 +189,4 @@ public abstract partial class ZxSpectrumCore
 
     /* Runs one CPU cycle with the frame's bookkeeping (<prefix>ExecuteInstruction) */
     internal abstract void ExecuteInstruction();
-
-    /* The tape's hooks: zx-spectrum-tape.c comes with the tape step (T1) */
-    private protected static byte TapeGetEarBit() => 0;
-
-    private protected static void TapeProcessMicBit(byte micBit) => _ = micBit;
-
-    private protected static void UpdateTapeMode()
-    {
-    }
-
-    private protected static void ResetTapePlayback()
-    {
-    }
 }

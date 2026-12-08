@@ -1,6 +1,6 @@
 # ZX Spectrum 48K plan
 
-**Status: ready.** The design is agreed with the project author; the core is ported to C# (N1). Steps 1 to 8 are built.
+**Status: ready.** The design is agreed with the project author; the core is ported to C# (N1). Steps 1 to 9 are built.
 
 ## Goal
 
@@ -179,6 +179,15 @@ with paths relative to `/Users/dotneteer/source/kliveide`, at commit `f0f84414ca
   without a project.
 - **T4. Machine › Select Tape File...** chooses a `.tap` or `.tzx`; **Rewind Tape** starts it
   again. The media strip shows the tape's name and position.
+- *Done in step 9:* `Klive.Emulation/Media/` reads TAP and TZX into `TapeDataBlock`s and writes a
+  SAVE as TZX (`SavedTape`); `ZxSpectrumCore.Tape.cs` is the device, as `ITapeDeck`. The tape
+  stays in the deck over a hard reset, rewound. **Eject Tape** joins Rewind, as in the current
+  Klive IDE. The Fast Load setting and its menu item come with step 10 (U1); until then loading
+  is fast.
+- *Traps:* a TZX pure data block (14h) has no terminating pulse, and the player (the C core's,
+  so the port's) drops to low for a single instruction after its last bit, which the ROM can
+  miss: a tape that ends a ROM block with 14h may report "R Tape loading error" in both. And a
+  key typed twice in a row needs a gap between the two, or the ROM sees one held key.
 
 ## 7. The user interface
 
@@ -214,9 +223,12 @@ The port is right when it passes what the C core passes. Four layers, from the C
   licence table, and `test/spectrum-kit/`'s 48K tests are ported, marked Slow. A program that
   reports PASS or FAIL is asserted; a picture is compared with the real-machine picture, never
   with a golden recorded from Klive itself, as the current kit's rule says.
-  - *To check:* that each program's licence lets it be copied into this repository too.
-  - *Moved to step 9:* every 48K program loads from a tape, by the ROM's fast-load trap or in
-    real time (Timing Tests 48K), so the kit waits for the tape (T1).
+  - *Licences, checked in step 9:* the GPL and MIT programs are copied with their source and
+    licence; the programs whose licence is not stated were already in the same repository on
+    `master`, and are test data that no kit ships. The kit's `README.md` holds the table.
+  - *Done in step 9:* 16 programs; `SpectrumKit/ResultTests` asserts the 8 that report a result
+    (Timing Tests 48K in real time), `SpectrumKit/PictureTests` compares 20 pictures. A failing
+    picture is written to `.local/spectrum-kit/`.
 - **Q4. The port is compared with the C core.** A small Node script in `build/`
   runs the current Klive IDE's `zx-spectrum48.wasm` from its checkout, for a few scenarios (the
   ROM's boot, typing a BASIC line, a fast tape load), and writes the registers, the tact count
@@ -228,8 +240,8 @@ The port is right when it passes what the C core passes. Four layers, from the C
     `tests/Klive.Emulation.Tests/ZxSpectrum48/Reference/`: the boot on the three models and with
     late timing, and typing `PRINT 1+1` (200-250 frames each), and the boot's first 100,000
     instructions; `ReferenceTests` replays them. Every frame record holds the CPU's registers,
-    the tacts, and FNV-1a checksums of the memory, the pixel buffer and the frame's audio. The
-    tape scenario comes with step 9.
+    the tacts, and FNV-1a checksums of the memory, the pixel buffer and the frame's audio. Step 9
+    added `tape-fast` and `tape-real`: Border Time loaded by the trap and in real time.
 - Headless UI tests for the document, the keyboard focus and the Machine menu, as the UI shell
   plan's tests do for the fakes.
 
@@ -321,10 +333,14 @@ Each step is one reviewable commit, with its tests and the documentation it chan
    default); the menu that sets them comes with step 10. The tests use SDL's `dummy` driver. To
    check by hand on Windows and Linux; the Native AOT kits are checked by CI (the kit build does not
    link on this Mac's Command Line Tools).
-9. [ ] **Tape** (T1-T4), then **the accuracy kit** (Q3). *Tests:* the readers on sample files; a
+9. [x] **Tape** (T1-T4), then **the accuracy kit** (Q3). *Tests:* the readers on sample files; a
    fast and a real-time load, a SAVE; Q4's tape scenario; the media strip follows; the kit passes.
+   *Done:* nothing in the port differed from the C core on either tape scenario, and the kit
+   passes. A SAVE writes `<name>.tzx` into `~/Klive/SavedFiles` after each block it completes.
+   Eject Tape was added (T4); Fast Load waits for step 10.
 10. [ ] **The Machine menu and settings** (U1-U3). *Tests:* the settings round trip, the menu's
-    items, a model change restarts the machine.
+    items, a model change restarts the machine. The Machine menu holds the tape commands already;
+    Fast Load joins it here.
 11. [ ] **Finishing.** Remove the fakes this plan replaced, check the kits on all five runtimes,
     measure the time per frame and the highest multiplier that keeps real time (N8), and record
     the numbers here.

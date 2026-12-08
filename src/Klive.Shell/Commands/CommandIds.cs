@@ -113,7 +113,8 @@ public static class CommandIds
     /// <summary>Help › Klive IDE Home Page: opens the web site in the browser.</summary>
     public const string HomePage = "help.homePage";
 
-    // The machine's controls, on the toolbar (EM4); the Machine and Debug menus come later (B6).
+    // The machine's controls, on the toolbar (EM4), and the Machine menu's tape commands (ZX Spectrum
+    // 48K plan, T4); the rest of the Machine menu and the Debug menu come later (B6).
 
     /// <summary>Run Machine (Continue while paused): starts the machine and focuses the emulator (EM9).</summary>
     public const string MachineRun = "machine.run";
@@ -129,6 +130,15 @@ public static class CommandIds
 
     /// <summary>Restart: starts the machine again and focuses the emulator (EM9).</summary>
     public const string MachineRestart = "machine.restart";
+
+    /// <summary>Machine › Select Tape File...: puts a <c>.tap</c> or <c>.tzx</c> file in the tape deck (ZX Spectrum 48K plan, T4).</summary>
+    public const string SelectTapeFile = "machine.selectTapeFile";
+
+    /// <summary>Machine › Rewind Tape: starts the tape again from its first block.</summary>
+    public const string RewindTape = "machine.rewindTape";
+
+    /// <summary>Machine › Eject Tape: takes the tape out of the deck.</summary>
+    public const string EjectTape = "machine.ejectTape";
 
     /// <summary>Step Into: steps the paused machine.</summary>
     public const string StepInto = "debug.stepInto";

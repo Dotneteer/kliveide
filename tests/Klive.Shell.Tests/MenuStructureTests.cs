@@ -50,7 +50,7 @@ public class MenuStructureTests
     {
         var menus = MenuStructure.Build(Registry(_allIds), MenuBarKind.InWindow);
 
-        Assert.Equal(["File", "View", "Help"], menus.Select(m => m.Label));
+        Assert.Equal(["File", "View", "Machine", "Help"], menus.Select(m => m.Label));
         Assert.DoesNotContain(menus, m => m.IsApplicationMenu);
         var text = Menus(Registry(_allIds), MenuBarKind.InWindow);
         Assert.Equal(
@@ -63,6 +63,7 @@ public class MenuStructureTests
             $"Theme›[{string.Join(", ", _themeIds[..6])}, -, {string.Join(", ", _themeIds[6..])}], -, view.resetLayout",
             text["View"]);
         Assert.Equal("app.about, help.homePage, help.welcome", text["Help"]);
+        Assert.Equal("machine.selectTapeFile, machine.rewindTape, machine.ejectTape", text["Machine"]);
     }
 
     [Fact]
@@ -70,7 +71,7 @@ public class MenuStructureTests
     {
         var menus = MenuStructure.Build(Registry(_allIds), MenuBarKind.MacOSNative);
 
-        Assert.Equal(["Klive IDE", "File", "Edit", "View", "Help"], menus.Select(m => m.Label));
+        Assert.Equal(["Klive IDE", "File", "Edit", "View", "Machine", "Help"], menus.Select(m => m.Label));
         Assert.True(menus[0].IsApplicationMenu);
         var text = Menus(Registry(_allIds), MenuBarKind.MacOSNative);
         Assert.Equal("app.about, -, app.settings", text["Klive IDE"]);

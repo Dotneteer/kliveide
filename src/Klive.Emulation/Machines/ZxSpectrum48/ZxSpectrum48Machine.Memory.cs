@@ -32,6 +32,10 @@ public sealed partial class ZxSpectrum48Machine
         // DivMMC: zxdcWrite() lets its mapped RAM page take writes below $4000.
     }
 
+    private protected override byte TapeReadMemory(ushort address) => CpuReadMemory(address);
+
+    private protected override void TapeWriteMemory(ushort address, byte value) => CpuWriteMemory(address, value);
+
     internal void CpuPokeMemory(ushort address, byte value) => _memory[address] = value;
 
     private static bool IsContendedMemory(int address) => (address & 0xc000) == 0x4000;

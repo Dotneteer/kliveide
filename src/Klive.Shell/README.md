@@ -156,6 +156,20 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   time and yields the rest, as a sleep can end a timer tick late (about 15.6 ms on Windows). The
   tests give a fake clock and turn the thread's loop by hand (`RunIteration`).
 
+## The tape
+
+The machine's tape deck (ZX Spectrum 48K plan, T1-T4):
+
+- `MachineController` holds the deck of a machine that has one (`ITapeDeck`, from
+  `Klive.Emulation`): `InsertTape`, `RewindTape` and `EjectTape` go to the machine thread as the
+  other commands do, and the thread posts back where the tape plays (`TapeChanged`). Fast loading
+  is on; its setting comes with the Machine menu's step.
+- After each block a SAVE completes, the thread posts the SAVE so far as a TZX file
+  (`TapeSaved`), and the window writes it with `SavedFiles` into `~/Klive/SavedFiles`, over the
+  file of the same name. `SavedFiles` keeps a name inside the folder and legal on every system.
+- The Machine menu holds Select Tape File..., Rewind Tape and Eject Tape; they stay off the
+  toolbar. The emulator's media strip shows the tape, its block and why a file could not be read.
+
 ## The sound
 
 `Audio/` plays the machine's sound (ZX Spectrum 48K plan, A1-A3):

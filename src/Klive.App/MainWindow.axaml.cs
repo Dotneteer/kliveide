@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Klive.Emulation.Machines.ZxSpectrum48;
+using Klive.Emulation.Media;
 using Klive.Layout;
 using Klive.Shell.Audio;
 using Klive.Shell.Commands;
@@ -60,6 +61,8 @@ public partial class MainWindow : Window
             Machine.Dispose();
             Audio?.Dispose();
         };
+        // T3: a SAVE's file goes to the saved files' folder, rewritten as each block completes.
+        Machine.TapeSaved += (_, e) => SaveTapeFile(e);
         Emulator = new FakeEmulator(Machine);
         StatusBarModel = new StatusBarModel(Documents);
         FakeStatusItems.AddTo(StatusBarModel, Machine);
@@ -121,6 +124,12 @@ public partial class MainWindow : Window
     /// <summary>The SDL audio driver the main window opens; the system's if <see langword="null"/>. The tests name <c>dummy</c>.</summary>
     internal static string? AudioDriver { get; set; }
 
+    /// <summary>Where a SAVE's <c>.tzx</c> files go (T3): <c>~/Klive/SavedFiles</c>. The tests name another folder.</summary>
+    internal static string SavedFilesFolder { get; set; } = SavedFiles.DefaultFolder;
+
+    /// <summary>The last file a SAVE wrote, or <see langword="null"/>.</summary>
+    internal string? LastSavedFile { get; private set; }
+
     /// <summary>Why the audio output could not open, or <see langword="null"/>.</summary>
     internal string? AudioError { get; }
 
@@ -169,6 +178,53 @@ public partial class MainWindow : Window
             {
                 await CodeFiles.OpenAsync(path);
             }
+        }
+    }
+
+    /// <summary>Machine › Select Tape File... (T4): picks a <c>.tap</c> or <c>.tzx</c> file and puts it in the tape deck.</summary>
+    internal async Task SelectTapeFileAsync()
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Select Tape File",
+            FileTypeFilter = [new FilePickerFileType("Tape files") { Patterns = ["*.tap", "*.tzx"] }],
+        });
+        if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
+        {
+            InsertTapeFile(path);
+        }
+    }
+
+    /// <summary>
+    /// Reads a tape file and puts it in the deck; a file that cannot be read leaves the deck as it
+    /// was, and the media strip says why.
+    /// </summary>
+    internal bool InsertTapeFile(string path)
+    {
+        try
+        {
+            var tape = TapeFile.Read(File.ReadAllBytes(path));
+            Machine.InsertTape(Path.GetFileName(path), tape.Blocks);
+            Emulator.TapeError = null;
+            return true;
+        }
+        catch (Exception e) when (e is TapeFormatException or IOException or UnauthorizedAccessException)
+        {
+            Emulator.TapeError = $"Cannot read {Path.GetFileName(path)}: {e.Message}";
+            return false;
+        }
+    }
+
+    private void SaveTapeFile(TapeSavedEventArgs saved)
+    {
+        try
+        {
+            LastSavedFile = SavedFiles.Save(SavedFilesFolder, saved.Name, saved.Contents.Span);
+            Emulator.TapeError = null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Emulator.TapeError = $"Cannot save {saved.Name}: {e.Message}";
         }
     }
 

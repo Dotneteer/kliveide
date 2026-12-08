@@ -12,7 +12,7 @@ namespace Klive.Shell.Fakes;
 /// <summary>
 /// The emulator document (UI shell plan, step 20): the machine's picture (ZX Spectrum 48K plan,
 /// P1), a dark rectangle before the first picture; below it, under a splitter that sets its height, the machine's virtual
-/// keyboard (K3), then a fake media strip and the status information (EM11). It is always open (EM1) and there
+/// keyboard (K3), then the media strip with the tape (T4) and the status information (EM11). It is always open (EM1) and there
 /// is one (C3). It gets keys only while it has the keyboard focus (EM8), and passes them to the
 /// machine by their place on the keyboard (ZX Spectrum 48K plan, K1, K2). The machine counts on
 /// while another tab is in front; only drawing stops (EM10).
@@ -23,6 +23,7 @@ public sealed class FakeEmulator : DockPanel
     public const string DocumentId = "emulator";
 
     private readonly TextBlock _status;
+    private readonly TextBlock _media;
     private bool _keyboardShown = true;
     private bool _statusShown = true;
     private bool _pictureOnly;
@@ -39,11 +40,8 @@ public sealed class FakeEmulator : DockPanel
 
         _status = new TextBlock { Classes = { "placeholder" } };
         StatusInformation = Strip("emulatorStatus", _status);
-        Media = Strip("emulatorMedia", new TextBlock
-        {
-            Classes = { "placeholder" },
-            Text = "Media: no tape, no disk. The tape and disk controls will be here.",
-        });
+        _media = new TextBlock { Classes = { "placeholder" } };
+        Media = Strip("emulatorMedia", _media);
         VirtualKeyboard = new ZxSpectrum48Keyboard(Keys);
         Keyboard = Strip("emulatorKeyboard", VirtualKeyboard);
         Picture = new MachineScreen { EmptySize = new PixelSize(machine.ScreenWidth, machine.ScreenHeight) };
@@ -85,6 +83,8 @@ public sealed class FakeEmulator : DockPanel
 
         machine.FrameCompleted += (_, _) => Draw();
         machine.StateChanged += (_, _) => Draw();
+        machine.TapeChanged += (_, _) => ShowTape();
+        ShowTape();
         Draw();
     }
 
@@ -118,8 +118,22 @@ public sealed class FakeEmulator : DockPanel
     /// <summary>The ZX Spectrum 48K's virtual keyboard (K3).</summary>
     public ZxSpectrum48Keyboard VirtualKeyboard { get; }
 
-    /// <summary>The fake media strip (EM11).</summary>
+    /// <summary>The media strip (EM11): the tape in the deck and where it plays (T4).</summary>
     public Border Media { get; }
+
+    /// <summary>The media strip's text.</summary>
+    public string? MediaText => _media.Text;
+
+    /// <summary>Why the last tape could not be read or saved; the media strip shows it until the next tape.</summary>
+    public string? TapeError
+    {
+        get;
+        set
+        {
+            field = value;
+            ShowTape();
+        }
+    }
 
     /// <summary>The status information (EM11): frame count, frame time, clock; its document command shows and hides it.</summary>
     public Border StatusInformation { get; }
@@ -230,6 +244,19 @@ public sealed class FakeEmulator : DockPanel
     {
         var room = Screen.Bounds.Height + Keyboard.Bounds.Height - MinScreenHeight;
         return Math.Max(MinKeyboardHeight, Math.Min(height, room));
+    }
+
+    private void ShowTape()
+    {
+        _media.Classes.Set("error", TapeError is not null);
+        _media.Text = (TapeError, Machine.TapeName) switch
+        {
+            ({ } error, _) => $"Tape: {error}",
+            (null, null) => "Tape: none. Machine › Select Tape File... puts one in the deck.",
+            (null, { } name) when Machine.TapeBlockIndex >= Machine.TapeBlockCount =>
+                $"Tape: {name} · at its end ({Machine.TapeBlockCount} blocks)",
+            (null, { } name) => $"Tape: {name} · block {Machine.TapeBlockIndex + 1} of {Machine.TapeBlockCount}",
+        };
     }
 
     private static Border Strip(string kind, Control content) => new() { Classes = { kind }, Child = content };

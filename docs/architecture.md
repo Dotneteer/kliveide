@@ -34,7 +34,8 @@ and wires the libraries together.
 can be carried between the two (`.ai/plans/ZX_SPECTRUM_48_PLAN.md`). A machine connects to its
 Z80 through a bus struct, which the JIT inlines into the CPU's code, as the C core's macros were.
 The Spectrum models derive from `ZxSpectrumCore`, which holds what they share: the ULA, the
-keyboard, port $FE, the beeper and the frame loop.
+keyboard, port $FE, the beeper, the tape device and the frame loop. The tape files (TAP, TZX)
+are read into blocks in `Klive.Emulation/Media/`, apart from any machine.
 
 The machine runs on a thread of its own, never on the UI thread. `MachineController` in
 `Klive.Shell` owns that thread: the UI sends it commands, which it takes between frames, and gets

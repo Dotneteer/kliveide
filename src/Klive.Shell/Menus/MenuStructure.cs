@@ -55,6 +55,8 @@ public static class MenuStructure
             Separator,
             CommandIds.ResetLayout,
         ]);
+        // ZX Spectrum 48K plan, T4: the tape commands; U1 adds the machine's settings.
+        Add("Machine", [CommandIds.SelectTapeFile, CommandIds.RewindTape, CommandIds.EjectTape]);
         Add("Help", [
             .. mac ? Array.Empty<object>() : [CommandIds.About],
             CommandIds.HomePage, CommandIds.Welcome,

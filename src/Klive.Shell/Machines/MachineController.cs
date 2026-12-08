@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Klive.Emulation;
+using Klive.Emulation.Media;
 using Klive.Shell.Audio;
 
 namespace Klive.Shell.Machines;
@@ -29,6 +30,12 @@ namespace Klive.Shell.Machines;
 /// The machine can type by itself (<see cref="Type"/>): around each frame, the machine thread
 /// presses and releases the keys of the keystrokes queued, which a stop or a restart drops.
 /// </para>
+/// <para>
+/// A machine with a tape deck (<see cref="ITapeDeck"/>) gets its tapes through the controller
+/// (ZX Spectrum 48K plan, T4): a tape stays in the deck over restarts, and plays from its start
+/// after each. The deck's position comes back with each frame; a block a SAVE completed comes back
+/// as the whole SAVE so far, a <c>.tzx</c> file (<see cref="TapeSaved"/>).
+/// </para>
 /// </remarks>
 public sealed class MachineController : IDisposable
 {
@@ -43,6 +50,7 @@ public sealed class MachineController : IDisposable
     private readonly Thread? _thread;
     private readonly IAudioOutput? _audio;
     private readonly AudioRing? _ring;
+    private readonly ITapeDeck? _deck;
     private volatile float _gain = (float)SoundLevels.High;
 
     /* The machine thread's own state: only it reads and writes these */
@@ -57,6 +65,7 @@ public sealed class MachineController : IDisposable
     private int _strokeDelay;
     private int _strokeHold;
     private bool _strokeDown;
+    private int _savedRevision;
 
     /* The UI's run: a report of an older one is dropped */
     private int _run;
@@ -82,6 +91,11 @@ public sealed class MachineController : IDisposable
         TactsInFrame = machine.TactsInFrame;
         ScreenWidth = machine.ScreenWidth;
         ScreenHeight = machine.ScreenHeight;
+        _deck = machine as ITapeDeck;
+        if (_deck is not null)
+        {
+            _deck.FastLoad = true;
+        }
         if (audio is not null)
         {
             _audio = audio;
@@ -101,8 +115,43 @@ public sealed class MachineController : IDisposable
     /// <summary>Raised on the UI thread after the machine completed a frame.</summary>
     public event EventHandler? FrameCompleted;
 
+    /// <summary>
+    /// Raised on the UI thread when a SAVE completed a block: the SAVE's blocks so far as a
+    /// <c>.tzx</c> file, named after its header (T3).
+    /// </summary>
+    public event EventHandler<TapeSavedEventArgs>? TapeSaved;
+
+    /// <summary>Raised on the UI thread when the tape, or where it plays, changed.</summary>
+    public event EventHandler? TapeChanged;
+
     /// <summary>The machine's state.</summary>
     public MachineState State { get; private set; }
+
+    /// <summary>Whether the machine has a tape deck.</summary>
+    public bool HasTapeDeck => _deck is not null;
+
+    /// <summary>The tape's name in the deck, its file's name; <see langword="null"/> when there is none.</summary>
+    public string? TapeName { get; private set; }
+
+    /// <summary>The tape's blocks; 0 when there is no tape.</summary>
+    public int TapeBlockCount { get; private set; }
+
+    /// <summary>The block the tape plays or plays next, as last reported; <see cref="TapeBlockCount"/> at its end.</summary>
+    public int TapeBlockIndex { get; private set; }
+
+    /// <summary>Fast loading (T2), on by default; it takes effect between frames.</summary>
+    public bool FastLoad
+    {
+        get;
+        set
+        {
+            field = value;
+            if (_deck is { } deck)
+            {
+                Send(() => deck.FastLoad = value);
+            }
+        }
+    } = true;
 
     /// <summary>Whether it was started with Debug rather than Run.</summary>
     public bool IsDebugging { get; private set; }
@@ -254,6 +303,46 @@ public sealed class MachineController : IDisposable
         PendingSequences++;
         var sequence = new KeySequence(keystrokes, when, _run);
         Send(() => _sequences.Enqueue(sequence));
+    }
+
+    /// <summary>Puts a tape in the deck, at its start: <paramref name="name"/> is its file's name.</summary>
+    public void InsertTape(string name, IReadOnlyList<TapeDataBlock> blocks)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(blocks);
+        if (_deck is not { } deck)
+        {
+            return;
+        }
+        TapeName = name;
+        TapeBlockCount = blocks.Count;
+        TapeBlockIndex = 0;
+        Send(() => deck.InsertTape(blocks));
+        TapeChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Starts the tape again from its first block.</summary>
+    public void RewindTape()
+    {
+        if (_deck is { } deck && TapeName is not null)
+        {
+            TapeBlockIndex = 0;
+            Send(deck.RewindTape);
+            TapeChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Takes the tape out of the deck.</summary>
+    public void EjectTape()
+    {
+        if (_deck is { } deck && TapeName is not null)
+        {
+            TapeName = null;
+            TapeBlockCount = 0;
+            TapeBlockIndex = 0;
+            Send(deck.EjectTape);
+            TapeChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>Ends the machine thread; the machine stops where it is.</summary>
@@ -451,16 +540,45 @@ public sealed class MachineController : IDisposable
         Frames.Publish(_machine);
         var run = _threadRun;
         var frames = _machine.Frames;
+        var tapeBlock = _deck?.TapeBlockIndex ?? 0;
+        var saved = SavedTape();
         _post(() =>
         {
+            if (saved is { } file)
+            {
+                // A file a SAVE wrote is the user's even after a stop.
+                TapeSaved?.Invoke(this, new TapeSavedEventArgs(file.Name, file.Contents));
+            }
             if (run != _run)
             {
                 return;
             }
             FrameCount = frames;
             LastFrameCpuMilliseconds = cpuMilliseconds;
+            if (TapeName is not null && tapeBlock != TapeBlockIndex)
+            {
+                TapeBlockIndex = Math.Min(tapeBlock, TapeBlockCount);
+                TapeChanged?.Invoke(this, EventArgs.Empty);
+            }
             FrameCompleted?.Invoke(this, EventArgs.Empty);
         });
+    }
+
+    /* The SAVE's blocks so far as a .tzx file, when it completed a block since the last frame */
+    private (string Name, byte[] Contents)? SavedTape()
+    {
+        if (_deck is not { } deck)
+        {
+            return null;
+        }
+        var revision = deck.TapeSavedRevision;
+        if (revision == _savedRevision || revision == 0)
+        {
+            _savedRevision = revision;
+            return null;
+        }
+        _savedRevision = revision;
+        return Klive.Emulation.Media.SavedTape.ToTzx(deck.TapeSavedBlocks);
     }
 
     private sealed record KeySequence(IReadOnlyList<Keystroke> Keystrokes, Func<IMachine, bool>? When, int Run);

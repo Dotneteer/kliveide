@@ -6,6 +6,7 @@ using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using Klive.Emulation.Machines.ZxSpectrum48;
+using Klive.Emulation.Media;
 using Xunit;
 
 namespace Klive.Emulation.Tests.ZxSpectrum48;
@@ -25,6 +26,8 @@ public class ReferenceTests
     [InlineData("boot-pal16")]
     [InlineData("boot-pal48-late")]
     [InlineData("basic-print")]
+    [InlineData("tape-fast")]
+    [InlineData("tape-real")]
     public void Every_frame_matches_the_C_core(string scenarioName)
     {
         var scenario = LoadScenario(scenarioName);
@@ -82,6 +85,13 @@ public class ReferenceTests
         var model = Enum.Parse<ZxSpectrum48Model>(scenario.Model);
         var machine = new ZxSpectrum48Machine(model) { LateTiming = scenario.LateTiming };
         machine.HardReset(model);
+        if (scenario.Tape is { } tape)
+        {
+            // The C core gets a TAP file's blocks with the ROM's timing, as the readers make them.
+            var file = Path.Combine(SpectrumKit.KitSession.KitFolder, tape);
+            machine.InsertTape(TapeFile.Read(File.ReadAllBytes(file)).Blocks);
+            machine.FastLoad = scenario.FastLoad;
+        }
         return machine;
     }
 
@@ -146,7 +156,8 @@ public class ReferenceTests
         return bytes.ToArray();
     }
 
-    private sealed record Scenario(string Name, string Model, bool LateTiming, int Frames, KeyEvent[] Keys, FrameRecord[] Records);
+    private sealed record Scenario(
+        string Name, string Model, bool LateTiming, int Frames, KeyEvent[] Keys, FrameRecord[] Records, string? Tape, bool FastLoad);
 
     private sealed record KeyEvent(int Frame, int Key, bool Down);
 

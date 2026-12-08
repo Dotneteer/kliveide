@@ -18,6 +18,7 @@ const checkout = resolve(process.argv[2] ?? join(root, "..", "kliveide"));
 const wasmPath = join(checkout, "src/emu/machines/zxSpectrum48/wasm/dist/zx-spectrum48.wasm");
 const romPath = join(root, "src/Klive.Emulation/Machines/ZxSpectrum48/Roms/sp48.rom");
 const outDir = join(root, "tests/Klive.Emulation.Tests/ZxSpectrum48/Reference");
+const kitDir = join(root, "tests/Klive.Emulation.Tests/SpectrumTests");
 
 const PIXEL_BUFFER_WORDS = 352 * (288 + 4);
 const MEMORY_SIZE = 0x10000;
@@ -59,8 +60,52 @@ const scenarios = [
     frames: 250,
     /* PRINT 1+1, ENTER: P is PRINT in K mode; SYMBOL SHIFT and K is + */
     keys: typing([["P"], ["1"], ["SYM", "K"], ["1"], ["ENTER"]])
+  },
+  /* LOAD "" and ENTER with a tape in the deck: J is LOAD in K mode; SYMBOL SHIFT and P is the quote */
+  {
+    name: "tape-fast",
+    model: "Pal48",
+    frames: 400,
+    tape: "border-time/Border Time (2011-08-20)(Bobrowski, Jan)[!].tap",
+    fastLoad: true,
+    keys: typing([["J"], ["SYM", "P"], ["SYM", "P"], ["ENTER"]])
+  },
+  {
+    name: "tape-real",
+    model: "Pal48",
+    frames: 1400,
+    tape: "border-time/Border Time (2011-08-20)(Bobrowski, Jan)[!].tap",
+    fastLoad: false,
+    keys: typing([["J"], ["SYM", "P"], ["SYM", "P"], ["ENTER"]])
   }
 ];
+
+/* A .tap file's blocks: each a 16-bit length, then the bytes */
+function tapBlocks(file) {
+  const bytes = readFileSync(join(kitDir, file));
+  const blocks = [];
+  for (let i = 0; i < bytes.length; ) {
+    const length = bytes[i] | (bytes[i + 1] << 8);
+    blocks.push(bytes.subarray(i + 2, i + 2 + length));
+    i += 2 + length;
+  }
+  return blocks;
+}
+
+/* Puts a tape in the deck as the current Klive IDE does: its blocks with the ROM's timing */
+function insertTape(x, file, fastLoad) {
+  const blocks = tapBlocks(file);
+  const total = blocks.reduce((sum, b) => sum + b.length, 0);
+  x.sp48TapeBeginUpload(blocks.length, total);
+  let offset = 0;
+  blocks.forEach((block, i) => {
+    for (let j = 0; j < block.length; j++) x.sp48TapeWriteData(offset + j, block[j]);
+    x.sp48TapeSetBlock(i, offset, block.length, 1000, 2168, 667, 735, 855, 1710, 947, 8, 0);
+    offset += block.length;
+  });
+  x.sp48TapeFinishUpload();
+  x.sp48TapeSetFastLoad(fastLoad ? 1 : 0);
+}
 
 function fnv1a(bytes, hash = 0x811c9dc5) {
   for (let i = 0; i < bytes.length; i++) {
@@ -144,6 +189,7 @@ const coreCommit = execFileSync("git", ["-C", checkout, "log", "-1", "--format=%
 
 for (const scenario of scenarios) {
   const x = await createMachine(scenario);
+  if (scenario.tape) insertTape(x, scenario.tape, scenario.fastLoad);
   const records = [];
   for (let frame = 0; frame < scenario.frames; frame++) {
     for (const e of scenario.keys ?? []) {

@@ -249,6 +249,15 @@ public partial class App : Application
         Machine(CommandIds.StepOver, "Step Over", IconIds.StepOver, _ => MachineController.CanStep, _ => { });
         Machine(CommandIds.StepOut, "Step Out", IconIds.StepOut, _ => MachineController.CanStep, _ => { });
 
+        // T4: the tape commands of the Machine menu.
+        Commands.Register(new Command(
+            CommandIds.SelectTapeFile, "Select Tape File...", () => _ = _mainWindow!.SelectTapeFileAsync(),
+            () => _mainWindow?.Machine.HasTapeDeck == true));
+        Commands.Register(new Command(
+            CommandIds.RewindTape, "Rewind Tape", () => _mainWindow!.Machine.RewindTape(), () => _mainWindow?.Machine.TapeName is not null));
+        Commands.Register(new Command(
+            CommandIds.EjectTape, "Eject Tape", () => _mainWindow!.Machine.EjectTape(), () => _mainWindow?.Machine.TapeName is not null));
+
         static void Run(MachineController machine, bool debug)
         {
             if (machine.IsPaused)
@@ -288,10 +297,12 @@ public partial class App : Application
         CommandIds.MachineRestart, CommandIds.StepInto, CommandIds.StepOver, CommandIds.StepOut,
     ];
 
+    private static readonly string[] _tapeCommands = [CommandIds.SelectTapeFile, CommandIds.RewindTape, CommandIds.EjectTape];
+
     /// <summary>Gives the machine's controls the machine's state: whether each can run, and Run's and Debug's names.</summary>
     private void UpdateMachineCommands()
     {
-        foreach (var id in _machineCommands)
+        foreach (var id in _machineCommands.Concat(_tapeCommands))
         {
             Commands[id].NotifyCanRunChanged();
         }
@@ -374,6 +385,7 @@ public partial class App : Application
         WatchPopOuts(_mainWindow);
         _mainWindow.BindToolbar(_machineCommands.Select(id => Commands[id]));
         _mainWindow.Machine.StateChanged += (_, _) => UpdateMachineCommands();
+        _mainWindow.Machine.TapeChanged += (_, _) => UpdateMachineCommands();
         // B2: the hidden status bar items are user settings, saved when one is hidden or shown.
         var statusBar = _mainWindow.StatusBarModel;
         statusBar.SetHiddenIds(Settings.HiddenStatusBarItems);

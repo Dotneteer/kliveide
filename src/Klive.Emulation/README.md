@@ -56,8 +56,28 @@ The ROM is embedded (`Klive.Emulation.Roms.sp48.rom`); a constructor also takes 
 It implements `IMachine`, what the IDE needs of a machine to run it: frames, the picture and the
 keys.
 
-Not ported yet: the tape (its hooks are stubs that keep it passive), the history, RZX, DivMMC and
-Interface 1, each marked with a comment where it hooks in, and the Timex 2068's memory map.
+`Spectrum/ZxSpectrumCore.Tape.cs` is the tape device, ported from zx-spectrum-tape.c: the ROM's fast-load
+trap, real-time playback through the EAR bit, and SAVE, whose pulses on the MIC bit it turns back
+into blocks. `ZxSpectrumCore` is the machine's `ITapeDeck`.
+
+Not ported yet: the history, RZX, DivMMC and Interface 1, each marked with a comment where it
+hooks in, and the Timex 2068's memory map.
+
+## The tape files
+
+`Media/` holds what a tape is, apart from any machine: `TapeFile` reads a TAP or TZX file into
+`TapeDataBlock`s (the TZX blocks the current Klive IDE reads; anything else is a
+`TapeFormatException`), and `SavedTape` writes a SAVE's blocks as a TZX file named after its
+header. `ITapeDeck` is what the IDE needs of a machine's tape deck.
+
+A TZX pure data block (14h) has no terminating pulse; the player drops to low for a single
+instruction after its last bit, as the C core's does, and the ROM can miss that edge.
+
+## The accuracy kit
+
+`tests/Klive.Emulation.Tests/SpectrumTests/` holds the 48K programs of the current Klive IDE's
+accuracy kit, with its licence table. `SpectrumKit/` runs them (marked Slow): it loads each from
+its tape, asserts what a program reports, and compares a picture with the real machine's.
 
 ## Checked against the C core
 
