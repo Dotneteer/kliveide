@@ -24,6 +24,10 @@ arrow-down-to-dot
 redo-dot
 arrow-up-from-dot
 
+# The emulator's tape on the toolbar
+rocket
+rewind
+
 # Pane and document commands
 refresh-cw
 plus

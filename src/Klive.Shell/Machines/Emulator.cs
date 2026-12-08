@@ -1,0 +1,353 @@
+using System.Globalization;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Klive.Layout;
+using Klive.Layout.Views;
+using Klive.Shell.Commands;
+using Klive.Shell.Icons;
+using Klive.Theming;
+
+namespace Klive.Shell.Machines;
+
+/// <summary>
+/// The emulator document (UI shell plan, step 20): the machine's picture (ZX Spectrum 48K plan,
+/// P1), a dark rectangle before the first picture; below it, under a splitter that sets its height, the machine's virtual
+/// keyboard (K3), then the media strip with the tape (T4) and the status information (EM11). It is always open (EM1) and there
+/// is one (C3). It gets keys only while it has the keyboard focus (EM8), and passes them to the
+/// machine by their place on the keyboard (ZX Spectrum 48K plan, K1, K2). The machine counts on
+/// while another tab is in front; only drawing stops (EM10).
+/// </summary>
+public sealed class Emulator : DockPanel
+{
+    /// <summary>The emulator document's id: there is only one (C3).</summary>
+    public const string DocumentId = "emulator";
+
+    private readonly TextBlock _status;
+    private readonly TextBlock _media;
+    private bool _statusShown = true;
+    private bool _pictureOnly;
+    private double _dragStartHeight;
+    private WindowBase? _window;
+
+    /// <summary>Creates the emulator of <paramref name="machine"/>, and its document.</summary>
+    public Emulator(MachineController machine)
+    {
+        Machine = machine ?? throw new ArgumentNullException(nameof(machine));
+        Keys = new MachineKeys(machine);
+        Focusable = true;
+        Classes.Add("emulator");
+
+        _status = new TextBlock { Classes = { "placeholder" } };
+        StatusInformation = Strip("emulatorStatus", _status);
+        _media = new TextBlock { Classes = { "placeholder" } };
+        Media = Strip("emulatorMedia", _media);
+        VirtualKeyboard = new ZxSpectrum48Keyboard(Keys);
+        Keyboard = Strip("emulatorKeyboard", VirtualKeyboard);
+        Picture = new MachineScreen { EmptySize = new PixelSize(machine.ScreenWidth, machine.ScreenHeight) };
+        StateOverlay = new MachineStateOverlay();
+        Screen = new Border { Classes = { "emulatorScreen" }, Child = new Panel { Children = { Picture, StateOverlay } } };
+        // A click on the picture brings back the state overlay a click hid, as in the current Klive IDE.
+        Picture.PointerPressed += (_, _) => StateOverlay.Show();
+        Picture.ScalingChanged += (_, _) => PlaceStateOverlay();
+        Picture.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == BoundsProperty)
+            {
+                PlaceStateOverlay();
+            }
+        };
+        KeyboardSplitter = new LayoutSplitter(
+            isHorizontal: true,
+            () => _dragStartHeight = Keyboard.Bounds.Height,
+            moved => Keyboard.Height = KeyboardHeightFor(_dragStartHeight - moved),
+            () => { })
+        {
+            Classes = { "emulatorSplitter" },
+        };
+        foreach (var strip in new Control[] { StatusInformation, Media, Keyboard, KeyboardSplitter })
+        {
+            SetDock(strip, Avalonia.Controls.Dock.Bottom);
+            Children.Add(strip);
+        }
+
+        Children.Add(Screen);
+
+        Document = new Document(
+            DocumentId, "Emulator", IconIds.Emulator, this,
+            [
+                new PaneCommand("Show/Hide Keyboard", IconIds.Keyboard, new Command("emulator.keyboard", "Show/Hide Keyboard", () =>
+                {
+                    KeyboardShown = !KeyboardShown;
+                })),
+                new PaneCommand("Show/Hide Status Information", IconIds.Info, new Command(
+                    "emulator.status", "Show/Hide Status Information", () =>
+                    {
+                        _statusShown = !_statusShown;
+                        ShowStrips();
+                    })),
+            ])
+        {
+            CanClose = false,
+        };
+
+        machine.FrameCompleted += (_, _) => Draw();
+        machine.StateChanged += (_, _) => Draw();
+        machine.ProgramCounterChanged += (_, _) => Draw();
+        machine.Configured += (_, _) =>
+        {
+            // Another machine waits to be started: its predecessor's picture goes (U1).
+            if (!machine.HasStarted)
+            {
+                Picture.Clear();
+                Picture.EmptySize = new PixelSize(machine.ScreenWidth, machine.ScreenHeight);
+            }
+            Draw();
+        };
+        machine.TapeChanged += (_, _) => ShowTape();
+        ShowTape();
+        Draw();
+    }
+
+    /// <summary>The machine it shows.</summary>
+    public MachineController Machine { get; }
+
+    /// <summary>The emulator's document: always open, with no close button (EM1).</summary>
+    public Document Document { get; }
+
+    /// <summary>The place of the machine's picture, inside a margin.</summary>
+    public Border Screen { get; }
+
+    /// <summary>The machine's picture (P1).</summary>
+    public MachineScreen Picture { get; }
+
+    /// <summary>The machine's state over the top left of its picture, as in the current Klive IDE.</summary>
+    public MachineStateOverlay StateOverlay { get; }
+
+    /// <summary>The strip of the virtual keyboard (EM11); its document command shows and hides it.</summary>
+    public Border Keyboard { get; }
+
+    /// <summary>
+    /// The splitter between the screen and the keyboard: dragging it sets the keyboard's height,
+    /// within <see cref="MinKeyboardHeight"/> and a screen of <see cref="MinScreenHeight"/>.
+    /// </summary>
+    public LayoutSplitter KeyboardSplitter { get; }
+
+    /// <summary>The keyboard's least height, with its margin, as the project author set it.</summary>
+    public const double MinKeyboardHeight = 200;
+
+    /// <summary>The least height the keyboard leaves to the screen.</summary>
+    public const double MinScreenHeight = 120;
+
+    /// <summary>The ZX Spectrum 48K's virtual keyboard (K3).</summary>
+    public ZxSpectrum48Keyboard VirtualKeyboard { get; }
+
+    /// <summary>The media strip (EM11): the tape in the deck and where it plays (T4).</summary>
+    public Border Media { get; }
+
+    /// <summary>The media strip's text.</summary>
+    public string? MediaText => _media.Text;
+
+    /// <summary>Why the last tape could not be read or saved; the media strip shows it until the next tape.</summary>
+    public string? TapeError
+    {
+        get;
+        set
+        {
+            field = value;
+            ShowTape();
+        }
+    }
+
+    /// <summary>
+    /// The status information (EM11, ZX Spectrum 48K plan, U3): the machine's name, the frame
+    /// count, the machine's time for the last frame and on average, the clock with its multiplier
+    /// and the state. Its document command shows and hides it.
+    /// </summary>
+    public Border StatusInformation { get; }
+
+    /// <summary>The status information's text.</summary>
+    public string? StatusText => _status.Text;
+
+    /// <summary>The machine's name, which the status information starts with.</summary>
+    public string MachineName
+    {
+        get;
+        set
+        {
+            field = value;
+            Draw();
+        }
+    } = "";
+
+    /// <summary>
+    /// Whether only the machine's picture shows, as in the emulator window's full screen (EM7): the
+    /// keyboard, the media strip and the status information hide, and come back as they were.
+    /// </summary>
+    public bool PictureOnly
+    {
+        get => _pictureOnly;
+        set
+        {
+            _pictureOnly = value;
+            ShowStrips();
+        }
+    }
+
+    /// <summary>
+    /// Whether the virtual keyboard is shown (outside the picture-only mode): its document command
+    /// and the toolbar's Show/Hide Keyboard turn it.
+    /// </summary>
+    public bool KeyboardShown
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+            field = value;
+            ShowStrips();
+            KeyboardShownChanged?.Invoke(this, EventArgs.Empty);
+        }
+    } = true;
+
+    /// <summary>Raised when <see cref="KeyboardShown"/> changed.</summary>
+    public event EventHandler? KeyboardShownChanged;
+
+    /// <summary>The frames drawn: only while the emulator is shown (EM10).</summary>
+    public long DrawnFrames { get; private set; }
+
+    /// <summary>The machine's frame number of the last picture drawn.</summary>
+    public long LastDrawnFrame { get; private set; }
+
+    /// <summary>The host's keys and the virtual keyboard's clicks, passed to the machine (K1-K3).</summary>
+    public MachineKeys Keys { get; }
+
+    /// <summary>The last key the emulator got (EM8); <see langword="null"/> before the first.</summary>
+    public Key? LastKey { get; private set; }
+
+    /// <summary>Whether the emulator is shown, so it draws its frames (EM10).</summary>
+    public bool IsDrawing => IsEffectivelyVisible && TopLevel.GetTopLevel(this) is not null;
+
+    /// <inheritdoc/>
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _window = TopLevel.GetTopLevel(this) as WindowBase;
+        if (_window is not null)
+        {
+            _window.Deactivated += ReleaseKeys;
+        }
+        Draw();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        if (_window is not null)
+        {
+            _window.Deactivated -= ReleaseKeys;
+            _window = null;
+        }
+        Keys.ReleaseAll();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        // K2: key-ups go elsewhere once the emulator loses the focus.
+        if (change.Property == IsKeyboardFocusWithinProperty && !IsKeyboardFocusWithin)
+        {
+            Keys.ReleaseAll();
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        Focus();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        LastKey = e.Key;
+        // A key the machine takes is handled, so it does not move the focus; the others, such as
+        // F5 and Cmd+S, are left to the IDE's shortcuts (K2).
+        if (Keys.KeyDown(e.PhysicalKey, e.KeyModifiers))
+        {
+            e.Handled = true;
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void OnKeyUp(KeyEventArgs e)
+    {
+        base.OnKeyUp(e);
+        Keys.KeyUp(e.PhysicalKey, e.KeyModifiers);
+    }
+
+    private void ReleaseKeys(object? sender, EventArgs e) => Keys.ReleaseAll();
+
+    private void ShowStrips()
+    {
+        Keyboard.IsVisible = KeyboardShown && !_pictureOnly;
+        KeyboardSplitter.IsVisible = Keyboard.IsVisible;
+        StatusInformation.IsVisible = _statusShown && !_pictureOnly;
+        Media.IsVisible = !_pictureOnly;
+    }
+
+    /* The keyboard's height for a drag: the screen keeps its least height, then the keyboard */
+    private double KeyboardHeightFor(double height)
+    {
+        var room = Screen.Bounds.Height + Keyboard.Bounds.Height - MinScreenHeight;
+        return Math.Max(MinKeyboardHeight, Math.Min(height, room));
+    }
+
+    private void ShowTape()
+    {
+        _media.Classes.Set("error", TapeError is not null);
+        _media.Text = (TapeError, Machine.TapeName) switch
+        {
+            ({ } error, _) => $"Tape: {error}",
+            (null, null) => "Tape: none. Machine › Tape › Select Tape File... puts one in the deck.",
+            (null, { } name) when Machine.TapeBlockIndex >= Machine.TapeBlockCount =>
+                $"Tape: {name} · at its end ({Machine.TapeBlockCount} blocks)",
+            (null, { } name) => $"Tape: {name} · block {Machine.TapeBlockIndex + 1} of {Machine.TapeBlockCount}",
+        };
+    }
+
+    /* The overlay sits a step in from the picture's top left corner, wherever the picture is centred */
+    private void PlaceStateOverlay()
+    {
+        var bounds = Picture.PictureBounds;
+        var step = this.TryFindResource(TokenKeys.Space2, out var value) && value is double space ? space : 0;
+        StateOverlay.Margin = new Thickness(bounds.X + step, bounds.Y + step, 0, 0);
+    }
+
+    private static Border Strip(string kind, Control content) => new() { Classes = { kind }, Child = content };
+
+    private void Draw()
+    {
+        _status.Text = string.Create(
+            CultureInfo.InvariantCulture,
+            $"{(MachineName.Length > 0 ? MachineName + " · " : "")}Frame {Machine.FrameCount:N0} · " +
+            $"{Machine.LastFrameCpuMilliseconds:0.00} / {Machine.AverageFrameCpuMilliseconds:0.00} ms · " +
+            $"{Machine.ClockFrequency / 1e6:0.0000} MHz · {Machine.State}");
+        StateOverlay.Update(Machine);
+        if (IsDrawing && Picture.Show(Machine.Frames) is { } frame)
+        {
+            DrawnFrames++;
+            LastDrawnFrame = frame;
+        }
+
+        // After the picture: its size decides where it sits.
+        PlaceStateOverlay();
+    }
+}

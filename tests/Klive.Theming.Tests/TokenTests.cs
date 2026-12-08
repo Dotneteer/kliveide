@@ -119,7 +119,7 @@ public partial class TokenTests
     [Fact]
     public void Device_text_is_readable_on_the_device_surfaces()
     {
-        foreach (var surface in new[] { TokenKeys.DeviceBezel, TokenKeys.DeviceBody })
+        foreach (var surface in new[] { TokenKeys.DeviceScreen, TokenKeys.DeviceBody })
         {
             AssertContrast(
                 SemanticTokens.Device[TokenKeys.DeviceText], SemanticTokens.Device[surface], 4.5, $"device text on {surface}");

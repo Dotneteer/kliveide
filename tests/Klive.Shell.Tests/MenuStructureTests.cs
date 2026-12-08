@@ -1,5 +1,8 @@
 using Avalonia.Input;
+using Klive.Emulation.Machines.ZxSpectrum48;
+using Klive.Shell.Audio;
 using Klive.Shell.Commands;
+using Klive.Shell.Machines;
 using Klive.Shell.Menus;
 using Klive.Shell.Settings;
 using Klive.Theming;
@@ -16,11 +19,23 @@ public class MenuStructureTests
 
     private static readonly string[] _zoomLevelIds = [.. UserSettings.ZoomLevels.Select(CommandIds.ZoomLevel)];
 
+    private static readonly string[] _modelIds = [.. Enum.GetValues<ZxSpectrum48Model>().Select(CommandIds.MachineModel)];
+
+    private static readonly string[] _speedIds = [.. UserSettings.ClockMultipliers.Select(CommandIds.ClockMultiplier)];
+
+    private static readonly string[] _soundIds = [.. SoundLevels.All.Select(l => CommandIds.SoundLevel(l.Name))];
+
+    private static readonly string[] _screenIds = [.. Enum.GetValues<ScreenScaling>().Select(CommandIds.EmulatorScreen)];
+
     private static readonly string[] _allIds =
     [
         .. typeof(CommandIds).GetFields().Select(f => (string)f.GetRawConstantValue()!),
         .. _themeIds,
         .. _zoomLevelIds,
+        .. _modelIds,
+        .. _speedIds,
+        .. _soundIds,
+        .. _screenIds,
     ];
 
     private static CommandRegistry Registry(params string[] ids)
@@ -50,7 +65,7 @@ public class MenuStructureTests
     {
         var menus = MenuStructure.Build(Registry(_allIds), MenuBarKind.InWindow);
 
-        Assert.Equal(["File", "View", "Help"], menus.Select(m => m.Label));
+        Assert.Equal(["File", "View", "Machine", "Help"], menus.Select(m => m.Label));
         Assert.DoesNotContain(menus, m => m.IsApplicationMenu);
         var text = Menus(Registry(_allIds), MenuBarKind.InWindow);
         Assert.Equal(
@@ -59,10 +74,21 @@ public class MenuStructureTests
         Assert.Equal(
             "view.toggleToolbar, view.toggleStatusBar, view.togglePrimarySideBar, view.toggleSecondarySideBar, view.togglePanel, -, " +
             "view.goBack, view.goForward, -, " +
-            $"Zoom›[view.zoomReset, view.zoomIn, view.zoomOut, -, {string.Join(", ", _zoomLevelIds)}], view.toggleFullScreen, -, " +
+            $"Zoom›[view.zoomReset, view.zoomIn, view.zoomOut, -, {string.Join(", ", _zoomLevelIds)}], " +
+            "Emulator Screen›[view.emulatorScreen.fit, view.emulatorScreen.halfsteps, view.emulatorScreen.wholesteps], " +
+            "view.toggleFullScreen, -, " +
             $"Theme›[{string.Join(", ", _themeIds[..6])}, -, {string.Join(", ", _themeIds[6..])}], -, view.resetLayout",
             text["View"]);
         Assert.Equal("app.about, help.homePage, help.welcome", text["Help"]);
+        Assert.Equal(
+            "Machine Type›[machine.model.pal48, machine.model.ntsc48, machine.model.pal16], -, " +
+            "machine.run, machine.pause, machine.stop, machine.restart, -, " +
+            $"Speed›[{string.Join(", ", _speedIds)}], " +
+            "Sound›[machine.sound.mute, machine.sound.low, machine.sound.medium, machine.sound.high, machine.sound.highest], -, " +
+            "Tape›[machine.selectTapeFile, machine.rewindTape, machine.ejectTape, -, machine.fastLoad], " +
+            "ZX Spectrum 48K›[machine.snowEffect, machine.lateUlaTiming]",
+            text["Machine"]);
+        Assert.Equal("machine.speed.1", _speedIds[0]);
     }
 
     [Fact]
@@ -70,7 +96,7 @@ public class MenuStructureTests
     {
         var menus = MenuStructure.Build(Registry(_allIds), MenuBarKind.MacOSNative);
 
-        Assert.Equal(["Klive IDE", "File", "Edit", "View", "Help"], menus.Select(m => m.Label));
+        Assert.Equal(["Klive IDE", "File", "Edit", "View", "Machine", "Help"], menus.Select(m => m.Label));
         Assert.True(menus[0].IsApplicationMenu);
         var text = Menus(Registry(_allIds), MenuBarKind.MacOSNative);
         Assert.Equal("app.about, -, app.settings", text["Klive IDE"]);

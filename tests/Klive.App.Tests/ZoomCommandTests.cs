@@ -124,16 +124,18 @@ public class ZoomCommandTests
         Assert.Equal(UserSettings.ZoomLevels.Select(percent => $"{percent}%"), levels.Select(c => c.Name));
         Assert.Equal([CommandIds.ZoomLevel(100)], levels.Where(c => c.IsChecked).Select(c => c.Id));
 
-        App.Commands.Run(CommandIds.ZoomLevel(250));
+        Assert.Equal([50, 60, 75, 90, 100, 110, 150, 175, 200], UserSettings.ZoomLevels);
 
-        Assert.Equal(250, App.Settings.ZoomPercent);
-        Assert.Equal(2.5, KliveTheme.CurrentZoom(App.Resources), precision: 9);
-        Assert.Equal([CommandIds.ZoomLevel(250)], levels.Where(c => c.IsChecked).Select(c => c.Id));
+        App.Commands.Run(CommandIds.ZoomLevel(175));
 
-        // A zoom stepped to between the levels checks none.
+        Assert.Equal(175, App.Settings.ZoomPercent);
+        Assert.Equal(1.75, KliveTheme.CurrentZoom(App.Resources), precision: 9);
+        Assert.Equal([CommandIds.ZoomLevel(175)], levels.Where(c => c.IsChecked).Select(c => c.Id));
+
+        // A zoom stepped to between the levels checks none; from 175% the next step is 180%.
         App.Commands.Run(CommandIds.ZoomIn);
 
-        Assert.Equal(260, App.Settings.ZoomPercent);
+        Assert.Equal(180, App.Settings.ZoomPercent);
         Assert.DoesNotContain(levels, c => c.IsChecked);
     });
 

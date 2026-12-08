@@ -1,11 +1,15 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Klive.Emulation.Machines.ZxSpectrum48;
+using Klive.Emulation.Media;
 using Klive.Layout;
+using Klive.Shell.Audio;
 using Klive.Shell.Commands;
 using Klive.Shell.Documents;
 using Klive.Shell.Fakes;
 using Klive.Shell.Icons;
+using Klive.Shell.Machines;
 using Klive.Theming.Icons;
 
 namespace Klive.App;
@@ -13,8 +17,6 @@ namespace Klive.App;
 /// <summary>The IDE's main window. The UI shell plan fills it step by step.</summary>
 public partial class MainWindow : Window
 {
-    private readonly DispatcherTimer _clock;
-
     /// <summary>A main window with the default layout, the emulator and Welcome open.</summary>
     public MainWindow()
         : this(null) => OpenDocuments(null);
@@ -48,12 +50,20 @@ public partial class MainWindow : Window
         PanelView.Arrangement = Arrangement;
         // M4: panes and activity icons are dragged in the layout.
         Layout.Arrangement = Arrangement;
-        Machine = new FakeMachine();
-        Emulator = new FakeEmulator(Machine);
-        // The fake machine completes a frame every 20 milliseconds while it runs.
-        _clock = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(FakeMachine.FrameMilliseconds) };
-        _clock.Tick += (_, _) => Machine.Tick();
-        Machine.StateChanged += (_, _) => _clock.IsEnabled = Machine.State == FakeMachineState.Running;
+        // R1: the machine runs on a thread of its own; what it reports comes back on the UI thread.
+        Spectrum = new ZxSpectrum48Machine();
+        // A1: the sound, where the host has an audio device; without one the machine runs silent.
+        Audio = SdlAudioOutput.TryOpen(out var audioError, AudioDriver);
+        AudioError = audioError;
+        Machine = new MachineController(Spectrum, action => Dispatcher.UIThread.Post(action), audio: Audio);
+        Closed += (_, _) =>
+        {
+            Machine.Dispose();
+            Audio?.Dispose();
+        };
+        // T3: a SAVE's file goes to the saved files' folder, rewritten as each block completes.
+        Machine.TapeSaved += (_, e) => SaveTapeFile(e);
+        Emulator = new Emulator(Machine);
         StatusBarModel = new StatusBarModel(Documents);
         FakeStatusItems.AddTo(StatusBarModel, Machine);
         StatusBarView.Model = StatusBarModel;
@@ -105,11 +115,29 @@ public partial class MainWindow : Window
     /// <summary>The main content area's documents and the pop-out windows' (W1-W3).</summary>
     internal DocumentWindows DocumentWindows { get; }
 
-    /// <summary>The fake machine the toolbar's controls act on (step 20).</summary>
-    internal FakeMachine Machine { get; }
+    /// <summary>The ZX Spectrum 48K's controller, which the toolbar's controls act on (ZX Spectrum 48K plan, R2).</summary>
+    internal MachineController Machine { get; }
+
+    /// <summary>The audio output the machine plays through; <see langword="null"/> where it could not open (<see cref="AudioError"/>).</summary>
+    internal SdlAudioOutput? Audio { get; }
+
+    /// <summary>The SDL audio driver the main window opens; the system's if <see langword="null"/>. The tests name <c>dummy</c>.</summary>
+    internal static string? AudioDriver { get; set; }
+
+    /// <summary>Where a SAVE's <c>.tzx</c> files go (T3): <c>~/Klive/SavedFiles</c>. The tests name another folder.</summary>
+    internal static string SavedFilesFolder { get; set; } = SavedFiles.DefaultFolder;
+
+    /// <summary>The last file a SAVE wrote, or <see langword="null"/>.</summary>
+    internal string? LastSavedFile { get; private set; }
+
+    /// <summary>Why the audio output could not open, or <see langword="null"/>.</summary>
+    internal string? AudioError { get; }
+
+    /// <summary>The emulated ZX Spectrum 48K: only the machine thread touches it, the tests only read it.</summary>
+    internal ZxSpectrum48Machine Spectrum { get; }
 
     /// <summary>The fake emulator, whose document is always open (EM1).</summary>
-    internal FakeEmulator Emulator { get; }
+    internal Emulator Emulator { get; }
 
     /// <summary>
     /// Brings the emulator's tab to the front, in its region, which becomes active (C3), and gives
@@ -127,7 +155,7 @@ public partial class MainWindow : Window
     /// Puts the machine's controls on the toolbar (EM4): a button for each command
     /// (<see cref="MachineToolbar"/>).
     /// </summary>
-    internal void BindToolbar(IEnumerable<Command> commands) => MachineToolbar.Fill(MachineControls, commands);
+    internal void BindToolbar(IEnumerable<Command?> commands) => MachineToolbar.Fill(MachineControls, commands);
 
     /// <summary>The status bar's items, and which are hidden (B2).</summary>
     internal StatusBarModel StatusBarModel { get; }
@@ -150,6 +178,53 @@ public partial class MainWindow : Window
             {
                 await CodeFiles.OpenAsync(path);
             }
+        }
+    }
+
+    /// <summary>Machine › Select Tape File... (T4): picks a <c>.tap</c> or <c>.tzx</c> file and puts it in the tape deck.</summary>
+    internal async Task SelectTapeFileAsync()
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Select Tape File",
+            FileTypeFilter = [new FilePickerFileType("Tape files") { Patterns = ["*.tap", "*.tzx"] }],
+        });
+        if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
+        {
+            InsertTapeFile(path);
+        }
+    }
+
+    /// <summary>
+    /// Reads a tape file and puts it in the deck; a file that cannot be read leaves the deck as it
+    /// was, and the media strip says why.
+    /// </summary>
+    internal bool InsertTapeFile(string path)
+    {
+        try
+        {
+            var tape = TapeFile.Read(File.ReadAllBytes(path));
+            Machine.InsertTape(Path.GetFileName(path), tape.Blocks);
+            Emulator.TapeError = null;
+            return true;
+        }
+        catch (Exception e) when (e is TapeFormatException or IOException or UnauthorizedAccessException)
+        {
+            Emulator.TapeError = $"Cannot read {Path.GetFileName(path)}: {e.Message}";
+            return false;
+        }
+    }
+
+    private void SaveTapeFile(TapeSavedEventArgs saved)
+    {
+        try
+        {
+            LastSavedFile = SavedFiles.Save(SavedFilesFolder, saved.Name, saved.Contents.Span);
+            Emulator.TapeError = null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Emulator.TapeError = $"Cannot save {saved.Name}: {e.Message}";
         }
     }
 

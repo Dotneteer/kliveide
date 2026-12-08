@@ -827,8 +827,10 @@ replaces them.
       and Linux), as in the current Klive IDE. Each command can run only when it would change
       something. The Settings dialog's zoom applies at once too. All are saved.
     - **Changed later, at the project author's request:** View › Zoom also lists the zoom levels
-      of `UserSettings.ZoomLevels` (50% to 150% by ten, then 200%, 250% and 300%;
-      `view.zoom.<percent>`), the current one checked. The zoom left the Settings dialog, which
+      of `UserSettings.ZoomLevels` (50%, 60%, 75%, 90%, 100%, 110%, 150%, 175% and 200%;
+      `view.zoom.<percent>`), the current one checked. 75% and 175% are off the 10% steps: they
+      are valid zooms too, and Zoom In and Zoom Out go from them to the next step (75% to 80% or
+      70%). Zoom In still reaches 300%. The zoom left the Settings dialog, which
       keeps only the macOS menu bar; Settings is registered on macOS only.
     - V13 records how the zoom works and the 300% check; its one *Proposed* item, the unzoomed
       minimums, was confirmed when the plan closed.

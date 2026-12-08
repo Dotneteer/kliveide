@@ -26,8 +26,12 @@ public static class Dimensions
         [TokenKeys.InsetStrip] = new Thickness(2 * SpaceUnit, 0),
         [TokenKeys.InsetDialog] = new Thickness(6 * SpaceUnit),
         [TokenKeys.InsetBadge] = new Thickness(SpaceUnit, 0),
-        // The space around the emulator's screen on its stage.
+        // The space around the emulator's screen.
         [TokenKeys.InsetStage] = new Thickness(8 * SpaceUnit),
+        // The margin around the virtual keyboard's keys, inside its strip.
+        [TokenKeys.InsetKeyboard] = new Thickness(2 * SpaceUnit),
+        // Inside the machine's state overlay over the emulator's screen: the current Klive IDE's.
+        [TokenKeys.InsetOverlay] = new Thickness(3 * SpaceUnit, 2, 3 * SpaceUnit, 4),
         // Around a scroll bar's handle, inside its track.
         [TokenKeys.InsetScrollBar] = new Thickness(2),
         // The selected activity's marker, on the activity bar's outer edge, and the selected tab's,
@@ -55,8 +59,9 @@ public static class Dimensions
         [TokenKeys.SizeActivityBar] = 48d,
         [TokenKeys.SizeActivityButton] = 44d,
         [TokenKeys.SizeSplitter] = 4d,
-        // The fake virtual keyboard's height, until the machines' keyboards come.
-        [TokenKeys.SizeKeyboard] = 120d,
+        // The virtual keyboard's height: the ZX Spectrum 48K's keys at about half the current
+        // Klive IDE's units, so the smallest legends stay readable.
+        [TokenKeys.SizeKeyboard] = 260d,
         // The thin scroll bar's track, on tab rows: a 6-pixel handle within its inset (the current
         // Klive IDE's `thinScrollBar`).
         [TokenKeys.SizeScrollBarThin] = 10d,

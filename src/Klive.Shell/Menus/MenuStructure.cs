@@ -1,4 +1,7 @@
+using Klive.Emulation.Machines.ZxSpectrum48;
+using Klive.Shell.Audio;
 using Klive.Shell.Commands;
+using Klive.Shell.Machines;
 using Klive.Shell.Settings;
 using Klive.Theming;
 
@@ -48,12 +51,28 @@ public static class MenuStructure
                 CommandIds.ZoomReset, CommandIds.ZoomIn, CommandIds.ZoomOut, Separator,
                 .. UserSettings.ZoomLevels.Select(CommandIds.ZoomLevel),
             ]),
+            new Submenu("Emulator Screen", [.. Enum.GetValues<ScreenScaling>().Select(CommandIds.EmulatorScreen)]),
             // macOS adds its own Enter Full Screen to a menu titled View; ours would repeat it.
             .. mac ? Array.Empty<object>() : [CommandIds.ToggleFullScreen],
             Separator,
             new Submenu("Theme", [.. ThemeItems(Theme.Dark), Separator, .. ThemeItems(Theme.Light)]),
             Separator,
             CommandIds.ResetLayout,
+        ]);
+        // ZX Spectrum 48K plan, U1, as the current Klive IDE's Machine menu: the machine type, running
+        // it, its speed and sound, its tape, and its hardware's options in a submenu named after it.
+        Add("Machine", [
+            new Submenu("Machine Type", [.. Enum.GetValues<ZxSpectrum48Model>().Select(CommandIds.MachineModel)]),
+            Separator,
+            CommandIds.MachineRun, CommandIds.MachinePause, CommandIds.MachineStop, CommandIds.MachineRestart,
+            Separator,
+            new Submenu("Speed", [.. UserSettings.ClockMultipliers.Select(CommandIds.ClockMultiplier)]),
+            new Submenu("Sound", [.. SoundLevels.All.Select(level => CommandIds.SoundLevel(level.Name))]),
+            Separator,
+            new Submenu("Tape", [
+                CommandIds.SelectTapeFile, CommandIds.RewindTape, CommandIds.EjectTape, Separator, CommandIds.FastLoad,
+            ]),
+            new Submenu("ZX Spectrum 48K", [CommandIds.SnowEffect, CommandIds.LateUlaTiming]),
         ]);
         Add("Help", [
             .. mac ? Array.Empty<object>() : [CommandIds.About],

@@ -1,3 +1,5 @@
+using System.Globalization;
+using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Theming;
 
 namespace Klive.Shell.Commands;
@@ -99,6 +101,10 @@ public static class CommandIds
     /// <summary>View › Zoom › a zoom level: <paramref name="percent"/>, one of <see cref="Settings.UserSettings.ZoomLevels"/>.</summary>
     public static string ZoomLevel(int percent) => $"view.zoom.{percent}";
 
+    /// <summary>View › Emulator Screen › how the emulator's picture is scaled.</summary>
+    public static string EmulatorScreen(Machines.ScreenScaling scaling) =>
+        $"view.emulatorScreen.{scaling.ToString().ToLowerInvariant()}";
+
     /// <summary>View › Theme › a theme with an accent: one item for each pair.</summary>
     public static string ThemeWithAccent(Theme theme, AccentId accent) =>
         $"view.theme.{CamelCase(theme.ToString())}.{CamelCase(accent.ToString())}";
@@ -113,7 +119,8 @@ public static class CommandIds
     /// <summary>Help › Klive IDE Home Page: opens the web site in the browser.</summary>
     public const string HomePage = "help.homePage";
 
-    // The machine's controls, on the toolbar (EM4); the Machine and Debug menus come later (B6).
+    // The machine's controls, on the toolbar (EM4) and in the Machine menu, and the Machine menu's
+    // other commands (ZX Spectrum 48K plan, T4, U1); the Debug menu comes later (B6).
 
     /// <summary>Run Machine (Continue while paused): starts the machine and focuses the emulator (EM9).</summary>
     public const string MachineRun = "machine.run";
@@ -129,6 +136,38 @@ public static class CommandIds
 
     /// <summary>Restart: starts the machine again and focuses the emulator (EM9).</summary>
     public const string MachineRestart = "machine.restart";
+
+    /// <summary>Machine › Select Tape File...: puts a <c>.tap</c> or <c>.tzx</c> file in the tape deck (ZX Spectrum 48K plan, T4).</summary>
+    public const string SelectTapeFile = "machine.selectTapeFile";
+
+    /// <summary>Machine › Rewind Tape: starts the tape again from its first block.</summary>
+    public const string RewindTape = "machine.rewindTape";
+
+    /// <summary>Machine › Eject Tape: takes the tape out of the deck.</summary>
+    public const string EjectTape = "machine.ejectTape";
+
+    /// <summary>Show/Hide Keyboard on the toolbar: the emulator's virtual keyboard, as the current Klive IDE's toolbar has it.</summary>
+    public const string ToggleEmulatorKeyboard = "emulator.toggleKeyboard";
+
+    /// <summary>Machine › Tape › Fast Load: loads by the ROM's trap rather than in real time (T2).</summary>
+    public const string FastLoad = "machine.fastLoad";
+
+    /// <summary>Machine › Machine Type › a model: powers the machine on as <paramref name="model"/> (U1).</summary>
+    public static string MachineModel(ZxSpectrum48Model model) =>
+        $"machine.model.{model.ToString().ToLowerInvariant()}";
+
+    /// <summary>Machine › Speed › a clock multiplier, one of <see cref="Settings.UserSettings.ClockMultipliers"/>.</summary>
+    public static string ClockMultiplier(int multiplier) =>
+        string.Create(CultureInfo.InvariantCulture, $"machine.speed.{multiplier}");
+
+    /// <summary>Machine › Sound › a sound level, by its name in <see cref="Audio.SoundLevels.All"/>.</summary>
+    public static string SoundLevel(string name) => $"machine.sound.{name.ToLowerInvariant()}";
+
+    /// <summary>Machine › ZX Spectrum 48K › Snow Effect.</summary>
+    public const string SnowEffect = "machine.snowEffect";
+
+    /// <summary>Machine › ZX Spectrum 48K › Late ULA Timing.</summary>
+    public const string LateUlaTiming = "machine.lateUlaTiming";
 
     /// <summary>Step Into: steps the paused machine.</summary>
     public const string StepInto = "debug.stepInto";

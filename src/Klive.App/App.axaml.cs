@@ -1,15 +1,18 @@
 using System.Diagnostics;
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Layout;
+using Klive.Shell.Audio;
 using Klive.Shell.Commands;
 using Klive.Shell.Documents;
-using Klive.Shell.Fakes;
 using Klive.Shell.Icons;
+using Klive.Shell.Machines;
 using Klive.Shell.Menus;
 using Klive.Shell.Settings;
 using Klive.Theming;
@@ -107,17 +110,20 @@ public partial class App : Application
             Commands.Find(id)?.NotifyCanRunChanged();
         }
 
-        foreach (var id in ThemeAndZoomChoiceIds())
+        foreach (var id in ThemeAndZoomChoiceIds().Concat(_machineSettingCommands))
         {
             Commands.Find(id)?.NotifyCheckedChanged();
         }
+
+        ApplyMachineSettings();
     }
 
     // The ids of View › Theme's and View › Zoom's checked items.
     private static IEnumerable<string> ThemeAndZoomChoiceIds() =>
         Enum.GetValues<Theme>()
             .SelectMany(theme => Palette.Accents.Select(accent => CommandIds.ThemeWithAccent(theme, accent.Id)))
-            .Concat(UserSettings.ZoomLevels.Select(CommandIds.ZoomLevel));
+            .Concat(UserSettings.ZoomLevels.Select(CommandIds.ZoomLevel))
+            .Concat(Enum.GetValues<ScreenScaling>().Select(CommandIds.EmulatorScreen));
 
     /// <summary>View › Zoom: applies and saves a new zoom.</summary>
     internal void Zoom(int percent) => ChangeSettings(Settings with { ZoomPercent = percent });
@@ -165,6 +171,17 @@ public partial class App : Application
             Commands.Register(new Command(CommandIds.ZoomLevel(percent), $"{percent}%", () => Zoom(percent))
             {
                 IsCheckedWhen = () => Settings.ZoomPercent == percent,
+            });
+        }
+
+        // View › Emulator Screen: how the emulator's picture is scaled into its space.
+        foreach (var scaling in Enum.GetValues<ScreenScaling>())
+        {
+            Commands.Register(new Command(
+                CommandIds.EmulatorScreen(scaling), ScreenScalingRule.Name(scaling),
+                () => ChangeSettings(Settings with { EmulatorScreen = scaling }))
+            {
+                IsCheckedWhen = () => Settings.EmulatorScreen == scaling,
             });
         }
 
@@ -234,7 +251,10 @@ public partial class App : Application
             CommandIds.Redo, "Redo", () => _mainWindow!.CodeFiles.Redo(ActiveDocument), () => ActiveFile?.Buffer.CanRedo == true));
     }
 
-    /// <summary>The machine's controls on the toolbar (EM4), acting on the fake machine (step 20).</summary>
+    /// <summary>
+    /// The machine's controls on the toolbar (EM4), acting on the machine's controller (ZX Spectrum
+    /// 48K plan, R2). The Step commands stay disabled until the debugging plan.
+    /// </summary>
     private void RegisterMachineCommands()
     {
         Machine(CommandIds.MachineRun, RunName(debug: false), IconIds.Run, m => m.CanStart || m.IsPaused, m => Run(m, debug: false), focus: true);
@@ -242,11 +262,65 @@ public partial class App : Application
         Machine(CommandIds.MachinePause, "Pause", IconIds.Pause, m => m.CanPause, m => m.Pause());
         Machine(CommandIds.MachineStop, "Stop", IconIds.Stop, m => m.CanStopOrRestart, m => m.Stop());
         Machine(CommandIds.MachineRestart, "Restart", IconIds.Restart, m => m.CanStopOrRestart, m => m.Restart(), focus: true);
-        Machine(CommandIds.StepInto, "Step Into", IconIds.StepInto, m => m.IsPaused, m => m.Step());
-        Machine(CommandIds.StepOver, "Step Over", IconIds.StepOver, m => m.IsPaused, m => m.Step());
-        Machine(CommandIds.StepOut, "Step Out", IconIds.StepOut, m => m.IsPaused, m => m.Step());
+        Machine(CommandIds.StepInto, "Step Into", IconIds.StepInto, _ => MachineController.CanStep, _ => { });
+        Machine(CommandIds.StepOver, "Step Over", IconIds.StepOver, _ => MachineController.CanStep, _ => { });
+        Machine(CommandIds.StepOut, "Step Out", IconIds.StepOut, _ => MachineController.CanStep, _ => { });
 
-        static void Run(FakeMachine machine, bool debug)
+        // T4: the tape commands of the Machine menu.
+        Commands.Register(new Command(
+            CommandIds.SelectTapeFile, "Select Tape File...", () => _ = _mainWindow!.SelectTapeFileAsync(),
+            () => _mainWindow?.Machine.HasTapeDeck == true));
+        Commands.Register(new Command(
+            CommandIds.RewindTape, "Rewind Tape", () => _mainWindow!.Machine.RewindTape(), () => _mainWindow?.Machine.TapeName is not null)
+        { Icon = IconIds.RewindTape });
+
+        // The emulator's keyboard, on the toolbar as in the current Klive IDE.
+        Commands.Register(new Command(
+            CommandIds.ToggleEmulatorKeyboard, "Show/Hide Keyboard",
+            () => _mainWindow!.Emulator.KeyboardShown = !_mainWindow.Emulator.KeyboardShown, HasMachine)
+        {
+            Icon = IconIds.Keyboard,
+            IsCheckedWhen = () => _mainWindow?.Emulator.KeyboardShown == true,
+        });
+        Commands.Register(new Command(
+            CommandIds.EjectTape, "Eject Tape", () => _mainWindow!.Machine.EjectTape(), () => _mainWindow?.Machine.TapeName is not null));
+
+        // U1, U2: the machine's settings, user settings that reach the machine as they change.
+        foreach (var model in Enum.GetValues<ZxSpectrum48Model>())
+        {
+            Setting(CommandIds.MachineModel(model), ZxSpectrum48Settings.ModelName(model),
+                s => s with { MachineModel = model }, s => s.MachineModel == model);
+        }
+
+        foreach (var multiplier in UserSettings.ClockMultipliers)
+        {
+            Setting(CommandIds.ClockMultiplier(multiplier),
+                multiplier == 1 ? "Normal" : string.Create(CultureInfo.InvariantCulture, $"{multiplier}x"),
+                s => s with { ClockMultiplier = multiplier }, s => s.ClockMultiplier == multiplier);
+        }
+
+        foreach (var (name, level) in SoundLevels.All)
+        {
+            Setting(CommandIds.SoundLevel(name), name, s => s with { SoundLevel = level }, s => s.SoundLevel.Equals(level));
+        }
+
+        Setting(CommandIds.FastLoad, "Fast Load", s => s with { FastLoad = !s.FastLoad }, s => s.FastLoad, IconIds.FastLoad);
+        Setting(CommandIds.SnowEffect, "Snow Effect", s => s with { SnowEffect = !s.SnowEffect }, s => s.SnowEffect);
+        Setting(CommandIds.LateUlaTiming, "Late ULA Timing", s => s with { LateUlaTiming = !s.LateUlaTiming }, s => s.LateUlaTiming);
+
+        void Setting(string id, string name, Func<UserSettings, UserSettings> change, Func<UserSettings, bool> isChecked, string? icon = null)
+        {
+            _machineSettingCommands.Add(id);
+            Commands.Register(new Command(id, name, () => ChangeSettings(change(Settings)), HasMachine)
+            {
+                Icon = icon,
+                IsCheckedWhen = () => isChecked(Settings),
+            });
+        }
+
+        bool HasMachine() => _mainWindow is not null;
+
+        static void Run(MachineController machine, bool debug)
         {
             if (machine.IsPaused)
             {
@@ -259,7 +333,7 @@ public partial class App : Application
         }
 
         // EM9: Run, Debug, Continue and Restart give the emulator the focus.
-        void Machine(string id, string name, string icon, Func<FakeMachine, bool> canRun, Action<FakeMachine> run, bool focus = false) =>
+        void Machine(string id, string name, string icon, Func<MachineController, bool> canRun, Action<MachineController> run, bool focus = false) =>
             Commands.Register(new Command(id, name, () =>
             {
                 run(_mainWindow!.Machine);
@@ -285,10 +359,47 @@ public partial class App : Application
         CommandIds.MachineRestart, CommandIds.StepInto, CommandIds.StepOver, CommandIds.StepOut,
     ];
 
+    /// <summary>
+    /// The toolbar's buttons, in the current Klive IDE's groups: the machine's controls, the
+    /// keyboard, then the tape's Fast Load and Rewind; <see langword="null"/> divides two groups.
+    /// </summary>
+    private IEnumerable<Command?> ToolbarCommands() =>
+    [
+        .. _machineCommands.Select(id => Commands[id]),
+        null,
+        Commands[CommandIds.ToggleEmulatorKeyboard],
+        null,
+        Commands[CommandIds.FastLoad],
+        Commands[CommandIds.RewindTape],
+    ];
+
+    private static readonly string[] _tapeCommands = [CommandIds.SelectTapeFile, CommandIds.RewindTape, CommandIds.EjectTape];
+
+    /* The Machine menu's settings: their check marks follow the settings */
+    private readonly List<string> _machineSettingCommands = [];
+
+    /* The settings the main window's machine has, so a change applies only what differs */
+    private UserSettings? _machineSettings;
+
+    /// <summary>Gives the main window's machine the machine settings (U1, U2) that changed since it got them last.</summary>
+    private void ApplyMachineSettings()
+    {
+        if (_mainWindow is not { } window)
+        {
+            return;
+        }
+
+        ZxSpectrum48Settings.Apply(window.Machine, _machineSettings, Settings);
+        window.Emulator.MachineName = ZxSpectrum48Settings.ModelName(Settings.MachineModel);
+        window.Emulator.Picture.Scaling = Settings.EmulatorScreen;
+        window.Emulator.KeyboardShown = Settings.ShowKeyboard;
+        _machineSettings = Settings;
+    }
+
     /// <summary>Gives the machine's controls the machine's state: whether each can run, and Run's and Debug's names.</summary>
     private void UpdateMachineCommands()
     {
-        foreach (var id in _machineCommands)
+        foreach (var id in _machineCommands.Concat(_tapeCommands))
         {
             Commands[id].NotifyCanRunChanged();
         }
@@ -369,8 +480,21 @@ public partial class App : Application
         _mainWindow.Documents.DocumentsChanged += (_, _) => UpdateFileCommands();
         _mainWindow.CodeFiles.Changed += (_, _) => UpdateFileCommands();
         WatchPopOuts(_mainWindow);
-        _mainWindow.BindToolbar(_machineCommands.Select(id => Commands[id]));
+        _mainWindow.BindToolbar(ToolbarCommands());
+        // The keyboard's visibility is a user setting: the toolbar's button and the document's command save it.
+        var emulator = _mainWindow.Emulator;
+        emulator.KeyboardShownChanged += (_, _) =>
+        {
+            Commands[CommandIds.ToggleEmulatorKeyboard].NotifyCheckedChanged();
+            if (emulator.KeyboardShown != Settings.ShowKeyboard)
+            {
+                ChangeSettings(Settings with { ShowKeyboard = emulator.KeyboardShown });
+            }
+        };
         _mainWindow.Machine.StateChanged += (_, _) => UpdateMachineCommands();
+        _mainWindow.Machine.TapeChanged += (_, _) => UpdateMachineCommands();
+        _machineSettings = null;
+        ApplyMachineSettings();
         // B2: the hidden status bar items are user settings, saved when one is hidden or shown.
         var statusBar = _mainWindow.StatusBarModel;
         statusBar.SetHiddenIds(Settings.HiddenStatusBarItems);
@@ -535,7 +659,7 @@ public partial class App : Application
     private void ShowEmulatorWindow(MainWindow main)
     {
         var window = new EmulatorWindow(main.DocumentWindows, main.Emulator);
-        MachineToolbar.Fill(window.MachineControls, _machineCommands.Select(id => Commands[id]));
+        MachineToolbar.Fill(window.MachineControls, ToolbarCommands());
         if (_emulatorPlace is { } place)
         {
             _emulatorPlace = null;

@@ -4,6 +4,7 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Klive.App/Klive.App.csproj" />
+    <Project Path="src/Klive.Emulation/Klive.Emulation.csproj" />
     <Project Path="src/Klive.Layout/Klive.Layout.csproj" />
     <Project Path="src/Klive.Shell/Klive.Shell.csproj" />
     <Project Path="src/Klive.Theming/Klive.Theming.csproj" />
@@ -11,6 +12,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Klive.App.Tests/Klive.App.Tests.csproj" />
     <Project Path="tests/Klive.DocsCheck.Tests/Klive.DocsCheck.Tests.csproj" />
+    <Project Path="tests/Klive.Emulation.Tests/Klive.Emulation.Tests.csproj" />
     <Project Path="tests/Klive.Layout.Tests/Klive.Layout.Tests.csproj" />
     <Project Path="tests/Klive.Shell.Tests/Klive.Shell.Tests.csproj" />
     <Project Path="tests/Klive.Theming.Tests/Klive.Theming.Tests.csproj" />

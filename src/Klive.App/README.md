@@ -20,7 +20,9 @@ restores their layout. It builds the executable `Klive`, which the kits pack. It
   panel's Maximize and Move commands, View › Reset Layout, File › Open File..., Edit › Undo and
   Redo, Save (Cmd+S, in no menu), the home page, and the machine's controls on the toolbar (Run
   and Debug Machine, which become Continue while paused, Pause, Stop, Restart, Step Into, Over and
-  Out, with the current Klive IDE's F-key shortcuts; no Machine or Debug menu yet). Save, Undo and Redo act on the active
+  Out, with the current Klive IDE's F-key shortcuts; then, past dividers as in the current
+  IDE's toolbar, Show/Hide Keyboard, Fast Load and Rewind Tape; no Debug menu yet). A button
+  whose command is on or off has an accent border while it is on (`MachineToolbar`). Save, Undo and Redo act on the active
   document's file (C6). `ChangeSettings` applies new settings (theme, accent, zoom) at once and saves them.
   A style in `App.axaml` takes every window's and popup's font size from a token, so the zoom
   reaches Fluent's controls too. On macOS with native menus it
@@ -56,7 +58,7 @@ restores their layout. It builds the executable `Klive`, which the kits pack. It
 - `EmulatorWindow`: the emulator's own window (EM2, EM3, EM5-EM7), opened when the emulator pops
   out: the emulator alone under a toolbar of the machine's controls (`MachineToolbar`, as on the
   main window's toolbar), no menu but the shortcuts, never smaller than 720 × 480. It takes the
-  focus when it opens (EM8). In full screen only the picture shows (`FakeEmulator.PictureOnly`),
+  focus when it opens (EM8). In full screen only the picture shows (`Emulator.PictureOnly`),
   the toolbar slides in over it while the mouse is within its height of the top edge, and Esc
   leaves full screen. Closing it puts the emulator back (`DocumentWindows.PutBack`).
 - Saving the layout (S1, S2): `App.CreateMainWindow` makes the main window from the layout in the

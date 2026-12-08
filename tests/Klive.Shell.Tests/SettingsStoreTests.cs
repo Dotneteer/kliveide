@@ -1,5 +1,8 @@
 using System.Text.Json.Nodes;
+using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Layout;
+using Klive.Shell.Audio;
+using Klive.Shell.Machines;
 using Klive.Shell.Settings;
 using Klive.Theming;
 using Xunit;
@@ -102,14 +105,54 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Contains(load.Problems, p => p.Contains("\"macMenuBar\"", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void The_machine_settings_round_trip_and_broken_ones_fall_back()
+    {
+        var settings = new UserSettings
+        {
+            MachineModel = ZxSpectrum48Model.Pal16,
+            ClockMultiplier = 24,
+            SoundLevel = SoundLevels.Mute,
+            FastLoad = false,
+            SnowEffect = false,
+            LateUlaTiming = true,
+            EmulatorScreen = ScreenScaling.WholeSteps,
+            ShowKeyboard = false,
+        };
+        Store().Save(settings);
+        var file = File.ReadAllText(FilePath);
+        Assert.Contains("\"machineModel\": \"pal16\"", file, StringComparison.Ordinal);
+        Assert.Contains("\"soundLevel\": 0", file, StringComparison.Ordinal);
+        Assert.Contains("\"emulatorScreen\": \"whole-steps\"", file, StringComparison.Ordinal);
+        Assert.Contains("\"showKeyboard\": false", file, StringComparison.Ordinal);
+        Assert.Equal(settings, Store().Load().Settings);
+
+        WriteFile("""
+            { "machineModel": "zx81", "clockMultiplier": 3, "soundLevel": 0.5, "fastLoad": "no", "snowEffect": false, "lateUlaTiming": null, "emulatorScreen": "huge" }
+            """);
+        var load = Store().Load();
+
+        Assert.Equal(new UserSettings { SnowEffect = false }, load.Settings);
+        Assert.Equal(6, load.Problems.Count);
+        Assert.Equal(ScreenScaling.Fit, new UserSettings().EmulatorScreen);
+        Assert.True(new UserSettings().ShowKeyboard);
+        Assert.Equal(1, new UserSettings().ClockMultiplier);
+        Assert.Equal(ZxSpectrum48Model.Pal48, new UserSettings().MachineModel);
+        Assert.Equal(SoundLevels.High, new UserSettings().SoundLevel);
+        Assert.True(new UserSettings().FastLoad && new UserSettings().SnowEffect && !new UserSettings().LateUlaTiming);
+    }
+
     [Theory]
     [InlineData(40, false)]
     [InlineData(50, true)]
     [InlineData(110, true)]
     [InlineData(115, false)]
+    [InlineData(75, true)]
+    [InlineData(175, true)]
+    [InlineData(185, false)]
     [InlineData(300, true)]
     [InlineData(310, false)]
-    public void Zoom_is_a_10_percent_step_from_50_to_300(int percent, bool valid) =>
+    public void Zoom_is_a_10_percent_step_from_50_to_300_or_a_level_of_the_menu(int percent, bool valid) =>
         Assert.Equal(valid, UserSettings.IsValidZoom(percent));
 
     [Fact]
@@ -119,6 +162,9 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Equal(90, UserSettings.ZoomedOut(100));
         Assert.Equal(300, UserSettings.ZoomedIn(300));
         Assert.Equal(50, UserSettings.ZoomedOut(50));
+        // The menu's levels off the grid step to the grid's neighbours.
+        Assert.Equal((80, 70), (UserSettings.ZoomedIn(75), UserSettings.ZoomedOut(75)));
+        Assert.Equal((180, 170), (UserSettings.ZoomedIn(175), UserSettings.ZoomedOut(175)));
 
         var percent = UserSettings.MinZoomPercent;
         var steps = 0;

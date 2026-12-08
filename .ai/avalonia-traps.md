@@ -19,9 +19,18 @@ icons.
   `PointToClient` honor it, so place the windows apart and send the other window's point, in the
   source window's coordinates, to the source window (`WindowDragTests`). The pressed control
   keeps getting the moves, as a captured pointer does on the desktop.
-- A `DispatcherTimer` the app starts (the fake machine's clock) can fire during
-  `Dispatcher.UIThread.RunJobs()` in a headless test. Assert counts relative to a value read
-  after the last `RunJobs`, or check them before the dispatcher runs.
+- The machine runs on its own thread and posts each frame to the UI thread, so frames arrive
+  during `Dispatcher.UIThread.RunJobs()` in a headless test. Wait for them with a loop of
+  `Thread.Sleep` and `RunJobs` (`EmulatorTests.WaitForFrames`); assert counts relative to a value
+  read after the last `RunJobs`, or check them before the dispatcher runs.
+  - A state the machine thread holds for a frame or two (a typed keystroke's keys) can come and go
+    between two polls on a slow CI runner. Watch it from a sampler thread that spins until the
+    work is done, then assert what it saw (`EmulatorTests`, the virtual keyboard's extended mode).
+  - Settings sent one after another reach the machine as separate commands: wait until all of
+    them show, not the first (`MachineMenuTests.A_new_window_gets_the_saved_settings`).
+- `Focus()` on a control that is not shown does nothing and reports nothing: after
+  `FocusEmulator`, a document in the same region as the emulator is behind it, so open its tab
+  again before focusing its content.
 - Do not count on a `DispatcherTimer` to tick in a headless test, even with `Thread.Sleep` between
   `RunJobs` calls, nor on it not ticking: it may fire now and then. A test of a timer's work calls
   its step itself (`DocumentAreaView.AutoScroll`, reached through `InternalsVisibleTo`) and
@@ -86,6 +95,9 @@ icons.
   throws "already has a visual parent" on its first measure (`PaneGroupView`).
 - `BringIntoView` on a control that has not been laid out yet does nothing: post it to the
   dispatcher at `DispatcherPriority.Loaded`, after the layout pass (`RegionView`).
+- A style's type selector matches only that exact type: `Border.x` does not style a class
+  derived from `Border`. Override `StyleKeyOverride` to return the base type, and the base's
+  styles and the theme's template apply (`MachineStateOverlay`).
 - `AvaloniaProperty.Register` belongs in a static field initializer or static constructor; a
   helper method that calls it fails the build (AVP1001).
 
@@ -96,6 +108,16 @@ icons.
   A source that is not a button (a pane header, a `Border`) captures nothing by itself: capture
   the pointer on the press (`e.Pointer.Capture`), or the moves go to whatever is under the mouse.
   `PaneDrag.Attach` does both kinds.
+
+## Native libraries
+
+- On macOS and Linux, `Environment.SetEnvironmentVariable` changes .NET's own copy of the
+  environment only: a native library's `getenv` does not see it. Pass a setting to SDL as a hint
+  (`SDL_SetHint`), as `SdlAudioOutput.TryOpen` does with the tests' `dummy` audio driver.
+- SDL3 comes from `ppy.SDL3-CS`, whose package carries the native library for each runtime;
+  `dotnet run`, the tests and the kits find it with no step of ours. Its functions are
+  `DllImport`s and its callbacks unmanaged function pointers, so a callback is an
+  `[UnmanagedCallersOnly]` static method that finds its object through a `GCHandle`.
 
 ## Fonts
 

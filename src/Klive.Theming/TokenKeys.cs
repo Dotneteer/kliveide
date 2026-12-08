@@ -17,7 +17,6 @@ public static class TokenKeys
     public const string SurfaceHover = "Klive.Surface.Hover";
     public const string SurfaceActive = "Klive.Surface.Active";
     public const string SurfaceSelected = "Klive.Surface.Selected";
-    public const string SurfaceStage = "Klive.Surface.Stage";
     public const string TextPrimary = "Klive.Text.Primary";
     public const string TextSecondary = "Klive.Text.Secondary";
     public const string TextTertiary = "Klive.Text.Tertiary";
@@ -59,9 +58,23 @@ public static class TokenKeys
     public const string ToolbarIconDebug = "Klive.ToolbarIcon.Debug";
 
     // Device surfaces (the same in both themes, rule V5).
-    public const string DeviceBezel = "Klive.Device.Bezel";
+    public const string DeviceScreen = "Klive.Device.Screen";
     public const string DeviceBody = "Klive.Device.Body";
     public const string DeviceText = "Klive.Device.Text";
+    public const string DeviceKey = "Klive.Device.Key";
+    public const string DeviceLegendMain = "Klive.Device.Legend.Main";
+    public const string DeviceLegendSymbol = "Klive.Device.Legend.Symbol";
+    public const string DeviceLegendAbove = "Klive.Device.Legend.Above";
+    public const string DeviceLegendBelow = "Klive.Device.Legend.Below";
+    public const string DeviceInkBlue = "Klive.Device.Ink.Blue";
+    public const string DeviceInkRed = "Klive.Device.Ink.Red";
+    public const string DeviceInkMagenta = "Klive.Device.Ink.Magenta";
+    public const string DeviceInkGreen = "Klive.Device.Ink.Green";
+    public const string DeviceInkCyan = "Klive.Device.Ink.Cyan";
+    public const string DeviceInkYellow = "Klive.Device.Ink.Yellow";
+    public const string DeviceInkWhite = "Klive.Device.Ink.White";
+    public const string DeviceInkGrey = "Klive.Device.Ink.Grey";
+    public const string DeviceInkGreyDark = "Klive.Device.Ink.GreyDark";
 
     // Layer 3: dimensions (the same in both themes). Sizes are doubles, insets Thickness values,
     // radii CornerRadius values, durations TimeSpan values.
@@ -75,6 +88,8 @@ public static class TokenKeys
     public const string InsetDialog = "Klive.Inset.Dialog";
     public const string InsetBadge = "Klive.Inset.Badge";
     public const string InsetStage = "Klive.Inset.Stage";
+    public const string InsetKeyboard = "Klive.Inset.Keyboard";
+    public const string InsetOverlay = "Klive.Inset.Overlay";
     public const string InsetScrollBar = "Klive.Inset.ScrollBar";
     public const string IndicatorLeft = "Klive.Indicator.Left";
     public const string IndicatorRight = "Klive.Indicator.Right";

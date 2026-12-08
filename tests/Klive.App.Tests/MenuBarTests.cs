@@ -35,7 +35,7 @@ public class MenuBarTests
         var window = WindowWith(MenuBarKind.InWindow);
         var bar = window.MenuBar!;
 
-        Assert.Equal(["File", "View", "Help"], bar.Items.OfType<MenuItem>().Select(i => (string?)i.Header));
+        Assert.Equal(["File", "View", "Machine", "Help"], bar.Items.OfType<MenuItem>().Select(i => (string?)i.Header));
         Assert.Equal(0, bar.Bounds.Top);
         Assert.Equal(bar.Bounds.Bottom, window.GetControl<Border>("Toolbar").Bounds.Top);
         Assert.Null(NativeMenu.GetMenu(window));
@@ -63,9 +63,12 @@ public class MenuBarTests
 
         Assert.Null(window.MenuBar);
         var menus = NativeMenu.GetMenu(window)!.Items.OfType<NativeMenuItem>().ToList();
-        Assert.Equal(["File", "Edit", "View", "Help"], menus.Select(m => m.Header));
+        Assert.Equal(["File", "Edit", "View", "Machine", "Help"], menus.Select(m => m.Header));
         Assert.Equal(["Open File..."], menus[0].Menu!.Items.OfType<NativeMenuItem>().Select(i => i.Header));
         Assert.Equal(["Undo", "Redo"], menus[1].Menu!.Items.OfType<NativeMenuItem>().Select(i => i.Header));
-        Assert.Equal(["Klive IDE Home Page"], menus[3].Menu!.Items.OfType<NativeMenuItem>().Select(i => i.Header));
+        Assert.Equal(
+            ["Machine Type", "Run Machine", "Pause", "Stop", "Restart", "Speed", "Sound", "Tape", "ZX Spectrum 48K"],
+            menus[3].Menu!.Items.OfType<NativeMenuItem>().Where(i => i is not NativeMenuItemSeparator).Select(i => i.Header));
+        Assert.Equal(["Klive IDE Home Page"], menus[4].Menu!.Items.OfType<NativeMenuItem>().Select(i => i.Header));
     }
 }

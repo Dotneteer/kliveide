@@ -4,8 +4,9 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media.Transformation;
+using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Layout;
-using Klive.Shell.Fakes;
+using Klive.Shell.Machines;
 using Klive.Theming;
 
 namespace Klive.App;
@@ -13,7 +14,7 @@ namespace Klive.App;
 /// <summary>
 /// The emulator's own window (UI shell plan, EM2, EM3, EM5-EM7): the emulator alone, with a toolbar
 /// of the machine's controls and no menu, never smaller than 720 × 480. In full screen only the
-/// machine's picture shows (<see cref="FakeEmulator.PictureOnly"/>); the toolbar slides in over it
+/// machine's picture shows (<see cref="Emulator.PictureOnly"/>); the toolbar slides in over it
 /// while the mouse is within the toolbar's height of the top edge, and Esc leaves full screen. Closing the window puts the
 /// emulator back among the main window's tabs (<see cref="DocumentWindows.PutBack"/>).
 /// </summary>
@@ -24,12 +25,12 @@ public partial class EmulatorWindow : Window
 
     /// <summary>For the AXAML previewer only.</summary>
     public EmulatorWindow()
-        : this(new DocumentWindows(new DocumentArea()), new FakeEmulator(new FakeMachine()))
+        : this(new DocumentWindows(new DocumentArea()), new Emulator(new MachineController(new ZxSpectrum48Machine(), _ => { })))
     {
     }
 
     /// <summary>The window of <paramref name="emulator"/>, popped out alone from <paramref name="windows"/>.</summary>
-    public EmulatorWindow(DocumentWindows windows, FakeEmulator emulator)
+    public EmulatorWindow(DocumentWindows windows, Emulator emulator)
     {
         ArgumentNullException.ThrowIfNull(windows);
         ArgumentNullException.ThrowIfNull(emulator);
@@ -53,7 +54,7 @@ public partial class EmulatorWindow : Window
     internal DocumentWindows Windows { get; }
 
     /// <summary>The emulator it shows.</summary>
-    internal FakeEmulator Emulator { get; }
+    internal Emulator Emulator { get; }
 
     /// <summary>Whether the toolbar shows: always, except in full screen while the mouse is away from the top edge.</summary>
     internal bool IsToolbarShown => _toolbarShown;

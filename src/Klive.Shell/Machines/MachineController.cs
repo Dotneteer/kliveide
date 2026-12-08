@@ -1,0 +1,681 @@
+using System.Collections.Concurrent;
+using Klive.Emulation;
+using Klive.Emulation.Media;
+using Klive.Shell.Audio;
+
+namespace Klive.Shell.Machines;
+
+/// <summary>
+/// Runs a machine on a thread of its own (ZX Spectrum 48K plan, R1-R4) and keeps the states and
+/// rules of the toolbar's controls (R2), as the current Klive IDE's <c>MachineController.ts</c> does.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The UI thread calls the commands; each changes <see cref="State"/> at once, so the controls follow
+/// without waiting, and queues the work for the machine thread, which takes the queue between
+/// frames. The machine thread runs one frame, hands its picture over (<see cref="Frames"/>), and
+/// waits until the next frame's time: <see cref="IMachine.TactsInFrame"/> clock periods after the
+/// last one's. A frame with a clock multiplier holds that many times the tacts in the same time.
+/// </para>
+/// <para>
+/// What the machine thread reports reaches the UI through the post delegate, so the events come on
+/// the UI thread. A report of a run that has been stopped or restarted since is dropped.
+/// </para>
+/// <para>
+/// The machine's sound goes to the audio output, if there is one: the machine makes its samples
+/// at the device's rate, and each frame's go into the output's ring. The ring's queue nudges the
+/// frame timing (<see cref="AudioRing.PaceFactor"/>), so the machine keeps the device's pace.
+/// </para>
+/// <para>
+/// The machine can type by itself (<see cref="Type"/>): around each frame, the machine thread
+/// presses and releases the keys of the keystrokes queued, which a stop or a restart drops.
+/// </para>
+/// <para>
+/// A machine with a tape deck (<see cref="ITapeDeck"/>) gets its tapes through the controller
+/// (ZX Spectrum 48K plan, T4): a tape stays in the deck over restarts, and plays from its start
+/// after each. The deck's position comes back with each frame; a block a SAVE completed comes back
+/// as the whole SAVE so far, a <c>.tzx</c> file (<see cref="TapeSaved"/>).
+/// </para>
+/// </remarks>
+public sealed class MachineController : IDisposable
+{
+    /* How many frames late the machine may fall before it stops catching up and keeps the pace from now */
+    private const int MaxLagFrames = 5;
+
+    private readonly IMachine _machine;
+    private readonly IFrameClock _clock;
+    private readonly Action<Action> _post;
+    private readonly ConcurrentQueue<Action> _commands = new();
+    private readonly AutoResetEvent _wake = new(false);
+    private readonly Thread? _thread;
+    private readonly IAudioOutput? _audio;
+    private readonly AudioRing? _ring;
+    private readonly ITapeDeck? _deck;
+    private volatile float _gain = (float)SoundLevels.High;
+
+    /* The machine thread's own state: only it reads and writes these */
+    private bool _running;
+    private bool _exit;
+    private int _threadRun;
+    private long _nextFrameTime;
+    private bool _paceFromNow;
+    private readonly Queue<KeySequence> _sequences = new();
+    private KeySequence? _sequence;
+    private int _strokeIndex;
+    private int _strokeDelay;
+    private int _strokeHold;
+    private bool _strokeDown;
+    private int _savedRevision;
+
+    /* The UI's run: a report of an older one is dropped */
+    private int _run;
+    private long _measuredFrames;
+    private bool _disposed;
+
+    /// <summary>Creates the controller of <paramref name="machine"/> and starts its thread.</summary>
+    /// <param name="machine">The machine; from now on only the machine thread touches it.</param>
+    /// <param name="post">Runs an action on the UI thread, later.</param>
+    /// <param name="clock">The clock; the real one if omitted.</param>
+    /// <param name="audio">Where the sound goes; none if omitted.</param>
+    public MachineController(IMachine machine, Action<Action> post, IFrameClock? clock = null, IAudioOutput? audio = null)
+        : this(machine, post, clock ?? new SystemFrameClock(), startThread: true, audio)
+    {
+    }
+
+    /* Without a thread, the tests turn the machine thread's loop by hand (RunIteration) */
+    internal MachineController(IMachine machine, Action<Action> post, IFrameClock clock, bool startThread, IAudioOutput? audio = null)
+    {
+        _machine = machine ?? throw new ArgumentNullException(nameof(machine));
+        _post = post ?? throw new ArgumentNullException(nameof(post));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        BaseClockFrequency = machine.BaseClockFrequency;
+        TactsInFrame = machine.TactsInFrame;
+        ScreenWidth = machine.ScreenWidth;
+        ScreenHeight = machine.ScreenHeight;
+        _deck = machine as ITapeDeck;
+        if (_deck is not null)
+        {
+            _deck.FastLoad = true;
+        }
+        if (audio is not null)
+        {
+            _audio = audio;
+            machine.SetAudioSampleRate(audio.SampleRate);
+            _ring = audio.CreateRing((double)audio.SampleRate * TactsInFrame / BaseClockFrequency);
+        }
+        if (startThread)
+        {
+            _thread = new Thread(ThreadLoop) { IsBackground = true, Name = "Klive machine" };
+            _thread.Start();
+        }
+    }
+
+    /// <summary>Raised on the UI thread after the state changed.</summary>
+    public event EventHandler? StateChanged;
+
+    /// <summary>Raised on the UI thread after the machine completed a frame.</summary>
+    public event EventHandler? FrameCompleted;
+
+    /// <summary>
+    /// Raised on the UI thread when a SAVE completed a block: the SAVE's blocks so far as a
+    /// <c>.tzx</c> file, named after its header (T3).
+    /// </summary>
+    public event EventHandler<TapeSavedEventArgs>? TapeSaved;
+
+    /// <summary>Raised on the UI thread when the tape, or where it plays, changed.</summary>
+    public event EventHandler? TapeChanged;
+
+    /// <summary>
+    /// Raised on the UI thread after <see cref="Configure"/> changed the machine, or the clock
+    /// multiplier changed: the clock, the frame and the picture's size may differ now.
+    /// </summary>
+    public event EventHandler? Configured;
+
+    /// <summary>Raised on the UI thread when <see cref="ProgramCounter"/> was read: at a pause and at a stop.</summary>
+    public event EventHandler? ProgramCounterChanged;
+
+    /// <summary>The machine's state.</summary>
+    public MachineState State { get; private set; }
+
+    /// <summary>Whether the machine has a tape deck.</summary>
+    public bool HasTapeDeck => _deck is not null;
+
+    /// <summary>The tape's name in the deck, its file's name; <see langword="null"/> when there is none.</summary>
+    public string? TapeName { get; private set; }
+
+    /// <summary>The tape's blocks; 0 when there is no tape.</summary>
+    public int TapeBlockCount { get; private set; }
+
+    /// <summary>The block the tape plays or plays next, as last reported; <see cref="TapeBlockCount"/> at its end.</summary>
+    public int TapeBlockIndex { get; private set; }
+
+    /// <summary>Fast loading (T2), on by default; it takes effect between frames.</summary>
+    public bool FastLoad
+    {
+        get;
+        set
+        {
+            field = value;
+            if (_deck is { } deck)
+            {
+                Send(() => deck.FastLoad = value);
+            }
+        }
+    } = true;
+
+    /// <summary>
+    /// Whether the machine was started since it was made, or since <see cref="Configure"/> made it
+    /// another machine; a stopped machine that was not shows "Not yet started".
+    /// </summary>
+    public bool HasStarted { get; private set; }
+
+    /// <summary>The CPU's program counter, as read at the last pause or stop.</summary>
+    public ushort ProgramCounter { get; private set; }
+
+    /// <summary>Whether it was started with Debug rather than Run.</summary>
+    public bool IsDebugging { get; private set; }
+
+    /// <summary>The frames completed since the machine started, as last reported.</summary>
+    public long FrameCount { get; private set; }
+
+    /// <summary>The machine's time for the last frame, in milliseconds.</summary>
+    public double LastFrameCpuMilliseconds { get; private set; }
+
+    /// <summary>The machine's average time for a frame since it started, in milliseconds.</summary>
+    public double AverageFrameCpuMilliseconds { get; private set; }
+
+    /// <summary>
+    /// The clock multiplier (ZX Spectrum 48K plan, U1): a frame holds this many times the tacts in
+    /// the same time. It takes effect at the next frame.
+    /// </summary>
+    public int ClockMultiplier
+    {
+        get;
+        set
+        {
+            field = value;
+            Send(() => _machine.TargetClockMultiplier = value);
+            Configured?.Invoke(this, EventArgs.Empty);
+        }
+    } = 1;
+
+    /// <summary>The clock frequency with the multiplier, in Hz.</summary>
+    public long ClockFrequency => (long)BaseClockFrequency * ClockMultiplier;
+
+    /// <summary>The finished frames' pictures.</summary>
+    public MachineFrames Frames { get; } = new();
+
+    /// <summary>The machine's base clock frequency in Hz.</summary>
+    public int BaseClockFrequency { get; private set; }
+
+    /// <summary>The tacts of a frame at the base clock.</summary>
+    public int TactsInFrame { get; private set; }
+
+    /// <summary>The machine's picture's width in pixels.</summary>
+    public int ScreenWidth { get; private set; }
+
+    /// <summary>The machine's picture's height in pixels.</summary>
+    public int ScreenHeight { get; private set; }
+
+    /// <summary>The ring the sound goes through; <see langword="null"/> without an audio output.</summary>
+    public AudioRing? AudioRing => _ring;
+
+    /// <summary>The sound level, from 0 (mute) to 1 (<see cref="SoundLevels"/>); it takes effect at the next frame.</summary>
+    public double SoundLevel
+    {
+        get => _gain;
+        set => _gain = (float)Math.Clamp(value, 0, 1);
+    }
+
+    /// <summary>A frame's time, in milliseconds.</summary>
+    public double FrameMilliseconds => TactsInFrame * 1000.0 / BaseClockFrequency;
+
+    /// <summary>
+    /// Whether the machine is typing keystrokes by itself (<see cref="Type"/>): the sequences it
+    /// was given and has not finished.
+    /// </summary>
+    public bool IsTyping => PendingSequences > 0;
+
+    /* The sequences typed and not finished yet, as the UI knows them */
+    private int PendingSequences { get; set; }
+
+    /// <summary>Whether Run and Debug can start it.</summary>
+    public bool CanStart => State == MachineState.Stopped;
+
+    /// <summary>Whether Pause can pause it.</summary>
+    public bool CanPause => State == MachineState.Running;
+
+    /// <summary>Whether Continue can go on.</summary>
+    public bool IsPaused => State == MachineState.Paused;
+
+    /// <summary>Whether Stop and Restart act.</summary>
+    public bool CanStopOrRestart => State != MachineState.Stopped;
+
+    /// <summary>Whether Step Into, Step Over and Step Out can step: not until the debugging plan (R2).</summary>
+    public static bool CanStep => false;
+
+    /// <summary>A line about the state, for the status bar: "Machine: running".</summary>
+    public string StateText => State switch
+    {
+        MachineState.Running => IsDebugging ? "Machine: debugging" : "Machine: running",
+        MachineState.Paused => "Machine: paused",
+        _ => "Machine: stopped",
+    };
+
+    /// <summary>Starts the stopped machine from a hard reset; Debug runs as Run until the debugging plan (R2).</summary>
+    public void Start(bool debug)
+    {
+        if (CanStart)
+        {
+            IsDebugging = debug;
+            StartRun();
+        }
+    }
+
+    /// <summary>Pauses the running machine after its current frame.</summary>
+    public void Pause()
+    {
+        if (CanPause)
+        {
+            Send(() =>
+            {
+                _running = false;
+                ReportProgramCounter();
+            });
+            Set(MachineState.Paused);
+        }
+    }
+
+    /// <summary>Goes on from a pause, debugging or not.</summary>
+    public void Continue(bool debug)
+    {
+        if (IsPaused)
+        {
+            IsDebugging = debug;
+            Send(() =>
+            {
+                _running = true;
+                _paceFromNow = true;
+            });
+            Set(MachineState.Running);
+        }
+    }
+
+    /// <summary>Stops the machine; the next start is a hard reset.</summary>
+    public void Stop()
+    {
+        if (CanStopOrRestart)
+        {
+            _run++;
+            var run = _run;
+            PendingSequences = 0;
+            Send(() =>
+            {
+                _running = false;
+                _threadRun = run;
+                ClearKeystrokes();
+                ReportProgramCounter();
+            });
+            IsDebugging = false;
+            Set(MachineState.Stopped);
+        }
+    }
+
+    /// <summary>Stop, then Start: the machine runs again from a hard reset.</summary>
+    public void Restart()
+    {
+        if (CanStopOrRestart)
+        {
+            StartRun();
+        }
+    }
+
+    /// <summary>Presses or releases a key of the machine, between frames.</summary>
+    public void SetKeyStatus(int key, bool down) => Send(() => _machine.SetKeyStatus(key, down));
+
+    /// <summary>
+    /// Has the running machine type <paramref name="keystrokes"/> by itself, frame by frame (K3),
+    /// after the sequences given before. <paramref name="when"/>, if given, decides on the machine
+    /// thread, as the sequence starts, whether it is typed at all: it may read the machine.
+    /// </summary>
+    public void Type(IReadOnlyList<Keystroke> keystrokes, Func<IMachine, bool>? when = null)
+    {
+        ArgumentNullException.ThrowIfNull(keystrokes);
+        if (State != MachineState.Running || keystrokes.Count == 0)
+        {
+            return;
+        }
+        PendingSequences++;
+        var sequence = new KeySequence(keystrokes, when, _run);
+        Send(() => _sequences.Enqueue(sequence));
+    }
+
+    /// <summary>Puts a tape in the deck, at its start: <paramref name="name"/> is its file's name.</summary>
+    public void InsertTape(string name, IReadOnlyList<TapeDataBlock> blocks)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(blocks);
+        if (_deck is not { } deck)
+        {
+            return;
+        }
+        TapeName = name;
+        TapeBlockCount = blocks.Count;
+        TapeBlockIndex = 0;
+        Send(() => deck.InsertTape(blocks));
+        TapeChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Starts the tape again from its first block.</summary>
+    public void RewindTape()
+    {
+        if (_deck is { } deck && TapeName is not null)
+        {
+            TapeBlockIndex = 0;
+            Send(deck.RewindTape);
+            TapeChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Takes the tape out of the deck.</summary>
+    public void EjectTape()
+    {
+        if (_deck is { } deck && TapeName is not null)
+        {
+            TapeName = null;
+            TapeBlockCount = 0;
+            TapeBlockIndex = 0;
+            Send(deck.EjectTape);
+            TapeChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>
+    /// Changes the machine on the machine thread, between frames: <paramref name="change"/> may set
+    /// its options or power it on as another model (U1). With <paramref name="newMachine"/>, the
+    /// change makes it another machine, as the current Klive IDE makes a new one for another model:
+    /// a machine that runs or is paused stops, its picture goes, and it waits to be started
+    /// (<see cref="HasStarted"/>). The clock, the frame and the picture's size are read again
+    /// afterwards (<see cref="Configured"/>).
+    /// </summary>
+    public void Configure(Action<IMachine> change, bool newMachine = false)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        if (newMachine)
+        {
+            HasStarted = false;
+            Stop();
+        }
+        Send(() =>
+        {
+            change(_machine);
+            if (newMachine)
+            {
+                Frames.Clear();
+            }
+            var (clock, tacts) = (_machine.BaseClockFrequency, _machine.TactsInFrame);
+            var (width, height) = (_machine.ScreenWidth, _machine.ScreenHeight);
+            _post(() =>
+            {
+                (BaseClockFrequency, TactsInFrame) = (clock, tacts);
+                (ScreenWidth, ScreenHeight) = (width, height);
+                Configured?.Invoke(this, EventArgs.Empty);
+            });
+        });
+    }
+
+    /// <summary>Ends the machine thread; the machine stops where it is.</summary>
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+        _disposed = true;
+        _commands.Enqueue(() => _exit = true);
+        _wake.Set();
+        _thread?.Join();
+        _wake.Dispose();
+    }
+
+    /* On the machine thread: where the machine stopped, for the UI */
+    private void ReportProgramCounter()
+    {
+        var pc = _machine.ProgramCounter;
+        _post(() =>
+        {
+            ProgramCounter = pc;
+            ProgramCounterChanged?.Invoke(this, EventArgs.Empty);
+        });
+    }
+
+    /* A start from Stopped and a restart both begin with a hard reset, as in the current Klive IDE */
+    private void StartRun()
+    {
+        HasStarted = true;
+        _run++;
+        var run = _run;
+        FrameCount = 0;
+        LastFrameCpuMilliseconds = 0;
+        AverageFrameCpuMilliseconds = 0;
+        _measuredFrames = 0;
+        PendingSequences = 0;
+        Send(() =>
+        {
+            ClearKeystrokes();
+            _machine.HardReset();
+            _threadRun = run;
+            _running = true;
+            _paceFromNow = true;
+        });
+        Set(MachineState.Running);
+    }
+
+    /* Queues work for the machine thread; after Dispose there is none to do it */
+    private void Send(Action command)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+        _commands.Enqueue(command);
+        _wake.Set();
+    }
+
+    private void Set(MachineState state)
+    {
+        // The device asks for samples only while the machine makes them; a pause empties the ring.
+        if (state == MachineState.Running)
+        {
+            _audio?.Play();
+        }
+        else
+        {
+            _audio?.Pause();
+        }
+        State = state;
+        StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ThreadLoop()
+    {
+        while (!_exit)
+        {
+            if (!RunIteration() && !_exit)
+            {
+                _wake.WaitOne();
+            }
+        }
+    }
+
+    /*
+     * One turn of the machine thread: the queued commands, then a frame if one is due, or a wait
+     * until it is. False when there is nothing to do until the next command.
+     */
+    internal bool RunIteration()
+    {
+        while (_commands.TryDequeue(out var command))
+        {
+            command();
+        }
+        if (_exit || !_running)
+        {
+            return false;
+        }
+
+        var now = _clock.Now;
+        // The machine's own values: a model's frame and clock may differ (U1).
+        var frameTicks = _machine.TactsInFrame * _clock.Frequency / _machine.BaseClockFrequency;
+        if (_paceFromNow || now - _nextFrameTime > MaxLagFrames * frameTicks)
+        {
+            _paceFromNow = false;
+            _nextFrameTime = now;
+        }
+        if (now < _nextFrameTime)
+        {
+            _clock.WaitUntil(_nextFrameTime, _wake);
+            return true;
+        }
+
+        BeforeFrameKeystroke();
+        RunFrame();
+        AfterFrameKeystroke();
+        // A2: the sound's queue lengthens or shortens the next frame a little.
+        _nextFrameTime += _ring is null ? frameTicks : (long)(frameTicks * _ring.PaceFactor);
+        return true;
+    }
+
+    /* The typed keystroke's keys go down before a frame, once its delay passed */
+    private void BeforeFrameKeystroke()
+    {
+        while (_sequence is null && _sequences.TryDequeue(out var next))
+        {
+            if (next.When is { } when && !when(_machine))
+            {
+                Finished(next);
+                continue;
+            }
+            _sequence = next;
+            _strokeIndex = 0;
+            BeginKeystroke();
+        }
+        if (_sequence is null || _strokeDown)
+        {
+            return;
+        }
+        if (_strokeDelay > 0)
+        {
+            _strokeDelay--;
+            return;
+        }
+        SetKeys(_sequence.Keystrokes[_strokeIndex], true);
+        _strokeDown = true;
+    }
+
+    /* ... and go up after its last frame; then the next keystroke begins */
+    private void AfterFrameKeystroke()
+    {
+        if (_sequence is null || !_strokeDown || --_strokeHold > 0)
+        {
+            return;
+        }
+        SetKeys(_sequence.Keystrokes[_strokeIndex], false);
+        _strokeDown = false;
+        if (++_strokeIndex < _sequence.Keystrokes.Count)
+        {
+            BeginKeystroke();
+            return;
+        }
+        Finished(_sequence);
+        _sequence = null;
+    }
+
+    private void BeginKeystroke()
+    {
+        var keystroke = _sequence!.Keystrokes[_strokeIndex];
+        _strokeDelay = Math.Max(0, keystroke.Delay);
+        _strokeHold = Math.Max(1, keystroke.Hold);
+    }
+
+    private void SetKeys(Keystroke keystroke, bool down)
+    {
+        foreach (var key in keystroke.Keys)
+        {
+            _machine.SetKeyStatus(key, down);
+        }
+    }
+
+    /* A stop or a restart drops what is left to type, and lets go of its keys */
+    private void ClearKeystrokes()
+    {
+        if (_sequence is not null && _strokeDown)
+        {
+            SetKeys(_sequence.Keystrokes[_strokeIndex], false);
+        }
+        _sequence = null;
+        _strokeDown = false;
+        _sequences.Clear();
+    }
+
+    private void Finished(KeySequence sequence) => _post(() =>
+    {
+        if (sequence.Run == _run && PendingSequences > 0)
+        {
+            PendingSequences--;
+        }
+    });
+
+    private void RunFrame()
+    {
+        var start = _clock.Now;
+        _machine.ExecuteFrame();
+        var cpuMilliseconds = (_clock.Now - start) * 1000.0 / _clock.Frequency;
+        _ring?.Write(_machine.AudioSamples, _gain);
+        Frames.Publish(_machine);
+        var run = _threadRun;
+        var frames = _machine.Frames;
+        var tapeBlock = _deck?.TapeBlockIndex ?? 0;
+        var saved = SavedTape();
+        _post(() =>
+        {
+            if (saved is { } file)
+            {
+                // A file a SAVE wrote is the user's even after a stop.
+                TapeSaved?.Invoke(this, new TapeSavedEventArgs(file.Name, file.Contents));
+            }
+            if (run != _run)
+            {
+                return;
+            }
+            FrameCount = frames;
+            LastFrameCpuMilliseconds = cpuMilliseconds;
+            _measuredFrames++;
+            AverageFrameCpuMilliseconds += (cpuMilliseconds - AverageFrameCpuMilliseconds) / _measuredFrames;
+            if (TapeName is not null && tapeBlock != TapeBlockIndex)
+            {
+                TapeBlockIndex = Math.Min(tapeBlock, TapeBlockCount);
+                TapeChanged?.Invoke(this, EventArgs.Empty);
+            }
+            FrameCompleted?.Invoke(this, EventArgs.Empty);
+        });
+    }
+
+    /* The SAVE's blocks so far as a .tzx file, when it completed a block since the last frame */
+    private (string Name, byte[] Contents)? SavedTape()
+    {
+        if (_deck is not { } deck)
+        {
+            return null;
+        }
+        var revision = deck.TapeSavedRevision;
+        if (revision == _savedRevision || revision == 0)
+        {
+            _savedRevision = revision;
+            return null;
+        }
+        _savedRevision = revision;
+        return Klive.Emulation.Media.SavedTape.ToTzx(deck.TapeSavedBlocks);
+    }
+
+    private sealed record KeySequence(IReadOnlyList<Keystroke> Keystrokes, Func<IMachine, bool>? When, int Run);
+}

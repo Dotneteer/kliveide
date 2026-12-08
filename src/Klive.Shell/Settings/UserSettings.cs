@@ -1,5 +1,8 @@
 using System.Text.Json;
+using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Layout;
+using Klive.Shell.Audio;
+using Klive.Shell.Machines;
 using Klive.Theming;
 
 namespace Klive.Shell.Settings;
@@ -47,6 +50,30 @@ public sealed record UserSettings
     /// </summary>
     public IReadOnlyList<string> HiddenStatusBarItems { get; init; } = [];
 
+    /// <summary>Whether the emulator shows the virtual keyboard, as the current Klive IDE keeps it; shown by default.</summary>
+    public bool ShowKeyboard { get; init; } = true;
+
+    /// <summary>How the emulator's picture is scaled into its space, from View › Emulator Screen.</summary>
+    public ScreenScaling EmulatorScreen { get; init; } = ScreenScaling.Fit;
+
+    /// <summary>The machine's model, from Machine › Machine Type (ZX Spectrum 48K plan, U1, U2).</summary>
+    public ZxSpectrum48Model MachineModel { get; init; } = ZxSpectrum48Model.Pal48;
+
+    /// <summary>The clock multiplier, from Machine › Speed: one of <see cref="ClockMultipliers"/>.</summary>
+    public int ClockMultiplier { get; init; } = 1;
+
+    /// <summary>The sound level, from Machine › Sound: one of <see cref="SoundLevels.All"/>.</summary>
+    public double SoundLevel { get; init; } = SoundLevels.High;
+
+    /// <summary>Fast loading from the tape (T2), from Machine › Tape › Fast Load.</summary>
+    public bool FastLoad { get; init; } = true;
+
+    /// <summary>The ULA's snow effect, on as in the current Klive IDE.</summary>
+    public bool SnowEffect { get; init; } = true;
+
+    /// <summary>The late ULA timing, off as in the current Klive IDE.</summary>
+    public bool LateUlaTiming { get; init; }
+
     /// <summary>
     /// The layout the IDE had when it closed last (S1): the main window, the side bars, the panel
     /// and the panes; <see langword="null"/> for the default layout.
@@ -67,6 +94,10 @@ public sealed record UserSettings
     public bool Equals(UserSettings? other) =>
         other is not null && Theme == other.Theme && Accent == other.Accent && ZoomPercent == other.ZoomPercent
         && MacMenuBar == other.MacMenuBar && HiddenStatusBarItems.SequenceEqual(other.HiddenStatusBarItems)
+        && MachineModel == other.MachineModel && ClockMultiplier == other.ClockMultiplier
+        && SoundLevel.Equals(other.SoundLevel) && FastLoad == other.FastLoad && SnowEffect == other.SnowEffect
+        && LateUlaTiming == other.LateUlaTiming && EmulatorScreen == other.EmulatorScreen
+        && ShowKeyboard == other.ShowKeyboard
         && Json(Layout, SettingsJsonContext.Default.SavedShell) == Json(other.Layout, SettingsJsonContext.Default.SavedShell)
         && Json(Documents, SettingsJsonContext.Default.SavedDocuments) == Json(other.Documents, SettingsJsonContext.Default.SavedDocuments);
 
@@ -79,16 +110,36 @@ public sealed record UserSettings
     /// <summary>The zoom of View › Zoom › Actual Size.</summary>
     public const int ActualSizePercent = 100;
 
-    /// <summary>The zoom levels View › Zoom lists, every one valid (<see cref="IsValidZoom"/>).</summary>
-    public static IReadOnlyList<int> ZoomLevels { get; } = [50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 200, 250, 300];
+    /// <summary>
+    /// The zoom levels View › Zoom lists, every one valid (<see cref="IsValidZoom"/>). 75% and
+    /// 175% are off Zoom In's and Zoom Out's 10% steps.
+    /// </summary>
+    public static IReadOnlyList<int> ZoomLevels { get; } = [50, 60, 75, 90, 100, 110, 150, 175, 200];
 
-    /// <summary>The zoom one step in from <paramref name="percent"/>, never past the maximum.</summary>
-    public static int ZoomedIn(int percent) => Math.Min(MaxZoomPercent, percent + ZoomStepPercent);
+    /// <summary>
+    /// The zoom one step in from <paramref name="percent"/>: the next 10% step, so 75% goes to
+    /// 80%; never past the maximum.
+    /// </summary>
+    public static int ZoomedIn(int percent) =>
+        Math.Min(MaxZoomPercent, (percent / ZoomStepPercent * ZoomStepPercent) + ZoomStepPercent);
 
-    /// <summary>The zoom one step out from <paramref name="percent"/>, never past the minimum.</summary>
-    public static int ZoomedOut(int percent) => Math.Max(MinZoomPercent, percent - ZoomStepPercent);
+    /// <summary>
+    /// The zoom one step out from <paramref name="percent"/>: the previous 10% step, so 75% goes
+    /// to 70%; never past the minimum.
+    /// </summary>
+    public static int ZoomedOut(int percent) =>
+        Math.Max(MinZoomPercent, ((percent + ZoomStepPercent - 1) / ZoomStepPercent * ZoomStepPercent) - ZoomStepPercent);
 
-    /// <summary>Whether a zoom value is one the IDE offers.</summary>
+    /// <summary>Whether a zoom value is one the IDE offers: a 10% step from the minimum to the maximum, or a level of the menu.</summary>
     public static bool IsValidZoom(int percent) =>
-        percent is >= MinZoomPercent and <= MaxZoomPercent && percent % ZoomStepPercent == 0;
+        (percent is >= MinZoomPercent and <= MaxZoomPercent && percent % ZoomStepPercent == 0) || ZoomLevels.Contains(percent);
+
+    /// <summary>The clock multipliers Machine › Speed lists: the current Klive IDE's.</summary>
+    public static IReadOnlyList<int> ClockMultipliers { get; } = [1, 2, 4, 6, 8, 10, 12, 16, 20, 24];
+
+    /// <summary>Whether a clock multiplier is one the IDE offers.</summary>
+    public static bool IsValidClockMultiplier(int multiplier) => ClockMultipliers.Contains(multiplier);
+
+    /// <summary>Whether a sound level is one the IDE offers.</summary>
+    public static bool IsValidSoundLevel(double level) => SoundLevels.All.Any(l => l.Level.Equals(level));
 }

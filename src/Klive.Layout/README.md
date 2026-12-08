@@ -175,7 +175,8 @@ both sides: it takes no space of its own. It draws a line (`LineBrush`) and, whi
 over it or drags it, fills itself (`HighlightBrush`). Dragging it calls the model's `Drag`; a
 splitter being dragged stays while its part is hidden, so dragging back out opens it again. The
 app styles the brushes and gives the activity bar's width and the splitter's thickness from
-tokens.
+tokens. Its constructor is public, so a view outside the layout, such as the emulator's split
+between its screen and its keyboard, uses the same splitter.
 
 The host shows that a snap is on purpose (L6a, `Views/LayoutHost.Snap.cs`); the model still snaps at
 once, and only the drawing differs:

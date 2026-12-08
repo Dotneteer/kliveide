@@ -77,7 +77,8 @@ public class IconViewTests
 
         Assert.Equal(
             [IconIds.Run, IconIds.RunDebug, IconIds.Pause, IconIds.Stop, IconIds.Restart,
-             IconIds.StepInto, IconIds.StepOver, IconIds.StepOut],
+             IconIds.StepInto, IconIds.StepOver, IconIds.StepOut,
+             IconIds.Keyboard, IconIds.FastLoad, IconIds.RewindTape],
             icons);
         window.Close();
     }
@@ -104,11 +105,15 @@ public class IconViewTests
         var window = Open();
         var buttons = window.MachineControls.Children.OfType<Button>().ToList();
 
-        Assert.Equal(["run", "debug", "debug", "stop", "run", "debug", "debug", "debug"],
-            buttons.Select(b => b.Classes.Single(c => c is "run" or "debug" or "stop")));
+        Assert.Equal(["run", "debug", "debug", "stop", "run", "debug", "debug", "debug", "plain", "plain", "plain"],
+            buttons.Select(b => b.Classes.Single(c => c is "run" or "debug" or "stop" or "plain")));
         Assert.Equal(Colour(window, TokenKeys.ToolbarIconRun), IconColour(buttons[0]));
         Assert.Equal(Colour(window, TokenKeys.ToolbarIconDebug), IconColour(buttons[1]));
-        Assert.All(buttons.Skip(2), b => Assert.Equal(Colour(window, TokenKeys.TextDisabled), IconColour(b)));
+        Assert.All(buttons.Skip(2).Take(6), b => Assert.Equal(Colour(window, TokenKeys.TextDisabled), IconColour(b)));
+        // The keyboard and Fast Load are the text's colour; Rewind needs a tape.
+        Assert.Equal(Colour(window, TokenKeys.TextPrimary), IconColour(buttons[8]));
+        Assert.Equal(Colour(window, TokenKeys.TextPrimary), IconColour(buttons[9]));
+        Assert.Equal(Colour(window, TokenKeys.TextDisabled), IconColour(buttons[10]));
         window.Close();
 
         static Color IconColour(Button button) =>

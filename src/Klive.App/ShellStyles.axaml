@@ -284,6 +284,24 @@
   <Style Selector="Button.toolbarButton.stop icons|KliveIcon">
     <Setter Property="Foreground" Value="{DynamicResource Klive.ToolbarIcon.Stop}" />
   </Style>
+  <Style Selector="Button.toolbarButton.plain icons|KliveIcon">
+    <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Primary}" />
+  </Style>
+  <!-- A button that is on, as the current Klive IDE marks it: an accent border. -->
+  <Style Selector="Button.toolbarButton /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.toolbarButton.selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource Klive.Accent.Solid}" />
+  </Style>
+  <!-- Parts the toolbar's groups, as the current Klive IDE's separator. -->
+  <Style Selector="Border.toolbarSeparator">
+    <Setter Property="Width" Value="1" />
+    <Setter Property="Height" Value="{DynamicResource Klive.Icon.Md}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Background" Value="{DynamicResource Klive.Border.Subtle}" />
+  </Style>
   <Style Selector="Button.toolbarButton.view icons|KliveIcon">
     <Setter Property="Foreground" Value="{DynamicResource Klive.ToolbarIcon.View}" />
   </Style>
@@ -291,28 +309,40 @@
   <Style Selector="Button.toolbarButton:disabled icons|KliveIcon">
     <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Disabled}" />
   </Style>
-  <!-- The fake emulator (step 20): a dark screen on the stage, the device strips below (EM11). -->
-  <Style Selector="DockPanel.emulator">
-    <Setter Property="Background" Value="{DynamicResource Klive.Surface.Stage}" />
-  </Style>
+  <!-- The emulator (step 20): the machine's picture on the document's own ground (P1), the device
+       strips below (EM11). -->
   <Style Selector="Border.emulatorScreen">
-    <Setter Property="Background" Value="{DynamicResource Klive.Device.Bezel}" />
     <Setter Property="Margin" Value="{DynamicResource Klive.Inset.Stage}" />
-  </Style>
-  <Style Selector="StackPanel.emulatorScreenText">
-    <Setter Property="Spacing" Value="{DynamicResource Klive.Space.4}" />
-  </Style>
-  <Style Selector="TextBlock.emulatorText">
-    <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.200}" />
-    <Setter Property="Foreground" Value="{DynamicResource Klive.Device.Text}" />
   </Style>
   <Style Selector="Border.emulatorKeyboard">
     <Setter Property="Background" Value="{DynamicResource Klive.Device.Body}" />
-    <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Strip}" />
+    <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Keyboard}" />
     <Setter Property="Height" Value="{DynamicResource Klive.Size.Keyboard}" />
   </Style>
-  <Style Selector="Border.emulatorKeyboard > TextBlock.placeholder">
-    <Setter Property="Foreground" Value="{DynamicResource Klive.Device.Text}" />
+  <!-- The splitter between the emulator's screen and its keyboard. -->
+  <Style Selector="layout|LayoutSplitter.emulatorSplitter">
+    <Setter Property="Height" Value="{DynamicResource Klive.Size.Splitter}" />
+  </Style>
+  <!-- K3: a place to click on the virtual keyboard. -->
+  <Style Selector="Border.emulatorKeyboard > :is(Control).overZone">
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <!-- The machine's state over the screen: the current Klive IDE's overlay colours. -->
+  <Style Selector="Border.machineStateOverlay">
+    <Setter Property="Background" Value="{DynamicResource Klive.Surface.Overlay}" />
+    <Setter Property="Opacity" Value="0.85" />
+    <Setter Property="Padding" Value="{DynamicResource Klive.Inset.Overlay}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Klive.Radius.Sm}" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Border.machineStateOverlay > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource Klive.Status.Success}" />
+    <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.200}" />
+  </Style>
+  <Style Selector="Border.emulatorMedia > TextBlock.error">
+    <Setter Property="Foreground" Value="{DynamicResource Klive.Status.Error}" />
   </Style>
   <Style Selector="Border.emulatorMedia, Border.emulatorStatus">
     <Setter Property="Background" Value="{DynamicResource Klive.Surface.Chrome}" />

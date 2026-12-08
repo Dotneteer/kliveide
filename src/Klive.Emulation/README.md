@@ -1,0 +1,102 @@
+# Klive.Emulation
+
+The emulated machines, in plain C# with no Avalonia, and AOT-compatible (ZX Spectrum 48K plan,
+N6). Its tests are in `tests/Klive.Emulation.Tests`.
+
+The code is a port of the current Klive IDE's C cores (the wasm folders under its src/emu), not a
+redesign (N2). Each C file becomes one C# file with the same functions in the same order, under
+the C# naming rules, and each starts with a comment naming its C source and the commit it was
+ported from. A fix made in one IDE's core is carried to the other by hand, and a difference in
+behavior points to one function.
+
+## The Z80
+
+`Z80/` holds the CPU, ported from the current Klive IDE's src/emu/z80/wasm/z80.c.
+
+- `Z80Core` holds the state: the registers (`RegisterPair` keeps a pair and its two halves in one
+  place, as the C union does), the signals, the interrupt state, the tact counter and the debug
+  data (the step-out stack, the data-access log, the last port and Next register access).
+  `Reset` is power-on; `SoftReset` is the reset button, which keeps BC, DE, HL, their alternates,
+  IX and IY.
+- `Z80Cpu<TBus>` runs it. `ExecuteCpuCycle` runs one cycle: an interrupt, a prefix or an
+  instruction, as the C function does. The instructions are split over partial files by table:
+  `Standard`, `Extended` (ED, with the ZX Spectrum Next's Z80N instructions when `Z80NMode` is
+  on), `Indexed` (DD and FD) and `Bit` (CB, DDCB and FDCB). The C core's jump tables became
+  `switch` statements, and its macro families (the shifts, BIT, RES and SET over every register)
+  became one method each that decodes the opcode's register and bit fields.
+- `IZ80Bus` is what a machine connects: memory, ports, timing and the points where the machine
+  takes part in an instruction. Each member stands for one of the C core's hook macros. The bus
+  is a struct type argument, so the JIT makes a copy of the CPU for each machine and inlines the
+  hooks, as the C macros were (N3). Measured on the plan's workload, this is 1.4 times as fast as
+  calling the hooks through the interface; `build/z80-bus-benchmark.cs` repeats the measurement.
+  `build/zx-spectrum-48-benchmark.cs` measures the 48K's time per frame at each clock multiplier
+  (ZX Spectrum 48K plan, N8).
+
+A bus implements every member, with an empty method for a hook it does not need; a default
+interface method would box the struct. The timing hooks add the tacts themselves: a plain machine
+adds 3 for a memory cycle and 4 for an I/O cycle.
+
+Not ported yet: the history, profile, condition and debug-loop parts, which come with the
+debugging plans (the code keeps a `History:` or `Profile:` comment where the C calls them), the
+CMOS and T80N variants, and the hooks only one other machine defines (the Videoton TVC's
+opcode-fetch delay, the ZX81's NMI acknowledge wait, the split I/O cycles, the Next's suppressed
+write).
+
+## The ZX Spectrum
+
+`Spectrum/` holds what the Spectrum models share, ported from the current Klive IDE's
+src/emu/machines/zxSpectrum/wasm/common files and the statics of sp48.c. The C cores include those
+files into each machine's file, where they use the machine's statics by name; here the statics are
+the fields of the abstract class `ZxSpectrumCore`, and its partial files keep the C files' split:
+the ULA (timing tables, contention, the picture, snow, the floating bus), the keyboard, port $FE,
+the beeper, the audio mixer's gains and taps, and the frame loop (`ExecuteFrame`).
+`SpectrumKey` names the 40 keys of the matrix by the numbers `SetKeyStatus` takes.
+
+`Machines/ZxSpectrum48/` holds the 48K, ported from sp48.c and sp48-memory.c:
+`ZxSpectrum48Machine` with its three models (`Pal48`, `Ntsc48`, `Pal16`) and `ZxSpectrum48Bus`.
+The ROM is embedded (`Klive.Emulation.Roms.sp48.rom`); a constructor also takes another ROM.
+It implements `IMachine`, what the IDE needs of a machine to run it: frames, the picture and the
+keys.
+
+`Spectrum/ZxSpectrumCore.Tape.cs` is the tape device, ported from zx-spectrum-tape.c: the ROM's fast-load
+trap, real-time playback through the EAR bit, and SAVE, whose pulses on the MIC bit it turns back
+into blocks. `ZxSpectrumCore` is the machine's `ITapeDeck`.
+
+Not ported yet: the history, RZX, DivMMC and Interface 1, each marked with a comment where it
+hooks in, and the Timex 2068's memory map.
+
+## The tape files
+
+`Media/` holds what a tape is, apart from any machine: `TapeFile` reads a TAP or TZX file into
+`TapeDataBlock`s (the TZX blocks the current Klive IDE reads; anything else is a
+`TapeFormatException`), and `SavedTape` writes a SAVE's blocks as a TZX file named after its
+header. `ITapeDeck` is what the IDE needs of a machine's tape deck.
+
+A TZX pure data block (14h) has no terminating pulse; the player drops to low for a single
+instruction after its last bit, as the C core's does, and the ROM can miss that edge.
+
+## The accuracy kit
+
+`tests/Klive.Emulation.Tests/SpectrumTests/` holds the 48K programs of the current Klive IDE's
+accuracy kit, with its licence table. `SpectrumKit/` runs them (marked Slow): it loads each from
+its tape, asserts what a program reports, and compares a picture with the real machine's.
+
+## Checked against the C core
+
+`tests/Klive.Emulation.Tests/ZxSpectrum48/Reference/` holds runs of the current Klive IDE's C core:
+the state after every frame of a few scenarios, and after each of the boot's first 100,000
+instructions. `ReferenceTests` runs the same scenarios on the port and names the first frame or
+instruction that differs. After a change carried over from the C core, rebuild that IDE's core and
+write the files again:
+
+```bash
+node build/sp48-reference.mjs ../kliveide
+```
+
+## Rules
+
+- No Avalonia, no I/O, no threads: a machine is an object the caller drives (N4). Several can run
+  in one process.
+- Nothing allocates while a machine runs (N8).
+- The tact counter is a `long`, so it never wraps (N5).
+- Port faithfully first; clean-ups wait until the machine's tests pass (N2).

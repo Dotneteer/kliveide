@@ -13,13 +13,14 @@ arranges freely, and pop-out windows for documents and the emulator. The UI shel
 emulator and machine, fake panes and documents, and a plain text box for the code editor. The
 plans that follow replace the fakes one by one.
 
-The code is four projects so far:
+The code is five projects so far:
 
 | Project | What it does |
 |---|---|
 | `src/Klive.App` | Starts the app, opens the main window and the pop-out windows, and wires the libraries together |
+| `src/Klive.Emulation` | The emulated machines, in plain C# with no UI: the Z80 and the ZX Spectrum 48K, ported from the current Klive IDE's C cores |
 | `src/Klive.Layout` | The layout of side bars, panes, the main content area and the panel, its regions and documents, and its views, with nothing about Klive in it |
-| `src/Klive.Shell` | The shell around the documents: settings, commands, menus, the code files, and the fakes |
+| `src/Klive.Shell` | The shell around the documents: settings, commands, menus, the code files, the machine's controller, and the fakes |
 | `src/Klive.Theming` | The design tokens and the fonts, for both themes and every accent |
 
 `Klive.Layout` keeps the layout as a model in plain C#: the sizes and the rules, such as the
@@ -28,6 +29,21 @@ and turn splitter drags, tab and pane drags and window sizes into calls on it, s
 in one place and are tested without a UI. `Klive.Shell` holds what is about Klive: the commands,
 the menus, the settings and the documents and panes. `Klive.App` stays thin: it starts the app
 and wires the libraries together.
+
+`Klive.Emulation` is ported from the current Klive IDE's C cores, function by function, so a fix
+can be carried between the two (`.ai/plans/ZX_SPECTRUM_48_PLAN.md`). A machine connects to its
+Z80 through a bus struct, which the JIT inlines into the CPU's code, as the C core's macros were.
+The Spectrum models derive from `ZxSpectrumCore`, which holds what they share: the ULA, the
+keyboard, port $FE, the beeper, the tape device and the frame loop. The tape files (TAP, TZX)
+are read into blocks in `Klive.Emulation/Media/`, apart from any machine.
+
+The machine runs on a thread of its own, never on the UI thread. `MachineController` in
+`Klive.Shell` owns that thread: the UI sends it commands, which it takes between frames, and gets
+back the finished frames, handed over in two buffers so neither side waits for the other. Keys
+go the same way: the host's, the virtual keyboard's clicks, and the keystrokes the machine types
+by itself, which the thread presses and releases around its frames. Each frame's sound goes into
+a ring that SDL3's audio thread reads; the ring's queue nudges the frame timing, so the machine
+keeps the sound device's pace.
 
 ## How the app looks
 
@@ -89,7 +105,7 @@ emulator, follow rules that the tests keep. `DocumentWindows` adds the pop-out w
 an area of its own, tabs drag between the windows, and the emulator pops out alone, into a window
 with its own toolbar that can fill the screen with the picture.
 
-The emulator is a document (`FakeEmulator` until the real ones come): it is always open and
+The emulator is a document (`Emulator`, in `Klive.Shell/Machines/`): it is always open and
 gets the keyboard only while it has the focus. Commands act on the window active last and its
 active document, so Save, Undo and Redo work in pop-out windows too.
 
@@ -140,7 +156,9 @@ as a backup when the settings are next saved.
 The tests run the real `App` on Avalonia's headless platform (`TestAppBuilder` in the tests):
 the same windows and controls, with simulated input and no screen. Skia draws real pixels, and
 the app's own font makes text measure the same on every machine. Plain C# code, such as the
-layout model and the settings, is tested without Avalonia at all.
+layout model and the settings, is tested without Avalonia at all. The emulation's tests are
+ported from the current Klive IDE's core tests, so both cores answer to the same cases, and the
+48K's runs are compared with runs recorded from the C core, frame by frame.
 
 ## How it is built and shipped
 

@@ -53,8 +53,20 @@ public sealed class SettingsStore(string path)
     private const string HiddenStatusBarItemsName = "hiddenStatusBarItems";
     private const string LayoutName = "layout";
     private const string DocumentsName = "documents";
+    private const string MachineModelName = "machineModel";
+    private const string ClockMultiplierName = "clockMultiplier";
+    private const string SoundLevelName = "soundLevel";
+    private const string FastLoadName = "fastLoad";
+    private const string SnowEffectName = "snowEffect";
+    private const string LateUlaTimingName = "lateUlaTiming";
+    private const string EmulatorScreenName = "emulatorScreen";
+    private const string ShowKeyboardName = "showKeyboard";
     private static readonly string[] _knownNames =
-        [ThemeName, AccentName, ZoomName, MacMenuBarName, HiddenStatusBarItemsName, LayoutName, DocumentsName];
+    [
+        ThemeName, AccentName, ZoomName, MacMenuBarName, HiddenStatusBarItemsName, LayoutName, DocumentsName,
+        MachineModelName, ClockMultiplierName, SoundLevelName, FastLoadName, SnowEffectName, LateUlaTimingName,
+        EmulatorScreenName, ShowKeyboardName,
+    ];
 
     private static readonly JsonDocumentOptions _readOptions =
         new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
@@ -127,6 +139,15 @@ public sealed class SettingsStore(string path)
             // S1: a layout from another version, or a broken one, gives way to the default layout.
             Layout = ReadOptional(root, LayoutName, ctx.SavedShell, IsWhole, problems),
             Documents = ReadOptional(root, DocumentsName, ctx.SavedDocuments, IsWhole, problems),
+            MachineModel = Read(root, MachineModelName, ctx.ZxSpectrum48Model, defaults.MachineModel, Enum.IsDefined, problems),
+            ClockMultiplier = Read(
+                root, ClockMultiplierName, ctx.Int32, defaults.ClockMultiplier, UserSettings.IsValidClockMultiplier, problems),
+            SoundLevel = Read(root, SoundLevelName, ctx.Double, defaults.SoundLevel, UserSettings.IsValidSoundLevel, problems),
+            FastLoad = Read(root, FastLoadName, ctx.Boolean, defaults.FastLoad, _ => true, problems),
+            SnowEffect = Read(root, SnowEffectName, ctx.Boolean, defaults.SnowEffect, _ => true, problems),
+            LateUlaTiming = Read(root, LateUlaTimingName, ctx.Boolean, defaults.LateUlaTiming, _ => true, problems),
+            EmulatorScreen = Read(root, EmulatorScreenName, ctx.ScreenScaling, defaults.EmulatorScreen, Enum.IsDefined, problems),
+            ShowKeyboard = Read(root, ShowKeyboardName, ctx.Boolean, defaults.ShowKeyboard, _ => true, problems),
         };
         foreach (var (name, value) in root)
         {
@@ -167,6 +188,14 @@ public sealed class SettingsStore(string path)
             [ZoomName] = settings.ZoomPercent,
             [MacMenuBarName] = JsonSerializer.SerializeToNode(settings.MacMenuBar, ctx.MacMenuBar),
             [HiddenStatusBarItemsName] = JsonSerializer.SerializeToNode([.. settings.HiddenStatusBarItems], ctx.StringArray),
+            [MachineModelName] = JsonSerializer.SerializeToNode(settings.MachineModel, ctx.ZxSpectrum48Model),
+            [ClockMultiplierName] = settings.ClockMultiplier,
+            [SoundLevelName] = settings.SoundLevel,
+            [FastLoadName] = settings.FastLoad,
+            [SnowEffectName] = settings.SnowEffect,
+            [LateUlaTimingName] = settings.LateUlaTiming,
+            [EmulatorScreenName] = JsonSerializer.SerializeToNode(settings.EmulatorScreen, ctx.ScreenScaling),
+            [ShowKeyboardName] = settings.ShowKeyboard,
         };
         if (settings.Layout is { } layout)
         {
