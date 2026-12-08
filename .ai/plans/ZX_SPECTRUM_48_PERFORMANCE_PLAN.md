@@ -1,7 +1,8 @@
 # ZX Spectrum 48K performance plan
 
-**Status: ready.** Written from a review of the code and the benchmark runs; the project author
-started it. Step 1 is done.
+**Status: done.** Written from a review of the code and the benchmark runs; the project author
+started it. Every step is done; step 7 was dropped after measuring it. The results are under
+"Where it ended".
 
 ## Goal
 
@@ -12,7 +13,7 @@ machine thread or on the UI thread. Behaviour must not change: the reference tes
 
 ## What was measured
 
-`build/zx-spectrum-48-benchmark.cs` (uncommitted in the working tree), Apple M-series, .NET 10.0.15,
+`build/zx-spectrum-48-benchmark.cs` (committed in step 1), Apple M-series, .NET 10.0.15,
 JIT, the ROM's editor idling with the screen rendered and the beeper sampled at 48 kHz:
 
 | Build | 1x avg / worst | 24x avg / worst | Highest multiplier in real time |
@@ -47,7 +48,9 @@ then paced at 20 ms:
 | Release | 0.40 / 0.44 ms | 0.41 / 0.99 ms |
 | Debug | 2.43 / 2.54 ms | 2.46 / 5.12 ms |
 
-Pacing does not slow the core. On its own, the Debug core takes about 2.5 ms a frame. The extra
+Pacing does not slow the core. On its own, the Debug core takes about 2.5 ms a frame. *(Step 6a
+found otherwise: on an idle Mac, paced frames take 3-4 times as long, as the processor clocks
+down between them. Here two cores were busy with another session's tests, which kept it fast.)* The extra
 ~1.5 ms the app shows must come from the app itself. The likely causes are:
 
 - GC pauses triggered by the UI thread's allocations (H1, U1, U2), which stop the machine thread
@@ -404,18 +407,49 @@ Each step lands as one commit, and the author reviews each one before the next s
      average under 3 ms late, a wake ends a wait at once, and Windows 10 1803 and later get the
      timer. Not measured by hand on Windows or Linux: CI's run of those tests is the first check
      there.
-9. [ ] **Finishing.**
+9. [x] **Finishing.**
    - Record the final numbers here and in `ZX_SPECTRUM_48_PLAN.md` (N8, step 11).
    - Update `src/Klive.Shell/README.md` and `.ai/` with the rules this plan sets: nothing
      allocates per frame, and the caches are immutable.
    - Commit the benchmark.
+   - *Done:* the numbers are below and under N8. The rules are in `src/Klive.Shell/README.md`
+     (Rules) and `src/Klive.Emulation/README.md` (Rules); with no caches (step 7), there is no
+     cache rule. The benchmark was committed in step 1 and gained the paced run in step 6a.
+
+## Where it ended
+
+Apple M4 Pro, macOS, .NET 10.0.15, JIT. The benchmark is
+`dotnet run -c Release build/zx-spectrum-48-benchmark.cs`; the app's lines come from
+`KLIVE_FRAME_STATS=1` with the Release app idle at the © 1982 screen.
+
+| Measure | Before | After |
+|---|---|---|
+| Benchmark, 1x frame | 0.40 ms | 0.29-0.30 ms |
+| Benchmark, 24x frame | 4.2 ms | 2.37 ms |
+| Benchmark, Debug build, 1x / 24x | 2.6 / 33.5 ms | as Release |
+| Benchmark, bytes a frame | 0 | 0 |
+| The app started with `dotnet run` (Debug), machine's frame | over 4 ms | about 1 ms |
+| Release app, machine thread's allocations | post per frame, backlog when the UI waits | 152 B a frame (Avalonia's post), no backlog |
+| Release app, UI thread's allocations | about 870 B a frame | about 510 B a frame (Avalonia) |
+| Release app, a frame's report on the UI thread | status, overlay and picture each frame | the picture's copy at render, 0.03-0.04 ms |
+| Release app, process CPU while running | 25 % of a core | 17 % of a core |
+| Release app, worst late frame start | 14 ms | 2-5 ms |
+
+Left as they are, with the reasons in their steps:
+
+- The in-app frame takes about 1 ms, 3-4 times the benchmark's, because the processor clocks
+  down while the machine thread sleeps (step 6a). The benchmark's paced line shows it.
+- Avalonia allocates about 150 B for the post and about 510 B for the draw, each frame. A gen0
+  collection comes every 10-20 s and pauses about 4 ms, which no frame notices.
+- The picture stays RGBA, and the handover stays a double buffer (step 5).
+- Not measured: the Native AOT kit, Windows and Linux. CI runs the clock's tests there.
 
 ## Open questions for the author
 
 - *Answered:* the slowness is seen in the app started without the debugger, which was a Debug
   build: more than 4 ms a frame. Step 2 should bring that under 1 ms. Step 1 still has to
   explain the extra ~1.5 ms over the core alone.
-- D3 reads "only one ZX Spectrum emulator instance" as permission for static caches of immutable
+- *Moot since step 7 was dropped:* D3 reads "only one ZX Spectrum emulator instance" as permission for static caches of immutable
   data, while the tests keep running machines in parallel. Did you mean more than that, for
   example making the machine's mutable state static too? That would break the parallel tests and
   N4.

@@ -149,8 +149,8 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   thread does between frames; keys go the same way. What the thread reports comes back through
   the post delegate, on the UI thread; a report of a run that was stopped since is dropped. A
   frame's report has one post in flight at most: while it waits, newer frames update it, so a busy
-  UI thread gets the newest frame, not a queue of old ones. Nothing on the machine thread
-  allocates per frame; a test holds it to that.
+  UI thread gets the newest frame, not a queue of old ones. The controller allocates nothing per
+  frame, and a test holds it to that; in the app, Avalonia's post allocates about 150 B.
 - `MachineFrames` hands the finished picture over in two buffers, swapped under a lock: the UI
   reads only the newer one, so a slow UI drops pictures and never slows the machine.
 - `FrameStatistics` is a diagnostic of where a frame's time goes (ZX Spectrum 48K performance
@@ -250,3 +250,11 @@ icon has a meaning, so the Lucide manifest keeps nothing unused.
   its `CurrentVersion`.
 - Loading never throws for the file's content. Saving writes a new file and then swaps it in, so a
   crash leaves the old one whole.
+- What runs once a frame allocates nothing: on the machine thread no closure, boxing or string,
+  and on the UI thread nothing beyond what Avalonia's post and draw allocate (ZX Spectrum 48K
+  performance plan). A lambda that captures a pattern variable of an `if` allocates its closure
+  each time the enclosing block runs, so a rare post goes into a method of its own
+  (`PostSavedTape`).
+- A frame's report touches only the picture; anything else the UI shows follows a state change
+  or the status interval. Measure a change to the frame's path with `KLIVE_FRAME_STATS=1` and
+  `build/zx-spectrum-48-benchmark.cs`, before and after.
