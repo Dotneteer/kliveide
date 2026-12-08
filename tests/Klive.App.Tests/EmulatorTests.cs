@@ -63,6 +63,18 @@ public sealed class EmulatorTests : IDisposable
         Assert.True(window.Machine.FrameCount >= target, $"{window.Machine.FrameCount} frames, waiting for {target}");
     }
 
+    /*
+     * The picture is drawn at a render, which the headless dispatcher may run before or after the
+     * frame's report: render once more, then compare with the frames reported before it.
+     */
+    private static void AssertDrawnFrameIsCurrent(MainWindow window)
+    {
+        var reported = window.Machine.FrameCount;
+        window.CaptureRenderedFrame()?.Dispose();
+        var drawn = window.Emulator.LastDrawnFrame;
+        Assert.True(drawn >= reported, $"{drawn} drawn, {reported} reported");
+    }
+
     private static Button[] Toolbar(MainWindow window) =>
         [.. window.GetControl<StackPanel>("MachineControls").Children.OfType<Button>()];
 
@@ -207,7 +219,7 @@ public sealed class EmulatorTests : IDisposable
         Run(window, CommandIds.MachineRun);
         WaitForFrames(window, 1);
         // R3: the picture drawn is at least as new as the frame reported.
-        Assert.True(emulator.LastDrawnFrame >= window.Machine.FrameCount);
+        AssertDrawnFrameIsCurrent(window);
 
         window.FakeDocuments.OpenWelcome();
         Settle(window);
@@ -220,7 +232,7 @@ public sealed class EmulatorTests : IDisposable
         window.FocusEmulator();
         Settle(window);
         WaitForFrames(window, 1);
-        Assert.True(emulator.LastDrawnFrame >= window.Machine.FrameCount);
+        AssertDrawnFrameIsCurrent(window);
         Assert.True(emulator.DrawnFrames > drawn);
         Run(window, CommandIds.MachineStop);
     }

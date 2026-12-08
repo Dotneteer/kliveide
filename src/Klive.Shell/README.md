@@ -195,7 +195,8 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   tick (about 15.6 ms); elsewhere in halving waits, as macOS ends a wait late by about a sixth of
   its length. Frames start about 0.6 ms late. The controller disposes a clock it made, which on
   Windows holds the timer. The tests give a fake clock and turn the thread's loop by hand
-  (`RunIteration`); `SystemFrameClockTests` checks the real one on each system CI runs.
+  (`RunIteration`); `SystemFrameClockTests` checks the real one on each system CI runs, all but
+  its accuracy, which shared CI machines cannot keep.
 
 ## The tape
 

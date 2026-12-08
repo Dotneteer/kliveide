@@ -403,10 +403,11 @@ Each step lands as one commit, and the author reviews each one before the next s
      instead of 7.4 s (17 % of a core instead of 25 %); frames started 0.57 ms late on average
      instead of 0.13, but the worst was 2-5 ms instead of 14 ms, and seconds with a frame over
      2 ms late fell from 6 of 24 to 1-2. The controller disposes a clock it made.
-     `SystemFrameClockTests` runs the real clock on each CI system: no frame starts early, they
-     average under 3 ms late, a wake ends a wait at once, and Windows 10 1803 and later get the
-     timer. Not measured by hand on Windows or Linux: CI's run of those tests is the first check
-     there.
+     `SystemFrameClockTests` runs the real clock on each CI system: no frame starts early, a wake
+     ends a wait at once, and Windows 10 1803 and later get the timer. They do not check how late
+     a frame starts: CI's shared machines started them 10-12 ms late on average, up to 32 ms, on
+     Windows and macOS alike, which says nothing of a desktop. Not measured by hand on Windows or
+     Linux.
 9. [x] **Finishing.**
    - Record the final numbers here and in `ZX_SPECTRUM_48_PLAN.md` (N8, step 11).
    - Update `src/Klive.Shell/README.md` and `.ai/` with the rules this plan sets: nothing
