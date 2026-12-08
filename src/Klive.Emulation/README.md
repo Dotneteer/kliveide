@@ -100,3 +100,10 @@ node build/sp48-reference.mjs ../kliveide
 - Nothing allocates while a machine runs (N8).
 - The tact counter is a `long`, so it never wraps (N5).
 - Port faithfully first; clean-ups wait until the machine's tests pass (N2).
+- The hot path keeps the JIT's inlining (performance plan, step 6). A check that runs at every
+  tact step or instruction (`SetNextAudioSample`, `UpdateTapeMode`) is a small method that calls
+  the rest only when there is work. Inlining stops at a method with a `stackalloc` or a large
+  body, and the call alone cost a third of the 48K's frame. These splits are the one place where
+  a C function became two methods.
+- `build/zx-spectrum-48-benchmark.cs` gives a change to the core's speed its numbers: run it in
+  Release before and after.

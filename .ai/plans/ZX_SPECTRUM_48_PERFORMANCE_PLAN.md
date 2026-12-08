@@ -302,7 +302,7 @@ Each step lands as one commit, and the author reviews each one before the next s
        reports are still posted. Pulling the reports too would remove it, but the tests and the
        status bar rely on `FrameCompleted`, and 7.6 KB a second is small beside the process's
        0.4 MB a second at idle. Not worth it now.
-6. [ ] **The core's hot path** (C1-C4), with no change in behaviour (D2).
+6. [x] **The core's hot path** (C1-C4), with no change in behaviour (D2).
    - Move the frame loop into the sealed `ZxSpectrum48Machine` and read `_cpu.PC` directly.
    - Keep the frame tact incrementally, or take a fast path when the multiplier is 1. This removes
      the division from `CurrentFrameTact` and `UlaMachineTact`.
@@ -314,6 +314,30 @@ Each step lands as one commit, and the author reviews each one before the next s
      - put the per-tact table into one array of structs.
    - *Tests:* `ReferenceTests` and the instruction tests, unchanged. Benchmark at 1x and 24x, in
      Release and Debug.
+   - *Done:* each change was measured alone (the best of five runs, at 1x and 24x, and the ULA's
+     whole-frame render on its own). Kept:
+     - `SetNextAudioSample` and `UpdateTapeMode` are a small check that calls the rest only when
+       there is work. `SetNextAudioSample` has a `stackalloc`, so the JIT never inlined it, and
+       every tact step paid for a call. This one change took the 1x frame from 0.33 to 0.26 ms
+       and 24x from 3.8 to 2.4 ms. The tape's check gave about 2 % more at 24x.
+     - The ULA renderer: `_attrColors` is flat, the pixel buffer's size is cached, the four
+       per-tact tables are one array of `UlaTact` structs read through a `ref`, and the render
+       loop takes its bounds once. A whole-frame render went from 0.20 to 0.17 ms, and the 1x
+       frame from 0.38 to 0.33 ms.
+     - One tact counter: the CPU's hooks add to the machine's `_tacts` only, and the CPU's copy is
+       set once after each cycle. `UpdateTapeMode` takes the PC from the sealed machine. 1-2 %.
+     - `CurrentFrameTact` and `UlaMachineTact` divide in 32 bits, and only with a multiplier over
+       1. Within the noise, kept because it is no more code.
+
+     Tried and dropped, as within the noise: the frame loop in the sealed machine (dynamic PGO
+     already makes the call direct), and leaving out `RenderUlaTact`'s tact check. The flash
+     stays computed per pixel pair: it is a shift, and caching it would need care around
+     `_frames` changing at the frame's end. `SetNextAudioSample` already compared once on its
+     fast path; the split was what it needed.
+
+     The benchmark, Release and Debug alike: 0.29 ms at 1x (was 0.38) and 2.37 ms at 24x (was
+     3.9), 0 bytes a frame. All tests pass, the Slow kit's pictures and results included, so the
+     behaviour is bit-for-bit the same. `src/Klive.Emulation/README.md` has the inlining rule.
 6a. [ ] **The machine thread beside the UI** (found in step 1).
    - Try the machine thread at a higher priority, and on macOS at the user-interactive QoS
      (`pthread_set_qos_class_self_np`).

@@ -73,9 +73,9 @@ public sealed partial class ZxSpectrum48Machine : ZxSpectrumCore, IMachine
     // ------------------------------------------------------------------------------------------
     // The CPU's hooks (ZxSpectrum48Bus calls them)
 
+    /* The machine counts the tacts alone during a cycle; the CPU's copy is set after it */
     internal void CpuTactPlusN(int value)
     {
-        _cpu.Tacts += value;
         _tacts += value;
         SetNextAudioSample();
     }
@@ -83,7 +83,6 @@ public sealed partial class ZxSpectrum48Machine : ZxSpectrumCore, IMachine
     internal void CpuApplyContention()
     {
         var delay = _contention[CurrentFrameTact()];
-        _cpu.Tacts += delay;
         _tacts += delay;
         _totalContentionDelaySinceStart += delay;
         _contentionDelaySincePause += delay;
@@ -292,7 +291,7 @@ public sealed partial class ZxSpectrum48Machine : ZxSpectrumCore, IMachine
         {
             _cpu.ClearBusEvents();
         }
-        UpdateTapeMode();
+        UpdateTapeMode(_cpu.PC);
         var intActive = ShouldRaiseInterrupt();
         if (intActive && !_interruptLineActive)
         {
@@ -300,13 +299,12 @@ public sealed partial class ZxSpectrum48Machine : ZxSpectrumCore, IMachine
         }
         _interruptLineActive = intActive;
         _cpu.SigInt = intActive;
-        _cpu.Tacts = _tacts;
         // DivMMC: zxdcNmiBeforeCycle() and zxdcNmiAfterCycle() wrap the cycle.
         _cpu.ExecuteCpuCycle();
-        _tacts = _cpu.Tacts;
+        _cpu.Tacts = _tacts;
         _cpuInstructionsExecuted++;
         _cpuFrameSliceInstructions++;
-        UpdateTapeMode();
+        UpdateTapeMode(_cpu.PC);
         _frameCompleted = _tacts >= _nextFrameStartTact + _tactsInCurrentFrame;
         // RZX: rzxRecAfterStep() records the step here.
         CompleteMachineFrame();
@@ -389,13 +387,13 @@ public sealed partial class ZxSpectrum48Machine : ZxSpectrumCore, IMachine
 
     internal void SetContentionValue(int tact, byte value) => _contention[tact % _tactsInFrame] = value;
 
-    internal byte GetRenderingPhase(int tact) => _renderingPhase[tact % _tactsInFrame];
+    internal byte GetRenderingPhase(int tact) => _rendering[tact % _tactsInFrame].Phase;
 
-    internal ushort GetRenderingPixelAddress(int tact) => _renderingPixelAddress[tact % _tactsInFrame];
+    internal ushort GetRenderingPixelAddress(int tact) => _rendering[tact % _tactsInFrame].PixelAddress;
 
-    internal ushort GetRenderingAttributeAddress(int tact) => _renderingAttributeAddress[tact % _tactsInFrame];
+    internal ushort GetRenderingAttributeAddress(int tact) => _rendering[tact % _tactsInFrame].AttributeAddress;
 
-    internal int GetRenderingPixelIndex(int tact) => _renderingPixelIndex[tact % _tactsInFrame];
+    internal int GetRenderingPixelIndex(int tact) => _rendering[tact % _tactsInFrame].PixelIndex;
 
     internal void RenderToBeam() => RenderUlaUntilCurrentTact();
 
