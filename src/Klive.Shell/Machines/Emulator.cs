@@ -3,6 +3,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Threading;
 using Klive.Layout;
 using Klive.Layout.Views;
 using Klive.Shell.Commands;
@@ -30,7 +31,6 @@ public sealed class Emulator : DockPanel
     private bool _pictureOnly;
     private double _dragStartHeight;
     private WindowBase? _window;
-    private double? _pictureMilliseconds;
     private long _statusShownAt;
     private (string Name, long Frames, double Last, double Average, long Clock, MachineState State) _statusValues;
     private PixelSize _placedPictureSize;
@@ -56,7 +56,12 @@ public sealed class Emulator : DockPanel
         Media = Strip("emulatorMedia", _media);
         VirtualKeyboard = new ZxSpectrum48Keyboard(Keys);
         Keyboard = Strip("emulatorKeyboard", VirtualKeyboard);
-        Picture = new MachineScreen { EmptySize = new PixelSize(machine.ScreenWidth, machine.ScreenHeight) };
+        Picture = new MachineScreen
+        {
+            EmptySize = new PixelSize(machine.ScreenWidth, machine.ScreenHeight),
+            Source = machine.Frames,
+        };
+        Picture.FrameShown += (_, _) => PictureShown();
         StateOverlay = new MachineStateOverlay();
         Screen = new Border { Classes = { "emulatorScreen" }, Child = new Panel { Children = { Picture, StateOverlay } } };
         // A click on the picture brings back the state overlay a click hid, as in the current Klive IDE.
@@ -358,17 +363,15 @@ public sealed class Emulator : DockPanel
         }
         var allocated = GC.GetAllocatedBytesForCurrentThread();
         var start = Stopwatch.GetTimestamp();
-        _pictureMilliseconds = null;
         DrawMachineFrame();
         statistics.RecordDraw(
-            Stopwatch.GetElapsedTime(start).TotalMilliseconds, _pictureMilliseconds,
-            GC.GetAllocatedBytesForCurrentThread() - allocated);
+            Stopwatch.GetElapsedTime(start).TotalMilliseconds, GC.GetAllocatedBytesForCurrentThread() - allocated);
     }
 
     /*
-     * A frame's work, kept small (performance plan, step 4): the picture, the status information
-     * at most every StatusInterval, and the overlay's place only when the picture's size changed.
-     * The overlay's text follows the state, not the frames.
+     * A frame's work, kept small (performance plan, steps 4 and 5): the status information at most
+     * every StatusInterval, and a request for the picture, which copies the newest frame when it
+     * renders. The overlay's text follows the state, not the frames.
      */
     private void DrawMachineFrame()
     {
@@ -378,10 +381,6 @@ public sealed class Emulator : DockPanel
             ShowStatus();
         }
         ShowPicture();
-        if (PictureSize != _placedPictureSize)
-        {
-            PlaceStateOverlay();
-        }
     }
 
     /* Everything, for a change of the state, the clock, the machine or the window */
@@ -414,15 +413,26 @@ public sealed class Emulator : DockPanel
             $"{Machine.ClockFrequency / 1e6:0.0000} MHz · {Machine.State}");
     }
 
+    /* The picture renders again only where it is shown: behind another tab it is not (EM10) */
     private void ShowPicture()
     {
-        var pictureStart = Stopwatch.GetTimestamp();
-        if (IsDrawing && Picture.Show(Machine.Frames) is { } frame)
+        if (IsDrawing)
         {
-            DrawnFrames++;
-            LastDrawnFrame = frame;
-            // The copy into the bitmap; the upload to the GPU happens later, on the render thread.
-            _pictureMilliseconds = Stopwatch.GetElapsedTime(pictureStart).TotalMilliseconds;
+            Picture.InvalidateVisual();
+        }
+    }
+
+    /* In the picture's render, after it copied a newer frame: nothing here may change the layout */
+    private void PictureShown()
+    {
+        DrawnFrames++;
+        LastDrawnFrame = Picture.ShownFrame;
+        // The copy into the bitmap; the upload to the GPU happens later, on the render thread.
+        Machine.Statistics?.RecordPicture(Picture.LastCopyMilliseconds);
+        if (PictureSize != _placedPictureSize)
+        {
+            // The overlay's place follows the picture's size, after the render.
+            Dispatcher.UIThread.Post(PlaceStateOverlay);
         }
     }
 }

@@ -19,6 +19,12 @@ public sealed class MachineFrame
     /// <summary>The machine's frame count when the picture was taken.</summary>
     public long Number { get; private set; }
 
+    /// <summary>
+    /// The handover's count of pictures, which never repeats: a reader that saw this sequence
+    /// has this picture already, even when a restart makes the frame numbers count again.
+    /// </summary>
+    public long Sequence { get; internal set; }
+
     internal void CopyFrom(IMachine machine)
     {
         Width = machine.ScreenWidth;
@@ -44,11 +50,13 @@ public sealed class MachineFrames
     private MachineFrame _back = new(0);
     private MachineFrame _front = new(0);
     private bool _hasFrame;
+    private long _published;
 
     /// <summary>Copies the machine's picture and makes it the newer frame: on the machine thread.</summary>
     internal void Publish(IMachine machine)
     {
         _back.CopyFrom(machine);
+        _back.Sequence = ++_published;
         lock (_lock)
         {
             (_front, _back) = (_back, _front);

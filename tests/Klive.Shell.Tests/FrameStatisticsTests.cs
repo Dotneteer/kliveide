@@ -20,10 +20,11 @@ public class FrameStatisticsTests
 
         statistics.RecordMachineFrame(0.5, 2.0, 0.1, 100);
         statistics.RecordPostDelay(0.25);
-        statistics.RecordDraw(1.0, 0.2, 1000);
+        statistics.RecordDraw(1.0, 1000);
+        statistics.RecordPicture(0.2);
         now = 500;
         statistics.RecordMachineFrame(1.5, 4.0, 0.3, 300);
-        statistics.RecordDraw(3.0, null, 3000);
+        statistics.RecordDraw(3.0, 3000);
         Assert.Empty(lines);
 
         now = Second;

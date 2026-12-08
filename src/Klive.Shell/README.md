@@ -167,7 +167,8 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   as the current Klive IDE's zoom steps: Fit to Space (the default), Half Steps (0.5x, 1x, 1.5x)
   or Whole Steps (1x, 2x, 3x), the fit snapped down to the step. The scale is never under 0.5x;
   a picture that then does not fit is cut at the control's edges. Only a picture that has to shrink is smoothed, as nearest-neighbour would drop its
-  lines. The emulator copies a frame into it only while it is shown (EM10).
+  lines. It copies the newest frame when it renders (`Source`): once per render, however many
+  frames arrived, and not at all while it is not shown (EM10). A frame only invalidates it.
 - `MachineKeys` passes the host's keys to the machine by their place on the keyboard
   (`SpectrumKeyMapping`, from the current Klive IDE's default mapping). Keys go in only while the
   machine runs and the emulator has the focus; a key with Command or Ctrl is the IDE's shortcut;

@@ -262,7 +262,7 @@ Each step lands as one commit, and the author reviews each one before the next s
      idle process 0.4 MB/s instead of 0.6. A draw takes 0.03-0.07 ms, which is now all the picture's
      copy. The ~540 B left come from Avalonia: `WriteableBitmap.Lock` and `InvalidateVisual` on
      every frame. Step 5 looks at them.
-5. [ ] **The picture on the display's schedule** (U3, H3, U4).
+5. [x] **The picture on the display's schedule** (U3, H3, U4).
    - The emulator asks for `TopLevel.RequestAnimationFrame` while the machine runs and is shown.
      On each callback it pulls the newest frame if its number changed.
    - Copy into the bitmap in one block when `RowBytes == Width * 4`.
@@ -272,6 +272,36 @@ Each step lands as one commit, and the author reviews each one before the next s
      pixel buffer at the end of a frame (triple buffer). First, verify that each frame writes
      every visible pixel.
    - *Tests:* the headless picture tests; drawing stops behind another tab (R4).
+   - *Done, differently in one place:* the picture copies the newest frame inside
+     `MachineScreen.Render`, not in a `RequestAnimationFrame` callback. It has the same effect
+     with less machinery:
+     - a frame's report only calls `InvalidateVisual`;
+     - the next render, on the display's schedule, copies the newest frame once, however many
+       arrived since the last render;
+     - a hidden picture is not rendered, so it copies nothing (EM10 without an `IsDrawing` check
+       at the copy);
+     - `MachineFrame.Sequence` (a handover count that never repeats) tells a new picture from one
+       already shown, even after a restart makes the frame numbers count again;
+     - `FrameShown` counts the frames drawn, and the overlay is placed through a post, because a
+       render must not change the layout;
+     - the copy is one `Marshal.Copy` when the bitmap's lines have no padding.
+
+     The headless tests needed no change: the headless platform renders while the dispatcher runs.
+     A new test checks that frames run while the UI thread is busy cost one or two copies, of the
+     newest frame.
+   - *BGRA:* not changed, and not measured. Skia uploads an RGBA raster image as an RGBA texture on
+     Metal, Direct3D and OpenGL, so no CPU swizzle is expected. The upload runs on the render
+     thread, which the diagnostic does not see; measuring it needs a profiler.
+   - *The triple buffer:* not done. The handover's copy takes 0.02-0.04 ms.
+   - *In the Release app* (about 2 minutes):
+     - a frame's report costs the UI thread 0.01-0.03 ms;
+     - the copy at render takes 0.03-0.04 ms, 50-51 times a second;
+     - the UI still allocates ~510 B a report. That is mostly Avalonia's `InvalidateVisual`: the
+       copy is no longer counted in it, and the status text comes only 4 times a second;
+     - the machine thread's 152 B a frame (Avalonia's `DispatcherOperation`) stays, because the
+       reports are still posted. Pulling the reports too would remove it, but the tests and the
+       status bar rely on `FrameCompleted`, and 7.6 KB a second is small beside the process's
+       0.4 MB a second at idle. Not worth it now.
 6. [ ] **The core's hot path** (C1-C4), with no change in behaviour (D2).
    - Move the frame loop into the sealed `ZxSpectrum48Machine` and read `_cpu.PC` directly.
    - Keep the frame tact incrementally, or take a fast path when the multiplier is 1. This removes

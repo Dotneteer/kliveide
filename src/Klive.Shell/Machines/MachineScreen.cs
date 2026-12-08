@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
@@ -25,18 +26,27 @@ public sealed class MachineScreen : Control
     private static readonly RenderOptions _smoothPixels = new() { BitmapInterpolationMode = BitmapInterpolationMode.HighQuality };
 
     private WriteableBitmap? _bitmap;
+    private bool _shown;
     private readonly Action<MachineFrame> _copyFrame;
-    private long _copiedNumber;
+    private long _copiedSequence;
 
     /// <summary>Creates the screen; what does not fit is cut.</summary>
     public MachineScreen()
     {
         ClipToBounds = true;
-        // One delegate for every frame: a lambda in Show would make a closure each time.
+        // One delegate for every frame: a lambda in Render would make a closure each time.
         _copyFrame = frame =>
         {
+            if (frame.Sequence == _copiedSequence && _bitmap is not null)
+            {
+                return;
+            }
+            var start = Stopwatch.GetTimestamp();
             Copy(frame);
-            _copiedNumber = frame.Number;
+            _copiedSequence = frame.Sequence;
+            ShownFrame = frame.Number;
+            LastCopyMilliseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            _shown = true;
         };
     }
 
@@ -104,19 +114,33 @@ public sealed class MachineScreen : Control
     }
 
     /// <summary>
-    /// Copies the newer of <paramref name="frames"/> into the picture and draws it. Returns the
-    /// frame's number, or <see langword="null"/> before the machine's first frame.
+    /// Where the pictures come from: at each render, the screen copies the newest of them, if it
+    /// has not shown it yet (ZX Spectrum 48K performance plan, step 5). So the copy happens on the
+    /// display's schedule, once however many frames arrived since the last render, and not at all
+    /// while the screen is not rendered, as behind another tab. A new frame only needs
+    /// <see cref="Visual.InvalidateVisual"/>.
     /// </summary>
-    public long? Show(MachineFrames frames)
+    public MachineFrames? Source
     {
-        ArgumentNullException.ThrowIfNull(frames);
-        if (!frames.Read(_copyFrame))
+        get;
+        set
         {
-            return null;
+            field = value;
+            InvalidateVisual();
         }
-        InvalidateVisual();
-        return _copiedNumber;
     }
+
+    /// <summary>The machine's frame number of the picture shown last.</summary>
+    public long ShownFrame { get; private set; }
+
+    /// <summary>How long the last picture's copy into the bitmap took, in milliseconds.</summary>
+    public double LastCopyMilliseconds { get; private set; }
+
+    /// <summary>
+    /// Raised in a render that copied a newer picture. A handler must not change the layout: it
+    /// runs inside the render.
+    /// </summary>
+    public event EventHandler? FrameShown;
 
     /// <summary>Lets the picture go, as for a new machine: the dark rectangle shows until the next frame.</summary>
     public void Clear()
@@ -130,6 +154,12 @@ public sealed class MachineScreen : Control
     public override void Render(DrawingContext context)
     {
         base.Render(context);
+        _shown = false;
+        Source?.Read(_copyFrame);
+        if (_shown)
+        {
+            FrameShown?.Invoke(this, EventArgs.Empty);
+        }
         var bounds = PictureBounds;
         if (_bitmap is null)
         {
@@ -165,6 +195,12 @@ public sealed class MachineScreen : Control
         using var buffer = _bitmap.Lock();
         // A uint[] is an int[] to the runtime, which Marshal.Copy takes.
         var words = (int[])(object)frame.Pixels;
+        if (buffer.RowBytes == frame.Width * sizeof(uint))
+        {
+            // The lines follow each other with no padding: one copy.
+            Marshal.Copy(words, 0, buffer.Address, frame.Width * frame.Height);
+            return;
+        }
         for (var y = 0; y < frame.Height; y++)
         {
             Marshal.Copy(words, y * frame.Width, buffer.Address + (y * buffer.RowBytes), frame.Width);

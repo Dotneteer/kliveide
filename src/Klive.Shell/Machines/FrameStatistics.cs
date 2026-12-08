@@ -12,8 +12,9 @@ namespace Klive.Shell.Machines;
 /// <remarks>
 /// <para>
 /// The machine thread records each frame (<see cref="RecordMachineFrame"/>). The UI thread records
-/// how long each frame's post waited in the dispatcher's queue (<see cref="RecordPostDelay"/>) and
-/// each frame it drew (<see cref="RecordDraw"/>). A lock keeps the two threads apart. The
+/// how long each frame's post waited in the dispatcher's queue (<see cref="RecordPostDelay"/>),
+/// each frame's report it handled (<see cref="RecordDraw"/>) and each picture it copied at a
+/// render (<see cref="RecordPicture"/>). A lock keeps the two threads apart. The
 /// garbage collector's counts, its pause time and the process's allocations are read once a
 /// second, when the line is written.
 /// </para>
@@ -104,21 +105,31 @@ public sealed class FrameStatistics
     }
 
     /// <summary>
-    /// Records a frame the UI thread handled: the whole handling's time, the picture's copy's time
-    /// (<see langword="null"/> when no picture was drawn, as behind another tab), in milliseconds,
-    /// and the bytes the UI thread allocated for it.
+    /// Records a frame's report the UI thread handled: its time in milliseconds, and the bytes the
+    /// UI thread allocated for it.
     /// </summary>
-    public void RecordDraw(double drawMilliseconds, double? pictureMilliseconds, long allocatedBytes)
+    public void RecordDraw(double drawMilliseconds, long allocatedBytes)
     {
         string? line;
         lock (_lock)
         {
             _draw.Add(drawMilliseconds);
-            if (pictureMilliseconds is { } picture)
-            {
-                _picture.Add(picture);
-            }
             _drawBytes += allocatedBytes;
+            line = TakeLineIfDue();
+        }
+        Write(line);
+    }
+
+    /// <summary>
+    /// Records a picture the screen copied into its bitmap at a render, in milliseconds: one for
+    /// each render that found a newer frame, not one for each frame.
+    /// </summary>
+    public void RecordPicture(double milliseconds)
+    {
+        string? line;
+        lock (_lock)
+        {
+            _picture.Add(milliseconds);
             line = TakeLineIfDue();
         }
         Write(line);
