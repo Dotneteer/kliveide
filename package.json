@@ -153,7 +153,7 @@
     "@electron-toolkit/eslint-config-ts": "^4.0.0",
     "@electron-toolkit/tsconfig": "^2.0.0",
     "@eslint-community/regexpp": "^4.12.4",
-    "@fontsource-variable/fira-code": "^5.3.0",
+    "@fontsource-variable/fira-code": "^5.3.1",
     "@fontsource-variable/inconsolata": "^5.3.0",
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
