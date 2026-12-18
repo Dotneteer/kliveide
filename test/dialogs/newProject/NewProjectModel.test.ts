@@ -42,8 +42,7 @@ describe("NewProjectModel — machine types and models", () => {
 
   it("marks an experimental machine type", () => {
     // --- None is experimental since the C64 shipped (D-7.1); a stand-in C64 marked as one keeps the mark tested
-    // --- The TEC-1 is experimental until its plan completes (`dev/plans/TEC1_PLAN.md` milestone f)
-    expect(machineRegistry.filter((m) => m.experimental).map((m) => m.machineId)).toEqual(["tec1"]);
+    expect(machineRegistry.filter((m) => m.experimental)).toEqual([]);
     expect(machineTypeOptionsOf(aState()).find((o) => o.value === "c64")).toEqual({
       value: "c64", label: "Commodore 64", group: "commodore"
     });

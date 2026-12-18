@@ -1,0 +1,153 @@
+---
+description: "Klive emulates the TEC-1, Talking Electronics' Z80 trainer kit of 1983, and its revisions to the TEC-1F: its front panel, the MON-1, MON-2 and SCM monitors, the key that interrupts your program, its speaker and clock, and running your own machine code on it."
+---
+
+import { Callout } from 'nextra/components'
+
+# Using the TEC-1
+
+The TEC-1 (Talking Electronics Computer) is a Z80 trainer kit published by Talking Electronics magazine
+in 1983, with a monitor by John Hardy. It has no screen and no keyboard: a hex keypad, six
+seven-segment digits, a speaker, a 2K monitor ROM and 2K of RAM. You program it in machine code, byte by
+byte, through the monitor. The kit went through several revisions, and Klive emulates four of them as
+models of one machine:
+
+| Model | Board | What it adds |
+|---|---|---|
+| `tec1` | TEC-1 and TEC-1A (1983) | MON-1 on a 2716, the speed control |
+| `tec1b` | TEC-1B | the Shift key, MON-1B or MON-2, the crystal module |
+| `tec1d` | TEC-1B Rev.1, 1C, 1D (the default) | MON-1B and MON-2 in one 2732, 16 ports, the JMON resistor |
+| `tec1f` | Craig Jones' TEC-1F in 8K mode (2021) | 8K of ROM with the Southern Cross Monitor 1.8, 8K of RAM, 4 MHz |
+
+Choose it with **Machine › Machine Type** or **Select machine…** (see
+[Choosing a machine](/en/guides/emulator/choosing-a-machine/)).
+
+## The front panel
+
+The emulator window shows the board's front panel instead of a screen: the six digits and the keypad
+under them. The four digits on the left show an address and the two on the right a byte; the decimal
+points light under the part the keys change.
+
+The digits are lit one at a time, faster than the eye can follow, by the monitor's display routine.
+Klive shows what the eye sees: a digit that a program lights for a short time looks dimmer, and one it
+stops scanning fades. Turn the clock down to 250 kHz to watch the scan. To see what the display
+latches hold at one moment instead, turn on **Machine › Show the Display Latches**; this is most
+useful with the machine paused.
+
+## The keypad
+
+Click the keys on the panel, or use your keyboard:
+
+| Your key | TEC-1 key |
+|---|---|
+| `0`-`9`, `A`-`F` (and the numeric keypad) | the hex digits |
+| Enter or `G` | GO |
+| Tab | AD |
+| `+` or `=` | + |
+| `-` | − |
+| Shift | Shift (TEC-1B and later) |
+| F12 | RESET |
+
+RESET restarts the monitor and keeps the RAM; the IDE's Reset does the same.
+
+Each key you press raises the Z80's non-maskable interrupt (NMI): the CPU stops what it is doing, runs
+the monitor's handler at 0066h, and goes back. A program of yours is interrupted the same way when you
+press a key while it runs.
+
+<Callout type="info">
+MON-1 now and then misses a key: when the key's interrupt arrives at one particular moment of the
+monitor's key loop, the monitor clears the key before it reads it. The real board does the same. If
+the monitor did not beep, press the key again.
+</Callout>
+
+## Using MON-1
+
+At power-on MON-1 beeps and shows `0800 00`: address 0800h, the first byte of the RAM, and the byte
+stored there. The points are under the data digits.
+
+- Type hex digits to change the byte at the address. Each digit shifts in from the right.
+- Press **+** and **−** to step to the next and the previous address.
+- Press **AD** to move the points under the address, then type digits to change the address.
+  Press **AD** again to go back to the data.
+- Press **GO** to run the program at the address shown. After you changed the address, press **GO**
+  twice: the first returns to the data, the second runs.
+
+MON-1 has programs of its own in the ROM. Try `AD 0008 GO GO` for Invaders, `AD 0010 GO GO` for
+Nim, `AD 0018 GO GO` for Lunar Lander, and `AD 0028 GO GO` or `AD 0030 GO GO` for the two tunes.
+
+## The other monitors
+
+**Machine › Monitor** lists the monitors the model's ROM socket takes. Choosing one restarts the
+machine.
+
+- **MON-1A** is MON-1 with a sequencer at 05B0h that plays the bytes from 0800h to port 3 and the bytes
+  from 0B00h to port 4.
+- **MON-1B** is MON-1 that, when you press RESET while a program runs, keeps the program's registers in
+  memory below 0FF0h for you to read.
+- **MON-2** starts at 0900h and uses Shift: Shift and **+** inserts a byte at the address, Shift and
+  **−** deletes it.
+- **MON-1B and MON-2 (2732)** is the chip the kits shipped from issue 14 of the magazine on. The board's
+  MON SELECT switch picks one half: **Machine › MON SELECT: MON-1B**. As on the board, the change takes
+  effect when you press RESET.
+- **SCM 1.8** is the TEC-1F's monitor, Craig Jones' Southern Cross Monitor in its TEC-1F build. It
+  starts at 2000h and works as on the [Southern Cross](/en/guides/machines/southern-cross/), with the
+  TEC-1's GO as its Fn key: `AD 2000 GO 0` runs a program.
+- **JMON** is Jim Robertson's monitor. Klive does not include it: if you have your own copy of the ROM,
+  load it with **Machine › Load JMON ROM…**. JMON reads the keypad through a resistor the TEC-1D and
+  TEC-1F have, so its keys work only on those models. **Machine › Load Utilities ROM…** adds JMON's
+  utilities ROM at 3800h.
+
+**Machine › 2K RAM in the Expansion Socket** fits a second RAM chip at 1000h-17FFh.
+
+## Sound
+
+The speaker is bit 7 of port 1. The monitor beeps at every key and plays its tunes through it. The
+speaker is a channel of the **Audio Mixer**.
+
+## The clock
+
+The first boards run from an RC oscillator with a speed control; the crystal module published later
+runs them at 1.79 MHz. **Machine › Clock** chooses the speed control's 250 kHz, 500 kHz, 1 MHz or
+2 MHz, the crystal, or 4 MHz on the TEC-1F. The pitch of the monitor's tunes follows the clock, as on
+the board.
+
+<Callout type="info">
+The TEC-1 model starts at 1 MHz and the TEC-1F at 4 MHz. Neither figure is documented for the boards:
+the speed control's position is up to you, and how the TEC-1F's oscillator is wired is not yet known.
+</Callout>
+
+## Running your own code
+
+Create a project for the TEC-1 (see
+[TEC-1 Development](/en/reference/z80-assembler/tec-1/)). Its program shows `C0FFEE` on the digits
+until you press a key. Press **Run**: Klive writes the code into the RAM, sets the monitor's address to
+it and presses the monitor's GO keys, as you would. **Debug** does the same under the debugger, so it
+stops at your breakpoints.
+
+**Export code** writes the program as an Intel HEX file. To run an Intel HEX program you already
+have, open it with **File › Open File…** or drop it onto the emulator window.
+
+## Watching the ports
+
+Everything the TEC-1 shows and reads goes through three ports, so seeing them is often the quickest
+way to find out why a program misbehaves.
+
+- **Machine › I/O Log** opens a document that lists every `IN` and `OUT` while it is open, and every
+  key interrupt as an `NMI 0066` row with the address it interrupted.
+- The **TEC-1 Ports** panel in the debugger's side bar shows both display latches and when each was
+  last written, port 0 as the CPU would read it, the key interrupts counted since RESET and the clock.
+- The disassembly names the port of every `IN A,(n)` and `OUT (n),A`, by the model's decoding.
+- A port breakpoint (for example `bp-set $01 -o`) stops at every address the board answers for that
+  port: the first boards decode only three address lines, so port 1 is also 9, 11h and so on; from the
+  TEC-1B Rev.1 on, four.
+
+## About the machine
+
+MON-1 is John Hardy's; MON-2 and MON-1A's sequencer are Ken Stone's. John Hardy released MON-1, 1A, 1B
+and 2 under the GNU General Public License 3.0 in his
+[TEC-1 repository](https://github.com/jhlagado/tec-1), with their source; Klive ships them unchanged.
+SCM 1.8 is Craig R. S. Jones' Southern Cross Monitor in its TEC-1F build, under the MIT licence, from the
+[Southern Cross repository](https://github.com/crsjones/Southern-Cross-Computer-z80); it carries music
+and sound code from MON-1. Craig Jones also designed the TEC-1F. JMON is Jim Robertson's, and its
+utilities ROM is his and Mike Donaghy's; you supply your own copies. The TEC-1 and its revisions were
+published by Talking Electronics, whose issues 10 to 15 describe them.

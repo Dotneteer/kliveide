@@ -31,6 +31,7 @@ import { createTvcSession } from "../harness/tvc";
 import { createEpSession } from "../harness/enterprise";
 import { createSamSession } from "../harness/samcoupe";
 import { createScSession } from "../harness/southernCross";
+import { createTec1Session } from "../harness/tec1";
 import { bootMachineToBasic, createC64Machine } from "../harness/c64/machine";
 import { createCore, createSession as createNextSession } from "../harness/zxnext";
 
@@ -83,6 +84,8 @@ const MACHINES: { name: string; coreId: string; create(): Promise<AnyWasmMachine
   { name: "SAM Coupé 512K", coreId: "sam", create: async () => (await createSamSession()).bootToBasic().machine as never },
   // --- The monitor scanning its display, waiting for a key
   { name: "Southern Cross", coreId: "sc", create: async () => (await createScSession()).runFrames(40).machine as never },
+  // --- MON-1B scanning its display, waiting for a key
+  { name: "TEC-1", coreId: "tec1", create: async () => (await createTec1Session({ model: "tec1d" })).runFrames(40).machine as never },
   // --- The 6502 recorder's positions (C64 IDE_INTEGRATION.md step 7f): KERNAL at READY, no bus-event fields
   { name: "Commodore 64", coreId: "c64", create: async () => bootMachineToBasic(await createC64Machine()) as never },
   { name: "ZX Spectrum Next", coreId: "zxnext", create: async () => (await createCore({ hardReset: true })) as never }

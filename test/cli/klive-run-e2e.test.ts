@@ -15,6 +15,7 @@ import { buildTvcWasm } from "../../dev/scripts/build-tvc-wasm.cjs";
 import { buildEpWasm } from "../../dev/scripts/build-ep-wasm.cjs";
 import { buildSamWasm } from "../../dev/scripts/build-sam-wasm.cjs";
 import { buildScWasm } from "../../dev/scripts/build-sc-wasm.cjs";
+import { buildTec1Wasm } from "../../dev/scripts/build-tec1-wasm.cjs";
 import { buildC64Wasm } from "../../dev/scripts/build-c64-wasm.cjs";
 import { tvcExportFile } from "@renderer/appIde/utils/tvc-code";
 import { buildZxNextWasmArtifact } from "../wasm/zxNext/wasm-next-test-helpers";
@@ -115,6 +116,7 @@ beforeAll(async () => {
   buildEpWasm();
   buildSamWasm();
   buildScWasm();
+  buildTec1Wasm();
   buildC64Wasm();
   await buildZxNextWasmArtifact();
   out = fs.mkdtempSync(path.join(os.tmpdir(), "klive-run-"));
@@ -310,6 +312,15 @@ describe("klive run: inputs", () => {
     expect(run.result.stop).toBe("pc");
     expect(bytesOf("sc.bin")).toEqual(new Uint8Array([10]));
     expect(run.result.registers.pc).toBe(0x2009);
+  }, 120_000);
+
+  it("builds a TEC-1 project, writes it at 0800h at the monitor's key loop and starts it with GO", async () => {
+    const run = await kliveJson(["run", "runtec1", "--until-pc", "Done", "--timeout", "120", "--dump-mem", `Counter:1=${file("tec1.bin")}`]);
+    expect(run.err).toEqual([]);
+    expect(run.code).toBe(0);
+    expect(run.result.stop).toBe("pc");
+    expect(bytesOf("tec1.bin")).toEqual(new Uint8Array([10]));
+    expect(run.result.registers.pc).toBe(0x0809);
   }, 120_000);
 
   it("builds a C64 project, writes it at $0801 at READY and starts it with RUN; reports the 6502's registers", async () => {

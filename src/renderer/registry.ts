@@ -115,6 +115,7 @@ import { C64SidPanel } from "./appIde/SideBarPanels/C64SidPanel";
 import { C64DrivePanel } from "./appIde/SideBarPanels/C64DrivePanel";
 import { SamSaaPanel } from "./appIde/SideBarPanels/SamSaaPanel";
 import { ScIoPanel } from "./appIde/SideBarPanels/ScIoPanel";
+import { Tec1IoPanel } from "./appIde/SideBarPanels/Tec1IoPanel";
 import {
   CommandPanel,
   CommandPanelHeader
@@ -144,6 +145,7 @@ import {
   MI_ENTERPRISE,
   MI_SAM_COUPE,
   MI_SOUTHERN_CROSS,
+  MI_TEC1,
   MI_TVC,
   MI_ZXNEXT
 } from "@common/machines/constants";
@@ -375,6 +377,14 @@ export const sideBarPanelRegistry: SideBarPanelInfo[] = [
     initialSize: 300,
     restrictTo: [MI_SOUTHERN_CROSS]
   }, { title: "panels.side.scIo.title" }),
+  withTexts({
+    // --- The TEC-1's ports: the latches, port 0, the keypad's NMIs, the clock (`dev/plans/TEC1_PLAN.md` §6)
+    id: "tec1IoPanel",
+    hostActivity: ACTIVITY_DEBUG_ID,
+    renderer: Tec1IoPanel,
+    initialSize: 340,
+    restrictTo: [MI_TEC1]
+  }, { title: "panels.side.tec1Io.title" }),
   withTexts({
     // --- The C64's VIC-II: beam, display logic, mode and pointers, sprites, interrupts (IDE_INTEGRATION.md §6)
     id: "c64VicPanel",

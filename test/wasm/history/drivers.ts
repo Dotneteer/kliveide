@@ -93,6 +93,11 @@ export async function scDriver(): Promise<HistoryCoreDriver> {
   return driver((await createScSession()).runFrames(40), "scGetCpuPrefix");
 }
 
+export async function tec1Driver(): Promise<HistoryCoreDriver> {
+  const { createTec1Session } = await import("../../harness/tec1");
+  return driver((await createTec1Session({ model: "tec1d" })).runFrames(40), "tec1GetCpuPrefix");
+}
+
 export async function samDriver(model: "sam512" | "sam256" = "sam512"): Promise<HistoryCoreDriver> {
   const { createSamSession } = await import("../../harness/samcoupe");
   const s = (await createSamSession({ model })).bootToBasic();

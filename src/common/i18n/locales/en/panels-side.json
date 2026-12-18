@@ -6014,6 +6014,75 @@
   "@panels.side.scIo.slow": {
     "context": "Tooltip in the Southern Cross ports side-bar panel (a Z80 single-board computer with six seven-segment digits and a hex keypad). FAST and SLOW are the switch's labels: keep them."
   },
+  "panels.side.tec1Io.title": "TEC-1 Ports",
+  "@panels.side.tec1Io.title": {
+    "context": "Title of the TEC-1's ports side-bar panel (TEC-1: an Australian Z80 trainer kit with six seven-segment digits and a hex keypad).",
+    "maxChars": 24
+  },
+  "panels.side.tec1Io.digits": "Port 1, the digit latch: which digit is lit (bits 0-5) and the speaker (bit 7)",
+  "@panels.side.tec1Io.digits": {
+    "context": "Tooltip in the TEC-1's ports side-bar panel (TEC-1: an Australian Z80 trainer kit with six seven-segment digits and a hex keypad)."
+  },
+  "panels.side.tec1Io.lastWrite": "When the latch was last written: the frame and the T-state in it",
+  "@panels.side.tec1Io.lastWrite": {
+    "context": "Tooltip in the TEC-1's ports side-bar panel (TEC-1: an Australian Z80 trainer kit with six seven-segment digits and a hex keypad)."
+  },
+  "panels.side.tec1Io.digit": "The digits port 1 lights, counted from the left (1-6)",
+  "@panels.side.tec1Io.digit": {
+    "context": "Tooltip in the TEC-1's ports side-bar panel (TEC-1: an Australian Z80 trainer kit with six seven-segment digits and a hex keypad)."
+  },
+  "panels.side.tec1Io.speaker": "The speaker (port 1 bit 7)",
+  "@panels.side.tec1Io.speaker": {
+    "context": "Tooltip in the TEC-1's ports side-bar panel (TEC-1: an Australian Z80 trainer kit with six seven-segment digits and a hex keypad)."
+  },
+  "panels.side.tec1Io.segments": "Port 2, the segment latch: which segments of the lit digits are on",
+  "@panels.side.tec1Io.segments": {
+    "context": "Tooltip in the TEC-1's ports side-bar panel (TEC-1: an Australian Z80 trainer kit with six seven-segment digits and a hex keypad)."
+  },
+  "panels.side.tec1Io.segment": "A segment of the digit: on while its bit in port 2 is 1",
+  "@panels.side.tec1Io.segment": {
+    "context": "Tooltip in the TEC-1's ports side-bar panel (TEC-1: an Australian Z80 trainer kit with six seven-segment digits and a hex keypad)."
+  },
+  "panels.side.tec1Io.keys": "Port 0 as the CPU would read it now: the keypad encoder's code, Shift and the data-available line",
+  "@panels.side.tec1Io.keys": {
+    "context": "Tooltip in the TEC-1's ports side-bar panel (TEC-1: an Australian Z80 trainer kit with six seven-segment digits and a hex keypad)."
+  },
+  "panels.side.tec1Io.keyCode": "The code of the last key the encoder saw (00h-0Fh the hex digits, 10h +, 11h -, 12h GO, 13h AD)",
+  "@panels.side.tec1Io.keyCode": {
+    "context": "Tooltip in the TEC-1's ports side-bar panel (TEC-1: an Australian Z80 trainer kit with six seven-segment digits and a hex keypad). +, -, GO and AD are the keys' printed names: keep them."
+  },
+  "panels.side.tec1Io.da": "Data available: a key is held down, and its rising edge raised an NMI",
+  "@panels.side.tec1Io.da": {
+    "context": "Tooltip in the TEC-1's ports side-bar panel (TEC-1: an Australian Z80 trainer kit with six seven-segment digits and a hex keypad). NMI is the Z80's non-maskable interrupt: keep it."
+  },
+  "panels.side.tec1Io.shift": "The Shift key is held (port 0 bit 5 low; TEC-1B and later)",
+  "@panels.side.tec1Io.shift": {
+    "context": "Tooltip in the TEC-1's ports side-bar panel (TEC-1: an Australian Z80 trainer kit with six seven-segment digits and a hex keypad)."
+  },
+  "panels.side.tec1Io.nmiCount": "The NMIs the keypad raised since the last reset",
+  "@panels.side.tec1Io.nmiCount": {
+    "context": "Tooltip in the TEC-1's ports side-bar panel (TEC-1: an Australian Z80 trainer kit with six seven-segment digits and a hex keypad). NMI is the Z80's non-maskable interrupt: keep it."
+  },
+  "panels.side.tec1Io.lastNmi": "When the last NMI was taken: the frame and the T-state in it",
+  "@panels.side.tec1Io.lastNmi": {
+    "context": "Tooltip in the TEC-1's ports side-bar panel (TEC-1: an Australian Z80 trainer kit with six seven-segment digits and a hex keypad). NMI is the Z80's non-maskable interrupt: keep it."
+  },
+  "panels.side.tec1Io.lastNmiPc": "The address the last NMI interrupted",
+  "@panels.side.tec1Io.lastNmiPc": {
+    "context": "Tooltip in the TEC-1's ports side-bar panel (TEC-1: an Australian Z80 trainer kit with six seven-segment digits and a hex keypad). NMI is the Z80's non-maskable interrupt: keep it."
+  },
+  "panels.side.tec1Io.clock": "The CPU's clock",
+  "@panels.side.tec1Io.clock": {
+    "context": "Tooltip in the TEC-1's ports side-bar panel (TEC-1: an Australian Z80 trainer kit with six seven-segment digits and a hex keypad)."
+  },
+  "panels.side.tec1Io.portMask": "The address lines the port decoder reads: 07h (A0-A2) on the TEC-1 and 1B, 0Fh (A0-A3) from the 1B Rev.1 on",
+  "@panels.side.tec1Io.portMask": {
+    "context": "Tooltip in the TEC-1's ports side-bar panel (TEC-1: an Australian Z80 trainer kit with six seven-segment digits and a hex keypad)."
+  },
+  "panels.side.tec1Io.monSelect": "The 2732's MON SELECT line as at the last reset: on is MON-1B, off is MON-2",
+  "@panels.side.tec1Io.monSelect": {
+    "context": "Tooltip in the TEC-1's ports side-bar panel (TEC-1: an Australian Z80 trainer kit with six seven-segment digits and a hex keypad). MON SELECT, MON-1B, MON-2 and 2732 are names: keep them."
+  },
   "panels.side.samSaa.title": "SAA 1099",
   "@panels.side.samSaa.title": {
     "context": "Debug side-bar panel of the SAM Coupé's SAA 1099 sound chip: the panel's title: the chip's part number. Keep it.",

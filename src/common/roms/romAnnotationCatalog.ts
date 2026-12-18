@@ -5,6 +5,7 @@ import {
   MI_HT1080Z,
   MI_SAM_COUPE,
   MI_SOUTHERN_CROSS,
+  MI_TEC1,
   MI_SPECTRUM_128,
   MI_SPECTRUM_3E,
   MI_SPECTRUM_48,
@@ -99,6 +100,12 @@ export const ROM_ANNOTATION_CATALOG: readonly RomCatalogMachine[] = [
   },
   // --- The Southern Cross monitor, SCM 1.8 (`dev/plans/SOUTHERN_CROSS_PLAN.md` D10)
   { machineId: MI_SOUTHERN_CROSS, groups: [files("sc-scm18.rom")] },
+  // --- The TEC-1's monitors (`Tec1Roms.ts`). Only the TEC-1F's SCM 1.8 ships a sidecar, imported from its own MIT
+  // --- listing; the GPL monitors (MON-1, 1A, 1B, 2) ship none (`dev/plans/TEC1_PLAN.md` D10)
+  {
+    machineId: MI_TEC1,
+    groups: [files("tec1-mon1.rom", "tec1-mon1a.rom", "tec1-mon1b.rom", "tec1-mon2.rom"), files("tec1-scm18-1f.rom")]
+  },
   {
     machineId: MI_C64,
     // --- BASIC and the default KERNAL, the other KERNALs (the first NTSC C64s', the SX-64's, the C64GS's),

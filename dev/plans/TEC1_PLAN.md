@@ -621,3 +621,23 @@ Total for 0-f: about **13-17 days**. Milestone 0's refactor is the part that als
   (TE11 p29 "Around the display", TE14 p10's blank-2716 test under MON-1 and MON-2, TE10 p71's WELCOME, TE10 p72's
   experiment 4), and the D6 term in `skeleton.test.ts`.
 - The 1F's open questions (Q3) are unchanged: `tec1f` runs SCM 1.8 with 8K ROM and 8K RAM and nothing else.
+
+### Milestone (f), the debugger and the IDE (2026-12-18)
+
+- **Run, Debug, Inject** check the placement first (`tec1PlacementOptionsOf`: the monitor, the 2732's half when
+  MON SELECT is off, the expansion RAM) and show the stack-area warning in yellow. **Export** writes Intel HEX
+  (`tec1-code.ts`, the only format); **File › Open File...** and a drop run a `.hex` under the same rules.
+- **Headless and CLI**: `klive run` builds and runs a TEC-1 project (`test/cli/fixtures/runtec1/`).
+- **Debugger**: the history context (`tec1Context.ts`: the two latches and port 0), the profile layout
+  (`layouts/tec1.ts`: 0000h-3FFFh by address, the first 2K ROM for every model), the state menus, the **TEC-1
+  Ports** side panel, the per-model port map in the disassembly (the custom disassembler's context now carries
+  `modelId`; breakpoints already used `getIoPortMap`). The cross-core suites run the TEC-1: debug-loop equivalence,
+  debug recording, state determinism (a key mid-debounce with its NMI pending), journal replay.
+- **ROMs**: every monitor is known by its CRC (`tec1-monitor`); the 2732's halves are the MON-2 and MON-1B images.
+  SCM 1.8's TEC-1F build ships a sidecar imported from its MIT listing, at level 1 (D10); the GPL monitors none.
+- **Docs**: the guide page "Using the TEC-1", the assembler reference "TEC-1 Development", `.model TEC1` in the
+  pragmas, the machine-types table, the core's README, `dev/ai/tec-1.md`, the `AGENTS.md` section.
+- `experimental` dropped.
+- **Deferred:** the About-box licences link (the About box links no notices for any machine; the TEC-1's are in
+  `THIRD_PARTY_NOTICES.md` and `tec1-roms-readme.txt`), a doc-shots recipe (the Southern Cross guide has no
+  screenshots either), the panel layout's approval by the project author, the 13 synopses for SCM's TEC-1F level 2.

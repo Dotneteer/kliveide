@@ -59,7 +59,7 @@ import { SC_MODELS } from "@emu/machines/southernCross/scMachineInfo";
 import { SC_FRONT_PANEL_ID } from "@emu/machines/southernCross/scFrontPanel";
 import { TEC1_MODELS } from "@emu/machines/tec1/tec1MachineInfo";
 import { TEC1_FRONT_PANEL_ID } from "@emu/machines/tec1/tec1FrontPanel";
-import { TEC1D_PORT_MAP } from "@common/tec1/portMap";
+import { tec1PortMapOf } from "@common/tec1/portMap";
 import { DisassemblyOptions, MemorySection } from "@renderer/appIde/disassemblers/common-types";
 import { Z80Disassembler } from "@renderer/appIde/disassemblers/z80-disassembler/z80-disassembler";
 import { ZxSpectrum48CustomDisassembler } from "@renderer/appIde/disassemblers/z80-disassembler/zx-spectrum-48-disassembler";
@@ -948,7 +948,6 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
     // --- panel of six digits and a keypad instead of a screen, as the Southern Cross's
     machineId: MI_TEC1,
     displayName: "TEC-1",
-    experimental: true,
     charSet: ScChars,
     frontPanel: TEC1_FRONT_PANEL_ID,
     features: {
@@ -973,7 +972,8 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
       ) => new Z80Disassembler(memorySections, memoryContents, partitionLabels, options),
       // --- IN A,(n) and OUT (n),A name the board's port (`port-comment-disassembler.ts`, plan D11); the model's
       // --- own map (07h or 0Fh) comes with milestone (f)
-      [CT_CUSTOM_DISASSEMBLER]: () => new PortCommentDisassembler(TEC1D_PORT_MAP),
+      // --- The model's port map: the first TEC-1 and the 1B decode A0-A2, so OUT (9),A is the digit latch there
+      [CT_CUSTOM_DISASSEMBLER]: (context?: { modelId?: string }) => new PortCommentDisassembler(tec1PortMapOf(context?.modelId ?? "tec1d")),
       [CT_DISASSEMBLER_VIEW]: {
         showRamOption: false,
         showScreenOption: false

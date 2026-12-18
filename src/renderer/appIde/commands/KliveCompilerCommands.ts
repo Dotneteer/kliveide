@@ -38,7 +38,7 @@ import { nexFileNameOf, sdCardNexName } from "@renderer/appIde/utils/nex-file-na
 import { createSourceDebugSidecar, sidecarProgramOf, sourceDebugSidecarPath } from "@common/utils/source-debug-sidecar";
 import { SpectrumModelType } from "@main/z80-compiler/SpectrumModelTypes";
 import { machineRegistry } from "@common/machines/machine-registry";
-import { MF_INJECT_SUPPORT, MI_Z88, MI_ZX80, MI_ZX81, MI_HT1080Z, MI_TVC, MI_ZXNEXT, MI_ENTERPRISE, MI_SAM_COUPE, MI_C64, MI_SOUTHERN_CROSS } from "@common/machines/constants";
+import { MF_INJECT_SUPPORT, MI_Z88, MI_ZX80, MI_ZX81, MI_HT1080Z, MI_TVC, MI_ZXNEXT, MI_ENTERPRISE, MI_SAM_COUPE, MI_C64, MI_SOUTHERN_CROSS, MI_TEC1 } from "@common/machines/constants";
 import {
   zx8081ExportFile,
   zx8081ExportFormatOf,
@@ -67,6 +67,7 @@ import { ht1080zExportFile, ht1080zExportFormatOf, ht1080zFormatProblem } from "
 import { tvcExportFile, tvcExportFormatOf, tvcFormatProblem } from "../utils/tvc-code";
 import { epExportFile, epExportFormatOf, epFormatProblem } from "../utils/ep-code";
 import { scExportFormatOf, scFormatProblem, scPlacementProblem } from "../utils/sc-code";
+import { tec1ExportFormatOf, tec1FormatProblem, tec1PlacementProblem } from "../utils/tec1-code";
 import { describeEpPlacementProblem, isEpPlacementProblem, placeEpCode } from "@common/enterprise/codePlacement";
 import { describeSamPlacementProblem, isSamPlacementProblem, placeSamCode } from "@common/samcoupe/codePlacement";
 import {
@@ -75,6 +76,13 @@ import {
   isScPlacementProblem,
   placeScCode
 } from "@common/southernCross/codePlacement";
+import {
+  describeTec1PlacementProblem,
+  describeTec1StackAreaUse,
+  isTec1PlacementProblem,
+  placeTec1Code,
+  tec1PlacementOptionsOf
+} from "@common/tec1/codePlacement";
 import { samExportFile, samExportFormatOf, samFormatProblem } from "../utils/sam-code";
 import { c64ExportFile, c64ExportFormatOf, c64FormatProblem, c64LabelFile } from "../utils/c64-code";
 import { C64_RUN_FROM_DISK_OPTION, c64RunsFromDisk } from "@common/commodore/programFiles";
@@ -299,6 +307,14 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
     // --- Southern Cross code exports as Intel HEX, within Run's placement rules (`renderer/appIde/utils/sc-code.ts`)
     if (scExportFormatOf((output as CompilerOutput).modelType, emulatorState?.machineId)) {
       const problem = scFormatProblem(args["-f"]) ?? scPlacementProblem(output as CompilerOutput);
+      if (problem) return commandError(problem);
+      return await saveIntelHexFile(context, args.filename, output);
+    }
+
+    // --- TEC-1 code exports as Intel HEX, within Run's placement rules for the monitor (`renderer/appIde/utils/tec1-code.ts`)
+    if (tec1ExportFormatOf((output as CompilerOutput).modelType, emulatorState?.machineId)) {
+      const machine = emulatorState?.machineId === MI_TEC1 ? emulatorState : undefined;
+      const problem = tec1FormatProblem(args["-f"]) ?? tec1PlacementProblem(output as CompilerOutput, machine);
       if (problem) return commandError(problem);
       return await saveIntelHexFile(context, args.filename, output);
     }
@@ -1133,6 +1149,19 @@ export async function injectCode(
     if (placement.stackAreaUse !== undefined) {
       context.output.color("yellow");
       context.output.writeLine(describeScStackAreaUse(placement.stackAreaUse));
+      context.output.resetStyle();
+    }
+  }
+
+  // --- The TEC-1 takes code in its RAM outside the monitor's, by monitor (`common/tec1/codePlacement.ts`)
+  const isTec1 = emulatorState?.machineId === MI_TEC1;
+  if (isTec1 && (result.modelType === undefined || result.modelType === SpectrumModelType.TEC1)) {
+    const options = tec1PlacementOptionsOf(emulatorState?.modelId, emulatorState?.config);
+    const placement = placeTec1Code(options, result.segments, result.entryAddress);
+    if (isTec1PlacementProblem(placement)) return commandError(describeTec1PlacementProblem(options, placement));
+    if (placement.stackAreaUse !== undefined) {
+      context.output.color("yellow");
+      context.output.writeLine(describeTec1StackAreaUse(placement));
       context.output.resetStyle();
     }
   }

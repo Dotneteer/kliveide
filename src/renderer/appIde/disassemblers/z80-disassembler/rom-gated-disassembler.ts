@@ -21,6 +21,8 @@ import {
 
 /** What a gate knows about the memory being listed. */
 export type CustomDisassemblyContext = {
+  /** The running machine's model, for a machine whose decoding differs by model (the TEC-1's port decoder) */
+  modelId?: string;
   /** Whether the instruction at an address is in a ROM page the custom disassembler describes. */
   inDescribedRom(address: number): boolean;
   /**

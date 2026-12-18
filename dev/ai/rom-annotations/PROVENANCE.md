@@ -2937,3 +2937,16 @@ method — which harness runs, which coverage scenarios, which manual pages, whi
   from the routine that uses it (PCBTYP, VERS, KBDTYP, CONVHI, the code at $0B8E, the clock's MENU call, SPCBUF,
   WRDOUT). No other disassembly or symbol file was opened.
 - **Level:** 2, shipped.
+
+### 2026-12-18 — SCM 1.8, the TEC-1F build, imported from its listing, level 1
+
+- **What:** `tec1-scm18-1f.rom.dis` (8K, one page): 294 labels (49 of them `jumpLabels`), 935 line annotations,
+  80 regions. Recorded and measured level 1: 13 labels the listing leaves bare have no synopsis.
+- **Source (the same exemption, `dev/plans/TEC1_PLAN.md` D10):** upstream's TASM listing
+  `SouthernCrossSBC_Monitor/SCMonitorV18/SCM18-TEC-1F/SCM18-TEC-1F.lst`, commit
+  68b56124612e7f3557c5a530d1bba38b2205aebb, MIT (Craig R. S. Jones); its 4,987 bytes equal the shipped
+  `tec1-scm18-1f.rom`'s. Imported by `dev/scripts/import-scm-listing.cjs --tec1f`. Every entry is `source`.
+- **Not done:** Klive's own synopses for the 13 bare labels. The Southern Cross build's are keyed to its own
+  addresses, so the importer leaves them out for this build; writing this build's is what level 2 needs.
+- The GPL monitors (MON-1, 1A, 1B, 2) ship without annotations (plan D10).
+- **Level:** 1, shipped.

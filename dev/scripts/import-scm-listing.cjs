@@ -7,6 +7,7 @@
  * at the commit `SOURCE_CODE` names and pass its path:
  *
  *   node dev/scripts/import-scm-listing.cjs <SCM18-SC.lst>
+ *   node dev/scripts/import-scm-listing.cjs --tec1f <SCM18-TEC-1F.lst>   # the TEC-1F build (TEC1_PLAN.md D10)
  *   npm run rom:annotations            # formats the file and regenerates the CRC index
  *
  * What it takes from the listing, and nothing else:
@@ -24,20 +25,25 @@ const fs = require("fs");
 const path = require("path");
 
 const { REPO_ROOT: ROOT } = require("./repo-root.cjs");
-const ROM_PATH = path.join(ROOT, "src/public/roms/sc-scm18.rom");
-const OUT_PATH = path.join(ROOT, "src/public/roms/sc-scm18.rom.dis");
+// --- `--tec1f`: the same monitor's TEC-1F build, from its own listing in the same repository and commit
+const TEC1F = process.argv[2] === "--tec1f";
+const ROM_NAME = TEC1F ? "tec1-scm18-1f.rom" : "sc-scm18.rom";
+const ROM_PATH = path.join(ROOT, "src/public/roms", ROM_NAME);
+const OUT_PATH = `${ROM_PATH}.dis`;
 const SOURCE_CODE = {
   repository: "https://github.com/crsjones/Southern-Cross-Computer-z80",
   tag: "SCM 1.8",
   commit: "68b56124612e7f3557c5a530d1bba38b2205aebb",
-  file: "SouthernCrossSBC_Monitor/SCMonitorV18/SCM18-SC/SCM18-SC.lst"
+  file: TEC1F
+    ? "SouthernCrossSBC_Monitor/SCMonitorV18/SCM18-TEC-1F/SCM18-TEC-1F.lst"
+    : "SouthernCrossSBC_Monitor/SCMonitorV18/SCM18-SC/SCM18-SC.lst"
 };
 const ROM_SIZE = 0x2000;
 const MAX_LABEL = 16;
 
-const listingPath = process.argv[2];
+const listingPath = process.argv[TEC1F ? 3 : 2];
 if (!listingPath) {
-  console.error("usage: node dev/scripts/import-scm-listing.cjs <SCM18-SC.lst>");
+  console.error("usage: node dev/scripts/import-scm-listing.cjs [--tec1f] <SCM18-SC.lst | SCM18-TEC-1F.lst>");
   process.exit(2);
 }
 const rom = fs.readFileSync(ROM_PATH);
@@ -130,6 +136,8 @@ const AUTHORED = {
   0x12fb: "WRDOUT's second entry: sends the two characters at HL to the serial port (see WRDOUT).",
   0x12fe: "WRDOUT's third entry: sends the one character at HL to the serial port (see WRDOUT)."
 };
+// --- They are written for the Southern Cross build's addresses: the TEC-1F build gets the listing's own text only
+if (TEC1F) for (const key of Object.keys(AUTHORED)) delete AUTHORED[key];
 
 const isSeparator = (line) => /^[-=*_ ]*$/.test(line);
 const annotation = (address) => {
@@ -293,12 +301,13 @@ const crc32 = (() => {
 const sidecar = {
   schemaVersion: 3,
   machine: "rom",
-  source: { fileName: "sc-scm18.rom" },
+  source: { fileName: ROM_NAME },
   sourceCode: SOURCE_CODE,
   authoring: "dev/ai/rom-annotations/README.md",
   // --- What `npm run rom:annotations -- level` measures for the import (2026-12-18); re-check after a re-import
-  level: 2,
-  pages: { 0: { crc32, name: "Southern Cross Monitor 1.8", jumpLabels } },
+  // --- The TEC-1F build lacks Klive's synopses for the labels its listing leaves bare: level 1 until they are written
+  level: TEC1F ? 1 : 2,
+  pages: { 0: { crc32, name: TEC1F ? "Southern Cross Monitor 1.8 (TEC-1F)" : "Southern Cross Monitor 1.8", jumpLabels } },
   banks: { 0: { offsetIndex: 0, regions, localLabels, lineAnnotations: line } },
   provenance
 };

@@ -177,6 +177,8 @@
 /en/guides/machines/enterprise/index.html
 /en/guides/machines/ht1080z/index.html
 /en/guides/machines/sam-coupe/index.html
+/en/guides/machines/southern-cross/index.html
+/en/guides/machines/tec-1/index.html
 /en/guides/machines/timex-scorpion/index.html
 /en/guides/machines/videoton-tvc/index.html
 /en/guides/machines/zx81-zx80/index.html
@@ -832,8 +834,10 @@
 /en/reference/z80-assembler/modules/index.html
 /en/reference/z80-assembler/pragmas/index.html
 /en/reference/z80-assembler/sam-coupe/index.html
+/en/reference/z80-assembler/southern-cross/index.html
 /en/reference/z80-assembler/statements/index.html
 /en/reference/z80-assembler/structs/index.html
+/en/reference/z80-assembler/tec-1/index.html
 /en/reference/z80-assembler/videoton-tvc/index.html
 /en/reference/z80-assembler/z80-instructions/index.html
 /en/reference/z80-assembler/zx-next-copper/index.html

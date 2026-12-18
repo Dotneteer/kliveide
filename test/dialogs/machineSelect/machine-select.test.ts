@@ -64,10 +64,9 @@ describe("Select Machine dialog", () => {
 
   it("lists the experimental machines, signed as such, and finds them by the word", () => {
     // --- None is experimental since the C64 shipped (D-7.1); a stand-in C64 marked as one keeps the sign tested
-    // --- The TEC-1 is experimental until its plan completes (`dev/plans/TEC1_PLAN.md` milestone f)
-    expect(machineRegistry.filter((m) => m.experimental).map((m) => m.machineId)).toEqual(["tec1"]);
-    expect(catalogue.filter((e) => e.experimental).every((e) => e.machineId === "tec1")).toBe(true);
-    const registry = selectable.map((m) => ({ ...m, experimental: m.machineId === "c64" }));
+    expect(machineRegistry.filter((m) => m.experimental)).toEqual([]);
+    expect(catalogue.some((e) => e.experimental)).toBe(false);
+    const registry = selectable.map((m) => (m.machineId === "c64" ? { ...m, experimental: true } : m));
     const marked = buildCatalogue(registry);
     const c64 = marked.filter((e) => e.machineId === "c64");
     expect(c64.length).toBeGreaterThan(0);

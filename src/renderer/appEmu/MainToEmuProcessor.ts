@@ -105,6 +105,7 @@ import {
   type ScreenImage,
   type TvcVideoState,
   type ScIoState,
+  type Tec1IoState,
   ULA_BORDER_COLOR_NAMES
 } from "@common/messaging/EmuApi";
 import type { BreakpointHit } from "@common/automation/protocol";
@@ -1168,6 +1169,21 @@ class EmuMessageProcessor {
       throw new Error("The Southern Cross ports are not available");
     }
     return machine.getScIoState();
+  }
+
+  /**
+   * Gets the TEC-1's port state.
+   */
+  getTec1IoState() {
+    const controller = this.machineService.getMachineController();
+    if (!controller) {
+      noController();
+    }
+    const machine = controller.machine as Partial<{ getTec1IoState(): Tec1IoState }>;
+    if (typeof machine.getTec1IoState !== "function") {
+      throw new Error("The TEC-1 ports are not available");
+    }
+    return machine.getTec1IoState();
   }
 
   /**

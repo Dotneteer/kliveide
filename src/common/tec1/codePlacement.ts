@@ -8,7 +8,9 @@ import {
   type TrainerPlacementRules,
   type TrainerSegment
 } from "@common/trainer/codePlacement";
-import type { Tec1MonitorId } from "./monitors";
+import { MC_TEC1_EXP_RAM, MC_TEC1_MON_SELECT, MC_TEC1_MONITOR } from "@common/machines/constants";
+import type { MachineConfigSet } from "@common/machines/info-types";
+import { tec1MonitorFor, type Tec1MonitorId } from "./monitors";
 
 /*
  * Where TEC-1 code may go (`dev/plans/TEC1_PLAN.md` §3.6, D9), keyed by monitor; one set of rules for Run, Inject
@@ -59,6 +61,17 @@ export type Tec1Placement = TrainerPlacement;
 export type Tec1PlacementProblem = TrainerPlacementProblem;
 
 /** Checks where code goes on a TEC-1 under a monitor */
+/**
+ * The placement options a machine configuration gives (the IDE's checks before Run, the export): the configured
+ * monitor, the 2732's half by the MON SELECT setting, and the expansion RAM. The running machine checks again with
+ * the half it booted (`Tec1WasmV2Machine.placeCode`).
+ */
+export function tec1PlacementOptionsOf(modelId: string | undefined, config: MachineConfigSet | undefined): Tec1PlacementOptions {
+  const monitor = tec1MonitorFor(modelId ?? "tec1d", config?.[MC_TEC1_MONITOR] as string | undefined).id;
+  const active = monitor === "mon1b2" ? (config?.[MC_TEC1_MON_SELECT] === false ? "mon2" : "mon1b") : monitor;
+  return { monitor: active, expansionRam: !!config?.[MC_TEC1_EXP_RAM] && monitor !== "scm18" };
+}
+
 export function placeTec1Code(
   options: Tec1PlacementOptions,
   segments: readonly TrainerSegment[],

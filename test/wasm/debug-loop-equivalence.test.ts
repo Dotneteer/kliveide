@@ -14,6 +14,7 @@ import { createTvcSession } from "../harness/tvc";
 import { createEpSession } from "../harness/enterprise";
 import { createSamSession } from "../harness/samcoupe";
 import { createScSession } from "../harness/southernCross";
+import { createTec1Session } from "../harness/tec1";
 import { bootMachineToBasic, createC64Machine } from "../harness/c64/machine";
 
 /**
@@ -160,6 +161,13 @@ const MACHINES: Record<string, () => Promise<Setup>> = {
     const s = await createScSession();
     s.runFrames(20);
     return { machine: s.machine as unknown as Machine, prefix: "sc", base: 0x2800, counter: 0x3000, di: true, port: 0x0086 };
+  },
+  // --- The program, its stack and its counter in MON-1B's 2K of RAM (0800h-0FFFh), and the keypad's port (00h)
+  // --- (`dev/plans/TEC1_PLAN.md` §6); the board has no maskable interrupt source
+  tec1: async () => {
+    const s = await createTec1Session({ model: "tec1d" });
+    s.runFrames(20);
+    return { machine: s.machine as unknown as Machine, prefix: "tec1", base: 0x0a00, counter: 0x0e00, di: true, port: 0x0000 };
   }
 };
 

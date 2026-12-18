@@ -525,6 +525,14 @@ class EmuApiImpl {
   }
 
   /**
+   * Gets the TEC-1's port state: the two latches, port 0, the keypad's NMIs, MON SELECT and the clock
+   * (`dev/plans/TEC1_PLAN.md` §6).
+   */
+  async getTec1IoState(): Promise<Tec1IoState> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
    * Gets the Enterprise 64/128's NICK state (ports, counters, current LPB, LPT).
    */
   async getEpNickState(): Promise<EpNickDebugState> {
