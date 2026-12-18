@@ -12,7 +12,7 @@ import {
 import { useMainApi } from "@renderer/core/MainApi";
 import { incProjectFileVersionAction } from "@common/state/actions";
 import { isHeightMap, keyboardHeightFor } from "./keyboardHeight";
-import { machineHasKeyboard } from "@emu/machines/commodore/c64/c64Profiles";
+import { machineHasKeyboard } from "@common/machines/machineHasKeyboard";
 
 export const EmulatorArea = () => {
   const dispatch = useDispatch();

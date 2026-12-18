@@ -1443,6 +1443,28 @@ rather than a green or an accent of its own; what it means is in its tooltip ("T
 running"). A lamp is drawn only while the thing it reports exists - the motor lamp while a key is held, with a
 tape or a blank - and is dark, not missing, while that thing is idle (PLAY held, the motor stopped by the C64).
 
+## A Front Panel Is A Device Surface Whose Colours Two Renderers Share
+
+A machine with no screen shows a front panel in place of it (`dev/ai/front-panel-machines.md`): digits, LEDs
+and keys drawn as one SVG. It is a device surface, so like the keyboards it is **theme-invariant**, even
+though a light/dark pair looked tempting in the mockup: a board does not change colour with the IDE. Its
+colours live in one L1 table, `@common/frontPanel/frontPanelColours.ts`, outside `tokens/`, because a second
+consumer has no DOM: the rasterizer (`frontPanelRaster.ts`) draws the display part into the pixel buffer
+that screenshots, recordings, state-file thumbnails and `klive run --screenshot` read. `palette.ts`'s
+`DEVICE.frontPanel` takes the table in, and `semantic.ts` exposes it as `--device-front-panel-*` and
+`--indicator-led-{red,green,amber}-{on,off}`; the view reads only those variables. Changing a colour in the
+table changes the screen and the screenshot together; a value typed into the view or the stylesheet would
+make them drift.
+- **An unlit segment keeps a faint tint** (`-off`, the lit colour at 12 % alpha), so each digit's shape always
+  shows, as through a real red filter. A lit light is the `-on` colour laid over it at the brightness the core
+  reports; brightness is opacity, never a second colour.
+- **Key faces keep the board's colours, muted** to sit beside the chrome (the approved mockup's version A):
+  yellow digits, red function keys and RESET, green AD, all dark enough that a light legend reads on every
+  one. A pressed key takes `--accent-device-pressed-front-panel`, the accent's dark end mixed into the digit
+  face, as the other device keyboards do.
+- **Opacity is written through refs, not state.** Lights held in React state would re-render the whole panel
+  50 times a second; the view renders once, and `update()` sets the `opacity` of each light that changed.
+
 ## A Palette Shows Only The Colours The Thing Being Drawn Can Use
 
 A 4-bit sprite can use one row of the palette (its offset's 16 entries), so the sprite editor's palette

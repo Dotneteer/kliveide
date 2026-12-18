@@ -1,4 +1,4 @@
-import { machineHasKeyboard } from "@emu/machines/commodore/c64/c64Profiles";
+import { machineHasKeyboard } from "@common/machines/machineHasKeyboard";
 import { useDispatch, useGlobalSetting, useSelector } from "@renderer/core/RendererProvider";
 import { muteSoundAction } from "@state/actions";
 import { IconButton } from "./IconButton";

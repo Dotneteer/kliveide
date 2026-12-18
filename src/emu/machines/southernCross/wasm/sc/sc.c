@@ -107,8 +107,9 @@ static void SC_NOINLINE scAdvanceTacts(uint32_t value);
 // The parts' hooks into each other
 // -----------------------------------------------------------------------------
 
-/* The display: either latch changed (milestone b) */
-static inline void scOnLatchesChanged(void) {}
+/* The display: either latch changed (sc-display.c, below) */
+static void scDisplayUpdate(void);
+static inline void scOnLatchesChanged(void) { scDisplayUpdate(); }
 /* The speaker: the scan latch was written (milestone d) */
 static inline void scOnScanLatchWritten(void) {}
 
@@ -116,15 +117,32 @@ static inline void scOnScanLatchWritten(void) {}
 // Southern Cross parts
 // -----------------------------------------------------------------------------
 
+/*
+ * The light model (§3.2): 48 segments and the HALT LED. Full brightness is the monitor's own duty per
+ * digit: 138 T of each 4,089 T idle loop counted from the source (RP §7), 3.4 %, and about 3.3 %
+ * measured on the core (`test/sc-hw/display-model.test.ts`). The reference sits a little under that,
+ * 3.2 %, so the monitor's digits read as fully lit. The persistence's time constant is one frame,
+ * 20 ms, so k = 1 - exp(-1). All three are to be calibrated against the board (Q6).
+ */
+#define IND_EXPORT_PREFIX sc
+#define IND_LIGHT_COUNT 49u
+#define IND_DUTY_REF 0.032
+#define IND_FLOOR 0.04
+#define IND_PERSIST_K 0.6321205588285577
+#include "../../../common/wasm/indicators.c"
+
 #include "sc-keypad.c"
 #include "sc-memory.c"
 #include "sc-ports.c"
+#include "sc-display.c"
 
 /* Every CPU clock step: the tact counter and the frame accounting */
 static void SC_NOINLINE scAdvanceTacts(uint32_t value) {
   cpu.tacts += value;
   scFrameTacts += value;
   if (scFrameTacts >= scTactsInCurrentFrame) {
+    /* --- The lights of the frame that ended, up to its last T-state */
+    indEndFrame(scTactsInCurrentFrame);
     scFrames++;
     scFrameTacts -= scTactsInCurrentFrame;
     scFrameCompleted = 1u;
@@ -159,6 +177,7 @@ uint32_t scExecuteInstruction(void) {
   do {
     z80ExecuteCpuCycle();
   } while (cpu.prefix != PREFIX_NONE);
+  scDisplayCheckHalt();
   return scFrameCompleted;
 }
 
@@ -201,6 +220,7 @@ static void scResetMachine(uint8_t powerOn) {
   scTactsInCurrentFrame = scTactsInFrame * scClockMultiplier;
   scResetPorts(powerOn);
   scResetKeypad(powerOn);
+  scResetDisplay(powerOn);
 }
 
 /*

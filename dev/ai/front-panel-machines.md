@@ -1,0 +1,64 @@
+# Front-panel machines
+
+How Klive shows a machine that has no screen - seven-segment digits, LEDs, a keypad - and how to add one.
+The Southern Cross (`scross`) is the first; the design is `dev/plans/SOUTHERN_CROSS_PLAN.md` §3.2 and §4.
+
+## The idea
+
+A front-panel machine writes **no rendering code and no keyboard component**. It does two things:
+
+1. Its core includes the shared light model and tells it, after every latch change, which lights are lit.
+2. It describes its panel as data: where each digit, LED and key is, and which light or key code each one is.
+
+Everything else - the interactive view, the pixel image for screenshots and recordings, the keys - is shared.
+
+## The parts
+
+| Part | File | What it does |
+|---|---|---|
+| Light model | `src/emu/machines/common/wasm/indicators.c` | Integrates each light's lit time over the frame, turns it into brightness (`sqrt(duty / IND_DUTY_REF)`, a floor, persistence) and keeps a 0-255 buffer plus a latch view. Up to 256 lights. |
+| Panel types | `src/common/frontPanel/frontPanelTypes.ts` | The description: `displayWindow`, `digitGroup`, `sevenSegmentDigit`, `led`, `keypad`, `key`, `label`, and the `raster` rectangle |
+| Geometry | `src/common/frontPanel/frontPanelGeometry.ts` | The one definition of every shape (segment polygons, LED circles, key rectangles); the view and the rasterizer both draw from it |
+| Colours | `src/common/frontPanel/frontPanelColours.ts` | The L1 colour table; the token layers take it in (`--device-front-panel-*`, `--indicator-led-*`) and the rasterizer reads it directly (`ui-theming-intent-and-lessons.md`, "A Front Panel Is A Device Surface ...") |
+| Rasterizer | `src/common/frontPanel/frontPanelRaster.ts` | DOM-free: draws the panel's display part (filter, digits, LEDs; no keys, no text) into an RGBA `Uint32Array`. Coverage is measured once; a frame only blends. |
+| Registry | `src/common/frontPanel/frontPanelRegistry.ts`, `MachineInfo.frontPanel` | A machine names its panel by id |
+| View | `src/renderer/features/emulator/frontPanel/FrontPanelView.tsx` | One SVG in place of the canvas, scaled to the emulator area. Renders once; `update()` writes each light's opacity through refs every frame. Keys call `setKeyStatus`; a PC key shows its key pressed (`signKeyStatus`). |
+
+`EmulatorPanel` shows the view when the machine has a panel, and `machineHasKeyboard()`
+(`src/common/machines/machineHasKeyboard.ts`) returns false for it, so there is no keyboard split.
+
+## Adding a machine
+
+1. **The core.** Before including `indicators.c`, define `IND_EXPORT_PREFIX`, `IND_LIGHT_COUNT`,
+   `IND_DUTY_REF` (the duty that shows as full brightness: measure what the machine's own monitor scans
+   at, and set it a little under), `IND_FLOOR` and `IND_PERSIST_K`. Call `indSetLit(bitmap, frameTact)`
+   whenever what is lit changes, `indEndFrame(frameTacts)` at frame end, and `indReset()` at power-on.
+   Number the lights so one digit's a-g, dp are eight consecutive lights. `sc-display.c` is the example.
+   Export `<prefix>IndicatorBufferPtr`, `IndicatorLatchPtr`, `GetIndicatorCount`,
+   `RefreshIndicatorLatchView` (add them to the build script's export list).
+2. **The machine.** Implement `getIndicatorBuffer(kind)` over the two views, and draw `getPixelBuffer()`
+   with `createFrontPanelRaster(panel).draw(buffer)`; `screenWidthInPixels`/`HeightInPixels` are the
+   raster's size. Do not declare `MF_ALLOW_SCAN_LINES`.
+3. **The panel.** Write `<machine>FrontPanel.ts` beside the machine (`scFrontPanel.ts`), register it in
+   `frontPanelRegistry.ts`, and set `frontPanel` on the machine's registry entry. Texts on the panel are
+   the board's print, shown verbatim like a virtual keyboard's legends, not translated. Get the layout
+   approved as a mockup first (`dev/plans/southern-cross/front-panel-mockup.html`).
+4. **Tests.** `test/frontPanel/geometry.test.ts` checks every registered panel (each light once and in
+   range, everything inside the panel); add a display-model test for the core's duty and brightness, as
+   `test/sc-hw/display-model.test.ts`.
+5. **Check it running**: a doc-shots recipe like `dev/scripts/doc-shots/recipes/southern-cross.cjs` asserts
+   the lit lights in the real app and photographs the panel.
+
+A new element kind (`ledBar`, `ledMatrix`, `toggleSwitch`, `slideSwitch`, `characterLcd` are the named
+ones) is a type, a geometry function, a case in the view and a case in the rasterizer.
+
+## Decisions and traps
+
+- **Brightness is what the eye integrates, not what is lit now.** A multiplexed display lights each digit
+  a few percent of the time; drawing the latches as they are shows one digit at a time. The persisted
+  buffer is the picture; the latch view is for a paused machine that needs the instant state.
+- **The panel's state is the core's.** The buffer lives in the core, so state files, reverse debugging
+  and the harness see exactly what the panel shows.
+- **A device surface is theme-invariant**, and the colours exist once, for the view and the rasterizer.
+- **Measure `IND_DUTY_REF`, do not compute it.** The SCM 1.8 scan counted 3.4 % from the source and
+  measured 3.3 % in the core; a reference of 3.4 % left the monitor's digits at 252-254.

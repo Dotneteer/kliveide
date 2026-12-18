@@ -26,13 +26,18 @@ import { fillCoreBytes, writeCoreBytes } from "@emu/machines/reverse/coreMemoryW
 import { loadScWasmV2 } from "./wasm/ScWasmV2Loader";
 import { ScWasmHost } from "./ScWasmHost";
 import { SC_MONITOR_ROM, SC_ROM_SIZE } from "./ScRoms";
+import { SC_FRONT_PANEL } from "./scFrontPanel";
+import { createFrontPanelRaster, type FrontPanelRaster } from "@common/frontPanel/frontPanelRaster";
 
 /**
- * The picture the IDE's pixel consumers read (screenshots, thumbnails, recording) until the front
- * panel's rasterizer draws into it (`dev/plans/SOUTHERN_CROSS_PLAN.md` §4, milestone b): a blank frame.
+ * The picture the IDE's pixel consumers read (screenshots, thumbnails, recording, `klive run
+ * --screenshot`): the front panel's display part, drawn from the indicator buffer
+ * (`dev/plans/SOUTHERN_CROSS_PLAN.md` §4.4). Made once, shared by every machine instance.
  */
-const SC_PLACEHOLDER_WIDTH = 320;
-const SC_PLACEHOLDER_HEIGHT = 120;
+let scRaster: FrontPanelRaster | undefined;
+function scPanelRaster(): FrontPanelRaster {
+  return (scRaster ??= createFrontPanelRaster(SC_FRONT_PANEL));
+}
 
 /**
  * A Southern Cross on the WASM core (`wasm/sc/`, `dev/plans/SOUTHERN_CROSS_PLAN.md`).
@@ -132,7 +137,6 @@ export class ScWasmV2Machine extends ScWasmHost implements IExecutionHistorySour
   public readonly implementation = "wasm" as const;
   public wasmV2Runtime?: ScWasmV2Runtime;
 
-  private readonly screenPixels = new Uint32Array(SC_PLACEHOLDER_WIDTH * SC_PLACEHOLDER_HEIGHT).fill(0xff000000);
   private syncedTargetClockMultiplier = -1;
 
   constructor(
@@ -595,19 +599,35 @@ export class ScWasmV2Machine extends ScWasmHost implements IExecutionHistorySour
   // ==========================================================================================
   // Keypad and display
 
+  /**
+   * The front panel's lights, one brightness byte (0-255) per light (`sc-display.c` numbers them):
+   * `persisted`, what the eye sees, updated at every frame end; or `latch`, what the latches light at
+   * this instant, at full brightness (for a paused machine, plan §3.2)
+   */
+  getIndicatorBuffer(kind: "persisted" | "latch" = "persisted"): Uint8Array {
+    const runtime = this.requireWasmV2Runtime();
+    if (kind === "latch") {
+      runtime.exports.scRefreshIndicatorLatchView();
+      return runtime.indicatorLatch;
+    }
+    return runtime.indicatorBuffer;
+  }
+
   /** The keypad: milestone (c) wires the keys to the 74C923 model */
   setKeyStatus(_key: number, _isDown: boolean): void {}
 
   get screenWidthInPixels(): number {
-    return SC_PLACEHOLDER_WIDTH;
+    return scPanelRaster().width;
   }
 
   get screenHeightInPixels(): number {
-    return SC_PLACEHOLDER_HEIGHT;
+    return scPanelRaster().height;
   }
 
+  /** The display as the eye sees it; all dark before the core is loaded */
   getPixelBuffer(): Uint32Array {
-    return this.screenPixels;
+    const raster = scPanelRaster();
+    return raster.draw(this.wasmV2Runtime ? this.getIndicatorBuffer() : []);
   }
 
   renderInstantScreen(_savedPixelBuffer?: Uint32Array): Uint32Array {

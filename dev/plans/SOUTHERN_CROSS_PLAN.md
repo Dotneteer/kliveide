@@ -314,7 +314,8 @@ indicator buffer. That code is shared and runs in the renderer, in headless runs
   shape and `shown = 1` the full colour.
 - The panel looks like the board: digits in the board's order and grouping, the keypad in the board's five
   columns (RP §6), RESET apart. It is a clean drawing, not a photo. The layout gets a mockup for review
-  before it is built, as the HT-1080Z keyboard did (`dev/plans/ht1080z/ht1080z-keyboard-mockup.html`).
+  before it is built: `dev/plans/southern-cross/front-panel-mockup.html`, drawn after the assembled board's
+  photo (RP §6-§7).
 - `dev/ai/ui-theming-intent-and-lessons.md` records the rules this teaches (the standing instruction).
 - A new `dev/ai/front-panel-machines.md` explains how to add a front-panel machine: the description, the
   light indices, `indicators.c`, and adding an element kind.
@@ -627,6 +628,30 @@ than a machine-only display). (f) is planned separately per add-on.
   open bus, decoder mirrors, IN strobes, 86h, no interrupts, both resets), `boot` (the RAM check,
   `2000 00` with the data points, both latches written every frame, one digit at a time), `debug`
   (a breakpoint at SCAND read from the system-call table, step into/over/out) and `rom-sources`.
-- **Not yet checked in the running IDE:** the machine is checked there with the front panel, in (b).
+- **Checked in the running IDE** with the front panel, in (b).
 - **Observed at boot:** the display buffer is `5B 3F 3F 3F BF BF` (leftmost first), the two data digits
   carrying their decimal points; the idle loop runs around 0420h-043Ah.
+
+### Milestone (b): display and front panel (2026-12-18)
+
+- **Light model** `common/wasm/indicators.c` (§3.2), included by `sc.c` with `IND_LIGHT_COUNT 49`,
+  `IND_DUTY_REF 0.032`, `IND_FLOOR 0.04`, persistence K = 1 - e^-1 (τ = one frame). The duty reference
+  was measured, not computed: SCM 1.8's scan counts 3.4 % from its source but measured 3.3 % in the core,
+  and 3.4 % left the monitor's digits at 252-254. `sc-display.c` numbers the lights (digit d segment s =
+  d*8+s, d = 0 the rightmost; HALT = 48) and lights HALT while the CPU is halted. Core: 162,317 bytes.
+- **The framework** (§4) as `dev/ai/front-panel-machines.md` describes it: `src/common/frontPanel/`
+  (types, geometry, colours, rasterizer, registry), `FrontPanelView`, `MachineInfo.frontPanel`,
+  `machineHasKeyboard` in `src/common/machines/`, the `EmulatorPanel` branch.
+- **Changed from §4.5:** the panel is theme-invariant like every device surface, not themed, and its
+  colours live in `@common/frontPanel/frontPanelColours.ts` (read by `palette.ts`'s `DEVICE.frontPanel`
+  and by the rasterizer) rather than in `staticTokens.ts`, which holds only non-colour values. The keypad
+  is four rows of five, as the board photo shows (research pack §6 corrected); the key colours are the
+  board's, muted (mockup version A, chosen by the project author).
+- **The pixel image** is the display part, 600 x 208, drawn by the rasterizer from the persisted buffer.
+- **Moved to (e):** the paused machine's latch-view toggle (§4.2) goes with the other menu and toolbar
+  items; `getIndicatorBuffer("latch")` and the view's `update()` already support it.
+- **Tests:** `test/sc-hw/display-model.test.ts` (brightness, fade, a 10 Hz pulse, HALT, the pixel image),
+  `test/frontPanel/{geometry,raster}.test.ts`, `test/controls/FrontPanelView.test.tsx`.
+- **Checked in the running IDE** (`dev/scripts/doc-shots/recipes/southern-cross.cjs`): the panel in place
+  of the canvas, no keyboard split, 21 keys, and exactly the lights of `2000 00` at full brightness in five
+  samples 170 ms apart. The 10 Hz flicker check waits for the keypad (c), which a test program needs to start.

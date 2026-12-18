@@ -55,6 +55,7 @@ import {
 } from "@common/structs/project-const";
 import { Ht1080zChars, type Ht1080zCharSetId, ht1080zCharsFor, TvcChars, EpChars, PetsciiChars, SamChars, ScChars, Zx80Chars, Zx81Chars, ZxNextChars, ZxSpectrumChars } from "./char-codes";
 import { SC_MODELS } from "@emu/machines/southernCross/scMachineInfo";
+import { SC_FRONT_PANEL_ID } from "@emu/machines/southernCross/scFrontPanel";
 import { DisassemblyOptions, MemorySection } from "@renderer/appIde/disassemblers/common-types";
 import { Z80Disassembler } from "@renderer/appIde/disassemblers/z80-disassembler/z80-disassembler";
 import { ZxSpectrum48CustomDisassembler } from "@renderer/appIde/disassemblers/z80-disassembler/zx-spectrum-48-disassembler";
@@ -908,6 +909,7 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
     displayName: "Southern Cross",
     charSet: ScChars,
     experimental: true,
+    frontPanel: SC_FRONT_PANEL_ID,
     features: {
       // --- Run and Debug press Fn 0 through the keypad (D11): milestone (e)
       [MF_INJECT_SUPPORT]: false,

@@ -142,3 +142,15 @@
     pointer-events: auto;
   }
 }
+
+/*
+ * A front-panel machine's stage (`dev/ai/front-panel-machines.md`): the panel's SVG scales itself to fill
+ * it, keeping its aspect, and the execution-state overlay sits over its top left as over a screen.
+ */
+.frontPanelStage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}

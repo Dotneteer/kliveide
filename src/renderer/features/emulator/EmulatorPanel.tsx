@@ -59,6 +59,9 @@ import { useT } from "@common/i18n/useT";
 import type { MessageKey } from "@common/i18n/keys.generated";
 import type { MessageArgs } from "@common/i18n/i18n";
 import { audioMixerMonitor } from "./audioMixerMonitor";
+import { FrontPanelView, type FrontPanelApi } from "./frontPanel/FrontPanelView";
+import { getFrontPanel } from "@common/frontPanel/frontPanelRegistry";
+import { machineRegistry } from "@common/machines/machine-registry";
 
 type Props = {
   keyStatusSet?: (code: number, down: boolean) => void;
@@ -151,6 +154,22 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
   });
 
   const controllerRef = useRef<IMachineController>(null);
+
+  // --- A machine with no screen shows its front panel in place of the canvas (`dev/ai/front-panel-machines.md`)
+  const machineId = useSelector((s) => s.emulatorState?.machineId);
+  const frontPanel = getFrontPanel(machineRegistry.find((m) => m.machineId === machineId)?.frontPanel);
+  const frontPanelApi = useRef<FrontPanelApi>(null);
+  const refreshFrontPanel = useCallback(() => {
+    const lights = controllerRef.current?.machine?.getIndicatorBuffer?.();
+    if (lights) frontPanelApi.current?.update(lights);
+  }, []);
+  const frontPanelLoaded = useCallback(
+    (api: FrontPanelApi) => {
+      frontPanelApi.current = api;
+      refreshFrontPanel();
+    },
+    [refreshFrontPanel]
+  );
   const [machineTools, setMachineTools] = useState<ReactNode>();
   // --- The setting that switches the strip on and off; none means always shown (the Z88 slots)
   const [machineToolsSetting, setMachineToolsSetting] = useState<string | undefined>();
@@ -207,7 +226,15 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
   const { claimsKey } = useEmulatorJoystick(controllerRef);
 
   // --- Extracted keyboard hook
-  const { setKeyData } = useEmulatorKeyboard(controllerRef, keyStatusSet, claimsKey);
+  // --- A PC key also shows its key pressed on a front panel
+  const signKeyStatus = useCallback(
+    (code: number, down: boolean) => {
+      keyStatusSet?.(code, down);
+      frontPanelApi.current?.signKeyStatus(code, down);
+    },
+    [keyStatusSet]
+  );
+  const { setKeyData } = useEmulatorKeyboard(controllerRef, signKeyStatus, claimsKey);
 
   // --- Sends disk changes to the main process
   const saveDiskChanges = useCallback(async (diskIndex: number, changes: SectorChanges): Promise<void> => {
@@ -330,6 +357,7 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
 
           case MachineControllerState.Paused: {
             setPauseOverlay();
+            refreshFrontPanel();
             setStopCount((n) => n + 1);
             await beeperRenderer?.current?.suspend();
             recordingManagerRef?.current?.onMachinePaused();
@@ -370,6 +398,7 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
     beeperRenderer,
     displayScreenData,
     recordingManagerRef,
+    refreshFrontPanel,
     setPauseOverlay,
     store,
     xRatio,
@@ -384,6 +413,7 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
     if (currentController.machine.frames % currentController.machine.uiFrameFrequency === 0) {
       displayScreenData();
     }
+    refreshFrontPanel();
 
     if (args.fullFrame) {
       const soundLevel = store.getState()?.emulatorState?.soundLevel ?? 0.0;
@@ -432,7 +462,7 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
     if (args.clockMultiplier && args.clockMultiplier !== currentMultiplier) {
       store.dispatch(setClockMultiplierAction(args.clockMultiplier));
     }
-  }, [beeperRenderer, displayScreenData, mainApi, recordingManagerRef, saveDiskChanges, saveMicrodriveChanges, store]);
+  }, [beeperRenderer, displayScreenData, mainApi, recordingManagerRef, refreshFrontPanel, saveDiskChanges, saveMicrodriveChanges, store]);
 
   // --- Prepare the machine controller with event handlers
   const controller = useMachineController(
@@ -604,6 +634,22 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
   return (
     <div className={styles.emulatorPanel} ref={hostElement} tabIndex={-1}>
       <div className={styles.screenArea} ref={screenArea}>
+        {frontPanel ? (
+          <div className={styles.frontPanelStage} onClick={() => setShowOverlay(true)}>
+            <EmulatorOverlay
+              overlay={overlay && typeof overlay === "object" ? t(overlay.key, overlay.args) : ""}
+              showOverlay={showOverlay}
+              onDismiss={() => setShowOverlay(false)}
+              mouseCaptured={false}
+              mouseCaptureRefused={false}
+            />
+            <FrontPanelView
+              panel={frontPanel}
+              onKey={(code, down) => controllerRef.current?.machine?.setKeyStatus(code, down)}
+              apiLoaded={frontPanelLoaded}
+            />
+          </div>
+        ) : (
         <div className={styles.machineStack}>
           <div
             ref={displayElement}
@@ -667,6 +713,7 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
             </div>
           )}
         </div>
+        )}
       </div>
     </div>
   );

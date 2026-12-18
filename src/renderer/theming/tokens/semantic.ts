@@ -294,6 +294,23 @@ export function semanticTokens(tone: Tone, accentId: AccentId): Record<string, s
     "--device-well-c64": DEVICE.c64Well,
     "--device-led-on": DEVICE.ledOn,
     "--device-led-off": DEVICE.ledOff,
+    "--device-front-panel": DEVICE.frontPanel.panel,
+    "--device-front-panel-edge": DEVICE.frontPanel.panelEdge,
+    "--device-front-panel-label": DEVICE.frontPanel.label,
+    "--device-front-panel-window": DEVICE.frontPanel.window,
+    "--device-front-panel-window-legend": DEVICE.frontPanel.windowLegend,
+    "--device-front-panel-key-digit": DEVICE.frontPanel.key.digit,
+    "--device-front-panel-key-function": DEVICE.frontPanel.key.function,
+    "--device-front-panel-key-address": DEVICE.frontPanel.key.address,
+    "--device-front-panel-key-reset": DEVICE.frontPanel.key.reset,
+    "--device-front-panel-key-edge": DEVICE.frontPanel.keyEdge,
+    "--device-front-panel-key-legend": DEVICE.frontPanel.keyLegend,
+    "--indicator-led-red-on": DEVICE.frontPanel.led.red.on,
+    "--indicator-led-red-off": DEVICE.frontPanel.led.red.off,
+    "--indicator-led-green-on": DEVICE.frontPanel.led.green.on,
+    "--indicator-led-green-off": DEVICE.frontPanel.led.green.off,
+    "--indicator-led-amber-on": DEVICE.frontPanel.led.amber.on,
+    "--indicator-led-amber-off": DEVICE.frontPanel.led.amber.off,
     /*
      * The accent on a device surface, whatever the app's tone: device surfaces have no light mode
      * (§8.2.1), so a highlight on them cannot follow `--accent-solid`'s tone. Each accent's two tone
@@ -316,6 +333,7 @@ export function semanticTokens(tone: Tone, accentId: AccentId): Record<string, s
     "--accent-device-pressed-sam-ctl": mix(accent.solid.dark, DEVICE.keySamCtl, 45),
     "--accent-device-pressed-c64": mix(accent.solid.dark, DEVICE.keyC64, 45),
     "--accent-device-pressed-c64-f": mix(accent.solid.dark, DEVICE.keyC64F, 45),
+    "--accent-device-pressed-front-panel": mix(accent.solid.dark, DEVICE.frontPanel.key.digit, 45),
     ...Object.fromEntries(
       Object.entries(DEVICE_INK).map(([k, v]) => [`--device-ink-${k.toLowerCase()}`, v])
     )

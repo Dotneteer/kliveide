@@ -8,6 +8,7 @@
  * See `dev/ai/ui-design-system.md`, "The token architecture" and "Accents".
  */
 
+import { FRONT_PANEL_COLOURS } from "@common/frontPanel/frontPanelColours";
 import { ACCENT_IDS, DEFAULT_ACCENT, isAccentId, type AccentId } from "@common/theming/accents";
 
 export { ACCENT_IDS, DEFAULT_ACCENT, isAccentId };
@@ -411,7 +412,13 @@ export const DEVICE = {
    * drive's own red, an unlit one a dark lens just lighter than the bezel it sits on
    */
   ledOn: "#ff3b30",
-  ledOff: "#3a3c40"
+  ledOff: "#3a3c40",
+  /*
+   * Front panels (`dev/ai/front-panel-machines.md`): the Southern Cross's digits, LEDs and keypad. The
+   * values live in `@common/frontPanel/frontPanelColours.ts`, because the DOM-free rasterizer that draws
+   * screenshots needs them too; this is where the token layers take them in.
+   */
+  frontPanel: FRONT_PANEL_COLOURS
 } as const;
 
 /**

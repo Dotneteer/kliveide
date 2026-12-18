@@ -163,8 +163,13 @@ Segment font used by the monitor, 0–F: `3F 06 5B 4F 66 6D 7D 07 7F 6F 77 7C 39
 |---|---|---|---|---|---|
 | Code (bits 0–4 of 86h) | 00h–0Fh | 10h | 11h | 12h | 13h |
 
-- **Physical layout** (R33 p2): five columns, `Fn AD + −` | `0 1 2 3` | `4 5 6 7` | `8 9 A B` | `C D E F`, with
-  0, 4, 8, C, Fn in the top row. To be confirmed against a photo (`SouthernCrossSBC_PCB_R33/SC33Assembled.jpg`).
+- **Physical layout** (photo `SouthernCrossSBC_PCB_R33/SC33Assembled.jpg`, which settles what R33 p2's matrix
+  left open): four rows of five keys, `Fn 0 1 2 3` / `AD 4 5 6 7` / `+ 8 9 A B` / `− C D E F`, the function keys
+  in the left column. On the assembled board Fn, + and − are red, AD green, the digits yellow; RESET is a
+  separate red key left of the keypad's bottom row.
+- **Display legends** (same photo): `ADDRESS` over LD1–LD4 and `DATA` over LD5–LD6, and on the filter above each
+  digit the bits it shows: `A15-A12`, `A11-A8`, `A7-A4`, `A3-A0`, `D7-D4`, `D3-D0`. The HALT LED (LED2) is at the
+  board's bottom left, next to the SLOW/FAST switch SW1.
 - **Software-scanned mod** (SSKBD; MON 855–947): 74C923 removed. Rows driven from 85h bits 3..0, columns read on
   86h bits 0–4 with 100K pull-downs. It needs the `SCM18-SC-SS` build.
 

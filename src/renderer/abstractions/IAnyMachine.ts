@@ -164,6 +164,12 @@ export interface IAnyMachine extends IAnyCpu, IMachineEventHandler {
   getPixelBufferBytes?(): Uint8ClampedArray;
 
   /**
+   * A front-panel machine's lights (`dev/ai/front-panel-machines.md`): one brightness byte (0-255) per
+   * light, `persisted` (what the eye sees, updated at every frame end) or `latch` (what is lit this instant)
+   */
+  getIndicatorBuffer?(kind?: "persisted" | "latch"): Uint8Array;
+
+  /**
    * Whether the last complete frame had no usable sync, so that a real television would have shown
    * noise rather than a picture (a ZX81 running a program in FAST mode, a ZX80 computing). The
    * screen shows TV noise for it when the setting asks for it. Reading it never changes the

@@ -42,6 +42,10 @@ export type ScWasmV2Views = {
   readonly memory: Uint8Array;
   /** The ROM upload area, $0000-$1FFF of `memory` */
   readonly rom: Uint8Array;
+  /** The light model's output, one brightness byte (0-255) per light (`indicators.c`) */
+  readonly indicatorBuffer: Uint8Array;
+  /** The latch view: 255 for each light the latches light now (`scRefreshIndicatorLatchView`) */
+  readonly indicatorLatch: Uint8Array;
   /** The shared core's per-instruction data-access log */
   readonly accessLog: Uint32Array;
   /** The debugger's breakpoint flags, one word per address (`DebugSupport.breakpointFlags`) */
@@ -93,6 +97,7 @@ export const scWasmV2RequiredExports = [
   "scGetFrameCompleted",
   "scGetFrameTacts",
   "scGetFrames",
+  "scGetIndicatorCount",
   "scGetInterruptDepth",
   "scGetLastPortAddress",
   "scGetLastPortIsWrite",
@@ -111,10 +116,13 @@ export const scWasmV2RequiredExports = [
   "scGetTactsInCurrentFrame",
   "scGetTactsInFrame",
   "scHardReset",
+  "scIndicatorBufferPtr",
+  "scIndicatorLatchPtr",
   "scMemoryPtr",
   "scReadMemory",
   "scReadPort",
   "scReset",
+  "scRefreshIndicatorLatchView",
   "scRomPtr",
   "scSetCpuAf",
   "scSetCpuAfAlt",
@@ -196,6 +204,9 @@ export function createScWasmV2Views(exports: ScWasmV2Exports, artifactName = SC_
     assertViewRange(artifactName, name, offset, byteLength, memoryBuffer);
   check("memory", exports.scMemoryPtr(), memorySize);
   check("rom", exports.scRomPtr(), romSize);
+  const lights = exports.scGetIndicatorCount();
+  check("indicatorBuffer", exports.scIndicatorBufferPtr(), lights);
+  check("indicatorLatch", exports.scIndicatorLatchPtr(), lights);
   check("accessLog", exports.scGetAccessLogPtr(), WASM_ACCESS_LOG_CAPACITY * 4);
   check("breakpointFlags", exports.scBreakpointFlagsPtr(), 0x1_0000 * 2);
   check("condPlan", exports.scCondPlanPtr(), WASM_CORE_CONDITION_PLAN_WORDS * 4);
@@ -203,6 +214,8 @@ export function createScWasmV2Views(exports: ScWasmV2Exports, artifactName = SC_
     memoryBuffer,
     memory: new Uint8Array(memoryBuffer, exports.scMemoryPtr(), memorySize),
     rom: new Uint8Array(memoryBuffer, exports.scRomPtr(), romSize),
+    indicatorBuffer: new Uint8Array(memoryBuffer, exports.scIndicatorBufferPtr(), lights),
+    indicatorLatch: new Uint8Array(memoryBuffer, exports.scIndicatorLatchPtr(), lights),
     accessLog: new Uint32Array(memoryBuffer, exports.scGetAccessLogPtr(), WASM_ACCESS_LOG_CAPACITY),
     breakpointFlags: new Uint16Array(memoryBuffer, exports.scBreakpointFlagsPtr(), 0x1_0000),
     condPlan: new Uint32Array(memoryBuffer, exports.scCondPlanPtr(), WASM_CORE_CONDITION_PLAN_WORDS)

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Southern Cross front panel - layout mockup</title>
+<!--
+  The layout mockup the plan asks for before the front-panel view is built
+  (`dev/plans/SOUTHERN_CROSS_PLAN.md` §4.5, milestone b). Open it in a browser. The layout follows the
+  assembled board (`SouthernCrossSBC_PCB_R33/SC33Assembled.jpg`, research pack §6-§7). Colours here are
+  stand-ins for the tokens the real view reads (`--indicator-led-red-on` ...); nothing of this file ships.
+-->
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+  body { margin: 24px; background: var(--page); color: var(--text); }
+  body.dark  { --page: #1e1f22; --text: #d4d4d4; --panel: #2b2d31; --panel-edge: #3a3d42; --label: #a9adb3;
+               --window: #160606; --seg-on: #ff3b2f; --seg-off: rgba(255, 59, 47, 0.10); --key: #3a3d42;
+               --key-edge: #50545a; --legend: #e6e6e6; --fn: #8e2b24; --ad: #2f6b3a; --digit: #6b5d1f; --reset: #8e2b24; }
+  body.light { --page: #f3f3f3; --text: #222; --panel: #e4e6e9; --panel-edge: #c9ccd1; --label: #50555c;
+               --window: #1a0707; --seg-on: #ff3b2f; --seg-off: rgba(255, 59, 47, 0.12); --key: #fafafa;
+               --key-edge: #b9bdc3; --legend: #222; --fn: #e9a39d; --ad: #9fd3a8; --digit: #f1e08a; --reset: #e9a39d; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p { margin: 4px 0 12px; max-width: 70ch; line-height: 1.4; }
+  .row { display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { font-size: 13px; margin-top: 6px; color: var(--label); }
+  button { margin-right: 8px; }
+  svg text { font-family: system-ui, sans-serif; }
+</style>
+</head>
+<body class="dark">
+<h1>Southern Cross front panel: layout mockup</h1>
+<p>Shown: the monitor at power-on (<b>2000 00</b>: address 2000h, its byte 00h, the data digits marked by their
+points). The unlit segments keep a faint tint, so each digit's shape is always visible. Keys are clickable in
+the real view, and light up while pressed from the PC keyboard.</p>
+<p>
+  <button onclick="document.body.className='dark'">Dark theme</button>
+  <button onclick="document.body.className='light'">Light theme</button>
+  <button onclick="toggleHalt()">Toggle HALT LED</button>
+</p>
+<div class="row">
+  <figure><svg id="a" width="660" viewBox="0 0 660 520"></svg>
+    <figcaption>A. The board's key colours: Fn, + and − red, AD green, the digits yellow (muted to sit in the theme).</figcaption></figure>
+  <figure><svg id="b" width="660" viewBox="0 0 660 520"></svg>
+    <figcaption>B. Neutral keys; only the legends say which keys are functions.</figcaption></figure>
+</div>
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const el = (name, attrs, parent) => {
+  const e = document.createElementNS(NS, name);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  parent?.appendChild(e);
+  return e;
+};
+const text = (parent, x, y, str, size, anchor = "middle", weight = 400, fill = "var(--label)") => {
+  const t = el("text", { x, y, "font-size": size, "text-anchor": anchor, "font-weight": weight, fill }, parent);
+  t.textContent = str;
+  return t;
+};
+
+/* --- A seven-segment digit, 44 x 76 units, slanted 8 degrees: the shapes frontPanelGeometry.ts will own */
+const W = 44, H = 76, T = 7, SLANT = Math.tan((8 * Math.PI) / 180);
+function segmentPolygons() {
+  const h = (x, y) => [[x + T / 2, y], [x + T, y - T / 2], [x + W - T, y - T / 2], [x + W - T / 2, y], [x + W - T, y + T / 2], [x + T, y + T / 2]];
+  const v = (x, y, len) => [[x, y + T / 2], [x + T / 2, y + T], [x + T / 2, y + len - T], [x, y + len - T / 2], [x - T / 2, y + len - T], [x - T / 2, y + T]];
+  const half = H / 2;
+  return [
+    h(0, 0),               // a
+    v(W, 0, half),         // b
+    v(W, half, half),      // c
+    h(0, H),               // d
+    v(0, half, half),      // e
+    v(0, 0, half),         // f
+    h(0, half)             // g
+  ].map((pts) => pts.map(([x, y]) => [x + (H - y) * SLANT, y]));
+}
+const SEGMENTS = segmentPolygons();
+const FONT = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f, 0x77, 0x7c, 0x39, 0x5e, 0x79, 0x71];
+
+function digit(parent, x, y, pattern) {
+  const g = el("g", { transform: `translate(${x} ${y})` }, parent);
+  SEGMENTS.forEach((pts, s) => {
+    el("polygon", { points: pts.map((p) => p.join(",")).join(" "),
+      fill: (pattern >> s) & 1 ? "var(--seg-on)" : "var(--seg-off)" }, g);
+  });
+  el("circle", { cx: W + 8, cy: H, r: 4, fill: (pattern >> 7) & 1 ? "var(--seg-on)" : "var(--seg-off)" }, g);
+}
+
+const haltLeds = [];
+function panel(svg, coloured) {
+  el("rect", { x: 1, y: 1, width: 658, height: 518, rx: 12, fill: "var(--panel)", stroke: "var(--panel-edge)" }, svg);
+
+  /* --- The display: ADDRESS over four digits, DATA over two, each digit's bits on the filter */
+  const pitch = 78, groupGap = 26, left = 70, top = 70;
+  const xs = [0, 1, 2, 3, 4, 5].map((i) => left + i * pitch + (i >= 4 ? groupGap : 0));
+  el("rect", { x: 40, y: 34, width: 580, height: 150, rx: 6, fill: "var(--window)" }, svg);
+  text(svg, (xs[0] + xs[3] + W) / 2, 26, "ADDRESS", 13, "middle", 600);
+  text(svg, (xs[4] + xs[5] + W) / 2, 26, "DATA", 13, "middle", 600);
+  ["A15-A12", "A11-A8", "A7-A4", "A3-A0", "D7-D4", "D3-D0"].forEach((s, i) =>
+    text(svg, xs[i] + W / 2 + 6, 56, s, 10, "middle", 400, "rgba(255,120,110,0.7)"));
+  const shown = [FONT[2], FONT[0], FONT[0], FONT[0], FONT[0] | 0x80, FONT[0] | 0x80];
+  shown.forEach((p, i) => digit(svg, xs[i], top + 10, p));
+
+  /* --- The HALT LED, under the display at the left (LED2 on the board) */
+  const led = el("circle", { cx: 58, cy: 214, r: 8, fill: "var(--seg-off)", stroke: "var(--panel-edge)" }, svg);
+  haltLeds.push(led);
+  text(svg, 74, 219, "HALT", 13, "start", 600);
+
+  /* --- The keypad: four rows of five, function keys on the left; RESET apart, left of the bottom row */
+  const rows = [["Fn", "0", "1", "2", "3"], ["AD", "4", "5", "6", "7"], ["+", "8", "9", "A", "B"], ["−", "C", "D", "E", "F"]];
+  const kw = 64, kh = 54, gap = 10, kx = 250, ky = 250;
+  const face = (k) => !coloured ? "var(--key)" : k === "AD" ? "var(--ad)" : /^(Fn|\+|−)$/.test(k) ? "var(--fn)" : "var(--digit)";
+  rows.forEach((row, r) => row.forEach((k, c) => {
+    const x = kx + c * (kw + gap), y = ky + r * (kh + gap);
+    el("rect", { x, y, width: kw, height: kh, rx: 7, fill: face(k), stroke: "var(--key-edge)" }, svg);
+    text(svg, x + kw / 2, y + kh / 2 + 7, k, 20, "middle", 600, "var(--legend)");
+  }));
+  const rx = kx - kw - 40, ry = ky + 3 * (kh + gap);
+  el("rect", { x: rx, y: ry, width: kw, height: kh, rx: 7, fill: coloured ? "var(--reset)" : "var(--key)", stroke: "var(--key-edge)" }, svg);
+  text(svg, rx + kw / 2, ry + kh / 2 + 5, "RESET", 13, "middle", 700, "var(--legend)");
+}
+panel(document.getElementById("a"), true);
+panel(document.getElementById("b"), false);
+let halt = false;
+function toggleHalt() {
+  halt = !halt;
+  haltLeds.forEach((l) => l.setAttribute("fill", halt ? "var(--seg-on)" : "var(--seg-off)"));
+}
+</script>
+</body>
+</html>
