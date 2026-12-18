@@ -19,6 +19,15 @@ function isMetaKey(code: string): boolean {
   return code === "MetaLeft" || code === "MetaRight" || code === "OSLeft" || code === "OSRight";
 }
 
+/**
+ * The keys whose browser default moves focus or presses the focused control: Tab steps to the next button, and
+ * Enter or Space presses a focused one (Space on its key-up). A machine that maps one of them (the TEC-1's AD is
+ * Tab, its GO is Enter; Space is the Spectrum's BREAK SPACE) would otherwise press a key in the matrix and, in the
+ * same stroke, move focus to the toolbar or press its Stop button. The default is cancelled only for a key the
+ * machine takes, while it runs.
+ */
+const FOCUS_KEYS = new Set(["Tab", "Enter", "NumpadEnter", "Space"]);
+
 export function useEmulatorKeyboard(
   controllerRef: MutableRefObject<IMachineController>,
   keyStatusSet?: (code: number, down: boolean) => void,
@@ -73,11 +82,12 @@ export function useEmulatorKeyboard(
     applyKeyMappings();
   }, []);
 
-  const handleMappedKey = useCallback((code: string, keyMapping: KeyMapping, isDown: boolean): void => {
+  /** Presses or lets go of a host key's machine keys; returns whether the machine (or a joystick) took it */
+  const handleMappedKey = useCallback((code: string, keyMapping: KeyMapping, isDown: boolean): boolean => {
     // --- A key bound to a joystick pin belongs to the joystick and never to the keyboard matrix.
-    if (claimsKey?.(code)) return;
+    if (claimsKey?.(code)) return true;
     const mapping = keyMapping?.[code];
-    if (!mapping) return;
+    if (!mapping) return false;
     const machine = controllerRef.current?.machine;
     // --- A mapping is one key or a modifier plus a key. Iterating rather than unrolling a branch
     // --- per position keeps this from drifting out of step with `KeySet` again: the arity lives in
@@ -88,6 +98,7 @@ export function useEmulatorKeyboard(
       machine?.setKeyStatus(keyCode, isDown);
       keyStatusSet?.(keyCode, isDown);
     }
+    return true;
   }, [claimsKey, controllerRef, keyStatusSet]);
 
   /**
@@ -128,8 +139,8 @@ export function useEmulatorKeyboard(
     if ((e.code === "ShiftLeft" || e.code === "ShiftRight") && e.shiftKey === false && !isDown) {
       handleMappedKey("ShiftLeft", mapping, false);
       handleMappedKey("ShiftRight", mapping, false);
-    } else {
-      handleMappedKey(e.code, mapping, isDown);
+    } else if (handleMappedKey(e.code, mapping, isDown) && FOCUS_KEYS.has(e.code)) {
+      e.preventDefault();
     }
     if (isDown) {
       pressedKeys.current[e.code.toString()] = true;
