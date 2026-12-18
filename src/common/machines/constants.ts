@@ -22,6 +22,8 @@ export const MI_SAM_COUPE = "sam";
 export const MI_C64 = "c64";
 /** The Southern Cross Computer (`dev/plans/SOUTHERN_CROSS_PLAN.md`): board 3.3, a front panel and no screen */
 export const MI_SOUTHERN_CROSS = "scross";
+// --- The TEC-1 Z80 trainer (`dev/plans/TEC1_PLAN.md`, D3)
+export const MI_TEC1 = "tec1";
 
 /**
  * The machines whose emulator screen can show the media strip (the tape and disk files in use),
@@ -75,6 +77,13 @@ export const ULA_TIMING_MACHINE_IDS: string[] = [MI_SPECTRUM_48, MI_SPECTRUM_128
 
 // Available machine configuration keys
 export const MC_DISK_SUPPORT = "diskSupport";
+// --- The TEC-1's configuration (`dev/plans/TEC1_PLAN.md` §5.4): its monitor ROM (`src/common/tec1/monitors.ts`),
+// --- its clock in Hz (D5), the 2K RAM in the expansion socket (D6), and the user's JMON and utilities ROM files (D2)
+export const MC_TEC1_MONITOR = "tec1Monitor";
+export const MC_TEC1_CLOCK = "tec1Clock";
+export const MC_TEC1_EXP_RAM = "tec1ExpRam";
+export const MC_TEC1_JMON_FILE = "tec1JmonFile";
+export const MC_TEC1_UTIL_FILE = "tec1UtilFile";
 export const MC_SCREEN_FREQ = "screenFreq";
 export const MC_MEM_SIZE = "memSize";
 export const MC_SCREEN_SIZE = "screenSize";

@@ -163,7 +163,8 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
 
   // --- A machine with no screen shows its front panel in place of the canvas (`dev/ai/front-panel-machines.md`)
   const machineId = useSelector((s) => s.emulatorState?.machineId);
-  const frontPanel = getFrontPanel(machineRegistry.find((m) => m.machineId === machineId)?.frontPanel);
+  const modelId = useSelector((s) => s.emulatorState?.modelId);
+  const frontPanel = getFrontPanel(machineRegistry.find((m) => m.machineId === machineId)?.frontPanel, modelId);
   const frontPanelApi = useRef<FrontPanelApi>(null);
   const refreshFrontPanel = useCallback(() => {
     const lights = controllerRef.current?.machine?.getIndicatorBuffer?.();

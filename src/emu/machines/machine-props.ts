@@ -47,6 +47,10 @@ export const HT_VIDEO_DASH = "HtVideoDash";
 export const SC_SLOW_CLOCK = "ScSlowClock";
 /** The Southern Cross front panel shows what the latches light now, not what the eye has integrated (plan §3.2) */
 export const SC_LATCH_VIEW = "ScLatchView";
+// --- The TEC-1's front panel shows the latches' state instead of the persisted picture (`TrainerWasmMachine`)
+export const TEC1_LATCH_VIEW = "Tec1LatchView";
+// --- The 2732's MON SELECT switch: true (A11 high) is the upper half, MON-1B; false is MON-2 (TE14 p12)
+export const TEC1_MON_SELECT = "Tec1MonSelect";
 /** The ZX Spectrum ULA's late timing and snow effect (`dev/plans/SPECTRUM_ULA_ACCURACY_PLAN.md` Phases 4, 5) */
 export const ULA_LATE_TIMING = "UlaLateTiming";
 export const ULA_SNOW = "UlaSnow";

@@ -519,3 +519,31 @@ Total for 0-f: about **13-17 days**. Milestone 0's refactor is the part that als
 - **RESET and the latches**: TE10 p66 ties the 8212s' CLR to +5V, so RESET leaves both latches as they were (RP §5).
 - Guard: the Southern Cross suite, the cross-core state, journal, history, debug-loop and CPU-contract suites pass with
   no expectation changed; `sc.wasm` is 166,561 bytes.
+
+### Milestone (a), the skeleton (2026-12-18)
+
+- **Core**: `src/emu/machines/tec1/wasm/tec1/` (`tec1.c`, `tec1-board.c`, `-memory.c`, `-ports.c`, `-keypad.c`,
+  `-display.c`, `-audio.c`), built by `dev/scripts/build-tec1-wasm.cjs` (size gate `check-tec1-wasm-size.cjs`,
+  220,000 bytes) to `tec1.wasm`, 191,497 bytes. The keypad, NMI, display and speaker modules are already in the
+  core, since including the shared trainer modules costs little; their tests come with (b), (c) and (d) as planned.
+  The memory map is **2K page tables** rebuilt on a board or MON SELECT change: the first build, a `switch` on the
+  board inlined into every opcode, was 286 KB, over the gate.
+- **Board profile** (`tec1SetBoard(model, socket, expRam, utilRom)`, applied at power-on): the 16K mirror on the
+  TEC-1/1B, the port mask 07h (TEC-1, 1B) or 0Fh (1D, 1F), Shift, the JMON resistor and the 8K map of the 1F.
+- **NMI**: DA's rising edge sets `cpu.sigNmi`; the shared Z80's `Z80_NMI_ACK_WAIT()` hook calls
+  `tec1OnNmiAccepted()`, which clears it, counts it and logs an NMI row (`Z80_IO_LOG_EVENT_NMI`, flag bit 1, added to
+  `z80-io-log.c`; the IDE's decoding comes with (c)).
+- **TypeScript**: `Tec1WasmV2Machine` on `TrainerWasmMachine`, the loader, model info (four models, the TEC-1D
+  default), `common/tec1/monitors.ts` (Run's recipe per monitor: MON-1/1A/1B wait at GETKEY 0131h and take the
+  address at 0FF7h), the key codes, the port maps, the two panels (without and with Shift), key mappings, factory.
+- **Placement**: the shared engine is `src/common/trainer/codePlacement.ts`; the Southern Cross's module now uses
+  it unchanged in behaviour (a segment's problems rank ROM > no memory > monitor, as before), and
+  `src/common/tec1/codePlacement.ts` holds the TEC-1's rules.
+- **Harness**: the trainers' shared session is `test/harness/trainer/trainerSession.ts` (the Southern Cross's
+  session now extends it); `test/harness/tec1/` adds the latches, `bootToPrompt` and MON-1's display buffer.
+  `test/tec1-hw/skeleton.test.ts` (memory map, mirror, ROM writes, open bus, decode width, IN strobes) and
+  `boot.test.ts` (MON-1, 1A, 1B and the 2732 reach GETKEY and show "0800 00") pass; the export contract
+  (`exportContract.ts`, `ReadPort` pure) and the CPU contract know `tec1`.
+- **Not registered yet**: the machine registry's entry pulls in the hardware specs, a project template and the
+  machine-type lists, which (b) adds together with the entry (`experimental: true`). The renderer registry, the
+  per-model front panel lookup (`getFrontPanel(id, modelId)`) and packaging (`wasm/tec1`) are in place.

@@ -21,6 +21,7 @@ import { createTvcSession } from "../../harness/tvc";
 import { createEpSession } from "../../harness/enterprise";
 import { createSamSession } from "../../harness/samcoupe";
 import { createScSession } from "../../harness/southernCross";
+import { createTec1Session } from "../../harness/tec1";
 import { createSession as createNextSession } from "../../harness/zxnext";
 import { bootMachineToBasic, createC64Machine } from "../../harness/c64/machine";
 
@@ -134,6 +135,14 @@ loop:
     async () => {
       const s = await createScSession();
       s.runFrames(40);
+      return s.machine.wasmV2Runtime as unknown as Runtime;
+    }
+  ],
+  [
+    "tec1",
+    async () => {
+      const s = await createTec1Session();
+      s.bootToPrompt();
       return s.machine.wasmV2Runtime as unknown as Runtime;
     }
   ],

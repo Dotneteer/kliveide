@@ -1893,6 +1893,33 @@ export type UlaState = {
 
 /** The Videoton TVC's video circuit, for the TVC Video panel (`dev/ai/videoton-tvc.md`, "IDE
  * integration") */
+/** The TEC-1's ports and keypad NMI as the I/O panel shows them (`Tec1WasmV2Machine.getTec1IoState`) */
+export type Tec1IoState = {
+  /** Port 1: the digit and speaker latch */
+  digits: number;
+  /** Port 2: the segment latch */
+  segments: number;
+  /** Port 0 as the CPU would read it now */
+  keys: number;
+  /** The 74C923's DA */
+  da: boolean;
+  /** When each latch was last strobed: the frame and the T-state in it */
+  digitsWriteFrame: number;
+  digitsWriteTact: number;
+  segmentsWriteFrame: number;
+  segmentsWriteTact: number;
+  /** The NMIs the keypad raised since the last reset, and where the last one was taken */
+  nmiCount: number;
+  lastNmiFrame: number;
+  lastNmiTact: number;
+  lastNmiPc: number;
+  /** The 2732's MON SELECT switch (true: MON-1B) */
+  monSelect: boolean;
+  /** The port decoder's mask (07h or 0Fh) */
+  portMask: number;
+  clockHz: number;
+};
+
 /** The Southern Cross's ports as the I/O panel shows them (`ScWasmV2Machine.getScIoState`) */
 export type ScIoState = {
   /** 84h: the segment latch */
