@@ -202,6 +202,11 @@
   "@menu.view.commandAndOutput": {
     "context": "View menu checkbox (IDE window): shows the bottom panel with the command prompt and the output panes."
   },
+  "menu.view.minimap": "Minimap",
+  "@menu.view.minimap": {
+    "context": "View menu checkbox (IDE window): shows the minimap, the narrow, zoomed-out picture of the whole document at the code editor's right edge (Monaco's/VS Code's term).",
+    "maxChars": 30
+  },
   "menu.view.fitWindow": "Fit Window to Screen",
   "@menu.view.fitWindow": {
     "context": "View menu (emulator window): resizes the window around the emulated screen."

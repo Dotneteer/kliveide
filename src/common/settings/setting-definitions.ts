@@ -88,6 +88,7 @@ import {
   SETTING_EDITOR_TABSIZE,
   SETTING_EDITOR_INSERT_SPACES,
   SETTING_EDITOR_RENDER_WHITESPACE,
+  SETTING_EDITOR_SHOW_MINIMAP,
   SETTING_EDITOR_DETECT_INDENTATION,
   SETTING_EDITOR_SELECTION_HIGHLIGHT,
   SETTING_EDITOR_OCCURRENCES_HIGHLIGHT,
@@ -883,6 +884,16 @@ const settingDefinitions: Setting[] = [
     type: "string",
     defaultValue: "none",
     saveWithIde: true,
+  },
+  {
+    // --- Issue #1742: toggled from View › Minimap and the Settings dialog's Editor page
+    id: SETTING_EDITOR_SHOW_MINIMAP,
+    title: "Show Minimap",
+    description: "Shows the minimap (the zoomed-out view of the document) beside the code editor.",
+    type: "boolean",
+    defaultValue: true,
+    saveWithIde: true,
+    boundTo: "ide"
   },
   {
     id: SETTING_EDITOR_DETECT_INDENTATION,

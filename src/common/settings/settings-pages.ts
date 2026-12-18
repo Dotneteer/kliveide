@@ -83,6 +83,7 @@ import {
   SETTING_EDITOR_OCCURRENCES_HIGHLIGHT,
   SETTING_EDITOR_QUICK_SUGGESTION_DELAY,
   SETTING_EDITOR_RENDER_WHITESPACE,
+  SETTING_EDITOR_SHOW_MINIMAP,
   SETTING_EDITOR_SELECTION_HIGHLIGHT,
   SETTING_EDITOR_TABSIZE,
   SETTING_EMU_FAST_LOAD,
@@ -565,6 +566,14 @@ export const SETTINGS_ROWS: SettingsRow[] = [
       ["all", "settings.editor.renderWhitespace.option.all"]
     ]),
     replaces: "View › Editor Options › Render Whitespaces"
+  },
+  {
+    id: "showMinimap",
+    page: "editor",
+    groupKey: "settings.group.text",
+    titleKey: "settings.editor.showMinimap.title",
+    editor: "switch",
+    source: setting(SETTING_EDITOR_SHOW_MINIMAP)
   },
   {
     id: "tabSize",

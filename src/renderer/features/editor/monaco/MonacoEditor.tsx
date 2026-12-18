@@ -62,6 +62,7 @@ import {
   SETTING_EDITOR_SELECTION_HIGHLIGHT,
   SETTING_EDITOR_INSERT_SPACES,
   SETTING_EDITOR_RENDER_WHITESPACE,
+  SETTING_EDITOR_SHOW_MINIMAP,
   SETTING_EDITOR_TABSIZE,
   SETTING_EDITOR_OCCURRENCES_HIGHLIGHT,
   SETTING_EDITOR_QUICK_SUGGESTION_DELAY,
@@ -309,6 +310,8 @@ export const MonacoEditor = ({ document, value, apiLoaded, languageOverride }: E
   const enableOccurrencesHighlight = useGlobalSetting(SETTING_EDITOR_OCCURRENCES_HIGHLIGHT);
   const quickSuggestionDelay = useGlobalSetting(SETTING_EDITOR_QUICK_SUGGESTION_DELAY);
   const allowBackgroundCompile = useGlobalSetting(SETTING_EDITOR_ALLOW_BACKGROUND_COMPILE);
+  // --- Off from View › Minimap (issue #1742); a setting not saved yet reads as shown
+  const showMinimap = useGlobalSetting(SETTING_EDITOR_SHOW_MINIMAP) ?? true;
 
   // --- Background compilation
   const backgroundResult = useSelector((s) => s.compilation.backgroundResult);
@@ -403,7 +406,8 @@ export const MonacoEditor = ({ document, value, apiLoaded, languageOverride }: E
       detectIndentation,
       enableSelectionHighlight,
       enableOccurrencesHighlight,
-      quickSuggestionDelay
+      quickSuggestionDelay,
+      showMinimap
     });
   }, [
     enableAutoComplete,
@@ -413,7 +417,8 @@ export const MonacoEditor = ({ document, value, apiLoaded, languageOverride }: E
     detectIndentation,
     enableSelectionHighlight,
     enableOccurrencesHighlight,
-    quickSuggestionDelay
+    quickSuggestionDelay,
+    showMinimap
   ]);
 
   /*
@@ -923,7 +928,8 @@ export const MonacoEditor = ({ document, value, apiLoaded, languageOverride }: E
       detectIndentation,
       enableSelectionHighlight,
       enableOccurrencesHighlight,
-      quickSuggestionDelay
+      quickSuggestionDelay,
+      showMinimap
     });
 
     void registerMonacoDebugShortcuts(ed, mainApi, emuApi, store, keysToRebind);
@@ -1181,6 +1187,8 @@ export const MonacoEditor = ({ document, value, apiLoaded, languageOverride }: E
             glyphMargin: languageInfo?.supportsBreakpoints,
             "semanticHighlighting.enabled": true,
             overviewRulerBorder: true,
+            // --- From the first frame, so a hidden minimap never flashes in on mount (issue #1742)
+            minimap: { enabled: showMinimap },
             // --- Hovers, suggestions and parameter hints may extend past the editor (a wide hover
             // --- near the left edge is shifted left of it); in the editor's own DOM the document
             // --- panel clips that part, so they are drawn in Monaco's fixed overflow layer instead
