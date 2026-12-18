@@ -49,7 +49,7 @@ These were decided by the project author. Changing them is a product decision, n
 | Sidebar "..." menu and panel badges | **Extension points exist, unused by default** (`Activity.commands`, `SideBarPanelInfo.badge`). An activity with no commands renders **no button at all**. The Testing activity is the first with commands (`TestingCommands`: Add unit-test support and the runs). Badges so far: Breakpoints, Watch (neutral counts) and Unit Tests (failures, `tone="error"`, so it is absent when everything passes). **`SideBarPanelInfo.headerActions`** puts `SmallIconButton`s at the header's end, after the badge; the slot stops click and Enter/Space from also folding the panel. No panel uses it now (the Next Registers panel, its first user, was replaced by its document); an "open this as a document" action uses `square-arrow-out-up-right`. |
 | Next palette display | **Four device sections, one fixed-cell grid.** The sidebar panel is ULA / Layer 2 / Sprites / Tilemap — *one palette with two banks each*, never eight peers — each row carrying a 32px thumbnail of its whole palette and a two-segment bank control: the fill is the bank you are *looking at*, an accent ring is the bank the machine is *drawing with*. The ring marks the **exception** — the two coincide by default, so it only becomes visible once the view is pinned away from the hardware. `NextPaletteViewer` has no "small" mode and is **sized from its swatch** (`cellSize`, 14px in the sidebar), never from its container. |
 | Navigation history (Go Back / Forward) | **Toolbar controls, not per-area buttons** (the author chose Option A over buttons in each document header): Back, a narrow chevron that opens the history list, and Forward, grouped with no internal gap at the **start** of the IDE toolbar, then a separator. Neutral `--color-toolbarbutton` glyphs; the tooltip names the target and the shortcut. The list is a portalled popover — see "A Menu-Like List With A Header". |
-| Register/state panel colour | **A third exception, added after Phase 10** at the author's request, panel by panel — Z80 CPU, 6502 CPU, ULA & I/O, Next Memory Mapping, Call Stack, Watch, Breakpoints, the Copper panel and Copper List, the Next Registers document, the Sprite Inspector, the Tilemap Inspector, the Layer 2 Inspector, the Layers document, the Execution History, the TVC Video panel (whose plans asked for it) and the µPD765 log (the port in the secondary, the byte in the primary). **A new machine's state panel is born converted**: it is built from `controls/data/registers` with `valueXclass={regStyles.stateValue}` and `iconFill="--color-state-value"` from the start, never neutral first. **A new CPU's register panel mirrors the Z80 CPU panel's layout** (the flag row of `VerticalFlagValue`s under a `FlagLetter`, then register rows, a `Separator`, the last accesses, the lines and the counters) so the two read alike when a machine has both CPUs; the 6502 CPU panel is the second. Every *value* takes the primary accent (`--color-state-value`); labels stay `--data-label`. **One hue, plus the secondary (`--color-state-value-alt`) wherever a row carries two kinds of number with nothing but position to tell them apart** — the Next Registers document's previous value, `MemMappingPanel`'s page offsets, `CallStackPanel`'s stack slot beside its return address, the µPD765 log's port beside its byte. Contrast the Z80 shadow bank, which asked for the same treatment and was refused — `AF'` is *named* differently from `AF`, so the hue would buy nothing. Panels that have not been converted stay neutral; convert one by passing `valueXclass`/`iconFill`, never by restyling the shared primitives. |
+| Register/state panel colour | **A third exception, added after Phase 10** at the author's request, panel by panel — Z80 CPU, 6502 CPU, ULA & I/O, Next Memory Mapping, Call Stack, Watch, Breakpoints, the Copper panel and Copper List, the Next Registers document, the Sprite Inspector, the Tilemap Inspector, the Layer 2 Inspector, the Layers document, the Execution History, the TVC Video panel (whose plans asked for it), the Southern Cross Ports panel and the I/O Log document, and the µPD765 log (the port in the secondary, the byte in the primary). **A new machine's state panel is born converted**: it is built from `controls/data/registers` with `valueXclass={regStyles.stateValue}` and `iconFill="--color-state-value"` from the start, never neutral first. **A new CPU's register panel mirrors the Z80 CPU panel's layout** (the flag row of `VerticalFlagValue`s under a `FlagLetter`, then register rows, a `Separator`, the last accesses, the lines and the counters) so the two read alike when a machine has both CPUs; the 6502 CPU panel is the second. Every *value* takes the primary accent (`--color-state-value`); labels stay `--data-label`. **One hue, plus the secondary (`--color-state-value-alt`) wherever a row carries two kinds of number with nothing but position to tell them apart** — the Next Registers document's previous value, `MemMappingPanel`'s page offsets, `CallStackPanel`'s stack slot beside its return address, the µPD765 log's port beside its byte. Contrast the Z80 shadow bank, which asked for the same treatment and was refused — `AF'` is *named* differently from `AF`, so the hue would buy nothing. Panels that have not been converted stay neutral; convert one by passing `valueXclass`/`iconFill`, never by restyling the shared primitives. |
 
 > **Phase 8's Monaco palette was wrong and has been replaced.** It generated every class as a
 > lightness step of the accent, which put nine of eleven classes in one blue and comments in neutral
@@ -1443,6 +1443,28 @@ rather than a green or an accent of its own; what it means is in its tooltip ("T
 running"). A lamp is drawn only while the thing it reports exists - the motor lamp while a key is held, with a
 tape or a blank - and is dark, not missing, while that thing is idle (PLAY held, the motor stopped by the C64).
 
+## A Front Panel Is A Device Surface Whose Colours Two Renderers Share
+
+A machine with no screen shows a front panel in place of it (`dev/ai/front-panel-machines.md`): digits, LEDs
+and keys drawn as one SVG. It is a device surface, so like the keyboards it is **theme-invariant**, even
+though a light/dark pair looked tempting in the mockup: a board does not change colour with the IDE. Its
+colours live in one L1 table, `@common/frontPanel/frontPanelColours.ts`, outside `tokens/`, because a second
+consumer has no DOM: the rasterizer (`frontPanelRaster.ts`) draws the display part into the pixel buffer
+that screenshots, recordings, state-file thumbnails and `klive run --screenshot` read. `palette.ts`'s
+`DEVICE.frontPanel` takes the table in, and `semantic.ts` exposes it as `--device-front-panel-*` and
+`--indicator-led-{red,green,amber}-{on,off}`; the view reads only those variables. Changing a colour in the
+table changes the screen and the screenshot together; a value typed into the view or the stylesheet would
+make them drift.
+- **An unlit segment keeps a faint tint** (`-off`, the lit colour at 12 % alpha), so each digit's shape always
+  shows, as through a real red filter. A lit light is the `-on` colour laid over it at the brightness the core
+  reports; brightness is opacity, never a second colour.
+- **Key faces keep the board's colours, muted** to sit beside the chrome (the approved mockup's version A):
+  yellow digits, red function keys and RESET, green AD, all dark enough that a light legend reads on every
+  one. A pressed key takes `--accent-device-pressed-front-panel`, the accent's dark end mixed into the digit
+  face, as the other device keyboards do.
+- **Opacity is written through refs, not state.** Lights held in React state would re-render the whole panel
+  50 times a second; the view renders once, and `update()` sets the `opacity` of each light that changed.
+
 ## A Palette Shows Only The Colours The Thing Being Drawn Can Use
 
 A 4-bit sprite can use one row of the palette (its offset's 16 entries), so the sprite editor's palette
@@ -1955,6 +1977,10 @@ The DMA Port Log (`DmaPortLogPanel.module.scss`) settled how a log of bytes that
   after the meaning**; the row's values keep their colours. One row, one wash: never a coloured cell.
 - **A group header (a setup) is a row of secondary text with one primary phrase** (its number and size)
   and a link-coloured action, so headers read as structure, not as data.
+- **A machine-neutral port log (the I/O Log document) uses the same table**: writes' bytes in the state value,
+  reads' in the second accent, the device and the bit names as secondary text, and the device's effect in
+  primary text. A port no hardware answers says so in secondary text rather than leaving the cell empty.
+  A new log of port or bus traffic starts from this table, not from a new one.
 
 ## Token Architecture
 

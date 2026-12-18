@@ -1,5 +1,4 @@
 import { t } from "@common/i18n/i18n";
-import { MI_C64 } from "@common/machines/constants";
 import type { MachineModel } from "@common/machines/info-types";
 import type { CbmRomId } from "@common/commodore/cbmRoms";
 
@@ -197,11 +196,6 @@ export function c64ProfileOf(modelId?: string): C64Profile {
 /** A model's timing */
 export function c64TimingOf(modelId?: string): C64Timing {
   return C64_TIMINGS[c64ProfileOf(modelId).timing];
-}
-
-/** Whether a machine's model has a keyboard to show (the C64GS has none, 8c); every other machine has one */
-export function machineHasKeyboard(machineId: string | undefined, modelId: string | undefined): boolean {
-  return machineId !== MI_C64 || c64ProfileOf(modelId).keyboard;
 }
 
 /** A part a C64 program or medium needs: BASIC's READY (Run, programs), the cassette port or drive 8 */

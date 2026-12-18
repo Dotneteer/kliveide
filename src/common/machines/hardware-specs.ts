@@ -46,7 +46,8 @@ import {
   MI_TVC,
   MI_ENTERPRISE,
   MI_SAM_COUPE,
-  MI_C64
+  MI_C64,
+  MI_SOUTHERN_CROSS
 } from "./constants";
 import {
   ZX80_ROM,
@@ -102,6 +103,8 @@ import { SAM_DEFAULT_ROM, SAM_ROM_IMAGES } from "@emu/machines/samcoupe/SamRoms"
 import { C64_SCREEN_WIDTH, C64_TIMINGS } from "@emu/machines/commodore/c64/c64MachineInfo";
 import { C64_PROFILES, type C64Profile } from "@emu/machines/commodore/c64/c64Profiles";
 import { CBM_ROMS } from "@common/commodore/cbmRoms";
+import { SC_CLOCK_FAST, SC_TACTS_IN_FRAME } from "@emu/machines/southernCross/scMachineInfo";
+import { SC_MONITOR_ROM, SC_ROM_SIZE } from "@emu/machines/southernCross/ScRoms";
 import { getP3RomSet } from "@emu/machines/zxSpectrumP3e/p3RomSets";
 import { TIMEX_MODELS_INFO } from "@emu/machines/timex/timexModels";
 import { SP128_TIMINGS } from "@emu/machines/zxSpectrum128/sp128Timings";
@@ -137,7 +140,8 @@ export type FrameTiming = {
 
 /** The picture */
 export type DisplaySpec = {
-  kind: "crt" | "lcd";
+  /** `led`: a front panel of seven-segment digits (`dev/plans/SOUTHERN_CROSS_PLAN.md` §4); width is its digits, height its rows */
+  kind: "crt" | "lcd" | "led";
   /** The bitmap/paper area */
   width: number;
   height: number;
@@ -707,6 +711,33 @@ export const HARDWARE_SPECS: Readonly<Record<string, MachineSpecs>> = {
     base: c64Sheet(C64_PROFILES[0]),
     models: Object.fromEntries(C64_PROFILES.slice(1).map((p) => [p.modelId, c64Sheet(p)]))
   },
+  [MI_SOUTHERN_CROSS]: {
+    // --- scMachineInfo.ts, ScRoms.ts, wasm/sc/sc.c (`dev/plans/SOUTHERN_CROSS_PLAN.md`, the research pack
+    // --- `dev/research/southern-cross/README.md`): no screen, six digits on the front panel (D13)
+    base: {
+      cpu: "Zilog Z80",
+      clockHz: SC_CLOCK_FAST,
+      rom: [{ id: SC_MONITOR_ROM.name, kb: SC_ROM_SIZE / 1024, role: tx("hardware.rom.scMonitor") }],
+      ramKb: 8,
+      display: {
+        kind: "led",
+        width: 6,
+        height: 1,
+        rasterWidth: 6,
+        rasterHeight: 1,
+        colours: tx("hardware.colours.redLed"),
+        text: tx("hardware.text.southernCross")
+      },
+      timing: {
+        unit: "T-states",
+        perFrame: SC_TACTS_IN_FRAME,
+        note: tx("hardware.timing.southernCross")
+      },
+      sound: [tx("hardware.sound.southernCross")],
+      media: [],
+      input: [{ label: tx("hardware.input.keypad"), value: tx("hardware.keyboard.southernCross") }]
+    }
+  },
   [MI_ZX80]: {
     base: {
       ...ZX8081_BASE,
@@ -743,7 +774,7 @@ function dropUndefined(obj: object): void {
 export type HardwareSpec = HardwareSpecEntry & {
   machineId: string;
   modelId?: string;
-  standard: "PAL" | "NTSC" | "LCD" | "PAL/NTSC";
+  standard: "PAL" | "NTSC" | "LCD" | "LED" | "PAL/NTSC";
   clockMultiplier: boolean;
   bankCount?: number;
 };
@@ -841,7 +872,9 @@ export function getHardwareSpec(machine: MachineInfo, modelId?: string): Hardwar
   const standard: HardwareSpec["standard"] =
     spec.display.kind === "lcd"
       ? "LCD"
-      : machine.machineId === MI_ZXNEXT
+      : spec.display.kind === "led"
+        ? "LED"
+        : machine.machineId === MI_ZXNEXT
         ? "PAL/NTSC"
         : config[MC_SCREEN_FREQ] === "ntsc"
           ? "NTSC"

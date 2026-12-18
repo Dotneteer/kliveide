@@ -2569,6 +2569,104 @@
     "context": "Switch label in the Interrupt Timeline's toolbar: record interrupt events or not.",
     "maxChars": 12
   },
+  "panels.doc.ioLog.notAvailable": "The I/O Log is not available for this machine",
+  "@panels.doc.ioLog.notAvailable": {
+    "context": "Empty state of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes, when no machine is running or the running machine keeps no I/O log."
+  },
+  "panels.doc.ioLog.record": "Record:",
+  "@panels.doc.ioLog.record": {
+    "context": "Switch label in the toolbar of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes: record port accesses or not.",
+    "maxChars": 12
+  },
+  "panels.doc.ioLog.recordTitle": "Records every port access while on. It is on while the document is open.",
+  "@panels.doc.ioLog.recordTitle": {
+    "context": "Tooltip of the Record switch of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes."
+  },
+  "panels.doc.ioLog.clear": "Clear the log",
+  "@panels.doc.ioLog.clear": {
+    "context": "Tooltip of the toolbar button of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes that forgets every recorded access."
+  },
+  "panels.doc.ioLog.filterTitle": "Which accesses to show",
+  "@panels.doc.ioLog.filterTitle": {
+    "context": "Tooltip of the All/Writes/Reads buttons of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes."
+  },
+  "panels.doc.ioLog.filter.all": "All",
+  "@panels.doc.ioLog.filter.all": {
+    "context": "Filter button of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes: show every access.",
+    "maxChars": 10
+  },
+  "panels.doc.ioLog.filter.writes": "Writes",
+  "@panels.doc.ioLog.filter.writes": {
+    "context": "Filter button of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes: show only OUT instructions' accesses.",
+    "maxChars": 10
+  },
+  "panels.doc.ioLog.filter.reads": "Reads",
+  "@panels.doc.ioLog.filter.reads": {
+    "context": "Filter button of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes: show only IN instructions' accesses.",
+    "maxChars": 10
+  },
+  "panels.doc.ioLog.held": "{used} of {capacity} accesses",
+  "@panels.doc.ioLog.held": {
+    "context": "Toolbar text of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes: how many recorded accesses it holds of how many it can.",
+    "placeholders": {
+      "used": "Accesses held",
+      "capacity": "The most it can hold"
+    }
+  },
+  "panels.doc.ioLog.waiting": "Run the program: port accesses appear here",
+  "@panels.doc.ioLog.waiting": {
+    "context": "Empty state of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes while recording and nothing has been recorded."
+  },
+  "panels.doc.ioLog.paused": "Recording is off",
+  "@panels.doc.ioLog.paused": {
+    "context": "Empty state of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes when recording is switched off and nothing is held."
+  },
+  "panels.doc.ioLog.olderHidden": "{count, plural, one {# older row is} other {# older rows are}} not shown",
+  "@panels.doc.ioLog.olderHidden": {
+    "context": "Note at the top of the table of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes when only the newest rows are shown.",
+    "placeholders": {
+      "count": "How many older rows are not shown"
+    }
+  },
+  "panels.doc.ioLog.col.frame": "Frame",
+  "@panels.doc.ioLog.col.frame": {
+    "context": "Column header of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes: the emulated frame the access happened in.",
+    "maxChars": 10
+  },
+  "panels.doc.ioLog.col.tState": "T-state",
+  "@panels.doc.ioLog.col.tState": {
+    "context": "Column header of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes: the CPU clock cycle within the frame. T-state is the Z80 term.",
+    "maxChars": 10
+  },
+  "panels.doc.ioLog.col.access": "Access",
+  "@panels.doc.ioLog.col.access": {
+    "context": "Column header of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes: IN or OUT and the 16-bit port address.",
+    "maxChars": 14
+  },
+  "panels.doc.ioLog.col.device": "Device",
+  "@panels.doc.ioLog.col.device": {
+    "context": "Column header of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes: which part of the machine answers the port, as the machine's hardware names it.",
+    "maxChars": 20
+  },
+  "panels.doc.ioLog.col.byte": "Byte",
+  "@panels.doc.ioLog.col.byte": {
+    "context": "Column header of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes: the value read or written.",
+    "maxChars": 8
+  },
+  "panels.doc.ioLog.col.bits": "Bits set",
+  "@panels.doc.ioLog.col.bits": {
+    "context": "Column header of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes: the names of the bits that are 1 in the value, as the hardware names them.",
+    "maxChars": 16
+  },
+  "panels.doc.ioLog.pcTitle": "Show the instruction in the disassembly",
+  "@panels.doc.ioLog.pcTitle": {
+    "context": "Tooltip of a PC address in the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes."
+  },
+  "panels.doc.ioLog.noDevice": "nothing answers",
+  "@panels.doc.ioLog.noDevice": {
+    "context": "Device column of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes for a port no hardware decodes, so a read returns the open bus.",
+    "maxChars": 24
+  },
   "panels.doc.dmaLog.notAvailable": "The DMA Port Log is not available",
   "@panels.doc.dmaLog.notAvailable": {
     "context": "Empty state of the DMA Port Log document (ZX Spectrum Next), which lists every write to and read from the DMA's ports $6B and $0B when no machine is running or it is not a Next."

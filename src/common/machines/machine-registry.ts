@@ -41,7 +41,8 @@ import {
   MI_TVC,
   MI_ENTERPRISE,
   MI_SAM_COUPE,
-  MI_C64
+  MI_C64,
+  MI_SOUTHERN_CROSS
 } from "./constants";
 import {
   MEDIA_C64_CARTRIDGE,
@@ -52,7 +53,9 @@ import {
   MEDIA_MICRODRIVE_2,
   MEDIA_TAPE
 } from "@common/structs/project-const";
-import { Ht1080zChars, type Ht1080zCharSetId, ht1080zCharsFor, TvcChars, EpChars, PetsciiChars, SamChars, Zx80Chars, Zx81Chars, ZxNextChars, ZxSpectrumChars } from "./char-codes";
+import { Ht1080zChars, type Ht1080zCharSetId, ht1080zCharsFor, TvcChars, EpChars, PetsciiChars, SamChars, ScChars, Zx80Chars, Zx81Chars, ZxNextChars, ZxSpectrumChars } from "./char-codes";
+import { SC_MODELS } from "@emu/machines/southernCross/scMachineInfo";
+import { SC_FRONT_PANEL_ID } from "@emu/machines/southernCross/scFrontPanel";
 import { DisassemblyOptions, MemorySection } from "@renderer/appIde/disassemblers/common-types";
 import { Z80Disassembler } from "@renderer/appIde/disassemblers/z80-disassembler/z80-disassembler";
 import { ZxSpectrum48CustomDisassembler } from "@renderer/appIde/disassemblers/z80-disassembler/zx-spectrum-48-disassembler";
@@ -93,6 +96,8 @@ import {
   EpCustomDisassembler
 } from "@renderer/appIde/disassemblers/z80-disassembler/ep-disassembler";
 import { SamCustomDisassembler } from "@renderer/appIde/disassemblers/z80-disassembler/sam-disassembler";
+import { PortCommentDisassembler } from "@renderer/appIde/disassemblers/z80-disassembler/port-comment-disassembler";
+import { SC_PORT_MAP } from "@common/southernCross/portMap";
 import { SCORPION_MODELS, SP128_MODELS } from "@emu/machines/zxSpectrum128/sp128Timings";
 import { P3_MODELS } from "@emu/machines/zxSpectrumP3e/p3RomSets";
 import { TIMEX_MODELS } from "@emu/machines/timex/timexModels";
@@ -893,6 +898,41 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
         partitionLabels?: string[],
         options?: DisassemblyOptions
       ) => new M6502Disassembler(memorySections, memoryContents, partitionLabels, options),
+      [CT_DISASSEMBLER_VIEW]: {
+        showRamOption: false,
+        showScreenOption: false
+      }
+    }
+  },
+  {
+    // --- `dev/plans/SOUTHERN_CROSS_PLAN.md`: board 3.3 with the 74C923 keypad encoder (D2); a front panel
+    // --- of seven-segment digits and a keypad instead of a screen (D13).
+    machineId: MI_SOUTHERN_CROSS,
+    displayName: "Southern Cross",
+    charSet: ScChars,
+    frontPanel: SC_FRONT_PANEL_ID,
+    features: {
+      // --- Run and Debug press Fn 0 through the keypad (D11, `ScWasmHost.getCodeInjectionFlow`)
+      [MF_INJECT_SUPPORT]: true,
+      [MF_ALLOW_SCAN_LINES]: false,
+      // --- The shared execution-history recorder and the access profile (`wasm/sc/sc.c`)
+      [MF_EXEC_HISTORY]: true,
+      [MF_PROFILE]: true,
+      // --- The speaker's gain and tap (`sc-audio.c`, `SC_AUDIO_CHANNELS`)
+      [MF_AUDIO_MIXER]: true,
+      // --- Its whole state is the core's memory; every input is in the export contract (`exportContract.ts`)
+      [MF_REVERSE_DEBUG]: true
+    },
+    models: SC_MODELS,
+    toolInfo: {
+      [CT_DISASSEMBLER]: (
+        memorySections: MemorySection[],
+        memoryContents: Uint8Array,
+        partitionLabels?: string[],
+        options?: DisassemblyOptions
+      ) => new Z80Disassembler(memorySections, memoryContents, partitionLabels, options),
+      // --- IN A,(n) and OUT (n),A name the board's port (`port-comment-disassembler.ts`, plan D12)
+      [CT_CUSTOM_DISASSEMBLER]: () => new PortCommentDisassembler(SC_PORT_MAP),
       [CT_DISASSEMBLER_VIEW]: {
         showRamOption: false,
         showScreenOption: false

@@ -40,6 +40,13 @@ export const FILE_PROVIDER = "FileProvider";
 export const HT_VIDEO_CUT = "HtVideoCut";
 export const HT_VIDEO_PAGE = "HtVideoPage";
 export const HT_VIDEO_DASH = "HtVideoDash";
+/**
+ * The Southern Cross's SW1 (`dev/plans/SOUTHERN_CROSS_PLAN.md` D5): true for SLOW, an assumed 100 kHz until
+ * research question Q1 is answered; false (the default) for FAST, the 4.000 MHz crystal
+ */
+export const SC_SLOW_CLOCK = "ScSlowClock";
+/** The Southern Cross front panel shows what the latches light now, not what the eye has integrated (plan §3.2) */
+export const SC_LATCH_VIEW = "ScLatchView";
 /** The ZX Spectrum ULA's late timing and snow effect (`dev/plans/SPECTRUM_ULA_ACCURACY_PLAN.md` Phases 4, 5) */
 export const ULA_LATE_TIMING = "UlaLateTiming";
 export const ULA_SNOW = "UlaSnow";

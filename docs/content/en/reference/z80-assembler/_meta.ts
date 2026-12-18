@@ -16,5 +16,6 @@ export default {
   "ht1080z": "HT-1080Z",
   "videoton-tvc": "Videoton TVC",
   "enterprise": "Enterprise 64/128",
-  "sam-coupe": "SAM Coupé"
+  "sam-coupe": "SAM Coupé",
+  "southern-cross": "Southern Cross"
 };

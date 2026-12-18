@@ -2922,3 +2922,18 @@ method — which harness runs, which coverage scenarios, which manual pages, whi
     $0000-$0009.
   - UI- / UI+ set $23, which turns the talker's per-bit delay off or on; another letter restarts through $65/$66.
 - **Level:** 2, shipped.
+
+### 2026-12-18 — Southern Cross Monitor 1.8 imported from its listing, level 2
+
+- **What:** `sc-scm18.rom.dis` (8K, one page): 289 labels (46 of them `jumpLabels`), 944 line annotations,
+  80 regions. Recorded and measured level 2: no unlabelled target, a synopsis on every routine and data label.
+- **Source (the second exemption, plan D10(a)):** upstream's TASM listing
+  `SouthernCrossSBC_Monitor/SCMonitorV18/SCM18-SC/SCM18-SC.lst`, commit
+  68b56124612e7f3557c5a530d1bba38b2205aebb, MIT (Craig R. S. Jones), fetched with `gh api`; its 4,958 bytes
+  equal the shipped ROM's. Imported by `dev/scripts/import-scm-listing.cjs`: labels, comment blocks as
+  synopses, statement comments, `.DB`/`.DW` as data regions. Every such entry is `source`.
+- **Klive's own (observed):** the synopses of 13 labels the listing leaves bare (STOP, TYPESZ, TYPEBF, VERSZ,
+  VERBCD, KYBSZ, KYBDBF, CONVLO, LOSE, TIMKEY, INBUF, BYTOUT, NYBOUT), each read from the code at the label and
+  from the routine that uses it (PCBTYP, VERS, KBDTYP, CONVHI, the code at $0B8E, the clock's MENU call, SPCBUF,
+  WRDOUT). No other disassembly or symbol file was opened.
+- **Level:** 2, shipped.

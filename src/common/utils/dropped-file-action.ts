@@ -21,6 +21,7 @@
  *  - `.crt`: on the C64 only, insert the cartridge and power the machine on with it (step 7n);
  *  - `.klr`: open the debug recording (`debug-recording-load`, asking before opening only its end
  *    state, `dev/plans/DEBUG_SESSION_RECORDING_PLAN.md`);
+ *  - `.hex`/`.ihx`: an Intel HEX program, loaded into RAM and started on the Southern Cross;
  *  - anything else: refused with a message.
  */
 
@@ -40,12 +41,13 @@ export type DroppedFileAction =
   | { kind: "cbmDisk" }
   | { kind: "cbmCartridge" }
   | { kind: "basic" }
+  | { kind: "intelHex" }
   | { kind: "state"; command: string }
   | { kind: "recording"; command: string }
   | { kind: "unsupported"; message: string };
 
 /** The extensions `droppedFileAction` opens, for File › Open File…'s file filter */
-export const EMULATOR_FILE_EXTENSIONS = ["sna", "z80", "szx", "z88", "kls", "klr", "rzx", "tap", "tzx", "wav", "cas", "cmd", "bas", "mgt", "sad", "sbt", "dsk", "prg", "p00", "t64", "d64", "g64", "crt"];
+export const EMULATOR_FILE_EXTENSIONS = ["sna", "z80", "szx", "z88", "kls", "klr", "rzx", "tap", "tzx", "wav", "cas", "cmd", "bas", "mgt", "sad", "sbt", "dsk", "prg", "p00", "t64", "d64", "g64", "crt", "hex", "ihx"];
 
 /** The action for a dropped (or opened) file's path */
 export function droppedFileAction(path: string): DroppedFileAction {
@@ -77,6 +79,10 @@ export function droppedFileAction(path: string): DroppedFileAction {
       return { kind: "htTape" };
     case "bas":
       return { kind: "basic" };
+    // --- An Intel HEX program: loaded and started where the machine has a route for it (the Southern Cross)
+    case "hex":
+    case "ihx":
+      return { kind: "intelHex" };
     case "mgt":
     case "sad":
     case "sbt":

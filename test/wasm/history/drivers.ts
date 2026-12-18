@@ -87,6 +87,12 @@ export async function epDriver(model: "ep128" | "ep64" = "ep128"): Promise<Histo
  * (`samMachineInfo.ts`), so the driver steps past the interrupt's pulse, to where interrupts are on
  * again: the suite's first instruction must not be an interrupt.
  */
+/** The Southern Cross at the monitor, scanning its display and waiting for a key */
+export async function scDriver(): Promise<HistoryCoreDriver> {
+  const { createScSession } = await import("../../harness/southernCross");
+  return driver((await createScSession()).runFrames(40), "scGetCpuPrefix");
+}
+
 export async function samDriver(model: "sam512" | "sam256" = "sam512"): Promise<HistoryCoreDriver> {
   const { createSamSession } = await import("../../harness/samcoupe");
   const s = (await createSamSession({ model })).bootToBasic();

@@ -35,6 +35,7 @@ export const CORE_EXPORT_PREFIXES: Record<string, readonly string[]> = {
   tvc: ["tvc"],
   ep: ["ep"],
   sam: ["sam"],
+  sc: ["sc"],
   c64: ["c64"]
 };
 
@@ -47,6 +48,8 @@ const SHARED: [RegExp, ExportClass][] = [
   // --- The access profile: volatile flags, page map, counter pool and header
   // --- (`dev/plans/CODE_COVERAGE_AND_HEAT_MAP_PLAN.md` T4, T7)
   [/^z80Profile/, "debug"],
+  // --- The I/O log (`z80-io-log.c`, `dev/plans/SOUTHERN_CROSS_PLAN.md` D12): a volatile ring and its switch
+  [/^z80IoLog/, "debug"],
   // --- The breakpoint condition evaluator: volatile arena, slots and environment
   [/^cond/, "debug"]
 ];
@@ -194,6 +197,10 @@ const CORE_OVERRIDES: Record<string, Record<string, ExportClass>> = {
   sam: {
     // --- A byte of an internal page, without a bus cycle (FFh for a page not fitted)
     ReadPage: "pure"
+  },
+  sc: {
+    // --- Fills the front panel's latch view from the lit set: a volatile buffer only the host reads
+    RefreshIndicatorLatchView: "debug"
   },
   c64: {
     // --- The host frame (a frame, then the instruction it ended in), the instruction's end alone, and the

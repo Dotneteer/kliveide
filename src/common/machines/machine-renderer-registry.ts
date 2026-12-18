@@ -13,6 +13,7 @@ import { createTvcMachine } from "@emu/machines/tvc/TvcMachineFactory";
 import { createEpMachine } from "@emu/machines/enterprise/EpMachineFactory";
 import { createSamMachine } from "@emu/machines/samcoupe/SamMachineFactory";
 import { createC64Machine } from "@emu/machines/commodore/c64/C64MachineFactory";
+import { createScMachine } from "@emu/machines/southernCross/ScMachineFactory";
 import {
   MI_SPECTRUM_128,
   MI_SPECTRUM_48,
@@ -27,7 +28,8 @@ import {
   MI_TVC,
   MI_ENTERPRISE,
   MI_SAM_COUPE,
-  MI_C64
+  MI_C64,
+  MI_SOUTHERN_CROSS
 } from "./constants";
 
 export const machineRendererRegistry: MachineUiRendererInfo[] = [
@@ -86,5 +88,9 @@ export const machineRendererRegistry: MachineUiRendererInfo[] = [
   {
     machineId: MI_C64,
     factory: (_, model, config, messenger) => createC64Machine(model, config, messenger)
+  },
+  {
+    machineId: MI_SOUTHERN_CROSS,
+    factory: (_, model, config, messenger) => createScMachine(model, config, messenger)
   }
 ];

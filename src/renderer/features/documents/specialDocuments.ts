@@ -7,6 +7,8 @@ import {
   INT_TIMELINE_PANEL_ID,
   DMA_LOG_EDITOR,
   DMA_LOG_PANEL_ID,
+  IO_LOG_EDITOR,
+  IO_LOG_PANEL_ID,
   DMA_TIMELINE_EDITOR,
   DMA_TIMELINE_PANEL_ID,
   DMA_TRANSFERS_EDITOR,
@@ -48,6 +50,7 @@ export type SpecialDocumentId =
   | typeof COPPER_PANEL_ID
   | typeof INT_TIMELINE_PANEL_ID
   | typeof DMA_LOG_PANEL_ID
+  | typeof IO_LOG_PANEL_ID
   | typeof DMA_TIMELINE_PANEL_ID
   | typeof DMA_TRANSFERS_PANEL_ID
   | typeof NEXTREGS_PANEL_ID
@@ -108,6 +111,13 @@ const specialDocumentDefinitions: Record<SpecialDocumentId, SpecialDocumentDefin
     iconName: "dma-log",
     workspaceRestorable: true
   }, { name: "panels.document.dmaPortLog" }),
+  // --- The I/O Log of a core with the shared I/O log (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.6)
+  [IO_LOG_PANEL_ID]: withTexts({
+    id: IO_LOG_PANEL_ID,
+    type: IO_LOG_EDITOR,
+    iconName: "dma-log",
+    workspaceRestorable: true
+  }, { name: "panels.document.ioLog" }),
   // --- The ZX Spectrum Next DMA Bus Timeline (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §13.2)
   [DMA_TIMELINE_PANEL_ID]: withTexts({
     id: DMA_TIMELINE_PANEL_ID,

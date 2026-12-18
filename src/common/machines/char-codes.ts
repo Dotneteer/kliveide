@@ -741,6 +741,12 @@ function buildSamChars(): Record<number, CharDescriptor> {
 export const SamChars: Record<number, CharDescriptor> = buildSamChars();
 
 /*
+ * The Southern Cross's character set for the memory panel (`dev/plans/SOUTHERN_CROSS_PLAN.md`): the board
+ * has no character generator, and the monitor's serial terminal speaks ASCII, so plain ASCII at 20h-7Eh.
+ */
+export const ScChars: Record<number, CharDescriptor> = buildSamChars();
+
+/*
  * The Commodore 64's character set for the memory panel (`dev/plans/commodore/IDE_INTEGRATION.md` step 7h):
  * PETSCII in the power-on upper-case/graphics mode, the codes a program's strings, the BASIC program text
  * and the KERNAL's messages use (screen memory holds screen codes, a different numbering). 20h-3Fh are as

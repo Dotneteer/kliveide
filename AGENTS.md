@@ -380,6 +380,24 @@ merely uncoloured, which no route diff can see.
 - The drives are two WD1772s on the shared `wd1793.c` (`WD1793_VARIANT 1772`, the file included twice): a
   change there rebuilds the Beta 128's, TVC's and Enterprise's cores, which must stay byte-identical.
 
+## Southern Cross
+
+- One C/WASM core runs the Southern Cross Z80 trainer (machine `scross`, model `sc33`, `.model SouthernCross`):
+  `src/emu/machines/southernCross/wasm/` - read its `README.md` first. Decisions D1-D13, the rules and the open
+  questions are `dev/ai/southern-cross.md`; the plan is `dev/plans/SOUTHERN_CROSS_PLAN.md`; every hardware number
+  is cited in `dev/research/southern-cross/README.md`. Do not add a hardware fact without a citation.
+- It has no screen: it shows a **front panel** (digits, LEDs, keypad) built on the shared framework in
+  `dev/ai/front-panel-machines.md`, which the next machine without a screen reuses.
+- Provenance (D1): Klive's own code. The SCM 1.8 monitor (MIT) ships unchanged; its annotations are imported
+  from its own listing (`dev/ai/rom-annotations/sc-authoring-guide.md`), an exemption to rule D4.
+- Test with the harness in `test/harness/southernCross/` (real monitor, keypad, `systemCall(n)` from the
+  monitor's table); hardware tests go in `test/sc-hw/`. Timings are pinned by counting cycles.
+- Run injects the code and presses Fn 0 (GO) on the keypad model; the placement rules are one module,
+  `src/common/southernCross/codePlacement.ts`, shared by Run, the Intel HEX export and the `.hex` import.
+- The shared opt-in I/O log (`src/emu/z80/wasm/z80-io-log.c`) and the I/O Log document work for any core that
+  includes it; a machine's port map (`IoPortMap`) names devices, masks port breakpoints and comments the
+  disassembly.
+
 ## Commodore 64
 
 - One C/WASM core runs the C64 and drive 8 (machine `c64`, nine models): `src/emu/machines/commodore/c64/wasm/` -

@@ -59,6 +59,8 @@ export function modelTypeToMachineType(model: SpectrumModelType): string | null 
       return "ep";
     case SpectrumModelType.SamCoupe:
       return "sam";
+    case SpectrumModelType.SouthernCross:
+      return "scross";
     // --- The Klive 6502 assembler's models (`CbmModelTypes.ts`: IDs from 101)
     case CbmModelType.C64 as unknown as SpectrumModelType:
       return "c64";

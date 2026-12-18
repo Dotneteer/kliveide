@@ -235,6 +235,19 @@ const wasmCpuContract = [
     // --- No Spectrum device: the ASIC and the SAA are the SAM's own (`dev/plans/SAM_COUPE_PLAN.md` §4.1)
     forbiddenIncludeFragments: ["zxSpectrum/wasm/common/"],
     requiredExports: ["samGetCpuAf", "samGetCpuBc", "samGetCpuDe", "samGetCpuHl", "samGetCpuPc", "samGetCpuSp"]
+  },
+  {
+    id: "sc",
+    label: "Southern Cross",
+    mode: "z80",
+    buildScript: resolve(root, "dev/scripts/build-sc-wasm.cjs"),
+    buildEntrySource: resolve(root, "src/emu/machines/southernCross/wasm/sc/sc.c"),
+    cpuAdapterSource: resolve(root, "src/emu/machines/southernCross/wasm/sc/sc.c"),
+    artifact: resolve(root, "src/emu/machines/southernCross/wasm/dist/sc.wasm"),
+    include: '#include "../../../../z80/wasm/z80.c"',
+    // --- No Spectrum device: the board has latches, a keypad encoder and a speaker bit of its own
+    forbiddenIncludeFragments: ["zxSpectrum/wasm/common/"],
+    requiredExports: ["scGetCpuAf", "scGetCpuBc", "scGetCpuDe", "scGetCpuHl", "scGetCpuPc", "scGetCpuSp"]
   }
 ];
 

@@ -218,7 +218,9 @@ Available aliases: `bp`
 The type options are mutually exclusive: `-r` watches memory reads, `-w` memory writes, `-i` I/O
 reads and `-o` I/O writes. With none of them, the breakpoint is an execution breakpoint.
 
-- `-m <mask>` is the port mask for `-i` and `-o`, and the value mask for a `nr:` breakpoint.
+- `-m <mask>` is the port mask for `-i` and `-o`, and the value mask for a `nr:` breakpoint. Without it, a port
+  breakpoint uses the machine's own port decoding where Klive knows it (the Southern Cross: `$C7`), so it
+  stops at every address that reaches the same port; elsewhere it matches all 16 bits.
 - `-v <value>` breaks only when that value is written; `nr:` breakpoints only.
 - `-c` also breaks when the **copper** writes the register or the palette, not only when the CPU
   does; `nr:` and `pal:` breakpoints only, and off by default.

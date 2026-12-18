@@ -125,6 +125,7 @@ describe("the cores carry a layout", () => {
     ["zx8081", "../../../dev/scripts/build-zx8081-wasm.cjs"],
     ["zxnext", "../../../dev/scripts/build-zxnext-wasm.cjs"],
     ["sam", "../../../dev/scripts/build-sam-wasm.cjs"],
+    ["sc", "../../../dev/scripts/build-sc-wasm.cjs"],
     ["c64", "../../../dev/scripts/build-c64-wasm.cjs"]
   ];
 

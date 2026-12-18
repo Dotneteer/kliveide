@@ -66,7 +66,7 @@ import {
 /**
  * The valid model names of `.model` (`SpectrumModelTypes` keeps the display names)
  */
-const VALID_MODELS = ["SPECTRUM48", "SPECTRUM128", "SPECTRUMP3", "NEXT", "ZX80", "ZX81", "HT1080Z", "TVC", "ENTERPRISE", "SAMCOUPE"];
+const VALID_MODELS = ["SPECTRUM48", "SPECTRUM128", "SPECTRUMP3", "NEXT", "ZX80", "ZX81", "HT1080Z", "TVC", "ENTERPRISE", "SAMCOUPE", "SOUTHERNCROSS"];
 
 /**
  * The machines Klive's Z80 assembler targets (the ZX Spectrum family, the ZX Spectrum Next, the
@@ -154,6 +154,9 @@ export abstract class Z80MachineAssembler extends CommonAssembler<Z80Node, Z80To
       // --- Where EXOS loads a `$$APP` program (`common/enterprise/codePlacement.ts`)
       case SpectrumModelType.Enterprise:
         return 0x0100;
+      // --- The first byte of the Southern Cross's RAM (`common/southernCross/codePlacement.ts`)
+      case SpectrumModelType.SouthernCross:
+        return 0x2000;
       default:
         return 0x8000;
     }

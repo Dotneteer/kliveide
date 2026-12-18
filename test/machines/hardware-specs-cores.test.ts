@@ -29,6 +29,10 @@ import { SamWasmV2Machine } from "@emu/machines/samcoupe/SamWasmV2Machine";
 import { SAM_MODELS } from "@emu/machines/samcoupe/samMachineInfo";
 import { MI_SAM_COUPE } from "@common/machines/constants";
 import { buildSamWasm, productionOutput as samWasm } from "../../dev/scripts/build-sam-wasm.cjs";
+import { MI_SOUTHERN_CROSS } from "@common/machines/constants";
+import { SC_MODELS } from "@emu/machines/southernCross/scMachineInfo";
+import { SC_FRONT_PANEL } from "@emu/machines/southernCross/scFrontPanel";
+import { createScSession } from "../harness/southernCross";
 
 /*
  * The hardware sheet's figures against the running cores, for the machines that only report their
@@ -167,6 +171,18 @@ describe("hardware specs against the cores", () => {
       }
     })(MI_SAM_COUPE, model, model.config, undefined, { readArtifact: async () => readFileSync(samWasm) });
     await expectMatches(machine, MI_SAM_COUPE, modelId);
+  });
+
+  // --- No raster: the spec counts the front panel's digits (`led`); the picture is the panel's raster
+  it("Southern Cross", async () => {
+    const machine: any = (await createScSession()).machine;
+    const spec = getHardwareSpec(machineRegistry.find((m) => m.machineId === MI_SOUTHERN_CROSS)!, SC_MODELS[0].modelId)!;
+    expect(spec.clockHz).toBe(machine.baseClockFrequency);
+    expect(spec.timing.perFrame).toBe(machine.tactsInFrame);
+    expect(spec.display.kind).toBe("led");
+    const digits = SC_FRONT_PANEL.elements.flatMap((e) => (e.kind === "digitGroup" ? e.digits : []));
+    expect(digits.length).toBe(spec.display.rasterWidth);
+    expect([machine.screenWidthInPixels, machine.screenHeightInPixels]).toEqual([SC_FRONT_PANEL.raster.width, SC_FRONT_PANEL.raster.height]);
   });
 
   it.each(C64_PROFILES.map((p) => p.modelId))("Commodore 64 %s", async (modelId) => {

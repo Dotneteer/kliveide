@@ -63,6 +63,13 @@ export type MachineInfo = {
    * (`dev/plans/commodore/IDE_INTEGRATION.md` §9, D-7.1: offered for projects from Phase 7c).
    */
   experimental?: boolean;
+
+  /**
+   * A machine with no screen: the id of its front panel (`@common/frontPanel/frontPanelRegistry.ts`,
+   * `dev/ai/front-panel-machines.md`). The emulator shows the panel - digits, LEDs and its keys - in place
+   * of the screen, and no separate keyboard.
+   */
+  frontPanel?: string;
 };
 
 /** The instruction set a CPU runs */

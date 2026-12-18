@@ -16,6 +16,7 @@ import { SysVar } from "@abstractions/SysVar";
 import { IMemorySection } from "@abstractions/MemorySection";
 import type { ConditionStore } from "@emu/machines/conditionStore";
 import type { BeamPosition } from "@common/utils/beamGeometry";
+import type { IoLog, IoPortMap } from "@common/ioLog/ioLog";
 import type { PartitionInfoSet, PartitionRole } from "@common/annotations/partitionInfo";
 
 /**
@@ -162,6 +163,21 @@ export interface IAnyMachine extends IAnyCpu, IMachineEventHandler {
    * Gets the rendered pixels as RGBA bytes when the backend can expose them directly.
    */
   getPixelBufferBytes?(): Uint8ClampedArray;
+
+  /**
+   * A front-panel machine's lights (`dev/ai/front-panel-machines.md`): one brightness byte (0-255) per
+   * light, `persisted` (what the eye sees, updated at every frame end) or `latch` (what is lit this instant)
+   */
+  getIndicatorBuffer?(kind?: "persisted" | "latch"): Uint8Array;
+
+  /**
+   * A core with the shared I/O log (`src/emu/z80/wasm/z80-io-log.c`): the CPU's port accesses recorded
+   * since `since`, switching the recording, forgetting it, and the machine's port map
+   */
+  getIoLog?(since?: number): IoLog;
+  setIoLogRecording?(enabled: boolean): void;
+  clearIoLog?(): void;
+  getIoPortMap?(): IoPortMap;
 
   /**
    * Whether the last complete frame had no usable sync, so that a real television would have shown

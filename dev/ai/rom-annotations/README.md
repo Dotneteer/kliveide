@@ -45,6 +45,16 @@ pre-OZ-4 ROMs that have no source there, stay under D4 unchanged. An entry taken
 provenance `source`, allowed only in a file whose `sourceCode` names the repository, tag and commit. How
 the source is placed on the ROM is `z88-authoring-guide.md`.
 
+### The second exemption: the Southern Cross Monitor (Southern Cross plan D10(a))
+
+`sc-scm18.rom.dis` is imported **from the monitor's own listing**: the Southern Cross Monitor 1.8 is Craig
+R. S. Jones' own source, published under the MIT licence with the ROM
+(<https://github.com/crsjones/Southern-Cross-Computer-z80>), and `dev/plans/SOUTHERN_CROSS_PLAN.md` D10(a),
+accepted by the project author on 2026-12-18, chose to annotate it from that source. Its entries are `source`,
+and the file's `sourceCode` names the repository, the version and the commit. The exemption covers SCM 1.8
+and later SCM releases imported the same way, nothing else. How the file is generated is
+`sc-authoring-guide.md`.
+
 ## What may be used
 
 - **The ROM bytes**, through Klive's own disassembler (`romDecoder.ts`, which also runs
@@ -124,7 +134,8 @@ $C000/$E000, the sources that are off limits) and `ep-authoring-guide.md` (16K s
 positive partition numbers, the probe template, the sources that are off limits) and `sam-authoring-guide.md`
 (ROM0 at $0000 and ROM1 at $C000, the restarts' inline data, the symbol file that is off limits) and
 `c64-authoring-guide.md` (the Commodore ROMs: 6502 pages listed at their run address, the `a:` override, the
-6502 synopsis contract, the commented disassemblies that are off limits).
+6502 synopsis contract, the commented disassemblies that are off limits) and `sc-authoring-guide.md` (the Southern Cross
+Monitor: imported from its listing by a script).
 
 ```
 npm run rom:annotations                    # format every sidecar, regenerate the CRC index
@@ -227,4 +238,5 @@ cartridge and the 64's EXOS 2.0 (both segments) are done to level 2; then IS-BAS
 OZ's own source under the exemption above (`z88-authoring-guide.md`); bank 9, BBC BASIC, is left out. The
 other OZ releases (`z88v50b`, `z88ukv40`) can be imported from their own tags the same way. The SAM Coupé's
 ROM 3.0 ships at level 2, both pages, and 3.1 by
-`inherits` (`sam-authoring-guide.md`).
+`inherits` (`sam-authoring-guide.md`). The Southern Cross Monitor 1.8 (`sc-scm18.rom.dis`) is shipped at level 2,
+imported from its own listing under the second exemption above (`sc-authoring-guide.md`).

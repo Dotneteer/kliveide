@@ -13,6 +13,7 @@ import { createZx81Session } from "../harness/zx81";
 import { createTvcSession } from "../harness/tvc";
 import { createEpSession } from "../harness/enterprise";
 import { createSamSession } from "../harness/samcoupe";
+import { createScSession } from "../harness/southernCross";
 import { bootMachineToBasic, createC64Machine } from "../harness/c64/machine";
 
 /**
@@ -152,6 +153,13 @@ const MACHINES: Record<string, () => Promise<Setup>> = {
     s.runFrames(20);
     s.wasm.samWritePort(0x00fb, 0x01);
     return { machine: s.machine as unknown as Machine, prefix: "sam", base: 0x8000, counter: 0x9000, di: true, port: 0x00f9 };
+  },
+  // --- The program, its stack and its counter in the 8K of RAM (2000h-3FFFh), and the keypad's port (86h)
+  // --- (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.3); the board has no interrupt source
+  sc: async () => {
+    const s = await createScSession();
+    s.runFrames(20);
+    return { machine: s.machine as unknown as Machine, prefix: "sc", base: 0x2800, counter: 0x3000, di: true, port: 0x0086 };
   }
 };
 

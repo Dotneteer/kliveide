@@ -85,7 +85,9 @@ export function attachRunBreakpoints(
     machine.executionContext.debugSupport = undefined;
     return undefined;
   }
-  const ds = new DebugSupport(undefined, []);
+  // --- A port breakpoint catches the mirrors the machine's decoder answers, as in the IDE
+  const ioMask = (machine as { getIoPortMap?(): { mask: number } }).getIoPortMap?.().mask;
+  const ds = new DebugSupport(undefined, [], undefined, ioMask);
   connectConditionSupport(ds, machine as never);
   machine.executionContext.debugSupport = ds;
   if (symbols) ds.setConditionSymbols(symbols);

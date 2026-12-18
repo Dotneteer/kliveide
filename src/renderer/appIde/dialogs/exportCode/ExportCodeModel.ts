@@ -87,6 +87,10 @@ export const C64_FORMAT_OPTIONS: SelectOption[] = [
   HEX_OPTION
 ];
 
+// --- The Southern Cross's code goes into Intel HEX only, what the board's tools load
+// --- (`renderer/appIde/utils/sc-code.ts`)
+export const SC_FORMAT_OPTIONS: SelectOption[] = [HEX_OPTION];
+
 // --- A bootable disk (`dev/plans/DISK_IMAGES_AND_FILE_SYSTEMS_PLAN.md` B6): a +3DOS `.dsk` on the
 // --- +2A/+3, a TR-DOS `.trd` on the machines with a Beta 128 (the Pentagon, the Scorpion)
 export const DSK_FORMAT = "dsk";
@@ -106,6 +110,7 @@ export function formatOptionsFor(machineId: string | undefined): SelectOption[] 
   if (machineId === "ep") return EP_FORMAT_OPTIONS;
   if (machineId === "sam") return SAM_FORMAT_OPTIONS;
   if (machineId === "c64") return C64_FORMAT_OPTIONS;
+  if (machineId === "scross") return SC_FORMAT_OPTIONS;
   if (machineId === "spp3e") return [...FORMAT_OPTIONS, DSK_OPTION];
   if (machineId === "sp128") return [...FORMAT_OPTIONS, TRD_OPTION, MDR_OPTION];
   if (machineId === "scorpion") return [...FORMAT_OPTIONS, TRD_OPTION];

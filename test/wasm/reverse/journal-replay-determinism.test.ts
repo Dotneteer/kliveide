@@ -44,6 +44,9 @@ import { createEpSession } from "../../harness/enterprise";
 import { EpKeyCode } from "@emu/machines/enterprise/EpKeyCode";
 import { createSamSession } from "../../harness/samcoupe";
 import { SamKeyCode } from "@emu/machines/samcoupe/SamKeyCode";
+import { createScSession } from "../../harness/southernCross";
+import { ScKeyCode } from "@emu/machines/southernCross/ScKeyCode";
+import { SC_SLOW_CLOCK } from "@emu/machines/machine-props";
 import { C64KeyCode } from "@emu/machines/commodore/c64/C64KeyCode";
 import { bootMachineToBasic, createC64Machine } from "../../harness/c64/machine";
 import { ReverseRig, seededRandom, type SpikeCoreId } from "../../harness/reverseSupport";
@@ -578,6 +581,43 @@ async function epMachine(): Promise<Driver> {
 }
 
 /**
+ * The Southern Cross at the monitor (`dev/plans/SOUTHERN_CROSS_PLAN.md`): the display scan, the beeps and
+ * the 74C923's debounce. Inputs besides keys (RESET among them, which pulses /RESET): RAM edits, the
+ * segment and scan latches (84h, 85h), a keypad read (86h) and the FAST/SLOW switch.
+ */
+async function scMachine(): Promise<Driver> {
+  const s = (await createScSession()).runFrames(40);
+  return {
+    rig: new ReverseRig("sc", s.machine),
+    executeFrame: () => s.machine.executeMachineFrame(),
+    key: (key, down) => (down ? s.keyDown(ScKeyCode[key]) : s.keyUp(ScKeyCode[key])),
+    input: (n) => {
+      switch (n & 7) {
+        case 0:
+        case 1:
+          s.poke(0x2000 + ((n >> 3) & 0xff), n >> 11);
+          return;
+        case 2:
+          s.machine.doWritePort(0x84, (n >> 3) & 0xff);
+          return;
+        case 3:
+          s.machine.doWritePort(0x85, (n >> 3) & 0xff);
+          return;
+        case 4:
+          s.machine.setMachineProperty(SC_SLOW_CLOCK, ((n >> 3) & 1) === 1);
+          return;
+        default:
+          s.machine.doReadPort(0x86);
+          return;
+      }
+    },
+    setStepMode: (mode) => (s.machine.executionContext.debugStepMode = mode),
+    saveState: () => s.machine.saveMachineState(),
+    loadState: (parts) => s.machine.loadMachineState(parts)
+  };
+}
+
+/**
  * The SAM Coupé 512K at SAM BASIC's editor (`dev/plans/SAM_COUPE_PLAN.md` §11): the frame and line
  * interrupts, the ASIC's contention. Inputs besides keys: memory edits, the border port FEh, a CLUT
  * entry (F8h, the entry in the high byte), the SAA's address and data ports and a STATUS read.
@@ -692,6 +732,7 @@ const HT1080Z_KEYS = ["A", "P", "N1", "Enter", "Space", "Shift", "Break", "Clear
 const TVC_KEYS = ["A", "P", "N1", "Return", "Space", "Shift", "Esc", "Up"];
 const EP_KEYS = ["A", "P", "N1", "Enter", "Space", "LShift", "Esc", "Up"];
 const SAM_KEYS = ["A", "P", "N1", "Enter", "Space", "Shift", "Esc", "Up"];
+const SC_KEYS = ["N1", "N5", "A", "Fn", "Ad", "Plus", "Minus", "Reset"];
 const C64_KEYS = ["A", "P", "N1", "Return", "Space", "LShift", "RunStop", "CrsrDown"];
 
 /** Two seeds per variant in CI; `KLIVE_REVERSE_SEEDS=1-40` runs more locally */
@@ -727,6 +768,7 @@ const cores: [SpikeCoreId, MachineFactory, string[], string?][] = [
   ["tvc", tvcMachine, TVC_KEYS],
   ["ep", epMachine, EP_KEYS],
   ["sam", samMachine, SAM_KEYS],
+  ["sc", scMachine, SC_KEYS],
   ["c64", c64Machine, C64_KEYS]
 ];
 

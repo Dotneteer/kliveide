@@ -777,6 +777,13 @@
       "format": "The format the user asked for, e.g. 'tap'"
     }
   },
+  "commands.compile.scFormat": "Southern Cross code exports as Intel HEX, not as {format}.",
+  "@commands.compile.scFormat": {
+    "context": "Error of the IDE's export command (expc) when Southern Cross computer code is asked for a format of another machine. Intel HEX is a file format: keep it.",
+    "placeholders": {
+      "format": "The format the user asked for, e.g. 'tap'"
+    }
+  },
   "commands.compile.samFormat": "SAM Coupé code exports as an .mgt disk, a .bin file (or Intel HEX), not as {format}.",
   "@commands.compile.samFormat": {
     "context": "Error of the IDE's export command (expc) when SAM Coupé code is asked for a format of another machine. .mgt, .bin and Intel HEX are file formats: keep them.",

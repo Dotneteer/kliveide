@@ -1175,6 +1175,48 @@
   "@emu.tvc.code.empty": {
     "context": "Error when building code for the Videoton TVC (a Hungarian home computer) produced no bytes."
   },
+  "emu.scross.code.empty": "There is no code to run.",
+  "@emu.scross.code.empty": {
+    "context": "Error: the Southern Cross computer was asked to run a program that assembled to no bytes.",
+    "maxChars": 80
+  },
+  "emu.scross.code.rom": "Code at {address} is in the Southern Cross's ROM. Start it at {lowest} or above, in RAM.",
+  "@emu.scross.code.rom": {
+    "context": "Error: assembled code lies in the read-only monitor ROM of the Southern Cross computer (0000h-1FFFh), where it cannot be written. Keep the addresses.",
+    "placeholders": {
+      "address": "A hexadecimal address such as $2000",
+      "lowest": "The lowest RAM address, $2000"
+    },
+    "maxChars": 200
+  },
+  "emu.scross.code.monitor": "Code at {address} overwrites the monitor's display buffer and variables. Keep it at or below {highest}.",
+  "@emu.scross.code.monitor": {
+    "context": "Error: assembled code reaches the top 1K of the Southern Cross computer's RAM, which its monitor program uses for its display buffer and variables. Keep the addresses.",
+    "placeholders": {
+      "address": "A hexadecimal address such as $2000",
+      "highest": "The highest address code may use, $3BFF"
+    },
+    "maxChars": 200
+  },
+  "emu.scross.code.noMemory": "Code at {address} is beyond the Southern Cross's RAM, which ends at {highest}.",
+  "@emu.scross.code.noMemory": {
+    "context": "Error: assembled code lies above the Southern Cross computer's 8K of RAM (2000h-3FFFh), where the stock board has no memory. Keep the addresses.",
+    "placeholders": {
+      "address": "A hexadecimal address such as $2000",
+      "highest": "The last RAM address, $3FFF"
+    },
+    "maxChars": 200
+  },
+  "emu.scross.code.stackArea": "Code at {address} is in the monitor's stack area ({lowest}-{top}, the stack grows down from {top}): a deep call chain may overwrite it.",
+  "@emu.scross.code.stackArea": {
+    "context": "Warning: assembled code lies just below where the Southern Cross computer's monitor keeps its stack, which grows downwards; the program still runs. Keep the addresses.",
+    "placeholders": {
+      "address": "A hexadecimal address such as $2000",
+      "lowest": "The start of the stack area, $3800",
+      "top": "The stack's starting top, $3C00"
+    },
+    "maxChars": 200
+  },
   "emu.tvc.code.tooLow": "Code at {address} is in the TVC's system area. Start it at {lowest} or above, after BASIC's launcher line.",
   "@emu.tvc.code.tooLow": {
     "context": "Error: assembled code lies below the lowest address code may use on the Videoton TVC (the ROM's work area and the one-line BASIC program that starts the code). Keep the addresses.",
@@ -1431,7 +1473,7 @@
   },
   "emu.audioMixer.channel.speaker": "Speaker",
   "@emu.audioMixer.channel.speaker": {
-    "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the name of the Cambridge Z88's one sound channel, its built-in speaker (driven by a 3200 Hz tone or a bit the program toggles).",
+    "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the name of a machine's one built-in speaker: the Cambridge Z88's (driven by a 3200 Hz tone or a bit the program toggles) and the Southern Cross computer's (a bit of an output port the program toggles).",
     "maxChars": 10
   },
   "emu.audioMixer.channel.voice1": "Voice 1",
@@ -1507,6 +1549,11 @@
   "emu.audioMixer.group.portFf": "Port FF",
   "@emu.audioMixer.group.portFf": {
     "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the heading of the HT-1080Z's beeper group: the beeper is driven by the machine's I/O port FF (hexadecimal), which also drives the cassette output. Keep the port number as written.",
+    "maxChars": 24
+  },
+  "emu.audioMixer.group.port85h": "Port 85h",
+  "@emu.audioMixer.group.port85h": {
+    "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the heading of the Southern Cross computer's speaker group: its speaker is bit 7 of I/O port 85h (hexadecimal, the trailing h marks hex), which also selects the display digits. Keep the port number as written.",
     "maxChars": 24
   },
   "emu.audioMixer.group.ay8910": "AY-3-8910",

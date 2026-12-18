@@ -5957,6 +5957,63 @@
     "context": "Debug side-bar panel of the SAM Coupé's ASIC (its custom chip: memory paging, video, interrupts): contention region: the screen is off, so the whole frame counts as border.",
     "maxChars": 24
   },
+  "panels.side.scIo.title": "Southern Cross Ports",
+  "@panels.side.scIo.title": {
+    "context": "Title of the Southern Cross ports side-bar panel (a Z80 single-board computer with six seven-segment digits and a hex keypad).",
+    "maxChars": 24
+  },
+  "panels.side.scIo.segments": "Port 84h, the segment latch: which segments of the lit digit are on",
+  "@panels.side.scIo.segments": {
+    "context": "Tooltip in the Southern Cross ports side-bar panel (a Z80 single-board computer with six seven-segment digits and a hex keypad)."
+  },
+  "panels.side.scIo.segment": "A segment of the digit: on while its bit in 84h is 1",
+  "@panels.side.scIo.segment": {
+    "context": "Tooltip of the a-g and dp flags in the Southern Cross ports side-bar panel (a Z80 single-board computer with six seven-segment digits and a hex keypad); a, b, c, d, e, f, g and dp are the standard names of a seven-segment digit's segments."
+  },
+  "panels.side.scIo.lastWrite": "When the latch was last written: the frame and the T-state in it",
+  "@panels.side.scIo.lastWrite": {
+    "context": "Tooltip in the Southern Cross ports side-bar panel (a Z80 single-board computer with six seven-segment digits and a hex keypad). T-state is the Z80 term for a clock cycle."
+  },
+  "panels.side.scIo.scan": "Port 85h: the digit that is lit (bits 0-5), the serial output (bit 6) and the speaker (bit 7)",
+  "@panels.side.scIo.scan": {
+    "context": "Tooltip in the Southern Cross ports side-bar panel (a Z80 single-board computer with six seven-segment digits and a hex keypad)."
+  },
+  "panels.side.scIo.digit": "The digit 85h lights, counted from the left (1-6)",
+  "@panels.side.scIo.digit": {
+    "context": "Tooltip in the Southern Cross ports side-bar panel (a Z80 single-board computer with six seven-segment digits and a hex keypad)."
+  },
+  "panels.side.scIo.tx": "The serial output line (85h bit 6)",
+  "@panels.side.scIo.tx": {
+    "context": "Tooltip in the Southern Cross ports side-bar panel (a Z80 single-board computer with six seven-segment digits and a hex keypad)."
+  },
+  "panels.side.scIo.speaker": "The speaker (85h bit 7)",
+  "@panels.side.scIo.speaker": {
+    "context": "Tooltip in the Southern Cross ports side-bar panel (a Z80 single-board computer with six seven-segment digits and a hex keypad)."
+  },
+  "panels.side.scIo.keys": "Port 86h as the CPU would read it now: the keypad encoder and the serial input",
+  "@panels.side.scIo.keys": {
+    "context": "Tooltip in the Southern Cross ports side-bar panel (a Z80 single-board computer with six seven-segment digits and a hex keypad)."
+  },
+  "panels.side.scIo.keyCode": "The code of the last key the encoder saw (00h-0Fh the hex digits, 10h Fn, 11h AD, 12h +, 13h -)",
+  "@panels.side.scIo.keyCode": {
+    "context": "Tooltip in the Southern Cross ports side-bar panel (a Z80 single-board computer with six seven-segment digits and a hex keypad). Fn and AD are key legends on the board: keep them."
+  },
+  "panels.side.scIo.da": "Data available: a key is held down (86h bit 5)",
+  "@panels.side.scIo.da": {
+    "context": "Tooltip in the Southern Cross ports side-bar panel (a Z80 single-board computer with six seven-segment digits and a hex keypad). DA is the encoder chip's pin name."
+  },
+  "panels.side.scIo.rx": "The serial input line (86h bit 7)",
+  "@panels.side.scIo.rx": {
+    "context": "Tooltip in the Southern Cross ports side-bar panel (a Z80 single-board computer with six seven-segment digits and a hex keypad)."
+  },
+  "panels.side.scIo.clock": "The CPU's clock",
+  "@panels.side.scIo.clock": {
+    "context": "Tooltip in the Southern Cross ports side-bar panel (a Z80 single-board computer with six seven-segment digits and a hex keypad)."
+  },
+  "panels.side.scIo.slow": "The board's FAST/SLOW switch is on SLOW",
+  "@panels.side.scIo.slow": {
+    "context": "Tooltip in the Southern Cross ports side-bar panel (a Z80 single-board computer with six seven-segment digits and a hex keypad). FAST and SLOW are the switch's labels: keep them."
+  },
   "panels.side.samSaa.title": "SAA 1099",
   "@panels.side.samSaa.title": {
     "context": "Debug side-bar panel of the SAM Coupé's SAA 1099 sound chip: the panel's title: the chip's part number. Keep it.",

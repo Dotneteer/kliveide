@@ -129,7 +129,8 @@ describe("klive run: inputs and outputs", () => {
   });
 
   it("runs the Spectrums, the Next and the ZX80/81 headless, and names the others", () => {
-    expect(HEADLESS_MACHINES).toEqual(["sp48", "sp128", "spp3e", "zxnext", "zx80", "zx81", "ht1080z", "tvc", "ep", "sam", "c64"]);
+    expect(HEADLESS_MACHINES).toEqual(["sp48", "sp128", "spp3e", "zxnext", "zx80", "zx81", "ht1080z", "tvc", "ep", "sam", "c64", "scross"]);
+    expect(artifactNameOf("scross")).toBe("sc.wasm");
     expect(artifactNameOf("zx81")).toBe("zx8081.wasm");
     expect(artifactNameOf("zx80")).toBe("zx8081.wasm");
     expect(headlessUnsupportedMessage("zx81")).toBeUndefined();
@@ -139,6 +140,9 @@ describe("klive run: inputs and outputs", () => {
     // --- The C64 runs headless, but the runner's test library is Z80 (IDE_INTEGRATION.md D-7.7)
     expect(headlessUnsupportedMessage("c64")).toBeUndefined();
     expect(unsupportedMachineMessage("c64")).toMatch(/Commodore 64/);
+    // --- The Southern Cross runs headless; the runner's machines do not include it yet
+    expect(headlessUnsupportedMessage("scross")).toBeUndefined();
+    expect(unsupportedMachineMessage("scross")).toMatch(/Southern Cross/);
   });
 });
 

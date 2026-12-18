@@ -1,0 +1,107 @@
+---
+description: "Klive emulates the Southern Cross, a Z80 single-board computer with a hex keypad and six seven-segment digits: its front panel, the SCM 1.8 monitor, its speaker, and running your own machine code on it."
+---
+
+import { Callout } from 'nextra/components'
+
+# Using the Southern Cross
+
+The Southern Cross is a Z80 single-board computer designed by Craig R. S. Jones in Melbourne in
+1992/93, an improved version of Talking Electronics' TEC-1. It has no screen and no keyboard: a hex
+keypad, six seven-segment digits, a speaker, 8K of ROM and 8K of RAM. You program it in machine code,
+byte by byte, through the monitor in its ROM. Klive emulates board 3.3, the one with the 74C923
+keypad encoder, running the Southern Cross Monitor (SCM) 1.8.
+
+Choose it with **Machine › Machine Type** or **Select machine…** (see
+[Choosing a machine](/en/guides/emulator/choosing-a-machine/)).
+
+## The front panel
+
+The emulator window shows the board's front panel instead of a screen: the six digits in their red
+window, the HALT light, and the keypad under them, in the board's own colours. The four digits on the
+left show an address and the two on the right a byte; the decimal points light under the part the
+keys change.
+
+The digits are lit one at a time, faster than the eye can follow, by the monitor's display routine.
+Klive shows what the eye sees: a digit that a program lights for a short time looks dimmer, and one it
+stops scanning fades. To see what the display latches hold at one moment instead, turn on
+**Machine › Show the Display Latches**; this is most useful with the machine paused.
+
+## The keypad
+
+Click the keys on the panel, or use your keyboard:
+
+| Your key | Southern Cross key |
+|---|---|
+| `0`-`9`, `A`-`F` (and the numeric keypad) | the hex digits |
+| Enter or `G` | Fn |
+| Tab | AD |
+| `+` or `=` | + |
+| `-` | − |
+| F12 | RESET |
+
+RESET restarts the monitor and keeps the RAM; the IDE's Reset does the same.
+
+## Using the monitor
+
+At power-on the monitor beeps and shows `2000 00`: address 2000h, the first byte of the RAM, and the
+byte stored there. The points are under the data digits.
+
+- Type hex digits to change the byte at the address. Each digit shifts in from the right.
+- Press **AD** to move the points under the address, then type digits to change the address.
+  Press **AD** again to go back to the data.
+- Press **+** and **−** to step to the next and the previous address. Hold **+** to step on.
+- Press **Fn** and then **0** (GO) to run the program at the address shown.
+
+The monitor has more functions behind **Fn**; its manual, in the
+[Southern Cross repository](https://github.com/crsjones/Southern-Cross-Computer-z80), lists them.
+
+## Sound
+
+The speaker is bit 7 of port 85h. The monitor beeps at every key, and its system calls play tones and
+music. The speaker is a channel of the **Audio Mixer** (port 85h).
+
+## The SLOW clock
+
+The board has a FAST/SLOW switch. **Machine › SLOW Clock** runs the machine at its slow clock, slow
+enough to watch the monitor light the digits one after the other. Turn it off to go back to 4 MHz.
+
+<Callout type="info">
+Klive's SLOW clock is 100 kHz. The board's own slow clock is set by its parts, and its rate is not
+documented; Klive uses a rate at which the scan is visible.
+</Callout>
+
+## Running your own code
+
+Create a project for the Southern Cross (see
+[Southern Cross Development](/en/reference/z80-assembler/southern-cross/)). Its program shows
+`C0FFEE` on the digits until you press a key. Press **Run**: Klive writes the code into the RAM, sets
+the monitor's address to it and presses Fn 0, as you would. **Debug** does the same under the
+debugger, so it stops at your breakpoints.
+
+**Export code** writes the program as an Intel HEX file.
+
+To run an Intel HEX program you already have, such as the demos in the `Code` folder of the board's
+repository, open it with **File › Open File…** or drop it onto the emulator window. Klive loads it into
+the RAM and starts it the same way. Programs must start at 2000h or above and stay below 3C00h, where
+the monitor keeps its stack and variables.
+
+## Watching the ports
+
+Everything the Southern Cross shows and reads goes through three ports, so seeing them is often the
+quickest way to find out why a program misbehaves.
+
+- **Machine › I/O Log** opens a document that lists every `IN` and `OUT` while it is open: the frame
+  and T-state, the instruction's address (click it to see the instruction in the disassembly), the
+  port, the part of the board that answers it, the byte, and the names of the bits that are set.
+- The **Southern Cross Ports** panel in the debug side bar shows both display latches and when each
+  was last written, which digit is lit, the speaker, the keypad buffer and the clock.
+- The disassembly names the port of every `IN A,(n)` and `OUT (n),A`.
+- A port breakpoint (for example `bp-set $84 -o`) stops at every address the board answers for that
+  port: the board decodes only some address lines, so port 84h is also BCh and the others in between.
+
+## About the machine
+
+The monitor ROM is Craig R. S. Jones' SCM 1.8, distributed under the MIT licence; Klive ships it
+unchanged. The board's design, its manuals and the monitor's source are in the
+[Southern Cross repository](https://github.com/crsjones/Southern-Cross-Computer-z80).
