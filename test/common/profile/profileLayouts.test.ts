@@ -6,7 +6,7 @@ import { isProfileRom, profileLocationOf, profileOffsetOf } from "@common/profil
 
 describe("the profile layouts", () => {
   it("cover every profiling machine id", () => {
-    for (const id of ["sp48", "timex", "sp128", "scorpion", "spp3e", "zxnext", "z88", "zx80", "zx81", "sam"]) {
+    for (const id of ["sp48", "timex", "sp128", "scorpion", "spp3e", "zxnext", "z88", "zx80", "zx81", "sam", "scross"]) {
       expect(profileLayoutOf(id), id).toBeDefined();
     }
     expect(profileLayoutOf("unknown")).toBeUndefined();
@@ -42,6 +42,14 @@ describe("the profile layouts", () => {
     expect(profileOffsetOf(layout, undefined, 0x8000)).toBe(0x8000);
     expect(isProfileRom(layout, 0x3fff)).toBe(true);
     expect(isProfileRom(layout, 0x4000)).toBe(false);
+  });
+
+  it("maps the Southern Cross by address: the ROM, the RAM, and nothing above", () => {
+    const layout = profileLayoutOf("scross")!;
+    expect(profileOffsetOf(layout, undefined, 0x2100)).toBe(0x2100);
+    expect(profileOffsetOf(layout, undefined, 0x4000)).toBeUndefined();
+    expect(isProfileRom(layout, 0x1fff)).toBe(true);
+    expect(isProfileRom(layout, 0x2000)).toBe(false);
   });
 
   it("gives 128K banks their own offsets wherever they are paged", () => {

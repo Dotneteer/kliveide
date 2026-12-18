@@ -9,7 +9,17 @@ import { app, BrowserWindow, dialog } from "electron";
 
 import { EMULATOR_FILE_EXTENSIONS, droppedFileAction } from "@common/utils/dropped-file-action";
 import { machineRegistry } from "@common/machines/machine-registry";
-import { MC_SAM_DRIVES, MF_TAPE_SUPPORT, MI_C64, MI_HT1080Z, MI_SAM_COUPE, MI_TVC } from "@common/machines/constants";
+import {
+  MC_SAM_DRIVES,
+  MF_TAPE_SUPPORT,
+  MI_C64,
+  MI_HT1080Z,
+  MI_SAM_COUPE,
+  MI_SOUTHERN_CROSS,
+  MI_TVC
+} from "@common/machines/constants";
+import { isIntelHexProblem, readIntelHex, type IntelHexProblem } from "@common/utils/intelHex";
+import { describeScPlacementProblem, isScPlacementProblem, placeScCode } from "@common/southernCross/codePlacement";
 import { c64ModelRefusal, type C64Part } from "@emu/machines/commodore/c64/c64Profiles";
 import type { CodeToInject } from "@common/abstractions/CodeToInject";
 import { readCbmProgram } from "@common/commodore/programFiles";
@@ -54,6 +64,7 @@ export async function pickAndOpenEmulatorFile(window: BrowserWindow): Promise<vo
       { name: t("common.filter.epTapes"), extensions: ["tap", "wav"] },
       { name: t("common.filter.samDisks"), extensions: ["mgt", "dsk", "sad", "sbt"] },
       { name: t("common.filter.c64Files"), extensions: ["prg", "p00", "t64", "d64", "g64", "crt"] },
+      { name: t("common.filter.intelHex"), extensions: ["hex", "ihx"] },
       { name: t("common.filter.allFiles"), extensions: ["*"] }
     ],
     properties: ["openFile"]
@@ -115,6 +126,8 @@ export async function openEmulatorFile(
         error = t("emu.media.tape.ht1080z.basNotTokenised", { file: filename });
       }
     }
+  } else if (action.kind === "intelHex") {
+    error = await loadIntelHexProgram(filename);
   } else if (action.kind === "samDisk") {
     error = await insertSamDisk(filename, action.ext);
   } else if (action.kind === "cbmProgram") {
@@ -147,6 +160,69 @@ export async function openEmulatorFile(
     await (owner ? dialog.showMessageBox(owner, options) : dialog.showMessageBox(options));
   }
   return error;
+}
+
+/** The text of an Intel HEX file's problem */
+function describeIntelHexProblem(problem: IntelHexProblem, file: string): string {
+  const line = problem.line ?? 0;
+  switch (problem.problem) {
+    case "empty":
+      return t("messages.intelHex.empty", { file });
+    case "checksum":
+      return t("messages.intelHex.checksum", { file, line });
+    case "recordType":
+      return t("messages.intelHex.recordType", { file, line });
+    case "beyond64K":
+      return t("messages.intelHex.beyond64K", { file, line });
+    case "overlap":
+      return t("messages.intelHex.overlap", { file, line });
+    default:
+      return t("messages.intelHex.syntax", { file, line });
+  }
+}
+
+/**
+ * An Intel HEX program (`dev/plans/SOUTHERN_CROSS_PLAN.md` §5.4): on the Southern Cross, into RAM by Run's
+ * placement rules and started as Run starts code, through the monitor's GO (Fn 0). The file's start
+ * record, when it has one, is the entry; otherwise its lowest address. Refused on other machines.
+ */
+async function loadIntelHexProgram(filename: string): Promise<string | undefined> {
+  const machineId = mainStore.getState()?.emulatorState?.machineId;
+  if (machineId !== MI_SOUTHERN_CROSS) {
+    const name = machineRegistry.find((m) => m.machineId === machineId)?.displayName;
+    return name ? t("messages.intelHex.otherMachine", { machine: name }) : t("messages.intelHex.noMachine");
+  }
+  let text: string;
+  try {
+    text = fs.readFileSync(filename, "latin1");
+  } catch (err) {
+    return t("messages.readFileError", { file: filename, error: (err as Error).message });
+  }
+  const image = readIntelHex(text);
+  if (isIntelHexProblem(image)) return describeIntelHexProblem(image, path.basename(filename));
+  const placement = placeScCode(
+    image.segments.map((s) => ({ startAddress: s.address, emittedCode: s.data })),
+    image.start
+  );
+  if (isScPlacementProblem(placement)) return describeScPlacementProblem(placement);
+  const code: CodeToInject = {
+    model: "scross",
+    segments: placement.segments.map((s) => ({
+      startAddress: s.startAddress,
+      bankOffset: 0,
+      emittedCode: Array.from(s.emittedCode)
+    })),
+    entryAddress: placement.entry,
+    options: {}
+  };
+  try {
+    await getEmuApi().runCodeCommand(code, undefined, false, false);
+  } catch (err) {
+    return (err as Error).message ?? String(err);
+  }
+  const address = `$${placement.entry.toString(16).toUpperCase().padStart(4, "0")}`;
+  await logEmuEvent(`${path.basename(filename)} loaded and started at ${address}`);
+  return undefined;
 }
 
 /**

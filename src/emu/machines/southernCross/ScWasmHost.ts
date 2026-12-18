@@ -10,7 +10,13 @@ import { EmulatedKeyStroke, tactsPast, toTactCounter } from "@emu/structs/Emulat
 import { Z80MachineBase } from "../Z80MachineBase";
 import { ScKeyCode } from "./ScKeyCode";
 import { scKeyMappings } from "./ScKeyMappings";
-import { SC_CLOCK_FAST, SC_RAM_END, SC_RAM_START, SC_ROM_END, SC_ROM_START, SC_TACTS_IN_FRAME } from "./scMachineInfo";
+import {
+  type ScPlacement,
+  describeScPlacementProblem,
+  isScPlacementProblem,
+  placeScCode
+} from "@common/southernCross/codePlacement";
+import { SC_CLOCK_FAST, SC_MON_ADRESS, SC_MON_KEY_POLL, SC_RAM_END, SC_RAM_START, SC_ROM_END, SC_ROM_START, SC_TACTS_IN_FRAME } from "./scMachineInfo";
 
 /**
  * The host side of a Southern Cross whose hardware is emulated in the WASM core: the clock and frame
@@ -142,13 +148,46 @@ export abstract class ScWasmHost extends Z80MachineBase {
   }
 
   // ==========================================================================================
-  // Code injection: milestone (e) (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.5, D11)
+  // Code injection (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.5, D11)
 
-  async getCodeInjectionFlow(_model: string): Promise<CodeInjectionFlow> {
-    throw new Error("Running code on the Southern Cross is not supported yet.");
+  /** Where the code goes, or an error naming the problem (`common/southernCross/codePlacement.ts`) */
+  placeCode(codeToInject: CodeToInject): ScPlacement {
+    const placement = placeScCode(codeToInject.segments, codeToInject.entryAddress);
+    if (isScPlacementProblem(placement)) throw new Error(describeScPlacementProblem(placement));
+    return placement;
   }
 
-  injectCodeToRun(_codeToInject: CodeToInject): number {
-    throw new Error("Running code on the Southern Cross is not supported yet.");
+  /**
+   * Run and Debug do what a learner does: wait for the monitor's key poll, write the code and the
+   * entry address (ADRESS), then press Fn and 0, the monitor's GO. The program starts with the stack
+   * and the RET the monitor gives it.
+   */
+  async getCodeInjectionFlow(model: string): Promise<CodeInjectionFlow> {
+    if (model !== this.machineId) {
+      throw new Error(`Code for machine model '${model}' cannot run on this virtual machine.`);
+    }
+    return [
+      { type: "ReachExecPoint", rom: 0, execPoint: SC_MON_KEY_POLL, message: "The monitor waits for a key" },
+      { type: "Inject" },
+      { type: "QueueKey", primary: ScKeyCode.Fn, wait: 0 },
+      { type: "QueueKey", primary: ScKeyCode.N0, delayFrames: 8, wait: 0 },
+      { type: "Start" },
+      { type: "WaitKeyQueue" },
+      { type: "KeepPc", message: "Fn 0 (GO) pressed" }
+    ];
   }
+
+  /** Writes the code where it was assembled and the entry into the monitor's ADRESS; returns the entry */
+  injectCodeToRun(codeToInject: CodeToInject): number {
+    const placement = this.placeCode(codeToInject);
+    for (const segment of placement.segments) {
+      for (let i = 0; i < segment.emittedCode.length; i++) {
+        this.doWriteMemory((segment.startAddress + i) & 0xffff, segment.emittedCode[i]);
+      }
+    }
+    this.doWriteMemory(SC_MON_ADRESS, placement.entry & 0xff);
+    this.doWriteMemory(SC_MON_ADRESS + 1, placement.entry >> 8);
+    return placement.entry;
+  }
+
 }

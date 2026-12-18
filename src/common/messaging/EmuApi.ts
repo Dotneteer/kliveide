@@ -49,6 +49,7 @@ import type {
 } from "@common/zxnext/interrupts/interruptState";
 import type { NextDmaState } from "@common/zxnext/dma/dmaState";
 import type { NextDmaLog } from "@common/zxnext/dma/dmaLog";
+import type { IoLog, IoPortMap } from "@common/ioLog/ioLog";
 import type { NextDmaBus } from "@common/zxnext/dma/dmaBus";
 import type { NextDmaTransfers } from "@common/zxnext/dma/dmaTransfers";
 import type { DmaHit, DmaStepMode } from "@common/zxnext/dma/dmaStops";
@@ -512,6 +513,14 @@ class EmuApiImpl {
    * Gets the Videoton TVC's video circuit state.
    */
   async getTvcVideoState(): Promise<TvcVideoState> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * Gets the Southern Cross's port state: the two latches, the keypad buffer and the clock
+   * (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.6).
+   */
+  async getScIoState(): Promise<ScIoState> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
@@ -982,6 +991,28 @@ class EmuApiImpl {
    * oldest first.
    */
   async getDmaLog(_since?: number): Promise<NextDmaLog> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * Gets the running machine's I/O log: the CPU's port accesses recorded since `since`, oldest first,
+   * and its port map (`src/common/ioLog/ioLog.ts`).
+   */
+  async getIoLog(_since?: number): Promise<{ log: IoLog; portMap?: IoPortMap }> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * Switches the running machine's I/O log recording on or off.
+   */
+  async setIoLogRecording(_enabled: boolean): Promise<void> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * Forgets every port access in the running machine's I/O log.
+   */
+  async clearIoLog(): Promise<void> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
@@ -1862,6 +1893,25 @@ export type UlaState = {
 
 /** The Videoton TVC's video circuit, for the TVC Video panel (`dev/ai/videoton-tvc.md`, "IDE
  * integration") */
+/** The Southern Cross's ports as the I/O panel shows them (`ScWasmV2Machine.getScIoState`) */
+export type ScIoState = {
+  /** 84h: the segment latch */
+  segments: number;
+  /** 85h: the digit, TX and speaker latch */
+  scan: number;
+  /** 86h as the CPU would read it now */
+  keys: number;
+  /** When each latch was last strobed: the frame and the T-state in it */
+  segmentsWriteFrame: number;
+  segmentsWriteTact: number;
+  scanWriteFrame: number;
+  scanWriteTact: number;
+  /** The SLOW clock is on */
+  slowClock: boolean;
+  /** The CPU's clock, Hz */
+  clockHz: number;
+};
+
 export type TvcVideoState = {
   /** The 6845's R0-R17 and its address register */
   crtc: number[];

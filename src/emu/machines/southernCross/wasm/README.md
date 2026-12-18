@@ -15,7 +15,10 @@ cites the schematics and the monitor source for each. The code is Klive's own (p
   shared debug loop, condition evaluator, history recorder and access profile.
 - `sc/sc-memory.c`: the memory map.
 - `sc/sc-ports.c`: the I/O decoder and the two latches.
-- `sc/sc-keypad.c`: the keypad buffer at 86h (the 74C923 model comes in milestone c).
+- `sc/sc-keypad.c`: the 74C923 keypad encoder behind 86h (debounce, rollover, DA).
+- `sc/sc-display.c`: numbers the lights (digit d segment s = d*8+s, d = 0 the rightmost; HALT = 48) and tells
+  the shared light model (`../../common/wasm/indicators.c`) what is lit after each latch change.
+- `sc/sc-audio.c`: the speaker on 85h bit 7, one audio-mixer channel.
 
 ## The hardware model
 
@@ -41,3 +44,8 @@ cites the schematics and the monitor source for each. The code is Klive's own (p
 The shared access log and last-port record (`cpuExports(..., { accessLog, lastPort })`), the in-core
 debug loop, breakpoint conditions, the execution history (context bytes: 0 the segment latch, 1 the
 scan latch, 2 the keypad buffer) and the access profile (the ROM and RAM backed, the empty space not).
+
+The shared I/O log (`src/emu/z80/wasm/z80-io-log.c`, plan D12) is included with `Z80_IO_LOG`: `scCpuReadPort`
+and `scCpuWritePort` record every access with the decoded device (`scDecodePort`, FFh for none). It is off
+until the host switches it on, and everything it writes, the recorded PC (`scIoLogPc`) included, is volatile.
+

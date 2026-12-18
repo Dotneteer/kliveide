@@ -76,5 +76,19 @@ module.exports = {
     console.log("  ✓ panel click 1 and PC key 2 give 2000 12; the clicked key showed pressed");
     await h.park(emu);
     await klive.shot(h.ROOT, "southern-cross/panel.png", { page: emu });
+
+    // --- Milestone (e): the I/O Log document records the monitor's scan and keypad polls, with device names
+    await klive.cmd("show-io-log", 3000);
+    const log = await klive.ide.evaluate(() => {
+      const rows = Array.from(document.querySelectorAll("table tbody tr")).map((r) => r.textContent ?? "");
+      return {
+        rows: rows.length,
+        display: rows.filter((t) => t.includes("DISPLAY")).length,
+        scan: rows.filter((t) => t.includes("SCAN")).length,
+        keys: rows.filter((t) => t.includes("KEYS")).length
+      };
+    });
+    if (log.display === 0 || log.scan === 0 || log.keys === 0) throw new Error(`I/O log: ${JSON.stringify(log)}`);
+    console.log(`  ✓ I/O Log shows ${log.rows} rows: DISPLAY, SCAN and KEYS accesses`);
   }
 };

@@ -60,5 +60,14 @@ ones) is a type, a geometry function, a case in the view and a case in the raste
 - **The panel's state is the core's.** The buffer lives in the core, so state files, reverse debugging
   and the harness see exactly what the panel shows.
 - **A device surface is theme-invariant**, and the colours exist once, for the view and the rasterizer.
+- **The latch view is a machine setting, not a paused-only mode.** The Southern Cross's
+  **Show the Display Latches** (`SETTING_EMU_SC_LATCH_VIEW`, the `SC_LATCH_VIEW` machine property) makes
+  `getIndicatorBuffer()` default to the latch view; `EmulatorPanel` sets the property and calls
+  `refreshFrontPanel()`, so a paused panel redraws at once. The core's latch-view buffer is volatile: only
+  the host reads it.
+- **A panel shows what the program did; the I/O log shows how.** A front-panel machine is a teaching
+  machine, so its core should include the shared I/O log (`z80-io-log.c`) and publish an `IoPortMap`, which
+  gives the I/O Log document its device and bit names, port breakpoints their mask and the disassembly its
+  port comments (`dev/ai/southern-cross.md`, "Rules").
 - **Measure `IND_DUTY_REF`, do not compute it.** The SCM 1.8 scan counted 3.4 % from the source and
   measured 3.3 % in the core; a reference of 3.4 % left the monitor's digits at 252-254.

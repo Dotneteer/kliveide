@@ -20,6 +20,7 @@ import { createHtSession } from "../../harness/ht1080z";
 import { createTvcSession } from "../../harness/tvc";
 import { createEpSession } from "../../harness/enterprise";
 import { createSamSession } from "../../harness/samcoupe";
+import { createScSession } from "../../harness/southernCross";
 import { createSession as createNextSession } from "../../harness/zxnext";
 import { bootMachineToBasic, createC64Machine } from "../../harness/c64/machine";
 
@@ -125,6 +126,14 @@ loop:
     async () => {
       const s = await createSamSession();
       s.bootToBasic();
+      return s.machine.wasmV2Runtime as unknown as Runtime;
+    }
+  ],
+  [
+    "sc",
+    async () => {
+      const s = await createScSession();
+      s.runFrames(40);
       return s.machine.wasmV2Runtime as unknown as Runtime;
     }
   ],

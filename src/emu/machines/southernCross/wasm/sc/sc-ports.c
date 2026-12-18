@@ -57,7 +57,7 @@ static void scStrobeScan(uint8_t value) {
   scOnScanLatchWritten();
 }
 
-static uint8_t scCpuReadPort(uint16_t address) {
+static uint8_t scCpuReadPortDecoded(uint16_t address) {
   switch (scDecodePort(address)) {
     case 4:
       scStrobeSegments(SC_OPEN_BUS);
@@ -72,7 +72,14 @@ static uint8_t scCpuReadPort(uint16_t address) {
   }
 }
 
+static uint8_t scCpuReadPort(uint16_t address) {
+  uint8_t value = scCpuReadPortDecoded(address);
+  z80IoLogRecord(address, value, Z80_IO_LOG_READ, (uint8_t)scDecodePort(address));
+  return value;
+}
+
 static void scCpuWritePort(uint16_t address, uint8_t value) {
+  z80IoLogRecord(address, value, 0u, (uint8_t)scDecodePort(address));
   switch (scDecodePort(address)) {
     case 4:
       scStrobeSegments(value);

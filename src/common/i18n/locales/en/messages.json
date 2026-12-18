@@ -396,6 +396,64 @@
       "machine": "The name of the current machine"
     }
   },
+  "messages.intelHex.otherMachine": "Klive loads Intel HEX programs on the Southern Cross; the current machine is {machine}.",
+  "@messages.intelHex.otherMachine": {
+    "context": "Error text: an Intel HEX program file (.hex, .ihx: lines of hexadecimal records) was opened or dropped onto the emulator while another machine runs. Intel HEX is a file format, Southern Cross a machine: keep both.",
+    "placeholders": {
+      "machine": "The name of the current machine"
+    }
+  },
+  "messages.intelHex.noMachine": "Klive loads Intel HEX programs on the Southern Cross. Start it to open this file.",
+  "@messages.intelHex.noMachine": {
+    "context": "Error text: an Intel HEX program file (.hex, .ihx: lines of hexadecimal records) was opened or dropped onto the emulator while no machine runs. Intel HEX is a file format, Southern Cross a machine: keep both."
+  },
+  "messages.intelHex.empty": "{file} holds no data records.",
+  "@messages.intelHex.empty": {
+    "context": "Error text: an Intel HEX program file (.hex, .ihx: lines of hexadecimal records) was opened or dropped onto the emulator, and it has no bytes to load.",
+    "placeholders": {
+      "file": "The file's name"
+    }
+  },
+  "messages.intelHex.syntax": "{file}, line {line}: this is not an Intel HEX record.",
+  "@messages.intelHex.syntax": {
+    "context": "Error text: an Intel HEX program file (.hex, .ihx: lines of hexadecimal records) was opened or dropped onto the emulator, and a line is not a well-formed record (a colon, then pairs of hexadecimal digits).",
+    "placeholders": {
+      "file": "The file's name",
+      "line": "The line number in the file"
+    }
+  },
+  "messages.intelHex.checksum": "{file}, line {line}: the record's checksum is wrong.",
+  "@messages.intelHex.checksum": {
+    "context": "Error text: an Intel HEX program file (.hex, .ihx: lines of hexadecimal records) was opened or dropped onto the emulator, and a record's checksum byte does not match its bytes.",
+    "placeholders": {
+      "file": "The file's name",
+      "line": "The line number in the file"
+    }
+  },
+  "messages.intelHex.recordType": "{file}, line {line}: Klive does not read this record type.",
+  "@messages.intelHex.recordType": {
+    "context": "Error text: an Intel HEX program file (.hex, .ihx: lines of hexadecimal records) was opened or dropped onto the emulator, and a record has a type other than 00-05.",
+    "placeholders": {
+      "file": "The file's name",
+      "line": "The line number in the file"
+    }
+  },
+  "messages.intelHex.beyond64K": "{file}, line {line}: the data goes beyond the 64K address space.",
+  "@messages.intelHex.beyond64K": {
+    "context": "Error text: an Intel HEX program file (.hex, .ihx: lines of hexadecimal records) was opened or dropped onto the emulator, and a record puts bytes above FFFFh, which a Z80 machine cannot address.",
+    "placeholders": {
+      "file": "The file's name",
+      "line": "The line number in the file"
+    }
+  },
+  "messages.intelHex.overlap": "{file}, line {line}: this record gives other bytes to addresses an earlier record already set.",
+  "@messages.intelHex.overlap": {
+    "context": "Error text: an Intel HEX program file (.hex, .ihx: lines of hexadecimal records) was opened or dropped onto the emulator, and two records disagree about the same address.",
+    "placeholders": {
+      "file": "The file's name",
+      "line": "The line number in the file"
+    }
+  },
   "messages.file.c64FileOtherMachine": "This is a Commodore 64 file; the current machine is {machine}. Switch to the Commodore 64 to open it.",
   "@messages.file.c64FileOtherMachine": {
     "context": "Error text: a Commodore 64 program or disk (.prg, .p00, .t64, .d64, .g64) was opened or dropped onto the emulator while another machine runs. Commodore 64 is a machine name: keep it.",

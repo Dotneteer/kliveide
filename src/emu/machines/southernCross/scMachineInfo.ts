@@ -36,6 +36,13 @@ export const SC_PORT_STEPPER = 0x87;
 export const SC_MON_DISBUF = 0x3f31;
 export const SC_MON_ADRESS = 0x3f3b;
 
+/**
+ * SKEYIN, the monitor's "read a key" routine (system call 9, the table at 0100h): the monitor sits in it
+ * whenever it waits for a key, so Run waits for it before pressing Fn 0 (§3.5). Found by running the ROM
+ * (`test/sc-hw/inject.test.ts` pins it).
+ */
+export const SC_MON_KEY_POLL = 0x0478;
+
 /** The one model (D2): board 3.3 with the 74C923 keyboard encoder */
 export const SC_MODELS: MachineModel[] = [
   {

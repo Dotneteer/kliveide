@@ -39,6 +39,7 @@ import {
   COPPER_EDITOR,
   INT_TIMELINE_EDITOR,
   DMA_LOG_EDITOR,
+  IO_LOG_EDITOR,
   DMA_TIMELINE_EDITOR,
   DMA_TRANSFERS_EDITOR,
   NEXTREGS_EDITOR,
@@ -72,6 +73,7 @@ import { createBasicPanel } from "./appIde/DocumentPanels/BasicPanel";
 import { createCopperListPanel } from "./appIde/DocumentPanels/CopperListPanel";
 import { createInterruptTimelinePanel } from "./appIde/DocumentPanels/InterruptTimeline/InterruptTimelinePanel";
 import { createDmaPortLogPanel } from "./appIde/DocumentPanels/DmaPortLog/DmaPortLogPanel";
+import { createIoLogPanel } from "./appIde/DocumentPanels/IoLog/IoLogPanel";
 import { createDmaBusTimelinePanel } from "./appIde/DocumentPanels/DmaBusTimeline/DmaBusTimelinePanel";
 import { createDmaTransfersPanel } from "./appIde/DocumentPanels/DmaTransfers/DmaTransfersPanel";
 import { createNextRegDocumentPanel } from "./appIde/DocumentPanels/NextRegs/NextRegDocumentPanel";
@@ -112,6 +114,7 @@ import { C64CiaPanel } from "./appIde/SideBarPanels/C64CiaPanel";
 import { C64SidPanel } from "./appIde/SideBarPanels/C64SidPanel";
 import { C64DrivePanel } from "./appIde/SideBarPanels/C64DrivePanel";
 import { SamSaaPanel } from "./appIde/SideBarPanels/SamSaaPanel";
+import { ScIoPanel } from "./appIde/SideBarPanels/ScIoPanel";
 import {
   CommandPanel,
   CommandPanelHeader
@@ -140,6 +143,7 @@ import {
   MI_C64,
   MI_ENTERPRISE,
   MI_SAM_COUPE,
+  MI_SOUTHERN_CROSS,
   MI_TVC,
   MI_ZXNEXT
 } from "@common/machines/constants";
@@ -363,6 +367,14 @@ export const sideBarPanelRegistry: SideBarPanelInfo[] = [
     initialSize: 500,
     restrictTo: [MI_SAM_COUPE]
   }, { title: "panels.side.samSaa.title" }),
+  withTexts({
+    // --- The Southern Cross's ports: the latches, the keypad buffer, the clock (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.6)
+    id: "scIoPanel",
+    hostActivity: ACTIVITY_DEBUG_ID,
+    renderer: ScIoPanel,
+    initialSize: 300,
+    restrictTo: [MI_SOUTHERN_CROSS]
+  }, { title: "panels.side.scIo.title" }),
   withTexts({
     // --- The C64's VIC-II: beam, display logic, mode and pointers, sprites, interrupts (IDE_INTEGRATION.md §6)
     id: "c64VicPanel",
@@ -596,6 +608,12 @@ export const documentPanelRegistry: DocumentRendererInfo[] = [
     // --- The Next's DMA Port Log (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §11.3)
     id: DMA_LOG_EDITOR,
     renderer: createDmaPortLogPanel,
+    icon: "dma-log"
+  },
+  {
+    // --- The I/O Log of a core with the shared I/O log (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.6)
+    id: IO_LOG_EDITOR,
+    renderer: createIoLogPanel,
     icon: "dma-log"
   },
   {

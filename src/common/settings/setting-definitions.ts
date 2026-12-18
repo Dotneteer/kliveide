@@ -18,6 +18,8 @@ import {
   SETTING_EMU_FAST_LOAD,
   SETTING_EMU_HT_CPU_DASH,
   SETTING_EMU_HT_VIDEO_CUT,
+  SETTING_EMU_SC_SLOW_CLOCK,
+  SETTING_EMU_SC_LATCH_VIEW,
   SETTING_EMU_ULA_LATE_TIMING,
   SETTING_EMU_ULA_SNOW,
   SETTING_EMU_NEXT_AUDIO_OUTPUT,
@@ -454,6 +456,26 @@ const settingDefinitions: Setting[] = [
       "When the CPU reads or writes the HT-1080Z's video RAM, the character cells at the beam are blanked, as on the real machine.",
     type: "boolean",
     defaultValue: true,
+    saveWithIde: true,
+    boundTo: "emu"
+  },
+  // --- The Southern Cross's clock and front panel view (`dev/plans/SOUTHERN_CROSS_PLAN.md` D5, §3.2)
+  {
+    id: SETTING_EMU_SC_SLOW_CLOCK,
+    title: "Southern Cross SLOW clock",
+    description: "The Southern Cross runs at its SLOW clock instead of 4 MHz, slow enough to watch the display being multiplexed.",
+    type: "boolean",
+    defaultValue: false,
+    saveWithIde: true,
+    boundTo: "emu"
+  },
+  {
+    id: SETTING_EMU_SC_LATCH_VIEW,
+    title: "Southern Cross latch view",
+    description:
+      "The Southern Cross front panel shows what the display latches light at this instant, at full brightness, instead of what the eye sees of the multiplexed scan.",
+    type: "boolean",
+    defaultValue: false,
     saveWithIde: true,
     boundTo: "emu"
   },

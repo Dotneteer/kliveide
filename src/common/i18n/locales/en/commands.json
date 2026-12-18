@@ -1905,6 +1905,18 @@
   "@commands.dma.nextOnly": {
     "context": "Error of the 'dma' IDE command when the running machine is not a ZX Spectrum Next."
   },
+  "commands.ioLog.showDescription": "Opens the I/O Log, which records every port access of the CPU while it is open",
+  "@commands.ioLog.showDescription": {
+    "context": "Description of the 'show-io-log' IDE command."
+  },
+  "commands.ioLog.hideDescription": "Closes the I/O Log, which stops its recording",
+  "@commands.ioLog.hideDescription": {
+    "context": "Description of the 'hide-io-log' IDE command."
+  },
+  "commands.ioLog.notAvailable": "The running machine keeps no I/O log",
+  "@commands.ioLog.notAvailable": {
+    "context": "Error of the 'show-io-log' IDE command when the running machine's emulation does not record port accesses (only some machines, such as the Southern Cross, do)."
+  },
   "commands.dma.showLogDescription": "Opens the ZX Spectrum Next DMA Port Log, which records every access to the DMA's ports while it is open",
   "@commands.dma.showLogDescription": {
     "context": "Description of the 'show-dma-log' IDE command."

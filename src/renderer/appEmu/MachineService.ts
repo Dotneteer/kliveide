@@ -142,7 +142,9 @@ class MachineService implements IMachineService {
     newController.debugSupport = new DebugSupport(
       this.store,
       oldBps,
-      bankSpaceFor(machineId, { ...modelInfo?.config, ...config })
+      bankSpaceFor(machineId, { ...modelInfo?.config, ...config }),
+      // --- A port breakpoint catches every mirror the machine's decoder answers (the Southern Cross: C7h)
+      machine.getIoPortMap?.().mask
     );
     // --- Conditional breakpoints (`dev/plans/CONDITIONAL_BREAKPOINTS_PLAN.md` §4.6): what a condition
     // --- reads, and the machine facts it compiles against - built with the same helper the IDE

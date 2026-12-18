@@ -3,7 +3,8 @@
 **Status:** Accepted on 2026-12-18 (branch `plan/southern-cross`): D1–D12 as recommended, plus D13, the
 author's amendment that the machine shows a **front panel**, not a bitmap screen. The front panel is the
 six digits with the keypad under them, built as a shared approach for future machines with no screen (§4).
-No code is written yet.
+**Implemented** through milestone (e) on 2026-12-18 (§13); the add-ons of (f) get their own plans. The
+durable record is `dev/ai/southern-cross.md`.
 **Input:** the research pack `dev/research/southern-cross/README.md`. Every hardware fact below is cited
 there, with its source in Craig Jones's repository at commit `68b5612`. This plan cites the pack by section
 (**RP §n**) and adds a source only where it uses one the pack does not.
@@ -424,6 +425,7 @@ slow-clock value), `ScRoms.ts` (the one place naming the ROM: name, size, CRC32)
 - Breakpoints, step into/over/out, history and reverse debugging come from the shared debug loop with no
   machine code beyond the host's `WasmDebugLoopHost`.
 - The disassembler needs no custom part: system calls are `LD C,n` + `RST 30h` (RP §11), not inline bytes.
+  (As built, a small custom part names the ports of `IN A,(n)` and `OUT (n),A` from the port map, D12.)
   A memory-map description names ROM, user RAM, stack area, buffer and variables in the memory view.
 - The monitor's own breakpoint (an FFh byte → RST 38h → the register display) keeps working. Klive's
   breakpoints do not touch memory, so the two never conflict.
@@ -690,3 +692,38 @@ than a machine-only display). (f) is planned separately per add-on.
 - **Not tested yet:** MSDELAY (3997 T) and BITIME (25·HL + 104 T) need their entry points named from the
   monitor's listing; they come with the ROM annotations in (e). The `SCMTest.asm` counter comes with the
   template work in (e).
+
+### Milestone (e): debugger and UI integration (2026-12-18)
+
+- **Run, Debug, Inject (D11):** `ScWasmHost.getCodeInjectionFlow` reaches SKEYIN (0478h, system call 9), writes
+  the code and ADRESS, queues Fn then 0 eight frames apart and keeps the PC. Placement is
+  `src/common/southernCross/codePlacement.ts` (code from 2000h; 3800h-3BFFh a warning; 3C00h up, the ROM and
+  4000h up refused), shared by Run, the Intel HEX export, the `.hex` import and the tests. `.model
+  SouthernCross` (11), default origin 2000h. `MF_INJECT_SUPPORT` on, `experimental` off.
+- **Template:** `SCM18_Include.asm` adapted (`.BLOCK` became `.EQU` at the same addresses; `#include`, not
+  `.include`), and a program that writes `C0FFEE` into DISBUF, waits for a key and returns. Build, Run, Debug,
+  Inject and Export in `build.ksx`.
+- **Menus:** SLOW Clock, Show the Display Latches, I/O Log. No RESET menu item: the IDE's Reset is the hard reset
+  and the panel and the PC mapping press RESET.
+- **I/O log (D12):** `src/emu/z80/wasm/z80-io-log.c` (opt-in, 16-byte records, 4096 by default, muted during
+  history verification), exported through `z80-io-log-exports.cjs`; `src/common/ioLog/ioLog.ts` decodes it; the
+  I/O Log document and `show-io-log`/`hide-io-log`. The port map (`portMap.ts`, mask C7h) names devices and
+  bits, gives port breakpoints with no mask the board's mask (`DebugSupport.defaultIoMask`), and names ports in
+  the disassembly (`port-comment-disassembler.ts`). The Southern Cross Ports side panel shows the latches.
+- **Intel HEX import:** `src/common/utils/intelHex.ts` (record types 00-05, stops at EOF), File › Open and
+  drag-and-drop `.hex`/`.ihx` on the Southern Cross.
+- **ROM annotations (D10a):** `sc-scm18.rom.dis` at level 2, imported from `SCM18-SC.lst` by
+  `dev/scripts/import-scm-listing.cjs` after checking all 4,958 listed bytes against the ROM; the last region
+  runs to 3FFFh because the IDE decodes an 8K ROM as a 16K bank.
+- **Cross-core suites:** debug recording, debug-loop equivalence, state determinism, wasm layout, export
+  contract, journal replay, history drivers, profile layouts, hardware specs, `klive run`. Two gaps found and
+  fixed there: `MF_REVERSE_DEBUG` was missing, and the packaged core folder (`wasm/sc`) did not follow the
+  source folder's name, which `klive run` expects (now `wasm/southernCross`). The latch-view buffer
+  (`indLatchView`) became volatile.
+- **Measured:** MSDELAY = 3997·B + 22 T as counted; BITIME = 25·HL + 104 T with carry clear, but 25·HL + 79 T
+  with carry set, because it runs `SBC HL,DE` without clearing carry. Core: 166,549 bytes.
+- **Tests:** `inject`, `project-templates`, `io-log`, `demos` (the board's `MULTI`, `MOVE3`, `3DIGIT` HEX files),
+  a masked port breakpoint in `debug`, `test/southernCross/{codePlacement,port-comments}`,
+  `test/common/intelHex`, `test/wasm/history/history-sc`.
+- **Not done:** the `SCMTest.asm` counter test; the About-box licences link (D3, a separate change).
+

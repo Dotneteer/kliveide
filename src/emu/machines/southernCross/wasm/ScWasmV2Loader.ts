@@ -66,6 +66,13 @@ export type ScWasmV2Runtime = ScWasmV2Views & {
 /** Every export the machine needs; the build's allow-list (`build-sc-wasm.cjs`) must contain all of them */
 export const scWasmV2RequiredExports = [
   "memory",
+  // --- The I/O log (`src/emu/z80/wasm/z80-io-log.c`)
+  "z80IoLogSetEnabled",
+  "z80IoLogGetEnabled",
+  "z80IoLogClear",
+  "z80IoLogGetCount",
+  "z80IoLogGetCapacity",
+  "z80IoLogGetRingOffset",
   "scBreakpointFlagsPtr",
   "scCondPlanPtr",
   "scExecuteFrame",

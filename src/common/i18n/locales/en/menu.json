@@ -638,6 +638,19 @@
   "@menu.timex.ejectCartridge": {
     "context": "Machine › Cartridge (Timex 2068): removes the cartridge."
   },
+  "menu.scross.slowClock": "SLOW Clock",
+  "@menu.scross.slowClock": {
+    "context": "Machine menu of the Southern Cross (a Z80 single-board computer with a hex keypad and six seven-segment digits), a checked menu item: runs the machine at its slow clock instead of 4 MHz, as the board's FAST/SLOW switch does. SLOW is the switch's label: keep it in capitals."
+  },
+  "menu.scross.latchView": "Show the Display Latches",
+  "@menu.scross.latchView": {
+    "context": "Machine menu of the Southern Cross, a checked menu item: the front panel shows the digit segments the display latches light at this very moment, at full brightness, instead of the steady picture the eye sees of the fast digit-by-digit scan. Useful when the machine is paused."
+  },
+  "menu.scross.ioLog": "I/O Log",
+  "@menu.scross.ioLog": {
+    "context": "Machine menu of the Southern Cross: opens the I/O Log document, which lists every port access (IN and OUT) of the emulated CPU.",
+    "maxChars": 30
+  },
   "menu.ht1080z.resetKey": "Press the RESET Key",
   "@menu.ht1080z.resetKey": {
     "context": "Machine › HT-1080Z (a Hungarian school computer): presses the RESET key on the machine's back panel, which takes BASIC back to its READY prompt and keeps the program in memory. RESET is the key's label: keep it in capitals."

@@ -3,6 +3,7 @@ import { epProfileLayout } from "./ep";
 import { ht1080zProfileLayout } from "./ht1080z";
 import type { ProfileLayout } from "./profileLayout";
 import { samProfileLayout } from "./sam";
+import { scProfileLayout } from "./sc";
 import { scorpionProfileLayout, sp128ProfileLayout } from "./sp128";
 import { sp48ProfileLayout } from "./sp48";
 import { spp3eProfileLayout } from "./spp3e";
@@ -30,6 +31,7 @@ const layouts: Record<string, ProfileLayout> = {
   tvc: tvcProfileLayout,
   ep: epProfileLayout,
   sam: samProfileLayout,
+  scross: scProfileLayout,
   c64: c64ProfileLayout
 };
 

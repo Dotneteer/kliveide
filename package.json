@@ -383,7 +383,7 @@
       },
       {
         "from": "src/emu/machines/southernCross/wasm/dist",
-        "to": "wasm/sc",
+        "to": "wasm/southernCross",
         "filter": [
           "**/*.wasm"
         ]

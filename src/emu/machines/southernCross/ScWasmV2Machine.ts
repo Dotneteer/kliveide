@@ -31,7 +31,10 @@ import { ScKeyCode, SC_FIRST_SWITCH_KEY } from "./ScKeyCode";
 import type { AudioSample } from "@emu/abstractions/IAudioDevice";
 import type { IAudioChannelMixer } from "@emu/abstractions/IAudioChannelMixer";
 import { createFixedAudioMixer, SC_AUDIO_CHANNELS } from "../audioChannelTables";
-import { AUDIO_SAMPLE_RATE, SC_SLOW_CLOCK } from "../machine-props";
+import { AUDIO_SAMPLE_RATE, SC_LATCH_VIEW, SC_SLOW_CLOCK } from "../machine-props";
+import { copyIoLogRing, IO_LOG_RECORD_SIZE, type IoLog, type IoPortMap } from "@common/ioLog/ioLog";
+import { SC_PORT_MAP } from "@common/southernCross/portMap";
+import type { ScIoState } from "@common/messaging/EmuApi";
 
 /** The DC filter's cut-off, as the other cores' (`AudioDeviceBase.DC_FILTER_CUTOFF_HZ`); the core has no `exp` */
 const DC_FILTER_CUTOFF_HZ = 1.4;
@@ -669,15 +672,62 @@ export class ScWasmV2Machine extends ScWasmHost implements IExecutionHistorySour
   /**
    * The front panel's lights, one brightness byte (0-255) per light (`sc-display.c` numbers them):
    * `persisted`, what the eye sees, updated at every frame end; or `latch`, what the latches light at
-   * this instant, at full brightness (for a paused machine, plan §3.2)
+   * this instant, at full brightness (for a paused machine, plan §3.2). With no kind, the one the
+   * latch-view setting picks (`SC_LATCH_VIEW`).
    */
-  getIndicatorBuffer(kind: "persisted" | "latch" = "persisted"): Uint8Array {
+  getIndicatorBuffer(kind?: "persisted" | "latch"): Uint8Array {
     const runtime = this.requireWasmV2Runtime();
+    kind ??= this.getMachineProperty(SC_LATCH_VIEW) ? "latch" : "persisted";
     if (kind === "latch") {
       runtime.exports.scRefreshIndicatorLatchView();
       return runtime.indicatorLatch;
     }
     return runtime.indicatorBuffer;
+  }
+
+  // ==========================================================================================
+  // The I/O log and the port map (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.6, D12)
+
+  /** The CPU's port accesses recorded since `since` (all held ones by default), oldest first */
+  getIoLog(since?: number): IoLog {
+    const runtime = this.requireWasmV2Runtime();
+    const ex = runtime.exports;
+    const capacity = ex.z80IoLogGetCapacity();
+    const count = ex.z80IoLogGetCount() >>> 0;
+    const ring = new Uint8Array(runtime.memoryBuffer, ex.z80IoLogGetRingOffset(), capacity * IO_LOG_RECORD_SIZE);
+    const { firstSeq, records } = copyIoLogRing(ring, capacity, count, since ?? 0);
+    return { enabled: ex.z80IoLogGetEnabled() !== 0, capacity, count, firstSeq, records };
+  }
+
+  /** Switches the I/O log's recording on or off */
+  setIoLogRecording(enabled: boolean): void {
+    this.requireWasmV2Runtime().exports.z80IoLogSetEnabled(enabled ? 1 : 0);
+  }
+
+  /** Forgets every recorded port access */
+  clearIoLog(): void {
+    this.requireWasmV2Runtime().exports.z80IoLogClear();
+  }
+
+  /** The ports as the I/O panel shows them; reading 86h here strobes nothing */
+  getScIoState(): ScIoState {
+    const ex = this.requireWasmV2Runtime().exports;
+    return {
+      segments: ex.scGetSegmentLatch(),
+      scan: ex.scGetScanLatch(),
+      keys: ex.scReadPort(0x86),
+      segmentsWriteFrame: ex.scGetLastSegmentWriteFrame() >>> 0,
+      segmentsWriteTact: ex.scGetLastSegmentWriteTact() >>> 0,
+      scanWriteFrame: ex.scGetLastScanWriteFrame() >>> 0,
+      scanWriteTact: ex.scGetLastScanWriteTact() >>> 0,
+      slowClock: ex.scGetSlowClock() !== 0,
+      clockHz: ex.scGetBaseClockFrequency()
+    };
+  }
+
+  /** The board's ports: mask C7h, 80h-87h */
+  getIoPortMap(): IoPortMap {
+    return SC_PORT_MAP;
   }
 
   /**

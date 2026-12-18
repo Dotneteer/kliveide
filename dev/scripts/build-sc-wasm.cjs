@@ -7,6 +7,7 @@ const { cpuExports, debugLoopExports, debugLoopVolatileSymbols, Z80_ACCESS_LOG_V
 const { Z80_CONDITION_EXPORTS, Z80_CONDITION_VOLATILE_SYMBOLS } = require("./z80-condition-exports.cjs");
 const { Z80_HISTORY_EXPORTS, Z80_HISTORY_VOLATILE_SYMBOLS } = require("./z80-history-exports.cjs");
 const { Z80_PROFILE_EXPORTS, Z80_PROFILE_VOLATILE_SYMBOLS } = require("./z80-profile-exports.cjs");
+const { Z80_IO_LOG_EXPORTS, Z80_IO_LOG_VOLATILE_SYMBOLS } = require("./z80-io-log-exports.cjs");
 const { REPO_ROOT } = require("./repo-root.cjs");
 const { KLIVE_AUDIO_CHANNEL_VOLATILE_SYMBOLS, zxAudioChannelExports } = require("./zx-audio-channel-exports.cjs");
 const {
@@ -37,10 +38,16 @@ const SC_VOLATILE_SYMBOLS = [
   ...Z80_HISTORY_VOLATILE_SYMBOLS,
   // --- The access profile: flags, counters and time (CODE_COVERAGE_AND_HEAT_MAP_PLAN T4, T7)
   ...Z80_PROFILE_VOLATILE_SYMBOLS,
+  // --- The I/O log (`src/emu/z80/wasm/z80-io-log.c`): the run's port accesses, no machine state
+  ...Z80_IO_LOG_VOLATILE_SYMBOLS,
+  "scIoLogPc",
   // --- The audio mixer's gains, taps and heard mix (`dev/plans/AUDIO_MIXER_PLAN.md` §3.1): a gain
   // --- may change before a Step Back, so they are no machine state
   ...KLIVE_AUDIO_CHANNEL_VOLATILE_SYMBOLS,
-  "scAudioHeardSamples"
+  "scAudioHeardSamples",
+  // --- The front panel's latch view (`indicators.c`): the host asks for it and reads it at once; the
+  // --- machine never reads it, so it is no state
+  "indLatchView"
 ];
 
 /*
@@ -57,7 +64,7 @@ const wasmDistDirectory = resolve(root, "src/emu/machines/southernCross/wasm/dis
 const productionOutput = resolve(wasmDistDirectory, "sc.wasm");
 const output = productionOutput;
 const buildLockPath = resolve(wasmDistDirectory, ".sc.wasm.lock");
-const packagedResourceDirectory = "wasm/sc";
+const packagedResourceDirectory = "wasm/southernCross";
 const packagedArtifactRelative = `${packagedResourceDirectory}/sc.wasm`;
 
 const optimizationProfiles = {
@@ -73,6 +80,8 @@ const productionExports = [
   ...Z80_HISTORY_EXPORTS,
   // --- Access profile (`src/emu/z80/wasm/z80-profile.c`)
   ...Z80_PROFILE_EXPORTS,
+  // --- I/O log (`src/emu/z80/wasm/z80-io-log.c`)
+  ...Z80_IO_LOG_EXPORTS,
   "memory",
   "scExecuteFrame",
   "scExecuteInstruction",

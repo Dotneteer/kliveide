@@ -106,7 +106,8 @@ export class ScTestSession {
 
   /** Attaches the emulator's own breakpoint store, as the IDE's emulator does */
   attachDebugSupport(): DebugSupport {
-    const debugSupport = new DebugSupport(undefined, []);
+    // --- With the board's port mask, as the IDE's emulator attaches it (`MachineService`)
+    const debugSupport = new DebugSupport(undefined, [], undefined, this.machine.getIoPortMap().mask);
     connectConditionSupport(debugSupport, this.machine);
     this.machine.executionContext.debugSupport = debugSupport;
     return debugSupport;

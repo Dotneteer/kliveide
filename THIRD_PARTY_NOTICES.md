@@ -180,8 +180,12 @@ them: it is Klive's own, assembled from `src/public/sam/sam-klive-boot.asm`.
 `src/public/roms/sc-scm18.rom` (shipped as `roms/sc-scm18.rom`) is the Southern Cross Monitor 1.8
 (`SCM18-SC.bin`, the 74C923 build) of the Southern Cross Computer, unmodified, from
 https://github.com/crsjones/Southern-Cross-Computer-z80. Its source says it contains music and sound code
-from the Talking Electronics TEC-1 monitor MON-1 by John Hardy and Ken Stone. The details and checksums
-are kept beside it in `sc-roms-readme.txt`.
+from the Talking Electronics TEC-1 monitor MON-1 by John Hardy and Ken Stone, and a 16-bit multiply from
+Rodnay Zaks' "Programming the Z80". The details and checksums are kept beside it in `sc-roms-readme.txt`.
+
+Its annotations, `src/public/roms/sc-scm18.rom.dis`, carry the labels and comments of the monitor's own
+listing (`SouthernCrossSBC_Monitor/SCMonitorV18/SCM18-SC/SCM18-SC.lst` at commit
+68b56124612e7f3557c5a530d1bba38b2205aebb of the same repository), under the same licence.
 
 ```
 MIT License

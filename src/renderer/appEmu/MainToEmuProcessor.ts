@@ -104,6 +104,7 @@ import {
   type MachineStopInfo,
   type ScreenImage,
   type TvcVideoState,
+  type ScIoState,
   ULA_BORDER_COLOR_NAMES
 } from "@common/messaging/EmuApi";
 import type { BreakpointHit } from "@common/automation/protocol";
@@ -1155,6 +1156,21 @@ class EmuMessageProcessor {
   }
 
   /**
+   * Gets the Southern Cross's port state.
+   */
+  getScIoState() {
+    const controller = this.machineService.getMachineController();
+    if (!controller) {
+      noController();
+    }
+    const machine = controller.machine as Partial<{ getScIoState(): ScIoState }>;
+    if (typeof machine.getScIoState !== "function") {
+      throw new Error("The Southern Cross ports are not available");
+    }
+    return machine.getScIoState();
+  }
+
+  /**
    * Gets the Enterprise 64/128's NICK state.
    */
   getEpNickState() {
@@ -2070,6 +2086,41 @@ class EmuMessageProcessor {
       noController();
     }
     return requireZxNextIdeMachine(controller.machine).getDmaLog(since);
+  }
+
+  /**
+   * The running machine's I/O log since `since`, with its port map (`src/common/ioLog/ioLog.ts`).
+   */
+  getIoLog(since?: number) {
+    const machine = this.requireIoLogMachine();
+    return { log: machine.getIoLog!(since), portMap: machine.getIoPortMap?.() };
+  }
+
+  /**
+   * Switches the running machine's I/O log recording on or off.
+   */
+  setIoLogRecording(enabled: boolean) {
+    this.requireIoLogMachine().setIoLogRecording!(enabled);
+  }
+
+  /**
+   * Forgets the running machine's I/O log.
+   */
+  clearIoLog() {
+    this.requireIoLogMachine().clearIoLog!();
+  }
+
+  /** The running machine, if it keeps an I/O log */
+  private requireIoLogMachine() {
+    const controller = this.machineService.getMachineController();
+    if (!controller) {
+      noController();
+    }
+    const machine = controller.machine;
+    if (!machine?.getIoLog || !machine.setIoLogRecording || !machine.clearIoLog) {
+      throw new Error("This machine keeps no I/O log.");
+    }
+    return machine;
   }
 
   /**

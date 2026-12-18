@@ -151,6 +151,45 @@ describe("Southern Cross SLOW clock (D5, an assumed 100 kHz)", () => {
     expect(s.machine.tactsInFrame).toBe(80_000);
   });
 
+  /**
+   * The T-states from a `CALL` at CODE+setup to its return, the CALL included: `setup` loads the routine's
+   * argument, the CALL follows it and a `JR $` stops the program
+   */
+  function callTacts(s: ScTestSession, setup: number[], routine: number): number {
+    const call = CODE + setup.length;
+    s.poke(CODE, [...setup, 0xcd, routine & 0xff, routine >> 8, 0x18, 0xfe]);
+    s.machine.pc = CODE;
+    while (s.machine.pc !== call) s.step(1);
+    const start = s.wasm.scGetTacts();
+    for (let i = 0; i < 100_000 && s.machine.pc !== call + 3; i++) s.step(1);
+    expect(s.machine.pc).toBe(call + 3);
+    return s.wasm.scGetTacts() - start;
+  }
+
+  it("delays 3997 T per millisecond in MSDELAY ($0821), as the listing counts", async () => {
+    const s = await createScSession();
+    s.runFrames(40);
+    // --- Per millisecond: PUSH 11 + LD 7 + 233 NOPs (4) and DJNZs (232 x 13 + 8) + POP 10 + DJNZ 13 = 3997;
+    // --- the last DJNZ falls through (8, so -5) and RET adds 10; the CALL is 17
+    for (const ms of [1, 2, 5]) {
+      expect(callTacts(s, [0x06, ms], 0x0821)).toBe(17 + 3997 * ms - 5 + 10);
+    }
+  });
+
+  it("delays 25 x HL + 104 T in BITIME ($0883) with carry clear, 25 less with carry set", async () => {
+    const s = await createScSession();
+    s.runFrames(40);
+    // --- PUSH HL 11 + PUSH DE 11 + LD DE 10, HL + 1 rounds of SBC HL,DE (15) and JP NC (10), POP 10 + POP 10
+    // --- + RET 10, and the CALL's 17: 25 x HL + 104. 9600 baud's constant (000BH) is 379 T, 94.8 us at 4 MHz.
+    // --- BITIME does not clear the carry before its first SBC: a carry set on entry subtracts 2 in the first
+    // --- round, so it takes HL rounds, 25 T less (found on the core; the listing's count assumes carry clear)
+    for (const hl of [0x000b, 0x001b, 0x0080, 0x0220]) {
+      const load = [0x21, hl & 0xff, hl >> 8];
+      expect(callTacts(s, [...load, 0xb7], 0x0883), `HL=${hl}, OR A`).toBe(25 * hl + 104);
+      expect(callTacts(s, [...load, 0x37], 0x0883), `HL=${hl}, SCF`).toBe(25 * hl + 79);
+    }
+  });
+
   it("makes the multiplex visible: the digits flicker from frame to frame", async () => {
     const s = await createScSession();
     s.runFrames(40);

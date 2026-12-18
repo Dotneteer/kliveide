@@ -71,4 +71,20 @@ describe("Southern Cross debugger", () => {
     expect(s.machine.lastIoWritePort! & 0xff).toBe(0x84);
     expect(s.segmentLatch).toBe(s.machine.lastIoWriteValue);
   });
+
+  it("a port breakpoint on 84h with no mask takes the board's C7h and stops at a mirror", async () => {
+    const s = await createScSession();
+    s.runFrames(30);
+    const ds = s.attachDebugSupport();
+    // --- LD A,12h; OUT (BCh),A; NOP; JR $: BCh is 84h's mirror, with 12h on the upper address byte
+    s.poke(0x2000, [0x3e, 0x12, 0xd3, 0xbc, 0x00, 0x18, 0xfe]);
+    s.machine.pc = 0x2000;
+    ds.addBreakpoint({ address: 0x84, ioWrite: true });
+    expect(ds.breakpoints.find((b) => b.ioWrite)).toMatchObject({ address: 0x84, ioMask: 0xc7 });
+    const pc = s.debug("continue");
+    expect(pc).toBeGreaterThanOrEqual(0x2002);
+    expect(pc).toBeLessThanOrEqual(0x2005);
+    s.machine.getCpuState();
+    expect(s.machine.lastIoWritePort).toBe(0x12bc);
+  });
 });

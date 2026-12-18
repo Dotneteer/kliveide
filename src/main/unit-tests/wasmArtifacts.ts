@@ -23,6 +23,7 @@ const CORE_FOLDERS: Record<string, string> = {
   "tvc.wasm": "tvc",
   "ep.wasm": "enterprise",
   "sam.wasm": "samcoupe",
+  "sc.wasm": "southernCross",
   "c64.wasm": "commodore/c64"
 };
 

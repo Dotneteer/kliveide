@@ -1,0 +1,92 @@
+---
+description: "Assemble, run, debug, and export machine code for the Southern Cross with the Klive assembler: .model SouthernCross, the monitor's include file, where code goes, how Run starts it, and Intel HEX export."
+---
+
+# Southern Cross Development
+
+Klive assembles machine code for the Southern Cross single-board computer, runs it in the emulated
+machine, debugs it at the source level, and exports it as Intel HEX.
+
+*Applies to: Southern Cross 3.3*
+
+## Quick Start
+
+Create a project for the Southern Cross. Its `code/code.kz80.asm` shows `C0FFEE` on the six digits
+until a key is pressed, through the monitor's system calls:
+
+```z80klive
+    .model SouthernCross
+#include "SCM18_Include.asm"
+
+    .org RAMSRT
+
+Start:
+    ld hl,Pattern
+    ld de,DISBUF
+    ld bc,6
+    ldir                ; the six patterns into the display buffer
+    ld c,SKEYIN         ; show the buffer until a key is pressed
+    rst 30H
+    ld c,SKEYRL         ; and until it is released
+    rst 30H
+    ret                 ; back to the monitor
+
+Pattern:
+    .defb $79, $79, $71, $71, $3f, $39  ; C0FFEE, rightmost digit first
+```
+
+Press **Run** to start it, or **Debug** to start it under the debugger.
+
+## The monitor's include file
+
+The project has `code/SCM18_Include.asm`, the monitor's definitions file from the Southern Cross
+repository (MIT licence): the RAM map (`RAMSRT`, `RAMEND`), the key codes, the monitor's variables
+(`DISBUF`, `ADRESS`, ...) and the numbers of its system calls. A system call is
+
+```z80klive
+    ld c,SCAND          ; the call's number
+    rst 30H
+```
+
+In the original file the variables are reserved with `.BLOCK` after `.ORG VARBLS`; Klive's copy
+defines each with `.EQU` at the same address, so including it puts no bytes in the monitor's RAM.
+
+## Where code goes
+
+The board has 8K of RAM at `$2000-$3FFF`, and the monitor uses its top:
+
+| Address | Holds | Run and Export |
+|---|---|---|
+| `$0000-$1FFF` | the monitor ROM | refused |
+| `$2000-$37FF` | free RAM | allowed |
+| `$3800-$3BFF` | below the monitor's stack, which grows down from `$3C00` | allowed, with a warning |
+| `$3C00-$3FFF` | the monitor's stack, buffer and variables | refused |
+| `$4000-$FFFF` | no memory on the stock board | refused |
+
+Code with no `.org` starts at `$2000`. The program starts at the entry point the build names, or at
+its lowest address.
+
+## How Run starts the program
+
+Klive powers the machine on and waits until the monitor reads the keypad. It writes the code into the
+RAM and the entry point into the monitor's `ADRESS` variable, then presses **Fn** and **0** on the
+emulated keypad: the monitor's GO. The program starts as GO starts it, with the monitor's stack, and a
+`RET` goes back to the monitor.
+
+## Export
+
+**Export code** writes an Intel HEX file of the program, for an EPROM programmer or the monitor's
+serial loader (system call `INTELH`). The address rules are Run's.
+
+## Ports
+
+The board decodes ports with A7 = 1 and A6 = 0 and the bottom three address lines, so each port
+appears at every address that matches its mask `$C7`:
+
+| Port | Read | Write |
+|---|---|---|
+| `$84` | | the segments of the digit being lit (bits 0-7: a, b, c, d, e, f, g, the point) |
+| `$85` | | the digit to light (bits 0-5, bit 5 the leftmost), the serial output (bit 6), the speaker (bit 7) |
+| `$86` | the keypad: the last key's code (bits 0-4), a key is down (bit 5), the serial input (bit 7) | |
+
+There are no interrupts on the stock board.

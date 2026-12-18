@@ -7,6 +7,8 @@ import { EmulatorOverlay } from "./EmulatorOverlay";
 import {
   FAST_LOAD,
   HT_VIDEO_CUT,
+  SC_LATCH_VIEW,
+  SC_SLOW_CLOCK,
   HT_VIDEO_DASH,
   NEXT_AUDIO_OUTPUT,
   NEXT_RTC_CLOCK,
@@ -26,6 +28,8 @@ import {
   SETTING_EMU_FAST_LOAD,
   SETTING_EMU_HT_CPU_DASH,
   SETTING_EMU_HT_VIDEO_CUT,
+  SETTING_EMU_SC_LATCH_VIEW,
+  SETTING_EMU_SC_SLOW_CLOCK,
   SETTING_EMU_ULA_LATE_TIMING,
   SETTING_EMU_ULA_SNOW,
   SETTING_EMU_AUDIO_MIXER,
@@ -121,6 +125,8 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
 
   const fastLoad = useGlobalSetting(SETTING_EMU_FAST_LOAD);
   const htVideoCut = useGlobalSetting(SETTING_EMU_HT_VIDEO_CUT);
+  const scSlowClock = useGlobalSetting(SETTING_EMU_SC_SLOW_CLOCK);
+  const scLatchView = useGlobalSetting(SETTING_EMU_SC_LATCH_VIEW);
   const htCpuDash = useGlobalSetting(SETTING_EMU_HT_CPU_DASH);
   const ulaLateTiming = useGlobalSetting(SETTING_EMU_ULA_LATE_TIMING);
   const ulaSnow = useGlobalSetting(SETTING_EMU_ULA_SNOW);
@@ -555,6 +561,14 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
     controller?.machine?.setMachineProperty(HT_VIDEO_CUT, !!htVideoCut);
     controller?.machine?.setMachineProperty(HT_VIDEO_DASH, htCpuDash !== false);
   }, [controller, htVideoCut, htCpuDash]);
+
+  // --- The Southern Cross's clock switch and front panel view (other machines ignore the properties);
+  // --- a paused panel is redrawn in the view just chosen
+  useEffect(() => {
+    controller?.machine?.setMachineProperty(SC_SLOW_CLOCK, !!scSlowClock);
+    controller?.machine?.setMachineProperty(SC_LATCH_VIEW, !!scLatchView);
+    refreshFrontPanel();
+  }, [controller, scSlowClock, scLatchView, refreshFrontPanel]);
 
   // --- The Sinclair ULA's late timing and snow (the 48K and 128K cores; other machines ignore them)
   useEffect(() => {

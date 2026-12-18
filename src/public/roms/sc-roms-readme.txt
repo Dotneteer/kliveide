@@ -20,6 +20,11 @@ Talking Electronics TEC-1 monitor MON-1 by John Hardy and Ken Stone, and a
 
 The size and CRC32 are checked by test/machines/sc-rom-images.test.ts.
 
+Klive's annotations of this ROM (sc-scm18.rom.dis, beside it) are imported
+from the monitor's own listing, SouthernCrossSBC_Monitor/SCMonitorV18/
+SCM18-SC/SCM18-SC.lst at the same commit, by dev/scripts/import-scm-listing.cjs:
+its labels and comments, under the MIT licence below.
+
 The ROM is distributed under the MIT licence of its repository:
 
 MIT License

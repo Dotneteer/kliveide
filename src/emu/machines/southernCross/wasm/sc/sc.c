@@ -136,6 +136,17 @@ static void scOnScanLatchWritten(void);
 #define IND_PERSIST_K 0.6321205588285577
 #include "../../../common/wasm/indicators.c"
 
+/*
+ * The I/O log (`src/emu/z80/wasm/z80-io-log.c`, plan §3.6): every CPU port access while the IDE's
+ * I/O Log document records, with the device the board decodes (0-7 for 80h-87h, FFh for none)
+ */
+#define Z80_IO_LOG 1
+#define Z80_IO_LOG_FRAME() scFrames
+#define Z80_IO_LOG_FRAME_TACT() scFrameTacts
+#define Z80_IO_LOG_PC() scIoLogPc
+static uint16_t scIoLogPc;
+#include "../../../../z80/wasm/z80-io-log.c"
+
 #include "sc-keypad.c"
 #include "sc-memory.c"
 #include "sc-ports.c"
@@ -198,6 +209,8 @@ uint32_t scExecuteInstruction(void) {
     z80ClearBusEvents();
     scOpStartAddress = cpu.pc;
   }
+  /* The instruction the I/O log names; volatile, so logging cannot change a replay */
+  if (z80IoLogEnabled) scIoLogPc = cpu.pc;
   do {
     z80ExecuteCpuCycle();
   } while (cpu.prefix != PREFIX_NONE);

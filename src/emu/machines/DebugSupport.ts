@@ -409,12 +409,21 @@ export class DebugSupport implements IDebugSupport {
    */
   readonly bankSpace: BankSpace;
 
+  /**
+   * The address bits the machine's port decoder looks at (`IoPortMap.mask`), for a port breakpoint that
+   * names no mask of its own: on the Southern Cross (mask C7h) a breakpoint on 84h then catches every
+   * mirror, as the board does. Undefined: the full 16 bits.
+   */
+  readonly defaultIoMask?: number;
+
   constructor(
     private readonly store?: Store<AppState>,
     bps?: BreakpointInfo[],
-    bankSpace?: BankSpace
+    bankSpace?: BankSpace,
+    defaultIoMask?: number
   ) {
     this.bankSpace = bankSpace ?? nextBankSpace;
+    this.defaultIoMask = defaultIoMask;
     this.suspendVersionIncrement = true;
     try {
       if (bps) {
@@ -1014,7 +1023,15 @@ export class DebugSupport implements IDebugSupport {
    * @param bp Breakpoint to add
    * @returns True, if a new breakpoint was added; otherwise, if an existing breakpoint was updated, false
    */
+  /** A port breakpoint with no mask takes the machine's decoder mask, its port reduced by it */
+  private withDefaultIoMask(bp: BreakpointInfo): BreakpointInfo {
+    if (this.defaultIoMask === undefined || bp.ioMask !== undefined || !(bp.ioRead || bp.ioWrite)) return bp;
+    const mask = this.defaultIoMask;
+    return { ...bp, ioMask: mask, address: bp.address === undefined ? undefined : bp.address & mask };
+  }
+
   addBreakpoint(bp: BreakpointInfo): boolean {
+    bp = this.withDefaultIoMask(bp);
     const other = this.routeOf(bp);
     if (other) return this.bumpAfter(other.addBreakpoint(bp));
     // --- Store the breakpoint definition
@@ -1191,6 +1208,7 @@ export class DebugSupport implements IDebugSupport {
    * @returns True, if the breakpoint has just been removed; otherwise, false
    */
   removeBreakpoint(bp: BreakpointInfo): boolean {
+    bp = this.withDefaultIoMask(bp);
     const other = this.routeOf(bp);
     if (other) return this.bumpAfter(other.removeBreakpoint(bp));
     // --- Remove definition
@@ -1271,6 +1289,7 @@ export class DebugSupport implements IDebugSupport {
    * @param enabled Is the breakpoint enabled?
    */
   enableBreakpoint(bp: BreakpointInfo, enabled: boolean): boolean {
+    bp = this.withDefaultIoMask(bp);
     const other = this.routeOf(bp);
     if (other) return this.bumpAfter(other.enableBreakpoint(bp, enabled));
     // --- Adjust breakpoint definition

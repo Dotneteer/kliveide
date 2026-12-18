@@ -24,6 +24,10 @@ export const SETTING_EMU_FAST_LOAD = "emuOptions.fastLoad";
 export const SETTING_EMU_HT_VIDEO_CUT = "emuOptions.ht1080zVideoCut";
 /** The HT-1080Z's dash: a CPU access to video RAM blanks cells at the beam (D7): on */
 export const SETTING_EMU_HT_CPU_DASH = "emuOptions.ht1080zCpuDash";
+/** The Southern Cross's SLOW clock (`dev/plans/SOUTHERN_CROSS_PLAN.md` D5): off, 4 MHz */
+export const SETTING_EMU_SC_SLOW_CLOCK = "emuOptions.southernCrossSlowClock";
+/** The Southern Cross's front panel shows the latches, not the persisted lights (§3.2): off */
+export const SETTING_EMU_SC_LATCH_VIEW = "emuOptions.southernCrossLatchView";
 /** ZX Spectrum 16K/48K/128K: late ("alternate") ULA timing, one T-state later (`dev/plans/SPECTRUM_ULA_ACCURACY_PLAN.md` Phase 4): off */
 export const SETTING_EMU_ULA_LATE_TIMING = "emuOptions.ulaLateTiming";
 /** ZX Spectrum 16K/48K/128K: the snow effect (Phase 5): on */

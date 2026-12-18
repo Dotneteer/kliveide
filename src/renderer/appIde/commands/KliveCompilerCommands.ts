@@ -38,7 +38,7 @@ import { nexFileNameOf, sdCardNexName } from "@renderer/appIde/utils/nex-file-na
 import { createSourceDebugSidecar, sidecarProgramOf, sourceDebugSidecarPath } from "@common/utils/source-debug-sidecar";
 import { SpectrumModelType } from "@main/z80-compiler/SpectrumModelTypes";
 import { machineRegistry } from "@common/machines/machine-registry";
-import { MF_INJECT_SUPPORT, MI_Z88, MI_ZX80, MI_ZX81, MI_HT1080Z, MI_TVC, MI_ZXNEXT, MI_ENTERPRISE, MI_SAM_COUPE, MI_C64 } from "@common/machines/constants";
+import { MF_INJECT_SUPPORT, MI_Z88, MI_ZX80, MI_ZX81, MI_HT1080Z, MI_TVC, MI_ZXNEXT, MI_ENTERPRISE, MI_SAM_COUPE, MI_C64, MI_SOUTHERN_CROSS } from "@common/machines/constants";
 import {
   zx8081ExportFile,
   zx8081ExportFormatOf,
@@ -66,8 +66,15 @@ import { resolveHt1080zHardware } from "@emu/machines/ht1080z/ht1080zMachineInfo
 import { ht1080zExportFile, ht1080zExportFormatOf, ht1080zFormatProblem } from "../utils/ht1080z-code";
 import { tvcExportFile, tvcExportFormatOf, tvcFormatProblem } from "../utils/tvc-code";
 import { epExportFile, epExportFormatOf, epFormatProblem } from "../utils/ep-code";
+import { scExportFormatOf, scFormatProblem, scPlacementProblem } from "../utils/sc-code";
 import { describeEpPlacementProblem, isEpPlacementProblem, placeEpCode } from "@common/enterprise/codePlacement";
 import { describeSamPlacementProblem, isSamPlacementProblem, placeSamCode } from "@common/samcoupe/codePlacement";
+import {
+  describeScPlacementProblem,
+  describeScStackAreaUse,
+  isScPlacementProblem,
+  placeScCode
+} from "@common/southernCross/codePlacement";
 import { samExportFile, samExportFormatOf, samFormatProblem } from "../utils/sam-code";
 import { c64ExportFile, c64ExportFormatOf, c64FormatProblem, c64LabelFile } from "../utils/c64-code";
 import { C64_RUN_FROM_DISK_OPTION, c64RunsFromDisk } from "@common/commodore/programFiles";
@@ -287,6 +294,13 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
           return commandError(err.toString());
         }
       }
+    }
+
+    // --- Southern Cross code exports as Intel HEX, within Run's placement rules (`renderer/appIde/utils/sc-code.ts`)
+    if (scExportFormatOf((output as CompilerOutput).modelType, emulatorState?.machineId)) {
+      const problem = scFormatProblem(args["-f"]) ?? scPlacementProblem(output as CompilerOutput);
+      if (problem) return commandError(problem);
+      return await saveIntelHexFile(context, args.filename, output);
     }
 
     // --- SAM Coupé code exports as an .mgt disk with a CODE file, or as raw bytes (`renderer/appIde/utils/sam-code.ts`)
@@ -1109,6 +1123,18 @@ export async function injectCode(
   if (isSam && (result.modelType === undefined || result.modelType === SpectrumModelType.SamCoupe)) {
     const placement = placeSamCode(result.segments, result.entryAddress);
     if (isSamPlacementProblem(placement)) return commandError(describeSamPlacementProblem(placement));
+  }
+
+  // --- The Southern Cross takes code in its RAM below the monitor's (`common/southernCross/codePlacement.ts`)
+  const isSc = emulatorState?.machineId === MI_SOUTHERN_CROSS;
+  if (isSc && (result.modelType === undefined || result.modelType === SpectrumModelType.SouthernCross)) {
+    const placement = placeScCode(result.segments, result.entryAddress);
+    if (isScPlacementProblem(placement)) return commandError(describeScPlacementProblem(placement));
+    if (placement.stackAreaUse !== undefined) {
+      context.output.color("yellow");
+      context.output.writeLine(describeScStackAreaUse(placement.stackAreaUse));
+      context.output.resetStyle();
+    }
   }
 
   // --- The C64 takes code anywhere in its RAM but the 6510's port (`common/commodore/codePlacement.ts`)
