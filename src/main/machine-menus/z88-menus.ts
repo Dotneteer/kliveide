@@ -14,6 +14,7 @@ import { t } from "@common/i18n/i18n";
 /** The LCD sizes a Z88 can have; the value is the machine configuration's `MC_SCREEN_SIZE` */
 export const Z88_LCD_SIZES: { label: string; value: string }[] = [
   { label: "640 x 64", value: "640x64" },
+  { label: "640 x 200", value: "640x200" },
   { label: "640 x 256", value: "640x256" },
   { label: "640 x 320", value: "640x320" },
   { label: "640 x 480", value: "640x480" }

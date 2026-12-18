@@ -322,6 +322,7 @@ export const Z88_KEYBOARD_LAYOUTS = opts([
 /** The Z88's LCD sizes (the `MC_SCREEN_SIZE` values) */
 export const Z88_LCD_OPTIONS = opts([
   ["640x64", lit("640 x 64")],
+  ["640x200", lit("640 x 200")],
   ["640x256", lit("640 x 256")],
   ["640x320", lit("640 x 320")],
   ["640x480", lit("640 x 480")]

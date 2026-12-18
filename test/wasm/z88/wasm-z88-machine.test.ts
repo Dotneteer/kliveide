@@ -178,6 +178,8 @@ describe("Cambridge Z88 WASM machine - setup", () => {
 
   it.each([
     [undefined, 640, 64],
+    // --- Issue #1743
+    ["640x200", 640, 200],
     ["640x256", 640, 256],
     ["640x320", 640, 320],
     ["640x480", 640, 480]

@@ -146,11 +146,13 @@ export type Z88LcdSizeRegisters = { scw: number; sch: number };
  * the Z88's own 640x64 LCD keeps $FF, what the real Blink (which has no SCW) reads. OZ takes both as
  * 640 pixels. Unknown or missing values select the 640x64 LCD. Every LCD is 640 pixels wide, the
  * width the OZ screen driver is designed for; 640x256 matches the ZX Spectrum Next in tile mode
- * (issue #1385).
- * @param screenSize The `MC_SCREEN_SIZE` value: "640x64", "640x256", "640x320" or "640x480"
+ * (issue #1385); 640x200 has 25 text rows (issue #1743).
+ * @param screenSize The `MC_SCREEN_SIZE` value: "640x64", "640x200", "640x256", "640x320" or "640x480"
  */
 export function z88LcdSizeRegisters(screenSize: unknown): Z88LcdSizeRegisters {
   switch (screenSize) {
+    case "640x200":
+      return { scw: 80, sch: 25 };
     case "640x256":
       return { scw: 80, sch: 32 };
     case "640x320":

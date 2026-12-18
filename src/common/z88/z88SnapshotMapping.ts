@@ -96,6 +96,7 @@ const INTERNAL_RAM_MASKS: Record<number, number> = {
  */
 const SCREEN_SIZES_BY_HEIGHT: Record<number, string> = {
   64: "640x64",
+  200: "640x200",
   256: "640x256",
   320: "640x320",
   480: "640x480"

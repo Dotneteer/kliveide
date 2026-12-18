@@ -199,6 +199,8 @@ describe("z88LcdSizeRegisters (the LCD size rule)", () => {
   it.each([
     [undefined, 0xff, 8],
     ["640x64", 0xff, 8],
+    // --- Issue #1743
+    ["640x200", 80, 25],
     ["640x256", 80, 32],
     ["640x320", 80, 40],
     ["640x480", 80, 60],

@@ -158,8 +158,9 @@ one of these:
   1 of the bank only.
 - **A key interrupt comes from a key going down** (OZvm's `signalKeyPressed`), not from a release
   while other keys are held. **Battery low wakes a snoozing CPU.**
-- **SCW reads 80 on the larger LCDs** (640x256, 640x320, 640x480), as OZvm reports it, and $FF on the
-  Z88's own 640x64 LCD; SCH takes only 8, 32, 40 or 60. There is no 800-pixel LCD.
+- **SCW reads 80 on the larger LCDs** (640x200, 640x256, 640x320, 640x480), as OZvm reports it, and $FF
+  on the Z88's own 640x64 LCD; SCH takes only 8, 25, 32, 40 or 60 (25, the 640x200 LCD of issue #1743,
+  is not one of OZvm's). There is no 800-pixel LCD.
 - **TXD ($E3) writes are collected** (`z88UartTxPtr` / `z88GetUartTxCount` / `z88ClearUartTx`) and
   the host prints them, a line at a time, in the emulator output, as OZvm echoes them.
 - **`z88PeekMemory` reads with no side effect** - no empty-slot value consumed, no flash command
