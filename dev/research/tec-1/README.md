@@ -103,6 +103,11 @@ The TEC-1F build of SCM names the ports (SCM 58-70): `KEYBUF 00h`, `SCAN 01h`, `
 "ST3 (8X8), STROBE (RELAY BOARD) DATLATCH (DAT BOARD)", `PORT4` "ST4 (8X8), LCD 'E' (DAT BOARD)", `PORT7` "single
 stepper".
 
+**RESET and the latches** (TE10 p66 schematic, read against the scan on 2026-12-18): on both 8212s, pins DS2, CLR,
+STB and MD are tied together to +5V, so CLR is never asserted and **RESET does not clear the latches**; they keep what
+was last written until the monitor's scan rewrites them. MD high makes each 8212 an output latch clocked by DS1, which
+the decoder drives. The TEC-1A's 74LS273s (TE12 p14) have a /MR pin whose wiring on that board is not read yet.
+
 **Strobes on the wrong direction** (DERIVED): because the decoder ignores /RD and /WR, `IN A,(1)` or `IN A,(2)`
 clocks the latch with whatever is on the bus, and `OUT (0),A` enables the 74C923 outputs against the CPU. The
 Southern Cross has the same property for 84h/85h (SC-RP §5), and Klive models it there. **UNCONFIRMED** on a real

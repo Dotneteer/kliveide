@@ -159,13 +159,13 @@ static void scOnScanLatchWritten(void) { scSpeakerUpdate(scScanLatch); }
 static void SC_NOINLINE scAdvanceTacts(uint32_t value) {
   cpu.tacts += value;
   scFrameTacts += value;
-  scAudioAdvance();
+  spkAdvance();
   /* --- The keypad's debounce, only while a DA change is under way */
-  if (scKeyPhase != SC_KEY_IDLE) scAdvanceKeypad(value);
+  if (kpdBusy()) kpdAdvance(value);
   if (scFrameTacts >= scTactsInCurrentFrame) {
     /* --- The lights of the frame that ended, up to its last T-state */
     indEndFrame(scTactsInCurrentFrame);
-    scAudioEndFrame(scTactsInCurrentFrame);
+    spkEndFrame(scTactsInCurrentFrame);
     scFrames++;
     scFrameTacts -= scTactsInCurrentFrame;
     scFrameCompleted = 1u;
@@ -193,7 +193,7 @@ static void scBeginFrame(void) {
   if (scSlowClock != scTargetSlowClock) scApplyClockSpeed();
   scTactsInCurrentFrame = scTactsInFrame * scClockMultiplier;
   scFrameCompleted = 0u;
-  scAudioNewFrame();
+  spkNewFrame();
 }
 
 /*
@@ -258,9 +258,9 @@ static void scResetMachine(uint8_t powerOn) {
   if (scSlowClock != scTargetSlowClock) scApplyClockSpeed();
   scTactsInCurrentFrame = scTactsInFrame * scClockMultiplier;
   scResetPorts(powerOn);
-  scResetKeypad(powerOn);
+  kpdReset(powerOn);
   scResetDisplay(powerOn);
-  scAudioReset();
+  spkReset();
 }
 
 /*

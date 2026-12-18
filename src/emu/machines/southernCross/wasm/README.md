@@ -3,7 +3,8 @@
 One C core runs the Southern Cross Computer, board 3.3 with the 74C923 keyboard encoder
 (`dev/plans/SOUTHERN_CROSS_PLAN.md`, decision D2: machine `scross`, model `sc33`). It builds to
 `dist/sc.wasm` (`dev/scripts/build-sc-wasm.cjs`) and is loaded by `ScWasmV2Loader.ts`; the TypeScript
-side is `../ScWasmHost.ts` (plumbing) and `../ScWasmV2Machine.ts` (the adapter). The core includes the
+side is `../ScWasmV2Machine.ts`, on the trainers' shared base `../../trainer/TrainerWasmMachine.ts`
+(`dev/plans/TEC1_PLAN.md` §4). The core includes the
 shared Z80 (`src/emu/z80/wasm/z80.c`) through its `Z80_*` hooks. Every C name is prefixed `sc`.
 
 The hardware facts come from the research pack `dev/research/southern-cross/README.md` (RP §n), which
@@ -15,10 +16,16 @@ cites the schematics and the monitor source for each. The code is Klive's own (p
   shared debug loop, condition evaluator, history recorder and access profile.
 - `sc/sc-memory.c`: the memory map.
 - `sc/sc-ports.c`: the I/O decoder and the two latches.
-- `sc/sc-keypad.c`: the 74C923 keypad encoder behind 86h (debounce, rollover, DA).
-- `sc/sc-display.c`: numbers the lights (digit d segment s = d*8+s, d = 0 the rightmost; HALT = 48) and tells
-  the shared light model (`../../common/wasm/indicators.c`) what is lit after each latch change.
-- `sc/sc-audio.c`: the speaker on 85h bit 7, one audio-mixer channel.
+- `sc/sc-keypad.c`: 86h as the CPU reads it, over the shared 74C923 model
+  (`../../common/wasm/trainer/mm74c923.c`: debounce, rollover, DA) with the board's debounce constant.
+- `sc/sc-display.c`: the latch bit tables (identity on this board) and the HALT light for the shared
+  `../../common/wasm/trainer/latch-display.c`, which numbers the lights (digit d segment s = d*8+s, d = 0 the
+  rightmost; HALT = 48) and tells the light model (`../../common/wasm/indicators.c`) what is lit.
+- `sc/sc-audio.c`: the speaker on 85h bit 7, over the shared `../../common/wasm/trainer/speaker-audio.c` (one
+  audio-mixer channel).
+
+The trainer modules keep their state in statics named `kpd*`, `spk*` and `lds*`, one set per core, as
+`indicators.c` does; the TEC-1's core includes the same files.
 
 ## The hardware model
 

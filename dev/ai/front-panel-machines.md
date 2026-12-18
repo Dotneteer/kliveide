@@ -33,7 +33,11 @@ Everything else - the interactive view, the pixel image for screenshots and reco
    `IND_DUTY_REF` (the duty that shows as full brightness: measure what the machine's own monitor scans
    at, and set it a little under), `IND_FLOOR` and `IND_PERSIST_K`. Call `indSetLit(bitmap, frameTact)`
    whenever what is lit changes, `indEndFrame(frameTacts)` at frame end, and `indReset()` at power-on.
-   Number the lights so one digit's a-g, dp are eight consecutive lights. `sc-display.c` is the example.
+   Number the lights so one digit's a-g, dp are eight consecutive lights. A board with a segment latch and a
+   digit latch includes `common/wasm/trainer/latch-display.c` (bit tables, extra lights) instead of writing
+   this; `sc-display.c` is the example. The 74C923 (`trainer/mm74c923.c`) and a one-bit speaker
+   (`trainer/speaker-audio.c`) are shared the same way, and the TypeScript side is
+   `src/emu/machines/trainer/TrainerWasmMachine.ts`.
    Export `<prefix>IndicatorBufferPtr`, `IndicatorLatchPtr`, `GetIndicatorCount`,
    `RefreshIndicatorLatchView` (add them to the build script's export list).
 2. **The machine.** Implement `getIndicatorBuffer(kind)` over the two views, and draw `getPixelBuffer()`

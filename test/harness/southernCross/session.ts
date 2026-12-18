@@ -54,8 +54,9 @@ export class ScTestSession {
 
   constructor(readonly machine: ScWasmV2Machine) {}
 
-  get wasm() {
-    return this.machine.wasmV2Runtime!.exports;
+  /** The core's raw exports, with their `sc` prefix */
+  get wasm(): Record<string, (...args: number[]) => number> {
+    return this.machine.wasmV2Runtime!.exports as unknown as Record<string, (...args: number[]) => number>;
   }
 
   // ==========================================================================================

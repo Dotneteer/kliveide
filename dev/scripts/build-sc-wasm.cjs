@@ -44,7 +44,7 @@ const SC_VOLATILE_SYMBOLS = [
   // --- The audio mixer's gains, taps and heard mix (`dev/plans/AUDIO_MIXER_PLAN.md` §3.1): a gain
   // --- may change before a Step Back, so they are no machine state
   ...KLIVE_AUDIO_CHANNEL_VOLATILE_SYMBOLS,
-  "scAudioHeardSamples",
+  "spkHeardSamples",
   // --- The front panel's latch view (`indicators.c`): the host asks for it and reads it at once; the
   // --- machine never reads it, so it is no state
   "indLatchView"

@@ -493,4 +493,29 @@ Total for 0-f: about **13-17 days**. Milestone 0's refactor is the part that als
 ---
 
 ## 13. As built
-(Empty until milestones land.)
+
+### Milestone 0 (2026-12-18)
+- **C trainer modules** in `src/emu/machines/common/wasm/trainer/`: `mm74c923.c` (prefix `KPD_EXPORT_PREFIX`, debounce
+  `KPD_DEBOUNCE_TACTS`, optional `KPD_ON_DA_CHANGED(da)` for the TEC-1's NMI), `latch-display.c` (`LDS_SEGMENT_BITS`,
+  `LDS_DIGIT_BITS`, optional `LDS_EXTRA_LIGHTS`), `speaker-audio.c` (`SPK_*` macros). Each keeps its state in
+  `kpd*`/`lds*`/`spk*` statics, one set per core. The Southern Cross's `sc-keypad.c`, `sc-display.c`, `sc-audio.c`
+  are now thin wrappers that keep its export names. The one state-symbol rename is the volatile
+  `scAudioHeardSamples` → `spkHeardSamples` in `build-sc-wasm.cjs`; the Southern Cross is unreleased, so no state
+  version bump was needed, and every state, journal and history test passes unchanged.
+- **TypeScript**: `src/emu/machines/trainer/trainerWasmLoader.ts` (compile once, instantiate, check exports, views)
+  and `TrainerWasmMachine.ts` (registers, frame loop, debug loop, keystroke queue, audio, panel, I/O log, state,
+  history, profile). `ScWasmHost.ts` was folded into the base instead of becoming a separate `TrainerWasmHost.ts`:
+  the host/adapter split held no state of its own. The base calls the core's functions **without their prefix**
+  through `runtime.core`, a view whose every name reads through `runtime.exports` at call time, because reverse
+  debugging replaces `runtime.exports` with a journaling wrapper (`reverse/JournalingExports.ts`); a view bound at
+  load time broke `journal-replay-determinism` until it did.
+- **`trainer-clock.c`**, the shared placement module, the trainer I/O panel and the shared harness helpers are
+  deferred to the milestones that first need them for the TEC-1 ((d), (e), (f) and (a)): extracting them before a
+  second user exists would guess their shape.
+- **ROMs**: `tec1-mon1.rom`, `tec1-mon1a.rom`, `tec1-mon1b.rom`, `tec1-mon2.rom`, `tec1-mon1b2.rom` (MON-2 low,
+  MON-1B high, confirmed by TE14 p12: "the upper half of the chip is accessed and thus MON 1 program has been placed
+  in the upper half"), `tec1-scm18-1f.rom` (8K, CRC32 b6d7c191), `tec1-roms-readme.txt`, `licences/GPL-3.0.txt`, a
+  `THIRD_PARTY_NOTICES.md` section, `Tec1Roms.ts`, `test/machines/tec1-rom-images.test.ts`.
+- **RESET and the latches**: TE10 p66 ties the 8212s' CLR to +5V, so RESET leaves both latches as they were (RP §5).
+- Guard: the Southern Cross suite, the cross-core state, journal, history, debug-loop and CPU-contract suites pass with
+  no expectation changed; `sc.wasm` is 166,561 bytes.
