@@ -3730,6 +3730,8 @@ export type MessageKey =
   | "messages.keyMapping.select"
   | "messages.program.select"
   | "messages.project.loadedIncompletely"
+  | "messages.project.noMachineTemplates"
+  | "messages.project.noTemplate"
   | "messages.project.notLoaded"
   | "messages.project.selectFolder"
   | "messages.readFileError"

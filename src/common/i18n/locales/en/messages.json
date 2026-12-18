@@ -357,6 +357,23 @@
       "error": "The operating system's or the parser's error text, shown verbatim (usually English)"
     }
   },
+  "messages.project.noMachineTemplates": "Cannot create a Klive project: there are no project templates for the machine {machine}. Machines with templates: {machines}.",
+  "@messages.project.noMachineTemplates": {
+    "context": "Error of the newp command and the New Project dialog when the machine ID names no machine that has project templates.",
+    "placeholders": {
+      "machine": "The machine ID the user typed, shown verbatim",
+      "machines": "Comma-separated list of machine IDs, shown verbatim"
+    }
+  },
+  "messages.project.noTemplate": "Cannot create a Klive project: the machine {machine} has no {template} template. Its templates: {templates}.",
+  "@messages.project.noTemplate": {
+    "context": "Error of the newp command and the New Project dialog when the machine exists but the named project template does not.",
+    "placeholders": {
+      "machine": "The machine ID, shown verbatim",
+      "template": "The template name the user typed, shown verbatim",
+      "templates": "Comma-separated list of the machine's template names, shown verbatim"
+    }
+  },
   "messages.file.droppedTitle": "Dropped file",
   "@messages.file.droppedTitle": {
     "context": "Title of an error box about a file dragged onto a Klive window."

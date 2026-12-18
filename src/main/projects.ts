@@ -89,9 +89,17 @@ export async function createKliveProject(
   const selectedTemplateId = templateId ?? "default";
   const projPath = getKliveProjectFolder(projectFolder);
   const fullProjectFolder = path.join(projPath, projectName);
-  const templateFolder = getTemplateFolder(machineId, selectedTemplateId);
 
   try {
+    // --- The template must exist before anything is written: a missing one (issue #1744, a
+    // --- machine shipped without its template) used to fail with a raw ENOENT after the project
+    // --- folder was made, leaving an empty folder that blocked the next attempt
+    const templateFolder = getTemplateFolder(machineId, selectedTemplateId);
+    const missing = describeMissingTemplate(machineId, selectedTemplateId, templateFolder);
+    if (missing) {
+      return { errorMessage: missing };
+    }
+
     // --- Check if the folder exists
     if (fs.existsSync(fullProjectFolder)) {
       return {
@@ -205,6 +213,40 @@ function getTemplateFolder(machineId: string, templateId: string): string {
     }
   }
   return path.join(resolvePublicFilePath(PROJECT_TEMPLATES), machineId, templateId);
+}
+
+/** The subfolders of a folder, sorted; none when it does not exist */
+function listSubfolders(folder: string): string[] {
+  if (!fs.existsSync(folder)) return [];
+  return fs
+    .readdirSync(folder, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+}
+
+/** Says why a template cannot be used, or undefined when its folder exists */
+function describeMissingTemplate(
+  machineId: string,
+  templateId: string,
+  templateFolder: string
+): string | undefined {
+  if (fs.existsSync(templateFolder) && fs.statSync(templateFolder).isDirectory()) {
+    return undefined;
+  }
+  const machineFolder = path.dirname(templateFolder);
+  const templates = listSubfolders(machineFolder);
+  if (templates.length === 0) {
+    return t("messages.project.noMachineTemplates", {
+      machine: machineId,
+      machines: listSubfolders(path.dirname(machineFolder)).join(", ")
+    });
+  }
+  return t("messages.project.noTemplate", {
+    machine: machineId,
+    template: templateId,
+    templates: templates.join(", ")
+  });
 }
 
 /**
