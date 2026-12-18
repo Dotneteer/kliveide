@@ -1,5 +1,127 @@
 # Klive IDE Changelog
 
+## 0.71.0 (2026-12-18)
+
+### Highlights
+
+- **The Commodore 64**: nine models on a cycle-accurate core, with projects, Run, Debug and a 6502
+  assembler.
+- **SAM Coupé ROM annotations:** ROM 3.0 and 3.1, both 16K pages, named and explained to level 2.
+- **Commodore ROM annotations:** the C64's BASIC, all five KERNALs and the 1541's DOS, named and
+  explained to level 2.
+- **Faster ZX Spectrum Next emulation:** a frame at 28 MHz takes about a third less time, and much
+  less with the copper, Layer 2, the tilemap or sprites busy.
+
+### Breaking changes
+
+- **The Commodore 64 replaces the old one.** Klive runs the C64 on a new cycle-accurate core: the
+  6510, the VIC-II, both CIAs, the SID with its analog filter, and drive 8, a 1541 that runs its own
+  DOS on D64 and G64 disks. Nine models: the PAL and NTSC C64, the 1982 PAL and NTSC machines, the
+  C64C PAL and NTSC, the SX-64, the C64 Games System and the Drean. Insert disks, `.tap` tapes and
+  `.crt` cartridges, open `.prg`, `.p00` and `.t64` programs, and plug joysticks, paddles or the
+  1351 mouse into the control ports. Create a Commodore 64 project, write it for the new Klive 6502
+  assembler (`.k6502.asm`) or ca65, then Run, Debug, or export it as a `.prg`, `.d64`, `.tap` or
+  `.crt` file. The debugger steps the C64 and drive 8's own 6502, and the VIC-II, CIA, SID and 1541
+  Drive panels show the chips. Klive ships the ROMs. The old C64's 6510 and VIC panels, the
+  `.6510.asm` file type and its assembler are gone, and a project made for the old machine no longer
+  opens on a machine.
+
+### Features
+
+- **SAM Coupé ROM annotations:** ROM 3.0 and 3.1 are annotated to level 2. Every routine of ROM0 and
+  ROM1 is named and has a synopsis with its entry and exit conditions; data such as the keyword
+  list, the error messages and the font is marked as data; and both pages export as source that
+  reassembles to the ROM. Open them from Debug › ROM Annotations › SAM Coupé. The SAM's disassembly
+  also lists the data that follows a restart or a call as data: the calculator's operation bytes
+  after `RST 28h` and the ROM1 address after ROM0's `RST 30h`.
+- **Faster ZX Spectrum Next emulation:** a Next frame takes about a third less time at 28 MHz (the
+  NextZXOS menu went from 7.8 ms to 5.2 ms), and much less when a program runs the copper on every
+  line or uses Layer 2, the tilemap or sprites. The picture, the sound and the timing are unchanged.
+  On every machine, the scanline effect no longer rebuilds its overlay on every frame, which cost up
+  to 11 ms a frame in a large window.
+- **Commodore ROM annotations:** the C64's BASIC (901226-01), all five KERNALs (901227-01, -02, -03,
+  the SX-64's and the C64GS's) and the 1541 drive's DOS (325302-01/901229-05) are annotated to level
+  2. Every routine is named and has a synopsis with its entry and exit conditions, the KERNAL's jump
+  table says what each call takes and returns, the listing names the zero-page and page 2-3
+  variables after the Programmer's Reference Guide, and every ROM exports as 6502 source that
+  reassembles to the ROM. The Disassembly view shows the DOS annotations when its CPU selector is on
+  drive 8, and a ROM page opened from the ROM annotation editor is listed at the address it runs at
+  ($A000, $E000, $C000).
+- **Hide the editor minimap:** the new **View › Minimap** checkbox, and the matching "Show the
+  minimap" switch on the Settings dialog's Editor page, show or hide the minimap beside the code
+  editor. It is on by default and applies to every project (#1742).
+- **Cambridge Z88: a 640x200 LCD:** Settings › Machine › LCD resolution and the Machine menu offer
+  640 x 200 (25 text rows, SCW 80, SCH 25), and a snapshot saved with that LCD loads with it. OZ
+  sizes its screen from the Blink; the bundled OZ ROMs still use only the top 8 rows, as on the
+  other large LCDs (#1743).
+- **Cambridge Z88: a newer OZ V5.0B ROM:** the Cambridge Z88 (OZ v5.0B Int.) model now runs a later
+  build of the V5.0B beta, which adds FAT32 support and installs OZ updates from .upz files.
+  Existing projects that use this model load the new ROM.
+
+### Fixes
+
+- SAM Coupé: the colour bars on ROM 3.0's copyright screen stepped into the right border, because
+  the light-pen input (bit 5 of port 254) read high with no pen fitted; it now reads low, and the
+  ROM times each colour change into the blanking as on a real machine.
+- SAM Coupé: the SAA 1099 sound chip played enveloped channels too loud and applied buffered octave
+  and offset writes in the wrong order; it is now ported from SAASound, the model SimCoupé uses,
+  with Klive's own exact timing.
+- SAM Coupé: timing, video, interrupts, the disk controller and sound now match SimCoupé 1.2.17 in
+  many details, each found by a test program run in both emulators. The ASIC's memory and I/O
+  contention phases were wrong, so some instruction sequences ran up to 8 T-states slow in the
+  border and loops on screen lines up to 2% off. A palette, border or mode write showed one
+  character cell late. ATTR and the unused ports returned the next cell's bytes. A mode change
+  inside a cell did not draw the ASIC's artefact cell. Writing the same line number again ended a
+  line interrupt. MIDI OUT's interrupt and transmit flag came at the wrong time. The light-pen
+  registers did not freeze when the screen was switched off and read wrong on line 0. The disk
+  controller set its spin-up status bit without a spin-up. The beeper was a third too loud against
+  the SAA 1099.
+- Tape: TZX files that use pure-tone, pulse-sequence, pure-data or direct-recording blocks (12h-15h)
+  played incompletely: the ZX Spectrum models played a pure tone as silence, and the other three
+  block types were dropped on every machine, so tapes with custom loaders failed to load. They now
+  play on the ZX Spectrum 48K, 128K, +2/+3 and Next and on the SAM Coupé.
+- Disassembly: one very long row, such as a message string in a ROM listing, widened the instruction
+  column for the whole listing and pushed every end-of-line comment off the screen. The column now
+  stops at 40 characters; a longer row ends with an ellipsis and shows its whole text in a tooltip.
+- SAM Coupé: the System Variables panel described ERR_NR as the error number minus one, BORDCR as
+  the border colour and COMSV as the MIDI input vector, and named two variables differently from the
+  Technical Manual. They now follow the manual and the ROM: ERRNR (was ERR_NR) holds the error
+  number itself, BORDCR the lower screen's attributes, COMSV the comms interrupt vector, and `$5C08`
+  is RBHEAD (was LAST_K). BORDCOL, the value sent to the border, is listed too.
+- Screen recording: while a recording ran, the emulator paused after every frame until the recorder
+  had taken it, so the live sound kept running dry and played choppy (most audibly with a 128K
+  game's AY music). The emulator now keeps its pace while the frames are written.
+- Assembler: a forward-referenced negative index offset (`ld a,(ix-Fwd)`) was assembled with a
+  positive sign, and an index offset outside -128..127 (`(ix+200)`) wrapped silently; it is now an
+  error.
+- Assembler: `adc` and `sbc` with `hl,a`, `de,a`, `bc,a` or a 16-bit register and a value assembled
+  as the ZX Spectrum Next's `add` instructions instead of being refused.
+- Assembler: `.if`/`.elif` assembled the last true branch instead of the first, and a label on
+  `.endif` was undefined when no branch was taken.
+- Assembler: after a `.while` or a `.repeat` that stopped on errors, the following labels were no
+  longer global, so `.ent` and other global-scope pragmas failed.
+- Assembler: a structure field set inside a `.proc` from a later label was overwritten with the
+  structure's default bytes.
+- Assembler: a forward `jr` after a negative `.disp` was reported as out of range.
+- Assembler: a string used where a number is expected (`.org "a"`, `jr "a"`) stopped the build with
+  an internal error instead of reporting it on the line.
+- Assembler: an empty string (`.defm ""`, `.defb 1,"",2`) emitted a zero byte.
+- Assembler: absolute file names in `#include`, `.includebin` and `.comparebin` were looked up under
+  the source file's folder, and `.includebin` refused a file that exactly fills a bank.
+- Assembler: `.bank N noexport` banks were still written into the `.nex` file.
+- Assembler: `$$` in a macro argument was turned into `$`.
+- Assembler: `.tracehex` printed values from $10000 up with four digits only.
+- The assembler's error for an unknown `.model` name (Z0303) listed only some of the Z80 models, and
+  the 6502 assembler showed the Z80's list instead of its own. It now names the model that was
+  written and lists every model the assembler accepts.
+- Creating a project with `newp` (or the New Project dialog) for a machine or template that has no
+  project template failed with a raw "ENOENT ... lstat" error and left an empty project folder
+  behind; it now says which machines or templates exist and writes nothing (#1744).
+- Changing the Cambridge Z88's LCD resolution reset the machine to its model's configuration: the
+  ROM went back to the model's, the cards came out of their slots, and what OZ had written into a
+  flash card was lost. The machine now keeps its ROM and its cards, with their contents, and is
+  hard-reset with the new LCD size.
+
 ## 0.70.0 (2026-11-22)
 
 ### Highlights
