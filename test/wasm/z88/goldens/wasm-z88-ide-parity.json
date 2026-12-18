@@ -1,20 +1,20 @@
 {
  "OZ50 after booting and a few keys: getCpuState()": {
-  "af": 19068,
+  "af": 12322,
   "bc": 0,
   "de": 30720,
-  "hl": 31306,
+  "hl": 31536,
   "af_": 256,
   "bc_": 20494,
   "de_": 12,
   "hl_": 48531,
-  "pc": 62043,
+  "pc": 62288,
   "sp": 6806,
   "ix": 30950,
   "iy": 9370,
-  "ir": 36,
-  "wz": 62042,
-  "tacts": 30212100,
+  "ir": 77,
+  "wz": 30937,
+  "tacts": 30212103,
   "tactsAtLastStart": 0,
   "interruptMode": 1,
   "iff1": true,
@@ -22,15 +22,15 @@
   "sigINT": false,
   "halted": false,
   "snoozed": false,
-  "opStartAddress": 62042,
+  "opStartAddress": 62285,
   "lastMemoryReads": {
    "byteLength": 16,
-   "sha256": "5a1e83bf60f6f9656a1affe9f6937c57823b7b4f3f2e7944a7726cb82801a3e5"
+   "sha256": "bd621d10abd496bff7d31a68a0ce6175375aecb3230c3ce924b063af307c29f9"
   },
-  "lastMemoryReadValue": 113,
+  "lastMemoryReadValue": 0,
   "lastMemoryWrites": {
    "byteLength": 16,
-   "sha256": "f758f6e65612384428ee2f552f5231746899255ddd81377623f2b8883373db36"
+   "sha256": "a98a2bc2a7e74f4363ab1b13f799e9ee69726ddc80246df3447af9cce581aded"
   },
   "lastMemoryWriteValue": 0,
   "lastIoReadValue": 255,
@@ -39,8 +39,8 @@
  },
  "OZ50 after booting and a few keys: getCpuStateChunk()": {
   "state": 0,
-  "pcValue": 62043,
-  "tacts": 30212100
+  "pcValue": 62288,
+  "tacts": 30212103
  },
  "OZ50 after booting and a few keys: getBlinkState()": {
   "SR0": 33,
@@ -881,16 +881,16 @@
  "OZ50 after booting and a few keys: getCallStack()": {
   "sp": 6806,
   "frames": [
-   31252,
-   61928,
-   62789,
-   62392,
+   31508,
+   62167,
+   63028,
+   62631,
    41015,
    3908,
    8366,
-   50105,
-   50004,
-   49300,
+   50310,
+   50209,
+   16386,
    3120,
    10284,
    3340,
@@ -912,13 +912,13 @@
  "OZ50 after booting and a few keys: getMemoryContents()": {
   "memory": {
    "byteLength": 65536,
-   "sha256": "096ef5fb2b399ef8f47b031387aa849ef650dd2be5b6a154c6313ea2c8c44b3f"
+   "sha256": "1802814abf5d8a83f32bb9044d2ecb71bcb736acf3c72990793646d925d42af3"
   },
-  "pc": 62043,
-  "af": 19068,
+  "pc": 62288,
+  "af": 12322,
   "bc": 0,
   "de": 30720,
-  "hl": 31306,
+  "hl": 31536,
   "af_": 256,
   "bc_": 20494,
   "de_": 12,
@@ -926,8 +926,8 @@
   "sp": 6806,
   "ix": 30950,
   "iy": 9370,
-  "ir": 36,
-  "wz": 62042,
+  "ir": 77,
+  "wz": 30937,
   "partitionLabels": [
    "20",
    "21",
@@ -951,12 +951,12 @@
   "selectedRom": 0,
   "selectedBank": 0,
   "memBreakpoints": [],
-  "tacts": 30212100,
+  "tacts": 30212103,
   "osInitialized": true
  },
  "OZ50 after booting and a few keys: getMemoryContents(<every bank>)": {
   "steps": 256,
-  "sha256": "3a599c7ad4c1c6abc7ebe3b9be56fa40824e3dba51014c4345074199cda7d3bb"
+  "sha256": "efb2d2d59e862fa02f8a53bd86613e60cd72a955a30a3516277a710fe7ace6a3"
  },
  "OZ40 after booting and a few keys: getCpuState()": {
   "af": 84,

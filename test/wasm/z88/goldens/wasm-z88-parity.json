@@ -59,18 +59,18 @@
    "height": 64,
    "sha256": "6cdd259c8ecbe61fbc369f3293c1961541386954a223b17a37899d7fd9ad42da"
   },
-  "memory": "724aedd58d197c3ff7abc09ab48413c77003a7163451ac6ea5aab516d1f84f2c"
+  "memory": "b1f6193cd70c58ec1a920a135e94f1272e04c5a72c32bbe106920d0682231cb5"
  },
  "boot OZ50: at frame 1": {
   "registers": {
    "af": 836,
    "bc": 0,
    "de": 0,
-   "hl": 52150,
+   "hl": 52364,
    "ix": 0,
    "iy": 0,
    "sp": 23,
-   "pc": 52147,
+   "pc": 52361,
    "i": 0,
    "iff1": true,
    "interruptMode": 1,
@@ -125,7 +125,7 @@
    "count": 220,
    "sha256": "36a26ecce01fa5b0397415be067d3d275359a48fce772eb50a916862e0bec1d6"
   },
-  "memory": "724aedd58d197c3ff7abc09ab48413c77003a7163451ac6ea5aab516d1f84f2c"
+  "memory": "b1f6193cd70c58ec1a920a135e94f1272e04c5a72c32bbe106920d0682231cb5"
  },
  "boot OZ50: at frame 7": {
   "registers": {
@@ -191,7 +191,7 @@
    "count": 220,
    "sha256": "36a26ecce01fa5b0397415be067d3d275359a48fce772eb50a916862e0bec1d6"
   },
-  "memory": "724aedd58d197c3ff7abc09ab48413c77003a7163451ac6ea5aab516d1f84f2c"
+  "memory": "b1f6193cd70c58ec1a920a135e94f1272e04c5a72c32bbe106920d0682231cb5"
  },
  "boot OZ50: at frame 8": {
   "registers": {
@@ -257,7 +257,7 @@
    "count": 221,
    "sha256": "4bcd1d733a353b8de5512ea22b608ebc74c4a818fe00663ff32ea4f7a3dd808a"
   },
-  "memory": "724aedd58d197c3ff7abc09ab48413c77003a7163451ac6ea5aab516d1f84f2c"
+  "memory": "b1f6193cd70c58ec1a920a135e94f1272e04c5a72c32bbe106920d0682231cb5"
  },
  "boot OZ50: at frame 9": {
   "registers": {
@@ -323,24 +323,24 @@
    "count": 220,
    "sha256": "36a26ecce01fa5b0397415be067d3d275359a48fce772eb50a916862e0bec1d6"
   },
-  "memory": "724aedd58d197c3ff7abc09ab48413c77003a7163451ac6ea5aab516d1f84f2c"
+  "memory": "b1f6193cd70c58ec1a920a135e94f1272e04c5a72c32bbe106920d0682231cb5"
  },
  "boot OZ50: at frame 50": {
   "registers": {
-   "af": 21010,
+   "af": 21140,
    "bc": 0,
    "de": 30720,
    "hl": 30802,
    "ix": 30950,
    "iy": 8174,
-   "sp": 8144,
-   "pc": 62252,
+   "sp": 8146,
+   "pc": 62298,
    "i": 0,
    "iff1": false,
    "interruptMode": 1,
    "halted": false
   },
-  "tacts": 819218,
+  "tacts": 819206,
   "frames": 50,
   "snoozed": false,
   "sleeping": false,
@@ -389,24 +389,24 @@
    "count": 221,
    "sha256": "4bcd1d733a353b8de5512ea22b608ebc74c4a818fe00663ff32ea4f7a3dd808a"
   },
-  "memory": "ad9648ceb91c55b44ad4930d4efe8dc83ab60de7cea84ed88ee56468e3f240c8"
+  "memory": "9de908ec4b52624eade2ed9781c4ab64df23b0758946382b2bf23ca42f799271"
  },
  "boot OZ50: at frame 200": {
   "registers": {
    "af": 62373,
-   "bc": 9460,
-   "de": 39692,
-   "hl": 39691,
-   "ix": 1291,
+   "bc": 9489,
+   "de": 39663,
+   "hl": 39662,
+   "ix": 1280,
    "iy": 0,
    "sp": 8176,
-   "pc": 58459,
+   "pc": 58584,
    "i": 0,
    "iff1": false,
    "interruptMode": 1,
    "halted": false
   },
-  "tacts": 3276819,
+  "tacts": 3276804,
   "frames": 200,
   "snoozed": false,
   "sleeping": false,
@@ -455,18 +455,18 @@
    "count": 221,
    "sha256": "4bcd1d733a353b8de5512ea22b608ebc74c4a818fe00663ff32ea4f7a3dd808a"
   },
-  "memory": "35d1d7cf63e33aa098f3708424ed984585057cb1444851e37a0547cc0019b2a3"
+  "memory": "60debea1850c9daef0113c2e67e4fb56c98aa6ff62f0019a1f530d62c03f6861"
  },
  "boot OZ50: at frame 600": {
   "registers": {
    "af": 62373,
-   "bc": 9044,
-   "de": 40108,
-   "hl": 40107,
-   "ix": 1291,
+   "bc": 9151,
+   "de": 40001,
+   "hl": 40000,
+   "ix": 1280,
    "iy": 0,
    "sp": 8176,
-   "pc": 58459,
+   "pc": 58584,
    "i": 0,
    "iff1": false,
    "interruptMode": 1,
@@ -521,24 +521,24 @@
    "count": 221,
    "sha256": "4bcd1d733a353b8de5512ea22b608ebc74c4a818fe00663ff32ea4f7a3dd808a"
   },
-  "memory": "75403c5c6fabb9f838d86fdeeb0adfc19139071482848f3a396e1796669424ca"
+  "memory": "77acdb2b71691ca8d4951a75b46c4e5b0996c085ecb8c340a2f51eecff38ccab"
  },
  "boot OZ50: at frame 1700": {
   "registers": {
-   "af": 65364,
+   "af": 65452,
    "bc": 1201,
    "de": 1536,
-   "hl": 1283,
+   "hl": 1293,
    "ix": 7,
    "iy": 7727,
    "sp": 7715,
-   "pc": 51837,
+   "pc": 52054,
    "i": 0,
    "iff1": false,
    "interruptMode": 1,
    "halted": false
   },
-  "tacts": 27852806,
+  "tacts": 27852815,
   "frames": 1700,
   "snoozed": true,
   "sleeping": false,
@@ -581,13 +581,13 @@
   "lcd": {
    "width": 640,
    "height": 64,
-   "sha256": "2ffbdcb162df9ab12a1c063647a7612c9be38f31b787603aa0a0df5b20888978"
+   "sha256": "3c69c626b60dda5fcf2f8f134023b8f2b84dbb73a4e1f2c44ef150146a9cd5c4"
   },
   "audio": {
    "count": 221,
    "sha256": "4bcd1d733a353b8de5512ea22b608ebc74c4a818fe00663ff32ea4f7a3dd808a"
   },
-  "memory": "bd08a1991b6735b6dc22ea1b9c3cb62b16aa0e772e8361dad2204ff6a3044354"
+  "memory": "f9881fec2496d6997ef5ef8a6e6626d1ab308c5c467b5b93cbf94e35591d8e83"
  },
  "boot OZ47: after the hard reset": {
   "registers": {
@@ -6951,20 +6951,20 @@
  },
  "typing OZ50: after booting": {
   "registers": {
-   "af": 65364,
+   "af": 65452,
    "bc": 1201,
    "de": 1536,
-   "hl": 1283,
+   "hl": 1293,
    "ix": 7,
    "iy": 7727,
    "sp": 7715,
-   "pc": 51837,
+   "pc": 52054,
    "i": 0,
    "iff1": false,
    "interruptMode": 1,
    "halted": false
   },
-  "tacts": 27852806,
+  "tacts": 27852815,
   "frames": 1700,
   "snoozed": true,
   "sleeping": false,
@@ -7007,196 +7007,196 @@
   "lcd": {
    "width": 640,
    "height": 64,
-   "sha256": "2ffbdcb162df9ab12a1c063647a7612c9be38f31b787603aa0a0df5b20888978"
+   "sha256": "3c69c626b60dda5fcf2f8f134023b8f2b84dbb73a4e1f2c44ef150146a9cd5c4"
   },
-  "memory": "bd08a1991b6735b6dc22ea1b9c3cb62b16aa0e772e8361dad2204ff6a3044354"
+  "memory": "f9881fec2496d6997ef5ef8a6e6626d1ab308c5c467b5b93cbf94e35591d8e83"
  },
  "typing OZ50: holding Index (#0)": {
   "steps": 6,
-  "sha256": "797f5de668c4e39b512d25f57737adb6ea8d9cd5cf44cbd07ad22342a9a814ec"
+  "sha256": "a43fa26612b9ecdd6cb2c2d32974880a515ce0696be82b0c4a48b77406c41ef4"
  },
  "typing OZ50: after releasing Index (#0)": {
   "steps": 18,
-  "sha256": "b6b199afb7e8b91af0253675ca57a22407c2871a95360b922796370678c1b3ff"
+  "sha256": "1f4f8feb947b1e425962c769669bf07b9b0b90fdc291bd46c3f9b4677a971254"
  },
  "typing OZ50: holding Down (#1)": {
   "steps": 6,
-  "sha256": "7b03a0311169bcd381c9945b247370fd4003549e28df10f560dcc36e31d12243"
+  "sha256": "af20923262d38026c861a07114bff1283cc19bbac46fef0833574e585ebf01e1"
  },
  "typing OZ50: after releasing Down (#1)": {
   "steps": 18,
-  "sha256": "326c0d8dddcae5993f0cccb3af9f28e8a247714e2eae84973cb20c24a37f3c03"
+  "sha256": "d8fe811a39bfaeb1a97ef099b384d178947617d2b8c04a19a6962baba144b397"
  },
  "typing OZ50: holding Down (#2)": {
   "steps": 6,
-  "sha256": "5aca52157befb36c04e83690255c7bd8e3ca69b76fdb1bf1080215eb03b65f1f"
+  "sha256": "cbd3f807f65d135cd75dbaa6f5c4d514b14abaec76966906d972f137caa27b31"
  },
  "typing OZ50: after releasing Down (#2)": {
   "steps": 18,
-  "sha256": "4d01be6be40683e34c79672555747870b28042cb1cee29ab855995aa5d5ef4b9"
+  "sha256": "ed5ebf661262eb80fd07eb894c419ed1eb2007c005b1c6fadc009df23ea4161c"
  },
  "typing OZ50: holding Menu (#3)": {
   "steps": 6,
-  "sha256": "75cee2d038cd543f078f635ad2ca5435402d6f807b5289cc8a2362327e6fc40b"
+  "sha256": "28c4bc2b6c1734630e47d06a5565c6324ad8921d19ab0c68422381b142a263b2"
  },
  "typing OZ50: after releasing Menu (#3)": {
   "steps": 18,
-  "sha256": "164759e9efbb426341f1061782480e30c204df11e02180882051a0fb4b885e62"
+  "sha256": "1760a77eea08be7c95e93e13bdc223159c887f2c7d7016f2f0c6b35803e9e7be"
  },
  "typing OZ50: holding Escape (#4)": {
   "steps": 6,
-  "sha256": "6ea4fd23c273b2be1c02e1db6149db91be55bf846fc4ae4d1fbda04c3e102fb7"
+  "sha256": "3fcc7f65d64a6a512965e82227fb81d55a22d685d9a0f85b0188939dd4577132"
  },
  "typing OZ50: after releasing Escape (#4)": {
   "steps": 18,
-  "sha256": "d2de82cd9b8549b30a56a7f3257a646a188f9fd9841ae2980461fbf305bcb578"
+  "sha256": "e736cd6aad6bd4da8791b1ca40a428a76766a1ba8f3e98df1815e3649caaa2c4"
  },
  "typing OZ50: holding Diamond+P (#5)": {
   "steps": 6,
-  "sha256": "66dbedd62d9092cfa3e5fc103e39d619d18399ceaded7c624e90c35625da9cfd"
+  "sha256": "e97e69041c3dd2efc19a45cf635f8c76035a21538dc907882c4a1c27ddb48793"
  },
  "typing OZ50: after releasing Diamond+P (#5)": {
   "steps": 18,
-  "sha256": "4446074e73e007cf5cc2dafcc9c1ce1f2280792fcbb26d76b10dd29c4d2424b0"
+  "sha256": "f560ef30a56f49be97bcc0d68506e7b7a9fdff1fd15f8d56b0cf38ab7a2b7e97"
  },
  "typing OZ50: holding H (#6)": {
   "steps": 6,
-  "sha256": "be7e0d37a8ee18d1b591da685507dcb2ec46081fcfc03b2bac9e1d5183949928"
+  "sha256": "7b2f8f224fe462a89246e79dbf7fe776553775181ce0b83c1dec23b04a7893f1"
  },
  "typing OZ50: after releasing H (#6)": {
   "steps": 18,
-  "sha256": "83809fd8a691300597b53ead6dc6bf0b0d6bfa51de98c98c04fbaf0385c60777"
+  "sha256": "29de7b7f57211ad678510960b720c09820ad8e121430b13b427503c23225e9a9"
  },
  "typing OZ50: holding E (#7)": {
   "steps": 6,
-  "sha256": "310ad109eec45eb0eb11e1b202efa28abcd91218f79284df86ba81633cda2eb4"
+  "sha256": "99897f1433bdf2c1b976b0824e290de6342ffb2170c00bfe72b5459436d4a8a7"
  },
  "typing OZ50: after releasing E (#7)": {
   "steps": 18,
-  "sha256": "7a04326c134a2bbe6e017b38cd2a69d2c86e927423660f154fcb647e26ce3ff6"
+  "sha256": "9af7f5f2ab1225b0a1ad0ed1040fbdb90c8ee7f5309aa1ace18ee2801a060343"
  },
  "typing OZ50: holding L (#8)": {
   "steps": 6,
-  "sha256": "56c5f0568d55b2a88dbcf07ccfdc60498cf57dabdb292ae292744b57f995350a"
+  "sha256": "50af6bdaac80918e31e4b757ca2bcd396cdca95a146fa9c7f935b166995d1e99"
  },
  "typing OZ50: after releasing L (#8)": {
   "steps": 18,
-  "sha256": "1b75c6b35ad140f26bcd423e48e92df1f482d8f5f32d9df88fe67d0d557f62ed"
+  "sha256": "8d4cef2d1e8353496c8bec5873c537327fa31b9631012d5be01752a66969b067"
  },
  "typing OZ50: holding L (#9)": {
   "steps": 6,
-  "sha256": "43a19ab0ab4a0a0ebd9053a2101bf1316c83d749d8f83f72d53699a55e8a3074"
+  "sha256": "1b7aa111c4e8bbbcac7bc2f94b1209d6591b0d2c25ae62294b6198a7f122099a"
  },
  "typing OZ50: after releasing L (#9)": {
   "steps": 18,
-  "sha256": "6aa19d0c6d4ec4f45ed3cfa0cc5973a20d05b92c040b37aaf27228fc69c22864"
+  "sha256": "9e97ddf6a627397740ab3ed69b5270d82a3f20d70fa90f86c398460453c46b15"
  },
  "typing OZ50: holding O (#10)": {
   "steps": 6,
-  "sha256": "b1c05c1c02d13e92c8331063bf83ac40c3a5a41b416fe6b6c24cfae159dd2799"
+  "sha256": "482935318b3ab7b942f45b22df61ac13617d1d3df759a8f817136d792a220181"
  },
  "typing OZ50: after releasing O (#10)": {
   "steps": 18,
-  "sha256": "35595d6f96fa478f08d286a6483165b7b0777f593b40c00ee14b4353b8f973eb"
+  "sha256": "1112e4fcfc52697430db9040a5c3df202fed8cfe3552e7b30cfeb1d020971175"
  },
  "typing OZ50: holding Enter (#11)": {
   "steps": 6,
-  "sha256": "b735997a5f98852f6b128ac04661b671dc35e7c9fa7ddd6221b0b4ca241552df"
+  "sha256": "9f4f11a85ddf7094615937f4a7a7c6645d8c7a294977c350e7d62ee327886d53"
  },
  "typing OZ50: after releasing Enter (#11)": {
   "steps": 18,
-  "sha256": "d87ab646eada9bfb1fa1c188af7aafae7d2998c9a35068e023625cb596e27499"
+  "sha256": "92f087682aefda41727b864b54d3207e98e2dbbfd23638e09d522aee37078b05"
  },
  "typing OZ50: holding ShiftL+N1 (#12)": {
   "steps": 6,
-  "sha256": "948c6e6883131b0448063138d59fcdda965537e1cae62d7c1f9327ddbac3251f"
+  "sha256": "b098ec3d3b809a6fc3d069e9d7d61932f29fbf14343ac53fb6aed10354d6e685"
  },
  "typing OZ50: after releasing ShiftL+N1 (#12)": {
   "steps": 18,
-  "sha256": "1763f5a112607af2a06993a6a3dc348812c2d370acf9e8347d0968bd6fb027a6"
+  "sha256": "976256a4009f4488a16fe99d2b1d3a0174189dd6584a5bf82ab6c2f60da8d177"
  },
  "typing OZ50: holding CapsLock (#13)": {
   "steps": 6,
-  "sha256": "b3d1361bc89d76a764f66d1259b2cfa97a254a9dbb4a63a780b861ecbd3d7427"
+  "sha256": "4dacc8d961b82036df58739ad0f94b29681a2c69736fc5337986896b7479cf01"
  },
  "typing OZ50: after releasing CapsLock (#13)": {
   "steps": 18,
-  "sha256": "5993c9aeb17d54ba15f7b07e9ed355f244b82b64f5ca3c63588f647a43b45217"
+  "sha256": "ec7c7755fc3f0386def2464e1323e4e1141495abb511a6d3e4da6d9086a053ff"
  },
  "typing OZ50: holding Q (#14)": {
   "steps": 6,
-  "sha256": "4b3bf3fbf34e7db88fe23286311ad87aa7c0b66a530e9ac95e47160e48a2f580"
+  "sha256": "b28cf8b8b9ed7ae6012c1e402e0eee2226cb6f44e4d00a17c9995828768332e8"
  },
  "typing OZ50: after releasing Q (#14)": {
   "steps": 18,
-  "sha256": "7806702e827bded55f679e91832e0b6da2449e3bd8e71efd0eb42e47cda02aeb"
+  "sha256": "32296e280a1085d1b0b30585fecc8ea1ecce01dd298b42c19f978774d86ec79b"
  },
  "typing OZ50: holding Delete (#15)": {
   "steps": 6,
-  "sha256": "c3c5a0c0d9eb83040a5e973038e552fdf1c87b7bc1acb4324a72bd66347a64a3"
+  "sha256": "d446c3dabb3551b1589675a5b91250e2a6c5f670dec1808000a5abe94e10bd4c"
  },
  "typing OZ50: after releasing Delete (#15)": {
   "steps": 18,
-  "sha256": "2a670f11db126e74eea79dfa04c5c1bf07c5062ca703af45130dbe5be0e2f56e"
+  "sha256": "206cc679e34358c7c343aa5f6c4c5779a77370e2b33048c3d381a734d9d04349"
  },
  "typing OZ50: holding Left (#16)": {
   "steps": 6,
-  "sha256": "1e6136b537bc9fa7329566eadbc56609bbe28c1a037a63c35040a0a856223ba8"
+  "sha256": "b5e669fc3becbced1e5057efea4a00487ce09c4101b6f6c96035d286ffae4476"
  },
  "typing OZ50: after releasing Left (#16)": {
   "steps": 18,
-  "sha256": "3432ec67a1de573ede3b49e7a5e5c424ffc55b8ea97da034d646be9b478a4e82"
+  "sha256": "369e29b72e8be6183b5efd50bb4a2e682b504dc94edf12131f7185840a0edf99"
  },
  "typing OZ50: holding Help (#17)": {
   "steps": 6,
-  "sha256": "83b48c2de671d8c46a1029c5ef15d82c972681efce39de37a5ec63858f291f08"
+  "sha256": "9ecbe7981682b1ae118c7c681f8f6efe7b0d2c5b9595aa64bd323b233a71711e"
  },
  "typing OZ50: after releasing Help (#17)": {
   "steps": 18,
-  "sha256": "58402ea592e9eaaa2b82c23c5a4a33ed1c08af8e3bd5e5ccf89301dea5638534"
+  "sha256": "436bb55eebc7b7c88d694e85b7924b6bc6d35492032dc2138c713cf44ecf840c"
  },
  "typing OZ50: holding Escape (#18)": {
   "steps": 6,
-  "sha256": "b9c6970ac03a88cb111dc77f18842775f624459435a6ad4df1942c007446ccc1"
+  "sha256": "9565d10ad8737374a5b8011bc7ee8ecd915d5363ded7568d7274793c2a18bbff"
  },
  "typing OZ50: after releasing Escape (#18)": {
   "steps": 18,
-  "sha256": "c0e131134b6c49d7cd26f9fbc3f1a7f8e56441b6ff8305e0d73604a219b991aa"
+  "sha256": "2ef9788153e65d9afae4d673a7ea4c37470e39892f528ea8297f89d572e544d5"
  },
  "typing OZ50: holding Square+Index (#19)": {
   "steps": 6,
-  "sha256": "995ccdfa94c413e8b09f5e0aafc33a4bda2cc66b3ee33c4cd087e55a263c05b7"
+  "sha256": "1b0f969522c687cdf5bea777a7a06510c28615419d6c421160607b0540d10dba"
  },
  "typing OZ50: after releasing Square+Index (#19)": {
   "steps": 18,
-  "sha256": "af913edc4665d07de04e2d07e5c18278c6216f8c8dfe4ea71930ebe1e0227170"
+  "sha256": "710a9cb37de5d1797d39884b2f67ac94f74502be0b39b003b17fb712d977e931"
  },
  "typing OZ50: holding Escape (#20)": {
   "steps": 6,
-  "sha256": "6ff05adddeebfb554da3fc14ee13c34dd87d85aa6541384606289aaac7ce040c"
+  "sha256": "4634d6b7e07813c3100efc7c551c7aa23aa714ddbc2940dcac732453eeac04de"
  },
  "typing OZ50: after releasing Escape (#20)": {
   "steps": 18,
-  "sha256": "6d06f0f6e3c79b5561f60640529bbaaf4e3ab8e4008d9fa35c619709efd6a84b"
+  "sha256": "0ef6e25fe8c1668ad57f2cf70bc5f51ec45e80e7a65e163b92d9af6e2dd1a790"
  },
  "typing OZ50: holding Index (#21)": {
   "steps": 6,
-  "sha256": "42aeb40fd8aff6da9d463da3037c0a9cbf72cb5c60c2960122a8f9caf9160aad"
+  "sha256": "4a75bb63398229df1df9bab2535a513acc3f14758fc2acb5bdb438a35f45fcae"
  },
  "typing OZ50: after releasing Index (#21)": {
   "steps": 18,
-  "sha256": "1ec69d663cdc9488574eb0788490d95193aad520a04ac06642011bfaa4470bab"
+  "sha256": "d44ceaac6efc2450571febb613606aa1c91917e7a2d4981e43add0a015d1a43a"
  },
  "typing OZ50: at the end": {
   "registers": {
-   "af": 8705,
-   "bc": 8482,
-   "de": 49464,
-   "hl": 8482,
-   "ix": 4128,
-   "iy": 7886,
-   "sp": 7562,
-   "pc": 54453,
+   "af": 261,
+   "bc": 21,
+   "de": 41131,
+   "hl": 7736,
+   "ix": 4144,
+   "iy": 16258,
+   "sp": 7568,
+   "pc": 60546,
    "i": 0,
    "iff1": true,
    "interruptMode": 1,
@@ -7208,8 +7208,8 @@
   "sleeping": false,
   "blink": {
    "SR0": 33,
-   "SR1": 34,
-   "SR2": 33,
+   "SR1": 0,
+   "SR2": 63,
    "SR3": 0,
    "TIM0": 172,
    "TIM1": 7,
@@ -7245,13 +7245,13 @@
   "lcd": {
    "width": 640,
    "height": 64,
-   "sha256": "8de98b9426e2adf271dad28f4191ba01b51e34258a812b272d77d734435e3db6"
+   "sha256": "7984109fb34e1d455b3dc8ae0413bc7b74e30867fbefa7e6658ba8fc50b2f4a5"
   },
   "audio": {
    "count": 221,
    "sha256": "4bcd1d733a353b8de5512ea22b608ebc74c4a818fe00663ff32ea4f7a3dd808a"
   },
-  "memory": "ead0d7caad1a74d062844ef1d2bb7786c5c0349332c43b4cb4e255b96a6ca064"
+  "memory": "281a33b5a5b95036a82910714b0374366b906c5f6f6521eb73a34bc4ebc1bdf6"
  },
  "typing OZ47: after booting": {
   "registers": {
