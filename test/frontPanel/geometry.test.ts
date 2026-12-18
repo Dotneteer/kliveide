@@ -5,6 +5,8 @@ import { machineRegistry } from "@common/machines/machine-registry";
 import { machineHasKeyboard } from "@common/machines/machineHasKeyboard";
 import { MI_C64, MI_SOUTHERN_CROSS, MI_SPECTRUM_48 } from "@common/machines/constants";
 import { SC_FRONT_PANEL } from "@emu/machines/southernCross/scFrontPanel";
+import { TEC1_FRONT_PANEL, TEC1B_FRONT_PANEL, tec1FrontPanelOf } from "@emu/machines/tec1/tec1FrontPanel";
+import { Tec1KeyCode } from "@emu/machines/tec1/Tec1KeyCode";
 import { ScKeyCode } from "@emu/machines/southernCross/ScKeyCode";
 
 /** Every light a panel draws, once per shape owner (a digit's 8, an LED's 1) */
@@ -76,8 +78,36 @@ describe("front panel geometry", () => {
     expect(codes).toEqual(Object.values(ScKeyCode).sort((a, b) => a - b));
   });
 
+  it("the TEC-1 panels are laid out as the board: keypad rows of five, the function keys on the left", () => {
+    for (const panel of [TEC1_FRONT_PANEL, TEC1B_FRONT_PANEL]) {
+      expect(panelDigits(panel).map((d) => d.firstLight), panel.id).toEqual([40, 32, 24, 16, 8, 0]);
+      const keypad = panel.elements.find((e) => e.kind === "keypad");
+      expect(keypad?.kind === "keypad" && keypad.rows.map((r) => r.map((k) => k.legend).join(" "))).toEqual([
+        "AD 3 7 B F",
+        "GO 2 6 A E",
+        "\u2212 1 5 9 D",
+        "+ 0 4 8 C"
+      ]);
+    }
+    // --- Every encoder key and RESET once; Shift only from the TEC-1B on
+    const codesOf = (panel: typeof TEC1_FRONT_PANEL) =>
+      [
+        ...panel.elements.flatMap((e) => (e.kind === "keypad" ? e.rows.flat().map((k) => k.code) : [])),
+        ...panel.elements.flatMap((e) => (e.kind === "key" ? [e.code] : []))
+      ].sort((a, b) => a - b);
+    const all = Object.values(Tec1KeyCode).sort((a, b) => a - b);
+    expect(codesOf(TEC1B_FRONT_PANEL)).toEqual(all);
+    expect(codesOf(TEC1_FRONT_PANEL)).toEqual(all.filter((c) => c !== Tec1KeyCode.Shift));
+    expect(getFrontPanel("tec1", "tec1")).toBe(TEC1_FRONT_PANEL);
+    for (const model of ["tec1b", "tec1d", "tec1f"]) {
+      expect(getFrontPanel("tec1", model), model).toBe(TEC1B_FRONT_PANEL);
+      expect(tec1FrontPanelOf(model), model).toBe(TEC1B_FRONT_PANEL);
+    }
+  });
+
   it("a front-panel machine shows no keyboard split", () => {
     expect(machineHasKeyboard(MI_SOUTHERN_CROSS, "sc33")).toBe(false);
+    expect(machineHasKeyboard("tec1", "tec1d")).toBe(false);
     expect(machineHasKeyboard(MI_SPECTRUM_48, undefined)).toBe(true);
     expect(machineHasKeyboard(MI_C64, "c64gs")).toBe(false);
     expect(machineHasKeyboard(MI_C64, undefined)).toBe(true);

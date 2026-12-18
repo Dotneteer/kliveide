@@ -75,3 +75,13 @@ ones) is a type, a geometry function, a case in the view and a case in the raste
   port comments (`dev/ai/southern-cross.md`, "Rules").
 - **Measure `IND_DUTY_REF`, do not compute it.** The SCM 1.8 scan counted 3.4 % from the source and
   measured 3.3 % in the core; a reference of 3.4 % left the monitor's digits at 252-254.
+  The TEC-1's MON-1 family scans much longer, 11.07 % per digit at any clock, so its reference is 0.105: a
+  monitor's duty depends on its scan loop, not on the board, and a reference copied from another machine
+  shows one monitor too dim or another too bright.
+- **A panel can differ by model.** `getFrontPanel(id, modelId)` looks the model up first (`MODEL_PANELS` in
+  `frontPanelRegistry.ts`; the TEC-1's Shift key exists from the TEC-1B on), and the machine's `frontPanel`
+  getter returns the same panel, so the view, the rasterizer and the harness agree. Register every variant in
+  `FRONT_PANELS`, so the geometry tests check each.
+- **Check a panel by eye from the rasterizer.** `createFrontPanelRaster(panel).draw(lights)` and
+  `encodePng` (`common/imaging/png.ts`) give the picture the emulator shows, from a harness session, with no
+  app running.

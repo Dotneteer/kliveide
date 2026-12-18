@@ -47,7 +47,8 @@ import {
   MI_ENTERPRISE,
   MI_SAM_COUPE,
   MI_C64,
-  MI_SOUTHERN_CROSS
+  MI_SOUTHERN_CROSS,
+  MI_TEC1
 } from "./constants";
 import {
   ZX80_ROM,
@@ -105,6 +106,8 @@ import { C64_PROFILES, type C64Profile } from "@emu/machines/commodore/c64/c64Pr
 import { CBM_ROMS } from "@common/commodore/cbmRoms";
 import { SC_CLOCK_FAST, SC_TACTS_IN_FRAME } from "@emu/machines/southernCross/scMachineInfo";
 import { SC_MONITOR_ROM, SC_ROM_SIZE } from "@emu/machines/southernCross/ScRoms";
+import { TEC1_CLOCK_1F, TEC1_CLOCK_CRYSTAL, tec1TactsInFrame } from "@emu/machines/tec1/tec1MachineInfo";
+import { TEC1_MON1_ROM, TEC1_MON1B_ROM, TEC1_MON1B2_ROM, TEC1_SCM18_1F_ROM, type Tec1RomImage } from "@emu/machines/tec1/Tec1Roms";
 import { getP3RomSet } from "@emu/machines/zxSpectrumP3e/p3RomSets";
 import { TIMEX_MODELS_INFO } from "@emu/machines/timex/timexModels";
 import { SP128_TIMINGS } from "@emu/machines/zxSpectrum128/sp128Timings";
@@ -228,6 +231,29 @@ type Overrides = Partial<Omit<SpecSource, "display" | "timing">> & {
 };
 
 type MachineSpecs = { base: SpecSource; models?: Record<string, Overrides> };
+
+/** A TEC-1 model's sheet: its clock, its monitor ROM, its RAM and its keypad (`tec1MachineInfo.ts`) */
+function tec1Sheet(clockHz: number, rom: Tec1RomImage, ramKb: number, keypad: MessageKey): SpecSource {
+  return {
+    cpu: "Zilog Z80",
+    clockHz,
+    rom: [{ id: rom.name, kb: rom.size / 1024, role: tx("hardware.rom.tec1Monitor") }],
+    ramKb,
+    display: {
+      kind: "led",
+      width: 6,
+      height: 1,
+      rasterWidth: 6,
+      rasterHeight: 1,
+      colours: tx("hardware.colours.redLed"),
+      text: tx("hardware.text.tec1")
+    },
+    timing: { unit: "T-states", perFrame: tec1TactsInFrame(clockHz), note: tx("hardware.timing.tec1") },
+    sound: [tx("hardware.sound.tec1")],
+    media: [],
+    input: [{ label: tx("hardware.input.keypad"), value: tx(keypad) }]
+  };
+}
 
 /** A C64 model's sheet from its profile (`c64Profiles.ts`): its CPU, clock, KERNAL, VIC-II, timing and SID */
 function c64Sheet(profile: C64Profile): SpecSource {
@@ -736,6 +762,16 @@ export const HARDWARE_SPECS: Readonly<Record<string, MachineSpecs>> = {
       sound: [tx("hardware.sound.southernCross")],
       media: [],
       input: [{ label: tx("hardware.input.keypad"), value: tx("hardware.keyboard.southernCross") }]
+    }
+  },
+  [MI_TEC1]: {
+    // --- tec1MachineInfo.ts, Tec1Roms.ts, wasm/tec1/ (`dev/plans/TEC1_PLAN.md`, the research pack
+    // --- `dev/research/tec-1/README.md`): no screen, six digits on the front panel; the TEC-1D the base
+    base: tec1Sheet(TEC1_CLOCK_CRYSTAL, TEC1_MON1B2_ROM, 2, "hardware.keyboard.tec1b"),
+    models: {
+      tec1: tec1Sheet(1_000_000, TEC1_MON1_ROM, 2, "hardware.keyboard.tec1"),
+      tec1b: tec1Sheet(TEC1_CLOCK_CRYSTAL, TEC1_MON1B_ROM, 2, "hardware.keyboard.tec1b"),
+      tec1f: tec1Sheet(TEC1_CLOCK_1F, TEC1_SCM18_1F_ROM, 8, "hardware.keyboard.tec1b")
     }
   },
   [MI_ZX80]: {

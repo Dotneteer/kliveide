@@ -141,8 +141,9 @@ describe("an experimental machine", () => {
     expect(items[0].enabled).not.toBe(false);
   });
 
-  it("is none of the registry's machines: the C64 shipped", () => {
-    expect(machineRegistry.filter((m) => m.experimental)).toEqual([]);
+  it("is not the C64, which shipped", () => {
+    // --- The TEC-1 is experimental until its plan completes (`dev/plans/TEC1_PLAN.md` milestone f)
+    expect(machineRegistry.filter((m) => m.experimental).map((m) => m.machineId)).toEqual(["tec1"]);
     const items = createMachineTypesMenu(machineRegistry, [], "c64", "c64-pal", vi.fn(), vi.fn());
     expect(shape(items)).toEqual(["✓ Commodore 64 (PAL)", "---", "Select machine…"]);
   });

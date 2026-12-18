@@ -547,3 +547,21 @@ Total for 0-f: about **13-17 days**. Milestone 0's refactor is the part that als
 - **Not registered yet**: the machine registry's entry pulls in the hardware specs, a project template and the
   machine-type lists, which (b) adds together with the entry (`experimental: true`). The renderer registry, the
   per-model front panel lookup (`getFrontPanel(id, modelId)`) and packaging (`wasm/tec1`) are in place.
+
+### Milestone (b), the display (2026-12-18)
+
+- **`IND_DUTY_REF` measured**: MON-1, 1A and 1B (and the 2732's MON-1B) light each digit 11.07 % of the time in
+  their key loop, the same at 1 MHz and at the crystal; the reference is 0.105, a little under. The rendered panel
+  shows "0800 0.0." at full brightness: MON-1's data mode lights the two data digits' points.
+- `test/tec1-hw/display-model.test.ts`: full brightness under each MON-1 monitor, the segment latch's wiring bit
+  by bit, a static digit in both views, several digit bits at once, bits 6-7 off the display, fading, a
+  10 Hz scan that flickers, and RESET leaving the latches.
+- **Per-model panels**: `getFrontPanel(id, modelId)` with `MODEL_PANELS`; `EmulatorPanel` passes the model.
+- **Registered, `experimental: true`**: the machine registry entry, the hardware sheet per model
+  (`tec1Sheet`, texts `hardware.*.tec1*`), the TEC-1 in the New Project dialog's "other Z80" family, and the tests
+  that listed every machine. The project template (`src/public/project-templates/tec1/default/`) needs
+  `.model TEC1`, so that came forward from (f): `SpectrumModelType.TEC1 = 12`, origin 0800h, `VALID_MODELS`,
+  the machine type `tec1`, completion. `test/tec1-hw/project-templates.test.ts` runs the template through Run's flow on
+  the TEC-1 and the TEC-1D: C0FFEE on the lights, then a key restarts the monitor.
+- **Not approved**: the panel's layout was not shown to the project author as a mockup before it was built (§5.5);
+  it follows TE10 p66's keypad wiring and is easy to change in `tec1FrontPanel.ts`.

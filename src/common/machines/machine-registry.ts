@@ -42,7 +42,8 @@ import {
   MI_ENTERPRISE,
   MI_SAM_COUPE,
   MI_C64,
-  MI_SOUTHERN_CROSS
+  MI_SOUTHERN_CROSS,
+  MI_TEC1
 } from "./constants";
 import {
   MEDIA_C64_CARTRIDGE,
@@ -56,6 +57,9 @@ import {
 import { Ht1080zChars, type Ht1080zCharSetId, ht1080zCharsFor, TvcChars, EpChars, PetsciiChars, SamChars, ScChars, Zx80Chars, Zx81Chars, ZxNextChars, ZxSpectrumChars } from "./char-codes";
 import { SC_MODELS } from "@emu/machines/southernCross/scMachineInfo";
 import { SC_FRONT_PANEL_ID } from "@emu/machines/southernCross/scFrontPanel";
+import { TEC1_MODELS } from "@emu/machines/tec1/tec1MachineInfo";
+import { TEC1_FRONT_PANEL_ID } from "@emu/machines/tec1/tec1FrontPanel";
+import { TEC1D_PORT_MAP } from "@common/tec1/portMap";
 import { DisassemblyOptions, MemorySection } from "@renderer/appIde/disassemblers/common-types";
 import { Z80Disassembler } from "@renderer/appIde/disassemblers/z80-disassembler/z80-disassembler";
 import { ZxSpectrum48CustomDisassembler } from "@renderer/appIde/disassemblers/z80-disassembler/zx-spectrum-48-disassembler";
@@ -933,6 +937,43 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
       ) => new Z80Disassembler(memorySections, memoryContents, partitionLabels, options),
       // --- IN A,(n) and OUT (n),A name the board's port (`port-comment-disassembler.ts`, plan D12)
       [CT_CUSTOM_DISASSEMBLER]: () => new PortCommentDisassembler(SC_PORT_MAP),
+      [CT_DISASSEMBLER_VIEW]: {
+        showRamOption: false,
+        showScreenOption: false
+      }
+    }
+  },
+  {
+    // --- `dev/plans/TEC1_PLAN.md`: the Talking Electronics TEC-1 and its revisions to the TEC-1F (D3); a front
+    // --- panel of six digits and a keypad instead of a screen, as the Southern Cross's
+    machineId: MI_TEC1,
+    displayName: "TEC-1",
+    experimental: true,
+    charSet: ScChars,
+    frontPanel: TEC1_FRONT_PANEL_ID,
+    features: {
+      // --- Run and Debug press GO through the keypad (D9, `Tec1WasmV2Machine.getCodeInjectionFlow`)
+      [MF_INJECT_SUPPORT]: true,
+      [MF_ALLOW_SCAN_LINES]: false,
+      // --- The shared execution-history recorder and the access profile (`wasm/tec1/tec1.c`)
+      [MF_EXEC_HISTORY]: true,
+      [MF_PROFILE]: true,
+      // --- The speaker's gain and tap (`tec1-audio.c`, `TEC1_AUDIO_CHANNELS`)
+      [MF_AUDIO_MIXER]: true,
+      // --- Its whole state is the core's memory; every input is in the export contract (`exportContract.ts`)
+      [MF_REVERSE_DEBUG]: true
+    },
+    models: TEC1_MODELS,
+    toolInfo: {
+      [CT_DISASSEMBLER]: (
+        memorySections: MemorySection[],
+        memoryContents: Uint8Array,
+        partitionLabels?: string[],
+        options?: DisassemblyOptions
+      ) => new Z80Disassembler(memorySections, memoryContents, partitionLabels, options),
+      // --- IN A,(n) and OUT (n),A name the board's port (`port-comment-disassembler.ts`, plan D11); the model's
+      // --- own map (07h or 0Fh) comes with milestone (f)
+      [CT_CUSTOM_DISASSEMBLER]: () => new PortCommentDisassembler(TEC1D_PORT_MAP),
       [CT_DISASSEMBLER_VIEW]: {
         showRamOption: false,
         showScreenOption: false
