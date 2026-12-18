@@ -71,6 +71,11 @@ export abstract class TrainerWasmMachine
   public readonly implementation = "wasm" as const;
   public wasmV2Runtime?: TrainerWasmRuntime<string>;
 
+  /** A machine-menu command (`MachineController.customCommand`); a board overrides it for its own */
+  async executeCustomCommand(_command: string): Promise<any> {
+    return undefined;
+  }
+
   /** The key strokes to emulate (the IDE's typing, Run's monitor keys) */
   protected readonly emulatedKeyStrokes: EmulatedKeyStroke[] = [];
 

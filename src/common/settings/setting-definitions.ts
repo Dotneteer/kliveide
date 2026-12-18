@@ -20,6 +20,7 @@ import {
   SETTING_EMU_HT_VIDEO_CUT,
   SETTING_EMU_SC_SLOW_CLOCK,
   SETTING_EMU_SC_LATCH_VIEW,
+  SETTING_EMU_TEC1_LATCH_VIEW,
   SETTING_EMU_ULA_LATE_TIMING,
   SETTING_EMU_ULA_SNOW,
   SETTING_EMU_NEXT_AUDIO_OUTPUT,
@@ -474,6 +475,16 @@ const settingDefinitions: Setting[] = [
     title: "Southern Cross latch view",
     description:
       "The Southern Cross front panel shows what the display latches light at this instant, at full brightness, instead of what the eye sees of the multiplexed scan.",
+    type: "boolean",
+    defaultValue: false,
+    saveWithIde: true,
+    boundTo: "emu"
+  },
+  {
+    id: SETTING_EMU_TEC1_LATCH_VIEW,
+    title: "TEC-1 latch view",
+    description:
+      "The TEC-1 front panel shows what the display latches light at this instant, at full brightness, instead of what the eye sees of the multiplexed scan.",
     type: "boolean",
     defaultValue: false,
     saveWithIde: true,

@@ -122,6 +122,19 @@ export class Tec1WasmV2Machine extends TrainerWasmMachine {
     return (await this.loadRomFromFile(file)).subarray(0, size);
   }
 
+  /**
+   * The machine menu's commands (`tec1-menus.ts`): `clock:<Hz>` sets the clock (D5), applied at the next frame
+   * boundary, so the frame stays 20 ms; the menu also saves it in the configuration
+   */
+  override async executeCustomCommand(command: string): Promise<any> {
+    const clock = /^clock:(\d+)$/.exec(command);
+    if (clock) {
+      const hz = Number(clock[1]);
+      this.config[MC_TEC1_CLOCK] = hz;
+      this.tec1.SetClockFrequency(hz);
+    }
+  }
+
   protected defaultClockFrequency(): number {
     return this.configuredClock;
   }

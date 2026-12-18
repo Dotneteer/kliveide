@@ -16,7 +16,8 @@ import {
   MI_ENTERPRISE,
   MI_SAM_COUPE,
   MI_C64,
-  MI_SOUTHERN_CROSS
+  MI_SOUTHERN_CROSS,
+  MI_TEC1
 } from "@common/machines/constants";
 import { zx8081TapeMenuRenderer } from "./zx8081-menus";
 import { tapeMenuRenderer, spectrumIdeRenderer, diskMenuRenderer, ulaHardwareRenderer } from "./zx-specrum-menus";
@@ -30,6 +31,7 @@ import { c64TapeMenuRenderer } from "./c64-tape-menus";
 import { c64CartridgeMenuRenderer } from "./c64-cart-menus";
 import { samDiskMenuRenderer, samHardwareRenderer, samTapeMenuRenderer } from "./sam-menus";
 import { scHardwareRenderer } from "./sc-menus";
+import { tec1HardwareRenderer } from "./tec1-menus";
 import {
   hotkeyMenuRenderer,
   soundOutputMenuRenderer,
@@ -101,6 +103,10 @@ export const machineMenuRegistry: Record<string, MachineMenuInfo> = {
   [MI_SOUTHERN_CROSS]: {
     // --- The SLOW clock and the front panel's latch view (`sc-menus.ts`)
     hardwareItems: scHardwareRenderer
+  },
+  [MI_TEC1]: {
+    // --- The clock, the front panel's latch view and the I/O log (`tec1-menus.ts`)
+    hardwareItems: tec1HardwareRenderer
   },
   [MI_HT1080Z]: {
     devices: { tape: ht1080zTapeMenuRenderer },

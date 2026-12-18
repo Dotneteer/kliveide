@@ -9,6 +9,7 @@ import {
   HT_VIDEO_CUT,
   SC_LATCH_VIEW,
   SC_SLOW_CLOCK,
+  TEC1_LATCH_VIEW,
   HT_VIDEO_DASH,
   NEXT_AUDIO_OUTPUT,
   NEXT_RTC_CLOCK,
@@ -30,6 +31,7 @@ import {
   SETTING_EMU_HT_VIDEO_CUT,
   SETTING_EMU_SC_LATCH_VIEW,
   SETTING_EMU_SC_SLOW_CLOCK,
+  SETTING_EMU_TEC1_LATCH_VIEW,
   SETTING_EMU_ULA_LATE_TIMING,
   SETTING_EMU_ULA_SNOW,
   SETTING_EMU_AUDIO_MIXER,
@@ -127,6 +129,7 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
   const htVideoCut = useGlobalSetting(SETTING_EMU_HT_VIDEO_CUT);
   const scSlowClock = useGlobalSetting(SETTING_EMU_SC_SLOW_CLOCK);
   const scLatchView = useGlobalSetting(SETTING_EMU_SC_LATCH_VIEW);
+  const tec1LatchView = useGlobalSetting(SETTING_EMU_TEC1_LATCH_VIEW);
   const htCpuDash = useGlobalSetting(SETTING_EMU_HT_CPU_DASH);
   const ulaLateTiming = useGlobalSetting(SETTING_EMU_ULA_LATE_TIMING);
   const ulaSnow = useGlobalSetting(SETTING_EMU_ULA_SNOW);
@@ -568,8 +571,9 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
   useEffect(() => {
     controller?.machine?.setMachineProperty(SC_SLOW_CLOCK, !!scSlowClock);
     controller?.machine?.setMachineProperty(SC_LATCH_VIEW, !!scLatchView);
+    controller?.machine?.setMachineProperty(TEC1_LATCH_VIEW, !!tec1LatchView);
     refreshFrontPanel();
-  }, [controller, scSlowClock, scLatchView, refreshFrontPanel]);
+  }, [controller, scSlowClock, scLatchView, tec1LatchView, refreshFrontPanel]);
 
   // --- The Sinclair ULA's late timing and snow (the 48K and 128K cores; other machines ignore them)
   useEffect(() => {

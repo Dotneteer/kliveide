@@ -75,7 +75,8 @@ ones) is a type, a geometry function, a case in the view and a case in the raste
   port comments (`dev/ai/southern-cross.md`, "Rules").
 - **Measure `IND_DUTY_REF`, do not compute it.** The SCM 1.8 scan counted 3.4 % from the source and
   measured 3.3 % in the core; a reference of 3.4 % left the monitor's digits at 252-254.
-  The TEC-1's MON-1 family scans much longer, 11.07 % per digit at any clock, so its reference is 0.105: a
+  The TEC-1's MON-1 family scans much longer, 11.07 % per digit at any clock, so its reference is 0.10 (under 10.2 %, the lowest
+  duty of one frame at 250 kHz, where a frame holds only 3.26 scan passes; check the slowest clock too): a
   monitor's duty depends on its scan loop, not on the board, and a reference copied from another machine
   shows one monitor too dim or another too bright.
 - **A panel can differ by model.** `getFrontPanel(id, modelId)` looks the model up first (`MODEL_PANELS` in

@@ -651,6 +651,41 @@
     "context": "Machine menu of the Southern Cross: opens the I/O Log document, which lists every port access (IN and OUT) of the emulated CPU.",
     "maxChars": 30
   },
+  "menu.tec1.clock": "Clock",
+  "@menu.tec1.clock": {
+    "context": "Machine menu of the TEC-1 (an Australian Z80 trainer kit with a hex keypad and six seven-segment digits): a submenu that chooses the CPU clock, as the board's speed control or its crystal module does.",
+    "maxChars": 30
+  },
+  "menu.tec1.clock.crystal": "Crystal, {mhz} MHz",
+  "@menu.tec1.clock.crystal": {
+    "context": "Machine menu of the TEC-1 (an Australian Z80 trainer kit with a hex keypad and six seven-segment digits), Clock submenu, a radio item: the clock of the crystal module, 1.79 MHz; {mhz} is the frequency already formatted with two decimals. Keep MHz.",
+    "placeholders": {
+      "mhz": "The crystal's frequency in megahertz with two decimals: '1.79'"
+    }
+  },
+  "menu.tec1.clock.rc": "Speed control, {khz} kHz",
+  "@menu.tec1.clock.rc": {
+    "context": "Machine menu of the TEC-1 (an Australian Z80 trainer kit with a hex keypad and six seven-segment digits), Clock submenu, a radio item: the board's adjustable RC oscillator, set to this frequency; {khz} is a whole number of kilohertz (250, 500, 1000, 2000). Keep kHz.",
+    "placeholders": {
+      "khz": "A whole number of kilohertz: '250', '500', '1000' or '2000'"
+    }
+  },
+  "menu.tec1.clock.fast": "{mhz} MHz",
+  "@menu.tec1.clock.fast": {
+    "context": "Machine menu of the TEC-1 (an Australian Z80 trainer kit with a hex keypad and six seven-segment digits), Clock submenu, a radio item offered on the TEC-1F only: its 4 MHz clock; {mhz} is the frequency. Keep MHz.",
+    "placeholders": {
+      "mhz": "The TEC-1F's clock in megahertz: '4'"
+    }
+  },
+  "menu.tec1.latchView": "Show the Display Latches",
+  "@menu.tec1.latchView": {
+    "context": "Machine menu of the TEC-1 (an Australian Z80 trainer kit with a hex keypad and six seven-segment digits), a checked menu item: the front panel shows the digit segments the display latches light at this very moment, at full brightness, instead of the steady picture the eye sees of the fast digit-by-digit scan. Useful when the machine is paused."
+  },
+  "menu.tec1.ioLog": "I/O Log",
+  "@menu.tec1.ioLog": {
+    "context": "Machine menu of the TEC-1 (an Australian Z80 trainer kit with a hex keypad and six seven-segment digits): opens the I/O Log document, which lists every port access (IN and OUT) of the emulated CPU and every key interrupt (NMI).",
+    "maxChars": 30
+  },
   "menu.ht1080z.resetKey": "Press the RESET Key",
   "@menu.ht1080z.resetKey": {
     "context": "Machine › HT-1080Z (a Hungarian school computer): presses the RESET key on the machine's back panel, which takes BASIC back to its READY prompt and keeps the program in memory. RESET is the key's label: keep it in capitals."

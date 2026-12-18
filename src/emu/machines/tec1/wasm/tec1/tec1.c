@@ -118,11 +118,12 @@ static void tec1OnDigitLatchWritten(void);
 /*
  * The light model (§3.2): 48 segments, no other light. Full brightness is set a little under the lowest duty
  * a bundled monitor scans at: MON-1, 1A and 1B keep each digit lit 11.07 % of the time in their key loop, at
- * any clock (measured on the core; `test/tec1-hw/display-model.test.ts` pins that they show at full brightness).
+ * any clock (measured on the core). At 250 kHz a 5,000 T frame holds only 3.26 passes of 1,536 T, so a frame's
+ * duty is 10.2 % to 13.6 %: 10 % keeps every clock steady (`display-model.test.ts`, `timing.test.ts`).
  */
 #define IND_EXPORT_PREFIX tec1
 #define IND_LIGHT_COUNT 48u
-#define IND_DUTY_REF 0.105
+#define IND_DUTY_REF 0.10
 #define IND_FLOOR 0.04
 #define IND_PERSIST_K 0.6321205588285577
 #include "../../../common/wasm/indicators.c"

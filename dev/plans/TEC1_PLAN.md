@@ -551,7 +551,8 @@ Total for 0-f: about **13-17 days**. Milestone 0's refactor is the part that als
 ### Milestone (b), the display (2026-12-18)
 
 - **`IND_DUTY_REF` measured**: MON-1, 1A and 1B (and the 2732's MON-1B) light each digit 11.07 % of the time in
-  their key loop, the same at 1 MHz and at the crystal; the reference is 0.105, a little under. The rendered panel
+  their key loop, the same at 1 MHz and at the crystal; the reference is 0.10, under it, because at 250 kHz a
+  frame of 5,000 T holds 3.26 passes and its duty falls to 10.2 % (milestone d). The rendered panel
   shows "0800 0.0." at full brightness: MON-1's data mode lights the two data digits' points.
 - `test/tec1-hw/display-model.test.ts`: full brightness under each MON-1 monitor, the segment latch's wiring bit
   by bit, a static digit in both views, several digit bits at once, bits 6-7 off the display, fading, a
@@ -582,3 +583,17 @@ Total for 0-f: about **13-17 days**. Milestone 0's refactor is the part that als
   source and what the row's byte is (`IoPortMap.nmi`); the I/O Log document shows the row as `NMI 0066` in
   italics, under every filter (`ui-theming-intent-and-lessons.md`). The TEC-1 is in `IO_LOG_MACHINES`.
 - Port 0's bits 5 and 6 are named `/Shift` and `/DA`: both read low when active.
+
+### Milestone (d), the speaker and timing (2026-12-18)
+
+- The core confirms every hand count of the research pack: MON-1 lights a digit 170 T of a 238 T period, a pass is
+  1,536 T; the boot beeps' half-periods are 13 * C + 44 T, 174 T for 160 halves and 460 T for 96; PLAYTONE selects
+  every digit with blank segments. `test/tec1-hw/timing.test.ts` pins them, the frame per clock (5,000 T at
+  250 kHz to 80,000 T at 4 MHz), the write's tact inside `OUT (n),A` (11), both MON-1 tunes and the audio samples.
+- **The clock (D5)** is the configuration's `MC_TEC1_CLOCK`, set live from **Machine › Clock** (`tec1-menus.ts`): the
+  speed control's 250 kHz, 500 kHz, 1 MHz and 2 MHz, the crystal, and 4 MHz on the TEC-1F. The menu saves it in the
+  configuration and sends the machine `clock:<Hz>` (`executeCustomCommand`, new on `TrainerWasmMachine` with a
+  default that does nothing); the core switches at the next frame boundary, so the frame stays 20 ms.
+- **`IND_DUTY_REF` is 0.10**, not (b)'s 0.105: at 250 kHz a frame holds 3.26 scan passes, so one frame's duty falls
+  to 10.2 %, and the display must stay steady at the slowest clock too.
+- **Machine › Show the Display Latches** (`SETTING_EMU_TEC1_LATCH_VIEW`) and **I/O Log**, as on the Southern Cross.
