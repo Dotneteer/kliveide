@@ -175,6 +175,38 @@ the author; they will be removed on request from a rights holder. The details, t
 images' checksums are kept beside them in `sam-roms-readme.txt`. Klive's SAM boot loader is not part of
 them: it is Klive's own, assembled from `src/public/sam/sam-klive-boot.asm`.
 
+## The Southern Cross Monitor ROM by Craig R. S. Jones — MIT
+
+`src/public/roms/sc-scm18.rom` (shipped as `roms/sc-scm18.rom`) is the Southern Cross Monitor 1.8
+(`SCM18-SC.bin`, the 74C923 build) of the Southern Cross Computer, unmodified, from
+https://github.com/crsjones/Southern-Cross-Computer-z80. Its source says it contains music and sound code
+from the Talking Electronics TEC-1 monitor MON-1 by John Hardy and Ken Stone. The details and checksums
+are kept beside it in `sc-roms-readme.txt`.
+
+```
+MIT License
+
+Copyright (c) 2021 Craig RS Jones
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## The Commodore ROMs
 
 `src/public/roms/commodore/*.rom` (shipped under `roms/commodore/`) are system ROMs of Commodore 8-bit
