@@ -185,6 +185,16 @@ class EmuApiImpl {
   }
 
   /**
+   * Changes the LCD resolution of the live Cambridge Z88 and hard-resets it, keeping its ROM and its
+   * cards with their contents (`applyZ88LcdSize`)
+   * @param _screenSize The new `MC_SCREEN_SIZE` value, e.g. "640x200"
+   * @returns false when the live machine is not a Z88 (nothing changes)
+   */
+  async setZ88LcdSize(_screenSize: string): Promise<boolean> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
    * Loads a `.z88` (OZvm) snapshot into the emulator, rebuilding the machine as a Z88 that fits it
    * when needed (`dev/plans/Z88_SNAPSHOT_PLAN.md` §4.5).
    * @param _contents The `.z88` file

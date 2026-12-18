@@ -1191,8 +1191,13 @@ export class Z88WasmV2Machine extends Z88WasmHost implements IExecutionHistorySo
   // ==========================================================================================
   // Helpers
 
+  /**
+   * Sets the LCD size registers from `MC_SCREEN_SIZE`. The dynamic configuration overrides the one
+   * the machine was built with, so a new LCD size takes effect at the next reset (`applyZ88LcdSize`).
+   */
   private applyLcdSize(runtime: Z88WasmV2Runtime): void {
-    const { scw, sch } = z88LcdSizeRegisters(this.config?.[MC_SCREEN_SIZE]);
+    const screenSize = (this.dynamicConfig ?? this.config)?.[MC_SCREEN_SIZE] ?? this.config?.[MC_SCREEN_SIZE];
+    const { scw, sch } = z88LcdSizeRegisters(screenSize);
     runtime.exports.z88SetLcdSize(scw, sch);
     const words = runtime.exports.z88GetScreenWidth() * runtime.exports.z88GetScreenHeight();
     if (this.lcdPixels?.length !== words) {
