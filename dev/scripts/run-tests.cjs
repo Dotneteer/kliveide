@@ -7,16 +7,19 @@
  * keeps a fingerprint - a content hash of the files that can change its outcome - of the last run in
  * which it passed on this machine. A tier whose fingerprint still matches is skipped and says so.
  *
- * The slowest e2e files form a tier of their own, `e2e-slow`, which only runs when asked for: when a
- * plan is about to complete and before a release is prepared.
+ * The slowest e2e files form a tier of their own, `e2e-slow` (the smoke set, within 8 minutes), which
+ * only runs when asked for: when a plan is about to complete and before a release is prepared. Files
+ * too slow even for it are archived in `e2e-archive`, which only `npm run test:archive` runs.
  *
  *   npm test                   unit + changed fast e2e tiers (never the slow tier)
- *   npm test -- <args>         any vitest arguments, run as given across every tier but the slow one
- *                              (focused runs; name a slow file and add `--project e2e-slow` to run it)
+ *   npm test -- <args>         any vitest arguments, run as given across every tier but the slow and
+ *                              archived ones (focused runs; name a slow file and add `--project e2e-slow`,
+ *                              an archived one and `--project e2e-archive`, to run it)
  *   npm run test:e2e           every fast e2e tier, regardless of changes
  *   npm run test:fast          unit + every fast e2e tier (CI, release:prepare)
  *   npm run test:slow          the slow tier
- *   npm run test:all           everything, the slow tier included (plan completion, before a release)
+ *   npm run test:all           unit, fast and slow tiers (plan completion, before a release); not the archive
+ *   npm run test:archive       the archived tier only
  *   npm run test:slow-status   exit 0 when the slow tier passed on the current inputs, 1 otherwise
  *   npm test -- --dry-run      only say which tiers would run, and why
  *
@@ -76,14 +79,17 @@ const TIERS = [
   { project: "e2e-cores", title: "machine cores", inputs: CORE_INPUTS },
   { project: "e2e-kbasic", title: "Klive BASIC programs on the cores", inputs: KBASIC_INPUTS },
   // --- Files from both lists above, so it depends on everything either does
-  { project: "e2e-slow", title: "slow end-to-end tests", inputs: KBASIC_INPUTS, slow: true }
+  { project: "e2e-slow", title: "slow end-to-end tests", inputs: KBASIC_INPUTS, slow: true },
+  // --- Taken out of the slow tier to keep it within its budget (`build/e2e-tests.ts`)
+  { project: "e2e-archive", title: "archived end-to-end tests", inputs: KBASIC_INPUTS, archive: true }
 ];
 
 const MODES = {
   "--e2e": { name: "e2e", unit: false, fast: true, slow: false },
   "--fast": { name: "fast", unit: true, fast: true, slow: false },
   "--slow": { name: "slow", unit: false, fast: false, slow: true },
-  "--all": { name: "all", unit: true, fast: true, slow: true }
+  "--all": { name: "all", unit: true, fast: true, slow: true },
+  "--archive": { name: "archive", unit: false, fast: false, slow: false, archive: true }
 };
 
 const dryRun = process.argv.includes("--dry-run");
@@ -95,17 +101,17 @@ const mode = MODES[args[0]] ?? { name: "auto", unit: true, fast: true, slow: fal
 const forced = mode.name !== "auto";
 const passthrough = forced ? args.slice(1) : args;
 
-// --- Focused runs: vitest arguments are honoured as given, across every tier but perf and slow
+// --- Focused runs: vitest arguments are honoured as given, across every tier but perf, slow and archive
 if (!forced && passthrough.length > 0) {
   const names = projectArgs(passthrough);
-  const tiers = names.length > 0 ? [] : ["--project=!perf", "--project=!e2e-slow"];
+  const tiers = names.length > 0 ? [] : ["--project=!perf", "--project=!e2e-slow", "--project=!e2e-archive"];
   process.exit(run([...vitestArgs, ...tiers, ...passthrough]));
 }
 
 const projects = mode.unit ? ["node", "jsdom"] : [];
 const ran = [];
 for (const tier of TIERS) {
-  if (tier.slow ? !mode.slow : !mode.fast) continue;
+  if (tier.archive ? !mode.archive : tier.slow ? !mode.slow : !mode.fast) continue;
   const fingerprint = fingerprintOf(tier.inputs);
   const stamp = readStamp(tier.project);
   if (!forced && stamp?.fingerprint === fingerprint) {

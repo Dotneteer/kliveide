@@ -1,20 +1,30 @@
 # The slow end-to-end tier (`e2e-slow`, `build/e2e-tests.ts`): the files carved out of the fast
-# tiers because they cost far more than they add to an everyday run.
+# tiers because they cost far more than they add to an everyday run - the smoke set, kept within 8
+# minutes (`dev/plans/SLOW_TESTS_SMOKE_SET_PLAN.md`).
 #
 # Run it by hand ("Run workflow", any branch) when a plan is about to complete and before
 # `npm run release:prepare` - the GitHub counterpart of `npm run test:slow`. Push, pull requests and
-# the Release workflow never run it.
+# the Release workflow never run it. Choose the `archive` tier to run the archived files instead
+# (`e2e-archive`, `npm run test:archive`): it fetches VICE's testprogs so their full lists really run.
+# Harte's full 6502 set (~1 GB) is not fetched, so it stays skipped here.
 
 name: Slow tests
 
 on:
   workflow_dispatch:
+    inputs:
+      tier:
+        description: "Which tier: the slow tier (the smoke set) or the archive"
+        type: choice
+        options: [slow, archive]
+        default: slow
 
 permissions:
   contents: read
 
 jobs:
   slow:
+    if: ${{ inputs.tier == 'slow' }}
     name: slow (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
     strategy:
@@ -49,5 +59,34 @@ jobs:
 
       - name: Run the slow tier
         run: npx vitest run --config build/vitest.config.ts --project=e2e-slow --shard=${{ matrix.shard }}/3
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+
+  archive:
+    if: ${{ inputs.tier == 'archive' }}
+    name: archive
+    runs-on: ubuntu-latest
+    # --- VICE's full lists take ~37 minutes on a fast laptop, on one worker
+    timeout-minutes: 180
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.x
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build all WASM machine cores
+        run: npm run build:all-wasm
+
+      - name: Fetch VICE's testprogs
+        run: npm run cbm-tests:fetch -- vice
+
+      - name: Run the archived tier
+        run: npx vitest run --config build/vitest.config.ts --project=e2e-archive
         env:
           NODE_OPTIONS: --max-old-space-size=4096

@@ -158,11 +158,11 @@ export const E2E_KBASIC_TESTS: string[] = [
 ];
 
 /**
- * The slow end-to-end tier: files taken out of the two lists above because they cost far more than
- * they add to an everyday run - exhaustive sweeps (every ROM, every machine, the whole corpus under
- * the debugger), determinism and contract checks that build the cores twice, and the zxbc
- * compatibility and optimiser reports. They are measured, not guessed: each took 17-143 s of a full
- * local run, ~1090 of its ~2400 test-seconds.
+ * The slow end-to-end tier, the **smoke set**: files taken out of the two lists above because they
+ * cost far more than they add to an everyday run - exhaustive sweeps (every ROM, every machine, the
+ * whole corpus under the debugger), determinism and contract checks that build the cores twice, and
+ * the zxbc compatibility and optimiser reports. They are measured, not guessed: each took 1-200 s of
+ * a full local run (`dev/plans/SLOW_TESTS_SMOKE_SET_PLAN.md` §2).
  *
  * Every entry must also match one of the lists above (that decides the unit-tier guard and the
  * inputs); being here moves it from its fast tier into `e2e-slow`. `npm test`, CI and
@@ -170,14 +170,15 @@ export const E2E_KBASIC_TESTS: string[] = [
  * is about to complete and before a release is prepared, and so does the manual "Slow tests"
  * workflow. A fast-tier file that grows past the budget (`npm run test:timings`) moves here, or gets
  * cheaper. Exact paths, no globs, so a new test never lands here by accident.
+ *
+ * **The tier has a budget: 8 minutes of wall time** (`npm run test:timings -- --slow` checks it and
+ * fails over it). Its wall time is close to its slowest file's, so a file over 240 s is a warning on
+ * its own. A file that does not fit is made cheaper or moves to `E2E_ARCHIVED_TESTS` below.
  */
 export const E2E_SLOW_TESTS: string[] = [
-  // --- Harte's full 6502 set: 2.56 million cases, fetched by `npm run cbm-tests:fetch` (skipped without
-  // --- it); the committed sample stays fast in `harte-sample.test.ts`
-  "test/m6502-hw/harte-full.test.ts",
-  // --- VICE's testbench programs on the C64: the VIC-II pass list (fetched by `npm run cbm-tests:fetch --
-  // --- vice`, skipped without it; COMMODORE_PLAN.md Phase 4d)
-  "test/c64-hw/vice-testprogs.test.ts",
+  // --- A sample of VICE's testbench programs on the C64, chosen by measured time from the pass lists; the
+  // --- full lists are archived below (fetched by `npm run cbm-tests:fetch -- vice`, skipped without it)
+  "test/c64-hw/vice-testprogs-smoke.test.ts",
   // --- The 1541 formatting a blank disk, all 35 tracks through the write logic (~13 s; DRIVE_1541.md step 6e)
   "test/drive-hw/drive1541-format.test.ts",
   // --- The C64's heaviest files, kept off CI's pushes and pull requests (the author's decision of 2026-12-03):
@@ -230,4 +231,25 @@ export const E2E_SLOW_TESTS: string[] = [
   "test/wasm/reverse/export-contract.test.ts",
   "test/wasm/state/wasm-layout.test.ts",
   "test/wasm/state/machine-state-determinism.test.ts"
+];
+
+/**
+ * The **archive**: slow files that do not fit the slow tier's 8-minute budget
+ * (`dev/plans/SLOW_TESTS_SMOKE_SET_PLAN.md`). They are not deleted and not moved - their imports, their
+ * paths and the globs above stay as they are - and they keep passing: `npm run test:archive` runs them
+ * (project `e2e-archive`), and nothing else does, not even `npm run test:all`.
+ *
+ * The same rules as `E2E_SLOW_TESTS`: exact paths, each also matching a fast list, each with why it is
+ * here and what it cost. **To put a file back**, move its line to `E2E_SLOW_TESTS` and run
+ * `npm run test:timings -- --slow`; it stays there if the tier is still within budget.
+ */
+export const E2E_ARCHIVED_TESTS: string[] = [
+  // --- Harte's full 6502 set: 2.56 million cases, fetched by `npm run cbm-tests:fetch` (skipped without
+  // --- it); the committed sample stays fast in `harte-sample.test.ts`
+  "test/m6502-hw/harte-full.test.ts",
+  // --- VICE's testbench programs on the C64: every pass and known-failure list, 1,063 entries one after
+  // --- another in one worker, 2,222 s on 2026-12-18 (the 1541 test suite ~4.5 min per disk). Fetched by
+  // --- `npm run cbm-tests:fetch -- vice`, skipped without it (COMMODORE_PLAN.md Phase 4d); a sample runs
+  // --- in the slow tier (`vice-testprogs-smoke.test.ts`)
+  "test/c64-hw/vice-testprogs.test.ts"
 ];

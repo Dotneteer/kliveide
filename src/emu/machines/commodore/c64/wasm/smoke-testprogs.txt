@@ -1,0 +1,112 @@
+# A sample of the VICE testprogs pass lists for the slow tier (dev/plans/SLOW_TESTS_SMOKE_SET_PLAN.md):
+# test/c64-hw/vice-testprogs-smoke.test.ts runs these; the full lists run in the archived vice-testprogs.test.ts.
+# Chosen from measured times (2026-12-18, Apple M4 Pro): the fastest passing entry of every testbench folder but
+# drive/1541-testsuite (260 s a disk) and VICII/spritegap (33 s), plus Lorenz-2.15 CPU and CIA tests across its
+# instruction groups. 106 entries, ~101 s on one worker; keep the file under 150 s.
+# Every line must be in its folder's *-testprogs-pass.txt (the test checks it).
+CIA/CIA-AcountsB/cmp-b-counts-a-old_ntsc.prg [cia-old vicii-ntsc]
+CIA/cia-timer/cia-timer-oldcias.prg [cia-old]
+CIA/ciavarious/cia14.prg
+CIA/dd0drw/dd0drw.prg
+CIA/dd0dtest/dd0dtest.prg [cia-new]
+CIA/irqdelay/irqdelay-cia2-4.prg
+CIA/mirrors/ciamirrors.prg
+CIA/pb6pb7/main.prg
+CIA/reload0/reload0a.prg
+CIA/shiftregister/cia-sdr-icr/cia1-sdr-icr-4485-0.prg [cia-new]
+CIA/shiftregister/cia-sdr-load.prg
+CIA/timerbasics/test.prg [cia-old]
+CIA/tod/hammerfist0.prg
+SID/busvalue/busvalue.prg
+SID/detect/detect-2-old.prg
+SID/env_test/env_test_ra_0000.prg
+SID/envelope/testFlip00toFF.prg
+SID/exp_counter_reset/env_test_exr.prg
+SID/noiselfsrinit/simple.prg
+SID/noisewriteback/noise_writeback_test2-new.prg
+SID/osc3-wave0/osc3-wave0.prg
+SID/osc_topbit/osc_topbit_test_pulse_old.prg
+SID/oscinit/noiseinit.prg
+SID/resid-test/envsustain.prg
+SID/ringmod/ringmodtest.prg
+SID/waveforms/waveforms-20-8580.prg
+SID/wb_testsuite/noise_writeback_check_A_to_A_old.prg
+SID/wf12nsr/wf12nsr.prg
+SID/writedelay/writedelay.prg
+VICII/D011Test/disable-bad_ntscold.prg [vicii-ntscold]
+VICII/banking/banking.prg [vicii-pal]
+VICII/border/vborder2-21.prg [vicii-pal]
+VICII/colorfetchbug/main3.prg [vicii-pal]
+VICII/colorram/test.prg
+VICII/colorsplit/colorsplit.prg [vicii-pal]
+VICII/dentest/den01-49-1_ntsc.prg [vicii-ntsc]
+VICII/dmadelay/test2-2c-12-ntsc.prg [vicii-ntsc]
+VICII/fldscroll/fldscroll-20-60.prg [vicii-pal]
+VICII/flibug/blackmail-ee.prg [vicii-pal]
+VICII/frodotests/text26.prg [vicii-pal]
+VICII/gfxfetch/gfxfetch_ntsc.prg [vicii-ntsc]
+VICII/greydot/greydot.prg [vicii-pal]
+VICII/lp-trigger/test2.prg [vicii-pal vicii-old]
+VICII/lplatency/lplatency.prg [vicii-pal]
+VICII/phi1timing/phi1timing_ntsc.prg [vicii-ntsc]
+VICII/rasterirq/rasterirq_hold.prg [vicii-pal]
+VICII/sb_sprite_fetch/sbsprf24-164.prg [vicii-pal]
+VICII/screenpos/screenpos_ntsc.prg [vicii-ntsc]
+VICII/sequencer-bug/bug.prg [vicii-pal]
+VICII/split-tests/bascan/bascan.prg [vicii-pal]
+VICII/split-tests/fetchsplit/fetchsplit.prg [vicii-pal vicii-old]
+VICII/split-tests/lightpen/lightpen.prg
+VICII/split-tests/spritescan/spritescan.prg [vicii-pal]
+VICII/spritebug/spritebug-106.prg [vicii-pal]
+VICII/spritecollclear/bug2135.prg
+VICII/spritecollisions/sprite-sprite-collision-cycle.prg [vicii-pal]
+VICII/spritecrunch/spritecrunch2-29.prg [vicii-pal]
+VICII/spritedma/d017-57_ntscold.prg [vicii-ntscold]
+VICII/spriteenable/spriteenable1_ntsc.prg [vicii-ntsc]
+VICII/spritepriorities/test1.prg
+VICII/spriterestart/spriterestart.prg [vicii-pal]
+VICII/spritesplit/ss-unexp-exp-hires.prg [vicii-pal vicii-new]
+VICII/spritesteal/spritesteal_ntscold.prg [vicii-ntscold]
+VICII/spritex/demusinterruptus.prg [vicii-pal]
+VICII/spritey/spritey.prg [vicii-pal]
+VICII/vicii_timing/vicii_reg_timing.prg [vicii-pal vicii-new]
+VICII/videomode/rmwtest.prg [vicii-pal vicii-new]
+VICII/vspbug/vsp_bug.prg
+drive/defaults/defaults.prg
+drive/diskid/diskid1.prg
+drive/format/format.prg
+drive/hls-protection/hlstest.prg [mountg64:hlstest.g64]
+drive/iecdelay/iec-bus-delay-auto.prg
+drive/interrupts/timera.prg
+drive/openbus/openbus.prg
+drive/rpm/rpm2.prg [mountg64:rpm.g64 vicii-pal]
+drive/scanner/scanner35.prg [mountg64:scan35.g64]
+drive/selftest/selftest.prg
+drive/skew/skew2.prg [mountg64:skew.g64]
+drive/viavarious/via11.prg
+general/Lorenz-2.15/src/adca.prg
+general/Lorenz-2.15/src/adcix.prg
+general/Lorenz-2.15/src/arrb.prg
+general/Lorenz-2.15/src/asoa.prg
+general/Lorenz-2.15/src/branchwrap.prg
+general/Lorenz-2.15/src/brkn.prg
+general/Lorenz-2.15/src/cia1pb7.prg [cia-new]
+general/Lorenz-2.15/src/clcn.prg
+general/Lorenz-2.15/src/cldn.prg
+general/Lorenz-2.15/src/clin.prg
+general/Lorenz-2.15/src/cntdef.prg [cia-old]
+general/Lorenz-2.15/src/cpuport.prg
+general/Lorenz-2.15/src/flipos.prg [cia-new]
+general/Lorenz-2.15/src/icr01.prg [cia-old]
+general/Lorenz-2.15/src/imr.prg [cia-old]
+general/Lorenz-2.15/src/insa.prg
+general/Lorenz-2.15/src/irq.prg [cia-old]
+general/Lorenz-2.15/src/jmpi.prg
+general/Lorenz-2.15/src/loadth.prg [cia-old]
+general/Lorenz-2.15/src/mmufetch.prg
+general/Lorenz-2.15/src/nmi.prg [cia-old]
+general/Lorenz-2.15/src/nopn.prg
+general/Lorenz-2.15/src/oneshot.prg [cia-new]
+general/Lorenz-2.15/src/rtsn.prg
+general/Lorenz-2.15/src/sbcb.prg
+general/Lorenz-2.15/src/sbxb.prg

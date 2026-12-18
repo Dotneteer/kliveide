@@ -433,8 +433,8 @@ results) into `.local/commodore/vice-testprogs/`; `test/harness/c64/viceTestprog
 testbench does (the debug cartridge at $D7FF, `c64SetDebugCart`/`c64RunUntilExit`; screenshots compared
 with the reference through VICE's pepto palettes), and
 `npx tsx --tsconfig build/tsconfig.node.json test/harness/c64/runViceTestprogs.ts [VICII/] [filter]` writes a
-report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pinned by the slow-tier
-`test/c64-hw/vice-testprogs.test.ts`; it only grows. The entries that fail are pinned too, each with its exact
+report (`DUMP=1` adds pictures). The pass list is `vicii-testprogs-pass.txt`, pinned by the archived
+`test/c64-hw/vice-testprogs.test.ts` (`npm run test:archive`; a sample, `smoke-testprogs.txt`, runs in the slow tier); it only grows. The entries that fail are pinned too, each with its exact
 result (`vicii-testprogs-known.txt`: the differing pixel count and the first difference, or the exit code), so a
 failing picture that moves either way, or a failure that starts passing, fails the test until it is reviewed;
 after the review, `PIN=1` on the runner rewrites the list (and a new pass goes to the pass list).
