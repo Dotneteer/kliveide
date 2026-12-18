@@ -111,7 +111,8 @@ const IoLogPanel = (_props: DocumentProps) => {
 
   const shown = useMemo(() => {
     const list = recordsRef.current.filter(
-      (r) => filter === "all" || (filter === "reads" ? r.read : !r.read)
+      // --- An event row (an NMI) shows under every filter: it explains the accesses around it
+      (r) => filter === "all" || r.event !== undefined || (filter === "reads" ? r.read : !r.read)
     );
     return list.length > ROW_CAP ? { rows: list.slice(list.length - ROW_CAP), hidden: list.length - ROW_CAP } : { rows: list, hidden: 0 };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -203,6 +204,7 @@ const LogRow = ({
   onReveal: (pc: number) => void;
 }) => {
   const t = useT();
+  if (r.event === "nmi") return <NmiRow record={r} portMap={portMap} onReveal={onReveal} />;
   const info = r.device === IO_LOG_NO_DEVICE ? undefined : portInfoOf(portMap, r.port);
   const effect = r.read ? info?.read : info?.write;
   return (
@@ -220,6 +222,34 @@ const LogRow = ({
       </td>
       <td className={classnames({ [styles.readValue]: r.read })}>{hex2(r.value)}</td>
       <td className={styles.meaning}>{setBitNames(info, r.value).join(" ")}</td>
+    </tr>
+  );
+};
+
+/** The CPU took an NMI at `pc`: the source is the board's (the port map's), the byte the core's */
+const NmiRow = ({
+  record: r,
+  portMap,
+  onReveal
+}: {
+  record: IoLogRecord;
+  portMap?: IoPortMap;
+  onReveal: (pc: number) => void;
+}) => {
+  const t = useT();
+  return (
+    <tr className={styles.event}>
+      <td>{fmt(r.frame)}</td>
+      <td>{fmt(r.tact)}</td>
+      <td>
+        <button type="button" className={styles.pc} title={t("panels.doc.ioLog.nmiPcTitle")} onClick={() => onReveal(r.pc)}>
+          {hex4(r.pc)}
+        </button>
+      </td>
+      <td>{`NMI ${hex4(r.port)}`}</td>
+      <td className={styles.secondary}>{portMap?.nmi?.source ?? t("panels.doc.ioLog.nmi")}</td>
+      <td>{hex2(r.value)}</td>
+      <td className={styles.meaning}>{portMap?.nmi?.value ?? ""}</td>
     </tr>
   );
 };

@@ -565,3 +565,20 @@ Total for 0-f: about **13-17 days**. Milestone 0's refactor is the part that als
   the TEC-1 and the TEC-1D: C0FFEE on the lights, then a key restarts the monitor.
 - **Not approved**: the panel's layout was not shown to the project author as a mockup before it was built (§5.5);
   it follows TE10 p66's keypad wiring and is easy to change in `tec1FrontPanel.ts`.
+
+### Milestone (c), the keypad and the NMI (2026-12-18)
+
+- The NMI handlers were read from the images, not only from the listings: MON-1/1A/1B `IN A,(0); AND 1Fh; LD I,A;
+  RET`, MON-2 `PUSH AF; IN A,(0); LD (08E0h),A; POP AF; RETN` (it stores the whole port byte, Shift and /DA
+  included), SCM 1.8's `RETI` at 0066h (it polls).
+- `test/tec1-hw/nmi.test.ts`: one NMI per key one debounce after it goes down (10 ms, still the Q6 assumption),
+  none for holding, release or Shift; taken at the next boundary in 11 T with the interrupted address pushed;
+  MON-1's handler (I = code, A destroyed, IFF1 left clear); MON-2's (08E0h, A kept, IFF1 restored); a HALTed CPU
+  woken by a key; the NMI's I/O log row.
+- `test/tec1-hw/keypad.test.ts`: every code, rollover (two debounces after a release before a held key is taken),
+  the JMON resistor's bit 6 on the TEC-1D and not the TEC-1, Shift's bit 5 on the 1B and later and nothing on the
+  TEC-1, RESET keeping the latches, the PC keys; MON-1's data and address modes, + and -, and AD 0900 GO GO.
+- **NMI rows in the I/O log**: `decodeIoLog` sets `event: "nmi"` from flag bit 1; the port map can name the NMI's
+  source and what the row's byte is (`IoPortMap.nmi`); the I/O Log document shows the row as `NMI 0066` in
+  italics, under every filter (`ui-theming-intent-and-lessons.md`). The TEC-1 is in `IO_LOG_MACHINES`.
+- Port 0's bits 5 and 6 are named `/Shift` and `/DA`: both read low when active.

@@ -45,6 +45,11 @@
   color: var(--color-state-value-alt);
 }
 
+/* An event row (the CPU took an NMI) is not a port access: italic, in the same colours, so it reads as a marker */
+.event td {
+  font-style: italic;
+}
+
 .secondary.secondary {
   color: var(--data-secondary);
 }

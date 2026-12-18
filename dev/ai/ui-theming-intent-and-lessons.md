@@ -1980,7 +1980,9 @@ The DMA Port Log (`DmaPortLogPanel.module.scss`) settled how a log of bytes that
 - **A machine-neutral port log (the I/O Log document) uses the same table**: writes' bytes in the state value,
   reads' in the second accent, the device and the bit names as secondary text, and the device's effect in
   primary text. A port no hardware answers says so in secondary text rather than leaving the cell empty.
-  A new log of port or bus traffic starts from this table, not from a new one.
+  A new log of port or bus traffic starts from this table, not from a new one. **An event row** in such a
+  log (the TEC-1's NMI: the CPU took the interrupt) is set in italics in the same colours, never a new hue or
+  a wash, and stays visible under every filter, since it explains the accesses around it.
 
 ## Token Architecture
 

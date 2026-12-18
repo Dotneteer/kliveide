@@ -4524,6 +4524,8 @@ export type MessageKey =
   | "panels.doc.ioLog.filter.writes"
   | "panels.doc.ioLog.filterTitle"
   | "panels.doc.ioLog.held"
+  | "panels.doc.ioLog.nmi"
+  | "panels.doc.ioLog.nmiPcTitle"
   | "panels.doc.ioLog.noDevice"
   | "panels.doc.ioLog.notAvailable"
   | "panels.doc.ioLog.olderHidden"
