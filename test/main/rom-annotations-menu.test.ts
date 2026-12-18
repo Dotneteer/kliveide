@@ -50,7 +50,8 @@ describe("createRomAnnotationsMenu", () => {
       "Videoton TVC",
       "Enterprise",
       "SAM Coupé",
-      "Commodore 64"
+      "Commodore 64",
+      "Southern Cross"
     ]);
   });
 

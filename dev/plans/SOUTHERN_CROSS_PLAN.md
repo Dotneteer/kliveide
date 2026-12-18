@@ -601,3 +601,32 @@ follows D13. The questions and recommendations follow for the record.
 
 **Total for (0)–(e): roughly 13–19 working days**, including the shared front-panel framework (2 days more
 than a machine-only display). (f) is planned separately per add-on.
+
+---
+
+## 13. As built
+
+### Milestone (a): CPU, memory, ROM, boot (2026-12-18)
+
+- **Core** `src/emu/machines/southernCross/wasm/sc/`: `sc.c`, `sc-memory.c`, `sc-ports.c`, and
+  `sc-keypad.c` as the idle buffer (DA = 0, bit 6 pulled up, bit 7 RX idle). 160,524 bytes; the size
+  ceiling is 220,000 (`check-sc-wasm-size.cjs`). Two hooks are empty until their milestone:
+  `scOnLatchesChanged` (display, b) and `scOnScanLatchWritten` (speaker, d). Each latch strobe records
+  its frame and frame tact (`scGetLast{Segment,Scan}Write{Frame,Tact}`), for the I/O panel in (e).
+- **History context:** bytes 0-2 are the segment latch, the scan latch and the keypad buffer.
+- **TypeScript:** `ScWasmV2Loader`, `ScWasmHost`, `ScWasmV2Machine`, `ScMachineFactory`, `scMachineInfo`,
+  `ScKeyCode` (the 74C923 codes 00h-13h, RESET 20h), `ScKeyMappings` (D7, wired in c). The pixel buffer
+  is a blank 320 x 120 placeholder until the rasterizer of (b).
+- **Registration:** `MI_SOUTHERN_CROSS = "scross"`, `experimental`, `MF_INJECT_SUPPORT: false` (until e),
+  history and profile on. The Select Machine dialog's hardware sheet got a third display kind, `led`
+  (a row of seven-segment digits; standard "LED"). `KeyboardPanel` excludes the machine. The ROM is
+  known by CRC as kind `sc-monitor` and listed in the ROM Annotations menu (its sidecar is D10, in e). The New Project dialog lists it under "other Z80"; the default
+  template (`project-templates/scross/default`) builds a program that scans `C0FFEE` itself, with
+  Build only until (e) adds Run, Debug, Export and `SCM18_Include.asm`.
+- **Tests** (`test/sc-hw/`, harness `test/harness/southernCross/`): `skeleton` (timing, memory map,
+  open bus, decoder mirrors, IN strobes, 86h, no interrupts, both resets), `boot` (the RAM check,
+  `2000 00` with the data points, both latches written every frame, one digit at a time), `debug`
+  (a breakpoint at SCAND read from the system-call table, step into/over/out) and `rom-sources`.
+- **Not yet checked in the running IDE:** the machine is checked there with the front panel, in (b).
+- **Observed at boot:** the display buffer is `5B 3F 3F 3F BF BF` (leftmost first), the two data digits
+  carrying their decimal points; the idle loop runs around 0420h-043Ah.

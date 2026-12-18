@@ -15,6 +15,10 @@
   "@hardware.colours.monochromeLcd": {
     "context": "Value of the Colours row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Cambridge Z88, whose screen is a black-and-white liquid-crystal display."
   },
+  "hardware.colours.redLed": "Red LEDs",
+  "@hardware.colours.redLed": {
+    "context": "Value of the Colours row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Southern Cross Computer, an Australian Z80 single-board trainer with a hexadecimal keypad and six seven-segment LED digits instead of a screen: the digits are red light-emitting diodes."
+  },
   "hardware.colours.tvc": "16; 2, 4 or 16 on screen",
   "@hardware.colours.tvc": {
     "context": "Value of the Colours row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Videoton TV Computer (TVC), a Hungarian home and school computer of the 1980s: 16 colours exist; in its three graphics modes 2, 4 or all 16 can be on screen at once."
@@ -50,6 +54,10 @@
   "hardware.text.ht1080z": "64 × 16 characters; 128 × 48 block graphics",
   "@hardware.text.ht1080z": {
     "context": "Value of the Text row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the HT-1080Z, a Hungarian school computer compatible with the TRS-80 Model I: a 64-column, 16-row character screen, whose characters can also be 2 × 3 blocks, giving 128 × 48 block graphics."
+  },
+  "hardware.text.southernCross": "Six seven-segment digits, scanned by software",
+  "@hardware.text.southernCross": {
+    "context": "Value of the Text row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Southern Cross Computer, an Australian Z80 single-board trainer with a hexadecimal keypad and six seven-segment LED digits instead of a screen: the program lights one digit at a time, fast enough that all six appear lit."
   },
   "hardware.text.tvc": "No text mode: a 512, 256 or 128 × 240 bitmap",
   "@hardware.text.tvc": {
@@ -116,6 +124,10 @@
   "@hardware.timing.ht1080z": {
     "context": "Value of the Timing note row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the HT-1080Z, a Hungarian school computer compatible with the TRS-80 Model I: the video circuit draws one character position for every clock cycle (T-state) of the Z80 processor, and the machine has no interrupt source. Keep \"T-state\", the Z80 term for one clock cycle."
   },
+  "hardware.timing.southernCross": "No video timing: a frame is 20 ms of machine time; no interrupts",
+  "@hardware.timing.southernCross": {
+    "context": "Value of the Timing note row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Southern Cross Computer, an Australian Z80 single-board trainer with a hexadecimal keypad and six seven-segment LED digits instead of a screen: the board has no video circuit, so the emulator's frame is only 20 milliseconds of emulated time, and nothing on the board interrupts the Z80."
+  },
   "hardware.timing.tvc": "A 6845 CRTC, 2 T-states a character; the CPU waits on video RAM access",
   "@hardware.timing.tvc": {
     "context": "Value of the Timing row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Videoton TV Computer (TVC), a Hungarian home and school computer of the 1980s: the video chip is a 6845 CRT controller (keep 6845 and CRTC), which reads one byte every 2 CPU clock cycles (T-states); the CPU is briefly held whenever it reads or writes the video memory."
@@ -168,6 +180,10 @@
   "@hardware.rom.nextRoms": {
     "context": "Role of a ROM image in the ROM row of the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the ZX Spectrum Next: the file holding its main ROM pages."
   },
+  "hardware.rom.scMonitor": "monitor",
+  "@hardware.rom.scMonitor": {
+    "context": "Role of the ROM in the ROM row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Southern Cross Computer, an Australian Z80 single-board trainer with a hexadecimal keypad and six seven-segment LED digits instead of a screen: the ROM holds the machine's monitor program, which shows and changes memory and runs programs."
+  },
   "hardware.rom.alternative": "alternative ROM",
   "@hardware.rom.alternative": {
     "context": "Role of a ROM image in the ROM row of the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the ZX Spectrum Next: a second ROM the machine can switch to. Lowercase."
@@ -214,6 +230,10 @@
   "hardware.sound.beeper": "Beeper",
   "@hardware.sound.beeper": {
     "context": "An item of the Sound row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts): the simple one-bit speaker of the Spectrum and Z88. Keep the English word if your language uses it for this."
+  },
+  "hardware.sound.southernCross": "Speaker on one output bit",
+  "@hardware.sound.southernCross": {
+    "context": "Value of the Sound row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Southern Cross Computer, an Australian Z80 single-board trainer with a hexadecimal keypad and six seven-segment LED digits instead of a screen: a small speaker driven by a single bit of an output port, which the program toggles to make tones."
   },
   "hardware.sound.ayTimex": "AY-3-8912 PSG (ports $F5/$F6)",
   "@hardware.sound.ayTimex": {
@@ -339,6 +359,11 @@
     "context": "Label of a row in the input-devices part of the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts).",
     "maxChars": 16
   },
+  "hardware.input.keypad": "Keypad",
+  "@hardware.input.keypad": {
+    "context": "Label of a row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts): the machine's small key pad, for a machine that has one instead of a full keyboard.",
+    "maxChars": 16
+  },
   "hardware.input.joystick": "Joystick",
   "@hardware.input.joystick": {
     "context": "Label of a row in the input-devices part of the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts). One joystick.",
@@ -370,6 +395,10 @@
   "hardware.keyboard.ht1080z": "TRS-80 layout",
   "@hardware.keyboard.ht1080z": {
     "context": "Value of the Keyboard row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the HT-1080Z, a Hungarian school computer compatible with the TRS-80 Model I: a full-travel keyboard laid out as the TRS-80 Model I's. TRS-80 is a product name: keep it."
+  },
+  "hardware.keyboard.southernCross": "20 keys (0-F, Fn, AD, +, -) and RESET",
+  "@hardware.keyboard.southernCross": {
+    "context": "Value of the Keypad row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Southern Cross Computer, an Australian Z80 single-board trainer with a hexadecimal keypad and six seven-segment LED digits instead of a screen: sixteen hexadecimal digit keys, the function keys Fn and AD (address), plus and minus, and a separate RESET key. Keep the key legends as they are."
   },
   "hardware.keyboard.tvc": "Hungarian layout",
   "@hardware.keyboard.tvc": {

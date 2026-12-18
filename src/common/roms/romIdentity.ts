@@ -50,6 +50,9 @@ export type RomPageKind =
   | "ht1080z-basic"
   // --- The HT-1080Z's 2K extension ROM, at $3000-$37FF: plain Z80, listed at its own address
   | "ht1080z-ext"
+  // --- The Southern Cross monitor (SCM 1.8, $0000-$1FFF): plain Z80; its system call is RST 30h with the
+  // --- call number already in C, so nothing follows the restart inline
+  | "sc-monitor"
   // --- The Videoton TVC's 8K BASIC ROM chips, each listed where BASIC runs it: the low half of the
   // --- SYS bank at $C000, its high half and the EXTH ROM at $E000. Their RST $30 takes an inline byte
   | "tvc-sys-low"
@@ -240,7 +243,9 @@ export const KNOWN_ROM_PAGES: Readonly<Record<string, KnownRomPage>> = {
   ebd6bfbb: { file: "sam-rom30.rom", kind: "sam-rom0", page: 0 },
   "2cfb7a83": { file: "sam-rom30.rom", kind: "sam-rom1", page: 1 },
   "9954cf1a": { file: "sam-rom31.rom", kind: "sam-rom0", page: 0 },
-  f031aed4: { file: "sam-rom31.rom", kind: "sam-rom1", page: 1 }
+  f031aed4: { file: "sam-rom31.rom", kind: "sam-rom1", page: 1 },
+  // --- The Southern Cross monitor, SCM 1.8 (`ScRoms.ts`)
+  "0b193aba": { file: "sc-scm18.rom", kind: "sc-monitor" }
 };
 
 /**

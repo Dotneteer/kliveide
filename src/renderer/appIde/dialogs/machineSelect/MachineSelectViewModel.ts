@@ -3,7 +3,7 @@
  */
 import type { MachineInfo } from "@common/machines/info-types";
 import { favoriteKey } from "@common/machines/machine-favorites";
-import { HardwareSpec, getHardwareSpec } from "@common/machines/hardware-specs";
+import { HardwareSpec, getHardwareSpec, type DisplaySpec } from "@common/machines/hardware-specs";
 import { t as translate } from "@common/i18n/i18n";
 import { formatMegabytes } from "@common/zxnext/nextSdDownload";
 import type { TFunction } from "@common/i18n/useT";
@@ -70,7 +70,7 @@ export type SheetRowVm = { label: string; value: string; note?: string };
 export type SheetGroupVm = { id: string; title: string; rows: SheetRowVm[] };
 
 export type ScreenVm = {
-  kind: "crt" | "lcd";
+  kind: DisplaySpec["kind"];
   width: number;
   height: number;
   rasterWidth: number;
@@ -284,7 +284,9 @@ function selectSheet(
       caption:
         d.kind === "lcd"
           ? `${d.width} × ${d.height} LCD`
-          : d.rasterLabel
+          : d.kind === "led"
+            ? t("dialog.machineSelect.screen.sevenSegment", { count: d.width })
+            : d.rasterLabel
             ? `${d.rasterWidth} × ${d.rasterHeight} ${d.rasterLabel}`
             : t("dialog.machineSelect.screen.withBorder", {
                 size: `${d.rasterWidth} × ${d.rasterHeight}`

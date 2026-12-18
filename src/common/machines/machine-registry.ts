@@ -41,7 +41,8 @@ import {
   MI_TVC,
   MI_ENTERPRISE,
   MI_SAM_COUPE,
-  MI_C64
+  MI_C64,
+  MI_SOUTHERN_CROSS
 } from "./constants";
 import {
   MEDIA_C64_CARTRIDGE,
@@ -52,7 +53,8 @@ import {
   MEDIA_MICRODRIVE_2,
   MEDIA_TAPE
 } from "@common/structs/project-const";
-import { Ht1080zChars, type Ht1080zCharSetId, ht1080zCharsFor, TvcChars, EpChars, PetsciiChars, SamChars, Zx80Chars, Zx81Chars, ZxNextChars, ZxSpectrumChars } from "./char-codes";
+import { Ht1080zChars, type Ht1080zCharSetId, ht1080zCharsFor, TvcChars, EpChars, PetsciiChars, SamChars, ScChars, Zx80Chars, Zx81Chars, ZxNextChars, ZxSpectrumChars } from "./char-codes";
+import { SC_MODELS } from "@emu/machines/southernCross/scMachineInfo";
 import { DisassemblyOptions, MemorySection } from "@renderer/appIde/disassemblers/common-types";
 import { Z80Disassembler } from "@renderer/appIde/disassemblers/z80-disassembler/z80-disassembler";
 import { ZxSpectrum48CustomDisassembler } from "@renderer/appIde/disassemblers/z80-disassembler/zx-spectrum-48-disassembler";
@@ -893,6 +895,35 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
         partitionLabels?: string[],
         options?: DisassemblyOptions
       ) => new M6502Disassembler(memorySections, memoryContents, partitionLabels, options),
+      [CT_DISASSEMBLER_VIEW]: {
+        showRamOption: false,
+        showScreenOption: false
+      }
+    }
+  },
+  {
+    // --- `dev/plans/SOUTHERN_CROSS_PLAN.md`: board 3.3 with the 74C923 keypad encoder (D2); a front panel
+    // --- of seven-segment digits and a keypad instead of a screen (D13). Experimental until milestone (e).
+    machineId: MI_SOUTHERN_CROSS,
+    displayName: "Southern Cross",
+    charSet: ScChars,
+    experimental: true,
+    features: {
+      // --- Run and Debug press Fn 0 through the keypad (D11): milestone (e)
+      [MF_INJECT_SUPPORT]: false,
+      [MF_ALLOW_SCAN_LINES]: false,
+      // --- The shared execution-history recorder and the access profile (`wasm/sc/sc.c`)
+      [MF_EXEC_HISTORY]: true,
+      [MF_PROFILE]: true
+    },
+    models: SC_MODELS,
+    toolInfo: {
+      [CT_DISASSEMBLER]: (
+        memorySections: MemorySection[],
+        memoryContents: Uint8Array,
+        partitionLabels?: string[],
+        options?: DisassemblyOptions
+      ) => new Z80Disassembler(memorySections, memoryContents, partitionLabels, options),
       [CT_DISASSEMBLER_VIEW]: {
         showRamOption: false,
         showScreenOption: false

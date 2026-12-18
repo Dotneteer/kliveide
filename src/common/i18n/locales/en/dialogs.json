@@ -672,6 +672,14 @@
       "size": "Picture size in pixels, e.g. '352 × 296'"
     }
   },
+  "dialog.machineSelect.screen.sevenSegment": "{count} seven-segment digits",
+  "@dialog.machineSelect.screen.sevenSegment": {
+    "context": "Caption under the screen drawing in the Select Machine dialog for a machine with no screen, only a row of seven-segment LED digits.",
+    "maxChars": 26,
+    "placeholders": {
+      "count": "Number of digits, e.g. '6'"
+    }
+  },
   "dialog.machineSelect.group.processor": "Processor",
   "@dialog.machineSelect.group.processor": {
     "context": "Heading of a group on the hardware sheet of the Select Machine dialog, which lists the selected machine's specifications.",

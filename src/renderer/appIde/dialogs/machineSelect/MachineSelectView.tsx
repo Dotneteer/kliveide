@@ -436,7 +436,7 @@ const ScreenDrawing = ({ screen }: { screen: ScreenVm }) => {
     <figure className={styles.screen} aria-label={screen.caption}>
       <svg viewBox={`0 0 ${maxW} ${h}`} width={maxW} height={h} role="img">
         <rect
-          className={screen.kind === "lcd" ? styles.screenPaper : styles.screenRaster}
+          className={screen.kind === "crt" ? styles.screenRaster : styles.screenPaper}
           x={x}
           y={0}
           width={w}

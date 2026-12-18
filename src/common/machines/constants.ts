@@ -20,6 +20,8 @@ export const MI_ENTERPRISE = "ep";
 export const MI_SAM_COUPE = "sam";
 /** The Commodore 64 (`dev/plans/commodore/C64.md`) */
 export const MI_C64 = "c64";
+/** The Southern Cross Computer (`dev/plans/SOUTHERN_CROSS_PLAN.md`): board 3.3, a front panel and no screen */
+export const MI_SOUTHERN_CROSS = "scross";
 
 /**
  * The machines whose emulator screen can show the media strip (the tape and disk files in use),

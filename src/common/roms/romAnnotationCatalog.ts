@@ -4,6 +4,7 @@ import {
   MI_ENTERPRISE,
   MI_HT1080Z,
   MI_SAM_COUPE,
+  MI_SOUTHERN_CROSS,
   MI_SPECTRUM_128,
   MI_SPECTRUM_3E,
   MI_SPECTRUM_48,
@@ -96,6 +97,8 @@ export const ROM_ANNOTATION_CATALOG: readonly RomCatalogMachine[] = [
     // --- ROM 3.0 (the default) and 3.1, each ROM0 (page 0, at $0000) and ROM1 (page 1, at $C000)
     groups: [pages("sam-rom30.rom", 2), pages("sam-rom31.rom", 2)]
   },
+  // --- The Southern Cross monitor, SCM 1.8 (`dev/plans/SOUTHERN_CROSS_PLAN.md` D10)
+  { machineId: MI_SOUTHERN_CROSS, groups: [files("sc-scm18.rom")] },
   {
     machineId: MI_C64,
     // --- BASIC and the default KERNAL, the other KERNALs (the first NTSC C64s', the SX-64's, the C64GS's),
