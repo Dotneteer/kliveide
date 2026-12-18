@@ -28,6 +28,13 @@ import { ScWasmHost } from "./ScWasmHost";
 import { SC_MONITOR_ROM, SC_ROM_SIZE } from "./ScRoms";
 import { SC_FRONT_PANEL } from "./scFrontPanel";
 import { ScKeyCode, SC_FIRST_SWITCH_KEY } from "./ScKeyCode";
+import type { AudioSample } from "@emu/abstractions/IAudioDevice";
+import type { IAudioChannelMixer } from "@emu/abstractions/IAudioChannelMixer";
+import { createFixedAudioMixer, SC_AUDIO_CHANNELS } from "../audioChannelTables";
+import { AUDIO_SAMPLE_RATE, SC_SLOW_CLOCK } from "../machine-props";
+
+/** The DC filter's cut-off, as the other cores' (`AudioDeviceBase.DC_FILTER_CUTOFF_HZ`); the core has no `exp` */
+const DC_FILTER_CUTOFF_HZ = 1.4;
 import { createFrontPanelRaster, type FrontPanelRaster } from "@common/frontPanel/frontPanelRaster";
 
 /**
@@ -139,6 +146,10 @@ export class ScWasmV2Machine extends ScWasmHost implements IExecutionHistorySour
   public wasmV2Runtime?: ScWasmV2Runtime;
 
   private syncedTargetClockMultiplier = -1;
+
+  /** The audio mixer's gain and tap for the speaker (`audioChannelTables.ts`) */
+  readonly audioMixer: IAudioChannelMixer = createFixedAudioMixer("sc", SC_AUDIO_CHANNELS, () => this.wasmV2Runtime);
+  private readonly wasmV2AudioSamples: AudioSample[] = [];
 
   constructor(
     machineId: string,
@@ -381,10 +392,63 @@ export class ScWasmV2Machine extends ScWasmHost implements IExecutionHistorySour
     const rom = await this.loadRomFromResource(SC_MONITOR_ROM.name);
     fillCoreBytes(runtime, runtime.rom, 0xff);
     writeCoreBytes(runtime, runtime.rom, rom.subarray(0, SC_ROM_SIZE));
-    this.baseClockFrequency = runtime.exports.scGetBaseClockFrequency();
-    this.setTactsInFrame(runtime.exports.scGetTactsInFrame());
+    runtime.exports.scSetSlowClock(this.getMachineProperty(SC_SLOW_CLOCK) ? 1 : 0);
     runtime.exports.scHardReset();
+    this.syncClockSpeed(runtime);
+    this.syncAudioSampleRate(runtime);
     this.syncCpuFromWasmV2(runtime);
+  }
+
+  /**
+   * The clock the core runs at (SW1, D5): the frame stays 20 ms, so a switch changes the T-states in it.
+   * The core switches at a frame boundary; this follows it.
+   */
+  private syncClockSpeed(runtime: ScWasmV2Runtime): void {
+    const frequency = runtime.exports.scGetBaseClockFrequency();
+    if (frequency === this.baseClockFrequency && this.tactsInFrame === runtime.exports.scGetTactsInFrame()) return;
+    this.baseClockFrequency = frequency;
+    this.setTactsInFrame(runtime.exports.scGetTactsInFrame());
+  }
+
+  /** The host's audio rate (`AUDIO_SAMPLE_RATE`) and the DC filter's coefficient for it */
+  private syncAudioSampleRate(runtime: ScWasmV2Runtime): void {
+    const rate = this.getMachineProperty(AUDIO_SAMPLE_RATE);
+    if (typeof rate === "number" && rate > 0) {
+      runtime.exports.scSetAudioSampleRate(rate, Math.exp((-2 * Math.PI * DC_FILTER_CUTOFF_HZ) / rate));
+    }
+  }
+
+  override setMachineProperty(key: string, value?: any): void {
+    super.setMachineProperty(key, value);
+    const runtime = this.wasmV2Runtime;
+    if (runtime == null) return;
+    switch (key) {
+      case AUDIO_SAMPLE_RATE:
+        this.syncAudioSampleRate(runtime);
+        break;
+      case SC_SLOW_CLOCK:
+        runtime.exports.scSetSlowClock(value ? 1 : 0);
+        break;
+    }
+  }
+
+  /** The current frame's samples (the speaker, mono in both channels), read from the core */
+  getAudioSamples(): AudioSample[] {
+    const runtime = this.requireWasmV2Runtime();
+    const values = runtime.audioSamples;
+    const count = runtime.exports.scGetAudioSampleCount();
+    const samples = this.wasmV2AudioSamples;
+    for (let i = 0; i < count; i++) {
+      const sample = samples[i];
+      if (sample) {
+        sample.left = values[i * 2];
+        sample.right = values[i * 2 + 1];
+      } else {
+        samples.push({ left: values[i * 2], right: values[i * 2 + 1] });
+      }
+    }
+    samples.length = count;
+    return samples;
   }
 
   /** Power on (D8): the RAM cleared, both latches cleared and every register reset */
@@ -394,6 +458,7 @@ export class ScWasmV2Machine extends ScWasmHost implements IExecutionHistorySour
     const runtime = this.wasmV2Runtime;
     if (runtime != null) {
       runtime.exports.scHardReset();
+      this.syncClockSpeed(runtime);
       this.syncCpuFromWasmV2(runtime);
     }
   }
@@ -405,6 +470,7 @@ export class ScWasmV2Machine extends ScWasmHost implements IExecutionHistorySour
     if (runtime != null) {
       this.syncTargetClockMultiplier(runtime);
       runtime.exports.scReset();
+      this.syncClockSpeed(runtime);
       this.syncCpuFromWasmV2(runtime);
     }
   }
@@ -758,6 +824,7 @@ export class ScWasmV2Machine extends ScWasmHost implements IExecutionHistorySour
     this.currentFrameTact = Math.floor(this.frameTacts / this.clockMultiplier);
     this.opStartAddress = w.scGetOpStartAddress();
     this.sigINT = false;
+    this.syncClockSpeed(runtime);
   }
 
   private requireWasmV2Runtime(): ScWasmV2Runtime {

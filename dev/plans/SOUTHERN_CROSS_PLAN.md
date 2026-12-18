@@ -673,3 +673,20 @@ than a machine-only display). (f) is planned separately per add-on.
   and the address shifts in, + and − step (a held + repeats), Fn 0 runs the program at the address.
 - **Checked in the running IDE** (`recipes/southern-cross.cjs`): a click on the panel's 1 shows the key
   pressed and the data becomes 01; the PC key 2 then makes it 12.
+
+### Milestone (d): speaker and timing (2026-12-18)
+
+- **`sc-audio.c`**: the speaker follows 85h bit 7 from the tact of the write, averaged over each host
+  sample, DC-filtered and clamped like the HT-1080Z's beeper; one audio-mixer channel, "Speaker" in the group
+  "Port 85h" (`SC_AUDIO_CHANNELS`, `MF_AUDIO_MIXER`). The heard mix and the mixer's statics are volatile.
+  RESET's pulse (`scResetLine`) silences the speaker with the scan latch.
+- **SLOW (D5)**: `SC_SLOW_CLOCK` (machine property) sets SW1; the core switches at the next frame boundary,
+  keeps the 20 ms frame (2000 T at the assumed 100 kHz), and the machine follows `baseClockFrequency` and
+  `tactsInFrame`. The menu item and its setting come with the other menus in (e). Core: 164,866 bytes.
+- **Measured against the counts** (`test/sc-hw/timing.test.ts`): SCAND's digit period 632 T, lit 138 T, a
+  full scan 4089 T; the power-on beeps' half-periods 2283 T and 919 T, exactly 62·A + 51 with A = 36 and 14
+  (876 Hz and 2176 Hz); Fn 8 and Fn 9 play; the audio samples carry the beeps. A latch write lands at the end
+  of its I/O cycle, T 11 of `OUT (n),A` and T 12 of `OUT (C),r` (pinned).
+- **Not tested yet:** MSDELAY (3997 T) and BITIME (25·HL + 104 T) need their entry points named from the
+  monitor's listing; they come with the ROM annotations in (e). The `SCMTest.asm` counter comes with the
+  template work in (e).

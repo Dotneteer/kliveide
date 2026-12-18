@@ -2684,6 +2684,7 @@ export type MessageKey =
   | "emu.audioMixer.group.dac"
   | "emu.audioMixer.group.dave"
   | "emu.audioMixer.group.pi"
+  | "emu.audioMixer.group.port85h"
   | "emu.audioMixer.group.portFf"
   | "emu.audioMixer.group.saa"
   | "emu.audioMixer.group.sid"

@@ -1431,7 +1431,7 @@
   },
   "emu.audioMixer.channel.speaker": "Speaker",
   "@emu.audioMixer.channel.speaker": {
-    "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the name of the Cambridge Z88's one sound channel, its built-in speaker (driven by a 3200 Hz tone or a bit the program toggles).",
+    "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the name of a machine's one built-in speaker: the Cambridge Z88's (driven by a 3200 Hz tone or a bit the program toggles) and the Southern Cross computer's (a bit of an output port the program toggles).",
     "maxChars": 10
   },
   "emu.audioMixer.channel.voice1": "Voice 1",
@@ -1507,6 +1507,11 @@
   "emu.audioMixer.group.portFf": "Port FF",
   "@emu.audioMixer.group.portFf": {
     "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the heading of the HT-1080Z's beeper group: the beeper is driven by the machine's I/O port FF (hexadecimal), which also drives the cassette output. Keep the port number as written.",
+    "maxChars": 24
+  },
+  "emu.audioMixer.group.port85h": "Port 85h",
+  "@emu.audioMixer.group.port85h": {
+    "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the heading of the Southern Cross computer's speaker group: its speaker is bit 7 of I/O port 85h (hexadecimal, the trailing h marks hex), which also selects the display digits. Keep the port number as written.",
     "maxChars": 24
   },
   "emu.audioMixer.group.ay8910": "AY-3-8910",

@@ -21,6 +21,11 @@
 
 /* XTL1, 4.000 MHz, straight to CLK (RP §3) */
 #define SC_CLOCK_FAST 4000000u
+/*
+ * SW1 on SLOW: an RC oscillator (P1 SPEED, RP §3) whose range is open question Q1. AN ASSUMPTION (plan D5):
+ * one fixed 100 kHz, slow enough to see the multiplex as the user manual describes (UM p21).
+ */
+#define SC_CLOCK_SLOW 100000u
 
 /* The frame: 20 ms of machine time (plan D4), 80,000 T at 4 MHz */
 #define SC_FRAMES_PER_SECOND 50u
@@ -110,8 +115,8 @@ static void SC_NOINLINE scAdvanceTacts(uint32_t value);
 /* The display: either latch changed (sc-display.c, below) */
 static void scDisplayUpdate(void);
 static inline void scOnLatchesChanged(void) { scDisplayUpdate(); }
-/* The speaker: the scan latch was written (milestone d) */
-static inline void scOnScanLatchWritten(void) {}
+/* The speaker: the scan latch was written (sc-audio.c) */
+static void scOnScanLatchWritten(void);
 
 // -----------------------------------------------------------------------------
 // Southern Cross parts
@@ -135,16 +140,21 @@ static inline void scOnScanLatchWritten(void) {}
 #include "sc-memory.c"
 #include "sc-ports.c"
 #include "sc-display.c"
+#include "sc-audio.c"
+
+static void scOnScanLatchWritten(void) { scSpeakerUpdate(scScanLatch); }
 
 /* Every CPU clock step: the tact counter and the frame accounting */
 static void SC_NOINLINE scAdvanceTacts(uint32_t value) {
   cpu.tacts += value;
   scFrameTacts += value;
+  scAudioAdvance();
   /* --- The keypad's debounce, only while a DA change is under way */
   if (scKeyPhase != SC_KEY_IDLE) scAdvanceKeypad(value);
   if (scFrameTacts >= scTactsInCurrentFrame) {
     /* --- The lights of the frame that ended, up to its last T-state */
     indEndFrame(scTactsInCurrentFrame);
+    scAudioEndFrame(scTactsInCurrentFrame);
     scFrames++;
     scFrameTacts -= scTactsInCurrentFrame;
     scFrameCompleted = 1u;
@@ -155,12 +165,24 @@ static void SC_NOINLINE scAdvanceTacts(uint32_t value) {
 // The frame loop
 // -----------------------------------------------------------------------------
 
+/* The SLOW/FAST switch (D5), applied at the next frame boundary: the frame stays 20 ms */
+static uint8_t scSlowClock;
+static uint8_t scTargetSlowClock;
+
+static void scApplyClockSpeed(void) {
+  scSlowClock = scTargetSlowClock;
+  scClockFrequency = scSlowClock ? SC_CLOCK_SLOW : SC_CLOCK_FAST;
+  scTactsInFrame = scClockFrequency / SC_FRAMES_PER_SECOND;
+}
+
 static void scBeginFrame(void) {
   if (scClockMultiplier != scTargetClockMultiplier) {
     scClockMultiplier = scTargetClockMultiplier;
   }
+  if (scSlowClock != scTargetSlowClock) scApplyClockSpeed();
   scTactsInCurrentFrame = scTactsInFrame * scClockMultiplier;
   scFrameCompleted = 0u;
+  scAudioNewFrame();
 }
 
 /*
@@ -220,9 +242,12 @@ static void scResetMachine(uint8_t powerOn) {
   scFrameCompleted = 1u;
   scClockMultiplier = scTargetClockMultiplier;
   scTactsInCurrentFrame = scTactsInFrame * scClockMultiplier;
+  if (scSlowClock != scTargetSlowClock) scApplyClockSpeed();
+  scTactsInCurrentFrame = scTactsInFrame * scClockMultiplier;
   scResetPorts(powerOn);
   scResetKeypad(powerOn);
   scResetDisplay(powerOn);
+  scAudioReset();
 }
 
 /*
@@ -243,6 +268,7 @@ void scResetLine(void) {
   z80SoftReset();
   scResetPorts(0u);
   scDisplayUpdate();
+  scSpeakerUpdate(scScanLatch);
 }
 
 /*
@@ -269,6 +295,9 @@ uint32_t scGetTacts(void) { return cpu.tacts; }
 void scSetTacts(uint32_t value) { cpu.tacts = value; }
 uint32_t scGetClockMultiplier(void) { return scClockMultiplier; }
 void scSetTargetClockMultiplier(uint32_t value) { scTargetClockMultiplier = value > 0u ? value : 1u; }
+/* SW1: 1 = SLOW, 0 = FAST, from the next frame (D5) */
+void scSetSlowClock(uint32_t slow) { scTargetSlowClock = slow ? 1u : 0u; }
+uint32_t scGetSlowClock(void) { return scSlowClock; }
 
 // -----------------------------------------------------------------------------
 // CPU

@@ -17,6 +17,17 @@ export const Z88_AUDIO_CHANNELS: readonly CoreAudioChannel[] = [
   }
 ];
 
+/** The Southern Cross (`sc-audio.c`): its speaker, port 85h bit 7 */
+export const SC_AUDIO_CHANNELS: readonly CoreAudioChannel[] = [
+  {
+    id: "speaker",
+    slot: 0,
+    labelKey: "emu.audioMixer.channel.speaker",
+    group: "port85",
+    groupLabelKey: "emu.audioMixer.group.port85h"
+  }
+];
+
 export const TVC_AUDIO_CHANNELS: readonly CoreAudioChannel[] = [
   {
     id: "sound",

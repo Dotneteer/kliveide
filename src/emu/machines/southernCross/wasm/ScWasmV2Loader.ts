@@ -46,6 +46,8 @@ export type ScWasmV2Views = {
   readonly indicatorBuffer: Uint8Array;
   /** The latch view: 255 for each light the latches light now (`scRefreshIndicatorLatchView`) */
   readonly indicatorLatch: Uint8Array;
+  /** The frame's audio samples, the mixer's heard mix: left and right doubles per sample (`sc-audio.c`) */
+  readonly audioSamples: Float64Array;
   /** The shared core's per-instruction data-access log */
   readonly accessLog: Uint32Array;
   /** The debugger's breakpoint flags, one word per address (`DebugSupport.breakpointFlags`) */
@@ -123,6 +125,19 @@ export const scWasmV2RequiredExports = [
   "scReadPort",
   "scReset",
   "scResetLine",
+  "scSetSlowClock",
+  "scGetSlowClock",
+  "scSetAudioSampleRate",
+  "scAudioSamplesPtr",
+  "scAudioSetChannelGain",
+  "scAudioGetChannelGain",
+  "scAudioSetTapsEnabled",
+  "scAudioTapsPtr",
+  "scGetAudioChannelCount",
+  "scGetAudioSampleCapacity",
+  "scGetAudioSampleCount",
+  "scGetSpeakerLevel",
+  "scGetSpeakerEdges",
   "scSetKeyStatus",
   "scGetKeyDebounceTacts",
   "scRefreshIndicatorLatchView",
@@ -210,6 +225,8 @@ export function createScWasmV2Views(exports: ScWasmV2Exports, artifactName = SC_
   const lights = exports.scGetIndicatorCount();
   check("indicatorBuffer", exports.scIndicatorBufferPtr(), lights);
   check("indicatorLatch", exports.scIndicatorLatchPtr(), lights);
+  const audioDoubles = exports.scGetAudioSampleCapacity() * 2;
+  check("audioSamples", exports.scAudioSamplesPtr(), audioDoubles * 8);
   check("accessLog", exports.scGetAccessLogPtr(), WASM_ACCESS_LOG_CAPACITY * 4);
   check("breakpointFlags", exports.scBreakpointFlagsPtr(), 0x1_0000 * 2);
   check("condPlan", exports.scCondPlanPtr(), WASM_CORE_CONDITION_PLAN_WORDS * 4);
@@ -219,6 +236,7 @@ export function createScWasmV2Views(exports: ScWasmV2Exports, artifactName = SC_
     rom: new Uint8Array(memoryBuffer, exports.scRomPtr(), romSize),
     indicatorBuffer: new Uint8Array(memoryBuffer, exports.scIndicatorBufferPtr(), lights),
     indicatorLatch: new Uint8Array(memoryBuffer, exports.scIndicatorLatchPtr(), lights),
+    audioSamples: new Float64Array(memoryBuffer, exports.scAudioSamplesPtr(), audioDoubles),
     accessLog: new Uint32Array(memoryBuffer, exports.scGetAccessLogPtr(), WASM_ACCESS_LOG_CAPACITY),
     breakpointFlags: new Uint16Array(memoryBuffer, exports.scBreakpointFlagsPtr(), 0x1_0000),
     condPlan: new Uint32Array(memoryBuffer, exports.scCondPlanPtr(), WASM_CORE_CONDITION_PLAN_WORDS)

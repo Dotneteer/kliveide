@@ -916,7 +916,9 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
       [MF_ALLOW_SCAN_LINES]: false,
       // --- The shared execution-history recorder and the access profile (`wasm/sc/sc.c`)
       [MF_EXEC_HISTORY]: true,
-      [MF_PROFILE]: true
+      [MF_PROFILE]: true,
+      // --- The speaker's gain and tap (`sc-audio.c`, `SC_AUDIO_CHANNELS`)
+      [MF_AUDIO_MIXER]: true
     },
     models: SC_MODELS,
     toolInfo: {
