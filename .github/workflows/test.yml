@@ -8,8 +8,8 @@ permissions:
   contents: read
 
 # The fast tiers only (`npm run test:fast`), split into parallel jobs so the wall time is the
-# longest job, not the sum. The slow tier (`e2e-slow`) never
-# runs here: it is `npm run test:slow` / `test:all` locally and the manual "Slow tests" workflow.
+# longest job, not the sum. The slow tier (`e2e-slow`) and the archive (`e2e-archive`) never
+# run here: they are `npm run test:slow` / `test:all` / `test:archive` locally and the manual "Slow tests" workflow.
 
 jobs:
   type-check:

@@ -435,17 +435,22 @@ merely uncoloured, which no route diff can see.
   `npm run test:e2e` forces the fast e2e tiers; `npm run test:fast` runs unit + fast e2e (what CI
   and `release:prepare` run; ≤ 3 min locally, ≤ 10 min on GitHub).
   - **The slow tier, `e2e-slow`, runs only on request**: `npm run test:slow` (or `npm run test:all`,
-    everything) **when a plan is about to complete and before `npm run release:prepare`** - not after
-    every step. GitHub runs it only from the manual "Slow tests" workflow; push, PRs and the release
-    never do. `release:prepare` warns when it has not passed on the current sources
+    unit + fast + slow) **when a plan is about to complete and before `npm run release:prepare`** - not
+    after every step. GitHub runs it only from the manual "Slow tests" workflow; push, PRs and the
+    release never do. `release:prepare` warns when it has not passed on the current sources
     (`npm run test:slow-status`).
+  - **The slow tier is a smoke set with an 8-minute budget** (`dev/plans/SLOW_TESTS_SMOKE_SET_PLAN.md`):
+    `npm run test:timings -- --slow` fails over it. A slow file that does not fit is made cheaper or
+    moves to `E2E_ARCHIVED_TESTS` (project `e2e-archive`), which only `npm run test:archive` (and the
+    workflow's `archive` choice) runs; the full VICE testprogs and Harte's full set are there. To put a
+    file back, move its line to `E2E_SLOW_TESTS` and re-run the budget check.
   - The tiers are listed in `build/e2e-tests.ts`. **A new test that runs a core goes there**: in the
     unit tier, instantiating a core fails with a message saying so (`test/vitest.setup.ts`).
   - **Keep the fast set fast**: a fast-tier file over 20 s in a full run (`npm run test:timings`)
     moves to `E2E_SLOW_TESTS` in `build/e2e-tests.ts`, or gets cheaper. Exhaustive sweeps (every
     machine, every ROM, whole corpora) belong in the slow tier; one representative case stays fast.
   - Focused runs: `npm test -- <paths>` runs those files whatever their fast tier;
-    a slow file needs `--project e2e-slow`. `npm test -- --project jsdom <test files>` still
+    a slow file needs `--project e2e-slow`, an archived one `--project e2e-archive`. `npm test -- --project jsdom <test files>` still
     selects one project.
 - Docs build: `npm run doc:build`
 - Docs verification: `npm run doc:check`

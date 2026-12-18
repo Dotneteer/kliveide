@@ -36,7 +36,8 @@ The plans hold the full record: `dev/plans/commodore/COMMODORE_PLAN.md` (the pha
 - **Pass lists only grow:** `src/emu/machines/commodore/c64/wasm/*-testprogs-pass.txt` lists the VICE testprogs
   the core passes, per chip (`[vicii-pal]`, `[vicii-ntsc]`, `[vicii-ntscold]`, `[vicii-pal vicii-new]`, ...);
   `*-known.txt` pins the exact result of every entry that fails. `test/c64-hw/vice-testprogs.test.ts` runs
-  both (slow tier); `test/harness/c64/runViceTestprogs.ts` runs a whole folder with a report, and `PIN=1`
+  both (archived, ~37 minutes: `npm run test:archive`; a sample of the pass lists,
+  `smoke-testprogs.txt`, runs in the slow tier through `vice-testprogs-smoke.test.ts`); `test/harness/c64/runViceTestprogs.ts` runs a whole folder with a report, and `PIN=1`
   rewrites the known list after review.
 - **Fast paths are proved:** the VIC-II's and the CIAs' fast paths have a differential test
   (`test/c64-hw/fast-paths.test.ts`) against the cycle-by-cycle path; drive 8's lazy drain has one against the

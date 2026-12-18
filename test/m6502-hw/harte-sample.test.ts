@@ -9,7 +9,7 @@ import { runHarteCase, type HarteCase } from "../harness/m6502/harte";
 /*
  * The committed sample of Tom Harte's 6502 tests (MIT, `harte-sample/LICENSE`): 16 cases per opcode,
  * every bus cycle checked (`dev/plans/commodore/CPU_6502_CORE.md` §4, test 1). The fast tier's check of
- * all 256 opcodes; the full 2.56 million cases are `harte-full.test.ts` in the slow tier.
+ * all 256 opcodes; the full 2.56 million cases are `harte-full.test.ts`, archived (`npm run test:archive`).
  */
 
 const cases: HarteCase[] = JSON.parse(

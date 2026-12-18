@@ -1,6 +1,6 @@
 # Slow tests: an 8-minute smoke set and an archive
 
-Status: **proposed** (2026-12-18). Nothing in this plan has been implemented; no test is changed by it.
+Status: **done** (2026-12-18). The as-built record is §6; D1-D4 were taken as proposed.
 
 ## 1. Goal
 
@@ -142,3 +142,28 @@ Steps 1, 2 and 5 can land together; step 3 needs the measurement run first.
 - **D4 Headroom.** The proposal lands near 3.5 of 8 minutes. If a smaller target is wanted (say 5
   minutes on a slower laptop), the next candidates for the archive are the three files over 140 s
   in §2.
+
+## 6. As built (2026-12-18)
+
+- **The archive** (`E2E_ARCHIVED_TESTS`, project `e2e-archive`, `npm run test:archive`) holds
+  `vice-testprogs.test.ts` and `harte-full.test.ts`. `test:all` does not run it (D2). A focused
+  `npm test -- <paths>` leaves it out like the slow tier; name it with `--project e2e-archive`.
+- **The budget check**: `npm run test:timings -- --slow` runs `e2e-slow` with a JSON report
+  (`node_modules/.cache/klive-tests/timings-slow.json`), lists every file, flags any over 240 s
+  (`--budget`) and exits 1 over 480 s of wall time (`--wall`). Checked both ways on the real report.
+- **The VICE sample**: every VICE entry was timed once (1,048 tests, 2,188 s, all passing): VICII 163 s,
+  CIA 486 s, SID 135 s, Lorenz 562 s, drive 822 s, of which the 1541 test suite's two disks were 260 s each.
+  `smoke-testprogs.txt` takes the fastest passing entry of every testbench folder but
+  `drive/1541-testsuite` and `VICII/spritegap` (81 entries), plus 25 Lorenz CPU and CIA tests across its
+  instruction groups (ADC/SBC, undocumented opcodes, IRQ/NMI, BRK, the CPU port): **106 entries, 101 s
+  alone, 130 s in the full tier's run** (D3: under 150 s). `vice-testprogs-smoke.test.ts` also checks
+  that every entry is listed once and is in its folder's pass list.
+- **The result**: `npm run test:slow` takes **3 min 8 s** (37 files, 2,349 tests passed, 3 skipped),
+  from 38 min 16 s. Its slowest file is still `journal-replay-determinism.test.ts` (183 s). `test:fast`
+  is unchanged (1,552 files).
+- **The workflow**: "Slow tests" has a `tier` choice. `slow` runs the smoke set in 3 shards as before;
+  `archive` is one job (3-hour limit) that fetches VICE's testprogs, so their full lists really run on
+  GitHub. Harte's full set (~1 GB) is not fetched there and stays skipped. Not yet run on GitHub.
+- **Records**: `AGENTS.md`, `build/e2e-tests.ts`, `dev/scripts/run-tests.cjs`, `test.yml`'s comment,
+  `dev/ai/commodore.md`, the C64 core README and `harte-sample.test.ts`'s comment name the archive.
+  Closed plans' history rows that say the VICE lists ran in the slow tier are left as they were.
