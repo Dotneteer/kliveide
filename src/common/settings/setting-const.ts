@@ -115,6 +115,7 @@ export const SETTING_EDITOR_AUTOCOMPLETE = "editorOptions.autoComplete";
 export const SETTING_EDITOR_TABSIZE = "editorOptions.tabSize";
 export const SETTING_EDITOR_INSERT_SPACES = "editorOptions.insertSpaces";
 export const SETTING_EDITOR_RENDER_WHITESPACE = "editorOptions.renderWhitespaces";
+export const SETTING_EDITOR_SHOW_MINIMAP = "editorOptions.showMinimap";
 export const SETTING_EDITOR_DETECT_INDENTATION = "editorOptions.detectIndentation";
 export const SETTING_EDITOR_SELECTION_HIGHLIGHT = "editorOptions.enableSelectionHighlight";
 export const SETTING_EDITOR_OCCURRENCES_HIGHLIGHT = "editorOptions.enableOccurrencesHighlight";

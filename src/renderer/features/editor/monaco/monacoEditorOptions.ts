@@ -9,6 +9,7 @@ export type MonacoUserOptions = {
   enableSelectionHighlight: boolean;
   enableOccurrencesHighlight: boolean;
   quickSuggestionDelay: number;
+  showMinimap: boolean;
 };
 
 /**
@@ -30,6 +31,7 @@ export function applyMonacoUserOptions(
     // --- substitutes the default for an unrecognised value, so `true` AND `false` both resolved to
     // --- "singleFile" and the user's setting did nothing in either direction.
     occurrencesHighlight: options.enableOccurrencesHighlight ? "singleFile" : "off",
-    quickSuggestionsDelay: options.quickSuggestionDelay
+    quickSuggestionsDelay: options.quickSuggestionDelay,
+    minimap: { enabled: options.showMinimap }
   });
 }

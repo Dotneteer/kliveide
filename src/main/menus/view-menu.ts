@@ -20,7 +20,8 @@ import {
   SETTING_IDE_SHOW_SIDEBAR,
   SETTING_IDE_SHOW_STATUS_BAR,
   SETTING_IDE_SHOW_TOOLBAR,
-  SETTING_IDE_SHOW_TOOLS
+  SETTING_IDE_SHOW_TOOLS,
+  SETTING_EDITOR_SHOW_MINIMAP
 } from "@common/settings/setting-const";
 import { type MenuContext, windowInfoOf } from "./menu-context";
 import { createBooleanSettingsMenu, filterVisibleItems, tidySeparators } from "./menu-utils";
@@ -94,6 +95,8 @@ export function createViewMenu(context: MenuContext): MenuItemConstructorOptions
     createBooleanSettingsMenu(SETTING_IDE_SHOW_STATUS_BAR, { label: t("menu.view.statusBar") }),
     createBooleanSettingsMenu(SETTING_IDE_SHOW_SIDEBAR, { label: t("menu.view.sidebar") }),
     createBooleanSettingsMenu(SETTING_IDE_SHOW_TOOLS, { label: t("menu.view.commandAndOutput") }),
+    // --- The code editor's minimap (issue #1742)
+    createBooleanSettingsMenu(SETTING_EDITOR_SHOW_MINIMAP, { label: t("menu.view.minimap") }),
     { type: "separator" },
     {
       // --- Shrinks the window around the machine's picture: a Z88 hugs its LCD (issue #1377).

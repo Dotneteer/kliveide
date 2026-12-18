@@ -157,6 +157,10 @@
   "@settings.editor.renderWhitespace.title": {
     "context": "Settings dialog, Editor page, 'Text' group: label of a dropdown."
   },
+  "settings.editor.showMinimap.title": "Show the minimap",
+  "@settings.editor.showMinimap.title": {
+    "context": "Settings dialog, Editor page, 'Text' group: label of an on/off switch. The minimap is the narrow, zoomed-out picture of the whole document at the code editor's right edge (Monaco's/VS Code's term)."
+  },
   "settings.editor.renderWhitespace.option.none": "None",
   "@settings.editor.renderWhitespace.option.none": {
     "context": "Choice in the 'Render whitespace' dropdown (Settings dialog, Editor page)."

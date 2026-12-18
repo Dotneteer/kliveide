@@ -218,7 +218,8 @@ describe("Monaco editor adapters", () => {
       detectIndentation: false,
       enableSelectionHighlight: true,
       enableOccurrencesHighlight: false,
-      quickSuggestionDelay: 250
+      quickSuggestionDelay: 250,
+      showMinimap: false
     });
 
     expect(editor.updateOptions).toHaveBeenCalledWith({
@@ -234,8 +235,33 @@ describe("Monaco editor adapters", () => {
       // --- used to assert was being thrown away, and `enableOccurrencesHighlight: false` left
       // --- occurrence highlighting on. The test pinned the bug in place.
       occurrencesHighlight: "off",
-      quickSuggestionsDelay: 250
+      quickSuggestionsDelay: 250,
+      // --- View › Minimap (issue #1742)
+      minimap: { enabled: false }
     });
+  });
+
+  it("shows the minimap when the setting is on (issue #1742)", async () => {
+    const { applyMonacoUserOptions } = await import(
+      "@renderer/features/editor/monaco/monacoEditorOptions"
+    );
+    const editor = { updateOptions: vi.fn() };
+
+    applyMonacoUserOptions(editor as any, {
+      enableAutoComplete: true,
+      insertSpaces: true,
+      renderWhitespaces: "none",
+      tabSize: 4,
+      detectIndentation: true,
+      enableSelectionHighlight: true,
+      enableOccurrencesHighlight: true,
+      quickSuggestionDelay: 10,
+      showMinimap: true
+    });
+
+    expect(editor.updateOptions).toHaveBeenCalledWith(
+      expect.objectContaining({ minimap: { enabled: true } })
+    );
   });
 
   it("binds debug shortcuts and only executes them while paused", async () => {
