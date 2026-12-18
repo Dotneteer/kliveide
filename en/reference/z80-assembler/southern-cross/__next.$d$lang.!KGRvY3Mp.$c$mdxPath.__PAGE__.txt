@@ -1,0 +1,157 @@
+4:"$Sreact.fragment"
+5:I[7121,[],""]
+6:I[4581,[],""]
+b:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+c:"static/chunks/500-4af1453abe7ff604.js"
+d:"static/chunks/436-a61bef83ba0ff2f4.js"
+e:"static/chunks/app/%5Blang%5D/(docs)/%5B...mdxPath%5D/page-3e9cc379e0bdb1f7.js"
+f:I[826,["545","$b","500","$c","436","$d","25","$e"],"TOCProvider"]
+10:I[4637,["545","$b","500","$c","436","$d","25","$e"],"Sidebar"]
+11:I[6665,["545","$b","500","$c","436","$d","25","$e"],"ClientWrapper"]
+17:"ViewportBoundary"
+18:I[484,[],"$17"]
+19:"MetadataBoundary"
+1a:I[484,[],"$19"]
+1b:"$Sreact.suspense"
+1c:I[6869,[],"IconMark"]
+8:X
+8:C
+9:X
+12:Td77,---
+description: "Assemble, run, debug, and export machine code for the Southern Cross with the Klive assembler: .model SouthernCross, the monitor's include file, where code goes, how Run starts it, and Intel HEX export."
+---
+
+# Southern Cross Development
+
+Klive assembles machine code for the Southern Cross single-board computer, runs it in the emulated
+machine, debugs it at the source level, and exports it as Intel HEX.
+
+*Applies to: Southern Cross 3.3*
+
+## Quick Start
+
+Create a project for the Southern Cross. Its `code/code.kz80.asm` shows `C0FFEE` on the six digits
+until a key is pressed, through the monitor's system calls:
+
+```z80klive
+    .model SouthernCross
+#include "SCM18_Include.asm"
+
+    .org RAMSRT
+
+Start:
+    ld hl,Pattern
+    ld de,DISBUF
+    ld bc,6
+    ldir                ; the six patterns into the display buffer
+    ld c,SKEYIN         ; show the buffer until a key is pressed
+    rst 30H
+    ld c,SKEYRL         ; and until it is released
+    rst 30H
+    ret                 ; back to the monitor
+
+Pattern:
+    .defb $79, $79, $71, $71, $3f, $39  ; C0FFEE, rightmost digit first
+```
+
+Press **Run** to start it, or **Debug** to start it under the debugger.
+
+## The monitor's include file
+
+The project has `code/SCM18_Include.asm`, the monitor's definitions file from the Southern Cross
+repository (MIT licence): the RAM map (`RAMSRT`, `RAMEND`), the key codes, the monitor's variables
+(`DISBUF`, `ADRESS`, ...) and the numbers of its system calls. A system call is
+
+```z80klive
+    ld c,SCAND          ; the call's number
+    rst 30H
+```
+
+In the original file the variables are reserved with `.BLOCK` after `.ORG VARBLS`; Klive's copy
+defines each with `.EQU` at the same address, so including it puts no bytes in the monitor's RAM.
+
+## Where code goes
+
+The board has 8K of RAM at `$2000-$3FFF`, and the monitor uses its top:
+
+| Address | Holds | Run and Export |
+|---|---|---|
+| `$0000-$1FFF` | the monitor ROM | refused |
+| `$2000-$37FF` | free RAM | allowed |
+| `$3800-$3BFF` | below the monitor's stack, which grows down from `$3C00` | allowed, with a warning |
+| `$3C00-$3FFF` | the monitor's stack, buffer and variables | refused |
+| `$4000-$FFFF` | no memory on the stock board | refused |
+
+Code with no `.org` starts at `$2000`. The program starts at the entry point the build names, or at
+its lowest address.
+
+## How Run starts the program
+
+Klive powers the machine on and waits until the monitor reads the keypad. It writes the code into the
+RAM and the entry point into the monitor's `ADRESS` variable, then presses **Fn** and **0** on the
+emulated keypad: the monitor's GO. The program starts as GO starts it, with the monitor's stack, and a
+`RET` goes back to the monitor.
+
+## Export
+
+**Export code** writes an Intel HEX file of the program, for an EPROM programmer or the monitor's
+serial loader (system call `INTELH`). The address rules are Run's.
+
+## Ports
+
+The board decodes ports with A7 = 1 and A6 = 0 and the bottom three address lines, so each port
+appears at every address that matches its mask `$C7`:
+
+| Port | Read | Write |
+|---|---|---|
+| `$84` | | the segments of the digit being lit (bits 0-7: a, b, c, d, e, f, g, the point) |
+| `$85` | | the digit to light (bits 0-5, bit 5 the leftmost), the serial output (bit 6), the speaker (bit 7) |
+| `$86` | the keypad: the last key's code (bits 0-4), a key is down (bit 5), the serial input (bit 7) | |
+
+There are no interrupts on the stock board.a:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$4","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Lf",null,{"value":[{"value":"Quick Start","id":"quick-start","depth":2},{"value":"The monitor’s include file","id":"the-monitors-include-file","depth":2},{"value":"Where code goes","id":"where-code-goes","depth":2},{"value":"How Run starts the program","id":"how-run-starts-the-program","depth":2},{"value":"Export","id":"export","depth":2},{"value":"Ports","id":"ports","depth":2}],"children":[["$","$L10",null,{}],["$","$L11",null,{"metadata":{"description":"Assemble, run, debug, and export machine code for the Southern Cross with the Klive assembler: .model SouthernCross, the monitor's include file, where code goes, how Run starts it, and Intel HEX export.","title":"Southern Cross Development","filePath":"content/en/reference/z80-assembler/southern-cross.mdx","timestamp":1794936969000},"sourceCode":"$12","children":["$L13","$L14"]}]]}]}],null,"$L15"]}],"p":"$@16","v":null,"s":"$9"}}]]
+3:[["children",{"s":{"n":"mdxPath","t":"c","k":"reference/z80-assembler/southern-cross","s":["unraveling-book"]},"h":131136,"d":{"r":["$","$4","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@7","v":"$8","s":"$9"},"c":"$Qa"}]]
+2:[["children",{"s":"(docs)","h":262176,"c":"$Q3"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error","klive-live-stats","unraveling-book"]},"h":393328,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":262224,"c":"$Q1"},"h":{"r":["$","$4","h",{"children":[null,["$","$L18",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1a",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Southern Cross Development - Klive IDE"}],["$","meta","1",{"name":"description","content":"Assemble, run, debug, and export machine code for the Southern Cross with the Klive assembler: .model SouthernCross, the monitor's include file, where code goes, how Run starts it, and Intel HEX export."}],["$","link","2",{"rel":"alternate","hrefLang":"en","href":"/en/reference/z80-assembler/southern-cross/"}],["$","meta","3",{"property":"og:title","content":"Klive IDE Documentation"}],["$","meta","4",{"property":"og:description","content":"The comprehensive guide to Klive IDE"}],["$","meta","5",{"name":"twitter:card","content":"summary"}],["$","meta","6",{"name":"twitter:title","content":"Klive IDE Documentation"}],["$","meta","7",{"name":"twitter:description","content":"The comprehensive guide to Klive IDE"}],["$","link","8",{"rel":"icon","href":"/images/klive-logo.svg"}],["$","$L1c","9",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1d","v":null,"s":"$9"}},"u":"$@1e","b":"xeuc_lUklNwZqJ2FNyW7m"}
+1f:I[721,["545","$b","500","$c","436","$d","25","$e"],"HeadingAnchor"]
+20:"ToggleWordWrapButton"
+21:I[9023,["545","$b","500","$c","436","$d","25","$e"],"$20"]
+22:I[7976,["545","$b","500","$c","436","$d","25","$e"],"CopyToClipboard"]
+3e:I[484,[],"OutletBoundary"]
+13:["$","div",null,{"id":"nextra-skip-nav"}]
+14:["$","main",null,{"data-pagefind-body":true,"children":[false,[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Southern Cross Development","$undefined"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Klive assembles machine code for the Southern Cross single-board computer, runs it in the emulated\nmachine, debugs it at the source level, and exports it as Intel HEX."}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","em",null,{"children":"Applies to: Southern Cross 3.3"}]}],"\n",["$","h2",null,{"id":"quick-start","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Quick Start",["$","$L1f",null,{"id":"quick-start"}]]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Create a project for the Southern Cross. Its ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"code/code.kz80.asm"}]," shows ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"C0FFEE"}]," on the six digits\nuntil a key is pressed, through the monitor’s system calls:"]}],"\n",["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L21",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L22",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":[["$","span",null,{"children":[["$","span",null,{"style":{"color":"#C586C0"},"children":"    .model"}],["$","span",null,{"style":{"color":"#B5890F"},"children":" SouthernCross"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6"},"children":"#include"}],["$","span",null,{"style":{"color":"#FF6B35"},"children":" \"SCM18_Include.asm\""}]]}],"\n",["$","span",null,{"children":" "}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#C586C0"},"children":"    .org"}],["$","span",null,{"style":{"color":"#B5890F"},"children":" RAMSRT"}]]}],"\n",["$","span",null,{"children":" "}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"Start"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" hl"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#B5890F"},"children":"Pattern"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" de"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#B5890F"},"children":"DISBUF"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" bc"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#4D8061"},"children":"6"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ldir"}],["$","span",null,{"style":{"color":"#6A9955"},"children":"                ; the six patterns into the display buffer"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" c"}],"$L23","$L24","$L25"]}],"\n","$L26","\n","$L27","\n","$L28","\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c"]}]]}]]}],"\n","$L2d","\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n","$L32","\n","$L33","\n","$L34","\n","$L35","\n","$L36","\n","$L37","\n","$L38","\n","$L39","\n","$L3a","\n","$L3b","\n","$L3c","\n","$L3d"]]}]
+15:["$","$L3e",null,{"children":["$","$1b",null,{"name":"Next.MetadataOutlet","children":"$@3f"}]}]
+1e:true
+9:300
+23:["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}]
+24:["$","span",null,{"style":{"color":"#B5890F"},"children":"SKEYIN"}]
+25:["$","span",null,{"style":{"color":"#6A9955"},"children":"         ; show the buffer until a key is pressed"}]
+26:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    rst"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" 30H"}]]}]
+27:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" c"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#B5890F"},"children":"SKEYRL"}],["$","span",null,{"style":{"color":"#6A9955"},"children":"         ; and until it is released"}]]}]
+28:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    rst"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" 30H"}]]}]
+29:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ret"}],["$","span",null,{"style":{"color":"#6A9955"},"children":"                 ; back to the monitor"}]]}]
+2a:["$","span",null,{"children":" "}]
+2b:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"Pattern"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}]]}]
+2c:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#C586C0"},"children":"    .defb"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" $79"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":", "}],["$","span",null,{"style":{"color":"#4D8061"},"children":"$$79"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":", "}],["$","span",null,{"style":{"color":"#4D8061"},"children":"$$71"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":", "}],["$","span",null,{"style":{"color":"#4D8061"},"children":"$$71"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":", "}],["$","span",null,{"style":{"color":"#4D8061"},"children":"$$3f"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":", "}],["$","span",null,{"style":{"color":"#4D8061"},"children":"$$39"}],["$","span",null,{"style":{"color":"#6A9955"},"children":"  ; C0FFEE, rightmost digit first"}]]}]
+2d:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Press ",["$","strong",null,{"children":"Run"}]," to start it, or ",["$","strong",null,{"children":"Debug"}]," to start it under the debugger."]}]
+2e:["$","h2",null,{"id":"the-monitors-include-file","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["The monitor’s include file",["$","$L1f",null,{"id":"the-monitors-include-file"}]]}]
+2f:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The project has ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"code/SCM18_Include.asm"}],", the monitor’s definitions file from the Southern Cross\nrepository (MIT licence): the RAM map (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"RAMSRT"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"RAMEND"}],"), the key codes, the monitor’s variables\n(",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"DISBUF"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"ADRESS"}],", …) and the numbers of its system calls. A system call is"]}]
+30:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L21",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L22",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":[["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" c"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#B5890F"},"children":"SCAND"}],["$","span",null,{"style":{"color":"#6A9955"},"children":"          ; the call's number"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    rst"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" 30H"}]]}]]}]]}]]}]
+31:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["In the original file the variables are reserved with ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".BLOCK"}]," after ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".ORG VARBLS"}],"; Klive’s copy\ndefines each with ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".EQU"}]," at the same address, so including it puts no bytes in the monitor’s RAM."]}]
+32:["$","h2",null,{"id":"where-code-goes","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Where code goes",["$","$L1f",null,{"id":"where-code-goes"}]]}]
+33:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The board has 8K of RAM at ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$2000-$3FFF"}],", and the monitor uses its top:"]}]
+34:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Address","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Holds","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Run and Export","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$0000-$1FFF"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the monitor ROM","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"refused","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$2000-$37FF"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"free RAM","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"allowed","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$3800-$3BFF"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["below the monitor’s stack, which grows down from ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$3C00"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"allowed, with a warning","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$3C00-$3FFF"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the monitor’s stack, buffer and variables","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"refused","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$4000-$FFFF"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"no memory on the stock board","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"refused","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]]}]]}]
+35:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Code with no ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".org"}]," starts at ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$2000"}],". The program starts at the entry point the build names, or at\nits lowest address."]}]
+36:["$","h2",null,{"id":"how-run-starts-the-program","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["How Run starts the program",["$","$L1f",null,{"id":"how-run-starts-the-program"}]]}]
+37:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Klive powers the machine on and waits until the monitor reads the keypad. It writes the code into the\nRAM and the entry point into the monitor’s ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"ADRESS"}]," variable, then presses ",["$","strong",null,{"children":"Fn"}]," and ",["$","strong",null,{"children":"0"}]," on the\nemulated keypad: the monitor’s GO. The program starts as GO starts it, with the monitor’s stack, and a\n",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"RET"}]," goes back to the monitor."]}]
+38:["$","h2",null,{"id":"export","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Export",["$","$L1f",null,{"id":"export"}]]}]
+39:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","strong",null,{"children":"Export code"}]," writes an Intel HEX file of the program, for an EPROM programmer or the monitor’s\nserial loader (system call ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"INTELH"}],"). The address rules are Run’s."]}]
+3a:["$","h2",null,{"id":"ports","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Ports",["$","$L1f",null,{"id":"ports"}]]}]
+3b:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The board decodes ports with A7 = 1 and A6 = 0 and the bottom three address lines, so each port\nappears at every address that matches its mask ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$C7"}],":"]}]
+3c:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Port","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Read","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Write","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$84"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the segments of the digit being lit (bits 0-7: a, b, c, d, e, f, g, the point)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$85"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the digit to light (bits 0-5, bit 5 the leftmost), the serial output (bit 6), the speaker (bit 7)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$86"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the keypad: the last key’s code (bits 0-4), a key is down (bit 5), the serial input (bit 7)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]]}]]}]
+3d:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"There are no interrupts on the stock board."}]
+3f:null
+9:C
+7:"$undefined"
+1d:"$undefined"
+16:"$undefined"

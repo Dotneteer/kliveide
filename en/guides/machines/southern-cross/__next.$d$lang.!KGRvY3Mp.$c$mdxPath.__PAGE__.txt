@@ -1,0 +1,168 @@
+4:"$Sreact.fragment"
+5:I[7121,[],""]
+6:I[4581,[],""]
+b:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+c:"static/chunks/500-4af1453abe7ff604.js"
+d:"static/chunks/436-a61bef83ba0ff2f4.js"
+e:"static/chunks/app/%5Blang%5D/(docs)/%5B...mdxPath%5D/page-3e9cc379e0bdb1f7.js"
+f:I[826,["545","$b","500","$c","436","$d","25","$e"],"TOCProvider"]
+10:I[4637,["545","$b","500","$c","436","$d","25","$e"],"Sidebar"]
+11:I[6665,["545","$b","500","$c","436","$d","25","$e"],"ClientWrapper"]
+17:"ViewportBoundary"
+18:I[484,[],"$17"]
+19:"MetadataBoundary"
+1a:I[484,[],"$19"]
+1b:"$Sreact.suspense"
+1c:I[6869,[],"IconMark"]
+8:X
+8:C
+9:X
+12:T14c7,---
+description: "Klive emulates the Southern Cross, a Z80 single-board computer with a hex keypad and six seven-segment digits: its front panel, the SCM 1.8 monitor, its speaker, and running your own machine code on it."
+---
+
+import { Callout } from 'nextra/components'
+
+# Using the Southern Cross
+
+The Southern Cross is a Z80 single-board computer designed by Craig R. S. Jones in Melbourne in
+1992/93, an improved version of Talking Electronics' TEC-1. It has no screen and no keyboard: a hex
+keypad, six seven-segment digits, a speaker, 8K of ROM and 8K of RAM. You program it in machine code,
+byte by byte, through the monitor in its ROM. Klive emulates board 3.3, the one with the 74C923
+keypad encoder, running the Southern Cross Monitor (SCM) 1.8.
+
+Choose it with **Machine › Machine Type** or **Select machine…** (see
+[Choosing a machine](/en/guides/emulator/choosing-a-machine/)).
+
+## The front panel
+
+The emulator window shows the board's front panel instead of a screen: the six digits in their red
+window, the HALT light, and the keypad under them, in the board's own colours. The four digits on the
+left show an address and the two on the right a byte; the decimal points light under the part the
+keys change.
+
+The digits are lit one at a time, faster than the eye can follow, by the monitor's display routine.
+Klive shows what the eye sees: a digit that a program lights for a short time looks dimmer, and one it
+stops scanning fades. To see what the display latches hold at one moment instead, turn on
+**Machine › Show the Display Latches**; this is most useful with the machine paused.
+
+## The keypad
+
+Click the keys on the panel, or use your keyboard:
+
+| Your key | Southern Cross key |
+|---|---|
+| `0`-`9`, `A`-`F` (and the numeric keypad) | the hex digits |
+| Enter or `G` | Fn |
+| Tab | AD |
+| `+` or `=` | + |
+| `-` | − |
+| F12 | RESET |
+
+RESET restarts the monitor and keeps the RAM; the IDE's Reset does the same.
+
+## Using the monitor
+
+At power-on the monitor beeps and shows `2000 00`: address 2000h, the first byte of the RAM, and the
+byte stored there. The points are under the data digits.
+
+- Type hex digits to change the byte at the address. Each digit shifts in from the right.
+- Press **AD** to move the points under the address, then type digits to change the address.
+  Press **AD** again to go back to the data.
+- Press **+** and **−** to step to the next and the previous address. Hold **+** to step on.
+- Press **Fn** and then **0** (GO) to run the program at the address shown.
+
+The monitor has more functions behind **Fn**; its manual, in the
+[Southern Cross repository](https://github.com/crsjones/Southern-Cross-Computer-z80), lists them.
+
+## Sound
+
+The speaker is bit 7 of port 85h. The monitor beeps at every key, and its system calls play tones and
+music. The speaker is a channel of the **Audio Mixer** (port 85h).
+
+## The SLOW clock
+
+The board has a FAST/SLOW switch. **Machine › SLOW Clock** runs the machine at its slow clock, slow
+enough to watch the monitor light the digits one after the other. Turn it off to go back to 4 MHz.
+
+<Callout type="info">
+Klive's SLOW clock is 100 kHz. The board's own slow clock is set by its parts, and its rate is not
+documented; Klive uses a rate at which the scan is visible.
+</Callout>
+
+## Running your own code
+
+Create a project for the Southern Cross (see
+[Southern Cross Development](/en/reference/z80-assembler/southern-cross/)). Its program shows
+`C0FFEE` on the digits until you press a key. Press **Run**: Klive writes the code into the RAM, sets
+the monitor's address to it and presses Fn 0, as you would. **Debug** does the same under the
+debugger, so it stops at your breakpoints.
+
+**Export code** writes the program as an Intel HEX file.
+
+To run an Intel HEX program you already have, such as the demos in the `Code` folder of the board's
+repository, open it with **File › Open File…** or drop it onto the emulator window. Klive loads it into
+the RAM and starts it the same way. Programs must start at 2000h or above and stay below 3C00h, where
+the monitor keeps its stack and variables.
+
+## Watching the ports
+
+Everything the Southern Cross shows and reads goes through three ports, so seeing them is often the
+quickest way to find out why a program misbehaves.
+
+- **Machine › I/O Log** opens a document that lists every `IN` and `OUT` while it is open: the frame
+  and T-state, the instruction's address (click it to see the instruction in the disassembly), the
+  port, the part of the board that answers it, the byte, and the names of the bits that are set.
+- The **Southern Cross Ports** panel in the debug side bar shows both display latches and when each
+  was last written, which digit is lit, the speaker, the keypad buffer and the clock.
+- The disassembly names the port of every `IN A,(n)` and `OUT (n),A`.
+- A port breakpoint (for example `bp-set $84 -o`) stops at every address the board answers for that
+  port: the board decodes only some address lines, so port 84h is also BCh and the others in between.
+
+## About the machine
+
+The monitor ROM is Craig R. S. Jones' SCM 1.8, distributed under the MIT licence; Klive ships it
+unchanged. The board's design, its manuals and the monitor's source are in the
+[Southern Cross repository](https://github.com/crsjones/Southern-Cross-Computer-z80).a:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$4","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Lf",null,{"value":[{"value":"The front panel","id":"the-front-panel","depth":2},{"value":"The keypad","id":"the-keypad","depth":2},{"value":"Using the monitor","id":"using-the-monitor","depth":2},{"value":"Sound","id":"sound","depth":2},{"value":"The SLOW clock","id":"the-slow-clock","depth":2},{"value":"Running your own code","id":"running-your-own-code","depth":2},{"value":"Watching the ports","id":"watching-the-ports","depth":2},{"value":"About the machine","id":"about-the-machine","depth":2}],"children":[["$","$L10",null,{}],["$","$L11",null,{"metadata":{"description":"Klive emulates the Southern Cross, a Z80 single-board computer with a hex keypad and six seven-segment digits: its front panel, the SCM 1.8 monitor, its speaker, and running your own machine code on it.","title":"Using the Southern Cross","filePath":"content/en/guides/machines/southern-cross.mdx","timestamp":1794936969000},"sourceCode":"$12","children":["$L13","$L14"]}]]}]}],null,"$L15"]}],"p":"$@16","v":null,"s":"$9"}}]]
+3:[["children",{"s":{"n":"mdxPath","t":"c","k":"guides/machines/southern-cross","s":["unraveling-book"]},"h":131136,"d":{"r":["$","$4","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@7","v":"$8","s":"$9"},"c":"$Qa"}]]
+2:[["children",{"s":"(docs)","h":262176,"c":"$Q3"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error","klive-live-stats","unraveling-book"]},"h":393328,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":262224,"c":"$Q1"},"h":{"r":["$","$4","h",{"children":[null,["$","$L18",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1a",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Using the Southern Cross - Klive IDE"}],["$","meta","1",{"name":"description","content":"Klive emulates the Southern Cross, a Z80 single-board computer with a hex keypad and six seven-segment digits: its front panel, the SCM 1.8 monitor, its speaker, and running your own machine code on it."}],["$","link","2",{"rel":"alternate","hrefLang":"en","href":"/en/guides/machines/southern-cross/"}],["$","meta","3",{"property":"og:title","content":"Klive IDE Documentation"}],["$","meta","4",{"property":"og:description","content":"The comprehensive guide to Klive IDE"}],["$","meta","5",{"name":"twitter:card","content":"summary"}],["$","meta","6",{"name":"twitter:title","content":"Klive IDE Documentation"}],["$","meta","7",{"name":"twitter:description","content":"The comprehensive guide to Klive IDE"}],["$","link","8",{"rel":"icon","href":"/images/klive-logo.svg"}],["$","$L1c","9",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1d","v":null,"s":"$9"}},"u":"$@1e","b":"xeuc_lUklNwZqJ2FNyW7m"}
+1f:I[8500,["545","$b","500","$c","436","$d","25","$e"],""]
+20:I[721,["545","$b","500","$c","436","$d","25","$e"],"HeadingAnchor"]
+3a:I[484,[],"OutletBoundary"]
+13:["$","div",null,{"id":"nextra-skip-nav"}]
+14:["$","main",null,{"data-pagefind-body":true,"children":[false,[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Using the Southern Cross","$undefined"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"The Southern Cross is a Z80 single-board computer designed by Craig R. S. Jones in Melbourne in\n1992/93, an improved version of Talking Electronics’ TEC-1. It has no screen and no keyboard: a hex\nkeypad, six seven-segment digits, a speaker, 8K of ROM and 8K of RAM. You program it in machine code,\nbyte by byte, through the monitor in its ROM. Klive emulates board 3.3, the one with the 74C923\nkeypad encoder, running the Southern Cross Monitor (SCM) 1.8."}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Choose it with ",["$","strong",null,{"children":"Machine › Machine Type"}]," or ",["$","strong",null,{"children":"Select machine…"}]," (see\n",["$","$L1f",null,{"href":"/en/guides/emulator/choosing-a-machine/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Choosing a machine"}],")."]}],"\n",["$","h2",null,{"id":"the-front-panel","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["The front panel",["$","$L20",null,{"id":"the-front-panel"}]]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"The emulator window shows the board’s front panel instead of a screen: the six digits in their red\nwindow, the HALT light, and the keypad under them, in the board’s own colours. The four digits on the\nleft show an address and the two on the right a byte; the decimal points light under the part the\nkeys change."}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The digits are lit one at a time, faster than the eye can follow, by the monitor’s display routine.\nKlive shows what the eye sees: a digit that a program lights for a short time looks dimmer, and one it\nstops scanning fades. To see what the display latches hold at one moment instead, turn on\n",["$","strong",null,{"children":"Machine › Show the Display Latches"}],"; this is most useful with the machine paused."]}],"\n",["$","h2",null,{"id":"the-keypad","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["The keypad",["$","$L20",null,{"id":"the-keypad"}]]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Click the keys on the panel, or use your keyboard:"}],"\n",["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Your key","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Southern Cross key","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"0"}],"-",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"9"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"A"}],"-",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"F"}]," (and the numeric keypad)"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],"$L21"],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],"$L22","$L23","$L24","$L25","$L26"]}]]}],"\n","$L27","\n","$L28","\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n","$L32","\n","$L33","\n","$L34","\n","$L35","\n","$L36","\n","$L37","\n","$L38","\n","$L39"]]}]
+15:["$","$L3a",null,{"children":["$","$1b",null,{"name":"Next.MetadataOutlet","children":"$@3b"}]}]
+1e:true
+9:300
+21:["$","td",null,{"children":"the hex digits","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]
+22:["$","tr",null,{"children":[["$","td",null,{"children":["Enter or ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"G"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Fn","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+23:["$","tr",null,{"children":[["$","td",null,{"children":"Tab","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"AD","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+24:["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"+"}]," or ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"="}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"+","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+25:["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"-"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"−","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+26:["$","tr",null,{"children":[["$","td",null,{"children":"F12","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"RESET","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+27:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"RESET restarts the monitor and keeps the RAM; the IDE’s Reset does the same."}]
+28:["$","h2",null,{"id":"using-the-monitor","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Using the monitor",["$","$L20",null,{"id":"using-the-monitor"}]]}]
+29:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["At power-on the monitor beeps and shows ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"2000 00"}],": address 2000h, the first byte of the RAM, and the\nbyte stored there. The points are under the data digits."]}]
+2a:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":"Type hex digits to change the byte at the address. Each digit shifts in from the right."}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Press ",["$","strong",null,{"children":"AD"}]," to move the points under the address, then type digits to change the address.\nPress ",["$","strong",null,{"children":"AD"}]," again to go back to the data."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Press ",["$","strong",null,{"children":"+"}]," and ",["$","strong",null,{"children":"−"}]," to step to the next and the previous address. Hold ",["$","strong",null,{"children":"+"}]," to step on."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Press ",["$","strong",null,{"children":"Fn"}]," and then ",["$","strong",null,{"children":"0"}]," (GO) to run the program at the address shown."]}],"\n"]}]
+2b:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The monitor has more functions behind ",["$","strong",null,{"children":"Fn"}],"; its manual, in the\n",["$","a",null,{"href":"https://github.com/crsjones/Southern-Cross-Computer-z80","target":"_blank","rel":"noreferrer","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":["Southern Cross repository",[" ",["$","svg",null,{"fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":1.7,"viewBox":"0 0 24 24","height":"1em","className":"x:inline x:align-baseline x:shrink-0","children":[["$","path",null,{"d":"M7 17L17 7"}],["$","path",null,{"d":"M7 7h10v10"}]]}]]]}],", lists them."]}]
+2c:["$","h2",null,{"id":"sound","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Sound",["$","$L20",null,{"id":"sound"}]]}]
+2d:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The speaker is bit 7 of port 85h. The monitor beeps at every key, and its system calls play tones and\nmusic. The speaker is a channel of the ",["$","strong",null,{"children":"Audio Mixer"}]," (port 85h)."]}]
+2e:["$","h2",null,{"id":"the-slow-clock","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["The SLOW clock",["$","$L20",null,{"id":"the-slow-clock"}]]}]
+2f:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The board has a FAST/SLOW switch. ",["$","strong",null,{"children":"Machine › SLOW Clock"}]," runs the machine at its slow clock, slow\nenough to watch the monitor light the digits one after the other. Turn it off to go back to 4 MHz."]}]
+30:["$","div",null,{"className":"nextra-callout x:overflow-x-auto x:not-first:mt-[1.25em] x:flex x:rounded-lg x:border x:py-[.5em] x:pe-[1em] x:contrast-more:border-current! x:bg-blue-100 x:dark:bg-blue-900/30 x:text-blue-700 x:dark:text-blue-400 x:border-blue-700 x:dark:border-blue-600","children":[["$","div",null,{"className":"x:select-none x:text-[1.25em] x:ps-[.6em] x:pe-[.4em]","style":{"fontFamily":"\"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\""},"data-pagefind-ignore":"all","children":["$","svg",null,{"viewBox":"0 0 16 16","fill":"currentColor","height":".8em","className":"x:mt-[.3em]","children":["$","path",null,{"d":"M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"}]}]}],["$","div",null,{"className":"x:w-full x:min-w-0","children":["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Klive’s SLOW clock is 100 kHz. The board’s own slow clock is set by its parts, and its rate is not\ndocumented; Klive uses a rate at which the scan is visible."}]}]]}]
+31:["$","h2",null,{"id":"running-your-own-code","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Running your own code",["$","$L20",null,{"id":"running-your-own-code"}]]}]
+32:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Create a project for the Southern Cross (see\n",["$","$L1f",null,{"href":"/en/reference/z80-assembler/southern-cross/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Southern Cross Development"}],"). Its program shows\n",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"C0FFEE"}]," on the digits until you press a key. Press ",["$","strong",null,{"children":"Run"}],": Klive writes the code into the RAM, sets\nthe monitor’s address to it and presses Fn 0, as you would. ",["$","strong",null,{"children":"Debug"}]," does the same under the\ndebugger, so it stops at your breakpoints."]}]
+33:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","strong",null,{"children":"Export code"}]," writes the program as an Intel HEX file."]}]
+34:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["To run an Intel HEX program you already have, such as the demos in the ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"Code"}]," folder of the board’s\nrepository, open it with ",["$","strong",null,{"children":"File › Open File…"}]," or drop it onto the emulator window. Klive loads it into\nthe RAM and starts it the same way. Programs must start at 2000h or above and stay below 3C00h, where\nthe monitor keeps its stack and variables."]}]
+35:["$","h2",null,{"id":"watching-the-ports","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Watching the ports",["$","$L20",null,{"id":"watching-the-ports"}]]}]
+36:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Everything the Southern Cross shows and reads goes through three ports, so seeing them is often the\nquickest way to find out why a program misbehaves."}]
+37:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Machine › I/O Log"}]," opens a document that lists every ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"IN"}]," and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"OUT"}]," while it is open: the frame\nand T-state, the instruction’s address (click it to see the instruction in the disassembly), the\nport, the part of the board that answers it, the byte, and the names of the bits that are set."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["The ",["$","strong",null,{"children":"Southern Cross Ports"}]," panel in the debug side bar shows both display latches and when each\nwas last written, which digit is lit, the speaker, the keypad buffer and the clock."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["The disassembly names the port of every ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"IN A,(n)"}]," and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"OUT (n),A"}],"."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["A port breakpoint (for example ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bp-set $84 -o"}],") stops at every address the board answers for that\nport: the board decodes only some address lines, so port 84h is also BCh and the others in between."]}],"\n"]}]
+38:["$","h2",null,{"id":"about-the-machine","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["About the machine",["$","$L20",null,{"id":"about-the-machine"}]]}]
+39:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The monitor ROM is Craig R. S. Jones’ SCM 1.8, distributed under the MIT licence; Klive ships it\nunchanged. The board’s design, its manuals and the monitor’s source are in the\n",["$","a",null,{"href":"https://github.com/crsjones/Southern-Cross-Computer-z80","target":"_blank","rel":"noreferrer","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":["Southern Cross repository",[" ",["$","svg",null,{"fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":1.7,"viewBox":"0 0 24 24","height":"1em","className":"x:inline x:align-baseline x:shrink-0","children":[["$","path",null,{"d":"M7 17L17 7"}],["$","path",null,{"d":"M7 7h10v10"}]]}]]]}],"."]}]
+3b:null
+9:C
+7:"$undefined"
+1d:"$undefined"
+16:"$undefined"
