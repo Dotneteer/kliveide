@@ -162,6 +162,11 @@ export class TrainerTestSession<M extends TrainerWasmMachine = TrainerWasmMachin
     return this.machine.getIndicatorBuffer(kind);
   }
 
+  /** Whether the CPU is halted, read from the core (the machine's own mirror is refreshed only on a full sync) */
+  get halted(): boolean {
+    return this.core.GetCpuHalted() !== 0;
+  }
+
   /** The speaker's level changes so far (`speaker-audio.c`) */
   speakerEdges(): number {
     return this.core.GetSpeakerEdges() >>> 0;

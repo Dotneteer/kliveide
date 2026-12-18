@@ -99,4 +99,18 @@ describe("TEC-1 ports", () => {
     runProbe(s, [0xdb, 0x05, 0x32, 0x00, 0x0a, 0x18, 0xfe]);
     expect(s.peek(0x0a00)).toBe(0xff);
   });
+
+  it("shows /DA on D6 of every undriven read where the JMON resistor is fitted (JMON reads it at port 3)", async () => {
+    // --- IN A,(3); LD (0A00h),A; JR $, with a key held through the probe
+    const probe = [0xdb, 0x03, 0x32, 0x00, 0x0a, 0x18, 0xfe];
+    const read = async (model: "tec1" | "tec1d", key: boolean) => {
+      const s = await createTec1Session({ model });
+      if (key) s.keyDown(0x05).runFrames(1);
+      runProbe(s, probe);
+      return s.peek(0x0a00);
+    };
+    expect(await read("tec1d", false)).toBe(0xff);
+    expect(await read("tec1d", true)).toBe(0xbf);
+    expect(await read("tec1", true)).toBe(0xff);
+  });
 });

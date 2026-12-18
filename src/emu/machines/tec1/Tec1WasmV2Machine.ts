@@ -12,7 +12,14 @@ import type { Tec1ExtraFunction, Tec1WasmV2LoaderOptions, Tec1WasmV2Runtime } fr
 
 import { IMemorySection, MemorySectionType } from "@abstractions/MemorySection";
 import { fillCoreBytes, writeCoreBytes } from "@emu/machines/reverse/coreMemoryWrites";
-import { MC_TEC1_CLOCK, MC_TEC1_EXP_RAM, MC_TEC1_JMON_FILE, MC_TEC1_MONITOR, MC_TEC1_UTIL_FILE } from "@common/machines/constants";
+import {
+  MC_TEC1_CLOCK,
+  MC_TEC1_EXP_RAM,
+  MC_TEC1_JMON_FILE,
+  MC_TEC1_MON_SELECT,
+  MC_TEC1_MONITOR,
+  MC_TEC1_UTIL_FILE
+} from "@common/machines/constants";
 import { tec1MonitorFor, type Tec1Monitor } from "@common/tec1/monitors";
 import { tec1PortMapOf } from "@common/tec1/portMap";
 import {
@@ -108,8 +115,13 @@ export class Tec1WasmV2Machine extends TrainerWasmMachine {
       utilities = true;
     }
     core.SetBoard(TEC1_BOARD[this.modelId], SOCKET[this.monitor.socket], this.expansionRam ? 1 : 0, utilities ? 1 : 0);
-    core.SetMonSelect(this.getMachineProperty(TEC1_MON_SELECT) === false ? 0 : 1);
+    core.SetMonSelect(this.monSelectHigh ? 1 : 0);
     core.SetClockFrequency(this.configuredClock);
+  }
+
+  /** The 2732's MON SELECT switch as set (the configuration, or the property a test sets): high is MON-1B */
+  private get monSelectHigh(): boolean {
+    return this.config[MC_TEC1_MON_SELECT] !== false && this.getMachineProperty(TEC1_MON_SELECT) !== false;
   }
 
   /** The monitor's image, trimmed to its socket; JMON is the user's file (D2) */
@@ -123,8 +135,9 @@ export class Tec1WasmV2Machine extends TrainerWasmMachine {
   }
 
   /**
-   * The machine menu's commands (`tec1-menus.ts`): `clock:<Hz>` sets the clock (D5), applied at the next frame
-   * boundary, so the frame stays 20 ms; the menu also saves it in the configuration
+   * The machine menu's commands (`tec1-menus.ts`), which also save the setting in the configuration:
+   * - `clock:<Hz>` sets the clock (D5), applied at the next frame boundary, so the frame stays 20 ms;
+   * - `monSelect:0|1` flips the 2732's MON SELECT switch, which takes effect at the next RESET (TE14 p9).
    */
   override async executeCustomCommand(command: string): Promise<any> {
     const clock = /^clock:(\d+)$/.exec(command);
@@ -132,6 +145,11 @@ export class Tec1WasmV2Machine extends TrainerWasmMachine {
       const hz = Number(clock[1]);
       this.config[MC_TEC1_CLOCK] = hz;
       this.tec1.SetClockFrequency(hz);
+    }
+    const select = /^monSelect:([01])$/.exec(command);
+    if (select) {
+      this.config[MC_TEC1_MON_SELECT] = select[1] === "1";
+      this.tec1.SetMonSelect(select[1] === "1" ? 1 : 0);
     }
   }
 
@@ -258,10 +276,14 @@ export class Tec1WasmV2Machine extends TrainerWasmMachine {
   // ==========================================================================================
   // Code injection (`dev/plans/TEC1_PLAN.md` §3.6, D9)
 
-  /** The monitor Run talks to: on the 2732, the half MON SELECT picks */
+  /**
+   * The monitor Run talks to: on the 2732, the half MON SELECT picked at the last reset (the switch takes effect at
+   * RESET, TE14 p9), as the core reports it
+   */
   get activeMonitorId(): Tec1PlacementOptions["monitor"] {
     if (this.monitor.id !== "mon1b2") return this.monitor.id;
-    return this.getMachineProperty(TEC1_MON_SELECT) === false ? "mon2" : "mon1b";
+    const select = this.wasmV2Runtime ? this.tec1.GetMonSelect() !== 0 : this.monSelectHigh;
+    return select ? "mon1b" : "mon2";
   }
 
   private get placementOptions(): Tec1PlacementOptions {
@@ -308,7 +330,9 @@ export class Tec1WasmV2Machine extends TrainerWasmMachine {
       }
     }
     const recipe = tec1MonitorFor(this.modelId, this.activeMonitorId).run;
-    if (recipe) {
+    if (recipe?.addressFormat === "nibbles") {
+      [12, 8, 4, 0].forEach((shift, i) => this.doWriteMemory(recipe.addressVariable + i, (placement.entry >> shift) & 0x0f));
+    } else if (recipe) {
       this.doWriteMemory(recipe.addressVariable, placement.entry & 0xff);
       this.doWriteMemory(recipe.addressVariable + 1, placement.entry >> 8);
     }

@@ -25,6 +25,8 @@ export const TEC1_FONT = [
 ] as const;
 /** The decimal point's bit in the segment latch */
 export const TEC1_DP = 0x10;
+/** The segment latch's bit of each panel segment a, b, c, d, e, f, g, dp (`tec1-display.c`) */
+const PANEL_TO_LATCH = [0, 3, 5, 7, 6, 1, 2, 4];
 
 export type Tec1SessionOptions = {
   model?: Tec1ModelId;
@@ -109,6 +111,24 @@ export class Tec1TestSession extends TrainerTestSession<Tec1WasmV2Machine> {
       else for (const ch of word) this.press(parseInt(ch, 16));
     }
     return this;
+  }
+
+  /**
+   * What the panel shows, leftmost digit first, under any monitor: each digit's lit segments (brightness over
+   * half) as a segment-latch pattern, decoded through `TEC1_FONT`; `?` for a pattern that is no digit, `.` after
+   * a lit point, ` ` for a dark digit
+   */
+  litText(): string {
+    const lights = this.machine.getIndicatorBuffer();
+    return [5, 4, 3, 2, 1, 0]
+      .map((d) => {
+        let latch = 0;
+        for (let seg = 0; seg < 8; seg++) if (lights[d * 8 + seg] > 128) latch |= 1 << PANEL_TO_LATCH[seg];
+        if (latch === 0) return " ";
+        const digit = TEC1_FONT.indexOf((latch & ~TEC1_DP) as (typeof TEC1_FONT)[number]);
+        return (digit < 0 ? "?" : digit.toString(16).toUpperCase()) + (latch & TEC1_DP ? "." : "");
+      })
+      .join("");
   }
 
   /** MON-1's display buffer (0FF1h-0FF6h), leftmost digit first: DISPLAY+5 down to DISPLAY+0 */

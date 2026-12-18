@@ -229,9 +229,9 @@ Each monitor's recipe is data in `src/common/tec1/monitors.ts`:
 | Monitor | Address variable | Keys | Source |
 |---|---|---|---|
 | MON-1, 1A, 1B | ADDRESS, 0FF7h | GO (MON-1 boots in data mode, so one GO jumps) | RP §11; JHL `mon1.asm` 00C2, 05A4 |
-| MON-2 | read from the listing in milestone (e) | | |
-| JMON | current editing location 082Eh (JPDF glossary) | GO, verified in (e) | |
-| SCM 1.8 TEC-1F | ADRESS, as the Southern Cross's D11 | GO (the 1F's GO is SCM's "return to program" key, RP §10) | SCM |
+| MON-2 | ADDRESS, four nibbles at 08D8h-08DBh, most significant first (the display buffer); key loop GETKEY 0360h | GO (GOADDR 030Ch) | JHL `MON2_JH.asm`; milestone (e) |
+| JMON | current editing location 082Eh (JPDF glossary); key poll 06ADh | GO (through 0050h) | JHL `jmon.lst`; milestone (e) |
+| SCM 1.8 TEC-1F | ADRESS 3F3Bh; key poll SCANKEY 045Dh | GO, 0: KEYCVT makes the TEC's GO SCM's Fn, so this is Fn 0, as on the Southern Cross (the plan's "GO alone" was wrong) | SCM18-TEC-1F.lst; milestone (e) |
 
 Where a recipe cannot be read from the listing, the fallback is the keypad sequence every manual gives, **AD,
 four digits, GO** (and GO again for MON-1 after reset), which works through the same key model and only costs
@@ -597,3 +597,27 @@ Total for 0-f: about **13-17 days**. Milestone 0's refactor is the part that als
 - **`IND_DUTY_REF` is 0.10**, not (b)'s 0.105: at 250 kHz a frame holds 3.26 scan passes, so one frame's duty falls
   to 10.2 %, and the display must stay steady at the slowest clock too.
 - **Machine › Show the Display Latches** (`SETTING_EMU_TEC1_LATCH_VIEW`) and **I/O Log**, as on the Southern Cross.
+
+### Milestone (e), the other monitors and revisions (2026-12-18)
+
+- **Run recipes** for every monitor, read from the listings and proved against the keys a learner types
+  (`test/tec1-hw/inject.test.ts`): MON-1 `AD addr GO GO` starts a program with SP 0FF0h, MON-1A and 1B 0FD0h (not
+  0FF0h: they call it from deeper), MON-2 `AD addr GO` 08C0h, SCM 1.8 `AD addr GO 0` 3BFCh, JMON `AD addr AD GO`
+  081Eh; Run reaches the program with the same SP. MON-2 keeps the address as four nibbles, so the recipe has an
+  `addressFormat`.
+- **MON SELECT** is the configuration's `MC_TEC1_MON_SELECT` and **Machine › MON SELECT: MON-1B**, shown when the
+  2732 is fitted; the menu sends `monSelect:0|1` and, as on the board, the core takes it at the next RESET. Run
+  follows the half the core is running (`GetMonSelect`), not the switch.
+- **Machine › Monitor** lists the monitors the model's socket takes; **Load JMON ROM...** and **Load Utilities
+  ROM...** take a 2K or 4K file (a 2732's lower half), saved in the configuration; **2K RAM in the Expansion
+  Socket**. Each restarts the machine. The 2K socket's items are greyed out on the TEC-1F. No CRC check of JMON:
+  there is no published image to check it against.
+- **MON-1 drops about one key in 35**, on the real board too: GETKEY reads I (0138h) and, finding FFh, writes FFh
+  again (0131h), so an NMI between the two loses its code. Found while typing TE10's programs; a test that types
+  many keys presses again when MON-1 did not beep. Recorded in the harness README.
+- Tests: `monitors.test.ts` (every model's monitors boot with their display; MON-1's built-in programs; MON-1A's
+  sequencer on ports 3 and 4; MON-2's Shift insert and delete; MON SELECT at RESET; the utilities ROM at 3800h;
+  JMON with and without the resistor, run when `TEC1_JMON` names an image), `inject.test.ts`, `magazine.test.ts`
+  (TE11 p29 "Around the display", TE14 p10's blank-2716 test under MON-1 and MON-2, TE10 p71's WELCOME, TE10 p72's
+  experiment 4), and the D6 term in `skeleton.test.ts`.
+- The 1F's open questions (Q3) are unchanged: `tec1f` runs SCM 1.8 with 8K ROM and 8K RAM and nothing else.
