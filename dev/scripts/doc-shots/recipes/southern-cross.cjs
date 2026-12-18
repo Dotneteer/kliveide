@@ -49,6 +49,31 @@ module.exports = {
       }
     }
     console.log("  ✓ 2000 00 lit, steady over 5 samples; no canvas; 21 keys");
+
+    // --- Milestone (c): a click on the panel's 1, then the PC key 2, edit the data: 2000 12
+    const digitLights = async (index) => (await lights(emu)).slice(index * 8, index * 8 + 8).map((o) => (o > 0.97 ? 1 : 0));
+    const pattern = (p) => [0, 1, 2, 3, 4, 5, 6, 7].map((s) => (p >> s) & 1);
+    const box = await emu.locator('[data-key-code="1"]').boundingBox();
+    await emu.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await emu.mouse.down();
+    await h.sleep(200);
+    const pressedClass = await emu.locator('[data-key-code="1"]').getAttribute("class");
+    await emu.mouse.up();
+    await h.sleep(300);
+    if (!/pressed/.test(pressedClass ?? "")) throw new Error(`key 1 not shown pressed: ${pressedClass}`);
+    if (JSON.stringify(await digitLights(5)) !== JSON.stringify(pattern(font[1] | 0x80))) {
+      throw new Error(`after clicking 1: ${JSON.stringify(await digitLights(5))}`);
+    }
+    await emu.locator("[data-front-panel]").click({ position: { x: 5, y: 5 } });
+    await emu.keyboard.down("2");
+    await h.sleep(200);
+    await emu.keyboard.up("2");
+    await h.sleep(300);
+    const data = [await digitLights(4), await digitLights(5)];
+    if (JSON.stringify(data) !== JSON.stringify([pattern(font[1] | 0x80), pattern(font[2] | 0x80)])) {
+      throw new Error(`after the PC key 2: ${JSON.stringify(data)}`);
+    }
+    console.log("  ✓ panel click 1 and PC key 2 give 2000 12; the clicked key showed pressed");
     await h.park(emu);
     await klive.shot(h.ROOT, "southern-cross/panel.png", { page: emu });
   }

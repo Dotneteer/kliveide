@@ -140,6 +140,8 @@ static inline void scOnScanLatchWritten(void) {}
 static void SC_NOINLINE scAdvanceTacts(uint32_t value) {
   cpu.tacts += value;
   scFrameTacts += value;
+  /* --- The keypad's debounce, only while a DA change is under way */
+  if (scKeyPhase != SC_KEY_IDLE) scAdvanceKeypad(value);
   if (scFrameTacts >= scTactsInCurrentFrame) {
     /* --- The lights of the frame that ended, up to its last T-state */
     indEndFrame(scTactsInCurrentFrame);
@@ -230,6 +232,17 @@ static void scResetMachine(uint8_t powerOn) {
 void scReset(void) {
   z80SoftReset();
   scResetMachine(0u);
+}
+
+/*
+ * The RESET key (D8, RP §5): a pulse on /RESET while the machine runs. The CPU restarts at 0000h and the
+ * scan latch clears; the segment latch, the RAM, the keypad encoder and the frame's timing go on. The key
+ * is modelled as a pulse: holding it does not hold the CPU.
+ */
+void scResetLine(void) {
+  z80SoftReset();
+  scResetPorts(0u);
+  scDisplayUpdate();
 }
 
 /*

@@ -655,3 +655,21 @@ than a machine-only display). (f) is planned separately per add-on.
 - **Checked in the running IDE** (`dev/scripts/doc-shots/recipes/southern-cross.cjs`): the panel in place
   of the canvas, no keyboard split, 21 keys, and exactly the lights of `2000 00` at full brightness in five
   samples 170 ms apart. The 10 Hz flicker check waits for the keypad (c), which a test program needs to start.
+
+### Milestone (c): keypad (2026-12-18)
+
+- **`sc-keypad.c`**, the 74C923 (§3.3): DA rises `SC_KEY_DEBOUNCE_TACTS` (20,000 T, 5 ms at 4 MHz) after a key
+  goes down and falls as long after it goes up; the code bits keep the last key; the first held key owns the
+  encoder and a key still held takes over when it is released; a key released inside the debounce is never
+  seen. **The debounce is an assumption** (Q4 open), counted in CPU T-states, so it scales with SLOW.
+  The encoder ignores /RESET; power-on clears it. The core ticks it only while a DA change is under way.
+- **RESET** (D8) is `scResetLine`: a pulse on /RESET while the machine runs (the CPU at 0000h, the scan latch
+  cleared, the segment latch, RAM, encoder and frame timing kept). Holding the key does not hold the CPU.
+- **The machine:** `setKeyStatus` sends the 20 encoder keys to `scSetKeyStatus` and RESET to `scResetLine`;
+  the PC mapping (`ScKeyMappings.ts`, D7) is unchanged from (a). Core: 163,803 bytes.
+- **Harness:** `keyDown`, `keyUp`, `press`, `keys("Fn 0")`, `keyBuffer`.
+- **Tests** `test/sc-hw/keypad.test.ts`: the idle buffer, DA timing to the debounce, all 20 codes, rollover,
+  a key too short to see, RESET, the PC mapping, and the monitor: digits edit the data, AD moves the points
+  and the address shifts in, + and − step (a held + repeats), Fn 0 runs the program at the address.
+- **Checked in the running IDE** (`recipes/southern-cross.cjs`): a click on the panel's 1 shows the key
+  pressed and the data becomes 01; the PC key 2 then makes it 12.

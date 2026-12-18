@@ -8,6 +8,7 @@ import { connectConditionSupport } from "@emu/machines/conditionStore";
 import { DebugSupport } from "@emu/machines/DebugSupport";
 import { ScWasmV2Machine } from "@emu/machines/southernCross/ScWasmV2Machine";
 import { SC_MODELS, SC_MON_DISBUF } from "@emu/machines/southernCross/scMachineInfo";
+import { ScKeyCode } from "@emu/machines/southernCross/ScKeyCode";
 
 import { buildCoreOnce } from "../coreBuild";
 import { buildScWasm, productionOutput } from "../../../dev/scripts/build-sc-wasm.cjs";
@@ -170,6 +171,45 @@ export class ScTestSession {
 
   get scanLatch(): number {
     return this.machine.scanLatch;
+  }
+
+  /** Port 86h as the CPU reads it (no side effects): code, DA (bit 5), pull-up, RX */
+  get keyBuffer(): number {
+    return this.wasm.scReadPort(0x86);
+  }
+
+  // ==========================================================================================
+  // The keypad (plan §3.3)
+
+  /** A key goes down: a code of `ScKeyCode` (RESET included) */
+  keyDown(code: number): this {
+    this.machine.setKeyStatus(code, true);
+    return this;
+  }
+
+  keyUp(code: number): this {
+    this.machine.setKeyStatus(code, false);
+    return this;
+  }
+
+  /**
+   * Presses a key as a person would: held for `hold` frames, then `gap` frames released. The defaults are
+   * long enough for the monitor to see the key and its release (the debounce is 5 ms, a quarter frame).
+   */
+  press(code: number, { hold = 4, gap = 4 }: { hold?: number; gap?: number } = {}): this {
+    this.keyDown(code).runFrames(hold);
+    return this.keyUp(code).runFrames(gap);
+  }
+
+  /** Presses keys by their legends: hex digits, and `Fn`, `AD`, `+`, `-` as words separated by spaces */
+  keys(sequence: string): this {
+    const names: Record<string, number> = { FN: ScKeyCode.Fn, AD: ScKeyCode.Ad, "+": ScKeyCode.Plus, "-": ScKeyCode.Minus };
+    for (const word of sequence.trim().split(/\s+/)) {
+      const named = names[word.toUpperCase()];
+      if (named !== undefined) this.press(named);
+      else for (const ch of word) this.press(parseInt(ch, 16));
+    }
+    return this;
   }
 
   /** The monitor's display buffer, leftmost digit first (DISBUF+5 down to DISBUF+0) */

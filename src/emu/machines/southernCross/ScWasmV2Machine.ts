@@ -27,6 +27,7 @@ import { loadScWasmV2 } from "./wasm/ScWasmV2Loader";
 import { ScWasmHost } from "./ScWasmHost";
 import { SC_MONITOR_ROM, SC_ROM_SIZE } from "./ScRoms";
 import { SC_FRONT_PANEL } from "./scFrontPanel";
+import { ScKeyCode, SC_FIRST_SWITCH_KEY } from "./ScKeyCode";
 import { createFrontPanelRaster, type FrontPanelRaster } from "@common/frontPanel/frontPanelRaster";
 
 /**
@@ -613,8 +614,26 @@ export class ScWasmV2Machine extends ScWasmHost implements IExecutionHistorySour
     return runtime.indicatorBuffer;
   }
 
-  /** The keypad: milestone (c) wires the keys to the 74C923 model */
-  setKeyStatus(_key: number, _isDown: boolean): void {}
+  /**
+   * A keypad key goes down or up (plan §3.3): the 20 encoder keys go to the 74C923 model in the core,
+   * which raises DA after its debounce; RESET (D8) pulses /RESET when it goes down.
+   */
+  setKeyStatus(key: number, isDown: boolean): void {
+    const runtime = this.wasmV2Runtime;
+    if (runtime == null) return;
+    if (key === ScKeyCode.Reset) {
+      if (!isDown) return;
+      runtime.exports.scResetLine();
+      this.syncCpuFromWasmV2(runtime);
+      return;
+    }
+    if (key < SC_FIRST_SWITCH_KEY) runtime.exports.scSetKeyStatus(key, isDown ? 1 : 0);
+  }
+
+  /** The 74C923's debounce, in T-states: an assumption until Q4 is measured */
+  get keyDebounceTacts(): number {
+    return this.requireWasmV2Runtime().exports.scGetKeyDebounceTacts();
+  }
 
   get screenWidthInPixels(): number {
     return scPanelRaster().width;
