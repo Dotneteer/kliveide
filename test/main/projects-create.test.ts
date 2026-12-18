@@ -182,6 +182,33 @@ describe("createKliveProject", () => {
     }
   );
 
+  // --- Issue #1744: v0.70.0 knew the `c64` machine but shipped no template for it, so `newp c64 x`
+  // --- failed with a raw "ENOENT ... lstat" error and left an empty project folder behind
+  it("refuses a machine without the template and leaves no project folder behind", async () => {
+    const { createKliveProject } = await import("@main/projects");
+    const parentFolder = fs.mkdtempSync(path.join(os.tmpdir(), "klive-create-project-"));
+
+    const result = await createKliveProject("nomachine", undefined, "default", "Welcome", parentFolder);
+
+    expect(result.path).toBeUndefined();
+    expect(result.errorMessage).toBeDefined();
+    expect(result.errorMessage).not.toContain("ENOENT");
+    expect(result.errorMessage).toContain("nomachine");
+    expect(fs.existsSync(path.join(parentFolder, "Welcome"))).toBe(false);
+  });
+
+  it("refuses a template the machine does not have and leaves no project folder behind", async () => {
+    const { createKliveProject } = await import("@main/projects");
+    const parentFolder = fs.mkdtempSync(path.join(os.tmpdir(), "klive-create-project-"));
+
+    const result = await createKliveProject("c64", undefined, "nosuchtemplate", "Welcome", parentFolder);
+
+    expect(result.path).toBeUndefined();
+    expect(result.errorMessage).not.toContain("ENOENT");
+    expect(result.errorMessage).toContain("nosuchtemplate");
+    expect(fs.existsSync(path.join(parentFolder, "Welcome"))).toBe(false);
+  });
+
   // --- The registry is mocked here; `getModelConfig` of these models is covered by the factory test
   it.each(["plus3-fdd1", "plus2a-es", "plus3-v40-fdd2"])("creates a %s project from the spp3e template", async (modelId) => {
     const { createKliveProject } = await import("@main/projects");
