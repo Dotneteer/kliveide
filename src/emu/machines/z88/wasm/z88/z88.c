@@ -26,7 +26,8 @@
 #define Z88_INTERNAL_RAM_END 0x100000u
 
 /*
- * The LCD: 640 pixels wide, 8, 32, 40 or 60 text rows of 8 pixel lines (64, 256, 320 or 480 lines).
+ * The LCD: 640 pixels wide, 8, 25, 32, 40 or 60 text rows of 8 pixel lines (64, 200, 256, 320 or 480
+ * lines).
  * SCW reads $FF on the Z88's own 640x64 LCD (the register is not implemented there) and 80 (640 / 8)
  * on the larger ones, as OZvm reports them; OZ takes both as 640 pixels.
  */
@@ -295,11 +296,12 @@ uint32_t z88KeyboardLinesPtr(void) { return (uint32_t)(uintptr_t)z88KeyboardLine
 
 /*
  * Sets the LCD size registers from `MC_SCREEN_SIZE`: SCW is $FF or 80 (640 pixels); SCH is 8, 32, 40
- * or 60 text rows - the sizes OZvm's `BlinkLcd` accepts. Anything else selects the 640x64 default.
+ * or 60 text rows - the sizes OZvm's `BlinkLcd` accepts - or 25 (640x200, issue #1743; OZ sizes its
+ * screen from SCH). Anything else selects the 640x64 default.
  */
 void z88SetLcdSize(uint32_t scw, uint32_t sch) {
   const uint8_t widthOk = scw == Z88_SCW_640 || scw == Z88_SCW_640_COLUMNS;
-  const uint8_t heightOk = sch == 8u || sch == 32u || sch == 40u || sch == 60u;
+  const uint8_t heightOk = sch == 8u || sch == 25u || sch == 32u || sch == 40u || sch == 60u;
   z88Scw = widthOk && heightOk ? scw : Z88_SCW_640;
   z88Sch = widthOk && heightOk ? sch : Z88_SCH_DEFAULT;
 }

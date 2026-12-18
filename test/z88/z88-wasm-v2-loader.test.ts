@@ -106,6 +106,8 @@ describe("Cambridge Z88 WASM loader", () => {
   it.each([
     // --- The MC_SCREEN_SIZE options: SCW ($FF or 80 for 640 pixels), SCH -> width x height
     [0xff, 8, 640, 64],
+    // --- Issue #1743
+    [80, 25, 640, 200],
     [80, 32, 640, 256],
     [80, 40, 640, 320],
     [80, 60, 640, 480]

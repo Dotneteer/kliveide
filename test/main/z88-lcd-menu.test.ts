@@ -44,9 +44,9 @@ describe("Z88 LCD resolution", () => {
     getState.mockReturnValue({ emulatorState: { machineId: "z88", modelId: "OZ40", config: {} } });
   });
 
-  it("offers the four 640-pixel-wide LCDs", () => {
-    expect(Z88_LCD_SIZES.map((s) => s.label)).toEqual(["640 x 64", "640 x 256", "640 x 320", "640 x 480"]);
-    expect(Z88_LCD_SIZES.map((s) => s.value)).toEqual(["640x64", "640x256", "640x320", "640x480"]);
+  it("offers the five 640-pixel-wide LCDs", () => {
+    expect(Z88_LCD_SIZES.map((s) => s.label)).toEqual(["640 x 64", "640 x 200", "640 x 256", "640 x 320", "640 x 480"]);
+    expect(Z88_LCD_SIZES.map((s) => s.value)).toEqual(["640x64", "640x200", "640x256", "640x320", "640x480"]);
   });
 
   it("leaves the machine alone when the size is already in force", async () => {
