@@ -60,6 +60,7 @@ import { screenImageOf } from "@common/headless/screenImage";
 import { tapeBlocksOf } from "@common/headless/tapeBlocks";
 import { EmuScriptRunner } from "./ksx/EmuScriptRunner";
 import { getCachedMessenger, getCachedStore } from "@renderer/CachedServices";
+import { applyZ88LcdSize } from "./machines/z88Lcd";
 import { isZxNextIdeMachine, type IZxNextIdeMachine } from "@emu/machines/zxNext/IZxNextIdeMachine";
 import { isExecutionHistorySource } from "@emu/abstractions/IExecutionHistorySource";
 import { isAccessProfileSource } from "@emu/abstractions/IAccessProfileSource";
@@ -577,6 +578,11 @@ class EmuMessageProcessor {
         t("emu.media.tape.setMessage", { file })
       );
     }
+  }
+
+  /** Changes the live Z88's LCD resolution (see `EmuApi.setZ88LcdSize`) */
+  setZ88LcdSize(screenSize: string): Promise<boolean> {
+    return applyZ88LcdSize(getCachedStore(), this.machineService.getMachineController(), screenSize);
   }
 
   /**

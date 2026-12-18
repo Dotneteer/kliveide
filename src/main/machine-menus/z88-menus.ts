@@ -21,17 +21,21 @@ export const Z88_LCD_SIZES: { label: string; value: string }[] = [
 ];
 
 /**
- * Rebuilds the Z88 with another LCD size (Settings › Machine). The new configuration is every key of
- * the model's (e.g. the Z88 backend selection) plus the size; the registered model's own config
- * object is never changed. Does nothing when the size is already in force.
+ * Changes the Z88's LCD size (Settings › Machine › LCD resolution). The emulator changes the live
+ * machine's LCD and hard-resets it, keeping the ROM and the cards in their slots with their contents
+ * (`applyZ88LcdSize`). Only when no Z88 is live is the machine rebuilt - from the current
+ * configuration, so the ROM and the cards stay; the registered model's own config object is never
+ * changed. Does nothing when the size is already in force.
  */
 export async function setZ88Lcd(lcd: string): Promise<void> {
   const emulatorState = mainStore.getState()?.emulatorState;
   if ((emulatorState?.config ?? {})[MC_SCREEN_SIZE] === lcd) return;
-  const machineId = emulatorState?.machineId;
-  const modelId = emulatorState?.modelId;
-  const config = { ...getModelConfig(machineId, modelId), [MC_SCREEN_SIZE]: lcd };
-  setMachineType(machineId, modelId, config);
+  if (!(await getEmuApi().setZ88LcdSize(lcd))) {
+    const machineId = emulatorState?.machineId;
+    const modelId = emulatorState?.modelId;
+    const config = { ...(emulatorState?.config ?? getModelConfig(machineId, modelId)), [MC_SCREEN_SIZE]: lcd };
+    await setMachineType(machineId, modelId, config);
+  }
   mainStore.dispatch(incMenuVersionAction());
   await saveKliveProject();
 }
