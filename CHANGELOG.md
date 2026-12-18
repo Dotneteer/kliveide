@@ -9,6 +9,8 @@
 - **SAM Coupé ROM annotations:** ROM 3.0 and 3.1, both 16K pages, named and explained to level 2.
 - **Commodore ROM annotations:** the C64's BASIC, all five KERNALs and the 1541's DOS, named and
   explained to level 2.
+- **Faster ZX Spectrum Next emulation:** a frame at 28 MHz takes about a third less time, and much
+  less with the copper, Layer 2, the tilemap or sprites busy.
 
 ### Breaking changes
 
