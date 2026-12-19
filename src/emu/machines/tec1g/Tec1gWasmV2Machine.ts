@@ -50,6 +50,15 @@ import {
   type Tec1gRomChoice
 } from "./Tec1gRoms";
 import { TEC1G_FRONT_PANEL } from "./tec1gFrontPanel";
+import {
+  TEC1G_PARTITION_NONE,
+  TEC1G_PARTITION_SIZE,
+  tec1gPartitionBase,
+  tec1gPartitionDescriptions,
+  tec1gPartitionGroups,
+  tec1gPartitionLabels,
+  tec1gPartitionOfOffset
+} from "./tec1gPartitions";
 import { Tec1gKeyCode, TEC1G_FIRST_SWITCH_KEY } from "./Tec1gKeyCode";
 import { tec1gKeyMappings } from "./Tec1gKeyMappings";
 import {
@@ -124,7 +133,11 @@ export class Tec1gWasmV2Machine extends TrainerWasmMachine {
       const file = this.config[MC_TEC1G_U9_FILE] as string | undefined;
       if (!file) throw new Error(t("emu.tec1g.noU9File"));
       const image = await this.loadRomFromFile(file);
-      u9Size = Math.min(0x8000, image.length);
+      // --- The core masks U9 offsets with its size: an EPROM's power of two (2716 to 27256)
+      if (![0x800, 0x1000, 0x2000, 0x4000, 0x8000].includes(image.length)) {
+        throw new Error(t("emu.tec1g.badU9Size", { size: image.length }));
+      }
+      u9Size = image.length;
       const view = new Uint8Array(runtime.memoryBuffer, core.U9Ptr(), 0x8000);
       fillCoreBytes(runtime, view, 0xff);
       writeCoreBytes(runtime, view, image.subarray(0, u9Size));
@@ -261,9 +274,80 @@ export class Tec1gWasmV2Machine extends TrainerWasmMachine {
     return this.requireWasmV2Runtime().core as Tec1gWasmV2Runtime["core"] & Record<Tec1gExtraFunction, unknown>;
   }
 
-  /** The address space as 8 8K pages: the ROM window is the last two */
+  /** The address space as 8 8K pages: the ROM window, and U9 when it holds a ROM */
   getRomFlags(): boolean[] {
-    return [0, 1, 2, 3, 4, 5, 6, 7].map((page) => page >= 6);
+    return [0, 1, 2, 3, 4, 5, 6, 7].map((page) => page >= 6 || ((page === 4 || page === 5) && this.u9Content === "rom"));
+  }
+
+  // ==========================================================================================
+  // Partitions (`tec1gPartitions.ts`, plan §6): the chip's 16K quarters, the RAM banks, U9's halves
+
+  private get chipSize(): number {
+    return this.wasmV2Runtime ? this.tec1g.GetChipSize() : 0x8000;
+  }
+
+  override getPartition(address: number): number | undefined {
+    if (!this.wasmV2Runtime) return undefined;
+    const offset = this.tec1g.GetReadOffset(address & 0xffff);
+    return offset < 0 ? undefined : tec1gPartitionOfOffset(offset);
+  }
+
+  /** The partition each 8K slot shows; slot 0 by its RAM part, 0800h-1FFFh, whatever the shadow shows below it */
+  override getCurrentPartitions(): number[] {
+    if (!this.wasmV2Runtime) return [];
+    return [0, 1, 2, 3, 4, 5, 6, 7].map((slot) => this.getPartition(slot * 0x2000 + 0x1fff) ?? TEC1G_PARTITION_NONE);
+  }
+
+  override getCurrentPartitionLabels(): string[] {
+    const labels = this.getPartitionLabels();
+    return this.getCurrentPartitions().map((p) => labels[p] ?? "");
+  }
+
+  override getPartitionLabels(): Record<number, string> {
+    return tec1gPartitionLabels(this.chipSize, this.u9Content !== "empty");
+  }
+
+  override getPartitionDescriptions(): Record<number, string> {
+    return tec1gPartitionDescriptions(this.chipSize, this.u9Content !== "empty");
+  }
+
+  override getPartitionGroups(): Record<number, string> {
+    return tec1gPartitionGroups(this.chipSize, this.u9Content !== "empty");
+  }
+
+  override parsePartitionLabel(label: string): number | undefined {
+    const wanted = label.trim().toUpperCase();
+    for (const [key, value] of Object.entries(this.getPartitionLabels())) {
+      if (value === wanted) return Number(key);
+    }
+    return undefined;
+  }
+
+  /** A partition's 16K from the core's store */
+  override getMemoryPartition(index: number): Uint8Array {
+    const base = tec1gPartitionBase(index);
+    if (base === undefined) return new Uint8Array(TEC1G_PARTITION_SIZE).fill(0xff);
+    return this.requireWasmV2Runtime().memory.subarray(base, base + TEC1G_PARTITION_SIZE);
+  }
+
+  /** The ROM as the annotations see it: each 16K quarter of the chip its own page (a smaller chip, its own bytes) */
+  protected override getRomPartitionImages(): Map<number, Uint8Array> {
+    const images = new Map<number, Uint8Array>();
+    const size = this.chipSize;
+    for (const key of Object.keys(this.getPartitionLabels())) {
+      const p = Number(key);
+      if (p >= 0) continue;
+      const image = this.getMemoryPartition(p);
+      images.set(p, image.slice(0, Math.min(size, TEC1G_PARTITION_SIZE)));
+    }
+    return images;
+  }
+
+  /** The SW3/SW4 quarter in the window, as the core reset with it */
+  override getSelectedRomPage(): number {
+    if (!this.wasmV2Runtime) return 0;
+    const offset = this.tec1g.GetReadOffset(0xc000);
+    return offset < 0 ? 0 : offset >> 14;
   }
 
   /** The RAM and the ROM window as disassembly sections */

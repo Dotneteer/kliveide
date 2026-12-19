@@ -6,8 +6,8 @@
  *   3    the system latch (port FFh): /SHADOW, PROTECT, EXPAND, FF-D3..D6, CAPS
  *   4    port 03h as the CPU would read it: CONFIG K P E, EXPAND, CART, G.INPUT, /KDA, RX
  *   5    the LCD's address counter
- * The memory map is fixed but for the shadow and U9's half, which breakpoints do not bank: no address is in a
- * partition.
+ * An address's partition (`tec1gPartitions.ts`) follows from the system latch where the context can tell it: the RAM
+ * banks, and U9's half by EXPAND. The ROM's quarter depends on SW3/SW4, which the context does not hold: undefined.
  */
 
 export type Tec1gHistoryContext = {
@@ -30,7 +30,12 @@ export function decodeTec1gContext(context: Uint8Array): Tec1gHistoryContext {
   };
 }
 
-export function tec1gPartitionFor(_context: Uint8Array, _address: number): number | undefined {
+export function tec1gPartitionFor(context: Uint8Array, address: number): number | undefined {
+  const a = address & 0xffff;
+  const latch = context[3];
+  if (a < 0x0800 && !(latch & 0x01)) return undefined;
+  if (a < 0x8000) return a >> 14;
+  if (a < 0xc000) return latch & 0x04 ? 3 : 2;
   return undefined;
 }
 

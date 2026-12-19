@@ -654,4 +654,19 @@ port each — small, and they make the emulated 1G behave like a fully kitted on
 - **Left for later:** the IDE check of stepping MON-1B in the running app moves to (f)'s IDE check script, which
   covers every milestone's UI at once; the panel is a first layout, the final one comes with the LCD in (c).
 
+### Milestone (b) (2026-12-19)
+- The core's memory system and decoder landed in (a); (b) pins them: `test/tec1g-hw/skeleton.test.ts` (the map at
+  RESET, the shadow, PROTECT, EXPAND with a RAM in U9 read back at 03h bit 3, a ROM in U9, chips of 2K-64K with every
+  SW3/SW4 position and the switches applied at RESET, the port mirrors with a high byte, 03h's bits, `IN` from
+  01h/02h/FFh loading FFh, `OUT` to 03h/FEh lost, RESET clearing the three latches).
+- **Partitions** (`tec1gPartitions.ts`, §6): the chip's quarters R0-R3 as -1..-4 (ROM is negative, as
+  `BreakpointInfo.partition` asks), the RAM banks 0-1, U9's halves U0-U1 (2-3); slot 0 is named by its RAM part. A
+  breakpoint bound to R0 does not fire while the window shows R1. The profile layout and the history context use the
+  same numbers; the context cannot tell the ROM quarter (SW3/SW4 are not in it), so it names none.
+- **G6** needed no change to `TrainerWasmMachine`: its banking methods were already overridable stubs. The third key
+  class is (d)'s.
+- A U9 ROM image must be an EPROM's size (2K-32K): the core masks U9 offsets with it.
+- `test/tec1g-hw/banks.test.ts`: partitions, the R0/R1 breakpoint, port breakpoints catching 81h for 01h but not
+  09h, and 04h not stopping on 84h (RS), the system latch logged as device 17.
+
 (Later milestones are added below.)

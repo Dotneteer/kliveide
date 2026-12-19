@@ -1757,5 +1757,52 @@
       "size": "A number of bytes, such as 12000"
     },
     "maxChars": 200
+  },
+  "emu.tec1g.partition.rom": "ROM chip, quarter {quarter}",
+  "@emu.tec1g.partition.rom": {
+    "context": "A 16K memory partition of the TEC-1G computer: one quarter of its ROM chip (SW3 and SW4 pick the quarter the CPU sees). Shown in the memory view and the breakpoint chooser.",
+    "placeholders": {
+      "quarter": "0, 1, 2 or 3"
+    },
+    "maxChars": 60
+  },
+  "emu.tec1g.partition.ram": "RAM bank {bank}",
+  "@emu.tec1g.partition.ram": {
+    "context": "A 16K memory partition of the TEC-1G computer: one of its two RAM banks (bank 1 can be write-protected). Shown in the memory view and the breakpoint chooser.",
+    "placeholders": {
+      "bank": "0 or 1"
+    },
+    "maxChars": 60
+  },
+  "emu.tec1g.partition.u9": "Expansion socket, half {half}",
+  "@emu.tec1g.partition.u9": {
+    "context": "A 16K memory partition of the TEC-1G computer: one half of the chip in its expansion socket (U9); the EXPAND bit picks the half the CPU sees. Shown in the memory view and the breakpoint chooser.",
+    "placeholders": {
+      "half": "0 or 1"
+    },
+    "maxChars": 60
+  },
+  "emu.tec1g.partition.groupRom": "ROM chip",
+  "@emu.tec1g.partition.groupRom": {
+    "context": "A caption in the memory partition chooser of the TEC-1G computer, above the ROM chip's partitions.",
+    "maxChars": 40
+  },
+  "emu.tec1g.partition.groupRam": "RAM",
+  "@emu.tec1g.partition.groupRam": {
+    "context": "A caption in the memory partition chooser of the TEC-1G computer, above the RAM's partitions.",
+    "maxChars": 40
+  },
+  "emu.tec1g.partition.groupU9": "Expansion socket",
+  "@emu.tec1g.partition.groupU9": {
+    "context": "A caption in the memory partition chooser of the TEC-1G computer, above the expansion socket's (U9) partitions.",
+    "maxChars": 40
+  },
+  "emu.tec1g.badU9Size": "The expansion socket's ROM image is {size} bytes. It must be 2K, 4K, 8K, 16K or 32K.",
+  "@emu.tec1g.badU9Size": {
+    "context": "Error: the ROM image the user chose for the TEC-1G computer's expansion socket (U9) has a size no EPROM in that socket has.",
+    "placeholders": {
+      "size": "A number of bytes, such as 12000"
+    },
+    "maxChars": 200
   }
 }
