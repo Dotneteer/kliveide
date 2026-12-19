@@ -17,6 +17,7 @@ import { IMemorySection } from "@abstractions/MemorySection";
 import type { ConditionStore } from "@emu/machines/conditionStore";
 import type { BeamPosition } from "@common/utils/beamGeometry";
 import type { IoLog, IoPortMap } from "@common/ioLog/ioLog";
+import type { CharacterLcdState } from "@common/frontPanel/frontPanelTypes";
 import type { PartitionInfoSet, PartitionRole } from "@common/annotations/partitionInfo";
 
 /**
@@ -169,6 +170,9 @@ export interface IAnyMachine extends IAnyCpu, IMachineEventHandler {
    * light, `persisted` (what the eye sees, updated at every frame end) or `latch` (what is lit this instant)
    */
   getIndicatorBuffer?(kind?: "persisted" | "latch"): Uint8Array;
+
+  /** A front panel with a character LCD (`characterLcd`): what the LCD shows now */
+  getCharacterLcdState?(): CharacterLcdState | undefined;
 
   /**
    * A core with the shared I/O log (`src/emu/z80/wasm/z80-io-log.c`): the CPU's port accesses recorded

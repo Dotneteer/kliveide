@@ -4,7 +4,7 @@ import type { CodeInjectionFlow } from "@emu/abstractions/CodeInjectionFlow";
 import type { KeyCodeSet } from "@emu/abstractions/IGenericKeyboardDevice";
 import type { MachineConfigSet, MachineModel } from "@common/machines/info-types";
 import type { MessengerBase } from "@common/messaging/MessengerBase";
-import type { FrontPanel } from "@common/frontPanel/frontPanelTypes";
+import type { CharacterLcdState, FrontPanel } from "@common/frontPanel/frontPanelTypes";
 import type { IoPortMap } from "@common/ioLog/ioLog";
 import type { TrainerWasmRuntime } from "../trainer/trainerWasmLoader";
 import type { Tec1gExtraFunction, Tec1gWasmV2LoaderOptions, Tec1gWasmV2Runtime } from "./wasm/Tec1gWasmV2Loader";
@@ -49,7 +49,7 @@ import {
   TEC1G_MON3_ROM,
   type Tec1gRomChoice
 } from "./Tec1gRoms";
-import { TEC1G_FRONT_PANEL } from "./tec1gFrontPanel";
+import { TEC1G_FRONT_PANEL, TEC1G_LCD_COLUMNS, TEC1G_LCD_ROWS } from "./tec1gFrontPanel";
 import {
   TEC1G_PARTITION_NONE,
   TEC1G_PARTITION_SIZE,
@@ -272,6 +272,22 @@ export class Tec1gWasmV2Machine extends TrainerWasmMachine {
   /** The core's functions, with the TEC-1G's own */
   get tec1g() {
     return this.requireWasmV2Runtime().core as Tec1gWasmV2Runtime["core"] & Record<Tec1gExtraFunction, unknown>;
+  }
+
+  /** The LCD (`tec1g-lcd.c`): its visible cells, CGRAM and display flags */
+  override getCharacterLcdState(): CharacterLcdState | undefined {
+    const runtime = this.wasmV2Runtime;
+    if (!runtime) return undefined;
+    const core = this.tec1g as unknown as Record<string, () => number>;
+    const flags = core.LcdRefresh();
+    return {
+      cells: new Uint8Array(runtime.memoryBuffer, core.LcdViewPtr(), TEC1G_LCD_COLUMNS * TEC1G_LCD_ROWS).slice(),
+      cgram: new Uint8Array(runtime.memoryBuffer, core.LcdCgramPtr(), 64).slice(),
+      displayOn: (flags & 0x01) !== 0,
+      cursorOn: (flags & 0x02) !== 0,
+      blinkOn: (flags & 0x04) !== 0,
+      cursorCell: core.LcdGetCursorCell() | 0
+    };
   }
 
   /** The address space as 8 8K pages: the ROM window, and U9 when it holds a ROM */

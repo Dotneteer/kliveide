@@ -53,8 +53,15 @@ Everything else - the interactive view, the pixel image for screenshots and reco
 5. **Check it running**: a doc-shots recipe like `dev/scripts/doc-shots/recipes/southern-cross.cjs` asserts
    the lit lights in the real app and photographs the panel.
 
-A new element kind (`ledBar`, `ledMatrix`, `toggleSwitch`, `slideSwitch`, `characterLcd` are the named
-ones) is a type, a geometry function, a case in the view and a case in the rasterizer.
+A new element kind (`ledBar`, `ledMatrix`, `toggleSwitch`, `slideSwitch` are the named ones) is a type, a geometry
+function, a case in the view and a case in the rasterizer.
+
+**`characterLcd`** (the TEC-1G's 20x4, built in its milestone c) is the one kind that is not lights: the machine
+overrides `getCharacterLcdState()` (the visible cells, CGRAM, display/cursor/blink), and both the view's `update()`
+and the rasterizer's `draw()` take that state beside the indicator buffer. `characterLcdGeometry` places the bezel,
+the glass and every dot; `characterLcdCellRows` turns a cell into eight rows of dots from the HD44780 A00 font
+(`hd44780Font.ts`, read from a cited table) or CGRAM. The core side is the shared `common/wasm/hd44780.c`. The view
+draws one path of lit dots per cell and rewrites it only when that cell changes.
 
 ## Decisions and traps
 

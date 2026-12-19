@@ -669,4 +669,32 @@ port each — small, and they make the emulated 1G behave like a fully kitted on
 - `test/tec1g-hw/banks.test.ts`: partitions, the R0/R1 breakpoint, port breakpoints catching 81h for 01h but not
   09h, and 04h not stopping on 84h (RS), the system latch logged as device 17.
 
+### Milestone (c) (2026-12-19)
+- **`hd44780.c`** (shared, `common/wasm/`): DDRAM 80, CGRAM 64, the AC with two-line wrap (27h→40h, 67h→00h), entry
+  mode, display/cursor/blink, cursor and display shift, function set with 4-bit mode (two nibbles, high first, for
+  writes and reads), clear and home. Busy in T-states at the clock times the multiplier (37 µs; 1.52 ms for clear and
+  home). Early writes are executed and counted; reads are never blocked. `tec1g-lcd.c` wires it to 04h/84h; the LCD
+  keeps its own T-state clock (`cpu.tacts` may be set by the host) and only power-on resets it.
+- **The A00 font** (`src/common/frontPanel/hd44780Font.ts`) was read dot by dot from the kit's own cheat sheet
+  (RP source LCS p3, which also answers Q8's ROM question for A00) by `dev/scripts/hd44780-font-from-table.cjs`,
+  which checks the shipped table against the raster (`HD44780_TABLE=<ppm>` runs the check as a test). **A02 is not
+  offered**: no cited table; Q8 keeps it open. The blink cursor is drawn steady (its period is uncited).
+- **G5 `characterLcd`**: type, geometry (`characterLcdGeometry`, `characterLcdCellRows`), the view (one path of lit
+  dots per cell, rewritten only on change), the rasterizer, and `getCharacterLcdState()` on the machine
+  (`IAnyMachine`, `TrainerWasmMachine` default `undefined`); the LCD colours are a theme-invariant `lcd` row in
+  `frontPanelColours.ts` (`--device-lcd-*`). Panels without an LCD draw byte for byte as before.
+- **MON3's Run recipe**: key loop `mainLoop` C229h (it calls `scanKeys` C5D1h; found in the binary by its code), CEL
+  0886h as a word, keys AD GO, which start the program from MON3's menu and from data entry alike. GO pushes
+  `softBoot`, so a program starts with SP 087Eh and `RET` returns to MON3. GO is still held when the program starts:
+  the template waits for its release (MON3's own comment at M3 525).
+- **`.model TEC1G`** = `SpectrumModelType` 13, default origin 4000h (MON3's USER_ADDR); completion, `compile-code`,
+  the pragma reference, and Run's placement check in `KliveCompilerCommands` (the export is (f)'s). The template
+  greets on the LCD and shows C0FFEE.
+- The core is 191,380 bytes, under the 222,000 ceiling, which stays.
+- Tests: `test/tec1g-hw/lcd.test.ts` (11: MON3's init, busy times, DIAGs' 20h read, early writes, the row starts,
+  the wrap, DDRAM read-back, CGRAM, 4-bit mode, RESET vs power-on, the panel pixels), `mon3.test.ts` (7, skipped
+  without MON3: splash, key loop, AD, Run at 1000h/4000h/8000h in U9 RAM, Run from data entry),
+  `project-templates.test.ts` (3), `test/frontPanel/characterLcd.test.ts` (10). Harness: `lcdText()`, `lcdState()`,
+  `lcdStatus`, `panelPng()`.
+
 (Later milestones are added below.)

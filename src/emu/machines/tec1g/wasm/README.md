@@ -13,7 +13,7 @@ MON3's source and the board's documents for each. The code is Klive's own (plan 
 
 - `tec1g/tec1g.c`: the translation unit: state, the `Z80_*` hook wiring, the NMI acknowledge and JP1, the frame loop,
   RESET and power-on, the exports, the shared debug loop, condition evaluator, history recorder (a 6-byte context),
-  access profile and I/O log. Stubs for the LCD, matrix, serial and cards are marked with their milestones.
+  access profile and I/O log. Stubs for the matrix, serial and cards are marked with their milestones.
 - `tec1g/tec1g-board.c`: the board's settings: the ROM chip's size and U9 (power-on, `tec1gSetBoard`), SW3/SW4
   (applied at RESET, `tec1gSetRomSwitches`), JP1, CONFIG, G.INPUT, the cartridge and the joystick (at once,
   `tec1gSetConfig`).
@@ -27,6 +27,8 @@ MON3's source and the board's documents for each. The code is Klive's own (plan 
 - `tec1g/tec1g-display.c`: the TEC-1's latch wiring (`../../common/wasm/trainer/tec1-family.h`) and 64 lights:
   digits 0-47, the disco LEDs 48-53, the bar 54-61, HALT 62, the speaker 63.
 - `tec1g/tec1g-audio.c`: the speaker on port 01h bit 7.
+- `tec1g/tec1g-lcd.c`: the 20x4 LCD: the shared HD44780 (`../../common/wasm/hd44780.c`) on 04h/84h, and the exports
+  the host reads the visible cells, CGRAM and flags through (`getCharacterLcdState`).
 
 ## Things to know
 
@@ -34,4 +36,8 @@ MON3's source and the board's documents for each. The code is Klive's own (plan 
   device"; its device is 17 (`ioLog.ts`, G3). `test/tec1g-hw/decode.test.ts` pins the core's decoder to the map.
 - **A7 is RS** for the LCD (04h/84h) and the GLCD (07h/87h), and ignored for the other U10 ports, which answer at
   80h-86h too; port breakpoints and the I/O log use the per-port masks.
+- **The LCD keeps its own T-state clock** (`tec1gLcdClock`), advanced with every CPU step: the busy deadline must
+  not hang on `cpu.tacts`, which the host may set. The board's RESET does not reach the LCD; only power-on resets
+  it. A write while busy is executed and counted (`LcdGetWritesWhileBusy`); reads are never blocked (DIAGs needs
+  20h from 84h one NOP after its init, RP §7.2).
 - SW3 and SW4 take effect at RESET, as on the board (D9): the core keeps a pending pair and the applied pair.

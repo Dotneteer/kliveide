@@ -111,10 +111,12 @@ static void tec1gDisplayUpdate(void);
 static inline void tec1gSpeakerUpdate(uint8_t digitLatch);
 static inline void tec1gOnSystemLatchChanged(void) { tec1gDisplayUpdate(); }
 
-/* Milestone (a): the LCD (c), the matrix (d), serial (e) and cards (g) are not fitted yet */
-static inline uint8_t tec1gLcdRead(uint8_t rs) { (void)rs; return 0xffu; }
-static inline void tec1gLcdWrite(uint8_t rs, uint8_t value) { (void)rs; (void)value; }
-static inline uint8_t tec1gLcdPeekStatus(void) { return 0xffu; }
+/* The LCD (`tec1g-lcd.c`) */
+static inline uint8_t tec1gLcdRead(uint8_t rs);
+static inline void tec1gLcdWrite(uint8_t rs, uint8_t value);
+static inline uint8_t tec1gLcdPeekStatus(void);
+
+/* Milestone (a): the matrix (d), serial (e) and cards (g) are not fitted yet */
 static inline uint8_t tec1gMatrixRead(uint8_t rows) { (void)rows; return 0xffu; }
 static inline uint8_t tec1gSerialRxLevel(void) { return 1u; }
 static inline void tec1gSerialTxChanged(uint8_t level) { (void)level; }
@@ -156,10 +158,12 @@ static uint16_t tec1gIoLogPc;
 #include "tec1g-ports.c"
 #include "tec1g-display.c"
 #include "tec1g-audio.c"
+#include "tec1g-lcd.c"
 
 /* Every CPU clock step: the tact counter and the frame accounting */
 static void TEC1G_NOINLINE tec1gAdvanceTacts(uint32_t value) {
   cpu.tacts += value;
+  tec1gLcdClock += value;
   tec1gFrameTacts += value;
   spkAdvance();
   if (kpdBusy()) kpdAdvance(value);
@@ -308,6 +312,7 @@ void tec1gHardReset(void) {
   }
   z80Reset();
   tec1gFnDown = 0u;
+  hdPowerOn();
   tec1gResetMachine(1u);
 }
 

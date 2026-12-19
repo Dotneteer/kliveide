@@ -36,7 +36,17 @@ export const FRONT_PANEL_COLOURS = {
     reset: "#8e2b24"
   },
   keyEdge: "#50545a",
-  keyLegend: "#e6e6e6"
+  keyLegend: "#e6e6e6",
+  /**
+   * A character LCD: the common green-yellow backlit module (plan §3.5), its dark dots, the faint unlit dots a real
+   * module shows, and the black bezel round the glass
+   */
+  lcd: {
+    bezel: "#121314",
+    glass: "#a3b82c",
+    dotOn: "#1d2608",
+    dotOff: "#97ab29"
+  }
 } as const;
 
 export type FrontPanelLedColour = keyof typeof FRONT_PANEL_COLOURS.led;

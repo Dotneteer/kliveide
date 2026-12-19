@@ -1,4 +1,7 @@
 import { readFileSync } from "node:fs";
+import { encodePng } from "@common/imaging/png";
+import type { CharacterLcdState } from "@common/frontPanel/frontPanelTypes";
+import { TEC1G_LCD_COLUMNS } from "@emu/machines/tec1g/tec1gFrontPanel";
 import { join } from "node:path";
 
 import {
@@ -152,6 +155,38 @@ export class Tec1gTestSession extends TrainerTestSession<Tec1gWasmV2Machine> {
       .join("");
   }
 
+  /** The LCD's state: its visible cells, CGRAM and display flags (`getCharacterLcdState`) */
+  lcdState(): CharacterLcdState {
+    const state = this.machine.getCharacterLcdState();
+    if (!state) throw new Error("The core is not loaded");
+    return state;
+  }
+
+  /**
+   * The LCD's four lines as text: ASCII 20h-7Dh as itself, any other code as `<xx>` (lower-case hex), so a test reads
+   * MON3's A5h dots and F4h omegas exactly
+   */
+  lcdText(): string[] {
+    const { cells } = this.lcdState();
+    return [0, 1, 2, 3].map((row) =>
+      Array.from({ length: TEC1G_LCD_COLUMNS }, (_, c) => {
+        const code = cells[row * TEC1G_LCD_COLUMNS + c];
+        return code >= 0x20 && code < 0x7e ? String.fromCharCode(code) : `<${code.toString(16).padStart(2, "0")}>`;
+      }).join("")
+    );
+  }
+
+  /** The LCD controller's status byte as port 04h reads it (BF and the address counter), without side effects */
+  get lcdStatus(): number {
+    return this.readPort(0x04);
+  }
+
+  /** The panel's display part as a PNG: what `klive run --screenshot` writes */
+  panelPng(): Buffer {
+    const pixels = this.machine.getPixelBuffer();
+    return encodePng(pixels, this.machine.screenWidthInPixels, this.machine.screenHeightInPixels);
+  }
+
   /** Runs a hand-assembled probe at `at` until its final `JR $` (18 FE) */
   probe(code: number[], at = 0x1000, maxInstructions = 10_000): this {
     const end = at + code.length - 2;
@@ -167,3 +202,4 @@ export class Tec1gTestSession extends TrainerTestSession<Tec1gWasmV2Machine> {
 }
 
 export { type RunLimit };
+

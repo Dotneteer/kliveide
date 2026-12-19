@@ -1,6 +1,14 @@
 import { FRONT_PANEL_COLOURS, type FrontPanelLedColour } from "./frontPanelColours";
-import { digitShapes, insideConvex, ledCircle, panelDigits, type Point } from "./frontPanelGeometry";
-import type { FrontPanel } from "./frontPanelTypes";
+import {
+  characterLcdCellRows,
+  characterLcdGeometry,
+  digitShapes,
+  insideConvex,
+  ledCircle,
+  panelDigits,
+  type Point
+} from "./frontPanelGeometry";
+import type { CharacterLcd, CharacterLcdState, FrontPanel } from "./frontPanelTypes";
 
 /*
  * The front panel's pixel image (`dev/plans/SOUTHERN_CROSS_PLAN.md` §4.4): its display part - the filter,
@@ -10,7 +18,8 @@ import type { FrontPanel } from "./frontPanelTypes";
  *
  * Pixels are the canvas's `ImageData` order read as little-endian words: 0xAABBGGRR, as every machine's
  * `getPixelBuffer()`. One pixel is one panel unit. Each light's coverage of each pixel is measured once
- * (4 x 4 samples) when the raster is made; drawing a frame only blends colours.
+ * (4 x 4 samples) when the raster is made; drawing a frame only blends colours. A character LCD's dots are measured
+ * the same way and drawn from the LCD state the machine hands over.
  */
 
 const SAMPLES = 4;
@@ -40,8 +49,11 @@ export type FrontPanelRaster = {
   readonly width: number;
   readonly height: number;
   readonly pixels: Uint32Array;
-  /** Draws the lights at the brightness the indicator buffer gives (0-255 per light) */
-  draw(brightness: ArrayLike<number>): Uint32Array;
+  /**
+   * Draws the lights at the brightness the indicator buffer gives (0-255 per light), and the panel's character LCD
+   * (if it has one) from `lcd`; with no state the LCD shows blank glass
+   */
+  draw(brightness: ArrayLike<number>, lcd?: CharacterLcdState): Uint32Array;
 };
 
 /** Makes the raster of a panel's display part */
@@ -65,9 +77,25 @@ export function createFrontPanelRaster(panel: FrontPanel): FrontPanelRaster {
     }
   }
 
+  // --- A character LCD's bezel and glass
+  const lcdElement = panel.elements.find((e): e is CharacterLcd => e.kind === "characterLcd");
+  const lcdGeometry = lcdElement ? characterLcdGeometry(lcdElement) : undefined;
+  if (lcdGeometry) {
+    const fill = (r: { x: number; y: number; width: number; height: number }, colour: Rgb) => {
+      for (let y = Math.max(0, Math.round(r.y - oy)); y < Math.min(height, Math.round(r.y - oy + r.height)); y++) {
+        for (let x = Math.max(0, Math.round(r.x - ox)); x < Math.min(width, Math.round(r.x - ox + r.width)); x++) {
+          ground[y * width + x] = pack(colour);
+          groundRgb[y * width + x] = colour;
+        }
+      }
+    };
+    fill(lcdGeometry.bezel, opaque(FRONT_PANEL_COLOURS.lcd.bezel));
+    fill(lcdGeometry.glass, opaque(FRONT_PANEL_COLOURS.lcd.glass));
+  }
+
   // --- Each light's coverage
   const lights: LightCoverage[] = [];
-  const measure = (light: number, colour: FrontPanelLedColour, inside: (x: number, y: number) => boolean, box: number[]) => {
+  const coverageOf = (inside: (x: number, y: number) => boolean, box: number[]) => {
     const [x0, y0, x1, y1] = box;
     const idx: number[] = [];
     const cov: number[] = [];
@@ -85,8 +113,10 @@ export function createFrontPanelRaster(panel: FrontPanel): FrontPanelRaster {
         }
       }
     }
-    lights.push({ light, colour, pixels: Uint32Array.from(idx), coverage: Float32Array.from(cov) });
+    return { pixels: Uint32Array.from(idx), coverage: Float32Array.from(cov) };
   };
+  const measure = (light: number, colour: FrontPanelLedColour, inside: (x: number, y: number) => boolean, box: number[]) =>
+    lights.push({ light, colour, ...coverageOf(inside, box) });
   const boxOf = (pts: readonly Point[]) => [
     Math.min(...pts.map((p) => p[0])),
     Math.min(...pts.map((p) => p[1])),
@@ -112,6 +142,22 @@ export function createFrontPanelRaster(panel: FrontPanel): FrontPanelRaster {
     measure(e.light, e.colour, led.inside, led.box);
   }
 
+  // --- Each LCD dot's coverage, cell by cell, row by row, left to right
+  const lcdDots: { pixels: Uint32Array; coverage: Float32Array }[] = [];
+  if (lcdElement && lcdGeometry) {
+    const size = lcdGeometry.dotSize;
+    for (let cell = 0; cell < lcdElement.columns * lcdElement.rows; cell++) {
+      for (let row = 0; row < 8; row++) {
+        for (let column = 0; column < 5; column++) {
+          const [x, y] = lcdGeometry.dotAt(cell, row, column);
+          lcdDots.push(coverageOf((px, py) => px >= x && px < x + size && py >= y && py < y + size, [x, y, x + size, y + size]));
+        }
+      }
+    }
+  }
+  const lcdOn = parseColour(FRONT_PANEL_COLOURS.lcd.dotOn);
+  const lcdOff = parseColour(FRONT_PANEL_COLOURS.lcd.dotOff);
+
   const ledColours = Object.fromEntries(
     Object.entries(FRONT_PANEL_COLOURS.led).map(([name, c]) => [name, { on: parseColour(c.on), off: parseColour(c.off) }])
   ) as Record<FrontPanelLedColour, { on: Rgba; off: Rgba }>;
@@ -120,8 +166,23 @@ export function createFrontPanelRaster(panel: FrontPanel): FrontPanelRaster {
     width,
     height,
     pixels,
-    draw(brightness) {
+    draw(brightness, lcd) {
       pixels.set(ground);
+      if (lcdElement) {
+        for (let cell = 0; cell < lcdElement.columns * lcdElement.rows; cell++) {
+          const rows = characterLcdCellRows(lcd, cell);
+          for (let row = 0; row < 8; row++) {
+            for (let column = 0; column < 5; column++) {
+              const dot = lcdDots[cell * 40 + row * 5 + column];
+              const colour = rows[row] & (0x10 >> column) ? lcdOn : lcdOff;
+              for (let i = 0; i < dot.pixels.length; i++) {
+                const p = dot.pixels[i];
+                pixels[p] = pack(over(groundRgb[p], [colour[0], colour[1], colour[2], dot.coverage[i]]));
+              }
+            }
+          }
+        }
+      }
       for (const { light, colour, pixels: idx, coverage } of lights) {
         const b = (brightness[light] ?? 0) / 255;
         const { on, off } = ledColours[colour];

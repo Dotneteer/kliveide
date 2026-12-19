@@ -9,7 +9,7 @@ import { createTec1gSession, type Tec1gSessionOptions } from "../harness/tec1g";
 /*
  * Run on the TEC-1G under the TEC-1's monitors (`dev/plans/TEC1G_PLAN.md` §3.8, D13, milestone a): the TEC-1's
  * recipes, unchanged, start the program with the stack the learner's keys give it (`test/tec1-hw/inject.test.ts`).
- * Code may go above the TEC-1's 2K too: 1000h-7FFFh is RAM on the 1G. MON3's recipe comes with milestone (c).
+ * Code may go above the TEC-1's 2K too: 1000h-7FFFh is RAM on the 1G. MON3's Run is `mon3.test.ts`.
  */
 
 function program(entry: number): string {

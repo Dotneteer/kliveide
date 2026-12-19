@@ -36,6 +36,7 @@ import { createFixedAudioMixer } from "../audioChannelTables";
 import { AUDIO_SAMPLE_RATE } from "../machine-props";
 import { copyIoLogRing, IO_LOG_RECORD_SIZE, type IoLog, type IoPortMap } from "@common/ioLog/ioLog";
 import { createFrontPanelRaster, type FrontPanelRaster } from "@common/frontPanel/frontPanelRaster";
+import type { CharacterLcdState } from "@common/frontPanel/frontPanelTypes";
 
 /** The DC filter's cut-off, as the other cores' (`AudioDeviceBase.DC_FILTER_CUTOFF_HZ`); the core has no `exp` */
 const DC_FILTER_CUTOFF_HZ = 1.4;
@@ -822,6 +823,11 @@ export abstract class TrainerWasmMachine
    * updated at every frame end; or `latch`, what the latches light at this instant, at full brightness
    * (for a paused machine). With no kind, the one the latch-view setting picks.
    */
+  /** A panel with a character LCD overrides this with what the LCD shows */
+  getCharacterLcdState(): CharacterLcdState | undefined {
+    return undefined;
+  }
+
   getIndicatorBuffer(kind?: "persisted" | "latch"): Uint8Array {
     const runtime = this.requireWasmV2Runtime();
     kind ??= this.getMachineProperty(this.latchViewProperty()) ? "latch" : "persisted";
@@ -843,7 +849,7 @@ export abstract class TrainerWasmMachine
   /** The display as the eye sees it; all dark before the core is loaded */
   getPixelBuffer(): Uint32Array {
     const raster = panelRaster(this.frontPanel);
-    return raster.draw(this.wasmV2Runtime ? this.getIndicatorBuffer() : []);
+    return this.wasmV2Runtime ? raster.draw(this.getIndicatorBuffer(), this.getCharacterLcdState()) : raster.draw([]);
   }
 
   renderInstantScreen(_savedPixelBuffer?: Uint32Array): Uint32Array {

@@ -53,16 +53,18 @@ const KEY_GO = 0x12;
 const KEY_AD = 0x13;
 
 /**
- * MON3 v1.6 (`mon3.z80`; the addresses are checked against the binary by `test/tec1g-hw/mon3.test.ts`):
- * - the key loop: MON3 waits in `keyWait`... polling the keypad's /KDA at port 03h bit 6; the recipe waits at the
- *   instruction that reads it (`MON3_KEY_POLL`);
- * - the edit address is CEL, 0886h (M3 96), a word;
- * - from the menu, AD goes to data entry, then GO jumps to CEL with `softBoot` pushed (M3 521-532, 3506; RN L55).
- * Filled in by milestone (c); until then MON3 has no recipe.
+ * MON3 v1.6 (`mon3.z80`; the addresses are those of the BC25-16 binary, found by its code and proved on the core by
+ * `test/tec1g-hw/mon3.test.ts`):
+ * - the key loop is `mainLoop` (M3 461, C229h): it calls `scanDisplayBuff` and `scanKeys` (M3 1097, C5D1h), which polls
+ *   /KDA at port 03h bit 6, in the LCD menu and in data entry alike;
+ * - the edit address is CEL, 0886h (M3 97: STACK_TOP + 6), a word;
+ * - AD leaves the menu for data entry (M3 692-695, `softBoot` keeps CEL) and, in data entry, only flips address/data
+ *   (M3 506-513); GO then jumps to CEL with `softBoot` pushed and PROTECT applied if CONFIG P is on (M3 514-532).
+ *   So AD GO starts the program from either state, as a learner's keys do.
  */
 export type Tec1gRunRecipe = Tec1RunRecipe;
 
-const MON3_RUN: Tec1gRunRecipe | undefined = undefined;
+const MON3_RUN: Tec1gRunRecipe = { keyLoop: 0xc229, addressVariable: 0x0886, keys: [KEY_AD, KEY_GO] };
 
 /** Run's recipe under a monitor, or undefined where there is none (DIAGs, an unknown chip) */
 export function tec1gRunRecipe(monitor: Tec1gMonitorId): Tec1gRunRecipe | undefined {

@@ -47,7 +47,9 @@ const TEC1G_VOLATILE_SYMBOLS = [
   "spkHeardSamples",
   // --- The front panel's latch view (`indicators.c`): the host asks for it and reads it at once; the
   // --- machine never reads it, so it is no state
-  "indLatchView"
+  "indLatchView",
+  // --- The LCD's visible cells (`tec1g-lcd.c`): the host asks for them and reads them at once
+  "tec1gLcdView"
 ];
 
 /*
@@ -156,7 +158,18 @@ const productionExports = [
   "tec1gGetLastNmiFrame",
   "tec1gGetLastNmiTact",
   "tec1gGetLastNmiPc",
-  "tec1gGetKeyDa"
+  "tec1gGetKeyDa",
+  // --- The LCD (`tec1g-lcd.c`)
+  "tec1gLcdRefresh",
+  "tec1gLcdViewPtr",
+  "tec1gLcdCgramPtr",
+  "tec1gLcdDdramPtr",
+  "tec1gLcdGetCursorCell",
+  "tec1gLcdGetAc",
+  "tec1gLcdGetShift",
+  "tec1gLcdGetEntryMode",
+  "tec1gLcdGetWritesWhileBusy",
+  "tec1gLcdGetBusyTacts"
 ];
 
 /*

@@ -22,7 +22,9 @@ expect(s.litText()).toBe("08000.0.");
   `indicators()`, `speakerEdges()`, `ioLog()`.
 - TEC-1G: `digitLatch`, `segmentLatch`, `systemLatch`, `readPort(port)` (no side effects), `tec1g` (the core's own
   exports: `DecodeDevice`, `SetFn`, `GetNmiCount`, ...), `keyLoop`, `bootToPrompt()`, `keysIn("AD 1 0 0 0 GO")`,
-  `litText()` (what the six digits show), and `probe(code, at)`, which runs hand-assembled code to its final `JR $`.
+  `litText()` (what the six digits show), `lcdText()` (the LCD's four lines, codes outside ASCII as `<xx>`),
+  `lcdState()`, `lcdStatus` (port 04h without side effects), `panelPng()` (what `klive run --screenshot` writes), and
+  `probe(code, at)`, which runs hand-assembled code to its final `JR $`.
 
 ## Things to know
 

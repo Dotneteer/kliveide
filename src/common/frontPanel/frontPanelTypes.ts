@@ -11,8 +11,8 @@ import type { FrontPanelKeyFace, FrontPanelLedColour } from "./frontPanelColours
  * board's own print (ADDRESS, HALT, key legends): device legends, shown verbatim like the legends of
  * the virtual keyboards, never translated.
  *
- * Named extension points, not built yet: `ledBar`, `ledMatrix`, `toggleSwitch`, `slideSwitch`,
- * `characterLcd`. A new kind is a type here, a geometry function, a view component and a raster case.
+ * Named extension points, not built yet: `ledBar`, `ledMatrix`, `toggleSwitch`, `slideSwitch`. A new kind is a
+ * type here, a geometry function, a view component and a raster case.
  */
 
 /** A seven-segment digit: lights `firstLight` .. `firstLight + 7` are a, b, c, d, e, f, g, dp */
@@ -62,7 +62,35 @@ export type PanelKey = PanelKeyDef & { kind: "key"; x: number; y: number; width:
 /** Panel text */
 export type PanelLabel = { kind: "label"; x: number; y: number; text: string; size: number };
 
-export type FrontPanelElement = DisplayWindow | DigitGroup | SevenSegmentDigit | PanelLed | PanelKeypad | PanelKey | PanelLabel;
+/**
+ * A character LCD (an HD44780 module, `dev/plans/TEC1G_PLAN.md` §3.5): `columns` x `rows` cells of 5 x 8 dots on a
+ * `dot` pitch, in a bezel. What it shows is not lights but the controller's state (`CharacterLcdState`), which the
+ * machine hands over beside the indicator buffer.
+ */
+export type CharacterLcd = { kind: "characterLcd"; x: number; y: number; columns: number; rows: number; dot: number };
+
+/** What a character LCD shows: the visible cells' codes and the controller's display flags */
+export type CharacterLcdState = {
+  /** The visible window, row by row, `columns * rows` character codes */
+  cells: ArrayLike<number>;
+  /** The 64 CGRAM bytes (codes 00h-07h, repeated at 08h-0Fh) */
+  cgram: ArrayLike<number>;
+  displayOn: boolean;
+  /** The cell the cursor is in, -1 when it is outside the window */
+  cursorCell: number;
+  cursorOn: boolean;
+  blinkOn: boolean;
+};
+
+export type FrontPanelElement =
+  | DisplayWindow
+  | DigitGroup
+  | SevenSegmentDigit
+  | PanelLed
+  | PanelKeypad
+  | PanelKey
+  | PanelLabel
+  | CharacterLcd;
 
 export type FrontPanel = {
   /** The registry id (`MachineInfo.frontPanel`) */

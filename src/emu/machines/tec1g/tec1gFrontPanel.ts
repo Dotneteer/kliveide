@@ -9,8 +9,8 @@ import { tecKeypadElements } from "../tec1/tec1FrontPanel";
  * - the STATUS bar (the system latch's eight bits, bit 0 rightmost) with the HALT and speaker LEDs (milestone d);
  * - the TEC-1's keypad (G2) with Fn above RESET.
  *
- * Light numbers are `tec1g-display.c`'s. This is milestone (a)'s layout, every light placed; the bar becomes an `ledBar`
- * in (d) and the final layout comes with the LCD in (c), after the mockup (§5.5).
+ * Light numbers are `tec1g-display.c`'s. The LCD is a `characterLcd` (G5) fed by `getCharacterLcdState`, not lights;
+ * the STATUS bar becomes an `ledBar` in (d).
  */
 
 export const TEC1G_FRONT_PANEL_ID = "tec1g";
@@ -21,6 +21,10 @@ export const TEC1G_LIGHT_BAR = 54;
 export const TEC1G_LIGHT_HALT = 62;
 export const TEC1G_LIGHT_SPEAKER = 63;
 export const TEC1G_LIGHT_COUNT = 64;
+
+/** The LCD module: 20 characters x 4 lines (RP §7.2) */
+export const TEC1G_LCD_COLUMNS = 20;
+export const TEC1G_LCD_ROWS = 4;
 
 const WIDTH = 700;
 const DISPLAY_TOP = 214;
@@ -47,6 +51,8 @@ function discoLed(x: number, light: number, dy = 0): FrontPanelElement[] {
 
 function tec1gPanel(): FrontPanel {
   const elements: FrontPanelElement[] = [
+    // --- The LCD, centred above the digits: 20 x 4 cells on a 4.2-unit dot pitch are 545 x 192 units with the bezel
+    { kind: "characterLcd", x: 78, y: 14, columns: TEC1G_LCD_COLUMNS, rows: TEC1G_LCD_ROWS, dot: 4.2 },
     { kind: "displayWindow", x: 40, y: DISPLAY_TOP, width: WIDTH - 80, height: 150 },
     ...[0, 1, 2, 3, 4, 5].map(digit),
     // --- The disco LEDs L4 and L5 right of the digits, each three lights at one place (red, green, blue: RP §5.2)

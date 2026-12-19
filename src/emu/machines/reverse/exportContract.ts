@@ -221,7 +221,9 @@ const CORE_OVERRIDES: Record<string, Record<string, ExportClass>> = {
     SetFn: "journaled",
     SetClockFrequency: "journaled",
     // --- The port decoder as a function, for the IDE and the tests
-    DecodeDevice: "pure"
+    DecodeDevice: "pure",
+    // --- Fills the LCD's view buffer for the host: volatile, the machine never reads it
+    LcdRefresh: "debug"
   },
   c64: {
     // --- The host frame (a frame, then the instruction it ended in), the instruction's end alone, and the

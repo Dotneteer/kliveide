@@ -28,6 +28,7 @@ mirror's head is an ancestor of Mark Jelic's, 80 commits behind, and the two tre
 | **README**, **ER** | repo `README.md`, `Errata.md`, by line | |
 | **M3** | MON3 v1.6 source `ROMs/MON3/source/mon3.z80` by line; `snd:`, `rtc:`, `gl:`, `pata:`, `dis:` for `sound.z80`, `rtc.z80`, `glcd_library.z80`, `pata_fat32.z80`, `disassembler.z80` | |
 | **API**, **RN** | `ROMs/MON3/api.md`, `ROMs/MON3/release_notes.md`, by line | |
+| **LCS** | `Documentation/LCD_Cheat_Sheet.pdf` v1.1 (Brian Chiha), by page: p1-p2 the instruction set and example code, p3 the HD44780 "Character Table" as an embedded raster (918 x 1098 pixels) | |
 | **G** | *MON3 User Guide* v1.6 (`ROMs/MON3/MON3_User_Guide_v1.6.pdf`, 92 pages), cited as G p*n* (PDF page) | |
 | **DR**, **DS**, **DM**, **DI**, **DSV** | DIAGs: `ROMs/DIAGs/readme.md`, `source/Diags_Shadow.asm`, `Diags_Main.asm`, `Diags_includes.asm`, `Diags_Strings_Variables.asm`, by line | |
 | **KB** | `Keyboards/Tactile/Z80-Matrix_Tactile-Keyboard_Schematic.pdf` (Rev 1.1) and `Keyboards/Mechanical/TEC-1G_Matrix-Mechanical-Keyboard_Schematic-v10.pdf` (Rev 1.0) | |
@@ -250,7 +251,9 @@ L6-10). GPIO J10 v1.3 adds the FTDI TX/RX (GPIO `readme.md` L14-18).
 | MON3 **reads DDRAM back** through port 84h (40 bytes a row) to save and restore the screen around a breakpoint | M3 2418-2455 |
 | MON3 defines no CGRAM characters but prints the ROM-font codes A5h, F4h and 7Eh; DIAGs loads 8 CGRAM characters | M3 76, 3617-3620; DM L440-571 |
 | DIAGs reads port 84h **immediately** after the last init byte (one NOP) and needs **20h** (a space after the clear); otherwise it halts at checkpoint 1 | DS L167-175 |
-| Which character ROM (HD44780 A00 Japanese or A02 European) the kit's LCD has | **UNCONFIRMED** (Q8); G p89 "Character Table" is an image |
+| Which character ROM (HD44780 A00 Japanese or A02 European) the kit's LCD has | **Evidence for A00** (Q8): the kit's own cheat sheet prints the A00 table (LCS p3: ¥ at 5Ch, → at 7Eh, katakana at A1h-DFh), as does G p89; no photo of a kit module's part number yet |
+| Klive's A00 glyphs | Read dot by dot from LCS p3 (`dev/scripts/hd44780-font-from-table.cjs`, which also checks the shipped table); E0h-FFh are 5 x 10 there, a 5 x 8 module shows their top eight rows |
+| The busy flag is bit 7 of port 04h; bits 0-6 are the address counter | LCS p1 |
 
 ### 7.3 LEDs
 
@@ -426,7 +429,7 @@ L102-105). The cartridge port is a future feature (MM L57).
 | Q5 | The slow clock's frequency at a pot position; the "Max4544" clock selector (JS L19-20) | The TEC-1's discrete settings | Measure a board; ask |
 | Q6 | `OUT` to 03h or FEh (bus conflict) and `IN` from FFh, 01h, 02h (latch loaded with FFh) | Derived (§5.2) | Measure: two-line programs |
 | Q7 | The disco LEDs' transistor Q3: confirm its base is port 01h bit 6 | Derived from DIAGs and the sheet | Read the KiCad net |
-| Q8 | The kit LCD's character ROM (A00 or A02) and its timing (busy time per command) | HD44780 datasheet values | Ask; a photo of the kit LCD |
+| Q8 | The kit LCD's character ROM (A00 or A02), its timing (busy time per command) and the cursor's blink period | A00 (LCS p3, G p89; §7.2); the HD44780 datasheet's 37 µs and 1.52 ms at 270 kHz; blink drawn steady, its period uncited. A02 is not offered: no source for its table | Ask; a photo of the kit LCD |
 | Q9 | The joystick sharing row A11 with keys 5-9 and `;` | Derived: both read | Measure |
 | Q10 | MON3's warm-boot signature: a source build writes "2025.16" at FFF8h, the binary "BC25.16" | Ship the binary; the two bytes are the only difference (Q1) | Ask Brian Chiha which is the release |
 | Q11 | The SoundTalker's and memory card's ports; the TMS9918 card's interrupt line | Not stated | Their schematics (later milestone) |

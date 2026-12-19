@@ -170,8 +170,9 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
   const frontPanel = getFrontPanel(machineRegistry.find((m) => m.machineId === machineId)?.frontPanel, modelId);
   const frontPanelApi = useRef<FrontPanelApi>(null);
   const refreshFrontPanel = useCallback(() => {
-    const lights = controllerRef.current?.machine?.getIndicatorBuffer?.();
-    if (lights) frontPanelApi.current?.update(lights);
+    const machine = controllerRef.current?.machine;
+    const lights = machine?.getIndicatorBuffer?.();
+    if (lights) frontPanelApi.current?.update(lights, machine?.getCharacterLcdState?.());
   }, []);
   const frontPanelLoaded = useCallback(
     (api: FrontPanelApi) => {

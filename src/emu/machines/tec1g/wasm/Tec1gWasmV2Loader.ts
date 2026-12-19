@@ -46,7 +46,17 @@ export const TEC1G_EXTRA_FUNCTIONS = [
   "GetLastNmiFrame",
   "GetLastNmiTact",
   "GetLastNmiPc",
-  "GetKeyDa"
+  "GetKeyDa",
+  "LcdRefresh",
+  "LcdViewPtr",
+  "LcdCgramPtr",
+  "LcdDdramPtr",
+  "LcdGetCursorCell",
+  "LcdGetAc",
+  "LcdGetShift",
+  "LcdGetEntryMode",
+  "LcdGetWritesWhileBusy",
+  "LcdGetBusyTacts"
 ] as const;
 
 export type Tec1gExtraFunction = (typeof TEC1G_EXTRA_FUNCTIONS)[number];
