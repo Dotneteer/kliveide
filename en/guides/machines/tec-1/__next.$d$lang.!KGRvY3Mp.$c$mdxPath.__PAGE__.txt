@@ -1,0 +1,220 @@
+4:"$Sreact.fragment"
+5:I[7121,[],""]
+6:I[4581,[],""]
+b:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+c:"static/chunks/500-4af1453abe7ff604.js"
+d:"static/chunks/436-a61bef83ba0ff2f4.js"
+e:"static/chunks/app/%5Blang%5D/(docs)/%5B...mdxPath%5D/page-3e9cc379e0bdb1f7.js"
+f:I[826,["545","$b","500","$c","436","$d","25","$e"],"TOCProvider"]
+10:I[4637,["545","$b","500","$c","436","$d","25","$e"],"Sidebar"]
+11:I[6665,["545","$b","500","$c","436","$d","25","$e"],"ClientWrapper"]
+17:"ViewportBoundary"
+18:I[484,[],"$17"]
+19:"MetadataBoundary"
+1a:I[484,[],"$19"]
+1b:"$Sreact.suspense"
+1c:I[6869,[],"IconMark"]
+8:X
+8:C
+9:X
+12:T200c,---
+description: "Klive emulates the TEC-1, Talking Electronics' Z80 trainer kit of 1983, and its revisions to the TEC-1F: its front panel, the MON-1, MON-2 and SCM monitors, the key that interrupts your program, its speaker and clock, and running your own machine code on it."
+---
+
+import { Callout } from 'nextra/components'
+
+# Using the TEC-1
+
+The TEC-1 (Talking Electronics Computer) is a Z80 trainer kit published by Talking Electronics magazine
+in 1983, with a monitor by John Hardy. It has no screen and no keyboard: a hex keypad, six
+seven-segment digits, a speaker, a 2K monitor ROM and 2K of RAM. You program it in machine code, byte by
+byte, through the monitor. The kit went through several revisions, and Klive emulates four of them as
+models of one machine:
+
+| Model | Board | What it adds |
+|---|---|---|
+| `tec1` | TEC-1 and TEC-1A (1983) | MON-1 on a 2716, the speed control |
+| `tec1b` | TEC-1B | the Shift key, MON-1B or MON-2, the crystal module |
+| `tec1d` | TEC-1B Rev.1, 1C, 1D (the default) | MON-1B and MON-2 in one 2732, 16 ports, the JMON resistor |
+| `tec1f` | Craig Jones' TEC-1F in 8K mode (2021) | 8K of ROM with the Southern Cross Monitor 1.8, 8K of RAM, 4 MHz |
+
+Choose it with **Machine › Machine Type** or **Select machine…** (see
+[Choosing a machine](/en/guides/emulator/choosing-a-machine/)).
+
+## The front panel
+
+The emulator window shows the board's front panel instead of a screen: the six digits and the keypad
+under them. The four digits on the left show an address and the two on the right a byte; the decimal
+points light under the part the keys change.
+
+The digits are lit one at a time, faster than the eye can follow, by the monitor's display routine.
+Klive shows what the eye sees: a digit that a program lights for a short time looks dimmer, and one it
+stops scanning fades. Turn the clock down to 250 kHz to watch the scan. To see what the display
+latches hold at one moment instead, turn on **Machine › Show the Display Latches**; this is most
+useful with the machine paused.
+
+## The keypad
+
+Click the keys on the panel, or use your keyboard:
+
+| Your key | TEC-1 key |
+|---|---|
+| `0`-`9`, `A`-`F` (and the numeric keypad) | the hex digits |
+| Enter or `G` | GO |
+| Tab | AD |
+| `+` or `=` | + |
+| `-` | − |
+| Shift | Shift (TEC-1B and later) |
+| F12 | RESET |
+
+RESET restarts the monitor and keeps the RAM; the IDE's Reset does the same.
+
+Each key you press raises the Z80's non-maskable interrupt (NMI): the CPU stops what it is doing, runs
+the monitor's handler at 0066h, and goes back. A program of yours is interrupted the same way when you
+press a key while it runs.
+
+<Callout type="info">
+MON-1 now and then misses a key: when the key's interrupt arrives at one particular moment of the
+monitor's key loop, the monitor clears the key before it reads it. The real board does the same. If
+the monitor did not beep, press the key again.
+</Callout>
+
+## Using MON-1
+
+At power-on MON-1 beeps and shows `0800 00`: address 0800h, the first byte of the RAM, and the byte
+stored there. The points are under the data digits.
+
+- Type hex digits to change the byte at the address. Each digit shifts in from the right.
+- Press **+** and **−** to step to the next and the previous address.
+- Press **AD** to move the points under the address, then type digits to change the address.
+  Press **AD** again to go back to the data.
+- Press **GO** to run the program at the address shown. After you changed the address, press **GO**
+  twice: the first returns to the data, the second runs.
+
+MON-1 has programs of its own in the ROM. Try `AD 0008 GO GO` for Invaders, `AD 0010 GO GO` for
+Nim, `AD 0018 GO GO` for Lunar Lander, and `AD 0028 GO GO` or `AD 0030 GO GO` for the two tunes.
+
+## The other monitors
+
+**Machine › Monitor** lists the monitors the model's ROM socket takes. Choosing one restarts the
+machine.
+
+- **MON-1A** and **MON-1B** add two things to MON-1. When you press RESET while a program runs, they
+  keep the program's registers in memory at 0FD8h-0FEFh for you to read. And they have a sequencer at
+  05B0h that plays the bytes from 0800h to port 3 and the bytes from 0B00h to port 4. The two differ
+  only in the last 30 bytes of the ROM, which no code reads.
+- **MON-2** starts at 0900h and uses Shift: Shift and **+** inserts a byte at the address, Shift and
+  **−** deletes it.
+- **MON-1B and MON-2 (2732)** is the chip the kits shipped from issue 14 of the magazine on. The board's
+  MON SELECT switch picks one half: **Machine › MON SELECT: MON-1B**. As on the board, the change takes
+  effect when you press RESET.
+- **SCM 1.8** is the TEC-1F's monitor, Craig Jones' Southern Cross Monitor in its TEC-1F build. It
+  starts at 2000h and works as on the [Southern Cross](/en/guides/machines/southern-cross/), with the
+  TEC-1's GO as its Fn key: `AD 2000 GO 0` runs a program.
+- **JMON** is Jim Robertson's monitor. Klive does not include it: if you have your own copy of the ROM,
+  load it with **Machine › Load JMON ROM…**. JMON reads the keypad through a resistor the TEC-1D and
+  TEC-1F have, so its keys work only on those models. **Machine › Load Utilities ROM…** adds JMON's
+  utilities ROM at 3800h.
+
+**Machine › 2K RAM in the Expansion Socket** fits a second RAM chip at 1000h-17FFh.
+
+## Sound
+
+The speaker is bit 7 of port 1. The monitor beeps at every key and plays its tunes through it. The
+speaker is a channel of the **Audio Mixer**.
+
+## The clock
+
+The first boards run from an RC oscillator with a speed control; the crystal module published later
+runs them at 1.79 MHz. **Machine › Clock** chooses the speed control's 250 kHz, 500 kHz, 1 MHz or
+2 MHz, the crystal, or 4 MHz on the TEC-1F. The pitch of the monitor's tunes follows the clock, as on
+the board.
+
+<Callout type="info">
+The TEC-1 model starts at 1 MHz and the TEC-1F at 4 MHz. Neither figure is documented for the boards:
+the speed control's position is up to you, and how the TEC-1F's oscillator is wired is not yet known.
+</Callout>
+
+## Running your own code
+
+Create a project for the TEC-1 (see
+[TEC-1 Development](/en/reference/z80-assembler/tec-1/)). Its program shows `C0FFEE` on the digits
+until you press a key. Press **Run**: Klive writes the code into the RAM, sets the monitor's address to
+it and presses the monitor's GO keys, as you would. **Debug** does the same under the debugger, so it
+stops at your breakpoints.
+
+**Export code** writes the program as an Intel HEX file. To run an Intel HEX program you already
+have, open it with **File › Open File…** or drop it onto the emulator window.
+
+## Watching the ports
+
+Everything the TEC-1 shows and reads goes through three ports, so seeing them is often the quickest
+way to find out why a program misbehaves.
+
+- **Machine › I/O Log** opens a document that lists every `IN` and `OUT` while it is open, and every
+  key interrupt as an `NMI 0066` row with the address it interrupted.
+- The **TEC-1 Ports** panel in the debugger's side bar shows both display latches and when each was
+  last written, port 0 as the CPU would read it, the key interrupts counted since RESET and the clock.
+- The disassembly names the port of every `IN A,(n)` and `OUT (n),A`, by the model's decoding.
+- A port breakpoint (for example `bp-set $01 -o`) stops at every address the board answers for that
+  port: the first boards decode only three address lines, so port 1 is also 9, 11h and so on; from the
+  TEC-1B Rev.1 on, four.
+
+## About the machine
+
+MON-1 is John Hardy's; MON-2 and MON-1A's sequencer are Ken Stone's. John Hardy released MON-1, 1A, 1B
+and 2 under the GNU General Public License 3.0 in his
+[TEC-1 repository](https://github.com/jhlagado/tec-1), with their source; Klive ships them unchanged.
+SCM 1.8 is Craig R. S. Jones' Southern Cross Monitor in its TEC-1F build, under the MIT licence, from the
+[Southern Cross repository](https://github.com/crsjones/Southern-Cross-Computer-z80); it carries music
+and sound code from MON-1. Craig Jones also designed the TEC-1F. JMON is Jim Robertson's, and its
+utilities ROM is his and Mike Donaghy's; you supply your own copies. The TEC-1 and its revisions were
+published by Talking Electronics, whose issues 10 to 15 describe them.a:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$4","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Lf",null,{"value":[{"value":"The front panel","id":"the-front-panel","depth":2},{"value":"The keypad","id":"the-keypad","depth":2},{"value":"Using MON-1","id":"using-mon-1","depth":2},{"value":"The other monitors","id":"the-other-monitors","depth":2},{"value":"Sound","id":"sound","depth":2},{"value":"The clock","id":"the-clock","depth":2},{"value":"Running your own code","id":"running-your-own-code","depth":2},{"value":"Watching the ports","id":"watching-the-ports","depth":2},{"value":"About the machine","id":"about-the-machine","depth":2}],"children":[["$","$L10",null,{}],["$","$L11",null,{"metadata":{"description":"Klive emulates the TEC-1, Talking Electronics' Z80 trainer kit of 1983, and its revisions to the TEC-1F: its front panel, the MON-1, MON-2 and SCM monitors, the key that interrupts your program, its speaker and clock, and running your own machine code on it.","title":"Using the TEC-1","filePath":"content/en/guides/machines/tec-1.mdx","timestamp":1794936969000},"sourceCode":"$12","children":["$L13","$L14"]}]]}]}],null,"$L15"]}],"p":"$@16","v":null,"s":"$9"}}]]
+3:[["children",{"s":{"n":"mdxPath","t":"c","k":"guides/machines/tec-1","s":["unraveling-book"]},"h":131136,"d":{"r":["$","$4","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@7","v":"$8","s":"$9"},"c":"$Qa"}]]
+2:[["children",{"s":"(docs)","h":262176,"c":"$Q3"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error","klive-live-stats","unraveling-book"]},"h":393328,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":262224,"c":"$Q1"},"h":{"r":["$","$4","h",{"children":[null,["$","$L18",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1a",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Using the TEC-1 - Klive IDE"}],["$","meta","1",{"name":"description","content":"Klive emulates the TEC-1, Talking Electronics' Z80 trainer kit of 1983, and its revisions to the TEC-1F: its front panel, the MON-1, MON-2 and SCM monitors, the key that interrupts your program, its speaker and clock, and running your own machine code on it."}],["$","link","2",{"rel":"alternate","hrefLang":"en","href":"/en/guides/machines/tec-1/"}],["$","meta","3",{"property":"og:title","content":"Klive IDE Documentation"}],["$","meta","4",{"property":"og:description","content":"The comprehensive guide to Klive IDE"}],["$","meta","5",{"name":"twitter:card","content":"summary"}],["$","meta","6",{"name":"twitter:title","content":"Klive IDE Documentation"}],["$","meta","7",{"name":"twitter:description","content":"The comprehensive guide to Klive IDE"}],["$","link","8",{"rel":"icon","href":"/images/klive-logo.svg"}],["$","$L1c","9",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1d","v":null,"s":"$9"}},"u":"$@1e","b":"NIMsEyKl3n6IZx2v0FHmJ"}
+3e:I[484,[],"OutletBoundary"]
+13:["$","div",null,{"id":"nextra-skip-nav"}]
+14:["$","main",null,{"data-pagefind-body":true,"children":[false,[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Using the TEC-1","$undefined"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"The TEC-1 (Talking Electronics Computer) is a Z80 trainer kit published by Talking Electronics magazine\nin 1983, with a monitor by John Hardy. It has no screen and no keyboard: a hex keypad, six\nseven-segment digits, a speaker, a 2K monitor ROM and 2K of RAM. You program it in machine code, byte by\nbyte, through the monitor. The kit went through several revisions, and Klive emulates four of them as\nmodels of one machine:"}],"\n",["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Model","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Board","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"What it adds","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"tec1"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"TEC-1 and TEC-1A (1983)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"MON-1 on a 2716, the speed control","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"tec1b"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"TEC-1B","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the Shift key, MON-1B or MON-2, the crystal module","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"tec1d"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"TEC-1B Rev.1, 1C, 1D (the default)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"MON-1B and MON-2 in one 2732, 16 ports, the JMON resistor","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"tec1f"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Craig Jones’ TEC-1F in 8K mode (2021)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"8K of ROM with the Southern Cross Monitor 1.8, 8K of RAM, 4 MHz","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]]}]]}],"\n","$L1f","\n","$L20","\n","$L21","\n","$L22","\n","$L23","\n","$L24","\n","$L25","\n","$L26","\n","$L27","\n","$L28","\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n","$L32","\n","$L33","\n","$L34","\n","$L35","\n","$L36","\n","$L37","\n","$L38","\n","$L39","\n","$L3a","\n","$L3b","\n","$L3c","\n","$L3d"]]}]
+15:["$","$L3e",null,{"children":["$","$1b",null,{"name":"Next.MetadataOutlet","children":"$@3f"}]}]
+1e:true
+40:I[8500,["545","$b","500","$c","436","$d","25","$e"],""]
+41:I[721,["545","$b","500","$c","436","$d","25","$e"],"HeadingAnchor"]
+9:300
+1f:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Choose it with ",["$","strong",null,{"children":"Machine › Machine Type"}]," or ",["$","strong",null,{"children":"Select machine…"}]," (see\n",["$","$L40",null,{"href":"/en/guides/emulator/choosing-a-machine/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Choosing a machine"}],")."]}]
+20:["$","h2",null,{"id":"the-front-panel","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["The front panel",["$","$L41",null,{"id":"the-front-panel"}]]}]
+21:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"The emulator window shows the board’s front panel instead of a screen: the six digits and the keypad\nunder them. The four digits on the left show an address and the two on the right a byte; the decimal\npoints light under the part the keys change."}]
+22:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The digits are lit one at a time, faster than the eye can follow, by the monitor’s display routine.\nKlive shows what the eye sees: a digit that a program lights for a short time looks dimmer, and one it\nstops scanning fades. Turn the clock down to 250 kHz to watch the scan. To see what the display\nlatches hold at one moment instead, turn on ",["$","strong",null,{"children":"Machine › Show the Display Latches"}],"; this is most\nuseful with the machine paused."]}]
+23:["$","h2",null,{"id":"the-keypad","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["The keypad",["$","$L41",null,{"id":"the-keypad"}]]}]
+24:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Click the keys on the panel, or use your keyboard:"}]
+25:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Your key","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"TEC-1 key","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"0"}],"-",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"9"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"A"}],"-",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"F"}]," (and the numeric keypad)"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the hex digits","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["Enter or ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"G"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"GO","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"Tab","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"AD","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"+"}]," or ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"="}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"+","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"-"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"−","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"Shift","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Shift (TEC-1B and later)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"F12","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"RESET","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]]}]]}]
+26:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"RESET restarts the monitor and keeps the RAM; the IDE’s Reset does the same."}]
+27:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Each key you press raises the Z80’s non-maskable interrupt (NMI): the CPU stops what it is doing, runs\nthe monitor’s handler at 0066h, and goes back. A program of yours is interrupted the same way when you\npress a key while it runs."}]
+28:["$","div",null,{"className":"nextra-callout x:overflow-x-auto x:not-first:mt-[1.25em] x:flex x:rounded-lg x:border x:py-[.5em] x:pe-[1em] x:contrast-more:border-current! x:bg-blue-100 x:dark:bg-blue-900/30 x:text-blue-700 x:dark:text-blue-400 x:border-blue-700 x:dark:border-blue-600","children":[["$","div",null,{"className":"x:select-none x:text-[1.25em] x:ps-[.6em] x:pe-[.4em]","style":{"fontFamily":"\"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\""},"data-pagefind-ignore":"all","children":["$","svg",null,{"viewBox":"0 0 16 16","fill":"currentColor","height":".8em","className":"x:mt-[.3em]","children":["$","path",null,{"d":"M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"}]}]}],["$","div",null,{"className":"x:w-full x:min-w-0","children":["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"MON-1 now and then misses a key: when the key’s interrupt arrives at one particular moment of the\nmonitor’s key loop, the monitor clears the key before it reads it. The real board does the same. If\nthe monitor did not beep, press the key again."}]}]]}]
+29:["$","h2",null,{"id":"using-mon-1","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Using MON-1",["$","$L41",null,{"id":"using-mon-1"}]]}]
+2a:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["At power-on MON-1 beeps and shows ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"0800 00"}],": address 0800h, the first byte of the RAM, and the byte\nstored there. The points are under the data digits."]}]
+2b:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":"Type hex digits to change the byte at the address. Each digit shifts in from the right."}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Press ",["$","strong",null,{"children":"+"}]," and ",["$","strong",null,{"children":"−"}]," to step to the next and the previous address."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Press ",["$","strong",null,{"children":"AD"}]," to move the points under the address, then type digits to change the address.\nPress ",["$","strong",null,{"children":"AD"}]," again to go back to the data."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Press ",["$","strong",null,{"children":"GO"}]," to run the program at the address shown. After you changed the address, press ",["$","strong",null,{"children":"GO"}],"\ntwice: the first returns to the data, the second runs."]}],"\n"]}]
+2c:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["MON-1 has programs of its own in the ROM. Try ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"AD 0008 GO GO"}]," for Invaders, ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"AD 0010 GO GO"}]," for\nNim, ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"AD 0018 GO GO"}]," for Lunar Lander, and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"AD 0028 GO GO"}]," or ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"AD 0030 GO GO"}]," for the two tunes."]}]
+2d:["$","h2",null,{"id":"the-other-monitors","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["The other monitors",["$","$L41",null,{"id":"the-other-monitors"}]]}]
+2e:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","strong",null,{"children":"Machine › Monitor"}]," lists the monitors the model’s ROM socket takes. Choosing one restarts the\nmachine."]}]
+2f:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"MON-1A"}]," and ",["$","strong",null,{"children":"MON-1B"}]," add two things to MON-1. When you press RESET while a program runs, they\nkeep the program’s registers in memory at 0FD8h-0FEFh for you to read. And they have a sequencer at\n05B0h that plays the bytes from 0800h to port 3 and the bytes from 0B00h to port 4. The two differ\nonly in the last 30 bytes of the ROM, which no code reads."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"MON-2"}]," starts at 0900h and uses Shift: Shift and ",["$","strong",null,{"children":"+"}]," inserts a byte at the address, Shift and\n",["$","strong",null,{"children":"−"}]," deletes it."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"MON-1B and MON-2 (2732)"}]," is the chip the kits shipped from issue 14 of the magazine on. The board’s\nMON SELECT switch picks one half: ",["$","strong",null,{"children":"Machine › MON SELECT: MON-1B"}],". As on the board, the change takes\neffect when you press RESET."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"SCM 1.8"}]," is the TEC-1F’s monitor, Craig Jones’ Southern Cross Monitor in its TEC-1F build. It\nstarts at 2000h and works as on the ",["$","$L40",null,{"href":"/en/guides/machines/southern-cross/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Southern Cross"}],", with the\nTEC-1’s GO as its Fn key: ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"AD 2000 GO 0"}]," runs a program."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"JMON"}]," is Jim Robertson’s monitor. Klive does not include it: if you have your own copy of the ROM,\nload it with ",["$","strong",null,{"children":"Machine › Load JMON ROM…"}],". JMON reads the keypad through a resistor the TEC-1D and\nTEC-1F have, so its keys work only on those models. ",["$","strong",null,{"children":"Machine › Load Utilities ROM…"}]," adds JMON’s\nutilities ROM at 3800h."]}],"\n"]}]
+30:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","strong",null,{"children":"Machine › 2K RAM in the Expansion Socket"}]," fits a second RAM chip at 1000h-17FFh."]}]
+31:["$","h2",null,{"id":"sound","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Sound",["$","$L41",null,{"id":"sound"}]]}]
+32:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The speaker is bit 7 of port 1. The monitor beeps at every key and plays its tunes through it. The\nspeaker is a channel of the ",["$","strong",null,{"children":"Audio Mixer"}],"."]}]
+33:["$","h2",null,{"id":"the-clock","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["The clock",["$","$L41",null,{"id":"the-clock"}]]}]
+34:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The first boards run from an RC oscillator with a speed control; the crystal module published later\nruns them at 1.79 MHz. ",["$","strong",null,{"children":"Machine › Clock"}]," chooses the speed control’s 250 kHz, 500 kHz, 1 MHz or\n2 MHz, the crystal, or 4 MHz on the TEC-1F. The pitch of the monitor’s tunes follows the clock, as on\nthe board."]}]
+35:["$","div",null,{"className":"nextra-callout x:overflow-x-auto x:not-first:mt-[1.25em] x:flex x:rounded-lg x:border x:py-[.5em] x:pe-[1em] x:contrast-more:border-current! x:bg-blue-100 x:dark:bg-blue-900/30 x:text-blue-700 x:dark:text-blue-400 x:border-blue-700 x:dark:border-blue-600","children":[["$","div",null,{"className":"x:select-none x:text-[1.25em] x:ps-[.6em] x:pe-[.4em]","style":"$28:props:children:0:props:style","data-pagefind-ignore":"all","children":"$28:props:children:0:props:children"}],["$","div",null,{"className":"x:w-full x:min-w-0","children":["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"The TEC-1 model starts at 1 MHz and the TEC-1F at 4 MHz. Neither figure is documented for the boards:\nthe speed control’s position is up to you, and how the TEC-1F’s oscillator is wired is not yet known."}]}]]}]
+36:["$","h2",null,{"id":"running-your-own-code","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Running your own code",["$","$L41",null,{"id":"running-your-own-code"}]]}]
+37:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Create a project for the TEC-1 (see\n",["$","$L40",null,{"href":"/en/reference/z80-assembler/tec-1/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"TEC-1 Development"}],"). Its program shows ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"C0FFEE"}]," on the digits\nuntil you press a key. Press ",["$","strong",null,{"children":"Run"}],": Klive writes the code into the RAM, sets the monitor’s address to\nit and presses the monitor’s GO keys, as you would. ",["$","strong",null,{"children":"Debug"}]," does the same under the debugger, so it\nstops at your breakpoints."]}]
+38:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","strong",null,{"children":"Export code"}]," writes the program as an Intel HEX file. To run an Intel HEX program you already\nhave, open it with ",["$","strong",null,{"children":"File › Open File…"}]," or drop it onto the emulator window."]}]
+39:["$","h2",null,{"id":"watching-the-ports","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Watching the ports",["$","$L41",null,{"id":"watching-the-ports"}]]}]
+3a:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Everything the TEC-1 shows and reads goes through three ports, so seeing them is often the quickest\nway to find out why a program misbehaves."}]
+3b:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Machine › I/O Log"}]," opens a document that lists every ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"IN"}]," and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"OUT"}]," while it is open, and every\nkey interrupt as an ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"NMI 0066"}]," row with the address it interrupted."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["The ",["$","strong",null,{"children":"TEC-1 Ports"}]," panel in the debugger’s side bar shows both display latches and when each was\nlast written, port 0 as the CPU would read it, the key interrupts counted since RESET and the clock."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["The disassembly names the port of every ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"IN A,(n)"}]," and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"OUT (n),A"}],", by the model’s decoding."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["A port breakpoint (for example ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bp-set $01 -o"}],") stops at every address the board answers for that\nport: the first boards decode only three address lines, so port 1 is also 9, 11h and so on; from the\nTEC-1B Rev.1 on, four."]}],"\n"]}]
+3c:["$","h2",null,{"id":"about-the-machine","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["About the machine",["$","$L41",null,{"id":"about-the-machine"}]]}]
+3d:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["MON-1 is John Hardy’s; MON-2 and MON-1A’s sequencer are Ken Stone’s. John Hardy released MON-1, 1A, 1B\nand 2 under the GNU General Public License 3.0 in his\n",["$","a",null,{"href":"https://github.com/jhlagado/tec-1","target":"_blank","rel":"noreferrer","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":["TEC-1 repository",[" ",["$","svg",null,{"fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":1.7,"viewBox":"0 0 24 24","height":"1em","className":"x:inline x:align-baseline x:shrink-0","children":[["$","path",null,{"d":"M7 17L17 7"}],["$","path",null,{"d":"M7 7h10v10"}]]}]]]}],", with their source; Klive ships them unchanged.\nSCM 1.8 is Craig R. S. Jones’ Southern Cross Monitor in its TEC-1F build, under the MIT licence, from the\n",["$","a",null,{"href":"https://github.com/crsjones/Southern-Cross-Computer-z80","target":"_blank","rel":"noreferrer","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":["Southern Cross repository",[" ",["$","svg",null,{"fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":1.7,"viewBox":"0 0 24 24","height":"1em","className":"x:inline x:align-baseline x:shrink-0","children":[["$","path",null,{"d":"M7 17L17 7"}],["$","path",null,{"d":"M7 7h10v10"}]]}]]]}],"; it carries music\nand sound code from MON-1. Craig Jones also designed the TEC-1F. JMON is Jim Robertson’s, and its\nutilities ROM is his and Mike Donaghy’s; you supply your own copies. The TEC-1 and its revisions were\npublished by Talking Electronics, whose issues 10 to 15 describe them."]}]
+3f:null
+9:C
+7:"$undefined"
+1d:"$undefined"
+16:"$undefined"
