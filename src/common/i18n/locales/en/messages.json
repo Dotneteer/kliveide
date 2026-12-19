@@ -386,6 +386,13 @@
       "templates": "Comma-separated list of the machine's template names, shown verbatim"
     }
   },
+  "messages.project.folderExists": "Cannot create a Klive project: {folder} already exists. Choose another project name or folder.",
+  "@messages.project.folderExists": {
+    "context": "Error of the newp command (and of the New Project dialog, if the folder appears just as Create is pressed) when the new project's folder is already there.",
+    "placeholders": {
+      "folder": "The full path of the existing folder, shown verbatim"
+    }
+  },
   "messages.file.droppedTitle": "Dropped file",
   "@messages.file.droppedTitle": {
     "context": "Title of an error box about a file dragged onto a Klive window."

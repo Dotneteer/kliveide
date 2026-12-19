@@ -61,6 +61,8 @@ export const NewProjectDialog = ({ onClose, onCreate }: Props) => {
       service: {
         getTemplateDirectories: (machineId) => mainApi.getTemplateDirectories(machineId),
         getModelsNeedingDownload: () => mainApi.getModelsNeedingDownload(),
+        getExistingProjectFolder: (projectName, projectFolder) =>
+          mainApi.getExistingProjectFolder(projectName, projectFolder),
         createProject: (request) =>
           mainApi.createKliveProject(
             request.machineId,

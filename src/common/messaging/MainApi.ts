@@ -413,6 +413,16 @@ class MainApiImpl {
   }
 
   /**
+   * The full path of the item already where a new project with this name would be created, or
+   * undefined when the name is free. Nothing is written.
+   * @param _projectName The name of the new project.
+   * @param _folder Optional folder to create the project in.
+   */
+  async getExistingProjectFolder(_projectName: string, _folder?: string): Promise<string | undefined> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
    * Lists the template files that would replace or collide with existing items when the template
    * is applied to a folder being made a Klive project. Nothing is written.
    * @param _folder The folder to convert.

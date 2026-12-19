@@ -32,6 +32,7 @@ import type { UiActionId } from "@common/settings/ui-action-ids";
 import {
   convertFolderToProject,
   createKliveProject,
+  getExistingProjectFolder,
   getKliveProjectFolder,
   getProjectConversionConflicts,
   openFolder,
@@ -654,6 +655,15 @@ class MainMessageProcessor {
       throw new Error(createFolderResponse.errorMessage);
     }
     return createFolderResponse.path;
+  }
+
+  /**
+   * The full path of the item already where a new project with this name would go, if any.
+   * @param projectName The name of the new project.
+   * @param folder Optional folder to create the project in.
+   */
+  async getExistingProjectFolder(projectName: string, folder?: string) {
+    return getExistingProjectFolder(projectName, folder);
   }
 
   /**

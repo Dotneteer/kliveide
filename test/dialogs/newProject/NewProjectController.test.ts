@@ -267,6 +267,120 @@ describe("NewProjectController — creating a project", () => {
   });
 });
 
+describe("NewProjectController — a name that is already taken (issue #1768)", () => {
+  const takenAt = (path: string, name = "MyProject") => async (projectName: string) =>
+    projectName === name ? path : undefined;
+
+  it("says so under the name field while the user types, and blocks Create", async () => {
+    const h = await openNewProjectDialog({
+      service: { getExistingProjectFolder: takenAt("/projects/MyProject") }
+    });
+
+    await fillForm(h, { name: "MyProject", folder: "/projects" });
+
+    expect(h.ports.service.getExistingProjectFolder).toHaveBeenLastCalledWith("MyProject", "/projects");
+    expect(h.vm.projectName.error).toBe(
+      t("dialog.newProject.error.nameTaken", { path: "/projects/MyProject" })
+    );
+    expect(h.vm.submitEnabled).toBe(false);
+  });
+
+  it("clears the message once the name is free", async () => {
+    const h = await openNewProjectDialog({
+      service: { getExistingProjectFolder: takenAt("/projects/MyProject") }
+    });
+    await fillForm(h, { name: "MyProject" });
+
+    await h.dispatch({ type: "projectNameEdited", name: "MyProject2" });
+
+    expect(h.vm.projectName.error).toBeUndefined();
+    expect(h.vm.submitEnabled).toBe(true);
+  });
+
+  it("checks again when the folder changes, from the field or the picker", async () => {
+    const h = await openNewProjectDialog({
+      pickFolder: "/elsewhere",
+      service: {
+        getExistingProjectFolder: async (name: string, folder: string) =>
+          folder === "/elsewhere" ? `${folder}/${name}` : undefined
+      }
+    });
+    await fillForm(h, { name: "MyProject", folder: "/projects" });
+    expect(h.vm.projectName.error).toBeUndefined();
+
+    await h.dispatch({ type: "selectFolderRequested" });
+
+    expect(h.vm.projectName.error).toBe(
+      t("dialog.newProject.error.nameTaken", { path: "/elsewhere/MyProject" })
+    );
+  });
+
+  it("does not ask about a name the rules reject", async () => {
+    const h = await openNewProjectDialog({
+      env: anEnv({ validation: rejectingValidation({ isValidFilename: () => false }) })
+    });
+
+    await fillForm(h);
+
+    expect(h.ports.service.getExistingProjectFolder).not.toHaveBeenCalled();
+  });
+
+  it("ignores an answer for a name the user has already typed past", async () => {
+    const slow = deferred<string | undefined>();
+    const h = await openNewProjectDialog({
+      service: {
+        getExistingProjectFolder: (name: string) =>
+          name === "My" ? slow.promise : Promise.resolve(undefined)
+      }
+    });
+
+    void h.send({ type: "projectNameEdited", name: "My" });
+    void h.send({ type: "projectNameEdited", name: "MyProject" });
+    slow.resolve("/projects/My");
+    await h.settle();
+
+    expect(h.vm.projectName.error).toBeUndefined();
+    expect(h.vm.submitEnabled).toBe(true);
+  });
+
+  it("leaves the name unmarked when the lookup fails", async () => {
+    const h = await openNewProjectDialog({
+      service: {
+        getExistingProjectFolder: async () => {
+          throw new Error("no IPC");
+        }
+      }
+    });
+
+    await fillForm(h);
+
+    expect(h.vm.projectName.error).toBeUndefined();
+    expect(h.vm.submitEnabled).toBe(true);
+  });
+
+  it("shows a folder that appeared after typing under the name, not in an error box", async () => {
+    let taken = false;
+    const h = await openNewProjectDialog({
+      service: {
+        getExistingProjectFolder: async () => (taken ? "/projects/MyProject" : undefined)
+      }
+    });
+    await fillForm(h);
+    expect(h.vm.submitEnabled).toBe(true);
+    taken = true;
+
+    await h.dispatch({ type: "createRequested" });
+
+    expect(h.ports.service.createProject).not.toHaveBeenCalled();
+    expect(h.ports.service.notify).not.toHaveBeenCalled();
+    expect(h.ports.close.created).not.toHaveBeenCalled();
+    expect(h.vm.projectName.error).toBe(
+      t("dialog.newProject.error.nameTaken", { path: "/projects/MyProject" })
+    );
+    expect(h.vm.submitting).toBe(false);
+  });
+});
+
 describe("NewProjectController — when a step fails", () => {
   it("stops after a failed creation and reports it", async () => {
     const consoleError = expectConsole("error");
@@ -450,6 +564,8 @@ describe("NewProjectController — work in flight", () => {
     await fillForm(h);
 
     void h.send({ type: "createRequested" });
+    // --- Torn down while the project is being created (the name check before it has passed)
+    await vi.waitFor(() => expect(h.ports.service.createProject).toHaveBeenCalled());
     h.dispose();
     gate.resolve("/projects/MyProject");
     await h.settle();
@@ -464,6 +580,8 @@ describe("NewProjectController — work in flight", () => {
     await fillForm(h);
 
     void h.send({ type: "createRequested" });
+    // --- Torn down while the project is being created (the name check before it has passed)
+    await vi.waitFor(() => expect(h.ports.service.createProject).toHaveBeenCalled());
     h.dispose();
     gate.reject(new Error("disk full"));
     await h.settle();
