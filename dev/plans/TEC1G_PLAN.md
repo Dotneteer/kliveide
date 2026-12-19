@@ -608,8 +608,9 @@ port each — small, and they make the emulated 1G behave like a fully kitted on
 ### Milestone 0 (2026-12-19)
 - **Q1 settled**: Klive's own assembler rebuilt MON3 v1.6 from `ROMs/MON3/source/` (after ASM80 syntax rewrites,
   RP §11); the image equals the binary but for FFF8h-FFF9h, the release text (Q10). The rebuild found a **Klive
-  assembler bug**: a leading unary minus applies to the rest of the expression (`-X-1` assembles as `-(X-1)`), recorded
-  for a separate fix.
+  assembler bug**: a leading unary minus applied to the rest of the expression (`-X-1` assembled as `-(X-1)`). Fixed on
+  this branch ("Fix the assembler's unary operator precedence"): the unary operators now bind tighter than every binary
+  operator, as the Expressions reference says.
 - **Q15 settled**: the `tec1group` mirror is an ancestor of Mark Jelic's head with identical ROMs and documents.
 - **Q2 stays open**, so MON3 is the user's file (D2): `MC_TEC1G_MON3_FILE`. The tests take a pinned, SHA-1-checked
   copy fetched into `.local/tec1g/mon3.rom` by `npm run tec1g-roms:fetch` (also a CI step) or the file `TEC1G_MON3`

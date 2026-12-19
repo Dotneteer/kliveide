@@ -326,8 +326,8 @@ software loops "modified to work at 4Mhz" (M3 901-919; snd:4, snd:85-115; DERIVE
   The source names the assembler ASM80 (`source/Readme.md` L3). **Milestone 0 rebuilt it** (Q1, settled 2026-12-19)
   with Klive's own Z80 assembler, after five mechanical syntax rewrites for ASM80's dialect (the includes inlined,
   `"c"` as a character literal, single-quoted `.db` strings, the label `DN` renamed, the string `.equ REL_TXT`
-  substituted) and one for a Klive assembler bug (`-SHADOW-1` must be written `0-SHADOW-1`: Klive evaluates a leading
-  unary minus over the rest of the expression). With gaps filled with 00h, the 16K image equals
+  substituted) and one for a Klive assembler bug of the time (`-SHADOW-1` had to be written `0-SHADOW-1`: Klive
+  evaluated a leading unary minus over the rest of the expression; fixed since, so the source's own form now builds). With gaps filled with 00h, the 16K image equals
   `MON3-1G_BC25-16.bin` except **two bytes, FFF8h-FFF9h**: "20" in the build, "BC" in the binary, the release text
   of Q10. The source is the binary's corresponding source.
 - **No licence or copyright line in any MON3 source file**; the repository's `LICENSE` is GPL-3.0. Its headers credit
