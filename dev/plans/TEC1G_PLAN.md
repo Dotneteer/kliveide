@@ -697,4 +697,25 @@ port each — small, and they make the emulated 1G behave like a fully kitted on
   `project-templates.test.ts` (3), `test/frontPanel/characterLcd.test.ts` (10). Harness: `lcdText()`, `lcdState()`,
   `lcdStatus`, `panelPng()`.
 
+### Milestone (d) (2026-12-19)
+- **The matrix and the joystick** (`tec1g-matrix.c`): 8 row bytes; `IN` from FEh ANDs every row whose line is low in
+  A8-A15 (all low reads every key); the joystick's bits (up D0, down D1, left D2, right D3, fire D4) join row A11 only
+  while one is plugged in. Key state is machine state; power-on lets go of everything. `SetMatrixKey` and
+  `SetJoystickBits` are journaled host input.
+- **Key classes** (G6): matrix keys 40h + row * 8 + column (`M_<legend>`, `TEC1G_MATRIX_LAYOUT`), joystick keys 80h +
+  bit (`J_<direction>`), and **PC keys** 100h + index (`PC_<code>`, `TEC1G_PC_KEYS`). G6 needed no change to
+  `TrainerWasmMachine`: its `setSwitchStatus` hook takes every key above the encoder's. A PC key goes to the joystick
+  (numeric keypad 8 4 6 2 0, when one is plugged in), else to the matrix key in its place with CONFIG K on, else to the
+  hex pad with the TEC-1's mapping; its release reaches the key it pressed even if K changed meanwhile.
+  `IAnyMachine.shownKeyOf` lets the panel and the keyboard split show the key a PC key pressed.
+- **`Tec1gKeyboard.tsx`**: the matrix as RP §6.2's table (rows A8-A15, columns D0-D7) in the panel's device
+  colours; `machineHasKeyboard` shows the split for the 1G only while CONFIG K is on.
+- **G5 `ledBar`** (type, `ledBarRects`, view, raster): the STATUS bar, bit 7 leftmost.
+- **`IND_DUTY_REF` stays 0.10**, measured on the core from the I/O log's digit-latch writes over a frame at 4 MHz: MON3
+  15.05-15.20 % per digit (menu and data entry), MON-1B 11.09 %.
+- Tests: `test/tec1g-hw/matrix.test.ts` (11, MON3 typed from the PC keyboard with K on: Esc is AD, Enter is GO;
+  MON3 opens data entry in data mode, a second AD selects the address), `display-model.test.ts` (7: both monitors at
+  full brightness, the disco LEDs from DIAGs' 11h/22h/44h, the bar with /SHADOW inverted, HALT); the geometry tests
+  count bar lights and the 1G's keyboard rule.
+
 (Later milestones are added below.)

@@ -240,8 +240,9 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
   // --- A PC key also shows its key pressed on a front panel
   const signKeyStatus = useCallback(
     (code: number, down: boolean) => {
-      keyStatusSet?.(code, down);
-      frontPanelApi.current?.signKeyStatus(code, down);
+      const shown = controllerRef.current?.machine?.shownKeyOf?.(code) ?? code;
+      keyStatusSet?.(shown, down);
+      frontPanelApi.current?.signKeyStatus(shown, down);
     },
     [keyStatusSet]
   );

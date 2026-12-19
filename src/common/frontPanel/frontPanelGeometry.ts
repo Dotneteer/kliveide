@@ -4,6 +4,7 @@ import type {
   CharacterLcdState,
   DigitGroup,
   FrontPanel,
+  LedBar,
   PanelKeyDef,
   PanelKeypad,
   PanelLed,
@@ -82,6 +83,11 @@ export function groupLabelAt(group: DigitGroup, windowTop: number): { x: number;
 /** An LED's circle */
 export function ledCircle(led: Pick<PanelLed, "x" | "y">): { cx: number; cy: number; r: number } {
   return { cx: led.x, cy: led.y, r: LED_RADIUS };
+}
+
+/** The LEDs of a bar, leftmost first: each one's light and rectangle */
+export function ledBarRects(bar: LedBar): { light: number; x: number; y: number; width: number; height: number }[] {
+  return bar.lights.map((light, i) => ({ light, x: bar.x + i * bar.pitch, y: bar.y, width: bar.ledWidth, height: bar.ledHeight }));
 }
 
 export type KeyRect = { x: number; y: number; width: number; height: number; key: PanelKeyDef };

@@ -27,7 +27,8 @@ export const EmulatorArea = () => {
   const machineType = useSelector((s) => s.emulatorState?.machineId);
   const modelId = useSelector((s) => s.emulatorState?.modelId);
   // --- A model without a keyboard (the C64GS, 8c) shows none
-  const hasKeyboard = machineHasKeyboard(machineType, modelId);
+  const config = useSelector((s) => s.emulatorState?.config);
+  const hasKeyboard = machineHasKeyboard(machineType, modelId, config);
   const keyboardPanelHeight = keyboardHeightFor(keyboardHeights, machineType, lastKeyboardHeight);
 
   return (

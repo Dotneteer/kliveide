@@ -59,7 +59,17 @@ import {
   tec1gPartitionLabels,
   tec1gPartitionOfOffset
 } from "./tec1gPartitions";
-import { Tec1gKeyCode, TEC1G_FIRST_SWITCH_KEY } from "./Tec1gKeyCode";
+import {
+  Tec1gKeyCode,
+  TEC1G_FIRST_JOYSTICK_KEY,
+  TEC1G_FIRST_MATRIX_KEY,
+  TEC1G_FIRST_PC_KEY,
+  TEC1G_FIRST_SWITCH_KEY,
+  TEC1G_PC_KEYS
+} from "./Tec1gKeyCode";
+
+/** CONFIG switch K, port 03h bit 0: the matrix keyboard (RP §5.2, §6.2) */
+const TEC1G_CONFIG_K = 0x01;
 import { tec1gKeyMappings } from "./Tec1gKeyMappings";
 import {
   TEC1G_CLOCK_FAST,
@@ -264,9 +274,58 @@ export class Tec1gWasmV2Machine extends TrainerWasmMachine {
     return TEC1G_FRONT_PANEL;
   }
 
-  /** Fn: not on the encoder; it pulls D5 low while held (RP §5.2) */
+  /**
+   * The keys that are not on the encoder (G6's third key class lives here, `setSwitchStatus` being the trainers'
+   * hook): Fn pulls D5 low while held (RP §5.2); a matrix key sets its row bit (RP §6.2); a joystick key its column
+   * bit (RP §6.3); a PC key goes where the board's switches send it (`routePcKey`).
+   */
   protected override setSwitchStatus(_runtime: TrainerWasmRuntime<string>, key: number, isDown: boolean): void {
-    if (key === Tec1gKeyCode.Fn) this.tec1g.SetFn(isDown ? 1 : 0);
+    if (key === Tec1gKeyCode.Fn) {
+      this.tec1g.SetFn(isDown ? 1 : 0);
+    } else if (key >= TEC1G_FIRST_PC_KEY) {
+      this.routePcKey(key, isDown);
+    } else if (key >= TEC1G_FIRST_JOYSTICK_KEY) {
+      // --- The core holds the bits (power-on clears them), so a restored state keeps a held direction
+      const bit = 1 << (key - TEC1G_FIRST_JOYSTICK_KEY);
+      const bits = this.tec1g.GetJoystickBits();
+      this.tec1g.SetJoystickBits(isDown ? bits | bit : bits & ~bit);
+    } else if (key >= TEC1G_FIRST_MATRIX_KEY) {
+      const index = key - TEC1G_FIRST_MATRIX_KEY;
+      this.tec1g.SetMatrixKey(index >> 3, index & 7, isDown ? 1 : 0);
+    }
+  }
+
+  /** Where each PC key went when it last went down, so its release reaches the same key whatever changed since */
+  private readonly pcRoutes = new Map<number, number>();
+
+  /**
+   * A PC key (`TEC1G_PC_KEYS`): to the joystick when one is plugged in and the key is one of its own, else to the
+   * matrix with CONFIG K on, else to the hex pad (plan §3.6). A key with no place under the current switches does
+   * nothing.
+   */
+  private routePcKey(key: number, isDown: boolean): void {
+    if (!isDown) {
+      const target = this.pcRoutes.get(key);
+      if (target !== undefined) this.setKeyStatus(target, false);
+      return;
+    }
+    const pc = TEC1G_PC_KEYS[key - TEC1G_FIRST_PC_KEY];
+    if (!pc) return;
+    const matrixOn = (this.tec1g.GetConfig() & TEC1G_CONFIG_K) !== 0;
+    const name =
+      pc.joystick && this.config[MC_TEC1G_JOYSTICK] ? `J_${pc.joystick}` : matrixOn ? pc.matrix : pc.hex;
+    const target = name === undefined ? undefined : Tec1gKeyCode[name];
+    if (target === undefined) {
+      this.pcRoutes.delete(key);
+      return;
+    }
+    this.pcRoutes.set(key, target);
+    this.setKeyStatus(target, true);
+  }
+
+  /** The key a PC key pressed last, for the panel and the keyboard split to show (`IAnyMachine.shownKeyOf`) */
+  shownKeyOf(key: number): number {
+    return key >= TEC1G_FIRST_PC_KEY ? (this.pcRoutes.get(key) ?? key) : key;
   }
 
   /** The core's functions, with the TEC-1G's own */

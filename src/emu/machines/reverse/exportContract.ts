@@ -220,6 +220,9 @@ const CORE_OVERRIDES: Record<string, Record<string, ExportClass>> = {
     SetConfig: "journaled",
     SetFn: "journaled",
     SetClockFrequency: "journaled",
+    // --- The matrix keyboard and the joystick: host input, as the keypad's keys
+    SetMatrixKey: "journaled",
+    SetJoystickBits: "journaled",
     // --- The port decoder as a function, for the IDE and the tests
     DecodeDevice: "pure",
     // --- Fills the LCD's view buffer for the host: volatile, the machine never reads it

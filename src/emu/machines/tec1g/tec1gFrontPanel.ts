@@ -10,7 +10,7 @@ import { tecKeypadElements } from "../tec1/tec1FrontPanel";
  * - the TEC-1's keypad (G2) with Fn above RESET.
  *
  * Light numbers are `tec1g-display.c`'s. The LCD is a `characterLcd` (G5) fed by `getCharacterLcdState`, not lights;
- * the STATUS bar becomes an `ledBar` in (d).
+ * the STATUS bar is an `ledBar` (G5), bit 7 leftmost.
  */
 
 export const TEC1G_FRONT_PANEL_ID = "tec1g";
@@ -60,9 +60,16 @@ function tec1gPanel(): FrontPanel {
     ...discoLed(DIGITS_LEFT + 6 * DIGIT_PITCH + GROUP_GAP + 40, TEC1G_LIGHT_DISCO + 3, 40),
     // --- The STATUS bar: the system latch's bits, bit 7 leftmost (RP §4.2)
     { kind: "label", x: 330, y: 392, text: "STATUS", size: 13 },
-    ...[7, 6, 5, 4, 3, 2, 1, 0].map(
-      (bit, i): FrontPanelElement => ({ kind: "led", x: 420 + i * 30, y: 388, light: TEC1G_LIGHT_BAR + bit, colour: "amber" })
-    ),
+    {
+      kind: "ledBar",
+      x: 410,
+      y: 380,
+      lights: [7, 6, 5, 4, 3, 2, 1, 0].map((bit) => TEC1G_LIGHT_BAR + bit),
+      colour: "amber",
+      ledWidth: 22,
+      ledHeight: 14,
+      pitch: 30
+    },
     { kind: "led", x: 60, y: 400, light: TEC1G_LIGHT_HALT, colour: "red", label: "HALT" },
     { kind: "led", x: 160, y: 400, light: TEC1G_LIGHT_SPEAKER, colour: "green", label: "SPEAKER" },
     ...tecKeypadElements(330, 440, "Fn")

@@ -12,7 +12,10 @@ import { ScKeyCode } from "@emu/machines/southernCross/ScKeyCode";
 /** Every light a panel draws, once per shape owner (a digit's 8, an LED's 1) */
 function panelLights(panel = SC_FRONT_PANEL): number[] {
   const lights = panelDigits(panel).flatMap((d) => Array.from({ length: 8 }, (_, s) => d.firstLight + s));
-  for (const e of panel.elements) if (e.kind === "led") lights.push(e.light);
+  for (const e of panel.elements) {
+    if (e.kind === "led") lights.push(e.light);
+    if (e.kind === "ledBar") lights.push(...e.lights);
+  }
   return lights;
 }
 
@@ -110,6 +113,10 @@ describe("front panel geometry", () => {
     expect(machineHasKeyboard("tec1", "tec1d")).toBe(false);
     expect(machineHasKeyboard(MI_SPECTRUM_48, undefined)).toBe(true);
     expect(machineHasKeyboard(MI_C64, "c64gs")).toBe(false);
+    // --- The TEC-1G shows its matrix keyboard while CONFIG K selects it
+    expect(machineHasKeyboard("tec1g", "tec1g")).toBe(false);
+    expect(machineHasKeyboard("tec1g", "tec1g", { tec1gConfig: 1 })).toBe(true);
+    expect(machineHasKeyboard("tec1g", "tec1g", { tec1gConfig: 6 })).toBe(false);
     expect(machineHasKeyboard(MI_C64, undefined)).toBe(true);
   });
 });

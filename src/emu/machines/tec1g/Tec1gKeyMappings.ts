@@ -1,10 +1,13 @@
 import type { KeyMapping } from "@abstractions/KeyMapping";
 
-import { tec1KeyMappings } from "../tec1/Tec1KeyMappings";
+import { TEC1G_PC_KEYS } from "./Tec1gKeyCode";
 
 /**
- * The host keyboard on the TEC-1G's hex keypad (`dev/plans/TEC1G_PLAN.md` §3.6, D12): the TEC-1's mapping, with Shift
- * on Fn (the TEC-1B's Shift is the 1G's Fn, both on D5). With CONFIG K on, the PC keyboard goes to the matrix instead
- * (milestone d).
+ * The host keyboard on the TEC-1G (`dev/plans/TEC1G_PLAN.md` §3.6, D12): every PC key the 1G takes is one `PC_` key,
+ * which the machine sends to the hex pad, the matrix or the joystick by the board's CONFIG K and joystick settings
+ * (`TEC1G_PC_KEYS`), so one PC keyboard drives two key matrices with no conflict. F12 is RESET in both.
  */
-export const tec1gKeyMappings: KeyMapping = { ...tec1KeyMappings };
+export const tec1gKeyMappings: KeyMapping = {
+  ...Object.fromEntries(TEC1G_PC_KEYS.map((k) => [k.code, `PC_${k.code}`])),
+  F12: "Reset"
+};

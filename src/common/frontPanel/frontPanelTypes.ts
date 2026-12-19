@@ -11,8 +11,8 @@ import type { FrontPanelKeyFace, FrontPanelLedColour } from "./frontPanelColours
  * board's own print (ADDRESS, HALT, key legends): device legends, shown verbatim like the legends of
  * the virtual keyboards, never translated.
  *
- * Named extension points, not built yet: `ledBar`, `ledMatrix`, `toggleSwitch`, `slideSwitch`. A new kind is a
- * type here, a geometry function, a view component and a raster case.
+ * Named extension points, not built yet: `ledMatrix`, `toggleSwitch`, `slideSwitch`. A new kind is a type here, a
+ * geometry function, a view component and a raster case.
  */
 
 /** A seven-segment digit: lights `firstLight` .. `firstLight + 7` are a, b, c, d, e, f, g, dp */
@@ -62,6 +62,19 @@ export type PanelKey = PanelKeyDef & { kind: "key"; x: number; y: number; width:
 /** Panel text */
 export type PanelLabel = { kind: "label"; x: number; y: number; text: string; size: number };
 
+/** A row of rectangular LEDs side by side (a bar-graph module), `lights` leftmost first */
+export type LedBar = {
+  kind: "ledBar";
+  x: number;
+  y: number;
+  lights: number[];
+  colour: FrontPanelLedColour;
+  /** One LED's size and the distance from one LED's left edge to the next one's */
+  ledWidth: number;
+  ledHeight: number;
+  pitch: number;
+};
+
 /**
  * A character LCD (an HD44780 module, `dev/plans/TEC1G_PLAN.md` §3.5): `columns` x `rows` cells of 5 x 8 dots on a
  * `dot` pitch, in a bezel. What it shows is not lights but the controller's state (`CharacterLcdState`), which the
@@ -90,6 +103,7 @@ export type FrontPanelElement =
   | PanelKeypad
   | PanelKey
   | PanelLabel
+  | LedBar
   | CharacterLcd;
 
 export type FrontPanel = {

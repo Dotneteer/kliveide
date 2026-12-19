@@ -13,7 +13,7 @@ MON3's source and the board's documents for each. The code is Klive's own (plan 
 
 - `tec1g/tec1g.c`: the translation unit: state, the `Z80_*` hook wiring, the NMI acknowledge and JP1, the frame loop,
   RESET and power-on, the exports, the shared debug loop, condition evaluator, history recorder (a 6-byte context),
-  access profile and I/O log. Stubs for the matrix, serial and cards are marked with their milestones.
+  access profile and I/O log. Stubs for serial and the cards are marked with their milestones.
 - `tec1g/tec1g-board.c`: the board's settings: the ROM chip's size and U9 (power-on, `tec1gSetBoard`), SW3/SW4
   (applied at RESET, `tec1gSetRomSwitches`), JP1, CONFIG, G.INPUT, the cartridge and the joystick (at once,
   `tec1gSetConfig`).
@@ -27,6 +27,8 @@ MON3's source and the board's documents for each. The code is Klive's own (plan 
 - `tec1g/tec1g-display.c`: the TEC-1's latch wiring (`../../common/wasm/trainer/tec1-family.h`) and 64 lights:
   digits 0-47, the disco LEDs 48-53, the bar 54-61, HALT 62, the speaker 63.
 - `tec1g/tec1g-audio.c`: the speaker on port 01h bit 7.
+- `tec1g/tec1g-matrix.c`: the matrix keyboard (8 row bytes; `IN` from FEh ANDs the rows whose line is low in A8-A15)
+  and the joystick's column bits on row A11 while one is plugged in. Power-on lets go of every key.
 - `tec1g/tec1g-lcd.c`: the 20x4 LCD: the shared HD44780 (`../../common/wasm/hd44780.c`) on 04h/84h, and the exports
   the host reads the visible cells, CGRAM and flags through (`getCharacterLcdState`).
 

@@ -169,7 +169,12 @@ const productionExports = [
   "tec1gLcdGetShift",
   "tec1gLcdGetEntryMode",
   "tec1gLcdGetWritesWhileBusy",
-  "tec1gLcdGetBusyTacts"
+  "tec1gLcdGetBusyTacts",
+  // --- The matrix keyboard and joystick (`tec1g-matrix.c`)
+  "tec1gSetMatrixKey",
+  "tec1gSetJoystickBits",
+  "tec1gGetMatrixRow",
+  "tec1gGetJoystickBits"
 ];
 
 /*

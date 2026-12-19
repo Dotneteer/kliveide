@@ -53,8 +53,9 @@ Everything else - the interactive view, the pixel image for screenshots and reco
 5. **Check it running**: a doc-shots recipe like `dev/scripts/doc-shots/recipes/southern-cross.cjs` asserts
    the lit lights in the real app and photographs the panel.
 
-A new element kind (`ledBar`, `ledMatrix`, `toggleSwitch`, `slideSwitch` are the named ones) is a type, a geometry
-function, a case in the view and a case in the rasterizer.
+A new element kind (`ledMatrix`, `toggleSwitch`, `slideSwitch` are the named ones) is a type, a geometry function, a
+case in the view and a case in the rasterizer. **`ledBar`** (the TEC-1G's STATUS bar) is a row of rectangular LEDs,
+`lights` leftmost first, each an ordinary light of the indicator buffer (`ledBarRects`).
 
 **`characterLcd`** (the TEC-1G's 20x4, built in its milestone c) is the one kind that is not lights: the machine
 overrides `getCharacterLcdState()` (the visible cells, CGRAM, display/cursor/blink), and both the view's `update()`

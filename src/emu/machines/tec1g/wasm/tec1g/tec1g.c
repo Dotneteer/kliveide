@@ -116,8 +116,10 @@ static inline uint8_t tec1gLcdRead(uint8_t rs);
 static inline void tec1gLcdWrite(uint8_t rs, uint8_t value);
 static inline uint8_t tec1gLcdPeekStatus(void);
 
-/* Milestone (a): the matrix (d), serial (e) and cards (g) are not fitted yet */
-static inline uint8_t tec1gMatrixRead(uint8_t rows) { (void)rows; return 0xffu; }
+/* The matrix keyboard and joystick (`tec1g-matrix.c`) */
+static uint8_t tec1gMatrixRead(uint8_t rows);
+
+/* Milestone (a): serial (e) and cards (g) are not fitted yet */
 static inline uint8_t tec1gSerialRxLevel(void) { return 1u; }
 static inline void tec1gSerialTxChanged(uint8_t level) { (void)level; }
 static inline uint8_t tec1gCardsRead(uint16_t address, uint8_t device, uint8_t *value) {
@@ -159,6 +161,7 @@ static uint16_t tec1gIoLogPc;
 #include "tec1g-display.c"
 #include "tec1g-audio.c"
 #include "tec1g-lcd.c"
+#include "tec1g-matrix.c"
 
 /* Every CPU clock step: the tact counter and the frame accounting */
 static void TEC1G_NOINLINE tec1gAdvanceTacts(uint32_t value) {
@@ -312,6 +315,7 @@ void tec1gHardReset(void) {
   }
   z80Reset();
   tec1gFnDown = 0u;
+  tec1gResetMatrix();
   hdPowerOn();
   tec1gResetMachine(1u);
 }

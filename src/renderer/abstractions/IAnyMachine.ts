@@ -171,6 +171,12 @@ export interface IAnyMachine extends IAnyCpu, IMachineEventHandler {
    */
   getIndicatorBuffer?(kind?: "persisted" | "latch"): Uint8Array;
 
+  /**
+   * A machine that routes one host key to one of several keys (the TEC-1G's PC keys): the key it last pressed for
+   * `key`, which the panel and the keyboard split show pressed
+   */
+  shownKeyOf?(key: number): number;
+
   /** A front panel with a character LCD (`characterLcd`): what the LCD shows now */
   getCharacterLcdState?(): CharacterLcdState | undefined;
 

@@ -4,6 +4,7 @@ import {
   characterLcdGeometry,
   digitShapes,
   insideConvex,
+  ledBarRects,
   ledCircle,
   panelDigits,
   type Point
@@ -136,10 +137,20 @@ export function createFrontPanelRaster(panel: FrontPanel): FrontPanelRaster {
     measure(digit.firstLight + 7, digit.colour, dp.inside, dp.box);
   }
   for (const e of panel.elements) {
-    if (e.kind !== "led") continue;
-    const c = ledCircle(e);
-    const led = circle(c.cx, c.cy, c.r);
-    measure(e.light, e.colour, led.inside, led.box);
+    if (e.kind === "led") {
+      const c = ledCircle(e);
+      const led = circle(c.cx, c.cy, c.r);
+      measure(e.light, e.colour, led.inside, led.box);
+    } else if (e.kind === "ledBar") {
+      for (const r of ledBarRects(e)) {
+        measure(
+          r.light,
+          e.colour,
+          (x, y) => x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height,
+          [r.x, r.y, r.x + r.width, r.y + r.height]
+        );
+      }
+    }
   }
 
   // --- Each LCD dot's coverage, cell by cell, row by row, left to right

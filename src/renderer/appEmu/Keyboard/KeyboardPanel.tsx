@@ -12,6 +12,7 @@ import { TvcKeyboard } from "./TvcKeyboard";
 import { EpKeyboard } from "./EpKeyboard";
 import { SamKeyboard } from "./SamKeyboard";
 import { C64Keyboard } from "./C64Keyboard";
+import { Tec1gKeyboard } from "./Tec1gKeyboard";
 import { resolveHt1080zHardware } from "@emu/machines/ht1080z/ht1080zMachineInfo";
 import { SETTING_EMU_KEYBOARD_LAYOUT } from "@common/settings/setting-const";
 import { useGlobalSetting, useSelector } from "@renderer/core/RendererProvider";
@@ -76,6 +77,7 @@ export const KeyboardPanel = ({
       {type === MI_ENTERPRISE && <EpKeyboard width={width} height={height} apiLoaded={apiLoaded} />}
       {type === MI_SAM_COUPE && <SamKeyboard width={width} height={height} apiLoaded={apiLoaded} />}
       {type === MI_C64 && <C64Keyboard width={width} height={height} apiLoaded={apiLoaded} />}
+      {type === MI_TEC1G && <Tec1gKeyboard width={width} height={height} apiLoaded={apiLoaded} />}
       {type !== "sp48" && type !== "timex" && type !== "z88" && type !== "zxnext" && type !== "zx81" && type !== "zx80" && type !== MI_HT1080Z && type !== MI_TVC && type !== MI_ENTERPRISE && type !== MI_SAM_COUPE && type !== MI_C64 && type !== MI_SOUTHERN_CROSS && type !== MI_TEC1 && type !== MI_TEC1G && (
         <Sp128Keyboard width={width} height={height} apiLoaded={apiLoaded} />
       )}

@@ -47,7 +47,8 @@ export const ViewControls = ({ recordingManagerRef }: Props) => {
   const machineInfo = machineRegistry.find((mi) => mi.machineId === machineId);
   const modelId = useSelector((s) => s.emulatorState.modelId);
   // --- No keyboard button on a model without a keyboard (the C64GS, 8c)
-  const hasKeyboard = machineHasKeyboard(machineId, modelId);
+  const machineConfig = useSelector((s) => s.emulatorState?.config);
+  const hasKeyboard = machineHasKeyboard(machineId, modelId, machineConfig);
   const state = useSelector((s) => s.emulatorState?.machineState);
   const showKeyboard = useGlobalSetting(SETTING_EMU_SHOW_KEYBOARD);
   const showInstantScreen = useGlobalSetting(SETTING_EMU_SHOW_INSTANT_SCREEN);

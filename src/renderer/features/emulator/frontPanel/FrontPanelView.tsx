@@ -14,6 +14,7 @@ import {
   digitShapes,
   groupLabelAt,
   keypadKeys,
+  ledBarRects,
   ledCircle,
   type Point
 } from "@common/frontPanel/frontPanelGeometry";
@@ -232,6 +233,17 @@ export const FrontPanelView = ({ panel, onKey, apiLoaded }: Props) => {
           </g>
         );
       }
+      case "ledBar":
+        return (
+          <g key={i}>
+            {ledBarRects(e).map((r) => (
+              <g key={r.light}>
+                <rect x={r.x} y={r.y} width={r.width} height={r.height} rx={1.5} fill={ledOff(e.colour)} stroke="var(--device-front-panel-edge)" />
+                <rect ref={registerLight(r.light)} x={r.x} y={r.y} width={r.width} height={r.height} rx={1.5} fill={ledOn(e.colour)} opacity={0} />
+              </g>
+            ))}
+          </g>
+        );
       case "keypad":
         return <g key={i}>{keypadKeys(e).map((k) => renderKey(k.key, k.x, k.y, k.width, k.height))}</g>;
       case "key":
