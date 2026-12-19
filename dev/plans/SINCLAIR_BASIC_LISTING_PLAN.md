@@ -1,6 +1,6 @@
 # Sinclair BASIC Listings Plan (issue #1769)
 
-Status: **in progress**. Phase 0 (the spike) is done; its results are in §4.1.
+Status: **in progress**. Phase 0 (the spike) is done and nothing in it is left open; its results are in §4.1.
 
 Issue: [Dotneteer/kliveide#1769](https://github.com/Dotneteer/kliveide/issues/1769), "Implement ZX
 BASIC", by spectrumcomputing. It asks for Sinclair BASIC (the interpreter in the Spectrum's ROM) as
@@ -22,7 +22,7 @@ This is **not** Boriel BASIC (a compiler, already integrated) and not Klive BASI
 The program stays interpreted by the machine's own ROM.
 
 §1 lists what Klive already has. §2 sets the scope. §3 holds the decisions, with the ones the project
-author must confirm marked **(confirm)**. §4 to §8 are the phases, §9 the tests, §10 the risks.
+author accepted marked as such. §4 to §8 are the phases, §9 the tests, §10 the risks.
 
 ---
 
@@ -74,7 +74,7 @@ Out of scope for this plan (listed in §8 as follow-ups):
 
 ## 3. Decisions
 
-- **D1. How a file is known to be a Sinclair listing (confirm).** A new language id
+- **D1. How a file is known to be a Sinclair listing (accepted by the author, 2026-12-19).** A new language id
   `sinclairbas` with its own extension, recommended **`.sbas`** ("Sinclair BASIC"; `.zxbasic` was
   rejected because ZX Basic is Boriel's old product name). A project that keeps its
   listings as `.bas` maps `.bas` to `sinclairbas` in the existing `languages` project setting, which
@@ -107,7 +107,8 @@ Out of scope for this plan (listed in §8 as follow-ups):
   - Klive's addition: the Unicode characters themselves (£, ©, U+2580-U+259F block elements), so a
     listing copied out of Klive's BASIC panel or a web page reads back;
   - keywords case-insensitively, spaces optional where the ROM's tokeniser allows (`GOTO`, `GO TO`),
-    `RANDOMISE` as `RANDOMIZE`; `BIN` and `0x` hex literals;
+    `RANDOMISE` as `RANDOMIZE`; `BIN` literals, and `BIN 0x...` stored as `BIN` with binary digits
+    (§4.1.6);
   - **directives** in `#!` comment lines, which zmakebas ignores, so a file still builds with it:
     `#!name "GAME"` (tape name, 10 characters), `#!autostart 10|@label|none`, `#!labels start=10 step=2`,
     `#!model 48|128` (whether `SPECTRUM`/`PLAY` are keywords). Project settings give the defaults.
@@ -156,7 +157,7 @@ Out of scope for this plan (listed in §8 as follow-ups):
     HT-1080Z, TVC, Enterprise and C64 programs; they keep their panels as they are). The button runs an
     IDE command (named next to `expc` in Phase 3) with an optional file argument, so the same export
     works from the command prompt and in tests.
-  - **Where the file goes (confirm).** With a project open, the save dialog opens in the project's
+  - **Where the file goes (accepted by the author, 2026-12-19).** With a project open, the save dialog opens in the project's
     `code/` folder (the project root when there is none), proposing a file name not yet used
     (`program.sbas`, `program-2.sbas`, ...). A file saved inside the project shows up in the Explorer
     and opens in the editor as a Sinclair BASIC listing. With no project open, the save dialog opens
@@ -241,11 +242,46 @@ ones). Programs were installed as `installProgram()` does.
    the background check when results are cached per line text (only edited lines are re-checked).
    It runs in Node through the existing headless factory (`src/common/headless/HeadlessMachineFactory.ts`,
    used by the unit-test runner's worker), so no new way to host a core is needed.
-5. **Open for Phase 2:** `SPECTRUM` and `PLAY` are not 48K keywords, so the 48K ROM refuses lines
-   with them. A `#!model 128` listing needs 128 BASIC's own check in ROM 0 (its entry not yet
-   found); until then such lines get level 1 only, with Klive's own numbers.
-6. **zmakebas** is not installed on the development machine; the oracle comparison (step 4) waits
-   for it. Nothing in the plan depends on it.
+5. **128 BASIC's own check (`SPECTRUM`, `PLAY`).** The 48K ROM refuses lines with `SPECTRUM`/`PLAY`
+   ($A3/$A4 are UDG codes there). The 128K's ROM 0 has its own line entry, named in Klive's own
+   annotations (`src/public/roms/sp128-0.rom.dis`): `LINE_ENTER` ($026B) points ERR_SP at the RAM
+   copy of the error return ($5B1D) and $5B8B at `ENTER_HANDLER` ($02BA), then calls ROM 0's
+   `CHECK_LINE` ($17AF), whose statement loop has its own entries for $A3 and $A4. Both a correct
+   line and a syntax error end at `ENTER_HANDLER`; ERR_NR and X_PTR are read as on the 48K.
+   - Getting there: the editor reaches `LINE_ENTER` through a bank and stack switch ($2CC6). The
+     simplest exact state is the editor's own: after the 128 BASIC flow, type a character and ENTER,
+     run to $026B (ROM 0), release ENTER, and keep that SP (bank 0 and ROM 0 are paged). Then every
+     line: fill E_LINE as on the 48K, SP back, PC = $026B, run to $02BA with ROM 0 paged.
+   - Results: `PLAY "abc"` and `SPECTRUM` correct; `PLAY 1` and `PLAY "a",` refused with their
+     positions; every other line gives the 48K's bytes and errors. 200 lines in 457 ms (2.3 ms a
+     line).
+   - The +3 ROMs need no entry of their own: the check runs on a headless core chosen by the
+     listing's dialect (`#!model 48|128`), not by the machine that will run it, and +3 BASIC has
+     128 BASIC's tokens. So the checker needs two cores, the 48K and the 128K.
+6. **zmakebas compared** (ohnosec's fork, commit 787890f of 2025-06-20, built into the git-ignored
+   `.local/tools/zmakebas/` and only run, never read). Its `-r` output for a test listing was
+   compared, line by line, with the bytes the 128K ROM gives for the same line with zmakebas's
+   hidden numbers removed:
+   - identical: keywords (`GOTO`, `go sub`, `<>`, `<=`, `>=`), REM, `BIN 1010`, `VAL`, `USR`,
+     `PLAY`/`SPECTRUM`, whole numbers (`65536`, `65537`, `-65535`, `2e10`, `123456789`) and every
+     escape. The escapes' codes, recorded as facts: `\a` 90h, `\b` 91h, `\u` A4h (PLAY's token in
+     128K mode, hence 48K only), `\*` 7Fh, `\'.` 86h, `\:.` 8Eh, `\` + two spaces 80h, `\::` 8Fh,
+     `\{17}` 11h, `\{0x02}` 02h, backquote 60h, `\\` 5Ch, `\@` 40h;
+   - spaces: zmakebas removes every space outside strings and REM (`i, 0.5` becomes `i,0.5`); the
+     128 editor removes only a space before a keyword. Both are correct BASIC. Klive follows the
+     editor (§5): the listing keeps the user's spacing apart from that one space;
+   - decimal fractions and small exponents differ in the last mantissa bits (`0.5`: zmakebas
+     `80 00 00 00 00`, ROM `7F 7F FF FF FF`; `0.1`: `..CD` against `..CC`; `1e-5`: `..47` against
+     `..46`). Klive takes the ROM's;
+   - `DEF FN a(x,y)`: zmakebas puts `0E` and five zeros after each parameter, the ROM `0E` and five
+     bytes copied from the text after it (only `FN` fills them). Klive writes zeros after the check,
+     so its output does not depend on the text after a parameter and matches zmakebas;
+   - **hex**: zmakebas accepts `BIN 0x5c00` and keeps `0x5c00` in the line with the right hidden
+     number. That runs (the interpreter reads the hidden number) but cannot be typed: the ROM's
+     check refuses it at the `x`. Plain `0x5c00` without `BIN` is refused too. Klive accepts
+     `BIN 0x...` and stores what typing could: `BIN` and the value's binary digits (16 bits at
+     most, as the ROM's `BIN` allows). A listing that relies on the hex text staying visible in
+     `LIST` is the one zmakebas difference this choice makes.
 
 ## 5. Phase 1: The listing language in `src/common/basic/`
 
@@ -276,11 +312,12 @@ ones). Programs were installed as `installProgram()` does.
 
 - `src/main/sinclair-basic/SinclairBasicCompiler.ts`, registered in `compiler-registry.ts`; a
   `checkFile` for the background check.
-- The ROM syntax check (§4.1.3): `src/main/sinclair-basic/romSyntaxCheck.ts`, a headless 48K core
-  from `HeadlessMachineFactory`, booted once and reused, results cached per line text. Build's
-  program bytes are the ROM's (hidden numbers, DEF FN slots); X_PTR becomes a source column. Lines
-  with `SPECTRUM`/`PLAY` need 128 BASIC's check in ROM 0 (§4.1.5): find its entry here, or leave
-  those lines at level 1.
+- The ROM syntax check (§4.1.3, §4.1.5): `src/main/sinclair-basic/romSyntaxCheck.ts`, headless
+  cores from `HeadlessMachineFactory` (the 48K for `#!model 48`, the 128K in 128 BASIC for
+  `#!model 128`), each booted once and reused, results cached per line text. Build's program bytes
+  are the ROM's, with the DEF FN parameter slots zeroed (§4.1.6); X_PTR becomes a source column.
+  The addresses ($12B4/$12B7 on the 48K, $026B/$02BA on the 128K) are named once, from the
+  annotated ROMs, and a test pins them to the shipped ROM images.
 - `BasicProgramOutput` in `CompilerInfo.ts`; the route in `injectCode()`; the `CodeToInject` kind and
   `ZxSpectrumBase` step (D6); the `sp48`, `sp128` and `sp3e` hosts' flows.
 - A Spectrum code-injection hardware test does not exist yet: add
