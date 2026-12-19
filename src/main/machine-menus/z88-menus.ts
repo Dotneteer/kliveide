@@ -21,6 +21,16 @@ export const Z88_LCD_SIZES: { label: string; value: string }[] = [
   { label: "640 x 480", value: "640x480" }
 ];
 
+/** Whether the emulator runs a Z88 with a session to lose: running, pausing or paused */
+function z88IsLive(machineId: string | undefined, state: MachineControllerState | undefined): boolean {
+  return (
+    machineId === MI_Z88 &&
+    (state === MachineControllerState.Running ||
+      state === MachineControllerState.Pausing ||
+      state === MachineControllerState.Paused)
+  );
+}
+
 /**
  * Changes the Z88's LCD size (Settings › Machine › LCD resolution). The emulator changes the live
  * machine's LCD and hard-resets it, keeping the ROM and the cards in their slots with their contents
@@ -28,15 +38,19 @@ export const Z88_LCD_SIZES: { label: string; value: string }[] = [
  * configuration, so the ROM and the cards stay; the registered model's own config object is never
  * changed. Does nothing when the size is already in force.
  *
- * A live Z88 loses its RAM, so the change asks first (issue #1765), as F8 and F9 do; after No nothing
- * changes and the Settings row, which reads the size from the store, keeps showing the old one.
+ * A running or paused Z88 loses its RAM - what OZ is doing and the files there - so the change asks
+ * first (issue #1765), as F8 and F9 do; after No nothing changes and the Settings row, which reads
+ * the size from the store, keeps showing the old one. A Z88 not started yet or stopped has nothing to
+ * lose, so it changes without asking.
  * @param lcd The new `MC_SCREEN_SIZE` value, e.g. "640x200"
  * @param window The window the confirmation belongs to
  */
 export async function setZ88Lcd(lcd: string, window?: BrowserWindow): Promise<void> {
   const emulatorState = mainStore.getState()?.emulatorState;
   if ((emulatorState?.config ?? {})[MC_SCREEN_SIZE] === lcd) return;
-  if (emulatorState?.machineId === MI_Z88 && !(await confirmZ88Reset(window, "lcd"))) return;
+  if (z88IsLive(emulatorState?.machineId, emulatorState?.machineState) && !(await confirmZ88Reset(window, "lcd"))) {
+    return;
+  }
   if (!(await getEmuApi().setZ88LcdSize(lcd))) {
     const machineId = emulatorState?.machineId;
     const modelId = emulatorState?.modelId;
