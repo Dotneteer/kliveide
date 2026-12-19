@@ -9,7 +9,9 @@ import type { CharacterLcdState, FrontPanel } from "@common/frontPanel/frontPane
 import { SERIAL_DEFAULT_BAUD, type SerialByte } from "@common/serial/serialTypes";
 import type { IoPortMap } from "@common/ioLog/ioLog";
 import { FrameTerminationMode } from "@emu/abstractions/FrameTerminationMode";
-import { ds1302ClockRegisters, TEC1G_CARDS, tec1gCardBits } from "./cards/tec1gCards";
+import type { SdRevertResult, SdUndoEntry, SdUndoLog } from "@emu/machines/reverse/SdUndoLog";
+import { ds1302ClockRegisters, TEC1G_CARDS, TEC1G_SD_CARD_BIT, tec1gCardBits } from "./cards/tec1gCards";
+import { Tec1gSdSupport } from "./cards/tec1gSdCard";
 import type { TrainerWasmRuntime } from "../trainer/trainerWasmLoader";
 import type { Tec1gExtraFunction, Tec1gWasmV2LoaderOptions, Tec1gWasmV2Runtime } from "./wasm/Tec1gWasmV2Loader";
 
@@ -177,6 +179,8 @@ export class Tec1gWasmV2Machine extends TrainerWasmMachine {
       core.RtcPoke(7, 0x80); // --- the write-protect bit set, the power-on state MON3 clears (datasheet: undefined)
       rtcBatteryRam?.forEach((value, i) => core.RtcPoke(0x20 + i, value));
     }
+    // --- The SD card's size, or an empty slot: MON3 looks for a card at its cold start
+    await this.loadSdCardInfo();
   }
 
   /** Builds the chip the configuration names; a missing MON3 leaves DIAGs alone (D2) */
@@ -560,9 +564,57 @@ export class Tec1gWasmV2Machine extends TrainerWasmMachine {
     return tec1gKeyMappings;
   }
 
-  /** Every second of machine time, the RTC's RAM goes to the battery (`rtcBatteryRam`) */
+  /** The GPIO SD card's sectors, as frame commands (`cards/tec1gSdCard.ts`) */
+  readonly sd = new Tec1gSdSupport({
+    getSdRuntime: () => this.wasmV2Runtime as never,
+    sdFitted: () => !!this.wasmV2Runtime && (this.tec1g.GetCards() & TEC1G_SD_CARD_BIT) !== 0
+  });
+
+  /** The SD card image's size at power-on (the harness gives its own image) */
+  protected async loadSdCardInfo(): Promise<void> {
+    await this.sd.loadCardInfo(this.messenger);
+  }
+
+  /** A power-on from the controller: the SD card's size is asked for again before the CPU runs */
+  override hardReset(): void {
+    super.hardReset();
+    this.sd.requestCardInfo();
+  }
+
+  protected override hostRequestPending(): boolean {
+    return !!this.sd.syncFrameCommand();
+  }
+
+  override getFrameCommand(): any {
+    return this.sd.getFrameCommand();
+  }
+
+  override setFrameCommand(command: any): void {
+    this.sd.setFrameCommand(command);
+  }
+
+  override async processFrameCommand(messenger?: MessengerBase): Promise<void> {
+    if (messenger && this.sd.handles(this.sd.getFrameCommand())) await this.sd.processFrameCommand(messenger);
+  }
+
+  attachSdUndoLog(log: SdUndoLog | undefined): void {
+    this.sd.attachSdUndoLog(log);
+  }
+
+  async revertSdWrites(entries: readonly SdUndoEntry[], messenger: MessengerBase): Promise<SdRevertResult> {
+    return this.sd.revertSdWrites(entries, messenger);
+  }
+
+  /** Every second of machine time, the RTC's RAM goes to the battery (`rtcBatteryRam`); a sector request stops the frame */
   override executeMachineFrame(): FrameTerminationMode {
+    if (this.sd.infoPending) {
+      // --- Nothing runs until the controller answered the SD card's size
+      this.frameCompleted = false;
+      this.executionContext.lastTerminationReason = FrameTerminationMode.Normal;
+      return FrameTerminationMode.Normal;
+    }
     const result = super.executeMachineFrame();
+    if (this.sd.syncFrameCommand()) this.frameCompleted = false;
     if (this.frameCompleted && this.wasmV2Runtime && (this.tec1g.GetCards() & 0x02) !== 0) {
       if (++this.framesSinceBattery >= 50) {
         this.framesSinceBattery = 0;

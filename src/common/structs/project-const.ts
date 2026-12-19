@@ -27,6 +27,12 @@ export const MEDIA_DIVMMC_SD_CARD = "divMmcSdCard";
  */
 export const SD_CARD_DIVMMC = 2;
 /**
+ * The TEC-1G's GPIO SD card (`dev/plans/TEC1G_PLAN.md` §13, milestone (g)): a slot of its own and card number 3 for
+ * the sector API. Unset is an empty slot.
+ */
+export const MEDIA_TEC1G_SD_CARD = "tec1gSdCard";
+export const SD_CARD_TEC1G = 3;
+/**
  * A ZX Spectrum Next's second SD card (card 1), on a model with two card readers (the KS3;
  * `dev/plans/ZXNEXT_KS3_FOLLOWUP_PLAN.md` phase 2). No default image: unset is an empty slot.
  */

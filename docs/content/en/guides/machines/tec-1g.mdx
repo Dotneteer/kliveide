@@ -131,6 +131,11 @@ switch the board off to plug one in.
   computer's time again at every start. The first time in a session the RAM is blank, so MON3 resets the
   clock to 1 January 2000: restart the machine to get your computer's time.
   DIAGs' **GPIO RTC Test** shows the time too, but DIAGs counts the years from 2023, not 2000.
+- **GPIO SD Card** is the micro-SD card on port FDh. **Machine › Cards › Select SD Card Image…** chooses
+  the image it reads (`.img`, `.hdf` or `.cim`) while the machine is stopped; what MON3 writes goes to
+  that file. The card must hold a FAT32 volume in its first partition. In MON3, **Drive Access ›
+  Catalog** lists the files and loads the one you choose: a `.HEX` file as Intel HEX, any other file
+  as bytes at an address MON3 asks for.
 
 ## Running your own code
 

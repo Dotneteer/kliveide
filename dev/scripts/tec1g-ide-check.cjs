@@ -59,7 +59,15 @@ function mon3Path() {
   };
   console.log(mon3 ? `MON3: ${mon3}` : "No MON3 image: running under MON-1B with keypad NMI");
 
-  const klive = await launchKlive({ home: path.join(work, "home"), height: 900, userHome: path.join(work, "user") });
+  // --- A blank image in the TEC-1G's SD card slot, as a saved session restores it (`appSettings.media`)
+  const sdImage = path.join(work, "blank-sd.img");
+  fs.writeFileSync(sdImage, Buffer.alloc(4 * 1024 * 1024));
+  const klive = await launchKlive({
+    home: path.join(work, "home"),
+    height: 900,
+    userHome: path.join(work, "user"),
+    sessionSettings: { media: { tec1gSdCard: sdImage } }
+  });
   const { app, ide, cmd, sleep } = klive;
   const emuText = async () => {
     const emu = app.windows().find((w) => w.url().includes("?emu"));
@@ -124,6 +132,8 @@ function mon3Path() {
       ...project.config,
       ...(mon3 ? { tec1gMon3File: mon3 } : { tec1gRom: "mon1b", tec1gNmi: "keypad" })
     };
+    // --- The GPIO SD card (its blank image is in the session's media): its size and sectors come through card 3
+    if (mon3) project.config.tec1gCardSd = true;
     fs.writeFileSync(projectFile, JSON.stringify(project, null, 2));
     await cmd(`open "${folder}"`, 8000);
 
@@ -149,6 +159,38 @@ function mon3Path() {
     await expectStop(7, "Step Out returns past the CALL");
     await cmd("em-debug", 1000);
     await expectStop(6, "Continue hits the breakpoint again");
+
+    if (mon3) {
+      // --- MON3's own code, found by its bytes: `ld hl,MCB / set 7,(hl)` after the cold start's CMD0 found a card
+      // --- (mon3.z80 L396-401), and `ld hl,MSG_MBR_BAD`, FATerror2, which only a sector 0 read from the image reaches
+      const rom = fs.readFileSync(mon3);
+      const set7 = 0xc000 + rom.indexOf(Buffer.from([0x21, 0x88, 0x08, 0xcb, 0xfe])) + 3;
+      const message = 0xc000 + rom.indexOf(Buffer.from("MBR Illegal "));
+      const mbrError = 0xc000 + rom.indexOf(Buffer.from([0x21, message & 0xff, message >> 8]));
+      const hex = (n) => n.toString(16).toUpperCase().padStart(4, "0");
+      await cmd("em-stop", 2000);
+      await cmd("bp-ea", 1000);
+      await cmd(`bp-set $${hex(set7)}`, 1000);
+      await cmd(`bp-set $${hex(mbrError)}`, 1000);
+      await cmd("em-debug", 3000);
+      check((await waitPaused()) === hex(set7), `the SD card: MON3's cold start finds it (paused at $${hex(set7)})`);
+      await cmd("em-debug", 3000);
+      await sleep(2000);
+      // --- Main Menu: + to Drive Access, GO, GO on Catalog: MON3 reads sector 0 and finds no MBR
+      const emu = app.windows().find((w) => w.url().includes("?emu"));
+      await emu.bringToFront();
+      for (const key of ["Equal", "Enter", "Enter"]) {
+        await emu.keyboard.down(key);
+        await sleep(150);
+        await emu.keyboard.up(key);
+        await sleep(600);
+      }
+      check(
+        (await waitPaused()) === hex(mbrError),
+        `the SD card: Catalog reads sector 0 of the image through the main process (paused at $${hex(mbrError)})`
+      );
+      await shot("sd-card");
+    }
   } catch (err) {
     failures.push(String(err));
     console.log(`FAIL ${err}`);

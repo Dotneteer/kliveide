@@ -1,5 +1,5 @@
 import type { IoPortInfo } from "@common/ioLog/ioLog";
-import { MC_TEC1G_CARD_RTC } from "@common/machines/constants";
+import { MC_TEC1G_CARD_RTC, MC_TEC1G_CARD_SD } from "@common/machines/constants";
 import { TEC1G_DEVICES } from "@common/tec1g/portMap";
 
 /*
@@ -21,6 +21,8 @@ export type Tec1gCard = {
 
 /** The test card (`cards/card-test.c`): the harness's proof of the hooks; no menu offers it */
 export const TEC1G_TEST_CARD_BIT = 0x01;
+/** The GPIO SD card's bit (`TEC1G_CARD_SD`) */
+export const TEC1G_SD_CARD_BIT = 0x04;
 
 export const TEC1G_CARDS: readonly Tec1gCard[] = [
   {
@@ -37,6 +39,23 @@ export const TEC1G_CARDS: readonly Tec1gCard[] = [
         read: "DS1302 I/O line on D0",
         write: "DS1302 lines",
         bits: ["I/O in", "", "", "", "CE", "/WE", "SCLK", "I/O out"]
+      }
+    ]
+  },
+  {
+    id: "sd",
+    bit: TEC1G_SD_CARD_BIT,
+    configKey: MC_TEC1G_CARD_SD,
+    labelKey: "menu.tec1g.card.sd",
+    // --- GPIO SD-Card schematic v1.4: the 74HCT273's outputs on OUT, the 74HCT245's inputs on IN
+    ports: [
+      {
+        device: TEC1G_DEVICES.selF8 + 5,
+        port: 0xfd,
+        name: "SDIO",
+        read: "SD card MISO on D7, CD on D6, general inputs",
+        write: "SD card lines and general outputs",
+        bits: ["MOSI", "SCK", "/CS", "out 3", "out 4", "out 5", "out 6", "MISO"]
       }
     ]
   }

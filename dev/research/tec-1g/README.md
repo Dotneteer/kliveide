@@ -424,6 +424,33 @@ Sources: the board's schematic `GPIO/RTC/TEC-1G_GPIO_RTC_Schematic_v1-3.pdf` (SC
   (`Diags_Strings_Variables.asm` L136).
 - **Not stated anywhere:** what the clock registers at addresses 9-30 read. Klive reads 00h (derived; listed in §16).
 
+### 13.2 The GPIO SD card (emulated, milestone (g))
+
+Sources: the board's schematic `GPIO/SD-Card/TEC-1G_GPIO_SD-Card_Schematic_v1-4.pdf` (SDS), its readme (SDR), MON3
+`pata_fat32.z80` (pata) and `mon3.z80` (M3), the SD Physical Layer Simplified Specification
+`GPIO/SD-Card/SD_Specifications.pdf` (SDP).
+
+- **Board.** OUT to the selected port loads a 74HCT273 (~WR OR ~PORT), cleared by ~RSET: Q0 MOSI, Q1 SCK, Q2 SEL (the
+  card's CS), Q3-Q7 general outputs on J4 (SDS). IN enables a 74HCT245 (A to B, ~RD OR ~PORT): A7 is the card's MISO,
+  A6 the breakout's CD pin, A0-A5 the general inputs on J3 (SDS). J2 selects the port: FBh, FCh or FDh; MON3 needs FDh
+  (SDR "How Does It Work"; M3 L28 `SDIO .equ 0FDH`). No pull-ups are drawn on J3, CD or MISO.
+- **MON3's SPI** (pata L1526-1590): the idle state is 05h (MOSI high, SCK low, CS high); each bit sets CS low and MOSI,
+  raises SCK, samples MISO (on a read, while SCK is high), lowers SCK; MSB first; CS goes back high after every byte.
+  A read sends FFh.
+- **MON3's card commands** (pata L1341-1525, L1610-1617): 80 clocks with CS high, CMD0 (95h CRC) up to 10 tries,
+  expecting 01h; CMD8 (1AAh, 87h CRC) and four more bytes; CMD55 + ACMD41 (HCS) until 00h; CMD58 and the OCR, which
+  must have bit 31 set (bit 30 = SDHC); CMD16 (512) only for a standard-capacity card. Sector reads are CMD17, writes
+  CMD24 with the FEh token, 512 bytes, two dummy CRC bytes, the data response (05h accepted) and busy bytes (00h). The
+  sector number goes into the argument as it is (pata L166-200, L262-290), which is right only for block-addressed
+  (SDHC) cards. The responses follow SDP's SPI mode (R1, R3, R7, the data tokens).
+- **MON3's use.** The cold start sends CMD0 and sets MCB bit 7 on 01h (M3 L396-401). Main Menu › Drive Access ›
+  Catalog (`loadFromDisk`, M3 L3298-3306) initialises the card, reads the MBR at sector 0 (55AAh, partition 1's start
+  at 1C6h), the BPB (512 bytes per sector), lists the root directory's archive-only short names, and loads a `.HEX`
+  file as Intel HEX, any other file as binary at an address asked for (pata L79-94, L376-460, L500-740). The readme's
+  Fn-F (`ROMs/MON3/readme.md` L55) works from the data view, not from the menu.
+- **Not stated:** what the general inputs and CD read with nothing connected (HCT inputs left open). Klive reads them
+  as 1 (§16 Q17).
+
 ## 14. What the TEC-1G shares with Klive's TEC-1
 
 | Area | TEC-1 (Klive) | TEC-1G | Same? |
@@ -475,3 +502,4 @@ Sources: the board's schematic `GPIO/RTC/TEC-1G_GPIO_RTC_Schematic_v1-3.pdf` (SC
 | Q14 | The cartridge's behaviour beyond "jp 8000h" | Future hardware | Later |
 | Q15 | The `tec1group/TEC-1G` mirror's head differs from Mark Jelic's | **Settled (2026-12-19)**: an ancestor, 80 commits behind; `ROMs/`, `Schematics/`, `Docs/` identical (§1) | — |
 | Q16 | What the DS1302's clock addresses 9-30 read (no register there, DS Table 3) | Klive reads 00h (derived, §13.1) | Read address 9 on a board |
+| Q17 | What the GPIO SD card's general inputs (A0-A5) and the breakout's CD pin (A6) read with nothing connected; whether CD goes low with a card in | Klive reads 1 (derived, §13.2) | Read FDh on a board, with and without a card |

@@ -5,6 +5,7 @@ import { TEC1G_LCD_COLUMNS } from "@emu/machines/tec1g/tec1gFrontPanel";
 import { join } from "node:path";
 
 import {
+  MC_TEC1G_CARD_SD,
   MC_TEC1G_CLOCK,
   MC_TEC1G_MON3_FILE,
   MC_TEC1G_NMI,
@@ -52,9 +53,37 @@ export type Tec1gSessionOptions = {
   /** Load the user's MON3 (`.local/tec1g/mon3.rom`, or `TEC1G_MON3`); true by default */
   mon3?: boolean;
   config?: MachineConfigSet;
+  /** The GPIO SD card's image (fits the card): the session answers its sector requests from it */
+  sdImage?: Tec1gSdImage;
 };
 
+/** An SD card image in memory: 512-byte sectors */
+export type Tec1gSdImage = {
+  sectors: number;
+  read(sector: number): Uint8Array;
+  write(sector: number, data: Uint8Array): void;
+};
+
+/** A blank image of `sectors` sectors, kept sparse */
+export function memorySdImage(sectors: number): Tec1gSdImage & { written: Map<number, Uint8Array> } {
+  const written = new Map<number, Uint8Array>();
+  return {
+    sectors,
+    written,
+    read: (sector) => (written.get(sector) ?? new Uint8Array(512)).slice(),
+    write: (sector, data) => {
+      written.set(sector, data.slice(0, 512));
+    }
+  };
+}
+
 class HarnessTec1gMachine extends Tec1gWasmV2Machine {
+  readonly sdImage?: Tec1gSdImage;
+
+  protected override async loadSdCardInfo(): Promise<void> {
+    this.sd.setCardSectors(this.sdImage?.sectors ?? 0);
+  }
+
   constructor(options: Tec1gSessionOptions) {
     const model = TEC1G_MODELS[0];
     const config: MachineConfigSet = { ...options.config };
@@ -65,10 +94,12 @@ class HarnessTec1gMachine extends Tec1gWasmV2Machine {
     if (options.nmi) config[MC_TEC1G_NMI] = options.nmi;
     if (options.u9) config[MC_TEC1G_U9] = options.u9;
     if (options.mon3 !== false) config[MC_TEC1G_MON3_FILE] = tec1gMon3Path();
+    if (options.sdImage) config[MC_TEC1G_CARD_SD] = true;
     super(MI_TEC1G, model, config, undefined, {
       artifactName: "harness-tec1g.wasm",
       readArtifact: async () => readFileSync(productionOutput)
     });
+    this.sdImage = options.sdImage;
   }
 
   protected override async loadRomFromResource(romName: string): Promise<Uint8Array> {
@@ -93,6 +124,24 @@ export async function createTec1gSession(options: Tec1gSessionOptions = {}): Pro
  * system latch and decoder, and the keypad's Fn. See README.md.
  */
 export class Tec1gTestSession extends TrainerTestSession<Tec1gWasmV2Machine> {
+  protected override afterFrame(): void {
+    this.serveSd();
+  }
+
+  /** The SD card's requests, answered from the session's image as the controller answers them from the file */
+  serveSd(): void {
+    const image = (this.machine as HarnessTec1gMachine).sdImage;
+    const sd = this.machine.sd;
+    const command = sd.syncFrameCommand();
+    if (!command) return;
+    if (command.command === "tec1g-sd-info") sd.answerInfo(image?.sectors ?? 0);
+    else if (command.command === "tec1g-sd-read") sd.answerRead(image ? image.read(command.sector) : undefined);
+    else {
+      image?.write(command.sector, command.data);
+      sd.answerWrite(!!image);
+    }
+  }
+
   get tec1g() {
     return this.machine.tec1g;
   }

@@ -50,7 +50,11 @@ import { saveKliveProject } from "@main/projects";
 import { logEmuEvent, setMachineType } from "@main/registeredMachines";
 import { getEmuApi } from "@messaging/MainToEmuMessenger";
 import { getIdeApi } from "@messaging/MainToIdeMessenger";
-import { incMenuVersionAction, setMachineConfigAction } from "@state/actions";
+import { incMenuVersionAction, setMachineConfigAction, setMediaAction } from "@state/actions";
+import { MEDIA_TEC1G_SD_CARD } from "@common/structs/project-const";
+import { MachineControllerState } from "@abstractions/MachineControllerState";
+import { appSettings, saveAppSettings } from "@main/settings-utils";
+import { SD_CARD_FILE_FOLDER } from "./zx-next-menus";
 
 /**
  * The TEC-1G's hardware items (`dev/plans/TEC1G_PLAN.md` §6, D2, D5, D9-D11, D14): the ROM chip (with the user's MON3
@@ -115,16 +119,19 @@ export const tec1gHardwareRenderer: MachineMenuRenderer = (windowInfo, _machine,
     {
       id: "tec1g_cards",
       label: t("menu.tec1g.cards"),
-      submenu: TEC1G_CARDS.map((card) => ({
-        id: `tec1g_card_${card.id}`,
-        label: t(card.labelKey as any),
-        type: "checkbox" as const,
-        checked: !!effective?.[card.configKey],
-        // --- Fitting a card is done with the power off: the machine restarts
-        click: async () => {
-          await setTec1gConfig({ [card.configKey]: !effective?.[card.configKey] }, `Card ${card.id}`);
-        }
-      }))
+      submenu: [
+        ...TEC1G_CARDS.map((card) => ({
+          id: `tec1g_card_${card.id}`,
+          label: t(card.labelKey as any),
+          type: "checkbox" as const,
+          checked: !!effective?.[card.configKey],
+          // --- Fitting a card is done with the power off: the machine restarts
+          click: async () => {
+            await setTec1gConfig({ [card.configKey]: !effective?.[card.configKey] }, `Card ${card.id}`);
+          }
+        })),
+        ...sdImageItems(emuWindow)
+      ]
     },
     { type: "separator" },
     createBooleanSettingsMenu(SETTING_EMU_TEC1_LATCH_VIEW, { label: t("menu.tec1.latchView") }) as any,
@@ -263,6 +270,53 @@ function configItem(id: string, label: string, bit: number, bits: number): Machi
 }
 
 /** An on/off setting the machine takes at once (`command:0|1`); SW3/SW4 take effect at the next RESET (D9) */
+/**
+ * The GPIO SD card's image (`MEDIA_TEC1G_SD_CARD`): a `.img`, `.hdf` or `.cim` the card reads its sectors from, through
+ * the main process's sector API as card `SD_CARD_TEC1G`. Swapped only while the machine is stopped, as the DivMMC's.
+ */
+function sdImageItems(emuWindow: any): MachineMenuItem[] {
+  const image = mainStore.getState().media?.[MEDIA_TEC1G_SD_CARD] as string | undefined;
+  const machineState = mainStore.getState().emulatorState?.machineState;
+  const stopped = machineState === MachineControllerState.Stopped || machineState === MachineControllerState.None;
+  return [
+    { type: "separator" },
+    {
+      id: "tec1g_sd_select",
+      label: t("menu.tec1g.sdImage.select"),
+      enabled: stopped,
+      click: async () => {
+        const result = await dialog.showOpenDialog(emuWindow, {
+          title: t("messages.sdCard.select"),
+          defaultPath: appSettings?.folders?.[SD_CARD_FILE_FOLDER] || (image ? path.dirname(image) : app.getPath("home")),
+          filters: [
+            { name: t("common.filter.sdCardImages"), extensions: ["img", "hdf", "cim"] },
+            { name: t("common.filter.allFiles"), extensions: ["*"] }
+          ],
+          properties: ["openFile"]
+        });
+        if (result.canceled || result.filePaths.length < 1) return;
+        const file = result.filePaths[0];
+        mainStore.dispatch(setMediaAction(MEDIA_TEC1G_SD_CARD, file));
+        appSettings.folders ??= {};
+        appSettings.folders[SD_CARD_FILE_FOLDER] = path.dirname(file);
+        await saveKliveProject();
+        saveAppSettings();
+        await logEmuEvent(`TEC-1G SD card: ${file}`);
+      }
+    },
+    {
+      id: "tec1g_sd_remove",
+      label: t("menu.tec1g.sdImage.remove"),
+      enabled: stopped && !!image,
+      click: async () => {
+        mainStore.dispatch(setMediaAction(MEDIA_TEC1G_SD_CARD, undefined));
+        await saveKliveProject();
+        saveAppSettings();
+      }
+    }
+  ];
+}
+
 function switchItem(id: string, label: string, on: boolean, command: string, key: string): MachineMenuItem {
   return {
     id,

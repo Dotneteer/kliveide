@@ -4,7 +4,14 @@ import fs from "fs";
 import { MachineControllerState } from "@abstractions/MachineControllerState";
 import { MachineMenuItem, MachineMenuRenderer } from "@common/machines/info-types";
 import { AppState } from "@common/state/AppState";
-import { MEDIA_DIVMMC_SD_CARD, MEDIA_SD_CARD, MEDIA_SD_CARD_2, SD_CARD_DIVMMC } from "@common/structs/project-const";
+import {
+  MEDIA_DIVMMC_SD_CARD,
+  MEDIA_SD_CARD,
+  MEDIA_SD_CARD_2,
+  MEDIA_TEC1G_SD_CARD,
+  SD_CARD_DIVMMC,
+  SD_CARD_TEC1G
+} from "@common/structs/project-const";
 import { mainStore } from "@main/main-store";
 import { saveKliveProject } from "@main/projects";
 import { app, BrowserWindow, dialog } from "electron";
@@ -658,6 +665,11 @@ export function divMmcSdCardFile(): string | undefined {
   return mainStore.getState().media?.[MEDIA_DIVMMC_SD_CARD] || undefined;
 }
 
+/** The TEC-1G's GPIO SD card image, or undefined for an empty slot */
+export function tec1gSdCardFile(): string | undefined {
+  return mainStore.getState().media?.[MEDIA_TEC1G_SD_CARD] || undefined;
+}
+
 /** The second SD card's image (card 1, a KS3's second reader), or undefined for an empty slot */
 export function activeSdCard2File(): string | undefined {
   return mainStore.getState().media?.[MEDIA_SD_CARD_2] || undefined;
@@ -716,9 +728,10 @@ let rawSdCard: { file: string; device: BlockDevice & { close(): void } } | undef
  */
 export function getSdCardDevice(card = 0): SdCardDevice {
   if (card === 1) return getSdCard2Device();
-  const sdCardFile = card === SD_CARD_DIVMMC ? divMmcSdCardFile() : nextSdCardFile();
-  // --- A DivMMC with no card: an empty slot, which the core treats as no card
-  if (!sdCardFile) return emptySdCardDevice("No SD card image in the DivMMC");
+  const sdCardFile =
+    card === SD_CARD_DIVMMC ? divMmcSdCardFile() : card === SD_CARD_TEC1G ? tec1gSdCardFile() : nextSdCardFile();
+  // --- A DivMMC or a TEC-1G with no card: an empty slot, which the core treats as no card
+  if (!sdCardFile) return emptySdCardDevice(card === SD_CARD_TEC1G ? "No SD card image in the TEC-1G" : "No SD card image in the DivMMC");
   if (sdCardFile.toLowerCase().endsWith(".cim")) {
     const handler = getSdCardHandler(sdCardFile);
     return {

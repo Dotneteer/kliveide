@@ -635,6 +635,12 @@ export abstract class TrainerWasmMachine
       },
       getFrameCommand: () => this.getFrameCommand(),
       enter: () => {
+        // --- A device waiting for the host (the TEC-1G's SD card) is answered before another instruction runs
+        if (this.hostRequestPending()) {
+          const termination = this.finishDebugLoop(FrameTerminationMode.Normal);
+          this.frameCompleted = false;
+          return termination;
+        }
         if (this.frameCompleted) {
           this.frameCompleted = false;
         }
@@ -658,12 +664,25 @@ export abstract class TrainerWasmMachine
         return pc;
       },
       historyStopReached: () => runtime.exports.z80HistoryCheckStop() !== 0,
+      // --- A device asked the host for something: the loop ends at its frame-command test
+      afterStep: () => {
+        this.hostRequestPending();
+        return undefined;
+      },
       importBusAccess: () => this.importBusAccess(runtime),
       hasAccessBreakpoint: () => this.hasAccessBreakpoint(),
       shouldStopAtBreakpoint: (instructionsExecuted) => this.shouldStopAtBreakpoint(instructionsExecuted),
       onFrameEnd: () => {},
       finish: (termination) => this.finishDebugLoop(termination)
     };
+  }
+
+  /**
+   * Does a device wait for the host (a sector of the TEC-1G's SD card)? A machine with such a device turns the request
+   * into its frame command here; the core stops its frame and its debug loop while one waits. None by default.
+   */
+  protected hostRequestPending(): boolean {
+    return false;
   }
 
   private finishDebugLoop(termination: FrameTerminationMode): FrameTerminationMode {

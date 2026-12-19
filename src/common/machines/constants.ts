@@ -110,6 +110,7 @@ export const MC_TEC1G_CART = "tec1gCart";
 export const MC_TEC1G_SERIAL_BAUD = "tec1gSerialBaud";
 export const MC_TEC1G_SERIAL_LOOPBACK = "tec1gSerialLoopback";
 export const MC_TEC1G_CARD_RTC = "tec1gCardRtc";
+export const MC_TEC1G_CARD_SD = "tec1gCardSd";
 export const MC_SCREEN_FREQ = "screenFreq";
 export const MC_MEM_SIZE = "memSize";
 export const MC_SCREEN_SIZE = "screenSize";

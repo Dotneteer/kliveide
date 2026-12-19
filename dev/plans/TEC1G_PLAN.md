@@ -785,4 +785,22 @@ port each — small, and they make the emulated 1G behave like a fully kitted on
   bit-level protocol, MON3's detection and PRAM checksum at the cold start, DIAGs' GPIO RTC Test, and the journal
   replay suite driving FCh. `stateSize` in the descriptor is not needed: the card state lives in the core's image.
 
+### Milestone (g), the GPIO SD card (2026-12-19)
+- **The card** (`cards/card-sd.c`, `MC_TEC1G_CARD_SD`): the shared SPI-mode SD card of the Next and the DivMMC,
+  behind a shim that turns MON3's bit-banged SPI on FDh into bytes (RP §13.2). Its sectors come from a host image
+  (**Machine › Cards › Select SD Card Image…**, `MEDIA_TEC1G_SD_CARD`, card 3 of the main process's sector API), as
+  frame commands the controller answers; written sectors go to the reverse-debugging undo log as the DivMMC's do.
+- **The trainer layer** gained one hook, `hostRequestPending()` (no-op by default): the debug loop's `enter` and
+  `afterStep` end the loop while a device waits for the host. The TEC-1 and Southern Cross suites pass unchanged.
+- **The card's size is asked for before the CPU runs** (at power-on and every hard reset), because MON3 probes the
+  card at its cold start; the DivMMC's lazy size read would have made an empty slot look like a card.
+- Proved by `test/tec1g-hw/sd-card.test.ts`: MON3's SPI routine against the card (init, CMD8, ACMD41, OCR, a CMD24
+  write and a CMD17 read through the host), MON3's cold-start detection with and without an image, and MON3's
+  Catalog loading an Intel HEX file from a FAT32 image Klive's own formatter made, under the debugger too.
+  `dev/scripts/tec1g-ide-check.cjs` proves the app's path (the controller's frame command, the main process's card 3,
+  the image file): with MON3, the cold start finds the card in a blank image and Catalog reaches "MBR Illegal",
+  which only a sector 0 read from the file reaches. Media come from the session's settings, not the project file.
+- Not done: the later cards of §3.9's list (RGB 8x8, GLCD, PATA, TMS9918, SoundTalker, the memory card, the
+  cartridge), each its own plan section as §3.9 says.
+
 (Later milestones are added below.)

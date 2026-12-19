@@ -135,6 +135,8 @@ static uint8_t tec1gCardsRead(uint16_t address, uint8_t device, uint8_t *value);
 static void tec1gCardsWrite(uint16_t address, uint8_t device, uint8_t value);
 static void tec1gCardsReset(void);
 static void tec1gCardsEndFrame(void);
+static uint8_t tec1gCardsHostWaiting(void);
+static void tec1gCardsPowerOn(void);
 
 // -----------------------------------------------------------------------------
 // TEC-1G parts
@@ -241,6 +243,8 @@ uint32_t tec1gExecuteInstruction(void) {
 
 #define Z80_DEBUG_LOOP_PREFIX tec1g
 #define Z80_DEBUG_LOOP_FRAME_COMPLETED tec1gFrameCompleted
+/* A card waiting for the host (an SD sector) ends the in-core loop, as the frame */
+#define Z80_DEBUG_LOOP_STOP() tec1gCardsHostWaiting()
 #include "../../../../z80/wasm/z80-debug-loop.c"
 
 /* Runs until the current frame completes (a frame stopped midway is finished) */
@@ -249,7 +253,7 @@ uint32_t tec1gExecuteFrame(void) {
     tec1gCaptureBusEvents = tec1gTactsInCurrentFrame - tec1gFrameTacts <= TEC1G_CAPTURE_WINDOW ? 1u : 0u;
     tec1gExecuteInstruction();
     if (z80HistoryStopNow() != 0u) break;
-  } while (!tec1gFrameCompleted);
+  } while (!tec1gFrameCompleted && !tec1gCardsHostWaiting());
   tec1gCaptureBusEvents = 1u;
   return 0u;
 }
@@ -331,6 +335,7 @@ void tec1gHardReset(void) {
   tec1gResetMatrix();
   bbsReset();
   hdPowerOn();
+  tec1gCardsPowerOn();
   tec1gResetMachine(1u);
 }
 

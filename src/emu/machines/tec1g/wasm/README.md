@@ -39,7 +39,10 @@ MON3's source and the board's documents for each. The code is Klive's own (plan 
   card): the ports the board leaves to the connectors reach each fitted card; RESET reaches every card's latch.
   `cards/card-test.c` is the harness's register at F8h; `cards/card-rtc.c` is the GPIO RTC, a DS1302 on FCh driven
   edge by edge as the datasheet says (RP §13.1), its seconds counted from `tec1gMonoTacts`, its time and RAM kept
-  through RESET. `tec1gRtcPoke` (journaled) and `tec1gRtcPeek` (pure) are the host's access.
+  through RESET. `tec1gRtcPoke` (journaled) and `tec1gRtcPeek` (pure) are the host's access. `cards/card-sd.c` is
+  the GPIO SD card on FDh: the shared SPI-mode card (`../../zxSpectrum/wasm/common/zx-spectrum-sd.c`) behind a shim
+  that turns SCK's edges into bytes; a sector request stops `tec1gExecuteFrame` and the debug loop
+  (`tec1gCardsHostWaiting`) until the host answers (`tec1gSetSdReadResponse`, `tec1gSetSdWriteResponse`, journaled).
 - `tec1g/tec1g-lcd.c`: the 20x4 LCD: the shared HD44780 (`../../common/wasm/hd44780.c`) on 04h/84h, and the exports
   the host reads the visible cells, CGRAM and flags through (`getCharacterLcdState`).
 

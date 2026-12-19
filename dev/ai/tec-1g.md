@@ -90,6 +90,16 @@ first (the project template does).
   set; its 31 bytes of RAM are carried to the next machine instance in the app session (`rtcBatteryRam`), so MON3's
   PRAM checksum holds across a configuration change; a fresh RAM fails it and MON3 resets the clock to 2000-01-01.
   DIAGs adds 2023 to the year register, MON3 2000: Klive follows MON3.
+- **The GPIO SD card** (FDh, RP §13.2) is the shared SPI-mode card (`zx-spectrum-sd.c`, the Next's and the DivMMC's)
+  behind a bit-to-byte shim (`cards/card-sd.c`); a byte of all ones is a read unless the card takes a data block. A
+  sector stops the frame and the in-core debug loop (`tec1gCardsHostWaiting`, `Z80_DEBUG_LOOP_STOP`); the machine's
+  frame command (`cards/tec1gSdCard.ts`) is answered by the controller from the image in **Machine › Cards**
+  (`MEDIA_TEC1G_SD_CARD`, card `SD_CARD_TEC1G` = 3). **The card's size must be known before MON3's cold start**: it is
+  read at power-on (`configureCore`) and asked again at every `hardReset` (a `tec1g-sd-info` frame command; nothing
+  runs until it is answered). The harness answers from an in-memory image (`sdImage`, `memorySdImage`, `serveSd`).
+  The trainer layer's `hostRequestPending()` is the hook (a no-op for the TEC-1 and the Southern Cross).
+- **Under MON3, wait for the key loop** (`bootToPrompt`) before pressing keys: a key pressed while it still starts
+  up is lost.
 - **Cross-core suites run the 1G with MON-1B on keypad NMI** (shipped), so CI needs no MON3. Tests that need MON3 skip
   without `.local/tec1g/mon3.rom` or `TEC1G_MON3`.
 
@@ -101,11 +111,13 @@ first (the project template does).
   U9 as its readme says, passes the loopback with the plug and fails without, computes 100 digits of pi, and runs the
   hex pad test. It needs no MON3. `cards.test.ts` proves the card hooks with the test card (F8h) and drives the
   DS1302 bit by bit as MON3 does; it also runs DIAGs' GPIO RTC Test and, with MON3, its cold-start detection.
+  `sd-card.test.ts` drives the SD card with MON3's own SPI routine (init, CMD24, CMD17) and, with MON3, loads a HEX
+  file from a FAT32 image made by Klive's formatter through Drive Access › Catalog, also under the debugger.
 - `dev/scripts/tec1g-ide-check.cjs` checks the running IDE.
 
 ## Open questions
 
 Q2 (MON3's licence: ship it?), Q3 (writes under the shadow), Q4 (8K/16K chips' jumper nets), Q5 (the slow clock),
 Q6 (the open-bus latch loads), Q7 (the disco LEDs' base), Q8 (the LCD's ROM and times), Q9 (the joystick aliasing),
-Q11 (card ports), Q12 (the debounce), Q16 (the DS1302's unused clock addresses). One message to Mark Jelic (copying Brian Chiha for Q2) and one post to the
+Q11 (card ports), Q12 (the debounce), Q16 (the DS1302's unused clock addresses), Q17 (the SD card's open inputs). One message to Mark Jelic (copying Brian Chiha for Q2) and one post to the
 TEC-1 group would settle most of them. **Ask the project author before sending anything.**
