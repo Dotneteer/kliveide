@@ -669,7 +669,8 @@ export class Tec1gWasmV2Machine extends TrainerWasmMachine {
       throw new Error(`Code for machine model '${model}' cannot run on this virtual machine.`);
     }
     const recipe = tec1gRunRecipe(this.activeMonitorId);
-    if (!recipe) throw new Error(t("emu.tec1g.noRunRecipe"));
+    // --- Without the user's MON3 the default chip holds DIAGs only (D2): say what Run needs and where to load it
+    if (!recipe) throw new Error(t(this.mon3Missing ? "emu.tec1g.runNeedsMon3" : "emu.tec1g.noRunRecipe"));
     return [
       { type: "ReachExecPoint", rom: 0, execPoint: recipe.keyLoop, message: "The monitor waits for a key" },
       { type: "Inject" },

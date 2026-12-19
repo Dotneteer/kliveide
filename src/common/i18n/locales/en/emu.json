@@ -1727,6 +1727,11 @@
     "context": "Error: the TEC-1G computer's selected ROM (a diagnostic ROM, or the user's own chip) has no known way for the IDE to start a program by pressing its keys.",
     "maxChars": 200
   },
+  "emu.tec1g.runNeedsMon3": "Run needs MON3, and no MON3 image is loaded, so the ROM holds DIAGs only. Load your MON3 image with Machine > Load MON3 ROM..., then run again.",
+  "@emu.tec1g.runNeedsMon3": {
+    "context": "Error when the user runs a program on the TEC-1G computer: the IDE starts programs through the MON3 monitor, which Klive does not ship; the user must choose their own MON3 file. 'Machine > Load MON3 ROM...' names the menu and its item (menu.tec1g.loadMon3): use the translated names. Keep MON3 and DIAGs.",
+    "maxChars": 220
+  },
   "emu.tec1g.noMon3": "No MON3 image is loaded, so the ROM holds DIAGs only. Load your MON3 image from the Machine menu.",
   "@emu.tec1g.noMon3": {
     "context": "Notice: the TEC-1G computer's default ROM pairs the MON3 monitor (which Klive does not ship) with the DIAGs diagnostic ROM; without the user's MON3 file only DIAGs runs.",

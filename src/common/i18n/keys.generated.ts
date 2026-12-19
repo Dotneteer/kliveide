@@ -2927,6 +2927,7 @@ export type MessageKey =
   | "emu.tec1g.partition.ram"
   | "emu.tec1g.partition.rom"
   | "emu.tec1g.partition.u9"
+  | "emu.tec1g.runNeedsMon3"
   | "emu.tvc.code.empty"
   | "emu.tvc.code.tooHigh"
   | "emu.tvc.code.tooLow"

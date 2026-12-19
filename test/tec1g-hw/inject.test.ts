@@ -57,8 +57,14 @@ describe("TEC-1G Run under the TEC-1's monitors", () => {
     });
   }
 
-  it("refuses Run where no recipe is known (DIAGs)", async () => {
+  it("refuses Run without the user's MON3, naming the menu item that loads it", async () => {
+    // --- The default chip with no MON3 file holds DIAGs only: what a new project shows until MON3 is loaded
     const s = await createTec1gSession({ mon3: false });
+    await expect(s.machine.getCodeInjectionFlow("tec1g")).rejects.toThrow(/needs MON3.*Load MON3 ROM/);
+  });
+
+  it("refuses Run where no recipe is known (the DIAGs chip)", async () => {
+    const s = await createTec1gSession({ rom: "diags" });
     await expect(s.machine.getCodeInjectionFlow("tec1g")).rejects.toThrow(/Run is not available/);
   });
 
