@@ -1815,9 +1815,13 @@ export abstract class CommonAsmParser<
 
   /**
    * unaryExpr
-   *   : ( "+" | "-" | "~" | "!" ) expr
+   *   : ( "+" | "-" | "~" | "!" ) primaryExpr
    *   | ( "<" | ">" ) expr        (only where `supportsByteSelectors()`)
    *   ;
+   *
+   * The unary operators bind tighter than every binary operator (precedence 10 in the Expressions
+   * reference), so `-X-1` is `(-X)-1`. The byte selectors take the whole expression that follows
+   * (`#<Addr+1` is the low byte of `Addr+1`, as the 6502 language reference says).
    */
   private parseUnaryExpr(
     parsePoint: ParsePoint
@@ -1826,7 +1830,7 @@ export abstract class CommonAsmParser<
     const operator = parsePoint.start.text as UnaryExpression<TInstruction, TToken>["operator"];
     this.tokens.get();
 
-    const operand = this.getExpression();
+    const operand = operator === "<" || operator === ">" ? this.getExpression() : this.parsePrimaryExpr();
     return this.createExpressionNode<UnaryExpression<TInstruction, TToken>>(
       "UnaryExpression",
       {

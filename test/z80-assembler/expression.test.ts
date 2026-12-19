@@ -57,6 +57,29 @@ describe("Assembler - expressions", async () => {
     });
   });
 
+  // --- The unary operators bind tighter than every binary operator (precedence 10, `expressions.mdx`)
+  const unaryPrecedenceSamples = [
+    { source: "-val-1", value: -6 },
+    { source: "-val+1", value: -4 },
+    { source: "-2*3", value: -6 },
+    { source: "-val*2+1", value: -9 },
+    { source: "~val-1", value: -7 },
+    { source: "~val&#ff", value: 0xfa },
+    { source: "+val-1", value: 4 },
+    { source: "!val+1", value: 1 },
+    { source: "!0==1", value: 1 },
+    { source: "--val-1", value: 4 },
+    { source: "-(val-1)", value: -4 },
+    { source: "-val<?2", value: -5 },
+    { source: "1-val-1", value: -5 },
+    { source: "-low(val)-1", value: -6 }
+  ];
+  unaryPrecedenceSamples.forEach((lit) => {
+    it(`Unary precedence: ${lit.source}`, async () => {
+      await testExpression(lit.source, lit.value, { val: new ExpressionValue(5) });
+    });
+  });
+
   const unaryFails = [
     { source: "~3.14", pattern: "integral types" },
     { source: '~"abc"', pattern: "integral types" },
