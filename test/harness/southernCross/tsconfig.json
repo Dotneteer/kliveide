@@ -3,6 +3,6 @@
   //   npx tsc -p test/harness/southernCross/tsconfig.json
   "extends": "../../tsconfig.json",
   "compilerOptions": { "noEmit": true, "lib": ["ESNext", "DOM"], "module": "esnext" },
-  "include": ["./**/*.ts", "../../sc-hw/**/*.ts"],
+  "include": ["./**/*.ts", "../trainer/**/*.ts", "../../sc-hw/**/*.ts"],
   "exclude": ["node_modules"]
 }

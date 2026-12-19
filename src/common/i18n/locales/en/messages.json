@@ -113,6 +113,18 @@
       "romSize": "The required size in bytes, 16384"
     }
   },
+  "messages.tec1.romSizeTitle": "Not a TEC-1 ROM",
+  "@messages.tec1.romSizeTitle": {
+    "context": "Title of an error box: the file the user chose as a TEC-1 ROM image (TEC-1: an Australian Z80 trainer kit) has the wrong size."
+  },
+  "messages.tec1.romSize": "The file {file} is {size} bytes. A TEC-1 ROM image must be 2048 bytes (a 2716 EPROM) or 4096 bytes (a 2732, whose lower half is used).",
+  "@messages.tec1.romSize": {
+    "context": "Error box: the file the user chose as their JMON or utilities ROM image for the TEC-1 has the wrong size. 2716 and 2732 are EPROM chip names; keep them.",
+    "placeholders": {
+      "file": "The file's name: 'jmon.bin'",
+      "size": "The file's size in bytes, a whole number: '1024'"
+    }
+  },
   "messages.rom.resetTitle": "Reset to Default ROM",
   "@messages.rom.resetTitle": {
     "context": "Title of a confirmation dialog before dropping the custom ROM."

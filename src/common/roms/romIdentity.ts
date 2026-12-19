@@ -53,6 +53,9 @@ export type RomPageKind =
   // --- The Southern Cross monitor (SCM 1.8, $0000-$1FFF): plain Z80; its system call is RST 30h with the
   // --- call number already in C, so nothing follows the restart inline
   | "sc-monitor"
+  // --- A TEC-1 monitor (MON-1, 1A, 1B, 2, at $0000; the TEC-1F's SCM 1.8, $0000-$1FFF): plain Z80, nothing
+  // --- follows a restart inline
+  | "tec1-monitor"
   // --- The Videoton TVC's 8K BASIC ROM chips, each listed where BASIC runs it: the low half of the
   // --- SYS bank at $C000, its high half and the EXTH ROM at $E000. Their RST $30 takes an inline byte
   | "tvc-sys-low"
@@ -245,7 +248,14 @@ export const KNOWN_ROM_PAGES: Readonly<Record<string, KnownRomPage>> = {
   "9954cf1a": { file: "sam-rom31.rom", kind: "sam-rom0", page: 0 },
   f031aed4: { file: "sam-rom31.rom", kind: "sam-rom1", page: 1 },
   // --- The Southern Cross monitor, SCM 1.8 (`ScRoms.ts`)
-  "0b193aba": { file: "sc-scm18.rom", kind: "sc-monitor" }
+  "0b193aba": { file: "sc-scm18.rom", kind: "sc-monitor" },
+  // --- The TEC-1's monitors (`Tec1Roms.ts`); the 2732's halves (`tec1-mon1b2.rom`, MON SELECT) are byte for byte
+  // --- the MON-2 and MON-1B images, so a TEC-1D's page is known by the same CRCs
+  "5d379e6c": { file: "tec1-mon1.rom", kind: "tec1-monitor" },
+  b3390c36: { file: "tec1-mon1a.rom", kind: "tec1-monitor" },
+  "6088811d": { file: "tec1-mon1b.rom", kind: "tec1-monitor" },
+  "082fd7e7": { file: "tec1-mon2.rom", kind: "tec1-monitor" },
+  b6d7c191: { file: "tec1-scm18-1f.rom", kind: "tec1-monitor" }
 };
 
 /**

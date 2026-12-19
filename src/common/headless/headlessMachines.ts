@@ -11,7 +11,8 @@ import {
   MI_ZX80,
   MI_ZX81,
   MI_ZXNEXT,
-  MI_SOUTHERN_CROSS
+  MI_SOUTHERN_CROSS,
+  MI_TEC1
 } from "@common/machines/constants";
 
 /*
@@ -32,6 +33,7 @@ const EP_WASM_V2_ARTIFACT_NAME = "ep.wasm";
 const SAM_WASM_V2_ARTIFACT_NAME = "sam.wasm";
 const C64_WASM_ARTIFACT_NAME = "c64.wasm";
 const SC_WASM_V2_ARTIFACT_NAME = "sc.wasm";
+const TEC1_WASM_V2_ARTIFACT_NAME = "tec1.wasm";
 
 /** The display names of the machines, for refusal messages */
 export const HEADLESS_MACHINE_NAMES: Record<string, string> = {
@@ -49,11 +51,12 @@ export const HEADLESS_MACHINE_NAMES: Record<string, string> = {
   ep: "the Enterprise 64/128",
   sam: "the SAM Coupé",
   c64: "the Commodore 64",
-  scross: "the Southern Cross"
+  scross: "the Southern Cross",
+  tec1: "the TEC-1"
 };
 
-/** The machines `HeadlessMachineFactory` creates (protocol 1's list: the Spectrums, ZX80/81, Next; the HT-1080Z, the TVC, the Enterprise, the SAM Coupé, the Commodore 64, the Southern Cross) */
-export const HEADLESS_MACHINES = [MI_SPECTRUM_48, MI_SPECTRUM_128, MI_SPECTRUM_3E, MI_ZXNEXT, MI_ZX80, MI_ZX81, MI_HT1080Z, MI_TVC, MI_ENTERPRISE, MI_SAM_COUPE, MI_C64, MI_SOUTHERN_CROSS];
+/** The machines `HeadlessMachineFactory` creates (protocol 1's list: the Spectrums, ZX80/81, Next; the HT-1080Z, the TVC, the Enterprise, the SAM Coupé, the Commodore 64, the Southern Cross, the TEC-1) */
+export const HEADLESS_MACHINES = [MI_SPECTRUM_48, MI_SPECTRUM_128, MI_SPECTRUM_3E, MI_ZXNEXT, MI_ZX80, MI_ZX81, MI_HT1080Z, MI_TVC, MI_ENTERPRISE, MI_SAM_COUPE, MI_C64, MI_SOUTHERN_CROSS, MI_TEC1];
 
 /** Why a machine cannot run headless, or `undefined` when it can */
 export function headlessUnsupportedMessage(machineId: string | undefined): string | undefined {
@@ -92,6 +95,8 @@ export function artifactNameOf(machineId: string, modelId?: string): string {
       return C64_WASM_ARTIFACT_NAME;
     case MI_SOUTHERN_CROSS:
       return SC_WASM_V2_ARTIFACT_NAME;
+    case MI_TEC1:
+      return TEC1_WASM_V2_ARTIFACT_NAME;
     default:
       throw new Error(headlessUnsupportedMessage(machineId));
   }

@@ -398,6 +398,25 @@ merely uncoloured, which no route diff can see.
   includes it; a machine's port map (`IoPortMap`) names devices, masks port breakpoints and comments the
   disassembly.
 
+## TEC-1
+
+- One C/WASM core runs the Talking Electronics TEC-1 and its revisions (machine `tec1`, models `tec1`, `tec1b`,
+  `tec1d`, `tec1f`, `.model TEC1`): `src/emu/machines/tec1/wasm/` - read its `README.md` first. Decisions D1-D13,
+  the rules, the monitors' run recipes and the open questions are `dev/ai/tec-1.md`; the plan is
+  `dev/plans/TEC1_PLAN.md`; every hardware number is cited in `dev/research/tec-1/README.md`. Do not add a hardware
+  fact without a citation.
+- It shares the trainer layer with the Southern Cross (`src/emu/machines/common/wasm/trainer/`,
+  `TrainerWasmMachine.ts`, `src/common/trainer/codePlacement.ts`, `test/harness/trainer/`): a change there runs both
+  machines' suites. Unlike the Southern Cross, a key raises **NMI**, shown as a row in the I/O log.
+- ROMs (D2): MON-1, 1A, 1B and 2 ship under the GPL with their readme; SCM 1.8 (TEC-1F) under MIT. **JMON and the
+  utilities ROM are the user's files: never ship, fetch or commit them.**
+- Test with the harness in `test/harness/tec1/` (real monitors, keypad, `litText()`); hardware tests go in
+  `test/tec1-hw/`. JMON tests run only when `TEC1_JMON` names an image. Monitor facts come from the listings and are
+  proved on the core; MON-1 itself drops about one key in 35, so a test typing many keys checks for the beep.
+- Run waits at the monitor's key loop, writes its address variable and presses its keys
+  (`src/common/tec1/monitors.ts`); the placement rules are one module, `src/common/tec1/codePlacement.ts`, keyed
+  by monitor and shared by Run, Export and the `.hex` import.
+
 ## Commodore 64
 
 - One C/WASM core runs the C64 and drive 8 (machine `c64`, nine models): `src/emu/machines/commodore/c64/wasm/` -

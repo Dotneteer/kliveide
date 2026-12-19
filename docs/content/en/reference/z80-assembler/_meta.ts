@@ -17,5 +17,6 @@ export default {
   "videoton-tvc": "Videoton TVC",
   "enterprise": "Enterprise 64/128",
   "sam-coupe": "SAM Coupé",
-  "southern-cross": "Southern Cross"
+  "southern-cross": "Southern Cross",
+  "tec-1": "TEC-1"
 };

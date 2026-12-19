@@ -55,6 +55,30 @@
   "@hardware.text.ht1080z": {
     "context": "Value of the Text row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the HT-1080Z, a Hungarian school computer compatible with the TRS-80 Model I: a 64-column, 16-row character screen, whose characters can also be 2 × 3 blocks, giving 128 × 48 block graphics."
   },
+  "hardware.text.tec1": "Six seven-segment digits, scanned by software",
+  "@hardware.text.tec1": {
+    "context": "Value of the Text row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the TEC-1, an Australian Z80 trainer kit published by the Talking Electronics magazine in 1983, with a hexadecimal keypad and six seven-segment LED digits instead of a screen: the program lights one digit at a time, fast enough that all six appear lit."
+  },
+  "hardware.timing.tec1": "No video timing: a frame is 20 ms of machine time; a key press raises an NMI",
+  "@hardware.timing.tec1": {
+    "context": "Value of the Timing note row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the TEC-1, an Australian Z80 trainer kit published by the Talking Electronics magazine in 1983, with a hexadecimal keypad and six seven-segment LED digits instead of a screen: the board has no video circuit, so the emulator's frame is only 20 milliseconds of emulated time; pressing a key interrupts the Z80 with a non-maskable interrupt (keep NMI as written)."
+  },
+  "hardware.sound.tec1": "Speaker on one output bit",
+  "@hardware.sound.tec1": {
+    "context": "Value of the Sound row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the TEC-1, an Australian Z80 trainer kit published by the Talking Electronics magazine in 1983, with a hexadecimal keypad and six seven-segment LED digits instead of a screen: a small speaker driven by a single bit of an output port, which the program toggles to make tones."
+  },
+  "hardware.keyboard.tec1": "20 keys (0-F, AD, GO, +, -) and RESET",
+  "@hardware.keyboard.tec1": {
+    "context": "Value of the Keypad row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the TEC-1, an Australian Z80 trainer kit published by the Talking Electronics magazine in 1983, with a hexadecimal keypad and six seven-segment LED digits instead of a screen (the first model, without a Shift key): sixteen hexadecimal digit keys, AD (address), GO, plus and minus, and a separate RESET key. Keep the key legends as they are."
+  },
+  "hardware.keyboard.tec1b": "20 keys (0-F, AD, GO, +, -), SHIFT and RESET",
+  "@hardware.keyboard.tec1b": {
+    "context": "Value of the Keypad row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the TEC-1, an Australian Z80 trainer kit published by the Talking Electronics magazine in 1983, with a hexadecimal keypad and six seven-segment LED digits instead of a screen (the later models, which added a Shift key): sixteen hexadecimal digit keys, AD (address), GO, plus and minus, a SHIFT key and a separate RESET key. Keep the key legends as they are."
+  },
+  "hardware.rom.tec1Monitor": "monitor",
+  "@hardware.rom.tec1Monitor": {
+    "context": "Role of the ROM in the ROM row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the TEC-1, an Australian Z80 trainer kit published by the Talking Electronics magazine in 1983, with a hexadecimal keypad and six seven-segment LED digits instead of a screen: the ROM holds the machine's monitor program, which shows and changes memory and runs programs."
+  },
   "hardware.text.southernCross": "Six seven-segment digits, scanned by software",
   "@hardware.text.southernCross": {
     "context": "Value of the Text row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Southern Cross Computer, an Australian Z80 single-board trainer with a hexadecimal keypad and six seven-segment LED digits instead of a screen: the program lights one digit at a time, fast enough that all six appear lit."

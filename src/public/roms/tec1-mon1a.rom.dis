@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 3,
+  "machine": "rom",
+  "source": {"fileName":"tec1-mon1a.rom"},
+  "authoring": "dev/ai/rom-annotations/README.md",
+  "level": 2,
+  "pages": {
+    "0": {"crc32":"b3390c36","name":"tec1-mon1a.rom"}
+  },
+  "inherits": [{"sidecar":"tec1-mon1b.rom.dis","page":0},{"sidecar":"tec1-mon1.rom.dis","page":0}],
+  "banks": {
+    "0": {
+      "offsetIndex": 0,
+      "regions": [
+        {"start":0,"end":1546,"type":"disassemble"},
+        {"start":1547,"end":2017,"type":"bytes","decode":"fill"},
+        {"start":2018,"end":2047,"type":"bytes","rowBytes":2}
+      ],
+      "localLabels": [
+        {"name":"UNUSED_ROM","value":1547},
+        {"name":"LEFTOVER_BYTES","value":2018}
+      ],
+      "lineAnnotations": {
+        "1547": {"synopsis":"Unused: $FF up to LEFTOVER_BYTES."},
+        "2018": {"synopsis":"30 bytes that no code in the ROM reads, where MON-1B has $FF: the only bytes in which the\ntwo ROMs differ. Nothing in the ROM gives them a meaning."}
+      }
+    }
+  },
+  "provenance": {
+    "0:1547:label": "observed",
+    "0:1547:line": "observed",
+    "0:1547:region": "observed",
+    "0:2018:label": "observed",
+    "0:2018:line": "observed",
+    "0:2018:region": "observed"
+  }
+}

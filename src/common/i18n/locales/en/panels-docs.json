@@ -2662,6 +2662,15 @@
   "@panels.doc.ioLog.pcTitle": {
     "context": "Tooltip of a PC address in the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes."
   },
+  "panels.doc.ioLog.nmi": "NMI taken",
+  "@panels.doc.ioLog.nmi": {
+    "context": "Device column of the I/O Log document (a table of every port access, IN and OUT, the emulated Z80 makes) on a row that is not a port access but an event: the CPU accepted a non-maskable interrupt (NMI) and jumped to address 0066h. Shown when the machine does not name what raised it. Keep NMI as written.",
+    "maxChars": 24
+  },
+  "panels.doc.ioLog.nmiPcTitle": "The instruction the NMI interrupted: show it in the disassembly",
+  "@panels.doc.ioLog.nmiPcTitle": {
+    "context": "Tooltip of the address in the PC column of the I/O Log document (a table of the emulated Z80's port accesses) on a row where the CPU accepted a non-maskable interrupt (NMI): the address is the instruction the interrupt came before; clicking it shows that address in the disassembly. Keep NMI as written."
+  },
   "panels.doc.ioLog.noDevice": "nothing answers",
   "@panels.doc.ioLog.noDevice": {
     "context": "Device column of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes for a port no hardware decodes, so a read returns the open bus.",

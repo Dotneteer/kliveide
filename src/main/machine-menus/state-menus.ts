@@ -23,6 +23,7 @@ import {
   MI_SAM_COUPE,
   MI_C64,
   MI_SOUTHERN_CROSS,
+  MI_TEC1,
   MI_ZXNEXT
 } from "@common/machines/constants";
 import {
@@ -59,7 +60,8 @@ const STATE_MACHINES = [
   MI_ENTERPRISE,
   MI_SAM_COUPE,
   MI_C64,
-  MI_SOUTHERN_CROSS
+  MI_SOUTHERN_CROSS,
+  MI_TEC1
 ];
 
 /** Can the emulator's machine save its state now (a state machine, running or paused)? */

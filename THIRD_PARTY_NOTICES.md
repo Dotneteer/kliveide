@@ -175,6 +175,21 @@ the author; they will be removed on request from a rights holder. The details, t
 images' checksums are kept beside them in `sam-roms-readme.txt`. Klive's SAM boot loader is not part of
 them: it is Klive's own, assembled from `src/public/sam/sam-klive-boot.asm`.
 
+## The TEC-1 monitor ROMs by John Hardy and Ken Stone — GPL-3.0
+
+`src/public/roms/tec1-mon1.rom`, `tec1-mon1a.rom`, `tec1-mon1b.rom` and `tec1-mon2.rom` (shipped under
+`roms/`) are the TEC-1's monitor ROMs MON-1 (John Hardy, 1983), MON-1A and MON-1B (John Hardy with portions
+by Ken Stone) and MON-2 (Ken Stone), from John Hardy's repository <https://github.com/jhlagado/tec-1> at
+commit 92a442e577860a017aee8aec350ec5a4075dbffb, which licenses them under the GNU General Public License,
+version 3. `tec1-mon1b2.rom` joins MON-2 and MON-1B into the 2732 image Talking Electronics supplied. The
+images are separate files that Klive's TEC-1 emulator loads; Klive's own code stays under its MIT licence.
+The licence's full text ships beside them as `roms/licences/GPL-3.0.txt`; their source is the repository
+above at that commit. The details and checksums are kept in `tec1-roms-readme.txt`.
+
+`src/public/roms/tec1-scm18-1f.rom` is the Southern Cross Monitor 1.8's TEC-1F build (`SCM18-TEC-1F.bin`) by
+Craig R. S. Jones, from the repository and commit of the Southern Cross Monitor below, under the same MIT
+licence.
+
 ## The Southern Cross Monitor ROM by Craig R. S. Jones — MIT
 
 `src/public/roms/sc-scm18.rom` (shipped as `roms/sc-scm18.rom`) is the Southern Cross Monitor 1.8

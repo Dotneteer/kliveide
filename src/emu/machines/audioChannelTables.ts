@@ -17,6 +17,17 @@ export const Z88_AUDIO_CHANNELS: readonly CoreAudioChannel[] = [
   }
 ];
 
+/** The TEC-1 (`tec1-audio.c`): its speaker, port 1 bit 7 */
+export const TEC1_AUDIO_CHANNELS: readonly CoreAudioChannel[] = [
+  {
+    id: "speaker",
+    slot: 0,
+    labelKey: "emu.audioMixer.channel.speaker",
+    group: "port1",
+    groupLabelKey: "emu.audioMixer.group.port1"
+  }
+];
+
 /** The Southern Cross (`sc-audio.c`): its speaker, port 85h bit 7 */
 export const SC_AUDIO_CHANNELS: readonly CoreAudioChannel[] = [
   {

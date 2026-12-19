@@ -9,8 +9,10 @@
  * - optionally `Z80_IO_LOG_CAPACITY` (records, a power of two; 4096 by default).
  *
  * The core calls `z80IoLogRecord(port, value, flags, device)` from its port handlers. The call returns at
- * once while the log is off, so a fast frame does no logging work. `flags` bit 0 is a read; `device` is
- * the core's own number for the decoded device (0xFF: nothing answers the port).
+ * once while the log is off, so a fast frame does no logging work. `flags` bit 0 is a read; bit 1 marks an
+ * event row rather than a port access (`Z80_IO_LOG_EVENT_NMI`: the CPU took an NMI; the port field is the
+ * vector, 0066h, and the value is the core's choice, the TEC-1 its key code); `device` is the core's own
+ * number for the decoded device (0xFF: nothing answers the port).
  *
  * A record is 16 bytes, little-endian:
  *   0 frame (u32), 4 frame tact (u32), 8 PC (u16), 10 port (u16), 12 value (u8), 13 flags (u8),
@@ -44,6 +46,7 @@
 
 #define Z80_IO_LOG_RECORD_SIZE 16u
 #define Z80_IO_LOG_READ 0x01u
+#define Z80_IO_LOG_EVENT_NMI 0x02u
 
 static uint8_t z80IoLogRing[Z80_IO_LOG_CAPACITY * Z80_IO_LOG_RECORD_SIZE];
 /* Records written since the last clear; the ring keeps the newest Z80_IO_LOG_CAPACITY */

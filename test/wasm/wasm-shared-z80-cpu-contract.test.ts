@@ -33,7 +33,8 @@ describe("WASM machines: shared Z80/Z80N CPU contract", () => {
       ["tvc", "z80"],
       ["ep", "z80"],
       ["sam", "z80"],
-      ["sc", "z80"]
+      ["sc", "z80"],
+      ["tec1", "z80"]
     ]);
     for (const model of report.models) {
       expect(model.sharedCpuSource).toBe(report.shared.relativePath);
@@ -85,6 +86,6 @@ describe("WASM machines: shared Z80/Z80N CPU contract", () => {
   });
 
   it("keeps the contract list explicit so new WASM machines cannot appear silently", () => {
-    expect(wasmCpuContract.map(entry => entry.id)).toEqual(["sp48", "timex", "sp128", "spp3e", "zxnext", "z88", "zx8081", "ht1080z", "tvc", "ep", "sam", "sc"]);
+    expect(wasmCpuContract.map(entry => entry.id)).toEqual(["sp48", "timex", "sp128", "spp3e", "zxnext", "z88", "zx8081", "ht1080z", "tvc", "ep", "sam", "sc", "tec1"]);
   });
 });

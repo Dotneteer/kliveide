@@ -145,6 +145,7 @@ const BankedDisassemblyPanel = ({ document }: DocumentProps) => {
   // --- Get the machine information
   const machineState = useSelector((s) => s.emulatorState?.machineState);
   const machineId = useSelector((s) => s.emulatorState.machineId);
+  const modelId = useSelector((s) => s.emulatorState.modelId);
   // --- Another CPU's address space (the C64's drive 8, `IDE_INTEGRATION.md` step 7g): the whole 64K as code,
   // --- with its own PC and breakpoints and none of the computer's labels or annotations. This session only.
   const cpuOptions = useMemo(() => cpuChoices(t, machineId), [t, machineId]);
@@ -286,11 +287,12 @@ const BankedDisassemblyPanel = ({ document }: DocumentProps) => {
         bankSpace,
         slots,
         (rom) => getRomPartition(rom)?.source,
-        partition
+        partition,
+        modelId
       ),
     // --- The ROM identities arrive with the layers
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [machineId, bankSpace, romLayersVersion]
+    [machineId, modelId, bankSpace, romLayersVersion]
   );
   // --- The annotated listing: banks and ROM pages re-listed from their regions (§4.5)
   const annotateItems = useMemo(

@@ -28,6 +28,8 @@ export const SETTING_EMU_HT_CPU_DASH = "emuOptions.ht1080zCpuDash";
 export const SETTING_EMU_SC_SLOW_CLOCK = "emuOptions.southernCrossSlowClock";
 /** The Southern Cross's front panel shows the latches, not the persisted lights (§3.2): off */
 export const SETTING_EMU_SC_LATCH_VIEW = "emuOptions.southernCrossLatchView";
+/** The TEC-1 front panel shows the display latches as they are now (`TEC1_LATCH_VIEW`) */
+export const SETTING_EMU_TEC1_LATCH_VIEW = "emuOptions.tec1LatchView";
 /** ZX Spectrum 16K/48K/128K: late ("alternate") ULA timing, one T-state later (`dev/plans/SPECTRUM_ULA_ACCURACY_PLAN.md` Phase 4): off */
 export const SETTING_EMU_ULA_LATE_TIMING = "emuOptions.ulaLateTiming";
 /** ZX Spectrum 16K/48K/128K: the snow effect (Phase 5): on */

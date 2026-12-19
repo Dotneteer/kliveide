@@ -7,6 +7,7 @@
  * at the commit `SOURCE_CODE` names and pass its path:
  *
  *   node dev/scripts/import-scm-listing.cjs <SCM18-SC.lst>
+ *   node dev/scripts/import-scm-listing.cjs --tec1f <SCM18-TEC-1F.lst>   # the TEC-1F build (TEC1_PLAN.md D10)
  *   npm run rom:annotations            # formats the file and regenerates the CRC index
  *
  * What it takes from the listing, and nothing else:
@@ -24,20 +25,25 @@ const fs = require("fs");
 const path = require("path");
 
 const { REPO_ROOT: ROOT } = require("./repo-root.cjs");
-const ROM_PATH = path.join(ROOT, "src/public/roms/sc-scm18.rom");
-const OUT_PATH = path.join(ROOT, "src/public/roms/sc-scm18.rom.dis");
+// --- `--tec1f`: the same monitor's TEC-1F build, from its own listing in the same repository and commit
+const TEC1F = process.argv[2] === "--tec1f";
+const ROM_NAME = TEC1F ? "tec1-scm18-1f.rom" : "sc-scm18.rom";
+const ROM_PATH = path.join(ROOT, "src/public/roms", ROM_NAME);
+const OUT_PATH = `${ROM_PATH}.dis`;
 const SOURCE_CODE = {
   repository: "https://github.com/crsjones/Southern-Cross-Computer-z80",
   tag: "SCM 1.8",
   commit: "68b56124612e7f3557c5a530d1bba38b2205aebb",
-  file: "SouthernCrossSBC_Monitor/SCMonitorV18/SCM18-SC/SCM18-SC.lst"
+  file: TEC1F
+    ? "SouthernCrossSBC_Monitor/SCMonitorV18/SCM18-TEC-1F/SCM18-TEC-1F.lst"
+    : "SouthernCrossSBC_Monitor/SCMonitorV18/SCM18-SC/SCM18-SC.lst"
 };
 const ROM_SIZE = 0x2000;
 const MAX_LABEL = 16;
 
-const listingPath = process.argv[2];
+const listingPath = process.argv[TEC1F ? 3 : 2];
 if (!listingPath) {
-  console.error("usage: node dev/scripts/import-scm-listing.cjs <SCM18-SC.lst>");
+  console.error("usage: node dev/scripts/import-scm-listing.cjs [--tec1f] <SCM18-SC.lst | SCM18-TEC-1F.lst>");
   process.exit(2);
 }
 const rom = fs.readFileSync(ROM_PATH);
@@ -111,7 +117,7 @@ let pendingBlock = [];
  * `observed`, read from the code at the label and from the code that uses it): second entry points into a
  * commented routine, and the data its routines point at.
  */
-const AUTHORED = {
+const AUTHORED_SC = {
   0x008e: "A HALT on its own: the CPU waits here for a reset or an interrupt.",
   0x03b8: 'The board name PCBTYP points HL at: the zero-terminated string "SC-1".',
   0x03bd: "The board type PCBTYP returns in A: 01h, the Southern Cross.",
@@ -130,6 +136,32 @@ const AUTHORED = {
   0x12fb: "WRDOUT's second entry: sends the two characters at HL to the serial port (see WRDOUT).",
   0x12fe: "WRDOUT's third entry: sends the one character at HL to the serial port (see WRDOUT)."
 };
+/*
+ * The same 13 labels in the TEC-1F build, read from its own code (`TEC1_PLAN.md` D10): other addresses, and PCBTYP
+ * returns "TEC-1F" and 02h.
+ */
+const AUTHORED_TEC1F = {
+  0x008b:
+    "A HALT on its own: the CPU waits here for a reset or an interrupt. The cold start puts\n" +
+    "its address in SYSERR, so an invalid system call ends here.",
+  0x03b8: 'The board name PCBTYP points HL at: the zero-terminated string "TEC-1F".',
+  0x03bf: "The board type PCBTYP returns in A: 02h, the TEC-1F.",
+  0x03c0: 'The version string VERS points HL at: the zero-terminated "1.8".',
+  0x03c4: "The version VERS returns in A, in BCD: 18h, version 1.8.",
+  0x03c5: 'The keyboard name KBDTYP points HL at: the zero-terminated "Hardware".',
+  0x03ce: "The keyboard type KBDTYP returns in A: 01h, the 74C923 encoder.",
+  0x03fe:
+    "CONVHI's second entry, after its four RLCAs: converts the low nybble of A to its\n" +
+    "seven-segment pattern. Entry and exit as CONVHI.",
+  0x0bdb: "The LOSE tune for MUSIC, which the code at $0BAE plays: seven note bytes, the last 1Fh.",
+  0x0d2f:
+    "The clock's key menu for MENU: 4 entries, the keys Fn, AD, + and - (10h-13h), then their\n" +
+    "handlers CLKEXT, SETCLK, CALKEY and CALKEY.",
+  0x130a: "SPCBUF's second entry: stores A at (HL) and moves HL on.\nEntry: A, HL.\nExit: HL one higher.",
+  0x131b: "WRDOUT's second entry: sends the two characters at HL to the serial port (see WRDOUT).",
+  0x131e: "WRDOUT's third entry: sends the one character at HL to the serial port (see WRDOUT)."
+};
+const AUTHORED = TEC1F ? AUTHORED_TEC1F : AUTHORED_SC;
 
 const isSeparator = (line) => /^[-=*_ ]*$/.test(line);
 const annotation = (address) => {
@@ -293,12 +325,12 @@ const crc32 = (() => {
 const sidecar = {
   schemaVersion: 3,
   machine: "rom",
-  source: { fileName: "sc-scm18.rom" },
+  source: { fileName: ROM_NAME },
   sourceCode: SOURCE_CODE,
   authoring: "dev/ai/rom-annotations/README.md",
   // --- What `npm run rom:annotations -- level` measures for the import (2026-12-18); re-check after a re-import
   level: 2,
-  pages: { 0: { crc32, name: "Southern Cross Monitor 1.8", jumpLabels } },
+  pages: { 0: { crc32, name: TEC1F ? "Southern Cross Monitor 1.8 (TEC-1F)" : "Southern Cross Monitor 1.8", jumpLabels } },
   banks: { 0: { offsetIndex: 0, regions, localLabels, lineAnnotations: line } },
   provenance
 };

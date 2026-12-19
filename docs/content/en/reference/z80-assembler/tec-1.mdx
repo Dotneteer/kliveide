@@ -1,0 +1,100 @@
+---
+description: "Assemble, run, debug, and export machine code for the TEC-1 with the Klive assembler: .model TEC1, the ports, where code goes under each monitor, how Run starts it, and Intel HEX export."
+---
+
+# TEC-1 Development
+
+Klive assembles machine code for the TEC-1 Z80 trainer, runs it in the emulated machine, debugs it at
+the source level, and exports it as Intel HEX.
+
+*Applies to: TEC-1, TEC-1B, TEC-1D and TEC-1F (8K mode)*
+
+## Quick Start
+
+Create a project for the TEC-1. Its `code/code.kz80.asm` lights `C0FFEE` on the six digits itself,
+one digit at a time, until a key is pressed, then restarts the monitor:
+
+```z80klive
+    .model TEC1
+
+DIGITS:   .equ 01H
+SEGMENTS: .equ 02H
+
+    .org 0800H
+
+Start:
+    ld a,0FFH
+    ld i,a              ; no key yet: MON-1's NMI handler puts the key's code here
+Frame:
+    ld hl,Pattern
+    ld c,20H            ; the leftmost digit first
+Digit:
+    ld a,(hl)
+    out (SEGMENTS),a
+    ld a,c
+    out (DIGITS),a      ; light this digit
+    ld b,0
+Wait:
+    djnz Wait           ; keep it lit for a while
+    xor a
+    out (DIGITS),a      ; and dark before the next pattern goes out
+    inc hl
+    srl c               ; the next digit to the right
+    jr nz,Digit
+    ld a,i
+    inc a               ; still 0FFH?
+    jr z,Frame
+    rst 00H             ; a key: restart the monitor
+
+Pattern:
+    .defb 0C3H, 0EBH, 47H, 47H, 0C7H, 0C7H  ; C 0 F F E E, leftmost first
+```
+
+Press **Run** to start it, or **Debug** to start it under the debugger. The key test reads register
+I, where MON-1, 1A and 1B put the code of a key; MON-2 puts it at 08E0h instead.
+
+## The ports
+
+| Port | Direction | Bits |
+|---|---|---|
+| 0 | IN | bits 0-4 the code of the last key (0-F the digits, 10h +, 11h −, 12h GO, 13h AD); bit 5 low while Shift is held (TEC-1B and later); bit 6 low while a key is held (TEC-1D and TEC-1F) |
+| 1 | OUT | bits 0-5 the digits, bit 0 the rightmost; bit 7 the speaker |
+| 2 | OUT | the segments: bit 0 a, 1 f, 2 g, 3 b, 4 the decimal point, 5 c, 6 e, 7 d |
+
+A key raises the Z80's NMI: the CPU runs the monitor's handler at 0066h after the current instruction.
+The ports repeat every 8 addresses (every 16 from the TEC-1B Rev.1 on), at any upper address byte.
+
+## Where code goes
+
+The rules depend on the monitor, as each keeps its stack and variables in a different part of the RAM:
+
+| Monitor | Free RAM (allowed) | Allowed with a warning | Refused |
+|---|---|---|---|
+| MON-1, 1A, 1B | `$0800-$0FBF` | `$0FC0-$0FCF`, below the monitor's stack | the ROM, `$0FD0-$0FFF` (the stack and the display buffer), no memory |
+| MON-2, JMON | `$0900-$0FFF` | | the ROM, `$0800-$08FF` (the monitor's variables and stack), no memory |
+| SCM 1.8 (TEC-1F) | `$2000-$37FF` | `$3800-$3BFF`, below the monitor's stack | the ROM `$0000-$1FFF`, `$3C00-$3FFF`, `$4000` up |
+
+With **Machine › 2K RAM in the Expansion Socket**, `$1000-$17FF` is free RAM too.
+
+Code with no `.org` starts at `$0800`; `.bank` is not available. The program starts at the entry
+point the build names, or at its lowest address.
+
+## How Run starts the program
+
+Klive powers the machine on and waits until the monitor reads the keypad. It writes the code into the
+RAM and the entry point into the monitor's address, then presses the keys you would:
+
+| Monitor | Keys | The program's stack |
+|---|---|---|
+| MON-1, 1A, 1B | GO | `$0FF0` (MON-1), `$0FD0` (1A, 1B) |
+| MON-2 | GO | `$08C0` |
+| SCM 1.8 | GO, 0 (the monitor's Fn 0) | `$3BFC` |
+| JMON | GO | `$081E` |
+
+On the 2732, Run talks to the monitor the MON SELECT switch picked at the last RESET.
+
+## Export
+
+**Export code** writes an Intel HEX file of the program, for an EPROM programmer or a loader. The
+address rules are Run's. **File › Open File…** loads an Intel HEX file into the RAM under the same
+rules and starts it as Run does.

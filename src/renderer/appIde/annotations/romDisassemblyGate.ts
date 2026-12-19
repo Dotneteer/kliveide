@@ -22,7 +22,8 @@ export function customDisassemblyContextFor(
   space: BankSpace | undefined,
   slots: SlotPaging,
   identityOf: (partition: number) => RomPageIdentity | undefined,
-  partition?: number
+  partition?: number,
+  modelId?: string
 ): CustomDisassemblyContext {
   const romPartitionAt = (address: number): number | undefined => {
     if (partition !== undefined) return isRomPartitionOf(space, partition) ? partition : undefined;
@@ -31,6 +32,7 @@ export function customDisassemblyContextFor(
   };
   const zx = machineId === MI_ZX80 || machineId === MI_ZX81;
   return {
+    modelId,
     inDescribedRom(address) {
       const rom = romPartitionAt(address);
       if (rom === undefined) return false;

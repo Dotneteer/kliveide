@@ -27,8 +27,15 @@ vi.mock("@renderer/core/RendererProvider", () => ({
 
 import { useEmulatorKeyboard } from "@renderer/features/emulator/useEmulatorKeyboard";
 
-const CODES = { P: 1, CShift: 2, Space: 3 };
-const MAPPING = { KeyP: "P", ShiftLeft: "CShift", Backspace: ["CShift", "P"] } as never;
+const CODES = { P: 1, CShift: 2, Space: 3, Ad: 4, Go: 5 };
+const MAPPING = {
+  KeyP: "P",
+  ShiftLeft: "CShift",
+  Backspace: ["CShift", "P"],
+  Tab: "Ad",
+  Enter: "Go",
+  Space: "Space"
+} as never;
 
 let down: Set<number>;
 let controller: { state: unknown; machine: { setKeyStatus: (c: number, d: boolean) => void } };
@@ -55,10 +62,13 @@ function render() {
   return hook;
 }
 
-function key(code: string, isDown: boolean, metaKey = false): void {
+/** Sends a key event; returns whether its default action was cancelled */
+function key(code: string, isDown: boolean, metaKey = false): boolean {
+  const event = new KeyboardEvent(isDown ? "keydown" : "keyup", { code, metaKey, cancelable: true });
   act(() => {
-    window.dispatchEvent(new KeyboardEvent(isDown ? "keydown" : "keyup", { code, metaKey }));
+    window.dispatchEvent(event);
   });
+  return event.defaultPrevented;
 }
 
 describe("useEmulatorKeyboard", () => {
@@ -104,6 +114,24 @@ describe("useEmulatorKeyboard", () => {
     mocks.modalOpen = true;
     act(() => rerender());
     expect(down.size).toBe(0);
+  });
+
+  it("keeps a focus key the machine takes from moving focus or pressing a button", () => {
+    // --- The TEC-1's AD is Tab and GO is Enter: Tab moved focus to the toolbar's Stop button, which Enter then pressed
+    render();
+    for (const code of ["Tab", "Enter", "Space"]) {
+      expect(key(code, true), `${code} down`).toBe(true);
+      expect(key(code, false), `${code} up`).toBe(true);
+    }
+    expect(down.size).toBe(0);
+  });
+
+  it("leaves the default of a key the machine does not take, or while it is not running", () => {
+    render();
+    expect(key("KeyP", true)).toBe(false);
+    expect(key("NumpadEnter", true)).toBe(false);
+    controller.state = MachineControllerState.Paused;
+    expect(key("Tab", true)).toBe(false);
   });
 
   it("lets go when the machine stops running", () => {

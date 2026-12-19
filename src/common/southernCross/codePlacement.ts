@@ -1,8 +1,14 @@
 import { t } from "@common/i18n/i18n";
+import {
+  isTrainerPlacementProblem,
+  placeTrainerCode,
+  type TrainerPlacementRules,
+  type TrainerSegment
+} from "@common/trainer/codePlacement";
 
 /*
  * Where Southern Cross code may go (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.5, D11). One set of rules for
- * Run, Inject and Export, so what Run executes is what Export writes.
+ * Run, Inject and Export, so what Run executes is what Export writes; the trainers' shared engine applies them.
  *
  * The stock board has 8K of RAM at 2000h-3FFFh (research pack §4); the monitor owns its top:
  * - 2000h-37FFh: the user's;
@@ -16,7 +22,17 @@ export const SC_STACK_AREA_START = 0x3800;
 export const SC_MONITOR_AREA_START = 0x3c00;
 export const SC_RAM_END = 0x3fff;
 
-export type ScSegment = { startAddress: number; emittedCode: ArrayLike<number> };
+export type ScSegment = TrainerSegment;
+
+/** The Southern Cross's rules for the trainers' shared placement engine (`common/trainer/codePlacement.ts`) */
+export const SC_PLACEMENT_RULES: TrainerPlacementRules = {
+  regions: [
+    { start: SC_CODE_START, end: SC_STACK_AREA_START - 1, kind: "user" },
+    { start: SC_STACK_AREA_START, end: SC_MONITOR_AREA_START - 1, kind: "stack" },
+    { start: SC_MONITOR_AREA_START, end: SC_RAM_END, kind: "monitor" }
+  ],
+  rom: { start: 0x0000, end: SC_CODE_START - 1 }
+};
 
 /** Why code cannot go into a Southern Cross, with its message's parameters */
 export type ScPlacementProblem =
@@ -39,17 +55,11 @@ export type ScPlacement = {
  * @returns the placement, or the first problem
  */
 export function placeScCode(segments: readonly ScSegment[], entryAddress: number | undefined): ScPlacement | ScPlacementProblem {
-  const withCode = [...segments].filter((s) => s.emittedCode.length > 0).sort((a, b) => a.startAddress - b.startAddress);
-  if (!withCode.length) return { code: "empty" };
-  let stackAreaUse: number | undefined;
-  for (const s of withCode) {
-    const last = s.startAddress + s.emittedCode.length - 1;
-    if (s.startAddress < SC_CODE_START) return { code: "rom", address: s.startAddress };
-    if (last > SC_RAM_END) return { code: "noMemory", address: Math.max(s.startAddress, SC_RAM_END + 1) };
-    if (last >= SC_MONITOR_AREA_START) return { code: "monitor", address: Math.max(s.startAddress, SC_MONITOR_AREA_START) };
-    if (last >= SC_STACK_AREA_START && stackAreaUse === undefined) stackAreaUse = Math.max(s.startAddress, SC_STACK_AREA_START);
+  const placed = placeTrainerCode(SC_PLACEMENT_RULES, segments, entryAddress);
+  if (isTrainerPlacementProblem(placed)) {
+    return placed.code === "empty" ? placed : { code: placed.code, address: placed.address };
   }
-  return { entry: entryAddress ?? withCode[0].startAddress, segments: withCode, stackAreaUse };
+  return { entry: placed.entry, segments: placed.segments, stackAreaUse: placed.stackAreaUse };
 }
 
 /** Whether `placeScCode` refused the code */

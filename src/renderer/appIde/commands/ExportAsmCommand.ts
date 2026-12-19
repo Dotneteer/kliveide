@@ -57,7 +57,7 @@ export function exportContextFor(state: AppState, context: IdeCommandContext): E
       typeof factory === "function"
         ? (slots) => (disassembler) =>
             disassembler.setCustomDisassembler?.(
-              factory(customDisassemblyContextFor(machineId, bankSpace, slots, (p) => getRomPartition(p)?.source))
+              factory(customDisassemblyContextFor(machineId, bankSpace, slots, (p) => getRomPartition(p)?.source, undefined, emu?.modelId))
             )
         : undefined,
     model: bankSpace.id === "next" ? "next" : undefined,

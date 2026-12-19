@@ -32,6 +32,8 @@ import { buildSamWasm, productionOutput as samWasm } from "../../dev/scripts/bui
 import { MI_SOUTHERN_CROSS } from "@common/machines/constants";
 import { SC_MODELS } from "@emu/machines/southernCross/scMachineInfo";
 import { SC_FRONT_PANEL } from "@emu/machines/southernCross/scFrontPanel";
+import { TEC1_MODELS } from "@emu/machines/tec1/tec1MachineInfo";
+import { createTec1Session } from "../harness/tec1";
 import { createScSession } from "../harness/southernCross";
 
 /*
@@ -183,6 +185,19 @@ describe("hardware specs against the cores", () => {
     const digits = SC_FRONT_PANEL.elements.flatMap((e) => (e.kind === "digitGroup" ? e.digits : []));
     expect(digits.length).toBe(spec.display.rasterWidth);
     expect([machine.screenWidthInPixels, machine.screenHeightInPixels]).toEqual([SC_FRONT_PANEL.raster.width, SC_FRONT_PANEL.raster.height]);
+  });
+
+  it.each(TEC1_MODELS.map((m) => m.modelId))("TEC-1 %s", async (modelId) => {
+    const machine: any = (await createTec1Session({ model: modelId as any })).machine;
+    const spec = getHardwareSpec(machineRegistry.find((m) => m.machineId === "tec1")!, modelId)!;
+    expect(spec.clockHz).toBe(machine.baseClockFrequency);
+    expect(spec.timing.perFrame).toBe(machine.tactsInFrame);
+    expect(spec.display.kind).toBe("led");
+    expect(spec.rom.map((r) => r.id)).toEqual([machine.monitor.rom]);
+    expect([machine.screenWidthInPixels, machine.screenHeightInPixels]).toEqual([
+      machine.frontPanel.raster.width,
+      machine.frontPanel.raster.height
+    ]);
   });
 
   it.each(C64_PROFILES.map((p) => p.modelId))("Commodore 64 %s", async (modelId) => {

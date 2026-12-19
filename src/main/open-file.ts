@@ -16,10 +16,17 @@ import {
   MI_HT1080Z,
   MI_SAM_COUPE,
   MI_SOUTHERN_CROSS,
+  MI_TEC1,
   MI_TVC
 } from "@common/machines/constants";
 import { isIntelHexProblem, readIntelHex, type IntelHexProblem } from "@common/utils/intelHex";
 import { describeScPlacementProblem, isScPlacementProblem, placeScCode } from "@common/southernCross/codePlacement";
+import {
+  describeTec1PlacementProblem,
+  isTec1PlacementProblem,
+  placeTec1Code,
+  tec1PlacementOptionsOf
+} from "@common/tec1/codePlacement";
 import { c64ModelRefusal, type C64Part } from "@emu/machines/commodore/c64/c64Profiles";
 import type { CodeToInject } from "@common/abstractions/CodeToInject";
 import { readCbmProgram } from "@common/commodore/programFiles";
@@ -182,13 +189,14 @@ function describeIntelHexProblem(problem: IntelHexProblem, file: string): string
 }
 
 /**
- * An Intel HEX program (`dev/plans/SOUTHERN_CROSS_PLAN.md` §5.4): on the Southern Cross, into RAM by Run's
- * placement rules and started as Run starts code, through the monitor's GO (Fn 0). The file's start
- * record, when it has one, is the entry; otherwise its lowest address. Refused on other machines.
+ * An Intel HEX program (`dev/plans/SOUTHERN_CROSS_PLAN.md` §5.4, `dev/plans/TEC1_PLAN.md` §3.6): on the Southern
+ * Cross or the TEC-1, into RAM by Run's placement rules and started as Run starts code, through the monitor's GO.
+ * The file's start record, when it has one, is the entry; otherwise its lowest address. Refused on other machines.
  */
 async function loadIntelHexProgram(filename: string): Promise<string | undefined> {
-  const machineId = mainStore.getState()?.emulatorState?.machineId;
-  if (machineId !== MI_SOUTHERN_CROSS) {
+  const emulatorState = mainStore.getState()?.emulatorState;
+  const machineId = emulatorState?.machineId;
+  if (machineId !== MI_SOUTHERN_CROSS && machineId !== MI_TEC1) {
     const name = machineRegistry.find((m) => m.machineId === machineId)?.displayName;
     return name ? t("messages.intelHex.otherMachine", { machine: name }) : t("messages.intelHex.noMachine");
   }
@@ -200,13 +208,20 @@ async function loadIntelHexProgram(filename: string): Promise<string | undefined
   }
   const image = readIntelHex(text);
   if (isIntelHexProblem(image)) return describeIntelHexProblem(image, path.basename(filename));
-  const placement = placeScCode(
-    image.segments.map((s) => ({ startAddress: s.address, emittedCode: s.data })),
-    image.start
-  );
-  if (isScPlacementProblem(placement)) return describeScPlacementProblem(placement);
+  const segments = image.segments.map((s) => ({ startAddress: s.address, emittedCode: s.data }));
+  let placement: { segments: { startAddress: number; emittedCode: ArrayLike<number> }[]; entry: number };
+  if (machineId === MI_TEC1) {
+    const options = tec1PlacementOptionsOf(emulatorState?.modelId, emulatorState?.config);
+    const tec1 = placeTec1Code(options, segments, image.start);
+    if (isTec1PlacementProblem(tec1)) return describeTec1PlacementProblem(options, tec1);
+    placement = tec1;
+  } else {
+    const sc = placeScCode(segments, image.start);
+    if (isScPlacementProblem(sc)) return describeScPlacementProblem(sc);
+    placement = sc;
+  }
   const code: CodeToInject = {
-    model: "scross",
+    model: machineId,
     segments: placement.segments.map((s) => ({
       startAddress: s.startAddress,
       bankOffset: 0,

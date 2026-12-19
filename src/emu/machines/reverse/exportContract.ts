@@ -36,6 +36,7 @@ export const CORE_EXPORT_PREFIXES: Record<string, readonly string[]> = {
   ep: ["ep"],
   sam: ["sam"],
   sc: ["sc"],
+  tec1: ["tec1"],
   c64: ["c64"]
 };
 
@@ -201,6 +202,12 @@ const CORE_OVERRIDES: Record<string, Record<string, ExportClass>> = {
   sc: {
     // --- Fills the front panel's latch view from the lit set: a volatile buffer only the host reads
     RefreshIndicatorLatchView: "debug"
+  },
+  tec1: {
+    // --- As the Southern Cross's (`latch-display.c`)
+    RefreshIndicatorLatchView: "debug",
+    // --- The IDE's port read (`tec1-ports.c`): no latch strobe and no I/O log row, unlike the CPU's IN
+    ReadPort: "pure"
   },
   c64: {
     // --- The host frame (a frame, then the instruction it ended in), the instruction's end alone, and the

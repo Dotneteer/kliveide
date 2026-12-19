@@ -28,6 +28,7 @@ import { createTvcSession } from "../../harness/tvc";
 import { createEpSession } from "../../harness/enterprise";
 import { createSamSession } from "../../harness/samcoupe";
 import { createScSession } from "../../harness/southernCross";
+import { createTec1Session } from "../../harness/tec1";
 import { createSession as createNextSession } from "../../harness/zxnext";
 import { bootMachineToBasic, createC64Machine } from "../../harness/c64/machine";
 import { testDisk } from "../../drive-hw/test-disk";
@@ -220,6 +221,16 @@ describe("machine state: save, load into another machine, run = keep running", (
     const b = await createScSession();
     // --- The monitor scanning its display and beeping, a key mid-debounce (the 74C923's timer)
     a.runFrames(20).keys("1 2 AD");
+    a.keyDown(0x05);
+    a.step(333);
+    proveDeterminism(a as unknown as Driver, b as unknown as Driver, 30);
+  });
+
+  it("TEC-1", async () => {
+    const a = await createTec1Session({ model: "tec1d" });
+    const b = await createTec1Session({ model: "tec1d" });
+    // --- MON-1B scanning its display and beeping, a key mid-debounce (the 74C923's timer) and its NMI pending
+    a.runFrames(20).keysIn("1 2 AD");
     a.keyDown(0x05);
     a.step(333);
     proveDeterminism(a as unknown as Driver, b as unknown as Driver, 30);

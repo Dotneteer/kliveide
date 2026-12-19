@@ -33,7 +33,11 @@ Everything else - the interactive view, the pixel image for screenshots and reco
    `IND_DUTY_REF` (the duty that shows as full brightness: measure what the machine's own monitor scans
    at, and set it a little under), `IND_FLOOR` and `IND_PERSIST_K`. Call `indSetLit(bitmap, frameTact)`
    whenever what is lit changes, `indEndFrame(frameTacts)` at frame end, and `indReset()` at power-on.
-   Number the lights so one digit's a-g, dp are eight consecutive lights. `sc-display.c` is the example.
+   Number the lights so one digit's a-g, dp are eight consecutive lights. A board with a segment latch and a
+   digit latch includes `common/wasm/trainer/latch-display.c` (bit tables, extra lights) instead of writing
+   this; `sc-display.c` is the example. The 74C923 (`trainer/mm74c923.c`) and a one-bit speaker
+   (`trainer/speaker-audio.c`) are shared the same way, and the TypeScript side is
+   `src/emu/machines/trainer/TrainerWasmMachine.ts`.
    Export `<prefix>IndicatorBufferPtr`, `IndicatorLatchPtr`, `GetIndicatorCount`,
    `RefreshIndicatorLatchView` (add them to the build script's export list).
 2. **The machine.** Implement `getIndicatorBuffer(kind)` over the two views, and draw `getPixelBuffer()`
@@ -71,3 +75,14 @@ ones) is a type, a geometry function, a case in the view and a case in the raste
   port comments (`dev/ai/southern-cross.md`, "Rules").
 - **Measure `IND_DUTY_REF`, do not compute it.** The SCM 1.8 scan counted 3.4 % from the source and
   measured 3.3 % in the core; a reference of 3.4 % left the monitor's digits at 252-254.
+  The TEC-1's MON-1 family scans much longer, 11.07 % per digit at any clock, so its reference is 0.10 (under 10.2 %, the lowest
+  duty of one frame at 250 kHz, where a frame holds only 3.26 scan passes; check the slowest clock too): a
+  monitor's duty depends on its scan loop, not on the board, and a reference copied from another machine
+  shows one monitor too dim or another too bright.
+- **A panel can differ by model.** `getFrontPanel(id, modelId)` looks the model up first (`MODEL_PANELS` in
+  `frontPanelRegistry.ts`; the TEC-1's Shift key exists from the TEC-1B on), and the machine's `frontPanel`
+  getter returns the same panel, so the view, the rasterizer and the harness agree. Register every variant in
+  `FRONT_PANELS`, so the geometry tests check each.
+- **Check a panel by eye from the rasterizer.** `createFrontPanelRaster(panel).draw(lights)` and
+  `encodePng` (`common/imaging/png.ts`) give the picture the emulator shows, from a harness session, with no
+  app running.

@@ -4,6 +4,7 @@ import { ht1080zProfileLayout } from "./ht1080z";
 import type { ProfileLayout } from "./profileLayout";
 import { samProfileLayout } from "./sam";
 import { scProfileLayout } from "./sc";
+import { tec1ProfileLayout } from "./tec1";
 import { scorpionProfileLayout, sp128ProfileLayout } from "./sp128";
 import { sp48ProfileLayout } from "./sp48";
 import { spp3eProfileLayout } from "./spp3e";
@@ -32,6 +33,7 @@ const layouts: Record<string, ProfileLayout> = {
   ep: epProfileLayout,
   sam: samProfileLayout,
   scross: scProfileLayout,
+  tec1: tec1ProfileLayout,
   c64: c64ProfileLayout
 };
 

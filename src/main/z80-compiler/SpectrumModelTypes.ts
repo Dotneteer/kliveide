@@ -10,7 +10,8 @@ import {
   MI_TVC,
   MI_ENTERPRISE,
   MI_SAM_COUPE,
-  MI_SOUTHERN_CROSS
+  MI_SOUTHERN_CROSS,
+  MI_TEC1
 } from "@common/machines/constants";
 
 
@@ -26,7 +27,8 @@ export const enum SpectrumModelType {
   TVC = 8,
   Enterprise = 9,
   SamCoupe = 10,
-  SouthernCross = 11
+  SouthernCross = 11,
+  TEC1 = 12
 }
 
 /**
@@ -43,7 +45,8 @@ export const SpectrumModelTypes: Record<number, string> = {
   8: "TVC",
   9: "Enterprise",
   10: "SamCoupe",
-  11: "SouthernCross"
+  11: "SouthernCross",
+  12: "TEC1"
 }
 
 /**
@@ -81,6 +84,11 @@ export function isSamCoupeModelType(modelType: number | undefined): boolean {
 /** Whether a model type is the Southern Cross's (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.5) */
 export function isSouthernCrossModelType(modelType: number | undefined): boolean {
   return modelType === SpectrumModelType.SouthernCross;
+}
+
+/** Whether a model type is the TEC-1's, every model of it (`dev/plans/TEC1_PLAN.md` D3) */
+export function isTec1ModelType(modelType: number | undefined): boolean {
+  return modelType === SpectrumModelType.TEC1;
 }
 
 /**
@@ -126,6 +134,8 @@ export function defaultModelTypeForMachine(
       return SpectrumModelType.SamCoupe;
     case MI_SOUTHERN_CROSS:
       return SpectrumModelType.SouthernCross;
+    case MI_TEC1:
+      return SpectrumModelType.TEC1;
     default:
       return undefined;
   }
