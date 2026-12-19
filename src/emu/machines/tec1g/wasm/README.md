@@ -13,7 +13,7 @@ MON3's source and the board's documents for each. The code is Klive's own (plan 
 
 - `tec1g/tec1g.c`: the translation unit: state, the `Z80_*` hook wiring, the NMI acknowledge and JP1, the frame loop,
   RESET and power-on, the exports, the shared debug loop, condition evaluator, history recorder (a 6-byte context),
-  access profile and I/O log. Stubs for serial and the cards are marked with their milestones.
+  access profile and I/O log.
 - `tec1g/tec1g-board.c`: the board's settings: the ROM chip's size and U9 (power-on, `tec1gSetBoard`), SW3/SW4
   (applied at RESET, `tec1gSetRomSwitches`), JP1, CONFIG, G.INPUT, the cartridge and the joystick (at once,
   `tec1gSetConfig`).
@@ -35,6 +35,11 @@ MON3's source and the board's documents for each. The code is Klive's own (plan 
   (`Z80_IO_LOG_EVENT_SERIAL`, G4). `tec1gMonoTacts` is the free-running T-state clock the LCD and the line share.
   RESET clears the latch, so TX goes low (`bbsTxForce`). A loopback plug (`tec1gSerialSetLoopback`) makes RX follow TX,
   for DIAGs. Only the CPU's `IN` reads RX through the line; every other reader peeks (`tec1gPeekSystemInput`).
+- `tec1g/tec1g-cards.c`: the expansion cards (plan §3.9, D16), compiled in and fitted by `tec1gSetCards` (a bit per
+  card): the ports the board leaves to the connectors reach each fitted card; RESET reaches every card's latch.
+  `cards/card-test.c` is the harness's register at F8h; `cards/card-rtc.c` is the GPIO RTC, a DS1302 on FCh driven
+  edge by edge as the datasheet says (RP §13.1), its seconds counted from `tec1gMonoTacts`, its time and RAM kept
+  through RESET. `tec1gRtcPoke` (journaled) and `tec1gRtcPeek` (pure) are the host's access.
 - `tec1g/tec1g-lcd.c`: the 20x4 LCD: the shared HD44780 (`../../common/wasm/hd44780.c`) on 04h/84h, and the exports
   the host reads the visible cells, CGRAM and flags through (`getCharacterLcdState`).
 

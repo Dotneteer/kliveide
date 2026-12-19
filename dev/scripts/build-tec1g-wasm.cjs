@@ -185,6 +185,10 @@ const productionExports = [
   "tec1gSerialRxClear",
   "tec1gSerialGetLines",
   "tec1gSerialSetLoopback",
+  "tec1gSetCards",
+  "tec1gGetCards",
+  "tec1gRtcPoke",
+  "tec1gRtcPeek",
   "tec1gSerialGetLoopback",
   "tec1gPeekSystemInput",
   "tec1gPeekKeys"

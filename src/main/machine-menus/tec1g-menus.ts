@@ -23,6 +23,7 @@ import {
   MI_TEC1G
 } from "@common/machines/constants";
 import { getModelConfig } from "@common/machines/machine-registry";
+import { TEC1G_CARDS } from "@emu/machines/tec1g/cards/tec1gCards";
 import { SERIAL_BAUD_RATES, SERIAL_DEFAULT_BAUD } from "@common/serial/serialTypes";
 import { SETTING_EMU_TEC1_LATCH_VIEW } from "@common/settings/setting-const";
 import { t } from "@common/i18n/i18n";
@@ -111,6 +112,20 @@ export const tec1gHardwareRenderer: MachineMenuRenderer = (windowInfo, _machine,
     switchItem("tec1g_cart", t("menu.tec1g.cart"), !!effective?.[MC_TEC1G_CART], "cart", MC_TEC1G_CART),
     switchItem("tec1g_joystick", t("menu.tec1g.joystick"), !!effective?.[MC_TEC1G_JOYSTICK], "joystick", MC_TEC1G_JOYSTICK),
     serialMenu(baud, !!effective?.[MC_TEC1G_SERIAL_LOOPBACK]),
+    {
+      id: "tec1g_cards",
+      label: t("menu.tec1g.cards"),
+      submenu: TEC1G_CARDS.map((card) => ({
+        id: `tec1g_card_${card.id}`,
+        label: t(card.labelKey as any),
+        type: "checkbox" as const,
+        checked: !!effective?.[card.configKey],
+        // --- Fitting a card is done with the power off: the machine restarts
+        click: async () => {
+          await setTec1gConfig({ [card.configKey]: !effective?.[card.configKey] }, `Card ${card.id}`);
+        }
+      }))
+    },
     { type: "separator" },
     createBooleanSettingsMenu(SETTING_EMU_TEC1_LATCH_VIEW, { label: t("menu.tec1.latchView") }) as any,
     {

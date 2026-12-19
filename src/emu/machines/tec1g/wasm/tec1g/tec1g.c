@@ -130,14 +130,11 @@ static inline void tec1gSerialTxChanged(uint8_t level);
  */
 static uint32_t tec1gMonoTacts;
 
-/* Milestone (a): the cards (g) are not fitted yet */
-static inline uint8_t tec1gCardsRead(uint16_t address, uint8_t device, uint8_t *value) {
-  (void)address; (void)device; (void)value;
-  return 0u;
-}
-static inline void tec1gCardsWrite(uint16_t address, uint8_t device, uint8_t value) {
-  (void)address; (void)device; (void)value;
-}
+/* The expansion cards (`tec1g-cards.c`) */
+static uint8_t tec1gCardsRead(uint16_t address, uint8_t device, uint8_t *value);
+static void tec1gCardsWrite(uint16_t address, uint8_t device, uint8_t value);
+static void tec1gCardsReset(void);
+static void tec1gCardsEndFrame(void);
 
 // -----------------------------------------------------------------------------
 // TEC-1G parts
@@ -172,6 +169,7 @@ static uint16_t tec1gIoLogPc;
 #include "tec1g-lcd.c"
 #include "tec1g-matrix.c"
 #include "tec1g-serial.c"
+#include "tec1g-cards.c"
 
 /* Every CPU clock step: the tact counter and the frame accounting */
 static void TEC1G_NOINLINE tec1gAdvanceTacts(uint32_t value) {
@@ -184,6 +182,7 @@ static void TEC1G_NOINLINE tec1gAdvanceTacts(uint32_t value) {
     bbsTxAdvance(tec1gMonoTacts);
     indEndFrame(tec1gTactsInCurrentFrame);
     spkEndFrame(tec1gTactsInCurrentFrame);
+    tec1gCardsEndFrame();
     tec1gFrames++;
     tec1gFrameTacts -= tec1gTactsInCurrentFrame;
     tec1gFrameCompleted = 1u;
@@ -278,6 +277,7 @@ uint32_t tec1gGetMemoryCapacity(void) { return TEC1G_STORE_SIZE; }
 static void tec1gResetBoardLatches(void) {
   tec1gApplySwitches();
   tec1gResetPorts();
+  tec1gCardsReset();
   /* TX is the digit latch's bit 6: cleared with it, so the line is low (a break) until software raises it */
   bbsTxForce(0u);
   tec1gSetSystemLatch(0u);

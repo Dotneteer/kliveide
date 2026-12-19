@@ -3693,6 +3693,8 @@ export type MessageKey =
   | "menu.tec1.monitor.mon2"
   | "menu.tec1.monitor.scm18"
   | "menu.tec1.removeUtilities"
+  | "menu.tec1g.card.rtc"
+  | "menu.tec1g.cards"
   | "menu.tec1g.cart"
   | "menu.tec1g.clock.fast"
   | "menu.tec1g.clock.slow"

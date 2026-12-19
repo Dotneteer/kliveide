@@ -1530,5 +1530,15 @@
   "@menu.tec1g.serialLoopback": {
     "context": "Checkbox of the TEC-1G's Serial submenu: a plug on the serial header that wires the board's transmit line (TX) to its receive line (RX), as the DIAGs test program's loopback test asks for. Keep TX and RX.",
     "maxChars": 32
+  },
+  "menu.tec1g.cards": "Cards",
+  "@menu.tec1g.cards": {
+    "context": "Submenu of the TEC-1G's Machine menu: the expansion cards plugged into the board's connectors. Each item is a checkbox; changing one restarts the machine.",
+    "maxChars": 24
+  },
+  "menu.tec1g.card.rtc": "GPIO RTC (DS1302 Clock)",
+  "@menu.tec1g.card.rtc": {
+    "context": "Checkbox in the TEC-1G's Cards submenu: the GPIO real-time clock card, built on the DS1302 timekeeping chip. Keep GPIO, RTC and DS1302 as they are (product and chip names).",
+    "maxChars": 36
   }
 }

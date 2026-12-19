@@ -81,6 +81,15 @@ first (the project template does).
 - **The LCD's DDRAM rows**: 80h, C0h, 94h, D4h; 27h is the last cell of the third displayed row.
 - **The Show the Display Latches** setting is the TEC-1's (`SETTING_EMU_TEC1_LATCH_VIEW`), shared: the latches are
   the same.
+- **Cards (D16)** are C files under `wasm/tec1g/cards/`, included by `tec1g-cards.c` and gated by `tec1gCardsFitted`
+  (`tec1gSetCards`, set at power-on from the configuration); the TypeScript table is
+  `src/emu/machines/tec1g/cards/tec1gCards.ts` (menu, config key, port-map entries). A port no onboard device answers
+  reaches the fitted cards in turn. **A card's read must change nothing**: the IDE's port read reaches it too. A card
+  with time keeps it from `tec1gMonoTacts`, never from the host's clock, so replays match.
+- **The GPIO RTC** (DS1302 on FCh, RP §13.1) is set from the host's time at power-on (`RtcPoke`, journaled) with WP
+  set; its 31 bytes of RAM are carried to the next machine instance in the app session (`rtcBatteryRam`), so MON3's
+  PRAM checksum holds across a configuration change; a fresh RAM fails it and MON3 resets the clock to 2000-01-01.
+  DIAGs adds 2023 to the year register, MON3 2000: Klive follows MON3.
 - **Cross-core suites run the 1G with MON-1B on keypad NMI** (shipped), so CI needs no MON3. Tests that need MON3 skip
   without `.local/tec1g/mon3.rom` or `TEC1G_MON3`.
 
@@ -90,12 +99,13 @@ first (the project template does).
   `serialDrain`, `serialText`, `panelPng`); hardware tests in `test/tec1g-hw/`. **`diags.test.ts` is the integration
   test**: DIAGs boots through checkpoints 0, 2, 3, 5, 6, 7, 9 and every self-test, sizes the RAM for SHADOW, PROTECT and
   U9 as its readme says, passes the loopback with the plug and fails without, computes 100 digits of pi, and runs the
-  hex pad test. It needs no MON3.
+  hex pad test. It needs no MON3. `cards.test.ts` proves the card hooks with the test card (F8h) and drives the
+  DS1302 bit by bit as MON3 does; it also runs DIAGs' GPIO RTC Test and, with MON3, its cold-start detection.
 - `dev/scripts/tec1g-ide-check.cjs` checks the running IDE.
 
 ## Open questions
 
 Q2 (MON3's licence: ship it?), Q3 (writes under the shadow), Q4 (8K/16K chips' jumper nets), Q5 (the slow clock),
 Q6 (the open-bus latch loads), Q7 (the disco LEDs' base), Q8 (the LCD's ROM and times), Q9 (the joystick aliasing),
-Q11 (card ports), Q12 (the debounce). One message to Mark Jelic (copying Brian Chiha for Q2) and one post to the
+Q11 (card ports), Q12 (the debounce), Q16 (the DS1302's unused clock addresses). One message to Mark Jelic (copying Brian Chiha for Q2) and one post to the
 TEC-1 group would settle most of them. **Ask the project author before sending anything.**

@@ -772,4 +772,17 @@ port each — small, and they make the emulated 1G behave like a fully kitted on
 - Not done here: TinyBasic over the terminal (needs a download the author has not approved); a book example run on
   both machines from one project (the book's examples are not in this repository).
 
+### Milestone (g), the card interface and the GPIO RTC (2026-12-19)
+- **The interface (§3.9)**: `tec1g-cards.c` includes each card's file from `cards/` and calls its hooks while its bit
+  in `tec1gCardsFitted` is set (`tec1gSetCards`, at power-on from the configuration): `read` (claims a port), `write`,
+  RESET, and a frame-end hook. The IDE's port read reaches the cards too, so card reads have no side effects. The
+  TypeScript table (`src/emu/machines/tec1g/cards/tec1gCards.ts`) gives the menu (**Machine › Cards**), the config key
+  and the port map's entries. The test card (a register at F8h, read back inverted) proves the hooks.
+- **The GPIO RTC** (`cards/card-rtc.c`, `MC_TEC1G_CARD_RTC`): the DS1302 on FCh, from its datasheet and the card's
+  schematic (RP §13.1): command bytes, single and burst transfers, write protect, CH, 12/24 hours, leap years, the
+  read copy at CE rise and the time write at CE fall. It is set from the host's clock at power-on (journaled); its RAM
+  survives RESET and is carried to the next instance in the app session. Proved by `test/tec1g-hw/cards.test.ts`: the
+  bit-level protocol, MON3's detection and PRAM checksum at the cold start, DIAGs' GPIO RTC Test, and the journal
+  replay suite driving FCh. `stateSize` in the descriptor is not needed: the card state lives in the core's image.
+
 (Later milestones are added below.)

@@ -8,6 +8,8 @@ import type { MessengerBase } from "@common/messaging/MessengerBase";
 import type { CharacterLcdState, FrontPanel } from "@common/frontPanel/frontPanelTypes";
 import { SERIAL_DEFAULT_BAUD, type SerialByte } from "@common/serial/serialTypes";
 import type { IoPortMap } from "@common/ioLog/ioLog";
+import { FrameTerminationMode } from "@emu/abstractions/FrameTerminationMode";
+import { ds1302ClockRegisters, TEC1G_CARDS, tec1gCardBits } from "./cards/tec1gCards";
 import type { TrainerWasmRuntime } from "../trainer/trainerWasmLoader";
 import type { Tec1gExtraFunction, Tec1gWasmV2LoaderOptions, Tec1gWasmV2Runtime } from "./wasm/Tec1gWasmV2Loader";
 
@@ -89,6 +91,13 @@ import {
  * `TrainerWasmMachine`; this class is the 1G's wiring: the ROM chip it composes, U9, the switches and jumpers, the
  * clock, the panel and keys, and Run's recipe per monitor.
  */
+/**
+ * The RTC card's battery-backed RAM (31 bytes, where MON3 keeps its settings and their checksum), carried from one
+ * machine instance to the next within an app session: a configuration change makes a new instance, and on the board
+ * the battery keeps the RAM through a power-off. Not saved across app sessions.
+ */
+let rtcBatteryRam: number[] | undefined;
+
 export class Tec1gWasmV2Machine extends TrainerWasmMachine {
   declare wasmV2Runtime?: Tec1gWasmV2Runtime;
 
@@ -160,6 +169,14 @@ export class Tec1gWasmV2Machine extends TrainerWasmMachine {
     this.pushSwitches();
     this.pushConfig();
     core.SetClockFrequency(this.configuredClock);
+    // --- The cards are fitted at power-on (D16); the RTC's battery kept the host's time, as the Next's RTC reads it
+    const cards = tec1gCardBits(this.config);
+    core.SetCards(cards);
+    if (cards & TEC1G_CARDS.find((c) => c.id === "rtc")!.bit) {
+      ds1302ClockRegisters(new Date()).forEach((value, address) => core.RtcPoke(address, value));
+      core.RtcPoke(7, 0x80); // --- the write-protect bit set, the power-on state MON3 clears (datasheet: undefined)
+      rtcBatteryRam?.forEach((value, i) => core.RtcPoke(0x20 + i, value));
+    }
   }
 
   /** Builds the chip the configuration names; a missing MON3 leaves DIAGs alone (D2) */
@@ -543,8 +560,27 @@ export class Tec1gWasmV2Machine extends TrainerWasmMachine {
     return tec1gKeyMappings;
   }
 
+  /** Every second of machine time, the RTC's RAM goes to the battery (`rtcBatteryRam`) */
+  override executeMachineFrame(): FrameTerminationMode {
+    const result = super.executeMachineFrame();
+    if (this.frameCompleted && this.wasmV2Runtime && (this.tec1g.GetCards() & 0x02) !== 0) {
+      if (++this.framesSinceBattery >= 50) {
+        this.framesSinceBattery = 0;
+        rtcBatteryRam = Array.from({ length: 31 }, (_, i) => this.tec1g.RtcPeek(0x20 + i));
+      }
+    }
+    return result;
+  }
+  private framesSinceBattery = 0;
+
   getIoPortMap(): IoPortMap {
-    return TEC1G_PORT_MAP;
+    const fitted = TEC1G_CARDS.filter((card) => this.config[card.configKey]);
+    if (fitted.length === 0) return TEC1G_PORT_MAP;
+    const cardPorts = fitted.flatMap((card) => card.ports);
+    return {
+      ...TEC1G_PORT_MAP,
+      ports: TEC1G_PORT_MAP.ports.map((p) => cardPorts.find((c) => c.port === p.port) ?? p)
+    };
   }
 
   // ==========================================================================================

@@ -119,6 +119,19 @@ The serial line works only at 4 MHz. On the slow clock, the TEC-1G sends and exp
 times, as the board does.
 </Callout>
 
+## Expansion cards
+
+**Machine › Cards** fits the board's add-on cards. Changing a card restarts the machine, as you would
+switch the board off to plug one in.
+
+- **GPIO RTC (DS1302 Clock)** is the real-time clock card on port FCh. It starts at your computer's date
+  and time and then counts the TEC-1G's own seconds, so it stops while the machine is paused. MON3 finds
+  it when it starts and keeps its settings in the card's 31 bytes of RAM. Klive keeps that RAM while the
+  app runs, so MON3's settings survive a restart or a change of settings; the clock takes your
+  computer's time again at every start. The first time in a session the RAM is blank, so MON3 resets the
+  clock to 1 January 2000: restart the machine to get your computer's time.
+  DIAGs' **GPIO RTC Test** shows the time too, but DIAGs counts the years from 2023, not 2000.
+
 ## Running your own code
 
 Create a project for the TEC-1G (see [TEC-1G Development](/en/reference/z80-assembler/tec-1g/)). Its

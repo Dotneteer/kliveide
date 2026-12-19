@@ -227,6 +227,10 @@ const CORE_OVERRIDES: Record<string, Record<string, ExportClass>> = {
     // --- bytes consumes the core's queue, which a replay refills as it re-runs the frames
     SerialSetBaud: "journaled",
     SerialSetLoopback: "journaled",
+    // --- The cards: fitting one is a host setting; the RTC's time set from the host's clock is host input
+    SetCards: "journaled",
+    RtcPoke: "journaled",
+    RtcPeek: "pure",
     SerialRxWrite: "journaled",
     SerialRxClear: "journaled",
     SerialTxRead: "journaled",

@@ -661,10 +661,12 @@ async function tec1Machine(): Promise<Driver> {
 /**
  * The TEC-1G with MON-1B on keypad NMI (shipped, so CI needs no MON3): hex keys, matrix keys and the joystick, the
  * serial line's RX queue and baud, LCD writes and the system latch, all journaled host input or CPU-visible state
- * (`dev/plans/TEC1G_PLAN.md` §3.9). GO starts a loop at 0800h that reads RX.
+ * (`dev/plans/TEC1G_PLAN.md` §3.9), and the RTC card's lines and time base. GO starts a loop at 0800h that reads RX.
  */
 async function tec1gMachine(): Promise<Driver> {
-  const s = (await createTec1gSession({ rom: "mon1b", nmi: "keypad", mon3: false, config: { tec1gJoystick: true } })).runFrames(40);
+  const s = (
+    await createTec1gSession({ rom: "mon1b", nmi: "keypad", mon3: false, config: { tec1gJoystick: true, tec1gCardRtc: true } })
+  ).runFrames(40);
   // --- GO runs 0800h: a loop there that reads port 03h (RX through the line) and lights the segments. Empty RAM would
   // --- run into a HALT in MON-1B's stack area, which only a key edge ends, and a halted CPU's coalesced history
   // --- records make the pauses crawl (thousands of frames on the fast path, single HALTs in the debug loop)
@@ -693,6 +695,10 @@ async function tec1gMachine(): Promise<Driver> {
           return;
         case 5:
           s.machine.doWritePort(0xff, (n >> 3) & 0x86);
+          return;
+        case 6:
+          // --- The RTC card's lines (CE, /WE, SCLK, data): transfers, clock edges, register writes
+          s.machine.doWritePort(0xfc, (n >> 3) & 0xf0);
           return;
         default:
           s.machine.doReadPort(0x03);

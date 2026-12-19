@@ -70,6 +70,10 @@ export const TEC1G_EXTRA_FUNCTIONS = [
   "SerialRxClear",
   "SerialGetLines",
   "SerialSetLoopback",
+  "SetCards",
+  "GetCards",
+  "RtcPoke",
+  "RtcPeek",
   "SerialGetLoopback",
   "PeekSystemInput",
   "PeekKeys"

@@ -387,6 +387,43 @@ magazine tests do; nothing is committed without a licence that allows it.
 The latch bits FF-D3..D6 are "most likely going to be used for Paged Memory expansion, allowing for up to 512k" (IOP
 L102-105). The cartridge port is a future feature (MM L57).
 
+### 13.1 The GPIO RTC card (emulated, milestone (g))
+
+Sources: the board's schematic `GPIO/RTC/TEC-1G_GPIO_RTC_Schematic_v1-3.pdf` (SCH), the DS1302 datasheet
+`GPIO/RTC/DS1302_RTC_Timekeeper.pdf` (DS, cited by section), MON3 `rtc.z80` (rtc) and `mon3.z80` (M3), DIAGs
+`Diags_RTC.asm` (DR).
+
+- **Board.** OUT FCh clocks a 74HCT174 latch, cleared by ~RSET: D4 drives CE, D5 /WE, D6 SCLK, D7 the data to the
+  chip (SCH). With /WE low a 74HCT125 drives the chip's I/O line from D7; IN FCh enables a second 74HCT125 that puts
+  the I/O line on D0 (SCH). D1-D7 are not driven on a read and float high on the bus pull-ups (§4.2), so the port
+  reads FEh or FFh.
+- **Command byte.** Bit 7 must be 1 (0 disables the transfer), bit 6 selects RAM (1) or clock (0), bits 1-5 the
+  address, bit 0 read (1) or write (0); LSB first (DS "Command byte").
+- **Transfer.** CE high starts one; input bits are taken on SCLK's rising edges; on a read, data goes out LSB first,
+  the first bit on the first falling edge after the command's eighth bit; the chip stops driving I/O on rising edges.
+  Extra SCLK cycles after a single-byte write are ignored; after a single-byte read, the byte is retransmitted
+  (DS "CE and clock control", "Data input", "Data output").
+- **Burst.** Address 31 (clock BEh/BFh, RAM FEh/FFh) transfers registers from address 0 on; a clock burst write must
+  send all eight registers or nothing is written (DS "Burst mode").
+- **Registers** (DS Table 3): seconds 80h/81h (bit 7 CH: 1 stops the oscillator), minutes 82h, hours 84h (bit 7 12/24,
+  bit 5 AM/PM in 12-hour mode), date 86h, month 88h, day of week 8Ah (1-7), year 8Ch, control 8Eh (bit 7 WP, bits 0-6
+  read 0), trickle charger 90h (5Ch at power-on). Values are BCD. RAM: 31 bytes, C0h-FCh (read address +1).
+- **Write protect** blocks writes to every register but the control register (DS "Write-protect bit"). The power-on
+  state of CH and WP is not defined (DS "Clock halt flag", "Write-protect bit").
+- **Timing.** The time registers are read from a copy taken when CE rises, and writes reach the clock when CE falls;
+  writing the seconds resets the countdown chain (DS "Clock/calendar"). Leap years are compensated up to 2100 (DS
+  "Features").
+- **Pulldowns.** CE, SCLK and I/O have 40 kΩ pulldowns, so an undriven I/O reads 0 (DS "Pin description").
+- **MON3.** Writes with CE 10h and the data on bit 7, then |40h to raise SCLK; reads with /WE high (30h), each bit
+  70h then 30h and `IN` bit 0 (rtc L41-68). Detection (`checkDS1302Present`) writes 8E00h and 9000h, then needs
+  seconds < 5Ah and day < 08h (rtc L504-575); the cold start sets MCB bit 6 when it finds one (M3 L376-385). PRAM
+  bytes 0-15 are MON3's, byte 30 their checksum (two's complement of the sum); a mismatch resets the PRAM and the
+  clock to 01:00 AM, Monday 1 January 2000 in 12-hour mode (rtc L74-100, L1022-1050). Year 00 is 2000 and day 1
+  Monday (GPIO/RTC readme L17-25).
+- **DIAGs** shows the year register added to **2023**, not 2000 (DR L155-163), and names day 1 Monday
+  (`Diags_Strings_Variables.asm` L136).
+- **Not stated anywhere:** what the clock registers at addresses 9-30 read. Klive reads 00h (derived; listed in §16).
+
 ## 14. What the TEC-1G shares with Klive's TEC-1
 
 | Area | TEC-1 (Klive) | TEC-1G | Same? |
@@ -437,3 +474,4 @@ L102-105). The cartridge port is a future feature (MM L57).
 | Q13 | 8x8 port names (05h X or Y?) | Follow MON3's `RGBScan` and the RGB readme | — |
 | Q14 | The cartridge's behaviour beyond "jp 8000h" | Future hardware | Later |
 | Q15 | The `tec1group/TEC-1G` mirror's head differs from Mark Jelic's | **Settled (2026-12-19)**: an ancestor, 80 commits behind; `ROMs/`, `Schematics/`, `Docs/` identical (§1) | — |
+| Q16 | What the DS1302's clock addresses 9-30 read (no register there, DS Table 3) | Klive reads 00h (derived, §13.1) | Read address 9 on a board |

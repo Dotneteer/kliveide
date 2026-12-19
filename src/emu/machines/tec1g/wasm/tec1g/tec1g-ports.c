@@ -187,8 +187,12 @@ uint32_t tec1gReadPort(uint32_t address) {
       return tec1gLcdPeekStatus();
     case TEC1G_DEV_MATRIX:
       return tec1gMatrixRead((uint8_t)(address >> 8));
-    default:
+    default: {
+      /* A card's read changes nothing (the test card's register, the RTC's I/O line) */
+      uint8_t value = TEC1G_OPEN_BUS;
+      if (tec1gCardsRead((uint16_t)address, tec1gDecodePort((uint16_t)address), &value)) return value;
       return TEC1G_OPEN_BUS;
+    }
   }
 }
 void tec1gWritePort(uint32_t address, uint32_t value) { tec1gCpuWritePort((uint16_t)address, (uint8_t)value); }
