@@ -94,6 +94,7 @@ import { createCommandResultPanel } from "./appIde/DocumentPanels/CommandResult"
 import { asmKz80LanguageProvider } from "./appIde/project/asmKz80LanguageProvider";
 import { asmZxbLanguageProvider } from "./appIde/project/asmZxbLanguageProvider";
 import { zxBasLanguageProvider } from "./appIde/project/zxBasLanguageProvider";
+import { sinclairBasicLanguageProvider } from "./appIde/project/sinclairBasicLanguageProvider";
 import { BreakpointsPanel } from "./appIde/SideBarPanels/BreakpointsPanel";
 import { BreakpointsBadge } from "./appIde/SideBarPanels/BreakpointsBadge";
 import { UnitTestsPanel } from "./appIde/SideBarPanels/UnitTestsPanel";
@@ -1009,6 +1010,16 @@ export const fileTypeRegistry: FileTypeEditor[] = [
     icon: "file-zxbas"
   },
   {
+    // --- A Sinclair BASIC listing (`dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md` D1); a project may map
+    // --- `.bas` to it through its `languages` setting
+    matchType: "ends",
+    pattern: ".sbas",
+    ignoreCase: true,
+    editor: CODE_EDITOR,
+    subType: "sinclairbas",
+    icon: "file-sinclairbas"
+  },
+  {
     matchType: "ends",
     pattern: ".bas",
     // --- A tokenised HT-1080Z program, by its content (`dev/plans/HT1080Z_TAPE_VIEWERS_PLAN.md` D1-D3);
@@ -1632,6 +1643,7 @@ export const customLanguagesRegistry: MonacoAwareCustomLanguageInfo[] = [
   asmKz80LanguageProvider,
   asmZxbLanguageProvider,
   zxBasLanguageProvider,
+  sinclairBasicLanguageProvider,
   ksxLanguageProvider,
   sjasmZ80LanguageProvider,
   asm6502LanguageProvider,

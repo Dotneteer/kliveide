@@ -1,0 +1,12 @@
+# A Sinclair BASIC listing: numbered lines as you would type them into the Spectrum.
+# Build checks every line with the ROM's own syntax check; Run puts the program in memory and RUNs it.
+# This one is 128 BASIC, so PLAY is a keyword.
+#!model 128
+#!name hello
+
+10 BORDER 1: PAPER 1: INK 7: CLS
+20 PRINT AT 10,8;"Hello from Klive!"
+30 PLAY "O5cdefgab"
+40 FOR i=0 TO 7: BORDER i: NEXT i
+50 PRINT AT 21,0;"Press a key"
+60 PAUSE 0: GO TO 10

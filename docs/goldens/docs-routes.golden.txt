@@ -169,6 +169,7 @@
 /en/guides/languages/klive-basic/index.html
 /en/guides/languages/klive-z80-assembler/index.html
 /en/guides/languages/pasta80/index.html
+/en/guides/languages/sinclair-basic/index.html
 /en/guides/languages/sjasmplus/index.html
 /en/guides/languages/z88dk/index.html
 /en/guides/languages/zx-basic/index.html

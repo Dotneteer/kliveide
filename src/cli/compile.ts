@@ -13,6 +13,9 @@ import { Z88DK_INSTALL_FOLDER } from "@main/z88dk-integration/z88dk-config";
 import { resolveSettingsFilePath } from "@main/settings-path";
 import { CliError, EXIT_INTERNAL, usageError } from "./exit-codes";
 import { buildRootPath, languageOf, type CliProject } from "./project";
+import { createCliMachine } from "./headless";
+import { SINCLAIR_BASIC_LANGUAGE, useSinclairCheckMachines } from "@main/sinclair-basic/SinclairBasicCompiler";
+import type { RomCheckMachine } from "@main/sinclair-basic/romSyntaxCheck";
 
 /*
  * The compile step without the renderer (`dev/plans/UNIT_TESTS_CLI_PLAN.md` D5, D6, T4): the IDE's own
@@ -168,6 +171,13 @@ export async function compileProject(project: CliProject, options: CompileOption
   if (language === "sjasmp") {
     const merged = { ...userSettings, ...projectSettings };
     writePath(projectSettings, SJASMP_EXECUTABLE_PATH, resolveSjasmplus(options, merged, env, cwd));
+  }
+  if (language === SINCLAIR_BASIC_LANGUAGE) {
+    // --- The ROM check boots its 48K or 128K from the cores and ROMs next to the command line
+    useSinclairCheckMachines(
+      async (machineId) =>
+        (await createCliMachine({ machineId, baseDir: __dirname, env, romOverrides: {} })) as unknown as RomCheckMachine
+    );
   }
   if (language === "c") {
     // --- `--z88dk`, then `Z88DK`; else the settings, else the compiler's own detection (`~/z88dk`, ...)

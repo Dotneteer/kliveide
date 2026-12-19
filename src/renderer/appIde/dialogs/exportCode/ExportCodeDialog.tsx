@@ -13,6 +13,9 @@ import { useDispatch, useRendererContext } from "@renderer/core/RendererProvider
 
 import { ExportCodeController } from "./ExportCodeController";
 import { formatOptionsFor, type ExportCodeEnvironment } from "./ExportCodeModel";
+import { isSinclairBasicFile } from "@renderer/appIde/utils/basic-listing-export";
+import { createSettingsReader } from "@common/utils/SettingsReader";
+import { LANGUAGE_SETTINGS } from "@common/structs/project-const";
 import type { ExportCodeDialogResult, ExportCodePorts } from "./ExportCodePorts";
 import { ExportCodeView } from "./ExportCodeView";
 
@@ -41,9 +44,11 @@ export const ExportCodeDialog = ({ onClose, onExport }: Props) => {
 
   // --- The formats follow the machine the code is built for, read once at open as the settings are
   const machineId = useRef(store.getState()?.emulatorState?.machineId).current;
+  // --- ...and the build root's language: a Sinclair BASIC listing exports as a program file
+  const language = useRef(buildRootLanguage(store)).current;
   const env = useMemo<ExportCodeEnvironment>(
-    () => ({ validation: validationService, formats: formatOptionsFor(machineId) }),
-    [validationService, machineId]
+    () => ({ validation: validationService, formats: formatOptionsFor(machineId, language) }),
+    [validationService, machineId, language]
   );
 
   const callbacksRef = useRef({ onClose, onExport });
@@ -105,3 +110,11 @@ export const ExportCodeDialog = ({ onClose, onExport }: Props) => {
     </Modal>
   );
 };
+
+/** `sinclairbas` when the project's build root is a Sinclair BASIC listing: its exports differ */
+function buildRootLanguage(store: { getState(): any }): string | undefined {
+  const state = store.getState();
+  const root = state?.project?.buildRoots?.[0];
+  if (!root) return undefined;
+  return isSinclairBasicFile(root, createSettingsReader(state).readSetting(LANGUAGE_SETTINGS)) ? "sinclairbas" : undefined;
+}

@@ -243,6 +243,7 @@ describe("the project and the options (D2, D6)", () => {
   it("finds the build root's language, the project's extensions first", () => {
     expect(languageOf("/p/main.kz80.asm", {})).toBe("kz80-asm");
     expect(languageOf("/p/main.asm", {})).toBe("kz80-asm");
+    expect(languageOf("/p/program.sbas", {})).toBe("sinclairbas");
     expect(languageOf("/p/main.sjasm", {})).toBe("sjasmp");
     expect(languageOf("/p/main.z80", { languages: { sjasmp: ".z80|.s" } })).toBe("sjasmp");
     expect(languageOf("/p/main.zxbas", {})).toBe("zxbas");

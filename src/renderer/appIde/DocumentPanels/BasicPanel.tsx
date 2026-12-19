@@ -44,6 +44,8 @@ import {
   useBasicViewStatePersistence
 } from "./basicViewState";
 import { useT } from "@common/i18n/useT";
+import { PANE_ID_BUILD } from "@common/integration/constants";
+import { BASIC_LISTING_MACHINES } from "@renderer/appIde/utils/basic-listing-export";
 
 const BasicPanel = ({ document, viewState }: DocumentProps<BasicViewState>) => {
   // --- Get the services used in this component
@@ -59,7 +61,7 @@ const BasicPanel = ({ document, viewState }: DocumentProps<BasicViewState>) => {
 
   // --- Use these app state variables
   const machineState = useSelector((s) => s.emulatorState?.machineState);
-  const { machineService } = useAppServices();
+  const { machineService, ideCommandsService, outputPaneService } = useAppServices();
   const machineCharSet = charSetOfModel(machineService.getMachineInfo());
   // --- The ZX81 and ZX80 keep their programs in their own formats; a ZX80 with the 8K ROM runs the
   // --- ZX81's BASIC
@@ -280,6 +282,21 @@ const BasicPanel = ({ document, viewState }: DocumentProps<BasicViewState>) => {
               dispatch(setIdeStatusMessageAction(t("panels.doc.basic.copied"), true));
             }}
           />
+          {/* --- The Spectrums' programs save as a Sinclair BASIC listing (SINCLAIR_BASIC_LISTING_PLAN D8) */}
+          {BASIC_LISTING_MACHINES.includes(machineId) && (
+            <SmallIconButton
+              iconName="file-sinclairbas"
+              title={t("panels.doc.basic.saveListing")}
+              clicked={async () => {
+                const buildPane = outputPaneService.getOutputPaneBuffer(PANE_ID_BUILD);
+                const result = await ideCommandsService.executeCommand("expbas", buildPane);
+                if (!result.success) {
+                  await ideCommandsService.executeCommand("outp build");
+                }
+                dispatch(setIdeStatusMessageAction(result.finalMessage ?? "", result.success));
+              }}
+            />
+          )}
         </PanelHeaderGroup>
         <PanelHeaderGroup>
           <LabeledSwitch

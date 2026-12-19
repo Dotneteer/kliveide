@@ -1,8 +1,9 @@
 # Sinclair BASIC Listings Plan (issue #1769)
 
-Status: **in progress**. Phase 0 (the spike) is done, its results in §4.1; Phase 1 (the listing
-language) is done, its as-built notes in §5.1; Phase 2 (compiler, ROM check, Run) is done, its
-as-built notes in §6.1. Phase 3 (the IDE) is next.
+Status: **done** (2026-12-19). Phase 0 (the spike) results are in §4.1, and the as-built notes of
+Phase 1 (the listing language) in §5.1, Phase 2 (compiler, ROM check, Run) in §6.1 and Phase 3 (the IDE,
+export, templates, CLI, docs) in §7.1. The durable record is `dev/ai/sinclair-basic.md`; what is left
+is §8.
 
 Issue: [Dotneteer/kliveide#1769](https://github.com/Dotneteer/kliveide/issues/1769), "Implement ZX
 BASIC", by spectrumcomputing. It asks for Sinclair BASIC (the interpreter in the Spectrum's ROM) as
@@ -428,6 +429,34 @@ What the code settled:
   escapes, the directives, errors, Run/Export; screenshots from a `guides-*` doc-shots recipe.
 - `dev/ai/sinclair-basic.md`: the durable record (decisions, format, the ROM-check entry points),
   and an AGENTS.md pointer.
+
+### 7.1 Phase 3 as built (2026-12-19)
+
+- **Editor**: `sinclairBasicLanguageProvider.ts` classes the tokens $A5-$FF from `ZxSpectrumChars` as
+  `function` ($A5-$C4), `operator` (OR, AND, `<=`, `>=`, `<>`: $C5-$C9) or `statement` (the rest; TO and
+  STEP are statements, not operators), matched in any case and spacing, longest first. Tested through a
+  small Monarch simulator (`test/renderer/sinclairBasicLanguage.test.ts`).
+- **Icon**: `file-sinclairbas.svg`, a white "S" on the Spectrum-stripe red `#E33939`. A first draft (a
+  near-black tile with the four stripes) failed the badge rule (≥3.5:1 for the tile on both explorer
+  rows); the rule's narrow luminance band is now recorded in `dev/ai/ui-theming-intent-and-lessons.md`.
+- **Export**: a separate module, `src/common/basic/basicProgramExport.ts`, not `buildExportDisk`: a BASIC
+  program has no code segments or loader, so the disk gets the program itself as the file its boot runs
+  (`DISK`, `boot.B`, `run`). The Export dialog offers tape plus the machine's disk formats, never hex,
+  when the build root is a listing (`formatOptionsFor(machineId, language)`). `-n` overrides `#!name`.
+- **Panel export**: the command is `expbas [filename]`. The dialect of the program in memory comes from
+  FLAGS bit 4 (set by the 128 editor), proved on the real 128K ROM. The header comment names the
+  machine's display name and the time. With a project, the save dialog has no `settingsId` (it opens
+  in `code/`); without one it uses `basicListingExport`.
+- **Templates**: `sinclair-basic` for sp48, sp128 and spp3e (the +3 shares the 128 program). Their
+  `build.ksx` has no `debugCode`; the Debug button then runs the predefined `debug`, which builds and
+  refuses (D7).
+- **CLI**: `.sbas` in `languageOf`; the CLI hands the ROM check its own machine factory
+  (`useSinclairCheckMachines` with `createCliMachine`), because the app's paths to cores and ROMs do not
+  exist next to the CLI bundle. `klive run` uses the same plan and flow as the IDE; `klive build --out`
+  writes `.tap/.tzx/.dsk/.trd/.mdr`.
+- **Docs**: `guides/languages/sinclair-basic.mdx` with two generated shots (recipe
+  `guides-sinclair-basic`), the `expbas` reference, the `.sbas` row in File types, the BASIC Listing
+  page's new button.
 
 ## 8. Follow-ups (not in this plan)
 

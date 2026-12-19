@@ -1,0 +1,4 @@
+# klive build/run of a Sinclair BASIC listing: the program pokes 42 at 32768 and stops
+#!name poke
+10 POKE 32768,6*7
+20 STOP

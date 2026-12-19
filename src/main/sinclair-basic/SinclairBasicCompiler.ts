@@ -44,6 +44,14 @@ class PublicRomProvider implements IFileProvider {
 
 let sharedChecker: RomSyntaxChecker | undefined;
 
+/**
+ * Makes the ROM check boot its machines through `create`: the command line finds its cores and ROMs
+ * next to itself, not where the app keeps them
+ */
+export function useSinclairCheckMachines (create: (machineId: string) => Promise<RomCheckMachine>): void {
+  sharedChecker = new RomSyntaxChecker((id) => create(id === "sp48" ? MI_SPECTRUM_48 : MI_SPECTRUM_128));
+}
+
 /** The process's ROM checker: the app's own cores and ROMs */
 function productChecker (): RomSyntaxChecker {
   sharedChecker ??= new RomSyntaxChecker(async (id) => {

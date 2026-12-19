@@ -2324,7 +2324,11 @@ async function startBackgroundCompile(
   // --- compilers (SjasmPlus, etc.)
   const langInfo = customLanguagesRegistry.find((l) => l.id === language);
   const isBuiltInCompiler =
-    langInfo?.compiler === "Z80Compiler" || langInfo?.compiler === "M6502Compiler" || language === "zxbas";
+    langInfo?.compiler === "Z80Compiler" ||
+    langInfo?.compiler === "M6502Compiler" ||
+    language === "zxbas" ||
+    // --- The ROM's syntax check runs on Klive's own cores (SINCLAIR_BASIC_LISTING_PLAN D4)
+    language === "sinclairbas";
   if (!allowCompile && !isBuiltInCompiler) {
     return true;
   }

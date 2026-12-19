@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!--
+    Sinclair BASIC listing (.sbas, dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md D1). The construction of
+    file-kz80-asm.svg and file-k6502-asm.svg: a coloured tile carrying a white glyph, so the icon brings
+    its own contrast to the explorer rows.
+
+    #E33939, the red of the Spectrum's stripes, is a hue no other file badge uses: white reads 4.3:1 on
+    it, and the tile holds 3.8:1 on both the dark (#202020) and the light (#f1f1f1) row. It
+    deliberately ignores `currentColor`, like the other file icons.
+  -->
+
+  <!-- Tile -->
+  <rect x="2" y="2" width="20" height="20" rx="3" fill="#E33939" stroke="none"/>
+
+  <!-- "S", stroked so it stays crisp at the 16px the explorer renders it at -->
+  <path d="M15.2 8.2a3.4 2.8 0 0 0-3.2-1.7c-2 0-3.4 1-3.4 2.5 0 3.3 6.8 1.9 6.8 5.4 0 1.6-1.5 2.8-3.6 2.8a3.6 3 0 0 1-3.4-1.8"
+        fill="none" stroke="#ffffff" stroke-width="2.6"/>
+</svg>
