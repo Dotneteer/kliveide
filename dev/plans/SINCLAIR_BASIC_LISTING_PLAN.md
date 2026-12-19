@@ -1,6 +1,7 @@
 # Sinclair BASIC Listings Plan (issue #1769)
 
-Status: **in progress**. Phase 0 (the spike) is done and nothing in it is left open; its results are in §4.1.
+Status: **in progress**. Phase 0 (the spike) is done, its results in §4.1; Phase 1 (the listing
+language) is done, its as-built notes in §5.1.
 
 Issue: [Dotneteer/kliveide#1769](https://github.com/Dotneteer/kliveide/issues/1769), "Implement ZX
 BASIC", by spectrumcomputing. It asks for Sinclair BASIC (the interpreter in the Spectrum's ROM) as
@@ -307,6 +308,47 @@ ones). Programs were installed as `installProgram()` does.
   model (the product version of `installProgram()`), shared by Run, Inject and the tests.
 - Extend `test/basic/spectrum-basic-tokenizer.test.ts`; new `test/basic/sinclair-listing.test.ts`
   (every D3 form, every D4.1 error with its column, round trip through `decodeBasicProgram`).
+
+### 5.1 Phase 1 as built (2026-12-19)
+
+Files: `src/common/basic/spectrumBasicTokenizer.ts` (reworked), `sinclairListing.ts` (the reader),
+`sinclairListingWriter.ts` (the writer), `sinclairMessages.ts` (`sinclairMessage(code, args)`),
+`basicProgramImage.ts`; the texts are `compiler.sinclair.S001`-`S021` (reader) and `W001`-`W005`
+(writer) in `src/common/i18n/locales/en/compiler.json`. Tests: `test/basic/sinclair-listing.test.ts`,
+`sinclair-listing-roundtrip.test.ts`, `basic-program-image.test.ts`; the Interface 1 hardware tests'
+`installProgram()` now uses `installBasicProgram()`, so it runs on the 48K and 128K cores there.
+
+What the code settled that the plan left open:
+- **The tokeniser's core reads units** (`tokenizeUnits`): a code and a raw flag; raw units (from
+  escapes) are copied and never start a keyword, a number or a string. Each output byte names the
+  unit it came from, which is how errors, and later the ROM's X_PTR, get their columns. The string
+  API is unchanged for the disk code, with one fix for every caller: **DEF FN parameters now get
+  their slot** (`0E` and five zeros), so a `.bas` with `DEF FN` imported onto a disk works.
+  Dropping the space before a keyword is an option only the reader sets.
+- **Continuation** needs the `\` to be a line's very last character: `\` and two spaces at a line's
+  end is the empty block graphic, not a continuation. The next line's indentation is dropped.
+- **Directives (`#!`) belong to the header**, never to a block's comments; a label alone on its line
+  (`@loop:`) belongs to the next line's block.
+- **Labels** follow zmakebas as observed: `@name:` defines (alone: the next line), a reference is the
+  longest defined label matching at the `@` (so `@loop)` and `@start,1` work), in strings too; only
+  with `#!labels`. In a numbered listing `@` is a plain character, as in zmakebas.
+- **The reader gives each line twice**: `typed` (no hidden numbers, no DEF FN slots: what goes into
+  E_LINE for the ROM's check, with `typedOrigins` for every byte) and `bytes` (Klive's own hidden
+  numbers). Hidden numbers written out as `\{14}...` are taken out of `typed` into `kept` (their
+  offset), for Phase 2 to put back after the ROM's check.
+- **Unicode**: the block elements U+2580-U+259F map to $80-$8F by quadrant (bit 0 top right, 1 top
+  left, 2 bottom right, 3 bottom left); tabs are read as spaces; trailing spaces are dropped unless
+  an escape holds them.
+- **The writer's round trip** is exact for programs Klive made. For programs the ROM made it is
+  exact except two things Build handles: a fraction's hidden form (the ROM's rounding; the writer
+  drops it when the value agrees to 2^-30 and Build makes the ROM's again) and DEF FN slot contents
+  (always dropped, written as zeros). The writer reads every line back and reports one that does
+  not come back (`W005`). A line 0 (Float Spy has one) is written, reported (`W001`), and refused by
+  the reader (`S006`), as the plan says.
+- **Writer spacing**: a keyword gets a separator space before it unless it follows a space or `(`,
+  and after it when it is a word; a space the program stores next to a keyword is written as two.
+- **Program image**: PROG and RAMTOP are read from the machine; a program that would leave less
+  than 512 bytes below RAMTOP is refused (`BasicProgramTooLargeError`, for Phase 2's message).
 
 ## 6. Phase 2: Compiler, syntax check and Run
 
