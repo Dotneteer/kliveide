@@ -117,7 +117,7 @@ let pendingBlock = [];
  * `observed`, read from the code at the label and from the code that uses it): second entry points into a
  * commented routine, and the data its routines point at.
  */
-const AUTHORED = {
+const AUTHORED_SC = {
   0x008e: "A HALT on its own: the CPU waits here for a reset or an interrupt.",
   0x03b8: 'The board name PCBTYP points HL at: the zero-terminated string "SC-1".',
   0x03bd: "The board type PCBTYP returns in A: 01h, the Southern Cross.",
@@ -136,8 +136,32 @@ const AUTHORED = {
   0x12fb: "WRDOUT's second entry: sends the two characters at HL to the serial port (see WRDOUT).",
   0x12fe: "WRDOUT's third entry: sends the one character at HL to the serial port (see WRDOUT)."
 };
-// --- They are written for the Southern Cross build's addresses: the TEC-1F build gets the listing's own text only
-if (TEC1F) for (const key of Object.keys(AUTHORED)) delete AUTHORED[key];
+/*
+ * The same 13 labels in the TEC-1F build, read from its own code (`TEC1_PLAN.md` D10): other addresses, and PCBTYP
+ * returns "TEC-1F" and 02h.
+ */
+const AUTHORED_TEC1F = {
+  0x008b:
+    "A HALT on its own: the CPU waits here for a reset or an interrupt. The cold start puts\n" +
+    "its address in SYSERR, so an invalid system call ends here.",
+  0x03b8: 'The board name PCBTYP points HL at: the zero-terminated string "TEC-1F".',
+  0x03bf: "The board type PCBTYP returns in A: 02h, the TEC-1F.",
+  0x03c0: 'The version string VERS points HL at: the zero-terminated "1.8".',
+  0x03c4: "The version VERS returns in A, in BCD: 18h, version 1.8.",
+  0x03c5: 'The keyboard name KBDTYP points HL at: the zero-terminated "Hardware".',
+  0x03ce: "The keyboard type KBDTYP returns in A: 01h, the 74C923 encoder.",
+  0x03fe:
+    "CONVHI's second entry, after its four RLCAs: converts the low nybble of A to its\n" +
+    "seven-segment pattern. Entry and exit as CONVHI.",
+  0x0bdb: "The LOSE tune for MUSIC, which the code at $0BAE plays: seven note bytes, the last 1Fh.",
+  0x0d2f:
+    "The clock's key menu for MENU: 4 entries, the keys Fn, AD, + and - (10h-13h), then their\n" +
+    "handlers CLKEXT, SETCLK, CALKEY and CALKEY.",
+  0x130a: "SPCBUF's second entry: stores A at (HL) and moves HL on.\nEntry: A, HL.\nExit: HL one higher.",
+  0x131b: "WRDOUT's second entry: sends the two characters at HL to the serial port (see WRDOUT).",
+  0x131e: "WRDOUT's third entry: sends the one character at HL to the serial port (see WRDOUT)."
+};
+const AUTHORED = TEC1F ? AUTHORED_TEC1F : AUTHORED_SC;
 
 const isSeparator = (line) => /^[-=*_ ]*$/.test(line);
 const annotation = (address) => {
@@ -305,8 +329,7 @@ const sidecar = {
   sourceCode: SOURCE_CODE,
   authoring: "dev/ai/rom-annotations/README.md",
   // --- What `npm run rom:annotations -- level` measures for the import (2026-12-18); re-check after a re-import
-  // --- The TEC-1F build lacks Klive's synopses for the labels its listing leaves bare: level 1 until they are written
-  level: TEC1F ? 1 : 2,
+  level: 2,
   pages: { 0: { crc32, name: TEC1F ? "Southern Cross Monitor 1.8 (TEC-1F)" : "Southern Cross Monitor 1.8", jumpLabels } },
   banks: { 0: { offsetIndex: 0, regions, localLabels, lineAnnotations: line } },
   provenance

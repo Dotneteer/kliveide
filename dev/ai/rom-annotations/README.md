@@ -239,4 +239,6 @@ OZ's own source under the exemption above (`z88-authoring-guide.md`); bank 9, BB
 other OZ releases (`z88v50b`, `z88ukv40`) can be imported from their own tags the same way. The SAM Coupé's
 ROM 3.0 ships at level 2, both pages, and 3.1 by
 `inherits` (`sam-authoring-guide.md`). The Southern Cross Monitor 1.8 (`sc-scm18.rom.dis`) is shipped at level 2,
-imported from its own listing under the second exemption above (`sc-authoring-guide.md`).
+imported from its own listing under the second exemption above (`sc-authoring-guide.md`). The TEC-1's monitors are
+all at level 2 (`tec1-authoring-guide.md`): MON-1 and MON-2 from scratch under D4, MON-1A and 1B by `inherits`, and
+the TEC-1F's SCM 1.8 imported like the Southern Cross's.

@@ -80,10 +80,10 @@ Nim, `AD 0018 GO GO` for Lunar Lander, and `AD 0028 GO GO` or `AD 0030 GO GO` fo
 **Machine › Monitor** lists the monitors the model's ROM socket takes. Choosing one restarts the
 machine.
 
-- **MON-1A** is MON-1 with a sequencer at 05B0h that plays the bytes from 0800h to port 3 and the bytes
-  from 0B00h to port 4.
-- **MON-1B** is MON-1 that, when you press RESET while a program runs, keeps the program's registers in
-  memory below 0FF0h for you to read.
+- **MON-1A** and **MON-1B** add two things to MON-1. When you press RESET while a program runs, they
+  keep the program's registers in memory at 0FD8h-0FEFh for you to read. And they have a sequencer at
+  05B0h that plays the bytes from 0800h to port 3 and the bytes from 0B00h to port 4. The two differ
+  only in the last 30 bytes of the ROM, which no code reads.
 - **MON-2** starts at 0900h and uses Shift: Shift and **+** inserts a byte at the address, Shift and
   **−** deletes it.
 - **MON-1B and MON-2 (2732)** is the chip the kits shipped from issue 14 of the magazine on. The board's

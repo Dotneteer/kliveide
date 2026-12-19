@@ -61,10 +61,11 @@ learner types (`test/tec1-hw/inject.test.ts`). A started program has the SP its 
   `Tec1KeyMappings.ts`.
 - **D9** Run injects the code, writes the monitor's address variable and presses its keys on the keypad model, from
   its key loop. Placement is per monitor.
-- **D10** no ROM annotations for the GPL monitors in version 1 (their only listings are GPL-annotated
-  reconstructions, and rule D4 forbids annotating from a published commented disassembly). SCM 1.8's TEC-1F build
-  ships `tec1-scm18-1f.rom.dis`, imported from its own MIT listing (`import-scm-listing.cjs --tec1f`), at level 1:
-  its 13 bare labels still need Klive's synopses. Every monitor is in the annotation catalog and known by its CRC
+- **D10** (changed 2026-12-19) every monitor Klive ships is annotated to level 2
+  (`dev/ai/rom-annotations/tec1-authoring-guide.md`): MON-1 and MON-2 **from scratch under rule D4**, never from the
+  GPL listings (their only listings are commented reconstructions), MON-1A and 1B by `inherits` from MON-1; SCM 1.8's
+  TEC-1F build imported from its own MIT listing (`import-scm-listing.cjs --tec1f`), with Klive's synopses for the
+  13 labels it leaves bare. Annotation work opens none of the files that quote the listings (this one included). Every monitor is in the annotation catalog and known by its CRC
   (`romIdentity.ts`, kind `tec1-monitor`); the 2732's halves are the MON-2 and MON-1B images.
 - **D11** the shared I/O log with NMI event rows, a per-model port map (`src/common/tec1/portMap.ts`) for
   breakpoints (`getIoPortMap`) and the disassembly (the custom disassembler's context carries `modelId`). The

@@ -2950,3 +2950,51 @@ method — which harness runs, which coverage scenarios, which manual pages, whi
   addresses, so the importer leaves them out for this build; writing this build's is what level 2 needs.
 - The GPL monitors (MON-1, 1A, 1B, 2) ship without annotations (plan D10).
 - **Level:** 1, shipped.
+
+### 2026-12-19 — SCM 1.8, the TEC-1F build, to level 2
+
+- **What:** `tec1-scm18-1f.rom.dis`: synopses for the 13 labels the listing leaves bare (STOP, TYPESZ, TYPEBF,
+  VERSZ, VERBCD, KYBSZ, KYBDBF, CONVLO, LOSE, TIMKEY, INBUF, BYTOUT, NYBOUT), now 948 line annotations. Measured and
+  recorded level 2.
+- **Klive's own (observed):** each read from the TEC-1F build's own code at the label and at its users, in the
+  MIT listing's statements (the exemption's source): PCBTYP ($03A3) returns "TEC-1F" and 02h, the cold start
+  ($0234) puts STOP in SYSERR, $0BAE loads LOSE, $0D27 passes TIMKEY to MENU, SPCBUF/BCRLF call INBUF, WRDOUT falls
+  into BYTOUT and NYBOUT. The Southern Cross build's synopses for the same labels were the model for the wording;
+  its addresses and values were not reused. `import-scm-listing.cjs --tec1f` writes them (`AUTHORED_TEC1F`); the
+  Southern Cross build's re-import is byte-identical.
+- **Level:** 2, shipped.
+
+### 2026-12-19 — TEC-1 MON-1, MON-1A, MON-1B, from scratch (rule D4), level 2
+
+- **What:** `tec1-mon1.rom.dis` (88 labels, 39 regions), `tec1-mon1b.rom.dis` (`inherits` MON-1: 83 of its 88
+  labels bind; 17 own labels re-authoring the spans that changed and the new code at $05B0 and $05F0) and
+  `tec1-mon1a.rom.dis` (`inherits` 1B then MON-1; own entries only for $060B-$07FF). Every entry `observed`
+  (1B's 37 copied unchanged lines `derived`). Measured and recorded level 2.
+- **Looked at:** the ROM bytes only, through `tools/tec1-dis.cjs` (written for this session) and `xxd`; byte
+  comparisons of the three ROMs; `rom:annotations` `level`, `skeleton` and `bind`; `check-annotations.cjs`. Runs on
+  the WASM core through `createTec1Session` (scratch tests, deleted): boot state, address and data entry, the three
+  games, the tunes, RST $38 on each monitor, 1B's sequencer through the I/O log. Interface code read: the harness
+  sessions, `romInheritance.ts`, `romBinding.ts`, `romAnnotationTools.ts`.
+- **Not opened:** John Hardy's listings, MAME, the magazines, the web, and every file in this repository that quotes
+  them (`dev/research/tec-1/`, `TEC1_PLAN.md`, `dev/ai/tec-1.md`, `src/common/tec1/monitors.ts`, `test/tec1-hw/`,
+  the READMEs and docs pages, the SCM sidecars). Written by a fresh agent, since the session that ran the TEC-1 plan
+  had read the listings. Rejected as ready-made: the font label quoted in `test/harness/tec1/session.ts` (used
+  `DIGIT_PATTERNS`), the three games' published titles (used `SHOOT_GAME`, `TAKE_GAME`, `DESCENT_GAME`), and
+  `SCAN`/`SCAN_DISPLAY` (used `SHOW_DIGITS`).
+- **Level:** 2, shipped.
+
+### 2026-12-19 — TEC-1 MON-2, from scratch (rule D4), level 2
+
+- **What:** `tec1-mon2.rom.dis`: 82 labels, 417 line annotations, 78 regions (the font, the start digits, two scroll
+  messages, the note table, 38 fills). Every entry `observed`. Measured and recorded level 2; it exports as source
+  and reassembles to the ROM byte for byte.
+- **Looked at:** the ROM bytes only, through `tools/tec1-dis.cjs` and `xxd`; `level`, `--check`,
+  `check-annotations.cjs`, the reassembly template. Runs on the WASM core (`createTec1Session({ model: "tec1b",
+  monitor: "mon2" })`, scratch tests deleted): boot, address and data entry, every Shift function, RST $38's register
+  save, insert, delete, search (with its stack growth), the scroller, the tune player, the delay, port 0 on three
+  models. Interface code read: the harness sessions, `Tec1KeyCode.ts`, `romAnnotationTools.ts`,
+  `programAnnotations.ts`.
+- **Not opened:** as for MON-1 above; `bootToPrompt` was not called (it reads `monitors.ts`). The font label quoted
+  in `session.ts` was seen and not used (`SEGMENT_FONT`). No ready-made MON-2 name came to mind; `MAIN_LOOP` and
+  `SCAN_DISPLAY` are generic words worth a reviewer's check.
+- **Level:** 2, shipped.
