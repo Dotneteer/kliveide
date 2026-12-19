@@ -105,6 +105,7 @@ import {
   getSettingValue,
   loadAppSettings,
   markAppStateRestored,
+  saveAppSettingsWhenFolderClosed,
   saveAppSettings,
   settingsFileLoaded
 } from "./settings-utils";
@@ -585,6 +586,8 @@ async function createAppWindows() {
     const folderPath = state?.project?.folderPath;
     if (folderPath !== lastFolderPath) {
       const hadProject = !!lastFolderPath;
+      // --- A closed folder is written at once, so no later start reopens it
+      saveAppSettingsWhenFolderClosed(lastFolderPath, folderPath);
       lastFolderPath = folderPath;
       const floating = getFloatingWindows();
       if (hadProject && floating && floating.count > 0) {

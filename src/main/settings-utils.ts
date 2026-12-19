@@ -150,6 +150,25 @@ export function saveAppSettings(): void {
   });
 }
 
+/**
+ * Writes the settings as soon as the open folder closes. Opening a folder saves them at once
+ * (`openFolderByPath`); closing one only changed the store, so until a clean quit the file still
+ * named the closed folder, and an exit that skips the quit handlers (a crash, a force quit, a
+ * development run stopped from its terminal) left it there: the next start reopened a project the
+ * user had closed.
+ * @param previous The folder that was open before the store changed
+ * @param current The folder open now
+ * @returns true when the settings were written
+ */
+export function saveAppSettingsWhenFolderClosed(
+  previous: string | null | undefined,
+  current: string | null | undefined
+): boolean {
+  if (!previous || current) return false;
+  saveAppSettings();
+  return true;
+}
+
 /** Takes the settings the store owns into `appSettings`, ready to be written */
 function copyStateToAppSettings(): void {
   const state = mainStore.getState();
