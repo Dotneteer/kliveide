@@ -4,6 +4,7 @@ import { formatMegabytes } from "@common/zxnext/nextSdDownload";
 import type { MessageKey } from "@common/i18n/keys.generated";
 
 import {
+  existingProjectPathOf,
   folderErrorOf,
   isComplete,
   machineTypeOptionsOf,
@@ -61,6 +62,12 @@ export function familyLabelOf(family: MachineFamilyId): string {
   return t(FAMILY_LABEL_KEYS[family]);
 }
 
+/** Says, under the name field, that the project's folder is already there (issue #1768) */
+function nameTakenErrorOf(state: NewProjectState): string | undefined {
+  const path = existingProjectPathOf(state);
+  return path ? t("dialog.newProject.error.nameTaken", { path }) : undefined;
+}
+
 // ─── Selector ────────────────────────────────────────────────────────────────
 
 export function selectViewModel(state: NewProjectState): NewProjectViewModel {
@@ -95,7 +102,7 @@ export function selectViewModel(state: NewProjectState): NewProjectViewModel {
     },
     projectName: {
       value: state.projectName,
-      error: projectNameErrorOf(state)
+      error: projectNameErrorOf(state) ?? nameTakenErrorOf(state)
     },
     submitLabel: t("dialog.newProject.submit"),
     submitEnabled: isComplete(state) && !state.busy,

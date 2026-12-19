@@ -12,6 +12,8 @@ import {
   defaultModelOf,
   initialState,
   isComplete,
+  projectFolderPathOf,
+  projectNameErrorOf,
   reduce,
   requestOf,
   withTimeout,
@@ -50,6 +52,7 @@ export class NewProjectController extends UiController<
   // --- first machine's templates land on the second machine's dropdown.
   private readonly templatesRun = new LatestRun();
   private readonly createRun = new LatestRun();
+  private readonly existingRun = new LatestRun();
   private readonly timeoutMs: number;
 
   constructor(
@@ -93,15 +96,20 @@ export class NewProjectController extends UiController<
 
       case "projectFolderEdited":
         this.emit({ type: "projectFolderChanged", folder: intent.folder });
+        await this.checkExisting();
         return;
 
       case "projectNameEdited":
         this.emit({ type: "projectNameChanged", name: intent.name });
+        await this.checkExisting();
         return;
 
       case "selectFolderRequested": {
         const folder = await this.ports.files.pickFolder(NEW_PROJECT_FOLDER_SETTINGS_KEY);
-        if (folder) this.emit({ type: "projectFolderChanged", folder });
+        if (folder) {
+          this.emit({ type: "projectFolderChanged", folder });
+          await this.checkExisting();
+        }
         return;
       }
 
@@ -127,6 +135,27 @@ export class NewProjectController extends UiController<
       this.emit({ type: "downloadsSettled", downloadNeeded: (await this.ports.service.getModelsNeedingDownload()) ?? {} });
     } catch {
       // --- Only a hint in the list: the gate still runs when the project opens
+    }
+  }
+
+  /**
+   * Asks whether something is already where the project would be created, so the name field can
+   * say so while the user types (issue #1768) instead of Create failing with an error box. Only the
+   * answer for the latest name and folder lands; a failed lookup leaves the name unmarked, and Create
+   * still reports the clash if there is one.
+   */
+  private async checkExisting(): Promise<boolean> {
+    const projectName = this.state.projectName;
+    const projectFolder = projectFolderPathOf(this.state);
+    if (projectNameErrorOf(this.state)) return false;
+    const token = this.existingRun.begin();
+    try {
+      const path = await this.ports.service.getExistingProjectFolder(projectName, projectFolder);
+      if (!token.isCurrent()) return false;
+      this.emit({ type: "existingSettled", projectName, projectFolder, path: path || undefined });
+      return !!path;
+    } catch {
+      return false;
     }
   }
 
@@ -186,6 +215,11 @@ export class NewProjectController extends UiController<
     this.emit({ type: "createStarted" });
 
     try {
+      // --- Checked again: the folder may have appeared since the name was typed. The clash is
+      // --- shown under the name field, like one found while typing, not in an error box.
+      if (await this.checkExisting()) return;
+      if (!token.isCurrent()) return;
+
       const path = await this.step(
         this.ports.service.createProject(request),
         "dialog.newProject.timeout.create"
@@ -250,6 +284,7 @@ export class NewProjectController extends UiController<
   dispose(): void {
     this.templatesRun.cancelAll();
     this.createRun.cancelAll();
+    this.existingRun.cancelAll();
     super.dispose();
   }
 }

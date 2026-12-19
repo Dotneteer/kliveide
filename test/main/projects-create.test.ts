@@ -3,6 +3,8 @@ import os from "os";
 import path from "path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { t } from "@common/i18n/i18n";
+
 const getState = vi.fn();
 const listBreakpoints = vi.fn();
 
@@ -207,6 +209,24 @@ describe("createKliveProject", () => {
     expect(result.errorMessage).not.toContain("ENOENT");
     expect(result.errorMessage).toContain("nosuchtemplate");
     expect(fs.existsSync(path.join(parentFolder, "Welcome"))).toBe(false);
+  });
+
+  // --- Issue #1768: the New Project dialog asks before Create, and Create's own refusal is localized
+  it("reports an existing project folder before and on Create, and leaves it alone", async () => {
+    const { createKliveProject, getExistingProjectFolder } = await import("@main/projects");
+    const parentFolder = fs.mkdtempSync(path.join(os.tmpdir(), "klive-create-project-"));
+    const existing = path.join(parentFolder, "Taken");
+    fs.mkdirSync(existing);
+    fs.writeFileSync(path.join(existing, "keep.txt"), "mine");
+
+    expect(getExistingProjectFolder("Taken", parentFolder)).toBe(existing);
+    expect(getExistingProjectFolder("Free", parentFolder)).toBeUndefined();
+
+    const result = await createKliveProject("sp48", undefined, "default", "Taken", parentFolder);
+
+    expect(result.path).toBeUndefined();
+    expect(result.errorMessage).toBe(t("messages.project.folderExists", { folder: existing }));
+    expect(fs.readdirSync(existing)).toEqual(["keep.txt"]);
   });
 
   // --- The registry is mocked here; `getModelConfig` of these models is covered by the factory test

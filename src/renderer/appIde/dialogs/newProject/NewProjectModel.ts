@@ -105,6 +105,12 @@ export type NewProjectState = {
   templateId: string;
   templatesLoading: boolean;
   busy: boolean;
+  /**
+   * The last answer to "is something already where this project would go?", for the name and
+   * folder it was asked about. It counts only while both still match what the form holds, so an
+   * answer for an earlier name never marks the current one.
+   */
+  existing?: { projectName: string; projectFolder: string; path?: string };
 };
 
 // ─── Events ──────────────────────────────────────────────────────────────────
@@ -122,6 +128,7 @@ export type NewProjectEvent =
   // --- The old effect had no failure path at all: a rejected lookup escaped as
   // --- an unhandled rejection and left the dropdown empty with no explanation.
   | { type: "templatesFailed" }
+  | { type: "existingSettled"; projectName: string; projectFolder: string; path?: string }
   | { type: "createStarted" }
   | { type: "createSettled" };
 
@@ -239,6 +246,16 @@ export const reduce: UiReducer<NewProjectState, NewProjectEvent> = (state, event
       // --- read is more usefully shown stale than empty.
       return state.templatesLoading ? { ...state, templatesLoading: false } : state;
 
+    case "existingSettled":
+      return {
+        ...state,
+        existing: {
+          projectName: event.projectName,
+          projectFolder: event.projectFolder,
+          ...(event.path ? { path: event.path } : {})
+        }
+      };
+
     case "createStarted":
       return state.busy ? state : { ...state, busy: true };
 
@@ -266,8 +283,21 @@ export function projectNameErrorOf(state: NewProjectState): string | undefined {
   return requiredFilename(state.env.validation, state.projectName);
 }
 
+/**
+ * The full path of what is already where the project would be created, when the last check was
+ * about the name and folder the form holds now; undefined when the name is free or not yet checked.
+ */
+export function existingProjectPathOf(state: NewProjectState): string | undefined {
+  const existing = state.existing;
+  return existing &&
+    existing.projectName === state.projectName &&
+    existing.projectFolder === projectFolderPathOf(state)
+    ? existing.path
+    : undefined;
+}
+
 export function isComplete(state: NewProjectState): boolean {
-  return !folderErrorOf(state) && !projectNameErrorOf(state);
+  return !folderErrorOf(state) && !projectNameErrorOf(state) && !existingProjectPathOf(state);
 }
 
 /**
