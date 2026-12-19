@@ -1,6 +1,6 @@
 # Sinclair BASIC Listings Plan (issue #1769)
 
-Status: **proposed**, nothing implemented yet.
+Status: **in progress**. Phase 0 (the spike) is done; its results are in §4.1.
 
 Issue: [Dotneteer/kliveide#1769](https://github.com/Dotneteer/kliveide/issues/1769), "Implement ZX
 BASIC", by spectrumcomputing. It asks for Sinclair BASIC (the interpreter in the Spectrum's ROM) as
@@ -114,7 +114,7 @@ Out of scope for this plan (listed in §8 as follow-ups):
   zmakebas can be **run** as an oracle in development (never in CI): Klive's output for the test
   listings is compared with its `-r` raw output, and every difference is explained in the tests.
 
-- **D4. Two levels of error checking (confirm the second).**
+- **D4. Two levels of error checking** (level 2 proved by Phase 0, §4.1).
   1. **Listing errors**, always, from Klive's own code: an unclosed string, a character the Spectrum
      has not got, a bad escape, a line number outside 1..9999, an out-of-order number (warning;
      the program is built sorted, as typing the lines would store it) or a duplicate one (warning;
@@ -201,6 +201,52 @@ Out of scope for this plan (listed in §8 as follow-ups):
 
 Result: a short note appended to this plan (the facts, the timings, D4 settled).
 
+### 4.1 Phase 0 results (2026-12-19)
+
+Measured with throwaway tests on the harnesses (removed afterwards; Phases 1 and 2 bring the real
+ones). Programs were installed as `installProgram()` does.
+
+1. **Injection works everywhere (D2 settled: no tape fallback needed).** A 4-line program
+   installed at PROG RUNs correctly on the 48K, in 128 BASIC and 48 BASIC on the 128K, and in +3
+   BASIC and 48 BASIC on the +3. In 128 BASIC, after the injected program ran, `list` listed it,
+   retyping line 20 replaced it, and `run` ran the edited program: the 128 editor needs no state
+   beyond the 48K system variables. (Typed keys right after a report are swallowed by the report
+   key-wait; a test presses ENTER first.)
+2. **The tokeniser and the ROM disagree in three ways** (128 BASIC typed the lines, its bytes were
+   compared with `tokenizeBasicProgram`):
+   - a space before a keyword is dropped by the 128 editor (`1 TO` stores `31 .. CC`, not
+     `31 .. 20 CC`; also before `AND`, `OR`, `THEN`, `INK`, `RANDOMIZE`); Klive keeps it, and the
+     128 editor then lists `1  TO`. **The listing reader drops one space before a keyword**, outside
+     strings and REM;
+   - decimal fractions: the ROM's conversion gives `0.5` as `7F 7F FF FF FF`, Klive's exact one
+     `80 00 00 00 00` (zmakebas documents the same difference). Whole numbers, `1e3`, `65536`, `BIN`
+     agree;
+   - `DEF FN a(x,y)`: the ROM puts `0E` and 5 bytes after each parameter (their contents do not
+     matter until `FN` is called); Klive puts nothing, so `FN` would fail at run time.
+   REM text, strings and `BIN` were byte-identical.
+3. **The ROM checks a line (D4.2 settled: yes).** On the 48K, after `bootToBasic()` (PC = $12AC),
+   write the line into E_LINE (its number as ASCII digits, then the tokens without hidden numbers,
+   $0D, $80; K_CUR, WORKSP, STKBOT, STKEND after it), restore SP to its $12AC value, set PC = $12B4
+   (MAIN's `CALL CHECK_LINE`, $1B17) and run to $12B7. ERR_SP already points at the slot that
+   `CALL` fills, so a syntax error returns there too. Then:
+   - ERR_NR ($5C3A) = $FF: correct; E_LINE (to WORKSP - 1) now holds **the ROM's own bytes**, hidden
+     numbers and DEF FN slots included. This fixes both differences above, so Build takes the
+     program bytes from the ROM, not from `basicNumberBytes`;
+   - ERR_NR = $0B (Nonsense in BASIC): X_PTR ($5C5F) - E_LINE is the error's offset **in the bytes as
+     the ROM left them**, i.e. with the hidden numbers before the error already inserted. Mapping it
+     back to a source column: skip the `0E`+5 groups, then the tokeniser's byte-to-column map.
+   Refused, as typed: `PRINT AT 1;`, `GO TO "a"`, `LET a=(1+2`, `PRINT 1 2`.
+4. **Timing.** 200 lines in 308 ms (1.5 ms a line) with the harness stepping instruction by
+   instruction from JavaScript; a fresh 48K core plus boot in 51 ms. Fast enough for Build, and for
+   the background check when results are cached per line text (only edited lines are re-checked).
+   It runs in Node through the existing headless factory (`src/common/headless/HeadlessMachineFactory.ts`,
+   used by the unit-test runner's worker), so no new way to host a core is needed.
+5. **Open for Phase 2:** `SPECTRUM` and `PLAY` are not 48K keywords, so the 48K ROM refuses lines
+   with them. A `#!model 128` listing needs 128 BASIC's own check in ROM 0 (its entry not yet
+   found); until then such lines get level 1 only, with Klive's own numbers.
+6. **zmakebas** is not installed on the development machine; the oracle comparison (step 4) waits
+   for it. Nothing in the plan depends on it.
+
 ## 5. Phase 1: The listing language in `src/common/basic/`
 
 - Split `spectrumBasicTokenizer.ts` into a **listing reader** (`sinclairListing.ts`: `#` comments,
@@ -208,6 +254,8 @@ Result: a short note appended to this plan (the facts, the timings, D4 settled).
   and the existing tokeniser, which gains a 256-code input (so the reader can hand it graphics,
   UDGs and control codes) and keeps its current behaviour for its present callers (disk export,
   disk import). Errors become `{ line, startColumn, endColumn, code, message, isWarning }`.
+- The reader drops one space before a keyword, as the 128 editor does (§4.1.2), and keeps a
+  byte-to-source-column map per line for the ROM check's error positions.
 - The reader returns the listing as **BASIC line blocks**, not only bytes: each block is one BASIC
   line with its number (and the span of the number's text), its source range including its `\`
   continuation lines, and the `#` comment lines directly above it, which belong to it. Directives
@@ -228,8 +276,11 @@ Result: a short note appended to this plan (the facts, the timings, D4 settled).
 
 - `src/main/sinclair-basic/SinclairBasicCompiler.ts`, registered in `compiler-registry.ts`; a
   `checkFile` for the background check.
-- The ROM syntax check (if Phase 0 says yes): `src/main/sinclair-basic/romSyntaxCheck.ts`, a headless
-  core per check session, the 48K or 128K ROM by `#!model`.
+- The ROM syntax check (§4.1.3): `src/main/sinclair-basic/romSyntaxCheck.ts`, a headless 48K core
+  from `HeadlessMachineFactory`, booted once and reused, results cached per line text. Build's
+  program bytes are the ROM's (hidden numbers, DEF FN slots); X_PTR becomes a source column. Lines
+  with `SPECTRUM`/`PLAY` need 128 BASIC's check in ROM 0 (§4.1.5): find its entry here, or leave
+  those lines at level 1.
 - `BasicProgramOutput` in `CompilerInfo.ts`; the route in `injectCode()`; the `CodeToInject` kind and
   `ZxSpectrumBase` step (D6); the `sp48`, `sp128` and `sp3e` hosts' flows.
 - A Spectrum code-injection hardware test does not exist yet: add
@@ -293,7 +344,8 @@ Result: a short note appended to this plan (the facts, the timings, D4 settled).
 ## 10. Risks
 
 - **128 BASIC and an injected program.** The 128 editor keeps its own screen-line buffer and state;
-  writing PROG may leave it showing nothing or listing stale lines. Phase 0 step 1; fallback is the
+  writing PROG may leave it showing nothing or listing stale lines. **Retired by Phase 0** (§4.1):
+  LIST, editing and RUN work after injection. The fallback would have been the
   tape route (D2).
 - **ROM check in the main process.** A WASM core per check must be cheap enough; otherwise level 2
   runs on Build only (D4).
