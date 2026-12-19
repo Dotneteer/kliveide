@@ -1106,6 +1106,44 @@ export function newProjectModelOf(machineId: string): string | undefined {
   return models?.some((m) => m.modelId === preferred) ? preferred : models?.[0]?.modelId;
 }
 
+/** The machine a session starts on when the saved one cannot be used */
+export const FALLBACK_SESSION_MACHINE = { machineId: "sp48", modelId: "pal" } as const;
+
+/**
+ * The machine the last session saved, made into one the registry has. Settings can name a machine
+ * without a model (a save made while the store had none) or a model the machine does not have; the
+ * startup used to put the ZX Spectrum's "pal" there, so a C64 saved without its model failed to start,
+ * and with it everything after it in the startup. Now a missing or unknown model is the machine's
+ * new-project model, and the saved configuration, which belonged to another model, is dropped. An
+ * unknown machine is the ZX Spectrum 48K.
+ * @param machineId The saved machine id
+ * @param modelId The saved model id
+ * @param config The saved machine configuration
+ */
+export function resolveSavedMachine(
+  machineId: string | undefined,
+  modelId: string | undefined,
+  config: MachineConfigSet | undefined
+): { machineId: string; modelId: string | undefined; config: MachineConfigSet | undefined } {
+  const machine = machineId ? machineRegistry.find((m) => m.machineId === machineId) : undefined;
+  if (!machine) {
+    return { ...FALLBACK_SESSION_MACHINE, config: undefined };
+  }
+  const resolved = resolveModelId(machine.machineId, modelId);
+  if (!machine.models?.length) {
+    return { machineId: machine.machineId, modelId: resolved, config };
+  }
+  if (resolved && machine.models.some((m) => m.modelId === resolved)) {
+    return { machineId: machine.machineId, modelId: resolved, config };
+  }
+  const fallbackModel = newProjectModelOf(machine.machineId);
+  return {
+    machineId: machine.machineId,
+    modelId: fallbackModel,
+    config: getModelConfig(machine.machineId, fallbackModel)
+  };
+}
+
 /**
  * The model a model id means now: its alias target, or the id itself; for a missing id, the model a
  * model-less reference means (`implicitModelIds`), if the machine has one
