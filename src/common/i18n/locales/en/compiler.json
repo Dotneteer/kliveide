@@ -1889,5 +1889,19 @@
     "placeholders": {
       "number": "A line number, verbatim"
     }
+  },
+  "compiler.sinclair.S100": "Nonsense in BASIC: the ZX Spectrum ROM's syntax check stops here (report {report})",
+  "@compiler.sinclair.S100": {
+    "context": "Sinclair BASIC listing build ERROR, shown in the editor and the Build output at the place in the line where the ZX Spectrum's own ROM refused it while checking its syntax, as typing the line would. \"Nonsense in BASIC\" is the ROM's own report text: keep it in English so users can recognise it.",
+    "placeholders": {
+      "report": "The ROM's report code, a letter or digit such as C, verbatim"
+    }
+  },
+  "compiler.sinclair.S101": "Line {number} could not be checked by the ZX Spectrum ROM; it is built as written",
+  "@compiler.sinclair.S101": {
+    "context": "Sinclair BASIC listing build WARNING: the emulated ZX Spectrum used to check the line's syntax did not finish the check, so the line is stored without the ROM's check.",
+    "placeholders": {
+      "number": "A BASIC line number, verbatim"
+    }
   }
 }

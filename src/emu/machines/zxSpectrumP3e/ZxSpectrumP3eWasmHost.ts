@@ -46,6 +46,7 @@ class WasmP3eFloppyLogFacade implements IFloppyControllerDevice {
 }
 
 import { menuTapeLoadFlow } from "../tapeLoadFlows";
+import { injectBasicProgram } from "@emu/machines/zxSpectrum/basicProgramFlow";
 export abstract class ZxSpectrumP3eWasmHost extends ZxSpectrumBase {
   readonly machineId = "spp3e";
   selectedRom = 0;
@@ -234,6 +235,11 @@ export abstract class ZxSpectrumP3eWasmHost extends ZxSpectrumBase {
   }
 
   injectCodeToRun(codeToInject: CodeToInject): number {
+    // --- A BASIC program goes where LOAD puts one; the editor goes on where it was
+    if (codeToInject.basicProgram) {
+      injectBasicProgram(this, codeToInject.basicProgram);
+      return this.pc;
+    }
     injectSpectrumCode(this, codeToInject);
     return codeToInject.entryAddress ?? codeToInject.segments[0].startAddress;
   }

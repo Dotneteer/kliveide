@@ -2,6 +2,7 @@ import type {
   FrameCompletedArgs,
   IMachineController
 } from "@renderer/abstractions/IMachineController";
+import { injectionFlowFor } from "@emu/machines/zxSpectrum/basicProgramFlow";
 import type { CodeToInject } from "@abstractions/CodeToInject";
 import type { CodeInjectionFlow } from "@emu/abstractions/CodeInjectionFlow";
 import type {
@@ -996,9 +997,10 @@ export class MachineController implements IMachineController {
     }
 
     // --- Execute the code injection flow
-    const injectionFlow = await this.machine.getCodeInjectionFlow(
-      codeToInject.model ?? this.machine.machineId,
-      additionalInfo
+    // --- A Sinclair BASIC program takes the machine's flow to its editor, then RUN (`basicProgramFlow.ts`)
+    const injectionFlow = injectionFlowFor(
+      await this.machine.getCodeInjectionFlow(codeToInject.model ?? this.machine.machineId, additionalInfo),
+      codeToInject
     );
     this.assertMachineOperationIsCurrent(operationRevision);
     await this.executeInjectionFlow(injectionFlow, codeToInject, debug, operationRevision);

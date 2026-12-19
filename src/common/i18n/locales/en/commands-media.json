@@ -2169,5 +2169,47 @@
     "placeholders": {
       "format": "The format the user asked for, e.g. 'tap'"
     }
+  },
+  "commands.compile.sinclairNoDebug": "A Sinclair BASIC listing cannot be debugged: use Run or Inject.",
+  "@commands.compile.sinclairNoDebug": {
+    "context": "Error of the Debug command when the build root is a Sinclair BASIC listing (a .sbas file of ZX Spectrum BASIC lines run by the machine's own ROM). Klive has no debugger for ROM BASIC programs by design."
+  },
+  "commands.compile.sinclairWrongMachine": "A Sinclair BASIC listing runs on the ZX Spectrum 48K, 128K and +2A/+3, not on the {machine}.",
+  "@commands.compile.sinclairWrongMachine": {
+    "context": "Error of Run or Inject when a Sinclair BASIC listing (ZX Spectrum BASIC lines run by the machine's own ROM) is built while another machine is emulated. Keep the model names as written.",
+    "placeholders": {
+      "machine": "Machine name, shown verbatim, e.g. 'ZX Spectrum 48K'"
+    }
+  },
+  "commands.compile.sinclairNeeds128": "This listing is for 128 BASIC (#!model 128), which the {machine} does not have.",
+  "@commands.compile.sinclairNeeds128": {
+    "context": "Error of Run or Inject when a Sinclair BASIC listing written for 128 BASIC (its '#!model 128' line, which must stay verbatim) is run on a 48K Spectrum.",
+    "placeholders": {
+      "machine": "Machine name, shown verbatim, e.g. 'ZX Spectrum 48K'"
+    }
+  },
+  "commands.compile.sinclairTooLarge": "The program ({size} bytes) does not fit in the memory BASIC has below RAMTOP ({free} bytes).",
+  "@commands.compile.sinclairTooLarge": {
+    "context": "Error of Run or Inject when a Sinclair BASIC program is too large for the ZX Spectrum's BASIC memory. RAMTOP is the Spectrum's own name for the top of BASIC's memory: keep it verbatim.",
+    "placeholders": {
+      "size": "Number of bytes, a plain integer",
+      "free": "Number of bytes, a plain integer"
+    }
+  },
+  "commands.compile.sinclairStarted": "{lines, plural, one {# BASIC line} other {# BASIC lines}} ({bytes} bytes) put in memory and started with RUN.",
+  "@commands.compile.sinclairStarted": {
+    "context": "Result of Run for a Sinclair BASIC listing: the program was written into the emulated ZX Spectrum and RUN typed. RUN is the BASIC command: keep it verbatim.",
+    "placeholders": {
+      "lines": "Number of program lines",
+      "bytes": "Number of bytes, a plain integer"
+    }
+  },
+  "commands.compile.sinclairInjected": "{lines, plural, one {# BASIC line} other {# BASIC lines}} ({bytes} bytes) put in memory: type RUN to start the program.",
+  "@commands.compile.sinclairInjected": {
+    "context": "Result of Inject for a Sinclair BASIC listing: the program was written into the emulated ZX Spectrum, which waits at its BASIC editor. RUN is the BASIC command: keep it verbatim.",
+    "placeholders": {
+      "lines": "Number of program lines",
+      "bytes": "Number of bytes, a plain integer"
+    }
   }
 }

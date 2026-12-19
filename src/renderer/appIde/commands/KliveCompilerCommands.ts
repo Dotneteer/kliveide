@@ -33,7 +33,8 @@ import {
   setProjectDebuggingAction
 } from "@common/state/actions";
 import { CommandArgumentInfo } from "@renderer/abstractions/IdeCommandInfo";
-import { hasSourceLevelDebug, isInjectableCompilerOutput } from "@renderer/appIde/utils/compiler-utils";
+import { hasSourceLevelDebug, isBasicProgramOutput, isInjectableCompilerOutput } from "@renderer/appIde/utils/compiler-utils";
+import { basicProgramStartedMessage, basicProgramToInject } from "@renderer/appIde/utils/basic-program-run";
 import { nexFileNameOf, sdCardNexName } from "@renderer/appIde/utils/nex-file-name";
 import { createSourceDebugSidecar, sidecarProgramOf, sourceDebugSidecarPath } from "@common/utils/source-debug-sidecar";
 import { SpectrumModelType } from "@main/z80-compiler/SpectrumModelTypes";
@@ -1016,6 +1017,16 @@ export async function injectCode(
       await context.service.ideCommandsService.executeCommand("outp build");
       return commandError(t("commands.compile.failedNoInjection"), buildDiagnosticsValue(result));
     }
+  }
+
+  // --- A Sinclair BASIC listing: the program goes to PROG and the ROM runs it (SINCLAIR_BASIC_LISTING_PLAN D2, D7)
+  if (isBasicProgramOutput(result)) {
+    const plan = basicProgramToInject(context.store.getState().emulatorState?.machineId, result, operationType);
+    if ("error" in plan) return commandError(plan.error);
+    await context.emuApi.runCodeCommand(plan.code, undefined, false, false);
+    context.store.dispatch(incInjectionVersionAction());
+    if (operationType === "run") await focusEmulatorAfterStart(context);
+    return commandSuccessWith(basicProgramStartedMessage(result, operationType));
   }
 
   if (!isInjectableCompilerOutput(result)) {

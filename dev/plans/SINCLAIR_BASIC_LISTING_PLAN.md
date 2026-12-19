@@ -1,7 +1,8 @@
 # Sinclair BASIC Listings Plan (issue #1769)
 
 Status: **in progress**. Phase 0 (the spike) is done, its results in §4.1; Phase 1 (the listing
-language) is done, its as-built notes in §5.1.
+language) is done, its as-built notes in §5.1; Phase 2 (compiler, ROM check, Run) is done, its
+as-built notes in §6.1. Phase 3 (the IDE) is next.
 
 Issue: [Dotneteer/kliveide#1769](https://github.com/Dotneteer/kliveide/issues/1769), "Implement ZX
 BASIC", by spectrumcomputing. It asks for Sinclair BASIC (the interpreter in the Spectrum's ROM) as
@@ -366,6 +367,42 @@ What the code settled that the plan left open:
   `test/spectrum-hw/basic-run.test.ts` and `test/sp128-hw/basic-run.test.ts` (Run prints the
   expected screen; Inject leaves the program listed; autostart other than the first line; 128 BASIC
   and 48 BASIC). They run cores, so they go in `build/e2e-tests.ts`.
+
+### 6.1 Phase 2 as built (2026-12-19)
+
+Files: `src/main/sinclair-basic/` (`romSyntaxCheck.ts`, `buildSinclairListing.ts`,
+`SinclairBasicCompiler.ts`, registered in `compiler-registry.ts`), `BasicProgramOutput` in
+`CompilerInfo.ts`, `basicProgram` in `CodeToInject.ts`, `src/emu/machines/zxSpectrum/basicProgramFlow.ts`
+(the flow and the injection, used by `ZxSpectrumBase`, the 128K and +3 hosts and `MachineController`),
+`src/renderer/appIde/utils/basic-program-run.ts` (the route `injectCode` takes). Messages:
+`compiler.sinclair.S100`/`S101`, `commands.compile.sinclair*`. Tests: `test/sinclair-basic/` (the
+checker, the build, the compiler, on the production cores; in `E2E_CORE_TESTS`),
+`test/spectrum-hw/basic-run.test.ts`, `test/sp128-hw/basic-run.test.ts`.
+
+What the code settled:
+- **The dialect without `#!model` is the emulated machine's BASIC**: 128 BASIC on the 128K and the
+  +2A/+3, 48 BASIC otherwise (`defaultSinclairModel`). Run takes a 48 BASIC build to 48 BASIC on
+  any Spectrum (the menu's 48 BASIC on the 128K and +3), a 128 BASIC build to 128 BASIC (+3 BASIC on
+  the +3), and refuses a 128 BASIC build on the 48K and every listing on other machines.
+- **Run types `RUN n` for an autostart line**, not `GO TO n`: the same start, with RUN's CLEAR, as a
+  freshly loaded program has no variables anyway. `RUN` alone without one.
+- **Inject plays the same flow without the keys**: the program is in memory, the editor running.
+- **The 128 editor's first key waits 50 frames**: it lists the program before it reads the keyboard,
+  and the 25 the Microdrive loader's flow uses lost the `r` after a program.
+- **Debug builds first, then refuses** with `sinclairNoDebug` (D7): the route is after `compileCode`
+  like every other output kind, so the user also sees the build's errors.
+- **No `checkFile`**: the background check is `compileFile` (level 1 and the ROM's check), each
+  process booting its own two cores once (51 ms for the 48K) and caching lines by their bytes. A
+  check that does not come back reboots the core and leaves the line unchecked (`S101`, a warning).
+- **The ROM's reports are named by their code** (`C` for Nonsense in BASIC, `S100`'s `report`),
+  at the column of the byte X_PTR points at, through the reader's `typedOrigins`.
+- **A size check before Run** against the standard PROG and RAMTOP (`sinclairTooLarge`); the
+  emulator's `installBasicProgram` checks again against the machine's own.
+- The ROM entries are pinned by a test: the 48K ROM's `CALL $1B17` at $12B4, and the 128K's ROM 0
+  labels `LINE_ENTER` and `ENTER_HANDLER` in `sp128-0.rom.dis`.
+- Not reachable from the IDE yet: `.sbas` has no `fileTypeRegistry` entry until Phase 3, so a build
+  root never resolves to `sinclairbas` today. The route was tested through the same functions the
+  IDE calls (`basicProgramToInject`, `injectionFlowFor`), not in the running app.
 
 ## 7. Phase 3: IDE, export, templates, CLI, docs
 

@@ -946,13 +946,33 @@ export type SourceAnnotation = {
 };
 
 /**
+ * A tokenised Sinclair BASIC program (`dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md` D5): put at PROG and
+ * RUN by the ROM, not injected as machine code. No source map: a listing is not debugged (D7).
+ */
+export type BasicProgramOutput = SimpleAssemblerOutput & {
+  readonly basicProgram: {
+    /** The dialect: 48 BASIC, or 128 BASIC (SPECTRUM and PLAY are keywords) */
+    readonly model: 48 | 128;
+    /** The program's lines as the ROM stores them */
+    readonly bytes: number[];
+    /** How many lines it has */
+    readonly lineCount: number;
+    /** `#!autostart`: the line RUN starts from */
+    readonly autostart?: number;
+    /** `#!name`: the tape name */
+    readonly name?: string;
+  };
+};
+
+/**
  * Output of a Klive compiler
  */
 export type KliveCompilerOutput =
   | SimpleAssemblerOutput
   | InjectableOutput
   | DebuggableOutput
-  | CompilerOutput;
+  | CompilerOutput
+  | BasicProgramOutput;
 
 /**
  * Defines the responsibilities of a compiler that can vork directly with a build root
