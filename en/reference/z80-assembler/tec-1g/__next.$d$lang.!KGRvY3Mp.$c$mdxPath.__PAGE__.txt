@@ -1,0 +1,251 @@
+4:"$Sreact.fragment"
+5:I[7121,[],""]
+6:I[4581,[],""]
+b:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+c:"static/chunks/500-4af1453abe7ff604.js"
+d:"static/chunks/436-a61bef83ba0ff2f4.js"
+e:"static/chunks/app/%5Blang%5D/(docs)/%5B...mdxPath%5D/page-3e9cc379e0bdb1f7.js"
+f:I[826,["545","$b","500","$c","436","$d","25","$e"],"TOCProvider"]
+10:I[4637,["545","$b","500","$c","436","$d","25","$e"],"Sidebar"]
+11:I[6665,["545","$b","500","$c","436","$d","25","$e"],"ClientWrapper"]
+17:"ViewportBoundary"
+18:I[484,[],"$17"]
+19:"MetadataBoundary"
+1a:I[484,[],"$19"]
+1b:"$Sreact.suspense"
+1c:I[6869,[],"IconMark"]
+8:X
+8:C
+9:X
+12:T12e7,---
+description: "Assemble, run, debug, and export machine code for the TEC-1G with the Klive assembler: .model TEC1G, the ports, the LCD, where code goes under MON3 and the TEC-1 monitors, how Run starts it, and Intel HEX export."
+---
+
+# TEC-1G Development
+
+Klive assembles machine code for the TEC-1G, runs it in the emulated machine, debugs it at the source level, and
+exports it as Intel HEX, the format MON3 loads over the serial line.
+
+*Applies to: TEC-1G*
+
+## Quick Start
+
+Create a project for the TEC-1G. Its `code/code.kz80.asm` writes a greeting on the LCD and lights `C0FFEE` on
+the six digits until a key is pressed, then returns to MON3:
+
+```z80klive
+    .model TEC1G
+
+DIGITS:   .equ 01H
+SEGMENTS: .equ 02H
+SYSINPUT: .equ 03H
+LCD_CMD:  .equ 04H
+LCD_DATA: .equ 84H
+
+    .org 4000H
+
+Start:
+    ld b,0C4H           ; line 2, column 5
+    call LcdCommand
+    ld hl,Greeting
+Print:
+    ld a,(hl)
+    or a
+    jr z,Release
+    call LcdWait
+    out (LCD_DATA),a
+    inc hl
+    jr Print
+
+Release:
+    in a,(SYSINPUT)
+    bit 6,a             ; GO still down?
+    jr z,Release
+Scan:
+    ld hl,Pattern
+    ld c,20H            ; the leftmost digit first
+Digit:
+    ld a,(hl)
+    out (SEGMENTS),a
+    ld a,c
+    out (DIGITS),a      ; light this digit
+    ld b,0
+Wait:
+    djnz Wait           ; keep it lit for a while
+    xor a
+    out (DIGITS),a      ; and dark before the next pattern goes out
+    inc hl
+    srl c               ; the next digit to the right
+    jr nz,Digit
+    in a,(SYSINPUT)
+    bit 6,a             ; a key down?
+    jr nz,Scan
+    ret                 ; a key: back to MON3
+
+; Sends the command in B to the LCD
+LcdCommand:
+    call LcdWait
+    ld a,b
+    out (LCD_CMD),a
+    ret
+
+; Waits until the LCD is ready; keeps A
+LcdWait:
+    push af
+LcdBusy:
+    in a,(LCD_CMD)
+    rlca                ; bit 7, the busy flag, into carry
+    jr c,LcdBusy
+    pop af
+    ret
+
+Greeting:
+    .defb "Hello, TEC-1G!", 0
+Pattern:
+    .defb 0C3H, 0EBH, 47H, 47H, 0C7H, 0C7H  ; C 0 F F E E, leftmost first
+```
+
+Press **Run** to start it, or **Debug** to start it under the debugger. MON3 starts a program with its own
+return address on the stack, so the program ends with `RET`. MON3 has no keypad interrupt: the program sees a
+key at port 3.
+
+## The ports
+
+| Port | Direction | Bits |
+|---|---|---|
+| 0 | IN | bits 0-4 the code of the last key (0-F the digits, 10h +, 11h −, 12h GO, 13h AD); bit 5 low while Fn is held |
+| 1 | OUT | bits 0-5 the digits, bit 0 the rightmost; bit 6 the serial line's TX; bit 7 the speaker |
+| 2 | OUT | the segments: bit 0 a, 1 f, 2 g, 3 b, 4 the decimal point, 5 c, 6 e, 7 d |
+| 3 | IN | bits 0-2 the CONFIG switches K, P and E; 3 EXPAND; 4 a cartridge is fitted; 5 G.INPUT; 6 low while a hex key is down; 7 the serial line's RX |
+| 4 | IN/OUT | the LCD's commands; IN reads the busy flag (bit 7) and the address counter |
+| 84h | IN/OUT | the LCD's characters |
+| FEh | IN | the matrix keyboard: the row to read goes on the upper address byte (`IN A,(C)` with the row mask in B), a key down reads 0 |
+| FFh | OUT | the system latch: bit 0 /SHADOW (0 maps the ROM at 0000h-07FFh), 1 PROTECT (4000h-7FFFh read only), 2 EXPAND, 7 the Caps Lock LED. RESET clears it |
+
+The ports decode the low address byte. With the NMI jumper on **Keypad**, a hex key raises the Z80's NMI as on
+the TEC-1.
+
+MON3 offers its routines to programs through `RST 10h`, with the routine's number in C; the *MON3 User Guide*
+lists them.
+
+## Where code goes
+
+The rules depend on the monitor that **Machine › ROM Chip** and the ROM switches select:
+
+| Monitor | Free RAM (allowed) | Refused |
+|---|---|---|
+| MON3 | `$1000-$7FFF` | `$0000-$0FFF` (MON3's vectors, stack and variables), the ROM window `$C000-$FFFF` |
+| MON-1, 1A, 1B, 2 | the TEC-1's rules for the monitor (see [TEC-1 Development](/en/reference/z80-assembler/tec-1/)), plus `$1000-$7FFF` | the shadowed ROM `$0000-$07FF`, the ROM window |
+
+With **Machine › Socket U9 › 32K RAM**, `$8000-$BFFF` is free RAM too; without it, code there is refused.
+
+Code with no `.org` starts at `$4000`; `.bank` is not available. The program starts at the entry point the
+build names, or at its lowest address.
+
+## How Run starts the program
+
+Klive powers the machine on and waits until the monitor reads the keypad. It writes the code into the RAM and the
+entry point into the monitor's address, then presses the keys you would: AD and GO under MON3, the TEC-1's keys
+under a TEC-1 monitor. With the CONFIG switch **P** on, MON3 protects `$4000-$7FFF` while the program runs.
+
+## Export
+
+**Export code** writes an Intel HEX file of the program, under Run's address rules. Send it to MON3's Intel HEX
+load from the **Serial Terminal**, or load it with **File › Open File…**, which places it as Run does and starts
+it. See [Using the TEC-1G](/en/guides/machines/tec-1g/).a:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$4","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Lf",null,{"value":[{"value":"Quick Start","id":"quick-start","depth":2},{"value":"The ports","id":"the-ports","depth":2},{"value":"Where code goes","id":"where-code-goes","depth":2},{"value":"How Run starts the program","id":"how-run-starts-the-program","depth":2},{"value":"Export","id":"export","depth":2}],"children":[["$","$L10",null,{}],["$","$L11",null,{"metadata":{"description":"Assemble, run, debug, and export machine code for the TEC-1G with the Klive assembler: .model TEC1G, the ports, the LCD, where code goes under MON3 and the TEC-1 monitors, how Run starts it, and Intel HEX export.","title":"TEC-1G Development","filePath":"content/en/reference/z80-assembler/tec-1g.mdx","timestamp":1794936969000},"sourceCode":"$12","children":["$L13","$L14"]}]]}]}],null,"$L15"]}],"p":"$@16","v":null,"s":"$9"}}]]
+3:[["children",{"s":{"n":"mdxPath","t":"c","k":"reference/z80-assembler/tec-1g","s":["unraveling-book"]},"h":131136,"d":{"r":["$","$4","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@7","v":"$8","s":"$9"},"c":"$Qa"}]]
+2:[["children",{"s":"(docs)","h":262176,"c":"$Q3"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error","klive-live-stats","unraveling-book"]},"h":393328,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":262224,"c":"$Q1"},"h":{"r":["$","$4","h",{"children":[null,["$","$L18",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1a",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"TEC-1G Development - Klive IDE"}],["$","meta","1",{"name":"description","content":"Assemble, run, debug, and export machine code for the TEC-1G with the Klive assembler: .model TEC1G, the ports, the LCD, where code goes under MON3 and the TEC-1 monitors, how Run starts it, and Intel HEX export."}],["$","link","2",{"rel":"alternate","hrefLang":"en","href":"/en/reference/z80-assembler/tec-1g/"}],["$","meta","3",{"property":"og:title","content":"Klive IDE Documentation"}],["$","meta","4",{"property":"og:description","content":"The comprehensive guide to Klive IDE"}],["$","meta","5",{"name":"twitter:card","content":"summary"}],["$","meta","6",{"name":"twitter:title","content":"Klive IDE Documentation"}],["$","meta","7",{"name":"twitter:description","content":"The comprehensive guide to Klive IDE"}],["$","link","8",{"rel":"icon","href":"/images/klive-logo.svg"}],["$","$L1c","9",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1d","v":null,"s":"$9"}},"u":"$@1e","b":"9QJmdau3VVJXuhtI9gwOz"}
+1f:I[721,["545","$b","500","$c","436","$d","25","$e"],"HeadingAnchor"]
+20:"ToggleWordWrapButton"
+21:I[9023,["545","$b","500","$c","436","$d","25","$e"],"$20"]
+22:I[7976,["545","$b","500","$c","436","$d","25","$e"],"CopyToClipboard"]
+6b:I[484,[],"OutletBoundary"]
+13:["$","div",null,{"id":"nextra-skip-nav"}]
+14:["$","main",null,{"data-pagefind-body":true,"children":[false,[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["TEC-1G Development","$undefined"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Klive assembles machine code for the TEC-1G, runs it in the emulated machine, debugs it at the source level, and\nexports it as Intel HEX, the format MON3 loads over the serial line."}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","em",null,{"children":"Applies to: TEC-1G"}]}],"\n",["$","h2",null,{"id":"quick-start","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Quick Start",["$","$L1f",null,{"id":"quick-start"}]]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Create a project for the TEC-1G. Its ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"code/code.kz80.asm"}]," writes a greeting on the LCD and lights ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"C0FFEE"}]," on\nthe six digits until a key is pressed, then returns to MON3:"]}],"\n",["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L21",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L22",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":[["$","span",null,{"children":[["$","span",null,{"style":{"color":"#C586C0"},"children":"    .model"}],["$","span",null,{"style":{"color":"#B5890F"},"children":" TEC1G"}]]}],"\n",["$","span",null,{"children":" "}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"DIGITS"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}],["$","span",null,{"style":{"color":"#C586C0"},"children":"   .equ"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" 01H"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"SEGMENTS"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}],["$","span",null,{"style":{"color":"#C586C0"},"children":" .equ"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" 02H"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"SYSINPUT"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}],["$","span",null,{"style":{"color":"#C586C0"},"children":" .equ"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" 03H"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"LCD_CMD"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}],["$","span",null,{"style":{"color":"#C586C0"},"children":"  .equ"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" 04H"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"LCD_DATA"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}],["$","span",null,{"style":{"color":"#C586C0"},"children":" .equ"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" 84H"}]]}],"\n",["$","span",null,{"children":" "}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#C586C0"},"children":"    .org"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" 4000H"}]]}],"\n",["$","span",null,{"children":" "}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"Start"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}]]}],"\n","$L23","\n","$L24","\n","$L25","\n","$L26","\n","$L27","\n","$L28","\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n","$L32","\n","$L33","\n","$L34","\n","$L35","\n","$L36","\n","$L37","\n","$L38","\n","$L39","\n","$L3a","\n","$L3b","\n","$L3c","\n","$L3d","\n","$L3e","\n","$L3f","\n","$L40","\n","$L41","\n","$L42","\n","$L43","\n","$L44","\n","$L45","\n","$L46","\n","$L47","\n","$L48","\n","$L49","\n","$L4a","\n","$L4b","\n","$L4c","\n","$L4d","\n","$L4e","\n","$L4f","\n","$L50","\n","$L51","\n","$L52","\n","$L53","\n","$L54","\n","$L55","\n","$L56","\n","$L57","\n","$L58","\n","$L59","\n","$L5a","\n","$L5b","\n","$L5c"]}]]}]]}],"\n","$L5d","\n","$L5e","\n","$L5f","\n","$L60","\n","$L61","\n","$L62","\n","$L63","\n","$L64","\n","$L65","\n","$L66","\n","$L67","\n","$L68","\n","$L69","\n","$L6a"]]}]
+15:["$","$L6b",null,{"children":["$","$1b",null,{"name":"Next.MetadataOutlet","children":"$@6c"}]}]
+1e:true
+71:I[8500,["545","$b","500","$c","436","$d","25","$e"],""]
+9:300
+23:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" b"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#4D8061"},"children":"0C4H"}],["$","span",null,{"style":{"color":"#6A9955"},"children":"           ; line 2, column 5"}]]}]
+24:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    call"}],["$","span",null,{"style":{"color":"#B5890F"},"children":" LcdCommand"}]]}]
+25:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" hl"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#B5890F"},"children":"Greeting"}]]}]
+26:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"Print"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}]]}]
+27:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" a"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":",("}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":"hl"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":")"}]]}]
+28:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    or"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" a"}]]}]
+29:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    jr"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" z"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#B5890F"},"children":"Release"}]]}]
+2a:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    call"}],["$","span",null,{"style":{"color":"#B5890F"},"children":" LcdWait"}]]}]
+2b:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    out"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":" ("}],["$","span",null,{"style":{"color":"#B5890F"},"children":"LCD_DATA"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":"),"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":"a"}]]}]
+2c:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    inc"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" hl"}]]}]
+2d:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    jr"}],["$","span",null,{"style":{"color":"#B5890F"},"children":" Print"}]]}]
+2e:["$","span",null,{"children":" "}]
+2f:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"Release"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}]]}]
+30:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    in"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" a"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":",("}],["$","span",null,{"style":{"color":"#B5890F"},"children":"SYSINPUT"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":")"}]]}]
+31:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    bit"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" 6"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":"a"}],["$","span",null,{"style":{"color":"#6A9955"},"children":"             ; GO still down?"}]]}]
+32:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    jr"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" z"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#B5890F"},"children":"Release"}]]}]
+33:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"Scan"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}]]}]
+34:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" hl"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#B5890F"},"children":"Pattern"}]]}]
+35:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" c"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#4D8061"},"children":"20H"}],["$","span",null,{"style":{"color":"#6A9955"},"children":"            ; the leftmost digit first"}]]}]
+36:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"Digit"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}]]}]
+37:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" a"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":",("}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":"hl"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":")"}]]}]
+38:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    out"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":" ("}],["$","span",null,{"style":{"color":"#B5890F"},"children":"SEGMENTS"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":"),"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":"a"}]]}]
+39:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" a"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":"c"}]]}]
+3a:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    out"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":" ("}],["$","span",null,{"style":{"color":"#B5890F"},"children":"DIGITS"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":"),"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":"a"}],["$","span",null,{"style":{"color":"#6A9955"},"children":"      ; light this digit"}]]}]
+3b:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" b"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#4D8061"},"children":"0"}]]}]
+3c:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"Wait"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}]]}]
+3d:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    djnz"}],["$","span",null,{"style":{"color":"#B5890F"},"children":" Wait"}],["$","span",null,{"style":{"color":"#6A9955"},"children":"           ; keep it lit for a while"}]]}]
+3e:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    xor"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" a"}]]}]
+3f:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    out"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":" ("}],["$","span",null,{"style":{"color":"#B5890F"},"children":"DIGITS"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":"),"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":"a"}],["$","span",null,{"style":{"color":"#6A9955"},"children":"      ; and dark before the next pattern goes out"}]]}]
+40:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    inc"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" hl"}]]}]
+41:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    srl"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" c"}],["$","span",null,{"style":{"color":"#6A9955"},"children":"               ; the next digit to the right"}]]}]
+42:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    jr"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" nz"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#B5890F"},"children":"Digit"}]]}]
+43:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    in"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" a"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":",("}],["$","span",null,{"style":{"color":"#B5890F"},"children":"SYSINPUT"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":")"}]]}]
+44:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    bit"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" 6"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":"a"}],["$","span",null,{"style":{"color":"#6A9955"},"children":"             ; a key down?"}]]}]
+45:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    jr"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" nz"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#B5890F"},"children":"Scan"}]]}]
+46:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ret"}],["$","span",null,{"style":{"color":"#6A9955"},"children":"                 ; a key: back to MON3"}]]}]
+47:["$","span",null,{"children":" "}]
+48:["$","span",null,{"children":["$","span",null,{"style":{"color":"#6A9955"},"children":"; Sends the command in B to the LCD"}]}]
+49:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"LcdCommand"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}]]}]
+4a:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    call"}],["$","span",null,{"style":{"color":"#B5890F"},"children":" LcdWait"}]]}]
+4b:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" a"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":"b"}]]}]
+4c:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    out"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":" ("}],["$","span",null,{"style":{"color":"#B5890F"},"children":"LCD_CMD"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":"),"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":"a"}]]}]
+4d:["$","span",null,{"children":["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ret"}]}]
+4e:["$","span",null,{"children":" "}]
+4f:["$","span",null,{"children":["$","span",null,{"style":{"color":"#6A9955"},"children":"; Waits until the LCD is ready; keeps A"}]}]
+50:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"LcdWait"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}]]}]
+51:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    push"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" af"}]]}]
+52:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"LcdBusy"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}]]}]
+53:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    in"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" a"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":",("}],["$","span",null,{"style":{"color":"#B5890F"},"children":"LCD_CMD"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":")"}]]}]
+54:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    rlca"}],["$","span",null,{"style":{"color":"#6A9955"},"children":"                ; bit 7, the busy flag, into carry"}]]}]
+55:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    jr"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" c"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#B5890F"},"children":"LcdBusy"}]]}]
+56:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    pop"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" af"}]]}]
+57:["$","span",null,{"children":["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ret"}]}]
+58:["$","span",null,{"children":" "}]
+59:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"Greeting"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}]]}]
+5a:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#C586C0"},"children":"    .defb"}],["$","span",null,{"style":{"color":"#FF6B35"},"children":" \"Hello, TEC-1G!\""}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":", "}],["$","span",null,{"style":{"color":"#4D8061"},"children":"0"}]]}]
+5b:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"Pattern"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}]]}]
+5c:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#C586C0"},"children":"    .defb"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" 0C3H"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":", "}],["$","span",null,{"style":{"color":"#4D8061"},"children":"0EBH"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":", "}],["$","span",null,{"style":{"color":"#4D8061"},"children":"47H"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":", "}],["$","span",null,{"style":{"color":"#4D8061"},"children":"47H"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":", "}],["$","span",null,{"style":{"color":"#4D8061"},"children":"0C7H"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":", "}],["$","span",null,{"style":{"color":"#4D8061"},"children":"0C7H"}],["$","span",null,{"style":{"color":"#6A9955"},"children":"  ; C 0 F F E E, leftmost first"}]]}]
+5d:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Press ",["$","strong",null,{"children":"Run"}]," to start it, or ",["$","strong",null,{"children":"Debug"}]," to start it under the debugger. MON3 starts a program with its own\nreturn address on the stack, so the program ends with ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"RET"}],". MON3 has no keypad interrupt: the program sees a\nkey at port 3."]}]
+5e:["$","h2",null,{"id":"the-ports","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["The ports",["$","$L1f",null,{"id":"the-ports"}]]}]
+5f:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Port","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Direction","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Bits","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"0","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"IN","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"bits 0-4 the code of the last key (0-F the digits, 10h +, 11h −, 12h GO, 13h AD); bit 5 low while Fn is held","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"OUT","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"bits 0-5 the digits, bit 0 the rightmost; bit 6 the serial line’s TX; bit 7 the speaker","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"2","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"OUT","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the segments: bit 0 a, 1 f, 2 g, 3 b, 4 the decimal point, 5 c, 6 e, 7 d","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"3","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"IN","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"bits 0-2 the CONFIG switches K, P and E; 3 EXPAND; 4 a cartridge is fitted; 5 G.INPUT; 6 low while a hex key is down; 7 the serial line’s RX","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"4","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"IN/OUT","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the LCD’s commands; IN reads the busy flag (bit 7) and the address counter","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"84h","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],"$L6d","$L6e"],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],"$L6f","$L70"]}]]}]
+60:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The ports decode the low address byte. With the NMI jumper on ",["$","strong",null,{"children":"Keypad"}],", a hex key raises the Z80’s NMI as on\nthe TEC-1."]}]
+61:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["MON3 offers its routines to programs through ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"RST 10h"}],", with the routine’s number in C; the ",["$","em",null,{"children":"MON3 User Guide"}],"\nlists them."]}]
+62:["$","h2",null,{"id":"where-code-goes","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Where code goes",["$","$L1f",null,{"id":"where-code-goes"}]]}]
+63:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The rules depend on the monitor that ",["$","strong",null,{"children":"Machine › ROM Chip"}]," and the ROM switches select:"]}]
+64:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Monitor","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Free RAM (allowed)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Refused","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"MON3","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$1000-$7FFF"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$0000-$0FFF"}]," (MON3’s vectors, stack and variables), the ROM window ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$C000-$FFFF"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"MON-1, 1A, 1B, 2","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["the TEC-1’s rules for the monitor (see ",["$","$L71",null,{"href":"/en/reference/z80-assembler/tec-1/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"TEC-1 Development"}],"), plus ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$1000-$7FFF"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["the shadowed ROM ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$0000-$07FF"}],", the ROM window"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]]}]]}]
+65:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["With ",["$","strong",null,{"children":"Machine › Socket U9 › 32K RAM"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$8000-$BFFF"}]," is free RAM too; without it, code there is refused."]}]
+66:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Code with no ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".org"}]," starts at ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$4000"}],"; ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".bank"}]," is not available. The program starts at the entry point the\nbuild names, or at its lowest address."]}]
+67:["$","h2",null,{"id":"how-run-starts-the-program","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["How Run starts the program",["$","$L1f",null,{"id":"how-run-starts-the-program"}]]}]
+68:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Klive powers the machine on and waits until the monitor reads the keypad. It writes the code into the RAM and the\nentry point into the monitor’s address, then presses the keys you would: AD and GO under MON3, the TEC-1’s keys\nunder a TEC-1 monitor. With the CONFIG switch ",["$","strong",null,{"children":"P"}]," on, MON3 protects ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$4000-$7FFF"}]," while the program runs."]}]
+69:["$","h2",null,{"id":"export","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Export",["$","$L1f",null,{"id":"export"}]]}]
+6a:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","strong",null,{"children":"Export code"}]," writes an Intel HEX file of the program, under Run’s address rules. Send it to MON3’s Intel HEX\nload from the ",["$","strong",null,{"children":"Serial Terminal"}],", or load it with ",["$","strong",null,{"children":"File › Open File…"}],", which places it as Run does and starts\nit. See ",["$","$L71",null,{"href":"/en/guides/machines/tec-1g/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Using the TEC-1G"}],"."]}]
+6c:null
+9:C
+6d:["$","td",null,{"children":"IN/OUT","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]
+6e:["$","td",null,{"children":"the LCD’s characters","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]
+6f:["$","tr",null,{"children":[["$","td",null,{"children":"FEh","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"IN","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["the matrix keyboard: the row to read goes on the upper address byte (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"IN A,(C)"}]," with the row mask in B), a key down reads 0"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+70:["$","tr",null,{"children":[["$","td",null,{"children":"FFh","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"OUT","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the system latch: bit 0 /SHADOW (0 maps the ROM at 0000h-07FFh), 1 PROTECT (4000h-7FFFh read only), 2 EXPAND, 7 the Caps Lock LED. RESET clears it","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+7:"$undefined"
+1d:"$undefined"
+16:"$undefined"
