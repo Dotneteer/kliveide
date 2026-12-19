@@ -94,3 +94,15 @@ draws one path of lit dots per cell and rewrites it only when that cell changes.
 - **Check a panel by eye from the rasterizer.** `createFrontPanelRaster(panel).draw(lights)` and
   `encodePng` (`common/imaging/png.ts`) give the picture the emulator shows, from a harness session, with no
   app running.
+- **Run a monitor-started program to its entry, not past it.** A trainer's monitor starts the program on a key
+  (GO), so the Run flow's keys start it while the IDE is still in the flow, with breakpoints not yet armed. The flow
+  ends with `ReachExecPoint` at `"entry"` (the injected code's entry, while the queued keys play) and `KeepPc`:
+  Debug then starts a program paused at its first instruction, with the monitor's stack. Switching to debug mode
+  after `WaitKeyQueue` let a short program finish before its first breakpoint (found by
+  `dev/scripts/tec1g-ide-check.cjs`; the TEC-1 and the Southern Cross had it too). A monitor that drops the key
+  (MON-1, about one in 35) leaves the run waiting at the key loop: stop it and run again.
+- **Anything the IDE reads must not move a device's schedule.** The TEC-1G's RX line starts the host's next queued
+  byte when the CPU reads it, so the Ports panel, the history context and the IDE's port read peek instead; the
+  journal replay suite (`journal-replay-determinism.test.ts`) catches a reader that does not.
+- **A character LCD is a panel element** (`characterLcd`): the view draws one path of lit dots per cell from the
+  core's view buffer, so a recipe compares the paths to see whether the text changed.

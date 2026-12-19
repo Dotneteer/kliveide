@@ -1,3 +1,5 @@
+import { createTec1gSession } from "../harness/tec1g";
+import { TEC1G_MON3_ROM } from "@emu/machines/tec1g/Tec1gRoms";
 import { readFileSync } from "node:fs";
 import { MI_C64 } from "@common/machines/constants";
 import { createC64Machine } from "../harness/c64/machine";
@@ -194,6 +196,19 @@ describe("hardware specs against the cores", () => {
     expect(spec.timing.perFrame).toBe(machine.tactsInFrame);
     expect(spec.display.kind).toBe("led");
     expect(spec.rom.map((r) => r.id)).toEqual([machine.monitor.rom]);
+    expect([machine.screenWidthInPixels, machine.screenHeightInPixels]).toEqual([
+      machine.frontPanel.raster.width,
+      machine.frontPanel.raster.height
+    ]);
+  });
+
+  it("TEC-1G", async () => {
+    const machine: any = (await createTec1gSession({ rom: "mon1b", nmi: "keypad", mon3: false })).machine;
+    const spec = getHardwareSpec(machineRegistry.find((m) => m.machineId === "tec1g")!, "tec1g")!;
+    expect(spec.clockHz).toBe(machine.baseClockFrequency);
+    expect(spec.timing.perFrame).toBe(machine.tactsInFrame);
+    expect(spec.display.kind).toBe("led");
+    expect(spec.rom.map((r) => r.id)).toEqual([TEC1G_MON3_ROM.name]);
     expect([machine.screenWidthInPixels, machine.screenHeightInPixels]).toEqual([
       machine.frontPanel.raster.width,
       machine.frontPanel.raster.height

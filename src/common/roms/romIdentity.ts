@@ -56,6 +56,10 @@ export type RomPageKind =
   // --- A TEC-1 monitor (MON-1, 1A, 1B, 2, at $0000; the TEC-1F's SCM 1.8, $0000-$1FFF): plain Z80, nothing
   // --- follows a restart inline
   | "tec1-monitor"
+  // --- A TEC-1G ROM chip's 16K quarter (DIAGs; MON3, the user's file), listed at $C000, where the board's ROM
+  // --- window shows it: plain Z80. MON3's API call is RST 10h with the call number already in C, so nothing
+  // --- follows a restart inline
+  | "tec1g-monitor"
   // --- The Videoton TVC's 8K BASIC ROM chips, each listed where BASIC runs it: the low half of the
   // --- SYS bank at $C000, its high half and the EXTH ROM at $E000. Their RST $30 takes an inline byte
   | "tvc-sys-low"
@@ -255,7 +259,9 @@ export const KNOWN_ROM_PAGES: Readonly<Record<string, KnownRomPage>> = {
   b3390c36: { file: "tec1-mon1a.rom", kind: "tec1-monitor" },
   "6088811d": { file: "tec1-mon1b.rom", kind: "tec1-monitor" },
   "082fd7e7": { file: "tec1-mon2.rom", kind: "tec1-monitor" },
-  b6d7c191: { file: "tec1-scm18-1f.rom", kind: "tec1-monitor" }
+  b6d7c191: { file: "tec1-scm18-1f.rom", kind: "tec1-monitor" },
+  // --- The TEC-1G's DIAGs (`Tec1gRoms.ts`), run in the ROM window at $C000. MON3 is the user's file, not shipped
+  "89f20df0": { file: "tec1g-diags.rom", kind: "tec1g-monitor" }
 };
 
 /**
@@ -275,6 +281,9 @@ export const KNOWN_ROM_PAGES: Readonly<Record<string, KnownRomPage>> = {
  * The SAM Coupé's ROM0 runs at $0000 and its ROM1 at $C000 (`samBankSpace`'s `romBase`).
  *
  * The C64's BASIC runs at $A000 and its KERNAL at $E000; the 1541's DOS at $C000 in the drive.
+ *
+ * A TEC-1G monitor (DIAGs, MON3) runs in the ROM window at $C000; at reset the shadow also shows its first 2K at
+ * $0000, and its reset code jumps from there into $C000. A jump to $0000-$07FF is not counted as the page's.
  */
 export function romKindOrigin(kind: RomPageKind | undefined): number {
   switch (kind) {
@@ -292,6 +301,7 @@ export function romKindOrigin(kind: RomPageKind | undefined): number {
     case "z88-oz":
     case "sam-rom1":
     case "cbm-1541-dos":
+    case "tec1g-monitor":
       return 0xc000;
     case "c64-basic":
       return 0xa000;

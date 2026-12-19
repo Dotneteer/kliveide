@@ -1359,5 +1359,176 @@
     "placeholders": {
       "baud": "The line's speed in bits per second, e.g. 4800"
     }
+  },
+  "menu.tec1g.rom": "ROM Chip",
+  "@menu.tec1g.rom": {
+    "context": "Submenu of the Machine menu for the TEC-1G (a Z80 trainer computer kit): which ROM chip is in its ROM socket (U7).",
+    "maxChars": 24
+  },
+  "menu.tec1g.rom.mon3diags": "MON3 + DIAGs (32K)",
+  "@menu.tec1g.rom.mon3diags": {
+    "context": "Radio item of the TEC-1G's ROM Chip submenu: the 32K chip with the MON3 monitor and the DIAGs test program. MON3 and DIAGs are program names; keep them.",
+    "maxChars": 40
+  },
+  "menu.tec1g.rom.mon3diagsmon1b": "MON3 + DIAGs + MON-1B (64K)",
+  "@menu.tec1g.rom.mon3diagsmon1b": {
+    "context": "Radio item of the TEC-1G's ROM Chip submenu: the 64K chip with the MON3 and MON-1B monitors and the DIAGs test program. Keep the program names.",
+    "maxChars": 40
+  },
+  "menu.tec1g.rom.diags": "DIAGs (16K)",
+  "@menu.tec1g.rom.diags": {
+    "context": "Radio item of the TEC-1G's ROM Chip submenu: a chip with only the DIAGs test program. Keep the name.",
+    "maxChars": 40
+  },
+  "menu.tec1g.rom.mon1b": "MON-1B (TEC-1 monitor)",
+  "@menu.tec1g.rom.mon1b": {
+    "context": "Radio item of the TEC-1G's ROM Chip submenu: the TEC-1's MON-1B monitor, which needs the NMI jumper on Keypad. Keep the name.",
+    "maxChars": 40
+  },
+  "menu.tec1g.rom.mon1": "MON-1 (TEC-1 monitor)",
+  "@menu.tec1g.rom.mon1": {
+    "context": "Radio item of the TEC-1G's ROM Chip submenu: the TEC-1's MON-1 monitor. Keep the name.",
+    "maxChars": 40
+  },
+  "menu.tec1g.rom.mon1a": "MON-1A (TEC-1 monitor)",
+  "@menu.tec1g.rom.mon1a": {
+    "context": "Radio item of the TEC-1G's ROM Chip submenu: the TEC-1's MON-1A monitor. Keep the name.",
+    "maxChars": 40
+  },
+  "menu.tec1g.rom.mon2": "MON-2 (TEC-1 monitor)",
+  "@menu.tec1g.rom.mon2": {
+    "context": "Radio item of the TEC-1G's ROM Chip submenu: the TEC-1's MON-2 monitor. Keep the name.",
+    "maxChars": 40
+  },
+  "menu.tec1g.rom.mon1b2": "MON-1B + MON-2 (TEC-1 2732)",
+  "@menu.tec1g.rom.mon1b2": {
+    "context": "Radio item of the TEC-1G's ROM Chip submenu: the TEC-1's 4K chip with both monitors. Keep the names.",
+    "maxChars": 40
+  },
+  "menu.tec1g.rom.file": "Your ROM File",
+  "@menu.tec1g.rom.file": {
+    "context": "Radio item of the TEC-1G's ROM Chip submenu: a ROM image file the user loaded.",
+    "maxChars": 40
+  },
+  "menu.tec1g.loadMon3": "Load MON3 ROM...",
+  "@menu.tec1g.loadMon3": {
+    "context": "Item of the Machine menu for the TEC-1G (a Z80 trainer computer kit): choose the user's own 16K MON3 monitor image file, which Klive does not ship. Keep MON3.",
+    "maxChars": 32
+  },
+  "menu.tec1g.loadRom": "Load ROM Chip Image...",
+  "@menu.tec1g.loadRom": {
+    "context": "Item of the Machine menu for the TEC-1G (a Z80 trainer computer kit): choose a whole ROM chip image file (2K to 64K) for the ROM socket.",
+    "maxChars": 32
+  },
+  "menu.tec1g.romSwitches": "ROM Switches",
+  "@menu.tec1g.romSwitches": {
+    "context": "Submenu of the Machine menu for the TEC-1G (a Z80 trainer computer kit): the two switches that pick a 16K quarter of the ROM chip; they take effect at the next RESET.",
+    "maxChars": 24
+  },
+  "menu.tec1g.romA14": "ROM (SW3): Hi",
+  "@menu.tec1g.romA14": {
+    "context": "Checkbox of the TEC-1G's ROM Switches submenu: switch SW3, printed ROM, on the board, which drives the chip's A14 line; checked is its Hi position. Keep SW3 and ROM as printed. Takes effect at the next RESET.",
+    "maxChars": 32
+  },
+  "menu.tec1g.romA15": "SELECT (SW4): Hi",
+  "@menu.tec1g.romA15": {
+    "context": "Checkbox of the TEC-1G's ROM Switches submenu: switch SW4, printed SELECT, which drives the chip's A15 line; checked is Hi. Keep SW4 and SELECT as printed. Takes effect at the next RESET.",
+    "maxChars": 32
+  },
+  "menu.tec1g.u9": "Socket U9",
+  "@menu.tec1g.u9": {
+    "context": "Submenu of the Machine menu for the TEC-1G (a Z80 trainer computer kit): what is in the expansion memory socket U9 (8000h-BFFFh). Keep U9.",
+    "maxChars": 24
+  },
+  "menu.tec1g.u9.empty": "Empty",
+  "@menu.tec1g.u9.empty": {
+    "context": "Radio item of the TEC-1G's Socket U9 submenu: no chip.",
+    "maxChars": 24
+  },
+  "menu.tec1g.u9.ram": "32K RAM",
+  "@menu.tec1g.u9.ram": {
+    "context": "Radio item of the TEC-1G's Socket U9 submenu: a 32K RAM chip.",
+    "maxChars": 24
+  },
+  "menu.tec1g.u9.rom": "Your ROM File...",
+  "@menu.tec1g.u9.rom": {
+    "context": "Radio item of the TEC-1G's Socket U9 submenu: an EPROM, from a file the user chooses.",
+    "maxChars": 24
+  },
+  "menu.tec1g.clock.fast": "{mhz} MHz (FAST)",
+  "@menu.tec1g.clock.fast": {
+    "context": "Radio item of the TEC-1G's Clock submenu: the 4 MHz crystal, the FAST position of its clock switch. Keep FAST as printed on the board.",
+    "maxChars": 32,
+    "placeholders": {
+      "mhz": "The clock in MHz, 4"
+    }
+  },
+  "menu.tec1g.clock.slow": "{khz} kHz (SLOW)",
+  "@menu.tec1g.clock.slow": {
+    "context": "Radio item of the TEC-1G's Clock submenu: a setting of the speed knob in the SLOW position of its clock switch. Keep SLOW as printed on the board.",
+    "maxChars": 32,
+    "placeholders": {
+      "khz": "The clock in kHz, e.g. 500"
+    }
+  },
+  "menu.tec1g.nmi": "NMI Jumper (JP1)",
+  "@menu.tec1g.nmi": {
+    "context": "Submenu of the Machine menu for the TEC-1G (a Z80 trainer computer kit): the jumper that chooses what raises the Z80's non-maskable interrupt. Keep NMI and JP1.",
+    "maxChars": 32
+  },
+  "menu.tec1g.nmi.keypad": "Keypad (KB)",
+  "@menu.tec1g.nmi.keypad": {
+    "context": "Radio item of the TEC-1G's NMI Jumper submenu: every key press raises NMI, as the TEC-1 monitors need. KB is printed on the board; keep it.",
+    "maxChars": 32
+  },
+  "menu.tec1g.nmi.halt": "HALT",
+  "@menu.tec1g.nmi.halt": {
+    "context": "Radio item of the TEC-1G's NMI Jumper submenu: the Z80's HALT instruction raises NMI (breakpoints on HALT). Keep HALT.",
+    "maxChars": 32
+  },
+  "menu.tec1g.nmi.none": "Open (No NMI)",
+  "@menu.tec1g.nmi.none": {
+    "context": "Radio item of the TEC-1G's NMI Jumper submenu: the jumper is left off, nothing raises NMI (MON3's setting).",
+    "maxChars": 32
+  },
+  "menu.tec1g.config": "CONFIG Switches",
+  "@menu.tec1g.config": {
+    "context": "Submenu of the Machine menu for the TEC-1G (a Z80 trainer computer kit): the three-way DIP switch printed CONFIG. Keep CONFIG.",
+    "maxChars": 24
+  },
+  "menu.tec1g.configK": "K: Matrix Keyboard",
+  "@menu.tec1g.configK": {
+    "context": "Checkbox of the TEC-1G's CONFIG Switches submenu: switch K tells MON3 to read the matrix keyboard. Keep the letter K.",
+    "maxChars": 32
+  },
+  "menu.tec1g.configP": "P: Protect at GO",
+  "@menu.tec1g.configP": {
+    "context": "Checkbox of the TEC-1G's CONFIG Switches submenu: switch P tells MON3 to write-protect RAM bank 1 when it starts a program. Keep the letter P.",
+    "maxChars": 32
+  },
+  "menu.tec1g.configE": "E: Expand",
+  "@menu.tec1g.configE": {
+    "context": "Checkbox of the TEC-1G's CONFIG Switches submenu: switch E tells MON3 to use the expansion memory. Keep the letter E.",
+    "maxChars": 32
+  },
+  "menu.tec1g.gInput": "G.INPUT High",
+  "@menu.tec1g.gInput": {
+    "context": "Checkbox of the Machine menu for the TEC-1G (a Z80 trainer computer kit): the general-purpose input line printed G.INPUT is held high. Keep G.INPUT.",
+    "maxChars": 32
+  },
+  "menu.tec1g.cart": "Cartridge Fitted",
+  "@menu.tec1g.cart": {
+    "context": "Checkbox of the Machine menu for the TEC-1G (a Z80 trainer computer kit): a cartridge is in the expansion socket, so MON3 starts it at 8000h.",
+    "maxChars": 32
+  },
+  "menu.tec1g.joystick": "Joystick Plugged In",
+  "@menu.tec1g.joystick": {
+    "context": "Checkbox of the Machine menu for the TEC-1G (a Z80 trainer computer kit): a joystick is plugged into its port; the numeric keypad's arrows and 0 drive it.",
+    "maxChars": 32
+  },
+  "menu.tec1g.serialLoopback": "Loopback Plug (TX to RX)",
+  "@menu.tec1g.serialLoopback": {
+    "context": "Checkbox of the TEC-1G's Serial submenu: a plug on the serial header that wires the board's transmit line (TX) to its receive line (RX), as the DIAGs test program's loopback test asks for. Keep TX and RX.",
+    "maxChars": 32
   }
 }

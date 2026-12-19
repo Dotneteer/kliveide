@@ -7365,5 +7365,134 @@
     "placeholders": {
       "line": "The line's name: CA1, CA2, CB1 or CB2"
     }
+  },
+  "panels.side.tec1gIo.title": "TEC-1G Ports",
+  "@panels.side.tec1gIo.title": {
+    "context": "Title of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging.",
+    "maxChars": 24
+  },
+  "panels.side.tec1gIo.digits": "Port 01h: the digit latch (bits 0-5 the digits, 6 the disco LEDs and serial TX, 7 the speaker)",
+  "@panels.side.tec1gIo.digits": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging: the value last written to port 01h."
+  },
+  "panels.side.tec1gIo.systemLatch": "Port FFh: the system latch (bit 0 /SHADOW, 1 PROTECT, 2 EXPAND, 7 CAPS)",
+  "@panels.side.tec1gIo.systemLatch": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging. Keep the bit names: they are printed on the board."
+  },
+  "panels.side.tec1gIo.shadow": "Shadow on: 0000h-07FFh reads the ROM",
+  "@panels.side.tec1gIo.shadow": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging: the system latch's shadow bit is active (it is active low)."
+  },
+  "panels.side.tec1gIo.protect": "Protect on: writes to 4000h-7FFFh are ignored",
+  "@panels.side.tec1gIo.protect": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging."
+  },
+  "panels.side.tec1gIo.expand": "Expand on: the upper half of the expansion socket's chip",
+  "@panels.side.tec1gIo.expand": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging."
+  },
+  "panels.side.tec1gIo.caps": "Caps Lock (the matrix keyboard's)",
+  "@panels.side.tec1gIo.caps": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging."
+  },
+  "panels.side.tec1gIo.keys": "Port 00h as the CPU would read it now: the key code, Fn on bit 5 (0 while held)",
+  "@panels.side.tec1gIo.keys": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging."
+  },
+  "panels.side.tec1gIo.systemInput": "Port 03h as the CPU would read it now: CONFIG K P E, EXPAND, CART, G.INPUT, /KDA, serial RX",
+  "@panels.side.tec1gIo.systemInput": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging. Keep the signal names: they are printed on the board."
+  },
+  "panels.side.tec1gIo.configK": "CONFIG switch K: the matrix keyboard",
+  "@panels.side.tec1gIo.configK": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging. Keep CONFIG and K."
+  },
+  "panels.side.tec1gIo.configP": "CONFIG switch P: protect RAM when a program starts",
+  "@panels.side.tec1gIo.configP": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging. Keep CONFIG and P."
+  },
+  "panels.side.tec1gIo.configE": "CONFIG switch E: expand",
+  "@panels.side.tec1gIo.configE": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging. Keep CONFIG and E."
+  },
+  "panels.side.tec1gIo.cart": "A cartridge is fitted",
+  "@panels.side.tec1gIo.cart": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging."
+  },
+  "panels.side.tec1gIo.gInput": "The G.INPUT line is high",
+  "@panels.side.tec1gIo.gInput": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging. Keep G.INPUT."
+  },
+  "panels.side.tec1gIo.kda": "A key is down on the hex keypad (the encoder's data-available line)",
+  "@panels.side.tec1gIo.kda": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging."
+  },
+  "panels.side.tec1gIo.lcdAc": "The LCD's address counter: where the next character goes",
+  "@panels.side.tec1gIo.lcdAc": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging: the character display's internal address counter."
+  },
+  "panels.side.tec1gIo.lcdOn": "The LCD's display is on",
+  "@panels.side.tec1gIo.lcdOn": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging."
+  },
+  "panels.side.tec1gIo.lcdBusy": "The LCD is busy with a command: a write now is ignored",
+  "@panels.side.tec1gIo.lcdBusy": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging."
+  },
+  "panels.side.tec1gIo.lcdCursor": "The LCD shows its cursor",
+  "@panels.side.tec1gIo.lcdCursor": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging."
+  },
+  "panels.side.tec1gIo.lcdEightBit": "The LCD takes 8-bit writes (off: 4-bit, two writes per byte)",
+  "@panels.side.tec1gIo.lcdEightBit": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging."
+  },
+  "panels.side.tec1gIo.lcdIncrement": "The LCD's address counter moves right after each character",
+  "@panels.side.tec1gIo.lcdIncrement": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging."
+  },
+  "panels.side.tec1gIo.lcdLost": "Writes the LCD ignored because it was busy: a program that writes too fast loses them",
+  "@panels.side.tec1gIo.lcdLost": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging."
+  },
+  "panels.side.tec1gIo.tx": "The serial line's TX level (what the TEC-1G sends)",
+  "@panels.side.tec1gIo.tx": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging."
+  },
+  "panels.side.tec1gIo.rx": "The serial line's RX level (what the TEC-1G receives)",
+  "@panels.side.tec1gIo.rx": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging."
+  },
+  "panels.side.tec1gIo.baud": "The serial line's speed in bits per second (Machine › Serial)",
+  "@panels.side.tec1gIo.baud": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging. Machine › Serial is a menu path: translate it as the menu is translated."
+  },
+  "panels.side.tec1gIo.queue": "Bytes still waiting to go to the TEC-1G on RX",
+  "@panels.side.tec1gIo.queue": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging."
+  },
+  "panels.side.tec1gIo.framingErrors": "Bytes the TEC-1G sent with a bad stop bit: a speed mismatch",
+  "@panels.side.tec1gIo.framingErrors": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging."
+  },
+  "panels.side.tec1gIo.jp1": "The NMI jumper JP1: KEYPAD, HALT or NONE",
+  "@panels.side.tec1gIo.jp1": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging. Keep JP1, KEYPAD, HALT and NONE as shown."
+  },
+  "panels.side.tec1gIo.sw3": "Switch SW3 (ROM) as the board reset with it: the chip's A14",
+  "@panels.side.tec1gIo.sw3": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging. Keep SW3 and ROM."
+  },
+  "panels.side.tec1gIo.sw4": "Switch SW4 (SELECT) as the board reset with it: the chip's A15",
+  "@panels.side.tec1gIo.sw4": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging. Keep SW4 and SELECT."
+  },
+  "panels.side.tec1gIo.pendingSwitches": "SW3 and SW4 as set now: they take effect at the next RESET",
+  "@panels.side.tec1gIo.pendingSwitches": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging. Keep SW3, SW4 and RESET."
+  },
+  "panels.side.tec1gIo.chip": "The ROM chip's size",
+  "@panels.side.tec1gIo.chip": {
+    "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging."
   }
 }

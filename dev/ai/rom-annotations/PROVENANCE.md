@@ -2998,3 +2998,26 @@ method — which harness runs, which coverage scenarios, which manual pages, whi
   in `session.ts` was seen and not used (`SEGMENT_FONT`). No ready-made MON-2 name came to mind; `MAIN_LOOP` and
   `SCAN_DISPLAY` are generic words worth a reviewer's check.
 - **Level:** 2, shipped.
+
+### 2026-12-19 — TEC-1G DIAGs and MON3, from scratch (rule D4, plan D12), level-1 scope
+
+- **What:** `src/public/roms/tec1g-diags.rom.dis` (DIAGs 1.1, CRC 89f20df0: 67 labels, 205 data regions) and
+  `dev/ai/rom-annotations/staged/tec1g-mon3.rom.dis` (MON3 v1.6, the user's file, CRC e9f33245: 157 labels, 147 data
+  regions). The plan's level-1 scope: the reset, the restarts and NMI, MON3's RST $10 dispatch ($D300, 63 calls, each
+  labelled and described) and its RST $18 ($D280, 34) and disk ($FFB1, 19) tables with their entries labelled, DIAGs'
+  power-on checks, menu and its 28 item handlers, the common helpers, the tables and strings as regions, and the RAM
+  variables in synopses. Every entry `observed`. Both record level 0: 343 and 839 jump targets are still unlabelled.
+  MON3's file is staged, not shipped: the tooling reads each shipped sidecar's ROM beside it (`tec1g-authoring-guide.md`).
+- **Looked at:** the ROM bytes only, through a scratch copy of `tools/tec1-dis.cjs` (origin $C000, `TEC1G_PORT_MAP`),
+  `xxd` and string/fill scans; `rom:annotations` `skeleton`, `level`, the formatter and `measureRomLevel`. DIAGs' handler
+  names come from its own menu strings. Hardware facts (the system latch's bits, port 03h's bits, the shadow, the matrix
+  rows) from `dev/research/tec-1g/README.md`; its source line citations were not followed. Interface code read:
+  `romIdentity.ts`, `romAnnotationCatalog.ts`, `romAnnotationTools.ts`, `Tec1gRoms.ts`, `test/harness/tec1g/roms.ts`,
+  the TEC-1 sidecars' format.
+- **Not opened:** MON3's and DIAGs' assembler sources (a clone was present and left closed), the MON3 manual, the web,
+  `dev/plans/TEC1G_PLAN.md` beyond the lines around D12, `dev/ai/tec-1g.md`, `src/common/tec1g/monitors.ts` and `codePlacement.ts`,
+  `test/tec1g-hw/`, the docs pages. Seen in passing: one line of the research notes calls the Intel HEX loader "API 24",
+  which matches call 18h found from the table. Names that came to mind ready-made were not used; the API's are
+  descriptive words chosen after reading each routine (`SHOW_DIGITS`, `MAIN_LOOP`, `POLL_KEY` are generic and worth a
+  reviewer's check).
+- **Level:** 0 recorded and measured for both (level-1 scope of plan D12 done); DIAGs shipped, MON3 staged.

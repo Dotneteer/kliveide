@@ -986,12 +986,11 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
   },
   {
     // --- `dev/plans/TEC1G_PLAN.md`: the TEC-1G, the TEC-1's 2020s descendant (MON3, 64K, LCD, matrix keyboard); a
-    // --- front panel as the TEC-1's. Experimental until milestone (f) completes it
+    // --- front panel as the TEC-1's
     machineId: MI_TEC1G,
     displayName: "TEC-1G",
     charSet: ScChars,
     frontPanel: TEC1G_FRONT_PANEL_ID,
-    experimental: true,
     features: {
       // --- Run and Debug press the monitor's keys (D13, `Tec1gWasmV2Machine.getCodeInjectionFlow`)
       [MF_INJECT_SUPPORT]: true,

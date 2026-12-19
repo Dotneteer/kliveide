@@ -57,6 +57,7 @@
   "8263c4ba": {"sidecar":"zxnext/nextzxos-2.10/enNextZX.rom.dis","page":2},
   "834ca9be": {"sidecar":"tvc12-d4.rom.dis","page":0},
   "85d69a61": {"sidecar":"zxnext/nextzxos-2.10/bootrom_ab.bin.dis","page":0},
+  "89f20df0": {"sidecar":"tec1g-diags.rom.dis","page":0},
   "92d23960": {"sidecar":"zxnext/nextzxos-2.08/enNextZX.rom.dis","page":3},
   "95ba84d4": {"sidecar":"zxnext/nextzxos-2.08/enNextZX.rom.dis","page":0},
   "9954cf1a": {"sidecar":"sam-rom31.rom.dis","page":0},

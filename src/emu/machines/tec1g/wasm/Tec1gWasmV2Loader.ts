@@ -67,7 +67,12 @@ export const TEC1G_EXTRA_FUNCTIONS = [
   "SerialTxFramingErrors",
   "SerialRxWrite",
   "SerialRxPending",
-  "SerialRxClear"
+  "SerialRxClear",
+  "SerialGetLines",
+  "SerialSetLoopback",
+  "SerialGetLoopback",
+  "PeekSystemInput",
+  "PeekKeys"
 ] as const;
 
 export type Tec1gExtraFunction = (typeof TEC1G_EXTRA_FUNCTIONS)[number];

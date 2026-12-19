@@ -6,8 +6,10 @@
  *   3    the system latch (port FFh): /SHADOW, PROTECT, EXPAND, FF-D3..D6, CAPS
  *   4    port 03h as the CPU would read it: CONFIG K P E, EXPAND, CART, G.INPUT, /KDA, RX
  *   5    the LCD's address counter
- * An address's partition (`tec1gPartitions.ts`) follows from the system latch where the context can tell it: the RAM
- * banks, and U9's half by EXPAND. The ROM's quarter depends on SW3/SW4, which the context does not hold: undefined.
+ *   6    what socket U9 holds: 0 nothing, 1 RAM, 2 ROM
+ *   7    the ROM chip's 16K quarter the CPU sees (SW3/SW4 at the last RESET, folded by the chip's size)
+ * An address's partition (`tec1gPartitions.ts`) follows: the ROM quarter at C000h-FFFFh and under the shadow, the RAM
+ * banks, and U9's half by EXPAND when U9 holds a chip.
  */
 
 export type Tec1gHistoryContext = {
@@ -17,6 +19,8 @@ export type Tec1gHistoryContext = {
   systemLatch: number;
   systemInput: number;
   lcdAddress: number;
+  u9: number;
+  romQuarter: number;
 };
 
 export function decodeTec1gContext(context: Uint8Array): Tec1gHistoryContext {
@@ -26,17 +30,20 @@ export function decodeTec1gContext(context: Uint8Array): Tec1gHistoryContext {
     keys: context[2],
     systemLatch: context[3],
     systemInput: context[4],
-    lcdAddress: context[5]
+    lcdAddress: context[5],
+    u9: context[6],
+    romQuarter: context[7]
   };
 }
 
 export function tec1gPartitionFor(context: Uint8Array, address: number): number | undefined {
   const a = address & 0xffff;
   const latch = context[3];
-  if (a < 0x0800 && !(latch & 0x01)) return undefined;
+  const rom = -1 - (context[7] & 0x03);
+  if (a < 0x0800 && !(latch & 0x01)) return rom;
   if (a < 0x8000) return a >> 14;
-  if (a < 0xc000) return latch & 0x04 ? 3 : 2;
-  return undefined;
+  if (a < 0xc000) return context[6] === 0 ? undefined : latch & 0x04 ? 3 : 2;
+  return rom;
 }
 
 const hex2 = (n: number) => n.toString(16).toUpperCase().padStart(2, "0");

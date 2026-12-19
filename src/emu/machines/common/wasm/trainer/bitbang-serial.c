@@ -109,6 +109,15 @@ static void bbsTxWrite(uint8_t level) {
   bbsTxLevel = level;
 }
 
+/*
+ * The board set the TX line without a CPU write, as a RESET that clears the latch driving it does: the line takes the
+ * level, and a frame being decoded is dropped (a line held low is a break, not a byte)
+ */
+static void bbsTxForce(uint8_t level) {
+  bbsTxBusy = 0u;
+  bbsTxLevel = level ? 1u : 0u;
+}
+
 /* Starts the next queued byte at `at`, or goes idle */
 static void bbsRxNext(uint32_t at) {
   if (bbsRxHead == bbsRxTail) {
@@ -136,6 +145,18 @@ static uint8_t bbsRxLevel(void) {
     if (!bbsRxBusy) return 1u;
   }
   const uint32_t elapsed = now - bbsRxStart;
+  uint32_t bit = 0u;
+  while (bit + 1u < BBS_RX_FRAME_BITS && elapsed >= bbsBitStart(bit + 1u)) bit++;
+  if (bit == 0u) return 0u;
+  if (bit <= 8u) return (uint8_t)((bbsRxByte >> (bit - 1u)) & 1u);
+  return 1u;
+}
+
+/* The RX level now without moving the schedule (a debugger's view): a queued byte that has not started reads idle */
+static uint8_t bbsRxPeekLevel(void) {
+  if (!bbsRxBusy) return 1u;
+  const uint32_t elapsed = BBS_NOW() - bbsRxStart;
+  if (elapsed >= bbsBitStart(BBS_RX_FRAME_BITS)) return 1u;
   uint32_t bit = 0u;
   while (bit + 1u < BBS_RX_FRAME_BITS && elapsed >= bbsBitStart(bit + 1u)) bit++;
   if (bit == 0u) return 0u;

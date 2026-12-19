@@ -33,6 +33,8 @@ MON3's source and the board's documents for each. The code is Klive's own (plan 
   TX is digit-latch bit 6, decoded in T-states at the terminal's baud (a slow clock garbles, as on the board); RX is
   port 03h bit 7, generated 8-N-2 from the host's queue when the CPU reads it. Each byte is an I/O log event row
   (`Z80_IO_LOG_EVENT_SERIAL`, G4). `tec1gMonoTacts` is the free-running T-state clock the LCD and the line share.
+  RESET clears the latch, so TX goes low (`bbsTxForce`). A loopback plug (`tec1gSerialSetLoopback`) makes RX follow TX,
+  for DIAGs. Only the CPU's `IN` reads RX through the line; every other reader peeks (`tec1gPeekSystemInput`).
 - `tec1g/tec1g-lcd.c`: the 20x4 LCD: the shared HD44780 (`../../common/wasm/hd44780.c`) on 04h/84h, and the exports
   the host reads the visible cells, CGRAM and flags through (`getCharacterLcdState`).
 

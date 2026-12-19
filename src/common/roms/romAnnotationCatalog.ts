@@ -6,6 +6,7 @@ import {
   MI_SAM_COUPE,
   MI_SOUTHERN_CROSS,
   MI_TEC1,
+  MI_TEC1G,
   MI_SPECTRUM_128,
   MI_SPECTRUM_3E,
   MI_SPECTRUM_48,
@@ -106,6 +107,9 @@ export const ROM_ANNOTATION_CATALOG: readonly RomCatalogMachine[] = [
     machineId: MI_TEC1,
     groups: [files("tec1-mon1.rom", "tec1-mon1a.rom", "tec1-mon1b.rom", "tec1-mon2.rom"), files("tec1-scm18-1f.rom")]
   },
+  // --- The TEC-1G's DIAGs, annotated from scratch (`dev/ai/rom-annotations/tec1g-authoring-guide.md`). MON3 is the
+  // --- user's file and is not shipped, so it has no entry here; the 1G's TEC-1 monitor chips are the TEC-1's files
+  { machineId: MI_TEC1G, groups: [files("tec1g-diags.rom")] },
   {
     machineId: MI_C64,
     // --- BASIC and the default KERNAL, the other KERNALs (the first NTSC C64s', the SX-64's, the C64GS's),

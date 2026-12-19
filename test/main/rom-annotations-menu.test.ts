@@ -52,7 +52,8 @@ describe("createRomAnnotationsMenu", () => {
       "SAM Coupé",
       "Commodore 64",
       "Southern Cross",
-      "TEC-1"
+      "TEC-1",
+      "TEC-1G"
     ]);
   });
 

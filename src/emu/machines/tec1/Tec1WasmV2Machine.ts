@@ -315,8 +315,9 @@ export class Tec1WasmV2Machine extends TrainerWasmMachine {
       ...recipe.keys.map((primary, i) =>
         i === 0 ? { type: "QueueKey" as const, primary, wait: 0 } : { type: "QueueKey" as const, primary, delayFrames: 8, wait: 0 }
       ),
-      { type: "Start" },
-      { type: "WaitKeyQueue" },
+      // --- The keys play while the machine runs to the program's entry: Debug then starts it paused there, with
+      // --- the stack the monitor gave it, instead of switching to debug mode after the program has run
+      { type: "ReachExecPoint", rom: 0, execPoint: "entry" },
       { type: "KeepPc", message: "GO pressed" }
     ];
   }

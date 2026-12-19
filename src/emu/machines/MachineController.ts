@@ -1091,8 +1091,9 @@ export class MachineController implements IMachineController {
           keepPc = true;
           break;
 
-        case "ReachExecPoint":
-          // --- Run while a particular entry point is reached
+        case "ReachExecPoint": {
+          // --- Run while a particular entry point is reached: an address, or the injected code's entry
+          const execPoint = step.execPoint === "entry" ? entryPoint : step.execPoint;
           if (this._machineState === MachineControllerState.Running) {
             await this.pause(operationRevision);
           }
@@ -1109,7 +1110,7 @@ export class MachineController implements IMachineController {
             attachStoredMedia(m, this._machineInfo.mediaIds);
             this.state = MachineControllerState.Paused;
             await this.sendOutput(
-              `Restored the cached machine state (ROM${step.rom}/$${toHexa4(step.execPoint)})`,
+              `Restored the cached machine state (ROM${step.rom}/$${toHexa4(execPoint)})`,
               "blue"
             );
             break;
@@ -1119,7 +1120,7 @@ export class MachineController implements IMachineController {
             FrameTerminationMode.UntilExecutionPoint,
             DebugStepMode.NoDebug,
             step.rom,
-            step.execPoint,
+            execPoint,
             operationRevision
           );
           await this._machineTask;
@@ -1127,10 +1128,11 @@ export class MachineController implements IMachineController {
 
           // --- Only capture once the machine actually arrived: a run cut short by a cancel or a
           // --- breakpoint would otherwise be cached as if it were the execution point.
-          if (step.checkpoint && m.pc === step.execPoint) {
+          if (step.checkpoint && m.pc === execPoint) {
             m.captureCheckpoint?.(step.checkpoint);
           }
           break;
+        }
 
         case "Start":
           // --- Always start in normal (non-debug) mode during the injection flow.

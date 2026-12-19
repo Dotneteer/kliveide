@@ -68,6 +68,7 @@ import { tvcExportFile, tvcExportFormatOf, tvcFormatProblem } from "../utils/tvc
 import { epExportFile, epExportFormatOf, epFormatProblem } from "../utils/ep-code";
 import { scExportFormatOf, scFormatProblem, scPlacementProblem } from "../utils/sc-code";
 import { tec1ExportFormatOf, tec1FormatProblem, tec1PlacementProblem } from "../utils/tec1-code";
+import { tec1gExportFormatOf, tec1gFormatProblem, tec1gPlacementProblem } from "../utils/tec1g-code";
 import { describeEpPlacementProblem, isEpPlacementProblem, placeEpCode } from "@common/enterprise/codePlacement";
 import { describeSamPlacementProblem, isSamPlacementProblem, placeSamCode } from "@common/samcoupe/codePlacement";
 import {
@@ -322,6 +323,14 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
     if (tec1ExportFormatOf((output as CompilerOutput).modelType, emulatorState?.machineId)) {
       const machine = emulatorState?.machineId === MI_TEC1 ? emulatorState : undefined;
       const problem = tec1FormatProblem(args["-f"]) ?? tec1PlacementProblem(output as CompilerOutput, machine);
+      if (problem) return commandError(problem);
+      return await saveIntelHexFile(context, args.filename, output);
+    }
+
+    // --- TEC-1G code exports as Intel HEX, within Run's placement rules for the monitor (`renderer/appIde/utils/tec1g-code.ts`)
+    if (tec1gExportFormatOf((output as CompilerOutput).modelType, emulatorState?.machineId)) {
+      const machine = emulatorState?.machineId === MI_TEC1G ? emulatorState : undefined;
+      const problem = tec1gFormatProblem(args["-f"]) ?? tec1gPlacementProblem(output as CompilerOutput, machine);
       if (problem) return commandError(problem);
       return await saveIntelHexFile(context, args.filename, output);
     }

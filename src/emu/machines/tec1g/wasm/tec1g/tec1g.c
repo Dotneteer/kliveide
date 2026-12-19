@@ -80,6 +80,7 @@ static uint8_t tec1gCpuReadMemory(uint16_t address);
 static void tec1gCpuWriteMemory(uint16_t address, uint8_t value);
 static void tec1gPokeMemory(uint16_t address, uint8_t value);
 static uint8_t tec1gCpuReadPort(uint16_t address);
+uint32_t tec1gPeekSystemInput(void);
 static void tec1gCpuWritePort(uint16_t address, uint8_t value);
 static void TEC1G_NOINLINE tec1gAdvanceTacts(uint32_t value);
 static void tec1gOnNmiAccepted(void);
@@ -277,6 +278,8 @@ uint32_t tec1gGetMemoryCapacity(void) { return TEC1G_STORE_SIZE; }
 static void tec1gResetBoardLatches(void) {
   tec1gApplySwitches();
   tec1gResetPorts();
+  /* TX is the digit latch's bit 6: cleared with it, so the line is low (a break) until software raises it */
+  bbsTxForce(0u);
   tec1gSetSystemLatch(0u);
   spkSet(0u);
 }
@@ -385,9 +388,13 @@ static inline void tec1gHistoryContext(uint32_t kind, uint8_t *out) {
   out[1] = tec1gSegmentLatch;
   out[2] = tec1gReadKeys();
   out[3] = tec1gSystemLatch;
-  out[4] = tec1gReadSystemInput();
+  /* Peeked: reading RX through the line would start a queued byte, so recording history would change the run */
+  out[4] = (uint8_t)tec1gPeekSystemInput();
   out[5] = tec1gLcdPeekStatus() & 0x7fu;
-  for (uint32_t i = 6u; i < 16u; i++) out[i] = 0u;
+  out[6] = (uint8_t)tec1gU9;
+  /* The ROM chip's 16K quarter the CPU sees at C000h (SW3/SW4 at the last RESET, and the chip's size) */
+  out[7] = (uint8_t)(tec1gGetReadOffset(0xc000u) >> 14);
+  for (uint32_t i = 8u; i < 16u; i++) out[i] = 0u;
 }
 
 #define Z80_HISTORY_CAPACITY 65536u

@@ -182,7 +182,12 @@ const productionExports = [
   "tec1gSerialTxFramingErrors",
   "tec1gSerialRxWrite",
   "tec1gSerialRxPending",
-  "tec1gSerialRxClear"
+  "tec1gSerialRxClear",
+  "tec1gSerialGetLines",
+  "tec1gSerialSetLoopback",
+  "tec1gSerialGetLoopback",
+  "tec1gPeekSystemInput",
+  "tec1gPeekKeys"
 ];
 
 /*

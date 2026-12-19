@@ -10,6 +10,7 @@ import {
   SC_LATCH_VIEW,
   SC_SLOW_CLOCK,
   TEC1_LATCH_VIEW,
+  TEC1G_LATCH_VIEW,
   HT_VIDEO_DASH,
   NEXT_AUDIO_OUTPUT,
   NEXT_RTC_CLOCK,
@@ -574,6 +575,8 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
     controller?.machine?.setMachineProperty(SC_SLOW_CLOCK, !!scSlowClock);
     controller?.machine?.setMachineProperty(SC_LATCH_VIEW, !!scLatchView);
     controller?.machine?.setMachineProperty(TEC1_LATCH_VIEW, !!tec1LatchView);
+    // --- The TEC-1G has the TEC-1's latches and shares its setting
+    controller?.machine?.setMachineProperty(TEC1G_LATCH_VIEW, !!tec1LatchView);
     refreshFrontPanel();
   }, [controller, scSlowClock, scLatchView, tec1LatchView, refreshFrontPanel]);
 

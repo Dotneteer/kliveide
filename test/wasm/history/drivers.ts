@@ -98,6 +98,12 @@ export async function tec1Driver(): Promise<HistoryCoreDriver> {
   return driver((await createTec1Session({ model: "tec1d" })).runFrames(40), "tec1GetCpuPrefix");
 }
 
+/** The TEC-1G with MON-1B (shipped, so CI needs no MON3), scanning its display */
+export async function tec1gDriver(): Promise<HistoryCoreDriver> {
+  const { createTec1gSession } = await import("../../harness/tec1g");
+  return driver((await createTec1gSession({ rom: "mon1b", nmi: "keypad", mon3: false })).runFrames(40), "tec1gGetCpuPrefix");
+}
+
 export async function samDriver(model: "sam512" | "sam256" = "sam512"): Promise<HistoryCoreDriver> {
   const { createSamSession } = await import("../../harness/samcoupe");
   const s = (await createSamSession({ model })).bootToBasic();

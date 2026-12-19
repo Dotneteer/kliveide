@@ -181,7 +181,8 @@ uint32_t tec1gReadPort(uint32_t address) {
     case TEC1G_DEV_KEYS:
       return tec1gReadKeys();
     case TEC1G_DEV_SIMP:
-      return tec1gReadSystemInput();
+      /* The peek: reading RX through the line would start the host's next queued byte */
+      return tec1gPeekSystemInput();
     case TEC1G_DEV_LCD_INST:
       return tec1gLcdPeekStatus();
     case TEC1G_DEV_MATRIX:

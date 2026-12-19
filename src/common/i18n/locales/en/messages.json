@@ -854,5 +854,13 @@
   "messages.cbmProgram.t64NoProgram": "The T64 archive holds no program Klive can load.",
   "@messages.cbmProgram.t64NoProgram": {
     "context": "Error text: a .t64 tape archive opened or dropped onto the emulator has no normal program entry. Keep T64."
+  },
+  "messages.tec1g.romSize": "{file} is {size} bytes, which this socket does not take. MON3 is 16384 bytes; a ROM chip is 2K to 64K; a U9 EPROM is 2K to 32K.",
+  "@messages.tec1g.romSize": {
+    "context": "Error when the user picks a ROM image file of the wrong size for the TEC-1G (a Z80 trainer computer). Keep MON3 and U9.",
+    "placeholders": {
+      "file": "The file's name",
+      "size": "The file's size in bytes"
+    }
   }
 }

@@ -417,6 +417,23 @@ merely uncoloured, which no route diff can see.
   (`src/common/tec1/monitors.ts`); the placement rules are one module, `src/common/tec1/codePlacement.ts`, keyed
   by monitor and shared by Run, Export and the `.hex` import.
 
+## TEC-1G
+
+- One C/WASM core runs the TEC-1G (machine `tec1g`, model `tec1g`, `.model TEC1G`): `src/emu/machines/tec1g/wasm/` -
+  read its `README.md` first. Decisions D1-D16, the rules, the traps and the open questions are `dev/ai/tec-1g.md`;
+  the plan is `dev/plans/TEC1G_PLAN.md`; every hardware number is cited in `dev/research/tec-1g/README.md`. Do not
+  add a hardware fact without a citation.
+- It is on the trainer layer with the TEC-1 and the Southern Cross (a change there runs all three suites) and adds the
+  shared HD44780 (`common/wasm/hd44780.c`) and the bit-banged serial line (`common/wasm/trainer/bitbang-serial.c`),
+  which the machine-neutral Serial Terminal document talks to (`SERIAL_MACHINES`).
+- ROMs (D2): DIAGs ships under the GPL; the TEC-1's monitors are reused. **MON3 is the user's file** (Q2): never commit
+  or ship it; tests that need it skip without `.local/tec1g/mon3.rom` or `TEC1G_MON3`. JMON stays the user's file.
+- Test with the harness in `test/harness/tec1g/` (`lcdText`, `litText`, `serialSend`, `serialText`); hardware tests
+  go in `test/tec1g-hw/`. `diags.test.ts` runs the shipped DIAGs as the integration test, with no MON3. Cross-core
+  suites run the 1G under MON-1B on keypad NMI. `dev/scripts/tec1g-ide-check.cjs` checks the running IDE.
+- Run waits at the monitor's key loop, writes its address and presses AD and GO (`src/common/tec1g/monitors.ts`); the
+  placement rules are `src/common/tec1g/codePlacement.ts`, keyed by the monitor the chip and switches select.
+
 ## Commodore 64
 
 - One C/WASM core runs the C64 and drive 8 (machine `c64`, nine models): `src/emu/machines/commodore/c64/wasm/` -

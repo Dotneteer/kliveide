@@ -1,3 +1,4 @@
+import type { Tec1gIoState } from "@common/messaging/EmuApi";
 import type { KeyMapping } from "@abstractions/KeyMapping";
 import type { CodeToInject } from "@abstractions/CodeToInject";
 import type { CodeInjectionFlow } from "@emu/abstractions/CodeInjectionFlow";
@@ -19,6 +20,7 @@ import {
   MC_TEC1G_G_INPUT,
   MC_TEC1G_JOYSTICK,
   MC_TEC1G_SERIAL_BAUD,
+  MC_TEC1G_SERIAL_LOOPBACK,
   MC_TEC1G_MON3_FILE,
   MC_TEC1G_NMI,
   MC_TEC1G_ROM,
@@ -199,14 +201,15 @@ export class Tec1gWasmV2Machine extends TrainerWasmMachine {
       this.config[MC_TEC1G_JOYSTICK] ? 1 : 0
     );
     this.tec1g.SerialSetBaud(Number(this.config[MC_TEC1G_SERIAL_BAUD] ?? SERIAL_DEFAULT_BAUD));
+    this.tec1g.SerialSetLoopback(this.config[MC_TEC1G_SERIAL_LOOPBACK] ? 1 : 0);
   }
 
   /**
    * The machine menu's commands (`tec1g-menus.ts`), which also save the setting in the configuration:
    * - `clock:<Hz>`: SW2 and the speed pot (D5), from the next frame;
    * - `romA14:0|1`, `romA15:0|1`: SW3 and SW4, from the next RESET (D9);
-   * - `nmi:keypad|halt|none`: JP1; `config:<bits>`: the CONFIG switches; `gInput:0|1`; `joystick:0|1`;
-   *   `baud:<n>`, the Serial Terminal's line speed: at once.
+   * - `nmi:keypad|halt|none`: JP1; `config:<bits>`: the CONFIG switches; `gInput:0|1`; `cart:0|1`; `joystick:0|1`;
+   *   `baud:<n>`, the Serial Terminal's line speed; `loopback:0|1`, a plug wiring TX to RX: at once.
    */
   override async executeCustomCommand(command: string): Promise<any> {
     const [name, value] = command.split(":");
@@ -238,8 +241,16 @@ export class Tec1gWasmV2Machine extends TrainerWasmMachine {
         this.config[MC_TEC1G_G_INPUT] = value === "1";
         this.pushConfig();
         return;
+      case "cart":
+        this.config[MC_TEC1G_CART] = value === "1";
+        this.pushConfig();
+        return;
       case "joystick":
         this.config[MC_TEC1G_JOYSTICK] = value === "1";
+        this.pushConfig();
+        return;
+      case "loopback":
+        this.config[MC_TEC1G_SERIAL_LOOPBACK] = value === "1";
         this.pushConfig();
         return;
       case "baud": {
@@ -340,6 +351,44 @@ export class Tec1gWasmV2Machine extends TrainerWasmMachine {
   /** The core's functions, with the TEC-1G's own */
   get tec1g() {
     return this.requireWasmV2Runtime().core as Tec1gWasmV2Runtime["core"] & Record<Tec1gExtraFunction, unknown>;
+  }
+
+  /** The Ports panel's view (`Tec1gIoPanel`): every read here is side-effect free */
+  getTec1gIoState(): Tec1gIoState {
+    const c = this.tec1g;
+    const lines = c.SerialGetLines();
+    const nmiSource = (Object.keys(TEC1G_NMI_SOURCES) as Tec1gNmiSource[]).find(
+      (k) => TEC1G_NMI_SOURCES[k] === c.GetNmiSource()
+    );
+    return {
+      digits: c.GetDigitLatch(),
+      segments: c.GetSegmentLatch(),
+      systemLatch: c.GetSystemLatch(),
+      keys: c.PeekKeys(),
+      systemInput: c.PeekSystemInput(),
+      digitsWriteFrame: c.GetLastDigitWriteFrame() >>> 0,
+      digitsWriteTact: c.GetLastDigitWriteTact() >>> 0,
+      lcdAc: c.LcdGetAc(),
+      lcdEntryMode: c.LcdGetEntryMode(),
+      lcdFlags: c.LcdRefresh(),
+      lcdBusyTacts: c.LcdGetBusyTacts() >>> 0,
+      lcdWritesWhileBusy: c.LcdGetWritesWhileBusy() >>> 0,
+      serialTx: (lines & 1) !== 0,
+      serialRx: (lines & 2) !== 0,
+      serialBaud: c.SerialGetBaud(),
+      serialPending: c.SerialRxPending(),
+      serialFramingErrors: c.SerialTxFramingErrors() >>> 0,
+      nmiSource: nmiSource ?? "none",
+      nmiCount: c.GetNmiCount() >>> 0,
+      lastNmiPc: c.GetLastNmiPc(),
+      romA14: c.GetRomA14() !== 0,
+      romA15: c.GetRomA15() !== 0,
+      pendingRomA14: c.GetPendingRomA14() !== 0,
+      pendingRomA15: c.GetPendingRomA15() !== 0,
+      chipSize: c.GetChipSize() >>> 0,
+      clockHz: c.GetBaseClockFrequency(),
+      mon3Missing: this.mon3Missing
+    };
   }
 
   // ==========================================================================================
@@ -539,8 +588,9 @@ export class Tec1gWasmV2Machine extends TrainerWasmMachine {
       ...recipe.keys.map((primary, i) =>
         i === 0 ? { type: "QueueKey" as const, primary, wait: 0 } : { type: "QueueKey" as const, primary, delayFrames: 8, wait: 0 }
       ),
-      { type: "Start" },
-      { type: "WaitKeyQueue" },
+      // --- The keys play while the machine runs to the program's entry: Debug then starts it paused there, with
+      // --- the stack the monitor gave it, instead of switching to debug mode after the program has run
+      { type: "ReachExecPoint", rom: 0, execPoint: "entry" },
       { type: "KeepPc", message: "GO pressed" }
     ];
   }

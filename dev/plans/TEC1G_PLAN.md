@@ -742,4 +742,34 @@ port each — small, and they make the emulated 1G behave like a fully kitted on
 - Tests: `test/tec1g-hw/serial.test.ts` (11), `test/serial/serialText.test.ts` (4), the I/O log's serial rows and
   the Intel HEX writer's round trip.
 
+### Milestone (f) (2026-12-19)
+- **DIAGs as the integration test** (`test/tec1g-hw/diags.test.ts`, shipped ROM, no MON3): checkpoints 0, 2, 3, 5,
+  6, 7, 9 in order and every self-test; the RAM sizer's 32768 / 16384 / 14336 / 30720 / 49152 bytes for stock,
+  PROTECT, PROTECT+SHADOW, SHADOW and a U9 RAM, as its readme says; the FTDI loopback passes with the plug and fails
+  without; pi to 100 decimals; the hex pad test's scan code and Fn+AD exit. DIAGs found two bugs: TX was idle-high
+  after RESET (the digit latch's bit 6 is cleared, so the line is low: `bbsTxForce(0)`), and nothing could wire TX to
+  RX (**Machine › Serial › Loopback Plug**, `MC_TEC1G_SERIAL_LOOPBACK`, journaled).
+- **Side effects of reading RX**: the history context, the Ports panel and the IDE's port read (`tec1gReadPort`)
+  read port 03h through the line, which starts the host's next queued byte; all three now peek. The journal replay
+  suite found the last one.
+- **The IDE**: the machine menu (ROM chip, MON3 and chip files with a size check, SW3/SW4, U9, the clock, JP1, CONFIG,
+  G.INPUT, the cartridge, the joystick, Serial, the latch view shared with the TEC-1, the I/O log); the **TEC-1G
+  Ports** side panel (`getTec1gIoState`); export, `.hex` import, state files; the history context carries U9 and the
+  ROM quarter so the partition names match the live machine's. `experimental` dropped.
+- **Debugging a monitor-started program** (shared, all three trainers): the Run flow pressed GO and switched to debug
+  mode after the keys, so a short program finished before its first breakpoint. The flows now run to the program's
+  entry (`ReachExecPoint` at `"entry"`) and Debug starts it paused there. Found by the IDE check; the TEC-1 and the
+  Southern Cross are unreleased, so this is part of their features, not a fix of its own.
+- **Cross-core suites** run the 1G (MON-1B on keypad NMI, so CI needs no MON3): debug recording, debug-loop
+  equivalence, export contract, journal replay, hardware specs, profile layouts, history.
+- **ROM annotations (D12)**: DIAGs' sidecar ships (`tec1g-diags.rom.dis`, kind `tec1g-monitor`, origin C000h, level
+  0: entry points, the menu's handlers, tables, data); MON3's is written (157 labels, all 63 API calls) but staged in
+  `dev/ai/rom-annotations/staged/`, because the sidecar tooling reads the ROM beside each shipped sidecar and MON3 is
+  not shipped. Shipping it needs the index to take a page CRC from the sidecar (`tec1g-authoring-guide.md`).
+- **Docs**: `guides/machines/tec-1g`, `reference/z80-assembler/tec-1g`, the machine-types entry; the doc-shots recipe
+  `tec1g` (staging only: the guide has no pictures, as the TEC-1's); `dev/ai/tec-1g.md`; the AGENTS.md section;
+  `dev/scripts/tec1g-ide-check.cjs` (debugging from source, the Serial Terminal, MON3's banner when MON3 is there).
+- Not done here: TinyBasic over the terminal (needs a download the author has not approved); a book example run on
+  both machines from one project (the book's examples are not in this repository).
+
 (Later milestones are added below.)

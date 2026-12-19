@@ -106,6 +106,7 @@ import {
   type TvcVideoState,
   type ScIoState,
   type Tec1IoState,
+  type Tec1gIoState,
   ULA_BORDER_COLOR_NAMES
 } from "@common/messaging/EmuApi";
 import type { BreakpointHit } from "@common/automation/protocol";
@@ -1174,6 +1175,18 @@ class EmuMessageProcessor {
   /**
    * Gets the TEC-1's port state.
    */
+  getTec1gIoState() {
+    const controller = this.machineService.getMachineController();
+    if (!controller) {
+      noController();
+    }
+    const machine = controller.machine as Partial<{ getTec1gIoState(): Tec1gIoState }>;
+    if (typeof machine.getTec1gIoState !== "function") {
+      throw new Error("The running machine is not a TEC-1G.");
+    }
+    return machine.getTec1gIoState();
+  }
+
   getTec1IoState() {
     const controller = this.machineService.getMachineController();
     if (!controller) {

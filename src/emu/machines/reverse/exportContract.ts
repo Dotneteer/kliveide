@@ -226,9 +226,13 @@ const CORE_OVERRIDES: Record<string, Record<string, ExportClass>> = {
     // --- The serial line: the terminal's baud and the bytes it sends are host input; reading the decoded TX
     // --- bytes consumes the core's queue, which a replay refills as it re-runs the frames
     SerialSetBaud: "journaled",
+    SerialSetLoopback: "journaled",
     SerialRxWrite: "journaled",
     SerialRxClear: "journaled",
     SerialTxRead: "journaled",
+    // --- Counters the terminal and the Ports panel read: no state changes
+    SerialTxFramingErrors: "pure",
+    SerialRxPending: "pure",
     // --- The port decoder as a function, for the IDE and the tests
     DecodeDevice: "pure",
     // --- Fills the LCD's view buffer for the host: volatile, the machine never reads it

@@ -193,8 +193,9 @@ export class ScWasmV2Machine extends TrainerWasmMachine {
       { type: "Inject" },
       { type: "QueueKey", primary: ScKeyCode.Fn, wait: 0 },
       { type: "QueueKey", primary: ScKeyCode.N0, delayFrames: 8, wait: 0 },
-      { type: "Start" },
-      { type: "WaitKeyQueue" },
+      // --- The keys play while the machine runs to the program's entry: Debug then starts it paused there, with
+      // --- the stack the monitor gave it, instead of switching to debug mode after the program has run
+      { type: "ReachExecPoint", rom: 0, execPoint: "entry" },
       { type: "KeepPc", message: "Fn 0 (GO) pressed" }
     ];
   }
