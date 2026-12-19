@@ -10,20 +10,24 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * model's - and it never changes the machine registry: `getModelConfig` used to hand out the
  * registered model's own config object, the handler assigned `MC_SCREEN_SIZE` into it, and from then
  * on every use of that model carried the last chosen size.
+ *
+ * The change hard-resets a running or paused Z88, so it asks first then, as F8 and F9 do (issue #1765);
+ * a Z88 not started yet or stopped has nothing to lose and changes without asking.
  */
 
-const { getState, dispatch, setMachineType, saveKliveProject, setZ88LcdSize } = vi.hoisted(() => ({
+const { getState, dispatch, setMachineType, saveKliveProject, setZ88LcdSize, showMessageBox } = vi.hoisted(() => ({
   getState: vi.fn(),
   dispatch: vi.fn(),
   setMachineType: vi.fn(() => Promise.resolve(true)),
   saveKliveProject: vi.fn(() => Promise.resolve()),
-  setZ88LcdSize: vi.fn(() => Promise.resolve(true))
+  setZ88LcdSize: vi.fn(() => Promise.resolve(true)),
+  showMessageBox: vi.fn()
 }));
 
 vi.mock("electron", () => ({
   app: { getPath: vi.fn(() => "/tmp") },
   BrowserWindow: vi.fn(),
-  dialog: {}
+  dialog: { showMessageBox }
 }));
 vi.mock("@main/main-store", () => ({ mainStore: { getState, dispatch } }));
 vi.mock("@main/projects", () => ({ saveKliveProject }));
@@ -34,6 +38,12 @@ vi.mock("@common/messaging/MainToEmuMessenger", () => ({ getEmuApi: vi.fn(() => 
 import { machineRegistry, getModelConfig } from "@common/machines/machine-registry";
 import { MC_SCREEN_SIZE, MC_Z88_INTRAM, MC_Z88_INTROM, MC_Z88_SLOT1, MC_Z88_SLOT3 } from "@common/machines/constants";
 import { setZ88Lcd, Z88_LCD_SIZES } from "@main/machine-menus/z88-menus";
+import { MachineControllerState } from "@common/abstractions/MachineControllerState";
+
+/** The emulator state with a Z88 in the given controller state */
+const z88In = (machineState: MachineControllerState) => ({
+  emulatorState: { machineId: "z88", modelId: "OZ40", config: userConfig(), machineState }
+});
 
 /** Picks the size the way the Settings dialog does: by its label's value */
 function lcdItem(label: string): { click: (...args: unknown[]) => Promise<void> } {
@@ -57,6 +67,7 @@ describe("Z88 LCD resolution", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     setZ88LcdSize.mockResolvedValue(true);
+    showMessageBox.mockResolvedValue({ response: 0 });
     getState.mockReturnValue({ emulatorState: { machineId: "z88", modelId: "OZ40", config: userConfig() } });
   });
 
@@ -70,9 +81,64 @@ describe("Z88 LCD resolution", () => {
       emulatorState: { machineId: "z88", modelId: "OZ40", config: { [MC_SCREEN_SIZE]: "640x256" } }
     });
     await lcdItem("640 x 256").click();
+    expect(showMessageBox).not.toHaveBeenCalled();
     expect(setZ88LcdSize).not.toHaveBeenCalled();
     expect(setMachineType).not.toHaveBeenCalled();
     expect(saveKliveProject).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["running", MachineControllerState.Running],
+    ["pausing", MachineControllerState.Pausing],
+    ["paused", MachineControllerState.Paused]
+  ])("asks before changing a %s Z88, No being the default", async (_name, machineState) => {
+    getState.mockReturnValue(z88In(machineState));
+    const owner = { id: "settings-owner" };
+    await setZ88Lcd("640x200", owner as never);
+
+    expect(showMessageBox).toHaveBeenCalledTimes(1);
+    const [window, options] = showMessageBox.mock.calls[0];
+    expect(window).toBe(owner);
+    expect(options).toMatchObject({ type: "question", title: "LCD Resolution", buttons: ["Yes", "No"], defaultId: 1, cancelId: 1 });
+    expect(options.message).toMatch(/hard resets the Z88/);
+    expect(setZ88LcdSize).toHaveBeenCalledExactlyOnceWith("640x200");
+  });
+
+  it("changes nothing after No", async () => {
+    getState.mockReturnValue(z88In(MachineControllerState.Running));
+    showMessageBox.mockResolvedValue({ response: 1 });
+
+    await lcdItem("640 x 200").click();
+
+    expect(setZ88LcdSize).not.toHaveBeenCalled();
+    expect(setMachineType).not.toHaveBeenCalled();
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(saveKliveProject).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["not started yet", MachineControllerState.None],
+    ["stopping", MachineControllerState.Stopping],
+    ["stopped", MachineControllerState.Stopped]
+  ])("changes a Z88 %s without asking", async (_name, machineState) => {
+    getState.mockReturnValue(z88In(machineState));
+
+    await lcdItem("640 x 200").click();
+
+    expect(showMessageBox).not.toHaveBeenCalled();
+    expect(setZ88LcdSize).toHaveBeenCalledExactlyOnceWith("640x200");
+    expect(saveKliveProject).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not ask when the emulator runs another machine", async () => {
+    setZ88LcdSize.mockResolvedValue(false);
+    getState.mockReturnValue({
+      emulatorState: { machineId: "sp48", modelId: "OZ40", config: userConfig(), machineState: MachineControllerState.Running }
+    });
+
+    await lcdItem("640 x 200").click();
+
+    expect(showMessageBox).not.toHaveBeenCalled();
   });
 
   it("changes the LCD of the live machine instead of rebuilding it", async () => {

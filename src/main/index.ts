@@ -92,7 +92,12 @@ import { setStandIn } from "./standInMachine";
 import { NEW_PROJECT_NEXT_PROFILE_ID } from "@emu/machines/zxNext/nextProfiles";
 import { MI_ZXNEXT } from "@common/machines/constants";
 import { getLaunchSwitches, resolveLaunchMachine, START_SWITCH } from "./launch-switches";
-import { getMachineName, getModelConfig, resolveModelId } from "@common/machines/machine-registry";
+import {
+  FALLBACK_SESSION_MACHINE,
+  getMachineName,
+  getModelConfig,
+  resolveSavedMachine
+} from "@common/machines/machine-registry";
 import { parseKeyMappings } from "./key-mappings/keymapping-parser";
 import { setSelectedDiskFile, setSelectedTapeFile } from "./machine-menus/zx-specrum-menus";
 import { setDockFile } from "./machine-menus/timex-menus";
@@ -105,6 +110,7 @@ import {
   getSettingValue,
   loadAppSettings,
   markAppStateRestored,
+  saveAppSettingsWhenFolderClosed,
   saveAppSettings,
   settingsFileLoaded
 } from "./settings-utils";
@@ -437,21 +443,15 @@ async function createAppWindows() {
         });
       }
 
-      // --- At this point the machine can be initialized
-      let machineId = "sp48";
-      if (appSettings.machineId) {
-        machineId = appSettings.machineId;
-      }
-      let modelId = "pal";
-      if (appSettings.modelId) {
-        modelId = appSettings.modelId;
-      }
-      // --- A retired model id in the saved session names its replacement rather than a machine
-      // --- that no longer exists (e.g. the Next's removed "compatibility" model). `setMachineType`
-      // --- resolves it for the emulator; resolve it here too, or the dispatch below would write
-      // --- the retired id straight back into the store.
-      modelId = resolveModelId(machineId, modelId);
-      let machineConfig = appSettings.config;
+      // --- At this point the machine can be initialized. The saved machine is made into one the
+      // --- registry has: a missing or unknown model is the machine's own default (it used to be the
+      // --- ZX Spectrum's "pal" whatever the machine), and a retired model id names its replacement
+      // --- (e.g. the Next's removed "compatibility" model) - `setMachineType` resolves that for the
+      // --- emulator, and resolving it here keeps the dispatch below from writing the retired id back.
+      const saved = resolveSavedMachine(appSettings.machineId, appSettings.modelId, appSettings.config);
+      let machineId = saved.machineId;
+      let modelId = saved.modelId;
+      let machineConfig = saved.config;
 
       // --- `--machine <id>[:<model>]` replaces the saved machine; a bad one leaves it in place
       const launchSwitches = getLaunchSwitches();
@@ -470,7 +470,27 @@ async function createAppWindows() {
           launchProblems.push(resolved.error);
         }
       }
-      const outcome = await changeMachineType(machineId, modelId, machineConfig);
+      // --- A machine that fails to start must not end the startup here: everything below - the
+      // --- media, the menus and `markAppStateRestored`, without which no save writes the session
+      // --- back and the settings file stays as it was loaded, the last project included - would
+      // --- never run. The session then starts on the fallback machine.
+      let outcome: Awaited<ReturnType<typeof changeMachineType>> | undefined;
+      try {
+        outcome = await changeMachineType(machineId, modelId, machineConfig);
+      } catch (err) {
+        const problem = `The ${machineId}${modelId ? `:${modelId}` : ""} machine could not start: ${err instanceof Error ? err.message : String(err)}`;
+        launchProblems.push(problem);
+        machineId = FALLBACK_SESSION_MACHINE.machineId;
+        modelId = FALLBACK_SESSION_MACHINE.modelId;
+        machineConfig = getModelConfig(machineId, modelId);
+        try {
+          outcome = await changeMachineType(machineId, modelId, machineConfig);
+        } catch (fallbackErr) {
+          launchProblems.push(
+            `The ${machineId}:${modelId} machine could not start either: ${fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr)}`
+          );
+        }
+      }
       if (outcome === "declined" && machineId === MI_ZXNEXT && modelId !== NEW_PROJECT_NEXT_PROFILE_ID) {
         // --- The saved Next model's SD card is not here and the user did not download it
         // --- (NEXT_SD_CARDS_PLAN Q1): this session runs the default model, and the settings keep the
@@ -585,6 +605,8 @@ async function createAppWindows() {
     const folderPath = state?.project?.folderPath;
     if (folderPath !== lastFolderPath) {
       const hadProject = !!lastFolderPath;
+      // --- A closed folder is written at once, so no later start reopens it
+      saveAppSettingsWhenFolderClosed(lastFolderPath, folderPath);
       lastFolderPath = folderPath;
       const floating = getFloatingWindows();
       if (hadProject && floating && floating.count > 0) {

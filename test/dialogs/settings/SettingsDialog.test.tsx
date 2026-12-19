@@ -3,8 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import { SettingsDialog } from "@renderer/appIde/dialogs/settings/SettingsDialog";
 import { SETTING_IDE_SIDEBAR_TO_RIGHT } from "@common/settings/setting-const";
+import { MC_SCREEN_SIZE } from "@common/machines/constants";
+import { setMachineConfigAction, setMachineTypeAction } from "@state/actions";
 
-import { fireEvent, renderWithProviders, screen, waitFor } from "../../react-test-utils";
+import { createMockStore, fireEvent, renderWithProviders, screen, userEvent, waitFor } from "../../react-test-utils";
 
 /*
  * Wiring only: the dialog's decisions are covered headlessly in `settings-controller.test.ts`. This
@@ -44,6 +46,29 @@ describe("SettingsDialog — wiring", () => {
     renderWithProviders(<SettingsDialog data={{ page: "appearance" }} onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole("radio", { name: "Ember" }));
     await waitFor(() => expect(mainApiMock.runUiAction).toHaveBeenCalledWith("set:accent", "ember"));
+  });
+
+  it("shows the LCD resolution in force again after its confirmation is answered No", async () => {
+    // --- The main process asks before the change; after No it changes nothing, so the store keeps
+    // --- 640 x 64 and the dropdown must not go on showing the declined size
+    HTMLElement.prototype.hasPointerCapture ??= vi.fn(() => false);
+    HTMLElement.prototype.setPointerCapture ??= vi.fn();
+    HTMLElement.prototype.releasePointerCapture ??= vi.fn();
+    HTMLElement.prototype.scrollIntoView ??= vi.fn();
+    const store = createMockStore();
+    store.dispatch(setMachineTypeAction("z88"));
+    store.dispatch(setMachineConfigAction({ [MC_SCREEN_SIZE]: "640x64" }));
+    mainApiMock.runUiAction.mockClear();
+    const user = userEvent.setup();
+    renderWithProviders(<SettingsDialog data={{ page: "machine" }} onClose={vi.fn()} />, { store });
+
+    const select = screen.getByTestId("settings-select-z88Lcd");
+    expect(select).toHaveTextContent("640 x 64");
+    await user.click(select);
+    await user.click(screen.getByRole("option", { name: "640 x 200" }));
+
+    await waitFor(() => expect(mainApiMock.runUiAction).toHaveBeenCalledWith("set:z88Lcd", "640x200"));
+    expect(screen.getByTestId("settings-select-z88Lcd")).toHaveTextContent("640 x 64");
   });
 
   it("closes from the footer", () => {

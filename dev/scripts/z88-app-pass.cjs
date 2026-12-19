@@ -56,6 +56,10 @@ async function runModel(modelId) {
   const { app, ide, cmd, sleep } = k;
   const emu = app.windows().find((w) => w.url().includes("?emu"));
   const report = { modelId, steps: [], errors: [] };
+  // --- Soft/hard reset and an LCD change ask first (issue #1765); the pass answers Yes
+  await app.evaluate(({ dialog }) => {
+    dialog.showMessageBox = async () => ({ response: 0, checkboxChecked: false });
+  });
   for (const [name, page] of [
     ["ide", ide],
     ["emu", emu]

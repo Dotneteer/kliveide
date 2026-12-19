@@ -65,6 +65,33 @@ describe("Dropdown", () => {
     expect(screen.getAllByRole("option")).toHaveLength(3);
   });
 
+  it("a controlled dropdown keeps showing its value when the owner refuses the pick", async () => {
+    // --- The Settings dialog's Z88 LCD resolution: answered No, the size in force stays on show
+    const onChanged = vi.fn();
+    const user = userEvent.setup();
+    render(<Dropdown options={options} value="sp48:pal" onChanged={onChanged} />);
+
+    await user.click(screen.getByRole("combobox"));
+    await user.click(screen.getByRole("option", { name: "ZX Spectrum 128K" }));
+
+    expect(onChanged).toHaveBeenCalledWith("sp128");
+    expect(screen.getByRole("combobox")).toHaveTextContent("ZX Spectrum 48K");
+  });
+
+  it("a controlled dropdown shows the pick once the owner passes it back", async () => {
+    const user = userEvent.setup();
+    function Owner() {
+      const [value, setValue] = React.useState("sp48:pal");
+      return <Dropdown options={options} value={value} onChanged={setValue} />;
+    }
+    render(<Owner />);
+
+    await user.click(screen.getByRole("combobox"));
+    await user.click(screen.getByRole("option", { name: "ZX Spectrum Next" }));
+
+    expect(screen.getByRole("combobox")).toHaveTextContent("ZX Spectrum Next");
+  });
+
   it("syncs its selected item when the initial value changes externally", () => {
     const { rerender } = render(<Dropdown options={options} initialValue="sp48:pal" />);
 
