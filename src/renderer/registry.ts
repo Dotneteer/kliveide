@@ -40,6 +40,7 @@ import {
   INT_TIMELINE_EDITOR,
   DMA_LOG_EDITOR,
   IO_LOG_EDITOR,
+  SERIAL_TERMINAL_EDITOR,
   DMA_TIMELINE_EDITOR,
   DMA_TRANSFERS_EDITOR,
   NEXTREGS_EDITOR,
@@ -74,6 +75,7 @@ import { createCopperListPanel } from "./appIde/DocumentPanels/CopperListPanel";
 import { createInterruptTimelinePanel } from "./appIde/DocumentPanels/InterruptTimeline/InterruptTimelinePanel";
 import { createDmaPortLogPanel } from "./appIde/DocumentPanels/DmaPortLog/DmaPortLogPanel";
 import { createIoLogPanel } from "./appIde/DocumentPanels/IoLog/IoLogPanel";
+import { createSerialTerminalPanel } from "./appIde/DocumentPanels/SerialTerminal/SerialTerminalPanel";
 import { createDmaBusTimelinePanel } from "./appIde/DocumentPanels/DmaBusTimeline/DmaBusTimelinePanel";
 import { createDmaTransfersPanel } from "./appIde/DocumentPanels/DmaTransfers/DmaTransfersPanel";
 import { createNextRegDocumentPanel } from "./appIde/DocumentPanels/NextRegs/NextRegDocumentPanel";
@@ -116,6 +118,7 @@ import { C64DrivePanel } from "./appIde/SideBarPanels/C64DrivePanel";
 import { SamSaaPanel } from "./appIde/SideBarPanels/SamSaaPanel";
 import { ScIoPanel } from "./appIde/SideBarPanels/ScIoPanel";
 import { Tec1IoPanel } from "./appIde/SideBarPanels/Tec1IoPanel";
+import { Tec1gIoPanel } from "./appIde/SideBarPanels/Tec1gIoPanel";
 import {
   CommandPanel,
   CommandPanelHeader
@@ -146,6 +149,7 @@ import {
   MI_SAM_COUPE,
   MI_SOUTHERN_CROSS,
   MI_TEC1,
+  MI_TEC1G,
   MI_TVC,
   MI_ZXNEXT
 } from "@common/machines/constants";
@@ -386,6 +390,14 @@ export const sideBarPanelRegistry: SideBarPanelInfo[] = [
     restrictTo: [MI_TEC1]
   }, { title: "panels.side.tec1Io.title" }),
   withTexts({
+    // --- The TEC-1G's ports, LCD, serial line and NMI (`dev/plans/TEC1G_PLAN.md` §6)
+    id: "tec1gIoPanel",
+    hostActivity: ACTIVITY_DEBUG_ID,
+    renderer: Tec1gIoPanel,
+    initialSize: 420,
+    restrictTo: [MI_TEC1G]
+  }, { title: "panels.side.tec1gIo.title" }),
+  withTexts({
     // --- The C64's VIC-II: beam, display logic, mode and pointers, sprites, interrupts (IDE_INTEGRATION.md §6)
     id: "c64VicPanel",
     hostActivity: ACTIVITY_DEBUG_ID,
@@ -625,6 +637,12 @@ export const documentPanelRegistry: DocumentRendererInfo[] = [
     id: IO_LOG_EDITOR,
     renderer: createIoLogPanel,
     icon: "dma-log"
+  },
+  {
+    // --- The Serial Terminal of a machine with a serial line (`dev/plans/TEC1G_PLAN.md` §3.7, D14)
+    id: SERIAL_TERMINAL_EDITOR,
+    renderer: createSerialTerminalPanel,
+    icon: "terminal"
   },
   {
     // --- The Next's DMA Bus Timeline (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §13.2)

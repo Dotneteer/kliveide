@@ -94,6 +94,8 @@ export const SC_FORMAT_OPTIONS: SelectOption[] = [HEX_OPTION];
 // --- The TEC-1's code goes into Intel HEX only, what EPROM programmers and loaders take
 // --- (`renderer/appIde/utils/tec1-code.ts`)
 export const TEC1_FORMAT_OPTIONS: SelectOption[] = [HEX_OPTION];
+// --- TEC-1G code exports as Intel HEX, for MON3's loader (`renderer/appIde/utils/tec1g-code.ts`)
+export const TEC1G_FORMAT_OPTIONS: SelectOption[] = [HEX_OPTION];
 
 // --- A bootable disk (`dev/plans/DISK_IMAGES_AND_FILE_SYSTEMS_PLAN.md` B6): a +3DOS `.dsk` on the
 // --- +2A/+3, a TR-DOS `.trd` on the machines with a Beta 128 (the Pentagon, the Scorpion)
@@ -116,6 +118,7 @@ export function formatOptionsFor(machineId: string | undefined): SelectOption[] 
   if (machineId === "c64") return C64_FORMAT_OPTIONS;
   if (machineId === "scross") return SC_FORMAT_OPTIONS;
   if (machineId === "tec1") return TEC1_FORMAT_OPTIONS;
+  if (machineId === "tec1g") return TEC1G_FORMAT_OPTIONS;
   if (machineId === "spp3e") return [...FORMAT_OPTIONS, DSK_OPTION];
   if (machineId === "sp128") return [...FORMAT_OPTIONS, TRD_OPTION, MDR_OPTION];
   if (machineId === "scorpion") return [...FORMAT_OPTIONS, TRD_OPTION];

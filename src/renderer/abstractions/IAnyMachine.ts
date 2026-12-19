@@ -17,6 +17,8 @@ import { IMemorySection } from "@abstractions/MemorySection";
 import type { ConditionStore } from "@emu/machines/conditionStore";
 import type { BeamPosition } from "@common/utils/beamGeometry";
 import type { IoLog, IoPortMap } from "@common/ioLog/ioLog";
+import type { CharacterLcdState } from "@common/frontPanel/frontPanelTypes";
+import type { SerialByte } from "@common/serial/serialTypes";
 import type { PartitionInfoSet, PartitionRole } from "@common/annotations/partitionInfo";
 
 /**
@@ -169,6 +171,27 @@ export interface IAnyMachine extends IAnyCpu, IMachineEventHandler {
    * light, `persisted` (what the eye sees, updated at every frame end) or `latch` (what is lit this instant)
    */
   getIndicatorBuffer?(kind?: "persisted" | "latch"): Uint8Array;
+
+  /**
+   * A machine that routes one host key to one of several keys (the TEC-1G's PC keys): the key it last pressed for
+   * `key`, which the panel and the keyboard split show pressed
+   */
+  shownKeyOf?(key: number): number;
+
+  /**
+   * A machine with a serial line the Serial Terminal talks to (`dev/plans/TEC1G_PLAN.md` §3.7, D14): the bytes the
+   * machine sent since the last call (`framingError` set on a byte whose stop bit was 0, a break when it is 00h),
+   * queueing bytes for it to receive (returns how many were taken), the bytes still waiting, and the line's baud
+   */
+  serialReceive?(): SerialByte[];
+  serialSend?(bytes: ArrayLike<number>): number;
+  serialPending?(): number;
+  serialClear?(): void;
+  getSerialBaud?(): number;
+  setSerialBaud?(baud: number): void;
+
+  /** A front panel with a character LCD (`characterLcd`): what the LCD shows now */
+  getCharacterLcdState?(): CharacterLcdState | undefined;
 
   /**
    * A core with the shared I/O log (`src/emu/z80/wasm/z80-io-log.c`): the CPU's port accesses recorded

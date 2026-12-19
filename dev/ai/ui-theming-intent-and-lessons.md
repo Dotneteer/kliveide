@@ -1452,18 +1452,33 @@ colours live in one L1 table, `@common/frontPanel/frontPanelColours.ts`, outside
 consumer has no DOM: the rasterizer (`frontPanelRaster.ts`) draws the display part into the pixel buffer
 that screenshots, recordings, state-file thumbnails and `klive run --screenshot` read. `palette.ts`'s
 `DEVICE.frontPanel` takes the table in, and `semantic.ts` exposes it as `--device-front-panel-*` and
-`--indicator-led-{red,green,amber}-{on,off}`; the view reads only those variables. Changing a colour in the
+`--indicator-led-{red,green,amber,blue}-{on,off}`; the view reads only those variables. Changing a colour in the
 table changes the screen and the screenshot together; a value typed into the view or the stylesheet would
 make them drift.
 - **An unlit segment keeps a faint tint** (`-off`, the lit colour at 12 % alpha), so each digit's shape always
   shows, as through a real red filter. A lit light is the `-on` colour laid over it at the brightness the core
   reports; brightness is opacity, never a second colour.
+- **An RGB LED is three lights**, one per component, each a plain LED of its own colour drawn at one place (the
+  TEC-1G's disco LEDs): the core reports each component's brightness, and red, green and blue at the same opacity
+  read as the mix. A new LED colour is one row in the table and one pair of variables, never a colour in the view.
 - **Key faces keep the board's colours, muted** to sit beside the chrome (the approved mockup's version A):
   yellow digits, red function keys and RESET, green AD, all dark enough that a light legend reads on every
   one. A pressed key takes `--accent-device-pressed-front-panel`, the accent's dark end mixed into the digit
   face, as the other device keyboards do.
 - **Opacity is written through refs, not state.** Lights held in React state would re-render the whole panel
   50 times a second; the view renders once, and `update()` sets the `opacity` of each light that changed.
+- **A bar-graph LED is a rectangle, not a circle** (`ledBar`), in the same LED colours: a light is a light whatever
+  its shape. A keyboard that plugs into a front-panel board (the TEC-1G's matrix in the keyboard split) draws with the
+  panel's own variables (`--device-front-panel-*`, the keypad's faces, `--accent-device-pressed-front-panel`), not a
+  palette of its own: it is the same device.
+- **A terminal's text is data, not chrome**: the Serial Terminal shows what the machine sent in the state panels'
+  value colour (`--color-state-value`) on the panel surface, its status in `--data-secondary`, like the I/O Log beside
+  it. It is not drawn as a green-screen device: the device is the machine, the terminal is the IDE's.
+- **A character LCD is a device in the same table** (`lcd`: bezel, glass, lit and unlit dots; `--device-lcd-*`):
+  the common green-yellow backlit module, theme-invariant like the rest. Its unlit dots keep a faint tint, as a real
+  module's do, so the 5 x 8 grid always shows. Dots are drawn as squares on one pitch by both renderers from
+  `characterLcdGeometry`; a cell's lit dots are one SVG path rewritten only when that cell changes, never 3,200
+  elements toggled each frame.
 
 ## A Palette Shows Only The Colours The Thing Being Drawn Can Use
 

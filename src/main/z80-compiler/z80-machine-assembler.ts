@@ -66,7 +66,7 @@ import {
 /**
  * The valid model names of `.model` (`SpectrumModelTypes` keeps the display names)
  */
-const VALID_MODELS = ["SPECTRUM48", "SPECTRUM128", "SPECTRUMP3", "NEXT", "ZX80", "ZX81", "HT1080Z", "TVC", "ENTERPRISE", "SAMCOUPE", "SOUTHERNCROSS", "TEC1"];
+const VALID_MODELS = ["SPECTRUM48", "SPECTRUM128", "SPECTRUMP3", "NEXT", "ZX80", "ZX81", "HT1080Z", "TVC", "ENTERPRISE", "SAMCOUPE", "SOUTHERNCROSS", "TEC1", "TEC1G"];
 
 /**
  * The machines Klive's Z80 assembler targets (the ZX Spectrum family, the ZX Spectrum Next, the
@@ -160,6 +160,9 @@ export abstract class Z80MachineAssembler extends CommonAssembler<Z80Node, Z80To
       // --- The first byte of MON-1's RAM for programs (`common/tec1/codePlacement.ts`)
       case SpectrumModelType.TEC1:
         return 0x0800;
+      // --- MON3's first edit address, its USER_ADDR (`common/tec1g/codePlacement.ts`)
+      case SpectrumModelType.TEC1G:
+        return 0x4000;
       default:
         return 0x8000;
     }

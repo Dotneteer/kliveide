@@ -17,7 +17,8 @@ import {
   MI_SAM_COUPE,
   MI_C64,
   MI_SOUTHERN_CROSS,
-  MI_TEC1
+  MI_TEC1,
+  MI_TEC1G
 } from "@common/machines/constants";
 import { zx8081TapeMenuRenderer } from "./zx8081-menus";
 import { tapeMenuRenderer, spectrumIdeRenderer, diskMenuRenderer, ulaHardwareRenderer } from "./zx-specrum-menus";
@@ -32,6 +33,7 @@ import { c64CartridgeMenuRenderer } from "./c64-cart-menus";
 import { samDiskMenuRenderer, samHardwareRenderer, samTapeMenuRenderer } from "./sam-menus";
 import { scHardwareRenderer } from "./sc-menus";
 import { tec1HardwareRenderer } from "./tec1-menus";
+import { tec1gHardwareRenderer } from "./tec1g-menus";
 import {
   hotkeyMenuRenderer,
   soundOutputMenuRenderer,
@@ -103,6 +105,10 @@ export const machineMenuRegistry: Record<string, MachineMenuInfo> = {
   [MI_SOUTHERN_CROSS]: {
     // --- The SLOW clock and the front panel's latch view (`sc-menus.ts`)
     hardwareItems: scHardwareRenderer
+  },
+  [MI_TEC1G]: {
+    // --- The serial line and the I/O log (`tec1g-menus.ts`; milestone (f) adds the rest)
+    hardwareItems: tec1gHardwareRenderer
   },
   [MI_TEC1]: {
     // --- The clock, the front panel's latch view and the I/O log (`tec1-menus.ts`)

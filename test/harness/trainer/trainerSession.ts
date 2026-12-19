@@ -3,6 +3,7 @@ import { FrameTerminationMode } from "@emu/abstractions/FrameTerminationMode";
 import { connectConditionSupport } from "@emu/machines/conditionStore";
 import { DebugSupport } from "@emu/machines/DebugSupport";
 import type { TrainerWasmMachine } from "@emu/machines/trainer/TrainerWasmMachine";
+import { defaultIoMaskOf } from "@common/ioLog/ioLog";
 
 /*
  * What the trainer boards' harnesses share (`dev/plans/TEC1_PLAN.md` §4, §8): running, debugging as the IDE
@@ -44,10 +45,14 @@ export class TrainerTestSession<M extends TrainerWasmMachine = TrainerWasmMachin
       this.machine.executionContext.frameTerminationMode = FrameTerminationMode.Normal;
       this.machine.executionContext.debugStepMode = DebugStepMode.NoDebug;
       this.machine.executeMachineFrame();
+      this.afterFrame();
       this.frames++;
     }
     return this;
   }
+
+  /** After every frame the session runs: a board answers what its devices asked the host for (the 1G's SD card) */
+  protected afterFrame(): void {}
 
   /** Runs until `predicate` holds after a frame; throws after `maxFrames` */
   runUntil(predicate: () => boolean, { maxFrames = 1000 }: RunLimit = {}, what = "the condition"): this {
@@ -67,6 +72,7 @@ export class TrainerTestSession<M extends TrainerWasmMachine = TrainerWasmMachin
       m.executionContext.terminationPoint = address;
       m.executionContext.debugStepMode = DebugStepMode.NoDebug;
       const result = m.executeMachineFrame();
+      this.afterFrame();
       if (result === FrameTerminationMode.UntilExecutionPoint) return this;
       this.frames++;
     }
@@ -82,9 +88,9 @@ export class TrainerTestSession<M extends TrainerWasmMachine = TrainerWasmMachin
   // ==========================================================================================
   // Debugging, as the IDE drives it (`MachineController.run` in debug mode)
 
-  /** Attaches the emulator's own breakpoint store, with the board's port mask, as the IDE's emulator does */
+  /** Attaches the emulator's own breakpoint store, with the board's port masks, as the IDE's emulator does */
   attachDebugSupport(): DebugSupport {
-    const debugSupport = new DebugSupport(undefined, [], undefined, this.machine.getIoPortMap().mask);
+    const debugSupport = new DebugSupport(undefined, [], undefined, defaultIoMaskOf(this.machine.getIoPortMap()));
     connectConditionSupport(debugSupport, this.machine);
     this.machine.executionContext.debugSupport = debugSupport;
     return debugSupport;
@@ -107,6 +113,7 @@ export class TrainerTestSession<M extends TrainerWasmMachine = TrainerWasmMachin
     const limit = this.frames + maxFrames;
     try {
       while (m.executeMachineFrame() !== FrameTerminationMode.DebugEvent) {
+        this.afterFrame();
         this.frames++;
         if (this.frames >= limit) {
           throw new Error(`Timed out after ${maxFrames} frames in debug ${action} (PC $${m.pc.toString(16)})`);

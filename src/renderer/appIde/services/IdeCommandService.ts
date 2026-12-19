@@ -228,11 +228,11 @@ class IdeCommandService implements IIdeCommandService {
         }
 
         // --- Arguments, ok; execute the command
-        commandResult = await commandInfo.execute(context, args);
+        commandResult = await runCommand(() => commandInfo.execute(context, args));
       }
     } else {
       // --- Old type commands
-      commandResult = await commandInfo.execute(context);
+      commandResult = await runCommand(() => commandInfo.execute(context));
     }
     if (commandResult.success) {
       if (commandResult.finalMessage) {
@@ -400,6 +400,20 @@ class ExitCommand extends IdeCommandBase<NoCommandArgs> {
  * @param dispatch Dispatch function to use
  * @returns Interactive commands service instance
  */
+/**
+ * Runs a command and turns an error it throws into a failed result, so the error is printed like any other failure
+ * and the caller (the Commands panel, a toolbar's Run) finishes. A rejection that crossed a process boundary arrives
+ * as "Error: Error: <message>"; the user sees only the message.
+ */
+async function runCommand(execute: () => Promise<IdeCommandResult>): Promise<IdeCommandResult> {
+  try {
+    return await execute();
+  } catch (err) {
+    const text = String(err instanceof Error ? err.message : err).replace(/^(\s*Error:\s*)+/, "");
+    return { success: false, finalMessage: text || undefined };
+  }
+}
+
 export function createInteractiveCommandsService(
   store: Store<AppState>,
   messenger: MessengerBase,

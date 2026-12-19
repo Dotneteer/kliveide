@@ -2048,5 +2048,28 @@
       "file": "A label file path, shown verbatim",
       "count": "The number of labels in the file"
     }
+  },
+  "commands.serialTerminal.showDescription": "Opens the Serial Terminal, which talks to the machine's serial line",
+  "@commands.serialTerminal.showDescription": {
+    "context": "Description of an IDE command that opens the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs."
+  },
+  "commands.serialTerminal.notAvailable": "This machine has no serial line",
+  "@commands.serialTerminal.notAvailable": {
+    "context": "Error of the commands of the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs, when the emulated machine has no serial line."
+  },
+  "commands.serialTerminal.sendProgramDescription": "Compiles the project and sends the code to the machine's serial line as Intel HEX",
+  "@commands.serialTerminal.sendProgramDescription": {
+    "context": "Description of an IDE command of the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs. Intel HEX is a file format name; keep it."
+  },
+  "commands.serialTerminal.queueFull": "The program does not fit in the serial line's queue: wait until the bytes sent before have gone out",
+  "@commands.serialTerminal.queueFull": {
+    "context": "Error of the Send Program command of the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs: the queue of bytes waiting to go out on the serial line is full."
+  },
+  "commands.serialTerminal.programSent": "{bytes} bytes of code queued as Intel HEX: the monitor's loader must be waiting for them",
+  "@commands.serialTerminal.programSent": {
+    "context": "Message after the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs queued the compiled program as Intel HEX on the serial line. {bytes} is a number. The monitor (the machine's built-in program) must already be in its Intel HEX load mode.",
+    "placeholders": {
+      "bytes": "The number of code bytes sent, e.g. 256"
+    }
   }
 }

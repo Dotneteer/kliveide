@@ -38,7 +38,7 @@ import { nexFileNameOf, sdCardNexName } from "@renderer/appIde/utils/nex-file-na
 import { createSourceDebugSidecar, sidecarProgramOf, sourceDebugSidecarPath } from "@common/utils/source-debug-sidecar";
 import { SpectrumModelType } from "@main/z80-compiler/SpectrumModelTypes";
 import { machineRegistry } from "@common/machines/machine-registry";
-import { MF_INJECT_SUPPORT, MI_Z88, MI_ZX80, MI_ZX81, MI_HT1080Z, MI_TVC, MI_ZXNEXT, MI_ENTERPRISE, MI_SAM_COUPE, MI_C64, MI_SOUTHERN_CROSS, MI_TEC1 } from "@common/machines/constants";
+import { MF_INJECT_SUPPORT, MI_Z88, MI_ZX80, MI_ZX81, MI_HT1080Z, MI_TVC, MI_ZXNEXT, MI_ENTERPRISE, MI_SAM_COUPE, MI_C64, MI_SOUTHERN_CROSS, MI_TEC1, MI_TEC1G } from "@common/machines/constants";
 import {
   zx8081ExportFile,
   zx8081ExportFormatOf,
@@ -68,6 +68,7 @@ import { tvcExportFile, tvcExportFormatOf, tvcFormatProblem } from "../utils/tvc
 import { epExportFile, epExportFormatOf, epFormatProblem } from "../utils/ep-code";
 import { scExportFormatOf, scFormatProblem, scPlacementProblem } from "../utils/sc-code";
 import { tec1ExportFormatOf, tec1FormatProblem, tec1PlacementProblem } from "../utils/tec1-code";
+import { tec1gExportFormatOf, tec1gFormatProblem, tec1gPlacementProblem } from "../utils/tec1g-code";
 import { describeEpPlacementProblem, isEpPlacementProblem, placeEpCode } from "@common/enterprise/codePlacement";
 import { describeSamPlacementProblem, isSamPlacementProblem, placeSamCode } from "@common/samcoupe/codePlacement";
 import {
@@ -83,6 +84,13 @@ import {
   placeTec1Code,
   tec1PlacementOptionsOf
 } from "@common/tec1/codePlacement";
+import {
+  describeTec1gPlacementProblem,
+  describeTec1gStackAreaUse,
+  isTec1gPlacementProblem,
+  placeTec1gCode,
+  tec1gPlacementOptionsOf
+} from "@common/tec1g/codePlacement";
 import { samExportFile, samExportFormatOf, samFormatProblem } from "../utils/sam-code";
 import { c64ExportFile, c64ExportFormatOf, c64FormatProblem, c64LabelFile } from "../utils/c64-code";
 import { C64_RUN_FROM_DISK_OPTION, c64RunsFromDisk } from "@common/commodore/programFiles";
@@ -315,6 +323,14 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
     if (tec1ExportFormatOf((output as CompilerOutput).modelType, emulatorState?.machineId)) {
       const machine = emulatorState?.machineId === MI_TEC1 ? emulatorState : undefined;
       const problem = tec1FormatProblem(args["-f"]) ?? tec1PlacementProblem(output as CompilerOutput, machine);
+      if (problem) return commandError(problem);
+      return await saveIntelHexFile(context, args.filename, output);
+    }
+
+    // --- TEC-1G code exports as Intel HEX, within Run's placement rules for the monitor (`renderer/appIde/utils/tec1g-code.ts`)
+    if (tec1gExportFormatOf((output as CompilerOutput).modelType, emulatorState?.machineId)) {
+      const machine = emulatorState?.machineId === MI_TEC1G ? emulatorState : undefined;
+      const problem = tec1gFormatProblem(args["-f"]) ?? tec1gPlacementProblem(output as CompilerOutput, machine);
       if (problem) return commandError(problem);
       return await saveIntelHexFile(context, args.filename, output);
     }
@@ -1162,6 +1178,20 @@ export async function injectCode(
     if (placement.stackAreaUse !== undefined) {
       context.output.color("yellow");
       context.output.writeLine(describeTec1StackAreaUse(placement));
+      context.output.resetStyle();
+    }
+  }
+
+  // --- The TEC-1G takes code in its RAM outside the monitor's, by the monitor its chip and switches select
+  // --- (`common/tec1g/codePlacement.ts`)
+  const isTec1g = emulatorState?.machineId === MI_TEC1G;
+  if (isTec1g && (result.modelType === undefined || result.modelType === SpectrumModelType.TEC1G)) {
+    const options = tec1gPlacementOptionsOf(emulatorState?.config);
+    const placement = placeTec1gCode(options, result.segments, result.entryAddress);
+    if (isTec1gPlacementProblem(placement)) return commandError(describeTec1gPlacementProblem(options, placement));
+    if (placement.stackAreaUse !== undefined) {
+      context.output.color("yellow");
+      context.output.writeLine(describeTec1gStackAreaUse(placement));
       context.output.resetStyle();
     }
   }

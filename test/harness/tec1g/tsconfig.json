@@ -1,0 +1,8 @@
+{
+  // Type-checks the TEC-1G harness and the tests that use it:
+  //   npx tsc -p test/harness/tec1g/tsconfig.json
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "noEmit": true, "lib": ["ESNext", "DOM"], "module": "esnext" },
+  "include": ["./**/*.ts", "../trainer/**/*.ts", "../../tec1g-hw/**/*.ts"],
+  "exclude": ["node_modules"]
+}

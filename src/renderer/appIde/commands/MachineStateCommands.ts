@@ -21,6 +21,7 @@ import {
   MI_C64,
   MI_SOUTHERN_CROSS,
   MI_TEC1,
+  MI_TEC1G,
   MI_ZXNEXT
 } from "@common/machines/constants";
 import { machineRegistry, resolveModelId } from "@common/machines/machine-registry";
@@ -53,7 +54,8 @@ export const STATE_MACHINES = [
   MI_SAM_COUPE,
   MI_C64,
   MI_SOUTHERN_CROSS,
-  MI_TEC1
+  MI_TEC1,
+  MI_TEC1G
 ];
 
 /** Is this a Klive state file path (`.kls`, any case)? */

@@ -1,0 +1,168 @@
+---
+description: "Klive emulates the TEC-1G, the TEC-1 group's Z80 trainer of the 2020s: its front panel with the LCD, the hex keypad, the matrix keyboard and the joystick, MON3 and DIAGs, its ROM and memory switches, the serial line and the Serial Terminal, and running your own machine code on it."
+---
+
+import { Callout } from 'nextra/components'
+
+# Using the TEC-1G
+
+The TEC-1G is the [TEC-1](/en/guides/machines/tec-1/)'s descendant, designed by Mark Jelic with the TEC-1
+group in the 2020s. It keeps the TEC-1's hex keypad, six seven-segment digits and speaker, and adds a
+20-character, 4-line LCD, 32K of RAM, a ROM socket that takes up to 64K, a socket for a second memory chip,
+a matrix keyboard, a joystick port, a row of status LEDs and a serial port. Its monitor is Brian Chiha's
+MON3, which runs from the LCD with menus.
+
+Choose it with **Machine › Machine Type** or **Select machine…** (see
+[Choosing a machine](/en/guides/emulator/choosing-a-machine/)). It has one model, `tec1g`.
+
+## MON3 is your file
+
+Klive includes the board's diagnostics ROM, DIAGs, but not MON3: load your own copy with
+**Machine › Load MON3 ROM…**. MON3 is in the `ROMs/MON3/` folder of the
+[TEC-1G repository](https://github.com/MarkJelic/TEC-1G) (the 16K file `MON3-1G_BC25-16.bin`, version
+1.6). Klive keeps the path and builds the board's 32K chip from it: MON3 in the lower half and DIAGs in the
+upper half, as the kit ships.
+
+Until you load MON3, the chip holds DIAGs alone and the **TEC-1G Ports** panel says so. Run and Debug
+start your program through MON3, so they need it too: without it they stop with a message that says so.
+
+## The front panel
+
+The emulator window shows the board: the LCD at the top, the six digits and the LED bar under it, and the
+hex keypad. The digits behave as the TEC-1's: they are lit one at a time by the program, and Klive shows
+what the eye sees. **Machine › Show the Display Latches** shows what the latches hold at one moment
+instead.
+
+The LED bar shows port FFh, the system latch, as the board's STATUS LEDs do.
+
+## The keypads
+
+The board has two keypads, and your keyboard can stand in for either. The CONFIG switch **K**
+(**Machine › CONFIG Switches › K: Matrix Keyboard**) decides which one MON3 reads, and Klive sends your
+keys to that one.
+
+With **K** off (the default), your keyboard is the hex keypad, as on the TEC-1:
+
+| Your key | TEC-1G key |
+|---|---|
+| `0`-`9`, `A`-`F` (and the numeric keypad) | the hex digits |
+| Enter or `G` | GO |
+| Tab | AD |
+| `+` or `=` | + |
+| `-` | − |
+| Shift | Fn |
+| F12 | RESET |
+
+With **K** on, each key goes to the matrix keyboard's key in the same place: letters, digits and
+punctuation, Enter, Tab, Shift, Ctrl, Backspace or Delete for Del, and Alt for Fn. MON3 reads Esc as AD,
+Enter as GO, and the arrows as + and −. The matrix keyboard is also drawn on the panel; click its keys
+there.
+
+**Machine › Joystick Plugged In** turns the numeric keypad's 8, 4, 6 and 2 into the joystick's
+directions and 0 into its fire button. The joystick shares a row of the matrix with keys 5 to 9, so
+a program that reads the matrix sees a direction as one of those keys, as on the board.
+
+Pressing a hex key raises the Z80's non-maskable interrupt only when the NMI jumper is on its keypad
+position (**Machine › NMI Jumper (JP1)**). MON3 does not use it: by default the jumper is open, and MON3
+reads the keys itself. The TEC-1 monitors need it on **Keypad (KB)**.
+
+## Using MON3
+
+MON3 starts in its menu on the LCD. **+** and **−** move through the menu, **GO** starts the item, and
+**AD** leaves the menu for data entry, where the LCD shows memory and you type bytes as on the TEC-1.
+Fn and a digit is a shortcut to a menu item. MON3's own manual, the *MON3 User Guide*, is in the same
+folder of the TEC-1G repository.
+
+Hold Fn while you press RESET to make MON3 start cold instead of warm.
+
+## DIAGs
+
+Craig Hart's DIAGs tests the board. Choose **Machine › ROM Chip › DIAGs (16K)**, or switch **ROM (SW3)** on the
+32K chip (see below). It counts through its start-up checkpoints on the digits, tests the RAM, the stack
+and the interrupts, then shows its menu: **+** and **−** move, **GO** starts a test.
+
+Its **FTDI Loopback Test** needs a plug that wires the serial port's TX to RX:
+**Machine › Serial › Loopback Plug (TX to RX)**.
+
+## The ROM, the switches and the memory
+
+**Machine › ROM Chip** chooses what is in the ROM socket: the MON3 and DIAGs chip, the 64K chip that adds
+MON-1B, DIAGs alone, one of the TEC-1's monitors, or a chip image of your own
+(**Machine › Load ROM Chip Image…**, 2K to 64K).
+
+The socket shows 16K of the chip at C000h-FFFFh. The board's two switches pick which 16K:
+**Machine › ROM Switches**. As on the board, a switch takes effect when you press RESET.
+
+At RESET the board also maps the ROM at 0000h-07FFh, where the Z80 starts (the *shadow*); MON3 turns the
+shadow off. **Machine › Socket U9** fits the second memory socket at 8000h-BFFFh with a 32K RAM or a ROM
+of your own. The other CONFIG switches are **P** (MON3 protects the RAM at 4000h-7FFFh while your
+program runs) and **E** (the upper half of U9's chip).
+
+## Sound and the clock
+
+The speaker is bit 7 of port 1, as on the TEC-1, and a channel of the **Audio Mixer**.
+
+The board runs at 4 MHz (FAST). **Machine › Clock** also offers the TEC-1's slow speed-control settings
+(SLOW). MON3 is written for 4 MHz: its serial line and its notes are timed for it.
+
+## The serial port and the Serial Terminal
+
+The board's serial port talks to a PC through a USB adapter. In Klive, **Machine › Serial › Serial
+Terminal** opens a document that is the PC's end: what the TEC-1G sends appears in it, and what you type
+goes to the TEC-1G. **Machine › Serial** sets the speed, 4800 baud by default, which must match MON3's.
+
+To send a program over the line, start MON3's Intel HEX load (Fn 4 selects it in the menu, GO starts it),
+then press the terminal's **Send the project's program as Intel HEX** button. MON3 shows PASS when the
+whole file arrived. The terminal can also send any file's bytes as they are.
+
+<Callout type="info">
+The serial line works only at 4 MHz. On the slow clock, the TEC-1G sends and expects the bits at the wrong
+times, as the board does.
+</Callout>
+
+## Expansion cards
+
+**Machine › Cards** fits the board's add-on cards. Changing a card restarts the machine, as you would
+switch the board off to plug one in.
+
+- **GPIO RTC (DS1302 Clock)** is the real-time clock card on port FCh. It starts at your computer's date
+  and time and then counts the TEC-1G's own seconds, so it stops while the machine is paused. MON3 finds
+  it when it starts and keeps its settings in the card's 31 bytes of RAM. Klive keeps that RAM while the
+  app runs, so MON3's settings survive a restart or a change of settings; the clock takes your
+  computer's time again at every start. The first time in a session the RAM is blank, so MON3 resets the
+  clock to 1 January 2000: restart the machine to get your computer's time.
+  DIAGs' **GPIO RTC Test** shows the time too, but DIAGs counts the years from 2023, not 2000.
+- **GPIO SD Card** is the micro-SD card on port FDh. **Machine › Cards › Select SD Card Image…** chooses
+  the image it reads (`.img`, `.hdf` or `.cim`) while the machine is stopped; what MON3 writes goes to
+  that file. The card must hold a FAT32 volume in its first partition. In MON3, **Drive Access ›
+  Catalog** lists the files and loads the one you choose: a `.HEX` file as Intel HEX, any other file
+  as bytes at an address MON3 asks for.
+
+## Running your own code
+
+Create a project for the TEC-1G (see [TEC-1G Development](/en/reference/z80-assembler/tec-1g/)). Its
+program greets you on the LCD and shows `C0FFEE` on the digits until you press a key. Press **Run**: Klive
+writes the code into the RAM, sets MON3's address to it and presses AD and GO, as you would. **Debug**
+does the same under the debugger.
+
+**Export code** writes the program as an Intel HEX file, the format MON3 loads over the serial line. To
+run an Intel HEX program you already have, open it with **File › Open File…** or drop it onto the
+emulator window.
+
+## Watching the ports
+
+- **Machine › I/O Log** lists every `IN` and `OUT` while it is open, every NMI, and every byte the serial
+  line carried, in both directions.
+- The **TEC-1G Ports** panel in the debugger's side bar shows the display latches, the system latch and
+  its bits, ports 0 and 3 as the CPU would read them, the LCD's state, the serial line, the NMI jumper and
+  the ROM switches.
+- The disassembly names the port of every `IN` and `OUT`, and the memory views name the ROM's quarter
+  and U9's chip.
+
+## About the machine
+
+The TEC-1G was designed by Mark Jelic and the TEC-1 group, with the blessing of the TEC-1's designer
+Colin Mitchell, and is published as open hardware under the GNU General Public License 3.0 in the
+[TEC-1G repository](https://github.com/MarkJelic/TEC-1G). MON3 is Brian Chiha's; you supply your own copy.
+DIAGs is Craig Hart's, under the GPL 3.0, and Klive ships it unchanged with its source in that repository.
+The TEC-1 monitors are John Hardy's and Ken Stone's (see [Using the TEC-1](/en/guides/machines/tec-1/)).

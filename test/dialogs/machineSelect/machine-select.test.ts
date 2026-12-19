@@ -87,7 +87,7 @@ describe("Select Machine dialog", () => {
     expect(sections.map((s) => s.id)).toEqual(selectable.map((m) => m.machineId));
     // --- The Enterprise has two models, the 128 and the 64 (`dev/plans/ENTERPRISE_PLAN.md` Phase 6), and the
     // --- Next one per board and core version (`dev/ai/zxnext-models.md` D1)
-    expect(sections.filter((s) => s.kind === "leaf").map((s) => s.id)).toEqual(["scorpion", "scross"]);
+    expect(sections.filter((s) => s.kind === "leaf").map((s) => s.id)).toEqual(["scorpion", "scross", "tec1g"]);
     // --- The C64's models (`dev/plans/commodore/C64.md` §11, D-8.2)
     const c64 = sections.find((s) => s.id === "c64")!;
     expect(c64.kind === "machine" && c64.rows.map((r) => r.name)).toEqual([

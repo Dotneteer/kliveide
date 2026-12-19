@@ -37,6 +37,7 @@ export const CORE_EXPORT_PREFIXES: Record<string, readonly string[]> = {
   sam: ["sam"],
   sc: ["sc"],
   tec1: ["tec1"],
+  tec1g: ["tec1g"],
   c64: ["c64"]
 };
 
@@ -208,6 +209,47 @@ const CORE_OVERRIDES: Record<string, Record<string, ExportClass>> = {
     RefreshIndicatorLatchView: "debug",
     // --- The IDE's port read (`tec1-ports.c`): no latch strobe and no I/O log row, unlike the CPU's IN
     ReadPort: "pure"
+  },
+  tec1g: {
+    // --- As the TEC-1's
+    RefreshIndicatorLatchView: "debug",
+    ReadPort: "pure",
+    // --- Board and switch settings: power-on, RESET and immediate configuration, journaled like any host input
+    SetBoard: "journaled",
+    SetRomSwitches: "journaled",
+    SetConfig: "journaled",
+    SetFn: "journaled",
+    SetClockFrequency: "journaled",
+    // --- The matrix keyboard and the joystick: host input, as the keypad's keys
+    SetMatrixKey: "journaled",
+    SetJoystickBits: "journaled",
+    // --- The serial line: the terminal's baud and the bytes it sends are host input; reading the decoded TX
+    // --- bytes consumes the core's queue, which a replay refills as it re-runs the frames
+    SerialSetBaud: "journaled",
+    SerialSetLoopback: "journaled",
+    // --- The cards: fitting one is a host setting; the RTC's time set from the host's clock is host input
+    SetCards: "journaled",
+    RtcPoke: "journaled",
+    RtcPeek: "pure",
+    // --- The SD card's sectors: the host's answers are input, the requests' getters are pure
+    SetSdCardInfo: "journaled",
+    SetSdReadResponse: "journaled",
+    SetSdWriteResponse: "journaled",
+    ClearSdHostCommand: "journaled",
+    GetSdHostCommand: "pure",
+    GetSdHostSector: "pure",
+    GetSdWriteBufferPtr: "pure",
+    GetSdWriteBufferLength: "pure",
+    SerialRxWrite: "journaled",
+    SerialRxClear: "journaled",
+    SerialTxRead: "journaled",
+    // --- Counters the terminal and the Ports panel read: no state changes
+    SerialTxFramingErrors: "pure",
+    SerialRxPending: "pure",
+    // --- The port decoder as a function, for the IDE and the tests
+    DecodeDevice: "pure",
+    // --- Fills the LCD's view buffer for the host: volatile, the machine never reads it
+    LcdRefresh: "debug"
   },
   c64: {
     // --- The host frame (a frame, then the instruction it ended in), the instruction's end alone, and the

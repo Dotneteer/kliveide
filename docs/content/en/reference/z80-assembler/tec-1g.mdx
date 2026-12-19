@@ -1,0 +1,136 @@
+---
+description: "Assemble, run, debug, and export machine code for the TEC-1G with the Klive assembler: .model TEC1G, the ports, the LCD, where code goes under MON3 and the TEC-1 monitors, how Run starts it, and Intel HEX export."
+---
+
+# TEC-1G Development
+
+Klive assembles machine code for the TEC-1G, runs it in the emulated machine, debugs it at the source level, and
+exports it as Intel HEX, the format MON3 loads over the serial line.
+
+*Applies to: TEC-1G*
+
+## Quick Start
+
+Create a project for the TEC-1G. Its `code/code.kz80.asm` writes a greeting on the LCD and lights `C0FFEE` on
+the six digits until a key is pressed, then returns to MON3:
+
+```z80klive
+    .model TEC1G
+
+DIGITS:   .equ 01H
+SEGMENTS: .equ 02H
+SYSINPUT: .equ 03H
+LCD_CMD:  .equ 04H
+LCD_DATA: .equ 84H
+
+    .org 4000H
+
+Start:
+    ld b,0C4H           ; line 2, column 5
+    call LcdCommand
+    ld hl,Greeting
+Print:
+    ld a,(hl)
+    or a
+    jr z,Release
+    call LcdWait
+    out (LCD_DATA),a
+    inc hl
+    jr Print
+
+Release:
+    in a,(SYSINPUT)
+    bit 6,a             ; GO still down?
+    jr z,Release
+Scan:
+    ld hl,Pattern
+    ld c,20H            ; the leftmost digit first
+Digit:
+    ld a,(hl)
+    out (SEGMENTS),a
+    ld a,c
+    out (DIGITS),a      ; light this digit
+    ld b,0
+Wait:
+    djnz Wait           ; keep it lit for a while
+    xor a
+    out (DIGITS),a      ; and dark before the next pattern goes out
+    inc hl
+    srl c               ; the next digit to the right
+    jr nz,Digit
+    in a,(SYSINPUT)
+    bit 6,a             ; a key down?
+    jr nz,Scan
+    ret                 ; a key: back to MON3
+
+; Sends the command in B to the LCD
+LcdCommand:
+    call LcdWait
+    ld a,b
+    out (LCD_CMD),a
+    ret
+
+; Waits until the LCD is ready; keeps A
+LcdWait:
+    push af
+LcdBusy:
+    in a,(LCD_CMD)
+    rlca                ; bit 7, the busy flag, into carry
+    jr c,LcdBusy
+    pop af
+    ret
+
+Greeting:
+    .defb "Hello, TEC-1G!", 0
+Pattern:
+    .defb 0C3H, 0EBH, 47H, 47H, 0C7H, 0C7H  ; C 0 F F E E, leftmost first
+```
+
+Press **Run** to start it, or **Debug** to start it under the debugger. MON3 starts a program with its own
+return address on the stack, so the program ends with `RET`. MON3 has no keypad interrupt: the program sees a
+key at port 3.
+
+## The ports
+
+| Port | Direction | Bits |
+|---|---|---|
+| 0 | IN | bits 0-4 the code of the last key (0-F the digits, 10h +, 11h −, 12h GO, 13h AD); bit 5 low while Fn is held |
+| 1 | OUT | bits 0-5 the digits, bit 0 the rightmost; bit 6 the serial line's TX; bit 7 the speaker |
+| 2 | OUT | the segments: bit 0 a, 1 f, 2 g, 3 b, 4 the decimal point, 5 c, 6 e, 7 d |
+| 3 | IN | bits 0-2 the CONFIG switches K, P and E; 3 EXPAND; 4 a cartridge is fitted; 5 G.INPUT; 6 low while a hex key is down; 7 the serial line's RX |
+| 4 | IN/OUT | the LCD's commands; IN reads the busy flag (bit 7) and the address counter |
+| 84h | IN/OUT | the LCD's characters |
+| FEh | IN | the matrix keyboard: the row to read goes on the upper address byte (`IN A,(C)` with the row mask in B), a key down reads 0 |
+| FFh | OUT | the system latch: bit 0 /SHADOW (0 maps the ROM at 0000h-07FFh), 1 PROTECT (4000h-7FFFh read only), 2 EXPAND, 7 the Caps Lock LED. RESET clears it |
+
+The ports decode the low address byte. With the NMI jumper on **Keypad**, a hex key raises the Z80's NMI as on
+the TEC-1.
+
+MON3 offers its routines to programs through `RST 10h`, with the routine's number in C; the *MON3 User Guide*
+lists them.
+
+## Where code goes
+
+The rules depend on the monitor that **Machine › ROM Chip** and the ROM switches select:
+
+| Monitor | Free RAM (allowed) | Refused |
+|---|---|---|
+| MON3 | `$1000-$7FFF` | `$0000-$0FFF` (MON3's vectors, stack and variables), the ROM window `$C000-$FFFF` |
+| MON-1, 1A, 1B, 2 | the TEC-1's rules for the monitor (see [TEC-1 Development](/en/reference/z80-assembler/tec-1/)), plus `$1000-$7FFF` | the shadowed ROM `$0000-$07FF`, the ROM window |
+
+With **Machine › Socket U9 › 32K RAM**, `$8000-$BFFF` is free RAM too; without it, code there is refused.
+
+Code with no `.org` starts at `$4000`; `.bank` is not available. The program starts at the entry point the
+build names, or at its lowest address.
+
+## How Run starts the program
+
+Klive powers the machine on and waits until the monitor reads the keypad. It writes the code into the RAM and the
+entry point into the monitor's address, then presses the keys you would: AD and GO under MON3, the TEC-1's keys
+under a TEC-1 monitor. With the CONFIG switch **P** on, MON3 protects `$4000-$7FFF` while the program runs.
+
+## Export
+
+**Export code** writes an Intel HEX file of the program, under Run's address rules. Send it to MON3's Intel HEX
+load from the **Serial Terminal**, or load it with **File › Open File…**, which places it as Run does and starts
+it. See [Using the TEC-1G](/en/guides/machines/tec-1g/).

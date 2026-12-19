@@ -17,6 +17,8 @@ export const DMA_LOG_EDITOR = "DmaPortLog";
 // --- The I/O Log of a core with the shared I/O log (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.6)
 export const IO_LOG_PANEL_ID = "$ioLog";
 export const IO_LOG_EDITOR = "IoLog";
+export const SERIAL_TERMINAL_PANEL_ID = "$serialTerminal";
+export const SERIAL_TERMINAL_EDITOR = "SerialTerminal";
 export const DMA_TIMELINE_PANEL_ID = "$dmaTimeline";
 export const DMA_TIMELINE_EDITOR = "DmaBusTimeline";
 export const DMA_TRANSFERS_PANEL_ID = "$dmaTransfers";

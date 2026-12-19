@@ -53,8 +53,16 @@ Everything else - the interactive view, the pixel image for screenshots and reco
 5. **Check it running**: a doc-shots recipe like `dev/scripts/doc-shots/recipes/southern-cross.cjs` asserts
    the lit lights in the real app and photographs the panel.
 
-A new element kind (`ledBar`, `ledMatrix`, `toggleSwitch`, `slideSwitch`, `characterLcd` are the named
-ones) is a type, a geometry function, a case in the view and a case in the rasterizer.
+A new element kind (`ledMatrix`, `toggleSwitch`, `slideSwitch` are the named ones) is a type, a geometry function, a
+case in the view and a case in the rasterizer. **`ledBar`** (the TEC-1G's STATUS bar) is a row of rectangular LEDs,
+`lights` leftmost first, each an ordinary light of the indicator buffer (`ledBarRects`).
+
+**`characterLcd`** (the TEC-1G's 20x4, built in its milestone c) is the one kind that is not lights: the machine
+overrides `getCharacterLcdState()` (the visible cells, CGRAM, display/cursor/blink), and both the view's `update()`
+and the rasterizer's `draw()` take that state beside the indicator buffer. `characterLcdGeometry` places the bezel,
+the glass and every dot; `characterLcdCellRows` turns a cell into eight rows of dots from the HD44780 A00 font
+(`hd44780Font.ts`, read from a cited table) or CGRAM. The core side is the shared `common/wasm/hd44780.c`. The view
+draws one path of lit dots per cell and rewrites it only when that cell changes.
 
 ## Decisions and traps
 
@@ -86,3 +94,15 @@ ones) is a type, a geometry function, a case in the view and a case in the raste
 - **Check a panel by eye from the rasterizer.** `createFrontPanelRaster(panel).draw(lights)` and
   `encodePng` (`common/imaging/png.ts`) give the picture the emulator shows, from a harness session, with no
   app running.
+- **Run a monitor-started program to its entry, not past it.** A trainer's monitor starts the program on a key
+  (GO), so the Run flow's keys start it while the IDE is still in the flow, with breakpoints not yet armed. The flow
+  ends with `ReachExecPoint` at `"entry"` (the injected code's entry, while the queued keys play) and `KeepPc`:
+  Debug then starts a program paused at its first instruction, with the monitor's stack. Switching to debug mode
+  after `WaitKeyQueue` let a short program finish before its first breakpoint (found by
+  `dev/scripts/tec1g-ide-check.cjs`; the TEC-1 and the Southern Cross had it too). A monitor that drops the key
+  (MON-1, about one in 35) leaves the run waiting at the key loop: stop it and run again.
+- **Anything the IDE reads must not move a device's schedule.** The TEC-1G's RX line starts the host's next queued
+  byte when the CPU reads it, so the Ports panel, the history context and the IDE's port read peek instead; the
+  journal replay suite (`journal-replay-determinism.test.ts`) catches a reader that does not.
+- **A character LCD is a panel element** (`characterLcd`): the view draws one path of lit dots per cell from the
+  core's view buffer, so a recipe compares the paths to see whether the text changed.

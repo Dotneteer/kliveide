@@ -190,6 +190,17 @@ above at that commit. The details and checksums are kept in `tec1-roms-readme.tx
 Craig R. S. Jones, from the repository and commit of the Southern Cross Monitor below, under the same MIT
 licence.
 
+## The TEC-1G diagnostic ROM by Craig Hart — GPL-3.0
+
+`src/public/roms/tec1g-diags.rom` (shipped as `roms/tec1g-diags.rom`) is DIAGs 1.1, the TEC-1G's hardware
+diagnostic ROM (`DIAG-1G_CH24-11.bin`) by Craig Hart, unmodified, from Mark Jelic's TEC-1G repository
+<https://github.com/MarkJelic/TEC-1G> at commit f67f3ca5e5ca769a2f0dbad156c9da68532234ab. Its source,
+`ROMs/DIAGs/source/` in that repository at that commit, says "Copyright (C) 2023, Craig Hart. Distributed under
+the GPLv3 license", and the repository is licensed under the GNU General Public License, version 3. The image is
+a separate file that Klive's TEC-1G emulator loads; Klive's own code stays under its MIT licence. The licence's
+full text ships beside it as `roms/licences/GPL-3.0.txt`. The details and checksums are kept in
+`tec1g-roms-readme.txt`.
+
 ## The Southern Cross Monitor ROM by Craig R. S. Jones — MIT
 
 `src/public/roms/sc-scm18.rom` (shipped as `roms/sc-scm18.rom`) is the Southern Cross Monitor 1.8

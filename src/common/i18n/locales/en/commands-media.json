@@ -2162,5 +2162,12 @@
   "commands.compile.c64NoLabels": "The build has no labels to export.",
   "@commands.compile.c64NoLabels": {
     "context": "Error of the IDE's export command (expc -f lbl) when a Commodore 64 build defines no code labels to write into a VICE label file."
+  },
+  "commands.compile.tec1gFormat": "TEC-1G code exports as Intel HEX, not as {format}.",
+  "@commands.compile.tec1gFormat": {
+    "context": "Error of the IDE's export command (expc) when code for the TEC-1G (an Australian Z80 trainer kit) is asked for a format of another machine. Intel HEX is a file format: keep it.",
+    "placeholders": {
+      "format": "The format the user asked for, e.g. 'tap'"
+    }
   }
 }

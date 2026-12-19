@@ -10,6 +10,7 @@ import {
   SC_LATCH_VIEW,
   SC_SLOW_CLOCK,
   TEC1_LATCH_VIEW,
+  TEC1G_LATCH_VIEW,
   HT_VIDEO_DASH,
   NEXT_AUDIO_OUTPUT,
   NEXT_RTC_CLOCK,
@@ -170,8 +171,9 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
   const frontPanel = getFrontPanel(machineRegistry.find((m) => m.machineId === machineId)?.frontPanel, modelId);
   const frontPanelApi = useRef<FrontPanelApi>(null);
   const refreshFrontPanel = useCallback(() => {
-    const lights = controllerRef.current?.machine?.getIndicatorBuffer?.();
-    if (lights) frontPanelApi.current?.update(lights);
+    const machine = controllerRef.current?.machine;
+    const lights = machine?.getIndicatorBuffer?.();
+    if (lights) frontPanelApi.current?.update(lights, machine?.getCharacterLcdState?.());
   }, []);
   const frontPanelLoaded = useCallback(
     (api: FrontPanelApi) => {
@@ -239,8 +241,9 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
   // --- A PC key also shows its key pressed on a front panel
   const signKeyStatus = useCallback(
     (code: number, down: boolean) => {
-      keyStatusSet?.(code, down);
-      frontPanelApi.current?.signKeyStatus(code, down);
+      const shown = controllerRef.current?.machine?.shownKeyOf?.(code) ?? code;
+      keyStatusSet?.(shown, down);
+      frontPanelApi.current?.signKeyStatus(shown, down);
     },
     [keyStatusSet]
   );
@@ -572,6 +575,8 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
     controller?.machine?.setMachineProperty(SC_SLOW_CLOCK, !!scSlowClock);
     controller?.machine?.setMachineProperty(SC_LATCH_VIEW, !!scLatchView);
     controller?.machine?.setMachineProperty(TEC1_LATCH_VIEW, !!tec1LatchView);
+    // --- The TEC-1G has the TEC-1's latches and shares its setting
+    controller?.machine?.setMachineProperty(TEC1G_LATCH_VIEW, !!tec1LatchView);
     refreshFrontPanel();
   }, [controller, scSlowClock, scLatchView, tec1LatchView, refreshFrontPanel]);
 

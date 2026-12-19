@@ -22,7 +22,12 @@ interface CodeInjectionStepBase {
 interface ReachExecPointStep extends CodeInjectionStepBase {
   type: "ReachExecPoint";
   rom: number;
-  execPoint: number;
+  /**
+   * The address to run to; `"entry"` is the injected code's entry point (after `Inject`). A trainer whose monitor
+   * starts the program on a key press runs to its entry, so that the program is paused there when debugging begins
+   * rather than already running (a short program would otherwise finish before the first breakpoint is armed).
+   */
+  execPoint: number | "entry";
 
   /**
    * Opts this step into checkpointing under the given key.

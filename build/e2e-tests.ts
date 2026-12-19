@@ -30,6 +30,7 @@ export const E2E_CORE_TESTS: string[] = [
   // --- The Southern Cross (`dev/plans/SOUTHERN_CROSS_PLAN.md` §8)
   "test/sc-hw/**/*.test.ts",
   "test/tec1-hw/**/*.test.ts",
+  "test/tec1g-hw/**/*.test.ts",
   // --- The shared 6502 core on its bare machine (`dev/plans/commodore/CPU_6502_CORE.md` §4)
   "test/m6502-hw/**/*.test.ts",
   // --- The Commodore 64 (`dev/plans/commodore/C64.md` §9)

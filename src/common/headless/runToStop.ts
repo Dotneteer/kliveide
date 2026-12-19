@@ -6,6 +6,7 @@ import { DebugSupport } from "@emu/machines/DebugSupport";
 import { connectConditionSupport } from "@emu/machines/conditionStore";
 import { FrameTerminationMode } from "@emu/abstractions/FrameTerminationMode";
 import type { FrameMachine } from "./frameRunner";
+import { defaultIoMaskOf, type IoPortMap } from "@common/ioLog/ioLog";
 
 /*
  * Runs a headless machine until a stop condition (`dev/plans/COMMAND_LINE_AUTOMATION_PLAN.md` D15): a
@@ -86,7 +87,7 @@ export function attachRunBreakpoints(
     return undefined;
   }
   // --- A port breakpoint catches the mirrors the machine's decoder answers, as in the IDE
-  const ioMask = (machine as { getIoPortMap?(): { mask: number } }).getIoPortMap?.().mask;
+  const ioMask = defaultIoMaskOf((machine as { getIoPortMap?(): IoPortMap }).getIoPortMap?.());
   const ds = new DebugSupport(undefined, [], undefined, ioMask);
   connectConditionSupport(ds, machine as never);
   machine.executionContext.debugSupport = ds;

@@ -101,3 +101,24 @@ function image(bytes: Map<number, number>, start: number | undefined): IntelHexI
   segments.push({ address: runStart, data: Uint8Array.from(run) });
   return start === undefined ? { segments } : { segments, start };
 }
+
+/**
+ * Writes runs of bytes as Intel HEX (`dev/plans/TEC1G_PLAN.md` §3.7: the Serial Terminal's Send Program): data records
+ * of at most 16 bytes, CR LF after each, and the end-of-file record. Addresses wrap in 16 bits.
+ */
+export function writeIntelHex(segments: readonly { address: number; data: ArrayLike<number> }[]): string {
+  const hex2 = (v: number) => (v & 0xff).toString(16).toUpperCase().padStart(2, "0");
+  const lines: string[] = [];
+  for (const { address, data } of segments) {
+    for (let offset = 0; offset < data.length; offset += 16) {
+      const count = Math.min(16, data.length - offset);
+      const at = (address + offset) & 0xffff;
+      const bytes = [count, at >> 8, at & 0xff, 0x00];
+      for (let i = 0; i < count; i++) bytes.push(data[offset + i] & 0xff);
+      const checksum = -bytes.reduce((a, b) => a + b, 0) & 0xff;
+      lines.push(`:${bytes.map(hex2).join("")}${hex2(checksum)}`);
+    }
+  }
+  lines.push(":00000001FF");
+  return lines.join("\r\n") + "\r\n";
+}

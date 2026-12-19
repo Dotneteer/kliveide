@@ -51,6 +51,8 @@ export const SC_LATCH_VIEW = "ScLatchView";
 export const TEC1_LATCH_VIEW = "Tec1LatchView";
 // --- The 2732's MON SELECT switch: true (A11 high) is the upper half, MON-1B; false is MON-2 (TE14 p12)
 export const TEC1_MON_SELECT = "Tec1MonSelect";
+// --- The TEC-1G's front panel shows the latches' state instead of the persisted picture (`TrainerWasmMachine`)
+export const TEC1G_LATCH_VIEW = "Tec1gLatchView";
 /** The ZX Spectrum ULA's late timing and snow effect (`dev/plans/SPECTRUM_ULA_ACCURACY_PLAN.md` Phases 4, 5) */
 export const ULA_LATE_TIMING = "UlaLateTiming";
 export const ULA_SNOW = "UlaSnow";

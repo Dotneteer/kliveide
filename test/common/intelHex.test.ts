@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isIntelHexProblem, readIntelHex } from "@common/utils/intelHex";
+import { isIntelHexProblem, readIntelHex, writeIntelHex } from "@common/utils/intelHex";
 
 /** A record with its checksum */
 function rec(type: number, offset: number, data: number[]): string {
@@ -40,5 +40,23 @@ describe("Intel HEX reader", () => {
     expect(readIntelHex(rec(0, 0xffff, [1, 2]))).toEqual({ problem: "beyond64K", line: 1 });
     expect(readIntelHex([rec(0, 0x2000, [1]), rec(0, 0x2000, [2])].join("\n"))).toEqual({ problem: "overlap", line: 2 });
     expect(readIntelHex(rec(1, 0, []))).toEqual({ problem: "empty" });
+  });
+});
+
+describe("Intel HEX writer", () => {
+  it("writes 16-byte data records, CR LF after each, and the end record", () => {
+    const data = Array.from({ length: 20 }, (_, i) => i);
+    const text = writeIntelHex([{ address: 0x4000, data }]);
+    expect(text.split("\r\n")).toEqual([rec(0, 0x4000, data.slice(0, 16)), rec(0, 0x4010, data.slice(16)), ":00000001FF", ""]);
+  });
+
+  it("round-trips through the reader, segments and all", () => {
+    const segments = [
+      { address: 0x2000, data: [1, 2, 3] },
+      { address: 0x8000, data: Array.from({ length: 40 }, (_, i) => (i * 13) & 0xff) }
+    ];
+    const image = readIntelHex(writeIntelHex(segments));
+    if (isIntelHexProblem(image)) throw new Error(image.message ?? "problem");
+    expect(image.segments.map((s) => [s.address, Array.from(s.data)])).toEqual(segments.map((s) => [s.address, s.data]));
   });
 });

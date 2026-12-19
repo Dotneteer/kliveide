@@ -1,3 +1,4 @@
+import type { SerialByte } from "@common/serial/serialTypes";
 import type { PartitionInfoSet, PartitionRole } from "@common/annotations/partitionInfo";
 import type { RomSource } from "@common/roms/romIdentity";
 import type {
@@ -528,6 +529,10 @@ class EmuApiImpl {
    * Gets the TEC-1's port state: the two latches, port 0, the keypad's NMIs, MON SELECT and the clock
    * (`dev/plans/TEC1_PLAN.md` §6).
    */
+  async getTec1gIoState(): Promise<Tec1gIoState> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
   async getTec1IoState(): Promise<Tec1IoState> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
@@ -1007,6 +1012,32 @@ class EmuApiImpl {
    * and its port map (`src/common/ioLog/ioLog.ts`).
    */
   async getIoLog(_since?: number): Promise<{ log: IoLog; portMap?: IoPortMap }> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * The Serial Terminal (`dev/plans/TEC1G_PLAN.md` §3.7, D14): the bytes the running machine sent on its serial line
+   * since the last call.
+   */
+  async serialReceive(): Promise<SerialByte[]> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * Queues bytes for the running machine to receive on its serial line, at the line's pace; resolves to how many
+   * the queue took.
+   */
+  async serialSend(_bytes: number[]): Promise<number> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /** The running machine's serial line: its baud and the bytes still waiting to go out to it */
+  async getSerialStatus(): Promise<{ baud: number; pending: number }> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /** Forgets every byte still waiting to go out to the running machine */
+  async serialClear(): Promise<void> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
@@ -1926,6 +1957,46 @@ export type Tec1IoState = {
   /** The port decoder's mask (07h or 0Fh) */
   portMask: number;
   clockHz: number;
+};
+
+/** The TEC-1G's ports, LCD, serial line and NMI as its Ports panel shows them (`Tec1gWasmV2Machine.getTec1gIoState`) */
+export type Tec1gIoState = {
+  /** 01h: the digit, speaker and TX latch; 02h: the segment latch; FFh: the system latch */
+  digits: number;
+  segments: number;
+  systemLatch: number;
+  /** 00h and 03h as the CPU would read them now */
+  keys: number;
+  systemInput: number;
+  /** When the digit latch was last strobed */
+  digitsWriteFrame: number;
+  digitsWriteTact: number;
+  /** The LCD: its address counter, entry mode, the flags of `LcdRefresh` (bit 0 on, 1 cursor, 2 blink, 3 8-bit,
+   * 4 two lines, 6 busy), the T-states it stays busy, the writes it ignored while busy */
+  lcdAc: number;
+  lcdEntryMode: number;
+  lcdFlags: number;
+  lcdBusyTacts: number;
+  lcdWritesWhileBusy: number;
+  /** The serial line: TX and RX levels, its baud, bytes waiting for RX, framing errors on TX */
+  serialTx: boolean;
+  serialRx: boolean;
+  serialBaud: number;
+  serialPending: number;
+  serialFramingErrors: number;
+  /** JP1 (keypad, halt or none), the NMIs taken since reset and where the last was */
+  nmiSource: string;
+  nmiCount: number;
+  lastNmiPc: number;
+  /** SW3/SW4 now and from the next RESET, the ROM chip's size */
+  romA14: boolean;
+  romA15: boolean;
+  pendingRomA14: boolean;
+  pendingRomA15: boolean;
+  chipSize: number;
+  clockHz: number;
+  /** The ROM choice wants MON3 but no image is loaded, so the chip holds DIAGs alone (D2) */
+  mon3Missing: boolean;
 };
 
 /** The Southern Cross's ports as the I/O panel shows them (`ScWasmV2Machine.getScIoState`) */

@@ -1,4 +1,15 @@
-import type { DigitGroup, FrontPanel, PanelKeyDef, PanelKeypad, PanelLed, SevenSegmentDigit } from "./frontPanelTypes";
+import { HD44780_A00, hd44780Glyph } from "./hd44780Font";
+import type {
+  CharacterLcd,
+  CharacterLcdState,
+  DigitGroup,
+  FrontPanel,
+  LedBar,
+  PanelKeyDef,
+  PanelKeypad,
+  PanelLed,
+  SevenSegmentDigit
+} from "./frontPanelTypes";
 
 /*
  * The one definition of every front-panel shape (`dev/plans/SOUTHERN_CROSS_PLAN.md` §4.1). The SVG view
@@ -74,6 +85,11 @@ export function ledCircle(led: Pick<PanelLed, "x" | "y">): { cx: number; cy: num
   return { cx: led.x, cy: led.y, r: LED_RADIUS };
 }
 
+/** The LEDs of a bar, leftmost first: each one's light and rectangle */
+export function ledBarRects(bar: LedBar): { light: number; x: number; y: number; width: number; height: number }[] {
+  return bar.lights.map((light, i) => ({ light, x: bar.x + i * bar.pitch, y: bar.y, width: bar.ledWidth, height: bar.ledHeight }));
+}
+
 export type KeyRect = { x: number; y: number; width: number; height: number; key: PanelKeyDef };
 
 /** The keys of a keypad, row by row, left to right */
@@ -108,4 +124,58 @@ export function insideConvex(polygon: readonly Point[], x: number, y: number): b
     }
   }
   return true;
+}
+
+// --- Character LCDs
+
+/** A character cell is 5 x 8 dots with one dot's gap to the right and below; the glass leaves 3 dots round them */
+const LCD_CELL_COLUMNS = 6;
+const LCD_CELL_ROWS = 9;
+const LCD_GLASS_MARGIN = 3;
+const LCD_BEZEL = 10;
+/** A dot fills this much of its pitch */
+const LCD_DOT_FILL = 0.86;
+
+export type CharacterLcdGeometry = {
+  bezel: { x: number; y: number; width: number; height: number };
+  glass: { x: number; y: number; width: number; height: number };
+  /** A dot's side */
+  dotSize: number;
+  /** The top left of dot (`row`, `column`) of cell `cell` (row by row) */
+  dotAt(cell: number, row: number, column: number): Point;
+};
+
+/** Where a character LCD's bezel, glass and dots are */
+export function characterLcdGeometry(lcd: CharacterLcd): CharacterLcdGeometry {
+  const glassWidth = (lcd.columns * LCD_CELL_COLUMNS - 1 + 2 * LCD_GLASS_MARGIN) * lcd.dot;
+  const glassHeight = (lcd.rows * LCD_CELL_ROWS - 1 + 2 * LCD_GLASS_MARGIN) * lcd.dot;
+  const glass = { x: lcd.x + LCD_BEZEL, y: lcd.y + LCD_BEZEL, width: glassWidth, height: glassHeight };
+  const dotSize = lcd.dot * LCD_DOT_FILL;
+  const inset = (lcd.dot - dotSize) / 2;
+  return {
+    bezel: { x: lcd.x, y: lcd.y, width: glassWidth + 2 * LCD_BEZEL, height: glassHeight + 2 * LCD_BEZEL },
+    glass,
+    dotSize,
+    dotAt(cell, row, column) {
+      const cx = cell % lcd.columns;
+      const cy = Math.floor(cell / lcd.columns);
+      return [
+        glass.x + (LCD_GLASS_MARGIN + cx * LCD_CELL_COLUMNS + column) * lcd.dot + inset,
+        glass.y + (LCD_GLASS_MARGIN + cy * LCD_CELL_ROWS + row) * lcd.dot + inset
+      ];
+    }
+  };
+}
+
+/**
+ * The lit dots of one cell, eight rows with bit 4 the leftmost dot: the glyph (the A00 ROM, or CGRAM for 00h-0Fh),
+ * the underline cursor on row 8, the blink cursor as the whole cell lit. Blinking is drawn steady: its period is not
+ * in a cited source yet (`dev/research/tec-1g/README.md` Q8). A display switched off shows nothing.
+ */
+export function characterLcdCellRows(state: CharacterLcdState | undefined, cell: number): number[] {
+  if (!state || !state.displayOn) return [0, 0, 0, 0, 0, 0, 0, 0];
+  if (state.blinkOn && state.cursorCell === cell) return [0x1f, 0x1f, 0x1f, 0x1f, 0x1f, 0x1f, 0x1f, 0x1f];
+  const rows = hd44780Glyph(HD44780_A00, state.cells[cell] ?? 0x20, state.cgram);
+  if (state.cursorOn && state.cursorCell === cell) rows[7] = 0x1f;
+  return rows;
 }

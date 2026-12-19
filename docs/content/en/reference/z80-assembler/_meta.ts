@@ -18,5 +18,6 @@ export default {
   "enterprise": "Enterprise 64/128",
   "sam-coupe": "SAM Coupé",
   "southern-cross": "Southern Cross",
-  "tec-1": "TEC-1"
+  "tec-1": "TEC-1",
+  "tec-1g": "TEC-1G"
 };

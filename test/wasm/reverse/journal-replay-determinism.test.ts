@@ -49,6 +49,8 @@ import { ScKeyCode } from "@emu/machines/southernCross/ScKeyCode";
 import { SC_SLOW_CLOCK } from "@emu/machines/machine-props";
 import { Tec1KeyCode } from "@emu/machines/tec1/Tec1KeyCode";
 import { createTec1Session } from "../../harness/tec1";
+import { Tec1gKeyCode } from "@emu/machines/tec1g/Tec1gKeyCode";
+import { createTec1gSession } from "../../harness/tec1g";
 import { C64KeyCode } from "@emu/machines/commodore/c64/C64KeyCode";
 import { bootMachineToBasic, createC64Machine } from "../../harness/c64/machine";
 import { ReverseRig, seededRandom, type SpikeCoreId } from "../../harness/reverseSupport";
@@ -657,6 +659,59 @@ async function tec1Machine(): Promise<Driver> {
 }
 
 /**
+ * The TEC-1G with MON-1B on keypad NMI (shipped, so CI needs no MON3): hex keys, matrix keys and the joystick, the
+ * serial line's RX queue and baud, LCD writes and the system latch, all journaled host input or CPU-visible state
+ * (`dev/plans/TEC1G_PLAN.md` §3.9), and the RTC card's lines and time base. GO starts a loop at 0800h that reads RX.
+ */
+async function tec1gMachine(): Promise<Driver> {
+  const s = (
+    await createTec1gSession({ rom: "mon1b", nmi: "keypad", mon3: false, config: { tec1gJoystick: true, tec1gCardRtc: true } })
+  ).runFrames(40);
+  // --- GO runs 0800h: a loop there that reads port 03h (RX through the line) and lights the segments. Empty RAM would
+  // --- run into a HALT in MON-1B's stack area, which only a key edge ends, and a halted CPU's coalesced history
+  // --- records make the pauses crawl (thousands of frames on the fast path, single HALTs in the debug loop)
+  [0xdb, 0x03, 0xd3, 0x02, 0x18, 0xfa].forEach((b, i) => s.poke(0x0800 + i, b));
+  const core = s.machine.tec1g as unknown as Record<string, (...a: number[]) => number>;
+  return {
+    rig: new ReverseRig("tec1g", s.machine),
+    executeFrame: () => s.machine.executeMachineFrame(),
+    key: (key, down) => (down ? s.keyDown(Tec1gKeyCode[key]) : s.keyUp(Tec1gKeyCode[key])),
+    input: (n) => {
+      switch (n & 7) {
+        case 0:
+          s.poke(0x0900 + ((n >> 3) & 0xff), n >> 11);
+          return;
+        case 1:
+          core.SerialRxWrite((n >> 3) & 0xff);
+          return;
+        case 2:
+          s.machine.doWritePort(0x01, (n >> 3) & 0xff);
+          return;
+        case 3:
+          s.machine.doWritePort(0x04, (n >> 3) & 0xff);
+          return;
+        case 4:
+          core.SerialSetBaud(((n >> 3) & 1) === 1 ? 4800 : 9600);
+          return;
+        case 5:
+          s.machine.doWritePort(0xff, (n >> 3) & 0x86);
+          return;
+        case 6:
+          // --- The RTC card's lines (CE, /WE, SCLK, data): transfers, clock edges, register writes
+          s.machine.doWritePort(0xfc, (n >> 3) & 0xf0);
+          return;
+        default:
+          s.machine.doReadPort(0x03);
+          return;
+      }
+    },
+    setStepMode: (mode) => (s.machine.executionContext.debugStepMode = mode),
+    saveState: () => s.machine.saveMachineState(),
+    loadState: (parts) => s.machine.loadMachineState(parts)
+  };
+}
+
+/**
  * The SAM Coupé 512K at SAM BASIC's editor (`dev/plans/SAM_COUPE_PLAN.md` §11): the frame and line
  * interrupts, the ASIC's contention. Inputs besides keys: memory edits, the border port FEh, a CLUT
  * entry (F8h, the entry in the high byte), the SAA's address and data ports and a STATUS read.
@@ -773,6 +828,7 @@ const EP_KEYS = ["A", "P", "N1", "Enter", "Space", "LShift", "Esc", "Up"];
 const SAM_KEYS = ["A", "P", "N1", "Enter", "Space", "Shift", "Esc", "Up"];
 const SC_KEYS = ["N1", "N5", "A", "Fn", "Ad", "Plus", "Minus", "Reset"];
 const TEC1_KEYS = ["N1", "N5", "A", "Go", "Ad", "Plus", "Minus", "Shift", "Reset"];
+const TEC1G_KEYS = ["N1", "N5", "A", "Go", "Ad", "Fn", "M_A", "M_Space", "J_Up", "J_Fire", "PC_KeyA", "Reset"];
 const C64_KEYS = ["A", "P", "N1", "Return", "Space", "LShift", "RunStop", "CrsrDown"];
 
 /** Two seeds per variant in CI; `KLIVE_REVERSE_SEEDS=1-40` runs more locally */
@@ -810,6 +866,7 @@ const cores: [SpikeCoreId, MachineFactory, string[], string?][] = [
   ["sam", samMachine, SAM_KEYS],
   ["sc", scMachine, SC_KEYS],
   ["tec1", tec1Machine, TEC1_KEYS],
+  ["tec1g", tec1gMachine, TEC1G_KEYS],
   ["c64", c64Machine, C64_KEYS]
 ];
 

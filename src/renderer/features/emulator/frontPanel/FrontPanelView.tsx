@@ -1,11 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { FrontPanel, FrontPanelElement, PanelKeyDef } from "@common/frontPanel/frontPanelTypes";
+import type {
+  CharacterLcd,
+  CharacterLcdState,
+  FrontPanel,
+  FrontPanelElement,
+  PanelKeyDef
+} from "@common/frontPanel/frontPanelTypes";
 import type { FrontPanelKeyFace, FrontPanelLedColour } from "@common/frontPanel/frontPanelColours";
 import {
+  characterLcdCellRows,
+  characterLcdGeometry,
   digitLegendAt,
   digitShapes,
   groupLabelAt,
   keypadKeys,
+  ledBarRects,
   ledCircle,
   type Point
 } from "@common/frontPanel/frontPanelGeometry";
@@ -18,13 +27,14 @@ import styles from "./FrontPanelView.module.scss";
  *
  * React renders the panel once. Each frame, `update()` writes every light's opacity straight into its SVG
  * element through refs, so 50 frames a second cause no re-render (§4.2). A key re-renders only when its
- * pressed state changes.
+ * pressed state changes. A character LCD is one path of lit dots per cell, rewritten only when that cell's dots
+ * change.
  */
 
 /** What the emulator panel drives */
 export type FrontPanelApi = {
-  /** Shows the lights at the brightness the indicator buffer gives (0-255 per light) */
-  update(brightness: ArrayLike<number>): void;
+  /** Shows the lights at the brightness the indicator buffer gives (0-255 per light), and the LCD's state */
+  update(brightness: ArrayLike<number>, lcd?: CharacterLcdState): void;
   /** A key went down or up from the PC keyboard: the panel shows it pressed */
   signKeyStatus(code: number, down: boolean): void;
 };
@@ -41,17 +51,47 @@ const ledOff = (c: FrontPanelLedColour) => `var(--indicator-led-${c}-off)`;
 const keyFill = (face: FrontPanelKeyFace) => `var(--device-front-panel-key-${face})`;
 const points = (pts: readonly Point[]) => pts.map(([x, y]) => `${x},${y}`).join(" ");
 
+/** The path of a cell's dots whose bits are set in `rows` (bit 4 the leftmost) */
+function lcdDotsPath(lcd: CharacterLcd, cell: number, rows: readonly number[]): string {
+  const g = characterLcdGeometry(lcd);
+  const s = g.dotSize.toFixed(2);
+  let d = "";
+  for (let row = 0; row < 8; row++) {
+    for (let column = 0; column < 5; column++) {
+      if (!(rows[row] & (0x10 >> column))) continue;
+      const [x, y] = g.dotAt(cell, row, column);
+      d += `M${x.toFixed(2)} ${y.toFixed(2)}h${s}v${s}h-${s}z`;
+    }
+  }
+  return d;
+}
+const ALL_DOTS = [0x1f, 0x1f, 0x1f, 0x1f, 0x1f, 0x1f, 0x1f, 0x1f];
+
 export const FrontPanelView = ({ panel, onKey, apiLoaded }: Props) => {
   // --- The lit shape(s) of every light, by light number; a light may have several shapes
   const lightRefs = useRef<SVGElement[][]>([]);
   const lastShown = useRef<Int16Array>(new Int16Array(panel.lightCount).fill(-1));
+  // --- The LCD's lit-dot path per cell, and the dots each one shows now
+  const lcd = panel.elements.find((e): e is CharacterLcd => e.kind === "characterLcd");
+  const lcdCellRefs = useRef<SVGPathElement[]>([]);
+  const lcdShown = useRef<string[]>([]);
   const [pressed, setPressed] = useState<ReadonlySet<number>>(new Set());
   // --- Keys held by the pointer, released when it leaves or lifts
   const pointerKey = useRef<number | undefined>(undefined);
 
   const api = useMemo<FrontPanelApi>(
     () => ({
-      update(brightness) {
+      update(brightness, lcdState) {
+        if (lcd) {
+          const cellShown = lcdShown.current;
+          for (let cell = 0; cell < lcd.columns * lcd.rows; cell++) {
+            const rows = characterLcdCellRows(lcdState, cell);
+            const key = rows.join(",");
+            if (cellShown[cell] === key) continue;
+            cellShown[cell] = key;
+            lcdCellRefs.current[cell]?.setAttribute("d", lcdDotsPath(lcd, cell, rows));
+          }
+        }
         const shown = lastShown.current;
         const refs = lightRefs.current;
         for (let i = 0; i < shown.length; i++) {
@@ -72,11 +112,12 @@ export const FrontPanelView = ({ panel, onKey, apiLoaded }: Props) => {
         });
       }
     }),
-    []
+    [lcd]
   );
 
   useEffect(() => {
     lastShown.current = new Int16Array(panel.lightCount).fill(-1);
+    lcdShown.current = [];
     apiLoaded?.(api);
   }, [api, apiLoaded, panel]);
 
@@ -192,10 +233,42 @@ export const FrontPanelView = ({ panel, onKey, apiLoaded }: Props) => {
           </g>
         );
       }
+      case "ledBar":
+        return (
+          <g key={i}>
+            {ledBarRects(e).map((r) => (
+              <g key={r.light}>
+                <rect x={r.x} y={r.y} width={r.width} height={r.height} rx={1.5} fill={ledOff(e.colour)} stroke="var(--device-front-panel-edge)" />
+                <rect ref={registerLight(r.light)} x={r.x} y={r.y} width={r.width} height={r.height} rx={1.5} fill={ledOn(e.colour)} opacity={0} />
+              </g>
+            ))}
+          </g>
+        );
       case "keypad":
         return <g key={i}>{keypadKeys(e).map((k) => renderKey(k.key, k.x, k.y, k.width, k.height))}</g>;
       case "key":
         return renderKey(e, e.x, e.y, e.width, e.height);
+      case "characterLcd": {
+        const g = characterLcdGeometry(e);
+        const cells = Array.from({ length: e.columns * e.rows }, (_, cell) => cell);
+        return (
+          <g key={i} data-character-lcd>
+            <rect x={g.bezel.x} y={g.bezel.y} width={g.bezel.width} height={g.bezel.height} rx={6} fill="var(--device-lcd-bezel)" />
+            <rect x={g.glass.x} y={g.glass.y} width={g.glass.width} height={g.glass.height} fill="var(--device-lcd-glass)" />
+            <path d={cells.map((cell) => lcdDotsPath(e, cell, ALL_DOTS)).join("")} fill="var(--device-lcd-dot-off)" />
+            {cells.map((cell) => (
+              <path
+                key={cell}
+                ref={(el) => {
+                  if (el) lcdCellRefs.current[cell] = el;
+                }}
+                d=""
+                fill="var(--device-lcd-dot-on)"
+              />
+            ))}
+          </g>
+        );
+      }
       case "label":
         return (
           <text key={i} className={styles.panelLabel} x={e.x} y={e.y} fontSize={e.size}>

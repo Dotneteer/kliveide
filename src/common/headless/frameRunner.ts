@@ -107,7 +107,7 @@ export function playInjectionFlow(
         keepPc = true;
         break;
       case "ReachExecPoint":
-        runToAddress(machine, step.execPoint, maxFrames);
+        runToAddress(machine, step.execPoint === "entry" ? entry : step.execPoint, maxFrames);
         break;
       case "QueueKey":
         machine.queueKeystroke?.(step.delayFrames ?? 0, 5, step.primary, step.secondary, step.ternary);

@@ -106,6 +106,7 @@ import {
   type TvcVideoState,
   type ScIoState,
   type Tec1IoState,
+  type Tec1gIoState,
   ULA_BORDER_COLOR_NAMES
 } from "@common/messaging/EmuApi";
 import type { BreakpointHit } from "@common/automation/protocol";
@@ -1174,6 +1175,18 @@ class EmuMessageProcessor {
   /**
    * Gets the TEC-1's port state.
    */
+  getTec1gIoState() {
+    const controller = this.machineService.getMachineController();
+    if (!controller) {
+      noController();
+    }
+    const machine = controller.machine as Partial<{ getTec1gIoState(): Tec1gIoState }>;
+    if (typeof machine.getTec1gIoState !== "function") {
+      throw new Error("The running machine is not a TEC-1G.");
+    }
+    return machine.getTec1gIoState();
+  }
+
   getTec1IoState() {
     const controller = this.machineService.getMachineController();
     if (!controller) {
@@ -2124,6 +2137,40 @@ class EmuMessageProcessor {
    */
   clearIoLog() {
     this.requireIoLogMachine().clearIoLog!();
+  }
+
+  /** The bytes the running machine sent on its serial line since the last call (the Serial Terminal) */
+  serialReceive() {
+    return this.requireSerialMachine().serialReceive!();
+  }
+
+  /** Queues bytes for the running machine's serial line; returns how many the queue took */
+  serialSend(bytes: number[]) {
+    return this.requireSerialMachine().serialSend!(bytes);
+  }
+
+  /** The running machine's serial line: its baud and the bytes still to go out to it */
+  getSerialStatus() {
+    const machine = this.requireSerialMachine();
+    return { baud: machine.getSerialBaud?.() ?? 0, pending: machine.serialPending?.() ?? 0 };
+  }
+
+  /** Forgets the bytes still to go out to the running machine */
+  serialClear() {
+    this.requireSerialMachine().serialClear?.();
+  }
+
+  /** The running machine, if it has a serial line */
+  private requireSerialMachine() {
+    const controller = this.machineService.getMachineController();
+    if (!controller) {
+      noController();
+    }
+    const machine = controller.machine;
+    if (!machine?.serialReceive || !machine.serialSend) {
+      throw new Error("This machine has no serial line.");
+    }
+    return machine;
   }
 
   /** The running machine, if it keeps an I/O log */

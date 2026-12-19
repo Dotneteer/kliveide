@@ -9,6 +9,8 @@ import {
   DMA_LOG_PANEL_ID,
   IO_LOG_EDITOR,
   IO_LOG_PANEL_ID,
+  SERIAL_TERMINAL_EDITOR,
+  SERIAL_TERMINAL_PANEL_ID,
   DMA_TIMELINE_EDITOR,
   DMA_TIMELINE_PANEL_ID,
   DMA_TRANSFERS_EDITOR,
@@ -51,6 +53,7 @@ export type SpecialDocumentId =
   | typeof INT_TIMELINE_PANEL_ID
   | typeof DMA_LOG_PANEL_ID
   | typeof IO_LOG_PANEL_ID
+  | typeof SERIAL_TERMINAL_PANEL_ID
   | typeof DMA_TIMELINE_PANEL_ID
   | typeof DMA_TRANSFERS_PANEL_ID
   | typeof NEXTREGS_PANEL_ID
@@ -118,6 +121,13 @@ const specialDocumentDefinitions: Record<SpecialDocumentId, SpecialDocumentDefin
     iconName: "dma-log",
     workspaceRestorable: true
   }, { name: "panels.document.ioLog" }),
+  // --- The Serial Terminal of a machine with a serial line (`dev/plans/TEC1G_PLAN.md` §3.7, D14)
+  [SERIAL_TERMINAL_PANEL_ID]: withTexts({
+    id: SERIAL_TERMINAL_PANEL_ID,
+    type: SERIAL_TERMINAL_EDITOR,
+    iconName: "terminal",
+    workspaceRestorable: true
+  }, { name: "panels.document.serialTerminal" }),
   // --- The ZX Spectrum Next DMA Bus Timeline (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §13.2)
   [DMA_TIMELINE_PANEL_ID]: withTexts({
     id: DMA_TIMELINE_PANEL_ID,

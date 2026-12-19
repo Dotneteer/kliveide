@@ -57,6 +57,10 @@ jobs:
       - name: Fetch the ZX Spectrum Next SD cards
         run: npm run next-sd:fetch
 
+      # MON3 is not bundled (dev/plans/TEC1G_PLAN.md D2): the TEC-1G tests take a pinned, SHA-1-checked copy
+      - name: Fetch the TEC-1G's MON3 for the tests
+        run: npm run tec1g-roms:fetch
+
       - name: Run the slow tier
         run: npx vitest run --config build/vitest.config.ts --project=e2e-slow --shard=${{ matrix.shard }}/3
         env:

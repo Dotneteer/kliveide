@@ -36,6 +36,7 @@ import { createFixedAudioMixer } from "../audioChannelTables";
 import { AUDIO_SAMPLE_RATE } from "../machine-props";
 import { copyIoLogRing, IO_LOG_RECORD_SIZE, type IoLog, type IoPortMap } from "@common/ioLog/ioLog";
 import { createFrontPanelRaster, type FrontPanelRaster } from "@common/frontPanel/frontPanelRaster";
+import type { CharacterLcdState } from "@common/frontPanel/frontPanelTypes";
 
 /** The DC filter's cut-off, as the other cores' (`AudioDeviceBase.DC_FILTER_CUTOFF_HZ`); the core has no `exp` */
 const DC_FILTER_CUTOFF_HZ = 1.4;
@@ -634,6 +635,12 @@ export abstract class TrainerWasmMachine
       },
       getFrameCommand: () => this.getFrameCommand(),
       enter: () => {
+        // --- A device waiting for the host (the TEC-1G's SD card) is answered before another instruction runs
+        if (this.hostRequestPending()) {
+          const termination = this.finishDebugLoop(FrameTerminationMode.Normal);
+          this.frameCompleted = false;
+          return termination;
+        }
         if (this.frameCompleted) {
           this.frameCompleted = false;
         }
@@ -657,12 +664,25 @@ export abstract class TrainerWasmMachine
         return pc;
       },
       historyStopReached: () => runtime.exports.z80HistoryCheckStop() !== 0,
+      // --- A device asked the host for something: the loop ends at its frame-command test
+      afterStep: () => {
+        this.hostRequestPending();
+        return undefined;
+      },
       importBusAccess: () => this.importBusAccess(runtime),
       hasAccessBreakpoint: () => this.hasAccessBreakpoint(),
       shouldStopAtBreakpoint: (instructionsExecuted) => this.shouldStopAtBreakpoint(instructionsExecuted),
       onFrameEnd: () => {},
       finish: (termination) => this.finishDebugLoop(termination)
     };
+  }
+
+  /**
+   * Does a device wait for the host (a sector of the TEC-1G's SD card)? A machine with such a device turns the request
+   * into its frame command here; the core stops its frame and its debug loop while one waits. None by default.
+   */
+  protected hostRequestPending(): boolean {
+    return false;
   }
 
   private finishDebugLoop(termination: FrameTerminationMode): FrameTerminationMode {
@@ -822,6 +842,11 @@ export abstract class TrainerWasmMachine
    * updated at every frame end; or `latch`, what the latches light at this instant, at full brightness
    * (for a paused machine). With no kind, the one the latch-view setting picks.
    */
+  /** A panel with a character LCD overrides this with what the LCD shows */
+  getCharacterLcdState(): CharacterLcdState | undefined {
+    return undefined;
+  }
+
   getIndicatorBuffer(kind?: "persisted" | "latch"): Uint8Array {
     const runtime = this.requireWasmV2Runtime();
     kind ??= this.getMachineProperty(this.latchViewProperty()) ? "latch" : "persisted";
@@ -843,7 +868,7 @@ export abstract class TrainerWasmMachine
   /** The display as the eye sees it; all dark before the core is loaded */
   getPixelBuffer(): Uint32Array {
     const raster = panelRaster(this.frontPanel);
-    return raster.draw(this.wasmV2Runtime ? this.getIndicatorBuffer() : []);
+    return this.wasmV2Runtime ? raster.draw(this.getIndicatorBuffer(), this.getCharacterLcdState()) : raster.draw([]);
   }
 
   renderInstantScreen(_savedPixelBuffer?: Uint32Array): Uint32Array {

@@ -8,7 +8,7 @@ describe("Assembler - pragmas", async () => {
     expect(output.errors.map((e) => e.errorCode)).toEqual(["Z0303"]);
     expect(output.errors[0].message).toBe(
       "'C64' is not a model here. A .model pragma can have only these values: 'SPECTRUM48', 'SPECTRUM128', " +
-        "'SPECTRUMP3', 'NEXT', 'ZX80', 'ZX81', 'HT1080Z', 'TVC', 'ENTERPRISE', 'SAMCOUPE', 'SOUTHERNCROSS', 'TEC1'."
+        "'SPECTRUMP3', 'NEXT', 'ZX80', 'ZX81', 'HT1080Z', 'TVC', 'ENTERPRISE', 'SAMCOUPE', 'SOUTHERNCROSS', 'TEC1', 'TEC1G'."
     );
   });
 

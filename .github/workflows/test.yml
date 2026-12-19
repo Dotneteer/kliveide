@@ -87,6 +87,11 @@ jobs:
       - name: Fetch the ZX Spectrum Next SD cards
         run: npm run next-sd:fetch
 
+      # MON3, the TEC-1G's monitor, is not bundled until its licence question is answered (dev/plans/TEC1G_PLAN.md
+      # D2): the TEC-1G tests take a pinned copy fetched from the 1G's repository (16 KB, SHA-1 checked).
+      - name: Fetch the TEC-1G's MON3 for the tests
+        run: npm run tec1g-roms:fetch
+
       - name: Run tests
         run: npx vitest run --config build/vitest.config.ts ${{ matrix.projects }}
         env:

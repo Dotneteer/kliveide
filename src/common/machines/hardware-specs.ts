@@ -48,7 +48,8 @@ import {
   MI_SAM_COUPE,
   MI_C64,
   MI_SOUTHERN_CROSS,
-  MI_TEC1
+  MI_TEC1,
+  MI_TEC1G
 } from "./constants";
 import {
   ZX80_ROM,
@@ -107,6 +108,8 @@ import { CBM_ROMS } from "@common/commodore/cbmRoms";
 import { SC_CLOCK_FAST, SC_TACTS_IN_FRAME } from "@emu/machines/southernCross/scMachineInfo";
 import { SC_MONITOR_ROM, SC_ROM_SIZE } from "@emu/machines/southernCross/ScRoms";
 import { TEC1_CLOCK_1F, TEC1_CLOCK_CRYSTAL, tec1TactsInFrame } from "@emu/machines/tec1/tec1MachineInfo";
+import { TEC1G_CLOCK_FAST, tec1gTactsInFrame } from "@emu/machines/tec1g/tec1gMachineInfo";
+import { TEC1G_MON3_ROM } from "@emu/machines/tec1g/Tec1gRoms";
 import { TEC1_MON1_ROM, TEC1_MON1B_ROM, TEC1_MON1B2_ROM, TEC1_SCM18_1F_ROM, type Tec1RomImage } from "@emu/machines/tec1/Tec1Roms";
 import { getP3RomSet } from "@emu/machines/zxSpectrumP3e/p3RomSets";
 import { TIMEX_MODELS_INFO } from "@emu/machines/timex/timexModels";
@@ -772,6 +775,29 @@ export const HARDWARE_SPECS: Readonly<Record<string, MachineSpecs>> = {
       tec1: tec1Sheet(1_000_000, TEC1_MON1_ROM, 2, "hardware.keyboard.tec1"),
       tec1b: tec1Sheet(TEC1_CLOCK_CRYSTAL, TEC1_MON1B_ROM, 2, "hardware.keyboard.tec1b"),
       tec1f: tec1Sheet(TEC1_CLOCK_1F, TEC1_SCM18_1F_ROM, 8, "hardware.keyboard.tec1b")
+    }
+  },
+  [MI_TEC1G]: {
+    // --- tec1gMachineInfo.ts, Tec1gRoms.ts, wasm/tec1g/ (`dev/plans/TEC1G_PLAN.md`, the research pack
+    // --- `dev/research/tec-1g/README.md`): MON3 in a 32K chip with DIAGs, 32K RAM, six digits on the front panel
+    base: {
+      cpu: "Zilog Z80",
+      clockHz: TEC1G_CLOCK_FAST,
+      rom: [{ id: TEC1G_MON3_ROM.name, kb: TEC1G_MON3_ROM.size / 1024, role: tx("hardware.rom.tec1Monitor") }],
+      ramKb: 32,
+      display: {
+        kind: "led",
+        width: 6,
+        height: 1,
+        rasterWidth: 6,
+        rasterHeight: 1,
+        colours: tx("hardware.colours.redLed"),
+        text: tx("hardware.text.tec1")
+      },
+      timing: { unit: "T-states", perFrame: tec1gTactsInFrame(TEC1G_CLOCK_FAST), note: tx("hardware.timing.tec1g") },
+      sound: [tx("hardware.sound.tec1")],
+      media: [],
+      input: [{ label: tx("hardware.input.keypad"), value: tx("hardware.keyboard.tec1g") }]
     }
   },
   [MI_ZX80]: {

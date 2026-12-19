@@ -311,6 +311,12 @@ export function semanticTokens(tone: Tone, accentId: AccentId): Record<string, s
     "--indicator-led-green-off": DEVICE.frontPanel.led.green.off,
     "--indicator-led-amber-on": DEVICE.frontPanel.led.amber.on,
     "--indicator-led-amber-off": DEVICE.frontPanel.led.amber.off,
+    "--indicator-led-blue-on": DEVICE.frontPanel.led.blue.on,
+    "--indicator-led-blue-off": DEVICE.frontPanel.led.blue.off,
+    "--device-lcd-bezel": DEVICE.frontPanel.lcd.bezel,
+    "--device-lcd-glass": DEVICE.frontPanel.lcd.glass,
+    "--device-lcd-dot-on": DEVICE.frontPanel.lcd.dotOn,
+    "--device-lcd-dot-off": DEVICE.frontPanel.lcd.dotOff,
     /*
      * The accent on a device surface, whatever the app's tone: device surfaces have no light mode
      * (§8.2.1), so a highlight on them cannot follow `--accent-solid`'s tone. Each accent's two tone

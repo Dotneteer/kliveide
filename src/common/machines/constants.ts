@@ -24,6 +24,8 @@ export const MI_C64 = "c64";
 export const MI_SOUTHERN_CROSS = "scross";
 // --- The TEC-1 Z80 trainer (`dev/plans/TEC1_PLAN.md`, D3)
 export const MI_TEC1 = "tec1";
+// --- The TEC-1G Z80 computer, the TEC-1's descendant (`dev/plans/TEC1G_PLAN.md`, D3)
+export const MI_TEC1G = "tec1g";
 
 /**
  * The machines whose emulator screen can show the media strip (the tape and disk files in use),
@@ -86,6 +88,29 @@ export const MC_TEC1_EXP_RAM = "tec1ExpRam";
 export const MC_TEC1_JMON_FILE = "tec1JmonFile";
 export const MC_TEC1_UTIL_FILE = "tec1UtilFile";
 export const MC_TEC1_MON_SELECT = "tec1MonSelect";
+// --- The TEC-1G's configuration (`dev/plans/TEC1G_PLAN.md` §3.4, §5.4): the clock in Hz (SW2, D5); the ROM chip
+// --- (`Tec1gRoms.ts`) and the user's chip image; the user's MON3 image (D2); SW3 and SW4, the ROM's A14 and A15 (D9,
+// --- from the next RESET); the NMI jumper JP1 ("keypad", "halt", "none"); the CONFIG DIP switches (bits K 1, P 2,
+// --- E 4); G.INPUT; what U9 holds ("empty", "ram", "rom") and the user's U9 ROM image; the LCD's character ROM ("A00",
+// --- "A02"); the joystick on the numeric keypad; the cartridge line
+export const MC_TEC1G_CLOCK = "tec1gClock";
+export const MC_TEC1G_ROM = "tec1gRom";
+export const MC_TEC1G_ROM_FILE = "tec1gRomFile";
+export const MC_TEC1G_MON3_FILE = "tec1gMon3File";
+export const MC_TEC1G_ROM_A14 = "tec1gRomA14";
+export const MC_TEC1G_ROM_A15 = "tec1gRomA15";
+export const MC_TEC1G_NMI = "tec1gNmi";
+export const MC_TEC1G_CONFIG = "tec1gConfig";
+export const MC_TEC1G_G_INPUT = "tec1gGInput";
+export const MC_TEC1G_U9 = "tec1gU9";
+export const MC_TEC1G_U9_FILE = "tec1gU9File";
+export const MC_TEC1G_LCD_ROM = "tec1gLcdRom";
+export const MC_TEC1G_JOYSTICK = "tec1gJoystick";
+export const MC_TEC1G_CART = "tec1gCart";
+export const MC_TEC1G_SERIAL_BAUD = "tec1gSerialBaud";
+export const MC_TEC1G_SERIAL_LOOPBACK = "tec1gSerialLoopback";
+export const MC_TEC1G_CARD_RTC = "tec1gCardRtc";
+export const MC_TEC1G_CARD_SD = "tec1gCardSd";
 export const MC_SCREEN_FREQ = "screenFreq";
 export const MC_MEM_SIZE = "memSize";
 export const MC_SCREEN_SIZE = "screenSize";

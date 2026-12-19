@@ -1677,5 +1677,137 @@
   "@emu.c64.partition.color": {
     "context": "Memory view, Commodore 64: long name of a memory partition. The 1K of 4-bit memory holding each screen character's colour, in the I/O area.",
     "maxChars": 40
+  },
+  "emu.tec1g.code.empty": "There is no code to run.",
+  "@emu.tec1g.code.empty": {
+    "context": "Error: the TEC-1G (a Z80 single-board computer, the TEC-1 trainer's modern descendant) was asked to run a program that assembled to no bytes.",
+    "maxChars": 80
+  },
+  "emu.tec1g.code.rom": "Code at {address} is in the TEC-1G's ROM. Start it at {lowest} or above, in RAM.",
+  "@emu.tec1g.code.rom": {
+    "context": "Error: assembled code lies in the read-only ROM of the TEC-1G computer (the window at $C000 or, under an old monitor, its copy at $0000), where it cannot be written. Keep the addresses.",
+    "placeholders": {
+      "address": "A hexadecimal address such as $C000",
+      "lowest": "The lowest address code may use, such as $0800 or $1000"
+    },
+    "maxChars": 200
+  },
+  "emu.tec1g.code.monitor": "Code at {address} overwrites the monitor's variables and stack ({start}-{end}).",
+  "@emu.tec1g.code.monitor": {
+    "context": "Error: assembled code reaches the part of the TEC-1G computer's RAM its monitor program uses for its vectors, variables, buffers and stack. Keep the addresses.",
+    "placeholders": {
+      "address": "A hexadecimal address such as $0800",
+      "start": "The first address the monitor uses, such as $0000",
+      "end": "The last address the monitor uses, such as $0FFF"
+    },
+    "maxChars": 200
+  },
+  "emu.tec1g.code.noMemory": "Code at {address} is outside the TEC-1G's RAM. Keep it within {lowest}-{highest}.",
+  "@emu.tec1g.code.noMemory": {
+    "context": "Error: assembled code lies where the TEC-1G computer has no RAM (the expansion socket at $8000 is empty unless a RAM is fitted). Keep the addresses.",
+    "placeholders": {
+      "address": "A hexadecimal address such as $8000",
+      "lowest": "The lowest address code may use, such as $1000",
+      "highest": "The highest address code may use, such as $7FFF"
+    },
+    "maxChars": 200
+  },
+  "emu.tec1g.code.stackArea": "Code at {address} is just below the monitor's stack ({start}-{end}): a deep call chain may overwrite it.",
+  "@emu.tec1g.code.stackArea": {
+    "context": "Warning: assembled code lies just below where the TEC-1G computer's monitor keeps its stack, which grows downwards; the program still runs. Keep the addresses.",
+    "placeholders": {
+      "address": "A hexadecimal address such as $0FC0",
+      "start": "The start of the area, such as $0FC0",
+      "end": "The end of the area, such as $0FCF"
+    },
+    "maxChars": 200
+  },
+  "emu.tec1g.noRunRecipe": "Run is not available under this ROM. Start the code from the monitor yourself.",
+  "@emu.tec1g.noRunRecipe": {
+    "context": "Error: the TEC-1G computer's selected ROM (a diagnostic ROM, or the user's own chip) has no known way for the IDE to start a program by pressing its keys.",
+    "maxChars": 200
+  },
+  "emu.tec1g.runNeedsMon3": "Run needs MON3, and no MON3 image is loaded, so the ROM holds DIAGs only. Load your MON3 image with Machine > Load MON3 ROM..., then run again.",
+  "@emu.tec1g.runNeedsMon3": {
+    "context": "Error when the user runs a program on the TEC-1G computer: the IDE starts programs through the MON3 monitor, which Klive does not ship; the user must choose their own MON3 file. 'Machine > Load MON3 ROM...' names the menu and its item (menu.tec1g.loadMon3): use the translated names. Keep MON3 and DIAGs.",
+    "maxChars": 220
+  },
+  "emu.tec1g.noMon3": "No MON3 image is loaded, so the ROM holds DIAGs only. Load your MON3 image from the Machine menu.",
+  "@emu.tec1g.noMon3": {
+    "context": "Notice: the TEC-1G computer's default ROM pairs the MON3 monitor (which Klive does not ship) with the DIAGs diagnostic ROM; without the user's MON3 file only DIAGs runs.",
+    "maxChars": 200
+  },
+  "emu.tec1g.noRomFile": "No ROM chip image is set. Choose one in the Machine menu.",
+  "@emu.tec1g.noRomFile": {
+    "context": "Error: the TEC-1G computer is set to use the user's own ROM chip image, but no file was chosen.",
+    "maxChars": 200
+  },
+  "emu.tec1g.noU9File": "No ROM image is set for the expansion socket. Choose one in the Machine menu.",
+  "@emu.tec1g.noU9File": {
+    "context": "Error: the TEC-1G computer's expansion socket (U9) is set to hold a ROM, but no image file was chosen.",
+    "maxChars": 200
+  },
+  "emu.tec1g.badRomSize": "The ROM chip image is {size} bytes. A TEC-1G ROM chip must be 2K, 4K, 8K, 16K, 32K or 64K.",
+  "@emu.tec1g.badRomSize": {
+    "context": "Error: the user's ROM image for the TEC-1G computer's ROM socket has a size no EPROM has.",
+    "placeholders": {
+      "size": "A number of bytes, such as 12000"
+    },
+    "maxChars": 200
+  },
+  "emu.tec1g.badMon3Size": "The MON3 image is {size} bytes. MON3 is a 16K image (16384 bytes).",
+  "@emu.tec1g.badMon3Size": {
+    "context": "Error: the file the user chose as the MON3 monitor for the TEC-1G computer has the wrong size.",
+    "placeholders": {
+      "size": "A number of bytes, such as 12000"
+    },
+    "maxChars": 200
+  },
+  "emu.tec1g.partition.rom": "ROM chip, quarter {quarter}",
+  "@emu.tec1g.partition.rom": {
+    "context": "A 16K memory partition of the TEC-1G computer: one quarter of its ROM chip (SW3 and SW4 pick the quarter the CPU sees). Shown in the memory view and the breakpoint chooser.",
+    "placeholders": {
+      "quarter": "0, 1, 2 or 3"
+    },
+    "maxChars": 60
+  },
+  "emu.tec1g.partition.ram": "RAM bank {bank}",
+  "@emu.tec1g.partition.ram": {
+    "context": "A 16K memory partition of the TEC-1G computer: one of its two RAM banks (bank 1 can be write-protected). Shown in the memory view and the breakpoint chooser.",
+    "placeholders": {
+      "bank": "0 or 1"
+    },
+    "maxChars": 60
+  },
+  "emu.tec1g.partition.u9": "Expansion socket, half {half}",
+  "@emu.tec1g.partition.u9": {
+    "context": "A 16K memory partition of the TEC-1G computer: one half of the chip in its expansion socket (U9); the EXPAND bit picks the half the CPU sees. Shown in the memory view and the breakpoint chooser.",
+    "placeholders": {
+      "half": "0 or 1"
+    },
+    "maxChars": 60
+  },
+  "emu.tec1g.partition.groupRom": "ROM chip",
+  "@emu.tec1g.partition.groupRom": {
+    "context": "A caption in the memory partition chooser of the TEC-1G computer, above the ROM chip's partitions.",
+    "maxChars": 40
+  },
+  "emu.tec1g.partition.groupRam": "RAM",
+  "@emu.tec1g.partition.groupRam": {
+    "context": "A caption in the memory partition chooser of the TEC-1G computer, above the RAM's partitions.",
+    "maxChars": 40
+  },
+  "emu.tec1g.partition.groupU9": "Expansion socket",
+  "@emu.tec1g.partition.groupU9": {
+    "context": "A caption in the memory partition chooser of the TEC-1G computer, above the expansion socket's (U9) partitions.",
+    "maxChars": 40
+  },
+  "emu.tec1g.badU9Size": "The expansion socket's ROM image is {size} bytes. It must be 2K, 4K, 8K, 16K or 32K.",
+  "@emu.tec1g.badU9Size": {
+    "context": "Error: the ROM image the user chose for the TEC-1G computer's expansion socket (U9) has a size no EPROM in that socket has.",
+    "placeholders": {
+      "size": "A number of bytes, such as 12000"
+    },
+    "maxChars": 200
   }
 }

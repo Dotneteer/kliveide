@@ -21,7 +21,9 @@ export const FRONT_PANEL_COLOURS = {
   led: {
     red: { on: "#ff3b2f", off: "#ff3b2f1f" },
     green: { on: "#3ce05c", off: "#3ce05c1f" },
-    amber: { on: "#ffb020", off: "#ffb0201f" }
+    amber: { on: "#ffb020", off: "#ffb0201f" },
+    /** The TEC-1G's RGB "disco" LEDs: one LED per colour component, each its own light */
+    blue: { on: "#3c8cff", off: "#3c8cff1f" }
   },
   /**
    * The key faces in the assembled board's colours (yellow digits, red Fn/+/-, green AD, red RESET), muted
@@ -34,7 +36,17 @@ export const FRONT_PANEL_COLOURS = {
     reset: "#8e2b24"
   },
   keyEdge: "#50545a",
-  keyLegend: "#e6e6e6"
+  keyLegend: "#e6e6e6",
+  /**
+   * A character LCD: the common green-yellow backlit module (plan §3.5), its dark dots, the faint unlit dots a real
+   * module shows, and the black bezel round the glass
+   */
+  lcd: {
+    bezel: "#121314",
+    glass: "#a3b82c",
+    dotOn: "#1d2608",
+    dotOff: "#97ab29"
+  }
 } as const;
 
 export type FrontPanelLedColour = keyof typeof FRONT_PANEL_COLOURS.led;
