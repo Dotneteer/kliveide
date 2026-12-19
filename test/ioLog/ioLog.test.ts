@@ -24,6 +24,17 @@ function log(...records: Uint8Array[]) {
 }
 
 describe("the I/O log", () => {
+  it("decodes serial event rows (flag bit 2), their direction and a framing error (bit 3)", () => {
+    const rows = decodeIoLog(
+      log(record(4, 10, 0, 0x0001, 0x41, 0x04, 0xff), record(4, 20, 0, 0x0003, 0x3a, 0x05, 0xff), record(4, 30, 0, 0x0001, 0x00, 0x0c, 0xff))
+    );
+    expect(rows.map((r) => [r.event, r.read, r.value, r.framingError ?? false])).toEqual([
+      ["serial", false, 0x41, false],
+      ["serial", true, 0x3a, false],
+      ["serial", false, 0x00, true]
+    ]);
+  });
+
   it("decodes accesses and NMI event rows (flag bit 1)", () => {
     const rows = decodeIoLog(
       log(record(3, 100, 0x0900, 0x0066, 0x12, 0x02, 0xff), record(3, 125, 0x0066, 0xff00, 0xf2, 0x01, 0x00))

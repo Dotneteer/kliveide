@@ -1471,6 +1471,9 @@ make them drift.
   its shape. A keyboard that plugs into a front-panel board (the TEC-1G's matrix in the keyboard split) draws with the
   panel's own variables (`--device-front-panel-*`, the keypad's faces, `--accent-device-pressed-front-panel`), not a
   palette of its own: it is the same device.
+- **A terminal's text is data, not chrome**: the Serial Terminal shows what the machine sent in the state panels'
+  value colour (`--color-state-value`) on the panel surface, its status in `--data-secondary`, like the I/O Log beside
+  it. It is not drawn as a green-screen device: the device is the machine, the terminal is the IDE's.
 - **A character LCD is a device in the same table** (`lcd`: bezel, glass, lit and unlit dots; `--device-lcd-*`):
   the common green-yellow backlit module, theme-invariant like the rest. Its unlit dots keep a faint tint, as a real
   module's do, so the 5 x 8 grid always shows. Dots are drawn as squares on one pitch by both renderers from

@@ -718,4 +718,28 @@ port each — small, and they make the emulated 1G behave like a fully kitted on
   full brightness, the disco LEDs from DIAGs' 11h/22h/44h, the bar with /SHADOW inverted, HALT); the geometry tests
   count bar lights and the 1G's keyboard rule.
 
+### Milestone (e) (2026-12-19)
+- **`common/wasm/trainer/bitbang-serial.c`** (D14, shared): a TX decoder that samples the line at each bit's centre in
+  real T-states at the terminal's baud (16.16 fixed point, so 833.3 T stays exact), and an RX generator that sends the
+  host's queue 8-N-2 and computes the line's level from the schedule when the CPU reads it (no per-instruction work).
+  Line and queues are machine state.
+- **`tec1g-serial.c`**: TX is digit-latch bit 6, RX port 03h bit 7. One free-running T-state clock (`tec1gMonoTacts`)
+  now serves the LCD and the line. MON3's banner decodes at 4800 baud; MON3's Intel HEX Load (Fn-4, GO) takes a file
+  from the terminal, shows PASS and puts the latch back; a bad checksum stops the load; each baud MON3 offers decodes;
+  the slow clock garbles. The start bit is 2 T longer than the data bits, recorded in RP §10.
+- **G4**: `Z80_IO_LOG_EVENT_SERIAL` (bit 2, a read for RX) and `..._SERIAL_ERROR` (bit 3) in `z80-io-log.c`; `ioLog.ts`
+  decodes them as `event: "serial"`; the I/O Log shows them as TX/RX rows with the character. The TEC-1 and the
+  Southern Cross emit none, and their I/O log tests are unchanged.
+- **The Serial Terminal document** (machine-neutral: `IAnyMachine.serialReceive/serialSend/serialPending/serialClear`,
+  `EmuApi` the same, `SERIAL_MACHINES`): received text (CR LF, BS, framing errors as U+FFFD), a line input with the
+  line ending (CR by default, MON3's) and local echo (off), Send File (raw bytes) and **Send Program**
+  (`serial-send-program`: compile, Intel HEX with the new `writeIntelHex`, queue). **Decision**: the baud has one home,
+  **Machine › Serial** (saved with the machine's configuration, `MC_TEC1G_SERIAL_BAUD`); the terminal shows it. The
+  1G's menu file (`tec1g-menus.ts`) starts here with Serial and the I/O Log; (f) adds the rest.
+- Not done here: the running-app check of the terminal needs MON3 in the app, which (f)'s ROM menu loads, so it goes
+  into (f)'s IDE check script. TinyBasic over the terminal (a manual check with a fetched image) is (f)'s too, once
+  the author says the download is fine.
+- Tests: `test/tec1g-hw/serial.test.ts` (11), `test/serial/serialText.test.ts` (4), the I/O log's serial rows and
+  the Intel HEX writer's round trip.
+
 (Later milestones are added below.)

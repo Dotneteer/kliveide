@@ -174,7 +174,15 @@ const productionExports = [
   "tec1gSetMatrixKey",
   "tec1gSetJoystickBits",
   "tec1gGetMatrixRow",
-  "tec1gGetJoystickBits"
+  "tec1gGetJoystickBits",
+  // --- The serial line (`tec1g-serial.c`)
+  "tec1gSerialSetBaud",
+  "tec1gSerialGetBaud",
+  "tec1gSerialTxRead",
+  "tec1gSerialTxFramingErrors",
+  "tec1gSerialRxWrite",
+  "tec1gSerialRxPending",
+  "tec1gSerialRxClear"
 ];
 
 /*

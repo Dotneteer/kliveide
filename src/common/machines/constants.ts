@@ -107,6 +107,7 @@ export const MC_TEC1G_U9_FILE = "tec1gU9File";
 export const MC_TEC1G_LCD_ROM = "tec1gLcdRom";
 export const MC_TEC1G_JOYSTICK = "tec1gJoystick";
 export const MC_TEC1G_CART = "tec1gCart";
+export const MC_TEC1G_SERIAL_BAUD = "tec1gSerialBaud";
 export const MC_SCREEN_FREQ = "screenFreq";
 export const MC_MEM_SIZE = "memSize";
 export const MC_SCREEN_SIZE = "screenSize";

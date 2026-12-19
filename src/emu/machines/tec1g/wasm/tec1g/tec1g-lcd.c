@@ -3,13 +3,11 @@
  * (`../../../common/wasm/hd44780.c`) on ports 04h (RS = 0) and 84h (RS = 1), A7 being RS. The board's RESET does
  * not reach the LCD: only power-on resets it.
  *
- * Time is the core's own monotonic T-state counter (`tec1gLcdClock`), advanced with every CPU step: the host may set
+ * Time is the core's free-running T-state counter (`tec1gMonoTacts`), advanced with every CPU step: the host may set
  * `cpu.tacts`, so the LCD's deadline does not hang on it.
  */
 
-static uint32_t tec1gLcdClock;
-
-#define HD_NOW() tec1gLcdClock
+#define HD_NOW() tec1gMonoTacts
 #define HD_CLOCK_HZ() (tec1gClockFrequency * tec1gClockMultiplier)
 #include "../../../common/wasm/hd44780.c"
 
@@ -41,4 +39,4 @@ uint32_t tec1gLcdGetShift(void) { return hdShift; }
 uint32_t tec1gLcdGetEntryMode(void) { return (uint32_t)((hdIncrement << 1) | hdShiftOnWrite); }
 uint32_t tec1gLcdGetWritesWhileBusy(void) { return hdWritesWhileBusy; }
 /* T-states until the controller is free, 0 when it is */
-uint32_t tec1gLcdGetBusyTacts(void) { return hdIsBusy() ? hdBusyUntil - tec1gLcdClock : 0u; }
+uint32_t tec1gLcdGetBusyTacts(void) { return hdIsBusy() ? hdBusyUntil - tec1gMonoTacts : 0u; }

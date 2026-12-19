@@ -2126,6 +2126,40 @@ class EmuMessageProcessor {
     this.requireIoLogMachine().clearIoLog!();
   }
 
+  /** The bytes the running machine sent on its serial line since the last call (the Serial Terminal) */
+  serialReceive() {
+    return this.requireSerialMachine().serialReceive!();
+  }
+
+  /** Queues bytes for the running machine's serial line; returns how many the queue took */
+  serialSend(bytes: number[]) {
+    return this.requireSerialMachine().serialSend!(bytes);
+  }
+
+  /** The running machine's serial line: its baud and the bytes still to go out to it */
+  getSerialStatus() {
+    const machine = this.requireSerialMachine();
+    return { baud: machine.getSerialBaud?.() ?? 0, pending: machine.serialPending?.() ?? 0 };
+  }
+
+  /** Forgets the bytes still to go out to the running machine */
+  serialClear() {
+    this.requireSerialMachine().serialClear?.();
+  }
+
+  /** The running machine, if it has a serial line */
+  private requireSerialMachine() {
+    const controller = this.machineService.getMachineController();
+    if (!controller) {
+      noController();
+    }
+    const machine = controller.machine;
+    if (!machine?.serialReceive || !machine.serialSend) {
+      throw new Error("This machine has no serial line.");
+    }
+    return machine;
+  }
+
   /** The running machine, if it keeps an I/O log */
   private requireIoLogMachine() {
     const controller = this.machineService.getMachineController();

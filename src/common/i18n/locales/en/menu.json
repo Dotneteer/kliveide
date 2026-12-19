@@ -1341,5 +1341,23 @@
   "@menu.next.palettes": {
     "context": "View › Machine Views (ZX Spectrum Next): opens the Palette document (the device palettes, what was written since the last stop, palette breakpoints).",
     "maxChars": 30
+  },
+  "menu.tec1g.serial": "Serial",
+  "@menu.tec1g.serial": {
+    "context": "Submenu of the Machine menu for the TEC-1G (a Z80 trainer computer): its serial line (an FTDI USB link) and the terminal that talks to it.",
+    "maxChars": 20
+  },
+  "menu.tec1g.serialTerminal": "Serial Terminal",
+  "@menu.tec1g.serialTerminal": {
+    "context": "Item of the TEC-1G's Serial submenu that opens the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs.",
+    "maxChars": 32
+  },
+  "menu.tec1g.serialBaud": "{baud} baud",
+  "@menu.tec1g.serialBaud": {
+    "context": "Radio item of the TEC-1G's Serial submenu: the serial line's speed in bits per second. {baud} is a number such as 4800. The machine's monitor program must use the same speed.",
+    "maxChars": 20,
+    "placeholders": {
+      "baud": "The line's speed in bits per second, e.g. 4800"
+    }
   }
 }

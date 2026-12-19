@@ -99,6 +99,7 @@ import {
   StepDmaReleaseCommand
 } from "./commands/DmaCommands";
 import { HideIoLogCommand, ShowIoLogCommand } from "./commands/IoLogCommands";
+import { SerialSendProgramCommand, ShowSerialTerminalCommand } from "./commands/SerialTerminalCommands";
 import { HideNextRegsCommand, ShowNextRegsCommand } from "./commands/NextRegCommands";
 import { ShowTbuCommand } from "./commands/TbuCommands";
 import { ShowFwCommand } from "./commands/FwCommands";
@@ -252,6 +253,8 @@ export function registerIdeCommands(cmdSrv: IIdeCommandService): void {
   cmdSrv.registerCommand(new ShowDmaLogCommand());
   cmdSrv.registerCommand(new ShowIoLogCommand());
   cmdSrv.registerCommand(new HideIoLogCommand());
+  cmdSrv.registerCommand(new ShowSerialTerminalCommand());
+  cmdSrv.registerCommand(new SerialSendProgramCommand());
   cmdSrv.registerCommand(new HideDmaLogCommand());
   cmdSrv.registerCommand(new ShowDmaTimelineCommand());
   cmdSrv.registerCommand(new HideDmaTimelineCommand());

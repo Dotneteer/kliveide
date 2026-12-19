@@ -29,6 +29,10 @@ MON3's source and the board's documents for each. The code is Klive's own (plan 
 - `tec1g/tec1g-audio.c`: the speaker on port 01h bit 7.
 - `tec1g/tec1g-matrix.c`: the matrix keyboard (8 row bytes; `IN` from FEh ANDs the rows whose line is low in A8-A15)
   and the joystick's column bits on row A11 while one is plugged in. Power-on lets go of every key.
+- `tec1g/tec1g-serial.c`: the FTDI link on the shared bit-banged line (`../../common/wasm/trainer/bitbang-serial.c`):
+  TX is digit-latch bit 6, decoded in T-states at the terminal's baud (a slow clock garbles, as on the board); RX is
+  port 03h bit 7, generated 8-N-2 from the host's queue when the CPU reads it. Each byte is an I/O log event row
+  (`Z80_IO_LOG_EVENT_SERIAL`, G4). `tec1gMonoTacts` is the free-running T-state clock the LCD and the line share.
 - `tec1g/tec1g-lcd.c`: the 20x4 LCD: the shared HD44780 (`../../common/wasm/hd44780.c`) on 04h/84h, and the exports
   the host reads the visible cells, CGRAM and flags through (`getCharacterLcdState`).
 

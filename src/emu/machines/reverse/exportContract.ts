@@ -223,6 +223,12 @@ const CORE_OVERRIDES: Record<string, Record<string, ExportClass>> = {
     // --- The matrix keyboard and the joystick: host input, as the keypad's keys
     SetMatrixKey: "journaled",
     SetJoystickBits: "journaled",
+    // --- The serial line: the terminal's baud and the bytes it sends are host input; reading the decoded TX
+    // --- bytes consumes the core's queue, which a replay refills as it re-runs the frames
+    SerialSetBaud: "journaled",
+    SerialRxWrite: "journaled",
+    SerialRxClear: "journaled",
+    SerialTxRead: "journaled",
     // --- The port decoder as a function, for the IDE and the tests
     DecodeDevice: "pure",
     // --- Fills the LCD's view buffer for the host: volatile, the machine never reads it

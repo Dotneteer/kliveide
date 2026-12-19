@@ -119,9 +119,17 @@ static inline uint8_t tec1gLcdPeekStatus(void);
 /* The matrix keyboard and joystick (`tec1g-matrix.c`) */
 static uint8_t tec1gMatrixRead(uint8_t rows);
 
-/* Milestone (a): serial (e) and cards (g) are not fitted yet */
-static inline uint8_t tec1gSerialRxLevel(void) { return 1u; }
-static inline void tec1gSerialTxChanged(uint8_t level) { (void)level; }
+/* The serial line (`tec1g-serial.c`) */
+static inline uint8_t tec1gSerialRxLevel(void);
+static inline void tec1gSerialTxChanged(uint8_t level);
+
+/*
+ * A free-running T-state counter for the parts that time themselves (the LCD's busy flag, the serial line): advanced
+ * with every CPU step, never set by the host, unlike `cpu.tacts`
+ */
+static uint32_t tec1gMonoTacts;
+
+/* Milestone (a): the cards (g) are not fitted yet */
 static inline uint8_t tec1gCardsRead(uint16_t address, uint8_t device, uint8_t *value) {
   (void)address; (void)device; (void)value;
   return 0u;
@@ -162,15 +170,17 @@ static uint16_t tec1gIoLogPc;
 #include "tec1g-audio.c"
 #include "tec1g-lcd.c"
 #include "tec1g-matrix.c"
+#include "tec1g-serial.c"
 
 /* Every CPU clock step: the tact counter and the frame accounting */
 static void TEC1G_NOINLINE tec1gAdvanceTacts(uint32_t value) {
   cpu.tacts += value;
-  tec1gLcdClock += value;
+  tec1gMonoTacts += value;
   tec1gFrameTacts += value;
   spkAdvance();
   if (kpdBusy()) kpdAdvance(value);
   if (tec1gFrameTacts >= tec1gTactsInCurrentFrame) {
+    bbsTxAdvance(tec1gMonoTacts);
     indEndFrame(tec1gTactsInCurrentFrame);
     spkEndFrame(tec1gTactsInCurrentFrame);
     tec1gFrames++;
@@ -316,6 +326,7 @@ void tec1gHardReset(void) {
   z80Reset();
   tec1gFnDown = 0u;
   tec1gResetMatrix();
+  bbsReset();
   hdPowerOn();
   tec1gResetMachine(1u);
 }

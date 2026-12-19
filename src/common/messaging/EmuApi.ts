@@ -1,3 +1,4 @@
+import type { SerialByte } from "@common/serial/serialTypes";
 import type { PartitionInfoSet, PartitionRole } from "@common/annotations/partitionInfo";
 import type { RomSource } from "@common/roms/romIdentity";
 import type {
@@ -1007,6 +1008,32 @@ class EmuApiImpl {
    * and its port map (`src/common/ioLog/ioLog.ts`).
    */
   async getIoLog(_since?: number): Promise<{ log: IoLog; portMap?: IoPortMap }> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * The Serial Terminal (`dev/plans/TEC1G_PLAN.md` §3.7, D14): the bytes the running machine sent on its serial line
+   * since the last call.
+   */
+  async serialReceive(): Promise<SerialByte[]> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * Queues bytes for the running machine to receive on its serial line, at the line's pace; resolves to how many
+   * the queue took.
+   */
+  async serialSend(_bytes: number[]): Promise<number> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /** The running machine's serial line: its baud and the bytes still waiting to go out to it */
+  async getSerialStatus(): Promise<{ baud: number; pending: number }> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /** Forgets every byte still waiting to go out to the running machine */
+  async serialClear(): Promise<void> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 

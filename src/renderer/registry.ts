@@ -40,6 +40,7 @@ import {
   INT_TIMELINE_EDITOR,
   DMA_LOG_EDITOR,
   IO_LOG_EDITOR,
+  SERIAL_TERMINAL_EDITOR,
   DMA_TIMELINE_EDITOR,
   DMA_TRANSFERS_EDITOR,
   NEXTREGS_EDITOR,
@@ -74,6 +75,7 @@ import { createCopperListPanel } from "./appIde/DocumentPanels/CopperListPanel";
 import { createInterruptTimelinePanel } from "./appIde/DocumentPanels/InterruptTimeline/InterruptTimelinePanel";
 import { createDmaPortLogPanel } from "./appIde/DocumentPanels/DmaPortLog/DmaPortLogPanel";
 import { createIoLogPanel } from "./appIde/DocumentPanels/IoLog/IoLogPanel";
+import { createSerialTerminalPanel } from "./appIde/DocumentPanels/SerialTerminal/SerialTerminalPanel";
 import { createDmaBusTimelinePanel } from "./appIde/DocumentPanels/DmaBusTimeline/DmaBusTimelinePanel";
 import { createDmaTransfersPanel } from "./appIde/DocumentPanels/DmaTransfers/DmaTransfersPanel";
 import { createNextRegDocumentPanel } from "./appIde/DocumentPanels/NextRegs/NextRegDocumentPanel";
@@ -625,6 +627,12 @@ export const documentPanelRegistry: DocumentRendererInfo[] = [
     id: IO_LOG_EDITOR,
     renderer: createIoLogPanel,
     icon: "dma-log"
+  },
+  {
+    // --- The Serial Terminal of a machine with a serial line (`dev/plans/TEC1G_PLAN.md` §3.7, D14)
+    id: SERIAL_TERMINAL_EDITOR,
+    renderer: createSerialTerminalPanel,
+    icon: "terminal"
   },
   {
     // --- The Next's DMA Bus Timeline (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §13.2)

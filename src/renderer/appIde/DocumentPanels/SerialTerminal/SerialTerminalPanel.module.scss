@@ -1,0 +1,36 @@
+@use "@styles/core.scss" as *;
+
+/*
+ * The Serial Terminal document (`dev/plans/TEC1G_PLAN.md` §3.7): the received text in the state panels' value
+ * colour on the panel surface, an input row under it. Widths in `ch` (M2).
+ */
+.output {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0.5ch 1ch;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: var(--color-state-value);
+  background-color: var(--surface-panel);
+  user-select: text;
+}
+
+.inputRow {
+  display: flex;
+  align-items: center;
+  gap: 1ch;
+  padding: 0.5ch 1ch;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.inputField {
+  flex: 1;
+  min-width: 0;
+}
+
+.status {
+  color: var(--data-secondary);
+  white-space: nowrap;
+}

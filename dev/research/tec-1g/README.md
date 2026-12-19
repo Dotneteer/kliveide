@@ -284,7 +284,7 @@ software loops "modified to work at 4Mhz" (M3 901-919; snd:4, snd:85-115; DERIVE
 |---|---|
 | No UART: software drives **TX = port 01h bit 6** and reads **RX = port 03h bit 7**, through 2k2 resistors (R15, R31) to the FTDI module (J5) | IOP L20, L50; SCH J5, R15, R31; FD L171-177 |
 | Idle 1, start 0, data not inverted, LSB first, 8-N-**2**; RX does not check the stop bit | M3 1269-1339 |
-| One bit takes 25n + 158 T (DERIVED): n = 1Bh gives **833 T = 4802 baud at 4 MHz** (the default); 0Bh 9238, 05h 14134, 3Fh 2308, 80h 1191 baud | M3 54-59, 1273-1339 |
+| One bit takes 25n + 158 T (DERIVED): n = 1Bh gives **833 T = 4802 baud at 4 MHz** (the default); 0Bh 9238, 05h 14134, 3Fh 2308, 80h 1191 baud. The start bit is 2 T longer (`LD B,8` and `RRC C`, 15 T, where the loop has a taken `DJNZ`, 13 T); both measured on the core for n = 05h, 1Bh, 80h | M3 54-59, 1273-1339; `test/tec1g-hw/serial.test.ts` |
 | The baud is fixed to the clock: "FTDI speed is limited to 4800bps ... relies on a 4.0MHz CPU clock" (MON3 v1.6 offers up to 14400) | FD L177; M3 3284-3296 |
 | The default is 4800, or the value saved in the RTC's RAM when an RTC is fitted | M3 386-395, 2668-2670 |
 | **Intel HEX load** (menu, Fn-4, API 24): clears PROTECT for the load, waits for ':', checks each record's checksum, writes each byte and reads it back, ends on any record type other than 00, shows PASS or ERROR; it does **not** start the program | M3 1365-1447, 2174-2179 |

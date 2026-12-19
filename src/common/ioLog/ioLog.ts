@@ -12,6 +12,12 @@ export const IO_LOG_NO_DEVICE = 0xff;
 const FLAG_READ = 0x01;
 /** An event row, not a port access: the CPU took an NMI (`Z80_IO_LOG_EVENT_NMI`, `dev/plans/TEC1_PLAN.md` §3.7) */
 const FLAG_EVENT_NMI = 0x02;
+/**
+ * An event row: a byte on a bit-banged serial line (`Z80_IO_LOG_EVENT_SERIAL`, `dev/plans/TEC1G_PLAN.md` §3.7, G4),
+ * decoded from TX, or (with the read flag) starting on RX; the framing-error flag beside it
+ */
+const FLAG_EVENT_SERIAL = 0x04;
+const FLAG_EVENT_SERIAL_ERROR = 0x08;
 
 /** The ring's records as the machine hands them over (`IAnyMachine.getIoLog`) */
 export type IoLog = {
@@ -40,9 +46,12 @@ export type IoLogRecord = {
   device: number;
   /**
    * Set on an event row: `nmi`, the CPU took an NMI at `pc` (the interrupted instruction); `port` is the vector,
-   * 0066h, `read` is false and `value` is the machine's (the TEC-1's key code)
+   * 0066h, `read` is false and `value` is the machine's (the TEC-1's key code); `serial`, a byte on a bit-banged
+   * serial line: `port` is the line's, `value` the byte, `read` set for a byte the machine receives
    */
-  event?: "nmi";
+  event?: "nmi" | "serial";
+  /** On a serial row the machine sent: the stop bit was 0 (00h with it is a line break) */
+  framingError?: boolean;
 };
 
 /**
@@ -117,7 +126,9 @@ export function decodeIoLog(log: IoLog): IoLogRecord[] {
       value: b[o + 12],
       read: (b[o + 13] & FLAG_READ) !== 0,
       device: b[o + 14],
-      ...(b[o + 13] & FLAG_EVENT_NMI ? { event: "nmi" as const } : {})
+      ...(b[o + 13] & FLAG_EVENT_NMI ? { event: "nmi" as const } : {}),
+      ...(b[o + 13] & FLAG_EVENT_SERIAL ? { event: "serial" as const } : {}),
+      ...(b[o + 13] & FLAG_EVENT_SERIAL_ERROR ? { framingError: true } : {})
     });
   }
   return out;

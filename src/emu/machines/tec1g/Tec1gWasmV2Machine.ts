@@ -5,6 +5,7 @@ import type { KeyCodeSet } from "@emu/abstractions/IGenericKeyboardDevice";
 import type { MachineConfigSet, MachineModel } from "@common/machines/info-types";
 import type { MessengerBase } from "@common/messaging/MessengerBase";
 import type { CharacterLcdState, FrontPanel } from "@common/frontPanel/frontPanelTypes";
+import { SERIAL_DEFAULT_BAUD, type SerialByte } from "@common/serial/serialTypes";
 import type { IoPortMap } from "@common/ioLog/ioLog";
 import type { TrainerWasmRuntime } from "../trainer/trainerWasmLoader";
 import type { Tec1gExtraFunction, Tec1gWasmV2LoaderOptions, Tec1gWasmV2Runtime } from "./wasm/Tec1gWasmV2Loader";
@@ -17,6 +18,7 @@ import {
   MC_TEC1G_CONFIG,
   MC_TEC1G_G_INPUT,
   MC_TEC1G_JOYSTICK,
+  MC_TEC1G_SERIAL_BAUD,
   MC_TEC1G_MON3_FILE,
   MC_TEC1G_NMI,
   MC_TEC1G_ROM,
@@ -196,13 +198,15 @@ export class Tec1gWasmV2Machine extends TrainerWasmMachine {
       this.config[MC_TEC1G_CART] ? 1 : 0,
       this.config[MC_TEC1G_JOYSTICK] ? 1 : 0
     );
+    this.tec1g.SerialSetBaud(Number(this.config[MC_TEC1G_SERIAL_BAUD] ?? SERIAL_DEFAULT_BAUD));
   }
 
   /**
    * The machine menu's commands (`tec1g-menus.ts`), which also save the setting in the configuration:
    * - `clock:<Hz>`: SW2 and the speed pot (D5), from the next frame;
    * - `romA14:0|1`, `romA15:0|1`: SW3 and SW4, from the next RESET (D9);
-   * - `nmi:keypad|halt|none`: JP1; `config:<bits>`: the CONFIG switches; `gInput:0|1`; `joystick:0|1`: at once.
+   * - `nmi:keypad|halt|none`: JP1; `config:<bits>`: the CONFIG switches; `gInput:0|1`; `joystick:0|1`;
+   *   `baud:<n>`, the Serial Terminal's line speed: at once.
    */
   override async executeCustomCommand(command: string): Promise<any> {
     const [name, value] = command.split(":");
@@ -238,6 +242,11 @@ export class Tec1gWasmV2Machine extends TrainerWasmMachine {
         this.config[MC_TEC1G_JOYSTICK] = value === "1";
         this.pushConfig();
         return;
+      case "baud": {
+        const baud = Number(value);
+        if (Number.isFinite(baud) && baud > 0) this.setSerialBaud(baud);
+        return;
+      }
     }
   }
 
@@ -331,6 +340,47 @@ export class Tec1gWasmV2Machine extends TrainerWasmMachine {
   /** The core's functions, with the TEC-1G's own */
   get tec1g() {
     return this.requireWasmV2Runtime().core as Tec1gWasmV2Runtime["core"] & Record<Tec1gExtraFunction, unknown>;
+  }
+
+  // ==========================================================================================
+  // The serial line (`tec1g-serial.c`): TX on port 01h bit 6, RX on port 03h bit 7 (RP §10)
+
+  /** The bytes MON3 (or a program) sent since the last call */
+  serialReceive(): SerialByte[] {
+    if (!this.wasmV2Runtime) return [];
+    const out: SerialByte[] = [];
+    for (let v = this.tec1g.SerialTxRead() >>> 0; v !== 0xffffffff; v = this.tec1g.SerialTxRead() >>> 0) {
+      out.push(v & 0x100 ? { value: v & 0xff, framingError: true } : { value: v & 0xff });
+    }
+    return out;
+  }
+
+  /** Queues bytes for the board to receive, at the line's pace; returns how many the queue took */
+  serialSend(bytes: ArrayLike<number>): number {
+    if (!this.wasmV2Runtime) return 0;
+    let taken = 0;
+    for (let i = 0; i < bytes.length; i++) {
+      if (!this.tec1g.SerialRxWrite(bytes[i] & 0xff)) break;
+      taken++;
+    }
+    return taken;
+  }
+
+  serialPending(): number {
+    return this.wasmV2Runtime ? this.tec1g.SerialRxPending() : 0;
+  }
+
+  serialClear(): void {
+    if (this.wasmV2Runtime) this.tec1g.SerialRxClear();
+  }
+
+  getSerialBaud(): number {
+    return this.wasmV2Runtime ? this.tec1g.SerialGetBaud() : Number(this.config[MC_TEC1G_SERIAL_BAUD] ?? SERIAL_DEFAULT_BAUD);
+  }
+
+  setSerialBaud(baud: number): void {
+    this.config[MC_TEC1G_SERIAL_BAUD] = baud;
+    if (this.wasmV2Runtime) this.tec1g.SerialSetBaud(baud);
   }
 
   /** The LCD (`tec1g-lcd.c`): its visible cells, CGRAM and display flags */

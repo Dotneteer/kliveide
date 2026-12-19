@@ -181,6 +181,30 @@ export class Tec1gTestSession extends TrainerTestSession<Tec1gWasmV2Machine> {
     return this.readPort(0x04);
   }
 
+  /** Sends text or bytes to the board's RX at the line's pace; the bytes go out as the machine runs */
+  serialSend(data: string | ArrayLike<number>): this {
+    const bytes = typeof data === "string" ? Array.from(data, (c) => c.charCodeAt(0)) : data;
+    const taken = this.machine.serialSend(bytes);
+    if (taken !== bytes.length) throw new Error(`The RX queue took ${taken} of ${bytes.length} bytes`);
+    return this;
+  }
+
+  /** Runs until every byte sent has gone out on RX (at most `maxFrames`) */
+  serialDrain(maxFrames = 2000): this {
+    for (let f = 0; f < maxFrames && this.machine.serialPending() > 0; f++) this.runFrames(1);
+    if (this.machine.serialPending() > 0) throw new Error("The RX queue did not drain");
+    return this;
+  }
+
+  /** The text the board sent since the last call: breaks left out, a framing error as `\uFFFD` */
+  serialText(): string {
+    return this.machine
+      .serialReceive()
+      .filter((b) => !(b.framingError && b.value === 0))
+      .map((b) => (b.framingError ? "\uFFFD" : String.fromCharCode(b.value)))
+      .join("");
+  }
+
   /** The panel's display part as a PNG: what `klive run --screenshot` writes */
   panelPng(): Buffer {
     const pixels = this.machine.getPixelBuffer();

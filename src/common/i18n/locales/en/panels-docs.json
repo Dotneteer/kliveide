@@ -3756,5 +3756,101 @@
   "@panels.doc.palettes.copied": {
     "context": "Tooltip of the copy button in the Palette document (ZX Spectrum Next), which shows one device's two palette banks side by side after it copied the command.",
     "maxChars": 16
+  },
+  "panels.doc.serial.notAvailable": "This machine has no serial line",
+  "@panels.doc.serial.notAvailable": {
+    "context": "Empty state of the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs, when the emulated machine has none."
+  },
+  "panels.doc.serial.clear": "Clear the terminal",
+  "@panels.doc.serial.clear": {
+    "context": "Tooltip of a button of the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs that clears the received text."
+  },
+  "panels.doc.serial.baud": "{baud} baud",
+  "@panels.doc.serial.baud": {
+    "context": "Header of the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs: the line's speed in bits per second. {baud} is a number.",
+    "maxChars": 16,
+    "placeholders": {
+      "baud": "The line's speed in bits per second, e.g. 4800"
+    }
+  },
+  "panels.doc.serial.baudTitle": "The line's speed: set it in Machine › Serial to the speed the machine's program uses",
+  "@panels.doc.serial.baudTitle": {
+    "context": "Tooltip of the speed shown in the header of the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs. Machine › Serial is a menu path: translate it as the menu is translated."
+  },
+  "panels.doc.serial.pending": "{count, plural, one {# byte to send} other {# bytes to send}}",
+  "@panels.doc.serial.pending": {
+    "context": "Header of the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs: how many bytes are still waiting to go out to the machine, which takes them at the line's speed.",
+    "maxChars": 24,
+    "placeholders": {
+      "count": "The number of bytes still waiting to be sent"
+    }
+  },
+  "panels.doc.serial.stop": "Stop sending: forget the bytes still waiting",
+  "@panels.doc.serial.stop": {
+    "context": "Tooltip of a button of the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs that drops the bytes not yet sent to the machine."
+  },
+  "panels.doc.serial.sendFile": "Send a file's bytes to the machine",
+  "@panels.doc.serial.sendFile": {
+    "context": "Tooltip of a button of the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs that picks a file and sends its bytes unchanged on the serial line."
+  },
+  "panels.doc.serial.sendProgram": "Send the project's program as Intel HEX (start the monitor's Intel HEX load first)",
+  "@panels.doc.serial.sendProgram": {
+    "context": "Tooltip of a button of the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs that compiles the project and sends the code as Intel HEX text. Intel HEX is a file format name; keep it. The monitor is the machine's built-in program."
+  },
+  "panels.doc.serial.queueFull": "The send queue is full: some bytes were not sent",
+  "@panels.doc.serial.queueFull": {
+    "context": "Message in the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs when the queue of bytes waiting to go out did not take all of them."
+  },
+  "panels.doc.serial.inputLabel": "Text to send",
+  "@panels.doc.serial.inputLabel": {
+    "context": "Accessible name of the input field of the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs: the text typed there is sent with Enter."
+  },
+  "panels.doc.serial.inputPlaceholder": "Type and press Enter to send",
+  "@panels.doc.serial.inputPlaceholder": {
+    "context": "Placeholder of the input field of the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs.",
+    "maxChars": 40
+  },
+  "panels.doc.serial.endingLabel": "Line ending",
+  "@panels.doc.serial.endingLabel": {
+    "context": "Accessible name of a dropdown of the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs: the characters sent when Enter is pressed."
+  },
+  "panels.doc.serial.ending.cr": "CR",
+  "@panels.doc.serial.ending.cr": {
+    "context": "Option of the line-ending dropdown of the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs: carriage return only. Keep the abbreviation.",
+    "maxChars": 8
+  },
+  "panels.doc.serial.ending.lf": "LF",
+  "@panels.doc.serial.ending.lf": {
+    "context": "Option of the line-ending dropdown of the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs: line feed only. Keep the abbreviation.",
+    "maxChars": 8
+  },
+  "panels.doc.serial.ending.crlf": "CR LF",
+  "@panels.doc.serial.ending.crlf": {
+    "context": "Option of the line-ending dropdown of the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs: carriage return and line feed. Keep the abbreviations.",
+    "maxChars": 8
+  },
+  "panels.doc.serial.echo": "Echo",
+  "@panels.doc.serial.echo": {
+    "context": "Label of a switch of the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs: local echo, showing what the user sends in the terminal too. Off by default because the machine usually echoes.",
+    "maxChars": 12
+  },
+  "panels.doc.serial.echoTitle": "Show what you send (leave off when the machine echoes it)",
+  "@panels.doc.serial.echoTitle": {
+    "context": "Tooltip of the local echo switch of the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs."
+  },
+  "panels.doc.ioLog.serialTx": "Serial out",
+  "@panels.doc.ioLog.serialTx": {
+    "context": "Device column of the I/O Log document (a table of the emulated Z80's port accesses) on an event row: the machine sent this byte on its bit-banged serial line.",
+    "maxChars": 24
+  },
+  "panels.doc.ioLog.serialRx": "Serial in",
+  "@panels.doc.ioLog.serialRx": {
+    "context": "Device column of the I/O Log document (a table of the emulated Z80's port accesses) on an event row: this byte started going to the machine on its bit-banged serial line.",
+    "maxChars": 24
+  },
+  "panels.doc.ioLog.framingError": "framing error",
+  "@panels.doc.ioLog.framingError": {
+    "context": "Last column of the I/O Log document on a serial event row: the byte's stop bit was 0, so the speed or the data was wrong. A serial line term.",
+    "maxChars": 24
   }
 }

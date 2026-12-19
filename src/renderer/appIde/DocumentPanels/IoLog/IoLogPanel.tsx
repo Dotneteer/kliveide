@@ -111,7 +111,7 @@ const IoLogPanel = (_props: DocumentProps) => {
 
   const shown = useMemo(() => {
     const list = recordsRef.current.filter(
-      // --- An event row (an NMI) shows under every filter: it explains the accesses around it
+      // --- An event row (an NMI, a serial byte) shows under every filter: it explains the accesses around it
       (r) => filter === "all" || r.event !== undefined || (filter === "reads" ? r.read : !r.read)
     );
     return list.length > ROW_CAP ? { rows: list.slice(list.length - ROW_CAP), hidden: list.length - ROW_CAP } : { rows: list, hidden: 0 };
@@ -205,6 +205,7 @@ const LogRow = ({
 }) => {
   const t = useT();
   if (r.event === "nmi") return <NmiRow record={r} portMap={portMap} onReveal={onReveal} />;
+  if (r.event === "serial") return <SerialRow record={r} />;
   const info = r.device === IO_LOG_NO_DEVICE ? undefined : portInfoOf(portMap, r.port);
   const effect = r.read ? info?.read : info?.write;
   return (
@@ -250,6 +251,26 @@ const NmiRow = ({
       <td className={styles.secondary}>{portMap?.nmi?.source ?? t("panels.doc.ioLog.nmi")}</td>
       <td>{hex2(r.value)}</td>
       <td className={styles.meaning}>{portMap?.nmi?.value ?? ""}</td>
+    </tr>
+  );
+};
+
+/**
+ * A byte on a bit-banged serial line (`dev/plans/TEC1G_PLAN.md` §3.7, G4): sent (decoded from TX) or received (starting
+ * on RX). The PC column is empty: the byte is the line's, not one instruction's.
+ */
+const SerialRow = ({ record: r }: { record: IoLogRecord }) => {
+  const t = useT();
+  const ch = r.value >= 0x20 && r.value < 0x7f ? `'${String.fromCharCode(r.value)}'` : "";
+  return (
+    <tr className={styles.event}>
+      <td>{fmt(r.frame)}</td>
+      <td>{fmt(r.tact)}</td>
+      <td />
+      <td>{`${r.read ? "RX" : "TX"} ${hex4(r.port)}`}</td>
+      <td className={styles.secondary}>{r.read ? t("panels.doc.ioLog.serialRx") : t("panels.doc.ioLog.serialTx")}</td>
+      <td className={classnames({ [styles.readValue]: r.read })}>{hex2(r.value)}</td>
+      <td className={styles.meaning}>{r.framingError ? t("panels.doc.ioLog.framingError") : ch}</td>
     </tr>
   );
 };

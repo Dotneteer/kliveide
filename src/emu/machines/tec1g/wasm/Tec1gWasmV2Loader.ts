@@ -60,7 +60,14 @@ export const TEC1G_EXTRA_FUNCTIONS = [
   "SetMatrixKey",
   "SetJoystickBits",
   "GetMatrixRow",
-  "GetJoystickBits"
+  "GetJoystickBits",
+  "SerialSetBaud",
+  "SerialGetBaud",
+  "SerialTxRead",
+  "SerialTxFramingErrors",
+  "SerialRxWrite",
+  "SerialRxPending",
+  "SerialRxClear"
 ] as const;
 
 export type Tec1gExtraFunction = (typeof TEC1G_EXTRA_FUNCTIONS)[number];

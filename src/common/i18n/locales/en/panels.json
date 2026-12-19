@@ -1156,5 +1156,10 @@
   "panels.cpus.driveReadOnly": "Drive 8's memory is shown read-only",
   "@panels.cpus.driveReadOnly": {
     "context": "Commodore 64 debugging: a selector in the CPU, Memory and Disassembly panels between the computer's own processor and the processor inside its disk drive 8 (a separate computer with its own memory). Shown only on machines with more than one processor. Memory panel: why a byte cannot be edited while the drive's memory is shown."
+  },
+  "panels.document.serialTerminal": "Serial Terminal",
+  "@panels.document.serialTerminal": {
+    "context": "Tab title of the Serial Terminal document, which shows the text an emulated machine sends on its serial line and sends it text, files and programs.",
+    "maxChars": 24
   }
 }
