@@ -289,7 +289,7 @@ export async function runUiAction(actionId: UiActionId, value?: unknown): Promis
       return undefined;
     }
     case "set:z88Lcd":
-      await setZ88Lcd(String(value));
+      await setZ88Lcd(String(value), ownerWindow());
       return undefined;
     case "set:c64PalBlend":
       await setC64PalBlend(value === true);

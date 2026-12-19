@@ -591,6 +591,30 @@
       "error": "The operating system's or the parser's error text, shown verbatim (usually English)"
     }
   },
+  "messages.z88.softResetTitle": "Soft Reset",
+  "@messages.z88.softResetTitle": {
+    "context": "Title of the confirmation dialog shown before the Cambridge Z88's Soft Reset (Machine menu, F8) is carried out. Use the same term as the 'soft reset' glossary entry and the menu item."
+  },
+  "messages.z88.softResetConfirm": "Do you really want to soft reset the Z88?\nThe applications running or suspended in OZ are closed; the files in RAM are kept.",
+  "@messages.z88.softResetConfirm": {
+    "context": "Question of the Cambridge Z88's Soft Reset confirmation; answered Yes/No (No is the default). OZ is the Z88's operating system (not translated). Keep the line break."
+  },
+  "messages.z88.hardResetTitle": "Hard Reset",
+  "@messages.z88.hardResetTitle": {
+    "context": "Title of the confirmation dialog shown before the Cambridge Z88's Hard Reset (Machine menu, F9) is carried out. Use the same term as the 'hard reset' glossary entry and the menu item."
+  },
+  "messages.z88.hardResetConfirm": "Do you really want to hard reset the Z88?\nEverything in RAM is lost, the files stored there included. EPROM and flash cards keep their contents.",
+  "@messages.z88.hardResetConfirm": {
+    "context": "Question of the Cambridge Z88's Hard Reset confirmation; answered Yes/No (No is the default). EPROM and flash cards are the Z88's plug-in non-volatile memory cards. Keep the line break."
+  },
+  "messages.z88.lcdChangeTitle": "LCD Resolution",
+  "@messages.z88.lcdChangeTitle": {
+    "context": "Title of the confirmation dialog shown before a new LCD resolution is applied to the running Cambridge Z88 (Settings dialog, Machine page, 'LCD resolution'). Use the same term as that setting."
+  },
+  "messages.z88.lcdChangeConfirm": "Changing the LCD resolution hard resets the Z88. Do you really want to change it?\nEverything in RAM is lost, the files stored there included. EPROM and flash cards keep their contents.",
+  "@messages.z88.lcdChangeConfirm": {
+    "context": "Question of the confirmation shown before the Cambridge Z88's LCD resolution changes; answered Yes/No (No is the default). 'Hard reset' is the glossary term, as in the Machine menu's Hard Reset. Keep the line break."
+  },
   "messages.sdCard.resetTitle": "Reset SD Card Image",
   "@messages.sdCard.resetTitle": {
     "context": "Title of a confirmation dialog before restoring Klive's own SD card image (ZX Spectrum Next)."
