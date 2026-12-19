@@ -134,7 +134,9 @@ const SettingsRowView = ({
           <Dropdown
             ariaLabel={row.title}
             options={row.options}
-            initialValue={row.value}
+            // --- Controlled: the row shows the value in force, so a change that is refused (the Z88's
+            // --- LCD resolution answered No) or fails does not leave the picked one on show
+            value={row.value}
             enabled={row.enabled}
             width="100%"
             testId={`settings-select-${row.id}`}

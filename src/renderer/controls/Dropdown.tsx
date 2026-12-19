@@ -45,6 +45,13 @@ type Props = {
   ariaLabel?: string;
   placeholder?: string;
   initialValue?: string;
+  /**
+   * The value to show, for a dropdown whose value lives elsewhere (controlled). When given, the
+   * control shows only this: picking an option calls `onChanged` and the pick appears once the owner
+   * passes it back, so a change the owner refuses (a confirmation answered No) leaves the old value
+   * on show. `initialValue` is ignored then. Leave it out for the usual, self-updating dropdown.
+   */
+  value?: string;
   width?: string | number;
   maxHeight?: string | number;
   /**
@@ -71,6 +78,7 @@ export default function Dropdown({
   ariaLabel,
   placeholder,
   initialValue,
+  value,
   width,
   maxHeight,
   enabled = true,
@@ -89,9 +97,9 @@ export default function Dropdown({
   return (
     <Select.Root
       disabled={!enabled}
-      value={selectedValue}
+      value={value ?? selectedValue}
       onValueChange={(v) => {
-        setSelectedValue(v);
+        if (value === undefined) setSelectedValue(v);
         onChanged?.(v);
       }}
       onOpenChange={onOpenChange}
