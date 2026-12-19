@@ -621,4 +621,37 @@ port each — small, and they make the emulated 1G behave like a fully kitted on
   section. The chip compositions are `src/emu/machines/tec1g/Tec1gRoms.ts`; `test/machines/tec1g-rom-images.test.ts` pins
   them.
 
+### Milestone (a) (2026-12-19)
+- **Shared code (§4.2):** G1 `common/wasm/trainer/tec1-family.h` (the segment and digit wiring and the debounce; the
+  rebuilt `tec1.wasm` is byte-identical); G2 `tecKeypadElements()` in `tec1FrontPanel.ts` (the TEC-1's panels are
+  unchanged, `test/frontPanel` guards them); G3 per-port masks (`IoPortInfo.mask`, `ioMaskOf`, `defaultIoMaskOf`;
+  `DebugSupport.defaultIoMask` may be a function of the address, and the IDE, `runToStop` and the trainers' harness pass
+  it); G7 the vitest setup's core regex. The trainers' placement engine takes several ROM ranges
+  (`TrainerPlacementRules.rom`, `romRangesOf`): the 1G under a TEC-1 monitor has the shadow and the window.
+- **The core** (`wasm/tec1g/`) already has more than (a) asked: the whole memory system of (b) (system latch, page
+  tables, shadow, PROTECT, EXPAND, U9, chips 2K-64K with SW3/SW4) and every port's decode, so (b) is mostly tests and
+  the IDE's banks. LCD, matrix, serial and cards are stubs marked "Milestone (a)" in `tec1g.c`. 184,652 bytes; the
+  size ceiling is 222,000 (+20 %) until the LCD lands.
+- **TypeScript:** `Tec1gWasmV2Machine` on `TrainerWasmMachine` composes the chip (`Tec1gRoms.ts`) and falls back to
+  DIAGs alone without MON3 (`mon3Missing`); SW3/SW4 apply at RESET, JP1, CONFIG, G.INPUT and the joystick at once
+  (`executeCustomCommand`). Fn is the TEC-1B's Shift code (`Tec1gKeyCode`). `common/tec1g/monitors.ts` picks the
+  monitor from the chip and the switches as the core reset with them; Run uses the TEC-1's recipes for the TEC-1
+  monitors and refuses DIAGs; MON3's recipe is (c)'s. `common/tec1g/codePlacement.ts` holds D15's rules.
+- **Registration:** machine registry (`experimental`), renderer registry, front panel, hardware sheet, history
+  context (6 bytes), profile layout (store offsets), export contract, headless factory, WASM artifacts, the keyboard
+  panel's exclusion. Menus, state files, `.hex` import, `.model TEC1G` and the I/O panel come with their milestones.
+- **Tests** (`test/tec1g-hw/`, fast e2e tier): `compat` (MON-1, 1A, 1B, 2 and both halves of the 2732 with JP1 on the
+  keypad; the shadow; DIAGs fallback; MON3/DIAGs by SW3), `nmi` (JP1's three settings, the NMI log row), `decode`
+  (the core's decoder equals the port map for all 256 ports and any upper byte), `timing` (frames, MON-1B's beep, the
+  OUT write's tact, the clock switch), `inject` (Run under MON-1B and MON-2, refusals); `test/tec1g/codePlacement`.
+  The I/O log's ring fills within a few frames of a monitor's scan, so the NMI row is read in its frame.
+- **Registry suites:** the machine-select, New Project, menu, CLI and CPU-contract tests now name the TEC-1G as the one
+  experimental machine; (f) puts them back to "none". The project template (`project-templates/tec1g/default`) is a
+  placeholder that every machine must have: plain Z80 at 4000h polling port 03h; (c) gives it `.model TEC1G`.
+- **Panel:** every one of the core's 64 lights is placed (the geometry test demands it): the disco LEDs as three
+  plain LEDs each, which needed a blue LED colour (`frontPanelColours.ts`, `--indicator-led-blue-*`), the bar as
+  eight amber LEDs, HALT and the speaker.
+- **Left for later:** the IDE check of stepping MON-1B in the running app moves to (f)'s IDE check script, which
+  covers every milestone's UI at once; the panel is a first layout, the final one comes with the LCD in (c).
+
 (Later milestones are added below.)

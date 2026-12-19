@@ -37,6 +37,7 @@ export const CORE_EXPORT_PREFIXES: Record<string, readonly string[]> = {
   sam: ["sam"],
   sc: ["sc"],
   tec1: ["tec1"],
+  tec1g: ["tec1g"],
   c64: ["c64"]
 };
 
@@ -208,6 +209,19 @@ const CORE_OVERRIDES: Record<string, Record<string, ExportClass>> = {
     RefreshIndicatorLatchView: "debug",
     // --- The IDE's port read (`tec1-ports.c`): no latch strobe and no I/O log row, unlike the CPU's IN
     ReadPort: "pure"
+  },
+  tec1g: {
+    // --- As the TEC-1's
+    RefreshIndicatorLatchView: "debug",
+    ReadPort: "pure",
+    // --- Board and switch settings: power-on, RESET and immediate configuration, journaled like any host input
+    SetBoard: "journaled",
+    SetRomSwitches: "journaled",
+    SetConfig: "journaled",
+    SetFn: "journaled",
+    SetClockFrequency: "journaled",
+    // --- The port decoder as a function, for the IDE and the tests
+    DecodeDevice: "pure"
   },
   c64: {
     // --- The host frame (a frame, then the instruction it ended in), the instruction's end alone, and the

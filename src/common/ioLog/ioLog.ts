@@ -47,11 +47,15 @@ export type IoLogRecord = {
 
 /**
  * A machine's ports, for the I/O log, the port breakpoints and the disassembly's comments. A port matches
- * an address when `(address & mask) === (port & mask)`. Names and bit names are hardware terms (the
- * board's or the chip's), shown as they are, not translated.
+ * an address when `(address & mask) === (port & mask)`, where `mask` is the port's own (`IoPortInfo.mask`) or
+ * the map's. Names and bit names are hardware terms (the board's or the chip's), shown as they are, not
+ * translated.
+ *
+ * Device numbers are the machine's own, independent of port numbers (`dev/plans/TEC1G_PLAN.md` §4.2 G3): the
+ * TEC-1G's system latch is port FFh, which is also `IO_LOG_NO_DEVICE`, so its device is 17.
  */
 export type IoPortMap = {
-  /** The address bits the board decodes */
+  /** The address bits the board decodes, for a port with no mask of its own (and an address no port answers) */
   mask: number;
   ports: IoPortInfo[];
   /** What raises the NMI and what an NMI row's byte is, for a board whose core logs NMI events */
@@ -63,6 +67,11 @@ export type IoPortInfo = {
   device: number;
   /** The canonical address */
   port: number;
+  /**
+   * The address bits this port's decoder looks at, when they are not the map's: the TEC-1G's U10 ignores A7 for
+   * ports 00h-03h (so 81h is 01h) but not for the LCD at 04h/84h, where A7 is RS
+   */
+  mask?: number;
   name: string;
   /** What a read does; absent when a read has no effect of its own */
   read?: string;
@@ -117,7 +126,23 @@ export function decodeIoLog(log: IoLog): IoLogRecord[] {
 /** The port map's entry for an address, if a device answers it */
 export function portInfoOf(map: IoPortMap | undefined, address: number): IoPortInfo | undefined {
   if (!map) return undefined;
-  return map.ports.find((p) => (address & map.mask) === (p.port & map.mask));
+  return map.ports.find((p) => {
+    const mask = p.mask ?? map.mask;
+    return (address & mask) === (p.port & mask);
+  });
+}
+
+/**
+ * The address bits the decoder looks at for an address: its port's own mask, or the map's. A port breakpoint with
+ * no mask of its own takes this one (`DebugSupport.defaultIoMask`), so it catches the mirrors the board answers.
+ */
+export function ioMaskOf(map: IoPortMap, address: number): number {
+  return portInfoOf(map, address)?.mask ?? map.mask;
+}
+
+/** The port breakpoints' default mask for a machine's map (`DebugSupport`), or undefined for the full 16 bits */
+export function defaultIoMaskOf(map: IoPortMap | undefined): ((address: number) => number) | undefined {
+  return map ? (address) => ioMaskOf(map, address) : undefined;
 }
 
 /** The bits of a value set, by the port's bit names: `["bit 5 DA", ...]` for the named set bits */
@@ -127,4 +152,4 @@ export function setBitNames(info: IoPortInfo | undefined, value: number): string
 }
 
 /** The machines whose cores keep the shared I/O log (`Z80_IO_LOG`) */
-export const IO_LOG_MACHINES: readonly string[] = ["scross", "tec1"];
+export const IO_LOG_MACHINES: readonly string[] = ["scross", "tec1", "tec1g"];

@@ -3,6 +3,7 @@ import { FrameTerminationMode } from "@emu/abstractions/FrameTerminationMode";
 import { connectConditionSupport } from "@emu/machines/conditionStore";
 import { DebugSupport } from "@emu/machines/DebugSupport";
 import type { TrainerWasmMachine } from "@emu/machines/trainer/TrainerWasmMachine";
+import { defaultIoMaskOf } from "@common/ioLog/ioLog";
 
 /*
  * What the trainer boards' harnesses share (`dev/plans/TEC1_PLAN.md` §4, §8): running, debugging as the IDE
@@ -82,9 +83,9 @@ export class TrainerTestSession<M extends TrainerWasmMachine = TrainerWasmMachin
   // ==========================================================================================
   // Debugging, as the IDE drives it (`MachineController.run` in debug mode)
 
-  /** Attaches the emulator's own breakpoint store, with the board's port mask, as the IDE's emulator does */
+  /** Attaches the emulator's own breakpoint store, with the board's port masks, as the IDE's emulator does */
   attachDebugSupport(): DebugSupport {
-    const debugSupport = new DebugSupport(undefined, [], undefined, this.machine.getIoPortMap().mask);
+    const debugSupport = new DebugSupport(undefined, [], undefined, defaultIoMaskOf(this.machine.getIoPortMap()));
     connectConditionSupport(debugSupport, this.machine);
     this.machine.executionContext.debugSupport = debugSupport;
     return debugSupport;

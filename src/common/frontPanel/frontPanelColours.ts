@@ -21,7 +21,9 @@ export const FRONT_PANEL_COLOURS = {
   led: {
     red: { on: "#ff3b2f", off: "#ff3b2f1f" },
     green: { on: "#3ce05c", off: "#3ce05c1f" },
-    amber: { on: "#ffb020", off: "#ffb0201f" }
+    amber: { on: "#ffb020", off: "#ffb0201f" },
+    /** The TEC-1G's RGB "disco" LEDs: one LED per colour component, each its own light */
+    blue: { on: "#3c8cff", off: "#3c8cff1f" }
   },
   /**
    * The key faces in the assembled board's colours (yellow digits, red Fn/+/-, green AD, red RESET), muted

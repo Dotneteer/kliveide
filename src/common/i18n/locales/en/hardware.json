@@ -530,5 +530,15 @@
   "hardware.sound.c64c": "SID 8580: three voices and a filter",
   "@hardware.sound.c64c": {
     "context": "An item of the Sound row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Commodore 64C and the C64 Games System: their sound chip, the SID 8580, with three voices and an analogue filter. SID 8580 is the chip's name: keep it."
+  },
+  "hardware.timing.tec1g": "No video timing: a frame is 20 ms of machine time; a key press can raise an NMI (jumper JP1)",
+  "@hardware.timing.tec1g": {
+    "context": "A row of the machine's hardware sheet: the TEC-1G computer has no video signal, so its emulated frame is a fixed slice of time. JP1 is a jumper on the board that picks what raises the NMI interrupt.",
+    "maxChars": 120
+  },
+  "hardware.keyboard.tec1g": "20 keys (0-F, AD, GO, +, -), Fn and RESET",
+  "@hardware.keyboard.tec1g": {
+    "context": "A row of the machine's hardware sheet: the TEC-1G computer's hex keypad. Keep the key names as printed on the keys.",
+    "maxChars": 80
   }
 }

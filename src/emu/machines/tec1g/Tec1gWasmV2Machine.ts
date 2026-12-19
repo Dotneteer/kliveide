@@ -1,0 +1,359 @@
+import type { KeyMapping } from "@abstractions/KeyMapping";
+import type { CodeToInject } from "@abstractions/CodeToInject";
+import type { CodeInjectionFlow } from "@emu/abstractions/CodeInjectionFlow";
+import type { KeyCodeSet } from "@emu/abstractions/IGenericKeyboardDevice";
+import type { MachineConfigSet, MachineModel } from "@common/machines/info-types";
+import type { MessengerBase } from "@common/messaging/MessengerBase";
+import type { FrontPanel } from "@common/frontPanel/frontPanelTypes";
+import type { IoPortMap } from "@common/ioLog/ioLog";
+import type { TrainerWasmRuntime } from "../trainer/trainerWasmLoader";
+import type { Tec1gExtraFunction, Tec1gWasmV2LoaderOptions, Tec1gWasmV2Runtime } from "./wasm/Tec1gWasmV2Loader";
+
+import { IMemorySection, MemorySectionType } from "@abstractions/MemorySection";
+import { fillCoreBytes, writeCoreBytes } from "@emu/machines/reverse/coreMemoryWrites";
+import {
+  MC_TEC1G_CART,
+  MC_TEC1G_CLOCK,
+  MC_TEC1G_CONFIG,
+  MC_TEC1G_G_INPUT,
+  MC_TEC1G_JOYSTICK,
+  MC_TEC1G_MON3_FILE,
+  MC_TEC1G_NMI,
+  MC_TEC1G_ROM,
+  MC_TEC1G_ROM_A14,
+  MC_TEC1G_ROM_A15,
+  MC_TEC1G_ROM_FILE,
+  MC_TEC1G_U9,
+  MC_TEC1G_U9_FILE
+} from "@common/machines/constants";
+import { t } from "@common/i18n/i18n";
+import { TEC1G_PORT_MAP } from "@common/tec1g/portMap";
+import { tec1gActiveMonitor, tec1gRunRecipe, type Tec1gMonitorId } from "@common/tec1g/monitors";
+import {
+  describeTec1gPlacementProblem,
+  isTec1gPlacementProblem,
+  placeTec1gCode,
+  type Tec1gPlacement,
+  type Tec1gPlacementOptions
+} from "@common/tec1g/codePlacement";
+import { TrainerWasmMachine } from "../trainer/TrainerWasmMachine";
+import { TEC1G_AUDIO_CHANNELS } from "../audioChannelTables";
+import { TEC1G_LATCH_VIEW } from "../machine-props";
+import { loadTec1gWasmV2 } from "./wasm/Tec1gWasmV2Loader";
+import {
+  composeTec1gChip,
+  isTec1gChipSize,
+  TEC1G_DIAGS_ROM,
+  tec1gNeedsMon3,
+  tec1gRomChoiceOf,
+  TEC1G_MON3_ROM,
+  type Tec1gRomChoice
+} from "./Tec1gRoms";
+import { TEC1G_FRONT_PANEL } from "./tec1gFrontPanel";
+import { Tec1gKeyCode, TEC1G_FIRST_SWITCH_KEY } from "./Tec1gKeyCode";
+import { tec1gKeyMappings } from "./Tec1gKeyMappings";
+import {
+  TEC1G_CLOCK_FAST,
+  TEC1G_NMI_SOURCES,
+  TEC1G_U9_CONTENTS,
+  tec1gTactsInFrame,
+  type Tec1gNmiSource,
+  type Tec1gU9Content
+} from "./tec1gMachineInfo";
+
+/**
+ * A TEC-1G on the WASM core (`wasm/tec1g/`, `dev/plans/TEC1G_PLAN.md`). Everything a trainer board shares is
+ * `TrainerWasmMachine`; this class is the 1G's wiring: the ROM chip it composes, U9, the switches and jumpers, the
+ * clock, the panel and keys, and Run's recipe per monitor.
+ */
+export class Tec1gWasmV2Machine extends TrainerWasmMachine {
+  declare wasmV2Runtime?: Tec1gWasmV2Runtime;
+
+  /** The model (one: `tec1g`) */
+  readonly modelId = "tec1g";
+  /** Whether the chip the configuration asks for needed MON3 and none was loaded (DIAGs alone then, D2) */
+  mon3Missing = false;
+
+  constructor(
+    machineId: string,
+    modelInfo?: MachineModel,
+    config?: MachineConfigSet,
+    messenger?: MessengerBase,
+    private readonly wasmV2LoaderOptions?: Tec1gWasmV2LoaderOptions
+  ) {
+    super(machineId, modelInfo, { ...(modelInfo?.config ?? {}), ...(config ?? {}) }, messenger, "tec1g");
+    this.reset();
+  }
+
+  // ==========================================================================================
+  // The board
+
+  protected loadCore(): Promise<Tec1gWasmV2Runtime> {
+    return loadTec1gWasmV2(this.wasmV2LoaderOptions);
+  }
+
+  /** The clock the configuration asks for (SW2, D5) */
+  get configuredClock(): number {
+    const hz = Number(this.config[MC_TEC1G_CLOCK]);
+    return Number.isFinite(hz) && hz > 0 ? hz : TEC1G_CLOCK_FAST;
+  }
+
+  /** The ROM chip the configuration asks for */
+  get romChoice(): Tec1gRomChoice {
+    return tec1gRomChoiceOf(this.config[MC_TEC1G_ROM] as string | undefined);
+  }
+
+  get nmiSource(): Tec1gNmiSource {
+    const value = this.config[MC_TEC1G_NMI] as string | undefined;
+    return value && value in TEC1G_NMI_SOURCES ? (value as Tec1gNmiSource) : "none";
+  }
+
+  get u9Content(): Tec1gU9Content {
+    const value = this.config[MC_TEC1G_U9] as string | undefined;
+    return value && value in TEC1G_U9_CONTENTS ? (value as Tec1gU9Content) : "empty";
+  }
+
+  /** The ROM chip, U9, the switches, the jumper and the clock into the core */
+  protected async configureCore(runtime: TrainerWasmRuntime<string>): Promise<void> {
+    const core = this.tec1g;
+    const chip = await this.composeChip();
+    fillCoreBytes(runtime, runtime.rom, 0xff);
+    writeCoreBytes(runtime, runtime.rom, chip);
+    let u9Size = 0;
+    if (this.u9Content === "rom") {
+      const file = this.config[MC_TEC1G_U9_FILE] as string | undefined;
+      if (!file) throw new Error(t("emu.tec1g.noU9File"));
+      const image = await this.loadRomFromFile(file);
+      u9Size = Math.min(0x8000, image.length);
+      const view = new Uint8Array(runtime.memoryBuffer, core.U9Ptr(), 0x8000);
+      fillCoreBytes(runtime, view, 0xff);
+      writeCoreBytes(runtime, view, image.subarray(0, u9Size));
+    }
+    core.SetBoard(chip.length, TEC1G_U9_CONTENTS[this.u9Content], u9Size);
+    this.pushSwitches();
+    this.pushConfig();
+    core.SetClockFrequency(this.configuredClock);
+  }
+
+  /** Builds the chip the configuration names; a missing MON3 leaves DIAGs alone (D2) */
+  private async composeChip(): Promise<Uint8Array> {
+    let choice = this.romChoice;
+    if (choice.id === "file") {
+      const file = this.config[MC_TEC1G_ROM_FILE] as string | undefined;
+      if (!file) throw new Error(t("emu.tec1g.noRomFile"));
+      const image = await this.loadRomFromFile(file);
+      if (!isTec1gChipSize(image.length)) throw new Error(t("emu.tec1g.badRomSize", { size: image.length }));
+      return image;
+    }
+    const mon3File = this.config[MC_TEC1G_MON3_FILE] as string | undefined;
+    this.mon3Missing = tec1gNeedsMon3(choice) && !mon3File;
+    if (this.mon3Missing) choice = tec1gRomChoiceOf("diags");
+    return composeTec1gChip(choice, async (part) => {
+      if (part.kind === "mon3") {
+        const image = await this.loadRomFromFile(mon3File!);
+        if (image.length !== TEC1G_MON3_ROM.size) throw new Error(t("emu.tec1g.badMon3Size", { size: image.length }));
+        return image;
+      }
+      if (part.kind === "tec1") return this.loadRomFromResource(part.image.name);
+      return this.loadRomFromResource(part.name);
+    });
+  }
+
+  /** SW3 and SW4 into the core: they take effect at the next RESET (D9) */
+  private pushSwitches(): void {
+    this.tec1g.SetRomSwitches(this.config[MC_TEC1G_ROM_A14] ? 1 : 0, this.config[MC_TEC1G_ROM_A15] ? 1 : 0);
+  }
+
+  /** JP1, CONFIG, G.INPUT, the cartridge and the joystick into the core: at once */
+  private pushConfig(): void {
+    this.tec1g.SetConfig(
+      TEC1G_NMI_SOURCES[this.nmiSource],
+      Number(this.config[MC_TEC1G_CONFIG] ?? 0) & 0x07,
+      this.config[MC_TEC1G_G_INPUT] ? 1 : 0,
+      this.config[MC_TEC1G_CART] ? 1 : 0,
+      this.config[MC_TEC1G_JOYSTICK] ? 1 : 0
+    );
+  }
+
+  /**
+   * The machine menu's commands (`tec1g-menus.ts`), which also save the setting in the configuration:
+   * - `clock:<Hz>`: SW2 and the speed pot (D5), from the next frame;
+   * - `romA14:0|1`, `romA15:0|1`: SW3 and SW4, from the next RESET (D9);
+   * - `nmi:keypad|halt|none`: JP1; `config:<bits>`: the CONFIG switches; `gInput:0|1`; `joystick:0|1`: at once.
+   */
+  override async executeCustomCommand(command: string): Promise<any> {
+    const [name, value] = command.split(":");
+    switch (name) {
+      case "clock": {
+        const hz = Number(value);
+        if (!Number.isFinite(hz) || hz <= 0) return;
+        this.config[MC_TEC1G_CLOCK] = hz;
+        this.tec1g.SetClockFrequency(hz);
+        return;
+      }
+      case "romA14":
+        this.config[MC_TEC1G_ROM_A14] = value === "1";
+        this.pushSwitches();
+        return;
+      case "romA15":
+        this.config[MC_TEC1G_ROM_A15] = value === "1";
+        this.pushSwitches();
+        return;
+      case "nmi":
+        if (value in TEC1G_NMI_SOURCES) this.config[MC_TEC1G_NMI] = value;
+        this.pushConfig();
+        return;
+      case "config":
+        this.config[MC_TEC1G_CONFIG] = Number(value) & 0x07;
+        this.pushConfig();
+        return;
+      case "gInput":
+        this.config[MC_TEC1G_G_INPUT] = value === "1";
+        this.pushConfig();
+        return;
+      case "joystick":
+        this.config[MC_TEC1G_JOYSTICK] = value === "1";
+        this.pushConfig();
+        return;
+    }
+  }
+
+  protected defaultClockFrequency(): number {
+    return this.configuredClock;
+  }
+
+  protected defaultTactsInFrame(): number {
+    return tec1gTactsInFrame(this.configuredClock);
+  }
+
+  protected audioChannels() {
+    return TEC1G_AUDIO_CHANNELS;
+  }
+
+  protected latchViewProperty(): string {
+    return TEC1G_LATCH_VIEW;
+  }
+
+  protected resetKeyCode(): number {
+    return Tec1gKeyCode.Reset;
+  }
+
+  protected firstSwitchKey(): number {
+    return TEC1G_FIRST_SWITCH_KEY;
+  }
+
+  /** The ROM window as one partition (the chip's selected 16K) */
+  protected romPartitionRange() {
+    return { start: 0xc000, size: 0x4000 };
+  }
+
+  get frontPanel(): FrontPanel {
+    return TEC1G_FRONT_PANEL;
+  }
+
+  /** Fn: not on the encoder; it pulls D5 low while held (RP §5.2) */
+  protected override setSwitchStatus(_runtime: TrainerWasmRuntime<string>, key: number, isDown: boolean): void {
+    if (key === Tec1gKeyCode.Fn) this.tec1g.SetFn(isDown ? 1 : 0);
+  }
+
+  /** The core's functions, with the TEC-1G's own */
+  get tec1g() {
+    return this.requireWasmV2Runtime().core as Tec1gWasmV2Runtime["core"] & Record<Tec1gExtraFunction, unknown>;
+  }
+
+  /** The address space as 8 8K pages: the ROM window is the last two */
+  getRomFlags(): boolean[] {
+    return [0, 1, 2, 3, 4, 5, 6, 7].map((page) => page >= 6);
+  }
+
+  /** The RAM and the ROM window as disassembly sections */
+  getDisassemblySections(_options: Record<string, any>): IMemorySection[] {
+    return [
+      { startAddress: 0x0000, endAddress: 0x7fff, sectionType: MemorySectionType.Disassemble },
+      ...(this.u9Content !== "empty"
+        ? [{ startAddress: 0x8000, endAddress: 0xbfff, sectionType: MemorySectionType.Disassemble }]
+        : []),
+      { startAddress: 0xc000, endAddress: 0xffff, sectionType: MemorySectionType.Disassemble }
+    ];
+  }
+
+  getKeyCodeSet(): KeyCodeSet {
+    return Tec1gKeyCode;
+  }
+
+  getDefaultKeyMapping(): KeyMapping {
+    return tec1gKeyMappings;
+  }
+
+  getIoPortMap(): IoPortMap {
+    return TEC1G_PORT_MAP;
+  }
+
+  // ==========================================================================================
+  // Code injection (`dev/plans/TEC1G_PLAN.md` §3.8, D13, D15)
+
+  /** The monitor in the ROM window, by the switches the core reset with */
+  get activeMonitorId(): Tec1gMonitorId {
+    const running = this.wasmV2Runtime != null;
+    return tec1gActiveMonitor({
+      rom: this.config[MC_TEC1G_ROM] as string | undefined,
+      romA14: running ? this.tec1g.GetRomA14() !== 0 : !!this.config[MC_TEC1G_ROM_A14],
+      romA15: running ? this.tec1g.GetRomA15() !== 0 : !!this.config[MC_TEC1G_ROM_A15],
+      mon3Loaded: !!this.config[MC_TEC1G_MON3_FILE]
+    });
+  }
+
+  private get placementOptions(): Tec1gPlacementOptions {
+    return { monitor: this.activeMonitorId, u9Ram: this.u9Content === "ram" };
+  }
+
+  /** Where the code goes, or an error naming the problem (`common/tec1g/codePlacement.ts`) */
+  placeCode(codeToInject: CodeToInject): Tec1gPlacement {
+    const placement = placeTec1gCode(this.placementOptions, codeToInject.segments, codeToInject.entryAddress);
+    if (isTec1gPlacementProblem(placement)) throw new Error(describeTec1gPlacementProblem(this.placementOptions, placement));
+    return placement;
+  }
+
+  /**
+   * Run and Debug do what a learner does: wait for the monitor's key loop, write the code and the entry into the
+   * monitor's address variable, then press the monitor's keys.
+   */
+  async getCodeInjectionFlow(model: string): Promise<CodeInjectionFlow> {
+    if (model !== this.machineId) {
+      throw new Error(`Code for machine model '${model}' cannot run on this virtual machine.`);
+    }
+    const recipe = tec1gRunRecipe(this.activeMonitorId);
+    if (!recipe) throw new Error(t("emu.tec1g.noRunRecipe"));
+    return [
+      { type: "ReachExecPoint", rom: 0, execPoint: recipe.keyLoop, message: "The monitor waits for a key" },
+      { type: "Inject" },
+      ...recipe.keys.map((primary, i) =>
+        i === 0 ? { type: "QueueKey" as const, primary, wait: 0 } : { type: "QueueKey" as const, primary, delayFrames: 8, wait: 0 }
+      ),
+      { type: "Start" },
+      { type: "WaitKeyQueue" },
+      { type: "KeepPc", message: "GO pressed" }
+    ];
+  }
+
+  /** Writes the code where it was assembled and the entry into the monitor's address variable; returns the entry */
+  injectCodeToRun(codeToInject: CodeToInject): number {
+    const placement = this.placeCode(codeToInject);
+    for (const segment of placement.segments) {
+      for (let i = 0; i < segment.emittedCode.length; i++) {
+        this.doWriteMemory((segment.startAddress + i) & 0xffff, segment.emittedCode[i]);
+      }
+    }
+    const recipe = tec1gRunRecipe(this.activeMonitorId);
+    if (recipe?.addressFormat === "nibbles") {
+      [12, 8, 4, 0].forEach((shift, i) => this.doWriteMemory(recipe.addressVariable + i, (placement.entry >> shift) & 0x0f));
+    } else if (recipe) {
+      this.doWriteMemory(recipe.addressVariable, placement.entry & 0xff);
+      this.doWriteMemory(recipe.addressVariable + 1, placement.entry >> 8);
+    }
+    return placement.entry;
+  }
+
+  /** The DIAGs image's name, for the panel's notice */
+  static readonly diagsRom = TEC1G_DIAGS_ROM.name;
+}

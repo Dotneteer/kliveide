@@ -63,10 +63,10 @@ describe("Select Machine dialog", () => {
   });
 
   it("lists the experimental machines, signed as such, and finds them by the word", () => {
-    // --- None is experimental since the C64 shipped (D-7.1); a stand-in C64 marked as one keeps the sign tested
-    expect(machineRegistry.filter((m) => m.experimental)).toEqual([]);
-    expect(catalogue.some((e) => e.experimental)).toBe(false);
-    const registry = selectable.map((m) => (m.machineId === "c64" ? { ...m, experimental: true } : m));
+    // --- The TEC-1G is experimental until its plan's milestone (f); a stand-in C64 marked as one keeps the sign tested
+    expect(machineRegistry.filter((m) => m.experimental).map((m) => m.machineId)).toEqual(["tec1g"]);
+    expect(catalogue.filter((e) => e.experimental).map((e) => e.machineId)).toEqual(["tec1g"]);
+    const registry = selectable.map((m) => (m.machineId === "c64" ? { ...m, experimental: true } : { ...m, experimental: false }));
     const marked = buildCatalogue(registry);
     const c64 = marked.filter((e) => e.machineId === "c64");
     expect(c64.length).toBeGreaterThan(0);
@@ -87,7 +87,7 @@ describe("Select Machine dialog", () => {
     expect(sections.map((s) => s.id)).toEqual(selectable.map((m) => m.machineId));
     // --- The Enterprise has two models, the 128 and the 64 (`dev/plans/ENTERPRISE_PLAN.md` Phase 6), and the
     // --- Next one per board and core version (`dev/ai/zxnext-models.md` D1)
-    expect(sections.filter((s) => s.kind === "leaf").map((s) => s.id)).toEqual(["scorpion", "scross"]);
+    expect(sections.filter((s) => s.kind === "leaf").map((s) => s.id)).toEqual(["scorpion", "scross", "tec1g"]);
     // --- The C64's models (`dev/plans/commodore/C64.md` §11, D-8.2)
     const c64 = sections.find((s) => s.id === "c64")!;
     expect(c64.kind === "machine" && c64.rows.map((r) => r.name)).toEqual([

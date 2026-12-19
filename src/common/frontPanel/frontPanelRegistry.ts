@@ -1,5 +1,6 @@
 import { SC_FRONT_PANEL } from "@emu/machines/southernCross/scFrontPanel";
 import { TEC1_FRONT_PANEL, TEC1B_FRONT_PANEL } from "@emu/machines/tec1/tec1FrontPanel";
+import { TEC1G_FRONT_PANEL } from "@emu/machines/tec1g/tec1gFrontPanel";
 import type { FrontPanel } from "./frontPanelTypes";
 
 /*
@@ -9,7 +10,8 @@ import type { FrontPanel } from "./frontPanelTypes";
 const FRONT_PANELS: Record<string, FrontPanel> = {
   [SC_FRONT_PANEL.id]: SC_FRONT_PANEL,
   [TEC1_FRONT_PANEL.id]: TEC1_FRONT_PANEL,
-  [TEC1B_FRONT_PANEL.id]: TEC1B_FRONT_PANEL
+  [TEC1B_FRONT_PANEL.id]: TEC1B_FRONT_PANEL,
+  [TEC1G_FRONT_PANEL.id]: TEC1G_FRONT_PANEL
 };
 
 /**

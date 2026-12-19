@@ -1,4 +1,4 @@
-import type { FrontPanel, PanelKeyDef, SevenSegmentDigit } from "@common/frontPanel/frontPanelTypes";
+import type { FrontPanel, FrontPanelElement, PanelKeyDef, SevenSegmentDigit } from "@common/frontPanel/frontPanelTypes";
 import { Tec1KeyCode } from "./Tec1KeyCode";
 
 /*
@@ -47,37 +47,48 @@ function tec1Panel(id: string, withShift: boolean): FrontPanel {
     elements: [
       { kind: "displayWindow", x: 40, y: 34, width: 580, height: 150 },
       ...[0, 1, 2, 3, 4, 5].map(digit),
-      {
-        kind: "keypad",
-        x: 250,
-        y: 220,
-        keyWidth: 64,
-        keyHeight: 54,
-        gap: 10,
-        rows: [
-          [{ code: Tec1KeyCode.Ad, legend: "AD", face: "address" }, hex(0x3), hex(0x7), hex(0xb), hex(0xf)],
-          [fn(Tec1KeyCode.Go, "GO"), hex(0x2), hex(0x6), hex(0xa), hex(0xe)],
-          [fn(Tec1KeyCode.Minus, "\u2212"), hex(0x1), hex(0x5), hex(0x9), hex(0xd)],
-          [fn(Tec1KeyCode.Plus, "+"), hex(0x0), hex(0x4), hex(0x8), hex(0xc)]
-        ]
-      },
-      { kind: "key", x: 146, y: 412, width: 64, height: 54, code: Tec1KeyCode.Reset, legend: "RESET", face: "reset" },
-      ...(withShift
-        ? [
-            {
-              kind: "key" as const,
-              x: 146,
-              y: 338,
-              width: 64,
-              height: 54,
-              code: Tec1KeyCode.Shift,
-              legend: "SHIFT",
-              face: "function" as const
-            }
-          ]
-        : [])
+      ...tecKeypadElements(250, 220, withShift ? "SHIFT" : undefined)
     ]
   };
+}
+
+/**
+ * The TEC family's keypad (`dev/plans/TEC1G_PLAN.md` §4.2 G2): the four rows of five with the function keys on the
+ * left (TE10 p66; the TEC-1G keeps them, 1G RP §6.1), RESET below the left column's keys, and the shift key (the
+ * TEC-1B's SHIFT, the TEC-1G's Fn) above RESET when the board has one. `x`, `y` is the grid's top left corner.
+ */
+export function tecKeypadElements(x: number, y: number, shiftLegend?: string): FrontPanelElement[] {
+  return [
+    {
+      kind: "keypad",
+      x,
+      y,
+      keyWidth: 64,
+      keyHeight: 54,
+      gap: 10,
+      rows: [
+        [{ code: Tec1KeyCode.Ad, legend: "AD", face: "address" }, hex(0x3), hex(0x7), hex(0xb), hex(0xf)],
+        [fn(Tec1KeyCode.Go, "GO"), hex(0x2), hex(0x6), hex(0xa), hex(0xe)],
+        [fn(Tec1KeyCode.Minus, "\u2212"), hex(0x1), hex(0x5), hex(0x9), hex(0xd)],
+        [fn(Tec1KeyCode.Plus, "+"), hex(0x0), hex(0x4), hex(0x8), hex(0xc)]
+      ]
+    },
+    { kind: "key", x: x - 104, y: y + 192, width: 64, height: 54, code: Tec1KeyCode.Reset, legend: "RESET", face: "reset" },
+    ...(shiftLegend
+      ? [
+          {
+            kind: "key" as const,
+            x: x - 104,
+            y: y + 118,
+            width: 64,
+            height: 54,
+            code: Tec1KeyCode.Shift,
+            legend: shiftLegend,
+            face: "function" as const
+          }
+        ]
+      : [])
+  ];
 }
 
 /** The TEC-1 and TEC-1A: no Shift key */

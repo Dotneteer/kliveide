@@ -14,10 +14,15 @@ export type TrainerSegment = { startAddress: number; emittedCode: ArrayLike<numb
 
 export type TrainerRegion = { start: number; end: number; kind: "user" | "stack" | "monitor" };
 
+export type TrainerAddressRange = { start: number; end: number };
+
 export type TrainerPlacementRules = {
   readonly regions: readonly TrainerRegion[];
-  /** The ROM's addresses (code there is refused as "in ROM") */
-  readonly rom: { start: number; end: number };
+  /**
+   * The ROM's addresses (code there is refused as "in ROM"): one range, or several (the TEC-1G's ROM window at
+   * C000h and, under an old monitor, its shadow at 0000h)
+   */
+  readonly rom: TrainerAddressRange | readonly TrainerAddressRange[];
 };
 
 /** Why code cannot go into the board: the code's first refused address, and the region it hit (if any) */
@@ -36,6 +41,11 @@ export type TrainerPlacement = {
   stackAreaUse?: number;
   stackRegion?: TrainerRegion;
 };
+
+/** The ROM's ranges as a list */
+export function romRangesOf(rules: TrainerPlacementRules): readonly TrainerAddressRange[] {
+  return Array.isArray(rules.rom) ? (rules.rom as readonly TrainerAddressRange[]) : [rules.rom as TrainerAddressRange];
+}
 
 /** The region an address is in, if any */
 function regionOf(rules: TrainerPlacementRules, address: number): TrainerRegion | undefined {
@@ -66,12 +76,12 @@ export function placeTrainerCode(
     while (address <= last) {
       const region = regionOf(rules, address);
       if (!region) {
-        const inRom = address >= rules.rom.start && address <= rules.rom.end;
-        if (inRom) rom ??= address;
+        const romRange = romRangesOf(rules).find((r) => address >= r.start && address <= r.end);
+        if (romRange) rom ??= address;
         else noMemory ??= address;
         // --- On to the next region's start, or past the ROM
         const next = rules.regions.filter((r) => r.start > address).reduce((m, r) => Math.min(m, r.start), Infinity);
-        address = inRom ? Math.min(rules.rom.end + 1, next) : next;
+        address = romRange ? Math.min(romRange.end + 1, next) : next;
         continue;
       }
       if (region.kind === "monitor") monitor ??= { address, region };

@@ -410,17 +410,18 @@ export class DebugSupport implements IDebugSupport {
   readonly bankSpace: BankSpace;
 
   /**
-   * The address bits the machine's port decoder looks at (`IoPortMap.mask`), for a port breakpoint that
+   * The address bits the machine's port decoder looks at for a port (`ioMaskOf`), for a port breakpoint that
    * names no mask of its own: on the Southern Cross (mask C7h) a breakpoint on 84h then catches every
-   * mirror, as the board does. Undefined: the full 16 bits.
+   * mirror, as the board does; on the TEC-1G a breakpoint on 01h catches 81h but not 09h. A number is one mask
+   * for every port. Undefined: the full 16 bits.
    */
-  readonly defaultIoMask?: number;
+  readonly defaultIoMask?: number | ((address: number) => number);
 
   constructor(
     private readonly store?: Store<AppState>,
     bps?: BreakpointInfo[],
     bankSpace?: BankSpace,
-    defaultIoMask?: number
+    defaultIoMask?: number | ((address: number) => number)
   ) {
     this.bankSpace = bankSpace ?? nextBankSpace;
     this.defaultIoMask = defaultIoMask;
@@ -1026,7 +1027,8 @@ export class DebugSupport implements IDebugSupport {
   /** A port breakpoint with no mask takes the machine's decoder mask, its port reduced by it */
   private withDefaultIoMask(bp: BreakpointInfo): BreakpointInfo {
     if (this.defaultIoMask === undefined || bp.ioMask !== undefined || !(bp.ioRead || bp.ioWrite)) return bp;
-    const mask = this.defaultIoMask;
+    const mask =
+      typeof this.defaultIoMask === "number" ? this.defaultIoMask : this.defaultIoMask(bp.address ?? 0);
     return { ...bp, ioMask: mask, address: bp.address === undefined ? undefined : bp.address & mask };
   }
 

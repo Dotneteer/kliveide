@@ -49,6 +49,7 @@ import { machineRendererRegistry } from "@common/machines/machine-renderer-regis
 import { machineRegistry, resolveModelId } from "@common/machines/machine-registry";
 import { MachineConfigSet, MachineInfo, MachineModel } from "@common/machines/info-types";
 import { IAnyMachine } from "@renderer/abstractions/IAnyMachine";
+import { defaultIoMaskOf } from "@common/ioLog/ioLog";
 
 class MachineService implements IMachineService {
   private _oldDisposing = new LiteEvent<string>();
@@ -144,7 +145,7 @@ class MachineService implements IMachineService {
       oldBps,
       bankSpaceFor(machineId, { ...modelInfo?.config, ...config }),
       // --- A port breakpoint catches every mirror the machine's decoder answers (the Southern Cross: C7h)
-      machine.getIoPortMap?.().mask
+      defaultIoMaskOf(machine.getIoPortMap?.())
     );
     // --- Conditional breakpoints (`dev/plans/CONDITIONAL_BREAKPOINTS_PLAN.md` §4.6): what a condition
     // --- reads, and the machine facts it compiles against - built with the same helper the IDE

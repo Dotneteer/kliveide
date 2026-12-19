@@ -28,6 +28,9 @@ export const TEC1_AUDIO_CHANNELS: readonly CoreAudioChannel[] = [
   }
 ];
 
+/** The TEC-1G (`tec1g-audio.c`): its speaker, port 01h bit 7, the TEC-1's */
+export const TEC1G_AUDIO_CHANNELS: readonly CoreAudioChannel[] = TEC1_AUDIO_CHANNELS;
+
 /** The Southern Cross (`sc-audio.c`): its speaker, port 85h bit 7 */
 export const SC_AUDIO_CHANNELS: readonly CoreAudioChannel[] = [
   {

@@ -43,7 +43,8 @@ import {
   MI_SAM_COUPE,
   MI_C64,
   MI_SOUTHERN_CROSS,
-  MI_TEC1
+  MI_TEC1,
+  MI_TEC1G
 } from "./constants";
 import {
   MEDIA_C64_CARTRIDGE,
@@ -60,6 +61,9 @@ import { SC_FRONT_PANEL_ID } from "@emu/machines/southernCross/scFrontPanel";
 import { TEC1_MODELS } from "@emu/machines/tec1/tec1MachineInfo";
 import { TEC1_FRONT_PANEL_ID } from "@emu/machines/tec1/tec1FrontPanel";
 import { tec1PortMapOf } from "@common/tec1/portMap";
+import { TEC1G_MODELS } from "@emu/machines/tec1g/tec1gMachineInfo";
+import { TEC1G_FRONT_PANEL_ID } from "@emu/machines/tec1g/tec1gFrontPanel";
+import { TEC1G_PORT_MAP } from "@common/tec1g/portMap";
 import { DisassemblyOptions, MemorySection } from "@renderer/appIde/disassemblers/common-types";
 import { Z80Disassembler } from "@renderer/appIde/disassemblers/z80-disassembler/z80-disassembler";
 import { ZxSpectrum48CustomDisassembler } from "@renderer/appIde/disassemblers/z80-disassembler/zx-spectrum-48-disassembler";
@@ -974,6 +978,42 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
       // --- own map (07h or 0Fh) comes with milestone (f)
       // --- The model's port map: the first TEC-1 and the 1B decode A0-A2, so OUT (9),A is the digit latch there
       [CT_CUSTOM_DISASSEMBLER]: (context?: { modelId?: string }) => new PortCommentDisassembler(tec1PortMapOf(context?.modelId ?? "tec1d")),
+      [CT_DISASSEMBLER_VIEW]: {
+        showRamOption: false,
+        showScreenOption: false
+      }
+    }
+  },
+  {
+    // --- `dev/plans/TEC1G_PLAN.md`: the TEC-1G, the TEC-1's 2020s descendant (MON3, 64K, LCD, matrix keyboard); a
+    // --- front panel as the TEC-1's. Experimental until milestone (f) completes it
+    machineId: MI_TEC1G,
+    displayName: "TEC-1G",
+    charSet: ScChars,
+    frontPanel: TEC1G_FRONT_PANEL_ID,
+    experimental: true,
+    features: {
+      // --- Run and Debug press the monitor's keys (D13, `Tec1gWasmV2Machine.getCodeInjectionFlow`)
+      [MF_INJECT_SUPPORT]: true,
+      [MF_ALLOW_SCAN_LINES]: false,
+      // --- The shared execution-history recorder and the access profile (`wasm/tec1g/tec1g.c`)
+      [MF_EXEC_HISTORY]: true,
+      [MF_PROFILE]: true,
+      // --- The speaker (`tec1g-audio.c`, `TEC1G_AUDIO_CHANNELS`)
+      [MF_AUDIO_MIXER]: true,
+      // --- Its whole state is the core's memory; every input is in the export contract (`exportContract.ts`)
+      [MF_REVERSE_DEBUG]: true
+    },
+    models: TEC1G_MODELS,
+    toolInfo: {
+      [CT_DISASSEMBLER]: (
+        memorySections: MemorySection[],
+        memoryContents: Uint8Array,
+        partitionLabels?: string[],
+        options?: DisassemblyOptions
+      ) => new Z80Disassembler(memorySections, memoryContents, partitionLabels, options),
+      // --- IN A,(n) and OUT (n),A name the board's port with MON3's names (`common/tec1g/portMap.ts`)
+      [CT_CUSTOM_DISASSEMBLER]: () => new PortCommentDisassembler(TEC1G_PORT_MAP),
       [CT_DISASSEMBLER_VIEW]: {
         showRamOption: false,
         showScreenOption: false

@@ -1452,12 +1452,15 @@ colours live in one L1 table, `@common/frontPanel/frontPanelColours.ts`, outside
 consumer has no DOM: the rasterizer (`frontPanelRaster.ts`) draws the display part into the pixel buffer
 that screenshots, recordings, state-file thumbnails and `klive run --screenshot` read. `palette.ts`'s
 `DEVICE.frontPanel` takes the table in, and `semantic.ts` exposes it as `--device-front-panel-*` and
-`--indicator-led-{red,green,amber}-{on,off}`; the view reads only those variables. Changing a colour in the
+`--indicator-led-{red,green,amber,blue}-{on,off}`; the view reads only those variables. Changing a colour in the
 table changes the screen and the screenshot together; a value typed into the view or the stylesheet would
 make them drift.
 - **An unlit segment keeps a faint tint** (`-off`, the lit colour at 12 % alpha), so each digit's shape always
   shows, as through a real red filter. A lit light is the `-on` colour laid over it at the brightness the core
   reports; brightness is opacity, never a second colour.
+- **An RGB LED is three lights**, one per component, each a plain LED of its own colour drawn at one place (the
+  TEC-1G's disco LEDs): the core reports each component's brightness, and red, green and blue at the same opacity
+  read as the mix. A new LED colour is one row in the table and one pair of variables, never a colour in the view.
 - **Key faces keep the board's colours, muted** to sit beside the chrome (the approved mockup's version A):
   yellow digits, red function keys and RESET, green AD, all dark enough that a light legend reads on every
   one. A pressed key takes `--accent-device-pressed-front-panel`, the accent's dark end mixed into the digit

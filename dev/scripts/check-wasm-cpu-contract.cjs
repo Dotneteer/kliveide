@@ -261,6 +261,19 @@ const wasmCpuContract = [
     // --- No Spectrum device: the board has latches, a keypad encoder on NMI and a speaker bit of its own
     forbiddenIncludeFragments: ["zxSpectrum/wasm/common/"],
     requiredExports: ["tec1GetCpuAf", "tec1GetCpuBc", "tec1GetCpuDe", "tec1GetCpuHl", "tec1GetCpuPc", "tec1GetCpuSp"]
+  },
+  {
+    id: "tec1g",
+    label: "TEC-1G",
+    mode: "z80",
+    buildScript: resolve(root, "dev/scripts/build-tec1g-wasm.cjs"),
+    buildEntrySource: resolve(root, "src/emu/machines/tec1g/wasm/tec1g/tec1g.c"),
+    cpuAdapterSource: resolve(root, "src/emu/machines/tec1g/wasm/tec1g/tec1g.c"),
+    artifact: resolve(root, "src/emu/machines/tec1g/wasm/dist/tec1g.wasm"),
+    include: '#include "../../../../z80/wasm/z80.c"',
+    // --- No Spectrum device: latches, a keypad encoder, an LCD, a matrix and a speaker bit of its own
+    forbiddenIncludeFragments: ["zxSpectrum/wasm/common/"],
+    requiredExports: ["tec1gGetCpuAf", "tec1gGetCpuBc", "tec1gGetCpuDe", "tec1gGetCpuHl", "tec1gGetCpuPc", "tec1gGetCpuSp"]
   }
 ];
 
