@@ -662,9 +662,14 @@ export const MonacoEditor = ({ document, value, apiLoaded, languageOverride }: E
     }
   }, [backgroundResult, document.node?.projectPath, document.language, allowBackgroundCompile]);
 
+  // --- Check again when what the check depends on changes without an edit: the build root, and the
+  // --- emulated machine (a Sinclair BASIC listing is checked by that machine's ROM)
+  const buildRoot = useSelector((s) => s.project?.buildRoots?.[0]);
+  const machineId = useSelector((s) => s.emulatorState?.machineId);
+  const modelId = useSelector((s) => s.emulatorState?.modelId);
   useEffect(() => {
     if (store && mainApi) void compileScheduler.current?.requestNow();
-  }, [store, mainApi, allowBackgroundCompile]);
+  }, [store, mainApi, allowBackgroundCompile, buildRoot, machineId, modelId]);
 
   // --- Initializes the editor when mounted
   const onMount = (ed: monacoEditor.editor.IStandaloneCodeEditor, monaco: typeof monacoEditor): void => {

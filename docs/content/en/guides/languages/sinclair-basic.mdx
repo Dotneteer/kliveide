@@ -36,7 +36,10 @@ In any other project, add a `.sbas` file and make it the build root.
 Type numbered lines. Keywords may be written in any case, with or without the spaces the
 ROM shows (`GOTO` and `GO TO` are the same keyword). After a short pause, Klive passes every line to
 the ROM's own syntax check, so a line the ROM would refuse is marked where the ROM puts its
-error cursor, with the ROM's report.
+error cursor, with the ROM's report. The editor marks these errors when **Settings › Editor ›
+Compile in the background** is on; it is off by default (see
+[Background compilation](/en/guides/projects/background-compilation/)). With it off, **Build** lists
+the same errors in the Build output.
 
 <Shot
   src="guides/languages/sinclair-basic/rom-error.webp"
