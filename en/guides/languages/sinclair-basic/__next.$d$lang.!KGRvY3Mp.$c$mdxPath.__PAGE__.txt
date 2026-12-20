@@ -1,0 +1,217 @@
+4:"$Sreact.fragment"
+5:I[7121,[],""]
+6:I[4581,[],""]
+b:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+c:"static/chunks/500-4af1453abe7ff604.js"
+d:"static/chunks/436-a61bef83ba0ff2f4.js"
+e:"static/chunks/app/%5Blang%5D/(docs)/%5B...mdxPath%5D/page-3e9cc379e0bdb1f7.js"
+f:I[826,["545","$b","500","$c","436","$d","25","$e"],"TOCProvider"]
+10:I[4637,["545","$b","500","$c","436","$d","25","$e"],"Sidebar"]
+11:I[6665,["545","$b","500","$c","436","$d","25","$e"],"ClientWrapper"]
+17:"ViewportBoundary"
+18:I[484,[],"$17"]
+19:"MetadataBoundary"
+1a:I[484,[],"$19"]
+1b:"$Sreact.suspense"
+1c:I[6869,[],"IconMark"]
+8:X
+8:C
+9:X
+12:T1d00,---
+description: "Write ZX Spectrum BASIC as a numbered text listing, have the Spectrum ROM check every line as you type, then run it in the machine's own BASIC or export it to a tape or a disk."
+---
+
+import { Steps } from 'nextra/components'
+
+# Sinclair BASIC listings
+
+A **Sinclair BASIC listing** is a text file of numbered BASIC lines, written the way you would type
+them into the Spectrum. Klive checks every line with the Spectrum ROM's own syntax check while you
+type, puts the program into the machine's memory and runs it there, in the ROM's BASIC. Use it for
+programs meant for the Spectrum's own interpreter; for a compiled BASIC, see
+[Boriel BASIC](/en/guides/languages/boriel-basic/).
+
+*Applies to: ZX Spectrum 48K, 128K/+2 and +2A/+3.*
+
+What each of these machines' BASIC adds, and how to save a program for each, is in
+[Sinclair BASIC on the 48K, 128K and +3](/en/guides/languages/sinclair-basic-machines/).
+
+The format is the one zmakebas reads, so a listing written for zmakebas builds in Klive, and a
+listing written in Klive builds with zmakebas (its `#!` lines are comments there).
+
+## Write and run a program
+
+<Steps>
+
+### Create a project
+
+Create a project for the ZX Spectrum 48K, 128K or +2A/+3 with the `sinclair-basic` template
+(**File › New Project**, or `newp sp48 MyProgram sinclair-basic -o` at the
+[command prompt](/en/guides/editing/command-prompt/); `-o` opens the new project in Klive). Its build root is `code/program.sbas`.
+In any other project, add a `.sbas` file and make it the build root.
+
+### Write the listing
+
+Type numbered lines. Keywords may be written in any case, with or without the spaces the
+ROM shows (`GOTO` and `GO TO` are the same keyword). After a short pause, Klive passes every line to
+the ROM's own syntax check, so a line the ROM would refuse is marked where the ROM puts its
+error cursor, with the ROM's report. The editor marks these errors when **Settings › Editor ›
+Compile in the background** is on; it is off by default (see
+[Background compilation](/en/guides/projects/background-compilation/)). With it off, **Build** lists
+the same errors in the Build output.
+
+<Shot
+  src="guides/languages/sinclair-basic/rom-error.webp"
+  alt="A listing in the editor: line 30, FOR i=0 TO 7 BORDER i, is marked at BORDER with 'Nonsense in BASIC'"
+  caption="The ROM refuses line 30: a FOR statement needs a colon before BORDER."
+  markers={["error"]}
+  width={760}
+/>
+
+1. The line the ROM refuses. The squiggle is where the ROM's error cursor stops.
+
+### Run it
+
+Click **Run** (or run the `run` command). Klive builds the program, puts it into memory at the
+start of the BASIC program area, and types `RUN` with the machine's own keys. **Inject** puts the
+program in memory and stops at the editor, so you can `LIST`, change and `RUN` it yourself.
+
+<Shot
+  src="guides/languages/sinclair-basic/running.webp"
+  alt="The emulator's screen: a blue paper with 'Hello from Klive!' in the middle and 'Press a key' at the bottom"
+  caption="The program running on the 48K."
+  width={520}
+/>
+
+</Steps>
+
+A Sinclair BASIC program runs in the ROM, so **Debug** does not work for it: Klive says so and
+does not start the machine. Breakpoints cannot be set in a listing.
+
+## The listing format
+
+| You write | What it is |
+|-----------|------------|
+| `10 PRINT "Hi"` | A BASIC line: its number, then the statements |
+| a `\` as a line's last character | The line goes on in the next line |
+| `# text` | A comment; blank lines are ignored too |
+| `#!name hello` | A directive (see below) |
+| `` ` `` (backquote) | The £ sign |
+| `\*` | The © sign |
+| `\a` to `\u` | The user-defined graphics A to U (`\t` and `\u` only in 48 BASIC) |
+| `\` and two characters from space, `.`, `'`, `:` | A block graphic, drawn as its two halves: `\:'` is the left half and the top right quarter |
+| `\@`, `\\` | The `@` and `\` characters themselves |
+| `\{16}`, `\{0x10}` | A byte by its code, for colour codes such as INK and PAPER inside strings |
+
+Klive also reads the characters £, © and the block graphics as themselves, so a listing copied out
+of a web page reads back.
+
+### Directives
+
+Directives sit in comment lines starting with `#!`, at the top of the file:
+
+| Directive | Meaning |
+|-----------|---------|
+| `#!name hello` | The program's name on a tape (up to 10 characters) |
+| `#!autostart 10` | The line Run starts from and a tape starts itself at; `none` for no autostart |
+| `#!model 128` | 128 BASIC: `SPECTRUM` and `PLAY` are keywords. `#!model 48` is 48 BASIC. Without it, the listing is for the machine's own BASIC |
+| `#!labels start=10 step=2` | Label mode: lines have no numbers, Klive numbers them; `@loop:` names a line and `@loop` stands for its number |
+| `#!strict` | An out-of-order or repeated line number is an error, not a warning |
+
+### Errors
+
+Klive reports two kinds of problems:
+
+- **Listing errors**, which it finds itself: a string not closed, a character the Spectrum does
+  not have, an unknown escape, a line number outside 1 to 9999, a number out of the Spectrum's
+  range. A line out of order or repeated is a warning: the program is built sorted, and a later line
+  replaces an earlier one with its number, as typing them would.
+- **Syntax errors, found by the ROM**: each line is checked by the ROM of the 48K, the 128K or,
+  for 128 BASIC on the +2A/+3, the +3's own (`Nonsense in BASIC`, with the ROM's report code), so Klive and the Spectrum agree on what a valid
+  line is. When 48 BASIC stops at `PLAY` or `SPECTRUM`, the error names the word and says it is
+  128 BASIC.
+
+## Export to a tape or a disk
+
+**Export** (or the `expc` command) saves the program as a file the Spectrum loads:
+
+| Format | What you get |
+|--------|--------------|
+| `.tap`, `.tzx` | A tape with the program, named by `#!name`, starting itself at `#!autostart` |
+| `.dsk` | A +3 disk whose `DISK` program the +3's Loader runs |
+| `.trd` | A TR-DOS disk whose `boot` program runs when TR-DOS boots it |
+| `.mdr` | A Microdrive cartridge whose `run` program `RUN` loads from it |
+
+From the command line, `klive build` writes the same files with `--out program.tap`, and `klive run`
+builds and runs the listing.
+
+## Save a program from the machine as a listing
+
+The other way round: the [BASIC Listing](/en/guides/analysis/basic-listing/) view's
+**Save as Sinclair BASIC listing** button saves the program in the machine's memory as a listing
+(the `expbas` command does the same). With a project open, the file goes into the project's `code`
+folder and opens in the editor; without one, you choose where to save it. The listing builds back
+into the same bytes. Anything that cannot come back exactly, such as a line number 0 that some
+protected programs use, is written anyway and reported in the Output pane.
+
+## Using `.bas` for listings
+
+`.bas` files are Boriel BASIC by default. A project that keeps its listings as `.bas` maps `.bas` to
+Sinclair BASIC in its `languages` setting: with the project open, `set languages.sinclairbas ".bas"` (see
+[File types](/en/guides/projects/file-types/#use-your-own-extensions)).
+
+## Related
+
+- [Sinclair BASIC on the 48K, 128K and +3](/en/guides/languages/sinclair-basic-machines/)
+- [The BASIC Listing view](/en/guides/analysis/basic-listing/)
+- [Exporting your program](/en/guides/projects/exporting-code/)
+- [Boriel BASIC](/en/guides/languages/boriel-basic/)
+- [Commands: `expbas` and `expc`](/en/reference/commands/#expbas)a:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$4","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Lf",null,{"value":[{"value":"Write and run a program","id":"write-and-run-a-program","depth":2},{"value":"Create a project","id":"create-a-project","depth":3},{"value":"Write the listing","id":"write-the-listing","depth":3},{"value":"Run it","id":"run-it","depth":3},{"value":"The listing format","id":"the-listing-format","depth":2},{"value":"Directives","id":"directives","depth":3},{"value":"Errors","id":"errors","depth":3},{"value":"Export to a tape or a disk","id":"export-to-a-tape-or-a-disk","depth":2},{"value":"Save a program from the machine as a listing","id":"save-a-program-from-the-machine-as-a-listing","depth":2},{"value":[["$","$4",".0",{"children":["Using ",["$","code",".1",{"className":"nextra-code","dir":"ltr","children":".bas"}]," for listings"]}]],"id":"using-bas-for-listings","depth":2},{"value":"Related","id":"related","depth":2}],"children":[["$","$L10",null,{}],["$","$L11",null,{"metadata":{"description":"Write ZX Spectrum BASIC as a numbered text listing, have the Spectrum ROM check every line as you type, then run it in the machine's own BASIC or export it to a tape or a disk.","title":"Sinclair BASIC listings","filePath":"content/en/guides/languages/sinclair-basic.mdx","timestamp":1794936969000},"sourceCode":"$12","children":["$L13","$L14"]}]]}]}],null,"$L15"]}],"p":"$@16","v":null,"s":"$9"}}]]
+3:[["children",{"s":{"n":"mdxPath","t":"c","k":"guides/languages/sinclair-basic","s":["unraveling-book"]},"h":131136,"d":{"r":["$","$4","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@7","v":"$8","s":"$9"},"c":"$Qa"}]]
+2:[["children",{"s":"(docs)","h":262176,"c":"$Q3"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error","klive-live-stats","unraveling-book"]},"h":393328,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":262224,"c":"$Q1"},"h":{"r":["$","$4","h",{"children":[null,["$","$L18",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1a",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Sinclair BASIC listings - Klive IDE"}],["$","meta","1",{"name":"description","content":"Write ZX Spectrum BASIC as a numbered text listing, have the Spectrum ROM check every line as you type, then run it in the machine's own BASIC or export it to a tape or a disk."}],["$","link","2",{"rel":"alternate","hrefLang":"en","href":"/en/guides/languages/sinclair-basic/"}],["$","meta","3",{"property":"og:title","content":"Klive IDE Documentation"}],["$","meta","4",{"property":"og:description","content":"The comprehensive guide to Klive IDE"}],["$","meta","5",{"name":"twitter:card","content":"summary"}],["$","meta","6",{"name":"twitter:title","content":"Klive IDE Documentation"}],["$","meta","7",{"name":"twitter:description","content":"The comprehensive guide to Klive IDE"}],["$","link","8",{"rel":"icon","href":"/images/klive-logo.svg"}],["$","$L1c","9",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1d","v":null,"s":"$9"}},"u":"$@1e","b":"Fgtmsbg1gx1It0Hb7e4PK"}
+1f:I[8500,["545","$b","500","$c","436","$d","25","$e"],""]
+20:I[721,["545","$b","500","$c","436","$d","25","$e"],"HeadingAnchor"]
+3c:I[484,[],"OutletBoundary"]
+13:["$","div",null,{"id":"nextra-skip-nav"}]
+14:["$","main",null,{"data-pagefind-body":true,"children":[false,[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Sinclair BASIC listings","$undefined"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["A ",["$","strong",null,{"children":"Sinclair BASIC listing"}]," is a text file of numbered BASIC lines, written the way you would type\nthem into the Spectrum. Klive checks every line with the Spectrum ROM’s own syntax check while you\ntype, puts the program into the machine’s memory and runs it there, in the ROM’s BASIC. Use it for\nprograms meant for the Spectrum’s own interpreter; for a compiled BASIC, see\n",["$","$L1f",null,{"href":"/en/guides/languages/boriel-basic/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Boriel BASIC"}],"."]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","em",null,{"children":"Applies to: ZX Spectrum 48K, 128K/+2 and +2A/+3."}]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["What each of these machines’ BASIC adds, and how to save a program for each, is in\n",["$","$L1f",null,{"href":"/en/guides/languages/sinclair-basic-machines/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Sinclair BASIC on the 48K, 128K and +3"}],"."]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The format is the one zmakebas reads, so a listing written for zmakebas builds in Klive, and a\nlisting written in Klive builds with zmakebas (its ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#!"}]," lines are comments there)."]}],"\n",["$","h2",null,{"id":"write-and-run-a-program","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Write and run a program",["$","$L20",null,{"id":"write-and-run-a-program"}]]}],"\n",["$","div",null,{"className":"nextra-steps x:ms-4 x:mb-12 x:border-s x:border-gray-200 x:ps-6 x:dark:border-neutral-800","style":{"--counter-id":"_S_1_"},"children":[["$","h3",null,{"id":"create-a-project","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["Create a project",["$","$L20",null,{"id":"create-a-project"}]]}],["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Create a project for the ZX Spectrum 48K, 128K or +2A/+3 with the ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"sinclair-basic"}]," template\n(",["$","strong",null,{"children":"File › New Project"}],", or ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"newp sp48 MyProgram sinclair-basic -o"}]," at the\n",["$","$L1f",null,{"href":"/en/guides/editing/command-prompt/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"command prompt"}],"; ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"-o"}]," opens the new project in Klive). Its build root is ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"code/program.sbas"}],".\nIn any other project, add a ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".sbas"}]," file and make it the build root."]}],["$","h3",null,{"id":"write-the-listing","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["Write the listing","$L21"]}],"$L22","$L23","$L24","$L25","$L26","$L27"]}],"\n","$L28","\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n","$L32","\n","$L33","\n","$L34","\n","$L35","\n","$L36","\n","$L37","\n","$L38","\n","$L39","\n","$L3a","\n","$L3b"]]}]
+15:["$","$L3c",null,{"children":["$","$1b",null,{"name":"Next.MetadataOutlet","children":"$@3d"}]}]
+1e:true
+9:300
+21:["$","$L20",null,{"id":"write-the-listing"}]
+22:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Type numbered lines. Keywords may be written in any case, with or without the spaces the\nROM shows (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"GOTO"}]," and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"GO TO"}]," are the same keyword). After a short pause, Klive passes every line to\nthe ROM’s own syntax check, so a line the ROM would refuse is marked where the ROM puts its\nerror cursor, with the ROM’s report. The editor marks these errors when ",["$","strong",null,{"children":"Settings › Editor ›\nCompile in the background"}]," is on; it is off by default (see\n",["$","$L1f",null,{"href":"/en/guides/projects/background-compilation/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Background compilation"}],"). With it off, ",["$","strong",null,{"children":"Build"}]," lists\nthe same errors in the Build output."]}]
+23:["$","figure",null,{"className":"Shot_figure__sblVn","style":{"maxWidth":"760px"},"children":[["$","figcaption",null,{"className":"Shot_label__LxtzD","children":["$undefined",["$","span",null,{"children":"The ROM refuses line 30: a FOR statement needs a colon before BORDER."}]]}],["$","a",null,{"className":"Shot_frame__pOeOr","href":"/images/en/guides/languages/sinclair-basic/rom-error.webp","target":"_blank","rel":"noopener noreferrer","children":[["$","img",null,{"src":"/images/en/guides/languages/sinclair-basic/rom-error.webp","alt":"A listing in the editor: line 30, FOR i=0 TO 7 BORDER i, is marked at BORDER with 'Nonsense in BASIC'","loading":"lazy","decoding":"async","width":1520,"height":440}],[["$","span","0",{"className":"Shot_marker___4iE_","style":{"left":"15.8%","top":"60%"},"aria-label":"1","children":1}]]]}]]}]
+24:["$","ol",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-decimal x:ms-6","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":"The line the ROM refuses. The squiggle is where the ROM’s error cursor stops."}],"\n"]}]
+25:["$","h3",null,{"id":"run-it","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["Run it",["$","$L20",null,{"id":"run-it"}]]}]
+26:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Click ",["$","strong",null,{"children":"Run"}]," (or run the ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"run"}]," command). Klive builds the program, puts it into memory at the\nstart of the BASIC program area, and types ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"RUN"}]," with the machine’s own keys. ",["$","strong",null,{"children":"Inject"}]," puts the\nprogram in memory and stops at the editor, so you can ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"LIST"}],", change and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"RUN"}]," it yourself."]}]
+27:["$","figure",null,{"className":"Shot_figure__sblVn","style":{"maxWidth":"520px"},"children":[["$","figcaption",null,{"className":"Shot_label__LxtzD","children":["$undefined",["$","span",null,{"children":"The program running on the 48K."}]]}],["$","a",null,{"className":"Shot_frame__pOeOr","href":"/images/en/guides/languages/sinclair-basic/running.webp","target":"_blank","rel":"noopener noreferrer","children":[["$","img",null,{"src":"/images/en/guides/languages/sinclair-basic/running.webp","alt":"The emulator's screen: a blue paper with 'Hello from Klive!' in the middle and 'Press a key' at the bottom","loading":"lazy","decoding":"async"}],[]]}]]}]
+28:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["A Sinclair BASIC program runs in the ROM, so ",["$","strong",null,{"children":"Debug"}]," does not work for it: Klive says so and\ndoes not start the machine. Breakpoints cannot be set in a listing."]}]
+29:["$","h2",null,{"id":"the-listing-format","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["The listing format",["$","$L20",null,{"id":"the-listing-format"}]]}]
+2a:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"You write","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"What it is","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"10 PRINT \"Hi\""}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"A BASIC line: its number, then the statements","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["a ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"\\"}]," as a line’s last character"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"The line goes on in the next line","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"# text"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"A comment; blank lines are ignored too","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#!name hello"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"A directive (see below)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"`"}]," (backquote)"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"The £ sign","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"\\*"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"The © sign","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"\\a"}]," to ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"\\u"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["The user-defined graphics A to U (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"\\t"}]," and ","$L3e"," only in 48 BASIC)"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],"$L3f","$L40","$L41"]}]]}]
+2b:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Klive also reads the characters £, © and the block graphics as themselves, so a listing copied out\nof a web page reads back."}]
+2c:["$","h3",null,{"id":"directives","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["Directives",["$","$L20",null,{"id":"directives"}]]}]
+2d:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Directives sit in comment lines starting with ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#!"}],", at the top of the file:"]}]
+2e:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Directive","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Meaning","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#!name hello"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"The program’s name on a tape (up to 10 characters)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#!autostart 10"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["The line Run starts from and a tape starts itself at; ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"none"}]," for no autostart"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#!model 128"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["128 BASIC: ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"SPECTRUM"}]," and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"PLAY"}]," are keywords. ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#!model 48"}]," is 48 BASIC. Without it, the listing is for the machine’s own BASIC"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#!labels start=10 step=2"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["Label mode: lines have no numbers, Klive numbers them; ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"@loop:"}]," names a line and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"@loop"}]," stands for its number"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#!strict"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"An out-of-order or repeated line number is an error, not a warning","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]]}]]}]
+2f:["$","h3",null,{"id":"errors","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["Errors",["$","$L20",null,{"id":"errors"}]]}]
+30:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Klive reports two kinds of problems:"}]
+31:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Listing errors"}],", which it finds itself: a string not closed, a character the Spectrum does\nnot have, an unknown escape, a line number outside 1 to 9999, a number out of the Spectrum’s\nrange. A line out of order or repeated is a warning: the program is built sorted, and a later line\nreplaces an earlier one with its number, as typing them would."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Syntax errors, found by the ROM"}],": each line is checked by the ROM of the 48K, the 128K or,\nfor 128 BASIC on the +2A/+3, the +3’s own (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"Nonsense in BASIC"}],", with the ROM’s report code), so Klive and the Spectrum agree on what a valid\nline is. When 48 BASIC stops at ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"PLAY"}]," or ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"SPECTRUM"}],", the error names the word and says it is\n128 BASIC."]}],"\n"]}]
+32:["$","h2",null,{"id":"export-to-a-tape-or-a-disk","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Export to a tape or a disk",["$","$L20",null,{"id":"export-to-a-tape-or-a-disk"}]]}]
+33:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","strong",null,{"children":"Export"}]," (or the ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"expc"}]," command) saves the program as a file the Spectrum loads:"]}]
+34:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Format","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"What you get","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":".tap"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".tzx"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["A tape with the program, named by ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#!name"}],", starting itself at ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#!autostart"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":".dsk"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["A +3 disk whose ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"DISK"}]," program the +3’s Loader runs"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":".trd"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["A TR-DOS disk whose ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"boot"}]," program runs when TR-DOS boots it"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":".mdr"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["A Microdrive cartridge whose ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"run"}]," program ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"RUN"}]," loads from it"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]]}]]}]
+35:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["From the command line, ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"klive build"}]," writes the same files with ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"--out program.tap"}],", and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"klive run"}],"\nbuilds and runs the listing."]}]
+36:["$","h2",null,{"id":"save-a-program-from-the-machine-as-a-listing","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Save a program from the machine as a listing",["$","$L20",null,{"id":"save-a-program-from-the-machine-as-a-listing"}]]}]
+37:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The other way round: the ",["$","$L1f",null,{"href":"/en/guides/analysis/basic-listing/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"BASIC Listing"}]," view’s\n",["$","strong",null,{"children":"Save as Sinclair BASIC listing"}]," button saves the program in the machine’s memory as a listing\n(the ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"expbas"}]," command does the same). With a project open, the file goes into the project’s ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"code"}],"\nfolder and opens in the editor; without one, you choose where to save it. The listing builds back\ninto the same bytes. Anything that cannot come back exactly, such as a line number 0 that some\nprotected programs use, is written anyway and reported in the Output pane."]}]
+38:["$","h2",null,{"id":"using-bas-for-listings","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":[["Using ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".bas"}]," for listings"],["$","$L20",null,{"id":"using-bas-for-listings"}]]}]
+39:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":".bas"}]," files are Boriel BASIC by default. A project that keeps its listings as ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".bas"}]," maps ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".bas"}]," to\nSinclair BASIC in its ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"languages"}]," setting: with the project open, ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"set languages.sinclairbas \".bas\""}]," (see\n",["$","$L1f",null,{"href":"/en/guides/projects/file-types/#use-your-own-extensions","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"File types"}],")."]}]
+3a:["$","h2",null,{"id":"related","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Related",["$","$L20",null,{"id":"related"}]]}]
+3b:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":["$","$L1f",null,{"href":"/en/guides/languages/sinclair-basic-machines/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Sinclair BASIC on the 48K, 128K and +3"}]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["$","$L1f",null,{"href":"/en/guides/analysis/basic-listing/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"The BASIC Listing view"}]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["$","$L1f",null,{"href":"/en/guides/projects/exporting-code/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Exporting your program"}]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["$","$L1f",null,{"href":"/en/guides/languages/boriel-basic/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Boriel BASIC"}]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["$","$L1f",null,{"href":"/en/reference/commands/#expbas","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":["Commands: ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"expbas"}]," and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"expc"}]]}]}],"\n"]}]
+3d:null
+9:C
+3e:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"\\u"}]
+3f:["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"\\"}]," and two characters from space, ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"."}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"'"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":":"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["A block graphic, drawn as its two halves: ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"\\:'"}]," is the left half and the top right quarter"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+40:["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"\\@"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"\\\\"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["The ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"@"}]," and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"\\"}]," characters themselves"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+41:["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"\\{16}"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"\\{0x10}"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"A byte by its code, for colour codes such as INK and PAPER inside strings","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+7:"$undefined"
+1d:"$undefined"
+16:"$undefined"

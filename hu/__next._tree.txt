@@ -10,4 +10,4 @@
 :HL["/images/books/unraveling-next/cover-240.webp","image"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":{"n":"lang","t":"d","k":"hu","s":["_not-found","_global-error","klive-live-stats","unraveling-book"]},"h":131184,"c":"$Q2"}]]
-0:{"b":"PijdUwwP3lAV5lQs_hX5w","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}
+0:{"b":"Fgtmsbg1gx1It0Hb7e4PK","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}
