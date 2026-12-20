@@ -268,7 +268,8 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
   ): Promise<IdeCommandResult> {
     // --- A Sinclair BASIC listing exports as a program file: a tape, or a disk its boot loads (§7)
     if (isBasicProgramOutput(output)) {
-      const format = (args["-f"] ?? "tap") as BasicExportFormat;
+      // --- With no `-f`, the file's extension names the format (`expc invaders.mdr` is a cartridge)
+      const format = (args["-f"] ?? exportFormatFromFilename(args.filename, BASIC_EXPORT_FORMATS) ?? "tap") as BasicExportFormat;
       if (!BASIC_EXPORT_FORMATS.includes(format)) {
         return commandError(t("commands.compile.sinclairExportFormat", { format, formats: BASIC_EXPORT_FORMATS.join(", ") }));
       }
@@ -487,7 +488,9 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
     // --- A bootable disk (`dev/plans/DISK_IMAGES_AND_FILE_SYSTEMS_PLAN.md` B6): the code files and a
     // --- BASIC loader the machine's own boot runs - `DISK` on a +3, `boot` under TR-DOS, `run` on a
     // --- Microdrive cartridge (MICRODRIVE_PLAN 4.4)
-    if (args["-f"] === "dsk" || args["-f"] === "trd" || args["-f"] === "mdr") {
+    // --- With no `-f`, a `.dsk`/`.trd`/`.mdr` file name asks for that disk, not a tape under its name
+    const diskFormat = args["-f"] ?? exportFormatFromFilename(args.filename, ["dsk", "trd", "mdr"]);
+    if (diskFormat === "dsk" || diskFormat === "trd" || diskFormat === "mdr") {
       const screen =
         screenFileType === 1
           ? scrContent
@@ -498,7 +501,7 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
               : undefined;
       const compiled = output as CompilerOutput;
       try {
-        const image = buildExportDisk(args["-f"], {
+        const image = buildExportDisk(diskFormat, {
           name: args["-n"] ?? args.filename.replace(/^.*[\\/]/, ""),
           segments: compiled.segments,
           entryAddress:
@@ -951,10 +954,16 @@ async function exportZ88dkArtefact(
 
 /** With no `-f`: the export file's extension, else the one native file the build has (a +3's `.dsk`). */
 function defaultZ88dkExportFormat(artefacts: Record<string, string>, filename: string): string | undefined {
-  const ext = /\.([A-Za-z0-9]+)$/.exec(filename ?? "")?.[1]?.toLowerCase();
-  if (ext && ["tap", "tzx", "hex", "nex", "p", "o", "dsk", "trd", "mdr", "epr"].includes(ext)) return ext;
+  const ext = exportFormatFromFilename(filename, ["tap", "tzx", "hex", "nex", "p", "o", "dsk", "trd", "mdr", "epr"]);
+  if (ext) return ext;
   const own = Object.keys(artefacts);
   return own.length === 1 ? own[0].toLowerCase() : undefined;
+}
+
+/** The export file's extension (lower case) when it is one of `formats` */
+function exportFormatFromFilename<T extends string>(filename: string, formats: readonly T[]): T | undefined {
+  const ext = /\.([A-Za-z0-9]+)$/.exec(filename ?? "")?.[1]?.toLowerCase();
+  return ext && (formats as readonly string[]).includes(ext) ? (ext as T) : undefined;
 }
 
 export function writeNexWarnings(out: IOutputBuffer, warnings: readonly string[]): void {

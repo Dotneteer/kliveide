@@ -18,6 +18,7 @@ vi.mock("@renderer/appIde/utils/compile-code", async (importOriginal) => ({
 }));
 
 import { ExportCodeCommand } from "@renderer/appIde/commands/KliveCompilerCommands";
+import { MDR_FULL_SIZE, mdrShape } from "@emu/machines/microdrive/mdrImage";
 
 function contextWith() {
   const saved: { file: string; data: Uint8Array }[] = [];
@@ -42,6 +43,27 @@ describe("expc with a Sinclair BASIC listing", () => {
     expect(saved).toHaveLength(1);
     expect(saved[0].file).toBe("invaders.tap");
     // --- A TAP header block (19 bytes, flag 0, type 0 = Program) comes first
+    expect(Array.from(saved[0].data.subarray(0, 4))).toEqual([19, 0, 0x00, 0x00]);
+  });
+
+  // --- Issue #1769: `expc invaders.mdr` wrote a 219-byte tape that the cartridge slot refused
+  it("takes the format from the file's extension when -f is not given", async () => {
+    const { context, saved } = contextWith();
+    const result = await new ExportCodeCommand().execute(context, { filename: "invaders.mdr" });
+    expect(result.success).toBe(true);
+    expect(saved[0].data.length).toBe(MDR_FULL_SIZE);
+    expect(() => mdrShape(saved[0].data)).not.toThrow();
+  });
+
+  it("lets -f win over the extension", async () => {
+    const { context, saved } = contextWith();
+    await new ExportCodeCommand().execute(context, { filename: "invaders.mdr", "-f": "tap" });
+    expect(Array.from(saved[0].data.subarray(0, 4))).toEqual([19, 0, 0x00, 0x00]);
+  });
+
+  it("still writes a tape for an extension that names no format", async () => {
+    const { context, saved } = contextWith();
+    await new ExportCodeCommand().execute(context, { filename: "invaders.bin" });
     expect(Array.from(saved[0].data.subarray(0, 4))).toEqual([19, 0, 0x00, 0x00]);
   });
 });

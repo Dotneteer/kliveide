@@ -610,6 +610,7 @@ These are the input arguments and options:
   - `p`: ZX81 program file (the default for ZX81 code); only `-as` applies to it
   - `o`: ZX80 program file (the default for ZX80 code); none of the other options apply to it
   - `lbl`: on the Commodore 64, the build's labels as a VICE label file (`al C:0801 .start`), which VICE's monitor loads
+  - no `-f`: a file name ending in `.dsk`, `.trd` or `.mdr` exports that disk or cartridge (`expc game.mdr`).
 - `-as`: Autostart the exported code after loading it (on a `.p` file: the program runs itself once loaded)
 - `-p`: Add a PAUSE statement into the loader (before starting the loaded code)
 - `-c`: Add a clear statement to keep the end of the BASIC code before the start address of the exported code
@@ -620,7 +621,7 @@ These are the input arguments and options:
 
 > **Note #1**: If the compilation fails, no code will be exported.
 
-> **Sinclair BASIC listings**: a [listing](/en/guides/languages/sinclair-basic/) exports as a program, with `tap` (the default), `tzx`, `dsk`, `trd` or `mdr`. Its name and autostart line come from the listing's `#!name` and `#!autostart` (`-n` overrides the name); the other options do not apply.
+> **Sinclair BASIC listings**: a [listing](/en/guides/languages/sinclair-basic/) exports as a program, with `tap`, `tzx`, `dsk`, `trd` or `mdr`. Without `-f`, the file name's extension picks one of these (`expc invaders.mdr`), and any other extension gives a `tap`. Its name and autostart line come from the listing's `#!name` and `#!autostart` (`-n` overrides the name); the other options do not apply.
 
 > **Note #2**: If you compile code for a ZX Spectrum 128 (or upper) model with multiple bank support, the exporter creates a loader that loads the banks in the compilation (and puts them into the appropriate memory bank) before starting the app.
 
