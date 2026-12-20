@@ -147,7 +147,7 @@ describe("tool-install archive extraction", () => {
   const realKit = path.join(vendorFolder, "kits", pinned.kits["darwin-arm64"].file);
   it.skipIf(!fs.existsSync(realKit))("extracts the Boriel BASIC kit with its nine executables", () => {
     const entries = extractArchive(realKit, out(), { stripComponents: 1, applyModes: true });
-    expect(entries).toHaveLength(754);
+    expect(entries).toHaveLength(757);
     const executables = entries.filter((e) => e.mode & 0o100).map((e) => e.path).sort();
     expect(executables).toEqual([
       "arch/zx81sd/tools/build_sd81",

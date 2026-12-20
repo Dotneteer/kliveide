@@ -2,8 +2,8 @@
   "format": "zx-source-debug",
   "version": 1,
   "architecture": "zxnext",
-  "binaryLength": 10129,
-  "binaryChecksum": 1138141350,
+  "binaryLength": 10127,
+  "binaryChecksum": 216725950,
   "sourceLevelDebug": {
     "language": "basic",
     "files": [
@@ -106,7 +106,7 @@
         "endLine": 423,
         "endColumn": 13,
         "startAddress": 57418,
-        "endAddress": 57436,
+        "endAddress": 57434,
         "kind": "normal",
         "partition": 32,
         "callableIndex": 1,
@@ -119,8 +119,8 @@
         "startColumn": 4,
         "endLine": 424,
         "endColumn": 12,
-        "startAddress": 57436,
-        "endAddress": 57442,
+        "startAddress": 57434,
+        "endAddress": 57440,
         "kind": "normal",
         "partition": 32,
         "callableIndex": 1,
@@ -148,7 +148,7 @@
         "partition": 32,
         "entryAddress": 57314,
         "exitAddresses": [
-          57442
+          57440
         ]
       }
     ],
@@ -188,7 +188,7 @@
             11
           ],
           [
-            57436,
+            57434,
             12
           ]
         ]
@@ -212,8 +212,8 @@
           "argBytes": 2,
           "startAddress": 57314,
           "bodyStart": 57326,
-          "epilogueStart": 57442,
-          "endAddress": 57451,
+          "epilogueStart": 57440,
+          "endAddress": 57449,
           "returnType": "uinteger"
         }
       ],

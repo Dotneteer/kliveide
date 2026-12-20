@@ -1,10 +1,10 @@
-# The Boriel BASIC 2.0.0 setup kits
+# The Boriel BASIC 2.0.2 setup kits
 
 ## Downloads and hashes
 
 The kits are public: `https://files.boriel-basic.net/v2/<file>`. The URL is recorded in each file's
 `kMDItemWhereFroms`. Boriel publishes no checksums. The beta25 sizes served on 2026-10-17 equalled
-the copies Boriel sent; the beta29 kits were downloaded twice on 2026-10-24, and the 2.0.0 kits on 2026-11-15, and both
+the copies Boriel sent; the beta29 kits were downloaded twice on 2026-10-24, the 2.0.0 kits on 2026-11-15, and the 2.0.2 kits on 2026-12-20, and both
 copies hashed the same. CI fetches by pinned URL and verifies the SHA-256, so the archives need not be committed.
 
 In the source tree the kits live in **`dev/vendor/boriel-basic/`**. `kit.json` there is the
@@ -13,18 +13,18 @@ archives sit in the git-ignored `kits/` (see that folder's `README.md`).
 
 | File | Bytes | SHA-256 | Klive installer |
 | --- | --- | --- | --- |
-| `boriel-basic-v2.0.0_arm64-macos.tar.gz` | 3065176 | `55152c5d41656643c1d1ad1de12ea05601fa44aa362702b7a5f43c94dc65e374` | mac arm64 |
-| `boriel-basic-v2.0.0_x86_64-macos.tar.gz` | 3327346 | `1360dbbdc5b5f1aac4437e8315f9f0b3064950e4bdc07cc3d5b1fb79a8595598` | mac x64 |
-| `boriel-basic-v2.0.0_x86_64-linux.tar.gz` | 3409701 | `fabe3b8e97f2355a0ad77c0f0457d5dd2a78d4a502d8bda18a991154876c9579` | linux x64 |
-| `boriel-basic-v2.0.0_arm64-linux.tar.gz` | 3289681 | `0fa5b80bbd8f0625b79fda732032736ab6bf85957bf5d8c6e8c9bba98fcd131a` | linux arm64 |
-| `boriel-basic-v2.0.0_x86_64-win.zip` | 13706885 | `e474b96d286fe34bd1cb908d06f955eb529bd0cb574acade3ebacb15a6e94d45` | win x64 |
-| `boriel-basic-v2.0.0_arm64-win.zip` | 13105025 | `69cd0ed6ec4f430608c0b72aab6c14f4fbde5857f345a6305a0b6a726c7b6cba` | none (no win arm64 build) |
-| `boriel-basic-v2.0.0_armv6-linux.tar.gz` | 3662929 | `5ed26f02d857a3c17ec20ccd9d03092b5272ac858fa5b7b957ced9ea2a3c2263` | none (no armv7l build) |
+| `boriel-basic-v2.0.2_arm64-macos.tar.gz` | 3068253 | `96d7e4755273e65a0ef62ab04a51e0e335827973d07a3bb16480e8399030837e` | mac arm64 |
+| `boriel-basic-v2.0.2_x86_64-macos.tar.gz` | 3329762 | `a9302cb8d8c52218b19cc2575aac39caa1d396f1cbbd852f114e0251cc6af73c` | mac x64 |
+| `boriel-basic-v2.0.2_x86_64-linux.tar.gz` | 3412113 | `1edede301a13de322958a394e3e44bdd395374e3a7baa8b0ce0d008db3ce10c0` | linux x64 |
+| `boriel-basic-v2.0.2_arm64-linux.tar.gz` | 3290404 | `1ea4bca1c75e58fce9cb0690b90f694117f324e43cefa46a1d253b0ae5637502` | linux arm64 |
+| `boriel-basic-v2.0.2_x86_64-win.zip` | 13711050 | `6a6abc391ef20de1e278db52157a6d4a516d4de1102434b844ed685c1e1def90` | win x64 |
+| `boriel-basic-v2.0.2_arm64-win.zip` | 13109380 | `0ee5dc782491c64bc842ccdebec0d6478a49f4e8d2d7ceaf87fd5105c3f4e60e` | none (no win arm64 build) |
+| `boriel-basic-v2.0.2_armv6-linux.tar.gz` | 3664692 | `376149ef173393837110061c8f53161cd393a8b361c62f0319c0736886722b6f` | none (no armv7l build) |
 
 ## Layout
 
 - One top-level folder, `boriel-basic-v<version>_<arch>-<os>/`. Strip it on extraction.
-- 754 files (Windows: 763; beta25 had 750 and 759), no symlinks, longest path 88 characters (95
+- 757 files (Windows: 766; 2.0.0 had 754 and 763, beta25 750 and 759), no symlinks, longest path 88 characters (95
   in the betas, whose folder name is longer). Tarballs use the GNU
   `ustar  ` magic.
 - **Nine executables:**
@@ -38,8 +38,10 @@ archives sit in the git-ignored `kits/` (see that folder's `README.md`).
   - Linux: statically linked ELF (no libc dependency).
   - macOS: Mach-O, ad-hoc, linker-signed.
   - Windows: PE32+ console, plus `.pdb` files.
-- `lib/` (runtime and stdlib, the data zxbc links in) is **identical in all seven kits**. In 2.0.0
-  `lib/` and `arch/` are byte-identical to beta29's; only the executables changed. `arch/`
+- `lib/` (runtime and stdlib, the data zxbc links in) is **identical in all seven kits**. In 2.0.2
+  `lib/` is byte-identical to 2.0.0's (and beta29's); `arch/` adds three `-O3` peephole rules
+  (`arch/z80/peephole/opts/200_*`, `201_*`, `202_*`) and changes the `NOTICE.md` in
+  `arch/z80/peephole/opts/` and `arch/zxnext/peephole/opts/` (hashed, not opened). `arch/`
   differs only in the tool executables' names.
 - **Windows `.pdb` files are 34.5 MB of the 46 MB unpacked, and nothing loads them**, so the
   installer leaves them out. Checked without running anything (2026-11-04, beta29, both Windows
