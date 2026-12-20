@@ -15,7 +15,23 @@ export interface CodeToInject {
    * at the wrapper.
    */
   unitTest?: UnitTestDebugInfo;
+  /**
+   * A tokenised Sinclair BASIC program instead of machine code (`dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md`
+   * D2, D6): the `Inject` step puts it where LOAD puts one, then the flow starts the editor and, for
+   * Run, types RUN. `segments` is empty.
+   */
+  basicProgram?: BasicProgramToInject;
 }
+
+/** A BASIC program to put at PROG */
+export type BasicProgramToInject = {
+  /** The program's lines as the ROM stores them */
+  bytes: number[];
+  /** Type RUN (Run) or leave the program at the editor (Inject) */
+  run: boolean;
+  /** RUN's line: `RUN n` instead of `RUN` */
+  autostart?: number;
+};
 
 /** What the controller needs to debug one unit test */
 export type UnitTestDebugInfo = {

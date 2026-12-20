@@ -33,7 +33,9 @@ import {
   setProjectDebuggingAction
 } from "@common/state/actions";
 import { CommandArgumentInfo } from "@renderer/abstractions/IdeCommandInfo";
-import { hasSourceLevelDebug, isInjectableCompilerOutput } from "@renderer/appIde/utils/compiler-utils";
+import { hasSourceLevelDebug, isBasicProgramOutput, isInjectableCompilerOutput } from "@renderer/appIde/utils/compiler-utils";
+import { basicProgramStartedMessage, basicProgramToInject } from "@renderer/appIde/utils/basic-program-run";
+import { BASIC_EXPORT_FORMATS, basicProgramExportFile, type BasicExportFormat } from "@common/basic/basicProgramExport";
 import { nexFileNameOf, sdCardNexName } from "@renderer/appIde/utils/nex-file-name";
 import { createSourceDebugSidecar, sidecarProgramOf, sourceDebugSidecarPath } from "@common/utils/source-debug-sidecar";
 import { SpectrumModelType } from "@main/z80-compiler/SpectrumModelTypes";
@@ -251,7 +253,8 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
       }
     }
 
-    if (!isInjectableCompilerOutput(result)) {
+    // --- A Sinclair BASIC listing has no code segments; exportCompiledCode writes it as a program file
+    if (!isBasicProgramOutput(result) && !isInjectableCompilerOutput(result)) {
       return commandError(t("commands.compile.notInjectable"));
     }
 
@@ -263,6 +266,26 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
     output: KliveCompilerOutput,
     args: ExportCommandArgs
   ): Promise<IdeCommandResult> {
+    // --- A Sinclair BASIC listing exports as a program file: a tape, or a disk its boot loads (§7)
+    if (isBasicProgramOutput(output)) {
+      const format = (args["-f"] ?? "tap") as BasicExportFormat;
+      if (!BASIC_EXPORT_FORMATS.includes(format)) {
+        return commandError(t("commands.compile.sinclairExportFormat", { format, formats: BASIC_EXPORT_FORMATS.join(", ") }));
+      }
+      const stem = args.filename.replace(/^.*[\\/]/, "").replace(/\.[^.]*$/, "");
+      const data = basicProgramExportFile(format, {
+        name: args["-n"] ?? output.basicProgram.name ?? stem,
+        bytes: output.basicProgram.bytes,
+        autostart: output.basicProgram.autostart
+      });
+      try {
+        const filePath = await context.mainApi.saveBinaryFile(args.filename, data, `kliveHome:${EXPORT_FILE_FOLDER}`);
+        return commandSuccessWith(t("commands.compile.exported", { file: filePath }), { file: filePath });
+      } catch (err) {
+        return commandError(err.toString());
+      }
+    }
+
     // --- A C build (z88dk) exports the native file appmake wrote instead of rebuilding it
     // --- (`dev/plans/Z88DK_INTEGRATION_PLAN.md` §7); `.nex` takes the NEX path below, which uses it too
     const z88dkExport = await exportZ88dkArtefact(context, output, args);
@@ -1016,6 +1039,16 @@ export async function injectCode(
       await context.service.ideCommandsService.executeCommand("outp build");
       return commandError(t("commands.compile.failedNoInjection"), buildDiagnosticsValue(result));
     }
+  }
+
+  // --- A Sinclair BASIC listing: the program goes to PROG and the ROM runs it (SINCLAIR_BASIC_LISTING_PLAN D2, D7)
+  if (isBasicProgramOutput(result)) {
+    const plan = basicProgramToInject(context.store.getState().emulatorState?.machineId, result, operationType);
+    if ("error" in plan) return commandError(plan.error);
+    await context.emuApi.runCodeCommand(plan.code, undefined, false, false);
+    context.store.dispatch(incInjectionVersionAction());
+    if (operationType === "run") await focusEmulatorAfterStart(context);
+    return commandSuccessWith(basicProgramStartedMessage(result, operationType));
   }
 
   if (!isInjectableCompilerOutput(result)) {

@@ -17,6 +17,7 @@ import { Z80MachineBase } from "./Z80MachineBase";
 import { SpectrumKeyCode } from "./zxSpectrum/SpectrumKeyCode";
 import { spectrumKeyMappings } from "@emu/machines/zxSpectrum/SpectrumKeyMappings";
 import { IMemorySection, MemorySectionType } from "@abstractions/MemorySection";
+import { injectBasicProgram } from "@emu/machines/zxSpectrum/basicProgramFlow";
 
 /**
  * ZX Spectrum 48 main execution cycle entry point
@@ -369,6 +370,11 @@ export abstract class ZxSpectrumBase extends Z80MachineBase implements IZxSpectr
    * @returns The start address of the injected code
    */
   injectCodeToRun(codeToInject: CodeToInject): number {
+    // --- A BASIC program goes where LOAD puts one; the editor goes on where it was
+    if (codeToInject.basicProgram) {
+      injectBasicProgram(this, codeToInject.basicProgram);
+      return this.pc;
+    }
     // --- Straight to memory (`doWriteMemory`), as the Next's injection does: injecting is not
     // --- something the emulated CPU does, so it takes no contention and no machine time. The
     // --- contended `writeMemory` added T-states to the TypeScript side's counter that the core never

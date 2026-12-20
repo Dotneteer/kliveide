@@ -1,0 +1,7 @@
+{
+  "kliveVersion": "0.64.0",
+  "machineType": "sp48",
+  "builder": {
+    "roots": ["code/program.sbas"]
+  }
+}

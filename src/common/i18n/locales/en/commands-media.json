@@ -2169,5 +2169,106 @@
     "placeholders": {
       "format": "The format the user asked for, e.g. 'tap'"
     }
+  },
+  "commands.compile.sinclairNoDebug": "A Sinclair BASIC listing cannot be debugged: use Run or Inject.",
+  "@commands.compile.sinclairNoDebug": {
+    "context": "Error of the Debug command when the build root is a Sinclair BASIC listing (a .sbas file of ZX Spectrum BASIC lines run by the machine's own ROM). Klive has no debugger for ROM BASIC programs by design."
+  },
+  "commands.compile.sinclairWrongMachine": "A Sinclair BASIC listing runs on the ZX Spectrum 48K, 128K and +2A/+3, not on the {machine}.",
+  "@commands.compile.sinclairWrongMachine": {
+    "context": "Error of Run or Inject when a Sinclair BASIC listing (ZX Spectrum BASIC lines run by the machine's own ROM) is built while another machine is emulated. Keep the model names as written.",
+    "placeholders": {
+      "machine": "Machine name, shown verbatim, e.g. 'ZX Spectrum 48K'"
+    }
+  },
+  "commands.compile.sinclairNeeds128": "This listing is for 128 BASIC (#!model 128), which the {machine} does not have.",
+  "@commands.compile.sinclairNeeds128": {
+    "context": "Error of Run or Inject when a Sinclair BASIC listing written for 128 BASIC (its '#!model 128' line, which must stay verbatim) is run on a 48K Spectrum.",
+    "placeholders": {
+      "machine": "Machine name, shown verbatim, e.g. 'ZX Spectrum 48K'"
+    }
+  },
+  "commands.compile.sinclairTooLarge": "The program ({size} bytes) does not fit in the memory BASIC has below RAMTOP ({free} bytes).",
+  "@commands.compile.sinclairTooLarge": {
+    "context": "Error of Run or Inject when a Sinclair BASIC program is too large for the ZX Spectrum's BASIC memory. RAMTOP is the Spectrum's own name for the top of BASIC's memory: keep it verbatim.",
+    "placeholders": {
+      "size": "Number of bytes, a plain integer",
+      "free": "Number of bytes, a plain integer"
+    }
+  },
+  "commands.compile.sinclairStarted": "{lines, plural, one {# BASIC line} other {# BASIC lines}} ({bytes} bytes) put in memory and started with RUN.",
+  "@commands.compile.sinclairStarted": {
+    "context": "Result of Run for a Sinclair BASIC listing: the program was written into the emulated ZX Spectrum and RUN typed. RUN is the BASIC command: keep it verbatim.",
+    "placeholders": {
+      "lines": "Number of program lines",
+      "bytes": "Number of bytes, a plain integer"
+    }
+  },
+  "commands.compile.sinclairInjected": "{lines, plural, one {# BASIC line} other {# BASIC lines}} ({bytes} bytes) put in memory: type RUN to start the program.",
+  "@commands.compile.sinclairInjected": {
+    "context": "Result of Inject for a Sinclair BASIC listing: the program was written into the emulated ZX Spectrum, which waits at its BASIC editor. RUN is the BASIC command: keep it verbatim.",
+    "placeholders": {
+      "lines": "Number of program lines",
+      "bytes": "Number of bytes, a plain integer"
+    }
+  },
+  "commands.compile.sinclairExportFormat": "A Sinclair BASIC program cannot be exported as {format}; use one of: {formats}.",
+  "@commands.compile.sinclairExportFormat": {
+    "context": "Error of the Export command (expc) for a Sinclair BASIC listing (ZX Spectrum BASIC lines) when the requested file format is not one a BASIC program can be saved in.",
+    "placeholders": {
+      "format": "A file format name such as 'nex', verbatim",
+      "formats": "A comma-separated list of file format names such as 'tap, tzx, dsk', verbatim"
+    }
+  },
+  "commands.basicListing.description": "Save the BASIC program in memory as a Sinclair BASIC listing",
+  "@commands.basicListing.description": {
+    "context": "Description of the `expbas` command, which saves the BASIC program in the emulated ZX Spectrum's memory as a Sinclair BASIC listing (a text file of numbered BASIC lines that Klive can build back into the program); the BASIC Listing panel's Save button runs it. Shown in the command list."
+  },
+  "commands.basicListing.wrongMachine": "Saving the BASIC program as a listing works on the ZX Spectrum 48K, 128K and +2A/+3 only.",
+  "@commands.basicListing.wrongMachine": {
+    "context": "Error of the `expbas` command, which saves the BASIC program in the emulated ZX Spectrum's memory as a Sinclair BASIC listing (a text file of numbered BASIC lines that Klive can build back into the program); the BASIC Listing panel's Save button runs it, when the running machine is another one."
+  },
+  "commands.basicListing.notReady": "The machine has not started its BASIC yet; start it and try again.",
+  "@commands.basicListing.notReady": {
+    "context": "Error of the `expbas` command, which saves the BASIC program in the emulated ZX Spectrum's memory as a Sinclair BASIC listing (a text file of numbered BASIC lines that Klive can build back into the program); the BASIC Listing panel's Save button runs it, when the machine is off or has not finished booting, so there is no BASIC program to read."
+  },
+  "commands.basicListing.empty": "There is no BASIC program in memory to save.",
+  "@commands.basicListing.empty": {
+    "context": "Error of the `expbas` command, which saves the BASIC program in the emulated ZX Spectrum's memory as a Sinclair BASIC listing (a text file of numbered BASIC lines that Klive can build back into the program); the BASIC Listing panel's Save button runs it, when the machine holds no program lines."
+  },
+  "commands.basicListing.header": "Exported from the {machine} by Klive IDE on {time}",
+  "@commands.basicListing.header": {
+    "context": "A comment line written at the top of the listing file by the `expbas` command, which saves the BASIC program in the emulated ZX Spectrum's memory as a Sinclair BASIC listing (a text file of numbered BASIC lines that Klive can build back into the program); the BASIC Listing panel's Save button runs it. Klive IDE is the product name.",
+    "placeholders": {
+      "machine": "The machine's name, such as 'ZX Spectrum 48K'",
+      "time": "The date and time of the export, already formatted for the user's locale"
+    }
+  },
+  "commands.basicListing.saveTitle": "Save as Sinclair BASIC listing",
+  "@commands.basicListing.saveTitle": {
+    "context": "Title of the save dialog opened by the `expbas` command, which saves the BASIC program in the emulated ZX Spectrum's memory as a Sinclair BASIC listing (a text file of numbered BASIC lines that Klive can build back into the program); the BASIC Listing panel's Save button runs it."
+  },
+  "commands.basicListing.filter": "Sinclair BASIC listing",
+  "@commands.basicListing.filter": {
+    "context": "File type name in the save dialog's filter list, opened by the `expbas` command, which saves the BASIC program in the emulated ZX Spectrum's memory as a Sinclair BASIC listing (a text file of numbered BASIC lines that Klive can build back into the program); the BASIC Listing panel's Save button runs it."
+  },
+  "commands.basicListing.cancelled": "Nothing was saved.",
+  "@commands.basicListing.cancelled": {
+    "context": "Message of the `expbas` command, which saves the BASIC program in the emulated ZX Spectrum's memory as a Sinclair BASIC listing (a text file of numbered BASIC lines that Klive can build back into the program); the BASIC Listing panel's Save button runs it when the user closes the save dialog without choosing a file."
+  },
+  "commands.basicListing.keptNumbers": "{count, plural, one {# number keeps its hidden value, which differs from its digits} other {# numbers keep their hidden values, which differ from their digits}}; the listing writes them out as raw bytes.",
+  "@commands.basicListing.keptNumbers": {
+    "context": "Note in the Output pane after the `expbas` command, which saves the BASIC program in the emulated ZX Spectrum's memory as a Sinclair BASIC listing (a text file of numbered BASIC lines that Klive can build back into the program); the BASIC Listing panel's Save button runs it. A Spectrum stores each number in a line twice: as the digits shown and as a hidden 5-byte value. Programs sometimes make them differ to save memory; the listing keeps those hidden values as escape sequences.",
+    "placeholders": {
+      "count": "How many such numbers"
+    }
+  },
+  "commands.basicListing.saved": "{count, plural, one {# BASIC line} other {# BASIC lines}} saved to {file}",
+  "@commands.basicListing.saved": {
+    "context": "Success message of the `expbas` command, which saves the BASIC program in the emulated ZX Spectrum's memory as a Sinclair BASIC listing (a text file of numbered BASIC lines that Klive can build back into the program); the BASIC Listing panel's Save button runs it.",
+    "placeholders": {
+      "count": "How many program lines were saved",
+      "file": "The full path of the saved file, verbatim"
+    }
   }
 }

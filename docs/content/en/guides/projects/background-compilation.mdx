@@ -31,7 +31,7 @@ To make a file the build root, right-click it in the [Project Explorer](/en/guid
 - errors and warnings are shown inline, as described above;
 - the external toolchains, such as [sjasmplus](/en/guides/languages/sjasmplus/), are compiled in the background too.
 
-The Klive Z80 Assembler and Boriel BASIC always compile in the background, whatever the setting says. Boriel BASIC's check (`zxbc --parse-only`) is cheap and writes no files.
+The Klive Z80 Assembler, Boriel BASIC and [Sinclair BASIC listings](/en/guides/languages/sinclair-basic/) always compile in the background, whatever the setting says; the setting decides only whether their errors are marked in the editor. Boriel BASIC's check (`zxbc --parse-only`) is cheap and writes no files.
 
 <Callout type="info" emoji="💡">
 If an external toolchain makes the editor feel slow on a large project, turn the setting off. The Klive Z80 Assembler keeps the editor's intelligence working without it.

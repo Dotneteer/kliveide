@@ -620,7 +620,23 @@ These are the input arguments and options:
 
 > **Note #1**: If the compilation fails, no code will be exported.
 
+> **Sinclair BASIC listings**: a [listing](/en/guides/languages/sinclair-basic/) exports as a program, with `tap` (the default), `tzx`, `dsk`, `trd` or `mdr`. Its name and autostart line come from the listing's `#!name` and `#!autostart` (`-n` overrides the name); the other options do not apply.
+
 > **Note #2**: If you compile code for a ZX Spectrum 128 (or upper) model with multiple bank support, the exporter creates a loader that loads the banks in the compilation (and puts them into the appropriate memory bank) before starting the app.
+
+## `expbas`
+
+Saves the BASIC program in the ZX Spectrum's memory (48K, 128K/+2, +2A/+3) as a
+[Sinclair BASIC listing](/en/guides/languages/sinclair-basic/#save-a-program-from-the-machine-as-a-listing).
+The BASIC Listing view's **Save as Sinclair BASIC listing** button runs it.
+
+```
+expbas [filename]
+```
+
+- `filename`: the file to write, relative to the project folder when a project is open. Without it, a
+  save dialog asks: in the project's `code` folder with a free name (`program.sbas`, `program-2.sbas`),
+  or in the folder you used last when no project is open. A file saved in the project opens in the editor.
 
 ## `export-patterns`
 

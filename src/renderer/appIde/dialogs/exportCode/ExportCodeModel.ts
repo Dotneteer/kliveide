@@ -107,8 +107,19 @@ const TRD_OPTION: SelectOption = labelled({ value: TRD_FORMAT, labelKey: "dialog
 export const MDR_FORMAT = "mdr";
 const MDR_OPTION: SelectOption = labelled({ value: MDR_FORMAT, labelKey: "dialog.exportCode.format.mdr" });
 
-/** The formats the running machine's code exports as */
-export function formatOptionsFor(machineId: string | undefined): SelectOption[] {
+/**
+ * The formats the running machine's code exports as
+ * @param language The build root's language: a Sinclair BASIC listing (`sinclairbas`) exports as a
+ * program on a tape, or on the machine's disk (SINCLAIR_BASIC_LISTING_PLAN §7), never as hex
+ */
+export function formatOptionsFor(machineId: string | undefined, language?: string): SelectOption[] {
+  if (language === "sinclairbas") {
+    const tapes = FORMAT_OPTIONS.filter((o) => o.value !== HEX_FORMAT);
+    if (machineId === "spp3e") return [...tapes, DSK_OPTION];
+    if (machineId === "sp128") return [...tapes, TRD_OPTION, MDR_OPTION];
+    if (machineId === "sp48") return [...tapes, MDR_OPTION];
+    return tapes;
+  }
   if (machineId === "zx81") return ZX81_FORMAT_OPTIONS;
   if (machineId === "zx80") return ZX80_FORMAT_OPTIONS;
   if (machineId === "ht1080z") return HT1080Z_FORMAT_OPTIONS;

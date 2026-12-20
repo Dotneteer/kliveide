@@ -40,6 +40,7 @@ export const E2E_CORE_TESTS: string[] = [
   "test/sp128-hw/**/*.test.ts",
   "test/timex-hw/**/*.test.ts",
   "test/spectrum-hw/**/*.test.ts",
+  "test/sinclair-basic/**/*.test.ts",
   // --- The ZX Spectrum timing test kit (`dev/plans/SPECTRUM_ULA_ACCURACY_PLAN.md` Phase 0); all slow
   "test/spectrum-kit/**/*.test.ts",
   // --- The ROM annotation tools' coverage run (`dev/patterns/annotations.md` and `dev/ai/rom-annotations/README.md`)

@@ -1,3 +1,7 @@
+import path from "path";
+
+import { BASIC_EXPORT_FORMATS, basicProgramExportFile, type BasicExportFormat } from "@common/basic/basicProgramExport";
+import { isBasicProgramOutput } from "@renderer/appIde/utils/compiler-utils";
 import { parseArgs } from "../args";
 import { compileProject } from "../compile";
 import { EXIT_BUILD_ERRORS, EXIT_OK, usageError } from "../exit-codes";
@@ -17,7 +21,8 @@ Compiles the project's build root without the IDE.
 
 Options:
   --out <file>              Write the code: Intel HEX for a .hex file, else a flat binary
-                            from the lowest to the highest address (unbanked code only)
+                            from the lowest to the highest address (unbanked code only);
+                            a Sinclair BASIC listing as a .tap, .tzx, .dsk, .trd or .mdr
   --machine <id>[:<model>]  The machine the build is for (the sjasmplus device follows it)
   --sjasmplus <path>        The sjasmplus executable (else SJASMPLUS, the project, the PATH)
   --z88dk <folder>          The z88dk installation, for a C build root (else Z88DK, the
@@ -57,6 +62,24 @@ export async function runBuildVerb(argv: string[], io: CliIo): Promise<number> {
   if (build.failed) {
     io.err(`Build failed: ${errors} error${errors === 1 ? "" : "s"}.`);
     return EXIT_BUILD_ERRORS;
+  }
+  // --- A Sinclair BASIC listing builds to a program, which --out writes as a tape or a disk
+  if (isBasicProgramOutput(build.output)) {
+    const { basicProgram } = build.output;
+    io.out(
+      `Built ${project.buildRoot}: ${basicProgram.lineCount} BASIC line${basicProgram.lineCount === 1 ? "" : "s"}, ${basicProgram.bytes.length} bytes (${basicProgram.model} BASIC).`
+    );
+    if (options.out) {
+      const file = options.out as string;
+      const format = (/\.([^.]+)$/.exec(file)?.[1] ?? "").toLowerCase() as BasicExportFormat;
+      if (!BASIC_EXPORT_FORMATS.includes(format)) {
+        throw usageError(`A Sinclair BASIC program is written as ${BASIC_EXPORT_FORMATS.map((f) => `.${f}`).join(", ")}: ${file}`);
+      }
+      const name = basicProgram.name ?? path.basename(file).replace(/\.[^.]*$/, "");
+      const data = basicProgramExportFile(format, { name, bytes: basicProgram.bytes, autostart: basicProgram.autostart });
+      io.out(`Wrote ${io.writeFile(file, data)}`);
+    }
+    return EXIT_OK;
   }
   const segments = ((build.output as { segments?: Segment[] }).segments ?? []).filter((s) => s.emittedCode?.length);
   const bytes = segments.reduce((n, s) => n + s.emittedCode.length, 0);

@@ -6,6 +6,7 @@ import { M6502Compiler } from "@main/m6502-compiler/M6502Compiler";
 import { Ca65Compiler } from "@main/ca65-integration/Ca65Compiler";
 import { ZxBasicDispatcher } from "@main/zxb-integration/ZxBasicDispatcher";
 import { Z88dkCompiler } from "@main/z88dk-integration/Z88dkCompiler";
+import { SinclairBasicCompiler } from "@main/sinclair-basic/SinclairBasicCompiler";
 
 class CompilerRegistry {
   private _compilerRegistry: Record<string, IKliveCompiler> = {};
@@ -36,5 +37,6 @@ export function createCompilerRegistry(): CompilerRegistry {
   registry.registerCompiler(new SjasmPCompiler());
   registry.registerCompiler(new Pasta80Compiler());
   registry.registerCompiler(new Z88dkCompiler());
+  registry.registerCompiler(new SinclairBasicCompiler());
   return registry;
 }

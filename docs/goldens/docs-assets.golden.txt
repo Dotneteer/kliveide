@@ -145,6 +145,11 @@
 /images/en/guides/emulator/keyboard/mouse-capture.webp
 /images/en/guides/emulator/keyboard/sp128-keyboard.webp
 /images/en/guides/emulator/keyboard/sp48-keyboard.webp
+/images/en/guides/languages/sinclair-basic-machines/invaders-48k.webp
+/images/en/guides/languages/sinclair-basic-machines/plus3-rings.webp
+/images/en/guides/languages/sinclair-basic/rom-error.webp
+/images/en/guides/languages/sinclair-basic/rom-error.webp.json
+/images/en/guides/languages/sinclair-basic/running.webp
 /images/en/guides/languages/sjasmplus/integration-dialog.webp
 /images/en/guides/machines/cambridge-z88/z88-index.webp
 /images/en/guides/machines/commodore-64/c64-keyboard.webp

@@ -261,6 +261,14 @@ merely uncoloured, which no route diff can see.
 - The Klive BASIC provenance rule still applies: the kit's runtime and stdlib are never read to
   design Klive BASIC.
 
+## Sinclair BASIC listings
+
+- `.sbas` files (language `sinclairbas`) are Spectrum BASIC as numbered text: the ROM itself checks
+  every line, Run puts the program at PROG and types RUN, Export writes a tape or disk, and the BASIC
+  Listing panel saves the machine's program back as a listing (`expbas`). No debugging, by decision.
+  **Read `dev/ai/sinclair-basic.md` before changing them**: where things are, the pinned ROM entry
+  points, the round-trip guarantee, and that zmakebas is only ever run as an oracle.
+
 ## ZX Spectrum Next Test Harness
 
 - **Test ZX Spectrum Next hardware behaviour with the harness in `test/harness/zxnext/`; read its

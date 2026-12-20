@@ -1,0 +1,150 @@
+---
+description: "Write ZX Spectrum BASIC as a numbered text listing, have the Spectrum ROM check every line as you type, then run it in the machine's own BASIC or export it to a tape or a disk."
+---
+
+import { Steps } from 'nextra/components'
+
+# Sinclair BASIC listings
+
+A **Sinclair BASIC listing** is a text file of numbered BASIC lines, written the way you would type
+them into the Spectrum. Klive checks every line with the Spectrum ROM's own syntax check while you
+type, puts the program into the machine's memory and runs it there, in the ROM's BASIC. Use it for
+programs meant for the Spectrum's own interpreter; for a compiled BASIC, see
+[Boriel BASIC](/en/guides/languages/boriel-basic/).
+
+*Applies to: ZX Spectrum 48K, 128K/+2 and +2A/+3.*
+
+What each of these machines' BASIC adds, and how to save a program for each, is in
+[Sinclair BASIC on the 48K, 128K and +3](/en/guides/languages/sinclair-basic-machines/).
+
+The format is the one zmakebas reads, so a listing written for zmakebas builds in Klive, and a
+listing written in Klive builds with zmakebas (its `#!` lines are comments there).
+
+## Write and run a program
+
+<Steps>
+
+### Create a project
+
+Create a project for the ZX Spectrum 48K, 128K or +2A/+3 with the `sinclair-basic` template
+(**File › New Project**, or `newp sp48 MyProgram sinclair-basic -o` at the
+[command prompt](/en/guides/editing/command-prompt/); `-o` opens the new project in Klive). Its build root is `code/program.sbas`.
+In any other project, add a `.sbas` file and make it the build root.
+
+### Write the listing
+
+Type numbered lines. Keywords may be written in any case, with or without the spaces the
+ROM shows (`GOTO` and `GO TO` are the same keyword). After a short pause, Klive passes every line to
+the ROM's own syntax check, so a line the ROM would refuse is marked where the ROM puts its
+error cursor, with the ROM's report. The editor marks these errors when **Settings › Editor ›
+Compile in the background** is on; it is off by default (see
+[Background compilation](/en/guides/projects/background-compilation/)). With it off, **Build** lists
+the same errors in the Build output.
+
+<Shot
+  src="guides/languages/sinclair-basic/rom-error.webp"
+  alt="A listing in the editor: line 30, FOR i=0 TO 7 BORDER i, is marked at BORDER with 'Nonsense in BASIC'"
+  caption="The ROM refuses line 30: a FOR statement needs a colon before BORDER."
+  markers={["error"]}
+  width={760}
+/>
+
+1. The line the ROM refuses. The squiggle is where the ROM's error cursor stops.
+
+### Run it
+
+Click **Run** (or run the `run` command). Klive builds the program, puts it into memory at the
+start of the BASIC program area, and types `RUN` with the machine's own keys. **Inject** puts the
+program in memory and stops at the editor, so you can `LIST`, change and `RUN` it yourself.
+
+<Shot
+  src="guides/languages/sinclair-basic/running.webp"
+  alt="The emulator's screen: a blue paper with 'Hello from Klive!' in the middle and 'Press a key' at the bottom"
+  caption="The program running on the 48K."
+  width={520}
+/>
+
+</Steps>
+
+A Sinclair BASIC program runs in the ROM, so **Debug** does not work for it: Klive says so and
+does not start the machine. Breakpoints cannot be set in a listing.
+
+## The listing format
+
+| You write | What it is |
+|-----------|------------|
+| `10 PRINT "Hi"` | A BASIC line: its number, then the statements |
+| a `\` as a line's last character | The line goes on in the next line |
+| `# text` | A comment; blank lines are ignored too |
+| `#!name hello` | A directive (see below) |
+| `` ` `` (backquote) | The £ sign |
+| `\*` | The © sign |
+| `\a` to `\u` | The user-defined graphics A to U (`\t` and `\u` only in 48 BASIC) |
+| `\` and two characters from space, `.`, `'`, `:` | A block graphic, drawn as its two halves: `\:'` is the left half and the top right quarter |
+| `\@`, `\\` | The `@` and `\` characters themselves |
+| `\{16}`, `\{0x10}` | A byte by its code, for colour codes such as INK and PAPER inside strings |
+
+Klive also reads the characters £, © and the block graphics as themselves, so a listing copied out
+of a web page reads back.
+
+### Directives
+
+Directives sit in comment lines starting with `#!`, at the top of the file:
+
+| Directive | Meaning |
+|-----------|---------|
+| `#!name hello` | The program's name on a tape (up to 10 characters) |
+| `#!autostart 10` | The line Run starts from and a tape starts itself at; `none` for no autostart |
+| `#!model 128` | 128 BASIC: `SPECTRUM` and `PLAY` are keywords. `#!model 48` is 48 BASIC. Without it, the listing is for the machine's own BASIC |
+| `#!labels start=10 step=2` | Label mode: lines have no numbers, Klive numbers them; `@loop:` names a line and `@loop` stands for its number |
+| `#!strict` | An out-of-order or repeated line number is an error, not a warning |
+
+### Errors
+
+Klive reports two kinds of problems:
+
+- **Listing errors**, which it finds itself: a string not closed, a character the Spectrum does
+  not have, an unknown escape, a line number outside 1 to 9999, a number out of the Spectrum's
+  range. A line out of order or repeated is a warning: the program is built sorted, and a later line
+  replaces an earlier one with its number, as typing them would.
+- **Syntax errors, found by the ROM**: each line is checked by the ROM of the 48K, the 128K or,
+  for 128 BASIC on the +2A/+3, the +3's own (`Nonsense in BASIC`, with the ROM's report code), so Klive and the Spectrum agree on what a valid
+  line is. When 48 BASIC stops at `PLAY` or `SPECTRUM`, the error names the word and says it is
+  128 BASIC.
+
+## Export to a tape or a disk
+
+**Export** (or the `expc` command) saves the program as a file the Spectrum loads:
+
+| Format | What you get |
+|--------|--------------|
+| `.tap`, `.tzx` | A tape with the program, named by `#!name`, starting itself at `#!autostart` |
+| `.dsk` | A +3 disk whose `DISK` program the +3's Loader runs |
+| `.trd` | A TR-DOS disk whose `boot` program runs when TR-DOS boots it |
+| `.mdr` | A Microdrive cartridge whose `run` program `RUN` loads from it |
+
+From the command line, `klive build` writes the same files with `--out program.tap`, and `klive run`
+builds and runs the listing.
+
+## Save a program from the machine as a listing
+
+The other way round: the [BASIC Listing](/en/guides/analysis/basic-listing/) view's
+**Save as Sinclair BASIC listing** button saves the program in the machine's memory as a listing
+(the `expbas` command does the same). With a project open, the file goes into the project's `code`
+folder and opens in the editor; without one, you choose where to save it. The listing builds back
+into the same bytes. Anything that cannot come back exactly, such as a line number 0 that some
+protected programs use, is written anyway and reported in the Output pane.
+
+## Using `.bas` for listings
+
+`.bas` files are Boriel BASIC by default. A project that keeps its listings as `.bas` maps `.bas` to
+Sinclair BASIC in its `languages` setting: with the project open, `set languages.sinclairbas ".bas"` (see
+[File types](/en/guides/projects/file-types/#use-your-own-extensions)).
+
+## Related
+
+- [Sinclair BASIC on the 48K, 128K and +3](/en/guides/languages/sinclair-basic-machines/)
+- [The BASIC Listing view](/en/guides/analysis/basic-listing/)
+- [Exporting your program](/en/guides/projects/exporting-code/)
+- [Boriel BASIC](/en/guides/languages/boriel-basic/)
+- [Commands: `expbas` and `expc`](/en/reference/commands/#expbas)

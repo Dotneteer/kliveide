@@ -97,7 +97,8 @@ export function fakeExportCodePorts(over: ExportCodeHarnessOptions = {}): Export
       runExport: vi.fn(
         service.runExport ?? (async () => over.result ?? { success: true, finalMessage: undefined })
       ),
-      notify: vi.fn(service.notify ?? (async () => undefined))
+      notify: vi.fn(service.notify ?? (async () => undefined)),
+      declaredProgramName: vi.fn(service.declaredProgramName ?? (async () => undefined))
     }
   };
 }

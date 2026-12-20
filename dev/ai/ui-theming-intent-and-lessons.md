@@ -3691,8 +3691,11 @@ warning hue would read as a warning.
     their own hex. Those are a genuine file icon theme and were deliberately left alone — a rule
     against tinting type icons must not be read as licence to strip them. A new source-file badge
     follows them: a tile in a hue no other badge uses (`file-k6502-asm` is `#8A5CF0` beside the Z80's
-    `#0078C0`) with a white stroked glyph, measured to hold ≥4:1 for the glyph on the tile and ≥3.5:1
-    for the tile on the dark and light explorer rows.
+    `#0078C0`, `file-sinclairbas` the Spectrum-stripe red `#E33939`) with a white stroked glyph, measured
+    to hold ≥4:1 for the glyph on the tile and ≥3.5:1 for the tile on the dark (`#202020`) and light
+    (`#f1f1f1`) explorer rows. Those three bounds leave a narrow luminance band (about 0.175-0.21): a
+    near-black or a pale tile cannot meet them, whatever its hue, so pick the hue first and then search
+    the band for its shade rather than eyeballing one.
 - **Icons are a system or they are noise.** The breakpoint set was a lightning bolt borrowed from
   another family plus four glyphs mixing solid slabs with hairline outlines, two of them with arrows
   clipped off the top edge. Redrawn on Lucide's grid (24×24, `stroke-width 2`, round caps,

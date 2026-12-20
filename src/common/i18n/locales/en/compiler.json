@@ -1722,5 +1722,193 @@
   "@compiler.m6502.completion.function": {
     "context": "Code editor, Klive 6502 assembly: the detail beside a built-in function of expressions in the completion list.",
     "maxChars": 40
+  },
+  "compiler.sinclair.S001": "A string is not closed",
+  "@compiler.sinclair.S001": {
+    "context": "Sinclair BASIC listing message S001, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep BASIC keywords (PRINT, BIN, DEF FN, SPECTRUM, PLAY, ...), escapes (\\a, \\{14}, ...), directives (#!name, #!labels, ...) and quoted source text exactly as they are."
+  },
+  "compiler.sinclair.S002": "\"{char}\" is not a ZX Spectrum character",
+  "@compiler.sinclair.S002": {
+    "context": "Sinclair BASIC listing message S002, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep BASIC keywords (PRINT, BIN, DEF FN, SPECTRUM, PLAY, ...), escapes (\\a, \\{14}, ...), directives (#!name, #!labels, ...) and quoted source text exactly as they are.",
+    "placeholders": {
+      "char": "The character from the listing, verbatim"
+    }
+  },
+  "compiler.sinclair.S003": "Unknown escape: {escape}",
+  "@compiler.sinclair.S003": {
+    "context": "Sinclair BASIC listing message S003, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep BASIC keywords (PRINT, BIN, DEF FN, SPECTRUM, PLAY, ...), escapes (\\a, \\{14}, ...), directives (#!name, #!labels, ...) and quoted source text exactly as they are.",
+    "placeholders": {
+      "escape": "The escape as written in the listing, starting with a backslash, verbatim"
+    }
+  },
+  "compiler.sinclair.S004": "A raw byte escape needs a number from 0 to 255: {escape}",
+  "@compiler.sinclair.S004": {
+    "context": "Sinclair BASIC listing message S004, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep BASIC keywords (PRINT, BIN, DEF FN, SPECTRUM, PLAY, ...), escapes (\\a, \\{14}, ...), directives (#!name, #!labels, ...) and quoted source text exactly as they are.",
+    "placeholders": {
+      "escape": "The escape as written in the listing (a backslash, then a number in braces), verbatim"
+    }
+  },
+  "compiler.sinclair.S005": "The line has no line number",
+  "@compiler.sinclair.S005": {
+    "context": "Sinclair BASIC listing message S005, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep BASIC keywords (PRINT, BIN, DEF FN, SPECTRUM, PLAY, ...), escapes (\\a, \\{14}, ...), directives (#!name, #!labels, ...) and quoted source text exactly as they are."
+  },
+  "compiler.sinclair.S006": "Line number {number} is out of the range 1 to 9999",
+  "@compiler.sinclair.S006": {
+    "context": "Sinclair BASIC listing message S006, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep BASIC keywords (PRINT, BIN, DEF FN, SPECTRUM, PLAY, ...), escapes (\\a, \\{14}, ...), directives (#!name, #!labels, ...) and quoted source text exactly as they are.",
+    "placeholders": {
+      "number": "A line number, verbatim"
+    }
+  },
+  "compiler.sinclair.S007": "Line {number} is out of order; the program is built sorted",
+  "@compiler.sinclair.S007": {
+    "context": "Sinclair BASIC listing message S007, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep BASIC keywords (PRINT, BIN, DEF FN, SPECTRUM, PLAY, ...), escapes (\\a, \\{14}, ...), directives (#!name, #!labels, ...) and quoted source text exactly as they are.",
+    "placeholders": {
+      "number": "A line number, verbatim"
+    }
+  },
+  "compiler.sinclair.S008": "Line {number} appears more than once; the later one is kept",
+  "@compiler.sinclair.S008": {
+    "context": "Sinclair BASIC listing message S008, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep BASIC keywords (PRINT, BIN, DEF FN, SPECTRUM, PLAY, ...), escapes (\\a, \\{14}, ...), directives (#!name, #!labels, ...) and quoted source text exactly as they are.",
+    "placeholders": {
+      "number": "A line number, verbatim"
+    }
+  },
+  "compiler.sinclair.S009": "Undefined label: @{name}",
+  "@compiler.sinclair.S009": {
+    "context": "Sinclair BASIC listing message S009, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep BASIC keywords (PRINT, BIN, DEF FN, SPECTRUM, PLAY, ...), escapes (\\a, \\{14}, ...), directives (#!name, #!labels, ...) and quoted source text exactly as they are.",
+    "placeholders": {
+      "name": "A label name from the listing, verbatim (keep the @ before it)"
+    }
+  },
+  "compiler.sinclair.S010": "Label @{name} is defined more than once",
+  "@compiler.sinclair.S010": {
+    "context": "Sinclair BASIC listing message S010, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep BASIC keywords (PRINT, BIN, DEF FN, SPECTRUM, PLAY, ...), escapes (\\a, \\{14}, ...), directives (#!name, #!labels, ...) and quoted source text exactly as they are.",
+    "placeholders": {
+      "name": "A label name from the listing, verbatim (keep the @ before it)"
+    }
+  },
+  "compiler.sinclair.S011": "The number {number} is out of the ZX Spectrum's range",
+  "@compiler.sinclair.S011": {
+    "context": "Sinclair BASIC listing message S011, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep BASIC keywords (PRINT, BIN, DEF FN, SPECTRUM, PLAY, ...), escapes (\\a, \\{14}, ...), directives (#!name, #!labels, ...) and quoted source text exactly as they are.",
+    "placeholders": {
+      "number": "A number as written in the listing, verbatim"
+    }
+  },
+  "compiler.sinclair.S012": "BIN {number} does not fit in 16 bits",
+  "@compiler.sinclair.S012": {
+    "context": "Sinclair BASIC listing message S012, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep BASIC keywords (PRINT, BIN, DEF FN, SPECTRUM, PLAY, ...), escapes (\\a, \\{14}, ...), directives (#!name, #!labels, ...) and quoted source text exactly as they are.",
+    "placeholders": {
+      "number": "A hexadecimal number as written in the listing (0x...), verbatim"
+    }
+  },
+  "compiler.sinclair.S013": "{escape} is a 48K UDG; with #!model 128 its code is a keyword",
+  "@compiler.sinclair.S013": {
+    "context": "Sinclair BASIC listing message S013, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep BASIC keywords (PRINT, BIN, DEF FN, SPECTRUM, PLAY, ...), escapes (\\a, \\{14}, ...), directives (#!name, #!labels, ...) and quoted source text exactly as they are.",
+    "placeholders": {
+      "escape": "The escape as written in the listing (a backslash and t or u), verbatim"
+    }
+  },
+  "compiler.sinclair.S014": "Unknown directive: #!{directive}",
+  "@compiler.sinclair.S014": {
+    "context": "Sinclair BASIC listing message S014, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep BASIC keywords (PRINT, BIN, DEF FN, SPECTRUM, PLAY, ...), escapes (\\a, \\{14}, ...), directives (#!name, #!labels, ...) and quoted source text exactly as they are.",
+    "placeholders": {
+      "directive": "The directive's name from the listing, verbatim (keep the #! before it)"
+    }
+  },
+  "compiler.sinclair.S015": "Invalid value for #!{directive}: {value}",
+  "@compiler.sinclair.S015": {
+    "context": "Sinclair BASIC listing message S015, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep BASIC keywords (PRINT, BIN, DEF FN, SPECTRUM, PLAY, ...), escapes (\\a, \\{14}, ...), directives (#!name, #!labels, ...) and quoted source text exactly as they are.",
+    "placeholders": {
+      "directive": "The directive's name, verbatim (keep the #! before it)",
+      "value": "The value written after it, verbatim"
+    }
+  },
+  "compiler.sinclair.S016": "The program name \"{name}\" is longer than 10 characters",
+  "@compiler.sinclair.S016": {
+    "context": "Sinclair BASIC listing message S016, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep BASIC keywords (PRINT, BIN, DEF FN, SPECTRUM, PLAY, ...), escapes (\\a, \\{14}, ...), directives (#!name, #!labels, ...) and quoted source text exactly as they are.",
+    "placeholders": {
+      "name": "The name from the #!name directive, verbatim"
+    }
+  },
+  "compiler.sinclair.S017": "The autostart line {target} does not exist",
+  "@compiler.sinclair.S017": {
+    "context": "Sinclair BASIC listing message S017, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep BASIC keywords (PRINT, BIN, DEF FN, SPECTRUM, PLAY, ...), escapes (\\a, \\{14}, ...), directives (#!name, #!labels, ...) and quoted source text exactly as they are.",
+    "placeholders": {
+      "target": "A line number or @label from the #!autostart directive, verbatim"
+    }
+  },
+  "compiler.sinclair.S018": "Label @{name} has no line after it",
+  "@compiler.sinclair.S018": {
+    "context": "Sinclair BASIC listing message S018, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep BASIC keywords (PRINT, BIN, DEF FN, SPECTRUM, PLAY, ...), escapes (\\a, \\{14}, ...), directives (#!name, #!labels, ...) and quoted source text exactly as they are.",
+    "placeholders": {
+      "name": "A label name from the listing, verbatim (keep the @ before it)"
+    }
+  },
+  "compiler.sinclair.S019": "The last line ends with a backslash, but no line follows",
+  "@compiler.sinclair.S019": {
+    "context": "Sinclair BASIC listing message S019, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep BASIC keywords (PRINT, BIN, DEF FN, SPECTRUM, PLAY, ...), escapes (\\a, \\{14}, ...), directives (#!name, #!labels, ...) and quoted source text exactly as they are."
+  },
+  "compiler.sinclair.S021": "Line {number} has no statement",
+  "@compiler.sinclair.S021": {
+    "context": "Sinclair BASIC listing message S021, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep BASIC keywords (PRINT, BIN, DEF FN, SPECTRUM, PLAY, ...), escapes (\\a, \\{14}, ...), directives (#!name, #!labels, ...) and quoted source text exactly as they are.",
+    "placeholders": {
+      "number": "A line number, verbatim"
+    }
+  },
+  "compiler.sinclair.W001": "Line number {number} cannot be typed on a ZX Spectrum; the listing refuses it when read back",
+  "@compiler.sinclair.W001": {
+    "context": "Sinclair BASIC listing export warning W001, shown in the Output pane when the BASIC Listing panel's program is saved as a listing file, after its code (the code stays visible in every language, so users can search for it). It says a line will not read back exactly as the machine stores it.",
+    "placeholders": {
+      "number": "A line number, verbatim"
+    }
+  },
+  "compiler.sinclair.W002": "Line {number} does not end where its length says; it may not read back the same",
+  "@compiler.sinclair.W002": {
+    "context": "Sinclair BASIC listing export warning W002, shown in the Output pane when the BASIC Listing panel's program is saved as a listing file, after its code (the code stays visible in every language, so users can search for it). It says a line will not read back exactly as the machine stores it.",
+    "placeholders": {
+      "number": "A line number, verbatim"
+    }
+  },
+  "compiler.sinclair.W003": "Line {number} runs past the end of the program; it was cut off",
+  "@compiler.sinclair.W003": {
+    "context": "Sinclair BASIC listing export warning W003, shown in the Output pane when the BASIC Listing panel's program is saved as a listing file, after its code (the code stays visible in every language, so users can search for it). It says a line will not read back exactly as the machine stores it.",
+    "placeholders": {
+      "number": "A line number, verbatim"
+    }
+  },
+  "compiler.sinclair.W004": "Line {number} is out of order in memory; reading the listing back sorts it",
+  "@compiler.sinclair.W004": {
+    "context": "Sinclair BASIC listing export warning W004, shown in the Output pane when the BASIC Listing panel's program is saved as a listing file, after its code (the code stays visible in every language, so users can search for it). It says a line will not read back exactly as the machine stores it.",
+    "placeholders": {
+      "number": "A line number, verbatim"
+    }
+  },
+  "compiler.sinclair.W005": "Line {number} may not read back exactly as the machine stores it",
+  "@compiler.sinclair.W005": {
+    "context": "Sinclair BASIC listing export warning W005, shown in the Output pane when the BASIC Listing panel's program is saved as a listing file, after its code (the code stays visible in every language, so users can search for it). It says a line will not read back exactly as the machine stores it.",
+    "placeholders": {
+      "number": "A line number, verbatim"
+    }
+  },
+  "compiler.sinclair.S100": "Nonsense in BASIC: the ZX Spectrum ROM's syntax check stops here (report {report})",
+  "@compiler.sinclair.S100": {
+    "context": "Sinclair BASIC listing build ERROR, shown in the editor and the Build output at the place in the line where the ZX Spectrum's own ROM refused it while checking its syntax, as typing the line would. \"Nonsense in BASIC\" is the ROM's own report text: keep it in English so users can recognise it.",
+    "placeholders": {
+      "report": "The ROM's report code, a letter or digit such as C, verbatim"
+    }
+  },
+  "compiler.sinclair.S102": "{keyword} is a 128 BASIC keyword, and this listing is 48 BASIC: write #!model 128 at its top to use {keyword} (on a 128K, +2, +2A or +3)",
+  "@compiler.sinclair.S102": {
+    "context": "Sinclair BASIC listing build ERROR, shown where the ZX Spectrum 48K ROM's syntax check stopped at PLAY or SPECTRUM, two commands only 128 BASIC has. '#!model 128' is a directive written in the listing file: keep it verbatim. 128K, +2, +2A and +3 are ZX Spectrum models: keep them verbatim.",
+    "placeholders": {
+      "keyword": "PLAY or SPECTRUM, a BASIC keyword, verbatim"
+    }
+  },
+  "compiler.sinclair.S101": "Line {number} could not be checked by the ZX Spectrum ROM; it is built as written",
+  "@compiler.sinclair.S101": {
+    "context": "Sinclair BASIC listing build WARNING: the emulated ZX Spectrum used to check the line's syntax did not finish the check, so the line is stored without the ROM's check.",
+    "placeholders": {
+      "number": "A BASIC line number, verbatim"
+    }
   }
 }

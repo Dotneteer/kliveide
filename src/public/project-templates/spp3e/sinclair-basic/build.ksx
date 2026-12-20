@@ -1,0 +1,17 @@
+// --- A Sinclair BASIC listing runs in the ROM's own BASIC: it can be built, run, injected and
+// --- exported, but not debugged
+export function buildCode() {
+  $command("klive.compile")
+}
+
+export function injectCode() {
+  $command("klive.inject")
+}
+
+export function runCode() {
+  $command("klive.run")
+}
+
+export function exportCode() {
+  $command("display-dialog export")
+}

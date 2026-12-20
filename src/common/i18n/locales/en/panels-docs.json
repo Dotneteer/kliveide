@@ -3852,5 +3852,9 @@
   "@panels.doc.ioLog.framingError": {
     "context": "Last column of the I/O Log document on a serial event row: the byte's stop bit was 0, so the speed or the data was wrong. A serial line term.",
     "maxChars": 24
+  },
+  "panels.doc.basic.saveListing": "Save as Sinclair BASIC listing",
+  "@panels.doc.basic.saveListing": {
+    "context": "Tooltip of a button in the BASIC Listing panel's header (ZX Spectrum machines only). It saves the program in the machine's memory as a Sinclair BASIC listing: a text file of numbered BASIC lines Klive can build back into the program. With a project open the file goes into the project and opens in the editor."
   }
 }

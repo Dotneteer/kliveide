@@ -1,3 +1,4 @@
+import { ExportBasicListingCommand } from "./commands/ExportBasicListingCommand";
 import { ViceLabelsCommand } from "./commands/ViceLabelsCommand";
 import {
   RzxPlayCommand,
@@ -347,6 +348,7 @@ export function registerIdeCommands(cmdSrv: IIdeCommandService): void {
   cmdSrv.registerCommand(new RunCodeCommand());
   cmdSrv.registerCommand(new DebugCodeCommand());
   cmdSrv.registerCommand(new ExportCodeCommand());
+  cmdSrv.registerCommand(new ExportBasicListingCommand());
 
   cmdSrv.registerCommand(new ProjectListExcludedItemsCommand());
   cmdSrv.registerCommand(new ProjectExcludeItemsCommand());

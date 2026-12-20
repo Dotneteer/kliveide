@@ -27,6 +27,7 @@ import { menuTapeLoadFlow } from "../tapeLoadFlows";
 import { getSp128Timing, type Sp128Timing } from "./sp128Timings";
 import { MC_DISK_SUPPORT, MC_DIVMMC, MC_INTERFACE1, MC_SP128_TIMING } from "@common/machines/constants";
 import { divMmcPartitionLabels } from "../zxSpectrum/divmmc/divMmcCoreBridge";
+import { injectBasicProgram } from "@emu/machines/zxSpectrum/basicProgramFlow";
 
 /**
  * The model's configuration under the project's: the project's own settings win, except the timing,
@@ -241,6 +242,11 @@ export abstract class ZxSpectrum128WasmHost extends ZxSpectrumBase {
   }
 
   injectCodeToRun(codeToInject: CodeToInject): number {
+    // --- A BASIC program goes where LOAD puts one; the editor goes on where it was
+    if (codeToInject.basicProgram) {
+      injectBasicProgram(this, codeToInject.basicProgram);
+      return this.pc;
+    }
     injectSpectrumCode(this, codeToInject);
     return codeToInject.entryAddress ?? codeToInject.segments[0].startAddress;
   }

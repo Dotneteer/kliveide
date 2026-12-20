@@ -1,0 +1,4 @@
+# +3 BASIC: CAT and ERASE pass only the +3's own line check
+#!name disk
+10 CAT "a:"
+20 ERASE "a:old"

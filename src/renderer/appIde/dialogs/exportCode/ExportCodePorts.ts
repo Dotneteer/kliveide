@@ -25,6 +25,9 @@ export type ExportCodeServicePort = {
   // --- Runs the `expc` command against the build output pane.
   runExport(command: string): Promise<ExportCommandResult>;
   notify(type: "info" | "error", title: string, message: string): Promise<void>;
+  // --- The name the program gives itself (a Sinclair BASIC listing's `#!name`), read when the
+  // --- dialog opens; it replaces the names saved from the last export
+  declaredProgramName?(): Promise<string | undefined>;
 };
 
 export type ExportCodeClosePort = {

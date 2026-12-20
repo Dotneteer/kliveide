@@ -22,6 +22,9 @@ import { loadSpectrumSnapshot } from "@renderer/appEmu/machines/spectrumSnapshot
 import { loadMachineStateFile } from "@renderer/appEmu/machines/machineStateFile";
 import { loadNexFileContents } from "@renderer/appIde/DocumentPanels/Next/nexFileLoader";
 import { compileProject } from "../compile";
+import { injectionFlowFor } from "@emu/machines/zxSpectrum/basicProgramFlow";
+import { basicProgramToInject } from "@renderer/appIde/utils/basic-program-run";
+import { isBasicProgramOutput } from "@renderer/appIde/utils/compiler-utils";
 import { CliError, EXIT_BUILD_ERRORS, usageError } from "../exit-codes";
 import { gccDiagnostic } from "../format";
 import { createCliMachine, romOverrides } from "../headless";
@@ -226,8 +229,14 @@ async function loadProjectInput(folder: string, options: RunInputOptions, io: Cl
     modelType?: number;
     injectOptions?: Record<string, boolean>;
   };
+  // --- A Sinclair BASIC listing: the program goes in at PROG and RUN is typed, as the IDE's Run does
+  const basicPlan = isBasicProgramOutput(build.output)
+    ? basicProgramToInject(machine.machineId, build.output, "run")
+    : undefined;
+  if (basicPlan && "error" in basicPlan) throw usageError(basicPlan.error);
+  const basicCode = basicPlan && "code" in basicPlan ? basicPlan.code : undefined;
   const segments = (output.segments ?? []).filter((s) => s.emittedCode?.length);
-  if (!segments.length) throw usageError("The build emits no code to run.");
+  if (!segments.length && !basicCode) throw usageError("The build emits no code to run.");
 
   const headless = await createCliMachine({
     machineId: machine.machineId,
@@ -238,7 +247,7 @@ async function loadProjectInput(folder: string, options: RunInputOptions, io: Cl
     env: io.env
   });
   const model = bootModelFor(machine.machineId, output.modelType);
-  const code: CodeToInject = {
+  const code: CodeToInject = basicCode ?? {
     model,
     entryAddress: output.entryAddress,
     subroutine: output.injectOptions?.["subroutine"],
@@ -253,7 +262,7 @@ async function loadProjectInput(folder: string, options: RunInputOptions, io: Cl
     notes.push("The ZX Spectrum Next build was injected into a reset machine (the IDE's run boots NextZXOS and loads it as a .nex file).");
   } else {
     try {
-      playInjectionFlow(m, await headless.getCodeInjectionFlow(model), { code });
+      playInjectionFlow(m, injectionFlowFor(await headless.getCodeInjectionFlow(code.model), code), { code });
     } catch (err) {
       throw usageError(`The machine did not reach the point where code is injected: ${err instanceof Error ? err.message : String(err)}`);
     }

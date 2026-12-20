@@ -1,0 +1,241 @@
+---
+description: "Write Sinclair BASIC for the ZX Spectrum 48K, 128K/+2 and +2A/+3: pick the BASIC a program runs in, use each machine's extras (user-defined graphics, PLAY, the RAM disk, the M: drive) and export the program on the tape, cartridge or disk that machine loads."
+---
+
+import { Steps } from 'nextra/components'
+
+# Sinclair BASIC on the 48K, 128K and +3
+
+Klive's [Sinclair BASIC listings](/en/guides/languages/sinclair-basic/) run on three Spectrums, and
+each has its own BASIC: the 48K has 48 BASIC, the 128K and +2 have 128 BASIC, and the +2A and +3
+have +3 BASIC. This guide shows which BASIC a listing runs in, what each machine adds, and how to
+get a finished program onto the medium that machine loads from. Each section has a short program to
+try; all of them are tested on the emulated machines.
+
+*Applies to: ZX Spectrum 48K, 128K/+2 and +2A/+3.*
+
+## Which BASIC a listing runs in
+
+A listing is written for **48 BASIC** or **128 BASIC**. The `#!model` directive at the top of the
+file says which; without it, the listing is for the BASIC of the machine Klive is emulating. The
+two differ in two keywords: 128 BASIC has `SPECTRUM` and `PLAY`, and uses their codes for them, where
+48 BASIC has the user-defined graphics T and U.
+
+| Machine | Without `#!model` | With `#!model 48` | With `#!model 128` |
+|---------|-------------------|-------------------|--------------------|
+| ZX Spectrum 48K | 48 BASIC | 48 BASIC | Run refuses: the 48K has no 128 BASIC |
+| ZX Spectrum 128K/+2 | 128 BASIC | 48 BASIC, chosen from the start-up menu | 128 BASIC |
+| ZX Spectrum +2A/+3 | +3 BASIC | 48 BASIC, chosen from the start-up menu | +3 BASIC |
+
+**Run** takes the machine to that BASIC the way you would: on the 128K and the +3 it chooses the
+item from the start-up menu, then puts the program in memory and types `RUN`. Klive checks the lines
+with the ROM of the BASIC they are for: the 48K's for 48 BASIC, the 128K's for 128 BASIC, and on the
++2A/+3 the machine's own ROM, so the +3's disk commands pass the check there and nowhere else.
+
+To change the machine, use **Machine › Machine Type** (see
+[Choosing a machine](/en/guides/emulator/choosing-a-machine/)); a project's listing builds for the
+machine that is running.
+
+## The ZX Spectrum 48K: 48 BASIC
+
+48 BASIC is the BASIC of every Spectrum. On the 48K, a listing always runs in it. This program
+defines a user-defined graphic from `DATA` lines, draws rows of it in different colours and beeps
+once per row:
+
+<Steps>
+
+### Create the project
+
+Create a project for the **ZX Spectrum 48K** with the `sinclair-basic` template (**File › New
+Project**, or `newp sp48 Invaders sinclair-basic -o` at the
+[command prompt](/en/guides/editing/command-prompt/); `-o` opens the new project in Klive).
+
+### Write the program
+
+Replace the contents of `code/program.sbas` with:
+
+```basic fixture="invaders.sbas"
+# 48 BASIC: a user-defined graphic, drawn from DATA
+#!name invaders
+#!autostart 10
+
+10 FOR i=0 TO 7: READ b: POKE USR "a"+i,b: NEXT i
+20 DATA BIN 00011000,BIN 00111100,BIN 01111110,BIN 11011011
+30 DATA BIN 11111111,BIN 00100100,BIN 01011010,BIN 10100101
+40 BORDER 0: PAPER 0: INK 7: CLS
+50 PRINT AT 1,9; INK 6;"UDG invaders"
+60 FOR y=4 TO 12 STEP 2
+70 FOR x=4 TO 26 STEP 3: PRINT AT y,x; INK y/2;"\a": NEXT x
+80 BEEP 0.05,y: NEXT y
+90 PRINT AT 21,0;"Press a key": PAUSE 0: GO TO 40
+```
+
+`\a` in the string is the user-defined graphic A, the character whose shape line 10 pokes into
+memory at `USR "a"`. The 48K has 21 of them, `\a` to `\u`.
+
+### Run it
+
+Click **Run**. The ROM checks every line as the program builds, then the 48K runs it:
+
+<Shot
+  src="guides/languages/sinclair-basic-machines/invaders-48k.webp"
+  alt="The 48K's screen: 'UDG invaders' at the top, five rows of small invader graphics in different colours, 'Press a key' at the bottom"
+  caption="The program on the 48K: one user-defined graphic, printed in five colours."
+  width={520}
+/>
+
+</Steps>
+
+### Save it for a 48K
+
+**Export** (or `expc invaders.tap`) offers these formats on the 48K:
+
+| Format | How the 48K loads it |
+|--------|----------------------|
+| `.tap`, `.tzx` | `LOAD ""` from the tape. With `#!autostart 10`, the program starts itself at line 10 |
+| `.mdr` | A Microdrive cartridge with the program as `run`. Connect the Interface 1 (**Machine › Interfaces › Interface 1**), insert the cartridge and choose **Machine › Interfaces › Boot Cartridge in Microdrive 1** (see [Microdrives](/en/guides/media/microdrives/)) |
+
+A program written for 48 BASIC runs on every later Spectrum too, so a 48 BASIC tape is the one to
+share when you do not know the reader's machine.
+
+## The ZX Spectrum 128K and +2: 128 BASIC
+
+128 BASIC adds `PLAY`, which plays music on the AY sound chip in three voices, and a **RAM disk** in
+the extra memory: `SAVE !`, `LOAD !`, `CAT !` and `ERASE !` work on it as on a tape, and much
+faster. This program plays a chord progression, then keeps an array on the RAM disk and reads it
+back into another:
+
+```basic fixture="tune.sbas"
+# 128 BASIC: three voices with PLAY, and an array kept on the RAM disk
+#!model 128
+#!name tune
+
+10 CLS: PRINT AT 2,4;"Three voices on the AY chip"
+20 LET a$="T120O5cegeC4c"
+30 LET b$="O4ceg2e4C"
+40 LET c$="O3c8&c"
+50 PLAY a$,b$,c$
+60 DIM s(5): FOR i=1 TO 5: LET s(i)=i*i: NEXT i
+70 SAVE !"squares" DATA s()
+80 LOAD !"squares" DATA t()
+90 PRINT AT 6,4;"From the RAM disk:"
+100 FOR i=1 TO 5: PRINT TAB 6;t(i): NEXT i
+```
+
+Create the project for the **ZX Spectrum 128K** (`newp sp128 Tune sinclair-basic -o`), put the program in
+`code/program.sbas` and click **Run**. The three strings of line 50 are the three voices: `T` sets the
+tempo, `O` the octave, a digit the length of the notes after it, `&` is a rest, and a capital letter
+is a note an octave up. The screen then lists 1, 4, 9, 16 and 25, read back from the RAM disk.
+
+`#!model 128` makes `PLAY` a keyword even if the machine running is a 48K, where Run then refuses
+the program with *This listing is for 128 BASIC (#!model 128), which the ZX Spectrum 48K does not
+have* rather than letting the 48K misread it.
+
+### Run an old 48K program on the 128K
+
+Add `#!model 48` at the top of a listing to run it in the 128K's 48 BASIC, as the 128K's start-up
+menu does for old software. You need it for a program that prints the user-defined graphics T and U
+(`\t`, `\u`): in 128 BASIC their codes are `SPECTRUM` and `PLAY`, so Klive reports them as errors. A
+48 BASIC program that uses neither runs in 128 BASIC unchanged.
+
+A listing with `#!model 48` cannot use `PLAY` or `SPECTRUM`. When one of its lines does, the build
+names the word: "PLAY is a 128 BASIC keyword, and this listing is 48 BASIC". Change the line to
+`#!model 128`, or remove it, to write 128 BASIC.
+
+### Save it for a 128K
+
+| Format | How the 128K loads it |
+|--------|-----------------------|
+| `.tap`, `.tzx` | **Tape Loader** in the start-up menu, which loads it into 128 BASIC |
+| `.mdr` | A Microdrive cartridge, as on the 48K; **Boot Cartridge in Microdrive 1** selects 128 BASIC first |
+| `.trd` | A TR-DOS disk with the program as `boot`, for the Pentagon and Scorpion's Beta 128 interface (see [TR-DOS disks](/en/guides/media/trdos-disks/)) |
+
+TR-DOS boots a disk from **48 BASIC**, so write the program on a `.trd` disk for 48 BASIC
+(`#!model 48`); `PLAY` and `SPECTRUM` are not keywords there.
+
+## The ZX Spectrum +2A and +3: +3 BASIC
+
++3 BASIC is 128 BASIC with disk drives: `LOAD`, `SAVE`, `MERGE` and `VERIFY` work with drive `A:`,
+`B:` and the RAM disk `M:` by putting the drive at the start of the name, and `CAT`, `ERASE`,
+`MOVE`, `COPY ... TO` and `FORMAT` manage the files on them. This program draws rings, saves the
+screen to `M:`, clears it, loads it back and lists the drive:
+
+```basic fixture="plus3.sbas"
+# +3 BASIC: a screen saved to the M: drive, loaded back and listed
+#!model 128
+#!name plus3
+
+10 BORDER 5: PAPER 7: INK 1: CLS
+20 FOR r=10 TO 80 STEP 10: CIRCLE 128,88,r: NEXT r
+30 SAVE "m:rings" SCREEN$
+40 CLS: PRINT AT 10,6;"Saved to M:, press a key"
+50 PAUSE 0
+60 LOAD "m:rings" SCREEN$
+70 PRINT AT 0,0;"Loaded back from M:"
+80 CAT "m:"
+```
+
+Create the project for the **ZX Spectrum +2A/+3** (`newp spp3e Rings sinclair-basic -o`), click **Run**,
+and press a key when the program asks:
+
+<Shot
+  src="guides/languages/sinclair-basic-machines/plus3-rings.webp"
+  alt="The +3's screen: blue concentric rings, 'Loaded back from M:' and the M: drive's catalogue (RINGS, 7K; 51K free) at the top, '0 OK, 80:1' at the bottom"
+  caption="The screen came back from the M: drive, and CAT lists the file."
+  width={520}
+/>
+
+### Save it for a +3
+
+| Format | How the +3 loads it |
+|--------|---------------------|
+| `.tap`, `.tzx` | **Loader** in the start-up menu, with the tape in the player |
+| `.dsk` | A +3 disk with the program as `DISK`. Insert it in drive A and choose **Loader**: the +3 runs `DISK` from the disk first (see [Working with disks](/en/guides/media/disks-tutorial/)) |
+
+## Moving a program between machines
+
+The [BASIC Listing](/en/guides/analysis/basic-listing/) view's **Save as Sinclair BASIC listing**
+button saves the program in the machine's memory as a listing, on any of the three machines. Load
+an old tape on the 48K, save its program as a listing, and you can read and change it as text, then
+run or export it for another machine:
+
+<Steps>
+
+### Load the program
+
+Insert the tape and load it as usual (see [Tapes](/en/guides/media/tapes/)), and pause or stop the
+machine when it has loaded.
+
+### Save it as a listing
+
+Open the **BASIC Listing** view and click **Save as Sinclair BASIC listing**. With a project open,
+the listing goes into its `code` folder and opens in the editor.
+
+### Choose its BASIC
+
+A program saved from 128 BASIC that uses `PLAY` or `SPECTRUM` gets `#!model 128`; any other program
+gets no `#!model` line and runs in the machine's own BASIC. Add `#!model 48` to keep it in 48 BASIC
+on a 128K or a +3.
+
+### Run or export it
+
+Switch to the machine you want, make the listing the build root, then **Run** or **Export** it.
+
+</Steps>
+
+## Things to know
+
+- **The +3's disk commands need the +3.** The lines are checked with the ROM of the machine
+  running, so a listing with `CAT "a:"` or `ERASE "a:old"` builds on the +2A/+3 and is refused on
+  the 128K, whose `CAT` and `ERASE` work only with the RAM disk (`CAT !`). Each +3 ROM set (the +3E
+  ROMs, Amstrad's 4.0, 4.1 and Spanish 4.1) checks with its own ROM.
+- **Debug does not work** for a listing: it runs in the ROM's BASIC, not as code Klive compiled.
+  Use **Run** or **Inject**.
+- **The program must fit** below RAMTOP; Run says how many bytes it has and how many fit.
+
+## Related
+
+- [Sinclair BASIC listings](/en/guides/languages/sinclair-basic/): the listing format, directives and errors
+- [Exporting your program](/en/guides/projects/exporting-code/)
+- [Microdrives](/en/guides/media/microdrives/) and [Working with disks](/en/guides/media/disks-tutorial/)
+- [The BASIC Listing view](/en/guides/analysis/basic-listing/)

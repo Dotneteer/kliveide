@@ -105,6 +105,7 @@ export function languageOf(file: string, settings: Record<string, any>): string 
     [".sjasm", "sjasmp"],
     [".asm", "kz80-asm"],
     [".zxbas", "zxbas"],
+    [".sbas", "sinclairbas"],
     [".bas", "zxbas"],
     [".pas", "pasta80"],
     [".c", "c"]
