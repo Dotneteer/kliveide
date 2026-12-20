@@ -241,6 +241,7 @@
     "appId": "dotneteer.kliveide",
     "productName": "Klive IDE",
     "artifactName": "KliveIdeSetup-${version}-${arch}.${ext}",
+    "afterPack": "build/after-pack.cjs",
     "directories": {
       "output": "artifacts/"
     },
