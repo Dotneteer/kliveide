@@ -23,17 +23,25 @@ then refuses with `commands.compile.sinclairNoDebug`.
 | Panel export | `src/renderer/appIde/commands/ExportBasicListingCommand.ts` (`expbas`), `utils/basic-listing-export.ts`, the button in `DocumentPanels/BasicPanel.tsx` |
 | Editor | `appIde/project/sinclairBasicLanguageProvider.ts` (keywords from `ZxSpectrumChars` $A5-$FF), `file-sinclairbas.svg`, the `.sbas` entry in `registry.ts` |
 | Templates, CLI | `src/public/project-templates/{sp48,sp128,spp3e}/sinclair-basic/`; `src/cli/project.ts` `languageOf`, `cli/compile.ts` (`useSinclairCheckMachines`), `cli/verbs/build.ts`, `cli/run/inputs.ts` |
-| Docs | `docs/content/en/guides/languages/sinclair-basic.mdx`, recipe `dev/scripts/doc-shots/recipes/guides-sinclair-basic.cjs` |
+| Docs | `docs/content/en/guides/languages/sinclair-basic.mdx` (recipe `guides-sinclair-basic.cjs`); `sinclair-basic-machines.mdx`, the per-machine guide, whose programs are `dev/scripts/doc-shots/fixtures/guides/sinclair-basic/*.sbas`, run on their machines and matched against the page's code blocks by `test/sinclair-basic/guide-programs.test.ts` (recipe `guides-sinclair-basic-machines.cjs`) |
 
 ## Rules
 
 - **The ROM is the grammar.** Klive writes no Sinclair BASIC grammar: listing errors (S0xx) are Klive's,
   syntax errors are the ROM's (S100, from ERR_NR and X_PTR). A line the checker could not run is a
-  warning (S101), never silently accepted as checked.
+  warning (S101), never silently accepted as checked. The one hint on top of the ROM: when 48 BASIC
+  stops in or right after the word PLAY or SPECTRUM (X_PTR is on PLAY's L), the error is S102, which
+  names the word as 128 BASIC (`keyword128At`); the ROM still decides that the line is wrong.
 - **ROM entry points are pinned by a test** (`test/sinclair-basic/rom-syntax-check.test.ts` reads the
   shipped ROM bytes and the 128K annotations): 48K `CALL $1B17` at $12B4, stop at $12B7; 128K ROM 0
   `LINE_ENTER` $026B to `ENTER_HANDLER` $02BA. The 128K core ignores `terminationPartition`, so
   `runTo` checks the paged ROM itself.
+- **The +2A/+3 checks with its own ROM set.** 128 BASIC on the +3 runs the same pair in the +3's ROM 1
+  (the syntax ROM), at each set's addresses (`P3RomSet.lineEnter`/`enterHandler` in `p3RomSets.ts`,
+  pinned against every set's `-1.rom.dis`). The 128K's ROM refuses the +3's disk commands (`CAT "a:"`,
+  `ERASE`, `MOVE`, `COPY ... TO`, `FORMAT`), so the checker boots one station per dialect: `48`, `128`,
+  `p3:<set>`. The compiler picks the set from the emulated model (`sinclairCheckRomSet`); the CLI's
+  machine factory takes the config that selects it.
 - **The dialect**: `#!model`, else the machine's own BASIC (128 on sp128/spp3e). In memory, FLAGS
   ($5C3B) bit 4 tells 128 BASIC from 48 BASIC (proved on the real ROM by
   `listing-export-roundtrip.test.ts`); the 48K is always 48.

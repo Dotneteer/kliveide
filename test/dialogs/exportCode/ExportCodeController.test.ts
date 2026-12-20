@@ -41,6 +41,30 @@ describe("ExportCodeController — opening", () => {
   });
 });
 
+describe("ExportCodeController — a program that names itself", () => {
+  it("offers a Sinclair BASIC listing's #!name instead of the last export's names", async () => {
+    const h = createExportCodeDialog({
+      saved: { exportName: "invaders", programName: "invaders" },
+      service: { declaredProgramName: async () => "plus3" }
+    });
+
+    await h.dispatch({ type: "opened" });
+
+    expect(h.vm.exportName.value).toBe("plus3");
+    expect(h.state.settings.programName).toBe("plus3");
+    expect(h.ports.service.persistSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ exportName: "plus3", programName: "plus3" })
+    );
+  });
+
+  it("keeps the saved names when the program declares none", async () => {
+    const h = await openExportCodeDialog({ saved: { exportName: "game", programName: "GAME" } });
+
+    expect(h.vm.exportName.value).toBe("game");
+    expect(h.state.settings.programName).toBe("GAME");
+  });
+});
+
 describe("ExportCodeController — editing", () => {
   it("records an edit and saves it into the project", async () => {
     const h = await openExportCodeDialog();

@@ -1784,6 +1784,7 @@ export type MessageKey =
   | "compiler.sinclair.S021"
   | "compiler.sinclair.S100"
   | "compiler.sinclair.S101"
+  | "compiler.sinclair.S102"
   | "compiler.sinclair.W001"
   | "compiler.sinclair.W002"
   | "compiler.sinclair.W003"

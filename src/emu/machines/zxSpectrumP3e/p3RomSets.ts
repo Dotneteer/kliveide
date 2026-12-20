@@ -36,6 +36,13 @@ export type P3RomSet = {
   returnToEditor: number;
   /** The 48 BASIC main execution cycle, in ROM 3 */
   sp48MainEntry: number;
+  /**
+   * Where +3 BASIC checks an entered line, in ROM 1 (the syntax ROM): LINE_ENTER sets up its own
+   * error return and checks the line; both outcomes end at ENTER_HANDLER. The Sinclair BASIC
+   * listing check runs these (`src/main/sinclair-basic/romSyntaxCheck.ts`).
+   */
+  lineEnter: number;
+  enterHandler: number;
 };
 
 /** The default set: no `MC_SP3_ROM_SET` means the +3E ROMs */
@@ -49,7 +56,9 @@ export const P3_ROM_SETS: Record<P3RomSetId, P3RomSet> = {
     amstrad: false,
     mainWaitingLoop: 0x0706,
     returnToEditor: 0x0937,
-    sp48MainEntry: 0x12ac
+    sp48MainEntry: 0x12ac,
+    lineEnter: 0x24f0,
+    enterHandler: 0x2560
   },
   amstrad40: {
     id: "amstrad40",
@@ -58,7 +67,9 @@ export const P3_ROM_SETS: Record<P3RomSetId, P3RomSet> = {
     amstrad: true,
     mainWaitingLoop: 0x0706,
     returnToEditor: 0x0937,
-    sp48MainEntry: 0x12ac
+    sp48MainEntry: 0x12ac,
+    lineEnter: 0x24f0,
+    enterHandler: 0x2560
   },
   amstrad41: {
     id: "amstrad41",
@@ -67,7 +78,9 @@ export const P3_ROM_SETS: Record<P3RomSetId, P3RomSet> = {
     amstrad: true,
     mainWaitingLoop: 0x070b,
     returnToEditor: 0x093c,
-    sp48MainEntry: 0x12ac
+    sp48MainEntry: 0x12ac,
+    lineEnter: 0x265d,
+    enterHandler: 0x26ce
   },
   amstrad41es: {
     id: "amstrad41es",
@@ -76,7 +89,9 @@ export const P3_ROM_SETS: Record<P3RomSetId, P3RomSet> = {
     amstrad: true,
     mainWaitingLoop: 0x070b,
     returnToEditor: 0x0953,
-    sp48MainEntry: 0x12ac
+    sp48MainEntry: 0x12ac,
+    lineEnter: 0x266b,
+    enterHandler: 0x26dc
   }
 };
 

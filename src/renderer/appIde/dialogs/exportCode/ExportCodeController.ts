@@ -52,11 +52,16 @@ export class ExportCodeController extends UiController<
 
   protected async handle(intent: ExportCodeIntent): Promise<void> {
     switch (intent.type) {
-      case "opened":
+      case "opened": {
+        // --- A program that names itself (a Sinclair BASIC listing's #!name) is exported under
+        // --- that name, not the one saved from the last export
+        const declared = await this.ports.service.declaredProgramName?.();
+        if (declared) this.emit({ type: "settingsChanged", patch: { programName: declared, exportName: declared } });
         // --- The old component's persisting effect ran on mount as well, which
         // --- normalises settings written by an older version of the dialog.
         await this.persist();
         return;
+      }
 
       case "environmentChanged":
         this.emit({ type: "envReplaced", env: intent.env });

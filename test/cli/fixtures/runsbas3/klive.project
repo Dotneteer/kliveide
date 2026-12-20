@@ -1,0 +1,8 @@
+{
+  "kliveVersion": "0.71.0",
+  "machineType": "spp3e",
+  "modelId": "plus3-fdd1",
+  "builder": {
+    "roots": ["code/program.sbas"]
+  }
+}

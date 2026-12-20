@@ -6,6 +6,7 @@ import { FrameTerminationMode } from "@emu/abstractions/FrameTerminationMode";
 import { SpectrumKeyCode } from "@emu/machines/zxSpectrum/SpectrumKeyCode";
 import { playInjectionFlow, runFrames } from "@common/headless/frameRunner";
 import { BASIC_SYSVARS } from "@common/basic/basicProgramImage";
+import { P3_ROM_SETS, type P3RomSetId } from "@emu/machines/zxSpectrumP3e/p3RomSets";
 
 /*
  * The ROM's own syntax check of a BASIC line (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md D4.2, §4.1.3,
@@ -18,6 +19,10 @@ import { BASIC_SYSVARS } from "@common/basic/basicProgramImage";
  *   ROM 0's CHECK_LINE, which knows SPECTRUM and PLAY; both outcomes end at ENTER_HANDLER ($02BA).
  *   The state LINE_ENTER needs (banks, stack) is the editor's own: the machine types a line and
  *   ENTER once, and every check starts from the SP it had there.
+ * - **+3 BASIC** (the +2A/+3 core, with the emulated machine's own ROM set): the same pair in the +3's
+ *   ROM 1, the syntax ROM, at the set's own addresses (`P3RomSet.lineEnter`, `enterHandler`). Its
+ *   check knows the +3's disk commands (`CAT "a:"`, `ERASE`, `MOVE`, `COPY ... TO`, `FORMAT`),
+ *   which the 128K's ROM refuses.
  *
  * After the check, ERR_NR is $FF for a correct line, and E_LINE holds the ROM's bytes; otherwise
  * X_PTR points at the error in those bytes (hidden numbers before it already inserted).
@@ -66,8 +71,11 @@ export type RomCheckResult =
   /** The check did not come back: the machine is reset and the line is not judged */
   | { kind: "unchecked" };
 
-/** The machines the checker uses: `sp48` for 48 BASIC, `sp128` for 128 BASIC */
-export type RomCheckMachineFactory = (machineId: "sp48" | "sp128") => Promise<RomCheckMachine>;
+/**
+ * The machines the checker uses: `sp48` for 48 BASIC, `sp128` for 128 BASIC, `spp3e` with a ROM set
+ * for +3 BASIC
+ */
+export type RomCheckMachineFactory = (machineId: "sp48" | "sp128" | "spp3e", p3RomSet?: P3RomSetId) => Promise<RomCheckMachine>;
 
 type Station = { machine: RomCheckMachine; sp: number; entry: number; done: number; rom?: number };
 
@@ -76,7 +84,8 @@ type Station = { machine: RomCheckMachine; sp: number; entry: number; done: numb
  * needed; the results are kept per line text.
  */
 export class RomSyntaxChecker {
-  private readonly stations = new Map<SinclairBasicModel, Promise<Station>>();
+  /** By dialect: `48`, `128`, or `p3:<ROM set>` */
+  private readonly stations = new Map<string, Promise<Station>>();
   private readonly cache = new Map<string, RomCheckResult>();
 
   constructor (private readonly createMachine: RomCheckMachineFactory, private readonly cacheLimit = 5000) {}
@@ -86,18 +95,20 @@ export class RomSyntaxChecker {
    * @param model The dialect: 48 or 128 BASIC
    * @param number The line number (the ROM reads it as typed)
    * @param typed The body as typed: tokens without hidden numbers, ENTER last
+   * @param p3RomSet For 128 BASIC on the +2A/+3: the machine's ROM set, whose own ROM checks the line
    */
-  async checkLine (model: SinclairBasicModel, number: number, typed: number[]): Promise<RomCheckResult> {
-    const key = `${model}:${typed.join(",")}`;
+  async checkLine (model: SinclairBasicModel, number: number, typed: number[], p3RomSet?: P3RomSetId): Promise<RomCheckResult> {
+    const dialect = model === 128 && p3RomSet ? `p3:${p3RomSet}` : String(model);
+    const key = `${dialect}:${typed.join(",")}`;
     const cached = this.cache.get(key);
     if (cached) return cached;
-    const station = await this.station(model);
+    const station = await this.station(dialect);
     let result: RomCheckResult;
     try {
       result = check(station, number, typed);
     } catch {
       // --- A machine that lost its way is booted again for the next line
-      this.stations.delete(model);
+      this.stations.delete(dialect);
       result = { kind: "unchecked" };
     }
     if (result.kind !== "unchecked") {
@@ -107,13 +118,17 @@ export class RomSyntaxChecker {
     return result;
   }
 
-  private station (model: SinclairBasicModel): Promise<Station> {
-    let station = this.stations.get(model);
+  private station (dialect: string): Promise<Station> {
+    let station = this.stations.get(dialect);
     if (!station) {
-      station = model === 128 ? this.boot128() : this.boot48();
+      station = dialect === "48"
+        ? this.boot48()
+        : dialect === "128"
+          ? this.boot128()
+          : this.bootP3(dialect.slice(3) as P3RomSetId);
       // --- A failed boot is tried again next time
-      station.catch(() => this.stations.delete(model));
-      this.stations.set(model, station);
+      station.catch(() => this.stations.delete(dialect));
+      this.stations.set(dialect, station);
     }
     return station;
   }
@@ -127,17 +142,32 @@ export class RomSyntaxChecker {
   private async boot128 (): Promise<Station> {
     const machine = await this.createMachine("sp128");
     playInjectionFlow(machine, await machine.getCodeInjectionFlow("sp128"), { stopAtInject: true });
-    // --- The editor's own way to LINE_ENTER: a line typed, ENTER held until it gets there
-    runFrames(machine, 30);
-    machine.setKeyStatus(SpectrumKeyCode.N1, true);
-    runFrames(machine, 3);
-    machine.setKeyStatus(SpectrumKeyCode.N1, false);
-    runFrames(machine, 3);
-    machine.setKeyStatus(SpectrumKeyCode.Enter, true);
-    runTo(machine, SP128_LINE_ENTER, 0, 100);
-    machine.setKeyStatus(SpectrumKeyCode.Enter, false);
+    enterOneLine(machine, SP128_LINE_ENTER, 0);
     return { machine, sp: machine.sp, entry: SP128_LINE_ENTER, done: SP128_ENTER_HANDLER, rom: 0 };
   }
+
+  private async bootP3 (romSet: P3RomSetId): Promise<Station> {
+    const { lineEnter, enterHandler } = P3_ROM_SETS[romSet];
+    const machine = await this.createMachine("spp3e", romSet);
+    playInjectionFlow(machine, await machine.getCodeInjectionFlow("spp3e"), { stopAtInject: true });
+    enterOneLine(machine, lineEnter, 1);
+    return { machine, sp: machine.sp, entry: lineEnter, done: enterHandler, rom: 1 };
+  }
+}
+
+/**
+ * The editor's own way to its LINE_ENTER: a line typed, ENTER held until it gets there, so the banks
+ * and the stack are the editor's
+ */
+function enterOneLine (machine: RomCheckMachine, lineEnter: number, rom: number): void {
+  runFrames(machine, 30);
+  machine.setKeyStatus(SpectrumKeyCode.N1, true);
+  runFrames(machine, 3);
+  machine.setKeyStatus(SpectrumKeyCode.N1, false);
+  runFrames(machine, 3);
+  machine.setKeyStatus(SpectrumKeyCode.Enter, true);
+  runTo(machine, lineEnter, rom, 100);
+  machine.setKeyStatus(SpectrumKeyCode.Enter, false);
 }
 
 /** One line through the ROM's check */

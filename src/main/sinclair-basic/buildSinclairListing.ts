@@ -1,5 +1,6 @@
 import type { AssemblerErrorInfo, BasicProgramOutput, SimpleAssemblerOutput } from "@abstractions/CompilerInfo";
 import type { RomSyntaxChecker } from "./romSyntaxCheck";
+import type { P3RomSetId } from "@emu/machines/zxSpectrumP3e/p3RomSets";
 
 import { readSinclairListing, type ListingLine, type SinclairBasicModel } from "@common/basic/sinclairListing";
 import { sinclairMessage } from "@common/basic/sinclairMessages";
@@ -19,6 +20,8 @@ export type BuildListingOptions = {
   model?: SinclairBasicModel;
   /** The ROM's check; without it only the listing's own errors are found (level 1) */
   checker?: RomSyntaxChecker;
+  /** On the +2A/+3: its ROM set, whose own ROM checks 128 BASIC lines (+3 BASIC) */
+  p3RomSet?: P3RomSetId;
 };
 
 /**
@@ -42,13 +45,22 @@ export async function buildSinclairListing (
   for (const line of listing.lines) {
     let body = line.bytes;
     if (options.checker) {
-      const checked = await options.checker.checkLine(model, line.number, line.typed);
+      const checked = await options.checker.checkLine(model, line.number, line.typed, options.p3RomSet);
       if (checked.kind === "ok") {
         body = romBody(line, checked.bytes);
       } else if (checked.kind === "error") {
         const at = line.typedOrigins[checked.offset] ?? line.typedOrigins[line.typedOrigins.length - 1];
         const report = REPORT_CODES[checked.report] ?? String(checked.report);
-        errors.push(errorInfo(filename, "S100", { report }, at.line, at.column, at.column + 1, false));
+        // --- 48 BASIC stopping at PLAY or SPECTRUM: say which word, and that it is 128 BASIC
+        const word = model === 48 ? keyword128At(line.typed, checked.offset) : undefined;
+        if (word) {
+          const from = line.typedOrigins[word.start];
+          const to = line.typedOrigins[word.end - 1];
+          const endColumn = to.line === from.line ? to.column + 1 : from.column + 1;
+          errors.push(errorInfo(filename, "S102", { keyword: word.keyword }, from.line, from.column, endColumn, false));
+        } else {
+          errors.push(errorInfo(filename, "S100", { report }, at.line, at.column, at.column + 1, false));
+        }
         continue;
       } else {
         const where = line.typedOrigins[0];
@@ -69,6 +81,36 @@ export async function buildSinclairListing (
       ...(listing.header.name === undefined ? {} : { name: listing.header.name })
     }
   };
+}
+
+/** The keywords 128 BASIC adds to 48 BASIC's */
+const KEYWORDS_128 = ["PLAY", "SPECTRUM"];
+
+/**
+ * The 128 BASIC keyword the 48 ROM's check stopped in or right after, written as letters (48 BASIC
+ * has no token for it). The ROM's X_PTR is past the start of the word (on PLAY's L), so the word
+ * around the offset, or the one just before it, is taken.
+ * @param typed The line's typed bytes
+ * @param offset Where the ROM stopped
+ * @returns The keyword and its typed bytes [start, end), or undefined
+ */
+export function keyword128At (
+  typed: number[],
+  offset: number
+): { keyword: string; start: number; end: number } | undefined {
+  const isLetter = (b: number | undefined) => b !== undefined && ((b >= 0x41 && b <= 0x5a) || (b >= 0x61 && b <= 0x7a));
+  let at = Math.min(offset, typed.length - 1);
+  while (at > 0 && !isLetter(typed[at]) && (typed[at] === 0x20 || at === offset)) at--;
+  if (!isLetter(typed[at])) return undefined;
+  let start = at;
+  while (start > 0 && isLetter(typed[start - 1])) start--;
+  let end = at + 1;
+  while (isLetter(typed[end])) end++;
+  // --- A name such as "player" is not the keyword; a digit before it would make it part of a name
+  const before = typed[start - 1];
+  if (before !== undefined && before >= 0x30 && before <= 0x39) return undefined;
+  const word = String.fromCharCode(...typed.slice(start, end)).toUpperCase();
+  return KEYWORDS_128.includes(word) ? { keyword: word, start, end } : undefined;
 }
 
 /**

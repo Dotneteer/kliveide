@@ -1897,6 +1897,13 @@
       "report": "The ROM's report code, a letter or digit such as C, verbatim"
     }
   },
+  "compiler.sinclair.S102": "{keyword} is a 128 BASIC keyword, and this listing is 48 BASIC: write #!model 128 at its top to use {keyword} (on a 128K, +2, +2A or +3)",
+  "@compiler.sinclair.S102": {
+    "context": "Sinclair BASIC listing build ERROR, shown where the ZX Spectrum 48K ROM's syntax check stopped at PLAY or SPECTRUM, two commands only 128 BASIC has. '#!model 128' is a directive written in the listing file: keep it verbatim. 128K, +2, +2A and +3 are ZX Spectrum models: keep them verbatim.",
+    "placeholders": {
+      "keyword": "PLAY or SPECTRUM, a BASIC keyword, verbatim"
+    }
+  },
   "compiler.sinclair.S101": "Line {number} could not be checked by the ZX Spectrum ROM; it is built as written",
   "@compiler.sinclair.S101": {
     "context": "Sinclair BASIC listing build WARNING: the emulated ZX Spectrum used to check the line's syntax did not finish the check, so the line is stored without the ROM's check.",

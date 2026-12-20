@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { readSinclairListing } from "@common/basic/sinclairListing";
-import { buildSinclairListing, romBody } from "@main/sinclair-basic/buildSinclairListing";
+import { buildSinclairListing, keyword128At, romBody } from "@main/sinclair-basic/buildSinclairListing";
 import { SP128_ENTER_HANDLER, SP128_LINE_ENTER, SP48_CHECK_LINE_CALL, SP48_CHECK_LINE_DONE } from "@main/sinclair-basic/romSyntaxCheck";
 import { readFileSync } from "fs";
+import { P3_ROM_SETS, type P3RomSetId } from "@emu/machines/zxSpectrumP3e/p3RomSets";
 import { buildForTest, hex, testChecker } from "./sinclairBasicSupport";
 
 /*
@@ -13,10 +14,25 @@ import { buildForTest, hex, testChecker } from "./sinclairBasicSupport";
  */
 
 const lineOf = (text: string, model: 48 | 128 = 48) => readSinclairListing(text, { model }).lines[0];
-const check = async (text: string, model: 48 | 128 = 48) => {
+const check = async (text: string, model: 48 | 128 = 48, p3RomSet?: P3RomSetId) => {
   const line = lineOf(text, model);
-  return testChecker.checkLine(model, line.number, line.typed);
+  return testChecker.checkLine(model, line.number, line.typed, p3RomSet);
 };
+
+/** The labels a shipped ROM's annotations name */
+function romLabels (file: string): Map<string, number> {
+  const labels = new Map<string, number>();
+  const visit = (node: unknown): void => {
+    if (Array.isArray(node)) node.forEach(visit);
+    else if (node && typeof node === "object") {
+      const { name, value } = node as { name?: unknown; value?: unknown };
+      if (typeof name === "string" && typeof value === "number") labels.set(name, value);
+      Object.values(node).forEach(visit);
+    }
+  };
+  visit(JSON.parse(readFileSync(file, "utf8")));
+  return labels;
+}
 
 describe("Sinclair BASIC: the ROM's line check", () => {
   it("names the entry points the shipped ROMs have", () => {
@@ -25,18 +41,14 @@ describe("Sinclair BASIC: the ROM's line check", () => {
     expect([sp48[SP48_CHECK_LINE_CALL], sp48[SP48_CHECK_LINE_CALL + 1], sp48[SP48_CHECK_LINE_CALL + 2]]).toEqual([0xcd, 0x17, 0x1b]);
     expect(SP48_CHECK_LINE_DONE).toBe(SP48_CHECK_LINE_CALL + 3);
     // --- The 128K's ROM 0 annotations name LINE_ENTER and ENTER_HANDLER at these addresses
-    const labels = new Map<string, number>();
-    const visit = (node: unknown): void => {
-      if (Array.isArray(node)) node.forEach(visit);
-      else if (node && typeof node === "object") {
-        const { name, value } = node as { name?: unknown; value?: unknown };
-        if (typeof name === "string" && typeof value === "number") labels.set(name, value);
-        Object.values(node).forEach(visit);
-      }
-    };
-    visit(JSON.parse(readFileSync("src/public/roms/sp128-0.rom.dis", "utf8")));
+    const labels = romLabels("src/public/roms/sp128-0.rom.dis");
     expect(labels.get("LINE_ENTER")).toBe(SP128_LINE_ENTER);
     expect(labels.get("ENTER_HANDLER")).toBe(SP128_ENTER_HANDLER);
+    // --- Every +3 ROM set's: in its ROM 1, the syntax ROM
+    for (const set of Object.values(P3_ROM_SETS)) {
+      const p3 = romLabels(`src/public/roms/${set.romId}-1.rom.dis`);
+      expect([set.id, p3.get("LINE_ENTER"), p3.get("ENTER_HANDLER")]).toEqual([set.id, set.lineEnter, set.enterHandler]);
+    }
   });
 
   it("stores the ROM's own hidden numbers and DEF FN slots (48 BASIC)", async () => {
@@ -67,6 +79,19 @@ describe("Sinclair BASIC: the ROM's line check", () => {
     const r2 = await check('20 PRINT "a";i, 0.5', 128);
     expect(hex((r2 as { bytes: number[] }).bytes)).toBe("f5 22 61 22 3b 69 2c 20 30 2e 35 0e 7f 7f ff ff ff 0d");
   });
+
+  it("checks +3 BASIC with the +3's own ROM: its disk commands, on every ROM set", async () => {
+    const disk = ['10 CAT "a:"', "10 CAT", '10 FORMAT "a:"', '10 ERASE "a:old"', '10 MOVE "a:x" TO "a:y"', '10 COPY "a:x" TO "m:"'];
+    // --- The 128K's ROM refuses them: the reason the +3 has its own check
+    for (const line of disk) expect(await check(line, 128)).toMatchObject({ kind: "error", report: 12 });
+    for (const set of Object.keys(P3_ROM_SETS) as P3RomSetId[]) {
+      for (const line of disk) expect([set, line, (await check(line, 128, set)).kind]).toEqual([set, line, "ok"]);
+      expect(await check('10 PLAY "abc": SPECTRUM', 128, set)).toMatchObject({ kind: "ok" });
+      expect(await check("10 PRINT 1 2", 128, set)).toEqual({ kind: "error", report: 12, offset: 3 });
+    }
+    const cat = await check('10 CAT "a:"', 128, "plus3e");
+    expect(hex((cat as { bytes: number[] }).bytes)).toBe("cf 22 61 3a 22 0d");
+  });
 });
 
 describe("Sinclair BASIC: building a listing", () => {
@@ -92,6 +117,35 @@ describe("Sinclair BASIC: building a listing", () => {
       expect.objectContaining({ errorCode: "S100", line: 3, startColumn: 13, endColumn: 14, isWarning: false, filename: "x.sbas" })
     ]);
     expect(output.errors![0].message).toContain("report C");
+  });
+
+  it("names PLAY and SPECTRUM when 48 BASIC stops at them", async () => {
+    // --- The listing from the 128K template with its #!model changed to 48
+    const source = [
+      "# This one is 128 BASIC, so PLAY is a keyword.",
+      "#!model 48",
+      "#!name hello",
+      "",
+      "10 BORDER 1: PAPER 1: INK 7: CLS",
+      '30 PLAY "O5cdefgab"',
+      "40 PRINT 1: spectrum"
+    ].join("\n");
+    const output = await buildSinclairListing(source, "x.sbas", { model: 128, checker: testChecker });
+    expect(output.errors).toEqual([
+      expect.objectContaining({ errorCode: "S102", line: 6, startColumn: 3, endColumn: 7, isWarning: false }),
+      expect.objectContaining({ errorCode: "S102", line: 7, startColumn: 12, endColumn: 20, isWarning: false })
+    ]);
+    expect(output.errors![0].message).toBe(
+      "PLAY is a 128 BASIC keyword, and this listing is 48 BASIC: write #!model 128 at its top to use PLAY (on a 128K, +2, +2A or +3)"
+    );
+    expect(output.errors![1].message).toContain("SPECTRUM is a 128 BASIC keyword");
+  });
+
+  it("keeps the ROM's report for other 48 BASIC errors near a name", async () => {
+    const output = await buildSinclairListing("10 player 1", "x.sbas", { model: 48, checker: testChecker });
+    expect(output.errors).toEqual([expect.objectContaining({ errorCode: "S100" })]);
+    expect(keyword128At(Array.from("PRINT 1 2", (c) => c.charCodeAt(0)), 8)).toBeUndefined();
+    expect(keyword128At(Array.from("PLAY", (c) => c.charCodeAt(0)), 1)).toEqual({ keyword: "PLAY", start: 0, end: 4 });
   });
 
   it("finds the listing's own errors without the ROM", async () => {

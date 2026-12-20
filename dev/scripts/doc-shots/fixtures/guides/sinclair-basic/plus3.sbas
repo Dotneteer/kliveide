@@ -1,0 +1,12 @@
+# +3 BASIC: a screen saved to the M: drive, loaded back and listed
+#!model 128
+#!name plus3
+
+10 BORDER 5: PAPER 7: INK 1: CLS
+20 FOR r=10 TO 80 STEP 10: CIRCLE 128,88,r: NEXT r
+30 SAVE "m:rings" SCREEN$
+40 CLS: PRINT AT 10,6;"Saved to M:, press a key"
+50 PAUSE 0
+60 LOAD "m:rings" SCREEN$
+70 PRINT AT 0,0;"Loaded back from M:"
+80 CAT "m:"

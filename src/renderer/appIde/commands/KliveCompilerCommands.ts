@@ -253,7 +253,8 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
       }
     }
 
-    if (!isInjectableCompilerOutput(result)) {
+    // --- A Sinclair BASIC listing has no code segments; exportCompiledCode writes it as a program file
+    if (!isBasicProgramOutput(result) && !isInjectableCompilerOutput(result)) {
       return commandError(t("commands.compile.notInjectable"));
     }
 

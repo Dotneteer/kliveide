@@ -14,6 +14,7 @@ import { useDispatch, useRendererContext } from "@renderer/core/RendererProvider
 import { ExportCodeController } from "./ExportCodeController";
 import { formatOptionsFor, type ExportCodeEnvironment } from "./ExportCodeModel";
 import { isSinclairBasicFile } from "@renderer/appIde/utils/basic-listing-export";
+import { readSinclairListing } from "@common/basic/sinclairListing";
 import { createSettingsReader } from "@common/utils/SettingsReader";
 import { LANGUAGE_SETTINGS } from "@common/structs/project-const";
 import type { ExportCodeDialogResult, ExportCodePorts } from "./ExportCodePorts";
@@ -74,10 +75,21 @@ export const ExportCodeDialog = ({ onClose, onExport }: Props) => {
           const buildPane = outputPaneService.getOutputPaneBuffer(PANE_ID_BUILD);
           return await ideCommandsService.executeCommand(command, buildPane);
         },
-        notify: (type, title, message) => mainApi.displayMessageBox(type, title, message)
+        notify: (type, title, message) => mainApi.displayMessageBox(type, title, message),
+        declaredProgramName: async () => {
+          if (language !== "sinclairbas") return undefined;
+          const state = store.getState();
+          const root = state?.project?.buildRoots?.[0];
+          if (!root || !state?.project?.folderPath) return undefined;
+          try {
+            return readSinclairListing(await mainApi.readTextFile(`${state.project.folderPath}/${root}`)).header.name;
+          } catch {
+            return undefined;
+          }
+        }
       }
     }),
-    [dispatch, files, ideCommandsService, mainApi, outputPaneService]
+    [dispatch, files, ideCommandsService, language, mainApi, outputPaneService, store]
   );
 
   const controller = useController(

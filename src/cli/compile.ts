@@ -173,10 +173,10 @@ export async function compileProject(project: CliProject, options: CompileOption
     writePath(projectSettings, SJASMP_EXECUTABLE_PATH, resolveSjasmplus(options, merged, env, cwd));
   }
   if (language === SINCLAIR_BASIC_LANGUAGE) {
-    // --- The ROM check boots its 48K or 128K from the cores and ROMs next to the command line
+    // --- The ROM check boots its 48K, 128K or +3 from the cores and ROMs next to the command line
     useSinclairCheckMachines(
-      async (machineId) =>
-        (await createCliMachine({ machineId, baseDir: __dirname, env, romOverrides: {} })) as unknown as RomCheckMachine
+      async (machineId, config) =>
+        (await createCliMachine({ machineId, config, baseDir: __dirname, env, romOverrides: {} })) as unknown as RomCheckMachine
     );
   }
   if (language === "c") {

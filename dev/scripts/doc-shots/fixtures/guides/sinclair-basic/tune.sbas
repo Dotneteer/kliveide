@@ -1,0 +1,14 @@
+# 128 BASIC: three voices with PLAY, and an array kept on the RAM disk
+#!model 128
+#!name tune
+
+10 CLS: PRINT AT 2,4;"Three voices on the AY chip"
+20 LET a$="T120O5cegeC4c"
+30 LET b$="O4ceg2e4C"
+40 LET c$="O3c8&c"
+50 PLAY a$,b$,c$
+60 DIM s(5): FOR i=1 TO 5: LET s(i)=i*i: NEXT i
+70 SAVE !"squares" DATA s()
+80 LOAD !"squares" DATA t()
+90 PRINT AT 6,4;"From the RAM disk:"
+100 FOR i=1 TO 5: PRINT TAB 6;t(i): NEXT i

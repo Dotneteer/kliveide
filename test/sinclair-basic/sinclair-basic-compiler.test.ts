@@ -4,7 +4,7 @@ import path from "path";
 import { describe, expect, it } from "vitest";
 
 import type { AppState } from "@common/state/AppState";
-import { SinclairBasicCompiler, defaultSinclairModel } from "@main/sinclair-basic/SinclairBasicCompiler";
+import { SinclairBasicCompiler, defaultSinclairModel, sinclairCheckRomSet } from "@main/sinclair-basic/SinclairBasicCompiler";
 import { createCompilerRegistry } from "@main/compiler-integration/compiler-registry";
 import { MI_SPECTRUM_128, MI_SPECTRUM_3E, MI_SPECTRUM_48 } from "@common/machines/constants";
 import { testChecker } from "./sinclairBasicSupport";
@@ -31,9 +31,27 @@ describe("Sinclair BASIC compiler", () => {
     const file = listingFile('10 PLAY "c"\n');
     compiler.setAppState({ emulatorState: { machineId: MI_SPECTRUM_128 } } as AppState);
     expect(await compiler.compileFile(file)).toMatchObject({ basicProgram: { model: 128, lineCount: 1 }, errors: [] });
-    // --- 48 BASIC has no PLAY: the line starts with a name, which the ROM refuses
+    // --- 48 BASIC has no PLAY: the ROM refuses the line, and the error names PLAY
     compiler.setAppState({ emulatorState: { machineId: MI_SPECTRUM_48 } } as AppState);
-    expect((await compiler.compileFile(file)).errors).toEqual([expect.objectContaining({ errorCode: "S100", filename: file })]);
+    expect((await compiler.compileFile(file)).errors).toEqual([expect.objectContaining({ errorCode: "S102", filename: file })]);
+  });
+
+  it("checks a +2A/+3's lines with its own ROM set", async () => {
+    const compiler = new SinclairBasicCompiler(() => testChecker);
+    const file = listingFile('10 CAT "a:"\n');
+    compiler.setAppState({ emulatorState: { machineId: MI_SPECTRUM_3E, modelId: "plus3-fdd1" } } as AppState);
+    expect(await compiler.compileFile(file)).toMatchObject({ basicProgram: { model: 128, lineCount: 1 }, errors: [] });
+    // --- The 128K's ROM does not know the +3's CAT
+    compiler.setAppState({ emulatorState: { machineId: MI_SPECTRUM_128 } } as AppState);
+    expect((await compiler.compileFile(file)).errors).toEqual([expect.objectContaining({ errorCode: "S100" })]);
+    expect([
+      sinclairCheckRomSet(MI_SPECTRUM_3E, "plus3-fdd1"),
+      sinclairCheckRomSet(MI_SPECTRUM_3E, "plus3-v40-fdd1"),
+      sinclairCheckRomSet(MI_SPECTRUM_3E, "plus2a-es"),
+      sinclairCheckRomSet(MI_SPECTRUM_3E, undefined),
+      sinclairCheckRomSet(MI_SPECTRUM_3E, "fdd1", { sp3RomSet: "amstrad41" }),
+      sinclairCheckRomSet(MI_SPECTRUM_128, "plus3-fdd1")
+    ]).toEqual(["amstrad41", "amstrad40", "amstrad41es", "plus3e", "amstrad41", undefined]);
   });
 
   it("takes no breakpoints and defaults to the machine's BASIC", async () => {

@@ -162,6 +162,15 @@ describe("klive run: stop conditions on the 48K", () => {
     expect(String.fromCharCode(...tap.slice(4, 14))).toBe("poke      ");
   }, 60_000);
 
+  it("klive build checks a +3 listing with the +3's own ROM", async () => {
+    // --- The 128K's ROM refuses the +3's CAT "a:" and ERASE "a:old"; the +3 v4.1 ROM takes them
+    const build = await klive(["build", "runsbas3", "--out", file("sbas3.dsk")]);
+    expect(build.code).toBe(0);
+    expect(build.out[0]).toMatch(/^Built code\/program\.sbas: 2 BASIC lines, \d+ bytes \(128 BASIC\)\.$/);
+    const refused = await klive(["build", "runsbas3", "--machine", "sp128"]);
+    expect(refused.code).not.toBe(0);
+  }, 60_000);
+
   it("stops at a conditional breakpoint", async () => {
     const { code, result } = await kliveJson(["run", "run48", "--bp", "Step -if B == 3", "--dump-mem", `Counter:1=${file("bp.bin")}`]);
     expect(code).toBe(0);

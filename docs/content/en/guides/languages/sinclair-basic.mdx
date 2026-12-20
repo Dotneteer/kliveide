@@ -14,6 +14,9 @@ programs meant for the Spectrum's own interpreter; for a compiled BASIC, see
 
 *Applies to: ZX Spectrum 48K, 128K/+2 and +2A/+3.*
 
+What each of these machines' BASIC adds, and how to save a program for each, is in
+[Sinclair BASIC on the 48K, 128K and +3](/en/guides/languages/sinclair-basic-machines/).
+
 The format is the one zmakebas reads, so a listing written for zmakebas builds in Klive, and a
 listing written in Klive builds with zmakebas (its `#!` lines are comments there).
 
@@ -24,8 +27,8 @@ listing written in Klive builds with zmakebas (its `#!` lines are comments there
 ### Create a project
 
 Create a project for the ZX Spectrum 48K, 128K or +2A/+3 with the `sinclair-basic` template
-(**File › New Project**, or `newp sp48 MyProgram sinclair-basic` at the
-[command prompt](/en/guides/editing/command-prompt/)). Its build root is `code/program.sbas`.
+(**File › New Project**, or `newp sp48 MyProgram sinclair-basic -o` at the
+[command prompt](/en/guides/editing/command-prompt/); `-o` opens the new project in Klive). Its build root is `code/program.sbas`.
 In any other project, add a `.sbas` file and make it the build root.
 
 ### Write the listing
@@ -101,9 +104,10 @@ Klive reports two kinds of problems:
   not have, an unknown escape, a line number outside 1 to 9999, a number out of the Spectrum's
   range. A line out of order or repeated is a warning: the program is built sorted, and a later line
   replaces an earlier one with its number, as typing them would.
-- **Syntax errors, found by the ROM**: each line is checked by the ROM of the 48K or the 128K
-  (`Nonsense in BASIC`, with the ROM's report code), so Klive and the Spectrum agree on what a valid
-  line is.
+- **Syntax errors, found by the ROM**: each line is checked by the ROM of the 48K, the 128K or,
+  for 128 BASIC on the +2A/+3, the +3's own (`Nonsense in BASIC`, with the ROM's report code), so Klive and the Spectrum agree on what a valid
+  line is. When 48 BASIC stops at `PLAY` or `SPECTRUM`, the error names the word and says it is
+  128 BASIC.
 
 ## Export to a tape or a disk
 
@@ -136,6 +140,7 @@ Sinclair BASIC in its `languages` setting: with the project open, `set languages
 
 ## Related
 
+- [Sinclair BASIC on the 48K, 128K and +3](/en/guides/languages/sinclair-basic-machines/)
 - [The BASIC Listing view](/en/guides/analysis/basic-listing/)
 - [Exporting your program](/en/guides/projects/exporting-code/)
 - [Boriel BASIC](/en/guides/languages/boriel-basic/)
