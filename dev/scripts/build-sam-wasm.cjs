@@ -53,7 +53,7 @@ const SAM_VOLATILE_SYMBOLS = [
 ];
 
 /*
- * Builds the SAM Coupé full-machine WASM core (`dev/plans/SAM_COUPE_PLAN.md`).
+ * Builds the SAM Coupé full-machine WASM core.
  *
  * The Enterprise's shape: plain clang for wasm32 (no Emscripten), one translation unit, a fixed linear
  * memory, and an explicit export allow-list. Builds of the production artifact are serialized with a lock

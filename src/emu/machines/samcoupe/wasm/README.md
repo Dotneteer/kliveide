@@ -1,6 +1,6 @@
 # SAM Coupé WASM Core
 
-One C core runs both SAM Coupé models (`dev/plans/SAM_COUPE_PLAN.md`, decision D2): `samConfigure` picks
+One C core runs both SAM Coupé models: `samConfigure` picks
 512K or 256K of internal RAM, the external memory pack, the drives and the mouse, and the host uploads the
 ROM. It builds to `dist/sam.wasm` (`npm run build:sam-wasm`) and is loaded by `SamWasmV2Loader.ts`. The
 TypeScript side is `../SamWasmHost.ts` (plumbing, Run) and `../SamWasmV2Machine.ts` (the adapter). There is

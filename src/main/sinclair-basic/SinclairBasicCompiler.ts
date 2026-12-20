@@ -16,7 +16,7 @@ import { MC_SP3_ROM_SET } from "@common/machines/constants";
 import { getP3Model, getP3RomSet, type P3RomSetId } from "@emu/machines/zxSpectrumP3e/p3RomSets";
 
 /*
- * The Sinclair BASIC listing compiler (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md D1, D5): `.sbas`
+ * The Sinclair BASIC listing compiler: `.sbas`
  * files, language `sinclairbas`. Build reads the listing and has the ROM check every line on a
  * headless 48K, 128K or +2A/+3 core (the +3 with the emulated machine's ROM set), booted once per
  * process; the background check does the same, so the editor shows the ROM's own syntax errors. There

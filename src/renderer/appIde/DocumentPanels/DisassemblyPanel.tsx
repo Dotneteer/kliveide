@@ -194,7 +194,7 @@ const BankedDisassemblyPanel = ({ document }: DocumentProps) => {
   );
   // --- The ROM's annotations (§5.5), on unless the reader turned them off
   const [romLabels, setRomLabels] = useState(loadedViewState?.romLabels ?? true);
-  // --- The frame (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §4, §6)
+  // --- The frame
   const [flowOn, setFlowOn] = useState(loadedViewState?.flow ?? true);
   const [inspectorShown, setInspectorShown] = useState(loadedViewState?.inspector ?? true);
   const [recent, setRecent] = useState<number[]>([]);
@@ -799,7 +799,7 @@ const BankedDisassemblyPanel = ({ document }: DocumentProps) => {
     [items]
   );
 
-  // ─── The frame (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §4) ─────────────────────────────
+  // ─── The frame ─────────────────────────────
 
   const slots = memorySnapshot?.slots ?? mem64kPartitions;
   // --- A machine without partitions draws its map from the ROM flags

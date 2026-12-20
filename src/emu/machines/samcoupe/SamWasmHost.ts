@@ -37,8 +37,8 @@ const ENTER_SETTLE_FRAMES = 8;
 
 /**
  * The host side of a SAM Coupé whose hardware is emulated in the WASM core: the clock and frame units,
- * the keyboard mapping, the emulated keystroke queue and the code placement (`dev/plans/SAM_COUPE_PLAN.md`
- * §4.2). The emulating subclass supplies memory, ports, keys, the picture and the frame loop.
+ * the keyboard mapping, the emulated keystroke queue and the code placement.
+ * The emulating subclass supplies memory, ports, keys, the picture and the frame loop.
  */
 export abstract class SamWasmHost extends Z80MachineBase {
   /** The model, as the core needs it */
@@ -168,7 +168,7 @@ export abstract class SamWasmHost extends Z80MachineBase {
   }
 
   // ==========================================================================================
-  // Run and Debug (`dev/plans/SAM_COUPE_PLAN.md` §12, `common/samcoupe/codePlacement.ts`)
+  // Run and Debug (`common/samcoupe/codePlacement.ts`)
 
   /** Checks the code against the placement rules; throws the reason it cannot run */
   placeCode(codeToInject: CodeToInject): SamPlacement {

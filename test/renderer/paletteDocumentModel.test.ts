@@ -20,7 +20,7 @@ import {
 } from "@renderer/features/next-palette/paletteDocumentModel";
 
 /*
- * The Palette document's view model (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §4), without
+ * The Palette document's view model, without
  * rendering. Slots are the `$43` bits 6-4 order: 0 ULA 1, 1 Layer 2 1, 2 sprites 1, 3 tilemap 1, 4-7
  * the second banks.
  */

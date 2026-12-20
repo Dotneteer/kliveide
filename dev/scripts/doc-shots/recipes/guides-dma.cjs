@@ -1,6 +1,5 @@
 /**
- * Guides screenshot of the ZX Spectrum Next DMA panel (`docs/content/en/guides/next/dma.mdx`,
- * `dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §3):
+ * Guides screenshot of the ZX Spectrum Next DMA panel (`docs/content/en/guides/next/dma.mdx`):
  *
  * - `dma/dma-panel.webp` — the DMA side-bar panel, paused while the DMA chapter's sample player runs:
  *   2,048 bytes from $C000 to the Specdrum DAC on port $DF, burst mode, prescaler 55, here with auto

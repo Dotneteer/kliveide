@@ -1,5 +1,5 @@
 /*
- * SAM Coupé - the full-machine WASM core (`dev/plans/SAM_COUPE_PLAN.md`).
+ * SAM Coupé - the full-machine WASM core.
  *
  * One translation unit: the machine state below, the SAM's parts it includes, and the shared Z80 core
  * (`src/emu/z80/wasm/z80.c`) wired to them through the `Z80_*` hook macros. No heap; every buffer is a

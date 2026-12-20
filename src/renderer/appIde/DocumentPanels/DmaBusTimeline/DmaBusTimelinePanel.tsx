@@ -20,7 +20,7 @@ import { useEmuStateListener } from "../../useStateRefresh";
 import styles from "./DmaBusTimelinePanel.module.scss";
 
 /**
- * The DMA Bus Timeline document (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §13.2): the core's ring of bus
+ * The DMA Bus Timeline document: the core's ring of bus
  * holds as an overview of the DMA's share of each frame (with the frames whose interrupt a hold
  * swallowed), a to-scale detail of the selected frame, and its figures. Opening it switches the ring on;
  * closing it switches it off.
@@ -77,7 +77,7 @@ const DmaBusTimelinePanel = (_props: DocumentProps) => {
   }, [emuApi]);
   useEmuStateListener(emuApi, refresh);
 
-  // --- The ring records while the document is open (§13.1)
+  // --- The ring records while the document is open
   useEffect(() => {
     void emuApi.setDmaBusRecording(true).catch(() => undefined);
     return () => {

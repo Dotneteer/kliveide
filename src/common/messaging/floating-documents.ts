@@ -1,5 +1,5 @@
 // ====================================================================================================================
-// The shared vocabulary of floating document windows (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md`).
+// The shared vocabulary of floating document windows.
 //
 // A floating window holds exactly one document. The shared store's `floatingDocuments` maps each
 // open window's slot to its entry, so every renderer knows which documents float, and routes an

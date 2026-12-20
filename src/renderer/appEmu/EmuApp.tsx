@@ -42,7 +42,7 @@ const EmuApp = () => {
   const dimmed = useSelector((s) => s.dimMenu ?? false);
   const isWindows = useSelector((s) => s.isWindows ?? false);
 
-  // --- The full screen mode (`dev/plans/EMU_FULL_SCREEN_MODE_PLAN.md`): the toolbar and the status
+  // --- The full screen mode: the toolbar and the status
   // --- bar leave the layout and slide in over the picture at the screen edges, whatever their settings
   const fullScreenMode = useSelector((s) => s.emuFullScreenMode ?? false);
   // --- The macOS menu bar slides down at the top edge too: the toolbar is revealed under it

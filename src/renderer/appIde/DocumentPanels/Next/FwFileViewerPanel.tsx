@@ -35,7 +35,7 @@ import {
 import styles from "./FwFileViewerPanel.module.scss";
 
 /*
- * The `TBBLUE.FW` viewer (`dev/plans/TBBLUE_FW_VIEWER_PLAN.md`, layout A, D7): the file, its module map
+ * The `TBBLUE.FW` viewer: the file, its module map
  * and table, the selected module's details and texts, and its content: the start of its disassembly at
  * $6000 (the whole module opens in the static memory dump), or the test card picture of the screens
  * block. Read-only; everything comes from `parseFwFile`.

@@ -7,7 +7,7 @@ import { openStaticMemoryDump } from "@renderer/features/memory/StaticMemoryDump
 import styles from "./ScreenFileError.module.scss";
 
 /*
- * A file a screen viewer cannot show (`dev/plans/SCREEN_FILE_VIEWERS_PLAN.md`, §1): why, in the
+ * A file a screen viewer cannot show: why, in the
  * loader's words (the file's size and the sizes allowed), and Show bytes, so it can still be looked at.
  */
 export const ScreenFileError = ({

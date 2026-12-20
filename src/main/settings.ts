@@ -66,8 +66,7 @@ export type AppSettings = {
   project?: IdeProject;
   recentProjects?: string[];
   /**
-   * Folders the user chose to keep as plain folders when Klive offered to make them a Klive project
-   * (`dev/plans/PLAIN_FOLDER_TO_PROJECT_PLAN.md` §3.2): the offer is not repeated for them.
+   * Folders the user chose to keep as plain folders when Klive offered to make them a Klive project: the offer is not repeated for them.
    */
   plainFolders?: string[];
 };

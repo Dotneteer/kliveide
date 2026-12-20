@@ -4,7 +4,7 @@ import { customLanguagesRegistry, fileTypeRegistry } from "@renderer/registry";
 import { sinclairBasicLanguageProvider } from "@renderer/appIde/project/sinclairBasicLanguageProvider";
 
 /*
- * The Sinclair BASIC listing's editor language (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md D1, §7):
+ * The Sinclair BASIC listing's editor language:
  * registered for `.sbas`, no breakpoints (D7), and its tokenizer's rules run over listing lines the
  * way Monaco's Monarch runs them (first rule that matches at the position wins).
  */

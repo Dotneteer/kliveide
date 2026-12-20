@@ -4,7 +4,7 @@
  * One translation unit: the machine state below, the TEC-1 parts it includes, the trainers' shared modules
  * (`common/wasm/trainer/`: the 74C923, the latches' lights, the speaker) and the shared Z80 core
  * (`src/emu/z80/wasm/z80.c`) wired to them through the `Z80_*` hook macros. No heap; every buffer is a
- * static array exposed through a pointer export. The plan is `dev/plans/TEC1_PLAN.md`; the hardware facts and
+ * static array exposed through a pointer export. The hardware facts and
  * their sources are the research pack `dev/research/tec-1/README.md` (cited RP §n). The core's hardware model
  * is `README.md` here.
  *

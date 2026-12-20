@@ -10,7 +10,7 @@ import { scExportFormatOf, scPlacementProblem } from "@renderer/appIde/utils/sc-
 import { createScSession } from "../harness/southernCross";
 
 /**
- * The Southern Cross project template (`dev/plans/SOUTHERN_CROSS_PLAN.md` milestone e) assembles with the
+ * The Southern Cross project template assembles with the
  * monitor's include file and does what its comments say, run as the IDE runs it: C0FFEE on the digits,
  * lit by the monitor's own scan, until a key goes back to the monitor.
  */

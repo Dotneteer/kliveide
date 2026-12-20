@@ -1,5 +1,5 @@
 /*
- * The emulator window's full screen mode (`dev/plans/EMU_FULL_SCREEN_MODE_PLAN.md`): the window fills
+ * The emulator window's full screen mode: the window fills
  * the screen and shows only the machine's picture and the virtual keyboard; the renderer slides the
  * toolbar and the status bar in at the screen edges.
  *

@@ -167,8 +167,7 @@ abstract class IdeApiImpl {
   }
 
   /**
-   * A renderer saved a file: the others drop it from their file-content cache
-   * (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.5).
+   * A renderer saved a file: the others drop it from their file-content cache.
    * @param _filePath The saved file's path
    */
   async fileContentChanged(_filePath: string): Promise<void> {
@@ -211,7 +210,7 @@ abstract class IdeApiImpl {
 
   /**
    * Records a jump a floating window made in the IDE's navigation history (one history, owned by the
-   * IDE: FLOATING_DOCUMENT_WINDOWS_PLAN §3.5).
+   * IDE).
    * @param _from Where the jump started
    * @param _to Where it ended
    */

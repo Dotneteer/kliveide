@@ -1,5 +1,5 @@
 /*
- * The DMA Port Log (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §11): the core's ring of accesses to ports
+ * The DMA Port Log: the core's ring of accesses to ports
  * $6B and $0B, decoded, and the rows the document shows. Pure: shared by the emulator process (which
  * copies the ring) and the renderer (which builds the rows). Text-free: rows hold kinds, roles and the
  * decoder's command; the document formats them.

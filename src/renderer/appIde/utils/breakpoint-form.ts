@@ -140,11 +140,11 @@ export type BreakpointKind =
   | "copper"
   /** The ZX Spectrum Next's `sp:<sprite>`: an attribute byte of a sprite is written. */
   | "sprite"
-  /** The ZX Spectrum Next's `int:<kind>`: an interrupt event (NEXT_INTERRUPTS_DEBUGGING_PLAN §5). */
+  /** The ZX Spectrum Next's `int:<kind>`: an interrupt event. */
   | "interrupt"
-  /** The ZX Spectrum Next's `dma:<kind>`: a DMA event (NEXT_DMA_DEBUGGING_PLAN §12). */
+  /** The ZX Spectrum Next's `dma:<kind>`: a DMA event. */
   | "dma"
-  /** The ZX Spectrum Next's `pal:<palette>`: a palette write or flip (NEXT_PALETTE_DEBUGGING_PLAN §3). */
+  /** The ZX Spectrum Next's `pal:<palette>`: a palette write or flip. */
   | "palette";
 
 /**

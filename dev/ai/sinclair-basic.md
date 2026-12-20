@@ -1,8 +1,7 @@
 # Sinclair BASIC listings (`.sbas`, language `sinclairbas`)
 
-The durable record of `dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md` (issue #1769, closed 2026-12-19). Read
-it before changing the listing format, the ROM check, Run/Inject or the panel export. The plan keeps the
-decisions in full (§3, D1-D8) and the as-built notes of every phase (§4.1, §5.1, §6.1, §7.1).
+The durable record of the Sinclair BASIC listings work (issue #1769, closed 2026-12-19). Read it before
+changing the listing format, the ROM check, Run/Inject or the panel export.
 
 ## What it is
 
@@ -51,7 +50,7 @@ then refuses with `commands.compile.sinclairNoDebug`.
   design, never committed, never in CI.
 - **Typing into the 48K harness** needs slow keys (`hold: 5, gap: 10`); the default drops keys.
 
-## Open (§8 of the plan)
+## Open
 
 A sorting editor that keeps lines in number order; ZX81/ZX80 listings; NextBASIC; the same export from
 the tape viewer, Disk Explorer and File Manager BASIC views.

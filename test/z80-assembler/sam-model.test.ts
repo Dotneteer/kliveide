@@ -8,7 +8,7 @@ import { bootModelFor } from "@main/unit-tests/UnitTestRunner";
 import { samDiskFileName, samExportFile, samExportFormatOf, samFormatProblem } from "@renderer/appIde/utils/sam-code";
 
 /**
- * The SAM Coupé model of the Klive assembler (`dev/plans/SAM_COUPE_PLAN.md` §12): the `.model` name,
+ * The SAM Coupé model of the Klive assembler: the `.model` name,
  * `#ifmod`, the default address, the machine and model mapped to each other, and the export formats.
  */
 async function compile(source: string, currentModel?: number) {

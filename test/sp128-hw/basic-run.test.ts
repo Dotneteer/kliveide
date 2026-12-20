@@ -7,8 +7,8 @@ import { createSp128Session, type Sp128SessionModel } from "../harness/sp128";
 import { buildForTest } from "../sinclair-basic/sinclairBasicSupport";
 
 /*
- * Run and Inject of a Sinclair BASIC listing on the 128K and the +3 (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md
- * D2, D6, §6): 128 BASIC (+3 BASIC) for a listing built for it, 48 BASIC for a 48 BASIC listing; RUN
+ * Run and Inject of a Sinclair BASIC listing on the 128K and the +3: 128 BASIC (+3 BASIC) for a listing built for it,
+ * 48 BASIC for a 48 BASIC listing; RUN
  * typed letter by letter in the 128 editor, as its keyword key in 48 BASIC.
  */
 

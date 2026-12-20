@@ -218,20 +218,20 @@ function buildBreakpointKey(
   }
 
   /*
-   * An interrupt stop is named by its event spec (NEXT_INTERRUPTS_DEBUGGING_PLAN §5): `INT:ACK:ULA`,
+   * An interrupt stop is named by its event spec: `INT:ACK:ULA`,
    * `INT:WAIT:300`. `INT` cannot collide with a partition label (`I`, `N`, `T` are not hex digits).
    */
   if (isInterruptStop(bp)) {
     return `INT:${bp.interruptStop!.toUpperCase()}`;
   }
 
-  // --- A DMA stop is named by its event spec (NEXT_DMA_DEBUGGING_PLAN §12): `DMA:END`, `DMA:COUNT:256`.
+  // --- A DMA stop is named by its event spec: `DMA:END`, `DMA:COUNT:256`.
   // --- `M` is not a hex digit, so `DMA` cannot be a partition label.
   if (isDmaStop(bp)) {
     return `DMA:${bp.dmaStop!.toUpperCase()}`;
   }
 
-  // --- A palette breakpoint is named by its spec (NEXT_PALETTE_DEBUGGING_PLAN §3): `PAL:SPR1:$03`,
+  // --- A palette breakpoint is named by its spec: `PAL:SPR1:$03`,
   // --- `PAL:TM:LIVE`. `P` is not a hex digit, so `PAL` cannot be a partition label.
   if (isPaletteStop(bp)) {
     return `PAL:${bp.paletteStop!.toUpperCase()}`;

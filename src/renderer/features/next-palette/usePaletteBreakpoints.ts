@@ -9,7 +9,7 @@ import { usePaletteBreakpointList } from "./usePaletteBreakpointList";
 
 /**
  * The `pal:` breakpoints the Palette document marks and edits
- * (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §4). Every action goes through the command layer, as
+ *. Every action goes through the command layer, as
  * the Sprite Inspector's do, so the command line, the dialog and the views agree on what a
  * breakpoint is.
  */

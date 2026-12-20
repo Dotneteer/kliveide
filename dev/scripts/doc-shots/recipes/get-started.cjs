@@ -301,7 +301,7 @@ async function steps(klive) {
 
     // ------------------------------------------------------------------ How Klive handles projects
     // --- A folder made with another tool: BASIC sources and no klive.project. Opening it shows the
-    // --- Make a Klive project dialog (`dev/plans/PLAIN_FOLDER_TO_PROJECT_PLAN.md` §3.2)
+    // --- Make a Klive project dialog
     if (wants("projects")) {
       const plain = fixtureProjectFolder("GetStartedPlainFolder");
       created.push(plain);

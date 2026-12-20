@@ -1,5 +1,5 @@
 /*
- * Where code may go on a trainer board (`dev/plans/TEC1_PLAN.md` §3.6, §4): the rules as data, one engine. Run,
+ * Where code may go on a trainer board: the rules as data, one engine. Run,
  * Inject and Export share a board's rules, so what Run executes is what Export writes. Each board keeps its own
  * rules table and its own messages (`common/southernCross/codePlacement.ts`, `common/tec1/codePlacement.ts`).
  *

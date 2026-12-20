@@ -58,7 +58,7 @@ export type ProjectDocumentState = {
 
   /**
    * `false` when the document's kind cannot pop out into a floating window (copied from its
-   * renderer's registry entry, `dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` Q5)
+   * renderer's registry entry)
    */
   floatable?: boolean;
 

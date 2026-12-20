@@ -6,7 +6,7 @@ import { t } from "@common/i18n/i18n";
 import { getIdeApi } from "@messaging/MainToIdeMessenger";
 
 /**
- * The Southern Cross's hardware items (`dev/plans/SOUTHERN_CROSS_PLAN.md` D5, §3.2): the FAST/SLOW clock
+ * The Southern Cross's hardware items: the FAST/SLOW clock
  * switch, and the front panel's latch view, which shows what the latches light at this instant instead
  * of what the eye sees of the scan (most useful on a paused machine). The RESET key is on the front panel
  * itself, and the IDE's Reset presses it too. The I/O Log document lists every port access (§3.6).

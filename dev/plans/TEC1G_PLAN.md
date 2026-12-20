@@ -3,8 +3,7 @@
 **Status:** Accepted by the project author on 2026-12-19 (decisions D1-D16 as recommended); implemented on branch
 `tec1g`, milestone by milestone. §13 records what was built.
 **Input:** the research pack `dev/research/tec-1g/README.md`, cited here as **RP §n**. Every hardware number in
-this plan comes from it, or is an open question (§7). The classic TEC-1's pack is cited as **T1-RP §n**, its plan as
-`TEC1_PLAN.md`.
+this plan comes from it, or is an open question (§7). The classic TEC-1's pack is cited as **T1-RP §n**.
 
 **Why this machine.** The TEC-1 (`dev/ai/tec-1.md`) is the book's first trainer: a keypad, six digits, a speaker
 bit, NMI. The TEC-1G (Mark Jelic with John Hardy, Ken Stone, Craig Hart, Brian Chiha and Ian McLean; 2023-2025)
@@ -59,7 +58,7 @@ The provenance and "do not contact" rules of `dev/ai/tec-1.md` apply to the 1G's
 author before writing to Mark Jelic, Brian Chiha or Craig Hart.**
 
 ### 0.4 Read before working on this
-`dev/research/tec-1g/README.md`; `dev/ai/tec-1.md`; `dev/plans/TEC1_PLAN.md` §3-§5 and §13; `dev/ai/front-panel-machines.md`;
+`dev/research/tec-1g/README.md`; `dev/ai/tec-1.md`; `dev/ai/front-panel-machines.md`;
 `src/emu/machines/tec1/wasm/README.md`; `dev/ai/southern-cross.md`; `dev/ai/i18n-guide.md`;
 `dev/ai/ui-theming-intent-and-lessons.md` (before the panel and the LCD); `dev/ai/rom-annotations/README.md` (D12).
 
@@ -157,7 +156,7 @@ Ports 08-7F and 88-F7 select nothing; every unselected read is FFh (RN1). A8-A15
 ## 3. The design problems
 
 ### 3.1 Clock and frame (decisions D5, D6)
-The frame is the TEC-1's (`TEC1_PLAN.md` D4): about 20 ms of machine time, a whole number of T-states, so
+The frame is the TEC-1's (`dev/ai/tec-1.md` D4): about 20 ms of machine time, a whole number of T-states, so
 `(clock + 25) / 50`: 80,000 T at 4 MHz. **SW2** is a machine setting, **Machine › Clock**: *Fast (4 MHz crystal)*,
 the default, or *Slow (RC)* with the TEC-1's discrete RC settings 250 kHz, 500 kHz, 1 MHz, 2 MHz (RP §3: the same
 parts; 500 kHz preselected for Slow because DIAGs' readme says "around 500KHz"; both labelled as settings, Q5). A
@@ -397,7 +396,7 @@ and the `extraResources` entry (`wasm/tec1g`, the source folder's name).
 `tec1gFrontPanel.ts`, `cards/`. `src/common/tec1g/`: `portMap.ts`, `monitors.ts` (MON3 and DIAGs recipes; the TEC-1
 monitors by reference), `codePlacement.ts`, `lcdFont.ts` (A00/A02 glyphs, shared by the view and the rasterizer).
 
-### 5.4 Registration (the TEC-1's list, `TEC1_PLAN.md` §5.4, for the new id)
+### 5.4 Registration (the TEC-1's list, for the new id)
 `constants.ts` (`MI_TEC1G`, `MC_TEC1G_CLOCK`, `MC_TEC1G_SLOW_CLOCK`, `MC_TEC1G_ROM`, `MC_TEC1G_ROM_FILE`,
 `MC_TEC1G_ROM_A14`, `MC_TEC1G_ROM_A15`, `MC_TEC1G_NMI`, `MC_TEC1G_CONFIG`, `MC_TEC1G_U9`, `MC_TEC1G_LCD_ROM`,
 `MC_TEC1G_JOYSTICK`), `machine-registry.ts` (`experimental` until milestone f), `machine-renderer-registry.ts`,

@@ -4,7 +4,7 @@ import { createScSession, type ScTestSession } from "../harness/southernCross";
 import { SC_TACTS_IN_FRAME } from "@emu/machines/southernCross/scMachineInfo";
 
 /*
- * The milestone (a) hardware-rule probes (`dev/plans/SOUTHERN_CROSS_PLAN.md` §8, §9): small machine-code
+ * The hardware-rule probes: small machine-code
  * programs run on the real core, pinning the memory map, the open bus, the I/O decoder and its mirrors,
  * the latches' strobes, and what the two resets keep (D8). Each program ends in `JR $` and leaves its
  * results in RAM at RESULTS. The facts and their sources are `dev/research/southern-cross/README.md`.

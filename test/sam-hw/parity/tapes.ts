@@ -2,7 +2,7 @@ import { tapeBlocksOf } from "@common/headless/tapeBlocks";
 import type { TapeDataBlock } from "@common/structs/TapeDataBlock";
 
 /*
- * The parity probes' tapes (dev/plans/SAM_SIMCOUPE_PARITY_PLAN.md, Phase 6). A probe that says "@tape <name>"
+ * The parity probes' tapes. A probe that says "@tape <name>"
  * gets the TZX file built here: Klive plays it through its own TZX reader (`tapeBlocksOf`, as the IDE's tape
  * insert does), SimCoupé gets the same file through its tape browser (F3, by hand: it takes no tape on the
  * command line and ignores dropped files on macOS).

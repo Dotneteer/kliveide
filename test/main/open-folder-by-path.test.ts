@@ -49,7 +49,7 @@ vi.mock("@main/file-watcher", () => ({
 
 vi.mock("@main/registeredMachines", () => ({
   setMachineType,
-  // --- Opening a project goes through changeMachineType (NEXT_SD_CARDS_PLAN phase 5)
+  // --- Opening a project goes through changeMachineType
   changeMachineType: (...args: any[]) => changeMachineType(...args)
 }));
 const changeMachineType = vi.fn();
@@ -79,7 +79,7 @@ describe("openFolderByPath", () => {
     delete appSettings.plainFolders;
   });
 
-  // --- NEXT_SD_CARDS_PLAN Q1: a project whose Next model's card the user did not download
+  // --- A project whose Next model's card the user did not download
   describe("the project's breakpoints", () => {
     const BP = { address: 0x8000, exec: true };
     beforeEach(() => {
@@ -147,7 +147,7 @@ describe("openFolderByPath", () => {
     expect(showMessageBox).toHaveBeenCalledTimes(1);
   });
 
-  // --- `dev/plans/PLAIN_FOLDER_TO_PROJECT_PLAN.md` §3.2
+  // --- The offer to make a plain folder a project
   describe("the offer to make a plain folder a project", () => {
     const MAKE_PROJECT_DIALOG = 12;
     beforeEach(() => fs.rmSync(path.join(folderPath, "klive.project")));

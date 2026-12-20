@@ -22,8 +22,8 @@ import {
  *   is track 4 sector 1, and the bits run on through side 0, then side 1.
  * - A ZX file (BASIC, arrays, CODE, SCREEN$) starts with the 9-byte header the entry also holds at
  *   211-219; its data follows.
- * - The SAM Coupé's DOSes (SAMDOS, MasterDOS, B-DOS) use the same disk (`dev/plans/SAM_COUPE_PLAN.md`
- *   §10.4; STORAGE_FIRMWARE_SOFTWARE.md §4.2). A SAM file (types 16-20: BASIC, arrays, CODE, SCREEN$)
+ * - The SAM Coupé's DOSes (SAMDOS, MasterDOS, B-DOS) use the same disk (STORAGE_FIRMWARE_SOFTWARE.md §4.2). A SAM file
+ * (types 16-20: BASIC, arrays, CODE, SCREEN$)
  *   starts with the SAM's own 9-byte header (type, length mod 16384, start offset, two FFh, pages, start
  *   page); the entry holds the place at 236-241 (start page, offset, pages, length mod 16384) and the
  *   exec page and offset (or BASIC's auto-run line) at 242-244. Bit 6 of the type is "protected", bit 7

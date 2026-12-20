@@ -24,7 +24,7 @@ import { useT } from "@common/i18n/useT";
 import type { MessageKey } from "@common/i18n/keys.generated";
 
 /**
- * The ZX Spectrum Next DMA side-bar panel (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §3): the DMA at a
+ * The ZX Spectrum Next DMA side-bar panel: the DMA at a
  * pause - its derived state, diagnostics, the transfer, both ports' start and working addresses, the
  * prescaler's pacing, the status byte and read sequence, the step-aside sources and core 3.03's zxnDDMA
  * settings. Read only. A converted state panel: values take `--color-state-value`.

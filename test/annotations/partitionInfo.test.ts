@@ -20,8 +20,7 @@ import {
 import { z88PartitionLabels } from "@emu/machines/z88/z88MachineInfo";
 
 /*
- * The partition model the Memory and Disassembly views' frame reads
- * (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §7, phase 1).
+ * The partition model the Memory and Disassembly views' frame reads.
  */
 
 const byId = (set: PartitionInfoSet, id: number) => partitionIndex(set).get(id)!;

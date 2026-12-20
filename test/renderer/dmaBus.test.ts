@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { clocksToT, decodeDmaBus, dmaBusFrame, dmaBusFrames, NEXT_DMA_BUS_RECORD_SIZE, type DmaBusHold } from "@common/zxnext/dma/dmaBus";
 
 /*
- * The DMA Bus Timeline's model (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §13), without a core; the core's
+ * The DMA Bus Timeline's model, without a core; the core's
  * recording is test/zxnext-hw/dma/dma-bus-timeline.test.ts.
  */
 

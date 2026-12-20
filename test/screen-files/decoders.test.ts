@@ -13,7 +13,7 @@ import {
   scrProbe
 } from "@common/screenFiles/zxScreen";
 
-/* The screen file decoders (`dev/plans/SCREEN_FILE_VIEWERS_PLAN.md`, Phase 1). */
+/* The screen file decoders. */
 
 const at = (w: number, x: number, y: number) => y * w + x;
 

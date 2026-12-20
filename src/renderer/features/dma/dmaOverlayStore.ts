@@ -7,7 +7,7 @@ import { useAppServices } from "@renderer/appIde/services/AppServicesProvider";
 
 /*
  * The transfer the DMA Transfers document selected for the Memory panel's overlay
- * (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §14.2). It lives outside both components: a document is
+ *. It lives outside both components: a document is
  * mounted only while it is the active tab, so the selection must outlast the Transfers document while
  * the Memory panel is the one shown.
  */

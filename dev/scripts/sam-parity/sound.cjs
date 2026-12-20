@@ -1,5 +1,5 @@
 /**
- * The SAM parity probe "snd-mix" heard (dev/plans/SAM_SIMCOUPE_PARITY_PLAN.md, Phase 6, sound step 2): measures
+ * The SAM parity probe "snd-mix" heard: measures
  * one recording of it, or compares two. Developer tool, never CI.
  *
  *   node dev/scripts/sam-parity/sound.cjs <klive.wav> [<simcoupe.wav>]

@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
- * The application menu while a floating document window has the focus
- * (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.6). On macOS the menu's submenus are filled only for
+ * The application menu while a floating document window has the focus. On macOS the menu's submenus are filled only for
  * the focused window: a focused floating window used to leave the whole menu bar empty, and its
  * accelerators with it. Elsewhere each window has its own menu, and a floating window had none.
  */

@@ -1,5 +1,5 @@
 /**
- * The SAA 1099 differential test (dev/plans/SAM_SIMCOUPE_PARITY_PLAN.md, Phase 6, sound step 1).
+ * The SAA 1099 differential test.
  * Developer tool, never CI.
  *
  * Klive's SAA 1099 is ported from SAASound (decision D1); this checks the port against SAASound itself.

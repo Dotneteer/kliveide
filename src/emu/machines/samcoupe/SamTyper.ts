@@ -1,6 +1,6 @@
 /*
- * Text as SAM Coupé keystrokes, for the IDE's typing, Run and the tests (`dev/plans/SAM_COUPE_PLAN.md`
- * §9.1). Every character here was typed into ROM 3.0's editor - plain, with SHIFT and with SYMBOL - and
+ * Text as SAM Coupé keystrokes, for the IDE's typing, Run and the tests.
+ * Every character here was typed into ROM 3.0's editor - plain, with SHIFT and with SYMBOL - and
  * read back from the BASIC line it stored (`test/sam-hw/keyboard.test.ts`): plain keys give lower case,
  * SHIFT upper case, the digit row's symbols (0 gives ~) and the second legend of -, + and =, SYMBOL the
  * rest of the ASCII punctuation. ; : , . " give the same character with SHIFT.

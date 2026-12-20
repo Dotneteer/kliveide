@@ -1,5 +1,5 @@
 // ====================================================================================================================
-// Floating document windows: the main process side (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.6).
+// Floating document windows: the main process side.
 //
 // A floating window is an IDE renderer in "satellite" mode holding exactly one document. This module
 // owns the slots (1..MAX_FLOATING_WINDOWS, 4), creates and destroys the windows, keeps `floatingDocuments` in the shared

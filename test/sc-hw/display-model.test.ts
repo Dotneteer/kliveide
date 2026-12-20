@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createScSession, SC_FONT, type ScTestSession } from "../harness/southernCross";
 
 /*
- * The light model (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.2, `common/wasm/indicators.c`, `sc-display.c`):
+ * The light model (`common/wasm/indicators.c`, `sc-display.c`):
  * the brightness each light shows after the eye integrates the multiplexed scan. Light d * 8 + s is
  * segment s (a..g, dp) of digit d, d = 0 the rightmost; light 48 is the HALT LED.
  */

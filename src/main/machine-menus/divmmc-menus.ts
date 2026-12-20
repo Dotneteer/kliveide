@@ -21,8 +21,9 @@ import { SD_CARD_FILE_FOLDER, setSelectedSdCardFile } from "./zx-next-menus";
 /*
  * The DivMMC on the 48K, the 128K and the +2A/+3/+2E/+3E (dev/plans/DISK_IMAGES_AND_FILE_SYSTEMS_PLAN.md,
  * C5): Machine › SD Card connects it (the machine config's `MC_DIVMMC`, which restarts the machine),
- * names the card it reads - a `.cim`, `.img` or `.hdf` in a media slot of its own (`MEDIA_DIVMMC_SD_CARD`,
- * `dev/plans/NEXT_SD_CARDS_PLAN.md` D-10), empty until a card is chosen - and presses its NMI button. Its esxDOS ROM is the user's (Settings › Machine), as the TR-DOS ROM is.
+ * names the card it reads - a `.cim`, `.img` or `.hdf` in a media slot of its own (`MEDIA_DIVMMC_SD_CARD`), empty
+ * until a card is chosen - and presses its NMI button. Its esxDOS ROM is the user's (Settings › Machine), as the
+ * TR-DOS ROM is.
  */
 
 const ESXDOS_ROM_SIZE = 0x2000;

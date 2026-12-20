@@ -26,7 +26,7 @@ import { useEmuStateListener } from "../../useStateRefresh";
 import styles from "./DmaPortLogPanel.module.scss";
 
 /**
- * The DMA Port Log document (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §11.3): every access to ports $6B
+ * The DMA Port Log document: every access to ports $6B
  * and $0B as the DMA took it, grouped into setups, with each command decoded from the bytes the
  * sequencer actually took. Opening it switches the core's ring on; closing it switches it off.
  */

@@ -41,7 +41,7 @@ const TEC1G_VOLATILE_SYMBOLS = [
   // --- The I/O log (`src/emu/z80/wasm/z80-io-log.c`): the run's port accesses, no machine state
   ...Z80_IO_LOG_VOLATILE_SYMBOLS,
   "tec1gIoLogPc",
-  // --- The audio mixer's gains, taps and heard mix (`dev/plans/AUDIO_MIXER_PLAN.md` §3.1): a gain
+  // --- The audio mixer's gains, taps and heard mix: a gain
   // --- may change before a Step Back, so they are no machine state
   ...KLIVE_AUDIO_CHANNEL_VOLATILE_SYMBOLS,
   "spkHeardSamples",

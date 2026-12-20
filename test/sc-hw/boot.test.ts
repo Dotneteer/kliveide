@@ -4,7 +4,7 @@ import { createScSession } from "../harness/southernCross";
 import { SC_MON_ADRESS } from "@emu/machines/southernCross/scMachineInfo";
 
 /*
- * The monitor's boot (`dev/plans/SOUTHERN_CROSS_PLAN.md` §8, milestone a; SCM 1.8, RP §10): it checks the
+ * The monitor's boot (SCM 1.8, RP §10): it checks the
  * RAM at DALLAS (3F60h, writes 55h and waits for it back), sets the current address to 2000h, beeps, and
  * then scans the display from DISBUF forever, showing the address and its byte.
  */

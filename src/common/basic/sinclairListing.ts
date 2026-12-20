@@ -5,7 +5,7 @@ import {
 } from "@common/basic/spectrumBasicTokenizer";
 
 /*
- * The Sinclair BASIC listing reader (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md, D3, D4.1, §5): the
+ * The Sinclair BASIC listing reader: the
  * text of a `.sbas` file to the lines of a program, with every mistake as a diagnostic that points
  * at its source columns.
  *

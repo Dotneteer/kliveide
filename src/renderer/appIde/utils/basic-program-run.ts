@@ -7,7 +7,7 @@ import { BasicProgramTooLargeError, basicProgramImage } from "@common/basic/basi
 import { t } from "@common/i18n/i18n";
 
 /*
- * Run and Inject for a Sinclair BASIC build (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md D2, D6, D7):
+ * Run and Inject for a Sinclair BASIC build:
  * which flow takes the machine to which BASIC, or why the program cannot go there. A listing is
  * never debugged (D7).
  */

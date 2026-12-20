@@ -9,8 +9,8 @@ import { createSp48Session } from "../harness/sp48";
 import { buildForTest } from "../sinclair-basic/sinclairBasicSupport";
 
 /*
- * Run and Inject of a Sinclair BASIC listing on the 48K (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md D2,
- * D6, §6): the listing built with the ROM's check, the program put at PROG by the machine's own flow,
+ * Run and Inject of a Sinclair BASIC listing on the 48K: the listing built with the ROM's check, the program put at
+ * PROG by the machine's own flow,
  * RUN typed by its keys; the screen shows what the program printed.
  */
 

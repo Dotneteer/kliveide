@@ -2,7 +2,7 @@
  * A toy CPU assembled by the CPU-neutral assembler core (`src/main/compiler-common/`) alone: a few
  * 6502-like instructions, its own tokens, operands, models and relative-branch fixup. It imports
  * nothing from `src/main/z80-compiler/`, so the tests that use it prove the core works for a CPU that
- * is not the Z80 (`dev/plans/ASSEMBLER_CPU_NEUTRAL_PLAN.md`, step 6).
+ * is not the Z80.
  *
  * Instructions: `nop` ($EA), `rts` ($60), `inx` ($E8), `lda #n` ($A9), `lda nn` ($AD), `sta nn` ($8D),
  * `jmp nn` ($4C), `bne label` ($D0, relative).

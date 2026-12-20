@@ -34,7 +34,7 @@ import { fitZoom, pictureRgba, SCREEN_ZOOMS, type ScreenFileViewState, type Scre
 import styles from "./ScreenFileViewer.module.scss";
 
 /*
- * The screen file viewer (`dev/plans/SCREEN_FILE_VIEWERS_PLAN.md`, D1): one frame for every screen
+ * The screen file viewer: one frame for every screen
  * format. It owns the toolbar, the stage, the inspector column, the probe strip, the layouts and the
  * view state; a format hands it its decoded picture, its controls, its overlays, its probe and its own
  * inspector sections, and draws no chrome of its own.

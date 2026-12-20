@@ -44,7 +44,7 @@ import { useEmuStateListener } from "../../useStateRefresh";
 import styles from "./InterruptTimelinePanel.module.scss";
 
 /**
- * The Interrupt Timeline document (`dev/plans/NEXT_INTERRUPTS_DEBUGGING_PLAN.md` §4.2): the interrupt
+ * The Interrupt Timeline document: the interrupt
  * event ring drawn as swimlanes over 1, 2 or 4 frames, with what the ring holds, the selected event,
  * the latency table and the event list. Opening it switches the ring's recording on; closing it
  * switches it off (D4).

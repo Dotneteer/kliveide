@@ -8,7 +8,7 @@ import { IdeCommandBase, commandError, commandSuccess } from "@renderer/appIde/s
 import { t } from "@common/i18n/i18n";
 
 /*
- * The audio mixer's IDE command (`dev/plans/AUDIO_MIXER_PLAN.md` §3.4).
+ * The audio mixer's IDE command.
  */
 
 /** `show-audio-mixer`: opens the Audio Mixer document (machines with sound only) */

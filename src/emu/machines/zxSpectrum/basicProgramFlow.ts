@@ -5,7 +5,7 @@ import { installBasicProgram } from "@common/basic/basicProgramImage";
 import { SpectrumKeyCode } from "@emu/machines/zxSpectrum/SpectrumKeyCode";
 
 /*
- * Running a Sinclair BASIC listing (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md D2, D6): the machine's
+ * Running a Sinclair BASIC listing: the machine's
  * own code-injection flow takes it to the editor (48 BASIC, 128 BASIC or +3 BASIC), the `Inject` step
  * puts the program where LOAD puts one, and the editor goes on from where it was. Run types RUN:
  * in 48 BASIC as the keyword's key, in 128 and +3 BASIC letter by letter, as their editor wants.

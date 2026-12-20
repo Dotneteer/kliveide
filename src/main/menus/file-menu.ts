@@ -127,7 +127,7 @@ export function createFileMenu(context: MenuContext): MenuItemConstructorOptions
       ? [{ id: "recent_projects", label: t("menu.file.openRecent"), submenu: recentProjects }]
       : []),
     {
-      // --- Only while a plain folder is open (`dev/plans/PLAIN_FOLDER_TO_PROJECT_PLAN.md` §3.5)
+      // --- Only while a plain folder is open
       id: "make_project",
       label: t("menu.file.makeProject"),
       enabled: !!appState?.project?.folderPath && !appState?.project?.isKliveProject,

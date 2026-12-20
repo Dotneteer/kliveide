@@ -15,7 +15,7 @@ import {
 } from "../newProject/NewProjectModel";
 
 /**
- * The Make Klive Project dialog (`dev/plans/PLAIN_FOLDER_TO_PROJECT_PLAN.md` §3.3): keep the open
+ * The Make Klive Project dialog: keep the open
  * plain folder as it is, or make it a Klive project with a machine, a model, a template and a build
  * root. A template is required (decision Q7): its `build.ksx` is what Compile, Run and Debug run.
  */

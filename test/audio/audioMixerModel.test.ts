@@ -9,7 +9,7 @@ import {
 } from "@common/audio/audioMixerModel";
 
 /*
- * The mixer's mute/solo/fader model (`dev/plans/AUDIO_MIXER_PLAN.md` §6): solo in place, several solos
+ * The mixer's mute/solo/fader model: solo in place, several solos
  * add up, solo wins over mute, clearing every solo brings the mutes back.
  */
 

@@ -4,7 +4,7 @@ import { dmaProgramSummary, type DmaProgram, type DmaProgramSummary } from "@com
 import { t } from "@common/i18n/i18n";
 
 /*
- * The Klive assembler editor's `.dma` support (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §10.3): the hover
+ * The Klive assembler editor's `.dma` support: the hover
  * of a `.dma` line and the code lens over a program's first line. The programs are the assembler's own
  * (`AssemblerOutput.dmaPrograms`, through the language data of the last build), grouped by
  * `dmaProgram.ts` as its warnings are. Before a build there are none, so there is no hover and no lens.

@@ -1041,7 +1041,7 @@ export async function injectCode(
     }
   }
 
-  // --- A Sinclair BASIC listing: the program goes to PROG and the ROM runs it (SINCLAIR_BASIC_LISTING_PLAN D2, D7)
+  // --- A Sinclair BASIC listing: the program goes to PROG and the ROM runs it
   if (isBasicProgramOutput(result)) {
     const plan = basicProgramToInject(context.store.getState().emulatorState?.machineId, result, operationType);
     if ("error" in plan) return commandError(plan.error);

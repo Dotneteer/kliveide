@@ -1,6 +1,5 @@
 /**
- * Types shared by the main process and the IDE for making a plain folder a Klive project
- * (`dev/plans/PLAIN_FOLDER_TO_PROJECT_PLAN.md` §3.3-§3.4).
+ * Types shared by the main process and the IDE for making a plain folder a Klive project.
  */
 
 /** A template file that would land on something that already exists in the target folder */

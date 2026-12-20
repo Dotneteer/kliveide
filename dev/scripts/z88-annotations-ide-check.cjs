@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /*
- * Z88 annotations in the running IDE (`dev/plans/Z88_OZ47_ROM_ANNOTATIONS_PLAN.md`, Phase 1): the `z88`
+ * Z88 annotations in the running IDE: the `z88`
  * bank space and the OZ ROM banks reported as ROM pages, end to end.
  *
  * Launches the built Klive under Playwright (`dev/scripts/doc-shots/harness.cjs`) with a throwaway home,

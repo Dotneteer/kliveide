@@ -247,7 +247,7 @@ export async function runUiAction(actionId: UiActionId, value?: unknown): Promis
       await openSettingsDialog(value as SettingsPageId | undefined);
       return undefined;
     case "open:audio-mixer": {
-      // --- The emulator's sound popover opens the IDE's Audio Mixer document (AUDIO_MIXER_PLAN §3.4)
+      // --- The emulator's sound popover opens the IDE's Audio Mixer document
       showIdeWindow();
       const { ideWindow } = getAppWindows();
       if (ideWindow && !ideWindow.isDestroyed()) ideWindow.focus();

@@ -21,8 +21,8 @@ import {
 import styles from "./FrontPanelView.module.scss";
 
 /*
- * A machine's front panel, drawn in place of the screen (`dev/plans/SOUTHERN_CROSS_PLAN.md` §4,
- * `dev/ai/front-panel-machines.md`): one SVG scaled to the emulator area, its shapes from
+ * A machine's front panel, drawn in place of the screen (`dev/ai/front-panel-machines.md`): one SVG scaled to the
+ * emulator area, its shapes from
  * `frontPanelGeometry.ts`.
  *
  * React renders the panel once. Each frame, `update()` writes every light's opacity straight into its SVG

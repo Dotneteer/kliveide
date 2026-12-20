@@ -55,7 +55,7 @@ import { HistoryPresentBanner } from "../../debugger/history/HistoryPresentBanne
 import styles from "./PaletteDocument.module.scss";
 
 /*
- * The Palette document (`$palettes`, `dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §4): one device's two
+ * The Palette document (`$palettes`): one device's two
  * banks side by side, what was written since the last stop (with the colour it replaced), the
  * entries a `pal:` breakpoint watches, and the selected entry's details with the breakpoint actions.
  * The Next Palettes panel stays the compact overview; this is where palettes are debugged. It is a

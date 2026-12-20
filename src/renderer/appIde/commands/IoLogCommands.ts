@@ -9,7 +9,7 @@ import { t } from "@common/i18n/i18n";
 
 /**
  * `show-io-log`: opens the I/O Log document, which records every CPU port access while it is open
- * (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.6). Only machines whose core keeps the shared I/O log have it.
+ *. Only machines whose core keeps the shared I/O log have it.
  */
 export class ShowIoLogCommand extends IdeCommandBase {
   readonly id = "show-io-log";

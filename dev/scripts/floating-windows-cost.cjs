@@ -1,5 +1,5 @@
 /*
- * Measures what floating document windows cost (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md`, Phase 4):
+ * Measures what floating document windows cost:
  * pops out as many documents as the limit allows (4) one after the other, records how long each window takes to show its document
  * and the memory of every renderer process, and checks that one more cannot pop out.
  *

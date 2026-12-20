@@ -23,7 +23,7 @@ import { dimMask, useFlashPhase, type ScreenFileViewState } from "./screenFileVi
 import styles from "./ScreenFileViewer.module.scss";
 
 /*
- * The attribute formats on the screen file viewer (`dev/plans/SCREEN_FILE_VIEWERS_PLAN.md`): the ZX
+ * The attribute formats on the screen file viewer: the ZX
  * Spectrum screen (`.scr`, an attribute per 8x8 cell) and Timex hi-colour (`.shc`, one per 8x1 strip).
  * Both draw with the 48K colours (D14), blink their FLASH cells on request (D9), and highlight a colour
  * or the FLASH cells by dimming the rest (D8).

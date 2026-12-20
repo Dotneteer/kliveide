@@ -8,7 +8,7 @@ import { openNextSdCardFile } from "./nextSdCardFileDocument";
 
 /*
  * `show-fw`: the firmware file on the ZX Spectrum Next's current SD card, in the FW viewer
- * (`dev/plans/TBBLUE_FW_VIEWER_PLAN.md`, Phase 3). Machine › SD Card › Show TBBLUE.FW runs it.
+ *. Machine › SD Card › Show TBBLUE.FW runs it.
  */
 
 /** The firmware file's name on the card's root folder */

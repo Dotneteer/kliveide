@@ -15,7 +15,7 @@
 // |                     MAIN process                    |
 // |-----------------------------------------------------|
 //
-// Floating document windows (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md`) are IDE renderers in
+// Floating document windows are IDE renderers in
 // "satellite" mode: each is a further renderer with its own source (`float1`..`float8`) and its own
 // `FloatToMainMessenger` / `MainToFloatMessenger` pair.
 // ====================================================================================================================
@@ -24,7 +24,7 @@ import { Action } from "@common/state/Action";
 
 /**
  * The most floating document windows that may be open at a time. Each is a renderer process with its
- * own Monaco and services: about 310 MB of working set measured (FLOATING_DOCUMENT_WINDOWS_PLAN §7),
+ * own Monaco and services: about 310 MB of working set measured,
  * so the project author lowered the plan's 8 to 4.
  */
 export const MAX_FLOATING_WINDOWS = 4;

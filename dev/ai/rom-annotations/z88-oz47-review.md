@@ -3,7 +3,7 @@
 What the helpers that drafted the synopses (`helper-briefs/z88-draft-synopses.md`) found while reading the
 code: places where the OZ source's comment and the code disagree (the synopsis follows the code), possible
 bugs in OZ (recorded, not acted on), callers that only share a name, and points left at a summary level
-that a later pass should confirm. Plan: `dev/plans/Z88_OZ47_ROM_ANNOTATIONS_PLAN.md`, Phase 3. Keys are
+that a later pass should confirm. Keys are
 `<bank>:<offset in decimal>`, as in `z88-oz47-authored.json`.
 
 ## Kernel, banks 0 and 1 (2026-11-15)

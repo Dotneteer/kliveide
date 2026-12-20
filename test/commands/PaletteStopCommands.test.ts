@@ -36,7 +36,7 @@ type MockIdeCommandContext = IdeCommandContext & {
 const stop = (spec: string) => parsePaletteStop(spec) as PaletteStop;
 
 /*
- * Palette breakpoints (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §3): the spec module, the `pal:`
+ * Palette breakpoints: the spec module, the `pal:`
  * address spec of `bp-set`, the condition names and the breakpoint form. The core and the debug loop
  * are covered by test/wasm/zxNext/wasm-next-palette-breakpoint.test.ts.
  */

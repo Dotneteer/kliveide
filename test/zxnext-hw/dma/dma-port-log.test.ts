@@ -5,7 +5,7 @@ import { DmaWrSeq } from "@common/zxnext/dma/dmaState";
 import { createSession, type NextTestSession } from "../../harness/zxnext";
 
 /*
- * The DMA Port Log (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §11): the core's ring of accesses to $6B and
+ * The DMA Port Log: the core's ring of accesses to $6B and
  * $0B, and the document's rows built from it, on the real core.
  *
  * Hardware (`dev/vendor/next-fpga/3.02.01/src/device/dma.vhd`): the write sequencer decides whether a

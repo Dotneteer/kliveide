@@ -1,5 +1,5 @@
 // ====================================================================================================================
-// The one `FloatingWindowManager` of the app (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.6).
+// The one `FloatingWindowManager` of the app.
 //
 // `src/main/index.ts` configures it with what only it knows (the preload script, the renderer URL,
 // the IDE window); the message processor and the menus use it through the functions below.

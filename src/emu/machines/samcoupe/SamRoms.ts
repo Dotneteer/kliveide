@@ -1,7 +1,7 @@
 /**
  * The bundled SAM Coupé ROM images (`src/public/roms`, `sam-roms-readme.txt`): the one place that names
  * them, so that a later objection from a rights holder means a setting for a user-supplied image, not a
- * rewrite (`dev/plans/SAM_COUPE_PLAN.md` §17). `test/machines/sam-rom-images.test.ts` checks each image's
+ * rewrite. `test/machines/sam-rom-images.test.ts` checks each image's
  * size and CRC32 against this table.
  */
 

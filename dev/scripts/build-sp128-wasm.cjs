@@ -277,7 +277,7 @@ const productionExports = [
   "sp128GetDiagnosticFlags",
   // --- RZX playback and recording (`dev/plans/RZX_PLAN.md` §4.2)
   ...rzxExports("sp128"),
-  // --- The audio mixer (`dev/plans/AUDIO_MIXER_PLAN.md` §3.1)
+  // --- The audio mixer
   ...zxAudioChannelExports("sp128"),
   // --- The DivMMC and its SD card (`zx-spectrum-divmmc-classic.c`)
   ...divMmcClassicExports("sp128")

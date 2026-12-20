@@ -1,6 +1,6 @@
 /**
  * Guides screenshots of the Memory and Disassembly views on a Cambridge Z88
- * (`docs/content/en/guides/debugging/{memory,disassembly}.mdx`, `dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §9):
+ * (`docs/content/en/guides/debugging/{memory,disassembly}.mdx`):
  *
  * - `debugging/memory/bank-map-z88.webp` — the Bank map: four card slots of 64 banks, a 128K RAM
  *   card in slot 1 (its mirrors below it) and slots 2 and 3 empty, filtered to "mirror";

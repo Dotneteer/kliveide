@@ -26,7 +26,7 @@ export type BankedDisassemblyPanelViewState = {
   sysVarNames?: boolean;
   /** Show the ROM's annotations: labels, comments and regions (§5.5). Defaults to on. */
   romLabels?: boolean;
-  /** The flow gutter (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §6.1). Defaults to on. */
+  /** The flow gutter. Defaults to on. */
   flow?: boolean;
   /** The inspector column (D2). Defaults to on. */
   inspector?: boolean;

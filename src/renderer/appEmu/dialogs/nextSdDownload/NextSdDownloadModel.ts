@@ -2,7 +2,7 @@ import type { NextSdCardFailure, NextSdDownloadDialogData } from "@common/zxnext
 import type { UiReducer } from "@mvc/core/types";
 
 /*
- * The ZX Spectrum Next SD card download dialog (`dev/plans/NEXT_SD_CARDS_PLAN.md`, phase 4): state,
+ * The ZX Spectrum Next SD card download dialog: state,
  * events and the pure reducer. It opens when a Next model's card is not on this machine and offers to
  * download it, or to import a card downloaded elsewhere.
  */

@@ -81,7 +81,7 @@ decisions (D-A to D-G) and what to do once the VHDL appears.
   (`<resources>/next-sd/<setId>.cim.gz`): no release up to v0.68.1 shipped any card, and every model
   booted to "Drive C: not found". **The other cards are downloaded** from
   `https://kliveide.net/next-sd/<setId>.cim.gz` into `<Klive home>/next-sd/` and accepted only with the
-  manifest's hashes (`dev/plans/NEXT_SD_CARDS_PLAN.md`, D-4, D-5). A model is *ready* when its working
+  manifest's hashes. A model is *ready* when its working
   copy exists or its set's card is here (D-7); one that is not goes through the gate in
   `setupZxSpectrumNext`: the download dialog (`NEXT_SD_DOWNLOAD_DIALOG`), and declining it declines the
   machine change (at startup the default model stands in, `src/main/standInMachine.ts`). Before a Next
@@ -115,7 +115,7 @@ decisions (D-A to D-G) and what to do once the VHDL appears.
     `npm run next-sd:build -- <setId>` (`dev/scripts/build-next-sd-image.cjs`, deterministic) into
     the git-ignored `.local/next-sd/<setId>-base.cim`, its size and sha256 in the set's `sdBaseImage`.
     The card is not committed: `npm run next-sd:pack` gzips it and `next-sd:publish` puts it on
-    kliveide.net, where `npm run next-sd:fetch` gets it (`dev/plans/NEXT_SD_CARDS_PLAN.md` D-4, D-6).
+    kliveide.net, where `npm run next-sd:fetch` gets it.
   - **D9.5** Layout: one folder per set, `src/public/roms/zxnext/<setId>/` (ROMs and their `.rom.dis`
     sidecars). Every reader finds a file through one helper, `nextRomPath(setId, file)`
     (`src/common/zxnext/romSets.ts`); tests use `nextRomFile()` (`test/harness/zxnext/core/roms.ts`).
@@ -224,7 +224,7 @@ decisions (D-A to D-G) and what to do once the VHDL appears.
 **At most five Next models exist at a time** (the project author's rule), so at most five cards are on
 the site; `next-sd:publish` refuses a sixth. **Retiring a model** removes its profile and WASM artifact,
 aliases its id to its successor (`NEXT_PROFILE_ALIASES`), and removes its card from `gh-pages` once no
-remaining model uses that set (NEXT_SD_CARDS_PLAN D-11); a downloaded copy stays in users' homes until
+remaining model uses that set; a downloaded copy stays in users' homes until
 they delete it (Machine > SD Card > Downloaded SD Cards).
 
 KS3 fits the same steps: the board is a profile field and a compile-time define, its top file

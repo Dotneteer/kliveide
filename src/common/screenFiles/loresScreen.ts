@@ -1,5 +1,5 @@
 /*
- * The ZX Spectrum Next's LoRes screen as a file (`dev/plans/SCREEN_FILE_VIEWERS_PLAN.md`, §3). Pure.
+ * The ZX Spectrum Next's LoRes screen as a file. Pure.
  * 128 x 96, one byte (a ULA palette index) per pixel, row-major: rows 0-47 at $4000, rows 48-95 at
  * $6000 (`zxnextLoResStandardAddress` in `zxnext-layer2.c`), so a `.slr` is the two 6,144-byte halves
  * in order.

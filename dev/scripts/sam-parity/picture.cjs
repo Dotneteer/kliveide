@@ -1,5 +1,5 @@
 /**
- * Compares a picture probe's two pictures (dev/plans/SAM_SIMCOUPE_PARITY_PLAN.md, channel 3): for every row
+ * Compares a picture probe's two pictures: for every row
  * of Klive's 640 x 288 picture with a white run, where the run starts and ends in both, as hc (T-states:
  * Klive x / 2 + 96 within the line, the next line's hc 0-31 past x 576).
  *

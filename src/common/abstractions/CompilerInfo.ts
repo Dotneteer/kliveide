@@ -883,7 +883,7 @@ export type DebuggableOutput = InjectableOutput & {
   readonly copperBlocks?: CopperBlock[];
 
   /**
-   * The Klive assembler's `.dma` programs (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §10): their bytes
+   * The Klive assembler's `.dma` programs: their bytes
    * after the fixups and their lines, for the editor's hover and code lens.
    */
   readonly dmaPrograms?: DmaProgramRecord[];
@@ -946,7 +946,7 @@ export type SourceAnnotation = {
 };
 
 /**
- * A tokenised Sinclair BASIC program (`dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md` D5): put at PROG and
+ * A tokenised Sinclair BASIC program: put at PROG and
  * RUN by the ROM, not injected as machine code. No source map: a listing is not debugged (D7).
  */
 export type BasicProgramOutput = SimpleAssemblerOutput & {

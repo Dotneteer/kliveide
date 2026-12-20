@@ -21,8 +21,7 @@ import {
 import { appStateFlagsReducer } from "@state/app-state-flags-reducer";
 
 /*
- * The emulator window's full screen mode, main's side (`dev/plans/EMU_FULL_SCREEN_MODE_PLAN.md` §2.1,
- * D1, D2): how the window is made full screen and put back, and what the store is told.
+ * The emulator window's full screen mode, main's side: how the window is made full screen and put back, and what the store is told.
  */
 
 function fakeWindow(opts: { fullScreen?: boolean; simple?: boolean; noSimple?: boolean } = {}) {

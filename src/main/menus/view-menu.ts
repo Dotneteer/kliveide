@@ -41,7 +41,7 @@ export function createMachineViewsMenu(context: MenuContext): MenuItemConstructo
       checked: !!volatileDocs[MEMORY_PANEL_ID],
       click: async () => {
         context.ensureIdeWindow();
-        // --- The window that holds the memory view, if it floats (FLOATING_DOCUMENT_WINDOWS_PLAN §3.3)
+        // --- The window that holds the memory view, if it floats
         await ideApiForDocument(MEMORY_PANEL_ID).showMemory(!volatileDocs[MEMORY_PANEL_ID]);
         mainStore.dispatch(setVolatileDocStateAction(MEMORY_PANEL_ID, !volatileDocs[MEMORY_PANEL_ID]));
       }
@@ -59,7 +59,7 @@ export function createMachineViewsMenu(context: MenuContext): MenuItemConstructo
         );
       }
     },
-    // --- The audio mixer, for every machine with sound (`dev/plans/AUDIO_MIXER_PLAN.md` §3.4)
+    // --- The audio mixer, for every machine with sound
     ...(context.currentMachine?.features?.[MF_AUDIO_MIXER]
       ? [
           {
@@ -165,8 +165,7 @@ export function createViewMenu(context: MenuContext): MenuItemConstructorOptions
     },
     {
       // --- On the emulator window this is its full screen mode: only the picture and the keyboard,
-      // --- the toolbar and status bar revealed at the edges (`dev/plans/EMU_FULL_SCREEN_MODE_PLAN.md`
-      // --- D1). On the IDE window it stays plain OS full screen.
+      // --- the toolbar and status bar revealed at the edges. On the IDE window it stays plain OS full screen.
       id: "toggle_full_screen",
       label: t("menu.view.toggleFullScreen"),
       accelerator: context.shortcuts.fullScreen,

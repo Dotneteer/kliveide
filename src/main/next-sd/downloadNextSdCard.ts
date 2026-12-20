@@ -11,8 +11,8 @@ import { NEXT_ROM_SETS } from "@common/zxnext/romSets";
 import { downloadedCardPath } from "./nextSdCards";
 
 /*
- * Downloading and importing a ZX Spectrum Next SD base card (`dev/plans/NEXT_SD_CARDS_PLAN.md`,
- * phase 4, D-4, D-5). A card comes from one fixed place, `https://kliveide.net/next-sd/<setId>.cim.gz`,
+ * Downloading and importing a ZX Spectrum Next SD base card. A card comes from one fixed place,
+ * `https://kliveide.net/next-sd/<setId>.cim.gz`,
  * and is accepted only with the manifest's bytes: the download by its `gzSize` and `gzSha256`, an
  * imported file by its raw `size` and `sha256`. Either way the card lands in
  * `<Klive home>/next-sd/<setId>.cim.gz` under a `.partial` name first, so a card cut short or wrong never

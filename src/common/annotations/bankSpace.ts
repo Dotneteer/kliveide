@@ -60,20 +60,20 @@ import {
  *   64K+). The ROM is named by chip, each its own file and so its own sidecar (`TVC_ROM_PAGES`):
  *   SYS's low half (-1) and high half (-9), and EXTH (-3, the high half of EXT; the card window
  *   below it is no ROM page). CART (-2) and the HBF card's pages stay the machine's partitions.
- * - `ep`: the Enterprise 64/128's 256 segments, numbered as DAVE numbers them (`dev/plans/ENTERPRISE_PLAN.md`
- *   §11): any 16K page can show any segment, so every segment is a bank, its number the partition. The
+ * - `ep`: the Enterprise 64/128's 256 segments, numbered as DAVE numbers them: any 16K page can show any segment, so
+ * every segment is a bank, its number the partition. The
  *   ROM segments (EXOS 00h-01h, the cartridge 04h, the FILE: ROM 10h, EXDOS 20h-21h) are ROM pages under
  *   their own segment numbers; the 64's missing F8h-FBh are not RAM.
  * - `c64`: the Commodore 64's ROMs only (`dev/plans/commodore/ROM_ANNOTATIONS.md` §3.4): BASIC
  *   (partition 1, $A000) and the KERNAL (partition 2, $E000), each an 8K page counted from its own
  *   start, named at an address only while the PLA maps that chip there (the machine's `getPartition`).
  *   Its RAM cannot be annotated yet: no banks.
- * - `sam`: the SAM Coupé's 16K pages (`dev/plans/SAM_COUPE_PLAN.md` §11), numbered as the machine numbers
+ * - `sam`: the SAM Coupé's 16K pages, numbered as the machine numbers
  *   its partitions (`samMachineInfo.ts`): internal pages 0-31 by their number, external pages from 80h,
  *   each a bank; ROM0 (40h, at $0000) and ROM1 (41h, at $C000) are ROM pages. The 256K's pages 16-31
  *   are not RAM.
  * - `z88`: the Cambridge Z88's 256 banks, by their own number, any of them in any segment the Blink
- *   pages (`dev/plans/Z88_OZ47_ROM_ANNOTATIONS_PLAN.md`, Phase 1). Segments 1-3 show a whole bank;
+ *   pages. Segments 1-3 show a whole bank;
  *   segment 0 is two 8K halves: $0000-$1FFF is bank $00 (or RAM bank $20 with COM.RAMS) and
  *   $2000-$3FFF is the half of bank `SR0 & $FE` that bit 0 of SR0 picks. The slot 0 banks $00-$1F are
  *   ROM pages under their own bank numbers.

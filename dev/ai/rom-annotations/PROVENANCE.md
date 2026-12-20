@@ -2942,7 +2942,7 @@ method — which harness runs, which coverage scenarios, which manual pages, whi
 
 - **What:** `tec1-scm18-1f.rom.dis` (8K, one page): 294 labels (49 of them `jumpLabels`), 935 line annotations,
   80 regions. Recorded and measured level 1: 13 labels the listing leaves bare have no synopsis.
-- **Source (the same exemption, `dev/plans/TEC1_PLAN.md` D10):** upstream's TASM listing
+- **Source (the same exemption, `dev/ai/tec-1.md` D10):** upstream's TASM listing
   `SouthernCrossSBC_Monitor/SCMonitorV18/SCM18-TEC-1F/SCM18-TEC-1F.lst`, commit
   68b56124612e7f3557c5a530d1bba38b2205aebb, MIT (Craig R. S. Jones); its 4,987 bytes equal the shipped
   `tec1-scm18-1f.rom`'s. Imported by `dev/scripts/import-scm-listing.cjs --tec1f`. Every entry is `source`.
@@ -2976,7 +2976,7 @@ method — which harness runs, which coverage scenarios, which manual pages, whi
   games, the tunes, RST $38 on each monitor, 1B's sequencer through the I/O log. Interface code read: the harness
   sessions, `romInheritance.ts`, `romBinding.ts`, `romAnnotationTools.ts`.
 - **Not opened:** John Hardy's listings, MAME, the magazines, the web, and every file in this repository that quotes
-  them (`dev/research/tec-1/`, `TEC1_PLAN.md`, `dev/ai/tec-1.md`, `src/common/tec1/monitors.ts`, `test/tec1-hw/`,
+  them (`dev/research/tec-1/`, `dev/ai/tec-1.md`, `src/common/tec1/monitors.ts`, `test/tec1-hw/`,
   the READMEs and docs pages, the SCM sidecars). Written by a fresh agent, since the session that ran the TEC-1 plan
   had read the listings. Rejected as ready-made: the font label quoted in `test/harness/tec1/session.ts` (used
   `DIGIT_PATTERNS`), the three games' published titles (used `SHOOT_GAME`, `TAKE_GAME`, `DESCENT_GAME`), and

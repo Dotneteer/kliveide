@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 
 /*
- * Import the Cambridge Z88 OZ source into a ROM sidecar (`dev/plans/Z88_OZ47_ROM_ANNOTATIONS_PLAN.md`,
- * Phase 2, D-OZ4/D-OZ5): the source aligner (`src/common/roms/ozSourceAligner.ts`) places a module's
+ * Import the Cambridge Z88 OZ source into a ROM sidecar: the source aligner (`src/common/roms/ozSourceAligner.ts`) places a module's
  * lines on its bank of `z88v47.rom` through Klive's own disassembler, and its labels, comments and data
  * become `source` entries.
  *

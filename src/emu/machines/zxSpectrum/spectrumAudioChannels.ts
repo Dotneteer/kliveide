@@ -1,6 +1,6 @@
 /*
- * The Spectrum family's sound sources for the audio mixer (`zx-spectrum-audio-channels.c`,
- * `dev/plans/AUDIO_MIXER_PLAN.md` §3.1). The 48K (and the Timex, which builds the 48K's source), 128K
+ * The Spectrum family's sound sources for the audio mixer (`zx-spectrum-audio-channels.c`). The 48K (and the Timex,
+ * which builds the 48K's source), 128K
  * and +2E/+3E cores export the mixer under their own prefix; `dev/scripts/zx-audio-channel-exports.cjs`
  * keeps the build side of the list, `../wasmAudioChannelMixer.ts` drives it.
  */

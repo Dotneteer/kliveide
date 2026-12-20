@@ -38,7 +38,7 @@ export interface IAnyMachine extends IAnyCpu, IMachineEventHandler {
   readonly softResetOnFirstStart?: boolean;
 
   /**
-   * The machine's sound sources one by one, for the audio mixer (`dev/plans/AUDIO_MIXER_PLAN.md`).
+   * The machine's sound sources one by one, for the audio mixer.
    * Undefined on a machine without sound, and on one whose core does not offer them yet: the mixer is
    * not offered for it.
    */
@@ -375,9 +375,8 @@ export interface IAnyMachine extends IAnyCpu, IMachineEventHandler {
 
   /**
    * What each partition is - its kind, size, card and the Bank map's layout
-   * (`@common/annotations/partitionInfo`, `dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §7). Changes
-   * only with the configuration (a Z88 card). A machine without it gets the generic model built from
-   * its label maps.
+   * (`@common/annotations/partitionInfo`). Changes only with the configuration (a Z88 card). A
+   * machine without it gets the generic model built from its label maps.
    */
   getPartitionInfo?(): PartitionInfoSet;
 

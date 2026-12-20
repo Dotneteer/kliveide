@@ -634,7 +634,7 @@ non-Spectrum machine on the shared Z80. What it taught, for the next one:
 
 ## Two Clocks That Never Line Up: The Enterprise 64/128
 
-The Enterprise (`dev/plans/ENTERPRISE_PLAN.md` §18, `src/emu/machines/enterprise/wasm/README.md`) is the
+The Enterprise (`src/emu/machines/enterprise/wasm/README.md`) is the
 fourth non-Spectrum machine on the shared Z80, and the first whose video chip runs from its own
 oscillator. What it taught:
 

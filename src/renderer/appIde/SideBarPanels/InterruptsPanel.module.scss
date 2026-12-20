@@ -1,7 +1,7 @@
 @use "@styles/core.scss" as *;
 
 /*
- * The Interrupts side-bar panel (NEXT_INTERRUPTS_DEBUGGING_PLAN §3). A `DataPanel`, so font, size and
+ * The Interrupts side-bar panel. A `DataPanel`, so font, size and
  * leading come from `Data.module.scss`; this file lays out the field rows, the diagnostics, the chain
  * table and the footer. Widths are `ch` (M2); colours are L4 aliases (`--*-int-*`).
  */

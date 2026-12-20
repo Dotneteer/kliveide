@@ -12,7 +12,7 @@ import { MAX_CLUSTERS } from "@main/fat32/CimHandlers";
 import { hardDiskKind, withHardDisk } from "@main/hard-disk-images";
 
 /*
- * The SD card integrity check (`dev/plans/NEXT_SD_CARDS_PLAN.md` D-8): can NextZXOS of a model's ROM set
+ * The SD card integrity check: can NextZXOS of a model's ROM set
  * boot this card? Cheap on purpose - the `.cim` header, the partition table, a directory or two and one
  * 32K ROM - so it can run whenever a Next is selected. It never computes the whole card's hash.
  *

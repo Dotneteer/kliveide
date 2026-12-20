@@ -102,7 +102,7 @@ export const IdeEventsHandler = () => {
       // --- anyway, silently dropping every tab instead of actually restoring any of them.
       if (projectTreeLoaded) {
         await restoreLastOpenDocuments(projectService, store);
-        // --- The documents that were floating reopen in their windows (FLOATING_DOCUMENT_WINDOWS_PLAN Q3)
+        // --- The documents that were floating reopen in their windows
         await restoreFloatingDocuments(store, mainApi, projectService);
       } else {
         console.error("Skipping document restoration because the project tree failed to load");

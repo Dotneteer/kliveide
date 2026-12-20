@@ -4,8 +4,8 @@ import os from "node:os";
 import path from "node:path";
 
 /*
- * Setting up a Next model's SD card when the emulator switches to it (`dev/plans/NEXT_SD_CARDS_PLAN.md`,
- * phases 0 and 5). A release carries only the default model's base card, so for another model there may
+ * Setting up a Next model's SD card when the emulator switches to it. A release carries only the default model's base
+ * card, so for another model there may
  * be no card to copy: Klive offers the download (the gate) instead of booting a Next that stops with
  * "Drive C: not found", and declining it declines the machine change. A card chosen earlier and deleted
  * since falls back to the model's own.

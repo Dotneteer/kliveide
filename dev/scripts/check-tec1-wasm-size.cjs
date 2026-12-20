@@ -2,7 +2,7 @@ const { statSync } = require("node:fs");
 const { buildTec1Wasm, output } = require("./build-tec1-wasm.cjs");
 
 /*
- * The ceiling (`dev/plans/TEC1_PLAN.md` §5.2): the Southern Cross's, whose core is the same size (the shared
+ * The ceiling: the Southern Cross's, whose core is the same size (the shared
  * Z80 with the history recorder and the access profile, two latches, the trainer modules).
  */
 const DEFAULT_MAX_BYTES = 220_000;

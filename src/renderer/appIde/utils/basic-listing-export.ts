@@ -4,7 +4,7 @@ import type { SinclairBasicModel } from "@common/basic/sinclairListing";
 
 /*
  * Saving the BASIC Listing panel's program as a Sinclair BASIC listing
- * (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md, D8): what is read from the machine, which dialect it is,
+ *: what is read from the machine, which dialect it is,
  * and the file name proposed in the project. The command (`expbas`) does the I/O.
  */
 

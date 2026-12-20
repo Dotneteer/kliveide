@@ -8,7 +8,7 @@ import { SC_MON_ADRESS, SC_MON_KEY_POLL } from "@emu/machines/southernCross/scMa
 import { createScSession, type ScTestSession } from "../harness/southernCross";
 
 /*
- * Run, Debug and Inject on the Southern Cross (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.5, D11): the flow,
+ * Run, Debug and Inject on the Southern Cross: the flow,
  * played as the command line plays it, on the real SCM 1.8 monitor.
  */
 

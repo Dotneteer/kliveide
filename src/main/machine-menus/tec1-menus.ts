@@ -27,7 +27,7 @@ import { getIdeApi } from "@messaging/MainToIdeMessenger";
 import { incMenuVersionAction, setMachineConfigAction } from "@state/actions";
 
 /**
- * The TEC-1's hardware items (`dev/plans/TEC1_PLAN.md` D2, D5, D6, §3.2, §3.5, §3.7): the monitor (with the 2732's
+ * The TEC-1's hardware items: the monitor (with the 2732's
  * MON SELECT switch, and the user's JMON and utilities ROM files), the expansion RAM, the clock, the front panel's
  * latch view and the I/O Log document. RESET is on the front panel, and the IDE's Reset presses it too.
  */

@@ -6,7 +6,7 @@ import { useT } from "@common/i18n/useT";
 import styles from "./AudioMixerControls.module.scss";
 
 /*
- * The audio mixer views' shared controls (`dev/plans/AUDIO_MIXER_PLAN.md` §3.4): a canvas redrawn at
+ * The audio mixer views' shared controls: a canvas redrawn at
  * every render, the mute/solo pair, and the meters' peak hold.
  */
 

@@ -8,7 +8,7 @@ import type {
 } from "@common/annotations/partitionInfo";
 
 /*
- * The shared frame's model (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §4): the memory map bar's
+ * The shared frame's model: the memory map bar's
  * cells, the partition row's chips, the recent list, the Bank map's filter and keyboard moves.
  * Pure: the components draw what these return, and the tests pin it without a DOM.
  */

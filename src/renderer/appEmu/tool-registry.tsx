@@ -51,7 +51,7 @@ export const machineEmuToolRegistry: EmuToolInfo[] = [
   spectrumMediaTool(MI_HT1080Z),
   // --- The Videoton TVC's tape (`dev/ai/videoton-tvc.md`, "Tape, disks and files")
   spectrumMediaTool(MI_TVC),
-  // --- The SAM Coupé's tape and its internal drives (`dev/plans/SAM_COUPE_PLAN.md` §11)
+  // --- The SAM Coupé's tape and its internal drives
   spectrumMediaTool(MI_SAM_COUPE),
   // --- The C64's drive 8 with its motor, LED and track (`dev/plans/commodore/IDE_INTEGRATION.md` step 7k)
   spectrumMediaTool(MI_C64),

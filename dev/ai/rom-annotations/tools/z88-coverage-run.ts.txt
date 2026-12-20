@@ -1,4 +1,4 @@
-// The coverage run of a Z88 OZ ROM sidecar (dev/plans/Z88_OZ47_ROM_ANNOTATIONS_PLAN.md, Phase 3 step 4): boots
+// The coverage run of a Z88 OZ ROM sidecar: boots
 // OZ 4.7 on the Z88 harness (test/harness/z88/) with the access profile on, visits every application with some
 // typing (the Index, BBC BASIC with floating point, PipeDream, the Diary, the Calculator, the Filer, ...), and
 // checks what ran against the sidecar's regions:

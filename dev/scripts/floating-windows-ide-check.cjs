@@ -1,6 +1,6 @@
 /*
- * Checks floating document windows in the running IDE (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md`,
- * Phase 3): Pop Out to Window from the tab menu, the floating window's header, the document showing
+ * Checks floating document windows in the running IDE: Pop Out to Window from the tab menu, the floating window's
+ * header, the document showing
  * there and gone from the IDE, opening it again from the IDE focusing its window, Dock putting it back,
  * and Close destroying the window.
  *

@@ -71,7 +71,7 @@ export function ExplorerContextMenu({
       {selectedNodeIsRoot && (
         <>
           <ContextMenuItem text={t("explorer.menu.refresh")} clicked={async () => runAsync(onRefresh)} />
-          {/* --- Only for a plain folder (`dev/plans/PLAIN_FOLDER_TO_PROJECT_PLAN.md` §3.5) */}
+          {/* --- Only for a plain folder */}
           {!isKliveProject && (
             <ContextMenuItem text={t("explorer.menu.makeProject")} clicked={() => run(onMakeProject)} />
           )}

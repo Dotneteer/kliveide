@@ -1,6 +1,6 @@
 # The slow end-to-end tier (`e2e-slow`, `build/e2e-tests.ts`): the files carved out of the fast
 # tiers because they cost far more than they add to an everyday run - the smoke set, kept within 8
-# minutes (`dev/plans/SLOW_TESTS_SMOKE_SET_PLAN.md`).
+# minutes.
 #
 # Run it by hand ("Run workflow", any branch) when a plan is about to complete and before
 # `npm run release:prepare` - the GitHub counterpart of `npm run test:slow`. Push, pull requests and
@@ -46,7 +46,7 @@ jobs:
       - name: Build all WASM machine cores
         run: npm run build:all-wasm
 
-      # The ZX Spectrum Next SD base cards are not in git (dev/plans/NEXT_SD_CARDS_PLAN.md D-6): fetched
+      # The ZX Spectrum Next SD base cards are not in git: fetched
       # from kliveide.net and checked against the manifest, cached until the manifest or the fetch changes.
       - name: Cache the ZX Spectrum Next SD cards
         uses: actions/cache@v6

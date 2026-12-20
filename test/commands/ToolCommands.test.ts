@@ -508,8 +508,7 @@ describe("HideDisassemblyCommand", () => {
 });
 
 /*
- * `show-memory` and `show-disass` take the views' Go to language
- * (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` phase 6): a number, a register, a label, `PART:offset`.
+ * `show-memory` and `show-disass` take the views' Go to language: a number, a register, a label, `PART:offset`.
  */
 describe("show-memory and show-disass targets", () => {
   const labels = { [-2]: "R1", [-1]: "R0", 0: "B0", 2: "B2", 5: "B5", 7: "B7" };

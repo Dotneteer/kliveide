@@ -37,7 +37,7 @@ const SHAPES: MessageKey[] = [
 const formatHz = (value: number) => (Math.round(value * 10) / 10).toString();
 
 /**
- * The SAM Coupé's SAA 1099 (`dev/plans/SAM_COUPE_PLAN.md` §11): sound enable and sync, each of the six
+ * The SAM Coupé's SAA 1099: sound enable and sync, each of the six
  * channels decoded (frequency, octave and offset, amplitudes, tone and noise enables), the noise
  * generators' sources and the two envelopes.
  */

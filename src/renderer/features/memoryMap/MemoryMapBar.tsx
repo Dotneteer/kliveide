@@ -8,7 +8,7 @@ import { kindText, partitionNote, roleText, sizeText } from "./partitionText";
 import styles from "./MemoryMap.module.scss";
 
 /*
- * The memory map bar (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §4.2): the address space as the
+ * The memory map bar: the address space as the
  * CPU sees it now, one cell per paging unit, ROM hatched and an empty slot dashed. A frame along the
  * bottom shows the part in view; ticks mark PC and SP; with Heat on a strip under each cell
  * summarises it. With one partition shown, the bar is that partition.

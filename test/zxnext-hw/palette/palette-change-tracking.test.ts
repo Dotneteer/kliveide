@@ -4,7 +4,7 @@ import type { NextTestSession } from "../../harness/zxnext";
 import { parkedSession } from "../ula/_ula-helpers";
 
 /*
- * The palette's change tracking (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §5, Phase 1): not hardware
+ * The palette's change tracking: not hardware
  * behaviour but what the IDE reads to decide whether a palette panel must re-read 2048 entries, and
  * which entries the program wrote since the last stop.
  *

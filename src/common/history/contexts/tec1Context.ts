@@ -1,5 +1,5 @@
 /*
- * The TEC-1's 16-byte history context (`tec1HistoryContext` in `tec1.c`, `dev/plans/TEC1_PLAN.md` §6):
+ * The TEC-1's 16-byte history context (`tec1HistoryContext` in `tec1.c`):
  *   0    the digit latch (port 1): bits 0-5 the digits (bit 0 the rightmost), bit 7 the speaker
  *   1    the segment latch (port 2): the segments and the decimal point
  *   2    port 0 as the CPU would read it: the key code, Shift (bit 5) and /DA where the JMON resistor is (bit 6)

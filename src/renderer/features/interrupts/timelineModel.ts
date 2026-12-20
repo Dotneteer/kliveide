@@ -9,7 +9,7 @@ import {
 } from "@common/zxnext/interrupts/interruptState";
 
 /**
- * The Interrupt Timeline's model (`dev/plans/NEXT_INTERRUPTS_DEBUGGING_PLAN.md` §4.2): which frames the
+ * The Interrupt Timeline's model: which frames the
  * ring holds (counted in events, D8, so the oldest may be partial), and for a view of 1-4 frames the
  * swimlane segments, the markers and each acknowledge's latency. Pure and text-free.
  *

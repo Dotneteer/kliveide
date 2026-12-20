@@ -75,7 +75,7 @@ describe("the Next ROM sets", () => {
   );
 
   describe.each(sets)("$id's SD card base image", (set) => {
-    it("has its raw and gzipped sizes and hashes (NEXT_SD_CARDS_PLAN D-5)", () => {
+    it("has its raw and gzipped sizes and hashes", () => {
       const card = set.sdBaseImage;
       expect(card.sha256).toMatch(/^[0-9a-f]{64}$/);
       expect(card.gzSha256).toMatch(/^[0-9a-f]{64}$/);

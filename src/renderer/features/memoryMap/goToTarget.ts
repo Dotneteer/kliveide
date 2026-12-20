@@ -1,8 +1,7 @@
 import type { RoutineLabel } from "@common/profile/routineMap";
 
 /*
- * The Go to box of the Memory and Disassembly views (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md`
- * §4.1), and the address argument of `show-memory` / `show-disass` (phase 6): one language.
+ * The Go to box of the Memory and Disassembly views, and the address argument of `show-memory` / `show-disass`: one language.
  *
  * - a number: hex unless the view is in Decimal (`8000`), or with a prefix that says (`$8000`,
  *   `0x8000`, `#8000`, `%1000`, `32768d`)

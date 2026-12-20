@@ -1509,7 +1509,7 @@ describe("SpriteEditor - reordering the sheet by dragging", () => {
 });
 
 /* --------------------------------------------------------------------------------------------
- * 4-bit sheets (`dev/plans/SPRITE_EDITOR_4BIT_PLAN.md`).
+ * 4-bit sheets.
  * ------------------------------------------------------------------------------------------ */
 
 describe("SpriteEditor - 4-bit sheets", () => {

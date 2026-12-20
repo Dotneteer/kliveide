@@ -3,8 +3,7 @@ import { TBU_VIEWER } from "@common/state/common-ids";
 import { getFileTypeEntry } from "@renderer/appIde/project/project-node";
 
 /*
- * The Next's core update file opens in the TBU viewer by its exact name only
- * (`dev/plans/TBBLUE_TBU_VIEWER_PLAN.md` D1): the matcher is given full paths, and other `.tbu` files
+ * The Next's core update file opens in the TBU viewer by its exact name only: the matcher is given full paths, and other `.tbu` files
  * are not this format.
  */
 

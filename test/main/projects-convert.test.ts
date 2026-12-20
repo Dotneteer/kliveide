@@ -67,7 +67,7 @@ vi.mock("@main/registeredMachines", () => ({
 }));
 
 /**
- * Making the open plain folder a Klive project (`dev/plans/PLAIN_FOLDER_TO_PROJECT_PLAN.md` §3.4).
+ * Making the open plain folder a Klive project.
  * Uses the real sp48 `zx-basic` template: `build.ksx`, `code/program.zxbas`, and a merge file
  * whose build root is `code/program.zxbas`.
  */

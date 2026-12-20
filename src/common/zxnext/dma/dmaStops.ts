@@ -1,5 +1,5 @@
 /**
- * DMA stops (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §12): breakpoints bound to a ZX Spectrum Next DMA
+ * DMA stops: breakpoints bound to a ZX Spectrum Next DMA
  * event instead of an address, written `dma:<kind>[:<argument>]`:
  *
  * | Spec | Stops |

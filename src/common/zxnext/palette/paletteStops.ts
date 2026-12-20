@@ -1,5 +1,5 @@
 /**
- * Palette breakpoints (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §3): ZX Spectrum Next breakpoints
+ * Palette breakpoints: ZX Spectrum Next breakpoints
  * bound to a palette entry write or a live-bank flip instead of an address, written
  * `pal:<device>[<bank>][:<entries>]` or `pal:<device>:live`:
  *

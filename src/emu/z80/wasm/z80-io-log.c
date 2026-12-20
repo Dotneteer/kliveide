@@ -1,5 +1,5 @@
 /*
- * The I/O log (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.6, D12): a ring of the CPU's port accesses, for the
+ * The I/O log: a ring of the CPU's port accesses, for the
  * IDE's I/O Log document. A core opts in by defining `Z80_IO_LOG` and including this file after the
  * statics its macros use; a core that does not compiles exactly as before.
  *

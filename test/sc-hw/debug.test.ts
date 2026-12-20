@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createScSession, type ScTestSession } from "../harness/southernCross";
 
 /**
- * The debugger on the Southern Cross (`dev/plans/SOUTHERN_CROSS_PLAN.md` milestone a), driven as the IDE
+ * The debugger on the Southern Cross, driven as the IDE
  * drives it: a breakpoint in the monitor, step into/over/out in RAM.
  */
 

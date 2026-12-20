@@ -312,7 +312,7 @@ export const DocumentsHeader = () => {
     documentHubService.moveDocument(sourceId, targetId, after);
   };
 
-  // --- Pop Out to Window (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §2.1): only the IDE window
+  // --- Pop Out to Window: only the IDE window
   // --- pops documents out; a floating window holds one document and has no tab strip
   const tabPopOut =
     messageSource === "ide"

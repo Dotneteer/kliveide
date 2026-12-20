@@ -1,7 +1,7 @@
 import type { KeyMapping } from "@abstractions/KeyMapping";
 
 /**
- * The host keyboard on the SAM's matrix (`dev/plans/SAM_COUPE_PLAN.md` §9.1), by key position on a UK
+ * The host keyboard on the SAM's matrix, by key position on a UK
  * layout. Letters and digits are on their own keys; F0-F9 on the host's F10 and F1-F9; the SAM's own
  * keys where the editor's use of them suggests: Enter RETURN, Backspace DELETE, Escape ESC, Caps Lock
  * CAPS, Tab TAB, Insert EDIT, Delete DELETE, Control CNTRL, Alt SYMBOL, the arrows the cursor keys,

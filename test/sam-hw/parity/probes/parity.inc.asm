@@ -1,5 +1,5 @@
 ; =============================================================================
-; The parity probes' shared frame (dev/plans/SAM_SIMCOUPE_PARITY_PLAN.md §1-§2). Klive's own code.
+; The parity probes' shared frame. Klive's own code.
 ;
 ; `parity.ts` assembles this file followed by one probe. The probe defines `ProbeMain`, which records
 ; values with `Record` (HL: an 8-character name; DE: the low word, BC: the high word). This frame then

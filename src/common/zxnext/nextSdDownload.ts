@@ -13,7 +13,7 @@ export function formatMegabytes(bytes: number): string {
 
 /*
  * What the main process and the emulator window share about downloading a ZX Spectrum Next SD base
- * card (`dev/plans/NEXT_SD_CARDS_PLAN.md`, phase 4): the download dialog's data and result, and the
+ * card: the download dialog's data and result, and the
  * status the dialog polls while the main process downloads.
  */
 

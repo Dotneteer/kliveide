@@ -15,8 +15,8 @@ import {
 } from "@common/roms/ozSourceAligner";
 
 /*
- * The OZ source aligner (`src/common/roms/ozSourceAligner.ts`, `dev/plans/Z88_OZ47_ROM_ANNOTATIONS_PLAN.md`
- * Phase 2): mpm source placed on ROM bytes without assembling it. The decoder is a table here; the
+ * The OZ source aligner (`src/common/roms/ozSourceAligner.ts`): mpm source placed on ROM bytes without assembling it.
+ * The decoder is a table here; the
  * import script gives it Klive's disassembler.
  */
 

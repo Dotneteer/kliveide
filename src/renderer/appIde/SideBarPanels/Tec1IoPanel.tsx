@@ -25,7 +25,7 @@ function litDigits(digits: number): string {
 const hex = (n: number, digits: number) => `${n.toString(16).toUpperCase().padStart(digits, "0")}h`;
 
 /**
- * The TEC-1's ports (`dev/plans/TEC1_PLAN.md` §6): the digit and speaker latch (port 1) and the segment latch
+ * The TEC-1's ports: the digit and speaker latch (port 1) and the segment latch
  * (port 2) with when each was last strobed, port 0 as the CPU would read it now (the key code, Shift, the JMON
  * resistor's /DA) and the encoder's DA, the keypad's NMIs, MON SELECT, the decoder's mask and the clock. The
  * segment bits are the board's wiring (a0 f1 g2 b3 dp4 c5 e6 d7, RP §5).

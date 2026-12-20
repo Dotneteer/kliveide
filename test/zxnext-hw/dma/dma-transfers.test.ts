@@ -4,7 +4,7 @@ import { blockBytes, transferDestination, transferSource, xferClocksToT } from "
 import { createSession, type NextTestSession } from "../../harness/zxnext";
 
 /*
- * The DMA Transfers (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §14): the core's ring of transfers, one
+ * The DMA Transfers: the core's ring of transfers, one
  * record from an enable to its end, on the real core.
  */
 

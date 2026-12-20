@@ -1,4 +1,4 @@
-// Sample screen files for dev/plans/SCREEN_FILE_VIEWERS_PLAN.md, built with the real byte layouts.
+// Sample screen files for the screen file viewers, built with the real byte layouts.
 // One source for two users: build-mockup.cjs inlines it into the mockup, and generate-samples.cjs
 // writes the files to samples/ for the manual tests. Pass the 48K ROM's character set (768 bytes
 // from $3D00); the pictures' text is drawn with it.

@@ -1,7 +1,7 @@
 import type { FrontPanelKeyFace, FrontPanelLedColour } from "./frontPanelColours";
 
 /*
- * A front panel, as data (`dev/plans/SOUTHERN_CROSS_PLAN.md` §4, `dev/ai/front-panel-machines.md`): what a
+ * A front panel, as data: what a
  * machine with no screen shows instead of one. A machine describes its panel and exports the brightness
  * of its lights (`common/wasm/indicators.c`); it writes no rendering code. The interactive view
  * (`FrontPanelView.tsx`) and the rasterizer (`frontPanelRaster.ts`) both draw from this description and

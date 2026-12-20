@@ -219,7 +219,7 @@ const wasmCpuContract = [
     cpuAdapterSource: resolve(root, "src/emu/machines/enterprise/wasm/ep/ep.c"),
     artifact: resolve(root, "src/emu/machines/enterprise/wasm/dist/ep.wasm"),
     include: '#include "../../../../z80/wasm/z80.c"',
-    // --- No Spectrum device: NICK and DAVE are the Enterprise's own (`dev/plans/ENTERPRISE_PLAN.md` §4.1)
+    // --- No Spectrum device: NICK and DAVE are the Enterprise's own
     forbiddenIncludeFragments: ["zxSpectrum/wasm/common/"],
     requiredExports: ["epGetCpuAf", "epGetCpuBc", "epGetCpuDe", "epGetCpuHl", "epGetCpuPc", "epGetCpuSp"]
   },
@@ -232,7 +232,7 @@ const wasmCpuContract = [
     cpuAdapterSource: resolve(root, "src/emu/machines/samcoupe/wasm/sam/sam.c"),
     artifact: resolve(root, "src/emu/machines/samcoupe/wasm/dist/sam.wasm"),
     include: '#include "../../../../z80/wasm/z80.c"',
-    // --- No Spectrum device: the ASIC and the SAA are the SAM's own (`dev/plans/SAM_COUPE_PLAN.md` §4.1)
+    // --- No Spectrum device: the ASIC and the SAA are the SAM's own
     forbiddenIncludeFragments: ["zxSpectrum/wasm/common/"],
     requiredExports: ["samGetCpuAf", "samGetCpuBc", "samGetCpuDe", "samGetCpuHl", "samGetCpuPc", "samGetCpuSp"]
   },

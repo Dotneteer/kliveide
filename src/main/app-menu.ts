@@ -174,8 +174,8 @@ export function setupMenu(emuWindow: BrowserWindow, ideWindow: BrowserWindow): v
   // --- pointer rests at the top of the screen. So only touch the native menu when the rendered
   // --- menu really differs from the one already installed.
   if (__DARWIN__) {
-    // --- A focused floating document window gets the IDE's menu, with its accelerators
-    // --- (FLOATING_DOCUMENT_WINDOWS_PLAN §3.6): without it the menu bar was empty while one had focus
+    // --- A focused floating document window gets the IDE's menu, with its accelerators: without it the menu bar was
+    // empty while one had focus
     const focusedFloat = getFloatingWindows()?.getFocusedWindow() as BrowserWindow | undefined;
     const windowFocused = isEmuWindowFocused() ? emuWindow : (focusedFloat ?? ideWindow);
     if (!windowFocused.isDestroyed()) {
@@ -198,7 +198,7 @@ export function setupMenu(emuWindow: BrowserWindow, ideWindow: BrowserWindow): v
       }
     }
     // --- Floating document windows: the menu bar is not shown (they are frameless), but the menu's
-    // --- accelerators work there as in the IDE window (FLOATING_DOCUMENT_WINDOWS_PLAN §3.6)
+    // --- accelerators work there as in the IDE window
     for (const { slot, window } of getFloatingWindows()?.windows ?? []) {
       const floatWindow = window as BrowserWindow;
       template.forEach(templateTransform(floatWindow));

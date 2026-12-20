@@ -14,8 +14,7 @@ export type RawRomSidecar = Record<string, any>;
 
 /**
  * The provenance an entry carries (§6). `source` is an entry taken from the ROM's own published source
- * code, allowed only in a sidecar whose `sourceCode` names it (the OZ exemption from D4,
- * `dev/plans/Z88_OZ47_ROM_ANNOTATIONS_PLAN.md` D-OZ3).
+ * code, allowed only in a sidecar whose `sourceCode` names it (the OZ exemption from D4).
  */
 export type Provenance = "observed" | "manual" | "derived" | "source";
 

@@ -11,7 +11,7 @@ import type { TemplateConflict } from "@common/structs/project-conversion";
  * project file.
  *
  * The module touches only the file system, so creating a project and making an existing folder a
- * project (`dev/plans/PLAIN_FOLDER_TO_PROJECT_PLAN.md` §3.4) share one copy rule, and it is tested
+ * project share one copy rule, and it is tested
  * without Electron.
  */
 

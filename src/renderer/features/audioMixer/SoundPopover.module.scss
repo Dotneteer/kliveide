@@ -1,7 +1,7 @@
 @use "@styles/core.scss" as *;
 
 /*
- * The emulator's sound popover (`dev/plans/AUDIO_MIXER_PLAN.md` §3.4, option C). "A Menu-Like List
+ * The emulator's sound popover. "A Menu-Like List
  * With A Header": the frame in the dropdown-menu aliases, the header and footer flat
  * `--surface-chrome` bands with `--border-default` seams and an uppercase title; the accent once, on
  * the chosen sound level. The rows are the panel-list size; each meter in its group's hue.

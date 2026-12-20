@@ -110,7 +110,7 @@ describe("createMachineTypesMenu", () => {
   });
 });
 
-describe("a model that needs a download first (NEXT_SD_CARDS_PLAN phase 5)", () => {
+describe("a model that needs a download first", () => {
   it("says so, with the download's size, and stays selectable", () => {
     const items = createMachineTypesMenu(
       registry,

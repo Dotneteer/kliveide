@@ -1,6 +1,6 @@
 /*
  * When the emulator's full screen mode shows its toolbar and status bar
- * (`dev/plans/EMU_FULL_SCREEN_MODE_PLAN.md` §2.3). Pure: no DOM, no timers, so every rule is tested
+ *. Pure: no DOM, no timers, so every rule is tested
  * with a fake clock (`test/emu/full-screen-chrome-model.test.ts`). `useFullScreenChrome` feeds it.
  *
  * Each edge bar walks the same four phases:

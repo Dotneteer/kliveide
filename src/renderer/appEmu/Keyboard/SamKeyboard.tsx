@@ -7,7 +7,7 @@ import { useKeyboard } from "./useKeyboard";
 import { SamKeyCode } from "@emu/machines/samcoupe/SamKeyCode";
 
 /*
- * The SAM Coupé virtual keyboard (`dev/plans/SAM_COUPE_PLAN.md` §9.1), drawn from a photo of a SAM Coupé
+ * The SAM Coupé virtual keyboard, drawn from a photo of a SAM Coupé
  * (https://www.homecomputermuseum.nl/wp-content/uploads/2024/08/20250220_104928.png) and the layout the
  * project author approved from a mockup: beige character, function and cursor keys, darker taupe control
  * keys, the inverted-L RETURN, and the F-key and cursor cluster on the right. The case's SAM coupé and MGT

@@ -15,7 +15,7 @@ import {
 import styles from "@renderer/features/memoryMap/MemoryMap.module.scss";
 
 /*
- * The Disassembly view's inspector (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §6.2): the selected
+ * The Disassembly view's inspector: the selected
  * instruction, its verdict, what its operands point at, the rows that name its label, its
  * annotation and its breakpoint. The breakpoint and annotation actions are the row menu's own
  * entries (`disassemblyRowMenuItems`, `menuItemsFor`), run through the same commands and dialogs,

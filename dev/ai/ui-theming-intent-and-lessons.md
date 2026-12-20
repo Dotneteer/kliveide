@@ -3016,8 +3016,7 @@ keeps the command as the keyboard path.
 
 ## The Memory And Disassembly Frame
 
-The Memory and Disassembly documents share one frame (`features/memoryMap/`,
-`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md`): a toolbar of segmented controls and check boxes, a
+The Memory and Disassembly documents share one frame (`features/memoryMap/`): a toolbar of segmented controls and check boxes, a
 **memory map bar**, a **partition row** (with the **Bank map** behind it), a **register strip** and a
 `46ch` **inspector column**. Its colours are the `--color-memmap-*` / `--bgcolor-memmap-*` and
 `--color-flow-*` aliases in `componentAliases.ts`. Rules it settled:
@@ -3560,7 +3559,7 @@ a promise the machine cannot keep.
 
 ## Chrome Revealed Over The Emulator Picture Lies Over It, And Never Remounts
 
-The emulator window's full screen mode (`dev/plans/EMU_FULL_SCREEN_MODE_PLAN.md`) slides the toolbar
+The emulator window's full screen mode slides the toolbar
 and the status bar in at the screen edges. Three rules came out of it, and hold for any chrome that
 appears on demand over the picture:
 
@@ -3605,7 +3604,7 @@ its text as a shape has the same problem.
 
 ## Categories That Are Not Meanings Take A Fixed Hue Set, In Their Order
 
-The audio mixer (`dev/plans/AUDIO_MIXER_PLAN.md`) colours each group of a machine's sound sources (the
+The audio mixer colours each group of a machine's sound sources (the
 ULA, each AY chip, the DACs, ...) so nine TurboSound channels read as three families of three. Those
 hues are **categories, not meanings**: they come from a fixed L1 set (`AUDIO_GROUP` in `palette.ts`,
 `--audio-group-1` ... `-6`), taken in the order the machine lists its groups, fixed across accents like

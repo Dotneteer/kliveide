@@ -4,7 +4,7 @@ import { createTec1Session } from "../harness/tec1";
 
 /*
  * Each MON-1 family monitor boots to its key loop and shows 0800 and the byte there (TE10 p58: "after reset
- * MON-1 shows 0800"; RAM is zero at power-on, so the byte is 00). `dev/plans/TEC1_PLAN.md` §8, boot.
+ * MON-1 shows 0800"; RAM is zero at power-on, so the byte is 00).
  */
 
 describe("TEC-1 boot", () => {

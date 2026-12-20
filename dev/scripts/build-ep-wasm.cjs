@@ -37,7 +37,7 @@ const EP_VOLATILE_SYMBOLS = [
   ...Z80_HISTORY_VOLATILE_SYMBOLS,
   // --- The access profile: flags, counters and time (CODE_COVERAGE_AND_HEAT_MAP_PLAN T4, T7)
   ...Z80_PROFILE_VOLATILE_SYMBOLS,
-  // --- The audio mixer's gains, taps and heard mix (`dev/plans/AUDIO_MIXER_PLAN.md` §3.1): a gain
+  // --- The audio mixer's gains, taps and heard mix: a gain
   // --- change between recording and a Step Back must not read as a diverged replay
   ...KLIVE_AUDIO_CHANNEL_VOLATILE_SYMBOLS,
   "epAudioHeardSamples",
@@ -52,7 +52,7 @@ const EP_VOLATILE_SYMBOLS = [
 ];
 
 /*
- * Builds the Enterprise 64/128 full-machine WASM core (`dev/plans/ENTERPRISE_PLAN.md`).
+ * Builds the Enterprise 64/128 full-machine WASM core.
  *
  * The same shape as the TVC and HT-1080Z builds: plain clang for wasm32 (no Emscripten), one translation unit, a
  * fixed linear memory, and an explicit export allow-list. Builds of the production artifact are

@@ -1,10 +1,9 @@
 # Southern Cross WASM Core
 
 One C core runs the Southern Cross Computer, board 3.3 with the 74C923 keyboard encoder
-(`dev/plans/SOUTHERN_CROSS_PLAN.md`, decision D2: machine `scross`, model `sc33`). It builds to
+(machine `scross`, model `sc33`). It builds to
 `dist/sc.wasm` (`dev/scripts/build-sc-wasm.cjs`) and is loaded by `ScWasmV2Loader.ts`; the TypeScript
-side is `../ScWasmV2Machine.ts`, on the trainers' shared base `../../trainer/TrainerWasmMachine.ts`
-(`dev/plans/TEC1_PLAN.md` §4). The core includes the
+side is `../ScWasmV2Machine.ts`, on the trainers' shared base `../../trainer/TrainerWasmMachine.ts`. The core includes the
 shared Z80 (`src/emu/z80/wasm/z80.c`) through its `Z80_*` hooks. Every C name is prefixed `sc`.
 
 The hardware facts come from the research pack `dev/research/southern-cross/README.md` (RP §n), which

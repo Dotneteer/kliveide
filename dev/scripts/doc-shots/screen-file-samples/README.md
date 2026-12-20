@@ -1,18 +1,17 @@
 # Screen file samples for manual tests
 
-Sample files for `dev/plans/SCREEN_FILE_VIEWERS_PLAN.md`: one or more of every screen format Klive
+Sample files for the screen file viewers (and the `screen-file-viewers` doc-shots recipe): one or more of every screen format Klive
 opens, with and without a PLUS3DOS header, and the cases a viewer must refuse or warn about.
 
 They are **generated**, not drawn. To regenerate them, run:
 
 ```bash
-node dev/plans/screen-file-viewers/generate-samples.cjs
+node dev/scripts/doc-shots/screen-file-samples/generate-samples.cjs
 ```
 
-The generator is `../samples.js`. The plan's mockup uses the same code, so the files and the mockup
-always show the same pictures. Text in the pictures is drawn with the 48K ROM's character set.
+The pictures are defined in `samples.js` beside this file. Text in the pictures is drawn with the 48K ROM's character set.
 
-The layouts come from Klive's Next core, which follows the VHDL (see the plan, §3). They are
+The layouts come from Klive's Next core, which follows the VHDL. They are
 **Klive's own reading of the formats**, so also test with files the Next writes itself (last
 section).
 

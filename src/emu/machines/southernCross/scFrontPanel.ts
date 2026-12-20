@@ -2,9 +2,8 @@ import type { FrontPanel, PanelKeyDef, SevenSegmentDigit } from "@common/frontPa
 import { ScKeyCode } from "./ScKeyCode";
 
 /*
- * The Southern Cross's front panel (`dev/plans/SOUTHERN_CROSS_PLAN.md` §4), laid out after the assembled
- * board (`SouthernCrossSBC_PCB_R33/SC33Assembled.jpg`, research pack §6-§7) and the approved mockup
- * (`dev/plans/southern-cross/front-panel-mockup.html`, version A):
+ * The Southern Cross's front panel, laid out after the assembled
+ * board (`SouthernCrossSBC_PCB_R33/SC33Assembled.jpg`, research pack §6-§7):
  * - six digits behind one filter, ADDRESS over LD1-LD4 and DATA over LD5-LD6, each with the bits it shows;
  * - the HALT LED (LED2) under the display;
  * - the keypad in four rows of five, the function keys in the left column, and RESET apart.

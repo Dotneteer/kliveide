@@ -2,7 +2,7 @@ import { ZxSpectrumChars } from "@common/machines/char-codes";
 
 /*
  * Spectrum BASIC text to the tokenised form the ROM stores
- * (dev/plans/DISK_IMAGES_AND_FILE_SYSTEMS_PLAN.md, B4; dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md §5):
+ * (dev/plans/DISK_IMAGES_AND_FILE_SYSTEMS_PLAN.md, B4):
  * the inverse of `basicListing.ts`'s decoder, for putting a `.bas` file on a disk, for the disk
  * export's loader, and under the Sinclair BASIC listing reader (`sinclairListing.ts`).
  *

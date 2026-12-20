@@ -9,7 +9,7 @@ import {
 } from "./interruptState";
 
 /**
- * Interrupt stops (`dev/plans/NEXT_INTERRUPTS_DEBUGGING_PLAN.md` §5): breakpoints bound to an
+ * Interrupt stops: breakpoints bound to an
  * interrupt event instead of an address, written `int:<kind>[:<argument>]`:
  *
  * | Spec | Stops when |

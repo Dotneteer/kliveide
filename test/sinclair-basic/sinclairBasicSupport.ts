@@ -6,8 +6,8 @@ import { P3_MODELS, type P3RomSetId } from "@emu/machines/zxSpectrumP3e/p3RomSet
 import { createTestMachine } from "../unit-tests/unitTestSupport";
 
 /*
- * Shared by the Sinclair BASIC listing tests that run the cores (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md
- * §6): the ROM checker on the production 48K, 128K and +2A/+3 cores (the +3 by the model of its ROM
+ * Shared by the Sinclair BASIC listing tests that run the cores: the ROM checker on the production 48K, 128K and
+ * +2A/+3 cores (the +3 by the model of its ROM
  * set), booted once per test file.
  */
 

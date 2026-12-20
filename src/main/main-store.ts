@@ -23,7 +23,7 @@ export function getLiveRendererTargets(): RendererTarget[] {
 
 /**
  * This instance represents the state store in the main process. An action is delivered to every
- * live renderer except the one it came from (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.2).
+ * live renderer except the one it came from.
  */
 export const mainStore = createAppStore("main",
   async (action: Action, sourceId: MessageSource) => {

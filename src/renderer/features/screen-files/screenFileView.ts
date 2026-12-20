@@ -5,7 +5,7 @@ import type { Layer2Resolution } from "@common/zxnext/layer2/layer2Decode";
 
 /*
  * The screen file viewer's view state and the pure helpers its frame and formats share
- * (`dev/plans/SCREEN_FILE_VIEWERS_PLAN.md`).
+ *.
  */
 
 export type ScreenZoom = "fit" | 1 | 2 | 3 | 4;

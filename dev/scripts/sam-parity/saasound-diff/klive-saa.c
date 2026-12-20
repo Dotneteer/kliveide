@@ -1,6 +1,6 @@
 /*
  * Klive's SAA 1099 (src/emu/machines/samcoupe/wasm/sam/sam-saa.c) built on its own for the SAASound
- * differential test (dev/plans/SAM_SIMCOUPE_PARITY_PLAN.md, Phase 6). The core's audio integrator is
+ * differential test. The core's audio integrator is
  * replaced by one that averages each side's level over the harness's sample windows.
  */
 #include <stdint.h>

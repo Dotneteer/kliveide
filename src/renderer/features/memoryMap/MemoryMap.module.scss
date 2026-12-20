@@ -1,7 +1,7 @@
 @use "@styles/core.scss" as *;
 
-// --- The Memory and Disassembly views' shared frame (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md`
-// --- §4): the toolbar's segmented controls and boxes, the memory map bar, the partition row and the
+// --- The Memory and Disassembly views' shared frame:
+// --- the toolbar's segmented controls and boxes, the memory map bar, the partition row and the
 // --- Bank map, the register strip and the inspector column. Every colour is a token (the
 // --- `--color-memmap-*` / `--bgcolor-memmap-*` aliases), every width is `ch` of the panel font, and
 // --- rows take their height from the row tokens. See `dev/ai/ui-theming-intent-and-lessons.md`,

@@ -14,15 +14,15 @@ export const MI_SCORPION = "scorpion";
 export const MI_HT1080Z = "ht1080z";
 /** The Videoton TV Computer (`dev/ai/videoton-tvc.md`): the 64K and the 64K+ as models */
 export const MI_TVC = "tvc";
-/** The Enterprise 64/128 (`dev/plans/ENTERPRISE_PLAN.md`): the 128 and the 64 as models */
+/** The Enterprise 64/128: the 128 and the 64 as models */
 export const MI_ENTERPRISE = "ep";
-/** The SAM Coupé (`dev/plans/SAM_COUPE_PLAN.md`): the 512K and the 256K as models */
+/** The SAM Coupé: the 512K and the 256K as models */
 export const MI_SAM_COUPE = "sam";
 /** The Commodore 64 (`dev/plans/commodore/C64.md`) */
 export const MI_C64 = "c64";
-/** The Southern Cross Computer (`dev/plans/SOUTHERN_CROSS_PLAN.md`): board 3.3, a front panel and no screen */
+/** The Southern Cross Computer: board 3.3, a front panel and no screen */
 export const MI_SOUTHERN_CROSS = "scross";
-// --- The TEC-1 Z80 trainer (`dev/plans/TEC1_PLAN.md`, D3)
+// --- The TEC-1 Z80 trainer
 export const MI_TEC1 = "tec1";
 // --- The TEC-1G Z80 computer, the TEC-1's descendant (`dev/plans/TEC1G_PLAN.md`, D3)
 export const MI_TEC1G = "tec1g";
@@ -79,7 +79,7 @@ export const ULA_TIMING_MACHINE_IDS: string[] = [MI_SPECTRUM_48, MI_SPECTRUM_128
 
 // Available machine configuration keys
 export const MC_DISK_SUPPORT = "diskSupport";
-// --- The TEC-1's configuration (`dev/plans/TEC1_PLAN.md` §5.4): its monitor ROM (`src/common/tec1/monitors.ts`),
+// --- The TEC-1's configuration: its monitor ROM (`src/common/tec1/monitors.ts`),
 // --- its clock in Hz (D5), the 2K RAM in the expansion socket (D6), the user's JMON and utilities ROM files (D2), and
 // --- the 2732's MON SELECT switch (false: MON-2; absent or true: MON-1B)
 export const MC_TEC1_MONITOR = "tec1Monitor";
@@ -257,8 +257,8 @@ export const MF_REVERSE_DEBUG = "reverseDebug";
 export const MF_PROFILE = "profile";
 
 /**
- * Whether the machine has sound and its core reports its sources one by one for the audio mixer
- * (`dev/plans/AUDIO_MIXER_PLAN.md`): View > Machine Views > Audio Mixer, the `show-audio-mixer` command
+ * Whether the machine has sound and its core reports its sources one by one for the audio mixer: View > Machine Views
+ * > Audio Mixer, the `show-audio-mixer` command
  * and the emulator's sound popover gate on this. The ZX80 and the ZX81 have no sound.
  */
 export const MF_AUDIO_MIXER = "audioMixer";

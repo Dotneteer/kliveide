@@ -1,5 +1,5 @@
 /**
- * The SAM Coupé virtual keyboard (`dev/plans/SAM_COUPE_PLAN.md` §9.1), drawn from a photo of a SAM Coupé:
+ * The SAM Coupé virtual keyboard, drawn from a photo of a SAM Coupé:
  * every matrix key is on it (SHIFT and SYMBOL twice, the full stop once more in the cluster), the caps
  * print what the photo prints, no two keys overlap, and each zone sends its matrix key - the cap holds the
  * key (SHIFT too on the right button), a shifted legend holds SHIFT with it, a SYMBOL legend SYMBOL.

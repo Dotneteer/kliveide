@@ -54,7 +54,7 @@ export type NextFpgaRomInfo = {
 };
 
 /**
- * A ROM set's SD card base image. The app's manifest is the trust anchor (NEXT_SD_CARDS_PLAN D-5): a
+ * A ROM set's SD card base image. The app's manifest is the trust anchor: a
  * card, bundled or downloaded, is accepted only when its bytes have these sizes and hashes.
  */
 export type NextSdBaseImage = {
@@ -87,7 +87,7 @@ export type NextRomSet = {
    * beside the set's files so they can be annotated
    */
   fpgaRoms: Readonly<Record<string, NextFpgaRomInfo>>;
-  /** The SD card image a new working copy is made from (`dev/plans/NEXT_SD_CARDS_PLAN.md`) */
+  /** The SD card image a new working copy is made from */
   sdBaseImage: NextSdBaseImage;
   facts: NextRomFacts;
 };

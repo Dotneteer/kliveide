@@ -7,8 +7,8 @@ import { HEADLESS_MACHINE_NAMES } from "@common/headless/headlessMachines";
  * needs a machine whose code can be injected, which the ZX80/ZX81 do not have yet. The HT-1080Z joined
  * with its code injection (`dev/plans/HT1080Z_CODE_INJECTION_PLAN.md` D9, D-Q6), and the Videoton TVC with
  * its (`dev/ai/videoton-tvc.md`, "Run, Debug and export"): the runner stops its flow at BASIC's
- * prompt. So does the Enterprise's (`dev/plans/ENTERPRISE_PLAN.md` Phase 8), at IS-BASIC's, and the SAM
- * Coupé's (`dev/plans/SAM_COUPE_PLAN.md` §12), at the copyright screen.
+ * prompt. So does the Enterprise's, at IS-BASIC's, and the SAM
+ * Coupé's, at the copyright screen.
  */
 
 /** The machines with a runner (D18); the others get `unsupportedMachineMessage` */

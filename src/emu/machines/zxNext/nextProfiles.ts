@@ -106,8 +106,8 @@ export const IMPLICIT_NEXT_PROFILE_ID: NextProfileId = "ks2-30201";
 
 /**
  * The default Next model (D7): the KS3 with the newest core. A new project starts on it, it is the
- * model the machine type offers, and its ROM set's SD card is the one the installer carries
- * (`dev/plans/NEXT_SD_CARDS_PLAN.md`, D-2). Unlike the implicit model, which says what an old
+ * model the machine type offers, and its ROM set's SD card is the one the installer carries. Unlike the implicit
+ * model, which says what an old
  * reference without a model meant, this is a choice for new work.
  */
 export const NEW_PROJECT_NEXT_PROFILE_ID: NextProfileId = "ks3-30303";

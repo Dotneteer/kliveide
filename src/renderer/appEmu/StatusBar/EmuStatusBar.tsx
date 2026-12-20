@@ -41,7 +41,7 @@ type EmuStatusBarProps = {
   /**
    * Whether the frame readouts follow the machine. The full screen mode keeps the bar mounted off
    * screen, so it can slide in, and passes `false` while it is hidden
-   * (`dev/plans/EMU_FULL_SCREEN_MODE_PLAN.md` §4.3). Defaults to `true`.
+   *. Defaults to `true`.
    */
   live?: boolean;
 }

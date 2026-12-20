@@ -180,9 +180,8 @@ merely uncoloured, which no route diff can see.
   macros, structs, loops, fixups, segments); it imports no CPU and no machine
   (`test/architecture/assembler-boundaries.test.ts`). `src/main/z80-compiler/` layers the target machines
   (`Z80MachineAsmParser`, `Z80MachineAssembler`: models, banks, `.savenex`, `.dma`, `.copper`, `.defzx`) and
-  then the Z80 (`Z80AsmParser`, `Z80Assembler`). Read `dev/plans/ASSEMBLER_CPU_NEUTRAL_PLAN.md` (the hooks,
-  §3 and §6) before adding a CPU or moving code between the layers; `test/asm-core/toy-cpu.ts` is a minimal
-  CPU built on the core alone.
+  then the Z80 (`Z80AsmParser`, `Z80Assembler`). `test/asm-core/toy-cpu.ts` is a minimal CPU built on the core
+  alone: read it before adding a CPU or moving code between the layers.
 - `src/main/m6502-compiler/` is the **Klive 6502 assembler** on the same core (no Z80 import, pinned by
   `assembler-boundaries.test.ts`): `.k6502.asm` files, `.model C64|VIC20|C264|C128`, zero-page
   optimisation with `z:`/`a:` overrides, `<`/`>` byte selectors (the core's `supportsByteSelectors`
@@ -195,8 +194,7 @@ merely uncoloured, which no route diff can see.
 - **Every language Klive compiles itself is a front end on one back end** (`src/main/z80-backend/`):
   it lowers to MIR and calls `compileModule` (`link/compile-module.ts`); it never optimises, selects
   instructions, writes Z80 text (only the source's own inline asm), runs the assembler or builds debug
-  tables of its own. Read `dev/patterns/z80-backend-frontend-guide.md` before adding or changing a language;
-  the plan is `dev/plans/SHARED_Z80_BACKEND_PLAN.md` (Part A, with its as-built notes).
+  tables of its own. Read `dev/patterns/z80-backend-frontend-guide.md` before adding or changing a language.
 - MIR types are representations (`mir/representations.ts`), and **every operation whose meaning
   differs between languages states it** (`rounding`, `overflow`, `toInt`, `shift`, `truth`); the
   verifier rejects a missing one and one not implemented yet. Klive BASIC states its own in
@@ -209,7 +207,7 @@ merely uncoloured, which no route diff can see.
   language construct). `test/z80-backend/snapshot/` pins every corpus program's output at every level:
   a back-end refactoring keeps it byte-identical (`BACKEND_SNAPSHOT_UPDATE=1` re-records it, a reviewed
   change). The test-only "mini" language (`test/z80-backend/minilang/`) must keep compiling and running.
-- **The source-level debugger is language-neutral** (`dev/patterns/source-debugging-model.md`, plan Part B):
+- **The source-level debugger is language-neutral** (`dev/patterns/source-debugging-model.md`):
   the model (version 2) speaks in representations and neutral call/activation kinds; language
   specifics come from the producer (`typeLabel`, `errorStop`, labels) or a plugin in
   `src/renderer/appIde/debugger/languages/` (watch parser, value formatting), which only `registry.ts`
@@ -299,7 +297,7 @@ merely uncoloured, which no route diff can see.
   `src/common/zxnext/nextRomSets.json` (`npm run next-roms:fetch`, `next-roms:check`); their facts
   (key-wait loop, tape trap) are proved by `test/zxnext-hw/rom/rom-facts.test.ts`. Tests find ROMs
   through `nextRomFile()`/`readNextRom()`.
-- **SD base cards are not in git** (`dev/plans/NEXT_SD_CARDS_PLAN.md`): they are published on
+- **SD base cards are not in git**: they are published on
   kliveide.net (`gh-pages:next-sd/`) and **fetched** with `npm run next-sd:fetch` into the git-ignored
   `.local/next-sd/`, where tests (`nextSdBaseImage(setId)`), the IDE checks and a development Klive
   find them; CI caches that folder. The installer carries only the default model's card, gzipped;
@@ -346,9 +344,8 @@ merely uncoloured, which no route diff can see.
 - One C/WASM core runs the Enterprise 128 and 64 (machine `ep`, models `ep128`, `ep64`):
   `src/emu/machines/enterprise/wasm/` - read its `README.md` (the half-T clock and NICK's exact
   rational phase, the slot stepper and the LPT, the stretch, DAVE, sound, `FILE:`, tape) before
-  changing it. The plan and its as-built record are `dev/plans/ENTERPRISE_PLAN.md` (§18); the research
-  pack is `dev/research/enterprise128/`.
-- Provenance (plan D1): Klive's own code, written from the research pack. Clock Signal (MIT) and MAME
+  changing it. The research pack is `dev/research/enterprise128/`.
+- Provenance: Klive's own code, written from the research pack. Clock Signal (MIT) and MAME
   (BSD) may be read for interface facts; GPL sources (ep128emu, Xep128, the FPGA core) are not read for
   design, and ep128emu is only run as an oracle, recording observed results. The ROMs are bundled under
   the rights holder's free-use permission (`src/public/roms/ep-roms-readme.txt`); the `FILE:` ROM is
@@ -369,9 +366,9 @@ merely uncoloured, which no route diff can see.
 - One C/WASM core runs the SAM Coupé 512K and 256K (machine `sam`, models `sam512`, `sam256`):
   `src/emu/machines/samcoupe/wasm/` - read its `README.md` (one clock and the frame from the frame
   interrupt, the cell stepper, contention, the picture, the SAA, the drives, the boot loader, tape) before
-  changing it. Decisions, rules and what is open: `dev/ai/sam-coupe.md`; the plan
-  `dev/plans/SAM_COUPE_PLAN.md`; the research pack `dev/research/sam-coupe/`.
-- Provenance (plan D1): Klive's own code from the research pack. SimCoupé, MAME's GPL SAM driver, ZEsarUX,
+  changing it. Decisions, rules and what is open: `dev/ai/sam-coupe.md`; the research pack
+  `dev/research/sam-coupe/`.
+- Provenance (D1): Klive's own code from the research pack. SimCoupé, MAME's GPL SAM driver, ZEsarUX,
   the FPGA cores and pyz80 are not read for design (ZX-Uno's core not at all); SimCoupé is only run as an
   oracle. The ROMs (3.0 default, 3.1) are bundled under Andy Wright's 2008 grant
   (`src/public/roms/sam-roms-readme.txt`); `SamRoms.ts` is the one place that names them. ROM 3.0 ships
@@ -392,8 +389,8 @@ merely uncoloured, which no route diff can see.
 
 - One C/WASM core runs the Southern Cross Z80 trainer (machine `scross`, model `sc33`, `.model SouthernCross`):
   `src/emu/machines/southernCross/wasm/` - read its `README.md` first. Decisions D1-D13, the rules and the open
-  questions are `dev/ai/southern-cross.md`; the plan is `dev/plans/SOUTHERN_CROSS_PLAN.md`; every hardware number
-  is cited in `dev/research/southern-cross/README.md`. Do not add a hardware fact without a citation.
+  questions are `dev/ai/southern-cross.md`; every hardware number is cited in
+  `dev/research/southern-cross/README.md`. Do not add a hardware fact without a citation.
 - It has no screen: it shows a **front panel** (digits, LEDs, keypad) built on the shared framework in
   `dev/ai/front-panel-machines.md`, which the next machine without a screen reuses.
 - Provenance (D1): Klive's own code. The SCM 1.8 monitor (MIT) ships unchanged; its annotations are imported
@@ -410,9 +407,8 @@ merely uncoloured, which no route diff can see.
 
 - One C/WASM core runs the Talking Electronics TEC-1 and its revisions (machine `tec1`, models `tec1`, `tec1b`,
   `tec1d`, `tec1f`, `.model TEC1`): `src/emu/machines/tec1/wasm/` - read its `README.md` first. Decisions D1-D13,
-  the rules, the monitors' run recipes and the open questions are `dev/ai/tec-1.md`; the plan is
-  `dev/plans/TEC1_PLAN.md`; every hardware number is cited in `dev/research/tec-1/README.md`. Do not add a hardware
-  fact without a citation.
+  the rules, the monitors' run recipes and the open questions are `dev/ai/tec-1.md`; every hardware
+  number is cited in `dev/research/tec-1/README.md`. Do not add a hardware fact without a citation.
 - It shares the trainer layer with the Southern Cross (`src/emu/machines/common/wasm/trainer/`,
   `TrainerWasmMachine.ts`, `src/common/trainer/codePlacement.ts`, `test/harness/trainer/`): a change there runs both
   machines' suites. Unlike the Southern Cross, a key raises **NMI**, shown as a row in the I/O log.
@@ -501,7 +497,7 @@ merely uncoloured, which no route diff can see.
     after every step. GitHub runs it only from the manual "Slow tests" workflow; push, PRs and the
     release never do. `release:prepare` warns when it has not passed on the current sources
     (`npm run test:slow-status`).
-  - **The slow tier is a smoke set with an 8-minute budget** (`dev/plans/SLOW_TESTS_SMOKE_SET_PLAN.md`):
+  - **The slow tier is a smoke set with an 8-minute budget**:
     `npm run test:timings -- --slow` fails over it. A slow file that does not fit is made cheaper or
     moves to `E2E_ARCHIVED_TESTS` (project `e2e-archive`), which only `npm run test:archive` (and the
     workflow's `archive` choice) runs; the full VICE testprogs and Harte's full set are there. To put a

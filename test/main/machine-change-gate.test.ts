@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
- * A machine whose setup declines (a ZX Spectrum Next whose SD card the user did not download,
- * `dev/plans/NEXT_SD_CARDS_PLAN.md` phase 5) leaves the previous machine running, and a machine that
- * stands in for a declined one keeps the chosen one saved until the user changes the machine (Q1).
+ * A machine whose setup declines (a ZX Spectrum Next whose SD card the user did not download)
+ * leaves the previous machine running, and a machine that
+ * stands in for a declined one keeps the chosen one saved until the user changes the machine.
  */
 
 const setup = vi.fn();

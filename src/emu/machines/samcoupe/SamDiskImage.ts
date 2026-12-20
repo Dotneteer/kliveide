@@ -3,8 +3,8 @@ import { gunzipSync } from "fflate";
 import { MGT_SECTORS, MGT_SECTOR_SIZE, SAM_FILE_CODE, buildMgtImage } from "@common/samcoupe/mgtImage";
 
 /*
- * SAM Coupé disk images to the controllers' canonical layout and back (`dev/plans/SAM_COUPE_PLAN.md`
- * §10.2; STORAGE_FIRMWARE_SOFTWARE.md §4.4). The canonical layout is the MGT image's own: cylinder-major,
+ * SAM Coupé disk images to the controllers' canonical layout and back (STORAGE_FIRMWARE_SOFTWARE.md §4.4). The
+ * canonical layout is the MGT image's own: cylinder-major,
  * the two heads interleaved, ten 512-byte sectors a track (IDs 1-10).
  *
  *   - `.mgt` / raw `.dsk`: 819 200 bytes (80 cylinders; up to 82 accepted), as they are;

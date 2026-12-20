@@ -9,7 +9,7 @@ import type { NextRomSetId } from "@common/zxnext/romSets";
 import { checkNextSdCard } from "@main/next-sd/checkNextSdCard";
 
 /*
- * The SD card integrity check (`dev/plans/NEXT_SD_CARDS_PLAN.md` D-8) on small cards made with Klive's
+ * The SD card integrity check on small cards made with Klive's
  * own FAT code: a good one, and one for each way a card fails. `next-sd-check-real.test.ts` runs it on
  * the real base cards.
  */

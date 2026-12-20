@@ -1,5 +1,5 @@
 /*
- * The board profile (`dev/plans/TEC1_PLAN.md` §2, §5.1, D3): what differs between the TEC-1 revisions, as
+ * The board profile: what differs between the TEC-1 revisions, as
  * data. The host sets it before a power-on (`tec1HardReset`); it is part of the machine state.
  *
  *   model  board                           memory                 ports   Shift  JMON resistor

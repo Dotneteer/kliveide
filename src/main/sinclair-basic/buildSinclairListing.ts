@@ -6,7 +6,7 @@ import { readSinclairListing, type ListingLine, type SinclairBasicModel } from "
 import { sinclairMessage } from "@common/basic/sinclairMessages";
 
 /*
- * Building a Sinclair BASIC listing (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md D4, D5, §6): the
+ * Building a Sinclair BASIC listing: the
  * listing reader's errors (level 1), then every line through the ROM's own syntax check (level 2),
  * whose bytes become the program. Kept hidden numbers (`\{14}...`) replace the ROM's, and DEF FN's
  * parameter slots are zeroed, so the program does not depend on what follows a parameter.

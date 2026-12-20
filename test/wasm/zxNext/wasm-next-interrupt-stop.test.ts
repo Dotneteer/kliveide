@@ -14,7 +14,7 @@ import { ZxNextWasmV2Machine } from "@emu/machines/zxNext/ZxNextWasmV2Machine";
 import { createTestZxNextWasmMachine } from "./wasm-next-test-helpers";
 
 /**
- * Interrupt stops (`int:`), end to end (`dev/plans/NEXT_INTERRUPTS_DEBUGGING_PLAN.md` §5): `DebugSupport`
+ * Interrupt stops (`int:`), end to end: `DebugSupport`
  * building the core's watch, the core latching the event and leaving its in-core loop, and the debug
  * loop turning the hit into a stop. `test/zxnext-hw/interrupts/interrupt-debugging.test.ts` covers the
  * core's half on its own.

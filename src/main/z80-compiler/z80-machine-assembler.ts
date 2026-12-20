@@ -87,7 +87,7 @@ export abstract class Z80MachineAssembler extends CommonAssembler<Z80Node, Z80To
 
   /**
    * Every `.dma` line's bytes, in emission order; `checkDmaPrograms` groups them into programs and
-   * reports their warnings once the fixups have patched the bytes (NEXT_DMA_DEBUGGING_PLAN §10)
+   * reports their warnings once the fixups have patched the bytes
    */
   private _dmaEmissions: DmaEmission[] = [];
 
@@ -777,7 +777,7 @@ export abstract class Z80MachineAssembler extends CommonAssembler<Z80Node, Z80To
 
 
   /**
-   * Groups the `.dma` lines into programs and reports their warnings (NEXT_DMA_DEBUGGING_PLAN §10.2):
+   * Groups the `.dma` lines into programs and reports their warnings:
    * after the fixups, so symbolic values are in. Warnings only; it never fails a build.
    */
   private checkDmaPrograms(): void {
@@ -1675,7 +1675,7 @@ export abstract class Z80MachineAssembler extends CommonAssembler<Z80Node, Z80To
   }
 }
 
-/** A `.dma` line's bytes in a segment (NEXT_DMA_DEBUGGING_PLAN §10) */
+/** A `.dma` line's bytes in a segment */
 type DmaEmission = {
   segmentIndex: number;
   offset: number;

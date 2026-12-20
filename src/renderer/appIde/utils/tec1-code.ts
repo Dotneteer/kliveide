@@ -10,7 +10,7 @@ import {
 import type { TrainerSegment } from "@common/trainer/codePlacement";
 
 /*
- * Exporting TEC-1 code (`dev/plans/TEC1_PLAN.md` §3.6, D9): Intel HEX, what EPROM programmers and the community's
+ * Exporting TEC-1 code: Intel HEX, what EPROM programmers and the community's
  * loaders take. The placement rules are Run's for the configured monitor (`common/tec1/codePlacement.ts`), so what
  * Export writes is what Run executes.
  */

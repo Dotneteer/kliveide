@@ -332,7 +332,7 @@ class IdeMessageProcessor {
 
   /**
    * Another renderer saved a file: drop it from this one's file-content cache
-   * (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.5)
+   *
    * @param filePath The saved file's path
    */
   fileContentChanged(filePath: string) {
@@ -374,7 +374,7 @@ class IdeMessageProcessor {
   }
 
   /**
-   * Records a jump a floating window made (FLOATING_DOCUMENT_WINDOWS_PLAN §3.5)
+   * Records a jump a floating window made
    */
   recordNavigation(from?: NavigationEntry, to?: NavigationEntry) {
     if ((from && !isEntry(from)) || (to && !isEntry(to))) return;

@@ -7,8 +7,7 @@ import { rowMarks } from "./byteMarks";
 
 /*
  * The cursor, selection and Find of a byte view that is not the live machine: a file, a popped-out
- * bank (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §5.3, for the dumps the plan left on their old
- * toolbar). The live Memory view keeps its own, because it adds type-over, Follow and finding across
+ * bank (for the dumps left on their old toolbar). The live Memory view keeps its own, because it adds type-over, Follow and finding across
  * partitions; the keys and the marks are the same.
  */
 

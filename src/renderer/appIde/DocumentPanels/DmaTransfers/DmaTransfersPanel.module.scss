@@ -1,7 +1,7 @@
 @use "@styles/core.scss" as *;
 
 /*
- * The DMA Transfers document (NEXT_DMA_DEBUGGING_PLAN §14.2). The table is the Port Log's: values in the
+ * The DMA Transfers document. The table is the Port Log's: values in the
  * state panels' colour, numbers right-aligned; the selected row (the one the Memory panel tints) is the
  * shared selected surface. A result is a pill: running in the DMA's colour, done neutral, a stopped
  * transfer (disabled, reset) and "not loaded" in the warning hue, a lost interrupt in the error hue.

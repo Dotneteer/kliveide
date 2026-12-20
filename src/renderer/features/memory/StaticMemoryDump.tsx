@@ -389,7 +389,7 @@ const StaticMemoryDump = ({
   );
   if (viewMode !== "sprites" && viewMode !== "graphics") lastListingView.current = viewMode;
   const decimalView = currentViewState.decimalView ?? false;
-  // --- The memory view's layout (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` D7): 16 bytes a row
+  // --- The memory view's layout: 16 bytes a row
   // --- unless chosen otherwise, which is also what the old two 8-byte sections showed
   const bytesPerRow: 8 | 16 | 32 = currentViewState.bytesPerRow ?? 16;
   const charDump = currentViewState.charDump ?? true;
@@ -1283,7 +1283,7 @@ const StaticMemoryDump = ({
     changeViewState((vs) => (vs.disassembleScreen = next));
   }, [changeViewState]);
 
-  // ─── The memory view's frame (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md`): Bytes, Chars, the
+  // ─── The memory view's frame: Bytes, Chars, the
   // ─── inspector, a cursor and selection, Find
   const changeBytesPerRow = useCallback(
     (next: 8 | 16 | 32) => changeViewState((vs) => (vs.bytesPerRow = next)),

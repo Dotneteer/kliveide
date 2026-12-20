@@ -7,8 +7,8 @@
  *  - `.z88`: open the Z88 snapshot (`z88-snapshot -a`, following Autorun);
  *  - `.tap`, `.tzx`: insert the tape, as Machine › Tape › Insert Tape... does;
  *  - `.cas`, `.cmd`: insert the HT-1080Z tape, on the HT-1080Z only (`dev/plans/HT1080Z_PLAN.md` §9);
- *  - `.mgt`, `.sad`, `.sbt`, `.dsk`: insert the disk into drive A, on the SAM Coupé only
- *    (`dev/plans/SAM_COUPE_PLAN.md` §11); a `.dsk` is the SAM's only because the SAM runs, never by
+ *  - `.mgt`, `.sad`, `.sbt`, `.dsk`: insert the disk into drive A, on the SAM Coupé only;
+ *    a `.dsk` is the SAM's only because the SAM runs, never by
  *    guessing the machine from the file;
  *  - `.bas`: by its content, which the main process reads (`dev/plans/HT1080Z_TAPE_VIEWERS_PLAN.md` D6):
  *    a tokenised HT-1080Z program goes in as an HT tape, BASIC source text opens in the IDE;

@@ -9,7 +9,7 @@ import { MC_TEC1_JMON_FILE, MC_TEC1_UTIL_FILE } from "@common/machines/constants
 import { createTec1Session, type Tec1SessionOptions } from "../harness/tec1";
 
 /*
- * The TEC-1's monitors on every model that takes them (`dev/plans/TEC1_PLAN.md` §3.5, milestone e): each boots to
+ * The TEC-1's monitors on every model that takes them: each boots to
  * its key loop with its own display, the 2732 runs the half MON SELECT picks, MON-1's built-in programs start from
  * the keys TE10 p74 gives, MON-1A's sequencer drives ports 3 and 4, and JMON (the user's image) sees keys only
  * where the JMON resistor is fitted.

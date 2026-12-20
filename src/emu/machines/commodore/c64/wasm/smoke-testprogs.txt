@@ -1,4 +1,4 @@
-# A sample of the VICE testprogs pass lists for the slow tier (dev/plans/SLOW_TESTS_SMOKE_SET_PLAN.md):
+# A sample of the VICE testprogs pass lists for the slow tier:
 # test/c64-hw/vice-testprogs-smoke.test.ts runs these; the full lists run in the archived vice-testprogs.test.ts.
 # Chosen from measured times (2026-12-18, Apple M4 Pro): the fastest passing entry of every testbench folder but
 # drive/1541-testsuite (260 s a disk) and VICII/spritegap (33 s), plus Lorenz-2.15 CPU and CIA tests across its

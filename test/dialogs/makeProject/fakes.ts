@@ -24,8 +24,7 @@ export { deepMerge };
 export type { DeepPartial };
 
 /**
- * Fixture builders for the Make Klive Project dialog tests
- * (`dev/plans/PLAIN_FOLDER_TO_PROJECT_PLAN.md` §3.3).
+ * Fixture builders for the Make Klive Project dialog tests.
  */
 
 export const FOLDER = "/work/boriel-game";

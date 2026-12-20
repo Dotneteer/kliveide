@@ -1,7 +1,7 @@
 @use "@styles/core.scss" as *;
 
 /*
- * The DMA Port Log document (NEXT_DMA_DEBUGGING_PLAN §11.3). Values take the state panels' colour;
+ * The DMA Port Log document. Values take the state panels' colour;
  * base bytes the DMA's (`--color-dma-badge-active`, the accent), follow bytes are indented and
  * secondary, reads keep the second accent; a row with an anomaly is a warning wash with its reason in
  * the warning hue. Widths in `ch` (M2).

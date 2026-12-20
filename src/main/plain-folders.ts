@@ -3,7 +3,7 @@ import { appSettings, saveAppSettings } from "./settings-utils";
 
 /**
  * The folders the user chose to keep as plain folders when Klive offered to make them a Klive
- * project (`dev/plans/PLAIN_FOLDER_TO_PROJECT_PLAN.md` §3.2, decision Q3). Kept in Klive's own
+ * project. Kept in Klive's own
  * settings, never in the folder.
  */
 

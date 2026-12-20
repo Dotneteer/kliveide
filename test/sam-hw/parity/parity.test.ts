@@ -22,7 +22,7 @@ import {
 } from "./parity";
 
 /*
- * The parity probes' pinned results (dev/plans/SAM_SIMCOUPE_PARITY_PLAN.md §2). Each probe runs in Klive
+ * The parity probes' pinned results. Each probe runs in Klive
  * and its result block must match `expected/<probe>.json`: values decided from an oracle run of SimCoupé
  * 1.2.17, a hardware measurement, the research pack or a Klive decision (each value says which).
  *

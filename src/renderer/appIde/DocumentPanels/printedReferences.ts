@@ -1,7 +1,7 @@
 import type { DisassemblyItem } from "../disassemblers/common-types";
 
 /*
- * The live Disassembly view's reference counts (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §6.1):
+ * The live Disassembly view's reference counts:
  * the rows of the listing whose operands print a label's name, by name.
  *
  * The rule is "Go to References"'s (`annotations/labelReferences.ts`): a reference is found the way

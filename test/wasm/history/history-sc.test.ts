@@ -6,7 +6,7 @@ import { describeHistoryCore, history } from "./historyCoreSuite";
 import { scDriver } from "./drivers";
 
 /*
- * The Southern Cross's execution history (`dev/plans/SOUTHERN_CROSS_PLAN.md`): the shared suite, and the
+ * The Southern Cross's execution history: the shared suite, and the
  * machine's own context - the two display latches and the keypad buffer. The board has no interrupt
  * source.
  */

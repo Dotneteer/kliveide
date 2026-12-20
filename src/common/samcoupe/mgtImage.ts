@@ -1,5 +1,5 @@
 /*
- * The SAM Coupé's MGT disk format (`dev/plans/SAM_COUPE_PLAN.md` §10, §12; STORAGE_FIRMWARE_SOFTWARE.md
+ * The SAM Coupé's MGT disk format (STORAGE_FIRMWARE_SOFTWARE.md
  * §4.2): 80 cylinders x 2 sides x 10 sectors of 512 bytes (819 200 bytes), cylinder-major with the
  * heads interleaved. The directory is tracks 0-3 of side 0, two 256-byte entries a sector (80 entries);
  * a file is a chain of sectors, 510 data bytes each and the next track/sector in the last two (0, 0 ends

@@ -532,7 +532,7 @@ export type ZxNextWasmV2Runtime = {
   readonly copperWatch: Uint8Array;
   /** One byte per sprite, bits 0-4 the watched attribute bytes: the sprite-attribute breakpoint watch (G3.8) */
   readonly spriteWatch: Uint8Array;
-  /** The palette-breakpoint watch: one bit per entry, 8 slots x 256 (NEXT_PALETTE_DEBUGGING_PLAN §3) */
+  /** The palette-breakpoint watch: one bit per entry, 8 slots x 256 */
   readonly paletteWatch: Uint8Array;
   /** The Copper list RAM, 2K, big-endian words (read only by the IDE) */
   readonly copperMemory: Uint8Array;
@@ -540,17 +540,17 @@ export type ZxNextWasmV2Runtime = {
   readonly interruptState: Uint8Array;
   /** The DMA panel's 64-byte snapshot, filled by `zxnextGetDmaStatePtr` (read only by the IDE) */
   readonly dmaState: Uint8Array;
-  /** The DMA Port Log's ring: 32K records of 16 bytes (NEXT_DMA_DEBUGGING_PLAN §11.1; read only by the IDE) */
+  /** The DMA Port Log's ring: 32K records of 16 bytes (read only by the IDE) */
   readonly dmaLog: Uint8Array;
-  /** The interrupt event ring: 64K records of 16 bytes (NEXT_INTERRUPTS_DEBUGGING_PLAN §4.1; read only by the IDE) */
+  /** The interrupt event ring: 64K records of 16 bytes (read only by the IDE) */
   readonly interruptEvents: Uint8Array;
   /** The latched interrupt-stop hit's record, 16 bytes (read only by the IDE) */
   readonly interruptHitRecord: Uint8Array;
-  /** The latched DMA-stop hit's record, 16 bytes (NEXT_DMA_DEBUGGING_PLAN §12; read only by the IDE) */
+  /** The latched DMA-stop hit's record, 16 bytes (read only by the IDE) */
   readonly dmaHitRecord: Uint8Array;
-  /** The DMA Bus Timeline's ring: 32K holds of 16 bytes (NEXT_DMA_DEBUGGING_PLAN §13.1; read only by the IDE) */
+  /** The DMA Bus Timeline's ring: 32K holds of 16 bytes (read only by the IDE) */
   readonly dmaBus: Uint8Array;
-  /** The DMA Transfers ring: 1K transfers of 64 bytes (NEXT_DMA_DEBUGGING_PLAN §14.1; read only by the IDE) */
+  /** The DMA Transfers ring: 1K transfers of 64 bytes (read only by the IDE) */
   readonly dmaTransfers: Uint8Array;
   /** The sprite attribute slots, 128 x 5 bytes (read only by the IDE) */
   readonly spriteAttributes: Uint8Array;

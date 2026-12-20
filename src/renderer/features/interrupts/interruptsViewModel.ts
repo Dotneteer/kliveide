@@ -11,7 +11,7 @@ import {
 } from "@common/zxnext/interrupts/interruptState";
 
 /**
- * The Interrupts panel's model (`dev/plans/NEXT_INTERRUPTS_DEBUGGING_PLAN.md` §3.1, §3.3): what each
+ * The Interrupts panel's model: what each
  * chain row shows, which source blocks the chain, and the diagnostics. Pure and text-free: it holds
  * keys and arguments, the panel formats them (keys at definition, text at display).
  */

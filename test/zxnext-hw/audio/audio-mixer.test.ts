@@ -5,8 +5,8 @@ import type { NextProfileId } from "@emu/machines/zxNext/nextProfiles";
 import { ay } from "./_audio-helpers";
 
 /*
- * The audio mixer on the ZX Spectrum Next (`dev/plans/AUDIO_MIXER_PLAN.md` §3.1, phase 2;
- * `zxnext-audio-channels.c`): 17 sources - the beeper, the MIC line (with the tape), TurboSound's nine
+ * The audio mixer on the ZX Spectrum Next
+ * (`zxnext-audio-channels.c`): 17 sources - the beeper, the MIC line (with the tape), TurboSound's nine
  * channels, the four DACs and the Pi I2S input. The gains change only what is heard: at unity not one
  * bit, muted to silence on every output, a muted source exactly as if it were silent, and never a byte
  * of the machine outside its volatile statics (which reverse debugging's keyframes compare). The taps

@@ -11,7 +11,7 @@ import { testCodeEmit, testFlexibleCodeEmit } from "./test-helpers";
 
 /**
  * Regression tests for the bugs the 2026-11-28 code review of the assembler found
- * (`dev/plans/ASSEMBLER_CPU_NEUTRAL_PLAN.md`, step 5)
+ *
  */
 async function compile(source: string) {
   return await new Z80Assembler().compile(source);

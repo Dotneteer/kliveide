@@ -5,8 +5,8 @@ import { MessengerBase } from "@messaging/MessengerBase";
 const ipcRenderer = (window as any).electron?.ipcRenderer;
 
 /**
- * Implements a messenger that sends messages from a floating document window to the main process
- * (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.2). Every floating window uses the same channel;
+ * Implements a messenger that sends messages from a floating document window to the main process. Every floating
+ * window uses the same channel;
  * main tells them apart by the sender, and answers the `WebContents` that asked.
  */
 export class FloatToMainMessenger extends MessengerBase {

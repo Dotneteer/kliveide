@@ -5,8 +5,7 @@ import { describe, expect, it } from "vitest";
 import { readTestList, runTestprog, testprogId, VICE_TESTPROGS } from "../harness/c64/viceTestprogs";
 
 /*
- * A sample of VICE's testbench programs on the C64 core, for the slow tier's 8-minute budget
- * (`dev/plans/SLOW_TESTS_SMOKE_SET_PLAN.md`): the entries of
+ * A sample of VICE's testbench programs on the C64 core, for the slow tier's 8-minute budget: the entries of
  * `src/emu/machines/commodore/c64/wasm/smoke-testprogs.txt`, a few from each pass list, chosen by their
  * measured time so that this file stays under 150 s. The full lists run in `vice-testprogs.test.ts`, which
  * is archived (`npm run test:archive`).

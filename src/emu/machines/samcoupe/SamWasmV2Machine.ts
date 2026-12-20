@@ -80,7 +80,7 @@ const DC_FILTER_CUTOFF_HZ = 1.4;
 const FAST_LOAD_FRAMES = 25;
 
 /**
- * A SAM Coupé on the WASM core (`wasm/sam/`, `dev/plans/SAM_COUPE_PLAN.md`): one core for both models,
+ * A SAM Coupé on the WASM core (`wasm/sam/`): one core for both models,
  * configured by the model at setup.
  *
  * The registers are read live from the core and every write is pushed into it; the debugger runs
@@ -456,7 +456,7 @@ export class SamWasmV2Machine extends SamWasmHost implements IExecutionHistorySo
   }
 
   // ==========================================================================================
-  // Disks (`dev/plans/SAM_COUPE_PLAN.md` §10, `SamDisks.ts`, `wasm/sam/sam-fdc.c`)
+  // Disks (`SamDisks.ts`, `wasm/sam/sam-fdc.c`)
 
   private disks?: SamDisks;
   /** Why the last disk inserted could not go in a drive (`SamDiskImage.ts`), per drive */
@@ -492,7 +492,7 @@ export class SamWasmV2Machine extends SamWasmHost implements IExecutionHistorySo
   }
 
   // ==========================================================================================
-  // Tape (`dev/plans/SAM_COUPE_PLAN.md` §9.4, `wasm/sam/sam-tape.c`, `SamTapeFile.ts`)
+  // Tape (`wasm/sam/sam-tape.c`, `SamTapeFile.ts`)
 
   /** How much of the SAVE recording has been decoded */
   private savedRevision = 0;
@@ -580,7 +580,7 @@ export class SamWasmV2Machine extends SamWasmHost implements IExecutionHistorySo
   private lastSavedRevision = 0;
 
   // ==========================================================================================
-  // Sound (`dev/plans/SAM_COUPE_PLAN.md` §8, `wasm/sam/sam-audio.c`)
+  // Sound (`wasm/sam/sam-audio.c`)
 
   private syncAudioSampleRate(runtime: SamWasmV2Runtime): void {
     const rate = this.getMachineProperty(AUDIO_SAMPLE_RATE);
@@ -795,7 +795,7 @@ export class SamWasmV2Machine extends SamWasmHost implements IExecutionHistorySo
   }
 
   // ==========================================================================================
-  // Joysticks (`dev/plans/SAM_COUPE_PLAN.md` §9.1): Interface 2 order on the keyboard's rows
+  // Joysticks: Interface 2 order on the keyboard's rows
 
   /** The keys each joystick holds down */
   private joystickKeys: Record<JoystickConnector, number[]> = { left: [], right: [] };
@@ -821,7 +821,7 @@ export class SamWasmV2Machine extends SamWasmHost implements IExecutionHistorySo
   }
 
   // ==========================================================================================
-  // The mouse (`dev/plans/SAM_COUPE_PLAN.md` §9.2, `wasm/sam/sam-mouse.c`)
+  // The mouse (`wasm/sam/sam-mouse.c`)
 
   /** The host's movement (positive x right, positive y up) since the last call */
   moveMouse(dx: number, dy: number): void {
@@ -834,7 +834,7 @@ export class SamWasmV2Machine extends SamWasmHost implements IExecutionHistorySo
   }
 
   // ==========================================================================================
-  // Partitions (`dev/plans/SAM_COUPE_PLAN.md` §11): internal pages 0-31, ROM0/ROM1 (R0, R1), external
+  // Partitions: internal pages 0-31, ROM0/ROM1 (R0, R1), external
   // pages (X00-X3F)
 
   /** The partition each 8K slot shows (each 16K section twice), as the IDE's slot paging counts */

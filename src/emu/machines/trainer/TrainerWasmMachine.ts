@@ -53,8 +53,8 @@ function panelRaster(panel: FrontPanel): FrontPanelRaster {
 }
 
 /**
- * A trainer board on its WASM core: the part the Southern Cross and the TEC-1 share
- * (`dev/plans/TEC1_PLAN.md` §4). It holds everything that does not depend on the board's wiring:
+ * A trainer board on its WASM core: the part the Southern Cross and the TEC-1 share. It holds everything that does not
+ * depend on the board's wiring:
  * - the CPU registers, read live from the core and every write pushed into it;
  * - the frame loop, fast and debug (the debugger runs instruction by instruction, or the core runs on to
  *   the next candidate stop, as on the HT-1080Z);

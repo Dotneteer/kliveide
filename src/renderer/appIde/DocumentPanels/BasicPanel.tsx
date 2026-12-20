@@ -282,7 +282,7 @@ const BasicPanel = ({ document, viewState }: DocumentProps<BasicViewState>) => {
               dispatch(setIdeStatusMessageAction(t("panels.doc.basic.copied"), true));
             }}
           />
-          {/* --- The Spectrums' programs save as a Sinclair BASIC listing (SINCLAIR_BASIC_LISTING_PLAN D8) */}
+          {/* --- The Spectrums' programs save as a Sinclair BASIC listing */}
           {BASIC_LISTING_MACHINES.includes(machineId) && (
             <SmallIconButton
               iconName="file-sinclairbas"

@@ -9,8 +9,7 @@ import { BASIC_SYSVARS } from "@common/basic/basicProgramImage";
 import { P3_ROM_SETS, type P3RomSetId } from "@emu/machines/zxSpectrumP3e/p3RomSets";
 
 /*
- * The ROM's own syntax check of a BASIC line (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md D4.2, §4.1.3,
- * §4.1.5): the line goes into E_LINE of a headless machine, the ROM's line check runs, and the ROM
+ * The ROM's own syntax check of a BASIC line: the line goes into E_LINE of a headless machine, the ROM's line check runs, and the ROM
  * says whether it is correct and, if so, what bytes typing it would store (its own hidden numbers).
  *
  * - **48 BASIC** (the 48K core): MAIN calls CHECK_LINE ($1B17) at $12B4 and goes on at $12B7, on

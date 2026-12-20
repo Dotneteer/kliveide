@@ -1,6 +1,5 @@
 /*
- * The ASIC's and the SAA 1099's state for the IDE's panels and the tests (`dev/plans/SAM_COUPE_PLAN.md`
- * §11), read from the core's exports.
+ * The ASIC's and the SAA 1099's state for the IDE's panels and the tests, read from the core's exports.
  */
 
 type Exports = Record<string, (...args: number[]) => number>;

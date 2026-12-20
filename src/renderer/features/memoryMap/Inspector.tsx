@@ -5,7 +5,7 @@ import ScrollViewer from "@renderer/controls/ScrollViewer";
 import styles from "./MemoryMap.module.scss";
 
 /*
- * The inspector column (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §4.5): a `46ch` column beside
+ * The inspector column: a `46ch` column beside
  * the listing (stacked under it below `120ch` of the document's width) with a header - the address,
  * `PART:offset` and a kind badge - and the view's sections in one `ScrollViewer`. "A File And Its
  * Parts: An Inspector Column Beside The List" is the pattern.

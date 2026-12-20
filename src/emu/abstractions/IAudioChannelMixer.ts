@@ -1,7 +1,7 @@
 import type { MessageKey } from "@common/i18n/keys.generated";
 
 /*
- * A machine's sound sources, one by one, for the audio mixer (`dev/plans/AUDIO_MIXER_PLAN.md` §3).
+ * A machine's sound sources, one by one, for the audio mixer.
  *
  * A machine that makes sound has an `audioMixer`; one without sound (the ZX80, the ZX81) has none,
  * and the mixer is not offered for it. The list of channels comes from the machine, never from the

@@ -1,5 +1,5 @@
 /*
- * The TEC-1's monitors (`dev/plans/TEC1_PLAN.md` §3.5, §3.6, D9): which ROM image each is, the socket it needs,
+ * The TEC-1's monitors: which ROM image each is, the socket it needs,
  * the models it runs on, and what Run needs to start a program under it. Pure data; the hardware facts are cited
  * from the research pack (`dev/research/tec-1/README.md`, RP §n) and the monitors' own listings.
  */

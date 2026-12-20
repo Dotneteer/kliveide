@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import os from "os";
 
 /*
- * Machine › SD Card › Show TBBLUE.TBU (`dev/plans/TBBLUE_TBU_VIEWER_PLAN.md`, Phase 5): on every Next
+ * Machine › SD Card › Show TBBLUE.TBU: on every Next
  * model, in any machine state, before a KS3's second-card items; a click brings up the IDE and runs
  * `show-tbu`, and a failure is said in a message box.
  */

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Packs a ZX Spectrum Next SD base card for publishing (`dev/plans/NEXT_SD_CARDS_PLAN.md`, phase 3):
+ * Packs a ZX Spectrum Next SD base card for publishing:
  * gzips the raw card at level 9 into `.local/next-sd/<setId>.cim.gz` and records `gzSize` and
  * `gzSha256` in the set's `sdBaseImage` (`src/common/zxnext/nextRomSets.json`).
  *

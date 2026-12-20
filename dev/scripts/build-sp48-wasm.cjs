@@ -225,7 +225,7 @@ const productionExports = [
   "sp48GetDiagnosticFlags",
   // --- RZX playback and recording (`dev/plans/RZX_PLAN.md` §4.2)
   ...rzxExports("sp48"),
-  // --- The audio mixer (`dev/plans/AUDIO_MIXER_PLAN.md` §3.1)
+  // --- The audio mixer
   ...zxAudioChannelExports("sp48")
 ];
 

@@ -85,7 +85,7 @@ describe("Select Machine dialog", () => {
     const h = open();
     const sections = h.vm.sections.filter((s) => s.kind !== "favorites");
     expect(sections.map((s) => s.id)).toEqual(selectable.map((m) => m.machineId));
-    // --- The Enterprise has two models, the 128 and the 64 (`dev/plans/ENTERPRISE_PLAN.md` Phase 6), and the
+    // --- The Enterprise has two models, the 128 and the 64, and the
     // --- Next one per board and core version (`dev/ai/zxnext-models.md` D1)
     expect(sections.filter((s) => s.kind === "leaf").map((s) => s.id)).toEqual(["scorpion", "scross", "tec1g"]);
     // --- The C64's models (`dev/plans/commodore/C64.md` §11, D-8.2)
@@ -103,7 +103,7 @@ describe("Select Machine dialog", () => {
     ]);
     const ep = sections.find((s) => s.id === "ep")!;
     expect(ep.kind === "machine" && ep.rows.map((r) => r.name)).toEqual(["Enterprise 128", "Enterprise 64"]);
-    // --- The SAM Coupé has two models, the 512K and the 256K (`dev/plans/SAM_COUPE_PLAN.md` D2)
+    // --- The SAM Coupé has two models, the 512K and the 256K
     const sam = sections.find((s) => s.id === "sam")!;
     expect(sam.kind === "machine" && sam.rows.map((r) => r.name)).toEqual(["SAM Coupé 512K", "SAM Coupé 256K"]);
     const z88 = sections.find((s) => s.id === "z88")!;
@@ -256,7 +256,7 @@ describe("Select Machine dialog", () => {
   });
 });
 
-describe("a model that needs a download first (NEXT_SD_CARDS_PLAN phase 5)", () => {
+describe("a model that needs a download first", () => {
   it("carries a note with the download's size in its rows", () => {
     const withDownloads = buildCatalogue(selectable, { "zxnext/ks2-30204": 58_595_114 });
     const state = createInitialState(

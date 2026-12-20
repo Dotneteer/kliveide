@@ -38,14 +38,14 @@ export type AppState = {
   emuFocused?: boolean;
   ideFocused?: boolean;
   /**
-   * The floating document windows, by slot (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.4): every
+   * The floating document windows, by slot: every
    * renderer reads it to route an "open this document" to the window that holds it
    */
   floatingDocuments?: Record<number, import("@common/messaging/floating-documents").FloatingDocumentEntry>;
   dimMenu?: boolean;
   /**
    * The emulator window is in its full screen mode: only the picture and the virtual keyboard, the
-   * toolbar and status bar revealed at the screen edges (`dev/plans/EMU_FULL_SCREEN_MODE_PLAN.md`).
+   * toolbar and status bar revealed at the screen edges.
    * A session state, never saved (D4).
    */
   emuFullScreenMode?: boolean;

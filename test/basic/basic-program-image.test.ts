@@ -9,7 +9,7 @@ import {
 import { PRINT_42 } from "../diskfs/fixtures";
 
 /*
- * A program where LOAD puts one (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md D2, §4.1.1). On the real
+ * A program where LOAD puts one. On the real
  * cores it runs through the Interface 1 tests' `installProgram`, which uses it.
  */
 

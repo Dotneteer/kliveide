@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FW_BLOCK } from "@common/zxnext/fwFile";
 
 /*
- * The TBBLUE.FW viewer panel (`dev/plans/TBBLUE_FW_VIEWER_PLAN.md` Phase 2, layout A): its sections,
+ * The TBBLUE.FW viewer panel: its sections,
  * the modules table with aliases and key caps, selection, the listing of a code module, the test card
  * section, a problem and the dumps. What it shows is computed by `parseFwFile`, tested in
  * `test/zxnext/fwFile.test.ts`.

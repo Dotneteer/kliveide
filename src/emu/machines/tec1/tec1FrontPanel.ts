@@ -2,7 +2,7 @@ import type { FrontPanel, FrontPanelElement, PanelKeyDef, SevenSegmentDigit } fr
 import { Tec1KeyCode } from "./Tec1KeyCode";
 
 /*
- * The TEC-1's front panel (`dev/plans/TEC1_PLAN.md` §5.5), laid out after the board (TE10 p66 schematic, the
+ * The TEC-1's front panel, laid out after the board (TE10 p66 schematic, the
  * keypad's wiring; RP §6-§7):
  * - six digits, the four address digits on the left and the two data digits on the right, with a gap between
  *   (MON-1 shows the address in digits 5-2 and the data in 1-0);

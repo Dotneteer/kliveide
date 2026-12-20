@@ -1,6 +1,6 @@
 /**
  * The bundled Southern Cross monitor ROM (`src/public/roms`, `sc-roms-readme.txt`): the one place that
- * names it (`dev/plans/SOUTHERN_CROSS_PLAN.md` §5.3). `test/machines/sc-rom-images.test.ts` checks the
+ * names it. `test/machines/sc-rom-images.test.ts` checks the
  * image's size and CRC32 against this table.
  */
 

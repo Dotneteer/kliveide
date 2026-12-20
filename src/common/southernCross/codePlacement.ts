@@ -7,7 +7,7 @@ import {
 } from "@common/trainer/codePlacement";
 
 /*
- * Where Southern Cross code may go (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.5, D11). One set of rules for
+ * Where Southern Cross code may go. One set of rules for
  * Run, Inject and Export, so what Run executes is what Export writes; the trainers' shared engine applies them.
  *
  * The stock board has 8K of RAM at 2000h-3FFFh (research pack §4); the monitor owns its top:

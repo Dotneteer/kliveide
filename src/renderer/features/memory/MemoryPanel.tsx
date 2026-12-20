@@ -79,7 +79,7 @@ import { useDmaMemoryOverlay } from "@renderer/features/dma/dmaOverlayStore";
 import type { DmaRange } from "@common/zxnext/dma/dmaTransfers";
 
 /*
- * The Machine Memory document (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §5): the shared frame -
+ * The Machine Memory document: the shared frame -
  * toolbar, memory map bar, partition row and Bank map, register strip, inspector column - around a
  * hex dump. The dump is the virtualised list it always was (`MemoryDumpSectionView`, one text node
  * per row with `ch`-positioned overlays); what is new is all overlays and chrome around it, so the
@@ -406,7 +406,7 @@ const BankedMemoryPanel = ({ document }: DocumentProps) => {
   }, [memoryRefresh.memBreakpoints, isFullView, slotPartitions, currentSegment, partitions, shownPartition]);
 
   /*
-   * The selected DMA transfer's ranges (NEXT_DMA_DEBUGGING_PLAN §14.2) as view indexes. They are CPU
+   * The selected DMA transfer's ranges as view indexes. They are CPU
    * addresses as the transfer used them: the 64K view shows them as they are, a bank view where the
    * current paging puts them, 8K slot by 8K slot.
    */

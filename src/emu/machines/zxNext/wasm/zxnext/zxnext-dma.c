@@ -101,7 +101,7 @@ static uint8_t dmaRegTemp;
 static uint8_t dmaRdSeq;
 
 /*
- * The DMA panel's two diagnostic flags (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §3.2). Neither changes
+ * The DMA panel's two diagnostic flags. Neither changes
  * what the DMA does. Machine state, not volatile: they are deterministic, so a rewind or a state load
  * brings back the right values with the rest of the DMA.
  * - dmaStartsSinceLoad: a start address (WR0 port A, WR4 port B, a zxnDDMA extended byte) was written
@@ -113,7 +113,7 @@ static uint8_t dmaStartsSinceLoad;
 static uint8_t dmaEnableNote;
 
 /*
- * The DMA Port Log's ring (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §11.1): every access to port $6B and
+ * The DMA Port Log's ring: every access to port $6B and
  * $0B, recorded only while `zxnextDmaLogEnabled` is set. Debugging state only: every static here is
  * volatile (build-zxnext-wasm.cjs), and recording never changes what the DMA does. A record is 16 bytes:
  *   +0  u32 frame          +4  u32 position in the frame (28 MHz clocks)
@@ -155,7 +155,7 @@ static void zxnextDmaLogRecord(uint32_t value, uint32_t flags, uint32_t before, 
 }
 
 /*
- * DMA stops (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §12): the watch the host pushes on every debug-loop
+ * DMA stops: the watch the host pushes on every debug-loop
  * entry, the latch the in-core loop returns on (Z80_DEBUG_LOOP_STOP) and the hit's record. Debugging
  * state only: every static here is volatile, and nothing here changes what the DMA does - a hit inside a
  * transfer only makes zxnextCpuRunDma return early (zxnextDmaBreak), and the next call carries on.
@@ -239,7 +239,7 @@ static void zxnextDmaWatchEnable(void) {
 }
 
 /*
- * The DMA Bus Timeline's ring (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §13.1): one record per hold of
+ * The DMA Bus Timeline's ring: one record per hold of
  * the bus (a stretch with the bus acknowledged to the DMA), written when the hold ends, and at a frame
  * end inside a hold for the part so far. Recording only while `zxnextDmaBusEnabled` is set; every static
  * here is volatile, and nothing here changes the machine. A record is 16 bytes:
@@ -299,7 +299,7 @@ static void zxnextDmaBusCloseHold(uint64_t now, uint32_t continues) {
 
 
 /*
- * The DMA Transfers ring (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §14.1): one 64-byte record per transfer,
+ * The DMA Transfers ring: one 64-byte record per transfer,
  * from its enable to its end, the open one updated in place. Recording only while `zxnextDmaXferEnabled`
  * is set; every static here is volatile, and nothing here changes the machine. The layout is the plan's
  * table and `src/common/zxnext/dma/dmaTransfers.ts`'s `decodeDmaTransfers`.
@@ -1261,7 +1261,7 @@ static inline uint32_t zxnextDmaGetIpSignal(void) { return 0; }
 uint32_t zxnextGetDmaMode(void) { return dmaMode; }
 
 /*
- * The DMA panel's snapshot (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §3.2): one call fills 64 bytes and
+ * The DMA panel's snapshot: one call fills 64 bytes and
  * returns their address. Side-effect free: it reads statics only (never zxnextDmaReadStatusByte, which
  * moves the read sequence on). The layout is `src/common/zxnext/dma/dmaState.ts` `decodeDmaState`'s,
  * pinned by test/wasm/zxNext/wasm-next-dma-state.test.ts. Little-endian words.

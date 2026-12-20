@@ -29,7 +29,7 @@ import { decodeBitstreamPackets, type BitstreamPacket, type BitstreamPackets } f
 import styles from "./TbuFileViewerPanel.module.scss";
 
 /*
- * The `TBBLUE.TBU` viewer (`dev/plans/TBBLUE_TBU_VIEWER_PLAN.md`, layout D7, bitstream D8): the file,
+ * The `TBBLUE.TBU` viewer: the file,
  * a to-scale map of its images, the cores table, the selected core's details and its bitstream's
  * configuration packets as a listing. Read-only; everything comes from `parseTbuFile` and
  * `decodeBitstreamPackets`.

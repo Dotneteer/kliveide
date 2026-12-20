@@ -506,7 +506,7 @@ void zxnextSetDaisyStatus(uint32_t index, uint32_t active) { zxnextInterruptsSet
 void zxnextSetDaisyEnabled(uint32_t index, uint32_t active) { zxnextInterruptsSetDaisyEnabled(index, active); }
 uint32_t zxnextGetDaisyInService(uint32_t index) { return zxnextInterruptsGetDaisyInService(index); }
 
-/* The Interrupts panel's snapshot (NEXT_INTERRUPTS_DEBUGGING_PLAN §3.2): 96 bytes, side-effect free */
+/* The Interrupts panel's snapshot: 96 bytes, side-effect free */
 uint32_t zxnextGetInterruptStatePtr(void) { return zxnextInterruptsSnapshot(); }
 
 /* The interrupt event ring (§4.1): 16-byte records, record n at n % capacity; the count only grows */
@@ -845,11 +845,11 @@ uint32_t zxnextGetPaletteIndex(void) { return zxnextPaletteGetPaletteIndex(); }
 uint32_t zxnextGetPaletteControl(void) { return zxnextPaletteGetControl(); }
 uint32_t zxnextGetPaletteSecondWrite(void) { return zxnextPaletteGetSecondWrite(); }
 uint32_t zxnextGetPaletteStoredValue(void) { return zxnextPaletteGetStoredValue(); }
-/* The palette's change tracking (NEXT_PALETTE_DEBUGGING_PLAN §5): the write count and the dirty bitmap */
+/* The palette's change tracking: the write count and the dirty bitmap */
 uint32_t zxnextGetPaletteGeneration(void) { return zxnextPaletteGetGeneration(); }
 uint32_t zxnextGetPaletteDirtyByte(uint32_t offset) { return zxnextPaletteGetDirtyByte(offset); }
 uint32_t zxnextClearPaletteDirty(void) { return zxnextPaletteClearDirty(); }
-/* The palette-breakpoint watch (NEXT_PALETTE_DEBUGGING_PLAN §3): the entry bitmap, pushed whole */
+/* The palette-breakpoint watch: the entry bitmap, pushed whole */
 uint32_t zxnextPaletteWatchPtr(void) { return (uint32_t)(uintptr_t)zxnextPaletteWatch; }
 /* The watch flags (0 disarms); clears a stale hit */
 void zxnextSetPaletteWatchFlags(uint32_t flags) {

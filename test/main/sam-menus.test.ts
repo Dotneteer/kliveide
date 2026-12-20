@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { MachineMenuItem } from "@common/machines/info-types";
 
 /*
- * The SAM Coupé's Machine menu (`dev/plans/SAM_COUPE_PLAN.md` §11): the tape's items, the number of
+ * The SAM Coupé's Machine menu: the tape's items, the number of
  * internal drives with the fitted drives' items, and the hardware switches (the mouse, the ROM version).
  */
 

@@ -39,7 +39,7 @@ type Props = {
 type LoadState = "loading" | "ready" | "unavailable";
 
 /**
- * A floating document window (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.1): the IDE's own
+ * A floating document window: the IDE's own
  * services in satellite mode with one document hub, the document rendered through the same
  * `documentPanelRegistry` path as in the IDE, and Klive's header instead of a window frame. No activity
  * bar, side bar, tool area or status bar.
@@ -91,7 +91,7 @@ const FloatApp = ({ slot }: Props) => {
   });
 
   // --- The project tree: the satellite reads it from main, as the Explorer does, and follows the
-  // --- Explorer's refreshes (plan §3.5)
+  // --- Explorer's refreshes
   useEffect(() => {
     if (!folderPath) return undefined;
     let cancelled = false;
@@ -110,7 +110,7 @@ const FloatApp = ({ slot }: Props) => {
     };
   }, [excludedItems, explorerViewVersion, folderPath, mainApi, projectService, store]);
 
-  // --- Open the document once the tree is there (plan §3.4 step 2), through the workspace restore's
+  // --- Open the document once the tree is there, through the workspace restore's
   // --- own code path so the position and view state come back the same way
   useEffect(() => {
     if (openedRef.current || !entry?.document || !folderPath || treeVersion === 0) return;
@@ -146,7 +146,7 @@ const FloatApp = ({ slot }: Props) => {
   }, [activeDocument, hubVersion]);
 
   // --- Main records the document's position and view state, so the workspace saves what the window
-  // --- shows (plan Q3)
+  // --- shows
   useEffect(() => {
     if (loadState !== "ready" || !activeDocument) return undefined;
     const timer = setTimeout(() => {
@@ -179,7 +179,7 @@ const FloatApp = ({ slot }: Props) => {
     return () => projectService.fileSaved.off(onFileSaved);
   }, [projectService, store]);
 
-  // --- Close: the tab's close path, with its prompts; then main destroys the window (plan §3.4)
+  // --- Close: the tab's close path, with its prompts; then main destroys the window
   const closeWindow = useCallback(async (): Promise<boolean> => {
     if (leavingRef.current) return true;
     setBusy(true);
@@ -198,7 +198,7 @@ const FloatApp = ({ slot }: Props) => {
     }
   }, [hub, mainApi, projectService, slot]);
 
-  // --- Dock: the document goes back to the IDE with its current view state (plan §3.4 step 3)
+  // --- Dock: the document goes back to the IDE with its current view state
   const dockWindow = useCallback(async () => {
     const document = hub.getActiveDocument();
     if (!document || leavingRef.current) return;
@@ -216,7 +216,7 @@ const FloatApp = ({ slot }: Props) => {
     }
   }, [hub, mainApi, projectService, slot]);
 
-  // --- What main asks of this window (plan §3.3, the `float` class)
+  // --- What main asks of this window (the `float` class)
   useEffect(() => {
     setSatelliteController({
       reveal: async ({ documentId, line, column }) => {

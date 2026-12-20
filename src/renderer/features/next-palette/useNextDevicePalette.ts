@@ -57,7 +57,7 @@ export function useNextDevicePalette(
   const def = nextPaletteDevice(device);
 
   const enabled = options.enabled ?? true;
-  // --- The last read, so an unchanged palette is not read again (NEXT_PALETTE_DEBUGGING_PLAN §5)
+  // --- The last read, so an unchanged palette is not read again
   const lastInfo = useRef<PaletteDeviceInfo | undefined>(undefined);
   const refresh = useCallback(async () => {
     if (!enabled) return;

@@ -16,8 +16,8 @@ export const MEDIA_DISK_B = "diskB";
 /** The ZX Spectrum Next's SD card (card 0); unset is the model's own working copy */
 export const MEDIA_SD_CARD = "sdCard";
 /**
- * The DivMMC's SD card on the 48K, the 128K and the +2A/+3/+2E/+3E (`dev/plans/NEXT_SD_CARDS_PLAN.md`
- * D-10): a slot of its own, so a DivMMC card never becomes the Next's. Unset is an empty slot.
+ * The DivMMC's SD card on the 48K, the 128K and the +2A/+3/+2E/+3E: a slot of its own, so a DivMMC card never becomes
+ * the Next's. Unset is an empty slot.
  */
 export const MEDIA_DIVMMC_SD_CARD = "divMmcSdCard";
 /**

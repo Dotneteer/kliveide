@@ -14,7 +14,7 @@ import {
 } from "@common/zxnext/dma/dmaTransfers";
 
 /*
- * The DMA Transfers' model (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §14), without a core; the core's
+ * The DMA Transfers' model, without a core; the core's
  * recording is test/zxnext-hw/dma/dma-transfers.test.ts.
  */
 

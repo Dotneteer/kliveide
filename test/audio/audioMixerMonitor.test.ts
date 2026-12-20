@@ -8,7 +8,7 @@ import {
 } from "@renderer/features/emulator/audioMixerMonitor";
 
 /*
- * The audio mixer's emulator side (`dev/plans/AUDIO_MIXER_PLAN.md` §3.2): the taps are on only while a
+ * The audio mixer's emulator side: the taps are on only while a
  * view asks, the settings become the machine's gains, and a view gets each channel's measures.
  */
 

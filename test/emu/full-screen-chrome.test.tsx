@@ -6,7 +6,7 @@ import { useFullScreenChrome } from "@renderer/appEmu/fullScreen/useFullScreenCh
 import { HIDE_GRACE_MS, REVEAL_DWELL_MS } from "@renderer/appEmu/fullScreen/fullScreenChromeModel";
 
 /*
- * The full screen mode's bars in the DOM (`dev/plans/EMU_FULL_SCREEN_MODE_PLAN.md` §2.3): the hook
+ * The full screen mode's bars in the DOM: the hook
  * fed by real mouse events, with a fake clock.
  */
 

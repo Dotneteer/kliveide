@@ -12,7 +12,7 @@ import { gzipSync } from "node:zlib";
 import { NEXT_ROM_SETS } from "@common/zxnext/romSets";
 
 /*
- * The developer tools for the Next's SD base cards (`dev/plans/NEXT_SD_CARDS_PLAN.md`, phase 3):
+ * The developer tools for the Next's SD base cards:
  * downloads are accepted only with the manifest's hashes and leave nothing behind when they fail, and
  * a card is published onto a `gh-pages` branch without a checkout, never rewritten, at most five.
  * The server is a local one (`KLIVE_NEXT_SD_BASE_URL`), the remote a throwaway bare repository

@@ -11,7 +11,7 @@ import {
 } from "@emu/machines/tec1/Tec1Roms";
 
 /*
- * The bundled TEC-1 monitor ROMs (`dev/plans/TEC1_PLAN.md` §5.6). A replaced or corrupted image fails here
+ * The bundled TEC-1 monitor ROMs. A replaced or corrupted image fails here
  * instead of booting to a dark display. The checksums are the research pack's (RP §10) and
  * `src/public/roms/tec1-roms-readme.txt`'s.
  */

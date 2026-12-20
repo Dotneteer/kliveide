@@ -1,7 +1,7 @@
 import type { DisassemblyItem } from "../disassemblers/common-types";
 
 /*
- * The Disassembly view's flow gutter (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §6.1, D4): arrows
+ * The Disassembly view's flow gutter: arrows
  * between `JR`, `JP` and `DJNZ` and their targets, in up to eight lanes, shortest innermost. A jump
  * longer than about a screen of rows becomes a stub at each end; a target outside the listing a
  * stub pointing up or down; a jump that finds no free lane, stubs too. `CALL` and `RST` keep the

@@ -1,7 +1,7 @@
 # Southern Cross - decisions, rules, as-built notes and open questions
 
-The plan is `dev/plans/SOUTHERN_CROSS_PLAN.md` (milestones 0 and a-e implemented 2026-12-18; the add-ons of
-milestone f get their own plans). The research pack is `dev/research/southern-cross/README.md`: every hardware
+Milestones 0 and a-e were implemented on 2026-12-18; the add-ons of milestone f get their own plans. The
+research pack is `dev/research/southern-cross/README.md`: every hardware
 number Klive uses is cited there, from Craig R. S. Jones's repository at commit `68b5612`. The core's model is
 `src/emu/machines/southernCross/wasm/README.md`; the shared display and keypad framework is
 `dev/ai/front-panel-machines.md`. Read those before changing the machine.
@@ -16,7 +16,7 @@ examples of *Unraveling the Z80 CPU Programming*.
 
 Machine id `scross`, model `sc33`, assembler model `SouthernCross` (`SpectrumModelTypes` 11).
 
-## Decisions (D1-D12 as the plan recommended, D13 the author's)
+## Decisions (D1-D13)
 
 - **D1 provenance.** Klive's own emulator code from the research pack. The MIT monitor ships unchanged with
   its notice (`src/public/roms/sc-roms-readme.txt`, `THIRD_PARTY_NOTICES.md`).
@@ -77,7 +77,7 @@ Machine id `scross`, model `sc33`, assembler model `SouthernCross` (`SpectrumMod
 **Not done in (e):** the `SCMTest.asm` counter from the repository; an About-box licences link (D3 says a
 separate change).
 
-## Open questions (from the plan, §7)
+## Open questions
 
 | # | Question | Now |
 |---|---|---|

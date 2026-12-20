@@ -21,7 +21,7 @@ static uint8_t zxnextPaletteSecondWrite;
 static uint8_t zxnextPaletteStoredValue;
 
 /*
- * The palette's change tracking (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §5, Phase 1).
+ * The palette's change tracking.
  *
  * `zxnextPaletteGeneration` counts every stored entry write, every change of a live-bank or ULANext bit
  * ($43 bits 0-3, $6B bit 4) and every hard reset, whoever caused it. The IDE compares it with the last
@@ -37,7 +37,7 @@ static uint32_t zxnextPaletteGeneration;
 static uint8_t zxnextPaletteDirty[ZXNEXT_PALETTE_COUNT * ZXNEXT_PALETTE_SIZE / 8u];
 
 /*
- * The palette-breakpoint watch and its hit latch (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §3),
+ * The palette-breakpoint watch and its hit latch,
  * pushed whole by the host like the sprite watch, all volatile:
  *
  * - `zxnextPaletteWatch`: one bit per entry, as the dirty bitmap (slot * 32 + index / 8);

@@ -1,5 +1,5 @@
 /*
- * The audio mixer's analysis (`dev/plans/AUDIO_MIXER_PLAN.md` §3.2, phase 4): each sound source's
+ * The audio mixer's analysis: each sound source's
  * level, spectrum and waveform from the machine's taps (`IAudioChannelMixer.getAudioChannelTaps`).
  *
  * It runs in the emulator's renderer, beside the machine, once per emulated frame, and keeps for each

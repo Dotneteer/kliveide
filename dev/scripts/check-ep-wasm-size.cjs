@@ -2,10 +2,9 @@ const { statSync } = require("node:fs");
 const { buildEpWasm, output } = require("./build-ep-wasm.cjs");
 
 /*
- * The ceiling (`dev/plans/ENTERPRISE_PLAN.md`). Phase 1-2's core (the shared Z80 with the history recorder and
- * the access profile, DAVE's interrupts, NICK's LPT walker) is 175 KB in the speed build; the renderers
- * (Phase 3), the sound (Phase 4) and EXDOS (Phase 9) add to it. 300,000 leaves room; re-measure and lower
- * it in Phase 10.
+ * The ceiling. The core without the renderers, the sound and EXDOS (the shared Z80 with the history recorder and
+ * the access profile, DAVE's interrupts, NICK's LPT walker) was 175 KB in the speed build; those add to it.
+ * 300,000 leaves room; re-measure and lower it when the machine is finished.
  */
 const DEFAULT_MAX_BYTES = 300_000;
 

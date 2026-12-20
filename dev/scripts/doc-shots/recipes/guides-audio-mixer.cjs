@@ -1,6 +1,6 @@
 /**
  * Screenshots for `docs/content/en/guides/emulator/audio-mixer.mdx`, and the running-app check of the
- * audio mixer (`dev/plans/AUDIO_MIXER_PLAN.md` phases 4-5): the IDE's Audio Mixer document and the
+ * audio mixer: the IDE's Audio Mixer document and the
  * emulator's sound popover, on a 128K playing `audio-mixer-demo.kz80.asm` (assembled into PROGRAM).
  *
  * It verifies before it photographs: every 128K source has a strip, the playing ones have a level and

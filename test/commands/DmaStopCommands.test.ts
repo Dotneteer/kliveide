@@ -20,7 +20,7 @@ type MockIdeCommandContext = IdeCommandContext & {
 };
 
 /*
- * DMA stops (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §12): the spec module, the `dma:` address spec of
+ * DMA stops: the spec module, the `dma:` address spec of
  * `bp-set`/`bp-del`/`bp-en`, and the breakpoint form. The core and the debug loop are covered by
  * test/wasm/zxNext/wasm-next-dma-stop.test.ts.
  */

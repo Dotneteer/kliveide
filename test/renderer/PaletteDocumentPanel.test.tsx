@@ -6,7 +6,7 @@ import { setMachineTypeAction } from "@state/actions";
 import { MachineControllerState } from "@abstractions/MachineControllerState";
 
 /*
- * The Palette document (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §4), rendered against canned
+ * The Palette document, rendered against canned
  * palettes: the device tabs, the two banks, the written and watched marks, the details and the
  * breakpoint actions, and Follow.
  */

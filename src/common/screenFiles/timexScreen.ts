@@ -1,7 +1,7 @@
 import { attrPicture, pixelBit, scrPixelOffset, SCR_HEIGHT, SCR_PIXEL_BYTES, type AttrPicture } from "./zxScreen";
 
 /*
- * The Timex screen modes as files (`dev/plans/SCREEN_FILE_VIEWERS_PLAN.md`, §3). Pure. Both files are
+ * The Timex screen modes as files. Pure. Both files are
  * 12,288 bytes: the screen at $4000, then the second display file at $6000, each in the ULA's pixel
  * order (`zxula.vhd` ~236-250, `zxnextUlaRenderHiResScreen` in `zxnext-ula.c`).
  *

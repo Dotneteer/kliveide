@@ -256,7 +256,7 @@ export const FAVORITE: Record<Tone, string> = {
  * favourite's gold) and of each other: warm, green-teal and violet.
  */
 /**
- * The audio mixer's source-group hues (`dev/plans/AUDIO_MIXER_PLAN.md` §3.4): each group of a
+ * The audio mixer's source-group hues: each group of a
  * machine's sound sources (the beeper, each AY chip, the DACs, ...) draws its meters and spectra in
  * one, so nine TurboSound channels read as three families of three. Taken in the group's order, so
  * they are categories, not meanings: fixed across accents, like the heat map's hues, and kept apart

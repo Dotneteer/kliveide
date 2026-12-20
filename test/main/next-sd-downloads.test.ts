@@ -4,7 +4,7 @@ import { NextSdDownloads, type NextSdDownloadRunner } from "@main/next-sd/nextSd
 import { NextSdCardError } from "@main/next-sd/downloadNextSdCard";
 
 /*
- * The bookkeeping behind the Next SD card download dialog (`dev/plans/NEXT_SD_CARDS_PLAN.md`, phase 4):
+ * The bookkeeping behind the Next SD card download dialog:
  * one download per set, a status to poll, and cancel.
  */
 

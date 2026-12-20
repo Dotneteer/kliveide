@@ -10,7 +10,7 @@ import {
 import { buildSamBootDisk } from "@common/samcoupe/samBootDisk";
 
 /*
- * Exporting SAM Coupé code (`dev/plans/SAM_COUPE_PLAN.md` §12), placed by the rules Run uses
+ * Exporting SAM Coupé code, placed by the rules Run uses
  * (`common/samcoupe/codePlacement.ts`):
  *   - `.mgt`: the disk Run boots (`common/samcoupe/samBootDisk.ts`): Klive's boot loader, then the program
  *     as a CODE file with its pages and exec address; F9 boots it on a SAM or in another emulator, and a

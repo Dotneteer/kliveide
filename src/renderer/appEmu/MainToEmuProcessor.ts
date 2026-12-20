@@ -437,7 +437,7 @@ class EmuMessageProcessor {
     }
 
     // --- An Enterprise tape (.tap or .wav on the Enterprise): decoded into the tape program its core
-    // --- plays (`dev/plans/ENTERPRISE_PLAN.md` §9.3); before the Spectrum's .tap handling
+    // --- plays; before the Spectrum's .tap handling
     if (this.machineService.getMachineController()?.machine?.machineId === MI_ENTERPRISE && isEpTapeFileName(file)) {
       let epTape;
       try {
@@ -756,8 +756,8 @@ class EmuMessageProcessor {
       getMachineController: () => this.machineService.getMachineController(),
       getEmulatorState: () => store.getState()?.emulatorState ?? {},
       setMachineType: async (machineId, modelId, config) => {
-        // --- The machine's own setup first, as every other way to a machine (a Next's SD card gate,
-        // --- NEXT_SD_CARDS_PLAN phase 5): a state or a recording of a Next needs its card
+        // --- The machine's own setup first, as every other way to a machine (a Next's SD card gate):
+        // --- a state or a recording of a Next needs its card
         if (!(await createMainApi(this.mainMessenger).prepareMachine(machineId, modelId))) {
           throw new Error(t("emu.machine.notReady", { machine: getMachineName(machineId, modelId) }));
         }
@@ -2381,7 +2381,7 @@ class EmuMessageProcessor {
   }
 
   /**
-   * Arms a DMA step and runs the machine in debug mode until it fires (NEXT_DMA_DEBUGGING_PLAN §12.3).
+   * Arms a DMA step and runs the machine in debug mode until it fires.
    */
   async stepDma(mode: DmaStepMode) {
     const controller = this.machineService.getMachineController();
@@ -2586,7 +2586,7 @@ class EmuMessageProcessor {
   }
 
   /**
-   * Gets the palette's version (NEXT_PALETTE_DEBUGGING_PLAN §5).
+   * Gets the palette's version.
    */
   getPaletteVersion() {
     const controller = this.machineService.getMachineController();

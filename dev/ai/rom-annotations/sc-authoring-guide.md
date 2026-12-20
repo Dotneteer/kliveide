@@ -6,7 +6,7 @@ Monitor 1.8, `src/public/roms/sc-scm18.rom` (8K, CRC `0b193aba`, page kind `sc-m
 
 ## D4 here: the monitor is imported from its listing
 
-The second exemption to D4 (README; `dev/plans/SOUTHERN_CROSS_PLAN.md` D10(a)): the monitor is MIT-licensed
+The second exemption to D4 (README; `dev/ai/southern-cross.md` D10(a)): the monitor is MIT-licensed
 and published with its source, so the sidecar is **generated** from upstream's TASM listing of exactly this
 build, never written by hand from memory:
 

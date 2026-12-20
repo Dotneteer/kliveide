@@ -19,8 +19,7 @@ import {
 } from "@renderer/features/interrupts/timelineModel";
 
 /**
- * The Interrupts panel's model and the Interrupt Timeline's model
- * (`dev/plans/NEXT_INTERRUPTS_DEBUGGING_PLAN.md` §3.3, §4.2): pure, so tested without a machine.
+ * The Interrupts panel's model and the Interrupt Timeline's model: pure, so tested without a machine.
  */
 
 function state(patch: (s: NextInterruptState) => void = () => undefined): NextInterruptState {

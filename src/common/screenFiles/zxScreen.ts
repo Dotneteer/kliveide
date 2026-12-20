@@ -1,5 +1,5 @@
 /*
- * The ZX Spectrum screen layout, decoded (`dev/plans/SCREEN_FILE_VIEWERS_PLAN.md`, D2). Pure.
+ * The ZX Spectrum screen layout, decoded. Pure.
  *
  * A screen is 6,144 bytes of pixels in the ULA's interleaved order, then 768 attribute bytes, one per
  * 8x8 cell: bits 0-2 INK, 3-5 PAPER, 6 BRIGHT, 7 FLASH. The Timex hi-colour and hi-res modes

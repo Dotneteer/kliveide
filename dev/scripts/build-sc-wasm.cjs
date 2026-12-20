@@ -41,7 +41,7 @@ const SC_VOLATILE_SYMBOLS = [
   // --- The I/O log (`src/emu/z80/wasm/z80-io-log.c`): the run's port accesses, no machine state
   ...Z80_IO_LOG_VOLATILE_SYMBOLS,
   "scIoLogPc",
-  // --- The audio mixer's gains, taps and heard mix (`dev/plans/AUDIO_MIXER_PLAN.md` §3.1): a gain
+  // --- The audio mixer's gains, taps and heard mix: a gain
   // --- may change before a Step Back, so they are no machine state
   ...KLIVE_AUDIO_CHANNEL_VOLATILE_SYMBOLS,
   "spkHeardSamples",
@@ -51,7 +51,7 @@ const SC_VOLATILE_SYMBOLS = [
 ];
 
 /*
- * Builds the Southern Cross full-machine WASM core (`dev/plans/SOUTHERN_CROSS_PLAN.md` §5.2).
+ * Builds the Southern Cross full-machine WASM core.
  *
  * The same shape as the Z88 build: plain clang for wasm32 (no Emscripten), one translation unit, a
  * fixed linear memory, and an explicit export allow-list. Builds of the production artifact are

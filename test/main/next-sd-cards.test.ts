@@ -6,8 +6,8 @@ import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 
 /*
- * Where the Next's SD cards live and how a working copy is made (`dev/plans/NEXT_SD_CARDS_PLAN.md`,
- * phases 1 and 3): the installer's gzipped card (or, in development, a fetched one), then a downloaded one; a working copy decompressed
+ * Where the Next's SD cards live and how a working copy is made: the installer's gzipped card (or, in development, a
+ * fetched one), then a downloaded one; a working copy decompressed
  * and checked against the manifest, never left half-written under its real name.
  */
 

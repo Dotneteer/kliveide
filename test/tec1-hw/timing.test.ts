@@ -5,7 +5,7 @@ import { TEC1_CLOCK_1F, TEC1_CLOCK_CRYSTAL, TEC1_RC_CLOCKS } from "@emu/machines
 import { createTec1Session, type Tec1TestSession } from "../harness/tec1";
 
 /*
- * Timing (`dev/plans/TEC1_PLAN.md` §3.1, D4, D5, milestone d): the T-state distances between MON-1's port writes
+ * Timing: the T-state distances between MON-1's port writes
  * equal the research pack's hand counts (§7, §9). No contention and no wait states: these are the numbers a
  * learner can count from the listing, and they do not change with the clock.
  */

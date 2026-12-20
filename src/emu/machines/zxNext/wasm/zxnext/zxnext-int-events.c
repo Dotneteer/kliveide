@@ -1,6 +1,6 @@
 /*
- * The interrupt event ring and the interrupt-stop watch (`dev/plans/NEXT_INTERRUPTS_DEBUGGING_PLAN.md`
- * §4.1, §5). Debugging state only: every static here is volatile (build-zxnext-wasm.cjs), so a state
+ * The interrupt event ring and the interrupt-stop watch.
+ * Debugging state only: every static here is volatile (build-zxnext-wasm.cjs), so a state
  * file or a reverse-debugging keyframe never carries it.
  *
  * Nothing here changes the machine. The recorders are called from the interrupt controller, the CPU

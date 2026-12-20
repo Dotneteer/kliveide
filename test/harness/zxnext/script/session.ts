@@ -366,7 +366,7 @@ export class NextTestSession {
   /**
    * What the IDE's machine controller does when a run starts (a start, a continue, every step):
    * the machine's `onRunStart`. The Next clears its palette's "written since the last stop" marks
-   * there (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §5); the run methods here do not call it.
+   * there; the run methods here do not call it.
    */
   beginRun(): this {
     this.machine.onRunStart?.();
@@ -1267,8 +1267,8 @@ export class NextTestSession {
   }
 
   /**
-   * The interrupt system as the IDE's Interrupts panel reads it (`IZxNextIdeMachine.getInterruptState`,
-   * NEXT_INTERRUPTS_DEBUGGING_PLAN §3.2): each source's enable, status, pending and in-service bits and
+   * The interrupt system as the IDE's Interrupts panel reads it (`IZxNextIdeMachine.getInterruptState`): each source's
+   * enable, status, pending and in-service bits and
    * its vector table word, the modes, the CPU's IM/IFF/I, the NMI arbiter. No side effects.
    */
   interruptState(): NextInterruptState {
@@ -1278,8 +1278,8 @@ export class NextTestSession {
   }
 
   /**
-   * The DMA as the IDE's DMA panel reads it (`IZxNextIdeMachine.getDmaState`, NEXT_DMA_DEBUGGING_PLAN
-   * §3.2): its registers, start and working addresses, counter, sequencers and, on core 3.03, the
+   * The DMA as the IDE's DMA panel reads it (`IZxNextIdeMachine.getDmaState`): its registers, start and working
+   * addresses, counter, sequencers and, on core 3.03, the
    * zxnDDMA settings. No side effects: unlike reading port $6B, it does not move the read sequence.
    */
   dmaState(): NextDmaState {
@@ -1288,7 +1288,7 @@ export class NextTestSession {
     return m.getDmaState();
   }
 
-  /** Switches the DMA Port Log's ring on or off, as the DMA Port Log document does (NEXT_DMA_DEBUGGING_PLAN §11.1). */
+  /** Switches the DMA Port Log's ring on or off, as the DMA Port Log document does. */
   recordDmaLog(on: boolean): this {
     const m = this.machine;
     if (!isZxNextIdeMachine(m)) throw new Error("The machine does not implement IZxNextIdeMachine");
@@ -1303,7 +1303,7 @@ export class NextTestSession {
     return decodeDmaLog(m.getDmaLog());
   }
 
-  /** Switches the DMA Bus Timeline's ring on or off, as its document does (NEXT_DMA_DEBUGGING_PLAN §13.1). */
+  /** Switches the DMA Bus Timeline's ring on or off, as its document does. */
   recordDmaBus(on: boolean): this {
     const m = this.machine;
     if (!isZxNextIdeMachine(m)) throw new Error("The machine does not implement IZxNextIdeMachine");
@@ -1318,7 +1318,7 @@ export class NextTestSession {
     return decodeDmaBus(m.getDmaBus());
   }
 
-  /** Switches the DMA Transfers' ring on or off, as its document does (NEXT_DMA_DEBUGGING_PLAN §14.1). */
+  /** Switches the DMA Transfers' ring on or off, as its document does. */
   recordDmaTransfers(on: boolean): this {
     const m = this.machine;
     if (!isZxNextIdeMachine(m)) throw new Error("The machine does not implement IZxNextIdeMachine");
@@ -1647,7 +1647,7 @@ export class NextTestSession {
     return this.recording;
   }
   /**
-   * The audio mixer's per-source gains and taps (`dev/plans/AUDIO_MIXER_PLAN.md`), as the IDE's mixer
+   * The audio mixer's per-source gains and taps, as the IDE's mixer
    * drives them: a host setting, which changes only what the recorded audio hears.
    */
   get audioMixer(): IAudioChannelMixer {

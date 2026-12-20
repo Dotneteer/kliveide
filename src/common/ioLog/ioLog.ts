@@ -1,5 +1,5 @@
 /*
- * The I/O log (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.6, D12): the ring of CPU port accesses a core keeps
+ * The I/O log: the ring of CPU port accesses a core keeps
  * with `src/emu/z80/wasm/z80-io-log.c`, decoded, and the port map a machine describes its ports with.
  * Pure and text-free: the emulator process copies the ring, the IDE decodes it and the document formats it.
  */
@@ -10,7 +10,7 @@ export const IO_LOG_RECORD_SIZE = 16;
 export const IO_LOG_NO_DEVICE = 0xff;
 
 const FLAG_READ = 0x01;
-/** An event row, not a port access: the CPU took an NMI (`Z80_IO_LOG_EVENT_NMI`, `dev/plans/TEC1_PLAN.md` §3.7) */
+/** An event row, not a port access: the CPU took an NMI (`Z80_IO_LOG_EVENT_NMI`) */
 const FLAG_EVENT_NMI = 0x02;
 /**
  * An event row: a byte on a bit-banged serial line (`Z80_IO_LOG_EVENT_SERIAL`, `dev/plans/TEC1G_PLAN.md` §3.7, G4),

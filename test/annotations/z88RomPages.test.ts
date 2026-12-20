@@ -16,8 +16,7 @@ import { hasSourceCode, jumpLabelsOf, measureRomLevel, PROVENANCE_VALUES } from 
 import { MC_Z88_INTRAM, MI_Z88 } from "@common/machines/constants";
 
 /*
- * The Cambridge Z88's memory and its OZ 4.7 ROM as the annotations read them
- * (`dev/plans/Z88_OZ47_ROM_ANNOTATIONS_PLAN.md`, Phase 1): the `z88` bank space follows the core's paging
+ * The Cambridge Z88's memory and its OZ 4.7 ROM as the annotations read them: the `z88` bank space follows the core's paging
  * rule (`z88SetMemoryPageInfo` in `z88-memory.c`), the ROM banks that hold something are known by their
  * bytes, and the decoder lists each run in the segment it runs in.
  */

@@ -14,7 +14,7 @@ type Props = {
 
 /**
  * A bar the emulator's full screen mode slides in over the picture at the top or the bottom edge
- * (`dev/plans/EMU_FULL_SCREEN_MODE_PLAN.md` §2.3). Hidden, it is `inert`: no pointer, no focus.
+ *. Hidden, it is `inert`: no pointer, no focus.
  *
  * It wraps its bar in both modes, so switching the mode never remounts the toolbar or the status
  * bar: a remounted status bar has no machine controller until the next machine change

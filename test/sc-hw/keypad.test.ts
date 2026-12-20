@@ -5,7 +5,7 @@ import { ScKeyCode } from "@emu/machines/southernCross/ScKeyCode";
 import { scKeyMappings } from "@emu/machines/southernCross/ScKeyMappings";
 
 /*
- * The keypad (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.3, D7, D8): the 74C923 model behind port 86h, the RESET
+ * The keypad: the 74C923 model behind port 86h, the RESET
  * key, and the real monitor (SCM 1.8) reacting to keys as its source documents (research pack §10).
  */
 

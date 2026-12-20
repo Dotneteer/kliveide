@@ -1,5 +1,5 @@
 /*
- * A Xilinx bitstream's configuration packets (`dev/plans/TBBLUE_TBU_VIEWER_PLAN.md` D8): the short
+ * A Xilinx bitstream's configuration packets: the short
  * program of register writes a TBBLUE.TBU image is made of, for the TBU viewer's Bitstream section. The
  * frame data is not decoded: it means nothing without a per-device database, so a frame-data block is
  * one packet with its size. Never throws: a word that is no packet ends the list with a reason.

@@ -6,8 +6,8 @@ import { NEXT_ROM_SETS, type NextRomSetId } from "@common/zxnext/romSets";
 import { REPO_ROOT } from "./machines";
 
 /*
- * The ZX Spectrum Next's SD base cards for a test, by ROM set (`dev/plans/NEXT_SD_CARDS_PLAN.md`,
- * phase 3, D-6): the one place the tests find them. The cards are not in git: `npm run next-sd:fetch`
+ * The ZX Spectrum Next's SD base cards for a test, by ROM set: the one place the tests find them. The cards are not in
+ * git: `npm run next-sd:fetch`
  * downloads and checks them into the git-ignored `.local/next-sd/` (`KLIVE_NEXT_SD_LOCAL` names
  * another folder).
  */

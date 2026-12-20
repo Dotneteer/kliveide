@@ -1,7 +1,7 @@
 import type { KeyMapping } from "@abstractions/KeyMapping";
 
 /**
- * The host keyboard on the Southern Cross keypad (`dev/plans/SOUTHERN_CROSS_PLAN.md` D7): the digits
+ * The host keyboard on the Southern Cross keypad: the digits
  * and A-F on their keys and the numeric keypad, Enter or G is Fn, Tab is AD, `+`/`=` is +, `-`/`_`
  * is -, and F12 is RESET.
  */

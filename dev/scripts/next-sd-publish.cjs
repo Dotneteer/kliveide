@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
- * Publishes a packed ZX Spectrum Next SD base card on kliveide.net (`dev/plans/NEXT_SD_CARDS_PLAN.md`,
- * phase 3, D-4): commits `.local/next-sd/<setId>.cim.gz` as `next-sd/<setId>.cim.gz` onto the `gh-pages`
+ * Publishes a packed ZX Spectrum Next SD base card on kliveide.net: commits `.local/next-sd/<setId>.cim.gz` as
+ * `next-sd/<setId>.cim.gz` onto the `gh-pages`
  * branch, which GitHub Pages serves at `https://kliveide.net/next-sd/<setId>.cim.gz`.
  *
  *   npm run next-sd:publish -- <setId>            shows what it would push

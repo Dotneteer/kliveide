@@ -23,7 +23,7 @@ import styles from "@renderer/features/memoryMap/MemoryMap.module.scss";
 import type { CharDescriptor, CpuKind } from "@common/machines/info-types";
 
 /*
- * The Memory view's inspector (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §5.2): what the byte
+ * The Memory view's inspector: what the byte
  * under the cursor is, its value read every way, an editor, the selection, the instructions there,
  * its heat and what to do with it. Everything arrives as props from `MemoryPanel`; this only lays
  * it out and reports the user's choices.

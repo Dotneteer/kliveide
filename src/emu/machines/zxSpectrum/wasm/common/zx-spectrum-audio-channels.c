@@ -1,5 +1,5 @@
 // ----------------------------------------------------------------------------
-// The sound sources of the Spectrum family, one by one (`dev/plans/AUDIO_MIXER_PLAN.md` §3.1)
+// The sound sources of the Spectrum family, one by one
 //
 // The audio mixer shows each source's level and spectrum and lets the user mute it or change its
 // level. A core already computes every source before it sums them, so it keeps two things per

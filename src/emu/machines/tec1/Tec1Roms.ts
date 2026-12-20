@@ -1,6 +1,6 @@
 /**
- * The bundled TEC-1 monitor ROMs (`src/public/roms`, `tec1-roms-readme.txt`): the one place that names them
- * (`dev/plans/TEC1_PLAN.md` §3.5, §5.6). `test/machines/tec1-rom-images.test.ts` checks every image's size
+ * The bundled TEC-1 monitor ROMs (`src/public/roms`, `tec1-roms-readme.txt`): the one place that names them.
+ * `test/machines/tec1-rom-images.test.ts` checks every image's size
  * and CRC32 against this table. JMON and the utilities ROM are not bundled (D2).
  */
 

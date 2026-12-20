@@ -23,7 +23,7 @@ function litDigit(scan: number): string {
 }
 
 /**
- * The Southern Cross's ports (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.6, D12): the segment latch (84h), the
+ * The Southern Cross's ports: the segment latch (84h), the
  * digit, TX and speaker latch (85h) and when each was last written, the keypad buffer (86h) as the CPU
  * would read it now, and the clock. The labels are the board's port names, as in the I/O Log.
  */

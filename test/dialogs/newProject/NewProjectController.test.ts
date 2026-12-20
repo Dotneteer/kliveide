@@ -637,7 +637,7 @@ describe("NewProjectController — environment", () => {
   });
 });
 
-describe("a model that needs a download first (NEXT_SD_CARDS_PLAN phase 5)", () => {
+describe("a model that needs a download first", () => {
   it("is marked in the model list with the download's size", async () => {
     const h = await openNewProjectDialog({
       service: { getModelsNeedingDownload: async () => ({ "zxnext/ks2-30204": 58_595_114 }) }

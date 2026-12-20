@@ -1,5 +1,5 @@
 /*
- * The audio mixer views' state (`dev/plans/AUDIO_MIXER_PLAN.md` §3.2-§3.4): the live frame, polled at
+ * The audio mixer views' state: the live frame, polled at
  * about 30 Hz while the view is open, and the current machine type's settings, which every window
  * shares through the global setting (`SETTING_EMU_AUDIO_MIXER`).
  */

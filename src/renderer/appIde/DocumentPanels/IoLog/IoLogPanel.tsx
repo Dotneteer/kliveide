@@ -23,7 +23,7 @@ import { useEmuStateListener } from "../../useStateRefresh";
 import styles from "./IoLogPanel.module.scss";
 
 /**
- * The I/O Log document (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.6, D12): every CPU port access of a machine
+ * The I/O Log document: every CPU port access of a machine
  * whose core keeps the shared I/O log, with the device the machine's port map names and the bits of the
  * value. Opening it switches the core's recording on; closing it switches it off. The device, access and
  * bit names are hardware terms from the port map, shown as they are.

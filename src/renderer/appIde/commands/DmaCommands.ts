@@ -15,7 +15,7 @@ import { t } from "@common/i18n/i18n";
 
 /**
  * `dma`: prints the ZX Spectrum Next DMA's state, the DMA panel's rows as text
- * (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §3.2). Reading it never changes the machine.
+ *. Reading it never changes the machine.
  */
 export class DmaStateCommand extends IdeCommandBase {
   readonly id = "dma";

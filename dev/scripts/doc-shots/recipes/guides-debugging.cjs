@@ -12,7 +12,7 @@
  * - `debugging/machine-state-panels/{z80-cpu,ula,system-variables}.webp`;
  * - `debugging/memory/{memory-view,inspector,find}.webp` and
  *   `debugging/disassembly/{disassembly-view,flow-gutter,branch-verdicts,inspector,rom-annotated}.webp`,
- *   the Memory and Disassembly views' frame (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §9), in a
+ *   the Memory and Disassembly views' frame, in a
  *   wider window so the inspector sits beside the listing;
  * - `analysis/annotations/inspector-edit.webp` — the Disassembly inspector's Annotation section.
  *

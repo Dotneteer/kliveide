@@ -14,7 +14,7 @@ import { layer2Image } from "@common/zxnext/layer2/layer2Decode";
 import { bootNextZxos, type NextKey, type NextTestSession } from "../../harness/zxnext";
 
 /*
- * Screen files as NextZXOS writes them (`dev/plans/SCREEN_FILE_VIEWERS_PLAN.md`, §8): NextBASIC draws a
+ * Screen files as NextZXOS writes them: NextBASIC draws a
  * circle on each layer and saves it with `SAVE ... LAYER`; the files are read off the card and must
  * open in the screen file viewers' readers with the circle in them.
  *

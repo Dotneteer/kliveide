@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /*
  * Imports the Southern Cross Monitor 1.8's own TASM listing into the shipped ROM sidecar,
- * `src/public/roms/sc-scm18.rom.dis` (`dev/plans/SOUTHERN_CROSS_PLAN.md` D10(a); the rules are
+ * `src/public/roms/sc-scm18.rom.dis` (the rules are
  * `dev/ai/rom-annotations/sc-authoring-guide.md`). The listing is upstream's
  * `SouthernCrossSBC_Monitor/SCMonitorV18/SCM18-SC/SCM18-SC.lst` (MIT, Craig R. S. Jones); fetch it
  * at the commit `SOURCE_CODE` names and pass its path:
  *
  *   node dev/scripts/import-scm-listing.cjs <SCM18-SC.lst>
- *   node dev/scripts/import-scm-listing.cjs --tec1f <SCM18-TEC-1F.lst>   # the TEC-1F build (TEC1_PLAN.md D10)
+ *   node dev/scripts/import-scm-listing.cjs --tec1f <SCM18-TEC-1F.lst>   # the TEC-1F build
  *   npm run rom:annotations            # formats the file and regenerates the CRC index
  *
  * What it takes from the listing, and nothing else:
@@ -137,7 +137,7 @@ const AUTHORED_SC = {
   0x12fe: "WRDOUT's third entry: sends the one character at HL to the serial port (see WRDOUT)."
 };
 /*
- * The same 13 labels in the TEC-1F build, read from its own code (`TEC1_PLAN.md` D10): other addresses, and PCBTYP
+ * The same 13 labels in the TEC-1F build, read from its own code: other addresses, and PCBTYP
  * returns "TEC-1F" and 02h.
  */
 const AUTHORED_TEC1F = {

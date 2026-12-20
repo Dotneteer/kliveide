@@ -6,7 +6,7 @@ import { readSinclairListing } from "@common/basic/sinclairListing";
 import { createMockContext, createMockStore } from "./test-helpers/mock-context";
 
 /*
- * `expbas`, the BASIC Listing panel's Save (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md, D8): the program
+ * `expbas`, the BASIC Listing panel's Save: the program
  * between PROG and VARS saved as a listing, into the project's `code/` folder under a free name (and
  * opened in the editor) or, with no project, where the save dialog says.
  */

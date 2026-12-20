@@ -32,7 +32,7 @@ export type DocumentRendererInfo = {
 
   /**
    * `false` keeps this kind of document out of floating windows: Pop Out to Window is disabled for
-   * it (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` Q5). Every other kind the workspace can restore
+   * it. Every other kind the workspace can restore
    * may float.
    */
   floatable?: boolean;

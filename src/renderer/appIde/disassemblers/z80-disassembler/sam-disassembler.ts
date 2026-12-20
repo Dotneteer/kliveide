@@ -3,7 +3,7 @@ import { intToX2, intToX4, toSbyte } from "../utils";
 import { CUSTOM_Z80_DISASSEMBLY_TOOL, ICustomDisassembler, IDisassemblyApi } from "./custom-disassembly";
 
 /*
- * The SAM Coupé's custom disassembler (`dev/plans/SAM_COUPE_PLAN.md` §11). `RST 8` is the ROM's error and
+ * The SAM Coupé's custom disassembler. `RST 8` is the ROM's error and
  * DOS-hook call: the byte after it is an error code (below 128) or a DOS hook (128 and up), and execution
  * goes on after that byte when a hook returns (the machine's `getCallInstructionLength` gives 2 for it, so
  * Step Over agrees). Programs call the DOS this way too, so the decoding is not gated on an address.

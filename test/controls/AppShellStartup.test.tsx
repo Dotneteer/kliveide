@@ -232,7 +232,7 @@ describe("app shell dialog registries and bridges", () => {
       dialogIds.SETTINGS_DIALOG,
       // --- The Boriel BASIC setup offer opens in the emulator window at the first start
       dialogIds.BORIEL_SETUP_DIALOG,
-      // --- A Next model's SD card download (NEXT_SD_CARDS_PLAN phase 4)
+      // --- A Next model's SD card download
       dialogIds.NEXT_SD_DOWNLOAD_DIALOG
     ];
 

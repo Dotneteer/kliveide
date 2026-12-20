@@ -678,7 +678,7 @@ function buildTvcChars(): Record<number, CharDescriptor> {
 export const TvcChars: Record<number, CharDescriptor> = buildTvcChars();
 
 /*
- * The Enterprise 64/128's character set for the memory panel (`dev/plans/ENTERPRISE_PLAN.md` §11), read
+ * The Enterprise 64/128's character set for the memory panel, read
  * from EXOS 2.1's own font as it lies in video RAM after boot (128 glyphs; `test/ep-hw/charset.test.ts`
  * pins some of them). ASCII at 20h-7Eh but for 23h, which is £ (the UK machine's # is 01h); below 20h
  * EXOS keeps accented letters, arrows and a few symbols. Codes whose glyph is not a clear character
@@ -727,7 +727,7 @@ function buildEpChars(): Record<number, CharDescriptor> {
 export const EpChars: Record<number, CharDescriptor> = buildEpChars();
 
 /*
- * The SAM Coupé's character set for the memory panel (`dev/plans/SAM_COUPE_PLAN.md` §11): plain ASCII at
+ * The SAM Coupé's character set for the memory panel: plain ASCII at
  * 20h-7Eh. The ROM's own font (where it differs from ASCII) is not read yet, so no other code has a
  * glyph here.
  */
@@ -741,7 +741,7 @@ function buildSamChars(): Record<number, CharDescriptor> {
 export const SamChars: Record<number, CharDescriptor> = buildSamChars();
 
 /*
- * The Southern Cross's character set for the memory panel (`dev/plans/SOUTHERN_CROSS_PLAN.md`): the board
+ * The Southern Cross's character set for the memory panel: the board
  * has no character generator, and the monitor's serial terminal speaks ASCII, so plain ASCII at 20h-7Eh.
  */
 export const ScChars: Record<number, CharDescriptor> = buildSamChars();

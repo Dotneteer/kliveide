@@ -24,7 +24,7 @@ import { useAudioMixerFrame, useAudioMixerSettings } from "@renderer/features/au
 import styles from "./AudioMixerDocument.module.scss";
 
 /*
- * The Audio Mixer document (`dev/plans/AUDIO_MIXER_PLAN.md` §3.4, option B): one strip per sound source
+ * The Audio Mixer document: one strip per sound source
  * of the machine, grouped by chip - its name, a small spectrum, a level meter beside its fader, its
  * level in dB, mute and solo - then the Output strip (what is heard), and below an analyser for the
  * selected source: its spectrum, waveform or spectrogram, and its facts.

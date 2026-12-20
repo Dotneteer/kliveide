@@ -13,7 +13,7 @@ import { mgtToEdsk, mgtToSad } from "./diskFormats";
 import { probeTape, tapeBlocks } from "./tapes";
 
 /*
- * The parity probes (dev/plans/SAM_SIMCOUPE_PARITY_PLAN.md §1-§2): Klive-written programs that measure
+ * The parity probes: Klive-written programs that measure
  * something and write a result block to their own boot disk. The same disk runs in Klive (here) and in
  * SimCoupé (dev/scripts/sam-parity/oracle.cjs); the blocks are compared byte for byte.
  */

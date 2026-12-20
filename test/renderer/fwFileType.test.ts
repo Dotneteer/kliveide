@@ -3,8 +3,7 @@ import { FW_VIEWER, TBU_VIEWER } from "@common/state/common-ids";
 import { getFileTypeEntry } from "@renderer/appIde/project/project-node";
 
 /*
- * The Next's firmware file opens in the FW viewer by its exact name only
- * (`dev/plans/TBBLUE_FW_VIEWER_PLAN.md` D1), beside the update file's own entry.
+ * The Next's firmware file opens in the FW viewer by its exact name only, beside the update file's own entry.
  */
 
 const store = { getState: () => ({}) } as never;

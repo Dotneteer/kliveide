@@ -1,6 +1,6 @@
 /*
- * Loads a trainer board's WASM core (the Southern Cross's `sc.wasm`, the TEC-1's `tec1.wasm`;
- * `dev/plans/TEC1_PLAN.md` §4): compiles it once per artifact name, instantiates it without imports,
+ * Loads a trainer board's WASM core (the Southern Cross's `sc.wasm`, the TEC-1's `tec1.wasm`): compiles it once per
+ * artifact name, instantiates it without imports,
  * checks every export the machine needs, and creates the typed views over the core's buffers.
  *
  * Every trainer core exports the same functions under its own prefix (`scGetCpuAf`, `tec1GetCpuAf`). The

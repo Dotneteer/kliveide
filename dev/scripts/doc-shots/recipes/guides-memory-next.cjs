@@ -1,6 +1,6 @@
 /**
  * Guides screenshots of the Memory view on a ZX Spectrum Next
- * (`docs/content/en/guides/debugging/memory.mdx`, `dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §9):
+ * (`docs/content/en/guides/debugging/memory.mdx`):
  *
  * - `debugging/memory/bank-map-next.webp` — the Bank map: the ROMs, the DivMMC and the RAM pages,
  *   with paged-in badges and the role bars of the screens, Layer 2 and the tilemap;
