@@ -121,6 +121,10 @@ Másik lehetőségként a fájlkezelőben a jobb gombbal a fájlra kattintva vá
 
 Ezután a fájl dupla kattintással, vagy terminálból a `./KliveIdeSetup-{version}-{arch}.AppImage` paranccsal indítható.
 
+<Callout type="info" emoji="💡">
+Az Ubuntu 23.10 és az újabb változatok (valamint az ezekre épülő disztribúciók, például a Linux Mint 22) nem engedik, hogy egy AppImage a Chromium sandbox funkcióját használja. A Klive ezt észleli, és sandbox nélkül indul, így semmilyen beállításra vagy külön kapcsolóra nincs szükség. Ha egy korábbi változat a „The SUID sandbox helper binary was found, but is not configured correctly” üzenettel leáll, indítsuk a `./KliveIdeSetup-{version}-{arch}.AppImage --no-sandbox` paranccsal.
+</Callout>
+
 ## Az első indítás
 
 Első indításkor a Klive az emulátorablakot mutatja egy kikapcsolt ZX Spectrum 48K-val. A Klive azt is felajánlja, hogy telepíti a **Boriel BASIC**-et, a Klive-val együtt érkező ZX BASIC fordítót (béta változat). Ha BASIC programokat szeretnénk írni, válasszuk a **Telepítés** lehetőséget: a Klive-nak szüksége van rá a fordításukhoz, és [az első BASIC program](/hu/get-started/first-basic-program/) is ezt használja. Később is telepíthetjük; a [Boriel BASIC útmutató (angolul)](/en/guides/languages/boriel-basic/#set-up-boriel-basic) leírja, hogyan.
