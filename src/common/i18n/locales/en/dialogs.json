@@ -2358,6 +2358,13 @@
   "@dialog.newProject.error.title": {
     "context": "Title of the error message box shown when creating a new project fails."
   },
+  "dialog.newProject.error.nameTaken": "A project with this name already exists: {path}",
+  "@dialog.newProject.error.nameTaken": {
+    "context": "Shown under the Project name field of the New Project dialog, as the user types, when a folder with that name is already in the project folder. Create stays disabled until the name changes.",
+    "placeholders": {
+      "path": "The full path of the existing folder, shown verbatim"
+    }
+  },
   "dialog.newProject.error.openFolder": "Error opening folder: {error}",
   "@dialog.newProject.error.openFolder": {
     "context": "Error message box text shown when the newly created project folder could not be opened.",

@@ -98,6 +98,7 @@ export function fakeNewProjectPorts(
         service.getTemplateDirectories ?? (async () => ["default", "advanced"])
       ),
       getModelsNeedingDownload: vi.fn(service.getModelsNeedingDownload ?? (async () => ({}))),
+      getExistingProjectFolder: vi.fn(service.getExistingProjectFolder ?? (async () => undefined)),
       createProject: vi.fn(service.createProject ?? (async () => "/projects/MyProject")),
       openFolder: vi.fn(service.openFolder ?? (async () => undefined)),
       ensureProjectLoaded: vi.fn(service.ensureProjectLoaded ?? (async () => undefined)),

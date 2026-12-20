@@ -74,6 +74,21 @@ type ProjectCreationResult = {
 };
 
 /**
+ * The folder a new project with this name would be created in, when something is already there
+ * (issue #1768: the New Project dialog says so under the name field instead of failing on Create).
+ * @param projectName The name of the new project
+ * @param projectFolder The root folder the project would be created in; the default when empty
+ * @returns The full path of the existing item, or undefined when the name is free
+ */
+export function getExistingProjectFolder(
+  projectName: string,
+  projectFolder?: string
+): string | undefined {
+  const fullProjectFolder = path.join(getKliveProjectFolder(projectFolder), projectName);
+  return fs.existsSync(fullProjectFolder) ? fullProjectFolder : undefined;
+}
+
+/**
  * Creates a new project in the specified folder
  * @param machineId Machine ID of the project
  * @param projectName Name of the project subfolder
@@ -103,7 +118,7 @@ export async function createKliveProject(
     // --- Check if the folder exists
     if (fs.existsSync(fullProjectFolder)) {
       return {
-        errorMessage: `Cannot create Klive project. Folder ${fullProjectFolder} already exists.`
+        errorMessage: t("messages.project.folderExists", { folder: fullProjectFolder })
       };
     }
 
