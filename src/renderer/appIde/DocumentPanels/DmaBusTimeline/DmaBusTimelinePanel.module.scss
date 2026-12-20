@@ -1,7 +1,7 @@
 @use "@styles/core.scss" as *;
 
 /*
- * The DMA Bus Timeline document (NEXT_DMA_DEBUGGING_PLAN §13.2). The DMA is the state panels' value
+ * The DMA Bus Timeline document. The DMA is the state panels' value
  * colour (the DMA panel's progress bar); the CPU's running time a wash of the second accent, its held
  * time the neutral hover surface; a lost interrupt the error hue. Every SVG colour is a class, never a
  * literal (`--*-dmabus-*` aliases).

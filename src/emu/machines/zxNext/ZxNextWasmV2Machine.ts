@@ -1247,7 +1247,7 @@ export class ZxNextWasmV2Machine
         this.lastSpriteWrite = undefined;
 
         /*
-         * The palette-breakpoint watch (NEXT_PALETTE_DEBUGGING_PLAN §3): pushed whole on entry like the
+         * The palette-breakpoint watch: pushed whole on entry like the
          * sprite watch and disarmed (0 flags) when no `pal:` breakpoint is enabled, so the palette write
          * paths stay free. Like the sprite watch it keeps the run instruction by instruction: the stop
          * names the instruction that wrote (`opStartAddress`).
@@ -1259,7 +1259,7 @@ export class ZxNextWasmV2Machine
         this.lastPaletteWrite = undefined;
 
         /*
-         * The interrupt-stop watch (NEXT_INTERRUPTS_DEBUGGING_PLAN §5): pushed on entry, disarmed (0
+         * The interrupt-stop watch: pushed on entry, disarmed (0
          * kinds) when no `int:` stop is enabled. Unlike the watches above it keeps the in-core loop: the
          * event records its own PC, and the core returns from `ExecuteUntilStop` as soon as it latches
          * a hit (`Z80_DEBUG_LOOP_STOP`), so `afterStep` sees it at the end of that instruction.
@@ -1271,7 +1271,7 @@ export class ZxNextWasmV2Machine
         this.lastInterruptStop = undefined;
 
         /*
-         * The DMA-stop watch (NEXT_DMA_DEBUGGING_PLAN §12): pushed on entry like the interrupt watch,
+         * The DMA-stop watch: pushed on entry like the interrupt watch,
          * with a pending DMA step's one-shot, and disarmed when nothing is armed. A hit at a port write
          * stops at the end of its instruction; one inside a transfer returns from the CPU step before
          * the next instruction (the DMA mid-transfer), and the core leaves its loop either way.
@@ -1382,7 +1382,7 @@ export class ZxNextWasmV2Machine
         if (watchesInterrupts && wasm.zxnextTakeIntHit() && this.acceptWasmV2InterruptHit(runtime, interruptWaitLimit)) {
           return FrameTerminationMode.DebugEvent;
         }
-        // --- A watched DMA event, or a DMA step's one-shot (NEXT_DMA_DEBUGGING_PLAN §12)
+        // --- A watched DMA event, or a DMA step's one-shot
         if (watchesDma && wasm.zxnextTakeDmaHit() && this.acceptWasmV2DmaHit(runtime, dmaHeldLimit)) {
           return FrameTerminationMode.DebugEvent;
         }
@@ -2102,7 +2102,7 @@ export class ZxNextWasmV2Machine
   /** The DMA event a `dma:` stop or a DMA step last stopped on. Set by the debug loop, cleared on resume. */
   lastDmaStop?: DmaHit & { partition?: number };
 
-  /** A pending DMA step (NEXT_DMA_DEBUGGING_PLAN §12.3): the next debug run stops at its one-shot */
+  /** A pending DMA step: the next debug run stops at its one-shot */
   dmaStepPending?: DmaStepMode;
 
   /** Arms (or cancels, with undefined) a DMA step for the next debug run. */
@@ -2204,7 +2204,7 @@ export class ZxNextWasmV2Machine
   }
 
   /**
-   * The Interrupts panel's snapshot (`dev/plans/NEXT_INTERRUPTS_DEBUGGING_PLAN.md` §3.2): one core call
+   * The Interrupts panel's snapshot: one core call
    * fills 96 bytes without side effects (no UART/CTC sync, no latching, a peeked vector table).
    */
   getInterruptState(): NextInterruptState {
@@ -2226,7 +2226,7 @@ export class ZxNextWasmV2Machine
   }
 
   /**
-   * The DMA panel's snapshot (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §3.2): one core call fills 64 bytes
+   * The DMA panel's snapshot: one core call fills 64 bytes
    * without side effects (it never reads port $6B, which would move the read sequence on).
    */
   getDmaState(): NextDmaState {
@@ -3096,7 +3096,7 @@ export class ZxNextWasmV2Machine
     this.contentionDelaySincePause = wasm.zxnextGetContentionDelaySincePause() - this.wasmV2ContentionPauseBase;
   }
 
-  /** A run starts: "written since the last stop" starts over (NEXT_PALETTE_DEBUGGING_PLAN §5) */
+  /** A run starts: "written since the last stop" starts over */
   onRunStart(): void {
     // --- Clearing marks changes what a reader shows, so it must change the version too; the core's
     // --- write count is machine state and stays the replay's to count

@@ -267,7 +267,7 @@
 }
 
 /*
- * The live Memory view's marks (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §5), laid at a byte's
+ * The live Memory view's marks, laid at a byte's
  * `ch` position like the overlays above - the row stays one text node. A selection and a find match
  * are washes behind the text (z-index -1, like the heat cells); the cursor is an outline; the byte
  * being typed over is filled with the accent and shows the digits typed so far.
@@ -299,7 +299,7 @@
 }
 
 /*
- * The DMA Transfers' overlay (NEXT_DMA_DEBUGGING_PLAN §14.2): the bytes the selected transfer read in a
+ * The DMA Transfers' overlay: the bytes the selected transfer read in a
  * wash of the second accent, the bytes it wrote in a success wash, and while it runs the next byte on
  * each side (the working addresses) a dashed outline in the second accent, apart from the cursor's.
  */

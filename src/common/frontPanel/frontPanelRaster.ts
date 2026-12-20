@@ -12,7 +12,7 @@ import {
 import type { CharacterLcd, CharacterLcdState, FrontPanel } from "./frontPanelTypes";
 
 /*
- * The front panel's pixel image (`dev/plans/SOUTHERN_CROSS_PLAN.md` §4.4): its display part - the filter,
+ * The front panel's pixel image: its display part - the filter,
  * the digits and the LEDs, no keypad and no text - drawn into an RGBA `Uint32Array` from the shapes in
  * `frontPanelGeometry.ts` and the indicator buffer. It has no DOM, so screenshots, `klive run
  * --screenshot`, state-file thumbnails, recordings and tests all use it.

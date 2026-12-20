@@ -14,7 +14,7 @@ import {
 } from "@common/zxnext/tbuFile";
 
 /*
- * The TBBLUE.TBU reader (`dev/plans/TBBLUE_TBU_VIEWER_PLAN.md` §1, §1a). The files are built here,
+ * The TBBLUE.TBU reader. The files are built here,
  * shaped like the real ones (the 26.11a index: shared images, type 3, board variants, unsorted); no
  * multi-megabyte fixture is committed. `TBU_REAL_FILES` (paths separated by the platform's delimiter)
  * checks real files as well, never in CI.

@@ -4,8 +4,7 @@ import { MC_SAM_DRIVES, MC_SAM_EXTMEM, MC_SAM_MODEL, MC_SAM_MOUSE, MC_SAM_ROM } 
 import { samRomImage, type SamRomImage } from "./SamRoms";
 
 /**
- * The SAM Coupé: its models and the facts the host, the core and the renderer share
- * (`dev/plans/SAM_COUPE_PLAN.md` §4.3, D2).
+ * The SAM Coupé: its models and the facts the host, the core and the renderer share.
  */
 
 /** The CPU clock: the 24 MHz crystal divided by 4 */

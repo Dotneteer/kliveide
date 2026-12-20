@@ -105,7 +105,7 @@ describe("saveKliveProject", () => {
   });
 
   /*
-   * Issue #1641 (`dev/plans/PLAIN_FOLDER_TO_PROJECT_PLAN.md` §3.1): a folder opened without a valid
+   * Issue #1641: a folder opened without a valid
    * `klive.project` is a plain folder. Saving used to write a full project file into it, so the
    * folder silently became a project on its next open.
    */

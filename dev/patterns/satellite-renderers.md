@@ -2,7 +2,7 @@
 
 Klive has more than two renderers. Besides the emulator (`emu`) and the IDE (`ide`), up to four
 floating document windows (`float1`..`float8`) run at a time, each an IDE renderer in **satellite
-mode** holding one document (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md`). Read this before adding
+mode** holding one document. Read this before adding
 an `IdeApi` method, a shared-state action, or anything that assumes "the IDE window".
 
 ## The pieces

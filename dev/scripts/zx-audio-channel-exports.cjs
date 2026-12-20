@@ -1,5 +1,5 @@
 /*
- * The audio mixer's exports and statics (`dev/plans/AUDIO_MIXER_PLAN.md` §3.1). Every core with sound
+ * The audio mixer's exports and statics. Every core with sound
  * exports the same functions under its prefix (`zxAudioChannelExports`); the TypeScript side is
  * `src/emu/machines/wasmAudioChannelMixer.ts`. The statics come from three modules: the Spectrum
  * family's `zx-spectrum-audio-channels.c` (48K and Timex, 128K, +2E/+3E, and the HT-1080Z, whose AY

@@ -6,7 +6,7 @@ import type { TrainerWasmMachine } from "@emu/machines/trainer/TrainerWasmMachin
 import { defaultIoMaskOf } from "@common/ioLog/ioLog";
 
 /*
- * What the trainer boards' harnesses share (`dev/plans/TEC1_PLAN.md` §4, §8): running, debugging as the IDE
+ * What the trainer boards' harnesses share: running, debugging as the IDE
  * drives it, memory and the keypad. A board's session extends it with its latches, its font and its monitor.
  */
 

@@ -37,7 +37,7 @@ import { useEmuStateListener } from "../../useStateRefresh";
 import styles from "./DmaTransfersPanel.module.scss";
 
 /**
- * The DMA Transfers document (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §14.2): one row per transfer, from
+ * The DMA Transfers document: one row per transfer, from
  * its enable to its end; selecting a row tints its source and destination in the Memory panel. Opening
  * it switches the core's ring on; closing it switches it off (and drops the overlay).
  */

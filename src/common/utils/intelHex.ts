@@ -1,5 +1,5 @@
 /**
- * Intel HEX reader (`dev/plans/SOUTHERN_CROSS_PLAN.md` §5.4): machine-neutral, for the 16-bit address space
+ * Intel HEX reader: machine-neutral, for the 16-bit address space
  * of a Z80 machine. Records are `:LLAAAATT<data>CC`; the reader accepts data (00), end of file (01), the
  * extended segment and linear address records (02, 04) and the start address records (03, 05). Reading
  * stops at the end-of-file record: some tools write padding after it.

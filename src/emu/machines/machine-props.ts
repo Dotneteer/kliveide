@@ -41,7 +41,7 @@ export const HT_VIDEO_CUT = "HtVideoCut";
 export const HT_VIDEO_PAGE = "HtVideoPage";
 export const HT_VIDEO_DASH = "HtVideoDash";
 /**
- * The Southern Cross's SW1 (`dev/plans/SOUTHERN_CROSS_PLAN.md` D5): true for SLOW, an assumed 100 kHz until
+ * The Southern Cross's SW1: true for SLOW, an assumed 100 kHz until
  * research question Q1 is answered; false (the default) for FAST, the 4.000 MHz crystal
  */
 export const SC_SLOW_CLOCK = "ScSlowClock";

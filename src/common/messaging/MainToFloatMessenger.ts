@@ -15,7 +15,7 @@ export type FloatMessageTarget = {
 
 /**
  * Implements a messenger that sends messages from the main process to one floating document
- * window (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.2). There is one instance per open
+ * window. There is one instance per open
  * window, created with the window and dropped when it closes.
  */
 export class MainToFloatMessenger extends MessengerBase {

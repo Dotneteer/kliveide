@@ -43,7 +43,7 @@ let _fireCodeLensChange: (() => void) | undefined;
  */
 export function notifySemanticTokensChanged(): void {
   _fireSemanticChange?.();
-  // --- The `.dma` code lenses come from the same build data (NEXT_DMA_DEBUGGING_PLAN §10.3)
+  // --- The `.dma` code lenses come from the same build data
   _fireCodeLensChange?.();
 }
 
@@ -1306,7 +1306,7 @@ export function registerZ80Providers(
   const LANG = "kz80-asm";
   const OPEN_INCLUDE_CMD = "klive.openIncludeFile";
 
-  // --- A document's `.dma` programs, from the last build (NEXT_DMA_DEBUGGING_PLAN §10.3)
+  // --- A document's `.dma` programs, from the last build
   const modelDmaPrograms = (_model: any, fileIndex: number) => getService().getDmaPrograms?.(fileIndex) ?? [];
 
   // Register a Monaco command so that the link provider can trigger navigation

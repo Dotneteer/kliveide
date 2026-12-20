@@ -4,7 +4,7 @@ Everything here is for the people (and AI assistants) who develop Klive. None of
 app: `package.json`'s `build.files` is an allowlist (`out/**/*` and the licence files), so nothing
 here reaches the packaged build.
 
-These folders were in the repository root until 2026-11-04 (`dev/plans/ROOT_DECLUTTER_PLAN.md`):
+These folders were in the repository root until 2026-11-04:
 `ai/` was `.ai/`, `patterns/` was `.docs/`, `plans/` was `.plans/`, `changes/` was `.changes/`,
 `research/` was `_input/` and `experiments/` was `_experiments/`; `scripts/` and `vendor/` kept their
 names. Local tool output is not here: it goes to the git-ignored `.local/` in the root.

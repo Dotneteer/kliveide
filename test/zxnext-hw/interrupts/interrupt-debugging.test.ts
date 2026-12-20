@@ -11,7 +11,7 @@ import {
 } from "@common/zxnext/interrupts/interruptState";
 
 /*
- * The interrupt debugging views' data (`dev/plans/NEXT_INTERRUPTS_DEBUGGING_PLAN.md`): the Interrupts
+ * The interrupt debugging views' data: the Interrupts
  * panel's snapshot (§3.2), the event ring (§4.1) and the interrupt-stop watch (§5), on the real core.
  *
  * Hardware (`dev/vendor/next-fpga/3.02.01/src`), the facts the views report:

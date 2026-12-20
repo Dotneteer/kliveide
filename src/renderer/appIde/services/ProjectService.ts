@@ -615,7 +615,7 @@ class ProjectService implements IProjectService {
 
   /**
    * Gets the lowest document hub ID not in use. Hub IDs key `ideView.documentHubState` in the shared
-   * store, so a floating window's start at its own base (FLOATING_DOCUMENT_WINDOWS_PLAN §3.1).
+   * store, so a floating window's start at its own base.
    */
   private getNextDocumentHubId(): number {
     let nextId = (this.options.hubIdBase ?? 0) + 1;

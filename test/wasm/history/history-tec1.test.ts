@@ -6,7 +6,7 @@ import { describeHistoryCore, history } from "./historyCoreSuite";
 import { tec1Driver } from "./drivers";
 
 /*
- * The TEC-1's execution history (`dev/plans/TEC1_PLAN.md` §6): the shared suite, and the machine's own context -
+ * The TEC-1's execution history: the shared suite, and the machine's own context -
  * the two display latches and port 0. The board has no maskable interrupt source (INT is pulled up; keys raise NMI).
  */
 

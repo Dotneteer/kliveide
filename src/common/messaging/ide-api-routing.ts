@@ -1,5 +1,5 @@
 // ====================================================================================================================
-// Which IDE renderer each `IdeApi` method goes to (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.3).
+// Which IDE renderer each `IdeApi` method goes to.
 //
 // With floating document windows there is more than one IDE renderer: the IDE window and up to eight
 // satellites. Every method is classified here, once; `test/messaging/ide-api-routing.test.ts` fails

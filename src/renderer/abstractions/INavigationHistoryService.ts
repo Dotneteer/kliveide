@@ -23,8 +23,8 @@ export interface INavigationHistoryService {
   goBack(): Promise<boolean>;
 
   /**
-   * Floating document windows share the IDE's history (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md`
-   * §3.5). The IDE records a floating window's jumps (`recordExternal`), steps from its location
+   * Floating document windows share the IDE's history. The IDE records a floating window's jumps (`recordExternal`),
+   * steps from its location
    * (`stepFrom`), and takes a jump's origin from it (`setNextJumpOrigin`); a floating window restores
    * the locations of its own document (`restoreExternal`).
    */

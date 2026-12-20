@@ -30,8 +30,8 @@ type IdeStartupArgs = {
   messenger: MessengerBase;
   store: Store<AppState>;
   /**
-   * A floating document window runs as a "satellite" (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md`
-   * §3.1): it initializes Monaco and the commands like the IDE, but none of the work that must run
+   * A floating document window runs as a "satellite": it initializes Monaco and the commands like the IDE, but none of
+   * the work that must run
    * once: signing the IDE loaded, the activity bar and tool panels, reopening the last project.
    */
   role?: AppServicesRole;
@@ -132,7 +132,7 @@ export function useIdeStartup({
         if (projectPath && !cancelled) {
           projectPath = projectPath.replaceAll("\\", "/");
           // --- A plain folder reopened at startup gets the offer to make it a Klive project, as one
-          // --- opened from the menu does (`dev/plans/PLAIN_FOLDER_TO_PROJECT_PLAN.md`, decision Q2)
+          // --- opened from the menu does
           await mainApi.openFolder(projectPath, true);
         }
       }

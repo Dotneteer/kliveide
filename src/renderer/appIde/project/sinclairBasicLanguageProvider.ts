@@ -2,7 +2,7 @@ import { MonacoAwareCustomLanguageInfo } from "../../abstractions/CustomLanguage
 import { ZxSpectrumChars } from "@common/machines/char-codes";
 
 /*
- * Syntax highlighting of Sinclair BASIC listings (`.sbas`, dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md D1, D3):
+ * Syntax highlighting of Sinclair BASIC listings (`.sbas`):
  * the line number, the ZX Spectrum's keywords (taken from the token table the BASIC Listing panel
  * uses, plus 128 BASIC's SPECTRUM and PLAY and the spellings the listing reader accepts), strings,
  * numbers, REM to the end of the line, `@labels`, zmakebas's escapes, `#` comments and `#!`

@@ -1,6 +1,6 @@
 /*
  * Loads the TEC-1 WASM core (`dist/tec1.wasm`, built by `dev/scripts/build-tec1-wasm.cjs`) through the trainers'
- * shared loader (`../../trainer/trainerWasmLoader.ts`; `dev/plans/TEC1_PLAN.md` §4, §5.3).
+ * shared loader (`../../trainer/trainerWasmLoader.ts`).
  */
 
 import {

@@ -41,7 +41,7 @@ function sectionText(state: SamAsicDebugState, section: number): string {
 }
 
 /**
- * The SAM Coupé's ASIC (`dev/plans/SAM_COUPE_PLAN.md` §11): the paging registers and what each section
+ * The SAM Coupé's ASIC: the paging registers and what each section
  * shows, the screen (mode, page, border, SOFF, FLASH, ATTR), the 16 CLUT entries as swatches with their
  * 7-bit values, the line interrupt and STATUS, and the beam with the contention region there.
  */

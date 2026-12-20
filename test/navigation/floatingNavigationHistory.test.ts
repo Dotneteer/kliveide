@@ -7,8 +7,7 @@ import { NavigationHistoryService } from "@renderer/appIde/services/NavigationHi
 import { textNavigationAdapter } from "@renderer/appIde/navigation/textNavigationAdapter";
 
 /*
- * One navigation history shared by the IDE and its floating document windows
- * (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.5). Each "window" is a NavigationHistoryService
+ * One navigation history shared by the IDE and its floating document windows. Each "window" is a NavigationHistoryService
  * over one fake document area; the satellite is wired to the IDE the way main relays them.
  */
 

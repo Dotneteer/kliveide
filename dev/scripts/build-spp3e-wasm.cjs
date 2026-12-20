@@ -267,7 +267,7 @@ const productionExports = [
   "spp3eSetLastUlaReadValue",
   // --- RZX playback and recording (`dev/plans/RZX_PLAN.md` §4.2)
   ...rzxExports("spp3e"),
-  // --- The audio mixer (`dev/plans/AUDIO_MIXER_PLAN.md` §3.1)
+  // --- The audio mixer
   ...zxAudioChannelExports("spp3e"),
   // --- The DivMMC and its SD card (`zx-spectrum-divmmc-classic.c`)
   ...divMmcClassicExports("spp3e")

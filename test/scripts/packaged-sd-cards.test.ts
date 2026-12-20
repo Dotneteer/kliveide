@@ -9,8 +9,8 @@ import { MI_ZXNEXT } from "@common/machines/constants";
 import { nextSdBaseImage } from "../harness/zxnext/core/sdCards";
 
 /*
- * The install kit carries the default ZX Spectrum Next model's SD card, and only that one, gzipped
- * (`dev/plans/NEXT_SD_CARDS_PLAN.md`, phases 0 and 2, D-2). No release up to v0.68.1 shipped a card,
+ * The install kit carries the default ZX Spectrum Next model's SD card, and only that one, gzipped. No release up to
+ * v0.68.1 shipped a card,
  * and the Next booted to "Drive C: not found". `dev/scripts/stage-next-sd.cjs` stages the card at
  * `npm run build:app`; `dev/scripts/check-packaged-sd-cards.cjs` checks the built kit itself in the
  * release workflow.

@@ -15,7 +15,7 @@ import { harnessFor } from "../../mvc/ControllerHarness";
 import { deferred } from "../../mvc/deferred";
 
 /*
- * The ZX Spectrum Next SD card download dialog (`dev/plans/NEXT_SD_CARDS_PLAN.md`, phase 4), driven
+ * The ZX Spectrum Next SD card download dialog, driven
  * through its controller against fake ports: no React, no network.
  */
 

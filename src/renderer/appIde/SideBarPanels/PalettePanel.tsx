@@ -43,7 +43,7 @@ export const PalettePanel = () => {
   const t = useT();
   const emuApi = useEmuApi();
   const [paletteState, setPaletteState] = useState<PaletteDeviceInfo>(null);
-  // --- The last read: an unchanged palette is not read again (NEXT_PALETTE_DEBUGGING_PLAN §5)
+  // --- The last read: an unchanged palette is not read again
   const lastInfo = useRef<PaletteDeviceInfo | undefined>(undefined);
 
   const refresh = useCallback(async () => {
@@ -235,7 +235,7 @@ const BankButton = ({ bank, device, isShown, isLive, clicked }: BankButtonProps)
  *
  * A *write*, not a change of colour: the core marks every stored entry, so a program rewriting a
  * colour with its own value still shows here - which is what a reader asking "who touches this
- * palette" wants (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §5). While the machine runs it reads
+ * palette" wants. While the machine runs it reads
  * "since the run started".
  */
 const WrittenMark = ({ device, info }: { device: DeviceDef; info: PaletteDeviceInfo }) => {
@@ -303,7 +303,7 @@ function gradientFor(palette: number[], from: number, to: number): string {
 /**
  * The panel header's pop-out button: opens the Palette document, which shows a device's two banks
  * side by side, what was written since the last stop, and the breakpoint actions
- * (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §4).
+ *.
  */
 export const PalettePanelActions = (_props: SideBarPanelBadgeProps) => {
   const t = useT();

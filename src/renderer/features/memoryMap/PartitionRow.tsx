@@ -21,7 +21,7 @@ import { kindText, partitionNote, roleText, slotCaption } from "./partitionText"
 import styles from "./MemoryMap.module.scss";
 
 /*
- * The partition row and the Bank map (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §4.3).
+ * The partition row and the Bank map.
  *
  * Up to sixteen partitions are chips beside **64K**. More (the Z88's 256, the Next's 247 or 503) are
  * **64K**, **Paged in**, **Recent** and the **Bank map** button: a grid of every partition laid out by

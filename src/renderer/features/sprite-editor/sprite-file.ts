@@ -21,7 +21,7 @@ import { SPRITE_SIZE } from "./sprite-raster";
  *   sprite exists (Cut is disabled at a count of 1), so establishing that invariant at the parse
  *   boundary removes the whole class of undefined-sprite bugs rather than guarding each one.
  *
- * **4-bit sheets** (`dev/plans/SPRITE_EDITOR_4BIT_PLAN.md`). The same file can hold 128-byte 4-bit
+ * **4-bit sheets**. The same file can hold 128-byte 4-bit
  * patterns: two pixels per byte, the **high nibble on the left** (even x), as the hardware reads them
  * (`spritePatterns.ts`). Nothing in a `.spr` says which format it is, so the caller passes it. The
  * packing happens here and nowhere else: in memory a 4-bit sprite is still 256 pixel values, each

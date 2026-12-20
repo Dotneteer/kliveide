@@ -6,7 +6,7 @@ import { buildDmaModel } from "@renderer/features/dma/dmaViewModel";
 import { createSession, type NextTestSession } from "../../harness/zxnext";
 
 /*
- * The DMA panel's data (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §3.5): the core's snapshot and the view
+ * The DMA panel's data: the core's snapshot and the view
  * model's state and diagnostics, for one program per trap of the DMA chapter
  * (`docs/content/en/under-the-hood/emulator-internals/next-dma.mdx`), on the real core.
  *

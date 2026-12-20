@@ -4,7 +4,7 @@ import { createTec1Session } from "../harness/tec1";
 import { runProbe } from "./probe";
 
 /*
- * The TEC-1's bus (`dev/plans/TEC1_PLAN.md` §8, skeleton; research pack §4, §5), probed with hand-assembled code
+ * The TEC-1's bus (research pack §4, §5), probed with hand-assembled code
  * on the real core: the memory map per model, the 16K mirror, ROM writes, open bus, the port decode and its
  * mirrors, and the latches strobed by IN.
  */

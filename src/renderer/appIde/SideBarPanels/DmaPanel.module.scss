@@ -1,7 +1,7 @@
 @use "@styles/core.scss" as *;
 
 /*
- * The DMA side-bar panel (NEXT_DMA_DEBUGGING_PLAN §3). A `DataPanel`, so font, size and leading come
+ * The DMA side-bar panel. A `DataPanel`, so font, size and leading come
  * from `Data.module.scss`; this file lays out the field rows, the badge, the diagnostics, the ports
  * table, the status bits and the read-sequence chips. Widths are `ch` (M2); colours are L4 aliases
  * (`--*-dma-*`) or the shared state-value colours.

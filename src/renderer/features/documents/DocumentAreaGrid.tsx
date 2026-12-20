@@ -90,7 +90,7 @@ export const DocumentAreaGrid = ({
   const { store } = useRendererContext();
   const documentHubState = useSelector((s) => s.ideView?.documentHubState);
   const workspaceLoaded = useSelector((s) => s.project?.workspaceLoaded ?? false);
-  // --- The workspace saves the floating documents with the tabs (FLOATING_DOCUMENT_WINDOWS_PLAN Q3)
+  // --- The workspace saves the floating documents with the tabs
   const floatingDocuments = useSelector((s) => s.floatingDocuments);
   const nextAreaId = useRef(1);
   const workspaceRestored = useRef(false);

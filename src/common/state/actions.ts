@@ -41,7 +41,7 @@ export const dimMenuAction: ActionCreator = (flag: boolean) => ({
 });
 
 /**
- * The emulator window's full screen mode (`dev/plans/EMU_FULL_SCREEN_MODE_PLAN.md`): only the
+ * The emulator window's full screen mode: only the
  * picture and the virtual keyboard, with the toolbar and status bar sliding in at the edges. Main
  * owns it; the emulator renderer reads it. `topInset` is the macOS menu bar's height in points: the
  * menu bar slides down over the top edge, so the revealed toolbar sits below it.
@@ -76,7 +76,6 @@ export const ideFocusedAction: ActionCreator = (flag: boolean) => ({
 
 /**
  * Records (or, with `undefined`, clears) the floating document window in a slot
- * (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.4)
  */
 export const setFloatingDocumentAction: ActionCreator = (
   slot: number,

@@ -343,7 +343,7 @@ export const sideBarPanelRegistry: SideBarPanelInfo[] = [
     restrictTo: [MI_TVC]
   }, { title: "panels.sideBar.tvcVideo" }),
   withTexts({
-    // --- The Enterprise's NICK: ports, counters, the current LPB and the LPT (`dev/plans/ENTERPRISE_PLAN.md` §11)
+    // --- The Enterprise's NICK: ports, counters, the current LPB and the LPT
     id: "epNickPanel",
     hostActivity: ACTIVITY_DEBUG_ID,
     renderer: EpNickPanel,
@@ -351,7 +351,7 @@ export const sideBarPanelRegistry: SideBarPanelInfo[] = [
     restrictTo: [MI_ENTERPRISE]
   }, { title: "panels.side.epNick.title" }),
   withTexts({
-    // --- The Enterprise's DAVE: paging, interrupts, BFh and sound (`dev/plans/ENTERPRISE_PLAN.md` §11)
+    // --- The Enterprise's DAVE: paging, interrupts, BFh and sound
     id: "epDavePanel",
     hostActivity: ACTIVITY_DEBUG_ID,
     renderer: EpDavePanel,
@@ -359,7 +359,7 @@ export const sideBarPanelRegistry: SideBarPanelInfo[] = [
     restrictTo: [MI_ENTERPRISE]
   }, { title: "panels.side.epDave.title" }),
   withTexts({
-    // --- The SAM Coupé's ASIC: paging, screen, CLUT, interrupts, beam (`dev/plans/SAM_COUPE_PLAN.md` §11)
+    // --- The SAM Coupé's ASIC: paging, screen, CLUT, interrupts, beam
     id: "samAsicPanel",
     hostActivity: ACTIVITY_DEBUG_ID,
     renderer: SamAsicPanel,
@@ -367,7 +367,7 @@ export const sideBarPanelRegistry: SideBarPanelInfo[] = [
     restrictTo: [MI_SAM_COUPE]
   }, { title: "panels.side.samAsic.title" }),
   withTexts({
-    // --- The SAM Coupé's SAA 1099: channels, noise, envelopes (`dev/plans/SAM_COUPE_PLAN.md` §11)
+    // --- The SAM Coupé's SAA 1099: channels, noise, envelopes
     id: "samSaaPanel",
     hostActivity: ACTIVITY_DEBUG_ID,
     renderer: SamSaaPanel,
@@ -375,7 +375,7 @@ export const sideBarPanelRegistry: SideBarPanelInfo[] = [
     restrictTo: [MI_SAM_COUPE]
   }, { title: "panels.side.samSaa.title" }),
   withTexts({
-    // --- The Southern Cross's ports: the latches, the keypad buffer, the clock (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.6)
+    // --- The Southern Cross's ports: the latches, the keypad buffer, the clock
     id: "scIoPanel",
     hostActivity: ACTIVITY_DEBUG_ID,
     renderer: ScIoPanel,
@@ -383,7 +383,7 @@ export const sideBarPanelRegistry: SideBarPanelInfo[] = [
     restrictTo: [MI_SOUTHERN_CROSS]
   }, { title: "panels.side.scIo.title" }),
   withTexts({
-    // --- The TEC-1's ports: the latches, port 0, the keypad's NMIs, the clock (`dev/plans/TEC1_PLAN.md` §6)
+    // --- The TEC-1's ports: the latches, port 0, the keypad's NMIs, the clock
     id: "tec1IoPanel",
     hostActivity: ACTIVITY_DEBUG_ID,
     renderer: Tec1IoPanel,
@@ -488,7 +488,7 @@ export const sideBarPanelRegistry: SideBarPanelInfo[] = [
     id: "nextPalettePanel",
     hostActivity: ACTIVITY_MACHINE_INFO_ID,
     renderer: PalettePanel,
-    // --- Pops the panel out into the Palette document (NEXT_PALETTE_DEBUGGING_PLAN §4)
+    // --- Pops the panel out into the Palette document
     headerActions: PalettePanelActions,
     restrictTo: [MI_ZXNEXT]
   }, { title: "panels.sideBar.nextPalettes" }),
@@ -508,7 +508,7 @@ export const sideBarPanelRegistry: SideBarPanelInfo[] = [
     restrictTo: [MI_ZXNEXT]
   },
   withTexts({
-    // --- The Next's interrupt system (`dev/plans/NEXT_INTERRUPTS_DEBUGGING_PLAN.md` §3), with the other
+    // --- The Next's interrupt system, with the other
     // --- Next machine information. The Next Registers are a document (View › Machine Views)
     id: "nextInterruptsPanel",
     hostActivity: ACTIVITY_MACHINE_INFO_ID,
@@ -516,7 +516,7 @@ export const sideBarPanelRegistry: SideBarPanelInfo[] = [
     restrictTo: [MI_ZXNEXT]
   }, { title: "panels.sideBar.interrupts" }),
   withTexts({
-    // --- The Next's DMA at a pause (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §3), below the interrupts
+    // --- The Next's DMA at a pause, below the interrupts
     id: "nextDmaPanel",
     hostActivity: ACTIVITY_MACHINE_INFO_ID,
     renderer: DmaPanel,
@@ -628,13 +628,13 @@ export const documentPanelRegistry: DocumentRendererInfo[] = [
     icon: "int-timeline"
   },
   {
-    // --- The Next's DMA Port Log (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §11.3)
+    // --- The Next's DMA Port Log
     id: DMA_LOG_EDITOR,
     renderer: createDmaPortLogPanel,
     icon: "dma-log"
   },
   {
-    // --- The I/O Log of a core with the shared I/O log (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.6)
+    // --- The I/O Log of a core with the shared I/O log
     id: IO_LOG_EDITOR,
     renderer: createIoLogPanel,
     icon: "dma-log"
@@ -646,13 +646,13 @@ export const documentPanelRegistry: DocumentRendererInfo[] = [
     icon: "terminal"
   },
   {
-    // --- The Next's DMA Bus Timeline (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §13.2)
+    // --- The Next's DMA Bus Timeline
     id: DMA_TIMELINE_EDITOR,
     renderer: createDmaBusTimelinePanel,
     icon: "int-timeline"
   },
   {
-    // --- The Next's DMA Transfers (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §14.2)
+    // --- The Next's DMA Transfers
     id: DMA_TRANSFERS_EDITOR,
     renderer: createDmaTransfersPanel,
     icon: "dma-log"
@@ -705,7 +705,7 @@ export const documentPanelRegistry: DocumentRendererInfo[] = [
     icon: "layers"
   },
   {
-    // --- The Next palettes, popped out of the Next Palettes panel (NEXT_PALETTE_DEBUGGING_PLAN §4)
+    // --- The Next palettes, popped out of the Next Palettes panel
     id: PALETTES_EDITOR,
     renderer: createPaletteDocumentPanel,
     icon: "palette"
@@ -801,13 +801,13 @@ export const documentPanelRegistry: DocumentRendererInfo[] = [
     navigation: fileDocumentNavigationAdapter
   },
   {
-    // --- The Next's core update file (`dev/plans/TBBLUE_TBU_VIEWER_PLAN.md`)
+    // --- The Next's core update file
     id: TBU_VIEWER,
     renderer: createTbuFileViewerPanel,
     icon: "cpu"
   },
   {
-    // --- The Next's firmware file (`dev/plans/TBBLUE_FW_VIEWER_PLAN.md`)
+    // --- The Next's firmware file
     id: FW_VIEWER,
     renderer: createFwFileViewerPanel,
     icon: "cpu"
@@ -1010,7 +1010,7 @@ export const fileTypeRegistry: FileTypeEditor[] = [
     icon: "file-zxbas"
   },
   {
-    // --- A Sinclair BASIC listing (`dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md` D1); a project may map
+    // --- A Sinclair BASIC listing; a project may map
     // --- `.bas` to it through its `languages` setting
     matchType: "ends",
     pattern: ".sbas",
@@ -1277,7 +1277,7 @@ export const fileTypeRegistry: FileTypeEditor[] = [
     isReadOnly: true
   },
   // --- The ZX Spectrum Next's core update file, by its exact name only: other `.tbu` files are not
-  // --- this format (`dev/plans/TBBLUE_TBU_VIEWER_PLAN.md` D1). FAT cards give it in any case.
+  // --- this format. FAT cards give it in any case.
   {
     matchType: "name",
     pattern: "TBBLUE.TBU",
@@ -1288,7 +1288,7 @@ export const fileTypeRegistry: FileTypeEditor[] = [
     isReadOnly: true,
     openPermanent: true
   },
-  // --- The Next's firmware file, by its exact name only (`dev/plans/TBBLUE_FW_VIEWER_PLAN.md` D1)
+  // --- The Next's firmware file, by its exact name only
   {
     matchType: "name",
     pattern: "TBBLUE.FW",

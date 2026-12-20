@@ -7,7 +7,7 @@ import { Field, Fields, InspectorButton, InspectorColumn, InspectorSection } fro
 import styles from "./MemoryMap.module.scss";
 
 /*
- * The inspector sections every byte view shares (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §5.2):
+ * The inspector sections every byte view shares:
  * **Value at cursor** (the byte every way, the word and double word there) and **Selection** (its
  * range, length, sum and XOR, text, and copy and find actions). The live Memory view adds its
  * machine sections around them (`features/memory/MemoryInspector.tsx`); a file or a popped-out

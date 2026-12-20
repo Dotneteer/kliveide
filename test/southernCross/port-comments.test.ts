@@ -8,7 +8,7 @@ import {
 } from "@renderer/appIde/disassemblers/z80-disassembler/port-comment-disassembler";
 import { Z80Disassembler } from "@renderer/appIde/disassemblers/z80-disassembler/z80-disassembler";
 
-/* The disassembly names the board's ports by the port map (`dev/plans/SOUTHERN_CROSS_PLAN.md` D12) */
+/* The disassembly names the board's ports by the port map */
 
 describe("Southern Cross port comments", () => {
   it("names IN A,(n) and OUT (n),A ports, mirrors included, and nothing else", async () => {

@@ -108,7 +108,7 @@ research found no grant to bundle them (EXISTING §5, C64 §8), and the owner of
 ### 0.3 Documents to read before working on this
 - `src/emu/z80/wasm/README.md` and `dev/ai/wasm-core-debug.md` (the debug loop, the volatile-state rule,
   D1–D14, the traps T1–T11): the 6502 path must keep every rule there.
-- `dev/plans/ENTERPRISE_PLAN.md` §18 and `dev/plans/SAM_COUPE_PLAN.md`: the newest machine plans, and
+- `dev/ai/sam-coupe.md` and `src/emu/machines/enterprise/wasm/README.md`: the newest machines, and
   `dev/ai/videoton-tvc.md` "Integration checklist" (every file a new machine touches).
 - `dev/ai/zxnext-models.md`: model profiles (a C64 model is a profile of chip revisions, D3).
 - `dev/ai/i18n-guide.md`, `dev/ai/ui-theming-intent-and-lessons.md`, `dev/ai/visual-tests-guide.md`,

@@ -41,7 +41,7 @@ const EIGHT_BIT = new Set<ConditionRegister>([
 ]);
 
 /*
- * The palette breakpoint's names (NEXT_PALETTE_DEBUGGING_PLAN §9 Q3): parts of `VAL` and `ADDR`, as
+ * The palette breakpoint's names: parts of `VAL` and `ADDR`, as
  * `paletteHitAccess` packs them - `VAL` the new stored value, `ADDR` the old value in bits 16-26, the
  * slot in 8-10 and the entry in 0-7. Expressions over the two specials, so the core's evaluator needs
  * nothing new. Keyed lower case, like every name.
@@ -310,7 +310,7 @@ class Checker {
       }
       resolved = { k: "special", s: lower };
     } else if (this.env.accessKind === "palette" && PALETTE_NAMES[lower]) {
-      // --- A palette breakpoint's parts of VAL and ADDR (NEXT_PALETTE_DEBUGGING_PLAN §9 Q3), only
+      // --- A palette breakpoint's parts of VAL and ADDR, only
       // --- there: elsewhere these stay ordinary label names
       resolved = PALETTE_NAMES[lower];
     }

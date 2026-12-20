@@ -3,7 +3,7 @@ import { join } from "path";
 import { describe, expect, it } from "vitest";
 
 /**
- * The CPU-neutral assembler core (`dev/plans/ASSEMBLER_CPU_NEUTRAL_PLAN.md`) imports no CPU and no
+ * The CPU-neutral assembler core imports no CPU and no
  * machine: nothing from the Z80 assembler, and no ZX Spectrum Next or ZX80/ZX81 code. The one
  * exception, recorded in the plan's §5, is the output's type-only imports of the Next's Copper and DMA
  * records.

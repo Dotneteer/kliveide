@@ -10,7 +10,7 @@ import { Tec1KeyCode } from "@emu/machines/tec1/Tec1KeyCode";
 import { createTec1Session } from "../harness/tec1";
 
 /**
- * The TEC-1 project template (`dev/plans/TEC1_PLAN.md` milestone f) assembles for `.model TEC1` and does what its
+ * The TEC-1 project template assembles for `.model TEC1` and does what its
  * comments say, run as the IDE runs it: C0FFEE on the digits, lit by the program's own scan, until a key restarts
  * the monitor.
  */

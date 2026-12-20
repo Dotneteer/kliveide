@@ -5,7 +5,7 @@ import { MI_TEC1 } from "@common/machines/constants";
 import { Tec1WasmV2Machine } from "./Tec1WasmV2Machine";
 
 /**
- * Creates a TEC-1 on its WASM core (`dev/plans/TEC1_PLAN.md`).
+ * Creates a TEC-1 on its WASM core.
  * @param model The machine model
  * @param config The machine configuration; it overrides the model's configuration
  * @param messenger The messenger to the main process

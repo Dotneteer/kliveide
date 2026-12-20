@@ -1,5 +1,5 @@
 /*
- * The ZX Spectrum Next DMA as the IDE sees it (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §3.2): the DMA
+ * The ZX Spectrum Next DMA as the IDE sees it: the DMA
  * panel's snapshot, its decoder, and the pure helpers the view model and the tests share. Pure: used by
  * the emulator process (which decodes) and the renderer (which reads the types).
  *
@@ -287,7 +287,7 @@ export function dmaPendingFollowers(
 /** The CPU clock at a speed setting (0 = 3.5 MHz ... 3 = 28 MHz) */
 export const dmaCpuHz = (cpuSpeed: number) => 3_500_000 << (cpuSpeed & 0x03);
 
-/** The prescaler's pacing at a CPU speed (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §3.4) */
+/** The prescaler's pacing at a CPU speed */
 export type DmaPacing = {
   /** 875 kHz ÷ P */
   nominalHz: number;

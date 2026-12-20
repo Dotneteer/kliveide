@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /*
- * Fetches the ZX Spectrum Next SD base cards for tests and tools (`dev/plans/NEXT_SD_CARDS_PLAN.md`,
- * phase 3, D-6): every set's card, or the sets named.
+ * Fetches the ZX Spectrum Next SD base cards for tests and tools: every set's card, or the sets named.
  *
  *   npm run next-sd:fetch [-- <setId> ...]
  *

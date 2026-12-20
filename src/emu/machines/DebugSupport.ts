@@ -855,7 +855,7 @@ export class DebugSupport implements IDebugSupport {
   }
 
   /**
-   * The ZX Spectrum Next's interrupt-stop watch (`int:`, NEXT_INTERRUPTS_DEBUGGING_PLAN §5), built from
+   * The ZX Spectrum Next's interrupt-stop watch (`int:`), built from
    * every enabled interrupt stop; `kinds` is 0 when there is none. Asked once per debug-loop entry.
    */
   buildInterruptWatch(): InterruptWatch {
@@ -887,7 +887,7 @@ export class DebugSupport implements IDebugSupport {
   }
 
   /**
-   * The ZX Spectrum Next's DMA-stop watch (`dma:`, NEXT_DMA_DEBUGGING_PLAN §12), built from every enabled
+   * The ZX Spectrum Next's DMA-stop watch (`dma:`), built from every enabled
    * DMA stop plus a pending DMA step's one-shot; `kinds` is 0 when nothing is armed. Asked once per
    * debug-loop entry.
    */
@@ -919,7 +919,7 @@ export class DebugSupport implements IDebugSupport {
   }
 
   /**
-   * The ZX Spectrum Next's palette-breakpoint watch (`pal:`, NEXT_PALETTE_DEBUGGING_PLAN §3), built
+   * The ZX Spectrum Next's palette-breakpoint watch (`pal:`), built
    * from every enabled palette breakpoint; `flags` is 0 when there is none. Asked once per debug-loop
    * entry.
    */

@@ -12,8 +12,7 @@ import { nextSdCardUrl, nextSdCardsBaseUrl } from "./downloadNextSdCard";
 import { availableCardOf, needsDownload } from "./nextSdCards";
 
 /*
- * The gate in front of a ZX Spectrum Next model whose SD card is not on this computer
- * (`dev/plans/NEXT_SD_CARDS_PLAN.md`, phase 5, D-7): the download dialog, in the emulator window.
+ * The gate in front of a ZX Spectrum Next model whose SD card is not on this computer: the download dialog, in the emulator window.
  */
 
 /** What the download dialog shows for a model */

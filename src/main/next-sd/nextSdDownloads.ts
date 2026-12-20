@@ -3,8 +3,7 @@ import type { NextRomSetId } from "@common/zxnext/romSets";
 import { nextSdCardFailureOf } from "./downloadNextSdCard";
 
 /*
- * The downloads the main process runs for the Next's SD card download dialog
- * (`dev/plans/NEXT_SD_CARDS_PLAN.md`, phase 4). The dialog starts one, polls its status for the
+ * The downloads the main process runs for the Next's SD card download dialog. The dialog starts one, polls its status for the
  * progress bar and may cancel it; the download itself is `downloadNextSdCard`, passed in, so the
  * bookkeeping is tested without a network.
  */

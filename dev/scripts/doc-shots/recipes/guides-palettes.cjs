@@ -1,5 +1,5 @@
 /**
- * Guides screenshots of `docs/content/en/guides/next/palettes.mdx` (NEXT_PALETTE_DEBUGGING_PLAN §4):
+ * Guides screenshots of `docs/content/en/guides/next/palettes.mdx`:
  *
  * - `palettes/palette-document.webp` — the Palette document stopped on a `pal:` breakpoint, Follow on:
  *   the sprite palette's two banks, six entries written since the last stop, entry $03 selected with

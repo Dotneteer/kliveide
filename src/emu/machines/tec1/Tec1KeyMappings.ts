@@ -1,7 +1,7 @@
 import type { KeyMapping } from "@abstractions/KeyMapping";
 
 /**
- * The host keyboard on the TEC-1 keypad (`dev/plans/TEC1_PLAN.md` §5.5, D8): the digits and A-F on their keys
+ * The host keyboard on the TEC-1 keypad: the digits and A-F on their keys
  * and the numeric keypad, Enter or G is GO, Tab is AD, `+`/`=` is +, `-`/`_` is -, Shift is Shift (TEC-1B and
  * later), and F12 is RESET.
  */

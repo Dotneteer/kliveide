@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createTec1Session, TEC1_FONT, type Tec1TestSession } from "../harness/tec1";
 
 /*
- * The light model (`dev/plans/TEC1_PLAN.md` §3.2, `common/wasm/indicators.c`, `common/wasm/trainer/latch-display.c`,
+ * The light model (`common/wasm/indicators.c`, `common/wasm/trainer/latch-display.c`,
  * `tec1-display.c`): the brightness each light shows after the eye integrates the multiplexed scan. Light d * 8 + s
  * is segment s (a, b, c, d, e, f, g, dp) of digit d, d = 0 the rightmost (digit latch bit 0). The segment latch's
  * bits are a0 f1 g2 b3 dp4 c5 e6 d7 (RP §5).

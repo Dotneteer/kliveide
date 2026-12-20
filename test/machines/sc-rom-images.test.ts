@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { SC_MONITOR_ROM } from "@emu/machines/southernCross/ScRoms";
 
 /*
- * The Southern Cross monitor ROM (`dev/plans/SOUTHERN_CROSS_PLAN.md` §5.6). A replaced or corrupted image
+ * The Southern Cross monitor ROM. A replaced or corrupted image
  * fails here instead of booting to a dark display. The checksums are the research pack's (RP §11) and
  * `src/public/roms/sc-roms-readme.txt`'s.
  */

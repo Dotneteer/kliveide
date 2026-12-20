@@ -72,7 +72,7 @@ export const ViewControls = ({ recordingManagerRef }: Props) => {
   const windowRecording = useSelector((s) => s.emulatorState?.windowRecordingState === "recording");
   // --- The sound level and the recordings, next to their buttons (`dev/plans/MENU_REDESIGN_PLAN.md` §5)
   const [soundMenu, soundMenuApi] = useContextMenuState();
-  // --- A machine with sound gets the sound popover instead (`dev/plans/AUDIO_MIXER_PLAN.md` §3.4)
+  // --- A machine with sound gets the sound popover instead
   const hasAudioMixer = machineInfo?.features?.[MF_AUDIO_MIXER] ?? false;
   const [soundPopoverAnchor, setSoundPopoverAnchor] = useState<HTMLElement | null>(null);
   const closeSoundPopover = useCallback(() => setSoundPopoverAnchor(null), []);

@@ -1,5 +1,5 @@
 /**
- * The running-app check of the Southern Cross front panel (`dev/plans/SOUTHERN_CROSS_PLAN.md`, milestone b):
+ * The running-app check of the Southern Cross front panel:
  * the EMU window shows the panel in place of a screen, the monitor's 2000 00 lit, and no keyboard split.
  * It verifies before it photographs:
  * - the panel's SVG is there and the canvas is not;

@@ -4,7 +4,7 @@ import { createScSession, type ScTestSession } from "../harness/southernCross";
 import { AUDIO_SAMPLE_RATE, SC_SLOW_CLOCK } from "@emu/machines/machine-props";
 
 /*
- * Timing (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.1, D4, D5, milestone d): the T-state distances between the
+ * Timing: the T-state distances between the
  * real monitor's port writes equal the hand counts of the research pack (§3, §7, §9). No contention and no
  * wait states: these are the numbers a learner can count from the listing.
  */

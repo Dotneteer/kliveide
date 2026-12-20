@@ -7,7 +7,7 @@ import {
   writtenEntryCount
 } from "@renderer/features/next-palette/nextPaletteRead";
 
-/* Reading the Next's palettes only when they changed (NEXT_PALETTE_DEBUGGING_PLAN §5). */
+/* Reading the Next's palettes only when they changed. */
 
 const info = (over: Partial<PaletteDeviceInfo> = {}) => ({ ulaFirst: [], ...over }) as PaletteDeviceInfo;
 

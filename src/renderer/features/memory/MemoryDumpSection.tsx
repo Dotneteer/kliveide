@@ -49,8 +49,8 @@ export type MemoryDumpSectionProps = {
   /** Number of hex digits used for the address label. Defaults to 4. */
   addressDigits?: 4 | 6;
   /**
-   * The live Memory view's marks on this row's bytes (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md`
-   * §5): the cursor, the selection, find matches, memory breakpoints, the changed-since-the-previous-
+   * The live Memory view's marks on this row's bytes: the cursor, the selection, find matches, memory breakpoints, the
+   * changed-since-the-previous-
    * stop dots and the byte being typed over. Built per visible row; `key` sums them up so the memo
    * comparators compare one string. Other callers leave it unset.
    */
@@ -75,7 +75,7 @@ export type ByteMarks = {
   changed?: readonly boolean[];
   /** Digits typed over the cursor byte, not yet written */
   editText?: string;
-  /** The selected DMA transfer (NEXT_DMA_DEBUGGING_PLAN §14.2): ranges read and written, the next bytes */
+  /** The selected DMA transfer: ranges read and written, the next bytes */
   dmaRead?: readonly [number, number][];
   dmaWritten?: readonly [number, number][];
   dmaNext?: readonly number[];

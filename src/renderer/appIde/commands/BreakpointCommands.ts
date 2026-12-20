@@ -476,17 +476,17 @@ export abstract class BreakpointWithAddressCommand extends IdeCommandBase<Breakp
           default:
             const segments = addrArg.toLowerCase().split(":");
             /*
-             * `int:<kind>[:<argument>]` - an interrupt stop (NEXT_INTERRUPTS_DEBUGGING_PLAN §5). Two
+             * `int:<kind>[:<argument>]` - an interrupt stop. Two
              * or three segments, so before the two-segment specs; `int` cannot shadow a partition
              * label (`i`, `n`, `t` are not hex digits).
              */
             /*
-             * `dma:<kind>[:<argument>]` - a DMA stop (NEXT_DMA_DEBUGGING_PLAN §12). `M` is not a hex
+             * `dma:<kind>[:<argument>]` - a DMA stop. `M` is not a hex
              * digit, so `dma` cannot be a partition label either.
              */
             /*
              * `pal:<palette>[:<entries>]` or `pal:<palette>:live` - a palette breakpoint
-             * (NEXT_PALETTE_DEBUGGING_PLAN §3). `P` is not a hex digit, so `pal` cannot be a
+             *. `P` is not a hex digit, so `pal` cannot be a
              * partition label.
              */
             /*

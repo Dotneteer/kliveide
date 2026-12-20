@@ -1,5 +1,5 @@
 /**
- * The ZX Spectrum Next interrupt system as the IDE sees it (`dev/plans/NEXT_INTERRUPTS_DEBUGGING_PLAN.md`):
+ * The ZX Spectrum Next interrupt system as the IDE sees it:
  * the Interrupts panel's snapshot and the interrupt event ring's records, with the decoders that turn
  * the core's bytes into them. Pure: shared by the emulator process (which decodes) and the renderer
  * (which reads the types and the source table).

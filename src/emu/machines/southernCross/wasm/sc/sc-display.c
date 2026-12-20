@@ -1,6 +1,5 @@
 /*
- * The six digits and the HALT LED, through the shared light model (`common/wasm/indicators.c`;
- * `dev/plans/SOUTHERN_CROSS_PLAN.md` §3.2) and the trainers' latch wiring
+ * The six digits and the HALT LED, through the shared light model (`common/wasm/indicators.c`) and the trainers' latch wiring
  * (`common/wasm/trainer/latch-display.c`). A segment is lit while both its bit in the segment latch
  * (84h, bit 0..7 = a..g, dp) and its digit's bit in the scan latch (85h, bits 0-5) are 1 (RP §7). The
  * HALT LED (R33's LED2) is lit while the CPU is halted (assumed on /HALT alone, Q9).

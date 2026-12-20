@@ -187,7 +187,7 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
   const [machineToolsSetting, setMachineToolsSetting] = useState<string | undefined>();
   const machineToolsSettingValue = useGlobalSetting(machineToolsSetting ?? "");
   // --- The full screen mode shows the picture only: no strip, whatever its setting
-  // --- (`dev/plans/EMU_FULL_SCREEN_MODE_PLAN.md` D3)
+  // ---
   const fullScreenMode = useSelector((s) => s.emuFullScreenMode ?? false);
   const showMachineTools =
     !!machineTools && !fullScreenMode && (!machineToolsSetting || !!machineToolsSettingValue);
@@ -484,7 +484,7 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
     machineFrameCompleted
   );
 
-  // --- The audio mixer (`dev/plans/AUDIO_MIXER_PLAN.md`): the machine it watches, and its settings
+  // --- The audio mixer: the machine it watches, and its settings
   useEffect(() => {
     audioMixerMonitor.attach(controller?.machine);
   }, [controller]);

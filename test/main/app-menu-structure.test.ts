@@ -150,7 +150,7 @@ describe("the application menu", () => {
     expect(file).toEqual([
       "New Project...",
       "Open Folder...",
-      // --- Disabled unless a plain folder is open (`dev/plans/PLAIN_FOLDER_TO_PROJECT_PLAN.md` §3.5)
+      // --- Disabled unless a plain folder is open
       "Make Klive Project...",
       "Open File...",
       "File Manager...",
@@ -162,7 +162,6 @@ describe("the application menu", () => {
     ]);
   });
 
-  // --- `dev/plans/PLAIN_FOLDER_TO_PROJECT_PLAN.md` §3.5
   it("enables Make Klive Project... only while a plain folder is open", () => {
     const makeItem = () =>
       menu(createMenuTemplate(createMenuContext(window, window)), "File").find((i) => i.id === "make_project");
@@ -527,7 +526,7 @@ describe("the menu in the pseudo-locale", () => {
   });
 });
 
-describe("View › Toggle Full Screen (`dev/plans/EMU_FULL_SCREEN_MODE_PLAN.md` D1)", () => {
+describe("View › Toggle Full Screen", () => {
   function fakeWin() {
     return {
       isDestroyed: () => false,

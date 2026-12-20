@@ -7,7 +7,7 @@ import { takeOverBeforeEdit } from "@renderer/appIde/commands/reverseDebugFork";
 
 /*
  * The Memory view's write path for type-over and the inspector's Set
- * (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §5.3, risk "History"): the one `setmem` takes - an
+ *: the one `setmem` takes - an
  * edit in the past takes over there first, after asking (REVERSE_DEBUGGING_PLAN D12) - but able to
  * write into a partition shown on its own, which `setmem`'s 64K address cannot name.
  */

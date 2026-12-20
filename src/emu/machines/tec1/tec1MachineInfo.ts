@@ -3,8 +3,8 @@ import type { MachineModel } from "@common/machines/info-types";
 import { MC_TEC1_CLOCK, MC_TEC1_MONITOR } from "@common/machines/constants";
 
 /**
- * The TEC-1: its models and the facts the host, the core and the renderer share (`dev/plans/TEC1_PLAN.md`
- * §2, §5.3, decisions D3-D5, D13). The hardware facts and their sources are in `dev/research/tec-1/README.md`.
+ * The TEC-1: its models and the facts the host, the core and the renderer share.
+ * The hardware facts and their sources are in `dev/research/tec-1/README.md`.
  */
 
 /**

@@ -1,6 +1,6 @@
 # TEC-1 WASM Core
 
-One C core runs the Talking Electronics TEC-1 and its revisions (`dev/plans/TEC1_PLAN.md`, decision D3: machine
+One C core runs the Talking Electronics TEC-1 and its revisions (machine
 `tec1`, models `tec1` (TEC-1 and 1A), `tec1b`, `tec1d` (1B Rev.1, 1C, 1D) and `tec1f` (the 1F in 8K mode)). It
 builds to `dist/tec1.wasm` (`dev/scripts/build-tec1-wasm.cjs`, size gate `check-tec1-wasm-size.cjs`) and is
 loaded by `Tec1WasmV2Loader.ts`; the TypeScript side is `../Tec1WasmV2Machine.ts`, on the trainers' shared base

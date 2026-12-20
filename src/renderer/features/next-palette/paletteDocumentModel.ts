@@ -8,7 +8,7 @@ import { NEXT_PALETTE_DEVICES, type NextPaletteDeviceId } from "./nextPaletteDev
 import { isEntryWritten } from "./nextPaletteRead";
 
 /*
- * The Palette document's view model (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §4): what an entry
+ * The Palette document's view model: what an entry
  * means, which entries a `pal:` breakpoint watches, what the previous stop held, and where Follow
  * goes. Pure, so the document's behaviour is tested without rendering.
  *

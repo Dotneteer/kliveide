@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { MachineMenuItem } from "@common/machines/info-types";
 
 /*
- * The TEC-1's Machine menu (`dev/plans/TEC1_PLAN.md` D5, §3.2, §3.7): the clock, the front panel's latch view and
+ * The TEC-1's Machine menu: the clock, the front panel's latch view and
  * the I/O log.
  */
 

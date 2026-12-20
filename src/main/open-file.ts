@@ -196,8 +196,8 @@ function describeIntelHexProblem(problem: IntelHexProblem, file: string): string
 }
 
 /**
- * An Intel HEX program (`dev/plans/SOUTHERN_CROSS_PLAN.md` §5.4, `dev/plans/TEC1_PLAN.md` §3.6,
- * `dev/plans/TEC1G_PLAN.md` §3.8): on the Southern Cross, the TEC-1 or the TEC-1G, into RAM by Run's placement rules and started as Run starts code, through the monitor's GO.
+ * An Intel HEX program (`dev/plans/TEC1G_PLAN.md` §3.8): on the Southern Cross, the TEC-1 or the TEC-1G, into RAM by
+ * Run's placement rules and started as Run starts code, through the monitor's GO.
  * The file's start record, when it has one, is the entry; otherwise its lowest address. Refused on other machines.
  */
 async function loadIntelHexProgram(filename: string): Promise<string | undefined> {
@@ -253,7 +253,7 @@ async function loadIntelHexProgram(filename: string): Promise<string | undefined
 }
 
 /**
- * Puts a SAM Coupé disk into drive A (`dev/plans/SAM_COUPE_PLAN.md` §11): only while the SAM runs. A `.dsk`
+ * Puts a SAM Coupé disk into drive A: only while the SAM runs. A `.dsk`
  * is the SAM's because the SAM runs; on another machine it stays a file this command does not open.
  * @returns An error message, or undefined when the disk went in
  */

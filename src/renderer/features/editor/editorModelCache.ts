@@ -1,7 +1,7 @@
 // ====================================================================================================================
 // The code editor keeps one Monaco model per document path (`keepCurrentModel`), so reopening a document
 // keeps its undo history. A document that comes back from a floating window must not reuse that model:
-// the other window changed the file meanwhile (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.5).
+// the other window changed the file meanwhile.
 //
 // The editor module registers how to drop a kept model; callers that must not import Monaco (the
 // document transfer, which the tab strip and its tests load) go through this module.

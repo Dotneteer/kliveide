@@ -5,7 +5,7 @@ import { ShowTbuCommand } from "@renderer/appIde/commands/TbuCommands";
 import { ShowFwCommand } from "@renderer/appIde/commands/FwCommands";
 
 /*
- * `show-tbu` (`dev/plans/TBBLUE_TBU_VIEWER_PLAN.md`, Phase 5): the current card's TBBLUE.TBU in the TBU
+ * `show-tbu`: the current card's TBBLUE.TBU in the TBU
  * viewer, a fresh read each time, and the errors worded for the message box.
  */
 

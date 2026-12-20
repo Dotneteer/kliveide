@@ -1,6 +1,6 @@
 /*
  * Six multiplexed seven-segment digits behind two latches, shared by the trainer boards (the Southern
- * Cross, the TEC-1; `dev/plans/TEC1_PLAN.md` §3.2, §4). A segment is lit while both its bit in the segment
+ * Cross, the TEC-1). A segment is lit while both its bit in the segment
  * latch and its digit's bit in the digit latch are 1. This file turns the two latches into the light
  * model's lit set (`../indicators.c`, included before it); the eye's integration is the light model's.
  *

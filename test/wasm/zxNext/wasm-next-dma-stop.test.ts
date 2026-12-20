@@ -13,7 +13,7 @@ import { ZxNextWasmV2Machine } from "@emu/machines/zxNext/ZxNextWasmV2Machine";
 import { createTestZxNextWasmMachine } from "./wasm-next-test-helpers";
 
 /**
- * DMA stops (`dma:`) and DMA steps, end to end (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §12):
+ * DMA stops (`dma:`) and DMA steps, end to end:
  * `DebugSupport` building the core's watch, the core latching the event and leaving its loop (at the end
  * of the instruction that wrote the port, or before the next instruction inside a transfer), and the
  * debug loop turning the hit into a stop - in the core and instruction by instruction alike.

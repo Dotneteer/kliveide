@@ -17,8 +17,8 @@ import {
 } from "./wasm-test-helpers";
 
 /*
- * The audio mixer's gains and taps in the Spectrum family's cores (`dev/plans/AUDIO_MIXER_PLAN.md`
- * §3.1, phase 1; `zx-spectrum-audio-channels.c`). The gains change only what is heard - at unity
+ * The audio mixer's gains and taps in the Spectrum family's cores
+ * (`zx-spectrum-audio-channels.c`). The gains change only what is heard - at unity
  * not one bit, muted to exact silence, and never the machine: not even a byte of its memory outside
  * the volatile statics, which reverse debugging's keyframes compare - and the taps report each
  * source before its gain.

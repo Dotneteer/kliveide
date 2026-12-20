@@ -10,8 +10,7 @@ type MockIdeCommandContext = IdeCommandContext & {
 };
 
 /*
- * The `int:<kind>` address spec: a ZX Spectrum Next interrupt stop
- * (`dev/plans/NEXT_INTERRUPTS_DEBUGGING_PLAN.md` §5). It goes through the shared
+ * The `int:<kind>` address spec: a ZX Spectrum Next interrupt stop. It goes through the shared
  * `BreakpointWithAddressCommand.validateCommandArgs`, so `bp-set`, `bp-del` and `bp-en` all take it.
  */
 describe("Interrupt stops - the `int:` address spec", () => {

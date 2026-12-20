@@ -4,8 +4,7 @@ import { MC_EP_CARTRIDGE, MC_EP_EXDOS, MC_EP_HOSTFS, MC_EP_MODEL, MC_EP_PALETTE 
 import type { EpRomSetId } from "./EpRoms";
 
 /**
- * The Enterprise 64/128: its models and the facts the host, the core and the renderer share
- * (`dev/plans/ENTERPRISE_PLAN.md` §4.3, D2).
+ * The Enterprise 64/128: its models and the facts the host, the core and the renderer share.
  */
 
 /** The CPU clock: the 8 MHz crystal divided by 2 */

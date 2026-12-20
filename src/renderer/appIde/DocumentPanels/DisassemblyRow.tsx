@@ -454,7 +454,7 @@ type DisassemblyRowProps = DisassemblyRowViewModelParams & {
   selected?: boolean;
   selectedRange?: boolean;
   /**
-   * Reserve the flow gutter (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §6.1): a property of the
+   * Reserve the flow gutter: a property of the
    * listing, like `showBranchGutter`. `flow` is this row's pieces of the lanes; `flowKey` sums them
    * and the highlighted edges up for the memo.
    */

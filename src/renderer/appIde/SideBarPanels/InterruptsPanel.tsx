@@ -27,7 +27,7 @@ import { useT } from "@common/i18n/useT";
 import type { MessageKey } from "@common/i18n/keys.generated";
 
 /**
- * The ZX Spectrum Next Interrupts side-bar panel (`dev/plans/NEXT_INTERRUPTS_DEBUGGING_PLAN.md` §3):
+ * The ZX Spectrum Next Interrupts side-bar panel:
  * the interrupt system at a pause - the modes, diagnostics, the daisy chain in priority order with the
  * source that blocks it, and the NMI. A converted state panel: values take `--color-state-value`.
  */

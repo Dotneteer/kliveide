@@ -1,6 +1,5 @@
 /**
- * Plays the SAM Coupé SAA 1099 listening demo in a real Klive, with nothing to type
- * (`dev/plans/SAM_SIMCOUPE_PARITY_PLAN.md`, Phase 6).
+ * Plays the SAM Coupé SAA 1099 listening demo in a real Klive, with nothing to type.
  *
  * Starts the built Klive with `--automation` and an isolated settings file, home and user data (in
  * `.local/sam-parity/listen/`, so the developer's own Klive and settings are never touched), creates a

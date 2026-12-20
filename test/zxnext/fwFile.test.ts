@@ -12,7 +12,7 @@ import {
 } from "@common/zxnext/fwFile";
 
 /*
- * The TBBLUE.FW reader (`dev/plans/TBBLUE_FW_VIEWER_PLAN.md` §1, §1a), on files built here in the shape
+ * The TBBLUE.FW reader, on files built here in the shape
  * of the real ones: the current layout (entries 1 and 3 alias the boot module), the 2019 layout, and
  * 1.46's unnamed entries. The base cards' real firmware is read in `test/main/fw-cards.test.ts`.
  */

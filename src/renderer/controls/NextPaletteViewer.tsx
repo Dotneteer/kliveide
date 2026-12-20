@@ -79,7 +79,7 @@ type Props = {
    */
   transparentIndexes?: ReadonlySet<number>;
   /**
-   * The Palette document's marks (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §4): entries written
+   * The Palette document's marks: entries written
    * since the last stop get a ring, with their colour at that stop (register layout) in a corner
    * when it is known; entries a `pal:` breakpoint watches get a dot (`true` when one is enabled).
    */

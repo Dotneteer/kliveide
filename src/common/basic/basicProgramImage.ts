@@ -1,6 +1,6 @@
 /*
- * A tokenised ZX Spectrum BASIC program put where LOAD puts one (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md
- * D2, D6, §4.1.1): the bytes from PROG and the system variables that say where the program, its
+ * A tokenised ZX Spectrum BASIC program put where LOAD puts one: the bytes from PROG and the system variables that say
+ * where the program, its
  * (empty) variables and the edit line end. Run and Inject write this, then type RUN or nothing;
  * Phase 0 proved the 48K, 128 BASIC, 48 BASIC on the 128K and +3 BASIC all accept it, LIST and
  * editing included.

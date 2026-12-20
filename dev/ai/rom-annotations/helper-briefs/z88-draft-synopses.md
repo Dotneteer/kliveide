@@ -1,5 +1,5 @@
 <!-- Template: the brief given to each helper agent drafting level-2 synopses for one slice of the Cambridge
-     Z88 OZ 4.7 sidecar (dev/plans/Z88_OZ47_ROM_ANNOTATIONS_PLAN.md, Phase 3). First used for the kernel banks 0
+     Z88 OZ 4.7 sidecar. First used for the kernel banks 0
      and 1 (2026-11-15). Build the slices with tools/z88-synopsis-pack.cjs and z88-synopsis-split.cjs; give each helper its
      slice file and its draft path. Merge the drafts with tools/z88-synopsis-merge.cjs into
      z88-oz47-authored.json, then re-import and check. -->

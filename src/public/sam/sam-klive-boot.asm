@@ -1,5 +1,5 @@
 ; =============================================================================
-; Klive's boot loader for the SAM Coupé (`dev/plans/SAM_COUPE_PLAN.md` §3.4, §9.3, D7)
+; Klive's boot loader for the SAM Coupé
 ;
 ; Klive's own code, written from the research pack's facts (STORAGE_FIRMWARE_SOFTWARE.md §3.2, §4): no
 ; DOS is needed. It is the first file of a disk Klive builds (`src/common/samcoupe/samBootDisk.ts`): the

@@ -10,7 +10,7 @@ import {
 } from "@common/audio/audioAnalysis";
 
 /*
- * The audio mixer's analysis (`dev/plans/AUDIO_MIXER_PLAN.md` §3.2): synthetic tones must land in the
+ * The audio mixer's analysis: synthetic tones must land in the
  * right band, a square must show its odd harmonics, and a constant offset (a silent AY channel's level)
  * must read as silence.
  */

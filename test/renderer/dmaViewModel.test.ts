@@ -15,7 +15,7 @@ import {
 import { buildDmaModel, physicalPage, portAddresses, stepAsideSources } from "@renderer/features/dma/dmaViewModel";
 
 /*
- * The DMA panel's view model (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §3.3, §3.4) and the snapshot
+ * The DMA panel's view model and the snapshot
  * helpers, without a core. The core-backed scenarios are test/zxnext-hw/dma/dma-debugging.test.ts.
  */
 

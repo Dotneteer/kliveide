@@ -36,7 +36,7 @@ const Z88_VOLATILE_SYMBOLS = [
   ...Z80_HISTORY_VOLATILE_SYMBOLS,
   // --- The access profile: flags, counters and time (CODE_COVERAGE_AND_HEAT_MAP_PLAN T4, T7)
   ...Z80_PROFILE_VOLATILE_SYMBOLS,
-  // --- The audio mixer's gains, taps and heard mix (`dev/plans/AUDIO_MIXER_PLAN.md` §3.1): a gain
+  // --- The audio mixer's gains, taps and heard mix: a gain
   // --- change between recording and a Step Back must not read as a diverged replay
   ...KLIVE_AUDIO_CHANNEL_VOLATILE_SYMBOLS,
   "z88AudioHeardSamples"

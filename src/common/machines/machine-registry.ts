@@ -781,7 +781,7 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
     }
   },
   {
-    // --- `dev/plans/ENTERPRISE_PLAN.md`: the 128 and the 64 as models (D2). The IDE's
+    // --- The 128 and the 64 as models. The IDE's
     // --- surfaces arrive phase by phase: the picture (3), sound (4), keyboard and FILE: (5), the
     // --- debugger's partitions, history and profile (7), Run and tapes (8), EXDOS and disks (9).
     machineId: MI_ENTERPRISE,
@@ -832,7 +832,7 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
     }
   },
   {
-    // --- `dev/plans/SAM_COUPE_PLAN.md`: the 512K and the 256K as models (D2), one WASM core
+    // --- The 512K and the 256K as models, one WASM core
     machineId: MI_SAM_COUPE,
     displayName: "SAM Coupé",
     // --- Plain ASCII (`char-codes.ts`): the ROM's own font is not read yet
@@ -913,8 +913,8 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
     }
   },
   {
-    // --- `dev/plans/SOUTHERN_CROSS_PLAN.md`: board 3.3 with the 74C923 keypad encoder (D2); a front panel
-    // --- of seven-segment digits and a keypad instead of a screen (D13).
+    // --- Board 3.3 with the 74C923 keypad encoder; a front panel
+    // --- of seven-segment digits and a keypad instead of a screen.
     machineId: MI_SOUTHERN_CROSS,
     displayName: "Southern Cross",
     charSet: ScChars,
@@ -948,7 +948,7 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
     }
   },
   {
-    // --- `dev/plans/TEC1_PLAN.md`: the Talking Electronics TEC-1 and its revisions to the TEC-1F (D3); a front
+    // --- The Talking Electronics TEC-1 and its revisions to the TEC-1F; a front
     // --- panel of six digits and a keypad instead of a screen, as the Southern Cross's
     machineId: MI_TEC1,
     displayName: "TEC-1",

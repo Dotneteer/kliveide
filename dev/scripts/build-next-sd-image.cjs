@@ -8,7 +8,7 @@
  *
  * A development step, run once when a Next model is implemented, like `next-roms:fetch`: the image
  * lands in the git-ignored `.local/next-sd/<setId>-base.cim`, where `npm run next-sd:pack` and
- * `next-sd:publish` take it (`dev/plans/NEXT_SD_CARDS_PLAN.md` D-6: cards are published, not committed); the
+ * `next-sd:publish` take it; the
  * app and the tests never build it.
  *
  * 1. The distribution, `gitlab.com/thesmog358/tbblue`, is fetched with git over HTTPS (a shallow
@@ -326,7 +326,7 @@ async function main() {
       const fresh = readManifest();
       const previous = fresh[setId].sdBaseImage;
       const entry = { ...previous, sha256: digest, size };
-      // --- The gzipped card's facts belong to the bytes they were packed from (NEXT_SD_CARDS_PLAN D-6)
+      // --- The gzipped card's facts belong to the bytes they were packed from
       if (previous.sha256 !== digest) {
         delete entry.gzSize;
         delete entry.gzSha256;

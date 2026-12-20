@@ -1,5 +1,5 @@
 /*
- * The OZ source aligner (`dev/plans/Z88_OZ47_ROM_ANNOTATIONS_PLAN.md`, Phase 2, D-OZ5): places the lines of
+ * The OZ source aligner: places the lines of
  * the Cambridge Z88 operating system's published assembler source (mpm syntax) on the ROM bytes,
  * without assembling them.
  *

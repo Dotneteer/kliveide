@@ -12,7 +12,7 @@ import { ZxNextWasmV2Machine } from "@emu/machines/zxNext/ZxNextWasmV2Machine";
 import { createTestZxNextWasmMachine } from "./wasm-next-test-helpers";
 
 /**
- * Palette breakpoints (`pal:`), end to end (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §3): `DebugSupport`
+ * Palette breakpoints (`pal:`), end to end: `DebugSupport`
  * building the entry bitmap and flags, the core latching the first watched write or flip, the debug
  * loop turning it into a stop, and the filters (`-changed`, conditions, hit counts) deciding.
  *

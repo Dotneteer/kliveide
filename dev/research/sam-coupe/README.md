@@ -1,7 +1,7 @@
 # SAM Coupé — research pack for a Klive machine
 
 Background collected on 2026-11-18 before writing a plan to add the SAM Coupé (MGT, 1989) to Klive.
-Nothing here is a plan (the plan is `dev/plans/SAM_COUPE_PLAN.md`). These are the facts, the open
+Nothing here is a plan. These are the facts, the open
 questions, and what the existing emulators can and cannot give us.
 
 Every file cites its sources inline: URLs, and the emulator file and function. Anything the

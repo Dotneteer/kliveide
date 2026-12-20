@@ -1,7 +1,7 @@
 import type { NextRomSetId } from "./romSets";
 
 /*
- * The result of checking a ZX Spectrum Next SD card (`dev/plans/NEXT_SD_CARDS_PLAN.md` D-8): whether
+ * The result of checking a ZX Spectrum Next SD card: whether
  * NextZXOS can boot the card a model would use, and when it cannot, why. The main process makes it
  * (`src/main/next-sd/checkNextSdCard.ts`); the dialogs that offer a way out read it.
  *

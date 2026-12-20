@@ -211,7 +211,7 @@ export function isDmaStop(bp: BreakpointInfo): boolean {
 
 /**
  * Is this a ZX Spectrum Next palette breakpoint (`pal:`)? The spec is the binding, as for
- * `isDmaStop` (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §3).
+ * `isDmaStop`.
  */
 export function isPaletteStop(bp: BreakpointInfo): boolean {
   return bp?.paletteStop !== undefined;

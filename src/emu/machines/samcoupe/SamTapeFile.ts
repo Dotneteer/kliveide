@@ -3,7 +3,7 @@ import type { TapeDataBlock } from "@common/structs/TapeDataBlock";
 import { DATA_PILOT_COUNT, HEADER_PILOT_COUNT } from "@common/structs/tape-const";
 
 /*
- * Tapes for the SAM Coupé (`dev/plans/SAM_COUPE_PLAN.md` §9.4; SOUND_INPUT_IO.md §5). The SAM's ROM decodes
+ * Tapes for the SAM Coupé (SOUND_INPUT_IO.md §5). The SAM's ROM decodes
  * the real signal from EAR (FEh bit 6), at the Spectrum's speed or faster, so a tape is played as its
  * half-periods: the shared tape reader's blocks (TZX, TAP) become a list of edge lengths in 3.5 MHz
  * Spectrum T-states, the unit TZX files count in, and the core plays them at 6 MHz with the remainder

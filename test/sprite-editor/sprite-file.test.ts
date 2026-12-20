@@ -107,7 +107,7 @@ describe("serializeSprFile", () => {
 });
 
 /*
- * 4-bit sheets (`dev/plans/SPRITE_EDITOR_4BIT_PLAN.md`): 128-byte patterns, two pixels per byte,
+ * 4-bit sheets: 128-byte patterns, two pixels per byte,
  * the high nibble on the left - the layout `spritePatterns.ts` takes from the hardware.
  */
 describe("4-bit sheets", () => {

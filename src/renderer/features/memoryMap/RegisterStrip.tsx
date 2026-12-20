@@ -6,7 +6,7 @@ import { flagsText, PRIMARY_REGISTERS, SECONDARY_REGISTERS } from "./memoryMapMo
 import styles from "./MemoryMap.module.scss";
 
 /*
- * The register strip (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §4.4): a chip for each register
+ * The register strip: a chip for each register
  * that holds an address, its value and the partition it points into; a click goes there. The
  * alternate set, IR and WZ sit behind `⋯`. The Disassembly view adds the flags chip, since its
  * verdicts are judged against it.

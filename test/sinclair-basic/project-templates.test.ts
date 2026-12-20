@@ -11,7 +11,7 @@ import { createSp128Session } from "../harness/sp128";
 import { buildForTest } from "./sinclairBasicSupport";
 
 /*
- * The Sinclair BASIC project templates (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md §7): each builds with
+ * The Sinclair BASIC project templates: each builds with
  * the ROM's check and runs on its machine; build.ksx has no Debug (D7).
  */
 

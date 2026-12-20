@@ -4,8 +4,7 @@ import { KNOWN_ROM_PAGES, type RomSource } from "@common/roms/romIdentity";
 import { createZ88Session } from "../harness/z88";
 
 /*
- * The Z88's ROM pages as the ROM annotations find them (`getRomSources`,
- * `dev/plans/Z88_OZ47_ROM_ANNOTATIONS_PLAN.md`, Phase 1): every bank of the slot 0 card under its own
+ * The Z88's ROM pages as the ROM annotations find them (`getRomSources`): every bank of the slot 0 card under its own
  * bank number (the `z88` bank space's ROM partitions), named by its file and page, so the file's
  * sidecar applies to it.
  */

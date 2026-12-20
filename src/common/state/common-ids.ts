@@ -9,12 +9,12 @@ export const BASIC_PANEL_ID = "$basic";
 export const BASIC_EDITOR = "Basic";
 export const COPPER_PANEL_ID = "$copper";
 export const COPPER_EDITOR = "CopperList";
-// --- The ZX Spectrum Next Interrupt Timeline (`dev/plans/NEXT_INTERRUPTS_DEBUGGING_PLAN.md` §4.2)
+// --- The ZX Spectrum Next Interrupt Timeline
 export const INT_TIMELINE_PANEL_ID = "$intTimeline";
 export const INT_TIMELINE_EDITOR = "InterruptTimeline";
 export const DMA_LOG_PANEL_ID = "$dmaLog";
 export const DMA_LOG_EDITOR = "DmaPortLog";
-// --- The I/O Log of a core with the shared I/O log (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.6)
+// --- The I/O Log of a core with the shared I/O log
 export const IO_LOG_PANEL_ID = "$ioLog";
 export const IO_LOG_EDITOR = "IoLog";
 export const SERIAL_TERMINAL_PANEL_ID = "$serialTerminal";
@@ -35,7 +35,6 @@ export const LAYER2_EDITOR = "Layer2Inspector";
 export const LAYERS_PANEL_ID = "$layers";
 export const LAYERS_EDITOR = "LayersDocument";
 // --- The ZX Spectrum Next palettes as a document, popped out of the Next Palettes panel
-// --- (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §4)
 export const PALETTES_PANEL_ID = "$palettes";
 export const PALETTES_EDITOR = "NextPalettes";
 export const AUDIO_MIXER_PANEL_ID = "$audioMixer";
@@ -67,9 +66,9 @@ export const DISK_EXPLORER = "DiskExplorer";
 /** The Disk Explorer for hard-disk images: `.img`, `.hdf`, `.cim` (DISK_IMAGES_AND_FILE_SYSTEMS_PLAN C2) */
 export const HARD_DISK_EXPLORER = "HardDiskExplorer";
 export const NEX_VIEWER = "NexViewer";
-/** The ZX Spectrum Next core update file, `TBBLUE.TBU` (`dev/plans/TBBLUE_TBU_VIEWER_PLAN.md`) */
+/** The ZX Spectrum Next core update file, `TBBLUE.TBU` */
 export const TBU_VIEWER = "TbuViewer";
-/** The ZX Spectrum Next firmware file, `TBBLUE.FW` (`dev/plans/TBBLUE_FW_VIEWER_PLAN.md`) */
+/** The ZX Spectrum Next firmware file, `TBBLUE.FW` */
 export const FW_VIEWER = "FwViewer";
 // --- A ROM sidecar opened for editing (`dev/plans/ROM_ANNOTATION_EDITING_PLAN.md` R4)
 export const ROM_ANNOTATION_EDITOR = "RomAnnotationEditor";

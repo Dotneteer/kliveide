@@ -7,7 +7,7 @@ import { downloadNextSdCard, importNextSdCard, nextSdCardFailureOf, nextSdCardsB
 import { NextSdDownloads } from "./nextSdDownloads";
 
 /*
- * The Electron side of the Next SD card download dialog (`dev/plans/NEXT_SD_CARDS_PLAN.md`, phase 4):
+ * The Electron side of the Next SD card download dialog:
  * downloads go through Electron's `net`, which uses the system's proxy settings, from the one fixed
  * host (D-5); an import asks for the file with the system's open dialog. The renderer reaches these
  * through `MainApi`.

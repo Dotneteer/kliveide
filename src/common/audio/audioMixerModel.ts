@@ -1,5 +1,5 @@
 /*
- * The audio mixer's model (`dev/plans/AUDIO_MIXER_PLAN.md` §3, phase 5): what the user set per channel,
+ * The audio mixer's model: what the user set per channel,
  * the gains that makes for the machine, and the frame the emulator sends to the mixer's views.
  *
  * Solo works as on a mixing desk ("solo in place", §6): while any channel is soloed, only soloed

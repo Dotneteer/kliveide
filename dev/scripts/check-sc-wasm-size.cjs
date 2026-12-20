@@ -2,7 +2,7 @@ const { statSync } = require("node:fs");
 const { buildScWasm, output } = require("./build-sc-wasm.cjs");
 
 /*
- * The ceiling (`dev/plans/SOUTHERN_CROSS_PLAN.md` §5.2). The milestone (a) core - the whole shared Z80
+ * The ceiling. The core before the display model, the keypad encoder and the speaker - the whole shared Z80
  * core with the history recorder and the access profile, the memory map and the two latches - measured
  * 160,524 bytes in the speed build. The display model, the keypad encoder and the speaker add little,
  * so 220,000 leaves them room. Re-measure and lower it when the machine is finished.

@@ -49,7 +49,7 @@ the source is placed on the ROM is `z88-authoring-guide.md`.
 
 `sc-scm18.rom.dis` is imported **from the monitor's own listing**: the Southern Cross Monitor 1.8 is Craig
 R. S. Jones' own source, published under the MIT licence with the ROM
-(<https://github.com/crsjones/Southern-Cross-Computer-z80>), and `dev/plans/SOUTHERN_CROSS_PLAN.md` D10(a),
+(<https://github.com/crsjones/Southern-Cross-Computer-z80>), and the Southern Cross decision D10(a) (`dev/ai/southern-cross.md`),
 accepted by the project author on 2026-12-18, chose to annotate it from that source. Its entries are `source`,
 and the file's `sourceCode` names the repository, the version and the commit. The exemption covers SCM 1.8
 and later SCM releases imported the same way, nothing else. How the file is generated is

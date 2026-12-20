@@ -5,7 +5,7 @@ import { tec1KeyMappings } from "@emu/machines/tec1/Tec1KeyMappings";
 import { createTec1Session, TEC1_DP } from "../harness/tec1";
 
 /*
- * The keypad (`dev/plans/TEC1_PLAN.md` §3.3, §5.5, D8; research pack §6): the 74C923 behind port 0, Shift and the
+ * The keypad (research pack §6): the 74C923 behind port 0, Shift and the
  * JMON resistor, RESET, the PC keys, and MON-1 reacting to keys as TE10 describes.
  *
  * Port 0: bits 0-4 the code the encoder latched; bit 5 low while Shift is held (1B on), else the 47k pull-up or

@@ -11,7 +11,7 @@ import { writeCardFrom } from "@main/next-sd/nextSdCards";
 import { nextSdBaseImage } from "../harness/zxnext/core/sdCards";
 
 /*
- * The SD card check (`dev/plans/NEXT_SD_CARDS_PLAN.md` D-8) on the real base cards: every model's own
+ * The SD card check on the real base cards: every model's own
  * card passes, a card of another release is named as such, and a working copy made from the default
  * card (raw or gzipped) passes too. No core runs, and the copy takes about a second, so this stays in
  * the unit tier.

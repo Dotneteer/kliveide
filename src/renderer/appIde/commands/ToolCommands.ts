@@ -24,8 +24,8 @@ import { buildLabelsOfCompilation } from "@renderer/appIde/annotations/symbolRes
 import { annotationRoutineLabelsForState } from "@renderer/appIde/annotations/useAddressSymbols";
 
 /**
- * Where `show-memory <target>` and `show-disass <target>` go (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md`
- * phase 6): the views' Go to language - a number (decimal, or `$`/`0x`/`%` as everywhere in the
+ * Where `show-memory <target>` and `show-disass <target>` go: the views' Go to language - a number (decimal, or
+ * `$`/`0x`/`%` as everywhere in the
  * command prompt), a register, a label, or `PART:offset` in the breakpoint syntax.
  * @returns The locator to reveal, or the message saying why there is none
  */

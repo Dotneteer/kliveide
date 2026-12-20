@@ -6,7 +6,7 @@ const saveAppSettings = vi.fn();
 
 vi.mock("@main/settings-utils", () => ({ appSettings, saveAppSettings }));
 
-/** The folders kept plain (`dev/plans/PLAIN_FOLDER_TO_PROJECT_PLAN.md` §3.2, Q3) */
+/** The folders kept plain */
 describe("plain folders", () => {
   beforeEach(() => {
     vi.clearAllMocks();

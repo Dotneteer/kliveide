@@ -21,7 +21,7 @@ export const BASIC_LISTING_SETTINGS_ID = "basicListingExport";
 
 /**
  * `expbas [filename]`: saves the program in the Spectrum's memory as a Sinclair BASIC listing
- * (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md, D8); the BASIC Listing panel's Save button runs it.
+ *; the BASIC Listing panel's Save button runs it.
  * Without a file name a save dialog asks for one: in the project's `code/` folder, with a free name,
  * when a project is open; in the folder last used otherwise. A file in the project opens in the editor.
  */

@@ -8,7 +8,7 @@ import {
 import { ZxSpectrumChars } from "@common/machines/char-codes";
 
 /*
- * The Sinclair BASIC listing writer (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md D8): a program as the
+ * The Sinclair BASIC listing writer: a program as the
  * ROM stores it, to the text of a listing that `readSinclairListing` reads back into the same bytes.
  *
  * - Keywords are written as the ROM lists them. The reader drops one space before a keyword and one

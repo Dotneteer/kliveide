@@ -116,7 +116,7 @@ export class AssemblerOutput<
    */
   readonly copperBlocks: CopperBlock[] = [];
 
-  /** The `.dma` programs, with their bytes after the fixups (NEXT_DMA_DEBUGGING_PLAN §10) */
+  /** The `.dma` programs, with their bytes after the fixups */
   readonly dmaPrograms: DmaProgramRecord[] = [];
 
   /**

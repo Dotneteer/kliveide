@@ -1,6 +1,5 @@
 /*
- * The MM74C923 20-key encoder, shared by the trainer boards (the Southern Cross, the TEC-1;
- * `dev/plans/TEC1_PLAN.md` §4, D8; `dev/plans/SOUTHERN_CROSS_PLAN.md` §3.3, D7).
+ * The MM74C923 20-key encoder, shared by the trainer boards (the Southern Cross, the TEC-1).
  *
  * - Key down: after the debounce delay the encoder latches the key's 5-bit code and raises DA.
  * - Key up: DA falls after the debounce delay; the code keeps the last key.

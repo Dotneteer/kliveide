@@ -1,5 +1,5 @@
 // ====================================================================================================================
-// Moving a document between the IDE and a floating window (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.4).
+// Moving a document between the IDE and a floating window.
 //
 // The transfer format is the workspace's saved document: its type, ID, position and view state. Pop
 // Out captures it in the IDE, Dock captures it in the floating window, and both ends turn it back into

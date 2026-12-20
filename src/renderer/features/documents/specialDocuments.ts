@@ -100,21 +100,21 @@ const specialDocumentDefinitions: Record<SpecialDocumentId, SpecialDocumentDefin
     iconName: "bp-copper",
     workspaceRestorable: true
   }, { name: "panels.document.copperList" }),
-  // --- The ZX Spectrum Next Interrupt Timeline (`dev/plans/NEXT_INTERRUPTS_DEBUGGING_PLAN.md` §4.2)
+  // --- The ZX Spectrum Next Interrupt Timeline
   [INT_TIMELINE_PANEL_ID]: withTexts({
     id: INT_TIMELINE_PANEL_ID,
     type: INT_TIMELINE_EDITOR,
     iconName: "int-timeline",
     workspaceRestorable: true
   }, { name: "panels.document.interruptTimeline" }),
-  // --- The ZX Spectrum Next DMA Port Log (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §11.3)
+  // --- The ZX Spectrum Next DMA Port Log
   [DMA_LOG_PANEL_ID]: withTexts({
     id: DMA_LOG_PANEL_ID,
     type: DMA_LOG_EDITOR,
     iconName: "dma-log",
     workspaceRestorable: true
   }, { name: "panels.document.dmaPortLog" }),
-  // --- The I/O Log of a core with the shared I/O log (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.6)
+  // --- The I/O Log of a core with the shared I/O log
   [IO_LOG_PANEL_ID]: withTexts({
     id: IO_LOG_PANEL_ID,
     type: IO_LOG_EDITOR,
@@ -128,14 +128,14 @@ const specialDocumentDefinitions: Record<SpecialDocumentId, SpecialDocumentDefin
     iconName: "terminal",
     workspaceRestorable: true
   }, { name: "panels.document.serialTerminal" }),
-  // --- The ZX Spectrum Next DMA Bus Timeline (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §13.2)
+  // --- The ZX Spectrum Next DMA Bus Timeline
   [DMA_TIMELINE_PANEL_ID]: withTexts({
     id: DMA_TIMELINE_PANEL_ID,
     type: DMA_TIMELINE_EDITOR,
     iconName: "int-timeline",
     workspaceRestorable: true
   }, { name: "panels.document.dmaBusTimeline" }),
-  // --- The ZX Spectrum Next DMA Transfers (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §14.2)
+  // --- The ZX Spectrum Next DMA Transfers
   [DMA_TRANSFERS_PANEL_ID]: withTexts({
     id: DMA_TRANSFERS_PANEL_ID,
     type: DMA_TRANSFERS_EDITOR,
@@ -177,14 +177,14 @@ const specialDocumentDefinitions: Record<SpecialDocumentId, SpecialDocumentDefin
     iconName: "layers",
     workspaceRestorable: true
   }, { name: "panels.document.layers" }),
-  // --- The ZX Spectrum Next palettes (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §4)
+  // --- The ZX Spectrum Next palettes
   [PALETTES_PANEL_ID]: withTexts({
     id: PALETTES_PANEL_ID,
     type: PALETTES_EDITOR,
     iconName: "palette",
     workspaceRestorable: true
   }, { name: "panels.document.nextPalettes" }),
-  // --- The audio mixer (`dev/plans/AUDIO_MIXER_PLAN.md` §3.4)
+  // --- The audio mixer
   [AUDIO_MIXER_PANEL_ID]: withTexts({
     id: AUDIO_MIXER_PANEL_ID,
     type: AUDIO_MIXER_EDITOR,

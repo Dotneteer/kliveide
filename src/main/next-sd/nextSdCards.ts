@@ -13,7 +13,7 @@ import { KLIVE_HOME_FOLDER } from "@main/settings";
 import { checkNextSdCard } from "./checkNextSdCard";
 
 /*
- * Where the ZX Spectrum Next's SD cards live (`dev/plans/NEXT_SD_CARDS_PLAN.md`, phase 1).
+ * Where the ZX Spectrum Next's SD cards live.
  *
  * A *base card* belongs to a ROM set (D-1): the installer carries the default model's (D-2), the others
  * are downloaded into the Klive home folder (D-4). A *working copy* belongs to a model

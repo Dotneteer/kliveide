@@ -14,7 +14,7 @@ import { bareMachine as bareTvc, ROM_CRTC } from "../tvc-hw/bare";
 
 /*
  * The audio mixer on the Cambridge Z88, the HT-1080Z, the Videoton TVC and the Enterprise
- * (`dev/plans/AUDIO_MIXER_PLAN.md` §3.1, phase 3; `common/wasm/audio-channels.c`, and the Spectrum
+ * (`common/wasm/audio-channels.c`, and the Spectrum
  * family's module for the HT-1080Z). The gains change only what is heard - at unity not one bit,
  * muted to silence, and never a byte of the machine outside its volatile statics (which reverse
  * debugging's keyframes compare) - and the taps report each source before its gain.

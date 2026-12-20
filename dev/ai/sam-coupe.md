@@ -1,10 +1,10 @@
 # SAM Coupé — decisions, as-built notes and open items
 
-The plan is `dev/plans/SAM_COUPE_PLAN.md` (implemented 2026-11-20); the research pack is
+Implemented 2026-11-20. The research pack is
 `dev/research/sam-coupe/`; the core's hardware model is `src/emu/machines/samcoupe/wasm/README.md`. Read
 that README before changing the core.
 
-## Decisions (accepted as the plan recommended them)
+## Decisions
 
 - **D1 provenance.** Klive's own code from the research pack. SimCoupé, MAME's (GPL) SAM driver, ZEsarUX,
   the FPGA cores and pyz80 are not read for design; the ZX-Uno core is not read at all. SimCoupé may be
@@ -59,7 +59,7 @@ that README before changing the core.
 
 ## Oracle runs (SimCoupé 1.2.17, D1: run, never read)
 
-- **The parity tooling** (plan `dev/plans/SAM_SIMCOUPE_PARITY_PLAN.md`, Phase 0, 2026-11-26):
+- **The parity tooling** (2026-11-26):
   `node dev/scripts/sam-parity/oracle.cjs [probe...] [--app <SimCoupe.app>]` runs the probes in
   `test/sam-hw/parity/probes/` in Klive and in SimCoupé and writes `.local/sam-parity/runs/latest/report.md`.
   A probe writes a result block to its own boot disk (track 79 side 2 sector 10); the blocks are compared,

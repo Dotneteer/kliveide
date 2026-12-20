@@ -7,7 +7,7 @@ import { SamKeyCode } from "@emu/machines/samcoupe/SamKeyCode";
 import { createSamSession } from "../../harness/samcoupe";
 
 /*
- * Phase 7 of dev/plans/SAM_SIMCOUPE_PARITY_PLAN.md: third-party software run side by side, for confidence, never
+ * Third-party software run side by side, for confidence, never
  * as a fixture. Runs only for dev/scripts/sam-parity/software.cjs, which sets SAM_SOFTWARE_DIR (the disks) and
  * SAM_SOFTWARE_OUT. Each disk boots as Run boots a disk (a key leaves the copyright screen, F9) and the picture
  * is saved every 5 s for a minute (`<disk>/klive-<seconds>.png`). A disk whose name contains "extmem" gets a

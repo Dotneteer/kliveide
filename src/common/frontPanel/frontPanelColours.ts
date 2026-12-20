@@ -1,5 +1,5 @@
 /**
- * The front panel's device colours (`dev/plans/SOUTHERN_CROSS_PLAN.md` §4.5): L1 values of the token
+ * The front panel's device colours: L1 values of the token
  * layers, kept here because two consumers need them and only one is the renderer. The palette's
  * `DEVICE` reads them (`renderer/theming/tokens/palette.ts`), so the interactive view takes them as CSS
  * variables (`--device-front-panel-*`, `--indicator-led-*`); the DOM-free rasterizer

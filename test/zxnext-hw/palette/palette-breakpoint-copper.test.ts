@@ -4,7 +4,7 @@ import type { NextTestSession } from "../../harness/zxnext";
 import { parkedSession } from "../ula/_ula-helpers";
 
 /*
- * Palette breakpoints and the Copper (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §3, D2): a Copper
+ * Palette breakpoints and the Copper: a Copper
  * write to the palette stops a `pal:` breakpoint only with `-c`, and the stop names the Copper as the
  * writer. The CPU's own writes are covered by test/wasm/zxNext/wasm-next-palette-breakpoint.test.ts.
  *

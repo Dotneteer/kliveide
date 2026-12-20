@@ -1,6 +1,6 @@
 import { BasicProgramOutput, CompilerOutput, DebuggableOutput, KliveCompilerOutput, SourceLevelDebugInfo } from "@abstractions/CompilerInfo";
 
-/** A tokenised Sinclair BASIC program, run by the ROM (`SINCLAIR_BASIC_LISTING_PLAN.md` D5) */
+/** A tokenised Sinclair BASIC program, run by the ROM */
 export function isBasicProgramOutput(output: KliveCompilerOutput | undefined): output is BasicProgramOutput {
   return !!(output as BasicProgramOutput | undefined)?.basicProgram;
 }

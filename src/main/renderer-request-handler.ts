@@ -1,6 +1,5 @@
 // ====================================================================================================================
-// The one handler behind `EmuToMain`, `IdeToMain` and `FloatToMain`
-// (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.2).
+// The one handler behind `EmuToMain`, `IdeToMain` and `FloatToMain`.
 //
 // The response goes back to the `WebContents` that asked (`event.sender`), not to a fixed window: with
 // up to eight floating windows on one channel there is no "the" window to answer.

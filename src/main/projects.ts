@@ -335,7 +335,7 @@ export async function openFolderByPath(
   if (!fs.existsSync(projectFolder)) {
     return `Folder ${projectFolder} does not exists.`;
   }
-  // --- Every IDE renderer: the floating windows, then the IDE (FLOATING_DOCUMENT_WINDOWS_PLAN §3.3)
+  // --- Every IDE renderer: the floating windows, then the IDE
   const canClose = await saveAllIdeRenderersBeforeQuit();
   if (!canClose) {
     return "Folder switch cancelled.";
@@ -362,7 +362,7 @@ export async function openFolderByPath(
       const machineApplied = machineOutcome === "applied";
       if (machineOutcome === "declined") {
         // --- A Next whose SD card the user did not download: the machine that ran stays, and the
-        // --- project keeps its own machine until the user changes the machine (NEXT_SD_CARDS_PLAN Q1)
+        // --- project keeps its own machine until the user changes the machine
         setStandIn({ machineId: projectStruct.machineType, modelId: projectStruct.modelId, config: projectStruct.config });
       }
 
@@ -686,7 +686,7 @@ export function saveKliveProject(): Promise<void> {
     if (!projectState?.folderPath) return;
     // --- A plain folder (no valid `klive.project`) is never turned into a project behind the
     // --- user's back. Saving it used to write a full project file, so the folder silently became a
-    // --- project on its next open (issue #1641, `dev/plans/PLAIN_FOLDER_TO_PROJECT_PLAN.md` §3.1).
+    // --- project on its next open (issue #1641).
     if (!projectState.isKliveProject) return;
 
     try {

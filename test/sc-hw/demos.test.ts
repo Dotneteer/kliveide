@@ -12,7 +12,7 @@ import { createScSession, type ScTestSession } from "../harness/southernCross";
 /*
  * The board's own demos (`Code/*.HEX` in the upstream repository, `fixtures/demos/README.md`), loaded through
  * the Intel HEX import and started as File › Open starts them (`src/main/open-file.ts`): Run's placement rules
- * and the monitor's GO (`dev/plans/SOUTHERN_CROSS_PLAN.md` §8, `demos.test.ts`).
+ * and the monitor's GO (`demos.test.ts`).
  */
 
 function readDemo(name: string): IntelHexImage {

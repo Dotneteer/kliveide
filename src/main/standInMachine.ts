@@ -1,8 +1,8 @@
 import type { MachineConfigSet } from "@common/machines/info-types";
 
 /*
- * The machine the user chose while another one stands in for it (`dev/plans/NEXT_SD_CARDS_PLAN.md`,
- * Q1). When a ZX Spectrum Next model's SD card is not on this computer and the user declines the
+ * The machine the user chose while another one stands in for it. When a ZX Spectrum Next model's SD card is not on
+ * this computer and the user declines the
  * download, the session runs another machine (at startup, the default Next model; opening a project,
  * the machine that was running). The settings and the project keep the chosen machine until the user
  * changes the machine on purpose, which ends the stand-in.

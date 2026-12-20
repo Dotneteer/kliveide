@@ -1,6 +1,5 @@
 /**
- * Guides screenshots of the ZX Spectrum Next interrupt views (`docs/content/en/guides/next/interrupts.mdx`,
- * `dev/plans/NEXT_INTERRUPTS_DEBUGGING_PLAN.md`):
+ * Guides screenshots of the ZX Spectrum Next interrupt views (`docs/content/en/guides/next/interrupts.mdx`):
  *
  * - `interrupts/interrupts-panel.webp` — the Interrupts side-bar panel, paused while the ULA's handler
  *   runs: the ULA in service, the sources below it held;

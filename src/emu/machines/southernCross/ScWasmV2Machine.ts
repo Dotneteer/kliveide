@@ -39,9 +39,9 @@ import {
 } from "./scMachineInfo";
 
 /**
- * A Southern Cross on the WASM core (`wasm/sc/`, `dev/plans/SOUTHERN_CROSS_PLAN.md`). Everything a trainer
+ * A Southern Cross on the WASM core (`wasm/sc/`). Everything a trainer
  * board shares - registers, frame loop, debugger, keystroke queue, speaker, panel, I/O log, state - is
- * `TrainerWasmMachine` (`dev/plans/TEC1_PLAN.md` §4); this class is the Southern Cross's wiring: its ROM,
+ * `TrainerWasmMachine`; this class is the Southern Cross's wiring: its ROM,
  * its ports, its SLOW switch, its panel and keys, and Run's Fn 0.
  */
 export class ScWasmV2Machine extends TrainerWasmMachine {
@@ -170,7 +170,7 @@ export class ScWasmV2Machine extends TrainerWasmMachine {
   }
 
   // ==========================================================================================
-  // Code injection (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.5, D11)
+  // Code injection
 
   /** Where the code goes, or an error naming the problem (`common/southernCross/codePlacement.ts`) */
   placeCode(codeToInject: CodeToInject): ScPlacement {

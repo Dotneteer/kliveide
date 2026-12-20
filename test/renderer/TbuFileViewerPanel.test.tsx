@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TBU_SECTOR, fletcher16 } from "@common/zxnext/tbuFile";
 
 /*
- * The TBBLUE.TBU viewer panel (`dev/plans/TBBLUE_TBU_VIEWER_PLAN.md` Phase 2b): its sections, the
+ * The TBBLUE.TBU viewer panel: its sections, the
  * cores table and selection, a problem, the packet listing and the dumps. What it shows is computed by
  * `parseTbuFile` and `decodeBitstreamPackets`, tested without a DOM in `test/zxnext/`.
  */

@@ -51,7 +51,7 @@ const ZXNEXT_VOLATILE_SYMBOLS = [
   "zxnextNextRegHitNew",
   "zxnextNextRegHitOld",
   "zxnextNextRegHitReg",
-  // --- The interrupt event ring and stop watch (NEXT_INTERRUPTS_DEBUGGING_PLAN §4.1, §5)
+  // --- The interrupt event ring and stop watch
   "zxnextIntEvents",
   "zxnextIntEventCount",
   "zxnextIntEventsEnabled",
@@ -75,13 +75,13 @@ const ZXNEXT_VOLATILE_SYMBOLS = [
   "zxnextIntNmiOpen",
   "zxnextInterruptsSoftwareRequest",
   "zxnextIdeInterruptState",
-  // --- The DMA panel's snapshot buffer (NEXT_DMA_DEBUGGING_PLAN §3.2)
+  // --- The DMA panel's snapshot buffer
   "zxnextIdeDmaState",
-  // --- The DMA Port Log (NEXT_DMA_DEBUGGING_PLAN §11.1)
+  // --- The DMA Port Log
   "zxnextDmaLog",
   "zxnextDmaLogCount",
   "zxnextDmaLogEnabled",
-  // --- The DMA-stop watch and latch (NEXT_DMA_DEBUGGING_PLAN §12)
+  // --- The DMA-stop watch and latch
   "zxnextDmaWatchKinds",
   "zxnextDmaWatchCounts",
   "zxnextDmaWatchWriteLo",
@@ -93,7 +93,7 @@ const ZXNEXT_VOLATILE_SYMBOLS = [
   "zxnextDmaHoldOpen",
   "zxnextDmaHoldReported",
   "zxnextDmaHoldStart",
-  // --- The DMA Bus Timeline (NEXT_DMA_DEBUGGING_PLAN §13.1)
+  // --- The DMA Bus Timeline
   "zxnextDmaBus",
   "zxnextDmaBusCount",
   "zxnextDmaBusEnabled",
@@ -105,7 +105,7 @@ const ZXNEXT_VOLATILE_SYMBOLS = [
   "zxnextDmaBusPos",
   "zxnextDmaBusStart",
   "zxnextDmaBusBytes",
-  // --- The DMA Transfers (NEXT_DMA_DEBUGGING_PLAN §14.1)
+  // --- The DMA Transfers
   "zxnextDmaXfer",
   "zxnextDmaXferCount",
   "zxnextDmaXferEnabled",
@@ -121,9 +121,9 @@ const ZXNEXT_VOLATILE_SYMBOLS = [
   "zxnextSpriteWatchArmed",
   "zxnextSpriteHit",
   "zxnextSpriteWriteFromDma",
-  // --- The palette's "written since the last stop" bitmap: the host clears it (NEXT_PALETTE_DEBUGGING_PLAN §5)
+  // --- The palette's "written since the last stop" bitmap: the host clears it
   "zxnextPaletteDirty",
-  // --- The palette-breakpoint watch and latch (NEXT_PALETTE_DEBUGGING_PLAN §3)
+  // --- The palette-breakpoint watch and latch
   "zxnextPaletteWatch",
   "zxnextPaletteWatchFlags",
   "zxnextPaletteHit",
@@ -510,7 +510,7 @@ const productionExports = [
   "zxnextGetAudioMixerSampleCount",
   "zxnextGetAudioMixerSampleLeft",
   "zxnextGetAudioMixerSampleRight",
-  // --- The audio mixer (`dev/plans/AUDIO_MIXER_PLAN.md` §3.1): the same exports as the Spectrum cores'
+  // --- The audio mixer: the same exports as the Spectrum cores'
   ...zxAudioChannelExports("zxnext"),
   "zxnextDivMmcBeforeFetch",
   "zxnextDivMmcAfterFetch",
@@ -639,7 +639,7 @@ const buildModes = {
     // --- 40 MB: the 8 MB execution-history ring did not fit beside the frame trace in 32 MB
     // --- (EXECUTION_HISTORY_VIEWER_PLAN T9, Q6). 56 MB: the access profile adds its 2 MB of flags
     // --- and its 12 MB counter pool (CODE_COVERAGE_AND_HEAT_MAP_PLAN D5). 58 MB: the 1 MB interrupt
-    // --- event ring (NEXT_INTERRUPTS_DEBUGGING_PLAN D8)
+    // --- event ring
     initialMemory: 58 * 1024 * 1024
   }
 };

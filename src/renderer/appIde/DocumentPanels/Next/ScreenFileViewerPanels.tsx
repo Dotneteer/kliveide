@@ -12,7 +12,7 @@ import type { ScreenFileViewState } from "@renderer/features/screen-files/screen
 import { GenericFilePanel, type GenericFileContext } from "../helpers/GenericFilePanel";
 
 /*
- * The screen file viewers (`dev/plans/SCREEN_FILE_VIEWERS_PLAN.md`): `.scr`, `.slr`, `.shc`, `.shr`,
+ * The screen file viewers: `.scr`, `.slr`, `.shc`, `.shr`,
  * `.sl2` and `.nxi`, each one format on the one screen file viewer frame. A file the format cannot
  * read gets the error card.
  */

@@ -518,16 +518,14 @@ class EmuApiImpl {
   }
 
   /**
-   * Gets the Southern Cross's port state: the two latches, the keypad buffer and the clock
-   * (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.6).
+   * Gets the Southern Cross's port state: the two latches, the keypad buffer and the clock.
    */
   async getScIoState(): Promise<ScIoState> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
   /**
-   * Gets the TEC-1's port state: the two latches, port 0, the keypad's NMIs, MON SELECT and the clock
-   * (`dev/plans/TEC1_PLAN.md` §6).
+   * Gets the TEC-1's port state: the two latches, port 0, the keypad's NMIs, MON SELECT and the clock.
    */
   async getTec1gIoState(): Promise<Tec1gIoState> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
@@ -1186,7 +1184,7 @@ class EmuApiImpl {
   }
 
   /**
-   * The audio mixer's measures (`dev/plans/AUDIO_MIXER_PLAN.md` §3.2): every sound source's level,
+   * The audio mixer's measures: every sound source's level,
    * spectrum and waveform, and the output's. Asking keeps the machine's taps on; a second without a
    * request switches them off. Null when the machine has no sound (or no machine is running).
    */
@@ -1270,8 +1268,7 @@ class EmuApiImpl {
   }
 
   /**
-   * Searches the machine's memory for a byte pattern (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md`
-   * phase 4): every partition, or the 64K the CPU sees, without copying it to the renderer.
+   * Searches the machine's memory for a byte pattern: every partition, or the 64K the CPU sees, without copying it to the renderer.
    * @param _pattern The bytes; `null` matches any byte
    * @param _scope `"64k"` or `"partitions"`
    * @param _limit At most this many matches (the result says whether there were more)
@@ -1349,7 +1346,7 @@ class EmuApiImpl {
   /**
    * The ZX Spectrum Next palette's version: it changes whenever an entry is written, a live bank
    * flips or the machine's state is restored, so a reader can skip `getPalettedDeviceInfo` (2048
-   * entries) while it is unchanged (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §5).
+   * entries) while it is unchanged.
    */
   async getPaletteVersion(): Promise<number> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
@@ -1761,7 +1758,7 @@ export type PaletteWritePath = "$41" | "$44" | "$FF3B" | "$43" | "$6B";
 
 /**
  * A palette entry write or live-bank flip a breakpoint stopped on; see
- * `Z80CpuState.lastPaletteWrite` (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §3). The machine stops
+ * `Z80CpuState.lastPaletteWrite`. The machine stops
  * at the end of the instruction during which it happened.
  */
 export type PaletteWriteEvent = {
@@ -2216,7 +2213,7 @@ export type PaletteDeviceInfo = {
   /**
    * The entries written since the last stop: 256 bytes, one bit per entry - byte `slot * 32 + index
    * / 8`, bit `index % 8`, the slots in the `$43` order (0-3 the first ULA / Layer 2 / sprite /
-   * tilemap banks, 4-7 the second ones). See `NEXT_PALETTE_DEBUGGING_PLAN.md` §5.
+   * tilemap banks, 4-7 the second ones).
    */
   written?: number[];
   /**

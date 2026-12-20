@@ -1,8 +1,8 @@
 # TEC-1 - decisions, rules, as-built notes and open questions
 
-The plan is `dev/plans/TEC1_PLAN.md` (milestones 0 and a-f implemented 2026-12-18; its §13 records each milestone
-as built). The research pack is `dev/research/tec-1/README.md`: every hardware number Klive uses is cited there,
-from the *Talking Electronics* scans (TE10-TE15), the schematics, the monitors' listings and the community notes.
+Milestones 0 and a-f were implemented on 2026-12-18. The research pack is `dev/research/tec-1/README.md`: every
+hardware number Klive uses is cited there, from the *Talking Electronics* scans (TE10-TE15), the schematics, the
+monitors' listings and the community notes.
 The core's model is `src/emu/machines/tec1/wasm/README.md`; the shared display and keypad framework is
 `dev/ai/front-panel-machines.md`; the machine shares its trainer layer with the Southern Cross
 (`dev/ai/southern-cross.md`). Read those before changing the machine.
@@ -38,7 +38,7 @@ The recipes are data in `src/common/tec1/monitors.ts`, each read from its listin
 learner types (`test/tec1-hw/inject.test.ts`). A started program has the SP its monitor leaves: 0FF0h under MON-1,
 0FD0h under MON-1A and 1B, 08C0h under MON-2, 3BFCh under SCM, 081Eh under JMON.
 
-## Decisions (D1-D13, as the plan recommended)
+## Decisions (D1-D13)
 
 - **D1 provenance.** Klive's own code from the research pack. MAME's `tec1.cpp` (BSD-3) and wicked-tec1 are read
   for interface facts only. Colin Mitchell has not released the TEC design: Klive ships behaviour, no design file.

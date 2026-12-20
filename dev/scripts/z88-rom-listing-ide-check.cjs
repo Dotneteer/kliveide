@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 
 /*
- * The Z88 OZ 4.7 ROM page listings in the running IDE (`dev/plans/Z88_OZ47_ROM_ANNOTATIONS_PLAN.md`,
- * Phase 3, "Across banks"): a ROM page document names an absolute operand where its run runs, and from
+ * The Z88 OZ 4.7 ROM page listings in the running IDE: a ROM page document names an absolute operand where its run runs, and from
  * the pages paged in with it (`romRunNaming.ts`), not as if the whole page ran where it is listed.
  *
  * Launches the built Klive under Playwright (`dev/scripts/doc-shots/harness.cjs`) with a throwaway home

@@ -1,6 +1,6 @@
 /**
- * The screen file viewers (`dev/plans/SCREEN_FILE_VIEWERS_PLAN.md`) in the running IDE: every sample
- * of `dev/plans/screen-file-viewers/samples/` opened in its viewer, one shot each, staged under
+ * The screen file viewers in the running IDE: every sample
+ * of `dev/scripts/doc-shots/screen-file-samples/` opened in its viewer, one shot each, staged under
  * `.local/doc-shots/dev/screen-files/` for review (not published). A check of the viewers in the
  * real app, wide and narrow, rather than a docs page.
  *
@@ -16,7 +16,7 @@ const fs = require("fs");
 const { fixtureProjectFolder, REPO } = require("../harness.cjs");
 const { park, projectWithSource } = require("../guides-helpers.cjs");
 
-const SAMPLES = path.join(REPO, "dev", "plans", "screen-file-viewers", "samples");
+const SAMPLES = path.join(REPO, "dev", "scripts", "doc-shots", "screen-file-samples");
 const DOCS = '[class*="_documentArea_"], [class*="_documentsContainer_"]';
 const THEME = process.env.SCREEN_FILES_THEME === "light" ? "light" : "dark";
 const SHOTS = THEME === "light" ? "dev/screen-files/light" : "dev/screen-files";

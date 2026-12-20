@@ -1,5 +1,5 @@
 /*
- * The audio mixer of a WASM core (`dev/plans/AUDIO_MIXER_PLAN.md` §3): a core that exports the mixer's
+ * The audio mixer of a WASM core: a core that exports the mixer's
  * functions under its prefix (`<prefix>AudioSetChannelGain`, `AudioGetChannelGain`,
  * `AudioSetTapsEnabled`, `AudioTapsPtr`, `GetAudioChannelCount`) and a table of its sources, each
  * with the core's slot for it. The Spectrum family's table is `zxSpectrum/spectrumAudioChannels.ts`,

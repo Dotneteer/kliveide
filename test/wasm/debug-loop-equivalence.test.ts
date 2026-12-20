@@ -140,7 +140,7 @@ const MACHINES: Record<string, () => Promise<Setup>> = {
     return { machine: s.machine as unknown as Machine, prefix: "tvc", base: 0x8000, counter: 0x9000, di: true, port: 0x0058 };
   },
   // --- The program and its counter in video RAM (page 2 = segment FCh) and the port NICK's (80h): every
-  // --- fetch, counter access and port read is held for NICK's slot grid (`dev/plans/ENTERPRISE_PLAN.md` §6)
+  // --- fetch, counter access and port read is held for NICK's slot grid
   ep: async () => {
     const s = await createEpSession();
     s.runFrames(20);
@@ -149,22 +149,21 @@ const MACHINES: Record<string, () => Promise<Setup>> = {
   },
   // --- The program and its counter in internal RAM (page 1 at 8000h, HMPR = 1), and the port the ASIC's
   // --- (F9h, STATUS): every fetch, counter access and port read waits on the ASIC's contention
-  // --- (`dev/plans/SAM_COUPE_PLAN.md` §3.2)
   sam: async () => {
     const s = await createSamSession();
     s.runFrames(20);
     s.wasm.samWritePort(0x00fb, 0x01);
     return { machine: s.machine as unknown as Machine, prefix: "sam", base: 0x8000, counter: 0x9000, di: true, port: 0x00f9 };
   },
-  // --- The program, its stack and its counter in the 8K of RAM (2000h-3FFFh), and the keypad's port (86h)
-  // --- (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.3); the board has no interrupt source
+  // --- The program, its stack and its counter in the 8K of RAM (2000h-3FFFh), and the keypad's port (86h); the board
+  // has no interrupt source
   sc: async () => {
     const s = await createScSession();
     s.runFrames(20);
     return { machine: s.machine as unknown as Machine, prefix: "sc", base: 0x2800, counter: 0x3000, di: true, port: 0x0086 };
   },
-  // --- The program, its stack and its counter in MON-1B's 2K of RAM (0800h-0FFFh), and the keypad's port (00h)
-  // --- (`dev/plans/TEC1_PLAN.md` §6); the board has no maskable interrupt source
+  // --- The program, its stack and its counter in MON-1B's 2K of RAM (0800h-0FFFh), and the keypad's port (00h); the
+  // board has no maskable interrupt source
   tec1: async () => {
     const s = await createTec1Session({ model: "tec1d" });
     s.runFrames(20);

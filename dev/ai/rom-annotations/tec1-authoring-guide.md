@@ -18,7 +18,7 @@ JMON and the utilities ROM are the user's files: Klive ships nothing for them.
 
 The GPL monitors' only listings are John Hardy's commented reconstructions (his tec-1 repository), and MAME and the
 magazines name the routines too. **None of them is opened for annotation work**, and neither is anything in this
-repository that quotes them: `dev/research/tec-1/`, `dev/plans/TEC1_PLAN.md`, `dev/ai/tec-1.md`,
+repository that quotes them: `dev/research/tec-1/`, `dev/ai/tec-1.md`,
 `src/common/tec1/monitors.ts` and `codePlacement.ts`, `test/tec1-hw/`, the harness and core READMEs, the docs pages,
 the SCM sidecars and `import-scm-listing.cjs` (SCM carries MON-1's tune code under its listing's names). A comment in
 `test/harness/tec1/session.ts` quotes one listing label for the font table; it was seen and not used.

@@ -57,7 +57,7 @@ const SOCKET = { "2716": 0, "2732": 1, "8k": 2 } as const;
 const STORE_UTIL = 0x1800;
 
 /**
- * A TEC-1 on the WASM core (`wasm/tec1/`, `dev/plans/TEC1_PLAN.md`). Everything a trainer board shares is
+ * A TEC-1 on the WASM core (`wasm/tec1/`). Everything a trainer board shares is
  * `TrainerWasmMachine`; this class is the TEC-1's wiring: the model's board profile, its monitor ROM and
  * socket, the clock setting, the panel and keys, Shift and MON SELECT, and Run's recipe per monitor.
  */
@@ -274,7 +274,7 @@ export class Tec1WasmV2Machine extends TrainerWasmMachine {
   }
 
   // ==========================================================================================
-  // Code injection (`dev/plans/TEC1_PLAN.md` §3.6, D9)
+  // Code injection
 
   /**
    * The monitor Run talks to: on the 2732, the half MON SELECT picked at the last reset (the switch takes effect at

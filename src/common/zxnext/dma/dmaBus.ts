@@ -1,5 +1,5 @@
 /*
- * The DMA Bus Timeline (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §13): the core's ring of bus holds,
+ * The DMA Bus Timeline: the core's ring of bus holds,
  * decoded, and the per-frame figures the document shows. Pure: shared by the emulator process (which
  * copies the ring) and the renderer. The record layout is `zxnext-dma.c`'s (`zxnextDmaBusCloseHold`).
  */

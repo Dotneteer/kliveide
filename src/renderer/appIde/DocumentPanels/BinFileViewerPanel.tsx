@@ -15,7 +15,7 @@ import { parseGoToNumber } from "@renderer/features/memoryMap/goToTarget";
 
 /*
  * The binary file viewer: any file Klive has no better viewer for, as a hex dump. It shares the
- * Memory view's frame (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md`): the Go to and Find boxes,
+ * Memory view's frame: the Go to and Find boxes,
  * 8/16/32 bytes a row, Hex/Dec, a cursor and selection, and a read-only inspector of the byte under
  * the cursor. The bytes are the file's, so nothing here writes.
  */

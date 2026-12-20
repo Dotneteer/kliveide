@@ -4,7 +4,7 @@ import { HidePalettesCommand, ShowPalettesCommand } from "@renderer/appIde/comma
 import { onPaletteReveal } from "@renderer/features/next-palette/paletteReveal";
 import { createMockContext } from "./test-helpers/mock-context";
 
-// --- NEXT_PALETTE_DEBUGGING_PLAN §4: `show-palettes [<device>]` opens $palettes, `hide-palettes` closes it
+// --- Palette commands: `show-palettes [<device>]` opens $palettes, `hide-palettes` closes it
 
 const next = (context: any) =>
   context.service.machineService.getMachineInfo.mockReturnValue({ machine: { machineId: "zxnext" } });

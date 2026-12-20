@@ -220,7 +220,7 @@ class MainApiImpl {
 
   /**
    * A file on the ZX Spectrum Next's current SD card (the selected card, or the model's own), read
-   * under the SD card lock (`dev/plans/TBBLUE_TBU_VIEWER_PLAN.md`, Phase 5)
+   * under the SD card lock
    */
   async readNextSdCardFile(_name: string): Promise<NextSdCardFileResult> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
@@ -608,7 +608,7 @@ class MainApiImpl {
    * fingerprint: the Next model's card, or the DivMMC's, whatever machine runs now; undefined when
    * there is no image file.
    * @param _offerDownload A Next model whose card is not on this computer offers the download first
-   * (NEXT_SD_CARDS_PLAN phase 5) and throws when the user does not get it
+   * and throws when the user does not get it
    */
   async getSdCardFingerprintFor(
     _machineId: string,
@@ -1096,7 +1096,7 @@ class MainApiImpl {
   }
 
   /**
-   * Starts downloading a ZX Spectrum Next ROM set's SD base card (NEXT_SD_CARDS_PLAN phase 4); returns
+   * Starts downloading a ZX Spectrum Next ROM set's SD base card; returns
    * at once. The download dialog polls `getNextSdCardDownloadStatus`.
    * @param _setId The ROM set (`nextRomSets.json`)
    */
@@ -1211,7 +1211,7 @@ class MainApiImpl {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
-  // --- Floating document windows (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.4)
+  // --- Floating document windows
 
   /**
    * Opens a document in a new floating window (Pop Out to Window). The caller closes its own tab

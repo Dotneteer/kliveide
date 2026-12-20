@@ -6,7 +6,7 @@ import { TBU_SECTOR, parseTbuFile } from "@common/zxnext/tbuFile";
 import { BITSTREAM_PACKET_LIMIT, bitstreamRegisterName, decodeBitstreamPackets } from "@common/zxnext/xilinxBitstream";
 
 /*
- * The bitstream packet list of the TBU viewer (`dev/plans/TBBLUE_TBU_VIEWER_PLAN.md` D8), on bitstreams
+ * The bitstream packet list of the TBU viewer, on bitstreams
  * built here in the shape of the Next's (UG380 for Spartan-6, UG470 for 7-series).
  * `TBU_REAL_FILES` decodes every image of real TBU files as well, never in CI.
  */

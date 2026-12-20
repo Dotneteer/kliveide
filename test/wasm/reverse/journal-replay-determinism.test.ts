@@ -547,7 +547,7 @@ async function tvcMachine(): Promise<Driver> {
 }
 
 /**
- * The Enterprise 128 at IS-BASIC's prompt (`dev/plans/ENTERPRISE_PLAN.md` §11): the video and 1 Hz
+ * The Enterprise 128 at IS-BASIC's prompt: the video and 1 Hz
  * interrupts, DAVE's waits and NICK's stretch. Inputs besides keys: memory edits, NICK's border and
  * FIXBIAS ports, DAVE's sound registers and the keyboard row select.
  */
@@ -585,7 +585,7 @@ async function epMachine(): Promise<Driver> {
 }
 
 /**
- * The Southern Cross at the monitor (`dev/plans/SOUTHERN_CROSS_PLAN.md`): the display scan, the beeps and
+ * The Southern Cross at the monitor: the display scan, the beeps and
  * the 74C923's debounce. Inputs besides keys (RESET among them, which pulses /RESET): RAM edits, the
  * segment and scan latches (84h, 85h), a keypad read (86h) and the FAST/SLOW switch.
  */
@@ -622,7 +622,7 @@ async function scMachine(): Promise<Driver> {
 }
 
 /**
- * The TEC-1D at MON-1B (`dev/plans/TEC1_PLAN.md`): the display scan, the beeps, the 74C923's debounce and the NMI
+ * The TEC-1D at MON-1B: the display scan, the beeps, the 74C923's debounce and the NMI
  * it raises. Inputs besides keys (RESET among them, Shift on bit 5): RAM edits, the digit and segment latches
  * (01h, 02h), a port 0 read and a clock change at the frame boundary.
  */
@@ -712,7 +712,7 @@ async function tec1gMachine(): Promise<Driver> {
 }
 
 /**
- * The SAM Coupé 512K at SAM BASIC's editor (`dev/plans/SAM_COUPE_PLAN.md` §11): the frame and line
+ * The SAM Coupé 512K at SAM BASIC's editor: the frame and line
  * interrupts, the ASIC's contention. Inputs besides keys: memory edits, the border port FEh, a CLUT
  * entry (F8h, the entry in the high byte), the SAA's address and data ports and a STATUS read.
  */

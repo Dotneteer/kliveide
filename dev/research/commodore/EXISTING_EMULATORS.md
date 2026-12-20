@@ -10,7 +10,7 @@ sources disagree, both are kept.
 
 This pack is facts, not a plan. It follows the shape of `dev/research/sam-coupe/EXISTING_EMULATORS.md`
 and `dev/research/enterprise128/EXISTING_EMULATORS.md`, and uses the provenance vocabulary of
-`dev/plans/SAM_COUPE_PLAN.md` §0.1 / §16 D1, D3: **port** (permissive, with notices), **facts only**
+the SAM Coupé work (`dev/ai/sam-coupe.md` D1, D3): **port** (permissive, with notices), **facts only**
 (GPL or similar: read for facts, recorded in Klive's words, no code), **oracle** (run the program,
 record observed results of Klive's own test programs, never in CI), **not at all** (no licence, or
 licence forbids).

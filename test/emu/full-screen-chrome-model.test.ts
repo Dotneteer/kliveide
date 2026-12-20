@@ -12,8 +12,7 @@ import {
 } from "@renderer/appEmu/fullScreen/fullScreenChromeModel";
 
 /*
- * When the emulator's full screen mode shows its toolbar and status bar
- * (`dev/plans/EMU_FULL_SCREEN_MODE_PLAN.md` §2.3), with a fake clock.
+ * When the emulator's full screen mode shows its toolbar and status bar, with a fake clock.
  */
 
 const H = 800;

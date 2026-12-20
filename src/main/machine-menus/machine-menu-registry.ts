@@ -202,7 +202,7 @@ export const machineMenuRegistry: Record<string, MachineMenuInfo> = {
     viewItems: combine(spectrumIdeRenderer, nextViewsMenuRenderer),
     debugItems: nextDebugMenuRenderer,
     // --- No `initializer`: a model's SD card working copy is made the first time the model is set up,
-    // --- not at every start for every user (`dev/plans/NEXT_SD_CARDS_PLAN.md`, phase 2)
+    // --- not at every start for every user
     setup: setupZxSpectrumNext
   }
 };

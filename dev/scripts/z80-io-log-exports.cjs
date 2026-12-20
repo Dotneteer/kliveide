@@ -1,6 +1,6 @@
 /*
  * The I/O log's exports and statics, the same in every core that logs ports
- * (`src/emu/z80/wasm/z80-io-log.c`, `dev/plans/SOUTHERN_CROSS_PLAN.md` §3.6). A core's build script adds
+ * (`src/emu/z80/wasm/z80-io-log.c`). A core's build script adds
  * both lists; `src/common/ioLog/ioLog.ts` reads the ring through these exports on every core.
  */
 

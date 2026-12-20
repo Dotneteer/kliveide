@@ -74,7 +74,7 @@ describe("ExplorerContextMenu: file-type entries", () => {
   });
 });
 
-// --- `dev/plans/PLAIN_FOLDER_TO_PROJECT_PLAN.md` §3.5 and decision Q6
+// --- Plain folders
 describe("ExplorerContextMenu: plain folders", () => {
   function renderMenu(options: {
     isKliveProject: boolean;

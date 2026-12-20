@@ -8,7 +8,7 @@ import {
 } from "@common/southernCross/codePlacement";
 
 /*
- * Exporting Southern Cross code (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.5): Intel HEX, the format the
+ * Exporting Southern Cross code: Intel HEX, the format the
  * board's own tools load (an EPROM programmer, the monitor's serial loader). The placement rules are
  * Run's (`common/southernCross/codePlacement.ts`), so what Export writes is what Run executes.
  */

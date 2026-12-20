@@ -1,5 +1,5 @@
 /*
- * The light model of a front-panel machine (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.2, §4.1): any set of
+ * The light model of a front-panel machine: any set of
  * on/off lights - LED segments, single LEDs - whose brightness the eye integrates over time. The
  * Southern Cross is the first user; the next trainer with digits or LEDs includes this file too
  * (`dev/ai/front-panel-machines.md`).

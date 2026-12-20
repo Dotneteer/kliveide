@@ -3,7 +3,7 @@ import { memo, useLayoutEffect, useRef } from "react";
 import styles from "./ScreenFileViewer.module.scss";
 
 /*
- * The chrome over a screen file's picture (`dev/plans/SCREEN_FILE_VIEWERS_PLAN.md`, D3): the attribute
+ * The chrome over a screen file's picture: the attribute
  * grid, bank outlines with their labels, the hover box and the pinned pixel, on **one** canvas, in the
  * `--color-screenfile-*` tokens read from the element, so the theme decides. The picture under it is
  * the machine's colours and never changes with the theme.

@@ -3,7 +3,7 @@ import { SAM_FILE_CODE, buildMgtImage } from "./mgtImage";
 import { samExecPageForm, samLinearImage, type SamPlacement } from "./codePlacement";
 
 /*
- * The disk Run boots and the `.mgt` export writes (`dev/plans/SAM_COUPE_PLAN.md` §3.4, §12, D7): Klive's
+ * The disk Run boots and the `.mgt` export writes: Klive's
  * boot loader (`src/public/sam/sam-klive-boot.asm`) as the first file, at track 4 sector 1 with "BOOT" at
  * byte 256, then the program as a CODE file with its start page and offset and its exec address. The
  * ROM's F9 loads the loader, the loader loads the program and starts it. No DOS is needed.

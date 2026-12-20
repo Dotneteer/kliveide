@@ -11,7 +11,7 @@ import { MicrodriveFileSystem } from "@common/diskfs/mdrfs";
 import type { DiskFileSystem } from "@common/diskfs/types";
 
 /*
- * A Sinclair BASIC build as a file (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md §7, Export): a tape with
+ * A Sinclair BASIC build as a file (Export): a tape with
  * the program (header with the tape name and the autostart line, then the program block), or a disk
  * whose own boot loads it - `DISK` on a +3 (the Loader), `boot` under TR-DOS, `run` on a Microdrive
  * cartridge (RUN with no program loads it). The variables area is empty, as after a fresh build.

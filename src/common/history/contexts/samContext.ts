@@ -1,6 +1,5 @@
 /*
- * The SAM Coupé's 16-byte history context (`samHistoryContext` in `sam.c`, `dev/plans/SAM_COUPE_PLAN.md`
- * §11):
+ * The SAM Coupé's 16-byte history context (`samHistoryContext` in `sam.c`):
  *   0  LMPR (FAh), 1 HMPR (FBh), 2 VMPR (FCh), 3 LEPR (80h), 4 HEPR (81h), as last written
  *   5  the internal pages fitted: 32 (512K) or 16 (256K)
  *

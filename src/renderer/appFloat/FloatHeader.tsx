@@ -27,7 +27,7 @@ type Props = {
 };
 
 /**
- * The header of a floating document window (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §2.2): the
+ * The header of a floating document window: the
  * document's icon and name with the marks its tab shows, then Dock and Close. The window is
  * frameless, so the header is its drag region.
  */

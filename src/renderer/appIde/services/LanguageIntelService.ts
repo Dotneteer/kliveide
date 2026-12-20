@@ -53,7 +53,7 @@ export interface ILanguageIntelService {
    */
   getLineAddress(fileIndex: number, lineNumber: number): LineAddressInfo | undefined;
 
-  /** The `.dma` programs whose lines are in the given file (NEXT_DMA_DEBUGGING_PLAN §10.3). */
+  /** The `.dma` programs whose lines are in the given file. */
   getDmaPrograms?(fileIndex: number): DmaProgram<number>[];
 }
 

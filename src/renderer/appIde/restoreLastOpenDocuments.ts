@@ -96,7 +96,7 @@ export async function restoreLastOpenDocuments(
 
 /**
  * Reopens the documents that were floating when the workspace was saved, each in its window with
- * its bounds (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` Q3). A document already open in the IDE
+ * its bounds. A document already open in the IDE
  * (or already floating) is left where it is; one that no longer exists is skipped.
  */
 export async function restoreFloatingDocuments(
@@ -172,7 +172,7 @@ async function restoreAreaDocuments(
 /**
  * Turns a saved document back into an openable one, with its position and view state: what the
  * workspace restore does, and what moving a document between windows does
- * (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.4). Undefined when it cannot be restored.
+ *. Undefined when it cannot be restored.
  */
 export function restoreDocument(
   savedDocument: SavedDocumentInfo,

@@ -181,7 +181,7 @@ export const SpriteEditor = ({ context, readOnly }: Props) => {
   const [currentTool, setCurrentTool] = useState<SpriteTools>();
   /*
    * 8-bit or 4-bit, and the palette offset a 4-bit sheet is drawn with
-   * (`dev/plans/SPRITE_EDITOR_4BIT_PLAN.md`). A 4-bit sprite is still 256 pixel values in memory,
+   *. A 4-bit sprite is still 256 pixel values in memory,
    * each 0..15; only the file boundary packs them, so nothing below the editor knows the format.
    */
   const [format, setFormat] = useState<SprFormat>(DEFAULT_SPR_FORMAT);

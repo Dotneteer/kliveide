@@ -233,7 +233,7 @@ describe("PalettePanel", () => {
     });
   });
 
-  describe("palette changes (NEXT_PALETTE_DEBUGGING_PLAN §5)", () => {
+  describe("palette changes", () => {
     /** Written marks: `slot` (the $43 order) with `count` entries from index 0 */
     const writtenMarks = (slot: number, count: number) => {
       const bytes = new Array(256).fill(0);
@@ -281,7 +281,7 @@ describe("PalettePanel", () => {
     expect(screen.getByText("No palette information")).toBeTruthy();
   });
 
-  // --- NEXT_PALETTE_DEBUGGING_PLAN §4 (mockup 1): the breakpoint dot and the pop-out button
+  // --- The breakpoint dot and the pop-out button
   describe("palette breakpoints and the Palette document", () => {
     it("marks a device an enabled pal: breakpoint watches, and no other", async () => {
       emuApi.listBreakpoints.mockResolvedValue({

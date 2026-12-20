@@ -1574,17 +1574,17 @@ class MainMessageProcessor {
     };
   }
 
-  /** The models that need a download before they run, for the model lists (NEXT_SD_CARDS_PLAN phase 5) */
+  /** The models that need a download before they run, for the model lists */
   async getModelsNeedingDownload(): Promise<Record<string, number>> {
     return nextModelsNeedingDownload();
   }
 
-  /** Runs a machine's setup before a switch the emulator makes itself (NEXT_SD_CARDS_PLAN phase 5) */
+  /** Runs a machine's setup before a switch the emulator makes itself */
   async prepareMachine(machineId: string, modelId?: string): Promise<boolean> {
     return (await machineMenuRegistry[machineId]?.setup?.(modelId)) !== false;
   }
 
-  /** Starts downloading a Next ROM set's SD base card (NEXT_SD_CARDS_PLAN phase 4) */
+  /** Starts downloading a Next ROM set's SD base card */
   async startNextSdCardDownload(setId: string): Promise<void> {
     startNextSdCardDownload(setId);
   }
@@ -1609,7 +1609,7 @@ class MainMessageProcessor {
     try {
       return await withSdCardAccess(() => ({ totalSectors: getSdCardDevice(card).totalSectors }));
     } catch (err) {
-      // --- Said where the user looks, not only in the console (NEXT_SD_CARDS_PLAN phase 5): the machine
+      // --- Said where the user looks, not only in the console: the machine
       // --- then runs with no card it can read
       await logEmuEvent(`The SD card cannot be read: ${err instanceof Error ? err.message : String(err)}`, "bright-red");
       throw err;
@@ -1692,7 +1692,7 @@ class MainMessageProcessor {
     bringEmuWindowToFront();
   }
 
-  // --- Floating document windows (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.4)
+  // --- Floating document windows
 
   async openFloatingDocument(request: FloatingDocumentRequest): Promise<FloatingDocumentResult> {
     if (!request || typeof request !== "object" || typeof request.document?.id !== "string") {

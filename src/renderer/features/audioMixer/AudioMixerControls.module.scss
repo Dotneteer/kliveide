@@ -1,7 +1,7 @@
 @use "@styles/core.scss" as *;
 
 /*
- * The audio mixer's mute and solo buttons (`dev/plans/AUDIO_MIXER_PLAN.md` §3.4). On: mute in the
+ * The audio mixer's mute and solo buttons. On: mute in the
  * error hue, solo in the warning hue - a mixing desk's red and yellow, from the status tokens, so they
  * read the same with every accent.
  */

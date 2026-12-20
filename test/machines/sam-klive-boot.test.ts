@@ -7,7 +7,7 @@ import { Z80Assembler } from "@main/z80-compiler/z80-assembler";
 import { SAM_KLIVE_BOOT_IMAGE } from "@common/samcoupe/samKliveBootImage";
 
 /*
- * Klive's SAM boot loader (`dev/plans/SAM_COUPE_PLAN.md` §9.3, D7): the shipped image
+ * Klive's SAM boot loader: the shipped image
  * (`src/common/samcoupe/samKliveBootImage.ts`) is exactly what Klive's assembler makes of its source, the
  * file's data from 8009h. `SAM_BOOT_WRITE=1` writes the image module.
  */

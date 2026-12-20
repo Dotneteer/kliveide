@@ -4,8 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 /*
- * Every way to a ZX Spectrum Next goes through the SD card gate (`dev/plans/NEXT_SD_CARDS_PLAN.md`,
- * phase 5): the machine's setup runs before the emulator switches. The main process switches only
+ * Every way to a ZX Spectrum Next goes through the SD card gate: the machine's setup runs before the emulator
+ * switches. The main process switches only
  * through `changeMachineType` (`registeredMachines.ts`), which runs the setup; the emulator's own
  * switches that may land on a Next (a machine state file, a debug recording) ask the main process to
  * run it first. These read the sources: the entry points pull in the whole app.

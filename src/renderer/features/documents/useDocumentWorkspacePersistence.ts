@@ -42,7 +42,7 @@ export type SavedDocumentAreaInfo = {
 
 /**
  * A document that was floating in its own window when the workspace was saved
- * (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` Q3): reopening the project reopens it floating
+ *: reopening the project reopens it floating
  */
 export type SavedFloatingDocumentInfo = {
   document: SavedDocumentInfo;

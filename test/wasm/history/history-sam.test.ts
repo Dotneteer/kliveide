@@ -6,7 +6,7 @@ import { describeHistoryCore, history } from "./historyCoreSuite";
 import { samDriver } from "./drivers";
 
 /*
- * The SAM Coupé's execution history (`dev/plans/SAM_COUPE_PLAN.md` §11): the shared suite on both models,
+ * The SAM Coupé's execution history: the shared suite on both models,
  * and the machine's own context - LMPR, HMPR, VMPR, the external page registers and the pages fitted.
  */
 

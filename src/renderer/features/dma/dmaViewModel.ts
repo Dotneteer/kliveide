@@ -12,7 +12,7 @@ import {
 } from "@common/zxnext/dma/dmaState";
 
 /**
- * The DMA panel's model (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §3.1, §3.3): the derived state, the
+ * The DMA panel's model: the derived state, the
  * progress and pacing figures, the step-aside sources and the diagnostics. Pure and text-free: it holds
  * ids and arguments, the panel formats them (keys at definition, text at display).
  */

@@ -4,7 +4,7 @@ import { NEXT_PROFILE_IDS, NEXT_PROFILES } from "@emu/machines/zxNext/nextProfil
 import { createTestZxNextWasmMachine } from "./wasm-next-test-helpers";
 
 /*
- * The DMA panel's snapshot (`zxnextGetDmaStatePtr`, `dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §3.2): its
+ * The DMA panel's snapshot (`zxnextGetDmaStatePtr`): its
  * byte layout against `decodeDmaState`, on a profile without and one with the zxnDDMA, and that taking
  * it leaves the read sequence where it was.
  */

@@ -2,7 +2,7 @@ import { SysVar, SysVarType } from "@abstractions/SysVar";
 
 /*
  * SAM BASIC's system variables, for the System Variables panel and for naming the operands that read
- * them (`dev/plans/SAM_COUPE_PLAN.md` §11). Addresses are in section B (page 0) under BASIC's paging.
+ * them. Addresses are in section B (page 0) under BASIC's paging.
  *
  * The names and addresses are MGT's, from the SAM Coupé Technical Manual v3.0 (its variables and vector
  * lists, checked against the manual's text on 2026-11-28), not from any emulator's symbol file; the

@@ -74,22 +74,22 @@ export function isTvcModelType(modelType: number | undefined): boolean {
   return modelType === SpectrumModelType.TVC;
 }
 
-/** Whether a model type is the Enterprise 64/128's, both models (`dev/plans/ENTERPRISE_PLAN.md` §12) */
+/** Whether a model type is the Enterprise 64/128's, both models */
 export function isEnterpriseModelType(modelType: number | undefined): boolean {
   return modelType === SpectrumModelType.Enterprise;
 }
 
-/** Whether a model type is the SAM Coupé's, both models (`dev/plans/SAM_COUPE_PLAN.md` §12) */
+/** Whether a model type is the SAM Coupé's, both models */
 export function isSamCoupeModelType(modelType: number | undefined): boolean {
   return modelType === SpectrumModelType.SamCoupe;
 }
 
-/** Whether a model type is the Southern Cross's (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.5) */
+/** Whether a model type is the Southern Cross's */
 export function isSouthernCrossModelType(modelType: number | undefined): boolean {
   return modelType === SpectrumModelType.SouthernCross;
 }
 
-/** Whether a model type is the TEC-1's, every model of it (`dev/plans/TEC1_PLAN.md` D3) */
+/** Whether a model type is the TEC-1's, every model of it */
 export function isTec1ModelType(modelType: number | undefined): boolean {
   return modelType === SpectrumModelType.TEC1;
 }

@@ -2,7 +2,7 @@ import type { ByteMarks } from "@renderer/features/memory/MemoryDumpSection";
 import type { TypeOver } from "./memoryEdit";
 
 /*
- * The marks a dump row's bytes carry (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §5.1): the cursor,
+ * The marks a dump row's bytes carry: the cursor,
  * the selection, find matches, memory-breakpoint bytes, bytes changed since a baseline, the byte
  * being typed over, and the selected DMA transfer's ranges. Shared by the live Memory view and the file and bank dumps, so a cursor or a
  * find match looks the same in every one. Built only for rendered rows; `key` sums the marks up so
@@ -25,7 +25,7 @@ export type RowMarkState = {
   baseline?: ArrayLike<number>;
   bytes?: ArrayLike<number>;
   /**
-   * The selected DMA transfer's overlay (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §14.2), as view indexes:
+   * The selected DMA transfer's overlay, as view indexes:
    * the ranges it read and wrote (inclusive) and the working addresses of a running one
    */
   dmaRead?: readonly (readonly [number, number])[];

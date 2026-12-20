@@ -6,7 +6,7 @@ import { ScKeyCode } from "@emu/machines/southernCross/ScKeyCode";
 import { createScSession } from "../harness/southernCross";
 
 /*
- * The I/O log (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.6, D12) on the real monitor: off by default, then every
+ * The I/O log on the real monitor: off by default, then every
  * CPU port access with its frame, T-state, instruction, port, value and decoded device.
  */
 describe("Southern Cross I/O log", () => {

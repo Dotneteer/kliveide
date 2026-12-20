@@ -1,6 +1,6 @@
 /*
- * The audio mixer's per-source gains and taps for a core with a handful of sources
- * (`dev/plans/AUDIO_MIXER_PLAN.md` §3.1, phase 3): the Cambridge Z88, the Videoton TVC and the
+ * The audio mixer's per-source gains and taps for a core with a handful of sources:
+ * the Cambridge Z88, the Videoton TVC and the
  * Enterprise. The Spectrum family (and the HT-1080Z, whose AY is the Spectrum's) has its own,
  * `zxSpectrum/wasm/common/zx-spectrum-audio-channels.c`, the Next `zxnext-audio-channels.c`; the rules
  * are the same:

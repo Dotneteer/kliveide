@@ -1,6 +1,6 @@
 /*
  * What each memory partition of a machine *is*: the model the Memory and Disassembly views' shared
- * frame reads (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §7) - the partition row's chips, the
+ * frame reads - the partition row's chips, the
  * Bank map's grid and the inspector's Location section.
  *
  * A machine already names its partitions (`getPartitionLabels/Descriptions/Groups`). This adds what

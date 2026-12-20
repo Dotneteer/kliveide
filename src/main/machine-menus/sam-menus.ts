@@ -31,7 +31,7 @@ function drivesOf(config: Record<string, any>): number {
 }
 
 /**
- * The SAM Coupé's tape (`dev/plans/SAM_COUPE_PLAN.md` §9.4): a `.tap` or `.tzx` goes in the deck, and plays
+ * The SAM Coupé's tape: a `.tap` or `.tzx` goes in the deck, and plays
  * when the user presses Play or Load and Run types `LOAD ""` (the SAM has no motor control). Fast load
  * runs the machine faster while the tape plays.
  */
@@ -90,7 +90,7 @@ export const samTapeMenuRenderer: MachineMenuRenderer = (windowInfo) => {
 };
 
 /**
- * The internal disk drives (`dev/plans/SAM_COUPE_PLAN.md` §10): how many are fitted (`MC_SAM_DRIVES`, which
+ * The internal disk drives: how many are fitted (`MC_SAM_DRIVES`, which
  * restarts the machine), and the fitted drives' items - the Spectrum's disk menu, without its "create a
  * disk" (that makes a +3 image).
  */
@@ -116,7 +116,7 @@ export const samDiskMenuRenderer: MachineMenuRenderer = (windowInfo, machine, mo
 };
 
 /**
- * The SAM Coupé's hardware items (`dev/plans/SAM_COUPE_PLAN.md` §4.3): the mouse interface (`MC_SAM_MOUSE`)
+ * The SAM Coupé's hardware items: the mouse interface (`MC_SAM_MOUSE`)
  * and the bundled ROM version (`MC_SAM_ROM`: 3.0, the default, or 3.1). Each restarts the machine.
  */
 export const samHardwareRenderer: MachineMenuRenderer = (_windowInfo, _machine, model, config) => {

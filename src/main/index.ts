@@ -136,8 +136,8 @@ process.env.DIST = join(process.env.DIST_ELECTRON, "dist");
 process.env.PUBLIC = app.isPackaged
   ? process.resourcesPath
   : join(process.env.DIST_ELECTRON, "src/public");
-// --- A development run finds the Next's SD base cards where `npm run next-sd:fetch` puts them
-// --- (`dev/plans/NEXT_SD_CARDS_PLAN.md` D-6); a packaged app has only its own. A development run
+// --- A development run finds the Next's SD base cards where `npm run next-sd:fetch` puts them; a packaged app has
+// only its own. A development run
 // --- started with the variable set keeps it: another folder, or empty for no cards (the manual
 // --- tests and the doc screenshots use that to see a model whose card must be downloaded)
 process.env.KLIVE_NEXT_SD_DEV_CARDS = app.isPackaged
@@ -374,7 +374,7 @@ async function createAppWindows() {
   registerMainToEmuMessenger(emuWindow);
   registerMainToIdeMessenger(ideWindow);
 
-  // --- Floating document windows (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.6)
+  // --- Floating document windows
   initFloatingWindows({
     createWindow: createFloatingWindow,
     defaultBounds: defaultFloatingWindowBounds,
@@ -492,8 +492,8 @@ async function createAppWindows() {
         }
       }
       if (outcome === "declined" && machineId === MI_ZXNEXT && modelId !== NEW_PROJECT_NEXT_PROFILE_ID) {
-        // --- The saved Next model's SD card is not here and the user did not download it
-        // --- (NEXT_SD_CARDS_PLAN Q1): this session runs the default model, and the settings keep the
+        // --- The saved Next model's SD card is not here and the user did not download it: this session runs the
+        // default model, and the settings keep the
         // --- saved one until the user changes the machine on purpose
         setStandIn({ machineId, modelId, config: machineConfig });
         const standIn = NEW_PROJECT_NEXT_PROFILE_ID;
@@ -738,7 +738,7 @@ async function createAppWindows() {
   });
 
   // --- Leaving native full screen by any route (the green button, Ctrl+Cmd+F, the OS's gesture)
-  // --- also ends the emulator's full screen mode (`dev/plans/EMU_FULL_SCREEN_MODE_PLAN.md` §2.1)
+  // --- also ends the emulator's full screen mode
   emuWindow.on("leave-full-screen", () => {
     onEmuWindowLeftFullScreen((action) => mainStore.dispatch(action, "main"));
   });
@@ -831,7 +831,6 @@ app.on("activate", () => {
 
 // --- The renderers' requests: the emulator, the IDE and the floating document windows share one
 // --- handler, which answers the renderer that sent the request
-// --- (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.2)
 function registerRendererRequestChannel(
   requestChannel: "EmuToMain" | "IdeToMain" | "FloatToMain",
   responseChannel: "EmuToMainResponse" | "IdeToMainResponse" | "FloatToMainResponse",
@@ -901,7 +900,7 @@ async function saveOnClose() {
 }
 
 /**
- * Creates the window of a floating document (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §2.2):
+ * Creates the window of a floating document:
  * frameless, with Klive's own header, the same renderer bundle in satellite mode (`?float=<slot>`)
  */
 function createFloatingWindow(slot: FloatSlot, bounds: FloatingWindowBounds | undefined): BrowserWindow {
@@ -991,7 +990,7 @@ export function isEmuWindowVisible() {
 
 /**
  * Whether the IDE has the focus: its window, or a floating document window, which counts as the IDE
- * for the menus (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.6)
+ * for the menus
  */
 export function isIdeWindowFocused() {
   return (

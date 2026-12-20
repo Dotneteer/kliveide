@@ -8,8 +8,7 @@ import { t } from "@common/i18n/i18n";
 
 /*
  * A file on the ZX Spectrum Next's current SD card, opened read-only in its viewer: what `show-tbu`
- * and `show-fw` share (`dev/plans/TBBLUE_TBU_VIEWER_PLAN.md` Phase 5,
- * `dev/plans/TBBLUE_FW_VIEWER_PLAN.md` Phase 3). Each command words its own errors.
+ * and `show-fw` share. Each command words its own errors.
  */
 
 export type NextSdCardFileTexts = {

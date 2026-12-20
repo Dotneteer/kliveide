@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Checks the ZX Spectrum Next SD cards on kliveide.net (`dev/plans/NEXT_SD_CARDS_PLAN.md`, phase 3):
+ * Checks the ZX Spectrum Next SD cards on kliveide.net:
  * downloads every set's published card (or the sets named) and checks its `gzSize` and `gzSha256`, then
  * that it decompresses to the raw card's `size` and `sha256`. By hand and in the release dry run, never
  * in push CI (it downloads ~120 MB).

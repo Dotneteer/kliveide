@@ -2332,7 +2332,7 @@ async function startBackgroundCompile(
     langInfo?.compiler === "Z80Compiler" ||
     langInfo?.compiler === "M6502Compiler" ||
     language === "zxbas" ||
-    // --- The ROM's syntax check runs on Klive's own cores (SINCLAIR_BASIC_LISTING_PLAN D4)
+    // --- The ROM's syntax check runs on Klive's own cores
     language === "sinclairbas";
   if (!allowCompile && !isBuiltInCompiler) {
     return true;

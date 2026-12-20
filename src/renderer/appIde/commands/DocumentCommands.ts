@@ -82,7 +82,7 @@ export class NavigateToDocumentCommand extends IdeCommandBase<NavigateToDocument
       return commandError(t("commands.navDoc.notFound", { file: args.filename }));
     }
 
-    // --- Floating document windows (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §2.3)
+    // --- Floating document windows
     if (await this.navigateElsewhere(context, projNode.data.fullPath, args)) {
       writeSuccessMessage(context.output, t("commands.navDoc.navigated", { file: args.filename }));
       return commandSuccess;

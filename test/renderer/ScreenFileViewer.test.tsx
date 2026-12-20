@@ -7,7 +7,7 @@ import { withHeader } from "@common/diskfs/plus3dos";
 import { scrAttrOffset, scrPixelOffset } from "@common/screenFiles/zxScreen";
 
 /*
- * The screen file viewers (`dev/plans/SCREEN_FILE_VIEWERS_PLAN.md`): one frame for every format. The
+ * The screen file viewers: one frame for every format. The
  * picture, the facts, the probe, the pinned pixel, the colour and FLASH highlights, the resolution
  * switch of an 80K Layer 2 file, and the error card.
  */

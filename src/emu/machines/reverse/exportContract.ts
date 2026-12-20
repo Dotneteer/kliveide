@@ -50,7 +50,7 @@ const SHARED: [RegExp, ExportClass][] = [
   // --- The access profile: volatile flags, page map, counter pool and header
   // --- (`dev/plans/CODE_COVERAGE_AND_HEAT_MAP_PLAN.md` T4, T7)
   [/^z80Profile/, "debug"],
-  // --- The I/O log (`z80-io-log.c`, `dev/plans/SOUTHERN_CROSS_PLAN.md` D12): a volatile ring and its switch
+  // --- The I/O log (`z80-io-log.c`): a volatile ring and its switch
   [/^z80IoLog/, "debug"],
   // --- The breakpoint condition evaluator: volatile arena, slots and environment
   [/^cond/, "debug"]
@@ -99,35 +99,34 @@ const OVERRIDES: Record<string, ExportClass> = {
   TakeCopperHit: "debug",
   SetSpriteWatchArmed: "debug",
   TakeSpriteHit: "debug",
-  // --- The Next's palette tracking and palette-breakpoint watch (NEXT_PALETTE_DEBUGGING_PLAN §3, §5):
+  // --- The Next's palette tracking and palette-breakpoint watch:
   // --- the written marks, the watch and the latch are volatile; the write count is never changed here
   ClearPaletteDirty: "debug",
   SetPaletteWatchFlags: "debug",
   TakePaletteHit: "debug",
   TakeAutoRunHit: "debug",
-  // --- The Next's interrupt event ring and interrupt-stop watch (NEXT_INTERRUPTS_DEBUGGING_PLAN §4.1,
-  // --- §5): all volatile, and recording never changes what the machine does
+  // --- The Next's interrupt event ring and interrupt-stop watch: all volatile, and recording never changes what the machine does
   SetIntWatch: "debug",
   TakeIntHit: "debug",
   IntEventsSetEnabled: "debug",
   IntEventsClear: "debug",
   IntEventsGetCount: "pure",
   IntEventsGetEnabled: "pure",
-  // --- The Next's DMA Port Log (NEXT_DMA_DEBUGGING_PLAN §11.1): volatile, never changes the DMA
+  // --- The Next's DMA Port Log: volatile, never changes the DMA
   DmaLogSetEnabled: "debug",
   DmaLogClear: "debug",
   DmaLogGetCount: "pure",
   DmaLogGetEnabled: "pure",
-  // --- The Next's DMA-stop watch (NEXT_DMA_DEBUGGING_PLAN §12): volatile, never changes the DMA
+  // --- The Next's DMA-stop watch: volatile, never changes the DMA
   SetDmaWatch: "debug",
   SetDmaWatchSlot: "debug",
   TakeDmaHit: "debug",
-  // --- The Next's DMA Bus Timeline (NEXT_DMA_DEBUGGING_PLAN §13.1): volatile, never changes the machine
+  // --- The Next's DMA Bus Timeline: volatile, never changes the machine
   DmaBusSetEnabled: "debug",
   DmaBusClear: "debug",
   DmaBusGetCount: "pure",
   DmaBusGetEnabled: "pure",
-  // --- The Next's DMA Transfers (NEXT_DMA_DEBUGGING_PLAN §14.1): volatile, never changes the machine
+  // --- The Next's DMA Transfers: volatile, never changes the machine
   DmaXferSetEnabled: "debug",
   DmaXferClear: "debug",
   DmaXferGetCount: "pure",

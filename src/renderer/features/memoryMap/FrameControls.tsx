@@ -6,7 +6,7 @@ import { useT } from "@common/i18n/useT";
 import styles from "./MemoryMap.module.scss";
 
 /*
- * The frame toolbar's controls (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §4.1): segmented
+ * The frame toolbar's controls: segmented
  * controls, switches, and the Go to and Find boxes. One strip of fixed-size controls that wraps,
  * never shrinks ("A Toolbar Of Fixed-Size Controls Wraps; It Never Shrinks").
  */

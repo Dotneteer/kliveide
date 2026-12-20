@@ -1,6 +1,6 @@
 # TEC-1 research pack
 
-The hardware facts behind `dev/plans/TEC1_PLAN.md`. Every number below has a source. **UNCONFIRMED** marks
+The hardware facts behind Klive's TEC-1 emulation. Every number below has a source. **UNCONFIRMED** marks
 what no source settles (collected in §14). **DERIVED** marks what Klive worked out from a cited source, such as a
 T-state count of a cited listing or a reading of a schematic; a test pins each of those once a core exists.
 

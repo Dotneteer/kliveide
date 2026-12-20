@@ -1,6 +1,6 @@
 /*
- * The ZX Spectrum Next SD base cards for Klive's developer tools (`dev/plans/NEXT_SD_CARDS_PLAN.md`,
- * phase 3): where they live locally, where they are published, and how their bytes are checked.
+ * The ZX Spectrum Next SD base cards for Klive's developer tools: where they live locally, where they are published,
+ * and how their bytes are checked.
  *
  * - The manifest (`src/common/zxnext/nextRomSets.json`, each set's `sdBaseImage`) is the trust anchor
  *   (D-5): the raw card's `size` and `sha256`, the gzipped card's `gzSize` and `gzSha256`.

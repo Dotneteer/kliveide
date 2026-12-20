@@ -6,7 +6,7 @@ import { dmaLineAt, dmaProgramsOfFile, dmaProgramSummary, groupDmaPrograms, type
 import { computeDmaCodeLenses, computeDmaHover, DMA_LINE_RE } from "@renderer/appIde/services/dma-editor";
 
 /*
- * The `.dma` editor support (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §10.1, §10.3): program grouping,
+ * The `.dma` editor support: program grouping,
  * the summary, the hover and the code lens, fed with the per-line bytes of a real assembly, as the
  * editor gets them from the last build.
  */

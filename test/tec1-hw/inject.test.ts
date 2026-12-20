@@ -10,7 +10,7 @@ import { Z80Assembler } from "@main/z80-compiler/z80-assembler";
 import { createTec1Session, type Tec1SessionOptions, type Tec1TestSession } from "../harness/tec1";
 
 /*
- * Run, Debug and Inject on the TEC-1 (`dev/plans/TEC1_PLAN.md` §3.6, D9): for each monitor, the flow played as the
+ * Run, Debug and Inject on the TEC-1: for each monitor, the flow played as the
  * command line plays it reaches the program with the stack a learner's own keystrokes give it; the placement rules
  * refuse what would break the monitor.
  *

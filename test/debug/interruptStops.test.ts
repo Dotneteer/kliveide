@@ -19,7 +19,7 @@ import { breakpointKind } from "@common/utils/breakpoint-spec";
 import { isEventBreakpoint, isInterruptStop } from "@common/utils/breakpoint-scope";
 import { interruptStopFromForm } from "@renderer/appIde/utils/breakpoint-form";
 
-/** Interrupt stops' pure parts (`dev/plans/NEXT_INTERRUPTS_DEBUGGING_PLAN.md` §5). */
+/** Interrupt stops' pure parts. */
 
 const ev = (kind: number, source: number, extra: Partial<NextIntEvent> = {}): NextIntEvent => ({
   seq: 0,

@@ -1,7 +1,7 @@
 @use "@styles/core.scss" as *;
 
 /*
- * The Audio Mixer document (`dev/plans/AUDIO_MIXER_PLAN.md` §3.4, option B). A mixing console in the
+ * The Audio Mixer document. A mixing console in the
  * panel's vocabulary: strips on raised surfaces, grouped by chip with the group's hue
  * (`--audio-group-n`) as a bar beside its label and in its meters and spectra; numbers in
  * `--color-state-value`; the selected strip ringed in the accent. The strips scroll sideways when the

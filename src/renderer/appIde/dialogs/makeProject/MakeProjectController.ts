@@ -29,7 +29,7 @@ export type MakeProjectControllerOptions = {
 };
 
 /**
- * Orchestrates the Make Klive Project dialog (`dev/plans/PLAIN_FOLDER_TO_PROJECT_PLAN.md` §3.3).
+ * Orchestrates the Make Klive Project dialog.
  *
  * Three lists arrive asynchronously and depend on each other (the template preselection needs the
  * folder's files, the conflicts need the template), and converting is a sequence of main-process

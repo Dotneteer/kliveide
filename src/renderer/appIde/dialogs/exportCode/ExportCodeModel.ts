@@ -110,7 +110,7 @@ const MDR_OPTION: SelectOption = labelled({ value: MDR_FORMAT, labelKey: "dialog
 /**
  * The formats the running machine's code exports as
  * @param language The build root's language: a Sinclair BASIC listing (`sinclairbas`) exports as a
- * program on a tape, or on the machine's disk (SINCLAIR_BASIC_LISTING_PLAN §7), never as hex
+ * program on a tape, or on the machine's disk, never as hex
  */
 export function formatOptionsFor(machineId: string | undefined, language?: string): SelectOption[] {
   if (language === "sinclairbas") {

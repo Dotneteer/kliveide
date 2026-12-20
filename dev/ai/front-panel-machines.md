@@ -1,7 +1,7 @@
 # Front-panel machines
 
 How Klive shows a machine that has no screen - seven-segment digits, LEDs, a keypad - and how to add one.
-The Southern Cross (`scross`) is the first; the design is `dev/plans/SOUTHERN_CROSS_PLAN.md` §3.2 and §4.
+The Southern Cross (`scross`) is the first.
 
 ## The idea
 
@@ -46,7 +46,7 @@ Everything else - the interactive view, the pixel image for screenshots and reco
 3. **The panel.** Write `<machine>FrontPanel.ts` beside the machine (`scFrontPanel.ts`), register it in
    `frontPanelRegistry.ts`, and set `frontPanel` on the machine's registry entry. Texts on the panel are
    the board's print, shown verbatim like a virtual keyboard's legends, not translated. Get the layout
-   approved as a mockup first (`dev/plans/southern-cross/front-panel-mockup.html`).
+   approved as a mockup first.
 4. **Tests.** `test/frontPanel/geometry.test.ts` checks every registered panel (each light once and in
    range, everything inside the panel); add a display-model test for the core's duty and brightness, as
    `test/sc-hw/display-model.test.ts`.

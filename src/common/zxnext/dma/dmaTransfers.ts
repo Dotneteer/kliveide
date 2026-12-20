@@ -1,5 +1,5 @@
 /*
- * The DMA Transfers (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §14): the core's ring of transfers, decoded,
+ * The DMA Transfers: the core's ring of transfers, decoded,
  * and the address ranges each one read and wrote. Pure: shared by the emulator process (which copies
  * the ring) and the renderer. The record layout is `zxnext-dma.c`'s (`zxnextDmaXferBegin`).
  */

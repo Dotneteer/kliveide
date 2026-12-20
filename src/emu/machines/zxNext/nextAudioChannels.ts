@@ -1,6 +1,5 @@
 /*
- * The ZX Spectrum Next's sound sources for the audio mixer (`zxnext-audio-channels.c`,
- * `dev/plans/AUDIO_MIXER_PLAN.md` §3.1, phase 2), driven by `../wasmAudioChannelMixer.ts`. Every Next
+ * The ZX Spectrum Next's sound sources for the audio mixer (`zxnext-audio-channels.c`), driven by `../wasmAudioChannelMixer.ts`. Every Next
  * profile has every source (the Pi I2S input included), so the table does not follow the model.
  */
 

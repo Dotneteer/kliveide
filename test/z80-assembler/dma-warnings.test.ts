@@ -4,7 +4,7 @@ import { AssemblerOptions } from "@main/compiler-common/assembler-in-out";
 import { SpectrumModelType } from "@main/z80-compiler/SpectrumModelTypes";
 
 /*
- * The `.dma` program warnings (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §10.2): the assembler groups the
+ * The `.dma` program warnings: the assembler groups the
  * `.dma` lines into programs after the fixups and reports Z0388-Z0392 as warnings, never errors.
  */
 

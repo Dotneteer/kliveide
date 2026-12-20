@@ -1,6 +1,5 @@
 /**
- * Guides screenshots of the `.dma` editor support (`docs/content/en/guides/next/dma.mdx`,
- * `dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §10):
+ * Guides screenshots of the `.dma` editor support (`docs/content/en/guides/next/dma.mdx`):
  *
  * - `dma/dma-editor.webp` — a `.dma` program after the background compile: the summary line above it
  *   and the Z0389 squiggle on an enable that has no load before it;

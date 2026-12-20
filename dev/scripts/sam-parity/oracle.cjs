@@ -1,5 +1,5 @@
 /**
- * The SAM Coupé parity oracle run (dev/plans/SAM_SIMCOUPE_PARITY_PLAN.md §2). Developer tool, never CI.
+ * The SAM Coupé parity oracle run. Developer tool, never CI.
  *
  * 1. Runs the parity probes in Klive (test/sam-hw/parity/parity.test.ts with SAM_PARITY_OUT), which writes
  *    each probe's boot disk, Klive's written-back disk and Klive's records.

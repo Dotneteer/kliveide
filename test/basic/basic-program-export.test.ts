@@ -9,7 +9,7 @@ import { MicrodriveFileSystem } from "@common/diskfs/mdrfs";
 import { formatOptionsFor } from "@renderer/appIde/dialogs/exportCode/ExportCodeModel";
 
 /*
- * Exporting a Sinclair BASIC build (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md §7): the program on a tape
+ * Exporting a Sinclair BASIC build: the program on a tape
  * with its name and autostart line, or on a disk as the file the machine's boot loads; the file
  * systems read it back as the same BASIC program.
  */

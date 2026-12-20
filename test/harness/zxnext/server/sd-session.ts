@@ -31,7 +31,7 @@ export class SdSession {
 
   /**
    * The developer's own card when there is one; else the fetched base card of the implicit model's
-   * set (`npm run next-sd:fetch`, `dev/plans/NEXT_SD_CARDS_PLAN.md`): Klive no longer makes `ks2.cim`
+   * set (`npm run next-sd:fetch`): Klive no longer makes `ks2.cim`
    * at every start
    */
   static readonly realCardPath = existsSync(join(homedir(), "Klive", "ks2.cim"))

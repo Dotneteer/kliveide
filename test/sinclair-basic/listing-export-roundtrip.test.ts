@@ -11,7 +11,7 @@ import { basicProgramToInject } from "@renderer/appIde/utils/basic-program-run";
 import { buildForTest } from "./sinclairBasicSupport";
 
 /*
- * The BASIC Listing panel's Save on the real machines (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md, D8): a
+ * The BASIC Listing panel's Save on the real machines: a
  * program typed into the machine's own editor, saved as a listing and read back, gives the same bytes
  * as at PROG; on the 128K, FLAGS bit 4 tells 128 BASIC (SPECTRUM and PLAY are keywords) from 48 BASIC.
  */

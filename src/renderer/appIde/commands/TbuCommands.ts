@@ -8,7 +8,7 @@ import { nextSdCardDocumentName, openNextSdCardFile } from "./nextSdCardFileDocu
 
 /*
  * `show-tbu`: the core update file on the ZX Spectrum Next's current SD card, in the TBU viewer
- * (`dev/plans/TBBLUE_TBU_VIEWER_PLAN.md`, Phase 5). Machine › SD Card › Show TBBLUE.TBU runs it.
+ *. Machine › SD Card › Show TBBLUE.TBU runs it.
  */
 
 /** The update file's name on the card's root folder */

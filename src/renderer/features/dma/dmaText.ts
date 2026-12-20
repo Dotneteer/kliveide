@@ -2,7 +2,7 @@ import type { NextDmaState } from "@common/zxnext/dma/dmaState";
 import { hex6, portAddresses, type DmaModel } from "./dmaViewModel";
 
 /*
- * The `dma` command's text (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §3.2): the DMA panel's rows as plain
+ * The `dma` command's text: the DMA panel's rows as plain
  * lines, for doc-shot recipes, tests and AI sessions. Console output, so English (dev/ai/i18n-guide.md
  * rule 9), with hardware terms throughout.
  */

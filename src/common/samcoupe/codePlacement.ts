@@ -1,5 +1,5 @@
 /*
- * Where injected or exported SAM Coupé code goes (`dev/plans/SAM_COUPE_PLAN.md` §12). One set of rules for
+ * Where injected or exported SAM Coupé code goes. One set of rules for
  * Run, Debug and Export, so what Run executes is what Export writes.
  *
  * SAM BASIC's paging (the ROM's, after boot): section A ROM0, section B page 0 (the system variables and

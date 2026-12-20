@@ -1,7 +1,6 @@
 /*
  * Loads the Southern Cross WASM core (`dist/sc.wasm`, built by `dev/scripts/build-sc-wasm.cjs`) through
- * the trainers' shared loader (`../../trainer/trainerWasmLoader.ts`). See `dev/plans/SOUTHERN_CROSS_PLAN.md`
- * §5.3 and `dev/plans/TEC1_PLAN.md` §4.
+ * the trainers' shared loader (`../../trainer/trainerWasmLoader.ts`).
  */
 
 import {

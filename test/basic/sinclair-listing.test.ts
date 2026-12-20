@@ -4,7 +4,7 @@ import { readSinclairListing, type SinclairListing } from "@common/basic/sinclai
 import { sinclairMessage } from "@common/basic/sinclairMessages";
 
 /*
- * The Sinclair BASIC listing reader (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md D3, D4.1, §5). Byte
+ * The Sinclair BASIC listing reader. Byte
  * expectations come from Phase 0 (§4.1): what the 128 editor stores for a typed line, and the
  * escape codes measured on zmakebas.
  */

@@ -16,7 +16,7 @@ What is already written elsewhere is not repeated here:
 | --- | --- |
 | The language (the only language reference) and the semantics annex (R8) | `dev/ai/zxbasic-syntax/` |
 | Runtime interfaces, CODEBANK contract, integration map, library API | `dev/ai/kbasic/` (`README.md` and its files) |
-| The shared back end a front end lowers to | `dev/patterns/z80-backend-frontend-guide.md`, `dev/patterns/z80-backend-{mir,lir-regalloc,optimiser,debug-builder}.md`, `dev/plans/SHARED_Z80_BACKEND_PLAN.md` |
+| The shared back end a front end lowers to | `dev/patterns/z80-backend-frontend-guide.md`, `dev/patterns/z80-backend-{mir,lir-regalloc,optimiser,debug-builder}.md` |
 | Lowering BASIC to MIR | `dev/patterns/kbasic-lowering.md` |
 | String ownership | `dev/patterns/kbasic-string-ownership.md` |
 | The language-neutral source-level debugger | `dev/patterns/source-debugging-model.md` |

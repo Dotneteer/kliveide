@@ -5,8 +5,8 @@ import { Tec1KeyCode } from "@emu/machines/tec1/Tec1KeyCode";
 import { createTec1Session, type Tec1TestSession } from "../harness/tec1";
 
 /*
- * Programs from Talking Electronics, keyed in as the magazine tells a reader to (`dev/plans/TEC1_PLAN.md` §11,
- * milestone e). The bytes are typed from the scans and checked against the instructions printed beside them; only
+ * Programs from Talking Electronics, keyed in as the magazine tells a reader to. The bytes are typed from the scans
+ * and checked against the instructions printed beside them; only
  * the bytes a test needs are here.
  */
 

@@ -1,5 +1,5 @@
 // ====================================================================================================================
-// Delivering state and notifications to every renderer (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.2-§3.3).
+// Delivering state and notifications to every renderer.
 //
 // There used to be exactly two renderers, the emulator and the IDE, and the main store switched on
 // the source of an action to pick "the other one". With floating document windows a renderer is one

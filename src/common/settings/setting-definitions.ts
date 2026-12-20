@@ -460,7 +460,7 @@ const settingDefinitions: Setting[] = [
     saveWithIde: true,
     boundTo: "emu"
   },
-  // --- The Southern Cross's clock and front panel view (`dev/plans/SOUTHERN_CROSS_PLAN.md` D5, §3.2)
+  // --- The Southern Cross's clock and front panel view
   {
     id: SETTING_EMU_SC_SLOW_CLOCK,
     title: "Southern Cross SLOW clock",
@@ -636,7 +636,7 @@ const settingDefinitions: Setting[] = [
     volatile: true
   },
   {
-    // --- The audio mixer (dev/plans/AUDIO_MIXER_PLAN.md): each machine type's channels' mute, solo
+    // --- The audio mixer: each machine type's channels' mute, solo
     // --- and fader, keyed by machine ID, then by channel ID (`AudioMixerSettingsByMachine`)
     id: SETTING_EMU_AUDIO_MIXER,
     title: "Audio mixer",

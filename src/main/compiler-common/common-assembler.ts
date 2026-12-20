@@ -138,7 +138,7 @@ export type ParsedSourceUnit<TInstruction extends TypedObject> = {
  * The CPU-neutral assembler: the preprocessor, symbols, modules, macros, structures, loops,
  * conditionals, pragmas, fixups, segments, the list file and the source map. A CPU subclass supplies
  * the tokens, the parser of its instructions and operands, the instruction encoder and the target
- * machines' rules through the hooks below (`dev/plans/ASSEMBLER_CPU_NEUTRAL_PLAN.md`, §3).
+ * machines' rules through the hooks below.
  */
 export abstract class CommonAssembler<
   TInstruction extends TypedObject,

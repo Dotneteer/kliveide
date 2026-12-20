@@ -1,7 +1,7 @@
 import type { EmuApi, PaletteDeviceInfo } from "@common/messaging/EmuApi";
 
 /*
- * Reading the Next's palettes only when they changed (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §5).
+ * Reading the Next's palettes only when they changed.
  *
  * `getPalettedDeviceInfo` is 2048 entries; `getPaletteVersion` is one number that changes with every
  * entry write, live-bank flip, reset, state restore and "written since the last stop" reset. The

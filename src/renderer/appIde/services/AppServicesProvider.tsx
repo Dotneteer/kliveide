@@ -33,7 +33,7 @@ export function useAppServices (): AppServices {
 
 /**
  * Replaces some of the app services for a part of the tree: a floating window's document command bar
- * runs its commands in the IDE (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §7)
+ * runs its commands in the IDE
  */
 export function AppServicesOverride({
   services,
@@ -49,7 +49,7 @@ export function AppServicesOverride({
 
 /**
  * Which IDE renderer the services run in: the IDE window, or a floating document window in
- * "satellite" mode (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.1). A satellite runs the same
+ * "satellite" mode. A satellite runs the same
  * services, so every document panel works unchanged; its document hubs take IDs from their own range.
  */
 export type AppServicesRole = "ide" | "satellite";
@@ -87,7 +87,7 @@ export function AppServicesProvider ({ role = "ide", hubIdBase, children }: Prop
     ideCommandsService.setAppServices(servicesRef.current);
     navigationHistoryService.setAppServices(servicesRef.current);
 
-    // --- One navigation history, owned by the IDE (FLOATING_DOCUMENT_WINDOWS_PLAN §3.5): a floating
+    // --- One navigation history, owned by the IDE: a floating
     // --- window records and steps through it; the IDE restores a floating document's locations in
     // --- its window
     const mainApi = createMainApi(messenger);

@@ -8,7 +8,7 @@ import { basicNumberValue } from "@common/basic/spectrumBasicTokenizer";
 import { TapeFileSystem } from "@common/diskfs/tapefs";
 
 /*
- * The listing writer against the reader (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md D8, §5): a program
+ * The listing writer against the reader: a program
  * written as a listing reads back into the same bytes. Programs Klive's reader made come back byte
  * for byte; programs the ROM made (Phase 0's bytes, tape files) come back the same but for the two
  * things the plan leaves to Build: the ROM's rounding of fractions, and DEF FN's slot contents.

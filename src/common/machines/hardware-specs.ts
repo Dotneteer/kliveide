@@ -146,7 +146,7 @@ export type FrameTiming = {
 
 /** The picture */
 export type DisplaySpec = {
-  /** `led`: a front panel of seven-segment digits (`dev/plans/SOUTHERN_CROSS_PLAN.md` §4); width is its digits, height its rows */
+  /** `led`: a front panel of seven-segment digits; width is its digits, height its rows */
   kind: "crt" | "lcd" | "led";
   /** The bitmap/paper area */
   width: number;
@@ -654,7 +654,7 @@ export const HARDWARE_SPECS: Readonly<Record<string, MachineSpecs>> = {
     models: { tvc64p: { rom: tvcRoms("22") } }
   },
   [MI_ENTERPRISE]: {
-    // --- epMachineInfo.ts, EpRoms.ts, wasm/ep/ep.c (`dev/plans/ENTERPRISE_PLAN.md`)
+    // --- epMachineInfo.ts, EpRoms.ts, wasm/ep/ep.c
     base: {
       cpu: "Zilog Z80A",
       clockHz: EP_CLOCK,
@@ -686,7 +686,7 @@ export const HARDWARE_SPECS: Readonly<Record<string, MachineSpecs>> = {
     models: { ep64: { rom: epRoms("20"), ramKb: 64 } }
   },
   [MI_SAM_COUPE]: {
-    // --- samMachineInfo.ts, SamRoms.ts, wasm/sam/sam.c (`dev/plans/SAM_COUPE_PLAN.md`)
+    // --- samMachineInfo.ts, SamRoms.ts, wasm/sam/sam.c
     base: {
       cpu: "Zilog Z80B",
       clockHz: SAM_CLOCK,
@@ -741,7 +741,7 @@ export const HARDWARE_SPECS: Readonly<Record<string, MachineSpecs>> = {
     models: Object.fromEntries(C64_PROFILES.slice(1).map((p) => [p.modelId, c64Sheet(p)]))
   },
   [MI_SOUTHERN_CROSS]: {
-    // --- scMachineInfo.ts, ScRoms.ts, wasm/sc/sc.c (`dev/plans/SOUTHERN_CROSS_PLAN.md`, the research pack
+    // --- scMachineInfo.ts, ScRoms.ts, wasm/sc/sc.c (the research pack
     // --- `dev/research/southern-cross/README.md`): no screen, six digits on the front panel (D13)
     base: {
       cpu: "Zilog Z80",
@@ -768,7 +768,7 @@ export const HARDWARE_SPECS: Readonly<Record<string, MachineSpecs>> = {
     }
   },
   [MI_TEC1]: {
-    // --- tec1MachineInfo.ts, Tec1Roms.ts, wasm/tec1/ (`dev/plans/TEC1_PLAN.md`, the research pack
+    // --- tec1MachineInfo.ts, Tec1Roms.ts, wasm/tec1/ (the research pack
     // --- `dev/research/tec-1/README.md`): no screen, six digits on the front panel; the TEC-1D the base
     base: tec1Sheet(TEC1_CLOCK_CRYSTAL, TEC1_MON1B2_ROM, 2, "hardware.keyboard.tec1b"),
     models: {

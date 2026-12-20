@@ -1,5 +1,5 @@
 /*
- * What the audio mixer's two views share (`dev/plans/AUDIO_MIXER_PLAN.md` §3.4): the IDE's Audio
+ * What the audio mixer's two views share: the IDE's Audio
  * Mixer document and the emulator's sound popover. Grouping, the group hues, level formatting and
  * the canvas drawing. The colours come from tokens (`--audio-group-n`, the surfaces), read from the
  * canvas's own computed style at draw time, so a theme change applies at the next frame.

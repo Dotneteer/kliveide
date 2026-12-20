@@ -17,7 +17,7 @@ import styles from "./SoundPopover.module.scss";
 import ScrollViewer from "@renderer/controls/ScrollViewer";
 
 /*
- * The emulator's sound popover (`dev/plans/AUDIO_MIXER_PLAN.md` §3.4, option C), from the chevron of
+ * The emulator's sound popover, from the chevron of
  * the toolbar's sound button: the sound level, then each source of the machine with mute, solo and a
  * level meter, and a way to the IDE's Audio Mixer document for the spectra. It reads the monitor in
  * this window directly; the settings are the shared global setting, so the document and the popover

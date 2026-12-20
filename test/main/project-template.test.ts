@@ -10,8 +10,7 @@ import {
 } from "@main/project-template";
 
 /**
- * The template copy rules shared by New Project and making a plain folder a project
- * (`dev/plans/PLAIN_FOLDER_TO_PROJECT_PLAN.md` §3.4).
+ * The template copy rules shared by New Project and making a plain folder a project.
  */
 describe("project templates", () => {
   let template: string;

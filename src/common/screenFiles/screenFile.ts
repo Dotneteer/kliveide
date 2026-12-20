@@ -5,7 +5,7 @@ import { TIMEX_FILE_BYTES } from "./timexScreen";
 import { SCR_FILE_BYTES } from "./zxScreen";
 
 /*
- * Screen files of one fixed size (`dev/plans/SCREEN_FILE_VIEWERS_PLAN.md`, §3): the ZX Spectrum
+ * Screen files of one fixed size: the ZX Spectrum
  * screen, LoRes and the two Timex modes. Pure. Any of them may follow a 128-byte PLUS3DOS header,
  * which +3 BASIC and NextBASIC (`SAVE ... SCREEN$`, `SAVE ... LAYER`) put in front of what they save.
  * Layer 2 files have sizes of their own and a palette: `zxnext/layer2/layer2File.ts`.

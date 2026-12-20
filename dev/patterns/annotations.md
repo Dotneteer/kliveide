@@ -141,8 +141,7 @@ edit goes through the bank document's own controller, given the bank the row is 
 to the user's ROM layer, never to a shipped sidecar. A row nowhere annotatable (a Timex
 DOCK chunk, no active set) gets the entries disabled with the reason.
 
-**The inspector is an editing surface too** (`DocumentPanels/DisassemblyInspector.tsx`,
-`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §6.2). Its Annotation section shows the selected row's
+**The inspector is an editing surface too** (`DocumentPanels/DisassemblyInspector.tsx`). Its Annotation section shows the selected row's
 label and end-of-line comment and offers the row menu's own entries (`menuItemsFor`: Label,
 Synopsis, End-of-Line Comment, Operand Label, Clear) as buttons, run through the same controller and
 dialogs, so an edit commits at once with no Save and lands where the row menu's would; a row that is

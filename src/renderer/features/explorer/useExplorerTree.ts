@@ -100,7 +100,7 @@ export function useExplorerTree({
         deletedDoc.usedIn.forEach((docHub) => docHub.closeDocument(docId));
       }
       // --- A floating document's window closes, like its tab would
-      // --- (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §2.3)
+      // ---
       const floatingSlot = findFloatingSlot(store.getState(), docId);
       if (floatingSlot) void mainApi.closeFloatingDocument(floatingSlot);
     };

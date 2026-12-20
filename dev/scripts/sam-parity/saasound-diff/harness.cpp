@@ -1,5 +1,5 @@
 /*
- * The SAASound differential test's runner (dev/plans/SAM_SIMCOUPE_PARITY_PLAN.md, Phase 6): one timed
+ * The SAASound differential test's runner: one timed
  * register script fed to SAASound's CSAADevice (the pinned sources in dev/research/sam-coupe/saasound/) and
  * to Klive's port (klive-saa.c), both at an 8 MHz chip clock. Writes happen at sample boundaries, the only
  * points where SAASound can take them (Klive's a hair later, see below).

@@ -4,7 +4,7 @@ import { clocksToT, dmaBusFrame, dmaBusFrames } from "@common/zxnext/dma/dmaBus"
 import { createSession, type NextTestSession } from "../../harness/zxnext";
 
 /*
- * The DMA Bus Timeline (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §13): the core's ring of bus holds and
+ * The DMA Bus Timeline: the core's ring of bus holds and
  * the per-frame figures built from it, on the real core.
  *
  * Hardware (`dev/vendor/next-fpga/3.02.01/src/device/dma.vhd`, `zxnext.vhd`): a continuous transfer

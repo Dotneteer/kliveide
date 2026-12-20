@@ -10,7 +10,7 @@ import { availableCardOf } from "./next-sd/nextSdCards";
 
 /*
  * Reads one file from the SD card the ZX Spectrum Next uses now: the card selected in Machine › SD Card,
- * or the model's own card (`dev/plans/TBBLUE_TBU_VIEWER_PLAN.md`, Phase 5). Under the SD card lock, so
+ * or the model's own card. Under the SD card lock, so
  * it never reads between the emulated machine's sector writes, which go to the file at once.
  */
 export async function readNextSdCardFile(name: string): Promise<NextSdCardFileResult> {

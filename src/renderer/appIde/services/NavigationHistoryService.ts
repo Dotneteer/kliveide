@@ -25,7 +25,7 @@ export type NavigationAdapterLookup = (documentType: string) => DocumentNavigati
 
 /**
  * How a floating document window shares the IDE's history
- * (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.5): it keeps no history of its own, it reports its
+ *: it keeps no history of its own, it reports its
  * jumps to the IDE and steps through the IDE's history, passing where it is now.
  */
 export type RemoteNavigationHistory = {
@@ -113,7 +113,7 @@ export class NavigationHistoryService implements INavigationHistoryService {
   }
 
   /**
-   * A floating window: hands the history to the IDE's (FLOATING_DOCUMENT_WINDOWS_PLAN §3.5). The
+   * A floating window: hands the history to the IDE's. The
    * window's service then records and steps through the IDE, and publishes no history state.
    */
   setRemote(remote: RemoteNavigationHistory | undefined): void {

@@ -12,7 +12,7 @@ import type {
 } from "./frontPanelTypes";
 
 /*
- * The one definition of every front-panel shape (`dev/plans/SOUTHERN_CROSS_PLAN.md` §4.1). The SVG view
+ * The one definition of every front-panel shape. The SVG view
  * and the rasterizer both draw from these functions, so the screenshot and the screen cannot drift apart.
  */
 

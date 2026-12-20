@@ -17,7 +17,7 @@ import {
 import { t } from "@common/i18n/i18n";
 
 /*
- * The Palette document's commands (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §4). The Next Palettes
+ * The Palette document's commands. The Next Palettes
  * panel's pop-out button and View › Machine Views › Palettes run `show-palettes`.
  */
 

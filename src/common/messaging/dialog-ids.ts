@@ -16,7 +16,7 @@ export const DETECT_CODE_DATA_DIALOG = 9;
 export const BORIEL_SETUP_DIALOG = 10;
 // --- z88dk (C) setup (`dev/plans/Z88DK_INTEGRATION_PLAN.md` §4), opened from Settings, `z88dk-setup` and a C build
 export const Z88DK_INTEGRATION_DIALOG = 11;
-// --- Make the open plain folder a Klive project (`dev/plans/PLAIN_FOLDER_TO_PROJECT_PLAN.md` §3.3)
+// --- Make the open plain folder a Klive project
 export const MAKE_PROJECT_DIALOG = 12;
 
 // --- Emulator dialogs
@@ -28,5 +28,5 @@ export const Z88_INSERT_CARD_DIALOG = EMU_DIALOG_BASE + 4;
 export const Z88_EXPORT_CARD_DIALOG = EMU_DIALOG_BASE + 5;
 export const Z88_CHANGE_RAM_DIALOG = EMU_DIALOG_BASE + 6;
 export const JOYSTICK_BINDINGS_DIALOG = EMU_DIALOG_BASE + 7;
-// --- A ZX Spectrum Next model's SD card is not here: download or import it (NEXT_SD_CARDS_PLAN phase 4)
+// --- A ZX Spectrum Next model's SD card is not here: download or import it
 export const NEXT_SD_DOWNLOAD_DIALOG = EMU_DIALOG_BASE + 8;

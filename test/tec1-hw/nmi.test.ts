@@ -5,7 +5,7 @@ import { Tec1KeyCode } from "@emu/machines/tec1/Tec1KeyCode";
 import { createTec1Session, type Tec1TestSession } from "../harness/tec1";
 
 /*
- * The keypad's NMI (`dev/plans/TEC1_PLAN.md` §3.3, D8; research pack §6, §8): the 74C923's DA, inverted, is /NMI.
+ * The keypad's NMI (research pack §6, §8): the 74C923's DA, inverted, is /NMI.
  * A key that the encoder takes raises one NMI; the Z80 takes it at the next instruction boundary, in 11 T. MON-1's
  * handler (0066h) is `IN A,(0); AND 1Fh; LD I,A; RET`: it leaves the code in I, destroys A and does not restore
  * IFF1. MON-2's is `PUSH AF; IN A,(0); LD (08E0h),A; POP AF; RETN`.

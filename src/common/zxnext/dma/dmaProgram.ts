@@ -1,5 +1,5 @@
 /*
- * `.dma` programs (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §10): grouping the bytes of `.dma` lines into
+ * `.dma` programs: grouping the bytes of `.dma` lines into
  * programs, the build warnings' rules, and the editor's program summary. Pure (no React, no Node), shared
  * by the assembler's post-pass and the Klive assembler editor, so the two always agree.
  *

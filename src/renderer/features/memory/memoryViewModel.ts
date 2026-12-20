@@ -5,7 +5,7 @@ import { MF_BANK, MF_ROM } from "@common/machines/constants";
 import { machineRegistry } from "@common/machines/machine-registry";
 
 /**
- * Bytes per row (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` D7): 8, 16 or 32. The old two-column
+ * Bytes per row: 8, 16 or 32. The old two-column
  * `8x2` layout is retired; a persisted `8x2` opens as 16-byte rows.
  */
 export type DumpViewMode = "8x1" | "16x1" | "32x1";

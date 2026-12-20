@@ -1,8 +1,8 @@
 # Southern Cross Computer — research pack for a Klive machine
 
 Background collected on 2026-12-18 before writing a plan to add the Southern Cross Z80 single-board
-computer (Craig R. S. Jones, 1992/93) to Klive. Nothing here is a plan: the plan is
-`dev/plans/SOUTHERN_CROSS_PLAN.md`. This file holds the facts, where each one comes from, the conflicts
+computer (Craig R. S. Jones, 1992/93) to Klive. Nothing here is a plan.
+This file holds the facts, where each one comes from, the conflicts
 between sources and the questions the sources could not settle.
 
 ## Sources and how they are cited

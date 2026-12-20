@@ -1,7 +1,7 @@
 @use "@styles/core.scss" as *;
 
 /*
- * The header of a floating document window (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §2.2).
+ * The header of a floating document window.
  *
  * The window is frameless, so this strip is its title bar: it is the drag region, and only the
  * buttons opt out of it. It has the document strip's height and chrome, so a popped-out document

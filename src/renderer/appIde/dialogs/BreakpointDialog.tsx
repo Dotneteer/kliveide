@@ -90,15 +90,15 @@ const [SPRITE_OPTION]: RadioGroupOption[] = withLabels([
   { value: "sprite", labelKey: "dialog.breakpoint.kind.sprite" }
 ]);
 
-/** The ninth, on the same machines: an interrupt event (NEXT_INTERRUPTS_DEBUGGING_PLAN §5). */
+/** The ninth, on the same machines: an interrupt event. */
 const [INTERRUPT_OPTION]: RadioGroupOption[] = withLabels([
   { value: "interrupt", labelKey: "dialog.breakpoint.kind.interrupt" }
 ]);
 
-/** The tenth, on the same machines: a DMA event (NEXT_DMA_DEBUGGING_PLAN §12). */
+/** The tenth, on the same machines: a DMA event. */
 const [DMA_OPTION]: RadioGroupOption[] = withLabels([{ value: "dma", labelKey: "dialog.breakpoint.kind.dma" }]);
 
-/** The eleventh, on the same machines: a palette write or flip (NEXT_PALETTE_DEBUGGING_PLAN §3). */
+/** The eleventh, on the same machines: a palette write or flip. */
 const [PALETTE_OPTION]: RadioGroupOption[] = withLabels([
   { value: "palette", labelKey: "dialog.breakpoint.kind.palette" }
 ]);

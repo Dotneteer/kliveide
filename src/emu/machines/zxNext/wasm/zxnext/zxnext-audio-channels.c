@@ -1,6 +1,6 @@
 /*
- * The ZX Spectrum Next's sound sources, one by one, for the audio mixer (`dev/plans/AUDIO_MIXER_PLAN.md`
- * §3.1, phase 2). The Spectrum family's counterpart is `zx-spectrum-audio-channels.c`; the rules are
+ * The ZX Spectrum Next's sound sources, one by one, for the audio mixer.
+ * The Spectrum family's counterpart is `zx-spectrum-audio-channels.c`; the rules are
  * the same:
  *
  * - **A gain per source**, applied in a parallel "heard" mix (`zxnext-audio-mixer.c`,

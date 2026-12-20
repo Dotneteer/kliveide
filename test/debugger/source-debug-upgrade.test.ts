@@ -8,8 +8,7 @@ import { createSourceDebugSidecar, readSourceDebugSidecar } from "@common/utils/
 import { upgradeActivationKind, upgradeSourceLevelDebug } from "@common/utils/source-debug-upgrade";
 
 /**
- * The version-1 -> version-2 upgrade of the source-level debug model
- * (`dev/plans/SHARED_Z80_BACKEND_PLAN.md` §12.1, "Compatibility"). `goldens-v1/` holds what every
+ * The version-1 -> version-2 upgrade of the source-level debug model. `goldens-v1/` holds what every
  * producer wrote before the model became language-neutral; upgraded, each must be exactly what the
  * producer writes now (`goldens/`, checked by `producer-goldens.test.ts`).
  */

@@ -1,6 +1,6 @@
 /*
- * A one-bit speaker, shared by the trainer boards (the Southern Cross, the TEC-1; `dev/plans/TEC1_PLAN.md`
- * §4). A port bit drives a transistor that switches a magnetic transducer, with no filter. The level is the
+ * A one-bit speaker, shared by the trainer boards (the Southern Cross, the TEC-1).
+ * A port bit drives a transistor that switches a magnetic transducer, with no filter. The level is the
  * bit: 1 while it is set, 0 while it is clear, averaged over each host sample, then a DC high-pass (its
  * coefficient from the host - `exp` is not available here) and a clamp, as the HT-1080Z's beeper
  * (`ht1080z-audio.c`).

@@ -24,7 +24,7 @@ import { COLOUR_NAME_KEYS, spectrumCss } from "./AttrScreenView";
 import styles from "./ScreenFileViewer.module.scss";
 
 /*
- * The palette formats on the screen file viewer (`dev/plans/SCREEN_FILE_VIEWERS_PLAN.md`): Layer 2
+ * The palette formats on the screen file viewer: Layer 2
  * (`.sl2`, `.nxi`) and LoRes (`.slr`) index a 256-colour palette; Timex hi-res (`.shr`) has one colour
  * pair, which the file does not carry (D13).
  */

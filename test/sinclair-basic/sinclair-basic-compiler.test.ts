@@ -10,7 +10,7 @@ import { MI_SPECTRUM_128, MI_SPECTRUM_3E, MI_SPECTRUM_48 } from "@common/machine
 import { testChecker } from "./sinclairBasicSupport";
 
 /*
- * The `sinclairbas` compiler (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md D1, D5, D7): registered, builds
+ * The `sinclairbas` compiler: registered, builds
  * a `.sbas` file with the ROM's check, takes its dialect from the emulated machine, takes no breakpoints.
  */
 

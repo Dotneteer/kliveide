@@ -1,8 +1,8 @@
 /*
- * The ZX Spectrum Next's core update file, `TBBLUE.TBU` (`dev/plans/TBBLUE_TBU_VIEWER_PLAN.md`, §1 and
- * §1a): a pure reader, bytes in and a model out, for the TBU viewer. It never throws: a file that is not
- * a TBU, is cut short or has a broken index comes back with what could be read and a list of problems
- * (D3). Problems are codes; their texts are made at display.
+ * The ZX Spectrum Next's core update file, `TBBLUE.TBU`: a pure reader, bytes in and a model out, for the TBU viewer.
+ * It never throws: a file that is not
+ * a TBU, is cut short or has a broken index comes back with what could be read and a list of problems.
+ * Problems are codes; their texts are made at display.
  *
  * The layout is an interface fact, read from the bytes of real files and from the upstream maker's
  * `list`/`pull` commands; no code of the maker is used here.
@@ -178,7 +178,7 @@ export type TbuFile = {
   problems: TbuProblem[];
 };
 
-/** Is this file name the update file (any case, any folder; `dev/plans/TBBLUE_TBU_VIEWER_PLAN.md` D1)? */
+/** Is this file name the update file (any case, any folder)? */
 export function isTbuFileName(path: string): boolean {
   const name = path.split(/[\\/]/).pop() ?? "";
   return name.toUpperCase() === "TBBLUE.TBU";

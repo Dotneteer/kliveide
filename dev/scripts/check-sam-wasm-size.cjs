@@ -2,8 +2,8 @@ const { statSync } = require("node:fs");
 const { buildSamWasm, output } = require("./build-sam-wasm.cjs");
 
 /*
- * The ceiling (`dev/plans/SAM_COUPE_PLAN.md`): the core with the shared Z80, history, profile, the ASIC, the
- * SAA and two controllers. Re-measure and lower it when the plan closes.
+ * The ceiling: the core with the shared Z80, history, profile, the ASIC, the
+ * SAA and two controllers. Re-measure and lower it when the machine is finished.
  */
 const DEFAULT_MAX_BYTES = 300_000;
 

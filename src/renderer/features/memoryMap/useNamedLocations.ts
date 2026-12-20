@@ -7,7 +7,7 @@ import { annotationRoutineLabelsForState } from "@renderer/appIde/annotations/us
 import { buildLabelsOfCompilation } from "@renderer/appIde/annotations/symbolResolver";
 
 /*
- * Every named location Go to and Find accept (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §4.1):
+ * Every named location Go to and Find accept:
  * the build's labels, then the active annotation set's and the ROM's - the sources the shared
  * resolver reads. `version` is anything that changes when the annotations do (the resolver's
  * identity), so the list follows them.

@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /*
- * Checks that a packaged Klive carries the ZX Spectrum Next SD card(s) it should
- * (`dev/plans/NEXT_SD_CARDS_PLAN.md`, phases 0 and 2).
+ * Checks that a packaged Klive carries the ZX Spectrum Next SD card(s) it should.
  *
  *   node dev/scripts/check-packaged-sd-cards.cjs <resources folder of the packaged app>
  *

@@ -8,8 +8,7 @@ import { P3_ROM_SETS, type P3RomSetId } from "@emu/machines/zxSpectrumP3e/p3RomS
 import { buildForTest, hex, testChecker } from "./sinclairBasicSupport";
 
 /*
- * The ROM's own syntax check of a listing's lines (dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md D4.2,
- * §4.1.3, §4.1.5), on the production 48K and 128K cores: what it accepts, the bytes it stores, the
+ * The ROM's own syntax check of a listing's lines, on the production 48K and 128K cores: what it accepts, the bytes it stores, the
  * errors it finds and where in the source they are.
  */
 

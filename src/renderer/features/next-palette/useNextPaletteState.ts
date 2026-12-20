@@ -9,7 +9,7 @@ import { useEmuStateListener } from "@renderer/appIde/useStateRefresh";
 import { readNextPalette } from "./nextPaletteRead";
 
 /*
- * The Palette document's read path (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §4): the palettes
+ * The Palette document's read path: the palettes
  * (read only when their version moved, §5), the palettes at the previous stop - what the "old
  * colour" corner of a written entry shows - and the palette write a `pal:` breakpoint stopped on.
  *

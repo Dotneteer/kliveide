@@ -20,7 +20,7 @@ let unregisterMainToIdeIpc: (() => void) | undefined;
 
 /**
  * The channels an IDE renderer listens on: the IDE window's own, or a floating document window's
- * (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.2), which answers with its own source so main can
+ *, which answers with its own source so main can
  * route the response to that window's messenger
  */
 export type MainToIdeIpcChannels = {

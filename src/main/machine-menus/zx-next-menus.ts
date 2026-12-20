@@ -124,7 +124,7 @@ export const sdCardMenuRenderer: MachineMenuRenderer = (windowInfo) => {
       }
     }
   });
-  // --- The cards downloaded for the other models (NEXT_SD_CARDS_PLAN phase 5, D-11): a card the running
+  // --- The cards downloaded for the other models: a card the running
   // --- model's set needs stays (Reset makes its working copy from it); the installer's is not listed
   items.push({
     id: "downloaded_sd_cards",
@@ -132,15 +132,14 @@ export const sdCardMenuRenderer: MachineMenuRenderer = (windowInfo) => {
     type: "submenu",
     submenu: downloadedCardItems(emuWindow, romSetOf(nextProfileOf(appState.emulatorState?.modelId)).id)
   });
-  // --- The core update file on the card the Next boots from, in the TBU viewer
-  // --- (`dev/plans/TBBLUE_TBU_VIEWER_PLAN.md`, Phase 5); a read, so in any machine state
+  // --- The core update file on the card the Next boots from, in the TBU viewer; a read, so in any machine state
   items.push({ type: "separator" });
   items.push({
     id: "show_tbu",
     label: t("menu.next.showTbu"),
     click: async () => await showNextSdCardFile(windowInfo.ideWindow ?? emuWindow, "show-tbu", t("menu.next.showTbuFailed"))
   });
-  // --- The firmware file beside it (`dev/plans/TBBLUE_FW_VIEWER_PLAN.md`, Phase 3)
+  // --- The firmware file beside it
   items.push({
     id: "show_fw",
     label: t("menu.next.showFw"),
@@ -328,7 +327,7 @@ export const hotkeyMenuRenderer: MachineMenuRenderer = () => {
 /**
  * Makes the model's default SD card working copy from its ROM set's base card on first use.
  * @returns Whether the working copy is there now. It is not when the base card is not on this machine
- * (this Klive ships only the default model's card, `dev/plans/NEXT_SD_CARDS_PLAN.md`) or is not the
+ * (this Klive ships only the default model's card) or is not the
  * manifest's card.
  */
 export async function initializeZxSpectrumNext(modelId?: string): Promise<boolean> {
@@ -355,7 +354,7 @@ function errorMessage(err: unknown): string {
 
 /**
  * Prepares the SD card of the Next model the emulator switches to (the machine's `setup`).
- * A model whose card is not on this computer goes through the gate (NEXT_SD_CARDS_PLAN phase 5): the
+ * A model whose card is not on this computer goes through the gate: the
  * download dialog. Declining it declines the machine change.
  * @returns false when the model cannot run (its card is not here and the user did not get it)
  */
@@ -404,7 +403,7 @@ export async function setupZxSpectrumNext(modelId?: string): Promise<false | voi
 }
 
 /**
- * Checks the card the Next is about to boot from (NEXT_SD_CARDS_PLAN phase 5, D-8). A card NextZXOS
+ * Checks the card the Next is about to boot from. A card NextZXOS
  * cannot boot opens one dialog that says why and offers what fits: the model's own card back (a broken
  * working copy is renamed aside first, D-9), another image, or going on anyway.
  * @returns false when the user wanted the model's card back and it could not be had
@@ -618,7 +617,6 @@ async function resetToDefaultSdCardFile(): Promise<void> {
 
 /**
  * The media slot of the current machine's SD card: the Next's, or the DivMMC's on any other machine
- * (`dev/plans/NEXT_SD_CARDS_PLAN.md` D-10)
  */
 export function activeSdCardSlot(): typeof MEDIA_SD_CARD | typeof MEDIA_DIVMMC_SD_CARD {
   return mainStore.getState().emulatorState?.machineId === MI_ZXNEXT ? MEDIA_SD_CARD : MEDIA_DIVMMC_SD_CARD;
@@ -645,7 +643,7 @@ export function nextSdCardFileFor(modelId: string | undefined): string {
 
 /**
  * Makes sure the card a Next model boots from is on this computer: made from a base card that is,
- * or downloaded through the gate (NEXT_SD_CARDS_PLAN phase 5)
+ * or downloaded through the gate
  * @returns false when the card is not here and the user did not get it
  */
 export async function ensureNextSdCardFor(modelId: string | undefined): Promise<boolean> {
@@ -724,7 +722,7 @@ let rawSdCard: { file: string; device: BlockDevice & { close(): void } } | undef
 /**
  * An SD card as sectors (dev/plans/DISK_IMAGES_AND_FILE_SYSTEMS_PLAN.md C5): a `.cim` through its
  * handler, a raw `.img` or an `.hdf` (the DivMMC's cards are often those) as a block device over the file.
- * @param card 0 and 1: a Next's cards; `SD_CARD_DIVMMC`: the DivMMC's (`dev/plans/NEXT_SD_CARDS_PLAN.md` D-10)
+ * @param card 0 and 1: a Next's cards; `SD_CARD_DIVMMC`: the DivMMC's
  */
 export function getSdCardDevice(card = 0): SdCardDevice {
   if (card === 1) return getSdCard2Device();
@@ -888,8 +886,7 @@ function isMachineStopped(): boolean {
  * pop-out), the Copper List document (`dev/plans/COPPER_DEBUGGING_PLAN.md`
  * §4.5), the Sprite Inspector (`dev/plans/SPRITE_INSPECTOR_PLAN.md` §4.4), the Tilemap Inspector
  * (`dev/plans/TILEMAP_INSPECTOR_PLAN.md` §4.4), the Layer 2 Inspector (`dev/plans/LAYER2_INSPECTOR_PLAN.md`
- * §4.4), the Layers document (`dev/plans/LAYER_COMPOSITION_PLAN.md`) and the Palette document
- * (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §4). All go through the IDE's
+ * §4.4), the Layers document (`dev/plans/LAYER_COMPOSITION_PLAN.md`) and the Palette document. All go through the IDE's
  * commands, so the menu, the command line and the panels share one implementation. The layer
  * toggles themselves live on the Layers strip under the screen, which has every one of them.
  */
@@ -911,13 +908,13 @@ export const nextDebugMenuRenderer: MachineMenuRenderer = () => [
     enabled: mainStore.getState()?.emulatorState?.machineState !== MachineControllerState.Running,
     click: ideCommand("step-copper")
   },
-  // --- The Interrupt Timeline (`dev/plans/NEXT_INTERRUPTS_DEBUGGING_PLAN.md` §4.2): opening it starts recording
+  // --- The Interrupt Timeline: opening it starts recording
   { id: "show_interrupt_timeline", label: t("menu.next.interruptTimeline"), click: ideCommand("show-int-timeline") },
-  // --- The DMA Port Log (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §11.3): opening it starts recording
+  // --- The DMA Port Log: opening it starts recording
   { id: "show_dma_port_log", label: t("menu.next.dmaPortLog"), click: ideCommand("show-dma-log") },
-  // --- The DMA Bus Timeline (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §13.2): opening it starts recording
+  // --- The DMA Bus Timeline: opening it starts recording
   { id: "show_dma_bus_timeline", label: t("menu.next.dmaBusTimeline"), click: ideCommand("show-dma-timeline") },
-  // --- The DMA Transfers (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §14.2): opening it starts recording
+  // --- The DMA Transfers: opening it starts recording
   { id: "show_dma_transfers", label: t("menu.next.dmaTransfers"), click: ideCommand("show-dma-transfers") }
 ];
 

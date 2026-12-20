@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 
 /*
- * Downloading and importing a Next SD base card (`dev/plans/NEXT_SD_CARDS_PLAN.md`, phase 4): only the
+ * Downloading and importing a Next SD base card: only the
  * manifest's bytes are accepted, from the one host, and a failure leaves no file behind. The server is
  * a local one (D-5's test override); the card is a small stand-in the manifest is pointed at.
  */

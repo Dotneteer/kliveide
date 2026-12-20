@@ -27,7 +27,7 @@ export const E2E_CORE_TESTS: string[] = [
   "test/tvc-hw/**/*.test.ts",
   "test/ep-hw/**/*.test.ts",
   "test/sam-hw/**/*.test.ts",
-  // --- The Southern Cross (`dev/plans/SOUTHERN_CROSS_PLAN.md` §8)
+  // --- The Southern Cross
   "test/sc-hw/**/*.test.ts",
   "test/tec1-hw/**/*.test.ts",
   "test/tec1g-hw/**/*.test.ts",
@@ -117,7 +117,7 @@ export const E2E_CORE_TESTS: string[] = [
  */
 export const E2E_KBASIC_TESTS: string[] = [
   "test/kbasic/corpus/**/*.test.ts",
-  // --- The test-only "mini" language on the shared Z80 back end (`dev/plans/SHARED_Z80_BACKEND_PLAN.md` Phase 6)
+  // --- The test-only "mini" language on the shared Z80 back end
   "test/z80-backend/minilang/mini-run.test.ts",
   // --- The debugger on zxbc-built Boriel BASIC programs (`dev/ai/boriel/integration.md`, "Tests and checks")
   "test/boriel/boriel-debugger.test.ts",
@@ -168,7 +168,7 @@ export const E2E_KBASIC_TESTS: string[] = [
  * cost far more than they add to an everyday run - exhaustive sweeps (every ROM, every machine, the
  * whole corpus under the debugger), determinism and contract checks that build the cores twice, and
  * the zxbc compatibility and optimiser reports. They are measured, not guessed: each took 1-200 s of
- * a full local run (`dev/plans/SLOW_TESTS_SMOKE_SET_PLAN.md` §2).
+ * a full local run.
  *
  * Every entry must also match one of the lists above (that decides the unit-tier guard and the
  * inputs); being here moves it from its fast tier into `e2e-slow`. `npm test`, CI and
@@ -198,7 +198,7 @@ export const E2E_SLOW_TESTS: string[] = [
   // --- The published fast loaders (Krill's, Spindle, Bitfire; ~18 s), fetched by `npm run cbm-tests:fetch` and
   // --- built by `npm run cbm-loaders:build` (skipped without them; DRIVE_1541.md step 6g6)
   "test/drive-hw/published-loaders.test.ts",
-  // --- NextZXOS saving every layer from NextBASIC (45 s; `dev/plans/SCREEN_FILE_VIEWERS_PLAN.md` §8)
+  // --- NextZXOS saving every layer from NextBASIC (45 s)
   "test/zxnext-hw/sd/nextzxos-save-layer.test.ts",
   // --- The ZX Spectrum timing test kit: the community's test programs on the cores
   // --- (`dev/plans/SPECTRUM_ULA_ACCURACY_PLAN.md` Phase 0)
@@ -240,8 +240,7 @@ export const E2E_SLOW_TESTS: string[] = [
 ];
 
 /**
- * The **archive**: slow files that do not fit the slow tier's 8-minute budget
- * (`dev/plans/SLOW_TESTS_SMOKE_SET_PLAN.md`). They are not deleted and not moved - their imports, their
+ * The **archive**: slow files that do not fit the slow tier's 8-minute budget. They are not deleted and not moved - their imports, their
  * paths and the globs above stay as they are - and they keep passing: `npm run test:archive` runs them
  * (project `e2e-archive`), and nothing else does, not even `npm run test:all`.
  *

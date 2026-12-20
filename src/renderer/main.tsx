@@ -27,7 +27,7 @@ import { installUiLanguageSync } from "./core/uiLanguageSync";
 
 // --- Create the application messenger and the store according to the discriminator parameter.
 // --- `?float=<slot>` is a floating document window: an IDE renderer in "satellite" mode
-// --- (`dev/plans/FLOATING_DOCUMENT_WINDOWS_PLAN.md` §3.1).
+// ---.
 const floatSlot = floatSlotOf(`float${new URLSearchParams(location.search).get("float") ?? ""}`);
 const isFloat = floatSlot !== undefined;
 const isEmu = !isFloat && location.search.startsWith("?emu");

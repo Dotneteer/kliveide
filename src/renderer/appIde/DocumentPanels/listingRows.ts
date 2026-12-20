@@ -3,7 +3,7 @@ import type { MapCell } from "@renderer/features/memoryMap/memoryMapModel";
 import type { DisassemblyItem } from "../disassemblers/common-types";
 
 /*
- * The rows the live Disassembly view lists (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §6.1): the
+ * The rows the live Disassembly view lists: the
  * listing, with a rule row where the 64K view enters another slot, and an empty Z88 card slot folded
  * into one row instead of 16K of `rst $38`. Display only: the annotation, breakpoint and coverage
  * logic keep reading the listing itself.

@@ -44,8 +44,7 @@ export interface IZxNextIdeMachine {
   getPaletteDeviceInfo(): PaletteDeviceInfo;
 
   /**
-   * The palette's version: changes with every entry write, live-bank flip, reset and state restore
-   * (`dev/plans/NEXT_PALETTE_DEBUGGING_PLAN.md` §5). Cheap; polled with the CPU state.
+   * The palette's version: changes with every entry write, live-bank flip, reset and state restore. Cheap; polled with the CPU state.
    */
   getPaletteVersion(): number;
 
@@ -67,10 +66,10 @@ export interface IZxNextIdeMachine {
   /** Layer 2, for the Layer 2 Inspector: registers and the displayed (and shadow) banks in one read (LAYER2_INSPECTOR_PLAN D2, D8). */
   getNextLayer2State(options?: { shadow?: boolean }): NextLayer2State;
 
-  /** The interrupt system: the chain, the modes, the NMI (NEXT_INTERRUPTS_DEBUGGING_PLAN §3.2). Side-effect free. */
+  /** The interrupt system: the chain, the modes, the NMI. Side-effect free. */
   getInterruptState(): NextInterruptState;
 
-  /** The DMA: registers, working state and sequencers (NEXT_DMA_DEBUGGING_PLAN §3.2). Side-effect free. */
+  /** The DMA: registers, working state and sequencers. Side-effect free. */
   getDmaState(): NextDmaState;
 
   /** The DMA Port Log's records written since `since` (all held ones by default), oldest first (§11). */

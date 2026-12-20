@@ -1,5 +1,5 @@
 /**
- * Phase 7 of dev/plans/SAM_SIMCOUPE_PARITY_PLAN.md: third-party SAM software side by side in Klive and SimCoupé,
+ * Third-party SAM software side by side in Klive and SimCoupé,
  * for confidence (never a fixture, never CI, never committed). Developer tool.
  *
  *   node dev/scripts/sam-parity/software.cjs [--app <SimCoupe.app>] [--dir <folder>]

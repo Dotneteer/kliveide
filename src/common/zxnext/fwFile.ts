@@ -1,5 +1,5 @@
 /*
- * The ZX Spectrum Next's firmware file, `TBBLUE.FW` (`dev/plans/TBBLUE_FW_VIEWER_PLAN.md`, §1 and §1a):
+ * The ZX Spectrum Next's firmware file, `TBBLUE.FW`:
  * a pure reader, bytes in and a model out, for the FW viewer. It never throws: a file that is not a
  * firmware file, is cut short or has a broken map comes back with what could be read and a list of
  * problems (codes; their texts are made at display).

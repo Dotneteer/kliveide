@@ -1,8 +1,7 @@
 # Authoring the Cambridge Z88 OZ ROM Annotations
 
 Read `README.md` beside this file first (file format, levels, tools). This guide covers what is
-specific to the Z88's OZ 4.7 ROM, `src/public/roms/z88v47.rom`. The plan is
-`dev/plans/Z88_OZ47_ROM_ANNOTATIONS_PLAN.md`.
+specific to the Z88's OZ 4.7 ROM, `src/public/roms/z88v47.rom`.
 
 ## D4 here: OZ is annotated from its source
 

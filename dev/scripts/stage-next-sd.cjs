@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
- * Stages the ZX Spectrum Next SD card(s) the installer carries (`dev/plans/NEXT_SD_CARDS_PLAN.md`,
- * phase 2): `package.json`'s `extraResources` entry from `.local/next-sd-stage` names them
+ * Stages the ZX Spectrum Next SD card(s) the installer carries: `package.json`'s `extraResources` entry from
+ * `.local/next-sd-stage` names them
  * (`<setId>.cim.gz`, the default model's set only, D-2), and electron-builder copies them into
  * `<resources>/next-sd/`. Run by `npm run build:app`, so every packaging path stages them first.
  *

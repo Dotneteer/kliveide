@@ -1,9 +1,8 @@
 import type { MachineModel } from "@common/machines/info-types";
 
 /**
- * The Southern Cross Computer: its model and the facts the host, the core and the renderer share
- * (`dev/plans/SOUTHERN_CROSS_PLAN.md` §2, decisions D2, D4, D5). The hardware facts and their sources
- * are in `dev/research/southern-cross/README.md`.
+ * The Southern Cross Computer: its model and the facts the host, the core and the renderer share.
+ * The hardware facts and their sources are in `dev/research/southern-cross/README.md`.
  */
 
 /** XTL1, 4.000 MHz, straight to the Z80's CLK: no divider (RP §3) */

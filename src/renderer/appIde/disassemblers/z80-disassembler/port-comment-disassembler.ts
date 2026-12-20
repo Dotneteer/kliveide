@@ -25,7 +25,7 @@ export function portInstructionComment(map: IoPortMap, opCodes: readonly number[
 
 /**
  * A custom disassembler that names the ports of `IN A,(n)` and `OUT (n),A` by the machine's port map
- * (`dev/plans/SOUTHERN_CROSS_PLAN.md` §3.6, D12). A comment a ROM annotation gives is kept.
+ *. A comment a ROM annotation gives is kept.
  */
 export class PortCommentDisassembler implements ICustomDisassembler {
   readonly toolId = CUSTOM_Z80_DISASSEMBLY_TOOL;

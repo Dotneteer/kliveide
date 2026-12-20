@@ -1,5 +1,5 @@
 /*
- * Find in memory (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §5.3): the pattern language of the
+ * Find in memory: the pattern language of the
  * Memory view's Find box and the search itself, shared by the view (over the bytes it shows) and the
  * emulator process (`findMemory`, over every partition, so 2 MB is never copied to the renderer).
  *

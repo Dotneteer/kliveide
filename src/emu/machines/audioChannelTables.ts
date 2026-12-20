@@ -1,6 +1,6 @@
 /*
  * The sound sources of the machines on `common/wasm/audio-channels.c` and of the HT-1080Z, for the
- * audio mixer (`dev/plans/AUDIO_MIXER_PLAN.md` §3.1, phase 3). The slots are the cores': the Z88's
+ * audio mixer. The slots are the cores': the Z88's
  * speaker and the TVC's sound generator are slot 0; the Enterprise's DAVE channels 0-3 (tone 0-2,
  * noise); the HT-1080Z's 0 the beeper, 1-3 the AY; the C64's SID voices 1-3 are slots 0-2.
  */

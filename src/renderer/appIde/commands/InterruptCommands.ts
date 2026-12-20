@@ -8,7 +8,7 @@ import { IdeCommandBase, commandError, commandSuccess } from "@renderer/appIde/s
 import { t } from "@common/i18n/i18n";
 
 /*
- * The ZX Spectrum Next interrupt debugging commands (`dev/plans/NEXT_INTERRUPTS_DEBUGGING_PLAN.md`).
+ * The ZX Spectrum Next interrupt debugging commands.
  * Interrupt stops are breakpoints: `bp-set int:<kind>` lives with the other specs in
  * `BreakpointCommands.ts`.
  */

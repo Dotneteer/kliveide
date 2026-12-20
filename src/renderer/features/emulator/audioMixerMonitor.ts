@@ -1,5 +1,5 @@
 /*
- * The audio mixer's emulator side (`dev/plans/AUDIO_MIXER_PLAN.md` §3.2, phase 4): it lives in the
+ * The audio mixer's emulator side: it lives in the
  * emulator's renderer, beside the machine.
  *
  * - **Watching on demand.** A view (the IDE's Audio Mixer document, the emulator's sound popover) asks

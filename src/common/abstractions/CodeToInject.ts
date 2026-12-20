@@ -16,8 +16,8 @@ export interface CodeToInject {
    */
   unitTest?: UnitTestDebugInfo;
   /**
-   * A tokenised Sinclair BASIC program instead of machine code (`dev/plans/SINCLAIR_BASIC_LISTING_PLAN.md`
-   * D2, D6): the `Inject` step puts it where LOAD puts one, then the flow starts the editor and, for
+   * A tokenised Sinclair BASIC program instead of machine code: the `Inject` step puts it where LOAD puts one, then
+   * the flow starts the editor and, for
    * Run, types RUN. `segments` is empty.
    */
   basicProgram?: BasicProgramToInject;

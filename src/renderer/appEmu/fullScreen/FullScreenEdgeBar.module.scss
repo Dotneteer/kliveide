@@ -1,6 +1,6 @@
 /*
  * The toolbar and the status bar in the emulator's full screen mode
- * (`dev/plans/EMU_FULL_SCREEN_MODE_PLAN.md` §2.2-2.3).
+ *.
  *
  * They lie *over* the picture, never in the layout: a bar that pushed the picture would rescale the
  * emulated screen every time the pointer touched an edge. Hidden, a bar is moved off its edge, not

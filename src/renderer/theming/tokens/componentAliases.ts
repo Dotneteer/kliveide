@@ -742,7 +742,7 @@ export const componentAliases: Record<string, string> = {
   "--bgcolor-copper-pc": "var(--accent-subtle)",
   "--bgcolor-copper-hit": "var(--status-warning-subtle)",
 
-  // --- Interrupts panel and Interrupt Timeline (`dev/plans/NEXT_INTERRUPTS_DEBUGGING_PLAN.md`) -----
+  // --- Interrupts panel and Interrupt Timeline -----
   /*
    * A chain row's state: in service is a value (the state panels' colour), requesting is the warning
    * hue because it is something waiting. The rows a source in service holds are hatched with a
@@ -773,7 +773,7 @@ export const componentAliases: Record<string, string> = {
   "--color-int-late": "var(--status-error)",
   "--color-int-reti": "var(--status-success)",
 
-  // --- DMA panel (`dev/plans/NEXT_DMA_DEBUGGING_PLAN.md` §3) ------------------------------------------
+  // --- DMA panel ------------------------------------------
   /*
    * The header badge says what the DMA is doing: a transfer under way (holding, waiting, starting,
    * stepped aside) is a value, so it takes the state panels' colour on the accent's subtle fill; a state
@@ -919,7 +919,7 @@ export const componentAliases: Record<string, string> = {
   "--bgcolor-layer2-label": "var(--surface-canvas)",
   "--color-layer2-role-displayed": "var(--accent-text)",
   "--color-layer2-role-shadow": "var(--accent-secondary-text)",
-  // --- Screen file viewers (`dev/plans/SCREEN_FILE_VIEWERS_PLAN.md`, D3): chrome over a file's picture
+  // --- Screen file viewers: chrome over a file's picture
   "--color-screenfile-grid": "var(--border-strong)",
   "--color-screenfile-bank": "var(--border-strong)",
   "--color-screenfile-hover": "var(--text-primary)",
@@ -1096,7 +1096,7 @@ export const componentAliases: Record<string, string> = {
   "--color-unit-test-idle": "var(--text-tertiary)",
   "--bgcolor-unit-test-selected": "var(--accent-subtle)",
 
-  // --- TBBLUE.TBU viewer (`dev/plans/TBBLUE_TBU_VIEWER_PLAN.md` D7, D8) ------------------------------
+  // --- TBBLUE.TBU viewer ------------------------------
   /*
    * A verdict list's colours (a checksum, a trailer, the slot fit): success, error, and the warning hue
    * for a record that is not the Next core itself (slot 0 or an unknown type). The selected core is
@@ -1110,7 +1110,7 @@ export const componentAliases: Record<string, string> = {
   "--bgcolor-tbu-selected": "var(--accent-subtle)",
   "--color-tbu-block": "var(--accent-secondary-text)",
 
-  // --- TBBLUE.FW viewer (`dev/plans/TBBLUE_FW_VIEWER_PLAN.md` D7) ---------------------------------
+  // --- TBBLUE.FW viewer ---------------------------------
   /*
    * The TBU viewer's verdict and selection colours. An alias entry (one that repeats the boot module's
    * blocks) recedes into the tertiary text. The key caps that say which key starts a module are a
@@ -1126,7 +1126,7 @@ export const componentAliases: Record<string, string> = {
   "--bgcolor-fw-key": "var(--surface-raised)",
   "--color-fw-key-border": "var(--border-strong)",
 
-  // --- The Memory and Disassembly views' frame (`dev/plans/MEMORY_DISASSEMBLY_VIEWS_PLAN.md` §4.6) ---
+  // --- The Memory and Disassembly views' frame ---
   /*
    * The memory map bar, the partition chips and the Bank map. A partition's *kind* is a fill: RAM the
    * accent's subtle wash (the user's memory, as the Disk Explorer's file sectors), ROM the raised
@@ -1162,7 +1162,7 @@ export const componentAliases: Record<string, string> = {
   "--bgcolor-memmap-found": "var(--status-warning-subtle)",
   "--color-memmap-found": "var(--status-warning)",
   /*
-   * A selected DMA transfer's bytes (NEXT_DMA_DEBUGGING_PLAN §14.2): read in the second accent's wash,
+   * A selected DMA transfer's bytes: read in the second accent's wash,
    * written in the success wash (where it landed), the next byte a dashed second-accent outline. None
    * of them is the primary accent, which the selection and the cursor already use.
    */

@@ -1,5 +1,5 @@
 {
-  "about": "The OZ 4.7 components dev/scripts/import-oz-source.cjs --all imports into z88v47.rom.dis, in order: each with its module or project (relative to the OZ checkout), its bank (or `banks`, for a program assembled as one over consecutive banks: PipeDream) (rom.ldm with def/oz.def's and def/sysapps.def's slot 0 constants), the build flags its makefile passes, and `at`, the bank offset of a module stored away from its org (LOWRAM: org $0000, stored at $0800). A later component of a bank merges into it. dev/plans/Z88_OZ47_ROM_ANNOTATIONS_PLAN.md, Phase 2.",
+  "about": "The OZ 4.7 components dev/scripts/import-oz-source.cjs --all imports into z88v47.rom.dis, in order: each with its module or project (relative to the OZ checkout), its bank (or `banks`, for a program assembled as one over consecutive banks: PipeDream) (rom.ldm with def/oz.def's and def/sysapps.def's slot 0 constants), the build flags its makefile passes, and `at`, the bank offset of a module stored away from its org (LOWRAM: org $0000, stored at $0800). A later component of a bank merges into it.",
   "components": [
     { "module": "os/kernel0.prj", "bank": 0, "defines": ["COMPILE_BINARY"], "includes": ["lowram"] },
     { "module": "os/ostables.prj", "bank": 0 },

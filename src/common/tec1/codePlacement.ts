@@ -13,7 +13,7 @@ import type { MachineConfigSet } from "@common/machines/info-types";
 import { tec1MonitorFor, type Tec1MonitorId } from "./monitors";
 
 /*
- * Where TEC-1 code may go (`dev/plans/TEC1_PLAN.md` §3.6, D9), keyed by monitor; one set of rules for Run, Inject
+ * Where TEC-1 code may go, keyed by monitor; one set of rules for Run, Inject
  * and Export. The trainers' shared engine applies them (`common/trainer/codePlacement.ts`).
  *
  * - MON-1, 1A, 1B (and the 2732, which runs MON-1B or MON-2): RAM 0800h-0FFFh; the key loop's stack starts at
