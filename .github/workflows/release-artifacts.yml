@@ -201,6 +201,10 @@ jobs:
           cd artifacts
           chmod +x ./*x86_64.AppImage
           ./*x86_64.AppImage --appimage-extract > /dev/null
+          # --- The launcher (build/after-pack.cjs, issue #1146) sits in place of the binary, which the
+          # --- klive command line below therefore reaches through it
+          head -1 squashfs-root/klive-ide | grep -qx '#!/bin/sh'
+          test -x squashfs-root/klive-ide.bin
           ./squashfs-root/resources/cli/klive --version
           ./squashfs-root/resources/cli/klive test ../test/cli/fixtures/sp48 --junit results.xml --coverage coverage.lcov
           # --- klive run (dev/plans/COMMAND_LINE_AUTOMATION_PLAN.md Phase 2): the picture must match the golden

@@ -121,6 +121,10 @@ Alternatively, you can right-click on the file in the file manager and select th
 
 Then run the file by double-clicking it, or from a terminal with `./KliveIdeSetup-{version}-{arch}.AppImage`.
 
+<Callout type="info" emoji="💡">
+Ubuntu 23.10 and later (and distributions built on them, such as Linux Mint 22) do not let an AppImage use Chromium's sandbox. Klive notices this and starts without the sandbox, so no setting or extra flag is needed. If an older version stops with "The SUID sandbox helper binary was found, but is not configured correctly", start it with `./KliveIdeSetup-{version}-{arch}.AppImage --no-sandbox`.
+</Callout>
+
 ## The first start
 
 The first time Klive starts, it shows the emulator window with a turned-off ZX Spectrum 48K. Klive also offers to install **Boriel BASIC**, the ZX BASIC compiler that comes with Klive (a beta). Choose **Install** if you want to write BASIC programs: Klive needs it to build them, and [your first BASIC program](/en/get-started/first-basic-program/) uses it. You can also install it later; the [Boriel BASIC guide](/en/guides/languages/boriel-basic/#set-up-boriel-basic) explains how.
