@@ -105,4 +105,4 @@
 20::DFDE: .LABEL.edge.__LABEL0
 20::DFE1: ._edge.__MODULE_INIT__
 20::DFE2: ._edge.Edge
-20::E062: ._edge.Edge__leave
+20::E060: ._edge.Edge__leave
