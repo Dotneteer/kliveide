@@ -1,5 +1,121 @@
 # Klive IDE Changelog
 
+## 0.72.0 (2026-12-21)
+
+### Highlights
+
+- **The Southern Cross**, a Z80 trainer with six seven-segment digits and a hex keypad.
+
+### Features
+
+- **The Southern Cross**: Craig R. S. Jones's Z80 single-board computer with its SCM 1.8 monitor. It
+  has no screen, so the emulator shows its front panel: six seven-segment digits that look as a
+  multiplexed display looks to the eye, the HALT light, and the hex keypad, which you click or type
+  on the PC keyboard. The speaker plays through the Audio Mixer, and Machine › SLOW Clock runs the
+  board's slow clock. Create a Southern Cross project, write it with `.model SouthernCross` and the
+  monitor's system-call names, then Run, Debug, or export it as Intel HEX; File › Open runs `.hex`
+  programs. The new I/O Log document lists every port access with the board's names for its ports
+  and bits, the Southern Cross Ports panel shows the display latches and the keypad, and the monitor
+  ROM is annotated from its own source.
+- **The TEC-1.** Klive emulates Talking Electronics' Z80 trainer kit of 1983 and its revisions to
+  the TEC-1F as one machine with four models. The front panel shows the six digits as the eye sees
+  them, with the keypad under them; a key raises the Z80's NMI, as on the board. MON-1, 1A, 1B and 2
+  and the TEC-1F's SCM 1.8 are included, and you can load your own JMON and utilities ROMs. Machine
+  › Clock sets the speed control or the crystal, and MON SELECT picks a half of the 2732. Run and
+  Debug type the monitor's own keys to start your code; Export writes Intel HEX, which File › Open
+  File… runs. The debugger has a TEC-1 Ports panel, and the I/O Log shows every key's interrupt.
+  Every monitor Klive ships comes with ROM annotations at level 2, so the disassembly names its
+  routines and explains them.
+- **The TEC-1G.** Klive emulates the TEC-1 group's descendant of the TEC-1: a Z80 at 4 MHz with a
+  20x4 LCD, the TEC-1's hex keypad and six digits, a matrix keyboard, a joystick port, the STATUS
+  LED bar and a serial port. Load your own copy of Brian Chiha's MON3 with Machine › Load MON3 ROM…;
+  Craig Hart's DIAGs is included and runs on its own, and the TEC-1's monitors run too. The Machine
+  menu sets the ROM chip and its switches, a 32K RAM in the second socket, the clock, the NMI jumper
+  and the CONFIG switches. The Serial Terminal talks to the board's serial port and sends your
+  program to MON3's Intel HEX load. Run and Debug press MON3's keys to start your code; Export
+  writes Intel HEX. The debugger has a TEC-1G Ports panel, the I/O Log shows the serial bytes, and
+  DIAGs comes with ROM annotations.
+- **The TEC-1G's GPIO RTC card.** Machine › Cards fits the real-time clock card, a DS1302 on port
+  FCh. It starts at your computer's time and counts the TEC-1G's own seconds; MON3 finds it at
+  start-up and keeps its settings in the card's 31 bytes of RAM, which Klive keeps while the app
+  runs. DIAGs' GPIO RTC Test shows it too.
+- **The TEC-1G's GPIO SD card.** Machine › Cards fits the micro-SD card on port FDh and selects the
+  image file it reads (.img, .hdf or .cim). MON3 finds it at start-up, and Drive Access › Catalog
+  lists the files of the card's FAT32 volume and loads them; what MON3 writes goes to the image.
+- **Z88 reset confirmation:** Soft Reset (F8), Hard Reset (F9) and a new LCD resolution now ask
+  before they reset the Cambridge Z88, and say what is lost; No is the default, so a key pressed by
+  mistake no longer closes OZ's applications or clears RAM (#1765).
+- **Sinclair BASIC listings**: write ZX Spectrum BASIC as a numbered text file (`.sbas`, the
+  zmakebas format plus `#!` directives) and the Spectrum ROM itself checks every line as you type:
+  the 48K's, the 128K's, or on the +2A/+3 its own ROM set, so the +3's disk commands build there. A
+  48 BASIC line that uses `PLAY` or `SPECTRUM` gets an error naming the word as 128 BASIC. Run puts
+  the program into the 48K, 128K/+2 or +2A/+3 and types RUN; Inject leaves it at the editor; Export
+  writes a tape (`.tap`, `.tzx`) or a disk that boots it (`.dsk`, `.trd`, `.mdr`), named after the
+  listing's `#!name`. The BASIC Listing view's new **Save as Sinclair BASIC listing** button (and
+  the `expbas` command) saves the program in the machine's memory as a listing that builds back into
+  the same bytes. New `sinclair-basic` project templates, `klive build` / `klive run` on the command
+  line, and a guide to Sinclair BASIC on the 48K, 128K and +3 (#1769).
+- **Boriel BASIC 2.0.2:** Klive now comes with Boriel's `zxbc` 2.0.2 instead of 2.0.0, and offers to
+  update an older version you have installed. Some programs compile to slightly smaller code.
+- **Faster Commodore 64 emulation:** a frame takes about 40% less time, sound and drive 8 included,
+  with exactly the same picture and sound. Klive uses less of the processor while a C64 runs.
+- **Files changed by other programs reload by themselves:** when another editor or tool changes a
+  file of the open folder, Klive shows the new contents in every tab and floating window, and
+  reopening a closed file no longer brings back its old text. Breakpoints below the change move with
+  their lines, and Undo returns to the previous text. **Refresh** on the Explorer's root folder does
+  the same on demand (#1805).
+
+### Fixes
+
+- Pressing Tab, Enter or Space while the emulator was running also moved the keyboard focus or
+  pressed a focused toolbar button: on the TEC-1 and the Southern Cross, Tab (AD) moved focus to the
+  Stop button, which the next Enter (GO) could then press. The emulator now keeps the keys it takes.
+- A command that failed by throwing an error (Run, when the emulator refused the program, was one)
+  showed the error only in the developer console and left the Commands panel at "Executing command".
+  The error is now printed in the command output like any other failure.
+- The Klive assembler gave the unary operators the lowest precedence instead of the highest, so
+  `-X-1` assembled as `-(X-1)` and `~Mask&$FF` as `~(Mask&$FF)`; unary `+`, `-`, `~` and `!` now
+  bind tighter than every binary operator, as the Expressions reference says. The 6502 byte
+  selectors `<` and `>` still take the whole expression that follows.
+- IDE: Klive could reopen the same project at every start, whatever was open at the end of the last
+  session. When the saved settings named a machine without its model (seen with the Commodore 64),
+  the machine failed to start and the rest of the startup was skipped, so the session was never
+  saved again. The machine now starts on its own default model, a machine that cannot start falls
+  back to the ZX Spectrum 48K, and a closed folder is forgotten as soon as it closes, even if Klive
+  does not quit normally.
+- New Project dialog: a project name that was already taken was reported only after Create, in an
+  error box that looked like a system error. The dialog now says so under the Project name field as
+  you type, and Create stays disabled until the name or folder is changed (#1768).
+- The editor's error markers did not change when you promoted another file to build root or switched
+  the emulated machine: they kept the last check's result until you edited the file. The editor now
+  checks the program again after either change.
+- Linux: on Ubuntu 23.10 and later (and distributions built on them, such as Linux Mint 22) the
+  AppImage stopped at once with "The SUID sandbox helper binary was found, but is not configured
+  correctly" unless it was started with `--no-sandbox`. Klive now starts without the sandbox on
+  those systems by itself (#1146).
+- Exporting with `expc` and no `-f` option always wrote a tape, so `expc invaders.mdr` saved a tape
+  under a `.mdr` name that the Microdrive slot refused; the file name's extension now picks the
+  format (`.mdr`, `.dsk` and `.trd` for compiled code, and also `.tzx` for a Sinclair BASIC listing)
+  (#1769).
+- Z80 machines: a `$DD` or `$FD` prefix before an `$ED` instruction ran the `$ED` as a `nop` and the
+  byte after it as an instruction of its own, so `$DD $ED $44` ran `ld b,h` instead of `neg`. The
+  prefix is now ignored, as on a real Z80: the `$ED` instruction runs with HL, and the prefix only
+  costs 4 T-states. The disassembler follows: it listed `$DD $ED $44` as an empty line and `ld b,h`,
+  and `$DD $FD $23` as an empty line and `inc hl`; they now read `neg`, and `nop` and `inc iy`.
+- Debugger: Step Over on a call, an `rst`, a `halt` or a block instruction behind an ignored `$DD`
+  or `$FD` prefix, such as `$DD $CD nn nn` (`call nn`) or `$DD $ED $B0` (`ldir`), went into the call
+  or stopped inside the instruction. It now runs all of it, as it does without the prefix.
+- Debugger: on the ZX Spectrum 48K, 128K, +2A/+3 and the Timex machines, Step Into and Step Over
+  stopped after each prefix byte (`$CB`, `$DD`, `$ED`, `$FD`), so an instruction such as
+  `ld (ix+5),a` took two presses and showed a half-read instruction in between. A step now runs the
+  whole instruction. A memory or port breakpoint also names the instruction's first byte.
+- Debugger: inserting or deleting lines above breakpoints on neighbouring lines could remove some of
+  those breakpoints. They all move with their lines now.
+- Exporting to a Microdrive cartridge (`expc game.mdr` or `-f mdr`) also worked on machines that
+  cannot have an Interface 1, such as the +2A/+3, which wrote a cartridge the machine could not use;
+  Klive now refuses it there and names the machine, `klive build --out` does the same for a Sinclair
+  BASIC listing, and the Export dialog no longer offers the format on the Pentagon (#1769).
+
 ## 0.71.0 (2026-12-18)
 
 ### Highlights
