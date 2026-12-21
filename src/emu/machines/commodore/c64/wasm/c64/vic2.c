@@ -583,14 +583,15 @@ VIC2_INLINE void vic2SpriteFetchStages(Vic2 *v, unsigned g) {
   }
 }
 
-VIC2_INLINE uint8_t vic2SpritePixel(Vic2 *v, uint16_t x, unsigned k, int p, uint8_t graphics, uint8_t foreground) {
+/* `sprites`: the ones to look at, all the active ones or those a half's fast path found doing something */
+VIC2_INLINE uint8_t vic2SpritePixel(Vic2 *v, uint16_t x, unsigned k, int p, uint8_t sprites, uint8_t graphics, uint8_t foreground) {
   const uint8_t xExpand = vic2SpriteLatch(v, 0x1D, k, p);
   uint8_t shown = 0;     /* the sprites with a non-transparent pixel here */
   uint8_t colour = 0;
   uint8_t winner = 0xFF;
-  for (uint8_t n = 0; n < 8; n++) {
+  for (uint32_t left = v->spriteActive & sprites; left; left &= left - 1u) {
+    const uint8_t n = (uint8_t)__builtin_ctz(left);
     const uint8_t bit = (uint8_t)(1u << n);
-    if (!(v->spriteActive & bit)) continue;
     Vic2Sprite *s = &v->sprite[n];
     /* The X comparator sees MxX and $D010 as they were before this write group (all 8 pixels): a write in the
        cycle before the match does not move it yet (the testprogs' ss-xpos) */
@@ -695,37 +696,141 @@ VIC2_INLINE void vic2SequencerLoad(Vic2 *v, unsigned k) {
   }
 }
 
-/* Whether one of the border unit's X comparators (left or right, with the current CSEL) falls in the half's four
-   pixels: the X runs on by one a pixel, wrapping at the line's end */
-VIC2_INLINE int vic2BorderEdgeIn(const Vic2 *v, const Vic2Cycle *cy, unsigned from) {
+/* Whether one of the border unit's X comparators (left 24 or 31, right 344 or 335, with the current CSEL) falls in
+   the four pixels from x0, a multiple of 4 as every half's first X is (the cycle tables' X and the wrap are) */
+VIC2_INLINE int vic2BorderEdgeIn(const Vic2 *v, uint16_t x0) {
+  return (v->reg[0x16] & 0x08) ? x0 == 24 || x0 == 344 : x0 == 28 || x0 == 332;
+}
+
+/* The shift register's top four bits as four pixels' byte masks, the leftmost pixel in the lowest byte (computed: a
+   table would be one more symbol in the core's memory layout) */
+VIC2_INLINE uint32_t vic2NibbleMask(uint32_t s) {
+  return (((s >> 7) & 1u) | ((s << 2) & 0x100u) | ((s << 11) & 0x10000u) | ((s << 20) & 0x1000000u)) * 0xFFu;
+}
+
+/* The colours of the pixel values 0-3 in a settled mode (ECM 4, BMM 2, MCM 1) with the current c-data: what
+   `vic2SequencerPixel` picks once every stage agrees; the invalid modes are black */
+VIC2_INLINE uint32_t vic2SettledColour(const Vic2 *v, uint8_t mode, unsigned px) {
+  const uint16_t c = v->shiftC;
+  const uint8_t colour = (uint8_t)((c >> 8) & 0x0F);
+  switch (mode) {
+    case 0: return px < 2 ? (v->reg[0x21] & 0x0Fu) : colour;
+    case 1: return px < 3 ? (v->reg[0x21 + px] & 0x0Fu) : (colour & 0x07u);
+    case 2: return px < 2 ? (c & 0x0Fu) : ((c >> 4) & 0x0Fu);
+    case 3: return px == 0 ? (v->reg[0x21] & 0x0Fu) : px == 1 ? ((c >> 4) & 0x0Fu) : px == 2 ? (c & 0x0Fu) : colour;
+    case 4: return px < 2 ? (v->reg[0x21 + ((c >> 6) & 3)] & 0x0Fu) : colour;
+    default: return 0;
+  }
+}
+
+/*
+ * `n` (1-4) sequencer pixels between two loads in a settled mode: the state moves as n `vic2SequencerStep`s, the
+ * result is the pixels' colours, one a byte from the lowest (the bytes past n are not used), and in `*fg` their
+ * foreground as byte masks. `shown` 0 (under the main border with no sprite at work): only the state moves.
+ */
+VIC2_INLINE uint32_t vic2SettledRun(Vic2 *v, unsigned n, uint8_t mode, int shown, uint32_t *fg) {
+  const uint8_t pairs = (uint8_t)(v->modeBmmPairs || (v->shiftC & 0x0800));
+  if (v->modeMcFetch && pairs) {
+    uint32_t word = 0, mask = 0;
+    for (unsigned i = 0; i < n; i++) {
+      if (v->mcFlop) v->mcBits = (uint8_t)(v->shift >> 6);
+      v->mcFlop ^= 1;
+      v->shift = (uint8_t)(v->shift << 1);
+      if (shown) {
+        word |= vic2SettledColour(v, mode, v->mcBits) << (8 * i);
+        if (v->mcBits & 2) mask |= 0xFFu << (8 * i);
+      }
+    }
+    *fg = mask;
+    return word;
+  }
+  const uint8_t shift = v->shift;
+  v->mcBits = ((shift << (n - 1u)) & 0x80) ? (uint8_t)(pairs ? 2u : 3u) : 0u;
+  v->shift = (uint8_t)(shift << n);
+  v->mcFlop ^= (uint8_t)(n & 1u);
+  if (!shown) return 0;
+  const uint32_t mask = vic2NibbleMask(shift);
+  const uint32_t zero = vic2SettledColour(v, mode, 0), one = vic2SettledColour(v, mode, 3);
+  *fg = mask;
+  return (zero * 0x01010101u) ^ (((zero ^ one) * 0x01010101u) & mask);
+}
+
+/* The active sprites that do something in the half's pixels x0 .. x0 + 3. The others only wait for an X match
+   outside it: their pixel changes nothing (the CPU cannot move a sprite within a half) */
+VIC2_INLINE uint8_t vic2SpritesAtWork(const Vic2 *v, uint16_t x0) {
+  uint8_t work = 0;
+  for (uint32_t left = v->spriteActive; left; left &= left - 1u) {
+    const unsigned n = (unsigned)__builtin_ctz(left);
+    const Vic2Sprite *s = &v->sprite[n];
+    const uint16_t at = (uint16_t)(v->reg[n * 2] | (((v->reg[0x10] >> n) & 1u) << 8));
+    if (s->bits || s->pair || !s->armed || (uint16_t)(at - x0) < 4u) work |= (uint8_t)(1u << n);
+  }
+  return work;
+}
+
+/*
+ * Fast path: a half with no write to look at, the mode stages settled and no border comparator X in it, so the
+ * mode, the colours and both border flip-flops hold for its four pixels. The sequencer's pixels come as words, in
+ * one run or two around the XSCROLL load; the sprites are looked at only where one is at work. The half's X
+ * values run on without a wrap: every X of the cycle tables and the wrap are multiples of 4.
+ */
+static __attribute__((noinline)) void vic2RenderSettledHalf(Vic2 *v, const Vic2Cycle *cy, unsigned from, uint8_t *out) {
   const uint16_t x0 = vic2PixelX(v, cy->x, from);
-  const uint16_t left = (v->reg[0x16] & 0x08) ? 24 : 31;
-  const uint16_t right = (v->reg[0x16] & 0x08) ? 344 : 335;
-  const uint16_t dl = (uint16_t)(left >= x0 ? left - x0 : left + v->xWrap - x0);
-  const uint16_t dr = (uint16_t)(right >= x0 ? right - x0 : right + v->xWrap - x0);
-  return dl < 4 || dr < 4;
+  const uint8_t work = v->spriteActive ? vic2SpritesAtWork(v, x0) : 0;
+  const uint8_t mode = vic2StageMode(v);
+  const int shown = !v->mainBorder || work;
+  const unsigned load = (unsigned)(v->xscrollPipe - x0) & 7u;
+  uint32_t word, fg = 0;
+  if (load == 0) vic2SequencerLoad(v, from);
+  if (load == 0 || load > 3) {
+    word = vic2SettledRun(v, 4, mode, shown, &fg);
+    /* Under the vertical border: the mode's colour for 0 bits, no foreground (as below) */
+    if (shown && v->vBorder) word = vic2SettledColour(v, mode, 0) * 0x01010101u;
+  } else {
+    const uint32_t first = (1u << (8 * load)) - 1u;
+    uint32_t fg2 = 0;
+    word = vic2SettledRun(v, load, mode, shown, &fg);
+    if (shown && v->vBorder) word = vic2SettledColour(v, mode, 0) * 0x01010101u;
+    vic2SequencerLoad(v, from + load);
+    uint32_t word2 = vic2SettledRun(v, 4 - load, mode, shown, &fg2);
+    if (shown && v->vBorder) word2 = vic2SettledColour(v, mode, 0) * 0x01010101u;
+    word = (word & first) | (word2 << (8 * load));
+    fg = (fg & first) | (fg2 << (8 * load));
+  }
+  if (v->vBorder) fg = 0;
+  const uint32_t border = (v->reg[0x20] & 0x0Fu) * 0x01010101u;
+  const uint8_t fetching = (uint8_t)(v->renderCy->phi1 == VIC2_ACC_P || v->renderCy->phi1 == VIC2_ACC_S || from == 0);
+  if (!work) {
+    /* No pixel of a sprite: the order of the sprites' updates against the pixels does not show */
+    if (from == 0) {
+      if (v->spriteMc != v->reg[0x1C]) vic2SpriteMcUpdate(v);
+      vic2SpriteFetchStages(v, 7);
+    } else if (fetching) {
+      vic2SpriteFetchStages(v, 2);
+      vic2SpriteFetchStages(v, 3);
+    }
+    if (v->mainBorder) word = border;
+  } else {
+    uint32_t drawn = 0;
+    const unsigned mcAt = v->hmos ? 6u : 7u;
+    for (unsigned i = 0; i < 4; i++) {
+      const unsigned g = (from + i + 4u) & 7u;
+      if (g == mcAt && v->spriteMc != v->reg[0x1C]) vic2SpriteMcUpdate(v);
+      if (fetching) vic2SpriteFetchStages(v, g);
+      drawn |= (uint32_t)vic2SpritePixel(v, (uint16_t)(x0 + i), g, 0, work, (uint8_t)(word >> (8 * i)), (uint8_t)((fg >> (8 * i)) & 1u)) << (8 * i);
+    }
+    word = v->mainBorder ? border : drawn;
+  }
+  __builtin_memcpy(out, &word, 4);
+  if (from == 0 && !v->vBorder && v->midG) v->xscrollPipe = (uint8_t)(v->reg[0x16] & 7);
 }
 
 /* Eight pixels: the border unit's X comparators, the sequencer, the colour (VIC-II §3.5) */
 VIC2_INLINE void vic2RenderBody(Vic2 *v, const Vic2Cycle *cy, int p, unsigned from) {
   uint8_t *out = v->pixels + (uint32_t)v->row * (uint32_t)(v->cyclesPerLine * 8u) + (uint32_t)(v->phiCycle - 1u) * 8u;
   const int settled = VIC2_FAST && vic2StagesSettled(v);
-  /*
-   * Fast path: a half under the main border that stays there (no comparator X in it), no sprite shifting, no
-   * write to look at, the stages settled. Every pixel is the border colour; the sequencer still steps and loads
-   * (its state shows when the border opens), the sprites' fetch stages and the XSCROLL latch still run.
-   */
-  if (VIC2_FAST && !p && settled && v->mainBorder && !v->spriteActive && !vic2BorderEdgeIn(v, cy, from)) {
-    const uint8_t border = (uint8_t)(v->reg[0x20] & 0x0F);
-    for (unsigned k = from; k < from + 4u; k++) {
-      const unsigned g = (k + 4u) & 7u;
-      if ((vic2PixelX(v, cy->x, k) & 7) == v->xscrollPipe) vic2SequencerLoad(v, k);
-      vic2SequencerStep(v);
-      if (g == (v->hmos ? 6u : 7u)) vic2SpriteMcUpdate(v);
-      vic2SpriteFetchStages(v, g);
-      out[k] = border;
-      if (g == 7 && !v->vBorder && v->midG) v->xscrollPipe = (uint8_t)(v->reg[0x16] & 7);
-    }
+  if (VIC2_FAST && !p && settled && !vic2BorderEdgeIn(v, vic2PixelX(v, cy->x, from))) {
+    vic2RenderSettledHalf(v, cy, from, out + from);
     return;
   }
   for (unsigned k = from; k < from + 4u; k++) {
@@ -763,7 +868,7 @@ VIC2_INLINE void vic2RenderBody(Vic2 *v, const Vic2Cycle *cy, int p, unsigned fr
     }
     if (g == (v->hmos ? 6u : 7u)) vic2SpriteMcUpdate(v);
     vic2SpriteFetchStages(v, g);
-    if (v->spriteActive) pixel = vic2SpritePixel(v, x, g, p, pixel, foreground);
+    if (v->spriteActive) pixel = vic2SpritePixel(v, x, g, p, 0xFF, pixel, foreground);
     out[k] = v->mainBorder ? vic2Colour(v, 0x20, g, p) : pixel;
     if (g == 7) {
       if (!settled) vic2ModeStages(v, 8u); /* the stages after the group's last pixel */

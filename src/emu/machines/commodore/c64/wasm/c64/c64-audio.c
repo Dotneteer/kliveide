@@ -44,8 +44,9 @@ static uint8_t c64AudioNewFrame;
 /* The voices' taps, summed since the last sample (kept whole: the build script's volatile list names it, T9a) */
 static double c64AudioTapAccumulated[3] __attribute__((used));
 static uint32_t c64AudioAccumulatedCycles;
-static SidAnalog c64SidAnalog;
-static SidAnalog c64SidAnalogHeard;
+/* (`used`: kept whole for the build script's volatile list, T9a) */
+static SidAnalog c64SidAnalog __attribute__((used));
+static SidAnalog c64SidAnalogHeard __attribute__((used));
 /* The analog step (`SID_ANALOG_STEP`): the voices' direct and filtered levels summed over it, the cycles into it,
    and the last step's output, held for the decimator until the next */
 static float c64AudioDirectSum, c64AudioFilterSum, c64AudioHeardDirectSum, c64AudioHeardFilterSum;
@@ -95,9 +96,8 @@ static void C64_NOINLINE c64AudioEmitSample(float late) {
   c64AudioNextSample += c64AudioSampleLength;
 }
 
-/* One cycle, after the SID's clock: the voices' levels, and a sample when its time has come */
-static inline void c64AudioCycle(void) {
-  if (c64AudioSampleLength <= 0.0) return;
+/* The first cycle after the host took a frame's samples */
+static inline void c64AudioStartFrame(void) {
   if (c64AudioNewFrame == 1) {
     /* --- The host took the last frame's samples: a new buffer, times from the new frame's start */
     c64AudioNewFrame = 0;
@@ -105,6 +105,12 @@ static inline void c64AudioCycle(void) {
     c64AudioNextSample -= (double)c64AudioCycleInFrame;
     c64AudioCycleInFrame = 0;
   }
+}
+
+/* One cycle, after the SID's clock: the voices' levels, and a sample when its time has come */
+static inline void c64AudioCycle(void) {
+  if (c64AudioSampleLength <= 0.0) return;
+  c64AudioStartFrame();
   /* --- The voices every cycle; the filter and output stage once a step, on the step's average */
   float direct, filterIn;
   sidAnalogVoices(&c64Sid, &c64SidAnalog, 0, &direct, &filterIn);
@@ -132,6 +138,133 @@ static inline void c64AudioCycle(void) {
   c64AudioAccumulatedCycles++;
   c64AudioCycleInFrame++;
   if ((double)c64AudioCycleInFrame >= c64AudioNextSample) c64AudioEmitSample((float)((double)c64AudioCycleInFrame - c64AudioNextSample));
+}
+
+/* The next sample's cycle in the frame: its time rounded up */
+static inline uint32_t c64AudioDueCycle(void) {
+  const double next = c64AudioNextSample;
+  if (next <= 0.0) return 0;
+  const uint32_t whole = (uint32_t)next;
+  return whole + ((double)whole < next ? 1u : 0u);
+}
+
+/* A chunk's buffers. Statics, not locals: a state file keeps the C stack's stale bytes, and these depend on the
+   host's sound settings; as statics they are on the build script's volatile list (T9a; `used` keeps them whole) */
+static struct {
+  uint16_t wave[3][SID_CHUNK];
+  uint8_t envelope[3][SID_CHUNK];
+  float level[3][SID_CHUNK], direct[SID_CHUNK], filterIn[SID_CHUNK], heardDirect[SID_CHUNK], heardFilterIn[SID_CHUNK];
+} c64SidChunk __attribute__((used));
+
+/* The cycles of a `sidRunChunk`, as `c64AudioCycle` takes them one by one: the same sums in the same order. The SID's
+   registers hold through a chunk (a write ends it) */
+static void c64AudioChunk(uint32_t n) {
+  c64AudioStartFrame();
+  if (!sidDacsReady[c64Sid.model]) sidBuildDacs(c64Sid.model);
+  const SidDacs *dacs = &sidDacs[c64Sid.model];
+  const float dc = dacs->voiceDc, zero = dacs->waveZero;
+  const int unity = kliveAudioGainsUnity;
+  uint16_t(*const wave)[SID_CHUNK] = c64SidChunk.wave;
+  uint8_t(*const envelope)[SID_CHUNK] = c64SidChunk.envelope;
+  float(*const level)[SID_CHUNK] = c64SidChunk.level;
+  float *const direct = c64SidChunk.direct, *const filterIn = c64SidChunk.filterIn;
+  float *const heardDirect = c64SidChunk.heardDirect, *const heardFilterIn = c64SidChunk.heardFilterIn;
+  for (uint32_t c = 0; c < n; c++) direct[c] = filterIn[c] = 0.0f;
+  if (!unity) for (uint32_t c = 0; c < n; c++) heardDirect[c] = heardFilterIn[c] = 0.0f;
+  for (int i = 0; i < 3; i++) {
+    /* --- FILT sends the voice to the filter, 3OFF takes an unrouted voice 3 off the direct path */
+    const int routed = (c64Sid.resFilt >> i) & 1;
+    float *to = routed ? filterIn : direct;
+    const int heard = routed || !(i == 2 && (c64Sid.modeVol & 0x80u));
+    for (uint32_t c = 0; c < n; c++) {
+      const float l = dc + (dacs->wave[wave[i][c] & 0x0FFFu] - zero) * dacs->envelope[envelope[i][c]];
+      level[i][c] = l;
+      if (heard) to[c] += l;
+    }
+    if (unity || !heard) continue;
+    const float gain = (float)kliveAudioChannelGain[i];
+    to = routed ? heardFilterIn : heardDirect;
+    for (uint32_t c = 0; c < n; c++) to[c] += level[i][c] * gain;
+  }
+  SidAnalog analog = c64SidAnalog;
+  const float scale = 1.0f / (float)SID_ANALOG_STEP;
+  float directSum = c64AudioDirectSum, filterSum = c64AudioFilterSum;
+  uint32_t step = c64AudioStep;
+  /* --- The held level as the decimator's integer: made once a step, pushed every cycle */
+  uint32_t word = sidDecimatorWord(c64AudioHeld), heardWord = sidDecimatorWord(c64AudioHeardHeld);
+  /* --- A sample is due in the first cycle at or past its time */
+  uint32_t due = c64AudioDueCycle();
+  /* --- The meters' sums, in locals between two samples */
+  double tap0 = c64AudioTapAccumulated[0], tap1 = c64AudioTapAccumulated[1], tap2 = c64AudioTapAccumulated[2];
+  uint32_t cycleInFrame = c64AudioCycleInFrame, sampleFrom = cycleInFrame;
+  for (uint32_t c = 0; c < n; c++) {
+    directSum += direct[c];
+    filterSum += filterIn[c];
+    if (!unity) {
+      c64AudioHeardDirectSum += heardDirect[c];
+      c64AudioHeardFilterSum += heardFilterIn[c];
+    }
+    if (++step >= SID_ANALOG_STEP) {
+      step = 0;
+      c64AudioHeld = sidAnalogFilter(&c64Sid, &analog, directSum * scale, filterSum * scale);
+      word = sidDecimatorWord(c64AudioHeld);
+      directSum = filterSum = 0.0f;
+      if (!unity) {
+        c64AudioHeardHeld = sidAnalogFilter(&c64Sid, &c64SidAnalogHeard, c64AudioHeardDirectSum * scale, c64AudioHeardFilterSum * scale);
+        heardWord = sidDecimatorWord(c64AudioHeardHeld);
+      }
+      c64AudioHeardDirectSum = c64AudioHeardFilterSum = 0.0f;
+    }
+    sidDecimatorPushWord(&c64SidDecimator, word);
+    if (!unity) sidDecimatorPushWord(&c64SidDecimatorHeard, heardWord);
+    tap0 += level[0][c];
+    tap1 += level[1][c];
+    tap2 += level[2][c];
+    if (++cycleInFrame >= due) {
+      c64AudioTapAccumulated[0] = tap0;
+      c64AudioTapAccumulated[1] = tap1;
+      c64AudioTapAccumulated[2] = tap2;
+      c64AudioAccumulatedCycles += cycleInFrame - sampleFrom;
+      sampleFrom = cycleInFrame;
+      c64AudioEmitSample((float)((double)cycleInFrame - c64AudioNextSample));
+      tap0 = tap1 = tap2 = 0.0; /* taken by the sample */
+      due = c64AudioDueCycle();
+    }
+  }
+  c64AudioTapAccumulated[0] = tap0;
+  c64AudioTapAccumulated[1] = tap1;
+  c64AudioTapAccumulated[2] = tap2;
+  c64AudioAccumulatedCycles += cycleInFrame - sampleFrom;
+  c64AudioCycleInFrame = cycleInFrame;
+  c64AudioDirectSum = directSum;
+  c64AudioFilterSum = filterSum;
+  c64AudioStep = step;
+  for (int i = 0; i < 3; i++) analog.voice[i] = c64SidAnalogHeard.voice[i] = level[i][n - 1u];
+  c64SidAnalog = analog;
+}
+
+/*
+ * Runs the cycles a lazily run SID owes, and their sound (`c64Cycle`; the core README, "Speed"): before the CPU or a
+ * peek touches a SID register, before a frame's samples close and before a run returns to the host
+ */
+static C64_NOINLINE void c64SidRunOwed(void) {
+  uint32_t owed = c64Sid.owed;
+  c64Sid.owed = 0;
+  while (owed) {
+    if (!sidChunkable(&c64Sid)) {
+      sidClock(&c64Sid);
+      c64AudioCycle();
+      owed--;
+      continue;
+    }
+    const uint32_t n = owed < SID_CHUNK ? owed : SID_CHUNK;
+    sidRunChunk(&c64Sid, n, c64SidChunk.wave, c64SidChunk.envelope);
+    if (c64AudioSampleLength > 0.0) c64AudioChunk(n);
+    owed -= n;
+  }
+}
+static inline void c64SidSync(void) {
+  if (c64Sid.owed) c64SidRunOwed();
 }
 
 /* The VIC finished a frame: its samples stay until the host's next run (`c64AudioTakeFrame`) */

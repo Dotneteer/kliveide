@@ -356,9 +356,35 @@ static void via6522Write(Via6522 *v, uint8_t reg, uint8_t value) {
   }
 }
 
+/* Whether the outputs may change with no access: a shift register that runs, a pulse on CA2 or CB2, PB7 under T1 */
+static inline int via6522DrivesItself(const Via6522 *v) {
+  return ((v->acr & 0x9Cu) | v->ca2Pulse | v->cb2Pulse) != 0;
+}
+
+/*
+ * A cycle in which only the timers count (the C64 core README, "Speed"): neither was just written, reloads or stands at
+ * 0, T2 counts phi2, the shift register is off and no pulse is out. `VIA_FAST` 0 builds the reference.
+ */
+#ifndef VIA_FAST
+#define VIA_FAST 1
+#endif
+static inline int via6522OnlyCounts(const Via6522 *v) {
+  return !(v->t1Loaded | v->t1Reload | v->t2Loaded | v->t2Pulses | v->ca2Pulse | v->cb2Pulse | (v->acr & 0x3Cu)) &&
+         v->t1Counter && v->t2Counter;
+}
+
 /* --- One cycle, after the CPU's access */
 
 static void via6522Tick(Via6522 *v) {
+  if (VIA_FAST && via6522OnlyCounts(v)) {
+    v->t1Counter--;
+    v->t2Counter--;
+    v->t2Pb6 = (uint8_t)((via6522PinsB(v) >> 6) & 1u);
+    if (!v->srCount) v->srClock = 1;
+    v->irqPipe = (uint8_t)((v->irqPipe << 1) | ((v->ifr & v->ier & 0x7Fu) != 0));
+    v->irq = (uint8_t)((v->irqPipe >> VIA_IRQ_DELAY) & 1u);
+    return;
+  }
   /* --- T1: counting from the cycle after its load; the flag on the step 0 -> $FFFF, the reload a cycle later */
   if (v->t1Loaded) {
     v->t1Loaded = 0;

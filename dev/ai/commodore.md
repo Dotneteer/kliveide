@@ -39,9 +39,12 @@ The plans hold the full record: `dev/plans/commodore/COMMODORE_PLAN.md` (the pha
   both (archived, ~37 minutes: `npm run test:archive`; a sample of the pass lists,
   `smoke-testprogs.txt`, runs in the slow tier through `vice-testprogs-smoke.test.ts`); `test/harness/c64/runViceTestprogs.ts` runs a whole folder with a report, and `PIN=1`
   rewrites the known list after review.
-- **Fast paths are proved:** the VIC-II's and the CIAs' fast paths have a differential test
-  (`test/c64-hw/fast-paths.test.ts`) against the cycle-by-cycle path; drive 8's lazy drain has one against the
-  eager drive (`test/c64-hw/drive-lazy.test.ts`).
+- **Fast paths are proved:** each one has a compile switch whose 0 builds the reference (`VIC2_FAST`, `CIA_FAST`,
+  `VIA_FAST`, `DRIVE1541_FAST`, `C64_SID_LAZY`, `C64_DRIVE_LAZY`) and a differential test: `test/c64-hw/fast-paths.test.ts`
+  (pixels, sound samples, RAM, chips) and `test/c64-hw/drive-lazy.test.ts` (the drive). They hold the core at 10x real
+  time in the gate's workload; run `npm run benchmark:c64-wasm` after a change to a cycle's code.
+- **The SID and drive 8 run late:** their cycles are owed and run in batches. Code that reads them or adds a run export
+  calls `c64SidSync`/`c64DriveSync`/`c64RunSync` first (core README, "Speed").
 - **Tests run the real machine:** the harness in `test/harness/c64/` (`createC64Machine(config, modelId)`,
   `bootMachineToBasic`); hardware tests go in `test/c64-hw/`, the drive's in `test/drive-hw/`. A test that
   runs the core goes in `build/e2e-tests.ts`.

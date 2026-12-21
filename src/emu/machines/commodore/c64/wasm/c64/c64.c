@@ -178,9 +178,24 @@ static inline uint8_t c64DriveLazy(void) {
 #endif
 }
 
+/*
+ * The SID runs lazily too, under the drive's condition (its sound samples the drive's mechanics while those sounds are
+ * on): its cycles are owed and run in batches (`c64SidRunOwed`). The CPU meets the SID only at $D400-$D7FF, so
+ * each access there runs what is owed first. C64_SID_LAZY=0 builds the reference that runs it every cycle.
+ */
+#ifndef C64_SID_LAZY
+#define C64_SID_LAZY 1
+#endif
+
 /* Runs the drive cycles a lazy drive owes (nothing when it drains eagerly: a stop's cycles keep their place) */
 static inline void c64DriveSync(void) {
   if (c64Drive8Attached && drive1541Owes(&c64Drive8) && c64DriveLazy()) drive1541Drain(&c64Drive8, &c64Iec);
+}
+
+/* Before a run returns to the host: whatever reads the machine sees every chip at the same cycle */
+static inline void c64RunSync(void) {
+  c64DriveSync();
+  c64SidSync();
 }
 
 /*
@@ -214,6 +229,7 @@ static inline uint8_t c64IoRead(uint16_t address) {
     case 0x6:
     case 0x7: {
       const uint8_t reg = (uint8_t)(address & 0x1F);
+      c64SidSync();
       if (reg == 0x19 || reg == 0x1A) {
         /* --- The paddles (`c64-pot.c`); the value is on the SID's bus too */
         const uint8_t pot = c64PotRead(reg);
@@ -255,6 +271,7 @@ static inline void c64IoWrite(uint16_t address, uint8_t value) {
     case 0x6:
     case 0x7:
       if (c64DebugCart && address == 0xD7FF) c64DebugExit = 0x100u | value;
+      c64SidSync();
       sidWrite(&c64Sid, (uint8_t)address, value);
       break;
     case 0x8:
@@ -377,19 +394,21 @@ static C64_PROFILE_NOINLINE void c64ProfileAfter(const M6502 *c, uint8_t wasSync
 /* The CPU has waited at its opcode fetch for more than the cycle that brought it there (a badline's BA) */
 static uint8_t c64SyncHeld;
 
-/* One master tick (C64.md §3) */
-static inline void c64Cycle(void) {
+/*
+ * One master tick (C64.md §3). `driveLazy` (`c64DriveLazy`) and `profiling` (the access profile is on) are host
+ * settings that hold through a run, so the plain frame loops pass them as constants (`c64CycleUnwatched`)
+ */
+static inline __attribute__((always_inline)) void c64CycleWith(const uint8_t driveLazy, const uint8_t profiling) {
   M6502 *c = &c64Cpu;
   /* --- Drive cycles a debugger stop left come first: they belong before this host cycle (a lazy drive owes them
      --- until `c64DriveSync`) */
-  const uint8_t driveLazy = c64DriveLazy();
   if (c64Drive8Attached && !driveLazy && drive1541Owes(&c64Drive8) && drive1541Drain(&c64Drive8, &c64Iec)) return;
   const uint8_t wasSync = c->sync;
-  const uint8_t profiling = z80ProfileHeader.enabled;
   c64GlueClock++;
   vic2Phi1(&c64Vic);
   if (c64Vic.frameCompleted) {
     c64FrameCompleted = 1;
+    c64SidSync();
     c64AudioFrameCompleted();
   }
   vic2Phi2(&c64Vic);
@@ -405,8 +424,12 @@ static inline void c64Cycle(void) {
   cia6526Tick(&c64Cia1);
   cia6526Tick(&c64Cia2);
   c64PotTick();
-  sidClock(&c64Sid);
-  c64AudioCycle();
+  if (C64_SID_LAZY && driveLazy) {
+    c64Sid.owed++;
+  } else {
+    sidClock(&c64Sid);
+    c64AudioCycle();
+  }
   c64TodAccumulator += c64MainsHz;
   if (c64TodAccumulator >= c64CpuHz) {
     c64TodAccumulator -= c64CpuHz;
@@ -426,6 +449,25 @@ static inline void c64Cycle(void) {
   if (c64Drive8Attached) {
     if (driveLazy) c64Drive8.accumulator += c64Drive8.perHostCycle;
     else drive1541Tick(&c64Drive8, &c64Iec);
+  }
+}
+
+static inline void c64Cycle(void) { c64CycleWith(c64DriveLazy(), z80ProfileHeader.enabled); }
+
+/* Whether a plain run may take `c64CycleUnwatched`: nothing watches the drive or the CPU's accesses */
+static inline uint8_t c64Unwatched(void) { return (uint8_t)(c64DriveLazy() && !z80ProfileHeader.enabled); }
+static inline void c64CycleUnwatched(void) { c64CycleWith(1u, 0u); }
+
+/* Cycles until the VIC completes a frame */
+static void c64RunFrame(void) {
+  if (c64Unwatched()) {
+    do {
+      c64CycleUnwatched();
+    } while (!c64FrameCompleted);
+  } else {
+    do {
+      c64Cycle();
+    } while (!c64FrameCompleted);
   }
 }
 
@@ -801,7 +843,7 @@ void c64Init(uint32_t chip) {
 
 /* The RESET line: the CPU, the CIAs and the VIC restart; RAM keeps its contents */
 void c64Reset(void) {
-  c64DriveSync();
+  c64RunSync();
   cia6526Reset(&c64Cia1);
   cia6526Reset(&c64Cia2);
   c64GlueReset();
@@ -821,10 +863,8 @@ void c64ExecuteFrame(void) {
   c64DriveWatch = 0u;
   c64AudioTakeFrame();
   c64FrameCompleted = 0;
-  do {
-    c64Cycle();
-  } while (!c64FrameCompleted);
-  c64DriveSync();
+  c64RunFrame();
+  c64RunSync();
 }
 
 /* The debug cartridge (test harnesses only) */
@@ -843,7 +883,7 @@ uint32_t c64RunUntilExit(uint32_t maxCycles) {
     c64Cycle();
     i++;
   }
-  c64DriveSync();
+  c64RunSync();
   return i;
 }
 
@@ -852,7 +892,7 @@ void c64Run(uint32_t cycles) {
   c64DriveWatch = 0u;
   c64AudioTakeFrame();
   for (uint32_t i = 0; i < cycles; i++) c64Cycle();
-  c64DriveSync();
+  c64RunSync();
 }
 
 /*
@@ -913,7 +953,7 @@ uint32_t c64GetPositionExact(void) {
 void c64FinishInstruction(void) {
   c64DriveWatch = 0u;
   while (!c64Cpu.sync && !c64Cpu.jammed) c64Cycle();
-  c64DriveSync();
+  c64RunSync();
 }
 
 /*
@@ -925,7 +965,7 @@ void c64FinishInstruction(void) {
 static void c64HostFrame(void);
 void c64ExecuteHostFrame(void) {
   c64HostFrame();
-  c64DriveSync();
+  c64RunSync();
 }
 static void c64HostFrame(void) {
   c64DriveWatch = 0u;
@@ -938,9 +978,7 @@ static void c64HostFrame(void) {
       if (c64Cpu.sync && m6502HistoryStopNow() != 0u) return;
     } while (!c64FrameCompleted);
   } else {
-    do {
-      c64Cycle();
-    } while (!c64FrameCompleted);
+    c64RunFrame();
   }
   while (!c64Cpu.sync && !c64Cpu.jammed) c64Cycle();
 }
@@ -988,6 +1026,7 @@ uint32_t c64Peek(uint32_t address) {
           /* POTX/POTY without counting the read (`c64PotRead`), the SID without its bus effect */
           const uint8_t reg = (uint8_t)(address & 0x1F);
           if (reg == 0x19 || reg == 0x1A) return c64PotLatch[reg == 0x1A ? 1 : 0];
+          c64SidSync();
           return sidPeek(&c64Sid, reg);
         }
         default:
@@ -1083,7 +1122,7 @@ static void c64DebugStep(void) {
   c64DriveWatch = c64Drive8Attached && (c64RunMask != 0u || c64RunAccessMask != 0u) ? 1u : 0u;
   c64StepC64();
   c64DriveWatch = 0u;
-  c64DriveSync();
+  c64RunSync();
 }
 
 /* Conditions read the debug target's registers and address space */

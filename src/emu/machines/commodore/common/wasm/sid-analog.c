@@ -279,7 +279,7 @@ static inline void sidAnalogVoices(const Sid *s, SidAnalog *a, const float *gain
 
 /* One step of the filter, the volume DAC and the board's output stage: the output in voice units (before the
    board's amplifier) */
-static inline float sidAnalogFilter(const Sid *s, SidAnalog *a, float direct, float filterIn) {
+static inline __attribute__((always_inline)) float sidAnalogFilter(const Sid *s, SidAnalog *a, float direct, float filterIn) {
   const uint8_t model = s->model;
   const SidDacs *d = &sidDacs[model];
   const uint8_t routing = s->resFilt;

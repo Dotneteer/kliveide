@@ -366,6 +366,34 @@ condition evaluator; a 6502 has no ports, so access breakpoints are memory ones 
 
 ## Speed
 
+`npm run benchmark:c64-wasm` on 2026-12-21 (one thread, Node, an Apple-silicon Mac, best run): **10.0x real time in
+the gate's workload** (eight sprites, three filtered voices, 44.1 kHz sound, drive 8 attached: 2.00 ms a PAL frame),
+12.8x without sound; READY 10.1x with sound, 13.1x without. The gate is 10x (COMMODORE_PLAN.md §4.1), so there is no
+margin: a second run gave 9.9x. M1 shipped at 6.0x. Run-to-run noise is about 3%, so measure alone and compare two builds side by side.
+
+What took it from 6.0x to 10.0x, all exact (the same pixels, sound samples and state):
+
+- **Settled halves in words** (`vic2RenderSettledHalf`): while the mode stages are settled, no write is pending and no
+  border edge falls in the half-cycle, its four pixels are made at once, sprites and collisions included.
+- **The SID in batches** (`C64_SID_LAZY`, `c64SidSync`; `sidRunChunk`, `c64AudioChunk`): like drive 8, its cycles are owed
+  (`Sid.owed`) under the same condition (`c64DriveLazy`) and run before anything can see them: a CPU access or a peek
+  at $D400-$D7FF, a frame's end, a run's return. A batch runs voice by voice, and an envelope between two steps only
+  moves its rate counter. Its buffers are volatile statics (`c64SidChunk`): on
+  the C stack their stale bytes would land in state files. With a write in the pipeline, TEST, sync or ring modulation it goes cycle by cycle. **A new
+  reader of the SID or its sound needs `c64SidSync` first**, and a new run export needs `c64RunSync` at its end.
+- **Timers that only count** (`ciaTimerCounting`, `via6522OnlyCounts`; `CIA_FAST`, `VIA_FAST`).
+- **The drive's settled lines** (`DRIVE1541_FAST`): inside a drain, the VIAs' inputs and the head's controls are worked
+  out again only after something that can change them.
+- **The plain frame's own loop** (`c64CycleUnwatched`): with nothing watching, the tick is compiled without the
+  drive's and the profile's checks.
+
+Each switch at 0 builds the reference. `fast-paths.test.ts` compares both cores' pixels, RAM, sound samples, chips and
+drive every frame, with random programs on every chip and both SIDs; `drive-lazy.test.ts` does it for the drive, with
+random programs on its VIAs. What is left is spread thin: the tick itself about 27%, the SID and its sound 26%, the two
+CPUs 11%, the VIC-II's settled halves 10%. Unrolling the decimator's FIR would change its rounding, so it was not done.
+
+The history, from the first measurements on:
+
 `npm run benchmark:c64-wasm` (2026-12-01, one thread, Node, an Apple-silicon Mac, best of three): READY prompt 7.9x
 real time without sound, 6.1x with 44.1 kHz sound; eight sprites and three filtered voices 6.6x / 5.3x. M1's gate
 is 10x with sound (the author's decision; COMMODORE_PLAN.md §4.1), the 1541 attached from Phase 6: 5.3x today. A
@@ -419,11 +447,7 @@ head and VIA2's inputs replayed in closed form across the skip. Detaching the dr
 about 7.0x busy with sound against 6.0x with the lazy drive (2026-12-05, a loaded machine: run-to-run noise is
 larger than the 3% above).
 
-
-About 7.4x real time on PAL at the READY prompt (one thread, Node, an Apple-silicon Mac; 2026-12-01: 7.4x with
-the SID, 6.8x with stage A's analog path and band-limiting running at 44.1 kHz (7.2x with A2-A5 averaging each
-sample, 7.6x with the simple mix before them); 8.9x with the Phase 4 VIC-II before the SID; 16x on 2026-11-29 and 19x before the pixels were drawn in two
-halves). Below the M1 gate's 10x (COMMODORE_PLAN.md §4.1): the VIC-II's cost needs a look before M1 ships. The register-write pipeline costs nothing without a write:
+The register-write pipeline costs nothing without a write:
 the render body is compiled twice, and only a write's group runs the version with the apply points.
 
 ## VICE testprogs (Phase 4d)
