@@ -62,6 +62,14 @@
 #define Z80_DEBUG_LOOP_BEGIN(extraStop, mask, accessMask) ((void)0)
 #endif
 
+/*
+ * Whether the last step left an instruction open: a core whose step is one CPU cycle returns after each
+ * prefix byte. The loop neither stops nor starts a new instruction there.
+ */
+#ifndef Z80_DEBUG_LOOP_INSTRUCTION_OPEN
+#define Z80_DEBUG_LOOP_INSTRUCTION_OPEN() 0
+#endif
+
 static uint16_t Z80D(BreakpointFlags)[0x10000];
 
 uint32_t Z80D(BreakpointFlagsPtr)(void) { return (uint32_t)(uintptr_t)Z80D(BreakpointFlags); }
@@ -158,11 +166,12 @@ uint32_t Z80D(ExecuteUntilStop)(uint32_t extraStop, uint32_t mask, uint32_t acce
   uint32_t executed = 0u;
   Z80_DEBUG_LOOP_BEGIN(extraStop, mask, accessMask);
   do {
-    Z80D(DebugOpStart) = Z80_DEBUG_LOOP_PC();
+    if (!Z80_DEBUG_LOOP_INSTRUCTION_OPEN()) Z80D(DebugOpStart) = Z80_DEBUG_LOOP_PC();
     Z80_DEBUG_LOOP_STEP();
     executed++;
     /* A reverse-debugging stop target (REVERSE_DEBUGGING_PLAN D4): the host asks the recorder after the call */
     if (Z80_DEBUG_LOOP_HISTORY_STOP_NOW() != 0u) break;
+    if (Z80_DEBUG_LOOP_INSTRUCTION_OPEN()) continue;
     const uint16_t pc = Z80_DEBUG_LOOP_PC();
     const uint32_t flags = Z80_DEBUG_LOOP_FLAGS(pc) & mask;
     if ((flags & ~Z80_DEBUG_FLAG_CONDITION) != 0u || pc == extraStop) break;
@@ -179,6 +188,7 @@ uint32_t Z80D(ExecuteUntilStop)(uint32_t extraStop, uint32_t mask, uint32_t acce
 #undef Z80_DEBUG_LOOP_PREFIX
 #undef Z80_DEBUG_LOOP_FRAME_COMPLETED
 #undef Z80_DEBUG_LOOP_STOP
+#undef Z80_DEBUG_LOOP_INSTRUCTION_OPEN
 #undef Z80_DEBUG_LOOP_ACCESS_HIT
 #undef Z80_DEBUG_LOOP_PC
 #undef Z80_DEBUG_LOOP_STEP

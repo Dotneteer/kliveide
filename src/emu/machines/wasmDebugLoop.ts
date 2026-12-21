@@ -83,6 +83,11 @@ export interface WasmDebugLoopHost {
    * policy's last decision point, had the run gone instruction by instruction
    */
   lastOpStart?(): number;
+  /**
+   * Whether the CPU is inside an instruction, past a prefix byte. A core whose `executeInstruction` runs
+   * one CPU cycle (the 48K, 128K and +3E) gives it; the others finish the instruction in the call.
+   */
+  instructionOpen?(): boolean;
   /** Copies the stop table (`buildCoreStopTable`) into the core's breakpoint flags (with `executeUntilStop`) */
   pushBreakpointFlags?(flags: Uint16Array): void;
   /** The core's condition plan (`<prefix>CondPlanPtr`), which `buildCoreStopTable` writes */
@@ -154,7 +159,8 @@ export function runWasmDebugLoop(host: WasmDebugLoopHost): FrameTerminationMode 
   const stopMask = debugSupport ? EXEC_BP | PART_BP | CORE_STOP_CANDIDATE | CORE_STOP_CONDITION : 0;
   const accessMask = watchesBusAccess ? MEM_READ_BP | MEM_WRITE_BP | IO_READ_BP | IO_WRITE_BP : 0;
 
-  if (debugSupport && host.pc !== debugSupport.lastStartupBreakpoint) {
+  // --- A frame may end inside a prefixed instruction: this run finishes it, and decides after it
+  if (debugSupport && host.pc !== debugSupport.lastStartupBreakpoint && !host.instructionOpen?.()) {
     if (host.shouldStopAtBreakpoint(instructionsExecuted)) {
       return host.finish(FrameTerminationMode.DebugEvent);
     }
@@ -189,7 +195,7 @@ export function runWasmDebugLoop(host: WasmDebugLoopHost): FrameTerminationMode 
       }
       // --- An RZX call that ends a recorded frame runs no instruction
       if (outcome === "boundary") continue;
-      instructionsExecuted++;
+      if (!host.instructionOpen?.()) instructionsExecuted++;
     }
 
     let pc = host.mirrorPc();
@@ -207,6 +213,9 @@ export function runWasmDebugLoop(host: WasmDebugLoopHost): FrameTerminationMode 
       // --- The host's after-work may move the PC (the Next's reset)
       pc = host.pc;
     }
+
+    // --- A prefix byte alone is no instruction: nothing below may stop between it and the rest
+    if (host.instructionOpen?.()) continue;
 
     if (context.frameTerminationMode === FrameTerminationMode.UntilExecutionPoint) {
       const point = context.terminationPoint;

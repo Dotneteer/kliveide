@@ -2473,6 +2473,8 @@ void spp3eHardReset(void) {
 /* The debugger's breakpoint flags and in-core loop, `spp3eExecuteUntilStop` (z80-debug-loop.c) */
 #define Z80_DEBUG_LOOP_PREFIX spp3e
 #define Z80_DEBUG_LOOP_STOP() ZXDC_HOST_WAITING()
+/* `spp3eExecuteInstruction` runs one CPU cycle, and a prefix byte is one */
+#define Z80_DEBUG_LOOP_INSTRUCTION_OPEN() (cpu.prefix != PREFIX_NONE)
 #include "../../../../z80/wasm/z80-debug-loop.c"
 
 uint32_t spp3eExecuteInstruction(void) {

@@ -101,6 +101,12 @@ also returns at the frame's end, at a reverse-debugging stop target and where a 
 would (`Z80_DEBUG_LOOP_STOP()`: the Next's SD host command and reset request). After every run the host
 sets `lastDecisionPc` from `<prefix>GetDebugOpStart`, as the per-instruction policy had it.
 
+**A stop never falls inside an instruction.** `<prefix>ExecuteInstruction` finishes a prefixed instruction
+in most cores, but in the 48K, 128K and +3E it runs one CPU cycle, and a prefix byte is a cycle. Those
+define `Z80_DEBUG_LOOP_INSTRUCTION_OPEN()` for the in-core loop, and their hosts give `instructionOpen` to
+the TypeScript one, so both run on past a pending prefix. The frame may still end there; the next run
+finishes the instruction before it decides.
+
 What stays instruction by instruction in TypeScript: step-into, an RZX session, the Next's NextReg,
 Copper and sprite watches (`canRunInCore`), and anything a test forces with
 `wasmDebugLoopOptions.inCore = false`.
