@@ -6,6 +6,7 @@ import { TapeFileSystem } from "@common/diskfs/tapefs";
 import { Plus3DosFileSystem } from "@common/diskfs/plus3dos";
 import { TrdosFileSystem } from "@common/diskfs/trdos";
 import { MicrodriveFileSystem } from "@common/diskfs/mdrfs";
+import { MC_SP128_TIMING } from "@common/machines/constants";
 import { formatOptionsFor } from "@renderer/appIde/dialogs/exportCode/ExportCodeModel";
 
 /*
@@ -51,6 +52,9 @@ describe("Sinclair BASIC export", () => {
     expect(values("sp48")).toEqual(["tap", "tzx", "mdr"]);
     expect(values("sp128")).toEqual(["tap", "tzx", "trd", "mdr"]);
     expect(values("spp3e")).toEqual(["tap", "tzx", "dsk"]);
+    // --- A Pentagon is a sp128 model that cannot have an Interface 1
+    const pentagon = formatOptionsFor("sp128", "sinclairbas", "pentagon", { [MC_SP128_TIMING]: "pentagon" });
+    expect(pentagon.map((o) => o.value)).toEqual(["tap", "tzx", "trd"]);
     expect(formatOptionsFor("sp48").map((o) => o.value)).toContain("hex");
   });
 });

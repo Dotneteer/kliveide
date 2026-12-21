@@ -1,6 +1,8 @@
 import path from "path";
 
 import { BASIC_EXPORT_FORMATS, basicProgramExportFile, type BasicExportFormat } from "@common/basic/basicProgramExport";
+import { isInterface1Machine } from "@common/machines/interface1";
+import { getMachineName } from "@common/machines/machine-registry";
 import { isBasicProgramOutput } from "@renderer/appIde/utils/compiler-utils";
 import { parseArgs } from "../args";
 import { compileProject } from "../compile";
@@ -74,6 +76,16 @@ export async function runBuildVerb(argv: string[], io: CliIo): Promise<number> {
       const format = (/\.([^.]+)$/.exec(file)?.[1] ?? "").toLowerCase() as BasicExportFormat;
       if (!BASIC_EXPORT_FORMATS.includes(format)) {
         throw usageError(`A Sinclair BASIC program is written as ${BASIC_EXPORT_FORMATS.map((f) => `.${f}`).join(", ")}: ${file}`);
+      }
+      if (format === "mdr") {
+        // --- `--machine` replaces the project's machine, model and configuration
+        const { machineId, modelId, config } = options.machine
+          ? { ...parseMachineOption(options.machine as string), config: undefined }
+          : project;
+        if (machineId && !isInterface1Machine(machineId, modelId, config)) {
+          const machineName = getMachineName(machineId, modelId) || getMachineName(machineId) || machineId;
+          throw usageError(`${machineName} cannot use Microdrive cartridges (.mdr): ${file}`);
+        }
       }
       const name = basicProgram.name ?? path.basename(file).replace(/\.[^.]*$/, "");
       const data = basicProgramExportFile(format, { name, bytes: basicProgram.bytes, autostart: basicProgram.autostart });

@@ -606,7 +606,7 @@ These are the input arguments and options:
   - `nex`: ZX Spectrum Next NEX file
   - `dsk`: a ZX Spectrum +3 disk that boots the program: its `DISK` loader runs from the +3's Loader menu ([details](/en/guides/media/disk-explorer/#exporting-a-program-to-a-disk))
   - `trd`: a TR-DOS disk that boots the program: its `boot` loader runs when TR-DOS boots the disk
-  - `mdr`: a Microdrive cartridge that boots the program: the Interface 1 runs its `run` loader on `RUN` ([details](/en/guides/media/microdrives/#booting-a-cartridge))
+  - `mdr`: a Microdrive cartridge that boots the program: the Interface 1 runs its `run` loader on `RUN` ([details](/en/guides/media/microdrives/#booting-a-cartridge)). Only for the ZX Spectrum 48K and 128K, which can have an Interface 1; on another machine the command refuses it
   - `p`: ZX81 program file (the default for ZX81 code); only `-as` applies to it
   - `o`: ZX80 program file (the default for ZX80 code); none of the other options apply to it
   - `lbl`: on the Commodore 64, the build's labels as a VICE label file (`al C:0801 .start`), which VICE's monitor loads

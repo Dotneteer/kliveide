@@ -1,4 +1,6 @@
 import { labelled, withLabels, withTexts } from "@common/i18n/labels";
+import { isInterface1Machine } from "@common/machines/interface1";
+import type { MachineConfigSet } from "@common/machines/info-types";
 import type { ExportDialogSettings } from "@main/settings";
 import type { UiReducer } from "@mvc/core/types";
 import type { IValidationService } from "@renderer/core/ValidationService";
@@ -111,13 +113,21 @@ const MDR_OPTION: SelectOption = labelled({ value: MDR_FORMAT, labelKey: "dialog
  * The formats the running machine's code exports as
  * @param language The build root's language: a Sinclair BASIC listing (`sinclairbas`) exports as a
  * program on a tape, or on the machine's disk, never as hex
+ * @param modelId The machine's model, with `config` its configuration: a Pentagon (a `sp128` model)
+ * cannot have an Interface 1, so it is not offered a cartridge
  */
-export function formatOptionsFor(machineId: string | undefined, language?: string): SelectOption[] {
+export function formatOptionsFor(
+  machineId: string | undefined,
+  language?: string,
+  modelId?: string,
+  config?: MachineConfigSet
+): SelectOption[] {
+  const cartridge = isInterface1Machine(machineId, modelId, config) ? [MDR_OPTION] : [];
   if (language === "sinclairbas") {
     const tapes = FORMAT_OPTIONS.filter((o) => o.value !== HEX_FORMAT);
     if (machineId === "spp3e") return [...tapes, DSK_OPTION];
-    if (machineId === "sp128") return [...tapes, TRD_OPTION, MDR_OPTION];
-    if (machineId === "sp48") return [...tapes, MDR_OPTION];
+    if (machineId === "sp128") return [...tapes, TRD_OPTION, ...cartridge];
+    if (machineId === "sp48") return [...tapes, ...cartridge];
     return tapes;
   }
   if (machineId === "zx81") return ZX81_FORMAT_OPTIONS;
@@ -131,9 +141,9 @@ export function formatOptionsFor(machineId: string | undefined, language?: strin
   if (machineId === "tec1") return TEC1_FORMAT_OPTIONS;
   if (machineId === "tec1g") return TEC1G_FORMAT_OPTIONS;
   if (machineId === "spp3e") return [...FORMAT_OPTIONS, DSK_OPTION];
-  if (machineId === "sp128") return [...FORMAT_OPTIONS, TRD_OPTION, MDR_OPTION];
+  if (machineId === "sp128") return [...FORMAT_OPTIONS, TRD_OPTION, ...cartridge];
   if (machineId === "scorpion") return [...FORMAT_OPTIONS, TRD_OPTION];
-  if (machineId === "sp48") return [...FORMAT_OPTIONS, MDR_OPTION];
+  if (machineId === "sp48") return [...FORMAT_OPTIONS, ...cartridge];
   return FORMAT_OPTIONS;
 }
 

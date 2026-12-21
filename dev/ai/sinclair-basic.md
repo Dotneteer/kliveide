@@ -48,6 +48,9 @@ then refuses with `commands.compile.sinclairNoDebug`.
   (every line is read back, W005 otherwise). What cannot come back is written and reported (W001-W005).
 - **zmakebas is an oracle only**: run from the git-ignored `.local/tools/zmakebas/`, never read for
   design, never committed, never in CI.
+- **`.mdr` only where an Interface 1 can be** (`isInterface1Machine`: the 48K and the 128K/+2, not the
+  +2A/+3 or the Pentagon). The Export dialog does not offer it elsewhere, and `expc` and `klive build`
+  refuse it, for compiled code too in `expc`.
 - **Typing into the 48K harness** needs slow keys (`hold: 5, gap: 10`); the default drops keys.
 
 ## Open

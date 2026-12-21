@@ -175,8 +175,8 @@ screen to `M:`, clears it, loads it back and lists the drive:
 80 CAT "m:"
 ```
 
-Create the project for the **ZX Spectrum +2A/+3** (`newp spp3e Rings sinclair-basic -o`), click **Run**,
-and press a key when the program asks:
+Create the project for the **ZX Spectrum +2A/+3** (`newp spp3e Rings sinclair-basic -o`), put the
+program in `code/program.sbas`, click **Run**, and press a key when the program asks:
 
 <Shot
   src="guides/languages/sinclair-basic-machines/plus3-rings.webp"
@@ -191,6 +191,9 @@ and press a key when the program asks:
 |--------|---------------------|
 | `.tap`, `.tzx` | **Loader** in the start-up menu, with the tape in the player |
 | `.dsk` | A +3 disk with the program as `DISK`. Insert it in drive A and choose **Loader**: the +3 runs `DISK` from the disk first (see [Working with disks](/en/guides/media/disks-tutorial/)) |
+
+There is no `.mdr` here: the +2A and +3 cannot take the Interface 1 that Microdrives need, so Export
+refuses that format on them.
 
 ## Moving a program between machines
 

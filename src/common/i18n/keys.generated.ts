@@ -249,6 +249,7 @@ export type MessageKey =
   | "commands.compile.injectedRem"
   | "commands.compile.injectedTvc"
   | "commands.compile.invalidScreenFile"
+  | "commands.compile.mdrNeedsInterface1"
   | "commands.compile.mustBePaused"
   | "commands.compile.nex.banks"
   | "commands.compile.nex.copper"
