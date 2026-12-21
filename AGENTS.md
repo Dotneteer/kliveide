@@ -149,8 +149,8 @@ React 19 + Next 16.
   vocabulary, the settings-seeding that makes runs reproducible, and the fixture-project
   guard that keeps a recipe away from a real `~/KliveProjects` folder.
 
-A pull request that touches the site runs both in CI (`.github/workflows/check-doc.yml`; its `paths` list what
-the build reads, so a new input goes there too).
+A pull request that touches the site runs `doc:build` and `doc:check` in CI (`.github/workflows/check-doc.yml`;
+its `paths` list what the build reads, so a new input goes there too).
 Verify a docs change with `npm run doc:build && npm run doc:check`, which
 diffs routes and assets against `docs/goldens/`, audits every
 internal link, and asserts the Z80 syntax highlighting actually rendered. The
