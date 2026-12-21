@@ -4,7 +4,13 @@
 
 ### Highlights
 
-- **The Southern Cross**, a Z80 trainer with six seven-segment digits and a hex keypad.
+- **Three Z80 trainer boards:** the Southern Cross, the TEC-1 in four models and the TEC-1G, each
+  with a working front panel, Run, Debug and Intel HEX export.
+- **Sinclair BASIC listings:** write Spectrum BASIC as a text file that the ROM itself checks, run it,
+  and export it to tape or disk.
+- **Files changed by other programs reload by themselves** in every tab and floating window.
+- **Faster Commodore 64 emulation:** a frame takes about 40% less time.
+- **Boriel BASIC 2.0.2** replaces 2.0.0.
 
 ### Features
 
