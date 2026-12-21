@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 
 import { useT } from "@common/i18n/useT";
 import { PANE_ID_BUILD } from "@common/integration/constants";
+import type { EmulatorState } from "@common/state/AppState";
 import { incProjectFileVersionAction, setExportDialogInfoAction } from "@common/state/actions";
 import { Modal } from "@controls/Modal";
 import { useController } from "@mvc/react/useController";
@@ -44,12 +45,12 @@ export const ExportCodeDialog = ({ onClose, onExport }: Props) => {
   const savedRef = useRef(store.getState()?.project?.exportSettings ?? {});
 
   // --- The formats follow the machine the code is built for, read once at open as the settings are
-  const machineId = useRef(store.getState()?.emulatorState?.machineId).current;
+  const { machineId, modelId, config } = useRef(store.getState()?.emulatorState ?? ({} as Partial<EmulatorState>)).current;
   // --- ...and the build root's language: a Sinclair BASIC listing exports as a program file
   const language = useRef(buildRootLanguage(store)).current;
   const env = useMemo<ExportCodeEnvironment>(
-    () => ({ validation: validationService, formats: formatOptionsFor(machineId, language) }),
-    [validationService, machineId, language]
+    () => ({ validation: validationService, formats: formatOptionsFor(machineId, language, modelId, config) }),
+    [validationService, machineId, language, modelId, config]
   );
 
   const callbacksRef = useRef({ onClose, onExport });

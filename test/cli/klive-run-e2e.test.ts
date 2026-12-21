@@ -169,6 +169,10 @@ describe("klive run: stop conditions on the 48K", () => {
     expect(build.out[0]).toMatch(/^Built code\/program\.sbas: 2 BASIC lines, \d+ bytes \(128 BASIC\)\.$/);
     const refused = await klive(["build", "runsbas3", "--machine", "sp128"]);
     expect(refused.code).not.toBe(0);
+    // --- ... and the +3 cannot use a Microdrive cartridge (#1769)
+    const cartridge = await klive(["build", "runsbas3", "--out", file("sbas3.mdr")]);
+    expect(cartridge.code).toBe(3);
+    expect(cartridge.err.join("\n")).toContain("cannot use Microdrive cartridges");
   }, 60_000);
 
   it("stops at a conditional breakpoint", async () => {

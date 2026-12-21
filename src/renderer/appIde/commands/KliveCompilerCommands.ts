@@ -33,13 +33,14 @@ import {
   setProjectDebuggingAction
 } from "@common/state/actions";
 import { CommandArgumentInfo } from "@renderer/abstractions/IdeCommandInfo";
+import { isInterface1Machine } from "@common/machines/interface1";
 import { hasSourceLevelDebug, isBasicProgramOutput, isInjectableCompilerOutput } from "@renderer/appIde/utils/compiler-utils";
 import { basicProgramStartedMessage, basicProgramToInject } from "@renderer/appIde/utils/basic-program-run";
 import { BASIC_EXPORT_FORMATS, basicProgramExportFile, type BasicExportFormat } from "@common/basic/basicProgramExport";
 import { nexFileNameOf, sdCardNexName } from "@renderer/appIde/utils/nex-file-name";
 import { createSourceDebugSidecar, sidecarProgramOf, sourceDebugSidecarPath } from "@common/utils/source-debug-sidecar";
 import { SpectrumModelType } from "@main/z80-compiler/SpectrumModelTypes";
-import { machineRegistry } from "@common/machines/machine-registry";
+import { getMachineName, machineRegistry } from "@common/machines/machine-registry";
 import { MF_INJECT_SUPPORT, MI_Z88, MI_ZX80, MI_ZX81, MI_HT1080Z, MI_TVC, MI_ZXNEXT, MI_ENTERPRISE, MI_SAM_COUPE, MI_C64, MI_SOUTHERN_CROSS, MI_TEC1, MI_TEC1G } from "@common/machines/constants";
 import {
   zx8081ExportFile,
@@ -266,6 +267,15 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
     output: KliveCompilerOutput,
     args: ExportCommandArgs
   ): Promise<IdeCommandResult> {
+    // --- A Microdrive cartridge is only for a machine that can have an Interface 1 (not the +2A/+3)
+    if ((args["-f"] ?? exportFormatFromFilename(args.filename, ["mdr"])) === "mdr") {
+      const { machineId, modelId, config } = context.store.getState().emulatorState ?? {};
+      if (machineId && !isInterface1Machine(machineId, modelId, config)) {
+        const machine = getMachineName(machineId, modelId) || getMachineName(machineId) || machineId;
+        return commandError(t("commands.compile.mdrNeedsInterface1", { machine }));
+      }
+    }
+
     // --- A Sinclair BASIC listing exports as a program file: a tape, or a disk its boot loads (§7)
     if (isBasicProgramOutput(output)) {
       // --- With no `-f`, the file's extension names the format (`expc invaders.mdr` is a cartridge)

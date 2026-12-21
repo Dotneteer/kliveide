@@ -2212,6 +2212,13 @@
       "bytes": "Number of bytes, a plain integer"
     }
   },
+  "commands.compile.mdrNeedsInterface1": "{machine} cannot use Microdrive cartridges, so the program cannot be exported as .mdr. Choose another format, or switch to a ZX Spectrum 48K or 128K.",
+  "@commands.compile.mdrNeedsInterface1": {
+    "context": "Error of the Export command (expc) when a Microdrive cartridge (.mdr) is requested while the emulated machine cannot have the ZX Interface 1 that Microdrives need. '.mdr' is a file extension, verbatim.",
+    "placeholders": {
+      "machine": "The emulated machine's name, such as 'ZX Spectrum +3E'"
+    }
+  },
   "commands.compile.sinclairExportFormat": "A Sinclair BASIC program cannot be exported as {format}; use one of: {formats}.",
   "@commands.compile.sinclairExportFormat": {
     "context": "Error of the Export command (expc) for a Sinclair BASIC listing (ZX Spectrum BASIC lines) when the requested file format is not one a BASIC program can be saved in.",
