@@ -28,6 +28,7 @@
     "typescript": "^5.9.3"
   },
   "overrides": {
+    "katex": "^0.18.2",
     "@xmldom/xmldom": "^0.9.12"
   },
   "engines": {
