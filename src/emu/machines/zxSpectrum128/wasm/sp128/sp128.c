@@ -1557,6 +1557,8 @@ void sp128HardReset(uint32_t timing, uint32_t beta128) {
 #define Z80_DEBUG_LOOP_PREFIX sp128
 /* It returns where the fast frame does: the DivMMC's SD card waiting for a sector */
 #define Z80_DEBUG_LOOP_STOP() ZXDC_HOST_WAITING()
+/* `sp128ExecuteInstruction` runs one CPU cycle, and a prefix byte is one */
+#define Z80_DEBUG_LOOP_INSTRUCTION_OPEN() (cpu.prefix != PREFIX_NONE)
 #include "../../../../z80/wasm/z80-debug-loop.c"
 
 /*

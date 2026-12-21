@@ -150,7 +150,9 @@ describe("48K: saving", () => {
     expect(s.machine.pc).toBe(HANDLER + 5); // --- just past EI
     expect(s.captureSnapshot().cpu.suppressInterrupt).toBe(true);
     expect(s.saveSnapshot("z80").losses.join()).toMatch(/EI/);
-    s.step(); // --- RETI's ED prefix: the opcode is still to come, so no format can hold it
+    // --- One CPU cycle, RETI's ED prefix, as when a frame ends there (a debugger step runs all of
+    // --- RETI): the opcode is still to come, so no format can hold it
+    s.machine.wasmV2Runtime!.exports.sp48ExecuteInstruction();
     expect(() => s.captureSnapshot()).toThrow(/prefix/);
     s.step(); // --- RETI completes, and the delay is over
     expect(s.captureSnapshot().cpu.suppressInterrupt).toBe(false);

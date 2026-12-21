@@ -1318,6 +1318,7 @@ export class ZxSpectrum128WasmV2Machine
       // --- an RZX session decides around every instruction call, so it keeps the run in TypeScript
       executeUntilStop: (extraStop, mask, accessMask) => wasm.sp128ExecuteUntilStop(extraStop, mask, accessMask),
       lastOpStart: () => wasm.sp128GetDebugOpStart(),
+      instructionOpen: () => wasm.sp128GetCpuPrefix() !== 0,
       pushBreakpointFlags: (flags) => runtime.breakpointFlags.set(flags),
       conditionPlan: () => runtime.condPlan,
       canRunInCore: () => rzx === undefined,

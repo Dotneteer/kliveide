@@ -852,6 +852,8 @@ uint32_t sp48GetUlaFetchDelay(void) {
 /* The debugger's breakpoint flags and in-core loop, `sp48ExecuteUntilStop` (z80-debug-loop.c) */
 #define Z80_DEBUG_LOOP_PREFIX sp48
 #define Z80_DEBUG_LOOP_STOP() ZXDC_HOST_WAITING()
+/* `sp48ExecuteInstruction` runs one CPU cycle, and a prefix byte is one */
+#define Z80_DEBUG_LOOP_INSTRUCTION_OPEN() (cpu.prefix != PREFIX_NONE)
 #include "../../../../z80/wasm/z80-debug-loop.c"
 
 #ifndef SP48_SCLD

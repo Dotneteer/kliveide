@@ -22,8 +22,8 @@ type Session = {
 
 /**
  * @param s The harness session
- * @param prefix The core's `…GetCpuPrefix` export: a Spectrum harness steps one CPU *cycle* at a time
- *   (the debug loop's unit, trap T1), so a step runs cycles until no prefix is pending
+ * @param prefix The core's `…GetCpuPrefix` export: a Spectrum frame may end after a prefix byte
+ *   (trap T1), so a step runs on until no prefix is pending
  */
 function driver(s: Session, prefix: string): HistoryCoreDriver {
   const pending = () =>
