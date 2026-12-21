@@ -207,6 +207,8 @@
     }
   },
   "overrides": {
+    "node-gyp": "^13.2.0",
+    "tar": "^8.0.2",
     "postcss": "^8.5.26",
     "dompurify": "^3.4.17",
     "sharp": "^0.35.3",
