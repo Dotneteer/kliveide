@@ -1,15 +1,15 @@
-/** The most ignored prefixes looked through: a longer run is data, not code */
-const MAX_IGNORED_PREFIXES = 8;
+/** The most prefixes looked through: a longer run is data, not code */
+const MAX_PREFIXES = 8;
 
 /**
- * How many DD/FD prefixes stand at `pc` in front of an ED instruction. The CPU ignores them all, so
- * the ED instruction starts that many bytes later. 0 when no ED follows them.
+ * How many DD/FD prefixes stand at `pc`. A call, an RST, a HALT and an ED instruction have no indexed
+ * form: the CPU ignores the prefixes, and the instruction starts that many bytes later. 0 for a run too
+ * long to be code.
  */
-export function ignoredPrefixesBeforeEd(readByte: (address: number) => number, pc: number): number {
-  for (let count = 0; count <= MAX_IGNORED_PREFIXES; count++) {
+export function countIndexPrefixes(readByte: (address: number) => number, pc: number): number {
+  for (let count = 0; count <= MAX_PREFIXES; count++) {
     const opCode = readByte((pc + count) & 0xffff);
-    if (opCode === 0xed) return count;
-    if (opCode !== 0xdd && opCode !== 0xfd) return 0;
+    if (opCode !== 0xdd && opCode !== 0xfd) return count;
   }
   return 0;
 }
