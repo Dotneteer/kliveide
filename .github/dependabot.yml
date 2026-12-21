@@ -66,6 +66,10 @@ updates:
       # which targets TypeScript 5.x. Revisit when Nextra supports TypeScript 7.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+      # Next.js 16 peers on sass "^1.3.0", so sass 2 makes `npm ci` in docs/ fail
+      # with ERESOLVE and stops the docs deploy. Revisit when Next supports sass 2.
+      - dependency-name: "sass"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
