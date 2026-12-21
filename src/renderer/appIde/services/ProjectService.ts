@@ -9,6 +9,7 @@ import { VolatileDocumentInfo } from "@renderer/abstractions/VolatileDocumentInf
 import { IDocumentHubService } from "@renderer/abstractions/IDocumentHubService";
 import { createDocumentHubService } from "./DocumentHubService";
 import {
+  incBreakpointsVersionAction,
   incDocHubServiceVersionAction,
   incProjectViewStateVersionAction,
   incExploreViewVersionAction
@@ -21,6 +22,9 @@ import { ITreeView, ITreeNode } from "@abstractions/ITreeNode";
 import { ProjectNode } from "@abstractions/ProjectNode";
 import { LiteEvent } from "@emu/utils/lite-event";
 import { createMainApi } from "@common/messaging/MainApi";
+import { createEmuApi } from "@common/messaging/EmuApi";
+import { dropEditorModel, updateEditorModel } from "@renderer/features/editor/editorModelCache";
+import { stripBom, type ExternalTextChange } from "@renderer/features/editor/externalTextChange";
 
 const JOB_KIND_SAVE_FILE = 21;
 
@@ -34,6 +38,18 @@ function looksLikeText(data: Uint8Array): boolean {
     if (data[i] === 0x00) return false;
   }
   return true;
+}
+
+/** The spelling the explorer uses for paths */
+function normalizePath(file: string): string {
+  return file.replace(/\\/g, "/");
+}
+
+function sameContents(a: string | Uint8Array, b: string | Uint8Array): boolean {
+  if (typeof a === "string" || typeof b === "string") {
+    return typeof a === "string" && typeof b === "string" && stripBom(a) === stripBom(b);
+  }
+  return a.length === b.length && a.every((value, index) => value === b[index]);
 }
 
 class ProjectService implements IProjectService {
@@ -395,6 +411,24 @@ class ProjectService implements IProjectService {
     this._fileCache.delete(file);
   }
 
+  async syncFilesWithDisk(files?: string[]): Promise<void> {
+    const wanted = files ? new Set(files.map(normalizePath)) : undefined;
+    const held = new Set<string>(this._fileCache.keys());
+    for (const doc of this._projectItemCache.values()) {
+      if (doc.path) held.add(doc.path);
+    }
+    for (const file of held) {
+      if (wanted && !wanted.delete(normalizePath(file))) continue;
+      if (this.getHubsShowing(file).length && this.getDocumentById(file)?.contents !== undefined) {
+        await this.syncOpenDocument(file, !files);
+      } else {
+        await this.syncClosedFile(file);
+      }
+    }
+    // --- The IDE may still keep an editor model of a file it does not hold any more
+    wanted?.forEach((file) => dropEditorModel(file));
+  }
+
   /**
    * Tests if the document with the specified ID is open
    * @param id Document ID
@@ -612,6 +646,91 @@ class ProjectService implements IProjectService {
   }
 
   // --- Helper methods
+
+  private getHubsShowing(file: string): IDocumentHubService[] {
+    return this._docHubServices.filter((hub) => hub.isOpen(file));
+  }
+
+  /**
+   * Reads a file without touching the cache; undefined when it cannot be read (it has been deleted)
+   */
+  private async readFromDisk(file: string, isBinary: boolean): Promise<string | Uint8Array | undefined> {
+    try {
+      const mainApi = createMainApi(this.messenger);
+      return isBinary ? await mainApi.readBinaryFile(file) : await mainApi.readTextFile(file);
+    } catch {
+      return undefined;
+    }
+  }
+
+  private async syncOpenDocument(file: string, reloadNoContent: boolean): Promise<void> {
+    if (getFileTypeEntry(file, this.store)?.noContent) {
+      // --- Its panel reads the file itself, and there is nothing here to compare: only on request
+      if (reloadNoContent) {
+        for (const hub of this.getHubsShowing(file)) await hub.reloadDocument(file);
+      }
+      return;
+    }
+
+    const isBinary = typeof this.getDocumentById(file)?.contents !== "string";
+    const contents = await this.readFromDisk(file, isBinary);
+
+    // --- From here to the reload nothing may be awaited: the user could type in the meantime
+    const doc = this.getDocumentById(file);
+    const hubs = this.getHubsShowing(file);
+    if (contents === undefined || !doc || !hubs.length) return;
+    if (doc.editVersionCount !== doc.savedVersionCount) return;
+    // --- A binary editor saves without updating the document, a text editor always updates it
+    const known = isBinary ? this._fileCache.get(file) ?? doc.contents : doc.contents;
+    this._fileCache.set(file, contents);
+    if (sameContents(known, contents)) return;
+
+    const change = typeof contents === "string" ? updateEditorModel(file, contents) : undefined;
+    await Promise.all(hubs.map((hub) => hub.reloadDocument(file, contents)));
+    if (change) await this.moveBreakpoints(doc.node?.projectPath, change);
+  }
+
+  private async syncClosedFile(file: string): Promise<void> {
+    const known = this._fileCache.get(file);
+    if (known !== undefined) {
+      const contents = await this.readFromDisk(file, typeof known !== "string");
+      if (contents !== undefined && sameContents(known, contents)) return;
+      // --- Opened while the file was being read
+      if (this.getHubsShowing(file).length) return;
+    }
+    // --- Whoever opens it next reads it again. A preview tab's document stays in the item cache after
+    // --- another file took its tab, so its contents go, too.
+    this._fileCache.delete(file);
+    const doc = this.getDocumentById(file);
+    if (doc) doc.contents = undefined;
+    dropEditorModel(file);
+  }
+
+  /**
+   * Moves the breakpoints below lines another program replaced, as typing the same change would
+   */
+  private async moveBreakpoints(
+    resource: string | undefined,
+    { startLine, removedLines, newLines, lineCount }: ExternalTextChange
+  ): Promise<void> {
+    const shift = newLines.length - removedLines;
+    if (!resource || !shift) return;
+    const emuApi = createEmuApi(this.messenger);
+    const lineBelow = startLine + removedLines;
+    try {
+      // --- With fewer lines than before, the breakpoints of the lines that are gone are removed
+      await emuApi.scrollBreakpoints(
+        { resource, line: lineBelow },
+        shift,
+        shift < 0 ? startLine + newLines.length : undefined,
+        shift < 0 ? lineBelow : undefined
+      );
+      await emuApi.normalizeBreakpoints(resource, lineCount);
+      this.store.dispatch(incBreakpointsVersionAction(), "ide");
+    } catch (err) {
+      console.error(`Cannot move the breakpoints of ${resource}`, err);
+    }
+  }
 
   /**
    * Gets the lowest document hub ID not in use. Hub IDs key `ideView.documentHubState` in the shared

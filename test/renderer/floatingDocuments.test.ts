@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // --- Dock drops the IDE's kept editor model; the real one wakes Monaco's services
 vi.mock("@renderer/features/editor/editorModelCache", () => ({
   dropEditorModel: vi.fn(),
-  setEditorModelDropper: vi.fn()
+  setEditorModelAccess: vi.fn(),
+  updateEditorModel: vi.fn()
 }));
 import { dropEditorModel } from "@renderer/features/editor/editorModelCache";
 import { CODE_EDITOR, MEMORY_EDITOR, MEMORY_PANEL_ID } from "@common/state/common-ids";

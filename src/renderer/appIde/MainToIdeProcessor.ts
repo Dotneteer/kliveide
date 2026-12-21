@@ -341,6 +341,16 @@ class IdeMessageProcessor {
   }
 
   /**
+   * Files of the open folder changed on disk: reload the ones that differ from what this window holds
+   *
+   * @param files Absolute paths with forward slashes; undefined when any file may have changed
+   */
+  async filesChangedOnDisk(files?: string[]) {
+    if (files != null && !Array.isArray(files)) return;
+    await this.projectService.syncFilesWithDisk(files?.filter((f) => typeof f === "string" && !!f));
+  }
+
+  /**
    * A document comes back from a floating window (Dock): it opens in the area it came from when
    * that still exists, otherwise in the active one
    * @param request The document and its source area

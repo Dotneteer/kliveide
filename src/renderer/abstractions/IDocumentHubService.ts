@@ -204,6 +204,8 @@ export interface IDocumentHubService {
 
   /**
    * Reloads a document from disk
+   * @param documentId Document ID
+   * @param newContents The file's contents, when the caller has already read them
    */
-  reloadDocument(documentId: string): Promise<void>
+  reloadDocument(documentId: string, newContents?: string | Uint8Array): Promise<void>
 }

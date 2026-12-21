@@ -441,10 +441,6 @@ export async function openFolderByPath(
             `superseded by a concurrent machine change.`
         );
       }
-
-      // --- Start watching project changes in the opened folder
-      fileChangeWatcher.stopWatching();
-      fileChangeWatcher.startWatching(projectFolder);
     } catch (err) {
       /*
        * The folder still opens, so its files can be reached and the project file fixed, but the
@@ -466,6 +462,9 @@ export async function openFolderByPath(
 
   addRecentProject(projectFolder);
   disp(openFolderAction(projectFolder, isValidProject));
+
+  // --- Start watching the changes in the opened folder, a plain folder's, too
+  fileChangeWatcher.startWatching(projectFolder);
 
   // --- Chck for a build file
   const buildFile = path.join(projectFolder, BUILD_FILE);

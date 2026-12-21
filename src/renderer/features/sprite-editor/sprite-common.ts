@@ -1,6 +1,8 @@
 import type { SprFormat } from "./sprite-file";
 
 export type SprFileContents = {
+  /** The bytes this was parsed from. Unlike `source`, editing does not clear it. */
+  loadedFrom?: Uint8Array;
   /** Always at least one sprite; `parseSprFile` establishes that invariant. */
   sprites: Uint8Array[];
   /**
