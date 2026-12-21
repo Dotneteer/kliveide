@@ -16,6 +16,9 @@
  * - the branch would not carry more than five cards (the project author's limit).
  * The commit is made without a checkout (a temporary index over the fetched branch), so the working
  * tree and the current branch are never touched. `deploy-doc.yml` keeps `next-sd/**` on every deploy.
+ *
+ * The tests set `KLIVE_NEXT_SD_REMOTE` and `KLIVE_NEXT_SD_REPO` to throwaway repositories: the fetch
+ * writes objects and the shallow list into the repository it runs in, which must not be this one there.
  */
 const { execFileSync } = require("node:child_process");
 const { mkdtempSync, rmSync } = require("node:fs");
@@ -26,9 +29,10 @@ const cards = require("./next-sd/cards.cjs");
 
 const BRANCH = "gh-pages";
 const REMOTE = process.env.KLIVE_NEXT_SD_REMOTE || "origin";
+const REPO = process.env.KLIVE_NEXT_SD_REPO || REPO_ROOT;
 
 function git(args, options = {}) {
-  return execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf8", ...options }).trim();
+  return execFileSync("git", args, { cwd: REPO, encoding: "utf8", ...options }).trim();
 }
 
 /** The cards on the fetched branch: name -> blob id */
