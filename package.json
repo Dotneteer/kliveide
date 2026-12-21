@@ -207,6 +207,9 @@
     }
   },
   "overrides": {
+    "@electron/asar": "^4.3.4",
+    "@electron/universal": "^3.0.6",
+    "glob": "^14.0.6",
     "node-gyp": "^13.2.0",
     "tar": "^8.0.2",
     "postcss": "^8.5.26",
