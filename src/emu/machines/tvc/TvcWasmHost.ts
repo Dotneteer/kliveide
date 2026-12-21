@@ -88,10 +88,10 @@ export abstract class TvcWasmHost extends Z80MachineBase {
    * Step Over's return point. `RST 30h` is the operating system's call and its function code follows
    * it: the handler returns past that byte (`tvc-disassembler.ts`), so the call is 2 bytes long.
    */
-  override getCallInstructionLength(): number {
+  protected override getUnprefixedCallLength(address: number): number {
     // --- `doReadMemory`: a side-effect-free read of the emulated memory
-    if (this.doReadMemory(this.pc) === 0xf7) return 2;
-    return super.getCallInstructionLength();
+    if (this.doReadMemory(address) === 0xf7) return 2;
+    return super.getUnprefixedCallLength(address);
   }
 
   get isOsInitialized(): boolean {

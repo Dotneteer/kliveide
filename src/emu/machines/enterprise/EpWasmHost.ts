@@ -94,9 +94,9 @@ export abstract class EpWasmHost extends Z80MachineBase {
    * Step Over's return point. `RST 30h` is EXOS's call and its function code follows it: the handler
    * returns past that byte, so the call is 2 bytes long (plan §11).
    */
-  override getCallInstructionLength(): number {
-    if (this.doReadMemory(this.pc) === 0xf7) return 2;
-    return super.getCallInstructionLength();
+  protected override getUnprefixedCallLength(address: number): number {
+    if (this.doReadMemory(address) === 0xf7) return 2;
+    return super.getUnprefixedCallLength(address);
   }
 
   /** EXOS's variables in the system segment (`EpSysVars.ts`): right while page 2 shows segment FFh */

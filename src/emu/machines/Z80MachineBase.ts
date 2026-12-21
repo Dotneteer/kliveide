@@ -2,6 +2,7 @@ import type { IZ80Machine } from "@renderer/abstractions/IZ80Machine";
 import type { MachineConfigSet } from "@common/machines/info-types";
 
 import { OpCodePrefix } from "../abstractions/OpCodePrefix";
+import { countIndexPrefixes } from "./ignoredIndexPrefix";
 import { CallStackInfo } from "@emu/abstractions/CallStack";
 import { CpuState } from "@common/messaging/EmuApi";
 import { WasmMachineBase } from "./WasmMachineBase";
@@ -565,9 +566,20 @@ export abstract class Z80MachineBase extends WasmMachineBase implements IZ80Mach
    * @return 0, if the next instruction is not a call; otherwise the length of the call instruction
    */
   getCallInstructionLength(): number {
+    // --- The CPU ignores a DD/FD in front of a call-like instruction, so it counts into the length
+    const prefixes = countIndexPrefixes((address) => this.doReadMemory(address), this.pc);
+    const length = this.getUnprefixedCallLength((this.pc + prefixes) & 0xffff);
+    return length ? prefixes + length : 0;
+  }
+
+  /**
+   * The length of the call-like instruction at `address`, past any ignored DD/FD prefixes, or 0 when
+   * it is not one. A machine whose RST takes inline bytes overrides this.
+   */
+  protected getUnprefixedCallLength(address: number): number {
     // --- We intentionally avoid using ReadMemory() directly
     // --- So that we can prevent false memory touching.
-    let opCode = this.doReadMemory(this.pc);
+    let opCode = this.doReadMemory(address);
 
     // --- CALL instruction
     if (opCode == 0xcd) return 3;
@@ -585,7 +597,7 @@ export abstract class Z80MachineBase extends WasmMachineBase implements IZ80Mach
     if (opCode != 0xed) return 0;
 
     // --- Check for I/O and block transfer instructions
-    opCode = this.doReadMemory(this.pc + 1);
+    opCode = this.doReadMemory((address + 1) & 0xffff);
     return (opCode & 0xb4) == 0xb0 ? 2 : 0;
   }
 

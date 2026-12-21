@@ -97,6 +97,17 @@ describe("nextMachineInfo", () => {
     expect(at(0xed, 0xb0)).toBe(2); // LDIR
     expect(at(0xed, 0x91)).toBe(4); // NEXTREG n,n
     expect(at(0xed, 0x92)).toBe(3); // NEXTREG n,A
+    expect(at(0xdd, 0xed, 0xb0)).toBe(3); // LDIR behind an ignored prefix
+    expect(at(0xdd, 0xfd, 0xed, 0x91)).toBe(6); // NEXTREG n,n behind two
+    expect(at(0xdd, 0xcd, 0x00, 0x80)).toBe(4); // CALL nn behind an ignored prefix
+    expect(at(0xfd, 0xdd, 0xc4, 0x00, 0x80)).toBe(5); // CALL NZ,nn behind two
+    expect(at(0xdd, 0xdf)).toBe(4); // RST $18 + operand
+    expect(at(0xfd, 0x76)).toBe(2); // HALT
+    expect(at(0xdd, 0xe9)).toBe(0); // JP (IX)
+    expect(at(0xdd, 0xcb, 0xcd, 0x46)).toBe(0); // BIT 0,(IX-$33)
+    expect(at(0xdd, 0xed, 0x44)).toBe(0); // NEG
+    expect(at(0xdd, 0x7e, 0x05)).toBe(0); // LD A,(IX+5)
+    expect(z80nCallInstructionLength(() => 0xdd, 0)).toBe(0); // nothing but prefixes
     expect(at(0x00)).toBe(0);
   });
 });

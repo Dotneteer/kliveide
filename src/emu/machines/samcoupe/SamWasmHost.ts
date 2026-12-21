@@ -82,9 +82,9 @@ export abstract class SamWasmHost extends Z80MachineBase {
    * Step Over's return point. `RST 8` is the ROM's error and DOS-hook call, and its code byte follows
    * it: a hook returns past that byte, so the call is 2 bytes long (plan §11, the TVC's `RST 30h` lesson).
    */
-  override getCallInstructionLength(): number {
-    if (this.doReadMemory(this.pc) === 0xcf) return 2;
-    return super.getCallInstructionLength();
+  protected override getUnprefixedCallLength(address: number): number {
+    if (this.doReadMemory(address) === 0xcf) return 2;
+    return super.getUnprefixedCallLength(address);
   }
 
   /** SAM BASIC's system variables in page 0 (`SamSysVars.ts`): right while section B shows page 0 */
