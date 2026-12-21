@@ -16,8 +16,11 @@ import { NEXT_ROM_SETS } from "@common/zxnext/romSets";
  * downloads are accepted only with the manifest's hashes and leave nothing behind when they fail, and
  * a card is published onto a `gh-pages` branch without a checkout, never rewritten, at most five.
  * The server is a local one (`KLIVE_NEXT_SD_BASE_URL`), the remote a throwaway bare repository
- * (`KLIVE_NEXT_SD_REMOTE`). The publishing tests need the published 26.11 `.gz` (`next-sd:fetch` puts
- * it in `.local/next-sd/` once the card is on the site) and are skipped without it.
+ * (`KLIVE_NEXT_SD_REMOTE`), and the script works in a throwaway repository too (`KLIVE_NEXT_SD_REPO`):
+ * its `git fetch --depth=1` would otherwise mark the developer's own repository shallow, and test runs
+ * in two worktrees of it would collide on `.git/shallow.lock`. The publishing tests need the published
+ * 26.11 `.gz` (`next-sd:fetch` puts it in `.local/next-sd/` once the card is on the site) and are
+ * skipped without it.
  */
 
 const ROOT = path.join(__dirname, "../..");
@@ -103,10 +106,11 @@ const GIT_IDENTITY = {
 
 describe.skipIf(!hasPublishedGz)("publishing a card onto gh-pages", () => {
   let remote: string;
+  let repo: string;
   const git = (args: string[], cwd = remote) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
   const publish = (...args: string[]) =>
     spawnSync(process.execPath, [path.join(ROOT, "dev/scripts/next-sd-publish.cjs"), SET, ...args], {
-      env: { ...process.env, ...GIT_IDENTITY, KLIVE_NEXT_SD_REMOTE: remote },
+      env: { ...process.env, ...GIT_IDENTITY, KLIVE_NEXT_SD_REMOTE: remote, KLIVE_NEXT_SD_REPO: repo },
       encoding: "utf8"
     });
 
@@ -122,6 +126,9 @@ describe.skipIf(!hasPublishedGz)("publishing a card onto gh-pages", () => {
     git(["add", "."], work);
     git(["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-m", "site"], work);
     git(["push", remote, "gh-pages"], work);
+    // --- The repository the script fetches into and commits in
+    repo = path.join(dir, "repo");
+    git(["init", "-b", "main", repo], dir);
   });
 
   it("shows what it would push without --push, and pushes nothing", () => {
