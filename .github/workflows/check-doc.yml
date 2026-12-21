@@ -1,0 +1,57 @@
+# Installs, builds and checks the documentation site on a pull request that can affect it, as
+# deploy-doc.yml does on master, without deploying. Without it a docs/ dependency update that cannot
+# be installed passes every other check and stops the deploy after the merge (#1791, #1796).
+
+name: Docs check
+
+on:
+  pull_request:
+    # What `npm run doc:build` and `npm run doc:check` read
+    paths:
+      - docs/**
+      - CHANGELOG.md
+      - dev/experiments/testprojects/next/**
+      - dev/scripts/*doc*.cjs
+      - dev/scripts/release-assets.cjs
+      - dev/scripts/repo-root.cjs
+      - src/common/i18n/languages.ts
+      - .github/workflows/check-doc.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The site shows the latest release tag (`git describe`), which needs the commits and tags but
+          # not old files' contents: the blobless clone skips most of the full one's download
+          fetch-depth: 0
+          filter: blob:none
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.x
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            docs/package-lock.json
+
+      - name: Install root packages
+        run: npm ci
+
+      - name: Install docs packages
+        run: npm run doc:install
+
+      - name: Build the docs site
+        run: npm run doc:build
+
+      - name: Verify the build against the golden snapshots
+        run: npm run doc:check
