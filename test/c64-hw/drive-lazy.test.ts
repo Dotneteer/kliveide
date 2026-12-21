@@ -12,7 +12,8 @@ const { buildC64Wasm, output } = require("../../dev/scripts/build-c64-wasm.cjs")
 
 /*
  * Drive 8's lazy drain (`c64.c` `c64DriveSync`; C64.md §11, 8e) changes when the drive's cycles run, never what they
- * do. This proves it: the core and a reference built without it (the drive drained after every host cycle) run the
+ * do; its fast paths (`DRIVE1541_FAST`, `VIA_FAST`) skip updates that would repeat. This proves it: the core and a
+ * reference built without them (the drive drained after every host cycle, every update made) run the
  * same workloads and must agree, frame by frame, on the C64's RAM and picture and on the whole visible drive: its RAM,
  * its CPU, both VIAs and its clock.
  */
@@ -24,7 +25,7 @@ function referenceCore(): WebAssembly.Module {
     buildC64Wasm({
       outputPath: REFERENCE,
       run: (cc: string, args: string[], options: object) =>
-        spawnSync(cc, [...args, "-DC64_DRIVE_LAZY=0"], options)
+        spawnSync(cc, [...args, "-DC64_DRIVE_LAZY=0", "-DDRIVE1541_FAST=0", "-DVIA_FAST=0"], options)
     });
     reference = new WebAssembly.Module(readFileSync(REFERENCE));
   }
@@ -120,5 +121,42 @@ describe("Drive 8's lazy drain runs exactly as the eager drive does", { timeout:
         c64.jump(0xc000);
       }
     });
+  });
+
+  it("runs random programs on the drive: both VIAs, their timers and shift registers, the head's lines", () => {
+    let seed = 1541;
+    const random = (n: number) => {
+      seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
+      return Math.floor((seed / 2 ** 32) * n);
+    };
+    const [fast, slow] = both();
+    fast.mountD64(testDisk());
+    slow.mountD64(testDisk());
+    fast.bootToBasic();
+    slow.bootToBasic();
+    for (let run = 0; run < 60; run++) {
+      // --- At $0300 in the drive's RAM: SEI, then a loop of VIA writes and reads (stored at $0500+) and short waits
+      const code = [0x78];
+      const via = () => 0x18 + 4 * random(2);
+      const write = (reg: number, value: number, page = via()) => code.push(0xa9, value, 0x8d, reg, page);
+      write(0x0b, random(256));
+      write(0x0c, random(256));
+      write(0x00, random(256), 0x1c);
+      write(0x02, random(256), 0x1c);
+      const loop = 0x0300 + code.length;
+      for (let i = 2 + random(14); i > 0; i--) {
+        const kind = random(8);
+        if (kind < 3) write(random(16), random(256));
+        else if (kind < 4) write([5, 7, 9][random(3)], random(2)); // a short timer: it runs out inside the loop
+        else if (kind < 7) code.push(0xad, random(16), via(), 0x8d, random(256), 0x05);
+        else code.push(0xa2, random(120), 0xca, 0xd0, 0xfd);
+      }
+      code.push(0x4c, loop & 0xff, loop >> 8);
+      for (const c64 of [fast, slow]) {
+        new Uint8Array(c64.x.memory.buffer, c64.x.c64DriveRamPtr(), 0x800).set(code, 0x300);
+        c64.x.c64SetCpuPc(1, 0x300);
+      }
+      compare(fast, slow, 4);
+    }
   });
 });

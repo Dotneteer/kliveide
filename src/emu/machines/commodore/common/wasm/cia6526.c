@@ -299,6 +299,25 @@ static inline int ciaTimerIdle(const CiaTimer *t) {
   return rest == 0 || rest == (CIA_T_ONESHOT | CIA_T_ONESHOT0 | CIA_T_ONESHOT1);
 }
 
+/* A timer that only counts this cycle: started on phi2 with its stages settled (the one-shot's too), so `ciaTimerStep`
+   maps them to themselves, and more than one count left, so it cannot underflow */
+static inline int ciaTimerCounting(const CiaTimer *t) {
+  const uint16_t run = CIA_T_START | CIA_T_PHI2 | CIA_T_COUNT2 | CIA_T_COUNT3;
+  return t->counter > 1u && (t->stages == run || t->stages == (run | CIA_T_ONESHOT | CIA_T_ONESHOT0 | CIA_T_ONESHOT1));
+}
+
+/* One cycle of a timer, by the fast paths where they apply */
+static inline __attribute__((always_inline)) uint8_t ciaTimerTick(CiaTimer *t) {
+#if CIA_FAST
+  if (ciaTimerCounting(t)) {
+    t->counter--;
+    return 0;
+  }
+  if (ciaTimerIdle(t)) return 0;
+#endif
+  return ciaTimerStep(t);
+}
+
 /* A control register write (VICE `ciat_set_ctrl`): start, one-shot, force load and the phi2 source */
 static inline void ciaTimerControl(CiaTimer *t, uint8_t v, uint8_t phi2) {
   t->stages &= (uint16_t)~(CIA_T_START | CIA_T_ONESHOT | CIA_T_FLOAD | CIA_T_PHI2);
@@ -483,8 +502,8 @@ static inline void cia6526Tick(Cia6526 *c) {
     ciaIfrCurrent(c);
   }
   c->clk++;
-  const uint8_t ta = CIA_FAST && ciaTimerIdle(&c->a) ? 0 : ciaTimerStep(&c->a);
-  const uint8_t tb = CIA_FAST && ciaTimerIdle(&c->b) ? 0 : ciaTimerStep(&c->b);
+  const uint8_t ta = ciaTimerTick(&c->a);
+  const uint8_t tb = ciaTimerTick(&c->b);
   if (ta) {
     cia6526Raise(c, CIA_ICR_TA);
     ciaSdrUnderflow(c);

@@ -126,6 +126,8 @@ const C64_VOLATILE_SYMBOLS = [
   "c64SidAnalogHeard",
   "c64SidDecimator",
   "c64SidDecimatorHeard",
+  // --- The buffers of a batch of owed SID cycles
+  "c64SidChunk",
   // --- Drive 8's motor and head sounds (`drive-sound.c`, step 7k)
   "c64DriveSound",
   // --- The Datasette's tape and recording (`cbm-tape.c`, step 7m): the host's medium, like the file behind a

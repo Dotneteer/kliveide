@@ -268,31 +268,66 @@ static void drive1541Reset(Drive1541 *d) {
 #define DRIVE1541_STOP_AFTER_CYCLE(d, wasSync) 0u
 #endif
 
-static inline void drive1541Cycle(Drive1541 *d, const Iec *bus) {
+/*
+ * What changed since the last cycle of the same drain, so the next one skips the updates that would repeat (a fast
+ * path: `DRIVE1541_FAST` 0 builds the reference). VIA1's inputs come from the host's lines, constant after a drain's
+ * first cycle, and VIA1's own port B; VIA2's inputs from the read logic's outputs and the disk; the head's controls
+ * from VIA2's outputs. So they are settled unless this is the drain's first cycle or its second (the host's lines one
+ * cycle late), the read logic's outputs changed, the CPU touched the VIAs, a sensor phase ended, the head was moved,
+ * or VIA2 drives its outputs by itself (the shift register, a pulse, PB7 under T1).
+ */
+#ifndef DRIVE1541_FAST
+#define DRIVE1541_FAST 1
+#endif
+
+/* `*unsettled`: the cycles the updates must still run in, from the caller: 2 at the start of a drain */
+static inline void drive1541Cycle(Drive1541 *d, const Iec *bus, uint32_t *unsettled) {
   M6502 *c = &d->cpu;
-  gcrAdvance(&d->head, (d->cycles + 1u) * 16u);
-  drive1541UpdateVia1Inputs(d, &d->hostSeen);
-  drive1541UpdateVia2Inputs(d);
+  const uint64_t target = (d->cycles + 1u) * 16u;
+  if (d->head.eventAt <= target) {
+    /* --- Most events only move the read register: the VIA sees the byte, BYTE READY and SYNC */
+    const GcrHead *h = &d->head;
+    const uint32_t seen = (uint32_t)(h->byte | (h->byteReady << 8) | (h->sync << 16));
+    gcrRunEvents(&d->head, target);
+    if (seen != (uint32_t)(h->byte | (h->byteReady << 8) | (h->sync << 16))) *unsettled = 2u;
+  }
+  if (!DRIVE1541_FAST) *unsettled = 2u;
+  /* --- An access to $1800-$1FFF: a VIA */
+  if ((c->addr & 0xF800u) == 0x1800u) *unsettled = 2u;
+  const uint32_t update = *unsettled;
+  if (update) {
+    drive1541UpdateVia1Inputs(d, &d->hostSeen);
+    drive1541UpdateVia2Inputs(d);
+  }
   if (c->rw) c->data = drive1541Read(d, c->addr);
   else drive1541Write(d, c->addr, c->data);
   DRIVE1541_AFTER_SERVE(d);
   via6522Tick(&d->via1);
   via6522Tick(&d->via2);
-  drive1541UpdateHead(d);
+  if (update || via6522DrivesItself(&d->via2)) {
+    const uint8_t pins = d->headPb, mode = d->head.writeMode;
+    drive1541UpdateHead(d);
+    *unsettled = update ? update - 1u : 0u;
+    if (pins != d->headPb || mode != d->head.writeMode) *unsettled = 2u;
+  }
   c->irq = (uint8_t)(d->via1.irq || d->via2.irq);
   c->so = (uint8_t)(d->head.byteReady && via6522Ca2(&d->via2));
   m6502Tick(c);
   d->hostSeen = *bus;
   d->cycles++;
-  if (d->senseCycles && !--d->senseCycles) drive1541SenseNext(d);
+  if (d->senseCycles && !--d->senseCycles) {
+    drive1541SenseNext(d);
+    *unsettled = 2u;
+  }
 }
 
 /* The drive cycles the host has yielded and the drive has not run yet; nonzero when a stop hook ended it early */
 static inline uint32_t drive1541Drain(Drive1541 *d, const Iec *bus) {
+  uint32_t unsettled = 2u;
   while (d->accumulator >= d->perDriveCycle) {
     d->accumulator -= d->perDriveCycle;
     const uint8_t wasSync = d->cpu.sync;
-    drive1541Cycle(d, bus);
+    drive1541Cycle(d, bus, &unsettled);
     if (DRIVE1541_STOP_AFTER_CYCLE(d, wasSync)) return 1u;
   }
   return 0u;

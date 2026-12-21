@@ -108,11 +108,16 @@ static void sidDecimatorReset(SidDecimator *d) {
   for (uint32_t i = 0; i < 2 * SID_DEC_RING; i++) d->ring[i] = 0.0f;
 }
 
-/* One cycle's level (voice units) */
-static inline void sidDecimatorPush(SidDecimator *d, float x) {
+/* A level (voice units) as the CIC's integer */
+static inline uint32_t sidDecimatorWord(float x) {
   if (x > 7.9f) x = 7.9f;
   if (x < -7.9f) x = -7.9f;
-  d->i1 += (uint32_t)(int32_t)(x * SID_CIC_SCALE);
+  return (uint32_t)(int32_t)(x * SID_CIC_SCALE);
+}
+
+/* One cycle's level, as `sidDecimatorWord` made it */
+static inline void sidDecimatorPushWord(SidDecimator *d, uint32_t word) {
+  d->i1 += word;
   d->i2 += d->i1;
   d->i3 += d->i2;
   if (++d->phase < SID_CIC_RATIO) return;
@@ -128,6 +133,9 @@ static inline void sidDecimatorPush(SidDecimator *d, float x) {
   d->ring[at] = level;
   d->ring[at + SID_DEC_RING] = level;
 }
+
+/* One cycle's level (voice units) */
+static inline void sidDecimatorPush(SidDecimator *d, float x) { sidDecimatorPushWord(d, sidDecimatorWord(x)); }
 
 /*
  * The host sample `late` cycles (0 <= late < 1) before the end of the current cycle: the FIR centred `half + 1`

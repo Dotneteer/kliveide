@@ -116,6 +116,7 @@ typedef struct Sid {
   uint8_t fcLo, fcHi, resFilt, modeVol;
   /* --- The data bus value a read of a write-only register returns, and how long it holds (SID §5.3) */
   uint8_t busValue;
+  uint16_t owed; /* cycles a machine that runs the SID in batches owes it (`sidRunChunk`); 0 whenever a run has returned */
   uint32_t busTtl;
   /* --- Writes on their way: the 8580's waveform side a cycle late (SID §1.1), the envelope side a cycle after
      the waveform side on both chips (the testprogs' SID/env_test, which need it to the cycle). A
@@ -166,6 +167,7 @@ static void sidReset(Sid *s, uint8_t model) {
   for (int i = 0; i < 3; i++) sidVoicePowerOn(&s->voice[i]);
   s->fcLo = s->fcHi = s->resFilt = s->modeVol = 0;
   s->busValue = 0;
+  s->owed = 0;
   s->busTtl = 0;
   for (int i = 0; i < 4; i++) s->pending[i].countdown = 0;
 }
@@ -603,5 +605,111 @@ static void sidClock(Sid *s) {
     else if (v->floatingTtl && --v->floatingTtl == 0) v->waveformOutput = 0;
     v->pulseOutput = pulse;
     sidClockEnvelope(v);
+  }
+}
+
+/*
+ * A batch of cycles (the C64 core README, "Speed"). Between two accesses of the CPU nothing outside reads the SID, so
+ * a machine may owe it cycles and run them together. While no write is on its way, no voice is held by TEST and
+ * none is synced or ring modulated, the voices do not see each other: each runs its cycles on its own, and its
+ * envelope moves only its rate counter between two steps, so those cycles need no look at it. Every other case
+ * goes cycle by cycle through `sidClock`, the definition both must equal (`test/c64-hw/fast-paths.test.ts`).
+ */
+#define SID_CHUNK 128u
+
+/* Whether `sidRunChunk` may run the next cycles */
+static inline int sidChunkable(const Sid *s) {
+  return !(s->pending[0].countdown | s->pending[1].countdown | s->pending[2].countdown | s->pending[3].countdown) &&
+         !((s->voice[0].control | s->voice[1].control | s->voice[2].control) & 0x0E);
+}
+
+/* The cycles of a voice, with `waveform` (control's high nibble) and `new8580` constants after inlining; `single` 0
+   for the combined waveforms, which go through `sidWaveform` */
+static inline __attribute__((always_inline)) void sidVoiceCycles(Sid *s, int i, uint32_t n, uint16_t *wave, uint8_t *envelope,
+                                                                 uint8_t waveform, int single, int new8580) {
+  SidVoice *v = &s->voice[i];
+  const uint32_t freq = v->freq, pw = v->pw;
+  uint32_t acc = v->accumulator, before = acc, r = v->shiftRegister;
+  uint8_t bit19 = v->bit19, pipeline = v->shiftPipeline;
+  uint16_t pulseOutput = v->pulseOutput, out = v->waveformOutput;
+  uint32_t c = 0;
+  while (c < n) {
+    /* --- The cycles before the envelope's next step, or one with it */
+    uint32_t end = c + 1u;
+    int step = 1;
+    if (!(v->nextExponentialPeriod | v->statePipeline | v->envelopePipeline | v->exponentialPipeline | v->rateMatched)) {
+      const uint32_t quiet = (v->rateCounter <= v->ratePeriod ? v->ratePeriod : 0x7FFFu) - (uint32_t)v->rateCounter;
+      if (quiet) {
+        step = 0;
+        end = quiet < n - c ? c + quiet : n;
+      }
+    }
+    const uint32_t from = c;
+    for (; c < end; c++) {
+      before = acc;
+      acc = (acc + freq) & 0xFFFFFFu;
+      const uint8_t now19 = (uint8_t)((acc >> 19) & 1u);
+      if (pipeline && --pipeline == 0) r = ((r << 1) & 0x7FFFFEu) | (((r >> 22) ^ (r >> 17)) & 1u);
+      if (now19 & (bit19 ^ 1u)) pipeline = new8580 ? 1 : 2;
+      bit19 = now19;
+      const uint16_t pulse = (acc >> 12) >= pw ? 0x0FFF : 0;
+      if (new8580) pulseOutput = pulse;
+      if (!single) {
+        v->msbRising = (uint8_t)(!(before & 0x800000u) && (acc & 0x800000u));
+        v->accumulator = acc;
+        v->shiftRegister = r;
+        v->shiftPipeline = pipeline;
+        v->pulseOutput = pulseOutput;
+        out = v->waveformOutput = sidWaveform(s, i);
+        acc = v->accumulator;
+        r = v->shiftRegister;
+      } else if (waveform == 1) {
+        out = (uint16_t)((((acc & 0x800000u) ? ~acc : acc) >> 11) & 0x0FFEu);
+      } else if (waveform == 2) {
+        out = (uint16_t)(acc >> 12);
+      } else if (waveform == 4) {
+        out = pulseOutput;
+      } else if (waveform == 8) {
+        out = sidNoiseOutput(r);
+      } else if (v->floatingTtl && --v->floatingTtl == 0) {
+        out = 0;
+      }
+      pulseOutput = pulse;
+      wave[c] = out;
+    }
+    if (step) sidClockEnvelope(v);
+    else v->rateCounter = (uint16_t)(v->rateCounter + (c - from));
+    for (uint32_t k = from; k < c; k++) envelope[k] = v->envelope;
+  }
+  if (single) v->msbRising = (uint8_t)(!(before & 0x800000u) && (acc & 0x800000u));
+  v->accumulator = acc;
+  v->shiftRegister = r;
+  v->shiftPipeline = pipeline;
+  v->bit19 = bit19;
+  v->pulseOutput = pulseOutput;
+  v->waveformOutput = out;
+}
+
+/* `n` cycles (1-SID_CHUNK) while `sidChunkable`: the state after them, and each voice's waveform output and envelope
+   in every one, which the analog part takes */
+static void sidRunChunk(Sid *s, uint32_t n, uint16_t wave[3][SID_CHUNK], uint8_t envelope[3][SID_CHUNK]) {
+  if (s->busTtl) {
+    if (s->busTtl <= n) {
+      s->busTtl = 0;
+      s->busValue = 0;
+    } else {
+      s->busTtl -= n;
+    }
+  }
+  const int new8580 = s->model == SID_8580;
+  for (int i = 0; i < 3; i++) {
+    switch (s->voice[i].control >> 4) {
+      case 0: sidVoiceCycles(s, i, n, wave[i], envelope[i], 0, 1, new8580); break;
+      case 1: sidVoiceCycles(s, i, n, wave[i], envelope[i], 1, 1, new8580); break;
+      case 2: sidVoiceCycles(s, i, n, wave[i], envelope[i], 2, 1, new8580); break;
+      case 4: sidVoiceCycles(s, i, n, wave[i], envelope[i], 4, 1, new8580); break;
+      case 8: sidVoiceCycles(s, i, n, wave[i], envelope[i], 8, 1, new8580); break;
+      default: sidVoiceCycles(s, i, n, wave[i], envelope[i], 0, 0, new8580); break;
+    }
   }
 }

@@ -292,7 +292,7 @@ Moved on, by the author's acceptance of these proposals (2026-12-03):
   built, so the drive is silent).
 - **To M1's gate (COMMODORE_PLAN §4.1):** speed. `npm run benchmark:c64-wasm` gives 6.1x real time with sound
   and drive 8 (9.0x at READY without sound); 10x is needed. The levers are §5's idle optimisation and the analog
-  SID. The decision on a further cut is the author's.
+  SID. The decision on a further cut is the author's. (Reached on 2026-12-21: 10.0x, the core README's "Speed".)
 - **Still open, changing no test:** R4's half revolution and the raw-load gap above (likely the same cause);
   NBZ images (6g4); a protected original's G64 the developer owns (§8, never committed); nibtools (not
   approved).
