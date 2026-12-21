@@ -8,7 +8,7 @@ them. The Klive column is kept current under `AGENTS.md`'s standing rule: when a
 `dev/plans/CLOSING_THE_GAPS_PLAN.md` is implemented, update §2 (the Klive column) and §4 (the gaps) in
 the same change.
 
-Klive features are released unless marked **(after v0.70.0)**, meaning they wait in `dev/changes/` for
+Klive features are released unless marked **(after v0.72.0)**, meaning they wait in `dev/changes/` for
 the next release.
 
 ---
@@ -46,7 +46,7 @@ developers use it.
 | Win / Mac / Linux | ✅ | ✅ | ◐ (Mono) | ✅ | ✅ | ✅ |
 | 48K / 128K / +2A / +3 / +2E / +3E | ✅ incl. the Amstrad +2A/+3 ROMs; ULA timing checked against the real-machine timing suites (snow, late timing), results published beside real-machine photos | ✅ | ✗ | ✅ (reference) | ◐ (48/128) | ◐ |
 | ZX Spectrum Next | ✅ C/WASM core citing the FPGA VHDL, a hardware test suite of about 30 areas; four models (KS2 and KS3 boards, cores 3.02.01 to 3.03.03) | ✅ | ✅ (reference dev kit) | ✗ | ✗ | via CSpect / MAME |
-| Other machines | Z88, Pentagon 128 with Beta 128/TR-DOS, Timex TC2048/TC2068/TS2068, Scorpion ZS-256, ZX80/ZX81 (with machine code run and debugged as a `1 REM` program), HT-1080Z, Videoton TVC 64K/64K+, Enterprise 64/128, SAM Coupé 256K/512K (experimental); **(after v0.70.0)** the Commodore 64 in nine models (breadbin PAL/NTSC and 1982, C64C, SX-64, C64GS, Drean) with drive 8, Datasette and cartridges, a 6502 assembler and ca65, the VIC-II/CIA/SID/1541 panels, reverse debugging and VICE testprog pass lists; **(after v0.71.0)** the Southern Cross single-board computer (a front panel of seven-segment digits and a keypad, its monitor, Run/Debug through the monitor's GO, Intel HEX export); **(after v0.71.0)** the TEC-1 Z80 trainer in four revisions (TEC-1 to TEC-1F) with MON-1, 1A, 1B, 2 and SCM 1.8 and the user's own JMON, its key NMI shown in the I/O log, Run/Debug through each monitor's keys, Intel HEX export | Very wide | ✗ | Many clones | CPC, C64 | ✗ |
+| Other machines | Z88, Pentagon 128 with Beta 128/TR-DOS, Timex TC2048/TC2068/TS2068, Scorpion ZS-256, ZX80/ZX81 (with machine code run and debugged as a `1 REM` program), HT-1080Z, Videoton TVC 64K/64K+, Enterprise 64/128, SAM Coupé 256K/512K (experimental); the Commodore 64 in nine models (breadbin PAL/NTSC and 1982, C64C, SX-64, C64GS, Drean) with drive 8, Datasette and cartridges, a 6502 assembler and ca65, the VIC-II/CIA/SID/1541 panels, reverse debugging and VICE testprog pass lists; the Southern Cross single-board computer (a front panel of seven-segment digits and a keypad, its monitor, Run/Debug through the monitor's GO, Intel HEX export); the TEC-1 Z80 trainer in four revisions (TEC-1 to TEC-1F) with MON-1, 1A, 1B, 2 and SCM 1.8 and the user's own JMON, its key NMI shown in the I/O log, Run/Debug through each monitor's keys, Intel HEX export; the TEC-1G with its 20x4 LCD, matrix keyboard, serial port with a terminal, GPIO RTC and SD cards, DIAGs and the user's own MON3 | Very wide | ✗ | Many clones | CPC, C64 | ✗ |
 | Editor with language intelligence | ✅ asm: compiler-driven completion, hover (macro expansion), rename, references, inlay hints, colour pickers. ◐ BASIC: keyword help, completion, signature help and folding while Boriel builds BASIC | ✅ (VS Code extensions) | ✗ | ✗ | ✗ | ◐ |
 | Built-in assembler | ✅ Klive Z80/Z80N: macros, structs, modules, `.savenex`, `.dma` and `.copper` DSLs | ✗ | ✗ | ✗ | ✗ | ✗ |
 | External toolchains | ✅ sjasmplus (SLD), Boriel BASIC 2.x (bundled, installed on first run), z88dk C (line-level debugging), PASTA/80; SkoolKit import/export | ✅ sjasmplus, z80asm, z88dk | map files | ✗ | SkoolKit | Boriel |
@@ -109,7 +109,7 @@ profiler (G5), W4 live Next inspectors (G3), W5 snapshots, state files and RZX (
 engineering depth (G7), W9 machine breadth (G9). Their detail is in §2.
 
 **Release status note** (update it to each release; the release PR's checklist asks for it):
-everything above shipped by **v0.70.0** except what §2 marks **(after v0.70.0)**. The landing page
+everything above shipped by **v0.72.0** except what §2 marks **(after v0.72.0)**. The landing page
 gates each feature and machine on the latest release tag (`docs/landing/features.ts` `since`), so it
 never claims ahead of a release.
 
