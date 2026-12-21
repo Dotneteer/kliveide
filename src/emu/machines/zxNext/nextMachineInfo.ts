@@ -11,6 +11,7 @@ import type { CodeInjectionFlow, CodeInjectionStep } from "@emu/abstractions/Cod
 import { IMemorySection, MemorySectionType } from "@abstractions/MemorySection";
 import { SpectrumKeyCode } from "@emu/machines/zxSpectrum/SpectrumKeyCode";
 import { convertAsciiStringToNextKeyCodes } from "./nextKeyCodes";
+import { ignoredPrefixesBeforeEd } from "../ignoredIndexPrefix";
 import { extendedInstructionLenghts } from "./z80nInstructionLengths";
 import { NEXT_ROM_SETS, type NextRomFacts } from "@common/zxnext/romSets";
 import { nextProfileOf } from "./nextProfiles";
@@ -420,16 +421,17 @@ export function z80nCallInstructionLength(readByte: (address: number) => number,
   // --- Check for HALT instruction
   if (opCode == 0x76) return 1;
 
-  // --- Check for extended instruction prefix
-  if (opCode != 0xed) return 0;
+  // --- Check for extended instruction prefix, which any ignored DD/FD prefixes may precede
+  const ignored = ignoredPrefixesBeforeEd(readByte, pc);
+  if (!ignored && opCode != 0xed) return 0;
 
   // --- Check for I/O and block transfer instructions
-  opCode = readByte((pc + 1) & 0xffff);
+  opCode = readByte((pc + ignored + 1) & 0xffff);
   if ((opCode & 0xb4) === 0xb0) {
-    return 2;
+    return ignored + 2;
   }
   if (extendedInstructionLenghts[opCode] !== undefined) {
-    return extendedInstructionLenghts[opCode];
+    return ignored + extendedInstructionLenghts[opCode];
   }
   return 0;
 }

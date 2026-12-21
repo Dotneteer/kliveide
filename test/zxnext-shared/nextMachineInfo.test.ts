@@ -97,6 +97,11 @@ describe("nextMachineInfo", () => {
     expect(at(0xed, 0xb0)).toBe(2); // LDIR
     expect(at(0xed, 0x91)).toBe(4); // NEXTREG n,n
     expect(at(0xed, 0x92)).toBe(3); // NEXTREG n,A
+    expect(at(0xdd, 0xed, 0xb0)).toBe(3); // LDIR behind an ignored prefix
+    expect(at(0xdd, 0xfd, 0xed, 0x91)).toBe(6); // NEXTREG n,n behind two
+    expect(at(0xdd, 0xed, 0x44)).toBe(0); // NEG
+    expect(at(0xdd, 0x7e, 0x05)).toBe(0); // LD A,(IX+5)
+    expect(z80nCallInstructionLength(() => 0xdd, 0)).toBe(0); // nothing but prefixes
     expect(at(0x00)).toBe(0);
   });
 });

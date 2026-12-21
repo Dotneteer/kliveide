@@ -2,6 +2,7 @@ import type { IZ80Machine } from "@renderer/abstractions/IZ80Machine";
 import type { MachineConfigSet } from "@common/machines/info-types";
 
 import { OpCodePrefix } from "../abstractions/OpCodePrefix";
+import { ignoredPrefixesBeforeEd } from "./ignoredIndexPrefix";
 import { CallStackInfo } from "@emu/abstractions/CallStack";
 import { CpuState } from "@common/messaging/EmuApi";
 import { WasmMachineBase } from "./WasmMachineBase";
@@ -581,12 +582,13 @@ export abstract class Z80MachineBase extends WasmMachineBase implements IZ80Mach
     // --- Check for HALT instruction
     if (opCode == 0x76) return 1;
 
-    // --- Check for extended instruction prefix
-    if (opCode != 0xed) return 0;
+    // --- Check for extended instruction prefix, which any ignored DD/FD prefixes may precede
+    const ignored = ignoredPrefixesBeforeEd((address) => this.doReadMemory(address), this.pc);
+    if (!ignored && opCode != 0xed) return 0;
 
     // --- Check for I/O and block transfer instructions
-    opCode = this.doReadMemory(this.pc + 1);
-    return (opCode & 0xb4) == 0xb0 ? 2 : 0;
+    opCode = this.doReadMemory((this.pc + ignored + 1) & 0xffff);
+    return (opCode & 0xb4) == 0xb0 ? ignored + 2 : 0;
   }
 
   /**
