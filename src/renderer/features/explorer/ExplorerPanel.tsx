@@ -177,8 +177,8 @@ export const ExplorerPanel = () => {
       onRefresh={async () => {
         clearExplorerFolderCache();
         store.dispatch(incExploreViewVersionAction());
-        // Reload all open documents after refreshing the folder
-        await reloadAllOpenDocuments();
+        // --- Files the watcher could not report (a network drive) are compared here
+        await projectService.syncFilesWithDisk();
       }}
       onRename={() => openRenameDialog()}
       onReveal={() => mainApi.showItemInFolder(selectedContextNode.data.fullPath)}
@@ -434,26 +434,6 @@ export const ExplorerPanel = () => {
         onExcludedItemsClick={() => openIdeDialog(EXCLUDED_PROJECT_ITEMS_DIALOG)}
       />
     );
-  };
-
-  // --- Reload all open documents in all document hubs
-  const reloadAllOpenDocuments = async () => {
-    const documentHubs = projectService.getDocumentHubServiceInstances();
-    for (const hub of documentHubs) {
-      const openDocs = hub.getOpenDocuments();
-      for (const doc of openDocs) {
-        if (doc.path) {
-          // Only reload if document has no unsaved changes
-          const hasUnsavedChanges =
-            doc.editVersionCount !== undefined &&
-            doc.savedVersionCount !== undefined &&
-            doc.editVersionCount !== doc.savedVersionCount;
-          if (!hasUnsavedChanges) {
-            await hub.reloadDocument(doc.id);
-          }
-        }
-      }
-    }
   };
 
   // --- Render the Explorer panel

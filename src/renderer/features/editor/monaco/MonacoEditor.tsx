@@ -118,7 +118,8 @@ import { publishEditorCursorPosition } from "./monacoCursorPosition";
 import { getNormalizedLineNumberSelection } from "./monacoLineNumberSelection";
 import { pasteTextIntoEditor } from "./monacoClipboard";
 import { BackgroundCompileScheduler } from "./monacoBackgroundCompile";
-import { setEditorModelDropper } from "../editorModelCache";
+import { setEditorModelAccess } from "../editorModelCache";
+import { isModelUpdatingFromDisk, updateModelFromDisk } from "./monacoDiskUpdate";
 import {
   countProblems,
   groupLineHints,
@@ -132,12 +133,19 @@ import { t } from "@common/i18n/i18n";
 
 export { initializeMonaco } from "./monacoBootstrap";
 
-// --- A document docked back from a floating window drops the model kept for its path
-// --- (`editorModelCache.ts`): `@monaco-editor/react` names a `path` model by `Uri.parse(path)`
-setEditorModelDropper((path) => {
+// --- `@monaco-editor/react` names a `path` model by `Uri.parse(path)`
+const findModel = (path: string) => {
   const uri = monacoEditor.Uri.parse(path).toString();
-  for (const model of monacoEditor.editor.getModels()) {
-    if (model.uri.toString() === uri) model.dispose();
+  return monacoEditor.editor.getModels().find((model) => model.uri.toString() === uri);
+};
+
+// --- A file that changed outside this editor updates or drops the model kept for its path
+// --- (`editorModelCache.ts`)
+setEditorModelAccess({
+  drop: (path) => findModel(path)?.dispose(),
+  update: (path, contents) => {
+    const model = findModel(path);
+    return model ? updateModelFromDisk(model, contents) : undefined;
   }
 });
 
@@ -865,34 +873,6 @@ export const MonacoEditor = ({ document, value, apiLoaded, languageOverride }: E
         store.dispatch(incEditorVersionAction());
       },
 
-      // --- Reload content from external file change
-      reloadContent: (contents: string | Uint8Array) => {
-        if (typeof contents === "string") {
-          const model = editor.current.getModel();
-          if (model) {
-            // Save current cursor position
-            const position = editor.current.getPosition();
-            const selection = editor.current.getSelection();
-
-            // Update content
-            model.setValue(contents);
-
-            // Restore cursor position if possible
-            if (position) {
-              editor.current.setPosition(position);
-              if (selection) {
-                editor.current.setSelection(selection);
-              }
-            }
-
-            // Update document state
-            document.contents = contents;
-            document.savedVersionCount = document.editVersionCount;
-            store.dispatch(incEditorVersionAction());
-          }
-        }
-      },
-
       // --- Where the cursor is, for the navigation history. A disposed editor has no model and
       // --- answers null, and the text adapter then falls back to `document.editPosition`.
       getNavigationLocator: () => {
@@ -964,13 +944,45 @@ export const MonacoEditor = ({ document, value, apiLoaded, languageOverride }: E
     })();
   };
 
+  // --- Remember the breakpoints an undo restores
+  const pushBreakpointUndo = (resourceKey: string, breakpoints: BreakpointInfo[]) => {
+    // --- Get the undo stack of this document
+    let currentSet = undoStack.current.get(resourceKey);
+    if (!currentSet) {
+      currentSet = [];
+      undoStack.current.set(resourceKey, currentSet);
+    }
+    currentSet.push(breakpoints);
+
+    // --- Keep the undo length limit
+    if (currentSet.length > MAX_BP_UNDO_STACK) {
+      currentSet.shift();
+    }
+  };
+
   // --- Handle document changes
   const onValueChanged = async (_: string, e: monacoEditor.editor.IModelContentChangedEvent) => {
+    const resourceKey = `${editor.current.getId()}-${resourceName}`;
+
+    // --- The file changed on disk and the project service updated the model: this is not an edit, so
+    // --- there is nothing to save. The service moves the breakpoints, too; only the undo step needs
+    // --- the ones before the change (requested before the service moves them).
+    if (isModelUpdatingFromDisk(editor.current.getModel())) {
+      store.dispatch(incEditorVersionAction());
+      if (!e.isEolChange) pushBreakpointUndo(resourceKey, await getBreakpoints(messenger));
+      compileScheduler.current?.requestAfterEdit();
+      return;
+    }
+
+    // --- The document has unsaved changes from this moment: the awaits below must not leave a gap in
+    // --- which a file changed on disk would replace what was just typed
+    document.contents = editor.current.getModel()?.getValue();
+    document.editVersionCount++;
+
     // --- Now, make this document permanent
     projectService.setPermanent(document.id);
 
     // --- Handle breakpoint redos and undos
-    const resourceKey = `${editor.current.getId()}-${resourceName}`;
     if (e.isUndoing) {
       // --- Undo the breakpoints
       const currentSet = undoStack.current.get(resourceKey);
@@ -1030,20 +1042,8 @@ export const MonacoEditor = ({ document, value, apiLoaded, languageOverride }: E
       // --- Get the current set of breakpoints
       const breakpoints = await getBreakpoints(messenger);
 
-      // --- Get the undo stack of this document
-      let currentSet = undoStack.current.get(resourceKey);
-      if (!currentSet) {
-        currentSet = [];
-        undoStack.current.set(resourceKey, currentSet);
-      }
-
       // --- Push the current breakpoints to the undo stack
-      currentSet.push(breakpoints);
-
-      // --- Keep the undo length limit
-      if (currentSet.length > MAX_BP_UNDO_STACK) {
-        currentSet.shift();
-      }
+      pushBreakpointUndo(resourceKey, breakpoints);
 
       // --- Does the editor support breakpoints?
       if (languageInfo?.supportsBreakpoints) {
@@ -1125,15 +1125,13 @@ export const MonacoEditor = ({ document, value, apiLoaded, languageOverride }: E
       }
     }
 
-    // --- Save the contents back to the document instance
-    document.contents = editor.current.getModel()?.getValue();
-    document.editVersionCount++;
     store.dispatch(incEditorVersionAction());
 
-    // --- Now, save it back to the file
+    // --- Now, save it back to the file. What is typed while the file is being written is not saved yet
+    const savedVersion = document.editVersionCount;
     await projectService.saveFileContentAsYouType(document.id, document.contents).then(
       () => {
-        document.savedVersionCount = document.editVersionCount;
+        document.savedVersionCount = savedVersion;
         store.dispatch(incEditorVersionAction());
       },
       (reason) => {

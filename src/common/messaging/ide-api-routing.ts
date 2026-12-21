@@ -43,6 +43,7 @@ export const IDE_API_ROUTING: Record<IdeApiMethodName, IdeApiRouting> = {
   diskImageChanged: "broadcast",
   getProjectStructure: "ide",
   fileContentChanged: "broadcast",
+  filesChangedOnDisk: "broadcast",
   openDockedDocument: "ide",
   revealFloatingDocument: "float",
   floatingDocumentRenamed: "float",

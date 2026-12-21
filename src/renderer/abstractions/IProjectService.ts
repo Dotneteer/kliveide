@@ -164,6 +164,15 @@ export type IProjectService = {
   forgetFile(file: string): void;
 
   /**
+   * Compares files with what the IDE holds of them, and reloads the ones that differ: the content
+   * cache, the open documents (background tabs, too) and the editor models kept for closed ones.
+   * Klive's own saves do not differ, so they reload nothing. A document with unsaved edits keeps
+   * them: they are saved in a moment.
+   * @param files Absolute paths with forward slashes; every file the IDE holds when omitted
+   */
+  syncFilesWithDisk(files?: string[]): Promise<void>;
+
+  /**
    * Tests if the document with the specified ID is open
    * @param id Document ID
    */

@@ -175,6 +175,15 @@ abstract class IdeApiImpl {
   }
 
   /**
+   * Files of the open folder changed on disk, by another program or by Klive itself. The IDE reloads
+   * the ones that differ from what it holds.
+   * @param _files Absolute paths with forward slashes; undefined when any file may have changed
+   */
+  async filesChangedOnDisk(_files?: string[]): Promise<void> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
    * Opens a document coming back from a floating window (Dock) in the IDE (plan §3.4).
    * @param _request The document and the area it came from
    */

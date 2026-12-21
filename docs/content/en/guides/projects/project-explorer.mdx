@@ -49,7 +49,7 @@ Right-click a file or folder:
 
 | Item | Shown for | Does |
 | --- | --- | --- |
-| **Refresh** | The root folder | Reads the folder again from disk. |
+| **Refresh** | The root folder | Reads the folder and the open files again from disk. |
 | **Make Klive Project...** | The root folder, in a plain folder | Opens the dialog that makes the folder a Klive project. See [Make a folder a Klive project](/en/guides/projects/creating-projects/#make-a-folder-a-klive-project). |
 | **New file...**, **New folder...** | Folders | Creates an item in the folder. |
 | **Expand all**, **Collapse all** | Folders | Opens or closes every folder below. |
@@ -70,6 +70,17 @@ snapshots and `.ksx` scripts have their own items too.
   caption="A tape file adds its own items below the common ones"
   width={420}
 />
+
+## Files changed by other programs
+
+Klive watches the open folder. When another program changes a file, Klive reloads it in every tab and
+floating window that shows it, and a closed file opens with its new contents. In the code editor,
+breakpoints below the change move with their lines, and **Undo** brings the previous text back.
+
+Klive saves your own edits about a second after you stop typing. If another program changes the
+file before that, your edits win and replace its change.
+
+If a change does not show up, for example on a network drive, choose **Refresh** on the root folder.
 
 ## Excluded items
 

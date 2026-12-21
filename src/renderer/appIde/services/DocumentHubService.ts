@@ -9,6 +9,7 @@ import { IDocumentHubService } from "@renderer/abstractions/IDocumentHubService"
 import { ProjectDocumentState } from "@renderer/abstractions/ProjectDocumentState";
 import { getFileTypeEntry, getNodeFile } from "@renderer/appIde/project/project-node";
 import { documentPanelRegistry } from "@renderer/registry";
+import { updateEditorModel } from "@renderer/features/editor/editorModelCache";
 
 /**
  * The monotonic counter behind document activation stamps.
@@ -70,24 +71,28 @@ class DocumentHubService implements IDocumentHubService {
 
   /**
    * Reloads a document from disk
+   * @param documentId Document ID
+   * @param newContents The file's contents, when the caller has already read them
    */
-  async reloadDocument(documentId: string): Promise<void> {
+  async reloadDocument(documentId: string, newContents?: string | Uint8Array): Promise<void> {
     const document = this.getDocument(documentId);
     if (!document || !document.path) return;
 
     try {
       // Read the file content (not for a document whose panel reads the file itself: a hard disk)
-      const contents = getFileTypeEntry(document.path, this.store)?.noContent
-        ? new Uint8Array(0)
-        : await this.projectService.readFileContent(document.path);
+      let contents = newContents;
+      if (contents === undefined) {
+        contents = getFileTypeEntry(document.path, this.store)?.noContent
+          ? new Uint8Array(0)
+          : await this.projectService.readFileContent(document.path);
+      }
 
       // Update the document content
       document.contents = contents;
 
-      // Notify the document API to reload
-      const api = this._documentApi.get(documentId);
-      if (api && api.reloadContent) {
-        api.reloadContent(contents);
+      // The code editor's model wins over the contents, in a background tab, too
+      if (typeof contents === "string") {
+        updateEditorModel(documentId, contents);
       }
 
       // Sign that the hub changed

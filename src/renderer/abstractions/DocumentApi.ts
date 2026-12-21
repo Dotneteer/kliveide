@@ -11,12 +11,6 @@ export type DocumentApi = {
   beforeDocumentDisposal?: () => Promise<void | boolean>;
 
   /**
-   * Reloads the document content from the provided content
-   * @param contents The new content to load
-   */
-  reloadContent?: (contents: string | Uint8Array) => void;
-
-  /**
    * Brings an address into view in a document that is already open.
    *
    * View state is read once, when a document mounts, so re-pointing an open document by writing to

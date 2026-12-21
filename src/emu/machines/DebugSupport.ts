@@ -1403,6 +1403,7 @@ export class DebugSupport implements IDebugSupport {
   ): void {
     let changed = false;
     const values: BreakpointInfo[] = [];
+    const shifted: BreakpointInfo[] = [];
     for (const value of this.breakpointDefs.values()) {
       values.push(value);
     }
@@ -1419,16 +1420,23 @@ export class DebugSupport implements IDebugSupport {
       }
 
       if (bp.resource === def.resource && bp.line >= def.line) {
-        // --- Shift the breakpoint, its counter with it
-        const oldKey = getBreakpointStorageKey(bp);
-        this.breakpointDefs.delete(oldKey);
-        bp.line += shift;
-        const newKey = getBreakpointStorageKey(bp);
-        this.breakpointDefs.set(newKey, bp);
-        this.moveRuntime(oldKey, newKey);
-        changed = true;
+        shifted.push(bp);
       }
     });
+
+    // --- Shift the breakpoints, their counters with them. The one furthest in the direction of the
+    // --- shift goes first, so that no breakpoint lands on the old line of one still to be moved:
+    // --- of two breakpoints on neighbouring lines, that lost one.
+    shifted.sort((a, b) => (shift > 0 ? b.line - a.line : a.line - b.line));
+    for (const bp of shifted) {
+      const oldKey = getBreakpointStorageKey(bp);
+      this.breakpointDefs.delete(oldKey);
+      bp.line += shift;
+      const newKey = getBreakpointStorageKey(bp);
+      this.breakpointDefs.set(newKey, bp);
+      this.moveRuntime(oldKey, newKey);
+      changed = true;
+    }
     if (changed) {
       this.store?.dispatch(incBreakpointsVersionAction(), "emu");
     }
