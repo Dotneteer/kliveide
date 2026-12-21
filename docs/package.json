@@ -28,6 +28,7 @@
     "typescript": "^5.9.3"
   },
   "overrides": {
+    "minimatch": "^11.0.10",
     "@xmldom/xmldom": "^0.9.12"
   },
   "engines": {
