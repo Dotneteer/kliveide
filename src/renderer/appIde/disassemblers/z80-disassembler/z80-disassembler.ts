@@ -37,6 +37,20 @@ import { DisassemblerBase } from "../disassembler-base";
 
     // --- We should generate a normal instruction disassembly
     this._opCode = this.fetch();
+    let ignoredPrefix = false;
+    if (this._opCode === 0xdd || this._opCode === 0xfd) {
+      // --- The CPU ignores a DD/FD before another prefix but CB. Before an ED instruction it belongs
+      // --- to that instruction, which uses HL; before another DD/FD it is a `nop` of its own, so a
+      // --- run of prefixes does not make an endless item. `z80InstructionLength` splits them alike.
+      const next = this.peek().opcode;
+      if (next === 0xdd || next === 0xfd) {
+        return this.decodeInstruction(address, "nop", defaultTstates);
+      }
+      if (next === 0xed) {
+        ignoredPrefix = true;
+        this._opCode = this.fetch();
+      }
+    }
     if (this._opCode === 0xed) {
       // --- Decode extended instruction set
 
@@ -124,7 +138,22 @@ import { DisassemblerBase } from "../disassembler-base";
       decodeInfo = standardInstructions[this._opCode];
       branchInfo = getZ80BranchInfo("none", this._opCode);
     }
-    return this.decodeInstruction(address, decodeInfo, defaultTstates, branchInfo);
+    const item = this.decodeInstruction(address, decodeInfo, defaultTstates, branchInfo);
+    return ignoredPrefix ? this.addIgnoredPrefixTime(item) : item;
+  }
+
+  /**
+   * Adds the 4 T-states of an ignored DD/FD prefix to an ED instruction's timings. The item's branch
+   * is its own copy (`decodeInstruction`), so the shared branch table is not touched.
+   */
+  private addIgnoredPrefixTime(item: DisassemblyItem): DisassemblyItem {
+    item.tstates = (item.tstates ?? 0) + 4;
+    if (item.tstates2) item.tstates2 += 4;
+    if (item.branch) {
+      item.branch.tstatesTaken += 4;
+      item.branch.tstatesNotTaken += 4;
+    }
+    return item;
   }
 
   /**

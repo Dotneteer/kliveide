@@ -136,6 +136,30 @@ Start:  ld ix,${data}
       expect(d.peek(data + 5) & 0x01).toBe(1);
     });
 
+    it("records an ED instruction behind an ignored DD or FD as one record", async () => {
+      const d = await spec.create();
+      await loadRecording(
+        d,
+        base,
+        `
+        .org ${base}
+Start:  ld a,1
+        ld b,2
+        .defb $dd,$ed,$44     ; neg
+        .defb $fd,$ed,$44     ; neg
+        nop
+        jr $`
+      );
+      d.step(3);
+      expect([d.machine.pc, d.machine.af >> 8, d.machine.bc >> 8]).toEqual([base + 7, 0xff, 2]);
+      d.step(2);
+      expect([d.machine.pc, d.machine.af >> 8, d.machine.bc >> 8]).toEqual([base + 11, 0x01, 2]);
+      const records = history(d);
+      expect(records.map((r) => r.regs.pc)).toEqual([base, base + 2, base + 4, base + 7, base + 10]);
+      expect(records[2].bytes.slice(0, 3)).toEqual([0xdd, 0xed, 0x44]);
+      expect(records[3].bytes.slice(0, 3)).toEqual([0xfd, 0xed, 0x44]);
+    });
+
     it("holds the registers the CPU had before each instruction, R included", async () => {
       const d = await spec.create();
       await loadRecording(

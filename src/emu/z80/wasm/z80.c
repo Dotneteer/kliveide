@@ -3667,6 +3667,10 @@ void z80ExecuteCpuCycle(void) {
         cpu.prefix = PREFIX_FD;
       } else if (cpu.opCode == 0xcb) {
         cpu.prefix = cpu.prefix == PREFIX_DD ? PREFIX_DDCB : PREFIX_FDCB;
+      } else if (cpu.opCode == 0xed) {
+        /* ED cancels the DD/FD, which has cost its M1 and nothing else: the ED instruction uses HL.
+           The Next's T80N does the same (t80n.vhd ~520: an ED prefix clears XY_State). */
+        cpu.prefix = PREFIX_ED;
       } else {
         indexedOps[cpu.opCode]();
         cpu.prefix = PREFIX_NONE;

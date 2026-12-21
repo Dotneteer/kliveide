@@ -148,6 +148,14 @@ describe("reachBank", () => {
     expect(result.reached[4]).toBe(0);
   });
 
+  it("stops after a RETN behind an ignored DD prefix", () => {
+    const bytes = new Uint8Array(SIZE);
+    bytes.set([0x3c, 0xdd, 0xed, 0x45, 0x00], 0);
+    const result = reachBank({ bytes, z80n: false, seeds: [0], ...view(0) });
+    expect([...result.starts]).toEqual([0, 1]);
+    expect(Array.from(result.reached.subarray(0, 5))).toEqual([1, 1, 1, 1, 0]);
+  });
+
   it("stops at observed data and reports it", () => {
     const bytes = new Uint8Array(SIZE);
     const flags = new Uint8Array(SIZE);

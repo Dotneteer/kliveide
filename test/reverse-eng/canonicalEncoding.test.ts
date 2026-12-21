@@ -83,6 +83,8 @@ describe("canonical encodings", () => {
     expect(nonCanonicalReason([0xed, 0x91, 1, 2], false)).toBe("undefined-ed");
     expect(nonCanonicalReason([0xed, 0x91, 1, 2], true)).toBeUndefined();
     expect(nonCanonicalReason([0xdd, 0x00], false)).toBe("ignored-prefix");
+    expect(nonCanonicalReason([0xdd, 0xed, 0x44], false)).toBe("ignored-prefix");
+    expect(nonCanonicalReason([0xdd], false)).toBe("ignored-prefix");
     expect(nonCanonicalReason([0xdd, 0xcb, 5, 0x40], false)).toBe("indexed-bit-mirror");
     expect(nonCanonicalReason([0xdd, 0xcb, 5, 0x46], false)).toBeUndefined();
     expect(nonCanonicalReason([0x3e, 5], false)).toBeUndefined();

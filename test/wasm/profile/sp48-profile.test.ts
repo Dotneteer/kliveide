@@ -110,6 +110,26 @@ describe("the 48K's access profile", () => {
     expect(s.machine.readProfileCounts(symbol("Main"), 1)!.exec[0]).toBe(1);
   });
 
+  it("counts an ED instruction behind an ignored DD as one instruction", async () => {
+    const own = await createSp48Session();
+    own.bootToBasic();
+    const at = (
+      await own.loadCode(`
+        .org $8000
+Main:   .defb $dd,$ed,$44     ; neg
+        ret
+`)
+    ).symbol("Main");
+    own.machine.resetProfile();
+    own.machine.setProfiling(true, true);
+    own.call("Main");
+    own.machine.setProfiling(false, true);
+    expect(Array.from(own.machine.readProfileFlags(at, 4)!)).toEqual([E | C, C, C, E | C]);
+    const counts = own.machine.readProfileCounts(at, 4)!;
+    expect(Array.from(counts.exec)).toEqual([1, 0, 0, 1]);
+    expect(Array.from(counts.time)).toEqual([12, 0, 0, 10]);
+  });
+
   it("charges every T-state either to an address or to a header bucket (D7)", () => {
     s.machine.resetProfile();
     s.machine.setProfiling(true, true);

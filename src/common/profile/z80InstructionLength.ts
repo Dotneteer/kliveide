@@ -59,8 +59,10 @@ export function z80InstructionLength(bytes: ArrayLike<number>, offset: number, z
   if (op === 0xed) return edLength(at(1), z80n);
   if (op === 0xdd || op === 0xfd) {
     const next = at(1);
-    // --- A prefix followed by another prefix is a NOP of its own
-    if (next === 0xdd || next === 0xfd || next === 0xed) return 1;
+    // --- A prefix followed by another DD/FD is a NOP of its own; one before an ED instruction is
+    // --- ignored too, but belongs to that instruction (the disassembler lists them alike)
+    if (next === 0xdd || next === 0xfd) return 1;
+    if (next === 0xed) return 1 + edLength(at(2), z80n);
     if (next === 0xcb) return 4;
     return 1 + baseLength(next) + (HL_INDIRECT.has(next) ? 1 : 0);
   }
