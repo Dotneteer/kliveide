@@ -58,6 +58,8 @@ export type ReachResult = {
 
 /** The branch metadata of the instruction at `offset`, with its prefix. */
 function branchAt(bytes: Uint8Array, offset: number) {
+  // --- A DD/FD before an ED instruction is ignored
+  if ((bytes[offset] === 0xdd || bytes[offset] === 0xfd) && bytes[offset + 1] === 0xed) offset++;
   const op = bytes[offset];
   let prefix: Z80BranchPrefix = "none";
   let opcode = op;

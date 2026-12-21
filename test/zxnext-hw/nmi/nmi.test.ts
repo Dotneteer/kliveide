@@ -282,6 +282,24 @@ HandlerEnd:`
     expect(byte(s, "Resumed"), "RETN returned through $C2/$C3").toBe(1);
   });
 
+  // --- The T80N ignores a DD before an ED instruction, so DD ED 4D is a RETI too: no RETN tags
+  it("NMI-004: a RETI behind an ignored DD prefix pops the stack in a stackless handler", async () => {
+    const s = await nmiProgram({
+      c0: 0x08,
+      handlerTail: `
+        call RetiSub
+        ld a,1
+        ld (AfterReti),a
+        jr HandlerEnd
+RetiSub: .defb $dd,$ed,$4d
+AfterReti: .defb 0
+HandlerEnd:`
+    });
+    s.runUntilReady({ maxFrames: 4 });
+    expect(byte(s, "AfterReti"), "RETI returned to its caller").toBe(1);
+    expect(byte(s, "Resumed"), "RETN returned through $C2/$C3").toBe(1);
+  });
+
   it("NMI-004: the Multiface NMI is stackless too", async () => {
     const s = await createSession();
     await s.loadCode(`

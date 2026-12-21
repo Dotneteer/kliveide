@@ -827,8 +827,10 @@ static uint32_t zxnextCpuExecuteInstruction(void) {
     if (isRetnInstruction) zxnextMultifaceRetn();
   }
   /* The stackless return feeds only RETN's pops (zxnext.vhd ~2008: RETN_LSB/MSB tags); RETI (ED 4D) shares
-     the CPU's RETN handler but carries no tags, so it pops the real stack and leaves the stackless state */
-  if (z80GetRetnExecuted() && !isRetiInstruction) {
+     the CPU's RETN handler but carries no tags, so it pops the real stack and leaves the stackless
+     state. The T80N makes the tags, so a RETI behind an ignored DD/FD has none either, although im2_control
+     (isRetiInstruction) does not see that one: test the opcode the CPU decoded. */
+  if (z80GetRetnExecuted() && cpu.opCode != 0x4du) {
     uint8_t stacklessProcessed = zxnextNmiGetStacklessProcessed();
     uint32_t stacklessReturnAddress = zxnextNmiGetReturnAddress();
     zxnextNmiAfterRetn();

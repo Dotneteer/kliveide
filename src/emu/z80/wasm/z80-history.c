@@ -305,8 +305,9 @@ void z80HistoryClear(void) {
 // several CPU cycles, and the host can touch the machine between them: a frame can end after the `ED`
 // of the ROM's `IN A,(C)`, and a debugger step runs one cycle. The phase is 0 at an instruction
 // boundary, 1 after a CB/ED/DD/FD prefix and 2 after DD CB / FD CB; inside one record the phases
-// come in the order 1, 2, 0. (A run of DD/FD prefixes stays in phase 1, so its cycles share a
-// position.) The recorder counts only while it is enabled, so a replay records.
+// come in the order 1, 2, 0. (A run of DD/FD prefixes, with or without an ED after it, stays in
+// phase 1, so its cycles share a position.) The recorder counts only while it is enabled, so a replay
+// records.
 // -----------------------------------------------------------------------------
 
 /* The units the newest record holds: 0 right after a clear or a reseed without a record */
