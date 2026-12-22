@@ -124,7 +124,8 @@ public sealed class DiskTests : IDisposable
         Run(CommandIds.WriteProtectDisk(0));
         window.Machine.ClockMultiplier = 8;
         Run(CommandIds.MachineRun);
-        WaitUntil(() => window.Machine.FrameCount > 250, "the start-up menu");
+        // The boot takes the CPU's time, so an eighth of the frames it takes at 1x.
+        WaitUntil(() => window.Machine.FrameCount > 100, "the start-up menu", SlowSeconds);
 
         // The menu's +3 BASIC, then SAVE "abc" of an empty program's one line.
         window.Machine.Type(
@@ -136,14 +137,14 @@ public sealed class DiskTests : IDisposable
             Key(SpectrumKey.SShift, SpectrumKey.P), Key(SpectrumKey.Enter),
         ]);
 
-        WaitUntil(() => DiskNames(path).Contains("ABC", StringComparison.Ordinal), "the saved file", seconds: 30);
+        WaitUntil(() => DiskNames(path).Contains("ABC", StringComparison.Ordinal), "the saved file", SlowSeconds);
         Assert.Equal("A: game.dsk", window.Emulator.DiskText(0));
         // The last frames' writes, once the ROM is done, then the disk stays as the file is.
         var frame = window.Machine.FrameCount;
-        WaitUntil(() => window.Machine.FrameCount > frame + 100, "the end of the SAVE");
+        WaitUntil(() => window.Machine.FrameCount > frame + 100, "the end of the SAVE", SlowSeconds);
         Run(CommandIds.MachineRestart);
         Assert.True(window.Machine.WaitForCommands(TimeSpan.FromSeconds(10)));
-        WaitUntil(() => window.Machine.FrameCount > 5, "the restarted machine");
+        WaitUntil(() => window.Machine.FrameCount > 5, "the restarted machine", SlowSeconds);
         Run(CommandIds.MachineStop);
         Assert.True(window.Machine.WaitForCommands(TimeSpan.FromSeconds(10)));
         var disk = ((IDiskDrives)window.Spectrum).GetDisk(0)!;
@@ -272,6 +273,12 @@ public sealed class DiskTests : IDisposable
         Assert.True(App.Commands.Run(id), $"{id} could not run");
         Dispatcher.UIThread.RunJobs();
     }
+
+    /*
+     * How long a wait for hundreds of frames may take. CI measures the coverage with an
+     * instrumented emulator, whose frames at 8x are several times slower than real time.
+     */
+    private const int SlowSeconds = 300;
 
     private static void WaitUntil(Func<bool> condition, string what, int seconds = 10)
     {
