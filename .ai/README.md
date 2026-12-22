@@ -16,6 +16,8 @@ only the notes your task names. Nothing here ships; the rules for writing notes 
   machine thread, the emulator's picture, sound, keyboard or tape.
 - `plans/ZX_SPECTRUM_128_PLAN.md`: before working on the ZX Spectrum 128K, the AY, paged memory,
   or running more than one kind of machine.
+- `plans/ZX_SPECTRUM_P3_PLAN.md`: before working on the ZX Spectrum +2A, +3, +2E or +3E, the floppy
+  controller, or `.dsk` disk images.
 - `plans/ZX_SPECTRUM_48_PERFORMANCE_PLAN.md`: before tuning the machine's speed, its frame handover,
   the picture's drawing, or adding anything that runs once per frame.
 - `performance.md`: before planning or porting a machine, and before changing a core's hot path,

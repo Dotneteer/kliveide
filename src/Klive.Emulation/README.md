@@ -9,6 +9,9 @@ the C# naming rules, and each starts with a comment naming its C source and the 
 ported from. A fix made in one IDE's core is carried to the other by hand, and a difference in
 behavior points to one function.
 
+The current Klive IDE's changes are reviewed up to `master`'s 9189b86a72 (2026-12-22). The next
+review starts there: `git log 9189b86a72..master -- src/emu`. Update this commit after it.
+
 ## The Z80
 
 `Z80/` holds the CPU, ported from the current Klive IDE's src/emu/z80/wasm/z80.c.
@@ -30,8 +33,8 @@ behavior points to one function.
   hooks, as the C macros were (N3). Measured on the plan's workload, this is 1.4 times as fast as
   calling the hooks through the interface; `build/z80-bus-benchmark.cs` repeats the measurement.
   `build/zx-spectrum-48-benchmark.cs` measures the 48K's time per frame at each clock multiplier
-  (ZX Spectrum 48K plan, N8), and `build/zx-spectrum-128-benchmark.cs` the 128K's (ZX Spectrum
-  128K plan, F2).
+  (ZX Spectrum 48K plan, N8), `build/zx-spectrum-128-benchmark.cs` the 128K's (ZX Spectrum 128K
+  plan, F2), and `build/zx-spectrum-p3-benchmark.cs` the +2A/+3's (ZX Spectrum +2A/+3 plan, F2).
 
 A bus implements every member, with an empty method for a hook it does not need; a default
 interface method would box the struct. The timing hooks add the tacts themselves: a plain machine
@@ -42,6 +45,11 @@ debugging plans (the code keeps a `History:` or `Profile:` comment where the C c
 CMOS and T80N variants, and the hooks only one other machine defines (the Videoton TVC's
 opcode-fetch delay, the ZX81's NMI acknowledge wait, the split I/O cycles, the Next's suppressed
 write).
+
+When the debug loop comes, port it from `master` at 69de3bc36f or later. `ExecuteCpuCycle` returns
+after a prefix byte, so the loop must neither stop nor count an instruction while `Prefix` is not
+`None`. Step Over must skip the DD and FD prefixes the CPU ignores before it measures the instruction
+(a3e5950bff, src/emu/machines/ignoredIndexPrefix.ts).
 
 ## The ZX Spectrum
 
@@ -70,10 +78,45 @@ into it, which $7FFD's paging moves. Its floating bus and its contention by slot
 in the C core. Its AY answers $FFFD and $BFFD, and its sample joins the beeper's through the
 beeper's hooks. The ROMs are embedded (`Klive.Emulation.Roms.sp128-0.rom` and `sp128-1.rom`).
 
+`Machines/ZxSpectrumP3/` holds Amstrad's +2A and +3, and the +2E and +3E, ported from spp3e.c:
+`ZxSpectrumP3Machine`, `ZxSpectrumP3Bus`, and its floppy controller, `Upd765` with its `DiskDrive`s. A `ZxSpectrumP3Model` is one of four embedded ROM sets
+and 0, 1 or 2 drives; a hard reset makes the machine another model.
+
+- Four ROMs and eight RAM banks are one array. $7FFD and $1FFD page it by slot, and $1FFD's all-RAM
+  layouts put RAM in slot 0 too.
+- The gate array has its own contention table, written over the shared one. It delays memory reads
+  and writes only: the bus leaves ports, internal cycles and refreshes alone. There is no snow and
+  no late timing.
+- Its floating bus keeps two latches: the last byte through contended memory and the last byte the
+  gate array read. `ReadMemory`, the IDE's read, must not touch them.
+- Its port $FE reads bit 6 as 0 with no tape playing (`_portFeSensesEar`).
+- The clock multiplier is an addition: the C core never sets its own, so that IDE runs this machine
+  at 1x only.
+- The controller works at a port access, and its motors at the end of a frame: a seek and a sector
+  take no time. `InsertDisk` copies a `DiskImage` into the drive's tables. A reset takes the disks
+  out, as in the C core, so the host puts them in again.
+- What the machine writes stays in the drive's tables. The machine is an `IDiskDrives`:
+  `TakeDiskChanges` gives what was written since the last call. Take it after each frame, since an
+  eject, a new disk and a reset lose what was not taken. It is one flag's check when nothing was.
+- A sector written over a damaged or deleted one, like a format, changes the disk's layout: the
+  DSK file keeps the status bytes in the track's header.
+- A disk that goes out under a running write ends the command as not ready. The C core writes the
+  rest on the new disk.
+- The +3 does not wire the controller's TC input, so every read and write ends with an abnormal termination
+  and End of Cylinder. +3DOS expects it.
+- The motor keeps the CPU's time: a frame at a higher clock is as many motor steps as its multiplier.
+  +3DOS waits for the disk with a loop, so a motor on the frames' time is not ready when it gives up.
+- +3 BASIC enters ROM 3's SA-BYTES at $04C6, not at 48 BASIC's $04C2, and the pulse that ends its
+  blocks has no fixed length. The machine watches both entries, and ends a block at $053F with every
+  byte sent. The C core captures no SAVE from +3 BASIC.
+- The notices of the ROMs, the readmes in their `Roms` folder, must be distributed with them: the build
+  puts them in the app's `Licenses/Roms`, and the kit command fails without them. A new ROM's
+  notice goes beside the ROM, as a text file.
+
 `Spectrum/ZxSpectrumCore.Tape.cs` is the tape device, ported from zx-spectrum-tape.c: the ROM's fast-load
 trap, real-time playback through the EAR bit, and SAVE, whose pulses on the MIC bit it turns back
 into blocks. `ZxSpectrumCore` is the machine's `ITapeDeck`. On the 128K the trap works only while
-ROM 1, the 48 BASIC, is paged in. A SAVE ends once the MIC bit is still for 75 frames, not the C
+ROM 1, the 48 BASIC, is paged in, and on the +2A/+3 while ROM 3 is. A SAVE ends once the MIC bit is still for 75 frames, not the C
 core's 3,500,000 T-states, which the ROM's 50-frame wait between the header and the data passes
 on the 128K and at 2x.
 
@@ -91,6 +134,23 @@ header. `ITapeDeck` is what the IDE needs of a machine's tape deck.
 A TZX pure data block (14h) has no terminating pulse; the player drops to low for a single
 instruction after its last bit, as the C core's does, and the ROM can miss that edge.
 
+## The disk images
+
+`Media/` holds disks too, apart from any machine and without file access. `DskFile` reads a standard
+or extended DSK file into a `DiskImage` of tracks and sectors, and writes one; a file it cannot read
+is a `DiskFormatException` with the reason. `BlankDisk` makes the five blank +3DOS disks.
+
+`DiskChanges` is what a machine wrote on a disk: sectors, which are patched in the file at their
+place, or, after a format, the whole disk. A format can lay a track the DSK file has no room for
+(over 65,280 bytes): then `ApplyTo` is a `DiskFormatException`. A sector is named by its place on its track, never by
+its ID: protected disks repeat IDs, or use another track's.
+
+The tests' disks are made in code (`DskCorpus`). `tests/Klive.Emulation.Tests/Media/Reference/dsk.json`
+holds the checksums of the files the current Klive IDE writes for them. To record them again, with
+that IDE's `node_modules` installed:
+
+    node build/dsk-reference.mjs [path to the current Klive IDE's checkout]
+
 ## The accuracy kit
 
 `tests/Klive.Emulation.Tests/SpectrumTests/` holds the 48K and 128K programs of the current Klive
@@ -101,7 +161,8 @@ program reports, and compares a picture with the real machine's.
 
 ## Checked against the C core
 
-`tests/Klive.Emulation.Tests/ZxSpectrum48/Reference/` and `ZxSpectrum128/Reference/` hold runs of
+`tests/Klive.Emulation.Tests/ZxSpectrum48/Reference/`, `ZxSpectrum128/Reference/` and
+`ZxSpectrumP3/Reference/` hold runs of
 the current Klive IDE's C cores: the state after every frame of a few scenarios, and after each
 of the boot's first 100,000 instructions. `ReferenceTests` runs the same scenarios on the port
 and names the first frame or instruction that differs. After a change carried over from the C
@@ -110,7 +171,17 @@ core, rebuild that IDE's core and write the files again:
 ```bash
 node build/sp48-reference.mjs ../kliveide
 node build/sp128-reference.mjs ../kliveide
+node build/spp3-reference.mjs ../kliveide
 ```
+
+`tests/Klive.Emulation.Tests/ZxSpectrumP3/Reference/controller-commands.json` holds random commands
+sent to the C core's floppy controller, on random disks, with what it answered, and
+`tests/Klive.Emulation.Tests/ZxSpectrumP3/Reference/controller-writes.json` more of them, which write
+and format, with the disk's checksum. `Upd765ReferenceTests` sends the same to the port.
+
+A scenario that runs its own code under the +2A/+3's ROM 3 must clear bit 4 of FLAGS (IY+1) first,
+as 48 BASIC does. While it is set, that ROM's interrupt handler times the disk motor and pages by the
+system variables, not by what the code wrote to the ports.
 
 ## Rules
 
@@ -128,5 +199,5 @@ node build/sp128-reference.mjs ../kliveide
   the rest only when there is work. Inlining stops at a method with a `stackalloc` or a large
   body, and the call alone cost a third of the 48K's frame. These splits are the one place where
   a C function became two methods.
-- `build/zx-spectrum-48-benchmark.cs` and `build/zx-spectrum-128-benchmark.cs` give a change to
-  the core's speed its numbers: run them in Release before and after.
+- `build/zx-spectrum-48-benchmark.cs`, `build/zx-spectrum-128-benchmark.cs` and
+  `build/zx-spectrum-p3-benchmark.cs` give a change to the core's speed its numbers: run them in Release before and after.

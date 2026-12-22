@@ -12,5 +12,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Klive.Shell\Klive.Shell.csproj" />
+    <Compile Include="..\Klive.Emulation.Tests\Allocations.cs" Link="Allocations.cs" />
   </ItemGroup>
 </Project>

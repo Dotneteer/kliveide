@@ -93,7 +93,7 @@ public partial class App : Application
         RegisterCommands();
         if (MenuBar == MenuBarKind.MacOSNative)
         {
-            MenuBars.SetNativeApplicationMenu(MenuStructure.Build(Commands, MenuBar, MachineName), this);
+            MenuBars.SetNativeApplicationMenu(MenuStructure.Build(Commands, MenuBar, MachineName, FloppyDisks), this);
         }
     }
 
@@ -284,6 +284,25 @@ public partial class App : Application
         Commands.Register(new Command(
             CommandIds.EjectTape, "Eject Tape", () => _mainWindow!.Machine.EjectTape(), () => _mainWindow?.Machine.TapeName is not null));
 
+        // The floppy drives (ZX Spectrum +2A/+3 plan, U3).
+        Commands.Register(new Command(
+            CommandIds.CreateDiskFile, "Create Disk File...", () => _ = _mainWindow!.CreateDiskFileAsync(), () => HasDrive(0)));
+        for (var i = 0; i < MachineController.MaxDrives; i++)
+        {
+            var drive = i;
+            var letter = (char)('A' + drive);
+            Commands.Register(new Command(
+                CommandIds.InsertDisk(drive), InsertDiskName(drive), () => _ = _mainWindow!.SelectDiskFileAsync(drive), () => HasDrive(drive)));
+            Commands.Register(new Command(
+                CommandIds.EjectDisk(drive), $"Eject Disk from Drive {letter}", () => _mainWindow!.EjectDisk(drive), () => DiskIn(drive) is not null));
+            Commands.Register(new Command(
+                CommandIds.WriteProtectDisk(drive), $"Write Protect Drive {letter}",
+                () => _mainWindow!.Machine.SetDiskWriteProtected(drive, !DiskIn(drive)!.WriteProtected), () => DiskIn(drive) is not null)
+            {
+                IsCheckedWhen = () => DiskIn(drive)?.WriteProtected == true,
+            });
+        }
+
         // U1, U2: the machine's settings, user settings that reach the machine as they change.
         foreach (var model in MachineModels.All)
         {
@@ -304,13 +323,17 @@ public partial class App : Application
         }
 
         Setting(CommandIds.FastLoad, "Fast Load", s => s with { FastLoad = !s.FastLoad }, s => s.FastLoad, IconIds.FastLoad);
-        Setting(CommandIds.SnowEffect, "Snow Effect", s => s with { SnowEffect = !s.SnowEffect }, s => s.SnowEffect);
-        Setting(CommandIds.LateUlaTiming, "Late ULA Timing", s => s with { LateUlaTiming = !s.LateUlaTiming }, s => s.LateUlaTiming);
+        // The +2A/+3 has neither (ZX Spectrum +2A/+3 plan, U2); the settings keep their values.
+        Setting(CommandIds.SnowEffect, "Snow Effect", s => s with { SnowEffect = !s.SnowEffect }, s => s.SnowEffect,
+            canRun: HasUlaOptions);
+        Setting(CommandIds.LateUlaTiming, "Late ULA Timing", s => s with { LateUlaTiming = !s.LateUlaTiming }, s => s.LateUlaTiming,
+            canRun: HasUlaOptions);
 
-        void Setting(string id, string name, Func<UserSettings, UserSettings> change, Func<UserSettings, bool> isChecked, string? icon = null)
+        void Setting(string id, string name, Func<UserSettings, UserSettings> change, Func<UserSettings, bool> isChecked, string? icon = null,
+            Func<bool>? canRun = null)
         {
             _machineSettingCommands.Add(id);
-            Commands.Register(new Command(id, name, () => ChangeSettings(change(Settings)), HasMachine)
+            Commands.Register(new Command(id, name, () => ChangeSettings(change(Settings)), canRun ?? HasMachine)
             {
                 Icon = icon,
                 IsCheckedWhen = () => isChecked(Settings),
@@ -318,6 +341,10 @@ public partial class App : Application
         }
 
         bool HasMachine() => _mainWindow is not null;
+
+        bool HasDrive(int drive) => drive < _mainWindow?.Machine.DriveCount;
+
+        bool HasUlaOptions() => HasMachine() && MachineModels.Of(Settings.MachineModel).HasUlaOptions;
 
         static void Run(MachineController machine, bool debug)
         {
@@ -372,6 +399,27 @@ public partial class App : Application
         Commands[CommandIds.RewindTape],
     ];
 
+    private MachineDisk? DiskIn(int drive) => _mainWindow?.Machine.DiskIn(drive);
+
+    private string InsertDiskName(int drive) => DiskIn(drive) is null
+        ? $"Insert Disk into Drive {(char)('A' + drive)}..."
+        : $"Change Disk in Drive {(char)('A' + drive)}...";
+
+    /// <summary>Gives Machine › Floppy Disks the drives' state: what can run, Insert's name and the check marks.</summary>
+    private void UpdateDiskCommands()
+    {
+        FloppyDisks.IsEnabled = _mainWindow?.Machine.DriveCount > 0;
+        Commands[CommandIds.CreateDiskFile].NotifyCanRunChanged();
+        for (var drive = 0; drive < MachineController.MaxDrives; drive++)
+        {
+            Commands[CommandIds.InsertDisk(drive)].Rename(InsertDiskName(drive));
+            Commands[CommandIds.InsertDisk(drive)].NotifyCanRunChanged();
+            Commands[CommandIds.EjectDisk(drive)].NotifyCanRunChanged();
+            Commands[CommandIds.WriteProtectDisk(drive)].NotifyCanRunChanged();
+            Commands[CommandIds.WriteProtectDisk(drive)].NotifyCheckedChanged();
+        }
+    }
+
     private static readonly string[] _tapeCommands = [CommandIds.SelectTapeFile, CommandIds.RewindTape, CommandIds.EjectTape];
 
     /* The Machine menu's settings: their check marks follow the settings */
@@ -382,6 +430,9 @@ public partial class App : Application
 
     /// <summary>The machine's name, which names its own submenu in the Machine menu (ZX Spectrum 128K plan, U2).</summary>
     internal MenuLabel MachineName { get; } = new(MachineModels.Sp48Pal.MachineName);
+
+    /// <summary>Whether Machine › Floppy Disks opens: only for a machine with drives (ZX Spectrum +2A/+3 plan, U3).</summary>
+    internal MenuLabel FloppyDisks { get; } = new(MenuStructure.FloppyDisks) { IsEnabled = false };
 
     /// <summary>Gives the main window's machine the machine settings (U1, U2) that changed since it got them last.</summary>
     private void ApplyMachineSettings()
@@ -395,6 +446,9 @@ public partial class App : Application
         var model = MachineModels.Of(Settings.MachineModel);
         window.Emulator.MachineName = model.Name;
         MachineName.Text = model.MachineName;
+        MachineName.IsEnabled = model.HasUlaOptions;
+        Commands[CommandIds.SnowEffect].NotifyCanRunChanged();
+        Commands[CommandIds.LateUlaTiming].NotifyCanRunChanged();
         window.Emulator.Picture.Scaling = Settings.EmulatorScreen;
         window.Emulator.KeyboardShown = Settings.ShowKeyboard;
         _machineSettings = Settings;
@@ -497,6 +551,7 @@ public partial class App : Application
         };
         _mainWindow.Machine.StateChanged += (_, _) => UpdateMachineCommands();
         _mainWindow.Machine.TapeChanged += (_, _) => UpdateMachineCommands();
+        _mainWindow.Machine.DisksChanged += (_, _) => UpdateDiskCommands();
         _machineSettings = null;
         ApplyMachineSettings();
         // B2: the hidden status bar items are user settings, saved when one is hidden or shown.
@@ -504,7 +559,7 @@ public partial class App : Application
         statusBar.SetHiddenIds(Settings.HiddenStatusBarItems);
         statusBar.HiddenChanged += (_, _) =>
             ChangeSettings(Settings with { HiddenStatusBarItems = [.. statusBar.HiddenIds] });
-        var menus = MenuStructure.Build(Commands, MenuBar, MachineName);
+        var menus = MenuStructure.Build(Commands, MenuBar, MachineName, FloppyDisks);
         if (MenuBar == MenuBarKind.MacOSNative)
         {
             MenuBars.SetNativeWindowMenus(menus, _mainWindow);
@@ -522,6 +577,7 @@ public partial class App : Application
 
         UpdateLayoutCommands();
         UpdateMachineCommands();
+        UpdateDiskCommands();
 
         // The pop-out windows show once the main window does, each where it was.
         var main = _mainWindow;
@@ -655,7 +711,7 @@ public partial class App : Application
         Commands.BindShortcuts(window);
         if (MenuBar == MenuBarKind.MacOSNative)
         {
-            MenuBars.SetNativeWindowMenus(MenuStructure.Build(Commands, MenuBar, MachineName), window);
+            MenuBars.SetNativeWindowMenus(MenuStructure.Build(Commands, MenuBar, MachineName, FloppyDisks), window);
         }
     }
 

@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Klive.Emulation;
 using Klive.Emulation.Machines.ZxSpectrum128;
+using Klive.Emulation.Machines.ZxSpectrumP3;
 using Klive.Layout;
 using Klive.Layout.Views;
 using Klive.Shell.Commands;
@@ -17,7 +18,7 @@ namespace Klive.Shell.Machines;
 /// <summary>
 /// The emulator document (UI shell plan, step 20): the machine's picture (ZX Spectrum 48K plan,
 /// P1), a dark rectangle before the first picture; below it, under a splitter that sets its height, the machine's virtual
-/// keyboard (K3), then the media strip with the tape (T4) and the status information (EM11). It is always open (EM1) and there
+/// keyboard (K3), then the media strip with the tape (T4) and the disks (ZX Spectrum +2A/+3 plan, U4), and the status information (EM11). It is always open (EM1) and there
 /// is one (C3). It gets keys only while it has the keyboard focus (EM8), and passes them to the
 /// machine by their place on the keyboard (ZX Spectrum 48K plan, K1, K2). The machine counts on
 /// while another tab is in front; only drawing stops (EM10).
@@ -29,6 +30,8 @@ public sealed class Emulator : DockPanel
 
     private readonly TextBlock _status;
     private readonly TextBlock _media;
+    private readonly TextBlock[] _disks;
+    private readonly string?[] _diskErrors = new string?[MachineController.MaxDrives];
     private bool _statusShown = true;
     private bool _pictureOnly;
     private double _dragStartHeight;
@@ -55,7 +58,10 @@ public sealed class Emulator : DockPanel
         _status = new TextBlock { Classes = { "placeholder" } };
         StatusInformation = Strip("emulatorStatus", _status);
         _media = new TextBlock { Classes = { "placeholder" } };
-        Media = Strip("emulatorMedia", _media);
+        _disks = [.. _diskErrors.Select(_ => new TextBlock { Classes = { "placeholder" } })];
+        var media = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Children = { _media } };
+        media.Children.AddRange(_disks);
+        Media = Strip("emulatorMedia", media);
         VirtualKeyboard = KeyboardFor(machine.Machine);
         Keyboard = Strip("emulatorKeyboard", VirtualKeyboard);
         Picture = new MachineScreen
@@ -123,7 +129,8 @@ public sealed class Emulator : DockPanel
                 Picture.Clear();
                 Picture.EmptySize = new PixelSize(machine.ScreenWidth, machine.ScreenHeight);
             }
-            // The 128K and the 48K each have their own keyboard (ZX Spectrum 128K plan, K2).
+            // The 48K has its own keyboard; the 128K and the +2A/+3 share one (ZX Spectrum 128K plan,
+            // K2; ZX Spectrum +2A/+3 plan, K1).
             if (KeyboardFor(machine.Machine, VirtualKeyboard) is { } keyboard)
             {
                 VirtualKeyboard = keyboard;
@@ -132,7 +139,8 @@ public sealed class Emulator : DockPanel
             Draw();
         };
         machine.TapeChanged += (_, _) => ShowTape();
-        ShowTape();
+        machine.DisksChanged += (_, _) => ShowDisks();
+        ShowDisks();
         Draw();
     }
 
@@ -166,13 +174,13 @@ public sealed class Emulator : DockPanel
     /// <summary>The least height the keyboard leaves to the screen.</summary>
     public const double MinScreenHeight = 120;
 
-    /// <summary>The machine's virtual keyboard: the 48K's (K3) or the 128K's (ZX Spectrum 128K plan, K2).</summary>
+    /// <summary>The machine's virtual keyboard: the 48K's (K3), or the 128K's (ZX Spectrum 128K plan, K2), which the +2A/+3 has too.</summary>
     public SpectrumKeyboard VirtualKeyboard { get; private set; }
 
-    /// <summary>The media strip (EM11): the tape in the deck and where it plays (T4).</summary>
+    /// <summary>The media strip (EM11): the tape in the deck and where it plays (T4), and each drive's disk.</summary>
     public Border Media { get; }
 
-    /// <summary>The media strip's text.</summary>
+    /// <summary>The media strip's text for the tape.</summary>
     public string? MediaText => _media.Text;
 
     /// <summary>Why the last tape could not be read or saved; the media strip shows it until the next tape.</summary>
@@ -184,6 +192,19 @@ public sealed class Emulator : DockPanel
             field = value;
             ShowTape();
         }
+    }
+
+    /// <summary>The media strip's text for a drive, 0 for A:; <see langword="null"/> for one the machine has not.</summary>
+    public string? DiskText(int drive) => _disks[drive].IsVisible ? _disks[drive].Text : null;
+
+    /// <summary>
+    /// Says in the media strip why a drive's disk could not be read or written, or, with
+    /// <see langword="null"/>, that all is well again.
+    /// </summary>
+    public void SetDiskError(int drive, string? error)
+    {
+        _diskErrors[drive] = error;
+        ShowDisks();
     }
 
     /// <summary>
@@ -343,11 +364,33 @@ public sealed class Emulator : DockPanel
         _media.Text = (TapeError, Machine.TapeName) switch
         {
             ({ } error, _) => $"Tape: {error}",
+            // The disks need the hint's room.
+            (null, null) when Machine.DriveCount > 0 => "Tape: none",
             (null, null) => "Tape: none. Machine › Tape › Select Tape File... puts one in the deck.",
             (null, { } name) when Machine.TapeBlockIndex >= Machine.TapeBlockCount =>
                 $"Tape: {name} · at its end ({Machine.TapeBlockCount} blocks)",
             (null, { } name) => $"Tape: {name} · block {Machine.TapeBlockIndex + 1} of {Machine.TapeBlockCount}",
         };
+    }
+
+    /* Each drive's disk, whether it is protected, and what went wrong; the tooltip has what the strip cuts */
+    private void ShowDisks()
+    {
+        for (var drive = 0; drive < _disks.Length; drive++)
+        {
+            var (text, disk, error) = (_disks[drive], Machine.DiskIn(drive), _diskErrors[drive]);
+            text.IsVisible = drive < Machine.DriveCount;
+            text.Classes.Set("error", error is not null);
+            text.Text = $"{(char)('A' + drive)}: " + (disk, error) switch
+            {
+                (null, null) => "no disk",
+                (null, _) => error,
+                (_, null) => disk.Name + (disk.WriteProtected ? " (write protected)" : ""),
+                _ => $"{disk.Name} · {error}",
+            };
+            ToolTip.SetTip(text, text.Text);
+        }
+        ShowTape();
     }
 
     /* The overlay sits a step in from the picture's top left corner, wherever the picture is centred */
@@ -364,7 +407,7 @@ public sealed class Emulator : DockPanel
     /* The keyboard of `machine`, or null when `current` is already one */
     private SpectrumKeyboard? KeyboardFor(IMachine machine, SpectrumKeyboard? current) => machine switch
     {
-        ZxSpectrum128Machine => current is ZxSpectrum128Keyboard ? null : new ZxSpectrum128Keyboard(Keys),
+        ZxSpectrum128Machine or ZxSpectrumP3Machine => current is ZxSpectrum128Keyboard ? null : new ZxSpectrum128Keyboard(Keys),
         _ => current is ZxSpectrum48Keyboard ? null : new ZxSpectrum48Keyboard(Keys),
     };
 

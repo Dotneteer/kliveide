@@ -1,8 +1,11 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Klive.Emulation.Machines.ZxSpectrum128;
 using Klive.Emulation.Machines.ZxSpectrum48;
+using Klive.Emulation.Machines.ZxSpectrumP3;
+using Klive.Emulation.Media;
 using Klive.Shell.Audio;
 using Klive.Shell.Commands;
 using Klive.Shell.Machines;
@@ -146,6 +149,56 @@ public sealed class MachineMenuTests : IDisposable
         Assert.Equal("ZX Spectrum 48K", App.MachineName.Text);
         window.Close();
     }
+
+    /*
+     * ZX Spectrum +2A/+3 plan, Q6: the models from the menu. The snow and the late timing are off the
+     * menu, and stay set. The disks are in DiskTests.
+     */
+    [AvaloniaFact]
+    public void The_P3s_models_run_from_Machine_Type_and_have_no_ULA_options()
+    {
+        App.Apply(new UserSettings { ClockMultiplier = 2, LateUlaTiming = true });
+        var window = Open();
+        window.Machine.InsertTape("test.tap", [new TapeDataBlock { Data = [0x00, 0x03, 0x41, 0x42] }]);
+        var options = MachineSubmenu(MenuBars.CreateInWindow(MenuStructure.Build(App.Commands, MenuBarKind.InWindow, App.MachineName)));
+        Assert.True(options.IsEnabled);
+
+        Run(CommandIds.MachineModel("spp3e/plus3-fdd1"));
+
+        WaitUntil(() => window.Machine.TactsInFrame == 70_908, "the +3's frame");
+        var machine = Assert.IsType<ZxSpectrumP3Machine>(window.Spectrum);
+        Assert.IsType<ZxSpectrum128Keyboard>(window.Emulator.VirtualKeyboard);
+        Assert.StartsWith("ZX Spectrum +3 (1 FDD) · ", window.Emulator.StatusText, StringComparison.Ordinal);
+        Assert.Equal("spp3e/plus3-fdd1", new SettingsStore(FilePath).Load().Settings.MachineModel);
+        Assert.Equal("ZX Spectrum +2A/+3/+2E/+3E", options.Header);
+        Assert.False(options.IsEnabled);
+        Assert.False(App.Commands[CommandIds.SnowEffect].CanRun || App.Commands[CommandIds.LateUlaTiming].CanRun);
+        Assert.True(App.Settings.SnowEffect && App.Settings.LateUlaTiming);
+        Assert.Equal("test.tap", window.Machine.TapeName);
+
+        Run(CommandIds.MachineRun);
+        WaitUntil(() => window.Machine.FrameCount > 20, "the +3's frames");
+        Assert.NotNull(window.Emulator.Picture.Bitmap);
+
+        // Another model of it: the same machine, stopped, with the other ROMs.
+        var keyboard = window.Emulator.VirtualKeyboard;
+        Run(CommandIds.MachineModel("spp3e/plus2a-es"));
+        Assert.Equal(MachineState.Stopped, window.Machine.State);
+        WaitUntil(() => machine.Model == new ZxSpectrumP3Model(ZxSpectrumP3RomSet.Amstrad41Spanish, 0), "the Spanish +2A");
+        Assert.Same(machine, window.Spectrum);
+        Assert.Same(keyboard, window.Emulator.VirtualKeyboard);
+        Assert.StartsWith("ZX Spectrum +2A (Spanish) · ", window.Emulator.StatusText, StringComparison.Ordinal);
+
+        Run(CommandIds.MachineModel(MachineModels.Sp128Model.Id));
+        WaitUntil(() => window.Spectrum is ZxSpectrum128Machine { LateTiming: true }, "the 128K with its late timing");
+        Assert.True(options.IsEnabled && App.Commands[CommandIds.SnowEffect].CanRun);
+        Assert.Equal("ZX Spectrum 128K", options.Header);
+        window.Close();
+    }
+
+    /* Machine's last item: the machine's own submenu */
+    private static MenuItem MachineSubmenu(Menu bar) =>
+        bar.Items.OfType<MenuItem>().Single(m => (string?)m.Header == "Machine").Items.OfType<MenuItem>().Last();
 
     [AvaloniaFact]
     public void View_Emulator_Screen_scales_the_picture_by_its_steps_or_to_fit()

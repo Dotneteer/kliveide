@@ -30,11 +30,15 @@ public sealed record SubmenuEntry(string Label, IReadOnlyList<MenuEntry> Entries
 {
     /// <summary>The item's text now.</summary>
     public string Text => LiveLabel?.Text ?? Label;
+
+    /// <summary>Whether the item opens its submenu now.</summary>
+    public bool IsEnabled => LiveLabel?.IsEnabled ?? true;
 }
 
 /// <summary>
 /// A submenu's text that changes while the menus live, such as Machine › ZX Spectrum 48K, which is
-/// named after the machine (ZX Spectrum 128K plan, U2).
+/// named after the machine (ZX Spectrum 128K plan, U2), and whether the submenu opens: a machine
+/// without options disables it (ZX Spectrum +2A/+3 plan, U2).
 /// </summary>
 /// <param name="text">The text at first.</param>
 public sealed class MenuLabel(string text)
@@ -53,7 +57,21 @@ public sealed class MenuLabel(string text)
         }
     } = text;
 
-    /// <summary>Raised after <see cref="Text"/> changed.</summary>
+    /// <summary>Whether the submenu opens; the menus follow a change.</summary>
+    public bool IsEnabled
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                Changed?.Invoke(this, EventArgs.Empty);
+            }
+        }
+    } = true;
+
+    /// <summary>Raised after <see cref="Text"/> or <see cref="IsEnabled"/> changed.</summary>
     public event EventHandler? Changed;
 }
 

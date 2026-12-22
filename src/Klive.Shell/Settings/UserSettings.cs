@@ -57,7 +57,8 @@ public sealed record UserSettings
 
     /// <summary>
     /// The machine's model, from Machine › Machine Type (ZX Spectrum 48K plan, U1, U2): its id in
-    /// <see cref="MachineModels"/>, <c>sp48/pal</c> or <c>sp128/sp128</c> (ZX Spectrum 128K plan, U3).
+    /// <see cref="MachineModels"/>, such as <c>sp48/pal</c> or <c>spp3e/plus3-fdd1</c> (ZX
+    /// Spectrum 128K plan, U3; ZX Spectrum +2A/+3 plan, U5).
     /// </summary>
     public string MachineModel { get; init; } = MachineModels.Sp48Pal.Id;
 

@@ -54,7 +54,8 @@ public sealed class EmulatorStatusTests
     public void Frames_that_arrive_between_two_renders_cost_one_copy_of_the_newest()
     {
         var dispatcher = Dispatcher.UIThread;
-        using var controller = new MachineController(new ZxSpectrum48Machine(), action => dispatcher.Post(action));
+        var machine = new ZxSpectrum48Machine();
+        using var controller = new MachineController(machine, action => dispatcher.Post(action));
         var emulator = new Emulator(controller);
         var window = new Window { Content = emulator, Width = 800, Height = 600 };
         window.Show();
@@ -66,12 +67,14 @@ public sealed class EmulatorStatusTests
             Dispatcher.UIThread.RunJobs();
         }
 
-        // The UI thread is busy for 200 ms: about ten frames run, and nothing renders. The pause
+        // The UI thread is busy while at least five frames run, and nothing renders. The pause
         // comes before the UI catches up, so that frames made while it does (a slow CI runner,
         // coverage) do not count: the machine finishes the frame it is making, at most.
         var drawn = emulator.DrawnFrames;
         var frames = controller.FrameCount;
-        Thread.Sleep(200);
+        // The machine's own count: the controller's waits for the UI thread, which is here.
+        var made = machine.Frames;
+        Assert.True(SpinWait.SpinUntil(() => machine.Frames - made >= 6, TimeSpan.FromSeconds(30)), "no frames");
         controller.Pause();
         Dispatcher.UIThread.RunJobs();
         window.CaptureRenderedFrame()?.Dispose();

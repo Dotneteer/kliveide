@@ -1,0 +1,178 @@
+{
+  "core": "e339dbb398",
+  "corpus": [
+    {
+      "name": "plus3-format0",
+      "length": 194816,
+      "sha256": "fddae9f08edefc74e602e28da05e15d19e8b23b86dd33c83f8f1b2b932c1a578"
+    },
+    {
+      "name": "plus3-format0-standard",
+      "length": 194816,
+      "sha256": "204cfe0ca73d32ce4b795c720c89f2bd27d09ee909346684a4b9b8d3969d4c9f"
+    },
+    {
+      "name": "cpc-data",
+      "length": 194816,
+      "sha256": "fb8a9cb516c165a080de30119f91248db52229099bcbc0ff00c02564fbb6a4b5"
+    },
+    {
+      "name": "cpc-system",
+      "length": 194816,
+      "sha256": "3e8970f8d7ea1c86635d6a22bbbf4b06457c7ee61962f194ad286b562fe7b9cd"
+    },
+    {
+      "name": "ds80",
+      "length": 778496,
+      "sha256": "66121eca3e6baf8931166483585573bff4e1766f73aca52fd59478f163d01434"
+    },
+    {
+      "name": "interleaved",
+      "length": 194816,
+      "sha256": "cdaf58fef92b43966d94817aecb569befa33c17de837732abc8f6904b29ae2a9"
+    },
+    {
+      "name": "mixed-sizes",
+      "length": 192256,
+      "sha256": "c3ae8d5b2c517c6d5e074f766b006a58d76fecf87ce4f5d9d1d5a565d4bc3823"
+    },
+    {
+      "name": "big-sector",
+      "length": 19456,
+      "sha256": "e10d3103ef20068b4aa6b2fbdb21111972763349548125f3b4aa4294e3028dbf"
+    },
+    {
+      "name": "short-sector",
+      "length": 194560,
+      "sha256": "404dada7b1e81ed0c1860f6f9035936024c18dc0e4cdc64396885771c679eee1"
+    },
+    {
+      "name": "weak-sectors",
+      "length": 196352,
+      "sha256": "f601e0ac5a9c4018a842a70a325a9b6f3257d0aad1107380c13517f8c1319db3"
+    },
+    {
+      "name": "duplicate-ids",
+      "length": 192768,
+      "sha256": "9d3f4c06460173eb74b039d8d2df0f1da2451c84a5556c505a8709f923707689"
+    },
+    {
+      "name": "status-bytes",
+      "length": 194816,
+      "sha256": "5fb1bee8b7717579ea927bab26bb8a9f763a0b4428f66dd693c59b444e5604bd"
+    },
+    {
+      "name": "unformatted-tracks",
+      "length": 185088,
+      "sha256": "900743e4e217e19e378bd8f5afbe86bf1584aad9ae1549ab81f899697ea8a222"
+    },
+    {
+      "name": "many-sectors",
+      "length": 9728,
+      "sha256": "0747ad8626a0a5b519e4d784b3ecb3b89989641c6edddad20d03b1ec6d8afbc2"
+    },
+    {
+      "name": "offset-info",
+      "length": 10001,
+      "sha256": "6b1246b4a23c290c5c56154090b9a495cb3766a5311b2cbc4c3a3c61f2c3233d"
+    },
+    {
+      "name": "foreign-ids",
+      "length": 194816,
+      "sha256": "aa011d424f88b27f1f2776bfe11156aa1a05dfb2cc699c3059d2e5e286a1988e"
+    }
+  ],
+  "blanks": [
+    {
+      "name": "ss",
+      "length": 194816,
+      "sha256": "cd566e34b01bc7af08c9fc6d180163874d2da3cdae709e085c7327770a077cb5"
+    },
+    {
+      "name": "ds",
+      "length": 389376,
+      "sha256": "cc2f7a1e17604b3ae87ef2e1d3004a36a1e85496c31df5b8c0dbb35a3b02ae44"
+    },
+    {
+      "name": "sse",
+      "length": 194816,
+      "sha256": "276a02c0f6747711484ddc663be290b90243727938fa9323824e819802326069"
+    },
+    {
+      "name": "dse",
+      "length": 389376,
+      "sha256": "6d379903112b52d27a58cd51e925445077f25706af7220b4df64ea3b118b926f"
+    },
+    {
+      "name": "dse80",
+      "length": 778496,
+      "sha256": "b5bd3df3e0111416fab7f6ccf5a333282d36bf59291ecbd2b4a16d981b5cde80"
+    }
+  ],
+  "changes": [
+    {
+      "name": "weak-sectors",
+      "length": 196352,
+      "sha256": "8a635682485992213c51f335a10a5309039918651a847369ae820ece302e84f9",
+      "sectors": [
+        [
+          4,
+          2,
+          512,
+          153
+        ],
+        [
+          0,
+          0,
+          512,
+          17
+        ]
+      ]
+    },
+    {
+      "name": "mixed-sizes",
+      "length": 192256,
+      "sha256": "884df7fe7dfde9c034b8e52d90d61fa3b8cd0eaeebfb5489e4dbf1e0a7529742",
+      "sectors": [
+        [
+          1,
+          0,
+          1024,
+          34
+        ],
+        [
+          1,
+          3,
+          64,
+          51
+        ]
+      ]
+    },
+    {
+      "name": "short-sector",
+      "length": 194560,
+      "sha256": "c79ff3e4d863e7766dd75756971ca044b0b1a7529bd81d7d1ee5eb874024bdb0",
+      "sectors": [
+        [
+          3,
+          4,
+          512,
+          68
+        ]
+      ]
+    },
+    {
+      "name": "cpc-data",
+      "length": 194816,
+      "sha256": "4f4953e0e7ea3a9d92990fbfcbde601e38480b188dcadb6fd55ee4d5541e698d",
+      "sectors": [
+        [
+          3,
+          8,
+          512,
+          85
+        ]
+      ]
+    }
+  ]
+}

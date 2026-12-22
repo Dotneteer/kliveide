@@ -16,7 +16,8 @@ measurements; this note has what to do with them.
   (`dotnet run -c Release --project src/Klive.App`).
 - A scratch probe (a file-based `.cs` in `build/`, deleted after) times one function: the ULA's
   whole-frame render, a hard reset. Name it without `_` (CA1707).
-- `build/zx-spectrum-128-benchmark.cs` does the same for the 128K. Divide a frame's time by its
+- `build/zx-spectrum-128-benchmark.cs` does the same for the 128K, and
+  `build/zx-spectrum-p3-benchmark.cs` for the +2A/+3. Divide a frame's time by its
   instructions (the core's `_cpuInstructionsExecuted`) before comparing two machines: the 128
   menu and the 48K's editor run about as many, so a gap per frame is a gap per instruction.
 - A profile beats guessing. On macOS: run the probe with `DOTNET_PerfMapEnabled=1`, take
@@ -33,6 +34,11 @@ measurements; this note has what to do with them.
   Thread priority, QoS and GC settings do not change it; spinning would, at a whole core.
 - CI's shared machines wake threads 10-30 ms late and run instrumented code in the coverage job:
   a test may not assert how fast or how punctual anything is.
+- The coverage job records single hits (`build/klive.cs`): with counts, the parallel tests share the
+  counters of the hot path, and the emulator's tests take 18 minutes, not 31 seconds.
+- `GC.GetAllocatedBytesForCurrentThread` can grow by up to 8 KB on a thread that allocates nothing,
+  when a background collection runs beside it. Tests use `Allocations.AssertNone`, which
+  measures again.
 
 ## The core's hot path
 

@@ -1,6 +1,7 @@
 using Klive.Emulation;
 using Klive.Emulation.Machines.ZxSpectrum128;
 using Klive.Emulation.Machines.ZxSpectrum48;
+using Klive.Emulation.Machines.ZxSpectrumP3;
 
 namespace Klive.Shell.Machines;
 
@@ -8,8 +9,8 @@ namespace Klive.Shell.Machines;
 /// A model the host runs (ZX Spectrum 128K plan, R2): its id, the current Klive IDE's
 /// <c>machineId/modelId</c>, its names, and how a machine becomes it.
 /// </summary>
-/// <param name="Id">The model's id, <c>sp48/pal</c> or <c>sp128/sp128</c>: the setting's value (U3).</param>
-/// <param name="MachineId">The machine's id, <c>sp48</c> or <c>sp128</c>: its models share a machine object.</param>
+/// <param name="Id">The model's id, such as <c>sp48/pal</c> or <c>spp3e/plus3-fdd1</c>: the setting's value (U3).</param>
+/// <param name="MachineId">The machine's id, <c>sp48</c>, <c>sp128</c> or <c>spp3e</c>: its models share a machine object.</param>
 /// <param name="Name">The model's name, as the current Klive IDE gives it: Machine Type's item and the status's (U4).</param>
 /// <param name="MachineName">The machine's name, which its own submenu has (U2).</param>
 public sealed record MachineModel(string Id, string MachineId, string Name, string MachineName)
@@ -20,8 +21,17 @@ public sealed record MachineModel(string Id, string MachineId, string Name, stri
     /* The 48K's model of the 48K's models */
     internal ZxSpectrum48Model? Model48 { get; init; }
 
+    /* The +2A/+3's model of the +2A/+3's models */
+    internal ZxSpectrumP3Model? ModelP3 { get; init; }
+
     /* Powers on a machine of this model's machine as this model, on the machine thread */
     internal Action<IMachine> Select { get; init; } = machine => machine.HardReset();
+
+    /// <summary>
+    /// Whether the machine has the ULA's options, the snow and the late timing: the +2A/+3's gate
+    /// array has neither (ZX Spectrum +2A/+3 plan, N5, U2).
+    /// </summary>
+    public bool HasUlaOptions => MachineId is MachineModels.Sp48 or MachineModels.Sp128;
 
     /// <summary>Whether <paramref name="machine"/> is this model's machine, so a model change is a hard reset.</summary>
     public bool Runs(IMachine machine) => MachineModels.MachineIdOf(machine) == MachineId;
@@ -32,7 +42,7 @@ public sealed record MachineModel(string Id, string MachineId, string Name, stri
 
 /// <summary>
 /// The models the host runs, in Machine › Machine Type's order (ZX Spectrum 128K plan, R2, U1, U3):
-/// the 48K's three, then the 128K.
+/// the 48K's three, the 128K, then the +2A/+3's eleven (ZX Spectrum +2A/+3 plan, U1).
 /// </summary>
 public static class MachineModels
 {
@@ -41,6 +51,9 @@ public static class MachineModels
 
     /// <summary>The ZX Spectrum 128K's machine id.</summary>
     public const string Sp128 = "sp128";
+
+    /// <summary>The ZX Spectrum +2A/+3's machine id, with the +2E and the +3E.</summary>
+    public const string SpP3 = "spp3e";
 
     /// <summary>The ZX Spectrum 48K, PAL: the default model.</summary>
     public static MachineModel Sp48Pal { get; } = Sp48Model("pal", "ZX Spectrum 48K", ZxSpectrum48Model.Pal48);
@@ -57,8 +70,27 @@ public static class MachineModels
         Create = () => new ZxSpectrum128Machine(),
     };
 
+    /// <summary>
+    /// The ZX Spectrum +2A/+3's models, in the current Klive IDE's order (<c>P3_MODELS</c> of
+    /// <c>p3RomSets.ts</c>): the +2E and +3E, then Amstrad's machines.
+    /// </summary>
+    public static IReadOnlyList<MachineModel> SpP3Models { get; } =
+    [
+        SpP3Model("nofdd", "ZX Spectrum +2E", ZxSpectrumP3RomSet.Plus3E, 0),
+        SpP3Model("fdd1", "ZX Spectrum +3E (1 FDD)", ZxSpectrumP3RomSet.Plus3E, 1),
+        SpP3Model("fdd2", "ZX Spectrum +3E (2 FDDs)", ZxSpectrumP3RomSet.Plus3E, 2),
+        SpP3Model("plus2a", "ZX Spectrum +2A", ZxSpectrumP3RomSet.Amstrad41, 0),
+        SpP3Model("plus2a-es", "ZX Spectrum +2A (Spanish)", ZxSpectrumP3RomSet.Amstrad41Spanish, 0),
+        SpP3Model("plus3-fdd1", "ZX Spectrum +3 (1 FDD)", ZxSpectrumP3RomSet.Amstrad41, 1),
+        SpP3Model("plus3-fdd2", "ZX Spectrum +3 (2 FDDs)", ZxSpectrumP3RomSet.Amstrad41, 2),
+        SpP3Model("plus3-v40-fdd1", "ZX Spectrum +3 v4.0 (1 FDD)", ZxSpectrumP3RomSet.Amstrad40, 1),
+        SpP3Model("plus3-v40-fdd2", "ZX Spectrum +3 v4.0 (2 FDDs)", ZxSpectrumP3RomSet.Amstrad40, 2),
+        SpP3Model("plus3-es-fdd1", "ZX Spectrum +3 (Spanish, 1 FDD)", ZxSpectrumP3RomSet.Amstrad41Spanish, 1),
+        SpP3Model("plus3-es-fdd2", "ZX Spectrum +3 (Spanish, 2 FDDs)", ZxSpectrumP3RomSet.Amstrad41Spanish, 2),
+    ];
+
     /// <summary>Every model, in the menu's order.</summary>
-    public static IReadOnlyList<MachineModel> All { get; } = [Sp48Pal, Sp48Ntsc, Sp48Pal16K, Sp128Model];
+    public static IReadOnlyList<MachineModel> All { get; } = [Sp48Pal, Sp48Ntsc, Sp48Pal16K, Sp128Model, .. SpP3Models];
 
     /// <summary>The model of <paramref name="id"/>, or <see langword="null"/> for an id no model has.</summary>
     public static MachineModel? Find(string? id) => All.FirstOrDefault(m => m.Id == id);
@@ -84,6 +116,7 @@ public static class MachineModels
     {
         ZxSpectrum48Machine => Sp48,
         ZxSpectrum128Machine => Sp128,
+        ZxSpectrumP3Machine => SpP3,
         _ => null,
     };
 
@@ -92,6 +125,7 @@ public static class MachineModels
     {
         ZxSpectrum48Machine { Model: var model } => All.First(m => m.MachineId == Sp48 && m.Model48 == model),
         ZxSpectrum128Machine => Sp128Model,
+        ZxSpectrumP3Machine { Model: var model } => SpP3Models.First(m => m.ModelP3 == model),
         _ => null,
     };
 
@@ -103,4 +137,16 @@ public static class MachineModels
             Create = () => new ZxSpectrum48Machine(model),
             Select = machine => ((ZxSpectrum48Machine)machine).HardReset(model),
         };
+
+    /* So are the +2A/+3's: the same hardware with other ROMs and drives (ZX Spectrum +2A/+3 plan, N6) */
+    private static MachineModel SpP3Model(string modelId, string name, ZxSpectrumP3RomSet romSet, int drives)
+    {
+        var model = new ZxSpectrumP3Model(romSet, drives);
+        return new($"{SpP3}/{modelId}", SpP3, name, "ZX Spectrum +2A/+3/+2E/+3E")
+        {
+            ModelP3 = model,
+            Create = () => new ZxSpectrumP3Machine(model),
+            Select = machine => ((ZxSpectrumP3Machine)machine).HardReset(model),
+        };
+    }
 }

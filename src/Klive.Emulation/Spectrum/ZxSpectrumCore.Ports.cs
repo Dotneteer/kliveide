@@ -43,6 +43,12 @@ public abstract partial class ZxSpectrumCore
             return (byte)((portValue & 0xbf) | tapeEarBit);
         }
 
+        if (!_portFeSensesEar)
+        {
+            // The gate array: bit 6 is 0 with no tape playing (spp3eReadPort).
+            return (byte)(portValue & 0xbf);
+        }
+
         var bit4Sensed = _earBit;
         if (bit4Sensed == 0)
         {

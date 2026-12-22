@@ -1,5 +1,5 @@
 // Ported from the current Klive IDE's src/emu/z80/wasm/z80.c ("Helpers", "CPU execution", the
-// snooze and memory exports), commit f0f84414ca (ZX Spectrum 48K plan, N2). The instructions are
+// snooze and memory exports), commit 39eb6d58b4 (ZX Spectrum 48K plan, N2). The instructions are
 // in the partial files beside it, one for each of the C file's sections.
 //
 // Not ported here: the T80N variant (Z80_T80N, the ZX Spectrum Next's CPU, which differs from a
@@ -795,6 +795,15 @@ public sealed partial class Z80Cpu<TBus> : Z80Core
                 else if (OpCode == 0xcb)
                 {
                     Prefix = Prefix == Z80Prefix.DD ? Z80Prefix.DDCB : Z80Prefix.FDCB;
+                }
+                else if (OpCode == 0xed)
+                {
+                    /*
+                     * ED cancels the DD/FD, which has cost its M1 and nothing else: the ED
+                     * instruction uses HL. The Next's T80N does the same (t80n.vhd ~520: an ED
+                     * prefix clears XY_State).
+                     */
+                    Prefix = Z80Prefix.ED;
                 }
                 else
                 {

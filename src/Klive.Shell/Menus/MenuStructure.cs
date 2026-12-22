@@ -13,14 +13,19 @@ namespace Klive.Shell.Menus;
 /// </summary>
 public static class MenuStructure
 {
+    /// <summary>The name of Machine › Floppy Disks.</summary>
+    public const string FloppyDisks = "Floppy Disks";
+
     private const string Separator = "-";
 
     /// <summary>
     /// The menus for a menu bar, with the commands of <paramref name="commands"/>.
     /// <paramref name="machineName"/>, if given, names the machine's own submenu as it changes
-    /// (ZX Spectrum 128K plan, U2); it is the 48K's otherwise.
+    /// (ZX Spectrum 128K plan, U2); it is the 48K's otherwise. <paramref name="floppyDisks"/>, if
+    /// given, disables Machine › Floppy Disks for a machine without drives (ZX Spectrum +2A/+3 plan, U3).
     /// </summary>
-    public static IReadOnlyList<TopMenu> Build(CommandRegistry commands, MenuBarKind kind, MenuLabel? machineName = null)
+    public static IReadOnlyList<TopMenu> Build(
+        CommandRegistry commands, MenuBarKind kind, MenuLabel? machineName = null, MenuLabel? floppyDisks = null)
     {
         var mac = kind == MenuBarKind.MacOSNative;
         var menus = new List<TopMenu>();
@@ -65,7 +70,11 @@ public static class MenuStructure
         // ZX Spectrum 48K plan, U1, as the current Klive IDE's Machine menu: the machine type, running
         // it, its speed and sound, its tape, and its hardware's options in a submenu named after it.
         Add("Machine", [
-            new Submenu("Machine Type", [.. MachineModels.All.Select(m => CommandIds.MachineModel(m.Id))]),
+            // The +2A/+3's eleven models have a submenu of their own (ZX Spectrum +2A/+3 plan, U1).
+            new Submenu("Machine Type", [
+                .. MachineModels.All.Where(m => m.MachineId != MachineModels.SpP3).Select(m => CommandIds.MachineModel(m.Id)),
+                new Submenu(MachineModels.SpP3Models[0].MachineName, [.. MachineModels.SpP3Models.Select(m => CommandIds.MachineModel(m.Id))]),
+            ]),
             Separator,
             CommandIds.MachineRun, CommandIds.MachinePause, CommandIds.MachineStop, CommandIds.MachineRestart,
             Separator,
@@ -75,6 +84,14 @@ public static class MenuStructure
             new Submenu("Tape", [
                 CommandIds.SelectTapeFile, CommandIds.RewindTape, CommandIds.EjectTape, Separator, CommandIds.FastLoad,
             ]),
+            // U3 of the ZX Spectrum +2A/+3 plan: a group for each drive.
+            new Submenu(FloppyDisks, [
+                CommandIds.CreateDiskFile,
+                .. Enumerable.Range(0, MachineController.MaxDrives).SelectMany(drive => new object[]
+                {
+                    Separator, CommandIds.InsertDisk(drive), CommandIds.EjectDisk(drive), CommandIds.WriteProtectDisk(drive),
+                }),
+            ], floppyDisks),
             new Submenu(MachineModels.Sp48Pal.MachineName, [CommandIds.SnowEffect, CommandIds.LateUlaTiming], machineName),
         ]);
         Add("Help", [
@@ -134,5 +151,5 @@ public static class MenuStructure
         return entries;
     }
 
-    private sealed record Submenu(string Label, string[] Items, MenuLabel? LiveLabel = null);
+    private sealed record Submenu(string Label, object[] Items, MenuLabel? LiveLabel = null);
 }

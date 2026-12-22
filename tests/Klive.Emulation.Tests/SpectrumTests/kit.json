@@ -360,6 +360,24 @@
       ]
     },
     {
+      "id": "ula128e-plus3",
+      "title": "ULA 128E +3 Test",
+      "machines": [
+        "+2A/+3"
+      ],
+      "wiki": "https://github.com/redcode/ZXSpectrum/wiki/ULA-128E-3-Test",
+      "licence": "not stated",
+      "downloads": [
+        {
+          "file": "ULA 128E +3 Test (2012-10-10)(azesmbog)[!].tap",
+          "url": "https://zxe.io/depot/software/ZX%20Spectrum/ULA%20128E%20%2B3%20Test%20(2012-10-10)(azesmbog)%5B!%5D.tap",
+          "size": 17184,
+          "sha256": "60b3aaeca5b9d45c712d874fafa136c97d373c1569964cb87703ddf53911a8d5",
+          "extracted": false
+        }
+      ]
+    },
+    {
       "id": "timing-tests-128k",
       "title": "ZX Spectrum Timing Tests - 128K",
       "machines": [

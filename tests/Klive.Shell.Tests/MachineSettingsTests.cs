@@ -1,5 +1,6 @@
 using Klive.Emulation.Machines.ZxSpectrum128;
 using Klive.Emulation.Machines.ZxSpectrum48;
+using Klive.Emulation.Machines.ZxSpectrumP3;
 using Klive.Emulation.Media;
 using Klive.Shell.Audio;
 using Klive.Shell.Machines;
@@ -18,13 +19,19 @@ public class MachineSettingsTests
     public void The_models_have_the_current_Klive_IDEs_ids_and_names_in_the_menus_order()
     {
         Assert.Equal(
-            ["sp48/pal", "sp48/ntsc", "sp48/pal-16k", "sp128/sp128"],
+            ["sp48/pal", "sp48/ntsc", "sp48/pal-16k", "sp128/sp128", "spp3e/nofdd", "spp3e/fdd1", "spp3e/fdd2",
+                "spp3e/plus2a", "spp3e/plus2a-es", "spp3e/plus3-fdd1", "spp3e/plus3-fdd2", "spp3e/plus3-v40-fdd1",
+                "spp3e/plus3-v40-fdd2", "spp3e/plus3-es-fdd1", "spp3e/plus3-es-fdd2"],
             MachineModels.All.Select(m => m.Id));
         Assert.Equal(
-            ["ZX Spectrum 48K", "ZX Spectrum 48K (NTSC)", "ZX Spectrum 16K", "ZX Spectrum 128K"],
+            ["ZX Spectrum 48K", "ZX Spectrum 48K (NTSC)", "ZX Spectrum 16K", "ZX Spectrum 128K", "ZX Spectrum +2E",
+                "ZX Spectrum +3E (1 FDD)", "ZX Spectrum +3E (2 FDDs)", "ZX Spectrum +2A", "ZX Spectrum +2A (Spanish)",
+                "ZX Spectrum +3 (1 FDD)", "ZX Spectrum +3 (2 FDDs)", "ZX Spectrum +3 v4.0 (1 FDD)",
+                "ZX Spectrum +3 v4.0 (2 FDDs)", "ZX Spectrum +3 (Spanish, 1 FDD)", "ZX Spectrum +3 (Spanish, 2 FDDs)"],
             MachineModels.All.Select(m => m.Name));
         Assert.Equal(
-            ["ZX Spectrum 48K", "ZX Spectrum 48K", "ZX Spectrum 48K", "ZX Spectrum 128K"],
+            ["ZX Spectrum 48K", "ZX Spectrum 48K", "ZX Spectrum 48K", "ZX Spectrum 128K",
+                .. Enumerable.Repeat("ZX Spectrum +2A/+3/+2E/+3E", 11)],
             MachineModels.All.Select(m => m.MachineName));
         Assert.Same(MachineModels.Sp48Pal, MachineModels.Of("zx81"));
         Assert.Same(MachineModels.Sp48Ntsc, MachineModels.ModelOf(new ZxSpectrum48Machine(ZxSpectrum48Model.Ntsc48)));
@@ -204,6 +211,64 @@ public class MachineSettingsTests
         controller.Restart();
         RunFrames(controller, 1);
         Assert.Empty(deck.TapeBlocks);
+    }
+
+    /* ZX Spectrum +2A/+3 plan, Q6: the table of the current Klive IDE's P3_MODELS */
+    [Theory]
+    [InlineData("nofdd", ZxSpectrumP3RomSet.Plus3E, 0)]
+    [InlineData("fdd1", ZxSpectrumP3RomSet.Plus3E, 1)]
+    [InlineData("fdd2", ZxSpectrumP3RomSet.Plus3E, 2)]
+    [InlineData("plus2a", ZxSpectrumP3RomSet.Amstrad41, 0)]
+    [InlineData("plus2a-es", ZxSpectrumP3RomSet.Amstrad41Spanish, 0)]
+    [InlineData("plus3-fdd1", ZxSpectrumP3RomSet.Amstrad41, 1)]
+    [InlineData("plus3-fdd2", ZxSpectrumP3RomSet.Amstrad41, 2)]
+    [InlineData("plus3-v40-fdd1", ZxSpectrumP3RomSet.Amstrad40, 1)]
+    [InlineData("plus3-v40-fdd2", ZxSpectrumP3RomSet.Amstrad40, 2)]
+    [InlineData("plus3-es-fdd1", ZxSpectrumP3RomSet.Amstrad41Spanish, 1)]
+    [InlineData("plus3-es-fdd2", ZxSpectrumP3RomSet.Amstrad41Spanish, 2)]
+    public void Each_P3_model_has_its_ROMs_and_drives_made_new_or_from_another(string modelId, ZxSpectrumP3RomSet romSet, int drives)
+    {
+        var model = MachineModels.Find($"spp3e/{modelId}");
+        Assert.NotNull(model);
+        Assert.False(model.HasUlaOptions);
+
+        var made = Assert.IsType<ZxSpectrumP3Machine>(model.CreateMachine());
+        Assert.Equal(new ZxSpectrumP3Model(romSet, drives), made.Model);
+        Assert.Same(model, MachineModels.ModelOf(made));
+
+        var other = new ZxSpectrumP3Machine(new ZxSpectrumP3Model(ZxSpectrumP3RomSet.Amstrad40, 0));
+        Assert.True(model.Runs(other));
+        model.Select(other);
+        Assert.Same(model, MachineModels.ModelOf(other));
+    }
+
+    [Fact]
+    public void A_P3_model_of_the_running_P3_is_a_hard_reset_which_keeps_the_speed_and_the_tape()
+    {
+        var (controller, _) = Create();
+        var settings = new UserSettings { ClockMultiplier = 2, MachineModel = "spp3e/nofdd" };
+        MachineSettings.Apply(controller, null, settings);
+        TapeDataBlock[] tape = [new() { Data = [0x00, 0x03, 0x41, 0x42] }];
+        controller.InsertTape("test.tap", tape);
+        controller.Start(debug: false);
+        RunFrames(controller, 2);
+        var machine = Assert.IsType<ZxSpectrumP3Machine>(controller.Machine);
+
+        MachineSettings.Apply(controller, settings, settings with { MachineModel = "spp3e/plus3-fdd2" });
+        Assert.False(controller.RunIteration());
+
+        Assert.Same(machine, controller.Machine);
+        Assert.Equal(new ZxSpectrumP3Model(ZxSpectrumP3RomSet.Amstrad41, 2), machine.Model);
+        Assert.Equal(MachineState.Stopped, controller.State);
+        Assert.False(controller.HasStarted);
+        // The power-on takes the tape out and sets the multiplier back; the controller gives both again.
+        Assert.Equal(2, machine.TargetClockMultiplier);
+        Assert.Same(tape, machine.TapeBlocks);
+
+        controller.Start(debug: false);
+        RunFrames(controller, 1);
+        Assert.Equal(2, machine.ClockMultiplier);
+        Assert.Same(tape, machine.TapeBlocks);
     }
 
     private static (MachineController Controller, ZxSpectrum48Machine Machine) Create()

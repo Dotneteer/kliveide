@@ -341,7 +341,10 @@
     <Setter Property="Foreground" Value="{DynamicResource Klive.Status.Success}" />
     <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.200}" />
   </Style>
-  <Style Selector="Border.emulatorMedia > TextBlock.error">
+  <Style Selector="Border.emulatorMedia > StackPanel">
+    <Setter Property="Spacing" Value="{DynamicResource Klive.Space.6}" />
+  </Style>
+  <Style Selector="Border.emulatorMedia TextBlock.error">
     <Setter Property="Foreground" Value="{DynamicResource Klive.Status.Error}" />
   </Style>
   <Style Selector="Border.emulatorMedia, Border.emulatorStatus">

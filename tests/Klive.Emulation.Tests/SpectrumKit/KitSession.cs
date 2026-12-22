@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Klive.Emulation.Machines.ZxSpectrum128;
 using Klive.Emulation.Machines.ZxSpectrum48;
+using Klive.Emulation.Machines.ZxSpectrumP3;
 using Klive.Emulation.Media;
 using Klive.Emulation.Spectrum;
 using Klive.Emulation.Tests.ZxSpectrum128;
@@ -14,7 +15,7 @@ using Klive.Emulation.Tests.ZxSpectrum128;
 namespace Klive.Emulation.Tests.SpectrumKit;
 
 /// <summary>
-/// A ZX Spectrum 48K or 128K running a program of the accuracy kit (<c>SpectrumTests/</c>): loaded
+/// A ZX Spectrum 48K, 128K or +2A/+3 running a program of the accuracy kit (<c>SpectrumTests/</c>): loaded
 /// from its tape as a user loads it, then run frame by frame, with its screen read as text and as a
 /// picture.
 /// </summary>
@@ -43,6 +44,8 @@ internal sealed class KitSession
 
     private KitSession(ZxSpectrum128Machine machine) => (Machine, _machine) = (machine, machine);
 
+    private KitSession(ZxSpectrumP3Machine machine) => (Machine, _machine) = (machine, machine);
+
     /// <summary>A 128K with the ULA's options, as the current kit's <c>kitMachine({ model: "128k" })</c>.</summary>
     public static KitSession Sp128(bool lateTiming = false, bool snow = true)
     {
@@ -51,13 +54,16 @@ internal sealed class KitSession
         return new KitSession(machine);
     }
 
+    /// <summary>A +2A/+3 model at power-on (ZX Spectrum +2A/+3 plan, Q1).</summary>
+    public static KitSession P3(ZxSpectrumP3Model model) => new(new ZxSpectrumP3Machine(model));
+
     /// <summary>The kit's folder in the repository.</summary>
     public static string KitFolder { get; } = Path.Combine(RepositoryRoot(), "tests", "Klive.Emulation.Tests", "SpectrumTests");
 
     /// <summary>Where the runs' pictures go, for a check by eye: <c>.local/spectrum-kit/</c>.</summary>
     public static string OutputFolder { get; } = Path.Combine(RepositoryRoot(), ".local", "spectrum-kit");
 
-    /// <summary>The machine, the 48K or the 128K.</summary>
+    /// <summary>The machine: the 48K, the 128K or the +2A/+3.</summary>
     public ZxSpectrumCore Machine { get; }
 
     /// <summary>The 48K, for what only it has.</summary>
@@ -65,6 +71,9 @@ internal sealed class KitSession
 
     /// <summary>The 128K, for what only it has.</summary>
     public ZxSpectrum128Machine Spectrum128 => (ZxSpectrum128Machine)Machine;
+
+    /// <summary>The +2A/+3, for what only it has.</summary>
+    public ZxSpectrumP3Machine SpectrumP3 => (ZxSpectrumP3Machine)Machine;
 
     /// <summary>The frames run since the session started.</summary>
     public int Frames { get; private set; }
@@ -95,6 +104,16 @@ internal sealed class KitSession
         return this;
     }
 
+    /// <summary>
+    /// Runs a +2A/+3 until its start-up menu waits for a key: p3RomSets.ts's <c>mainWaitingLoop</c>,
+    /// in ROM 0.
+    /// </summary>
+    public KitSession BootToMenuP3()
+    {
+        var menu = SpectrumP3.Model.RomSet is ZxSpectrumP3RomSet.Plus3E or ZxSpectrumP3RomSet.Amstrad40 ? 0x0706 : 0x070b;
+        return RunUntil(() => SpectrumP3.Cpu.PC == menu && SpectrumP3.SelectedRom == 0, 600);
+    }
+
     /* Runs instruction by instruction until the condition holds */
     private KitSession RunUntil(Func<bool> condition, int maxFrames)
     {
@@ -113,8 +132,9 @@ internal sealed class KitSession
 
     /// <summary>
     /// Loads a kit tape as a user does: on the 48K, boots to BASIC, puts the tape in the deck, and
-    /// types <c>LOAD ""</c> and ENTER; on the 128K, as the current IDE's tape-load flow, runs from a
-    /// hard reset to the start-up menu, puts the tape in, and presses ENTER on Tape Loader. Run
+    /// types <c>LOAD ""</c> and ENTER; on the 128K and the +2A/+3, as the current IDE's tape-load
+    /// flow, runs from a hard reset to the start-up menu, puts the tape in, and presses ENTER on
+    /// Tape Loader (Loader on the +2A/+3). Run
     /// frames afterwards for the program to load and start. <paramref name="slow"/>: at the real
     /// tape speed, for a program with its own loader.
     /// </summary>
@@ -127,6 +147,15 @@ internal sealed class KitSession
             sp128.HardReset();
             Frames = 0;
             RunUntil(() => sp128.Cpu.PC == MenuWaitingLoop && sp128.SelectedRom == 0, 400);
+            Machine.FastLoad = !slow;
+            Machine.InsertTape(tape.Blocks);
+            return TypeKeys([[SpectrumKey.Enter]], hold: 5, gap: 0);
+        }
+        if (Machine is ZxSpectrumP3Machine p3)
+        {
+            p3.HardReset();
+            Frames = 0;
+            BootToMenuP3();
             Machine.FastLoad = !slow;
             Machine.InsertTape(tape.Blocks);
             return TypeKeys([[SpectrumKey.Enter]], hold: 5, gap: 0);
@@ -169,10 +198,29 @@ internal sealed class KitSession
     /// <summary>Presses a chord: held 5 frames, then 10 frames free.</summary>
     public KitSession Press(params SpectrumKey[] keys) => TypeKeys([keys], hold: 5, gap: 10);
 
+    /// <summary>Types lower-case letters, digits, spaces, quotes, colons and commas, as +3 BASIC takes them, a key at a time.</summary>
+    public KitSession TypeText(string text)
+    {
+        foreach (var c in text)
+        {
+            Press(c switch
+            {
+                ' ' => [SpectrumKey.Space],
+                '"' => [SpectrumKey.SShift, SpectrumKey.P],
+                ':' => [SpectrumKey.SShift, SpectrumKey.Z],
+                ',' => [SpectrumKey.SShift, SpectrumKey.N],
+                >= '0' and <= '9' => [Enum.Parse<SpectrumKey>($"N{c}")],
+                _ => [Enum.Parse<SpectrumKey>(char.ToUpperInvariant(c).ToString())],
+            });
+        }
+        return this;
+    }
+
     /// <summary>
     /// The character in a screen cell (row 0-23, column 0-31), found by comparing the cell's eight
     /// pixel rows with the 48 BASIC ROM's character set (codes 32-127), INVERSE or not;
-    /// <see langword="null"/> for a cell that matches none. The 128K's screen is the bank it shows.
+    /// <see langword="null"/> for a cell that matches none. The 128K's and the
+    /// +2A/+3's screen is the bank it shows.
     /// </summary>
     public char? ScreenChar(int row, int col)
     {
@@ -180,9 +228,12 @@ internal sealed class KitSession
         for (var line = 0; line < 8; line++)
         {
             var offset = ((row & 0x18) << 8) | (line << 8) | ((row & 0x07) << 5) | col;
-            cell[line] = Machine is ZxSpectrum128Machine sp128
-                ? sp128.ReadRamBank(sp128.ScreenBank, offset)
-                : _machine.ReadMemory(0x4000 | offset);
+            cell[line] = Machine switch
+            {
+                ZxSpectrum128Machine sp128 => sp128.ReadRamBank(sp128.ScreenBank, offset),
+                ZxSpectrumP3Machine p3 => p3.ReadRamBank(p3.ScreenBank, offset),
+                _ => _machine.ReadMemory(0x4000 | offset),
+            };
         }
         for (var code = 32; code < 128; code++)
         {
@@ -191,9 +242,12 @@ internal sealed class KitSession
             var inverse = true;
             for (var line = 0; line < 8; line++)
             {
-                var glyph = Machine is ZxSpectrum128Machine sp128
-                    ? sp128.ReadRomBank(1, glyphs + line)
-                    : _machine.ReadMemory(glyphs + line);
+                var glyph = Machine switch
+                {
+                    ZxSpectrum128Machine sp128 => sp128.ReadRomBank(1, glyphs + line),
+                    ZxSpectrumP3Machine p3 => p3.ReadRomBank(3, glyphs + line),
+                    _ => _machine.ReadMemory(glyphs + line),
+                };
                 same &= cell[line] == glyph;
                 inverse &= cell[line] == (byte)~glyph;
             }

@@ -41,6 +41,12 @@ namespace Klive.Shell.Machines;
 /// takes it out (ZX Spectrum 128K plan, T1a).
 /// </para>
 /// <para>
+/// A machine with floppy drives (<see cref="IDiskDrives"/>) gets its disks the same way (ZX
+/// Spectrum +2A/+3 plan, R1): they stay in their drives over resets and model changes, with what the
+/// machine wrote on them. A model with fewer drives leaves the others out until one has them again. The
+/// machine thread collects what was written after each frame, and gives it to the disk's owner (D5).
+/// </para>
+/// <para>
 /// The machine can be swapped for another (<see cref="SwitchMachine"/>, ZX Spectrum 128K plan, R1):
 /// between frames, on the machine thread, with the frame, the clock, the picture's size, the sound
 /// ring and the tape deck following.
@@ -62,6 +68,7 @@ public sealed class MachineController : IDisposable
     private readonly IAudioOutput? _audio;
     private volatile AudioRing? _ring;
     private ITapeDeck? _deck;
+    private IDiskDrives? _drives;
     private volatile float _gain = (float)SoundLevels.High;
 
     /* The machine thread's own state: only it reads and writes these */
@@ -82,6 +89,13 @@ public sealed class MachineController : IDisposable
     private int _threadClockMultiplier = 1;
     private bool _threadFastLoad = true;
     private IReadOnlyList<TapeDataBlock>? _threadTape;
+    private readonly KeptDisk?[] _threadDisks = new KeptDisk?[MaxDrives];
+
+    /* The disks as the UI knows them; a drive the model has not keeps its disk */
+    private readonly MachineDisk?[] _disks = new MachineDisk?[MaxDrives];
+
+    /// <summary>The most floppy drives a machine has: A: and B:.</summary>
+    public const int MaxDrives = 2;
 
     /*
      * The newest frame's report (performance plan, step 3). The machine thread writes it under the
@@ -123,6 +137,8 @@ public sealed class MachineController : IDisposable
         ScreenWidth = machine.ScreenWidth;
         ScreenHeight = machine.ScreenHeight;
         _deck = machine as ITapeDeck;
+        _drives = machine as IDiskDrives;
+        DriveCount = _drives?.DriveCount ?? 0;
         if (_deck is not null)
         {
             _deck.FastLoad = true;
@@ -158,6 +174,9 @@ public sealed class MachineController : IDisposable
     /// <summary>Raised on the UI thread when the tape, or where it plays, changed.</summary>
     public event EventHandler? TapeChanged;
 
+    /// <summary>Raised on the UI thread when a drive's disk, its protection or the number of drives changed.</summary>
+    public event EventHandler? DisksChanged;
+
     /// <summary>
     /// Raised on the UI thread after <see cref="Configure"/> changed the machine, or the clock
     /// multiplier changed: the clock, the frame and the picture's size may differ now.
@@ -187,6 +206,12 @@ public sealed class MachineController : IDisposable
 
     /// <summary>The block the tape plays or plays next, as last reported; <see cref="TapeBlockCount"/> at its end.</summary>
     public int TapeBlockIndex { get; private set; }
+
+    /// <summary>The machine's floppy drives; 0 for a machine or a model without.</summary>
+    public int DriveCount { get; private set; }
+
+    /// <summary>The disk in a drive, 0 for A:; <see langword="null"/> for an empty drive, or one the model has not.</summary>
+    public MachineDisk? DiskIn(int drive) => drive >= 0 && drive < DriveCount ? _disks[drive] : null;
 
     /// <summary>Fast loading (T2), on by default; it takes effect between frames.</summary>
     public bool FastLoad
@@ -454,6 +479,90 @@ public sealed class MachineController : IDisposable
     }
 
     /// <summary>
+    /// Puts a disk in a drive, in place of the one in it (ZX Spectrum +2A/+3 plan, R1). A disk the
+    /// drive cannot hold is a <see cref="DiskFormatException"/>, and the drive keeps its own.
+    /// </summary>
+    /// <param name="drive">The drive: 0 for A:.</param>
+    /// <param name="name">Its file's name.</param>
+    /// <param name="disk">The disk.</param>
+    /// <param name="writeProtected">Whether it is write-protected.</param>
+    /// <param name="written">Gets what the machine writes on it, on the machine thread, frame by frame (D5): it must not wait.</param>
+    public void InsertDisk(int drive, string name, DiskImage disk, bool writeProtected, Action<DiskChanges>? written = null)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(disk);
+        ArgumentOutOfRangeException.ThrowIfNegative(drive);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(drive, DriveCount);
+        (Machine as IDiskDrives)?.CheckDisk(disk);
+        _disks[drive] = new MachineDisk(name, writeProtected);
+        Send(() =>
+        {
+            CollectDiskChanges();
+            _threadDisks[drive] = new KeptDisk(disk, writeProtected, written);
+            InsertKeptDisk(drive);
+        });
+        DisksChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Takes the disk out of a drive.</summary>
+    public void EjectDisk(int drive)
+    {
+        if (DiskIn(drive) is null)
+        {
+            return;
+        }
+        _disks[drive] = null;
+        Send(() =>
+        {
+            CollectDiskChanges();
+            _threadDisks[drive] = null;
+            if (drive < _drives?.DriveCount)
+            {
+                _drives.EjectDisk(drive);
+            }
+        });
+        DisksChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Sets or clears the write protection of the disk in a drive.</summary>
+    public void SetDiskWriteProtected(int drive, bool value)
+    {
+        if (DiskIn(drive) is not { } disk || disk.WriteProtected == value)
+        {
+            return;
+        }
+        _disks[drive] = disk with { WriteProtected = value };
+        Send(() =>
+        {
+            if (_threadDisks[drive] is { } kept)
+            {
+                _threadDisks[drive] = kept with { WriteProtected = value };
+            }
+            if (drive < _drives?.DriveCount)
+            {
+                _drives.SetDiskWriteProtected(drive, value);
+            }
+        });
+        DisksChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Waits until the machine thread did what was asked of it so far, so a disk taken out has given
+    /// its last changes: a frame's time at most. False if it did not within <paramref name="timeout"/>.
+    /// </summary>
+    public bool WaitForCommands(TimeSpan timeout)
+    {
+        if (_disposed)
+        {
+            return true;
+        }
+        // Not disposed: after a timeout the machine thread still sets it.
+        var done = new ManualResetEventSlim();
+        Send(done.Set);
+        return done.Wait(timeout);
+    }
+
+    /// <summary>
     /// Changes the machine on the machine thread, between frames: <paramref name="change"/> may set
     /// its options or power it on as another model (U1). With <paramref name="newMachine"/>, the
     /// change makes it another machine, as the current Klive IDE makes a new one for another model:
@@ -471,17 +580,32 @@ public sealed class MachineController : IDisposable
         }
         Send(() =>
         {
+            if (newMachine)
+            {
+                KeepDisks();
+            }
             change(_machine);
             if (newMachine)
             {
+                // The 128K's and the +2A/+3's power-on sets the multiplier back to 1 and takes the
+                // tape out (R1, T1a).
+                _machine.TargetClockMultiplier = _threadClockMultiplier;
+                InsertKeptTape();
+                InsertKeptDisks();
                 Frames.Clear();
             }
             var (clock, tacts) = (_machine.BaseClockFrequency, _machine.TactsInFrame);
             var (width, height) = (_machine.ScreenWidth, _machine.ScreenHeight);
+            var driveCount = _drives?.DriveCount ?? 0;
             _post(() =>
             {
                 (BaseClockFrequency, TactsInFrame) = (clock, tacts);
                 (ScreenWidth, ScreenHeight) = (width, height);
+                if (driveCount != DriveCount)
+                {
+                    DriveCount = driveCount;
+                    DisksChanged?.Invoke(this, EventArgs.Empty);
+                }
                 Configured?.Invoke(this, EventArgs.Empty);
             });
         });
@@ -491,7 +615,7 @@ public sealed class MachineController : IDisposable
     /// Runs <paramref name="machine"/> from now on, in place of the machine (ZX Spectrum 128K plan,
     /// R1, U1): as a change to another model, the machine that runs or is paused stops, its picture
     /// goes, and the new one waits to be started (<see cref="HasStarted"/>). It gets the sound's
-    /// rate, the clock multiplier, fast loading and the tape; the sound's ring is made for its frame,
+    /// rate, the clock multiplier, fast loading, the tape and the disks; the sound's ring is made for its frame,
     /// and the clock, the frame and the picture's size are read again (<see cref="Configured"/>).
     /// </summary>
     /// <param name="machine">The machine, powered on; from now on only the machine thread touches it.</param>
@@ -512,13 +636,12 @@ public sealed class MachineController : IDisposable
         {
             _machine = machine;
             _deck = machine as ITapeDeck;
+            _drives = machine as IDiskDrives;
             _savedRevision = 0;
-            machine.TargetClockMultiplier = _threadClockMultiplier;
             if (_deck is { } deck)
             {
                 deck.FastLoad = _threadFastLoad;
             }
-            InsertKeptTape();
             if (_audio is { } audio)
             {
                 machine.SetAudioSampleRate(audio.SampleRate);
@@ -567,10 +690,12 @@ public sealed class MachineController : IDisposable
         Send(() =>
         {
             ClearKeystrokes();
+            KeepDisks();
             _machine.HardReset();
-            // The 128K's reset sets the multiplier back to 1 and takes the tape out (R1, T1a).
+            // As in Configure: a reset may set the multiplier back, and take the tape and the disks out.
             _machine.TargetClockMultiplier = _threadClockMultiplier;
             InsertKeptTape();
+            InsertKeptDisks();
             _threadRun = run;
             _threadMeasuredFrames = 0;
             _threadAverageMilliseconds = 0;
@@ -586,6 +711,48 @@ public sealed class MachineController : IDisposable
         if (_threadTape is { } tape && _deck is { } deck)
         {
             deck.InsertTape(tape);
+        }
+    }
+
+    /* On the machine thread, before a reset: the disks with what the machine wrote on them */
+    private void KeepDisks()
+    {
+        CollectDiskChanges();
+        for (var drive = 0; drive < _drives?.DriveCount; drive++)
+        {
+            if (_threadDisks[drive] is { } kept && _drives.GetDisk(drive) is { } disk)
+            {
+                _threadDisks[drive] = kept with { Disk = disk };
+            }
+        }
+    }
+
+    /* ... and after it: they go into their drives again (R1) */
+    private void InsertKeptDisks()
+    {
+        for (var drive = 0; drive < MaxDrives; drive++)
+        {
+            InsertKeptDisk(drive);
+        }
+    }
+
+    private void InsertKeptDisk(int drive)
+    {
+        if (_threadDisks[drive] is { } kept && drive < _drives?.DriveCount)
+        {
+            _drives.InsertDisk(drive, kept.Disk, kept.WriteProtected);
+        }
+    }
+
+    /* On the machine thread, after each frame: allocates only when something was written (F3) */
+    private void CollectDiskChanges()
+    {
+        for (var drive = 0; drive < _drives?.DriveCount; drive++)
+        {
+            if (_drives.TakeDiskChanges(drive) is { } changes)
+            {
+                _threadDisks[drive]?.Written?.Invoke(changes);
+            }
         }
     }
 
@@ -752,6 +919,7 @@ public sealed class MachineController : IDisposable
         _machine.ExecuteFrame();
         var ran = _clock.Now;
         var cpuMilliseconds = Milliseconds(ran - start);
+        CollectDiskChanges();
         _ring?.Write(_machine.AudioSamples, _gain);
         var publishStart = _clock.Now;
         Frames.Publish(_machine);
@@ -836,6 +1004,9 @@ public sealed class MachineController : IDisposable
     /* What the UI learns of the newest frame; PostedAt is when its post went, for the diagnostic */
     private readonly record struct FrameReport(
         int Run, long Frames, double LastMilliseconds, double AverageMilliseconds, int TapeBlock, long PostedAt);
+
+    /* A disk the user put in: as it goes into the drive again after a reset, and who writes its file */
+    private sealed record KeptDisk(DiskImage Disk, bool WriteProtected, Action<DiskChanges>? Written);
 
     private sealed record KeySequence(IReadOnlyList<Keystroke> Keystrokes, Func<IMachine, bool>? When, int Run);
 }

@@ -26,6 +26,9 @@ public class MenuStructureTests
 
     private static readonly string[] _screenIds = [.. Enum.GetValues<ScreenScaling>().Select(CommandIds.EmulatorScreen)];
 
+    private static readonly string[] _diskIds =
+        [.. Enumerable.Range(0, 2).SelectMany(d => new[] { CommandIds.InsertDisk(d), CommandIds.EjectDisk(d), CommandIds.WriteProtectDisk(d) })];
+
     private static readonly string[] _allIds =
     [
         .. typeof(CommandIds).GetFields().Select(f => (string)f.GetRawConstantValue()!),
@@ -35,6 +38,7 @@ public class MenuStructureTests
         .. _speedIds,
         .. _soundIds,
         .. _screenIds,
+        .. _diskIds,
     ];
 
     private static CommandRegistry Registry(params string[] ids)
@@ -71,6 +75,12 @@ public class MenuStructureTests
         Assert.Equal("ZX Spectrum 128K", submenu.Text);
         Assert.Equal(1, changes);
         Assert.Equal("ZX Spectrum 128K›[machine.snowEffect, machine.lateUlaTiming]", Show([submenu]));
+
+        // A machine without options disables it (ZX Spectrum +2A/+3 plan, U2).
+        Assert.True(submenu.IsEnabled);
+        name.IsEnabled = false;
+        Assert.False(submenu.IsEnabled);
+        Assert.Equal(2, changes);
     }
 
     private static Dictionary<string, string> Menus(CommandRegistry registry, MenuBarKind kind) =>
@@ -97,11 +107,17 @@ public class MenuStructureTests
             text["View"]);
         Assert.Equal("app.about, help.homePage, help.welcome", text["Help"]);
         Assert.Equal(
-            "Machine Type›[machine.model.sp48.pal, machine.model.sp48.ntsc, machine.model.sp48.pal-16k, machine.model.sp128.sp128], -, " +
+            "Machine Type›[machine.model.sp48.pal, machine.model.sp48.ntsc, machine.model.sp48.pal-16k, machine.model.sp128.sp128, " +
+            "ZX Spectrum +2A/+3/+2E/+3E›[machine.model.spp3e.nofdd, machine.model.spp3e.fdd1, machine.model.spp3e.fdd2, " +
+            "machine.model.spp3e.plus2a, machine.model.spp3e.plus2a-es, machine.model.spp3e.plus3-fdd1, machine.model.spp3e.plus3-fdd2, " +
+            "machine.model.spp3e.plus3-v40-fdd1, machine.model.spp3e.plus3-v40-fdd2, machine.model.spp3e.plus3-es-fdd1, " +
+            "machine.model.spp3e.plus3-es-fdd2]], -, " +
             "machine.run, machine.pause, machine.stop, machine.restart, -, " +
             $"Speed›[{string.Join(", ", _speedIds)}], " +
             "Sound›[machine.sound.mute, machine.sound.low, machine.sound.medium, machine.sound.high, machine.sound.highest], -, " +
             "Tape›[machine.selectTapeFile, machine.rewindTape, machine.ejectTape, -, machine.fastLoad], " +
+            "Floppy Disks›[machine.createDiskFile, -, machine.insertDisk.a, machine.ejectDisk.a, machine.writeProtectDisk.a, -, " +
+            "machine.insertDisk.b, machine.ejectDisk.b, machine.writeProtectDisk.b], " +
             "ZX Spectrum 48K›[machine.snowEffect, machine.lateUlaTiming]",
             text["Machine"]);
         Assert.Equal("machine.speed.1", _speedIds[0]);

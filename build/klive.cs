@@ -197,8 +197,12 @@ int Coverage()
         Directory.Delete(results, recursive: true);
     }
 
+    // Single hits: whether a line ran, not how often, which the table does not show. With counts,
+    // the parallel tests share the counters of the emulator's hot path: its tests took 18 minutes, not
+    // 31 seconds, and the App tests that need frames in real time failed on CI.
     var exitCode = Run("dotnet", "test", "Klive.slnx", "--collect", "XPlat Code Coverage",
-        "--results-directory", results);
+        "--results-directory", results, "--",
+        "DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.SingleHit=true");
     if (exitCode != 0)
     {
         return exitCode;
@@ -278,6 +282,16 @@ int Kit(bool release)
     if (exitCode != 0)
     {
         return exitCode;
+    }
+
+    // The ROMs may be distributed with their notices only (ZX Spectrum +2A/+3 plan, N7).
+    foreach (var notice in new[] { "spp3-roms-readme.txt", "spp3e-roms-readme.txt" })
+    {
+        if (!File.Exists(Path.Combine(publishDir, "Licenses", "Roms", notice)))
+        {
+            Console.Error.WriteLine($"The publish has no Licenses/Roms/{notice}.");
+            return 1;
+        }
     }
 
     var icon = os switch { "win" => "klive-logo.ico", "osx" => "klive-logo.icns", _ => "klive-logo.png" };
