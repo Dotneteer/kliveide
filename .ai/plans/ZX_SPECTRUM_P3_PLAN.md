@@ -1,6 +1,6 @@
 # ZX Spectrum +2A/+3 plan
 
-**Status: in progress.** Steps 1 and 2 are built. The author started it without answering the questions at
+**Status: in progress.** Steps 1 to 3 are built. The author started it without answering the questions at
 the end, so the plan's defaults hold: all eleven models, no grey +2, and $1FFD as in the C core.
 
 ## Goal
@@ -192,7 +192,21 @@ Each step is one reviewable commit, with its tests and the documentation it chan
 2. [x] **Checked against the C core** (Q2), without the disk session. Fix what differs. Nothing
    differed: nine scenarios after every frame, and the boot's first 100,000 instructions. The paging
    exercise covers the four ROMs, the all-RAM layouts and the floating bus, which the ROMs do not.
-3. [ ] **The benchmark** (F1-F3). Record the numbers here.
+3. [x] **The benchmark** (F1-F3). Record the numbers here. `build/zx-spectrum-p3-benchmark.cs` runs
+   the start-up menu of a +2A without a drive. Best of five, the two machines measured in turn on
+   the author's Mac, with other programs running:
+
+   | | 1x | 24x | 1x paced | bytes a frame |
+   |---|---|---|---|---|
+   | +2A | 0.310 ms | 2.656 ms | 0.33 ms | 0 |
+   | 128K, same session | 0.311 ms | 2.829 ms | 0.34 ms | 0 |
+
+   The paced figure depends on what else the Mac runs, not on the machine: later runs of both gave
+   0.9 to 1.9 ms on average, 2.9 ms at worst. That is still far below a frame's 19.99 ms.
+
+   F2's target is met, so nothing was optimized. *Tests:* `AllocationTests` (both paging ports, the
+   all-RAM layouts, the AY, the floating bus and the sound allocate nothing). The machine thread's
+   allocation test comes with step 4, and F2 is measured again with the controller in step 9.
 4. [ ] **The machine in the host** (R1 for the tape, K1, U1, U2, U5): every model runs from the menu.
    Until step 6 the +3 models have no controller, so they start as a machine without drives.
    *Tests:* Q6's models.

@@ -33,8 +33,8 @@ review starts there: `git log 9189b86a72..master -- src/emu`. Update this commit
   hooks, as the C macros were (N3). Measured on the plan's workload, this is 1.4 times as fast as
   calling the hooks through the interface; `build/z80-bus-benchmark.cs` repeats the measurement.
   `build/zx-spectrum-48-benchmark.cs` measures the 48K's time per frame at each clock multiplier
-  (ZX Spectrum 48K plan, N8), and `build/zx-spectrum-128-benchmark.cs` the 128K's (ZX Spectrum
-  128K plan, F2).
+  (ZX Spectrum 48K plan, N8), `build/zx-spectrum-128-benchmark.cs` the 128K's (ZX Spectrum 128K
+  plan, F2), and `build/zx-spectrum-p3-benchmark.cs` the +2A/+3's (ZX Spectrum +2A/+3 plan, F2).
 
 A bus implements every member, with an empty method for a hook it does not need; a default
 interface method would box the struct. The timing hooks add the tacts themselves: a plain machine
@@ -159,5 +159,5 @@ system variables, not by what the code wrote to the ports.
   the rest only when there is work. Inlining stops at a method with a `stackalloc` or a large
   body, and the call alone cost a third of the 48K's frame. These splits are the one place where
   a C function became two methods.
-- `build/zx-spectrum-48-benchmark.cs` and `build/zx-spectrum-128-benchmark.cs` give a change to
-  the core's speed its numbers: run them in Release before and after.
+- `build/zx-spectrum-48-benchmark.cs`, `build/zx-spectrum-128-benchmark.cs` and
+  `build/zx-spectrum-p3-benchmark.cs` give a change to the core's speed its numbers: run them in Release before and after.
