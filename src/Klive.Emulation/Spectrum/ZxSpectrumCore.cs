@@ -148,6 +148,9 @@ public abstract partial class ZxSpectrumCore : ITapeDeck
     private protected long _earBitChangedFrom1Tacts;
     private protected bool _captureBusEvents = true;
 
+    /* Port $FE's bit 6 reads back what the EAR output charged, as a ULA does; the +2A/+3's gate array does not */
+    private protected bool _portFeSensesEar = true;
+
     /* The tape's mode and EAR level, which the ports and the beeper read (ZxSpectrumCore.Tape.cs) */
     private protected byte _tapeMode = TapeModePassive;
     private protected byte _tapeEarBit = 1;

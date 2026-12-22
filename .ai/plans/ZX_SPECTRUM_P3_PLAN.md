@@ -1,7 +1,7 @@
 # ZX Spectrum +2A/+3 plan
 
-**Status: draft.** Written from a survey of the current Klive IDE's +2A/+3 core and host. The
-questions at the end wait for the author; no step is built.
+**Status: in progress.** Step 1 is built. The author started it without answering the questions at
+the end, so the plan's defaults hold: all eleven models, no grey +2, and $1FFD as in the C core.
 
 ## Goal
 
@@ -94,6 +94,8 @@ T (tape), U (user interface), Q (testing), F (performance).
   RAM slot 0. A write to slot 0 lands only in the all-RAM mode. The C's flat 64K copy is not ported.
 - **N4. The interrupt is 32 T and the audio scale 32,767**, the 48K's values: the shared fields
   take them.
+- **N4a. The clock multiplier is added.** The C core has the variable, and nothing sets it, so the
+  current IDE runs this machine at 1x only. The port gives it the 128K's, which `IMachine` asks for.
 - **N5. No late timing and no snow.** The machine has neither property, and its ULA's snow is off.
 - **N6. The machine takes a model**: its ROM set and its number of drives. A model change within
   the machine is a hard reset, as for the 48K's models.
@@ -185,7 +187,7 @@ T (tape), U (user interface), Q (testing), F (performance).
 Each step is one reviewable commit, with its tests and the documentation it changes, and keeps the
 48K's and the 128K's tests and benchmarks where they are.
 
-1. [ ] **The machine without drives** (N1-N8, T1): memory, both paging ports, the gate array, the
+1. [x] **The machine without drives** (N1-N8, T1): memory, both paging ports, the gate array, the
    AY, the ROM sets and the models. The controller's ports read $FF, as with no drive. *Tests:* Q1.
 2. [ ] **Checked against the C core** (Q2), without the disk session. Fix what differs.
 3. [ ] **The benchmark** (F1-F3). Record the numbers here.

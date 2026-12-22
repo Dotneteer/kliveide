@@ -78,10 +78,27 @@ into it, which $7FFD's paging moves. Its floating bus and its contention by slot
 in the C core. Its AY answers $FFFD and $BFFD, and its sample joins the beeper's through the
 beeper's hooks. The ROMs are embedded (`Klive.Emulation.Roms.sp128-0.rom` and `sp128-1.rom`).
 
+`Machines/ZxSpectrumP3/` holds Amstrad's +2A and +3, and the +2E and +3E, ported from spp3e.c:
+`ZxSpectrumP3Machine` and `ZxSpectrumP3Bus`. A `ZxSpectrumP3Model` is one of four embedded ROM sets
+and 0, 1 or 2 drives; a hard reset makes the machine another model.
+
+- Four ROMs and eight RAM banks are one array. $7FFD and $1FFD page it by slot, and $1FFD's all-RAM
+  layouts put RAM in slot 0 too.
+- The gate array has its own contention table, written over the shared one. It delays memory reads
+  and writes only: the bus leaves ports, internal cycles and refreshes alone. There is no snow and
+  no late timing.
+- Its floating bus keeps two latches: the last byte through contended memory and the last byte the
+  gate array read. `ReadMemory`, the IDE's read, must not touch them.
+- Its port $FE reads bit 6 as 0 with no tape playing (`_portFeSensesEar`).
+- The clock multiplier is an addition: the C core never sets its own, so that IDE runs this machine
+  at 1x only.
+- The floppy controller is not ported yet, so a model with drives answers as one without.
+- Amstrad's notice, `Roms/spp3-roms-readme.txt`, must stay with its ROMs.
+
 `Spectrum/ZxSpectrumCore.Tape.cs` is the tape device, ported from zx-spectrum-tape.c: the ROM's fast-load
 trap, real-time playback through the EAR bit, and SAVE, whose pulses on the MIC bit it turns back
 into blocks. `ZxSpectrumCore` is the machine's `ITapeDeck`. On the 128K the trap works only while
-ROM 1, the 48 BASIC, is paged in. A SAVE ends once the MIC bit is still for 75 frames, not the C
+ROM 1, the 48 BASIC, is paged in, and on the +2A/+3 while ROM 3 is. A SAVE ends once the MIC bit is still for 75 frames, not the C
 core's 3,500,000 T-states, which the ROM's 50-frame wait between the header and the data passes
 on the 128K and at 2x.
 
