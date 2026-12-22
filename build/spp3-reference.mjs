@@ -260,8 +260,175 @@ const scenarios = [
   { name: "paging-exercise", roms: "spp3-41", frames: 190, program: pagingExercise() },
   /* The menu's Loader, with a tape in the deck and no drive */
   { name: "tape-fast", roms: "spp3-41", frames: 400, tape, fastLoad: true, keys: typing([["ENTER"]]) },
-  { name: "tape-real", roms: "spp3-41", frames: 1400, tape, fastLoad: false, keys: typing([["ENTER"]]) }
+  { name: "tape-real", roms: "spp3-41", frames: 1400, tape, fastLoad: false, keys: typing([["ENTER"]]) },
+  /* The +3 with an empty disk in drive A: +3 BASIC, then CAT */
+  {
+    name: "disk-cat",
+    roms: "spp3-41",
+    drives: 1,
+    disks: [blankDisk()],
+    frames: 620,
+    keys: typing([60, DOWN, ["ENTER"], 40, ["C"], ["A"], ["T"], ["ENTER"]])
+  }
 ];
+
+/*
+ * A disk as the core's tables have it: the port's test makes a DiskImage of it. A sector is
+ * [C, H, R, N, ST1, ST2, stored length, copies]; its bytes are `fill`, or, without one, diskByte of
+ * their place in the disk's data.
+ */
+function blankDisk() {
+  const tracks = [];
+  for (let c = 0; c < 40; c++) {
+    tracks.push([1, 2, 3, 4, 5, 6, 7, 8, 9].map((r) => [c, 0, r, 2, 0, 0, 512, 1]));
+  }
+  return { cylinders: 40, sides: 1, fill: 0xe5, tracks };
+}
+
+function diskByte(disk, offset) {
+  return disk.fill ?? (offset * 7 + (offset >> 8) * 13) & 0xff;
+}
+
+/* Uploads a disk as the current Klive IDE does (syncDiskMediaToWasmV2); null is an unformatted track */
+function insertDisk(x, drive, disk, writeProtected) {
+  const length = disk.tracks.flat().reduce((sum, s) => sum + (s ? s[6] * s[7] : 0), 0);
+  const ok = [x.spp3eDiskBeginUpload(drive, length, writeProtected ? 1 : 0, disk.cylinders, disk.sides)];
+  let offset = 0;
+  disk.tracks.forEach((sectors, index) => {
+    if (!sectors) return;
+    ok.push(x.spp3eDiskUploadTrack(drive, Math.floor(index / disk.sides), index % disk.sides, 0x4e, 0xe5, 2));
+    for (const [c, h, r, n, st1, st2, size, copies] of sectors) {
+      for (let i = 0; i < size * copies; i++) x.spp3eDiskWriteData(drive, offset + i, diskByte(disk, offset + i));
+      const id = (c | (h << 8) | (r << 16) | (n << 24)) >>> 0;
+      ok.push(x.spp3eDiskUploadSector(drive, id, st1 | (st2 << 8) | (copies << 16), offset, size));
+      offset += size * copies;
+    }
+  });
+  ok.push(x.spp3eDiskFinishUpload(drive));
+  if (ok.includes(0)) throw new Error("The core refused the disk");
+}
+
+/* The controller's registers and the selected drive's */
+function fdcState(x) {
+  const drive = x.spp3eFdcGetCurrentDrive();
+  return [
+    x.spp3eFdcGetMainStatusRegister(), x.spp3eFdcGetStatusRegister0(), x.spp3eFdcGetStatusRegister1(),
+    x.spp3eFdcGetStatusRegister2(), x.spp3eFdcGetStatusRegister3(), x.spp3eFdcGetOperationPhase(),
+    x.spp3eFdcGetCommandId(), x.spp3eFdcGetCommandBytesReceived(), x.spp3eFdcGetResultBytesLeft(), drive,
+    x.spp3eDiskGetCurrentCylinder(drive), x.spp3eDiskGetCurrentHead(drive), x.spp3eDiskGetMotorSpeed(drive)
+  ];
+}
+
+/*
+ * The controller alone (Q3): random commands, sent through its ports to awkward random disks, mostly
+ * for sectors that are there. Upd765ReferenceTests sends the same and compares every byte. The disks
+ * are write-protected, so the writing commands are refused.
+ */
+async function controllerCommands() {
+  let seed = 20261222;
+  const random = (n) => {
+    seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
+    return (seed >>> 8) % n;
+  };
+  const oneIn = (n) => random(n) === 0;
+  const randomDisk = () => {
+    const sides = 1 + random(2);
+    const cylinders = 3 + random(4);
+    const tracks = [];
+    for (let t = 0; t < cylinders * sides; t++) {
+      if (oneIn(8)) {
+        tracks.push(null);
+        continue;
+      }
+      const cylinder = Math.floor(t / sides);
+      const count = 1 + random(10);
+      const n = random(4);
+      tracks.push(Array.from({ length: count }, (_, i) => {
+        const size = oneIn(5) ? random(4) : n;
+        const copies = oneIn(6) ? 2 + random(3) : 1;
+        const status = random(12);
+        return [
+          oneIn(15) ? (oneIn(3) ? 0xff : random(8)) : cylinder,
+          oneIn(15) ? random(2) : t % sides,
+          oneIn(15) ? 1 + random(count) : i + 1,
+          size,
+          status === 0 ? 0x20 : 0,
+          status === 0 ? 0x20 : status === 1 ? 0x40 : status === 2 ? 0x01 : status === 3 ? 0x60 : 0,
+          copies === 1 && oneIn(10) ? 1 + random(128 << size) : 128 << size,
+          copies
+        ];
+      }));
+    }
+    return { cylinders, sides, tracks };
+  };
+
+  const cases = [];
+  for (let number = 0; number < 12; number++) {
+    const drives = 1 + (number % 2);
+    const disks = Array.from({ length: drives }, randomDisk);
+    const x = await createMachine({ roms: "spp3-41", drives });
+    disks.forEach((disk, drive) => insertDisk(x, drive, disk, true));
+    /* The motors: $1FFD turns the selected drive's */
+    const steps = [];
+    const step = (command, host, frames) => {
+      for (const b of command) x.spp3eWritePort(0x3ffd, b);
+      let data = 0;
+      let hash = 0x811c9dc5;
+      let written = 0;
+      for (let guard = 0; x.spp3eFdcGetOperationPhase() === 1; guard++) {
+        if (guard > 200000) throw new Error("A command that does not end");
+        if (x.spp3eReadPort(0x2ffd) & 0x40) {
+          hash = fnv1a([x.spp3eReadPort(0x3ffd)], hash);
+          data++;
+        } else {
+          x.spp3eWritePort(0x3ffd, host < 0 ? diskByte(disks[0], -host - 1 + written) : host);
+          written++;
+        }
+      }
+      const result = [];
+      while (x.spp3eFdcGetOperationPhase() === 2) result.push(x.spp3eReadPort(0x3ffd));
+      for (let i = 0; i < frames; i++) x.spp3eExecuteFrame();
+      steps.push({ command, host, frames, data, hash, written, result, state: fdcState(x) });
+    };
+    for (let drive = 0; drive < drives; drive++) {
+      step([0x04, drive], 0, 0);
+      x.spp3eWritePort(0x1ffd, 0x08);
+      for (let i = 0; i < 60; i++) x.spp3eExecuteFrame();
+    }
+    for (let i = 0; i < 120; i++) {
+      const unit = oneIn(6) ? random(8) : random(drives) | (random(2) << 2);
+      const drive = unit & 1 && drives > 1 ? 1 : 0;
+      const disk = disks[drive];
+      const cylinder = x.spp3eDiskGetCurrentCylinder(drive);
+      const head = disk.sides > 1 ? (unit >> 2) & 1 : 0;
+      const sectors = cylinder < disk.cylinders ? disk.tracks[cylinder * disk.sides + head] : null;
+      const [c, h, r, n] = sectors && !oneIn(8)
+        ? sectors[random(sectors.length)]
+        : [random(8), random(2), random(12), random(5)];
+      const eot = oneIn(4) ? random(12) : r + random(3);
+      const dtl = oneIn(2) ? 0xff : random(256);
+      const flags = (oneIn(3) ? 0x80 : 0) | (oneIn(3) ? 0x20 : 0) | 0x40;
+      const rest = [unit, c, h, r, n, eot, 0x2a, dtl];
+      const kind = random(20);
+      if (kind < 4) step([0x0f, unit, random(oneIn(5) ? 256 : disk.cylinders + 1)], 0, 0);
+      else if (kind === 4) step([0x07, unit], 0, 0);
+      else if (kind === 5) step([0x08], 0, 0);
+      else if (kind === 6) step([0x04, unit], 0, 0);
+      else if (kind === 7) step([0x4a, unit], 0, random(3));
+      else if (kind === 8) step([0x03, random(256), random(256)], 0, 0);
+      else if (kind === 9) step([0x42 | (flags & 0xa0), ...rest], 0, 0);
+      else if (kind === 10) step([0x45, ...rest], 0, 0);
+      else if (kind === 11) step([0x4d, unit, 2, 9, 0x2a, 0xe5], 0, 0);
+      else if (kind === 12) step([random(256) & 0xf0 | 0x0b], 0, 0);
+      else if (kind < 15) {
+        const place = oneIn(2) ? -1 - 128 * random(40) : [0x00, 0xff, 0x80, 0xfe][random(4)];
+        step([[0x11, 0x19, 0x1d][random(3)] | flags, ...rest], place, 0);
+      } else step([(oneIn(4) ? 0x0c : 0x06) | flags, ...rest], 0, 0);
+    }
+    cases.push({ drives, disks, steps });
+  }
+  return cases;
+}
 
 /* A .tap file's blocks: each a 16-bit length, then the bytes */
 function tapBlocks(file) {
@@ -305,9 +472,10 @@ async function createMachine(scenario) {
     const bytes = readFileSync(join(romFolder, `${scenario.roms}-${rom}.rom`));
     for (let i = 0; i < bytes.length; i++) x.spp3eUploadRomByte(rom, i, bytes[i]);
   }
-  /* No drive: the disk session comes with the floppy controller. The reset takes the tape out */
-  x.spp3eSetFdcEnabledDriveCount(0);
+  /* The reset takes the tape and the disks out */
+  x.spp3eSetFdcEnabledDriveCount(scenario.drives ?? 0);
   x.spp3eHardReset();
+  (scenario.disks ?? []).forEach((disk, drive) => insertDisk(x, drive, disk, true));
   return x;
 }
 
@@ -404,7 +572,9 @@ for (const scenario of scenarios) {
       x.spp3eSetCpuPc(program.pc);
     }
     x.spp3eExecuteFrame();
-    records.push(frameRecord(x, frame));
+    const record = frameRecord(x, frame);
+    if (scenario.drives) record.fdc = fdcState(x);
+    records.push(record);
   }
   const { instructions, ...settings } = scenario;
   const file = { core: coreCommit, ...settings, keys: scenario.keys ?? [], records };
@@ -417,3 +587,7 @@ for (const scenario of scenarios) {
     console.log(`${scenario.name}: ${TRACED_INSTRUCTIONS} instructions, ${trace.length} bytes`);
   }
 }
+
+const cases = await controllerCommands();
+writeFileSync(join(outDir, "controller-commands.json"), JSON.stringify({ core: coreCommit, cases }) + "\n");
+console.log(`controller-commands: ${cases.reduce((sum, c) => sum + c.steps.length, 0)} commands`);

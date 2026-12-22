@@ -192,7 +192,7 @@ public sealed partial class ZxSpectrumP3Machine
         _specialConfigMode = (byte)((value >> 1) & 0x03);
         _selectedRom = (byte)((_selectedRom & 0x01) | (_specialConfigMode & 0x02));
         _diskMotorOn = (value & 0x08) != 0;
-        // The floppy controller (step 6): spp3eFdcSetMotor(spp3eDiskMotorOn).
+        _fdc.SetMotor(_diskMotorOn);
         RebuildMemorySlotMap();
     }
 

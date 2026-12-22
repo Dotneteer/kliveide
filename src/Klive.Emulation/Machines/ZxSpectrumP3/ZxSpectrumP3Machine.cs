@@ -2,8 +2,7 @@
 // 9189b86a72 (ZX Spectrum +2A/+3 plan, N1-N6): the gate array's timing, the CPU hooks, the ports,
 // the lifecycle and the frame. Not ported: the DivMMC, RZX, the tact rebase (48K plan, N5), and the
 // history, profile, condition and debug-loop parts; the code keeps a comment where they hook in.
-// The floppy controller comes with the plan's step 6; until then its ports answer as on a machine
-// with no drive. The AY is the shared core's (ZxSpectrumCore.Psg.cs).
+// The floppy controller is Upd765.cs, and the AY the shared core's (ZxSpectrumCore.Psg.cs).
 //
 // One addition: the clock multiplier. The C core has the variable, which nothing sets, so the
 // current Klive IDE runs this machine at 1x only; here it works as the 128K's.
@@ -54,6 +53,7 @@ public sealed partial class ZxSpectrumP3Machine : ZxSpectrumCore, IMachine
         _portFeSensesEar = false;
         _ulaSnowEnabled = false;
         Model = model;
+        _fdc = new Upd765(model.DriveCount);
         if (roms is null)
         {
             LoadRoms();
@@ -135,10 +135,12 @@ public sealed partial class ZxSpectrumP3Machine : ZxSpectrumCore, IMachine
         {
             return 0xff;
         }
-        if ((address & 0xf002) is 0x2000 or 0x3000)
+        switch (address & 0xf002)
         {
-            // The floppy controller (step 6): $2FFD its main status, $3FFD its data; $FF with no drive.
-            return 0xff;
+            case 0x2000:
+                return _fdc.ReadMainStatusRegister();
+            case 0x3000:
+                return _fdc.ReadDataRegister();
         }
         return (address & 0x0003) == 0x0001 && _pagingEnabled ? ReadFloatingBusP3() : (byte)0xff;
     }
@@ -158,11 +160,69 @@ public sealed partial class ZxSpectrumP3Machine : ZxSpectrumCore, IMachine
                 WritePort7ffd(value);
                 return;
         }
-        if ((address & 0xf002) == 0x1000)
+        switch (address & 0xf002)
         {
-            WritePort1ffd(value);
+            case 0x1000:
+                WritePort1ffd(value);
+                return;
+            case 0x3000:
+                _fdc.WriteDataRegister(value);
+                return;
         }
-        // The floppy controller (step 6): $3FFD, (address & 0xf002) == 0x3000, writes its data.
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // The disks (D3: the C's upload functions are one InsertDisk)
+
+    private Upd765 _fdc;
+
+    /// <summary>
+    /// Puts a disk in a drive, 0 for A: or 1 for B:, in place of the one in it. The machine keeps a
+    /// copy. A disk larger than the drive holds is a <see cref="Media.DiskFormatException"/>, and the
+    /// drive keeps its own.
+    /// </summary>
+    public void InsertDisk(int drive, Media.DiskImage disk, bool writeProtected)
+    {
+        ArgumentNullException.ThrowIfNull(disk);
+        CheckDrive(drive);
+        _fdc.Drive(drive).Insert(disk, writeProtected);
+    }
+
+    /// <summary>Takes the disk out of a drive.</summary>
+    public void EjectDisk(int drive)
+    {
+        CheckDrive(drive);
+        _fdc.Drive(drive).Eject();
+    }
+
+    /// <summary>Whether a drive has a disk.</summary>
+    public bool HasDisk(int drive)
+    {
+        CheckDrive(drive);
+        return _fdc.Drive(drive).HasDisk;
+    }
+
+    /// <summary>Whether the disk in a drive is write-protected.</summary>
+    public bool IsDiskWriteProtected(int drive)
+    {
+        CheckDrive(drive);
+        return _fdc.Drive(drive).WriteProtected;
+    }
+
+    /// <summary>Sets or clears the write protection of the disk in a drive.</summary>
+    public void SetDiskWriteProtected(int drive, bool value)
+    {
+        CheckDrive(drive);
+        _fdc.Drive(drive).WriteProtected = value;
+    }
+
+    /* The controller, for the tests */
+    internal Upd765 Fdc => _fdc;
+
+    private void CheckDrive(int drive)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(drive);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(drive, Model.DriveCount);
     }
 
     // ------------------------------------------------------------------------------------------
@@ -262,7 +322,7 @@ public sealed partial class ZxSpectrumP3Machine : ZxSpectrumCore, IMachine
         _nextFrameStartTact += _tactsInCurrentFrame;
         _frames++;
         _cpuFrameSliceInstructions = 0;
-        // The floppy controller (step 6): spp3eFdcOnFrameCompleted() turns its motors here.
+        _fdc.OnFrameCompleted();
     }
 
     /*
@@ -293,8 +353,8 @@ public sealed partial class ZxSpectrumP3Machine : ZxSpectrumCore, IMachine
     }
 
     /// <summary>
-    /// The reset button: the CPU, the paging and the machine's state restart, and the tape is taken
-    /// out (spp3eReset clears it); the memory stays.
+    /// The reset button: the CPU, the paging and the machine's state restart, and the tape and the
+    /// disks are taken out (spp3eReset clears them); the memory stays.
     /// </summary>
     public void Reset()
     {
@@ -326,7 +386,7 @@ public sealed partial class ZxSpectrumP3Machine : ZxSpectrumCore, IMachine
         ResetPsg();
         ResetAudio();
         TapeClear();
-        // The floppy controller (step 6): spp3eFdcReset().
+        _fdc.Reset();
         ResetKeyboard();
         RenderUlaDisplay();
     }
@@ -345,6 +405,7 @@ public sealed partial class ZxSpectrumP3Machine : ZxSpectrumCore, IMachine
     {
         CheckModel(model);
         Model = model;
+        _fdc = new Upd765(model.DriveCount);
         LoadRoms();
         HardReset();
     }

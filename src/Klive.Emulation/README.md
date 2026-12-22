@@ -79,7 +79,7 @@ in the C core. Its AY answers $FFFD and $BFFD, and its sample joins the beeper's
 beeper's hooks. The ROMs are embedded (`Klive.Emulation.Roms.sp128-0.rom` and `sp128-1.rom`).
 
 `Machines/ZxSpectrumP3/` holds Amstrad's +2A and +3, and the +2E and +3E, ported from spp3e.c:
-`ZxSpectrumP3Machine` and `ZxSpectrumP3Bus`. A `ZxSpectrumP3Model` is one of four embedded ROM sets
+`ZxSpectrumP3Machine`, `ZxSpectrumP3Bus`, and its floppy controller, `Upd765` with its `DiskDrive`s. A `ZxSpectrumP3Model` is one of four embedded ROM sets
 and 0, 1 or 2 drives; a hard reset makes the machine another model.
 
 - Four ROMs and eight RAM banks are one array. $7FFD and $1FFD page it by slot, and $1FFD's all-RAM
@@ -92,7 +92,12 @@ and 0, 1 or 2 drives; a hard reset makes the machine another model.
 - Its port $FE reads bit 6 as 0 with no tape playing (`_portFeSensesEar`).
 - The clock multiplier is an addition: the C core never sets its own, so that IDE runs this machine
   at 1x only.
-- The floppy controller is not ported yet, so a model with drives answers as one without.
+- The controller works at a port access, and its motors at the end of a frame: a seek and a sector
+  take no time. `InsertDisk` copies a `DiskImage` into the drive's tables. A reset takes the disks
+  out, as in the C core, so the host puts them in again.
+- The writing commands are not ported yet: they answer as on a write-protected disk.
+- The +3 does not wire the controller's TC input, so every read ends with an abnormal termination
+  and End of Cylinder. +3DOS expects it.
 - Amstrad's notice, `Roms/spp3-roms-readme.txt`, must stay with its ROMs.
 
 `Spectrum/ZxSpectrumCore.Tape.cs` is the tape device, ported from zx-spectrum-tape.c: the ROM's fast-load
@@ -154,6 +159,9 @@ node build/sp48-reference.mjs ../kliveide
 node build/sp128-reference.mjs ../kliveide
 node build/spp3-reference.mjs ../kliveide
 ```
+
+`tests/Klive.Emulation.Tests/ZxSpectrumP3/Reference/controller-commands.json` holds random commands
+sent to the C core's floppy controller, on random disks, with what it answered. `Upd765ReferenceTests` sends the same to the port.
 
 A scenario that runs its own code under the +2A/+3's ROM 3 must clear bit 4 of FLAGS (IY+1) first,
 as 48 BASIC does. While it is set, that ROM's interrupt handler times the disk motor and pages by the

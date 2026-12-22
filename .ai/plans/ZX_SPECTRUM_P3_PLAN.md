@@ -1,6 +1,6 @@
 # ZX Spectrum +2A/+3 plan
 
-**Status: in progress.** Steps 1 to 5 are built. The author started it without answering the questions at
+**Status: in progress.** Steps 1 to 6 are built. The author started it without answering the questions at
 the end, so the plan's defaults hold: all eleven models, no grey +2, and $1FFD as in the C core.
 
 ## Goal
@@ -124,7 +124,7 @@ T (tape), U (user interface), Q (testing), F (performance).
   the media strip and does not lose the machine's copy. The changes are flushed when the machine
   stops, the disk is ejected or the app closes.
 - **D6. The drives' memory exists only with drives.** The C clears 1 MB a drive at each reset; the
-  port clears what the disk used.
+  port makes a drive's memory for its first disk, and clears what the disk used.
 
 ## 3. Running, keyboard and tape
 
@@ -209,7 +209,7 @@ Each step is one reviewable commit, with its tests and the documentation it chan
    all-RAM layouts, the AY, the floating bus and the sound allocate nothing). The machine thread's
    allocation test comes with step 4, and F2 is measured again with the controller in step 9.
 4. [x] **The machine in the host** (R1 for the tape, K1, U1, U2, U5): every model runs from the menu.
-   Until step 6 the +3 models have no controller, so they start as a machine without drives.
+   Until step 6 the +3 models had no controller, so they started as a machine without drives.
    *Tests:* Q6's models. A model change within the machine takes the tape out and sets the speed
    back, so `MachineController.Configure` gives both again. The smoke test's tour still shows the
    128K; the kits' check of these ROMs is step 9's.
@@ -218,8 +218,12 @@ Each step is one reviewable commit, with its tests and the documentation it chan
    writes for the corpus, the blank disks and four changed disks (`build/dsk-reference.mjs`). Its
    surface view (`DiskSurface.ts`) is not ported: it is for the Disk Explorer, not the controller.
    Its tests' third-party images are not in this repository.
-6. [ ] **The controller reads** (D2, D3, D6): drives, motor, seeks and the reading commands.
-   *Tests:* Q3's reading cases; CAT, LOAD and booting a disk with the real ROMs (Q4).
+6. [x] **The controller reads** (D2, D3, D6): drives, motor, seeks and the reading commands, SCAN
+   among them. The writing commands answer as on a write-protected disk until step 7. *Tests:* Q3's
+   reading cases; CAT, LOAD and booting a disk with the real ROMs (Q4), in all four sets. Two
+   reference runs came early: CAT on a +3 after every frame, and 1,458 random commands on random
+   disks. Nothing differed from the C core. The host cannot insert a disk until step 8, but its +3
+   models now start as a +3.
 7. [ ] **The controller writes** (D4): WRITE, WRITE DELETED, FORMAT and the changes. *Tests:* Q3's
    and Q4's writing cases, and Q2's disk session against the C core.
 8. [ ] **Disks in the host** (D5, R1, U3, U4). *Tests:* Q6's disks.

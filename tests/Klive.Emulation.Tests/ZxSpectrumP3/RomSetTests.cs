@@ -1,7 +1,7 @@
 // Ported from the current Klive IDE's test/zxSpectrum/p3-rom-sets.test.ts and
 // test/machines/p3-rom-images.test.ts, commit 9189b86a72 (ZX Spectrum +2A/+3 plan, Q1): the ROM
-// images, and every ROM set booting to its menu and loading a tape. Injecting code and booting a
-// disk come with the code injection and the floppy controller.
+// images, and every ROM set booting to its menu and loading a tape. Its disks are in Plus3DosTests.cs;
+// injecting code comes with the code injection.
 
 using System.Text;
 using Klive.Emulation.Machines.ZxSpectrumP3;
@@ -36,15 +36,21 @@ public class RomSetTests(ITestOutputHelper output)
         }
     }
 
-    /* Without a drive the ROMs call the machine a +2A or a +2E; the +3's banner comes with its drives (step 6) */
+    /* Without a drive the ROMs call the machine a +2A or a +2E */
     [Theory]
-    [InlineData(ZxSpectrumP3RomSet.Plus3E, "128 +2e", "Loader", false)]
-    [InlineData(ZxSpectrumP3RomSet.Amstrad40, "128 +2A", "Loader", true)]
-    [InlineData(ZxSpectrumP3RomSet.Amstrad41, "128 +2A", "Loader", true)]
-    [InlineData(ZxSpectrumP3RomSet.Amstrad41Spanish, "128 +2A", "Cargador", true)]
-    public void Boots_to_its_start_up_menu(ZxSpectrumP3RomSet romSet, string banner, string loader, bool amstrad)
+    [InlineData(ZxSpectrumP3RomSet.Plus3E, 0, "128 +2e", "Loader", false)]
+    [InlineData(ZxSpectrumP3RomSet.Plus3E, 1, "128 +3e", "Loader", false)]
+    [InlineData(ZxSpectrumP3RomSet.Plus3E, 2, "128 +3e", "Loader", false)]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad40, 0, "128 +2A", "Loader", true)]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad40, 1, "128 +3", "Loader", true)]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad41, 0, "128 +2A", "Loader", true)]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad41, 1, "128 +3", "Loader", true)]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad41, 2, "128 +3", "Loader", true)]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad41Spanish, 0, "128 +2A", "Cargador", true)]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad41Spanish, 1, "128 +3", "Cargador", true)]
+    public void Boots_to_its_start_up_menu(ZxSpectrumP3RomSet romSet, int drives, string banner, string loader, bool amstrad)
     {
-        var s = KitSession.P3(new ZxSpectrumP3Model(romSet, 0));
+        var s = KitSession.P3(new ZxSpectrumP3Model(romSet, drives));
 
         s.BootToMenuP3().RunFrames(5);
 
@@ -58,14 +64,19 @@ public class RomSetTests(ITestOutputHelper output)
         Assert.Equal(!amstrad, text.Contains("Garry Lancaster", StringComparison.Ordinal));
     }
 
+    /* With a drive the Loader looks for a disk first, and with none in it goes on to the tape */
     [Theory]
-    [InlineData(ZxSpectrumP3RomSet.Plus3E)]
-    [InlineData(ZxSpectrumP3RomSet.Amstrad40)]
-    [InlineData(ZxSpectrumP3RomSet.Amstrad41)]
-    [InlineData(ZxSpectrumP3RomSet.Amstrad41Spanish)]
-    public void The_Loader_fast_loads_a_tape(ZxSpectrumP3RomSet romSet)
+    [InlineData(ZxSpectrumP3RomSet.Plus3E, 0)]
+    [InlineData(ZxSpectrumP3RomSet.Plus3E, 1)]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad40, 0)]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad40, 1)]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad41, 0)]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad41, 1)]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad41Spanish, 0)]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad41Spanish, 1)]
+    public void The_Loader_fast_loads_a_tape(ZxSpectrumP3RomSet romSet, int drives)
     {
-        var s = KitSession.P3(new ZxSpectrumP3Model(romSet, 0));
+        var s = KitSession.P3(new ZxSpectrumP3Model(romSet, drives));
         var tape = Directory.GetFiles(Path.Combine(KitSession.KitFolder, FloatingBusTest), "*.tap").Single();
         s.LoadTape(tape);
 

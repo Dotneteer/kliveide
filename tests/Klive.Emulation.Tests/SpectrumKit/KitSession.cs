@@ -198,6 +198,23 @@ internal sealed class KitSession
     /// <summary>Presses a chord: held 5 frames, then 10 frames free.</summary>
     public KitSession Press(params SpectrumKey[] keys) => TypeKeys([keys], hold: 5, gap: 10);
 
+    /// <summary>Types lower-case letters, digits, spaces, quotes and colons, as +3 BASIC takes them, a key at a time.</summary>
+    public KitSession TypeText(string text)
+    {
+        foreach (var c in text)
+        {
+            Press(c switch
+            {
+                ' ' => [SpectrumKey.Space],
+                '"' => [SpectrumKey.SShift, SpectrumKey.P],
+                ':' => [SpectrumKey.SShift, SpectrumKey.Z],
+                >= '0' and <= '9' => [Enum.Parse<SpectrumKey>($"N{c}")],
+                _ => [Enum.Parse<SpectrumKey>(char.ToUpperInvariant(c).ToString())],
+            });
+        }
+        return this;
+    }
+
     /// <summary>
     /// The character in a screen cell (row 0-23, column 0-31), found by comparing the cell's eight
     /// pixel rows with the 48 BASIC ROM's character set (codes 32-127), INVERSE or not;

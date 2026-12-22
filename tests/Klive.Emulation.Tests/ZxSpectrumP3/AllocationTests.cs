@@ -2,6 +2,7 @@
 // writes the AY, reads the floating bus, switches the screen and samples the sound.
 
 using System.Text.Json;
+using Klive.Emulation.Machines.ZxSpectrumP3;
 using Xunit;
 
 namespace Klive.Emulation.Tests.ZxSpectrumP3;
@@ -18,7 +19,7 @@ public class AllocationTests
         var program = JsonDocument.Parse(File.ReadAllText(file)).RootElement.GetProperty("program");
         var bytes = program.GetProperty("bytes").EnumerateArray().Select(b => (byte)b.GetInt32()).ToArray();
 
-        var machine = new Klive.Emulation.Machines.ZxSpectrumP3.ZxSpectrumP3Machine();
+        var machine = new ZxSpectrumP3Machine();
         machine.SetAudioSampleRate(48_000);
         machine.SetAudioTapsEnabled(true);
         for (var frame = 0; frame < 150; frame++)
@@ -49,5 +50,44 @@ public class AllocationTests
 
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - allocated);
         Assert.Equal(0x3e, machine.GetAyRegisterValue(7));
+    }
+
+    [Fact]
+    public void Reading_a_disk_allocates_nothing()
+    {
+        var fdc = new FdcSession("plus3-format0");
+        var machine = fdc.Machine;
+        ReadTrackZero(machine);
+        var bytes = 0;
+
+        var allocated = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 10; i++)
+        {
+            bytes += ReadTrackZero(machine);
+            machine.ExecuteFrame();
+        }
+
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - allocated);
+        Assert.Equal(10 * 9 * 512, bytes);
+    }
+
+    /* READ DATA of the nine sectors, and its result; how many bytes came from the disk */
+    private static int ReadTrackZero(ZxSpectrumP3Machine machine)
+    {
+        foreach (var b in (ReadOnlySpan<byte>)[0x46, 0x00, 0, 0, 1, 2, 9, 0x2a, 0xff])
+        {
+            machine.WritePort(FdcSession.DataPort, b);
+        }
+        var bytes = 0;
+        while (machine.Fdc.Phase == Upd765Phase.Execution)
+        {
+            machine.ReadPort(FdcSession.DataPort);
+            bytes++;
+        }
+        while (machine.Fdc.Phase == Upd765Phase.Result)
+        {
+            machine.ReadPort(FdcSession.DataPort);
+        }
+        return bytes;
     }
 }

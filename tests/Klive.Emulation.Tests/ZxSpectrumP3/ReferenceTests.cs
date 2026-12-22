@@ -31,6 +31,7 @@ public class ReferenceTests
     [InlineData("paging-exercise")]
     [InlineData("tape-fast")]
     [InlineData("tape-real")]
+    [InlineData("disk-cat")]
     public void Every_frame_matches_the_C_core(string scenarioName)
     {
         var scenario = LoadScenario(scenarioName);
@@ -57,7 +58,7 @@ public class ReferenceTests
             machine.ExecuteFrame();
 
             var expected = scenario.Records[frame].ToString();
-            var actual = Record(machine, frame).ToString();
+            var actual = (Record(machine, frame) with { Fdc = scenario.Drives > 0 ? DiskSpec.FdcState(machine) : null }).ToString();
             if (actual != expected)
             {
                 Assert.Fail($"{scenarioName}: frame {frame} differs from the C core.\n" +
@@ -105,7 +106,11 @@ public class ReferenceTests
             "spp3-41es" => ZxSpectrumP3RomSet.Amstrad41Spanish,
             _ => throw new InvalidDataException(scenario.Roms),
         };
-        var machine = new ZxSpectrumP3Machine(new ZxSpectrumP3Model(romSet, 0));
+        var machine = new ZxSpectrumP3Machine(new ZxSpectrumP3Model(romSet, scenario.Drives));
+        for (var drive = 0; drive < (scenario.Disks?.Length ?? 0); drive++)
+        {
+            machine.InsertDisk(drive, scenario.Disks![drive].ToDiskImage(), writeProtected: true);
+        }
         if (scenario.Tape is { } tape)
         {
             // The reset takes the tape out, so it goes in after, as in the script.
@@ -193,7 +198,7 @@ public class ReferenceTests
 
     private sealed record Scenario(
         string Name, string Roms, int Frames, KeyEvent[] Keys, FrameRecord[] Records, string? Tape, bool FastLoad,
-        Program? Program);
+        Program? Program, int Drives, DiskSpec[]? Disks);
 
     private sealed record KeyEvent(int Frame, int Key, bool Down);
 
@@ -209,7 +214,7 @@ public class ReferenceTests
         uint Tacts, uint Frames, int Border,
         int Port7ffd, int Port1ffd, int SelectedRom, int SelectedBank, bool PagingEnabled, bool ShadowScreen,
         bool SpecialPaging, int LastContended, int LastUlaRead, uint ContentionDelay,
-        uint[] Banks, uint Pixels, int AudioSamples, uint Audio)
+        uint[] Banks, uint Pixels, int AudioSamples, uint Audio, int[]? Fdc = null)
     {
         /* The record with the banks' checksums, which the generated ToString shows only as a type */
         public override string ToString() =>
@@ -219,6 +224,7 @@ public class ReferenceTests
             $"7ffd={Port7ffd:X2} 1ffd={Port1ffd:X2} rom={SelectedRom} bank={SelectedBank} paging={PagingEnabled} shadow={ShadowScreen} " +
             $"special={SpecialPaging} contended={LastContended:X2} ulaRead={LastUlaRead:X2} delay={ContentionDelay} " +
             $"banks=[{string.Join(',', Banks.Select(b => b.ToString("X8", System.Globalization.CultureInfo.InvariantCulture)))}] pixels={Pixels:X8} " +
-            $"audioSamples={AudioSamples} audio={Audio:X8}";
+            $"audioSamples={AudioSamples} audio={Audio:X8}" +
+            (Fdc is null ? "" : $" fdc=[{string.Join(',', Fdc)}]");
     }
 }
