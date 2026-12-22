@@ -1,6 +1,6 @@
 # ZX Spectrum +2A/+3 plan
 
-**Status: in progress.** Steps 1 to 8 are built. The author started it without answering the questions at
+**Status: built.** All nine steps are done; Q-C is still open, for both IDEs. The author started it without answering the questions at
 the end, so the plan's defaults hold: all eleven models, no grey +2, and $1FFD as in the C core.
 
 ## Goal
@@ -103,7 +103,10 @@ T (tape), U (user interface), Q (testing), F (performance).
   the machine is a hard reset, as for the 48K's models.
 - **N7. The ROMs are embedded resources**, 16 files of 16K. Amstrad's notice
   (`spp3-roms-readme.txt`) must stay with them, so it is copied beside them and shipped.
-  *To check:* the +3E ROMs' terms, and where the kits carry the notices.
+  The kits carry the notices as files in `Licenses/Roms`. The +3E ROMs have a notice of ours,
+  `spp3e-roms-readme.txt`: Amstrad's terms apply to them as derived code, and the modifications are
+  copyright Garry Lancaster. This follows the notice the zxsp emulator ships with its ROMs; a search
+  found no terms by Lancaster himself, so *to check* with him before a public release.
 - **N8. Not now:** DivMMC, RZX, history, profile and the debug loop. A comment marks where each
   hooks in.
 
@@ -136,7 +139,9 @@ T (tape), U (user interface), Q (testing), F (performance).
 - **T1. The fast-load trap works only while ROM 3 is selected** (`spp3eUpdateTapeMode`). A reset
   takes the tape out, and the host puts it back (128K T1a).
 - **T2. SAVE to tape** works as on the 128K, with its limit of 75 frames. This differs from the C
-  core on purpose (128K T2).
+  core on purpose (128K T2). It differs once more: +3 BASIC enters SA-BYTES at $04C6, past the
+  $04C2 the C core watches, and ends a block with a pulse of 1,500 T or more, not 947. The C core,
+  and so the current IDE, captures no SAVE from +3 BASIC; the port does (step 9).
 
 ## 4. The user interface
 
@@ -239,8 +244,24 @@ Each step is one reviewable commit, with its tests and the documentation it chan
    file and outlives a reset and a model change, and a write that failed shows and is tried again.
    One file cannot be in both drives, as it would have two writers. The test at 8x found the motor's
    time wrong at a higher clock (N4a).
-9. [ ] **Tape, the kit and finishing** (T1, T2, Q5): loading through the Loader, SAVE, the picture
-   test, F2 measured again, the documentation, and the ROMs and notices in the kits.
+9. [x] **Tape, the kit and finishing** (T1, T2, Q5): loading through the Loader, SAVE, the picture
+   test, F2 measured again, the documentation, and the ROMs and notices in the kits. *Tests:*
+   `TapeTests` (the Loader in all four ROM sets, with and without a drive, and in real time; SAVE in
+   all four, and at 8x; a BREAK keeps no block) and `P3KitTests` (Slow): the ULA 128E +3 Test
+   draws the real machine's picture. The +2E saves to its RAM disk until `SAVE "t:"` chooses the tape.
+
+   F2 with the controller, on the author's Mac with other programs running. The benchmark's `disk`
+   argument makes it a +3 that reads a sector over and over, 85 a second at 1x:
+
+   | | 1x | 24x | bytes a frame |
+   |---|---|---|---|
+   | +3, reading a disk | 0.344 ms | 2.992 ms | 0 |
+   | +2A | 0.331 ms | 2.636 ms | 0 |
+   | 128K, same session | 0.321 ms | 2.970 ms | 0 |
+
+   The kits: the smoke test goes through every +2A/+3 model, and the kit command checks the
+   notices. The macOS arm64 kit passes, and its signature holds with the notices inside. The other
+   platforms' kits build on CI, from the pull request's `kits` label.
 
 ## Questions for the author
 

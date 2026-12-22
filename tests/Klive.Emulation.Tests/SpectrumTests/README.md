@@ -1,10 +1,11 @@
-# ZX Spectrum 48K and 128K test programs
+# ZX Spectrum 48K, 128K and +2A/+3 test programs
 
 Third-party test programs for the ZX Spectrum's ULA, contention, floating bus, snow and interrupt
-timing: the 48K and 128K programs of the current Klive IDE's accuracy kit
+timing: the 48K, 128K and +2A/+3 programs of the current Klive IDE's accuracy kit
 (`dev/vendor/spectrum-tests/` on `master`, commit f0f84414ca), copied for the ZX Spectrum 48K
-plan's Q3 (`.ai/plans/ZX_SPECTRUM_48_PLAN.md`) and the ZX Spectrum 128K plan's Q3
-(`.ai/plans/ZX_SPECTRUM_128_PLAN.md`).
+plan's Q3 (`.ai/plans/ZX_SPECTRUM_48_PLAN.md`), the ZX Spectrum 128K plan's Q3
+(`.ai/plans/ZX_SPECTRUM_128_PLAN.md`) and the ZX Spectrum +2A/+3 plan's Q5
+(`.ai/plans/ZX_SPECTRUM_P3_PLAN.md`).
 
 They are **not** part of Klive and are never packaged with it: they live in the test project only.
 Each one belongs to its author; Klive's MIT licence does not apply to anything in this folder.
@@ -25,8 +26,7 @@ which the ZXE wiki's test catalogue (https://github.com/redcode/ZXSpectrum/wiki/
 `kit.json` records, for every download, its URL, size and SHA-256, and whether it was an archive that
 was extracted. Archives (`.zip`, `.7z`) are stored extracted; files that were not archives are stored
 byte for byte with the depot's file names. Snow Tests is stored in part: `snow.tap`, `snow48+.tap`,
-`snow128+.tap` and `ula128.tap`. The kit's +2A/+3 program (ULA 128E +3 Test) is not here: the
-port has no +3 yet.
+`snow128+.tap` and `ula128.tap`.
 
 ## The programs
 
@@ -48,6 +48,7 @@ port has no +3 yet.
 | `ir-contention` | IR Contention | Mark Woodmass, 2023 | 48K | not stated |
 | `halt2int` | HALT2INT v3 (`halt2int.tap`, `halt2int128.tap`) | Mark Woodmass, 2022 | 48K, 128K | GPLv2 (`COPYING`); source included |
 | `ula128-timing` | ULA 128 Timing Test | azesmbog, 2012 | 128K | not stated |
+| `ula128e-plus3` | ULA 128E +3 Test | azesmbog, 2012 | +2A/+3 | not stated |
 | `timing-tests-128k` | ZX Spectrum Timing Tests - 128K v1.0 (`.szx`) | Richard and Tim Butler, 2015 | 128K | not stated |
 | `float128k` | Float128K | Mark Woodmass, 2008 | 128K | not stated |
 | `snow128n` | Snow128N | Weiv, 2023 | 128K | not stated |
@@ -67,7 +68,7 @@ what it tests and, for many, shows its result on real hardware.
   `ZxSpectrum128/SzxReader.cs` reads the blocks it holds. Its tests are compared with its authors'
   128K, a late-timing machine.
 - **The 128K programs load as the current IDE loads them:** from a hard reset to the start-up menu,
-  then ENTER on Tape Loader.
+  then ENTER on Tape Loader. The +2A/+3 program loads through the +2A's Loader in the same way.
 - **Licences.** The GPL and MIT programs may be copied with their source and licence, as they are
   here. Where the table says "not stated", the program was published freely by its author but
   without a licence; it was in this repository already, on `master`, and this copy is in the same

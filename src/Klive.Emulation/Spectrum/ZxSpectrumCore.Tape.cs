@@ -685,9 +685,7 @@ public abstract partial class ZxSpectrumCore
             }
             else if (pc == TapeSaveBytesRoutine)
             {
-                SetTapeModeInternal(TapeModeSave);
-                _tapeSaveStartCount++;
-                BeginTapeSaveCapture();
+                BeginTapeSave();
             }
             return;
         }
@@ -705,6 +703,32 @@ public abstract partial class ZxSpectrumCore
         if (_tapeMode == TapeModeSave && (pc == 0x0008 || _tacts - _tapeSaveLastMicBitTact > TapeTooLongSavePause()))
         {
             SetTapeModeInternal(TapeModePassive);
+        }
+    }
+
+    /* The ROM starts to save a block */
+    private protected void BeginTapeSave()
+    {
+        SetTapeModeInternal(TapeModeSave);
+        _tapeSaveStartCount++;
+        BeginTapeSaveCapture();
+    }
+
+    /*
+     * The ROM sent a block's last bit: the block ends here, whatever the length of the pulse that
+     * follows. The time starts again, so that pulse is too short to mean anything.
+     */
+    private protected void EndTapeSaveBlock()
+    {
+        if (_tapeMode == TapeModeSave && _tapeSavePhase == TapeSavePhaseData
+            && _tapeSavePreviousDataPulse == TapeMicPulseNone && _tapeSaveBitOffset == 0)
+        {
+            FinishTapeSaveDataBlock();
+            if (_tapeSavePhase != TapeSavePhaseError)
+            {
+                _tapeSavePhase = TapeSavePhaseNone;
+            }
+            _tapeSaveLastMicBitTact = _tacts;
         }
     }
 

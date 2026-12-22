@@ -144,6 +144,7 @@ saved documents and pop-out windows. Everything runs on Avalonia's UI thread.
 
 When the app is started with `--smoke-test`, `SmokeTest` watches the main window from the default
 layout: once it has drawn a frame, it shows every fake document and pane in turn, one a frame,
+with the emulator as each model of the 128K and the +2A/+3, whose ROMs are in the app itself,
 and the app exits with code 0; if that takes more than a minute, or a step throws, with code 1.
 The kit workflow uses this to check that each packed app starts on its own platform.
 

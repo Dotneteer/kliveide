@@ -18,5 +18,7 @@
   <ItemGroup>
     <!-- The machines' ROMs, read by their resource names (Klive.Emulation.Roms.<file>). -->
     <EmbeddedResource Include="Machines/**/Roms/*.rom" LogicalName="Klive.Emulation.Roms.%(Filename)%(Extension)" />
+    <!-- The ROMs' notices must be distributed with them: they are files beside the app, in the kits too. -->
+    <Content Include="Machines/**/Roms/*.txt" Link="Licenses/Roms/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

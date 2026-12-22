@@ -469,7 +469,7 @@ public partial class MainWindow : Window
     /// <summary>
     /// The smoke test's tour (step 28): steps that each show one fake document or one place of
     /// panes, every pane expanded, so each draws once. The side bars and the panel are shown on
-    /// the way, and the emulator shows the ZX Spectrum 128K; each step's name says what it shows.
+    /// the way, and the emulator goes through the 128K and the +2A/+3 models; each step's name says what it shows.
     /// </summary>
     internal IEnumerable<(string Name, Action Show)> TourSteps()
     {
@@ -481,12 +481,16 @@ public partial class MainWindow : Window
         }
 
         yield return ("Welcome", () => FakeDocuments.OpenWelcome());
-        // As the ZX Spectrum 128K, with its keyboard: the 128K loads its ROMs from the assembly's
-        // resources, which the AOT kit must carry. Opening the document draws a frame; a switch
-        // alone, of a machine not started, draws none in the headless tests.
+        // As the ZX Spectrum 128K and as each +2A/+3 model, the last one shown, with its keyboard: they
+        // load their ROMs from the assembly's resources, which the AOT kit must carry. Opening the
+        // document draws a frame; a switch alone, of a machine not started, draws none in the
+        // headless tests.
         yield return ("Emulator", () =>
         {
-            Machine.SwitchMachine(MachineModels.Sp128Model.CreateMachine());
+            foreach (var model in MachineModels.All.Where(m => m.MachineId != MachineModels.Sp48))
+            {
+                Machine.SwitchMachine(model.CreateMachine());
+            }
             Documents.Open(Emulator.Document);
         }
         );

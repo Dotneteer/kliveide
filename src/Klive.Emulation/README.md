@@ -104,7 +104,14 @@ and 0, 1 or 2 drives; a hard reset makes the machine another model.
   rest on the new disk.
 - The +3 does not wire the controller's TC input, so every read and write ends with an abnormal termination
   and End of Cylinder. +3DOS expects it.
-- Amstrad's notice, `Roms/spp3-roms-readme.txt`, must stay with its ROMs.
+- The motor keeps the CPU's time: a frame at a higher clock is as many motor steps as its multiplier.
+  +3DOS waits for the disk with a loop, so a motor on the frames' time is not ready when it gives up.
+- +3 BASIC enters ROM 3's SA-BYTES at $04C6, not at 48 BASIC's $04C2, and the pulse that ends its
+  blocks has no fixed length. The machine watches both entries, and ends a block at $053F with every
+  byte sent. The C core captures no SAVE from +3 BASIC.
+- The notices of the ROMs, the readmes in their `Roms` folder, must be distributed with them: the build
+  puts them in the app's `Licenses/Roms`, and the kit command fails without them. A new ROM's
+  notice goes beside the ROM, as a text file.
 
 `Spectrum/ZxSpectrumCore.Tape.cs` is the tape device, ported from zx-spectrum-tape.c: the ROM's fast-load
 trap, real-time playback through the EAR bit, and SAVE, whose pulses on the MIC bit it turns back

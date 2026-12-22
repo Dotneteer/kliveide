@@ -285,12 +285,35 @@ public sealed partial class ZxSpectrumP3Machine : ZxSpectrumCore, IMachine, IDis
         _ => 1,
     };
 
-    /* The fast-load trap, while 48 BASIC is selected (spp3eUpdateTapeMode) */
+    /*
+     * +3 BASIC enters ROM 3's SA-BYTES here, after the two instructions that push SA/LD-RET: it has
+     * a return address of its own. The C core watches $04C2 only, where 48 BASIC enters, so it captures no
+     * SAVE from +3 BASIC (plan, T2).
+     */
+    private const ushort SaveBytesFromPlus3Basic = 0x04c6;
+
+    /*
+     * SA/LD-RET, which makes the pulse that ends a block. +3 BASIC comes here through its ROM
+     * switching, so that pulse is not 48 BASIC's 947 T but 1,500 T or more, by the contention: near
+     * a 1 bit's 1,710. So the block ends when the ROM comes here with every byte sent, DE counted
+     * past 0. A BREAK comes here too, with bytes left.
+     */
+    private const ushort SaveReturn = 0x053f;
+
+    /* The fast-load trap and the SAVE's capture, while 48 BASIC is selected (spp3eUpdateTapeMode) */
     private void UpdateTapeModeP3(ushort pc)
     {
         if (_selectedRom == 3)
         {
             UpdateTapeMode(pc);
+            if (pc == SaveBytesFromPlus3Basic && _tapeMode == TapeModePassive)
+            {
+                BeginTapeSave();
+            }
+            else if (pc == SaveReturn && _cpu.DE == 0xffff)
+            {
+                EndTapeSaveBlock();
+            }
         }
     }
 
