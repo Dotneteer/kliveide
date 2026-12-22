@@ -107,6 +107,7 @@ export const E2E_CORE_TESTS: string[] = [
   "test/z88/z88-wasm-v2-loader.test.ts",
   "test/zxSpectrum/*WasmV2Machine.test.ts",
   "test/zxSpectrum/p3-*.test.ts",
+  "test/zxSpectrum/sp128-tape-save.test.ts",
   "test/zxSpectrum/*-wasm-build.test.ts",
   "test/zxSpectrum/*-wasm-v2-loader.test.ts"
 ];
