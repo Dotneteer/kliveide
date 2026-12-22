@@ -32,6 +32,8 @@ export const SD_CARD_DIVMMC = 2;
  */
 export const MEDIA_TEC1G_SD_CARD = "tec1gSdCard";
 export const SD_CARD_TEC1G = 3;
+/** The Z80-MBC2's SD card: a host folder that stands for the card's root (`src/main/mbc2-card.ts`). Unset is an empty slot */
+export const MEDIA_MBC2_SD_FOLDER = "mbc2SdFolder";
 /**
  * A ZX Spectrum Next's second SD card (card 1), on a model with two card readers (the KS3;
  * `dev/plans/ZXNEXT_KS3_FOLLOWUP_PLAN.md` phase 2). No default image: unset is an empty slot.

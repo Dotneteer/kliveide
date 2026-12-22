@@ -1,4 +1,5 @@
 import { createTec1gSession } from "../harness/tec1g";
+import { createMbc2Session } from "../harness/mbc2";
 import { TEC1G_MON3_ROM } from "@emu/machines/tec1g/Tec1gRoms";
 import { readFileSync } from "node:fs";
 import { MI_C64 } from "@common/machines/constants";
@@ -213,6 +214,16 @@ describe("hardware specs against the cores", () => {
       machine.frontPanel.raster.width,
       machine.frontPanel.raster.height
     ]);
+  });
+
+  it("Z80-MBC2", async () => {
+    const machine: any = (await createMbc2Session()).machine;
+    const spec = getHardwareSpec(machineRegistry.find((m) => m.machineId === "mbc2")!, "mbc2")!;
+    expect(spec.clockHz).toBe(machine.baseClockFrequency);
+    expect(spec.timing.perFrame).toBe(machine.tactsInFrame);
+    expect(spec.standard).toBe("VT100");
+    expect(spec.rom).toEqual([]);
+    expect([spec.display.rasterWidth, spec.display.rasterHeight]).toEqual([machine.screenWidthInPixels, machine.screenHeightInPixels]);
   });
 
   it.each(C64_PROFILES.map((p) => p.modelId))("Commodore 64 %s", async (modelId) => {

@@ -132,7 +132,7 @@ describe("a model that needs a download first", () => {
 });
 
 describe("an experimental machine", () => {
-  // --- None is experimental since the C64 shipped (D-7.1); a stand-in C64 marked as one keeps the sign tested
+  // --- A stand-in C64 marked as one keeps the sign tested on a machine with models
   const withExperimental = machineRegistry.map((m) => (m.machineId === "c64" ? { ...m, experimental: true } : m));
 
   it("is signed as experimental in the menu, and stays selectable", () => {
@@ -141,8 +141,8 @@ describe("an experimental machine", () => {
     expect(items[0].enabled).not.toBe(false);
   });
 
-  it("is none of the registry's machines: the C64, the TEC-1 and the TEC-1G shipped", () => {
-    expect(machineRegistry.filter((m) => m.experimental)).toEqual([]);
+  it("is the Z80-MBC2 only, until its milestone (f); the C64, the TEC-1 and the TEC-1G shipped", () => {
+    expect(machineRegistry.filter((m) => m.experimental).map((m) => m.machineId)).toEqual(["mbc2"]);
     const items = createMachineTypesMenu(machineRegistry, [], "c64", "c64-pal", vi.fn(), vi.fn());
     expect(shape(items)).toEqual(["✓ Commodore 64 (PAL)", "---", "Select machine…"]);
   });

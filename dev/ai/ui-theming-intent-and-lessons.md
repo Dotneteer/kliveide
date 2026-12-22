@@ -1440,7 +1440,8 @@ tooltip and accessible name ("Activity LED: lit"). A figure beside it that chang
 (the track, `T18.5`; a tape counter, `1:05 / 3:10`) is monospace and never shrinks, for the same reason.
 Every lamp on the strip is this one lamp: the Datasette's motor lamp reuses the drive LED's class and colours
 rather than a green or an accent of its own; what it means is in its tooltip ("The Datasette's motor is
-running"). A lamp is drawn only while the thing it reports exists - the motor lamp while a key is held, with a
+running"). The Z80-MBC2's five board lights are the same lamp, drawn as an unlit lens with the glow laid over it at the
+opacity the core reports, so a light that flickers with I/O shows its duty. A lamp is drawn only while the thing it reports exists - the motor lamp while a key is held, with a
 tape or a blank - and is dark, not missing, while that thing is idle (PLAY held, the motor stopped by the C64).
 
 ## A Front Panel Is A Device Surface Whose Colours Two Renderers Share
@@ -1474,6 +1475,11 @@ make them drift.
 - **A terminal's text is data, not chrome**: the Serial Terminal shows what the machine sent in the state panels'
   value colour (`--color-state-value`) on the panel surface, its status in `--data-secondary`, like the I/O Log beside
   it. It is not drawn as a green-screen device: the device is the machine, the terminal is the IDE's.
+- **A terminal that is the machine's own screen is a picture** (the Z80-MBC2's VT100): the core draws it into the pixel
+  buffer in a tube's green, amber or white on near-black (`MBC2_TERMINAL_COLORS`), the user's choice, never the
+  theme's. The same text in the Serial Terminal document keeps the data colour above: one is the device, one the IDE's.
+- **A button beside a screen that takes typing does not take the focus on a click** (`preventDefault` on the strip's
+  mouse down). The keyboard belongs to the screen, and a focus ring left on the last pressed board button says it does not.
 - **A character LCD is a device in the same table** (`lcd`: bezel, glass, lit and unlit dots; `--device-lcd-*`):
   the common green-yellow backlit module, theme-invariant like the rest. Its unlit dots keep a faint tint, as a real
   module's do, so the 5 x 8 grid always shows. Dots are drawn as squares on one pitch by both renderers from

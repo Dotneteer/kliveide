@@ -38,6 +38,7 @@ export const CORE_EXPORT_PREFIXES: Record<string, readonly string[]> = {
   sc: ["sc"],
   tec1: ["tec1"],
   tec1g: ["tec1g"],
+  mbc2: ["mbc2"],
   c64: ["c64"]
 };
 
@@ -249,6 +250,42 @@ const CORE_OVERRIDES: Record<string, Record<string, ExportClass>> = {
     DecodeDevice: "pure",
     // --- Fills the LCD's view buffer for the host: volatile, the machine never reads it
     LcdRefresh: "debug"
+  },
+  mbc2: {
+    RefreshIndicatorLatchView: "debug",
+    // --- The IDE's port read (`mbc2-ios.c`): takes no character and leaves the stored opcode, unlike the CPU's IN
+    ReadPort: "pure",
+    // --- The serial line: settings and characters are host input; reading what the terminal received consumes the
+    // --- core's queue, which a replay refills
+    SerialSetBaud: "journaled",
+    SerialSetPaced: "journaled",
+    SerialSetRxBuffer: "journaled",
+    SerialRxWrite: "journaled",
+    SerialRxClear: "journaled",
+    SerialTxRead: "journaled",
+    SerialGetBaud: "pure",
+    SerialRxPending: "pure",
+    SerialGetRxCount: "pure",
+    SerialGetRxLost: "pure",
+    SerialGetTxFree: "pure",
+    // --- The request for IOS's menu at the next RESET (Machine > Boot Menu), a user's input
+    WantBootMenu: "journaled",
+    // --- The SD card's answer to a request (`mbc2-disk.c`)
+    HostAnswer: "journaled",
+    CardChanged: "journaled",
+    // --- The terminal: its size is a power-on setting. The picture and its colours are volatile: the host asks for a
+    // --- picture of the grid, and the machine never reads it (`vt-terminal.c`)
+    TerminalConfigure: "journaled",
+    TerminalSetColours: "debug",
+    TerminalRender: "debug",
+    TerminalGlyphPtr: "pure",
+    TerminalAttrPtr: "pure",
+    TerminalPixelsPtr: "pure",
+    TerminalGetRows: "pure",
+    TerminalGetCursor: "pure",
+    TerminalGetModes: "pure",
+    TerminalGetBells: "pure",
+    TerminalGetUnknown: "pure"
   },
   c64: {
     // --- The host frame (a frame, then the instruction it ended in), the instruction's end alone, and the

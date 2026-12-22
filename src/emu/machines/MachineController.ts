@@ -92,13 +92,14 @@ import {
   unitTestStopMessage
 } from "@common/unit-tests/unitTestGuards";
 import { createIdeApi } from "@common/messaging/IdeApi";
+import { createMainApi } from "@common/messaging/MainApi";
 import {
   isExecutionHistorySource,
   type IExecutionHistorySource
 } from "@emu/abstractions/IExecutionHistorySource";
 import { isAccessProfileSource, type IAccessProfileSource } from "@emu/abstractions/IAccessProfileSource";
 import type { ProfileStatus } from "@common/profile/profileTypes";
-import { incProfileVersionAction, setProfilingAction } from "@common/state/actions";
+import { incMenuVersionAction, incProfileVersionAction, setMachineConfigAction, setProfilingAction } from "@common/state/actions";
 import {
   SETTING_EMU_FAST_LOAD,
   SETTING_EMU_FAST_MICRODRIVE,
@@ -1802,6 +1803,22 @@ export class MachineController implements IMachineController {
     this.store.dispatch(setReverseDebugStateAction(state), "emu");
   }
 
+  /**
+   * A setting the emulated machine changed itself (the Z80-MBC2's boot menu, `dev/plans/Z80_MBC2_PLAN.md` G5) goes into
+   * the machine's configuration and the project, as one set in the Machine menu does. A replay changes nothing.
+   */
+  private saveConfigChanges(): void {
+    if (!this.machine.takeConfigChanges || this.suppressingSideEffects) return;
+    const config = this.machine.takeConfigChanges();
+    if (!config) return;
+    this.store.dispatch(setMachineConfigAction(config), "emu");
+    this.store.dispatch(incMenuVersionAction(), "emu");
+    // --- The save takes its time; the machine does not wait for it
+    void createMainApi(this.messenger)
+      .saveProject()
+      .catch((err) => console.error("Cannot save the machine's settings", err));
+  }
+
   /** While a replay runs, the host side effects of D13 are off */
   private get suppressingSideEffects(): boolean {
     return !!this._timeline?.isReplaying;
@@ -2209,6 +2226,7 @@ export class MachineController implements IMachineController {
 
         // --- Wait for the next frame in case of normal termination
         if (frameCompleted) {
+          this.saveConfigChanges();
           // --- A fast Microdrive runs unthrottled while a motor runs (MICRODRIVE_PLAN §3 M6)
           const fastMicrodrive = this.trackMicrodriveMotors();
           this.trackDriveStatus();

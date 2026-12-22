@@ -44,7 +44,8 @@ import {
   MI_C64,
   MI_SOUTHERN_CROSS,
   MI_TEC1,
-  MI_TEC1G
+  MI_TEC1G,
+  MI_MBC2
 } from "./constants";
 import {
   MEDIA_C64_CARTRIDGE,
@@ -64,6 +65,8 @@ import { tec1PortMapOf } from "@common/tec1/portMap";
 import { TEC1G_MODELS } from "@emu/machines/tec1g/tec1gMachineInfo";
 import { TEC1G_FRONT_PANEL_ID } from "@emu/machines/tec1g/tec1gFrontPanel";
 import { TEC1G_PORT_MAP } from "@common/tec1g/portMap";
+import { MBC2_MODELS } from "@emu/machines/mbc2/mbc2MachineInfo";
+import { MBC2_PORT_MAP } from "@common/mbc2/portMap";
 import { DisassemblyOptions, MemorySection } from "@renderer/appIde/disassemblers/common-types";
 import { Z80Disassembler } from "@renderer/appIde/disassemblers/z80-disassembler/z80-disassembler";
 import { ZxSpectrum48CustomDisassembler } from "@renderer/appIde/disassemblers/z80-disassembler/zx-spectrum-48-disassembler";
@@ -1013,6 +1016,38 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
       ) => new Z80Disassembler(memorySections, memoryContents, partitionLabels, options),
       // --- IN A,(n) and OUT (n),A name the board's port with MON3's names (`common/tec1g/portMap.ts`)
       [CT_CUSTOM_DISASSEMBLER]: () => new PortCommentDisassembler(TEC1G_PORT_MAP),
+      [CT_DISASSEMBLER_VIEW]: {
+        showRamOption: false,
+        showScreenOption: false
+      }
+    }
+  },
+  {
+    // --- `dev/plans/Z80_MBC2_PLAN.md`: the Z80-MBC2, a Z80 with 128K RAM and no ROM, whose I/O is a microcontroller's
+    // --- firmware; its screen is a serial terminal. Being built: `experimental` goes with milestone (f)
+    machineId: MI_MBC2,
+    displayName: "Z80-MBC2",
+    charSet: ScChars,
+    experimental: true,
+    features: {
+      [MF_ALLOW_SCAN_LINES]: false,
+      [MF_INJECT_SUPPORT]: true,
+      // --- The shared execution-history recorder and the access profile (`wasm/mbc2/mbc2.c`)
+      [MF_EXEC_HISTORY]: true,
+      [MF_PROFILE]: true,
+      // --- Its whole state is the core's memory; every input is in the export contract (`exportContract.ts`)
+      [MF_REVERSE_DEBUG]: true
+    },
+    models: MBC2_MODELS,
+    toolInfo: {
+      [CT_DISASSEMBLER]: (
+        memorySections: MemorySection[],
+        memoryContents: Uint8Array,
+        partitionLabels?: string[],
+        options?: DisassemblyOptions
+      ) => new Z80Disassembler(memorySections, memoryContents, partitionLabels, options),
+      // --- IN A,(n) and OUT (n),A name the port; the IOS operation behind it follows in milestone (f)
+      [CT_CUSTOM_DISASSEMBLER]: () => new PortCommentDisassembler(MBC2_PORT_MAP),
       [CT_DISASSEMBLER_VIEW]: {
         showRamOption: false,
         showScreenOption: false

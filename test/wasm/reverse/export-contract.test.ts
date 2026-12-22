@@ -23,6 +23,7 @@ import { createSamSession } from "../../harness/samcoupe";
 import { createScSession } from "../../harness/southernCross";
 import { createTec1Session } from "../../harness/tec1";
 import { createTec1gSession } from "../../harness/tec1g";
+import { createMbc2Session } from "../../harness/mbc2";
 import { createSession as createNextSession } from "../../harness/zxnext";
 import { bootMachineToBasic, createC64Machine } from "../../harness/c64/machine";
 
@@ -152,6 +153,14 @@ loop:
     async () => {
       const s = await createTec1gSession({ rom: "mon1b", nmi: "keypad", mon3: false });
       s.runFrames(40);
+      return s.machine.wasmV2Runtime as unknown as Runtime;
+    }
+  ],
+  [
+    "mbc2",
+    async () => {
+      const s = (await createMbc2Session()).boot([0xdb, 0x01, 0x3c, 0x18, 0xfb]);
+      s.runFrames(10);
       return s.machine.wasmV2Runtime as unknown as Runtime;
     }
   ],

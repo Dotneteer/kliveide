@@ -6,7 +6,7 @@ import type { KeyCodeSet } from "@emu/abstractions/IGenericKeyboardDevice";
 import type { MachineConfigSet, MachineModel } from "@common/machines/info-types";
 import type { MessengerBase } from "@common/messaging/MessengerBase";
 import type { CharacterLcdState, FrontPanel } from "@common/frontPanel/frontPanelTypes";
-import { SERIAL_DEFAULT_BAUD, type SerialByte } from "@common/serial/serialTypes";
+import type { SerialByte } from "@common/serial/serialTypes";
 import type { IoPortMap } from "@common/ioLog/ioLog";
 import { FrameTerminationMode } from "@emu/abstractions/FrameTerminationMode";
 import type { SdRevertResult, SdUndoEntry, SdUndoLog } from "@emu/machines/reverse/SdUndoLog";
@@ -85,7 +85,8 @@ import {
   TEC1G_U9_CONTENTS,
   tec1gTactsInFrame,
   type Tec1gNmiSource,
-  type Tec1gU9Content
+  type Tec1gU9Content,
+  TEC1G_DEFAULT_BAUD
 } from "./tec1gMachineInfo";
 
 /**
@@ -221,7 +222,7 @@ export class Tec1gWasmV2Machine extends TrainerWasmMachine {
       this.config[MC_TEC1G_CART] ? 1 : 0,
       this.config[MC_TEC1G_JOYSTICK] ? 1 : 0
     );
-    this.tec1g.SerialSetBaud(Number(this.config[MC_TEC1G_SERIAL_BAUD] ?? SERIAL_DEFAULT_BAUD));
+    this.tec1g.SerialSetBaud(Number(this.config[MC_TEC1G_SERIAL_BAUD] ?? TEC1G_DEFAULT_BAUD));
     this.tec1g.SerialSetLoopback(this.config[MC_TEC1G_SERIAL_LOOPBACK] ? 1 : 0);
   }
 
@@ -445,7 +446,7 @@ export class Tec1gWasmV2Machine extends TrainerWasmMachine {
   }
 
   getSerialBaud(): number {
-    return this.wasmV2Runtime ? this.tec1g.SerialGetBaud() : Number(this.config[MC_TEC1G_SERIAL_BAUD] ?? SERIAL_DEFAULT_BAUD);
+    return this.wasmV2Runtime ? this.tec1g.SerialGetBaud() : Number(this.config[MC_TEC1G_SERIAL_BAUD] ?? TEC1G_DEFAULT_BAUD);
   }
 
   setSerialBaud(baud: number): void {

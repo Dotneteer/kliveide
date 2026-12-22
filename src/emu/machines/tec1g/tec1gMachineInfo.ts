@@ -59,3 +59,7 @@ export const TEC1G_ROM_WINDOW = 0xc000;
 export const TEC1G_STORE_ROM = 0x00000;
 export const TEC1G_STORE_RAM = 0x10000;
 export const TEC1G_STORE_U9 = 0x18000;
+
+/** The serial line's speeds: MON3's (RP §10, M3 3284-3296) */
+export const TEC1G_BAUD_RATES = [1200, 2400, 4800, 9600, 14400] as const;
+export const TEC1G_DEFAULT_BAUD = 4800;

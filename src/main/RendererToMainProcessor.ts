@@ -127,6 +127,7 @@ import {
 import { MI_ZXNEXT } from "@common/machines/constants";
 import { getMachineName } from "@common/machines/machine-registry";
 import { withSdCardAccess } from "./sd-card-access";
+import { currentMbc2Card } from "./machine-menus/mbc2-menus";
 import { focusEmuWindow as bringEmuWindowToFront, getAppWindows, showIdeWindow } from ".";
 import {
   broadcastToIdeRenderers,
@@ -1573,6 +1574,23 @@ class MainMessageProcessor {
       success: true,
       persistenceConfirmed: true // --- fsyncSync completed inside writeSector()
     };
+  }
+
+  // --- The Z80-MBC2's SD card: the folder picked in its Machine menu (`mbc2-card.ts`)
+  async mbc2CardMount() {
+    return currentMbc2Card().mount();
+  }
+
+  async mbc2CardOpen(file: number) {
+    return currentMbc2Card().open(file);
+  }
+
+  async mbc2CardRead(file: number, position: number, length: number) {
+    return currentMbc2Card().read(file, position, length);
+  }
+
+  async mbc2CardWriteSector(file: number, sector: number, data: Uint8Array) {
+    return currentMbc2Card().writeSector(file, sector, data);
   }
 
   /** The models that need a download before they run, for the model lists */

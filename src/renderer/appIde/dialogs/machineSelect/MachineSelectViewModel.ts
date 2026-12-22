@@ -286,6 +286,8 @@ function selectSheet(
           ? `${d.width} × ${d.height} LCD`
           : d.kind === "led"
             ? t("dialog.machineSelect.screen.sevenSegment", { count: d.width })
+            : d.kind === "terminal"
+            ? `${d.width} × ${d.height} VT100`
             : d.rasterLabel
             ? `${d.rasterWidth} × ${d.rasterHeight} ${d.rasterLabel}`
             : t("dialog.machineSelect.screen.withBorder", {

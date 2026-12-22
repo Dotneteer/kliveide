@@ -33,6 +33,7 @@ import { createSamSession } from "../harness/samcoupe";
 import { createScSession } from "../harness/southernCross";
 import { createTec1Session } from "../harness/tec1";
 import { createTec1gSession } from "../harness/tec1g";
+import { createMbc2Session } from "../harness/mbc2";
 import { bootMachineToBasic, createC64Machine } from "../harness/c64/machine";
 import { createCore, createSession as createNextSession } from "../harness/zxnext";
 
@@ -92,6 +93,12 @@ const MACHINES: { name: string; coreId: string; create(): Promise<AnyWasmMachine
     name: "TEC-1G",
     coreId: "tec1g",
     create: async () => (await createTec1gSession({ rom: "mon1b", nmi: "keypad", mon3: false })).runFrames(40).machine as never
+  },
+  // --- A program IOS booted, reading the serial line
+  {
+    name: "Z80-MBC2",
+    coreId: "mbc2",
+    create: async () => (await createMbc2Session()).boot([0xdb, 0x01, 0x3c, 0x18, 0xfb]).runFrames(10).machine as never
   },
   // --- The 6502 recorder's positions (C64 IDE_INTEGRATION.md step 7f): KERNAL at READY, no bus-event fields
   { name: "Commodore 64", coreId: "c64", create: async () => bootMachineToBasic(await createC64Machine()) as never },

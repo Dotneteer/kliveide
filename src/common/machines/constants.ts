@@ -26,6 +26,8 @@ export const MI_SOUTHERN_CROSS = "scross";
 export const MI_TEC1 = "tec1";
 // --- The TEC-1G Z80 computer, the TEC-1's descendant (`dev/plans/TEC1G_PLAN.md`, D3)
 export const MI_TEC1G = "tec1g";
+// --- The Z80-MBC2, a Z80 with an ATmega32A as its I/O and a serial terminal (`dev/plans/Z80_MBC2_PLAN.md`, D3)
+export const MI_MBC2 = "mbc2";
 
 /**
  * The machines whose emulator screen can show the media strip (the tape and disk files in use),
@@ -111,6 +113,26 @@ export const MC_TEC1G_SERIAL_BAUD = "tec1gSerialBaud";
 export const MC_TEC1G_SERIAL_LOOPBACK = "tec1gSerialLoopback";
 export const MC_TEC1G_CARD_RTC = "tec1gCardRtc";
 export const MC_TEC1G_CARD_SD = "tec1gCardSd";
+// --- The Z80-MBC2 (`dev/plans/Z80_MBC2_PLAN.md`): what IOS keeps in its EEPROM - the clock in Hz (8000000, else 4000000),
+// --- the line speed, CP/M's Autoexec - and Klive's own: the flow control ("none", as the board; paced otherwise) and
+// --- the firmware's receive buffer (64, else 128)
+export const MC_MBC2_CLOCK = "mbc2Clock";
+export const MC_MBC2_BAUD = "mbc2Baud";
+export const MC_MBC2_AUTOEXEC = "mbc2AutoExec";
+export const MC_MBC2_FLOW = "mbc2Flow";
+export const MC_MBC2_RX_BUFFER = "mbc2RxBuffer";
+// --- What IOS starts (`@common/mbc2/bootModes`; none: its menu) and CP/M's Disk Set, 0-5, also from the EEPROM
+export const MC_MBC2_BOOT = "mbc2Boot";
+export const MC_MBC2_DISK_SET = "mbc2DiskSet";
+// --- The optional modules: the clock (there unless false) and the 16-pin port expander (there when true)
+export const MC_MBC2_RTC = "mbc2Rtc";
+export const MC_MBC2_GPIO = "mbc2Gpio";
+/** The Z80-MBC2's SD card takes no writes: a program gets a disk error */
+export const MC_MBC2_SD_PROTECT = "mbc2SdProtect";
+// --- The terminal: "uterm" (80 x 30, answers no questions) or a VT100 (80 x 24), its colour, and what Backspace sends
+export const MC_MBC2_TERMINAL = "mbc2Terminal";
+export const MC_MBC2_TERMINAL_COLOR = "mbc2TerminalColor";
+export const MC_MBC2_BACKSPACE = "mbc2Backspace";
 export const MC_SCREEN_FREQ = "screenFreq";
 export const MC_MEM_SIZE = "memSize";
 export const MC_SCREEN_SIZE = "screenSize";

@@ -1657,7 +1657,10 @@ class EmuMessageProcessor {
     void controller.interruptRzx?.("codeInjected");
     // --- Injection waits on wall time, so where it continues is not reproducible (T10)
     controller.endTimeline?.();
-    controller.machine.injectCodeToRun(codeToInject);
+    // --- Where preparing code to run restarts the board, putting it into memory is another thing
+    const machine = controller.machine;
+    if (machine.injectCode) machine.injectCode(codeToInject);
+    else machine.injectCodeToRun(codeToInject);
   }
 
   /**

@@ -1,5 +1,6 @@
 import {
   MI_C64,
+  MI_MBC2,
   MI_HT1080Z,
   MI_TVC,
   MI_SAM_COUPE,
@@ -15,6 +16,7 @@ import { SETTING_EMU_SHOW_MEDIA_INFO, SETTING_EMU_SHOW_NEXT_LAYERS } from "@comm
 import { ReactNode } from "react";
 import { Z88ToolArea } from "./machines/Z88ToolArea";
 import { SpectrumMediaToolArea } from "./machines/SpectrumMediaToolArea";
+import { Mbc2BoardStrip } from "./machines/Mbc2BoardStrip";
 import { NextLayersToolArea } from "./machines/NextLayersToolArea";
 import { IAnyMachine } from "@renderer/abstractions/IAnyMachine";
 
@@ -55,6 +57,11 @@ export const machineEmuToolRegistry: EmuToolInfo[] = [
   spectrumMediaTool(MI_SAM_COUPE),
   // --- The C64's drive 8 with its motor, LED and track (`dev/plans/commodore/IDE_INTEGRATION.md` step 7k)
   spectrumMediaTool(MI_C64),
+  // --- The Z80-MBC2's lights and its two buttons, always shown (`dev/plans/Z80_MBC2_PLAN.md` §3.8)
+  {
+    machineId: MI_MBC2,
+    toolFactory: (machine: IAnyMachine) => <Mbc2BoardStrip machine={machine} />
+  },
   // --- The ZX Spectrum Next's Layers strip (`dev/plans/LAYER_COMPOSITION_PLAN.md` §4.5); off by default (Q3)
   {
     machineId: MI_ZXNEXT,

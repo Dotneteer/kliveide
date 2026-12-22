@@ -2633,6 +2633,11 @@
     "context": "Export Code dialog, a choice in the Format list for the SAM Coupé: the program's bytes as they are, with no header. .bin is a file extension: keep it.",
     "maxChars": 24
   },
+  "dialog.exportCode.format.mbc2Bin": "AUTOBOOT.BIN (.bin)",
+  "@dialog.exportCode.format.mbc2Bin": {
+    "context": "Export Code dialog, a choice in the Format list for the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal): the file AUTOBOOT.BIN on its SD card is the program the board starts by itself. Keep the file name.",
+    "maxChars": 24
+  },
   "dialog.exportCode.format.c64Prg": "C64 program (.prg)",
   "@dialog.exportCode.format.c64Prg": {
     "context": "Export Code dialog, a choice in the Format list for the Commodore 64: a program file, its load address followed by its bytes, which LOAD reads. .prg is a file extension: keep it.",

@@ -1079,6 +1079,29 @@ class MainApiImpl {
   }
 
   /**
+   * The Z80-MBC2's SD card, a host folder: files by number (`@common/mbc2/cardFiles`), results as `Mbc2CardError`.
+   * Is there a card?
+   */
+  async mbc2CardMount(): Promise<number> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /** Does the card have the file, and how long is it? */
+  async mbc2CardOpen(_file: number): Promise<{ error: number; size: number }> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /** Up to `_length` bytes of a file of the card; fewer at its end */
+  async mbc2CardRead(_file: number, _position: number, _length: number): Promise<{ error: number; data: Uint8Array }> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /** Writes one 512-byte sector inside a file of the card */
+  async mbc2CardWriteSector(_file: number, _sector: number, _data: Uint8Array): Promise<number> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
    * The machine models that need a download before they run (a ZX Spectrum Next's SD card, for the
    * model lists): `favoriteKey` -> the download's size in bytes
    */

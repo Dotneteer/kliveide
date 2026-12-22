@@ -18,6 +18,7 @@ import type { ConditionStore } from "@emu/machines/conditionStore";
 import type { BeamPosition } from "@common/utils/beamGeometry";
 import type { IoLog, IoPortMap } from "@common/ioLog/ioLog";
 import type { CharacterLcdState } from "@common/frontPanel/frontPanelTypes";
+import type { TypedKey } from "@common/input/typedKey";
 import type { SerialByte } from "@common/serial/serialTypes";
 import type { PartitionInfoSet, PartitionRole } from "@common/annotations/partitionInfo";
 
@@ -189,6 +190,27 @@ export interface IAnyMachine extends IAnyCpu, IMachineEventHandler {
   serialClear?(): void;
   getSerialBaud?(): number;
   setSerialBaud?(baud: number): void;
+
+  /**
+   * What the machine's keyboard takes: key positions (the default, `getKeyCodeSet` and `setKeyStatus`), or the
+   * characters the user types on any host layout (`dev/plans/Z80_MBC2_PLAN.md` §3.2). A machine that takes characters has
+   * `typeKey`, which returns whether it took the key, and `pasteText` for pasted text, which returns whether all of it fit
+   */
+  readonly keyboardMode?: "keys" | "characters";
+  typeKey?(key: TypedKey): boolean;
+  pasteText?(text: string): boolean;
+
+  /**
+   * The machine's whole configuration when the emulated machine changed a setting it keeps itself (the Z80-MBC2's IOS and
+   * its EEPROM, `dev/plans/Z80_MBC2_PLAN.md` G5); undefined when nothing changed since the last call
+   */
+  takeConfigChanges?(): MachineConfigSet | undefined;
+
+  /**
+   * Puts the code into memory and starts nothing: the Inject command, on a machine whose `injectCodeToRun` restarts the
+   * board. Without it, Inject uses `injectCodeToRun`
+   */
+  injectCode?(codeToInject: CodeToInject): void;
 
   /** A front panel with a character LCD (`characterLcd`): what the LCD shows now */
   getCharacterLcdState?(): CharacterLcdState | undefined;

@@ -1809,5 +1809,60 @@
       "size": "A number of bytes, such as 12000"
     },
     "maxChars": 200
+  },
+  "emu.mbc2.code.empty": "The program is empty: there is nothing to start.",
+  "@emu.mbc2.code.empty": {
+    "context": "Error message when the user runs or exports a program with no code for the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal)."
+  },
+  "emu.mbc2.code.beyond": "The code at {address} runs past $FFFF, the end of the Z80-MBC2's memory.",
+  "@emu.mbc2.code.beyond": {
+    "context": "Error message when a program for the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal) does not fit in its 64K address space. Keep $FFFF.",
+    "placeholders": {
+      "address": "A memory address with its number sign, e.g. $0000"
+    }
+  },
+  "emu.mbc2.code.jump": "The program starts at {entry}, so the Z80-MBC2 needs $0000-$0002 for the jump to it, but there is code at {address}. Start the program at $0000, or move that code to $0003 or above.",
+  "@emu.mbc2.code.jump": {
+    "context": "Error message when a program for the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal) cannot start: its processor always starts at address $0000, so the board writes a three-byte jump instruction there. Keep the addresses.",
+    "placeholders": {
+      "address": "A memory address with its number sign, e.g. $0000",
+      "entry": "The address the program starts at, e.g. $8000"
+    }
+  },
+  "emu.mbc2.code.iload": "The code at {address} is above the limit of the Z80-MBC2's own loader, iLoad, which sits at {limit}. Move it below that address, or export AUTOBOOT.BIN.",
+  "@emu.mbc2.code.iload": {
+    "context": "Error message when a program for the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal) is exported as an Intel HEX file: the board's loader program, named iLoad, cannot load over itself. Keep iLoad and AUTOBOOT.BIN (a file name).",
+    "placeholders": {
+      "address": "A memory address with its number sign, e.g. $0000",
+      "limit": "The first address the loader occupies: $FCF0"
+    }
+  },
+  "emu.mbc2.key.user": "The board's USER button: hold it down with the mouse",
+  "@emu.mbc2.key.user": {
+    "context": "Strip under the emulator's screen with the lights and buttons of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal): tooltip of the button named USER on the board. Programs can read it while it is held. Keep USER."
+  },
+  "emu.mbc2.key.reset": "The board's RESET button: restarts the machine and clears the terminal. With Shift, it opens the boot menu, as with USER held",
+  "@emu.mbc2.key.reset": {
+    "context": "Strip under the emulator's screen with the lights and buttons of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal): tooltip of the button named RESET on the board. On the real board, the USER button held while RESET is pressed opens a menu of what to start; here a Shift+click does it. Keep RESET, USER and Shift."
+  },
+  "emu.mbc2.light.halt": "The CPU has executed HALT and waits for an interrupt",
+  "@emu.mbc2.light.halt": {
+    "context": "Strip under the emulator's screen with the lights and buttons of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds): tooltip of the light named HALT on the board. Keep HALT."
+  },
+  "emu.mbc2.light.ioOp": "The CPU waits while IOS, the board's I/O processor, serves a port access",
+  "@emu.mbc2.light.ioOp": {
+    "context": "Strip under the emulator's screen with the lights and buttons of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds): tooltip of the light named IO_OP on the board. IOS is the name of the program in the board's microcontroller; keep it."
+  },
+  "emu.mbc2.light.ios": "A program runs: IOS, the board's I/O processor, has loaded it and released the CPU",
+  "@emu.mbc2.light.ios": {
+    "context": "Strip under the emulator's screen with the lights and buttons of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds): tooltip of the light named IOS on the board. IOS is the name of the program in the board's microcontroller; keep it."
+  },
+  "emu.mbc2.light.user": "The light a program can switch",
+  "@emu.mbc2.light.user": {
+    "context": "Strip under the emulator's screen with the lights and buttons of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds): tooltip of the light named USER on the board."
+  },
+  "emu.mbc2.light.sd": "The SD card is in use",
+  "@emu.mbc2.light.sd": {
+    "context": "Strip under the emulator's screen with the lights and buttons of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds): tooltip of the light named SD on the board, lit while the board reads or writes its SD card."
   }
 }
