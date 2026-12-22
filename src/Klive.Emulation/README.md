@@ -116,6 +116,22 @@ header. `ITapeDeck` is what the IDE needs of a machine's tape deck.
 A TZX pure data block (14h) has no terminating pulse; the player drops to low for a single
 instruction after its last bit, as the C core's does, and the ROM can miss that edge.
 
+## The disk images
+
+`Media/` holds disks too, apart from any machine and without file access. `DskFile` reads a standard
+or extended DSK file into a `DiskImage` of tracks and sectors, and writes one; a file it cannot read
+is a `DiskFormatException` with the reason. `BlankDisk` makes the five blank +3DOS disks.
+
+`DiskChanges` is what a machine wrote on a disk: sectors, which are patched in the file at their
+place, or, after a format, the whole new file. A sector is named by its place on its track, never by
+its ID: protected disks repeat IDs, or use another track's.
+
+The tests' disks are made in code (`DskCorpus`). `tests/Klive.Emulation.Tests/Media/Reference/dsk.json`
+holds the checksums of the files the current Klive IDE writes for them. To record them again, with
+that IDE's `node_modules` installed:
+
+    node build/dsk-reference.mjs [path to the current Klive IDE's checkout]
+
 ## The accuracy kit
 
 `tests/Klive.Emulation.Tests/SpectrumTests/` holds the 48K and 128K programs of the current Klive

@@ -1,6 +1,6 @@
 # ZX Spectrum +2A/+3 plan
 
-**Status: in progress.** Steps 1 to 4 are built. The author started it without answering the questions at
+**Status: in progress.** Steps 1 to 5 are built. The author started it without answering the questions at
 the end, so the plan's defaults hold: all eleven models, no grey +2, and $1FFD as in the C core.
 
 ## Goal
@@ -213,8 +213,11 @@ Each step is one reviewable commit, with its tests and the documentation it chan
    *Tests:* Q6's models. A model change within the machine takes the tape out and sets the speed
    back, so `MachineController.Configure` gives both again. The smoke test's tour still shows the
    128K; the kits' check of these ROMs is step 9's.
-5. [ ] **DSK images** (D1): reading, writing, blank disks, changes. *Tests:* the corpus, the round
-   trips, the broken images.
+5. [x] **DSK images** (D1): reading, writing, blank disks, changes. *Tests:* the corpus, the round
+   trips, the broken images, and `Media/Reference/dsk.json`: the checksums of what the current IDE
+   writes for the corpus, the blank disks and four changed disks (`build/dsk-reference.mjs`). Its
+   surface view (`DiskSurface.ts`) is not ported: it is for the Disk Explorer, not the controller.
+   Its tests' third-party images are not in this repository.
 6. [ ] **The controller reads** (D2, D3, D6): drives, motor, seeks and the reading commands.
    *Tests:* Q3's reading cases; CAT, LOAD and booting a disk with the real ROMs (Q4).
 7. [ ] **The controller writes** (D4): WRITE, WRITE DELETED, FORMAT and the changes. *Tests:* Q3's

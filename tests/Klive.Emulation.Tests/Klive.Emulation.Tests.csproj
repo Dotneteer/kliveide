@@ -17,6 +17,8 @@
     <None Include="ZxSpectrum128/Reference/*" CopyToOutputDirectory="PreserveNewest" />
     <!-- The +2A/+3's (ZX Spectrum +2A/+3 plan, Q2), written by build/spp3-reference.mjs -->
     <None Include="ZxSpectrumP3/Reference/*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The DSK files' checksums (ZX Spectrum +2A/+3 plan, D1), written by build/dsk-reference.mjs -->
+    <None Include="Media/Reference/*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Klive.Emulation\Klive.Emulation.csproj" />
