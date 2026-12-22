@@ -66,14 +66,14 @@ public class RomSetTests(ITestOutputHelper output)
 
     /* With a drive the Loader looks for a disk first, and with none in it goes on to the tape */
     [Theory]
-    [InlineData(ZxSpectrumP3RomSet.Plus3E, 0)]
-    [InlineData(ZxSpectrumP3RomSet.Plus3E, 1)]
-    [InlineData(ZxSpectrumP3RomSet.Amstrad40, 0)]
-    [InlineData(ZxSpectrumP3RomSet.Amstrad40, 1)]
-    [InlineData(ZxSpectrumP3RomSet.Amstrad41, 0)]
+    [InlineData(ZxSpectrumP3RomSet.Plus3E, 0, Traits = ["Category", "Slow"])]
+    [InlineData(ZxSpectrumP3RomSet.Plus3E, 1, Traits = ["Category", "Slow"])]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad40, 0, Traits = ["Category", "Slow"])]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad40, 1, Traits = ["Category", "Slow"])]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad41, 0, Traits = ["Category", "Slow"])]
     [InlineData(ZxSpectrumP3RomSet.Amstrad41, 1)]
-    [InlineData(ZxSpectrumP3RomSet.Amstrad41Spanish, 0)]
-    [InlineData(ZxSpectrumP3RomSet.Amstrad41Spanish, 1)]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad41Spanish, 0, Traits = ["Category", "Slow"])]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad41Spanish, 1, Traits = ["Category", "Slow"])]
     public void The_Loader_fast_loads_a_tape(ZxSpectrumP3RomSet romSet, int drives)
     {
         var s = KitSession.P3(new ZxSpectrumP3Model(romSet, drives));

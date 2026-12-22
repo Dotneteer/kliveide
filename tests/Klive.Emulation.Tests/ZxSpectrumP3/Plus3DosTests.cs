@@ -11,6 +11,10 @@ using Xunit;
 
 namespace Klive.Emulation.Tests.ZxSpectrumP3;
 
+/*
+ * A session with the ROMs is long for an instrumented build, which CI measures the coverage with: the
+ * v4.1 ROMs stand for the four sets there and in dotnet test, and the others are Slow.
+ */
 public partial class Plus3DosTests(ITestOutputHelper output)
 {
     /* LD A,42 / LD (40000),A / RET */
@@ -20,8 +24,6 @@ public partial class Plus3DosTests(ITestOutputHelper output)
     private static readonly byte[] _bootProgram = Plus3DosDisk.Line(
         10,
         [0xef, .. "\"bin\""u8, 0xaf, (byte)':', 0xf9, 0xc0, .. "32768"u8, 0x0e, 0x00, 0x00, 0x00, 0x80, 0x00]);
-
-    public static TheoryData<ZxSpectrumP3RomSet> RomSets => [.. Enum.GetValues<ZxSpectrumP3RomSet>()];
 
     /* The free space: the 39 or 79 or 159 tracks after the reserved one, less the directory */
     [Theory]
@@ -40,7 +42,10 @@ public partial class Plus3DosTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [MemberData(nameof(RomSets))]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad41)]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad40, Traits = ["Category", "Slow"])]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad41Spanish, Traits = ["Category", "Slow"])]
+    [InlineData(ZxSpectrumP3RomSet.Plus3E, Traits = ["Category", "Slow"])]
     public void CAT_lists_a_disks_files_and_LOAD_loads_them(ZxSpectrumP3RomSet romSet)
     {
         byte[] big = [.. Enumerable.Range(0, 20_000).Select(i => (byte)((i * 7) + 1))];
@@ -68,7 +73,10 @@ public partial class Plus3DosTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [MemberData(nameof(RomSets))]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad41)]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad40, Traits = ["Category", "Slow"])]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad41Spanish, Traits = ["Category", "Slow"])]
+    [InlineData(ZxSpectrumP3RomSet.Plus3E, Traits = ["Category", "Slow"])]
     public void The_Loader_boots_the_disk_in_drive_A(ZxSpectrumP3RomSet romSet)
     {
         var disk = new Plus3DosDisk().AddProgram("disk", _bootProgram, 10).AddCode("bin", _poke42, 32768);
@@ -128,7 +136,10 @@ public partial class Plus3DosTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [MemberData(nameof(RomSets))]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad41)]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad40, Traits = ["Category", "Slow"])]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad41Spanish, Traits = ["Category", "Slow"])]
+    [InlineData(ZxSpectrumP3RomSet.Plus3E, Traits = ["Category", "Slow"])]
     public void What_plus3DOS_saves_is_in_the_file_and_another_machine_loads_it(ZxSpectrumP3RomSet romSet)
     {
         var file = BlankDisk.Create(BlankDiskType.SingleSided);

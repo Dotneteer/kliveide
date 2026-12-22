@@ -16,26 +16,11 @@ public class TapeTests(ITestOutputHelper output)
     /* What Border Time shows once it runs */
     private const string BorderTimeRuns = "14112 + 224 = 14336";
 
-    public static TheoryData<ZxSpectrumP3RomSet, int> Machines
+    /* The other ROM sets, and a machine with a drive, are in RomSetTests */
+    [Fact]
+    public void A_fast_load_through_the_Loader_reads_the_tape_at_once()
     {
-        get
-        {
-            var machines = new TheoryData<ZxSpectrumP3RomSet, int>();
-            foreach (var romSet in Enum.GetValues<ZxSpectrumP3RomSet>())
-            {
-                machines.Add(romSet, 0);
-                machines.Add(romSet, 1);
-            }
-            return machines;
-        }
-    }
-
-    /* With an empty drive the Loader looks for a disk first, and then takes the tape */
-    [Theory]
-    [MemberData(nameof(Machines))]
-    public void A_fast_load_through_the_Loader_reads_the_tape_at_once(ZxSpectrumP3RomSet romSet, int drives)
-    {
-        var s = KitSession.P3(new ZxSpectrumP3Model(romSet, drives));
+        var s = Plus2A();
         s.LoadTape(TapeFileTests.BorderTime);
 
         s.RunFrames(500);
@@ -64,9 +49,9 @@ public class TapeTests(ITestOutputHelper output)
     [Theory]
     [InlineData(ZxSpectrumP3RomSet.Amstrad41, 1)]
     [InlineData(ZxSpectrumP3RomSet.Amstrad41, 8)]
-    [InlineData(ZxSpectrumP3RomSet.Amstrad40, 1)]
-    [InlineData(ZxSpectrumP3RomSet.Amstrad41Spanish, 1)]
-    [InlineData(ZxSpectrumP3RomSet.Plus3E, 1)]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad40, 1, Traits = ["Category", "Slow"])]
+    [InlineData(ZxSpectrumP3RomSet.Amstrad41Spanish, 1, Traits = ["Category", "Slow"])]
+    [InlineData(ZxSpectrumP3RomSet.Plus3E, 1, Traits = ["Category", "Slow"])]
     public void A_SAVE_from_plus3_BASIC_is_captured_and_loads_back_through_the_Loader(ZxSpectrumP3RomSet romSet, int multiplier)
     {
         var s = KitSession.P3(new ZxSpectrumP3Model(romSet, 0));
