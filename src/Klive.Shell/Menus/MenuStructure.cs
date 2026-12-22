@@ -13,14 +13,19 @@ namespace Klive.Shell.Menus;
 /// </summary>
 public static class MenuStructure
 {
+    /// <summary>The name of Machine › Floppy Disks.</summary>
+    public const string FloppyDisks = "Floppy Disks";
+
     private const string Separator = "-";
 
     /// <summary>
     /// The menus for a menu bar, with the commands of <paramref name="commands"/>.
     /// <paramref name="machineName"/>, if given, names the machine's own submenu as it changes
-    /// (ZX Spectrum 128K plan, U2); it is the 48K's otherwise.
+    /// (ZX Spectrum 128K plan, U2); it is the 48K's otherwise. <paramref name="floppyDisks"/>, if
+    /// given, disables Machine › Floppy Disks for a machine without drives (ZX Spectrum +2A/+3 plan, U3).
     /// </summary>
-    public static IReadOnlyList<TopMenu> Build(CommandRegistry commands, MenuBarKind kind, MenuLabel? machineName = null)
+    public static IReadOnlyList<TopMenu> Build(
+        CommandRegistry commands, MenuBarKind kind, MenuLabel? machineName = null, MenuLabel? floppyDisks = null)
     {
         var mac = kind == MenuBarKind.MacOSNative;
         var menus = new List<TopMenu>();
@@ -79,6 +84,14 @@ public static class MenuStructure
             new Submenu("Tape", [
                 CommandIds.SelectTapeFile, CommandIds.RewindTape, CommandIds.EjectTape, Separator, CommandIds.FastLoad,
             ]),
+            // U3 of the ZX Spectrum +2A/+3 plan: a group for each drive.
+            new Submenu(FloppyDisks, [
+                CommandIds.CreateDiskFile,
+                .. Enumerable.Range(0, MachineController.MaxDrives).SelectMany(drive => new object[]
+                {
+                    Separator, CommandIds.InsertDisk(drive), CommandIds.EjectDisk(drive), CommandIds.WriteProtectDisk(drive),
+                }),
+            ], floppyDisks),
             new Submenu(MachineModels.Sp48Pal.MachineName, [CommandIds.SnowEffect, CommandIds.LateUlaTiming], machineName),
         ]);
         Add("Help", [

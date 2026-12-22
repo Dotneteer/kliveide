@@ -858,12 +858,19 @@ internal sealed class Upd765
         UpdateSr3();
     }
 
-    /// <summary>The end of a frame: the motors speed up or slow down.</summary>
-    public void OnFrameCompleted()
+    /// <summary>
+    /// The end of a frame: the motors speed up or slow down. A frame at a higher clock is as many
+    /// steps as its multiplier: +3DOS waits for the motor by the CPU's time, and would give up before
+    /// a disk that keeps the frames' time is ready. The C core has no multiplier (plan, N4a).
+    /// </summary>
+    public void OnFrameCompleted(int clockMultiplier)
     {
         foreach (var drive in _drives)
         {
-            drive.OnFrameCompleted();
+            for (var i = 0; i < clockMultiplier; i++)
+            {
+                drive.StepMotor();
+            }
         }
         UpdateSr3();
     }

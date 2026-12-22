@@ -151,8 +151,8 @@ public sealed class MachineMenuTests : IDisposable
     }
 
     /*
-     * ZX Spectrum +2A/+3 plan, Q6: the models from the menu. The +3 runs as a machine without drives
-     * until its controller comes; the snow and the late timing are off the menu, and stay set.
+     * ZX Spectrum +2A/+3 plan, Q6: the models from the menu. The snow and the late timing are off the
+     * menu, and stay set. The disks are in DiskTests.
      */
     [AvaloniaFact]
     public void The_P3s_models_run_from_Machine_Type_and_have_no_ULA_options()

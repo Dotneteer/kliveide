@@ -188,6 +188,16 @@ public sealed partial class ZxSpectrumP3Machine : ZxSpectrumCore, IMachine, IDis
     }
 
     /// <inheritdoc/>
+    public void CheckDisk(DiskImage disk)
+    {
+        ArgumentNullException.ThrowIfNull(disk);
+        DiskDrive.CheckRoom(disk);
+    }
+
+    /// <inheritdoc/>
+    public DiskImage? GetDisk(int drive) => CheckedDrive(drive) is { HasDisk: true } holder ? holder.ToDiskImage() : null;
+
+    /// <inheritdoc/>
     public void EjectDisk(int drive) => CheckedDrive(drive).Eject();
 
     /// <inheritdoc/>
@@ -309,7 +319,7 @@ public sealed partial class ZxSpectrumP3Machine : ZxSpectrumCore, IMachine, IDis
         _nextFrameStartTact += _tactsInCurrentFrame;
         _frames++;
         _cpuFrameSliceInstructions = 0;
-        _fdc.OnFrameCompleted();
+        _fdc.OnFrameCompleted(_clockMultiplier);
     }
 
     /*

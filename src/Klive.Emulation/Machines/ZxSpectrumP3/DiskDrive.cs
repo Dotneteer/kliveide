@@ -113,12 +113,8 @@ internal sealed class DiskDrive
         _layoutChanged = false;
     }
 
-    /*
-     * Puts a disk in the drive (spp3eDiskBeginUpload to spp3eDiskFinishUpload, and the host's
-     * syncDiskMediaToWasmV2). The head stays where it is. A disk the tables do not hold is refused, and
-     * the drive keeps the one in it.
-     */
-    public void Insert(DiskImage disk, bool writeProtected)
+    /* Whether the tables hold a disk; the exception if not */
+    public static void CheckRoom(DiskImage disk)
     {
         var dataLength = disk.Tracks.Sum(t => t.Sectors.Sum(s => (long)s.Data.Length));
         var sectorCount = disk.Tracks.Sum(t => t.Sectors.Count);
@@ -128,6 +124,16 @@ internal sealed class DiskDrive
                 DiskFormatError.TooLarge,
                 $"The disk does not fit the drive: it has {disk.CylinderCount} cylinders, {sectorCount} sectors and {dataLength} bytes.");
         }
+    }
+
+    /*
+     * Puts a disk in the drive (spp3eDiskBeginUpload to spp3eDiskFinishUpload, and the host's
+     * syncDiskMediaToWasmV2). The head stays where it is. A disk the tables do not hold is refused, and
+     * the drive keeps the one in it.
+     */
+    public void Insert(DiskImage disk, bool writeProtected)
+    {
+        CheckRoom(disk);
 
         if (_data.Length == 0)
         {
@@ -459,8 +465,8 @@ internal sealed class DiskDrive
         RefreshReady();
     }
 
-    /* The motor takes 50 frames to its full speed, and as many to stop (spp3eDiskOnFrameCompleted) */
-    public void OnFrameCompleted()
+    /* A frame at 1x: the motor takes 50 of them to its full speed, and as many to stop (spp3eDiskOnFrameCompleted) */
+    public void StepMotor()
     {
         if (_motorAcceleration > 0)
         {

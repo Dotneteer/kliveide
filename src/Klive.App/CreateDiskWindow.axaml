@@ -1,0 +1,20 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Klive.App.CreateDiskWindow"
+        Title="Create Disk File"
+        SizeToContent="WidthAndHeight" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource Klive.Surface.Raised}"
+        Foreground="{DynamicResource Klive.Text.Primary}">
+  <!-- The type of a blank disk (ZX Spectrum +2A/+3 plan, U3); the system's save dialog asks for the file. -->
+  <StackPanel Margin="{DynamicResource Klive.Inset.Dialog}" Spacing="{DynamicResource Klive.Space.4}" MinWidth="360">
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource Klive.Space.4}">
+      <TextBlock Text="Disk type" VerticalAlignment="Center" />
+      <ComboBox Grid.Column="1" Name="TypeChoice" HorizontalAlignment="Stretch" />
+    </Grid>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Klive.Space.2}">
+      <Button Name="CancelButton" Content="Cancel" IsCancel="True" />
+      <Button Name="CreateButton" Content="Create..." IsDefault="True" />
+    </StackPanel>
+  </StackPanel>
+</Window>

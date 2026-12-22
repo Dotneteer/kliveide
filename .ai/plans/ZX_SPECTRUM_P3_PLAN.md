@@ -1,6 +1,6 @@
 # ZX Spectrum +2A/+3 plan
 
-**Status: in progress.** Steps 1 to 7 are built. The author started it without answering the questions at
+**Status: in progress.** Steps 1 to 8 are built. The author started it without answering the questions at
 the end, so the plan's defaults hold: all eleven models, no grey +2, and $1FFD as in the C core.
 
 ## Goal
@@ -96,6 +96,8 @@ T (tape), U (user interface), Q (testing), F (performance).
   take them.
 - **N4a. The clock multiplier is added.** The C core has the variable, and nothing sets it, so the
   current IDE runs this machine at 1x only. The port gives it the 128K's, which `IMachine` asks for.
+  The disk motor's 50 frames are the CPU's time, not the picture's: +3DOS waits for it with a loop,
+  and said "Drive A: not ready" at 8x before the motor kept the multiplied time.
 - **N5. No late timing and no snow.** The machine has neither property, and its ULA's snow is off.
 - **N6. The machine takes a model**: its ROM set and its number of drives. A model change within
   the machine is a hard reset, as for the 48K's models.
@@ -233,7 +235,10 @@ Each step is one reviewable commit, with its tests and the documentation it chan
    For step 8: take the changes after each frame, and before an eject, a new disk or a reset. A
    program can format a track no DSK file can hold (over 65,280 bytes); `ApplyTo` then throws a
    `DiskFormatException`, which the media strip must show, as the machine's copy lives on.
-8. [ ] **Disks in the host** (D5, R1, U3, U4). *Tests:* Q6's disks.
+8. [x] **Disks in the host** (D5, R1, U3, U4). *Tests:* Q6's disks: the real ROM's SAVE reaches the
+   file and outlives a reset and a model change, and a write that failed shows and is tried again.
+   One file cannot be in both drives, as it would have two writers. The test at 8x found the motor's
+   time wrong at a higher clock (N4a).
 9. [ ] **Tape, the kit and finishing** (T1, T2, Q5): loading through the Loader, SAVE, the picture
    test, F2 measured again, the documentation, and the ROMs and notices in the kits.
 

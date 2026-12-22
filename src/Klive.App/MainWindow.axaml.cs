@@ -66,7 +66,12 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) =>
         {
+            // The machine thread gives the disks' files their last changes, then they are written (D5).
             Machine.Dispose();
+            foreach (var file in _diskFiles)
+            {
+                file?.Flush(_diskFlushTimeout);
+            }
             Audio?.Dispose();
         };
         // T3: a SAVE's file goes to the saved files' folder, rewritten as each block completes.
@@ -223,6 +228,147 @@ public partial class MainWindow : Window
         {
             Emulator.TapeError = $"Cannot read {Path.GetFileName(path)}: {e.Message}";
             return false;
+        }
+    }
+
+    /* The files of the disks in the drives (ZX Spectrum +2A/+3 plan, D5) */
+    private readonly DiskFile?[] _diskFiles = new DiskFile?[MachineController.MaxDrives];
+
+    /* How long the IDE waits for a disk's file: a local one takes milliseconds, a lost network drive much longer */
+    private static readonly TimeSpan _diskFlushTimeout = TimeSpan.FromSeconds(5);
+
+    private static readonly FilePickerFileType _diskFileType = new("Disk files") { Patterns = ["*.dsk"] };
+
+    /// <summary>Where Create Disk File... starts: <c>~/Klive/Disks</c>. The tests name another folder.</summary>
+    internal static string DisksFolder { get; set; } = DiskFile.DefaultFolder;
+
+    /// <summary>Machine › Floppy Disks › Insert Disk (U3): picks a <c>.dsk</c> file and puts it in the drive.</summary>
+    internal async Task SelectDiskFileAsync(int drive)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Select Disk File",
+            FileTypeFilter = [_diskFileType, FilePickerFileTypes.All],
+        });
+        if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
+        {
+            InsertDiskFile(drive, path);
+        }
+    }
+
+    /// <summary>
+    /// Reads a disk's file and puts the disk in a drive, write-protected (U3). One that cannot be
+    /// read leaves the drive as it was, and the media strip says why.
+    /// </summary>
+    internal bool InsertDiskFile(int drive, string path)
+    {
+        // The file may be the one in the drive: it gets its last changes before it is read again.
+        FlushDiskFile(drive);
+        try
+        {
+            if (DriveOf(path) is { } other && other != drive)
+            {
+                throw new IOException($"It is in drive {(char)('A' + other)}:.");
+            }
+            var file = DiskFile.Open(path);
+            Machine.InsertDisk(drive, file.Name, file.Disk, writeProtected: true, file.Write);
+            _diskFiles[drive] = file;
+            var dispatcher = Dispatcher.UIThread;
+            file.ErrorChanged += (_, _) => dispatcher.Post(() => ShowDiskError(drive, file));
+            Emulator.SetDiskError(drive, null);
+            return true;
+        }
+        catch (Exception e) when (e is DiskFormatException or IOException or UnauthorizedAccessException)
+        {
+            Emulator.SetDiskError(drive, $"Cannot read {Path.GetFileName(path)}: {e.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>Machine › Floppy Disks › Eject Disk (U3), once its file has what the machine wrote.</summary>
+    internal void EjectDisk(int drive)
+    {
+        var file = _diskFiles[drive];
+        Machine.EjectDisk(drive);
+        FlushDiskFile(drive);
+        _diskFiles[drive] = null;
+        Emulator.SetDiskError(drive, file?.Error is { } error ? $"Cannot save {file.Name}: {error}" : null);
+    }
+
+    /// <summary>Machine › Floppy Disks › Create Disk File... (U3): asks for the type and the file, and writes a blank disk.</summary>
+    internal async Task CreateDiskFileAsync()
+    {
+        if (await new CreateDiskWindow().ShowDialog<BlankDiskType?>(this) is not { } type)
+        {
+            return;
+        }
+        IStorageFolder? folder = null;
+        try
+        {
+            Directory.CreateDirectory(DisksFolder);
+            folder = await StorageProvider.TryGetFolderFromPathAsync(DisksFolder);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // The dialog starts where the system has it.
+        }
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Create Disk File",
+            SuggestedStartLocation = folder,
+            SuggestedFileName = "disk.dsk",
+            DefaultExtension = "dsk",
+            FileTypeChoices = [_diskFileType],
+            ShowOverwritePrompt = true,
+        });
+        if (file?.TryGetLocalPath() is { } path)
+        {
+            CreateDiskFile(path, type);
+        }
+    }
+
+    /// <summary>Writes a blank disk's file; the media strip says why it could not.</summary>
+    internal bool CreateDiskFile(string path, BlankDiskType type)
+    {
+        try
+        {
+            if (DriveOf(path) is { } drive)
+            {
+                throw new IOException($"It is in drive {(char)('A' + drive)}:.");
+            }
+            File.WriteAllBytes(path, BlankDisk.Create(type));
+            // An earlier attempt's message goes.
+            Emulator.SetDiskError(0, _diskFiles[0]?.Error is { } error ? $"Cannot save: {error}" : null);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Emulator.SetDiskError(0, $"Cannot create {Path.GetFileName(path)}: {e.Message}");
+            return false;
+        }
+    }
+
+    private int? DriveOf(string path)
+    {
+        var drive = Array.FindIndex(_diskFiles, file => file?.IsAt(path) == true);
+        return drive < 0 ? null : drive;
+    }
+
+    private void FlushDiskFile(int drive)
+    {
+        if (_diskFiles[drive] is { } file)
+        {
+            Machine.WaitForCommands(_diskFlushTimeout);
+            file.Flush(_diskFlushTimeout);
+        }
+    }
+
+    /* What a disk's file says after a write; a disk no longer in the drive says nothing */
+    private void ShowDiskError(int drive, DiskFile file)
+    {
+        if (_diskFiles[drive] == file)
+        {
+            Emulator.SetDiskError(drive, file.Error is { } error ? $"Cannot save: {error}" : null);
         }
     }
 

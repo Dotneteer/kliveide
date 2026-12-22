@@ -11,6 +11,12 @@ public interface IDiskDrives
     int DriveCount { get; }
 
     /// <summary>
+    /// Checks that a drive can hold a disk; a <see cref="DiskFormatException"/> if it cannot. Any
+    /// thread may call it: it does not use the drives' state.
+    /// </summary>
+    void CheckDisk(DiskImage disk);
+
+    /// <summary>
     /// Puts a disk in a drive, in place of the one in it. A disk larger than the drive holds is a
     /// <see cref="DiskFormatException"/>, and the drive keeps its own.
     /// </summary>
@@ -18,6 +24,9 @@ public interface IDiskDrives
 
     /// <summary>Takes the disk out of a drive.</summary>
     void EjectDisk(int drive);
+
+    /// <summary>A copy of the disk in a drive with what the machine wrote; <see langword="null"/> for an empty drive.</summary>
+    DiskImage? GetDisk(int drive);
 
     /// <summary>Whether a drive has a disk.</summary>
     bool HasDisk(int drive);

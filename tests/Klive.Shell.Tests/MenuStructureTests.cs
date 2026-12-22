@@ -26,6 +26,9 @@ public class MenuStructureTests
 
     private static readonly string[] _screenIds = [.. Enum.GetValues<ScreenScaling>().Select(CommandIds.EmulatorScreen)];
 
+    private static readonly string[] _diskIds =
+        [.. Enumerable.Range(0, 2).SelectMany(d => new[] { CommandIds.InsertDisk(d), CommandIds.EjectDisk(d), CommandIds.WriteProtectDisk(d) })];
+
     private static readonly string[] _allIds =
     [
         .. typeof(CommandIds).GetFields().Select(f => (string)f.GetRawConstantValue()!),
@@ -35,6 +38,7 @@ public class MenuStructureTests
         .. _speedIds,
         .. _soundIds,
         .. _screenIds,
+        .. _diskIds,
     ];
 
     private static CommandRegistry Registry(params string[] ids)
@@ -112,6 +116,8 @@ public class MenuStructureTests
             $"Speed›[{string.Join(", ", _speedIds)}], " +
             "Sound›[machine.sound.mute, machine.sound.low, machine.sound.medium, machine.sound.high, machine.sound.highest], -, " +
             "Tape›[machine.selectTapeFile, machine.rewindTape, machine.ejectTape, -, machine.fastLoad], " +
+            "Floppy Disks›[machine.createDiskFile, -, machine.insertDisk.a, machine.ejectDisk.a, machine.writeProtectDisk.a, -, " +
+            "machine.insertDisk.b, machine.ejectDisk.b, machine.writeProtectDisk.b], " +
             "ZX Spectrum 48K›[machine.snowEffect, machine.lateUlaTiming]",
             text["Machine"]);
         Assert.Equal("machine.speed.1", _speedIds[0]);

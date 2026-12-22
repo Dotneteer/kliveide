@@ -86,6 +86,24 @@ public partial class Plus3DosTests(ITestOutputHelper output)
         Assert.Equal(42, s.Peek(40000));
     }
 
+    /* N4a: +3DOS waits for the motor by the CPU's time, so the motor must keep it too */
+    [Theory]
+    [InlineData(2)]
+    [InlineData(8)]
+    [InlineData(24)]
+    public void The_disk_is_ready_in_time_at_a_higher_clock(int multiplier)
+    {
+        var s = Basic(ZxSpectrumP3RomSet.Amstrad41, BlankDisk.Create(BlankDiskType.SingleSided), writeProtected: false);
+        s.SpectrumP3.TargetClockMultiplier = multiplier;
+
+        Command(s, "save \"abc\" code 32768,120");
+        // The motor stops, and starts again.
+        s.RunFrames(300);
+        Command(s, "cat");
+
+        Assert.Contains(s.ScreenText().Split('\n'), l => Listed("ABC", 1).IsMatch(l));
+    }
+
     [Fact]
     public void A_CPC_data_disk_is_read_too()
     {

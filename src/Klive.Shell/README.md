@@ -228,6 +228,26 @@ The machine's tape deck (ZX Spectrum 48K plan, T1-T4):
   loader in ROM 1; its hard reset takes the tape out, and the controller puts it back (ZX
   Spectrum 128K plan, T1, T1a). The +2A/+3 does the same through its Loader.
 
+## The floppy disks
+
+The disks of a machine with drives (`IDiskDrives`; ZX Spectrum +2A/+3 plan, D5, R1, U3, U4):
+
+- `MachineController` keeps a disk for each of its two drives, as it keeps the tape, and puts them in
+  again after a hard reset and a machine change, with what the machine wrote on them. A model with
+  fewer drives leaves the others' disks out; they come back with a model that has the drive.
+- After each frame, and before a disk or the machine changes, the machine thread collects what was
+  written and hands it to the disk's `DiskFile`. That call must not wait: `DiskFile` writes on
+  a thread of the pool, one write at a time and in order. It patches the written sectors in the file,
+  and writes the whole file only for a new layout (FORMAT) or after a failure.
+- A failed write loses nothing: the machine and `DiskFile` keep the disk, the media strip says why,
+  and the next write, the eject or the window's close tries again. A track that no DSK file can hold
+  is such a failure, until the disk is formatted anew.
+- To read a disk's file, or to eject it, call `WaitForCommands` first and then `DiskFile.Flush`: only
+  then does the file have the last frame's writes. The window does both when it closes.
+- Machine › Floppy Disks is there for every machine, and disabled without drives. A disk goes in
+  write-protected, as in the current Klive IDE. One file cannot be in both drives: it would have
+  two writers.
+
 ## The sound
 
 `Audio/` plays the machine's sound (ZX Spectrum 48K plan, A1-A3):
