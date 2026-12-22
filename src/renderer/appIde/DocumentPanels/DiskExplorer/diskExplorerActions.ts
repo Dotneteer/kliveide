@@ -1,8 +1,10 @@
 import type { DiskImageEditStart } from "@common/messaging/MainApi";
 import { hostFileToDiskFiles } from "@common/diskfs/importFiles";
+import { cpmNameWithoutUser } from "@common/diskfs/cpmfs";
 import { DiskFsError, type DiskFileEntry, type DiskFsKind, type NewDiskFile } from "@common/diskfs/types";
 import { applyDiskEdit, readDiskFile, type DiskEdit } from "@common/diskfs/edit";
 import { convertFile, DEFAULT_TRANSFER_OPTIONS } from "@common/fileManager/fmTransfer";
+import { fmErrorCodeOf } from "@common/fileManager/fmTypes";
 
 /*
  * What the Disk Explorer does with the user's actions (dev/plans/DISK_IMAGES_AND_FILE_SYSTEMS_PLAN.md,
@@ -34,6 +36,8 @@ export type DiskExplorerPorts = {
 /** A failure as the view reports it */
 export function failureOf (err: unknown): DiskActionFailure {
   if (err instanceof DiskFsError) return { code: err.code, args: err.args };
+  // --- A refusal of the main process (the disk is on the running machine's SD card)
+  if (fmErrorCodeOf(err) === "machineRunning") return { code: "machineRunning", args: {} };
   return { code: "io", args: { message: String((err as Error)?.message ?? err) } };
 }
 
@@ -75,10 +79,10 @@ export async function addHostFiles (
   try {
     for (const hostPath of paths) {
       const bytes = await ports.readHostFile(hostPath);
-      // --- A CBM DOS disk (a D64) takes a file as the File Manager copies it: no Spectrum code start to ask for
-      if (system === "cbmdos") {
+      // --- A CBM DOS disk (a D64) or a CP/M one takes a file as the File Manager copies it: no Spectrum code start to ask for
+      if (system === "cbmdos" || system === "cpm") {
         const name = hostPath.replace(/^.*[\\/]/, "");
-        for (const out of convertFile({ name, data: bytes }, "host", "cbmdos", DEFAULT_TRANSFER_OPTIONS)) {
+        for (const out of convertFile({ name, data: bytes }, "host", system, DEFAULT_TRANSFER_OPTIONS)) {
           files.push({ name: out.name, kind: out.kind, data: out.data, cbmType: out.cbmType });
         }
         continue;
@@ -100,7 +104,9 @@ export async function addHostFiles (
 
 /** Saves a file's contents to the host */
 export async function extractFile (ports: DiskExplorerPorts, filePath: string, contents: Uint8Array, file: DiskFileEntry) {
-  const target = await ports.pickSavePath(file.name.replace(/[\\/:*?"<>|]/g, "_"));
+  // --- A CP/M name carries its user area
+  const name = file.user === undefined ? file.name : cpmNameWithoutUser(file.name);
+  const target = await ports.pickSavePath(name.replace(/[\\/:*?"<>|]/g, "_"));
   if (!target) return false;
   try {
     await ports.writeHostFile(target, readDiskFile(contents, filePath, file.name));

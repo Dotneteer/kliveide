@@ -4,6 +4,7 @@ import { DiskImageError } from "@emu/machines/disk/DiskImageError";
 import { TRD_SECTOR_SIZE, TRD_SECTORS_PER_TRACK } from "@emu/machines/disk/trd/trdImage";
 import { MDR_SLOT_SIZE, readMdrSector } from "@emu/machines/microdrive/mdrImage";
 import { diskImageKind, openDiskFileSystem, type DiskImageKind } from "@common/diskfs/open";
+import { CPM_BLOCK_SIZE, CPM_TRACKS_PER_ROW, CPM_UNITS_PER_ROW, CpmFileSystem } from "@common/diskfs/cpmfs";
 import { TrdosFileSystem } from "@common/diskfs/trdos";
 import { d64Geometry, sectorOffset, sectorsOnTrack } from "@emu/machines/commodore/D64File";
 import {
@@ -35,6 +36,8 @@ export type ExplorerSector = {
   copies: number;
   role: DiskSectorRole;
   data: Uint8Array;
+  /** A CP/M disk is shown by its 4K blocks: where this one starts, and its number (none in a reserved track) */
+  block?: { number?: number; track: number; sector: number };
 };
 
 /** One track: a cylinder on one side */
@@ -183,6 +186,43 @@ export function analyzeDiskImage (bytes: Uint8Array, fileName: string): DiskExpl
             copies: 1,
             role: roles.get((track - 1) * 256 + sector) ?? unused,
             data: bytes.subarray(at, at + 256)
+          };
+        })
+      });
+    }
+    return model;
+  }
+
+  // --- CP/M on the Z80-MBC2's 8 MB disks: by the 4K blocks a file takes, a row for every eight tracks. The disk's own
+  // --- 16,384 sectors would say no more: a block is never shared
+  if (kind === "cpm") {
+    const units = Math.ceil(bytes.length / CPM_BLOCK_SIZE);
+    const first = fs instanceof CpmFileSystem ? (fs.reservedTracks * CPM_UNITS_PER_ROW) / CPM_TRACKS_PER_ROW : undefined;
+    model.cylinders = Math.ceil((units * CPM_TRACKS_PER_ROW) / CPM_UNITS_PER_ROW);
+    for (let row = 0; row * CPM_UNITS_PER_ROW < units; row++) {
+      model.tracks.push({
+        trackIndex: row,
+        cylinder: row * CPM_TRACKS_PER_ROW,
+        side: 0,
+        unformatted: false,
+        sectors: Array.from({ length: Math.min(CPM_UNITS_PER_ROW, units - row * CPM_UNITS_PER_ROW) }, (_, i) => {
+          const unit = row * CPM_UNITS_PER_ROW + i;
+          const perTrack = CPM_UNITS_PER_ROW / CPM_TRACKS_PER_ROW;
+          const track = Math.floor(unit / perTrack);
+          const sector = (unit % perTrack) * (CPM_BLOCK_SIZE / 512);
+          return {
+            sectorIndex: i,
+            c: track,
+            h: 0,
+            r: sector,
+            n: 2,
+            st1: 0,
+            st2: 0,
+            length: CPM_BLOCK_SIZE,
+            copies: 1,
+            role: roles.get(row * 256 + i) ?? unused,
+            data: bytes.subarray(unit * CPM_BLOCK_SIZE, (unit + 1) * CPM_BLOCK_SIZE),
+            block: { number: first !== undefined && unit >= first ? unit - first : undefined, track, sector }
           };
         })
       });

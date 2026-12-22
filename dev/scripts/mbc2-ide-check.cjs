@@ -1,8 +1,10 @@
 /**
- * The Z80-MBC2 in the running IDE (`dev/plans/Z80_MBC2_PLAN.md`, milestones b to d): a new project run and debugged
+ * The Z80-MBC2 in the running IDE (`dev/plans/Z80_MBC2_PLAN.md`, milestones b to e): a new project run and debugged
  * without an SD card, the terminal in the emulator window, typing into it on a non-US layout, the board's strip, the
  * Serial Terminal document, IOS's boot menu, the exports, and an SD card: a folder picked in the Machine menu, a system
- * booted from it, a disk read and written.
+ * booted from it, a disk read and written; its CP/M disks in the File Manager and the Disk Explorer. With the board's own
+ * card in `.local/z80-mbc2/sd` (`npm run mbc2-sd:fetch`), CP/M 2.2 and CP/M 3 run a file the File Manager copied in, and
+ * one CP/M saved is copied out.
  *
  * Launches Klive under Playwright's Electron driver (the doc-shots harness) with a new Z80-MBC2 project from the
  * default template, which greets and echoes. Exits 1 on failure.
@@ -16,6 +18,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { launchKlive } = require("./doc-shots/harness.cjs");
+const { REPO_ROOT } = require("./repo-root.cjs");
 
 /*
  * AUTOBOOT.BIN: SDMOUNT, disk 0, track 0; READSECT of sector 0 to 9000h, WRITESECT of it to sector 1, then its first 16
@@ -124,8 +127,10 @@ const DISK_PROGRAM = [
     await emu.bringToFront();
     await strip.getByRole("button", { name: "RESET" }).click();
     check(await ideText(/From the IDE\n[^]*Hello from the Z80-MBC2!\n$/), "RESET boots the program again");
-    await sleep(300);
-    check((await lit()) < after - (after - before) / 2, "RESET clears the terminal");
+    // --- The picture follows the line by some frames
+    const cleared = async () => (await lit()) < after - (after - before) / 2;
+    for (let i = 0; i < 15 && !(await cleared()); i++) await sleep(200);
+    check(await cleared(), "RESET clears the terminal");
     await shot(emu, "reset");
 
     // --- Debug: the breakpoint on the program's first instruction, at 0000h, where the Z80 also stands in reset
@@ -188,22 +193,42 @@ const DISK_PROGRAM = [
     const disk = Buffer.alloc(64 * 512, 0xe5);
     disk.write("Hi from the disk", 0, "latin1");
     fs.writeFileSync(diskFile, disk);
-    const menu = async (id) => {
-      const done = await app.evaluate(async ({ Menu }, itemId) => {
-        const item = Menu.getApplicationMenu()?.getMenuItemById(itemId);
-        if (!item?.enabled) return false;
-        item.click();
-        return true;
-      }, id);
-      await sleep(1200);
-      return done;
+    // --- The application menu follows the focused window: the emulator's is brought to the front, and the item waited for
+    const focusEmu = () =>
+      app.evaluate(({ app: electron, BrowserWindow }) => {
+        const win = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes("?emu"));
+        if (!win || win.isFocused()) return;
+        electron.focus({ steal: true });
+        win.show();
+        win.focus();
+      });
+    const menu = async (id, ms = 15000) => {
+      for (const start = Date.now(); Date.now() - start < ms; await sleep(400)) {
+        await focusEmu();
+        const done = await app.evaluate(async ({ Menu }, itemId) => {
+          const item = Menu.getApplicationMenu()?.getMenuItemById(itemId);
+          if (!item?.enabled) return false;
+          item.click();
+          return true;
+        }, id);
+        if (done) {
+          await sleep(1200);
+          return true;
+        }
+      }
+      return false;
     };
     const menuLabel = (id) => app.evaluate(({ Menu }, i) => Menu.getApplicationMenu()?.getMenuItemById(i)?.label, id);
     await app.evaluate(({ dialog }, folder) => {
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] });
     }, cardFolder);
     check(await menu("mbc2_card_select"), "the Machine menu has the SD card");
-    check((await menuLabel("mbc2_card_now")) === "card", "and shows the folder that is in the slot");
+    for (let i = 0; i < 20 && (await menuLabel("mbc2_card_now")) !== "card"; i++) {
+      await focusEmu();
+      await sleep(300);
+    }
+    const cardLabel = await menuLabel("mbc2_card_now");
+    check(cardLabel === "card", `and shows the folder that is in the slot (${cardLabel})`);
     check(
       /mbc2SdFolder/.test(fs.readFileSync(path.join(projects, "mbc2check", project), "utf8")),
       "the card is saved with the project"
@@ -224,6 +249,131 @@ const DISK_PROGRAM = [
     await strip.getByRole("button", { name: "RESET" }).click();
     await sleep(1500);
     check(fs.readFileSync(diskFile).equals(disk), "a write-protected card is not written");
+    await menu("mbc2_card_protect");
+
+    // --- CP/M disks (milestone e). Its own blank disk always; the board's systems when they are there
+    const board = path.join(REPO_ROOT, ".local/z80-mbc2/sd");
+    const systems = ["CPM22.BIN", "DS0N00.DSK", "CPMLDR.COM", "DS2N00.DSK"];
+    const real = systems.every((n) => fs.existsSync(path.join(board, n)));
+    if (real) for (const n of systems) fs.copyFileSync(path.join(board, n), path.join(cardFolder, n));
+    const dataDisk = path.join(cardFolder, "DS0N01.DSK");
+    fs.writeFileSync(dataDisk, Buffer.alloc(512 * 32 * 512, 0xe5));
+    fs.writeFileSync(path.join(cardFolder, "DS3N20.DSK"), Buffer.alloc(1261568));
+    const projectFolder = path.join(projects, "mbc2check");
+    // --- LD C,9; LD DE,0109h; CALL 5; RET, then the text
+    const hello = Buffer.concat([
+      Buffer.from([0x0e, 0x09, 0x11, 0x09, 0x01, 0xcd, 0x05, 0x00, 0xc9]),
+      Buffer.from("KLIVE WAS HERE\r\n$", "latin1")
+    ]);
+    fs.writeFileSync(path.join(projectFolder, "khello.com"), hello);
+    await ide.bringToFront();
+    await cmd(`disk add "${dataDisk}" "${path.join(projectFolder, "khello.com")}"`, 1500);
+    check(fs.readFileSync(dataDisk).every((v) => v === 0xe5), "a disk on the card is not edited while the machine runs");
+    await cmd("em-stop", 2500);
+    await cmd(`disk add "${dataDisk}" "${path.join(projectFolder, "khello.com")}"`, 2000);
+    check(fs.readFileSync(dataDisk).includes("KHELLO  COM"), "and is once it is stopped");
+
+    const row = (side, name) => ide.locator(`[data-testid="fm-pane-${side}"] [data-testid="fm-row"]:has-text("${name}")`).first();
+    const visible = (locator, ms = 8000) => locator.waitFor({ state: "visible", timeout: ms }).then(() => true, () => false);
+    const chooseDrive = async (side, name) => {
+      await ide.locator(`[data-testid="fm-drive-${side}"]`).click();
+      await ide.locator(`[data-testid="fm-drive-menu"] [role="menuitem"]:has-text("${name}")`).first().click();
+      await sleep(800);
+    };
+    // --- A long list draws only the rows in view: Page Down until the file is among them
+    const findRow = async (side, name) => {
+      await ide.locator(`[data-testid="fm-pane-${side}"] [data-testid="fm-row"]`).first().click();
+      for (let i = 0; i < 12 && !(await row(side, name).isVisible()); i++) {
+        await ide.keyboard.press("PageDown");
+        await sleep(250);
+      }
+      return row(side, name).isVisible();
+    };
+    const copyRow = async (side, name) => {
+      await findRow(side, name);
+      await row(side, name).click();
+      await ide.keyboard.press("F5");
+      await ide.locator('[data-testid="fm-transfer-dialog"]').waitFor({ timeout: 8000 });
+      await sleep(400);
+      await ide.locator('[role="dialog"] button[type="submit"]').click();
+      await sleep(2500);
+    };
+    await cmd("fm", 2500);
+    await chooseDrive(0, "Project:");
+    await chooseDrive(1, "SD card");
+    check(await visible(row(1, "DS0N01.DSK")), "the stopped machine's SD card is a drive of the File Manager");
+    await row(1, "DS3N20.DSK").dblclick();
+    check(await visible(ide.getByText(/UCSD Pascal disk/).first()), "a UCSD Pascal disk is refused by its name");
+    await shot(ide, "fm-refused");
+    await chooseDrive(1, "SD card");
+    await row(1, "DS0N01.DSK").dblclick();
+    check(await visible(row(1, "KHELLO.COM")), "a CP/M disk opens and shows its files");
+    await shot(ide, "fm-cpm");
+
+    if (real) {
+      for (const [set, name] of [[0, "CP/M 2.2"], [2, "CP/M 3"]]) {
+        const systemDisk = `DS${set}N00.DSK`;
+        await ide.bringToFront();
+        await cmd("fm", 1500);
+        await chooseDrive(1, "SD card");
+        await row(1, systemDisk).dblclick();
+        await sleep(1500);
+        await copyRow(0, "khello.com");
+        await shot(ide, `fm-copied-${set}`);
+        check(await findRow(1, "KHELLO.COM"), `${name}: the File Manager copies a file to its disk`);
+        await menu(`mbc2_disk_set_${set}`);
+        await menu("mbc2_boot_os");
+        await cmd("show-serial-terminal", 1500);
+        await cmd("em-start", 1000);
+        check(await ideText(/A>\s*$/, 30000), `${name} boots`);
+        await sleep(1500);
+        await emu.bringToFront();
+        await emu.keyboard.type("khello\n", { delay: 60 });
+        check(await ideText(/KLIVE WAS HERE/, 15000), `${name} runs it`);
+        await sleep(1000);
+        await emu.keyboard.type(set === 0 ? "save 2 kout.com\n" : "pip kout.com=khello.com\n", { delay: 60 });
+        check(await ideText(/(save|pip)[^]*A>\s*$/i, 15000), `${name} writes a file`);
+        await sleep(1000);
+        await ide.bringToFront();
+        await cmd("em-stop", 2500);
+        await cmd("fm", 1500);
+        await chooseDrive(1, "SD card");
+        await row(1, systemDisk).dblclick();
+        await sleep(1500);
+        await copyRow(1, "KOUT.COM");
+        const out = path.join(projectFolder, "KOUT.COM");
+        check(
+          fs.existsSync(out) && fs.readFileSync(out).subarray(0, hello.length).equals(hello),
+          `${name}: the file it wrote is copied out`
+        );
+        fs.rmSync(out, { force: true });
+      }
+      await shot(ide, "fm-system-disk");
+    } else {
+      console.log("--   CP/M itself is not checked: the board's card is not in .local/z80-mbc2/sd");
+    }
+
+    // --- The Disk Explorer on a disk in the project
+    fs.copyFileSync(real ? path.join(cardFolder, "DS2N00.DSK") : dataDisk, path.join(projectFolder, "DS2N00.DSK"));
+    await sleep(2000);
+    await cmd('nav "DS2N00.DSK"', 3000);
+    const cell = ide.getByRole("grid").getByText("KHELLO.COM").first();
+    check(await visible(cell), "the Disk Explorer lists a CP/M disk's files");
+    await cell.click();
+    await sleep(600);
+    await shot(ide, "explorer-files");
+    const started = Date.now();
+    await ide.locator('button[title*="ectors"], [aria-label*="ectors"]').first().click();
+    await sleep(100);
+    const blocks = await ide.locator('button[aria-label^="Track "]').count();
+    check(blocks === 2048, `the Layout view shows the disk's 2048 blocks (${blocks}, ${Date.now() - started} ms)`);
+    await shot(ide, "explorer-layout");
+
+    await menu("mbc2_boot_autoboot");
+    await ide.bringToFront();
+    await cmd("show-serial-terminal", 1500);
+    await cmd("em-start", 3000);
+    await emu.bringToFront();
     await menu("mbc2_card_eject");
     await strip.getByRole("button", { name: "RESET" }).click();
     check(await ideText(/There is no SD card\.[^]*$/), "without the card, IOS says so");

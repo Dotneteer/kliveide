@@ -45,7 +45,7 @@ export type DiskFileEntry = {
   baseName: string;
   /** The extension (+3DOS) or the type letter (TR-DOS) */
   extension: string;
-  /** +3DOS user area 0..15 */
+  /** +3DOS and CP/M user area 0..15 */
   user?: number;
   kind: DiskFileKind;
   /** Bytes of the file's contents (its header excluded) */
@@ -90,7 +90,7 @@ export type NewDiskFile = {
 
 /** The file system as a whole */
 export type DiskFsInfo = {
-  /** "+3DOS", "TR-DOS", "FAT16"/"FAT32", "Microdrive", "TAP"/"TZX", "MGT" or "CBM DOS" */
+  /** "+3DOS", "TR-DOS", "FAT16"/"FAT32", "Microdrive", "TAP"/"TZX", "MGT", "CBM DOS" or "CP/M" */
   system: string;
   /** The format, e.g. "+3 (173K)", "CPC data", "PCW/+3 double-sided" */
   format: string;
@@ -120,7 +120,12 @@ export type DiskFsErrorCode =
   | "diskFull"
   | "directoryFull"
   | "readOnly"
-  | "unsupported";
+  | "unsupported"
+  // --- The Z80-MBC2's disks (`cpmfs.ts`): another system's, or a blank one whose layout nothing says
+  | "ucsdDisk"
+  | "collapseOsDisk"
+  | "fuzixDisk"
+  | "unknownLayout";
 
 export class DiskFsError extends Error {
   constructor (
@@ -134,7 +139,7 @@ export class DiskFsError extends Error {
 }
 
 /** The file systems the layer knows */
-export type DiskFsKind = "+3dos" | "trdos" | "fat" | "microdrive" | "tape" | "mgt" | "cbmdos";
+export type DiskFsKind = "+3dos" | "trdos" | "fat" | "microdrive" | "tape" | "mgt" | "cbmdos" | "cpm";
 
 export interface DiskFileSystem {
   readonly system: DiskFsKind;

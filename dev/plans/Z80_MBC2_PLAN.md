@@ -1,6 +1,6 @@
 # Z80-MBC2 on the WASM Core — Implementation Plan
 
-**Status:** In progress on branch `z80-mbc2`: milestones (a) to (d) are built, (e) is next. The project author accepted every recommendation of §11 (D1-D13) on
+**Status:** In progress on branch `z80-mbc2`: milestones (a) to (e) are built, (f) is next. The project author accepted every recommendation of §11 (D1-D13) on
 2026-12-22; the questions of §7 that need a board go to the Z80-MBC2 user group through the author.
 **Input:** the research pack `dev/research/z80-mbc2/README.md`, cited here as **RP §n**. Every hardware number in this
 plan comes from it, or is an open question (§7).
@@ -315,8 +315,7 @@ creates, extends or renames a file, as IOS cannot. A read-only file or folder gi
 ### 5.5 A CP/M file system: `src/common/diskfs/cpmfs.ts` (milestone e)
 A `DiskFileSystem` for the board's 8 MB disks, with RP §6.2's three layouts. Then the Disk Explorer, `klive disk` and
 the File Manager read and write them, and a user copies a file to CP/M without other tools. `.dsk` is +3DOS's
-extension today (`open.ts`), so these are recognised by size **and** the `DSxNyy` name, with a picker for the layout
-when the name does not say. CP/M 3's and QP/M's date entries are kept, not interpreted. UCSD, Collapse OS and Fuzix
+extension today (`open.ts`), so these are recognised by size, and the layout by the directory (§9, "As built, (e)"). CP/M 3's and QP/M's date entries are kept, not interpreted. UCSD, Collapse OS and Fuzix
 disks are refused with a message that says what they are.
 
 ### 5.6 Registration
@@ -475,6 +474,21 @@ QP/M, CP/M 3, UCSD Pascal, Collapse OS, Fuzix, and the card's `AUTOBOOT.BIN`. Wh
 - **A character sent on an idle line starts at some moment of the next 20 ms**, from a sequence kept in the machine's
   state. Always at a frame's edge, it kept meeting a Systick that had started on one, in the window where Fuzix's own
   interrupt handler cannot be interrupted, and Fuzix crashed at nearly every start (RP §12).
+
+**As built, (e)** (2026-12-22). A file copied in with the File Manager runs in CP/M 2.2 and CP/M 3, and one they write is
+copied out: `test/mbc2-hw/cpm-files.test.ts` on the core (QP/M too), `dev/scripts/mbc2-ide-check.cjs` in the running IDE.
+Where it differs from the plan:
+- **There is no layout picker.** The directory itself shows whether a reserved track is before it, so a disk opens under
+  any name. The name decides only for a wholly blank disk; without a telling name such a disk is refused with a message
+  that says how to name it.
+- **A file outside user area 0 carries its area in its name**, `3:GAME.COM`; a copy to this computer drops it.
+- **The disks on the card are edited only while the machine is stopped**, by every way in (File Manager, Disk Explorer,
+  `disk`): CP/M keeps what it read of a directory in memory, so pausing is not enough. `klive disk`, which knows of no
+  running Klive, does not check. The card's folder is the machine's SD card drive in the File Manager.
+- **The Layout view shows 4K blocks**, 32 to a row, not the 16,384 sectors.
+- A new file gets no date: its CP/M 3 stamp is cleared, and `DIR [FULL]` shows none. QP/M's date file is not updated.
+- CP/M 3's passwords are not known to Klive: deleting a file leaves its password entry.
+- Klive makes no blank disk; the card's own empty ones serve.
 
 (a) comes first because it proves G1 before anything is built on it. (d) comes after the terminal, since a CP/M nobody
 can type into proves little.

@@ -4,6 +4,7 @@ import os from "os";
 import path from "path";
 
 import { Plus3DosFileSystem } from "@common/diskfs/plus3dos";
+import { CpmFileSystem, UCSD_DISK_SIZE } from "@common/diskfs/cpmfs";
 import { TrdosFileSystem } from "@common/diskfs/trdos";
 import { fmColumnSetOf, fmErrorCodeOf, fmImageKindOf } from "@common/fileManager/fmTypes";
 import { createBlankDsk } from "@emu/machines/disk/blank-dsk";
@@ -20,6 +21,7 @@ import {
   readDriveFile,
   type FmHostEnv
 } from "@main/file-manager/fmDrives";
+import { blankCpmDisk } from "../diskfs/cpm-fixtures";
 
 /*
  * The File Manager's drive layer (`dev/ai/file-manager.md`): host volumes, host folders,
@@ -57,8 +59,8 @@ describe("file names and file systems", () => {
   });
 
   it("picks the columns by file system", () => {
-    expect(["", "+3DOS", "TR-DOS", "Microdrive", "FAT16", "FAT32", "TAP", "TZX"].map(fmColumnSetOf)).toEqual([
-      "host", "plus3dos", "trdos", "microdrive", "fat", "fat", "tape", "tape"
+    expect(["", "+3DOS", "TR-DOS", "Microdrive", "FAT16", "FAT32", "TAP", "TZX", "CP/M"].map(fmColumnSetOf)).toEqual([
+      "host", "plus3dos", "trdos", "microdrive", "fat", "fat", "tape", "tape", "cpm"
     ]);
   });
 
@@ -275,6 +277,29 @@ describe("hard-disk images", () => {
 });
 
 
+describe("the Z80-MBC2's CP/M disks", () => {
+  it("open as drives with CP/M's columns", async () => {
+    const file = path.join(tempDir(), "DS2N03.DSK");
+    const disk = new CpmFileSystem(blankCpmDisk(), file);
+    disk.write({ name: "3:NOTE.TXT", kind: "raw", data: bytes(200) });
+    fs.writeFileSync(file, disk.image());
+    const [drive] = await openImageDrives(file);
+    expect(drive).toMatchObject({ fileSystem: "CP/M", readOnly: false, totalBytes: 2040 * 4096, freeBytes: 2039 * 4096 });
+    const listing = await listImageFolder(drive, "");
+    expect(listing.columns).toBe("cpm");
+    expect(listing.entries).toMatchObject([{ name: "3:NOTE.TXT", size: 256, spectrum: { user: 3 } }]);
+  });
+
+  it("another system's disk says which", async () => {
+    const file = path.join(tempDir(), "DS3N20.DSK");
+    fs.writeFileSync(file, new Uint8Array(UCSD_DISK_SIZE));
+    await expect(openImageDrives(file)).rejects.toThrow(/\[fm:ucsdDisk\]/);
+    const blank = path.join(tempDir(), "blank.dsk");
+    fs.writeFileSync(blank, blankCpmDisk());
+    await expect(openImageDrives(blank)).rejects.toThrow(/\[fm:unknownLayout\]/);
+  });
+});
+
 describe("machine storage (Phase 5)", () => {
   function media () {
     const root = tempDir();
@@ -304,6 +329,16 @@ describe("machine storage (Phase 5)", () => {
       ["machine:sdCard", false, ""],
       ["machine:diskA", false, ""]
     ]);
+  });
+
+  it("a card that is a folder (the Z80-MBC2's) is a drive of this computer's files", async () => {
+    const root = tempDir();
+    fs.writeFileSync(path.join(root, "DS0N01.DSK"), "x");
+    const [drive] = await machineDrives({ sdCard: root }, true);
+    expect(drive).toMatchObject({ id: "machine:sdCard", kind: "host", group: "machine", slot: "sdCard", root, readOnly: false, available: true });
+    const listing = listHostFolder(drive, undefined, fakeEnv({}));
+    expect(listing.entries.map((e) => [e.name, e.imageKind])).toEqual([["DS0N01.DSK", "image"]]);
+    expect(await machineDrives({ sdCard: root }, false)).toMatchObject([{ id: "machine:sdCard", kind: "host", available: false }]);
   });
 
   it("leaves out a medium it cannot read as files", async () => {

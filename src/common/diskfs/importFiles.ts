@@ -15,6 +15,8 @@ import type { DiskFileKind, DiskFsKind, NewDiskFile } from "./types";
  * The names are made to fit the disk: +3DOS takes 8 characters, a dot and 3 (letters, digits and a
  * few signs, upper case); TR-DOS 8 characters and its type letter; a Microdrive 10 characters.
  *
+ * A CP/M disk (the Z80-MBC2's) takes every file as it is too, under a name of 8 characters, a dot and 3.
+ *
  * A FAT disk (an SD card) takes every file as it is, under its own name: esxDOS and NextZXOS load
  * `.tap`, `.scr` and the rest straight from the card.
  */
@@ -41,6 +43,7 @@ export function hostFileToDiskFiles (fileName: string, bytes: Uint8Array, option
   const extension = dot > 0 ? base.slice(dot + 1).toLowerCase() : "";
   if (options.system === "fat") return [{ name: base, kind: "raw", data: bytes }];
   const system = options.system;
+  if (system === "cpm") return [{ name: diskFileName(stem, extension, "raw", system), kind: "raw", data: bytes }];
   const named = (name: string, ext: string, kind: DiskFileKind) => diskFileName(name, ext, kind, system);
 
   if (extension === "tap") {
@@ -69,7 +72,8 @@ export function diskFileName (name: string, extension: string, kind: DiskFileKin
   const clean = (text: string, length: number) =>
     text
       .toUpperCase()
-      .replace(/[^!#$%&'()\-@^_{}~0-9A-Z]/g, "")
+      // --- On CP/M without the signs a command line may take as its own
+      .replace(system === "cpm" ? /[^#\-@_~0-9A-Z]/g : /[^!#$%&'()\-@^_{}~0-9A-Z]/g, "")
       .slice(0, length);
   const base = clean(name, 8) || "FILE";
   const ext = clean(extension, 3);

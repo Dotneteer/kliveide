@@ -1,5 +1,6 @@
 import { diskFileName, hostFileToDiskFiles } from "@common/diskfs/importFiles";
 import { tapeFileBlocks } from "@common/diskfs/tapefs";
+import { cpmNameWithoutUser } from "@common/diskfs/cpmfs";
 import { cbmTypeOfExtension, nameToPetscii, petsciiToName } from "@common/diskfs/cbmdos";
 import type { CbmFileType, DiskFileKind, DiskFsKind } from "@common/diskfs/types";
 import type { FmDriveRef, FmSpectrumFacts } from "./fmTypes";
@@ -10,11 +11,12 @@ import type { FmDriveRef, FmSpectrumFacts } from "./fmTypes";
  *
  * Two groups of file system: *file stores* (this computer, FAT cards) keep any bytes under any name;
  * *Spectrum catalogues* (+3DOS, TR-DOS, Microdrive) keep a header (kind, start, ...) and short names.
+ * Commodore DOS and CP/M are neither: no header, but names of their own rules (`convertCbmFile`, `convertCpmFile`).
  * Between two of a group a file keeps what it is; across the groups the mode decides.
  */
 
 /** A target or source file system, as the conversion rules see it */
-export type FmFileSystem = "host" | "fat" | "+3dos" | "trdos" | "microdrive" | "tape" | "mgt" | "cbmdos";
+export type FmFileSystem = "host" | "fat" | "+3dos" | "trdos" | "microdrive" | "tape" | "mgt" | "cbmdos" | "cpm";
 
 /** How files cross between a file store and a Spectrum catalogue (D6) */
 export type FmTransferMode = "auto" | "headers" | "raw";
@@ -69,9 +71,9 @@ export function isCatalogue (fs: FmFileSystem): boolean {
   return fs === "+3dos" || fs === "trdos" || fs === "microdrive" || fs === "tape" || fs === "mgt";
 }
 
-/** A file system without folders whose files the copy converts: the Spectrum catalogues and Commodore DOS */
+/** A file system without folders whose files the copy converts: the Spectrum catalogues, Commodore DOS and CP/M */
 export function isFlat (fs: FmFileSystem): boolean {
-  return isCatalogue(fs) || fs === "cbmdos";
+  return isCatalogue(fs) || fs === "cbmdos" || fs === "cpm";
 }
 
 /** The file system the conversion rules see on a drive */
@@ -83,6 +85,7 @@ export function fmFileSystemOf (drive: Pick<FmDriveRef, "kind" | "fileSystem">):
   if (drive.fileSystem === "TAP" || drive.fileSystem === "TZX") return "tape";
   if (drive.fileSystem === "MGT") return "mgt";
   if (drive.fileSystem === "CBM DOS") return "cbmdos";
+  if (drive.fileSystem === "CP/M") return "cpm";
   return "fat";
 }
 
@@ -120,6 +123,7 @@ function storeName (name: string, from: FmFileSystem, extension?: string): strin
 
 /** What a file becomes on the target: one file, or several when a `.tap` is split onto a catalogue */
 export function convertFile (src: FmSourceFile, from: FmFileSystem, to: FmFileSystem, options: FmTransferOptions): FmOutFile[] {
+  if (from === "cpm" || to === "cpm") return convertCpmFile(src, from, to, options);
   if (from === "cbmdos" || to === "cbmdos") return convertCbmFile(src, from, to, options);
   const codeStart = options.codeStart ?? 32768;
 
@@ -246,6 +250,23 @@ function cbmOut (name: string, data: Uint8Array, type: CbmFileType): FmOutFile {
 }
 
 // -------------------------------------------------------------------------------------------------
+// CP/M (the Z80-MBC2's disks, `cpmfs.ts`)
+
+/**
+ * Copies to and from a CP/M disk: the bytes as they are, the name fitted to 8 characters, a dot and 3. Between two CP/M
+ * disks a file keeps its user area; a new one goes to user 0. Between CP/M and a Spectrum catalogue or Commodore DOS a file
+ * goes as it would through a file store.
+ */
+function convertCpmFile (src: FmSourceFile, from: FmFileSystem, to: FmFileSystem, options: FmTransferOptions): FmOutFile[] {
+  if (from === "cpm" && to === "cpm") return [{ name: src.name, data: src.data, kind: "raw", becomes: { as: "asIs" } }];
+  if (from === "cpm") return convertFile({ name: storeSafeName(cpmNameWithoutUser(src.name)), data: src.data }, "host", to, options);
+  return convertFile(src, from, "host", options).map((stored) => {
+    const { stem, extension } = splitName(stored.name, "host");
+    return { name: diskFileName(stem, extension, "raw", "cpm"), data: stored.data, kind: "raw", becomes: stored.becomes };
+  });
+}
+
+// -------------------------------------------------------------------------------------------------
 // TAP
 
 /** A one-file `.tap`: the header block and the data block, each with its length and checksum */
@@ -274,7 +295,7 @@ export function storeSafeName (name: string): string {
 }
 
 /** Name lengths on the catalogues: the stem's room */
-const STEM_ROOM: Partial<Record<FmFileSystem, number>> = { "+3dos": 8, trdos: 8, microdrive: 10, tape: 10, mgt: 10, cbmdos: 16 };
+const STEM_ROOM: Partial<Record<FmFileSystem, number>> = { "+3dos": 8, trdos: 8, microdrive: 10, tape: 10, mgt: 10, cbmdos: 16, cpm: 8 };
 
 /**
  * A name not in `taken` (lower-case names): on a file store `name (2).ext`, on a catalogue the stem's

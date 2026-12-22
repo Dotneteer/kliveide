@@ -28,7 +28,7 @@ export type FmMachineSlot = "sdCard" | "diskA" | "diskB" | "microdrive1" | "micr
 export type FmDriveGroup = "computer" | "project" | "machine" | "images";
 
 /** The columns a listing shows, by its file system (§4.1) */
-export type FmColumnSet = "host" | "plus3dos" | "trdos" | "microdrive" | "fat" | "tape" | "mgt" | "cbmdos";
+export type FmColumnSet = "host" | "plus3dos" | "trdos" | "microdrive" | "fat" | "tape" | "mgt" | "cbmdos" | "cpm";
 
 /** A drive a pane can show */
 export type FmDriveRef = {
@@ -43,7 +43,7 @@ export type FmDriveRef = {
   root: string;
   /** A hard-disk image's partition */
   partition?: number;
-  /** "+3DOS", "TR-DOS", "Microdrive", "FAT16", "FAT32", "CBM DOS", or empty on the host */
+  /** "+3DOS", "TR-DOS", "Microdrive", "FAT16", "FAT32", "CBM DOS", "CP/M", or empty on the host */
   fileSystem: string;
   readOnly: boolean;
   freeBytes?: number;
@@ -110,6 +110,10 @@ export type FmErrorCode =
   | "accessDenied"
   | "unsupported"
   | "unformatted"
+  | "ucsdDisk"
+  | "collapseOsDisk"
+  | "fuzixDisk"
+  | "unknownLayout"
   | "noProject"
   | "exists"
   | "readOnly"
@@ -144,6 +148,7 @@ export function fmColumnSetOf (fileSystem: string): FmColumnSet {
   if (fileSystem === "TAP" || fileSystem === "TZX") return "tape";
   if (fileSystem === "MGT") return "mgt";
   if (fileSystem === "CBM DOS") return "cbmdos";
+  if (fileSystem === "CP/M") return "cpm";
   return "host";
 }
 

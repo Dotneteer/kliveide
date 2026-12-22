@@ -1,4 +1,5 @@
 import { diskImageBytes, openDiskFileSystem } from "./open";
+import { CpmFileSystem } from "./cpmfs";
 import { Plus3DosFileSystem } from "./plus3dos";
 import { TrdosFileSystem } from "./trdos";
 import { FatFileSystem } from "./fat";
@@ -58,7 +59,7 @@ export function applyEdit (fs: DiskFileSystem, edit: DiskEdit): void {
       fs.setAttributes(edit.name, edit.attributes);
       break;
     case "user":
-      if (!(fs instanceof Plus3DosFileSystem)) throw new DiskFsError("unsupported", "Only +3DOS has user areas.");
+      if (!(fs instanceof Plus3DosFileSystem || fs instanceof CpmFileSystem)) throw new DiskFsError("unsupported", "Only +3DOS and CP/M have user areas.");
       fs.setUser(edit.name, edit.user);
       break;
     case "compact":

@@ -1373,7 +1373,7 @@
       "name": "A file name on the disk, e.g. 'GAME.BIN'"
     }
   },
-  "panels.diskExplorer.error.badName": "\"{name}\" is not a valid file name on this disk (+3DOS: up to 8 characters, a dot and 3; TR-DOS: up to 8 characters and a type letter; Microdrive: 1 to 10 characters).",
+  "panels.diskExplorer.error.badName": "\"{name}\" is not a valid file name on this disk (+3DOS and CP/M: up to 8 characters, a dot and 3; TR-DOS: up to 8 characters and a type letter; Microdrive: 1 to 10 characters).",
   "@panels.diskExplorer.error.badName": {
     "context": "Error banner in the Disk Explorer (the document that shows a .dsk, .trd or .scl disk image's files and sectors): a file name the disk's file system refuses. +3DOS and TR-DOS are file-system names; keep them.",
     "placeholders": {
@@ -1404,6 +1404,26 @@
   "panels.diskExplorer.error.unsupported": "This disk's file system cannot do that.",
   "@panels.diskExplorer.error.unsupported": {
     "context": "Error banner in the Disk Explorer (the document that shows a .dsk, .trd or .scl disk image's files and sectors): an action the disk's file system does not have (e.g. attributes on TR-DOS)."
+  },
+  "panels.diskExplorer.error.ucsdDisk": "This is a UCSD Pascal disk. Klive can list the files of the Z80-MBC2's CP/M disks only.",
+  "@panels.diskExplorer.error.ucsdDisk": {
+    "context": "Error banner in the Disk Explorer (the document that shows a .dsk, .trd or .scl disk image's files and sectors): shown instead of the file list for a Z80-MBC2 disk of another operating system. The system's name is not translated."
+  },
+  "panels.diskExplorer.error.collapseOsDisk": "This is a Collapse OS disk. Klive can list the files of the Z80-MBC2's CP/M disks only.",
+  "@panels.diskExplorer.error.collapseOsDisk": {
+    "context": "Error banner in the Disk Explorer (the document that shows a .dsk, .trd or .scl disk image's files and sectors): shown instead of the file list for a Z80-MBC2 disk of another operating system. The system's name is not translated."
+  },
+  "panels.diskExplorer.error.fuzixDisk": "This is a Fuzix disk. Klive can list the files of the Z80-MBC2's CP/M disks only.",
+  "@panels.diskExplorer.error.fuzixDisk": {
+    "context": "Error banner in the Disk Explorer (the document that shows a .dsk, .trd or .scl disk image's files and sectors): shown instead of the file list for a Z80-MBC2 disk of another operating system. The system's name is not translated."
+  },
+  "panels.diskExplorer.error.unknownLayout": "This disk is blank, and its name does not say which system it is for. Name it as on the SD card, for example DS2N05.DSK, and open it again.",
+  "@panels.diskExplorer.error.unknownLayout": {
+    "context": "Error banner in the Disk Explorer (the document that shows a .dsk, .trd or .scl disk image's files and sectors): a blank Z80-MBC2 disk image. CP/M 2.2 and CP/M 3 keep their directories at different places, and a blank disk does not show which one it is for; the SD card's file names do."
+  },
+  "panels.diskExplorer.error.machineRunning": "This disk is on the running machine's SD card. Stop the machine to change it.",
+  "@panels.diskExplorer.error.machineRunning": {
+    "context": "Error banner in the Disk Explorer (the document that shows a .dsk, .trd or .scl disk image's files and sectors): changing a disk of the Z80-MBC2 was refused because the machine runs or is paused."
   },
   "panels.diskExplorer.error.io": "The disk image could not be changed: {message}",
   "@panels.diskExplorer.error.io": {
@@ -1728,6 +1748,27 @@
   "@panels.diskExplorer.sector.flags": {
     "context": "Label in the sector details: what the disk dump recorded about the sector (CRC error, deleted mark, weak).",
     "maxChars": 16
+  },
+  "panels.diskExplorer.sector.block": "Block",
+  "@panels.diskExplorer.sector.block": {
+    "context": "Layout view of the Disk Explorer, for a CP/M disk of the Z80-MBC2, which is shown by its 4K blocks: label of the selected block's number."
+  },
+  "panels.diskExplorer.sector.blockValue": "Track {track}, sector {sector}",
+  "@panels.diskExplorer.sector.blockValue": {
+    "context": "Layout view of the Disk Explorer, for a CP/M disk of the Z80-MBC2, which is shown by its 4K blocks: where the selected block starts on the disk.",
+    "placeholders": {
+      "track": "The track's number, from 0",
+      "sector": "The sector's number in the track, from 0"
+    }
+  },
+  "panels.diskExplorer.sector.blockChip": "Track {track}, sector {sector}: {holds}",
+  "@panels.diskExplorer.sector.blockChip": {
+    "context": "Layout view of the Disk Explorer, for a CP/M disk of the Z80-MBC2, which is shown by its 4K blocks: tooltip of a block's mark.",
+    "placeholders": {
+      "track": "The track's number, from 0",
+      "sector": "The sector's number in the track, from 0",
+      "holds": "What the block holds: a file's name, or 'Free', 'Directory', 'System'"
+    }
   },
   "panels.diskExplorer.sector.chip": "Sector {r}: {holds}",
   "@panels.diskExplorer.sector.chip": {

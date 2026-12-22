@@ -2,7 +2,9 @@ import fs from "fs";
 import { broadcastToIdeRenderers } from "./floating-windows-host";
 import path from "path";
 
-import { MEDIA_DISK_A, MEDIA_DISK_B, MEDIA_MICRODRIVES } from "@common/structs/project-const";
+import { FmError } from "@common/fileManager/fmTypes";
+import { MI_MBC2 } from "@common/machines/constants";
+import { MEDIA_DISK_A, MEDIA_DISK_B, MEDIA_MBC2_SD_FOLDER, MEDIA_MICRODRIVES } from "@common/structs/project-const";
 import { MachineControllerState } from "@abstractions/MachineControllerState";
 import { getEmuApi } from "@messaging/MainToEmuMessenger";
 import { mainStore } from "./main-store";
@@ -20,6 +22,9 @@ import { mainStore } from "./main-store";
  *    failed write leaves the old disk; the first edit of an image in a session keeps a `.bak` of it.
  *    Every open document showing the image reloads. A mounted disk (or Microdrive cartridge) is inserted again (the core reloads it, the head where it was) and a machine the
  *    edit paused runs on.
+ *
+ * The Z80-MBC2's disks are files in its SD card's folder, and CP/M keeps what it read of a disk's directory in memory:
+ * pausing would not make an edit safe. So they are edited only while the machine is stopped, as an SD card is.
  */
 
 /** Images already backed up in this session */
@@ -57,7 +62,32 @@ function driveHolding (filePath: string, ids: readonly string[]): number | undef
   return undefined;
 }
 
+/** Is the machine stopped (or never started)? */
+export function isMachineStopped (): boolean {
+  const state = mainStore.getState().emulatorState?.machineState;
+  return state === undefined || state === MachineControllerState.Stopped || state === MachineControllerState.None;
+}
+
+/** @throws FmError when the image is on the card of a Z80-MBC2 that has started */
+function refuseCardInUse (filePath: string): void {
+  const state = mainStore.getState();
+  const card = state.media?.[MEDIA_MBC2_SD_FOLDER];
+  if (state.emulatorState?.machineId !== MI_MBC2 || typeof card !== "string" || isMachineStopped()) return;
+  if (realPath(path.dirname(path.resolve(filePath))) !== realPath(card)) return;
+  const name = path.basename(filePath);
+  throw new FmError("machineRunning", `${name} is on the SD card of the running machine: stop the machine first.`, { name });
+}
+
+function realPath (p: string): string {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return path.resolve(p);
+  }
+}
+
 export async function beginDiskImageEdit (filePath: string): Promise<DiskImageEditStart> {
+  refuseCardInUse(filePath);
   const drive = mountedDrive(filePath);
   const microdrive = mountedMicrodrive(filePath);
   let resume = false;
@@ -78,6 +108,8 @@ export async function commitDiskImageEdit (
   contents: Uint8Array,
   start: Pick<DiskImageEditStart, "drive" | "microdrive" | "resume" | "debug"> = {}
 ): Promise<void> {
+  // --- The machine may have started since the edit began
+  refuseCardInUse(filePath);
   try {
     writeDiskImageSafely(filePath, contents);
     if (start.drive !== undefined) {

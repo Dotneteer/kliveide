@@ -483,7 +483,7 @@ export class FileManagerController extends UiController<FmState, FileManagerInte
       driveId = dropped.driveId;
     } else {
       // --- A path of this computer is on the host drive whose top holds it (the longest such top)
-      const hosts = this.state.drives.filter((d) => d.kind === "host" && d.role !== "home" && dropped.paths.every((p) => isInsideRoot(p, d.root)));
+      const hosts = this.state.drives.filter((d) => d.kind === "host" && d.role !== "home" && d.group !== "machine" && dropped.paths.every((p) => isInsideRoot(p, d.root)));
       driveId = hosts.sort((a, b) => b.root.length - a.root.length)[0]?.id;
     }
     if (!driveId) return;

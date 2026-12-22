@@ -172,6 +172,16 @@ block numbers. Reserved tracks: **one** on CP/M 2.2's and QP/M's disk 0 and on *
 CP/M 2.2's disks 1-15. **Checked:** reading the directories of `DS0N00`, `DS0N01`, `DS1N00` and `DS2N00` at these offsets
 lists sensible files.
 
+**Observed on the card's own disks** (all 52, read 2026-12-22; `test/mbc2-hw/cpm-files.test.ts` checks the first three):
+- CP/M 3's disks have the reserved track on disks 1-15 too, so where the directory starts tells the layout, on every disk.
+- A UCSD disk is 1,261,568 bytes; the Collapse OS disk starts with `Collapse OS` and a zero; the Fuzix disk's second
+  sector from sector 4096 starts with C6h 31h.
+- Entries that are not files: user 32, a disk label, first on disks 1-15 of Sets 0 and 1 and on all of Set 2; user 33,
+  every fourth entry on Set 2 (CP/M 3's date stamps: 10 bytes for each of the three entries before it, dates first);
+  user 31, one `TIMDAT` file on each Set 1 disk (QP/M's dates).
+- S1 (byte 13) holds values such as 10, 53, 87 and 103 on many files; what they mean was not found. S2 is 0 on all.
+- CP/M 3 shows no date in `DIR [FULL]` for an entry whose 10 stamp bytes are 0 (observed on Klive's core).
+
 ### 6.3 Errors (IOS L1770-1786)
 0 none; 1 DISK_ERR; 2 NOT_READY; 3 NO_FILE; 4 NOT_OPENED; 5 NOT_ENABLED; 6 NO_FILESYSTEM; 16 illegal disk; 17 illegal
 track; 18 illegal sector; 19 unexpected end of file. 19 is also the value after reset (L343).

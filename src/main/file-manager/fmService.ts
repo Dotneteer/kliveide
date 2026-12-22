@@ -5,8 +5,7 @@ import path from "path";
 import { app, shell } from "electron";
 
 import { FmError, type FmDriveRef, type FmListing } from "@common/fileManager/fmTypes";
-import { MachineControllerState } from "@abstractions/MachineControllerState";
-import { MC_DISK_SUPPORT, MI_C64, MI_ZXNEXT } from "@common/machines/constants";
+import { MC_DISK_SUPPORT, MI_C64, MI_MBC2, MI_ZXNEXT } from "@common/machines/constants";
 import { hasDivMmc } from "@common/machines/divMmc";
 import { hasInterface1 } from "@common/machines/interface1";
 import { getModelConfig, machineRegistry } from "@common/machines/machine-registry";
@@ -16,6 +15,7 @@ import {
   MEDIA_MICRODRIVE_1,
   MEDIA_MICRODRIVE_2,
   MEDIA_DIVMMC_SD_CARD,
+  MEDIA_MBC2_SD_FOLDER,
   MEDIA_TAPE
 } from "@common/structs/project-const";
 import { activeSdCardFile } from "../machine-menus/zx-next-menus";
@@ -28,7 +28,13 @@ import type {
   FmTransferPlan,
   FmTransferRequest
 } from "@common/fileManager/fmJobTypes";
-import { beginDiskImageEdit, cancelDiskImageEdit, commitDiskImageEdit, type DiskImageEditStart } from "../disk-image-edit";
+import {
+  beginDiskImageEdit,
+  cancelDiskImageEdit,
+  commitDiskImageEdit,
+  isMachineStopped,
+  type DiskImageEditStart
+} from "../disk-image-edit";
 import { getProjectDirectoryContentFilter } from "../directory-content";
 import { aroundSdCard, isActiveSdCard } from "../hard-disk-edit";
 import { mainStore } from "../main-store";
@@ -83,12 +89,6 @@ function remember (drives: FmDriveRef[]): FmDriveRef[] {
 const sdCardAwareAccess: FmHardDiskAccess = (filePath, op) =>
   isActiveSdCard(filePath) ? withSdCardAccess(op) : Promise.resolve().then(op);
 
-/** Is the machine stopped (or never started)? Only then is its storage a drive (D4) */
-export function isMachineStopped (): boolean {
-  const state = mainStore.getState().emulatorState?.machineState;
-  return state === undefined || state === MachineControllerState.Stopped || state === MachineControllerState.None;
-}
-
 /** The image files the current machine holds */
 function currentMedia (): FmMachineMedia {
   const state = mainStore.getState();
@@ -100,6 +100,8 @@ function currentMedia (): FmMachineMedia {
     const card = activeSdCardFile();
     if (card && fs.existsSync(card)) out.sdCard = card;
   }
+  // --- The Z80-MBC2's card is a folder
+  if (emu?.machineId === MI_MBC2) out.sdCard = fileOf(media[MEDIA_MBC2_SD_FOLDER]);
   // --- Only the media this machine has: the settings keep another machine's disks and cartridges
   // --- (a Next lists no Microdrive left in by a 48K with an Interface 1)
   const mediaIds = machineRegistry.find((m) => m.machineId === emu?.machineId)?.mediaIds ?? [];

@@ -65,7 +65,7 @@ project file in Klive's own editor).
   cursor on its **file**, not its row number (a `.bak` appearing above the cursor made the next F5 copy
   the wrong file).
 - **Columns:** host `Name | Size 9ch | Modified 17ch`; FAT `Name | Size`; +3DOS adds
-  `Type 9ch | Start 6ch | Attr. 4ch | User 4ch`; CBM DOS `Name | Type 5ch | Blocks 6ch` (`*PRG<`: `*` not
+  `Type 9ch | Start 6ch | Attr. 4ch | User 4ch`; CP/M `Name | Size | Attr. 4ch | User 4ch`; CBM DOS `Name | Type 5ch | Blocks 6ch` (`*PRG<`: `*` not
   closed, `<` locked). The name column is `minmax(12ch, 1fr)`. A tape listing
   marks itself `ordered`: the pane sorts by `position` until a column is chosen.
 - **Hard disks:** IDEDOS: `readIdedos` finds the `PLUSIDEDOS` system partition at LBA 0 or head 1
@@ -129,6 +129,15 @@ tracks, error bytes kept. **Oracle:** the emulated 1541 itself: the DOS loads an
 `VALIDATE` rebuilds the BAM Klive kept, and Klive reads what the DOS saved (`test/drive-hw/cbmdos-dos.test.ts`).
 The C64's drive 8 is the machine's disk A: while the machine is stopped the File Manager edits it like any image
 (`dev/scripts/c64-disk-ide-check.cjs` copies a program in and runs it).
+
+**CP/M (`cpmfs.ts`; `dev/plans/Z80_MBC2_PLAN.md`, milestone e):** the Z80-MBC2's 8 MB `.dsk` files, told from +3DOS's by
+their size, and their layout by the directory. A flat file system: bytes as they are both ways (a `.tap` is not split),
+names cut to 8 characters, a dot and 3, columns `Name | Size | Attr. | User`. **A name carries its user area outside 0**
+(`3:GAME.COM`), so names stay unique; a copy to a file store drops it. A file read back is a multiple of 128 bytes, the
+last record filled with 1Ah. The board's SD card is a *folder*, so its `sdCard` drive is a `host` drive in the machine
+group, and `beginDiskImageEdit`/`commitDiskImageEdit` refuse a disk in it unless the machine is stopped (`machineRunning`).
+UCSD Pascal, Collapse OS and Fuzix disks are refused by name. **Oracle:** the emulated board's CP/M 2.2, QP/M and CP/M 3
+(`test/mbc2-hw/cpm-files.test.ts`; it needs the user's card).
 
 ## Not built, open
 

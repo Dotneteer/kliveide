@@ -1587,7 +1587,8 @@ list**, one row per part under its own `PanelHeader` with a count. Rules it sett
   `--border-subtle` outline for space never used. A unit with something to notice (an error, a weak
   sector) gets a `--status-warning` edge, the selected one a `--focus-ring` outline, and the
   selected file's units `--accent-solid-hover` with an `--accent-text` edge. A legend above the map
-  names the colours; the chip's tooltip names the unit and what it holds.
+  names the colours; the chip's tooltip names the unit and what it holds. The unit is the one the medium is
+  allocated in: an 8 MB CP/M disk shows its 2,048 blocks, not 16,384 sectors that would say no more.
 - **A document that takes dropped files outlines itself** while files are over it (a dashed
   `--accent-border` outline inset by its width), so the drop target is the whole document, not a
   small zone.

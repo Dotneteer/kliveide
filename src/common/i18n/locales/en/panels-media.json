@@ -3890,7 +3890,7 @@
   },
   "panels.fileManager.col.user": "User",
   "@panels.fileManager.col.user": {
-    "context": "File Manager (a two-pane file manager document): column header: a +3DOS file's user area (0-15). Narrow column."
+    "context": "File Manager (a two-pane file manager document): column header: a +3DOS or CP/M file's user area (0-15). Narrow column."
   },
   "panels.fileManager.col.cbmType": "Type",
   "@panels.fileManager.col.cbmType": {
@@ -4049,6 +4049,34 @@
     "context": "File Manager (a two-pane file manager document): shown when an image file holds no file system (it is blank, or its format is unknown).",
     "placeholders": {
       "name": "The file's name"
+    }
+  },
+  "panels.fileManager.error.ucsdDisk": "{name} is a UCSD Pascal disk. Klive opens the Z80-MBC2's CP/M disks only.",
+  "@panels.fileManager.error.ucsdDisk": {
+    "context": "File Manager (a two-pane file manager document): shown when a Z80-MBC2 disk of another operating system is opened. The system's name is not translated.",
+    "placeholders": {
+      "name": "The disk image's file name"
+    }
+  },
+  "panels.fileManager.error.collapseOsDisk": "{name} is a Collapse OS disk. Klive opens the Z80-MBC2's CP/M disks only.",
+  "@panels.fileManager.error.collapseOsDisk": {
+    "context": "File Manager (a two-pane file manager document): shown when a Z80-MBC2 disk of another operating system is opened. The system's name is not translated.",
+    "placeholders": {
+      "name": "The disk image's file name"
+    }
+  },
+  "panels.fileManager.error.fuzixDisk": "{name} is a Fuzix disk. Klive opens the Z80-MBC2's CP/M disks only.",
+  "@panels.fileManager.error.fuzixDisk": {
+    "context": "File Manager (a two-pane file manager document): shown when a Z80-MBC2 disk of another operating system is opened. The system's name is not translated.",
+    "placeholders": {
+      "name": "The disk image's file name"
+    }
+  },
+  "panels.fileManager.error.unknownLayout": "{name} is blank, and its name does not say which system it is for. Name it as on the SD card, for example DS2N05.DSK.",
+  "@panels.fileManager.error.unknownLayout": {
+    "context": "File Manager (a two-pane file manager document): a blank Z80-MBC2 disk image. CP/M 2.2 and CP/M 3 keep their directories at different places, and a blank disk does not show which one it is for; the SD card's file names do.",
+    "placeholders": {
+      "name": "The disk image's file name"
     }
   },
   "panels.fileManager.error.noProject": "No project is open.",

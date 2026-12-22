@@ -24,6 +24,11 @@ const FS_ERROR_KEYS: Record<string, MessageKey> = {
   directoryFull: "panels.diskExplorer.error.directoryFull",
   readOnly: "panels.diskExplorer.error.readOnly",
   unsupported: "panels.diskExplorer.error.unsupported",
+  ucsdDisk: "panels.diskExplorer.error.ucsdDisk",
+  collapseOsDisk: "panels.diskExplorer.error.collapseOsDisk",
+  fuzixDisk: "panels.diskExplorer.error.fuzixDisk",
+  unknownLayout: "panels.diskExplorer.error.unknownLayout",
+  machineRunning: "panels.diskExplorer.error.machineRunning",
   io: "panels.diskExplorer.error.io"
 };
 

@@ -144,7 +144,7 @@ export class DiskCommand extends IdeCommandBase<DiskArgs> {
           );
           if (action === "ls") {
             const files = fs.list({ deleted: !!args["-d"] }).filter((f) => args["-d"] || !f.deleted);
-            for (const file of files) writeMessage(context.output, listingLine(file));
+            for (const file of files) writeMessage(context.output, listingLine(file, fs.system === "cpm" ? 18 : 14));
             return commandSuccessWith(undefined, { files: files.map((f) => ({ name: f.name, kind: f.kind, size: f.size, start: f.start })) });
           }
           return commandSuccessWith(undefined, { info });
@@ -261,8 +261,9 @@ async function hardDiskAction (
   }
 }
 
-function listingLine (file: DiskFileEntry): string {
-  const name = (file.deleted ? `(${file.name})` : file.name).padEnd(14);
+/** `room` for the name: a CP/M one may carry its user area */
+function listingLine (file: DiskFileEntry, room = 14): string {
+  const name = (file.deleted ? `(${file.name})` : file.name).padEnd(room);
   const kind = file.kind.padEnd(12);
   const size = String(file.size).padStart(6);
   const start = file.start === undefined ? "" : String(file.start).padStart(7);

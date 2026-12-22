@@ -43,8 +43,10 @@ Actions:
   new <image> <type>                   A blank disk: ${BLANK_DSK_TYPES.join(", ")}, trd80ds, trd40ds, trd80ss, trd40ss;
                                        a Microdrive cartridge: mdr (formatted), mdrblank (for FORMAT)
 
-Images: .dsk (+3DOS), .trd and .scl (TR-DOS), .mdr (Microdrive). A changed image keeps a .bak of the
+Images: .dsk (+3DOS, or CP/M on a Z80-MBC2 disk), .trd and .scl (TR-DOS), .mdr (Microdrive). A changed image keeps a .bak of the
 original.
+
+On a CP/M disk every file goes as it is; a file outside user area 0 is named with it: 3:GAME.COM.
 
 Hard-disk images and SD cards - .img, .hdf, .cim - with a FAT16 or FAT32 file system:
   new <image> fat16|fat32 <MB> [--label <text>] [--whole]
@@ -134,7 +136,7 @@ export async function runDiskVerb (argv: string[], io: CliIo): Promise<number> {
         io.out(`${info.system} (${info.format}): ${info.freeBytes >> 10}K free of ${info.totalBytes >> 10}K, ${disk.list().length} files`);
         if (action === "ls") {
           for (const f of files) {
-            const name = (f.deleted ? `(${f.name})` : f.name).padEnd(14);
+            const name = (f.deleted ? `(${f.name})` : f.name).padEnd(disk.system === "cpm" ? 18 : 14);
             io.out(`${name}${f.kind.padEnd(12)}${String(f.size).padStart(6)}${f.start === undefined ? "" : String(f.start).padStart(7)}`);
           }
         }

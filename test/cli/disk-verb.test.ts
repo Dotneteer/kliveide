@@ -5,6 +5,7 @@ import path from "path";
 
 import { runCli } from "../../src/cli/run-cli";
 import type { CliIo } from "../../src/cli/io";
+import { blankCpmDisk } from "../diskfs/cpm-fixtures";
 import { Plus3DosFileSystem } from "@common/diskfs/plus3dos";
 
 /* `klive disk` (dev/plans/DISK_IMAGES_AND_FILE_SYSTEMS_PLAN.md, B6), in-process on a scratch folder */
@@ -48,6 +49,25 @@ describe("klive disk", () => {
     expect((await run("rm", "game.dsk", "HELLO")).code).toBe(0);
     expect(new Plus3DosFileSystem(new Uint8Array(fs.readFileSync(path.join(dir, "game.dsk")))).list().map((f) => f.name)).toEqual(["MAIN.BIN"]);
     expect(fs.existsSync(path.join(dir, "game.dsk.bak"))).toBe(true);
+  });
+
+  it("works on a Z80-MBC2's CP/M disk", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "klive-disk-verb-"));
+    fs.writeFileSync(path.join(dir, "DS0N01.DSK"), blankCpmDisk());
+    fs.writeFileSync(path.join(dir, "prog.com"), new Uint8Array(200).fill(9));
+    const run = async (...args: string[]) => {
+      const x = io(dir);
+      return { code: await runCli(["disk", ...args], x.cli), ...x };
+    };
+    expect((await run("add", "DS0N01.DSK", "prog.com")).code).toBe(0);
+    expect((await run("add", "DS0N01.DSK", "prog.com", "15:LONGNAME.COM")).code).toBe(0);
+    expect((await run("ls", "DS0N01.DSK")).out).toEqual([
+      "CP/M (Z80-MBC2): 8168K free of 8176K, 2 files",
+      "PROG.COM          raw            256",
+      "15:LONGNAME.COM   raw            256"
+    ]);
+    expect((await run("get", "DS0N01.DSK", "15:LONGNAME.COM", "out.com")).code).toBe(0);
+    expect(fs.statSync(path.join(dir, "out.com")).size).toBe(256);
   });
 
   it("fails with a reason the disk gives, and refuses bad usage", async () => {

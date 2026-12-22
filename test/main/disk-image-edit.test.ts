@@ -45,6 +45,33 @@ beforeEach(() => {
   resetDiskImageBackups();
 });
 
+describe("a disk on the Z80-MBC2's SD card", () => {
+  beforeEach(() => {
+    state.media = { mbc2SdFolder: folder };
+    state.emulatorState = { machineId: "mbc2", machineState: MachineControllerState.Running };
+  });
+
+  it("is not edited while the machine runs or is paused: CP/M keeps its directory in memory", async () => {
+    await expect(beginDiskImageEdit(disk)).rejects.toThrow(/\[fm:machineRunning\]/);
+    state.emulatorState.machineState = MachineControllerState.Paused;
+    await expect(beginDiskImageEdit(disk)).rejects.toThrow(/\[fm:machineRunning\]/);
+    state.emulatorState.machineState = MachineControllerState.Stopped;
+    const start = await beginDiskImageEdit(disk);
+    // --- Started under the edit: nothing is written
+    state.emulatorState.machineState = MachineControllerState.Running;
+    await expect(commitDiskImageEdit(disk, new Uint8Array([9]), start)).rejects.toThrow(/\[fm:machineRunning\]/);
+    expect([...fs.readFileSync(disk)]).toEqual([1, 2, 3]);
+  });
+
+  it("does not hold up a disk elsewhere, or another machine", async () => {
+    state.media = { mbc2SdFolder: path.join(folder, "card") };
+    await expect(beginDiskImageEdit(disk)).resolves.toBeDefined();
+    state.media = { mbc2SdFolder: folder };
+    state.emulatorState.machineId = "sp48";
+    await expect(beginDiskImageEdit(disk)).resolves.toBeDefined();
+  });
+});
+
 describe("disk image edits", () => {
   it("edits a disk no drive holds without touching the machine", async () => {
     const start = await beginDiskImageEdit(disk);
