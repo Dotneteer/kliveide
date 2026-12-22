@@ -1,5 +1,6 @@
 import { MonacoAwareCustomLanguageInfo } from "../../abstractions/CustomLanguageInfo";
 import { commonResolverHash, commonTokenTraits, TokenTraits } from "@main/compiler-common/common-tokens";
+import { M6502_FUNCTIONS } from "@main/m6502-compiler/m6502-functions";
 import {
   M6502_ALIASES,
   M6502_MNEMONICS,
@@ -71,7 +72,8 @@ export const asm6502LanguageProvider: MonacoAwareCustomLanguageInfo = {
     // --- The core's, and the Commodore machines' `.basicstart` (`m6502-token-stream.ts`)
     pragmas: [...coreWords((t) => t.pragma, SPECTRUM_ONLY_PRAGMAS), ".basicstart", ".BASICSTART", "basicstart", "BASICSTART"],
     statements: coreWords((t) => t.statement),
-    functions: coreWords((t) => t.macroTimeFunction || t.parseTimeFunction),
+    // --- The core's, and the 6502 assembler's `petscii` and `scrcode` (`m6502-functions.ts`), lower case only
+    functions: [...coreWords((t) => t.macroTimeFunction || t.parseTimeFunction), ...M6502_FUNCTIONS],
     boolLiterals: ["true", "TRUE", "false", "FALSE", ".false", ".FALSE", ".true", ".TRUE"],
     operators: [
       ":", "::", ":=", "=", "==", "===", "?", "+", "-", "*", "/", "|", "^", "!", "!=", "!==", ">", "<",

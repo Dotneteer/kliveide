@@ -1596,6 +1596,10 @@ export function evalFunctionInvocationValue<
   // --- Function must be defined
   const evaluator = FUNCTION_EVALUATORS[funcExpr.functionName.name];
   if (!evaluator) {
+    const cpuValue = context.evalCpuFunction?.(funcExpr.functionName.name, argValues);
+    if (cpuValue) {
+      return cpuValue;
+    }
     throw new Error(`Unknown function '${funcExpr.functionName.name}'`);
   }
 

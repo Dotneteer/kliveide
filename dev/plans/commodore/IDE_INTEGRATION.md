@@ -71,7 +71,11 @@ As in `dev/ai/videoton-tvc.md` "Integration checklist"; **(2×)** marks a list k
     model; the default code address is the model's start of BASIC ($0801, $1001, $1001, $1C01).
   - `.basicstart` (Phase 7b): no argument; emits `10 SYS <the byte after the stub>` at the current address
     (`c64BasicStub` in `src/common/commodore/codePlacement.ts`, shared with Run).
-  - Open: PETSCII strings, export, the machine-dependent `.asm`, completion data.
+  - Text (2026-12-22, the author's choice of functions over an `.encoding` pragma): `petscii()` and `scrcode()`
+    (`m6502-functions.ts`, `src/common/commodore/petscii.ts`), through the core's `evalCpuFunction` hook. The
+    printable characters' codes are the ones observed from ca65 2.19 (`a`-`z` $41-$5A, `A`-`Z` $C1-$DA). Plain
+    strings stay ASCII. Not as ca65: `\r` and `\n` are both $0D, and codes from $7F up are kept.
+  - Open: the machine-dependent `.asm`.
 - **ca65/ld65 integration** (zlib) in `src/main/compiler-integration/` like the SjasmPlus integration: a
   user-installed cc65, project build settings, VICE-label (`-Ln`) and `--dbgfile` import so breakpoints and
   source mapping work on ca65 projects (EXISTING §6.1). KickAssembler, ACME and 64tass are follow-ups.

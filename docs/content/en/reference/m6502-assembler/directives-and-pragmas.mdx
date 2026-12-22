@@ -26,7 +26,8 @@ These work on the 6502 exactly as the Z80 pages describe them:
 | Modules | `.module`/`.endmodule`, `::` and `@` names | [Modules](/en/reference/z80-assembler/modules/) |
 
 `.defw` writes its words low byte first, as the 6502 reads them. The strings of `.defm`, `.defn` and
-`.defc` take the 6502's escapes ([Language and syntax](/en/reference/m6502-assembler/language/)).
+`.defc` take the 6502's escapes, and `petscii()` and `scrcode()` turn them into the C64's own codes
+([PETSCII and screen codes](/en/reference/m6502-assembler/language/#petscii-and-screen-codes)).
 
 ## Not on the 6502
 

@@ -1457,6 +1457,11 @@ describe("Assembler - pragmas", async () => {
     expect(output.errors[0].errorCode === "Z0315").toBe(true);
   });
 
+  it.each([".defm", ".defn", ".defc"])("%s reports an expression that cannot be evaluated", async (pragma) => {
+    const output = await new Z80Assembler().compile(`${pragma} nosuch("a")\n${pragma} NotDefined\nnop`);
+    expect(output.errors.map((e) => e.errorCode)).toEqual(["Z0606", "Z0605"]);
+  });
+
   it("defm - flexible mode", async () => {
     const source = `
     .defm 123
