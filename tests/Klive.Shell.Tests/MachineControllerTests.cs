@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Klive.Emulation;
 using Klive.Emulation.Machines.ZxSpectrum48;
+using Klive.Emulation.Tests;
 using Klive.Shell.Audio;
 using Klive.Shell.Machines;
 using Xunit;
@@ -399,13 +400,14 @@ public class MachineControllerTests
             controller.RunIteration();
         }
 
-        var allocated = GC.GetAllocatedBytesForCurrentThread();
-        while (frames < 400)
+        Allocations.AssertNone(() =>
         {
-            controller.RunIteration();
-        }
-
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - allocated);
+            var end = frames + 100;
+            while (frames < end)
+            {
+                controller.RunIteration();
+            }
+        });
     }
 
     // ZX Spectrum 128K plan, F3, and ZX Spectrum +2A/+3 plan, F3: the start-up menu, with the AY
@@ -426,13 +428,14 @@ public class MachineControllerTests
             controller.RunIteration();
         }
 
-        var allocated = GC.GetAllocatedBytesForCurrentThread();
-        while (frames < 400)
+        Allocations.AssertNone(() =>
         {
-            controller.RunIteration();
-        }
-
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - allocated);
+            var end = frames + 100;
+            while (frames < end)
+            {
+                controller.RunIteration();
+            }
+        });
     }
 
     private static (MachineController Controller, TestMachine Machine, FakeClock Clock) Create()

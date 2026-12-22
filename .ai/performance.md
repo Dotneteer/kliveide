@@ -34,6 +34,11 @@ measurements; this note has what to do with them.
   Thread priority, QoS and GC settings do not change it; spinning would, at a whole core.
 - CI's shared machines wake threads 10-30 ms late and run instrumented code in the coverage job:
   a test may not assert how fast or how punctual anything is.
+- The coverage job records single hits (`build/klive.cs`): with counts, the parallel tests share the
+  counters of the hot path, and the emulator's tests take 18 minutes, not 31 seconds.
+- `GC.GetAllocatedBytesForCurrentThread` can grow by up to 8 KB on a thread that allocates nothing,
+  when a background collection runs beside it. Tests use `Allocations.AssertNone`, which
+  measures again.
 
 ## The core's hot path
 

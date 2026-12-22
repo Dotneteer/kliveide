@@ -42,13 +42,14 @@ public class AllocationTests
         {
             machine.ExecuteFrame();
         }
-        var allocated = GC.GetAllocatedBytesForCurrentThread();
-        for (var frame = 0; frame < 32; frame++)
+        Allocations.AssertNone(() =>
         {
-            machine.ExecuteFrame();
-        }
+            for (var frame = 0; frame < 32; frame++)
+            {
+                machine.ExecuteFrame();
+            }
+        });
 
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - allocated);
         Assert.Equal(0x3e, machine.GetAyRegisterValue(7));
     }
 
@@ -62,17 +63,21 @@ public class AllocationTests
         machine.TakeDiskChanges(0);
         var bytes = 0;
 
-        var allocated = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 10; i++)
-        {
-            bytes += ReadTrackZero(machine);
-            Assert.Null(machine.TakeDiskChanges(0));
-            machine.ExecuteFrame();
-        }
+        Allocations.AssertNone(
+            () =>
+            {
+                bytes = 0;
+                for (var i = 0; i < 10; i++)
+                {
+                    bytes += ReadTrackZero(machine);
+                    Assert.Null(machine.TakeDiskChanges(0));
+                    machine.ExecuteFrame();
+                }
+                WriteSector(machine);
+            },
+            // Taking the written sector copies it, so that is not measured.
+            betweenRounds: () => machine.TakeDiskChanges(0));
 
-        WriteSector(machine);
-
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - allocated);
         Assert.Equal(10 * 9 * 512, bytes);
         Assert.NotNull(machine.TakeDiskChanges(0));
     }

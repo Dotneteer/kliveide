@@ -33,13 +33,14 @@ public class AllocationTests
         {
             machine.ExecuteFrame();
         }
-        var allocated = GC.GetAllocatedBytesForCurrentThread();
-        for (var frame = 0; frame < 32; frame++)
+        Allocations.AssertNone(() =>
         {
-            machine.ExecuteFrame();
-        }
+            for (var frame = 0; frame < 32; frame++)
+            {
+                machine.ExecuteFrame();
+            }
+        });
 
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - allocated);
         Assert.Equal(0x3e, machine.GetAyRegisterValue(7));
     }
 }
