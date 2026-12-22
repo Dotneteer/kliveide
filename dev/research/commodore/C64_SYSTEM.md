@@ -577,6 +577,33 @@ and the open-bus behaviour of §2.4. *Inference*: they are a later tier than §5
 - Relevance: the REU is the standard expansion for C64/C128 productivity software, GEOS and many
   demos; it touches the bus-arbitration core (BA, DMA). VICE carries extensive test programs for it.
 
+### §5.7 The EasyFlash's flash chips (Am29F040B)
+
+Sources: Thomas Giesel, "EasyFlash Programmer's Guide", 2012-05-22
+(https://skoe.de/easyflash/files/devdocs/EasyFlash-ProgRef.pdf, "EF §n"); AMD, "Am29F040B", publication 21445,
+preliminary, 1997 (https://qsl.net/pe2jeb/foto/Willeprom/29f040.pdf, "AMD p. n").
+
+- Two chips of 512 KB, ROML and ROMH, 64 banks of 8 KB each; $DE00 drives both chips' upper address lines (EF §2.1,
+  §2.4). $DE00 and $DE02 are write-only. A sector is 64 KB: 8 banks of one chip (EF §5.9, AMD p. 7).
+- Software writes a byte at its Ultimax address: $8000-$9FFF for ROML, $E000-$FFFF for ROMH (EF §5.8). *Inference*
+  from §2.3: in the 8K and 16K modes the C64's RAM takes a write there, so the chips see none.
+- EAPI is the driver a cartridge carries at offset $1800 of ROMH bank 0 (768 bytes, "EAPI" at its start), copied to
+  RAM before use; a published CRT should carry the one for the Am29F040, the chip emulators have (EF §5.1, §5.4).
+  EAPIInit reads the chip's identification and refuses an unknown one (EF §5.7).
+- Unused parts of a CRT should be $FF, and a program must not rely on the banks its CRT leaves out being erased
+  (EF §3.4, §3.5).
+- Commands (AMD p. 13; only A0-A10 count in the unlock cycles): $555 <- $AA, $2AA <- $55, then at $555: $90
+  autoselect (address $00 reads $01 AMD, $01 reads $A4, $02 the sector's protection, 0 = none); $A0, then the byte at
+  its address; $80, the unlock again, then $10 at $555 (chip erase) or $30 at the sector. $F0 anywhere resets. $B0
+  suspends a sector erase, $30 resumes it. A write out of sequence returns the chip to reading.
+- Programming only clears bits. A 0 that should become 1 may end in DQ5 = 1 until a reset (AMD p. 10, 16).
+- A sector erase waits 80 µs for more sectors ($30 each, the time starts again); another command in that time cancels
+  it (AMD p. 11). While it erases, the chip takes only the suspend command.
+- Status while working (AMD p. 14-16): DQ7 the complement of the programmed bit, 0 while erasing; DQ6 toggles at each
+  read; DQ5 1 = timed out; DQ3 1 = the 80 µs are over; DQ2 toggles in a sector being erased, also while suspended.
+- Typical times: a byte 7 µs (at most 300 µs), a sector 1 s, the chip 8 s (AMD p. 25).
+- The 32-pin chip has no reset pin, so the C64's RESET does not stop it (AMD p. 8's bus operations name none).
+
 ---
 
 ## §6 Tape: Datasette 1530 / C2N

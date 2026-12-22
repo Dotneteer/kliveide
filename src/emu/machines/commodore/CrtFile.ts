@@ -2,7 +2,7 @@
  * C64 cartridge images (`dev/plans/commodore/IDE_INTEGRATION.md` step 7n, D-7.3 and D-7.17; the format is
  * `dev/research/commodore/C64_SYSTEM.md` §5.2): the CRT file (a 64-byte header, then CHIP packets, multi-byte
  * values big-endian), a raw 8K or 16K binary, where the core's cartridge (`c64-cart.c`) wants each chip's bytes,
- * and the CRT writer the export uses.
+ * the CRT writer the export uses, and an EasyFlash's written banks put back into its image and its file.
  */
 
 const CRT_SIGNATURE = "C64 CARTRIDGE   ";
@@ -113,8 +113,10 @@ export type CartPlacement = {
 export function placeCartridge(image: CrtImage, romLBanks: number, romHBanks: number): CartPlacement | CrtProblem {
   const coreType = CORE_TYPES[image.hardwareType];
   if (coreType === undefined) return { problem: "unsupported", hardwareType: image.hardwareType };
-  const romL = new Uint8Array(romLBanks * CART_BANK_SIZE);
-  const romH = new Uint8Array(romHBanks * CART_BANK_SIZE);
+  // --- An EasyFlash has all its flash; what the file does not hold is erased
+  const blank = image.hardwareType === CRT_EASYFLASH ? 0xff : 0;
+  const romL = new Uint8Array(romLBanks * CART_BANK_SIZE).fill(blank);
+  const romH = new Uint8Array(romHBanks * CART_BANK_SIZE).fill(blank);
   const flat = image.hardwareType === CRT_OCEAN;
   let banks = 0;
   const put = (rom: Uint8Array, capacity: number, bank: number, data: Uint8Array, offset: number) => {
@@ -179,6 +181,91 @@ export function writeCrt(image: CrtImage): Uint8Array {
     put16(at + 0x0e, chip.data.length);
     out.set(chip.data, at + CHIP_HEADER_LENGTH);
     at += CHIP_HEADER_LENGTH + chip.data.length;
+  }
+  return out;
+}
+
+/**
+ * An EasyFlash's written 8K banks (`c64-cart.c`'s dirty banks), by the core's index: the bank, plus 64 for ROMH
+ */
+export type CartBankChanges = Map<number, Uint8Array>;
+
+/** The index of `CartBankChanges` for a bank of ROML or ROMH */
+export const cartBankIndex = (bank: number, high: boolean) => bank + (high ? CART_ROMH_BANKS : 0);
+
+/** The banks a chip packet holds, each with where its 8K start in the packet; none for a chip under 8K */
+function wholeBanksOf(bank: number, address: number, size: number): { index: number; offset: number }[] {
+  if (size < CART_BANK_SIZE) return [];
+  const high = address >= 0xa000;
+  const banks = [{ index: cartBankIndex(bank, high), offset: 0 }];
+  if (!high && size >= 2 * CART_BANK_SIZE) banks.push({ index: cartBankIndex(bank, true), offset: CART_BANK_SIZE });
+  return banks;
+}
+
+/** The changed banks no packet of the cartridge holds, as chips to add; a bank left erased needs none */
+function newFlashChips(changes: CartBankChanges, held: Set<number>): CrtChip[] {
+  return [...changes]
+    .filter(([index, data]) => !held.has(index) && data.some((byte) => byte !== 0xff))
+    .sort(([a], [b]) => (a % CART_ROMH_BANKS) - (b % CART_ROMH_BANKS) || a - b)
+    .map(([index, data]) => ({
+      chipType: 2,
+      bank: index % CART_ROMH_BANKS,
+      address: index >= CART_ROMH_BANKS ? 0xa000 : 0x8000,
+      data: data.slice()
+    }));
+}
+
+/** Whether a chip under 8K lies in a changed bank: the whole bank replaces it */
+const isReplacedSmallChip = (changes: CartBankChanges, bank: number, address: number, size: number) =>
+  size < CART_BANK_SIZE && changes.has(cartBankIndex(bank, address >= 0xa000));
+
+/** Puts an EasyFlash's written banks into its image, in place: the media store and the machine share the object */
+export function applyCartChanges(image: CrtImage, changes: CartBankChanges): void {
+  const held = new Set<number>();
+  const chips = image.chips.filter((c) => !isReplacedSmallChip(changes, c.bank, c.address, c.data.length));
+  for (const chip of chips) {
+    for (const { index, offset } of wholeBanksOf(chip.bank, chip.address, chip.data.length)) {
+      held.add(index);
+      const data = changes.get(index);
+      if (data) chip.data.set(data, offset);
+    }
+  }
+  image.chips = [...chips, ...newFlashChips(changes, held)];
+}
+
+/**
+ * The bytes of an EasyFlash's CRT file with its written banks in: everything else in the file (the header, the name,
+ * the packets' order) stays as it was, and a bank the file did not hold is added as a Flash packet
+ * @returns undefined when the file is not an EasyFlash CRT
+ */
+export function updateCrt(bytes: Uint8Array, changes: CartBankChanges): Uint8Array | undefined {
+  const image = readCrt(bytes);
+  if (isCrtProblem(image) || image.hardwareType !== CRT_EASYFLASH) return undefined;
+  const held = new Set<number>();
+  const start = Math.max(be32(bytes, 0x10), CRT_HEADER_LENGTH);
+  const parts: Uint8Array[] = [bytes.slice(0, start)];
+  let at = start;
+  while (at + CHIP_HEADER_LENGTH <= bytes.length) {
+    const packet = bytes.slice(at, at + be32(bytes, at + 4));
+    at += packet.length;
+    const bank = be16(packet, 0x0a);
+    const address = be16(packet, 0x0c);
+    const size = be16(packet, 0x0e);
+    if (isReplacedSmallChip(changes, bank, address, size)) continue;
+    for (const { index, offset } of wholeBanksOf(bank, address, size)) {
+      held.add(index);
+      const data = changes.get(index);
+      if (data) packet.set(data, CHIP_HEADER_LENGTH + offset);
+    }
+    parts.push(packet);
+  }
+  const added = newFlashChips(changes, held);
+  if (added.length) parts.push(writeCrt({ ...image, chips: added }).slice(CRT_HEADER_LENGTH));
+  const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+  let to = 0;
+  for (const part of parts) {
+    out.set(part, to);
+    to += part.length;
   }
   return out;
 }

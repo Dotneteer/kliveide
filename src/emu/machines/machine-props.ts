@@ -8,6 +8,8 @@ export const TAPE_MODE = "TapeMode";
 export const DISK_A_WP = "DiskAWp";
 export const DISK_B_WP = "DiskBWp";
 export const DISK_A_CHANGES = "DiskAChanges";
+/** The C64's EasyFlash banks the program wrote (`CartBankChanges`, `commodore/CrtFile.ts`) */
+export const C64_CART_CHANGES = "C64CartChanges";
 export const DISK_B_CHANGES = "DiskBChanges";
 /** The TR-DOS ROM file's path (the Pentagon's Beta 128), from the `SETTING_EMU_TRDOS_ROM` setting */
 export const TRDOS_ROM_FILE = "TrdosRomFile";

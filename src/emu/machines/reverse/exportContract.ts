@@ -269,7 +269,9 @@ const CORE_OVERRIDES: Record<string, Record<string, ExportClass>> = {
     // --- GAME/EXROM lines and the memory map. The host power-cycles around both (`restartWithMedia`), but the calls
     // --- change the image, so they are journaled like every other Insert/Remove
     CartInsert: "journaled",
-    CartRemove: "journaled"
+    CartRemove: "journaled",
+    // --- The host has taken an EasyFlash's written banks (as `DiskClearDirty`)
+    CartClearDirty: "journaled"
   }
 };
 

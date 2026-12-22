@@ -27,7 +27,8 @@
  * a .d64 into drive 8. The Datasette (step 7m): `expc -f tap` writes a TAP, File › Open File puts it in the deck and
  * loads it with fast load (the media strip's motor lamp and counter), Machine › Tape › Record records a SAVE to
  * SavedFiles/<name>.tap, and Eject empties the deck. A .crt goes into the cartridge port through Open File and boots
- * (step 7n), a file that is no cartridge is refused, and Remove power-cycles into BASIC. Exits 1 on failure.
+ * (step 7n), a file that is no cartridge is refused, and Remove power-cycles into BASIC. An EasyFlash that writes its
+ * flash has the bytes in its .crt, and Run as Cartridge runs and debugs the build from the port. Exits 1 on failure.
  *
  *   npx electron-vite build --config build/electron.vite.config.ts   # out/ must be current
  *   node dev/scripts/c64-ide-check.cjs [<a.d64>]                         # any D64 with a directory
@@ -42,6 +43,7 @@ const path = require("path");
 const { launchKlive } = require("./doc-shots/harness.cjs");
 const { activity, menu, sections, sectionLocator } = require("./doc-shots/guides-helpers.cjs");
 const { REPO_ROOT } = require("./repo-root.cjs");
+const { registerTsRuntime } = require("./lib/ts-runtime.cjs");
 
 const SHOTS = process.env.C64_IDE_SHOTS ?? path.join(REPO_ROOT, ".local/c64-ide-check");
 /** Any D64 with a directory (step 5); the VICE testprogs' boundary.d64 by default */
@@ -67,6 +69,27 @@ const PROGRAM = [
   ""
 ];
 const line = (n) => PROGRAM[n - 1];
+
+/** An 8K cartridge that starts itself (step 5g): the program of the assembler reference's Run as Cartridge section */
+const CARTRIDGE_PROGRAM = [
+  "    .model C64", // 1
+  "    .org $8000", // 2
+  "    .defw Start", // 3
+  "    .defw Start", // 4
+  "    .defb $c3, $c2, $cd, $38, $30", // 5
+  "Start:", // 6
+  "    sei", // 7
+  "    jsr $ff84", // 8
+  "    jsr $ff87", // 9
+  "    jsr $ff8a", // 10
+  "    jsr $ff81", // 11
+  "    cli", // 12
+  "    lda #2", // 13
+  "    sta $d020", // 14
+  "Loop:", // 15
+  "    jmp Loop", // 16
+  ""
+];
 
 (async () => {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "c64-ide-"));
@@ -319,11 +342,11 @@ const line = (n) => PROGRAM[n - 1];
     // --- 4c. Memory and labels (step 7h): the partition chips, the BASIC ROM's own bytes in PETSCII, the KERNAL's
     // --- jump-table names in `dis`, the BASIC Listing view, and code completion in the 6502 editor
     const bodyText = async () => (await ide.evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
-    /** Clicks a button outside the sidebar whose whole text is `text` (a partition chip) */
+    /** Clicks a button outside the sidebar whose text is `text`, a count badge aside (a partition chip) */
     const docButton = async (text) => {
       const clicked = await ide.evaluate((wanted) => {
         const button = [...document.querySelectorAll("button")].find(
-          (b) => b.innerText.trim() === wanted && !b.closest('[class*="_sideBarPanel_"]') && b.offsetParent !== null
+          (b) => b.innerText.replace(/\s+\d+\s*$/, "").trim() === wanted && !b.closest('[class*="_sideBarPanel_"]') && b.offsetParent !== null
         );
         button?.click();
         return !!button;
@@ -745,6 +768,90 @@ const line = (n) => PROGRAM[n - 1];
       `the C64 power-cycles without it (PC $${basicPc})`
     );
     await shotEmu("cartridge-removed");
+
+    // --- 5f2. An EasyFlash that writes its own flash (`test/harness/c64/easyflash-writer.ts`): the bytes reach its .crt
+    registerTsRuntime();
+    const { easyFlashWriter, WRITTEN, ERASED_BANK } = require(path.join(REPO_ROOT, "test/harness/c64/easyflash-writer.ts"));
+    const { readCrt, writeCrt } = require(path.join(REPO_ROOT, "src/emu/machines/commodore/CrtFile.ts"));
+    const flashFile = path.join(outDir, "flash.crt");
+    fs.writeFileSync(flashFile, writeCrt(await easyFlashWriter()));
+    await app.evaluate(({ dialog }, file) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] });
+    }, flashFile);
+    await cmd("em-stop", 2000);
+    await menu(klive, "c64_cart_insert", { emu: true });
+    await sleep(2000);
+    await cmd("em-start", 5000);
+    const flashBank = (bank, address) =>
+      readCrt(new Uint8Array(fs.readFileSync(flashFile))).chips?.find((c) => c.bank === bank && c.address === address)?.data;
+    const savedLow = flashBank(WRITTEN.bank, 0x8000);
+    const savedHigh = flashBank(ERASED_BANK, 0xa000);
+    check(
+      savedLow?.[WRITTEN.offset] === 0 && !!savedHigh?.every((b) => b === 0xff),
+      "what a program writes to an EasyFlash is in its .crt while the machine still runs"
+    );
+    await menu(klive, "c64_cart_remove", { emu: true });
+    await sleep(2500);
+
+    // --- 5g. Run as cartridge: a project setting under which Debug starts the build from the expansion port and stops
+    // --- at a source breakpoint, klive.runcart, the refusal of a build outside the cartridge's addresses, and a plain
+    // --- Run afterwards, which takes the build's cartridge out
+    await cmd("em-stop", 2000);
+    const mainSource = path.join(debugFolder, "code", "code.k6502.asm");
+    const savedSource = fs.readFileSync(mainSource, "utf8");
+    const asCartridgeChecked = () => menuChecked("c64_run_as_cartridge");
+    check((await asCartridgeChecked()) === false, "Machine › Cartridge › Run as Cartridge is there, off by default");
+    await cmd("klive.runcart", 4000);
+    check(/\$0801/.test(await bodyText()), "klive.runcart refuses a build outside the cartridge's addresses");
+    check(/\(no cartridge\)/.test((await cartCard())?.text ?? ""), "and leaves the port empty");
+    fs.writeFileSync(mainSource, CARTRIDGE_PROGRAM.join("\n"));
+    await sleep(2000);
+    await menu(klive, "c64_run_from_disk");
+    await sleep(1200);
+    await menu(klive, "c64_run_as_cartridge");
+    await sleep(1500);
+    check(
+      (await asCartridgeChecked()) === true && (await menuChecked("c64_run_from_disk")) === false,
+      "Run as Cartridge turns on, and turns Run from Disk off"
+    );
+    check(
+      /"runAsCartridge": true/.test(fs.readFileSync(path.join(debugFolder, "klive.project"), "utf8")),
+      "Run as Cartridge is saved with the project"
+    );
+    await cmd("nav code/code.k6502.asm", 2000);
+    await cmd("bp-set [code/code.k6502.asm]:14", 1200);
+    await cmd("debug", 3000);
+    const cartStop = await waitPaused();
+    const cartLine = await waitLine(CARTRIDGE_PROGRAM[13]);
+    check(
+      cartLine === CARTRIDGE_PROGRAM[13] && !!cartStop && parseInt(cartStop, 16) >= 0x8000 && parseInt(cartStop, 16) < 0xa000,
+      `Debug as cartridge stops at the breakpoint in the cartridge's ROM (PC $${cartStop}, ${JSON.stringify(cartLine)})`
+    );
+    check(/c64debug-run\.crt/.test((await cartCard())?.text ?? ""), "the port holds the build's cartridge, c64debug-run.crt");
+    await shotIde("run-as-cartridge");
+    await cmd("bp-ea", 800);
+    await cmd("em-stop", 2000);
+    await menu(klive, "c64_run_as_cartridge");
+    await sleep(1500);
+    await cmd("klive.runcart", 5000);
+    await shotEmu("run-as-cartridge");
+    await cmd("em-pause", 1200);
+    const runCartPc = await waitPaused();
+    check(
+      !!runCartPc && parseInt(runCartPc, 16) >= 0x8000 && parseInt(runCartPc, 16) < 0xa000,
+      `klive.runcart runs the cartridge's loop (PC $${runCartPc})`
+    );
+    fs.writeFileSync(mainSource, savedSource);
+    await sleep(2000);
+    await cmd("run", 9000);
+    check(/\(no cartridge\)/.test((await cartCard())?.text ?? ""), "a plain Run takes the build's cartridge out");
+    await shotEmu("run-after-cartridge");
+    await cmd("em-pause", 1200);
+    const afterPc = await waitPaused();
+    check(
+      !!afterPc && (parseInt(afterPc, 16) < 0x8000 || parseInt(afterPc, 16) >= 0xa000),
+      `and starts the program through BASIC (PC $${afterPc})`
+    );
 
     // --- 6. Completion (step 7h): "CHRO" offers CHROUT with its address; the editor is read-only while the machine runs
     await cmd("em-stop", 2000);

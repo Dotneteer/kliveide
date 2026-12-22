@@ -336,6 +336,12 @@ export class C64Session {
     return this;
   }
 
+  /** A bank of the cartridge's ROML or ROMH, as the core holds it */
+  flash(bank: number, high: boolean): Uint8Array {
+    const from = (high ? this.x.c64CartRomHPtr() : this.x.c64CartRomLPtr()) + bank * 0x2000;
+    return this.bytes().subarray(from, from + 0x2000);
+  }
+
   /** The port empty, the machine power-cycled */
   removeCart(): this {
     this.x.c64CartRemove();

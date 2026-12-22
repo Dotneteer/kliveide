@@ -1193,6 +1193,29 @@ class MainApiImpl {
   }
 
   /**
+   * Puts the cartridge Run built into the C64's expansion port: the same path as Machine › Cartridge › Insert, so the
+   * media state, the media strip and the project follow. A running machine power-cycles with it.
+   * @param _filename The `.crt` file's full path
+   * @returns An error message, or undefined when the cartridge went in
+   */
+  async insertC64Cartridge(_filename: string): Promise<string | undefined> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * Writes the banks a program wrote to the C64's EasyFlash into the cartridge's `.crt` file
+   * @param _changes The written 8K banks, by bank (ROMH's plus 64)
+   */
+  async saveC64CartridgeChanges(_changes: Map<number, Uint8Array>): Promise<void> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /** Empties the C64's expansion port, as Machine › Cartridge › Remove does */
+  async removeC64Cartridge(): Promise<void> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
    * Opens a file dropped onto the emulator window (`droppedFileAction`): a snapshot is run through
    * its IDE command, a tape is inserted. Problems are shown in a message box by the main process.
    * @param _path The dropped file's full path

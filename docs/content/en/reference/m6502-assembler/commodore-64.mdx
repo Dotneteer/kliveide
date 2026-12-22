@@ -63,7 +63,49 @@ choosing it writes its address, `$FFD2`. The completion covers the documented en
 **Machine › Disks › Run from Disk** (saved with the project, available when a project is open) makes
 Run and Debug load the program the way a user would: Klive writes the build as a `.d64` disk to
 `KliveExports/<project>-run.d64`, puts it into drive 8, types `LOAD"*",8,1` and then `RUN` or `SYS`,
-by the rules above. The emulated 1541 does the loading.
+by the rules above. The emulated 1541 does the loading. The `klive.rundisk` command does this once.
+
+Run from Disk and Run as Cartridge exclude each other: turning one on turns the other off.
+
+## Run as Cartridge
+
+**Machine › Cartridge › Run as Cartridge** (saved with the project, available when a project is open)
+makes Run and Debug start the program from the expansion port. Klive writes the build as
+`KliveExports/<project>-run.crt`, puts that cartridge in and powers the machine on. The `klive.runcart`
+command does the same once, whatever the setting.
+
+The build must be a cartridge: code at $8000-$9FFF (8K), also at $A000-$BFFF (16K), or at $E000-$FFFF
+(Ultimax), and nothing outside. It also has to start itself. The KERNAL starts an 8K or 16K cartridge
+when it finds the `CBM80` signature at $8004, and jumps to the address at $8000:
+
+```text
+    .model C64
+    .org $8000
+    .defw Start             ; where a reset starts the cartridge
+    .defw Start             ; where RUN/STOP + RESTORE goes
+    .defb $c3, $c2, $cd, $38, $30   ; "CBM80"
+
+Start:
+    sei
+    jsr $ff84               ; IOINIT
+    jsr $ff87               ; RAMTAS
+    jsr $ff8a               ; RESTOR
+    jsr $ff81               ; CINT: the screen
+    cli
+    lda #2
+    sta $d020
+Loop:
+    jmp Loop
+```
+
+The signature runs before the KERNAL sets the machine up, so the program calls those routines itself. An
+Ultimax cartridge hides the KERNAL and starts at the address in $FFFC. Run refuses a build that has
+neither, because nothing would start it.
+
+- Breakpoints work from the first instruction, because the program starts with the machine.
+- The cartridge is ROM: keep variables in RAM, below $8000 or from $C000 to $CFFF.
+- It is the way to run your code on the **C64 Games System**, which has no BASIC.
+- The cartridge stays in the port after the run. The next Run without it takes it out.
 
 ## Exporting the code
 

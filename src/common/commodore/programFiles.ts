@@ -32,6 +32,32 @@ export function c64RunsFromDisk(projectSettings: Record<string, any> | undefined
 /** The `CodeToInject` option that tells the C64 the build's disk is in drive 8: type `LOAD"*",8,1`, inject nothing */
 export const C64_RUN_FROM_DISK_OPTION = "c64RunFromDisk";
 
+/**
+ * The project setting that makes Run and Debug build a cartridge, put it into the expansion port and power the
+ * machine on. It and Run from disk exclude each other: the menus turn the other off, and this one wins.
+ */
+export const C64_RUN_AS_CARTRIDGE_SETTING = "c64.runAsCartridge";
+
+/** Whether the project's settings turn Run as cartridge on */
+export function c64RunsAsCartridge(projectSettings: Record<string, any> | undefined): boolean {
+  const [area, key] = C64_RUN_AS_CARTRIDGE_SETTING.split(".");
+  return projectSettings?.[area]?.[key] === true;
+}
+
+/**
+ * The additional information of a run (`runCodeCommand`) whose build is in the expansion port already: the flow only
+ * powers the machine on
+ */
+export type C64CartridgeRunInfo = { c64Cartridge: true };
+
+/** Whether a run's additional information says the build is in the expansion port */
+export function isC64CartridgeRun(info: unknown): info is C64CartridgeRunInfo {
+  return !!info && typeof info === "object" && (info as C64CartridgeRunInfo).c64Cartridge === true;
+}
+
+/** The end of the file name of a cartridge Run built: a later Run without one takes such a cartridge out */
+export const C64_RUN_CARTRIDGE_SUFFIX = "-run.crt";
+
 /** The command Run from disk types before Run's own (`c64RunCommand`) */
 export const C64_LOAD_FROM_DISK = 'LOAD"*",8,1\r';
 

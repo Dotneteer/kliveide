@@ -15,6 +15,7 @@ import { c64ExportFile } from "@renderer/appIde/utils/c64-code";
 
 import { assemble6502 } from "../m6502-assembler/test-helpers";
 import { createC64Session, type C64Session } from "../harness/c64";
+import { ERASED_BANK, FLASH_PASS, FLASH_RESULTS, WRITTEN, easyFlashWriter } from "../harness/c64/easyflash-writer";
 
 /*
  * The C64's cartridge port (`dev/plans/commodore/IDE_INTEGRATION.md` step 7n, D-7.3 and D-7.17; `c64-cart.c`): each
@@ -359,6 +360,80 @@ Routine:
     // --- M = 1, G = 0, X = 0: the cartridge is off, $8000 is RAM (the power-on pattern's byte there)
     expect(c64.cart).toMatchObject({ control: 0x04, game: 1, exrom: 1 });
     expect(c64.ram[0xc0fc]).toBe(c64.ram[0x8000]);
+  });
+
+  it("EasyFlash writes its flash: identification, program, a failed program, sector erase, and what the reads show", async () => {
+    const c64 = createC64Session().insertCart(crt(await easyFlashWriter()));
+    // --- A bank the file does not hold is erased flash, and there for the program
+    expect(c64.flash(WRITTEN.bank, false)[WRITTEN.offset]).toBe(0xff);
+    expect(c64.flash(ERASED_BANK, true)[0x1000]).toBe(0x11);
+    c64.ram[FLASH_RESULTS.done] = 0;
+    let eraseFrames = 0;
+    for (; c64.ram[FLASH_RESULTS.done] === 0 && eraseFrames < 100; eraseFrames++) c64.runFrames(1);
+    const seen = (name: keyof typeof FLASH_RESULTS) => c64.ram[FLASH_RESULTS[name]];
+    expect(seen("done")).toBe(FLASH_PASS);
+    expect([seen("manufacturer"), seen("device")]).toEqual([0x01, 0xa4]);
+    // --- $5A has bit 7 clear: DQ7 reads 1 while it is programmed, for 7 cycles (DQ6's toggle ends the erase loop)
+    expect(seen("programStatus") & 0xa0).toBe(0x80);
+    expect(seen("programDone")).toBe(WRITTEN.value);
+    expect(seen("programmed")).toBe(WRITTEN.value);
+    // --- $A5 over $5A needs 0 bits turned into 1: DQ5, and the bits that could be cleared are
+    expect(seen("failedStatus") & 0x20).toBe(0x20);
+    expect(seen("afterFailure")).toBe(0x5a & 0xa5);
+    // --- DQ7 is 0 while erasing, DQ3 0 in the time-out
+    expect(seen("eraseStatus") & 0x88).toBe(0);
+    expect(seen("erased")).toBe(0xff);
+    // --- The erase took its typical second, and the whole sector went, and no other
+    expect(eraseFrames).toBeGreaterThan(48);
+    expect(c64.flash(8, true).every((b) => b === 0xff)).toBe(true);
+    expect(c64.flash(15, true).every((b) => b === 0xff)).toBe(true);
+    expect(c64.flash(0, true)[0]).toBe(0x78);
+    const dirty = Array.from({ length: 128 }, (_, i) => i).filter((i) => c64.x.c64CartIsDirty(i));
+    expect(dirty).toEqual([WRITTEN.bank, 72, 73, 74, 75, 76, 77, 78, 79]);
+    // --- A power-on keeps the flash
+    c64.x.c64Init(0);
+    expect(c64.flash(WRITTEN.bank, false)[WRITTEN.offset]).toBe(0);
+  });
+
+  it("EasyFlash takes no write in 16K mode: it lands in the RAM below", async () => {
+    const code = await routine(`
+    .org $0200
+    lda #$07
+    sta $de02
+    lda #$aa
+    sta $8555
+    lda #$55
+    sta $82aa
+    lda #$a0
+    sta $8555
+    lda #$00
+    sta $8000
+    lda #$2a
+    sta $c0ff
+Loop:
+    jmp Loop`);
+    const boot0 = await image(
+      `
+    .org $e000
+Start:
+    sei
+    ldx #$ff
+    txs
+${copyAndRun("$0200", code.split(",").length)}
+Routine:
+    .defb ${code}
+    .org $fffa
+    .defw Start, Start, Start`,
+      0xe000
+    );
+    const c64 = boot(
+      { hardwareType: CRT_EASYFLASH, exrom: 1, game: 0, name: "", chips: [chip(0, 0xa000, boot0)] },
+      (m) => m.ram[0xc0ff] === 0x2a,
+      "the writes"
+    );
+    expect([c64.ram[0x8555], c64.ram[0x82aa], c64.ram[0x8000]]).toEqual([0xa0, 0x55, 0x00]);
+    expect(c64.flash(0, false).every((b) => b === 0xff)).toBe(true);
+    expect(c64.x.c64CartGetWrites()).toBe(0);
   });
 
   it("without a cartridge I/O1 and I/O2 read the open bus; removing one boots BASIC again", async () => {

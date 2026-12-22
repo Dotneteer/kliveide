@@ -13,6 +13,7 @@ import {
   type CrtImage
 } from "../../src/emu/machines/commodore/CrtFile";
 import { createC64Session } from "../../test/harness/c64";
+import { easyFlashWriter } from "../../test/harness/c64/easyflash-writer";
 
 /*
  * The C64's cartridges checked on the oracle (`dev/plans/commodore/IDE_INTEGRATION.md` step 7n, D-7.17): a
@@ -302,7 +303,9 @@ Routine:
         name: "ORACLE EASYFLASH",
         chips: [chip(0, 0x8000, marker(0x20)), chip(0, 0xa000, easyBoot), chip(1, 0x8000, marker(0x21)), chip(1, 0xa000, easyHigh1)]
       }
-    ]
+    ],
+    // --- It programs and erases its own flash
+    ["easyflash-write", await easyFlashWriter()]
   ];
 }
 

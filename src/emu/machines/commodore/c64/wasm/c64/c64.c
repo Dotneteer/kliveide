@@ -309,8 +309,8 @@ static inline uint8_t c64CpuRead(uint16_t address) {
     case C64_MAP_KERNAL: return c64Kernal[address & 0x1FFF];
     case C64_MAP_CHAR: return c64Chargen[address & 0x0FFF];
     case C64_MAP_IO: return c64IoRead(address);
-    case C64_MAP_ROML: return c64CartReadRomL(address);
-    case C64_MAP_ROMH: return c64CartReadRomH(address);
+    case C64_MAP_ROML: return c64CartCpuReadRomL(address);
+    case C64_MAP_ROMH: return c64CartCpuReadRomH(address);
     default: return c64Vic.lastPhi1; /* the Ultimax holes */
   }
 }
@@ -321,6 +321,9 @@ static inline void c64CpuWrite(uint16_t address, uint8_t value) {
     c64IoWrite(address, value);
   } else if (c64WriteRam[page]) {
     c64Ram[address] = value;
+  } else if (c64ReadMap[page] == C64_MAP_ROML || c64ReadMap[page] == C64_MAP_ROMH) {
+    /* Ultimax: the cartridge takes the write (an EasyFlash's flash) */
+    c64CartWriteRom(c64ReadMap[page] == C64_MAP_ROMH, address, value);
   }
 }
 
@@ -410,6 +413,7 @@ static inline __attribute__((always_inline)) void c64CycleWith(const uint8_t dri
     c64FrameCompleted = 1;
     c64SidSync();
     c64AudioFrameCompleted();
+    c64CartFrame();
   }
   vic2Phi2(&c64Vic);
   /* A late glue-logic switch lands after the VIC's accesses of the cycle it is due in (both see the
@@ -830,6 +834,7 @@ void c64Init(uint32_t chip) {
   c64TodAccumulator = 0;
   c64FrameCompleted = 0;
   /* --- The cartridge is not part of the machine: it stays in the port over a power-on, its registers cleared */
+  c64CartPowerOn();
   c64CartReset();
   m6502Reset(&c64Cpu);
   /* --- The IEC bus and drive 8, on the host's crystal (PAL 17.734475 MHz / 18, NTSC 14.318181 MHz / 14, PAL-N
@@ -1032,6 +1037,9 @@ uint32_t c64Peek(uint32_t address) {
         default:
           return c64IoRead((uint16_t)address);
       }
+    /* A flash chip's status without the read's toggle */
+    case C64_MAP_ROML: return c64CartReadRomL((uint16_t)address);
+    case C64_MAP_ROMH: return c64CartReadRomH((uint16_t)address);
     default:
       return c64CpuRead((uint16_t)address);
   }
