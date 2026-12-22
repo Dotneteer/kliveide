@@ -17,7 +17,7 @@ public static class MachineSettings
     /// The clock multiplier, the sound level, fast loading, the snow and the late timing take
     /// effect as the machine runs, as in the current Klive IDE; another model is another machine,
     /// as there: one that runs or is paused stops, and waits to be started. A model of the same
-    /// machine is a hard reset (the 48K's models); a model of another machine replaces it.
+    /// machine is a hard reset (the 48K's models, or the +2A/+3's); a model of another machine replaces it.
     /// </summary>
     public static void Apply(MachineController machine, UserSettings? applied, UserSettings settings)
     {
@@ -61,7 +61,7 @@ public static class MachineSettings
         }
     }
 
-    /* The snow and the late ULA timing, of the machines that have them */
+    /* The snow and the late ULA timing, of the machines that have them (MachineModel.HasUlaOptions) */
     private static void SetUlaOptions(IMachine machine, bool snow, bool late)
     {
         switch (machine)

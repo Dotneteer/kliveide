@@ -1,6 +1,6 @@
 # ZX Spectrum +2A/+3 plan
 
-**Status: in progress.** Steps 1 to 3 are built. The author started it without answering the questions at
+**Status: in progress.** Steps 1 to 4 are built. The author started it without answering the questions at
 the end, so the plan's defaults hold: all eleven models, no grey +2, and $1FFD as in the C core.
 
 ## Goal
@@ -141,7 +141,8 @@ T (tape), U (user interface), Q (testing), F (performance).
 - **U1. Machine › Machine Type** gets the models after the 128K, in the current IDE's order.
   Fifteen items in one list are many, so they go into a submenu, "ZX Spectrum +2A/+3/+2E/+3E".
 - **U2. The machine's own submenu** (Snow Effect, Late ULA Timing) has nothing for these models, so
-  it is disabled. The settings keep their values for the 48K and the 128K.
+  it is disabled. The settings keep their values for the 48K and the 128K. macOS's menu bar cannot
+  disable a submenu, so there it opens with both items greyed.
 - **U3. Machine › Floppy Disks** has Create Disk File..., and for each drive Insert or Change,
   Eject and Write Protect. It is disabled on a model with no drive. A disk goes in write-protected,
   as in the current IDE.
@@ -207,9 +208,11 @@ Each step is one reviewable commit, with its tests and the documentation it chan
    F2's target is met, so nothing was optimized. *Tests:* `AllocationTests` (both paging ports, the
    all-RAM layouts, the AY, the floating bus and the sound allocate nothing). The machine thread's
    allocation test comes with step 4, and F2 is measured again with the controller in step 9.
-4. [ ] **The machine in the host** (R1 for the tape, K1, U1, U2, U5): every model runs from the menu.
+4. [x] **The machine in the host** (R1 for the tape, K1, U1, U2, U5): every model runs from the menu.
    Until step 6 the +3 models have no controller, so they start as a machine without drives.
-   *Tests:* Q6's models.
+   *Tests:* Q6's models. A model change within the machine takes the tape out and sets the speed
+   back, so `MachineController.Configure` gives both again. The smoke test's tour still shows the
+   128K; the kits' check of these ROMs is step 9's.
 5. [ ] **DSK images** (D1): reading, writing, blank disks, changes. *Tests:* the corpus, the round
    trips, the broken images.
 6. [ ] **The controller reads** (D2, D3, D6): drives, motor, seeks and the reading commands.

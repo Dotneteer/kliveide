@@ -86,6 +86,8 @@ icons.
   `src/Klive.App/App.axaml` titles it.
 - A window's `NativeMenu` shows only while the app is active: a test tool that leaves the app in
   the background sees only the application menu.
+- `NativeMenuItem.IsEnabled` does nothing on an item with a submenu: macOS still opens it. Disable
+  the commands inside it too (`MachineModel.HasUlaOptions`); the in-window `MenuItem` does grey.
 - macOS adds "Enter Full Screen" to any menu titled View.
 - `NativeMenuItem.ToggleType` takes a `MenuItemToggleType`, the same enum as `MenuItem`'s; there is
   no `NativeMenuItemToggleType` in Avalonia 12.

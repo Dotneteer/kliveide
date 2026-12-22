@@ -304,13 +304,17 @@ public partial class App : Application
         }
 
         Setting(CommandIds.FastLoad, "Fast Load", s => s with { FastLoad = !s.FastLoad }, s => s.FastLoad, IconIds.FastLoad);
-        Setting(CommandIds.SnowEffect, "Snow Effect", s => s with { SnowEffect = !s.SnowEffect }, s => s.SnowEffect);
-        Setting(CommandIds.LateUlaTiming, "Late ULA Timing", s => s with { LateUlaTiming = !s.LateUlaTiming }, s => s.LateUlaTiming);
+        // The +2A/+3 has neither (ZX Spectrum +2A/+3 plan, U2); the settings keep their values.
+        Setting(CommandIds.SnowEffect, "Snow Effect", s => s with { SnowEffect = !s.SnowEffect }, s => s.SnowEffect,
+            canRun: HasUlaOptions);
+        Setting(CommandIds.LateUlaTiming, "Late ULA Timing", s => s with { LateUlaTiming = !s.LateUlaTiming }, s => s.LateUlaTiming,
+            canRun: HasUlaOptions);
 
-        void Setting(string id, string name, Func<UserSettings, UserSettings> change, Func<UserSettings, bool> isChecked, string? icon = null)
+        void Setting(string id, string name, Func<UserSettings, UserSettings> change, Func<UserSettings, bool> isChecked, string? icon = null,
+            Func<bool>? canRun = null)
         {
             _machineSettingCommands.Add(id);
-            Commands.Register(new Command(id, name, () => ChangeSettings(change(Settings)), HasMachine)
+            Commands.Register(new Command(id, name, () => ChangeSettings(change(Settings)), canRun ?? HasMachine)
             {
                 Icon = icon,
                 IsCheckedWhen = () => isChecked(Settings),
@@ -318,6 +322,8 @@ public partial class App : Application
         }
 
         bool HasMachine() => _mainWindow is not null;
+
+        bool HasUlaOptions() => HasMachine() && MachineModels.Of(Settings.MachineModel).HasUlaOptions;
 
         static void Run(MachineController machine, bool debug)
         {
@@ -395,6 +401,9 @@ public partial class App : Application
         var model = MachineModels.Of(Settings.MachineModel);
         window.Emulator.MachineName = model.Name;
         MachineName.Text = model.MachineName;
+        MachineName.IsEnabled = model.HasUlaOptions;
+        Commands[CommandIds.SnowEffect].NotifyCanRunChanged();
+        Commands[CommandIds.LateUlaTiming].NotifyCanRunChanged();
         window.Emulator.Picture.Scaling = Settings.EmulatorScreen;
         window.Emulator.KeyboardShown = Settings.ShowKeyboard;
         _machineSettings = Settings;

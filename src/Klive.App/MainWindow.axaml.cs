@@ -142,7 +142,7 @@ public partial class MainWindow : Window
     internal string? AudioError { get; }
 
     /// <summary>
-    /// The emulated ZX Spectrum, the 48K or the 128K (ZX Spectrum 128K plan, R1): only the machine
+    /// The emulated ZX Spectrum, the 48K, the 128K or the +2A/+3 (ZX Spectrum 128K plan, R1): only the machine
     /// thread touches it, the tests only read it.
     /// </summary>
     internal ZxSpectrumCore Spectrum => (ZxSpectrumCore)Machine.Machine;

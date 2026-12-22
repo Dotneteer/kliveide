@@ -26,7 +26,7 @@ projects they stay in the user settings.
   "zoomPercent": 100,
   "macMenuBar": "native",
   "hiddenStatusBarItems": ["build.result"],
-  "machineModel": "pal48",
+  "machineModel": "sp48/pal",
   "clockMultiplier": 1,
   "soundLevel": 0.8,
   "fastLoad": true,
@@ -133,7 +133,7 @@ build result.
 
 `Emulator` (in `Machines/Emulator.cs`) is the emulator document (C2, C3, EM1): the machine's
 picture (`MachineScreen`, a dark rectangle before the first picture) with its state over it
-(`MachineStateOverlay`), the machine's virtual keyboard (`ZxSpectrum48Keyboard` or `ZxSpectrum128Keyboard`), the media strip
+(`MachineStateOverlay`), the machine's virtual keyboard (`ZxSpectrum48Keyboard`, or `ZxSpectrum128Keyboard` for the 128K and the +2A/+3), the media strip
 with the tape (T4) and the status information (EM11). A `LayoutSplitter` between the screen and
 the keyboard sets the keyboard's height, at least `MinKeyboardHeight` (200), leaving the screen at
 least `MinScreenHeight`; it hides with the keyboard. The keyboard keeps a margin around its keys
@@ -179,7 +179,7 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
 - `SpectrumKeyboard` draws a ZX Spectrum keyboard as the current Klive IDE does, in its units
   scaled to fit, and each legend is a place to click (K3, `KeyZone`). `ZxSpectrum48Keyboard` and
   `ZxSpectrum128Keyboard` give its keys and legends; the emulator shows the one of the machine it
-  runs. A 128K key that stands for two (INV VIDEO, the arrows, EXTEND MODE) clicks both and
+  runs, and the +2A/+3 has the 128K's. A 128K key that stands for two (INV VIDEO, the arrows, EXTEND MODE) clicks both and
   latches neither (`MachineKeys.Click`'s `latch`). The extended-mode and graphics legends have
   the machine type their keys: `MachineController.Type` presses and releases a queue of
   keystrokes around the frames, on the machine thread, as the current IDE's `queueKeystroke`.
@@ -187,15 +187,17 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   again (`Configured`); `ClockMultiplier` sets the speed. `SwitchMachine` runs another machine
   object from the next turn, with its clock, frame, picture size, sound ring and tape deck
   (ZX Spectrum 128K plan, R1). The controller keeps the tape and the speed and gives them to the
-  machine again after each hard reset, as the 128K's reset takes the tape out and sets the
+  machine again after each hard reset, as the 128K's and the +2A/+3's take the tape out and set the
   multiplier back to 1. `MachineModels` lists the models by the current Klive IDE's ids
-  (`sp48/pal`, `sp48/ntsc`, `sp48/pal-16k`, `sp128/sp128`); the `machineModel` setting holds one,
+  (`sp48/pal`, `sp48/ntsc`, `sp48/pal-16k`, `sp128/sp128`, and the +2A/+3's eleven, such as
+  `spp3e/plus3-fdd1`, which have a submenu of their own in Machine Type); the `machineModel` setting holds one,
   and the 48K's old values (`pal48`, `ntsc48`, `pal16`) still load. `MachineSettings` gives the
   machine the Machine menu's settings that changed: another model is another machine, as in the
   current Klive IDE, so a running one stops, its picture goes and it waits to be started
-  (`HasStarted`). A 48K model of the 48K is a hard reset of the same object; the 128K, or a 48K
-  model of the 128K, is a new object. The rest take effect as it runs. The machine's own submenu
-  is named after the machine through a `MenuLabel`, which the menus follow. At a pause and a stop
+  (`HasStarted`). A model of the same machine (the 48K's, or the +2A/+3's) is a hard reset of the
+  same object; a model of another machine is a new object. The rest take effect as it runs. The machine's own submenu
+  is named after the machine through a `MenuLabel`, which the menus follow, and is disabled for a
+  machine without the ULA's options (`MachineModel.HasUlaOptions`). At a pause and a stop
   the thread reads the program counter (`ProgramCounter`).
 - `MachineStateOverlay` shows the machine's state over the top left of its picture, with the
   current Klive IDE's texts: not yet started, paused or stopped at the program counter, or
@@ -224,7 +226,7 @@ The machine's tape deck (ZX Spectrum 48K plan, T1-T4):
   Rewind Tape are on the toolbar too, as in the current Klive IDE. The emulator's media strip shows the tape, its block and why a file could not be read.
 - The 128K loads a tape through its start-up menu's Tape Loader, which runs the 48 BASIC's
   loader in ROM 1; its hard reset takes the tape out, and the controller puts it back (ZX
-  Spectrum 128K plan, T1, T1a).
+  Spectrum 128K plan, T1, T1a). The +2A/+3 does the same through its Loader.
 
 ## The sound
 

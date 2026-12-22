@@ -65,7 +65,11 @@ public static class MenuStructure
         // ZX Spectrum 48K plan, U1, as the current Klive IDE's Machine menu: the machine type, running
         // it, its speed and sound, its tape, and its hardware's options in a submenu named after it.
         Add("Machine", [
-            new Submenu("Machine Type", [.. MachineModels.All.Select(m => CommandIds.MachineModel(m.Id))]),
+            // The +2A/+3's eleven models have a submenu of their own (ZX Spectrum +2A/+3 plan, U1).
+            new Submenu("Machine Type", [
+                .. MachineModels.All.Where(m => m.MachineId != MachineModels.SpP3).Select(m => CommandIds.MachineModel(m.Id)),
+                new Submenu(MachineModels.SpP3Models[0].MachineName, [.. MachineModels.SpP3Models.Select(m => CommandIds.MachineModel(m.Id))]),
+            ]),
             Separator,
             CommandIds.MachineRun, CommandIds.MachinePause, CommandIds.MachineStop, CommandIds.MachineRestart,
             Separator,
@@ -134,5 +138,5 @@ public static class MenuStructure
         return entries;
     }
 
-    private sealed record Submenu(string Label, string[] Items, MenuLabel? LiveLabel = null);
+    private sealed record Submenu(string Label, object[] Items, MenuLabel? LiveLabel = null);
 }

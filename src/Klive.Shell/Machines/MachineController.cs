@@ -474,6 +474,10 @@ public sealed class MachineController : IDisposable
             change(_machine);
             if (newMachine)
             {
+                // The 128K's and the +2A/+3's power-on sets the multiplier back to 1 and takes the
+                // tape out (R1, T1a).
+                _machine.TargetClockMultiplier = _threadClockMultiplier;
+                InsertKeptTape();
                 Frames.Clear();
             }
             var (clock, tacts) = (_machine.BaseClockFrequency, _machine.TactsInFrame);
@@ -513,12 +517,10 @@ public sealed class MachineController : IDisposable
             _machine = machine;
             _deck = machine as ITapeDeck;
             _savedRevision = 0;
-            machine.TargetClockMultiplier = _threadClockMultiplier;
             if (_deck is { } deck)
             {
                 deck.FastLoad = _threadFastLoad;
             }
-            InsertKeptTape();
             if (_audio is { } audio)
             {
                 machine.SetAudioSampleRate(audio.SampleRate);
@@ -568,7 +570,7 @@ public sealed class MachineController : IDisposable
         {
             ClearKeystrokes();
             _machine.HardReset();
-            // The 128K's reset sets the multiplier back to 1 and takes the tape out (R1, T1a).
+            // As in Configure: a reset may set the multiplier back and take the tape out.
             _machine.TargetClockMultiplier = _threadClockMultiplier;
             InsertKeptTape();
             _threadRun = run;

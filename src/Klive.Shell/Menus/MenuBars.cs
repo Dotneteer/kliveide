@@ -66,10 +66,10 @@ public static class MenuBars
 
     private static MenuItem InWindowSubmenu(SubmenuEntry submenu)
     {
-        var item = new MenuItem { Header = submenu.Text, ItemsSource = submenu.Entries.Select(InWindowItem).ToList() };
+        var item = new MenuItem { Header = submenu.Text, IsEnabled = submenu.IsEnabled, ItemsSource = submenu.Entries.Select(InWindowItem).ToList() };
         if (submenu.LiveLabel is { } label)
         {
-            label.Changed += (_, _) => item.Header = label.Text;
+            label.Changed += (_, _) => (item.Header, item.IsEnabled) = (label.Text, label.IsEnabled);
         }
 
         return item;
@@ -77,10 +77,10 @@ public static class MenuBars
 
     private static NativeMenuItem NativeSubmenu(SubmenuEntry submenu)
     {
-        var item = new NativeMenuItem { Header = submenu.Text, Menu = Native(submenu.Entries) };
+        var item = new NativeMenuItem { Header = submenu.Text, IsEnabled = submenu.IsEnabled, Menu = Native(submenu.Entries) };
         if (submenu.LiveLabel is { } label)
         {
-            label.Changed += (_, _) => item.Header = label.Text;
+            label.Changed += (_, _) => (item.Header, item.IsEnabled) = (label.Text, label.IsEnabled);
         }
 
         return item;

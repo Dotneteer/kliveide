@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using Klive.Emulation;
-using Klive.Emulation.Machines.ZxSpectrum128;
 using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Shell.Audio;
 using Klive.Shell.Machines;
@@ -409,12 +408,15 @@ public class MachineControllerTests
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - allocated);
     }
 
-    // ZX Spectrum 128K plan, F3: the 128 menu, with the AY sampled every frame
-    [Fact]
-    public void The_machine_thread_allocates_nothing_for_a_frame_of_the_128K()
+    // ZX Spectrum 128K plan, F3, and ZX Spectrum +2A/+3 plan, F3: the start-up menu, with the AY
+    // sampled every frame
+    [Theory]
+    [InlineData("sp128/sp128")]
+    [InlineData("spp3e/plus3-fdd1")]
+    public void The_machine_thread_allocates_nothing_for_a_frame_with_the_AY(string modelId)
     {
         var clock = new SteppingClock();
-        using var controller = new MachineController(new ZxSpectrum128Machine(), action => action(), clock, startThread: false);
+        using var controller = new MachineController(MachineModels.Of(modelId).CreateMachine(), action => action(), clock, startThread: false);
         var frames = 0;
         controller.FrameCompleted += (_, _) => frames++;
         controller.Start(debug: false);

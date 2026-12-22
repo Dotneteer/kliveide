@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Klive.Emulation;
 using Klive.Emulation.Machines.ZxSpectrum128;
+using Klive.Emulation.Machines.ZxSpectrumP3;
 using Klive.Layout;
 using Klive.Layout.Views;
 using Klive.Shell.Commands;
@@ -123,7 +124,8 @@ public sealed class Emulator : DockPanel
                 Picture.Clear();
                 Picture.EmptySize = new PixelSize(machine.ScreenWidth, machine.ScreenHeight);
             }
-            // The 128K and the 48K each have their own keyboard (ZX Spectrum 128K plan, K2).
+            // The 48K has its own keyboard; the 128K and the +2A/+3 share one (ZX Spectrum 128K plan,
+            // K2; ZX Spectrum +2A/+3 plan, K1).
             if (KeyboardFor(machine.Machine, VirtualKeyboard) is { } keyboard)
             {
                 VirtualKeyboard = keyboard;
@@ -166,7 +168,7 @@ public sealed class Emulator : DockPanel
     /// <summary>The least height the keyboard leaves to the screen.</summary>
     public const double MinScreenHeight = 120;
 
-    /// <summary>The machine's virtual keyboard: the 48K's (K3) or the 128K's (ZX Spectrum 128K plan, K2).</summary>
+    /// <summary>The machine's virtual keyboard: the 48K's (K3), or the 128K's (ZX Spectrum 128K plan, K2), which the +2A/+3 has too.</summary>
     public SpectrumKeyboard VirtualKeyboard { get; private set; }
 
     /// <summary>The media strip (EM11): the tape in the deck and where it plays (T4).</summary>
@@ -364,7 +366,7 @@ public sealed class Emulator : DockPanel
     /* The keyboard of `machine`, or null when `current` is already one */
     private SpectrumKeyboard? KeyboardFor(IMachine machine, SpectrumKeyboard? current) => machine switch
     {
-        ZxSpectrum128Machine => current is ZxSpectrum128Keyboard ? null : new ZxSpectrum128Keyboard(Keys),
+        ZxSpectrum128Machine or ZxSpectrumP3Machine => current is ZxSpectrum128Keyboard ? null : new ZxSpectrum128Keyboard(Keys),
         _ => current is ZxSpectrum48Keyboard ? null : new ZxSpectrum48Keyboard(Keys),
     };
 
