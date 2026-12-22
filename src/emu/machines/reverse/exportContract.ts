@@ -253,6 +253,8 @@ const CORE_OVERRIDES: Record<string, Record<string, ExportClass>> = {
   },
   mbc2: {
     RefreshIndicatorLatchView: "debug",
+    // --- The I/O log's row for a sector or for each of its bytes, a volatile switch
+    IoLogSetEachByte: "debug",
     // --- The IDE's port read (`mbc2-ios.c`): takes no character and leaves the stored opcode, unlike the CPU's IN
     ReadPort: "pure",
     // --- The serial line: settings and characters are host input; reading what the terminal received consumes the

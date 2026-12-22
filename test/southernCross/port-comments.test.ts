@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { MBC2_PORT_MAP } from "@common/mbc2/portMap";
 import { SC_PORT_MAP } from "@common/southernCross/portMap";
 import { MemoryMap, MemorySection } from "@renderer/appIde/disassemblers/common-types";
 import {
@@ -27,6 +28,26 @@ describe("Southern Cross port comments", () => {
       undefined,
       undefined,
       undefined
+    ]);
+  });
+
+  it("names the operation a Z80-MBC2 program stores, when A was loaded just before", async () => {
+    const memory = new Uint8Array(0x10000);
+    // --- LD A,09h; OUT (01h),A; OUT (00h),A; OUT (01h),A; LD A,42h; OUT (01h),A; IN A,(01h)
+    memory.set([0x3e, 0x09, 0xd3, 0x01, 0xd3, 0x00, 0xd3, 0x01, 0x3e, 0x42, 0xd3, 0x01, 0xdb, 0x01], 0);
+    const map = new MemoryMap();
+    map.add(new MemorySection(0, 13));
+    const disassembler = new Z80Disassembler(map.sections, memory, undefined, { getRomPage: () => -1, decimalMode: false });
+    disassembler.setCustomDisassembler(new PortCommentDisassembler(MBC2_PORT_MAP));
+    const output = await disassembler.disassemble();
+    expect(output!.outputItems.map((i) => i.hardComment)).toEqual([
+      undefined,
+      "STORE: SELDISK",
+      "EXECUTE: a data byte for the stored operation",
+      "STORE: stores the IOS operation to run",
+      undefined,
+      "STORE: stores the IOS operation to run",
+      "SERIAL RX: a received character, FFh if none"
     ]);
   });
 

@@ -9,6 +9,7 @@ import {
   MC_MBC2_DISK_SET,
   MC_MBC2_FLOW,
   MC_MBC2_GPIO,
+  MC_MBC2_PRINTER,
   MC_MBC2_RTC,
   MC_MBC2_RX_BUFFER,
   MC_MBC2_TERMINAL,
@@ -20,7 +21,7 @@ import { encodePng } from "@common/imaging/png";
 import { AssemblerOptions } from "@main/compiler-common/assembler-in-out";
 import { Z80Assembler } from "@main/z80-compiler/z80-assembler";
 import { MBC2_BOOT_FILE_MAX, MBC2_SECTOR_SIZE } from "@common/mbc2/cardFiles";
-import { Mbc2CardRequest } from "@emu/machines/mbc2/Mbc2Card";
+import { Mbc2CardRequest, withProgramDisk } from "@emu/machines/mbc2/Mbc2Card";
 import { Mbc2MemoryCard } from "./memoryCard";
 import { Mbc2KeyCode } from "@emu/machines/mbc2/Mbc2KeyCode";
 import { Mbc2WasmV2Machine } from "@emu/machines/mbc2/Mbc2WasmV2Machine";
@@ -51,6 +52,8 @@ export type Mbc2SessionOptions = {
   rtc?: Date;
   /** The port expander; not fitted by default */
   gpio?: boolean;
+  /** The printer adapter, on a port expander; `machine.takePrinted()` gives what it printed */
+  printer?: boolean;
   /** The SD card; none by default */
   card?: Mbc2MemoryCard;
   /** "uterm": 30 rows and no answers; a VT100 with 24 by default */
@@ -70,7 +73,8 @@ export async function createMbc2Session(options: Mbc2SessionOptions = {}): Promi
   if (options.bootMode) config[MC_MBC2_BOOT] = options.bootMode;
   if (options.diskSet) config[MC_MBC2_DISK_SET] = options.diskSet;
   config[MC_MBC2_RTC] = options.rtc !== undefined;
-  if (options.gpio) config[MC_MBC2_GPIO] = true;
+  if (options.gpio || options.printer) config[MC_MBC2_GPIO] = true;
+  if (options.printer) config[MC_MBC2_PRINTER] = true;
   if (options.terminal) config[MC_MBC2_TERMINAL] = options.terminal;
   const machine = new Mbc2WasmV2Machine(MI_MBC2, MBC2_MODELS[0], config, undefined, {
     artifactName: "harness-mbc2.wasm",
@@ -113,7 +117,8 @@ export class Mbc2TestSession extends Z80BoardTestSession<Mbc2WasmV2Machine> {
   serveCard(): void {
     const command = this.machine.card.sync();
     if (!command) return;
-    const card = this.card ?? NO_CARD;
+    // --- The memory card and Klive's own disk both answer at once
+    const card = withProgramDisk(this.card ?? NO_CARD, this.machine.card.programDisk) as unknown as Mbc2MemoryCard;
     const core = this.mbc2;
     const fill = (at: number, data: Uint8Array) =>
       new Uint8Array(this.machine.wasmV2Runtime!.memoryBuffer).set(data, at);

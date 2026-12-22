@@ -257,10 +257,39 @@ waiting input before the jump (IL L103-106).
 - **RTC**: a DS3231 at I2C 68h. If its oscillator has stopped, the boot asks to set it to IOS's compile time (L2210-2285).
 - **GPIO** ("GPE"): an MCP23017 at I2C 20h, 16 pins on J7; interrupt outputs not connected (SCH U5). When it is found,
   pull-ups are turned on for GPA0 and GPA2 (L437-451).
-- **SPP adapter**: a Centronics port on the GPIO pins; the pin table is at IOS L1460-1479.
+- **SPP adapter**: a Centronics port on the GPIO pins, §11.1.
 - **uTerm**: a VT100-like terminal on the serial port, 115200 baud, US keyboard, **80 columns x 30 rows** (UT). Its firmware
   knows cursor keys, scrolling regions, insert and delete line, inverse text and the VT100 line-drawing set; it does **not**
   answer ENQ or device-status requests (both disabled for the uTerm), and has no bell (UT, `ansi.c` comments).
+
+### 11.1 The printer port
+
+The pins (IOS L1460-1479). GPB0-GPB7 are the data, D0-D7.
+
+| Pin | Line | Active | From |
+|---|---|---|---|
+| GPA0 | STROBE | low | the board |
+| GPA1 | AUTOFD | low | the board |
+| GPA2 | INIT | low | the board |
+| GPA3 | ACK | low | the printer |
+| GPA4 | BUSY | high | the printer |
+| GPA5 | PAPEREND | high | the printer |
+| GPA6 | SELECT | high | the printer |
+| GPA7 | ERROR | low | the printer |
+
+- **SETSPP** (L1442-1524) needs the expander. It sets a mode that lasts until RESET, puts STROBE and INIT high, makes port B
+  and GPA0-GPA2 outputs, turns on all of port A's pull-ups and pulses INIT low. AUTOFD goes low for **any data byte but 0**:
+  the code negates the whole byte, though its comment speaks of a bit.
+- **WRSPP** (L1527-1560) works only in that mode: the byte goes to port B, then STROBE goes low and high again. It does not
+  look at BUSY.
+- **GETSPP** (L1936-1975) gives 00h outside the mode; in it, GPA3-GPA7 on bits 3-7 and a 1 in bit 0.
+- **CP/M 2.2's list device** (CB22 L469-481, L912-923) waits until GETSPP gives **C9h** (ACK, SELECT and ERROR high, BUSY
+  and PAPEREND low); 00h drops the character, and a printer that is never ready stops CP/M. `MBASIC SPP` on drive A: turns
+  the port on with the byte 0 (UM p.23).
+- A printer takes the byte while STROBE is low, and with AUTOFD low feeds one line after a carriage return (the IBM Parallel
+  Port FAQ, `sfu.ca/phys/430/datasheets/parport.html`, "-Strobe" and "-AutoFd", read 2026-12-22). That Klive adds the line
+  feed at the **carriage return** is the usual convention, not something the project's files say.
+- **Demos** on DS0N00.DSK: `GPELED.BAS` blinks an LED on GPA5; `GPIO.BAS` is for another board, whose ports it uses directly.
 
 ## 12. What the programs use
 CP/M 2.2: SERIAL TX/RX, SYSFLAGS, SELDISK, SELTRACK, SELSECT, READSECT, WRITESECT, ERRDISK, and the SPP operations (CB22's

@@ -21,14 +21,28 @@ import {
   MC_MBC2_DISK_SET,
   MC_MBC2_FLOW,
   MC_MBC2_GPIO,
+  MC_MBC2_PRINTER,
   MC_MBC2_RTC,
+  MC_MBC2_RUN,
   MC_MBC2_RX_BUFFER,
   MC_MBC2_SD_PROTECT,
   MC_MBC2_TERMINAL,
   MC_MBC2_TERMINAL_COLOR
 } from "@common/machines/constants";
 import { bootModeCode, diskSetOf, MBC2_BOOT_MODES } from "@common/mbc2/bootModes";
-import { describeMbc2PlacementProblem, isMbc2PlacementProblem, placeMbc2Code } from "@common/mbc2/codePlacement";
+import {
+  describeMbc2PlacementProblem,
+  isMbc2PlacementProblem,
+  MBC2_CPM_PROGRAM,
+  MBC2_CPM_START,
+  mbc2ComImage,
+  mbc2ProgramDisk,
+  placeMbc2Code
+} from "@common/mbc2/codePlacement";
+import { IOS_NO_OPERATION, iosOperation } from "@common/mbc2/iosOperations";
+import { MBC2_BOOT_FILE_BASE, MBC2_PROGRAM_DISK_FILE, mbc2CardFileName } from "@common/mbc2/cardFiles";
+import { t } from "@common/i18n/i18n";
+import type { CpuState, Mbc2IosState } from "@common/messaging/EmuApi";
 import { MBC2_PORT_MAP } from "@common/mbc2/portMap";
 import { writeCoreBytes } from "@emu/machines/reverse/coreMemoryWrites";
 import { Z80BoardWasmMachine } from "../z80board/Z80BoardWasmMachine";
@@ -59,6 +73,15 @@ import {
   mbc2PartitionBase,
   mbc2PartitionOf
 } from "./mbc2Partitions";
+
+/** `MBC2_BOOT_NO_CARD` (`mbc2-boot.c`): the boot file cannot be read, and IOS waits for a key */
+const BOOT_STATE_NO_CARD = 4;
+const SYSFLAG_LAST_RX_EMPTY = 0x08;
+/** CP/M's prompt, also with a user number, as some command processors show it */
+const CPM_PROMPT = /^[A-P]\d*>$/;
+/** How long the prompt must stand, and how long CP/M may take to show it, in 20 ms frames */
+const CPM_PROMPT_FRAMES = 10;
+const CPM_BOOT_FRAMES = 1500;
 
 /**
  * The Z80-MBC2 on its WASM core (`wasm/mbc2/`, plan `dev/plans/Z80_MBC2_PLAN.md`). Everything a Z80 board shares is
@@ -108,6 +131,8 @@ export class Mbc2WasmV2Machine extends Z80BoardWasmMachine {
     core.SetBootMode(bootModeCode(this.config[MC_MBC2_BOOT]));
     core.SetDiskSet(diskSetOf(this.config[MC_MBC2_DISK_SET]));
     core.SetGpioPresent(this.config[MC_MBC2_GPIO] ? 1 : 0);
+    // --- After the expander, whose pins it takes
+    core.SetPrinterPresent(this.config[MC_MBC2_PRINTER] ? 1 : 0);
     this.pushRtc();
     core.SerialSetBaud(this.configuredBaud);
     // --- "none" is the board's own behaviour: a character that finds the buffer full is lost (plan D9)
@@ -159,9 +184,88 @@ export class Mbc2WasmV2Machine extends Z80BoardWasmMachine {
     return MBC2_PORT_MAP;
   }
 
+  /** The I/O log has one row for a sector's 512 bytes; with `on`, one for each */
+  setIoLogEachByte(on: boolean): void {
+    if (this.wasmV2Runtime) this.mbc2.IoLogSetEachByte(on ? 1 : 0);
+  }
+
   /** The Z80 stands at 0000h while IOS holds it in reset: a breakpoint there is for the program */
   protected override shouldStopAtBreakpoint(instructionsExecuted: number): boolean {
     return this.mbc2.GetCpuHeld() === 0 && super.shouldStopAtBreakpoint(instructionsExecuted);
+  }
+
+  /** The Z80 executes nothing while IOS boots: its registers say nothing then */
+  override getCpuState(): CpuState {
+    const state = super.getCpuState();
+    return this.wasmV2Runtime && this.mbc2.GetCpuHeld() !== 0 ? { ...state, inReset: true } : state;
+  }
+
+  /** The IOS panel's view (`Mbc2IosPanel`): no read here has a side effect */
+  getMbc2IosState(): Mbc2IosState {
+    const core = this.mbc2;
+    const irq = core.GetIrqState();
+    const disk = core.GetDiskState() >>> 0;
+    const file = core.GetDiskFile() >>> 0;
+    const opcode = core.GetOpcode();
+    return {
+      held: core.GetCpuHeld() !== 0,
+      operation: opcode === IOS_NO_OPERATION ? undefined : { code: opcode, name: iosOperation(opcode)?.name },
+      bytesDone: core.GetByteCount(),
+      bank: core.GetOsBank(),
+      cardMounted: core.GetCardMounted() !== 0,
+      disk: file === 0xffffffff ? undefined : { name: diskNameOf(file), size: core.GetDiskFileSize() },
+      track: disk & 0xffff,
+      sector: (disk >>> 16) & 0xff,
+      diskError: disk >>> 24,
+      irqEnabled: irq & 0x03,
+      irqCauses: (irq >> 4) & 0x03,
+      irqLine: (irq & 0x100) !== 0,
+      tickPeriod: core.GetTickPeriod(),
+      baud: core.SerialGetBaud(),
+      rxWaiting: core.SerialGetRxCount(),
+      rxLost: core.SerialGetRxLost(),
+      txFree: core.SerialGetTxFree(),
+      sysFlags: core.GetSysFlags(),
+      userLed: core.GetUserLed() !== 0,
+      // --- Seconds since 2000 in local time; 0 without the clock module
+      rtc: core.GetRtc() || undefined,
+      gpio: this.config[MC_MBC2_GPIO]
+        ? [0, 1].map((port) => ({ pins: core.GetGpioPins(port), inputs: core.GetGpioDirection(port) }))
+        : undefined,
+      clockHz: core.GetBaseClockFrequency()
+    };
+  }
+
+  // ==========================================================================================
+  // The port expander's pins
+
+  /** What the printer adapter printed since the last call */
+  takePrinted(): Uint8Array | undefined {
+    if (!this.wasmV2Runtime) return undefined;
+    const core = this.mbc2;
+    const count = core.GetPrinterPending();
+    if (count === 0) return undefined;
+    const data = Uint8Array.from({ length: count }, (_, i) => core.GetPrinterByte(i));
+    core.SetPrinterTaken(count);
+    return data;
+  }
+
+  /** The panel's switches connect pins to ground: a 1 in `grounded`, port A in the low byte, B in the high */
+  getGpioPanel(): { pins: number; inputs: number; grounded: number } | undefined {
+    if (!this.wasmV2Runtime || !this.config[MC_MBC2_GPIO] || this.config[MC_MBC2_PRINTER]) return undefined;
+    const core = this.mbc2;
+    return {
+      pins: core.GetGpioPins(0) | (core.GetGpioPins(1) << 8),
+      inputs: core.GetGpioDirection(0) | (core.GetGpioDirection(1) << 8),
+      grounded: core.GetGpioDriven(0) | (core.GetGpioDriven(1) << 8)
+    };
+  }
+
+  /** Connects a pin (0-7 GPA0-GPA7, 8-15 GPB0-GPB7) to ground, or lets it go */
+  toggleGpioSwitch(pin: number): void {
+    if (!this.wasmV2Runtime) return;
+    const port = pin >> 3;
+    this.mbc2.SetGpioInputs(port, this.mbc2.GetGpioDriven(port) ^ (1 << (pin & 7)), 0);
   }
 
   // ==========================================================================================
@@ -294,6 +398,7 @@ export class Mbc2WasmV2Machine extends Z80BoardWasmMachine {
         if (this.wasmV2Runtime) {
           this.mbc2.SetBootMode(bootModeCode(value));
           this.mbc2.SetBootProgram(0, 0);
+          this.card.setProgramDisk(undefined);
         }
         return;
       case "diskset":
@@ -302,6 +407,9 @@ export class Mbc2WasmV2Machine extends Z80BoardWasmMachine {
         return;
       case "card":
         this.card.changed();
+        return;
+      case "run":
+        this.config[MC_MBC2_RUN] = value;
         return;
       // --- The main process, which writes the files, reads this one
       case "protect":
@@ -469,6 +577,38 @@ export class Mbc2WasmV2Machine extends Z80BoardWasmMachine {
     writeCoreBytes(runtime, new Uint8Array(runtime.memoryBuffer, core.BootImagePtr(), image.length), image);
     writeCoreBytes(runtime, new Uint8Array(runtime.memoryBuffer, core.BootMapPtr(), map.length), map);
     core.SetBootProgram(entry & 0xffff, size > 0 ? 1 : 0);
+    this.card.setProgramDisk(undefined);
+  }
+
+  /** Where Run starts a program: under CP/M 2.2, or on the bare board */
+  private get runsUnderCpm(): boolean {
+    return this.config[MC_MBC2_RUN] === "cpm";
+  }
+
+  /** The line the cursor is on, up to it */
+  private get cursorLine(): string {
+    const cursor = this.mbc2.TerminalGetCursor();
+    return (this.getTerminalText()[(cursor >> 8) & 0xff] ?? "").padEnd(cursor & 0xff).slice(0, cursor & 0xff);
+  }
+
+  /** CP/M waits for a command: its prompt has stood before the cursor for a while, and it found no character to read */
+  private cpmPromptWatch(): () => boolean {
+    let since: number | undefined;
+    return () => {
+      const core = this.mbc2;
+      if (core.GetCpuHeld() !== 0 && core.GetBootState() === BOOT_STATE_NO_CARD) throw new Error(t("emu.mbc2.run.noCpm"));
+      if (core.GetCpuHeld() !== 0 || !CPM_PROMPT.test(this.cursorLine) || !(core.GetSysFlags() & SYSFLAG_LAST_RX_EMPTY)) {
+        since = undefined;
+        return false;
+      }
+      since ??= this.frames;
+      return this.frames - since >= CPM_PROMPT_FRAMES;
+    };
+  }
+
+  /** Types a line on the terminal, for a flow (`TypeText`) */
+  typeText(text: string): void {
+    this.pasteText(text);
   }
 
   /**
@@ -478,6 +618,16 @@ export class Mbc2WasmV2Machine extends Z80BoardWasmMachine {
   async getCodeInjectionFlow(model: string): Promise<CodeInjectionFlow> {
     if (model !== this.machineId) {
       throw new Error(`Code for machine model '${model}' cannot run on this virtual machine.`);
+    }
+    if (this.runsUnderCpm) {
+      // --- CP/M boots from the user's card and starts the program from Klive's own disk P:
+      return [
+        { type: "Inject" },
+        { type: "WaitFor", until: this.cpmPromptWatch(), maxFrames: CPM_BOOT_FRAMES, failure: () => t("emu.mbc2.run.noPrompt") },
+        { type: "TypeText", text: `P:${MBC2_CPM_PROGRAM}\n` },
+        { type: "ReachExecPoint", rom: 0, execPoint: "entry" },
+        { type: "KeepPc" }
+      ];
     }
     return [{ type: "Inject" }, { type: "ReachExecPoint", rom: 0, execPoint: "entry" }, { type: "KeepPc" }];
   }
@@ -490,10 +640,24 @@ export class Mbc2WasmV2Machine extends Z80BoardWasmMachine {
   }
 
   injectCodeToRun(codeToInject: CodeToInject): number {
+    if (this.runsUnderCpm) {
+      const com = mbc2ComImage(codeToInject.segments, codeToInject.entryAddress);
+      if ("code" in com) throw new Error(describeMbc2PlacementProblem(com));
+      this.card.setProgramDisk(mbc2ProgramDisk(com));
+      this.mbc2.SetCpmProgram(1);
+      this.reset();
+      return MBC2_CPM_START;
+    }
     const placed = placeMbc2Code(codeToInject.segments, codeToInject.entryAddress);
     if (isMbc2PlacementProblem(placed)) throw new Error(describeMbc2PlacementProblem(placed));
     this.setBootProgram(placed.segments, placed.entry);
     this.reset();
     return placed.entry;
   }
+}
+
+/** A file IOS has open, by its name on the card; Klive's own disk P: has none there */
+function diskNameOf(file: number): string {
+  if (file === MBC2_PROGRAM_DISK_FILE) return `P: (${MBC2_CPM_PROGRAM}.COM)`;
+  return mbc2CardFileName(file) ?? String(file % MBC2_BOOT_FILE_BASE);
 }

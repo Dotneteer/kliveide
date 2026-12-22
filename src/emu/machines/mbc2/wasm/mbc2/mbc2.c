@@ -146,6 +146,7 @@ static void mbc2BeginFrame(void) {
 
 /* The time one step takes while the Z80 is held in reset: short enough for the serial line */
 #define MBC2_HELD_STEP 16u
+static void mbc2HistoryHeld(void);
 
 /*
  * One instruction: a new frame first if the last one completed, then the CPU cycles until the instruction is
@@ -164,6 +165,7 @@ uint32_t mbc2ExecuteInstruction(void) {
   }
   if (z80IoLogEnabled) mbc2IoLogPc = cpu.pc;
   if (mbc2CpuHeld) {
+    if (z80HistoryHeader.enabled) mbc2HistoryHeld();
     mbc2AdvanceTacts(MBC2_HELD_STEP);
     mbc2BootStep();
     return mbc2FrameCompleted;
@@ -297,7 +299,7 @@ static inline void mbc2HistoryContext(uint32_t kind, uint8_t *out) {
   out[1] = mbc2OsBank;
   out[2] = (uint8_t)(mbc2IrqEnabled | (mbc2IrqStatus << 4) | (cpu.sigInt ? 0x80u : 0u));
   out[3] = (uint8_t)mbc2TickPeriod;
-  out[4] = mbc2FileOpen && mbc2File < MBC2_BOOT_FILE_BASE ? (uint8_t)(mbc2File % MBC2_DISKS_PER_SET) : 0xffu;
+  out[4] = mbc2FileOpen && mbc2File / MBC2_BOOT_FILE_BASE != 1u ? (uint8_t)(mbc2File % MBC2_DISKS_PER_SET) : 0xffu;
   out[5] = (uint8_t)mbc2Track;
   out[6] = (uint8_t)(mbc2Track >> 8);
   out[7] = (uint8_t)mbc2Sector;
@@ -311,6 +313,20 @@ static inline void mbc2HistoryContext(uint32_t kind, uint8_t *out) {
 #define Z80_HISTORY_FRAME() mbc2Frames
 #define Z80_HISTORY_FRAME_TACT() mbc2FrameTacts
 #include "../../../../z80/wasm/z80-history.c"
+
+/*
+ * A step in reset is history too: a position counts records, and without one every key of the boot menu would share the
+ * position of the RESET, so a replay would press them all at once. The steps join one record, as HALT's cycles do
+ */
+static void mbc2HistoryHeld(void) {
+  Z80HistoryRecord *newest = z80HistoryNewest();
+  if (newest && newest->kind == Z80_HISTORY_KIND_RESET && newest->repeat < Z80_HISTORY_MAX_REPEAT) {
+    newest->repeat++;
+    return;
+  }
+  Z80HistoryRecord *r = z80HistoryAppend(Z80_HISTORY_KIND_RESET);
+  Z80_HISTORY_CONTEXT(Z80_HISTORY_KIND_RESET, r->context);
+}
 
 // -----------------------------------------------------------------------------
 // The access profile: a byte's profile offset is its place in the store, so each bank has its own counts

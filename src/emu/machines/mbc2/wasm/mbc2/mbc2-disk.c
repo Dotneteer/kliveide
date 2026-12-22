@@ -39,6 +39,12 @@
 /* A file's number (`src/common/mbc2/cardFiles.ts`): a disk by its Disk Set, a boot file by its place in the list */
 #define MBC2_DISKS_PER_SET 100u
 #define MBC2_BOOT_FILE_BASE 1000u
+/*
+ * Run under CP/M 2.2 (plan §3.6): Klive's own disk 15 (P:) of Disk Set 0, with the program, which the host answers from
+ * memory. Its own number, so a host without it - a state file loaded elsewhere - gives an error, never the card's disk 15.
+ */
+#define MBC2_PROGRAM_DISK 15u
+#define MBC2_PROGRAM_DISK_FILE (2000u + MBC2_PROGRAM_DISK)
 
 static uint8_t mbc2DiskError = MBC2_ERR_END_OF_FILE;
 static uint32_t mbc2Track;
@@ -47,6 +53,8 @@ static uint32_t mbc2Sector;
 /* IOS keeps the Disk Set in its EEPROM (`mbc2-boot.c`) */
 #define MBC2_DISK_SETS 6u
 static uint8_t mbc2DiskSet;
+/* The host has a program to run under CP/M 2.2: IOS starts Disk Set 0 whatever it keeps, with that disk P: */
+static uint8_t mbc2CpmProgram;
 
 static uint8_t mbc2CardMounted;
 static uint8_t mbc2FileOpen;
@@ -114,7 +122,8 @@ static void mbc2SelectDisk(uint8_t disk) {
   } else if (!mbc2CardMounted) {
     mbc2DiskError = MBC2_ERR_NOT_MOUNTED;
   } else {
-    mbc2AskHost(MBC2_ASK_OPEN, mbc2DiskSet * MBC2_DISKS_PER_SET + disk);
+    if (mbc2CpmProgram) mbc2AskHost(MBC2_ASK_OPEN, disk == MBC2_PROGRAM_DISK ? MBC2_PROGRAM_DISK_FILE : disk);
+    else mbc2AskHost(MBC2_ASK_OPEN, mbc2DiskSet * MBC2_DISKS_PER_SET + disk);
   }
 }
 
@@ -228,6 +237,7 @@ void mbc2CardChanged(void) {
 }
 
 /* What the disks stand at: the open file (FFFFFFFFh: none), its size, and track, sector, error in one word */
+uint32_t mbc2GetCardMounted(void) { return mbc2CardMounted; }
 uint32_t mbc2GetDiskFile(void) { return mbc2FileOpen ? mbc2File : 0xffffffffu; }
 uint32_t mbc2GetDiskFileSize(void) { return mbc2FileOpen ? mbc2FileSize : 0u; }
 uint32_t mbc2GetDiskState(void) {

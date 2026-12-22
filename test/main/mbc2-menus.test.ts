@@ -1,3 +1,4 @@
+import { readFileSync, rmSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { MachineMenuItem } from "@common/machines/info-types";
 
@@ -8,6 +9,8 @@ const emuApi = vi.hoisted(() => ({ issueMachineCommand: vi.fn() }));
 const ideApi = vi.hoisted(() => ({ executeCommand: vi.fn() }));
 const electron = vi.hoisted(() => ({ dialog: { showOpenDialog: vi.fn() }, shell: { openPath: vi.fn(), openExternal: vi.fn() } }));
 vi.mock("electron", () => ({ app: { getPath: () => "/tmp" }, ...electron, BrowserWindow: class {} }));
+// --- A folder of this run's own, for the printed file
+const home = vi.hoisted(() => `${process.env.TMPDIR ?? "/tmp"}/mbc2-menus-${process.pid}`);
 const store = vi.hoisted(() => ({ dispatch: vi.fn() }));
 vi.mock("@main/main-store", () => ({ mainStore: { getState: () => state, dispatch: store.dispatch } }));
 vi.mock("@main/projects", () => ({ saveKliveProject: vi.fn() }));
@@ -15,7 +18,7 @@ const registered = vi.hoisted(() => ({ logEmuEvent: vi.fn(), setMachineType: vi.
 vi.mock("@main/registeredMachines", () => registered);
 vi.mock("@main/menus/menu-utils", () => ({ createBooleanSettingsMenu: vi.fn((id: string) => ({ id })) }));
 vi.mock("@main/settings-utils", () => ({ appSettings: {}, saveAppSettings: vi.fn() }));
-vi.mock("@main/portable", () => ({ getKliveHomeBase: () => "/tmp" }));
+vi.mock("@main/portable", () => ({ getKliveHomeBase: () => home }));
 vi.mock("@messaging/MainToEmuMessenger", () => ({ getEmuApi: () => emuApi }));
 vi.mock("@messaging/MainToIdeMessenger", () => ({ getIdeApi: () => ideApi }));
 
@@ -39,9 +42,9 @@ describe("the Z80-MBC2's Machine menu", () => {
     state.media = {};
   });
 
-  it("is registered, and offers the SD card, the boot, the clock, the terminal, the serial line and the modules", () => {
+  it("is registered, and offers the SD card, the boot, where programs run, the clock, the terminal, the serial line and the modules", () => {
     expect(machineMenuRegistry[MI_MBC2].hardwareItems).toBe(mbc2HardwareRenderer);
-    expect(items().flatMap((i) => i.id ?? [])).toEqual(["mbc2_card", "mbc2_boot", "mbc2_clock", "mbc2_terminal", "mbc2_serial", "mbc2_modules"]);
+    expect(items().flatMap((i) => i.id ?? [])).toEqual(["mbc2_card", "mbc2_boot", "mbc2_run", "mbc2_clock", "mbc2_terminal", "mbc2_serial", "mbc2_modules"]);
     for (const rate of MBC2_BAUD_RATES) expect(item(`mbc2_baud_${rate}`)).toBeDefined();
   });
 
@@ -50,6 +53,7 @@ describe("the Z80-MBC2's Machine menu", () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(checked()).toEqual([
       "mbc2_disk_set_0",
+      "mbc2_run_bare",
       "mbc2_clock_4000000",
       "mbc2_terminal_vt100",
       "mbc2_terminal_green",
@@ -82,6 +86,14 @@ describe("the Z80-MBC2's Machine menu", () => {
     expect(emuApi.issueMachineCommand.mock.calls.map((c) => c[1])).toEqual(["boot:iload", "diskset:2", "autoexec:1", "bootmenu"]);
     state.emulatorState.config = { mbc2Boot: "os", mbc2DiskSet: 2, mbc2AutoExec: true };
     expect(checked().slice(0, 3)).toEqual(["mbc2_boot_os", "mbc2_disk_set_2", "mbc2_autoexec"]);
+  });
+
+  it("chooses where Run starts a program, without a restart", async () => {
+    await click("mbc2_run_cpm");
+    expect(emuApi.issueMachineCommand).toHaveBeenLastCalledWith("custom", "run:cpm");
+    expect(registered.setMachineType).not.toHaveBeenCalled();
+    state.emulatorState.config = { mbc2Run: "cpm" };
+    expect([item("mbc2_run_bare").checked, item("mbc2_run_cpm").checked]).toEqual([false, true]);
   });
 
   it("puts a folder in as the SD card, and takes it out", async () => {
@@ -118,6 +130,30 @@ describe("the Z80-MBC2's Machine menu", () => {
     await click("mbc2_module_rtc");
     await click("mbc2_module_gpio");
     expect(registered.setMachineType.mock.calls.map((c) => c[2])).toEqual([{ mbc2Rtc: false }, { mbc2Gpio: true }]);
+  });
+
+  it("fits the printer adapter with the port expander under it, and takes both out together", async () => {
+    expect(item("mbc2_printer_open").enabled).toBe(false);
+    await click("mbc2_module_printer");
+    expect(registered.setMachineType).toHaveBeenLastCalledWith(MI_MBC2, undefined, { mbc2Printer: true, mbc2Gpio: true });
+    state.emulatorState.config = { mbc2Printer: true, mbc2Gpio: true };
+    expect(checked()).toEqual(expect.arrayContaining(["mbc2_module_gpio", "mbc2_module_printer"]));
+    expect(item("mbc2_printer_open").enabled).toBe(true);
+    await click("mbc2_module_gpio");
+    expect(registered.setMachineType).toHaveBeenLastCalledWith(MI_MBC2, undefined, { mbc2Printer: false, mbc2Gpio: false });
+    await click("mbc2_module_printer");
+    expect(registered.setMachineType).toHaveBeenLastCalledWith(MI_MBC2, undefined, { mbc2Printer: false, mbc2Gpio: true });
+  });
+
+  it("adds what is printed to one file, and opens it", async () => {
+    const { appendMbc2Printed, mbc2PrinterPath } = await import("@main/mbc2-printer");
+    rmSync(home, { recursive: true, force: true });
+    appendMbc2Printed(new Uint8Array([0x48, 0x69]));
+    appendMbc2Printed(new Uint8Array([0x21, 0xff]));
+    expect([...readFileSync(mbc2PrinterPath())]).toEqual([0x48, 0x69, 0x21, 0xff]);
+    await click("mbc2_printer_open");
+    expect(electron.shell.openPath).toHaveBeenCalledWith(mbc2PrinterPath());
+    rmSync(home, { recursive: true, force: true });
   });
 
   it("opens the Serial Terminal", async () => {

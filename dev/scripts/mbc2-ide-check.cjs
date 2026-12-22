@@ -1,8 +1,8 @@
 /**
- * The Z80-MBC2 in the running IDE (`dev/plans/Z80_MBC2_PLAN.md`, milestones b to e): a new project run and debugged
+ * The Z80-MBC2 in the running IDE (`dev/plans/Z80_MBC2_PLAN.md`, milestones b to g): a new project run and debugged
  * without an SD card, the terminal in the emulator window, typing into it on a non-US layout, the board's strip, the
  * Serial Terminal document, IOS's boot menu, the exports, and an SD card: a folder picked in the Machine menu, a system
- * booted from it, a disk read and written; its CP/M disks in the File Manager and the Disk Explorer. With the board's own
+ * booted from it, a disk read and written; the IOS panel and the I/O log; a program run under CP/M; the port expander's panel and the printer; its CP/M disks in the File Manager and the Disk Explorer. With the board's own
  * card in `.local/z80-mbc2/sd` (`npm run mbc2-sd:fetch`), CP/M 2.2 and CP/M 3 run a file the File Manager copied in, and
  * one CP/M saved is copied out.
  *
@@ -19,6 +19,7 @@ const os = require("os");
 const path = require("path");
 const { launchKlive } = require("./doc-shots/harness.cjs");
 const { REPO_ROOT } = require("./repo-root.cjs");
+const { activity, sections, sectionLocator } = require("./doc-shots/guides-helpers.cjs");
 
 /*
  * AUTOBOOT.BIN: SDMOUNT, disk 0, track 0; READSECT of sector 0 to 9000h, WRITESECT of it to sector 1, then its first 16
@@ -193,14 +194,13 @@ const DISK_PROGRAM = [
     const disk = Buffer.alloc(64 * 512, 0xe5);
     disk.write("Hi from the disk", 0, "latin1");
     fs.writeFileSync(diskFile, disk);
-    // --- The application menu follows the focused window: the emulator's is brought to the front, and the item waited for
+    // --- The application menu follows the focused window. The check must not depend on what the user of this computer does,
+    // --- so the emulator's window is told it has the focus, and the app rebuilds the menu for it
     const focusEmu = () =>
-      app.evaluate(({ app: electron, BrowserWindow }) => {
-        const win = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes("?emu"));
-        if (!win || win.isFocused()) return;
-        electron.focus({ steal: true });
-        win.show();
-        win.focus();
+      app.evaluate(({ BrowserWindow }) => {
+        const isEmu = (w) => w.webContents.getURL().includes("?emu");
+        for (const w of BrowserWindow.getAllWindows()) w.isFocused = () => isEmu(w);
+        BrowserWindow.getAllWindows().find(isEmu)?.emit("focus");
       });
     const menu = async (id, ms = 15000) => {
       for (const start = Date.now(); Date.now() - start < ms; await sleep(400)) {
@@ -244,6 +244,20 @@ const DISK_PROGRAM = [
       "a sector the program writes is in the disk's file"
     );
     await shot(emu, "card");
+
+    // --- The debugger's view of IOS (milestone f): the panel, and the log with the operations' names
+    await ide.bringToFront();
+    await cmd("show-io-log", 1500);
+    await activity(klive, "Debug");
+    await sections(ide, ["Z80-MBC2 IOS"]);
+    await strip.getByRole("button", { name: "RESET" }).click();
+    await sleep(1500);
+    const iosPanel = (await sectionLocator(ide, "Z80-MBC2 IOS").innerText()).replace(/\s+/g, " ");
+    check(/DISK DS0N00\.DSK/.test(iosPanel) && /BAUD 115200/.test(iosPanel), `the IOS panel shows the disk and the line (${iosPanel})`);
+    const logText = (await ide.evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
+    check(/SELDISK/.test(logText) && /READSECT/.test(logText), "the I/O log names the operations");
+    await shot(ide, "ios");
+    await cmd("hide-io-log", 800);
     fs.writeFileSync(diskFile, disk);
     await menu("mbc2_card_protect");
     await strip.getByRole("button", { name: "RESET" }).click();
@@ -353,11 +367,82 @@ const DISK_PROGRAM = [
       console.log("--   CP/M itself is not checked: the board's card is not in .local/z80-mbc2/sd");
     }
 
+    if (real) {
+      // --- Run under CP/M 2.2 (milestone f): the program is KLIVE.COM on Klive's own drive P:
+      const before = fs.readdirSync(cardFolder).map((n) => [n, fs.readFileSync(path.join(cardFolder, n))]);
+      const codeFile = path.join(projectFolder, "code", "code.kz80.asm");
+      const kept = fs.readFileSync(codeFile, "utf8");
+      const asCom = ' .model Z80MBC2\n .org 100h\nStart:\n ld de,Text\n ld c,9\n call 5\n ret\nText: .defm "RUN UNDER CPM$"\n';
+      fs.writeFileSync(codeFile, asCom);
+      await menu("mbc2_run_cpm");
+      await ide.bringToFront();
+      await cmd("show-serial-terminal", 1500);
+      await cmd("run", 8000);
+      check(await ideText(/P:KLIVE\s+RUN UNDER CPM\s+A>\s*$/, 30000), "Run starts the program under CP/M 2.2, and it returns to the prompt");
+      await shot(emu, "run-cpm");
+      await cmd('expc "KLIVE.COM" -f com', 3000);
+      const com = found("KLIVE.COM");
+      check(!!com && fs.readFileSync(com).subarray(-1).toString() === "$", "the program exports as a CP/M .COM file");
+      check(
+        before.every(([n, data]) => fs.readFileSync(path.join(cardFolder, n)).equals(data)),
+        "and the card's files are as they were"
+      );
+      fs.writeFileSync(codeFile, kept);
+      await menu("mbc2_run_bare");
+    }
+
+    // --- The port expander's panel and the printer (milestone g), on the bare board
+    const codePath = path.join(projectFolder, "code", "code.kz80.asm");
+    const codeBefore = fs.readFileSync(codePath, "utf8");
+    const io = (code, value) => ` ld a,${code}\n out (1),a\n ld a,${value}\n out (0),a\n`;
+    // --- Port A in with pull-ups, port B out; B shows A
+    fs.writeFileSync(
+      codePath,
+      ` .model Z80MBC2\n .org 0\nStart:\n ld sp,8000h\n${io(6, 0)}${io(7, 255)}Loop:\n ld a,81h\n out (1),a\n in a,(0)\n ld b,a\n ld a,4\n out (1),a\n ld a,b\n out (0),a\n jr Loop\n`
+    );
+    const panel = emu.getByTestId("mbc2-gpio-panel");
+    check((await panel.count()) === 0, "without the port expander there is no panel of its pins");
+    await menu("mbc2_module_gpio");
+    await sleep(2000);
+    await ide.bringToFront();
+    await cmd("run", 6000);
+    const level = (pin) => emu.getByTestId(`mbc2-pin-${pin}`).locator("span span").first().evaluate((e) => e.style.opacity);
+    check(
+      (await visible(panel)) && (await level("GPA2")) === "1" && (await level("GPB2")) === "1",
+      "the panel shows the port expander's pins"
+    );
+    await emu.getByTestId("mbc2-pin-GPA2").click();
+    await sleep(500);
+    check((await level("GPA2")) === "0" && (await level("GPB2")) === "0" && (await level("GPB3")) === "1", "a switch reaches the program, which moves an output");
+    await shot(emu, "gpio-panel");
+    const box = async (locator) => (await locator.boundingBox()) ?? { x: 0, width: 0 };
+    const [picture, pins] = [await box(emu.locator("canvas").first()), await box(panel)];
+    check(pins.width > 0 && pins.width <= picture.width, `the panel is no wider than the picture (${pins.width}, ${picture.width})`);
+    const text = "KLIVE PRINTS\r\n";
+    fs.writeFileSync(
+      codePath,
+      ` .model Z80MBC2\n .org 0\nStart:\n${io(0x11, 0)}${[...text].map((ch) => io(0x12, ch.charCodeAt(0))).join("")} jr $\n`
+    );
+    await menu("mbc2_module_printer");
+    await sleep(2000);
+    await ide.bringToFront();
+    await cmd("run", 6000);
+    check((await panel.count()) === 0, "the printer adapter takes the panel's place");
+    const paper = found("mbc2-printer.txt");
+    check(!!paper && fs.readFileSync(paper, "latin1") === text, "the printer's text is in its file");
+    await menu("mbc2_module_gpio");
+    await sleep(1000);
+    fs.writeFileSync(codePath, codeBefore);
+
     // --- The Disk Explorer on a disk in the project
     fs.copyFileSync(real ? path.join(cardFolder, "DS2N00.DSK") : dataDisk, path.join(projectFolder, "DS2N00.DSK"));
+    // --- The project tree takes up new files while the Explorer shows
+    await activity(klive, "Explorer");
     await sleep(2000);
     await cmd('nav "DS2N00.DSK"', 3000);
     const cell = ide.getByRole("grid").getByText("KHELLO.COM").first();
+    await visible(cell);
+    await shot(ide, "explorer");
     check(await visible(cell), "the Disk Explorer lists a CP/M disk's files");
     await cell.click();
     await sleep(600);

@@ -1,4 +1,5 @@
 import { Separator } from "@renderer/controls/layout/Separator";
+import { Secondary } from "@renderer/controls/layout/Secondary";
 import { useState } from "react";
 import { useEmuStateListener } from "../useStateRefresh";
 import { useEmuApi } from "@renderer/core/EmuApi";
@@ -26,7 +27,10 @@ const REG8_TOOLTIP = "{r8N}: {r8v}";
 export const Z80CpuPanel = () => {
   const t = useT();
   const emuApi = useEmuApi();
-  const [cpuState, setCpuState] = useState<Z80CpuState>(null);
+  const [stateNow, setCpuState] = useState<Z80CpuState>(null);
+  // --- A CPU held in reset runs nothing: its registers are unknown, not what the last program left in them
+  const inReset = !!stateNow?.inReset && !stateNow.history;
+  const cpuState = inReset ? null : stateNow;
   // --- The live state, while the history cursor shows the past (for the "Now:" tooltips)
   const [present, setPresent] = useState<Z80CpuState>();
 
@@ -56,6 +60,14 @@ export const Z80CpuPanel = () => {
 
   return (
     <DataPanel autoHeight>
+      {inReset && (
+        <>
+          <DataRow>
+            <Secondary text={t("panels.side.cpu.inReset")} />
+          </DataRow>
+          <Separator />
+        </>
+      )}
       {history && <HistoryCpuBanner info={history} />}
       <DataRow dense>
         <FlagLetter label="F" />

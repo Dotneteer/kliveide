@@ -4,6 +4,12 @@
  * The Z80-MBC2's lights and buttons, under the emulator screen: a device surface like the Z88 slot strip and the
  * Spectrum media strip (`--bgcolor-display` / `--color-display`), so it does not follow the app's tone.
  */
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
 .strip {
   display: flex;
   flex-direction: row;
@@ -43,6 +49,47 @@
   opacity: 0;
   background-color: var(--color-display-led-on);
   box-shadow: 0 0 4px var(--color-display-led-on);
+}
+
+// --- The port expander's panel: always a row for each port. Left to wrap, it would ask for the width of one row, and the
+// --- tool area would push the picture off its centre
+.pins {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.port {
+  display: grid;
+  grid-template-columns: repeat(8, auto);
+  gap: var(--space-1);
+}
+
+.pin {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  padding: 0 var(--space-1);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--surface-hover);
+  }
+
+  // --- A switch that is on: the pin is at ground
+  &[aria-pressed="true"] {
+    color: var(--color-display-hilite);
+    border-color: var(--color-display-hilite);
+  }
+}
+
+.direction {
+  opacity: 0.6;
 }
 
 .gap {

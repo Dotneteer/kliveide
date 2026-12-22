@@ -41,8 +41,8 @@ describe("NewProjectModel — machine types and models", () => {
   });
 
   it("marks an experimental machine type", () => {
-    // --- The Z80-MBC2, until its milestone (f) (`dev/plans/Z80_MBC2_PLAN.md`)
-    expect(machineRegistry.filter((m) => m.experimental).map((m) => m.machineId)).toEqual(["mbc2"]);
+    // --- No machine is experimental now; a C64 marked as one keeps the sign tested
+    expect(machineRegistry.filter((m) => m.experimental).map((m) => m.machineId)).toEqual([]);
     expect(machineTypeOptionsOf(aState()).find((o) => o.value === "c64")).toEqual({
       value: "c64", label: "Commodore 64", group: "commodore"
     });

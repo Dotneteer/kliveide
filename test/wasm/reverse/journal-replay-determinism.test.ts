@@ -771,7 +771,13 @@ Loop:
   const core = s.mbc2;
   return {
     rig: new ReverseRig("mbc2", s.machine),
-    executeFrame: () => s.machine.executeMachineFrame(),
+    // --- Two waits a script can start and only the host ends, with no instruction run meanwhile: an operation that asks
+    // --- for the SD card, and IOS's menu (USER held at RESET), which starts the program again at a 0
+    executeFrame: () => {
+      s.serveCard();
+      if (core.GetCpuHeld() && core.SerialRxPending() === 0) core.SerialRxWrite(0x30);
+      return s.machine.executeMachineFrame();
+    },
     key: (key, down) => (down ? s.keyDown(Mbc2KeyCode[key]) : s.keyUp(Mbc2KeyCode[key])),
     input: (n) => {
       switch (n & 7) {

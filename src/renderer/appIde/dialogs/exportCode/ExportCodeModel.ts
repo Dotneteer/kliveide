@@ -99,11 +99,12 @@ export const TEC1_FORMAT_OPTIONS: SelectOption[] = [HEX_OPTION];
 // --- TEC-1G code exports as Intel HEX, for MON3's loader (`renderer/appIde/utils/tec1g-code.ts`)
 export const TEC1G_FORMAT_OPTIONS: SelectOption[] = [HEX_OPTION];
 
-// --- Z80-MBC2 code exports as Intel HEX for iLoad, or as AUTOBOOT.BIN (`renderer/appIde/utils/mbc2-code.ts`)
+// --- Z80-MBC2 code exports as Intel HEX for iLoad, as AUTOBOOT.BIN, or as a CP/M program (`renderer/appIde/utils/mbc2-code.ts`)
 export const MBC2_BIN_FORMAT = "bin";
 export const MBC2_FORMAT_OPTIONS: SelectOption[] = [
   HEX_OPTION,
-  labelled({ value: MBC2_BIN_FORMAT, labelKey: "dialog.exportCode.format.mbc2Bin" })
+  labelled({ value: MBC2_BIN_FORMAT, labelKey: "dialog.exportCode.format.mbc2Bin" }),
+  labelled({ value: "com", labelKey: "dialog.exportCode.format.mbc2Com" })
 ];
 
 // --- A bootable disk (`dev/plans/DISK_IMAGES_AND_FILE_SYSTEMS_PLAN.md` B6): a +3DOS `.dsk` on the

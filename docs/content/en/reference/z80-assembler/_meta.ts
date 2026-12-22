@@ -19,5 +19,6 @@ export default {
   "sam-coupe": "SAM Coupé",
   "southern-cross": "Southern Cross",
   "tec-1": "TEC-1",
-  "tec-1g": "TEC-1G"
+  "tec-1g": "TEC-1G",
+  "z80-mbc2": "Z80-MBC2"
 };

@@ -2694,6 +2694,11 @@
     "context": "Column header of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes: the value read or written.",
     "maxChars": 8
   },
+  "panels.doc.ioLog.col.meaning": "Meaning",
+  "@panels.doc.ioLog.col.meaning": {
+    "context": "Column header of the I/O Log document, in place of \"Bits set\", for a machine whose values are more than bits: what the value means, such as the name of an operation, a character, an error or a disk sector.",
+    "maxChars": 16
+  },
   "panels.doc.ioLog.col.bits": "Bits set",
   "@panels.doc.ioLog.col.bits": {
     "context": "Column header of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes: the names of the bits that are 1 in the value, as the hardware names them.",
@@ -2711,6 +2716,39 @@
   "panels.doc.ioLog.nmiPcTitle": "The instruction the NMI interrupted: show it in the disassembly",
   "@panels.doc.ioLog.nmiPcTitle": {
     "context": "Tooltip of the address in the PC column of the I/O Log document (a table of the emulated Z80's port accesses) on a row where the CPU accepted a non-maskable interrupt (NMI): the address is the instruction the interrupt came before; clicking it shows that address in the disassembly. Keep NMI as written."
+  },
+  "panels.doc.ioLog.eachByte": "Each byte:",
+  "@panels.doc.ioLog.eachByte": {
+    "context": "Switch label in the toolbar of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes: list all 512 bytes of a disk sector, not one row for the whole sector.",
+    "maxChars": 16
+  },
+  "panels.doc.ioLog.eachByteTitle": "Lists every byte of a disk sector. Off: one row for the sector.",
+  "@panels.doc.ioLog.eachByteTitle": {
+    "context": "Tooltip of the Each byte switch of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes."
+  },
+  "panels.doc.ioLog.blockBytes": "{count, plural, one {# byte} other {# bytes}}",
+  "@panels.doc.ioLog.blockBytes": {
+    "context": "Device column of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes, after an operation name such as READSECT: how many bytes this one row stands for (a disk sector, 512).",
+    "placeholders": {
+      "count": "How many bytes, e.g. 512"
+    },
+    "maxChars": 24
+  },
+  "panels.doc.ioLog.blockPlace": "disk {disk}, track {track}, sector {sector}",
+  "@panels.doc.ioLog.blockPlace": {
+    "context": "Last column of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes, on a row for a whole disk sector: where the sector is.",
+    "placeholders": {
+      "disk": "Disk number, 0 and up",
+      "track": "Track number, 0 and up",
+      "sector": "Sector number in the track, 0 and up"
+    }
+  },
+  "panels.doc.ioLog.blockError": "error {error}: nothing was moved",
+  "@panels.doc.ioLog.blockError": {
+    "context": "Last column of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes, on a row for a whole disk sector the machine could not read or write.",
+    "placeholders": {
+      "error": "The machine's own error number"
+    }
   },
   "panels.doc.ioLog.noDevice": "nothing answers",
   "@panels.doc.ioLog.noDevice": {

@@ -11,7 +11,9 @@ import {
   MC_MBC2_DISK_SET,
   MC_MBC2_FLOW,
   MC_MBC2_GPIO,
+  MC_MBC2_PRINTER,
   MC_MBC2_RTC,
+  MC_MBC2_RUN,
   MC_MBC2_SD_PROTECT,
   MC_MBC2_TERMINAL,
   MC_MBC2_TERMINAL_COLOR,
@@ -31,6 +33,7 @@ import {
 import { MEDIA_MBC2_SD_FOLDER } from "@common/structs/project-const";
 import { mainStore } from "@main/main-store";
 import { Mbc2CardFolder } from "@main/mbc2-card";
+import { appendMbc2Printed, mbc2PrinterPath } from "@main/mbc2-printer";
 import { saveKliveProject } from "@main/projects";
 import { logEmuEvent, setMachineType } from "@main/registeredMachines";
 import { appSettings, saveAppSettings } from "@main/settings-utils";
@@ -56,6 +59,7 @@ export const mbc2HardwareRenderer: MachineMenuRenderer = (windowInfo, _machine, 
       diskSetOf(effective?.[MC_MBC2_DISK_SET]),
       !!effective?.[MC_MBC2_AUTOEXEC]
     ),
+    runMenu(effective?.[MC_MBC2_RUN] === "cpm"),
     {
       id: "mbc2_clock",
       label: t("menu.mbc2.clock"),
@@ -100,7 +104,7 @@ export const mbc2HardwareRenderer: MachineMenuRenderer = (windowInfo, _machine, 
         }))
       ]
     },
-    modulesMenu(effective?.[MC_MBC2_RTC] !== false, effective?.[MC_MBC2_GPIO] === true)
+    modulesMenu(effective?.[MC_MBC2_RTC] !== false, effective?.[MC_MBC2_GPIO] === true, effective?.[MC_MBC2_PRINTER] === true)
   ];
 };
 
@@ -249,8 +253,30 @@ function bootMenu(current: Mbc2BootMode | undefined, diskSet: number, autoExec: 
   };
 }
 
-/** A module goes in or out with the power off: the machine restarts */
-function modulesMenu(rtc: boolean, gpio: boolean): MachineMenuItem {
+/** Where Run starts the user's program (plan §3.6); the next Run reads it */
+function runMenu(underCpm: boolean): MachineMenuItem {
+  const item = (id: string, label: string, cpm: boolean): MachineMenuItem => ({
+    id,
+    label,
+    type: "radio",
+    checked: underCpm === cpm,
+    click: async () => {
+      const value = cpm ? "cpm" : "bare";
+      await setMbc2Live(MC_MBC2_RUN, value, `run:${value}`, `Programs run ${cpm ? "under CP/M 2.2" : "on the bare board"}`);
+    }
+  });
+  return {
+    id: "mbc2_run",
+    label: t("menu.mbc2.run"),
+    submenu: [
+      item("mbc2_run_bare", t("menu.mbc2.run.bare"), false),
+      item("mbc2_run_cpm", t("menu.mbc2.run.cpm"), true)
+    ]
+  };
+}
+
+/** A module goes in or out with the power off: the machine restarts. The printer adapter sits on the port expander */
+function modulesMenu(rtc: boolean, gpio: boolean, printer: boolean): MachineMenuItem {
   return {
     id: "mbc2_modules",
     label: t("menu.mbc2.options"),
@@ -270,7 +296,34 @@ function modulesMenu(rtc: boolean, gpio: boolean): MachineMenuItem {
         type: "checkbox",
         checked: gpio,
         click: async () => {
-          await setMbc2Config({ [MC_MBC2_GPIO]: !gpio }, `Port expander: ${gpio ? "out" : "in"}`);
+          await setMbc2Config(
+            { [MC_MBC2_GPIO]: !gpio, ...(gpio ? { [MC_MBC2_PRINTER]: false } : {}) },
+            `Port expander: ${gpio ? "out" : "in"}`
+          );
+        }
+      },
+      {
+        id: "mbc2_module_printer",
+        label: t("menu.mbc2.options.printer"),
+        type: "checkbox",
+        checked: gpio && printer,
+        click: async () => {
+          const fitted = gpio && printer;
+          await setMbc2Config(
+            { [MC_MBC2_PRINTER]: !fitted, ...(fitted ? {} : { [MC_MBC2_GPIO]: true }) },
+            `Printer adapter: ${fitted ? "out" : "in"}`
+          );
+        }
+      },
+      { type: "separator" },
+      {
+        id: "mbc2_printer_open",
+        label: t("menu.mbc2.options.printed"),
+        enabled: gpio && printer,
+        click: async () => {
+          // --- Nothing printed yet is an empty sheet
+          appendMbc2Printed(new Uint8Array(0));
+          await shell.openPath(mbc2PrinterPath());
         }
       }
     ]

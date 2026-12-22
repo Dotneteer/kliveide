@@ -59,7 +59,7 @@ describe("Z80-MBC2 code placement", () => {
 });
 
 describe("Z80-MBC2 export formats", () => {
-  it("is Intel HEX or a binary, for its model or on the running machine", () => {
+  it("is Intel HEX, a binary or a CP/M program, for its model or on the running machine", () => {
     expect([mbc2ExportFormatOf(14, "sp48"), mbc2ExportFormatOf(undefined, "mbc2"), mbc2ExportFormatOf(1, "mbc2")]).toEqual([
       "hex",
       "hex",
@@ -67,6 +67,7 @@ describe("Z80-MBC2 export formats", () => {
     ]);
     expect([mbc2FormatProblem(undefined), mbc2FormatProblem("hex"), mbc2FormatProblem("bin")]).toEqual([undefined, undefined, undefined]);
     expect(mbc2FormatProblem("tap")).toContain("tap");
-    expect(formatOptionsFor("mbc2").map((o) => o.value)).toEqual(["hex", "bin"]);
+    expect(formatOptionsFor("mbc2").map((o) => o.value)).toEqual(["hex", "bin", "com"]);
+    expect(mbc2FormatProblem("com")).toBeUndefined();
   });
 });

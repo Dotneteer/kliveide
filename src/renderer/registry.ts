@@ -119,6 +119,7 @@ import { C64DrivePanel } from "./appIde/SideBarPanels/C64DrivePanel";
 import { SamSaaPanel } from "./appIde/SideBarPanels/SamSaaPanel";
 import { ScIoPanel } from "./appIde/SideBarPanels/ScIoPanel";
 import { Tec1IoPanel } from "./appIde/SideBarPanels/Tec1IoPanel";
+import { Mbc2IosPanel } from "./appIde/SideBarPanels/Mbc2IosPanel";
 import { Tec1gIoPanel } from "./appIde/SideBarPanels/Tec1gIoPanel";
 import {
   CommandPanel,
@@ -151,6 +152,7 @@ import {
   MI_SOUTHERN_CROSS,
   MI_TEC1,
   MI_TEC1G,
+  MI_MBC2,
   MI_TVC,
   MI_ZXNEXT
 } from "@common/machines/constants";
@@ -398,6 +400,14 @@ export const sideBarPanelRegistry: SideBarPanelInfo[] = [
     initialSize: 420,
     restrictTo: [MI_TEC1G]
   }, { title: "panels.side.tec1gIo.title" }),
+  withTexts({
+    // --- What the Z80-MBC2's firmware does: the operation, the disk, the interrupts, the serial line (`dev/plans/Z80_MBC2_PLAN.md` §6)
+    id: "mbc2IosPanel",
+    hostActivity: ACTIVITY_DEBUG_ID,
+    renderer: Mbc2IosPanel,
+    initialSize: 380,
+    restrictTo: [MI_MBC2]
+  }, { title: "panels.side.mbc2Ios.title" }),
   withTexts({
     // --- The C64's VIC-II: beam, display logic, mode and pointers, sprites, interrupts (IDE_INTEGRATION.md §6)
     id: "c64VicPanel",

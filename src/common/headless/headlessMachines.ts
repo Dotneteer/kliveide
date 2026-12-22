@@ -70,7 +70,7 @@ export function headlessUnsupportedMessage(machineId: string | undefined): strin
   const name = (machineId && HEADLESS_MACHINE_NAMES[machineId]) ?? machineId ?? "this machine";
   return (
     `The command line does not run ${name} yet: it runs the ZX Spectrum 48K, 128K, +2A/+3/+2E/+3E, ` +
-    "the ZX Spectrum Next, the ZX80, the ZX81, the HT-1080Z, the Videoton TVC, the Enterprise 64/128, the SAM Coupé, the Commodore 64 and the Southern Cross."
+    "the ZX Spectrum Next, the ZX80, the ZX81, the HT-1080Z, the Videoton TVC, the Enterprise 64/128, the SAM Coupé, the Commodore 64, the Southern Cross, the TEC-1, the TEC-1G and the Z80-MBC2."
   );
 }
 

@@ -3,9 +3,8 @@ import classnames from "classnames";
 
 import {
   decodeIoLog,
-  IO_LOG_NO_DEVICE,
-  portInfoOf,
-  setBitNames,
+  ioDeviceOf,
+  ioValueMeaning,
   type IoLogRecord,
   type IoPortMap
 } from "@common/ioLog/ioLog";
@@ -57,6 +56,8 @@ const IoLogPanel = (_props: DocumentProps) => {
   const [version, setVersion] = useState(0);
   const [meta, setMeta] = useState<{ count: number; capacity: number }>();
   const [unavailable, setUnavailable] = useState(false);
+  // --- A machine with sector transfers logs each as one row, unless asked for every byte
+  const [eachByte, setEachByte] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
 
   // --- Incremental reads: only the records written since the last one (or all, after a clear)
@@ -93,6 +94,7 @@ const IoLogPanel = (_props: DocumentProps) => {
     void emuApi.setIoLogRecording(true).catch(() => undefined);
     void refresh();
     return () => {
+      void emuApi.setIoLogEachByte(false).catch(() => undefined);
       void emuApi.setIoLogRecording(false).catch(() => undefined);
     };
   }, [emuApi, refresh]);
@@ -101,6 +103,10 @@ const IoLogPanel = (_props: DocumentProps) => {
     recordingRef.current = on;
     setRecording(on);
     await emuApi.setIoLogRecording(on);
+  };
+  const toggleEachByte = async (on: boolean) => {
+    setEachByte(on);
+    await emuApi.setIoLogEachByte(on);
   };
   const clear = async () => {
     await emuApi.clearIoLog();
@@ -139,6 +145,14 @@ const IoLogPanel = (_props: DocumentProps) => {
             title={t("panels.doc.ioLog.recordTitle")}
             clicked={(v: boolean) => void toggleRecording(v)}
           />
+          {portMap?.operations?.some((o) => o.block) && (
+            <LabeledSwitch
+              value={eachByte}
+              label={t("panels.doc.ioLog.eachByte")}
+              title={t("panels.doc.ioLog.eachByteTitle")}
+              clicked={(v: boolean) => void toggleEachByte(v)}
+            />
+          )}
           <SmallIconButton iconName="trash" title={t("panels.doc.ioLog.clear")} clicked={() => void clear()} />
         </PanelHeaderGroup>
         <PanelHeaderGroup>
@@ -178,7 +192,7 @@ const IoLogPanel = (_props: DocumentProps) => {
                   <th>{t("panels.doc.ioLog.col.access")}</th>
                   <th>{t("panels.doc.ioLog.col.device")}</th>
                   <th>{t("panels.doc.ioLog.col.byte")}</th>
-                  <th>{t("panels.doc.ioLog.col.bits")}</th>
+                  <th>{t(portMap?.operations ? "panels.doc.ioLog.col.meaning" : "panels.doc.ioLog.col.bits")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -206,8 +220,8 @@ const LogRow = ({
   const t = useT();
   if (r.event === "nmi") return <NmiRow record={r} portMap={portMap} onReveal={onReveal} />;
   if (r.event === "serial") return <SerialRow record={r} />;
-  const info = r.device === IO_LOG_NO_DEVICE ? undefined : portInfoOf(portMap, r.port);
-  const effect = r.read ? info?.read : info?.write;
+  if (r.event === "block") return <BlockRow record={r} portMap={portMap} onReveal={onReveal} />;
+  const info = ioDeviceOf(portMap, r);
   return (
     <tr>
       <td>{fmt(r.frame)}</td>
@@ -219,10 +233,48 @@ const LogRow = ({
       </td>
       <td>{`${r.read ? "IN" : "OUT"} ${hex4(r.port)}`}</td>
       <td className={styles.secondary}>
-        {info ? `${info.name}${effect ? `: ${effect}` : ""}` : t("panels.doc.ioLog.noDevice")}
+        {info ? `${info.name}${info.effect ? `: ${info.effect}` : ""}` : t("panels.doc.ioLog.noDevice")}
       </td>
       <td className={classnames({ [styles.readValue]: r.read })}>{hex2(r.value)}</td>
-      <td className={styles.meaning}>{setBitNames(info, r.value).join(" ")}</td>
+      <td className={styles.meaning}>{ioValueMeaning(info, r.value)}</td>
+    </tr>
+  );
+};
+
+/** A disk sector's bytes as one row: which sector, or what stopped it */
+const BlockRow = ({
+  record: r,
+  portMap,
+  onReveal
+}: {
+  record: IoLogRecord;
+  portMap?: IoPortMap;
+  onReveal: (pc: number) => void;
+}) => {
+  const t = useT();
+  const info = ioDeviceOf(portMap, r);
+  const perTrack = info?.block?.perTrack ?? 1;
+  return (
+    <tr>
+      <td>{fmt(r.frame)}</td>
+      <td>{fmt(r.tact)}</td>
+      <td>
+        <button type="button" className={styles.pc} title={t("panels.doc.ioLog.pcTitle")} onClick={() => onReveal(r.pc)}>
+          {hex4(r.pc)}
+        </button>
+      </td>
+      <td>{r.read ? "IN" : "OUT"}</td>
+      <td className={styles.secondary}>{`${info?.name ?? ""} ${t("panels.doc.ioLog.blockBytes", { count: info?.block?.bytes ?? 0 })}`}</td>
+      <td />
+      <td className={styles.meaning}>
+        {r.blockError
+          ? t("panels.doc.ioLog.blockError", { error: r.port })
+          : t("panels.doc.ioLog.blockPlace", {
+              disk: r.value,
+              track: Math.floor(r.port / perTrack),
+              sector: r.port % perTrack
+            })}
+      </td>
     </tr>
   );
 };

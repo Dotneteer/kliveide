@@ -1096,6 +1096,11 @@ class MainApiImpl {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
+  /** What the Z80-MBC2's printer printed, added to its text file (`src/main/mbc2-printer.ts`) */
+  async mbc2Print(_data: Uint8Array): Promise<void> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
   /** Writes one 512-byte sector inside a file of the card */
   async mbc2CardWriteSector(_file: number, _sector: number, _data: Uint8Array): Promise<number> {
     return Promise.reject(new Error(NO_PROXY_ERROR));

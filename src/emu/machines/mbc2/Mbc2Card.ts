@@ -3,6 +3,7 @@ import type { MessengerBase } from "@common/messaging/MessengerBase";
 import { createMainApi } from "@common/messaging/MainApi";
 import {
   MBC2_BOOT_FILE_MAX,
+  MBC2_PROGRAM_DISK_FILE,
   MBC2_SECTOR_SIZE,
   MBC2_TRACK_SIZE,
   Mbc2CardError
@@ -57,6 +58,32 @@ function mainStoreOf(messenger: MessengerBase): Mbc2CardStore {
   };
 }
 
+/** The card with Klive's own disk P: beside its files (Run under CP/M 2.2); without one, that disk does not answer */
+export function withProgramDisk<T extends Mbc2CardStore>(store: T, disk: Uint8Array | undefined): Mbc2CardStore {
+  const own = (file: number) => file === MBC2_PROGRAM_DISK_FILE;
+  const none = { error: Mbc2CardError.DiskError };
+  return {
+    mount: () => store.mount(),
+    open: (file) => {
+      if (!own(file)) return store.open(file);
+      return disk ? { error: Mbc2CardError.None, size: disk.length } : { ...none, size: 0 };
+    },
+    read: (file, position, length) => {
+      if (!own(file)) return store.read(file, position, length);
+      return disk
+        ? { error: Mbc2CardError.None, data: disk.slice(position, position + length) }
+        : { ...none, data: new Uint8Array(0) };
+    },
+    writeSector: (file, sector, data) => {
+      if (!own(file)) return store.writeSector(file, sector, data);
+      const position = sector * MBC2_SECTOR_SIZE;
+      if (!disk || position + data.length > disk.length) return Mbc2CardError.DiskError;
+      disk.set(data, position);
+      return Mbc2CardError.None;
+    }
+  };
+}
+
 function requestedPlace(runtime: Mbc2WasmV2Runtime): { file: number; sector: number } {
   return { file: runtime.core.GetHostFile(), sector: runtime.core.GetHostSector() };
 }
@@ -71,7 +98,16 @@ export class Mbc2Card {
   /** The track read last: a program reads a track's sectors one after the other */
   private track?: { file: number; track: number; data: Uint8Array };
 
+  /** Run under CP/M 2.2: disk P:, with the program. What the program writes there lasts until the next Run */
+  programDisk?: Uint8Array;
+
   constructor(private readonly host: Mbc2CardHost) {}
+
+  /** The next Run's disk P:, or none */
+  setProgramDisk(disk: Uint8Array | undefined): void {
+    this.programDisk = disk;
+    this.track = undefined;
+  }
 
   // --- The request as the machine's frame command
 
@@ -112,7 +148,7 @@ export class Mbc2Card {
     const command = this.command;
     if (!command) return;
     try {
-      await this.answer(command, store);
+      await this.answer(command, withProgramDisk(store, this.programDisk));
     } catch (err) {
       // --- A request the main process did not answer is a card that does not
       console.error("The Z80-MBC2's SD card does not answer", err);
@@ -215,9 +251,10 @@ export class Mbc2Card {
 
   async revert(entries: readonly SdUndoEntry[], store: Mbc2CardStore): Promise<SdRevertResult> {
     if (entries.length === 0) return { reverted: 0, failed: [] };
+    const files = withProgramDisk(store, this.programDisk);
     return revertSdWrites(entries, {
       writeSector: async (file, sector, data) =>
-        (await this.writeSector(store, file, sector, data)) === Mbc2CardError.None
+        (await this.writeSector(files, file, sector, data)) === Mbc2CardError.None
     });
   }
 }

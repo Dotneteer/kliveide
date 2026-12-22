@@ -128,6 +128,7 @@ import { MI_ZXNEXT } from "@common/machines/constants";
 import { getMachineName } from "@common/machines/machine-registry";
 import { withSdCardAccess } from "./sd-card-access";
 import { currentMbc2Card } from "./machine-menus/mbc2-menus";
+import { appendMbc2Printed } from "./mbc2-printer";
 import { focusEmuWindow as bringEmuWindowToFront, getAppWindows, showIdeWindow } from ".";
 import {
   broadcastToIdeRenderers,
@@ -1587,6 +1588,10 @@ class MainMessageProcessor {
 
   async mbc2CardRead(file: number, position: number, length: number) {
     return currentMbc2Card().read(file, position, length);
+  }
+
+  async mbc2Print(data: Uint8Array) {
+    if (data instanceof Uint8Array) appendMbc2Printed(data);
   }
 
   async mbc2CardWriteSector(file: number, sector: number, data: Uint8Array) {

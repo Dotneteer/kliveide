@@ -1154,6 +1154,22 @@ export class MachineController implements IMachineController {
           }
           break;
 
+        case "WaitFor": {
+          if (this._machineState !== MachineControllerState.Running) await this.start(operationRevision);
+          const first = m.frames;
+          while (!step.until()) {
+            if (m.frames - first > step.maxFrames) {
+              await this.pause(operationRevision);
+              throw new Error(step.failure());
+            }
+            await delay(10);
+            this.assertMachineOperationIsCurrent(operationRevision);
+          }
+          // --- Paused, so the next step's keys and a run to an execution point begin together
+          await this.pause(operationRevision);
+          break;
+        }
+
         case "WaitIdle": {
           // --- "Parked in the loop", not "passed through it once". See the step's doc comment.
           const samplesNeeded = step.samples ?? 12;
@@ -1819,6 +1835,23 @@ export class MachineController implements IMachineController {
       .catch((err) => console.error("Cannot save the machine's settings", err));
   }
 
+  private _printFailed = false;
+
+  /** What the machine printed in this frame goes to the host's file. A replay prints nothing: it is on the paper already */
+  private savePrinted(): void {
+    if (!this.machine.takePrinted || this.suppressingSideEffects) return;
+    const data = this.machine.takePrinted();
+    if (!data) return;
+    createMainApi(this.messenger)
+      .mbc2Print(data)
+      .then(() => (this._printFailed = false))
+      .catch((err) => {
+        // --- Said once, not at every frame
+        if (!this._printFailed) void this.sendOutput(`The printed text cannot be saved: ${err?.message ?? err}`, "red");
+        this._printFailed = true;
+      });
+  }
+
   /** While a replay runs, the host side effects of D13 are off */
   private get suppressingSideEffects(): boolean {
     return !!this._timeline?.isReplaying;
@@ -2227,6 +2260,7 @@ export class MachineController implements IMachineController {
         // --- Wait for the next frame in case of normal termination
         if (frameCompleted) {
           this.saveConfigChanges();
+          this.savePrinted();
           // --- A fast Microdrive runs unthrottled while a motor runs (MICRODRIVE_PLAN §3 M6)
           const fastMicrodrive = this.trackMicrodriveMotors();
           this.trackDriveStatus();

@@ -63,10 +63,10 @@ describe("Select Machine dialog", () => {
   });
 
   it("lists the experimental machines, signed as such, and finds them by the word", () => {
-    // --- The Z80-MBC2, until its milestone (f) (`dev/plans/Z80_MBC2_PLAN.md`); a C64 marked as one keeps the sign
+    // --- No machine is experimental now; a C64 marked as one keeps the sign
     // --- tested on a machine with models
-    expect(machineRegistry.filter((m) => m.experimental).map((m) => m.machineId)).toEqual(["mbc2"]);
-    expect(catalogue.filter((e) => e.experimental).map((e) => e.machineId)).toEqual(["mbc2"]);
+    expect(machineRegistry.filter((m) => m.experimental).map((m) => m.machineId)).toEqual([]);
+    expect(catalogue.filter((e) => e.experimental).map((e) => e.machineId)).toEqual([]);
     const registry = selectable.map((m) => (m.machineId === "c64" ? { ...m, experimental: true } : m));
     const marked = buildCatalogue(registry);
     const c64 = marked.filter((e) => e.machineId === "c64");
@@ -77,9 +77,9 @@ describe("Select Machine dialog", () => {
     expect(section.title).toBe("Commodore 64 (experimental)");
     const rows = section.kind === "leaf" ? [section.row] : section.kind === "machine" ? section.rows : [];
     expect(rows.every((r) => r.note === "(experimental)")).toBe(true);
-    expect(marked.filter((e) => matchesFilter(e, "experimental")).map((e) => e.machineId).sort()).toEqual([...c64.map(() => "c64"), "mbc2"]);
+    expect(marked.filter((e) => matchesFilter(e, "experimental")).map((e) => e.machineId).sort()).toEqual(c64.map(() => "c64"));
     // --- The others carry no such note
-    expect(marked.filter((e) => e.machineId !== "c64" && e.machineId !== "mbc2").every((e) => !e.experimental)).toBe(true);
+    expect(marked.filter((e) => e.machineId !== "c64").every((e) => !e.experimental)).toBe(true);
   });
 
   it("lists every machine type in registry order; single-model ones are leaves", () => {

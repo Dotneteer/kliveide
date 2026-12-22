@@ -8,6 +8,7 @@
  *
  * What it can start:
  * - Klive's own source: a program the host put here (Run). Every RESET loads it again, until the user picks another mode.
+ * - A program to run under CP/M 2.2 (Run, with that choice): Disk Set 0 with Klive's own disk P: (`mbc2-disk.c`).
  * - iLoad: Klive's Intel HEX loader (`mbc2-iload.kz80.asm`).
  * - Basic, Forth, a Disk Set's operating system and AUTOBOOT.BIN, files on the SD card. The host puts the file into the
  *   boot image, as one request (`mbc2-disk.c`). Without the card or the file, a message, and a key tries again.
@@ -156,7 +157,11 @@ static const struct {
   { "COS.BIN", 0x0000u },     { "FUZIX.BIN", 0x0000u },   { "AUTOBOOT.BIN", 0x0000u }
 };
 
+/* The host has a program: on the bare board, or under CP/M */
+static inline uint8_t mbc2HostProgram(void) { return mbc2BootPresent | mbc2CpmProgram; }
+
 static uint32_t mbc2BootFile(void) {
+  if (mbc2CpmProgram) return 2u;
   if (mbc2BootMode == MBC2_MODE_OS) return 2u + mbc2DiskSet;
   return mbc2BootMode == MBC2_MODE_AUTOBOOT ? 8u : mbc2BootMode;
 }
@@ -195,7 +200,7 @@ static void MBC2_NOINLINE mbc2BootFileLoaded(void) {
   }
   HL = (uint16_t)(address + mbc2HostSize);
   /* --- Basic starts with the serial interrupt on, Fuzix with both (RP §7) */
-  if (mbc2BootMode == MBC2_MODE_BASIC) mbc2IrqEnabled = MBC2_IRQ_RX;
+  if (file == MBC2_MODE_BASIC) mbc2IrqEnabled = MBC2_IRQ_RX;
   if (file == MBC2_BOOT_FUZIX) mbc2IrqEnabled = MBC2_IRQ_RX | MBC2_IRQ_TICK;
   mbc2BootState = MBC2_BOOT_RELEASE;
 }
@@ -204,7 +209,7 @@ static void MBC2_NOINLINE mbc2BootMenu(void) {
   mbc2DropReceived();
   mbc2BootState = MBC2_BOOT_MENU;
   mbc2Say("\r\nZ80-MBC2 boot menu\r\n\r\n");
-  if (mbc2BootPresent) {
+  if (mbc2HostProgram()) {
     mbc2Say(" 0  Start the program from Klive again\r\n");
   } else if (mbc2BootMode != MBC2_MODE_NONE) {
     mbc2Say(" 0  Start as before: ");
@@ -227,6 +232,8 @@ static void MBC2_NOINLINE mbc2BootStart(void) {
   mbc2BootState = MBC2_BOOT_RELEASE;
   if (mbc2BootPresent) {
     mbc2BootLoadProgram();
+  } else if (mbc2CpmProgram) {
+    mbc2BootAskFile();
   } else if (mbc2BootMode == MBC2_MODE_ILOAD) {
     mbc2BootLoadILoad();
   } else if (mbc2BootMode == MBC2_MODE_NONE) {
@@ -241,6 +248,7 @@ static void MBC2_NOINLINE mbc2BootStart(void) {
 static void mbc2BootChoose(uint8_t mode) {
   mbc2BootMode = mode;
   mbc2BootPresent = 0u;
+  mbc2CpmProgram = 0u;
   mbc2BootStart();
 }
 
@@ -263,7 +271,7 @@ static void mbc2BootPickFrom(uint8_t state, uint32_t current) {
 }
 
 static void MBC2_NOINLINE mbc2BootMenuKey(uint8_t key) {
-  const uint8_t lowest = mbc2BootPresent || mbc2BootMode != MBC2_MODE_NONE ? '0' : '1';
+  const uint8_t lowest = mbc2HostProgram() || mbc2BootMode != MBC2_MODE_NONE ? '0' : '1';
   if (key < lowest || key > '8') return;
   const char echo[2] = { (char)key, 0 };
   mbc2Say(echo);
@@ -351,7 +359,7 @@ static void mbc2Boot(void) {
   mbc2BootTextHead = mbc2BootTextTail = 0u;
   mbc2BootBlinkFrame = mbc2Frames;
   mbc2SetLights(MBC2_LIGHT_IOS, 0u);
-  const uint8_t menu = mbc2UserKey || mbc2BootMenuWanted || (!mbc2BootPresent && mbc2BootMode == MBC2_MODE_NONE);
+  const uint8_t menu = mbc2UserKey || mbc2BootMenuWanted || (!mbc2HostProgram() && mbc2BootMode == MBC2_MODE_NONE);
   mbc2BootMenuWanted = 0u;
   if (menu) mbc2BootMenu();
   else mbc2BootStart();
@@ -369,7 +377,14 @@ uint32_t mbc2GetBootMapCapacity(void) { return MBC2_BOOT_MAP_SIZE; }
 void mbc2SetBootProgram(uint32_t entry, uint32_t present) {
   mbc2BootEntry = (uint16_t)entry;
   mbc2BootPresent = present ? 1u : 0u;
+  mbc2CpmProgram = 0u;
 }
+/* The program is on the host's disk P:, to run under CP/M 2.2, from the next RESET on */
+void mbc2SetCpmProgram(uint32_t present) {
+  mbc2CpmProgram = present ? 1u : 0u;
+  if (present) mbc2BootPresent = 0u;
+}
+uint32_t mbc2GetCpmProgram(void) { return mbc2CpmProgram; }
 uint32_t mbc2GetBootProgramPresent(void) { return mbc2BootPresent; }
 void mbc2SetBootMode(uint32_t mode) { mbc2BootMode = mode <= MBC2_MODE_ILOAD ? (uint8_t)mode : MBC2_MODE_NONE; }
 uint32_t mbc2GetBootMode(void) { return mbc2BootMode; }

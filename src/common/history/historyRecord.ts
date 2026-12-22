@@ -13,7 +13,7 @@ export const HistoryKind = {
   Halt: 3,
   ForcedNop: 4,
   DmaHold: 5,
-  /** A 6502's reset sequence (`m6502-history.c`) */
+  /** A 6502's reset sequence (`m6502-history.c`); on a Z80, the steps it was held in reset (the Z80-MBC2) */
   Reset: 6
 } as const;
 export type HistoryKind = (typeof HistoryKind)[keyof typeof HistoryKind];

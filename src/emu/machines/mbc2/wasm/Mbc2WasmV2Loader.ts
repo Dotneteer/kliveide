@@ -17,6 +17,7 @@ export const MBC2_WASM_V2_ARTIFACT_NAME = "mbc2.wasm";
 
 /** The Z80-MBC2 core's own exports beyond the boards' shared ones, without the prefix */
 export const MBC2_EXTRA_FUNCTIONS = [
+  "IoLogSetEachByte",
   "SetClockFrequency",
   "GetOsBank",
   "GetOpcode",
@@ -41,6 +42,8 @@ export const MBC2_EXTRA_FUNCTIONS = [
   "GetBootImageCapacity",
   "GetBootMapCapacity",
   "SetBootProgram",
+  "SetCpmProgram",
+  "GetCpmProgram",
   "GetCpuHeld",
   "SetBootMode",
   "GetBootMode",
@@ -58,6 +61,7 @@ export const MBC2_EXTRA_FUNCTIONS = [
   "SectorBufferPtr",
   "HostAnswer",
   "CardChanged",
+  "GetCardMounted",
   "GetDiskFile",
   "GetDiskFileSize",
   "GetDiskState",
@@ -69,6 +73,12 @@ export const MBC2_EXTRA_FUNCTIONS = [
   "SetGpioInputs",
   "GetGpioPins",
   "GetGpioDirection",
+  "GetGpioDriven",
+  "SetPrinterPresent",
+  "GetPrinterMode",
+  "GetPrinterPending",
+  "GetPrinterByte",
+  "SetPrinterTaken",
   "TerminalConfigure",
   "TerminalSetColours",
   "TerminalRender",

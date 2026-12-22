@@ -72,6 +72,9 @@ export function historyEventText(
       return "NMI";
     case HistoryKind.Halt:
       return `HALT${count(record.repeat)}`;
+    case HistoryKind.Reset:
+      // --- A 6502's reset is a sequence of its own; a Z80 waits in it while the board boots
+      return record.m6502 ? undefined : `Held in reset${count(record.repeat)}`;
     case HistoryKind.ForcedNop:
       return `Display NOPs${count(record.repeat)}`;
     case HistoryKind.DmaHold:

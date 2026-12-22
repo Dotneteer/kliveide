@@ -106,6 +106,7 @@ import {
   type TvcVideoState,
   type ScIoState,
   type Tec1IoState,
+  type Mbc2IosState,
   type Tec1gIoState,
   ULA_BORDER_COLOR_NAMES
 } from "@common/messaging/EmuApi";
@@ -1194,6 +1195,21 @@ class EmuMessageProcessor {
     return machine.getTec1gIoState();
   }
 
+  /**
+   * Gets what the Z80-MBC2's firmware, IOS, stands at.
+   */
+  getMbc2IosState() {
+    const controller = this.machineService.getMachineController();
+    if (!controller) {
+      noController();
+    }
+    const machine = controller.machine as Partial<{ getMbc2IosState(): Mbc2IosState }>;
+    if (typeof machine.getMbc2IosState !== "function") {
+      throw new Error("The running machine is not a Z80-MBC2.");
+    }
+    return machine.getMbc2IosState();
+  }
+
   getTec1IoState() {
     const controller = this.machineService.getMachineController();
     if (!controller) {
@@ -2138,6 +2154,10 @@ class EmuMessageProcessor {
   /**
    * Switches the running machine's I/O log recording on or off.
    */
+  setIoLogEachByte(on: boolean) {
+    this.requireIoLogMachine().setIoLogEachByte?.(on);
+  }
+
   setIoLogRecording(enabled: boolean) {
     this.requireIoLogMachine().setIoLogRecording!(enabled);
   }

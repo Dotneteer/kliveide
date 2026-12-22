@@ -1024,11 +1024,10 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
   },
   {
     // --- `dev/plans/Z80_MBC2_PLAN.md`: the Z80-MBC2, a Z80 with 128K RAM and no ROM, whose I/O is a microcontroller's
-    // --- firmware; its screen is a serial terminal. Being built: `experimental` goes with milestone (f)
+    // --- firmware; its screen is a serial terminal
     machineId: MI_MBC2,
     displayName: "Z80-MBC2",
     charSet: ScChars,
-    experimental: true,
     features: {
       [MF_ALLOW_SCAN_LINES]: false,
       [MF_INJECT_SUPPORT]: true,
@@ -1046,7 +1045,7 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
         partitionLabels?: string[],
         options?: DisassemblyOptions
       ) => new Z80Disassembler(memorySections, memoryContents, partitionLabels, options),
-      // --- IN A,(n) and OUT (n),A name the port; the IOS operation behind it follows in milestone (f)
+      // --- IN A,(n) and OUT (n),A name the port, and a STORE after LD A,n the IOS operation
       [CT_CUSTOM_DISASSEMBLER]: () => new PortCommentDisassembler(MBC2_PORT_MAP),
       [CT_DISASSEMBLER_VIEW]: {
         showRamOption: false,

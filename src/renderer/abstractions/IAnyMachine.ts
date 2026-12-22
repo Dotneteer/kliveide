@@ -206,6 +206,9 @@ export interface IAnyMachine extends IAnyCpu, IMachineEventHandler {
    */
   takeConfigChanges?(): MachineConfigSet | undefined;
 
+  /** What the machine printed since the last call; undefined when nothing (the Z80-MBC2's printer adapter) */
+  takePrinted?(): Uint8Array | undefined;
+
   /**
    * Puts the code into memory and starts nothing: the Inject command, on a machine whose `injectCodeToRun` restarts the
    * board. Without it, Inject uses `injectCodeToRun`
@@ -221,6 +224,8 @@ export interface IAnyMachine extends IAnyCpu, IMachineEventHandler {
    */
   getIoLog?(since?: number): IoLog;
   setIoLogRecording?(enabled: boolean): void;
+  /** Logs every byte of a sector transfer, not one row for it, on a machine that has them (`IoOperation.block`) */
+  setIoLogEachByte?(on: boolean): void;
   clearIoLog?(): void;
   getIoPortMap?(): IoPortMap;
 

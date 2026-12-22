@@ -1829,6 +1829,31 @@
       "entry": "The address the program starts at, e.g. $8000"
     }
   },
+  "emu.mbc2.code.cpmEntry": "CP/M starts every program at {start}, but this one starts at {entry}. Put its first instruction at {start}.",
+  "@emu.mbc2.code.cpmEntry": {
+    "context": "Error message when a program for the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal) is set to run under the CP/M operating system, or is exported as a CP/M .COM file.",
+    "placeholders": {
+      "start": "Where CP/M starts a program, e.g. $0100",
+      "entry": "Where this program starts, e.g. $8000"
+    }
+  },
+  "emu.mbc2.code.cpmRange": "A CP/M program can use {start}-{end}, but there is code at {address}. Start it with .org {start}, or set Machine | Run Programs back to the bare board.",
+  "@emu.mbc2.code.cpmRange": {
+    "context": "Error message when a program for the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal) is set to run under the CP/M operating system, or is exported as a CP/M .COM file. Keep .org (the user types it); Machine and Run Programs are the menu names.",
+    "placeholders": {
+      "start": "First address a CP/M program can use, e.g. $0100",
+      "end": "Last address, e.g. $D1FF",
+      "address": "A memory address with its number sign, e.g. $0100"
+    }
+  },
+  "emu.mbc2.run.noCpm": "CP/M 2.2 did not start: choose the folder with your Z80-MBC2 SD card files in Machine | SD Card. The board needs CPM22.BIN and DS0N00.DSK there.",
+  "@emu.mbc2.run.noCpm": {
+    "context": "Error message when a program for the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal) is set to run under the CP/M operating system, but the SD card folder is missing or lacks the files. Machine and SD Card are the menu names; keep the file names."
+  },
+  "emu.mbc2.run.noPrompt": "CP/M 2.2 started but did not show its prompt, so the program was not run.",
+  "@emu.mbc2.run.noPrompt": {
+    "context": "Error message when a program for the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal) is set to run under the CP/M operating system: Klive waited 30 seconds for the text A> and gave up."
+  },
   "emu.mbc2.code.iload": "The code at {address} is above the limit of the Z80-MBC2's own loader, iLoad, which sits at {limit}. Move it below that address, or export AUTOBOOT.BIN.",
   "@emu.mbc2.code.iload": {
     "context": "Error message when a program for the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal) is exported as an Intel HEX file: the board's loader program, named iLoad, cannot load over itself. Keep iLoad and AUTOBOOT.BIN (a file name).",
@@ -1840,6 +1865,20 @@
   "emu.mbc2.key.user": "The board's USER button: hold it down with the mouse",
   "@emu.mbc2.key.user": {
     "context": "Strip under the emulator's screen with the lights and buttons of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal): tooltip of the button named USER on the board. Programs can read it while it is held. Keep USER."
+  },
+  "emu.mbc2.gpio.input": "{pin} is an input. Click to connect it to ground, and again to let it go. A program reads 1 on a free pin only with the pin's pull-up on",
+  "@emu.mbc2.gpio.input": {
+    "context": "Panel under the emulator's screen of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds): one light and one switch for each of the 16 input and output pins of the board's port expander chip. Tooltip of a pin. Pull-up is the electronics term for a resistor that holds a free pin high.",
+    "placeholders": {
+      "pin": "The pin's name, for example GPA0"
+    }
+  },
+  "emu.mbc2.gpio.output": "{pin} is an output: the light shows what the program puts on it",
+  "@emu.mbc2.gpio.output": {
+    "context": "Panel under the emulator's screen of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds): one light and one switch for each of the 16 input and output pins of the board's port expander chip. Tooltip of a pin.",
+    "placeholders": {
+      "pin": "The pin's name, for example GPB3"
+    }
   },
   "emu.mbc2.key.reset": "The board's RESET button: restarts the machine and clears the terminal. With Shift, it opens the boot menu, as with USER held",
   "@emu.mbc2.key.reset": {

@@ -1614,6 +1614,21 @@
     "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal): a submenu that chooses what the board starts at its next RESET. IOS is the board's firmware: its boot menu on the terminal chooses what starts at a RESET.",
     "maxChars": 30
   },
+  "menu.mbc2.run": "Run Programs",
+  "@menu.mbc2.run": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal): a submenu that chooses where the Run command starts the user's own program.",
+    "maxChars": 30
+  },
+  "menu.mbc2.run.bare": "On the Bare Board",
+  "@menu.mbc2.run.bare": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Run Programs submenu: the program starts alone, with no operating system.",
+    "maxChars": 36
+  },
+  "menu.mbc2.run.cpm": "Under CP/M 2.2 (Needs Your SD Card)",
+  "@menu.mbc2.run.cpm": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Run Programs submenu: Klive boots the CP/M 2.2 operating system from the user's SD card folder and starts the program there.",
+    "maxChars": 44
+  },
   "menu.mbc2.boot.menu": "Restart to the Boot Menu",
   "@menu.mbc2.boot.menu": {
     "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Boot Mode submenu: restarts the board and shows the firmware's own menu on the terminal.",
@@ -1676,6 +1691,16 @@
   "menu.mbc2.options.gpio": "Port Expander (MCP23017)",
   "@menu.mbc2.options.gpio": {
     "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Modules submenu, a checkbox: the board has a chip with 16 input and output pins. MCP23017 is the chip: keep it.",
+    "maxChars": 40
+  },
+  "menu.mbc2.options.printer": "Printer Adapter (to a File)",
+  "@menu.mbc2.options.printer": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Modules submenu, a checkbox: the board has a printer port on the pins of its port expander. Klive writes what the machine prints to a text file.",
+    "maxChars": 40
+  },
+  "menu.mbc2.options.printed": "Open the Printed Text",
+  "@menu.mbc2.options.printed": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Modules submenu, an item: opens the text file that holds everything the machine has printed.",
     "maxChars": 40
   },
   "menu.mbc2.terminal": "Terminal",

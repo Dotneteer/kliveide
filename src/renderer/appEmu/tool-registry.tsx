@@ -57,7 +57,7 @@ export const machineEmuToolRegistry: EmuToolInfo[] = [
   spectrumMediaTool(MI_SAM_COUPE),
   // --- The C64's drive 8 with its motor, LED and track (`dev/plans/commodore/IDE_INTEGRATION.md` step 7k)
   spectrumMediaTool(MI_C64),
-  // --- The Z80-MBC2's lights and its two buttons, always shown (`dev/plans/Z80_MBC2_PLAN.md` §3.8)
+  // --- The Z80-MBC2's lights and its two buttons, always shown, and its port expander's pins (`dev/plans/Z80_MBC2_PLAN.md` §3.8)
   {
     machineId: MI_MBC2,
     toolFactory: (machine: IAnyMachine) => <Mbc2BoardStrip machine={machine} />

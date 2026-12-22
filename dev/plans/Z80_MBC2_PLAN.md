@@ -1,6 +1,6 @@
 # Z80-MBC2 on the WASM Core — Implementation Plan
 
-**Status:** In progress on branch `z80-mbc2`: milestones (a) to (e) are built, (f) is next. The project author accepted every recommendation of §11 (D1-D13) on
+**Status:** In progress on branch `z80-mbc2`: milestones (a) to (g) are built; (h) waits for its own decisions. The project author accepted every recommendation of §11 (D1-D13) on
 2026-12-22; the questions of §7 that need a board go to the Z80-MBC2 user group through the author.
 **Input:** the research pack `dev/research/z80-mbc2/README.md`, cited here as **RP §n**. Every hardware number in this
 plan comes from it, or is an open question (§7).
@@ -489,6 +489,23 @@ Where it differs from the plan:
 - A new file gets no date: its CP/M 3 stamp is cleared, and `DIR [FULL]` shows none. QP/M's date file is not updated.
 - CP/M 3's passwords are not known to Klive: deleting a file leaves its password entry.
 - Klive makes no blank disk; the card's own empty ones serve.
+
+**As built, (f)** (2026-12-22). Everything in the row above. The rules it left are in `dev/ai/z80-mbc2.md`. Where it differs
+from the plan:
+- **Breakpoints on operations need no dialog change**: a port breakpoint on 01h with the condition `VAL == 9` says it.
+- **Run under CP/M is a setting** (**Machine › Run Programs**), not a second Run command, and the export has a third
+  format, `.com`. The program's drive P: is there for the session, also after RESET, until a bare Run or a boot mode.
+- **The I/O log's last column is "Meaning"** for a machine with operations: it holds names, characters and errors.
+- The panel's file is `Mbc2IosPanel.tsx`. **Port Expander** and the printer have no page or panel yet: (g).
+- The docs' pictures need no card, so none shows third-party software.
+
+**As built, (g)** (2026-12-22). The row above. Where it differs from the plan or adds to it:
+- **One fixed file**, `KliveExports/mbc2-printer.txt`, always added to; there is no choice of file. **Machine › Modules** has
+  the adapter and opens the file.
+- The adapter and the panel exclude each other: both want the same pins.
+- `test/mbc2-hw/software.test.ts` prints with `PIP LST:=` and blinks `GPELED` from the CP/M disk.
+- **The slow tier found a fault of (c)**: time in reset had no place in the history, so a replay met the boot menu's keys at
+  the wrong moment, and the test's script could wait in the menu for ever. Held steps are history records now.
 
 (a) comes first because it proves G1 before anything is built on it. (d) comes after the terminal, since a CP/M nobody
 can type into proves little.

@@ -127,6 +127,10 @@ export const MC_MBC2_DISK_SET = "mbc2DiskSet";
 // --- The optional modules: the clock (there unless false) and the 16-pin port expander (there when true)
 export const MC_MBC2_RTC = "mbc2Rtc";
 export const MC_MBC2_GPIO = "mbc2Gpio";
+/** A printer adapter on the port expander's pins, which it needs: what it prints goes to a file (`src/main/mbc2-printer.ts`) */
+export const MC_MBC2_PRINTER = "mbc2Printer";
+/** Where Run starts a program: "cpm", under CP/M 2.2 from the user's card; on the bare board otherwise */
+export const MC_MBC2_RUN = "mbc2Run";
 /** The Z80-MBC2's SD card takes no writes: a program gets a disk error */
 export const MC_MBC2_SD_PROTECT = "mbc2SdProtect";
 // --- The terminal: "uterm" (80 x 30, answers no questions) or a VT100 (80 x 24), its colour, and what Backspace sends

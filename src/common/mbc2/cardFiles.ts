@@ -11,6 +11,10 @@ export const MBC2_DISKS_PER_SET = 100;
 /** The boot files' numbers start here, in the order of `MBC2_BOOT_FILES` */
 export const MBC2_BOOT_FILE_BASE = 1000;
 
+/** Run under CP/M 2.2: Klive's own disk P: of Disk Set 0, which is in memory and never on the card (`mbc2-disk.c`) */
+export const MBC2_PROGRAM_DISK = 15;
+export const MBC2_PROGRAM_DISK_FILE = 2000 + MBC2_PROGRAM_DISK;
+
 /** Basic, Forth, the Disk Sets' systems 0-5, the user's program: the core's order (`mbc2-boot.c`) */
 export const MBC2_BOOT_FILES = [
   "BASIC47.BIN",

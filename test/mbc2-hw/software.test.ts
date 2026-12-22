@@ -57,6 +57,36 @@ describe.skipIf(names.length === 0)("Z80-MBC2: the board's own software", () => 
     expect(s.card!.log.some((l) => l === "open DS0N01.DSK")).toBe(true);
   });
 
+  it("CP/M 2.2: the list device prints once MBASIC SPP has turned the printer port on", async () => {
+    const s = await start({ bootMode: "os", diskSet: 0, printer: true });
+    s.waitForText("A>", 1500);
+    // --- Without SPP mode the BIOS drops the text and does not wait
+    say(s, "PIP LST:=SPP.BAS", "\nA>");
+    expect(s.machine.takePrinted()).toBeUndefined();
+    say(s, "MBASIC SPP", "\nA>");
+    say(s, "PIP LST:=SPP.BAS", "\nA>");
+    const text = String.fromCharCode(...(s.machine.takePrinted() ?? []));
+    expect(text).toContain("\r\n");
+    expect(text).toMatch(/SPP/);
+    // --- Ctrl+P: what the terminal shows is printed too
+    s.machine.typeKey({ key: "p", ctrl: true });
+    say(s, "DIR SPP.BAS", "\nA>");
+    expect(String.fromCharCode(...(s.machine.takePrinted() ?? []))).toMatch(/SPP {5} ?BAS/);
+  });
+
+  it("CP/M 2.2: GPELED blinks the LED on GPA5", async () => {
+    const s = await start({ bootMode: "os", diskSet: 0, gpio: true });
+    s.waitForText("A>", 1500);
+    s.type("MBASIC GPELED\n");
+    const seen = new Set<number>();
+    for (let i = 0; i < 1500 && seen.size < 2; i++) {
+      s.runFrames(1);
+      const panel = s.machine.getGpioPanel()!;
+      if ((panel.inputs & 0xff) === 0) seen.add(panel.pins & 0x20);
+    }
+    expect([...seen].sort((a, b) => a - b)).toEqual([0, 0x20]);
+  });
+
   it("QP/M", async () => {
     const s = await start({ bootMode: "os", diskSet: 1 });
     s.waitForText("A>", 1500);

@@ -40,6 +40,7 @@ const MBC2_VOLATILE_SYMBOLS = [
   // --- The I/O log (`src/emu/z80/wasm/z80-io-log.c`): the run's port accesses, no machine state
   ...Z80_IO_LOG_VOLATILE_SYMBOLS,
   "mbc2IoLogPc",
+  "mbc2IoLogEachByte",
   // --- The lights' latch view (`indicators.c`): the host asks for it and reads it at once; the
   // --- machine never reads it, so it is no state
   "indLatchView",
@@ -114,6 +115,7 @@ const productionExports = [
   "mbc2WriteMemory",
   "mbc2WritePort",
   // --- The Z80-MBC2's own: the clock, IOS, the serial line, the boot
+  "mbc2IoLogSetEachByte",
   "mbc2SetClockFrequency",
   "mbc2GetOsBank",
   "mbc2GetOpcode",
@@ -138,6 +140,8 @@ const productionExports = [
   "mbc2GetBootImageCapacity",
   "mbc2GetBootMapCapacity",
   "mbc2SetBootProgram",
+  "mbc2SetCpmProgram",
+  "mbc2GetCpmProgram",
   "mbc2GetCpuHeld",
   "mbc2SetBootMode",
   "mbc2GetBootMode",
@@ -156,6 +160,7 @@ const productionExports = [
   "mbc2SectorBufferPtr",
   "mbc2HostAnswer",
   "mbc2CardChanged",
+  "mbc2GetCardMounted",
   "mbc2GetDiskFile",
   "mbc2GetDiskFileSize",
   "mbc2GetDiskState",
@@ -168,6 +173,12 @@ const productionExports = [
   "mbc2SetGpioInputs",
   "mbc2GetGpioPins",
   "mbc2GetGpioDirection",
+  "mbc2GetGpioDriven",
+  "mbc2SetPrinterPresent",
+  "mbc2GetPrinterMode",
+  "mbc2GetPrinterPending",
+  "mbc2GetPrinterByte",
+  "mbc2SetPrinterTaken",
   // --- The terminal (`vt-terminal.c`)
   "mbc2TerminalConfigure",
   "mbc2TerminalSetColours",

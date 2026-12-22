@@ -6,8 +6,8 @@ and its decisions (D1-D13) are `dev/plans/Z80_MBC2_PLAN.md`. Do not add a hardwa
 
 Build: `npm run build:mbc2-wasm`. Size: `npm run check:mbc2-wasm-size`. Tests: `test/mbc2-hw/` on `test/harness/mbc2/`.
 
-**State: milestone (d).** The board boots a program, Klive's Intel HEX loader, its menu or a system on the SD card, with
-interrupts, the disks, the clock module and the port expander. The printer port is milestone (g).
+**State: milestone (f).** The board boots a program, Klive's Intel HEX loader, its menu or a system on the SD card, with
+interrupts, the disks, the clock module, the port expander and its printer port.
 
 ## The parts
 
@@ -17,7 +17,7 @@ interrupts, the disks, the clock module and the port expander. The printer port 
 | `mbc2-memory.c` | Four 32K banks: 8000h-FFFFh is always physical bank 1, 0000h-7FFFh the OS bank SETBANK chose |
 | `mbc2-ios.c` | IOS's two ports, its operations, the interrupts, SYSFLAGS, the service time, the USER LED and key |
 | `mbc2-disk.c` | The SD card: the disk operations, Petit FatFs's behaviour, and the requests to the host |
-| `mbc2-options.c` | The clock module and the port expander |
+| `mbc2-options.c` | The clock module, the port expander, the printer port and what it printed |
 | `mbc2-serial.c` | The serial line, byte by byte, with IOS's two buffers |
 | `mbc2-boot.c` | IOS's boot: the menu, the kept settings, the program it loads, the Z80 held in reset meanwhile |
 | `mbc2-iload.kz80.asm` | Klive's Intel HEX loader; `mbc2-iload.h` is its image, made by `test/mbc2-hw/iload.test.ts` |
@@ -37,7 +37,8 @@ interrupts, the disks, the clock module and the port expander. The printer port 
 - **The paced line is Klive's default** (D9): the line waits while IOS's receive buffer is full. `flow: none` is the
   board's behaviour, which loses the character.
 - **The clock and the speed apply at RESET**, as IOS reads its EEPROM there.
-- **Held in reset**, nothing executes but time and the line go on, in steps of 16 T-states. PC stays 0000h, so
+- **Held in reset**, nothing executes but time and the line go on, in steps of 16 T-states. Each step counts in the history
+  (`mbc2HistoryHeld`, one repeating record, as HALT has), since a replay finds an input by its position. PC stays 0000h, so
   breakpoints do not count then. The first step after a RESET releases the Z80 at the earliest: a run to 0000h stops there.
 - **One /INT line, two causes.** The acknowledge and every SERIAL RX read release it, whatever raised it. The Systick's
   time runs also while it is off, so it can come at once when it is turned on.

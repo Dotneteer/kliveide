@@ -9,8 +9,8 @@
  *
  * A one-byte operation leaves FFh, "no operation", behind it.
  *
- * The disk operations (09h-0Ch, 85h-87h) are in `mbc2-disk.c`. The printer's (11h, 12h, 8Ah) come with milestone (g) of
- * `dev/plans/Z80_MBC2_PLAN.md`: until then they take their bytes and do nothing, and read 00h.
+ * The disk operations (09h-0Ch, 85h-87h) are in `mbc2-disk.c`; the port expander's (03h-08h, 81h, 82h) and the printer
+ * port's (11h, 12h, 8Ah) in `mbc2-options.c`.
  */
 
 #define MBC2_OP_USER_LED 0x00u
@@ -25,6 +25,8 @@
 #define MBC2_OP_SETIRQ 0x0eu
 #define MBC2_OP_SETTICK 0x0fu
 #define MBC2_OP_SETOPT 0x10u
+#define MBC2_OP_SETSPP 0x11u
+#define MBC2_OP_WRSPP 0x12u
 #define MBC2_OP_USER_KEY 0x80u
 #define MBC2_OP_GPIOA_READ 0x81u
 #define MBC2_OP_GPIOB_READ 0x82u
@@ -35,6 +37,7 @@
 #define MBC2_OP_SDMOUNT 0x87u
 #define MBC2_OP_ATXBUFF 0x88u
 #define MBC2_OP_SYSIRQ 0x89u
+#define MBC2_OP_GETSPP 0x8au
 #define MBC2_OP_NONE 0xffu
 
 /* The I/O log's device numbers for the two accesses that are not an operation (`src/common/mbc2/iosOperations.ts`) */
@@ -129,9 +132,9 @@ static void mbc2Service(uint32_t microseconds) {
 
 static inline void mbc2Release(void) { mbc2SetLights(MBC2_LIGHT_IO_OP, 0u); }
 
-/* SYSFLAGS (RP §5.3): bit 0 Autoexec, 1 RTC, 2 a character waits, 3 the last SERIAL RX was empty, 4 warm boot message */
+/* SYSFLAGS (RP §5.3): bit 0 Autoexec (off while Klive types the program's name), 1 RTC, 2 a character waits, 3 the last SERIAL RX was empty, 4 warm boot message */
 static inline uint8_t mbc2SysFlags(void) {
-  return (uint8_t)(mbc2AutoExec | (mbc2RtcPresent ? 0x02u : 0u) | (mbc2RxCount() != 0u ? 0x04u : 0u) | (mbc2LastRxEmpty ? 0x08u : 0u) |
+  return (uint8_t)((mbc2AutoExec && !mbc2CpmProgram ? 0x01u : 0u) | (mbc2RtcPresent ? 0x02u : 0u) | (mbc2RxCount() != 0u ? 0x04u : 0u) | (mbc2LastRxEmpty ? 0x08u : 0u) |
                    (mbc2WarmBootMessage ? 0x10u : 0u));
 }
 
@@ -175,6 +178,12 @@ static void mbc2ExecuteWrite(uint8_t value) {
       break;
     case MBC2_OP_SETOPT:
       mbc2WarmBootMessage = value & 1u;
+      break;
+    case MBC2_OP_SETSPP:
+      mbc2SppSetup(value);
+      break;
+    case MBC2_OP_WRSPP:
+      mbc2SppWrite(value);
       break;
     default:
       if (mbc2Opcode >= MBC2_OP_GPIOA_WRITE && mbc2Opcode <= MBC2_OP_GPPUB_WRITE) mbc2GpioWrite(mbc2Opcode, value);
@@ -221,6 +230,9 @@ static uint8_t mbc2ExecuteRead(void) {
       value = mbc2IrqStatus;
       mbc2IrqStatus = 0u;
       break;
+    case MBC2_OP_GETSPP:
+      value = mbc2SppStatus();
+      break;
     default:
       break;
   }
@@ -246,12 +258,31 @@ static void mbc2InterruptAcknowledge(void) {
   mbc2Release();
 }
 
+/*
+ * The I/O log's row for an operation's byte. A sector is 512 of them, an eighth of the ring, so READSECT and WRITESECT get
+ * one row at their first byte, unless the host asks for each: the sector in the disk's file, and the disk, or the error.
+ */
+static uint8_t mbc2IoLogEachByte;
+
+static void MBC2_NOINLINE mbc2LogExecute(uint16_t address, uint8_t value, uint8_t flags, uint8_t device, uint32_t at) {
+  if (!z80IoLogEnabled) return;
+  if (mbc2IoLogEachByte || (device != MBC2_OP_READSECT && device != MBC2_OP_WRITESECT)) {
+    z80IoLogRecord(address, value, flags, device);
+  } else if (at == 0u) {
+    flags |= Z80_IO_LOG_EVENT_BLOCK;
+    if (mbc2DiskError != MBC2_ERR_NONE) z80IoLogRecord(mbc2DiskError, 0u, flags | Z80_IO_LOG_EVENT_SERIAL_ERROR, device);
+    else z80IoLogRecord((uint16_t)(mbc2FilePosition / MBC2_SECTOR), (uint8_t)(mbc2File % MBC2_DISKS_PER_SET), flags, device);
+  }
+}
+void mbc2IoLogSetEachByte(uint32_t on) { mbc2IoLogEachByte = on ? 1u : 0u; }
+
 static uint8_t mbc2CpuReadPort(uint16_t address) {
   const uint8_t odd = address & 1u;
   const uint8_t device = odd ? MBC2_DEVICE_SERIAL_RX : mbc2Opcode;
+  const uint32_t at = mbc2ByteCount;
   mbc2Service(odd ? MBC2_US_SERIAL_RX : MBC2_US_READ);
   const uint8_t value = odd ? mbc2ReceiveRead() : mbc2ExecuteRead();
-  z80IoLogRecord(address, value, Z80_IO_LOG_READ, device);
+  mbc2LogExecute(address, value, Z80_IO_LOG_READ, device, at);
   mbc2Release();
   return value;
 }
@@ -269,8 +300,10 @@ static void mbc2PutPort(uint16_t address, uint8_t value) {
 static void mbc2CpuWritePort(uint16_t address, uint8_t value) {
   const uint8_t odd = address & 1u;
   mbc2Service(odd ? MBC2_US_STORE : MBC2_US_WRITE);
-  z80IoLogRecord(address, value, 0u, odd ? MBC2_DEVICE_STORE : mbc2Opcode);
+  const uint8_t device = odd ? MBC2_DEVICE_STORE : mbc2Opcode;
+  const uint32_t at = mbc2ByteCount;
   mbc2PutPort(address, value);
+  mbc2LogExecute(address, value, 0u, device, at);
   mbc2Release();
 }
 
@@ -294,6 +327,8 @@ uint32_t mbc2ReadPort(uint32_t address) {
       return mbc2TxFree();
     case MBC2_OP_SYSIRQ:
       return mbc2IrqStatus;
+    case MBC2_OP_GETSPP:
+      return mbc2SppStatus();
     default:
       return 0u;
   }
