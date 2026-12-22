@@ -81,7 +81,11 @@
 #define SPP3E_TAPE_DATA_PILOT_COUNT 3223u
 #define SPP3E_TAPE_MIN_SAVE_PILOT_PULSE_COUNT 3000u
 #define SPP3E_TAPE_SAVE_PULSE_TOLERANCE 24u
-#define SPP3E_TAPE_TOO_LONG_SAVE_PAUSE 3500000u
+/*
+ * A SAVE has ended once the MIC bit stays still this long. The ROM waits 50 frames between the header
+ * and the data, 3,545,400 T here, so the limit is in frames.
+ */
+#define SPP3E_TAPE_TOO_LONG_SAVE_PAUSE (75u * SPP3E_TACTS_PER_FRAME)
 #define SPP3E_TAPE_PILOT_PULSE_LENGTH 2168u
 #define SPP3E_TAPE_SYNC1_PULSE_LENGTH 667u
 #define SPP3E_TAPE_SYNC2_PULSE_LENGTH 735u
@@ -92,6 +96,16 @@
 #define SPP3E_TAPE_LOAD_BYTES_INVALID_HEADER_ROUTINE 0x05b6u
 #define SPP3E_TAPE_LOAD_BYTES_RESUME_ROUTINE 0x05e2u
 #define SPP3E_TAPE_SAVE_BYTES_ROUTINE 0x04c2u
+/*
+ * +3 BASIC enters SA-BYTES here, after the two instructions that push SA/LD-RET: it has a return
+ * address of its own. 48 BASIC enters at $04C2.
+ */
+#define SPP3E_TAPE_SAVE_BYTES_FROM_PLUS3_BASIC 0x04c6u
+/*
+ * SA/LD-RET, which makes the pulse that ends a block. +3 BASIC comes here through its ROM switching, so
+ * that pulse is not 48 BASIC's 947 T but 1,500 T or more, by the contention: near a 1 bit's 1,710.
+ */
+#define SPP3E_TAPE_SAVE_RETURN_ROUTINE 0x053fu
 #define SPP3E_DIAGNOSTIC_TAPE_BLOCK_OVERFLOW 0x00000004u
 #define SPP3E_DIAGNOSTIC_TAPE_DATA_OVERFLOW 0x00000008u
 #define SPP3E_DIAGNOSTIC_TAPE_UPLOAD_INCOMPLETE 0x00000010u
@@ -1112,6 +1126,30 @@ static uint32_t spp3eCpuReadPort(uint32_t address) {
 #define SP48_TAPE_FAST_LOAD_BLOCKED() (rzxMode != RZX_MODE_OFF)
 #include "../../../zxSpectrum/wasm/common/zx-spectrum-tape.c"
 #undef SP48_TAPE_FAST_LOAD_BLOCKED
+
+/* A SAVE from +3 BASIC starts, as `updateTapeMode` starts 48 BASIC's */
+static void spp3eBeginTapeSave(void) {
+  setTapeModeInternal(SP48_TAPE_MODE_SAVE);
+  sp48TapeSaveStartCount++;
+  beginTapeSaveCapture();
+}
+
+/*
+ * The ROM is at the end of a block with every byte sent. A block that is already complete, or stops
+ * within a byte, stays as it is. The pulse that ends the block does not count for the next one.
+ */
+static void spp3eEndTapeSaveBlock(void) {
+  if (sp48TapeMode != SP48_TAPE_MODE_SAVE || sp48TapeSavePhase != SP48_TAPE_SAVE_PHASE_DATA ||
+      sp48TapeSavePreviousDataPulse != SP48_TAPE_MIC_PULSE_NONE || sp48TapeSaveBitOffset != 0u) {
+    return;
+  }
+  finishTapeSaveDataBlock();
+  if (sp48TapeSavePhase != SP48_TAPE_SAVE_PHASE_ERROR) {
+    sp48TapeSavePhase = SP48_TAPE_SAVE_PHASE_NONE;
+  }
+  sp48TapeSaveLastMicBitTact = sp48Tacts;
+}
+
 #undef sp48TapeDataPtr
 #undef sp48TapeGetDataCapacity
 #undef sp48TapeGetMaxBlocks
@@ -1356,6 +1394,13 @@ static void spp3ePsgDataWrite(uint32_t value) {
 static void spp3eUpdateTapeMode(void) {
   if (spp3eSelectedRom == 3u) {
     spp3eCommonUpdateTapeMode();
+    if (cpu.pc == SPP3E_TAPE_SAVE_BYTES_FROM_PLUS3_BASIC) {
+      /* 48 BASIC passes here too, already in SAVE mode */
+      if (spp3eTapeMode == SPP3E_TAPE_MODE_PASSIVE) spp3eBeginTapeSave();
+    } else if (cpu.pc == SPP3E_TAPE_SAVE_RETURN_ROUTINE && cpu.de.word == 0xffffu) {
+      /* DE has counted past 0: a BREAK comes here too, with bytes left */
+      spp3eEndTapeSaveBlock();
+    }
   }
 }
 
