@@ -1,6 +1,6 @@
 # ZX Spectrum +2A/+3 plan
 
-**Status: in progress.** Steps 1 to 6 are built. The author started it without answering the questions at
+**Status: in progress.** Steps 1 to 7 are built. The author started it without answering the questions at
 the end, so the plan's defaults hold: all eleven models, no grey +2, and $1FFD as in the C core.
 
 ## Goal
@@ -219,13 +219,20 @@ Each step is one reviewable commit, with its tests and the documentation it chan
    surface view (`DiskSurface.ts`) is not ported: it is for the Disk Explorer, not the controller.
    Its tests' third-party images are not in this repository.
 6. [x] **The controller reads** (D2, D3, D6): drives, motor, seeks and the reading commands, SCAN
-   among them. The writing commands answer as on a write-protected disk until step 7. *Tests:* Q3's
+   among them. The writing commands answered as on a write-protected disk until step 7. *Tests:* Q3's
    reading cases; CAT, LOAD and booting a disk with the real ROMs (Q4), in all four sets. Two
    reference runs came early: CAT on a +3 after every frame, and 1,458 random commands on random
    disks. Nothing differed from the C core. The host cannot insert a disk until step 8, but its +3
    models now start as a +3.
-7. [ ] **The controller writes** (D4): WRITE, WRITE DELETED, FORMAT and the changes. *Tests:* Q3's
-   and Q4's writing cases, and Q2's disk session against the C core.
+7. [x] **The controller writes** (D4): WRITE, WRITE DELETED, FORMAT and the changes. *Tests:* Q3's
+   and Q4's writing cases, and Q2's disk session against the C core. SAVE works in all four ROM sets,
+   and FORMAT lays down the disk `BlankDisk` makes. The session (FORMAT, SAVE, CAT, LOAD) and 1,458
+   more random commands gave the C core's results and disk checksums. One deliberate difference: a
+   disk changed under a running write ends the command as not ready.
+
+   For step 8: take the changes after each frame, and before an eject, a new disk or a reset. A
+   program can format a track no DSK file can hold (over 65,280 bytes); `ApplyTo` then throws a
+   `DiskFormatException`, which the media strip must show, as the machine's copy lives on.
 8. [ ] **Disks in the host** (D5, R1, U3, U4). *Tests:* Q6's disks.
 9. [ ] **Tape, the kit and finishing** (T1, T2, Q5): loading through the Loader, SAVE, the picture
    test, F2 measured again, the documentation, and the ROMs and notices in the kits.

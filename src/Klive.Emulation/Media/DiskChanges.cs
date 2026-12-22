@@ -20,14 +20,14 @@ public readonly record struct DiskFileWrite(int Position, ReadOnlyMemory<byte> D
 
 /// <summary>
 /// What a machine wrote on a disk since it was last asked: the sectors, or, when the disk's layout
-/// changed (a track was formatted), the whole new image.
+/// changed (a track was formatted, a damaged sector written over), the whole disk as it is now.
 /// </summary>
 public sealed class DiskChanges
 {
-    private DiskChanges(IReadOnlyList<DiskSectorChange> sectors, byte[]? wholeImage)
+    private DiskChanges(IReadOnlyList<DiskSectorChange> sectors, DiskImage? newLayout)
     {
         Sectors = sectors;
-        WholeImage = wholeImage;
+        NewLayout = newLayout;
     }
 
     /// <summary>Changes to sectors; the layout is as it was.</summary>
@@ -37,18 +37,18 @@ public sealed class DiskChanges
         return new DiskChanges(sectors, null);
     }
 
-    /// <summary>A new layout: the image file is now <paramref name="wholeImage"/>.</summary>
-    public static DiskChanges OfWholeImage(byte[] wholeImage)
+    /// <summary>A new layout: the disk is now <paramref name="disk"/>.</summary>
+    public static DiskChanges OfNewLayout(DiskImage disk)
     {
-        ArgumentNullException.ThrowIfNull(wholeImage);
-        return new DiskChanges([], wholeImage);
+        ArgumentNullException.ThrowIfNull(disk);
+        return new DiskChanges([], disk);
     }
 
-    /// <summary>The sectors written; none when there is a whole new image.</summary>
+    /// <summary>The sectors written; none when there is a new layout.</summary>
     public IReadOnlyList<DiskSectorChange> Sectors { get; }
 
-    /// <summary>The whole new image file, or <see langword="null"/> when the layout is the same.</summary>
-    public byte[]? WholeImage { get; }
+    /// <summary>The whole disk, or <see langword="null"/> when the layout is the same.</summary>
+    public DiskImage? NewLayout { get; }
 
     /// <summary>
     /// Where the changed sectors go in the file <paramref name="disk"/> was read from. A sector is
@@ -80,13 +80,13 @@ public sealed class DiskChanges
 
     /// <summary>
     /// The DSK file <paramref name="contents"/> after the changes: a new array, so a failure leaves
-    /// the old one as it was.
+    /// the old one as it was. A layout the DSK format does not hold is a <see cref="DiskFormatException"/>.
     /// </summary>
     public byte[] ApplyTo(ReadOnlySpan<byte> contents)
     {
-        if (WholeImage is not null)
+        if (NewLayout is not null)
         {
-            return [.. WholeImage];
+            return DskFile.Write(NewLayout);
         }
         var result = contents.ToArray();
         foreach (var (position, data) in FileWrites(DskFile.Read(contents)))

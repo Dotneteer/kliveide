@@ -53,22 +53,44 @@ public class AllocationTests
     }
 
     [Fact]
-    public void Reading_a_disk_allocates_nothing()
+    public void Reading_and_writing_a_disk_allocates_nothing()
     {
         var fdc = new FdcSession("plus3-format0");
         var machine = fdc.Machine;
         ReadTrackZero(machine);
+        WriteSector(machine);
+        machine.TakeDiskChanges(0);
         var bytes = 0;
 
         var allocated = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < 10; i++)
         {
             bytes += ReadTrackZero(machine);
+            Assert.Null(machine.TakeDiskChanges(0));
             machine.ExecuteFrame();
         }
 
+        WriteSector(machine);
+
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - allocated);
         Assert.Equal(10 * 9 * 512, bytes);
+        Assert.NotNull(machine.TakeDiskChanges(0));
+    }
+
+    private static void WriteSector(ZxSpectrumP3Machine machine)
+    {
+        foreach (var b in (ReadOnlySpan<byte>)[0x45, 0x00, 0, 0, 1, 2, 1, 0x2a, 0xff])
+        {
+            machine.WritePort(FdcSession.DataPort, b);
+        }
+        while (machine.Fdc.Phase == Upd765Phase.Execution)
+        {
+            machine.WritePort(FdcSession.DataPort, 0x5a);
+        }
+        while (machine.Fdc.Phase == Upd765Phase.Result)
+        {
+            machine.ReadPort(FdcSession.DataPort);
+        }
     }
 
     /* READ DATA of the nine sectors, and its result; how many bytes came from the disk */

@@ -58,6 +58,16 @@ function typing(chords) {
   return events;
 }
 
+/* A line's keys and ENTER, for typing(): +3 BASIC takes the keywords letter by letter */
+function line(text) {
+  const symbols = { '"': "P", ":": "Z", ",": "N" };
+  const chords = [...text].map((c) => {
+    if (c === " ") return ["SPACE"];
+    return symbols[c] ? ["SYM", symbols[c]] : [c.toUpperCase()];
+  });
+  return [...chords, ["ENTER"]];
+}
+
 /* The routine's offset in banks 1, 5 and 7: one of them is at $4000 in every layout, so it is at $7000 */
 const ROUTINE_OFFSET = 0x3000;
 /* The paging it leaves: $1FFD bit 2 and $7FFD bit 4 select ROM 3, whose IM 1 handler runs */
@@ -269,6 +279,25 @@ const scenarios = [
     disks: [blankDisk()],
     frames: 620,
     keys: typing([60, DOWN, ["ENTER"], 40, ["C"], ["A"], ["T"], ["ENTER"]])
+  },
+  /*
+   * +3BASIC formats an unformatted disk, saves a program on it, lists the disk and loads the program
+   * back. ENTER takes a report away. A record of every tenth frame, with the disk's checksum.
+   */
+  {
+    name: "disk-session",
+    roms: "spp3-41",
+    drives: 1,
+    disks: [{ cylinders: 40, sides: 1, tracks: Array(40).fill(null) }],
+    writable: true,
+    every: 10,
+    frames: 2600,
+    keys: typing([
+      60, DOWN, ["ENTER"], 40, ...line('format "a:"'), 700,
+      ["ENTER"], 60, ...line("10 print 42"), 60, ...line('save "game" line 10'), 300,
+      ["ENTER"], 60, ...line("cat"), 250,
+      ["ENTER"], 60, ...line('load "game"')
+    ])
   }
 ];
 
@@ -319,13 +348,39 @@ function fdcState(x) {
   ];
 }
 
+/* The checksum of the disk in a drive as the core's tables have it: DiskSpec.Checksum is the port's */
+function diskChecksum(x, drive) {
+  const cylinders = x.spp3eDiskGetImageCylinders(drive);
+  const sides = x.spp3eDiskGetImageSides(drive);
+  const bytes = [cylinders, sides];
+  for (let t = 0; t < cylinders * sides; t++) {
+    const info = x.spp3eDiskGetTrackInfo(drive, Math.floor(t / sides), t % sides) >>> 0;
+    if (!(info & 0x80000000)) {
+      bytes.push(0xff);
+      continue;
+    }
+    const format = x.spp3eDiskGetTrackFormat(drive, Math.floor(t / sides), t % sides);
+    const count = (info >>> 16) & 0xff;
+    bytes.push(count, format & 0xff, (format >>> 8) & 0xff, (format >>> 16) & 0xff);
+    for (let index = info & 0xffff; index < (info & 0xffff) + count; index++) {
+      const id = x.spp3eDiskGetSectorId(drive, index);
+      const status = x.spp3eDiskGetSectorStatus(drive, index);
+      const offset = x.spp3eDiskGetSectorOffset(drive, index);
+      const length = x.spp3eDiskGetSectorLength(drive, index) * (status >>> 16);
+      bytes.push(id & 0xff, (id >>> 8) & 0xff, (id >>> 16) & 0xff, id >>> 24, status & 0xff, (status >>> 8) & 0xff, status >>> 16);
+      for (let i = 0; i < length; i++) bytes.push(x.spp3eDiskReadData(drive, offset + i));
+    }
+  }
+  return fnv1a(bytes);
+}
+
 /*
  * The controller alone (Q3): random commands, sent through its ports to awkward random disks, mostly
  * for sectors that are there. Upd765ReferenceTests sends the same and compares every byte. The disks
- * are write-protected, so the writing commands are refused.
+ * are write-protected, so the writing commands are refused, unless `writable`: then more of the
+ * commands write and format, and each of these steps has the disk's checksum after it.
  */
-async function controllerCommands() {
-  let seed = 20261222;
+async function controllerCommands(seed, writable) {
   const random = (n) => {
     seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
     return (seed >>> 8) % n;
@@ -366,11 +421,13 @@ async function controllerCommands() {
   for (let number = 0; number < 12; number++) {
     const drives = 1 + (number % 2);
     const disks = Array.from({ length: drives }, randomDisk);
+    /* The disks as the formats leave them, for commands that name sectors that are there */
+    const live = disks.map((disk) => ({ ...disk, tracks: [...disk.tracks] }));
     const x = await createMachine({ roms: "spp3-41", drives });
-    disks.forEach((disk, drive) => insertDisk(x, drive, disk, true));
+    disks.forEach((disk, drive) => insertDisk(x, drive, disk, !writable));
     /* The motors: $1FFD turns the selected drive's */
     const steps = [];
-    const step = (command, host, frames) => {
+    const step = (command, host, frames, ids) => {
       for (const b of command) x.spp3eWritePort(0x3ffd, b);
       let data = 0;
       let hash = 0x811c9dc5;
@@ -381,14 +438,16 @@ async function controllerCommands() {
           hash = fnv1a([x.spp3eReadPort(0x3ffd)], hash);
           data++;
         } else {
-          x.spp3eWritePort(0x3ffd, host < 0 ? diskByte(disks[0], -host - 1 + written) : host);
+          x.spp3eWritePort(0x3ffd, ids ? ids[written] : host < 0 ? diskByte(disks[0], -host - 1 + written) : host);
           written++;
         }
       }
       const result = [];
       while (x.spp3eFdcGetOperationPhase() === 2) result.push(x.spp3eReadPort(0x3ffd));
       for (let i = 0; i < frames; i++) x.spp3eExecuteFrame();
-      steps.push({ command, host, frames, data, hash, written, result, state: fdcState(x) });
+      const state = fdcState(x);
+      const more = writable && [0x05, 0x09, 0x0d].includes(command[0] & 0x1f) ? { ids, disk: diskChecksum(x, state[9]) } : {};
+      steps.push({ command, host, frames, data, hash, written, result, state, ...more });
     };
     for (let drive = 0; drive < drives; drive++) {
       step([0x04, drive], 0, 0);
@@ -398,7 +457,7 @@ async function controllerCommands() {
     for (let i = 0; i < 120; i++) {
       const unit = oneIn(6) ? random(8) : random(drives) | (random(2) << 2);
       const drive = unit & 1 && drives > 1 ? 1 : 0;
-      const disk = disks[drive];
+      const disk = live[drive];
       const cylinder = x.spp3eDiskGetCurrentCylinder(drive);
       const head = disk.sides > 1 ? (unit >> 2) & 1 : 0;
       const sectors = cylinder < disk.cylinders ? disk.tracks[cylinder * disk.sides + head] : null;
@@ -410,6 +469,25 @@ async function controllerCommands() {
       const flags = (oneIn(3) ? 0x80 : 0) | (oneIn(3) ? 0x20 : 0) | 0x40;
       const rest = [unit, c, h, r, n, eot, 0x2a, dtl];
       const kind = random(20);
+      if (writable && kind > 6 && !oneIn(3)) {
+        if (oneIn(4)) {
+          /*
+           * A new track, of up to 12 sectors. In every fourth case half of them are of 16K sectors:
+           * those fill the drive, but are more than a track of a DSK file can hold.
+           */
+          const size = number % 4 === 3 && oneIn(2) ? 7 : random(4);
+          const count = random(13);
+          const ids = Array.from({ length: count }, (_, i) => [oneIn(15) ? random(8) : cylinder, head, i + 1, size]);
+          step([0x4d, unit, size, count, random(256), random(256)], 0, 0, ids.flat());
+          if (steps.at(-1).result[0] >> 6 === 0) {
+            disk.tracks[cylinder * disk.sides + head] = count ? ids.map((id) => [...id, 0, 0, 128 << size, 1]) : null;
+          }
+        } else {
+          const place = oneIn(4) ? random(256) : -1 - random(5000);
+          step([(oneIn(4) ? 0x09 : 0x05) | (flags & 0xc0), ...rest], place, 0);
+        }
+        continue;
+      }
       if (kind < 4) step([0x0f, unit, random(oneIn(5) ? 256 : disk.cylinders + 1)], 0, 0);
       else if (kind === 4) step([0x07, unit], 0, 0);
       else if (kind === 5) step([0x08], 0, 0);
@@ -475,7 +553,7 @@ async function createMachine(scenario) {
   /* The reset takes the tape and the disks out */
   x.spp3eSetFdcEnabledDriveCount(scenario.drives ?? 0);
   x.spp3eHardReset();
-  (scenario.disks ?? []).forEach((disk, drive) => insertDisk(x, drive, disk, true));
+  (scenario.disks ?? []).forEach((disk, drive) => insertDisk(x, drive, disk, !scenario.writable));
   return x;
 }
 
@@ -572,8 +650,10 @@ for (const scenario of scenarios) {
       x.spp3eSetCpuPc(program.pc);
     }
     x.spp3eExecuteFrame();
+    if (frame % (scenario.every ?? 1) !== 0) continue;
     const record = frameRecord(x, frame);
     if (scenario.drives) record.fdc = fdcState(x);
+    if (scenario.writable) record.disk = diskChecksum(x, 0);
     records.push(record);
   }
   const { instructions, ...settings } = scenario;
@@ -588,6 +668,8 @@ for (const scenario of scenarios) {
   }
 }
 
-const cases = await controllerCommands();
-writeFileSync(join(outDir, "controller-commands.json"), JSON.stringify({ core: coreCommit, cases }) + "\n");
-console.log(`controller-commands: ${cases.reduce((sum, c) => sum + c.steps.length, 0)} commands`);
+for (const [name, seed, writable] of [["controller-commands", 20261222, false], ["controller-writes", 20261223, true]]) {
+  const cases = await controllerCommands(seed, writable);
+  writeFileSync(join(outDir, `${name}.json`), JSON.stringify({ core: coreCommit, ...(writable ? { writable } : {}), cases }) + "\n");
+  console.log(`${name}: ${cases.reduce((sum, c) => sum + c.steps.length, 0)} commands`);
+}

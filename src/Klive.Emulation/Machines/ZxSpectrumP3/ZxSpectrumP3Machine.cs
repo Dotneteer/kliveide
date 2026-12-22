@@ -7,13 +7,14 @@
 // One addition: the clock multiplier. The C core has the variable, which nothing sets, so the
 // current Klive IDE runs this machine at 1x only; here it works as the 128K's.
 
+using Klive.Emulation.Media;
 using Klive.Emulation.Spectrum;
 using Klive.Emulation.Z80;
 
 namespace Klive.Emulation.Machines.ZxSpectrumP3;
 
 /// <summary>The Amstrad ZX Spectrum +2A and +3, and the +2E and +3E, which are the same hardware with other ROMs.</summary>
-public sealed partial class ZxSpectrumP3Machine : ZxSpectrumCore, IMachine
+public sealed partial class ZxSpectrumP3Machine : ZxSpectrumCore, IMachine, IDiskDrives
 {
     private const int BaseClockFrequencyP3 = 3546900;
 
@@ -172,57 +173,43 @@ public sealed partial class ZxSpectrumP3Machine : ZxSpectrumCore, IMachine
     }
 
     // ------------------------------------------------------------------------------------------
-    // The disks (D3: the C's upload functions are one InsertDisk)
+    // The disks (D3, D4: the C's upload functions are one InsertDisk)
 
     private Upd765 _fdc;
 
-    /// <summary>
-    /// Puts a disk in a drive, 0 for A: or 1 for B:, in place of the one in it. The machine keeps a
-    /// copy. A disk larger than the drive holds is a <see cref="Media.DiskFormatException"/>, and the
-    /// drive keeps its own.
-    /// </summary>
-    public void InsertDisk(int drive, Media.DiskImage disk, bool writeProtected)
+    /// <inheritdoc/>
+    public int DriveCount => Model.DriveCount;
+
+    /// <inheritdoc/>
+    public void InsertDisk(int drive, DiskImage disk, bool writeProtected)
     {
         ArgumentNullException.ThrowIfNull(disk);
-        CheckDrive(drive);
-        _fdc.Drive(drive).Insert(disk, writeProtected);
+        CheckedDrive(drive).Insert(disk, writeProtected);
     }
 
-    /// <summary>Takes the disk out of a drive.</summary>
-    public void EjectDisk(int drive)
-    {
-        CheckDrive(drive);
-        _fdc.Drive(drive).Eject();
-    }
+    /// <inheritdoc/>
+    public void EjectDisk(int drive) => CheckedDrive(drive).Eject();
 
-    /// <summary>Whether a drive has a disk.</summary>
-    public bool HasDisk(int drive)
-    {
-        CheckDrive(drive);
-        return _fdc.Drive(drive).HasDisk;
-    }
+    /// <inheritdoc/>
+    public bool HasDisk(int drive) => CheckedDrive(drive).HasDisk;
 
-    /// <summary>Whether the disk in a drive is write-protected.</summary>
-    public bool IsDiskWriteProtected(int drive)
-    {
-        CheckDrive(drive);
-        return _fdc.Drive(drive).WriteProtected;
-    }
+    /// <inheritdoc/>
+    public bool IsDiskWriteProtected(int drive) => CheckedDrive(drive).WriteProtected;
 
-    /// <summary>Sets or clears the write protection of the disk in a drive.</summary>
-    public void SetDiskWriteProtected(int drive, bool value)
-    {
-        CheckDrive(drive);
-        _fdc.Drive(drive).WriteProtected = value;
-    }
+    /// <inheritdoc/>
+    public void SetDiskWriteProtected(int drive, bool value) => CheckedDrive(drive).WriteProtected = value;
+
+    /// <inheritdoc/>
+    public DiskChanges? TakeDiskChanges(int drive) => CheckedDrive(drive).TakeChanges();
 
     /* The controller, for the tests */
     internal Upd765 Fdc => _fdc;
 
-    private void CheckDrive(int drive)
+    private DiskDrive CheckedDrive(int drive)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(drive);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(drive, Model.DriveCount);
+        return _fdc.Drive(drive);
     }
 
     // ------------------------------------------------------------------------------------------

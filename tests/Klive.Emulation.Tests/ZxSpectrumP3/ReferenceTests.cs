@@ -32,6 +32,7 @@ public class ReferenceTests
     [InlineData("tape-fast")]
     [InlineData("tape-real")]
     [InlineData("disk-cat")]
+    [InlineData("disk-session")]
     public void Every_frame_matches_the_C_core(string scenarioName)
     {
         var scenario = LoadScenario(scenarioName);
@@ -56,9 +57,18 @@ public class ReferenceTests
                 machine.Cpu.PC = (ushort)program.Pc;
             }
             machine.ExecuteFrame();
+            var every = Math.Max(scenario.Every, 1);
+            if (frame % every != 0)
+            {
+                continue;
+            }
 
-            var expected = scenario.Records[frame].ToString();
-            var actual = (Record(machine, frame) with { Fdc = scenario.Drives > 0 ? DiskSpec.FdcState(machine) : null }).ToString();
+            var expected = scenario.Records[frame / every].ToString();
+            var actual = (Record(machine, frame) with
+            {
+                Fdc = scenario.Drives > 0 ? DiskSpec.FdcState(machine) : null,
+                Disk = scenario.Writable ? DiskSpec.Checksum(machine, 0) : null,
+            }).ToString();
             if (actual != expected)
             {
                 Assert.Fail($"{scenarioName}: frame {frame} differs from the C core.\n" +
@@ -109,7 +119,7 @@ public class ReferenceTests
         var machine = new ZxSpectrumP3Machine(new ZxSpectrumP3Model(romSet, scenario.Drives));
         for (var drive = 0; drive < (scenario.Disks?.Length ?? 0); drive++)
         {
-            machine.InsertDisk(drive, scenario.Disks![drive].ToDiskImage(), writeProtected: true);
+            machine.InsertDisk(drive, scenario.Disks![drive].ToDiskImage(), writeProtected: !scenario.Writable);
         }
         if (scenario.Tape is { } tape)
         {
@@ -198,7 +208,7 @@ public class ReferenceTests
 
     private sealed record Scenario(
         string Name, string Roms, int Frames, KeyEvent[] Keys, FrameRecord[] Records, string? Tape, bool FastLoad,
-        Program? Program, int Drives, DiskSpec[]? Disks);
+        Program? Program, int Drives, DiskSpec[]? Disks, bool Writable, int Every);
 
     private sealed record KeyEvent(int Frame, int Key, bool Down);
 
@@ -214,7 +224,7 @@ public class ReferenceTests
         uint Tacts, uint Frames, int Border,
         int Port7ffd, int Port1ffd, int SelectedRom, int SelectedBank, bool PagingEnabled, bool ShadowScreen,
         bool SpecialPaging, int LastContended, int LastUlaRead, uint ContentionDelay,
-        uint[] Banks, uint Pixels, int AudioSamples, uint Audio, int[]? Fdc = null)
+        uint[] Banks, uint Pixels, int AudioSamples, uint Audio, int[]? Fdc = null, uint? Disk = null)
     {
         /* The record with the banks' checksums, which the generated ToString shows only as a type */
         public override string ToString() =>
@@ -225,6 +235,7 @@ public class ReferenceTests
             $"special={SpecialPaging} contended={LastContended:X2} ulaRead={LastUlaRead:X2} delay={ContentionDelay} " +
             $"banks=[{string.Join(',', Banks.Select(b => b.ToString("X8", System.Globalization.CultureInfo.InvariantCulture)))}] pixels={Pixels:X8} " +
             $"audioSamples={AudioSamples} audio={Audio:X8}" +
-            (Fdc is null ? "" : $" fdc=[{string.Join(',', Fdc)}]");
+            (Fdc is null ? "" : $" fdc=[{string.Join(',', Fdc)}]") +
+            (Disk is null ? "" : $" disk={Disk:X8}");
     }
 }

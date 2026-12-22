@@ -198,7 +198,7 @@ internal sealed class KitSession
     /// <summary>Presses a chord: held 5 frames, then 10 frames free.</summary>
     public KitSession Press(params SpectrumKey[] keys) => TypeKeys([keys], hold: 5, gap: 10);
 
-    /// <summary>Types lower-case letters, digits, spaces, quotes and colons, as +3 BASIC takes them, a key at a time.</summary>
+    /// <summary>Types lower-case letters, digits, spaces, quotes, colons and commas, as +3 BASIC takes them, a key at a time.</summary>
     public KitSession TypeText(string text)
     {
         foreach (var c in text)
@@ -208,6 +208,7 @@ internal sealed class KitSession
                 ' ' => [SpectrumKey.Space],
                 '"' => [SpectrumKey.SShift, SpectrumKey.P],
                 ':' => [SpectrumKey.SShift, SpectrumKey.Z],
+                ',' => [SpectrumKey.SShift, SpectrumKey.N],
                 >= '0' and <= '9' => [Enum.Parse<SpectrumKey>($"N{c}")],
                 _ => [Enum.Parse<SpectrumKey>(char.ToUpperInvariant(c).ToString())],
             });

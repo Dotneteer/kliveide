@@ -12,20 +12,24 @@ public class Upd765ReferenceTests
 {
     private static readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true };
 
-    [Fact]
-    public void Every_command_matches_the_C_core()
+    [Theory]
+    [InlineData("controller-commands")]
+    [InlineData("controller-writes")]
+    public void Every_command_matches_the_C_core(string name)
     {
-        var file = Path.Combine(AppContext.BaseDirectory, "ZxSpectrumP3", "Reference", "controller-commands.json");
-        var cases = JsonSerializer.Deserialize<Reference>(File.ReadAllText(file), _jsonOptions)!.Cases;
+        var file = Path.Combine(AppContext.BaseDirectory, "ZxSpectrumP3", "Reference", $"{name}.json");
+        var (writable, cases) = JsonSerializer.Deserialize<Reference>(File.ReadAllText(file), _jsonOptions)!;
         Assert.NotEmpty(cases);
 
         for (var number = 0; number < cases.Length; number++)
         {
             var (drives, disks, steps) = cases[number];
             var machine = new ZxSpectrumP3Machine(new ZxSpectrumP3Model(ZxSpectrumP3RomSet.Amstrad41, drives));
+            var files = new byte[drives][];
             for (var drive = 0; drive < drives; drive++)
             {
-                machine.InsertDisk(drive, disks[drive].ToDiskImage(), writeProtected: true);
+                machine.InsertDisk(drive, disks[drive].ToDiskImage(), writeProtected: !writable);
+                files[drive] = DskFile.Write(disks[drive].ToDiskImage());
             }
             for (var i = 0; i < steps.Length; i++)
             {
@@ -34,7 +38,7 @@ public class Upd765ReferenceTests
                 var (data, result) = FdcSession.Run(machine, [.. step.Command.Select(b => (byte)b)], place =>
                 {
                     written++;
-                    return step.Host < 0 ? disks[0].ByteAt(-step.Host - 1 + place) : (byte)step.Host;
+                    return step.Ids is not null ? (byte)step.Ids[place] : step.Host < 0 ? disks[0].ByteAt(-step.Host - 1 + place) : (byte)step.Host;
                 });
                 for (var frame = 0; frame < step.Frames; frame++)
                 {
@@ -45,6 +49,17 @@ public class Upd765ReferenceTests
                     $"case {number} step {i}: {Describe(step.Command, step.Data, step.Hash, step.Written, step.Result, step.State)}",
                     $"case {number} step {i}: {Describe(step.Command, data.Length, Fnv1a(data), written, [.. result.Select(b => (int)b)], DiskSpec.FdcState(machine))}");
 
+                if (step.Disk is { } disk)
+                {
+                    var drive = machine.Fdc.CurrentDrive;
+                    var actual = DiskSpec.Checksum(machine, drive);
+                    Assert.True(disk == actual, $"case {number} step {i} [{Hex(step.Command)}]: the disk differs");
+                    if (number % 4 != 3 && machine.TakeDiskChanges(drive) is { } changes)
+                    {
+                        files[drive] = changes.ApplyTo(files[drive]);
+                    }
+                }
+
                 if (i < drives)
                 {
                     // The first commands select each drive, and the script turns its motor on.
@@ -53,6 +68,15 @@ public class Upd765ReferenceTests
                     {
                         machine.ExecuteFrame();
                     }
+                }
+            }
+            if (writable && number % 4 != 3)
+            {
+                // The changes, applied one after another, keep the file as the drive's disk is (D4).
+                // The script's every fourth case has tracks too long for a DSK file.
+                for (var drive = 0; drive < drives; drive++)
+                {
+                    Assert.Equal(DskFile.Write(machine.Fdc.Drive(drive).ToDiskImage()), files[drive]);
                 }
             }
         }
@@ -65,12 +89,17 @@ public class Upd765ReferenceTests
 
     private static uint Fnv1a(byte[] bytes) => bytes.Aggregate(0x811c9dc5u, (hash, b) => (hash ^ b) * 0x01000193u);
 
-    private sealed record Reference(Case[] Cases);
+    private sealed record Reference(bool Writable, Case[] Cases);
 
     private sealed record Case(int Drives, DiskSpec[] Disks, Step[] Steps);
 
-    /* Host is the byte a scan is given, or below 0 the place in drive A:'s data its bytes come from */
-    private sealed record Step(int[] Command, int Host, int Frames, int Data, uint Hash, int Written, int[] Result, int[] State);
+    /*
+     * Host is the byte a scan or a write is given, or below 0 the place in drive A:'s data its bytes
+     * come from; Ids are a format's bytes. Disk is the drive's checksum after a write or a format.
+     */
+    private sealed record Step(
+        int[] Command, int Host, int Frames, int Data, uint Hash, int Written, int[] Result, int[] State,
+        int[]? Ids, uint? Disk);
 }
 
 /// <summary>
@@ -115,6 +144,37 @@ internal sealed record DiskSpec(int Cylinders, int Sides, int? Fill, int[][]?[] 
                 Data = data,
                 Copies = s[7],
             };
+        }
+    }
+
+    /// <summary>The checksum of the disk in a drive, as the script's diskChecksum.</summary>
+    public static uint Checksum(ZxSpectrumP3Machine machine, int drive)
+    {
+        var disk = machine.Fdc.Drive(drive).ToDiskImage();
+        var hash = 0x811c9dc5u;
+        Add((byte)disk.CylinderCount, (byte)disk.SideCount);
+        foreach (var track in disk.Tracks)
+        {
+            if (track.IsUnformatted)
+            {
+                Add(0xff);
+                continue;
+            }
+            Add((byte)track.Sectors.Count, track.Gap3, track.Filler, track.SizeCode);
+            foreach (var sector in track.Sectors)
+            {
+                Add(sector.C, sector.H, sector.R, sector.N, sector.St1, sector.St2, (byte)sector.Copies);
+                Add(sector.Data);
+            }
+        }
+        return hash;
+
+        void Add(params byte[] bytes)
+        {
+            foreach (var b in bytes)
+            {
+                hash = (hash ^ b) * 0x01000193u;
+            }
         }
     }
 

@@ -1,7 +1,6 @@
-// The disks of the current Klive IDE's test/zxSpectrum/p3-rom-sets.test.ts and the reading half of
-// test/sp128-hw/plus3-disk/ (blank-disks, plus3dos-oracle), commit 9189b86a72 (ZX Spectrum +2A/+3 plan,
-// Q4): +3DOS in the real ROMs is the oracle, and drives the controller. What it writes comes with the
-// plan's step 7.
+// The disks of the current Klive IDE's test/zxSpectrum/p3-rom-sets.test.ts and
+// test/sp128-hw/plus3-disk/ (blank-disks, plus3dos-oracle, write-back), commit 9189b86a72 (ZX Spectrum
+// +2A/+3 plan, Q4): +3DOS in the real ROMs is the oracle, and drives the controller.
 
 using System.Text.RegularExpressions;
 using Klive.Emulation.Machines.ZxSpectrumP3;
@@ -110,14 +109,92 @@ public partial class Plus3DosTests(ITestOutputHelper output)
         Assert.Contains("172K free", s.ScreenText(), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [MemberData(nameof(RomSets))]
+    public void What_plus3DOS_saves_is_in_the_file_and_another_machine_loads_it(ZxSpectrumP3RomSet romSet)
+    {
+        var file = BlankDisk.Create(BlankDiskType.SingleSided);
+        var s = Basic(romSet, file, writeProtected: false);
+        Enter(s, "10 print 42");
+        Command(s, "save \"game\" line 10");
+        for (var i = 0; i < 120; i++)
+        {
+            s.SpectrumP3.WriteRamBank(2, i, (byte)(i * 3));
+        }
+        Command(s, "save \"bin\" code 32768,120");
+
+        var changes = s.SpectrumP3.TakeDiskChanges(0);
+        Assert.NotNull(changes);
+        Assert.Null(changes.NewLayout);
+        file = changes.ApplyTo(file);
+
+        var second = Basic(romSet, file);
+        Command(second, "cat");
+        var lines = second.ScreenText().Split('\n');
+        Assert.Contains(lines, l => Listed("GAME", 1).IsMatch(l));
+        Assert.Contains(lines, l => Listed("BIN", 1).IsMatch(l));
+        Command(second, "load \"bin\" code");
+        for (var i = 0; i < 120; i++)
+        {
+            Assert.Equal((byte)(i * 3), second.SpectrumP3.ReadRamBank(2, i));
+        }
+        // The program starts itself at its line 10.
+        Command(second, "load \"game\"");
+        Assert.Contains("42", second.ScreenText().Split('\n'));
+        Assert.Contains("0 OK, 10:1", second.ScreenText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_CPC_data_disk_keeps_what_plus3DOS_saves()
+    {
+        var file = DskFile.Write(DiskBuilder.Build(40, 1, (_, _) => new TrackSpec(DiskBuilder.Run(0xc1, 9))));
+        var s = Basic(ZxSpectrumP3RomSet.Amstrad41, file, writeProtected: false);
+        Enter(s, "10 print 42");
+        Command(s, "save \"data\"");
+        file = s.SpectrumP3.TakeDiskChanges(0)!.ApplyTo(file);
+
+        Assert.All(DskFile.Read(file).Tracks, t => Assert.All(t.Sectors, x => Assert.True(x.R >= 0xc1)));
+        var second = Basic(ZxSpectrumP3RomSet.Amstrad41, file);
+        Command(second, "cat");
+        Assert.Contains(second.ScreenText().Split('\n'), l => Listed("DATA", 1).IsMatch(l));
+        Assert.Contains("177K free", second.ScreenText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FORMAT_lays_down_the_disk_BlankDisk_makes()
+    {
+        var unformatted = DskFile.Write(DiskBuilder.Build(40, 1, (_, _) => null));
+        var s = Basic(ZxSpectrumP3RomSet.Amstrad41, unformatted, writeProtected: false);
+
+        Command(s, "format \"a:\"");
+
+        var formatted = s.SpectrumP3.TakeDiskChanges(0)?.NewLayout;
+        Assert.NotNull(formatted);
+        var created = DskFile.Read(BlankDisk.Create(BlankDiskType.SingleSidedExtended));
+        Assert.Equal((created.CylinderCount, created.SideCount), (formatted.CylinderCount, formatted.SideCount));
+        for (var t = 0; t < created.Tracks.Count; t++)
+        {
+            var expected = created.Tracks[t].Sectors;
+            Assert.Equal(expected.Select(x => (x.C, x.H, x.R, x.N)), formatted.Tracks[t].Sectors.Select(x => (x.C, x.H, x.R, x.N)));
+            for (var i = 0; i < expected.Count; i++)
+            {
+                Assert.Equal(expected[i].Data, formatted.Tracks[t].Sectors[i].Data);
+            }
+        }
+
+        var second = Basic(ZxSpectrumP3RomSet.Amstrad41, DskFile.Write(formatted));
+        Command(second, "cat");
+        Assert.Contains("173K free", second.ScreenText(), StringComparison.Ordinal);
+    }
+
     private static Regex Listed(string name, int size) => new($@"^{name}\s+\.\s+{size}K$");
 
     /* +3 BASIC, the menu's second item, with a disk in drive A: */
-    private static KitSession Basic(ZxSpectrumP3RomSet romSet, byte[] dsk, int drives = 1)
+    private static KitSession Basic(ZxSpectrumP3RomSet romSet, byte[] dsk, int drives = 1, bool writeProtected = true)
     {
         var s = KitSession.P3(new ZxSpectrumP3Model(romSet, drives));
         s.BootToMenuP3().RunFrames(5);
-        s.SpectrumP3.InsertDisk(0, DskFile.Read(dsk), writeProtected: true);
+        s.SpectrumP3.InsertDisk(0, DskFile.Read(dsk), writeProtected);
         return s.Press(SpectrumKey.CShift, SpectrumKey.N6).Press(SpectrumKey.Enter).RunFrames(50);
     }
 
@@ -127,18 +204,23 @@ public partial class Plus3DosTests(ITestOutputHelper output)
      */
     private void Command(KitSession s, string line)
     {
-        if (ReportOk().IsMatch(s.ScreenText()))
-        {
-            s.Press(SpectrumKey.Enter).RunFrames(60);
-        }
-        Assert.DoesNotMatch(ReportOk(), s.ScreenText());
-        s.TypeText(line).Press(SpectrumKey.Enter);
+        Enter(s, line);
         for (var frame = 0; frame < 3000 && !ReportOk().IsMatch(s.ScreenText()); frame += 10)
         {
             s.RunFrames(10);
         }
         output.WriteLine(s.ScreenText());
         Assert.Matches(ReportOk(), s.ScreenText());
+    }
+
+    private static void Enter(KitSession s, string line)
+    {
+        if (ReportOk().IsMatch(s.ScreenText()))
+        {
+            s.Press(SpectrumKey.Enter).RunFrames(60);
+        }
+        Assert.DoesNotMatch(ReportOk(), s.ScreenText());
+        s.TypeText(line).Press(SpectrumKey.Enter).RunFrames(20);
     }
 
     [GeneratedRegex(@"^0 OK, \d+:\d+$", RegexOptions.Multiline)]

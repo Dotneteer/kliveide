@@ -95,8 +95,14 @@ and 0, 1 or 2 drives; a hard reset makes the machine another model.
 - The controller works at a port access, and its motors at the end of a frame: a seek and a sector
   take no time. `InsertDisk` copies a `DiskImage` into the drive's tables. A reset takes the disks
   out, as in the C core, so the host puts them in again.
-- The writing commands are not ported yet: they answer as on a write-protected disk.
-- The +3 does not wire the controller's TC input, so every read ends with an abnormal termination
+- What the machine writes stays in the drive's tables. The machine is an `IDiskDrives`:
+  `TakeDiskChanges` gives what was written since the last call. Take it after each frame, since an
+  eject, a new disk and a reset lose what was not taken. It is one flag's check when nothing was.
+- A sector written over a damaged or deleted one, like a format, changes the disk's layout: the
+  DSK file keeps the status bytes in the track's header.
+- A disk that goes out under a running write ends the command as not ready. The C core writes the
+  rest on the new disk.
+- The +3 does not wire the controller's TC input, so every read and write ends with an abnormal termination
   and End of Cylinder. +3DOS expects it.
 - Amstrad's notice, `Roms/spp3-roms-readme.txt`, must stay with its ROMs.
 
@@ -128,7 +134,8 @@ or extended DSK file into a `DiskImage` of tracks and sectors, and writes one; a
 is a `DiskFormatException` with the reason. `BlankDisk` makes the five blank +3DOS disks.
 
 `DiskChanges` is what a machine wrote on a disk: sectors, which are patched in the file at their
-place, or, after a format, the whole new file. A sector is named by its place on its track, never by
+place, or, after a format, the whole disk. A format can lay a track the DSK file has no room for
+(over 65,280 bytes): then `ApplyTo` is a `DiskFormatException`. A sector is named by its place on its track, never by
 its ID: protected disks repeat IDs, or use another track's.
 
 The tests' disks are made in code (`DskCorpus`). `tests/Klive.Emulation.Tests/Media/Reference/dsk.json`
@@ -161,7 +168,9 @@ node build/spp3-reference.mjs ../kliveide
 ```
 
 `tests/Klive.Emulation.Tests/ZxSpectrumP3/Reference/controller-commands.json` holds random commands
-sent to the C core's floppy controller, on random disks, with what it answered. `Upd765ReferenceTests` sends the same to the port.
+sent to the C core's floppy controller, on random disks, with what it answered, and
+`tests/Klive.Emulation.Tests/ZxSpectrumP3/Reference/controller-writes.json` more of them, which write
+and format, with the disk's checksum. `Upd765ReferenceTests` sends the same to the port.
 
 A scenario that runs its own code under the +2A/+3's ROM 3 must clear bit 4 of FLAGS (IY+1) first,
 as 48 BASIC does. While it is set, that ROM's interrupt handler times the disk motor and pages by the

@@ -1,7 +1,8 @@
 // Ported from the current Klive IDE's src/emu/machines/zxSpectrumP3e/wasm/spp3e/spp3e.c, commit
-// 9189b86a72 (ZX Spectrum +2A/+3 plan, D2): the spp3eFdc* functions, in their order. The writing
-// commands (WRITE DATA, WRITE DELETED DATA, FORMAT) come with the plan's step 7; until then they
-// answer as on a write-protected disk.
+// 9189b86a72 (ZX Spectrum +2A/+3 plan, D2): the spp3eFdc* functions, in their order.
+//
+// One difference: a disk taken out or changed under a running write or format ends the command as not
+// ready. The C core goes on, and writes on the new disk, protected or not.
 
 using Klive.Emulation.Media;
 
@@ -56,7 +57,8 @@ internal enum Upd765Command : byte
 /// A sector whose data mark is not the one the command reads sets Control Mark (CM): with SK it is
 /// skipped, else it is read and the command ends after it. One the dump read with a data CRC error
 /// (DE and DD) is transferred, and ends the command with those bits; one without a data field ends
-/// it with MA and MD. N = 0 moves DTL bytes, else 128 &lt;&lt; N.
+/// it with MA and MD. N = 0 moves DTL bytes, else 128 &lt;&lt; N. A write runs as a read does, and leaves
+/// a good sector with the command's data mark.
 /// </para>
 /// </remarks>
 internal sealed class Upd765
@@ -120,6 +122,12 @@ internal sealed class Upd765
     private int _sectorOffset;
     private int _transferOffset;
     private int _transferLength;
+
+    /* The drive's DiskNumber when a write or a format started */
+    private int _transferDisk;
+
+    /* FORMAT's IDs: four bytes a sector */
+    private readonly byte[] _formatIds = new byte[255 * 4];
 
     /* READ TRACK's place on the track */
     private int _trackPosition;
@@ -283,7 +291,7 @@ internal sealed class Upd765
         return DskFile.NominalSectorLength(n);
     }
 
-    /* Ends a read, scan or format with its result (spp3eFdcFinishRw, spp3eFdcBuildRwResult) */
+    /* Ends a read, write, scan or format with its result (spp3eFdcFinishRw, spp3eFdcBuildRwResult) */
     private void FinishRw(int interruptCode, int sr1, int sr2)
     {
         _sector = -1;
@@ -339,6 +347,8 @@ internal sealed class Upd765
 
     private bool IsReadDeleted => (CommandRegister & 0x1f) == 0x0c;
 
+    private bool IsWriteDeleted => (CommandRegister & 0x3f) == 0x09;
+
     /* Moves a run to its next sector, on side 1 with MT; false past the end, when it names the next cylinder */
     private bool AdvanceRecord()
     {
@@ -377,6 +387,16 @@ internal sealed class Upd765
                 return;
             }
             ref readonly var sector = ref Current.SectorAt(index);
+            if (Command == Upd765Command.WriteData)
+            {
+                _sector = index;
+                _sectorOffset = 0;
+                _transferOffset = sector.Offset;
+                _transferLength = TransferSize();
+                _msr = MsrRequest | MsrBusy | MsrExecution;
+                return;
+            }
+            // No data field: the ID is there, the data mark is not.
             if ((sector.St2 & Sr2MissingDataMark) != 0)
             {
                 FinishRw(Sr0Abnormal, Sr1MissingAddressMark, Sr2MissingDataMark);
@@ -409,6 +429,11 @@ internal sealed class Upd765
     /* A sector's last byte went across: the command ends, or goes on with the next one */
     private void SectorDone()
     {
+        if (Command == Upd765Command.WriteData)
+        {
+            SectorWritten();
+            return;
+        }
         ref readonly var sector = ref Current.SectorAt(_sector);
         if ((sector.St1 & Sr1DataError) != 0 && (sector.St2 & Sr2DataError) != 0)
         {
@@ -443,6 +468,24 @@ internal sealed class Upd765
         StartSector();
     }
 
+    private void SectorWritten()
+    {
+        if (Current.DiskNumber != _transferDisk)
+        {
+            FinishRw(Sr0Abnormal | Sr0NotReady, 0, 0);
+            return;
+        }
+        Current.SectorWritten(_sector, IsWriteDeleted ? Sr2ControlMark : (byte)0);
+        if (AdvanceRecord())
+        {
+            StartSector();
+        }
+        else
+        {
+            FinishRw(Sr0Abnormal, Sr1EndOfCylinder, 0);
+        }
+    }
+
     /* READ TRACK: the sectors in their physical order from the index hole, whatever their IDs */
     private void StartTrackSector()
     {
@@ -475,6 +518,29 @@ internal sealed class Upd765
     {
         var drive = Current;
         return position < drive.SectorAt(_sector).Length ? drive.DataAt(_transferOffset + position) : (byte)0;
+    }
+
+    /* FORMAT A TRACK (WRITE ID): lays the received IDs on the track under the head */
+    private void FormatTrack()
+    {
+        var drive = Current;
+        if (drive.DiskNumber != _transferDisk)
+        {
+            FinishRw(Sr0Abnormal | Sr0NotReady, 0, 0);
+            return;
+        }
+        var ids = _formatIds.AsSpan(0, _transferLength);
+        if (!drive.FormatTrack(ids, _dataRegister[1], _dataRegister[3], _dataRegister[4]))
+        {
+            FinishRw(Sr0Abnormal, Sr1NoData, 0);
+            return;
+        }
+        if (ids.Length > 0)
+        {
+            // The result's C, H, R, N are the last ID laid down.
+            ids[^4..].CopyTo(_dataRegister.AsSpan(1));
+        }
+        FinishRw(0, 0, 0);
     }
 
     private void ExecuteCommand()
@@ -528,6 +594,7 @@ internal sealed class Upd765
                 ReadId(drive);
                 break;
             case Upd765Command.ReadData:
+            case Upd765Command.WriteData:
             case Upd765Command.Scan:
             case Upd765Command.ReadTrack:
                 _multiTrack = (CommandRegister & 0x80) != 0 && Command != Upd765Command.ReadTrack;
@@ -540,6 +607,10 @@ internal sealed class Upd765
                 {
                     FinishRw(Sr0Abnormal | Sr0NotReady, 0, 0);
                 }
+                else if (Command == Upd765Command.WriteData && drive.WriteProtected)
+                {
+                    FinishRw(Sr0Abnormal, Sr1NotWritable, 0);
+                }
                 else if (Command == Upd765Command.ReadTrack)
                 {
                     _trackPosition = 0;
@@ -547,19 +618,30 @@ internal sealed class Upd765
                 }
                 else
                 {
+                    _transferDisk = drive.DiskNumber;
                     StartSector();
                 }
                 break;
-            case Upd765Command.WriteData:
             case Upd765Command.WriteId:
-                // Step 7 writes to a disk that is not protected.
                 if (!drive.Ready)
                 {
                     FinishRw(Sr0Abnormal | Sr0NotReady, 0, 0);
                 }
-                else
+                else if (drive.WriteProtected)
                 {
                     FinishRw(Sr0Abnormal, Sr1NotWritable, 0);
+                }
+                else
+                {
+                    // The IDs come next, four bytes a sector.
+                    _transferDisk = drive.DiskNumber;
+                    _sectorOffset = 0;
+                    _transferLength = _dataRegister[2] * 4;
+                    _msr = MsrRequest | MsrBusy | MsrExecution;
+                    if (_transferLength == 0)
+                    {
+                        FormatTrack();
+                    }
                 }
                 break;
             default:
@@ -679,16 +761,31 @@ internal sealed class Upd765
         return result;
     }
 
-    /// <summary>A write to port $3FFD: a byte of a command, or of the data a scan compares.</summary>
+    /// <summary>A write to port $3FFD: a byte of a command, or of the data it writes or compares.</summary>
     public void WriteDataRegister(byte value)
     {
         if (DriveCount == 0 || (_msr & (MsrRequest | MsrDataOut)) != MsrRequest)
         {
             return;
         }
-        if (Phase == Upd765Phase.Execution && Command == Upd765Command.Scan && _sector >= 0)
+        if (Phase == Upd765Phase.Execution)
         {
-            ScanByte(value);
+            switch (Command)
+            {
+                case Upd765Command.WriteData:
+                    WriteByte(value);
+                    break;
+                case Upd765Command.Scan:
+                    ScanByte(value);
+                    break;
+                case Upd765Command.WriteId:
+                    _formatIds[_sectorOffset] = value;
+                    if (++_sectorOffset >= _transferLength)
+                    {
+                        FormatTrack();
+                    }
+                    break;
+            }
             return;
         }
         if (CommandBytesReceived == 0)
@@ -711,6 +808,20 @@ internal sealed class Upd765
                 return;
             }
             CommandBytesReceived++;
+        }
+    }
+
+    /* WRITE DATA: what is past the bytes the dump stored has no place in the image */
+    private void WriteByte(byte value)
+    {
+        var drive = Current;
+        if (drive.DiskNumber == _transferDisk && _sectorOffset < drive.SectorAt(_sector).Length)
+        {
+            drive.SetDataAt(_transferOffset + _sectorOffset, value);
+        }
+        if (++_sectorOffset >= _transferLength)
+        {
+            SectorDone();
         }
     }
 

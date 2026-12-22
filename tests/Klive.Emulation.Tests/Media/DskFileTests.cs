@@ -303,10 +303,9 @@ public class DskFileTests
         var formatted = BlankDisk.Create(BlankDiskType.SingleSidedExtended);
         var before = Written("unformatted-tracks");
 
-        var after = DiskChanges.OfWholeImage(formatted).ApplyTo(before);
+        var after = DiskChanges.OfNewLayout(DskFile.Read(formatted)).ApplyTo(before);
 
         Assert.Equal(formatted, after);
-        Assert.NotSame(formatted, after);
         Assert.Equal(Written("unformatted-tracks"), before);
     }
 
