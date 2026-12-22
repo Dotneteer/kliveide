@@ -9,6 +9,9 @@ the C# naming rules, and each starts with a comment naming its C source and the 
 ported from. A fix made in one IDE's core is carried to the other by hand, and a difference in
 behavior points to one function.
 
+The current Klive IDE's changes are reviewed up to `master`'s 9189b86a72 (2026-12-22). The next
+review starts there: `git log 9189b86a72..master -- src/emu`. Update this commit after it.
+
 ## The Z80
 
 `Z80/` holds the CPU, ported from the current Klive IDE's src/emu/z80/wasm/z80.c.
@@ -42,6 +45,11 @@ debugging plans (the code keeps a `History:` or `Profile:` comment where the C c
 CMOS and T80N variants, and the hooks only one other machine defines (the Videoton TVC's
 opcode-fetch delay, the ZX81's NMI acknowledge wait, the split I/O cycles, the Next's suppressed
 write).
+
+When the debug loop comes, port it from `master` at 69de3bc36f or later. `ExecuteCpuCycle` returns
+after a prefix byte, so the loop must neither stop nor count an instruction while `Prefix` is not
+`None`. Step Over must skip the DD and FD prefixes the CPU ignores before it measures the instruction
+(a3e5950bff, src/emu/machines/ignoredIndexPrefix.ts).
 
 ## The ZX Spectrum
 
