@@ -286,6 +286,11 @@ public sealed partial class ZxSpectrumP3Machine
     /// <summary>The RAM bank the gate array shows: 5, or 7 with the shadow screen.</summary>
     public int ScreenBank => _useShadowScreen ? 7 : 5;
 
+    /* The floating bus's latches, for the reference tests (spp3eGetLastContendedValue, spp3eGetLastUlaReadValue) */
+    internal byte LastContendedValue => _lastContendedValue;
+
+    internal byte LastUlaReadValue => _lastUlaReadValue;
+
     /* The visible screen's byte, without the floating bus's latch (spp3ePeekScreenMemoryOffset) */
     internal byte ReadScreenMemory(int offset) => _storage[VisibleScreenBankOffset() + (offset & 0x3fff)];
 }

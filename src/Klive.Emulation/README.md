@@ -126,7 +126,8 @@ program reports, and compares a picture with the real machine's.
 
 ## Checked against the C core
 
-`tests/Klive.Emulation.Tests/ZxSpectrum48/Reference/` and `ZxSpectrum128/Reference/` hold runs of
+`tests/Klive.Emulation.Tests/ZxSpectrum48/Reference/`, `ZxSpectrum128/Reference/` and
+`ZxSpectrumP3/Reference/` hold runs of
 the current Klive IDE's C cores: the state after every frame of a few scenarios, and after each
 of the boot's first 100,000 instructions. `ReferenceTests` runs the same scenarios on the port
 and names the first frame or instruction that differs. After a change carried over from the C
@@ -135,7 +136,12 @@ core, rebuild that IDE's core and write the files again:
 ```bash
 node build/sp48-reference.mjs ../kliveide
 node build/sp128-reference.mjs ../kliveide
+node build/spp3-reference.mjs ../kliveide
 ```
+
+A scenario that runs its own code under the +2A/+3's ROM 3 must clear bit 4 of FLAGS (IY+1) first,
+as 48 BASIC does. While it is set, that ROM's interrupt handler times the disk motor and pages by the
+system variables, not by what the code wrote to the ports.
 
 ## Rules
 

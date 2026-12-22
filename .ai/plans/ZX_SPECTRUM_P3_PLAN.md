@@ -1,6 +1,6 @@
 # ZX Spectrum +2A/+3 plan
 
-**Status: in progress.** Step 1 is built. The author started it without answering the questions at
+**Status: in progress.** Steps 1 and 2 are built. The author started it without answering the questions at
 the end, so the plan's defaults hold: all eleven models, no grey +2, and $1FFD as in the C core.
 
 ## Goal
@@ -189,7 +189,9 @@ Each step is one reviewable commit, with its tests and the documentation it chan
 
 1. [x] **The machine without drives** (N1-N8, T1): memory, both paging ports, the gate array, the
    AY, the ROM sets and the models. The controller's ports read $FF, as with no drive. *Tests:* Q1.
-2. [ ] **Checked against the C core** (Q2), without the disk session. Fix what differs.
+2. [x] **Checked against the C core** (Q2), without the disk session. Fix what differs. Nothing
+   differed: nine scenarios after every frame, and the boot's first 100,000 instructions. The paging
+   exercise covers the four ROMs, the all-RAM layouts and the floating bus, which the ROMs do not.
 3. [ ] **The benchmark** (F1-F3). Record the numbers here.
 4. [ ] **The machine in the host** (R1 for the tape, K1, U1, U2, U5): every model runs from the menu.
    Until step 6 the +3 models have no controller, so they start as a machine without drives.
