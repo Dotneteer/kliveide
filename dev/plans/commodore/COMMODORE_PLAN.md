@@ -332,7 +332,7 @@ files list them: C64.md §10, DRIVE_1541.md §9, VIC20.md §7, TED_C16_PLUS4.md 
 
 ## 8. Follow-ups (not in this plan)
 - The 1581 (WD1772 on the shared `wd1793.c`), the 1551 (TCBM), parallel-cable speeders.
-- REU 17xx and GeoRAM, freezer cartridges in full, EasyFlash writing.
+- REU 17xx and GeoRAM, freezer cartridges in full. (EasyFlash writing is in, 2026-12-22: `IDE_INTEGRATION.md` D-7.17.)
 - VICE binary-monitor compatibility (VS64 and other tools debugging Klive's cores).
 - KickAssembler, ACME and 64tass integrations beside ca65; llvm-mos projects.
 - ROM annotations for the shipped Commodore ROMs (the C64's KERNAL and BASIC first), reverse engineered

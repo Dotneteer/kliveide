@@ -84,6 +84,7 @@ import {
 } from "./file-manager/fmService";
 import { KLIVE_GITHUB_PAGES } from "./menus/help-menu";
 import { checkZ88SlotFile } from "./machine-menus/z88-menus";
+import { ejectC64Cartridge, saveC64CartridgeChanges, setC64CartridgeFile } from "./machine-menus/c64-cart-menus";
 import { insertC64DiskFromFile } from "./machine-menus/c64-disk-menus";
 import { displaySaveFileDialog } from "./save-file-dialog";
 import {
@@ -1668,6 +1669,23 @@ class MainMessageProcessor {
   /** Puts a disk image file into the C64's drive 8 (Run from disk, IDE_INTEGRATION.md step 7l) */
   async insertC64Disk(filename: string): Promise<string | undefined> {
     return await insertC64DiskFromFile(this.window, filename);
+  }
+
+  /** Puts the cartridge Run built into the C64's expansion port */
+  async insertC64Cartridge(filename: string): Promise<string | undefined> {
+    const error = await setC64CartridgeFile(filename, false, false);
+    if (!error) await saveKliveProject();
+    return error;
+  }
+
+  /** Writes the banks a program wrote to the C64's EasyFlash into the cartridge's `.crt` file */
+  async saveC64CartridgeChanges(changes: Map<number, Uint8Array>): Promise<void> {
+    saveC64CartridgeChanges(changes);
+  }
+
+  /** Empties the C64's expansion port */
+  async removeC64Cartridge(): Promise<void> {
+    await ejectC64Cartridge();
   }
 
   /**

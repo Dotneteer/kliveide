@@ -42,11 +42,76 @@ Strings and characters take the C escapes, not the ZX Spectrum's:
 | `\"` | $22 | double quote |
 | `\xHH` | $HH | the byte given by two hexadecimal digits |
 
-Any other escaped character stands for itself. The assembler writes a string's characters as their
-ASCII codes, with no PETSCII conversion: upper-case letters, digits and most punctuation have the same
-codes in PETSCII and print as expected on the C64's start-up character set, while lower-case ASCII
-letters print as graphics characters there. Write the text in capitals, or give the PETSCII codes with
-`.defb`.
+Any other escaped character stands for itself.
+
+A plain string is written as ASCII codes. Upper-case letters, digits and most punctuation have the same
+codes in PETSCII, so they print as expected in the C64's start-up character set; lower-case ASCII letters
+print as graphics characters there. For text in the C64's own codes, use the functions below.
+
+## PETSCII and screen codes
+
+The Commodore machines number their characters in two ways. The KERNAL, BASIC and the keyboard use
+**PETSCII**; screen memory holds **screen codes**. Two functions convert text to them:
+
+| Function | Result | Use it for |
+| --- | --- | --- |
+| `petscii(string)` | the string in PETSCII | text printed through `CHROUT`, file names |
+| `petscii(character)` | the character's PETSCII code | comparing a key read with `GETIN` |
+| `scrcode(string)` | the string in screen codes | text copied to screen memory ($0400) |
+| `scrcode(character)` | the character's screen code | a character stored in screen memory |
+
+They are the 6502 assembler's own functions, written in lower case, and work wherever an expression does:
+
+```text
+Message:
+    .defn petscii("press q to quit\r")   ; for CHROUT, closed with a zero
+Title:
+    .defm scrcode("score: 0")            ; for screen memory
+Check:
+    jsr $ffe4                            ; GETIN: the key in A
+    cmp #petscii('q')
+    beq Quit
+    lda #scrcode('*')
+    sta $0400                            ; the top left character
+Quit:
+    rts
+```
+
+### Upper and lower case
+
+The letters follow the C64's lower/upper-case character set, as in ca65:
+
+| Source | PETSCII | Screen code | In the start-up set | In the lower/upper-case set |
+| --- | --- | --- | --- | --- |
+| `a`-`z` | $41-$5A | $01-$1A | capitals | lower case |
+| `A`-`Z` | $C1-$DA | $41-$5A | graphics characters | capitals |
+
+So while the machine shows its start-up character set, **write the text in lower case to see capitals**.
+For mixed-case text, switch the character set first: printing code 14 (`lda #14`, `jsr $ffd2`) selects
+the lower/upper-case set, and code 142 goes back to the start-up set.
+
+### Other characters
+
+- `\r` and `\n` both become RETURN ($0D), because PETSCII has no line feed.
+- `petscii` keeps the control codes and the codes from $7F to $FF, so a string can hold them:
+  `petscii("\x93hello")` clears the screen first. An `\xHH` escape below $7F is a character like any
+  other: `\x41` is `A`, and becomes $C1.
+- `↑`, `←` and `π` can be typed as they are. The pound sign cannot: write its code, `.defb $5c`.
+- `\`, `_`, `` ` ``, `{`, `|`, `}` and `~` are not in the C64's character sets. They become the graphics
+  characters ca65 uses for them.
+- `scrcode` refuses control codes, which have no character on the screen, and both functions refuse a
+  character PETSCII does not have (Z0606).
+- Setting bit 7 of a screen code shows the character in reverse: `lda #scrcode('a') | $80`.
+
+A macro's argument replaces its reference as text, so put the quotes and the function in the macro:
+
+```text
+Print: .macro(text)
+    .defn petscii("{{text}}")
+    .endm
+
+    Print("ready to go")
+```
 
 ## Reserved words
 
@@ -132,7 +197,8 @@ give the same bytes.
 Expressions, operators and functions are the
 [Z80 assembler's](/en/reference/z80-assembler/expressions/). The `lreg()` and `hreg()` parse-time
 functions take Z80 register pairs and do not exist on the 6502. `textof()` takes 6502 mnemonics and
-registers: `.defm textof(lda)` writes `LDA`.
+registers: `.defm textof(lda)` writes `LDA`. The 6502 assembler adds `petscii()` and `scrcode()`
+([PETSCII and screen codes](#petscii-and-screen-codes)).
 
 ## Macro arguments
 

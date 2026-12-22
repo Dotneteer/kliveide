@@ -65,8 +65,9 @@ the Klive 6502 assembler's:
 
 ca65's C64 target converts strings to PETSCII. On the C64's start-up character set, lower-case letters
 in the source print as capitals, and upper-case letters print as graphics characters. The template's
-message is written in lower case for this reason. The Klive 6502 assembler does no such conversion
-([Language and syntax](/en/reference/m6502-assembler/language/)).
+message is written in lower case for this reason. The Klive 6502 assembler keeps plain strings in ASCII;
+its `petscii()` function converts letters as ca65 does
+([PETSCII and screen codes](/en/reference/m6502-assembler/language/#petscii-and-screen-codes)).
 
 ## VICE label files
 

@@ -91,6 +91,7 @@ import type { AudioSample } from "@emu/abstractions/IAudioDevice";
 import type { IAudioChannelMixer } from "@emu/abstractions/IAudioChannelMixer";
 import {
   AUDIO_SAMPLE_RATE,
+  C64_CART_CHANGES,
   DISK_A_CHANGES,
   DISK_A_WP,
   FAST_LOAD,
@@ -110,9 +111,10 @@ import {
   placeC64Code,
   type C64Placement
 } from "@common/commodore/codePlacement";
-import { C64_LOAD_FROM_DISK, C64_RUN_FROM_DISK_OPTION } from "@common/commodore/programFiles";
+import { C64_LOAD_FROM_DISK, C64_RUN_FROM_DISK_OPTION, isC64CartridgeRun } from "@common/commodore/programFiles";
 import { MEDIA_C64_CARTRIDGE, MEDIA_DISK_A, MEDIA_TAPE } from "@common/structs/project-const";
-import { isCrtProblem, placeCartridge, type CrtImage } from "../CrtFile";
+import type { CartBankChanges } from "../CrtFile";
+import { C64CartPort, type C64CartExports } from "./C64CartPort";
 import { DSK_WHOLE_IMAGE_KEY } from "@emu/machines/disk/disk-changes";
 import type { SectorChanges } from "@emu/abstractions/SectorChanges";
 import { captureWasmImage, restoreWasmImage, type MachineStateParts } from "@emu/machines/state/wasmStateImage";
@@ -148,18 +150,6 @@ const C64_CPU = 0;
 
 /** Machine frames run for each one shown while the tape moves, with fast load on (as the TVC's `FAST_LOAD_FRAMES`) */
 const C64_FAST_LOAD_FRAMES = 25;
-
-/** The core's cartridge exports (`c64-cart.c`) */
-type C64CartCore = {
-  memory: WebAssembly.Memory;
-  c64CartRomLPtr: () => number;
-  c64CartRomHPtr: () => number;
-  c64CartGetRomLBanks: () => number;
-  c64CartGetRomHBanks: () => number;
-  c64CartInsert: (type: number, exrom: number, game: number, banks: number) => void;
-  c64CartRemove: () => void;
-  c64CartGetType: () => number;
-};
 
 /** The DC filter's cut-off, as the other cores' (`AudioDeviceBase.DC_FILTER_CUTOFF_HZ`); the core has no `exp` */
 const DC_FILTER_CUTOFF_HZ = 1.4;
@@ -330,6 +320,7 @@ export class C64WasmV2Machine
     new Uint8Array(runtime.exports.memory.buffer, runtime.exports.c64DriveRomPtr(), 0x4000).set(
       (await rom("1541-dos-325302-01-901229-05")).subarray(0, 0x4000)
     );
+    this.cartPort ??= new C64CartPort(() => this.requireRuntime().exports as unknown as C64CartExports, runtime);
     // --- The cartridge before the power-on: it boots with the machine (D-7.17)
     this.applyCartridge(this.getMachineProperty(MEDIA_C64_CARTRIDGE));
     // --- The CIAs' generation survives a power-on (`cia6526Reset`); the VIC-II sets the rest (`c64Init`)
@@ -356,6 +347,7 @@ export class C64WasmV2Machine
     super.hardReset();
     this.reset();
     this.publishDiskChanges(true);
+    this.publishCartridgeChanges(this.cartPort?.publish(true));
     this.core?.c64Init(this.profile.chip);
     this.core?.c64SetDrive8(this.profile.iec ? 1 : 0);
     this.disks?.settle();
@@ -937,29 +929,37 @@ export class C64WasmV2Machine
   // ==========================================================================================
   // The cartridge port (`../CrtFile.ts`, `wasm/c64/c64-cart.c`; IDE_INTEGRATION.md step 7n, D-7.17)
 
-  /**
-   * A cartridge (a `CrtImage` from the media store) into the core's port, its chips laid out as the core reads
-   * them; anything else empties the port. The host power-cycles the machine after it (the controller's restart,
-   * or the next start), so the cartridge boots with it.
-   */
+  private cartPort?: C64CartPort;
+
+  /** A cartridge (a `CrtImage` from the media store) into the core's port, or out of it (`C64CartPort`) */
   private applyCartridge(value: unknown): void {
-    const runtime = this.runtime;
-    if (!runtime) return;
-    const core = runtime.exports as unknown as C64CartCore;
-    const image = value as CrtImage | undefined;
-    const placed = image && Array.isArray(image.chips) ? placeCartridge(image, core.c64CartGetRomLBanks(), core.c64CartGetRomHBanks()) : undefined;
-    if (!placed || isCrtProblem(placed)) {
-      core.c64CartRemove();
-      return;
-    }
-    new Uint8Array(core.memory.buffer, core.c64CartRomLPtr(), placed.romL.length).set(placed.romL);
-    new Uint8Array(core.memory.buffer, core.c64CartRomHPtr(), placed.romH.length).set(placed.romH);
-    core.c64CartInsert(placed.coreType, placed.exrom, placed.game, placed.banks);
+    this.cartPort?.insert(value);
+  }
+
+  /** An EasyFlash's written banks, for the emulator window to save */
+  private publishCartridgeChanges(changes: CartBankChanges | undefined): boolean {
+    if (!changes) return false;
+    const pending = this.getMachineProperty(C64_CART_CHANGES) as CartBankChanges | undefined;
+    super.setMachineProperty(C64_CART_CHANGES, new Map([...(pending ?? []), ...changes]));
+    return true;
+  }
+
+  /** The guest's unpublished writes to the EasyFlash, taken (the main process saves them before it leaves) */
+  takeCartridgeChanges(): CartBankChanges | undefined {
+    const pending = this.getMachineProperty(C64_CART_CHANGES) as CartBankChanges | undefined;
+    const changes = this.cartPort?.publish(true);
+    super.setMachineProperty(C64_CART_CHANGES, undefined);
+    return pending || changes ? new Map([...(pending ?? []), ...(changes ?? [])]) : undefined;
+  }
+
+  /** After a reverse-debugging fork: the EasyFlash's file follows the restored flash */
+  republishDisks(): boolean {
+    return this.publishCartridgeChanges(this.cartPort?.republish());
   }
 
   /** The type of the cartridge in the port (`c64-cart.c`'s `C64_CART_*`; 0 for none) */
   get cartridgeType(): number {
-    return this.runtime ? (this.runtime.exports as unknown as C64CartCore).c64CartGetType() : 0;
+    return this.runtime ? (this.runtime.exports as unknown as C64CartExports).c64CartGetType() : 0;
   }
 
   // ==========================================================================================
@@ -1030,6 +1030,7 @@ export class C64WasmV2Machine
   /** The controller asks after every frame and again when it pauses or stops (no frame between: publish anyway) */
   flushDiskChanges(): void {
     this.publishDiskChanges(this.framesSinceFlush === 0);
+    this.publishCartridgeChanges(this.cartPort?.publish(this.framesSinceFlush === 0));
     this.framesSinceFlush = 0;
   }
 
@@ -1072,6 +1073,7 @@ export class C64WasmV2Machine
     this.emulatedKeyStrokes.length = 0;
     this.typing = [];
     this.disks?.afterStateLoad();
+    this.cartPort?.afterStateLoad();
     this.tape?.afterStateLoad();
     this.framesSinceFlush = 0;
     // --- The control ports' devices and lines are the state's (`c64-pot.c`): the host's next input changes them
@@ -1632,11 +1634,15 @@ export class C64WasmV2Machine
    * Run and Debug: power on and run to READY (the KERNAL's key wait), write the code and BASIC's pointers,
    * then type `RUN` (a BASIC stub at $0801) or `SYS <entry>`. The machine keeps its PC: the KERNAL starts the
    * code, so an `RTS` from it returns to READY.
+   *
+   * Run as cartridge: the build is in the expansion port, so starting the stopped machine is the whole flow. Every
+   * model can do that, the C64GS too, and a debug run has its breakpoints from the first instruction.
    */
-  async getCodeInjectionFlow(model: string): Promise<CodeInjectionFlow> {
+  async getCodeInjectionFlow(model: string, additionalInfo?: unknown): Promise<CodeInjectionFlow> {
     if (model !== this.machineId) {
       throw new Error(`Code for machine model '${model}' cannot run on this virtual machine.`);
     }
+    if (isC64CartridgeRun(additionalInfo)) return [{ type: "KeepPc" }];
     // --- The C64GS's KERNAL waits for a cartridge and never reaches READY (8c)
     const refusal = c64ModelRefusal(this.profile.modelId, "basic");
     if (refusal) throw new Error(refusal);

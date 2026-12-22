@@ -101,8 +101,13 @@ Games System have no cassette port.
 
 **Machine › Cartridge › Insert Cartridge...** plugs a `.crt` file (or a raw `.bin` or `.rom` image) into
 the expansion port and restarts the machine with it. Klive runs normal 8K and 16K cartridges, Ultimax
-cartridges, Ocean, Magic Desk and EasyFlash (read only). On the C64 Games System a cartridge is how
-software starts.
+cartridges, Ocean, Magic Desk and EasyFlash. On the C64 Games System a cartridge is how
+software starts. Your own code can run from the port too:
+[Run as Cartridge](/en/reference/m6502-assembler/commodore-64/#run-as-cartridge).
+
+A program can write to an EasyFlash cartridge, for example to keep a high score or a saved game. Klive saves
+what it wrote into the `.crt` file half a second after the last write, and when the machine pauses or stops.
+Keep a copy of the file if you want the original back.
 
 ## Programs
 

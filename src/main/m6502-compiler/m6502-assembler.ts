@@ -10,6 +10,7 @@ import { AssemblyLine, Expression, Operand } from "@main/compiler-common/tree-no
 import { c64BasicStub } from "@common/commodore/codePlacement";
 import { cbmDefaultStartAddress, CbmModelType, CbmModelTypes, findCbmModelTypeByName } from "./CbmModelTypes";
 import { M6502AsmParser } from "./m6502-asm-parser";
+import { evalM6502Function } from "./m6502-functions";
 import { findM6502Opcode, hasM6502Mode, isBranchMnemonic, M6502Mode } from "./m6502-opcodes";
 import { M6502TokenStream, M6502TokenType } from "./m6502-token-stream";
 import { M6502Instruction, M6502Node, M6502OperandType } from "./m6502-tree-nodes";
@@ -107,6 +108,14 @@ export class M6502Assembler extends CommonAssembler<M6502Node, M6502TokenType> {
 
   protected isCpuByteEmittingPragma(asmLine: AssemblyLine<M6502Node>): boolean {
     return (asmLine as unknown as { type: string }).type === "BasicStartPragma";
+  }
+
+  // ==========================================================================
+  // Functions
+
+  /** `petscii()` and `scrcode()` (`m6502-functions.ts`) */
+  evalCpuFunction(name: string, args: IExpressionValue[]): IExpressionValue | undefined {
+    return evalM6502Function(name, args);
   }
 
   // ==========================================================================

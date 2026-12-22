@@ -95,8 +95,21 @@ import {
   tec1gPlacementOptionsOf
 } from "@common/tec1g/codePlacement";
 import { samExportFile, samExportFormatOf, samFormatProblem } from "../utils/sam-code";
-import { c64ExportFile, c64ExportFormatOf, c64FormatProblem, c64LabelFile } from "../utils/c64-code";
-import { C64_RUN_FROM_DISK_OPTION, c64RunsFromDisk } from "@common/commodore/programFiles";
+import {
+  c64ExportFile,
+  c64ExportFormatOf,
+  c64FormatProblem,
+  c64LabelFile,
+  c64RunCartridgeFile
+} from "../utils/c64-code";
+import { MEDIA_C64_CARTRIDGE } from "@common/structs/project-const";
+import {
+  C64_RUN_CARTRIDGE_SUFFIX,
+  C64_RUN_FROM_DISK_OPTION,
+  c64RunsAsCartridge,
+  c64RunsFromDisk,
+  type C64CartridgeRunInfo
+} from "@common/commodore/programFiles";
 
 const EXPORT_FILE_FOLDER = "KliveExports";
 
@@ -186,6 +199,27 @@ export class KliveRunFromDiskCommand extends IdeCommandBase {
     }
     context.store.dispatch(setProjectDebuggingAction(false), "ide");
     return await injectCode(context, "run", undefined, { c64FromDisk: true });
+  }
+}
+
+/**
+ * Runs the build as a cartridge once, whatever the project's `c64.runAsCartridge`: the `.crt` export goes into the
+ * expansion port and the machine powers on with it
+ */
+export class KliveRunAsCartridgeCommand extends IdeCommandBase {
+  readonly id = "klive.runcart";
+  get description() {
+    return t("commands.compile.runCart.description");
+  }
+  readonly usage = "klive.runcart";
+  readonly aliases = ["kl.rcart"];
+
+  async execute(context: IdeCommandContext): Promise<IdeCommandResult> {
+    if (context.store.getState().emulatorState?.machineId !== MI_C64) {
+      return commandError(t("commands.compile.runCart.notC64"));
+    }
+    context.store.dispatch(setProjectDebuggingAction(false), "ide");
+    return await injectCode(context, "run", undefined, { c64AsCartridge: true });
   }
 }
 
@@ -1015,7 +1049,7 @@ export async function injectCode(
   context: IdeCommandContext,
   operationType: CodeInjectionType,
   unitTestOf?: (result: KliveCompilerOutput) => UnitTestDebugInfo | string,
-  runOptions?: { c64FromDisk?: boolean }
+  runOptions?: { c64FromDisk?: boolean; c64AsCartridge?: boolean }
 ): Promise<IdeCommandResult> {
   /*
    * Refused before compiling, not after: there is nothing to do with the output on a machine that
@@ -1256,11 +1290,47 @@ export async function injectCode(
     if (isC64PlacementProblem(placement)) return commandError(describeC64PlacementProblem(placement));
   }
 
+  // --- Run as cartridge: the build becomes a `.crt` (the export's) in Klive's export folder, that cartridge goes into
+  // --- the expansion port, and the run is the machine's power-on. A command's own choice wins over the project's.
+  const startsC64 = isC64Build && operationType !== "inject";
+  const c64AsCartridge =
+    startsC64 &&
+    (runOptions?.c64AsCartridge ||
+      (!runOptions?.c64FromDisk && c64RunsAsCartridge(context.store.getState().projectSettings)));
+  if (c64AsCartridge) {
+    const name = baseNameOf(context.store.getState().project?.folderPath) || "program";
+    const cartridge = c64RunCartridgeFile(result.segments, name);
+    if ("error" in cartridge) return commandError(cartridge.error);
+    let cartridgePath: string;
+    try {
+      cartridgePath = await context.mainApi.saveBinaryFile(
+        `${name}${C64_RUN_CARTRIDGE_SUFFIX}`,
+        cartridge.data,
+        `kliveHome:${EXPORT_FILE_FOLDER}`
+      );
+    } catch (err) {
+      return commandError(String(err));
+    }
+    // --- Stopped first: a running machine would power-cycle with the cartridge before the run does
+    await context.emuApi.issueMachineCommand("stop");
+    const insertError = await context.mainApi.insertC64Cartridge(cartridgePath);
+    if (insertError) return commandError(insertError);
+    context.output.writeLine(t("commands.compile.c64RunAsCartridge", { file: cartridgePath }));
+    additionalInfo = { c64Cartridge: true } satisfies C64CartridgeRunInfo;
+  } else if (startsC64) {
+    // --- The cartridge an earlier Run left in the port would start instead of BASIC
+    const inPort = context.store.getState().media?.[MEDIA_C64_CARTRIDGE];
+    if (typeof inPort === "string" && inPort.endsWith(C64_RUN_CARTRIDGE_SUFFIX)) {
+      await context.emuApi.issueMachineCommand("stop");
+      await context.mainApi.removeC64Cartridge();
+    }
+  }
+
   // --- Run from disk (IDE_INTEGRATION.md step 7l): the build goes onto a D64 (the `.d64` export) in Klive's export
   // --- folder, that disk into drive 8, and Run types LOAD"*",8,1 before RUN or SYS: the true drive loads it
   const c64FromDisk =
-    isC64Build &&
-    operationType !== "inject" &&
+    startsC64 &&
+    !c64AsCartridge &&
     (runOptions?.c64FromDisk || c64RunsFromDisk(context.store.getState().projectSettings));
   if (c64FromDisk) {
     const name = baseNameOf(context.store.getState().project?.folderPath) || "program";

@@ -223,6 +223,14 @@ export interface IEvaluationContext<TNode extends TypedObject, TToken extends Co
   ): IExpressionValue | undefined;
 
   /**
+   * Evaluates a function of the CPU's assembler that the core does not have. An error it throws is reported as Z0606.
+   * @param name The function's name
+   * @param args The evaluated arguments
+   * @returns The function's value, or undefined when the CPU has no such function
+   */
+  evalCpuFunction?(name: string, args: IExpressionValue[]): IExpressionValue | undefined;
+
+  /**
    * Evaluates the value if the specified expression node
    * @param expr Expression to evaluate
    * @param context: Evaluation context

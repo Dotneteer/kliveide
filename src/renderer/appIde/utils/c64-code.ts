@@ -15,7 +15,7 @@ import {
   isC64PrgProblem
 } from "@common/commodore/programFiles";
 import { kernalTap } from "@emu/machines/commodore/TapFile";
-import { CART_BANK_SIZE, CRT_NORMAL, writeCrt, type CrtChip } from "@emu/machines/commodore/CrtFile";
+import { CART_BANK_SIZE, CRT_NORMAL, writeCrt, type CrtChip, type CrtImage } from "@emu/machines/commodore/CrtFile";
 
 /*
  * Exporting C64 code (`dev/plans/commodore/IDE_INTEGRATION.md` §4, step 7l), placed by the rules Run uses
@@ -97,6 +97,31 @@ const CART_WINDOWS = [0x8000, 0xa000, 0xe000];
  * @param name The cartridge's name in the CRT header
  */
 export function c64CartridgeFile(segments: C64Segment[], name: string): { data: Uint8Array } | { error: string } {
+  const built = buildCartridge(segments, name);
+  return "error" in built ? built : { data: writeCrt(built) };
+}
+
+/** What the KERNAL looks for at $8004 before it starts an 8K or 16K cartridge: "CBM" with bit 7 set, then "80" */
+const CBM80 = [0xc3, 0xc2, 0xcd, 0x38, 0x30];
+
+/**
+ * The cartridge Run puts into the expansion port: the export's, refused when nothing in it would start the program
+ * (no CBM80 signature, or an Ultimax cartridge without a reset vector), as the machine would only show READY or hang
+ */
+export function c64RunCartridgeFile(segments: C64Segment[], name: string): { data: Uint8Array } | { error: string } {
+  const built = buildCartridge(segments, name);
+  if ("error" in built) return built;
+  const rom = (window: number) => built.chips.find((chip) => chip.address === window)?.data;
+  const ultimax = rom(0xe000);
+  if (ultimax) {
+    if (ultimax[0x1ffc] === 0xff && ultimax[0x1ffd] === 0xff) return { error: t("commands.compile.c64CrtNoResetVector") };
+  } else if (!CBM80.every((byte, i) => rom(0x8000)?.[4 + i] === byte)) {
+    return { error: t("commands.compile.c64CrtNoSignature") };
+  }
+  return { data: writeCrt(built) };
+}
+
+function buildCartridge(segments: C64Segment[], name: string): CrtImage | { error: string } {
   const windows = new Map<number, Uint8Array>();
   for (const segment of segments) {
     for (let i = 0; i < segment.emittedCode.length; i++) {
@@ -122,5 +147,5 @@ export function c64CartridgeFile(segments: C64Segment[], name: string): { data: 
   // --- The lines: Ultimax holds GAME low only; 16K holds both low; 8K holds EXROM low
   const exrom = ultimax ? 1 : 0;
   const game = ultimax || windows.has(0xa000) ? 0 : 1;
-  return { data: writeCrt({ hardwareType: CRT_NORMAL, exrom, game, name: c64DiskFileName(name), chips }) };
+  return { hardwareType: CRT_NORMAL, exrom, game, name: c64DiskFileName(name), chips };
 }

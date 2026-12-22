@@ -493,6 +493,29 @@
       "file": "The disk image's full path"
     }
   },
+  "commands.compile.runCart.description": "Runs the current project's code on the Commodore 64 as a cartridge: it goes into the expansion port and the machine powers on with it",
+  "@commands.compile.runCart.description": {
+    "context": "Help text of the 'klive.runcart' IDE command."
+  },
+  "commands.compile.runCart.notC64": "Run as cartridge needs the Commodore 64.",
+  "@commands.compile.runCart.notC64": {
+    "context": "Error of the 'klive.runcart' IDE command when the emulated machine is not the Commodore 64."
+  },
+  "commands.compile.c64RunAsCartridge": "The expansion port holds {file}; the machine powers on with it.",
+  "@commands.compile.c64RunAsCartridge": {
+    "context": "Output line of Run and Debug on the Commodore 64 when Run as cartridge is on: the build was written as a cartridge file, which went into the emulated expansion port.",
+    "placeholders": {
+      "file": "The cartridge file's full path"
+    }
+  },
+  "commands.compile.c64CrtNoSignature": "Nothing starts this cartridge: the KERNAL looks for the CBM80 signature at $8004 ($C3, $C2, $CD, $38, $30), after the start addresses at $8000 and $8002.",
+  "@commands.compile.c64CrtNoSignature": {
+    "context": "Error of Run and Debug on the Commodore 64 when Run as cartridge is on and the program lacks the bytes that make the machine start a cartridge. Keep KERNAL, CBM80 and the $ values."
+  },
+  "commands.compile.c64CrtNoResetVector": "Nothing starts this cartridge: with code at $E000-$FFFF, the 6510 takes the start address from $FFFC and $FFFD, which the program leaves empty.",
+  "@commands.compile.c64CrtNoResetVector": {
+    "context": "Error of Run and Debug on the Commodore 64 when Run as cartridge is on and an Ultimax cartridge (code at $E000-$FFFF) has no reset vector. 6510 is the processor. Keep the $ values."
+  },
   "commands.compile.debug.description": "Runs the current project's code in the virtual machine with debugging (using the Klive Z80 Compiler)",
   "@commands.compile.debug.description": {
     "context": "Help text of the 'klive.debug' IDE command."

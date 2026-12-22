@@ -2279,7 +2279,11 @@ export abstract class CommonAssembler<
     emitAction?: (b: number) => void
   ): void {
     const message = this.evaluateExprImmediate(pragma.value);
-    if (message.isValid && message.type !== ExpressionValueType.String) {
+    if (!message.isValid) {
+      // --- The evaluation error is already reported
+      return;
+    }
+    if (message.type !== ExpressionValueType.String) {
       if (this._options.flexibleDefPragmas) {
         // --- In flexible mode, the argument expression can be numeric...
         var value = (message.asByte() | (pragma.type === "DefCPragma" ? 0x80 : 0x00)) & 0xff;

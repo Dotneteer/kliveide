@@ -470,6 +470,14 @@ class EmuApiImpl {
   }
 
   /**
+   * The C64's EasyFlash cartridge: the banks the program wrote and Klive has not saved yet, by bank (ROMH's plus 64),
+   * taken so they are not published again; undefined when there are none
+   */
+  async takeC64CartridgeChanges(): Promise<Map<number, Uint8Array> | undefined> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
    * Gets the current CPU state. While the history cursor is in the past it is the state at the
    * cursor (`dev/plans/LITE_STEP_BACK_PLAN.md` D2), with `history` set; `present` asks for the live one.
    * `cpuIndex` names another of the machine's `cpus` (the C64's drive 8 is 1): its live state, which no

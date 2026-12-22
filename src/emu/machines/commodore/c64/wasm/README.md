@@ -178,12 +178,17 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
   PLA's maps (`c64-memory.c`) and answers ROML, ROMH and I/O1/I/O2 ($DE00-$DFFF; without a cartridge that answers,
   the open bus). Types: normal 8K, 16K and Ultimax (the CRT header's lines), Ocean type 1 (an I/O1 write's low 6
   bits pick an 8K bank of one flat ROM, seen at ROML and, in 16K mode, at ROMH), Magic Desk (I/O1's low 7 bits pick
-  the ROML bank, bit 7 switches the cartridge off: EXROM high), EasyFlash read only (a bank register and a control
+  the ROML bank, bit 7 switches the cartridge off: EXROM high), EasyFlash (a bank register and a control
   register mirrored across I/O1, address bit 1 picks the control register: bit 2 gives GAME to bit 0, 1 = low, else
   the boot jumper holds it low; bit 1 = 1 pulls EXROM low; both 0 after a reset, so it boots in Ultimax from ROMH
   bank 0; 256 bytes of RAM in I/O2). In Ultimax the VIC's fetches at $3000-$3FFF of every bank read ROMH
-  (`vic2Fetch`). The ROM (`c64CartRomL`, 128 banks, `c64CartRomH`, 64 banks of 8K) is the host's medium and
-  volatile; the type, lines and registers are machine state. Power-on (`c64Init`) and RESET (`c64Reset`, the port
+  (`vic2Fetch`). The ROM (`c64CartRomL`, 128 banks, `c64CartRomH`, 64 banks of 8K) is machine state with the type,
+  lines and registers, as drive 8's disk is: an EasyFlash can be written. Its two Am29F040B chips
+  (`../../common/wasm/am29f040.c`, C64 §5.7) take the CPU's writes in Ultimax mode only (`c64CartWriteRom`), with the
+  typical times; the CPU's reads move the status bits' toggle, the VIC's fetches and `c64Peek` do not
+  (`c64CartFlashPeek`: a real chip would toggle for the VIC too). The chips advance when they are accessed and at each
+  frame's end (`c64CartFrame`). RESET does not reach them. Written banks are dirty until the host takes them
+  (`c64CartIsDirty`, `c64CartGetWrites`, `c64CartClearDirty`; `C64CartPort.ts`). Power-on (`c64Init`) and RESET (`c64Reset`, the port
   carries /RESET) clear the registers; the cartridge stays in the port. The host lays the chips out
   (`CrtFile.ts`, `placeCartridge`) and calls `c64CartInsert(type, exrom, game, banks)`, then powers the machine on
   (D-7.17); `c64CartRemove`, `c64CartGetType`, `-Bank`, `-Control`, `-Lines`. Checked on x64sc 3.9 by

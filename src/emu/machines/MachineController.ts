@@ -65,6 +65,7 @@ import type { HistoryRecord } from "@common/history/historyRecord";
 import type { HistoryNavigationOp, HistoryNavigationOptions, HistoryNavigationResult } from "@common/history/historyNavigation";
 import { evaluateHistoryCondition } from "@common/history/historyCondition";
 import {
+  C64_CART_CHANGES,
   DISK_A_CHANGES,
   DISK_A_WP,
   DISK_B_CHANGES,
@@ -1877,7 +1878,7 @@ export class MachineController implements IMachineController {
       this._timeline?.noteHostFile(savedFileInfo.name);
     }
     const diskChanges = this.collectPendingMediaChanges();
-    if (savedFileInfo || diskChanges.diskAChanges || diskChanges.diskBChanges || diskChanges.microdriveChanges) {
+    if (savedFileInfo || diskChanges.diskAChanges || diskChanges.diskBChanges || diskChanges.microdriveChanges || diskChanges.c64CartChanges) {
       this.frameCompleted.fire({
         fullFrame: false,
         savedFileInfo,
@@ -2094,6 +2095,7 @@ export class MachineController implements IMachineController {
         let diskAChanges: SectorChanges;
         let diskBChanges: SectorChanges;
         let microdriveChanges: (SectorChanges | undefined)[] | undefined;
+        let c64CartChanges: FrameCompletedArgs["c64CartChanges"];
 
         // --- Handle frame completion events (none of them while a replay runs, D13)
         if (frameCompleted && !this.suppressingSideEffects) {
@@ -2110,6 +2112,7 @@ export class MachineController implements IMachineController {
           diskAChanges = diskChanges.diskAChanges;
           diskBChanges = diskChanges.diskBChanges;
           microdriveChanges = diskChanges.microdriveChanges;
+          c64CartChanges = diskChanges.c64CartChanges;
         }
 
         // --- A keyframe, when one is due (D5)
@@ -2122,6 +2125,7 @@ export class MachineController implements IMachineController {
           diskAChanges,
           diskBChanges,
           microdriveChanges,
+          c64CartChanges,
           clockMultiplier: this.machine.clockMultiplier
         });
 
@@ -2360,7 +2364,7 @@ export class MachineController implements IMachineController {
    */
   private emitPendingMediaChanges(): void {
     const diskChanges = this.collectPendingMediaChanges();
-    if (diskChanges.diskAChanges || diskChanges.diskBChanges || diskChanges.microdriveChanges) {
+    if (diskChanges.diskAChanges || diskChanges.diskBChanges || diskChanges.microdriveChanges || diskChanges.c64CartChanges) {
       this.frameCompleted.fire({
         fullFrame: false,
         ...diskChanges,
@@ -2421,7 +2425,7 @@ export class MachineController implements IMachineController {
    */
   private collectPendingMediaChanges(): Pick<
     FrameCompletedArgs,
-    "diskAChanges" | "diskBChanges" | "microdriveChanges"
+    "diskAChanges" | "diskBChanges" | "microdriveChanges" | "c64CartChanges"
   > {
     const machineWithMediaFlush = this.machine as IAnyMachine & {
       flushDiskChanges?: () => void;
@@ -2448,7 +2452,12 @@ export class MachineController implements IMachineController {
       this.machine.setMachineProperty(MICRODRIVE_CHANGES);
     }
 
-    return { diskAChanges, diskBChanges, microdriveChanges };
+    const c64CartChanges = this.machine.getMachineProperty(C64_CART_CHANGES) as FrameCompletedArgs["c64CartChanges"];
+    if (c64CartChanges) {
+      this.machine.setMachineProperty(C64_CART_CHANGES);
+    }
+
+    return { diskAChanges, diskBChanges, microdriveChanges, c64CartChanges };
   }
 
   /** Set when the Emulator pane has said where logpoint output goes, once per debug session. */

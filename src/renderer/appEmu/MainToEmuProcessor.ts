@@ -966,6 +966,13 @@ class EmuMessageProcessor {
     return machine?.takeDiskImage?.();
   }
 
+  takeC64CartridgeChanges(): Map<number, Uint8Array> | undefined {
+    const machine = this.machineService.getMachineController()?.machine as
+      | { takeCartridgeChanges?: () => Map<number, Uint8Array> | undefined }
+      | undefined;
+    return machine?.takeCartridgeChanges?.();
+  }
+
   /** A Microdrive cartridge in or out (`dev/plans/MICRODRIVE_PLAN.md`): as a disk, through the media store */
   /**
    * A cartridge a snapshot links (`.szx` MDRV): the main process records it as the drive's file, so

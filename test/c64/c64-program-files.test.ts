@@ -6,6 +6,7 @@ import {
   c64DiskFileName,
   c64PrgImage,
   c64ProgramDisk,
+  c64RunsAsCartridge,
   c64RunsFromDisk,
   isC64PrgProblem,
   readCbmProgram
@@ -211,5 +212,13 @@ describe("C64 Run from disk setting", () => {
     expect(c64RunsFromDisk(undefined)).toBe(false);
     expect(c64RunsFromDisk({ c64: { runFromDisk: true } })).toBe(true);
     expect(c64RunsFromDisk({ c64: { runFromDisk: false } })).toBe(false);
+  });
+});
+
+describe("C64 Run as cartridge setting", () => {
+  it("is the project's c64.runAsCartridge, stored nested", () => {
+    expect(c64RunsAsCartridge(undefined)).toBe(false);
+    expect(c64RunsAsCartridge({ c64: { runAsCartridge: true } })).toBe(true);
+    expect(c64RunsAsCartridge({ c64: { runFromDisk: true } })).toBe(false);
   });
 });

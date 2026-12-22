@@ -58,7 +58,8 @@ import { useBeamOverlay } from "./useBeamOverlay";
 import { beamOverlayPill } from "./beamOverlayModel";
 import { normalizeMousePointerDisplay } from "@common/settings/mouse-capture";
 import { renderMachineAudioFrame } from "./audioFrameRendering";
-import { MEDIA_DISK_A, MEDIA_DISK_B, MEDIA_MICRODRIVES } from "@common/structs/project-const";
+import { applyCartChanges, type CartBankChanges, type CrtImage } from "@emu/machines/commodore/CrtFile";
+import { MEDIA_C64_CARTRIDGE, MEDIA_DISK_A, MEDIA_DISK_B, MEDIA_MICRODRIVES } from "@common/structs/project-const";
 import { MDR_SLOT_SIZE } from "@emu/machines/microdrive/mdrImage";
 import { applySectorChangesToDiskContents, DSK_WHOLE_IMAGE_KEY } from "@emu/machines/disk/disk-changes";
 import { mediaStore } from "@emu/machines/media/media-info";
@@ -293,6 +294,18 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
     }
   }, [mainApi]);
 
+  // --- Sends the banks a program wrote to an EasyFlash cartridge to the main process
+  const saveC64CartChanges = useCallback(async (changes: CartBankChanges): Promise<void> => {
+    // --- The media store's image is the one the next power-on inserts
+    const image = mediaStore.getMedia(MEDIA_C64_CARTRIDGE)?.mediaContents as CrtImage | undefined;
+    if (Array.isArray(image?.chips)) applyCartChanges(image, changes);
+    try {
+      await mainApi.saveC64CartridgeChanges(changes);
+    } catch (err) {
+      reportMessagingError(`Saving cartridge changes failed: ${err.toString()}.`);
+    }
+  }, [mainApi]);
+
   // --- Sets the overlay for paused mode
   const setPauseOverlay = useCallback((): void => {
     const showInstant = getGlobalSetting(store, SETTING_EMU_SHOW_INSTANT_SCREEN);
@@ -468,6 +481,10 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
       if (changes) saveMicrodriveChanges(drive, changes);
     });
 
+    if (args.c64CartChanges) {
+      saveC64CartChanges(args.c64CartChanges);
+    }
+
     // --- This handler runs on every completed frame (about 50 times a second), while the clock
     // --- multiplier changes only when the user changes it. Re-dispatching the value the store
     // --- already holds would notify every subscriber in this window 50 times a second for nothing.
@@ -475,7 +492,7 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
     if (args.clockMultiplier && args.clockMultiplier !== currentMultiplier) {
       store.dispatch(setClockMultiplierAction(args.clockMultiplier));
     }
-  }, [beeperRenderer, displayScreenData, mainApi, recordingManagerRef, refreshFrontPanel, saveDiskChanges, saveMicrodriveChanges, store]);
+  }, [beeperRenderer, displayScreenData, mainApi, recordingManagerRef, refreshFrontPanel, saveC64CartChanges, saveDiskChanges, saveMicrodriveChanges, store]);
 
   // --- Prepare the machine controller with event handlers
   const controller = useMachineController(

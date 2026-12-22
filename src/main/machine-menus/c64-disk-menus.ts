@@ -20,7 +20,7 @@ import { logEmuEvent } from "@main/registeredMachines";
 import { appSettings } from "@main/settings-utils";
 import { settleCbmDisk } from "@main/cbm-disk-save";
 import { applyProjectSettingAction, incMenuVersionAction, setMachineConfigAction, setMediaAction } from "@state/actions";
-import { C64_RUN_FROM_DISK_SETTING, c64RunsFromDisk } from "@common/commodore/programFiles";
+import { C64_RUN_AS_CARTRIDGE_SETTING, C64_RUN_FROM_DISK_SETTING, c64RunsFromDisk } from "@common/commodore/programFiles";
 
 /*
  * The C64's drive 8 (`dev/plans/commodore/DRIVE_1541.md` step 6f): insert a D64 or G64, a blank disk, load and run
@@ -123,6 +123,8 @@ export const c64DiskMenuRenderer: MachineMenuRenderer = (windowInfo, _machine, m
     label: t("menu.c64.runFromDisk"),
     click: async () => {
       mainStore.dispatch(applyProjectSettingAction(C64_RUN_FROM_DISK_SETTING, fromDisk ? undefined : true));
+      // --- A build runs one way: from the disk or from the cartridge
+      if (!fromDisk) mainStore.dispatch(applyProjectSettingAction(C64_RUN_AS_CARTRIDGE_SETTING, undefined));
       mainStore.dispatch(incMenuVersionAction());
       await saveKliveProject();
       // --- The log stays English (D9)

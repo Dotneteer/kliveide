@@ -44,6 +44,7 @@ const sharedSources = [
   resolve(root, "src/emu/machines/commodore/common/wasm/gcr-disk.c"),
   resolve(root, "src/emu/machines/commodore/common/wasm/drive-sound.c"),
   resolve(root, "src/emu/machines/commodore/common/wasm/cbm-tape.c"),
+  resolve(root, "src/emu/machines/commodore/common/wasm/am29f040.c"),
   resolve(root, "src/emu/m6502/wasm/m6502.h"),
   resolve(root, "src/emu/m6502/wasm/m6502.c"),
   resolve(root, "src/emu/m6502/wasm/m6502-ops.gen.c"),
@@ -134,10 +135,6 @@ const C64_VOLATILE_SYMBOLS = [
   // --- disk; the deck's mode, position and pulse are machine state
   "cbmTapeData",
   "cbmTapeRecording",
-  // --- The cartridge's ROM (`c64-cart.c`, step 7n): the host's medium; the type, the lines and the registers are
-  // --- machine state
-  "c64CartRomL",
-  "c64CartRomH",
   // --- The decimator's FIR, made for the host rate (`sid-decimator.c`)
   "sidFirTable",
   "sidFirSlope",
@@ -251,6 +248,9 @@ const EXPORTS = [
   "c64CartGetBank",
   "c64CartGetControl",
   "c64CartGetLines",
+  "c64CartIsDirty",
+  "c64CartGetWrites",
+  "c64CartClearDirty",
   "c64GetCpuHz",
   "c64SetLightPen",
   "c64SetCiaModel",

@@ -19,6 +19,7 @@ and a few Commodore-specific details differ.
 - **Low and high byte selectors**: `lda #<Message` and `lda #>Message`.
 - **Undocumented instructions** (`lax`, `sax`, `slo`, `nop #n` and the others) under their usual names
   and aliases, turned on by a setting.
+- **PETSCII and screen codes**: `petscii("...")` and `scrcode("...")` turn text into the C64's own codes.
 - **The Commodore models**: `.model C64`, `VIC20`, `C264` and `C128` set where the code starts, and
   `.basicstart` writes the `10 SYS ...` line that starts the code after `RUN`.
 - **Everything the Klive assembler's core offers**: preprocessor directives, loops, `.if`, macros with

@@ -12,7 +12,7 @@ import {
   type CartPlacement,
   type CrtImage
 } from "@emu/machines/commodore/CrtFile";
-import { c64CartridgeFile } from "@renderer/appIde/utils/c64-code";
+import { c64CartridgeFile, c64RunCartridgeFile } from "@renderer/appIde/utils/c64-code";
 
 /*
  * C64 cartridge images (`dev/plans/commodore/IDE_INTEGRATION.md` step 7n; `CrtFile.ts`): the CRT reader and writer
@@ -145,5 +145,24 @@ describe("The .crt export (step 7n, D-7.17)", () => {
     expect(c64CartridgeFile([seg(0xc000, [1])], "x")).toEqual({ error: expect.stringContaining("$C000") });
     expect(c64CartridgeFile([seg(0xa000, [1]), seg(0xe000, [1])], "x")).toHaveProperty("error");
     expect(c64CartridgeFile([], "x")).toHaveProperty("error");
+  });
+});
+
+describe("The cartridge Run puts into the port", () => {
+  const seg = (startAddress: number, emittedCode: number[]) => ({ startAddress, emittedCode });
+  const SIGNATURE = [0xc3, 0xc2, 0xcd, 0x38, 0x30];
+
+  it("is the export's when something starts it", () => {
+    const started = [seg(0x8000, [9, 0x80, 9, 0x80, ...SIGNATURE, 0x60])];
+    expect(c64RunCartridgeFile(started, "x")).toEqual(c64CartridgeFile(started, "x"));
+    const ultimax = [seg(0xe000, [0x60]), seg(0xfffc, [0, 0xe0])];
+    expect(c64RunCartridgeFile(ultimax, "x")).toEqual(c64CartridgeFile(ultimax, "x"));
+  });
+
+  it("is refused without CBM80, or without a reset vector on Ultimax", () => {
+    expect(c64RunCartridgeFile([seg(0x8000, [1, 2, 3])], "x")).toEqual({ error: expect.stringContaining("$8004") });
+    expect(c64RunCartridgeFile([seg(0xa000, [1])], "x")).toEqual({ error: expect.stringContaining("CBM80") });
+    expect(c64RunCartridgeFile([seg(0xe000, [0x60])], "x")).toEqual({ error: expect.stringContaining("$FFFC") });
+    expect(c64RunCartridgeFile([seg(0xc000, [1])], "x")).toEqual({ error: expect.stringContaining("$C000") });
   });
 });

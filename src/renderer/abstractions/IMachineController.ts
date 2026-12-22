@@ -328,5 +328,7 @@ export type FrameCompletedArgs = {
   diskBChanges?: SectorChanges;
   /** Microdrive 1 and 2's written slots (`dev/plans/MICRODRIVE_PLAN.md`), keyed by slot */
   microdriveChanges?: (SectorChanges | undefined)[];
+  /** The C64's EasyFlash banks the program wrote (`CartBankChanges`, `commodore/CrtFile.ts`) */
+  c64CartChanges?: Map<number, Uint8Array>;
   clockMultiplier?: number;
 };
