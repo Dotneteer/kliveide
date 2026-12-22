@@ -32,7 +32,11 @@
 #define SP48_TAPE_DATA_PILOT_COUNT 3223u
 #define SP48_TAPE_MIN_SAVE_PILOT_PULSE_COUNT 3000u
 #define SP48_TAPE_SAVE_PULSE_TOLERANCE 24u
-#define SP48_TAPE_TOO_LONG_SAVE_PAUSE 3500000u
+/*
+ * A SAVE has ended once the MIC bit stays still this long. The ROM waits 50 frames between the header
+ * and the data, and a faster clock has more T-states in a frame, so the limit is in frames.
+ */
+#define SP48_TAPE_TOO_LONG_SAVE_PAUSE (75u * sp48TactsInCurrentFrame)
 #define SP48_TAPE_PILOT_PULSE_LENGTH 2168u
 #define SP48_TAPE_SYNC1_PULSE_LENGTH 667u
 #define SP48_TAPE_SYNC2_PULSE_LENGTH 735u
