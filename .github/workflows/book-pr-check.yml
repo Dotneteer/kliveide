@@ -1,7 +1,8 @@
 # Builds and checks the website, without deploying it, for a pull request that changes
-# "Unraveling the ZX Spectrum Next" (docs/books/unraveling-next/README.md). Such pull requests come
-# from the book's repository (zx-next-book's "Publish to Klive IDE" workflow); this shows before the
-# merge that the new edition builds and passes `doc:check`. The merge itself deploys the site
+# one of the author's books: "Unraveling the ZX Spectrum Next" (docs/books/unraveling-next/README.md)
+# or "Unraveling the Z80 CPU Programming" (docs/books/unraveling-z80/README.md). Such pull requests
+# come from the "Publish to Klive IDE" workflows of the books' repositories (zx-next-book and
+# unraveling-z80); this shows before the merge that the new files build and pass `doc:check`. The merge itself deploys the site
 # through deploy-doc.yml's push trigger.
 
 name: Book PR check

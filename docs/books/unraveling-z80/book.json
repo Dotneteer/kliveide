@@ -1,0 +1,431 @@
+{
+  "title": "Unraveling the Z80 CPU Programming",
+  "subtitle": "Every Instruction, Every Flag, Every Cycle",
+  "author": "István Novák",
+  "year": 2026,
+  "pages": 300,
+  "samplePages": 49,
+  "samplePdfBytes": 1043561,
+  "front": [
+    {
+      "title": "Introduction",
+      "inSample": true
+    }
+  ],
+  "parts": [
+    {
+      "title": "Good to Know First: Bits, Gates and Binary Numbers",
+      "chapters": [
+        {
+          "number": 1,
+          "title": "Ones, Zeros and Volts",
+          "inSample": false
+        },
+        {
+          "number": 2,
+          "title": "Gates and Flip-Flops",
+          "inSample": true
+        },
+        {
+          "number": 3,
+          "title": "Counting in Binary",
+          "inSample": false
+        },
+        {
+          "number": 4,
+          "title": "Binary Arithmetic",
+          "inSample": false
+        }
+      ]
+    },
+    {
+      "title": "Meet the Z80",
+      "chapters": [
+        {
+          "number": 5,
+          "title": "The Z80 at a Glance",
+          "inSample": true
+        },
+        {
+          "number": 6,
+          "title": "Your Workbench: Klive IDE",
+          "inSample": false
+        },
+        {
+          "number": 7,
+          "title": "The Registers",
+          "inSample": false
+        },
+        {
+          "number": 8,
+          "title": "The Pins and Signals",
+          "inSample": false
+        },
+        {
+          "number": 9,
+          "title": "Bus Cycles: Memory and I/O",
+          "inSample": false
+        },
+        {
+          "number": 10,
+          "title": "Sharing the Bus",
+          "inSample": false
+        }
+      ]
+    },
+    {
+      "title": "The Instruction Set",
+      "chapters": [
+        {
+          "number": 11,
+          "title": "Reading the Instruction Set",
+          "inSample": false
+        },
+        {
+          "number": 12,
+          "title": "Moving Data",
+          "inSample": false
+        },
+        {
+          "number": 13,
+          "title": "Arithmetic and Logic",
+          "inSample": true
+        },
+        {
+          "number": 14,
+          "title": "Rotating, Shifting and Bit Tricks",
+          "inSample": false
+        },
+        {
+          "number": 15,
+          "title": "Jumps, Loops and Calls",
+          "inSample": false
+        },
+        {
+          "number": 16,
+          "title": "The Stack",
+          "inSample": false
+        },
+        {
+          "number": 17,
+          "title": "Talking to the Outside World",
+          "inSample": false
+        },
+        {
+          "number": 18,
+          "title": "Index Registers and Hidden Corners",
+          "inSample": false
+        }
+      ]
+    },
+    {
+      "title": "Interrupts and Real Programs",
+      "chapters": [
+        {
+          "number": 19,
+          "title": "Interrupts",
+          "inSample": false
+        },
+        {
+          "number": 20,
+          "title": "Interrupts at Work",
+          "inSample": false
+        },
+        {
+          "number": 21,
+          "title": "A Small Arithmetic Library",
+          "inSample": false
+        },
+        {
+          "number": 22,
+          "title": "Putting It All Together",
+          "inSample": false
+        }
+      ]
+    }
+  ],
+  "back": [
+    {
+      "title": "Where to Go Next",
+      "inSample": false
+    },
+    {
+      "title": "Appendix: The Surprises in One Place",
+      "inSample": false
+    }
+  ],
+  "examples": [
+    {
+      "folder": "spectrum48",
+      "machine": "ZX Spectrum 48K",
+      "samples": [
+        {
+          "chapter": 6,
+          "title": "Red Border"
+        },
+        {
+          "chapter": 6,
+          "title": "Adding Two Numbers"
+        },
+        {
+          "chapter": 6,
+          "title": "Border Stripes"
+        },
+        {
+          "chapter": 7,
+          "title": "Flags after Each Step"
+        },
+        {
+          "chapter": 7,
+          "title": "A Pointer with an Offset"
+        },
+        {
+          "chapter": 12,
+          "title": "A Table of Squares"
+        },
+        {
+          "chapter": 12,
+          "title": "A Variable Inside a Loop"
+        },
+        {
+          "chapter": 12,
+          "title": "Making Room in a List"
+        },
+        {
+          "chapter": 12,
+          "title": "LDIR against LDI"
+        },
+        {
+          "chapter": 12,
+          "title": "Filling the Screen"
+        },
+        {
+          "chapter": 12,
+          "title": "A Picture from the ROM"
+        },
+        {
+          "chapter": 13,
+          "title": "Three-Byte Numbers"
+        },
+        {
+          "chapter": 13,
+          "title": "Times Ten"
+        },
+        {
+          "chapter": 13,
+          "title": "What Key Is It?"
+        },
+        {
+          "chapter": 13,
+          "title": "Searching a String"
+        },
+        {
+          "chapter": 13,
+          "title": "Comparing Words"
+        },
+        {
+          "chapter": 13,
+          "title": "A Signed Speed"
+        },
+        {
+          "chapter": 13,
+          "title": "A Score in BCD"
+        },
+        {
+          "chapter": 13,
+          "title": "Moving and Clamping"
+        },
+        {
+          "chapter": 14,
+          "title": "Halving a Word"
+        },
+        {
+          "chapter": 14,
+          "title": "Finding a Pixel"
+        },
+        {
+          "chapter": 14,
+          "title": "Flags of Your Own"
+        },
+        {
+          "chapter": 14,
+          "title": "Typing Digits"
+        },
+        {
+          "chapter": 14,
+          "title": "Multiplying, Step by Step"
+        },
+        {
+          "chapter": 14,
+          "title": "Dividing by a Byte"
+        },
+        {
+          "chapter": 15,
+          "title": "Three Ways Out"
+        },
+        {
+          "chapter": 15,
+          "title": "Loops Within Loops"
+        },
+        {
+          "chapter": 15,
+          "title": "Recursion"
+        },
+        {
+          "chapter": 15,
+          "title": "If, While and Repeat"
+        },
+        {
+          "chapter": 15,
+          "title": "A Jump Table"
+        },
+        {
+          "chapter": 16,
+          "title": "Plate by Plate"
+        },
+        {
+          "chapter": 16,
+          "title": "Commands That Return"
+        },
+        {
+          "chapter": 16,
+          "title": "Saving Registers"
+        },
+        {
+          "chapter": 16,
+          "title": "Text after the Call"
+        },
+        {
+          "chapter": 16,
+          "title": "A Stack Frame"
+        },
+        {
+          "chapter": 16,
+          "title": "Painting the Stack"
+        },
+        {
+          "chapter": 16,
+          "title": "A Table on the Stack"
+        },
+        {
+          "chapter": 16,
+          "title": "A List of Jobs"
+        },
+        {
+          "chapter": 17,
+          "title": "A Beep"
+        },
+        {
+          "chapter": 17,
+          "title": "Reading the Keyboard"
+        },
+        {
+          "chapter": 18,
+          "title": "Eight Moving Objects"
+        },
+        {
+          "chapter": 18,
+          "title": "Watching MEMPTR"
+        },
+        {
+          "chapter": 18,
+          "title": "A Variable Offset"
+        },
+        {
+          "chapter": 18,
+          "title": "A Loop That Writes Itself"
+        },
+        {
+          "chapter": 19,
+          "title": "An Interrupt Routine"
+        },
+        {
+          "chapter": 19,
+          "title": "The Switch as You Found It"
+        },
+        {
+          "chapter": 20,
+          "title": "Waiting for Frames"
+        },
+        {
+          "chapter": 20,
+          "title": "A Clock"
+        },
+        {
+          "chapter": 20,
+          "title": "A Moving Square"
+        },
+        {
+          "chapter": 20,
+          "title": "A Tune with a Conductor"
+        },
+        {
+          "chapter": 20,
+          "title": "Measuring with the Border"
+        },
+        {
+          "chapter": 21,
+          "title": "Multiplying and Dividing"
+        },
+        {
+          "chapter": 21,
+          "title": "Printing Numbers"
+        },
+        {
+          "chapter": 21,
+          "title": "Scores"
+        },
+        {
+          "chapter": 21,
+          "title": "A Jump"
+        },
+        {
+          "chapter": 21,
+          "title": "Multiplying Fractions"
+        },
+        {
+          "chapter": 21,
+          "title": "Three Ways to Multiply"
+        },
+        {
+          "chapter": 21,
+          "title": "Testing at the Edges"
+        },
+        {
+          "chapter": 22,
+          "title": "Falling Plates"
+        }
+      ]
+    },
+    {
+      "folder": "southern-cross",
+      "machine": "Southern Cross",
+      "samples": [
+        {
+          "chapter": 6,
+          "title": "One Digit"
+        },
+        {
+          "chapter": 17,
+          "title": "Six Digits from Two Ports"
+        },
+        {
+          "chapter": 17,
+          "title": "Reading the Keypad"
+        },
+        {
+          "chapter": 17,
+          "title": "One Press, One Digit"
+        },
+        {
+          "chapter": 20,
+          "title": "A Clock without a Bell"
+        },
+        {
+          "chapter": 22,
+          "title": "A Reaction Timer"
+        }
+      ]
+    }
+  ]
+}

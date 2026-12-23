@@ -16,52 +16,15 @@
  * The examples zip is not written here: `build-doc-assets.cjs` builds it on every docs build, with a
  * cleaned `klive.project` (docs/books/unraveling-next/README.md).
  */
-const { execFileSync } = require("node:child_process");
-const { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } = require("node:fs");
+const { cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } = require("node:fs");
 const { join, resolve } = require("node:path");
+const { asmFiles, chapterTitle, copyExamples, need, pageCount, writeCovers } = require("./book-sync.cjs");
 const { REPO_ROOT } = require("./repo-root.cjs");
 
 const SOURCE = resolve(process.argv[2] ?? join(REPO_ROOT, "..", "zx-next-book"));
 const BOOK_DIR = join(REPO_ROOT, "docs", "books", "unraveling-next");
 const PDF = join(REPO_ROOT, "docs", "public", "books", "unraveling-the-zx-spectrum-next.pdf");
 const COVERS = join(REPO_ROOT, "docs", "public", "images", "books", "unraveling-next");
-/** The cover's widths: the landing page's card, the book page, and the full-size link */
-const COVER_WIDTHS = [240, 720, 1500];
-
-function need(path, what) {
-  if (!existsSync(path)) throw new Error(`sync-unraveling-book: ${what} is missing: ${path}`);
-  return path;
-}
-
-/** The first "# " heading of a chapter */
-function chapterTitle(file) {
-  const line = readFileSync(file, "utf8")
-    .split("\n")
-    .find((l) => l.startsWith("# "));
-  if (!line) throw new Error(`sync-unraveling-book: no title in ${file}`);
-  return line.slice(2).trim();
-}
-
-/** The PDF's page count, from poppler's pdfinfo (the book's object streams are compressed) */
-function pageCount(pdf, previous) {
-  try {
-    const info = execFileSync("pdfinfo", [pdf], { encoding: "utf8" });
-    return Number(/^Pages:\s+(\d+)/m.exec(info)[1]);
-  } catch {
-    if (previous) {
-      console.warn(`pdfinfo is not available; keeping the recorded page count (${previous}).`);
-      return previous;
-    }
-    throw new Error("sync-unraveling-book: install poppler (pdfinfo) to read the page count");
-  }
-}
-
-/** Every .kz80.asm file under a folder */
-function asmFiles(dir) {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-    e.isDirectory() ? asmFiles(join(dir, e.name)) : e.name.endsWith(".asm") ? [join(dir, e.name)] : []
-  );
-}
 
 /** Each part's demos in menu order, read from the demo tables of the program's entry file */
 function readDemos(examples) {
@@ -74,7 +37,7 @@ function readDemos(examples) {
   const parts = [];
   for (const m of main.matchAll(/^Part(\d+)Demos:\n([\s\S]*?)^\s*\.defw 0/gm)) {
     parts[Number(m[1]) - 1] = [...m[2].matchAll(/\.defw (\w+Title),/g)].map(([, label]) => {
-      if (!titles[label]) throw new Error(`sync-unraveling-book: no title for ${label}`);
+      if (!titles[label]) throw new Error(`no title for ${label}`);
       return titles[label];
     });
   }
@@ -93,19 +56,11 @@ async function main() {
   cpSync(pdfSource, PDF);
 
   // --- The examples, as the book has them (the zip's clean-up happens at build time)
-  rmSync(join(BOOK_DIR, "examples"), { recursive: true, force: true });
-  cpSync(examples, join(BOOK_DIR, "examples"), {
-    recursive: true,
-    filter: (src) => !/(^|[\\/])(\.DS_Store|KliveOutput|\.klive)$/.test(src)
-  });
+  copyExamples(examples, join(BOOK_DIR, "examples"));
 
   // --- The cover: the source and its web sizes
   cpSync(cover, join(BOOK_DIR, "cover.png"));
-  const sharp = require(join(REPO_ROOT, "docs", "node_modules", "sharp"));
-  mkdirSync(COVERS, { recursive: true });
-  for (const width of COVER_WIDTHS) {
-    await sharp(cover).resize({ width }).webp({ quality: 82 }).toFile(join(COVERS, `cover-${width}.webp`));
-  }
+  await writeCovers(cover, COVERS);
 
   // --- The facts the page shows
   const factsFile = join(BOOK_DIR, "book.json");
@@ -135,6 +90,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(error.message);
+  console.error(`sync-unraveling-book: ${error.message}`);
   process.exit(1);
 });
