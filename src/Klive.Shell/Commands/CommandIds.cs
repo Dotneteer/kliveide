@@ -160,6 +160,12 @@ public static class CommandIds
     /// <summary>Machine › Floppy Disks › Write Protect Drive A.</summary>
     public static string WriteProtectDisk(int drive) => $"machine.writeProtectDisk.{DriveLetter(drive)}";
 
+    /// <summary>Machine › Cartridge › Insert Cartridge..., or Change Cartridge...: a <c>.dck</c> file for a Timex 2068 (ZX Spectrum clones plan, U3).</summary>
+    public const string InsertCartridge = "machine.insertCartridge";
+
+    /// <summary>Machine › Cartridge › Eject Cartridge.</summary>
+    public const string EjectCartridge = "machine.ejectCartridge";
+
     /// <summary>Show/Hide Keyboard on the toolbar: the emulator's virtual keyboard, as the current Klive IDE's toolbar has it.</summary>
     public const string ToggleEmulatorKeyboard = "emulator.toggleKeyboard";
 

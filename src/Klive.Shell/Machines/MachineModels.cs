@@ -1,4 +1,5 @@
 using Klive.Emulation;
+using Klive.Emulation.Machines.Timex;
 using Klive.Emulation.Machines.ZxSpectrum128;
 using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Emulation.Machines.ZxSpectrumP3;
@@ -10,7 +11,7 @@ namespace Klive.Shell.Machines;
 /// <c>machineId/modelId</c>, its names, and how a machine becomes it.
 /// </summary>
 /// <param name="Id">The model's id, such as <c>sp48/pal</c> or <c>spp3e/plus3-fdd1</c>: the setting's value (U3).</param>
-/// <param name="MachineId">The machine's id, <c>sp48</c>, <c>sp128</c>, <c>scorpion</c> or <c>spp3e</c>: its models share a machine object.</param>
+/// <param name="MachineId">The machine's id, <c>sp48</c>, <c>sp128</c>, <c>scorpion</c>, <c>timex</c> or <c>spp3e</c>: its models share a machine object.</param>
 /// <param name="Name">The model's name, as the current Klive IDE gives it: Machine Type's item and the status's (U4).</param>
 /// <param name="MachineName">The machine's name, which its own submenu has (U2).</param>
 public sealed record MachineModel(string Id, string MachineId, string Name, string MachineName)
@@ -27,12 +28,16 @@ public sealed record MachineModel(string Id, string MachineId, string Name, stri
     /* The +2A/+3's model of the +2A/+3's models */
     internal ZxSpectrumP3Model? ModelP3 { get; init; }
 
+    /* The Timex's model of the Timex's models */
+    internal TimexModel? ModelTimex { get; init; }
+
     /* Powers on a machine of this model's machine as this model, on the machine thread */
     internal Action<IMachine> Select { get; init; } = machine => machine.HardReset();
 
     /// <summary>
     /// Whether the machine has the ULA's options, the snow and the late timing: the +2A/+3's gate
-    /// array has neither (ZX Spectrum +2A/+3 plan, N5, U2), and nor have the 128K's clones.
+    /// array has neither (ZX Spectrum +2A/+3 plan, N5, U2), and nor have the 128K's clones. The Timex machines are
+    /// not given them, as in the current Klive IDE.
     /// </summary>
     public bool HasUlaOptions => Model48 is not null || Model128 is ZxSpectrum128Model.Sinclair128;
 
@@ -51,7 +56,7 @@ public sealed record MachineModel(string Id, string MachineId, string Name, stri
 
 /// <summary>
 /// The models the host runs, in Machine › Machine Type's order (ZX Spectrum 128K plan, R2, U1, U3):
-/// the 48K's three, the 128K's two, the Scorpion, then the +2A/+3's eleven (ZX Spectrum +2A/+3 plan, U1).
+/// the 48K's three, the 128K's two, the Scorpion, the Timex's three, then the +2A/+3's eleven (ZX Spectrum +2A/+3 plan, U1).
 /// </summary>
 public static class MachineModels
 {
@@ -63,6 +68,9 @@ public static class MachineModels
 
     /// <summary>The Scorpion ZS-256's machine id: to the host it is a machine of its own (ZX Spectrum clones plan, N2).</summary>
     public const string Scorpion = "scorpion";
+
+    /// <summary>The Timex machines' id.</summary>
+    public const string Timex = "timex";
 
     /// <summary>The ZX Spectrum +2A/+3's machine id, with the +2E and the +3E.</summary>
     public const string SpP3 = "spp3e";
@@ -87,6 +95,17 @@ public static class MachineModels
         Sp128ModelOf("zs256", "Scorpion ZS-256", ZxSpectrum128Model.ScorpionZs256, Scorpion, "Scorpion ZS-256");
 
     /// <summary>
+    /// The Timex machines, clones of the 48K (ZX Spectrum clones plan, U1), in the current Klive IDE's order
+    /// (<c>TIMEX_MODELS</c> of <c>timexModels.ts</c>).
+    /// </summary>
+    public static IReadOnlyList<MachineModel> TimexModels { get; } =
+    [
+        TimexModelOf("tc2048", "Timex Computer 2048", TimexModel.Tc2048),
+        TimexModelOf("tc2068", "Timex Computer 2068", TimexModel.Tc2068),
+        TimexModelOf("ts2068", "Timex Sinclair 2068", TimexModel.Ts2068),
+    ];
+
+    /// <summary>
     /// The ZX Spectrum +2A/+3's models, in the current Klive IDE's order (<c>P3_MODELS</c> of
     /// <c>p3RomSets.ts</c>): the +2E and +3E, then Amstrad's machines.
     /// </summary>
@@ -107,7 +126,7 @@ public static class MachineModels
 
     /// <summary>Every model, in the menu's order.</summary>
     public static IReadOnlyList<MachineModel> All { get; } =
-        [Sp48Pal, Sp48Ntsc, Sp48Pal16K, Sp128Model, Pentagon128, ScorpionZs256, .. SpP3Models];
+        [Sp48Pal, Sp48Ntsc, Sp48Pal16K, Sp128Model, Pentagon128, ScorpionZs256, .. TimexModels, .. SpP3Models];
 
     /// <summary>The model of <paramref name="id"/>, or <see langword="null"/> for an id no model has.</summary>
     public static MachineModel? Find(string? id) => All.FirstOrDefault(m => m.Id == id);
@@ -134,6 +153,7 @@ public static class MachineModels
         ZxSpectrum48Machine => Sp48,
         ZxSpectrum128Machine { Model: ZxSpectrum128Model.ScorpionZs256 } => Scorpion,
         ZxSpectrum128Machine => Sp128,
+        TimexMachine => Timex,
         ZxSpectrumP3Machine => SpP3,
         _ => null,
     };
@@ -143,6 +163,7 @@ public static class MachineModels
     {
         ZxSpectrum48Machine { Model: var model } => All.First(m => m.MachineId == Sp48 && m.Model48 == model),
         ZxSpectrum128Machine { Model: var model } => All.First(m => m.Model128 == model),
+        TimexMachine { Model: var model } => TimexModels.First(m => m.ModelTimex == model),
         ZxSpectrumP3Machine { Model: var model } => SpP3Models.First(m => m.ModelP3 == model),
         _ => null,
     };
@@ -164,6 +185,15 @@ public static class MachineModels
             Model128 = model,
             Create = () => new ZxSpectrum128Machine(model),
             Select = machine => ((ZxSpectrum128Machine)machine).HardReset(model),
+        };
+
+    /* So are the Timex's (ZX Spectrum clones plan, N3) */
+    private static MachineModel TimexModelOf(string modelId, string name, TimexModel model) =>
+        new($"{Timex}/{modelId}", Timex, name, "Timex TC2048/TC2068/TS2068")
+        {
+            ModelTimex = model,
+            Create = () => new TimexMachine(model),
+            Select = machine => ((TimexMachine)machine).HardReset(model),
         };
 
     /* So are the +2A/+3's: the same hardware with other ROMs and drives (ZX Spectrum +2A/+3 plan, N6) */

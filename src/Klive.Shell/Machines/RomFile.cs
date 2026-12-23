@@ -1,3 +1,5 @@
+using Klive.Emulation.Machines.Timex;
+
 namespace Klive.Shell.Machines;
 
 /// <summary>
@@ -13,6 +15,12 @@ public sealed record RomFile(byte[]? Contents, string? Error)
 
     /// <summary>The size of a Scorpion ROM: the 128K editor, 48 BASIC, the service monitor and TR-DOS.</summary>
     public const int ScorpionSize = 0x10000;
+
+    /// <summary>The size of a Timex Computer 2048's ROM.</summary>
+    public const int Tc2048Size = 0x4000;
+
+    /// <summary>The size of a Timex 2068's ROM: the 16K HOME ROM, then the 8K EXROM.</summary>
+    public const int Timex2068Size = TimexMachine.Rom2068Size;
 
     /// <summary>
     /// Reads the ROM at <paramref name="path"/>. It never throws for the file: one that is missing or

@@ -29,7 +29,8 @@ restores their layout. It builds the executable `Klive`, which the kits pack. It
   fills the application menu while it initializes. Creating the main window gives it its menus,
   native or in-window, and binds the commands' shortcuts to it.
 - `AboutWindow`, `SettingsWindow`: the About dialog (a fake: the version and the platform) and a
-  small settings dialog for the user's TR-DOS and Scorpion ROMs and, on macOS, the menu bar. The theme, the accent
+  small settings dialog for the ROMs of the user's own (a `RomSettingRow` each: TR-DOS, the Scorpion's and the
+  three Timex machines') and, on macOS, the menu bar. The theme, the accent
   and the zoom are in the View menu.
 - `SaveChangesWindow`: asks Save, Don't Save or Cancel before a file with unsaved changes closes.
   `MainWindow.CodeFiles` asks through it; the tests answer through `AskToSaveOverride`.

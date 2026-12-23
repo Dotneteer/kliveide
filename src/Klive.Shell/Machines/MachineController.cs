@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Avalonia;
 using Klive.Emulation;
 using Klive.Emulation.Media;
 using Klive.Shell.Audio;
@@ -48,6 +49,11 @@ namespace Klive.Shell.Machines;
 /// The +3's disks and the Beta 128's have drives of their own (<see cref="DiskSlot"/>).
 /// </para>
 /// <para>
+/// A machine with a cartridge port (<see cref="ICartridgePort"/>) gets its cartridge the same way too (ZX
+/// Spectrum clones plan, U3). Its ROM looks for one only when it starts, so a cartridge that goes in or out
+/// restarts a machine that runs or is paused.
+/// </para>
+/// <para>
 /// The machine can be swapped for another (<see cref="SwitchMachine"/>, ZX Spectrum 128K plan, R1):
 /// between frames, on the machine thread, with the frame, the clock, the picture's size, the sound
 /// ring and the tape deck following.
@@ -70,6 +76,7 @@ public sealed class MachineController : IDisposable
     private volatile AudioRing? _ring;
     private ITapeDeck? _deck;
     private IDiskDrives? _drives;
+    private ICartridgePort? _port;
     private volatile float _gain = (float)SoundLevels.High;
 
     /* The machine thread's own state: only it reads and writes these */
@@ -91,9 +98,13 @@ public sealed class MachineController : IDisposable
     private bool _threadFastLoad = true;
     private IReadOnlyList<TapeDataBlock>? _threadTape;
     private readonly KeptDisk?[] _threadDisks = new KeptDisk?[DiskSlots];
+    private DckBank? _threadCartridge;
 
     /* The disks as the UI knows them, by slot; a drive the model has not keeps its disk */
     private readonly MachineDisk?[] _disks = new MachineDisk?[DiskSlots];
+
+    /* The cartridge's name as the UI knows it; a model without the port keeps it */
+    private string? _cartridge;
 
     /// <summary>The most floppy drives a machine has: A: and B:.</summary>
     public const int MaxDrives = 2;
@@ -146,9 +157,12 @@ public sealed class MachineController : IDisposable
         TactsInFrame = machine.TactsInFrame;
         ScreenWidth = machine.ScreenWidth;
         ScreenHeight = machine.ScreenHeight;
+        PixelAspectRatio = machine.PixelAspectRatio;
         _deck = machine as ITapeDeck;
         _drives = machine as IDiskDrives;
         DriveCount = _drives?.DriveCount ?? 0;
+        _port = machine as ICartridgePort;
+        HasCartridgePort = _port?.HasCartridgePort == true;
         if (_deck is not null)
         {
             _deck.FastLoad = true;
@@ -186,6 +200,9 @@ public sealed class MachineController : IDisposable
 
     /// <summary>Raised on the UI thread when a drive's disk, its protection or the number of drives changed.</summary>
     public event EventHandler? DisksChanged;
+
+    /// <summary>Raised on the UI thread when the cartridge changed, or whether the machine has a port for one.</summary>
+    public event EventHandler? CartridgeChanged;
 
     /// <summary>
     /// Raised on the UI thread after <see cref="Configure"/> changed the machine, or the clock
@@ -225,6 +242,12 @@ public sealed class MachineController : IDisposable
 
     /// <summary>The disk in a drive, 0 for A:; <see langword="null"/> for an empty drive, or one the model has not.</summary>
     public MachineDisk? DiskIn(int drive) => drive >= 0 && drive < DriveCount ? _disks[DiskSlot(DiskSystem, drive)] : null;
+
+    /// <summary>Whether the machine's model has a port for a cartridge.</summary>
+    public bool HasCartridgePort { get; private set; }
+
+    /// <summary>The cartridge's name, its file's; <see langword="null"/> for an empty port, or for a model without one.</summary>
+    public string? CartridgeName => HasCartridgePort ? _cartridge : null;
 
     /// <summary>Fast loading (T2), on by default; it takes effect between frames.</summary>
     public bool FastLoad
@@ -305,6 +328,12 @@ public sealed class MachineController : IDisposable
 
     /// <summary>The machine's picture's height in pixels.</summary>
     public int ScreenHeight { get; private set; }
+
+    /// <summary>A pixel's width against its height: <see cref="IMachine.PixelAspectRatio"/>.</summary>
+    public double PixelAspectRatio { get; private set; }
+
+    /// <summary>The machine's picture's size as it shows at the scale 1, with a unit for a pixel's height.</summary>
+    public Size PictureSize => new(ScreenWidth * PixelAspectRatio, ScreenHeight);
 
     /// <summary>The ring the sound goes through; <see langword="null"/> without an audio output.</summary>
     public AudioRing? AudioRing => _ring;
@@ -579,6 +608,43 @@ public sealed class MachineController : IDisposable
     }
 
     /// <summary>
+    /// Puts a cartridge in the machine's port, in place of the one in it (ZX Spectrum clones plan, U3). A
+    /// machine that runs or is paused restarts, so its ROM finds it.
+    /// </summary>
+    /// <param name="name">Its file's name.</param>
+    /// <param name="cartridge">The cartridge.</param>
+    public void InsertCartridge(string name, DckBank cartridge)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(cartridge);
+        if (HasCartridgePort)
+        {
+            ChangeCartridge(name, cartridge);
+        }
+    }
+
+    /// <summary>Takes the cartridge out of the port; a machine that runs or is paused restarts without it.</summary>
+    public void EjectCartridge()
+    {
+        if (CartridgeName is not null)
+        {
+            ChangeCartridge(null, null);
+        }
+    }
+
+    private void ChangeCartridge(string? name, DckBank? cartridge)
+    {
+        _cartridge = name;
+        Send(() =>
+        {
+            _threadCartridge = cartridge;
+            _port?.InsertCartridge(cartridge);
+        });
+        Restart();
+        CartridgeChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
     /// Waits until the machine thread did what was asked of it so far, so a disk taken out has given
     /// its last changes: a frame's time at most. False if it did not within <paramref name="timeout"/>.
     /// </summary>
@@ -624,20 +690,23 @@ public sealed class MachineController : IDisposable
                 _machine.TargetClockMultiplier = _threadClockMultiplier;
                 InsertKeptTape();
                 InsertKeptDisks();
+                _port?.InsertCartridge(_threadCartridge);
                 Frames.Clear();
             }
             var (clock, tacts) = (_machine.BaseClockFrequency, _machine.TactsInFrame);
-            var (width, height) = (_machine.ScreenWidth, _machine.ScreenHeight);
+            var (width, height, aspect) = (_machine.ScreenWidth, _machine.ScreenHeight, _machine.PixelAspectRatio);
             var driveCount = _drives?.DriveCount ?? 0;
+            var hasPort = _port?.HasCartridgePort == true;
             _post(() =>
             {
                 (BaseClockFrequency, TactsInFrame) = (clock, tacts);
-                (ScreenWidth, ScreenHeight) = (width, height);
+                (ScreenWidth, ScreenHeight, PixelAspectRatio) = (width, height, aspect);
                 if (driveCount != DriveCount)
                 {
                     DriveCount = driveCount;
                     DisksChanged?.Invoke(this, EventArgs.Empty);
                 }
+                SetHasCartridgePort(hasPort);
                 Configured?.Invoke(this, EventArgs.Empty);
             });
         });
@@ -647,7 +716,7 @@ public sealed class MachineController : IDisposable
     /// Runs <paramref name="machine"/> from now on, in place of the machine (ZX Spectrum 128K plan,
     /// R1, U1): as a change to another model, the machine that runs or is paused stops, its picture
     /// goes, and the new one waits to be started (<see cref="HasStarted"/>). It gets the sound's
-    /// rate, the clock multiplier, fast loading, the tape and the disks; the sound's ring is made for its frame,
+    /// rate, the clock multiplier, fast loading, the tape, the disks and the cartridge; the sound's ring is made for its frame,
     /// and the clock, the frame and the picture's size are read again (<see cref="Configured"/>).
     /// </summary>
     /// <param name="machine">The machine, powered on; from now on only the machine thread touches it.</param>
@@ -665,6 +734,7 @@ public sealed class MachineController : IDisposable
             DriveCount = driveCount;
             DisksChanged?.Invoke(this, EventArgs.Empty);
         }
+        SetHasCartridgePort((machine as ICartridgePort)?.HasCartridgePort == true);
         if (machine is not ITapeDeck && TapeName is not null)
         {
             TapeName = null;
@@ -677,6 +747,7 @@ public sealed class MachineController : IDisposable
             _machine = machine;
             _deck = machine as ITapeDeck;
             _drives = machine as IDiskDrives;
+            _port = machine as ICartridgePort;
             _savedRevision = 0;
             if (_deck is { } deck)
             {
@@ -689,6 +760,15 @@ public sealed class MachineController : IDisposable
                 _ring = audio.CreateRing((double)audio.SampleRate * machine.TactsInFrame / machine.BaseClockFrequency);
             }
         }, newMachine: true);
+    }
+
+    private void SetHasCartridgePort(bool value)
+    {
+        if (HasCartridgePort != value)
+        {
+            HasCartridgePort = value;
+            CartridgeChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>Ends the machine thread; the machine stops where it is.</summary>

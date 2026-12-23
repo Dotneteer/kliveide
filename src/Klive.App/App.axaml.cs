@@ -93,7 +93,7 @@ public partial class App : Application
         RegisterCommands();
         if (MenuBar == MenuBarKind.MacOSNative)
         {
-            MenuBars.SetNativeApplicationMenu(MenuStructure.Build(Commands, MenuBar, MachineName, FloppyDisks), this);
+            MenuBars.SetNativeApplicationMenu(MenuStructure.Build(Commands, MenuBar, MachineName, FloppyDisks, Cartridge), this);
         }
     }
 
@@ -302,6 +302,14 @@ public partial class App : Application
             });
         }
 
+        // The Timex 2068s' cartridge (ZX Spectrum clones plan, U3).
+        Commands.Register(new Command(
+            CommandIds.InsertCartridge, InsertCartridgeName, () => _ = _mainWindow!.SelectCartridgeFileAsync(),
+            () => _mainWindow?.Machine.HasCartridgePort == true));
+        Commands.Register(new Command(
+            CommandIds.EjectCartridge, "Eject Cartridge", () => _mainWindow!.EjectCartridge(),
+            () => _mainWindow?.Machine.CartridgeName is not null));
+
         // U1, U2: the machine's settings, user settings that reach the machine as they change.
         foreach (var model in MachineModels.All)
         {
@@ -420,14 +428,25 @@ public partial class App : Application
         }
     }
 
+    private string InsertCartridgeName =>
+        _mainWindow?.Machine.CartridgeName is null ? "Insert Cartridge..." : "Change Cartridge...";
+
+    /// <summary>Gives Machine › Cartridge the port's state: whether it opens, what can run and Insert's name.</summary>
+    private void UpdateCartridgeCommands()
+    {
+        Cartridge.IsEnabled = _mainWindow?.Machine.HasCartridgePort == true;
+        Commands[CommandIds.InsertCartridge].Rename(InsertCartridgeName);
+        Commands[CommandIds.InsertCartridge].NotifyCanRunChanged();
+        Commands[CommandIds.EjectCartridge].NotifyCanRunChanged();
+    }
+
     private static readonly string[] _tapeCommands = [CommandIds.SelectTapeFile, CommandIds.RewindTape, CommandIds.EjectTape];
 
     /* The Machine menu's settings: their check marks follow the settings */
     private readonly List<string> _machineSettingCommands = [];
 
-    /* The user's TR-DOS and Scorpion ROMs, as last read */
-    private RomFile _trdosRom = new(null, null);
-    private RomFile _scorpionRom = new(null, null);
+    /* The user's own ROMs, as last read */
+    private UserRoms _roms = new();
 
     /* The settings the main window's machine has, so a change applies only what differs */
     private UserSettings? _machineSettings;
@@ -437,6 +456,9 @@ public partial class App : Application
 
     /// <summary>Whether Machine › Floppy Disks opens: only for a machine with drives (ZX Spectrum +2A/+3 plan, U3).</summary>
     internal MenuLabel FloppyDisks { get; } = new(MenuStructure.FloppyDisks) { IsEnabled = false };
+
+    /// <summary>Whether Machine › Cartridge opens: only for a machine with a port for one (ZX Spectrum clones plan, U3).</summary>
+    internal MenuLabel Cartridge { get; } = new(MenuStructure.Cartridge) { IsEnabled = false };
 
     /// <summary>Gives the main window's machine the machine settings (U1, U2) that changed since it got them last.</summary>
     private void ApplyMachineSettings()
@@ -448,15 +470,13 @@ public partial class App : Application
 
         var model = MachineModels.Of(Settings.MachineModel);
         // Read again for another model too: the user may have put the file right (ZX Spectrum clones plan, R1).
-        if (_machineSettings is null || _machineSettings.TrdosRomFile != Settings.TrdosRomFile
-            || _machineSettings.ScorpionRomFile != Settings.ScorpionRomFile
+        if (_machineSettings is null || !UserRoms.SameFiles(_machineSettings, Settings)
             || _machineSettings.MachineModel != Settings.MachineModel)
         {
-            _trdosRom = RomFile.Read(Settings.TrdosRomFile, RomFile.TrdosSize);
-            _scorpionRom = RomFile.Read(Settings.ScorpionRomFile, RomFile.ScorpionSize);
+            _roms = UserRoms.Read(Settings);
         }
-        MachineSettings.Apply(window.Machine, _machineSettings, Settings, _trdosRom.Contents, _scorpionRom.Contents);
-        var (note, isError) = RomNote(model);
+        MachineSettings.Apply(window.Machine, _machineSettings, Settings, _roms);
+        var (note, isError) = _roms.NoteOf(model);
         window.Emulator.SetRomNote(note, isError);
         window.Emulator.MachineName = model.Name;
         MachineName.Text = model.MachineName;
@@ -467,21 +487,6 @@ public partial class App : Application
         window.Emulator.KeyboardShown = Settings.ShowKeyboard;
         _machineSettings = Settings;
     }
-
-    /* What the media strip says of the user's ROMs (ZX Spectrum clones plan, R1) */
-    private (string? Note, bool IsError) RomNote(MachineModel model) =>
-        (model.UsesScorpionRom, model.UsesTrdosRom) switch
-        {
-            // The machine runs all the same, on the 128K's ROMs.
-            (true, _) when _scorpionRom.Error is { } error => ($"Cannot use the Scorpion ROM: {error}", true),
-            (true, _) when _scorpionRom.Contents is not null => (null, false),
-            (_, true) when _trdosRom.Error is { } error => ($"Disks: cannot use the TR-DOS ROM: {error}", true),
-            (true, _) when _trdosRom.Contents is null =>
-                ("Disks: a Scorpion ROM or a TR-DOS ROM, named in Settings, connects the drives.", false),
-            (_, true) when _trdosRom.Contents is null =>
-                ("Disks: a TR-DOS ROM, named in Settings, connects the drives.", false),
-            _ => (null, false),
-        };
 
     /// <summary>Gives the machine's controls the machine's state: whether each can run, and Run's and Debug's names.</summary>
     private void UpdateMachineCommands()
@@ -581,6 +586,7 @@ public partial class App : Application
         _mainWindow.Machine.StateChanged += (_, _) => UpdateMachineCommands();
         _mainWindow.Machine.TapeChanged += (_, _) => UpdateMachineCommands();
         _mainWindow.Machine.DisksChanged += (_, _) => UpdateDiskCommands();
+        _mainWindow.Machine.CartridgeChanged += (_, _) => UpdateCartridgeCommands();
         _machineSettings = null;
         ApplyMachineSettings();
         // B2: the hidden status bar items are user settings, saved when one is hidden or shown.
@@ -588,7 +594,7 @@ public partial class App : Application
         statusBar.SetHiddenIds(Settings.HiddenStatusBarItems);
         statusBar.HiddenChanged += (_, _) =>
             ChangeSettings(Settings with { HiddenStatusBarItems = [.. statusBar.HiddenIds] });
-        var menus = MenuStructure.Build(Commands, MenuBar, MachineName, FloppyDisks);
+        var menus = MenuStructure.Build(Commands, MenuBar, MachineName, FloppyDisks, Cartridge);
         if (MenuBar == MenuBarKind.MacOSNative)
         {
             MenuBars.SetNativeWindowMenus(menus, _mainWindow);
@@ -607,6 +613,7 @@ public partial class App : Application
         UpdateLayoutCommands();
         UpdateMachineCommands();
         UpdateDiskCommands();
+        UpdateCartridgeCommands();
 
         // The pop-out windows show once the main window does, each where it was.
         var main = _mainWindow;
@@ -740,7 +747,7 @@ public partial class App : Application
         Commands.BindShortcuts(window);
         if (MenuBar == MenuBarKind.MacOSNative)
         {
-            MenuBars.SetNativeWindowMenus(MenuStructure.Build(Commands, MenuBar, MachineName, FloppyDisks), window);
+            MenuBars.SetNativeWindowMenus(MenuStructure.Build(Commands, MenuBar, MachineName, FloppyDisks, Cartridge), window);
         }
     }
 

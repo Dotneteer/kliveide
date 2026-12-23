@@ -4,6 +4,7 @@
 // Not ported, as on the 48K: RZX, the tact rebase, and the history, profile, condition and debug-loop parts.
 
 using Klive.Emulation.Machines.ZxSpectrum48;
+using Klive.Emulation.Media;
 using Klive.Emulation.Spectrum;
 using Klive.Emulation.Z80;
 
@@ -26,7 +27,7 @@ public enum TimexModel
 /// The Timex machines: a ZX Spectrum 48K with Timex's SCLD in place of the ULA. Klive does not ship
 /// their ROMs; without one they boot the 48K's.
 /// </summary>
-public sealed partial class TimexMachine : ZxSpectrumCore, IMachine
+public sealed partial class TimexMachine : ZxSpectrumCore, IMachine, ICartridgePort
 {
     /* The SCLD's 14.112 MHz / 4 */
     private const int TimexClockFrequency = 3528000;
@@ -63,6 +64,12 @@ public sealed partial class TimexMachine : ZxSpectrumCore, IMachine
 
     /// <summary>The model the last hard reset set.</summary>
     public TimexModel Model { get; private set; }
+
+    /// <summary>The picture has two pixels for each of the Spectrum's, so a pixel is half as wide as it is high.</summary>
+    public double PixelAspectRatio => 1.0 / PixelScale;
+
+    /// <summary>The 2068s have the DOCK; the TC2048 has none.</summary>
+    public bool HasCartridgePort => _is2068;
 
     /// <inheritdoc/>
     public override Z80Core Cpu => _cpu;

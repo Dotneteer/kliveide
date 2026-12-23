@@ -37,14 +37,14 @@ public class DialogTests
             File.WriteAllBytes(wrong, new byte[0x2000]);
             var dialog = new SettingsWindow(new UserSettings());
             dialog.Show();
-            var (path, note) = (dialog.GetControl<TextBlock>("TrdosRomPath"), dialog.GetControl<TextBlock>("TrdosRomNote"));
-            var forget = dialog.GetControl<Button>("TrdosRomForget");
+            var row = dialog.GetControl<RomSettingRow>("TrdosRom");
+            var (path, forget) = (row.GetControl<TextBlock>("FilePath"), row.GetControl<Button>("Forget"));
             Assert.Equal(("None", false), (path.Text, forget.IsEnabled));
 
-            Assert.True(dialog.PickTrdosRom(rom));
+            Assert.True(row.Pick(rom));
             Assert.Equal((rom, rom), (path.Text, dialog.Edited.TrdosRomFile));
-            Assert.False(dialog.PickTrdosRom(wrong));
-            Assert.Equal("Not a TR-DOS ROM: wrong.rom has 8,192 bytes, not 16,384.", note.Text);
+            Assert.False(row.Pick(wrong));
+            Assert.Equal("Not a TR-DOS ROM: wrong.rom has 8,192 bytes, not 16,384.", row.NoteText);
             Assert.Equal(rom, dialog.Edited.TrdosRomFile);
 
             forget.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -71,14 +71,45 @@ public class DialogTests
             var dialog = new SettingsWindow(new UserSettings { TrdosRomFile = trdos });
             dialog.Show();
 
-            Assert.False(dialog.PickScorpionRom(trdos));
+            var row = dialog.GetControl<RomSettingRow>("ScorpionRom");
+            Assert.False(row.Pick(trdos));
             Assert.Equal(
-                "Not a Scorpion ROM: trdos.rom has 16,384 bytes, not 65,536.", dialog.GetControl<TextBlock>("ScorpionRomNote").Text);
-            Assert.True(dialog.PickScorpionRom(scorpion));
+                "Not a Scorpion ROM: trdos.rom has 16,384 bytes, not 65,536.", row.NoteText);
+            Assert.True(row.Pick(scorpion));
             Assert.Equal((trdos, scorpion), (dialog.Edited.TrdosRomFile, dialog.Edited.ScorpionRomFile));
 
-            dialog.GetControl<Button>("ScorpionRomForget").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            row.GetControl<Button>("Forget").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.Equal((trdos, null), (dialog.Edited.TrdosRomFile, dialog.Edited.ScorpionRomFile));
+            dialog.Close();
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    /* ZX Spectrum clones plan, R1: a file for each Timex machine, 16K or 24K */
+    [AvaloniaFact]
+    public void The_settings_dialog_takes_a_ROM_for_each_Timex_machine()
+    {
+        var folder = Directory.CreateTempSubdirectory("klive-rom-");
+        try
+        {
+            var (small, large) = (Path.Combine(folder.FullName, "16k.rom"), Path.Combine(folder.FullName, "24k.rom"));
+            File.WriteAllBytes(small, new byte[0x4000]);
+            File.WriteAllBytes(large, new byte[0x6000]);
+            var dialog = new SettingsWindow(new UserSettings { Tc2068RomFile = large });
+            dialog.Show();
+            RomSettingRow Row(string name) => dialog.GetControl<RomSettingRow>(name);
+
+            Assert.True(Row("Tc2048Rom").Pick(small));
+            Assert.False(Row("Tc2048Rom").Pick(large));
+            Assert.False(Row("Ts2068Rom").Pick(small));
+            Assert.Equal("Not a TS2068 ROM: 16k.rom has 16,384 bytes, not 24,576.", Row("Ts2068Rom").NoteText);
+            Assert.True(Row("Ts2068Rom").Pick(large));
+
+            Assert.Equal(
+                new UserSettings { Tc2048RomFile = small, Tc2068RomFile = large, Ts2068RomFile = large }, dialog.Edited);
             dialog.Close();
         }
         finally

@@ -24,6 +24,12 @@ public interface IMachine
     /// <summary>The picture's height in pixels, with the border.</summary>
     int ScreenHeight { get; }
 
+    /// <summary>
+    /// A pixel's width against its height, as the picture is to be shown: 1 for a square one, 0.5 for the
+    /// Timex machines', which draw two for each of the Spectrum's. Any thread may read it: a machine's never changes.
+    /// </summary>
+    double PixelAspectRatio => 1;
+
     /// <summary>The picture as ARGB words, <see cref="ScreenWidth"/> a line, from <see cref="PixelBufferStartOffset"/>.</summary>
     ReadOnlySpan<uint> PixelBuffer { get; }
 

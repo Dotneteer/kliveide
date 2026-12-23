@@ -147,7 +147,7 @@ public partial class MainWindow : Window
     internal string? AudioError { get; }
 
     /// <summary>
-    /// The emulated ZX Spectrum, the 48K, the 128K or the +2A/+3 (ZX Spectrum 128K plan, R1): only the machine
+    /// The emulated ZX Spectrum, the 48K, the 128K, the +2A/+3 or a clone (ZX Spectrum 128K plan, R1): only the machine
     /// thread touches it, the tests only read it.
     /// </summary>
     internal ZxSpectrumCore Spectrum => (ZxSpectrumCore)Machine.Machine;
@@ -229,6 +229,49 @@ public partial class MainWindow : Window
             Emulator.TapeError = $"Cannot read {Path.GetFileName(path)}: {e.Message}";
             return false;
         }
+    }
+
+    /// <summary>Machine › Cartridge › Insert Cartridge... (ZX Spectrum clones plan, U3): picks a <c>.dck</c> file and puts it in the port.</summary>
+    internal async Task SelectCartridgeFileAsync()
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Select Cartridge File",
+            FileTypeFilter = [new FilePickerFileType("Timex cartridges") { Patterns = ["*.dck"] }, FilePickerFileTypes.All],
+        });
+        if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
+        {
+            InsertCartridgeFile(path);
+        }
+    }
+
+    /// <summary>
+    /// Reads a cartridge's file and puts it in the machine's port; one that cannot be read leaves the port as it
+    /// was, and the media strip says why.
+    /// </summary>
+    internal bool InsertCartridgeFile(string path)
+    {
+        try
+        {
+            // A file may have banks for the machine's own ROMs too; the port takes the DOCK's.
+            var cartridge = DckFile.Read(File.ReadAllBytes(path)).FirstOrDefault(bank => bank.Bank == DckFile.DockBank)
+                ?? throw new DckFormatException("It has no bank for the cartridge port.");
+            Emulator.CartridgeError = null;
+            Machine.InsertCartridge(Path.GetFileName(path), cartridge);
+            return true;
+        }
+        catch (Exception e) when (e is DckFormatException or IOException or UnauthorizedAccessException)
+        {
+            Emulator.CartridgeError = $"Cannot read {Path.GetFileName(path)}: {e.Message}";
+            return false;
+        }
+    }
+
+    /// <summary>Machine › Cartridge › Eject Cartridge.</summary>
+    internal void EjectCartridge()
+    {
+        Emulator.CartridgeError = null;
+        Machine.EjectCartridge();
     }
 
     /* The files of the disks in the drives (ZX Spectrum +2A/+3 plan, D5), by MachineController.DiskSlot */
@@ -529,7 +572,7 @@ public partial class MainWindow : Window
     /// <summary>
     /// The smoke test's tour (step 28): steps that each show one fake document or one place of
     /// panes, every pane expanded, so each draws once. The side bars and the panel are shown on
-    /// the way, and the emulator goes through the 128K and the +2A/+3 models; each step's name says what it shows.
+    /// the way, and the emulator goes through every model but the 48K's; each step's name says what it shows.
     /// </summary>
     internal IEnumerable<(string Name, Action Show)> TourSteps()
     {
@@ -541,7 +584,7 @@ public partial class MainWindow : Window
         }
 
         yield return ("Welcome", () => FakeDocuments.OpenWelcome());
-        // As the ZX Spectrum 128K and as each +2A/+3 model, the last one shown, with its keyboard: they
+        // As every model but the 48K's, a +3 the last one shown, with its keyboard: they
         // load their ROMs from the assembly's resources, which the AOT kit must carry. Opening the
         // document draws a frame; a switch alone, of a machine not started, draws none in the
         // headless tests.

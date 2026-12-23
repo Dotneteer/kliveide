@@ -16,16 +16,21 @@ public static class MenuStructure
     /// <summary>The name of Machine › Floppy Disks.</summary>
     public const string FloppyDisks = "Floppy Disks";
 
+    /// <summary>The name of Machine › Cartridge.</summary>
+    public const string Cartridge = "Cartridge";
+
     private const string Separator = "-";
 
     /// <summary>
     /// The menus for a menu bar, with the commands of <paramref name="commands"/>.
     /// <paramref name="machineName"/>, if given, names the machine's own submenu as it changes
     /// (ZX Spectrum 128K plan, U2); it is the 48K's otherwise. <paramref name="floppyDisks"/>, if
-    /// given, disables Machine › Floppy Disks for a machine without drives (ZX Spectrum +2A/+3 plan, U3).
+    /// given, disables Machine › Floppy Disks for a machine without drives (ZX Spectrum +2A/+3 plan, U3),
+    /// and <paramref name="cartridge"/> Machine › Cartridge for one without a port (ZX Spectrum clones plan, U3).
     /// </summary>
     public static IReadOnlyList<TopMenu> Build(
-        CommandRegistry commands, MenuBarKind kind, MenuLabel? machineName = null, MenuLabel? floppyDisks = null)
+        CommandRegistry commands, MenuBarKind kind, MenuLabel? machineName = null, MenuLabel? floppyDisks = null,
+        MenuLabel? cartridge = null)
     {
         var mac = kind == MenuBarKind.MacOSNative;
         var menus = new List<TopMenu>();
@@ -70,10 +75,12 @@ public static class MenuStructure
         // ZX Spectrum 48K plan, U1, as the current Klive IDE's Machine menu: the machine type, running
         // it, its speed and sound, its tape, and its hardware's options in a submenu named after it.
         Add("Machine", [
-            // The +2A/+3's eleven models have a submenu of their own (ZX Spectrum +2A/+3 plan, U1).
+            // The Timex machines and the +2A/+3's eleven models have submenus of their own (ZX Spectrum clones
+            // plan, U1; ZX Spectrum +2A/+3 plan, U1).
             new Submenu("Machine Type", [
-                .. MachineModels.All.Where(m => m.MachineId != MachineModels.SpP3).Select(m => CommandIds.MachineModel(m.Id)),
-                new Submenu(MachineModels.SpP3Models[0].MachineName, [.. MachineModels.SpP3Models.Select(m => CommandIds.MachineModel(m.Id))]),
+                .. MachineModels.All.Except([.. MachineModels.TimexModels, .. MachineModels.SpP3Models]).Select(m => CommandIds.MachineModel(m.Id)),
+                Models(MachineModels.TimexModels),
+                Models(MachineModels.SpP3Models),
             ]),
             Separator,
             CommandIds.MachineRun, CommandIds.MachinePause, CommandIds.MachineStop, CommandIds.MachineRestart,
@@ -93,6 +100,7 @@ public static class MenuStructure
                     CommandIds.WriteProtectDisk(drive),
                 }),
             ], floppyDisks),
+            new Submenu(Cartridge, [CommandIds.InsertCartridge, CommandIds.EjectCartridge], cartridge),
             new Submenu(MachineModels.Sp48Pal.MachineName, [CommandIds.SnowEffect, CommandIds.LateUlaTiming], machineName),
         ]);
         Add("Help", [
@@ -110,6 +118,10 @@ public static class MenuStructure
             }
         }
     }
+
+    /* A machine's models in a submenu named after it */
+    private static Submenu Models(IReadOnlyList<MachineModel> models) =>
+        new(models[0].MachineName, [.. models.Select(m => CommandIds.MachineModel(m.Id))]);
 
     /// <summary>View › Theme's items for <paramref name="theme"/>: one for each accent, in the palette's order.</summary>
     private static IEnumerable<string> ThemeItems(Theme theme) =>

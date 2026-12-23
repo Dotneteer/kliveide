@@ -177,6 +177,9 @@ public sealed partial class TimexMachine
         RebuildChunkMap();
     }
 
+    /// <summary>Puts the 48K's ROM in the machine, as one made without a ROM has it.</summary>
+    public void UploadSinclairRom() => UploadRom(ZxSpectrum48Machine.LoadRom());
+
     private static ReadOnlySpan<byte> TapeRoutines(ReadOnlySpan<byte> rom) => rom[TapeRoutinesStart..TapeRoutinesEnd];
 
     /* timexSetTapeTraps */

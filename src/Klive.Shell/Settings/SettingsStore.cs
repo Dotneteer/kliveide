@@ -64,11 +64,15 @@ public sealed class SettingsStore(string path)
     private const string ShowKeyboardName = "showKeyboard";
     private const string TrdosRomFileName = "trdosRomFile";
     private const string ScorpionRomFileName = "scorpionRomFile";
+    private const string Tc2048RomFileName = "tc2048RomFile";
+    private const string Tc2068RomFileName = "tc2068RomFile";
+    private const string Ts2068RomFileName = "ts2068RomFile";
     private static readonly string[] _knownNames =
     [
         ThemeName, AccentName, ZoomName, MacMenuBarName, HiddenStatusBarItemsName, LayoutName, DocumentsName,
         MachineModelName, ClockMultiplierName, SoundLevelName, FastLoadName, SnowEffectName, LateUlaTimingName,
         EmulatorScreenName, ShowKeyboardName, TrdosRomFileName, ScorpionRomFileName,
+        Tc2048RomFileName, Tc2068RomFileName, Ts2068RomFileName,
     ];
 
     private static readonly JsonDocumentOptions _readOptions =
@@ -155,6 +159,9 @@ public sealed class SettingsStore(string path)
             ShowKeyboard = Read(root, ShowKeyboardName, ctx.Boolean, defaults.ShowKeyboard, _ => true, problems),
             TrdosRomFile = ReadOptional(root, TrdosRomFileName, ctx.String, System.IO.Path.IsPathFullyQualified, problems),
             ScorpionRomFile = ReadOptional(root, ScorpionRomFileName, ctx.String, System.IO.Path.IsPathFullyQualified, problems),
+            Tc2048RomFile = ReadOptional(root, Tc2048RomFileName, ctx.String, System.IO.Path.IsPathFullyQualified, problems),
+            Tc2068RomFile = ReadOptional(root, Tc2068RomFileName, ctx.String, System.IO.Path.IsPathFullyQualified, problems),
+            Ts2068RomFile = ReadOptional(root, Ts2068RomFileName, ctx.String, System.IO.Path.IsPathFullyQualified, problems),
         };
         foreach (var (name, value) in root)
         {
@@ -204,13 +211,17 @@ public sealed class SettingsStore(string path)
             [EmulatorScreenName] = JsonSerializer.SerializeToNode(settings.EmulatorScreen, ctx.ScreenScaling),
             [ShowKeyboardName] = settings.ShowKeyboard,
         };
-        if (settings.TrdosRomFile is { } trdosRomFile)
+        foreach (var (name, file) in new[]
         {
-            root[TrdosRomFileName] = trdosRomFile;
-        }
-        if (settings.ScorpionRomFile is { } scorpionRomFile)
+            (TrdosRomFileName, settings.TrdosRomFile), (ScorpionRomFileName, settings.ScorpionRomFile),
+            (Tc2048RomFileName, settings.Tc2048RomFile), (Tc2068RomFileName, settings.Tc2068RomFile),
+            (Ts2068RomFileName, settings.Ts2068RomFile),
+        })
         {
-            root[ScorpionRomFileName] = scorpionRomFile;
+            if (file is not null)
+            {
+                root[name] = file;
+            }
         }
 
         if (settings.Layout is { } layout)

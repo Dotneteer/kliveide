@@ -14,7 +14,8 @@ namespace Klive.Shell.Machines;
 /// scaled into the control by <see cref="Scaling"/> with nearest-neighbour sampling, so the pixels
 /// stay sharp. It keeps the picture's aspect ratio and is centred on whole units, so a step's
 /// pixels stay even. A picture that has to shrink is smoothed instead: nearest-neighbour would
-/// drop whole lines of it. The bitmap is let go when the control leaves
+/// drop whole lines of it. A machine whose pixels are not square, as the Timex's (ZX Spectrum clones plan,
+/// U4), shows at its picture's right shape: the scale counts pixels of the picture's height. The bitmap is let go when the control leaves
 /// the window (a pop-out moves it), and the next frame makes it again. Before the first picture,
 /// the screen is a dark rectangle of <see cref="EmptySize"/> (<c>Klive.Device.Screen</c>).
 /// </summary>
@@ -29,6 +30,7 @@ public sealed class MachineScreen : Control
     private bool _shown;
     private readonly Action<MachineFrame> _copyFrame;
     private long _copiedSequence;
+    private double _pixelAspectRatio = 1;
 
     /// <summary>Creates the screen; what does not fit is cut.</summary>
     public MachineScreen()
@@ -53,8 +55,16 @@ public sealed class MachineScreen : Control
     /// <summary>The picture, once a frame was shown; its size is the machine's picture's.</summary>
     public WriteableBitmap? Bitmap => _bitmap;
 
-    /// <summary>The picture's size before the first frame, for the dark rectangle drawn instead.</summary>
-    public PixelSize EmptySize
+    /// <summary>
+    /// The picture's size at the scale 1, in the control's units: the bitmap's, with its pixels as wide as they
+    /// show; <see cref="EmptySize"/> before the first frame.
+    /// </summary>
+    public Size PictureSize => _bitmap is { } bitmap
+        ? new Size(bitmap.PixelSize.Width * _pixelAspectRatio, bitmap.PixelSize.Height)
+        : EmptySize;
+
+    /// <summary>The picture's size at the scale 1 before the first frame, for the dark rectangle drawn instead.</summary>
+    public Size EmptySize
     {
         get;
         set
@@ -88,7 +98,7 @@ public sealed class MachineScreen : Control
     {
         get
         {
-            var size = _bitmap?.PixelSize ?? EmptySize;
+            var size = PictureSize;
             return ScreenScalingRule.Scale(Scaling, size.Width, size.Height, Bounds.Width, Bounds.Height);
         }
     }
@@ -101,7 +111,7 @@ public sealed class MachineScreen : Control
     {
         get
         {
-            var size = _bitmap?.PixelSize ?? EmptySize;
+            var size = PictureSize;
             if (size.Width <= 0 || size.Height <= 0 || Bounds.Width <= 0 || Bounds.Height <= 0)
             {
                 return default;
@@ -169,7 +179,7 @@ public sealed class MachineScreen : Control
             }
             return;
         }
-        using (context.PushRenderOptions(bounds.Width >= _bitmap.PixelSize.Width ? _sharpPixels : _smoothPixels))
+        using (context.PushRenderOptions(IsSharp(bounds) ? _sharpPixels : _smoothPixels))
         {
             context.DrawImage(_bitmap, new Rect(_bitmap.Size), bounds);
         }
@@ -183,8 +193,17 @@ public sealed class MachineScreen : Control
         _bitmap = null;
     }
 
+    /*
+     * Nearest-neighbour keeps every line and column: the picture does not shrink, and pixels narrower than
+     * a unit have a device pixel each, as the Timex's have on a HiDPI display.
+     */
+    private bool IsSharp(Rect bounds) =>
+        bounds.Height >= _bitmap!.PixelSize.Height
+        && bounds.Width * (_pixelAspectRatio < 1 ? TopLevel.GetTopLevel(this)?.RenderScaling ?? 1 : 1) >= _bitmap.PixelSize.Width;
+
     private void Copy(MachineFrame frame)
     {
+        _pixelAspectRatio = frame.PixelAspectRatio;
         var size = new PixelSize(frame.Width, frame.Height);
         if (_bitmap is null || _bitmap.PixelSize != size)
         {

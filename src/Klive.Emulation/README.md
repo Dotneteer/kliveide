@@ -74,12 +74,12 @@ keys.
 
 `Machines/Timex/` holds the Timex Computer 2048 and 2068 and the Timex Sinclair 2068, ported from timex.c, zx-spectrum-scld.c and the
 `SP48_SCLD` build of sp48.c: `TimexMachine` and `TimexBus`. A `TimexModel` picks one at a hard reset. It is a 48K with Timex's SCLD in place of
-the ULA, but a class of its own: a check for it in the 48K's paths would slow the 48K. No host model uses it yet.
+the ULA, but a class of its own: a check for it in the 48K's paths would slow the 48K.
 
 - Port $FF sets the screen mode: the display file at $4000 or $6000, an attribute for each pixel line, or
   512 pixels a line. It reads back what was written, and its bit 6 holds off the frame interrupt.
 - The picture is 704 pixels wide in every mode, two for each Spectrum pixel, so a mode change in the
-  middle of a frame needs no new size. The timing tables stay in Spectrum pixels.
+  middle of a frame needs no new size. Its `PixelAspectRatio` of 0.5 tells the host to show it at half the width. The timing tables stay in Spectrum pixels.
 - The core has one more seam for it: `RenderTacts` draws a run of tacts, and a machine with its own
   renderer overrides it. It is virtual once a run, not once a tact.
 - As in the C core, and unlike the 48K, a refresh is delayed too when I is in $40-$7F. There is no snow, and a
@@ -92,7 +92,7 @@ the ULA, but a class of its own: a check for it in the 48K's paths would slow th
   only HOME's display RAM stops the CPU.
 - `DckFile` in `Media/` reads the `.dck` cartridges. `InsertCartridge` takes the file's DOCK bank; as in the
   current Klive IDE, its other banks are not used. A hard reset gives a cartridge's RAM its first contents again.
-- Klive does not ship their ROMs. Without one they boot the 48K's. A 2068's is one file of 24K, HOME then EXROM.
+- Klive does not ship their ROMs. Without one they boot the 48K's, which `UploadSinclairRom` puts back. A 2068's is one file of 24K, HOME then EXROM.
 - The tape traps follow the ROM in `UploadRom`: the 48K's routines, found by their bytes, or the TS2068's, which are
   in the EXROM and are known by the ROM's CRC-32. Any other ROM has no traps, so it cannot use a tape.
 - `TimexRomTests` runs real ROMs where `KLIVE_TC2048_ROM` and `KLIVE_TS2068_ROM` name them, else skips.

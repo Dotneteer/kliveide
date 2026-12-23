@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Klive.App"
         x:Class="Klive.App.SettingsWindow"
         Title="Settings"
         SizeToContent="WidthAndHeight" CanResize="False"
@@ -18,26 +19,11 @@
                  FontSize="{DynamicResource Klive.FontSize.100}" Foreground="{DynamicResource Klive.Text.Secondary}" />
     </Grid>
     <!-- ROMs Klive cannot ship (ZX Spectrum clones plan, R1). -->
-    <Grid ColumnDefinitions="104,*,Auto,Auto" RowDefinitions="Auto,Auto"
-          ColumnSpacing="{DynamicResource Klive.Space.4}" RowSpacing="{DynamicResource Klive.Space.2}">
-      <TextBlock Text="TR-DOS ROM" VerticalAlignment="Center" />
-      <TextBlock Grid.Column="1" Name="TrdosRomPath" VerticalAlignment="Center"
-                 MaxWidth="260" TextTrimming="PrefixCharacterEllipsis" />
-      <Button Grid.Column="2" Name="TrdosRomBrowse" Content="Browse..." />
-      <Button Grid.Column="3" Name="TrdosRomForget" Content="Forget" />
-      <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Name="TrdosRomNote" MaxWidth="420" HorizontalAlignment="Left"
-                 TextWrapping="Wrap" FontSize="{DynamicResource Klive.FontSize.100}" Foreground="{DynamicResource Klive.Text.Secondary}" />
-    </Grid>
-    <Grid ColumnDefinitions="104,*,Auto,Auto" RowDefinitions="Auto,Auto"
-          ColumnSpacing="{DynamicResource Klive.Space.4}" RowSpacing="{DynamicResource Klive.Space.2}">
-      <TextBlock Text="Scorpion ROM" VerticalAlignment="Center" />
-      <TextBlock Grid.Column="1" Name="ScorpionRomPath" VerticalAlignment="Center"
-                 MaxWidth="260" TextTrimming="PrefixCharacterEllipsis" />
-      <Button Grid.Column="2" Name="ScorpionRomBrowse" Content="Browse..." />
-      <Button Grid.Column="3" Name="ScorpionRomForget" Content="Forget" />
-      <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Name="ScorpionRomNote" MaxWidth="420" HorizontalAlignment="Left"
-                 TextWrapping="Wrap" FontSize="{DynamicResource Klive.FontSize.100}" Foreground="{DynamicResource Klive.Text.Secondary}" />
-    </Grid>
+    <local:RomSettingRow Name="TrdosRom" />
+    <local:RomSettingRow Name="ScorpionRom" />
+    <local:RomSettingRow Name="Tc2048Rom" />
+    <local:RomSettingRow Name="Tc2068Rom" />
+    <local:RomSettingRow Name="Ts2068Rom" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Klive.Space.2}">
       <Button Name="Ok" Content="OK" IsDefault="True" />
       <Button Name="Cancel" Content="Cancel" IsCancel="True" />

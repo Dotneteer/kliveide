@@ -32,6 +32,7 @@ public sealed class Emulator : DockPanel
     private readonly TextBlock _status;
     private readonly TextBlock _media;
     private readonly TextBlock[] _disks;
+    private readonly TextBlock _cartridge;
     private readonly TextBlock _romNote;
     private readonly string?[] _diskErrors = new string?[MachineController.DiskSlots];
     private bool _statusShown = true;
@@ -40,7 +41,7 @@ public sealed class Emulator : DockPanel
     private WindowBase? _window;
     private long _statusShownAt;
     private (string Name, long Frames, double Last, double Average, long Clock, MachineState State) _statusValues;
-    private PixelSize _placedPictureSize;
+    private Size _placedPictureSize;
 
     /// <summary>
     /// How often a running machine's frames refresh the status information (performance plan,
@@ -61,16 +62,18 @@ public sealed class Emulator : DockPanel
         StatusInformation = Strip("emulatorStatus", _status);
         _media = new TextBlock { Classes = { "placeholder" } };
         _disks = [.. Enumerable.Range(0, MachineController.MaxDrives).Select(_ => new TextBlock { Classes = { "placeholder" } })];
+        _cartridge = new TextBlock { Classes = { "placeholder" }, IsVisible = false };
         _romNote = new TextBlock { Classes = { "placeholder" }, IsVisible = false };
         var media = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Children = { _media } };
         media.Children.AddRange(_disks);
+        media.Children.Add(_cartridge);
         media.Children.Add(_romNote);
         Media = Strip("emulatorMedia", media);
         VirtualKeyboard = KeyboardFor(machine.Machine);
         Keyboard = Strip("emulatorKeyboard", VirtualKeyboard);
         Picture = new MachineScreen
         {
-            EmptySize = new PixelSize(machine.ScreenWidth, machine.ScreenHeight),
+            EmptySize = machine.PictureSize,
             Source = machine.Frames,
         };
         Picture.FrameShown += (_, _) => PictureShown();
@@ -131,10 +134,10 @@ public sealed class Emulator : DockPanel
             if (!machine.HasStarted)
             {
                 Picture.Clear();
-                Picture.EmptySize = new PixelSize(machine.ScreenWidth, machine.ScreenHeight);
+                Picture.EmptySize = machine.PictureSize;
             }
-            // The 48K has its own keyboard; the 128K and the +2A/+3 share one (ZX Spectrum 128K plan,
-            // K2; ZX Spectrum +2A/+3 plan, K1).
+            // The 48K's keyboard is the Timex machines' too; the 128K and the +2A/+3 share one (ZX Spectrum
+            // 128K plan, K2; ZX Spectrum +2A/+3 plan, K1; ZX Spectrum clones plan, K1).
             if (KeyboardFor(machine.Machine, VirtualKeyboard) is { } keyboard)
             {
                 VirtualKeyboard = keyboard;
@@ -144,7 +147,9 @@ public sealed class Emulator : DockPanel
         };
         machine.TapeChanged += (_, _) => ShowTape();
         machine.DisksChanged += (_, _) => ShowDisks();
+        machine.CartridgeChanged += (_, _) => ShowCartridge();
         ShowDisks();
+        ShowCartridge();
         Draw();
     }
 
@@ -181,7 +186,7 @@ public sealed class Emulator : DockPanel
     /// <summary>The machine's virtual keyboard: the 48K's (K3), or the 128K's (ZX Spectrum 128K plan, K2), which the +2A/+3 has too.</summary>
     public SpectrumKeyboard VirtualKeyboard { get; private set; }
 
-    /// <summary>The media strip (EM11): the tape in the deck and where it plays (T4), and each drive's disk.</summary>
+    /// <summary>The media strip (EM11): the tape in the deck and where it plays (T4), each drive's disk, and the cartridge.</summary>
     public Border Media { get; }
 
     /// <summary>The media strip's text for the tape.</summary>
@@ -210,6 +215,23 @@ public sealed class Emulator : DockPanel
     {
         _diskErrors[MachineController.DiskSlot(system ?? Machine.DiskSystem, drive)] = error;
         ShowDisks();
+    }
+
+    /// <summary>The media strip's text for the cartridge; <see langword="null"/> for a machine without a port for one.</summary>
+    public string? CartridgeText => _cartridge.IsVisible ? _cartridge.Text : null;
+
+    /// <summary>
+    /// Why the last cartridge could not be read (ZX Spectrum clones plan, U3); the media strip shows it until the
+    /// next one goes in or out.
+    /// </summary>
+    public string? CartridgeError
+    {
+        get;
+        set
+        {
+            field = value;
+            ShowCartridge();
+        }
     }
 
     /// <summary>The media strip's text about the user's own ROMs, or <see langword="null"/>.</summary>
@@ -385,8 +407,8 @@ public sealed class Emulator : DockPanel
         _media.Text = (TapeError, Machine.TapeName) switch
         {
             ({ } error, _) => $"Tape: {error}",
-            // The disks need the hint's room.
-            (null, null) when Machine.DriveCount > 0 || _romNote.IsVisible => "Tape: none",
+            // The disks and the cartridge need the hint's room.
+            (null, null) when Machine.DriveCount > 0 || Machine.HasCartridgePort || _romNote.IsVisible => "Tape: none",
             (null, null) => "Tape: none. Machine › Tape › Select Tape File... puts one in the deck.",
             (null, { } name) when Machine.TapeBlockIndex >= Machine.TapeBlockCount =>
                 $"Tape: {name} · at its end ({Machine.TapeBlockCount} blocks)",
@@ -414,10 +436,26 @@ public sealed class Emulator : DockPanel
         ShowTape();
     }
 
+    /* As a disk: the cartridge's file, and what went wrong */
+    private void ShowCartridge()
+    {
+        _cartridge.IsVisible = Machine.HasCartridgePort;
+        _cartridge.Classes.Set("error", CartridgeError is not null);
+        _cartridge.Text = "Cartridge: " + (Machine.CartridgeName, CartridgeError) switch
+        {
+            (null, null) => "none",
+            ({ } name, null) => name,
+            (null, { } error) => error,
+            ({ } name, { } error) => $"{name} · {error}",
+        };
+        ToolTip.SetTip(_cartridge, _cartridge.Text);
+        ShowTape();
+    }
+
     /* The overlay sits a step in from the picture's top left corner, wherever the picture is centred */
     private void PlaceStateOverlay()
     {
-        _placedPictureSize = PictureSize;
+        _placedPictureSize = Picture.PictureSize;
         var bounds = Picture.PictureBounds;
         var step = this.TryFindResource(TokenKeys.Space2, out var value) && value is double space ? space : 0;
         StateOverlay.Margin = new Thickness(bounds.X + step, bounds.Y + step, 0, 0);
@@ -474,8 +512,6 @@ public sealed class Emulator : DockPanel
         PlaceStateOverlay();
     }
 
-    private PixelSize PictureSize => Picture.Bitmap?.PixelSize ?? Picture.EmptySize;
-
     /* The status information; the text is made again only when something in it changed */
     private void ShowStatus()
     {
@@ -510,7 +546,7 @@ public sealed class Emulator : DockPanel
         LastDrawnFrame = Picture.ShownFrame;
         // The copy into the bitmap; the upload to the GPU happens later, on the render thread.
         Machine.Statistics?.RecordPicture(Picture.LastCopyMilliseconds);
-        if (PictureSize != _placedPictureSize)
+        if (Picture.PictureSize != _placedPictureSize)
         {
             // The overlay's place follows the picture's size, after the render.
             Dispatcher.UIThread.Post(PlaceStateOverlay);

@@ -108,6 +108,7 @@ public class MenuStructureTests
         Assert.Equal("app.about, help.homePage, help.welcome", text["Help"]);
         Assert.Equal(
             "Machine Type›[machine.model.sp48.pal, machine.model.sp48.ntsc, machine.model.sp48.pal-16k, machine.model.sp128.sp128, machine.model.sp128.pentagon, machine.model.scorpion.zs256, " +
+            "Timex TC2048/TC2068/TS2068›[machine.model.timex.tc2048, machine.model.timex.tc2068, machine.model.timex.ts2068], " +
             "ZX Spectrum +2A/+3/+2E/+3E›[machine.model.spp3e.nofdd, machine.model.spp3e.fdd1, machine.model.spp3e.fdd2, " +
             "machine.model.spp3e.plus2a, machine.model.spp3e.plus2a-es, machine.model.spp3e.plus3-fdd1, machine.model.spp3e.plus3-fdd2, " +
             "machine.model.spp3e.plus3-v40-fdd1, machine.model.spp3e.plus3-v40-fdd2, machine.model.spp3e.plus3-es-fdd1, " +
@@ -118,6 +119,7 @@ public class MenuStructureTests
             "Tape›[machine.selectTapeFile, machine.rewindTape, machine.ejectTape, -, machine.fastLoad], " +
             "Floppy Disks›[machine.createDiskFile, -, machine.insertDisk.a, machine.ejectDisk.a, machine.saveDiskAsTrd.a, machine.writeProtectDisk.a, -, " +
             "machine.insertDisk.b, machine.ejectDisk.b, machine.saveDiskAsTrd.b, machine.writeProtectDisk.b], " +
+            "Cartridge›[machine.insertCartridge, machine.ejectCartridge], " +
             "ZX Spectrum 48K›[machine.snowEffect, machine.lateUlaTiming]",
             text["Machine"]);
         Assert.Equal("machine.speed.1", _speedIds[0]);

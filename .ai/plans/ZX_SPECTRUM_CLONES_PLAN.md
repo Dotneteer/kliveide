@@ -1,6 +1,6 @@
 # ZX Spectrum clones plan
 
-**Status: ready.** Steps 1 to 7 are built. The questions at the end are open; until the author answers
+**Status: ready.** Steps 1 to 8 are built. The questions at the end are open; until the author answers
 them, the plan's defaults hold.
 
 ## Goal
@@ -229,8 +229,15 @@ Each step is one reviewable commit with its tests and its documentation.
    - One difference is meant: a ROM Klive does not know keeps the tape traps if its tape routines are the 48K's byte
      for byte. The current IDE turns them off for any ROM but the two it knows.
    - *Not now* (N6): the current IDE's partitions, code injection and snapshots of the 2068s.
-8. [ ] **The Timex in the host** (R1, U1, U3, U4): the models, the ROMs' settings, the cartridge and the
-   picture.
+8. [x] **The Timex in the host** (R1, U1, U3, U4): the models, the ROMs' settings, the cartridge and the
+   picture. *Tests:* `MachineSettingsTests`, `MachineControllerCartridgeTests`, `DialogTests` and `TimexTests`. What came out of it:
+   - A cartridge that goes in or out restarts a machine that runs or is paused, as in the current IDE.
+   - The late ULA timing is not offered on the Timex machines, though the core has it: the current IDE
+     does not offer it either.
+   - The main window was drawn in the headless tests' platform with the TS2068's own ROM and a small cartridge in
+     512-pixel mode: the ROM booted, the cartridge started after the restart, and the picture had the Spectrum's shape.
+   - *Not checked:* a commercial cartridge and the TC2068's own ROM, as none was at hand, and the picture's sharpness on a
+     real display.
 9. [ ] **Finishing** (F1): Boot Disk in Drive A with its test (Q3), the measurements, the kits' smoke test and the documentation.
 
 ## Questions for the author
