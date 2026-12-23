@@ -189,13 +189,14 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   (ZX Spectrum 128K plan, R1). The controller keeps the tape and the speed and gives them to the
   machine again after each hard reset, as the 128K's and the +2A/+3's take the tape out and set the
   multiplier back to 1. `MachineModels` lists the models by the current Klive IDE's ids
-  (`sp48/pal`, `sp48/ntsc`, `sp48/pal-16k`, `sp128/sp128`, `sp128/pentagon`, and the +2A/+3's eleven, such as
+  (`sp48/pal`, `sp48/ntsc`, `sp48/pal-16k`, `sp128/sp128`, `sp128/pentagon`, `scorpion/zs256`, and the +2A/+3's eleven, such as
   `spp3e/plus3-fdd1`, which have a submenu of their own in Machine Type); the `machineModel` setting holds one,
   and the 48K's old values (`pal48`, `ntsc48`, `pal16`) still load. `MachineSettings` gives the
   machine the Machine menu's settings that changed: another model is another machine, as in the
   current Klive IDE, so a running one stops, its picture goes and it waits to be started
   (`HasStarted`). A model of the same machine (the 48K's, the 128K's with the Pentagon, or the +2A/+3's) is a hard reset of the
-  same object; a model of another machine is a new object. The rest take effect as it runs. The machine's own submenu
+  same object; a model of another machine is a new object. The Scorpion is one, though its class is the
+  128K's, so tell the machines apart with `MachineModels.MachineIdOf`, not by the class. The rest take effect as it runs. The machine's own submenu
   is named after the machine through a `MenuLabel`, which the menus follow, and is disabled for a
   machine without the ULA's options (`MachineModel.HasUlaOptions`). At a pause and a stop
   the thread reads the program counter (`ProgramCounter`).
@@ -251,7 +252,11 @@ The disks of a machine with drives (`IDiskDrives`; ZX Spectrum +2A/+3 plan, D5, 
   TRD... (`DiskFile.SaveAs`) gives the disk a file that can.
 - The Pentagon has drives only with a TR-DOS ROM, which Klive does not ship (ZX Spectrum clones plan, R1).
   `UserSettings.TrdosRomFile` names the user's, `RomFile` reads it, and `MachineSettings` gives it to the
-  machine before the hard reset that connects the drives. Without one the media strip says what is missing.
+  machine before the hard reset that connects the drives. Without one the media strip says what is missing
+  (`Emulator.SetRomNote`).
+- The Scorpion's own ROM is `UserSettings.ScorpionRomFile`, and goes the same way. TR-DOS is in it, so while
+  it is in use another TR-DOS ROM does not restart the Scorpion. Without it, or when the file is wrong, the
+  Scorpion boots the 128K's ROMs and takes the TR-DOS ROM, as the Pentagon does.
 - Machine › Floppy Disks is there for every machine, and disabled without drives. A disk goes in
   write-protected, as in the current Klive IDE. One file cannot be in both drives: it would have
   two writers.

@@ -1,6 +1,6 @@
 // Records the current Klive IDE's ZX Spectrum 128K core as reference data for the port
-// (.ai/plans/ZX_SPECTRUM_128_PLAN.md, Q2) and, on the same core, of the Pentagon 128
-// and its Beta 128 (.ai/plans/ZX_SPECTRUM_CLONES_PLAN.md, Q1, Q4). It runs that IDE's built zx-spectrum128.wasm, so the
+// (.ai/plans/ZX_SPECTRUM_128_PLAN.md, Q2) and, on the same core, of the Pentagon 128,
+// its Beta 128 and the Scorpion ZS-256 (.ai/plans/ZX_SPECTRUM_CLONES_PLAN.md, Q1, Q4). It runs that IDE's built zx-spectrum128.wasm, so the
 // files say what the C core does, and ReferenceTests runs the same scenarios on the port.
 //
 //   node build/sp128-reference.mjs [path to the current Klive IDE's checkout [names...]]
@@ -66,8 +66,7 @@ function typing(chords) {
  * script assembles it, so the reference file carries its bytes.
  */
 function timingExercise() {
-  const org = 0x8000;
-  const lines = [
+  return assemble(120, 0x8000, [
     ["start", [0xf3]], // di
     [null, [0x31, 0xf0, 0x7f]], // ld sp,#7ff0
     [null, [0xed, 0x56]], // im 1
@@ -138,7 +137,49 @@ function timingExercise() {
     [null, [0x1c]], // inc e
     [null, [0x18, "main"]], // jr main
     ["fbsum", [0x00]] // .defb 0
+  ]);
+}
+
+/*
+ * The Scorpion's paging: a frame for each $7FFD bank with each $1FFD of its bits 0, 1 and 4. It adds to
+ * the bytes at $C800 and $0840, so to all sixteen banks, to bank 0 in both places and to the ROMs,
+ * which ignore it, and then writes to two ports the Scorpion does not decode as the 128K does.
+ */
+function scorpionPaging() {
+  const add = (label) => [
+    [null, [0x06, 0xc8]], // ld b,200
+    [label, [0x7e]], // ld a,(hl)
+    [null, [0x83]], // add a,e
+    [null, [0x77]], // ld (hl),a
+    [null, [0x23]], // inc hl
+    [null, [0x10, label]] // djnz label
   ];
+  return assemble(120, 0x8000, [
+    ["start", [0xf3]], // di
+    [null, [0x31, 0xf0, 0x7f]], // ld sp,#7ff0
+    [null, [0xed, 0x56]], // im 1
+    [null, [0x1e, 0x00]], // ld e,0
+    ["main", [0xfb]], // ei
+    [null, [0x76]], // halt
+    [null, [0xf3]], // di
+    [null, [0x7b, 0xe6, 0x07, 0xf6, 0x10]], // ld a,e; and 7; or #10
+    [null, [0x01, 0xfd, 0x7f, 0xed, 0x79]], // ld bc,#7ffd; out (c),a
+    [null, [0x7b, 0x0f, 0x0f, 0x0f, 0xe6, 0x07]], // ld a,e; rrca; rrca; rrca; and 7
+    [null, [0xfe, 0x04, 0x38, 0x02, 0xc6, 0x0c]], // cp 4; jr c,+2; add a,12
+    [null, [0x01, 0xfd, 0x1f, 0xed, 0x79]], // ld bc,#1ffd; out (c),a
+    [null, [0x21, 0x00, 0xc8]], // ld hl,#c800
+    ...add("top"),
+    [null, [0x21, 0x40, 0x08]], // ld hl,#0840
+    ...add("low"),
+    [null, [0x01, 0xf9, 0x7f, 0xed, 0x79]], // ld bc,#7ff9; out (c),a
+    [null, [0xaf, 0x01, 0xfd, 0x3f, 0xed, 0x79]], // xor a; ld bc,#3ffd; out (c),a: $1FFD here
+    [null, [0x1c]], // inc e
+    [null, [0x18, "main"]] // jr main
+  ]);
+}
+
+/* A program's bytes from its lines: a label or null, and bytes, a label's relative offset, or its .lo and .hi */
+function assemble(frame, org, lines) {
   const labels = {};
   let address = org;
   for (const [label, bytes] of lines) {
@@ -161,7 +202,7 @@ function timingExercise() {
     }
     address = next;
   }
-  return { frame: 120, address: org, pc: labels.start, bytes: code };
+  return { frame, address: org, pc: labels.start, bytes: code };
 }
 
 /*
@@ -274,7 +315,14 @@ const scenarios = [
   { name: "pentagon-timing-exercise-late", pentagon: true, lateTiming: true, frames: 144, program: timingExercise() },
   { name: "pentagon-tape-fast", pentagon: true, frames: 400, tape, fastLoad: true, keys: typing([["ENTER"]]) },
   { name: "pentagon-tape-real", pentagon: true, frames: 700, tape, fastLoad: false, keys: typing([["ENTER"]]) },
-  { name: "pentagon-beta128-reads", pentagon: true, frames: 260, ...betaReads() }
+  { name: "pentagon-beta128-reads", pentagon: true, frames: 260, ...betaReads() },
+  /* The Scorpion: its raster, its floating bus with no contention, its paging, and a tape on its clock */
+  { name: "scorpion-boot", scorpion: true, frames: 200 },
+  { name: "scorpion-timing-exercise", scorpion: true, frames: 144, program: timingExercise() },
+  { name: "scorpion-paging", scorpion: true, frames: 190, program: scorpionPaging() },
+  { name: "scorpion-tape-fast", scorpion: true, frames: 400, tape, fastLoad: true, keys: typing([["ENTER"]]) },
+  { name: "scorpion-tape-real", scorpion: true, frames: 700, tape, fastLoad: false, keys: typing([["ENTER"]]) },
+  { name: "scorpion-beta128-reads", scorpion: true, frames: 260, ...betaReads() }
 ];
 
 /* A .tap file's blocks: each a 16-bit length, then the bytes */
@@ -322,8 +370,10 @@ async function createMachine(scenario) {
   x.sp128SetLateTiming(scenario.lateTiming ? 1 : 0);
   const beta = scenario.beta128;
   beta?.bytes.forEach((b, i) => x.sp128UploadRomByte(2, beta.address + i, b));
+  /* Without its own ROM the Scorpion's service monitor reads $FF, as its host has it */
+  if (scenario.scorpion) for (let i = 0; i < BANK_SIZE; i++) x.sp128UploadRomByte(3, i, 0xff);
   /* The model's timing, and its Beta 128; the reset takes the tape out, so it goes in after */
-  x.sp128HardReset(scenario.pentagon ? 1 : 0, beta ? 1 : 0);
+  x.sp128HardReset(scenario.pentagon ? 1 : scenario.scorpion ? 2 : 0, beta ? 1 : 0);
   if (beta) insertBetaDisk(x, 0, beta.cylinders, beta.sides);
   return x;
 }
@@ -343,10 +393,10 @@ function cpuState(x) {
   };
 }
 
-function frameRecord(x, frame) {
+function frameRecord(x, frame, scorpion) {
   const buffer = x.memory.buffer;
-  const ram = new Uint8Array(buffer, x.sp128RamPtr(), 8 * BANK_SIZE);
-  const banks = Array.from({ length: 8 }, (_, b) => fnv1a(ram.subarray(b * BANK_SIZE, (b + 1) * BANK_SIZE)));
+  const ram = new Uint8Array(buffer, x.sp128RamPtr(), (scorpion ? 16 : 8) * BANK_SIZE);
+  const banks = Array.from({ length: scorpion ? 16 : 8 }, (_, b) => fnv1a(ram.subarray(b * BANK_SIZE, (b + 1) * BANK_SIZE)));
   /* The picture the host shows: the screen's size from the buffer's start offset */
   const pictureWords = x.sp128GetScreenWidth() * x.sp128GetScreenHeight();
   const pixels = new Uint8Array(buffer, x.sp128PixelBufferPtr() + x.sp128GetPixelBufferStartOffset() * 4, pictureWords * 4);
@@ -358,6 +408,7 @@ function frameRecord(x, frame) {
     frames: x.sp128GetFrames() >>> 0,
     border: x.sp128GetBorderColor(),
     port7ffd: x.sp128GetPort7ffd(),
+    ...(scorpion ? { port1ffd: x.sp128GetPort1ffd() } : {}),
     selectedRom: x.sp128GetSelectedRom(),
     selectedBank: x.sp128GetSelectedBank(),
     pagingEnabled: x.sp128GetPagingEnabled() !== 0,
@@ -555,7 +606,7 @@ for (const scenario of scenarios.filter((s) => wanted(s.name))) {
       x.sp128SetCpuPc(program.pc);
     }
     x.sp128ExecuteFrame();
-    records.push(frameRecord(x, frame));
+    records.push(frameRecord(x, frame, scenario.scorpion));
   }
   const { instructions, ...settings } = scenario;
   const file = { core: coreCommit, ...settings, keys: scenario.keys ?? [], records };

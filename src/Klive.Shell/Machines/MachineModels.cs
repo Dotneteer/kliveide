@@ -10,7 +10,7 @@ namespace Klive.Shell.Machines;
 /// <c>machineId/modelId</c>, its names, and how a machine becomes it.
 /// </summary>
 /// <param name="Id">The model's id, such as <c>sp48/pal</c> or <c>spp3e/plus3-fdd1</c>: the setting's value (U3).</param>
-/// <param name="MachineId">The machine's id, <c>sp48</c>, <c>sp128</c> or <c>spp3e</c>: its models share a machine object.</param>
+/// <param name="MachineId">The machine's id, <c>sp48</c>, <c>sp128</c>, <c>scorpion</c> or <c>spp3e</c>: its models share a machine object.</param>
 /// <param name="Name">The model's name, as the current Klive IDE gives it: Machine Type's item and the status's (U4).</param>
 /// <param name="MachineName">The machine's name, which its own submenu has (U2).</param>
 public sealed record MachineModel(string Id, string MachineId, string Name, string MachineName)
@@ -32,12 +32,15 @@ public sealed record MachineModel(string Id, string MachineId, string Name, stri
 
     /// <summary>
     /// Whether the machine has the ULA's options, the snow and the late timing: the +2A/+3's gate
-    /// array has neither (ZX Spectrum +2A/+3 plan, N5, U2), and nor has the Pentagon.
+    /// array has neither (ZX Spectrum +2A/+3 plan, N5, U2), and nor have the 128K's clones.
     /// </summary>
     public bool HasUlaOptions => Model48 is not null || Model128 is ZxSpectrum128Model.Sinclair128;
 
     /// <summary>Whether the user's TR-DOS ROM connects the machine's disk drives (ZX Spectrum clones plan, R1).</summary>
-    public bool UsesTrdosRom => Model128 is ZxSpectrum128Model.Pentagon128;
+    public bool UsesTrdosRom => Model128 is ZxSpectrum128Model.Pentagon128 or ZxSpectrum128Model.ScorpionZs256;
+
+    /// <summary>Whether the machine boots the user's Scorpion ROM, if there is one (ZX Spectrum clones plan, R1).</summary>
+    public bool UsesScorpionRom => Model128 is ZxSpectrum128Model.ScorpionZs256;
 
     /// <summary>Whether <paramref name="machine"/> is this model's machine, so a model change is a hard reset.</summary>
     public bool Runs(IMachine machine) => MachineModels.MachineIdOf(machine) == MachineId;
@@ -48,7 +51,7 @@ public sealed record MachineModel(string Id, string MachineId, string Name, stri
 
 /// <summary>
 /// The models the host runs, in Machine › Machine Type's order (ZX Spectrum 128K plan, R2, U1, U3):
-/// the 48K's three, the 128K's two, then the +2A/+3's eleven (ZX Spectrum +2A/+3 plan, U1).
+/// the 48K's three, the 128K's two, the Scorpion, then the +2A/+3's eleven (ZX Spectrum +2A/+3 plan, U1).
 /// </summary>
 public static class MachineModels
 {
@@ -57,6 +60,9 @@ public static class MachineModels
 
     /// <summary>The ZX Spectrum 128K's machine id.</summary>
     public const string Sp128 = "sp128";
+
+    /// <summary>The Scorpion ZS-256's machine id: to the host it is a machine of its own (ZX Spectrum clones plan, N2).</summary>
+    public const string Scorpion = "scorpion";
 
     /// <summary>The ZX Spectrum +2A/+3's machine id, with the +2E and the +3E.</summary>
     public const string SpP3 = "spp3e";
@@ -75,6 +81,10 @@ public static class MachineModels
 
     /// <summary>The Pentagon 128, a clone of the 128K (ZX Spectrum clones plan, U1).</summary>
     public static MachineModel Pentagon128 { get; } = Sp128ModelOf("pentagon", "Pentagon 128", ZxSpectrum128Model.Pentagon128);
+
+    /// <summary>The Scorpion ZS-256, a clone of the 128K with 256K of RAM (ZX Spectrum clones plan, U1).</summary>
+    public static MachineModel ScorpionZs256 { get; } =
+        Sp128ModelOf("zs256", "Scorpion ZS-256", ZxSpectrum128Model.ScorpionZs256, Scorpion, "Scorpion ZS-256");
 
     /// <summary>
     /// The ZX Spectrum +2A/+3's models, in the current Klive IDE's order (<c>P3_MODELS</c> of
@@ -96,7 +106,8 @@ public static class MachineModels
     ];
 
     /// <summary>Every model, in the menu's order.</summary>
-    public static IReadOnlyList<MachineModel> All { get; } = [Sp48Pal, Sp48Ntsc, Sp48Pal16K, Sp128Model, Pentagon128, .. SpP3Models];
+    public static IReadOnlyList<MachineModel> All { get; } =
+        [Sp48Pal, Sp48Ntsc, Sp48Pal16K, Sp128Model, Pentagon128, ScorpionZs256, .. SpP3Models];
 
     /// <summary>The model of <paramref name="id"/>, or <see langword="null"/> for an id no model has.</summary>
     public static MachineModel? Find(string? id) => All.FirstOrDefault(m => m.Id == id);
@@ -121,6 +132,7 @@ public static class MachineModels
     public static string? MachineIdOf(IMachine machine) => machine switch
     {
         ZxSpectrum48Machine => Sp48,
+        ZxSpectrum128Machine { Model: ZxSpectrum128Model.ScorpionZs256 } => Scorpion,
         ZxSpectrum128Machine => Sp128,
         ZxSpectrumP3Machine => SpP3,
         _ => null,
@@ -144,9 +156,10 @@ public static class MachineModels
             Select = machine => ((ZxSpectrum48Machine)machine).HardReset(model),
         };
 
-    /* So are the 128K's: the Pentagon is a 128K with other timing (ZX Spectrum clones plan, N1) */
-    private static MachineModel Sp128ModelOf(string modelId, string name, ZxSpectrum128Model model) =>
-        new($"{Sp128}/{modelId}", Sp128, name, "ZX Spectrum 128K")
+    /* So are the 128K's: the Pentagon is a 128K with other timing (ZX Spectrum clones plan, N1). The Scorpion has a machine to itself (N2) */
+    private static MachineModel Sp128ModelOf(string modelId, string name, ZxSpectrum128Model model,
+        string machineId = Sp128, string machineName = "ZX Spectrum 128K") =>
+        new($"{machineId}/{modelId}", machineId, name, machineName)
         {
             Model128 = model,
             Create = () => new ZxSpectrum128Machine(model),

@@ -173,7 +173,24 @@ Each step is one reviewable commit with its tests and its documentation.
    - *Not checked:* a real TR-DOS ROM. None was at hand, so neither its boot nor its commands were tried.
    - *Left for step 9:* the current IDE's Boot Disk in Drive A, and its test with a real ROM
      (trdos.test.ts, Q3). Until then TR-DOS starts from 48 BASIC with `RANDOMIZE USR 15616`.
-5. [ ] **The Scorpion** (N2, R1, R2): the core, its ROMs and the host. *Tests:* scorpion.test.ts and Q1.
+5. [x] **The Scorpion** (N2, R1, R2): the core, its ROMs and the host. *Tests:* `ScorpionTests`, from
+   scorpion.test.ts; pentagon-timing.test.ts's measurements, which run on it too; and six scenarios
+   against the C core after every frame, one of which pages all sixteen banks with each $1FFD. Nothing
+   differed. F1, the 128K's times from six runs each, in turns with step 4's build, and the Scorpion's
+   from four:
+
+   | | 1x | 24x | bytes a frame |
+   |---|---|---|---|
+   | 128K, step 4 | 0.307-0.312 ms | 2.772-2.864 ms | 0 |
+   | 128K, now | 0.302-0.313 ms | 2.764-2.886 ms | 0 |
+   | Scorpion ZS-256 | 0.290-0.297 ms | 2.602-2.679 ms | 0 |
+
+   - The Scorpion's own ROM has pages of its own in the machine, so the 128K's ROMs stay whole and a hard
+     reset picks one or the other.
+   - One difference is meant: a tape that is loading or saving is still watched while RAM bank 0 or the
+     service ROM covers 48 BASIC, as while TR-DOS does. The C core stops watching it.
+   - *Not checked:* a real Scorpion ROM, as none was at hand. The tests make their own.
+   - *Not now* (N6): the current IDE's partitions, code injection and snapshots of the Scorpion.
 6. [ ] **The TC2048** (N3, N4): the SCLD, its ports and the wide picture in the core. *Tests:* the
    scld-* tests and Q1.
 7. [ ] **The 2068s** (N3, R2): the chunk map, the AY's ports, the DOCK and `.dck` files. *Tests:* the

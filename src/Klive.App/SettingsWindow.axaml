@@ -17,7 +17,7 @@
                  Text="A new menu bar shows when Klive IDE starts again."
                  FontSize="{DynamicResource Klive.FontSize.100}" Foreground="{DynamicResource Klive.Text.Secondary}" />
     </Grid>
-    <!-- A ROM Klive cannot ship (ZX Spectrum clones plan, R1). -->
+    <!-- ROMs Klive cannot ship (ZX Spectrum clones plan, R1). -->
     <Grid ColumnDefinitions="104,*,Auto,Auto" RowDefinitions="Auto,Auto"
           ColumnSpacing="{DynamicResource Klive.Space.4}" RowSpacing="{DynamicResource Klive.Space.2}">
       <TextBlock Text="TR-DOS ROM" VerticalAlignment="Center" />
@@ -26,6 +26,16 @@
       <Button Grid.Column="2" Name="TrdosRomBrowse" Content="Browse..." />
       <Button Grid.Column="3" Name="TrdosRomForget" Content="Forget" />
       <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Name="TrdosRomNote" MaxWidth="420" HorizontalAlignment="Left"
+                 TextWrapping="Wrap" FontSize="{DynamicResource Klive.FontSize.100}" Foreground="{DynamicResource Klive.Text.Secondary}" />
+    </Grid>
+    <Grid ColumnDefinitions="104,*,Auto,Auto" RowDefinitions="Auto,Auto"
+          ColumnSpacing="{DynamicResource Klive.Space.4}" RowSpacing="{DynamicResource Klive.Space.2}">
+      <TextBlock Text="Scorpion ROM" VerticalAlignment="Center" />
+      <TextBlock Grid.Column="1" Name="ScorpionRomPath" VerticalAlignment="Center"
+                 MaxWidth="260" TextTrimming="PrefixCharacterEllipsis" />
+      <Button Grid.Column="2" Name="ScorpionRomBrowse" Content="Browse..." />
+      <Button Grid.Column="3" Name="ScorpionRomForget" Content="Forget" />
+      <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Name="ScorpionRomNote" MaxWidth="420" HorizontalAlignment="Left"
                  TextWrapping="Wrap" FontSize="{DynamicResource Klive.FontSize.100}" Foreground="{DynamicResource Klive.Text.Secondary}" />
     </Grid>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Klive.Space.2}">

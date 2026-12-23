@@ -18,10 +18,11 @@ public static class MachineSettings
     /// effect as the machine runs, as in the current Klive IDE; another model is another machine,
     /// as there: one that runs or is paused stops, and waits to be started. A model of the same
     /// machine is a hard reset (the 48K's models, the 128K's, or the +2A/+3's); a model of another machine replaces it.
-    /// <paramref name="trdosRom"/> is the user's TR-DOS ROM, if there is one (ZX Spectrum clones plan, R1): another
-    /// one makes another machine of a model that uses it.
+    /// <paramref name="trdosRom"/> and <paramref name="scorpionRom"/> are the user's own ROMs, if there are
+    /// any (ZX Spectrum clones plan, R1): another one makes another machine of a model that uses it.
     /// </summary>
-    public static void Apply(MachineController machine, UserSettings? applied, UserSettings settings, byte[]? trdosRom = null)
+    public static void Apply(
+        MachineController machine, UserSettings? applied, UserSettings settings, byte[]? trdosRom = null, byte[]? scorpionRom = null)
     {
         ArgumentNullException.ThrowIfNull(machine);
         ArgumentNullException.ThrowIfNull(settings);
@@ -31,35 +32,40 @@ public static class MachineSettings
         {
             if (model.Runs(machine.Machine))
             {
-                machine.Configure(m => SelectWithRom(m, model, trdosRom), newMachine: applied is not null);
+                machine.Configure(m => SelectWithRoms(m, model, trdosRom, scorpionRom), newMachine: applied is not null);
             }
             else
             {
                 var made = model.CreateMachine();
-                if (trdosRom is not null)
+                if (trdosRom is not null || scorpionRom is not null)
                 {
-                    SelectWithRom(made, model, trdosRom);
+                    SelectWithRoms(made, model, trdosRom, scorpionRom);
                 }
                 machine.SwitchMachine(made);
                 switched = true;
             }
         }
-        else if (applied.TrdosRomFile != settings.TrdosRomFile && machine.Machine is ZxSpectrum128Machine)
+        else if (machine.Machine is ZxSpectrum128Machine
+            && (applied.TrdosRomFile != settings.TrdosRomFile || applied.ScorpionRomFile != settings.ScorpionRomFile))
         {
-            // The Pentagon starts anew with it, as in the current Klive IDE; the 128K keeps it for the Pentagon.
+            // A clone starts anew with a ROM it uses, as in the current Klive IDE; else it is kept for a
+            // later hard reset. The Scorpion's own ROM has its TR-DOS in it, so it needs no other.
+            var restarts = (model.UsesScorpionRom && applied.ScorpionRomFile != settings.ScorpionRomFile)
+                || (model.UsesTrdosRom && !(model.UsesScorpionRom && scorpionRom is not null)
+                    && applied.TrdosRomFile != settings.TrdosRomFile);
             machine.Configure(
                 m =>
                 {
-                    if (model.UsesTrdosRom)
+                    if (restarts)
                     {
-                        SelectWithRom(m, model, trdosRom);
+                        SelectWithRoms(m, model, trdosRom, scorpionRom);
                     }
                     else
                     {
-                        ((ZxSpectrum128Machine)m).SetTrdosRom(trdosRom);
+                        SetRoms(m, trdosRom, scorpionRom);
                     }
                 },
-                newMachine: model.UsesTrdosRom);
+                newMachine: restarts);
         }
 
         if (applied?.ClockMultiplier != settings.ClockMultiplier)
@@ -85,11 +91,20 @@ public static class MachineSettings
         }
     }
 
-    /* The ROM first: the hard reset connects what it brings */
-    private static void SelectWithRom(IMachine machine, MachineModel model, byte[]? trdosRom)
+    /* The ROMs first: the hard reset boots or connects what they bring */
+    private static void SelectWithRoms(IMachine machine, MachineModel model, byte[]? trdosRom, byte[]? scorpionRom)
     {
-        (machine as ZxSpectrum128Machine)?.SetTrdosRom(trdosRom);
+        SetRoms(machine, trdosRom, scorpionRom);
         model.Select(machine);
+    }
+
+    private static void SetRoms(IMachine machine, byte[]? trdosRom, byte[]? scorpionRom)
+    {
+        if (machine is ZxSpectrum128Machine spectrum)
+        {
+            spectrum.SetTrdosRom(trdosRom);
+            spectrum.SetScorpionRom(scorpionRom);
+        }
     }
 
     /* The snow and the late ULA timing, of the machines that have them (MachineModel.HasUlaOptions) */

@@ -63,11 +63,12 @@ public sealed class SettingsStore(string path)
     private const string EmulatorScreenName = "emulatorScreen";
     private const string ShowKeyboardName = "showKeyboard";
     private const string TrdosRomFileName = "trdosRomFile";
+    private const string ScorpionRomFileName = "scorpionRomFile";
     private static readonly string[] _knownNames =
     [
         ThemeName, AccentName, ZoomName, MacMenuBarName, HiddenStatusBarItemsName, LayoutName, DocumentsName,
         MachineModelName, ClockMultiplierName, SoundLevelName, FastLoadName, SnowEffectName, LateUlaTimingName,
-        EmulatorScreenName, ShowKeyboardName, TrdosRomFileName,
+        EmulatorScreenName, ShowKeyboardName, TrdosRomFileName, ScorpionRomFileName,
     ];
 
     private static readonly JsonDocumentOptions _readOptions =
@@ -153,6 +154,7 @@ public sealed class SettingsStore(string path)
             EmulatorScreen = Read(root, EmulatorScreenName, ctx.ScreenScaling, defaults.EmulatorScreen, Enum.IsDefined, problems),
             ShowKeyboard = Read(root, ShowKeyboardName, ctx.Boolean, defaults.ShowKeyboard, _ => true, problems),
             TrdosRomFile = ReadOptional(root, TrdosRomFileName, ctx.String, System.IO.Path.IsPathFullyQualified, problems),
+            ScorpionRomFile = ReadOptional(root, ScorpionRomFileName, ctx.String, System.IO.Path.IsPathFullyQualified, problems),
         };
         foreach (var (name, value) in root)
         {
@@ -205,6 +207,10 @@ public sealed class SettingsStore(string path)
         if (settings.TrdosRomFile is { } trdosRomFile)
         {
             root[TrdosRomFileName] = trdosRomFile;
+        }
+        if (settings.ScorpionRomFile is { } scorpionRomFile)
+        {
+            root[ScorpionRomFileName] = scorpionRomFile;
         }
 
         if (settings.Layout is { } layout)

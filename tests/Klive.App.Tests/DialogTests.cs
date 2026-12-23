@@ -58,6 +58,35 @@ public class DialogTests
         }
     }
 
+    /* ZX Spectrum clones plan, R1 */
+    [AvaloniaFact]
+    public void The_settings_dialog_takes_a_64K_Scorpion_ROM_beside_the_TR_DOS_ROM()
+    {
+        var folder = Directory.CreateTempSubdirectory("klive-rom-");
+        try
+        {
+            var (trdos, scorpion) = (Path.Combine(folder.FullName, "trdos.rom"), Path.Combine(folder.FullName, "scorpion.rom"));
+            File.WriteAllBytes(trdos, new byte[0x4000]);
+            File.WriteAllBytes(scorpion, new byte[0x10000]);
+            var dialog = new SettingsWindow(new UserSettings { TrdosRomFile = trdos });
+            dialog.Show();
+
+            Assert.False(dialog.PickScorpionRom(trdos));
+            Assert.Equal(
+                "Not a Scorpion ROM: trdos.rom has 16,384 bytes, not 65,536.", dialog.GetControl<TextBlock>("ScorpionRomNote").Text);
+            Assert.True(dialog.PickScorpionRom(scorpion));
+            Assert.Equal((trdos, scorpion), (dialog.Edited.TrdosRomFile, dialog.Edited.ScorpionRomFile));
+
+            dialog.GetControl<Button>("ScorpionRomForget").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal((trdos, null), (dialog.Edited.TrdosRomFile, dialog.Edited.ScorpionRomFile));
+            dialog.Close();
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
     [AvaloniaFact]
     public void About_names_the_version_and_the_platform()
     {

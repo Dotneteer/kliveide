@@ -118,6 +118,7 @@ public sealed class SettingsStoreTests : IDisposable
             EmulatorScreen = ScreenScaling.WholeSteps,
             ShowKeyboard = false,
             TrdosRomFile = Path.GetFullPath("trdos.rom"),
+            ScorpionRomFile = Path.GetFullPath("scorpion.rom"),
         };
         Store().Save(settings);
         var file = File.ReadAllText(FilePath);
@@ -128,12 +129,12 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Equal(settings, Store().Load().Settings);
 
         WriteFile("""
-            { "machineModel": "zx81", "clockMultiplier": 3, "soundLevel": 0.5, "fastLoad": "no", "snowEffect": false, "lateUlaTiming": null, "emulatorScreen": "huge", "trdosRomFile": "trdos.rom" }
+            { "machineModel": "zx81", "clockMultiplier": 3, "soundLevel": 0.5, "fastLoad": "no", "snowEffect": false, "lateUlaTiming": null, "emulatorScreen": "huge", "trdosRomFile": "trdos.rom", "scorpionRomFile": 64 }
             """);
         var load = Store().Load();
 
         Assert.Equal(new UserSettings { SnowEffect = false }, load.Settings);
-        Assert.Equal(7, load.Problems.Count);
+        Assert.Equal(8, load.Problems.Count);
         Assert.Equal(ScreenScaling.Fit, new UserSettings().EmulatorScreen);
         Assert.True(new UserSettings().ShowKeyboard);
         Assert.Equal(1, new UserSettings().ClockMultiplier);

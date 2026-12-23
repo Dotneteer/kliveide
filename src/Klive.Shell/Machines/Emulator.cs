@@ -32,7 +32,7 @@ public sealed class Emulator : DockPanel
     private readonly TextBlock _status;
     private readonly TextBlock _media;
     private readonly TextBlock[] _disks;
-    private readonly TextBlock _drivesNote;
+    private readonly TextBlock _romNote;
     private readonly string?[] _diskErrors = new string?[MachineController.DiskSlots];
     private bool _statusShown = true;
     private bool _pictureOnly;
@@ -61,10 +61,10 @@ public sealed class Emulator : DockPanel
         StatusInformation = Strip("emulatorStatus", _status);
         _media = new TextBlock { Classes = { "placeholder" } };
         _disks = [.. Enumerable.Range(0, MachineController.MaxDrives).Select(_ => new TextBlock { Classes = { "placeholder" } })];
-        _drivesNote = new TextBlock { Classes = { "placeholder" }, IsVisible = false };
+        _romNote = new TextBlock { Classes = { "placeholder" }, IsVisible = false };
         var media = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Children = { _media } };
         media.Children.AddRange(_disks);
-        media.Children.Add(_drivesNote);
+        media.Children.Add(_romNote);
         Media = Strip("emulatorMedia", media);
         VirtualKeyboard = KeyboardFor(machine.Machine);
         Keyboard = Strip("emulatorKeyboard", VirtualKeyboard);
@@ -212,19 +212,19 @@ public sealed class Emulator : DockPanel
         ShowDisks();
     }
 
-    /// <summary>The media strip's text about drives that are not there, or <see langword="null"/>.</summary>
-    public string? DrivesNote => _drivesNote.IsVisible ? _drivesNote.Text : null;
+    /// <summary>The media strip's text about the user's own ROMs, or <see langword="null"/>.</summary>
+    public string? RomNote => _romNote.IsVisible ? _romNote.Text : null;
 
     /// <summary>
-    /// Says in the media strip why a machine that could have drives has none (ZX Spectrum clones plan,
-    /// R1); <see langword="null"/> for a machine with drives, or one that never has them.
+    /// Says in the media strip that a ROM of the user's own is missing or cannot be used, so why a machine
+    /// has no drives or runs other ROMs (ZX Spectrum clones plan, R1); <see langword="null"/> for nothing to say.
     /// </summary>
-    public void SetDrivesNote(string? note, bool isError = false)
+    public void SetRomNote(string? note, bool isError = false)
     {
-        _drivesNote.Text = note;
-        _drivesNote.IsVisible = note is not null;
-        _drivesNote.Classes.Set("error", isError);
-        ToolTip.SetTip(_drivesNote, note);
+        _romNote.Text = note;
+        _romNote.IsVisible = note is not null;
+        _romNote.Classes.Set("error", isError);
+        ToolTip.SetTip(_romNote, note);
         ShowTape();
     }
 
@@ -386,7 +386,7 @@ public sealed class Emulator : DockPanel
         {
             ({ } error, _) => $"Tape: {error}",
             // The disks need the hint's room.
-            (null, null) when Machine.DriveCount > 0 || _drivesNote.IsVisible => "Tape: none",
+            (null, null) when Machine.DriveCount > 0 || _romNote.IsVisible => "Tape: none",
             (null, null) => "Tape: none. Machine › Tape › Select Tape File... puts one in the deck.",
             (null, { } name) when Machine.TapeBlockIndex >= Machine.TapeBlockCount =>
                 $"Tape: {name} · at its end ({Machine.TapeBlockCount} blocks)",

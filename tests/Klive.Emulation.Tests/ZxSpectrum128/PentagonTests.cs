@@ -1,6 +1,6 @@
 // Ported from the current Klive IDE's test/sp128-hw/pentagon-timing.test.ts, commit 9189b86a72 (ZX
 // Spectrum clones plan, Q1): the Pentagon 128's timing beside the 128K's, whose known results prove
-// each measurement. The IDE's flows (code injection) are not here yet.
+// each measurement. The measurements run on the Scorpion too; its own tests are ScorpionTests. The IDE's flows (code injection) are not here yet.
 
 using Klive.Emulation.Machines.ZxSpectrum128;
 using Xunit;
@@ -42,6 +42,7 @@ public class PentagonTests
     [Theory]
     [InlineData(ZxSpectrum128Model.Sinclair128)]
     [InlineData(ZxSpectrum128Model.Pentagon128)]
+    [InlineData(ZxSpectrum128Model.ScorpionZs256)]
     public void Memory_is_contended_only_on_the_128K(ZxSpectrum128Model model)
     {
         var machine = Create(model);
@@ -62,6 +63,7 @@ public class PentagonTests
     [Theory]
     [InlineData(ZxSpectrum128Model.Sinclair128)]
     [InlineData(ZxSpectrum128Model.Pentagon128)]
+    [InlineData(ZxSpectrum128Model.ScorpionZs256)]
     public void Ports_are_contended_only_on_the_128K(ZxSpectrum128Model model)
     {
         var machine = Create(model);
@@ -79,7 +81,8 @@ public class PentagonTests
     [Theory]
     [InlineData(ZxSpectrum128Model.Sinclair128, true)]
     [InlineData(ZxSpectrum128Model.Pentagon128, false)]
-    public void An_unattached_port_reads_the_floating_bus_only_on_the_128K(ZxSpectrum128Model model, bool floatingBus)
+    [InlineData(ZxSpectrum128Model.ScorpionZs256, true)]
+    public void An_unattached_port_reads_the_floating_bus_except_on_the_Pentagon(ZxSpectrum128Model model, bool floatingBus)
     {
         var machine = Create(model);
         for (var offset = 0; offset < 0x1b00; offset++)

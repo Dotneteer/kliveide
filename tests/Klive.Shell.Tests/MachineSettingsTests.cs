@@ -19,23 +19,24 @@ public class MachineSettingsTests
     public void The_models_have_the_current_Klive_IDEs_ids_and_names_in_the_menus_order()
     {
         Assert.Equal(
-            ["sp48/pal", "sp48/ntsc", "sp48/pal-16k", "sp128/sp128", "sp128/pentagon", "spp3e/nofdd", "spp3e/fdd1", "spp3e/fdd2",
+            ["sp48/pal", "sp48/ntsc", "sp48/pal-16k", "sp128/sp128", "sp128/pentagon", "scorpion/zs256", "spp3e/nofdd", "spp3e/fdd1", "spp3e/fdd2",
                 "spp3e/plus2a", "spp3e/plus2a-es", "spp3e/plus3-fdd1", "spp3e/plus3-fdd2", "spp3e/plus3-v40-fdd1",
                 "spp3e/plus3-v40-fdd2", "spp3e/plus3-es-fdd1", "spp3e/plus3-es-fdd2"],
             MachineModels.All.Select(m => m.Id));
         Assert.Equal(
-            ["ZX Spectrum 48K", "ZX Spectrum 48K (NTSC)", "ZX Spectrum 16K", "ZX Spectrum 128K", "Pentagon 128", "ZX Spectrum +2E",
+            ["ZX Spectrum 48K", "ZX Spectrum 48K (NTSC)", "ZX Spectrum 16K", "ZX Spectrum 128K", "Pentagon 128", "Scorpion ZS-256", "ZX Spectrum +2E",
                 "ZX Spectrum +3E (1 FDD)", "ZX Spectrum +3E (2 FDDs)", "ZX Spectrum +2A", "ZX Spectrum +2A (Spanish)",
                 "ZX Spectrum +3 (1 FDD)", "ZX Spectrum +3 (2 FDDs)", "ZX Spectrum +3 v4.0 (1 FDD)",
                 "ZX Spectrum +3 v4.0 (2 FDDs)", "ZX Spectrum +3 (Spanish, 1 FDD)", "ZX Spectrum +3 (Spanish, 2 FDDs)"],
             MachineModels.All.Select(m => m.Name));
         Assert.Equal(
-            ["ZX Spectrum 48K", "ZX Spectrum 48K", "ZX Spectrum 48K", "ZX Spectrum 128K", "ZX Spectrum 128K",
+            ["ZX Spectrum 48K", "ZX Spectrum 48K", "ZX Spectrum 48K", "ZX Spectrum 128K", "ZX Spectrum 128K", "Scorpion ZS-256",
                 .. Enumerable.Repeat("ZX Spectrum +2A/+3/+2E/+3E", 11)],
             MachineModels.All.Select(m => m.MachineName));
         Assert.Same(MachineModels.Sp48Pal, MachineModels.Of("zx81"));
         Assert.Same(MachineModels.Sp48Ntsc, MachineModels.ModelOf(new ZxSpectrum48Machine(ZxSpectrum48Model.Ntsc48)));
         Assert.Same(MachineModels.Sp128Model, MachineModels.ModelOf(new ZxSpectrum128Machine()));
+        Assert.Same(MachineModels.ScorpionZs256, MachineModels.ModelOf(new ZxSpectrum128Machine(ZxSpectrum128Model.ScorpionZs256)));
         Assert.Same(MachineModels.Pentagon128, MachineModels.ModelOf(new ZxSpectrum128Machine(ZxSpectrum128Model.Pentagon128)));
     }
 
@@ -239,6 +240,55 @@ public class MachineSettingsTests
         controller.RunIteration();
         Assert.Equal(2, controller.DriveCount);
         Assert.True(MachineModels.Pentagon128.UsesTrdosRom && !MachineModels.Sp128Model.UsesTrdosRom);
+    }
+
+    /* ZX Spectrum clones plan, N2, R1 */
+    [Fact]
+    public void The_Scorpion_is_a_machine_of_its_own_with_the_128Ks_ROMs_or_the_users()
+    {
+        var (controller, _) = Create();
+        var sp128 = new UserSettings { MachineModel = MachineModels.Sp128Model.Id };
+        MachineSettings.Apply(controller, null, sp128);
+        controller.RunIteration();
+        var first = controller.Machine;
+
+        var settings = sp128 with { MachineModel = MachineModels.ScorpionZs256.Id };
+        MachineSettings.Apply(controller, sp128, settings);
+        controller.RunIteration();
+        var machine = Assert.IsType<ZxSpectrum128Machine>(controller.Machine);
+        Assert.NotSame(first, machine);
+        Assert.Equal((ZxSpectrum128Model.ScorpionZs256, false), (machine.Model, machine.UsesScorpionRom));
+        Assert.Equal((3_500_000, 69_888, 0), (controller.BaseClockFrequency, controller.TactsInFrame, controller.DriveCount));
+        Assert.False(MachineModels.ScorpionZs256.HasUlaOptions);
+
+        // Its own ROM starts it anew, with the drives that ROM's TR-DOS runs.
+        controller.Start(debug: false);
+        RunFrames(controller, 1);
+        var own = settings with { ScorpionRomFile = "/scorpion.rom" };
+        var rom = new byte[RomFile.ScorpionSize];
+        MachineSettings.Apply(controller, settings, own, scorpionRom: rom);
+        controller.RunIteration();
+        Assert.Equal((2, MachineState.Stopped, true), (controller.DriveCount, controller.State, machine.UsesScorpionRom));
+
+        // It has TR-DOS already, so the TR-DOS ROM changes nothing for it, until its own ROM goes.
+        controller.Start(debug: false);
+        RunFrames(controller, 1);
+        var both = own with { TrdosRomFile = "/trdos.rom" };
+        var trdos = new byte[RomFile.TrdosSize];
+        MachineSettings.Apply(controller, own, both, trdos, rom);
+        RunFrames(controller, 1);
+        Assert.Equal(MachineState.Running, controller.State);
+        MachineSettings.Apply(controller, both, both with { ScorpionRomFile = null }, trdos);
+        controller.RunIteration();
+        Assert.Equal((2, MachineState.Stopped, false), (controller.DriveCount, controller.State, machine.UsesScorpionRom));
+
+        // Chosen with the ROMs named already, it is made with them.
+        MachineSettings.Apply(controller, both, both with { MachineModel = MachineModels.Pentagon128.Id }, trdos, rom);
+        controller.RunIteration();
+        Assert.NotSame(machine, controller.Machine);
+        MachineSettings.Apply(controller, both with { MachineModel = MachineModels.Pentagon128.Id }, both, trdos, rom);
+        controller.RunIteration();
+        Assert.True(Assert.IsType<ZxSpectrum128Machine>(controller.Machine).UsesScorpionRom);
     }
 
     [Fact]

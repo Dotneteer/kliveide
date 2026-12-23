@@ -425,8 +425,9 @@ public partial class App : Application
     /* The Machine menu's settings: their check marks follow the settings */
     private readonly List<string> _machineSettingCommands = [];
 
-    /* The user's TR-DOS ROM, as last read */
-    private RomFile? _trdosRom;
+    /* The user's TR-DOS and Scorpion ROMs, as last read */
+    private RomFile _trdosRom = new(null, null);
+    private RomFile _scorpionRom = new(null, null);
 
     /* The settings the main window's machine has, so a change applies only what differs */
     private UserSettings? _machineSettings;
@@ -448,19 +449,15 @@ public partial class App : Application
         var model = MachineModels.Of(Settings.MachineModel);
         // Read again for another model too: the user may have put the file right (ZX Spectrum clones plan, R1).
         if (_machineSettings is null || _machineSettings.TrdosRomFile != Settings.TrdosRomFile
+            || _machineSettings.ScorpionRomFile != Settings.ScorpionRomFile
             || _machineSettings.MachineModel != Settings.MachineModel)
         {
             _trdosRom = RomFile.Read(Settings.TrdosRomFile, RomFile.TrdosSize);
+            _scorpionRom = RomFile.Read(Settings.ScorpionRomFile, RomFile.ScorpionSize);
         }
-        MachineSettings.Apply(window.Machine, _machineSettings, Settings, _trdosRom?.Contents);
-        window.Emulator.SetDrivesNote(
-            (model.UsesTrdosRom, _trdosRom) switch
-            {
-                (true, { Error: { } error }) => $"Disks: cannot use the TR-DOS ROM: {error}",
-                (true, { Contents: null }) => "Disks: a TR-DOS ROM, named in Settings, connects the drives.",
-                _ => null,
-            },
-            isError: _trdosRom?.Error is not null);
+        MachineSettings.Apply(window.Machine, _machineSettings, Settings, _trdosRom.Contents, _scorpionRom.Contents);
+        var (note, isError) = RomNote(model);
+        window.Emulator.SetRomNote(note, isError);
         window.Emulator.MachineName = model.Name;
         MachineName.Text = model.MachineName;
         MachineName.IsEnabled = model.HasUlaOptions;
@@ -470,6 +467,21 @@ public partial class App : Application
         window.Emulator.KeyboardShown = Settings.ShowKeyboard;
         _machineSettings = Settings;
     }
+
+    /* What the media strip says of the user's ROMs (ZX Spectrum clones plan, R1) */
+    private (string? Note, bool IsError) RomNote(MachineModel model) =>
+        (model.UsesScorpionRom, model.UsesTrdosRom) switch
+        {
+            // The machine runs all the same, on the 128K's ROMs.
+            (true, _) when _scorpionRom.Error is { } error => ($"Cannot use the Scorpion ROM: {error}", true),
+            (true, _) when _scorpionRom.Contents is not null => (null, false),
+            (_, true) when _trdosRom.Error is { } error => ($"Disks: cannot use the TR-DOS ROM: {error}", true),
+            (true, _) when _trdosRom.Contents is null =>
+                ("Disks: a Scorpion ROM or a TR-DOS ROM, named in Settings, connects the drives.", false),
+            (_, true) when _trdosRom.Contents is null =>
+                ("Disks: a TR-DOS ROM, named in Settings, connects the drives.", false),
+            _ => (null, false),
+        };
 
     /// <summary>Gives the machine's controls the machine's state: whether each can run, and Run's and Debug's names.</summary>
     private void UpdateMachineCommands()

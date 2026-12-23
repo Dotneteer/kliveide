@@ -11,6 +11,9 @@ public sealed record RomFile(byte[]? Contents, string? Error)
     /// <summary>The size of a TR-DOS ROM.</summary>
     public const int TrdosSize = 0x4000;
 
+    /// <summary>The size of a Scorpion ROM: the 128K editor, 48 BASIC, the service monitor and TR-DOS.</summary>
+    public const int ScorpionSize = 0x10000;
+
     /// <summary>
     /// Reads the ROM at <paramref name="path"/>. It never throws for the file: one that is missing or
     /// not of <paramref name="size"/> bytes is an <see cref="Error"/>.

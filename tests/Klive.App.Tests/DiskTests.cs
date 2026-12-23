@@ -211,20 +211,44 @@ public sealed class DiskTests : IDisposable
     {
         var window = Open(MachineModels.Pentagon128.Id);
         Assert.False(App.FloppyDisks.IsEnabled);
-        Assert.Equal("Disks: a TR-DOS ROM, named in Settings, connects the drives.", window.Emulator.DrivesNote);
+        Assert.Equal("Disks: a TR-DOS ROM, named in Settings, connects the drives.", window.Emulator.RomNote);
 
         App.Apply(App.Settings with { TrdosRomFile = Path.Combine(_folder.FullName, "none.rom") });
-        Assert.StartsWith("Disks: cannot use the TR-DOS ROM: ", window.Emulator.DrivesNote, StringComparison.Ordinal);
+        Assert.StartsWith("Disks: cannot use the TR-DOS ROM: ", window.Emulator.RomNote, StringComparison.Ordinal);
 
         App.Apply(App.Settings with { TrdosRomFile = TrdosRom() });
         WaitUntil(() => window.Machine.DriveCount == 2, "the drives");
         Assert.True(App.FloppyDisks.IsEnabled);
-        Assert.Null(window.Emulator.DrivesNote);
+        Assert.Null(window.Emulator.RomNote);
         Assert.Equal(("Tape: none", "A: no disk", "B: no disk"), Strip(window));
 
         // The 128K says nothing of it.
         Select(window, MachineModels.Sp128Model.Id, drives: 0);
-        Assert.Null(window.Emulator.DrivesNote);
+        Assert.Null(window.Emulator.RomNote);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_Scorpion_has_drives_from_its_own_ROM_or_from_the_TR_DOS_ROM()
+    {
+        var window = Open(MachineModels.ScorpionZs256.Id);
+        Assert.Equal("Disks: a Scorpion ROM or a TR-DOS ROM, named in Settings, connects the drives.", window.Emulator.RomNote);
+
+        App.Apply(App.Settings with { TrdosRomFile = TrdosRom() });
+        WaitUntil(() => window.Machine.DriveCount == 2, "the drives");
+        Assert.Null(window.Emulator.RomNote);
+        Assert.True(App.FloppyDisks.IsEnabled);
+
+        // A ROM that cannot be used is said, though the machine runs with the others.
+        App.Apply(App.Settings with { ScorpionRomFile = App.Settings.TrdosRomFile });
+        Assert.StartsWith("Cannot use the Scorpion ROM: test.rom has 16,384 bytes", window.Emulator.RomNote, StringComparison.Ordinal);
+
+        var path = Path.Combine(_folder.FullName, "scorpion.rom");
+        File.WriteAllBytes(path, new byte[RomFile.ScorpionSize]);
+        App.Apply(App.Settings with { ScorpionRomFile = path, TrdosRomFile = null });
+        WaitUntil(() => window.Machine.Machine is ZxSpectrum128Machine { UsesScorpionRom: true }, "its ROM");
+        Assert.Null(window.Emulator.RomNote);
+        Assert.Equal(2, window.Machine.DriveCount);
         window.Close();
     }
 

@@ -73,7 +73,7 @@ It implements `IMachine`, what the IDE needs of a machine to run it: frames, the
 keys.
 
 `Machines/ZxSpectrum128/` holds the Sinclair 128K, ported from sp128.c: `ZxSpectrum128Machine` and
-`ZxSpectrum128Bus`. Its two ROMs and eight RAM banks are one array, and each 16K slot is an offset
+`ZxSpectrum128Bus`. Its ROMs and RAM banks are one array, and each 16K slot is an offset
 into it, which $7FFD's paging moves. Its floating bus and its contention by slot are its own, as
 in the C core. Its AY answers $FFFD and $BFFD, and its sample joins the beeper's through the
 beeper's hooks. The ROMs are embedded (`Klive.Emulation.Roms.sp128-0.rom` and `sp128-1.rom`).
@@ -83,11 +83,23 @@ the machine one or the other. It boots the 128K's ROMs and differs in timing: it
 interrupt, no contention, so no snow, no late timing, and $FF where the 128K reads the floating bus.
 Its frame starts with the interrupt, 62 T before its tables' first line, so the tables are rotated.
 
-The Pentagon's Beta 128 disk interface is `Beta128` in `Spectrum/`, ported from zx-spectrum-beta128.c,
+The Scorpion ZS-256 is a third model of the class, and to the host a machine of its own. It has the
+48K's raster at the Pentagon's clock, no contention, and the 128K's floating bus.
+
+- It has sixteen RAM banks. $1FFD's bit 4 adds 8 to the bank at $C000, bit 0 puts RAM bank 0 at $0000,
+  where it takes writes, and bit 1 puts the service ROM there. $7FFD's lock does not hold $1FFD.
+- $0000 shows the first of these that is on: RAM bank 0, the service ROM, TR-DOS, the ROM $7FFD selects.
+- Its two paging ports decode more address lines than the 128K's $7FFD, so $7FF9 pages nothing and
+  $3FFD is $1FFD.
+- Its own 64K ROM, which Klive does not ship, comes with `SetScorpionRom` and boots from the next hard
+  reset. Without it the Scorpion boots the 128K's ROMs, and the service ROM reads $FF.
+- The tape traps work on its own ROM only when the ROM has 48 BASIC's tape routines byte for byte.
+
+The Beta 128 disk interface of the Pentagon and the Scorpion is `Beta128` in `Spectrum/`, ported from zx-spectrum-beta128.c,
 over the `Wd1793` controller in `Machines/Common/`, which is no machine's own.
 
-- Klive ships no TR-DOS ROM: `SetTrdosRom` takes one, and the next hard reset of a Pentagon connects the
-  interface. Without a ROM the Pentagon has none.
+- Klive ships no TR-DOS ROM: `SetTrdosRom` takes one, and the next hard reset of a Pentagon or a Scorpion
+  connects the interface. Without a ROM they have none, but the Scorpion's own ROM has TR-DOS in it.
 - An opcode fetch from $3D00-$3DFF with 48 BASIC in pages TR-DOS in, before the fetch reads its byte, and
   one from RAM pages it out. The interface's ports answer only while it is in.
 - The controller is lazy: a port access first plays what fell due since the last one. So whoever reads
@@ -146,7 +158,7 @@ core's 3,500,000 T-states, which the ROM's 50-frame wait between the header and 
 on the 128K and at 2x.
 
 Not ported yet: the history, RZX, DivMMC and Interface 1, each marked with a comment where it
-hooks in, the Scorpion's timing and paging, and the Timex machines
+hooks in, and the Timex machines
 (`.ai/plans/ZX_SPECTRUM_CLONES_PLAN.md`).
 
 ## The tape files
@@ -218,7 +230,8 @@ A scenario that runs its own code under the +2A/+3's ROM 3 must clear bit 4 of F
 as 48 BASIC does. While it is set, that ROM's interrupt handler times the disk motor and pages by the
 system variables, not by what the code wrote to the ports.
 
-`build/sp128-reference.mjs` records the Pentagon too, in the files that start with `pentagon-`, and
+`build/sp128-reference.mjs` records the Pentagon and the Scorpion too, in the files that start with
+`pentagon-` and `scorpion-`, and
 random accesses to the Beta 128's ports in
 `tests/Klive.Emulation.Tests/ZxSpectrum128/Reference/beta128-commands.json` and, with writes,
 `tests/Klive.Emulation.Tests/ZxSpectrum128/Reference/beta128-writes.json`, which
