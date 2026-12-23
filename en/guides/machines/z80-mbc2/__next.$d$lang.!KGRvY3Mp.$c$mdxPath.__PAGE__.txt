@@ -1,0 +1,288 @@
+4:"$Sreact.fragment"
+5:I[7121,[],""]
+6:I[4581,[],""]
+b:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+c:"static/chunks/500-4af1453abe7ff604.js"
+d:"static/chunks/436-a61bef83ba0ff2f4.js"
+e:"static/chunks/app/%5Blang%5D/(docs)/%5B...mdxPath%5D/page-3e9cc379e0bdb1f7.js"
+f:I[826,["545","$b","500","$c","436","$d","25","$e"],"TOCProvider"]
+10:I[4637,["545","$b","500","$c","436","$d","25","$e"],"Sidebar"]
+11:I[6665,["545","$b","500","$c","436","$d","25","$e"],"ClientWrapper"]
+17:"ViewportBoundary"
+18:I[484,[],"$17"]
+19:"MetadataBoundary"
+1a:I[484,[],"$19"]
+1b:"$Sreact.suspense"
+1c:I[6869,[],"IconMark"]
+8:X
+8:C
+9:X
+12:T29c2,---
+description: "Klive emulates the Z80-MBC2, a single-board Z80 computer without a ROM: its terminal, its boot menu and Disk Sets, an SD card that is a folder on your computer, CP/M disks in the File Manager, and running your own machine code with or without CP/M."
+---
+
+import { Callout } from 'nextra/components'
+
+# Using the Z80-MBC2
+
+The Z80-MBC2 is a single-board computer that Fabio Defabis (Just4Fun) designed in 2018: a Z80, 128K of RAM, a few
+logic chips and an ATmega32A microcontroller. It has no ROM. The microcontroller's firmware, **IOS**, loads a
+program into the RAM, starts the Z80, and then serves everything outside the RAM: the serial line, the disks on
+an SD card, the interrupts, a clock and a port expander. With its SD card the board runs CP/M 2.2, CP/M 3 and other
+systems.
+
+Choose it with **Machine › Machine Type** or **Select machine…** (see
+[Choosing a machine](/en/guides/emulator/choosing-a-machine/)). It has one model, `mbc2`.
+
+## The first start
+
+The board has no screen and no keyboard: it talks to a terminal over a serial line. In Klive the emulator window
+is that terminal, and the strip under it has the board's lights and its two buttons.
+
+A new board has no boot mode, so IOS shows its boot menu. The Intel HEX loader works without an SD card; the other
+choices load a file from the card. Your own programs do not need a card either (see
+[Running your own code](#running-your-own-code)).
+
+<Shot
+  src="guides/machines/z80-mbc2/boot-menu.webp"
+  alt="The emulator window of a new Z80-MBC2: IOS's boot menu in green on the terminal, and under it the strip with the HALT, IO_OP, IOS, USER and SD lights and the USER and RESET buttons"
+  caption="A new board shows its boot menu"
+  width={760}
+/>
+
+Press the number or letter of your choice. The board keeps the boot mode, the clock speed, the Disk Set and the
+serial speed, and starts with them the next time. In Klive they are settings of the machine, saved with your
+project, and the **Machine** menu changes the same ones.
+
+**RESET** starts the board again and keeps the RAM. To see the boot menu when a boot mode is stored, hold Shift and
+click **RESET**, or choose **Machine › Boot Mode › Restart to the Boot Menu**. On the board you would hold USER and
+press RESET.
+
+## The SD card is a folder
+
+Klive includes none of the board's software. Its designer publishes the card's files:
+
+1. **Machine › SD Card › Get the Card's Files (Web)** opens the project's page. Download the SD card archive from
+   there and unzip it.
+2. **Machine › SD Card › Choose the Card's Folder...** Pick the folder that has `CPM22.BIN` and the `.DSK` files in it.
+3. Restart to the boot menu and choose what to start.
+
+<Callout type="warning">
+The board's programs write into the files of this folder. Keep the archive or a copy of the folder, or
+choose **Machine › SD Card › Write-Protected**.
+</Callout>
+
+**Machine › Boot Mode** has the board's choices: **Basic**, **Forth**, **Operating System (Disk Set)**,
+**AUTOBOOT.BIN** and **Intel HEX Loader**. **Machine › Disk Set** says which operating system starts:
+
+| Disk Set | System |
+|---|---|
+| 0 | CP/M 2.2 |
+| 1 | QP/M |
+| 2 | CP/M 3 |
+| 3 | UCSD Pascal |
+| 4 | Collapse OS |
+| 5 | Fuzix |
+
+Disk `yy` of Disk Set `x` is the file `DSxNyy.DSK`. CP/M calls the disks A: to P:, so A: of CP/M 2.2 is `DS0N00.DSK`.
+As on the board, a disk file must exist: the card's archive has empty ones.
+
+## Copying files to and from CP/M
+
+The [File Manager](/en/guides/media/file-manager/) opens the CP/M disks. Stop the machine, choose the **SD card**
+drive in one pane and your project or another folder in the other, open a disk with Enter, and copy with F5. The
+[Disk Explorer](/en/guides/media/disk-explorer/) and the `disk` command open a `.DSK` file too.
+
+- The disks on the card can be changed only while the machine is stopped, because CP/M keeps what it read of a
+  directory in memory. A paused machine is not enough.
+- A file outside CP/M's user area 0 shows its area in front of its name, such as `3:GAME.COM`.
+- The disks of UCSD Pascal, Collapse OS and Fuzix are not CP/M disks, and Klive does not open them.
+
+## The terminal
+
+The terminal is a VT100 with 80 columns and 24 lines. **Machine › Terminal** offers the 30 lines of the uTerm, a
+terminal many owners build for the board, and green, amber or white text. CP/M programs with an install program,
+such as word processors, need to be set up for a VT100 or ANSI terminal.
+
+Klive sends the characters you type, on any keyboard layout. Ctrl with a letter sends the control code, and the arrow
+keys send the VT100's sequences. Backspace sends the code 8; **Backspace Sends DEL** changes that. Paste with
+Cmd+V on a Mac, or Ctrl+Shift+V.
+
+**Machine › Serial** sets the line's speed. By default the line waits when the board's receive buffer is full, so
+a long paste arrives whole. **Lose Characters When the Buffer Is Full** makes the line behave as the board's does.
+
+**Machine › Serial › Serial Terminal** opens a second view of the same line in the IDE, with its own history and a
+button that sends a file.
+
+## The lights and the buttons
+
+| Light | Lit while |
+|---|---|
+| HALT | the Z80 has executed `HALT` |
+| IO_OP | the Z80 waits for IOS to serve an `IN` or `OUT` |
+| IOS | a program runs |
+| USER | the program has switched it on |
+| SD | a sector moves to or from the card |
+
+A program can read the **USER** button while you hold it.
+
+## Running your own code
+
+Create a project for the Z80-MBC2 and press **Run**. IOS loads your program and starts it, as it would load a system
+from the card, so nothing has to be typed.
+
+<Shot
+  src="guides/machines/z80-mbc2/run.webp"
+  alt="The emulator window after Run: the terminal shows Hello from the Z80-MBC2! and the characters typed after it, and the strip under it shows the IO_OP and IOS lights lit"
+  caption="The project template after Run: it greets you and sends back what you type"
+  width={760}
+/>
+
+**Machine › Run Programs** chooses where a program runs:
+
+- **On the Bare Board** is the default. The program has the whole machine and starts from RESET.
+- **Under CP/M 2.2** starts CP/M from your card, puts the program on a drive P: that exists only in Klive, and types
+  `P:KLIVE`. Your disks are not touched. The program starts at `$0100` and returns to CP/M with `RET`.
+
+[Z80-MBC2 Development](/en/reference/z80-assembler/z80-mbc2/) explains the ports, the memory rules and the exports.
+
+## Debugging
+
+The debugger, the execution history, reverse debugging, the profiler and state files work on the Z80-MBC2. Stepping
+back over a disk write shows the disk as it was before, and continuing from there puts the old contents back into the
+file.
+
+The 128K of RAM is four banks of 32K. The Memory and Disassembly views name them `0`, `1` and `2`, which take turns at
+`$0000-$7FFF`, and `C`, the common bank at `$8000-$FFFF`. A breakpoint can belong to one bank.
+
+All of the board's devices are behind two ports: `OUT (1)` stores the number of an operation, and port 0 carries its
+data. So Klive names the operation, not only the port:
+
+- **Machine › I/O Log** lists each access with its operation, such as `STORE` with `SELDISK`, and shows a sector as
+  one row. Turn on **Each byte** to see the 512 bytes.
+- The **Z80-MBC2 IOS** panel in the Debug activity shows the stored operation, the disk, track and sector, the last
+  disk error, the interrupts, the serial buffers and the clock. While IOS holds the Z80 in reset, it says so, and the
+  **Z80 CPU** panel shows no register values.
+- The disassembly comments `OUT (1),A` with the operation when the instruction before it loads A with a number.
+
+<Shot
+  src="guides/machines/z80-mbc2/ios-panel.webp"
+  alt="The Z80-MBC2 IOS panel: the stored operation and its bytes, the bank, the card and disk, the interrupts, the serial line's speed and buffers, the system flags, the clock module and the clock speed"
+  caption="The Z80-MBC2 IOS panel while the project template runs"
+  width={320}
+/>
+
+To stop when a program selects a disk, set a breakpoint on writes to port 1 with the condition `VAL == 9`, the
+operation's number: `bp-set $01 -o -if "VAL == 9"`.
+
+<Callout type="info">
+Nobody has published how long IOS holds the Z80 for each operation, so Klive uses assumed times. Code without I/O has
+exact timing; a loop with `IN` and `OUT` in it can take a different time on a real board.
+</Callout>
+
+## The modules
+
+**Machine › Modules** fits the clock module (**Real-Time Clock (DS3231)**, fitted at first), which takes your
+computer's date and time at every RESET, the **Port Expander (MCP23017)** and the **Printer Adapter (to a File)**.
+Fitting or removing a module restarts the machine.
+
+### The port expander
+
+With the port expander fitted, a panel of its 16 pins appears under the board's lights. Each light shows the level of
+its pin, and the arrow shows its direction: ← an input, → an output. Click an input to connect it to ground, and click
+again to let it go.
+
+<Shot
+  src="guides/machines/z80-mbc2/gpio-panel.webp"
+  alt="The Z80-MBC2's terminal, its strip of lights and buttons, and under it the port expander's panel: two rows of eight pins, each with a light and an arrow; GPA2 is connected to ground, and GPB2 is dark with it"
+  caption="A program copies port A to port B; the switch on GPA2 is on"
+  width={760}
+/>
+
+A free input reads 1 only if the program has turned on its pull-up, so a program that reads switches starts with
+operations 05h-08h. On CP/M's drive A:, `MBASIC GPELED` blinks the light of GPA5.
+
+### The printer
+
+The printer adapter sits on the port expander's pins, so it brings the expander with it and takes the panel's place.
+Everything the machine prints goes to the end of the text file `mbc2-printer.txt` in Klive's `KliveExports` folder;
+**Machine › Modules › Open the Printed Text** opens it. Klive never empties the file: delete it to start a new one.
+
+In CP/M 2.2, type `MBASIC SPP` first: it turns the printer port on until the next RESET. Then `PIP LST:=FILE.TXT` prints
+a file, and **Ctrl+P** at the prompt prints what appears on the terminal. Without `MBASIC SPP`, CP/M drops the text.
+
+## About the machine
+
+The Z80-MBC2's hardware and firmware are Fabio Defabis's, published under the GNU General Public License 3.0 in the
+[Z80-MBC2 repository](https://github.com/SuperFabius/Z80-MBC2). Klive's emulation, its Intel HEX loader and its
+terminal are its own code. The SD card's archive holds the work of many authors under their own terms, which is why
+you download it yourself.
+
+## Related
+
+- [Z80-MBC2 Development](/en/reference/z80-assembler/z80-mbc2/)
+- [Machine types](/en/reference/machine-types/#z80-mbc2)a:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$4","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Lf",null,{"value":[{"value":"The first start","id":"the-first-start","depth":2},{"value":"The SD card is a folder","id":"the-sd-card-is-a-folder","depth":2},{"value":"Copying files to and from CP/M","id":"copying-files-to-and-from-cpm","depth":2},{"value":"The terminal","id":"the-terminal","depth":2},{"value":"The lights and the buttons","id":"the-lights-and-the-buttons","depth":2},{"value":"Running your own code","id":"running-your-own-code","depth":2},{"value":"Debugging","id":"debugging","depth":2},{"value":"The modules","id":"the-modules","depth":2},{"value":"The port expander","id":"the-port-expander","depth":3},{"value":"The printer","id":"the-printer","depth":3},{"value":"About the machine","id":"about-the-machine","depth":2},{"value":"Related","id":"related","depth":2}],"children":[["$","$L10",null,{}],["$","$L11",null,{"metadata":{"description":"Klive emulates the Z80-MBC2, a single-board Z80 computer without a ROM: its terminal, its boot menu and Disk Sets, an SD card that is a folder on your computer, CP/M disks in the File Manager, and running your own machine code with or without CP/M.","title":"Using the Z80-MBC2","filePath":"content/en/guides/machines/z80-mbc2.mdx","timestamp":1794936969000},"sourceCode":"$12","children":["$L13","$L14"]}]]}]}],null,"$L15"]}],"p":"$@16","v":null,"s":"$9"}}]]
+3:[["children",{"s":{"n":"mdxPath","t":"c","k":"guides/machines/z80-mbc2","s":["unraveling-book"]},"h":131136,"d":{"r":["$","$4","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@7","v":"$8","s":"$9"},"c":"$Qa"}]]
+2:[["children",{"s":"(docs)","h":262176,"c":"$Q3"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error","klive-live-stats","unraveling-book"]},"h":393328,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":262224,"c":"$Q1"},"h":{"r":["$","$4","h",{"children":[null,["$","$L18",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1a",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Using the Z80-MBC2 - Klive IDE"}],["$","meta","1",{"name":"description","content":"Klive emulates the Z80-MBC2, a single-board Z80 computer without a ROM: its terminal, its boot menu and Disk Sets, an SD card that is a folder on your computer, CP/M disks in the File Manager, and running your own machine code with or without CP/M."}],["$","link","2",{"rel":"alternate","hrefLang":"en","href":"/en/guides/machines/z80-mbc2/"}],["$","meta","3",{"property":"og:title","content":"Klive IDE Documentation"}],["$","meta","4",{"property":"og:description","content":"The comprehensive guide to Klive IDE"}],["$","meta","5",{"name":"twitter:card","content":"summary"}],["$","meta","6",{"name":"twitter:title","content":"Klive IDE Documentation"}],["$","meta","7",{"name":"twitter:description","content":"The comprehensive guide to Klive IDE"}],["$","link","8",{"rel":"icon","href":"/images/klive-logo.svg"}],["$","$L1c","9",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1d","v":null,"s":"$9"}},"u":"$@1e","b":"b5sWN0wclpN3uUvZsuCF2"}
+1f:I[8500,["545","$b","500","$c","436","$d","25","$e"],""]
+20:I[721,["545","$b","500","$c","436","$d","25","$e"],"HeadingAnchor"]
+50:I[484,[],"OutletBoundary"]
+13:["$","div",null,{"id":"nextra-skip-nav"}]
+14:["$","main",null,{"data-pagefind-body":true,"children":[false,[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Using the Z80-MBC2","$undefined"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The Z80-MBC2 is a single-board computer that Fabio Defabis (Just4Fun) designed in 2018: a Z80, 128K of RAM, a few\nlogic chips and an ATmega32A microcontroller. It has no ROM. The microcontroller’s firmware, ",["$","strong",null,{"children":"IOS"}],", loads a\nprogram into the RAM, starts the Z80, and then serves everything outside the RAM: the serial line, the disks on\nan SD card, the interrupts, a clock and a port expander. With its SD card the board runs CP/M 2.2, CP/M 3 and other\nsystems."]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Choose it with ",["$","strong",null,{"children":"Machine › Machine Type"}]," or ",["$","strong",null,{"children":"Select machine…"}]," (see\n",["$","$L1f",null,{"href":"/en/guides/emulator/choosing-a-machine/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Choosing a machine"}],"). It has one model, ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"mbc2"}],"."]}],"\n",["$","h2",null,{"id":"the-first-start","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["The first start",["$","$L20",null,{"id":"the-first-start"}]]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"The board has no screen and no keyboard: it talks to a terminal over a serial line. In Klive the emulator window\nis that terminal, and the strip under it has the board’s lights and its two buttons."}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["A new board has no boot mode, so IOS shows its boot menu. The Intel HEX loader works without an SD card; the other\nchoices load a file from the card. Your own programs do not need a card either (see\n",["$","a",null,{"href":"#running-your-own-code","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Running your own code"}],")."]}],"\n",["$","figure",null,{"className":"Shot_figure__sblVn","style":{"maxWidth":"760px"},"children":[["$","figcaption",null,{"className":"Shot_label__LxtzD","children":["$undefined",["$","span",null,{"children":"A new board shows its boot menu"}]]}],["$","a",null,{"className":"Shot_frame__pOeOr","href":"/images/en/guides/machines/z80-mbc2/boot-menu.webp","target":"_blank","rel":"noopener noreferrer","children":[["$","img",null,{"src":"/images/en/guides/machines/z80-mbc2/boot-menu.webp","alt":"The emulator window of a new Z80-MBC2: IOS's boot menu in green on the terminal, and under it the strip with the HALT, IO_OP, IOS, USER and SD lights and the USER and RESET buttons","loading":"lazy","decoding":"async"}],[]]}]]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Press the number or letter of your choice. The board keeps the boot mode, the clock speed, the Disk Set and the\nserial speed, and starts with them the next time. In Klive they are settings of the machine, saved with your\nproject, and the ",["$","strong",null,{"children":"Machine"}]," menu changes the same ones."]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","strong",null,{"children":"RESET"}]," starts the board again and keeps the RAM. To see the boot menu when a boot mode is stored, hold Shift and\nclick ","$L21",", or choose ","$L22",". On the board you would hold USER and\npress RESET."]}],"\n","$L23","\n","$L24","\n","$L25","\n","$L26","\n","$L27","\n","$L28","\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n","$L32","\n","$L33","\n","$L34","\n","$L35","\n","$L36","\n","$L37","\n","$L38","\n","$L39","\n","$L3a","\n","$L3b","\n","$L3c","\n","$L3d","\n","$L3e","\n","$L3f","\n","$L40","\n","$L41","\n","$L42","\n","$L43","\n","$L44","\n","$L45","\n","$L46","\n","$L47","\n","$L48","\n","$L49","\n","$L4a","\n","$L4b","\n","$L4c","\n","$L4d","\n","$L4e","\n","$L4f"]]}]
+15:["$","$L50",null,{"children":["$","$1b",null,{"name":"Next.MetadataOutlet","children":"$@51"}]}]
+1e:true
+9:300
+21:["$","strong",null,{"children":"RESET"}]
+22:["$","strong",null,{"children":"Machine › Boot Mode › Restart to the Boot Menu"}]
+23:["$","h2",null,{"id":"the-sd-card-is-a-folder","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["The SD card is a folder",["$","$L20",null,{"id":"the-sd-card-is-a-folder"}]]}]
+24:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Klive includes none of the board’s software. Its designer publishes the card’s files:"}]
+25:["$","ol",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-decimal x:ms-6","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Machine › SD Card › Get the Card’s Files (Web)"}]," opens the project’s page. Download the SD card archive from\nthere and unzip it."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Machine › SD Card › Choose the Card’s Folder…"}]," Pick the folder that has ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"CPM22.BIN"}]," and the ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".DSK"}]," files in it."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"Restart to the boot menu and choose what to start."}],"\n"]}]
+26:["$","div",null,{"className":"nextra-callout x:overflow-x-auto x:not-first:mt-[1.25em] x:flex x:rounded-lg x:border x:py-[.5em] x:pe-[1em] x:contrast-more:border-current! x:bg-yellow-50 x:dark:bg-yellow-700/30 x:text-yellow-700 x:dark:text-yellow-500 x:border-yellow-700","children":[["$","div",null,{"className":"x:select-none x:text-[1.25em] x:ps-[.6em] x:pe-[.4em]","style":{"fontFamily":"\"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\""},"data-pagefind-ignore":"all","children":["$","svg",null,{"viewBox":"0 0 16 16","fill":"currentColor","height":".8em","className":"x:mt-[.3em]","children":["$","path",null,{"d":"M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"}]}]}],["$","div",null,{"className":"x:w-full x:min-w-0","children":["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The board’s programs write into the files of this folder. Keep the archive or a copy of the folder, or\nchoose ",["$","strong",null,{"children":"Machine › SD Card › Write-Protected"}],"."]}]}]]}]
+27:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","strong",null,{"children":"Machine › Boot Mode"}]," has the board’s choices: ",["$","strong",null,{"children":"Basic"}],", ",["$","strong",null,{"children":"Forth"}],", ",["$","strong",null,{"children":"Operating System (Disk Set)"}],",\n",["$","strong",null,{"children":"AUTOBOOT.BIN"}]," and ",["$","strong",null,{"children":"Intel HEX Loader"}],". ",["$","strong",null,{"children":"Machine › Disk Set"}]," says which operating system starts:"]}]
+28:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Disk Set","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"System","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"0","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"CP/M 2.2","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"QP/M","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"2","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"CP/M 3","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"3","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"UCSD Pascal","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"4","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Collapse OS","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"5","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Fuzix","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]]}]]}]
+29:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Disk ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"yy"}]," of Disk Set ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"x"}]," is the file ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"DSxNyy.DSK"}],". CP/M calls the disks A: to P:, so A: of CP/M 2.2 is ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"DS0N00.DSK"}],".\nAs on the board, a disk file must exist: the card’s archive has empty ones."]}]
+2a:["$","h2",null,{"id":"copying-files-to-and-from-cpm","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Copying files to and from CP/M",["$","$L20",null,{"id":"copying-files-to-and-from-cpm"}]]}]
+2b:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The ",["$","$L1f",null,{"href":"/en/guides/media/file-manager/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"File Manager"}]," opens the CP/M disks. Stop the machine, choose the ",["$","strong",null,{"children":"SD card"}],"\ndrive in one pane and your project or another folder in the other, open a disk with Enter, and copy with F5. The\n",["$","$L1f",null,{"href":"/en/guides/media/disk-explorer/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Disk Explorer"}]," and the ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"disk"}]," command open a ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".DSK"}]," file too."]}]
+2c:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":"The disks on the card can be changed only while the machine is stopped, because CP/M keeps what it read of a\ndirectory in memory. A paused machine is not enough."}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["A file outside CP/M’s user area 0 shows its area in front of its name, such as ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"3:GAME.COM"}],"."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"The disks of UCSD Pascal, Collapse OS and Fuzix are not CP/M disks, and Klive does not open them."}],"\n"]}]
+2d:["$","h2",null,{"id":"the-terminal","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["The terminal",["$","$L20",null,{"id":"the-terminal"}]]}]
+2e:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The terminal is a VT100 with 80 columns and 24 lines. ",["$","strong",null,{"children":"Machine › Terminal"}]," offers the 30 lines of the uTerm, a\nterminal many owners build for the board, and green, amber or white text. CP/M programs with an install program,\nsuch as word processors, need to be set up for a VT100 or ANSI terminal."]}]
+2f:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Klive sends the characters you type, on any keyboard layout. Ctrl with a letter sends the control code, and the arrow\nkeys send the VT100’s sequences. Backspace sends the code 8; ",["$","strong",null,{"children":"Backspace Sends DEL"}]," changes that. Paste with\nCmd+V on a Mac, or Ctrl+Shift+V."]}]
+30:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","strong",null,{"children":"Machine › Serial"}]," sets the line’s speed. By default the line waits when the board’s receive buffer is full, so\na long paste arrives whole. ",["$","strong",null,{"children":"Lose Characters When the Buffer Is Full"}]," makes the line behave as the board’s does."]}]
+31:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","strong",null,{"children":"Machine › Serial › Serial Terminal"}]," opens a second view of the same line in the IDE, with its own history and a\nbutton that sends a file."]}]
+32:["$","h2",null,{"id":"the-lights-and-the-buttons","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["The lights and the buttons",["$","$L20",null,{"id":"the-lights-and-the-buttons"}]]}]
+33:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Light","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Lit while","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"HALT","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["the Z80 has executed ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"HALT"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"IO_OP","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["the Z80 waits for IOS to serve an ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"IN"}]," or ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"OUT"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"IOS","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"a program runs","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"USER","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the program has switched it on","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"SD","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"a sector moves to or from the card","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]]}]]}]
+34:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["A program can read the ",["$","strong",null,{"children":"USER"}]," button while you hold it."]}]
+35:["$","h2",null,{"id":"running-your-own-code","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Running your own code",["$","$L20",null,{"id":"running-your-own-code"}]]}]
+36:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Create a project for the Z80-MBC2 and press ",["$","strong",null,{"children":"Run"}],". IOS loads your program and starts it, as it would load a system\nfrom the card, so nothing has to be typed."]}]
+37:["$","figure",null,{"className":"Shot_figure__sblVn","style":{"maxWidth":"760px"},"children":[["$","figcaption",null,{"className":"Shot_label__LxtzD","children":["$undefined",["$","span",null,{"children":"The project template after Run: it greets you and sends back what you type"}]]}],["$","a",null,{"className":"Shot_frame__pOeOr","href":"/images/en/guides/machines/z80-mbc2/run.webp","target":"_blank","rel":"noopener noreferrer","children":[["$","img",null,{"src":"/images/en/guides/machines/z80-mbc2/run.webp","alt":"The emulator window after Run: the terminal shows Hello from the Z80-MBC2! and the characters typed after it, and the strip under it shows the IO_OP and IOS lights lit","loading":"lazy","decoding":"async"}],[]]}]]}]
+38:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","strong",null,{"children":"Machine › Run Programs"}]," chooses where a program runs:"]}]
+39:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"On the Bare Board"}]," is the default. The program has the whole machine and starts from RESET."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Under CP/M 2.2"}]," starts CP/M from your card, puts the program on a drive P: that exists only in Klive, and types\n",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"P:KLIVE"}],". Your disks are not touched. The program starts at ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$0100"}]," and returns to CP/M with ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"RET"}],"."]}],"\n"]}]
+3a:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","$L1f",null,{"href":"/en/reference/z80-assembler/z80-mbc2/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Z80-MBC2 Development"}]," explains the ports, the memory rules and the exports."]}]
+3b:["$","h2",null,{"id":"debugging","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Debugging",["$","$L20",null,{"id":"debugging"}]]}]
+3c:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"The debugger, the execution history, reverse debugging, the profiler and state files work on the Z80-MBC2. Stepping\nback over a disk write shows the disk as it was before, and continuing from there puts the old contents back into the\nfile."}]
+3d:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The 128K of RAM is four banks of 32K. The Memory and Disassembly views name them ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"0"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"1"}]," and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"2"}],", which take turns at\n",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$0000-$7FFF"}],", and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"C"}],", the common bank at ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$8000-$FFFF"}],". A breakpoint can belong to one bank."]}]
+3e:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["All of the board’s devices are behind two ports: ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"OUT (1)"}]," stores the number of an operation, and port 0 carries its\ndata. So Klive names the operation, not only the port:"]}]
+3f:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Machine › I/O Log"}]," lists each access with its operation, such as ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"STORE"}]," with ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"SELDISK"}],", and shows a sector as\none row. Turn on ",["$","strong",null,{"children":"Each byte"}]," to see the 512 bytes."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["The ",["$","strong",null,{"children":"Z80-MBC2 IOS"}]," panel in the Debug activity shows the stored operation, the disk, track and sector, the last\ndisk error, the interrupts, the serial buffers and the clock. While IOS holds the Z80 in reset, it says so, and the\n",["$","strong",null,{"children":"Z80 CPU"}]," panel shows no register values."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["The disassembly comments ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"OUT (1),A"}]," with the operation when the instruction before it loads A with a number."]}],"\n"]}]
+40:["$","figure",null,{"className":"Shot_figure__sblVn","style":{"maxWidth":"320px"},"children":[["$","figcaption",null,{"className":"Shot_label__LxtzD","children":["$undefined",["$","span",null,{"children":"The Z80-MBC2 IOS panel while the project template runs"}]]}],["$","a",null,{"className":"Shot_frame__pOeOr","href":"/images/en/guides/machines/z80-mbc2/ios-panel.webp","target":"_blank","rel":"noopener noreferrer","children":[["$","img",null,{"src":"/images/en/guides/machines/z80-mbc2/ios-panel.webp","alt":"The Z80-MBC2 IOS panel: the stored operation and its bytes, the bank, the card and disk, the interrupts, the serial line's speed and buffers, the system flags, the clock module and the clock speed","loading":"lazy","decoding":"async"}],[]]}]]}]
+41:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["To stop when a program selects a disk, set a breakpoint on writes to port 1 with the condition ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"VAL == 9"}],", the\noperation’s number: ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bp-set $01 -o -if \"VAL == 9\""}],"."]}]
+42:["$","div",null,{"className":"nextra-callout x:overflow-x-auto x:not-first:mt-[1.25em] x:flex x:rounded-lg x:border x:py-[.5em] x:pe-[1em] x:contrast-more:border-current! x:bg-blue-100 x:dark:bg-blue-900/30 x:text-blue-700 x:dark:text-blue-400 x:border-blue-700 x:dark:border-blue-600","children":[["$","div",null,{"className":"x:select-none x:text-[1.25em] x:ps-[.6em] x:pe-[.4em]","style":"$26:props:children:0:props:style","data-pagefind-ignore":"all","children":["$","svg",null,{"viewBox":"0 0 16 16","fill":"currentColor","height":".8em","className":"x:mt-[.3em]","children":["$","path",null,{"d":"M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"}]}]}],["$","div",null,{"className":"x:w-full x:min-w-0","children":["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Nobody has published how long IOS holds the Z80 for each operation, so Klive uses assumed times. Code without I/O has\nexact timing; a loop with ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"IN"}]," and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"OUT"}]," in it can take a different time on a real board."]}]}]]}]
+43:["$","h2",null,{"id":"the-modules","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["The modules",["$","$L20",null,{"id":"the-modules"}]]}]
+44:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","strong",null,{"children":"Machine › Modules"}]," fits the clock module (",["$","strong",null,{"children":"Real-Time Clock (DS3231)"}],", fitted at first), which takes your\ncomputer’s date and time at every RESET, the ",["$","strong",null,{"children":"Port Expander (MCP23017)"}]," and the ",["$","strong",null,{"children":"Printer Adapter (to a File)"}],".\nFitting or removing a module restarts the machine."]}]
+45:["$","h3",null,{"id":"the-port-expander","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["The port expander",["$","$L20",null,{"id":"the-port-expander"}]]}]
+46:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"With the port expander fitted, a panel of its 16 pins appears under the board’s lights. Each light shows the level of\nits pin, and the arrow shows its direction: ← an input, → an output. Click an input to connect it to ground, and click\nagain to let it go."}]
+47:["$","figure",null,{"className":"Shot_figure__sblVn","style":{"maxWidth":"760px"},"children":[["$","figcaption",null,{"className":"Shot_label__LxtzD","children":["$undefined",["$","span",null,{"children":"A program copies port A to port B; the switch on GPA2 is on"}]]}],["$","a",null,{"className":"Shot_frame__pOeOr","href":"/images/en/guides/machines/z80-mbc2/gpio-panel.webp","target":"_blank","rel":"noopener noreferrer","children":[["$","img",null,{"src":"/images/en/guides/machines/z80-mbc2/gpio-panel.webp","alt":"The Z80-MBC2's terminal, its strip of lights and buttons, and under it the port expander's panel: two rows of eight pins, each with a light and an arrow; GPA2 is connected to ground, and GPB2 is dark with it","loading":"lazy","decoding":"async"}],[]]}]]}]
+48:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["A free input reads 1 only if the program has turned on its pull-up, so a program that reads switches starts with\noperations 05h-08h. On CP/M’s drive A:, ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"MBASIC GPELED"}]," blinks the light of GPA5."]}]
+49:["$","h3",null,{"id":"the-printer","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["The printer",["$","$L20",null,{"id":"the-printer"}]]}]
+4a:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The printer adapter sits on the port expander’s pins, so it brings the expander with it and takes the panel’s place.\nEverything the machine prints goes to the end of the text file ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"mbc2-printer.txt"}]," in Klive’s ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"KliveExports"}]," folder;\n",["$","strong",null,{"children":"Machine › Modules › Open the Printed Text"}]," opens it. Klive never empties the file: delete it to start a new one."]}]
+4b:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["In CP/M 2.2, type ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"MBASIC SPP"}]," first: it turns the printer port on until the next RESET. Then ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"PIP LST:=FILE.TXT"}]," prints\na file, and ",["$","strong",null,{"children":"Ctrl+P"}]," at the prompt prints what appears on the terminal. Without ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"MBASIC SPP"}],", CP/M drops the text."]}]
+4c:["$","h2",null,{"id":"about-the-machine","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["About the machine",["$","$L20",null,{"id":"about-the-machine"}]]}]
+4d:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The Z80-MBC2’s hardware and firmware are Fabio Defabis’s, published under the GNU General Public License 3.0 in the\n",["$","a",null,{"href":"https://github.com/SuperFabius/Z80-MBC2","target":"_blank","rel":"noreferrer","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":["Z80-MBC2 repository",[" ",["$","svg",null,{"fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":1.7,"viewBox":"0 0 24 24","height":"1em","className":"x:inline x:align-baseline x:shrink-0","children":[["$","path",null,{"d":"M7 17L17 7"}],["$","path",null,{"d":"M7 7h10v10"}]]}]]]}],". Klive’s emulation, its Intel HEX loader and its\nterminal are its own code. The SD card’s archive holds the work of many authors under their own terms, which is why\nyou download it yourself."]}]
+4e:["$","h2",null,{"id":"related","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Related",["$","$L20",null,{"id":"related"}]]}]
+4f:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":["$","$L1f",null,{"href":"/en/reference/z80-assembler/z80-mbc2/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Z80-MBC2 Development"}]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["$","$L1f",null,{"href":"/en/reference/machine-types/#z80-mbc2","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Machine types"}]}],"\n"]}]
+51:null
+9:C
+7:"$undefined"
+1d:"$undefined"
+16:"$undefined"

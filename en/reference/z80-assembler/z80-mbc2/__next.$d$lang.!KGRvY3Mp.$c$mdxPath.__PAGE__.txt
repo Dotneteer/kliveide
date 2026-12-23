@@ -1,0 +1,333 @@
+4:"$Sreact.fragment"
+5:I[7121,[],""]
+6:I[4581,[],""]
+b:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+c:"static/chunks/500-4af1453abe7ff604.js"
+d:"static/chunks/436-a61bef83ba0ff2f4.js"
+e:"static/chunks/app/%5Blang%5D/(docs)/%5B...mdxPath%5D/page-3e9cc379e0bdb1f7.js"
+f:I[826,["545","$b","500","$c","436","$d","25","$e"],"TOCProvider"]
+10:I[4637,["545","$b","500","$c","436","$d","25","$e"],"Sidebar"]
+11:I[6665,["545","$b","500","$c","436","$d","25","$e"],"ClientWrapper"]
+17:"ViewportBoundary"
+18:I[484,[],"$17"]
+19:"MetadataBoundary"
+1a:I[484,[],"$19"]
+1b:"$Sreact.suspense"
+1c:I[6869,[],"IconMark"]
+8:X
+8:C
+9:X
+12:T1d7e,---
+description: "Assemble, run, debug, and export machine code for the Z80-MBC2 with the Klive assembler: .model Z80MBC2, the two ports and IOS's operations, the banks, interrupts, where code goes, running under CP/M 2.2, and the Intel HEX, AUTOBOOT.BIN and .COM exports."
+---
+
+# Z80-MBC2 Development
+
+Klive assembles machine code for the Z80-MBC2, runs it in the emulated machine, debugs it at the source level, and
+exports it in the forms the board loads.
+
+*Applies to: Z80-MBC2*
+
+## Quick Start
+
+Create a project for the Z80-MBC2. Its `code/code.kz80.asm` sends a greeting to the terminal, blinks the USER light, and
+sends back every character you type:
+
+```z80klive
+    .model Z80MBC2
+
+EXECUTE   .equ 0        ; the operation's data
+STORE     .equ 1        ; the operation's number (write)
+SERIAL_RX .equ 1        ; a received character (read)
+USER_LED  .equ 00H      ; the operation that sets the USER light: bit 0
+SERIAL_TX .equ 01H      ; the operation that sends a character
+
+    .org 0000H
+
+Start:
+    ld sp,8000H
+    ld hl,Greeting
+Greet:
+    ld a,(hl)
+    or a
+    jr z,Main
+    call Send
+    inc hl
+    jr Greet
+
+; DE counts the turns of the loop; the light follows bit 5 of D
+Main:
+    ld de,0
+Loop:
+    in a,(SERIAL_RX)
+    cp 0FFH
+    call nz,Send
+    inc de
+    ld a,e
+    or a
+    jr nz,Loop
+    ld a,USER_LED
+    out (STORE),a
+    ld a,d
+    rlca
+    rlca
+    rlca
+    out (EXECUTE),a
+    jr Loop
+
+; Sends the character in A; changes B
+Send:
+    ld b,a
+    ld a,SERIAL_TX
+    out (STORE),a
+    ld a,b
+    out (EXECUTE),a
+    ret
+
+Greeting:
+    .defm "Hello from the Z80-MBC2!"
+    .defb 13, 10, 0
+```
+
+Press **Run** to start it, or **Debug** to start it under the debugger. No SD card is needed. A second template,
+`systick`, counts seconds with the board's timer interrupt.
+
+The board has no ROM, so nothing has set the stack: the program does it first.
+
+## The ports
+
+The board decodes only the lowest address bit, so it has two ports:
+
+| Port | OUT | IN |
+|---|---|---|
+| 1 | store the number of the operation to run | a received character, or FFh if there is none |
+| 0 | a data byte for the stored operation | a data byte from the stored operation |
+
+To do something, a program stores the operation's number in port 1, then writes or reads its data bytes on port 0. When
+the last byte has passed, the stored number becomes FFh, "no operation", so each use stores it again. Reading a
+character needs no operation.
+
+These operations take data from the Z80:
+
+| Number | Name | Bytes | What it does |
+|---|---|---|---|
+| 00h | USER LED | 1 | bit 0 switches the USER light |
+| 01h | SERIAL TX | 1 | sends a character; the Z80 waits while the transmit buffer is full |
+| 03h, 04h | GPIOA, GPIOB | 1 | the port expander's outputs |
+| 05h, 06h | IODIRA, IODIRB | 1 | its directions; 1 is an input |
+| 07h, 08h | GPPUA, GPPUB | 1 | its pull-ups |
+| 09h | SELDISK | 1 | opens a disk of the current Disk Set, 0-99 |
+| 0Ah | SELTRACK | 2 | the track, 0-511, low byte first |
+| 0Bh | SELSECT | 1 | the sector, 0-31 |
+| 0Ch | WRITESECT | 512 | writes the sector |
+| 0Dh | SETBANK | 1 | the bank at `$0000-$7FFF`, 0-2 |
+| 0Eh | SETIRQ | 1 | turns interrupts on: bit 0 a received character, bit 1 the Systick timer |
+| 0Fh | SETTICK | 1 | the timer's period in ms, 1-255; 100 after RESET |
+| 10h | SETOPT | 1 | bit 0: CP/M's warm boot message |
+| 11h | SETSPP | 1 | turns the port expander's pins into a printer port until RESET; any value but 0 asks the printer for a line feed after each carriage return |
+| 12h | WRSPP | 1 | prints a character, without waiting for the printer |
+
+These give data to it:
+
+| Number | Name | Bytes | What it returns |
+|---|---|---|---|
+| 80h | USER KEY | 1 | 1 while the USER button is down |
+| 81h, 82h | GPIOA, GPIOB | 1 | the port expander's pins |
+| 83h | SYSFLAGS | 1 | bit 0 Autoexec is on; 1 a clock module is fitted; 2 a character waits; 3 the last read of port 1 found none; 4 the warm boot message is on |
+| 84h | DATETIME | 7 | seconds, minutes, hours, day, month, year, temperature |
+| 85h | ERRDISK | 1 | the last disk error; 0 is none |
+| 86h | READSECT | 512 | the sector |
+| 87h | SDMOUNT | 1 | mounts the SD card and returns the error itself |
+| 88h | ATXBUFF | 1 | the free places in the transmit buffer |
+| 89h | SYSIRQ | 1 | what caused the interrupt, as in SETIRQ; reading clears it |
+| 8Ah | GETSPP | 1 | 0 before SETSPP; C9h when the printer is ready |
+
+A character FFh and "no character" look the same on port 1; bit 3 of SYSFLAGS tells them apart.
+
+A program that uses the disks starts with SDMOUNT. After SELDISK and the sector's address, READSECT and `INIR` read it;
+ERRDISK then says whether it worked.
+
+## Interrupts
+
+Both interrupts use the Z80's `INT` line. Set `IM 1` and put the handler at `$0038`. The handler reads SYSIRQ to learn
+the cause; for a received character it must also read port 1.
+
+IOS keeps one stored operation. If a handler stores its own between the main program's `OUT (1)` and the data, the main
+program's data goes to the wrong operation. Wrap each operation of the main program in `DI` and `EI`, as the `systick`
+template does.
+
+## Memory
+
+| Addresses | What is there |
+|---|---|
+| `$0000-$7FFF` | bank 0, 1 or 2, chosen with SETBANK; bank 0 after RESET |
+| `$8000-$FFFF` | the common bank, always the same |
+
+It is all RAM. A program that changes banks runs from the common bank while it does, with its stack there too.
+
+## Where code goes
+
+Code with no `.org` starts at `$0000`, and code may go anywhere in the 64K; `.bank` is not available. The Z80 always
+starts at `$0000`, so when the program's entry point is elsewhere, IOS puts a jump at `$0000-$0002`, and code
+there is refused.
+
+The program starts at the entry point the build names, or at its lowest address. RESET loads and starts it again,
+until you choose a boot mode.
+
+**Inject** writes the code into the memory the Z80 sees now, without starting it.
+
+## Running under CP/M 2.2
+
+With **Machine › Run Programs › Under CP/M 2.2** and your SD card's folder chosen, Run and Debug start CP/M 2.2 and run
+the program from it as `KLIVE.COM`:
+
+```z80klive
+    .model Z80MBC2
+
+BDOS:   .equ 5
+
+    .org 0100H
+
+Start:
+    ld de,Text
+    ld c,9              ; BDOS function 9: print up to the $
+    call BDOS
+    ret                 ; back to CP/M
+
+Text:
+    .defm "Hello from CP/M!"
+    .defb 13, 10, "$"
+```
+
+- The first instruction is at `$0100`, and the program can use memory up to `$D1FF`, below CP/M.
+- The program is on a drive P: that Klive keeps in memory, and stays there until you Run on the bare board or choose a
+  boot mode. While it is there, P: is not the disk `DS0N15.DSK` of your card.
+- CP/M starts with Autoexec off for this run. Your setting does not change.
+- `klive run` has no SD card, so it runs programs on the bare board only.
+
+## Export
+
+**Export code** and the `expc` command write one of three files:
+
+| Format | For | Rules |
+|---|---|---|
+| Intel HEX (`.hex`) | the board's Intel HEX loader: send the file over the serial line | nothing at `$FCF0` or above, where the loader is |
+| `AUTOBOOT.BIN` (`-f bin`) | the SD card: boot mode 4 loads it at `$0000` | |
+| CP/M program (`-f com`) | a CP/M disk: copy it there with the [File Manager](/en/guides/media/file-manager/) | the rules of CP/M above |
+
+To try the HEX file in Klive, choose **Machine › Boot Mode › Intel HEX Loader**, press **RESET**, and paste the file
+into the terminal. **File › Open File…** loads a `.hex` file and starts it at once.
+
+See [Using the Z80-MBC2](/en/guides/machines/z80-mbc2/).a:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$4","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Lf",null,{"value":[{"value":"Quick Start","id":"quick-start","depth":2},{"value":"The ports","id":"the-ports","depth":2},{"value":"Interrupts","id":"interrupts","depth":2},{"value":"Memory","id":"memory","depth":2},{"value":"Where code goes","id":"where-code-goes","depth":2},{"value":"Running under CP/M 2.2","id":"running-under-cpm-22","depth":2},{"value":"Export","id":"export","depth":2}],"children":[["$","$L10",null,{}],["$","$L11",null,{"metadata":{"description":"Assemble, run, debug, and export machine code for the Z80-MBC2 with the Klive assembler: .model Z80MBC2, the two ports and IOS's operations, the banks, interrupts, where code goes, running under CP/M 2.2, and the Intel HEX, AUTOBOOT.BIN and .COM exports.","title":"Z80-MBC2 Development","filePath":"content/en/reference/z80-assembler/z80-mbc2.mdx","timestamp":1794936969000},"sourceCode":"$12","children":["$L13","$L14"]}]]}]}],null,"$L15"]}],"p":"$@16","v":null,"s":"$9"}}]]
+3:[["children",{"s":{"n":"mdxPath","t":"c","k":"reference/z80-assembler/z80-mbc2","s":["unraveling-book"]},"h":131136,"d":{"r":["$","$4","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@7","v":"$8","s":"$9"},"c":"$Qa"}]]
+2:[["children",{"s":"(docs)","h":262176,"c":"$Q3"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error","klive-live-stats","unraveling-book"]},"h":393328,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":262224,"c":"$Q1"},"h":{"r":["$","$4","h",{"children":[null,["$","$L18",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1a",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Z80-MBC2 Development - Klive IDE"}],["$","meta","1",{"name":"description","content":"Assemble, run, debug, and export machine code for the Z80-MBC2 with the Klive assembler: .model Z80MBC2, the two ports and IOS's operations, the banks, interrupts, where code goes, running under CP/M 2.2, and the Intel HEX, AUTOBOOT.BIN and .COM exports."}],["$","link","2",{"rel":"alternate","hrefLang":"en","href":"/en/reference/z80-assembler/z80-mbc2/"}],["$","meta","3",{"property":"og:title","content":"Klive IDE Documentation"}],["$","meta","4",{"property":"og:description","content":"The comprehensive guide to Klive IDE"}],["$","meta","5",{"name":"twitter:card","content":"summary"}],["$","meta","6",{"name":"twitter:title","content":"Klive IDE Documentation"}],["$","meta","7",{"name":"twitter:description","content":"The comprehensive guide to Klive IDE"}],["$","link","8",{"rel":"icon","href":"/images/klive-logo.svg"}],["$","$L1c","9",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1d","v":null,"s":"$9"}},"u":"$@1e","b":"b5sWN0wclpN3uUvZsuCF2"}
+1f:I[721,["545","$b","500","$c","436","$d","25","$e"],"HeadingAnchor"]
+20:"ToggleWordWrapButton"
+21:I[9023,["545","$b","500","$c","436","$d","25","$e"],"$20"]
+22:I[7976,["545","$b","500","$c","436","$d","25","$e"],"CopyToClipboard"]
+6d:I[484,[],"OutletBoundary"]
+13:["$","div",null,{"id":"nextra-skip-nav"}]
+14:["$","main",null,{"data-pagefind-body":true,"children":[false,[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Z80-MBC2 Development","$undefined"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Klive assembles machine code for the Z80-MBC2, runs it in the emulated machine, debugs it at the source level, and\nexports it in the forms the board loads."}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","em",null,{"children":"Applies to: Z80-MBC2"}]}],"\n",["$","h2",null,{"id":"quick-start","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Quick Start",["$","$L1f",null,{"id":"quick-start"}]]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Create a project for the Z80-MBC2. Its ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"code/code.kz80.asm"}]," sends a greeting to the terminal, blinks the USER light, and\nsends back every character you type:"]}],"\n",["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L21",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L22",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":[["$","span",null,{"children":[["$","span",null,{"style":{"color":"#C586C0"},"children":"    .model"}],["$","span",null,{"style":{"color":"#B5890F"},"children":" Z80MBC2"}]]}],"\n",["$","span",null,{"children":" "}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"EXECUTE"}],["$","span",null,{"style":{"color":"#C586C0"},"children":"   .equ"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" 0"}],["$","span",null,{"style":{"color":"#6A9955"},"children":"        ; the operation's data"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"STORE"}],["$","span",null,{"style":{"color":"#C586C0"},"children":"     .equ"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" 1"}],["$","span",null,{"style":{"color":"#6A9955"},"children":"        ; the operation's number (write)"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"SERIAL_RX"}],["$","span",null,{"style":{"color":"#C586C0"},"children":" .equ"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" 1"}],["$","span",null,{"style":{"color":"#6A9955"},"children":"        ; a received character (read)"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"USER_LED"}],["$","span",null,{"style":{"color":"#C586C0"},"children":"  .equ"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" 00H"}],["$","span",null,{"style":{"color":"#6A9955"},"children":"      ; the operation that sets the USER light: bit 0"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"SERIAL_TX"}],["$","span",null,{"style":{"color":"#C586C0"},"children":" .equ"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" 01H"}],["$","span",null,{"style":{"color":"#6A9955"},"children":"      ; the operation that sends a character"}]]}],"\n",["$","span",null,{"children":" "}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#C586C0"},"children":"    .org"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" 0000H"}]]}],"\n",["$","span",null,{"children":" "}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"Start"}],"$L23"]}],"\n","$L24","\n","$L25","\n","$L26","\n","$L27","\n","$L28","\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n","$L32","\n","$L33","\n","$L34","\n","$L35","\n","$L36","\n","$L37","\n","$L38","\n","$L39","\n","$L3a","\n","$L3b","\n","$L3c","\n","$L3d","\n","$L3e","\n","$L3f","\n","$L40","\n","$L41","\n","$L42","\n","$L43","\n","$L44","\n","$L45","\n","$L46","\n","$L47","\n","$L48","\n","$L49","\n","$L4a","\n","$L4b","\n","$L4c","\n","$L4d"]}]]}]]}],"\n","$L4e","\n","$L4f","\n","$L50","\n","$L51","\n","$L52","\n","$L53","\n","$L54","\n","$L55","\n","$L56","\n","$L57","\n","$L58","\n","$L59","\n","$L5a","\n","$L5b","\n","$L5c","\n","$L5d","\n","$L5e","\n","$L5f","\n","$L60","\n","$L61","\n","$L62","\n","$L63","\n","$L64","\n","$L65","\n","$L66","\n","$L67","\n","$L68","\n","$L69","\n","$L6a","\n","$L6b","\n","$L6c"]]}]
+15:["$","$L6d",null,{"children":["$","$1b",null,{"name":"Next.MetadataOutlet","children":"$@6e"}]}]
+1e:true
+81:I[8500,["545","$b","500","$c","436","$d","25","$e"],""]
+9:300
+23:["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}]
+24:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" sp"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#4D8061"},"children":"8000H"}]]}]
+25:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" hl"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#B5890F"},"children":"Greeting"}]]}]
+26:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"Greet"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}]]}]
+27:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" a"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":",("}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":"hl"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":")"}]]}]
+28:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    or"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" a"}]]}]
+29:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    jr"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" z"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#B5890F"},"children":"Main"}]]}]
+2a:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    call"}],["$","span",null,{"style":{"color":"#B5890F"},"children":" Send"}]]}]
+2b:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    inc"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" hl"}]]}]
+2c:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    jr"}],["$","span",null,{"style":{"color":"#B5890F"},"children":" Greet"}]]}]
+2d:["$","span",null,{"children":" "}]
+2e:["$","span",null,{"children":["$","span",null,{"style":{"color":"#6A9955"},"children":"; DE counts the turns of the loop; the light follows bit 5 of D"}]}]
+2f:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"Main"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}]]}]
+30:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" de"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#4D8061"},"children":"0"}]]}]
+31:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#C586C0","fontWeight":"bold"},"children":"Loop"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}]]}]
+32:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    in"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" a"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":",("}],["$","span",null,{"style":{"color":"#B5890F"},"children":"SERIAL_RX"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":")"}]]}]
+33:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    cp"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" 0FFH"}]]}]
+34:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    call"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" nz"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#B5890F"},"children":"Send"}]]}]
+35:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    inc"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" de"}]]}]
+36:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" a"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":"e"}]]}]
+37:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    or"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" a"}]]}]
+38:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    jr"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" nz"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#C586C0","fontWeight":"bold"},"children":"Loop"}]]}]
+39:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" a"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#B5890F"},"children":"USER_LED"}]]}]
+3a:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    out"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":" ("}],["$","span",null,{"style":{"color":"#B5890F"},"children":"STORE"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":"),"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":"a"}]]}]
+3b:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" a"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":"d"}]]}]
+3c:["$","span",null,{"children":["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    rlca"}]}]
+3d:["$","span",null,{"children":["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    rlca"}]}]
+3e:["$","span",null,{"children":["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    rlca"}]}]
+3f:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    out"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":" ("}],["$","span",null,{"style":{"color":"#B5890F"},"children":"EXECUTE"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":"),"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":"a"}]]}]
+40:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    jr"}],["$","span",null,{"style":{"color":"#C586C0","fontWeight":"bold"},"children":" Loop"}]]}]
+41:["$","span",null,{"children":" "}]
+42:["$","span",null,{"children":["$","span",null,{"style":{"color":"#6A9955"},"children":"; Sends the character in A; changes B"}]}]
+43:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"Send"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}]]}]
+44:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" b"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":"a"}]]}]
+45:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" a"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#B5890F"},"children":"SERIAL_TX"}]]}]
+46:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    out"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":" ("}],["$","span",null,{"style":{"color":"#B5890F"},"children":"STORE"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":"),"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":"a"}]]}]
+47:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" a"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":"b"}]]}]
+48:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    out"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":" ("}],["$","span",null,{"style":{"color":"#B5890F"},"children":"EXECUTE"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":"),"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":"a"}]]}]
+49:["$","span",null,{"children":["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ret"}]}]
+4a:["$","span",null,{"children":" "}]
+4b:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"Greeting"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}]]}]
+4c:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#C586C0"},"children":"    .defm"}],["$","span",null,{"style":{"color":"#FF6B35"},"children":" \"Hello from the Z80-MBC2!\""}]]}]
+4d:["$","span",null,{"children":[["$","span",null,{"style":{"color":"#C586C0"},"children":"    .defb"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" 13"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":", "}],["$","span",null,{"style":{"color":"#4D8061"},"children":"10"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":", "}],["$","span",null,{"style":{"color":"#4D8061"},"children":"0"}]]}]
+4e:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Press ",["$","strong",null,{"children":"Run"}]," to start it, or ",["$","strong",null,{"children":"Debug"}]," to start it under the debugger. No SD card is needed. A second template,\n",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"systick"}],", counts seconds with the board’s timer interrupt."]}]
+4f:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"The board has no ROM, so nothing has set the stack: the program does it first."}]
+50:["$","h2",null,{"id":"the-ports","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["The ports",["$","$L1f",null,{"id":"the-ports"}]]}]
+51:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"The board decodes only the lowest address bit, so it has two ports:"}]
+52:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Port","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"OUT","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"IN","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"store the number of the operation to run","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"a received character, or FFh if there is none","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"0","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"a data byte for the stored operation","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"a data byte from the stored operation","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]]}]]}]
+53:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"To do something, a program stores the operation’s number in port 1, then writes or reads its data bytes on port 0. When\nthe last byte has passed, the stored number becomes FFh, “no operation”, so each use stores it again. Reading a\ncharacter needs no operation."}]
+54:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"These operations take data from the Z80:"}]
+55:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Number","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Name","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Bytes","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"What it does","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"00h","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"USER LED","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"bit 0 switches the USER light","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"01h","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"SERIAL TX","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"sends a character; the Z80 waits while the transmit buffer is full","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"03h, 04h","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"GPIOA, GPIOB","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the port expander’s outputs","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"05h, 06h","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"IODIRA, IODIRB","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"its directions; 1 is an input","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"07h, 08h","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"GPPUA, GPPUB","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],"$L6f"],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],"$L70","$L71","$L72","$L73","$L74","$L75","$L76","$L77","$L78","$L79"]}]]}]
+56:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"These give data to it:"}]
+57:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Number","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Name","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Bytes","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"What it returns","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"80h","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"USER KEY","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"1 while the USER button is down","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"81h, 82h","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"GPIOA, GPIOB","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the port expander’s pins","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"83h","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"SYSFLAGS","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"bit 0 Autoexec is on; 1 a clock module is fitted; 2 a character waits; 3 the last read of port 1 found none; 4 the warm boot message is on","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"84h","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"DATETIME","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"7","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"seconds, minutes, hours, day, month, year, temperature","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"85h","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"ERRDISK","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],"$L7a","$L7b"],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],"$L7c","$L7d","$L7e","$L7f","$L80"]}]]}]
+58:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"A character FFh and “no character” look the same on port 1; bit 3 of SYSFLAGS tells them apart."}]
+59:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["A program that uses the disks starts with SDMOUNT. After SELDISK and the sector’s address, READSECT and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"INIR"}]," read it;\nERRDISK then says whether it worked."]}]
+5a:["$","h2",null,{"id":"interrupts","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Interrupts",["$","$L1f",null,{"id":"interrupts"}]]}]
+5b:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Both interrupts use the Z80’s ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"INT"}]," line. Set ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"IM 1"}]," and put the handler at ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$0038"}],". The handler reads SYSIRQ to learn\nthe cause; for a received character it must also read port 1."]}]
+5c:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["IOS keeps one stored operation. If a handler stores its own between the main program’s ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"OUT (1)"}]," and the data, the main\nprogram’s data goes to the wrong operation. Wrap each operation of the main program in ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"DI"}]," and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"EI"}],", as the ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"systick"}],"\ntemplate does."]}]
+5d:["$","h2",null,{"id":"memory","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Memory",["$","$L1f",null,{"id":"memory"}]]}]
+5e:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Addresses","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"What is there","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$0000-$7FFF"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"bank 0, 1 or 2, chosen with SETBANK; bank 0 after RESET","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$8000-$FFFF"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the common bank, always the same","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]]}]]}]
+5f:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"It is all RAM. A program that changes banks runs from the common bank while it does, with its stack there too."}]
+60:["$","h2",null,{"id":"where-code-goes","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Where code goes",["$","$L1f",null,{"id":"where-code-goes"}]]}]
+61:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Code with no ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".org"}]," starts at ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$0000"}],", and code may go anywhere in the 64K; ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".bank"}]," is not available. The Z80 always\nstarts at ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$0000"}],", so when the program’s entry point is elsewhere, IOS puts a jump at ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$0000-$0002"}],", and code\nthere is refused."]}]
+62:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"The program starts at the entry point the build names, or at its lowest address. RESET loads and starts it again,\nuntil you choose a boot mode."}]
+63:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","strong",null,{"children":"Inject"}]," writes the code into the memory the Z80 sees now, without starting it."]}]
+64:["$","h2",null,{"id":"running-under-cpm-22","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Running under CP/M 2.2",["$","$L1f",null,{"id":"running-under-cpm-22"}]]}]
+65:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["With ",["$","strong",null,{"children":"Machine › Run Programs › Under CP/M 2.2"}]," and your SD card’s folder chosen, Run and Debug start CP/M 2.2 and run\nthe program from it as ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"KLIVE.COM"}],":"]}]
+66:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L21",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L22",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":[["$","span",null,{"children":[["$","span",null,{"style":{"color":"#C586C0"},"children":"    .model"}],["$","span",null,{"style":{"color":"#B5890F"},"children":" Z80MBC2"}]]}],"\n",["$","span",null,{"children":" "}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"BDOS"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}],["$","span",null,{"style":{"color":"#C586C0"},"children":"   .equ"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" 5"}]]}],"\n",["$","span",null,{"children":" "}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#C586C0"},"children":"    .org"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" 0100H"}]]}],"\n",["$","span",null,{"children":" "}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"Start"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" de"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#B5890F"},"children":"Text"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ld"}],["$","span",null,{"style":{"color":"#2B7CB3"},"children":" c"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":","}],["$","span",null,{"style":{"color":"#4D8061"},"children":"9"}],["$","span",null,{"style":{"color":"#6A9955"},"children":"              ; BDOS function 9: print up to the $"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    call"}],["$","span",null,{"style":{"color":"#B5890F"},"children":" BDOS"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#569CD6","fontWeight":"bold"},"children":"    ret"}],["$","span",null,{"style":{"color":"#6A9955"},"children":"                 ; back to CP/M"}]]}],"\n",["$","span",null,{"children":" "}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#B5890F"},"children":"Text"}],["$","span",null,{"style":{"color":"#A4A4A4","fontWeight":"bold"},"children":":"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#C586C0"},"children":"    .defm"}],["$","span",null,{"style":{"color":"#FF6B35"},"children":" \"Hello from CP/M!\""}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"color":"#C586C0"},"children":"    .defb"}],["$","span",null,{"style":{"color":"#4D8061"},"children":" 13"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":", "}],["$","span",null,{"style":{"color":"#4D8061"},"children":"10"}],["$","span",null,{"style":{"color":"#A4A4A4"},"children":", "}],["$","span",null,{"style":{"color":"#FF6B35"},"children":"\"$\""}]]}]]}]]}]]}]
+67:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":["The first instruction is at ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$0100"}],", and the program can use memory up to ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$D1FF"}],", below CP/M."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["The program is on a drive P: that Klive keeps in memory, and stays there until you Run on the bare board or choose a\nboot mode. While it is there, P: is not the disk ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"DS0N15.DSK"}]," of your card."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"CP/M starts with Autoexec off for this run. Your setting does not change."}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"klive run"}]," has no SD card, so it runs programs on the bare board only."]}],"\n"]}]
+68:["$","h2",null,{"id":"export","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Export",["$","$L1f",null,{"id":"export"}]]}]
+69:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","strong",null,{"children":"Export code"}]," and the ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"expc"}]," command write one of three files:"]}]
+6a:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Format","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"For","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Rules","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":["Intel HEX (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".hex"}],")"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the board’s Intel HEX loader: send the file over the serial line","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["nothing at ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$FCF0"}]," or above, where the loader is"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"AUTOBOOT.BIN"}]," (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"-f bin"}],")"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["the SD card: boot mode 4 loads it at ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$0000"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["CP/M program (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"-f com"}],")"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["a CP/M disk: copy it there with the ",["$","$L81",null,{"href":"/en/guides/media/file-manager/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"File Manager"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the rules of CP/M above","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]]}]]}]
+6b:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["To try the HEX file in Klive, choose ",["$","strong",null,{"children":"Machine › Boot Mode › Intel HEX Loader"}],", press ",["$","strong",null,{"children":"RESET"}],", and paste the file\ninto the terminal. ",["$","strong",null,{"children":"File › Open File…"}]," loads a ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".hex"}]," file and starts it at once."]}]
+6c:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["See ",["$","$L81",null,{"href":"/en/guides/machines/z80-mbc2/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Using the Z80-MBC2"}],"."]}]
+6e:null
+9:C
+6f:["$","td",null,{"children":"its pull-ups","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]
+70:["$","tr",null,{"children":[["$","td",null,{"children":"09h","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"SELDISK","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"opens a disk of the current Disk Set, 0-99","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+71:["$","tr",null,{"children":[["$","td",null,{"children":"0Ah","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"SELTRACK","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"2","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the track, 0-511, low byte first","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+72:["$","tr",null,{"children":[["$","td",null,{"children":"0Bh","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"SELSECT","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the sector, 0-31","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+73:["$","tr",null,{"children":[["$","td",null,{"children":"0Ch","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"WRITESECT","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"512","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"writes the sector","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+74:["$","tr",null,{"children":[["$","td",null,{"children":"0Dh","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"SETBANK","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["the bank at ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"$$0000-$7FFF"}],", 0-2"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+75:["$","tr",null,{"children":[["$","td",null,{"children":"0Eh","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"SETIRQ","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"turns interrupts on: bit 0 a received character, bit 1 the Systick timer","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+76:["$","tr",null,{"children":[["$","td",null,{"children":"0Fh","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"SETTICK","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the timer’s period in ms, 1-255; 100 after RESET","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+77:["$","tr",null,{"children":[["$","td",null,{"children":"10h","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"SETOPT","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"bit 0: CP/M’s warm boot message","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+78:["$","tr",null,{"children":[["$","td",null,{"children":"11h","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"SETSPP","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"turns the port expander’s pins into a printer port until RESET; any value but 0 asks the printer for a line feed after each carriage return","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+79:["$","tr",null,{"children":[["$","td",null,{"children":"12h","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"WRSPP","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"prints a character, without waiting for the printer","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+7a:["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]
+7b:["$","td",null,{"children":"the last disk error; 0 is none","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]
+7c:["$","tr",null,{"children":[["$","td",null,{"children":"86h","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"READSECT","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"512","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the sector","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+7d:["$","tr",null,{"children":[["$","td",null,{"children":"87h","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"SDMOUNT","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"mounts the SD card and returns the error itself","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+7e:["$","tr",null,{"children":[["$","td",null,{"children":"88h","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"ATXBUFF","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the free places in the transmit buffer","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+7f:["$","tr",null,{"children":[["$","td",null,{"children":"89h","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"SYSIRQ","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"what caused the interrupt, as in SETIRQ; reading clears it","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+80:["$","tr",null,{"children":[["$","td",null,{"children":"8Ah","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"GETSPP","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"0 before SETSPP; C9h when the printer is ready","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+7:"$undefined"
+1d:"$undefined"
+16:"$undefined"
