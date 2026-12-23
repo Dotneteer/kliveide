@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { tapeBlocksOf } from "@common/headless/tapeBlocks";
 import type { TapeDataBlock } from "@common/structs/TapeDataBlock";
+import { NEXT_PROFILES, type NextProfileId } from "@emu/machines/zxNext/nextProfiles";
 import { createSession, type NextTestSession } from "../../harness/zxnext";
 import { edgeStep, side } from "../audio/_audio-helpers";
 
 /*
- * The Next's tape (catalogue TAPE-001 - TAPE-008).
+ * The Next's tape (catalogue TAPE-001 - TAPE-008, TAPE-012).
  *
  * (TAPE-009 is the audio series' beeper article.)
  *
@@ -39,8 +40,8 @@ function tapOf(data: Uint8Array): TapeDataBlock[] {
 
 const PAYLOAD = new Uint8Array([...Array(64)].map((_, i) => (i * 37 + 11) & 0xff));
 
-async function basic(): Promise<NextTestSession> {
-  const s = await createSession({ audioSampleRate: RATE });
+async function basic(profile?: NextProfileId): Promise<NextTestSession> {
+  const s = await createSession({ audioSampleRate: RATE, profile });
   await s.prepareBasic();
   return s;
 }
@@ -247,5 +248,51 @@ Start:  di
     back.runUntilReady({ maxFrames: 5 });
     expect(back.peek(0xbf00)).toBe(1);
     expect([...back.peekBytes(0xe000, PAYLOAD.length)]).toEqual([...PAYLOAD]);
+  });
+
+  // --- As the ROM's SA-ALL: the header, a pause, the data. The ROM waits 50 HALTs, over 3,500,000 T-states of
+  //     real time under NextZXOS's +3 timing; 52 are over it in every timing, wherever in a frame the wait starts.
+  //     Every profile: core 3.03 has no 28 MHz read wait, the earlier ones do
+  const cases = Object.values(NEXT_PROFILES).flatMap(({ id }) =>
+    ["3.5", "7", "14", "28"].map((mhz, speed) => ({ profile: id, mhz, speed }))
+  );
+  it.each(cases)("TAPE-012: a header and its data make one standard tape file ($profile, $mhz MHz)", async ({ profile, speed }) => {
+    const s = await basic(profile);
+    s.poke(0xc000, PAYLOAD);
+    await s.loadCode(
+      `
+        .org $8000
+Start:  di
+        nextreg $07,${speed}
+        nextreg $08,$50
+        ld ix,$c000
+        ld de,17
+        xor a
+        call $04c2            ; SA-BYTES, the header
+        ei
+        ld b,52
+Pause:  halt
+        djnz Pause
+        ld ix,$c000
+        ld de,${PAYLOAD.length}
+        ld a,$ff
+        call $04c2            ; SA-BYTES, the data
+        di
+        nextreg $7f,$a5
+        jr $
+`,
+      { entry: "Start" }
+    );
+    s.runUntilReady({ maxFrames: 700 });
+    s.runFrames(2);
+    const saved = s.savedTape();
+    expect(saved).toBeDefined();
+    const parsed = tapeBlocksOf(saved!.contents);
+    if ("error" in parsed) throw new Error(parsed.error);
+    const block = (flag: number, data: Uint8Array) => {
+      const bytes = [flag, ...data];
+      return [...bytes, bytes.reduce((x, b) => x ^ b, 0)];
+    };
+    expect(parsed.blocks.map((b) => [...b.data])).toEqual([block(0x00, PAYLOAD.slice(0, 17)), block(0xff, PAYLOAD)]);
   });
 });

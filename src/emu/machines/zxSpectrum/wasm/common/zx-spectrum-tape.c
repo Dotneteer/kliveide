@@ -18,6 +18,15 @@
 #endif
 
 /*
+ * The length of the MIC pulse an edge has just ended, and the hook that marks a pulse's start. A core whose
+ * "now" is not its CPU's T-states (the Next) defines both; the default measures in the core's own time.
+ */
+#ifndef SP48_TAPE_SAVE_PULSE_LENGTH
+#define SP48_TAPE_SAVE_PULSE_LENGTH() (sp48Tacts - sp48TapeSaveLastMicBitTact)
+#define SP48_TAPE_SAVE_PULSE_START() ((void)0)
+#endif
+
+/*
  * The level every pulse after the pilot is XORed with: 1 when the pilot has an even number of
  * pulses. A tape is a train of *edges*: each pulse flips the level. The player below sets absolute
  * levels instead - pilot pulse k high when k is even, then SYNC1 low, SYNC2 high, each bit low then
@@ -94,6 +103,7 @@ static void resetTapeSaveCapture(void) {
   sp48TapeSaveBitOffset = 0u;
   sp48TapeSaveDataByte = 0u;
   sp48TapeSaveLastMicBitTact = sp48Tacts;
+  SP48_TAPE_SAVE_PULSE_START();
   sp48TapeSavePilotPulseCount = 0u;
   sp48TapeSavedRevision = 0u;
   sp48TapeClearSavedBlocks();
@@ -102,6 +112,7 @@ static void resetTapeSaveCapture(void) {
 static void beginTapeSaveCapture(void) {
   resetTapeSaveCapture();
   sp48TapeSaveLastMicBitTact = sp48Tacts;
+  SP48_TAPE_SAVE_PULSE_START();
 }
 
 static void resetTapePlayback(void) {
@@ -224,10 +235,11 @@ void sp48TapeProcessMicBit(uint32_t micBit) {
     return;
   }
 
-  const uint32_t length = sp48Tacts - sp48TapeSaveLastMicBitTact;
+  const uint32_t length = SP48_TAPE_SAVE_PULSE_LENGTH();
   const uint32_t pulse = sp48TapeClassifySavePulse(length);
   sp48TapeSaveMicBit = nextMicBit;
   sp48TapeSaveLastMicBitTact = sp48Tacts;
+  SP48_TAPE_SAVE_PULSE_START();
   sp48TapeSaveLastPulse = (uint8_t)pulse;
 
   const uint32_t diagnosticFlagsBefore = sp48DiagnosticFlags;
