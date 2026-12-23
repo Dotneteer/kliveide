@@ -2,10 +2,10 @@
 // each clock multiplier of Machine › Speed, against the PAL frame's 19.97 ms. A multiplier keeps
 // real time while its frames take less than that. The plan records the numbers this prints.
 //
-//   dotnet run -c Release build/zx-spectrum-48-benchmark.cs [tc2048]
+//   dotnet run -c Release build/zx-spectrum-48-benchmark.cs [tc2048 | tc2068 | ts2068]
 //
-// With `tc2048` it measures the Timex TC2048 (ZX Spectrum clones plan, F1), whose picture has twice the
-// pixels.
+// With a model's name it measures that Timex machine (ZX Spectrum clones plan, F1), whose picture has twice
+// the pixels. The TS2068 makes 60 frames a second, so its real time is shorter than the PAL frame's.
 //
 // The machine boots the 48K ROM and runs its editor, which scans the keyboard every frame: the work
 // of an idle machine, with the screen rendered and the beeper sampled at 48 kHz, as the IDE runs it.
@@ -32,8 +32,8 @@ const double PalFrameMs = 1000.0 / 50.08;
 
 int[] multipliers = [1, 2, 4, 6, 8, 10, 12, 16, 20, 24];
 
-var isTimex = args is ["tc2048"];
-IMachine machine = isTimex ? new TimexMachine() : new ZxSpectrum48Machine();
+TimexModel? timex = args is [var name] ? Enum.Parse<TimexModel>(name, ignoreCase: true) : null;
+IMachine machine = timex is { } model ? new TimexMachine(model) : new ZxSpectrum48Machine();
 machine.SetAudioSampleRate(48_000);
 machine.HardReset();
 // The boot clears and checks the RAM; the editor waits for a key after it.
@@ -42,7 +42,7 @@ for (var i = 0; i < 150; i++)
     machine.ExecuteFrame();
 }
 
-Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{(isTimex ? "Timex TC2048" : "ZX Spectrum 48K")}, {Environment.ProcessorCount} cores, .NET {Environment.Version}"));
+Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{(timex is { } shown ? $"Timex {shown}" : "ZX Spectrum 48K")}, {Environment.ProcessorCount} cores, .NET {Environment.Version}"));
 Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"PAL frame: {PalFrameMs:F2} ms"));
 Console.WriteLine("multiplier   avg ms   worst ms   load   real time   bytes/frame");
 var highest = 0;

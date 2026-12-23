@@ -1,7 +1,7 @@
 // Ported from the current Klive IDE's src/emu/machines/timex/wasm/timex/timex.c and the SP48_SCLD build
 // of src/emu/machines/zxSpectrum48/wasm/sp48/sp48.c, commit 9189b86a72 (ZX Spectrum clones plan, N3, N5):
-// the TC2048's CPU hooks, lifecycle and frame. Not ported yet: the TC2068 and the TS2068. Not ported, as on
-// the 48K: RZX, the tact rebase, and the history, profile, condition and debug-loop parts.
+// the three models' CPU hooks, lifecycle and frame. The AY is the shared core's (ZxSpectrumCore.Psg.cs).
+// Not ported, as on the 48K: RZX, the tact rebase, and the history, profile, condition and debug-loop parts.
 
 using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Emulation.Spectrum;
@@ -9,31 +9,60 @@ using Klive.Emulation.Z80;
 
 namespace Klive.Emulation.Machines.Timex;
 
+/// <summary>The models of the Timex machine.</summary>
+public enum TimexModel
+{
+    /// <summary>The Timex Computer 2048: the 48K with the SCLD and a Kempston joystick port.</summary>
+    Tc2048,
+
+    /// <summary>The Timex Computer 2068: the TC2048's frame, with an AY, two joysticks and a cartridge port.</summary>
+    Tc2068,
+
+    /// <summary>The Timex Sinclair 2068, the TC2068 of the USA: 58,688 tacts a frame, 60 frames a second.</summary>
+    Ts2068,
+}
+
 /// <summary>
-/// The Timex Computer 2048: a ZX Spectrum 48K with Timex's SCLD in place of the ULA, and a Kempston
-/// joystick port. Klive does not ship its ROM; without one it boots the 48K's.
+/// The Timex machines: a ZX Spectrum 48K with Timex's SCLD in place of the ULA. Klive does not ship
+/// their ROMs; without one they boot the 48K's.
 /// </summary>
 public sealed partial class TimexMachine : ZxSpectrumCore, IMachine
 {
     /* The SCLD's 14.112 MHz / 4 */
     private const int TimexClockFrequency = 3528000;
 
+    /*
+     * timexTs2068Config: 262 lines of 224 T (TS2068 Technical Manual 2.1.8.3). Where they fall around the
+     * paper is not documented: the 48K's NTSC borders, less two lines of the top one that is not shown.
+     */
+    private static readonly ScreenConfig _configTs2068 =
+        new(8, 13, 25, 24, 0, 192, 24, 24, 128, 40, 8, 2, 1, [6, 5, 4, 3, 2, 1, 0, 0], 0);
+
     private readonly Z80Cpu<TimexBus> _cpu;
 
-    /// <summary>Creates a TC2048 with the Sinclair 48K ROM, powered on.</summary>
-    public TimexMachine()
-        : this(ZxSpectrum48Machine.LoadRom())
+    /*
+     * The 2068s' hardware: the chunk map, the AY with the joysticks, and the full decoding of port $FE;
+     * the TC2048 has the Kempston port instead (sp48TimexChunked, HasAy, FullDecode and Kempston)
+     */
+    private bool _is2068;
+
+    /// <summary>Creates a machine with the Sinclair 48K ROM, powered on.</summary>
+    public TimexMachine(TimexModel model = TimexModel.Tc2048)
+        : this(ZxSpectrum48Machine.LoadRom(), model)
     {
     }
 
-    /// <summary>Creates a TC2048 with another 16K ROM, powered on.</summary>
-    public TimexMachine(ReadOnlySpan<byte> rom)
+    /// <summary>Creates a machine with another ROM (<see cref="UploadRom"/>), powered on.</summary>
+    public TimexMachine(ReadOnlySpan<byte> rom, TimexModel model = TimexModel.Tc2048)
         : base(PixelScale)
     {
         _cpu = new Z80Cpu<TimexBus>(new TimexBus(this));
         UploadRom(rom);
-        HardReset();
+        HardReset(model);
     }
+
+    /// <summary>The model the last hard reset set.</summary>
+    public TimexModel Model { get; private set; }
 
     /// <inheritdoc/>
     public override Z80Core Cpu => _cpu;
@@ -115,6 +144,36 @@ public sealed partial class TimexMachine : ZxSpectrumCore, IMachine
     internal bool CaptureBusEvents => _captureBusEvents;
 
     // ------------------------------------------------------------------------------------------
+    // The 2068s' AY joins the beeper in every sample (the SP48_AUDIO_* defines of sp48.c's SP48_SCLD)
+
+    private protected override void BeforeAudioSample(double sampleEndTact)
+    {
+        if (_is2068)
+        {
+            PsgPrepareAudioSample(sampleEndTact);
+        }
+    }
+
+    /* The AY's levels stay 0 on the TC2048: it never runs there */
+    private protected override double AudioExtraLevel() => PsgAudioLevel();
+
+    private protected override double AyChannelAudioLevel(int channel) => PsgChannelAudioLevel(channel);
+
+    private protected override double HeardAudioExtraLevel() => PsgHeardAudioLevel();
+
+    /// <summary>The 2068s' AY register selected, 0-31; from 16 on the AY ignores its data port.</summary>
+    public int AyRegisterIndex => PsgRegisterIndex;
+
+    /// <summary>An AY register's value as written, 0-15; 0 on the TC2048, which has no AY.</summary>
+    public byte GetAyRegisterValue(int index) => PsgGetRegisterValue(index);
+
+    /// <summary>A channel's (0-2: A, B, C) tone period.</summary>
+    public int GetAyTonePeriod(int channel) => PsgTonePeriod(channel);
+
+    /// <summary>A channel's (0-2: A, B, C) fixed volume, 0-15.</summary>
+    public int GetAyVolume(int channel) => PsgVolume(channel);
+
+    // ------------------------------------------------------------------------------------------
     // Lifecycle and execution
 
     private static int NormalizeClockMultiplier(int value) => value switch
@@ -171,17 +230,30 @@ public sealed partial class TimexMachine : ZxSpectrumCore, IMachine
         _interruptLineActive = false;
         ResetTapePlayback();
         ResetAudio();
+        ResetPsg();
         RenderUlaDisplay();
     }
 
-    /// <summary>Power-on: the timing, the clock, the RAM and the machine's state.</summary>
-    public void HardReset()
+    /// <summary>
+    /// Power-on as <paramref name="model"/>: the timing, the clock, the RAM and the machine's state. The
+    /// cartridge stays in its port, and its RAM is as its file has it.
+    /// </summary>
+    public void HardReset(TimexModel model)
     {
+        Model = model;
+        _is2068 = model != TimexModel.Tc2048;
+        _ulaPortMask = _is2068 ? 0xff : 0x01;
+        _ulaPort = _is2068 ? 0xfe : 0x00;
+        _hiresBright = model == TimexModel.Ts2068 ? 0 : 0x40;
         _baseClockFrequency = TimexClockFrequency;
-        InitializeTimingTables(PalConfig);
+        InitializeTimingTables(model == TimexModel.Ts2068 ? _configTs2068 : PalConfig);
         ClearRam();
+        LoadDock();
         Reset();
     }
+
+    /// <summary>Power-on as the current <see cref="Model"/>.</summary>
+    public void HardReset() => HardReset(Model);
 
     /// <summary>Draws the whole picture from the memory as it is now.</summary>
     public void RenderInstantScreen() => RenderUlaDisplay();
@@ -220,6 +292,18 @@ public sealed partial class TimexMachine : ZxSpectrumCore, IMachine
     /// <inheritdoc/>
     public ushort ProgramCounter => _cpu.PC;
 
+    /*
+     * The tape's traps, where the ROM has its routines (_tapeLoadRoutine), and only while that ROM is at
+     * $0000: HOME, or the EXROM (timexTapeTrapActive). A tape that runs is watched whatever is there.
+     */
+    private void UpdateTimexTapeMode(ushort pc)
+    {
+        if (_tapeMode != TapeModePassive || ((pc == _tapeLoadRoutine || pc == _tapeSaveRoutine) && _chunkSources[0] == _tapeRoutinesSource))
+        {
+            UpdateRunningTapeMode(pc);
+        }
+    }
+
     internal override void ExecuteInstruction()
     {
         if (_frameCompleted)
@@ -230,7 +314,7 @@ public sealed partial class TimexMachine : ZxSpectrumCore, IMachine
         {
             _cpu.ClearBusEvents();
         }
-        UpdateTapeMode(_cpu.PC);
+        UpdateTimexTapeMode(_cpu.PC);
         /* Port $FF bit 6 inhibits the SCLD's frame interrupt */
         var intActive = (_portFf & 0x40) == 0 && ShouldRaiseInterrupt();
         if (intActive && !_interruptLineActive)
@@ -243,13 +327,15 @@ public sealed partial class TimexMachine : ZxSpectrumCore, IMachine
         _cpu.Tacts = _tacts;
         _cpuInstructionsExecuted++;
         _cpuFrameSliceInstructions++;
-        UpdateTapeMode(_cpu.PC);
+        UpdateTimexTapeMode(_cpu.PC);
         _frameCompleted = _tacts >= _nextFrameStartTact + _tactsInCurrentFrame;
         CompleteMachineFrame();
     }
 
     // ------------------------------------------------------------------------------------------
     // Counters, for the tests
+
+    internal int AyCurrentOutput => PsgCurrentOutput;
 
     internal void SetTacts(long value) => _tacts = value;
 

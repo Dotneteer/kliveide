@@ -6,8 +6,10 @@ using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using Klive.Emulation.Machines.Timex;
+using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Emulation.Media;
 using Xunit;
+using static Klive.Emulation.Tests.Timex.TimexTestHelpers;
 
 namespace Klive.Emulation.Tests.Timex;
 
@@ -27,6 +29,13 @@ public class ReferenceTests
     [InlineData("tc2048-scld")]
     [InlineData("tc2048-scld-late")]
     [InlineData("tc2048-scld-4x")]
+    [InlineData("ts2068-boot")]
+    [InlineData("ts2068-exercise")]
+    [InlineData("tc2068-exercise")]
+    [InlineData("tc2068-exercise-late")]
+    [InlineData("ts2068-exercise-4x")]
+    [InlineData("ts2068-tape-exrom")]
+    [InlineData("ts2068-tape-not-exrom")]
     public void Every_frame_matches_the_C_core(string scenarioName)
     {
         var scenario = LoadScenario(scenarioName);
@@ -45,6 +54,10 @@ public class ReferenceTests
                     machine.WriteMemory(program.Address + i, (byte)program.Bytes[i]);
                 }
                 machine.Cpu.PC = (ushort)program.Pc;
+            }
+            foreach (var write in scenario.Ports?.Where(p => p.Frame == frame) ?? [])
+            {
+                machine.WritePort(write.Port, (byte)write.Value);
             }
             machine.ExecuteFrame();
 
@@ -89,8 +102,24 @@ public class ReferenceTests
 
     private static TimexMachine CreateMachine(Scenario scenario)
     {
-        var machine = new TimexMachine { LateTiming = scenario.LateTiming };
+        var rom = ZxSpectrum48Machine.LoadRom();
+        var machine = new TimexMachine(scenario.Exrom ? [.. rom, .. rom[..0x2000]] : rom, (TimexModel)scenario.Model)
+        {
+            LateTiming = scenario.LateTiming,
+        };
+        if (scenario.Cartridge is { } types)
+        {
+            machine.InsertCartridge(Dock(types, ChunkImage));
+        }
         machine.HardReset();
+        if (scenario.TapeInExrom)
+        {
+            machine.SetTapeRoutines(0x056c, 0x05b6, 0x05e2, 0x04c2, TimexChunkSource.Exrom);
+        }
+        for (var player = 0; player < scenario.Joysticks?.Length; player++)
+        {
+            machine.SetJoystick(player, (byte)scenario.Joysticks[player]);
+        }
         machine.KempstonState = (byte)scenario.Kempston;
         machine.TargetClockMultiplier = scenario.Multiplier ?? 1;
         if (scenario.Tape is { } tape)
@@ -101,6 +130,10 @@ public class ReferenceTests
             machine.FastLoad = scenario.FastLoad;
         }
         return machine;
+
+        // As the script's chunkImage.
+        byte[] ChunkImage(int chunk) =>
+            chunk == 0 ? rom[..0x2000] : [.. Enumerable.Range(0, 0x2000).Select(i => (byte)((i * 7) + (chunk * 31)))];
     }
 
     private static FrameRecord Record(TimexMachine machine, int frame)
@@ -115,7 +148,22 @@ public class ReferenceTests
             Fnv1a(machine.Memory),
             Fnv1a(MemoryMarshal.AsBytes(machine.PixelBuffer)),
             machine.AudioSampleCount,
-            Fnv1a(MemoryMarshal.AsBytes(machine.AudioSamples)));
+            Fnv1a(MemoryMarshal.AsBytes(machine.AudioSamples)))
+        {
+            PortF4 = machine.Model == TimexModel.Tc2048 ? null : machine.PortF4,
+            AyOutput = machine.Model == TimexModel.Tc2048 ? null : machine.AyCurrentOutput,
+            View = machine.Model == TimexModel.Tc2048 ? null : Fnv1a(CpuView(machine)),
+        };
+    }
+
+    private static byte[] CpuView(TimexMachine machine)
+    {
+        var view = new byte[0x10000];
+        for (var i = 0; i < view.Length; i++)
+        {
+            view[i] = machine.ReadMemory(i);
+        }
+        return view;
     }
 
     private static void WriteInstructionRecord(TimexMachine machine, Span<byte> record)
@@ -167,7 +215,10 @@ public class ReferenceTests
 
     private sealed record Scenario(
         string Name, int Frames, KeyEvent[] Keys, FrameRecord[] Records, string? Tape, bool FastLoad,
-        bool LateTiming, int Kempston, int? Multiplier, ProgramCode? Program);
+        bool LateTiming, int Kempston, int? Multiplier, ProgramCode? Program,
+        int Model, bool Exrom, bool TapeInExrom, int[]? Cartridge, int[]? Joysticks, PortWrite[]? Ports);
+
+    private sealed record PortWrite(int Frame, int Port, int Value);
 
     private sealed record ProgramCode(int Frame, int Address, int Pc, int[] Bytes);
 
@@ -177,5 +228,13 @@ public class ReferenceTests
         int Frame, int Pc, int Sp, int Af, int Bc, int De, int Hl,
         int AfAlt, int BcAlt, int DeAlt, int HlAlt, int Ix, int Iy, int Ir, int Wz,
         bool Iff1, bool Iff2, int Im, bool Halted,
-        uint Tacts, uint Frames, int Border, int PortFf, long Interrupts, uint Memory, uint Pixels, int AudioSamples, uint Audio);
+        uint Tacts, uint Frames, int Border, int PortFf, long Interrupts, uint Memory, uint Pixels, int AudioSamples, uint Audio)
+    {
+        /* The 2068s' */
+        public int? PortF4 { get; init; }
+
+        public int? AyOutput { get; init; }
+
+        public uint? View { get; init; }
+    }
 }

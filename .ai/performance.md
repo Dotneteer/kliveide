@@ -14,7 +14,7 @@ measurements; this note has what to do with them.
 - `KLIVE_FRAME_STATS=1` makes the app write one line a second: the machine's run, the handover,
   the post's wait, the UI's draw, each thread's allocations and the GC. Use the Release app
   (`dotnet run -c Release --project src/Klive.App`).
-- With `tc2048`, `build/zx-spectrum-48-benchmark.cs` times the Timex TC2048. Its renderer overrides
+- With `tc2048`, `tc2068` or `ts2068`, `build/zx-spectrum-48-benchmark.cs` times a Timex machine. Its renderer overrides
   `RenderTacts`, the loop over tacts, not the tact: a virtual call per tact would cost every machine.
 - A scratch probe (a file-based `.cs` in `build/`, deleted after) times one function: the ULA's
   whole-frame render, a hard reset. Name it without `_` (CA1707).

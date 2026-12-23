@@ -1,12 +1,13 @@
 // Ported from the current Klive IDE's src/emu/machines/zxSpectrum/wasm/common/zx-spectrum-scld.c,
-// commit 9189b86a72 (ZX Spectrum clones plan, N4, N5): the Timex SCLD's screen modes, port $FF and
-// the TC2048's Kempston port. The 2068s' ports $F4 to $F6 and their joysticks are not ported yet.
+// commit 9189b86a72 (ZX Spectrum clones plan, N4, N5): the Timex SCLD's screen modes, port $FF, the
+// TC2048's Kempston port, and the 2068s' ports $F4 to $F6 with their joysticks.
 //
 // Port $FF: bits 0-2 select the video mode - 000 the primary display file at $4000, 001 the second one
 // at $6000, 010 extended colour (pixels from the primary file, an attribute byte per 8 x 1 pixels at the
 // same address in the second), 110 the 64-column mode (even columns from the primary file, odd ones from
 // the second). Bits 3-5 pick the 64-column ink; the paper is its complement, and so is the border. Bit 6
-// inhibits the frame interrupt. Bit 7 selects the cartridge or EXROM bank: nothing on the TC2048.
+// inhibits the frame interrupt. Bit 7 selects the EXROM bank instead of the cartridge for the chunks port
+// $F4 maps: nothing on the TC2048.
 //
 // The other mode values are undocumented. They are decoded bit by bit, as the ZX Spectrum Next does:
 // bit 0 moves the pixel (and plain attribute) fetches to the second file, bit 1 takes the attribute byte
@@ -25,18 +26,25 @@ public sealed partial class TimexMachine
     /* Where the second display file is from the primary one */
     private const int SecondDisplayFile = 0x2000;
 
-    /* The 64-column mode's colours are BRIGHT on the TC2048 (sp48ScldHiresBright) */
-    private const int HiresBright = 0x40;
+    /*
+     * The 64-column mode's BRIGHT bit (sp48ScldHiresBright): set on the TC models (the World of Spectrum
+     * FAQ), clear on the TS2068 (its manual, 5.2.3)
+     */
+    private int _hiresBright;
 
     private byte _portFf;
+    private byte _portF4;
     private byte _kempstonState;
+
+    /* The 2068s' two joysticks (sp48TimexJoystick) */
+    private readonly byte[] _joysticks = new byte[2];
 
     /// <summary>The SCLD's control register, as port $FF reads it.</summary>
     public byte PortFf => _portFf;
 
     /// <summary>
-    /// The TC2048's Kempston joystick port, active high: bit 0 right, 1 left, 2 down, 3 up, 4 fire.
-    /// Nothing drives it yet (R3).
+    /// The TC2048's Kempston joystick port, active high: bit 0 right, 1 left, 2 down, 3 up, 4 fire. The
+    /// 2068s have none. Nothing drives it yet (R3).
     /// </summary>
     public byte KempstonState
     {
@@ -44,11 +52,20 @@ public sealed partial class TimexMachine
         set => _kempstonState = (byte)(value & 0x1f);
     }
 
+    /// <summary>The 2068s' port $F4: bit n maps the 8K chunk n from the cartridge or the EXROM.</summary>
+    public byte PortF4 => _portF4;
+
+    /// <summary>
+    /// Sets the pins of a 2068's joystick, 0 for player 1 or 1 for player 2, in the order of
+    /// <see cref="KempstonState"/>. Nothing drives them yet (R3).
+    /// </summary>
+    public void SetJoystick(int player, byte pins) => _joysticks[player & 0x01] = (byte)(pins & 0x1f);
+
     /* The 64-column mode's attribute: ink from bits 3-5, the paper its complement */
     private int ScldHiresAttr()
     {
         var ink = (_portFf >> 3) & 0x07;
-        return HiresBright | ((ink ^ 0x07) << 3) | ink;
+        return _hiresBright | ((ink ^ 0x07) << 3) | ink;
     }
 
     /* The border: the paper colour in the 64-column mode, port $FE's colour otherwise */
@@ -185,16 +202,20 @@ public sealed partial class TimexMachine
         }
     }
 
-    /* The SCLD after a reset: the primary display file, interrupts on, the joystick released */
+    /* The SCLD after a reset: the primary display file, interrupts on, HOME mapped, the joysticks released */
     private void ScldReset()
     {
         _portFf = 0;
+        _portF4 = 0;
         _kempstonState = 0;
+        Array.Clear(_joysticks);
+        RebuildChunkMap();
     }
 
     /*
      * Writes the control register. The picture is drawn up to now first, so a mode change takes effect
-     * at the tact of the OUT, as the fetches that follow it see the new mode.
+     * at the tact of the OUT, as the fetches that follow it see the new mode. Bit 7 switches the 2068s'
+     * mapped chunks between the cartridge and the EXROM.
      */
     private void ScldWritePortFf(byte value)
     {
@@ -203,13 +224,46 @@ public sealed partial class TimexMachine
             return;
         }
         RenderUlaUntilCurrentTact();
+        var bankChanged = ((value ^ _portFf) & 0x80) != 0;
         _portFf = value;
+        if (bankChanged)
+        {
+            RebuildChunkMap();
+        }
     }
+
+    /*
+     * The AY's port A, as the 2068 wires it to the joysticks (TS2068 Technical Manual 2.1.7, 4.3): an IN
+     * from $F6 with register 14 selected and port A an input reads player 1's while A8 is high and
+     * player 2's while A9 is high, low active: bit 0 up, 1 down, 2 left, 3 right, 7 the button.
+     */
+    private byte ReadJoysticks(int address)
+    {
+        var value = 0xff;
+        for (var player = 0; player < 2; player++)
+        {
+            if ((address & (0x100 << player)) == 0)
+            {
+                continue;
+            }
+            var pins = _joysticks[player];
+            var pressed = ((pins >> 3) & 0x01) | ((pins >> 1) & 0x02) | ((pins << 1) & 0x04) | ((pins << 3) & 0x08) | ((pins << 3) & 0x80);
+            value &= ~pressed;
+        }
+        return (byte)value;
+    }
+
+    /* Port $F6's read (timexReadAyData) */
+    private byte ReadAyData(int address) =>
+        PsgActive && (PsgRegisterIndex & 0x0f) == AyPortA && (PsgGetRegisterValue(AyEnable) & 0x40) == 0
+            ? ReadJoysticks(address)
+            : PsgDataRead();
 
     /*
      * The ports the ULA does not answer:
      * - $FF (the full low byte): the SCLD's control register, read back as written;
-     * - A5 low: the built-in Kempston joystick. Klive decodes A5 alone, as the Kempston interface
+     * - on the 2068s $F4, the chunk map, $F5, the AY's register select, and $F6, its data;
+     * - on the TC2048 A5 low: the built-in Kempston joystick. Klive decodes A5 alone, as the Kempston interface
      *   does: the TC2048's own decoding is not documented;
      * - anything else: the floating bus, as on the 48K.
      */
@@ -218,6 +272,15 @@ public sealed partial class TimexMachine
         if ((address & 0xff) == 0xff)
         {
             return _portFf;
+        }
+        if (_is2068)
+        {
+            return (address & 0xff) switch
+            {
+                0xf4 => _portF4,
+                0xf6 => ReadAyData(address),
+                _ => ReadFloatingBus(),
+            };
         }
         if ((address & 0x21) == 0x01)
         {
@@ -231,6 +294,26 @@ public sealed partial class TimexMachine
         if ((address & 0xff) == 0xff)
         {
             ScldWritePortFf(value);
+            return;
+        }
+        if (!_is2068)
+        {
+            return;
+        }
+        switch (address & 0xff)
+        {
+            case 0xf4:
+                _portF4 = value;
+                RebuildChunkMap();
+                break;
+            case 0xf5:
+                PsgAddressWrite(value);
+                break;
+            case 0xf6:
+                PsgDataWrite(value);
+                break;
+            default:
+                break;
         }
     }
 }

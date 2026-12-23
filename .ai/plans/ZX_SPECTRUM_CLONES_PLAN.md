@@ -1,6 +1,6 @@
 # ZX Spectrum clones plan
 
-**Status: ready.** Steps 1 to 4 are built. The questions at the end are open; until the author answers
+**Status: ready.** Steps 1 to 7 are built. The questions at the end are open; until the author answers
 them, the plan's defaults hold.
 
 ## Goal
@@ -207,9 +207,28 @@ Each step is one reviewable commit with its tests and its documentation.
      frame's bookkeeping are the same code in both, as they are in the 128K's; moving them into the core
      would be a clean-up of all the machines, not a part of this plan.
    - *N4 as built:* the renderer is in the Timex's folder, not the shared one, as no other machine uses it.
-   - *Not checked:* the TC2048's own ROM, as none was at hand.
-7. [ ] **The 2068s** (N3, R2): the chunk map, the AY's ports, the DOCK and `.dck` files. *Tests:* the
-   2068-* tests, dck-file.test.ts and Q1.
+   - The TC2048's own ROM was tried in step 7: it boots and loads a tape.
+7. [x] **The 2068s** (N3, R2): the chunk map, the AY's ports, the joysticks' port, the DOCK and `.dck`
+   files, as two more models of `TimexMachine`. *Tests:* `Timex2068MemoryTests`, `Timex2068AyTests` and
+   `DckFileTests`, from the current IDE's; and seven scenarios against the C core after every frame, four of
+   which write ports $F4 and $FF 64 times a frame with a cartridge and an EXROM in. Nothing differed.
+   `TimexRomTests` runs the TC2048's and the TS2068's own ROMs (Q3): both boot and load a tape, the
+   TS2068's from its EXROM, and it starts a cartridge. F1, from five runs each, in turns:
+
+   | | 1x | 24x | bytes a frame |
+   |---|---|---|---|
+   | 48K, step 6 | 0.272-0.274 ms | 2.262-2.294 ms | 0 |
+   | 48K, now | 0.269-0.275 ms | 2.268-2.393 ms | 0 |
+   | TC2048, step 6 | 0.267-0.272 ms | 2.362-2.427 ms | 0 |
+   | TC2048, now | 0.271-0.277 ms | 2.316-2.371 ms | 0 |
+   | TC2068 | 0.320-0.323 ms | 3.198-3.277 ms | 0 |
+   | TS2068, 58,688 T a frame | 0.277-0.280 ms | 2.696-2.728 ms | 0 |
+
+   One of the TC2048's step 6 runs took 0.496 ms at 1x, and is left out as an outlier.
+
+   - One difference is meant: a ROM Klive does not know keeps the tape traps if its tape routines are the 48K's byte
+     for byte. The current IDE turns them off for any ROM but the two it knows.
+   - *Not now* (N6): the current IDE's partitions, code injection and snapshots of the 2068s.
 8. [ ] **The Timex in the host** (R1, U1, U3, U4): the models, the ROMs' settings, the cartridge and the
    picture.
 9. [ ] **Finishing** (F1): Boot Disk in Drive A with its test (Q3), the measurements, the kits' smoke test and the documentation.

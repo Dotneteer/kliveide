@@ -1,7 +1,9 @@
 // Ported from the current Klive IDE's test/harness/timex/session.ts and test/timex-hw/_timex-helpers.ts,
-// commit 9189b86a72 (ZX Spectrum clones plan, Q2): the parts the TC2048's tests use.
+// commit 9189b86a72 (ZX Spectrum clones plan, Q2): the parts the tests here use.
 
 using Klive.Emulation.Machines.Timex;
+using Klive.Emulation.Media;
+using Xunit;
 
 namespace Klive.Emulation.Tests.Timex;
 
@@ -20,10 +22,18 @@ internal static class TimexTestHelpers
     public static int DisplayFileAddress(int line, int column) =>
         0x4000 | ((line & 0xc0) << 5) | ((line & 0x07) << 8) | ((line & 0x38) << 2) | column;
 
-    /// <summary>A TC2048 at the 48K ROM's editor.</summary>
-    public static TimexMachine Booted()
+    /// <summary>The bytes of a .dck file with one bank: a header, then the contents of the chunks whose type has them.</summary>
+    public static byte[] DckBytes(byte bank, int[] types, Func<int, byte[]> contents) =>
+        [bank, .. types.Select(t => (byte)t), .. Enumerable.Range(0, 8).Where(c => (types[c] & 2) != 0).SelectMany(contents)];
+
+    /// <summary>A cartridge with these chunks in the DOCK.</summary>
+    public static DckBank Dock(int[] types, Func<int, byte[]> contents) =>
+        Assert.Single(DckFile.Read(DckBytes(DckFile.DockBank, types, contents)));
+
+    /// <summary>A machine at the 48K ROM's editor.</summary>
+    public static TimexMachine Booted(TimexModel model = TimexModel.Tc2048)
     {
-        var machine = new TimexMachine();
+        var machine = new TimexMachine(model);
         machine.RunFrames(120);
         return machine;
     }

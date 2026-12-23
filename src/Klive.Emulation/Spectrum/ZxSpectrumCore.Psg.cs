@@ -29,13 +29,14 @@ public abstract partial class ZxSpectrumCore
     private const int AyCFine = 0x04;
     private const int AyCCoarse = 0x05;
     private const int AyNoisePeriod = 0x06;
-    private const int AyEnable = 0x07;
+    private protected const int AyEnable = 0x07;
     private const int AyAVolume = 0x08;
     private const int AyBVolume = 0x09;
     private const int AyCVolume = 0x0a;
     private const int AyEnvelopeFine = 0x0b;
     private const int AyEnvelopeCoarse = 0x0c;
     private const int AyEnvelopeShape = 0x0d;
+    private protected const int AyPortA = 0x0e;
 
     private struct PsgTone
     {
@@ -481,6 +482,9 @@ public abstract partial class ZxSpectrumCore
         _psgActive = (index >> 4) == 0;
         _psgRegisterIndex = (byte)(index & 0x1f);
     }
+
+    /* A register number over 15 is no AY's: the AY then ignores its data port */
+    private protected bool PsgActive => _psgActive;
 
     private protected byte PsgRegisterIndex => _psgRegisterIndex;
 

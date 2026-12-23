@@ -138,6 +138,62 @@ function scldExercise() {
   ]);
 }
 
+/*
+ * The 2068s' hardware at work, from frame 120: 64 times a frame it writes ports $FF, $FE and $F4, so that
+ * every chunk but its own comes from HOME, the DOCK and the EXROM in turns; it selects an AY register, writes
+ * it and reads it back, reads the joysticks, and reads and writes the chunks. Chunk 0 has the 48K ROM's
+ * code in all three banks, so the interrupt runs from each. Its code and its stack are in chunk 4.
+ */
+function exercise2068() {
+  const step = [
+    [0x78, 0x83, 0x0f], // ld a,b; add a,e; rrca
+    [0xd3, 0xff, 0xd3, 0xfe], // out (#ff),a; out (#fe),a
+    [0x07, 0x07, 0xe6, 0xef], // rlca; rlca; and #ef
+    [0xd3, 0xf4, 0xdb, 0xf4], // out (#f4),a; in a,(#f4)
+    [0x77, 0x23], // ld (hl),a; inc hl
+    [0x78, 0xe6, 0x1f, 0xd3, 0xf5], // ld a,b; and #1f; out (#f5),a
+    [0x7d, 0xab, 0xd3, 0xf6], // ld a,l; xor e; out (#f6),a
+    [0xc5, 0x0e, 0xf6, 0xed, 0x78], // push bc; ld c,#f6; in a,(c)
+    [0x77, 0x23], // ld (hl),a; inc hl
+    [0x3e, 0x0e, 0xd3, 0xf5, 0xed, 0x78], // ld a,14; out (#f5),a; in a,(c)
+    [0xc1, 0x77, 0x23], // pop bc; ld (hl),a; inc hl
+    [0xcb, 0xfc, 0x7e, 0x3c, 0x77, 0xcb, 0xbc], // set 7,h; ld a,(hl); inc a; ld (hl),a; res 7,h
+    [0x3a, 0x23, 0xa1, 0x3c, 0x32, 0x23, 0xa1], // ld a,(#a123); inc a; ld (#a123),a
+    [0x77, 0x23], // ld (hl),a; inc hl
+    [0x3a, 0x23, 0x21, 0x77, 0x23], // ld a,(#2123); ld (hl),a; inc hl
+    [0xdb, 0x3f, 0x77, 0x23] // in a,(#3f); ld (hl),a; inc hl
+  ];
+  return assemble(120, 0x8000, [
+    ["start", [0xf3]], // di
+    [null, [0x31, 0xf0, 0x9f]], // ld sp,#9ff0
+    [null, [0xed, 0x56]], // im 1
+    [null, [0x21, 0x00, 0x40]], // ld hl,#4000
+    [null, [0x1e, 0x00]], // ld e,0
+    [null, [0xfb]], // ei
+    ["main", [0x76]], // halt
+    [null, [0x06, 0x40]], // ld b,64
+    ["step", step.flat()],
+    [null, [0x10, "step"]], // djnz step
+    [null, [0x7c]], // ld a,h
+    [null, [0xfe, 0x79]], // cp #79
+    [null, [0x38, 0x02]], // jr c,+2
+    [null, [0x26, 0x40]], // ld h,#40
+    [null, [0x1c]], // inc e
+    [null, [0x7b]], // ld a,e
+    [null, [0xe6, 0xbf]], // and #bf
+    [null, [0xd3, 0xff]], // out (#ff),a
+    [null, [0x18, "main"]] // jr main
+  ]);
+}
+
+/* The exercise's cartridge, a .dck header's types: ROM in chunks 0 and 5, RAM in 2, 3 and 6, of which 3 has contents */
+const CARTRIDGE = [2, 0, 1, 3, 0, 2, 1, 0];
+
+/* The contents of a cartridge's chunk: 48K ROM code in chunk 0, a pattern in the others */
+function chunkImage(chunk, rom) {
+  return Uint8Array.from({ length: 0x2000 }, (_, i) => (chunk === 0 ? rom[i] : (i * 7 + chunk * 31) & 0xff));
+}
+
 const TAPE = "border-time/Border Time (2011-08-20)(Bobrowski, Jan)[!].tap";
 
 const scenarios = [
@@ -158,7 +214,38 @@ const scenarios = [
   },
   { name: "tc2048-scld", frames: 400, kempston: 0x15, program: scldExercise() },
   { name: "tc2048-scld-late", frames: 200, lateTiming: true, program: scldExercise() },
-  { name: "tc2048-scld-4x", frames: 200, multiplier: 4, program: scldExercise() }
+  { name: "tc2048-scld-4x", frames: 200, multiplier: 4, program: scldExercise() },
+  { name: "ts2068-boot", model: 2, frames: 200 },
+  /* With exrom, the EXROM is the 48K ROM's first 8K: its tape routines are at the same addresses there */
+  ...[
+    { name: "ts2068-exercise", model: 2, frames: 400 },
+    { name: "tc2068-exercise", model: 1, frames: 300 },
+    { name: "tc2068-exercise-late", model: 1, frames: 200, lateTiming: true },
+    { name: "ts2068-exercise-4x", model: 2, frames: 200, multiplier: 4 }
+  ].map((s) => ({ ...s, exrom: true, cartridge: CARTRIDGE, joysticks: [0x15, 0x0a], program: exercise2068() })),
+  /* The tape's traps in the EXROM, which $F4 and $FF put at $0000 */
+  {
+    name: "ts2068-tape-exrom",
+    model: 2,
+    frames: 400,
+    exrom: true,
+    tapeInExrom: true,
+    ports: [{ frame: 120, port: 0xff, value: 0x80 }, { frame: 120, port: 0xf4, value: 0x01 }],
+    tape: TAPE,
+    fastLoad: true,
+    keys: typing([["J"], ["SYM", "P"], ["SYM", "P"], ["ENTER"]])
+  },
+  /* ... and with HOME there, where the same addresses are not the traps' */
+  {
+    name: "ts2068-tape-not-exrom",
+    model: 2,
+    frames: 300,
+    exrom: true,
+    tapeInExrom: true,
+    tape: TAPE,
+    fastLoad: true,
+    keys: typing([["J"], ["SYM", "P"], ["SYM", "P"], ["ENTER"]])
+  }
 ];
 
 /* A .tap file's blocks: each a 16-bit length, then the bytes */
@@ -202,7 +289,14 @@ async function createMachine(scenario) {
   const rom = readFileSync(romPath);
   for (let i = 0; i < rom.length; i++) x.sp48UploadRomByte(i, rom[i]);
   x.sp48SetLateTiming(scenario.lateTiming ? 1 : 0);
-  x.timexHardReset(0);
+  x.timexHardReset(scenario.model ?? 0);
+  if (scenario.exrom) for (let i = 0; i < 0x2000; i++) x.timexUploadExromByte(i, rom[i]);
+  if (scenario.tapeInExrom) x.timexSetTapeTraps(0x056c, 0x05b6, 0x05e2, 0x04c2, 1);
+  scenario.cartridge?.forEach((type, chunk) => {
+    if (type & 2) new Uint8Array(x.memory.buffer, x.timexDockPtr() + chunk * 0x2000, 0x2000).set(chunkImage(chunk, rom));
+    x.timexDockSetChunkType(chunk, type);
+  });
+  scenario.joysticks?.forEach((pins, player) => x.timexSetJoystick(player, pins));
   x.timexSetKempston(scenario.kempston ?? 0);
   x.sp48SetTargetClockMultiplier(scenario.multiplier ?? 1);
   return x;
@@ -223,7 +317,14 @@ function cpuState(x) {
   };
 }
 
-function frameRecord(x, frame) {
+/* What the 2068s have more: port $F4, the AY's output, and the 64K the CPU sees */
+function record2068(x) {
+  const view = new Uint8Array(MEMORY_SIZE);
+  for (let i = 0; i < MEMORY_SIZE; i++) view[i] = x.sp48ReadMemory(i);
+  return { portF4: x.timexGetPortF4(), ayOutput: x.timexGetPsgCurrentOutput(), view: fnv1a(view) };
+}
+
+function frameRecord(x, frame, model) {
   const buffer = x.memory.buffer;
   const memory = new Uint8Array(buffer, x.sp48MemoryPtr(), MEMORY_SIZE);
   const pixels = new Uint8Array(buffer, x.sp48PixelBufferPtr(), PIXEL_BUFFER_WORDS * 4);
@@ -239,7 +340,8 @@ function frameRecord(x, frame) {
     memory: fnv1a(memory),
     pixels: fnv1a(pixels),
     audioSamples: sampleCount,
-    audio: fnv1a(audio)
+    audio: fnv1a(audio),
+    ...(model ? record2068(x) : {})
   };
 }
 
@@ -286,8 +388,11 @@ for (const scenario of scenarios) {
       bytes.forEach((b, i) => x.sp48WriteMemory(address + i, b));
       x.sp48SetCpuPc(pc);
     }
+    for (const p of scenario.ports ?? []) {
+      if (p.frame === frame) x.sp48WritePort(p.port, p.value);
+    }
     x.sp48ExecuteFrame();
-    records.push(frameRecord(x, frame));
+    records.push(frameRecord(x, frame, scenario.model));
   }
   const { instructions, ...settings } = scenario;
   const file = { core: coreCommit, ...settings, keys: scenario.keys ?? [], records };

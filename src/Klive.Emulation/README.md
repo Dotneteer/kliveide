@@ -33,7 +33,7 @@ review starts there: `git log 9189b86a72..master -- src/emu`. Update this commit
   hooks, as the C macros were (N3). Measured on the plan's workload, this is 1.4 times as fast as
   calling the hooks through the interface; `build/z80-bus-benchmark.cs` repeats the measurement.
   `build/zx-spectrum-48-benchmark.cs` measures the 48K's time per frame at each clock multiplier
-  (ZX Spectrum 48K plan, N8) and, with `tc2048`, the Timex's, `build/zx-spectrum-128-benchmark.cs` the 128K's (ZX Spectrum 128K
+  (ZX Spectrum 48K plan, N8) and, with `tc2048`, `tc2068` or `ts2068`, the Timex's, `build/zx-spectrum-128-benchmark.cs` the 128K's (ZX Spectrum 128K
   plan, F2), and `build/zx-spectrum-p3-benchmark.cs` the +2A/+3's (ZX Spectrum +2A/+3 plan, F2).
 
 A bus implements every member, with an empty method for a hook it does not need; a default
@@ -72,8 +72,8 @@ The ROM is embedded (`Klive.Emulation.Roms.sp48.rom`); a constructor also takes 
 It implements `IMachine`, what the IDE needs of a machine to run it: frames, the picture and the
 keys.
 
-`Machines/Timex/` holds the Timex Computer 2048, ported from timex.c, zx-spectrum-scld.c and the
-`SP48_SCLD` build of sp48.c: `TimexMachine` and `TimexBus`. It is a 48K with Timex's SCLD in place of
+`Machines/Timex/` holds the Timex Computer 2048 and 2068 and the Timex Sinclair 2068, ported from timex.c, zx-spectrum-scld.c and the
+`SP48_SCLD` build of sp48.c: `TimexMachine` and `TimexBus`. A `TimexModel` picks one at a hard reset. It is a 48K with Timex's SCLD in place of
 the ULA, but a class of its own: a check for it in the 48K's paths would slow the 48K. No host model uses it yet.
 
 - Port $FF sets the screen mode: the display file at $4000 or $6000, an attribute for each pixel line, or
@@ -84,8 +84,18 @@ the ULA, but a class of its own: a check for it in the 48K's paths would slow th
   renderer overrides it. It is virtual once a run, not once a tact.
 - As in the C core, and unlike the 48K, a refresh is delayed too when I is in $40-$7F. There is no snow, and a
   border change does not draw again the pixels that are already out.
-- The Kempston port answers $1F, and reads 0 until something sets `KempstonState`.
-- Klive does not ship its ROM. Without one it boots the 48K's.
+- The TC2048's Kempston port answers $1F, and reads 0 until something sets `KempstonState`.
+- The 2068s have an AY on ports $F5 and $F6, whose register 14 reads the joysticks of `SetJoystick`, and
+  decode all eight low lines of port $FE.
+- A 2068 sees its memory in chunks of 8K. A bit of port $F4 takes a chunk from the cartridge, or from the
+  EXROM while port $FF's bit 7 is set; what is not there reads $FF. The display is always HOME's, and
+  only HOME's display RAM stops the CPU.
+- `DckFile` in `Media/` reads the `.dck` cartridges. `InsertCartridge` takes the file's DOCK bank; as in the
+  current Klive IDE, its other banks are not used. A hard reset gives a cartridge's RAM its first contents again.
+- Klive does not ship their ROMs. Without one they boot the 48K's. A 2068's is one file of 24K, HOME then EXROM.
+- The tape traps follow the ROM in `UploadRom`: the 48K's routines, found by their bytes, or the TS2068's, which are
+  in the EXROM and are known by the ROM's CRC-32. Any other ROM has no traps, so it cannot use a tape.
+- `TimexRomTests` runs real ROMs where `KLIVE_TC2048_ROM` and `KLIVE_TS2068_ROM` name them, else skips.
 
 `Machines/ZxSpectrum128/` holds the Sinclair 128K, ported from sp128.c: `ZxSpectrum128Machine` and
 `ZxSpectrum128Bus`. Its ROMs and RAM banks are one array, and each 16K slot is an offset
@@ -173,8 +183,7 @@ core's 3,500,000 T-states, which the ROM's 50-frame wait between the header and 
 on the 128K and at 2x.
 
 Not ported yet: the history, RZX, DivMMC and Interface 1, each marked with a comment where it
-hooks in, and the Timex TC2068 and TS2068
-(`.ai/plans/ZX_SPECTRUM_CLONES_PLAN.md`).
+hooks in.
 
 ## The tape files
 
