@@ -337,6 +337,8 @@ The card holds 52 disk files: 16 each for Disk Sets 0, 1 and 2; two for UCSD Pas
 
 ## 15. Open
 
+Q1, Q2, Q3 and Q5: `board-test/` holds a program for an owner of a board, and a decoder for what it prints.
+
 | # | Question |
 |---|---|
 | Q1 | Is the released firmware's receive buffer 64 or 128 bytes? The source allows both; the manual describes 128 as the user's own build (UM p40-42) |

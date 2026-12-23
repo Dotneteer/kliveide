@@ -96,6 +96,6 @@ written**, and `test/mbc2-hw/run-cpm.test.ts` checks it. `klive run` has no card
 ## Open questions
 
 Q1 (a receive buffer of 64 or 128 bytes), Q2 (IOS's service times), Q3 (the transmit buffer's size), Q5 (IM 2's
-vector) need a board: one Intel HEX test program for an owner, asked through the author in the Z80-MBC2 user group. The
-program is not written yet. Q4 (24 or 30 lines) is settled as 24 with a setting. Q6 (the terms of the UCSD, Collapse OS
+vector) need a board: the Intel HEX test program in `dev/research/z80-mbc2/board-test/` (its README says how to run it and
+what to do with the results), for an owner found through the author in the Z80-MBC2 user group. No results yet. Q4 (24 or 30 lines) is settled as 24 with a setting. Q6 (the terms of the UCSD, Collapse OS
 and Fuzix images) matters only if Klive should ever ship them. **Ask the project author before sending anything.**

@@ -7,3 +7,5 @@ src/public/roms/rom-annotations.index.json text eol=lf
 dev/vendor/spectrum-tests/** -text
 # Klive's VHDL comment patches must keep LF: they are applied byte for byte to the fetched trees
 dev/vendor/next-fpga/comments/**/*.patch text eol=lf
+# Compared byte for byte with what Klive's Intel HEX writer makes, which ends its lines with CRLF
+dev/research/z80-mbc2/board-test/*.hex -text
