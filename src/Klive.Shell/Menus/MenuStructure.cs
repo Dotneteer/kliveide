@@ -93,7 +93,7 @@ public static class MenuStructure
             ]),
             // U3 of the ZX Spectrum +2A/+3 plan: a group for each drive.
             new Submenu(FloppyDisks, [
-                CommandIds.CreateDiskFile,
+                CommandIds.CreateDiskFile, Separator, CommandIds.BootDisk,
                 .. Enumerable.Range(0, MachineController.MaxDrives).SelectMany(drive => new object[]
                 {
                     Separator, CommandIds.InsertDisk(drive), CommandIds.EjectDisk(drive), CommandIds.SaveDiskAsTrd(drive),

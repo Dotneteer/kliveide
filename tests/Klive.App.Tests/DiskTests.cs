@@ -46,7 +46,7 @@ public sealed class DiskTests : IDisposable
         Select(window, "spp3e/plus3-fdd1", drives: 1);
         Assert.True(submenu.IsEnabled);
         Assert.Equal(
-            ["Create Disk File...", "Insert Disk into Drive A...", "Eject Disk from Drive A", "Save Disk in Drive A as TRD...", "Write Protect Drive A",
+            ["Create Disk File...", "Boot Disk in Drive A", "Insert Disk into Drive A...", "Eject Disk from Drive A", "Save Disk in Drive A as TRD...", "Write Protect Drive A",
                 "Insert Disk into Drive B...", "Eject Disk from Drive B", "Save Disk in Drive B as TRD...", "Write Protect Drive B"],
             submenu.Items.OfType<MenuItem>().Select(m => (string)m.Header!));
         Assert.True(App.Commands[CommandIds.CreateDiskFile].CanRun && App.Commands[CommandIds.InsertDisk(0)].CanRun);
@@ -270,6 +270,36 @@ public sealed class DiskTests : IDisposable
         window.Close();
         expected.AsSpan(0x400, 256).Fill(0x5a);
         Assert.Equal(expected, File.ReadAllBytes(path));
+    }
+
+    /* The flow itself is TrdosBootTests' */
+    [AvaloniaFact]
+    public void Boot_Disk_in_Drive_A_starts_the_machine_and_the_disk()
+    {
+        var window = OpenPentagon();
+        var boot = App.Commands[CommandIds.BootDisk];
+        Assert.False(boot.CanRun);
+        var path = Path.Combine(_folder.FullName, "disk.trd");
+        Assert.True(window.CreateDiskFile(path, CreateDiskWindow.TypesOf(DiskSystem.TrDos)[0].Create(path)));
+        Assert.True(window.InsertDiskFile(0, path));
+        Assert.True(boot.CanRun);
+        window.Machine.ClockMultiplier = 8;
+
+        Run(CommandIds.BootDisk);
+
+        Assert.Equal(MachineState.Running, window.Machine.State);
+        var entered = false;
+        WaitUntil(
+            () =>
+            {
+                window.Machine.Configure(m => Volatile.Write(ref entered, m is ZxSpectrum128Machine { TrdosPaged: true }));
+                Assert.True(window.Machine.WaitForCommands(TimeSpan.FromSeconds(10)));
+                return Volatile.Read(ref entered);
+            },
+            "TR-DOS", SlowSeconds);
+        Run(CommandIds.EjectDisk(0));
+        Assert.False(boot.CanRun);
+        window.Close();
     }
 
     [AvaloniaFact]

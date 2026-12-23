@@ -1,6 +1,6 @@
 # ZX Spectrum clones plan
 
-**Status: ready.** Steps 1 to 8 are built. The questions at the end are open; until the author answers
+**Status: built.** All nine steps are built. The questions at the end are open; until the author answers
 them, the plan's defaults hold.
 
 ## Goal
@@ -238,7 +238,37 @@ Each step is one reviewable commit with its tests and its documentation.
      512-pixel mode: the ROM booted, the cartridge started after the restart, and the picture had the Spectrum's shape.
    - *Not checked:* a commercial cartridge and the TC2068's own ROM, as none was at hand, and the picture's sharpness on a
      real display.
-9. [ ] **Finishing** (F1): Boot Disk in Drive A with its test (Q3), the measurements, the kits' smoke test and the documentation.
+9. [x] **Finishing** (F1): Boot Disk in Drive A with its test (Q3), the measurements, the kits' smoke test and
+   the documentation. *Tests:* `TrdosBootTests`, whose stand-in ROM is entered through 48 BASIC and then sees
+   `RUN` typed, at 1x, 8x and 24x and on the Scorpion; and `DiskTests`. What came out of it:
+   - The keys wait for the 128K's ROMs by the return addresses on their stack, looked at between frames, where
+     the current IDE runs to an address. Keys that wait ten seconds in vain are dropped.
+   - Boot Disk in Drive A is disabled with the Scorpion's own ROM: its menu is another, and the current IDE's
+     flow does not work there either.
+   - *Not checked:* TR-DOS itself. The ported test of trdos.test.ts runs only where `KLIVE_TRDOS_ROM` names a ROM, and none
+     was at hand, so it has never passed. Its disk is the current IDE's, byte for byte.
+   - The kit was built and smoke-tested on macOS (arm64) only; Windows and Linux are left to the pull request's `kits` label.
+
+   F1, from five runs each, in turns with the code before this plan. No frame allocates:
+
+   | | 1x | 24x |
+   |---|---|---|
+   | 48K, before the plan | 0.282-0.285 ms | 2.234-2.298 ms |
+   | 48K, now | 0.270-0.273 ms | 2.261-2.344 ms |
+   | 128K, before the plan | 0.306-0.324 ms | 2.762-2.903 ms |
+   | 128K, now | 0.306-0.311 ms | 2.769-2.894 ms |
+   | +2A, before the plan | 0.324-0.329 ms | 2.607-2.710 ms |
+   | +2A, now | 0.311-0.325 ms | 2.596-2.701 ms |
+   | Pentagon 128 | 0.299-0.310 ms | 2.678-2.780 ms |
+   | Pentagon 128 with the Beta 128 | 0.294-0.308 ms | 2.685-2.829 ms |
+   | Scorpion ZS-256 | 0.289-0.298 ms | 2.615-2.704 ms |
+   | TC2048 | 0.274-0.278 ms | 2.315-2.357 ms |
+   | TC2068 | 0.323-0.518 ms | 3.170-3.342 ms |
+   | TS2068 | 0.276-0.300 ms | 2.680-2.748 ms |
+
+   The TC2068 took 0.51-0.52 ms at 1x in three of the five runs, and in three of ten more; then ten runs in a
+   row took 0.32-0.33 ms. Without the JIT's profile (`DOTNET_TieredPGO=0`) it takes 0.41-0.70 ms, so the slow
+   runs seem to be the JIT's code, not more work. Either is under 3 % of a frame's time.
 
 ## Questions for the author
 

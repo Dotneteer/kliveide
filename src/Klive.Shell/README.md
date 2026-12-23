@@ -253,6 +253,9 @@ The disks of a machine with drives (`IDiskDrives`; ZX Spectrum +2A/+3 plan, D5, 
   TRD's shape is in a sector the machine writes. It opens a TRD by its extension, as nothing in the file tells.
 - An SCL file cannot take changes (`DiskFile.SavesChanges`): the media strip says so, and Save Disk as
   TRD... (`DiskFile.SaveAs`) gives the disk a file that can.
+- Machine › Floppy Disks › Boot Disk in Drive A (`MachineController.BootDisk`) restarts a Pentagon or a Scorpion
+  and has it type its way into TR-DOS (`TrdosBoot`). It is disabled with the Scorpion's own ROM, whose menu is
+  another. A keystroke can wait for the machine (`Keystroke.After`), so the keys come when the ROM reads them.
 - The Pentagon has drives only with a TR-DOS ROM, which Klive does not ship (ZX Spectrum clones plan, R1).
   `UserSettings.TrdosRomFile` names the user's, `RomFile` reads it, and `MachineSettings` gives it to the
   machine before the hard reset that connects the drives. Without one the media strip says what is missing

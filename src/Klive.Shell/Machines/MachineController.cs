@@ -88,6 +88,8 @@ public sealed class MachineController : IDisposable
     private readonly Queue<KeySequence> _sequences = new();
     private KeySequence? _sequence;
     private int _strokeIndex;
+    private bool _strokeReady;
+    private int _strokeWait;
     private int _strokeDelay;
     private int _strokeHold;
     private bool _strokeDown;
@@ -108,6 +110,9 @@ public sealed class MachineController : IDisposable
 
     /// <summary>The most floppy drives a machine has: A: and B:.</summary>
     public const int MaxDrives = 2;
+
+    /// <summary>The frames a keystroke waits for the machine to come to <see cref="Keystroke.After"/>: ten seconds.</summary>
+    public const int MaxKeystrokeWait = 500;
 
     /// <summary>The slots of <see cref="DiskSlot"/>: the drives of every disk system.</summary>
     public const int DiskSlots = 2 * MaxDrives;
@@ -161,6 +166,7 @@ public sealed class MachineController : IDisposable
         _deck = machine as ITapeDeck;
         _drives = machine as IDiskDrives;
         DriveCount = _drives?.DriveCount ?? 0;
+        CanBootDisk = TrdosBoot.CanBoot(machine);
         _port = machine as ICartridgePort;
         HasCartridgePort = _port?.HasCartridgePort == true;
         if (_deck is not null)
@@ -242,6 +248,12 @@ public sealed class MachineController : IDisposable
 
     /// <summary>The disk in a drive, 0 for A:; <see langword="null"/> for an empty drive, or one the model has not.</summary>
     public MachineDisk? DiskIn(int drive) => drive >= 0 && drive < DriveCount ? _disks[DiskSlot(DiskSystem, drive)] : null;
+
+    /// <summary>
+    /// Whether the machine can boot a disk by itself (<see cref="BootDisk"/>): a Pentagon or a Scorpion with
+    /// TR-DOS and the 128K's ROMs.
+    /// </summary>
+    public bool CanBootDisk { get; private set; }
 
     /// <summary>Whether the machine's model has a port for a cartridge.</summary>
     public bool HasCartridgePort { get; private set; }
@@ -449,6 +461,20 @@ public sealed class MachineController : IDisposable
         if (CanStopOrRestart)
         {
             StartRun();
+        }
+    }
+
+    /// <summary>
+    /// Starts the machine from a hard reset, whatever it does, and has it type what boots the disk in drive
+    /// A: (ZX Spectrum clones plan, U2). Nothing without <see cref="CanBootDisk"/> or a disk.
+    /// </summary>
+    public void BootDisk()
+    {
+        if (CanBootDisk && DiskIn(0) is not null)
+        {
+            IsDebugging = false;
+            StartRun();
+            Type(TrdosBoot.Keystrokes);
         }
     }
 
@@ -696,14 +722,16 @@ public sealed class MachineController : IDisposable
             var (clock, tacts) = (_machine.BaseClockFrequency, _machine.TactsInFrame);
             var (width, height, aspect) = (_machine.ScreenWidth, _machine.ScreenHeight, _machine.PixelAspectRatio);
             var driveCount = _drives?.DriveCount ?? 0;
+            var canBoot = TrdosBoot.CanBoot(_machine);
             var hasPort = _port?.HasCartridgePort == true;
             _post(() =>
             {
                 (BaseClockFrequency, TactsInFrame) = (clock, tacts);
                 (ScreenWidth, ScreenHeight, PixelAspectRatio) = (width, height, aspect);
-                if (driveCount != DriveCount)
+                if (driveCount != DriveCount || canBoot != CanBootDisk)
                 {
                     DriveCount = driveCount;
+                    CanBootDisk = canBoot;
                     DisksChanged?.Invoke(this, EventArgs.Empty);
                 }
                 SetHasCartridgePort(hasPort);
@@ -729,9 +757,11 @@ public sealed class MachineController : IDisposable
         Machine = machine;
         // At once, so no disk of the old machine's system shows in, or goes into, the new one's drives.
         var driveCount = (machine as IDiskDrives)?.DriveCount ?? 0;
-        if (driveCount != DriveCount || DiskSystem != system)
+        var canBoot = TrdosBoot.CanBoot(machine);
+        if (driveCount != DriveCount || DiskSystem != system || canBoot != CanBootDisk)
         {
             DriveCount = driveCount;
+            CanBootDisk = canBoot;
             DisksChanged?.Invoke(this, EventArgs.Empty);
         }
         SetHasCartridgePort((machine as ICartridgePort)?.HasCartridgePort == true);
@@ -972,6 +1002,19 @@ public sealed class MachineController : IDisposable
         {
             return;
         }
+        if (!_strokeReady)
+        {
+            if (_sequence.Keystrokes[_strokeIndex].After is { } after && !after(_machine))
+            {
+                if (--_strokeWait <= 0)
+                {
+                    Finished(_sequence);
+                    _sequence = null;
+                }
+                return;
+            }
+            _strokeReady = true;
+        }
         if (_strokeDelay > 0)
         {
             _strokeDelay--;
@@ -1002,6 +1045,8 @@ public sealed class MachineController : IDisposable
     private void BeginKeystroke()
     {
         var keystroke = _sequence!.Keystrokes[_strokeIndex];
+        _strokeReady = false;
+        _strokeWait = MaxKeystrokeWait;
         _strokeDelay = Math.Max(0, keystroke.Delay);
         _strokeHold = Math.Max(1, keystroke.Hold);
     }

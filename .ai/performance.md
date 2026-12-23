@@ -16,6 +16,8 @@ measurements; this note has what to do with them.
   (`dotnet run -c Release --project src/Klive.App`).
 - With `tc2048`, `tc2068` or `ts2068`, `build/zx-spectrum-48-benchmark.cs` times a Timex machine. Its renderer overrides
   `RenderTacts`, the loop over tacts, not the tact: a virtual call per tact would cost every machine.
+- A 1x time can have two values from run to run, as the TC2068's has (0.32 and 0.52 ms), while 2x and up stay
+  put: 1x is measured first, before the JIT has settled. Run it again before looking for the cause in the code.
 - A scratch probe (a file-based `.cs` in `build/`, deleted after) times one function: the ULA's
   whole-frame render, a hard reset. Name it without `_` (CA1707).
 - `build/zx-spectrum-128-benchmark.cs` does the same for the 128K, and

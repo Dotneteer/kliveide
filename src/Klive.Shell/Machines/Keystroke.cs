@@ -1,3 +1,5 @@
+using Klive.Emulation;
+
 namespace Klive.Shell.Machines;
 
 /// <summary>
@@ -8,4 +10,12 @@ namespace Klive.Shell.Machines;
 /// <param name="Delay">The frames to wait before the keys go down.</param>
 /// <param name="Hold">The frames the keys stay down, at least one.</param>
 /// <param name="Keys">The keys, by the machine's own numbers.</param>
-public sealed record Keystroke(int Delay, int Hold, IReadOnlyList<int> Keys);
+public sealed record Keystroke(int Delay, int Hold, IReadOnlyList<int> Keys)
+{
+    /// <summary>
+    /// If given, what the machine has to come to before the <see cref="Delay"/> starts: the machine thread
+    /// asks between frames, and may read the machine. After <see cref="MachineController.MaxKeystrokeWait"/>
+    /// frames in vain, the rest of the sequence is dropped.
+    /// </summary>
+    public Func<IMachine, bool>? After { get; init; }
+}

@@ -282,6 +282,9 @@ public partial class App : Application
         // The floppy drives (ZX Spectrum +2A/+3 plan, U3).
         Commands.Register(new Command(
             CommandIds.CreateDiskFile, "Create Disk File...", () => _ = _mainWindow!.CreateDiskFileAsync(), () => HasDrive(0)));
+        Commands.Register(new Command(
+            CommandIds.BootDisk, "Boot Disk in Drive A", () => _mainWindow!.Machine.BootDisk(),
+            () => _mainWindow?.Machine.CanBootDisk == true && DiskIn(0) is not null));
         for (var i = 0; i < MachineController.MaxDrives; i++)
         {
             var drive = i;
@@ -417,6 +420,7 @@ public partial class App : Application
     {
         FloppyDisks.IsEnabled = _mainWindow?.Machine.DriveCount > 0;
         Commands[CommandIds.CreateDiskFile].NotifyCanRunChanged();
+        Commands[CommandIds.BootDisk].NotifyCanRunChanged();
         for (var drive = 0; drive < MachineController.MaxDrives; drive++)
         {
             Commands[CommandIds.InsertDisk(drive)].Rename(InsertDiskName(drive));

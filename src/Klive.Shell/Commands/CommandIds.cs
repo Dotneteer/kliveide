@@ -148,6 +148,9 @@ public static class CommandIds
     /// <summary>Machine › Floppy Disks › Create Disk File...: writes a blank disk of the machine's system (ZX Spectrum +2A/+3 plan, U3; the clones plan, U2).</summary>
     public const string CreateDiskFile = "machine.createDiskFile";
 
+    /// <summary>Machine › Floppy Disks › Boot Disk in Drive A: restarts the machine and boots a TR-DOS disk (ZX Spectrum clones plan, U2).</summary>
+    public const string BootDisk = "machine.bootDisk";
+
     /// <summary>Machine › Floppy Disks › Insert Disk into Drive A..., or Change Disk in Drive A...; <paramref name="drive"/> is 0 for A:.</summary>
     public static string InsertDisk(int drive) => $"machine.insertDisk.{DriveLetter(drive)}";
 
