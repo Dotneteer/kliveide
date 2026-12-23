@@ -24,7 +24,13 @@ export const EVENTS = {
   aboutBookCover: "about-book-cover",
   aboutBookTitle: "about-book-title",
   bookPdf: "book-pdf",
-  bookExamples: "book-examples"
+  bookExamples: "book-examples",
+  githubZ80Book: "github-z80-book",
+  aboutZ80Book: "about-z80-book",
+  aboutZ80BookCover: "about-z80-book-cover",
+  aboutZ80BookTitle: "about-z80-book-title",
+  z80Sample: "z80-book-sample",
+  z80Examples: "z80-book-examples"
 } as const;
 
 /** An Amazon store's event: `amazon-` and the store's region code, e.g. "amazon-gb" */

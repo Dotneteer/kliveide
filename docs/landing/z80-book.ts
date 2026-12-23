@@ -1,0 +1,66 @@
+/**
+ * "Unraveling the Z80 CPU Programming": the facts and files the landing page's card and the book's
+ * page (/unraveling-z80/) show. `docs/books/unraveling-z80/book.json`, the cover and the page
+ * pictures are written by `dev/scripts/sync-z80-book.cjs`; the examples zip by
+ * `dev/scripts/build-doc-assets.cjs` (docs/books/unraveling-z80/README.md).
+ *
+ * Only a sample is free; the full book is sold on Amazon and is never on the site.
+ */
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
+export type Z80Chapter = { number: number; title: string; inSample: boolean };
+export type Z80Samples = { folder: string; machine: string; samples: { chapter: number; title: string }[] };
+
+export type Z80Book = {
+  title: string;
+  subtitle: string;
+  author: string;
+  year: number;
+  pages: number;
+  samplePages: number;
+  samplePdfBytes: number;
+  parts: { title: string; chapters: Z80Chapter[] }[];
+  examples: Z80Samples[];
+};
+
+/** The book's English page; the book itself prints this address (without the slash) */
+export const Z80_BOOK_PAGE = "/unraveling-z80/";
+
+/** The book's page in a language: English's is Z80_BOOK_PAGE, the others are under /<lang>/ */
+export function z80BookHref(lang: string): string {
+  return lang === "en" ? Z80_BOOK_PAGE : `/${lang}${Z80_BOOK_PAGE}`;
+}
+
+export const Z80_SAMPLE = `${basePath}/books/unraveling-the-z80-cpu-programming-sample.pdf`;
+export const Z80_EXAMPLES = `${basePath}/books/unraveling-the-z80-cpu-programming-examples.zip`;
+
+/** The cover at a width the sync script made (240, 720 or 1500) */
+export function z80Cover(width: 240 | 720 | 1500): string {
+  return `${basePath}/images/books/unraveling-z80/cover-${width}.webp`;
+}
+
+/**
+ * The figures whose pages the book's page shows; the sync script makes the pictures (its
+ * SHOWN_FIGURES), and each has a caption, `z80Page.look.<id>`, in the landing catalog.
+ */
+export const Z80_SHOWN_PAGES = ["2-1", "5-1", "5-4", "13-5"].map((id) => ({
+  id,
+  chapter: id.split("-")[0],
+  src: `${basePath}/images/books/unraveling-z80/page-${id}.webp`
+}));
+
+/** A page picture's size, as the sync script makes it (6" x 9") */
+export const Z80_PAGE_SIZE = { width: 1100, height: 1650 };
+
+export function readZ80Book(): Z80Book {
+  return JSON.parse(readFileSync(join(process.cwd(), "books", "unraveling-z80", "book.json"), "utf8")) as Z80Book;
+}
+
+/** The examples zip's size in bytes; the docs build makes it before Next runs (doc:assets) */
+export function z80ExamplesBytes(): number | undefined {
+  const file = join(process.cwd(), "public", "books", "unraveling-the-z80-cpu-programming-examples.zip");
+  return existsSync(file) ? statSync(file).size : undefined;
+}

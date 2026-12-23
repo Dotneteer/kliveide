@@ -1,6 +1,9 @@
 /* ------------------------------------------------------------------ the book's page (/unraveling-book/)
-   --- BookPage.tsx. It is the landing page's sheet (landing.css): the same header, column, buttons,
-   --- bands and closing download; only the parts below are its own. */
+   --- BookPage.tsx, and Z80BookPage.tsx (/unraveling-z80/), whose own parts are at the end. It is the landing page's sheet (landing.css): the same header, column, buttons,
+   --- bands and closing download; only the parts below are its own.
+   --- The build may load this file before landing.css (it does on some translated pages), so a rule
+   --- here that changes one of landing.css's needs the higher specificity: `.lp .bk-hero h1`, not
+   --- `.bk-hero h1`, which ties with `.lp h1` and loses by order. */
 
 /* --- The first screen: the cover on the left, the title, the downloads and the Amazon stores on the
    --- right. Both ways to get the book must be visible without scrolling, so the cover is sized by
@@ -13,7 +16,7 @@
   padding: 2rem 0;
 }
 
-.bk-hero h1 {
+.lp .bk-hero h1 {
   max-width: 16ch;
   margin-bottom: 0.75rem;
   font-size: clamp(2.25rem, 3.4vw, 3.25rem);
@@ -90,7 +93,7 @@
 }
 
 /* --- Narrow enough that the primary stores and "More stores" share one row on a laptop */
-.bk-store {
+.lp .bk-store {
   gap: 0.375rem;
   padding: 0.4rem 0.7rem;
   font-size: 0.9375rem;
@@ -103,7 +106,7 @@
     padding: 1.25rem 0;
   }
 
-  .bk-hero h1 {
+  .lp .bk-hero h1 {
     margin-bottom: 0.5rem;
     font-size: clamp(2rem, 2.8vw, 2.75rem);
   }
@@ -294,7 +297,7 @@
   align-items: start;
 }
 
-.bk-two h2 {
+.lp .bk-two h2 {
   margin-bottom: 1.25rem;
   font-size: 2rem;
   line-height: 1.15;
@@ -403,5 +406,137 @@
      --- stays short enough to open above or below the button wherever it is on the screen */
   .bk-more-list small {
     display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ the Z80 book's page (/unraveling-z80/)
+   --- Z80BookPage.tsx: what the page of a sold book with a free sample adds to the parts above. */
+
+/* --- Where the full book will be sold, in the place of the Next book's store buttons */
+.bk-soon {
+  margin: 0;
+  color: var(--site-muted);
+}
+
+/* --- After the title of a chapter that is in the free sample */
+.bk-in-sample {
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--site-accent);
+}
+
+/* --- Pages of the book, side by side; each opens full size. White in both themes: they are paper. */
+.bk-look {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2rem;
+}
+
+.bk-look figure {
+  margin: 0;
+}
+
+.bk-look a {
+  display: block;
+  border: 1px solid var(--site-line);
+  border-radius: 4px;
+  overflow: hidden;
+  background: #fff;
+  cursor: zoom-in;
+}
+
+.bk-look img {
+  width: 100%;
+}
+
+.bk-look figcaption {
+  margin-top: 0.75rem;
+  line-height: 1.35;
+}
+
+.bk-look figcaption b,
+.bk-look figcaption span {
+  display: block;
+}
+
+.bk-look figcaption span {
+  font-size: 0.875rem;
+  color: var(--site-muted);
+}
+
+.bk-start th,
+.lp .bk-start td {
+  width: 33.3%;
+}
+
+.bk-start thead th {
+  border-top: 0;
+}
+
+/* --- The author's other book: its cover beside a line about it */
+.bk-other {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.bk-other b {
+  font-size: 1.125rem;
+}
+
+.bk-other p {
+  margin: 0.375rem 0 0;
+}
+
+@media (max-width: 960px) {
+  .bk-look {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .bk-look {
+    gap: 1rem;
+  }
+
+  /* --- "Where to start" stacks: a reader per block, each cell after its column's heading */
+  .bk-start thead {
+    display: none;
+  }
+
+  .bk-start tr {
+    display: block;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--site-line);
+  }
+
+  .lp .bk-start td {
+    display: block;
+    width: auto;
+    padding: 0.125rem 0;
+    border: 0;
+  }
+
+  .bk-start td[data-label]::before {
+    content: attr(data-label) " ";
+  }
+
+  /* --- The two downloads are nearly the same width: make them the same */
+  .bk-z80 .lp-actions .lp-button {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+
+/* --- Both books' pages: "Download the examples ZIP, 75 KB" does not wrap and must fit 320px */
+@media (max-width: 400px) {
+  .lp-actions .lp-button:has(.bk-size) {
+    gap: 0.375rem;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+    font-size: 0.9375rem;
   }
 }

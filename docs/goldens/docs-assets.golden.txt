@@ -25,6 +25,10 @@
 /images/books/unraveling-z80/cover-1500.webp
 /images/books/unraveling-z80/cover-240.webp
 /images/books/unraveling-z80/cover-720.webp
+/images/books/unraveling-z80/page-13-5.webp
+/images/books/unraveling-z80/page-2-1.webp
+/images/books/unraveling-z80/page-5-1.webp
+/images/books/unraveling-z80/page-5-4.webp
 /images/de/get-started/basic-debug.webp
 /images/de/get-started/basic-debug.webp.json
 /images/de/get-started/basic-running.webp

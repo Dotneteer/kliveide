@@ -12,6 +12,7 @@ repository (`unraveling-z80`); nothing here but this file is edited by hand.
 | `book.json` | The facts for a page about the book: pages, the sample's size, chapters (`inSample` marks the free ones), the samples of each machine | the sync script |
 | `docs/public/books/unraveling-the-z80-cpu-programming-sample.pdf` | The free sample | the sync script |
 | `docs/public/images/books/unraveling-z80/cover-*.webp` | The cover at 240, 720 and 1500 pixels wide | the sync script |
+| `docs/public/images/books/unraveling-z80/page-*.webp` | The sample's pages that the book's page shows, found by their figures' captions (`SHOWN_FIGURES` in the script) | the sync script |
 | `docs/public/books/unraveling-the-z80-cpu-programming-examples.zip` | Both example projects, zipped (git-ignored) | every docs build |
 
 ## A new edition
@@ -42,6 +43,11 @@ machine and IDE state; the sync script removes them, so that opening a project i
 
 ## Where the book appears
 
-Nowhere yet: the files are served, and no page links to them. **The book prints
-`https://kliveide.net/unraveling-z80` as the address of the examples and of the full book**, so its
-landing page must be at `/unraveling-z80/`, and must not move after that.
+- The landing page's card (`docs/landing/BookCard.tsx`), under the Next book.
+- The book's own page (`docs/landing/Z80BookPage.tsx`): `/unraveling-z80/` in English and
+  `/<lang>/unraveling-z80/` in the other site languages. **The book prints
+  `https://kliveide.net/unraveling-z80` as the address of the examples and of the full book**, so the
+  page must not move. Its texts are `z80Page.*` in `docs/i18n/landing/`.
+
+The full book is not on Amazon yet, and the page says so (`z80Page.full.text`, `z80Page.end.text`). When
+the stores list it, show them there as the Next book's page does (`AmazonStores` in `BookPage.tsx`).

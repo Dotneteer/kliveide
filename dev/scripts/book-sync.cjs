@@ -64,4 +64,28 @@ async function writeCovers(cover, folder) {
   }
 }
 
-module.exports = { asmFiles, chapterTitle, copyExamples, need, pageCount, writeCovers };
+/**
+ * Writes the pages of a PDF that show the given figures ("5.1"), as `page-5-1.webp`, 1100 pixels wide.
+ * A page is found by its figure's caption, so a new edition whose pages moved needs no change here.
+ */
+async function writeFigurePages(pdf, figures, folder) {
+  const sharp = require(join(REPO_ROOT, "docs", "node_modules", "sharp"));
+  // --- pdftotext ends each page with a form feed
+  const pages = execFileSync("pdftotext", [pdf, "-"], { encoding: "utf8", maxBuffer: 1 << 26 }).split("\f");
+  mkdirSync(folder, { recursive: true });
+  for (const figure of figures) {
+    const page = pages.findIndex((text) => text.split("\n").some((l) => l.startsWith(`Figure ${figure}:`))) + 1;
+    if (!page) throw new Error(`no page with Figure ${figure} in ${pdf}`);
+    const png = execFileSync("pdftoppm", ["-png", "-r", "200", "-f", String(page), "-l", String(page), pdf], {
+      maxBuffer: 1 << 26
+    });
+    await sharp(png).resize({ width: 1100 }).webp({ quality: 80 }).toFile(join(folder, figurePageName(figure)));
+  }
+}
+
+/** The picture's file name of the page with a figure */
+function figurePageName(figure) {
+  return `page-${figure.replace(".", "-")}.webp`;
+}
+
+module.exports = { asmFiles, chapterTitle, copyExamples, need, pageCount, writeCovers, writeFigurePages };
