@@ -59,21 +59,22 @@ dark one the way the app derives it; never tune one by hand. The roles:
   own menu (the sidebar) takes over. On the landing page: below 900px its links and GitHub move into a `<details>`
   menu, and below 420px the language button keeps only its globe: every language fits 320px.
 
-## The book
-- The author's book, *Unraveling the ZX Spectrum Next*, is promoted like the download: a card in the
-  first screen under the Download button (`landing/BookCard.tsx`), the page's one panel tinted with
-  `--site-accent-soft` and edged with the accent. The card has no buttons: it only leads to the
-  book's page, which has the free downloads and the Amazon stores (the author's decision). The cover links
-  to the book's page. Its heading is the book's English title alone, so it is one line in every
-  language at the same widths; "free" is in the translated sentence under it (a translated "Free
+## The books
+- The author's two books, *Unraveling the ZX Spectrum Next* and *Unraveling the Z80 CPU Programming*,
+  are promoted like the download: one card in the first screen under the Download button
+  (`landing/BookCard.tsx`), the page's one panel tinted with `--site-accent-soft` and edged with the
+  accent. Each book is a row, the Next book first (the author's order), with a hairline between them.
+  The card has no buttons: it only leads to the books' pages, which have the free downloads and the
+  Amazon stores (the author's decision). A cover links to its book's page. A row's heading is the book's English title alone, so it wraps the same in every
+  language; "free" is in the translated sentence under it (a translated "Free
   book:" before the title wrapped in four of the five languages). The heading and an "About the
   book" link on its own line under the sentence both lead to the book's page (the author wants a
   visible link, not only an underlined heading), and the sentence keeps to two
-  lines in every language from 360px up: about 60 characters, a 4rem thumbnail under 1100px and a
-  3.25rem one with smaller text under 480px. Only 320px takes three.
+  lines in every language from 360px up: about 60 characters, a 3.25rem thumbnail, and smaller
+  text under 480px. Only 320px takes three.
 - The card's bottom is the carousel's bottom at every width above the stack (960px): both hero
   columns stretch, the card takes `margin-top: auto`, the carousel sits at the end of its column.
-- The book's page, `/unraveling-book/` (the address the book prints) and `/<lang>/unraveling-book/`,
+- The Next book's page, `/unraveling-book/` (the address the book prints) and `/<lang>/unraveling-book/`,
   is translated like the landing page and uses its header, footer, column, buttons and bands; the
   language menu stays on the book's page. The book's own words stay English. Cover first, downloads with their sizes,
   the book in numbers, its parts, the examples, and the download again at the end.
@@ -90,14 +91,20 @@ dark one the way the app derives it; never tune one by hand. The roles:
   the print is the extra). To keep the stores in the first screen, the cover is sized by the window's
   height too, windows under 760px tall get a smaller title and lead, and on phones the cover shrinks
   and the lead moves under the stores; a phone still scrolls a little to the stores.
+- The Z80 book's page, `/unraveling-z80/` (also an address the book prints) and
+  `/<lang>/unraveling-z80/` (`landing/Z80BookPage.tsx`), is the same page for a book that is sold: the
+  main download is the free sample, never called the book, and the chapters in the sample are marked.
+  It adds four pages of the sample as pictures (made by the sync script, found by their figures'
+  captions), a "Where to start" table for three kinds of readers, and a link to the Next book. Until
+  Amazon lists the book, the place of the store buttons says that it is coming, with no date and no
+  button; the stores then go there as on the Next book's page.
 
 ## Statistics
 - The landing pages and the book pages count visits and a few clicks with GoatCounter (cookie-free,
   hosted, account `dotneteer`); the plan is `dev/plans/GOATCOUNTER_STATS_PLAN.md`. The counts live in
   GoatCounter, never in the site, so a deploy cannot lose them.
 - What is counted: those pages' views; the GitHub link (icon and menu item, per page); the book card's
-  three links ("About the book", cover, title); every "Download the book" and "Download the examples"
-  button; every Amazon store. The event names are in `landing/analytics.ts`, shared by the pages and
+  three links per book ("About the book", cover, title); every download button of the two books' pages; every Amazon store. The event names are in `landing/analytics.ts`, shared by the pages and
   the stats page, and are the same in every language. A visitor counts once per page or link in 8
   hours: GoatCounter's own rule, fixed on goatcounter.com.
 - Only the production build counts: `deploy-doc.yml` passes `NEXT_PUBLIC_GOATCOUNTER_CODE` (the

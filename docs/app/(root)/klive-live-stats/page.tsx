@@ -43,11 +43,17 @@ export default function KliveLiveStats() {
       items: LOCALES.map((lang: string) => ({ label: languageName(lang), path: langPath(lang, "unraveling-book/") }))
     },
     {
+      title: "Z80 book page views",
+      chartTitle: "By language",
+      items: LOCALES.map((lang: string) => ({ label: languageName(lang), path: langPath(lang, "unraveling-z80/") }))
+    },
+    {
       title: "GitHub link",
       chartTitle: "From which page",
       items: [
         { label: "Landing page", path: EVENTS.githubLanding },
-        { label: "Book page", path: EVENTS.githubBook }
+        { label: "Book page", path: EVENTS.githubBook },
+        { label: "Z80 book page", path: EVENTS.githubZ80Book }
       ]
     },
     {
@@ -60,12 +66,28 @@ export default function KliveLiveStats() {
       ]
     },
     {
+      title: "About the Z80 book",
+      chartTitle: "Which link on the book card",
+      items: [
+        { label: "About the book", path: EVENTS.aboutZ80Book },
+        { label: "Cover", path: EVENTS.aboutZ80BookCover },
+        { label: "Title", path: EVENTS.aboutZ80BookTitle }
+      ]
+    },
+    {
       title: "Book downloads",
       items: [{ label: "Book (PDF)", path: EVENTS.bookPdf }]
     },
     {
       title: "Examples downloads",
       items: [{ label: "Examples (ZIP)", path: EVENTS.bookExamples }]
+    },
+    {
+      title: "Z80 book downloads",
+      items: [
+        { label: "Free sample (PDF)", path: EVENTS.z80Sample },
+        { label: "Examples (ZIP)", path: EVENTS.z80Examples }
+      ]
     },
     {
       title: "Amazon clicks",

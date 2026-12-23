@@ -441,11 +441,19 @@
   },
   "book.text": "A free {pages}-page book on the Next's hardware, with {demos} demos.",
   "@book.text": {
-    "context": "The sentence on the book's card in the landing page's first screen, under the book's English title and above an 'About the book' link. It says the book is free. {pages} is its page count, {demos} the number of demo programs that come with it. 'Next' is the ZX Spectrum Next. Keep it to about 60 characters: it must fit two lines of a narrow card."
+    "context": "The sentence on the Next book's row of the landing page's book card, under the book's English title and above an 'About the book' link. It says the book is free. {pages} is its page count, {demos} the number of demo programs that come with it. 'Next' is the ZX Spectrum Next. Keep it to about 60 characters: it must fit two lines of a narrow card."
   },
   "book.about": "About the book",
   "@book.about": {
-    "context": "Link on the book's card, on its own line under the sentence, to the book's own page. Also the accessible name of the cover picture, which links there too."
+    "context": "Link in each book's row of the landing page's book card, on its own line under the sentence, to that book's own page. Also the accessible name of the cover picture, which links there too."
+  },
+  "book.z80Text": "New: the chip, cycle by cycle. Free {pages}‑page sample.",
+  "@book.z80Text": {
+    "context": "The sentence on the Z80 book's row of the landing page's book card, under the book's English title. 'The chip' is the Z80 CPU. Only a sample of this book is free, not the book: say so. {pages} is the sample's page count. Keep it to about 60 characters: it must fit two lines of a narrow card."
+  },
+  "book.cardLabel": "Books by {author}",
+  "@book.cardLabel": {
+    "context": "Accessible name of the card on the landing page that shows the author's two books (read by screen readers). {author} is the author's name."
   },
   "bookPage.meta.description": "A free {pages}-page book by {author} on the ZX Spectrum Next's hardware, as a programmer sees it, with a Klive IDE project of demos.",
   "@bookPage.meta.description": {
@@ -562,6 +570,178 @@
   "bookPage.end.text": "The PDF and the examples are free; the printed book is on Amazon.",
   "@bookPage.end.text": {
     "context": "One line under 'Get the book', beside the free downloads and the Amazon stores that sell the printed book. 'PDF' and 'Amazon' are never translated."
+  },
+  "z80Page.meta.description": "A {pages}-page book by {author} on programming the Z80: every instruction, flag and clock cycle. Free sample and Klive IDE examples.",
+  "@z80Page.meta.description": {
+    "context": "The Z80 book page's description for search engines and link previews. {pages} is the page count, {author} the author's name. 'Z80' and 'Klive IDE' are never translated. At most about 160 characters."
+  },
+  "z80Page.lead": "Learn the Z80 from the voltage on its pins to its last undocumented instruction: what each instruction does, why, how long it takes, and what happens on the bus meanwhile. For programmers; you need no assembly and no electronics.",
+  "@z80Page.lead": {
+    "context": "The Z80 book page's introduction, beside the cover. 'Assembly' is assembly language: the reader needs no knowledge of it. 'Z80' is never translated."
+  },
+  "z80Page.downloadSample": "Download the free sample",
+  "@z80Page.downloadSample": {
+    "context": "Main button on the Z80 book's page: downloads a sample of the book as a PDF. The page adds 'PDF, 1 MB' after it. Keep it short: it never wraps."
+  },
+  "z80Page.inEnglish": "The book, the sample and the examples are in English.",
+  "@z80Page.inEnglish": {
+    "context": "Shown on translated pages only, before the line about the sample."
+  },
+  "z80Page.sample": "The sample has {pages} pages: the introduction and chapters {chapters}. The examples cover the whole book.",
+  "@z80Page.sample": {
+    "context": "Small line under the download buttons. {pages} is a number, {chapters} a list of chapter numbers, already written in this language ('2, 5, and 13')."
+  },
+  "z80Page.full.title": "The full book",
+  "@z80Page.full.title": {
+    "context": "Small heading over the line that says where the full book will be sold, in contrast to the free sample."
+  },
+  "z80Page.full.text": "Coming to Amazon as a paperback and a Kindle ebook. The links to the stores will be here.",
+  "@z80Page.full.text": {
+    "context": "The full book is not on sale yet. 'Amazon' and 'Kindle' are never translated."
+  },
+  "z80Page.facts.pages": "pages",
+  "@z80Page.facts.pages": {
+    "context": "Under the book's page count, a large number: '300 / pages'."
+  },
+  "z80Page.facts.samples": "{count} samples",
+  "@z80Page.facts.samples": {
+    "context": "One of the four large facts: the number of sample programs that come with the book. Sample programs, not the book's free sample."
+  },
+  "z80Page.facts.projects": "in two Klive IDE projects",
+  "@z80Page.facts.projects": {
+    "context": "Under '65 samples'. 'Klive IDE' is never translated."
+  },
+  "z80Page.facts.machines": "{count} machines",
+  "@z80Page.facts.machines": {
+    "context": "One of the four large facts: the number of computers the sample programs run on."
+  },
+  "z80Page.facts.machineNames": "{first} and {second}",
+  "@z80Page.facts.machineNames": {
+    "context": "Under '2 machines': their names, 'ZX Spectrum 48K' and 'Southern Cross', which are never translated."
+  },
+  "z80Page.inside.free": "in the sample",
+  "@z80Page.inside.free": {
+    "context": "Small mark after the title of a chapter that is in the free sample."
+  },
+  "z80Page.look.title": "Four pages from the sample",
+  "@z80Page.look.title": {
+    "context": "Heading over four pictures of the book's pages."
+  },
+  "z80Page.look.2-1": "The six basic gates",
+  "@z80Page.look.2-1": {
+    "context": "Caption of a picture of a page: logic gates (AND, OR, NOT, ...) with their truth tables."
+  },
+  "z80Page.look.5-1": "The parts inside the Z80",
+  "@z80Page.look.5-1": {
+    "context": "Caption of a picture of a page: a block diagram of the CPU. 'Z80' is never translated."
+  },
+  "z80Page.look.5-4": "Three instructions, cycle by cycle",
+  "@z80Page.look.5-4": {
+    "context": "Caption of a picture of a page: a drawing of the bus cycles of three instructions."
+  },
+  "z80Page.look.13-5": "The flags, step by step",
+  "@z80Page.look.13-5": {
+    "context": "Caption of a picture of a page: a table of the CPU's flags after each instruction of a program."
+  },
+  "z80Page.look.chapter": "Chapter {n}",
+  "@z80Page.look.chapter": {
+    "context": "Under a page's caption: the chapter it is from."
+  },
+  "z80Page.start.title": "Where to start",
+  "@z80Page.start.title": {
+    "context": "Heading of a table that says where three kinds of readers begin the book."
+  },
+  "z80Page.start.who": "If you",
+  "@z80Page.start.who": {
+    "context": "Column heading over 'are new to gates and binary numbers' and the like: heading and cell read as one phrase. If your language needs it, reword the heading and the cells together."
+  },
+  "z80Page.start.where": "Start with",
+  "@z80Page.start.where": {
+    "context": "Column heading over 'Part 1, chapter 1' and the like."
+  },
+  "z80Page.start.what": "You get",
+  "@z80Page.start.what": {
+    "context": "Column heading over what that part of the book teaches."
+  },
+  "z80Page.start.new.who": "are new to gates and binary numbers",
+  "@z80Page.start.new.who": {
+    "context": "Continues the column heading 'If you'. Gates are logic gates."
+  },
+  "z80Page.start.new.where": "Part 1, chapter 1",
+  "@z80Page.start.new.where": {
+    "context": "Where such a reader starts."
+  },
+  "z80Page.start.new.what": "Volts, gates, flip-flops, and how to read a schematic",
+  "@z80Page.start.new.what": {
+    "context": "What part 1 of the book teaches."
+  },
+  "z80Page.start.gates.who": "know your gates and your binary numbers",
+  "@z80Page.start.gates.who": {
+    "context": "Continues the column heading 'If you'."
+  },
+  "z80Page.start.gates.where": "Part 2, chapter 5",
+  "@z80Page.start.gates.where": {
+    "context": "Where such a reader starts."
+  },
+  "z80Page.start.gates.what": "The chip, its registers and pins, and its bus in every clock cycle",
+  "@z80Page.start.gates.what": {
+    "context": "What part 2 of the book teaches."
+  },
+  "z80Page.start.asm.who": "know some Z80 assembly",
+  "@z80Page.start.asm.who": {
+    "context": "Continues the column heading 'If you'. 'Z80' is never translated."
+  },
+  "z80Page.start.asm.where": "Chapter 6, then part 3",
+  "@z80Page.start.asm.where": {
+    "context": "Where such a reader starts."
+  },
+  "z80Page.start.asm.what": "Klive IDE set up, then the instructions, family by family",
+  "@z80Page.start.asm.what": {
+    "context": "What chapter 6 and part 3 teach. 'Klive IDE' is never translated."
+  },
+  "z80Page.examples.text": "The longer listings are ready to run. The {first} project has {firstCount} samples in one program with a menu by chapter; the {second} project has {secondCount}, with a menu on its six digits. Stop them, step through them, and run them backwards.",
+  "@z80Page.examples.text": {
+    "context": "About the examples. {first} is 'ZX Spectrum 48K', {second} 'Southern Cross', a single-board computer whose display is six digits; {firstCount} and {secondCount} are numbers of sample programs. 'Run them backwards' is Klive's reverse debugging."
+  },
+  "z80Page.examples.step2": "In Klive IDE, open the {first} or the {second} folder as a project.",
+  "@z80Page.examples.step2": {
+    "context": "Second step of running the examples. {first} and {second} are folder names."
+  },
+  "z80Page.examples.step3": "Choose {run}, and pick a sample from the menu.",
+  "@z80Page.examples.step3": {
+    "context": "Third step. {run} is the Klive command 'Run', shown in bold."
+  },
+  "z80Page.examples.some": "Some of the {count} samples",
+  "@z80Page.examples.some": {
+    "context": "Heading over a list of sample programs, by chapter."
+  },
+  "z80Page.examples.on": "On the {machine}",
+  "@z80Page.examples.on": {
+    "context": "Label of the last row of that list: the samples of the other machine, 'Southern Cross'."
+  },
+  "z80Page.why.text1": "{author} met the Z80 in 1981, in a ZX81, and later wrote emulators of the machines he grew up with. An emulator does not ask whether you have a rough idea of what an instruction does: it asks about every flag and every clock cycle. This book is about those answers.",
+  "@z80Page.why.text1": {
+    "context": "First paragraph under 'Why this book'. {author} is the author's name. 'Z80' and 'ZX81' are never translated."
+  },
+  "z80Page.why.text2": "The Z80 is small enough for one person to understand all of it, and its ideas have not aged: your laptop has registers, flags, a stack, interrupts and a shared bus, too.",
+  "@z80Page.why.text2": {
+    "context": "Second paragraph under 'Why this book'. 'Z80' is never translated."
+  },
+  "z80Page.other.title": "By the same author",
+  "@z80Page.other.title": {
+    "context": "Heading over the author's other book, 'Unraveling the ZX Spectrum Next'."
+  },
+  "z80Page.other.text": "The Next's hardware, as a programmer sees it: {pages} pages and {demos} demos. The PDF is free, and the printed book is on Amazon.",
+  "@z80Page.other.text": {
+    "context": "About the author's other book. 'Next' is the ZX Spectrum Next. {pages} and {demos} are numbers."
+  },
+  "z80Page.end.title": "Read the sample",
+  "@z80Page.end.title": {
+    "context": "Heading of the last section, beside the download buttons."
+  },
+  "z80Page.end.text": "The sample and the examples are free. The full book is coming to Amazon.",
+  "@z80Page.end.text": {
+    "context": "Text of the last section."
   },
   "footer.license": "Klive IDE is free and open source, under the MIT license.",
   "@footer.license": {

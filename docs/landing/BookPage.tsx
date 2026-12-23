@@ -30,29 +30,12 @@ import {
 import ImageViewer from "./ImageViewer";
 import StoreMenus from "./StoreMenus";
 import GoatCounter from "./GoatCounter";
+import { CART_ICON, DownloadLinks, rich, size } from "./book-parts";
 import { EVENTS, amazonEvent, countClick } from "./analytics";
 import { SiteFooter, SiteHeader } from "./SiteChrome";
 import { landingTranslator, type Translate } from "./i18n";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-
-const DOWNLOAD_ICON = (
-  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-    <path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
-
-const FOLDER_ICON = (
-  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-    <path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-  </svg>
-);
-
-const CART_ICON = (
-  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-    <path d="M3 4h2l2.4 11h11L21 8H6.2M9 20h.01M18 20h.01" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
 
 const CHEVRON_ICON = (
   <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
@@ -60,39 +43,23 @@ const CHEVRON_ICON = (
   </svg>
 );
 
-/** "6.6 MB", "75 KB", with the language's decimal mark */
-function size(bytes: number | undefined, lang: string): string {
-  if (bytes === undefined) return "";
-  const mb = bytes >= 1024 * 1024;
-  const value = mb ? bytes / 1024 / 1024 : Math.round(bytes / 1024);
-  return `${new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(value)} ${mb ? "MB" : "KB"}`;
-}
-
 /** A chapter's short title: its heading before the colon */
 function shortTitle(chapter: string): string {
   return chapter.split(": ")[0];
 }
 
-/** A catalog text with some placeholders replaced by elements (a file name in the mono face, ...) */
-function rich(text: string, parts: Record<string, ReactNode>): ReactNode[] {
-  return text.split(/(\{\w+\})/).map((piece, i) => {
-    const name = /^\{(\w+)\}$/.exec(piece)?.[1];
-    return name && name in parts ? <span key={i}>{parts[name]}</span> : piece;
-  });
-}
-
 function Downloads({ t, pdf, zip }: Readonly<{ t: Translate; pdf: string; zip: string }>) {
   return (
-    <div className="lp-actions">
-      <a className="lp-button lp-button-primary" href={BOOK_PDF} download {...countClick(EVENTS.bookPdf, "Book PDF")}>
-        {DOWNLOAD_ICON}
-        {t("bookPage.downloadBook")} <span className="bk-size">PDF, {pdf}</span>
-      </a>
-      <a className="lp-button" href={BOOK_EXAMPLES} download {...countClick(EVENTS.bookExamples, "Book examples ZIP")}>
-        {FOLDER_ICON}
-        {t("bookPage.downloadExamples")} <span className="bk-size">ZIP, {zip}</span>
-      </a>
-    </div>
+    <DownloadLinks
+      main={{ href: BOOK_PDF, label: t("bookPage.downloadBook"), size: `PDF, ${pdf}`, event: EVENTS.bookPdf, title: "Book PDF" }}
+      examples={{
+        href: BOOK_EXAMPLES,
+        label: t("bookPage.downloadExamples"),
+        size: `ZIP, ${zip}`,
+        event: EVENTS.bookExamples,
+        title: "Book examples ZIP"
+      }}
+    />
   );
 }
 

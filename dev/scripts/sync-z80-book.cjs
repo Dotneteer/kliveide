@@ -12,6 +12,7 @@
  *   docs/books/unraveling-z80/examples/{spectrum48,southern-cross}/   the example projects
  *   docs/books/unraveling-z80/cover.png                               the cover's source picture
  *   docs/public/images/books/unraveling-z80/cover-*.webp              the cover, at the site's sizes
+ *   docs/public/images/books/unraveling-z80/page-*.webp              the sample's pages the book page shows
  *   docs/books/unraveling-z80/book.json                               the facts a page about the book shows
  *
  * The full book is never copied. The examples zip is not written here: `build-doc-assets.cjs` builds
@@ -20,7 +21,7 @@
 const { execFileSync } = require("node:child_process");
 const { cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } = require("node:fs");
 const { basename, dirname, join, resolve } = require("node:path");
-const { asmFiles, chapterTitle, copyExamples, need, pageCount, writeCovers } = require("./book-sync.cjs");
+const { asmFiles, chapterTitle, copyExamples, need, pageCount, writeCovers, writeFigurePages } = require("./book-sync.cjs");
 const { cleanProjectFile } = require("./build-doc-assets.cjs");
 const { REPO_ROOT } = require("./repo-root.cjs");
 
@@ -34,6 +35,12 @@ const PROJECTS = [
   { folder: "spectrum48", machine: "ZX Spectrum 48K" },
   { folder: "southern-cross", machine: "Southern Cross" }
 ];
+
+/**
+ * The figures whose pages the book's page shows, all in the sample. Each has a caption in the landing
+ * catalog, `z80Page.look.<figure, with "-">` (docs/landing/z80-book.ts lists the same figures).
+ */
+const SHOWN_FIGURES = ["2.1", "5.1", "5.4", "13.5"];
 
 /**
  * A project's samples in menu order. The menu's table in the entry file names each sample's module
@@ -91,6 +98,9 @@ async function main() {
   const cover = join(BOOK_DIR, "cover.png");
   execFileSync("pdftoppm", ["-png", "-r", "300", "-f", "1", "-l", "1", "-singlefile", SAMPLE, cover.slice(0, -4)]);
   await writeCovers(cover, COVERS);
+
+  // --- The pages the book's page shows
+  await writeFigurePages(SAMPLE, SHOWN_FIGURES, COVERS);
 
   // --- The facts a page about the book shows
   const factsFile = join(BOOK_DIR, "book.json");

@@ -3911,17 +3911,18 @@ drift. Change a neutral or the default accent in the app, and the site changes w
   moves on, paused by the pause button, and left on its poster under reduced motion and without
   script. It is not a viewer link. Record it near 16:10 (an 800 x 820 IDE beside a 520 x 440
   emulator): a 2.4:1 recording sat in the 16:10 frame as a thin strip under a dark band.
-- **The book is promoted like the download, inside the first screen** (`docs/landing/BookCard.tsx`):
-  a card under Klive's Download, the one accent-tinted panel on the page (`--site-accent-soft`, a 1px
-  accent edge), with the book's download filled like Klive's own. The author picked it over a section
+- **The books are promoted like the download, inside the first screen** (`docs/landing/BookCard.tsx`):
+  one card under Klive's Download, the one accent-tinted panel on the page (`--site-accent-soft`, a 1px
+  accent edge). Two books are two rows in that one card, never two cards: a second panel would make
+  neither the promoted one, and would push the card below a 650px window. It has no buttons. The author picked it over a section
   of its own under the first screen. **The card and the carousel share one bottom edge**: both hero
   columns stretch to the row, the card takes the space left in its column (`margin-top: auto`) and the
   carousel sits at the bottom of its own, so whichever column is taller sets the row and the other
   lines up with it. Centring the two columns separately (the old `align-items: center`) left the
-  edges 9px apart by chance, which the author saw at once. Where the copy is the shorter column (English
-  at 1280 x 800 and up) the headline's top meets the carousel frame's top as well; the translated
-  headlines are longer, so there the copy sets the row and the carousel sits lower (Hungarian, the
-  tallest, ends at 759px on a 1280 x 800 screen, still on the first screen). Measure both edges in the
+  edges 9px apart by chance, which the author saw at once. With two books the copy is
+  the taller column in every language, so it sets the row and the carousel starts lower than the
+  headline (about 40px in English at 1280 x 800); keep the card's rows and padding tight, since every
+  pixel there widens that gap. Measure both edges in the
   built page after changing the hero's text or the card.
 - **A heading that sits in a narrow card is the untranslated name alone**: the book card's heading
   was "Free book: <title>", which fit one line in English and wrapped in German, Spanish, Portuguese
@@ -3932,8 +3933,8 @@ drift. Change a neutral or the default accent in the app, and the site changes w
   under the sentence. Making the heading the only link was not enough: the author read that as the
   link being removed, so a promoted card keeps a plainly labelled link. The sentence keeps to about
   60 characters (say so in
-  the translator context), and the card gives the sentence more room where the column narrows
-  (thumbnail 4rem under 1100px, 3.25rem and 0.875rem text under 480px). Measure the line count at
+  the translator context), and the card gives the sentence more room on a phone
+  (0.875rem text and less padding under 480px). Measure the line count at
   every width from 1920px to 320px in all languages; only 320px may take three.
 - **People's names follow the language's order**: a name inside a translated text is its own catalog
   entry (`book.author`), because Hungarian puts the family name first (Novák István).
@@ -3942,6 +3943,14 @@ drift. Change a neutral or the default accent in the app, and the site changes w
   they cannot drift; its `pageHref` keeps the language menu on the page it is shown on), the cover beside the title and the downloads, the bands and the closing
   download. A cover is a picture of a printed object, so it alone gets a lifted shadow; screenshots
   never do.
+- **A page for a book that is sold says what is free, and only that** (`Z80BookPage.tsx`): the filled
+  button is "Download the free sample", the free chapters are marked in the list, and a store that does
+  not list the book yet is a sentence, never a disabled button. Pictures of its pages are paper: white
+  in both themes, with a hairline edge.
+- **`book.css` must not rely on loading after `landing.css`**: the build puts them in the opposite order
+  on some translated pages, where a rule of equal specificity then loses (the title's gap and the store
+  buttons' size were wrong there, and right in English). A book rule that changes a landing rule is
+  written `.lp .bk-...`. Check a style change on a translated page too, in the built site.
 - **Landing section headings are 2rem**, above the 1.75rem feature headings they contain. At 1.5rem
   "What Klive does" was smaller than the headings under it.
 - **A docs article has one measure, 70ch, for everything in it** (`article > main` in
