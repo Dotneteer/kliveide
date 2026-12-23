@@ -646,6 +646,10 @@
   "@messages.sdCard.select": {
     "context": "Title of an Open File dialog picking an SD card image for the ZX Spectrum Next."
   },
+  "messages.mbc2.selectCard": "Choose the Folder with the SD Card's Files",
+  "@messages.mbc2.selectCard": {
+    "context": "Title of a folder dialog for the Z80-MBC2 (a single-board Z80 computer a hobbyist builds): the chosen folder stands for the board's SD card, and its files are the card's files."
+  },
   "messages.sdCard.select2": "Select the Image for SD Card 2",
   "@messages.sdCard.select2": {
     "context": "Title of an Open File dialog picking the image for the ZX Spectrum Next KS3's second SD card reader."

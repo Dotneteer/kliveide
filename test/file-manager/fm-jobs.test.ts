@@ -7,6 +7,7 @@ import { Plus3DosFileSystem } from "@common/diskfs/plus3dos";
 import { MgtFileSystem } from "@common/diskfs/mgtfs";
 import { MemoryBlockDevice } from "@common/diskfs/blockDevice";
 import { formatIdedos } from "@common/diskfs/idedos";
+import { CpmFileSystem } from "@common/diskfs/cpmfs";
 import { TrdosFileSystem } from "@common/diskfs/trdos";
 import { tapFiles } from "@common/diskfs/importFiles";
 import { openDiskFileSystem } from "@common/diskfs/open";
@@ -29,6 +30,7 @@ import {
   runTransfer,
   type FmJobDeps
 } from "@main/file-manager/fmJobs";
+import { blankCpmDisk } from "../diskfs/cpm-fixtures";
 
 /*
  * The File Manager's jobs (`dev/ai/file-manager.md`): copies between every kind of
@@ -459,5 +461,40 @@ describe("delete, new folder, rename", () => {
     expect(diskOf(w.dsk.root).list().map((e) => e.name)).toContain("MAIN.BIN");
     expect(await renameEntry(w.card, "GAMES/Manic Miner.tap", "manic.tap", w.deps)).toBe("GAMES/manic.tap");
     expect(cardRead(w, "GAMES/manic.tap")).toEqual(bytes(4000));
+  });
+});
+
+describe("a Z80-MBC2's CP/M disk", () => {
+  async function withCpm () {
+    const w = await world();
+    const file = path.join(w.root, "DS0N01.DSK");
+    const disk = new CpmFileSystem(blankCpmDisk(), file);
+    disk.write({ name: "2:OLD.COM", kind: "raw", data: bytes(256) });
+    fs.writeFileSync(file, disk.image());
+    fs.writeFileSync(path.join(w.root, "src", "Read me first.text"), bytes(300));
+    return { w, cpm: (await openImageDrives(file))[0] };
+  }
+
+  it("takes files as they are, and gives them back without their user area", async () => {
+    const { w, cpm } = await withCpm();
+    const { plan, result } = await copy(w, w.host, ["loader.bas", "Read me first.text"].map((n) => path.join(w.root, "src", n)), cpm, "");
+    expect(plan.items.map((i) => [i.targetName, i.becomes.as, i.shortened])).toEqual([["LOADER.BAS", "asIs", false], ["READMEFI.TEX", "asIs", true]]);
+    expect(result.written).toBe(2);
+    expect(w.commits).toEqual([cpm.root]);
+    expect(diskOf(cpm.root).read("READMEFI.TEX").subarray(0, 300)).toEqual(bytes(300));
+
+    const out = path.join(w.root, "out");
+    await copy(w, cpm, ["2:OLD.COM", "LOADER.BAS"], w.host, out);
+    expect(fs.readdirSync(out)).toEqual(["LOADER.BAS", "OLD.COM"]);
+    expect(new Uint8Array(fs.readFileSync(path.join(out, "OLD.COM")))).toEqual(bytes(256));
+  });
+
+  it("takes a Spectrum disk's program as its .tap, and renames and deletes", async () => {
+    const { w, cpm } = await withCpm();
+    await copy(w, w.dsk, ["DISK", "GAME.BIN"], cpm, "");
+    expect(diskOf(cpm.root).list().map((f) => f.name)).toEqual(["2:OLD.COM", "DISK.TAP", "GAME.BIN"]);
+    await renameEntry(cpm, "2:OLD.COM", "NEW.COM", w.deps);
+    await deleteEntries(cpm, ["GAME.BIN"], w.deps);
+    expect(diskOf(cpm.root).list().map((f) => f.name)).toEqual(["2:NEW.COM", "DISK.TAP"]);
   });
 });

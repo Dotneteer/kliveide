@@ -49,7 +49,8 @@ import {
   MI_C64,
   MI_SOUTHERN_CROSS,
   MI_TEC1,
-  MI_TEC1G
+  MI_TEC1G,
+  MI_MBC2
 } from "./constants";
 import {
   ZX80_ROM,
@@ -109,6 +110,7 @@ import { SC_CLOCK_FAST, SC_TACTS_IN_FRAME } from "@emu/machines/southernCross/sc
 import { SC_MONITOR_ROM, SC_ROM_SIZE } from "@emu/machines/southernCross/ScRoms";
 import { TEC1_CLOCK_1F, TEC1_CLOCK_CRYSTAL, tec1TactsInFrame } from "@emu/machines/tec1/tec1MachineInfo";
 import { TEC1G_CLOCK_FAST, tec1gTactsInFrame } from "@emu/machines/tec1g/tec1gMachineInfo";
+import { MBC2_CLOCK_LOW, MBC2_RAM_KB, MBC2_SCREEN_HEIGHT, MBC2_SCREEN_WIDTH, mbc2TactsInFrame } from "@emu/machines/mbc2/mbc2MachineInfo";
 import { TEC1G_MON3_ROM } from "@emu/machines/tec1g/Tec1gRoms";
 import { TEC1_MON1_ROM, TEC1_MON1B_ROM, TEC1_MON1B2_ROM, TEC1_SCM18_1F_ROM, type Tec1RomImage } from "@emu/machines/tec1/Tec1Roms";
 import { getP3RomSet } from "@emu/machines/zxSpectrumP3e/p3RomSets";
@@ -146,8 +148,8 @@ export type FrameTiming = {
 
 /** The picture */
 export type DisplaySpec = {
-  /** `led`: a front panel of seven-segment digits; width is its digits, height its rows */
-  kind: "crt" | "lcd" | "led";
+  /** `led`: a front panel of seven-segment digits; width is its digits, height its rows. `terminal`: a serial terminal */
+  kind: "crt" | "lcd" | "led" | "terminal";
   /** The bitmap/paper area */
   width: number;
   height: number;
@@ -800,6 +802,29 @@ export const HARDWARE_SPECS: Readonly<Record<string, MachineSpecs>> = {
       input: [{ label: tx("hardware.input.keypad"), value: tx("hardware.keyboard.tec1g") }]
     }
   },
+  [MI_MBC2]: {
+    // --- mbc2MachineInfo.ts, wasm/mbc2/ (`dev/plans/Z80_MBC2_PLAN.md`, the research pack `dev/research/z80-mbc2/README.md`):
+    // --- no ROM, no video and no sound; the picture is the terminal's
+    base: {
+      cpu: "Zilog Z80",
+      clockHz: MBC2_CLOCK_LOW,
+      rom: [],
+      ramKb: MBC2_RAM_KB,
+      display: {
+        kind: "terminal",
+        width: MBC2_SCREEN_WIDTH,
+        height: MBC2_SCREEN_HEIGHT,
+        rasterWidth: MBC2_SCREEN_WIDTH,
+        rasterHeight: MBC2_SCREEN_HEIGHT,
+        colours: tx("hardware.colours.monochrome"),
+        text: tx("hardware.text.mbc2")
+      },
+      timing: { unit: "T-states", perFrame: mbc2TactsInFrame(MBC2_CLOCK_LOW), note: tx("hardware.timing.mbc2") },
+      sound: [],
+      media: [],
+      input: [{ label: tx("hardware.input.keyboard"), value: tx("hardware.keyboard.mbc2") }]
+    }
+  },
   [MI_ZX80]: {
     base: {
       ...ZX8081_BASE,
@@ -836,7 +861,7 @@ function dropUndefined(obj: object): void {
 export type HardwareSpec = HardwareSpecEntry & {
   machineId: string;
   modelId?: string;
-  standard: "PAL" | "NTSC" | "LCD" | "LED" | "PAL/NTSC";
+  standard: "PAL" | "NTSC" | "LCD" | "LED" | "VT100" | "PAL/NTSC";
   clockMultiplier: boolean;
   bankCount?: number;
 };
@@ -936,6 +961,8 @@ export function getHardwareSpec(machine: MachineInfo, modelId?: string): Hardwar
       ? "LCD"
       : spec.display.kind === "led"
         ? "LED"
+        : spec.display.kind === "terminal"
+        ? "VT100"
         : machine.machineId === MI_ZXNEXT
         ? "PAL/NTSC"
         : config[MC_SCREEN_FREQ] === "ntsc"

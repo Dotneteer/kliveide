@@ -6,6 +6,7 @@ import { samProfileLayout } from "./sam";
 import { scProfileLayout } from "./sc";
 import { tec1ProfileLayout } from "./tec1";
 import { tec1gProfileLayout } from "./tec1g";
+import { mbc2ProfileLayout } from "./mbc2";
 import { scorpionProfileLayout, sp128ProfileLayout } from "./sp128";
 import { sp48ProfileLayout } from "./sp48";
 import { spp3eProfileLayout } from "./spp3e";
@@ -36,6 +37,7 @@ const layouts: Record<string, ProfileLayout> = {
   scross: scProfileLayout,
   tec1: tec1ProfileLayout,
   tec1g: tec1gProfileLayout,
+  mbc2: mbc2ProfileLayout,
   c64: c64ProfileLayout
 };
 

@@ -205,7 +205,8 @@ const COLUMN_SETS: Record<FmColumnSet, ColumnDef[]> = {
   microdrive: [NAME, KIND, SIZE, START],
   tape: [NAME, KIND, SIZE, START],
   mgt: [NAME, KIND, SIZE, START],
-  cbmdos: [NAME, CBM_TYPE, BLOCKS]
+  cbmdos: [NAME, CBM_TYPE, BLOCKS],
+  cpm: [NAME, SIZE, ATTR, USER]
 };
 
 function cellOf (key: ColumnKey, e: FmEntry): string {
@@ -281,8 +282,10 @@ export function driveLabelOf (drive: FmDriveRef): string {
 
 function driveDetailOf (drive: FmDriveRef): string | undefined {
   if (drive.group === "machine") {
-    return drive.available === false
-      ? t("panels.fileManager.drive.stopToUse", { name: drive.name })
+    if (drive.available === false) return t("panels.fileManager.drive.stopToUse", { name: drive.name });
+    // --- A card that is a folder of this computer has no file system of its own to name
+    return drive.kind === "host"
+      ? drive.root
       : t("panels.fileManager.drive.fileAndFs", { name: drive.name, fs: drive.fileSystem });
   }
   if (drive.group === "images") return drive.fileSystem;
@@ -296,6 +299,10 @@ const ERROR_KEYS: Record<FmErrorCode, MessageKey> = {
   accessDenied: "panels.fileManager.error.accessDenied",
   unsupported: "panels.fileManager.error.unsupported",
   unformatted: "panels.fileManager.error.unformatted",
+  ucsdDisk: "panels.fileManager.error.ucsdDisk",
+  collapseOsDisk: "panels.fileManager.error.collapseOsDisk",
+  fuzixDisk: "panels.fileManager.error.fuzixDisk",
+  unknownLayout: "panels.fileManager.error.unknownLayout",
   noProject: "panels.fileManager.error.noProject",
   exists: "panels.fileManager.error.exists",
   readOnly: "panels.fileManager.error.readOnly",

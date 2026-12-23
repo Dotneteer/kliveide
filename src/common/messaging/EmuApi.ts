@@ -539,6 +539,11 @@ class EmuApiImpl {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
+  /** What the Z80-MBC2's firmware, IOS, stands at: the stored operation, the disk, the interrupts, the serial line */
+  async getMbc2IosState(): Promise<Mbc2IosState> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
   async getTec1IoState(): Promise<Tec1IoState> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
@@ -1050,6 +1055,11 @@ class EmuApiImpl {
   /**
    * Switches the running machine's I/O log recording on or off.
    */
+  /** Logs every byte of a sector transfer instead of one row for it; nothing on a machine without them */
+  async setIoLogEachByte(_on: boolean): Promise<void> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
   async setIoLogRecording(_enabled: boolean): Promise<void> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
@@ -1521,6 +1531,8 @@ export type Z80CpuState = {
    * partitions: which of several sources sharing an address is executing (plan §10.4).
    */
   pcPartition?: number;
+  /** The board holds the CPU in reset (the Z80-MBC2 while its firmware boots): the registers say nothing */
+  inReset?: boolean;
   /**
    * The NextReg write the machine last stopped on. ZX Spectrum Next only, and absent until a
    * NextReg write breakpoint fires.
@@ -1961,6 +1973,41 @@ export type Tec1IoState = {
   monSelect: boolean;
   /** The port decoder's mask (07h or 0Fh) */
   portMask: number;
+  clockHz: number;
+};
+
+/** The Z80-MBC2's firmware as the IOS panel shows it (`Mbc2WasmV2Machine.getMbc2IosState`) */
+export type Mbc2IosState = {
+  /** IOS boots and holds the Z80 in reset */
+  held: boolean;
+  /** The stored operation, or none: IOS waits for one. No name: a code IOS does not know */
+  operation?: { code: number; name?: string };
+  /** Bytes the stored operation has taken or given */
+  bytesDone: number;
+  /** The OS bank at 0000h-7FFFh */
+  bank: number;
+  cardMounted: boolean;
+  /** The open file */
+  disk?: { name: string; size: number };
+  track: number;
+  sector: number;
+  /** ERRDISK's number (`IOS_DISK_ERRORS`) */
+  diskError: number;
+  /** Bit 0 the serial Rx interrupt, bit 1 the Systick: turned on, SYSIRQ's causes, and the /INT line */
+  irqEnabled: number;
+  irqCauses: number;
+  irqLine: boolean;
+  tickPeriod: number;
+  baud: number;
+  rxWaiting: number;
+  rxLost: number;
+  txFree: number;
+  sysFlags: number;
+  userLed: boolean;
+  /** The clock module's time in seconds since 2000-01-01, local; absent without the module */
+  rtc?: number;
+  /** The port expander's ports A and B; absent without the module. A 1 in `inputs` is an input pin */
+  gpio?: { pins: number; inputs: number }[];
   clockHz: number;
 };
 

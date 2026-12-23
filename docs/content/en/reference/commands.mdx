@@ -453,8 +453,8 @@ These are the arguments of the command:
 
 ## `disk`
 
-This command lists and changes the files of a disk image: a `.dsk` (+3DOS), a `.trd` or a `.scl`
-(TR-DOS), or an `.mdr` (a Microdrive cartridge). It does what the [Disk Explorer](/en/guides/media/disk-explorer/) does; a disk in the
+This command lists and changes the files of a disk image: a `.dsk` (+3DOS, or a
+[Z80-MBC2](/en/guides/machines/z80-mbc2/#copying-files-to-and-from-cpm)'s CP/M disk), a `.trd` or a `.scl` (TR-DOS), or an `.mdr` (a Microdrive cartridge). It does what the [Disk Explorer](/en/guides/media/disk-explorer/) does; a disk in the
 running machine's drive is paused, written and put back.
 
 ```
@@ -605,6 +605,8 @@ These are the input arguments and options:
   - `tap`: TAP file format
   - `nex`: ZX Spectrum Next NEX file
   - `dsk`: a ZX Spectrum +3 disk that boots the program: its `DISK` loader runs from the +3's Loader menu ([details](/en/guides/media/disk-explorer/#exporting-a-program-to-a-disk))
+  - `bin`: `AUTOBOOT.BIN` for the Z80-MBC2, whose default is `hex`
+  - `com`: a CP/M program for the Z80-MBC2
   - `trd`: a TR-DOS disk that boots the program: its `boot` loader runs when TR-DOS boots the disk
   - `mdr`: a Microdrive cartridge that boots the program: the Interface 1 runs its `run` loader on `RUN` ([details](/en/guides/media/microdrives/#booting-a-cartridge)). Only for the ZX Spectrum 48K and 128K, which can have an Interface 1; on another machine the command refuses it
   - `p`: ZX81 program file (the default for ZX81 code); only `-as` applies to it

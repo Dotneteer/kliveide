@@ -540,5 +540,17 @@
   "@hardware.keyboard.tec1g": {
     "context": "A row of the machine's hardware sheet: the TEC-1G computer's hex keypad. Keep the key names as printed on the keys.",
     "maxChars": 80
+  },
+  "hardware.text.mbc2": "80 × 24 characters on a serial terminal",
+  "@hardware.text.mbc2": {
+    "context": "Value of the Text row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Z80-MBC2, a single-board Z80 computer a hobbyist builds. It has no screen or keyboard of its own: it is used through a serial terminal, which Klive shows as its screen."
+  },
+  "hardware.timing.mbc2": "No video timing: a frame is 20 ms of machine time",
+  "@hardware.timing.mbc2": {
+    "context": "Note of the frame timing in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Z80-MBC2, a single-board Z80 computer a hobbyist builds. It has no screen or keyboard of its own: it is used through a serial terminal, which Klive shows as its screen. A frame is only the emulator's unit of work."
+  },
+  "hardware.keyboard.mbc2": "Your computer's keyboard, through the serial line",
+  "@hardware.keyboard.mbc2": {
+    "context": "Value of the Keyboard row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Z80-MBC2, a single-board Z80 computer a hobbyist builds. It has no screen or keyboard of its own: it is used through a serial terminal, which Klive shows as its screen. The characters typed on the user's own computer are sent to the machine over the serial line."
   }
 }

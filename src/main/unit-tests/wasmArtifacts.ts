@@ -26,6 +26,7 @@ const CORE_FOLDERS: Record<string, string> = {
   "sc.wasm": "southernCross",
   "tec1.wasm": "tec1",
   "tec1g.wasm": "tec1g",
+  "mbc2.wasm": "mbc2",
   "c64.wasm": "commodore/c64"
 };
 

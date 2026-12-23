@@ -1,0 +1,202 @@
+---
+description: "Assemble, run, debug, and export machine code for the Z80-MBC2 with the Klive assembler: .model Z80MBC2, the two ports and IOS's operations, the banks, interrupts, where code goes, running under CP/M 2.2, and the Intel HEX, AUTOBOOT.BIN and .COM exports."
+---
+
+# Z80-MBC2 Development
+
+Klive assembles machine code for the Z80-MBC2, runs it in the emulated machine, debugs it at the source level, and
+exports it in the forms the board loads.
+
+*Applies to: Z80-MBC2*
+
+## Quick Start
+
+Create a project for the Z80-MBC2. Its `code/code.kz80.asm` sends a greeting to the terminal, blinks the USER light, and
+sends back every character you type:
+
+```z80klive
+    .model Z80MBC2
+
+EXECUTE   .equ 0        ; the operation's data
+STORE     .equ 1        ; the operation's number (write)
+SERIAL_RX .equ 1        ; a received character (read)
+USER_LED  .equ 00H      ; the operation that sets the USER light: bit 0
+SERIAL_TX .equ 01H      ; the operation that sends a character
+
+    .org 0000H
+
+Start:
+    ld sp,8000H
+    ld hl,Greeting
+Greet:
+    ld a,(hl)
+    or a
+    jr z,Main
+    call Send
+    inc hl
+    jr Greet
+
+; DE counts the turns of the loop; the light follows bit 5 of D
+Main:
+    ld de,0
+Loop:
+    in a,(SERIAL_RX)
+    cp 0FFH
+    call nz,Send
+    inc de
+    ld a,e
+    or a
+    jr nz,Loop
+    ld a,USER_LED
+    out (STORE),a
+    ld a,d
+    rlca
+    rlca
+    rlca
+    out (EXECUTE),a
+    jr Loop
+
+; Sends the character in A; changes B
+Send:
+    ld b,a
+    ld a,SERIAL_TX
+    out (STORE),a
+    ld a,b
+    out (EXECUTE),a
+    ret
+
+Greeting:
+    .defm "Hello from the Z80-MBC2!"
+    .defb 13, 10, 0
+```
+
+Press **Run** to start it, or **Debug** to start it under the debugger. No SD card is needed. A second template,
+`systick`, counts seconds with the board's timer interrupt.
+
+The board has no ROM, so nothing has set the stack: the program does it first.
+
+## The ports
+
+The board decodes only the lowest address bit, so it has two ports:
+
+| Port | OUT | IN |
+|---|---|---|
+| 1 | store the number of the operation to run | a received character, or FFh if there is none |
+| 0 | a data byte for the stored operation | a data byte from the stored operation |
+
+To do something, a program stores the operation's number in port 1, then writes or reads its data bytes on port 0. When
+the last byte has passed, the stored number becomes FFh, "no operation", so each use stores it again. Reading a
+character needs no operation.
+
+These operations take data from the Z80:
+
+| Number | Name | Bytes | What it does |
+|---|---|---|---|
+| 00h | USER LED | 1 | bit 0 switches the USER light |
+| 01h | SERIAL TX | 1 | sends a character; the Z80 waits while the transmit buffer is full |
+| 03h, 04h | GPIOA, GPIOB | 1 | the port expander's outputs |
+| 05h, 06h | IODIRA, IODIRB | 1 | its directions; 1 is an input |
+| 07h, 08h | GPPUA, GPPUB | 1 | its pull-ups |
+| 09h | SELDISK | 1 | opens a disk of the current Disk Set, 0-99 |
+| 0Ah | SELTRACK | 2 | the track, 0-511, low byte first |
+| 0Bh | SELSECT | 1 | the sector, 0-31 |
+| 0Ch | WRITESECT | 512 | writes the sector |
+| 0Dh | SETBANK | 1 | the bank at `$0000-$7FFF`, 0-2 |
+| 0Eh | SETIRQ | 1 | turns interrupts on: bit 0 a received character, bit 1 the Systick timer |
+| 0Fh | SETTICK | 1 | the timer's period in ms, 1-255; 100 after RESET |
+| 10h | SETOPT | 1 | bit 0: CP/M's warm boot message |
+| 11h | SETSPP | 1 | turns the port expander's pins into a printer port until RESET; any value but 0 asks the printer for a line feed after each carriage return |
+| 12h | WRSPP | 1 | prints a character, without waiting for the printer |
+
+These give data to it:
+
+| Number | Name | Bytes | What it returns |
+|---|---|---|---|
+| 80h | USER KEY | 1 | 1 while the USER button is down |
+| 81h, 82h | GPIOA, GPIOB | 1 | the port expander's pins |
+| 83h | SYSFLAGS | 1 | bit 0 Autoexec is on; 1 a clock module is fitted; 2 a character waits; 3 the last read of port 1 found none; 4 the warm boot message is on |
+| 84h | DATETIME | 7 | seconds, minutes, hours, day, month, year, temperature |
+| 85h | ERRDISK | 1 | the last disk error; 0 is none |
+| 86h | READSECT | 512 | the sector |
+| 87h | SDMOUNT | 1 | mounts the SD card and returns the error itself |
+| 88h | ATXBUFF | 1 | the free places in the transmit buffer |
+| 89h | SYSIRQ | 1 | what caused the interrupt, as in SETIRQ; reading clears it |
+| 8Ah | GETSPP | 1 | 0 before SETSPP; C9h when the printer is ready |
+
+A character FFh and "no character" look the same on port 1; bit 3 of SYSFLAGS tells them apart.
+
+A program that uses the disks starts with SDMOUNT. After SELDISK and the sector's address, READSECT and `INIR` read it;
+ERRDISK then says whether it worked.
+
+## Interrupts
+
+Both interrupts use the Z80's `INT` line. Set `IM 1` and put the handler at `$0038`. The handler reads SYSIRQ to learn
+the cause; for a received character it must also read port 1.
+
+IOS keeps one stored operation. If a handler stores its own between the main program's `OUT (1)` and the data, the main
+program's data goes to the wrong operation. Wrap each operation of the main program in `DI` and `EI`, as the `systick`
+template does.
+
+## Memory
+
+| Addresses | What is there |
+|---|---|
+| `$0000-$7FFF` | bank 0, 1 or 2, chosen with SETBANK; bank 0 after RESET |
+| `$8000-$FFFF` | the common bank, always the same |
+
+It is all RAM. A program that changes banks runs from the common bank while it does, with its stack there too.
+
+## Where code goes
+
+Code with no `.org` starts at `$0000`, and code may go anywhere in the 64K; `.bank` is not available. The Z80 always
+starts at `$0000`, so when the program's entry point is elsewhere, IOS puts a jump at `$0000-$0002`, and code
+there is refused.
+
+The program starts at the entry point the build names, or at its lowest address. RESET loads and starts it again,
+until you choose a boot mode.
+
+**Inject** writes the code into the memory the Z80 sees now, without starting it.
+
+## Running under CP/M 2.2
+
+With **Machine › Run Programs › Under CP/M 2.2** and your SD card's folder chosen, Run and Debug start CP/M 2.2 and run
+the program from it as `KLIVE.COM`:
+
+```z80klive
+    .model Z80MBC2
+
+BDOS:   .equ 5
+
+    .org 0100H
+
+Start:
+    ld de,Text
+    ld c,9              ; BDOS function 9: print up to the $
+    call BDOS
+    ret                 ; back to CP/M
+
+Text:
+    .defm "Hello from CP/M!"
+    .defb 13, 10, "$"
+```
+
+- The first instruction is at `$0100`, and the program can use memory up to `$D1FF`, below CP/M.
+- The program is on a drive P: that Klive keeps in memory, and stays there until you Run on the bare board or choose a
+  boot mode. While it is there, P: is not the disk `DS0N15.DSK` of your card.
+- CP/M starts with Autoexec off for this run. Your setting does not change.
+- `klive run` has no SD card, so it runs programs on the bare board only.
+
+## Export
+
+**Export code** and the `expc` command write one of three files:
+
+| Format | For | Rules |
+|---|---|---|
+| Intel HEX (`.hex`) | the board's Intel HEX loader: send the file over the serial line | nothing at `$FCF0` or above, where the loader is |
+| `AUTOBOOT.BIN` (`-f bin`) | the SD card: boot mode 4 loads it at `$0000` | |
+| CP/M program (`-f com`) | a CP/M disk: copy it there with the [File Manager](/en/guides/media/file-manager/) | the rules of CP/M above |
+
+To try the HEX file in Klive, choose **Machine › Boot Mode › Intel HEX Loader**, press **RESET**, and paste the file
+into the terminal. **File › Open File…** loads a `.hex` file and starts it at once.
+
+See [Using the Z80-MBC2](/en/guides/machines/z80-mbc2/).

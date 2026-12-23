@@ -12,7 +12,8 @@ import {
   MI_SAM_COUPE,
   MI_SOUTHERN_CROSS,
   MI_TEC1,
-  MI_TEC1G
+  MI_TEC1G,
+  MI_MBC2
 } from "@common/machines/constants";
 
 
@@ -30,7 +31,8 @@ export const enum SpectrumModelType {
   SamCoupe = 10,
   SouthernCross = 11,
   TEC1 = 12,
-  TEC1G = 13
+  TEC1G = 13,
+  Z80MBC2 = 14
 }
 
 /**
@@ -49,7 +51,8 @@ export const SpectrumModelTypes: Record<number, string> = {
   10: "SamCoupe",
   11: "SouthernCross",
   12: "TEC1",
-  13: "TEC1G"
+  13: "TEC1G",
+  14: "Z80MBC2"
 }
 
 /**
@@ -99,6 +102,11 @@ export function isTec1gModelType(modelType: number | undefined): boolean {
   return modelType === SpectrumModelType.TEC1G;
 }
 
+/** Whether a model type is the Z80-MBC2's (`dev/plans/Z80_MBC2_PLAN.md` §3.6) */
+export function isMbc2ModelType(modelType: number | undefined): boolean {
+  return modelType === SpectrumModelType.Z80MBC2;
+}
+
 /**
  * Finds the Spectrum model type by its name.
  * @param name The name of the Spectrum model.
@@ -146,6 +154,8 @@ export function defaultModelTypeForMachine(
       return SpectrumModelType.TEC1;
     case MI_TEC1G:
       return SpectrumModelType.TEC1G;
+    case MI_MBC2:
+      return SpectrumModelType.Z80MBC2;
     default:
       return undefined;
   }

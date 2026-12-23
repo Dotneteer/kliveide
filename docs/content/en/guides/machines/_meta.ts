@@ -8,6 +8,7 @@ export default {
   "southern-cross": "The Southern Cross",
   "tec-1": "The TEC-1",
   "tec-1g": "The TEC-1G",
+  "z80-mbc2": "The Z80-MBC2",
   "cambridge-z88": "The Cambridge Z88",
   "timex-scorpion": "Timex and Scorpion"
 };

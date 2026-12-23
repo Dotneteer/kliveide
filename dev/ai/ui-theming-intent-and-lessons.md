@@ -1440,7 +1440,10 @@ tooltip and accessible name ("Activity LED: lit"). A figure beside it that chang
 (the track, `T18.5`; a tape counter, `1:05 / 3:10`) is monospace and never shrinks, for the same reason.
 Every lamp on the strip is this one lamp: the Datasette's motor lamp reuses the drive LED's class and colours
 rather than a green or an accent of its own; what it means is in its tooltip ("The Datasette's motor is
-running"). A lamp is drawn only while the thing it reports exists - the motor lamp while a key is held, with a
+running"). The Z80-MBC2's five board lights are the same lamp, drawn as an unlit lens with the glow laid over it at the
+opacity the core reports, so a light that flickers with I/O shows its duty. Its port expander's pins use it too, each lamp in
+a button whose hilite border says that its switch is on. Anything in the tool area stays narrower than the picture at its
+smallest: content that can wrap asks for its unwrapped width, and that moves the picture off the centre. A lamp is drawn only while the thing it reports exists - the motor lamp while a key is held, with a
 tape or a blank - and is dark, not missing, while that thing is idle (PLAY held, the motor stopped by the C64).
 
 ## A Front Panel Is A Device Surface Whose Colours Two Renderers Share
@@ -1474,6 +1477,15 @@ make them drift.
 - **A terminal's text is data, not chrome**: the Serial Terminal shows what the machine sent in the state panels'
   value colour (`--color-state-value`) on the panel surface, its status in `--data-secondary`, like the I/O Log beside
   it. It is not drawn as a green-screen device: the device is the machine, the terminal is the IDE's.
+- **A terminal that is the machine's own screen is a picture** (the Z80-MBC2's VT100): the core draws it into the pixel
+  buffer in a tube's green, amber or white on near-black (`MBC2_TERMINAL_COLORS`), the user's choice, never the
+  theme's. The same text in the Serial Terminal document keeps the data colour above: one is the device, one the IDE's.
+- **A button beside a screen that takes typing does not take the focus on a click** (`preventDefault` on the strip's
+  mouse down). The keyboard belongs to the screen, and a focus ring left on the last pressed board button says it does not.
+- **A state panel's value longer than a register column gets its own row** (`SimpleValue`'s `fullWidth`): a file name, a
+  date or an error in words beside a second value is cut off at the side bar's default width. A code and its meaning are
+  one value (`19 end of file`), not a value and a grey note.
+- **A device that has no value now shows none**: a CPU held in reset gets a line that says so and `--` for its registers.
 - **A character LCD is a device in the same table** (`lcd`: bezel, glass, lit and unlit dots; `--device-lcd-*`):
   the common green-yellow backlit module, theme-invariant like the rest. Its unlit dots keep a faint tint, as a real
   module's do, so the 5 x 8 grid always shows. Dots are drawn as squares on one pitch by both renderers from
@@ -1581,7 +1593,8 @@ list**, one row per part under its own `PanelHeader` with a count. Rules it sett
   `--border-subtle` outline for space never used. A unit with something to notice (an error, a weak
   sector) gets a `--status-warning` edge, the selected one a `--focus-ring` outline, and the
   selected file's units `--accent-solid-hover` with an `--accent-text` edge. A legend above the map
-  names the colours; the chip's tooltip names the unit and what it holds.
+  names the colours; the chip's tooltip names the unit and what it holds. The unit is the one the medium is
+  allocated in: an 8 MB CP/M disk shows its 2,048 blocks, not 16,384 sectors that would say no more.
 - **A document that takes dropped files outlines itself** while files are over it (a dashed
   `--accent-border` outline inset by its width), so the drop target is the whole document, not a
   small zone.

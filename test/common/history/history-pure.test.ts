@@ -251,6 +251,8 @@ describe("historyRow", () => {
     expect(historyRowCells({ record: record({ kind: HistoryKind.Nmi }), step: -1 }).instruction).toBe("— NMI —");
     const halt = historyRowCells({ record: record({ kind: HistoryKind.Halt, repeat: 1203, bytes: [0x76, 0, 0, 0] }), step: -1 });
     expect(halt).toMatchObject({ separator: false, instruction: "HALT ×1,203", bytes: "76" });
+    // --- A Z80 held in reset (the Z80-MBC2 while its firmware boots)
+    expect(historyRowCells({ record: record({ kind: HistoryKind.Reset, repeat: 5000 }), step: -1 }).instruction).toBe("Held in reset ×5,000");
     const context = new Uint8Array(16);
     context.set([0x00, 0x40, 0x00, 0xc0]);
     expect(

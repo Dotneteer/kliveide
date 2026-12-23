@@ -418,7 +418,14 @@ function imageError (err: unknown, name: string): Error {
   if (err instanceof FmError) return err;
   if (err instanceof DiskFsError) {
     if (err.code === "notFound") return new FmError("notFound", err.message, { name });
-    if (err.code === "unformatted") return new FmError("unformatted", err.message, { name });
+    switch (err.code) {
+      case "unformatted":
+      case "ucsdDisk":
+      case "collapseOsDisk":
+      case "fuzixDisk":
+      case "unknownLayout":
+        return new FmError(err.code, err.message, { name });
+    }
     return new FmError("unsupported", err.message, { name });
   }
   return hostError(err, name);
@@ -427,7 +434,7 @@ function imageError (err: unknown, name: string): Error {
 // -------------------------------------------------------------------------------------------------
 // Machine storage (Phase 5)
 
-/** The image files the current machine holds, by slot */
+/** The image files the current machine holds, by slot; its SD card may be a folder (the Z80-MBC2's) */
 export type FmMachineMedia = Partial<Record<FmMachineSlot, string>>;
 
 const SLOT_ORDER: FmMachineSlot[] = ["sdCard", "diskA", "diskB", "microdrive1", "microdrive2", "tape"];
@@ -458,7 +465,7 @@ export async function machineDrives (
     if (!stopped) {
       drives.push({
         id: `machine:${slot}`,
-        kind: slot === "sdCard" ? "hardDisk" : "image",
+        kind: fs.statSync(root).isDirectory() ? "host" : slot === "sdCard" ? "hardDisk" : "image",
         role: "machine",
         group: "machine",
         name,
@@ -467,6 +474,25 @@ export async function machineDrives (
         readOnly: false,
         slot,
         available: false
+      });
+      continue;
+    }
+    // --- A folder that stands for a card is a drive of this computer's files; its disk files are entered like any image
+    if (fs.statSync(root).isDirectory()) {
+      const space = hostSpace(root);
+      drives.push({
+        id: `machine:${slot}`,
+        kind: "host",
+        role: "machine",
+        group: "machine",
+        name,
+        root,
+        fileSystem: "",
+        readOnly: !isWritable(root),
+        freeBytes: space?.free,
+        totalBytes: space?.total,
+        slot,
+        available: true
       });
       continue;
     }

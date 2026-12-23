@@ -7,7 +7,7 @@ import type { MachineConfigSet } from "@common/machines/info-types";
 import type { ConditionSymbols } from "@common/utils/breakpoint-condition/condition-types";
 import type { HeadlessMachine } from "@common/headless/HeadlessMachineFactory";
 import type { MachineStatePorts } from "@renderer/appEmu/machines/machineStateFile";
-import { MI_HT1080Z, MI_SPECTRUM_48, MI_TVC, MI_ZX80, MI_ZX81, MI_ZXNEXT } from "@common/machines/constants";
+import { MC_MBC2_RUN, MI_HT1080Z, MI_MBC2, MI_SPECTRUM_48, MI_TVC, MI_ZX80, MI_ZX81, MI_ZXNEXT } from "@common/machines/constants";
 import { MEDIA_TAPE } from "@common/structs/project-const";
 import { integerSymbolsOfOutput } from "@common/utils/breakpoint-condition/integer-symbols";
 import { playInjectionFlow, type FrameMachine } from "@common/headless/frameRunner";
@@ -237,6 +237,13 @@ async function loadProjectInput(folder: string, options: RunInputOptions, io: Cl
   const basicCode = basicPlan && "code" in basicPlan ? basicPlan.code : undefined;
   const segments = (output.segments ?? []).filter((s) => s.emittedCode?.length);
   if (!segments.length && !basicCode) throw usageError("The build emits no code to run.");
+
+  if (machine.machineId === MI_MBC2 && machine.config?.[MC_MBC2_RUN] === "cpm") {
+    throw usageError(
+      "The project runs under CP/M 2.2 on the Z80-MBC2's SD card, and the command line has no card. " +
+        "Set Machine | Run Programs to the bare board, or run it in the IDE."
+    );
+  }
 
   const headless = await createCliMachine({
     machineId: machine.machineId,

@@ -12,6 +12,7 @@ export type CodeInjectionStep =
   | WaitStep
   | WaitKeyQueueStep
   | WaitIdleStep
+  | WaitForStep
   | TypeTextStep;
 
 interface CodeInjectionStepBase {
@@ -91,6 +92,20 @@ interface StartStep extends CodeInjectionStepBase {
 
 interface KeepPcStep extends CodeInjectionStepBase {
   type: "KeepPc";
+}
+
+/**
+ * Runs the machine until its own condition holds, and leaves it paused there, for a system whose prompt is text on a
+ * terminal (the Z80-MBC2's CP/M). A flow that cannot go on stops with an error: typing into something else would do harm.
+ */
+export interface WaitForStep extends CodeInjectionStepBase {
+  type: "WaitFor";
+  /** Asked after each emulated frame or so; true ends the wait. It may throw to end the flow with its own message */
+  until: () => boolean;
+  /** Emulated frames to wait */
+  maxFrames: number;
+  /** The error when they have passed; made when it is needed, in the user's language */
+  failure: () => string;
 }
 
 interface WaitStep extends CodeInjectionStepBase {

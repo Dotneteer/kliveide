@@ -18,6 +18,8 @@ const FLAG_EVENT_NMI = 0x02;
  */
 const FLAG_EVENT_SERIAL = 0x04;
 const FLAG_EVENT_SERIAL_ERROR = 0x08;
+/** One row for a transfer of many bytes, a disk sector's (`Z80_IO_LOG_EVENT_BLOCK`); with the error flag, one that failed */
+const FLAG_EVENT_BLOCK = 0x10;
 
 /** The ring's records as the machine hands them over (`IAnyMachine.getIoLog`) */
 export type IoLog = {
@@ -47,9 +49,12 @@ export type IoLogRecord = {
   /**
    * Set on an event row: `nmi`, the CPU took an NMI at `pc` (the interrupted instruction); `port` is the vector,
    * 0066h, `read` is false and `value` is the machine's (the TEC-1's key code); `serial`, a byte on a bit-banged
-   * serial line: `port` is the line's, `value` the byte, `read` set for a byte the machine receives
+   * serial line: `port` is the line's, `value` the byte, `read` set for a byte the machine receives; `block`, a transfer
+   * of `IoOperation.block` bytes logged as one row: `port` is the block's number, `value` the disk
    */
-  event?: "nmi" | "serial";
+  event?: "nmi" | "serial" | "block";
+  /** On a block row: the transfer failed, and `port` is the machine's error number */
+  blockError?: boolean;
   /** On a serial row the machine sent: the stop bit was 0 (00h with it is a line break) */
   framingError?: boolean;
 };
@@ -69,6 +74,28 @@ export type IoPortMap = {
   ports: IoPortInfo[];
   /** What raises the NMI and what an NMI row's byte is, for a board whose core logs NMI events */
   nmi?: { source: string; value?: string };
+  /**
+   * What the machine does behind its ports, by the device number the core logs, for a board whose port says nothing: the
+   * Z80-MBC2's OUT (0) sends a character or a byte of a disk sector (`dev/plans/Z80_MBC2_PLAN.md` §4.2 G2). An access whose
+   * device is here is named by it, and by its port otherwise.
+   */
+  operations?: IoOperation[];
+};
+
+export type IoOperation = {
+  /** The device number the core logs */
+  device: number;
+  name: string;
+  /** What its bytes are; one text, since an operation goes one way */
+  effect?: string;
+  /** Bit 0 first; an empty string for a bit with no use */
+  bits?: string[];
+  /** The byte is a character */
+  text?: boolean;
+  /** What a value means, for a byte that is a number of something */
+  values?: Record<number, string>;
+  /** The core logs a transfer of this many bytes as one row, with the block's number: `perTrack` blocks make a track */
+  block?: { bytes: number; perTrack: number };
 };
 
 export type IoPortInfo = {
@@ -82,12 +109,16 @@ export type IoPortInfo = {
    */
   mask?: number;
   name: string;
+  /** The name of what a read reaches, when the port is another device to an IN */
+  readName?: string;
   /** What a read does; absent when a read has no effect of its own */
   read?: string;
   /** What a write does; absent when a write has no effect of its own */
   write?: string;
   /** Bit 0 first; an empty string for a bit with no use */
   bits?: string[];
+  /** What a value written to the port means: the disassembly names it when it is the constant just loaded into A */
+  values?: Record<number, string>;
 };
 
 /** Copies the records written since `since` out of a ring, oldest first */
@@ -128,7 +159,10 @@ export function decodeIoLog(log: IoLog): IoLogRecord[] {
       device: b[o + 14],
       ...(b[o + 13] & FLAG_EVENT_NMI ? { event: "nmi" as const } : {}),
       ...(b[o + 13] & FLAG_EVENT_SERIAL ? { event: "serial" as const } : {}),
-      ...(b[o + 13] & FLAG_EVENT_SERIAL_ERROR ? { framingError: true } : {})
+      ...((b[o + 13] & (FLAG_EVENT_SERIAL_ERROR | FLAG_EVENT_BLOCK)) === FLAG_EVENT_SERIAL_ERROR ? { framingError: true } : {}),
+      ...(b[o + 13] & FLAG_EVENT_BLOCK
+        ? { event: "block" as const, blockError: (b[o + 13] & FLAG_EVENT_SERIAL_ERROR) !== 0 }
+        : {})
     });
   }
   return out;
@@ -156,11 +190,28 @@ export function defaultIoMaskOf(map: IoPortMap | undefined): ((address: number) 
   return map ? (address) => ioMaskOf(map, address) : undefined;
 }
 
+/** What answered an access, for the I/O log's row: the operation the core logged, or the port's device */
+export function ioDeviceOf(map: IoPortMap | undefined, r: IoLogRecord): IoOperation | undefined {
+  const operation = map?.operations?.find((o) => o.device === r.device);
+  if (operation || r.device === IO_LOG_NO_DEVICE) return operation;
+  const port = portInfoOf(map, r.port);
+  return port && { device: r.device, name: port.name, effect: r.read ? port.read : port.write, bits: port.bits };
+}
+
+/** What a byte says, by the operation or the port: a character, a value's name, or the bits set */
+export function ioValueMeaning(info: IoOperation | undefined, value: number): string {
+  if (info?.text) return value >= 0x20 && value < 0x7f ? `'${String.fromCharCode(value)}'` : (CONTROL_NAMES[value] ?? "");
+  return info?.values?.[value] ?? setBitNames(info, value).join(" ");
+}
+
+/** The control characters a terminal's program sends and receives, by their ASCII names */
+const CONTROL_NAMES: Record<number, string> = { 0: "NUL", 3: "ETX", 7: "BEL", 8: "BS", 9: "HT", 10: "LF", 12: "FF", 13: "CR", 26: "SUB", 27: "ESC", 127: "DEL" };
+
 /** The bits of a value set, by the port's bit names: `["bit 5 DA", ...]` for the named set bits */
-export function setBitNames(info: IoPortInfo | undefined, value: number): string[] {
+export function setBitNames(info: { bits?: string[] } | undefined, value: number): string[] {
   if (!info?.bits) return [];
   return info.bits.flatMap((name, bit) => (name && (value >> bit) & 1 ? [name] : []));
 }
 
 /** The machines whose cores keep the shared I/O log (`Z80_IO_LOG`) */
-export const IO_LOG_MACHINES: readonly string[] = ["scross", "tec1", "tec1g"];
+export const IO_LOG_MACHINES: readonly string[] = ["scross", "tec1", "tec1g", "mbc2"];

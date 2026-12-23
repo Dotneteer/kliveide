@@ -259,7 +259,10 @@ function traceCells(input: HistoryRowInput, base: TraceBase | undefined, ctx = "
     names: input.names,
     ctx,
     repeat:
-      r.kind === HistoryKind.Halt || r.kind === HistoryKind.ForcedNop || r.kind === HistoryKind.DmaHold
+      r.kind === HistoryKind.Halt ||
+      r.kind === HistoryKind.ForcedNop ||
+      r.kind === HistoryKind.DmaHold ||
+      (r.kind === HistoryKind.Reset && !r.m6502)
         ? r.repeat
         : undefined
   };

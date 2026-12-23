@@ -501,7 +501,7 @@ The __EXTERN__ pragma is kept for future extension. The current compiler accepts
 
 ## The MODEL pragma
 
-This pragma is used when you run or debug your Z80 code within the emulator. With Spectrum 128K, Spectrum +3, and Spectrum Next models, you can run the Z80 code in different contexts. The __MODEL__ pragma lets you specify which model to run the code. You can use the `SPECTRUM48`, `SPECTRUM128`, `SPECTRUMP3`, `NEXT`, `ZX80`, `ZX81`, `HT1080Z`, `TVC`, `ENTERPRISE`, `SAMCOUPE`, `SOUTHERNCROSS`, `TEC1`, or `TEC1G` identifiers to choose the model (identifiers are case-insensitive):
+This pragma is used when you run or debug your Z80 code within the emulator. With Spectrum 128K, Spectrum +3, and Spectrum Next models, you can run the Z80 code in different contexts. The __MODEL__ pragma lets you specify which model to run the code. You can use the `SPECTRUM48`, `SPECTRUM128`, `SPECTRUMP3`, `NEXT`, `ZX80`, `ZX81`, `HT1080Z`, `TVC`, `ENTERPRISE`, `SAMCOUPE`, `SOUTHERNCROSS`, `TEC1`, `TEC1G`, or `Z80MBC2` identifiers to choose the model (identifiers are case-insensitive):
 
 ```z80klive
 .model Spectrum48
@@ -533,6 +533,8 @@ Without a __MODEL__ pragma, the code is assembled for the machine running in the
 `TEC1` code runs from the TEC-1's RAM, started by the monitor's GO: Run writes the code, puts its entry point in the monitor's address and presses GO (on the TEC-1F's SCM 1.8, GO 0). Code with no `.org` starts at $0800, `.bank` is not available, and where code may go depends on the monitor: from $0800 under MON-1, from $0900 under MON-2 and JMON, from $2000 under SCM 1.8. See [TEC-1 Development](/en/reference/z80-assembler/tec-1).
 
 `TEC1G` code runs from the TEC-1G's RAM, started by the monitor: under MON3, Run writes the code, puts its entry point in MON3's edit address and presses AD and GO; under a TEC-1 monitor it does what `TEC1` does. Code with no `.org` starts at $4000, `.bank` is not available, and code in the monitor's RAM ($0000-$0FFF under MON3) or in the ROM window ($C000-$FFFF) is refused; $8000-$BFFF is RAM only when U9 holds a RAM chip.
+
+`Z80MBC2` code runs from the Z80-MBC2's RAM, loaded and started by the board's firmware: no SD card is needed. Code with no `.org` starts at $0000 and may go anywhere in the 64K; `.bank` is not available. A program that starts elsewhere needs $0000-$0002 free for the jump to it. **Machine › Run Programs** can run the code as a CP/M 2.2 program instead, from $0100. See [Z80-MBC2 Development](/en/reference/z80-assembler/z80-mbc2/).
 
 For example, when you create code for Spectrum 128K, and add the `.model Spectrum48` pragma to the code, the __Run__ command will start the virtual machine, turn the machine into Spectrum 48K mode, and ignite the code just after that.
 

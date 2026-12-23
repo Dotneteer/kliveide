@@ -274,6 +274,19 @@ const wasmCpuContract = [
     // --- No Spectrum device: latches, a keypad encoder, an LCD, a matrix and a speaker bit of its own
     forbiddenIncludeFragments: ["zxSpectrum/wasm/common/"],
     requiredExports: ["tec1gGetCpuAf", "tec1gGetCpuBc", "tec1gGetCpuDe", "tec1gGetCpuHl", "tec1gGetCpuPc", "tec1gGetCpuSp"]
+  },
+  {
+    id: "mbc2",
+    label: "Z80-MBC2",
+    mode: "z80",
+    buildScript: resolve(root, "dev/scripts/build-mbc2-wasm.cjs"),
+    buildEntrySource: resolve(root, "src/emu/machines/mbc2/wasm/mbc2/mbc2.c"),
+    cpuAdapterSource: resolve(root, "src/emu/machines/mbc2/wasm/mbc2/mbc2.c"),
+    artifact: resolve(root, "src/emu/machines/mbc2/wasm/dist/mbc2.wasm"),
+    include: '#include "../../../../z80/wasm/z80.c"',
+    // --- No Spectrum device: its I/O is IOS, the firmware of its microcontroller
+    forbiddenIncludeFragments: ["zxSpectrum/wasm/common/"],
+    requiredExports: ["mbc2GetCpuAf", "mbc2GetCpuBc", "mbc2GetCpuDe", "mbc2GetCpuHl", "mbc2GetCpuPc", "mbc2GetCpuSp"]
   }
 ];
 

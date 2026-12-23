@@ -183,7 +183,8 @@ const DiskExplorerView = ({ ctx, document }: { ctx: ViewContext; document: Docum
 
   const canEdit = !!model.system && !busy;
   const editable = canEdit && !!selected && !selected.deleted;
-  const plus3 = model.system === "+3dos";
+  /** The systems whose files have attributes and user areas */
+  const columns = model.system === "+3dos" ? "plus3" : model.system === "cpm" ? "cpm" : undefined;
 
   return (
     <div
@@ -263,7 +264,7 @@ const DiskExplorerView = ({ ctx, document }: { ctx: ViewContext; document: Docum
             <ScrollViewer className={styles.listPane} thinScrollBar={true}>
               <FileTable
                 files={files}
-                plus3={plus3}
+                columns={columns}
                 selected={selected?.name}
                 onSelect={(name) => set((s) => { s.selected = name; })}
               />
@@ -294,7 +295,7 @@ const DiskExplorerView = ({ ctx, document }: { ctx: ViewContext; document: Docum
                       `diskFile:${filePath}:${selected.name}`,
                       `${selected.name} (${filePath.replace(/^.*[\\/]/, "")})`,
                       data,
-                      { disassemblyEnabled: true, disassOffset: selected.start ?? 0, viewMode: mode }
+                      { disassemblyEnabled: true, disassOffset: selected.start ?? (isCpmProgram(model, selected) ? CPM_PROGRAM_START : 0), viewMode: mode }
                     );
                   }}
                   onOpenBasic={() => {
@@ -340,25 +341,27 @@ const DiskExplorerView = ({ ctx, document }: { ctx: ViewContext; document: Docum
 
 const FileTable = ({
   files,
-  plus3,
+  columns,
   selected,
   onSelect
 }: {
   files: DiskFileEntry[];
-  plus3: boolean;
+  columns?: "plus3" | "cpm";
   selected?: string;
   onSelect: (name: string) => void;
 }) => {
   const t = useT();
+  // --- CP/M keeps no kind or start of a file
+  const header = columns !== "cpm";
   return (
-    <div className={classnames(styles.table, { [styles.plus3]: plus3 })} role="grid">
+    <div className={classnames(styles.table, columns && styles[columns])} role="grid">
       <div className={styles.headerRow} role="row">
         <span role="columnheader">{t("panels.diskExplorer.col.name")}</span>
-        <span role="columnheader">{t("panels.diskExplorer.col.kind")}</span>
+        {header && <span role="columnheader">{t("panels.diskExplorer.col.kind")}</span>}
         <span role="columnheader" className={styles.number}>{t("panels.diskExplorer.col.size")}</span>
-        <span role="columnheader" className={styles.number}>{t("panels.diskExplorer.col.start")}</span>
-        {plus3 && <span role="columnheader">{t("panels.diskExplorer.col.attributes")}</span>}
-        {plus3 && <span role="columnheader" className={styles.number}>{t("panels.diskExplorer.col.user")}</span>}
+        {header && <span role="columnheader" className={styles.number}>{t("panels.diskExplorer.col.start")}</span>}
+        {columns && <span role="columnheader">{t("panels.diskExplorer.col.attributes")}</span>}
+        {columns && <span role="columnheader" className={styles.number}>{t("panels.diskExplorer.col.user")}</span>}
       </div>
       {files.map((file) => (
         <div
@@ -369,11 +372,11 @@ const FileTable = ({
           onClick={() => onSelect(file.name)}
         >
           <span className={styles.name}>{file.name}</span>
-          <span>{kindText(file, t)}</span>
+          {header && <span>{kindText(file, t)}</span>}
           <span className={styles.number}>{file.size}</span>
-          <span className={styles.number}>{file.start ?? ""}</span>
-          {plus3 && <span>{attributesText(file)}</span>}
-          {plus3 && <span className={styles.number}>{file.user ?? 0}</span>}
+          {header && <span className={styles.number}>{file.start ?? ""}</span>}
+          {columns && <span>{attributesText(file)}</span>}
+          {columns && <span className={styles.number}>{file.user ?? 0}</span>}
         </div>
       ))}
     </div>
@@ -410,8 +413,12 @@ const FilePreview = ({
       <dl className={styles.facts}>
         <dt>{t("panels.diskExplorer.col.name")}</dt>
         <dd>{file.name}</dd>
-        <dt>{t("panels.diskExplorer.col.kind")}</dt>
-        <dd>{kindText(file, t)}</dd>
+        {model.system !== "cpm" && (
+          <>
+            <dt>{t("panels.diskExplorer.col.kind")}</dt>
+            <dd>{kindText(file, t)}</dd>
+          </>
+        )}
         <dt>{t("panels.diskExplorer.col.size")}</dt>
         <dd>{t("panels.diskExplorer.sizeOnDisk", { size: file.size, allocated: file.allocated })}</dd>
         {file.start !== undefined && (
@@ -427,7 +434,7 @@ const FilePreview = ({
           </>
         )}
       </dl>
-      {model.system === "+3dos" && !file.deleted && (
+      {(model.system === "+3dos" || model.system === "cpm") && !file.deleted && (
         <div className={styles.attributes}>
           <Checkbox right={true} label={t("panels.diskExplorer.attr.readOnly")} initialValue={file.attributes.readOnly} enabled={!busy} onChange={(v) => onAttributes({ readOnly: v })} />
           <Checkbox right={true} label={t("panels.diskExplorer.attr.system")} initialValue={file.attributes.system} enabled={!busy} onChange={(v) => onAttributes({ system: v })} />
@@ -580,11 +587,25 @@ const SectorDetails = ({
     <div className={styles.preview}>
       <dl className={styles.facts}>
         <dt>{t("panels.diskExplorer.sector.position")}</dt>
-        <dd>{t("panels.diskExplorer.sector.positionValue", { cylinder: track.cylinder, side: track.side, index: sector.sectorIndex })}</dd>
-        <dt>C H R N</dt>
-        <dd>{`${sector.c} ${sector.h} ${sector.r} ${sector.n}`}</dd>
-        <dt>ST1 ST2</dt>
-        <dd>{`${hex(sector.st1)} ${hex(sector.st2)}`}</dd>
+        {sector.block ? (
+          <dd>{t("panels.diskExplorer.sector.blockValue", { track: sector.block.track, sector: sector.block.sector })}</dd>
+        ) : (
+          <dd>{t("panels.diskExplorer.sector.positionValue", { cylinder: track.cylinder, side: track.side, index: sector.sectorIndex })}</dd>
+        )}
+        {sector.block?.number !== undefined && (
+          <>
+            <dt>{t("panels.diskExplorer.sector.block")}</dt>
+            <dd>{sector.block.number}</dd>
+          </>
+        )}
+        {!sector.block && (
+          <>
+            <dt>C H R N</dt>
+            <dd>{`${sector.c} ${sector.h} ${sector.r} ${sector.n}`}</dd>
+            <dt>ST1 ST2</dt>
+            <dd>{`${hex(sector.st1)} ${hex(sector.st2)}`}</dd>
+          </>
+        )}
         <dt>{t("panels.diskExplorer.col.size")}</dt>
         <dd>{sector.copies > 1 ? t("panels.diskExplorer.sector.copies", { size: sector.length, copies: sector.copies }) : sector.length}</dd>
         <dt>{t("panels.diskExplorer.sector.holds")}</dt>
@@ -650,11 +671,21 @@ function kindText (file: DiskFileEntry, t: T): string {
   return file.deleted ? t("panels.diskExplorer.deletedKind", { kind: text }) : text;
 }
 
+/** Where CP/M loads and starts a program */
+const CPM_PROGRAM_START = 0x100;
+
+function isCpmProgram (model: DiskExplorerModel, file: DiskFileEntry): boolean {
+  return model.system === "cpm" && file.extension === "COM";
+}
+
 function roleText (role: DiskSectorRole, t: T): string {
   return role.role === "file" ? role.file : t(ROLE_KEYS[role.role]);
 }
 
 function sectorTitle (sector: ExplorerSector, t: T): string {
+  if (sector.block) {
+    return t("panels.diskExplorer.sector.blockChip", { track: sector.block.track, sector: sector.block.sector, holds: roleText(sector.role, t) });
+  }
   return t("panels.diskExplorer.sector.chip", { r: sector.r, holds: roleText(sector.role, t) });
 }
 

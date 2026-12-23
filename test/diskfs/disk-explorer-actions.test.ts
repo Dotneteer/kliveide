@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { Plus3DosFileSystem } from "@common/diskfs/plus3dos";
+import { CpmFileSystem } from "@common/diskfs/cpmfs";
 import { TrdosFileSystem } from "@common/diskfs/trdos";
 import { createBlankDsk } from "@emu/machines/disk/blank-dsk";
 import { createBlankTrd } from "@emu/machines/disk/trd/trdImage";
@@ -13,6 +14,7 @@ import {
   type DiskExplorerPorts
 } from "@renderer/appIde/DocumentPanels/DiskExplorer/diskExplorerActions";
 import { analyzeDiskImage } from "@renderer/appIde/DocumentPanels/DiskExplorer/diskExplorerModel";
+import { datedCpmDisk } from "./cpm-fixtures";
 
 /*
  * The Disk Explorer's flows (dev/plans/DISK_IMAGES_AND_FILE_SYSTEMS_PLAN.md, B4) through fake ports: a
@@ -179,5 +181,35 @@ describe("Disk Explorer on a 1541 disk (D64, IDE_INTEGRATION.md step 7l)", () =>
       ["NOTES", "SEQ"]
     ]);
     expect(Array.from(fs.read("HELLO"))).toEqual([0x01, 0x08, 0x60]);
+  });
+});
+
+describe("a Z80-MBC2's CP/M disk", () => {
+  it("shows its files, and the disk by 4K blocks", () => {
+    const disk = new CpmFileSystem(datedCpmDisk(), "x.dsk");
+    disk.write({ name: "A.COM", kind: "raw", data: new Uint8Array(5000).fill(1) });
+    const model = analyzeDiskImage(disk.image(), "x.dsk");
+    expect([model.kind, model.system, model.cylinders, model.tracks.length]).toEqual(["cpm", "cpm", 512, 64]);
+    expect(model.files.map((f) => f.name)).toEqual(["A.COM"]);
+    const { trackIndex, sectorIndex } = model.files[0].sectors[1];
+    expect(model.tracks[trackIndex].sectors[sectorIndex]).toMatchObject({
+      role: { role: "file", file: "A.COM" },
+      block: { number: 5, track: 2, sector: 8 }
+    });
+    expect(model.tracks[0].sectors[0].block).toEqual({ number: undefined, track: 0, sector: 0 });
+  });
+
+  it("adds a file without asking for a start, saves one without its user area, and says when the machine is in the way", async () => {
+    const h = harness("DS2N01.DSK", datedCpmDisk(), { askCodeStart: async () => { throw new Error("asked"); } });
+    h.state.host.set("/x/prog.com", new Uint8Array(10).fill(2));
+    expect(await addHostFiles(h.ports, h.fileName, "cpm", [], ["/x/prog.com"])).toBe(true);
+    expect(await renameFile({ ...h.ports, askName: async () => "4:PROG.COM" }, h.fileName, "PROG.COM")).toBe(true);
+    const [file] = analyzeDiskImage(h.state.file, h.fileName).files;
+    expect(file.name).toBe("4:PROG.COM");
+    expect(await extractFile(h.ports, h.fileName, h.state.file, file)).toBe(true);
+    expect(h.state.host.get("/out/PROG.COM")).toHaveLength(128);
+    const refused = { ...h.ports, beginEdit: async () => { throw new Error("FmError: [fm:machineRunning] stop it"); } };
+    expect(await deleteFiles(refused, h.fileName, ["4:PROG.COM"])).toBe(false);
+    expect(h.state.failures).toEqual([{ code: "machineRunning", args: {} }]);
   });
 });

@@ -6,17 +6,13 @@
 /** One byte the machine sent */
 export type SerialByte = { value: number; framingError?: boolean };
 
-/** The baud rates the terminal offers: MON3's (RP §10, M3 3284-3296) */
-export const SERIAL_BAUD_RATES = [1200, 2400, 4800, 9600, 14400] as const;
-export const SERIAL_DEFAULT_BAUD = 4800;
-
 /** Whether a received byte is a line break (the line held low over a whole frame), which a terminal does not print */
 export function isSerialBreak(b: SerialByte): boolean {
   return !!b.framingError && b.value === 0;
 }
 
 /** The machines whose core has a serial line the terminal can talk to */
-export const SERIAL_MACHINES: readonly string[] = ["tec1g"];
+export const SERIAL_MACHINES: readonly string[] = ["tec1g", "mbc2"];
 
 /** What the terminal sends for Enter */
 export type SerialLineEnding = "cr" | "lf" | "crlf";

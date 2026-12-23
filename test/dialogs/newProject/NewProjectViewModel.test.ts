@@ -10,7 +10,7 @@ describe("NewProjectViewModel — dropdowns", () => {
     const vm = selectViewModel(aState({ machineId: "z88", modelId: "OZ47" }));
 
     expect(vm.machineType.value).toBe("z88");
-    expect(vm.machineType.options.length).toBe(17);
+    expect(vm.machineType.options.length).toBe(18);
     // --- The model groups by family id; the view model shows the family's label.
     expect(vm.machineType.options[0].group).toBe("ZX Spectrum");
     expect(vm.model.value).toBe("OZ47");

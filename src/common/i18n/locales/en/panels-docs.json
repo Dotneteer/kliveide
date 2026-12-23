@@ -1373,7 +1373,7 @@
       "name": "A file name on the disk, e.g. 'GAME.BIN'"
     }
   },
-  "panels.diskExplorer.error.badName": "\"{name}\" is not a valid file name on this disk (+3DOS: up to 8 characters, a dot and 3; TR-DOS: up to 8 characters and a type letter; Microdrive: 1 to 10 characters).",
+  "panels.diskExplorer.error.badName": "\"{name}\" is not a valid file name on this disk (+3DOS and CP/M: up to 8 characters, a dot and 3; TR-DOS: up to 8 characters and a type letter; Microdrive: 1 to 10 characters).",
   "@panels.diskExplorer.error.badName": {
     "context": "Error banner in the Disk Explorer (the document that shows a .dsk, .trd or .scl disk image's files and sectors): a file name the disk's file system refuses. +3DOS and TR-DOS are file-system names; keep them.",
     "placeholders": {
@@ -1404,6 +1404,26 @@
   "panels.diskExplorer.error.unsupported": "This disk's file system cannot do that.",
   "@panels.diskExplorer.error.unsupported": {
     "context": "Error banner in the Disk Explorer (the document that shows a .dsk, .trd or .scl disk image's files and sectors): an action the disk's file system does not have (e.g. attributes on TR-DOS)."
+  },
+  "panels.diskExplorer.error.ucsdDisk": "This is a UCSD Pascal disk. Klive can list the files of the Z80-MBC2's CP/M disks only.",
+  "@panels.diskExplorer.error.ucsdDisk": {
+    "context": "Error banner in the Disk Explorer (the document that shows a .dsk, .trd or .scl disk image's files and sectors): shown instead of the file list for a Z80-MBC2 disk of another operating system. The system's name is not translated."
+  },
+  "panels.diskExplorer.error.collapseOsDisk": "This is a Collapse OS disk. Klive can list the files of the Z80-MBC2's CP/M disks only.",
+  "@panels.diskExplorer.error.collapseOsDisk": {
+    "context": "Error banner in the Disk Explorer (the document that shows a .dsk, .trd or .scl disk image's files and sectors): shown instead of the file list for a Z80-MBC2 disk of another operating system. The system's name is not translated."
+  },
+  "panels.diskExplorer.error.fuzixDisk": "This is a Fuzix disk. Klive can list the files of the Z80-MBC2's CP/M disks only.",
+  "@panels.diskExplorer.error.fuzixDisk": {
+    "context": "Error banner in the Disk Explorer (the document that shows a .dsk, .trd or .scl disk image's files and sectors): shown instead of the file list for a Z80-MBC2 disk of another operating system. The system's name is not translated."
+  },
+  "panels.diskExplorer.error.unknownLayout": "This disk is blank, and its name does not say which system it is for. Name it as on the SD card, for example DS2N05.DSK, and open it again.",
+  "@panels.diskExplorer.error.unknownLayout": {
+    "context": "Error banner in the Disk Explorer (the document that shows a .dsk, .trd or .scl disk image's files and sectors): a blank Z80-MBC2 disk image. CP/M 2.2 and CP/M 3 keep their directories at different places, and a blank disk does not show which one it is for; the SD card's file names do."
+  },
+  "panels.diskExplorer.error.machineRunning": "This disk is on the running machine's SD card. Stop the machine to change it.",
+  "@panels.diskExplorer.error.machineRunning": {
+    "context": "Error banner in the Disk Explorer (the document that shows a .dsk, .trd or .scl disk image's files and sectors): changing a disk of the Z80-MBC2 was refused because the machine runs or is paused."
   },
   "panels.diskExplorer.error.io": "The disk image could not be changed: {message}",
   "@panels.diskExplorer.error.io": {
@@ -1728,6 +1748,27 @@
   "@panels.diskExplorer.sector.flags": {
     "context": "Label in the sector details: what the disk dump recorded about the sector (CRC error, deleted mark, weak).",
     "maxChars": 16
+  },
+  "panels.diskExplorer.sector.block": "Block",
+  "@panels.diskExplorer.sector.block": {
+    "context": "Layout view of the Disk Explorer, for a CP/M disk of the Z80-MBC2, which is shown by its 4K blocks: label of the selected block's number."
+  },
+  "panels.diskExplorer.sector.blockValue": "Track {track}, sector {sector}",
+  "@panels.diskExplorer.sector.blockValue": {
+    "context": "Layout view of the Disk Explorer, for a CP/M disk of the Z80-MBC2, which is shown by its 4K blocks: where the selected block starts on the disk.",
+    "placeholders": {
+      "track": "The track's number, from 0",
+      "sector": "The sector's number in the track, from 0"
+    }
+  },
+  "panels.diskExplorer.sector.blockChip": "Track {track}, sector {sector}: {holds}",
+  "@panels.diskExplorer.sector.blockChip": {
+    "context": "Layout view of the Disk Explorer, for a CP/M disk of the Z80-MBC2, which is shown by its 4K blocks: tooltip of a block's mark.",
+    "placeholders": {
+      "track": "The track's number, from 0",
+      "sector": "The sector's number in the track, from 0",
+      "holds": "What the block holds: a file's name, or 'Free', 'Directory', 'System'"
+    }
   },
   "panels.diskExplorer.sector.chip": "Sector {r}: {holds}",
   "@panels.diskExplorer.sector.chip": {
@@ -2653,6 +2694,11 @@
     "context": "Column header of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes: the value read or written.",
     "maxChars": 8
   },
+  "panels.doc.ioLog.col.meaning": "Meaning",
+  "@panels.doc.ioLog.col.meaning": {
+    "context": "Column header of the I/O Log document, in place of \"Bits set\", for a machine whose values are more than bits: what the value means, such as the name of an operation, a character, an error or a disk sector.",
+    "maxChars": 16
+  },
   "panels.doc.ioLog.col.bits": "Bits set",
   "@panels.doc.ioLog.col.bits": {
     "context": "Column header of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes: the names of the bits that are 1 in the value, as the hardware names them.",
@@ -2670,6 +2716,39 @@
   "panels.doc.ioLog.nmiPcTitle": "The instruction the NMI interrupted: show it in the disassembly",
   "@panels.doc.ioLog.nmiPcTitle": {
     "context": "Tooltip of the address in the PC column of the I/O Log document (a table of the emulated Z80's port accesses) on a row where the CPU accepted a non-maskable interrupt (NMI): the address is the instruction the interrupt came before; clicking it shows that address in the disassembly. Keep NMI as written."
+  },
+  "panels.doc.ioLog.eachByte": "Each byte:",
+  "@panels.doc.ioLog.eachByte": {
+    "context": "Switch label in the toolbar of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes: list all 512 bytes of a disk sector, not one row for the whole sector.",
+    "maxChars": 16
+  },
+  "panels.doc.ioLog.eachByteTitle": "Lists every byte of a disk sector. Off: one row for the sector.",
+  "@panels.doc.ioLog.eachByteTitle": {
+    "context": "Tooltip of the Each byte switch of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes."
+  },
+  "panels.doc.ioLog.blockBytes": "{count, plural, one {# byte} other {# bytes}}",
+  "@panels.doc.ioLog.blockBytes": {
+    "context": "Device column of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes, after an operation name such as READSECT: how many bytes this one row stands for (a disk sector, 512).",
+    "placeholders": {
+      "count": "How many bytes, e.g. 512"
+    },
+    "maxChars": 24
+  },
+  "panels.doc.ioLog.blockPlace": "disk {disk}, track {track}, sector {sector}",
+  "@panels.doc.ioLog.blockPlace": {
+    "context": "Last column of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes, on a row for a whole disk sector: where the sector is.",
+    "placeholders": {
+      "disk": "Disk number, 0 and up",
+      "track": "Track number, 0 and up",
+      "sector": "Sector number in the track, 0 and up"
+    }
+  },
+  "panels.doc.ioLog.blockError": "error {error}: nothing was moved",
+  "@panels.doc.ioLog.blockError": {
+    "context": "Last column of the I/O Log document, which lists every port access (IN and OUT) the emulated CPU makes, on a row for a whole disk sector the machine could not read or write.",
+    "placeholders": {
+      "error": "The machine's own error number"
+    }
   },
   "panels.doc.ioLog.noDevice": "nothing answers",
   "@panels.doc.ioLog.noDevice": {

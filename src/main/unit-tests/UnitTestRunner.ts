@@ -107,7 +107,8 @@ export type UnitTestRunInput = {
  * the machine's own flow otherwise, as the IDE's run does
  * @param machineId The machine
  * @param modelType The compilation's `SpectrumModelType` (`Spectrum48` is 1, `ZX80` 5, `ZX81` 6,
- *   `HT1080Z` 7, `TVC` 8, `Enterprise` 9, `SamCoupe` 10, `SouthernCross` 11, `TEC1` 12, `TEC1G` 13)
+ *   `HT1080Z` 7, `TVC` 8, `Enterprise` 9, `SamCoupe` 10, `SouthernCross` 11, `TEC1` 12, `TEC1G` 13,
+ *   `Z80MBC2` 14)
  */
 export function bootModelFor(machineId: string, modelType: number | undefined): string {
   // --- The ZX80/ZX81 flow checks the code's model against the ROM (`dev/ai/zx8081.md`, "Machine code decisions", D4)

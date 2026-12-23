@@ -51,6 +51,8 @@ import { Tec1KeyCode } from "@emu/machines/tec1/Tec1KeyCode";
 import { createTec1Session } from "../../harness/tec1";
 import { Tec1gKeyCode } from "@emu/machines/tec1g/Tec1gKeyCode";
 import { createTec1gSession } from "../../harness/tec1g";
+import { Mbc2KeyCode } from "@emu/machines/mbc2/Mbc2KeyCode";
+import { createMbc2Session } from "../../harness/mbc2";
 import { C64KeyCode } from "@emu/machines/commodore/c64/C64KeyCode";
 import { bootMachineToBasic, createC64Machine } from "../../harness/c64/machine";
 import { ReverseRig, seededRandom, type SpikeCoreId } from "../../harness/reverseSupport";
@@ -712,6 +714,106 @@ async function tec1gMachine(): Promise<Driver> {
 }
 
 /**
+ * The Z80-MBC2 with a program that echoes the serial line, selects an OS bank per character and writes it: characters,
+ * the line's settings, the two buttons and port writes, all journaled host input (`dev/plans/Z80_MBC2_PLAN.md` §3.9).
+ * RESET loads the program again, from the image the host uploaded, or opens IOS's menu with USER held. The Systick's
+ * handler counts and reads the clock and the expander's port A.
+ */
+async function mbc2Machine(): Promise<Driver> {
+  const s = await createMbc2Session({ baud: 9600, rtc: new Date(2026, 11, 22, 21, 34, 56), gpio: true });
+  await s.bootSource(`
+  .org 38h
+  push af
+  ld a,84h
+  out (1),a
+  in a,(0)
+  ld (5000h),a
+  ld a,81h
+  out (1),a
+  in a,(0)
+  ld (5001h),a
+  pop af
+  ei
+  ret
+  .org 9000h
+Start:
+  ld sp,0f000h
+  im 1
+  ld a,0fh
+  out (1),a
+  ld a,30
+  out (0),a
+  ld a,0eh
+  out (1),a
+  ld a,2
+  out (0),a
+Loop:
+  ei
+  in a,(1)
+  di
+  ld b,a
+  ld a,0dh
+  out (1),a
+  ld a,b
+  and 3
+  out (0),a
+  ld a,b
+  ld (4000h),a
+  inc b
+  jr z,Loop
+  ld a,1
+  out (1),a
+  ld a,b
+  out (0),a
+  jr Loop
+`);
+  s.runFrames(5);
+  const core = s.mbc2;
+  return {
+    rig: new ReverseRig("mbc2", s.machine),
+    // --- Two waits a script can start and only the host ends, with no instruction run meanwhile: an operation that asks
+    // --- for the SD card, and IOS's menu (USER held at RESET), which starts the program again at a 0
+    executeFrame: () => {
+      s.serveCard();
+      if (core.GetCpuHeld() && core.SerialRxPending() === 0) core.SerialRxWrite(0x30);
+      return s.machine.executeMachineFrame();
+    },
+    key: (key, down) => (down ? s.keyDown(Mbc2KeyCode[key]) : s.keyUp(Mbc2KeyCode[key])),
+    input: (n) => {
+      switch (n & 7) {
+        case 0:
+          s.poke(0xa000 + ((n >> 3) & 0xff), n >> 11);
+          return;
+        case 1:
+        case 2:
+          core.SerialRxWrite((n >> 3) & 0xff);
+          return;
+        case 3:
+          s.machine.doWritePort(0x01, (n >> 3) & 0x9f);
+          return;
+        case 4:
+          core.SerialSetBaud(((n >> 3) & 1) === 1 ? 600 : 9600);
+          return;
+        case 5:
+          core.SerialSetPaced((n >> 3) & 1);
+          return;
+        case 6:
+          s.machine.serialReceive();
+          return;
+        default:
+          // --- Rarely the menu: a script spends its time in the program
+          if (((n >> 3) & 0x1f) === 0) core.WantBootMenu();
+          else core.SetGpioInputs(0, 0xff, (n >> 3) & 0xff);
+          return;
+      }
+    },
+    setStepMode: (mode) => (s.machine.executionContext.debugStepMode = mode),
+    saveState: () => s.machine.saveMachineState(),
+    loadState: (parts) => s.machine.loadMachineState(parts)
+  };
+}
+
+/**
  * The SAM Coupé 512K at SAM BASIC's editor: the frame and line
  * interrupts, the ASIC's contention. Inputs besides keys: memory edits, the border port FEh, a CLUT
  * entry (F8h, the entry in the high byte), the SAA's address and data ports and a STATUS read.
@@ -829,6 +931,7 @@ const SAM_KEYS = ["A", "P", "N1", "Enter", "Space", "Shift", "Esc", "Up"];
 const SC_KEYS = ["N1", "N5", "A", "Fn", "Ad", "Plus", "Minus", "Reset"];
 const TEC1_KEYS = ["N1", "N5", "A", "Go", "Ad", "Plus", "Minus", "Shift", "Reset"];
 const TEC1G_KEYS = ["N1", "N5", "A", "Go", "Ad", "Fn", "M_A", "M_Space", "J_Up", "J_Fire", "PC_KeyA", "Reset"];
+const MBC2_KEYS = ["User", "Reset"];
 const C64_KEYS = ["A", "P", "N1", "Return", "Space", "LShift", "RunStop", "CrsrDown"];
 
 /** Two seeds per variant in CI; `KLIVE_REVERSE_SEEDS=1-40` runs more locally */
@@ -867,6 +970,7 @@ const cores: [SpikeCoreId, MachineFactory, string[], string?][] = [
   ["sc", scMachine, SC_KEYS],
   ["tec1", tec1Machine, TEC1_KEYS],
   ["tec1g", tec1gMachine, TEC1G_KEYS],
+  ["mbc2", mbc2Machine, MBC2_KEYS],
   ["c64", c64Machine, C64_KEYS]
 ];
 

@@ -24,14 +24,15 @@ import {
 } from "@common/machines/constants";
 import { getModelConfig } from "@common/machines/machine-registry";
 import { TEC1G_CARDS } from "@emu/machines/tec1g/cards/tec1gCards";
-import { SERIAL_BAUD_RATES, SERIAL_DEFAULT_BAUD } from "@common/serial/serialTypes";
 import { SETTING_EMU_TEC1_LATCH_VIEW } from "@common/settings/setting-const";
 import { t } from "@common/i18n/i18n";
 import {
+  TEC1G_BAUD_RATES,
   TEC1G_CLOCK_FAST,
   TEC1G_CONFIG_E,
   TEC1G_CONFIG_K,
   TEC1G_CONFIG_P,
+  TEC1G_DEFAULT_BAUD,
   TEC1G_SLOW_CLOCKS,
   type Tec1gNmiSource,
   type Tec1gU9Content
@@ -71,7 +72,7 @@ export const tec1gHardwareRenderer: MachineMenuRenderer = (windowInfo, _machine,
   const u9 = (effective?.[MC_TEC1G_U9] as Tec1gU9Content | undefined) ?? "empty";
   const nmi = (effective?.[MC_TEC1G_NMI] as Tec1gNmiSource | undefined) ?? "none";
   const clock = Number(effective?.[MC_TEC1G_CLOCK]) || TEC1G_CLOCK_FAST;
-  const baud = Number(effective?.[MC_TEC1G_SERIAL_BAUD]) || SERIAL_DEFAULT_BAUD;
+  const baud = Number(effective?.[MC_TEC1G_SERIAL_BAUD]) || TEC1G_DEFAULT_BAUD;
   return [
     { type: "separator" },
     romMenu(rom.id, hasMon3, emuWindow),
@@ -343,7 +344,7 @@ function serialMenu(current: number, loopback: boolean): MachineMenuItem {
       },
       switchItem("tec1g_serial_loopback", t("menu.tec1g.serialLoopback"), loopback, "loopback", MC_TEC1G_SERIAL_LOOPBACK),
       { type: "separator" },
-      ...SERIAL_BAUD_RATES.map((baud) => ({
+      ...TEC1G_BAUD_RATES.map((baud) => ({
         id: `tec1g_serial_baud_${baud}`,
         label: t("menu.tec1g.serialBaud", { baud }),
         type: "radio" as const,

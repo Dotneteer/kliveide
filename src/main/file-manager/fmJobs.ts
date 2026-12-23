@@ -89,6 +89,10 @@ function codeOf (err: unknown): FmErrorCode {
       case "readOnly":
       case "notFound":
       case "unformatted":
+      case "ucsdDisk":
+      case "collapseOsDisk":
+      case "fuzixDisk":
+      case "unknownLayout":
         return err.code;
       default:
         return "unsupported";

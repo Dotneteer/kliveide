@@ -99,6 +99,11 @@
   min-width: 59ch;
 }
 
+.table.cpm {
+  grid-template-columns: minmax(16ch, 1fr) 9ch 7ch 6ch;
+  min-width: 38ch;
+}
+
 .headerRow,
 .row {
   display: contents;

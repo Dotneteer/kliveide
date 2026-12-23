@@ -184,6 +184,7 @@
 /en/guides/machines/tec-1g/index.html
 /en/guides/machines/timex-scorpion/index.html
 /en/guides/machines/videoton-tvc/index.html
+/en/guides/machines/z80-mbc2/index.html
 /en/guides/machines/zx81-zx80/index.html
 /en/guides/media/disk-explorer/index.html
 /en/guides/media/disks-tutorial/index.html
@@ -844,6 +845,7 @@
 /en/reference/z80-assembler/tec-1g/index.html
 /en/reference/z80-assembler/videoton-tvc/index.html
 /en/reference/z80-assembler/z80-instructions/index.html
+/en/reference/z80-assembler/z80-mbc2/index.html
 /en/reference/z80-assembler/zx-next-copper/index.html
 /en/reference/z80-assembler/zx-next-dma/index.html
 /en/reference/z80-assembler/zx-next/index.html

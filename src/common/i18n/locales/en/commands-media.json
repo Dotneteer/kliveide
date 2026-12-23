@@ -2193,6 +2193,13 @@
       "format": "The format the user asked for, e.g. 'tap'"
     }
   },
+  "commands.compile.mbc2Format": "Z80-MBC2 code exports as Intel HEX (hex), as AUTOBOOT.BIN (bin) or as a CP/M program (com), not as {format}.",
+  "@commands.compile.mbc2Format": {
+    "context": "Error of the IDE's export command (expc) when code for the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal) is asked for a format of another machine. Keep Intel HEX, AUTOBOOT.BIN (a file name) and the words in parentheses: the user types them.",
+    "placeholders": {
+      "format": "The format the user asked for, e.g. 'tap'"
+    }
+  },
   "commands.compile.sinclairNoDebug": "A Sinclair BASIC listing cannot be debugged: use Run or Inject.",
   "@commands.compile.sinclairNoDebug": {
     "context": "Error of the Debug command when the build root is a Sinclair BASIC listing (a .sbas file of ZX Spectrum BASIC lines run by the machine's own ROM). Klive has no debugger for ROM BASIC programs by design."

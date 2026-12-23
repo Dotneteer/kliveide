@@ -440,6 +440,23 @@ merely uncoloured, which no route diff can see.
 - Run waits at the monitor's key loop, writes its address and presses AD and GO (`src/common/tec1g/monitors.ts`); the
   placement rules are `src/common/tec1g/codePlacement.ts`, keyed by the monitor the chip and switches select.
 
+## Z80-MBC2
+
+- One C/WASM core runs the Z80-MBC2 (machine `mbc2`, `.model Z80MBC2`): `src/emu/machines/mbc2/wasm/` - read its
+  `README.md` first. Decisions D1-D13, the rules, the traps and the open questions are `dev/ai/z80-mbc2.md`; every
+  hardware number is cited in `dev/research/z80-mbc2/README.md`. Do not add a hardware fact without a citation.
+- The board has no ROM and no screen: its firmware **IOS** is modelled as a device behind two ports, and a VT100 terminal
+  in the core (`common/wasm/vt-terminal.c`) is the screen. It extends `Z80BoardWasmMachine`, the layer under the
+  trainers' classes: a change there runs the trainers' suites too.
+- **None of the board's software ships, is committed or is fetched in CI** (D2): the SD card is a folder the user picks.
+  `npm run mbc2-sd:fetch` gets it into `.local/z80-mbc2/` for the local tests that need it, which skip without it.
+- Operations are named from one table, `src/common/mbc2/iosOperations.ts`. A card request is raised at an `OUT` and
+  answered before the next instruction. CP/M disks are `src/common/diskfs/cpmfs.ts`, edited only while the machine is stopped.
+- Test with the harness in `test/harness/mbc2/`; hardware tests go in `test/mbc2-hw/`.
+  `dev/scripts/mbc2-ide-check.cjs` checks the running IDE.
+- Run boots the program through IOS without a card, or as `KLIVE.COM` under CP/M 2.2 on a drive P: that Klive keeps in
+  memory; the rules are `src/common/mbc2/codePlacement.ts`, shared by Run and the exports.
+
 ## Commodore 64
 
 - One C/WASM core runs the C64 and drive 8 (machine `c64`, nine models): `src/emu/machines/commodore/c64/wasm/` -

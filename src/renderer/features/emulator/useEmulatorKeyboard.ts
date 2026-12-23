@@ -4,6 +4,8 @@ import type { KeyCodeSet } from "@emu/abstractions/IGenericKeyboardDevice";
 import { MutableRefObject, useCallback, useEffect, useRef } from "react";
 import { IMachineController } from "../../abstractions/IMachineController";
 import { MachineControllerState } from "@abstractions/MachineControllerState";
+import type { IAnyMachine } from "@renderer/abstractions/IAnyMachine";
+import { reportMessagingError } from "@renderer/reportError";
 import { useSelector } from "@renderer/core/RendererProvider";
 
 /**
@@ -27,6 +29,21 @@ function isMetaKey(code: string): boolean {
  * machine takes, while it runs.
  */
 const FOCUS_KEYS = new Set(["Tab", "Enter", "NumpadEnter", "Space"]);
+
+/** Cmd+V, or Ctrl+Shift+V: Ctrl+V alone is a character a terminal sends */
+function isPasteChord(e: KeyboardEvent): boolean {
+  return e.code === "KeyV" && !e.altKey && ((e.metaKey && !e.ctrlKey) || (e.ctrlKey && e.shiftKey));
+}
+
+/** Types the clipboard's text into a machine that takes characters */
+async function pasteInto(machine: IAnyMachine): Promise<void> {
+  try {
+    const text = await navigator.clipboard.readText();
+    if (text) machine.pasteText?.(text);
+  } catch (err) {
+    reportMessagingError(`Pasting into the machine failed: ${err}`);
+  }
+}
 
 export function useEmulatorKeyboard(
   controllerRef: MutableRefObject<IMachineController>,
@@ -132,6 +149,20 @@ export function useEmulatorKeyboard(
       return;
     if (isMetaKey(e.code)) {
       if (!isDown) releaseAll();
+      return;
+    }
+    // --- A machine whose keyboard takes characters gets what was typed, on any host layout; there is nothing to let go
+    // --- of on a key-up, and the host's auto-repeat repeats, as a terminal does
+    const machine = controllerRef.current.machine;
+    if (machine?.keyboardMode === "characters") {
+      if (!isDown) return;
+      if (isPasteChord(e)) {
+        e.preventDefault();
+        void pasteInto(machine);
+        return;
+      }
+      if (e.metaKey || e.isComposing) return;
+      if (machine.typeKey?.({ key: e.key, ctrl: e.ctrlKey, alt: e.altKey })) e.preventDefault();
       return;
     }
     // --- Cmd+<key> is a host shortcut, and its key-up never arrives on macOS (see `isMetaKey`).

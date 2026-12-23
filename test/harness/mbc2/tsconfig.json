@@ -1,0 +1,8 @@
+{
+  // Type-checks the Z80-MBC2 harness and the tests that use it:
+  //   npx tsc -p test/harness/mbc2/tsconfig.json
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "noEmit": true, "lib": ["ESNext", "DOM"], "module": "esnext" },
+  "include": ["./**/*.ts", "../z80board/**/*.ts", "../../mbc2-hw/**/*.ts"],
+  "exclude": ["node_modules"]
+}

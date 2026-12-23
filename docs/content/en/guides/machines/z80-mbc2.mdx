@@ -1,0 +1,205 @@
+---
+description: "Klive emulates the Z80-MBC2, a single-board Z80 computer without a ROM: its terminal, its boot menu and Disk Sets, an SD card that is a folder on your computer, CP/M disks in the File Manager, and running your own machine code with or without CP/M."
+---
+
+import { Callout } from 'nextra/components'
+
+# Using the Z80-MBC2
+
+The Z80-MBC2 is a single-board computer that Fabio Defabis (Just4Fun) designed in 2018: a Z80, 128K of RAM, a few
+logic chips and an ATmega32A microcontroller. It has no ROM. The microcontroller's firmware, **IOS**, loads a
+program into the RAM, starts the Z80, and then serves everything outside the RAM: the serial line, the disks on
+an SD card, the interrupts, a clock and a port expander. With its SD card the board runs CP/M 2.2, CP/M 3 and other
+systems.
+
+Choose it with **Machine › Machine Type** or **Select machine…** (see
+[Choosing a machine](/en/guides/emulator/choosing-a-machine/)). It has one model, `mbc2`.
+
+## The first start
+
+The board has no screen and no keyboard: it talks to a terminal over a serial line. In Klive the emulator window
+is that terminal, and the strip under it has the board's lights and its two buttons.
+
+A new board has no boot mode, so IOS shows its boot menu. The Intel HEX loader works without an SD card; the other
+choices load a file from the card. Your own programs do not need a card either (see
+[Running your own code](#running-your-own-code)).
+
+<Shot
+  src="guides/machines/z80-mbc2/boot-menu.webp"
+  alt="The emulator window of a new Z80-MBC2: IOS's boot menu in green on the terminal, and under it the strip with the HALT, IO_OP, IOS, USER and SD lights and the USER and RESET buttons"
+  caption="A new board shows its boot menu"
+  width={760}
+/>
+
+Press the number or letter of your choice. The board keeps the boot mode, the clock speed, the Disk Set and the
+serial speed, and starts with them the next time. In Klive they are settings of the machine, saved with your
+project, and the **Machine** menu changes the same ones.
+
+**RESET** starts the board again and keeps the RAM. To see the boot menu when a boot mode is stored, hold Shift and
+click **RESET**, or choose **Machine › Boot Mode › Restart to the Boot Menu**. On the board you would hold USER and
+press RESET.
+
+## The SD card is a folder
+
+Klive includes none of the board's software. Its designer publishes the card's files:
+
+1. **Machine › SD Card › Get the Card's Files (Web)** opens the project's page. Download the SD card archive from
+   there and unzip it.
+2. **Machine › SD Card › Choose the Card's Folder...** Pick the folder that has `CPM22.BIN` and the `.DSK` files in it.
+3. Restart to the boot menu and choose what to start.
+
+<Callout type="warning">
+The board's programs write into the files of this folder. Keep the archive or a copy of the folder, or
+choose **Machine › SD Card › Write-Protected**.
+</Callout>
+
+**Machine › Boot Mode** has the board's choices: **Basic**, **Forth**, **Operating System (Disk Set)**,
+**AUTOBOOT.BIN** and **Intel HEX Loader**. **Machine › Disk Set** says which operating system starts:
+
+| Disk Set | System |
+|---|---|
+| 0 | CP/M 2.2 |
+| 1 | QP/M |
+| 2 | CP/M 3 |
+| 3 | UCSD Pascal |
+| 4 | Collapse OS |
+| 5 | Fuzix |
+
+Disk `yy` of Disk Set `x` is the file `DSxNyy.DSK`. CP/M calls the disks A: to P:, so A: of CP/M 2.2 is `DS0N00.DSK`.
+As on the board, a disk file must exist: the card's archive has empty ones.
+
+## Copying files to and from CP/M
+
+The [File Manager](/en/guides/media/file-manager/) opens the CP/M disks. Stop the machine, choose the **SD card**
+drive in one pane and your project or another folder in the other, open a disk with Enter, and copy with F5. The
+[Disk Explorer](/en/guides/media/disk-explorer/) and the `disk` command open a `.DSK` file too.
+
+- The disks on the card can be changed only while the machine is stopped, because CP/M keeps what it read of a
+  directory in memory. A paused machine is not enough.
+- A file outside CP/M's user area 0 shows its area in front of its name, such as `3:GAME.COM`.
+- The disks of UCSD Pascal, Collapse OS and Fuzix are not CP/M disks, and Klive does not open them.
+
+## The terminal
+
+The terminal is a VT100 with 80 columns and 24 lines. **Machine › Terminal** offers the 30 lines of the uTerm, a
+terminal many owners build for the board, and green, amber or white text. CP/M programs with an install program,
+such as word processors, need to be set up for a VT100 or ANSI terminal.
+
+Klive sends the characters you type, on any keyboard layout. Ctrl with a letter sends the control code, and the arrow
+keys send the VT100's sequences. Backspace sends the code 8; **Backspace Sends DEL** changes that. Paste with
+Cmd+V on a Mac, or Ctrl+Shift+V.
+
+**Machine › Serial** sets the line's speed. By default the line waits when the board's receive buffer is full, so
+a long paste arrives whole. **Lose Characters When the Buffer Is Full** makes the line behave as the board's does.
+
+**Machine › Serial › Serial Terminal** opens a second view of the same line in the IDE, with its own history and a
+button that sends a file.
+
+## The lights and the buttons
+
+| Light | Lit while |
+|---|---|
+| HALT | the Z80 has executed `HALT` |
+| IO_OP | the Z80 waits for IOS to serve an `IN` or `OUT` |
+| IOS | a program runs |
+| USER | the program has switched it on |
+| SD | a sector moves to or from the card |
+
+A program can read the **USER** button while you hold it.
+
+## Running your own code
+
+Create a project for the Z80-MBC2 and press **Run**. IOS loads your program and starts it, as it would load a system
+from the card, so nothing has to be typed.
+
+<Shot
+  src="guides/machines/z80-mbc2/run.webp"
+  alt="The emulator window after Run: the terminal shows Hello from the Z80-MBC2! and the characters typed after it, and the strip under it shows the IO_OP and IOS lights lit"
+  caption="The project template after Run: it greets you and sends back what you type"
+  width={760}
+/>
+
+**Machine › Run Programs** chooses where a program runs:
+
+- **On the Bare Board** is the default. The program has the whole machine and starts from RESET.
+- **Under CP/M 2.2** starts CP/M from your card, puts the program on a drive P: that exists only in Klive, and types
+  `P:KLIVE`. Your disks are not touched. The program starts at `$0100` and returns to CP/M with `RET`.
+
+[Z80-MBC2 Development](/en/reference/z80-assembler/z80-mbc2/) explains the ports, the memory rules and the exports.
+
+## Debugging
+
+The debugger, the execution history, reverse debugging, the profiler and state files work on the Z80-MBC2. Stepping
+back over a disk write shows the disk as it was before, and continuing from there puts the old contents back into the
+file.
+
+The 128K of RAM is four banks of 32K. The Memory and Disassembly views name them `0`, `1` and `2`, which take turns at
+`$0000-$7FFF`, and `C`, the common bank at `$8000-$FFFF`. A breakpoint can belong to one bank.
+
+All of the board's devices are behind two ports: `OUT (1)` stores the number of an operation, and port 0 carries its
+data. So Klive names the operation, not only the port:
+
+- **Machine › I/O Log** lists each access with its operation, such as `STORE` with `SELDISK`, and shows a sector as
+  one row. Turn on **Each byte** to see the 512 bytes.
+- The **Z80-MBC2 IOS** panel in the Debug activity shows the stored operation, the disk, track and sector, the last
+  disk error, the interrupts, the serial buffers and the clock. While IOS holds the Z80 in reset, it says so, and the
+  **Z80 CPU** panel shows no register values.
+- The disassembly comments `OUT (1),A` with the operation when the instruction before it loads A with a number.
+
+<Shot
+  src="guides/machines/z80-mbc2/ios-panel.webp"
+  alt="The Z80-MBC2 IOS panel: the stored operation and its bytes, the bank, the card and disk, the interrupts, the serial line's speed and buffers, the system flags, the clock module and the clock speed"
+  caption="The Z80-MBC2 IOS panel while the project template runs"
+  width={320}
+/>
+
+To stop when a program selects a disk, set a breakpoint on writes to port 1 with the condition `VAL == 9`, the
+operation's number: `bp-set $01 -o -if "VAL == 9"`.
+
+<Callout type="info">
+Nobody has published how long IOS holds the Z80 for each operation, so Klive uses assumed times. Code without I/O has
+exact timing; a loop with `IN` and `OUT` in it can take a different time on a real board.
+</Callout>
+
+## The modules
+
+**Machine › Modules** fits the clock module (**Real-Time Clock (DS3231)**, fitted at first), which takes your
+computer's date and time at every RESET, the **Port Expander (MCP23017)** and the **Printer Adapter (to a File)**.
+Fitting or removing a module restarts the machine.
+
+### The port expander
+
+With the port expander fitted, a panel of its 16 pins appears under the board's lights. Each light shows the level of
+its pin, and the arrow shows its direction: ← an input, → an output. Click an input to connect it to ground, and click
+again to let it go.
+
+<Shot
+  src="guides/machines/z80-mbc2/gpio-panel.webp"
+  alt="The Z80-MBC2's terminal, its strip of lights and buttons, and under it the port expander's panel: two rows of eight pins, each with a light and an arrow; GPA2 is connected to ground, and GPB2 is dark with it"
+  caption="A program copies port A to port B; the switch on GPA2 is on"
+  width={760}
+/>
+
+A free input reads 1 only if the program has turned on its pull-up, so a program that reads switches starts with
+operations 05h-08h. On CP/M's drive A:, `MBASIC GPELED` blinks the light of GPA5.
+
+### The printer
+
+The printer adapter sits on the port expander's pins, so it brings the expander with it and takes the panel's place.
+Everything the machine prints goes to the end of the text file `mbc2-printer.txt` in Klive's `KliveExports` folder;
+**Machine › Modules › Open the Printed Text** opens it. Klive never empties the file: delete it to start a new one.
+
+In CP/M 2.2, type `MBASIC SPP` first: it turns the printer port on until the next RESET. Then `PIP LST:=FILE.TXT` prints
+a file, and **Ctrl+P** at the prompt prints what appears on the terminal. Without `MBASIC SPP`, CP/M drops the text.
+
+## About the machine
+
+The Z80-MBC2's hardware and firmware are Fabio Defabis's, published under the GNU General Public License 3.0 in the
+[Z80-MBC2 repository](https://github.com/SuperFabius/Z80-MBC2). Klive's emulation, its Intel HEX loader and its
+terminal are its own code. The SD card's archive holds the work of many authors under their own terms, which is why
+you download it yourself.
+
+## Related
+
+- [Z80-MBC2 Development](/en/reference/z80-assembler/z80-mbc2/)
+- [Machine types](/en/reference/machine-types/#z80-mbc2)

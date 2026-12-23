@@ -41,7 +41,7 @@ import { nexFileNameOf, sdCardNexName } from "@renderer/appIde/utils/nex-file-na
 import { createSourceDebugSidecar, sidecarProgramOf, sourceDebugSidecarPath } from "@common/utils/source-debug-sidecar";
 import { SpectrumModelType } from "@main/z80-compiler/SpectrumModelTypes";
 import { getMachineName, machineRegistry } from "@common/machines/machine-registry";
-import { MF_INJECT_SUPPORT, MI_Z88, MI_ZX80, MI_ZX81, MI_HT1080Z, MI_TVC, MI_ZXNEXT, MI_ENTERPRISE, MI_SAM_COUPE, MI_C64, MI_SOUTHERN_CROSS, MI_TEC1, MI_TEC1G } from "@common/machines/constants";
+import { MF_INJECT_SUPPORT, MI_Z88, MI_ZX80, MI_ZX81, MI_HT1080Z, MI_TVC, MI_ZXNEXT, MI_ENTERPRISE, MI_SAM_COUPE, MI_C64, MI_SOUTHERN_CROSS, MI_TEC1, MI_TEC1G, MI_MBC2, MC_MBC2_RUN } from "@common/machines/constants";
 import {
   zx8081ExportFile,
   zx8081ExportFormatOf,
@@ -71,6 +71,8 @@ import { tvcExportFile, tvcExportFormatOf, tvcFormatProblem } from "../utils/tvc
 import { epExportFile, epExportFormatOf, epFormatProblem } from "../utils/ep-code";
 import { scExportFormatOf, scFormatProblem, scPlacementProblem } from "../utils/sc-code";
 import { tec1ExportFormatOf, tec1FormatProblem, tec1PlacementProblem } from "../utils/tec1-code";
+import { mbc2ExportFile, mbc2ExportFormatOf, mbc2FormatProblem, type Mbc2ExportFormat } from "../utils/mbc2-code";
+import { describeMbc2PlacementProblem, isMbc2PlacementProblem, mbc2ComImage, placeMbc2Code } from "@common/mbc2/codePlacement";
 import { tec1gExportFormatOf, tec1gFormatProblem, tec1gPlacementProblem } from "../utils/tec1g-code";
 import { describeEpPlacementProblem, isEpPlacementProblem, placeEpCode } from "@common/enterprise/codePlacement";
 import { describeSamPlacementProblem, isSamPlacementProblem, placeSamCode } from "@common/samcoupe/codePlacement";
@@ -257,7 +259,7 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
     return t("commands.compile.export.description");
   }
   readonly usage =
-    "expc filename [-n name] [-f tap|tzx|hex|nex|dsk|trd|mdr|p|o|cmd|cas|mgt|bin|prg|d64|epr] [-as] [-p] [-c] [-b border] [-sb] [-addr address] [-scr screenfile]";
+    "expc filename [-n name] [-f tap|tzx|hex|nex|dsk|trd|mdr|p|o|cmd|cas|mgt|bin|com|prg|d64|epr] [-as] [-p] [-c] [-b border] [-sb] [-addr address] [-scr screenfile]";
 
   readonly argumentInfo: CommandArgumentInfo = {
     mandatory: [{ name: "filename" }],
@@ -401,6 +403,24 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
       const problem = tec1gFormatProblem(args["-f"]) ?? tec1gPlacementProblem(output as CompilerOutput, machine);
       if (problem) return commandError(problem);
       return await saveIntelHexFile(context, args.filename, output);
+    }
+
+    // --- Z80-MBC2 code exports as Intel HEX for iLoad, as AUTOBOOT.BIN or as a CP/M `.COM` (`renderer/appIde/utils/mbc2-code.ts`)
+    if (mbc2ExportFormatOf((output as CompilerOutput).modelType, emulatorState?.machineId)) {
+      const problem = mbc2FormatProblem(args["-f"]);
+      if (problem) return commandError(problem);
+      const file = mbc2ExportFile((args["-f"] ?? "hex") as Mbc2ExportFormat, output as CompilerOutput);
+      if ("error" in file) return commandError(file.error);
+      try {
+        const folder = `kliveHome:${EXPORT_FILE_FOLDER}`;
+        const filePath =
+          "text" in file
+            ? await context.mainApi.saveTextFile(args.filename, file.text, folder)
+            : await context.mainApi.saveBinaryFile(args.filename, file.data, folder);
+        return commandSuccessWith(t("commands.compile.exported", { file: filePath }), { file: filePath });
+      } catch (err) {
+        return commandError(err.toString());
+      }
     }
 
     // --- SAM Coupé code exports as an .mgt disk with a CODE file, or as raw bytes (`renderer/appIde/utils/sam-code.ts`)
@@ -1279,6 +1299,17 @@ export async function injectCode(
       context.output.color("yellow");
       context.output.writeLine(describeTec1gStackAreaUse(placement));
       context.output.resetStyle();
+    }
+  }
+
+  // --- The Z80-MBC2 takes code anywhere; an entry other than 0000h needs its JP there (`common/mbc2/codePlacement.ts`)
+  const isMbc2 = emulatorState?.machineId === MI_MBC2;
+  if (isMbc2 && (result.modelType === undefined || result.modelType === SpectrumModelType.Z80MBC2)) {
+    const placement = placeMbc2Code(result.segments, result.entryAddress);
+    if (isMbc2PlacementProblem(placement)) return commandError(describeMbc2PlacementProblem(placement));
+    if (operationType !== "inject" && emulatorState?.config?.[MC_MBC2_RUN] === "cpm") {
+      const com = mbc2ComImage(result.segments, result.entryAddress);
+      if ("code" in com) return commandError(describeMbc2PlacementProblem(com));
     }
   }
 

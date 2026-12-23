@@ -104,6 +104,12 @@ export async function tec1gDriver(): Promise<HistoryCoreDriver> {
   return driver((await createTec1gSession({ rom: "mon1b", nmi: "keypad", mon3: false })).runFrames(40), "tec1gGetCpuPrefix");
 }
 
+/** The Z80-MBC2 running a program IOS booted, which polls the serial line */
+export async function mbc2Driver(): Promise<HistoryCoreDriver> {
+  const { createMbc2Session } = await import("../../harness/mbc2");
+  return driver((await createMbc2Session()).boot([0xdb, 0x01, 0x3c, 0x18, 0xfb]).runFrames(10), "mbc2GetCpuPrefix");
+}
+
 export async function samDriver(model: "sam512" | "sam256" = "sam512"): Promise<HistoryCoreDriver> {
   const { createSamSession } = await import("../../harness/samcoupe");
   const s = (await createSamSession({ model })).bootToBasic();

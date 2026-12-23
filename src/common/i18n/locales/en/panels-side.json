@@ -233,6 +233,11 @@
       "value": "The byte, shown as decimal and binary, e.g. '42, 00101010'"
     }
   },
+  "panels.side.cpu.inReset": "In reset: the board holds the CPU",
+  "@panels.side.cpu.inReset": {
+    "context": "Banner at the top of the CPU side panel (the processor registers), when the emulated board holds the processor in reset, so no instruction runs and the registers mean nothing.",
+    "maxChars": 40
+  },
   "panels.side.cpu.nowValue": "Now: {value}",
   "@panels.side.cpu.nowValue": {
     "context": "Extra tooltip line of a Z80 register while the debugger shows a past history step: the register's current (present) value.",
@@ -7365,6 +7370,118 @@
     "placeholders": {
       "line": "The line's name: CA1, CA2, CB1 or CB2"
     }
+  },
+  "panels.side.mbc2Ios.title": "Z80-MBC2 IOS",
+  "@panels.side.mbc2Ios.title": {
+    "context": "Title of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing.",
+    "maxChars": 24
+  },
+  "panels.side.mbc2Ios.waiting": "Waits for an operation",
+  "@panels.side.mbc2Ios.waiting": {
+    "context": "Z80-MBC2 IOS side panel (the firmware of a single-board Z80 computer): shown in place of the operation's name when the program has not stored one.",
+    "maxChars": 28
+  },
+  "panels.side.mbc2Ios.unknown": "Not an IOS operation",
+  "@panels.side.mbc2Ios.unknown": {
+    "context": "Z80-MBC2 IOS side panel (the firmware of a single-board Z80 computer): shown in place of the operation's name when the program stored a number the firmware does not know.",
+    "maxChars": 28
+  },
+  "panels.side.mbc2Ios.held": "Boots: the Z80 is in reset",
+  "@panels.side.mbc2Ios.held": {
+    "context": "Z80-MBC2 IOS side panel: the board's firmware is starting and holds the processor in reset, so no program runs.",
+    "maxChars": 32
+  },
+  "panels.side.mbc2Ios.op": "The stored operation: a program sends its number to an odd port",
+  "@panels.side.mbc2Ios.op": {
+    "context": "Tooltip of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing while the user debugs a program (label OP)."
+  },
+  "panels.side.mbc2Ios.bytes": "Bytes the stored operation has taken or given so far",
+  "@panels.side.mbc2Ios.bytes": {
+    "context": "Tooltip of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing while the user debugs a program (label BYTES)."
+  },
+  "panels.side.mbc2Ios.bank": "The OS bank at 0000h-7FFFh (SETBANK)",
+  "@panels.side.mbc2Ios.bank": {
+    "context": "Tooltip of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing while the user debugs a program (label BANK)."
+  },
+  "panels.side.mbc2Ios.userLed": "The USER light",
+  "@panels.side.mbc2Ios.userLed": {
+    "context": "Tooltip of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing while the user debugs a program (label USER)."
+  },
+  "panels.side.mbc2Ios.mounted": "The SD card is mounted",
+  "@panels.side.mbc2Ios.mounted": {
+    "context": "Tooltip of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing while the user debugs a program (label MNT)."
+  },
+  "panels.side.mbc2Ios.disk": "The open disk file on the SD card",
+  "@panels.side.mbc2Ios.disk": {
+    "context": "Tooltip of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing while the user debugs a program (label DISK)."
+  },
+  "panels.side.mbc2Ios.track": "The track SELTRACK chose, 0 to 511",
+  "@panels.side.mbc2Ios.track": {
+    "context": "Tooltip of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing while the user debugs a program (label TRK)."
+  },
+  "panels.side.mbc2Ios.sector": "The sector SELSECT chose, 0 to 31",
+  "@panels.side.mbc2Ios.sector": {
+    "context": "Tooltip of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing while the user debugs a program (label SEC)."
+  },
+  "panels.side.mbc2Ios.error": "The last disk error (ERRDISK)",
+  "@panels.side.mbc2Ios.error": {
+    "context": "Tooltip of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing while the user debugs a program (label ERR)."
+  },
+  "panels.side.mbc2Ios.rxIrq": "The serial Rx interrupt is on (SETIRQ bit 0)",
+  "@panels.side.mbc2Ios.rxIrq": {
+    "context": "Tooltip of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing while the user debugs a program (label RXI)."
+  },
+  "panels.side.mbc2Ios.tickIrq": "The Systick interrupt is on (SETIRQ bit 1)",
+  "@panels.side.mbc2Ios.tickIrq": {
+    "context": "Tooltip of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing while the user debugs a program (label TCK)."
+  },
+  "panels.side.mbc2Ios.int": "The /INT line asks the Z80 for an interrupt",
+  "@panels.side.mbc2Ios.int": {
+    "context": "Tooltip of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing while the user debugs a program (label INT)."
+  },
+  "panels.side.mbc2Ios.causes": "What raised /INT, as SYSIRQ gives it: bit 0 serial Rx, bit 1 Systick",
+  "@panels.side.mbc2Ios.causes": {
+    "context": "Tooltip of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing while the user debugs a program (label IRQ)."
+  },
+  "panels.side.mbc2Ios.period": "The Systick's period in milliseconds (SETTICK)",
+  "@panels.side.mbc2Ios.period": {
+    "context": "Tooltip of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing while the user debugs a program (label MS)."
+  },
+  "panels.side.mbc2Ios.baud": "The speed of the serial line",
+  "@panels.side.mbc2Ios.baud": {
+    "context": "Tooltip of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing while the user debugs a program (label BAUD)."
+  },
+  "panels.side.mbc2Ios.rx": "Characters waiting in the receive buffer",
+  "@panels.side.mbc2Ios.rx": {
+    "context": "Tooltip of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing while the user debugs a program (label RX)."
+  },
+  "panels.side.mbc2Ios.lost": "Characters lost because the receive buffer was full",
+  "@panels.side.mbc2Ios.lost": {
+    "context": "Tooltip of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing while the user debugs a program (label LOST)."
+  },
+  "panels.side.mbc2Ios.tx": "Free places in the transmit buffer (ATXBUFF)",
+  "@panels.side.mbc2Ios.tx": {
+    "context": "Tooltip of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing while the user debugs a program (label TXF)."
+  },
+  "panels.side.mbc2Ios.sysFlags": "SYSFLAGS: bit 0 Autoexec, 1 clock module, 2 character waiting, 3 last SERIAL RX empty, 4 warm boot message",
+  "@panels.side.mbc2Ios.sysFlags": {
+    "context": "Tooltip of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing while the user debugs a program (label FLAG)."
+  },
+  "panels.side.mbc2Ios.rtc": "The clock module's date and time (DATETIME)",
+  "@panels.side.mbc2Ios.rtc": {
+    "context": "Tooltip of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing while the user debugs a program (label RTC)."
+  },
+  "panels.side.mbc2Ios.pins": "The port expander's pins, as GPIOA READ or GPIOB READ gives them",
+  "@panels.side.mbc2Ios.pins": {
+    "context": "Tooltip of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing while the user debugs a program (labels PA, PB)."
+  },
+  "panels.side.mbc2Ios.inputs": "Which pins of the port are inputs, 1 an input (IODIR)",
+  "@panels.side.mbc2Ios.inputs": {
+    "context": "Tooltip of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing while the user debugs a program (labels DA, DB)."
+  },
+  "panels.side.mbc2Ios.clock": "The Z80's clock",
+  "@panels.side.mbc2Ios.clock": {
+    "context": "Tooltip of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing while the user debugs a program (label CLK)."
   },
   "panels.side.tec1gIo.title": "TEC-1G Ports",
   "@panels.side.tec1gIo.title": {

@@ -1118,42 +1118,42 @@
   },
   "menu.c64.sidFilter.accurate": "Accurate (6581's Non-Linear Filter)",
   "@menu.c64.sidFilter.accurate": {
-    "context": "Radio item under Machine \u203a SID Filter (Commodore 64): the default; the older 6581 sound chip's filter is emulated with its distortion and its cutoff moving with the sound's level. The newer 8580 chip is not affected.",
+    "context": "Radio item under Machine › SID Filter (Commodore 64): the default; the older 6581 sound chip's filter is emulated with its distortion and its cutoff moving with the sound's level. The newer 8580 chip is not affected.",
     "maxChars": 45
   },
   "menu.c64.sidFilter.linear": "Linear (Faster)",
   "@menu.c64.sidFilter.linear": {
-    "context": "Radio item under Machine \u203a SID Filter (Commodore 64): a simpler, cleaner and somewhat faster filter for the 6581 sound chip, without its distortion.",
+    "context": "Radio item under Machine › SID Filter (Commodore 64): a simpler, cleaner and somewhat faster filter for the 6581 sound chip, without its distortion.",
     "maxChars": 45
   },
   "menu.c64.sidFilterBias": "Filter Bias (6581)",
   "@menu.c64.sidFilterBias": {
-    "context": "Submenu under Machine \u203a SID Filter (Commodore 64): shifts the 6581 sound chip's filter curve, as real 6581 chips differ from one to another; the 8580 chip is not affected.",
+    "context": "Submenu under Machine › SID Filter (Commodore 64): shifts the 6581 sound chip's filter curve, as real 6581 chips differ from one to another; the 8580 chip is not affected.",
     "maxChars": 30
   },
   "menu.c64.sidFilterBias.darkest": "Darkest",
   "@menu.c64.sidFilterBias.darkest": {
-    "context": "Radio item under Machine \u203a SID Filter \u203a Filter Bias (Commodore 64): the filter lets the fewest high tones through.",
+    "context": "Radio item under Machine › SID Filter › Filter Bias (Commodore 64): the filter lets the fewest high tones through.",
     "maxChars": 25
   },
   "menu.c64.sidFilterBias.darker": "Darker",
   "@menu.c64.sidFilterBias.darker": {
-    "context": "Radio item under Machine \u203a SID Filter \u203a Filter Bias (Commodore 64): somewhat fewer high tones than normal.",
+    "context": "Radio item under Machine › SID Filter › Filter Bias (Commodore 64): somewhat fewer high tones than normal.",
     "maxChars": 25
   },
   "menu.c64.sidFilterBias.normal": "Normal",
   "@menu.c64.sidFilterBias.normal": {
-    "context": "Radio item under Machine \u203a SID Filter \u203a Filter Bias (Commodore 64): the default filter curve.",
+    "context": "Radio item under Machine › SID Filter › Filter Bias (Commodore 64): the default filter curve.",
     "maxChars": 25
   },
   "menu.c64.sidFilterBias.brighter": "Brighter",
   "@menu.c64.sidFilterBias.brighter": {
-    "context": "Radio item under Machine \u203a SID Filter \u203a Filter Bias (Commodore 64): somewhat more high tones than normal.",
+    "context": "Radio item under Machine › SID Filter › Filter Bias (Commodore 64): somewhat more high tones than normal.",
     "maxChars": 25
   },
   "menu.c64.sidFilterBias.brightest": "Brightest",
   "@menu.c64.sidFilterBias.brightest": {
-    "context": "Radio item under Machine \u203a SID Filter \u203a Filter Bias (Commodore 64): the filter lets the most high tones through.",
+    "context": "Radio item under Machine › SID Filter › Filter Bias (Commodore 64): the filter lets the most high tones through.",
     "maxChars": 25
   },
   "menu.ep.exdos": "EXDOS Floppy Interface",
@@ -1560,5 +1560,210 @@
   "@menu.tec1g.sdImage.remove": {
     "context": "Menu item in the TEC-1G's Machine › Cards submenu: takes the chosen image out of the GPIO SD card, which then has no card until another image is selected. Enabled only while the machine is stopped.",
     "maxChars": 40
+  },
+  "menu.mbc2.card": "SD Card",
+  "@menu.mbc2.card": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal): a submenu for the board's SD card. In Klive the card is a folder of the user's computer that holds the card's files.",
+    "maxChars": 30
+  },
+  "menu.mbc2.card.none": "No Card",
+  "@menu.mbc2.card.none": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), SD Card submenu, a disabled first line in place of the chosen folder's name: no folder is chosen, so the board has no card.",
+    "maxChars": 30
+  },
+  "menu.mbc2.card.select": "Choose the Card's Folder...",
+  "@menu.mbc2.card.select": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), SD Card submenu: opens a dialog to pick the folder that is the SD card.",
+    "maxChars": 40
+  },
+  "menu.mbc2.card.open": "Open the Folder",
+  "@menu.mbc2.card.open": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), SD Card submenu: shows the chosen folder in Finder or the file explorer.",
+    "maxChars": 36
+  },
+  "menu.mbc2.card.eject": "Eject the Card",
+  "@menu.mbc2.card.eject": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), SD Card submenu: takes the card out; the folder and its files stay as they are.",
+    "maxChars": 36
+  },
+  "menu.mbc2.card.protect": "Write-Protected",
+  "@menu.mbc2.card.protect": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), SD Card submenu, a checkbox: the emulated machine cannot change the files of the folder.",
+    "maxChars": 36
+  },
+  "menu.mbc2.card.page": "Get the Card's Files (Web)",
+  "@menu.mbc2.card.page": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), SD Card submenu: opens the web page of the Z80-MBC2 project in the browser; the user can download the files for the card there.",
+    "maxChars": 40
+  },
+  "menu.mbc2.clock": "Clock (from the Next RESET)",
+  "@menu.mbc2.clock": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal): a submenu that chooses the CPU's speed. The board reads it only when its RESET button is pressed. Keep RESET.",
+    "maxChars": 36
+  },
+  "menu.mbc2.clock.speed": "{mhz} MHz",
+  "@menu.mbc2.clock.speed": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Clock submenu, a radio item: the CPU's speed. {mhz} is 4 or 8. Keep MHz.",
+    "maxChars": 20,
+    "placeholders": {
+      "mhz": "The speed in MHz: 4 or 8"
+    }
+  },
+  "menu.mbc2.boot": "Boot Mode",
+  "@menu.mbc2.boot": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal): a submenu that chooses what the board starts at its next RESET. IOS is the board's firmware: its boot menu on the terminal chooses what starts at a RESET.",
+    "maxChars": 30
+  },
+  "menu.mbc2.run": "Run Programs",
+  "@menu.mbc2.run": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal): a submenu that chooses where the Run command starts the user's own program.",
+    "maxChars": 30
+  },
+  "menu.mbc2.run.bare": "On the Bare Board",
+  "@menu.mbc2.run.bare": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Run Programs submenu: the program starts alone, with no operating system.",
+    "maxChars": 36
+  },
+  "menu.mbc2.run.cpm": "Under CP/M 2.2 (Needs Your SD Card)",
+  "@menu.mbc2.run.cpm": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Run Programs submenu: Klive boots the CP/M 2.2 operating system from the user's SD card folder and starts the program there.",
+    "maxChars": 44
+  },
+  "menu.mbc2.boot.menu": "Restart to the Boot Menu",
+  "@menu.mbc2.boot.menu": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Boot Mode submenu: restarts the board and shows the firmware's own menu on the terminal.",
+    "maxChars": 36
+  },
+  "menu.mbc2.boot.basic": "Basic",
+  "@menu.mbc2.boot.basic": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Boot Mode submenu, a radio item: start the BASIC interpreter. Basic is a programming language: keep it.",
+    "maxChars": 24
+  },
+  "menu.mbc2.boot.forth": "Forth",
+  "@menu.mbc2.boot.forth": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Boot Mode submenu, a radio item: start the Forth interpreter. Forth is a programming language: keep it.",
+    "maxChars": 24
+  },
+  "menu.mbc2.boot.os": "Operating System (Disk Set)",
+  "@menu.mbc2.boot.os": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Boot Mode submenu, a radio item: start the operating system of the chosen Disk Set. A Disk Set is a group of disk images on the SD card that belong to one operating system.",
+    "maxChars": 40
+  },
+  "menu.mbc2.boot.autoboot": "AUTOBOOT.BIN",
+  "@menu.mbc2.boot.autoboot": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Boot Mode submenu, a radio item: start the program in this file of the SD card. A file name: keep it.",
+    "maxChars": 24
+  },
+  "menu.mbc2.boot.iload": "Intel HEX Loader",
+  "@menu.mbc2.boot.iload": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Boot Mode submenu, a radio item: a program that waits for a file in the Intel HEX format on the serial line, then starts it. Intel HEX is a file format: keep it.",
+    "maxChars": 36
+  },
+  "menu.mbc2.diskSetTitle": "Disk Set",
+  "@menu.mbc2.diskSetTitle": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Boot Mode submenu: a heading over the six Disk Sets, groups of disk images on the SD card that belong to one operating system.",
+    "maxChars": 30
+  },
+  "menu.mbc2.diskSet": "{number}: {name}",
+  "@menu.mbc2.diskSet": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Boot Mode submenu, a radio item: a Disk Set, a group of disk images on the SD card that belong to one operating system.",
+    "maxChars": 30,
+    "placeholders": {
+      "number": "The Disk Set's number, 0 to 5",
+      "name": "The operating system's name, e.g. CP/M 2.2; not translated"
+    }
+  },
+  "menu.mbc2.autoExec": "CP/M Autoexec",
+  "@menu.mbc2.autoExec": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Boot Mode submenu, a checkbox: CP/M, an operating system of the 1970s, runs its AUTOEXEC file when it starts. Keep CP/M and Autoexec.",
+    "maxChars": 30
+  },
+  "menu.mbc2.options": "Modules",
+  "@menu.mbc2.options": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal): a submenu with the optional modules a user can plug into the board: a clock, a port expander. Choosing one restarts the machine.",
+    "maxChars": 30
+  },
+  "menu.mbc2.options.rtc": "Real-Time Clock (DS3231)",
+  "@menu.mbc2.options.rtc": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Modules submenu, a checkbox: the board has a clock module that keeps the date and time. DS3231 is the chip: keep it.",
+    "maxChars": 40
+  },
+  "menu.mbc2.options.gpio": "Port Expander (MCP23017)",
+  "@menu.mbc2.options.gpio": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Modules submenu, a checkbox: the board has a chip with 16 input and output pins. MCP23017 is the chip: keep it.",
+    "maxChars": 40
+  },
+  "menu.mbc2.options.printer": "Printer Adapter (to a File)",
+  "@menu.mbc2.options.printer": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Modules submenu, a checkbox: the board has a printer port on the pins of its port expander. Klive writes what the machine prints to a text file.",
+    "maxChars": 40
+  },
+  "menu.mbc2.options.printed": "Open the Printed Text",
+  "@menu.mbc2.options.printed": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Modules submenu, an item: opens the text file that holds everything the machine has printed.",
+    "maxChars": 40
+  },
+  "menu.mbc2.terminal": "Terminal",
+  "@menu.mbc2.terminal": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal): a submenu with the settings of the terminal that is the machine's screen and keyboard.",
+    "maxChars": 24
+  },
+  "menu.mbc2.terminal.vt100": "VT100, 24 Lines",
+  "@menu.mbc2.terminal.vt100": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Terminal submenu, a radio item: a DEC VT100 terminal with 24 lines of text. Keep VT100.",
+    "maxChars": 32
+  },
+  "menu.mbc2.terminal.uterm": "uTerm, 30 Lines",
+  "@menu.mbc2.terminal.uterm": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Terminal submenu, a radio item: uTerm, the small terminal kit made for this board, with 30 lines of text. Keep uTerm.",
+    "maxChars": 32
+  },
+  "menu.mbc2.terminal.green": "Green Text",
+  "@menu.mbc2.terminal.green": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Terminal submenu, a radio item: the text is green on black, as on old monitors.",
+    "maxChars": 32
+  },
+  "menu.mbc2.terminal.amber": "Amber Text",
+  "@menu.mbc2.terminal.amber": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Terminal submenu, a radio item: the text is amber (orange-yellow) on black, as on old monitors.",
+    "maxChars": 32
+  },
+  "menu.mbc2.terminal.white": "White Text",
+  "@menu.mbc2.terminal.white": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Terminal submenu, a radio item: the text is white on black.",
+    "maxChars": 32
+  },
+  "menu.mbc2.terminal.backspaceDel": "Backspace Sends DEL",
+  "@menu.mbc2.terminal.backspaceDel": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Terminal submenu, a checkbox: the Backspace key sends the DEL control character (7Fh) instead of BS (08h), as some programs expect. Keep DEL.",
+    "maxChars": 36
+  },
+  "menu.mbc2.serial": "Serial",
+  "@menu.mbc2.serial": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal): a submenu with the serial line between the board and the terminal.",
+    "maxChars": 20
+  },
+  "menu.mbc2.serialTerminal": "Serial Terminal",
+  "@menu.mbc2.serialTerminal": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Serial submenu: opens the IDE's Serial Terminal document, which also shows what the machine sends and sends it text and files.",
+    "maxChars": 32
+  },
+  "menu.mbc2.flowNone": "Lose Characters When the Buffer Is Full",
+  "@menu.mbc2.flowNone": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Serial submenu, a checkbox: on, characters that arrive faster than the program reads them are lost, as on the real board; off, the line waits.",
+    "maxChars": 48
+  },
+  "menu.mbc2.baudTitle": "Speed (from the Next RESET)",
+  "@menu.mbc2.baudTitle": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Serial submenu: a heading over the line speeds, which cannot be clicked. The board reads the chosen speed only when its RESET button is pressed. Keep RESET.",
+    "maxChars": 36
+  },
+  "menu.mbc2.baud": "{baud} baud",
+  "@menu.mbc2.baud": {
+    "context": "Machine menu of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal), Serial submenu, a radio item: the line's speed in bits per second, used from the next RESET. {baud} is a number such as 115200.",
+    "maxChars": 20,
+    "placeholders": {
+      "baud": "The line's speed in bits per second, e.g. 115200"
+    }
   }
 }

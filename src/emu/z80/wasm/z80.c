@@ -141,6 +141,8 @@
 #define Z80_HISTORY_KIND_HALT 3u
 #define Z80_HISTORY_KIND_FORCED_NOP 4u
 #define Z80_HISTORY_KIND_DMA_HOLD 5u
+/* A CPU held in reset while time goes on; only a core with such a state records it (the Z80-MBC2) */
+#define Z80_HISTORY_KIND_RESET 6u
 
 #ifndef Z80_HISTORY_EVENT
 #define Z80_HISTORY_EVENT(kind) ((void)0)

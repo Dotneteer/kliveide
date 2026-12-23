@@ -119,6 +119,12 @@ export function playInjectionFlow(
       case "WaitKeyQueue":
         for (let i = 0; i < maxFrames && (machine.getKeyQueueLength?.() ?? 0) > 0; i++) runOneFrame(machine);
         break;
+      case "WaitFor":
+        for (let i = 0; !step.until(); i++) {
+          if (i >= step.maxFrames) throw new Error(step.failure());
+          runOneFrame(machine);
+        }
+        break;
       case "WaitIdle": {
         let consecutive = 0;
         for (let i = 0; i < maxFrames && consecutive < (step.samples ?? 12); i++) {

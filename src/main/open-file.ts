@@ -17,7 +17,7 @@ import {
   MI_SAM_COUPE,
   MI_SOUTHERN_CROSS,
   MI_TEC1,
-  MI_TEC1G,
+  MI_TEC1G, MI_MBC2,
   MI_TVC
 } from "@common/machines/constants";
 import { isIntelHexProblem, readIntelHex, type IntelHexProblem } from "@common/utils/intelHex";
@@ -34,6 +34,7 @@ import {
   placeTec1gCode,
   tec1gPlacementOptionsOf
 } from "@common/tec1g/codePlacement";
+import { describeMbc2PlacementProblem, isMbc2PlacementProblem, placeMbc2Code } from "@common/mbc2/codePlacement";
 import { c64ModelRefusal, type C64Part } from "@emu/machines/commodore/c64/c64Profiles";
 import type { CodeToInject } from "@common/abstractions/CodeToInject";
 import { readCbmProgram } from "@common/commodore/programFiles";
@@ -196,14 +197,14 @@ function describeIntelHexProblem(problem: IntelHexProblem, file: string): string
 }
 
 /**
- * An Intel HEX program (`dev/plans/TEC1G_PLAN.md` §3.8): on the Southern Cross, the TEC-1 or the TEC-1G, into RAM by
- * Run's placement rules and started as Run starts code, through the monitor's GO.
+ * An Intel HEX program (`dev/plans/TEC1G_PLAN.md` §3.8): on the Southern Cross, the TEC-1, the TEC-1G or the Z80-MBC2, into
+ * RAM by Run's placement rules and started as Run starts code: through the monitor's GO, or by IOS's boot.
  * The file's start record, when it has one, is the entry; otherwise its lowest address. Refused on other machines.
  */
 async function loadIntelHexProgram(filename: string): Promise<string | undefined> {
   const emulatorState = mainStore.getState()?.emulatorState;
   const machineId = emulatorState?.machineId;
-  if (machineId !== MI_SOUTHERN_CROSS && machineId !== MI_TEC1 && machineId !== MI_TEC1G) {
+  if (machineId !== MI_SOUTHERN_CROSS && machineId !== MI_TEC1 && machineId !== MI_TEC1G && machineId !== MI_MBC2) {
     const name = machineRegistry.find((m) => m.machineId === machineId)?.displayName;
     return name ? t("messages.intelHex.otherMachine", { machine: name }) : t("messages.intelHex.noMachine");
   }
@@ -217,7 +218,11 @@ async function loadIntelHexProgram(filename: string): Promise<string | undefined
   if (isIntelHexProblem(image)) return describeIntelHexProblem(image, path.basename(filename));
   const segments = image.segments.map((s) => ({ startAddress: s.address, emittedCode: s.data }));
   let placement: { segments: { startAddress: number; emittedCode: ArrayLike<number> }[]; entry: number };
-  if (machineId === MI_TEC1G) {
+  if (machineId === MI_MBC2) {
+    const mbc2 = placeMbc2Code(segments, image.start);
+    if (isMbc2PlacementProblem(mbc2)) return describeMbc2PlacementProblem(mbc2);
+    placement = mbc2;
+  } else if (machineId === MI_TEC1G) {
     const options = tec1gPlacementOptionsOf(emulatorState?.config);
     const tec1g = placeTec1gCode(options, segments, image.start);
     if (isTec1gPlacementProblem(tec1g)) return describeTec1gPlacementProblem(options, tec1g);

@@ -48,6 +48,8 @@ export function classifyFlow(
       return { kind: "halt", conditional: false };
     case HistoryKind.DmaHold:
       return { kind: "dma", conditional: false };
+    case HistoryKind.Reset:
+      return { kind: "other", conditional: false };
   }
   const [b0, b1] = record.bytes;
   const pc = record.regs.pc;

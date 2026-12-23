@@ -16,6 +16,7 @@ import { createC64Machine } from "@emu/machines/commodore/c64/C64MachineFactory"
 import { createScMachine } from "@emu/machines/southernCross/ScMachineFactory";
 import { createTec1Machine } from "@emu/machines/tec1/Tec1MachineFactory";
 import { createTec1gMachine } from "@emu/machines/tec1g/Tec1gMachineFactory";
+import { createMbc2Machine } from "@emu/machines/mbc2/Mbc2MachineFactory";
 import {
   MI_SPECTRUM_128,
   MI_SPECTRUM_48,
@@ -33,7 +34,8 @@ import {
   MI_C64,
   MI_SOUTHERN_CROSS,
   MI_TEC1,
-  MI_TEC1G
+  MI_TEC1G,
+  MI_MBC2
 } from "./constants";
 
 export const machineRendererRegistry: MachineUiRendererInfo[] = [
@@ -104,5 +106,9 @@ export const machineRendererRegistry: MachineUiRendererInfo[] = [
   {
     machineId: MI_TEC1G,
     factory: (_, model, config, messenger) => createTec1gMachine(model, config, messenger)
+  },
+  {
+    machineId: MI_MBC2,
+    factory: (_, model, config, messenger) => createMbc2Machine(model, config, messenger)
   }
 ];
