@@ -1,9 +1,12 @@
 // Ported from the current Klive IDE's src/emu/machines/zxSpectrum128/wasm/sp128/sp128.c, commit
 // f0f84414ca (ZX Spectrum 128K plan, N1, N3): the RAM banks and ROMs, the slot map and $7FFD's
-// paging, the CPU's memory access and the IDE's. Not ported: the Scorpion's $1FFD and its RAM at
-// $0000, TR-DOS, the DivMMC's and the Interface 1's views of slot 0, and the flat 64K copy
+// paging, the CPU's memory access and the IDE's; and, from 9189b86a72, the TR-DOS ROM and its paging
+// (ZX Spectrum clones plan, D2). Not ported: the Scorpion's $1FFD and its RAM at $0000, the
+// DivMMC's and the Interface 1's views of slot 0, and the flat 64K copy
 // (`sp128Memory`), which the C core keeps for its host's pointer: here the host reads through the
 // slots (ReadMemory).
+
+using Klive.Emulation.Spectrum;
 
 namespace Klive.Emulation.Machines.ZxSpectrum128;
 
@@ -19,7 +22,10 @@ public sealed partial class ZxSpectrum128Machine
     /* Where the ROMs and the RAM banks are in _storage: ROM 0, ROM 1, then banks 0-7 */
     private const int RamStart = RomCount * SlotSize;
 
-    private readonly byte[] _storage = new byte[(RomCount + RamBankCount) * SlotSize];
+    /* ... and the Beta 128's TR-DOS ROM after them (sp128TrdosRom) */
+    private const int TrdosRom = RamStart + (RamBankCount * SlotSize);
+
+    private readonly byte[] _storage = new byte[(RomCount + RamBankCount + 1) * SlotSize];
 
     /* Where each 16K slot starts in _storage (sp128MemorySlotBase) */
     private readonly int[] _slotOffsets = new int[4];
@@ -45,6 +51,15 @@ public sealed partial class ZxSpectrum128Machine
     /* The contended slots while snow is on, 0 while it is off: the refresh's one test */
     private byte _snowSlots;
 
+    /* The TR-DOS ROM is there, so the next hard reset of a Pentagon connects the Beta 128 */
+    private bool _hasTrdosRom;
+
+    /* TR-DOS is in at $0000, over ROM 1, and the interface's ports answer (beta128Paged) */
+    private bool _trdosPaged;
+
+    /* The Beta 128; its drives keep their disks when a hard reset disconnects it */
+    internal Beta128 Beta { get; } = new();
+
     private static int RamBankOffset(int bank) => RamStart + ((bank & 0x07) * SlotSize);
 
     private static int RomOffset(int rom) => (rom <= 1 ? rom : 0) * SlotSize;
@@ -53,7 +68,7 @@ public sealed partial class ZxSpectrum128Machine
 
     private void RebuildMemorySlotMap()
     {
-        _slotOffsets[0] = RomOffset(_selectedRom);
+        _slotOffsets[0] = _trdosPaged ? TrdosRom : RomOffset(_selectedRom);
         _slotOffsets[1] = RamBankOffset(5);
         _slotOffsets[2] = RamBankOffset(2);
         _slotOffsets[3] = RamBankOffset(_selectedBank);
@@ -121,6 +136,68 @@ public sealed partial class ZxSpectrum128Machine
         RebuildMemorySlotMap();
     }
 
+    /*
+     * The Beta 128's paging trap (sp128BetaBeforeFetch): an M1 fetch from $3D00-$3DFF with 48 BASIC in
+     * pages TR-DOS in before the fetch reads it, and one from RAM pages it out. It runs before every
+     * instruction, so without the interface it is one test.
+     */
+    internal void CpuBeforeOpcodeFetch(ushort pc)
+    {
+        if (HasBeta128)
+        {
+            PageTrdos(pc);
+        }
+    }
+
+    private void PageTrdos(ushort pc)
+    {
+        if (!_trdosPaged)
+        {
+            if ((pc & 0xff00) != 0x3d00 || _selectedRom != 1)
+            {
+                return;
+            }
+            _trdosPaged = true;
+        }
+        else
+        {
+            if (pc < 0x4000)
+            {
+                return;
+            }
+            _trdosPaged = false;
+        }
+        RebuildMemorySlotMap();
+    }
+
+    /// <summary>
+    /// Gives the machine the TR-DOS ROM, 16K, or takes it away with an empty one. Klive ships none. The
+    /// next hard reset of a Pentagon connects its Beta 128, or leaves it out without a ROM.
+    /// </summary>
+    /// <exception cref="ArgumentException">The ROM is not 16K.</exception>
+    public void SetTrdosRom(ReadOnlySpan<byte> rom)
+    {
+        if (rom.Length is not (0 or SlotSize))
+        {
+            throw new ArgumentException($"A TR-DOS ROM is {SlotSize} bytes, not {rom.Length}.", nameof(rom));
+        }
+        _hasTrdosRom = rom.Length != 0;
+        rom.CopyTo(_storage.AsSpan(TrdosRom));
+    }
+
+    /// <summary>Whether the machine has the Beta 128 disk interface: a Pentagon powered on with a TR-DOS ROM.</summary>
+    public bool HasBeta128 { get; private set; }
+
+    /// <summary>TR-DOS is paged in at $0000.</summary>
+    public bool TrdosPaged => _trdosPaged;
+
+    /* Pages TR-DOS in or out with no fetch (sp128BetaSetPaged), for the tests */
+    internal void SetTrdosPaged(bool paged)
+    {
+        _trdosPaged = HasBeta128 && paged;
+        RebuildMemorySlotMap();
+    }
+
     private void ClearRam() => Array.Clear(_storage, RamStart, RamBankCount * SlotSize);
 
     /// <summary>Puts a byte of ROM 0 (the 128K editor) or ROM 1 (48 BASIC) at an offset.</summary>
@@ -128,7 +205,7 @@ public sealed partial class ZxSpectrum128Machine
     {
         if (rom >= RomCount || offset >= SlotSize)
         {
-            // TR-DOS and the Scorpion's service ROM are ROMs 2 and 3 in the C core.
+            // The C core's ROMs 2 and 3 are TR-DOS (SetTrdosRom) and the Scorpion's service ROM.
             return;
         }
         if (rom == 0 && offset == 0)

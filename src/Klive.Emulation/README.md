@@ -83,6 +83,21 @@ the machine one or the other. It boots the 128K's ROMs and differs in timing: it
 interrupt, no contention, so no snow, no late timing, and $FF where the 128K reads the floating bus.
 Its frame starts with the interrupt, 62 T before its tables' first line, so the tables are rotated.
 
+The Pentagon's Beta 128 disk interface is `Beta128` in `Spectrum/`, ported from zx-spectrum-beta128.c,
+over the `Wd1793` controller in `Machines/Common/`, which is no machine's own.
+
+- Klive ships no TR-DOS ROM: `SetTrdosRom` takes one, and the next hard reset of a Pentagon connects the
+  interface. Without a ROM the Pentagon has none.
+- An opcode fetch from $3D00-$3DFF with 48 BASIC in pages TR-DOS in, before the fetch reads its byte, and
+  one from RAM pages it out. The interface's ports answer only while it is in.
+- The controller is lazy: a port access first plays what fell due since the last one. So whoever reads
+  its state calls `SetTime` and `Advance` first. Unlike the +3's controller, it takes the disk's time:
+  steps, turns and bytes, in real milliseconds at any clock multiplier.
+- The system register's side bit is inverted: side 0 has it set.
+- The tape traps do not start while TR-DOS is in: its code at their addresses is not the tape's. The C
+  core does not check that.
+- Writing is not ported yet: every disk answers as write-protected.
+
 `Machines/ZxSpectrumP3/` holds Amstrad's +2A and +3, and the +2E and +3E, ported from spp3e.c:
 `ZxSpectrumP3Machine`, `ZxSpectrumP3Bus`, and its floppy controller, `Upd765` with its `DiskDrive`s. A `ZxSpectrumP3Model` is one of four embedded ROM sets
 and 0, 1 or 2 drives; a hard reset makes the machine another model.
@@ -126,7 +141,7 @@ core's 3,500,000 T-states, which the ROM's 50-frame wait between the header and 
 on the 128K and at 2x.
 
 Not ported yet: the history, RZX, DivMMC and Interface 1, each marked with a comment where it
-hooks in, the Beta 128, the Scorpion's timing and paging, and the Timex machines
+hooks in, writing through the Beta 128, the Scorpion's timing and paging, and the Timex machines
 (`.ai/plans/ZX_SPECTRUM_CLONES_PLAN.md`).
 
 ## The tape files
@@ -188,7 +203,10 @@ A scenario that runs its own code under the +2A/+3's ROM 3 must clear bit 4 of F
 as 48 BASIC does. While it is set, that ROM's interrupt handler times the disk motor and pages by the
 system variables, not by what the code wrote to the ports.
 
-`build/sp128-reference.mjs` records the Pentagon too, in the files that start with `pentagon-`.
+`build/sp128-reference.mjs` records the Pentagon too, in the files that start with `pentagon-`, and
+random accesses to the Beta 128's ports in
+`tests/Klive.Emulation.Tests/ZxSpectrum128/Reference/beta128-commands.json`, which
+`Wd1793ReferenceTests` repeats. Names after the checkout's path write only those files.
 
 A test that changes something at a frame tact must first begin the frame (run an instruction after
 the last one ended): a frame's start draws the picture again from its first tact.

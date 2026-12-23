@@ -1,6 +1,6 @@
 # ZX Spectrum clones plan
 
-**Status: ready.** Step 1 is built. The questions at the end are open; until the author answers
+**Status: ready.** Steps 1 and 2 are built. The questions at the end are open; until the author answers
 them, the plan's defaults hold.
 
 ## Goal
@@ -138,8 +138,21 @@ Each step is one reviewable commit with its tests and its documentation.
    |---|---|---|---|
    | Pentagon 128 | 0.300 ms | 2.670 ms | 0 |
    | 128K, same session | 0.310 ms | 2.754 ms | 0 |
-2. [ ] **The Beta 128 reads** (D1, D2): the interface, the controller, the trap and the drives in the
-   core. *Tests:* wd1793.test.ts with its own test ROM, and Q4's reading half.
+2. [x] **The Beta 128 reads** (D1, D2): the interface, the controller, the trap and the drives in the
+   core. Until step 3 every disk reads as write-protected, and until step 4 the host gives the
+   machine no TR-DOS ROM, so the emulator shows no change. *Tests:* `Beta128Tests`, from
+   wd1793.test.ts with its test ROM; a program that reads three cylinders, against the C core after
+   every frame; and Q4's reading half, 60 cases of random port accesses. Nothing differed. One
+   difference is meant: the tape traps do not start while TR-DOS lies over 48 BASIC, which the C core
+   does not check. F1, best of three or four runs, in turns with step 1's build:
+
+   | | 1x | 24x | bytes a frame |
+   |---|---|---|---|
+   | 128K, step 1 | 0.305 ms | 2.838 ms | 0 |
+   | 128K, now | 0.310 ms | 2.818 ms | 0 |
+   | Pentagon 128, step 1 | 0.301 ms | 2.701 ms | 0 |
+   | Pentagon 128, now | 0.300 ms | 2.758 ms | 0 |
+   | Pentagon 128 with the Beta 128 | 0.305 ms | 2.769 ms | 0 |
 3. [ ] **TR-DOS images and writing** (D3, D4): TRD, SCL, blank disks and the changes. *Tests:*
    trd-image.test.ts, and Q4's writing half.
 4. [ ] **TR-DOS in the host** (R1, U2): the ROM's setting, the drives and the write-back, for the

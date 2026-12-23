@@ -1,9 +1,9 @@
 // Ported from the current Klive IDE's src/emu/machines/zxSpectrum128/wasm/sp128/sp128.c, commit
 // f0f84414ca (ZX Spectrum 128K plan, N1, N5): the 128K's timing, CPU hooks, ports, lifecycle and
-// frame; and, from 9189b86a72, the Pentagon's timing (ZX Spectrum clones plan, N1). Not ported: the
-// Scorpion's timing and ports, Beta 128, the DivMMC, the Interface 1, RZX, the tact rebase (48K
-// plan, N5), and the history, profile, condition and debug-loop parts; the code keeps a comment
-// where they hook in. The AY is the shared core's
+// frame; and, from 9189b86a72, the Pentagon's timing and its Beta 128 (ZX Spectrum clones plan, N1,
+// D1, D2). Not ported: the Scorpion's timing and ports, the DivMMC, the Interface 1, RZX, the tact
+// rebase (48K plan, N5), and the history, profile, condition and debug-loop parts; the code keeps a
+// comment where they hook in. The AY is the shared core's
 // (ZxSpectrumCore.Psg.cs); this file wires it to its ports and to the beeper's hooks.
 
 using Klive.Emulation.Spectrum;
@@ -197,9 +197,13 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
     // ------------------------------------------------------------------------------------------
     // The ports beside $FE (sp128ReadNonFePort, sp128WriteNonFePort)
 
-    // DivMMC, Interface 1 and Beta 128: their ports come first here.
+    // DivMMC and Interface 1: their ports come first here.
     private protected override byte ReadNonFePort(int address)
     {
+        if (_trdosPaged && Beta128.IsPort(address))
+        {
+            return Beta.ReadPort(address, _tacts, TactsPerMillisecond());
+        }
         if ((address & 0xc002) == 0xc000)
         {
             return PsgDataRead();
@@ -211,10 +215,15 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
         return ReadFloatingBus128();
     }
 
-    // DivMMC, Interface 1 and Beta 128: their ports come first here; the Scorpion decodes $7FFD
-    // with more lines and has $1FFD.
+    // DivMMC and Interface 1: their ports come first here; the Scorpion decodes $7FFD with more lines
+    // and has $1FFD.
     private protected override void WriteNonFePort(int address, byte value)
     {
+        if (_trdosPaged && Beta128.IsPort(address))
+        {
+            Beta.WritePort(address, value, _tacts, TactsPerMillisecond());
+            return;
+        }
         if ((address & 0xc002) != 0x4000)
         {
             if ((address & 0xc002) == 0xc000)
@@ -230,6 +239,9 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
         }
         WritePort7ffd(value);
     }
+
+    /* BETA128_TACTS_PER_MS: the disks turn in real time, whatever the multiplier */
+    private double TactsPerMillisecond() => (double)_baseClockFrequency * _clockMultiplier / 1000;
 
     /*
      * sp128BaseClockFrequency is a double, so the tape's pause keeps the clock's fraction (3,546.9 T
@@ -307,10 +319,14 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
         _ => 1,
     };
 
-    /* The fast-load trap, while 48 BASIC is paged in (sp128.c's updateTapeMode) */
+    /*
+     * The fast-load trap, while 48 BASIC is paged in (sp128.c's updateTapeMode). TR-DOS lies over 48
+     * BASIC, and its code at the traps' addresses is not the tape's, so nothing starts there; what runs
+     * goes on. The C core does not check that.
+     */
     private void UpdateTapeMode128(ushort pc)
     {
-        if (_selectedRom == 1 && _tapeTrapsEnabled)
+        if (_selectedRom == 1 && _tapeTrapsEnabled && (!_trdosPaged || _tapeMode != TapeModePassive))
         {
             UpdateTapeMode(pc);
         }
@@ -400,7 +416,9 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
         _interruptsRaised = 0;
         _interruptLineActive = false;
         ResetKeyboard();
-        // Beta 128, DivMMC and Interface 1: beta128Reset(), zxdcReset(0) and zxIf1Reset() reset them here.
+        _trdosPaged = false;
+        Beta.Reset(_tacts, TactsPerMillisecond());
+        // DivMMC and Interface 1: zxdcReset(0) and zxIf1Reset() reset them here.
         ResetAudio();
         RebuildMemorySlotMap();
         RenderUlaDisplay();
@@ -410,8 +428,9 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
     public void HardReset(ZxSpectrum128Model model)
     {
         Model = model;
-        // RZX: sp128RzxSetMode(RZX_MODE_OFF); Beta 128: beta128Enabled is set here.
+        // RZX: sp128RzxSetMode(RZX_MODE_OFF).
         ApplyTiming();
+        HasBeta128 = model == ZxSpectrum128Model.Pentagon128 && _hasTrdosRom;
         ClearRam();
         // DivMMC: zxdcReset(1).
         Reset();

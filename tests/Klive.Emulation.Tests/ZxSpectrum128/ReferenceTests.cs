@@ -35,6 +35,7 @@ public class ReferenceTests
     [InlineData("pentagon-timing-exercise-late")]
     [InlineData("pentagon-tape-fast")]
     [InlineData("pentagon-tape-real")]
+    [InlineData("pentagon-beta128-reads")]
     public void Every_frame_matches_the_C_core(string scenarioName)
     {
         var scenario = LoadScenario(scenarioName);
@@ -96,6 +97,13 @@ public class ReferenceTests
     {
         var model = scenario.Pentagon ? ZxSpectrum128Model.Pentagon128 : ZxSpectrum128Model.Sinclair128;
         var machine = new ZxSpectrum128Machine(model) { LateTiming = scenario.LateTiming };
+        if (scenario.Beta128 is { } beta)
+        {
+            var rom = new byte[BankSize];
+            beta.Bytes.Select(b => (byte)b).ToArray().CopyTo(rom, beta.Address);
+            machine.SetTrdosRom(rom);
+            machine.InsertBetaDisk(0, BetaDisk.Bytes(beta.Cylinders), beta.Cylinders, beta.Sides);
+        }
         machine.HardReset();
         if (scenario.Tape is { } tape)
         {
@@ -182,12 +190,15 @@ public class ReferenceTests
 
     private sealed record Scenario(
         string Name, bool Pentagon, bool LateTiming, int Frames, KeyEvent[] Keys, FrameRecord[] Records, string? Tape, bool FastLoad,
-        Program? Program);
+        Program? Program, BetaInterface? Beta128);
 
     private sealed record KeyEvent(int Frame, int Key, bool Down);
 
     /* Code the script writes before a frame, and where it sets the PC */
     private sealed record Program(int Frame, int Address, int Pc, int[] Bytes);
+
+    /* A Beta 128: the code in its ROM, and the disk in drive A: */
+    private sealed record BetaInterface(int Address, int[] Bytes, int Cylinders, int Sides);
 
     private sealed record FrameRecord(
         int Frame, int Pc, int Sp, int Af, int Bc, int De, int Hl,

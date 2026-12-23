@@ -46,10 +46,8 @@ internal readonly struct ZxSpectrum128Bus(ZxSpectrum128Machine machine) : IZ80Bu
 
     public bool CaptureBusEvents => _machine.CaptureBusEvents;
 
-    // Beta 128, DivMMC and Interface 1: their entry points page in here (sp128BetaBeforeFetch).
-    public void BeforeOpcodeFetch(Z80Core cpu)
-    {
-    }
+    // DivMMC and Interface 1: their entry points page in here too.
+    public void BeforeOpcodeFetch(Z80Core cpu) => _machine.CpuBeforeOpcodeFetch(cpu.PC);
 
     public void AfterOpcodeFetch(Z80Core cpu)
     {

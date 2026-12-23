@@ -1,11 +1,11 @@
 // Records the current Klive IDE's ZX Spectrum 128K core as reference data for the port
 // (.ai/plans/ZX_SPECTRUM_128_PLAN.md, Q2) and, on the same core, of the Pentagon 128
-// (.ai/plans/ZX_SPECTRUM_CLONES_PLAN.md, Q1). It runs that IDE's built zx-spectrum128.wasm, so the
+// and its Beta 128 (.ai/plans/ZX_SPECTRUM_CLONES_PLAN.md, Q1, Q4). It runs that IDE's built zx-spectrum128.wasm, so the
 // files say what the C core does, and ReferenceTests runs the same scenarios on the port.
 //
-//   node build/sp128-reference.mjs [path to the current Klive IDE's checkout]
+//   node build/sp128-reference.mjs [path to the current Klive IDE's checkout [names...]]
 //
-// The checkout defaults to ../kliveide. Build its core first (npm run build:sp128-wasm there).
+// The checkout defaults to ../kliveide; with names, only those files are written. Build its core first (npm run build:sp128-wasm there).
 // The files go to tests/Klive.Emulation.Tests/ZxSpectrum128/Reference/.
 
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -164,6 +164,52 @@ function timingExercise() {
   return { frame: 120, address: org, pc: labels.start, bytes: code };
 }
 
+/*
+ * A program that reads a disk through the Beta 128 with the CPU's timing. Its interface code is at
+ * $3D00 in a stand-in for the TR-DOS ROM, which Klive cannot ship, so the calls page it in and the
+ * returns page it out. It reads the sixteen sectors of side 0 of three cylinders to $9000.
+ */
+function betaReads() {
+  const rom = new Array(0x40).fill(0);
+  const wait = [0xdb, 0xff, 0xe6, 0x80, 0x28, 0xfa, 0xdb, 0x1f, 0xc9]; // in a,(#ff); and #80; jr z,-6; in a,(#1f); ret
+  /* 3D00: ld a,#5c; out (#ff),a, then the Restore the end of the reset runs */
+  [0x3e, 0x5c, 0xd3, 0xff, ...wait].forEach((b, i) => (rom[i] = b));
+  /* 3D10: ld a,e; out (#7f),a; ld a,#1c; out (#1f),a: a Seek with verify */
+  [0x7b, 0xd3, 0x7f, 0x3e, 0x1c, 0xd3, 0x1f, ...wait].forEach((b, i) => (rom[0x10 + i] = b));
+  /*
+   * 3D20: ld a,c; out (#5f),a; ld a,#80; out (#1f),a; l: in a,(#ff); bit 6,a; jr nz,d; and #80;
+   * jr z,l; in a,(#1f); ret; d: in a,(#7f); ld (hl),a; inc hl; jr l
+   */
+  [
+    0x79, 0xd3, 0x5f, 0x3e, 0x80, 0xd3, 0x1f, 0xdb, 0xff, 0xcb, 0x77, 0x20, 0x07, 0xe6, 0x80, 0x28, 0xf6, 0xdb, 0x1f, 0xc9,
+    0xdb, 0x7f, 0x77, 0x23, 0x18, 0xed
+  ].forEach((b, i) => (rom[0x20 + i] = b));
+  const bytes = [
+    0xf3, 0x31, 0xf0, 0x7f, // di; ld sp,#7ff0
+    0x01, 0xfd, 0x7f, 0x3e, 0x10, 0xed, 0x79, // ld bc,#7ffd; ld a,#10; out (c),a
+    0xcd, 0x00, 0x3d, // call #3d00
+    0x21, 0x00, 0x90, 0x1e, 0x00, // ld hl,#9000; ld e,0
+    0xcd, 0x10, 0x3d, 0x77, 0x23, 0x0e, 0x01, // c: call #3d10; ld (hl),a; inc hl; ld c,1
+    0xcd, 0x20, 0x3d, 0x77, 0x23, 0x0c, 0x79, 0xfe, 0x11, 0x20, 0xf5, // s: call #3d20; ld (hl),a; inc hl; inc c; ld a,c; cp 17; jr nz,s
+    0x1c, 0x7b, 0xfe, 0x03, 0x20, 0xe8, // inc e; ld a,e; cp 3; jr nz,c
+    0x18, 0xfe // jr $
+  ];
+  return {
+    program: { frame: 120, address: 0x8000, pc: 0x8000, bytes },
+    beta128: { address: 0x3d00, bytes: rom, cylinders: 80, sides: 2 }
+  };
+}
+
+/* A disk's bytes, different in each sector; BetaDisk.Bytes makes the same */
+const diskByte = (i) => ((i & 0xff) * 7 + (i >> 8) * 13 + (i >> 16)) & 0xff;
+
+/* Puts a disk in a Beta 128's drive, in the core's layout: by cylinder, two sides, 16 sectors of 256 bytes */
+function insertBetaDisk(x, drive, cylinders, sides) {
+  const data = new Uint8Array(x.memory.buffer, x.sp128BetaDiskDataPtr(drive), x.sp128BetaDiskGetCapacity());
+  for (let i = 0; i < cylinders * 2 * 16 * 256; i++) data[i] = diskByte(i + drive);
+  x.sp128BetaDiskInsert(drive, cylinders, sides, 1);
+}
+
 const tape = "border-time/Border Time (2011-08-20)(Bobrowski, Jan)[!].tap";
 
 const scenarios = [
@@ -197,7 +243,8 @@ const scenarios = [
   { name: "pentagon-timing-exercise", pentagon: true, frames: 144, program: timingExercise() },
   { name: "pentagon-timing-exercise-late", pentagon: true, lateTiming: true, frames: 144, program: timingExercise() },
   { name: "pentagon-tape-fast", pentagon: true, frames: 400, tape, fastLoad: true, keys: typing([["ENTER"]]) },
-  { name: "pentagon-tape-real", pentagon: true, frames: 700, tape, fastLoad: false, keys: typing([["ENTER"]]) }
+  { name: "pentagon-tape-real", pentagon: true, frames: 700, tape, fastLoad: false, keys: typing([["ENTER"]]) },
+  { name: "pentagon-beta128-reads", pentagon: true, frames: 260, ...betaReads() }
 ];
 
 /* A .tap file's blocks: each a 16-bit length, then the bytes */
@@ -243,8 +290,11 @@ async function createMachine(scenario) {
     for (let i = 0; i < bytes.length; i++) x.sp128UploadRomByte(rom, i, bytes[i]);
   }
   x.sp128SetLateTiming(scenario.lateTiming ? 1 : 0);
-  /* The model's timing, no Beta 128; the reset takes the tape out, so it goes in after */
-  x.sp128HardReset(scenario.pentagon ? 1 : 0, 0);
+  const beta = scenario.beta128;
+  beta?.bytes.forEach((b, i) => x.sp128UploadRomByte(2, beta.address + i, b));
+  /* The model's timing, and its Beta 128; the reset takes the tape out, so it goes in after */
+  x.sp128HardReset(scenario.pentagon ? 1 : 0, beta ? 1 : 0);
+  if (beta) insertBetaDisk(x, 0, beta.cylinders, beta.sides);
   return x;
 }
 
@@ -316,10 +366,117 @@ function instructionTrace(x) {
   return columns;
 }
 
+/*
+ * The Beta 128's controller alone (Q4): random accesses to its ports at random times, on random
+ * disks, mostly for sectors that are there. Wd1793ReferenceTests sends the same. The disks are
+ * write-protected, so the writing commands are refused.
+ *
+ * A step is one of:
+ *   ["out", port, value, wait]   writes a port, then lets the tacts pass
+ *   ["run", command, pace]       writes a command, then polls the system register every `pace` tacts,
+ *                                taking each byte, until INTRQ or five and a half revolutions
+ * and what was read, with the interface's state after it.
+ */
+async function betaCommands(seed) {
+  const random = (n) => {
+    seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
+    return (seed >>> 8) % n;
+  };
+  const oneIn = (n) => random(n) === 0;
+  const cases = [];
+  for (let number = 0; number < 60; number++) {
+    const x = await createMachine({ pentagon: true, beta128: { address: 0, bytes: [0], cylinders: 1, sides: 1 } });
+    x.sp128BetaDiskEject(0);
+    const multiplier = [1, 1, 1, 2, 4][random(5)];
+    x.sp128SetTargetClockMultiplier(multiplier);
+    x.sp128ExecuteFrame();
+    const disks = [0, 1].map(() =>
+      oneIn(8) ? null : { cylinders: [1, 3, 40, 80, 86][random(5)], sides: 1 + random(2) });
+    disks.forEach((disk, drive) => disk && insertBetaDisk(x, drive, disk.cylinders, disk.sides));
+    x.sp128BetaSetPaged(1);
+
+    let tacts = x.sp128GetTacts() >>> 0;
+    const start = tacts;
+    const pass = (t) => x.sp128SetTacts((tacts += t));
+    const steps = [];
+    const step = (op) => {
+      let bytes = 0;
+      let hash = 0x811c9dc5;
+      if (op[0] === "out") {
+        x.sp128WritePort(op[1], op[2]);
+        pass(op[3]);
+      } else {
+        x.sp128WritePort(0x1f, op[1]);
+        const end = tacts + multiplier * 3850000;
+        while (tacts < end) {
+          const lines = x.sp128ReadPort(0xff);
+          if (lines & 0x40) {
+            hash = fnv1a([x.sp128ReadPort(0x7f)], hash);
+            bytes++;
+          } else if (lines & 0x80) break;
+          pass(op[2]);
+        }
+      }
+      /* GetFdcBusy advances the controller first: GetFdcStatus alone would drop an INTRQ that falls due in it */
+      const busy = x.sp128BetaGetFdcBusy();
+      steps.push({
+        op,
+        bytes,
+        hash: hash >>> 0,
+        tacts: tacts - start,
+        state: [
+          busy, x.sp128BetaGetFdcStatus(), x.sp128BetaGetFdcTrack(), x.sp128BetaGetFdcSector(), x.sp128BetaGetFdcData(),
+          x.sp128BetaGetFdcCommand(), x.sp128BetaGetIntrq(), x.sp128BetaGetDrq(), x.sp128BetaGetSystemRegister(),
+          x.sp128BetaGetDriveCylinder(0), x.sp128BetaGetDriveCylinder(1)
+        ]
+      });
+    };
+    const out = (port, value, wait = random(200) * multiplier) => step(["out", port, value, wait]);
+    const run = (command) => step(["run", command, multiplier * (oneIn(6) ? 100 + random(200) : 20 + random(80))]);
+    const system = () => 0x4c | (random(oneIn(10) ? 4 : 2)) | (random(2) << 4);
+
+    out(0xff, system(), 3500 * random(200));
+    for (let i = 0; i < 40; i++) {
+      const drive = x.sp128BetaGetSystemRegister() & 3;
+      const cylinder = drive < 2 ? x.sp128BetaGetDriveCylinder(drive) : 0;
+      const cylinders = disks[drive]?.cylinders ?? 10;
+      const kind = random(20);
+      if (kind < 4) {
+        /* Seek, near mostly, for the time it takes */
+        out(0x7f, oneIn(8) ? random(100) : Math.min(cylinders, Math.max(0, cylinder - 4 + random(9))));
+        run(0x10 | random(oneIn(4) ? 16 : 8) & (oneIn(3) ? 15 : 12));
+      } else if (kind === 4) run(random(16));
+      else if (kind === 5) run(0x20 + random(96));
+      else if (kind < 12) {
+        /* Read Sector, with the track register put right mostly */
+        if (!oneIn(8)) out(0x3f, cylinder);
+        out(0x5f, oneIn(8) ? random(256) : 1 + random(16));
+        run(0x80 | (random(16) & (oneIn(2) ? 4 : 14)) | (oneIn(4) ? 0x10 : 0));
+      } else if (kind === 12) run(0xc0 | (random(2) << 2));
+      else if (kind === 13) run(0xe0 | (random(2) << 2));
+      else if (kind === 14) run([0xa0, 0xb0, 0xf0][random(3)]);
+      else if (kind === 15) {
+        /* A command cut short, with the registers written meanwhile, and Force Interrupt */
+        out(0x1f, random(0xd0), random(700000) * multiplier);
+        out([0x3f, 0x5f, 0x7f][random(3)], random(256));
+        out(0x1f, 0xd0 | random(16), random(oneIn(2) ? 800000 : 200) * multiplier);
+      } else if (kind === 16) out(0xff, system() & (oneIn(3) ? ~0x04 : 0xff), random(100000));
+      else if (kind === 17) out(0x1f, random(256), random(2000000) * multiplier);
+      else if (kind === 18) out([0x1f, 0x3f, 0x5f, 0x7f, 0xff][random(5)], random(256));
+      else out(0xff, system(), oneIn(3) ? 12000000 * multiplier : 0);
+    }
+    cases.push({ multiplier, disks, steps });
+  }
+  return cases;
+}
+
+const only = process.argv.slice(3);
+const wanted = (name) => only.length === 0 || only.includes(name);
+
 const coreCommit = execFileSync("git", ["-C", checkout, "log", "-1", "--format=%h"], { encoding: "utf8" }).trim();
 mkdirSync(outDir, { recursive: true });
 
-for (const scenario of scenarios) {
+for (const scenario of scenarios.filter((s) => wanted(s.name))) {
   const x = await createMachine(scenario);
   if (scenario.tape) insertTape(x, scenario.tape, scenario.fastLoad);
   const records = [];
@@ -345,4 +502,10 @@ for (const scenario of scenarios) {
     writeFileSync(join(outDir, `${scenario.name}.instructions.bin.gz`), trace);
     console.log(`${scenario.name}: ${TRACED_INSTRUCTIONS} instructions, ${trace.length} bytes`);
   }
+}
+
+if (wanted("beta128-commands")) {
+  const cases = await betaCommands(20261223);
+  writeFileSync(join(outDir, "beta128-commands.json"), JSON.stringify({ core: coreCommit, cases }) + "\n");
+  console.log(`beta128-commands: ${cases.length} cases`);
 }
