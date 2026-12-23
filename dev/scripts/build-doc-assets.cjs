@@ -8,6 +8,9 @@
  *   "Unraveling the ZX Spectrum Next" (`docs/books/unraveling-next/`), offered on the landing
  *   page and on /unraveling-book/. Its `klive.project` loses the keys that hold the author's own
  *   machine and IDE state (`BOOK_PROJECT_DROPPED_KEYS`); the file is git-ignored.
+ * - `books/unraveling-the-z80-cpu-programming-examples.zip`: the two example projects (ZX Spectrum
+ *   48K and Southern Cross) of "Unraveling the Z80 CPU Programming" (`docs/books/unraveling-z80/`),
+ *   made the same way.
  *
  * Extracted from the inline shell chain that used to live in the root
  * `doc:build` script, so the docs build works the same whether it is invoked from
@@ -80,9 +83,26 @@ function buildDocAssets() {
   return { archive, published, size };
 }
 
-// --- "Unraveling the ZX Spectrum Next": its examples project
-const bookExamples = join(repoRoot, "docs", "books", "unraveling-next", "examples");
-const bookArchive = join(repoRoot, "docs", "public", "books", "unraveling-the-zx-spectrum-next-examples.zip");
+/**
+ * The author's books whose examples the website offers. `folder` is the zip's one folder, the name
+ * the book uses for it; `projects` are the Klive projects in it ("." is the folder itself).
+ */
+const BOOKS = [
+  {
+    id: "unraveling-next",
+    zip: "unraveling-the-zx-spectrum-next-examples.zip",
+    folder: "examples",
+    projects: ["."],
+    sync: "sync-unraveling-book.cjs"
+  },
+  {
+    id: "unraveling-z80",
+    zip: "unraveling-the-z80-cpu-programming-examples.zip",
+    folder: "unraveling-z80-examples",
+    projects: ["spectrum48", "southern-cross"],
+    sync: "sync-z80-book.cjs"
+  }
+];
 
 /** The `klive.project` keys that hold the author's machine and IDE state, not the project's */
 const BOOK_PROJECT_DROPPED_KEYS = ["media", "viewOptions", "workspaceSettings", "debugger"];
@@ -94,34 +114,39 @@ function cleanProjectFile(text) {
   return JSON.stringify(project, null, 2);
 }
 
-function buildBookExamples() {
-  if (!existsSync(join(bookExamples, "klive.project"))) {
-    throw new Error(
-      `Cannot build the book's examples zip: '${bookExamples}' has no klive.project.\n` +
-        "Run `node dev/scripts/sync-unraveling-book.cjs` (docs/books/unraveling-next/README.md)."
-    );
+function buildBookExamples({ id, zip, folder, projects, sync }) {
+  const examples = join(repoRoot, "docs", "books", id, "examples");
+  const target = join(repoRoot, "docs", "public", "books", zip);
+  for (const project of projects) {
+    if (!existsSync(join(examples, project, "klive.project"))) {
+      throw new Error(
+        `Cannot build ${zip}: '${join(examples, project)}' has no klive.project.\n` +
+          `Run \`node dev/scripts/${sync}\` (docs/books/${id}/README.md).`
+      );
+    }
   }
-  // --- The zip holds one folder, `examples`, the name the book uses for it
   const stage = mkdtempSync(join(tmpdir(), "klive-book-examples-"));
   try {
-    const staged = join(stage, "examples");
-    cpSync(bookExamples, staged, { recursive: true, filter: (src) => !src.endsWith(".DS_Store") });
-    const project = join(staged, "klive.project");
-    writeFileSync(project, cleanProjectFile(readFileSync(project, "utf8")));
-    mkdirSync(dirname(bookArchive), { recursive: true });
-    rmSync(bookArchive, { force: true });
-    createArchive(bookArchive, stage, "examples");
+    const staged = join(stage, folder);
+    cpSync(examples, staged, { recursive: true, filter: (src) => !src.endsWith(".DS_Store") });
+    for (const project of projects) {
+      const file = join(staged, project, "klive.project");
+      writeFileSync(file, cleanProjectFile(readFileSync(file, "utf8")));
+    }
+    mkdirSync(dirname(target), { recursive: true });
+    rmSync(target, { force: true });
+    createArchive(target, stage, folder);
   } finally {
     rmSync(stage, { recursive: true, force: true });
   }
-  const { size } = statSync(bookArchive);
-  console.log(`Built unraveling-the-zx-spectrum-next-examples.zip (${(size / 1024).toFixed(0)} kB) -> docs/public/books/`);
-  return { published: bookArchive, size };
+  const { size } = statSync(target);
+  console.log(`Built ${zip} (${(size / 1024).toFixed(0)} kB) -> docs/public/books/`);
+  return { published: target, size };
 }
 
 if (require.main === module) {
   buildDocAssets();
-  buildBookExamples();
+  for (const book of BOOKS) buildBookExamples(book);
 }
 
-module.exports = { buildDocAssets, buildBookExamples, cleanProjectFile, BOOK_PROJECT_DROPPED_KEYS };
+module.exports = { buildDocAssets, buildBookExamples, cleanProjectFile, BOOKS, BOOK_PROJECT_DROPPED_KEYS };

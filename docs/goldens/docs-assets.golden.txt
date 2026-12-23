@@ -1,3 +1,5 @@
+/books/unraveling-the-z80-cpu-programming-examples.zip
+/books/unraveling-the-z80-cpu-programming-sample.pdf
 /books/unraveling-the-zx-spectrum-next-examples.zip
 /books/unraveling-the-zx-spectrum-next.pdf
 /images/512x512.png
@@ -20,6 +22,9 @@
 /images/books/unraveling-next/cover-1500.webp
 /images/books/unraveling-next/cover-240.webp
 /images/books/unraveling-next/cover-720.webp
+/images/books/unraveling-z80/cover-1500.webp
+/images/books/unraveling-z80/cover-240.webp
+/images/books/unraveling-z80/cover-720.webp
 /images/de/get-started/basic-debug.webp
 /images/de/get-started/basic-debug.webp.json
 /images/de/get-started/basic-running.webp

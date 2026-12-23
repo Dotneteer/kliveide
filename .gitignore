@@ -79,5 +79,5 @@ docs/content/en/reference/whats-new.mdx
 .hallmark/
 .claude/skills/hallmark/
 
-# Built by dev/scripts/build-doc-assets.cjs from docs/books/unraveling-next/examples
+# Built by dev/scripts/build-doc-assets.cjs from docs/books/*/examples
 docs/public/books/*.zip
