@@ -1,7 +1,7 @@
 // Ported from the current Klive IDE's test/sp128-hw/beta128/wd1793.test.ts, commit 9189b86a72 (ZX
 // Spectrum clones plan, D1, D2): the interface, its trap and the reading commands, from a program. The
 // expected values are the FD179X data sheet's and the Beta 128 documentation's. The cases that
-// write come with writing (step 3), and the host's with the host (step 4).
+// write are in Beta128DiskTests; the host's come with the host (step 4).
 
 using Klive.Emulation.Machines.ZxSpectrum128;
 using Klive.Emulation.Media;

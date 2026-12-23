@@ -11,6 +11,9 @@ public enum DiskFormat
 
     /// <summary>The extended CPC DSK: unformatted tracks, sectors of any size, weak sectors.</summary>
     CpcExtended,
+
+    /// <summary>A TR-DOS disk's TRD: sixteen sectors of 256 bytes on every track (<see cref="TrdFile"/>).</summary>
+    Trd,
 }
 
 /// <summary>Why a disk image cannot be read, written or changed.</summary>
@@ -42,6 +45,12 @@ public enum DiskFormatError
 
     /// <summary>A change is for a sector the image does not have.</summary>
     NoSector,
+
+    /// <summary>The file is not an SCL.</summary>
+    NotScl,
+
+    /// <summary>The disk is another system's: a TR-DOS disk in a +3's drive, or a +3's in a Beta 128's.</summary>
+    OtherSystem,
 }
 
 /// <summary>A disk image that cannot be read, written or changed; the message says why.</summary>
@@ -72,7 +81,7 @@ public sealed class DiskImage
     /// <summary>A standard DSK's size of every track's block, its header included; 0 when there is none.</summary>
     public int StandardTrackSize { get; init; }
 
-    /// <summary>The bytes after the last track (an extended DSK's Offset-Info block, for example), kept as they are.</summary>
+    /// <summary>The bytes after the last track (an extended DSK's Offset-Info block, for example, or what is past the last cylinder of a TRD), kept as they are.</summary>
     public byte[] Trailer { get; init; } = [];
 }
 
@@ -140,6 +149,6 @@ public sealed class DiskSector
     /// <summary>The copies in <see cref="Data"/>: more than one for a weak sector, which reads differently each time.</summary>
     public int Copies { get; init; } = 1;
 
-    /// <summary>Where the bytes are in the file; <see cref="DskFile.Write"/> sets it to their place in the new file.</summary>
+    /// <summary>Where the bytes are in the file; <see cref="DskFile.Write"/> and <see cref="TrdFile.Write"/> set it to their place in the new file.</summary>
     public int DataPosition { get; internal set; }
 }

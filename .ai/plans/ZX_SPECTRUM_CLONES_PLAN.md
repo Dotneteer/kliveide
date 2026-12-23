@@ -1,6 +1,6 @@
 # ZX Spectrum clones plan
 
-**Status: ready.** Steps 1 and 2 are built. The questions at the end are open; until the author answers
+**Status: ready.** Steps 1 to 3 are built. The questions at the end are open; until the author answers
 them, the plan's defaults hold.
 
 ## Goal
@@ -92,8 +92,8 @@ inventory is `.ai/current-klive-features.md`, Part 1 §2, §4, §5 and §13.
 - **D2. The paging trap costs one test a fetch**, only on a machine with the interface: the 128K's
   frame time must not change (F1).
 - **D3. The images are apart from the machine:** `Media/` gets a TRD and SCL reader and a TRD writer.
-  The machine is an `IDiskDrives`, as the +3 is, so the host's write-back works unchanged. *To check:*
-  `IDiskDrives` hands over a `DiskImage` made for DSK; a TR-DOS disk may need its own type behind it.
+  The machine is an `IDiskDrives`, as the +3 is, so the host's write-back works unchanged. A TR-DOS
+  disk is a `DiskImage` too, of its own format: its track index is TR-DOS's logical track.
 - **D4. The disks stay in their drives over a reset**, by the core's own rule here; the host's putting
   them back must do no harm.
 
@@ -153,10 +153,22 @@ Each step is one reviewable commit with its tests and its documentation.
    | Pentagon 128, step 1 | 0.301 ms | 2.701 ms | 0 |
    | Pentagon 128, now | 0.300 ms | 2.758 ms | 0 |
    | Pentagon 128 with the Beta 128 | 0.305 ms | 2.769 ms | 0 |
-3. [ ] **TR-DOS images and writing** (D3, D4): TRD, SCL, blank disks and the changes. *Tests:*
-   trd-image.test.ts, and Q4's writing half.
+3. [x] **TR-DOS images and writing** (D3, D4): TRD, SCL, blank disks and the changes. *Tests:*
+   `TrdFileTests`, from trd-image.test.ts; `Beta128DiskTests`, from wd1793.test.ts's writing cases;
+   and Q4's writing half, 60 cases of random writes and formats, where no byte of a disk differed.
+   After each case the changes, applied one after another, give the disk's file. The frame times are
+   step 2's. What is meant to differ from the current IDE:
+   - A FORMAT that changes the disk's sides, or its cylinders, gives a new layout. The current IDE
+     patches the file by the shape it was opened with, and it reads back wrong.
+   - A sector cut short by a Force Interrupt goes to the file; a disk changed under a write does not
+     get the rest; a disk protected under one takes nothing more.
 4. [ ] **TR-DOS in the host** (R1, U2): the ROM's setting, the drives and the write-back, for the
-   Pentagon.
+   Pentagon. It must mind:
+   - `DiskFile` reads its bytes again as a DSK for each change. For a TRD it must keep the `DiskImage` it
+     opened, or the last new layout (`DiskChanges.ApplyTo`), and its bytes may grow.
+   - A machine of the other system refuses the disks the controller kept for the last one, with an
+     exception on the machine's thread.
+   - An SCL takes no changes: `SclFile.ToTrd` makes a disk with no file of its own.
 5. [ ] **The Scorpion** (N2, R1, R2): the core, its ROMs and the host. *Tests:* scorpion.test.ts and Q1.
 6. [ ] **The TC2048** (N3, N4): the SCLD, its ports and the wide picture in the core. *Tests:* the
    scld-* tests and Q1.

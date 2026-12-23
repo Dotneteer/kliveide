@@ -6,6 +6,7 @@
 // comment where they hook in. The AY is the shared core's
 // (ZxSpectrumCore.Psg.cs); this file wires it to its ports and to the beeper's hooks.
 
+using Klive.Emulation.Media;
 using Klive.Emulation.Spectrum;
 using Klive.Emulation.Z80;
 
@@ -22,7 +23,7 @@ public enum ZxSpectrum128Model
 }
 
 /// <summary>The Sinclair ZX Spectrum 128K, and its clone, the Pentagon 128.</summary>
-public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
+public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine, IDiskDrives
 {
     private const int BaseClockFrequency128 = 3546900;
     private const int BaseClockFrequencyPentagon = 3500000;

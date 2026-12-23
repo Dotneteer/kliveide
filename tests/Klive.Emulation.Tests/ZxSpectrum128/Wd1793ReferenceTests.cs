@@ -1,8 +1,10 @@
 // The ZX Spectrum clones plan's Q4: the random accesses build/sp128-reference.mjs made to the C core's
-// Beta 128, made to the port, which must give the same bytes at the same tacts, and the same state.
+// Beta 128, made to the port, which must give the same bytes at the same tacts, the same state and the
+// same disks. What it wrote, taken after every step, must also keep the disks' files as the disks are.
 
 using System.Text.Json;
 using Klive.Emulation.Machines.ZxSpectrum128;
+using Klive.Emulation.Media;
 using Xunit;
 
 namespace Klive.Emulation.Tests.ZxSpectrum128;
@@ -11,16 +13,21 @@ public class Wd1793ReferenceTests
 {
     private static readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true };
 
-    [Fact]
-    public void Every_access_matches_the_C_core()
+    [Theory]
+    [InlineData("beta128-commands")]
+    [InlineData("beta128-writes")]
+    public void Every_access_matches_the_C_core(string name)
     {
-        var file = Path.Combine(AppContext.BaseDirectory, "ZxSpectrum128", "Reference", "beta128-commands.json");
-        var cases = JsonSerializer.Deserialize<Reference>(File.ReadAllText(file), _jsonOptions)!.Cases;
+        var file = Path.Combine(AppContext.BaseDirectory, "ZxSpectrum128", "Reference", $"{name}.json");
+        var (writable, cases) = JsonSerializer.Deserialize<Reference>(File.ReadAllText(file), _jsonOptions)!;
         Assert.NotEmpty(cases);
+        var writtenDisks = 0;
 
         for (var number = 0; number < cases.Length; number++)
         {
-            var (multiplier, disks, steps) = cases[number];
+            var (multiplier, disks, steps, checksums) = cases[number];
+            var files = new (byte[] Contents, DiskImage Disk)?[disks.Length];
+            var written = new bool[disks.Length];
             var machine = new ZxSpectrum128Machine(ZxSpectrum128Model.Pentagon128);
             machine.SetTrdosRom(new byte[0x4000]);
             machine.HardReset();
@@ -30,7 +37,9 @@ public class Wd1793ReferenceTests
             {
                 if (disks[drive] is { } disk)
                 {
-                    machine.InsertBetaDisk(drive, BetaDisk.Bytes(disk.Cylinders, drive), disk.Cylinders, disk.Sides);
+                    var image = BetaDisk.Image(disk.Cylinders, disk.Sides, drive);
+                    files[drive] = (TrdFile.Write(image), image);
+                    machine.InsertDisk(drive, image, writeProtected: !writable);
                 }
             }
             machine.SetTrdosPaged(true);
@@ -44,8 +53,38 @@ public class Wd1793ReferenceTests
                 Assert.Equal(
                     $"case {number} step {i} ({op}): {Describe(step.Bytes, step.Hash, step.Tacts, step.State)}",
                     $"case {number} step {i} ({op}): {Describe(bytes, hash, machine.Tacts - start, State(machine))}");
+                if (step.Disk is { } checksum)
+                {
+                    Assert.True(
+                        checksum == BetaDisk.Checksum(machine, machine.Beta.SystemRegister & 3),
+                        $"case {number} step {i} ({op}): the disk differs");
+                }
+                for (var drive = 0; drive < files.Length; drive++)
+                {
+                    if (machine.TakeDiskChanges(drive) is { } changes)
+                    {
+                        written[drive] = true;
+                        var (contents, disk) = files[drive]!.Value;
+                        files[drive] = (changes.ApplyTo(contents, disk), changes.NewLayout ?? disk);
+                    }
+                }
+            }
+            for (var drive = 0; drive < files.Length; drive++)
+            {
+                if (checksums is not null)
+                {
+                    Assert.Equal(checksums[drive], BetaDisk.Checksum(machine, drive));
+                }
+                if (files[drive] is { } kept)
+                {
+                    // These disks' information sectors are the pattern's, so a disk of one side nobody wrote
+                    // is not the shape its file would be read as.
+                    Assert.Equal(TrdFile.Write(written[drive] ? machine.GetDisk(drive)! : kept.Disk), kept.Contents);
+                    writtenDisks += written[drive] ? 1 : 0;
+                }
             }
         }
+        Assert.Equal(writable, writtenDisks > 50);
     }
 
     private static (int Bytes, uint Hash) Run(ZxSpectrum128Machine machine, JsonElement[] op, int multiplier)
@@ -58,12 +97,23 @@ public class Wd1793ReferenceTests
             machine.SetTacts(machine.Tacts + op[3].GetInt32());
             return (bytes, hash);
         }
+        var write = op[0].GetString() == "write";
+        var place = write ? op[3].GetInt32() : 0;
+        var limit = write ? op[4].GetInt32() : int.MaxValue;
+        var format = op.Length > 5 && op[5].ValueKind == JsonValueKind.Array ? op[5].EnumerateArray().Select(e => e.GetInt32()).ToArray() : null;
+        var track = format is null ? null : BetaDisk.FormatTrack(format[0], format[1], place, format[2]);
+
         machine.WritePort(0x1f, (byte)op[1].GetInt32());
         var end = machine.Tacts + (multiplier * 3850000L);
-        while (machine.Tacts < end)
+        while (machine.Tacts < end && bytes < limit)
         {
             var lines = machine.ReadPort(0xff);
-            if ((lines & 0x40) != 0)
+            if ((lines & 0x40) != 0 && write)
+            {
+                machine.WritePort(0x7f, track is null ? BetaDisk.ByteAt(place + bytes) : track[bytes]);
+                bytes++;
+            }
+            else if ((lines & 0x40) != 0)
             {
                 hash = (hash ^ machine.ReadPort(0x7f)) * 0x01000193u;
                 bytes++;
@@ -92,12 +142,12 @@ public class Wd1793ReferenceTests
     private static string Describe(int bytes, uint hash, long tacts, int[] state) =>
         $"read {bytes} ({hash:X8}) by {tacts}, state [{string.Join(' ', state)}]";
 
-    private sealed record Reference(Case[] Cases);
+    private sealed record Reference(bool Writable, Case[] Cases);
 
     /* A drive's disk is null when the drive is empty */
-    private sealed record Case(int Multiplier, Disk?[] Disks, Step[] Steps);
+    private sealed record Case(int Multiplier, Disk?[] Disks, Step[] Steps, uint[]? Checksums);
 
     private sealed record Disk(int Cylinders, int Sides);
 
-    private sealed record Step(JsonElement[] Op, int Bytes, uint Hash, long Tacts, int[] State);
+    private sealed record Step(JsonElement[] Op, int Bytes, uint Hash, long Tacts, int[] State, uint? Disk);
 }

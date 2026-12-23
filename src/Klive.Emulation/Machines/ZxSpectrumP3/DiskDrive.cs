@@ -116,6 +116,10 @@ internal sealed class DiskDrive
     /* Whether the tables hold a disk; the exception if not */
     public static void CheckRoom(DiskImage disk)
     {
+        if (disk.Format == DiskFormat.Trd)
+        {
+            throw new DiskFormatException(DiskFormatError.OtherSystem, "The +3 does not read TR-DOS disks.");
+        }
         var dataLength = disk.Tracks.Sum(t => t.Sectors.Sum(s => (long)s.Data.Length));
         var sectorCount = disk.Tracks.Sum(t => t.Sectors.Count);
         if (disk.CylinderCount > MaxImageCylinders || dataLength > DataCapacity || sectorCount > SectorCapacity)

@@ -203,11 +203,41 @@ function betaReads() {
 /* A disk's bytes, different in each sector; BetaDisk.Bytes makes the same */
 const diskByte = (i) => ((i & 0xff) * 7 + (i >> 8) * 13 + (i >> 16)) & 0xff;
 
-/* Puts a disk in a Beta 128's drive, in the core's layout: by cylinder, two sides, 16 sectors of 256 bytes */
-function insertBetaDisk(x, drive, cylinders, sides) {
+/* Puts a disk in a Beta 128's drive, in the core's layout: by cylinder, two sides, 16 sectors of 256 bytes. A second side it lacks is empty */
+function insertBetaDisk(x, drive, cylinders, sides, writable = false) {
   const data = new Uint8Array(x.memory.buffer, x.sp128BetaDiskDataPtr(drive), x.sp128BetaDiskGetCapacity());
-  for (let i = 0; i < cylinders * 2 * 16 * 256; i++) data[i] = diskByte(i + drive);
-  x.sp128BetaDiskInsert(drive, cylinders, sides, 1);
+  for (let i = 0; i < cylinders * 2 * 16 * 256; i++) data[i] = ((i >> 12) & 1) < sides ? diskByte(i + drive) : 0;
+  x.sp128BetaDiskInsert(drive, cylinders, sides, writable ? 0 : 1);
+}
+
+/* The checksum of the disk in a drive: its shape and its bytes; 0 for none. BetaDisk.Checksum's twin */
+function betaDiskChecksum(x, drive) {
+  if (x.sp128BetaDiskGetPresent(drive) === 0) return 0;
+  const cylinders = x.sp128BetaDiskGetCylinders(drive);
+  const data = new Uint8Array(x.memory.buffer, x.sp128BetaDiskDataPtr(drive), cylinders * 2 * 16 * 256);
+  return fnv1a(data, fnv1a([cylinders, x.sp128BetaDiskGetSides(drive)]));
+}
+
+/*
+ * What a formatter gives Write Track: sixteen sectors with their data. Sector `flaw` says it has 512
+ * bytes, so nothing of it is kept. BetaDisk.FormatTrack makes the same.
+ */
+function formatTrack(cylinder, side, place, flaw) {
+  const track = [];
+  const fill = (n, b) => { for (let i = 0; i < n; i++) track.push(b); };
+  fill(40, 0x4e);
+  for (let r = 1; r <= 16; r++) {
+    fill(12, 0);
+    track.push(0xf5, 0xf5, 0xf5, 0xfe, cylinder, side, r, r === flaw ? 2 : 1, 0xf7);
+    fill(22, 0x4e);
+    fill(12, 0);
+    track.push(0xf5, 0xf5, 0xf5, 0xfb);
+    for (let i = 0; i < 256; i++) track.push(diskByte(place + r * 256 + i));
+    track.push(0xf7);
+    fill(24, 0x4e);
+  }
+  fill(6400 - track.length, 0x4e);
+  return track;
 }
 
 const tape = "border-time/Border Time (2011-08-20)(Bobrowski, Jan)[!].tap";
@@ -369,15 +399,22 @@ function instructionTrace(x) {
 /*
  * The Beta 128's controller alone (Q4): random accesses to its ports at random times, on random
  * disks, mostly for sectors that are there. Wd1793ReferenceTests sends the same. The disks are
- * write-protected, so the writing commands are refused.
+ * write-protected, so the writing commands are refused, unless `writable`: then more of the
+ * commands write and format, on smaller disks, and never with a drive selected that does not exist,
+ * as the C core then writes outside its disks.
  *
  * A step is one of:
  *   ["out", port, value, wait]   writes a port, then lets the tacts pass
  *   ["run", command, pace]       writes a command, then polls the system register every `pace` tacts,
  *                                taking each byte, until INTRQ or five and a half revolutions
- * and what was read, with the interface's state after it.
+ *   ["write", command, pace, place, limit, format]
+ *                                the same, giving a byte each time: the disk's pattern from `place`, or
+ *                                with `format` ([cylinder, side, flaw]) a formatted track; after
+ *                                `limit` bytes it leaves the command alone
+ * and what was read or given, with the interface's state after it, and the selected drive's checksum
+ * after a write. A case ends with both drives' checksums.
  */
-async function betaCommands(seed) {
+async function betaCommands(seed, writable) {
   const random = (n) => {
     seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
     return (seed >>> 8) % n;
@@ -391,8 +428,8 @@ async function betaCommands(seed) {
     x.sp128SetTargetClockMultiplier(multiplier);
     x.sp128ExecuteFrame();
     const disks = [0, 1].map(() =>
-      oneIn(8) ? null : { cylinders: [1, 3, 40, 80, 86][random(5)], sides: 1 + random(2) });
-    disks.forEach((disk, drive) => disk && insertBetaDisk(x, drive, disk.cylinders, disk.sides));
+      oneIn(8) ? null : { cylinders: (writable ? [1, 2, 3, 6, 12] : [1, 3, 40, 80, 86])[random(5)], sides: 1 + random(2) });
+    disks.forEach((disk, drive) => disk && insertBetaDisk(x, drive, disk.cylinders, disk.sides, writable));
     x.sp128BetaSetPaged(1);
 
     let tacts = x.sp128GetTacts() >>> 0;
@@ -405,6 +442,18 @@ async function betaCommands(seed) {
       if (op[0] === "out") {
         x.sp128WritePort(op[1], op[2]);
         pass(op[3]);
+      } else if (op[0] === "write") {
+        x.sp128WritePort(0x1f, op[1]);
+        const track = op[5] && formatTrack(op[5][0], op[5][1], op[3], op[5][2]);
+        const end = tacts + multiplier * 3850000;
+        while (tacts < end && bytes < op[4]) {
+          const lines = x.sp128ReadPort(0xff);
+          if (lines & 0x40) {
+            x.sp128WritePort(0x7f, track ? track[bytes] ?? 0x4e : diskByte(op[3] + bytes));
+            bytes++;
+          } else if (lines & 0x80) break;
+          pass(op[2]);
+        }
       } else {
         x.sp128WritePort(0x1f, op[1]);
         const end = tacts + multiplier * 3850000;
@@ -428,18 +477,34 @@ async function betaCommands(seed) {
           busy, x.sp128BetaGetFdcStatus(), x.sp128BetaGetFdcTrack(), x.sp128BetaGetFdcSector(), x.sp128BetaGetFdcData(),
           x.sp128BetaGetFdcCommand(), x.sp128BetaGetIntrq(), x.sp128BetaGetDrq(), x.sp128BetaGetSystemRegister(),
           x.sp128BetaGetDriveCylinder(0), x.sp128BetaGetDriveCylinder(1)
-        ]
+        ],
+        ...(op[0] === "write" ? { disk: betaDiskChecksum(x, x.sp128BetaGetSystemRegister() & 3) } : {})
       });
     };
     const out = (port, value, wait = random(200) * multiplier) => step(["out", port, value, wait]);
     const run = (command) => step(["run", command, multiplier * (oneIn(6) ? 100 + random(200) : 20 + random(80))]);
-    const system = () => 0x4c | (random(oneIn(10) ? 4 : 2)) | (random(2) << 4);
+    const system = () => 0x4c | (random(!writable && oneIn(10) ? 4 : 2)) | (random(2) << 4);
 
     out(0xff, system(), 3500 * random(200));
     for (let i = 0; i < 40; i++) {
       const drive = x.sp128BetaGetSystemRegister() & 3;
       const cylinder = drive < 2 ? x.sp128BetaGetDriveCylinder(drive) : 0;
       const cylinders = disks[drive]?.cylinders ?? 10;
+      if (writable && !oneIn(3)) {
+        const pace = multiplier * (oneIn(8) ? 100 + random(200) : 20 + random(80));
+        const limit = oneIn(6) ? random(400) : 100000;
+        const place = random(100000);
+        if (!oneIn(12)) out(0x3f, cylinder);
+        if (oneIn(4)) {
+          const side = x.sp128BetaGetSystemRegister() & 0x10 ? 0 : 1;
+          step(["write", 0xf0 | (random(2) << 2), pace, place, limit * 10, [cylinder, side, oneIn(3) ? 1 + random(16) : 0]]);
+        } else {
+          out(0x5f, oneIn(12) ? random(256) : 1 + random(16));
+          step(["write", 0xa0 | (random(16) & (oneIn(2) ? 4 : 14)) | (oneIn(4) ? 0x10 : 0), pace, place, limit]);
+        }
+        if (limit < 400) out(0x1f, 0xd0);
+        continue;
+      }
       const kind = random(20);
       if (kind < 4) {
         /* Seek, near mostly, for the time it takes */
@@ -465,7 +530,7 @@ async function betaCommands(seed) {
       else if (kind === 18) out([0x1f, 0x3f, 0x5f, 0x7f, 0xff][random(5)], random(256));
       else out(0xff, system(), oneIn(3) ? 12000000 * multiplier : 0);
     }
-    cases.push({ multiplier, disks, steps });
+    cases.push({ multiplier, disks, steps, ...(writable ? { checksums: [0, 1].map((drive) => betaDiskChecksum(x, drive)) } : {}) });
   }
   return cases;
 }
@@ -504,8 +569,9 @@ for (const scenario of scenarios.filter((s) => wanted(s.name))) {
   }
 }
 
-if (wanted("beta128-commands")) {
-  const cases = await betaCommands(20261223);
-  writeFileSync(join(outDir, "beta128-commands.json"), JSON.stringify({ core: coreCommit, cases }) + "\n");
-  console.log(`beta128-commands: ${cases.length} cases`);
+for (const [name, seed, writable] of [["beta128-commands", 20261223, false], ["beta128-writes", 20261224, true]]) {
+  if (!wanted(name)) continue;
+  const cases = await betaCommands(seed, writable);
+  writeFileSync(join(outDir, `${name}.json`), JSON.stringify({ core: coreCommit, writable, cases }) + "\n");
+  console.log(`${name}: ${cases.length} cases`);
 }

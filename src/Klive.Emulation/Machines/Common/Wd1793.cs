@@ -2,11 +2,15 @@
 // Spectrum clones plan, D1): the functions of the WD1793 variant, in their order. Not ported: the
 // WD1770 and WD1772 variants, which the Enterprise and the SAM Coupé use.
 //
-// Not ported yet: writing (step 3 of the plan). Write Sector and Write Track answer as on a
-// write-protected disk, so the writing phases and the changed sectors' marks are left out.
-//
-// One difference: with a drive selected that does not exist while a command runs, the C core reads
-// through a null pointer; here the data reads as zeros.
+// The differences:
+// - With a drive selected that does not exist while a command runs, the C core uses a null pointer;
+//   here the data reads as zeros, and is not written.
+// - A running write that finds a protected or empty drive under it (selected, or protected, since it
+//   started) writes nothing there; the C core writes.
+// - A disk taken out or changed under a running write ends the command. The C core writes the rest on
+//   the new disk.
+// - A sector counts as changed from its first byte, not from its last, so one cut short by a Force
+//   Interrupt or a reset is not lost to the disk's file.
 
 namespace Klive.Emulation.Machines.Common;
 
@@ -101,6 +105,13 @@ internal sealed class Wd1793(Wd1793Geometry geometry)
     private readonly byte[] _addressBytes = new byte[6];
     private byte _currentSector;
 
+    /* Write Track: the address-mark parser */
+    private TrackField _field;
+    private int _fieldLength;
+    private bool _markBefore;
+    private readonly byte[] _writtenId = new byte[4];
+    private bool _haveId;
+
     /* Time */
     private long _rotationOrigin;
     private long _idleSince;
@@ -115,8 +126,21 @@ internal sealed class Wd1793(Wd1793Geometry geometry)
         Search,
         ReadByte,
         SectorEnd,
+        WriteId,
+        WriteFirst,
+        WriteByte,
         AddressByte,
         TrackByte,
+        WriteTrackStart,
+        WriteTrackByte,
+    }
+
+    /* Write Track's parser: what the next bytes are */
+    private enum TrackField : byte
+    {
+        Gap,
+        Id,
+        Data,
     }
 
     private sealed class Drive
@@ -131,6 +155,10 @@ internal sealed class Wd1793(Wd1793Geometry geometry)
 
         /* The disk's bytes; made for the drive's first disk, and kept for the next */
         public byte[]? Data;
+
+        /* The sectors written since the last ForgetWritten, and whether there are any */
+        public bool[] Written = [];
+        public bool AnyWritten;
     }
 
     /// <summary>The drive the interface selects; one that does not exist is no drive.</summary>
@@ -226,6 +254,18 @@ internal sealed class Wd1793(Wd1793Geometry geometry)
         drive?.Data is { } data
             ? data.AsSpan(SectorIndex(drive.Cylinder, side, sector) * _geometry.SectorSize, _geometry.SectorSize)
             : [];
+
+    /* Writes a byte of a sector under the head, unless the drive takes none */
+    private void WriteSectorByte(int sector, int index, byte value)
+    {
+        if (CurrentDrive() is { Present: true, WriteProtected: false } drive)
+        {
+            var number = SectorIndex(drive.Cylinder, Side, sector);
+            drive.Data![(number * _geometry.SectorSize) + index] = value;
+            drive.Written[number] = true;
+            drive.AnyWritten = true;
+        }
+    }
 
     private static byte ByteOf(ReadOnlySpan<byte> data, int index) => index < data.Length ? data[index] : (byte)0;
 
@@ -353,7 +393,12 @@ internal sealed class Wd1793(Wd1793Geometry geometry)
         }
         _currentSector = Sector;
         var idEnd = NextPass(tact, FirstSlot + ((Sector - 1) * _geometry.SlotPitch) + SlotIdEnd);
-        // Writing (step 3): a Write Sector waits for the ID field's end here.
+        if ((_command & 0xe0) == 0xa0)
+        {
+            /* DRQ for the first byte when the ID field has passed */
+            Schedule(Phase.WriteId, idEnd);
+            return;
+        }
         _byteIndex = 0;
         Schedule(Phase.ReadByte, idEnd + ((SlotData - SlotIdEnd + 1) * ByteTacts()));
     }
@@ -461,6 +506,38 @@ internal sealed class Wd1793(Wd1793Geometry geometry)
                 Finish(tact);
                 return;
 
+            case Phase.WriteId:
+                /* The ID field has passed: DRQ, served within the 22-byte count after the ID's CRC */
+                Drq = true;
+                Schedule(Phase.WriteFirst, tact + (22 * byteTacts));
+                return;
+
+            case Phase.WriteFirst:
+                /* Write Gate opens only if the first DRQ was served; else Lost Data ends the command */
+                if (Drq)
+                {
+                    _lostData = true;
+                    Finish(tact);
+                    return;
+                }
+                _byteIndex = 0;
+                Schedule(Phase.WriteByte, tact + ((SlotData - SlotIdEnd - 22) * byteTacts));
+                return;
+
+            case Phase.WriteByte:
+                WriteSectorByte(_currentSector, _byteIndex, TakeByte());
+                _byteIndex++;
+                if (_byteIndex < _geometry.SectorSize)
+                {
+                    Drq = true;
+                    Schedule(Phase.WriteByte, tact + byteTacts);
+                }
+                else
+                {
+                    Schedule(Phase.SectorEnd, tact + (3 * byteTacts));
+                }
+                return;
+
             case Phase.AddressByte:
                 DeliverByte(_addressBytes[_byteIndex]);
                 if (_byteIndex < 6)
@@ -487,10 +564,104 @@ internal sealed class Wd1793(Wd1793Geometry geometry)
                 }
                 return;
 
+            case Phase.WriteTrackStart:
+                /* Writing starts at the index; with the first byte not loaded by then, Lost Data ends it */
+                if (Drq)
+                {
+                    _lostData = true;
+                    Finish(tact);
+                    return;
+                }
+                _byteIndex = 0;
+                _field = TrackField.Gap;
+                _fieldLength = 0;
+                _markBefore = false;
+                _haveId = false;
+                Schedule(Phase.WriteTrackByte, tact);
+                return;
+
+            case Phase.WriteTrackByte:
+                WriteTrackByte(TakeByte());
+                _byteIndex++;
+                if (_byteIndex < TrackBytes)
+                {
+                    Drq = true;
+                    Schedule(Phase.WriteTrackByte, tact + byteTacts);
+                }
+                else
+                {
+                    Finish(tact);
+                }
+                return;
+
             default:
                 _phase = Phase.Idle;
                 return;
         }
+    }
+
+    /*
+     * Write Track's address-mark parser: F5 writes A1; an FE after it opens an ID field (C H R N), an FB
+     * a data field, whose bytes land in sector R of the cylinder and side the head is on. F7 writes
+     * the CRC. A disk's sectors are fixed here, so what does not fit them is lost.
+     */
+    private void WriteTrackByte(byte value)
+    {
+        switch (_field)
+        {
+            case TrackField.Id:
+                _writtenId[_fieldLength++] = value;
+                if (_fieldLength == 4)
+                {
+                    _field = TrackField.Gap;
+                    _markBefore = false;
+                    _haveId = true;
+                }
+                return;
+
+            case TrackField.Data:
+                var sector = _writtenId[2];
+                var known = _haveId && _writtenId[3] == _geometry.SizeCode && sector >= 1 && sector <= _geometry.Sectors;
+                if (known)
+                {
+                    WriteSectorByte(sector, _fieldLength, value);
+                }
+                _fieldLength++;
+                if (_fieldLength == _geometry.SectorSize)
+                {
+                    _field = TrackField.Gap;
+                    _markBefore = false;
+                    if (known && CurrentDrive() is { Present: true, WriteProtected: false } drive)
+                    {
+                        /* A formatted track extends the disk */
+                        drive.Cylinders = Math.Max(drive.Cylinders, drive.Cylinder + 1);
+                        drive.Sides = Math.Max(drive.Sides, Side + 1);
+                    }
+                    _haveId = false;
+                }
+                return;
+
+            default:
+                if (_markBefore && value is 0xfe or 0xfb)
+                {
+                    _field = value == 0xfe ? TrackField.Id : TrackField.Data;
+                    _fieldLength = 0;
+                }
+                /* Whether the byte before the next one was an F5 (A1) mark */
+                _markBefore = value == 0xf5;
+                return;
+        }
+    }
+
+    /* The byte to write; one the CPU did not supply in time is a zero (Lost Data) */
+    private byte TakeByte()
+    {
+        if (Drq)
+        {
+            _lostData = true;
+            return 0;
+        }
+        return _dataRegister;
     }
 
     /* The step phase of RunEvent: Restore, Seek, and the single steps */
@@ -670,30 +841,38 @@ internal sealed class Wd1793(Wd1793Geometry geometry)
         }
         _headLoad = true;
         var from = _now + ((command & 0x04) != 0 ? MsTacts(30) : 0);
-        if ((command & 0xe0) == 0xa0 || kind == 0xf0)
+        if (IsWriteCommand(command) && CurrentDrive()!.WriteProtected)
         {
-            // Writing (step 3): only a write-protected disk refuses it then.
             _writeProtectFault = true;
             Finish(_now);
             return;
         }
         if ((command & 0xc0) == 0x80)
         {
-            /* Read Sector */
+            /* Read Sector, Write Sector */
             Schedule(Phase.Search, from);
         }
         else if (kind == 0xc0)
         {
             StartReadAddress(from);
         }
-        else
+        else if (kind == 0xe0)
         {
             /* Read Track: from the next index pulse to the one after */
             _byteIndex = 0;
             Schedule(Phase.TrackByte, NextPass(from, 0) + ByteTacts());
         }
+        else
+        {
+            /* Write Track: DRQ at once; writing starts at the next index pulse */
+            Drq = true;
+            Schedule(Phase.WriteTrackStart, NextPass(from, 0));
+        }
         Advance();
     }
+
+    /* Write Sector and Write Track */
+    private static bool IsWriteCommand(byte command) => (command & 0xe0) == 0xa0 || (command & 0xf0) == 0xf0;
 
     /* Read Address: the next ID field to pass */
     private void StartReadAddress(long from)
@@ -866,12 +1045,18 @@ internal sealed class Wd1793(Wd1793Geometry geometry)
 
     /// <summary>
     /// Puts a disk in a drive: a copy of its bytes in the layout above, and zeros after them. The head
-    /// stays where it is.
+    /// stays where it is. What was written on the disk before it is forgotten.
     /// </summary>
     public void InsertDisk(int drive, ReadOnlySpan<byte> data, int cylinders, int sides, bool writeProtected)
     {
+        EndWrite(drive);
         var target = _drives[drive];
         target.Data ??= new byte[_geometry.DriveCapacity];
+        if (target.Written.Length == 0)
+        {
+            target.Written = new bool[_geometry.MaxCylinders * 2 * _geometry.Sectors];
+        }
+        ForgetWritten(target);
         data.CopyTo(target.Data);
         target.Data.AsSpan(data.Length).Clear();
         target.Cylinders = Math.Min(cylinders, _geometry.MaxCylinders);
@@ -881,7 +1066,47 @@ internal sealed class Wd1793(Wd1793Geometry geometry)
     }
 
     /// <summary>Takes the disk out of a drive.</summary>
-    public void EjectDisk(int drive) => _drives[drive].Present = false;
+    public void EjectDisk(int drive)
+    {
+        EndWrite(drive);
+        _drives[drive].Present = false;
+        ForgetWritten(_drives[drive]);
+    }
+
+    /* A write on a drive whose disk goes ends, with its sector not found */
+    private void EndWrite(int drive)
+    {
+        if (_busy && drive == DriveIndex && IsWriteCommand(_command))
+        {
+            Drq = false;
+            _recordNotFound = true;
+            Finish(_now);
+        }
+    }
+
+    private static void ForgetWritten(Drive drive)
+    {
+        Array.Clear(drive.Written);
+        drive.AnyWritten = false;
+    }
+
+    /// <summary>Whether a drive's disk was written since <see cref="ForgetWritten(int)"/>: one flag's check.</summary>
+    public bool WasWritten(int drive) => _drives[drive].AnyWritten;
+
+    /// <summary>Whether a sector was, by its place in the layout above.</summary>
+    public bool WasSectorWritten(int drive, int index) => _drives[drive].Written[index];
+
+    /// <summary>Starts the count of what is written on a drive's disk again.</summary>
+    public void ForgetWritten(int drive) => ForgetWritten(_drives[drive]);
+
+    /// <summary>The bytes of the disk in a drive, in the layout above.</summary>
+    public ReadOnlySpan<byte> DiskData(int drive) => _drives[drive].Data;
+
+    /// <summary>The cylinders of the disk in a drive, which a formatted track may extend.</summary>
+    public int Cylinders(int drive) => _drives[drive].Cylinders;
+
+    /// <summary>The sides of the disk in a drive, which a formatted track may extend.</summary>
+    public int Sides(int drive) => _drives[drive].Sides;
 
     /// <summary>Whether a drive has a disk.</summary>
     public bool HasDisk(int drive) => _drives[drive].Present;

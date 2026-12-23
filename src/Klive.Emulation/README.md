@@ -96,7 +96,12 @@ over the `Wd1793` controller in `Machines/Common/`, which is no machine's own.
 - The system register's side bit is inverted: side 0 has it set.
 - The tape traps do not start while TR-DOS is in: its code at their addresses is not the tape's. The C
   core does not check that.
-- Writing is not ported yet: every disk answers as write-protected.
+- The machine is an `IDiskDrives`, with no drives when there is no interface. A reset keeps the disks,
+  and what was written on them.
+- Write Track keeps only what a TR-DOS disk has: sectors 1 to 16 of 256 bytes. Other formats of a
+  track are lost, as in the C core.
+- `wd1793.c`'s port differs where a running write meets another disk or a protected one: the list is
+  in the header of `Wd1793`'s file.
 
 `Machines/ZxSpectrumP3/` holds Amstrad's +2A and +3, and the +2E and +3E, ported from spp3e.c:
 `ZxSpectrumP3Machine`, `ZxSpectrumP3Bus`, and its floppy controller, `Upd765` with its `DiskDrive`s. A `ZxSpectrumP3Model` is one of four embedded ROM sets
@@ -141,7 +146,7 @@ core's 3,500,000 T-states, which the ROM's 50-frame wait between the header and 
 on the 128K and at 2x.
 
 Not ported yet: the history, RZX, DivMMC and Interface 1, each marked with a comment where it
-hooks in, writing through the Beta 128, the Scorpion's timing and paging, and the Timex machines
+hooks in, the Scorpion's timing and paging, and the Timex machines
 (`.ai/plans/ZX_SPECTRUM_CLONES_PLAN.md`).
 
 ## The tape files
@@ -159,6 +164,16 @@ instruction after its last bit, as the C core's does, and the ROM can miss that 
 `Media/` holds disks too, apart from any machine and without file access. `DskFile` reads a standard
 or extended DSK file into a `DiskImage` of tracks and sectors, and writes one; a file it cannot read
 is a `DiskFormatException` with the reason. `BlankDisk` makes the five blank +3DOS disks.
+
+`TrdFile` does the same for TR-DOS's TRD files and makes their blank disks, and `SclFile` makes a TRD of
+an SCL's files. A TRD has no header. Its information sector alone says how many sides it has, and a
+machine's FORMAT writes that sector, so:
+
+- `Beta128` compares the disk's shape with its file's whenever it gives the changes, and gives a new
+  layout when they differ.
+- To apply changes, pass `ApplyTo` the disk the file was read as, or the last new layout. Reading the
+  file again can give another shape.
+- Nothing tells a TRD from any other file: whoever opens one must know that it is meant to be one.
 
 `DiskChanges` is what a machine wrote on a disk: sectors, which are patched in the file at their
 place, or, after a format, the whole disk. A format can lay a track the DSK file has no room for
@@ -205,7 +220,8 @@ system variables, not by what the code wrote to the ports.
 
 `build/sp128-reference.mjs` records the Pentagon too, in the files that start with `pentagon-`, and
 random accesses to the Beta 128's ports in
-`tests/Klive.Emulation.Tests/ZxSpectrum128/Reference/beta128-commands.json`, which
+`tests/Klive.Emulation.Tests/ZxSpectrum128/Reference/beta128-commands.json` and, with writes,
+`tests/Klive.Emulation.Tests/ZxSpectrum128/Reference/beta128-writes.json`, which
 `Wd1793ReferenceTests` repeats. Names after the checkout's path write only those files.
 
 A test that changes something at a frame tact must first begin the frame (run an instruction after
