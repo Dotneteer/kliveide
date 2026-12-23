@@ -5,6 +5,9 @@
 #include "zxnext-psg.h"
 
 static uint32_t zxnextSharedCpuExecutedInstructions;
+/* The T-states spent so far on the 28 MHz read wait: `tacts` less these is what the instructions take
+   by themselves (zxnext-tape.c measures a SAVE's pulses with it) */
+static uint32_t zxnextCpuReadWaitTacts;
 
 static uint32_t zxnextCpuSharedReadMemory(uint32_t address);
 static uint32_t zxnextCpuSharedFetchCodeByte(uint32_t address);
@@ -404,6 +407,7 @@ static inline void zxnextCpuDelayMemoryRead(uint32_t address) {
      covers is inferred from the name: all of them. VHDL-PENDING(3.03.03). */
   if (cpuEffectiveSpeed == 3u && !zxnextCpuReadsBank7(address)) {
     zxnextCpuTactPlusN(1u);
+    zxnextCpuReadWaitTacts++;
     totalContentionDelaySinceStart++;
     contentionDelaySincePause++;
   }

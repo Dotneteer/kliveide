@@ -11,6 +11,10 @@
  * - **Time is real time.** The player measures pulses in 3.5 MHz T-states; here those are the 28 MHz
  *   master clock divided by 8, so a pulse keeps its length at any CPU speed and real-time loading
  *   fails above 3.5 MHz, as on the machine (the ROM's timing loops run faster than the tape).
+ * - **A SAVE's pulses are measured in CPU T-states**, unlike the rest: SA-BYTES counts them in CPU
+ *   T-states, so above 3.5 MHz they are too short for a tape recorder, but the capture still recognises
+ *   them and the file is a standard one. The clocks a 28 MHz read waits (`zxnextCpuReadWaitTacts`) do
+ *   not count. This is a convenience, not the machine: its MIC socket has the short pulses.
  * - **The trap holds only while ROM 3 is what the CPU reads at $0000-$1FFF**: not the DivMMC or
  *   Multiface overlay (NextZXOS's own tape-from-SD support traps there first), not Layer 2, not RAM,
  *   not the Alt ROM. ROM 3 of `enNextZX.rom` has the 48K ROM's LD-BYTES byte for byte ($0556-$0604)
@@ -39,7 +43,9 @@
 #define SP48_TAPE_DATA_PILOT_COUNT 3223u
 #define SP48_TAPE_MIN_SAVE_PILOT_PULSE_COUNT 3000u
 #define SP48_TAPE_SAVE_PULSE_TOLERANCE 24u
-#define SP48_TAPE_TOO_LONG_SAVE_PAUSE 3500000u
+/* A SAVE is over when MIC rests this long, in real time: 75 frames of the longest raster (128K / +3 timing,
+   70,908 T). The ROM waits 50 frames between the header and the data, which is over a second there. */
+#define SP48_TAPE_TOO_LONG_SAVE_PAUSE (75u * 70908u)
 #define SP48_TAPE_PILOT_PULSE_LENGTH 2168u
 #define SP48_TAPE_SYNC1_PULSE_LENGTH 667u
 #define SP48_TAPE_SYNC2_PULSE_LENGTH 735u
@@ -173,6 +179,11 @@ static uint8_t zxnextTapeUnusedBeeperLevel;
 #define sp48MicBit zxnextTapeUnusedMicBit
 #define sp48BeeperLevel zxnextTapeUnusedBeeperLevel
 #define recordAudioTransition(tact, ear, mic) ((void)0)
+/* A SAVE's pulses, in CPU T-states without the 28 MHz read waits (see the top) */
+static uint32_t zxnextTapeSavePulseStart;
+static inline uint32_t zxnextTapeCpuTacts(void) { return tacts - zxnextCpuReadWaitTacts; }
+#define SP48_TAPE_SAVE_PULSE_LENGTH() (zxnextTapeCpuTacts() - zxnextTapeSavePulseStart)
+#define SP48_TAPE_SAVE_PULSE_START() ((void)(zxnextTapeSavePulseStart = zxnextTapeCpuTacts()))
 static uint32_t zxnextTapeTrapActive(void);
 #define SP48_TAPE_TRAP_ACTIVE() zxnextTapeTrapActive()
 
