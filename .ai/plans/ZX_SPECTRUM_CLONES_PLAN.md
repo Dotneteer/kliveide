@@ -78,7 +78,7 @@ inventory is `.ai/current-klive-features.md`, Part 1 §2, §4, §5 and §13.
   48K's: the C's `SP48_SCLD` build changes the renderer, the ports, the memory map and the picture's
   size at compile time, and a run-time check in the 48K's paths would slow it. *To check* in step 6:
   how much of the 48K's class can be shared without a cost per tact.
-- **N4. The SCLD's renderer sits beside the ULA's** in the shared core's folder. It uses the ULA's timing
+- **N4. The SCLD's renderer sits beside the ULA's**, in the Timex's folder (step 6). It uses the ULA's timing
   tables, with their pixel indexes doubled.
 - **N5. The ports are faithful** (48K N2): the C's functions in the C's order, each file naming its
   source and `9189b86a72`.
@@ -191,8 +191,23 @@ Each step is one reviewable commit with its tests and its documentation.
      service ROM covers 48 BASIC, as while TR-DOS does. The C core stops watching it.
    - *Not checked:* a real Scorpion ROM, as none was at hand. The tests make their own.
    - *Not now* (N6): the current IDE's partitions, code injection and snapshots of the Scorpion.
-6. [ ] **The TC2048** (N3, N4): the SCLD, its ports and the wide picture in the core. *Tests:* the
-   scld-* tests and Q1.
+6. [x] **The TC2048** (N3, N4): the SCLD, its ports and the wide picture in the core, as `TimexMachine`.
+   *Tests:* `ScldModeTests` and `ScldPortTests`, from the scld-* tests, and six scenarios of
+   `build/timex-reference.mjs` against the C core after every frame, with the boot's first 100,000
+   instructions. Three of them write port $FF 64 times a frame, in every mode, with late timing and at 4x
+   too. Nothing differed. F1, from five runs each, in turns (the 48K's before the step is from three):
+
+   | | 1x | 24x | bytes a frame |
+   |---|---|---|---|
+   | 48K, step 5 | 0.281-0.286 ms | 2.271-2.304 ms | 0 |
+   | 48K, now | 0.276-0.282 ms | 2.261-2.328 ms | 0 |
+   | TC2048 | 0.267-0.272 ms | 2.309-2.413 ms | 0 |
+
+   - *N3's check:* the 48K's class is not shared, only the core under it. The CPU's timing hooks and the
+     frame's bookkeeping are the same code in both, as they are in the 128K's; moving them into the core
+     would be a clean-up of all the machines, not a part of this plan.
+   - *N4 as built:* the renderer is in the Timex's folder, not the shared one, as no other machine uses it.
+   - *Not checked:* the TC2048's own ROM, as none was at hand.
 7. [ ] **The 2068s** (N3, R2): the chunk map, the AY's ports, the DOCK and `.dck` files. *Tests:* the
    2068-* tests, dck-file.test.ts and Q1.
 8. [ ] **The Timex in the host** (R1, U1, U3, U4): the models, the ROMs' settings, the cartridge and the

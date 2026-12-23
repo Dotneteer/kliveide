@@ -1,6 +1,6 @@
 // Ported from the current Klive IDE's src/emu/machines/zxSpectrum48/wasm/sp48/sp48.c, commit
-// f0f84414ca (ZX Spectrum 48K plan, N2, N7): the 48K's CPU hooks, lifecycle and frame. Not ported:
-// the Timex build (SP48_SCLD), the DivMMC, the Interface 1, RZX, the tact rebase (N5), and the
+// f0f84414ca (ZX Spectrum 48K plan, N2, N7): the 48K's CPU hooks, lifecycle and frame. The Timex build
+// (SP48_SCLD) is in Machines/Timex. Not ported: the DivMMC, the Interface 1, RZX, the tact rebase (N5), and the
 // history, profile, condition and debug-loop parts; the code keeps a comment where they hook in.
 
 using Klive.Emulation.Spectrum;
@@ -61,7 +61,7 @@ public sealed partial class ZxSpectrum48Machine : ZxSpectrumCore, IMachine
 
     private protected override int FrameLength => _tactsInCurrentFrame;
 
-    private static byte[] LoadRom()
+    internal static byte[] LoadRom()
     {
         using var stream = typeof(ZxSpectrum48Machine).Assembly.GetManifestResourceStream("Klive.Emulation.Roms.sp48.rom")
             ?? throw new InvalidOperationException("The ZX Spectrum 48K ROM is not embedded.");

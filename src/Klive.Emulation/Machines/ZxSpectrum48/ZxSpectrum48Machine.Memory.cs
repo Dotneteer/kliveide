@@ -1,6 +1,6 @@
 // Ported from the current Klive IDE's src/emu/machines/zxSpectrum48/wasm/sp48/sp48-memory.c,
 // commit f0f84414ca (ZX Spectrum 48K plan, N2, N7): the memory map and the CPU's memory access.
-// The Timex 2068's chunk map (SP48_SCLD) and the DivMMC's RAM page are not ported.
+// The SP48_SCLD build is in Machines/Timex; the DivMMC's RAM page is not ported.
 
 namespace Klive.Emulation.Machines.ZxSpectrum48;
 

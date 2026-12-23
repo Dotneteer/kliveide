@@ -33,7 +33,7 @@ review starts there: `git log 9189b86a72..master -- src/emu`. Update this commit
   hooks, as the C macros were (N3). Measured on the plan's workload, this is 1.4 times as fast as
   calling the hooks through the interface; `build/z80-bus-benchmark.cs` repeats the measurement.
   `build/zx-spectrum-48-benchmark.cs` measures the 48K's time per frame at each clock multiplier
-  (ZX Spectrum 48K plan, N8), `build/zx-spectrum-128-benchmark.cs` the 128K's (ZX Spectrum 128K
+  (ZX Spectrum 48K plan, N8) and, with `tc2048`, the Timex's, `build/zx-spectrum-128-benchmark.cs` the 128K's (ZX Spectrum 128K
   plan, F2), and `build/zx-spectrum-p3-benchmark.cs` the +2A/+3's (ZX Spectrum +2A/+3 plan, F2).
 
 A bus implements every member, with an empty method for a hook it does not need; a default
@@ -71,6 +71,21 @@ once a port access, never per tact (`.ai/performance.md`).
 The ROM is embedded (`Klive.Emulation.Roms.sp48.rom`); a constructor also takes another ROM.
 It implements `IMachine`, what the IDE needs of a machine to run it: frames, the picture and the
 keys.
+
+`Machines/Timex/` holds the Timex Computer 2048, ported from timex.c, zx-spectrum-scld.c and the
+`SP48_SCLD` build of sp48.c: `TimexMachine` and `TimexBus`. It is a 48K with Timex's SCLD in place of
+the ULA, but a class of its own: a check for it in the 48K's paths would slow the 48K. No host model uses it yet.
+
+- Port $FF sets the screen mode: the display file at $4000 or $6000, an attribute for each pixel line, or
+  512 pixels a line. It reads back what was written, and its bit 6 holds off the frame interrupt.
+- The picture is 704 pixels wide in every mode, two for each Spectrum pixel, so a mode change in the
+  middle of a frame needs no new size. The timing tables stay in Spectrum pixels.
+- The core has one more seam for it: `RenderTacts` draws a run of tacts, and a machine with its own
+  renderer overrides it. It is virtual once a run, not once a tact.
+- As in the C core, and unlike the 48K, a refresh is delayed too when I is in $40-$7F. There is no snow, and a
+  border change does not draw again the pixels that are already out.
+- The Kempston port answers $1F, and reads 0 until something sets `KempstonState`.
+- Klive does not ship its ROM. Without one it boots the 48K's.
 
 `Machines/ZxSpectrum128/` holds the Sinclair 128K, ported from sp128.c: `ZxSpectrum128Machine` and
 `ZxSpectrum128Bus`. Its ROMs and RAM banks are one array, and each 16K slot is an offset
@@ -158,7 +173,7 @@ core's 3,500,000 T-states, which the ROM's 50-frame wait between the header and 
 on the 128K and at 2x.
 
 Not ported yet: the history, RZX, DivMMC and Interface 1, each marked with a comment where it
-hooks in, and the Timex machines
+hooks in, and the Timex TC2068 and TS2068
 (`.ai/plans/ZX_SPECTRUM_CLONES_PLAN.md`).
 
 ## The tape files
@@ -208,8 +223,8 @@ program reports, and compares a picture with the real machine's.
 
 ## Checked against the C core
 
-`tests/Klive.Emulation.Tests/ZxSpectrum48/Reference/`, `ZxSpectrum128/Reference/` and
-`ZxSpectrumP3/Reference/` hold runs of
+`tests/Klive.Emulation.Tests/ZxSpectrum48/Reference/`, `ZxSpectrum128/Reference/`,
+`ZxSpectrumP3/Reference/` and `Timex/Reference/` hold runs of
 the current Klive IDE's C cores: the state after every frame of a few scenarios, and after each
 of the boot's first 100,000 instructions. `ReferenceTests` runs the same scenarios on the port
 and names the first frame or instruction that differs. After a change carried over from the C
@@ -219,6 +234,7 @@ core, rebuild that IDE's core and write the files again:
 node build/sp48-reference.mjs ../kliveide
 node build/sp128-reference.mjs ../kliveide
 node build/spp3-reference.mjs ../kliveide
+node build/timex-reference.mjs ../kliveide
 ```
 
 `tests/Klive.Emulation.Tests/ZxSpectrumP3/Reference/controller-commands.json` holds random commands
