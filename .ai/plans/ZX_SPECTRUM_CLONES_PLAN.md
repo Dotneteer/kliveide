@@ -1,6 +1,6 @@
 # ZX Spectrum clones plan
 
-**Status: ready.** Steps 1 to 3 are built. The questions at the end are open; until the author answers
+**Status: ready.** Steps 1 to 4 are built. The questions at the end are open; until the author answers
 them, the plan's defaults hold.
 
 ## Goal
@@ -162,13 +162,17 @@ Each step is one reviewable commit with its tests and its documentation.
      patches the file by the shape it was opened with, and it reads back wrong.
    - A sector cut short by a Force Interrupt goes to the file; a disk changed under a write does not
      get the rest; a disk protected under one takes nothing more.
-4. [ ] **TR-DOS in the host** (R1, U2): the ROM's setting, the drives and the write-back, for the
-   Pentagon. It must mind:
-   - `DiskFile` reads its bytes again as a DSK for each change. For a TRD it must keep the `DiskImage` it
-     opened, or the last new layout (`DiskChanges.ApplyTo`), and its bytes may grow.
-   - A machine of the other system refuses the disks the controller kept for the last one, with an
-     exception on the machine's thread.
-   - An SCL takes no changes: `SclFile.ToTrd` makes a disk with no file of its own.
+4. [x] **TR-DOS in the host** (R1, U2): the ROM's setting, the drives and the write-back, for the
+   Pentagon. The ROM is named in the Settings dialog, which is now on every system. *Tests:*
+   `DiskFileTests`, `MachineControllerDiskTests`, `MachineSettingsTests` and `DiskTests`, where a ROM
+   of the test's own writes a sector, and the TRD file has it. What came out of it:
+   - The +3's disks and TR-DOS's have drives of their own in the controller, so each machine finds its
+     disks again after the other.
+   - An SCL's changes stay in memory until Save Disk as TRD... gives them a file, as in the current IDE.
+   - A TRD file is known by its extension only: any other file is refused, since the machine may write on it.
+   - *Not checked:* a real TR-DOS ROM. None was at hand, so neither its boot nor its commands were tried.
+   - *Left for step 9:* the current IDE's Boot Disk in Drive A, and its test with a real ROM
+     (trdos.test.ts, Q3). Until then TR-DOS starts from 48 BASIC with `RANDOMIZE USR 15616`.
 5. [ ] **The Scorpion** (N2, R1, R2): the core, its ROMs and the host. *Tests:* scorpion.test.ts and Q1.
 6. [ ] **The TC2048** (N3, N4): the SCLD, its ports and the wide picture in the core. *Tests:* the
    scld-* tests and Q1.
@@ -176,7 +180,7 @@ Each step is one reviewable commit with its tests and its documentation.
    2068-* tests, dck-file.test.ts and Q1.
 8. [ ] **The Timex in the host** (R1, U1, U3, U4): the models, the ROMs' settings, the cartridge and the
    picture.
-9. [ ] **Finishing** (F1): the measurements, the kits' smoke test and the documentation.
+9. [ ] **Finishing** (F1): Boot Disk in Drive A with its test (Q3), the measurements, the kits' smoke test and the documentation.
 
 ## Questions for the author
 

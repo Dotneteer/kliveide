@@ -89,7 +89,8 @@ public static class MenuStructure
                 CommandIds.CreateDiskFile,
                 .. Enumerable.Range(0, MachineController.MaxDrives).SelectMany(drive => new object[]
                 {
-                    Separator, CommandIds.InsertDisk(drive), CommandIds.EjectDisk(drive), CommandIds.WriteProtectDisk(drive),
+                    Separator, CommandIds.InsertDisk(drive), CommandIds.EjectDisk(drive), CommandIds.SaveDiskAsTrd(drive),
+                    CommandIds.WriteProtectDisk(drive),
                 }),
             ], floppyDisks),
             new Submenu(MachineModels.Sp48Pal.MachineName, [CommandIds.SnowEffect, CommandIds.LateUlaTiming], machineName),

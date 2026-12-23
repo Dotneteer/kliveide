@@ -12,6 +12,9 @@ public sealed partial class ZxSpectrum128Machine
     public int DriveCount => HasBeta128 ? Beta128.DriveCount : 0;
 
     /// <inheritdoc/>
+    public DiskSystem DiskSystem => DiskSystem.TrDos;
+
+    /// <inheritdoc/>
     public void CheckDisk(DiskImage disk)
     {
         ArgumentNullException.ThrowIfNull(disk);

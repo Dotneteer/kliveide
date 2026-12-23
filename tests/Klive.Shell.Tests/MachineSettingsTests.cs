@@ -209,6 +209,57 @@ public class MachineSettingsTests
         Assert.Equal((3_546_900, 70_908), (controller.BaseClockFrequency, controller.TactsInFrame));
     }
 
+    /* ZX Spectrum clones plan, R1 */
+    [Fact]
+    public void A_TR_DOS_ROM_gives_the_Pentagon_its_drives_and_another_one_starts_it_anew()
+    {
+        var (controller, _) = Create();
+        var rom = new byte[RomFile.TrdosSize];
+        var settings = new UserSettings { MachineModel = MachineModels.Pentagon128.Id, TrdosRomFile = "/trdos.rom" };
+        MachineSettings.Apply(controller, null, settings, rom);
+        controller.RunIteration();
+        Assert.Equal(2, controller.DriveCount);
+        controller.Start(debug: false);
+        RunFrames(controller, 1);
+
+        var without = settings with { TrdosRomFile = null };
+        MachineSettings.Apply(controller, settings, without);
+        controller.RunIteration();
+        Assert.Equal((0, MachineState.Stopped), (controller.DriveCount, controller.State));
+
+        // The running 128K takes it without a reset, and has it as it becomes a Pentagon.
+        var sp128 = without with { MachineModel = MachineModels.Sp128Model.Id };
+        MachineSettings.Apply(controller, without, sp128);
+        controller.Start(debug: false);
+        RunFrames(controller, 1);
+        MachineSettings.Apply(controller, sp128, sp128 with { TrdosRomFile = "/trdos.rom" }, rom);
+        RunFrames(controller, 1);
+        Assert.Equal((0, MachineState.Running), (controller.DriveCount, controller.State));
+        MachineSettings.Apply(controller, sp128 with { TrdosRomFile = "/trdos.rom" }, settings, rom);
+        controller.RunIteration();
+        Assert.Equal(2, controller.DriveCount);
+        Assert.True(MachineModels.Pentagon128.UsesTrdosRom && !MachineModels.Sp128Model.UsesTrdosRom);
+    }
+
+    [Fact]
+    public void A_ROM_file_is_read_or_says_why_not()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(path, new byte[0x2000]);
+            Assert.Equal(new RomFile(null, null), RomFile.Read(null, RomFile.TrdosSize));
+            Assert.Equal($"{Path.GetFileName(path)} has 8,192 bytes, not 16,384.", RomFile.Read(path, RomFile.TrdosSize).Error);
+            Assert.NotNull(RomFile.Read(path + ".none", RomFile.TrdosSize).Error);
+            var rom = RomFile.Read(path, 0x2000);
+            Assert.Equal((0x2000, null), (rom.Contents?.Length, rom.Error));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     [Fact]
     public void The_settings_start_on_the_128K_when_the_file_says_so()
     {

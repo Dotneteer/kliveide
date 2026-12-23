@@ -10,6 +10,9 @@ public interface IDiskDrives
     /// <summary>The drives; 0 for a model without.</summary>
     int DriveCount { get; }
 
+    /// <summary>The disks the drives take. Any thread may read it: a machine's never changes.</summary>
+    DiskSystem DiskSystem { get; }
+
     /// <summary>
     /// Checks that a drive can hold a disk; a <see cref="DiskFormatException"/> if it cannot. Any
     /// thread may call it: it does not use the drives' state.

@@ -13,7 +13,7 @@ restores their layout. It builds the executable `Klive`, which the kits pack. It
   theme and accent of the user settings, and creates `MainWindow` once the framework is ready.
   Created without a store, as the tests do, it uses the default settings: dark, Sinclair Blue.
   It owns the command registry (`Commands`) and registers the commands that work so far: About,
-  Settings (macOS only), Quit or Exit, Toggle Full Screen, View › Theme (every theme with every
+  Settings, Quit or Exit, Toggle Full Screen, View › Theme (every theme with every
   accent, the current one checked), View › Zoom (Actual Size, Zoom In, Zoom Out and the checked
   zoom levels), View ›
   Toolbar, Status Bar, Primary Side Bar, Secondary Side Bar and Panel (checked while shown), the
@@ -29,8 +29,8 @@ restores their layout. It builds the executable `Klive`, which the kits pack. It
   fills the application menu while it initializes. Creating the main window gives it its menus,
   native or in-window, and binds the commands' shortcuts to it.
 - `AboutWindow`, `SettingsWindow`: the About dialog (a fake: the version and the platform) and a
-  small settings dialog for the macOS menu bar. The theme, the accent and the zoom are in the View
-  menu. Elsewhere the dialog would be empty, so Settings is registered on macOS only.
+  small settings dialog for the user's TR-DOS ROM and, on macOS, the menu bar. The theme, the accent
+  and the zoom are in the View menu.
 - `SaveChangesWindow`: asks Save, Don't Save or Cancel before a file with unsaved changes closes.
   `MainWindow.CodeFiles` asks through it; the tests answer through `AskToSaveOverride`.
 - `MainWindow`: the IDE's main window, 1280 × 800 at first, never smaller than 1024 × 768. A

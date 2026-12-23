@@ -36,6 +36,9 @@ public sealed record MachineModel(string Id, string MachineId, string Name, stri
     /// </summary>
     public bool HasUlaOptions => Model48 is not null || Model128 is ZxSpectrum128Model.Sinclair128;
 
+    /// <summary>Whether the user's TR-DOS ROM connects the machine's disk drives (ZX Spectrum clones plan, R1).</summary>
+    public bool UsesTrdosRom => Model128 is ZxSpectrum128Model.Pentagon128;
+
     /// <summary>Whether <paramref name="machine"/> is this model's machine, so a model change is a hard reset.</summary>
     public bool Runs(IMachine machine) => MachineModels.MachineIdOf(machine) == MachineId;
 

@@ -1,3 +1,4 @@
+using Klive.Emulation.Machines.ZxSpectrum128;
 using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Emulation.Machines.ZxSpectrumP3;
 using Klive.Emulation.Media;
@@ -142,6 +143,53 @@ public class MachineControllerDiskTests
         Assert.True(machine.HasDisk(0));
         controller.Dispose();
         Assert.True(controller.WaitForCommands(TimeSpan.Zero));
+    }
+
+    /* ZX Spectrum clones plan, U2 */
+    [Fact]
+    public void The_Pentagons_disks_and_the_plus3s_keep_their_own_drives()
+    {
+        var (controller, machine) = Create();
+        controller.InsertDisk(0, "a.dsk", Blank(), writeProtected: false);
+        controller.InsertDisk(1, "b.dsk", Blank(), writeProtected: true);
+        controller.RunIteration();
+        var changes = 0;
+        controller.DisksChanged += (_, _) => changes++;
+
+        var pentagon = Pentagon();
+        controller.SwitchMachine(pentagon);
+        Assert.Equal((DiskSystem.TrDos, 2, 1), (controller.DiskSystem, controller.DriveCount, changes));
+        Assert.Null(controller.DiskIn(0));
+        Assert.Throws<DiskFormatException>(() => controller.InsertDisk(0, "a.dsk", Blank(), writeProtected: true));
+        // Before the machine thread's turn, too.
+        controller.InsertDisk(0, "a.scl", TrdFile.Read(TrdFile.CreateBlank(80, 2)), writeProtected: false, savesChanges: false);
+        controller.RunIteration();
+        Assert.True(pentagon.HasDisk(0));
+        Assert.False(pentagon.HasDisk(1));
+        Assert.Equal(new MachineDisk("a.scl", false, SavesChanges: false), controller.DiskIn(0));
+        controller.SetDiskFile(0, "a.trd");
+        controller.SetDiskFile(1, "b.trd");
+        Assert.Equal(new MachineDisk("a.trd", false), controller.DiskIn(0));
+        Assert.Null(controller.DiskIn(1));
+
+        controller.SwitchMachine(machine);
+        controller.RunIteration();
+        Assert.Equal(("a.dsk", "b.dsk"), (controller.DiskIn(0)?.Name, controller.DiskIn(1)?.Name));
+        Assert.True(machine.IsDiskWriteProtected(1));
+        controller.EjectDisk(0);
+
+        controller.SwitchMachine(Pentagon());
+        controller.RunIteration();
+        Assert.Equal("a.trd", controller.DiskIn(0)?.Name);
+        Assert.True(((ZxSpectrum128Machine)controller.Machine).HasDisk(0));
+    }
+
+    private static ZxSpectrum128Machine Pentagon()
+    {
+        var machine = new ZxSpectrum128Machine();
+        machine.SetTrdosRom(new byte[RomFile.TrdosSize]);
+        machine.HardReset(ZxSpectrum128Model.Pentagon128);
+        return machine;
     }
 
     private static DiskImage Blank() => DskFile.Read(BlankDisk.Create(BlankDiskType.SingleSided));

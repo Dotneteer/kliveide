@@ -233,7 +233,8 @@ The machine's tape deck (ZX Spectrum 48K plan, T1-T4):
 The disks of a machine with drives (`IDiskDrives`; ZX Spectrum +2A/+3 plan, D5, R1, U3, U4):
 
 - `MachineController` keeps a disk for each of its two drives, as it keeps the tape, and puts them in
-  again after a hard reset and a machine change, with what the machine wrote on them. A model with
+  again after a hard reset and a machine change, with what the machine wrote on them. The +3's disks and
+  TR-DOS's are apart (`MachineController.DiskSlot`): a machine never gets the other system's. A model with
   fewer drives leaves the others' disks out; they come back with a model that has the drive.
 - After each frame, and before a disk or the machine changes, the machine thread collects what was
   written and hands it to the disk's `DiskFile`. That call must not wait: `DiskFile` writes on
@@ -244,6 +245,13 @@ The disks of a machine with drives (`IDiskDrives`; ZX Spectrum +2A/+3 plan, D5, 
   is such a failure, until the disk is formatted anew.
 - To read a disk's file, or to eject it, call `WaitForCommands` first and then `DiskFile.Flush`: only
   then does the file have the last frame's writes. The window does both when it closes.
+- `DiskFile` patches by the disk it opened, or the last new layout, and never by the file read again: a
+  TRD's shape is in a sector the machine writes. It opens a TRD by its extension, as nothing in the file tells.
+- An SCL file cannot take changes (`DiskFile.SavesChanges`): the media strip says so, and Save Disk as
+  TRD... (`DiskFile.SaveAs`) gives the disk a file that can.
+- The Pentagon has drives only with a TR-DOS ROM, which Klive does not ship (ZX Spectrum clones plan, R1).
+  `UserSettings.TrdosRomFile` names the user's, `RomFile` reads it, and `MachineSettings` gives it to the
+  machine before the hard reset that connects the drives. Without one the media strip says what is missing.
 - Machine › Floppy Disks is there for every machine, and disabled without drives. A disk goes in
   write-protected, as in the current Klive IDE. One file cannot be in both drives: it would have
   two writers.

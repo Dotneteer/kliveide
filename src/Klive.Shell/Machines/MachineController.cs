@@ -45,6 +45,7 @@ namespace Klive.Shell.Machines;
 /// Spectrum +2A/+3 plan, R1): they stay in their drives over resets and model changes, with what the
 /// machine wrote on them. A model with fewer drives leaves the others out until one has them again. The
 /// machine thread collects what was written after each frame, and gives it to the disk's owner (D5).
+/// The +3's disks and the Beta 128's have drives of their own (<see cref="DiskSlot"/>).
 /// </para>
 /// <para>
 /// The machine can be swapped for another (<see cref="SwitchMachine"/>, ZX Spectrum 128K plan, R1):
@@ -89,13 +90,22 @@ public sealed class MachineController : IDisposable
     private int _threadClockMultiplier = 1;
     private bool _threadFastLoad = true;
     private IReadOnlyList<TapeDataBlock>? _threadTape;
-    private readonly KeptDisk?[] _threadDisks = new KeptDisk?[MaxDrives];
+    private readonly KeptDisk?[] _threadDisks = new KeptDisk?[DiskSlots];
 
-    /* The disks as the UI knows them; a drive the model has not keeps its disk */
-    private readonly MachineDisk?[] _disks = new MachineDisk?[MaxDrives];
+    /* The disks as the UI knows them, by slot; a drive the model has not keeps its disk */
+    private readonly MachineDisk?[] _disks = new MachineDisk?[DiskSlots];
 
     /// <summary>The most floppy drives a machine has: A: and B:.</summary>
     public const int MaxDrives = 2;
+
+    /// <summary>The slots of <see cref="DiskSlot"/>: the drives of every disk system.</summary>
+    public const int DiskSlots = 2 * MaxDrives;
+
+    /// <summary>
+    /// The place of a drive's disk among all the disks kept: the +3's and the Beta 128's are apart, so
+    /// a machine of one system finds its own disks after one of the other (ZX Spectrum clones plan, U2).
+    /// </summary>
+    public static int DiskSlot(DiskSystem system, int drive) => ((int)system * MaxDrives) + drive;
 
     /*
      * The newest frame's report (performance plan, step 3). The machine thread writes it under the
@@ -210,8 +220,11 @@ public sealed class MachineController : IDisposable
     /// <summary>The machine's floppy drives; 0 for a machine or a model without.</summary>
     public int DriveCount { get; private set; }
 
+    /// <summary>The disks the machine's drives take; the +3's for a machine without drives, which has none.</summary>
+    public DiskSystem DiskSystem => (Machine as IDiskDrives)?.DiskSystem ?? default;
+
     /// <summary>The disk in a drive, 0 for A:; <see langword="null"/> for an empty drive, or one the model has not.</summary>
-    public MachineDisk? DiskIn(int drive) => drive >= 0 && drive < DriveCount ? _disks[drive] : null;
+    public MachineDisk? DiskIn(int drive) => drive >= 0 && drive < DriveCount ? _disks[DiskSlot(DiskSystem, drive)] : null;
 
     /// <summary>Fast loading (T2), on by default; it takes effect between frames.</summary>
     public bool FastLoad
@@ -487,19 +500,25 @@ public sealed class MachineController : IDisposable
     /// <param name="disk">The disk.</param>
     /// <param name="writeProtected">Whether it is write-protected.</param>
     /// <param name="written">Gets what the machine writes on it, on the machine thread, frame by frame (D5): it must not wait.</param>
-    public void InsertDisk(int drive, string name, DiskImage disk, bool writeProtected, Action<DiskChanges>? written = null)
+    /// <param name="savesChanges">Whether its file gets them, for <see cref="MachineDisk.SavesChanges"/>.</param>
+    public void InsertDisk(
+        int drive, string name, DiskImage disk, bool writeProtected, Action<DiskChanges>? written = null, bool savesChanges = true)
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(disk);
         ArgumentOutOfRangeException.ThrowIfNegative(drive);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(drive, DriveCount);
         (Machine as IDiskDrives)?.CheckDisk(disk);
-        _disks[drive] = new MachineDisk(name, writeProtected);
+        var (system, slot) = (DiskSystem, DiskSlot(DiskSystem, drive));
+        _disks[slot] = new MachineDisk(name, writeProtected, savesChanges);
         Send(() =>
         {
             CollectDiskChanges();
-            _threadDisks[drive] = new KeptDisk(disk, writeProtected, written);
-            InsertKeptDisk(drive);
+            _threadDisks[slot] = new KeptDisk(disk, writeProtected, written);
+            if (HasDrive(system, drive))
+            {
+                InsertKeptDisk(drive);
+            }
         });
         DisksChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -511,14 +530,15 @@ public sealed class MachineController : IDisposable
         {
             return;
         }
-        _disks[drive] = null;
+        var (system, slot) = (DiskSystem, DiskSlot(DiskSystem, drive));
+        _disks[slot] = null;
         Send(() =>
         {
             CollectDiskChanges();
-            _threadDisks[drive] = null;
-            if (drive < _drives?.DriveCount)
+            _threadDisks[slot] = null;
+            if (HasDrive(system, drive))
             {
-                _drives.EjectDisk(drive);
+                _drives!.EjectDisk(drive);
             }
         });
         DisksChanged?.Invoke(this, EventArgs.Empty);
@@ -531,19 +551,31 @@ public sealed class MachineController : IDisposable
         {
             return;
         }
-        _disks[drive] = disk with { WriteProtected = value };
+        var (system, slot) = (DiskSystem, DiskSlot(DiskSystem, drive));
+        _disks[slot] = disk with { WriteProtected = value };
         Send(() =>
         {
-            if (_threadDisks[drive] is { } kept)
+            if (_threadDisks[slot] is { } kept)
             {
-                _threadDisks[drive] = kept with { WriteProtected = value };
+                _threadDisks[slot] = kept with { WriteProtected = value };
             }
-            if (drive < _drives?.DriveCount)
+            if (HasDrive(system, drive))
             {
-                _drives.SetDiskWriteProtected(drive, value);
+                _drives!.SetDiskWriteProtected(drive, value);
             }
         });
         DisksChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The disk in a drive has another file now, which gets its changes; the machine sees nothing of it.</summary>
+    public void SetDiskFile(int drive, string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        if (DiskIn(drive) is { } disk)
+        {
+            _disks[DiskSlot(DiskSystem, drive)] = disk with { Name = name, SavesChanges = true };
+            DisksChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>
@@ -624,7 +656,15 @@ public sealed class MachineController : IDisposable
         ArgumentNullException.ThrowIfNull(machine);
         HasStarted = false;
         Stop();
+        var system = DiskSystem;
         Machine = machine;
+        // At once, so no disk of the old machine's system shows in, or goes into, the new one's drives.
+        var driveCount = (machine as IDiskDrives)?.DriveCount ?? 0;
+        if (driveCount != DriveCount || DiskSystem != system)
+        {
+            DriveCount = driveCount;
+            DisksChanged?.Invoke(this, EventArgs.Empty);
+        }
         if (machine is not ITapeDeck && TapeName is not null)
         {
             TapeName = null;
@@ -720,9 +760,10 @@ public sealed class MachineController : IDisposable
         CollectDiskChanges();
         for (var drive = 0; drive < _drives?.DriveCount; drive++)
         {
-            if (_threadDisks[drive] is { } kept && _drives.GetDisk(drive) is { } disk)
+            var slot = DiskSlot(_drives.DiskSystem, drive);
+            if (_threadDisks[slot] is { } kept && _drives.GetDisk(drive) is { } disk)
             {
-                _threadDisks[drive] = kept with { Disk = disk };
+                _threadDisks[slot] = kept with { Disk = disk };
             }
         }
     }
@@ -730,7 +771,7 @@ public sealed class MachineController : IDisposable
     /* ... and after it: they go into their drives again (R1) */
     private void InsertKeptDisks()
     {
-        for (var drive = 0; drive < MaxDrives; drive++)
+        for (var drive = 0; drive < _drives?.DriveCount; drive++)
         {
             InsertKeptDisk(drive);
         }
@@ -738,11 +779,14 @@ public sealed class MachineController : IDisposable
 
     private void InsertKeptDisk(int drive)
     {
-        if (_threadDisks[drive] is { } kept && drive < _drives?.DriveCount)
+        if (_threadDisks[DiskSlot(_drives!.DiskSystem, drive)] is { } kept)
         {
             _drives.InsertDisk(drive, kept.Disk, kept.WriteProtected);
         }
     }
+
+    /* Whether the machine thread's machine has the drive a command was for: it may be another by now */
+    private bool HasDrive(DiskSystem system, int drive) => _drives?.DiskSystem == system && drive < _drives.DriveCount;
 
     /* On the machine thread, after each frame: allocates only when something was written (F3) */
     private void CollectDiskChanges()
@@ -751,7 +795,7 @@ public sealed class MachineController : IDisposable
         {
             if (_drives.TakeDiskChanges(drive) is { } changes)
             {
-                _threadDisks[drive]?.Written?.Invoke(changes);
+                _threadDisks[DiskSlot(_drives.DiskSystem, drive)]?.Written?.Invoke(changes);
             }
         }
     }

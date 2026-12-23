@@ -62,11 +62,12 @@ public sealed class SettingsStore(string path)
     private const string LateUlaTimingName = "lateUlaTiming";
     private const string EmulatorScreenName = "emulatorScreen";
     private const string ShowKeyboardName = "showKeyboard";
+    private const string TrdosRomFileName = "trdosRomFile";
     private static readonly string[] _knownNames =
     [
         ThemeName, AccentName, ZoomName, MacMenuBarName, HiddenStatusBarItemsName, LayoutName, DocumentsName,
         MachineModelName, ClockMultiplierName, SoundLevelName, FastLoadName, SnowEffectName, LateUlaTimingName,
-        EmulatorScreenName, ShowKeyboardName,
+        EmulatorScreenName, ShowKeyboardName, TrdosRomFileName,
     ];
 
     private static readonly JsonDocumentOptions _readOptions =
@@ -151,6 +152,7 @@ public sealed class SettingsStore(string path)
             LateUlaTiming = Read(root, LateUlaTimingName, ctx.Boolean, defaults.LateUlaTiming, _ => true, problems),
             EmulatorScreen = Read(root, EmulatorScreenName, ctx.ScreenScaling, defaults.EmulatorScreen, Enum.IsDefined, problems),
             ShowKeyboard = Read(root, ShowKeyboardName, ctx.Boolean, defaults.ShowKeyboard, _ => true, problems),
+            TrdosRomFile = ReadOptional(root, TrdosRomFileName, ctx.String, System.IO.Path.IsPathFullyQualified, problems),
         };
         foreach (var (name, value) in root)
         {
@@ -200,6 +202,11 @@ public sealed class SettingsStore(string path)
             [EmulatorScreenName] = JsonSerializer.SerializeToNode(settings.EmulatorScreen, ctx.ScreenScaling),
             [ShowKeyboardName] = settings.ShowKeyboard,
         };
+        if (settings.TrdosRomFile is { } trdosRomFile)
+        {
+            root[TrdosRomFileName] = trdosRomFile;
+        }
+
         if (settings.Layout is { } layout)
         {
             root[LayoutName] = JsonSerializer.SerializeToNode(layout, ctx.SavedShell);

@@ -142,12 +142,7 @@ public partial class App : Application
     {
         bool HasWindow() => _mainWindow is not null;
         Commands.Register(new Command(CommandIds.About, "About Klive IDE", () => _ = ShowAboutAsync(), HasWindow));
-        // The dialog holds only the macOS menu bar setting so far: elsewhere it would be empty.
-        if (OperatingSystem.IsMacOS())
-        {
-            Commands.Register(new Command(CommandIds.Settings, "Settings...", () => _ = ShowSettingsAsync(), HasWindow));
-        }
-
+        Commands.Register(new Command(CommandIds.Settings, "Settings...", () => _ = ShowSettingsAsync(), HasWindow));
         Commands.Register(new Command(
             CommandIds.Quit, OperatingSystem.IsMacOS() ? "Quit Klive IDE" : "Exit",
             () => (ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown(),
@@ -295,6 +290,10 @@ public partial class App : Application
                 CommandIds.InsertDisk(drive), InsertDiskName(drive), () => _ = _mainWindow!.SelectDiskFileAsync(drive), () => HasDrive(drive)));
             Commands.Register(new Command(
                 CommandIds.EjectDisk(drive), $"Eject Disk from Drive {letter}", () => _mainWindow!.EjectDisk(drive), () => DiskIn(drive) is not null));
+            // An SCL takes no changes (ZX Spectrum clones plan, U2).
+            Commands.Register(new Command(
+                CommandIds.SaveDiskAsTrd(drive), $"Save Disk in Drive {letter} as TRD...",
+                () => _ = _mainWindow!.SaveDiskAsTrdAsync(drive), () => DiskIn(drive)?.SavesChanges == false));
             Commands.Register(new Command(
                 CommandIds.WriteProtectDisk(drive), $"Write Protect Drive {letter}",
                 () => _mainWindow!.Machine.SetDiskWriteProtected(drive, !DiskIn(drive)!.WriteProtected), () => DiskIn(drive) is not null)
@@ -415,6 +414,7 @@ public partial class App : Application
             Commands[CommandIds.InsertDisk(drive)].Rename(InsertDiskName(drive));
             Commands[CommandIds.InsertDisk(drive)].NotifyCanRunChanged();
             Commands[CommandIds.EjectDisk(drive)].NotifyCanRunChanged();
+            Commands[CommandIds.SaveDiskAsTrd(drive)].NotifyCanRunChanged();
             Commands[CommandIds.WriteProtectDisk(drive)].NotifyCanRunChanged();
             Commands[CommandIds.WriteProtectDisk(drive)].NotifyCheckedChanged();
         }
@@ -424,6 +424,9 @@ public partial class App : Application
 
     /* The Machine menu's settings: their check marks follow the settings */
     private readonly List<string> _machineSettingCommands = [];
+
+    /* The user's TR-DOS ROM, as last read */
+    private RomFile? _trdosRom;
 
     /* The settings the main window's machine has, so a change applies only what differs */
     private UserSettings? _machineSettings;
@@ -442,8 +445,22 @@ public partial class App : Application
             return;
         }
 
-        MachineSettings.Apply(window.Machine, _machineSettings, Settings);
         var model = MachineModels.Of(Settings.MachineModel);
+        // Read again for another model too: the user may have put the file right (ZX Spectrum clones plan, R1).
+        if (_machineSettings is null || _machineSettings.TrdosRomFile != Settings.TrdosRomFile
+            || _machineSettings.MachineModel != Settings.MachineModel)
+        {
+            _trdosRom = RomFile.Read(Settings.TrdosRomFile, RomFile.TrdosSize);
+        }
+        MachineSettings.Apply(window.Machine, _machineSettings, Settings, _trdosRom?.Contents);
+        window.Emulator.SetDrivesNote(
+            (model.UsesTrdosRom, _trdosRom) switch
+            {
+                (true, { Error: { } error }) => $"Disks: cannot use the TR-DOS ROM: {error}",
+                (true, { Contents: null }) => "Disks: a TR-DOS ROM, named in Settings, connects the drives.",
+                _ => null,
+            },
+            isError: _trdosRom?.Error is not null);
         window.Emulator.MachineName = model.Name;
         MachineName.Text = model.MachineName;
         MachineName.IsEnabled = model.HasUlaOptions;

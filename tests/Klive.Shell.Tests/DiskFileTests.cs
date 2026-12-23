@@ -115,8 +115,8 @@ public sealed class DiskFileTests : IDisposable
     public void Only_a_DSK_file_opens()
     {
         File.WriteAllBytes(FilePath, [1, 2, 3]);
-        Assert.Throws<DiskFormatException>(() => DiskFile.Open(FilePath));
-        Assert.Throws<FileNotFoundException>(() => DiskFile.Open(FilePath + "x"));
+        Assert.Throws<DiskFormatException>(() => DiskFile.Open(FilePath, DiskSystem.Plus3));
+        Assert.Throws<FileNotFoundException>(() => DiskFile.Open(FilePath + "x", DiskSystem.Plus3));
     }
 
     [Fact]
@@ -129,10 +129,90 @@ public sealed class DiskFileTests : IDisposable
         Assert.Equal(!OperatingSystem.IsLinux(), file.IsAt(Path.Combine(_folder.FullName, "DISK.dsk")));
     }
 
+    /* ZX Spectrum clones plan, U2: TRD and SCL files */
+    [Fact]
+    public void A_TRD_files_sectors_are_patched_even_past_its_end()
+    {
+        // A file may leave out the empty tracks at its end.
+        File.WriteAllBytes(TrdPath, TrdFile.CreateBlank(80, 2)[..0x3000]);
+        var file = DiskFile.Open(TrdPath, DiskSystem.TrDos);
+
+        file.Write(TrdSector(1, 3, 0x11));
+        file.Write(TrdSector(20, 0, 0x22));
+
+        Assert.True(file.Flush(_wait));
+        var bytes = File.ReadAllBytes(TrdPath);
+        Assert.Equal((20 * 0x1000) + 256, bytes.Length);
+        Assert.All(bytes[0x1300..0x1400], b => Assert.Equal(0x11, b));
+        Assert.All(bytes[0x14000..], b => Assert.Equal(0x22, b));
+        Assert.Equal(TrdFile.CreateBlank(80, 2)[..0x1300], bytes[..0x1300]);
+    }
+
+    [Fact]
+    public void A_TRDs_later_sectors_go_by_its_new_layout()
+    {
+        File.WriteAllBytes(TrdPath, TrdFile.CreateBlank(80, 2));
+        var file = DiskFile.Open(TrdPath, DiskSystem.TrDos);
+
+        file.Write(DiskChanges.OfNewLayout(TrdFile.Read(TrdFile.CreateBlank(40, 1))));
+        file.Write(TrdSector(39, 15, 0x33));
+
+        Assert.True(file.Flush(_wait));
+        var bytes = File.ReadAllBytes(TrdPath);
+        Assert.Equal(40 * 0x1000, bytes.Length);
+        Assert.All(bytes[^256..], b => Assert.Equal(0x33, b));
+    }
+
+    [Fact]
+    public void An_SCL_takes_no_changes_until_it_is_saved_as_a_TRD()
+    {
+        byte[] scl = [.. "SINCLAIR"u8, 0];
+        scl = [.. scl, .. BitConverter.GetBytes(scl.Sum(b => b))];
+        var sclPath = Path.Combine(_folder.FullName, "game.scl");
+        File.WriteAllBytes(sclPath, scl);
+        var file = DiskFile.Open(sclPath, DiskSystem.TrDos);
+        Assert.Null(file.Warning);
+        Assert.False(file.SavesChanges);
+
+        file.Write(TrdSector(5, 0, 0x44));
+        Assert.True(file.Flush(_wait));
+        Assert.Equal(scl, File.ReadAllBytes(sclPath));
+
+        // One that fails changes nothing.
+        Assert.ThrowsAny<IOException>(() => file.SaveAs(Path.Combine(_folder.FullName, "none", "x.trd")));
+        Assert.Equal((false, "game.scl"), (file.SavesChanges, file.Name));
+
+        file.SaveAs(TrdPath);
+        file.Write(TrdSector(6, 0, 0x55));
+
+        Assert.True(file.Flush(_wait));
+        Assert.Equal((true, "disk.trd"), (file.SavesChanges, file.Name));
+        var bytes = File.ReadAllBytes(TrdPath);
+        Assert.Equal((0x44, 0x55), (bytes[0x5000], bytes[0x6000]));
+        Assert.Equal(scl, File.ReadAllBytes(sclPath));
+    }
+
+    [Fact]
+    public void Each_system_opens_only_its_own_files_and_a_bad_SCL_checksum_is_a_warning()
+    {
+        File.WriteAllBytes(TrdPath, TrdFile.CreateBlank(80, 2));
+        Assert.Throws<DiskFormatException>(() => DiskFile.Open(TrdPath, DiskSystem.Plus3));
+        Create();
+        Assert.Throws<DiskFormatException>(() => DiskFile.Open(FilePath, DiskSystem.TrDos));
+
+        File.WriteAllBytes(TrdPath, [.. "SINCLAIR"u8, 0, 1, 2, 3, 4]);
+        Assert.NotNull(DiskFile.Open(TrdPath, DiskSystem.TrDos).Warning);
+    }
+
+    private string TrdPath => Path.Combine(_folder.FullName, "disk.trd");
+
+    private static DiskChanges TrdSector(int track, int sector, byte value) =>
+        DiskChanges.OfSectors([new DiskSectorChange(track, sector, [.. Enumerable.Repeat(value, 256)])]);
+
     private DiskFile Create()
     {
         File.WriteAllBytes(FilePath, BlankDisk.Create(BlankDiskType.SingleSided));
-        return DiskFile.Open(FilePath);
+        return DiskFile.Open(FilePath, DiskSystem.Plus3);
     }
 
     private static DiskChanges Sector(int track, int sector, byte value) =>

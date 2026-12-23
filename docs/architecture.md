@@ -40,7 +40,7 @@ The Spectrum models derive from `ZxSpectrumCore`, which holds what they share: t
 keyboard, port $FE, the beeper, the AY sound chip, the tape device and the frame loop. A machine
 gives the core its own numbers (the frame, the interrupt's length, the sound's scale) and keeps
 its own memory: the 48K a flat 64K, the 128K and the +2A/+3 their ROMs and RAM banks paged into four slots. The tape files (TAP, TZX)
-are read into blocks and the disk images (DSK) into tracks and sectors in `Klive.Emulation/Media/`,
+are read into blocks and the disk images (DSK, TRD, SCL) into tracks and sectors in `Klive.Emulation/Media/`,
 apart from any machine.
 
 The machine runs on a thread of its own, never on the UI thread. `MachineController` in

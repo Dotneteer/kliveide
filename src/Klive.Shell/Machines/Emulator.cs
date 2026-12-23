@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using Klive.Emulation;
 using Klive.Emulation.Machines.ZxSpectrum128;
 using Klive.Emulation.Machines.ZxSpectrumP3;
+using Klive.Emulation.Media;
 using Klive.Layout;
 using Klive.Layout.Views;
 using Klive.Shell.Commands;
@@ -31,7 +32,8 @@ public sealed class Emulator : DockPanel
     private readonly TextBlock _status;
     private readonly TextBlock _media;
     private readonly TextBlock[] _disks;
-    private readonly string?[] _diskErrors = new string?[MachineController.MaxDrives];
+    private readonly TextBlock _drivesNote;
+    private readonly string?[] _diskErrors = new string?[MachineController.DiskSlots];
     private bool _statusShown = true;
     private bool _pictureOnly;
     private double _dragStartHeight;
@@ -58,9 +60,11 @@ public sealed class Emulator : DockPanel
         _status = new TextBlock { Classes = { "placeholder" } };
         StatusInformation = Strip("emulatorStatus", _status);
         _media = new TextBlock { Classes = { "placeholder" } };
-        _disks = [.. _diskErrors.Select(_ => new TextBlock { Classes = { "placeholder" } })];
+        _disks = [.. Enumerable.Range(0, MachineController.MaxDrives).Select(_ => new TextBlock { Classes = { "placeholder" } })];
+        _drivesNote = new TextBlock { Classes = { "placeholder" }, IsVisible = false };
         var media = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Children = { _media } };
         media.Children.AddRange(_disks);
+        media.Children.Add(_drivesNote);
         Media = Strip("emulatorMedia", media);
         VirtualKeyboard = KeyboardFor(machine.Machine);
         Keyboard = Strip("emulatorKeyboard", VirtualKeyboard);
@@ -199,12 +203,29 @@ public sealed class Emulator : DockPanel
 
     /// <summary>
     /// Says in the media strip why a drive's disk could not be read or written, or, with
-    /// <see langword="null"/>, that all is well again.
+    /// <see langword="null"/>, that all is well again. The drive is the machine's, or
+    /// <paramref name="system"/>'s, whose error shows when a machine of it is back.
     /// </summary>
-    public void SetDiskError(int drive, string? error)
+    public void SetDiskError(int drive, string? error, DiskSystem? system = null)
     {
-        _diskErrors[drive] = error;
+        _diskErrors[MachineController.DiskSlot(system ?? Machine.DiskSystem, drive)] = error;
         ShowDisks();
+    }
+
+    /// <summary>The media strip's text about drives that are not there, or <see langword="null"/>.</summary>
+    public string? DrivesNote => _drivesNote.IsVisible ? _drivesNote.Text : null;
+
+    /// <summary>
+    /// Says in the media strip why a machine that could have drives has none (ZX Spectrum clones plan,
+    /// R1); <see langword="null"/> for a machine with drives, or one that never has them.
+    /// </summary>
+    public void SetDrivesNote(string? note, bool isError = false)
+    {
+        _drivesNote.Text = note;
+        _drivesNote.IsVisible = note is not null;
+        _drivesNote.Classes.Set("error", isError);
+        ToolTip.SetTip(_drivesNote, note);
+        ShowTape();
     }
 
     /// <summary>
@@ -365,7 +386,7 @@ public sealed class Emulator : DockPanel
         {
             ({ } error, _) => $"Tape: {error}",
             // The disks need the hint's room.
-            (null, null) when Machine.DriveCount > 0 => "Tape: none",
+            (null, null) when Machine.DriveCount > 0 || _drivesNote.IsVisible => "Tape: none",
             (null, null) => "Tape: none. Machine › Tape › Select Tape File... puts one in the deck.",
             (null, { } name) when Machine.TapeBlockIndex >= Machine.TapeBlockCount =>
                 $"Tape: {name} · at its end ({Machine.TapeBlockCount} blocks)",
@@ -378,14 +399,14 @@ public sealed class Emulator : DockPanel
     {
         for (var drive = 0; drive < _disks.Length; drive++)
         {
-            var (text, disk, error) = (_disks[drive], Machine.DiskIn(drive), _diskErrors[drive]);
+            var (text, disk, error) = (_disks[drive], Machine.DiskIn(drive), _diskErrors[MachineController.DiskSlot(Machine.DiskSystem, drive)]);
             text.IsVisible = drive < Machine.DriveCount;
             text.Classes.Set("error", error is not null);
             text.Text = $"{(char)('A' + drive)}: " + (disk, error) switch
             {
                 (null, null) => "no disk",
                 (null, _) => error,
-                (_, null) => disk.Name + (disk.WriteProtected ? " (write protected)" : ""),
+                (_, null) => disk.Name + (disk.WriteProtected ? " (write protected)" : disk.SavesChanges ? "" : " (changes are not saved)"),
                 _ => $"{disk.Name} · {error}",
             };
             ToolTip.SetTip(text, text.Text);

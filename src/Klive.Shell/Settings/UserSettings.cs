@@ -78,6 +78,12 @@ public sealed record UserSettings
     public bool LateUlaTiming { get; init; }
 
     /// <summary>
+    /// The full path of the user's own TR-DOS ROM, which connects the Pentagon's disk drives (ZX Spectrum
+    /// clones plan, R1); <see langword="null"/> for none. The file may be gone or wrong: <see cref="RomFile"/> says so.
+    /// </summary>
+    public string? TrdosRomFile { get; init; }
+
+    /// <summary>
     /// The layout the IDE had when it closed last (S1): the main window, the side bars, the panel
     /// and the panes; <see langword="null"/> for the default layout.
     /// </summary>
@@ -100,7 +106,7 @@ public sealed record UserSettings
         && MachineModel == other.MachineModel && ClockMultiplier == other.ClockMultiplier
         && SoundLevel.Equals(other.SoundLevel) && FastLoad == other.FastLoad && SnowEffect == other.SnowEffect
         && LateUlaTiming == other.LateUlaTiming && EmulatorScreen == other.EmulatorScreen
-        && ShowKeyboard == other.ShowKeyboard
+        && ShowKeyboard == other.ShowKeyboard && TrdosRomFile == other.TrdosRomFile
         && Json(Layout, SettingsJsonContext.Default.SavedShell) == Json(other.Layout, SettingsJsonContext.Default.SavedShell)
         && Json(Documents, SettingsJsonContext.Default.SavedDocuments) == Json(other.Documents, SettingsJsonContext.Default.SavedDocuments);
 
