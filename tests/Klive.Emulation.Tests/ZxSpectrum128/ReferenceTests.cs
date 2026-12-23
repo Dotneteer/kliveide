@@ -1,6 +1,7 @@
 // The ZX Spectrum 128K plan's Q2: the port runs the scenarios build/sp128-reference.mjs recorded on
 // the current Klive IDE's C core, and must give the same state after every frame and, for the boot,
-// after each of the first 100,000 instructions. This checks the port, not the accuracy (Q3).
+// after each of the first 100,000 instructions. This checks the port, not the accuracy (Q3). The
+// Pentagon's scenarios are the ZX Spectrum clones plan's Q1.
 
 using System.IO.Compression;
 using System.Runtime.InteropServices;
@@ -29,6 +30,11 @@ public class ReferenceTests
     [InlineData("timing-exercise")]
     [InlineData("tape-fast")]
     [InlineData("tape-real")]
+    [InlineData("pentagon-boot")]
+    [InlineData("pentagon-timing-exercise")]
+    [InlineData("pentagon-timing-exercise-late")]
+    [InlineData("pentagon-tape-fast")]
+    [InlineData("pentagon-tape-real")]
     public void Every_frame_matches_the_C_core(string scenarioName)
     {
         var scenario = LoadScenario(scenarioName);
@@ -88,7 +94,8 @@ public class ReferenceTests
 
     private static ZxSpectrum128Machine CreateMachine(Scenario scenario)
     {
-        var machine = new ZxSpectrum128Machine { LateTiming = scenario.LateTiming };
+        var model = scenario.Pentagon ? ZxSpectrum128Model.Pentagon128 : ZxSpectrum128Model.Sinclair128;
+        var machine = new ZxSpectrum128Machine(model) { LateTiming = scenario.LateTiming };
         machine.HardReset();
         if (scenario.Tape is { } tape)
         {
@@ -174,7 +181,7 @@ public class ReferenceTests
     }
 
     private sealed record Scenario(
-        string Name, bool LateTiming, int Frames, KeyEvent[] Keys, FrameRecord[] Records, string? Tape, bool FastLoad,
+        string Name, bool Pentagon, bool LateTiming, int Frames, KeyEvent[] Keys, FrameRecord[] Records, string? Tape, bool FastLoad,
         Program? Program);
 
     private sealed record KeyEvent(int Frame, int Key, bool Down);

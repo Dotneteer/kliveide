@@ -19,23 +19,24 @@ public class MachineSettingsTests
     public void The_models_have_the_current_Klive_IDEs_ids_and_names_in_the_menus_order()
     {
         Assert.Equal(
-            ["sp48/pal", "sp48/ntsc", "sp48/pal-16k", "sp128/sp128", "spp3e/nofdd", "spp3e/fdd1", "spp3e/fdd2",
+            ["sp48/pal", "sp48/ntsc", "sp48/pal-16k", "sp128/sp128", "sp128/pentagon", "spp3e/nofdd", "spp3e/fdd1", "spp3e/fdd2",
                 "spp3e/plus2a", "spp3e/plus2a-es", "spp3e/plus3-fdd1", "spp3e/plus3-fdd2", "spp3e/plus3-v40-fdd1",
                 "spp3e/plus3-v40-fdd2", "spp3e/plus3-es-fdd1", "spp3e/plus3-es-fdd2"],
             MachineModels.All.Select(m => m.Id));
         Assert.Equal(
-            ["ZX Spectrum 48K", "ZX Spectrum 48K (NTSC)", "ZX Spectrum 16K", "ZX Spectrum 128K", "ZX Spectrum +2E",
+            ["ZX Spectrum 48K", "ZX Spectrum 48K (NTSC)", "ZX Spectrum 16K", "ZX Spectrum 128K", "Pentagon 128", "ZX Spectrum +2E",
                 "ZX Spectrum +3E (1 FDD)", "ZX Spectrum +3E (2 FDDs)", "ZX Spectrum +2A", "ZX Spectrum +2A (Spanish)",
                 "ZX Spectrum +3 (1 FDD)", "ZX Spectrum +3 (2 FDDs)", "ZX Spectrum +3 v4.0 (1 FDD)",
                 "ZX Spectrum +3 v4.0 (2 FDDs)", "ZX Spectrum +3 (Spanish, 1 FDD)", "ZX Spectrum +3 (Spanish, 2 FDDs)"],
             MachineModels.All.Select(m => m.Name));
         Assert.Equal(
-            ["ZX Spectrum 48K", "ZX Spectrum 48K", "ZX Spectrum 48K", "ZX Spectrum 128K",
+            ["ZX Spectrum 48K", "ZX Spectrum 48K", "ZX Spectrum 48K", "ZX Spectrum 128K", "ZX Spectrum 128K",
                 .. Enumerable.Repeat("ZX Spectrum +2A/+3/+2E/+3E", 11)],
             MachineModels.All.Select(m => m.MachineName));
         Assert.Same(MachineModels.Sp48Pal, MachineModels.Of("zx81"));
         Assert.Same(MachineModels.Sp48Ntsc, MachineModels.ModelOf(new ZxSpectrum48Machine(ZxSpectrum48Model.Ntsc48)));
         Assert.Same(MachineModels.Sp128Model, MachineModels.ModelOf(new ZxSpectrum128Machine()));
+        Assert.Same(MachineModels.Pentagon128, MachineModels.ModelOf(new ZxSpectrum128Machine(ZxSpectrum128Model.Pentagon128)));
     }
 
     [Fact]
@@ -172,6 +173,40 @@ public class MachineSettingsTests
 
         Assert.Same(machine, controller.Machine);
         Assert.Equal(ZxSpectrum48Model.Pal16, machine.Model);
+    }
+
+    /* ZX Spectrum clones plan, N1, U1 */
+    [Fact]
+    public void The_Pentagon_is_a_hard_reset_of_the_running_128K_with_its_own_frame_and_no_ULA_options()
+    {
+        var (controller, _) = Create();
+        var settings = new UserSettings { ClockMultiplier = 2, MachineModel = MachineModels.Sp128Model.Id };
+        MachineSettings.Apply(controller, null, settings);
+        controller.RunIteration();
+        var machine = Assert.IsType<ZxSpectrum128Machine>(controller.Machine);
+        TapeDataBlock[] tape = [new() { Data = [0x00, 0x03, 0x41, 0x42] }];
+        controller.InsertTape("test.tap", tape);
+        controller.RunIteration();
+
+        var pentagon = settings with { MachineModel = MachineModels.Pentagon128.Id };
+        MachineSettings.Apply(controller, settings, pentagon);
+        controller.RunIteration();
+
+        Assert.Same(machine, controller.Machine);
+        Assert.Equal(ZxSpectrum128Model.Pentagon128, machine.Model);
+        Assert.Equal((3_500_000, 71_680), (controller.BaseClockFrequency, controller.TactsInFrame));
+        Assert.Equal(2, machine.TargetClockMultiplier);
+        Assert.Same(tape, machine.TapeBlocks);
+        Assert.False(MachineModels.Pentagon128.HasUlaOptions);
+        Assert.True(MachineModels.Sp128Model.HasUlaOptions);
+
+        // Run's hard reset keeps the model, and the 128K comes back whole.
+        controller.Start(debug: false);
+        RunFrames(controller, 2);
+        Assert.Equal(ZxSpectrum128Model.Pentagon128, machine.Model);
+        MachineSettings.Apply(controller, pentagon, settings);
+        controller.RunIteration();
+        Assert.Equal((3_546_900, 70_908), (controller.BaseClockFrequency, controller.TactsInFrame));
     }
 
     [Fact]

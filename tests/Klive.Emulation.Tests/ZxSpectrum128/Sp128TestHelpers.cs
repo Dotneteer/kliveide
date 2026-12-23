@@ -19,8 +19,9 @@ internal static class Sp128TestHelpers
     }
 
     /// <summary>A 128K with test ROMs, as createTestSp128WasmMachine makes it.</summary>
-    public static ZxSpectrum128Machine Create(byte[]? rom0 = null, byte[]? rom1 = null) =>
-        new(rom0 ?? TestRom(), rom1 ?? TestRom());
+    public static ZxSpectrum128Machine Create(
+        byte[]? rom0 = null, byte[]? rom1 = null, ZxSpectrum128Model model = ZxSpectrum128Model.Sinclair128) =>
+        new(rom0 ?? TestRom(), rom1 ?? TestRom(), model);
 
     /// <summary>Writes code as the IDE does (initWasmCodeBytes).</summary>
     public static void InitCode(this ZxSpectrum128Machine machine, byte[] code, int startAddress)

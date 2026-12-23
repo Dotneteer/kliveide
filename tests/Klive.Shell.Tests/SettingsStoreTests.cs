@@ -150,6 +150,7 @@ public sealed class SettingsStoreTests : IDisposable
     [InlineData("Ntsc48", "sp48/ntsc")]
     [InlineData("Pal16", "sp48/pal-16k")]
     [InlineData("sp128/sp128", "sp128/sp128")]
+    [InlineData("sp128/pentagon", "sp128/pentagon")]
     [InlineData("spp3e/plus3-fdd1", "spp3e/plus3-fdd1")]
     [InlineData("sp48/ntsc", "sp48/ntsc")]
     public void The_machine_model_loads_from_a_model_id_or_the_48Ks_old_value(string value, string modelId)

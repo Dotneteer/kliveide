@@ -1,8 +1,9 @@
 // Ported from the current Klive IDE's src/emu/machines/zxSpectrum128/wasm/sp128/sp128.c, commit
 // f0f84414ca (ZX Spectrum 128K plan, N1, N5): the 128K's timing, CPU hooks, ports, lifecycle and
-// frame. Not ported: the Pentagon's and the Scorpion's timing and ports, Beta 128, the DivMMC, the
-// Interface 1, RZX, the tact rebase (48K plan, N5), and the history, profile, condition and
-// debug-loop parts; the code keeps a comment where they hook in. The AY is the shared core's
+// frame; and, from 9189b86a72, the Pentagon's timing (ZX Spectrum clones plan, N1). Not ported: the
+// Scorpion's timing and ports, Beta 128, the DivMMC, the Interface 1, RZX, the tact rebase (48K
+// plan, N5), and the history, profile, condition and debug-loop parts; the code keeps a comment
+// where they hook in. The AY is the shared core's
 // (ZxSpectrumCore.Psg.cs); this file wires it to its ports and to the beeper's hooks.
 
 using Klive.Emulation.Spectrum;
@@ -10,16 +11,37 @@ using Klive.Emulation.Z80;
 
 namespace Klive.Emulation.Machines.ZxSpectrum128;
 
-/// <summary>The Sinclair ZX Spectrum 128K.</summary>
+/// <summary>The models of the ZX Spectrum 128K's machine: the same hardware with other timing.</summary>
+public enum ZxSpectrum128Model
+{
+    /// <summary>The Sinclair 128K: 70,908 tacts a frame at 3.5469 MHz.</summary>
+    Sinclair128,
+
+    /// <summary>The Pentagon 128: 71,680 tacts a frame at 3.5 MHz, with no contention and no floating bus.</summary>
+    Pentagon128,
+}
+
+/// <summary>The Sinclair ZX Spectrum 128K, and its clone, the Pentagon 128.</summary>
 public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
 {
     private const int BaseClockFrequency128 = 3546900;
+    private const int BaseClockFrequencyPentagon = 3500000;
 
     /*
      * The 128K's INT pulse: 35 T-states (the ZXE wiki's Timings table, "14364/35"). ZX Spectrum
      * Timing Tests 128K fails all its uncontended tests with the 48K's 32.
      */
     private const int InterruptTacts128 = 35;
+
+    /* The Pentagon's, from the ZX Spectrum Next's VHDL (SP128_PENTAGON_INTERRUPT_TACTS) */
+    private const int InterruptTactsPentagon = 36;
+
+    /*
+     * How much later than its tables the Pentagon's raster is: its frame starts with the interrupt,
+     * 17,982.5 T before the first fetch of line 80, which the tables put at 80 x 224 = 17,920 T
+     * (SP128_PENTAGON_RASTER_SHIFT, where the C core derives it from the VHDL).
+     */
+    private const int PentagonRasterShift = 62;
 
     /* The 128K's level scale leaves room for the AY beside the beeper (SP128_AUDIO_SAMPLE_SCALE) */
     private const double AudioSampleScale128 = 24576.0;
@@ -28,27 +50,36 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
     private static readonly ScreenConfig _config128 =
         new(8, 7, 48, 48, 8, 192, 24, 24, 128, 40, 12, 2, 1, [4, 3, 2, 1, 0, 0, 6, 5], 2);
 
+    /* sp128PentagonConfig: 320 lines of 224 T, no contention, the picture as large as the 128K's */
+    private static readonly ScreenConfig _configPentagon =
+        new(16, 16, 48, 48, 0, 192, 24, 24, 128, 32, 16, 2, 1, [0, 0, 0, 0, 0, 0, 0, 0], 0);
+
     private readonly Z80Cpu<ZxSpectrum128Bus> _cpu;
     private int _romUploadCount;
     private uint _romChecksum;
 
+    /* What the timing decides beside the tables (sp128Contended, sp128HasFloatingBus) */
+    private bool _contended = true;
+    private bool _hasFloatingBus = true;
+
     /* The tape traps assume 48 BASIC's LD-BYTES; the host turns them off for a ROM without it */
     private bool _tapeTrapsEnabled = true;
 
-    /// <summary>Creates the machine with the Sinclair 128K ROMs, powered on.</summary>
-    public ZxSpectrum128Machine()
-        : this(LoadRom("sp128-0.rom"), LoadRom("sp128-1.rom"))
+    /// <summary>Creates the machine with the Sinclair 128K ROMs, which the Pentagon boots too, powered on.</summary>
+    public ZxSpectrum128Machine(ZxSpectrum128Model model = ZxSpectrum128Model.Sinclair128)
+        : this(LoadRom("sp128-0.rom"), LoadRom("sp128-1.rom"), model)
     {
     }
 
     /// <summary>Creates the machine with other ROMs, 16K each, powered on.</summary>
-    public ZxSpectrum128Machine(ReadOnlySpan<byte> rom0, ReadOnlySpan<byte> rom1)
+    public ZxSpectrum128Machine(
+        ReadOnlySpan<byte> rom0, ReadOnlySpan<byte> rom1, ZxSpectrum128Model model = ZxSpectrum128Model.Sinclair128)
     {
         _cpu = new Z80Cpu<ZxSpectrum128Bus>(new ZxSpectrum128Bus(this));
         _pixelBufferStartLines = 0;
         UploadRom(0, rom0);
         UploadRom(1, rom1);
-        HardReset();
+        HardReset(model);
     }
 
     /// <summary>Puts a ROM image into ROM 0 (the 128K editor) or ROM 1 (48 BASIC), up to 16K of it.</summary>
@@ -62,6 +93,9 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
 
     /// <inheritdoc/>
     public override Z80Core Cpu => _cpu;
+
+    /// <summary>The model the last hard reset set.</summary>
+    public ZxSpectrum128Model Model { get; private set; }
 
     private protected override int FrameLength => _tactsInCurrentFrame;
 
@@ -170,7 +204,7 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
         {
             return PsgDataRead();
         }
-        if ((address & 0x00e0) == 0)
+        if ((address & 0x00e0) == 0 || !_hasFloatingBus)
         {
             return 0xff;
         }
@@ -308,13 +342,24 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
         _frames++;
     }
 
-    /* The 128K's timing (sp128ApplyTiming); the Pentagon's and the Scorpion's come later */
+    /*
+     * The model's timing (sp128ApplyTiming); the Scorpion's comes later. The tables are built for a
+     * raster whose frame starts at its first line; the Pentagon's interrupt falls elsewhere, so its
+     * tables move until frame tact 0 is the interrupt.
+     */
     private void ApplyTiming()
     {
-        _baseClockFrequency = BaseClockFrequency128;
-        _interruptTacts = InterruptTacts128;
+        var pentagon = Model == ZxSpectrum128Model.Pentagon128;
+        _baseClockFrequency = pentagon ? BaseClockFrequencyPentagon : BaseClockFrequency128;
+        _interruptTacts = pentagon ? InterruptTactsPentagon : InterruptTacts128;
+        _contended = !pentagon;
+        _hasFloatingBus = !pentagon;
         _audioSampleScale = AudioSampleScale128;
-        InitializeTimingTables(_config128);
+        InitializeTimingTables(pentagon ? _configPentagon : _config128);
+        if (pentagon)
+        {
+            UlaRotateTimingTables(PentagonRasterShift);
+        }
         SetAudioSampleRate(_audioSampleRate);
     }
 
@@ -361,9 +406,10 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
         RenderUlaDisplay();
     }
 
-    /// <summary>Power-on: the timing, the clock, the RAM and the machine's state.</summary>
-    public void HardReset()
+    /// <summary>Power-on as <paramref name="model"/>: the timing, the clock, the RAM and the machine's state.</summary>
+    public void HardReset(ZxSpectrum128Model model)
     {
+        Model = model;
         // RZX: sp128RzxSetMode(RZX_MODE_OFF); Beta 128: beta128Enabled is set here.
         ApplyTiming();
         ClearRam();
@@ -371,12 +417,16 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
         Reset();
     }
 
+    /// <summary>Power-on as the current <see cref="Model"/>.</summary>
+    public void HardReset() => HardReset(Model);
+
     /// <summary>Draws the whole picture from the memory as it is now.</summary>
     public void RenderInstantScreen() => RenderUlaDisplay();
 
     /// <summary>
     /// Late ("alternate") ULA timing: every timing one tact later against the interrupt. A setting
-    /// of the machine, not of its state: it survives resets.
+    /// of the machine, not of its state: it survives resets. The Pentagon has no such variant, and
+    /// ignores it.
     /// </summary>
     public bool LateTiming
     {
@@ -395,7 +445,10 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
         }
     }
 
-    /// <summary>The snow effect; off leaves the refresh's contention, which is timing.</summary>
+    /// <summary>
+    /// The snow effect; off leaves the refresh's contention, which is timing. It needs contended
+    /// memory, so the Pentagon never shows it.
+    /// </summary>
     public bool SnowEffect
     {
         get => _ulaSnowEnabled;

@@ -78,6 +78,11 @@ into it, which $7FFD's paging moves. Its floating bus and its contention by slot
 in the C core. Its AY answers $FFFD and $BFFD, and its sample joins the beeper's through the
 beeper's hooks. The ROMs are embedded (`Klive.Emulation.Roms.sp128-0.rom` and `sp128-1.rom`).
 
+The Pentagon 128 is a `ZxSpectrum128Model` of the same machine, as in the C core: a hard reset makes
+the machine one or the other. It boots the 128K's ROMs and differs in timing: its own frame and
+interrupt, no contention, so no snow, no late timing, and $FF where the 128K reads the floating bus.
+Its frame starts with the interrupt, 62 T before its tables' first line, so the tables are rotated.
+
 `Machines/ZxSpectrumP3/` holds Amstrad's +2A and +3, and the +2E and +3E, ported from spp3e.c:
 `ZxSpectrumP3Machine`, `ZxSpectrumP3Bus`, and its floppy controller, `Upd765` with its `DiskDrive`s. A `ZxSpectrumP3Model` is one of four embedded ROM sets
 and 0, 1 or 2 drives; a hard reset makes the machine another model.
@@ -121,8 +126,8 @@ core's 3,500,000 T-states, which the ROM's 50-frame wait between the header and 
 on the 128K and at 2x.
 
 Not ported yet: the history, RZX, DivMMC and Interface 1, each marked with a comment where it
-hooks in, the Timex 2068's memory map, and the Pentagon's and the Scorpion's
-timing and paging.
+hooks in, the Beta 128, the Scorpion's timing and paging, and the Timex machines
+(`.ai/plans/ZX_SPECTRUM_CLONES_PLAN.md`).
 
 ## The tape files
 
@@ -182,6 +187,11 @@ and format, with the disk's checksum. `Upd765ReferenceTests` sends the same to t
 A scenario that runs its own code under the +2A/+3's ROM 3 must clear bit 4 of FLAGS (IY+1) first,
 as 48 BASIC does. While it is set, that ROM's interrupt handler times the disk motor and pages by the
 system variables, not by what the code wrote to the ports.
+
+`build/sp128-reference.mjs` records the Pentagon too, in the files that start with `pentagon-`.
+
+A test that changes something at a frame tact must first begin the frame (run an instruction after
+the last one ended): a frame's start draws the picture again from its first tact.
 
 ## Rules
 

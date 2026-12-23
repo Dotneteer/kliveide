@@ -1,5 +1,6 @@
 // Records the current Klive IDE's ZX Spectrum 128K core as reference data for the port
-// (.ai/plans/ZX_SPECTRUM_128_PLAN.md, Q2). It runs that IDE's built zx-spectrum128.wasm, so the
+// (.ai/plans/ZX_SPECTRUM_128_PLAN.md, Q2) and, on the same core, of the Pentagon 128
+// (.ai/plans/ZX_SPECTRUM_CLONES_PLAN.md, Q1). It runs that IDE's built zx-spectrum128.wasm, so the
 // files say what the C core does, and ReferenceTests runs the same scenarios on the port.
 //
 //   node build/sp128-reference.mjs [path to the current Klive IDE's checkout]
@@ -186,7 +187,17 @@ const scenarios = [
   { name: "timing-exercise", frames: 144, program: timingExercise() },
   /* The menu's Tape Loader, with a tape in the deck */
   { name: "tape-fast", frames: 400, tape, fastLoad: true, keys: typing([["ENTER"]]) },
-  { name: "tape-real", frames: 1400, tape, fastLoad: false, keys: typing([["ENTER"]]) }
+  { name: "tape-real", frames: 1400, tape, fastLoad: false, keys: typing([["ENTER"]]) },
+  /*
+   * The Pentagon: its raster, the exercise's writes, stripes and port reads with no contention and no
+   * floating bus, late timing, which it ignores, and a tape's pauses on its clock. The boot's first
+   * 100,000 instructions are the 128K's to the tact, so they are not recorded again.
+   */
+  { name: "pentagon-boot", pentagon: true, frames: 200 },
+  { name: "pentagon-timing-exercise", pentagon: true, frames: 144, program: timingExercise() },
+  { name: "pentagon-timing-exercise-late", pentagon: true, lateTiming: true, frames: 144, program: timingExercise() },
+  { name: "pentagon-tape-fast", pentagon: true, frames: 400, tape, fastLoad: true, keys: typing([["ENTER"]]) },
+  { name: "pentagon-tape-real", pentagon: true, frames: 700, tape, fastLoad: false, keys: typing([["ENTER"]]) }
 ];
 
 /* A .tap file's blocks: each a 16-bit length, then the bytes */
@@ -232,8 +243,8 @@ async function createMachine(scenario) {
     for (let i = 0; i < bytes.length; i++) x.sp128UploadRomByte(rom, i, bytes[i]);
   }
   x.sp128SetLateTiming(scenario.lateTiming ? 1 : 0);
-  /* The 128K's timing, no Beta 128; the reset takes the tape out, so it goes in after */
-  x.sp128HardReset(0, 0);
+  /* The model's timing, no Beta 128; the reset takes the tape out, so it goes in after */
+  x.sp128HardReset(scenario.pentagon ? 1 : 0, 0);
   return x;
 }
 

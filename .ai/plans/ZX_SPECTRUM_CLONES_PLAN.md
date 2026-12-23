@@ -1,0 +1,162 @@
+# ZX Spectrum clones plan
+
+**Status: ready.** Step 1 is built. The questions at the end are open; until the author answers
+them, the plan's defaults hold.
+
+## Goal
+
+The clones of the ZX Spectrum that the current Klive IDE runs, as accurately as it runs them:
+
+| Clone | A clone of | The current IDE's id |
+|---|---|---|
+| Pentagon 128 | the 128K | `sp128/pentagon` |
+| Scorpion ZS-256 | the 128K | `scorpion/zs256` |
+| Timex Computer 2048 | the 48K | `timex/tc2048` |
+| Timex Computer 2068 | the 48K, with more hardware | `timex/tc2068` |
+| Timex Sinclair 2068 | the same, NTSC | `timex/ts2068` |
+
+These are all of them: the current IDE has no clone of the +2 or the +3. Two devices come with
+them: the Beta 128 disk interface, which the Pentagon and the Scorpion have, and the 2068s'
+cartridge port, the DOCK.
+
+It builds on the 48K, 128K and +2A/+3 plans (`ZX_SPECTRUM_48_PLAN.md`, `ZX_SPECTRUM_128_PLAN.md`,
+`ZX_SPECTRUM_P3_PLAN.md`), and is read as they are: items marked *To check* are confirmed in
+their step.
+
+## What the current Klive IDE has
+
+Paths are relative to `/Users/dotneteer/source/kliveide`, at `master`'s commit `9189b86a72`. The
+inventory is `.ai/current-klive-features.md`, Part 1 §2, §4, §5 and §13.
+
+- **The Pentagon and the Scorpion are timings of the 128K's core** (`sp128ApplyTiming` in sp128.c,
+  the numbers in `sp128Timings.ts`):
+
+  | | 128K | Pentagon | Scorpion |
+  |---|---|---|---|
+  | Clock | 3,546,900 Hz | 3,500,000 Hz | 3,500,000 Hz |
+  | Frame | 311 × 228 = 70,908 T | 320 × 224 = 71,680 T | 312 × 224 = 69,888 T |
+  | Interrupt | 35 T | 36 T | 32 T |
+  | Contention | yes | no | no |
+  | Floating bus | yes | no, reads $FF | yes |
+  | Late timing, snow | yes | no | no |
+
+  The Pentagon's tables are moved 62 T later, as its interrupt is not at a line's start.
+- **The Scorpion's memory:** 256K in 16 banks. $1FFD has bit 0 for RAM bank 0 at $0000, bit 1 for the service
+  ROM and bit 4 for banks 8 to 15. Both paging ports decode more address lines than the 128K's. It has
+  four ROMs: the editor, 48 BASIC, the service monitor and TR-DOS.
+- **The Beta 128** (zx-spectrum-beta128.c, 153 lines, over the shared wd1793.c, 950 lines): a WD1793
+  controller with its byte and seek timing, a system register, and two drives.
+  - A fetch from $3D00-$3DFF with 48 BASIC in pages the TR-DOS ROM in; a fetch from RAM pages it out.
+    Its ports answer only while it is in.
+  - The controller is lazy: each port access first plays the events that fell due since the last.
+  - The SAM Coupé uses wd1793.c too.
+- **TR-DOS disks** (`src/emu/machines/disk/trd/trdImage.ts`): `.trd` images and `.scl` containers. A
+  written sector is patched in a `.trd`; an `.scl` is never written back, but can be saved as a `.trd`.
+- **The Timex core is the 48K's with the SCLD** (timex.c, 237 lines, and zx-spectrum-scld.c, 268),
+  Timex's own ULA, at 3,528,000 Hz:
+  - port $FF chooses the second display file, 8 × 1 attributes or 512 × 192 in two colors, and can
+    hold the interrupt back;
+  - the picture is 704 pixels wide in every mode, two for one of the Spectrum's;
+  - the TC2048 has a Kempston joystick port;
+  - the 2068s page 8K chunks from HOME, DOCK and EXROM through ports $F4 and $FF, have an AY on $F5
+    and $F6 whose register 14 reads two joysticks, and take `.dck` cartridges.
+- **ROMs.** Klive cannot ship TR-DOS, the Scorpion's or the Timex ROMs. The user names their own files
+  in the settings. Without them the Pentagon has no drives, the Scorpion boots the 128K's ROMs, and
+  the Timex machines boot the 48K's.
+- **Tests:** `test/sp128-hw/` (pentagon-timing, `beta128/`, `scorpion/`), `test/disk/trd-image.test.ts`,
+  `test/timex-hw/` and `test/timex/dck-file.test.ts`. Tests that need a ROM Klive cannot ship run only
+  where an environment variable names one.
+
+## 1. The machines
+
+- **N1. The Pentagon is a model of `ZxSpectrum128Machine`**, as in the C core, and a hard reset
+  makes the machine one or the other. It boots the 128K's ROMs.
+- **N2. The Scorpion is another model of the same class, but its own machine for the host**, with its own id. It
+  adds banks 8 to 15, $1FFD and the service ROM. The slot map (128K N3) takes RAM in slot 0 as the
+  +2A/+3's does.
+- **N3. The Timex machines are a class of their own over the shared core**, not switches in the
+  48K's: the C's `SP48_SCLD` build changes the renderer, the ports, the memory map and the picture's
+  size at compile time, and a run-time check in the 48K's paths would slow it. *To check* in step 6:
+  how much of the 48K's class can be shared without a cost per tact.
+- **N4. The SCLD's renderer sits beside the ULA's** in the shared core's folder. It uses the ULA's timing
+  tables, with their pixel indexes doubled.
+- **N5. The ports are faithful** (48K N2): the C's functions in the C's order, each file naming its
+  source and `9189b86a72`.
+- **N6. Not now**, as for the other machines: DivMMC, RZX, snapshots, history, profile, the debug loop
+  and code injection.
+
+## 2. The Beta 128 and its disks
+
+- **D1. `Wd1793` is a class of its own**, as `Upd765` is, so the SAM Coupé can use it later. The
+  machine gives it the drive, the side and the reset line through the Beta 128's system register.
+- **D2. The paging trap costs one test a fetch**, only on a machine with the interface: the 128K's
+  frame time must not change (F1).
+- **D3. The images are apart from the machine:** `Media/` gets a TRD and SCL reader and a TRD writer.
+  The machine is an `IDiskDrives`, as the +3 is, so the host's write-back works unchanged. *To check:*
+  `IDiskDrives` hands over a `DiskImage` made for DSK; a TR-DOS disk may need its own type behind it.
+- **D4. The disks stay in their drives over a reset**, by the core's own rule here; the host's putting
+  them back must do no harm.
+
+## 3. The host
+
+- **R1. The user's ROMs are settings:** a file each for TR-DOS, the Scorpion (64K), the TC2048 (16K), the
+  TC2068 and the TS2068 (24K). A missing or wrong file falls back as in the current IDE, and the
+  emulator says so. Klive ships none of them.
+- **R2. The tape traps follow the ROM.** They stay on only where the ROM's tape routines are known: the
+  48K's own, or the TS2068's, which are in its EXROM.
+- **R3. Joysticks wait** for an input layer of their own: the new IDE has none yet. The ports read
+  "nothing pressed".
+- **U1. The Pentagon is in Machine › Machine Type after the 128K.** The Scorpion follows it, and the three Timex
+  models get a submenu, as the +2A/+3's have.
+- **U2. Floppy Disks** opens for the Pentagon and the Scorpion once a TR-DOS ROM is set. It takes `.trd` and
+  `.scl` files there, and Create Disk File makes a blank TR-DOS disk.
+- **U3. A Cartridge submenu** inserts and ejects a `.dck` on the 2068s.
+- **U4. The Timex picture** is shown at half its width, so its shape is the Spectrum's.
+- **K1. The virtual keyboards** are the 128K's for the Pentagon and the Scorpion, and the 48K's for the Timex.
+
+## 4. Testing
+
+- **Q1. Each machine is compared with the C core**, frame by frame (128K Q2). `build/sp128-reference.mjs`
+  records the Pentagon and later the Scorpion; the Timex gets a script of its own.
+- **Q2. The current IDE's tests are ported** with each part.
+- **Q3. No test needs a ROM Klive cannot ship.** Those that check a real one run only where the current
+  IDE's environment variables (such as `KLIVE_TRDOS_ROM`) name it, and are skipped elsewhere.
+- **Q4. The controller** gets random commands on random disks, as the uPD765 has.
+- **F1. Speed:** the 48K's and the 128K's frame times stay where they are; each clone is measured.
+
+## Steps
+
+Each step is one reviewable commit with its tests and its documentation.
+
+1. [x] **The Pentagon 128 without disks** (N1, U1, K1): the timing, the model and the menu. *Tests:*
+   `PentagonTests`, from pentagon-timing.test.ts, and five scenarios against the C core after every
+   frame; nothing differed. The boot's first 100,000 instructions are the 128K's to the tact, so
+   they are not recorded again. F1, best of two runs on the author's Mac with
+   `build/zx-spectrum-128-benchmark.cs`; the 128K is where its own plan left it:
+
+   | | 1x | 24x | bytes a frame |
+   |---|---|---|---|
+   | Pentagon 128 | 0.300 ms | 2.670 ms | 0 |
+   | 128K, same session | 0.310 ms | 2.754 ms | 0 |
+2. [ ] **The Beta 128 reads** (D1, D2): the interface, the controller, the trap and the drives in the
+   core. *Tests:* wd1793.test.ts with its own test ROM, and Q4's reading half.
+3. [ ] **TR-DOS images and writing** (D3, D4): TRD, SCL, blank disks and the changes. *Tests:*
+   trd-image.test.ts, and Q4's writing half.
+4. [ ] **TR-DOS in the host** (R1, U2): the ROM's setting, the drives and the write-back, for the
+   Pentagon.
+5. [ ] **The Scorpion** (N2, R1, R2): the core, its ROMs and the host. *Tests:* scorpion.test.ts and Q1.
+6. [ ] **The TC2048** (N3, N4): the SCLD, its ports and the wide picture in the core. *Tests:* the
+   scld-* tests and Q1.
+7. [ ] **The 2068s** (N3, R2): the chunk map, the AY's ports, the DOCK and `.dck` files. *Tests:* the
+   2068-* tests, dck-file.test.ts and Q1.
+8. [ ] **The Timex in the host** (R1, U1, U3, U4): the models, the ROMs' settings, the cartridge and the
+   picture.
+9. [ ] **Finishing** (F1): the measurements, the kits' smoke test and the documentation.
+
+## Questions for the author
+
+- **Q-A. The ROMs Klive cannot ship:** is naming them in the settings, as in the current IDE, right for
+  the new one too? The plan says yes.
+- **Q-B. The order:** the plan finishes the Pentagon and the Scorpion before the Timex machines. The Timex
+  steps (6 to 8) need none of steps 2 to 5, so they can come first.
+- **Q-C. The joysticks:** should a small joystick setting come with the Timex machines, or wait (R3)?

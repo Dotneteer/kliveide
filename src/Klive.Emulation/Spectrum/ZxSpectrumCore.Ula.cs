@@ -379,7 +379,7 @@ public abstract partial class ZxSpectrumCore
     }
 
     /* Moves every table entry `by` tacts later in the frame, the last ones wrapping to its start */
-    private void UlaRotateTimingTables(int by)
+    private protected void UlaRotateTimingTables(int by)
     {
         var n = _tactsInFrame;
         if (by == 0 || by >= n)

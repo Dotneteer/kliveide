@@ -414,6 +414,7 @@ public class MachineControllerTests
     // sampled every frame
     [Theory]
     [InlineData("sp128/sp128")]
+    [InlineData("sp128/pentagon")]
     [InlineData("spp3e/plus3-fdd1")]
     public void The_machine_thread_allocates_nothing_for_a_frame_with_the_AY(string modelId)
     {

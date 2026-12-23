@@ -189,12 +189,12 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   (ZX Spectrum 128K plan, R1). The controller keeps the tape and the speed and gives them to the
   machine again after each hard reset, as the 128K's and the +2A/+3's take the tape out and set the
   multiplier back to 1. `MachineModels` lists the models by the current Klive IDE's ids
-  (`sp48/pal`, `sp48/ntsc`, `sp48/pal-16k`, `sp128/sp128`, and the +2A/+3's eleven, such as
+  (`sp48/pal`, `sp48/ntsc`, `sp48/pal-16k`, `sp128/sp128`, `sp128/pentagon`, and the +2A/+3's eleven, such as
   `spp3e/plus3-fdd1`, which have a submenu of their own in Machine Type); the `machineModel` setting holds one,
   and the 48K's old values (`pal48`, `ntsc48`, `pal16`) still load. `MachineSettings` gives the
   machine the Machine menu's settings that changed: another model is another machine, as in the
   current Klive IDE, so a running one stops, its picture goes and it waits to be started
-  (`HasStarted`). A model of the same machine (the 48K's, or the +2A/+3's) is a hard reset of the
+  (`HasStarted`). A model of the same machine (the 48K's, the 128K's with the Pentagon, or the +2A/+3's) is a hard reset of the
   same object; a model of another machine is a new object. The rest take effect as it runs. The machine's own submenu
   is named after the machine through a `MenuLabel`, which the menus follow, and is disabled for a
   machine without the ULA's options (`MachineModel.HasUlaOptions`). At a pause and a stop

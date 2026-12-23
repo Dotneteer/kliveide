@@ -39,7 +39,7 @@ public sealed partial class ZxSpectrum128Machine
     /* $7FFD bit 3: the ULA shows bank 7 instead of bank 5 */
     private bool _useShadowScreen;
 
-    /* Bit n set: the 16K slot n is contended, slot 1 always, slot 3 with an odd bank */
+    /* Bit n set: the 16K slot n is contended, slot 1, and slot 3 with an odd bank; none on the Pentagon */
     private byte _contendedSlots;
 
     /* The contended slots while snow is on, 0 while it is off: the refresh's one test */
@@ -57,7 +57,7 @@ public sealed partial class ZxSpectrum128Machine
         _slotOffsets[1] = RamBankOffset(5);
         _slotOffsets[2] = RamBankOffset(2);
         _slotOffsets[3] = RamBankOffset(_selectedBank);
-        _contendedSlots = (byte)(0x02 | ((_selectedBank & 0x01) != 0 ? 0x08 : 0));
+        _contendedSlots = _contended ? (byte)(0x02 | ((_selectedBank & 0x01) != 0 ? 0x08 : 0)) : (byte)0;
         _snowSlots = _ulaSnowEnabled ? _contendedSlots : (byte)0;
     }
 

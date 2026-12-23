@@ -107,7 +107,7 @@ public class MenuStructureTests
             text["View"]);
         Assert.Equal("app.about, help.homePage, help.welcome", text["Help"]);
         Assert.Equal(
-            "Machine Type›[machine.model.sp48.pal, machine.model.sp48.ntsc, machine.model.sp48.pal-16k, machine.model.sp128.sp128, " +
+            "Machine Type›[machine.model.sp48.pal, machine.model.sp48.ntsc, machine.model.sp48.pal-16k, machine.model.sp128.sp128, machine.model.sp128.pentagon, " +
             "ZX Spectrum +2A/+3/+2E/+3E›[machine.model.spp3e.nofdd, machine.model.spp3e.fdd1, machine.model.spp3e.fdd2, " +
             "machine.model.spp3e.plus2a, machine.model.spp3e.plus2a-es, machine.model.spp3e.plus3-fdd1, machine.model.spp3e.plus3-fdd2, " +
             "machine.model.spp3e.plus3-v40-fdd1, machine.model.spp3e.plus3-v40-fdd2, machine.model.spp3e.plus3-es-fdd1, " +
