@@ -34,7 +34,8 @@ review starts there: `git log 9189b86a72..master -- src/emu`. Update this commit
   calling the hooks through the interface; `build/z80-bus-benchmark.cs` repeats the measurement.
   `build/zx-spectrum-48-benchmark.cs` measures the 48K's time per frame at each clock multiplier
   (ZX Spectrum 48K plan, N8) and, with `tc2048`, `tc2068` or `ts2068`, the Timex's, `build/zx-spectrum-128-benchmark.cs` the 128K's (ZX Spectrum 128K
-  plan, F2), and `build/zx-spectrum-p3-benchmark.cs` the +2A/+3's (ZX Spectrum +2A/+3 plan, F2).
+  plan, F2), `build/zx-spectrum-p3-benchmark.cs` the +2A/+3's (ZX Spectrum +2A/+3 plan, F2), and
+  `build/zx8081-benchmark.cs` the ZX80's and the ZX81's.
 
 A bus implements every member, with an empty method for a hook it does not need; a default
 interface method would box the struct. The timing hooks add the tacts themselves: a plain machine
@@ -43,7 +44,7 @@ adds 3 for a memory cycle and 4 for an I/O cycle.
 Not ported yet: the history, profile, condition and debug-loop parts, which come with the
 debugging plans (the code keeps a `History:` or `Profile:` comment where the C calls them), the
 CMOS and T80N variants, and the hooks only one other machine defines (the Videoton TVC's
-opcode-fetch delay, the ZX81's NMI acknowledge wait, the split I/O cycles, the Next's suppressed
+opcode-fetch delay, the split I/O cycles, the Next's suppressed
 write).
 
 When the debug loop comes, port it from `master` at 69de3bc36f or later. `ExecuteCpuCycle` returns
@@ -185,12 +186,30 @@ on the 128K and at 2x.
 Not ported yet: the history, RZX, DivMMC and Interface 1, each marked with a comment where it
 hooks in.
 
+## The ZX80 and the ZX81
+
+`Machines/Zx8081/` holds the Sinclair ZX80 and ZX81, ported from the current Klive IDE's `zx8081` C core (ZX80 and
+ZX81 plan): `Zx8081Machine`, whose partial files keep the C files' split, `Zx8081Bus`, and `Zx8081Model`, which picks the
+ULA, the ROM, the RAM and the TV standard at a hard reset. It shares only the Z80 and the key numbers with the Spectrums.
+
+- The CPU draws the picture: it runs the display file above 32K, where the ULA gives it NOPs and shifts out the
+  characters. So the picture depends on the program, and FAST mode has none while it computes. A machine frame is a
+  fixed time of the clock, and `PixelBuffer` is the last whole frame the TV got, which `LastFrameLines` measures.
+- The ZX81's NMI generator counts the border's lines in SLOW mode, and its WAIT holds the CPU until the line's end. That is
+  what the bus's `DelayNmiAck` is for. The ZX80 has none, not even with the ZX81's ROM.
+- There is no sound: the samples are silent.
+- `Machines/Zx8081/Zx8081Machine.Tape.cs` plays the tape in real time or by traps in the ROM's LOAD, and turns the ZX81's SAVE into the name's bytes
+  and the program's (`TapeSavedBlocks`), not Spectrum blocks. `ArmAutoRun` and `TakeAutoRunHit` tell when a load is over.
+- The ULA's logic comes from Clock Signal (MIT). Its notice, in `Licenses/` beside the code, must ship with the app, as
+  the ROMs' must.
+
 ## The tape files
 
 `Media/` holds what a tape is, apart from any machine: `TapeFile` reads a TAP or TZX file into
 `TapeDataBlock`s (the TZX blocks the current Klive IDE reads; anything else is a
 `TapeFormatException`), and `SavedTape` writes a SAVE's blocks as a TZX file named after its
-header. `ITapeDeck` is what the IDE needs of a machine's tape deck.
+header. `ITapeDeck` is what the IDE needs of a machine's tape deck, and its `TapeSystem` tells whose tapes it plays.
+`ZxProgramFile` reads the ZX81's `.p` and `.81` and the ZX80's `.o` and `.80` files, each a tape of one block.
 
 A TZX pure data block (14h) has no terminating pulse; the player drops to low for a single
 instruction after its last bit, as the C core's does, and the ROM can miss that edge.
@@ -233,7 +252,7 @@ program reports, and compares a picture with the real machine's.
 ## Checked against the C core
 
 `tests/Klive.Emulation.Tests/ZxSpectrum48/Reference/`, `ZxSpectrum128/Reference/`,
-`ZxSpectrumP3/Reference/` and `Timex/Reference/` hold runs of
+`ZxSpectrumP3/Reference/`, `Timex/Reference/` and `Zx8081/Reference/` hold runs of
 the current Klive IDE's C cores: the state after every frame of a few scenarios, and after each
 of the boot's first 100,000 instructions. `ReferenceTests` runs the same scenarios on the port
 and names the first frame or instruction that differs. After a change carried over from the C
@@ -244,6 +263,7 @@ node build/sp48-reference.mjs ../kliveide
 node build/sp128-reference.mjs ../kliveide
 node build/spp3-reference.mjs ../kliveide
 node build/timex-reference.mjs ../kliveide
+node build/zx8081-reference.mjs ../kliveide
 ```
 
 `tests/Klive.Emulation.Tests/ZxSpectrumP3/Reference/controller-commands.json` holds random commands

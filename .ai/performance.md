@@ -21,7 +21,7 @@ measurements; this note has what to do with them.
 - A scratch probe (a file-based `.cs` in `build/`, deleted after) times one function: the ULA's
   whole-frame render, a hard reset. Name it without `_` (CA1707).
 - `build/zx-spectrum-128-benchmark.cs` does the same for the 128K, and
-  `build/zx-spectrum-p3-benchmark.cs` for the +2A/+3. Divide a frame's time by its
+  `build/zx-spectrum-p3-benchmark.cs` for the +2A/+3, `build/zx8081-benchmark.cs` for the ZX80 and ZX81. Divide a frame's time by its
   instructions (the core's `_cpuInstructionsExecuted`) before comparing two machines: the 128
   menu and the 48K's editor run about as many, so a gap per frame is a gap per instruction.
 - A profile beats guessing. On macOS: run the probe with `DOTNET_PerfMapEnabled=1`, take

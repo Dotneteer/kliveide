@@ -117,6 +117,30 @@ public static class Palette
         /// <summary>The extended-mode legend below a key, red on the ZX Spectrum 48K.</summary>
         public static readonly Color LegendBelow = Color.Parse("#d02000");
 
+        /// <summary>The ground of a ZX81's or a ZX80's keyboard: their black cases.</summary>
+        public static readonly Color BodyZx81 = Color.Parse("#0a0a0a");
+
+        /// <summary>A key of the ZX81.</summary>
+        public static readonly Color KeyZx81 = Color.Parse("#f4f4f4");
+
+        /// <summary>The main legend of a ZX81 key, on the light key.</summary>
+        public static readonly Color LegendZx81 = Color.Parse("#111111");
+
+        /// <summary>The shifted legend of a ZX81 key.</summary>
+        public static readonly Color LegendZx81Shift = Color.Parse("#d42020");
+
+        /// <summary>The frame around a ZX81 key's graphic.</summary>
+        public static readonly Color LegendZx81Frame = Color.Parse("#555555");
+
+        /// <summary>A key of the ZX80.</summary>
+        public static readonly Color KeyZx80 = Color.Parse("#1c45b0");
+
+        /// <summary>The shifted legend of a ZX80 key.</summary>
+        public static readonly Color LegendZx80Shift = Color.Parse("#e8a935");
+
+        /// <summary>The ZX80's BREAK, which its case hardly shows.</summary>
+        public static readonly Color LegendZx80Dim = Color.Parse("#2b3d78");
+
         /// <summary>
         /// The ink names printed above the ZX Spectrum's number keys, in their colours: the
         /// machine's own eight, with a grey for UNBRIGHT and a dark grey for BLACK.

@@ -14,8 +14,17 @@ public sealed record Keystroke(int Delay, int Hold, IReadOnlyList<int> Keys)
 {
     /// <summary>
     /// If given, what the machine has to come to before the <see cref="Delay"/> starts: the machine thread
-    /// asks between frames, and may read the machine. After <see cref="MachineController.MaxKeystrokeWait"/>
+    /// asks between frames, and may read the machine. After <see cref="MaxWait"/>
     /// frames in vain, the rest of the sequence is dropped.
     /// </summary>
     public Func<IMachine, bool>? After { get; init; }
+
+    /// <summary>The frames to wait for <see cref="After"/>.</summary>
+    public int MaxWait { get; init; } = MachineController.MaxKeystrokeWait;
+
+    /// <summary>
+    /// If given, whether what <see cref="After"/> waits for will not come any more, so the rest of the sequence
+    /// is dropped: asked after it, on the machine thread too.
+    /// </summary>
+    public Func<IMachine, bool>? GivesUp { get; init; }
 }

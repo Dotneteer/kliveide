@@ -45,6 +45,8 @@ internal readonly struct TestBus(byte[] memory) : IZ80Bus
     {
     }
 
+    public void DelayNmiAck(Z80Core cpu) => TactPlusN(cpu, 4);
+
     public bool CaptureBusEvents => true;
 
     public void BeforeOpcodeFetch(Z80Core cpu)

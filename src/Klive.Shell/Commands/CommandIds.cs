@@ -136,8 +136,11 @@ public static class CommandIds
     /// <summary>Restart: starts the machine again and focuses the emulator (EM9).</summary>
     public const string MachineRestart = "machine.restart";
 
-    /// <summary>Machine › Select Tape File...: puts a <c>.tap</c> or <c>.tzx</c> file in the tape deck (ZX Spectrum 48K plan, T4).</summary>
+    /// <summary>Machine › Select Tape File...: puts a tape file, or a ZX80 or ZX81 program, in the tape deck (ZX Spectrum 48K plan, T4).</summary>
     public const string SelectTapeFile = "machine.selectTapeFile";
+
+    /// <summary>Machine › Tape › Load and Run: restarts a ZX80 or a ZX81, loads the program in the deck and runs it (ZX80 and ZX81 plan, U2).</summary>
+    public const string LoadAndRunTape = "machine.loadAndRunTape";
 
     /// <summary>Machine › Rewind Tape: starts the tape again from its first block.</summary>
     public const string RewindTape = "machine.rewindTape";

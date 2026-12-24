@@ -10,7 +10,10 @@ using static Klive.Emulation.Spectrum.SpectrumKey;
 
 namespace Klive.Shell.Machines;
 
-/// <summary>What a click on a ZX Spectrum keyboard does, by the place clicked.</summary>
+/// <summary>
+/// What a click on a virtual keyboard does, by the place clicked. The ZX81's red legends are
+/// <see cref="Shifted"/>, its functions <see cref="Extended"/> and its graphics <see cref="Graphics"/>.
+/// </summary>
 public enum KeyZone
 {
     /// <summary>The key, its letter or keyword: the key.</summary>
@@ -33,8 +36,8 @@ public enum KeyZone
 }
 
 /// <summary>
-/// A ZX Spectrum's virtual keyboard, drawn as the current Klive IDE draws it, in its units, scaled
-/// to fit (ZX Spectrum 48K plan, K3; ZX Spectrum 128K plan, K2). The models give the keys and
+/// A Sinclair computer's virtual keyboard, a ZX Spectrum's or a ZX81's or ZX80's, drawn as the current Klive IDE
+/// draws it, in its units, scaled to fit (ZX Spectrum 48K plan, K3; ZX Spectrum 128K plan, K2; ZX80 and ZX81 plan, K2). The models give the keys and
 /// their legends; this class draws them and turns clicks into keys.
 /// </summary>
 /// <remarks>
@@ -130,6 +133,7 @@ public abstract class SpectrumKeyboard : Control
         var (scale, origin) = Placement;
         using var transform = context.PushTransform(Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(origin.X, origin.Y));
         var pressedBrush = Brush(TokenKeys.AccentSubtle);
+        DrawBody(context);
         var areas = Areas;
         for (var i = 0; i < areas.Count; i++)
         {
@@ -144,6 +148,10 @@ public abstract class SpectrumKeyboard : Control
             {
                 var formatted = Format(text.Text, text.Size, brush);
                 context.DrawText(formatted, legend.Bounds.TopLeft);
+            }
+            else if (legend.Draw is { } draw)
+            {
+                draw(context, legend.Bounds, brush);
             }
             else if (legend.Zone == KeyZone.Graphics)
             {
@@ -208,6 +216,43 @@ public abstract class SpectrumKeyboard : Control
     internal bool Press(SpectrumKey key, KeyZone zone, bool right, SpectrumKey? with = null) =>
         Press(Areas[IndexOf(key, with)], zone, right);
 
+    /* The keyboard's case, behind the keys; the strip's ground shows without one */
+    private protected virtual void DrawBody(DrawingContext context)
+    {
+    }
+
+    /*
+     * A click on a legend that types a mode first: the extended and the graphics legends. Returns whether it
+     * holds keys until the button goes up.
+     */
+    private protected virtual bool PressMode(KeyArea area, KeyZone zone, bool right)
+    {
+        var code = (int)area.Code;
+        switch (zone)
+        {
+            case KeyZone.Extended:
+                Keys.Type([
+                    new(0, 2, [(int)CShift, (int)SShift]),
+                    new(3, 2, right && ExtendedTakesCapsShift ? [code, (int)CShift] : [code]),
+                ]);
+                return false;
+            case KeyZone.ExtendedShifted:
+                Keys.Type([new(0, 2, [(int)CShift, (int)SShift]), new(3, 2, [code, (int)SShift])]);
+                return false;
+            case KeyZone.Graphics:
+                Keys.Type(
+                    [
+                        new(0, 2, [(int)N9, (int)CShift]),
+                        new(3, 2, right ? [code, (int)CShift] : [code]),
+                        new(GraphicsCloseDelay, 2, [(int)N9, (int)CShift]),
+                    ],
+                    machine => (machine.ReadMemory(ModeAddress) & 0x02) == 0);
+                return false;
+            default:
+                return false;
+        }
+    }
+
     /* The key's ground, and its raised face if it has one; `pressed` is the pressed key's brush */
     private protected abstract void DrawKey(DrawingContext context, KeyArea area, IBrush? pressed);
 
@@ -240,13 +285,16 @@ public abstract class SpectrumKeyboard : Control
     private protected void AddArea(int index, KeyZone zone, Rect bounds, string color) =>
         _legends.Add(new Legend(index, zone, color, bounds, null));
 
+    /* A legend that is a drawing: the ZX81's outlined arrows and the graphics of its keys and the ZX80's */
+    private protected void AddDrawing(int index, KeyZone zone, Rect bounds, string color, Action<DrawingContext, Rect, IBrush> draw) =>
+        _legends.Add(new Legend(index, zone, color, bounds, null) { Draw = draw });
+
     private protected IBrush Brush(string token) =>
         this.TryFindResource(token, ActualThemeVariant, out var value) && value is IBrush brush ? brush : Brushes.Gray;
 
     private bool Press(KeyArea area, KeyZone zone, bool right)
     {
         var key = area.Code;
-        var code = (int)key;
         switch (zone)
         {
             case KeyZone.Key:
@@ -258,26 +306,8 @@ public abstract class SpectrumKeyboard : Control
                 return Keys.Click([key, SShift]);
             case KeyZone.Shifted:
                 return Keys.Click([key, CShift]);
-            case KeyZone.Extended:
-                Keys.Type([
-                    new(0, 2, [(int)CShift, (int)SShift]),
-                    new(3, 2, right && ExtendedTakesCapsShift ? [code, (int)CShift] : [code]),
-                ]);
-                return false;
-            case KeyZone.ExtendedShifted:
-                Keys.Type([new(0, 2, [(int)CShift, (int)SShift]), new(3, 2, [code, (int)SShift])]);
-                return false;
-            case KeyZone.Graphics:
-                Keys.Type(
-                    [
-                        new(0, 2, [(int)N9, (int)CShift]),
-                        new(3, 2, right ? [code, (int)CShift] : [code]),
-                        new(GraphicsCloseDelay, 2, [(int)N9, (int)CShift]),
-                    ],
-                    machine => (machine.ReadMemory(ModeAddress) & 0x02) == 0);
-                return false;
             default:
-                return false;
+                return PressMode(area, zone, right);
         }
     }
 
@@ -402,5 +432,7 @@ public abstract class SpectrumKeyboard : Control
     private sealed record Legend(int Key, KeyZone Zone, string Color, Rect Bounds, LegendText? Text)
     {
         public bool HoverWithKey { get; init; }
+
+        public Action<DrawingContext, Rect, IBrush>? Draw { get; init; }
     }
 }

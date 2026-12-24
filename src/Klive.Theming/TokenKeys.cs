@@ -64,6 +64,14 @@ public static class TokenKeys
     public const string DeviceKey = "Klive.Device.Key";
     public const string DeviceKey128 = "Klive.Device.Key128";
     public const string DeviceKeyRaise = "Klive.Device.KeyRaise";
+    public const string DeviceBodyZx81 = "Klive.Device.BodyZx81";
+    public const string DeviceKeyZx81 = "Klive.Device.KeyZx81";
+    public const string DeviceKeyZx80 = "Klive.Device.KeyZx80";
+    public const string DeviceLegendZx81 = "Klive.Device.Legend.Zx81";
+    public const string DeviceLegendZx81Shift = "Klive.Device.Legend.Zx81Shift";
+    public const string DeviceLegendZx81Frame = "Klive.Device.Legend.Zx81Frame";
+    public const string DeviceLegendZx80Shift = "Klive.Device.Legend.Zx80Shift";
+    public const string DeviceLegendZx80Dim = "Klive.Device.Legend.Zx80Dim";
     public const string DeviceLegendMain = "Klive.Device.Legend.Main";
     public const string DeviceLegendSymbol = "Klive.Device.Legend.Symbol";
     public const string DeviceLegendAbove = "Klive.Device.Legend.Above";

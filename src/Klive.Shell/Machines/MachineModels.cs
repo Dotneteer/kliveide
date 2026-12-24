@@ -1,5 +1,6 @@
 using Klive.Emulation;
 using Klive.Emulation.Machines.Timex;
+using Klive.Emulation.Machines.Zx8081;
 using Klive.Emulation.Machines.ZxSpectrum128;
 using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Emulation.Machines.ZxSpectrumP3;
@@ -11,7 +12,7 @@ namespace Klive.Shell.Machines;
 /// <c>machineId/modelId</c>, its names, and how a machine becomes it.
 /// </summary>
 /// <param name="Id">The model's id, such as <c>sp48/pal</c> or <c>spp3e/plus3-fdd1</c>: the setting's value (U3).</param>
-/// <param name="MachineId">The machine's id, <c>sp48</c>, <c>sp128</c>, <c>scorpion</c>, <c>timex</c> or <c>spp3e</c>: its models share a machine object.</param>
+/// <param name="MachineId">The machine's id, <c>sp48</c>, <c>sp128</c>, <c>scorpion</c>, <c>timex</c>, <c>spp3e</c>, <c>zx81</c> or <c>zx80</c>: its models share a machine object.</param>
 /// <param name="Name">The model's name, as the current Klive IDE gives it: Machine Type's item and the status's (U4).</param>
 /// <param name="MachineName">The machine's name, which its own submenu has (U2).</param>
 public sealed record MachineModel(string Id, string MachineId, string Name, string MachineName)
@@ -31,12 +32,15 @@ public sealed record MachineModel(string Id, string MachineId, string Name, stri
     /* The Timex's model of the Timex's models */
     internal TimexModel? ModelTimex { get; init; }
 
+    /* The ZX80/ZX81's model of the ZX80's and the ZX81's models */
+    internal Zx8081Model? ModelZx8081 { get; init; }
+
     /* Powers on a machine of this model's machine as this model, on the machine thread */
     internal Action<IMachine> Select { get; init; } = machine => machine.HardReset();
 
     /// <summary>
     /// Whether the machine has the ULA's options, the snow and the late timing: the +2A/+3's gate
-    /// array has neither (ZX Spectrum +2A/+3 plan, N5, U2), and nor have the 128K's clones. The Timex machines are
+    /// array has neither (ZX Spectrum +2A/+3 plan, N5, U2), and nor have the 128K's clones, the ZX80 and the ZX81. The Timex machines are
     /// not given them, as in the current Klive IDE.
     /// </summary>
     public bool HasUlaOptions => Model48 is not null || Model128 is ZxSpectrum128Model.Sinclair128;
@@ -56,7 +60,8 @@ public sealed record MachineModel(string Id, string MachineId, string Name, stri
 
 /// <summary>
 /// The models the host runs, in Machine › Machine Type's order (ZX Spectrum 128K plan, R2, U1, U3):
-/// the 48K's three, the 128K's two, the Scorpion, the Timex's three, then the +2A/+3's eleven (ZX Spectrum +2A/+3 plan, U1).
+/// the 48K's three, the 128K's two, the Scorpion, the Timex's three, the +2A/+3's eleven (ZX Spectrum +2A/+3 plan, U1),
+/// then the ZX81's five and the ZX80's three (ZX80 and ZX81 plan, U1).
 /// </summary>
 public static class MachineModels
 {
@@ -74,6 +79,12 @@ public static class MachineModels
 
     /// <summary>The ZX Spectrum +2A/+3's machine id, with the +2E and the +3E.</summary>
     public const string SpP3 = "spp3e";
+
+    /// <summary>The Sinclair ZX81's machine id.</summary>
+    public const string Zx81 = "zx81";
+
+    /// <summary>The Sinclair ZX80's machine id: to the host it is a machine of its own (ZX80 and ZX81 plan, N2).</summary>
+    public const string Zx80 = "zx80";
 
     /// <summary>The ZX Spectrum 48K, PAL: the default model.</summary>
     public static MachineModel Sp48Pal { get; } = Sp48Model("pal", "ZX Spectrum 48K", ZxSpectrum48Model.Pal48);
@@ -124,9 +135,30 @@ public static class MachineModels
         SpP3Model("plus3-es-fdd2", "ZX Spectrum +3 (Spanish, 2 FDDs)", ZxSpectrumP3RomSet.Amstrad41Spanish, 2),
     ];
 
+    /// <summary>The ZX81's models, in the current Klive IDE's order (<c>ZX81_MODELS</c> of <c>zx8081MachineInfo.ts</c>).</summary>
+    public static IReadOnlyList<MachineModel> Zx81Models { get; } =
+    [
+        Zx8081ModelOf("zx81-16k", "Sinclair ZX81 (16K)", Zx8081Model.Zx81(16)),
+        Zx8081ModelOf("zx81-1k", "Sinclair ZX81 (1K)", Zx8081Model.Zx81(1)),
+        Zx8081ModelOf("zx81-64k", "Sinclair ZX81 (64K)", Zx8081Model.Zx81(64)),
+        Zx8081ModelOf("zx81-16k-us", "Timex Sinclair 1000 / ZX81 US (16K, NTSC)", Zx8081Model.Zx81(16, isNtsc: true)),
+        Zx8081ModelOf("zx81-1k-us", "ZX81 US (1K, NTSC)", Zx8081Model.Zx81(1, isNtsc: true)),
+    ];
+
+    /// <summary>The ZX80's models, in the current Klive IDE's order (<c>ZX80_MODELS</c>).</summary>
+    public static IReadOnlyList<MachineModel> Zx80Models { get; } =
+    [
+        Zx8081ModelOf("zx80-16k", "Sinclair ZX80 (16K)", Zx8081Model.Zx80(16)),
+        Zx8081ModelOf("zx80-1k", "Sinclair ZX80 (1K)", Zx8081Model.Zx80(1)),
+        Zx8081ModelOf("zx80-8krom-16k", "Sinclair ZX80 with the 8K ROM (16K)", Zx8081Model.Zx80(16, hasZx81Rom: true)),
+    ];
+
     /// <summary>Every model, in the menu's order.</summary>
     public static IReadOnlyList<MachineModel> All { get; } =
-        [Sp48Pal, Sp48Ntsc, Sp48Pal16K, Sp128Model, Pentagon128, ScorpionZs256, .. TimexModels, .. SpP3Models];
+    [
+        Sp48Pal, Sp48Ntsc, Sp48Pal16K, Sp128Model, Pentagon128, ScorpionZs256, .. TimexModels, .. SpP3Models,
+        .. Zx81Models, .. Zx80Models,
+    ];
 
     /// <summary>The model of <paramref name="id"/>, or <see langword="null"/> for an id no model has.</summary>
     public static MachineModel? Find(string? id) => All.FirstOrDefault(m => m.Id == id);
@@ -155,6 +187,8 @@ public static class MachineModels
         ZxSpectrum128Machine => Sp128,
         TimexMachine => Timex,
         ZxSpectrumP3Machine => SpP3,
+        Zx8081Machine { Model.IsZx81: true } => Zx81,
+        Zx8081Machine => Zx80,
         _ => null,
     };
 
@@ -165,6 +199,7 @@ public static class MachineModels
         ZxSpectrum128Machine { Model: var model } => All.First(m => m.Model128 == model),
         TimexMachine { Model: var model } => TimexModels.First(m => m.ModelTimex == model),
         ZxSpectrumP3Machine { Model: var model } => SpP3Models.First(m => m.ModelP3 == model),
+        Zx8081Machine { Model: var model } => All.First(m => m.ModelZx8081 == model),
         _ => null,
     };
 
@@ -205,6 +240,18 @@ public static class MachineModels
             ModelP3 = model,
             Create = () => new ZxSpectrumP3Machine(model),
             Select = machine => ((ZxSpectrumP3Machine)machine).HardReset(model),
+        };
+    }
+
+    /* The ZX81 and the ZX80 are one core, and two machines to the host, each with its own files (ZX80 and ZX81 plan, N2) */
+    private static MachineModel Zx8081ModelOf(string modelId, string name, Zx8081Model model)
+    {
+        var (machineId, machineName) = model.IsZx81 ? (Zx81, "Sinclair ZX81") : (Zx80, "Sinclair ZX80");
+        return new($"{machineId}/{modelId}", machineId, name, machineName)
+        {
+            ModelZx8081 = model,
+            Create = () => new Zx8081Machine(model),
+            Select = machine => ((Zx8081Machine)machine).HardReset(model),
         };
     }
 }

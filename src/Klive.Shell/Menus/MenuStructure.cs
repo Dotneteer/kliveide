@@ -75,12 +75,15 @@ public static class MenuStructure
         // ZX Spectrum 48K plan, U1, as the current Klive IDE's Machine menu: the machine type, running
         // it, its speed and sound, its tape, and its hardware's options in a submenu named after it.
         Add("Machine", [
-            // The Timex machines and the +2A/+3's eleven models have submenus of their own (ZX Spectrum clones
-            // plan, U1; ZX Spectrum +2A/+3 plan, U1).
+            // The machines of many models have submenus of their own (ZX Spectrum clones plan, U1; ZX Spectrum
+            // +2A/+3 plan, U1; ZX80 and ZX81 plan, U1).
             new Submenu("Machine Type", [
-                .. MachineModels.All.Except([.. MachineModels.TimexModels, .. MachineModels.SpP3Models]).Select(m => CommandIds.MachineModel(m.Id)),
+                .. MachineModels.All.Except([.. MachineModels.TimexModels, .. MachineModels.SpP3Models, .. MachineModels.Zx81Models, .. MachineModels.Zx80Models])
+                    .Select(m => CommandIds.MachineModel(m.Id)),
                 Models(MachineModels.TimexModels),
                 Models(MachineModels.SpP3Models),
+                Models(MachineModels.Zx81Models),
+                Models(MachineModels.Zx80Models),
             ]),
             Separator,
             CommandIds.MachineRun, CommandIds.MachinePause, CommandIds.MachineStop, CommandIds.MachineRestart,
@@ -89,7 +92,8 @@ public static class MenuStructure
             new Submenu("Sound", [.. SoundLevels.All.Select(level => CommandIds.SoundLevel(level.Name))]),
             Separator,
             new Submenu("Tape", [
-                CommandIds.SelectTapeFile, CommandIds.RewindTape, CommandIds.EjectTape, Separator, CommandIds.FastLoad,
+                CommandIds.SelectTapeFile, CommandIds.LoadAndRunTape, CommandIds.RewindTape, CommandIds.EjectTape, Separator,
+                CommandIds.FastLoad,
             ]),
             // U3 of the ZX Spectrum +2A/+3 plan: a group for each drive.
             new Submenu(FloppyDisks, [

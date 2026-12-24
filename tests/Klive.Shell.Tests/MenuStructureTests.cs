@@ -112,11 +112,14 @@ public class MenuStructureTests
             "ZX Spectrum +2A/+3/+2E/+3E›[machine.model.spp3e.nofdd, machine.model.spp3e.fdd1, machine.model.spp3e.fdd2, " +
             "machine.model.spp3e.plus2a, machine.model.spp3e.plus2a-es, machine.model.spp3e.plus3-fdd1, machine.model.spp3e.plus3-fdd2, " +
             "machine.model.spp3e.plus3-v40-fdd1, machine.model.spp3e.plus3-v40-fdd2, machine.model.spp3e.plus3-es-fdd1, " +
-            "machine.model.spp3e.plus3-es-fdd2]], -, " +
+            "machine.model.spp3e.plus3-es-fdd2], " +
+            "Sinclair ZX81›[machine.model.zx81.zx81-16k, machine.model.zx81.zx81-1k, machine.model.zx81.zx81-64k, " +
+            "machine.model.zx81.zx81-16k-us, machine.model.zx81.zx81-1k-us], " +
+            "Sinclair ZX80›[machine.model.zx80.zx80-16k, machine.model.zx80.zx80-1k, machine.model.zx80.zx80-8krom-16k]], -, " +
             "machine.run, machine.pause, machine.stop, machine.restart, -, " +
             $"Speed›[{string.Join(", ", _speedIds)}], " +
             "Sound›[machine.sound.mute, machine.sound.low, machine.sound.medium, machine.sound.high, machine.sound.highest], -, " +
-            "Tape›[machine.selectTapeFile, machine.rewindTape, machine.ejectTape, -, machine.fastLoad], " +
+            "Tape›[machine.selectTapeFile, machine.loadAndRunTape, machine.rewindTape, machine.ejectTape, -, machine.fastLoad], " +
             "Floppy Disks›[machine.createDiskFile, -, machine.bootDisk, -, machine.insertDisk.a, machine.ejectDisk.a, machine.saveDiskAsTrd.a, machine.writeProtectDisk.a, -, " +
             "machine.insertDisk.b, machine.ejectDisk.b, machine.saveDiskAsTrd.b, machine.writeProtectDisk.b], " +
             "Cartridge›[machine.insertCartridge, machine.ejectCartridge], " +
