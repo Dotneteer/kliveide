@@ -32,6 +32,8 @@ function languageName(lang: string): string {
 
 export default function KliveLiveStats() {
   const regions = new Intl.DisplayNames(["en"], { type: "region" });
+  // --- "Next book" is "Unraveling the ZX Spectrum Next", "Z80 book" is "Unraveling the Z80 CPU Programming":
+  // --- a counter of a book always names it. The event names predate the second book and stay.
   const groups: StatGroup[] = [
     {
       title: "Landing page hits",
@@ -39,7 +41,7 @@ export default function KliveLiveStats() {
       items: LOCALES.map((lang: string) => ({ label: languageName(lang), path: langPath(lang, "") }))
     },
     {
-      title: "Book page views",
+      title: "Next book page views",
       chartTitle: "By language",
       items: LOCALES.map((lang: string) => ({ label: languageName(lang), path: langPath(lang, "unraveling-book/") }))
     },
@@ -53,12 +55,12 @@ export default function KliveLiveStats() {
       chartTitle: "From which page",
       items: [
         { label: "Landing page", path: EVENTS.githubLanding },
-        { label: "Book page", path: EVENTS.githubBook },
+        { label: "Next book page", path: EVENTS.githubBook },
         { label: "Z80 book page", path: EVENTS.githubZ80Book }
       ]
     },
     {
-      title: "About the book",
+      title: "About the Next book",
       chartTitle: "Which link on the book card",
       items: [
         { label: "About the book", path: EVENTS.aboutBook },
@@ -76,11 +78,11 @@ export default function KliveLiveStats() {
       ]
     },
     {
-      title: "Book downloads",
+      title: "Next book downloads",
       items: [{ label: "Book (PDF)", path: EVENTS.bookPdf }]
     },
     {
-      title: "Examples downloads",
+      title: "Next book examples downloads",
       items: [{ label: "Examples (ZIP)", path: EVENTS.bookExamples }]
     },
     {
@@ -91,7 +93,7 @@ export default function KliveLiveStats() {
       ]
     },
     {
-      title: "Amazon clicks",
+      title: "Next book Amazon clicks",
       chartTitle: "By store",
       sorted: true,
       items: AMAZON_STORES.map((store) => ({
