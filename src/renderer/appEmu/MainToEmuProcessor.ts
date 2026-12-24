@@ -107,6 +107,7 @@ import {
   type ScIoState,
   type Tec1IoState,
   type Mbc2IosState,
+  type Rc2014State,
   type Tec1gIoState,
   ULA_BORDER_COLOR_NAMES
 } from "@common/messaging/EmuApi";
@@ -1210,6 +1211,21 @@ class EmuMessageProcessor {
     return machine.getMbc2IosState();
   }
 
+  /**
+   * Gets the RC2014's serial chip, its memory map and its card.
+   */
+  getRc2014State() {
+    const controller = this.machineService.getMachineController();
+    if (!controller) {
+      noController();
+    }
+    const machine = controller.machine as Partial<{ getRc2014State(): Rc2014State }>;
+    if (typeof machine.getRc2014State !== "function") {
+      throw new Error("The running machine is not an RC2014.");
+    }
+    return machine.getRc2014State();
+  }
+
   getTec1IoState() {
     const controller = this.machineService.getMachineController();
     if (!controller) {
@@ -2170,24 +2186,28 @@ class EmuMessageProcessor {
   }
 
   /** The bytes the running machine sent on its serial line since the last call (the Serial Terminal) */
-  serialReceive() {
-    return this.requireSerialMachine().serialReceive!();
+  serialReceive(port = 0) {
+    return this.requireSerialMachine().serialReceive!(port);
   }
 
   /** Queues bytes for the running machine's serial line; returns how many the queue took */
-  serialSend(bytes: number[]) {
-    return this.requireSerialMachine().serialSend!(bytes);
+  serialSend(bytes: number[], port = 0) {
+    return this.requireSerialMachine().serialSend!(bytes, port);
   }
 
   /** The running machine's serial line: its baud and the bytes still to go out to it */
-  getSerialStatus() {
+  getSerialStatus(port = 0) {
     const machine = this.requireSerialMachine();
-    return { baud: machine.getSerialBaud?.() ?? 0, pending: machine.serialPending?.() ?? 0 };
+    return {
+      baud: machine.getSerialBaud?.(port) ?? 0,
+      pending: machine.serialPending?.(port) ?? 0,
+      ports: machine.serialPorts
+    };
   }
 
   /** Forgets the bytes still to go out to the running machine */
-  serialClear() {
-    this.requireSerialMachine().serialClear?.();
+  serialClear(port = 0) {
+    this.requireSerialMachine().serialClear?.(port);
   }
 
   /** The running machine, if it has a serial line */

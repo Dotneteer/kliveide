@@ -39,6 +39,7 @@ export const CORE_EXPORT_PREFIXES: Record<string, readonly string[]> = {
   tec1: ["tec1"],
   tec1g: ["tec1g"],
   mbc2: ["mbc2"],
+  rc2014: ["rc2014"],
   c64: ["c64"]
 };
 
@@ -277,6 +278,61 @@ const CORE_OVERRIDES: Record<string, Record<string, ExportClass>> = {
     CardChanged: "journaled",
     // --- The terminal: its size is a power-on setting. The picture and its colours are volatile: the host asks for a
     // --- picture of the grid, and the machine never reads it (`vt-terminal.c`)
+    TerminalConfigure: "journaled",
+    TerminalSetColours: "debug",
+    TerminalRender: "debug",
+    TerminalGlyphPtr: "pure",
+    TerminalAttrPtr: "pure",
+    TerminalPixelsPtr: "pure",
+    TerminalGetRows: "pure",
+    TerminalGetCursor: "pure",
+    TerminalGetModes: "pure",
+    TerminalGetBells: "pure",
+    TerminalGetUnknown: "pure"
+  },
+  rc2014: {
+    RefreshIndicatorLatchView: "debug",
+    // --- The IDE's port read (`rc2014.c`): it leaves the 68B50's received character, unlike the CPU's IN
+    ReadPort: "pure",
+    DecodePort: "pure",
+    // --- The serial line, as the Z80-MBC2's: the setting and the characters are host input
+    SerialSetPaced: "journaled",
+    SerialRxWrite: "journaled",
+    SerialRxClear: "journaled",
+    SerialTxRead: "journaled",
+    SerialGetBaud: "pure",
+    SerialRxPending: "pure",
+    SerialGetRxLost: "pure",
+    // --- The Compact Flash card: its size and the sectors the host answers with
+    CfSetCard: "journaled",
+    CfGetSectors: "pure",
+    CfGetProtected: "pure",
+    CfGetHostRequest: "pure",
+    CfGetHostSector: "pure",
+    CfBufferPtr: "pure",
+    CfHostAnswer: "journaled",
+    CfGetRegister: "pure",
+    // --- The SIO's port B
+    BSerialSetPaced: "journaled",
+    BSerialRxWrite: "journaled",
+    BSerialRxClear: "journaled",
+    BSerialTxRead: "journaled",
+    BSerialGetBaud: "pure",
+    BSerialRxPending: "pure",
+    BSerialGetRxLost: "pure",
+    SioGetRegister: "pure",
+    GetPage: "pure",
+    GetWindowPage: "pure",
+    GetRomPages: "pure",
+    SetClock: "journaled",
+    AciaGetControl: "pure",
+    AciaGetStatus: "pure",
+    AciaGetRtsHigh: "pure",
+    // --- The Digital I/O module's buttons are the user's
+    DigitalSetButtons: "journaled",
+    DigitalGetButtons: "pure",
+    DigitalGetLeds: "pure",
+    // --- The terminal, as the Z80-MBC2's
     TerminalConfigure: "journaled",
     TerminalSetColours: "debug",
     TerminalRender: "debug",

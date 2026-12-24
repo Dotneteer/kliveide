@@ -269,7 +269,7 @@ async function loadProjectInput(folder: string, options: RunInputOptions, io: Cl
     notes.push("The ZX Spectrum Next build was injected into a reset machine (the IDE's run boots NextZXOS and loads it as a .nex file).");
   } else {
     try {
-      playInjectionFlow(m, injectionFlowFor(await headless.getCodeInjectionFlow(code.model), code), { code });
+      playInjectionFlow(m, injectionFlowFor(await headless.getCodeInjectionFlow(code.model, undefined, code), code), { code });
     } catch (err) {
       throw usageError(`The machine did not reach the point where code is injected: ${err instanceof Error ? err.message : String(err)}`);
     }

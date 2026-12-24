@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { MBC2_PORT_MAP } from "@common/mbc2/portMap";
+import { rc2014PortMapOf } from "@common/rc2014/portMap";
+import { RC2014_PROFILES } from "@emu/machines/rc2014/rc2014Profiles";
 import { SC_PORT_MAP } from "@common/southernCross/portMap";
 import { MemoryMap, MemorySection } from "@renderer/appIde/disassemblers/common-types";
 import {
@@ -28,6 +30,25 @@ describe("Southern Cross port comments", () => {
       undefined,
       undefined,
       undefined
+    ]);
+  });
+
+  it("says what a control byte sets in the RC2014's serial chip", async () => {
+    const memory = new Uint8Array(0x10000);
+    // --- LD A,03h; OUT (80h),A; LD A,96h; OUT (80h),A; IN A,(9Eh); IN A,(81h)
+    memory.set([0x3e, 0x03, 0xd3, 0x80, 0x3e, 0x96, 0xd3, 0x80, 0xdb, 0x9e, 0xdb, 0x81], 0);
+    const map = new MemoryMap();
+    map.add(new MemorySection(0, 11));
+    const disassembler = new Z80Disassembler(map.sections, memory, undefined, { getRomPage: () => -1, decimalMode: false });
+    disassembler.setCustomDisassembler(new PortCommentDisassembler(rc2014PortMapOf(RC2014_PROFILES[0], { digitalIo: true })));
+    const output = await disassembler.disassemble();
+    expect(output!.outputItems.map((i) => i.hardComment)).toEqual([
+      undefined,
+      "ACIA CONTROL: master reset",
+      undefined,
+      "ACIA CONTROL: /64, 8N1, RX interrupt",
+      "ACIA STATUS: 68B50 status",
+      "ACIA DATA: the received character"
     ]);
   });
 

@@ -53,6 +53,8 @@ import { Tec1gKeyCode } from "@emu/machines/tec1g/Tec1gKeyCode";
 import { createTec1gSession } from "../../harness/tec1g";
 import { Mbc2KeyCode } from "@emu/machines/mbc2/Mbc2KeyCode";
 import { createMbc2Session } from "../../harness/mbc2";
+import { Rc2014KeyCode } from "@emu/machines/rc2014/Rc2014KeyCode";
+import { createRc2014Session } from "../../harness/rc2014";
 import { C64KeyCode } from "@emu/machines/commodore/c64/C64KeyCode";
 import { bootMachineToBasic, createC64Machine } from "../../harness/c64/machine";
 import { ReverseRig, seededRandom, type SpikeCoreId } from "../../harness/reverseSupport";
@@ -814,6 +816,77 @@ Loop:
 }
 
 /**
+ * The RC2014 with a ROM program that echoes the serial line from the receive interrupt, while the main program counts and
+ * writes the ACIA's status to the RAM: characters, the flow control, moved jumpers, port writes and RESET, all journaled
+ * host input (`dev/plans/RC2014_PLAN.md`).
+ */
+async function rc2014Machine(): Promise<Driver> {
+  const s = await createRc2014Session();
+  await s.bootSource(`
+  .org 0
+  ld sp,0f000h
+  im 1
+  ld a,3
+  out (80h),a
+  ld a,96h
+  out (80h),a
+  jr Main
+  .org 38h
+  push af
+  in a,(81h)
+  ld (9000h),a
+  out (81h),a
+  pop af
+  ei
+  ret
+Main:
+  ld hl,9100h
+Loop:
+  ei
+  in a,(80h)
+  ld (hl),a
+  inc l
+  jr Loop
+`);
+  s.runFrames(5);
+  const core = s.rc2014;
+  return {
+    rig: new ReverseRig("rc2014", s.machine),
+    executeFrame: () => s.machine.executeMachineFrame(),
+    key: (key, down) => (down ? s.keyDown(Rc2014KeyCode[key]) : s.keyUp(Rc2014KeyCode[key])),
+    input: (n) => {
+      switch (n & 7) {
+        case 0:
+          s.poke(0xa000 + ((n >> 3) & 0xff), n >> 11);
+          return;
+        case 1:
+        case 2:
+        case 3:
+          core.SerialRxWrite((n >> 3) & 0xff);
+          return;
+        case 4:
+          // --- The control register, but for a master reset, after which nothing would start the chip again
+          s.machine.doWritePort(0x80, 0x80 | (((n >> 3) & 0x7f & ~3) | 2));
+          return;
+        case 5:
+          core.SerialSetPaced((n >> 3) & 1);
+          return;
+        case 6:
+          s.machine.serialReceive();
+          return;
+        default:
+          // --- Every bank shows the same 8K chip, so the program goes on after a RESET
+          core.SetRomBank((n >> 3) & 7);
+          return;
+      }
+    },
+    setStepMode: (mode) => (s.machine.executionContext.debugStepMode = mode),
+    saveState: () => s.machine.saveMachineState(),
+    loadState: (parts) => s.machine.loadMachineState(parts)
+  };
+}
+
+/**
  * The SAM Coupé 512K at SAM BASIC's editor: the frame and line
  * interrupts, the ASIC's contention. Inputs besides keys: memory edits, the border port FEh, a CLUT
  * entry (F8h, the entry in the high byte), the SAA's address and data ports and a STATUS read.
@@ -932,6 +1005,7 @@ const SC_KEYS = ["N1", "N5", "A", "Fn", "Ad", "Plus", "Minus", "Reset"];
 const TEC1_KEYS = ["N1", "N5", "A", "Go", "Ad", "Plus", "Minus", "Shift", "Reset"];
 const TEC1G_KEYS = ["N1", "N5", "A", "Go", "Ad", "Fn", "M_A", "M_Space", "J_Up", "J_Fire", "PC_KeyA", "Reset"];
 const MBC2_KEYS = ["User", "Reset"];
+const RC2014_KEYS = ["Reset"];
 const C64_KEYS = ["A", "P", "N1", "Return", "Space", "LShift", "RunStop", "CrsrDown"];
 
 /** Two seeds per variant in CI; `KLIVE_REVERSE_SEEDS=1-40` runs more locally */
@@ -971,6 +1045,7 @@ const cores: [SpikeCoreId, MachineFactory, string[], string?][] = [
   ["tec1", tec1Machine, TEC1_KEYS],
   ["tec1g", tec1gMachine, TEC1G_KEYS],
   ["mbc2", mbc2Machine, MBC2_KEYS],
+  ["rc2014", rc2014Machine, RC2014_KEYS],
   ["c64", c64Machine, C64_KEYS]
 ];
 

@@ -109,6 +109,8 @@ file it shows.
   the card **as they are**, under their own names: esxDOS and NextZXOS load a `.tap`, a `.sna` or
   a `.scr` straight from the card. Drop a **folder** to copy it with everything in it.
 - A card with several partitions shows a **partition picker** in the header.
+- A CP/M card of the [RC2014](/en/guides/machines/rc2014/#copying-files-to-and-from-the-card) has its drive letters in that
+  picker. CP/M has no folders, and its file names have up to 8 characters, a dot and 3 more.
 - Attributes show as **R**ead-only, **S**ystem, **H**idden and **A**rchive.
 
 The **Layout** view shows the volume's areas - the reserved sectors, the FATs, the root folder and
@@ -171,9 +173,11 @@ disk new card.img fat16 64
 disk mkdir card.img games/arcade
 disk add card.img mygames games
 disk ls card.img games
+disk add cpm.img GAME.COM -drive B
 ```
 
-On a hard-disk image, `add` copies a file or a whole folder, and `ls` lists a folder.
+On a hard-disk image, `add` copies a file or a whole folder, and `ls` lists a folder. On an RC2014 CP/M
+card, `-drive` chooses the drive, A to P; without it, the command uses A.
 
 Without a running Klive, `klive disk` takes the same actions on the image file directly; see
 [the command line](/en/reference/command-line/).

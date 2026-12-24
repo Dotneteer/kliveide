@@ -4,6 +4,7 @@ import path from "path";
 import { openDiskFileSystem } from "@common/diskfs/open";
 import { FAT_PARTITION_TYPES, partitionDevice, readPartitions } from "@common/diskfs/blockDevice";
 import { FatFileSystem } from "@common/diskfs/fat";
+import { openCpmDrive, readCpmCard } from "@common/diskfs/cpmCard";
 import { openHardDiskFs } from "@common/diskfs/hardDiskFs";
 import { IDEDOS_PARTITION_BASE, IdedosPlus3Store, readIdedos, TYPE_PLUS3DOS } from "@common/diskfs/idedos";
 import { Plus3DosFileSystem } from "@common/diskfs/plus3dos";
@@ -267,6 +268,7 @@ export async function openImageDrives (filePath: string, access: FmHardDiskAcces
         const fat = idedos.length && readIdedos(device)?.systemLba === 0
           ? []
           : readPartitions(device).filter((p) => p.whole || FAT_PARTITION_TYPES.has(p.type));
+        const cpm = readCpmCard(device) ?? [];
         const found: { partition: number; info: ReturnType<FatFileSystem["info"]>; label?: string }[] = [];
         for (const p of idedos) {
           try {
@@ -283,11 +285,18 @@ export async function openImageDrives (filePath: string, access: FmHardDiskAcces
             // --- Not a FAT file system after all
           }
         }
+        for (const { index, label } of cpm) {
+          try {
+            found.push({ partition: index, info: openCpmDrive(device, index).info(), label });
+          } catch {
+            // --- A drive CP/M never formatted is left out
+          }
+        }
         if (found.length === 0) throw new DiskFsError("unformatted", "The disk has no partition Klive can read.");
         return found.map(({ partition, info, label }): FmDriveRef => ({
           id: `hd:${root}#${partition}`,
           kind: "hardDisk",
-          // --- An IDEDOS partition is named by its own name; an MBR partition by its number
+          // --- An IDEDOS partition is named by its own name, a CP/M drive by its letter; an MBR partition by its number
           role: !label && found.length > 1 ? "partition" : "image",
           group: "images",
           name: label ? `${name} (${label})` : name,

@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 
 import { applyDiskEdit, readDiskFile } from "@common/diskfs/edit";
+import { CPM_DRIVE_BASE, cpmDriveLetter } from "@common/diskfs/cpmCard";
 import { hostFileToDiskFiles } from "@common/diskfs/importFiles";
 import { openDiskFileSystem } from "@common/diskfs/open";
 import { DiskFsError } from "@common/diskfs/types";
@@ -60,6 +61,8 @@ Hard-disk images and SD cards - .img, .hdf, .cim - with a FAT16 or FAT32 file sy
   mv <image> <path> <new-name>         Rename in place
   mkdir <image> <folder>               Make a folder (and the ones above it)
   --partition <n>                      Work on partition n (1-4) of a partitioned image
+The .img of an RC2014's CP/M card: ls, info, add, get, rm and mv work on one of its drives, files named as on any CP/M disk.
+  --drive <letter>                     The drive, A to P (A by default); info lists them
 Hard-disk images are edited in place, with no .bak (they can be gigabytes).`;
 
 const TRD_TYPES: Record<string, { cylinders: number; sides: number }> = {
@@ -70,7 +73,7 @@ const TRD_TYPES: Record<string, { cylinders: number; sides: number }> = {
 };
 
 export async function runDiskVerb (argv: string[], io: CliIo): Promise<number> {
-  const { positional, options } = parseArgs(argv, { flags: ["json", "deleted", "help", "whole"], values: ["start", "partition", "label"] });
+  const { positional, options } = parseArgs(argv, { flags: ["json", "deleted", "help", "whole"], values: ["start", "partition", "label", "drive"] });
   if (options.help || positional.length === 0) {
     io.out(DISK_HELP);
     return EXIT_OK;
@@ -88,9 +91,15 @@ export async function runDiskVerb (argv: string[], io: CliIo): Promise<number> {
     return value;
   };
   if (isHardDiskImage(image)) {
-    const partition = options.partition === undefined ? undefined : Number(options.partition) - 1;
+    let partition = options.partition === undefined ? undefined : Number(options.partition) - 1;
     if (partition !== undefined && !(Number.isInteger(partition) && partition >= 0 && partition <= 3)) {
       throw usageError("--partition must be 1, 2, 3 or 4.");
+    }
+    if (options.drive !== undefined) {
+      const drive = /^([a-p]):?$/i.exec(String(options.drive))?.[1].toUpperCase();
+      if (!drive) throw usageError("--drive must be a letter from A to P.");
+      if (partition !== undefined) throw usageError("Give --drive or --partition, not both.");
+      partition = CPM_DRIVE_BASE + drive.charCodeAt(0) - 65;
     }
     try {
       return runHardDiskAction(io, action, image, positional.slice(2), { json, partition, deleted: !!options.deleted, whole: !!options.whole, label: options.label as string | undefined }, need);
@@ -209,7 +218,7 @@ function runHardDiskAction (
     case "ls":
     case "info": {
       const view = queryHardDisk(image, { partition, dir: action === "ls" ? arg1 : undefined, deleted: options.deleted });
-      if (view.fsError) throw new CliError(`No FAT file system: ${view.fsError.code}`, EXIT_FAILED);
+      if (view.fsError) throw new CliError(view.partition === undefined && partition !== undefined && partition >= CPM_DRIVE_BASE ? `No CP/M drive ${cpmDriveLetter(partition)} on the image` : `No file system Klive can read: ${view.fsError.code}`, EXIT_FAILED);
       const files = view.files.filter((f) => options.deleted || !f.deleted);
       if (json) {
         out(action === "info" ? { info: view.info, partitions: view.partitions, partition: view.partition } : files.map(({ sectors: _s, ...f }) => f), "");
@@ -218,7 +227,7 @@ function runHardDiskAction (
       const info = view.info!;
       io.out(`${info.system}${info.label ? ` "${info.label}"` : ""}: ${Math.round(info.freeBytes / 1048576)}M free of ${Math.round(info.totalBytes / 1048576)}M`);
       if (action === "info") {
-        for (const p of view.partitions) io.out(`  partition ${p.index + 1}: type ${p.type.toString(16).padStart(2, "0")}, ${p.sectorCount} sectors from ${p.firstLba}${p.whole ? " (whole disk)" : ""}`);
+        for (const p of view.partitions) io.out(p.label ? `  drive ${p.label} ${(p.sectorCount * 512) / 1048576}M` : `  partition ${p.index + 1}: type ${p.type.toString(16).padStart(2, "0")}, ${p.sectorCount} sectors from ${p.firstLba}${p.whole ? " (whole disk)" : ""}`);
       } else {
         for (const f of files) {
           const name = f.name.slice(f.name.lastIndexOf("/") + 1);
@@ -230,6 +239,13 @@ function runHardDiskAction (
     case "add": {
       const host = path.resolve(io.cwd, need(arg1, "a host file or folder"));
       const base = path.basename(host);
+      const cpm = !fs.statSync(host).isDirectory() && queryHardDisk(image, { partition }).info?.system === "CP/M";
+      if (cpm) {
+        const files = hostFileToDiskFiles(base, new Uint8Array(fs.readFileSync(host)), { system: "cpm" }).map((f) => (arg2 ? { ...f, name: arg2 } : f));
+        editHardDisk(image, { kind: "add", files, replace: true }, partition);
+        out({ added: files.map((f) => f.name) }, `Added ${files.map((f) => f.name).join(", ")}`);
+        return EXIT_OK;
+      }
       const target = arg2 ? `${arg2.replace(/\/+$/, "")}/${base}` : base;
       if (fs.statSync(host).isDirectory()) {
         const count = copyHostFolderToHardDisk(image, host, target, partition);

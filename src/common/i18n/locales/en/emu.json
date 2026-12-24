@@ -1903,5 +1903,208 @@
   "emu.mbc2.light.sd": "The SD card is in use",
   "@emu.mbc2.light.sd": {
     "context": "Strip under the emulator's screen with the lights and buttons of the Z80-MBC2 (a single-board Z80 computer a hobbyist builds): tooltip of the light named SD on the board, lit while the board reads or writes its SD card."
+  },
+  "emu.rc2014.badRomSize": "The ROM file is {size} bytes. The ROM socket takes a file of 1 byte to {max}K.",
+  "@emu.rc2014.badRomSize": {
+    "context": "Error when the machine starts: the user's ROM image for the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal) is empty or too large for the ROM chip's socket.",
+    "placeholders": {
+      "size": "The file's size in bytes",
+      "max": "The largest size in kilobytes, such as 64"
+    }
+  },
+  "emu.rc2014.romMissing": "No ROM chip. Choose one with Machine | RC2014 | ROM.",
+  "@emu.rc2014.romMissing": {
+    "context": "Notice in one line under the emulator's screen, while the machine has no ROM to run, for the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal). Machine, RC2014 and ROM are menu names."
+  },
+  "emu.rc2014.romMissingZed": "No ROM chip. Download RomWBW and choose RCZ80_std.rom in Machine | RC2014 | ROM.",
+  "@emu.rc2014.romMissingZed": {
+    "context": "Notice in one line under the emulator's screen, while the machine has no ROM to run, for the largest RC2014 kit (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal). RomWBW is the name of the free software this kit runs, and RCZ80_std.rom a file of it; keep both. Machine, RC2014 and ROM are menu names."
+  },
+  "emu.rc2014.badRomHex": "{file} is not a valid Intel HEX file, so the ROM chip has no content.",
+  "@emu.rc2014.badRomHex": {
+    "context": "Error when the machine starts: the user's ROM image for the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal) is damaged. Intel HEX is the name of a text format for machine code.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.rc2014.run.needsMonitor": "Run starts your program through the Small Computer Monitor, which is not in the ROM window. Choose it with Machine | RC2014 | ROM, or assemble the program at $0000 to run it as the ROM.",
+  "@emu.rc2014.run.needsMonitor": {
+    "context": "Error when the user runs their program on the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal) while its ROM chip holds other software. Small Computer Monitor is the name of the machine's built-in program; keep it. Machine, RC2014 and ROM are menu names."
+  },
+  "emu.rc2014.run.romOnly": "The RC2014 Zed Pro has no RAM until a program pages some in, so Run cannot put your program there. Assemble it at $0000 to run it as the ROM.",
+  "@emu.rc2014.run.romOnly": {
+    "context": "Error when the user runs a program made for RAM addresses on the largest RC2014 kit (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal). 'Pages in' means: makes a block of memory visible to the processor. RC2014 Zed Pro is the kit's name."
+  },
+  "emu.rc2014.run.noPrompt": "The Small Computer Monitor did not show its prompt, so the program was not run.",
+  "@emu.rc2014.run.noPrompt": {
+    "context": "Error when the user runs their program on the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal): the built-in program that starts it did not become ready. Small Computer Monitor is a name; keep it."
+  },
+  "emu.rc2014.code.empty": "The program is empty: there is nothing to start.",
+  "@emu.rc2014.code.empty": {
+    "context": "Error message when a program for the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal) has no code."
+  },
+  "emu.rc2014.code.injectRom": "This program is a ROM: it starts at $0000, where a running machine cannot write. Run plugs it into the ROM socket.",
+  "@emu.rc2014.code.injectRom": {
+    "context": "Error when the user injects code into the memory of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), but the code is for the ROM chip. Run is the command that starts the program."
+  },
+  "emu.rc2014.code.binNeedsRom": "A .bin file is the content of a ROM chip, so its program has to start at $0000. Add .org $0000, or export this program as Intel HEX.",
+  "@emu.rc2014.code.binNeedsRom": {
+    "context": "Error when the user exports a program for the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal) as a .bin file, but the program is for the RAM. .org is an assembler command; keep it."
+  },
+  "emu.rc2014.code.mixed": "There is code in the ROM and at {address} in the RAM. A program is either: from $0000 it runs as the ROM, from $8000 it runs in the RAM. A ROM's variables need only addresses, no bytes.",
+  "@emu.rc2014.code.mixed": {
+    "context": "Error message when a program for the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal) has code in both kinds of memory.",
+    "placeholders": {
+      "address": "A memory address with its number sign, e.g. $8000"
+    }
+  },
+  "emu.rc2014.code.monitor": "There is code at {address}, but the Small Computer Monitor keeps its data from {start} up. Move the code below that address.",
+  "@emu.rc2014.code.monitor": {
+    "context": "Error message when a program for the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal) would overwrite the memory of the machine's built-in program. Small Computer Monitor is a name; keep it.",
+    "placeholders": {
+      "address": "A memory address with its number sign, e.g. $FD00",
+      "start": "The first address the monitor uses, $FC00"
+    }
+  },
+  "emu.rc2014.code.noMemory": "There is no memory at {address}. Put the program at $8000, the start of the RAM.",
+  "@emu.rc2014.code.noMemory": {
+    "context": "Error message when a program for the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal) has code where the machine has neither ROM nor RAM.",
+    "placeholders": {
+      "address": "A memory address with its number sign, e.g. $4000"
+    }
+  },
+  "emu.rc2014.code.romStart": "A program below $8000 runs as the ROM, where the Z80 starts at $0000, but this one begins at {address}. Start it with .org $0000, or move it to $8000 or above.",
+  "@emu.rc2014.code.romStart": {
+    "context": "Error message when a program for the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal) cannot run as a ROM chip. .org is an assembler command; keep it.",
+    "placeholders": {
+      "address": "A memory address with its number sign, e.g. $0100"
+    }
+  },
+  "emu.rc2014.code.romEnd": "The program does not fit the ROM: it has {size}K, up to {end}.",
+  "@emu.rc2014.code.romEnd": {
+    "context": "Error message when a program for the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal) is too long to run as a ROM chip.",
+    "placeholders": {
+      "size": "The ROM's size in kilobytes: 8, 16 or 32",
+      "end": "The ROM's last address, e.g. $1FFF"
+    }
+  },
+  "emu.rc2014.code.romEntry": "A ROM program starts at $0000, but this one asks to start at {entry}. Put a jump to {entry} at $0000 and remove the entry point.",
+  "@emu.rc2014.code.romEntry": {
+    "context": "Error message when a program for the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal) that runs as a ROM chip has another start address: the processor always starts at address $0000.",
+    "placeholders": {
+      "entry": "The address the program asks to start at, e.g. $0100"
+    }
+  },
+  "emu.rc2014.bank.monitor": "Small Computer Monitor",
+  "@emu.rc2014.bank.monitor": {
+    "context": "Name of the software in the ROM of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), in the Machine menu and in a strip under the emulator's screen. It is a program's name; keep it.",
+    "maxChars": 28
+  },
+  "emu.rc2014.bank.monitorBasic": "Small Computer Monitor with BASIC",
+  "@emu.rc2014.bank.monitorBasic": {
+    "context": "Name of the software in one part of a ROM chip of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), in the Machine menu and in a strip under the emulator's screen. Small Computer Monitor is a program's name; keep it.",
+    "maxChars": 44
+  },
+  "emu.rc2014.bank.basic32Acia": "BASIC (32K RAM)",
+  "@emu.rc2014.bank.basic32Acia": {
+    "context": "Name of the software in one part of a ROM chip of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), in the Machine menu and in a strip under the emulator's screen: BASIC for a machine with 32 kilobytes of memory.",
+    "maxChars": 36
+  },
+  "emu.rc2014.bank.basic56Acia": "BASIC (56K RAM)",
+  "@emu.rc2014.bank.basic56Acia": {
+    "context": "Name of the software in one part of a ROM chip of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), in the Machine menu and in a strip under the emulator's screen: BASIC for a machine with 56 kilobytes of memory.",
+    "maxChars": 36
+  },
+  "emu.rc2014.bank.cpmAcia": "CP/M Loader",
+  "@emu.rc2014.bank.cpmAcia": {
+    "context": "Name of the software in one part of a ROM chip of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), in the Machine menu and in a strip under the emulator's screen: it starts the CP/M operating system from a card.",
+    "maxChars": 36
+  },
+  "emu.rc2014.bank.basic32Sio": "BASIC (32K RAM, SIO)",
+  "@emu.rc2014.bank.basic32Sio": {
+    "context": "Name of the software in one part of a ROM chip of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), in the Machine menu and in a strip under the emulator's screen: BASIC for a machine with 32 kilobytes of memory and the serial chip named SIO. Keep SIO.",
+    "maxChars": 36
+  },
+  "emu.rc2014.bank.basic56Sio": "BASIC (56K RAM, SIO)",
+  "@emu.rc2014.bank.basic56Sio": {
+    "context": "Name of the software in one part of a ROM chip of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), in the Machine menu and in a strip under the emulator's screen: BASIC for a machine with 56 kilobytes of memory and the serial chip named SIO. Keep SIO.",
+    "maxChars": 36
+  },
+  "emu.rc2014.bank.cpmSio": "CP/M Loader (SIO)",
+  "@emu.rc2014.bank.cpmSio": {
+    "context": "Name of the software in one part of a ROM chip of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), in the Machine menu and in a strip under the emulator's screen: it starts the CP/M operating system from a card, on a machine with the serial chip named SIO. Keep SIO.",
+    "maxChars": 36
+  },
+  "emu.rc2014.bank.empty": "Empty",
+  "@emu.rc2014.bank.empty": {
+    "context": "One part of a ROM chip of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal) that holds no software, in the Machine menu and in a strip under the emulator's screen.",
+    "maxChars": 36
+  },
+  "emu.rc2014.bank.program": "Your Program",
+  "@emu.rc2014.bank.program": {
+    "context": "Strip under the emulator's screen: the user's own program is in the ROM socket of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal).",
+    "maxChars": 28
+  },
+  "emu.rc2014.strip.bank": "Bank {bank}",
+  "@emu.rc2014.strip.bank": {
+    "context": "Strip under the emulator's screen: which eighth of the user's ROM chip the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal) runs.",
+    "placeholders": {
+      "bank": "The number of the part, 0 to 7"
+    },
+    "maxChars": 20
+  },
+  "emu.rc2014.strip.rom": "What the CPU runs after a RESET: the content of the ROM window at $0000",
+  "@emu.rc2014.strip.rom": {
+    "context": "Strip under the emulator's screen of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal): tooltip of the name of the software in the ROM. Keep RESET, the name of a button."
+  },
+  "emu.rc2014.strip.halt": "The CPU has executed HALT and waits for an interrupt",
+  "@emu.rc2014.strip.halt": {
+    "context": "Strip under the emulator's screen of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal): tooltip of a light named HALT. Keep HALT, a processor instruction."
+  },
+  "emu.rc2014.strip.reset": "The board's RESET button: the CPU starts again; the memory, the terminal and the lights stay as they are",
+  "@emu.rc2014.strip.reset": {
+    "context": "Strip under the emulator's screen of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal): tooltip of a button named RESET. Keep RESET."
+  },
+  "emu.rc2014.strip.led": "Bit {bit} of the last byte the program wrote to port $00",
+  "@emu.rc2014.strip.led": {
+    "context": "Strip under the emulator's screen of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal): tooltip of one of the eight lights on the board that shows a program's output.",
+    "placeholders": {
+      "bit": "The bit's number, 0 to 7"
+    }
+  },
+  "emu.rc2014.strip.button": "Bit {bit} of port $00 reads 1 while you hold this button. Shift+click keeps it down",
+  "@emu.rc2014.strip.button": {
+    "context": "Strip under the emulator's screen of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal): tooltip of one of the eight push buttons on the board that gives a program input. Shift is the key on the keyboard.",
+    "placeholders": {
+      "bit": "The bit's number, 0 to 7"
+    }
+  },
+  "emu.rc2014.bank.basicStevens": "BASIC (Phillip Stevens)",
+  "@emu.rc2014.bank.basicStevens": {
+    "context": "Name of the software in one part of a ROM chip of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), in the Machine menu and in a strip under the emulator's screen: BASIC in the version of the named person. Keep the name.",
+    "maxChars": 36
+  },
+  "emu.rc2014.bank.basicGreen": "BASIC (Phil Green)",
+  "@emu.rc2014.bank.basicGreen": {
+    "context": "Name of the software in one part of a ROM chip of the RC2014, in the Machine menu and in a strip under the emulator's screen: BASIC in the version of the named person. Keep the name.",
+    "maxChars": 36
+  },
+  "emu.rc2014.bank.basicSearle": "BASIC (Grant Searle)",
+  "@emu.rc2014.bank.basicSearle": {
+    "context": "Name of the software in one part of a ROM chip of the RC2014, in the Machine menu and in a strip under the emulator's screen: BASIC in the version of the named person. Keep the name.",
+    "maxChars": 36
+  },
+  "emu.rc2014.bank.camelForth": "CamelForth",
+  "@emu.rc2014.bank.camelForth": {
+    "context": "Name of the software in one part of a ROM chip of the RC2014, in the Machine menu and in a strip under the emulator's screen. It is a program's name; keep it.",
+    "maxChars": 28
+  },
+  "emu.rc2014.strip.page": "Lit while PAGE is 1: the ROM is out, and RAM is at $0000. Port $38 flips it, port $30 puts the ROM back",
+  "@emu.rc2014.strip.page": {
+    "context": "Strip under the emulator's screen of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal): tooltip of a light named RAM. PAGE is the name of a signal on the board; keep it."
+  },
+  "emu.rc2014.strip.cf": "The Compact Flash card is reading or writing",
+  "@emu.rc2014.strip.cf": {
+    "context": "Strip under the emulator's screen of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal): tooltip of a light named CF. Compact Flash is the kind of memory card the machine uses as its disk; keep it."
   }
 }

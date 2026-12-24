@@ -14,7 +14,7 @@ import { captureWasmImage } from "@emu/machines/state/wasmStateImage";
 import { m6502HistoryExports } from "@emu/machines/history/WasmHistoryReader";
 
 /** The cores a rig drives (the export contract's ids) */
-export type SpikeCoreId = "sp48" | "zxnext" | "timex" | "sp128" | "spp3e" | "z88" | "zx8081" | "ht1080z" | "tvc" | "ep" | "sam" | "sc" | "tec1" | "tec1g" | "mbc2" | "c64";
+export type SpikeCoreId = "sp48" | "zxnext" | "timex" | "sp128" | "spp3e" | "z88" | "zx8081" | "ht1080z" | "tvc" | "ep" | "sam" | "sc" | "tec1" | "tec1g" | "mbc2" | "rc2014" | "c64";
 
 /** What the rig needs of a machine: its WASM runtime */
 type RuntimeOwner = {
@@ -38,6 +38,7 @@ const FRAME_PREFIX: Record<SpikeCoreId, string> = {
   tec1: "tec1",
   tec1g: "tec1g",
   mbc2: "mbc2",
+  rc2014: "rc2014",
   c64: "c64"
 };
 /** The C64 runs its host frame: a frame, then the instruction it ended in (`C64WasmV2Machine.reverseFrameExport`) */

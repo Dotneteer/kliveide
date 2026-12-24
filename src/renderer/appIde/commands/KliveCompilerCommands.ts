@@ -41,7 +41,7 @@ import { nexFileNameOf, sdCardNexName } from "@renderer/appIde/utils/nex-file-na
 import { createSourceDebugSidecar, sidecarProgramOf, sourceDebugSidecarPath } from "@common/utils/source-debug-sidecar";
 import { SpectrumModelType } from "@main/z80-compiler/SpectrumModelTypes";
 import { getMachineName, machineRegistry } from "@common/machines/machine-registry";
-import { MF_INJECT_SUPPORT, MI_Z88, MI_ZX80, MI_ZX81, MI_HT1080Z, MI_TVC, MI_ZXNEXT, MI_ENTERPRISE, MI_SAM_COUPE, MI_C64, MI_SOUTHERN_CROSS, MI_TEC1, MI_TEC1G, MI_MBC2, MC_MBC2_RUN } from "@common/machines/constants";
+import { MF_INJECT_SUPPORT, MI_Z88, MI_ZX80, MI_ZX81, MI_HT1080Z, MI_TVC, MI_ZXNEXT, MI_ENTERPRISE, MI_SAM_COUPE, MI_C64, MI_SOUTHERN_CROSS, MI_TEC1, MI_TEC1G, MI_MBC2, MC_MBC2_RUN, MI_RC2014 } from "@common/machines/constants";
 import {
   zx8081ExportFile,
   zx8081ExportFormatOf,
@@ -72,6 +72,9 @@ import { epExportFile, epExportFormatOf, epFormatProblem } from "../utils/ep-cod
 import { scExportFormatOf, scFormatProblem, scPlacementProblem } from "../utils/sc-code";
 import { tec1ExportFormatOf, tec1FormatProblem, tec1PlacementProblem } from "../utils/tec1-code";
 import { mbc2ExportFile, mbc2ExportFormatOf, mbc2FormatProblem, type Mbc2ExportFormat } from "../utils/mbc2-code";
+import { isRc2014Build, rc2014ExportFile, rc2014FormatProblem, type Rc2014ExportFormat } from "../utils/rc2014-code";
+import { rc2014ProfileOf, rc2014RomSizeOf } from "@emu/machines/rc2014/rc2014Profiles";
+import { describeRc2014PlacementProblem, isRc2014PlacementProblem, placeRc2014Code, rc2014RunRefusal } from "@common/rc2014/codePlacement";
 import { describeMbc2PlacementProblem, isMbc2PlacementProblem, mbc2ComImage, placeMbc2Code } from "@common/mbc2/codePlacement";
 import { tec1gExportFormatOf, tec1gFormatProblem, tec1gPlacementProblem } from "../utils/tec1g-code";
 import { describeEpPlacementProblem, isEpPlacementProblem, placeEpCode } from "@common/enterprise/codePlacement";
@@ -251,6 +254,7 @@ type ExportCommandArgs = {
   "-sb"?: boolean;
   "-addr"?: number;
   "-scr"?: string;
+  "-bank"?: number;
 };
 
 export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
@@ -259,7 +263,7 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
     return t("commands.compile.export.description");
   }
   readonly usage =
-    "expc filename [-n name] [-f tap|tzx|hex|nex|dsk|trd|mdr|p|o|cmd|cas|mgt|bin|com|prg|d64|epr] [-as] [-p] [-c] [-b border] [-sb] [-addr address] [-scr screenfile]";
+    "expc filename [-n name] [-f tap|tzx|hex|nex|dsk|trd|mdr|p|o|cmd|cas|mgt|bin|com|prg|d64|epr] [-as] [-p] [-c] [-b border] [-sb] [-addr address] [-scr screenfile] [-bank rombank]";
 
   readonly argumentInfo: CommandArgumentInfo = {
     mandatory: [{ name: "filename" }],
@@ -270,7 +274,8 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
       { name: "-as" },
       { name: "-b", type: "number", minValue: 0, maxValue: 7 },
       { name: "-addr", type: "number", minValue: 16384, maxValue: 65535 },
-      { name: "-scr", type: "string" }
+      { name: "-scr", type: "string" },
+      { name: "-bank", type: "number", minValue: 0, maxValue: 7 }
     ]
   };
 
@@ -403,6 +408,27 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
       const problem = tec1gFormatProblem(args["-f"]) ?? tec1gPlacementProblem(output as CompilerOutput, machine);
       if (problem) return commandError(problem);
       return await saveIntelHexFile(context, args.filename, output);
+    }
+
+    // --- RC2014 code exports as Intel HEX for its monitor, or as a ROM chip's image (`renderer/appIde/utils/rc2014-code.ts`)
+    if (isRc2014Build((output as CompilerOutput).modelType, emulatorState?.machineId)) {
+      const problem = rc2014FormatProblem(args["-f"]);
+      if (problem) return commandError(problem);
+      const file = rc2014ExportFile((args["-f"] ?? "hex") as Rc2014ExportFormat, output as CompilerOutput, {
+        bank: args["-bank"],
+        modelId: emulatorState?.machineId === MI_RC2014 ? emulatorState.modelId : undefined
+      });
+      if ("error" in file) return commandError(file.error);
+      try {
+        const folder = `kliveHome:${EXPORT_FILE_FOLDER}`;
+        const filePath =
+          "text" in file
+            ? await context.mainApi.saveTextFile(args.filename, file.text, folder)
+            : await context.mainApi.saveBinaryFile(args.filename, file.data, folder);
+        return commandSuccessWith(t("commands.compile.exported", { file: filePath }), { file: filePath });
+      } catch (err) {
+        return commandError(err.toString());
+      }
     }
 
     // --- Z80-MBC2 code exports as Intel HEX for iLoad, as AUTOBOOT.BIN or as a CP/M `.COM` (`renderer/appIde/utils/mbc2-code.ts`)
@@ -1310,6 +1336,17 @@ export async function injectCode(
     if (operationType !== "inject" && emulatorState?.config?.[MC_MBC2_RUN] === "cpm") {
       const com = mbc2ComImage(result.segments, result.entryAddress);
       if ("code" in com) return commandError(describeMbc2PlacementProblem(com));
+    }
+  }
+
+  // --- The RC2014 takes code in its RAM, started by the monitor, or at 0000h, as the ROM (`common/rc2014/codePlacement.ts`)
+  if (emulatorState?.machineId === MI_RC2014 && isRc2014Build(result.modelType, MI_RC2014)) {
+    const placement = placeRc2014Code(result.segments, result.entryAddress, rc2014RomSizeOf(emulatorState.modelId));
+    if (isRc2014PlacementProblem(placement)) return commandError(describeRc2014PlacementProblem(placement));
+    if (operationType === "inject") {
+      if (placement.target === "rom") return commandError(describeRc2014PlacementProblem({ code: "injectRom" }));
+    } else if (placement.target === "ram" && !(await context.mainApi.offerRc2014Monitor())) {
+      return commandError(rc2014RunRefusal(rc2014ProfileOf(emulatorState.modelId)));
     }
   }
 

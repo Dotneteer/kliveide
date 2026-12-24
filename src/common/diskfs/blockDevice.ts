@@ -11,6 +11,8 @@ export interface BlockDevice {
   readonly sectorCount: number;
   readSector(lba: number): Uint8Array;
   writeSector(lba: number, data: Uint8Array): void;
+  /** Many sectors at once, where the device has a faster way than one by one */
+  readSectors?(lba: number, count: number): Uint8Array;
 }
 
 /** A device over bytes held in memory (tests, small images) */
@@ -64,6 +66,8 @@ export type DiskPartition = {
   sectorCount: number;
   /** The whole disk, formatted without a partition table */
   whole: boolean;
+  /** A name of its own, shown in place of the number: a CP/M drive's letter */
+  label?: string;
 };
 
 /** Partition types a FAT file system lives in */

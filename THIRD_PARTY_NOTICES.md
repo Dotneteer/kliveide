@@ -201,6 +201,44 @@ a separate file that Klive's TEC-1G emulator loads; Klive's own code stays under
 full text ships beside it as `roms/licences/GPL-3.0.txt`. The details and checksums are kept in
 `tec1g-roms-readme.txt`.
 
+## The Small Computer Monitor by Stephen C Cousins — free for non-commercial use
+
+`src/public/roms/rc2014-scm10.rom` (shipped as `roms/rc2014-scm10.rom`) is the Small Computer Monitor 1.0, build R1 for
+the RC2014, by Stephen C Cousins, unmodified, from
+<https://rc2014.co.uk/wp-content/uploads/2025/06/SCW020_SCM100_20190124.zip>. It is a separate file that Klive's RC2014
+emulator loads. **It may be used and passed on for non-commercial purposes only**; Klive's own MIT licence does not cover
+it, and whoever sells a copy of Klive has to remove that file. The details and checksums are kept in
+`rc2014-roms-readme.txt`. Its notice:
+
+```
+**************************************************************
+**                     Copyright notice                     **
+**                                                          **
+**  This software is very nearly 100% my own work so I am   **
+**  entitled to claim copyright and to grant licences to    **
+**  others.                                                 **
+**                                                          **
+**  You are free to use this software for non-commercial    **
+**  purposes provided it retains this copyright notice and  **
+**  is clearly credited to me where appropriate.            **
+**                                                          **
+**  You are free to modify this software as you see fit     **
+**  for your own use. You may also distribute derived       **
+**  works provided they remain free of charge, are          **
+**  appropriately credited and grant the same freedoms.     **
+**                                                          **
+**                    Stephen C Cousins                     **
+**************************************************************
+
+Thanks to all those who have contributed to this software,
+particularly:
+
+Jon Langseth for all the input, testing and encouragement during
+the conversion and extension for the LiNC80 SBC1.
+
+Bill Shen for porting to his Z280RC and Z80SBCRC systems.
+```
+
 ## The Southern Cross Monitor ROM by Craig R. S. Jones — MIT
 
 `src/public/roms/sc-scm18.rom` (shipped as `roms/sc-scm18.rom`) is the Southern Cross Monitor 1.8

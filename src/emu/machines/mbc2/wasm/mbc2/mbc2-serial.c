@@ -15,9 +15,6 @@
 
 #define MBC2_TX_BUFFER 64u
 #define MBC2_RX_BUFFER_MAX 128u
-/* The host's sides of the line: what it has not read yet, what it has not sent yet */
-#define MBC2_TX_HOST 4096u
-#define MBC2_RX_HOST 65536u
 
 static uint32_t mbc2Baud = 115200u;
 static uint32_t mbc2TargetBaud = 115200u;
@@ -29,34 +26,24 @@ static uint32_t mbc2TxTail;
 static uint8_t mbc2TxBusy;
 static uint8_t mbc2TxByte;
 static uint32_t mbc2TxLeft;
-static uint8_t mbc2TxHost[MBC2_TX_HOST];
-static uint32_t mbc2TxHostHead;
-static uint32_t mbc2TxHostTail;
 
-/* --- Receive: IOS's buffer, the byte on the line and its time left */
+/* --- Receive: IOS's buffer */
 static uint8_t mbc2RxBuffer[MBC2_RX_BUFFER_MAX];
 static uint32_t mbc2RxHead;
 static uint32_t mbc2RxTail;
 static uint32_t mbc2RxBufferSize = MBC2_RX_BUFFER_MAX;
-static uint8_t mbc2RxBusy;
-static uint8_t mbc2RxByte;
-static uint32_t mbc2RxLeft;
-static uint8_t mbc2RxHost[MBC2_RX_HOST];
-static uint32_t mbc2RxHostHead;
-static uint32_t mbc2RxHostTail;
-/* Paced: the line waits while IOS's buffer is full (D9). Off, as on the board: the byte is lost */
-static uint8_t mbc2RxPaced = 1u;
-static uint32_t mbc2RxLost;
-/* The host writes at a frame's start, but nobody types in step with the board's clock (`mbc2SerialRxWrite`) */
-#define MBC2_RX_GAP_MS 20u
-static uint16_t mbc2RxGap;
 
-/* A byte joins what waits to be sent to the machine; 0 when the queue is full */
-static uint8_t mbc2RxQueue(uint8_t value) {
-  if (mbc2RxHostHead - mbc2RxHostTail >= MBC2_RX_HOST) return 0u;
-  mbc2RxHost[mbc2RxHostHead++ & (MBC2_RX_HOST - 1u)] = value;
-  return 1u;
-}
+static uint32_t mbc2ByteTacts(void);
+static inline uint32_t mbc2RxCount(void) { return mbc2RxHead - mbc2RxTail; }
+static inline uint8_t mbc2RxFull(void) { return mbc2RxCount() >= mbc2RxBufferSize - 1u; }
+
+/* The byte on the line to IOS, and the host's side of both directions. Paced: the line waits while IOS's buffer is full (D9) */
+#define SERIAL_HOST_PREFIX mbc2
+#define SERIAL_HOST_RX_HELD() 0u
+#define SERIAL_HOST_RX_FULL() mbc2RxFull()
+#define SERIAL_HOST_BYTE_TACTS() mbc2ByteTacts()
+#define SERIAL_HOST_MS_TACTS() (mbc2ClockFrequency / 1000u * mbc2ClockMultiplier)
+#include "../../../common/wasm/serial-host.h"
 
 /* The terminal is the machine's screen (plan §3.1). Half a blink is half a second */
 #define VT_EXPORT_PREFIX mbc2
@@ -69,23 +56,12 @@ static void mbc2CheckRxIrq(void);
 
 static inline uint32_t mbc2TxCount(void) { return mbc2TxHead - mbc2TxTail; }
 static inline uint32_t mbc2TxFree(void) { return MBC2_TX_BUFFER - 1u - mbc2TxCount(); }
-static inline uint32_t mbc2RxCount(void) { return mbc2RxHead - mbc2RxTail; }
-static inline uint8_t mbc2RxFull(void) { return mbc2RxCount() >= mbc2RxBufferSize - 1u; }
 static inline uint8_t mbc2SerialBusy(void) { return mbc2TxBusy | mbc2RxBusy; }
 
 /* One byte on the line, in T-states */
 static uint32_t mbc2ByteTacts(void) {
   const uint64_t clock = (uint64_t)mbc2ClockFrequency * mbc2ClockMultiplier * 10u;
   return (uint32_t)((clock + mbc2Baud / 2u) / mbc2Baud);
-}
-
-/* The next byte from the host starts on an idle line, if there is one and it may */
-static void mbc2RxStart(void) {
-  if (mbc2RxBusy || mbc2RxHostHead == mbc2RxHostTail) return;
-  if (mbc2RxPaced && mbc2RxFull()) return;
-  mbc2RxByte = mbc2RxHost[mbc2RxHostTail++ & (MBC2_RX_HOST - 1u)];
-  mbc2RxLeft = mbc2ByteTacts();
-  mbc2RxBusy = 1u;
 }
 
 /* The line moves on by `tacts`. What a step has left over goes to the next byte, so a stream keeps its rate */
@@ -97,9 +73,7 @@ static void MBC2_NOINLINE mbc2SerialAdvance(uint32_t tacts) {
       break;
     }
     rest -= mbc2TxLeft;
-    /* --- The host's ring drops its oldest byte when nobody reads it */
-    if (mbc2TxHostHead - mbc2TxHostTail >= MBC2_TX_HOST) mbc2TxHostTail++;
-    mbc2TxHost[mbc2TxHostHead++ & (MBC2_TX_HOST - 1u)] = mbc2TxByte;
+    mbc2TxHostPut(mbc2TxByte);
     vtReceive(mbc2TxByte);
     mbc2TxBusy = 0u;
     if (mbc2TxCount() == 0u) break;
@@ -154,11 +128,7 @@ static void mbc2ResetSerial(uint8_t powerOn) {
   mbc2TxBusy = 0u;
   mbc2TxLeft = 0u;
   mbc2RxHead = mbc2RxTail = 0u;
-  mbc2RxBusy = 0u;
-  mbc2RxLeft = 0u;
-  mbc2RxHostHead = mbc2RxHostTail = 0u;
-  mbc2RxLost = 0u;
-  if (powerOn) mbc2TxHostHead = mbc2TxHostTail = 0u;
+  mbc2SerialHostReset(powerOn);
 }
 
 /* --- The host's side. The speed takes effect at the next RESET, as IOS reads it from its EEPROM (RP §9) */
@@ -167,33 +137,6 @@ uint32_t mbc2SerialGetBaud(void) { return mbc2Baud; }
 void mbc2SerialSetPaced(uint32_t paced) { mbc2RxPaced = paced ? 1u : 0u; }
 /* 64 or 128 (RP Q1); at power-on, since it is part of the firmware */
 void mbc2SerialSetRxBuffer(uint32_t size) { mbc2RxBufferSize = size == 64u ? 64u : MBC2_RX_BUFFER_MAX; }
-/* A byte for the machine; 0 when the queue is full */
-uint32_t mbc2SerialRxWrite(uint32_t value) {
-  const uint8_t idle = !mbc2RxBusy;
-  if (!mbc2RxQueue((uint8_t)value)) return 0u;
-  mbc2RxStart();
-  if (idle && mbc2RxBusy) {
-    /*
-     * The first character on an idle line starts at some moment of the next 20 ms. Without this it always came at the
-     * same moment of a frame, and a Systick that started on a frame's edge met it again and again. FUZIX's interrupt
-     * handler has a window of about 40 us in which a second interrupt destroys its saved stack pointer: on the board
-     * that is one key in thousands, here it was nearly every boot. The steps of 0.618 spread the moments evenly and are
-     * part of the machine's state, so a replay repeats them.
-     */
-    mbc2RxGap += 40503u;
-    mbc2RxLeft += (uint32_t)(((uint64_t)(mbc2ClockFrequency / 1000u * mbc2ClockMultiplier * MBC2_RX_GAP_MS) * mbc2RxGap) >> 16);
-  }
-  return 1u;
-}
-/* Drops what the host has not sent yet */
-void mbc2SerialRxClear(void) { mbc2RxHostTail = mbc2RxHostHead; }
-/* Bytes the host queued that have not reached IOS's buffer */
-uint32_t mbc2SerialRxPending(void) { return mbc2RxHostHead - mbc2RxHostTail + mbc2RxBusy; }
+#include "../../../common/wasm/serial-host.c"
 uint32_t mbc2SerialGetRxCount(void) { return mbc2RxCount(); }
-uint32_t mbc2SerialGetRxLost(void) { return mbc2RxLost; }
 uint32_t mbc2SerialGetTxFree(void) { return mbc2TxFree(); }
-/* The next byte the terminal received, or FFFFFFFFh */
-uint32_t mbc2SerialTxRead(void) {
-  if (mbc2TxHostHead == mbc2TxHostTail) return 0xffffffffu;
-  return mbc2TxHost[mbc2TxHostTail++ & (MBC2_TX_HOST - 1u)];
-}

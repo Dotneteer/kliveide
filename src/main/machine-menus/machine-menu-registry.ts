@@ -19,7 +19,8 @@ import {
   MI_SOUTHERN_CROSS,
   MI_TEC1,
   MI_TEC1G,
-  MI_MBC2
+  MI_MBC2,
+  MI_RC2014
 } from "@common/machines/constants";
 import { zx8081TapeMenuRenderer } from "./zx8081-menus";
 import { tapeMenuRenderer, spectrumIdeRenderer, diskMenuRenderer, ulaHardwareRenderer } from "./zx-specrum-menus";
@@ -36,6 +37,7 @@ import { scHardwareRenderer } from "./sc-menus";
 import { tec1HardwareRenderer } from "./tec1-menus";
 import { tec1gHardwareRenderer } from "./tec1g-menus";
 import { mbc2HardwareRenderer } from "./mbc2-menus";
+import { rc2014HardwareRenderer } from "./rc2014-menus";
 import {
   hotkeyMenuRenderer,
   soundOutputMenuRenderer,
@@ -115,6 +117,10 @@ export const machineMenuRegistry: Record<string, MachineMenuInfo> = {
   [MI_MBC2]: {
     // --- The clock, the terminal and the serial line (`mbc2-menus.ts`)
     hardwareItems: mbc2HardwareRenderer
+  },
+  [MI_RC2014]: {
+    // --- The ROM chip, the terminal and the serial line (`rc2014-menus.ts`)
+    hardwareItems: rc2014HardwareRenderer
   },
   [MI_TEC1]: {
     // --- The clock, the front panel's latch view and the I/O log (`tec1-menus.ts`)

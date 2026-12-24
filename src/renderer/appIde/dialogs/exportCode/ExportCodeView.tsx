@@ -78,6 +78,20 @@ export const ExportCodeView = ({ vm, dispatch }: ExportCodeViewProps) => {
         />
       </DialogRow>
 
+      {vm.romBank.kind === "shown" && (
+        <DialogRow label={t("dialog.exportCode.field.romBank")}>
+          <div className={styles.dropdownWrapper} data-testid="export-rom-bank">
+            <Dropdown
+              placeholder={t("dialog.exportCode.selectPlaceholder")}
+              options={vm.romBank.options}
+              initialValue={vm.romBank.value}
+              width={92}
+              onChanged={(romBank) => edit({ romBank })}
+            />
+          </div>
+        </DialogRow>
+      )}
+
       {vm.loader.kind === "shown" && (
         <DialogRow rows={true}>
           <Checkbox

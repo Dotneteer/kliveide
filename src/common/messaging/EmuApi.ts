@@ -544,6 +544,11 @@ class EmuApiImpl {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
+  /** The RC2014's serial chip, its memory map and its Compact Flash card */
+  async getRc2014State(): Promise<Rc2014State> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
   async getTec1IoState(): Promise<Tec1IoState> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
@@ -1028,9 +1033,9 @@ class EmuApiImpl {
 
   /**
    * The Serial Terminal (`dev/plans/TEC1G_PLAN.md` §3.7, D14): the bytes the running machine sent on its serial line
-   * since the last call.
+   * since the last call. Here and below, `port` picks the line of a machine that has more than one, from 0 up.
    */
-  async serialReceive(): Promise<SerialByte[]> {
+  async serialReceive(_port?: number): Promise<SerialByte[]> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
@@ -1038,17 +1043,20 @@ class EmuApiImpl {
    * Queues bytes for the running machine to receive on its serial line, at the line's pace; resolves to how many
    * the queue took.
    */
-  async serialSend(_bytes: number[]): Promise<number> {
+  async serialSend(_bytes: number[], _port?: number): Promise<number> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
-  /** The running machine's serial line: its baud and the bytes still waiting to go out to it */
-  async getSerialStatus(): Promise<{ baud: number; pending: number }> {
+  /**
+   * The running machine's serial line: its baud and the bytes still waiting to go out to it, and the names of the
+   * machine's lines when it has more than one
+   */
+  async getSerialStatus(_port?: number): Promise<{ baud: number; pending: number; ports?: readonly string[] }> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
   /** Forgets every byte still waiting to go out to the running machine */
-  async serialClear(): Promise<void> {
+  async serialClear(_port?: number): Promise<void> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
@@ -2009,6 +2017,56 @@ export type Mbc2IosState = {
   /** The port expander's ports A and B; absent without the module. A 1 in `inputs` is an input pin */
   gpio?: { pins: number; inputs: number }[];
   clockHz: number;
+};
+
+/** One serial line of the RC2014 as its panel shows it */
+export type Rc2014SerialPort = {
+  baud: number;
+  /** RTS asks the terminal to stop */
+  rtsHigh: boolean;
+  /** Characters in the chip's receive buffer, and those the terminal has not sent yet */
+  received: number;
+  waiting: number;
+  lost: number;
+};
+
+/** The RC2014 as its Serial and Memory panels show it (`Rc2014WasmV2Machine.getRc2014State`) */
+export type Rc2014State = {
+  irqLine: boolean;
+  ports: Rc2014SerialPort[];
+  /** The 68B50's registers; absent with an SIO */
+  acia?: { control: number; status: number };
+  /** The SIO's: the write registers 0-7 and the read registers 0-2 of each channel */
+  sio?: {
+    channels: { write: number[]; read: number[] }[];
+    vector: number;
+    /** `SIO_CAUSES`, a bit each */
+    underService: number;
+    /** How often a program chose a synchronous mode, which Klive does not have */
+    syncModes: number;
+  };
+  memory: {
+    /** The ROM is out for RAM, or the Zed's paging is on; absent on a kit without paging */
+    page?: boolean;
+    /** The Zed's page numbers, a window each */
+    windows?: number[];
+    romBank: number;
+    romPages: number;
+    /** The 64K in parts; no label: nothing answers there */
+    map: { start: number; end: number; label?: string }[];
+  };
+  /** The Compact Flash module; absent on a kit without one. `sectors` is 0 without a card */
+  card?: {
+    sectors: number;
+    isProtected: boolean;
+    lba: number;
+    count: number;
+    /** The byte of the sector the next transfer takes */
+    position: number;
+    eightBit: boolean;
+    status: number;
+    error: number;
+  };
 };
 
 /** The TEC-1G's ports, LCD, serial line and NMI as its Ports panel shows them (`Tec1gWasmV2Machine.getTec1gIoState`) */

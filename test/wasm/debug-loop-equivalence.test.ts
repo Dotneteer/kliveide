@@ -17,6 +17,7 @@ import { createScSession } from "../harness/southernCross";
 import { createTec1Session } from "../harness/tec1";
 import { createTec1gSession } from "../harness/tec1g";
 import { createMbc2Session } from "../harness/mbc2";
+import { createRc2014Session } from "../harness/rc2014";
 import { bootMachineToBasic, createC64Machine } from "../harness/c64/machine";
 
 /**
@@ -176,6 +177,12 @@ const MACHINES: Record<string, () => Promise<Setup>> = {
     const s = await createTec1gSession({ rom: "mon1b", nmi: "keypad", mon3: false });
     s.runFrames(20);
     return { machine: s.machine as unknown as Machine, prefix: "tec1g", base: 0x0a00, counter: 0x0e00, di: true, port: 0x0003 };
+  },
+  // --- The program and its counter in the RAM, and the port of the 68B50's data; nothing interrupts
+  rc2014: async () => {
+    const s = await createRc2014Session({ rom: [0x18, 0xfe] });
+    s.runFrames(2);
+    return { machine: s.machine as unknown as Machine, prefix: "rc2014", base: 0x9000, counter: 0xa000, di: true, port: 0x0081 };
   },
   // --- The program and its counter in the common bank, and the port SERIAL RX (01h); nothing interrupts
   mbc2: async () => {

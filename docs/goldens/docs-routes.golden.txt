@@ -179,6 +179,7 @@
 /en/guides/machines/commodore-64/index.html
 /en/guides/machines/enterprise/index.html
 /en/guides/machines/ht1080z/index.html
+/en/guides/machines/rc2014/index.html
 /en/guides/machines/sam-coupe/index.html
 /en/guides/machines/southern-cross/index.html
 /en/guides/machines/tec-1/index.html
@@ -838,6 +839,7 @@
 /en/reference/z80-assembler/macros/index.html
 /en/reference/z80-assembler/modules/index.html
 /en/reference/z80-assembler/pragmas/index.html
+/en/reference/z80-assembler/rc2014/index.html
 /en/reference/z80-assembler/sam-coupe/index.html
 /en/reference/z80-assembler/southern-cross/index.html
 /en/reference/z80-assembler/statements/index.html

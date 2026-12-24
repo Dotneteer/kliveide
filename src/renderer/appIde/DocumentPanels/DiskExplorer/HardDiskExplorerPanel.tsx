@@ -4,6 +4,8 @@ import classnames from "classnames";
 import type { DocumentProps } from "@renderer/features/documents/DocumentsContainer";
 import type { HardDiskView } from "@common/diskfs/hardDisk";
 import type { DiskEdit } from "@common/diskfs/edit";
+import { cpmNameWithoutUser } from "@common/diskfs/cpmfs";
+import { hostFileToDiskFiles } from "@common/diskfs/importFiles";
 import type { DiskFileEntry } from "@common/diskfs/types";
 import type { MessageKey } from "@common/i18n/keys.generated";
 import { useT } from "@common/i18n/useT";
@@ -130,6 +132,10 @@ const HardDiskExplorer = ({ document }: Pick<DocumentProps, "document">) => {
     for (const host of picked) {
       const name = host.replace(/^.*[\\/]/, "");
       const bytes = await mainApi.readBinaryFile(host).catch(() => undefined);
+      if (data?.info?.system === "CP/M") {
+        if (bytes) await edit({ kind: "add", files: hostFileToDiskFiles(name, bytes, { system: "cpm" }), replace: true });
+        continue;
+      }
       if (bytes === undefined) {
         // --- Not a file: a folder, copied with what it holds
         await mainApi.copyFolderToHardDisk(filePath, host, inDir(name), vs.partition);
@@ -152,7 +158,9 @@ const HardDiskExplorer = ({ document }: Pick<DocumentProps, "document">) => {
   if (loadError) return <EmptyState tone="error" motif={false} message={loadError} />;
   if (!data) return null;
 
-  const view = vs.view ?? "files";
+  const view = data.regions ? (vs.view ?? "files") : "files";
+  // --- A CP/M drive (an RC2014's card) has no folders and no volume map
+  const flat = data.info?.system === "CP/M";
   const editable = !busy && !!data.info;
   const leafName = (f: DiskFileEntry) => f.name.slice(f.name.lastIndexOf("/") + 1);
 
@@ -200,7 +208,7 @@ const HardDiskExplorer = ({ document }: Pick<DocumentProps, "document">) => {
             ariaLabel={t("panels.diskExplorer.partition")}
             options={data.partitions.map((p) => ({
               value: String(p.index),
-              label: t("panels.diskExplorer.partitionItem", { index: p.index + 1, size: formatSize(p.sectorCount * 512) })
+              label: p.label ?? t("panels.diskExplorer.partitionItem", { index: p.index + 1, size: formatSize(p.sectorCount * 512) })
             }))}
             initialValue={String(data.partition ?? 0)}
             onChanged={(v) => change((s) => ((s.partition = Number(v)), (s.dir = ""), (s.selected = undefined)))}
@@ -209,14 +217,14 @@ const HardDiskExplorer = ({ document }: Pick<DocumentProps, "document">) => {
         <PanelHeaderActions>
           <PanelHeaderGroup>
             <SmallIconButton iconName="files" title={t("panels.diskExplorer.viewFiles")} selected={view === "files"} clicked={() => change((s) => (s.view = "files"))} />
-            <SmallIconButton iconName="spr-grid" title={t("panels.diskExplorer.viewLayout")} selected={view === "layout"} clicked={() => change((s) => (s.view = "layout"))} />
+            <SmallIconButton iconName="spr-grid" title={t("panels.diskExplorer.viewLayout")} enable={!!data.regions} selected={view === "layout"} clicked={() => change((s) => (s.view = "layout"))} />
           </PanelHeaderGroup>
           <PanelHeaderGroup>
             <SmallIconButton iconName="arrow-up" title={t("panels.diskExplorer.folderUp")} enable={!!vs.dir} clicked={() => change((s) => ((s.dir = (s.dir ?? "").split("/").slice(0, -1).join("/")), (s.selected = undefined)))} />
             <SmallIconButton
               iconName="folder"
               title={t("panels.diskExplorer.newFolder")}
-              enable={editable}
+              enable={editable && !flat}
               clicked={act(async () => {
                 const name = await askName(t("panels.diskExplorer.newFolderName"));
                 if (name) await edit({ kind: "mkdir", path: inDir(name) });
@@ -228,7 +236,7 @@ const HardDiskExplorer = ({ document }: Pick<DocumentProps, "document">) => {
               title={t("panels.diskExplorer.extract")}
               enable={!!selected && !selected.isDirectory && !selected.deleted}
               clicked={act(async () => {
-                const target = await mainApi.showSaveFileDialog({ title: t("panels.diskExplorer.extractTitle"), defaultPath: leafName(selected!), settingsId: "diskExplorer.extractFolder" });
+                const target = await mainApi.showSaveFileDialog({ title: t("panels.diskExplorer.extractTitle"), defaultPath: flat ? cpmNameWithoutUser(selected!.name) : leafName(selected!), settingsId: "diskExplorer.extractFolder" });
                 if (target) await mainApi.saveBinaryFile(target, await mainApi.readHardDiskFile(filePath, selected!.name, vs.partition));
               })}
             />

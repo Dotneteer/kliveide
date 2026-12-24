@@ -167,6 +167,10 @@
 /images/en/guides/machines/enterprise/ep-keyboard.webp
 /images/en/guides/machines/enterprise/ep-nick-panel.webp
 /images/en/guides/machines/enterprise/ep-run.webp
+/images/en/guides/machines/rc2014/monitor.webp
+/images/en/guides/machines/rc2014/run.webp
+/images/en/guides/machines/rc2014/serial-panel.webp
+/images/en/guides/machines/rc2014/zed.webp
 /images/en/guides/machines/sam-coupe/sam-keyboard.webp
 /images/en/guides/machines/timex-scorpion/scorpion.webp
 /images/en/guides/machines/timex-scorpion/timex-rom-setting.webp

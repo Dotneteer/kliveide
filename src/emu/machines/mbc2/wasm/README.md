@@ -21,6 +21,7 @@ interrupts, the disks, the clock module, the port expander and its printer port.
 | `mbc2-serial.c` | The serial line, byte by byte, with IOS's two buffers |
 | `mbc2-boot.c` | IOS's boot: the menu, the kept settings, the program it loads, the Z80 held in reset meanwhile |
 | `mbc2-iload.kz80.asm` | Klive's Intel HEX loader; `mbc2-iload.h` is its image, made by `test/mbc2-hw/iload.test.ts` |
+| `common/wasm/serial-host.h`, `.c` | The host's half of the line (the terminal's typing, the paced queue), shared with the RC2014 |
 | `common/wasm/vt-terminal.c` | The terminal: grid, cursor, VT100 sequences, picture. Shared: prefix macros, no machine in it |
 | `mbc2-lights.c` | HALT, IO_OP, IOS, USER and SD as lights |
 

@@ -17,7 +17,7 @@ import {
   MI_SAM_COUPE,
   MI_SOUTHERN_CROSS,
   MI_TEC1,
-  MI_TEC1G, MI_MBC2,
+  MI_TEC1G, MI_MBC2, MI_RC2014,
   MI_TVC
 } from "@common/machines/constants";
 import { isIntelHexProblem, readIntelHex, type IntelHexProblem } from "@common/utils/intelHex";
@@ -34,6 +34,9 @@ import {
   placeTec1gCode,
   tec1gPlacementOptionsOf
 } from "@common/tec1g/codePlacement";
+import { rc2014ProfileOf, rc2014RomSizeOf } from "@emu/machines/rc2014/rc2014Profiles";
+import { describeRc2014PlacementProblem, isRc2014PlacementProblem, placeRc2014Code, rc2014RunRefusal } from "@common/rc2014/codePlacement";
+import { offerRc2014Monitor } from "./machine-menus/rc2014-menus";
 import { describeMbc2PlacementProblem, isMbc2PlacementProblem, placeMbc2Code } from "@common/mbc2/codePlacement";
 import { c64ModelRefusal, type C64Part } from "@emu/machines/commodore/c64/c64Profiles";
 import type { CodeToInject } from "@common/abstractions/CodeToInject";
@@ -197,14 +200,14 @@ function describeIntelHexProblem(problem: IntelHexProblem, file: string): string
 }
 
 /**
- * An Intel HEX program (`dev/plans/TEC1G_PLAN.md` §3.8): on the Southern Cross, the TEC-1, the TEC-1G or the Z80-MBC2, into
- * RAM by Run's placement rules and started as Run starts code: through the monitor's GO, or by IOS's boot.
+ * An Intel HEX program (`dev/plans/TEC1G_PLAN.md` §3.8): on the Southern Cross, the TEC-1, the TEC-1G, the Z80-MBC2
+ * or the RC2014, placed by Run's rules and started as Run starts code: by the monitor, by IOS's boot, or as the ROM.
  * The file's start record, when it has one, is the entry; otherwise its lowest address. Refused on other machines.
  */
 async function loadIntelHexProgram(filename: string): Promise<string | undefined> {
   const emulatorState = mainStore.getState()?.emulatorState;
   const machineId = emulatorState?.machineId;
-  if (machineId !== MI_SOUTHERN_CROSS && machineId !== MI_TEC1 && machineId !== MI_TEC1G && machineId !== MI_MBC2) {
+  if (machineId !== MI_SOUTHERN_CROSS && machineId !== MI_TEC1 && machineId !== MI_TEC1G && machineId !== MI_MBC2 && machineId !== MI_RC2014) {
     const name = machineRegistry.find((m) => m.machineId === machineId)?.displayName;
     return name ? t("messages.intelHex.otherMachine", { machine: name }) : t("messages.intelHex.noMachine");
   }
@@ -218,7 +221,12 @@ async function loadIntelHexProgram(filename: string): Promise<string | undefined
   if (isIntelHexProblem(image)) return describeIntelHexProblem(image, path.basename(filename));
   const segments = image.segments.map((s) => ({ startAddress: s.address, emittedCode: s.data }));
   let placement: { segments: { startAddress: number; emittedCode: ArrayLike<number> }[]; entry: number };
-  if (machineId === MI_MBC2) {
+  if (machineId === MI_RC2014) {
+    const rc2014 = placeRc2014Code(segments, image.start, rc2014RomSizeOf(emulatorState?.modelId));
+    if (isRc2014PlacementProblem(rc2014)) return describeRc2014PlacementProblem(rc2014);
+    if (rc2014.target === "ram" && !(await offerRc2014Monitor())) return rc2014RunRefusal(rc2014ProfileOf(emulatorState?.modelId));
+    placement = rc2014;
+  } else if (machineId === MI_MBC2) {
     const mbc2 = placeMbc2Code(segments, image.start);
     if (isMbc2PlacementProblem(mbc2)) return describeMbc2PlacementProblem(mbc2);
     placement = mbc2;

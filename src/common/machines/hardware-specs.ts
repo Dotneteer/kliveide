@@ -50,7 +50,8 @@ import {
   MI_SOUTHERN_CROSS,
   MI_TEC1,
   MI_TEC1G,
-  MI_MBC2
+  MI_MBC2,
+  MI_RC2014
 } from "./constants";
 import {
   ZX80_ROM,
@@ -110,7 +111,10 @@ import { SC_CLOCK_FAST, SC_TACTS_IN_FRAME } from "@emu/machines/southernCross/sc
 import { SC_MONITOR_ROM, SC_ROM_SIZE } from "@emu/machines/southernCross/ScRoms";
 import { TEC1_CLOCK_1F, TEC1_CLOCK_CRYSTAL, tec1TactsInFrame } from "@emu/machines/tec1/tec1MachineInfo";
 import { TEC1G_CLOCK_FAST, tec1gTactsInFrame } from "@emu/machines/tec1g/tec1gMachineInfo";
-import { MBC2_CLOCK_LOW, MBC2_RAM_KB, MBC2_SCREEN_HEIGHT, MBC2_SCREEN_WIDTH, mbc2TactsInFrame } from "@emu/machines/mbc2/mbc2MachineInfo";
+import { MBC2_CLOCK_LOW, MBC2_RAM_KB, mbc2TactsInFrame } from "@emu/machines/mbc2/mbc2MachineInfo";
+import { RC2014_MONITOR_ROM } from "@emu/machines/rc2014/Rc2014Roms";
+import { RC2014_CLOCK, RC2014_PROFILES, RC2014_TACTS_IN_FRAME } from "@emu/machines/rc2014/rc2014Profiles";
+import { TERMINAL_SCREEN_HEIGHT, TERMINAL_SCREEN_WIDTH } from "@emu/machines/z80board/terminalScreen";
 import { TEC1G_MON3_ROM } from "@emu/machines/tec1g/Tec1gRoms";
 import { TEC1_MON1_ROM, TEC1_MON1B_ROM, TEC1_MON1B2_ROM, TEC1_SCM18_1F_ROM, type Tec1RomImage } from "@emu/machines/tec1/Tec1Roms";
 import { getP3RomSet } from "@emu/machines/zxSpectrumP3e/p3RomSets";
@@ -129,6 +133,9 @@ function text(value: SpecText | undefined): string | undefined {
   if (value === undefined) return undefined;
   return typeof value === "string" ? value : t(value.key, value.args);
 }
+
+/** The monitor of the RC2014 kits that run it */
+const RC2014_ROM: RomSource = { id: RC2014_MONITOR_ROM.name, kb: RC2014_MONITOR_ROM.size / 1024 };
 
 /** One ROM image the machine loads */
 export type RomImage = { id: string; kb: number; role?: string };
@@ -812,10 +819,10 @@ export const HARDWARE_SPECS: Readonly<Record<string, MachineSpecs>> = {
       ramKb: MBC2_RAM_KB,
       display: {
         kind: "terminal",
-        width: MBC2_SCREEN_WIDTH,
-        height: MBC2_SCREEN_HEIGHT,
-        rasterWidth: MBC2_SCREEN_WIDTH,
-        rasterHeight: MBC2_SCREEN_HEIGHT,
+        width: TERMINAL_SCREEN_WIDTH,
+        height: TERMINAL_SCREEN_HEIGHT,
+        rasterWidth: TERMINAL_SCREEN_WIDTH,
+        rasterHeight: TERMINAL_SCREEN_HEIGHT,
         colours: tx("hardware.colours.monochrome"),
         text: tx("hardware.text.mbc2")
       },
@@ -824,6 +831,39 @@ export const HARDWARE_SPECS: Readonly<Record<string, MachineSpecs>> = {
       media: [],
       input: [{ label: tx("hardware.input.keyboard"), value: tx("hardware.keyboard.mbc2") }]
     }
+  },
+  [MI_RC2014]: {
+    // --- rc2014Profiles.ts, wasm/rc2014/ (`dev/plans/RC2014_PLAN.md`, the research pack `dev/research/rc2014/README.md`): the
+    // --- shipped monitor, or on the Zed Pro the user's ROM; no video and no sound; the picture is the terminal's
+    base: {
+      cpu: "Zilog Z80",
+      clockHz: RC2014_CLOCK,
+      rom: [RC2014_ROM],
+      ramKb: RC2014_PROFILES[0].ramKb,
+      display: {
+        kind: "terminal",
+        width: TERMINAL_SCREEN_WIDTH,
+        height: TERMINAL_SCREEN_HEIGHT,
+        rasterWidth: TERMINAL_SCREEN_WIDTH,
+        rasterHeight: TERMINAL_SCREEN_HEIGHT,
+        colours: tx("hardware.colours.monochrome"),
+        text: tx("hardware.text.mbc2")
+      },
+      timing: { unit: "T-states", perFrame: RC2014_TACTS_IN_FRAME, note: tx("hardware.timing.mbc2") },
+      sound: [],
+      media: [],
+      input: [{ label: tx("hardware.input.keyboard"), value: tx("hardware.keyboard.mbc2") }]
+    },
+    models: Object.fromEntries(
+      RC2014_PROFILES.slice(1).map(({ modelId, ramKb, runsMonitor, compactFlash }) => [
+        modelId,
+        {
+          ramKb,
+          rom: runsMonitor ? [RC2014_ROM] : [],
+          media: compactFlash ? [{ text: tx("hardware.media.compactFlash"), chip: tx("hardware.chip.compactFlash") }] : []
+        }
+      ])
+    )
   },
   [MI_ZX80]: {
     base: {

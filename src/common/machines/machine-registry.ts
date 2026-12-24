@@ -45,7 +45,8 @@ import {
   MI_SOUTHERN_CROSS,
   MI_TEC1,
   MI_TEC1G,
-  MI_MBC2
+  MI_MBC2,
+  MI_RC2014
 } from "./constants";
 import {
   MEDIA_C64_CARTRIDGE,
@@ -67,6 +68,8 @@ import { TEC1G_FRONT_PANEL_ID } from "@emu/machines/tec1g/tec1gFrontPanel";
 import { TEC1G_PORT_MAP } from "@common/tec1g/portMap";
 import { MBC2_MODELS } from "@emu/machines/mbc2/mbc2MachineInfo";
 import { MBC2_PORT_MAP } from "@common/mbc2/portMap";
+import { RC2014_MODELS, rc2014ProfileOf } from "@emu/machines/rc2014/rc2014Profiles";
+import { rc2014PortMapOf } from "@common/rc2014/portMap";
 import { DisassemblyOptions, MemorySection } from "@renderer/appIde/disassemblers/common-types";
 import { Z80Disassembler } from "@renderer/appIde/disassemblers/z80-disassembler/z80-disassembler";
 import { ZxSpectrum48CustomDisassembler } from "@renderer/appIde/disassemblers/z80-disassembler/zx-spectrum-48-disassembler";
@@ -1047,6 +1050,39 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
       ) => new Z80Disassembler(memorySections, memoryContents, partitionLabels, options),
       // --- IN A,(n) and OUT (n),A name the port, and a STORE after LD A,n the IOS operation
       [CT_CUSTOM_DISASSEMBLER]: () => new PortCommentDisassembler(MBC2_PORT_MAP),
+      [CT_DISASSEMBLER_VIEW]: {
+        showRamOption: false,
+        showScreenOption: false
+      }
+    }
+  },
+  {
+    // --- `dev/plans/RC2014_PLAN.md`: the RC2014, a Z80 on a backplane with plug-in modules; a model is a kit. Its screen is
+    // --- a serial terminal
+    machineId: MI_RC2014,
+    displayName: "RC2014",
+    charSet: ScChars,
+    features: {
+      [MF_ALLOW_SCAN_LINES]: false,
+      [MF_INJECT_SUPPORT]: true,
+      // --- The shared execution-history recorder and the access profile (`wasm/rc2014/rc2014.c`)
+      [MF_EXEC_HISTORY]: true,
+      [MF_PROFILE]: true,
+      // --- Its whole state is the core's memory; every input is in the export contract (`exportContract.ts`)
+      [MF_REVERSE_DEBUG]: true
+    },
+    models: RC2014_MODELS,
+    toolInfo: {
+      [CT_DISASSEMBLER]: (
+        memorySections: MemorySection[],
+        memoryContents: Uint8Array,
+        partitionLabels?: string[],
+        options?: DisassemblyOptions
+      ) => new Z80Disassembler(memorySections, memoryContents, partitionLabels, options),
+      // --- IN A,(n) and OUT (n),A name the register, and a control byte loaded into A its settings
+      // --- The disassembly does not know whether the Digital I/O module is plugged in
+      [CT_CUSTOM_DISASSEMBLER]: (context?: CustomDisassemblyContext) =>
+        new PortCommentDisassembler(rc2014PortMapOf(rc2014ProfileOf(context?.modelId), { digitalIo: true })),
       [CT_DISASSEMBLER_VIEW]: {
         showRamOption: false,
         showScreenOption: false

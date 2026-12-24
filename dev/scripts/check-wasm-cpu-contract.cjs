@@ -287,6 +287,19 @@ const wasmCpuContract = [
     // --- No Spectrum device: its I/O is IOS, the firmware of its microcontroller
     forbiddenIncludeFragments: ["zxSpectrum/wasm/common/"],
     requiredExports: ["mbc2GetCpuAf", "mbc2GetCpuBc", "mbc2GetCpuDe", "mbc2GetCpuHl", "mbc2GetCpuPc", "mbc2GetCpuSp"]
+  },
+  {
+    id: "rc2014",
+    label: "RC2014",
+    mode: "z80",
+    buildScript: resolve(root, "dev/scripts/build-rc2014-wasm.cjs"),
+    buildEntrySource: resolve(root, "src/emu/machines/rc2014/wasm/rc2014/rc2014.c"),
+    cpuAdapterSource: resolve(root, "src/emu/machines/rc2014/wasm/rc2014/rc2014.c"),
+    artifact: resolve(root, "src/emu/machines/rc2014/wasm/dist/rc2014.wasm"),
+    include: '#include "../../../../z80/wasm/z80.c"',
+    // --- No Spectrum device: its I/O is a serial chip on the backplane
+    forbiddenIncludeFragments: ["zxSpectrum/wasm/common/"],
+    requiredExports: ["rc2014GetCpuAf", "rc2014GetCpuBc", "rc2014GetCpuDe", "rc2014GetCpuHl", "rc2014GetCpuPc", "rc2014GetCpuSp"]
   }
 ];
 

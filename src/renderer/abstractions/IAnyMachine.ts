@@ -182,13 +182,15 @@ export interface IAnyMachine extends IAnyCpu, IMachineEventHandler {
   /**
    * A machine with a serial line the Serial Terminal talks to (`dev/plans/TEC1G_PLAN.md` §3.7, D14): the bytes the
    * machine sent since the last call (`framingError` set on a byte whose stop bit was 0, a break when it is 00h),
-   * queueing bytes for it to receive (returns how many were taken), the bytes still waiting, and the line's baud
+   * queueing bytes for it to receive (returns how many were taken), the bytes still waiting, and the line's baud.
+   * A machine with more lines than one names them in `serialPorts`, and `port` is a name's index
    */
-  serialReceive?(): SerialByte[];
-  serialSend?(bytes: ArrayLike<number>): number;
-  serialPending?(): number;
-  serialClear?(): void;
-  getSerialBaud?(): number;
+  readonly serialPorts?: readonly string[];
+  serialReceive?(port?: number): SerialByte[];
+  serialSend?(bytes: ArrayLike<number>, port?: number): number;
+  serialPending?(port?: number): number;
+  serialClear?(port?: number): void;
+  getSerialBaud?(port?: number): number;
   setSerialBaud?(baud: number): void;
 
   /**
@@ -313,7 +315,7 @@ export interface IAnyMachine extends IAnyCpu, IMachineEventHandler {
    * @param model Machine model to use for code execution
    * @param additionalInfo Additional information for code execution
    */
-  getCodeInjectionFlow(model: string, additionalInfo?: any): Promise<CodeInjectionFlow>;
+  getCodeInjectionFlow(model: string, additionalInfo?: any, code?: CodeToInject): Promise<CodeInjectionFlow>;
 
   /**
    * The flow that starts the tape in the deck loading after a reset: `LOAD ""` on a 48K, the Tape

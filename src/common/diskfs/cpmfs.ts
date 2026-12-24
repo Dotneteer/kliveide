@@ -10,7 +10,8 @@ import {
 } from "./types";
 
 /*
- * CP/M on the Z80-MBC2's disks (`dev/plans/Z80_MBC2_PLAN.md` §5.5): the 8 MB `DSxNyy.DSK` files of its SD card. The
+ * CP/M on the Z80-MBC2's disks (`dev/plans/Z80_MBC2_PLAN.md` §5.5): the 8 MB `DSxNyy.DSK` files of its SD card. A drive of an
+ * RC2014's Compact Flash card has the same layout, but the last one is shorter (`cpmCard.ts`). The
  * layout is `dev/research/z80-mbc2/README.md` §6.2: 512 tracks of 32 sectors of 512 bytes, 4K blocks with 16-bit numbers,
  * 512 directory entries in blocks 0-3, two 16K extents to an entry, and none or one reserved track before the directory.
  *
@@ -70,12 +71,19 @@ export function reservedTracksOfName (fileName: string): CpmReservedTracks | und
   return Number(match[2]) === 0 ? 1 : 0;
 }
 
+/** What the caller knows of a drive that is not a file of its own: `CpmFileSystem` then takes any size */
+export type CpmDriveLayout = {
+  reserved: CpmReservedTracks;
+  /** What `info()` calls it */
+  format: string;
+};
+
 type DirectoryState = "invalid" | "blank" | "used";
 
 /** What is at the place where a layout has its directory */
 function directoryState (bytes: Uint8Array, reserved: CpmReservedTracks): DirectoryState {
   const at = reserved * CPM_TRACK_SIZE;
-  const blocks = (CPM_DISK_SIZE - at) / CPM_BLOCK_SIZE;
+  const blocks = Math.floor((bytes.length - at) / CPM_BLOCK_SIZE);
   let state: DirectoryState = "blank";
   for (let i = 0; i < ENTRIES; i++) {
     const e = bytes.subarray(at + i * ENTRY_SIZE, at + (i + 1) * ENTRY_SIZE);
@@ -167,11 +175,12 @@ export class CpmFileSystem implements DiskFileSystem {
   /** Blocks on the disk, the directory's among them */
   private readonly blockCount: number;
 
-  constructor (image: Uint8Array, fileName = "") {
-    this.reservedTracks = findLayout(image, fileName);
+  constructor (image: Uint8Array, fileName = "", private readonly drive?: CpmDriveLayout) {
+    if (drive && directoryState(image, drive.reserved) === "invalid") throw new DiskFsError("unformatted", "The drive has no CP/M directory.");
+    this.reservedTracks = drive?.reserved ?? findLayout(image, fileName);
     this.bytes = image.slice();
     this.directoryAt = this.reservedTracks * CPM_TRACK_SIZE;
-    this.blockCount = (CPM_DISK_SIZE - this.directoryAt) / CPM_BLOCK_SIZE;
+    this.blockCount = Math.floor((image.length - this.directoryAt) / CPM_BLOCK_SIZE);
   }
 
   info (): DiskFsInfo {
@@ -180,7 +189,7 @@ export class CpmFileSystem implements DiskFileSystem {
     for (let i = 0; i < ENTRIES; i++) if (this.entry(i)[0] !== ERASED) usedEntries++;
     return {
       system: "CP/M",
-      format: this.reservedTracks ? "Z80-MBC2, 1 reserved track" : "Z80-MBC2",
+      format: this.drive ? this.drive.format : this.reservedTracks ? "Z80-MBC2, 1 reserved track" : "Z80-MBC2",
       totalBytes: (this.blockCount - DIRECTORY_BLOCKS) * CPM_BLOCK_SIZE,
       freeBytes: (this.blockCount - DIRECTORY_BLOCKS - usedBlocks) * CPM_BLOCK_SIZE,
       blockSize: CPM_BLOCK_SIZE,
@@ -283,7 +292,7 @@ export class CpmFileSystem implements DiskFileSystem {
   layout (): Map<number, DiskSectorRole> {
     const roles = new Map<number, DiskSectorRole>();
     const reserved = this.unitOf(0);
-    const units = CPM_DISK_SIZE / CPM_BLOCK_SIZE;
+    const units = this.bytes.length / CPM_BLOCK_SIZE;
     for (let u = 0; u < units; u++) {
       const role = u < reserved ? "system" : u < reserved + DIRECTORY_BLOCKS ? "directory" : "free";
       roles.set(unitKey(u), { role });

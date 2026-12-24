@@ -42,9 +42,16 @@ const SerialTerminalPanel = (_props: DocumentProps) => {
   const mainApi = useMainApi();
   const { ideCommandsService } = useAppServices();
 
-  const [text, setText] = useState("");
-  const pendingCrRef = useRef(false);
-  const [status, setStatus] = useState<{ baud: number; pending: number }>();
+  // --- A text for each of the machine's lines, so that switching between two shows each as it was
+  const [port, setPort] = useState(0);
+  const [texts, setTexts] = useState<Record<number, string>>({});
+  const pendingCrRef = useRef<Record<number, boolean>>({});
+  const text = texts[port] ?? "";
+  const setText = useCallback(
+    (change: (old: string) => string) => setTexts((all) => ({ ...all, [port]: change(all[port] ?? "") })),
+    [port]
+  );
+  const [status, setStatus] = useState<{ baud: number; pending: number; ports?: readonly string[] }>();
   const [unavailable, setUnavailable] = useState(false);
   const [input, setInput] = useState("");
   const [ending, setEnding] = useState<SerialLineEnding>("cr");
@@ -54,20 +61,23 @@ const SerialTerminalPanel = (_props: DocumentProps) => {
 
   const refresh = useCallback(async () => {
     try {
-      const bytes = await emuApi.serialReceive();
+      const bytes = await emuApi.serialReceive(port);
       if (bytes.length > 0) {
         setText((old) => {
-          const r = appendSerialText(old, bytes, pendingCrRef.current);
-          pendingCrRef.current = r.pendingCr;
+          const r = appendSerialText(old, bytes, pendingCrRef.current[port] ?? false);
+          pendingCrRef.current[port] = r.pendingCr;
           return r.text.length > TEXT_CAP ? r.text.slice(r.text.length - TEXT_CAP) : r.text;
         });
       }
-      setStatus(await emuApi.getSerialStatus());
+      const now = await emuApi.getSerialStatus(port);
+      setStatus(now);
+      // --- Another machine took over, and it does not have this line
+      if (port > 0 && port >= (now.ports?.length ?? 1)) setPort(0);
       setUnavailable(false);
     } catch {
       setUnavailable(true);
     }
-  }, [emuApi]);
+  }, [emuApi, port, setText]);
   useEmuStateListener(emuApi, refresh);
 
   // --- While the machine runs, the state listener fires; a slow poll keeps a paused terminal's queue count true
@@ -83,7 +93,7 @@ const SerialTerminalPanel = (_props: DocumentProps) => {
   }, [text]);
 
   const send = async (bytes: number[]) => {
-    const taken = await emuApi.serialSend(bytes);
+    const taken = await emuApi.serialSend(bytes, port);
     setMessage(taken < bytes.length ? t("panels.doc.serial.queueFull") : undefined);
     await refresh();
   };
@@ -108,7 +118,7 @@ const SerialTerminalPanel = (_props: DocumentProps) => {
   };
 
   const stop = async () => {
-    await emuApi.serialClear();
+    await emuApi.serialClear(port);
     setMessage(undefined);
     await refresh();
   };
@@ -125,7 +135,16 @@ const SerialTerminalPanel = (_props: DocumentProps) => {
     <FullPanel fontSize="--panel-font-size" fontFamily="--monospace-font">
       <PanelHeader>
         <PanelHeaderGroup>
-          <SmallIconButton iconName="trash" title={t("panels.doc.serial.clear")} clicked={() => setText("")} />
+          <SmallIconButton iconName="trash" title={t("panels.doc.serial.clear")} clicked={() => setText(() => "")} />
+          {!!status?.ports && (
+            <Dropdown
+              ariaLabel={t("panels.doc.serial.portLabel")}
+              width="10ch"
+              initialValue={String(port)}
+              options={status.ports.map((name, i) => ({ value: String(i), label: t("panels.doc.serial.port", { name }) }))}
+              onChanged={(v) => setPort(Number(v))}
+            />
+          )}
           <span className={styles.status} title={t("panels.doc.serial.baudTitle")}>
             {status ? t("panels.doc.serial.baud", { baud: status.baud }) : ""}
           </span>

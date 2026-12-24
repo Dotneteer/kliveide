@@ -214,4 +214,4 @@ export function setBitNames(info: { bits?: string[] } | undefined, value: number
 }
 
 /** The machines whose cores keep the shared I/O log (`Z80_IO_LOG`) */
-export const IO_LOG_MACHINES: readonly string[] = ["scross", "tec1", "tec1g", "mbc2"];
+export const IO_LOG_MACHINES: readonly string[] = ["scross", "tec1", "tec1g", "mbc2", "rc2014"];

@@ -1,7 +1,7 @@
 import type { TypedKey } from "@common/input/typedKey";
 
 /*
- * What the terminal's keyboard sends (plan §3.2): the character the user typed, on any host layout, and the VT100's
+ * What the keyboard of a board's terminal sends (`dev/plans/Z80_MBC2_PLAN.md` §3.2): the character the user typed, on any host layout, and the VT100's
  * sequences for the cursor keys and PF1-PF4 (VT100 User Guide, chapter 3, "Keyboard").
  */
 
