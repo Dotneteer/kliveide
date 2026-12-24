@@ -67,7 +67,7 @@ public class MenuBarTests
         Assert.Equal(["Open File..."], menus[0].Menu!.Items.OfType<NativeMenuItem>().Select(i => i.Header));
         Assert.Equal(["Undo", "Redo"], menus[1].Menu!.Items.OfType<NativeMenuItem>().Select(i => i.Header));
         Assert.Equal(
-            ["Machine Type", "Run Machine", "Pause", "Stop", "Restart", "Speed", "Sound", "Tape", "Floppy Disks", "ZX Spectrum 48K"],
+            ["Machine Type", "Run Machine", "Pause", "Stop", "Restart", "Speed", "Sound", "Tape", "Floppy Disks", "Cartridge", "ZX Spectrum 48K"],
             menus[3].Menu!.Items.OfType<NativeMenuItem>().Where(i => i is not NativeMenuItemSeparator).Select(i => i.Header));
         Assert.Equal(["Klive IDE Home Page"], menus[4].Menu!.Items.OfType<NativeMenuItem>().Select(i => i.Header));
     }

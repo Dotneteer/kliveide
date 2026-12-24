@@ -31,6 +31,10 @@ Tests are deterministic: no clock, network or user settings. A test that takes l
 `[Trait("Category", "Slow")]`; `dotnet test` leaves it out, and CI runs it. End-to-end tests are
 marked `E2E`.
 
+Some tests need a ROM that Klive cannot ship, so they are skipped unless an environment variable names
+your own copy: `KLIVE_TRDOS_ROM` (16K), `KLIVE_TC2048_ROM` (16K) and `KLIVE_TS2068_ROM` (24K, the HOME ROM
+and then the EXROM). Never commit such a ROM.
+
 ## Pull requests
 
 - CI builds and tests every pull request on Linux, Windows and macOS. Its `ci` check must pass.

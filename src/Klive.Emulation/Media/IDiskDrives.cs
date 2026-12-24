@@ -1,7 +1,7 @@
 namespace Klive.Emulation.Media;
 
 /// <summary>
-/// A machine's floppy drives (ZX Spectrum +2A/+3 plan, D4), numbered from 0, which is A:. The machine's
+/// A machine's floppy drives (ZX Spectrum +2A/+3 plan, D4; the clones plan, D3), numbered from 0, which is A:. The machine's
 /// thread uses it, as it uses the machine. The machine does no I/O: it keeps a copy of each disk,
 /// and its owner writes the changes to the disk's file.
 /// </summary>
@@ -9,6 +9,9 @@ public interface IDiskDrives
 {
     /// <summary>The drives; 0 for a model without.</summary>
     int DriveCount { get; }
+
+    /// <summary>The disks the drives take. Any thread may read it: a machine's never changes.</summary>
+    DiskSystem DiskSystem { get; }
 
     /// <summary>
     /// Checks that a drive can hold a disk; a <see cref="DiskFormatException"/> if it cannot. Any
@@ -39,7 +42,7 @@ public interface IDiskDrives
 
     /// <summary>
     /// What the machine wrote on a drive's disk since the last call; <see langword="null"/> for nothing.
-    /// Take it after each frame: a disk that goes out, a new one and a reset lose what was not taken.
+    /// Take it after each frame: a disk that goes out, a new one and, on the +3, a reset lose what was not taken.
     /// </summary>
     DiskChanges? TakeDiskChanges(int drive);
 }

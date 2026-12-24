@@ -147,7 +147,7 @@ public partial class MainWindow : Window
     internal string? AudioError { get; }
 
     /// <summary>
-    /// The emulated ZX Spectrum, the 48K, the 128K or the +2A/+3 (ZX Spectrum 128K plan, R1): only the machine
+    /// The emulated ZX Spectrum, the 48K, the 128K, the +2A/+3 or a clone (ZX Spectrum 128K plan, R1): only the machine
     /// thread touches it, the tests only read it.
     /// </summary>
     internal ZxSpectrumCore Spectrum => (ZxSpectrumCore)Machine.Machine;
@@ -231,24 +231,71 @@ public partial class MainWindow : Window
         }
     }
 
-    /* The files of the disks in the drives (ZX Spectrum +2A/+3 plan, D5) */
-    private readonly DiskFile?[] _diskFiles = new DiskFile?[MachineController.MaxDrives];
+    /// <summary>Machine › Cartridge › Insert Cartridge... (ZX Spectrum clones plan, U3): picks a <c>.dck</c> file and puts it in the port.</summary>
+    internal async Task SelectCartridgeFileAsync()
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Select Cartridge File",
+            FileTypeFilter = [new FilePickerFileType("Timex cartridges") { Patterns = ["*.dck"] }, FilePickerFileTypes.All],
+        });
+        if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
+        {
+            InsertCartridgeFile(path);
+        }
+    }
+
+    /// <summary>
+    /// Reads a cartridge's file and puts it in the machine's port; one that cannot be read leaves the port as it
+    /// was, and the media strip says why.
+    /// </summary>
+    internal bool InsertCartridgeFile(string path)
+    {
+        try
+        {
+            // A file may have banks for the machine's own ROMs too; the port takes the DOCK's.
+            var cartridge = DckFile.Read(File.ReadAllBytes(path)).FirstOrDefault(bank => bank.Bank == DckFile.DockBank)
+                ?? throw new DckFormatException("It has no bank for the cartridge port.");
+            Emulator.CartridgeError = null;
+            Machine.InsertCartridge(Path.GetFileName(path), cartridge);
+            return true;
+        }
+        catch (Exception e) when (e is DckFormatException or IOException or UnauthorizedAccessException)
+        {
+            Emulator.CartridgeError = $"Cannot read {Path.GetFileName(path)}: {e.Message}";
+            return false;
+        }
+    }
+
+    /// <summary>Machine › Cartridge › Eject Cartridge.</summary>
+    internal void EjectCartridge()
+    {
+        Emulator.CartridgeError = null;
+        Machine.EjectCartridge();
+    }
+
+    /* The files of the disks in the drives (ZX Spectrum +2A/+3 plan, D5), by MachineController.DiskSlot */
+    private readonly DiskFile?[] _diskFiles = new DiskFile?[MachineController.DiskSlots];
 
     /* How long the IDE waits for a disk's file: a local one takes milliseconds, a lost network drive much longer */
     private static readonly TimeSpan _diskFlushTimeout = TimeSpan.FromSeconds(5);
 
-    private static readonly FilePickerFileType _diskFileType = new("Disk files") { Patterns = ["*.dsk"] };
+    private static readonly FilePickerFileType _dskFileType = new("Disk files") { Patterns = ["*.dsk"] };
+    private static readonly FilePickerFileType _trdFileType = new("TR-DOS disk files") { Patterns = ["*.trd"] };
+    private static readonly FilePickerFileType _trdosFileTypes = new("TR-DOS disk files") { Patterns = ["*.trd", "*.scl"] };
+
+    private int SlotOf(int drive) => MachineController.DiskSlot(Machine.DiskSystem, drive);
 
     /// <summary>Where Create Disk File... starts: <c>~/Klive/Disks</c>. The tests name another folder.</summary>
     internal static string DisksFolder { get; set; } = DiskFile.DefaultFolder;
 
-    /// <summary>Machine › Floppy Disks › Insert Disk (U3): picks a <c>.dsk</c> file and puts it in the drive.</summary>
+    /// <summary>Machine › Floppy Disks › Insert Disk (U3): picks a <c>.dsk</c> file, or a <c>.trd</c> or <c>.scl</c> one for TR-DOS, and puts it in the drive.</summary>
     internal async Task SelectDiskFileAsync(int drive)
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = "Select Disk File",
-            FileTypeFilter = [_diskFileType, FilePickerFileTypes.All],
+            FileTypeFilter = [Machine.DiskSystem == DiskSystem.TrDos ? _trdosFileTypes : _dskFileType, FilePickerFileTypes.All],
         });
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
         {
@@ -264,18 +311,16 @@ public partial class MainWindow : Window
     {
         // The file may be the one in the drive: it gets its last changes before it is read again.
         FlushDiskFile(drive);
+        var system = Machine.DiskSystem;
         try
         {
-            if (DriveOf(path) is { } other && other != drive)
-            {
-                throw new IOException($"It is in drive {(char)('A' + other)}:.");
-            }
-            var file = DiskFile.Open(path);
-            Machine.InsertDisk(drive, file.Name, file.Disk, writeProtected: true, file.Write);
-            _diskFiles[drive] = file;
+            RefuseInDrive(path, exceptDrive: drive);
+            var file = DiskFile.Open(path, system);
+            Machine.InsertDisk(drive, file.Name, file.Disk, writeProtected: true, file.Write, file.SavesChanges);
+            _diskFiles[SlotOf(drive)] = file;
             var dispatcher = Dispatcher.UIThread;
-            file.ErrorChanged += (_, _) => dispatcher.Post(() => ShowDiskError(drive, file));
-            Emulator.SetDiskError(drive, null);
+            file.ErrorChanged += (_, _) => dispatcher.Post(() => ShowDiskError(system, drive, file));
+            Emulator.SetDiskError(drive, file.Warning);
             return true;
         }
         catch (Exception e) when (e is DiskFormatException or IOException or UnauthorizedAccessException)
@@ -288,17 +333,73 @@ public partial class MainWindow : Window
     /// <summary>Machine › Floppy Disks › Eject Disk (U3), once its file has what the machine wrote.</summary>
     internal void EjectDisk(int drive)
     {
-        var file = _diskFiles[drive];
+        var file = _diskFiles[SlotOf(drive)];
         Machine.EjectDisk(drive);
         FlushDiskFile(drive);
-        _diskFiles[drive] = null;
+        _diskFiles[SlotOf(drive)] = null;
         Emulator.SetDiskError(drive, file?.Error is { } error ? $"Cannot save {file.Name}: {error}" : null);
+    }
+
+    /// <summary>
+    /// Machine › Floppy Disks › Save Disk as TRD... (ZX Spectrum clones plan, U2): asks for a file for the
+    /// disk of an SCL, which cannot take the machine's changes.
+    /// </summary>
+    internal async Task SaveDiskAsTrdAsync(int drive)
+    {
+        if (_diskFiles[SlotOf(drive)] is not { } disk)
+        {
+            return;
+        }
+        IStorageFolder? folder = null;
+        if (Path.GetDirectoryName(disk.FilePath) is { } path)
+        {
+            folder = await StorageProvider.TryGetFolderFromPathAsync(path);
+        }
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Save Disk as TRD",
+            SuggestedStartLocation = folder,
+            SuggestedFileName = Path.ChangeExtension(disk.Name, ".trd"),
+            DefaultExtension = "trd",
+            FileTypeChoices = [_trdFileType],
+            ShowOverwritePrompt = true,
+        });
+        // The dialog does not stop the machine's menu: the disk may be another by now.
+        if (file?.TryGetLocalPath() is { } target && _diskFiles[SlotOf(drive)] == disk)
+        {
+            SaveDiskAsTrd(drive, target);
+        }
+    }
+
+    /// <summary>Gives a drive's disk, with what the machine wrote, a TRD file, which gets the later changes; the media strip says why it could not.</summary>
+    internal bool SaveDiskAsTrd(int drive, string path)
+    {
+        if (_diskFiles[SlotOf(drive)] is not { } file)
+        {
+            return false;
+        }
+        try
+        {
+            RefuseInDrive(path);
+            // The last frame's writes come first.
+            Machine.WaitForCommands(_diskFlushTimeout);
+            file.SaveAs(path);
+            Machine.SetDiskFile(drive, file.Name);
+            Emulator.SetDiskError(drive, null);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Emulator.SetDiskError(drive, $"Cannot save {Path.GetFileName(path)}: {e.Message}");
+            return false;
+        }
     }
 
     /// <summary>Machine › Floppy Disks › Create Disk File... (U3): asks for the type and the file, and writes a blank disk.</summary>
     internal async Task CreateDiskFileAsync()
     {
-        if (await new CreateDiskWindow().ShowDialog<BlankDiskType?>(this) is not { } type)
+        var trdos = Machine.DiskSystem == DiskSystem.TrDos;
+        if (await new CreateDiskWindow(Machine.DiskSystem).ShowDialog<CreateDiskWindow.NewDisk?>(this) is not { } type)
         {
             return;
         }
@@ -316,29 +417,26 @@ public partial class MainWindow : Window
         {
             Title = "Create Disk File",
             SuggestedStartLocation = folder,
-            SuggestedFileName = "disk.dsk",
-            DefaultExtension = "dsk",
-            FileTypeChoices = [_diskFileType],
+            SuggestedFileName = trdos ? "disk.trd" : "disk.dsk",
+            DefaultExtension = trdos ? "trd" : "dsk",
+            FileTypeChoices = [trdos ? _trdFileType : _dskFileType],
             ShowOverwritePrompt = true,
         });
         if (file?.TryGetLocalPath() is { } path)
         {
-            CreateDiskFile(path, type);
+            CreateDiskFile(path, type.Create(path));
         }
     }
 
     /// <summary>Writes a blank disk's file; the media strip says why it could not.</summary>
-    internal bool CreateDiskFile(string path, BlankDiskType type)
+    internal bool CreateDiskFile(string path, byte[] contents)
     {
         try
         {
-            if (DriveOf(path) is { } drive)
-            {
-                throw new IOException($"It is in drive {(char)('A' + drive)}:.");
-            }
-            File.WriteAllBytes(path, BlankDisk.Create(type));
+            RefuseInDrive(path);
+            File.WriteAllBytes(path, contents);
             // An earlier attempt's message goes.
-            Emulator.SetDiskError(0, _diskFiles[0]?.Error is { } error ? $"Cannot save: {error}" : null);
+            Emulator.SetDiskError(0, _diskFiles[SlotOf(0)]?.Error is { } error ? $"Cannot save: {error}" : null);
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -348,15 +446,20 @@ public partial class MainWindow : Window
         }
     }
 
-    private int? DriveOf(string path)
+    /* A file in a drive has its writer: nothing else may write it, or read it into another drive */
+    private void RefuseInDrive(string path, int exceptDrive = -1)
     {
-        var drive = Array.FindIndex(_diskFiles, file => file?.IsAt(path) == true);
-        return drive < 0 ? null : drive;
+        var slot = Array.FindIndex(_diskFiles, file => file?.IsAt(path) == true);
+        if (slot >= 0 && !(exceptDrive >= 0 && slot == SlotOf(exceptDrive)))
+        {
+            var drive = $"It is in drive {(char)('A' + (slot % MachineController.MaxDrives))}:";
+            throw new IOException(slot == SlotOf(slot % MachineController.MaxDrives) ? drive + "." : drive + " of another machine.");
+        }
     }
 
     private void FlushDiskFile(int drive)
     {
-        if (_diskFiles[drive] is { } file)
+        if (_diskFiles[SlotOf(drive)] is { } file)
         {
             Machine.WaitForCommands(_diskFlushTimeout);
             file.Flush(_diskFlushTimeout);
@@ -364,11 +467,11 @@ public partial class MainWindow : Window
     }
 
     /* What a disk's file says after a write; a disk no longer in the drive says nothing */
-    private void ShowDiskError(int drive, DiskFile file)
+    private void ShowDiskError(DiskSystem system, int drive, DiskFile file)
     {
-        if (_diskFiles[drive] == file)
+        if (_diskFiles[MachineController.DiskSlot(system, drive)] == file)
         {
-            Emulator.SetDiskError(drive, file.Error is { } error ? $"Cannot save: {error}" : null);
+            Emulator.SetDiskError(drive, file.Error is { } error ? $"Cannot save: {error}" : null, system);
         }
     }
 
@@ -469,7 +572,7 @@ public partial class MainWindow : Window
     /// <summary>
     /// The smoke test's tour (step 28): steps that each show one fake document or one place of
     /// panes, every pane expanded, so each draws once. The side bars and the panel are shown on
-    /// the way, and the emulator goes through the 128K and the +2A/+3 models; each step's name says what it shows.
+    /// the way, and the emulator goes through every model but the 48K's; each step's name says what it shows.
     /// </summary>
     internal IEnumerable<(string Name, Action Show)> TourSteps()
     {
@@ -481,7 +584,7 @@ public partial class MainWindow : Window
         }
 
         yield return ("Welcome", () => FakeDocuments.OpenWelcome());
-        // As the ZX Spectrum 128K and as each +2A/+3 model, the last one shown, with its keyboard: they
+        // As every model but the 48K's, a +3 the last one shown, with its keyboard: they
         // load their ROMs from the assembly's resources, which the AOT kit must carry. Opening the
         // document draws a frame; a switch alone, of a machine not started, draws none in the
         // headless tests.

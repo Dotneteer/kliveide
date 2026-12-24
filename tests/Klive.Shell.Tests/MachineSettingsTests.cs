@@ -1,3 +1,4 @@
+using Klive.Emulation.Machines.Timex;
 using Klive.Emulation.Machines.ZxSpectrum128;
 using Klive.Emulation.Machines.ZxSpectrum48;
 using Klive.Emulation.Machines.ZxSpectrumP3;
@@ -19,23 +20,28 @@ public class MachineSettingsTests
     public void The_models_have_the_current_Klive_IDEs_ids_and_names_in_the_menus_order()
     {
         Assert.Equal(
-            ["sp48/pal", "sp48/ntsc", "sp48/pal-16k", "sp128/sp128", "spp3e/nofdd", "spp3e/fdd1", "spp3e/fdd2",
+            ["sp48/pal", "sp48/ntsc", "sp48/pal-16k", "sp128/sp128", "sp128/pentagon", "scorpion/zs256", "timex/tc2048", "timex/tc2068", "timex/ts2068", "spp3e/nofdd", "spp3e/fdd1", "spp3e/fdd2",
                 "spp3e/plus2a", "spp3e/plus2a-es", "spp3e/plus3-fdd1", "spp3e/plus3-fdd2", "spp3e/plus3-v40-fdd1",
                 "spp3e/plus3-v40-fdd2", "spp3e/plus3-es-fdd1", "spp3e/plus3-es-fdd2"],
             MachineModels.All.Select(m => m.Id));
         Assert.Equal(
-            ["ZX Spectrum 48K", "ZX Spectrum 48K (NTSC)", "ZX Spectrum 16K", "ZX Spectrum 128K", "ZX Spectrum +2E",
+            ["ZX Spectrum 48K", "ZX Spectrum 48K (NTSC)", "ZX Spectrum 16K", "ZX Spectrum 128K", "Pentagon 128", "Scorpion ZS-256", "Timex Computer 2048",
+                "Timex Computer 2068", "Timex Sinclair 2068", "ZX Spectrum +2E",
                 "ZX Spectrum +3E (1 FDD)", "ZX Spectrum +3E (2 FDDs)", "ZX Spectrum +2A", "ZX Spectrum +2A (Spanish)",
                 "ZX Spectrum +3 (1 FDD)", "ZX Spectrum +3 (2 FDDs)", "ZX Spectrum +3 v4.0 (1 FDD)",
                 "ZX Spectrum +3 v4.0 (2 FDDs)", "ZX Spectrum +3 (Spanish, 1 FDD)", "ZX Spectrum +3 (Spanish, 2 FDDs)"],
             MachineModels.All.Select(m => m.Name));
         Assert.Equal(
-            ["ZX Spectrum 48K", "ZX Spectrum 48K", "ZX Spectrum 48K", "ZX Spectrum 128K",
+            ["ZX Spectrum 48K", "ZX Spectrum 48K", "ZX Spectrum 48K", "ZX Spectrum 128K", "ZX Spectrum 128K", "Scorpion ZS-256",
+                .. Enumerable.Repeat("Timex TC2048/TC2068/TS2068", 3),
                 .. Enumerable.Repeat("ZX Spectrum +2A/+3/+2E/+3E", 11)],
             MachineModels.All.Select(m => m.MachineName));
         Assert.Same(MachineModels.Sp48Pal, MachineModels.Of("zx81"));
         Assert.Same(MachineModels.Sp48Ntsc, MachineModels.ModelOf(new ZxSpectrum48Machine(ZxSpectrum48Model.Ntsc48)));
         Assert.Same(MachineModels.Sp128Model, MachineModels.ModelOf(new ZxSpectrum128Machine()));
+        Assert.Same(MachineModels.ScorpionZs256, MachineModels.ModelOf(new ZxSpectrum128Machine(ZxSpectrum128Model.ScorpionZs256)));
+        Assert.Same(MachineModels.TimexModels[2], MachineModels.ModelOf(new TimexMachine(TimexModel.Ts2068)));
+        Assert.Same(MachineModels.Pentagon128, MachineModels.ModelOf(new ZxSpectrum128Machine(ZxSpectrum128Model.Pentagon128)));
     }
 
     [Fact]
@@ -172,6 +178,202 @@ public class MachineSettingsTests
 
         Assert.Same(machine, controller.Machine);
         Assert.Equal(ZxSpectrum48Model.Pal16, machine.Model);
+    }
+
+    /* ZX Spectrum clones plan, N1, U1 */
+    [Fact]
+    public void The_Pentagon_is_a_hard_reset_of_the_running_128K_with_its_own_frame_and_no_ULA_options()
+    {
+        var (controller, _) = Create();
+        var settings = new UserSettings { ClockMultiplier = 2, MachineModel = MachineModels.Sp128Model.Id };
+        MachineSettings.Apply(controller, null, settings);
+        controller.RunIteration();
+        var machine = Assert.IsType<ZxSpectrum128Machine>(controller.Machine);
+        TapeDataBlock[] tape = [new() { Data = [0x00, 0x03, 0x41, 0x42] }];
+        controller.InsertTape("test.tap", tape);
+        controller.RunIteration();
+
+        var pentagon = settings with { MachineModel = MachineModels.Pentagon128.Id };
+        MachineSettings.Apply(controller, settings, pentagon);
+        controller.RunIteration();
+
+        Assert.Same(machine, controller.Machine);
+        Assert.Equal(ZxSpectrum128Model.Pentagon128, machine.Model);
+        Assert.Equal((3_500_000, 71_680), (controller.BaseClockFrequency, controller.TactsInFrame));
+        Assert.Equal(2, machine.TargetClockMultiplier);
+        Assert.Same(tape, machine.TapeBlocks);
+        Assert.False(MachineModels.Pentagon128.HasUlaOptions);
+        Assert.True(MachineModels.Sp128Model.HasUlaOptions);
+
+        // Run's hard reset keeps the model, and the 128K comes back whole.
+        controller.Start(debug: false);
+        RunFrames(controller, 2);
+        Assert.Equal(ZxSpectrum128Model.Pentagon128, machine.Model);
+        MachineSettings.Apply(controller, pentagon, settings);
+        controller.RunIteration();
+        Assert.Equal((3_546_900, 70_908), (controller.BaseClockFrequency, controller.TactsInFrame));
+    }
+
+    /* ZX Spectrum clones plan, R1 */
+    [Fact]
+    public void A_TR_DOS_ROM_gives_the_Pentagon_its_drives_and_another_one_starts_it_anew()
+    {
+        var (controller, _) = Create();
+        var rom = new UserRoms { Trdos = new RomFile(new byte[RomFile.TrdosSize], null) };
+        var settings = new UserSettings { MachineModel = MachineModels.Pentagon128.Id, TrdosRomFile = "/trdos.rom" };
+        MachineSettings.Apply(controller, null, settings, rom);
+        controller.RunIteration();
+        Assert.Equal(2, controller.DriveCount);
+        controller.Start(debug: false);
+        RunFrames(controller, 1);
+
+        var without = settings with { TrdosRomFile = null };
+        MachineSettings.Apply(controller, settings, without);
+        controller.RunIteration();
+        Assert.Equal((0, MachineState.Stopped), (controller.DriveCount, controller.State));
+
+        // The running 128K takes it without a reset, and has it as it becomes a Pentagon.
+        var sp128 = without with { MachineModel = MachineModels.Sp128Model.Id };
+        MachineSettings.Apply(controller, without, sp128);
+        controller.Start(debug: false);
+        RunFrames(controller, 1);
+        MachineSettings.Apply(controller, sp128, sp128 with { TrdosRomFile = "/trdos.rom" }, rom);
+        RunFrames(controller, 1);
+        Assert.Equal((0, MachineState.Running), (controller.DriveCount, controller.State));
+        MachineSettings.Apply(controller, sp128 with { TrdosRomFile = "/trdos.rom" }, settings, rom);
+        controller.RunIteration();
+        Assert.Equal(2, controller.DriveCount);
+        Assert.True(MachineModels.Pentagon128.UsesTrdosRom && !MachineModels.Sp128Model.UsesTrdosRom);
+    }
+
+    /* ZX Spectrum clones plan, N2, R1 */
+    [Fact]
+    public void The_Scorpion_is_a_machine_of_its_own_with_the_128Ks_ROMs_or_the_users()
+    {
+        var (controller, _) = Create();
+        var sp128 = new UserSettings { MachineModel = MachineModels.Sp128Model.Id };
+        MachineSettings.Apply(controller, null, sp128);
+        controller.RunIteration();
+        var first = controller.Machine;
+
+        var settings = sp128 with { MachineModel = MachineModels.ScorpionZs256.Id };
+        MachineSettings.Apply(controller, sp128, settings);
+        controller.RunIteration();
+        var machine = Assert.IsType<ZxSpectrum128Machine>(controller.Machine);
+        Assert.NotSame(first, machine);
+        Assert.Equal((ZxSpectrum128Model.ScorpionZs256, false), (machine.Model, machine.UsesScorpionRom));
+        Assert.Equal((3_500_000, 69_888, 0), (controller.BaseClockFrequency, controller.TactsInFrame, controller.DriveCount));
+        Assert.False(MachineModels.ScorpionZs256.HasUlaOptions);
+
+        // Its own ROM starts it anew, with the drives that ROM's TR-DOS runs.
+        controller.Start(debug: false);
+        RunFrames(controller, 1);
+        var own = settings with { ScorpionRomFile = "/scorpion.rom" };
+        var rom = new UserRoms { Scorpion = new RomFile(new byte[RomFile.ScorpionSize], null) };
+        MachineSettings.Apply(controller, settings, own, rom);
+        controller.RunIteration();
+        Assert.Equal((2, MachineState.Stopped, true), (controller.DriveCount, controller.State, machine.UsesScorpionRom));
+
+        // It has TR-DOS already, so the TR-DOS ROM changes nothing for it, until its own ROM goes.
+        controller.Start(debug: false);
+        RunFrames(controller, 1);
+        var both = own with { TrdosRomFile = "/trdos.rom" };
+        var trdos = new UserRoms { Trdos = new RomFile(new byte[RomFile.TrdosSize], null) };
+        var roms = trdos with { Scorpion = rom.Scorpion };
+        MachineSettings.Apply(controller, own, both, roms);
+        RunFrames(controller, 1);
+        Assert.Equal(MachineState.Running, controller.State);
+        MachineSettings.Apply(controller, both, both with { ScorpionRomFile = null }, trdos);
+        controller.RunIteration();
+        Assert.Equal((2, MachineState.Stopped, false), (controller.DriveCount, controller.State, machine.UsesScorpionRom));
+
+        // Chosen with the ROMs named already, it is made with them.
+        MachineSettings.Apply(controller, both, both with { MachineModel = MachineModels.Pentagon128.Id }, roms);
+        controller.RunIteration();
+        Assert.NotSame(machine, controller.Machine);
+        MachineSettings.Apply(controller, both with { MachineModel = MachineModels.Pentagon128.Id }, both, roms);
+        controller.RunIteration();
+        Assert.True(Assert.IsType<ZxSpectrum128Machine>(controller.Machine).UsesScorpionRom);
+    }
+
+    /* ZX Spectrum clones plan, N3, R1, U4 */
+    [Fact]
+    public void The_Timex_models_are_one_machine_with_a_ROM_each_or_the_48Ks()
+    {
+        var (controller, spectrum) = Create();
+        var sinclair = spectrum.ReadMemory(0x1000);
+        var other = (byte)~sinclair;
+        var roms = new UserRoms { Tc2048 = Filled(RomFile.Tc2048Size, other), Ts2068 = Filled(RomFile.Timex2068Size, 0x5a) };
+        var settings = new UserSettings { ClockMultiplier = 2, LateUlaTiming = true, Tc2048RomFile = "/tc2048.rom", Ts2068RomFile = "/ts2068.rom" };
+        MachineSettings.Apply(controller, null, settings, roms);
+        var tc2048 = settings with { MachineModel = "timex/tc2048" };
+        MachineSettings.Apply(controller, settings, tc2048, roms);
+        controller.RunIteration();
+
+        var machine = Assert.IsType<TimexMachine>(controller.Machine);
+        Assert.Equal((TimexModel.Tc2048, other), (machine.Model, machine.ReadMemory(0x1000)));
+        Assert.Equal((704, 288, 0.5), (controller.ScreenWidth, controller.ScreenHeight, controller.PixelAspectRatio));
+        Assert.Equal((352, 288), (controller.PictureSize.Width, controller.PictureSize.Height));
+        Assert.Equal(2, machine.TargetClockMultiplier);
+        Assert.False(machine.LateTiming || MachineModels.TimexModels[0].HasUlaOptions);
+
+        // The TC2068 has no ROM named: the 48K's comes back in the TC2048's place.
+        var tc2068 = settings with { MachineModel = "timex/tc2068" };
+        MachineSettings.Apply(controller, tc2048, tc2068, roms);
+        controller.RunIteration();
+        Assert.Same(machine, controller.Machine);
+        Assert.Equal((TimexModel.Tc2068, sinclair), (machine.Model, machine.ReadMemory(0x1000)));
+
+        var ts2068 = settings with { MachineModel = "timex/ts2068" };
+        MachineSettings.Apply(controller, tc2068, ts2068, roms);
+        controller.RunIteration();
+        Assert.Equal((58_688, 0x5a), (controller.TactsInFrame, machine.ReadMemory(0x1000)));
+
+        // Only its own ROM starts it anew.
+        controller.Start(debug: false);
+        RunFrames(controller, 1);
+        var others = ts2068 with { Tc2048RomFile = null, TrdosRomFile = "/trdos.rom" };
+        MachineSettings.Apply(controller, ts2068, others, roms);
+        RunFrames(controller, 1);
+        Assert.Equal(MachineState.Running, controller.State);
+        MachineSettings.Apply(controller, others, others with { Ts2068RomFile = null });
+        controller.RunIteration();
+        Assert.Equal((MachineState.Stopped, sinclair), (controller.State, machine.ReadMemory(0x1000)));
+
+        static RomFile Filled(int size, byte value) => new([.. Enumerable.Repeat(value, size)], null);
+    }
+
+    [Fact]
+    public void The_media_strip_says_which_ROM_a_Timex_misses()
+    {
+        var roms = new UserRoms { Ts2068 = new RomFile(null, "gone") };
+        Assert.Equal(("It runs the 48K's ROM: a TC2048 ROM, named in Settings, takes its place.", false), roms.NoteOf(MachineModels.TimexModels[0]));
+        Assert.Equal(
+            ("It runs the 48K's ROM, which starts no cartridges: a TC2068 ROM, named in Settings, does.", false),
+            roms.NoteOf(MachineModels.TimexModels[1]));
+        Assert.Equal(("Cannot use the TS2068 ROM: gone", true), roms.NoteOf(MachineModels.TimexModels[2]));
+        roms = roms with { Ts2068 = new RomFile(new byte[RomFile.Timex2068Size], null) };
+        Assert.Equal((null, false), roms.NoteOf(MachineModels.TimexModels[2]));
+        Assert.Equal((null, false), roms.NoteOf(MachineModels.Sp48Pal));
+    }
+
+    [Fact]
+    public void A_ROM_file_is_read_or_says_why_not()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(path, new byte[0x2000]);
+            Assert.Equal(new RomFile(null, null), RomFile.Read(null, RomFile.TrdosSize));
+            Assert.Equal($"{Path.GetFileName(path)} has 8,192 bytes, not 16,384.", RomFile.Read(path, RomFile.TrdosSize).Error);
+            Assert.NotNull(RomFile.Read(path + ".none", RomFile.TrdosSize).Error);
+            var rom = RomFile.Read(path, 0x2000);
+            Assert.Equal((0x2000, null), (rom.Contents?.Length, rom.Error));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [Fact]

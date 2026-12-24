@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Klive.App"
         x:Class="Klive.App.SettingsWindow"
         Title="Settings"
         SizeToContent="WidthAndHeight" CanResize="False"
@@ -9,7 +10,7 @@
   <!-- A small dialog for this plan's settings; the Settings dialog has its own plan. The theme, the
        accent and the zoom are in the View menu. -->
   <StackPanel Margin="{DynamicResource Klive.Inset.Dialog}" Spacing="{DynamicResource Klive.Space.4}" MinWidth="360">
-    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto"
+    <Grid Name="MenuBarRow" ColumnDefinitions="104,*" RowDefinitions="Auto,Auto"
           ColumnSpacing="{DynamicResource Klive.Space.4}" RowSpacing="{DynamicResource Klive.Space.2}">
       <TextBlock Grid.Row="0" Text="Menu bar" VerticalAlignment="Center" />
       <ComboBox Grid.Row="0" Grid.Column="1" Name="MenuBarChoice" HorizontalAlignment="Stretch" />
@@ -17,6 +18,12 @@
                  Text="A new menu bar shows when Klive IDE starts again."
                  FontSize="{DynamicResource Klive.FontSize.100}" Foreground="{DynamicResource Klive.Text.Secondary}" />
     </Grid>
+    <!-- ROMs Klive cannot ship (ZX Spectrum clones plan, R1). -->
+    <local:RomSettingRow Name="TrdosRom" />
+    <local:RomSettingRow Name="ScorpionRom" />
+    <local:RomSettingRow Name="Tc2048Rom" />
+    <local:RomSettingRow Name="Tc2068Rom" />
+    <local:RomSettingRow Name="Ts2068Rom" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Klive.Space.2}">
       <Button Name="Ok" Content="OK" IsDefault="True" />
       <Button Name="Cancel" Content="Cancel" IsCancel="True" />

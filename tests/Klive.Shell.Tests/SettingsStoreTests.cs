@@ -117,6 +117,11 @@ public sealed class SettingsStoreTests : IDisposable
             LateUlaTiming = true,
             EmulatorScreen = ScreenScaling.WholeSteps,
             ShowKeyboard = false,
+            TrdosRomFile = Path.GetFullPath("trdos.rom"),
+            ScorpionRomFile = Path.GetFullPath("scorpion.rom"),
+            Tc2048RomFile = Path.GetFullPath("tc2048.rom"),
+            Tc2068RomFile = Path.GetFullPath("tc2068.rom"),
+            Ts2068RomFile = Path.GetFullPath("ts2068.rom"),
         };
         Store().Save(settings);
         var file = File.ReadAllText(FilePath);
@@ -125,14 +130,15 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Contains("\"emulatorScreen\": \"whole-steps\"", file, StringComparison.Ordinal);
         Assert.Contains("\"showKeyboard\": false", file, StringComparison.Ordinal);
         Assert.Equal(settings, Store().Load().Settings);
+        Assert.NotEqual(settings, settings with { Tc2068RomFile = null });
 
         WriteFile("""
-            { "machineModel": "zx81", "clockMultiplier": 3, "soundLevel": 0.5, "fastLoad": "no", "snowEffect": false, "lateUlaTiming": null, "emulatorScreen": "huge" }
+            { "machineModel": "zx81", "clockMultiplier": 3, "soundLevel": 0.5, "fastLoad": "no", "snowEffect": false, "lateUlaTiming": null, "emulatorScreen": "huge", "trdosRomFile": "trdos.rom", "scorpionRomFile": 64, "ts2068RomFile": "ts2068.rom" }
             """);
         var load = Store().Load();
 
         Assert.Equal(new UserSettings { SnowEffect = false }, load.Settings);
-        Assert.Equal(6, load.Problems.Count);
+        Assert.Equal(9, load.Problems.Count);
         Assert.Equal(ScreenScaling.Fit, new UserSettings().EmulatorScreen);
         Assert.True(new UserSettings().ShowKeyboard);
         Assert.Equal(1, new UserSettings().ClockMultiplier);
@@ -150,6 +156,8 @@ public sealed class SettingsStoreTests : IDisposable
     [InlineData("Ntsc48", "sp48/ntsc")]
     [InlineData("Pal16", "sp48/pal-16k")]
     [InlineData("sp128/sp128", "sp128/sp128")]
+    [InlineData("sp128/pentagon", "sp128/pentagon")]
+    [InlineData("timex/ts2068", "timex/ts2068")]
     [InlineData("spp3e/plus3-fdd1", "spp3e/plus3-fdd1")]
     [InlineData("sp48/ntsc", "sp48/ntsc")]
     public void The_machine_model_loads_from_a_model_id_or_the_48Ks_old_value(string value, string modelId)

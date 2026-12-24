@@ -33,7 +33,7 @@ review starts there: `git log 9189b86a72..master -- src/emu`. Update this commit
   hooks, as the C macros were (N3). Measured on the plan's workload, this is 1.4 times as fast as
   calling the hooks through the interface; `build/z80-bus-benchmark.cs` repeats the measurement.
   `build/zx-spectrum-48-benchmark.cs` measures the 48K's time per frame at each clock multiplier
-  (ZX Spectrum 48K plan, N8), `build/zx-spectrum-128-benchmark.cs` the 128K's (ZX Spectrum 128K
+  (ZX Spectrum 48K plan, N8) and, with `tc2048`, `tc2068` or `ts2068`, the Timex's, `build/zx-spectrum-128-benchmark.cs` the 128K's (ZX Spectrum 128K
   plan, F2), and `build/zx-spectrum-p3-benchmark.cs` the +2A/+3's (ZX Spectrum +2A/+3 plan, F2).
 
 A bus implements every member, with an empty method for a hook it does not need; a default
@@ -72,11 +72,73 @@ The ROM is embedded (`Klive.Emulation.Roms.sp48.rom`); a constructor also takes 
 It implements `IMachine`, what the IDE needs of a machine to run it: frames, the picture and the
 keys.
 
+`Machines/Timex/` holds the Timex Computer 2048 and 2068 and the Timex Sinclair 2068, ported from timex.c, zx-spectrum-scld.c and the
+`SP48_SCLD` build of sp48.c: `TimexMachine` and `TimexBus`. A `TimexModel` picks one at a hard reset. It is a 48K with Timex's SCLD in place of
+the ULA, but a class of its own: a check for it in the 48K's paths would slow the 48K.
+
+- Port $FF sets the screen mode: the display file at $4000 or $6000, an attribute for each pixel line, or
+  512 pixels a line. It reads back what was written, and its bit 6 holds off the frame interrupt.
+- The picture is 704 pixels wide in every mode, two for each Spectrum pixel, so a mode change in the
+  middle of a frame needs no new size. Its `PixelAspectRatio` of 0.5 tells the host to show it at half the width. The timing tables stay in Spectrum pixels.
+- The core has one more seam for it: `RenderTacts` draws a run of tacts, and a machine with its own
+  renderer overrides it. It is virtual once a run, not once a tact.
+- As in the C core, and unlike the 48K, a refresh is delayed too when I is in $40-$7F. There is no snow, and a
+  border change does not draw again the pixels that are already out.
+- The TC2048's Kempston port answers $1F, and reads 0 until something sets `KempstonState`.
+- The 2068s have an AY on ports $F5 and $F6, whose register 14 reads the joysticks of `SetJoystick`, and
+  decode all eight low lines of port $FE.
+- A 2068 sees its memory in chunks of 8K. A bit of port $F4 takes a chunk from the cartridge, or from the
+  EXROM while port $FF's bit 7 is set; what is not there reads $FF. The display is always HOME's, and
+  only HOME's display RAM stops the CPU.
+- `DckFile` in `Media/` reads the `.dck` cartridges. `InsertCartridge` takes the file's DOCK bank; as in the
+  current Klive IDE, its other banks are not used. A hard reset gives a cartridge's RAM its first contents again.
+- Klive does not ship their ROMs. Without one they boot the 48K's, which `UploadSinclairRom` puts back. A 2068's is one file of 24K, HOME then EXROM.
+- The tape traps follow the ROM in `UploadRom`: the 48K's routines, found by their bytes, or the TS2068's, which are
+  in the EXROM and are known by the ROM's CRC-32. Any other ROM has no traps, so it cannot use a tape.
+- `TimexRomTests` runs real ROMs where `KLIVE_TC2048_ROM` and `KLIVE_TS2068_ROM` name them, else skips.
+
 `Machines/ZxSpectrum128/` holds the Sinclair 128K, ported from sp128.c: `ZxSpectrum128Machine` and
-`ZxSpectrum128Bus`. Its two ROMs and eight RAM banks are one array, and each 16K slot is an offset
+`ZxSpectrum128Bus`. Its ROMs and RAM banks are one array, and each 16K slot is an offset
 into it, which $7FFD's paging moves. Its floating bus and its contention by slot are its own, as
 in the C core. Its AY answers $FFFD and $BFFD, and its sample joins the beeper's through the
 beeper's hooks. The ROMs are embedded (`Klive.Emulation.Roms.sp128-0.rom` and `sp128-1.rom`).
+
+The Pentagon 128 is a `ZxSpectrum128Model` of the same machine, as in the C core: a hard reset makes
+the machine one or the other. It boots the 128K's ROMs and differs in timing: its own frame and
+interrupt, no contention, so no snow, no late timing, and $FF where the 128K reads the floating bus.
+Its frame starts with the interrupt, 62 T before its tables' first line, so the tables are rotated.
+
+The Scorpion ZS-256 is a third model of the class, and to the host a machine of its own. It has the
+48K's raster at the Pentagon's clock, no contention, and the 128K's floating bus.
+
+- It has sixteen RAM banks. $1FFD's bit 4 adds 8 to the bank at $C000, bit 0 puts RAM bank 0 at $0000,
+  where it takes writes, and bit 1 puts the service ROM there. $7FFD's lock does not hold $1FFD.
+- $0000 shows the first of these that is on: RAM bank 0, the service ROM, TR-DOS, the ROM $7FFD selects.
+- Its two paging ports decode more address lines than the 128K's $7FFD, so $7FF9 pages nothing and
+  $3FFD is $1FFD.
+- Its own 64K ROM, which Klive does not ship, comes with `SetScorpionRom` and boots from the next hard
+  reset. Without it the Scorpion boots the 128K's ROMs, and the service ROM reads $FF.
+- The tape traps work on its own ROM only when the ROM has 48 BASIC's tape routines byte for byte.
+
+The Beta 128 disk interface of the Pentagon and the Scorpion is `Beta128` in `Spectrum/`, ported from zx-spectrum-beta128.c,
+over the `Wd1793` controller in `Machines/Common/`, which is no machine's own.
+
+- Klive ships no TR-DOS ROM: `SetTrdosRom` takes one, and the next hard reset of a Pentagon or a Scorpion
+  connects the interface. Without a ROM they have none, but the Scorpion's own ROM has TR-DOS in it.
+- An opcode fetch from $3D00-$3DFF with 48 BASIC in pages TR-DOS in, before the fetch reads its byte, and
+  one from RAM pages it out. The interface's ports answer only while it is in.
+- The controller is lazy: a port access first plays what fell due since the last one. So whoever reads
+  its state calls `SetTime` and `Advance` first. Unlike the +3's controller, it takes the disk's time:
+  steps, turns and bytes, in real milliseconds at any clock multiplier.
+- The system register's side bit is inverted: side 0 has it set.
+- The tape traps do not start while TR-DOS is in: its code at their addresses is not the tape's. The C
+  core does not check that.
+- The machine is an `IDiskDrives`, with no drives when there is no interface. A reset keeps the disks,
+  and what was written on them.
+- Write Track keeps only what a TR-DOS disk has: sectors 1 to 16 of 256 bytes. Other formats of a
+  track are lost, as in the C core.
+- `wd1793.c`'s port differs where a running write meets another disk or a protected one: the list is
+  in the header of `Wd1793`'s file.
 
 `Machines/ZxSpectrumP3/` holds Amstrad's +2A and +3, and the +2E and +3E, ported from spp3e.c:
 `ZxSpectrumP3Machine`, `ZxSpectrumP3Bus`, and its floppy controller, `Upd765` with its `DiskDrive`s. A `ZxSpectrumP3Model` is one of four embedded ROM sets
@@ -121,8 +183,7 @@ core's 3,500,000 T-states, which the ROM's 50-frame wait between the header and 
 on the 128K and at 2x.
 
 Not ported yet: the history, RZX, DivMMC and Interface 1, each marked with a comment where it
-hooks in, the Timex 2068's memory map, and the Pentagon's and the Scorpion's
-timing and paging.
+hooks in.
 
 ## The tape files
 
@@ -139,6 +200,16 @@ instruction after its last bit, as the C core's does, and the ROM can miss that 
 `Media/` holds disks too, apart from any machine and without file access. `DskFile` reads a standard
 or extended DSK file into a `DiskImage` of tracks and sectors, and writes one; a file it cannot read
 is a `DiskFormatException` with the reason. `BlankDisk` makes the five blank +3DOS disks.
+
+`TrdFile` does the same for TR-DOS's TRD files and makes their blank disks, and `SclFile` makes a TRD of
+an SCL's files. A TRD has no header. Its information sector alone says how many sides it has, and a
+machine's FORMAT writes that sector, so:
+
+- `Beta128` compares the disk's shape with its file's whenever it gives the changes, and gives a new
+  layout when they differ.
+- To apply changes, pass `ApplyTo` the disk the file was read as, or the last new layout. Reading the
+  file again can give another shape.
+- Nothing tells a TRD from any other file: whoever opens one must know that it is meant to be one.
 
 `DiskChanges` is what a machine wrote on a disk: sectors, which are patched in the file at their
 place, or, after a format, the whole disk. A format can lay a track the DSK file has no room for
@@ -161,8 +232,8 @@ program reports, and compares a picture with the real machine's.
 
 ## Checked against the C core
 
-`tests/Klive.Emulation.Tests/ZxSpectrum48/Reference/`, `ZxSpectrum128/Reference/` and
-`ZxSpectrumP3/Reference/` hold runs of
+`tests/Klive.Emulation.Tests/ZxSpectrum48/Reference/`, `ZxSpectrum128/Reference/`,
+`ZxSpectrumP3/Reference/` and `Timex/Reference/` hold runs of
 the current Klive IDE's C cores: the state after every frame of a few scenarios, and after each
 of the boot's first 100,000 instructions. `ReferenceTests` runs the same scenarios on the port
 and names the first frame or instruction that differs. After a change carried over from the C
@@ -172,6 +243,7 @@ core, rebuild that IDE's core and write the files again:
 node build/sp48-reference.mjs ../kliveide
 node build/sp128-reference.mjs ../kliveide
 node build/spp3-reference.mjs ../kliveide
+node build/timex-reference.mjs ../kliveide
 ```
 
 `tests/Klive.Emulation.Tests/ZxSpectrumP3/Reference/controller-commands.json` holds random commands
@@ -182,6 +254,16 @@ and format, with the disk's checksum. `Upd765ReferenceTests` sends the same to t
 A scenario that runs its own code under the +2A/+3's ROM 3 must clear bit 4 of FLAGS (IY+1) first,
 as 48 BASIC does. While it is set, that ROM's interrupt handler times the disk motor and pages by the
 system variables, not by what the code wrote to the ports.
+
+`build/sp128-reference.mjs` records the Pentagon and the Scorpion too, in the files that start with
+`pentagon-` and `scorpion-`, and
+random accesses to the Beta 128's ports in
+`tests/Klive.Emulation.Tests/ZxSpectrum128/Reference/beta128-commands.json` and, with writes,
+`tests/Klive.Emulation.Tests/ZxSpectrum128/Reference/beta128-writes.json`, which
+`Wd1793ReferenceTests` repeats. Names after the checkout's path write only those files.
+
+A test that changes something at a frame tact must first begin the frame (run an instruction after
+the last one ended): a frame's start draws the picture again from its first tact.
 
 ## Rules
 

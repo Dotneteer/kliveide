@@ -133,7 +133,7 @@ build result.
 
 `Emulator` (in `Machines/Emulator.cs`) is the emulator document (C2, C3, EM1): the machine's
 picture (`MachineScreen`, a dark rectangle before the first picture) with its state over it
-(`MachineStateOverlay`), the machine's virtual keyboard (`ZxSpectrum48Keyboard`, or `ZxSpectrum128Keyboard` for the 128K and the +2A/+3), the media strip
+(`MachineStateOverlay`), the machine's virtual keyboard (`ZxSpectrum48Keyboard`, or `ZxSpectrum128Keyboard` for the 128K, its clones and the +2A/+3), the media strip
 with the tape (T4) and the status information (EM11). A `LayoutSplitter` between the screen and
 the keyboard sets the keyboard's height, at least `MinKeyboardHeight` (200), leaving the screen at
 least `MinScreenHeight`; it hides with the keyboard. The keyboard keeps a margin around its keys
@@ -167,7 +167,9 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   as the current Klive IDE's zoom steps: Fit to Space (the default), Half Steps (0.5x, 1x, 1.5x)
   or Whole Steps (1x, 2x, 3x), the fit snapped down to the step. The scale is never under 0.5x;
   a picture that then does not fit is cut at the control's edges. Only a picture that has to shrink is smoothed, as nearest-neighbour would drop its
-  lines. It copies the newest frame when it renders (`Source`): once per render, however many
+  lines. The Timex's pixels are half as wide as they are high (`IMachine.PixelAspectRatio`): its 704 pixels show
+  as 352, so its picture has the Spectrum's shape, and the scales mean the same as for the others (ZX Spectrum
+  clones plan, U4). It copies the newest frame when it renders (`Source`): once per render, however many
   frames arrived, and not at all while it is not shown (EM10). A frame only invalidates it.
 - `MachineKeys` passes the host's keys to the machine by their place on the keyboard
   (`SpectrumKeyMapping`, from the current Klive IDE's default mapping). Keys go in only while the
@@ -179,7 +181,7 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
 - `SpectrumKeyboard` draws a ZX Spectrum keyboard as the current Klive IDE does, in its units
   scaled to fit, and each legend is a place to click (K3, `KeyZone`). `ZxSpectrum48Keyboard` and
   `ZxSpectrum128Keyboard` give its keys and legends; the emulator shows the one of the machine it
-  runs, and the +2A/+3 has the 128K's. A 128K key that stands for two (INV VIDEO, the arrows, EXTEND MODE) clicks both and
+  runs: the +2A/+3 has the 128K's, and the Timex the 48K's. A 128K key that stands for two (INV VIDEO, the arrows, EXTEND MODE) clicks both and
   latches neither (`MachineKeys.Click`'s `latch`). The extended-mode and graphics legends have
   the machine type their keys: `MachineController.Type` presses and releases a queue of
   keystrokes around the frames, on the machine thread, as the current IDE's `queueKeystroke`.
@@ -189,13 +191,15 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   (ZX Spectrum 128K plan, R1). The controller keeps the tape and the speed and gives them to the
   machine again after each hard reset, as the 128K's and the +2A/+3's take the tape out and set the
   multiplier back to 1. `MachineModels` lists the models by the current Klive IDE's ids
-  (`sp48/pal`, `sp48/ntsc`, `sp48/pal-16k`, `sp128/sp128`, and the +2A/+3's eleven, such as
-  `spp3e/plus3-fdd1`, which have a submenu of their own in Machine Type); the `machineModel` setting holds one,
+  (`sp48/pal`, `sp48/ntsc`, `sp48/pal-16k`, `sp128/sp128`, `sp128/pentagon`, `scorpion/zs256`, the three of the Timex,
+  such as `timex/tc2048`, and the +2A/+3's eleven, such as `spp3e/plus3-fdd1`; the last two groups have submenus
+  of their own in Machine Type); the `machineModel` setting holds one,
   and the 48K's old values (`pal48`, `ntsc48`, `pal16`) still load. `MachineSettings` gives the
   machine the Machine menu's settings that changed: another model is another machine, as in the
   current Klive IDE, so a running one stops, its picture goes and it waits to be started
-  (`HasStarted`). A model of the same machine (the 48K's, or the +2A/+3's) is a hard reset of the
-  same object; a model of another machine is a new object. The rest take effect as it runs. The machine's own submenu
+  (`HasStarted`). A model of the same machine (the 48K's, the 128K's with the Pentagon, the Timex's, or the +2A/+3's) is a hard reset of the
+  same object; a model of another machine is a new object. The Scorpion is one, though its class is the
+  128K's, so tell the machines apart with `MachineModels.MachineIdOf`, not by the class. The rest take effect as it runs. The machine's own submenu
   is named after the machine through a `MenuLabel`, which the menus follow, and is disabled for a
   machine without the ULA's options (`MachineModel.HasUlaOptions`). At a pause and a stop
   the thread reads the program counter (`ProgramCounter`).
@@ -233,7 +237,8 @@ The machine's tape deck (ZX Spectrum 48K plan, T1-T4):
 The disks of a machine with drives (`IDiskDrives`; ZX Spectrum +2A/+3 plan, D5, R1, U3, U4):
 
 - `MachineController` keeps a disk for each of its two drives, as it keeps the tape, and puts them in
-  again after a hard reset and a machine change, with what the machine wrote on them. A model with
+  again after a hard reset and a machine change, with what the machine wrote on them. The +3's disks and
+  TR-DOS's are apart (`MachineController.DiskSlot`): a machine never gets the other system's. A model with
   fewer drives leaves the others' disks out; they come back with a model that has the drive.
 - After each frame, and before a disk or the machine changes, the machine thread collects what was
   written and hands it to the disk's `DiskFile`. That call must not wait: `DiskFile` writes on
@@ -244,9 +249,29 @@ The disks of a machine with drives (`IDiskDrives`; ZX Spectrum +2A/+3 plan, D5, 
   is such a failure, until the disk is formatted anew.
 - To read a disk's file, or to eject it, call `WaitForCommands` first and then `DiskFile.Flush`: only
   then does the file have the last frame's writes. The window does both when it closes.
+- `DiskFile` patches by the disk it opened, or the last new layout, and never by the file read again: a
+  TRD's shape is in a sector the machine writes. It opens a TRD by its extension, as nothing in the file tells.
+- An SCL file cannot take changes (`DiskFile.SavesChanges`): the media strip says so, and Save Disk as
+  TRD... (`DiskFile.SaveAs`) gives the disk a file that can.
+- Machine › Floppy Disks › Boot Disk in Drive A (`MachineController.BootDisk`) restarts a Pentagon or a Scorpion
+  and has it type its way into TR-DOS (`TrdosBoot`). It is disabled with the Scorpion's own ROM, whose menu is
+  another. A keystroke can wait for the machine (`Keystroke.After`), so the keys come when the ROM reads them.
+- The Pentagon has drives only with a TR-DOS ROM, which Klive does not ship (ZX Spectrum clones plan, R1).
+  `UserSettings.TrdosRomFile` names the user's, `RomFile` reads it, and `MachineSettings` gives it to the
+  machine before the hard reset that connects the drives. Without one the media strip says what is missing
+  (`Emulator.SetRomNote`).
+- The Scorpion's own ROM is `UserSettings.ScorpionRomFile`, and goes the same way. TR-DOS is in it, so while
+  it is in use another TR-DOS ROM does not restart the Scorpion. Without it, or when the file is wrong, the
+  Scorpion boots the 128K's ROMs and takes the TR-DOS ROM, as the Pentagon does.
+- `UserRoms` holds all the ROMs of the user's own, as last read, and says what the media strip tells of them.
+  The Timex machines have a setting each (`UserSettings.Tc2048RomFile` and so on). Without its ROM a Timex boots the
+  48K's; they share one object, so `MachineSettings` puts the new model's ROM, or the 48K's, in at each change.
 - Machine › Floppy Disks is there for every machine, and disabled without drives. A disk goes in
   write-protected, as in the current Klive IDE. One file cannot be in both drives: it would have
   two writers.
+- Machine › Cartridge puts a `.dck` file's DOCK bank in a Timex 2068's port (`ICartridgePort`, ZX Spectrum clones
+  plan, U3), and is disabled for the others. The ROM looks for a cartridge only when it starts, so one that goes
+  in or out restarts a machine that runs or is paused, as in the current Klive IDE. The controller keeps it for the next 2068.
 
 ## The sound
 

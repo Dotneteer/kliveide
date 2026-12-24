@@ -1,6 +1,6 @@
 // Ported from the current Klive IDE's src/emu/machines/disk/disk-changes.ts, commit 9189b86a72 (ZX
-// Spectrum +2A/+3 plan, D1, D4). Its map from a packed key to bytes is typed here, and the TR-DOS
-// images' part is not ported.
+// Spectrum +2A/+3 plan, D1, D4). Its map from a packed key to bytes is typed here. A TR-DOS disk's
+// changes (ZX Spectrum clones plan, D3) go the same way: its track and sector give the place in the file.
 
 namespace Klive.Emulation.Media;
 
@@ -79,20 +79,36 @@ public sealed class DiskChanges
     }
 
     /// <summary>
-    /// The DSK file <paramref name="contents"/> after the changes: a new array, so a failure leaves
-    /// the old one as it was. A layout the DSK format does not hold is a <see cref="DiskFormatException"/>.
+    /// The file <paramref name="contents"/> of <paramref name="disk"/> after the changes: a new array,
+    /// so a failure leaves the old one as it was. The disk is the one the file was read as, or the last
+    /// <see cref="NewLayout"/> written to it. Do not read a TRD file again for it: a machine may have
+    /// written another geometry in its information sector.
     /// </summary>
-    public byte[] ApplyTo(ReadOnlySpan<byte> contents)
+    public byte[] ApplyTo(ReadOnlySpan<byte> contents, DiskImage disk)
     {
         if (NewLayout is not null)
         {
-            return DskFile.Write(NewLayout);
+            return NewLayout.Format == DiskFormat.Trd ? TrdFile.Write(NewLayout) : DskFile.Write(NewLayout);
         }
-        var result = contents.ToArray();
-        foreach (var (position, data) in FileWrites(DskFile.Read(contents)))
+        return Patch(contents, FileWrites(disk));
+    }
+
+    /// <summary>The file after some writes; longer when they pass its end, as a TRD file may leave out its last tracks.</summary>
+    private static byte[] Patch(ReadOnlySpan<byte> contents, IReadOnlyList<DiskFileWrite> writes)
+    {
+        var length = writes.Count == 0 ? 0 : writes.Max(w => w.Position + w.Data.Length);
+        var result = new byte[Math.Max(contents.Length, length)];
+        contents.CopyTo(result);
+        foreach (var (position, data) in writes)
         {
             data.Span.CopyTo(result.AsSpan(position));
         }
         return result;
     }
+
+    /// <summary>
+    /// The DSK file <paramref name="contents"/> after the changes: a new array, so a failure leaves
+    /// the old one as it was. A layout the DSK format does not hold is a <see cref="DiskFormatException"/>.
+    /// </summary>
+    public byte[] ApplyTo(ReadOnlySpan<byte> contents) => ApplyTo(contents, NewLayout ?? DskFile.Read(contents));
 }

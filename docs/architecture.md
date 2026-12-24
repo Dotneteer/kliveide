@@ -18,7 +18,7 @@ The code is five projects so far:
 | Project | What it does |
 |---|---|
 | `src/Klive.App` | Starts the app, opens the main window and the pop-out windows, and wires the libraries together |
-| `src/Klive.Emulation` | The emulated machines, in plain C# with no UI: the Z80, the ZX Spectrum 48K, 128K and +2A/+3, ported from the current Klive IDE's C cores |
+| `src/Klive.Emulation` | The emulated machines, in plain C# with no UI: the Z80, the ZX Spectrum 48K, 128K and +2A/+3, the Pentagon 128, the Scorpion ZS-256 and the Timex TC2048, TC2068 and TS2068, ported from the current Klive IDE's C cores |
 | `src/Klive.Layout` | The layout of side bars, panes, the main content area and the panel, its regions and documents, and its views, with nothing about Klive in it |
 | `src/Klive.Shell` | The shell around the documents: settings, commands, menus, the code files, the machine's controller, and the fakes |
 | `src/Klive.Theming` | The design tokens and the fonts, for both themes and every accent |
@@ -33,13 +33,14 @@ and wires the libraries together.
 `Klive.Emulation` is ported from the current Klive IDE's C cores, function by function, so a fix
 can be carried between the two (`.ai/plans/ZX_SPECTRUM_48_PLAN.md`,
 `.ai/plans/ZX_SPECTRUM_128_PLAN.md`,
-`.ai/plans/ZX_SPECTRUM_P3_PLAN.md`). A machine connects to its
+`.ai/plans/ZX_SPECTRUM_P3_PLAN.md`,
+`.ai/plans/ZX_SPECTRUM_CLONES_PLAN.md`). A machine connects to its
 Z80 through a bus struct, which the JIT inlines into the CPU's code, as the C core's macros were.
 The Spectrum models derive from `ZxSpectrumCore`, which holds what they share: the ULA, the
 keyboard, port $FE, the beeper, the AY sound chip, the tape device and the frame loop. A machine
 gives the core its own numbers (the frame, the interrupt's length, the sound's scale) and keeps
 its own memory: the 48K a flat 64K, the 128K and the +2A/+3 their ROMs and RAM banks paged into four slots. The tape files (TAP, TZX)
-are read into blocks and the disk images (DSK) into tracks and sectors in `Klive.Emulation/Media/`,
+are read into blocks and the disk images (DSK, TRD, SCL) into tracks and sectors in `Klive.Emulation/Media/`,
 apart from any machine.
 
 The machine runs on a thread of its own, never on the UI thread. `MachineController` in

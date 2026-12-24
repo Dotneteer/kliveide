@@ -188,6 +188,9 @@ public sealed partial class ZxSpectrumP3Machine : ZxSpectrumCore, IMachine, IDis
     }
 
     /// <inheritdoc/>
+    public DiskSystem DiskSystem => DiskSystem.Plus3;
+
+    /// <inheritdoc/>
     public void CheckDisk(DiskImage disk)
     {
         ArgumentNullException.ThrowIfNull(disk);

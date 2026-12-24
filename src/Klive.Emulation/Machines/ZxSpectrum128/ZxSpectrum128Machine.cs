@@ -1,25 +1,69 @@
 // Ported from the current Klive IDE's src/emu/machines/zxSpectrum128/wasm/sp128/sp128.c, commit
 // f0f84414ca (ZX Spectrum 128K plan, N1, N5): the 128K's timing, CPU hooks, ports, lifecycle and
-// frame. Not ported: the Pentagon's and the Scorpion's timing and ports, Beta 128, the DivMMC, the
-// Interface 1, RZX, the tact rebase (48K plan, N5), and the history, profile, condition and
-// debug-loop parts; the code keeps a comment where they hook in. The AY is the shared core's
+// frame; and, from 9189b86a72, the Pentagon's timing and its Beta 128 (ZX Spectrum clones plan, N1,
+// D1, D2) and the Scorpion's timing and ports (N2). Not ported: the DivMMC, the Interface 1, RZX, the tact
+// rebase (48K plan, N5), and the history, profile, condition and debug-loop parts; the code keeps a
+// comment where they hook in. The AY is the shared core's
 // (ZxSpectrumCore.Psg.cs); this file wires it to its ports and to the beeper's hooks.
 
+using Klive.Emulation.Media;
 using Klive.Emulation.Spectrum;
 using Klive.Emulation.Z80;
 
 namespace Klive.Emulation.Machines.ZxSpectrum128;
 
-/// <summary>The Sinclair ZX Spectrum 128K.</summary>
-public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
+/// <summary>The models of the ZX Spectrum 128K's machine: the same hardware with other timing.</summary>
+public enum ZxSpectrum128Model
+{
+    /// <summary>The Sinclair 128K: 70,908 tacts a frame at 3.5469 MHz.</summary>
+    Sinclair128,
+
+    /// <summary>The Pentagon 128: 71,680 tacts a frame at 3.5 MHz, with no contention and no floating bus.</summary>
+    Pentagon128,
+
+    /// <summary>
+    /// The Scorpion ZS-256: 69,888 tacts a frame at 3.5 MHz with no contention, 256K of RAM, and a second
+    /// paging port, $1FFD.
+    /// </summary>
+    ScorpionZs256,
+}
+
+/// <summary>The Sinclair ZX Spectrum 128K, and its clones, the Pentagon 128 and the Scorpion ZS-256.</summary>
+public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine, IDiskDrives
 {
     private const int BaseClockFrequency128 = 3546900;
+    private const int BaseClockFrequencyClones = 3500000;
 
     /*
      * The 128K's INT pulse: 35 T-states (the ZXE wiki's Timings table, "14364/35"). ZX Spectrum
      * Timing Tests 128K fails all its uncontended tests with the 48K's 32.
      */
     private const int InterruptTacts128 = 35;
+
+    /* The Pentagon's, from the ZX Spectrum Next's VHDL (SP128_PENTAGON_INTERRUPT_TACTS) */
+    private const int InterruptTactsPentagon = 36;
+
+    /* The Scorpion's, the 48K's (SP128_SCORPION_INTERRUPT_TACTS) */
+    private const int InterruptTactsScorpion = 32;
+
+    /*
+     * The Scorpion's paging ports (SP128_SCORPION_PORT_MASK): $7FFD answers with A0, A2, A5, A12 and A14
+     * high and A1 and A15 low, and $1FFD the same with A14 low.
+     */
+    private const int ScorpionPortMask = 0xd027;
+    private const int ScorpionPort7ffd = 0x5025;
+    private const int ScorpionPort1ffd = 0x1025;
+
+    /* 48 BASIC's tape routines, which the tape traps stand in for: SA-BYTES to the end of LD-BYTES */
+    private const int TapeRoutinesStart = 0x04c2;
+    private const int TapeRoutinesEnd = 0x0605;
+
+    /*
+     * How much later than its tables the Pentagon's raster is: its frame starts with the interrupt,
+     * 17,982.5 T before the first fetch of line 80, which the tables put at 80 x 224 = 17,920 T
+     * (SP128_PENTAGON_RASTER_SHIFT, where the C core derives it from the VHDL).
+     */
+    private const int PentagonRasterShift = 62;
 
     /* The 128K's level scale leaves room for the AY beside the beeper (SP128_AUDIO_SAMPLE_SCALE) */
     private const double AudioSampleScale128 = 24576.0;
@@ -28,27 +72,43 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
     private static readonly ScreenConfig _config128 =
         new(8, 7, 48, 48, 8, 192, 24, 24, 128, 40, 12, 2, 1, [4, 3, 2, 1, 0, 0, 6, 5], 2);
 
+    /* sp128PentagonConfig: 320 lines of 224 T, no contention, the picture as large as the 128K's */
+    private static readonly ScreenConfig _configPentagon =
+        new(16, 16, 48, 48, 0, 192, 24, 24, 128, 32, 16, 2, 1, [0, 0, 0, 0, 0, 0, 0, 0], 0);
+
+    /* sp128ScorpionConfig: the 48K's 312 lines of 224 T, no contention */
+    private static readonly ScreenConfig _configScorpion =
+        new(8, 8, 48, 48, 8, 192, 24, 24, 128, 40, 8, 2, 1, [0, 0, 0, 0, 0, 0, 0, 0], 0);
+
     private readonly Z80Cpu<ZxSpectrum128Bus> _cpu;
     private int _romUploadCount;
     private uint _romChecksum;
 
+    /* What the timing decides beside the tables (sp128Contended, sp128HasFloatingBus) */
+    private bool _contended = true;
+    private bool _hasFloatingBus = true;
+
     /* The tape traps assume 48 BASIC's LD-BYTES; the host turns them off for a ROM without it */
     private bool _tapeTrapsEnabled = true;
 
-    /// <summary>Creates the machine with the Sinclair 128K ROMs, powered on.</summary>
-    public ZxSpectrum128Machine()
-        : this(LoadRom("sp128-0.rom"), LoadRom("sp128-1.rom"))
+    /* ... and the machine does so itself for a Scorpion ROM whose tape routines are not 48 BASIC's */
+    private bool _romHasTapeRoutines = true;
+
+    /// <summary>Creates the machine with the Sinclair 128K ROMs, which its clones boot too, powered on.</summary>
+    public ZxSpectrum128Machine(ZxSpectrum128Model model = ZxSpectrum128Model.Sinclair128)
+        : this(LoadRom("sp128-0.rom"), LoadRom("sp128-1.rom"), model)
     {
     }
 
     /// <summary>Creates the machine with other ROMs, 16K each, powered on.</summary>
-    public ZxSpectrum128Machine(ReadOnlySpan<byte> rom0, ReadOnlySpan<byte> rom1)
+    public ZxSpectrum128Machine(
+        ReadOnlySpan<byte> rom0, ReadOnlySpan<byte> rom1, ZxSpectrum128Model model = ZxSpectrum128Model.Sinclair128)
     {
         _cpu = new Z80Cpu<ZxSpectrum128Bus>(new ZxSpectrum128Bus(this));
         _pixelBufferStartLines = 0;
         UploadRom(0, rom0);
         UploadRom(1, rom1);
-        HardReset();
+        HardReset(model);
     }
 
     /// <summary>Puts a ROM image into ROM 0 (the 128K editor) or ROM 1 (48 BASIC), up to 16K of it.</summary>
@@ -62,6 +122,9 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
 
     /// <inheritdoc/>
     public override Z80Core Cpu => _cpu;
+
+    /// <summary>The model the last hard reset set.</summary>
+    public ZxSpectrum128Model Model { get; private set; }
 
     private protected override int FrameLength => _tactsInCurrentFrame;
 
@@ -163,24 +226,46 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
     // ------------------------------------------------------------------------------------------
     // The ports beside $FE (sp128ReadNonFePort, sp128WriteNonFePort)
 
-    // DivMMC, Interface 1 and Beta 128: their ports come first here.
+    // DivMMC and Interface 1: their ports come first here.
     private protected override byte ReadNonFePort(int address)
     {
+        if (_trdosPaged && Beta128.IsPort(address))
+        {
+            return Beta.ReadPort(address, _tacts, TactsPerMillisecond());
+        }
         if ((address & 0xc002) == 0xc000)
         {
             return PsgDataRead();
         }
-        if ((address & 0x00e0) == 0)
+        if ((address & 0x00e0) == 0 || !_hasFloatingBus)
         {
             return 0xff;
         }
         return ReadFloatingBus128();
     }
 
-    // DivMMC, Interface 1 and Beta 128: their ports come first here; the Scorpion decodes $7FFD
-    // with more lines and has $1FFD.
+    // DivMMC and Interface 1: their ports come first here.
     private protected override void WriteNonFePort(int address, byte value)
     {
+        if (_trdosPaged && Beta128.IsPort(address))
+        {
+            Beta.WritePort(address, value, _tacts, TactsPerMillisecond());
+            return;
+        }
+        if (Model == ZxSpectrum128Model.ScorpionZs256)
+        {
+            var decoded = address & ScorpionPortMask;
+            if (decoded == ScorpionPort1ffd)
+            {
+                WritePort1ffd(value);
+                return;
+            }
+            if ((address & 0xc002) == 0x4000 && decoded != ScorpionPort7ffd)
+            {
+                // The 128K's $7FFD answers here; the Scorpion's decodes more lines.
+                return;
+            }
+        }
         if ((address & 0xc002) != 0x4000)
         {
             if ((address & 0xc002) == 0xc000)
@@ -196,6 +281,9 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
         }
         WritePort7ffd(value);
     }
+
+    /* BETA128_TACTS_PER_MS: the disks turn in real time, whatever the multiplier */
+    private double TactsPerMillisecond() => (double)_baseClockFrequency * _clockMultiplier / 1000;
 
     /*
      * sp128BaseClockFrequency is a double, so the tape's pause keeps the clock's fraction (3,546.9 T
@@ -273,10 +361,15 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
         _ => 1,
     };
 
-    /* The fast-load trap, while 48 BASIC is paged in (sp128.c's updateTapeMode) */
+    /*
+     * The fast-load trap, while 48 BASIC is paged in (sp128.c's updateTapeMode). TR-DOS lies over 48
+     * BASIC, and its code at the traps' addresses is not the tape's, so nothing starts there; what runs
+     * goes on. The C core does not check that. The Scorpion's RAM bank 0 and service ROM cover
+     * 48 BASIC too, and are treated alike; the C core then stops watching what runs.
+     */
     private void UpdateTapeMode128(ushort pc)
     {
-        if (_selectedRom == 1 && _tapeTrapsEnabled)
+        if (_selectedRom == 1 && _tapeTrapsEnabled && _romHasTapeRoutines && (!_romCovered || _tapeMode != TapeModePassive))
         {
             UpdateTapeMode(pc);
         }
@@ -308,13 +401,25 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
         _frames++;
     }
 
-    /* The 128K's timing (sp128ApplyTiming); the Pentagon's and the Scorpion's come later */
+    /*
+     * The model's timing (sp128ApplyTiming). The tables are built for a
+     * raster whose frame starts at its first line; the Pentagon's interrupt falls elsewhere, so its
+     * tables move until frame tact 0 is the interrupt.
+     */
     private void ApplyTiming()
     {
-        _baseClockFrequency = BaseClockFrequency128;
-        _interruptTacts = InterruptTacts128;
+        var pentagon = Model == ZxSpectrum128Model.Pentagon128;
+        var clone = Model != ZxSpectrum128Model.Sinclair128;
+        _baseClockFrequency = clone ? BaseClockFrequencyClones : BaseClockFrequency128;
+        _interruptTacts = pentagon ? InterruptTactsPentagon : clone ? InterruptTactsScorpion : InterruptTacts128;
+        _contended = !clone;
+        _hasFloatingBus = !pentagon;
         _audioSampleScale = AudioSampleScale128;
-        InitializeTimingTables(_config128);
+        InitializeTimingTables(pentagon ? _configPentagon : clone ? _configScorpion : _config128);
+        if (pentagon)
+        {
+            UlaRotateTimingTables(PentagonRasterShift);
+        }
         SetAudioSampleRate(_audioSampleRate);
     }
 
@@ -341,6 +446,7 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
         _selectedBank = 0;
         _pagingEnabled = true;
         _port7ffd = 0;
+        _port1ffd = 0;
         _useShadowScreen = false;
         ResetPortFe();
         _borderFrameStartTact = 0;
@@ -355,28 +461,36 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
         _interruptsRaised = 0;
         _interruptLineActive = false;
         ResetKeyboard();
-        // Beta 128, DivMMC and Interface 1: beta128Reset(), zxdcReset(0) and zxIf1Reset() reset them here.
+        _trdosPaged = false;
+        Beta.Reset(_tacts, TactsPerMillisecond());
+        // DivMMC and Interface 1: zxdcReset(0) and zxIf1Reset() reset them here.
         ResetAudio();
         RebuildMemorySlotMap();
         RenderUlaDisplay();
     }
 
-    /// <summary>Power-on: the timing, the clock, the RAM and the machine's state.</summary>
-    public void HardReset()
+    /// <summary>Power-on as <paramref name="model"/>: the timing, the clock, the RAM and the machine's state.</summary>
+    public void HardReset(ZxSpectrum128Model model)
     {
-        // RZX: sp128RzxSetMode(RZX_MODE_OFF); Beta 128: beta128Enabled is set here.
+        Model = model;
+        // RZX: sp128RzxSetMode(RZX_MODE_OFF).
         ApplyTiming();
+        SelectRoms();
         ClearRam();
         // DivMMC: zxdcReset(1).
         Reset();
     }
+
+    /// <summary>Power-on as the current <see cref="Model"/>.</summary>
+    public void HardReset() => HardReset(Model);
 
     /// <summary>Draws the whole picture from the memory as it is now.</summary>
     public void RenderInstantScreen() => RenderUlaDisplay();
 
     /// <summary>
     /// Late ("alternate") ULA timing: every timing one tact later against the interrupt. A setting
-    /// of the machine, not of its state: it survives resets.
+    /// of the machine, not of its state: it survives resets. The clones have no such variant, and
+    /// ignore it.
     /// </summary>
     public bool LateTiming
     {
@@ -395,7 +509,10 @@ public sealed partial class ZxSpectrum128Machine : ZxSpectrumCore, IMachine
         }
     }
 
-    /// <summary>The snow effect; off leaves the refresh's contention, which is timing.</summary>
+    /// <summary>
+    /// The snow effect; off leaves the refresh's contention, which is timing. It needs contended
+    /// memory, so the clones never show it.
+    /// </summary>
     public bool SnowEffect
     {
         get => _ulaSnowEnabled;

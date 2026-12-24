@@ -5,8 +5,14 @@ namespace Klive.Emulation.Spectrum;
 
 public abstract partial class ZxSpectrumCore
 {
-    /* Which ports the ULA answers: A0 low on Sinclair's machines (SP48_PORT_IS_ULA) */
-    private static bool PortIsUla(int address) => (address & 0x0001) == 0;
+    /*
+     * Which ports the ULA answers (SP48_PORT_IS_ULA): the address lines it decodes, and their value. A0
+     * low on Sinclair's machines; the Timex 2068s decode the full low byte.
+     */
+    private protected int _ulaPortMask = 0x0001;
+    private protected int _ulaPort;
+
+    private bool PortIsUla(int address) => (address & _ulaPortMask) == _ulaPort;
 
     /* A read of a port that is not the ULA's (SP48_PORT_READ_NON_FE); the 48K's DivMMC and Interface 1 come later */
     private protected virtual byte ReadNonFePort(int address) => ReadFloatingBus();

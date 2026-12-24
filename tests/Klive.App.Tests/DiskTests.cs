@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using Klive.Emulation.Machines.ZxSpectrum128;
 using Klive.Emulation.Machines.ZxSpectrumP3;
 using Klive.Emulation.Media;
 using Klive.Emulation.Spectrum;
@@ -45,8 +46,8 @@ public sealed class DiskTests : IDisposable
         Select(window, "spp3e/plus3-fdd1", drives: 1);
         Assert.True(submenu.IsEnabled);
         Assert.Equal(
-            ["Create Disk File...", "Insert Disk into Drive A...", "Eject Disk from Drive A", "Write Protect Drive A",
-                "Insert Disk into Drive B...", "Eject Disk from Drive B", "Write Protect Drive B"],
+            ["Create Disk File...", "Boot Disk in Drive A", "Insert Disk into Drive A...", "Eject Disk from Drive A", "Save Disk in Drive A as TRD...", "Write Protect Drive A",
+                "Insert Disk into Drive B...", "Eject Disk from Drive B", "Save Disk in Drive B as TRD...", "Write Protect Drive B"],
             submenu.Items.OfType<MenuItem>().Select(m => (string)m.Header!));
         Assert.True(App.Commands[CommandIds.CreateDiskFile].CanRun && App.Commands[CommandIds.InsertDisk(0)].CanRun);
         Assert.False(App.Commands[CommandIds.InsertDisk(1)].CanRun || App.Commands[CommandIds.EjectDisk(0)].CanRun);
@@ -81,7 +82,7 @@ public sealed class DiskTests : IDisposable
         // One file in two drives would have two writers.
         Assert.False(window.InsertDiskFile(1, path));
         Assert.Equal("B: Cannot read game.dsk: It is in drive A:.", window.Emulator.DiskText(1));
-        Assert.False(window.CreateDiskFile(path, BlankDiskType.DoubleSided));
+        Assert.False(window.CreateDiskFile(path, BlankDisk.Create(BlankDiskType.DoubleSided)));
         // The same file again, in its own drive, is read again.
         Assert.True(window.InsertDiskFile(0, path));
 
@@ -106,7 +107,7 @@ public sealed class DiskTests : IDisposable
 
         Assert.StartsWith("A: game.dsk · Cannot read notes.dsk: ", window.Emulator.DiskText(0), StringComparison.Ordinal);
         Assert.Equal("game.dsk", window.Machine.DiskIn(0)?.Name);
-        Assert.False(window.CreateDiskFile(Path.Combine(_folder.FullName, "none", "x.dsk"), BlankDiskType.SingleSided));
+        Assert.False(window.CreateDiskFile(Path.Combine(_folder.FullName, "none", "x.dsk"), BlankDisk.Create(BlankDiskType.SingleSided)));
         Assert.Contains("Cannot create x.dsk: ", window.Emulator.DiskText(0), StringComparison.Ordinal);
         Create(window, "other.dsk");
         Assert.Equal("A: game.dsk (write protected)", window.Emulator.DiskText(0));
@@ -195,11 +196,214 @@ public sealed class DiskTests : IDisposable
         foreach (var (type, _) in CreateDiskWindow.Types)
         {
             var path = Path.Combine(_folder.FullName, $"{type}.dsk");
-            Assert.True(window.CreateDiskFile(path, type));
+            Assert.True(window.CreateDiskFile(path, BlankDisk.Create(type)));
             Assert.Equal(BlankDisk.Create(type), File.ReadAllBytes(path));
             Assert.True(window.InsertDiskFile(0, path), $"{type} goes in the drive");
         }
         window.Close();
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // TR-DOS (ZX Spectrum clones plan, R1, U2). Klive ships no TR-DOS ROM, so the tests make their own.
+
+    [AvaloniaFact]
+    public void The_Pentagon_has_drives_once_the_settings_name_a_TR_DOS_ROM()
+    {
+        var window = Open(MachineModels.Pentagon128.Id);
+        Assert.False(App.FloppyDisks.IsEnabled);
+        Assert.Equal("Disks: a TR-DOS ROM, named in Settings, connects the drives.", window.Emulator.RomNote);
+
+        App.Apply(App.Settings with { TrdosRomFile = Path.Combine(_folder.FullName, "none.rom") });
+        Assert.StartsWith("Disks: cannot use the TR-DOS ROM: ", window.Emulator.RomNote, StringComparison.Ordinal);
+
+        App.Apply(App.Settings with { TrdosRomFile = TrdosRom() });
+        WaitUntil(() => window.Machine.DriveCount == 2, "the drives");
+        Assert.True(App.FloppyDisks.IsEnabled);
+        Assert.Null(window.Emulator.RomNote);
+        Assert.Equal(("Tape: none", "A: no disk", "B: no disk"), Strip(window));
+
+        // The 128K says nothing of it.
+        Select(window, MachineModels.Sp128Model.Id, drives: 0);
+        Assert.Null(window.Emulator.RomNote);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_Scorpion_has_drives_from_its_own_ROM_or_from_the_TR_DOS_ROM()
+    {
+        var window = Open(MachineModels.ScorpionZs256.Id);
+        Assert.Equal("Disks: a Scorpion ROM or a TR-DOS ROM, named in Settings, connects the drives.", window.Emulator.RomNote);
+
+        App.Apply(App.Settings with { TrdosRomFile = TrdosRom() });
+        WaitUntil(() => window.Machine.DriveCount == 2, "the drives");
+        Assert.Null(window.Emulator.RomNote);
+        Assert.True(App.FloppyDisks.IsEnabled);
+
+        // A ROM that cannot be used is said, though the machine runs with the others.
+        App.Apply(App.Settings with { ScorpionRomFile = App.Settings.TrdosRomFile });
+        Assert.StartsWith("Cannot use the Scorpion ROM: test.rom has 16,384 bytes", window.Emulator.RomNote, StringComparison.Ordinal);
+
+        var path = Path.Combine(_folder.FullName, "scorpion.rom");
+        File.WriteAllBytes(path, new byte[RomFile.ScorpionSize]);
+        App.Apply(App.Settings with { ScorpionRomFile = path, TrdosRomFile = null });
+        WaitUntil(() => window.Machine.Machine is ZxSpectrum128Machine { UsesScorpionRom: true }, "its ROM");
+        Assert.Null(window.Emulator.RomNote);
+        Assert.Equal(2, window.Machine.DriveCount);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void What_the_Pentagon_writes_is_in_the_TRD_file()
+    {
+        var window = OpenPentagon();
+        var path = Path.Combine(_folder.FullName, "disk.trd");
+        Assert.True(window.CreateDiskFile(path, CreateDiskWindow.TypesOf(DiskSystem.TrDos)[0].Create(path)));
+        var expected = File.ReadAllBytes(path);
+        Assert.Equal("disk    ", System.Text.Encoding.Latin1.GetString(expected, 0x8f5, 8));
+        Assert.True(window.InsertDiskFile(0, path));
+        Assert.Equal("A: disk.trd (write protected)", window.Emulator.DiskText(0));
+        Assert.False(App.Commands[CommandIds.SaveDiskAsTrd(0)].CanRun);
+        Run(CommandIds.WriteProtectDisk(0));
+
+        WriteSectorFive(window);
+
+        window.Close();
+        expected.AsSpan(0x400, 256).Fill(0x5a);
+        Assert.Equal(expected, File.ReadAllBytes(path));
+    }
+
+    /* The flow itself is TrdosBootTests' */
+    [AvaloniaFact]
+    public void Boot_Disk_in_Drive_A_starts_the_machine_and_the_disk()
+    {
+        var window = OpenPentagon();
+        var boot = App.Commands[CommandIds.BootDisk];
+        Assert.False(boot.CanRun);
+        var path = Path.Combine(_folder.FullName, "disk.trd");
+        Assert.True(window.CreateDiskFile(path, CreateDiskWindow.TypesOf(DiskSystem.TrDos)[0].Create(path)));
+        Assert.True(window.InsertDiskFile(0, path));
+        Assert.True(boot.CanRun);
+        window.Machine.ClockMultiplier = 8;
+
+        Run(CommandIds.BootDisk);
+
+        Assert.Equal(MachineState.Running, window.Machine.State);
+        var entered = false;
+        WaitUntil(
+            () =>
+            {
+                window.Machine.Configure(m => Volatile.Write(ref entered, m is ZxSpectrum128Machine { TrdosPaged: true }));
+                Assert.True(window.Machine.WaitForCommands(TimeSpan.FromSeconds(10)));
+                return Volatile.Read(ref entered);
+            },
+            "TR-DOS", SlowSeconds);
+        Run(CommandIds.EjectDisk(0));
+        Assert.False(boot.CanRun);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void An_SCLs_disk_keeps_its_changes_in_a_TRD_file()
+    {
+        var window = OpenPentagon();
+        var scl = Path.Combine(_folder.FullName, "game.scl");
+        byte[] contents = [.. "SINCLAIR"u8, 0];
+        File.WriteAllBytes(scl, [.. contents, .. BitConverter.GetBytes(contents.Sum(b => b))]);
+        Assert.True(window.InsertDiskFile(0, scl));
+        Run(CommandIds.WriteProtectDisk(0));
+        Assert.Equal("A: game.scl (changes are not saved)", window.Emulator.DiskText(0));
+        Assert.True(App.Commands[CommandIds.SaveDiskAsTrd(0)].CanRun);
+
+        WriteSectorFive(window);
+        Assert.False(window.SaveDiskAsTrd(0, scl));
+        var trd = Path.Combine(_folder.FullName, "game.trd");
+        Assert.True(window.SaveDiskAsTrd(0, trd));
+
+        Assert.Equal("A: game.trd", window.Emulator.DiskText(0));
+        Assert.False(App.Commands[CommandIds.SaveDiskAsTrd(0)].CanRun);
+        Assert.All(File.ReadAllBytes(trd)[0x400..0x500], b => Assert.Equal(0x5a, b));
+
+        // The +3 has its own drives, and the Pentagon's disk is there again after it.
+        Select(window, "spp3e/plus3-fdd2", drives: 2);
+        Assert.Equal("A: no disk", window.Emulator.DiskText(0));
+        Assert.False(window.InsertDiskFile(0, trd));
+        Assert.EndsWith("It is in drive A: of another machine.", window.Emulator.DiskText(0), StringComparison.Ordinal);
+        Select(window, MachineModels.Pentagon128.Id, drives: 2);
+        Assert.Equal("A: game.trd", window.Emulator.DiskText(0));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_create_disk_dialog_offers_TR_DOS_disks_for_the_Pentagon()
+    {
+        var dialog = new CreateDiskWindow(DiskSystem.TrDos);
+        dialog.Show();
+        Assert.Equal("Double-sided TR-DOS, 80 tracks (640K)", dialog.GetControl<ComboBox>("TypeChoice").SelectedItem);
+        dialog.Close();
+
+        Assert.Equal(
+            [(80, 2), (40, 2), (80, 1), (40, 1)],
+            CreateDiskWindow.TypesOf(DiskSystem.TrDos).Select(t => TrdFile.Read(t.Create("x.trd"))).Select(d => (d.CylinderCount, d.SideCount)));
+    }
+
+    /* The machine writes $5A into drive A:'s track 0, sector 5, with the test's own ROM */
+    private static void WriteSectorFive(MainWindow window)
+    {
+        Run(CommandIds.MachineRun);
+        var done = false;
+        window.Machine.Configure(m =>
+        {
+            var machine = (ZxSpectrum128Machine)m;
+            for (var i = 0; i < 256; i++)
+            {
+                machine.WriteMemory(0x9000 + i, 0x5a);
+            }
+            machine.WriteMemory(0xa000, 0);
+            // DI: LD BC,$7FFD: LD A,$10: OUT (C),A (48 BASIC in): JP $3D00 (TR-DOS over it)
+            byte[] start = [0xf3, 0x01, 0xfd, 0x7f, 0x3e, 0x10, 0xed, 0x79, 0xc3, 0x00, 0x3d];
+            for (var i = 0; i < start.Length; i++)
+            {
+                machine.WriteMemory(0x8000 + i, start[i]);
+            }
+            machine.Cpu.PC = 0x8000;
+        });
+        WaitUntil(
+            () =>
+            {
+                window.Machine.Configure(m => Volatile.Write(ref done, m is ZxSpectrum128Machine s && s.ReadMemory(0xa000) == 1));
+                Assert.True(window.Machine.WaitForCommands(TimeSpan.FromSeconds(10)));
+                return Volatile.Read(ref done);
+            },
+            "the written sector", SlowSeconds);
+    }
+
+    private static readonly byte[] _trdosProgram =
+    [
+        0xf3, 0x3e, 0x5c, 0xd3, 0xff, // DI: LD A,$5C: OUT ($FF),A (drive A:, side 0, out of reset)
+        0x3e, 0x03, 0xd3, 0x1f, // LD A,3: OUT ($1F),A (Restore)
+        0xdb, 0xff, 0xe6, 0x80, 0x28, 0xfa, // wait: IN A,($FF): AND $80: JR Z,wait
+        0x3e, 0x05, 0xd3, 0x5f, 0x21, 0x00, 0x90, // LD A,5: OUT ($5F),A: LD HL,$9000
+        0x3e, 0xa0, 0xd3, 0x1f, // LD A,$A0: OUT ($1F),A (Write Sector)
+        0xdb, 0xff, 0xcb, 0x77, 0x20, 0x0b, 0xe6, 0x80, 0x28, 0xf6, // next: IN A,($FF): BIT 6,A: JR NZ,send: AND $80: JR Z,next
+        0x3e, 0x01, 0x32, 0x00, 0xa0, 0x18, 0xfe, // LD A,1: LD ($A000),A: JR $
+        0x7e, 0xd3, 0x7f, 0x23, 0x18, 0xe9, // send: LD A,(HL): OUT ($7F),A: INC HL: JR next
+    ];
+
+    private string TrdosRom()
+    {
+        var rom = new byte[RomFile.TrdosSize];
+        _trdosProgram.CopyTo(rom, 0x3d00);
+        var path = Path.Combine(_folder.FullName, "test.rom");
+        File.WriteAllBytes(path, rom);
+        return path;
+    }
+
+    private MainWindow OpenPentagon()
+    {
+        var window = Open(MachineModels.Pentagon128.Id);
+        App.Apply(App.Settings with { TrdosRomFile = TrdosRom() });
+        WaitUntil(() => window.Machine.DriveCount == 2, "the drives");
+        return window;
     }
 
     /* The names in a disk's directory: the first block after the reserved track */
@@ -241,7 +445,7 @@ public sealed class DiskTests : IDisposable
     private string Create(MainWindow window, string name)
     {
         var path = Path.Combine(_folder.FullName, name);
-        Assert.True(window.CreateDiskFile(path, BlankDiskType.SingleSided));
+        Assert.True(window.CreateDiskFile(path, BlankDisk.Create(BlankDiskType.SingleSided)));
         return path;
     }
 

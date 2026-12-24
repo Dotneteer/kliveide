@@ -1,6 +1,7 @@
 // The ZX Spectrum 128K plan's Q2: the port runs the scenarios build/sp128-reference.mjs recorded on
 // the current Klive IDE's C core, and must give the same state after every frame and, for the boot,
-// after each of the first 100,000 instructions. This checks the port, not the accuracy (Q3).
+// after each of the first 100,000 instructions. This checks the port, not the accuracy (Q3). The
+// Pentagon's and the Scorpion's scenarios are the ZX Spectrum clones plan's Q1.
 
 using System.IO.Compression;
 using System.Runtime.InteropServices;
@@ -29,6 +30,18 @@ public class ReferenceTests
     [InlineData("timing-exercise")]
     [InlineData("tape-fast")]
     [InlineData("tape-real")]
+    [InlineData("pentagon-boot")]
+    [InlineData("pentagon-timing-exercise")]
+    [InlineData("pentagon-timing-exercise-late")]
+    [InlineData("pentagon-tape-fast")]
+    [InlineData("pentagon-tape-real")]
+    [InlineData("pentagon-beta128-reads")]
+    [InlineData("scorpion-boot")]
+    [InlineData("scorpion-timing-exercise")]
+    [InlineData("scorpion-paging")]
+    [InlineData("scorpion-tape-fast")]
+    [InlineData("scorpion-tape-real")]
+    [InlineData("scorpion-beta128-reads")]
     public void Every_frame_matches_the_C_core(string scenarioName)
     {
         var scenario = LoadScenario(scenarioName);
@@ -88,7 +101,17 @@ public class ReferenceTests
 
     private static ZxSpectrum128Machine CreateMachine(Scenario scenario)
     {
-        var machine = new ZxSpectrum128Machine { LateTiming = scenario.LateTiming };
+        var model = scenario.Pentagon ? ZxSpectrum128Model.Pentagon128
+            : scenario.Scorpion ? ZxSpectrum128Model.ScorpionZs256
+            : ZxSpectrum128Model.Sinclair128;
+        var machine = new ZxSpectrum128Machine(model) { LateTiming = scenario.LateTiming };
+        if (scenario.Beta128 is { } beta)
+        {
+            var rom = new byte[BankSize];
+            beta.Bytes.Select(b => (byte)b).ToArray().CopyTo(rom, beta.Address);
+            machine.SetTrdosRom(rom);
+            machine.InsertBetaDisk(0, BetaDisk.Bytes(beta.Cylinders), beta.Cylinders, beta.Sides);
+        }
         machine.HardReset();
         if (scenario.Tape is { } tape)
         {
@@ -103,7 +126,7 @@ public class ReferenceTests
     private static FrameRecord Record(ZxSpectrum128Machine machine, int frame)
     {
         var cpu = machine.Cpu;
-        var banks = new uint[8];
+        var banks = new uint[machine.RamBanks];
         var bank = new byte[BankSize];
         for (var b = 0; b < banks.Length; b++)
         {
@@ -119,7 +142,7 @@ public class ReferenceTests
             cpu.AFAlt, cpu.BCAlt, cpu.DEAlt, cpu.HLAlt, cpu.IX, cpu.IY, cpu.IR, cpu.WZ,
             cpu.Iff1, cpu.Iff2, cpu.InterruptMode, cpu.Halted,
             (uint)machine.Tacts, (uint)machine.Frames, machine.BorderColor,
-            machine.Port7ffd, machine.SelectedRom, machine.SelectedBank, machine.PagingEnabled, machine.UseShadowScreen,
+            machine.Port7ffd, machine.Port1ffd, machine.SelectedRom, machine.SelectedBank, machine.PagingEnabled, machine.UseShadowScreen,
             banks,
             Fnv1a(MemoryMarshal.AsBytes(picture)),
             machine.AudioSamples.Length / 2,
@@ -174,20 +197,23 @@ public class ReferenceTests
     }
 
     private sealed record Scenario(
-        string Name, bool LateTiming, int Frames, KeyEvent[] Keys, FrameRecord[] Records, string? Tape, bool FastLoad,
-        Program? Program);
+        string Name, bool Pentagon, bool Scorpion, bool LateTiming, int Frames, KeyEvent[] Keys, FrameRecord[] Records, string? Tape, bool FastLoad,
+        Program? Program, BetaInterface? Beta128);
 
     private sealed record KeyEvent(int Frame, int Key, bool Down);
 
     /* Code the script writes before a frame, and where it sets the PC */
     private sealed record Program(int Frame, int Address, int Pc, int[] Bytes);
 
+    /* A Beta 128: the code in its ROM, and the disk in drive A: */
+    private sealed record BetaInterface(int Address, int[] Bytes, int Cylinders, int Sides);
+
     private sealed record FrameRecord(
         int Frame, int Pc, int Sp, int Af, int Bc, int De, int Hl,
         int AfAlt, int BcAlt, int DeAlt, int HlAlt, int Ix, int Iy, int Ir, int Wz,
         bool Iff1, bool Iff2, int Im, bool Halted,
         uint Tacts, uint Frames, int Border,
-        int Port7ffd, int SelectedRom, int SelectedBank, bool PagingEnabled, bool ShadowScreen,
+        int Port7ffd, int Port1ffd, int SelectedRom, int SelectedBank, bool PagingEnabled, bool ShadowScreen,
         uint[] Banks, uint Pixels, int AudioSamples, uint Audio)
     {
         /* The record with the banks' checksums, which the generated ToString shows only as a type */
@@ -195,7 +221,7 @@ public class ReferenceTests
             $"frame={Frame} PC={Pc:X4} SP={Sp:X4} AF={Af:X4} BC={Bc:X4} DE={De:X4} HL={Hl:X4} " +
             $"AF'={AfAlt:X4} BC'={BcAlt:X4} DE'={DeAlt:X4} HL'={HlAlt:X4} IX={Ix:X4} IY={Iy:X4} IR={Ir:X4} WZ={Wz:X4} " +
             $"iff1={Iff1} iff2={Iff2} im={Im} halted={Halted} tacts={Tacts} frames={Frames} border={Border} " +
-            $"7ffd={Port7ffd:X2} rom={SelectedRom} bank={SelectedBank} paging={PagingEnabled} shadow={ShadowScreen} " +
+            $"7ffd={Port7ffd:X2} 1ffd={Port1ffd:X2} rom={SelectedRom} bank={SelectedBank} paging={PagingEnabled} shadow={ShadowScreen} " +
             $"banks=[{string.Join(',', Banks.Select(b => b.ToString("X8", System.Globalization.CultureInfo.InvariantCulture)))}] pixels={Pixels:X8} " +
             $"audioSamples={AudioSamples} audio={Audio:X8}";
     }

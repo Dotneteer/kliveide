@@ -1,6 +1,7 @@
 // Ported from the current Klive IDE's src/emu/machines/zxSpectrum/wasm/common/zx-spectrum-ula.c,
 // commit f0f84414ca (ZX Spectrum 48K plan, N2, N7): the ULA's timing tables, contention, the
-// rendering, late timing, snow and the floating bus. The Timex SCLD's branches are not ported.
+// rendering, late timing, snow and the floating bus. The Timex SCLD's renderer is in
+// Machines/Timex/TimexMachine.Scld.cs, which overrides the drawing here (ZX Spectrum clones plan, N4).
 
 namespace Klive.Emulation.Spectrum;
 
@@ -41,8 +42,8 @@ public abstract partial class ZxSpectrumCore
     private protected static readonly ScreenConfig NtscConfig =
         new(8, 15, 25, 24, 0, 192, 24, 24, 128, 40, 8, 2, 1, [6, 5, 4, 3, 2, 1, 0, 0], 4);
 
-    /* Buffer pixels per Spectrum pixel (the Timex draws two) */
-    private const int PixelScale = 1;
+    /* Buffer pixels per Spectrum pixel (SP48_PIXEL_SCALE): the Timex machines draw two */
+    private readonly int _pixelScale;
 
     /*
      * The timing tables fetch each screen byte `_ulaFetchDelay` T-states before the real ULA reads
@@ -69,8 +70,8 @@ public abstract partial class ZxSpectrumCore
     private uint _ulaSnowTact = 0xffffffffu;
     private byte _ulaSnowLow;
 
-    private int CurrentScreenWidth() =>
-        _timingScreenWidth == 0 ? ScreenBufferWidthMax : _timingScreenWidth * PixelScale;
+    private protected int CurrentScreenWidth() =>
+        _timingScreenWidth == 0 ? ScreenBufferWidthMax * _pixelScale : _timingScreenWidth * _pixelScale;
 
     private int CurrentScreenHeight() =>
         _timingScreenLines == 0 ? ScreenBufferLinesMax : _timingScreenLines;
@@ -78,14 +79,14 @@ public abstract partial class ZxSpectrumCore
     private int PixelBufferWordCount() => CurrentScreenWidth() * (CurrentScreenHeight() + PixelBufferGuardLines);
 
     /* PixelBufferWordCount() as the timing tables set it: the renderer checks every pixel pair against it */
-    private int _pixelBufferWords = ScreenBufferWidthMax * (ScreenBufferLinesMax + PixelBufferGuardLines);
+    private protected int _pixelBufferWords;
 
-    private static uint GetBorderPixel(byte color) => SpectrumColors[color & 0x07];
+    private protected static uint GetBorderPixel(byte color) => SpectrumColors[color & 0x07];
 
-    private int FlashFlag() => ((_frames / 16) & 0x01) == 0 ? 1 : 0;
+    private protected int FlashFlag() => ((_frames / 16) & 0x01) == 0 ? 1 : 0;
 
     /* The index in _attrColors of a pixel: ink (1) or paper (0) of an attribute, flash phase applied */
-    private static int AttrColorIndex(int flash, int attr, int ink) => (flash << 9) | (attr << 1) | ink;
+    private protected static int AttrColorIndex(int flash, int attr, int ink) => (flash << 9) | (attr << 1) | ink;
 
     private void InitializeAttrColorTables()
     {
@@ -141,6 +142,13 @@ public abstract partial class ZxSpectrumCore
 
     private ushort CalcAttrAddress(int line, int tactInLine) =>
         (ushort)((tactInLine >> 2) + (((line - _firstDisplayLine) >> 3) << 5) + 0x1800);
+
+    /*
+     * The Timex's extended-colour and 512-wide modes fetch, at an attribute tact, the second display
+     * file's byte of the column's pixel address, so its tables hold that too (SP48_ATTR_FETCH_PIXEL_ADDRESS)
+     */
+    private ushort AttrFetchPixelAddress(int line, int tactInLine) =>
+        _pixelScale > 1 ? CalcPixelAddress(line, tactInLine) : (ushort)0;
 
     private int CalculateTimingBufferIndex(int line, int tactInLine)
     {
@@ -241,6 +249,7 @@ public abstract partial class ZxSpectrumCore
                     {
                         phase = RenderPhaseBorderFetchAttr;
                         attributeAddress = CalcAttrAddress(line + 1, 0);
+                        pixelAddress = AttrFetchPixelAddress(line + 1, 0);
                         contention = values[0];
                         calculated = true;
                     }
@@ -260,6 +269,7 @@ public abstract partial class ZxSpectrumCore
                             case 1:
                                 phase = RenderPhaseDisplayB1FetchA2;
                                 attributeAddress = CalcAttrAddress(line, tactInLine + 3);
+                                pixelAddress = AttrFetchPixelAddress(line, tactInLine + 3);
                                 contention = values[2];
                                 break;
                             case 2:
@@ -293,6 +303,7 @@ public abstract partial class ZxSpectrumCore
                                 {
                                     phase = RenderPhaseDisplayB2FetchA1;
                                     attributeAddress = CalcAttrAddress(line, tactInLine + config.AttributeDataPrefetchTime);
+                                    pixelAddress = AttrFetchPixelAddress(line, tactInLine + config.AttributeDataPrefetchTime);
                                     contention = values[0];
                                 }
                                 break;
@@ -313,6 +324,7 @@ public abstract partial class ZxSpectrumCore
                             {
                                 phase = RenderPhaseBorderFetchAttr;
                                 attributeAddress = CalcAttrAddress(line + 1, 0);
+                                pixelAddress = AttrFetchPixelAddress(line + 1, 0);
                                 contention = values[0];
                             }
                         }
@@ -379,7 +391,7 @@ public abstract partial class ZxSpectrumCore
     }
 
     /* Moves every table entry `by` tacts later in the frame, the last ones wrapping to its start */
-    private void UlaRotateTimingTables(int by)
+    private protected void UlaRotateTimingTables(int by)
     {
         var n = _tactsInFrame;
         if (by == 0 || by >= n)
@@ -587,7 +599,7 @@ public abstract partial class ZxSpectrumCore
      * or more before the OUT's end in table tacts, so it has been drawn in the old colour already:
      * draw its border again.
      */
-    private protected void UlaRepaintBorderForChange()
+    private protected virtual void UlaRepaintBorderForChange()
     {
         if (_ulaFetchDelay == 0)
         {
@@ -610,12 +622,12 @@ public abstract partial class ZxSpectrumCore
         }
     }
 
-    private byte FloatingPixel(int tact) =>
+    private protected virtual byte FloatingPixel(int tact) =>
         ReadScreenMemoryOffset((uint)tact == _ulaSnowTact
             ? (_rendering[tact].PixelAddress & ~0x7f) | _ulaSnowLow
             : _rendering[tact].PixelAddress);
 
-    private byte FloatingAttr(int tact) =>
+    private protected virtual byte FloatingAttr(int tact) =>
         ReadScreenMemoryOffset((uint)tact == unchecked(_ulaSnowTact + 1)
             ? (_rendering[tact].AttributeAddress & ~0x7f) | _ulaSnowLow
             : _rendering[tact].AttributeAddress);
@@ -632,15 +644,27 @@ public abstract partial class ZxSpectrumCore
     private void RenderUlaUntilFrameTact(int lastTact)
     {
         var end = Math.Min(lastTact + 1, _tactsInFrame);
-        for (var tact = _lastRenderedFrameTact; tact < end; tact++)
-        {
-            RenderUlaTact(tact);
-        }
         if (end > _lastRenderedFrameTact)
         {
+            RenderTacts(_lastRenderedFrameTact, end);
             _lastRenderedFrameTact = end;
         }
     }
+
+    /*
+     * Draws the frame tacts from `start` up to, but not including, `end`. A machine with another
+     * renderer than the ULA's overrides the loop, not the tact, so no call is virtual per tact.
+     */
+    private protected virtual void RenderTacts(int start, int end)
+    {
+        for (var tact = start; tact < end; tact++)
+        {
+            RenderUlaTact(tact);
+        }
+    }
+
+    /* The colour a whole-picture render starts with (SP48_FILL_BORDER_PIXEL) */
+    private protected virtual uint FillBorderPixel() => GetBorderPixel(_borderColor);
 
     private protected void RenderUlaUntilCurrentTact() => RenderUlaUntilFrameTact(UlaMachineTact());
 
@@ -686,16 +710,13 @@ public abstract partial class ZxSpectrumCore
     private protected void RenderUlaDisplay()
     {
         var words = PixelBufferWordCount();
-        var borderPixel = GetBorderPixel(_borderColor);
+        var borderPixel = FillBorderPixel();
         _pixelBuffer.AsSpan(0, words).Fill(borderPixel);
         _pixelByte1 = 0;
         _pixelByte2 = 0;
         _attrByte1 = 0;
         _attrByte2 = 0;
-        for (var tact = 0; tact < _tactsInFrame; tact++)
-        {
-            RenderUlaTact(tact);
-        }
+        RenderTacts(0, _tactsInFrame);
     }
 
     internal byte ReadFloatingBus()

@@ -16,6 +16,9 @@ public sealed class MachineFrame
     /// <summary>The picture's height in pixels.</summary>
     public int Height { get; private set; }
 
+    /// <summary>A pixel's width against its height: <see cref="IMachine.PixelAspectRatio"/>.</summary>
+    public double PixelAspectRatio { get; private set; } = 1;
+
     /// <summary>The machine's frame count when the picture was taken.</summary>
     public long Number { get; private set; }
 
@@ -29,6 +32,7 @@ public sealed class MachineFrame
     {
         Width = machine.ScreenWidth;
         Height = machine.ScreenHeight;
+        PixelAspectRatio = machine.PixelAspectRatio;
         Number = machine.Frames;
         var length = Width * Height;
         if (Pixels.Length < length)

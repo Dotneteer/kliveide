@@ -20,8 +20,8 @@ public abstract partial class ZxSpectrumCore : ITapeDeck
     private protected const int PixelBufferGuardLines = 4;
     private protected const int PixelBufferWordsMax = ScreenBufferWidthMax * (ScreenBufferLinesMax + PixelBufferGuardLines);
     private protected const int TactsPerFramePal = 69888;
-    /* The per-tact tables hold the longest frame: the 128K's 311 lines of 228 T */
-    private protected const int TactsPerFrameMax = 70908;
+    /* The per-tact tables hold the longest frame: the Pentagon's 320 lines of 224 T */
+    private protected const int TactsPerFrameMax = 71680;
     private protected const int InterruptTacts48 = 32;
     private protected const int BaseClockFrequencyPal = 3500000;
     private protected const int BaseClockFrequencyNtsc = 3527500;
@@ -58,7 +58,7 @@ public abstract partial class ZxSpectrumCore : ITapeDeck
     private protected readonly UlaTact[] _rendering = new UlaTact[TactsPerFrameMax];
 
     /* The picture, ARGB words */
-    private protected readonly uint[] _pixelBuffer = new uint[PixelBufferWordsMax];
+    private protected readonly uint[] _pixelBuffer;
     /* A pixel's colour by AttrColorIndex: flat, as a multi-dimensional array costs a check per index */
     private protected readonly uint[] _attrColors = new uint[2 * 256 * 2];
     private protected bool _attrColorsInitialized;
@@ -87,7 +87,7 @@ public abstract partial class ZxSpectrumCore : ITapeDeck
     /* The lines of the pixel buffer before the picture's first line (PixelBufferStartOffset) */
     private protected int _pixelBufferStartLines = 1;
 
-    /* How many T-states the INT pulse lasts from the frame's start: 32 on the 48K, 35 on the 128K */
+    /* How many T-states the INT pulse lasts from the frame's start: 32 on the 48K, 35 on the 128K, 36 on the Pentagon */
     private protected int _interruptTacts = InterruptTacts48;
 
     /* The beeper */
@@ -154,6 +154,14 @@ public abstract partial class ZxSpectrumCore : ITapeDeck
     /* The tape's mode and EAR level, which the ports and the beeper read (ZxSpectrumCore.Tape.cs) */
     private protected byte _tapeMode = TapeModePassive;
     private protected byte _tapeEarBit = 1;
+
+    /* `pixelScale`: the buffer's pixels per Spectrum pixel, 2 on the Timex machines */
+    private protected ZxSpectrumCore(int pixelScale = 1)
+    {
+        _pixelScale = pixelScale;
+        _pixelBuffer = new uint[PixelBufferWordsMax * pixelScale];
+        _pixelBufferWords = _pixelBuffer.Length;
+    }
 
     /// <summary>The machine's Z80, for the frame loop.</summary>
     public abstract Z80Core Cpu { get; }

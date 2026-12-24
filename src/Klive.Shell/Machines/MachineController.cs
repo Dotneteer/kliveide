@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Avalonia;
 using Klive.Emulation;
 using Klive.Emulation.Media;
 using Klive.Shell.Audio;
@@ -45,6 +46,12 @@ namespace Klive.Shell.Machines;
 /// Spectrum +2A/+3 plan, R1): they stay in their drives over resets and model changes, with what the
 /// machine wrote on them. A model with fewer drives leaves the others out until one has them again. The
 /// machine thread collects what was written after each frame, and gives it to the disk's owner (D5).
+/// The +3's disks and the Beta 128's have drives of their own (<see cref="DiskSlot"/>).
+/// </para>
+/// <para>
+/// A machine with a cartridge port (<see cref="ICartridgePort"/>) gets its cartridge the same way too (ZX
+/// Spectrum clones plan, U3). Its ROM looks for one only when it starts, so a cartridge that goes in or out
+/// restarts a machine that runs or is paused.
 /// </para>
 /// <para>
 /// The machine can be swapped for another (<see cref="SwitchMachine"/>, ZX Spectrum 128K plan, R1):
@@ -69,6 +76,7 @@ public sealed class MachineController : IDisposable
     private volatile AudioRing? _ring;
     private ITapeDeck? _deck;
     private IDiskDrives? _drives;
+    private ICartridgePort? _port;
     private volatile float _gain = (float)SoundLevels.High;
 
     /* The machine thread's own state: only it reads and writes these */
@@ -80,6 +88,8 @@ public sealed class MachineController : IDisposable
     private readonly Queue<KeySequence> _sequences = new();
     private KeySequence? _sequence;
     private int _strokeIndex;
+    private bool _strokeReady;
+    private int _strokeWait;
     private int _strokeDelay;
     private int _strokeHold;
     private bool _strokeDown;
@@ -89,13 +99,29 @@ public sealed class MachineController : IDisposable
     private int _threadClockMultiplier = 1;
     private bool _threadFastLoad = true;
     private IReadOnlyList<TapeDataBlock>? _threadTape;
-    private readonly KeptDisk?[] _threadDisks = new KeptDisk?[MaxDrives];
+    private readonly KeptDisk?[] _threadDisks = new KeptDisk?[DiskSlots];
+    private DckBank? _threadCartridge;
 
-    /* The disks as the UI knows them; a drive the model has not keeps its disk */
-    private readonly MachineDisk?[] _disks = new MachineDisk?[MaxDrives];
+    /* The disks as the UI knows them, by slot; a drive the model has not keeps its disk */
+    private readonly MachineDisk?[] _disks = new MachineDisk?[DiskSlots];
+
+    /* The cartridge's name as the UI knows it; a model without the port keeps it */
+    private string? _cartridge;
 
     /// <summary>The most floppy drives a machine has: A: and B:.</summary>
     public const int MaxDrives = 2;
+
+    /// <summary>The frames a keystroke waits for the machine to come to <see cref="Keystroke.After"/>: ten seconds.</summary>
+    public const int MaxKeystrokeWait = 500;
+
+    /// <summary>The slots of <see cref="DiskSlot"/>: the drives of every disk system.</summary>
+    public const int DiskSlots = 2 * MaxDrives;
+
+    /// <summary>
+    /// The place of a drive's disk among all the disks kept: the +3's and the Beta 128's are apart, so
+    /// a machine of one system finds its own disks after one of the other (ZX Spectrum clones plan, U2).
+    /// </summary>
+    public static int DiskSlot(DiskSystem system, int drive) => ((int)system * MaxDrives) + drive;
 
     /*
      * The newest frame's report (performance plan, step 3). The machine thread writes it under the
@@ -136,9 +162,13 @@ public sealed class MachineController : IDisposable
         TactsInFrame = machine.TactsInFrame;
         ScreenWidth = machine.ScreenWidth;
         ScreenHeight = machine.ScreenHeight;
+        PixelAspectRatio = machine.PixelAspectRatio;
         _deck = machine as ITapeDeck;
         _drives = machine as IDiskDrives;
         DriveCount = _drives?.DriveCount ?? 0;
+        CanBootDisk = TrdosBoot.CanBoot(machine);
+        _port = machine as ICartridgePort;
+        HasCartridgePort = _port?.HasCartridgePort == true;
         if (_deck is not null)
         {
             _deck.FastLoad = true;
@@ -177,6 +207,9 @@ public sealed class MachineController : IDisposable
     /// <summary>Raised on the UI thread when a drive's disk, its protection or the number of drives changed.</summary>
     public event EventHandler? DisksChanged;
 
+    /// <summary>Raised on the UI thread when the cartridge changed, or whether the machine has a port for one.</summary>
+    public event EventHandler? CartridgeChanged;
+
     /// <summary>
     /// Raised on the UI thread after <see cref="Configure"/> changed the machine, or the clock
     /// multiplier changed: the clock, the frame and the picture's size may differ now.
@@ -210,8 +243,23 @@ public sealed class MachineController : IDisposable
     /// <summary>The machine's floppy drives; 0 for a machine or a model without.</summary>
     public int DriveCount { get; private set; }
 
+    /// <summary>The disks the machine's drives take; the +3's for a machine without drives, which has none.</summary>
+    public DiskSystem DiskSystem => (Machine as IDiskDrives)?.DiskSystem ?? default;
+
     /// <summary>The disk in a drive, 0 for A:; <see langword="null"/> for an empty drive, or one the model has not.</summary>
-    public MachineDisk? DiskIn(int drive) => drive >= 0 && drive < DriveCount ? _disks[drive] : null;
+    public MachineDisk? DiskIn(int drive) => drive >= 0 && drive < DriveCount ? _disks[DiskSlot(DiskSystem, drive)] : null;
+
+    /// <summary>
+    /// Whether the machine can boot a disk by itself (<see cref="BootDisk"/>): a Pentagon or a Scorpion with
+    /// TR-DOS and the 128K's ROMs.
+    /// </summary>
+    public bool CanBootDisk { get; private set; }
+
+    /// <summary>Whether the machine's model has a port for a cartridge.</summary>
+    public bool HasCartridgePort { get; private set; }
+
+    /// <summary>The cartridge's name, its file's; <see langword="null"/> for an empty port, or for a model without one.</summary>
+    public string? CartridgeName => HasCartridgePort ? _cartridge : null;
 
     /// <summary>Fast loading (T2), on by default; it takes effect between frames.</summary>
     public bool FastLoad
@@ -292,6 +340,12 @@ public sealed class MachineController : IDisposable
 
     /// <summary>The machine's picture's height in pixels.</summary>
     public int ScreenHeight { get; private set; }
+
+    /// <summary>A pixel's width against its height: <see cref="IMachine.PixelAspectRatio"/>.</summary>
+    public double PixelAspectRatio { get; private set; }
+
+    /// <summary>The machine's picture's size as it shows at the scale 1, with a unit for a pixel's height.</summary>
+    public Size PictureSize => new(ScreenWidth * PixelAspectRatio, ScreenHeight);
 
     /// <summary>The ring the sound goes through; <see langword="null"/> without an audio output.</summary>
     public AudioRing? AudioRing => _ring;
@@ -410,6 +464,20 @@ public sealed class MachineController : IDisposable
         }
     }
 
+    /// <summary>
+    /// Starts the machine from a hard reset, whatever it does, and has it type what boots the disk in drive
+    /// A: (ZX Spectrum clones plan, U2). Nothing without <see cref="CanBootDisk"/> or a disk.
+    /// </summary>
+    public void BootDisk()
+    {
+        if (CanBootDisk && DiskIn(0) is not null)
+        {
+            IsDebugging = false;
+            StartRun();
+            Type(TrdosBoot.Keystrokes);
+        }
+    }
+
     /// <summary>Presses or releases a key of the machine, between frames.</summary>
     public void SetKeyStatus(int key, bool down) => Send(() => _machine.SetKeyStatus(key, down));
 
@@ -487,19 +555,25 @@ public sealed class MachineController : IDisposable
     /// <param name="disk">The disk.</param>
     /// <param name="writeProtected">Whether it is write-protected.</param>
     /// <param name="written">Gets what the machine writes on it, on the machine thread, frame by frame (D5): it must not wait.</param>
-    public void InsertDisk(int drive, string name, DiskImage disk, bool writeProtected, Action<DiskChanges>? written = null)
+    /// <param name="savesChanges">Whether its file gets them, for <see cref="MachineDisk.SavesChanges"/>.</param>
+    public void InsertDisk(
+        int drive, string name, DiskImage disk, bool writeProtected, Action<DiskChanges>? written = null, bool savesChanges = true)
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(disk);
         ArgumentOutOfRangeException.ThrowIfNegative(drive);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(drive, DriveCount);
         (Machine as IDiskDrives)?.CheckDisk(disk);
-        _disks[drive] = new MachineDisk(name, writeProtected);
+        var (system, slot) = (DiskSystem, DiskSlot(DiskSystem, drive));
+        _disks[slot] = new MachineDisk(name, writeProtected, savesChanges);
         Send(() =>
         {
             CollectDiskChanges();
-            _threadDisks[drive] = new KeptDisk(disk, writeProtected, written);
-            InsertKeptDisk(drive);
+            _threadDisks[slot] = new KeptDisk(disk, writeProtected, written);
+            if (HasDrive(system, drive))
+            {
+                InsertKeptDisk(drive);
+            }
         });
         DisksChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -511,14 +585,15 @@ public sealed class MachineController : IDisposable
         {
             return;
         }
-        _disks[drive] = null;
+        var (system, slot) = (DiskSystem, DiskSlot(DiskSystem, drive));
+        _disks[slot] = null;
         Send(() =>
         {
             CollectDiskChanges();
-            _threadDisks[drive] = null;
-            if (drive < _drives?.DriveCount)
+            _threadDisks[slot] = null;
+            if (HasDrive(system, drive))
             {
-                _drives.EjectDisk(drive);
+                _drives!.EjectDisk(drive);
             }
         });
         DisksChanged?.Invoke(this, EventArgs.Empty);
@@ -531,19 +606,68 @@ public sealed class MachineController : IDisposable
         {
             return;
         }
-        _disks[drive] = disk with { WriteProtected = value };
+        var (system, slot) = (DiskSystem, DiskSlot(DiskSystem, drive));
+        _disks[slot] = disk with { WriteProtected = value };
         Send(() =>
         {
-            if (_threadDisks[drive] is { } kept)
+            if (_threadDisks[slot] is { } kept)
             {
-                _threadDisks[drive] = kept with { WriteProtected = value };
+                _threadDisks[slot] = kept with { WriteProtected = value };
             }
-            if (drive < _drives?.DriveCount)
+            if (HasDrive(system, drive))
             {
-                _drives.SetDiskWriteProtected(drive, value);
+                _drives!.SetDiskWriteProtected(drive, value);
             }
         });
         DisksChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The disk in a drive has another file now, which gets its changes; the machine sees nothing of it.</summary>
+    public void SetDiskFile(int drive, string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        if (DiskIn(drive) is { } disk)
+        {
+            _disks[DiskSlot(DiskSystem, drive)] = disk with { Name = name, SavesChanges = true };
+            DisksChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>
+    /// Puts a cartridge in the machine's port, in place of the one in it (ZX Spectrum clones plan, U3). A
+    /// machine that runs or is paused restarts, so its ROM finds it.
+    /// </summary>
+    /// <param name="name">Its file's name.</param>
+    /// <param name="cartridge">The cartridge.</param>
+    public void InsertCartridge(string name, DckBank cartridge)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(cartridge);
+        if (HasCartridgePort)
+        {
+            ChangeCartridge(name, cartridge);
+        }
+    }
+
+    /// <summary>Takes the cartridge out of the port; a machine that runs or is paused restarts without it.</summary>
+    public void EjectCartridge()
+    {
+        if (CartridgeName is not null)
+        {
+            ChangeCartridge(null, null);
+        }
+    }
+
+    private void ChangeCartridge(string? name, DckBank? cartridge)
+    {
+        _cartridge = name;
+        Send(() =>
+        {
+            _threadCartridge = cartridge;
+            _port?.InsertCartridge(cartridge);
+        });
+        Restart();
+        CartridgeChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -592,20 +716,25 @@ public sealed class MachineController : IDisposable
                 _machine.TargetClockMultiplier = _threadClockMultiplier;
                 InsertKeptTape();
                 InsertKeptDisks();
+                _port?.InsertCartridge(_threadCartridge);
                 Frames.Clear();
             }
             var (clock, tacts) = (_machine.BaseClockFrequency, _machine.TactsInFrame);
-            var (width, height) = (_machine.ScreenWidth, _machine.ScreenHeight);
+            var (width, height, aspect) = (_machine.ScreenWidth, _machine.ScreenHeight, _machine.PixelAspectRatio);
             var driveCount = _drives?.DriveCount ?? 0;
+            var canBoot = TrdosBoot.CanBoot(_machine);
+            var hasPort = _port?.HasCartridgePort == true;
             _post(() =>
             {
                 (BaseClockFrequency, TactsInFrame) = (clock, tacts);
-                (ScreenWidth, ScreenHeight) = (width, height);
-                if (driveCount != DriveCount)
+                (ScreenWidth, ScreenHeight, PixelAspectRatio) = (width, height, aspect);
+                if (driveCount != DriveCount || canBoot != CanBootDisk)
                 {
                     DriveCount = driveCount;
+                    CanBootDisk = canBoot;
                     DisksChanged?.Invoke(this, EventArgs.Empty);
                 }
+                SetHasCartridgePort(hasPort);
                 Configured?.Invoke(this, EventArgs.Empty);
             });
         });
@@ -615,7 +744,7 @@ public sealed class MachineController : IDisposable
     /// Runs <paramref name="machine"/> from now on, in place of the machine (ZX Spectrum 128K plan,
     /// R1, U1): as a change to another model, the machine that runs or is paused stops, its picture
     /// goes, and the new one waits to be started (<see cref="HasStarted"/>). It gets the sound's
-    /// rate, the clock multiplier, fast loading, the tape and the disks; the sound's ring is made for its frame,
+    /// rate, the clock multiplier, fast loading, the tape, the disks and the cartridge; the sound's ring is made for its frame,
     /// and the clock, the frame and the picture's size are read again (<see cref="Configured"/>).
     /// </summary>
     /// <param name="machine">The machine, powered on; from now on only the machine thread touches it.</param>
@@ -624,7 +753,18 @@ public sealed class MachineController : IDisposable
         ArgumentNullException.ThrowIfNull(machine);
         HasStarted = false;
         Stop();
+        var system = DiskSystem;
         Machine = machine;
+        // At once, so no disk of the old machine's system shows in, or goes into, the new one's drives.
+        var driveCount = (machine as IDiskDrives)?.DriveCount ?? 0;
+        var canBoot = TrdosBoot.CanBoot(machine);
+        if (driveCount != DriveCount || DiskSystem != system || canBoot != CanBootDisk)
+        {
+            DriveCount = driveCount;
+            CanBootDisk = canBoot;
+            DisksChanged?.Invoke(this, EventArgs.Empty);
+        }
+        SetHasCartridgePort((machine as ICartridgePort)?.HasCartridgePort == true);
         if (machine is not ITapeDeck && TapeName is not null)
         {
             TapeName = null;
@@ -637,6 +777,7 @@ public sealed class MachineController : IDisposable
             _machine = machine;
             _deck = machine as ITapeDeck;
             _drives = machine as IDiskDrives;
+            _port = machine as ICartridgePort;
             _savedRevision = 0;
             if (_deck is { } deck)
             {
@@ -649,6 +790,15 @@ public sealed class MachineController : IDisposable
                 _ring = audio.CreateRing((double)audio.SampleRate * machine.TactsInFrame / machine.BaseClockFrequency);
             }
         }, newMachine: true);
+    }
+
+    private void SetHasCartridgePort(bool value)
+    {
+        if (HasCartridgePort != value)
+        {
+            HasCartridgePort = value;
+            CartridgeChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>Ends the machine thread; the machine stops where it is.</summary>
@@ -720,9 +870,10 @@ public sealed class MachineController : IDisposable
         CollectDiskChanges();
         for (var drive = 0; drive < _drives?.DriveCount; drive++)
         {
-            if (_threadDisks[drive] is { } kept && _drives.GetDisk(drive) is { } disk)
+            var slot = DiskSlot(_drives.DiskSystem, drive);
+            if (_threadDisks[slot] is { } kept && _drives.GetDisk(drive) is { } disk)
             {
-                _threadDisks[drive] = kept with { Disk = disk };
+                _threadDisks[slot] = kept with { Disk = disk };
             }
         }
     }
@@ -730,7 +881,7 @@ public sealed class MachineController : IDisposable
     /* ... and after it: they go into their drives again (R1) */
     private void InsertKeptDisks()
     {
-        for (var drive = 0; drive < MaxDrives; drive++)
+        for (var drive = 0; drive < _drives?.DriveCount; drive++)
         {
             InsertKeptDisk(drive);
         }
@@ -738,11 +889,14 @@ public sealed class MachineController : IDisposable
 
     private void InsertKeptDisk(int drive)
     {
-        if (_threadDisks[drive] is { } kept && drive < _drives?.DriveCount)
+        if (_threadDisks[DiskSlot(_drives!.DiskSystem, drive)] is { } kept)
         {
             _drives.InsertDisk(drive, kept.Disk, kept.WriteProtected);
         }
     }
+
+    /* Whether the machine thread's machine has the drive a command was for: it may be another by now */
+    private bool HasDrive(DiskSystem system, int drive) => _drives?.DiskSystem == system && drive < _drives.DriveCount;
 
     /* On the machine thread, after each frame: allocates only when something was written (F3) */
     private void CollectDiskChanges()
@@ -751,7 +905,7 @@ public sealed class MachineController : IDisposable
         {
             if (_drives.TakeDiskChanges(drive) is { } changes)
             {
-                _threadDisks[drive]?.Written?.Invoke(changes);
+                _threadDisks[DiskSlot(_drives.DiskSystem, drive)]?.Written?.Invoke(changes);
             }
         }
     }
@@ -848,6 +1002,19 @@ public sealed class MachineController : IDisposable
         {
             return;
         }
+        if (!_strokeReady)
+        {
+            if (_sequence.Keystrokes[_strokeIndex].After is { } after && !after(_machine))
+            {
+                if (--_strokeWait <= 0)
+                {
+                    Finished(_sequence);
+                    _sequence = null;
+                }
+                return;
+            }
+            _strokeReady = true;
+        }
         if (_strokeDelay > 0)
         {
             _strokeDelay--;
@@ -878,6 +1045,8 @@ public sealed class MachineController : IDisposable
     private void BeginKeystroke()
     {
         var keystroke = _sequence!.Keystrokes[_strokeIndex];
+        _strokeReady = false;
+        _strokeWait = MaxKeystrokeWait;
         _strokeDelay = Math.Max(0, keystroke.Delay);
         _strokeHold = Math.Max(1, keystroke.Hold);
     }

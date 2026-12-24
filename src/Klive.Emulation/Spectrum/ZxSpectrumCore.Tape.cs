@@ -32,11 +32,20 @@ public abstract partial class ZxSpectrumCore
     private const int TapeBit1PulseLength = 1710;
     private const int TapeTermSyncPulseLength = 947;
 
-    /* The ROM's tape routines */
-    private const ushort TapeLoadBytesRoutine = 0x056c;
-    private const ushort TapeLoadBytesInvalidHeaderRoutine = 0x05b6;
-    private const ushort TapeLoadBytesResumeRoutine = 0x05e2;
-    private const ushort TapeSaveBytesRoutine = 0x04c2;
+    /* The 48K ROM's tape routines, which every Sinclair machine has in its 48 BASIC */
+    private protected const ushort TapeLoadBytesRoutine = 0x056c;
+    private protected const ushort TapeLoadBytesInvalidHeaderRoutine = 0x05b6;
+    private protected const ushort TapeLoadBytesResumeRoutine = 0x05e2;
+    private protected const ushort TapeSaveBytesRoutine = 0x04c2;
+
+    /*
+     * Where the running ROM has them. A machine whose ROM moved them (the TS2068's) sets these and
+     * calls UpdateRunningTapeMode itself; UpdateTapeMode's quick check keeps the constants.
+     */
+    private protected ushort _tapeLoadRoutine = TapeLoadBytesRoutine;
+    private protected ushort _tapeInvalidHeaderRoutine = TapeLoadBytesInvalidHeaderRoutine;
+    private protected ushort _tapeResumeRoutine = TapeLoadBytesResumeRoutine;
+    private protected ushort _tapeSaveRoutine = TapeSaveBytesRoutine;
 
     private protected const uint DiagnosticTapeSaveDataOverflow = 0x40;
     private protected const uint DiagnosticTapeSaveBlockOverflow = 0x80;
@@ -603,7 +612,7 @@ public abstract partial class ZxSpectrumCore
         {
             cpu.A ^= cpu.L;
             cpu.F &= 0xbe;
-            cpu.PC = TapeLoadBytesInvalidHeaderRoutine;
+            cpu.PC = _tapeInvalidHeaderRoutine;
             CompleteFastLoadBlock();
             return;
         }
@@ -616,7 +625,7 @@ public abstract partial class ZxSpectrumCore
             if (dataIndex >= data.Length)
             {
                 cpu.F &= 0xfe;
-                cpu.PC = TapeLoadBytesResumeRoutine;
+                cpu.PC = _tapeResumeRoutine;
                 CompleteFastLoadBlock();
                 return;
             }
@@ -625,7 +634,7 @@ public abstract partial class ZxSpectrumCore
             if (isVerify && TapeReadMemory(cpu.IX) != cpu.L)
             {
                 cpu.F &= 0xbe;
-                cpu.PC = TapeLoadBytesInvalidHeaderRoutine;
+                cpu.PC = _tapeInvalidHeaderRoutine;
                 return;
             }
 
@@ -650,7 +659,7 @@ public abstract partial class ZxSpectrumCore
             cpu.F |= 0x01;
         }
 
-        cpu.PC = TapeLoadBytesResumeRoutine;
+        cpu.PC = _tapeResumeRoutine;
         CompleteFastLoadBlock();
     }
 
@@ -667,11 +676,11 @@ public abstract partial class ZxSpectrumCore
         }
     }
 
-    private void UpdateRunningTapeMode(ushort pc)
+    private protected void UpdateRunningTapeMode(ushort pc)
     {
         if (_tapeMode == TapeModePassive)
         {
-            if (pc == TapeLoadBytesRoutine)
+            if (pc == _tapeLoadRoutine)
             {
                 SetTapeModeInternal(TapeModeLoad);
                 _tapeLoadStartCount++;
@@ -683,7 +692,7 @@ public abstract partial class ZxSpectrumCore
                     SetTapeModeInternal(TapeModePassive);
                 }
             }
-            else if (pc == TapeSaveBytesRoutine)
+            else if (pc == _tapeSaveRoutine)
             {
                 BeginTapeSave();
             }

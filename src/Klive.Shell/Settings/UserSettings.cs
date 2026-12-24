@@ -78,6 +78,30 @@ public sealed record UserSettings
     public bool LateUlaTiming { get; init; }
 
     /// <summary>
+    /// The full path of the user's own TR-DOS ROM, which connects the disk drives of the Pentagon, and of
+    /// the Scorpion without its own ROM (ZX Spectrum clones plan, R1); <see langword="null"/> for none. The file may be gone or wrong: <see cref="RomFile"/> says so.
+    /// </summary>
+    public string? TrdosRomFile { get; init; }
+
+    /// <summary>
+    /// The full path of the user's own Scorpion ROM, 64K, which the Scorpion boots (ZX Spectrum clones plan,
+    /// R1); <see langword="null"/> for none: it then boots the 128K's ROMs.
+    /// </summary>
+    public string? ScorpionRomFile { get; init; }
+
+    /// <summary>
+    /// The full path of the user's own Timex Computer 2048 ROM, 16K (ZX Spectrum clones plan, R1);
+    /// <see langword="null"/> for none: the machine then boots the 48K's ROM.
+    /// </summary>
+    public string? Tc2048RomFile { get; init; }
+
+    /// <summary>The full path of the user's own Timex Computer 2068 ROM, 24K, as <see cref="Tc2048RomFile"/>.</summary>
+    public string? Tc2068RomFile { get; init; }
+
+    /// <summary>The full path of the user's own Timex Sinclair 2068 ROM, 24K, as <see cref="Tc2048RomFile"/>.</summary>
+    public string? Ts2068RomFile { get; init; }
+
+    /// <summary>
     /// The layout the IDE had when it closed last (S1): the main window, the side bars, the panel
     /// and the panes; <see langword="null"/> for the default layout.
     /// </summary>
@@ -100,7 +124,7 @@ public sealed record UserSettings
         && MachineModel == other.MachineModel && ClockMultiplier == other.ClockMultiplier
         && SoundLevel.Equals(other.SoundLevel) && FastLoad == other.FastLoad && SnowEffect == other.SnowEffect
         && LateUlaTiming == other.LateUlaTiming && EmulatorScreen == other.EmulatorScreen
-        && ShowKeyboard == other.ShowKeyboard
+        && ShowKeyboard == other.ShowKeyboard && UserRoms.SameFiles(this, other)
         && Json(Layout, SettingsJsonContext.Default.SavedShell) == Json(other.Layout, SettingsJsonContext.Default.SavedShell)
         && Json(Documents, SettingsJsonContext.Default.SavedDocuments) == Json(other.Documents, SettingsJsonContext.Default.SavedDocuments);
 

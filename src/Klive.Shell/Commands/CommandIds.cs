@@ -145,8 +145,11 @@ public static class CommandIds
     /// <summary>Machine › Eject Tape: takes the tape out of the deck.</summary>
     public const string EjectTape = "machine.ejectTape";
 
-    /// <summary>Machine › Floppy Disks › Create Disk File...: writes a blank +3DOS disk (ZX Spectrum +2A/+3 plan, U3).</summary>
+    /// <summary>Machine › Floppy Disks › Create Disk File...: writes a blank disk of the machine's system (ZX Spectrum +2A/+3 plan, U3; the clones plan, U2).</summary>
     public const string CreateDiskFile = "machine.createDiskFile";
+
+    /// <summary>Machine › Floppy Disks › Boot Disk in Drive A: restarts the machine and boots a TR-DOS disk (ZX Spectrum clones plan, U2).</summary>
+    public const string BootDisk = "machine.bootDisk";
 
     /// <summary>Machine › Floppy Disks › Insert Disk into Drive A..., or Change Disk in Drive A...; <paramref name="drive"/> is 0 for A:.</summary>
     public static string InsertDisk(int drive) => $"machine.insertDisk.{DriveLetter(drive)}";
@@ -154,8 +157,17 @@ public static class CommandIds
     /// <summary>Machine › Floppy Disks › Eject Disk from Drive A.</summary>
     public static string EjectDisk(int drive) => $"machine.ejectDisk.{DriveLetter(drive)}";
 
+    /// <summary>Machine › Floppy Disks › Save Disk in Drive A as TRD...: for a disk of an SCL file (ZX Spectrum clones plan, U2).</summary>
+    public static string SaveDiskAsTrd(int drive) => $"machine.saveDiskAsTrd.{DriveLetter(drive)}";
+
     /// <summary>Machine › Floppy Disks › Write Protect Drive A.</summary>
     public static string WriteProtectDisk(int drive) => $"machine.writeProtectDisk.{DriveLetter(drive)}";
+
+    /// <summary>Machine › Cartridge › Insert Cartridge..., or Change Cartridge...: a <c>.dck</c> file for a Timex 2068 (ZX Spectrum clones plan, U3).</summary>
+    public const string InsertCartridge = "machine.insertCartridge";
+
+    /// <summary>Machine › Cartridge › Eject Cartridge.</summary>
+    public const string EjectCartridge = "machine.ejectCartridge";
 
     /// <summary>Show/Hide Keyboard on the toolbar: the emulator's virtual keyboard, as the current Klive IDE's toolbar has it.</summary>
     public const string ToggleEmulatorKeyboard = "emulator.toggleKeyboard";

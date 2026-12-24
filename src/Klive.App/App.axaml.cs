@@ -93,7 +93,7 @@ public partial class App : Application
         RegisterCommands();
         if (MenuBar == MenuBarKind.MacOSNative)
         {
-            MenuBars.SetNativeApplicationMenu(MenuStructure.Build(Commands, MenuBar, MachineName, FloppyDisks), this);
+            MenuBars.SetNativeApplicationMenu(MenuStructure.Build(Commands, MenuBar, MachineName, FloppyDisks, Cartridge), this);
         }
     }
 
@@ -142,12 +142,7 @@ public partial class App : Application
     {
         bool HasWindow() => _mainWindow is not null;
         Commands.Register(new Command(CommandIds.About, "About Klive IDE", () => _ = ShowAboutAsync(), HasWindow));
-        // The dialog holds only the macOS menu bar setting so far: elsewhere it would be empty.
-        if (OperatingSystem.IsMacOS())
-        {
-            Commands.Register(new Command(CommandIds.Settings, "Settings...", () => _ = ShowSettingsAsync(), HasWindow));
-        }
-
+        Commands.Register(new Command(CommandIds.Settings, "Settings...", () => _ = ShowSettingsAsync(), HasWindow));
         Commands.Register(new Command(
             CommandIds.Quit, OperatingSystem.IsMacOS() ? "Quit Klive IDE" : "Exit",
             () => (ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown(),
@@ -287,6 +282,9 @@ public partial class App : Application
         // The floppy drives (ZX Spectrum +2A/+3 plan, U3).
         Commands.Register(new Command(
             CommandIds.CreateDiskFile, "Create Disk File...", () => _ = _mainWindow!.CreateDiskFileAsync(), () => HasDrive(0)));
+        Commands.Register(new Command(
+            CommandIds.BootDisk, "Boot Disk in Drive A", () => _mainWindow!.Machine.BootDisk(),
+            () => _mainWindow?.Machine.CanBootDisk == true && DiskIn(0) is not null));
         for (var i = 0; i < MachineController.MaxDrives; i++)
         {
             var drive = i;
@@ -295,6 +293,10 @@ public partial class App : Application
                 CommandIds.InsertDisk(drive), InsertDiskName(drive), () => _ = _mainWindow!.SelectDiskFileAsync(drive), () => HasDrive(drive)));
             Commands.Register(new Command(
                 CommandIds.EjectDisk(drive), $"Eject Disk from Drive {letter}", () => _mainWindow!.EjectDisk(drive), () => DiskIn(drive) is not null));
+            // An SCL takes no changes (ZX Spectrum clones plan, U2).
+            Commands.Register(new Command(
+                CommandIds.SaveDiskAsTrd(drive), $"Save Disk in Drive {letter} as TRD...",
+                () => _ = _mainWindow!.SaveDiskAsTrdAsync(drive), () => DiskIn(drive)?.SavesChanges == false));
             Commands.Register(new Command(
                 CommandIds.WriteProtectDisk(drive), $"Write Protect Drive {letter}",
                 () => _mainWindow!.Machine.SetDiskWriteProtected(drive, !DiskIn(drive)!.WriteProtected), () => DiskIn(drive) is not null)
@@ -302,6 +304,14 @@ public partial class App : Application
                 IsCheckedWhen = () => DiskIn(drive)?.WriteProtected == true,
             });
         }
+
+        // The Timex 2068s' cartridge (ZX Spectrum clones plan, U3).
+        Commands.Register(new Command(
+            CommandIds.InsertCartridge, InsertCartridgeName, () => _ = _mainWindow!.SelectCartridgeFileAsync(),
+            () => _mainWindow?.Machine.HasCartridgePort == true));
+        Commands.Register(new Command(
+            CommandIds.EjectCartridge, "Eject Cartridge", () => _mainWindow!.EjectCartridge(),
+            () => _mainWindow?.Machine.CartridgeName is not null));
 
         // U1, U2: the machine's settings, user settings that reach the machine as they change.
         foreach (var model in MachineModels.All)
@@ -410,20 +420,37 @@ public partial class App : Application
     {
         FloppyDisks.IsEnabled = _mainWindow?.Machine.DriveCount > 0;
         Commands[CommandIds.CreateDiskFile].NotifyCanRunChanged();
+        Commands[CommandIds.BootDisk].NotifyCanRunChanged();
         for (var drive = 0; drive < MachineController.MaxDrives; drive++)
         {
             Commands[CommandIds.InsertDisk(drive)].Rename(InsertDiskName(drive));
             Commands[CommandIds.InsertDisk(drive)].NotifyCanRunChanged();
             Commands[CommandIds.EjectDisk(drive)].NotifyCanRunChanged();
+            Commands[CommandIds.SaveDiskAsTrd(drive)].NotifyCanRunChanged();
             Commands[CommandIds.WriteProtectDisk(drive)].NotifyCanRunChanged();
             Commands[CommandIds.WriteProtectDisk(drive)].NotifyCheckedChanged();
         }
+    }
+
+    private string InsertCartridgeName =>
+        _mainWindow?.Machine.CartridgeName is null ? "Insert Cartridge..." : "Change Cartridge...";
+
+    /// <summary>Gives Machine › Cartridge the port's state: whether it opens, what can run and Insert's name.</summary>
+    private void UpdateCartridgeCommands()
+    {
+        Cartridge.IsEnabled = _mainWindow?.Machine.HasCartridgePort == true;
+        Commands[CommandIds.InsertCartridge].Rename(InsertCartridgeName);
+        Commands[CommandIds.InsertCartridge].NotifyCanRunChanged();
+        Commands[CommandIds.EjectCartridge].NotifyCanRunChanged();
     }
 
     private static readonly string[] _tapeCommands = [CommandIds.SelectTapeFile, CommandIds.RewindTape, CommandIds.EjectTape];
 
     /* The Machine menu's settings: their check marks follow the settings */
     private readonly List<string> _machineSettingCommands = [];
+
+    /* The user's own ROMs, as last read */
+    private UserRoms _roms = new();
 
     /* The settings the main window's machine has, so a change applies only what differs */
     private UserSettings? _machineSettings;
@@ -434,6 +461,9 @@ public partial class App : Application
     /// <summary>Whether Machine › Floppy Disks opens: only for a machine with drives (ZX Spectrum +2A/+3 plan, U3).</summary>
     internal MenuLabel FloppyDisks { get; } = new(MenuStructure.FloppyDisks) { IsEnabled = false };
 
+    /// <summary>Whether Machine › Cartridge opens: only for a machine with a port for one (ZX Spectrum clones plan, U3).</summary>
+    internal MenuLabel Cartridge { get; } = new(MenuStructure.Cartridge) { IsEnabled = false };
+
     /// <summary>Gives the main window's machine the machine settings (U1, U2) that changed since it got them last.</summary>
     private void ApplyMachineSettings()
     {
@@ -442,8 +472,16 @@ public partial class App : Application
             return;
         }
 
-        MachineSettings.Apply(window.Machine, _machineSettings, Settings);
         var model = MachineModels.Of(Settings.MachineModel);
+        // Read again for another model too: the user may have put the file right (ZX Spectrum clones plan, R1).
+        if (_machineSettings is null || !UserRoms.SameFiles(_machineSettings, Settings)
+            || _machineSettings.MachineModel != Settings.MachineModel)
+        {
+            _roms = UserRoms.Read(Settings);
+        }
+        MachineSettings.Apply(window.Machine, _machineSettings, Settings, _roms);
+        var (note, isError) = _roms.NoteOf(model);
+        window.Emulator.SetRomNote(note, isError);
         window.Emulator.MachineName = model.Name;
         MachineName.Text = model.MachineName;
         MachineName.IsEnabled = model.HasUlaOptions;
@@ -552,6 +590,7 @@ public partial class App : Application
         _mainWindow.Machine.StateChanged += (_, _) => UpdateMachineCommands();
         _mainWindow.Machine.TapeChanged += (_, _) => UpdateMachineCommands();
         _mainWindow.Machine.DisksChanged += (_, _) => UpdateDiskCommands();
+        _mainWindow.Machine.CartridgeChanged += (_, _) => UpdateCartridgeCommands();
         _machineSettings = null;
         ApplyMachineSettings();
         // B2: the hidden status bar items are user settings, saved when one is hidden or shown.
@@ -559,7 +598,7 @@ public partial class App : Application
         statusBar.SetHiddenIds(Settings.HiddenStatusBarItems);
         statusBar.HiddenChanged += (_, _) =>
             ChangeSettings(Settings with { HiddenStatusBarItems = [.. statusBar.HiddenIds] });
-        var menus = MenuStructure.Build(Commands, MenuBar, MachineName, FloppyDisks);
+        var menus = MenuStructure.Build(Commands, MenuBar, MachineName, FloppyDisks, Cartridge);
         if (MenuBar == MenuBarKind.MacOSNative)
         {
             MenuBars.SetNativeWindowMenus(menus, _mainWindow);
@@ -578,6 +617,7 @@ public partial class App : Application
         UpdateLayoutCommands();
         UpdateMachineCommands();
         UpdateDiskCommands();
+        UpdateCartridgeCommands();
 
         // The pop-out windows show once the main window does, each where it was.
         var main = _mainWindow;
@@ -711,7 +751,7 @@ public partial class App : Application
         Commands.BindShortcuts(window);
         if (MenuBar == MenuBarKind.MacOSNative)
         {
-            MenuBars.SetNativeWindowMenus(MenuStructure.Build(Commands, MenuBar, MachineName, FloppyDisks), window);
+            MenuBars.SetNativeWindowMenus(MenuStructure.Build(Commands, MenuBar, MachineName, FloppyDisks, Cartridge), window);
         }
     }
 
