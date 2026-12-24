@@ -156,6 +156,9 @@ public abstract partial class ZxSpectrumCore
         set => _tapeFastLoad = value;
     }
 
+    /// <inheritdoc/>
+    public TapeSystem TapeSystem => TapeSystem.Spectrum;
+
     /// <summary>The blocks of the tape in the deck; empty when there is none.</summary>
     public IReadOnlyList<TapeDataBlock> TapeBlocks => _tapeBlocks;
 

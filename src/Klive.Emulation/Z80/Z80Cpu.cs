@@ -613,7 +613,7 @@ public sealed partial class Z80Cpu<TBus> : Z80Core
 
     private void ProcessNmi()
     {
-        TactPlusN(4);
+        _bus.DelayNmiAck(this);
         RemoveFromHaltedState();
         Iff2 = Iff1;
         Iff1 = false;

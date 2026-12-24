@@ -265,6 +265,9 @@ public partial class App : Application
             CommandIds.SelectTapeFile, "Select Tape File...", () => _ = _mainWindow!.SelectTapeFileAsync(),
             () => _mainWindow?.Machine.HasTapeDeck == true));
         Commands.Register(new Command(
+            CommandIds.LoadAndRunTape, "Load and Run", () => _mainWindow!.Machine.LoadAndRunTape(),
+            () => _mainWindow?.Machine is { CanLoadAndRunTape: true, TapeName: not null }));
+        Commands.Register(new Command(
             CommandIds.RewindTape, "Rewind Tape", () => _mainWindow!.Machine.RewindTape(), () => _mainWindow?.Machine.TapeName is not null)
         { Icon = IconIds.RewindTape });
 
@@ -444,7 +447,8 @@ public partial class App : Application
         Commands[CommandIds.EjectCartridge].NotifyCanRunChanged();
     }
 
-    private static readonly string[] _tapeCommands = [CommandIds.SelectTapeFile, CommandIds.RewindTape, CommandIds.EjectTape];
+    private static readonly string[] _tapeCommands =
+        [CommandIds.SelectTapeFile, CommandIds.LoadAndRunTape, CommandIds.RewindTape, CommandIds.EjectTape];
 
     /* The Machine menu's settings: their check marks follow the settings */
     private readonly List<string> _machineSettingCommands = [];

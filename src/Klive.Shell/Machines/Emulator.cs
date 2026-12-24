@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Klive.Emulation;
+using Klive.Emulation.Machines.Zx8081;
 using Klive.Emulation.Machines.ZxSpectrum128;
 using Klive.Emulation.Machines.ZxSpectrumP3;
 using Klive.Emulation.Media;
@@ -69,6 +70,7 @@ public sealed class Emulator : DockPanel
         media.Children.Add(_cartridge);
         media.Children.Add(_romNote);
         Media = Strip("emulatorMedia", media);
+        UseKeysOf(machine.Machine);
         VirtualKeyboard = KeyboardFor(machine.Machine);
         Keyboard = Strip("emulatorKeyboard", VirtualKeyboard);
         Picture = new MachineScreen
@@ -137,7 +139,9 @@ public sealed class Emulator : DockPanel
                 Picture.EmptySize = machine.PictureSize;
             }
             // The 48K's keyboard is the Timex machines' too; the 128K and the +2A/+3 share one (ZX Spectrum
-            // 128K plan, K2; ZX Spectrum +2A/+3 plan, K1; ZX Spectrum clones plan, K1).
+            // 128K plan, K2; ZX Spectrum +2A/+3 plan, K1; ZX Spectrum clones plan, K1). The ZX80's follows its ROM
+            // (ZX80 and ZX81 plan, K1, K2).
+            UseKeysOf(machine.Machine);
             if (KeyboardFor(machine.Machine, VirtualKeyboard) is { } keyboard)
             {
                 VirtualKeyboard = keyboard;
@@ -183,7 +187,7 @@ public sealed class Emulator : DockPanel
     /// <summary>The least height the keyboard leaves to the screen.</summary>
     public const double MinScreenHeight = 120;
 
-    /// <summary>The machine's virtual keyboard: the 48K's (K3), or the 128K's (ZX Spectrum 128K plan, K2), which the +2A/+3 has too.</summary>
+    /// <summary>The machine's virtual keyboard: the 48K's (K3), or the 128K's (ZX Spectrum 128K plan, K2), which the +2A/+3 has too, or the ZX81's or the ZX80's (ZX80 and ZX81 plan, K2).</summary>
     public SpectrumKeyboard VirtualKeyboard { get; private set; }
 
     /// <summary>The media strip (EM11): the tape in the deck and where it plays (T4), each drive's disk, and the cartridge.</summary>
@@ -410,6 +414,9 @@ public sealed class Emulator : DockPanel
             // The disks and the cartridge need the hint's room.
             (null, null) when Machine.DriveCount > 0 || Machine.HasCartridgePort || _romNote.IsVisible => "Tape: none",
             (null, null) => "Tape: none. Machine › Tape › Select Tape File... puts one in the deck.",
+            // A ZX80's or a ZX81's tape is one program.
+            (null, { } name) when Machine.TapeSystem != TapeSystem.Spectrum =>
+                Machine.TapeBlockIndex >= Machine.TapeBlockCount ? $"Tape: {name} · at its end" : $"Tape: {name}",
             (null, { } name) when Machine.TapeBlockIndex >= Machine.TapeBlockCount =>
                 $"Tape: {name} · at its end ({Machine.TapeBlockCount} blocks)",
             (null, { } name) => $"Tape: {name} · block {Machine.TapeBlockIndex + 1} of {Machine.TapeBlockCount}",
@@ -467,8 +474,23 @@ public sealed class Emulator : DockPanel
     private SpectrumKeyboard? KeyboardFor(IMachine machine, SpectrumKeyboard? current) => machine switch
     {
         ZxSpectrum128Machine or ZxSpectrumP3Machine => current is ZxSpectrum128Keyboard ? null : new ZxSpectrum128Keyboard(Keys),
+        Zx8081Machine { Model.HasZx81Rom: true } => current is Zx81Keyboard ? null : new Zx81Keyboard(Keys),
+        Zx8081Machine => current is Zx80Keyboard ? null : new Zx80Keyboard(Keys),
         _ => current is ZxSpectrum48Keyboard ? null : new ZxSpectrum48Keyboard(Keys),
     };
+
+    /* The host's keys as `machine` has them */
+    private void UseKeysOf(IMachine machine)
+    {
+        if (machine is Zx8081Machine { Model: var model })
+        {
+            Keys.UseLayout(model.HasZx81Rom ? Zx8081KeyMapping.Zx81 : Zx8081KeyMapping.Zx80, hasSymbolShift: false);
+        }
+        else
+        {
+            Keys.UseLayout(SpectrumKeyMapping.Default, hasSymbolShift: true);
+        }
+    }
 
     private SpectrumKeyboard KeyboardFor(IMachine machine) => KeyboardFor(machine, null)!;
 

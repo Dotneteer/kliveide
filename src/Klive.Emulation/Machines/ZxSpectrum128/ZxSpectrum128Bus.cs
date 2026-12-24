@@ -44,6 +44,8 @@ internal readonly struct ZxSpectrum128Bus(ZxSpectrum128Machine machine) : IZ80Bu
     {
     }
 
+    public void DelayNmiAck(Z80Core cpu) => TactPlusN(cpu, 4);
+
     public bool CaptureBusEvents => _machine.CaptureBusEvents;
 
     // DivMMC and Interface 1: their entry points page in here too.

@@ -41,6 +41,8 @@ internal readonly struct TimexBus(TimexMachine machine) : IZ80Bus
     /* Unlike the ULA, the SCLD stops the CPU in a refresh too: z80.c's default, an address-bus access */
     public void DelayRefreshBusAccess(Z80Core cpu, ushort address) => _machine.CpuDelayAddressBusAccess(address);
 
+    public void DelayNmiAck(Z80Core cpu) => TactPlusN(cpu, 4);
+
     public bool CaptureBusEvents => _machine.CaptureBusEvents;
 
     public void BeforeOpcodeFetch(Z80Core cpu)

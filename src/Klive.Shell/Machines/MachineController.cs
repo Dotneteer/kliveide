@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Avalonia;
 using Klive.Emulation;
+using Klive.Emulation.Machines.Zx8081;
 using Klive.Emulation.Media;
 using Klive.Shell.Audio;
 
@@ -37,9 +38,10 @@ namespace Klive.Shell.Machines;
 /// A machine with a tape deck (<see cref="ITapeDeck"/>) gets its tapes through the controller
 /// (ZX Spectrum 48K plan, T4): a tape stays in the deck over restarts, and plays from its start
 /// after each. The deck's position comes back with each frame; a block a SAVE completed comes back
-/// as the whole SAVE so far, a <c>.tzx</c> file (<see cref="TapeSaved"/>). The controller keeps the
+/// as the whole SAVE so far, a <c>.tzx</c> file (<see cref="TapeSaved"/>); a ZX81's SAVE comes back as its <c>.p</c> file. The controller keeps the
 /// tape and puts it in again after each reset, as the current Klive IDE does: the 128K's reset
-/// takes it out (ZX Spectrum 128K plan, T1a).
+/// takes it out (ZX Spectrum 128K plan, T1a). The Spectrum's tape, the ZX81's and the ZX80's are kept apart
+/// (<see cref="Klive.Emulation.Media.TapeSystem"/>), so each machine finds its own again.
 /// </para>
 /// <para>
 /// A machine with floppy drives (<see cref="IDiskDrives"/>) gets its disks the same way (ZX
@@ -98,15 +100,20 @@ public sealed class MachineController : IDisposable
     private double _threadAverageMilliseconds;
     private int _threadClockMultiplier = 1;
     private bool _threadFastLoad = true;
-    private IReadOnlyList<TapeDataBlock>? _threadTape;
+    private readonly IReadOnlyList<TapeDataBlock>?[] _threadTapes = new IReadOnlyList<TapeDataBlock>?[_tapeSystems];
     private readonly KeptDisk?[] _threadDisks = new KeptDisk?[DiskSlots];
     private DckBank? _threadCartridge;
+
+    /* The tapes as the UI knows them, by system */
+    private readonly KeptTape?[] _tapes = new KeptTape?[_tapeSystems];
 
     /* The disks as the UI knows them, by slot; a drive the model has not keeps its disk */
     private readonly MachineDisk?[] _disks = new MachineDisk?[DiskSlots];
 
     /* The cartridge's name as the UI knows it; a model without the port keeps it */
     private string? _cartridge;
+
+    private static readonly int _tapeSystems = Enum.GetValues<TapeSystem>().Length;
 
     /// <summary>The most floppy drives a machine has: A: and B:.</summary>
     public const int MaxDrives = 2;
@@ -164,6 +171,7 @@ public sealed class MachineController : IDisposable
         ScreenHeight = machine.ScreenHeight;
         PixelAspectRatio = machine.PixelAspectRatio;
         _deck = machine as ITapeDeck;
+        TapeSystem = _deck?.TapeSystem;
         _drives = machine as IDiskDrives;
         DriveCount = _drives?.DriveCount ?? 0;
         CanBootDisk = TrdosBoot.CanBoot(machine);
@@ -232,10 +240,19 @@ public sealed class MachineController : IDisposable
     public bool HasTapeDeck => Machine is ITapeDeck;
 
     /// <summary>The tape's name in the deck, its file's name; <see langword="null"/> when there is none.</summary>
-    public string? TapeName { get; private set; }
+    public string? TapeName => Tape?.Name;
 
     /// <summary>The tape's blocks; 0 when there is no tape.</summary>
-    public int TapeBlockCount { get; private set; }
+    public int TapeBlockCount => Tape?.BlockCount ?? 0;
+
+    /// <summary>The tapes the machine's deck plays; <see langword="null"/> for a machine without one.</summary>
+    public TapeSystem? TapeSystem { get; private set; }
+
+    /// <summary>
+    /// Whether the machine loads and runs the program in its deck by itself (<see cref="LoadAndRunTape"/>): a
+    /// ZX80 or a ZX81.
+    /// </summary>
+    public bool CanLoadAndRunTape => Machine is Zx8081Machine;
 
     /// <summary>The block the tape plays or plays next, as last reported; <see cref="TapeBlockCount"/> at its end.</summary>
     public int TapeBlockIndex { get; private set; }
@@ -366,6 +383,9 @@ public sealed class MachineController : IDisposable
     /// </summary>
     public bool IsTyping => PendingSequences > 0;
 
+    /* The tape in the machine's deck, as the UI knows it */
+    private KeptTape? Tape => TapeSystem is { } system ? _tapes[(int)system] : null;
+
     /* The sequences typed and not finished yet, as the UI knows them */
     private int PendingSequences { get; set; }
 
@@ -478,6 +498,24 @@ public sealed class MachineController : IDisposable
         }
     }
 
+    /// <summary>
+    /// Starts the machine from a hard reset, whatever it does, and has it type what loads the program in its
+    /// deck, and RUN once the ROM has loaded it (ZX80 and ZX81 plan, U2). Nothing without
+    /// <see cref="CanLoadAndRunTape"/> or a tape.
+    /// </summary>
+    public void LoadAndRunTape()
+    {
+        if (CanLoadAndRunTape && TapeName is not null)
+        {
+            IsDebugging = false;
+            StartRun();
+            var hasZx81Rom = TapeSystem == Klive.Emulation.Media.TapeSystem.Zx81;
+            Type(ZxProgramLoad.Load(hasZx81Rom));
+            // A real-time load takes minutes: the user may type while RUN waits for its end.
+            TypeSequence(ZxProgramLoad.Run(), when: null, inBackground: true);
+        }
+    }
+
     /// <summary>Presses or releases a key of the machine, between frames.</summary>
     public void SetKeyStatus(int key, bool down) => Send(() => _machine.SetKeyStatus(key, down));
 
@@ -486,34 +524,46 @@ public sealed class MachineController : IDisposable
     /// after the sequences given before. <paramref name="when"/>, if given, decides on the machine
     /// thread, as the sequence starts, whether it is typed at all: it may read the machine.
     /// </summary>
-    public void Type(IReadOnlyList<Keystroke> keystrokes, Func<IMachine, bool>? when = null)
+    public void Type(IReadOnlyList<Keystroke> keystrokes, Func<IMachine, bool>? when = null) =>
+        TypeSequence(keystrokes, when, inBackground: false);
+
+    /* A sequence in the background is not one the machine is typing (IsTyping), so the user's clicks go on */
+    private void TypeSequence(IReadOnlyList<Keystroke> keystrokes, Func<IMachine, bool>? when, bool inBackground)
     {
         ArgumentNullException.ThrowIfNull(keystrokes);
         if (State != MachineState.Running || keystrokes.Count == 0)
         {
             return;
         }
-        PendingSequences++;
-        var sequence = new KeySequence(keystrokes, when, _run);
+        if (!inBackground)
+        {
+            PendingSequences++;
+        }
+        var sequence = new KeySequence(keystrokes, when, _run, inBackground);
         Send(() => _sequences.Enqueue(sequence));
     }
 
-    /// <summary>Puts a tape in the deck, at its start: <paramref name="name"/> is its file's name.</summary>
+    /// <summary>
+    /// Puts a tape of the machine's <see cref="TapeSystem"/> in the deck, at its start: <paramref name="name"/> is
+    /// its file's name.
+    /// </summary>
     public void InsertTape(string name, IReadOnlyList<TapeDataBlock> blocks)
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(blocks);
-        if (!HasTapeDeck)
+        if (TapeSystem is not { } system)
         {
             return;
         }
-        TapeName = name;
-        TapeBlockCount = blocks.Count;
+        _tapes[(int)system] = new KeptTape(name, blocks.Count);
         TapeBlockIndex = 0;
         Send(() =>
         {
-            _threadTape = blocks;
-            _deck?.InsertTape(blocks);
+            _threadTapes[(int)system] = blocks;
+            if (_deck is { } deck && deck.TapeSystem == system)
+            {
+                deck.InsertTape(blocks);
+            }
         });
         TapeChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -532,15 +582,17 @@ public sealed class MachineController : IDisposable
     /// <summary>Takes the tape out of the deck.</summary>
     public void EjectTape()
     {
-        if (TapeName is not null)
+        if (TapeName is not null && TapeSystem is { } system)
         {
-            TapeName = null;
-            TapeBlockCount = 0;
+            _tapes[(int)system] = null;
             TapeBlockIndex = 0;
             Send(() =>
             {
-                _threadTape = null;
-                _deck?.EjectTape();
+                _threadTapes[(int)system] = null;
+                if (_deck is { } deck && deck.TapeSystem == system)
+                {
+                    deck.EjectTape();
+                }
             });
             TapeChanged?.Invoke(this, EventArgs.Empty);
         }
@@ -722,6 +774,7 @@ public sealed class MachineController : IDisposable
             var (clock, tacts) = (_machine.BaseClockFrequency, _machine.TactsInFrame);
             var (width, height, aspect) = (_machine.ScreenWidth, _machine.ScreenHeight, _machine.PixelAspectRatio);
             var driveCount = _drives?.DriveCount ?? 0;
+            var tapeSystem = _deck?.TapeSystem;
             var canBoot = TrdosBoot.CanBoot(_machine);
             var hasPort = _port?.HasCartridgePort == true;
             _post(() =>
@@ -734,6 +787,7 @@ public sealed class MachineController : IDisposable
                     CanBootDisk = canBoot;
                     DisksChanged?.Invoke(this, EventArgs.Empty);
                 }
+                SetTapeSystem(tapeSystem);
                 SetHasCartridgePort(hasPort);
                 Configured?.Invoke(this, EventArgs.Empty);
             });
@@ -765,13 +819,7 @@ public sealed class MachineController : IDisposable
             DisksChanged?.Invoke(this, EventArgs.Empty);
         }
         SetHasCartridgePort((machine as ICartridgePort)?.HasCartridgePort == true);
-        if (machine is not ITapeDeck && TapeName is not null)
-        {
-            TapeName = null;
-            TapeBlockCount = 0;
-            TapeBlockIndex = 0;
-            TapeChanged?.Invoke(this, EventArgs.Empty);
-        }
+        SetTapeSystem((machine as ITapeDeck)?.TapeSystem);
         Configure(_ =>
         {
             _machine = machine;
@@ -790,6 +838,17 @@ public sealed class MachineController : IDisposable
                 _ring = audio.CreateRing((double)audio.SampleRate * machine.TactsInFrame / machine.BaseClockFrequency);
             }
         }, newMachine: true);
+    }
+
+    /* Another system's machine, or another ROM of the ZX80, has its own tape in the deck */
+    private void SetTapeSystem(TapeSystem? system)
+    {
+        if (TapeSystem != system)
+        {
+            TapeSystem = system;
+            TapeBlockIndex = 0;
+            TapeChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private void SetHasCartridgePort(bool value)
@@ -855,12 +914,23 @@ public sealed class MachineController : IDisposable
         Set(MachineState.Running);
     }
 
-    /* On the machine thread: the tape the user put in goes into the deck again, at its start */
+    /*
+     * On the machine thread: the tape the user put in goes into the deck again, at its start. A tape in it of
+     * another system goes: the ZX80's, when it gets the ZX81's ROM.
+     */
     private void InsertKeptTape()
     {
-        if (_threadTape is { } tape && _deck is { } deck)
+        if (_deck is not { } deck)
+        {
+            return;
+        }
+        if (_threadTapes[(int)deck.TapeSystem] is { } tape)
         {
             deck.InsertTape(tape);
+        }
+        else if (deck.TapeBlocks.Count > 0)
+        {
+            deck.EjectTape();
         }
     }
 
@@ -1004,9 +1074,10 @@ public sealed class MachineController : IDisposable
         }
         if (!_strokeReady)
         {
-            if (_sequence.Keystrokes[_strokeIndex].After is { } after && !after(_machine))
+            var keystroke = _sequence.Keystrokes[_strokeIndex];
+            if (keystroke.After is { } after && !after(_machine))
             {
-                if (--_strokeWait <= 0)
+                if (--_strokeWait <= 0 || keystroke.GivesUp?.Invoke(_machine) == true)
                 {
                     Finished(_sequence);
                     _sequence = null;
@@ -1046,7 +1117,7 @@ public sealed class MachineController : IDisposable
     {
         var keystroke = _sequence!.Keystrokes[_strokeIndex];
         _strokeReady = false;
-        _strokeWait = MaxKeystrokeWait;
+        _strokeWait = keystroke.MaxWait;
         _strokeDelay = Math.Max(0, keystroke.Delay);
         _strokeHold = Math.Max(1, keystroke.Hold);
     }
@@ -1073,7 +1144,7 @@ public sealed class MachineController : IDisposable
 
     private void Finished(KeySequence sequence) => _post(() =>
     {
-        if (sequence.Run == _run && PendingSequences > 0)
+        if (sequence.Run == _run && !sequence.InBackground && PendingSequences > 0)
         {
             PendingSequences--;
         }
@@ -1153,7 +1224,7 @@ public sealed class MachineController : IDisposable
 
     private double Milliseconds(long ticks) => ticks * 1000.0 / _clock.Frequency;
 
-    /* The SAVE's blocks so far as a .tzx file, when it completed a block since the last frame */
+    /* The SAVE's blocks so far as a .tzx file, or a ZX81's SAVE as a .p file, when it wrote more since the last frame */
     private (string Name, byte[] Contents)? SavedTape()
     {
         if (_deck is not { } deck)
@@ -1167,7 +1238,10 @@ public sealed class MachineController : IDisposable
             return null;
         }
         _savedRevision = revision;
-        return Klive.Emulation.Media.SavedTape.ToTzx(deck.TapeSavedBlocks);
+        var blocks = deck.TapeSavedBlocks;
+        return deck.TapeSystem == Klive.Emulation.Media.TapeSystem.Zx81
+            ? (ZxProgramFile.SavedFileName(blocks[0]), blocks[1])
+            : Klive.Emulation.Media.SavedTape.ToTzx(blocks);
     }
 
     /* What the UI learns of the newest frame; PostedAt is when its post went, for the diagnostic */
@@ -1177,5 +1251,9 @@ public sealed class MachineController : IDisposable
     /* A disk the user put in: as it goes into the drive again after a reset, and who writes its file */
     private sealed record KeptDisk(DiskImage Disk, bool WriteProtected, Action<DiskChanges>? Written);
 
-    private sealed record KeySequence(IReadOnlyList<Keystroke> Keystrokes, Func<IMachine, bool>? When, int Run);
+    private sealed record KeySequence(
+        IReadOnlyList<Keystroke> Keystrokes, Func<IMachine, bool>? When, int Run, bool InBackground);
+
+    /* A tape the user put in: its file's name, and its blocks' number */
+    private sealed record KeptTape(string Name, int BlockCount);
 }

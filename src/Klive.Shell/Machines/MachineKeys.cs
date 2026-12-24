@@ -20,7 +20,8 @@ namespace Klive.Shell.Machines;
 public sealed class MachineKeys
 {
     private readonly MachineController _machine;
-    private readonly IReadOnlyDictionary<PhysicalKey, SpectrumKey[]> _mapping;
+    private IReadOnlyDictionary<PhysicalKey, SpectrumKey[]> _mapping;
+    private bool _hasSymbolShift = true;
     private readonly HashSet<PhysicalKey> _held = [];
     private readonly int[] _holds = new int[40];
     private readonly List<SpectrumKey> _clicked = [];
@@ -58,6 +59,23 @@ public sealed class MachineKeys
 
     /// <summary>Whether a click holds keys now, between <see cref="Click"/> and <see cref="EndClick"/>.</summary>
     public bool IsClicking => _clicked.Count > 0;
+
+    /// <summary>
+    /// Takes another machine's keys (ZX80 and ZX81 plan, K1): the host keys' mapping, and whether the key in
+    /// Symbol Shift's place is a shift, which a click latches. On the ZX80 and the ZX81 it is the full stop.
+    /// The keys held go up first.
+    /// </summary>
+    public void UseLayout(IReadOnlyDictionary<PhysicalKey, SpectrumKey[]> mapping, bool hasSymbolShift)
+    {
+        ArgumentNullException.ThrowIfNull(mapping);
+        if (mapping == _mapping && hasSymbolShift == _hasSymbolShift)
+        {
+            return;
+        }
+        ReleaseAll();
+        _mapping = mapping;
+        _hasSymbolShift = hasSymbolShift;
+    }
 
     /// <summary>
     /// The virtual keyboard's button went down on a key (K3): <paramref name="keys"/> go down until
@@ -259,7 +277,7 @@ public sealed class MachineKeys
         }
     }
 
-    private static bool IsShift(SpectrumKey key) => key is SpectrumKey.CShift or SpectrumKey.SShift;
+    private bool IsShift(SpectrumKey key) => key is SpectrumKey.CShift || (key is SpectrumKey.SShift && _hasSymbolShift);
 
     private static bool IsCommand(PhysicalKey key) =>
         key is PhysicalKey.MetaLeft or PhysicalKey.MetaRight;

@@ -49,6 +49,8 @@ internal readonly struct ZxSpectrumP3Bus(ZxSpectrumP3Machine machine) : IZ80Bus
     {
     }
 
+    public void DelayNmiAck(Z80Core cpu) => TactPlusN(cpu, 4);
+
     public bool CaptureBusEvents => _machine.CaptureBusEvents;
 
     // DivMMC: its entry points page in here (ZXDC_BEFORE_OPCODE_FETCH).

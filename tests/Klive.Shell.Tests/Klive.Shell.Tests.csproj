@@ -13,5 +13,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Klive.Shell\Klive.Shell.csproj" />
     <Compile Include="..\Klive.Emulation.Tests\Allocations.cs" Link="Allocations.cs" />
+    <None Include="..\Klive.Emulation.Tests\Zx8081\Programs\**\*" LinkBase="Zx8081/Programs" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

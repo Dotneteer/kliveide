@@ -133,7 +133,8 @@ build result.
 
 `Emulator` (in `Machines/Emulator.cs`) is the emulator document (C2, C3, EM1): the machine's
 picture (`MachineScreen`, a dark rectangle before the first picture) with its state over it
-(`MachineStateOverlay`), the machine's virtual keyboard (`ZxSpectrum48Keyboard`, or `ZxSpectrum128Keyboard` for the 128K, its clones and the +2A/+3), the media strip
+(`MachineStateOverlay`), the machine's virtual keyboard (`ZxSpectrum48Keyboard`, `ZxSpectrum128Keyboard` for the 128K, its clones and the +2A/+3, or
+the ZX81's or the ZX80's), the media strip
 with the tape (T4) and the status information (EM11). A `LayoutSplitter` between the screen and
 the keyboard sets the keyboard's height, at least `MinKeyboardHeight` (200), leaving the screen at
 least `MinScreenHeight`; it hides with the keyboard. The keyboard keeps a margin around its keys
@@ -178,13 +179,16 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   deactivated, a pause or a stop). It also holds the virtual keyboard's clicks: a click's keys
   stay down until the button goes up, and a shift clicked alone latches until the next key's
   click ends.
-- `SpectrumKeyboard` draws a ZX Spectrum keyboard as the current Klive IDE does, in its units
+- `SpectrumKeyboard` draws a Sinclair keyboard as the current Klive IDE does, in its units
   scaled to fit, and each legend is a place to click (K3, `KeyZone`). `ZxSpectrum48Keyboard` and
   `ZxSpectrum128Keyboard` give its keys and legends; the emulator shows the one of the machine it
   runs: the +2A/+3 has the 128K's, and the Timex the 48K's. A 128K key that stands for two (INV VIDEO, the arrows, EXTEND MODE) clicks both and
   latches neither (`MachineKeys.Click`'s `latch`). The extended-mode and graphics legends have
   the machine type their keys: `MachineController.Type` presses and releases a queue of
   keystrokes around the frames, on the machine thread, as the current IDE's `queueKeystroke`.
+- The ZX80 and the ZX81 have keyboards of their own (`Zx80Keyboard`, `Zx81Keyboard`) and their own host keys
+  (`Zx8081KeyMapping`, given with `MachineKeys.UseLayout`). Both follow the ROM, not the machine: a ZX80 with the 8K ROM
+  has the ZX81's (ZX80 and ZX81 plan, K1, K2). Their full stop is the key that is Symbol Shift on a Spectrum, and is no shift.
 - `Configure` changes the machine on its thread, between frames, and reads its clock and frame
   again (`Configured`); `ClockMultiplier` sets the speed. `SwitchMachine` runs another machine
   object from the next turn, with its clock, frame, picture size, sound ring and tape deck
@@ -192,14 +196,15 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   machine again after each hard reset, as the 128K's and the +2A/+3's take the tape out and set the
   multiplier back to 1. `MachineModels` lists the models by the current Klive IDE's ids
   (`sp48/pal`, `sp48/ntsc`, `sp48/pal-16k`, `sp128/sp128`, `sp128/pentagon`, `scorpion/zs256`, the three of the Timex,
-  such as `timex/tc2048`, and the +2A/+3's eleven, such as `spp3e/plus3-fdd1`; the last two groups have submenus
+  such as `timex/tc2048`, the +2A/+3's eleven, such as `spp3e/plus3-fdd1`, the ZX81's five, such as `zx81/zx81-16k`,
+  and the ZX80's three, such as `zx80/zx80-16k`; the last four groups have submenus
   of their own in Machine Type); the `machineModel` setting holds one,
   and the 48K's old values (`pal48`, `ntsc48`, `pal16`) still load. `MachineSettings` gives the
   machine the Machine menu's settings that changed: another model is another machine, as in the
   current Klive IDE, so a running one stops, its picture goes and it waits to be started
   (`HasStarted`). A model of the same machine (the 48K's, the 128K's with the Pentagon, the Timex's, or the +2A/+3's) is a hard reset of the
   same object; a model of another machine is a new object. The Scorpion is one, though its class is the
-  128K's, so tell the machines apart with `MachineModels.MachineIdOf`, not by the class. The rest take effect as it runs. The machine's own submenu
+  128K's, and so are the ZX80 and the ZX81, which share a class, so tell the machines apart with `MachineModels.MachineIdOf`, not by the class. The rest take effect as it runs. The machine's own submenu
   is named after the machine through a `MenuLabel`, which the menus follow, and is disabled for a
   machine without the ULA's options (`MachineModel.HasUlaOptions`). At a pause and a stop
   the thread reads the program counter (`ProgramCounter`).
@@ -226,11 +231,18 @@ The machine's tape deck (ZX Spectrum 48K plan, T1-T4):
 - After each block a SAVE completes, the thread posts the SAVE so far as a TZX file
   (`TapeSaved`), and the window writes it with `SavedFiles` into `~/Klive/SavedFiles`, over the
   file of the same name. `SavedFiles` keeps a name inside the folder and legal on every system.
-- Machine › Tape holds Select Tape File..., Rewind Tape, Eject Tape and Fast Load; Fast Load and
+- Machine › Tape holds Select Tape File..., Load and Run, Rewind Tape, Eject Tape and Fast Load; Fast Load and
   Rewind Tape are on the toolbar too, as in the current Klive IDE. The emulator's media strip shows the tape, its block and why a file could not be read.
 - The 128K loads a tape through its start-up menu's Tape Loader, which runs the 48 BASIC's
   loader in ROM 1; its hard reset takes the tape out, and the controller puts it back (ZX
   Spectrum 128K plan, T1, T1a). The +2A/+3 does the same through its Loader.
+- The controller keeps a tape for each `TapeSystem`: the Spectrums', the ZX81's and the ZX80's (ZX80 and ZX81 plan, R1). A
+  machine finds only its own system's tape in the deck, and `TapeName` and the others tell of that one.
+  The window reads the files of the machine's system, and refuses another's with the reason.
+- Machine › Tape › Load and Run (`MachineController.LoadAndRunTape`) restarts a ZX80 or a ZX81 and types `LOAD`, then
+  `RUN` once the ROM has loaded the program (`ZxProgramLoad`). RUN waits in the background: `IsTyping` is false
+  meanwhile, so the virtual keyboard works through a real-time load. A program that runs itself gets no RUN (`Keystroke.GivesUp`).
+- A ZX81's SAVE is written as a `.p` file. A ZX80's is not captured, as in the current Klive IDE.
 
 ## The floppy disks
 

@@ -284,12 +284,16 @@ int Kit(bool release)
         return exitCode;
     }
 
-    // The ROMs may be distributed with their notices only (ZX Spectrum +2A/+3 plan, N7).
-    foreach (var notice in new[] { "spp3-roms-readme.txt", "spp3e-roms-readme.txt" })
-    {
-        if (!File.Exists(Path.Combine(publishDir, "Licenses", "Roms", notice)))
+    // The ROMs may be distributed with their notices only (ZX Spectrum +2A/+3 plan, N7), and the ported code
+    // with its licence (ZX80 and ZX81 plan, N3).
+    foreach (var notice in new[]
         {
-            Console.Error.WriteLine($"The publish has no Licenses/Roms/{notice}.");
+            "Roms/spp3-roms-readme.txt", "Roms/spp3e-roms-readme.txt", "Roms/zx8081-roms-readme.txt", "clock-signal-license.txt",
+        })
+    {
+        if (!File.Exists(Path.Combine(publishDir, "Licenses", notice)))
+        {
+            Console.Error.WriteLine($"The publish has no Licenses/{notice}.");
             return 1;
         }
     }

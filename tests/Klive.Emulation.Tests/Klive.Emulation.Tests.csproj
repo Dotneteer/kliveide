@@ -19,6 +19,9 @@
     <None Include="ZxSpectrumP3/Reference/*" CopyToOutputDirectory="PreserveNewest" />
     <!-- The Timex machines' (ZX Spectrum clones plan, Q1), written by build/timex-reference.mjs -->
     <None Include="Timex/Reference/*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The ZX80 and ZX81's (ZX80 and ZX81 plan, Q1), written by build/zx8081-reference.mjs, and their programs -->
+    <None Include="Zx8081/Reference/*" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Zx8081/Programs/**/*" CopyToOutputDirectory="PreserveNewest" />
     <!-- The DSK files' checksums (ZX Spectrum +2A/+3 plan, D1), written by build/dsk-reference.mjs -->
     <None Include="Media/Reference/*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

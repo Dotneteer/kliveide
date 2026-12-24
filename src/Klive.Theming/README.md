@@ -107,7 +107,8 @@ Step Into, a code file) to an id, and code names icons only through it.
 - Device surfaces are the same in both themes: emulated hardware has no light mode. Text on them
   (`Klive.Device.Text`) keeps 4.5:1 on the dark screen and a keyboard's ground. The keys, their
   legends and the inks (`Klive.Device.Key`, the 128K's `Klive.Device.Key128` and
-  `Klive.Device.KeyRaise`, `Klive.Device.Legend.*`, `Klive.Device.Ink.*`) are the current Klive
+  `Klive.Device.KeyRaise`, the ZX81's and the ZX80's `Klive.Device.*Zx81*` and `Klive.Device.*Zx80*`,
+  `Klive.Device.Legend.*`, `Klive.Device.Ink.*`) are the current Klive
   IDE's colours, printed as on the machine, so they have no contrast rule.
 - Every font file has its licence in `Fonts/Licenses`, and no font is loaded from the system.
 - Every icon is a vector icon: a Lucide icon under its Lucide name, or a Klive icon drawn by

@@ -137,7 +137,7 @@ public partial class MainWindow : Window
     /// <summary>The SDL audio driver the main window opens; the system's if <see langword="null"/>. The tests name <c>dummy</c>.</summary>
     internal static string? AudioDriver { get; set; }
 
-    /// <summary>Where a SAVE's <c>.tzx</c> files go (T3): <c>~/Klive/SavedFiles</c>. The tests name another folder.</summary>
+    /// <summary>Where a SAVE's <c>.tzx</c> and <c>.p</c> files go (T3): <c>~/Klive/SavedFiles</c>. The tests name another folder.</summary>
     internal static string SavedFilesFolder { get; set; } = SavedFiles.DefaultFolder;
 
     /// <summary>The last file a SAVE wrote, or <see langword="null"/>.</summary>
@@ -197,13 +197,13 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Machine › Select Tape File... (T4): picks a <c>.tap</c> or <c>.tzx</c> file and puts it in the tape deck.</summary>
+    /// <summary>Machine › Select Tape File... (T4): picks a file of the machine's tapes and puts it in the tape deck.</summary>
     internal async Task SelectTapeFileAsync()
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = "Select Tape File",
-            FileTypeFilter = [new FilePickerFileType("Tape files") { Patterns = ["*.tap", "*.tzx"] }],
+            FileTypeFilter = [TapeFileType(Machine.TapeSystem)],
         });
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
         {
@@ -211,16 +211,23 @@ public partial class MainWindow : Window
         }
     }
 
+    /* The files of a system's tapes (ZX80 and ZX81 plan, T4); a pattern's case matters on Linux */
+    private static FilePickerFileType TapeFileType(TapeSystem? system) => system switch
+    {
+        TapeSystem.Zx81 => new("ZX81 programs") { Patterns = ["*.p", "*.P", "*.81"] },
+        TapeSystem.Zx80 => new("ZX80 programs") { Patterns = ["*.o", "*.O", "*.80"] },
+        _ => new("Tape files") { Patterns = ["*.tap", "*.tzx"] },
+    };
+
     /// <summary>
-    /// Reads a tape file and puts it in the deck; a file that cannot be read leaves the deck as it
-    /// was, and the media strip says why.
+    /// Reads a tape file and puts it in the deck; a file that cannot be read, or another system's tape,
+    /// leaves the deck as it was, and the media strip says why.
     /// </summary>
     internal bool InsertTapeFile(string path)
     {
         try
         {
-            var tape = TapeFile.Read(File.ReadAllBytes(path));
-            Machine.InsertTape(Path.GetFileName(path), tape.Blocks);
+            Machine.InsertTape(Path.GetFileName(path), ReadTape(path, Machine.TapeSystem ?? TapeSystem.Spectrum));
             Emulator.TapeError = null;
             return true;
         }
@@ -229,6 +236,32 @@ public partial class MainWindow : Window
             Emulator.TapeError = $"Cannot read {Path.GetFileName(path)}: {e.Message}";
             return false;
         }
+    }
+
+    /* The tape of a file, for a machine of `system` */
+    private static IReadOnlyList<TapeDataBlock> ReadTape(string path, TapeSystem system)
+    {
+        // The extension tells first: a Spectrum's reader can take another computer's program for a TAP.
+        if (ZxProgramFile.SystemOf(path) is { } own && own != system)
+        {
+            throw new TapeFormatException($"It is a {NameOf(own)} tape, which the machine does not play");
+        }
+        var contents = File.ReadAllBytes(path);
+        if (system == TapeSystem.Spectrum)
+        {
+            return TapeFile.Read(contents).Blocks;
+        }
+        var program = ZxProgramFile.Read(contents, Path.GetFileName(path));
+        return program.System == system
+            ? program.ToTape()
+            : throw new TapeFormatException($"It is a {NameOf(program.System)} tape, which the machine does not play");
+
+        static string NameOf(TapeSystem system) => system switch
+        {
+            TapeSystem.Zx80 => "ZX80",
+            TapeSystem.Zx81 => "ZX81",
+            _ => "ZX Spectrum",
+        };
     }
 
     /// <summary>Machine › Cartridge › Insert Cartridge... (ZX Spectrum clones plan, U3): picks a <c>.dck</c> file and puts it in the port.</summary>
@@ -584,13 +617,14 @@ public partial class MainWindow : Window
         }
 
         yield return ("Welcome", () => FakeDocuments.OpenWelcome());
-        // As every model but the 48K's, a +3 the last one shown, with its keyboard: they
+        // As every model but the 48K's, a +3 the last one shown (OrderBy keeps the others' order), with its keyboard: they
         // load their ROMs from the assembly's resources, which the AOT kit must carry. Opening the
         // document draws a frame; a switch alone, of a machine not started, draws none in the
         // headless tests.
         yield return ("Emulator", () =>
         {
-            foreach (var model in MachineModels.All.Where(m => m.MachineId != MachineModels.Sp48))
+            foreach (var model in MachineModels.All.Where(m => m.MachineId != MachineModels.Sp48)
+                .OrderBy(m => m.MachineId == MachineModels.SpP3))
             {
                 Machine.SwitchMachine(model.CreateMachine());
             }

@@ -115,6 +115,7 @@ internal readonly struct PlainBus(byte[] memory) : IZ80Bus
     public void DelayPortWrite(Z80Core cpu, ushort address) => cpu.Tacts += 4;
     public void DelayAddressBusAccess(Z80Core cpu, ushort address) { }
     public void DelayRefreshBusAccess(Z80Core cpu, ushort address) { }
+    public void DelayNmiAck(Z80Core cpu) => cpu.Tacts += 4;
     public bool CaptureBusEvents => false;
     public void BeforeOpcodeFetch(Z80Core cpu) { }
     public void AfterOpcodeFetch(Z80Core cpu) { }
@@ -141,6 +142,7 @@ internal sealed class PlainBusClass(byte[] memory) : IZ80Bus
     public void DelayPortWrite(Z80Core cpu, ushort address) => cpu.Tacts += 4;
     public void DelayAddressBusAccess(Z80Core cpu, ushort address) { }
     public void DelayRefreshBusAccess(Z80Core cpu, ushort address) { }
+    public void DelayNmiAck(Z80Core cpu) => cpu.Tacts += 4;
     public bool CaptureBusEvents => false;
     public void BeforeOpcodeFetch(Z80Core cpu) { }
     public void AfterOpcodeFetch(Z80Core cpu) { }
@@ -167,6 +169,7 @@ internal readonly struct InterfaceBus(IZ80Bus inner) : IZ80Bus
     public void DelayPortWrite(Z80Core cpu, ushort address) => _inner.DelayPortWrite(cpu, address);
     public void DelayAddressBusAccess(Z80Core cpu, ushort address) => _inner.DelayAddressBusAccess(cpu, address);
     public void DelayRefreshBusAccess(Z80Core cpu, ushort address) => _inner.DelayRefreshBusAccess(cpu, address);
+    public void DelayNmiAck(Z80Core cpu) => _inner.DelayNmiAck(cpu);
     public bool CaptureBusEvents => _inner.CaptureBusEvents;
     public void BeforeOpcodeFetch(Z80Core cpu) => _inner.BeforeOpcodeFetch(cpu);
     public void AfterOpcodeFetch(Z80Core cpu) => _inner.AfterOpcodeFetch(cpu);

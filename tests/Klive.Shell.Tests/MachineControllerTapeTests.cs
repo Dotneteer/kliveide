@@ -130,6 +130,8 @@ public class MachineControllerTapeTests
 
         public ReadOnlySpan<short> AudioSamples => [];
 
+        public TapeSystem TapeSystem => TapeSystem.Spectrum;
+
         public IReadOnlyList<TapeDataBlock> TapeBlocks { get; private set; } = [];
 
         public int TapeBlockIndex { get; set; }

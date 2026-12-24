@@ -6,6 +6,9 @@ namespace Klive.Emulation.Media;
 /// </summary>
 public interface ITapeDeck
 {
+    /// <summary>The tapes the deck plays: a tape of another system is not for it.</summary>
+    TapeSystem TapeSystem { get; }
+
     /// <summary>The blocks of the tape in the deck; empty when there is none.</summary>
     IReadOnlyList<TapeDataBlock> TapeBlocks { get; }
 
@@ -18,10 +21,16 @@ public interface ITapeDeck
     /// <summary>Fast loading (the ROM's trap) rather than in real time.</summary>
     bool FastLoad { get; set; }
 
-    /// <summary>The blocks the last SAVE wrote.</summary>
+    /// <summary>
+    /// The blocks the last SAVE wrote. A ZX81's are the program's name, in the machine's characters, and the
+    /// bytes of its <c>.p</c> file.
+    /// </summary>
     IReadOnlyList<byte[]> TapeSavedBlocks { get; }
 
-    /// <summary>Counts the blocks the last SAVE completed; 0 before the first, and again when the next SAVE starts.</summary>
+    /// <summary>
+    /// A number that changes when a SAVE has written something, 0 before the first. The Spectrum's counts the
+    /// blocks of the last SAVE and starts from 0 with the next; the ZX81's counts the SAVEs.
+    /// </summary>
     int TapeSavedRevision { get; }
 
     /// <summary>Puts a tape in the deck, at its start.</summary>

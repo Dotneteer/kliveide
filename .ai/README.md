@@ -20,6 +20,8 @@ only the notes your task names. Nothing here ships; the rules for writing notes 
   controller, or `.dsk` disk images.
 - `plans/ZX_SPECTRUM_CLONES_PLAN.md`: before working on the Pentagon, the Scorpion, the Timex
   machines, the Beta 128, TR-DOS disks or Timex cartridges.
+- `plans/ZX80_ZX81_PLAN.md`: before working on the ZX80 or the ZX81, their program files, or tapes of more than one
+  system.
 - `plans/ZX_SPECTRUM_48_PERFORMANCE_PLAN.md`: before tuning the machine's speed, its frame handover,
   the picture's drawing, or adding anything that runs once per frame.
 - `performance.md`: before planning or porting a machine, and before changing a core's hot path,

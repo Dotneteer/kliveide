@@ -22,19 +22,24 @@ public class MachineSettingsTests
         Assert.Equal(
             ["sp48/pal", "sp48/ntsc", "sp48/pal-16k", "sp128/sp128", "sp128/pentagon", "scorpion/zs256", "timex/tc2048", "timex/tc2068", "timex/ts2068", "spp3e/nofdd", "spp3e/fdd1", "spp3e/fdd2",
                 "spp3e/plus2a", "spp3e/plus2a-es", "spp3e/plus3-fdd1", "spp3e/plus3-fdd2", "spp3e/plus3-v40-fdd1",
-                "spp3e/plus3-v40-fdd2", "spp3e/plus3-es-fdd1", "spp3e/plus3-es-fdd2"],
+                "spp3e/plus3-v40-fdd2", "spp3e/plus3-es-fdd1", "spp3e/plus3-es-fdd2",
+                "zx81/zx81-16k", "zx81/zx81-1k", "zx81/zx81-64k", "zx81/zx81-16k-us", "zx81/zx81-1k-us",
+                "zx80/zx80-16k", "zx80/zx80-1k", "zx80/zx80-8krom-16k"],
             MachineModels.All.Select(m => m.Id));
         Assert.Equal(
             ["ZX Spectrum 48K", "ZX Spectrum 48K (NTSC)", "ZX Spectrum 16K", "ZX Spectrum 128K", "Pentagon 128", "Scorpion ZS-256", "Timex Computer 2048",
                 "Timex Computer 2068", "Timex Sinclair 2068", "ZX Spectrum +2E",
                 "ZX Spectrum +3E (1 FDD)", "ZX Spectrum +3E (2 FDDs)", "ZX Spectrum +2A", "ZX Spectrum +2A (Spanish)",
                 "ZX Spectrum +3 (1 FDD)", "ZX Spectrum +3 (2 FDDs)", "ZX Spectrum +3 v4.0 (1 FDD)",
-                "ZX Spectrum +3 v4.0 (2 FDDs)", "ZX Spectrum +3 (Spanish, 1 FDD)", "ZX Spectrum +3 (Spanish, 2 FDDs)"],
+                "ZX Spectrum +3 v4.0 (2 FDDs)", "ZX Spectrum +3 (Spanish, 1 FDD)", "ZX Spectrum +3 (Spanish, 2 FDDs)",
+                "Sinclair ZX81 (16K)", "Sinclair ZX81 (1K)", "Sinclair ZX81 (64K)", "Timex Sinclair 1000 / ZX81 US (16K, NTSC)", "ZX81 US (1K, NTSC)",
+                "Sinclair ZX80 (16K)", "Sinclair ZX80 (1K)", "Sinclair ZX80 with the 8K ROM (16K)"],
             MachineModels.All.Select(m => m.Name));
         Assert.Equal(
             ["ZX Spectrum 48K", "ZX Spectrum 48K", "ZX Spectrum 48K", "ZX Spectrum 128K", "ZX Spectrum 128K", "Scorpion ZS-256",
                 .. Enumerable.Repeat("Timex TC2048/TC2068/TS2068", 3),
-                .. Enumerable.Repeat("ZX Spectrum +2A/+3/+2E/+3E", 11)],
+                .. Enumerable.Repeat("ZX Spectrum +2A/+3/+2E/+3E", 11),
+                .. Enumerable.Repeat("Sinclair ZX81", 5), .. Enumerable.Repeat("Sinclair ZX80", 3)],
             MachineModels.All.Select(m => m.MachineName));
         Assert.Same(MachineModels.Sp48Pal, MachineModels.Of("zx81"));
         Assert.Same(MachineModels.Sp48Ntsc, MachineModels.ModelOf(new ZxSpectrum48Machine(ZxSpectrum48Model.Ntsc48)));

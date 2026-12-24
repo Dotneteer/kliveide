@@ -15,9 +15,8 @@ namespace Klive.Emulation.Z80;
 /// did. A hook a machine does not need is an empty method. The timing hooks add the tacts
 /// themselves: a plain machine adds 3 for a memory cycle and 4 for an I/O cycle, as the C core's
 /// defaults do. The C core's hooks that only one machine defines (the opcode-fetch delay of the
-/// Videoton TVC, the NMI acknowledge's WAIT of the ZX81, the split I/O cycles, the Next's
-/// suppressed write and the history and profile hooks) come with the plans of those machines and
-/// features.
+/// Videoton TVC, the split I/O cycles, the Next's suppressed write and the history and profile
+/// hooks) come with the plans of those machines and features.
 /// </remarks>
 public interface IZ80Bus
 {
@@ -66,6 +65,12 @@ public interface IZ80Bus
     /// there, the ZX Spectrum, does nothing; the C core's default is the address-bus delay.
     /// </summary>
     void DelayRefreshBusAccess(Z80Core cpu, ushort address);
+
+    /// <summary>
+    /// The timing of an NMI acknowledge's first machine cycle, its 4 tacts included. The ZX81 holds WAIT in
+    /// the middle of it (<c>Z80_NMI_ACK_WAIT</c>).
+    /// </summary>
+    void DelayNmiAck(Z80Core cpu);
 
     /// <summary>Whether the CPU records its data accesses and its last port access (<c>Z80_CAPTURE_BUS_EVENTS</c>).</summary>
     bool CaptureBusEvents { get; }
