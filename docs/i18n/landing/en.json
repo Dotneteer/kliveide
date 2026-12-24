@@ -489,7 +489,7 @@
   },
   "bookPage.buy.more": "More stores",
   "@bookPage.buy.more": {
-    "context": "Button after the Amazon store buttons on the book's page: it opens a list of the other Amazon stores that sell the printed book. Keep it short: it sits in a row of buttons."
+    "context": "Button after the Amazon store buttons on the book's page: it opens a list of the other Amazon stores that sell the book. Keep it short: it sits in a row of buttons."
   },
   "bookPage.buy.newTab": "(opens in a new tab)",
   "@bookPage.buy.newTab": {
@@ -591,13 +591,13 @@
   "@z80Page.sample": {
     "context": "Small line under the download buttons. {pages} is a number, {chapters} a list of chapter numbers, already written in this language ('2, 5, and 13')."
   },
-  "z80Page.full.title": "The full book",
-  "@z80Page.full.title": {
-    "context": "Small heading over the line that says where the full book will be sold, in contrast to the free sample."
+  "z80Page.buy.kindle": "Buy the Kindle ebook",
+  "@z80Page.buy.kindle": {
+    "context": "Small heading over the buttons that open the Amazon stores selling the full book as an ebook. It follows the same buttons for the paperback, headed 'Buy the printed book' (bookPage.buy.title). 'Kindle' is never translated."
   },
-  "z80Page.full.text": "Coming to Amazon as a paperback and a Kindle ebook. The links to the stores will be here.",
-  "@z80Page.full.text": {
-    "context": "The full book is not on sale yet. 'Amazon' and 'Kindle' are never translated."
+  "z80Page.buy.free": "Free on Amazon from {from} to {to}, your local time",
+  "@z80Page.buy.free": {
+    "context": "Beside the heading 'Buy the Kindle ebook', before and during a promotion that makes the ebook free. {from} and {to} are a date and a time, already written in this language ('Dec 25, 9:00 AM'), in the reader's time zone. Keep it short."
   },
   "z80Page.facts.pages": "pages",
   "@z80Page.facts.pages": {
@@ -739,9 +739,9 @@
   "@z80Page.end.title": {
     "context": "Heading of the last section, beside the download buttons."
   },
-  "z80Page.end.text": "The sample and the examples are free. The full book is coming to Amazon.",
+  "z80Page.end.text": "The sample and the examples are free. The full book is on Amazon, as a paperback and a Kindle ebook.",
   "@z80Page.end.text": {
-    "context": "Text of the last section."
+    "context": "Text of the last section, beside the free downloads and the Amazon stores that sell the full book. 'Amazon' and 'Kindle' are never translated."
   },
   "footer.license": "Klive IDE is free and open source, under the MIT license.",
   "@footer.license": {

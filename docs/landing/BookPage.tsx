@@ -12,36 +12,29 @@
  * they come from docs/books/unraveling-next/book.json. The author's name is the catalog's
  * `book.author`, because languages order names differently (Hungarian: family name first).
  */
-import type { ReactNode } from "react";
 import { LOCALES } from "../i18n/locales.mjs";
 import {
   AMAZON_STORES,
+  BOOK_ASIN,
   BOOK_EXAMPLES,
   BOOK_PDF,
   COVER_RATIO,
-  amazonHref,
   bookCover,
   bookHref,
   demoCount,
   examplesBytes,
-  readBook,
-  type AmazonStore
+  readBook
 } from "./book";
+import AmazonStores from "./AmazonStores";
 import ImageViewer from "./ImageViewer";
 import StoreMenus from "./StoreMenus";
 import GoatCounter from "./GoatCounter";
-import { CART_ICON, DownloadLinks, rich, size } from "./book-parts";
-import { EVENTS, amazonEvent, countClick } from "./analytics";
+import { DownloadLinks, rich, size } from "./book-parts";
+import { EVENTS, amazonEvent } from "./analytics";
 import { SiteFooter, SiteHeader } from "./SiteChrome";
 import { landingTranslator, type Translate } from "./i18n";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-
-const CHEVRON_ICON = (
-  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-    <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
 
 /** A chapter's short title: its heading before the colon */
 function shortTitle(chapter: string): string {
@@ -63,64 +56,6 @@ function Downloads({ t, pdf, zip }: Readonly<{ t: Translate; pdf: string; zip: s
   );
 }
 
-/**
- * The Amazon stores that sell the printed book: the primary ones as buttons, the rest in a native
- * disclosure menu (it works without script, like the header's menu; StoreMenus places and closes
- * it). Every link opens a new tab. A
- * button shows the store's address, which needs no translation; its tooltip and the menu name the
- * country in the page's language.
- */
-function AmazonStores({ t, lang, idPrefix }: Readonly<{ t: Translate; lang: string; idPrefix: string }>) {
-  const regions = new Intl.DisplayNames([lang], { type: "region" });
-  const newTab = <span className="lp-sr-only"> {t("bookPage.buy.newTab")}</span>;
-  const link = (store: AmazonStore, className?: string, children?: ReactNode) => (
-    <a
-      key={store.host}
-      className={className}
-      href={amazonHref(store)}
-      target="_blank"
-      rel="noopener noreferrer"
-      title={regions.of(store.region)}
-      {...countClick(amazonEvent(store.region), `Amazon: ${store.host}`)}
-    >
-      {children ?? store.host}
-      {newTab}
-    </a>
-  );
-  const others = AMAZON_STORES.filter((s) => !s.primary)
-    .map((store) => ({ store, name: regions.of(store.region) ?? store.region }))
-    .sort((a, b) => a.name.localeCompare(b.name, lang));
-  return (
-    <div className="bk-buy" role="group" aria-labelledby={`${idPrefix}-buy`}>
-      <p id={`${idPrefix}-buy`} className="bk-buy-title">
-        {CART_ICON}
-        {t("bookPage.buy.title")}
-      </p>
-      <div className="bk-buy-stores">
-        {AMAZON_STORES.filter((s) => s.primary).map((store) => link(store, "lp-button bk-store"))}
-        <details className="bk-more">
-          <summary className="lp-button bk-store">
-            {t("bookPage.buy.more")}
-            {CHEVRON_ICON}
-          </summary>
-          <div className="bk-more-list">
-            {others.map(({ store, name }) =>
-              link(
-                store,
-                undefined,
-                <>
-                  <span>{name}</span>
-                  <small>{store.host}</small>
-                </>
-              )
-            )}
-          </div>
-        </details>
-      </div>
-    </div>
-  );
-}
-
 export default function BookPage({ lang }: Readonly<{ lang: string }>) {
   const t = landingTranslator(lang);
   const book = readBook();
@@ -128,6 +63,15 @@ export default function BookPage({ lang }: Readonly<{ lang: string }>) {
   const zip = size(examplesBytes(), lang);
   const chapters = book.parts.reduce((n, p) => n + p.chapters.length, 0);
   const demos = demoCount(book);
+  const amazon = {
+    t,
+    lang,
+    title: t("bookPage.buy.title"),
+    stores: AMAZON_STORES,
+    asin: BOOK_ASIN,
+    event: amazonEvent,
+    eventTitle: "Amazon"
+  };
   const mono = (text: string) => <span className="lp-mono">{text}</span>;
   return (
     <div className="lp">
@@ -156,7 +100,7 @@ export default function BookPage({ lang }: Readonly<{ lang: string }>) {
               {lang !== "en" && <>{t("bookPage.inEnglish")} </>}
               {rich(t("bookPage.free"), { folder: mono("examples"), run: <b>Run</b> })}
             </p>
-            <AmazonStores t={t} lang={lang} idPrefix="bk-hero" />
+            <AmazonStores {...amazon} idPrefix="bk-hero" />
           </div>
         </section>
 
@@ -240,7 +184,7 @@ export default function BookPage({ lang }: Readonly<{ lang: string }>) {
           </div>
           <div className="bk-end-actions">
             <Downloads t={t} pdf={pdf} zip={zip} />
-            <AmazonStores t={t} lang={lang} idPrefix="bk-end" />
+            <AmazonStores {...amazon} idPrefix="bk-end" />
           </div>
         </section>
       </main>

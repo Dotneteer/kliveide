@@ -4,8 +4,8 @@
  * book's page (BookPage.tsx) for a book that is sold: only a sample is free, so the sample is the main
  * download, and the chapters in it are marked.
  *
- * The full book is not on Amazon yet. The first screen says so where the Next book's page has its
- * store buttons; they go there once the stores list the book.
+ * The full book is on Amazon as a paperback and as a Kindle ebook. Each has its own ASIN and its own
+ * stores (Z80_EDITIONS), so each has its own row of store buttons.
  *
  * The page's texts are the landing catalog's `z80Page.*`, and `bookPage.*` where both pages say the
  * same. The book's own words (title, subtitle, part, chapter and sample titles) stay English and come
@@ -15,6 +15,7 @@ import Link from "next/link";
 import { LOCALES } from "../i18n/locales.mjs";
 import { COVER_RATIO, bookCover, bookHref, demoCount, readBook } from "./book";
 import {
+  Z80_EDITIONS,
   Z80_EXAMPLES,
   Z80_PAGE_SIZE,
   Z80_SAMPLE,
@@ -24,10 +25,14 @@ import {
   z80Cover,
   z80ExamplesBytes
 } from "./z80-book";
-import { CART_ICON, DownloadLinks, rich, size } from "./book-parts";
+import { DownloadLinks, rich, size } from "./book-parts";
+import AmazonStores from "./AmazonStores";
 import ImageViewer from "./ImageViewer";
+import PromotionNotice from "./PromotionNotice";
+import { Z80_KINDLE_FREE } from "./promotion";
+import StoreMenus from "./StoreMenus";
 import GoatCounter from "./GoatCounter";
-import { EVENTS } from "./analytics";
+import { EVENTS, z80AmazonEvent } from "./analytics";
 import { SiteFooter, SiteHeader } from "./SiteChrome";
 import { landingTranslator } from "./i18n";
 
@@ -63,6 +68,23 @@ export default function Z80BookPage({ lang }: Readonly<{ lang: string }>) {
     event: EVENTS.z80Examples,
     title: "Z80 book examples ZIP"
   };
+  const amazonStores = (idPrefix: string) =>
+    Z80_EDITIONS.map(({ id, asin, stores }) => (
+      <AmazonStores
+        key={id}
+        t={t}
+        lang={lang}
+        idPrefix={`${idPrefix}-${id}`}
+        title={id === "kindle" ? t("z80Page.buy.kindle") : t("bookPage.buy.title")}
+        stores={stores}
+        asin={asin}
+        event={(region) => z80AmazonEvent(id, region)}
+        eventTitle={`Z80 book, ${id}, Amazon`}
+        notice={
+          id === "kindle" && <PromotionNotice promotion={Z80_KINDLE_FREE} text={t("z80Page.buy.free")} lang={lang} />
+        }
+      />
+    ));
   return (
     <div className="lp bk-z80">
       <SiteHeader lang={lang} pageHref={z80BookHref} githubEvent={EVENTS.githubZ80Book} />
@@ -90,14 +112,7 @@ export default function Z80BookPage({ lang }: Readonly<{ lang: string }>) {
               {lang !== "en" && <>{t("z80Page.inEnglish")} </>}
               {t("z80Page.sample", { pages: String(book.samplePages), chapters: inSample })}
             </p>
-            {/* --- The Amazon stores go here, as on the Next book's page, once they list the book */}
-            <div className="bk-buy">
-              <p className="bk-buy-title">
-                {CART_ICON}
-                {t("z80Page.full.title")}
-              </p>
-              <p className="bk-soon">{t("z80Page.full.text")}</p>
-            </div>
+            {amazonStores("bk-hero")}
           </div>
         </section>
 
@@ -270,12 +285,16 @@ export default function Z80BookPage({ lang }: Readonly<{ lang: string }>) {
             <h2>{t("z80Page.end.title")}</h2>
             <p>{t("z80Page.end.text")}</p>
           </div>
-          <DownloadLinks main={samplePdf} examples={examplesZip} />
+          <div className="bk-end-actions">
+            <DownloadLinks main={samplePdf} examples={examplesZip} />
+            {amazonStores("bk-end")}
+          </div>
         </section>
       </main>
 
       <SiteFooter lang={lang} />
 
+      <StoreMenus />
       <GoatCounter />
       <ImageViewer label={t("viewer.label")} closeLabel={t("viewer.close")} countLabel={t("viewer.count")} />
     </div>

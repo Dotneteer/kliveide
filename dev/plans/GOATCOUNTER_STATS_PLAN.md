@@ -39,7 +39,7 @@ show which language was used.
 - **Click events:** each counted link gets `data-goatcounter-click="<path>"`. The script binds a click
   handler to every element with that attribute. Components that are shared with uncounted pages
   (`SiteHeader`, `SiteMenu`) take an optional event name as a prop, so the docs pages render no
-  attribute. The Amazon links get theirs in `AmazonStores` (BookPage.tsx) from `AMAZON_STORES`.
+  attribute. The Amazon links get theirs in `AmazonStores` (AmazonStores.tsx) from `AMAZON_STORES`.
 - **New tabs and downloads:** GoatCounter's docs do not say whether a click on a `target="_blank"` or
   `download` link is always recorded. Verify it on the first deploy (§6). If clicks go missing, replace
   the attributes with a small client handler that calls `window.goatcounter.count({ path, event: true })`

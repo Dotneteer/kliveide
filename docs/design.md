@@ -95,16 +95,20 @@ dark one the way the app derives it; never tune one by hand. The roles:
   `/<lang>/unraveling-z80/` (`landing/Z80BookPage.tsx`), is the same page for a book that is sold: the
   main download is the free sample, never called the book, and the chapters in the sample are marked.
   It adds four pages of the sample as pictures (made by the sync script, found by their figures'
-  captions), a "Where to start" table for three kinds of readers, and a link to the Next book. Until
-  Amazon lists the book, the place of the store buttons says that it is coming, with no date and no
-  button; the stores then go there as on the Next book's page.
+  captions), a "Where to start" table for three kinds of readers, and a link to the Next book. The
+  full book is sold as a paperback and a Kindle ebook, so there are two rows of store buttons, the
+  paperback first (`landing/AmazonStores.tsx`, shared with the Next book's page). Each edition has its
+  own ASIN and its own stores (`Z80_EDITIONS` in `landing/z80-book.ts`): Amazon does not sell an ebook
+  in the same countries as a printed book. A Kindle promotion is announced beside that row's heading
+  (`landing/PromotionNotice.tsx`, its times in `landing/promotion.ts`), in the reader's own time. The
+  browser adds the line, never the build, so a static page cannot show an expired promotion.
 
 ## Statistics
 - The landing pages and the book pages count visits and a few clicks with GoatCounter (cookie-free,
   hosted, account `dotneteer`); the plan is `dev/plans/GOATCOUNTER_STATS_PLAN.md`. The counts live in
   GoatCounter, never in the site, so a deploy cannot lose them.
 - What is counted: those pages' views; the GitHub link (icon and menu item, per page); the book card's
-  three links per book ("About the book", cover, title); every download button of the two books' pages; every Amazon store. The event names are in `landing/analytics.ts`, shared by the pages and
+  three links per book ("About the book", cover, title); every download button of the two books' pages; every Amazon store, per book and edition. The event names are in `landing/analytics.ts`, shared by the pages and
   the stats page, and are the same in every language. A visitor counts once per page or link in 8
   hours: GoatCounter's own rule, fixed on goatcounter.com.
 - Only the production build counts: `deploy-doc.yml` passes `NEXT_PUBLIC_GOATCOUNTER_CODE` (the

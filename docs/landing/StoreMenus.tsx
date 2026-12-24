@@ -1,6 +1,6 @@
 "use client";
 /**
- * Makes the book page's "More stores" menus (`details.bk-more`, BookPage.tsx) behave like menus:
+ * Makes the book pages' "More stores" menus (`details.bk-more`, AmazonStores.tsx) behave like menus:
  *
  * - When one opens, its list goes where it fits: upwards by default (book.css), downwards
  *   (`.bk-more-down`) when there is more room below the button than above it; from the button's left
