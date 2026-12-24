@@ -61,9 +61,9 @@ export const AMAZON_STORES: AmazonStore[] = [
   { region: "JP", host: "amazon.co.jp" }
 ];
 
-/** The book's product page in a store */
-export function amazonHref(store: AmazonStore): string {
-  return `https://www.${store.host}/dp/${BOOK_ASIN}`;
+/** A book's product page in a store */
+export function amazonHref(store: AmazonStore, asin: string): string {
+  return `https://www.${store.host}/dp/${asin}`;
 }
 
 /** The cover at a width the sync script made (240, 720 or 1500) */

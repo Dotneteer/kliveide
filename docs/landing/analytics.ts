@@ -33,9 +33,14 @@ export const EVENTS = {
   z80Examples: "z80-book-examples"
 } as const;
 
-/** An Amazon store's event: `amazon-` and the store's region code, e.g. "amazon-gb" */
+/** An Amazon store's event on the Next book's page: `amazon-` and the store's region code, e.g. "amazon-gb" */
 export function amazonEvent(region: string): string {
   return `amazon-${region.toLowerCase()}`;
+}
+
+/** An Amazon store's event on the Z80 book's page, per edition, e.g. "z80-kindle-amazon-gb" */
+export function z80AmazonEvent(edition: string, region: string): string {
+  return `z80-${edition}-${amazonEvent(region)}`;
 }
 
 /**

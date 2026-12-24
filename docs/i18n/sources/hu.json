@@ -149,8 +149,6 @@
     "z80Page.downloadSample": "9d23245c2a262455",
     "z80Page.inEnglish": "9a340dc65e17a907",
     "z80Page.sample": "c4f90e92679baa2f",
-    "z80Page.full.title": "7071604dfa4b21a2",
-    "z80Page.full.text": "ae97d3f17d53cce2",
     "z80Page.facts.pages": "eec6542d2e2e50b0",
     "z80Page.facts.samples": "6226136875ed3610",
     "z80Page.facts.projects": "67523caebec433aa",
@@ -186,7 +184,7 @@
     "z80Page.other.title": "d7cce6cf8b82c6d4",
     "z80Page.other.text": "ccf56ee81d50c5b1",
     "z80Page.end.title": "c2c9ab6b91ecba89",
-    "z80Page.end.text": "00ef878ed2fad2e3",
+    "z80Page.end.text": "45689bafcbe285f8",
     "feature.commodore64.title": "1d175ac7a4c6ee5f",
     "feature.commodore64.text": "b3cde6459c1d8157",
     "feature.commodore64.point1": "13849d1c463e297f",
@@ -195,7 +193,9 @@
     "bookPage.buy.title": "039b51962ef3bb51",
     "bookPage.buy.more": "68bef5f15ef546b8",
     "bookPage.buy.newTab": "bf5b990386c7fde2",
-    "footer.counts": "d11fa9189b1067db"
+    "footer.counts": "d11fa9189b1067db",
+    "z80Page.buy.kindle": "290e35ea28195d07",
+    "z80Page.buy.free": "9763fb281711d607"
   },
   "ui": {
     "area.get-started": "bd2cb051773a703f",

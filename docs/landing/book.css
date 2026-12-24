@@ -69,9 +69,8 @@
   color: var(--site-muted);
 }
 
-/* --- The Amazon stores that sell the printed book (AmazonStores in BookPage.tsx): a small heading,
-   --- the primary stores as buttons and the rest in a menu. Lighter than the downloads: the book is
-   --- free, the print is the extra. */
+/* --- The Amazon stores that sell the book (AmazonStores.tsx): a small heading, the primary stores as
+   --- buttons and the rest in a menu. Lighter than the free downloads. */
 .bk-buy {
   margin-top: 1.25rem;
   padding-top: 1rem;
@@ -412,10 +411,43 @@
 /* ------------------------------------------------------------------ the Z80 book's page (/unraveling-z80/)
    --- Z80BookPage.tsx: what the page of a sold book with a free sample adds to the parts above. */
 
-/* --- Where the full book will be sold, in the place of the Next book's store buttons */
-.bk-soon {
-  margin: 0;
-  color: var(--site-muted);
+/* --- The heading over the stores, and a promotion beside it, or under it where there is no room */
+.bk-buy-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.75rem;
+}
+
+.bk-promotion {
+  margin: 0 0 0.625rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--site-accent);
+}
+
+/* --- The book is sold in two editions: the second one's stores follow the first's without a line */
+.bk-buy + .bk-buy,
+.bk-hero .bk-buy + .bk-buy {
+  margin-top: 0.875rem;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* --- Two rows of stores need tighter spacing to stay on a short window's first screen */
+@media (min-width: 961px) and (max-height: 760px) {
+  .bk-z80 .bk-by {
+    margin-bottom: 0.5rem;
+  }
+
+  .bk-z80 .bk-hero .bk-buy-title,
+  .bk-z80 .bk-hero .bk-promotion {
+    margin-bottom: 0.25rem;
+  }
+
+  .bk-z80 .bk-hero .bk-buy + .bk-buy {
+    margin-top: 0.5rem;
+  }
 }
 
 /* --- After the title of a chapter that is in the free sample */

@@ -49,5 +49,6 @@ machine and IDE state; the sync script removes them, so that opening a project i
   `https://kliveide.net/unraveling-z80` as the address of the examples and of the full book**, so the
   page must not move. Its texts are `z80Page.*` in `docs/i18n/landing/`.
 
-The full book is not on Amazon yet, and the page says so (`z80Page.full.text`, `z80Page.end.text`). When
-the stores list it, show them there as the Next book's page does (`AmazonStores` in `BookPage.tsx`).
+The full book is on Amazon as a paperback and a Kindle ebook. Each edition's ASIN and stores are in
+`Z80_EDITIONS` in `docs/landing/z80-book.ts`. A store that sells one edition may not sell the other, so check
+both before adding a store.

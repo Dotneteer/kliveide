@@ -8,7 +8,8 @@
  */
 import { DEFAULT_LOCALE, LOCALE_NAMES, LOCALES } from "../../../i18n/locales.mjs";
 import { AMAZON_STORES } from "../../../landing/book";
-import { EVENTS, amazonEvent } from "../../../landing/analytics";
+import { Z80_EDITIONS } from "../../../landing/z80-book";
+import { EVENTS, amazonEvent, z80AmazonEvent } from "../../../landing/analytics";
 import StatsDashboard, { type StatGroup } from "../../../landing/StatsDashboard";
 import "../../../landing/stats.css";
 
@@ -97,7 +98,16 @@ export default function KliveLiveStats() {
         label: `${regions.of(store.region) ?? store.region} (${store.host})`,
         path: amazonEvent(store.region)
       }))
-    }
+    },
+    ...Z80_EDITIONS.map(({ id, stores }) => ({
+      title: `Z80 book Amazon clicks, ${id}`,
+      chartTitle: "By store",
+      sorted: true,
+      items: stores.map((store) => ({
+        label: `${regions.of(store.region) ?? store.region} (${store.host})`,
+        path: z80AmazonEvent(id, store.region)
+      }))
+    }))
   ];
 
   return (
