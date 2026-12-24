@@ -147,6 +147,53 @@ public sealed class Zx8081Tests : IDisposable
             Settle(window);
         }
 
+        // Clicks Q's legend, and checks the keys that the machine types by itself. The headless click runs the
+        // dispatcher's jobs and a render: on a slow runner the typing can be over before it returns, so a thread
+        // records the matrix meanwhile.
+        void Types(KeyZone zone, ulong[] expected)
+        {
+            WaitUntil(() => !window.Machine.IsTyping && AllUp(), "the machine ready to type");
+            // The click lands where the last frame drew the keyboard.
+            window.UpdateLayout();
+            window.CaptureRenderedFrame()?.Dispose();
+            var seen = new List<ulong>();
+            using var recording = new CancellationTokenSource();
+            var recorder = new Thread(() =>
+            {
+                while (!recording.IsCancellationRequested)
+                {
+                    var matrix = Matrix([.. Enumerable.Range(0, 8).Select(line => (line, machine.GetKeyboardLine(line)))]);
+                    if (seen.Count == 0 || seen[^1] != matrix)
+                    {
+                        seen.Add(matrix);
+                    }
+                    Thread.SpinWait(50);
+                }
+            })
+            { IsBackground = true };
+            recorder.Start();
+            try
+            {
+                Click(At(Q, zone));
+                WaitUntil(() => !window.Machine.IsTyping && AllUp(), "the end of the typing");
+            }
+            finally
+            {
+                recording.Cancel();
+                recorder.Join();
+            }
+            // A read while the keys change can add a state between two, so the expected ones only come in order.
+            var next = 0;
+            foreach (var matrix in seen)
+            {
+                if (next < expected.Length && matrix == expected[next])
+                {
+                    next++;
+                }
+            }
+            Assert.True(next == expected.Length, $"{zone}: {next} of {expected.Length} keystrokes in {string.Join(' ', seen.Select(m => $"{m:x16}"))}");
+        }
+
         // The red legend holds SHIFT (line 0, bit 0) and the key (Q: line 2, bit 0).
         window.MouseDown(At(Q, KeyZone.Shifted), MouseButton.Left);
         Settle(window);
@@ -155,19 +202,12 @@ public sealed class Zx8081Tests : IDisposable
         Settle(window);
         WaitUntil(AllUp, "the keys up");
 
-        // The function types SHIFT and NEW LINE, then the key alone.
-        Click(At(Q, KeyZone.Extended));
-        Assert.True(window.Machine.IsTyping);
-        WaitUntil(() => machine.GetKeyboardLine(0) == 0x01 && machine.GetKeyboardLine(6) == 0x01, "FUNCTION");
-        WaitUntil(() => machine.GetKeyboardLine(0) == 0 && machine.GetKeyboardLine(2) == 0x01, "Q");
-        WaitUntil(() => !window.Machine.IsTyping, "the end of the function");
+        // The function types SHIFT and NEW LINE (line 6, bit 0), then the key alone.
+        Types(KeyZone.Extended, [Matrix((0, 0x01), (6, 0x01)), Matrix((2, 0x01))]);
 
         // The graphic types SHIFT and 9 (line 4, bit 1) around SHIFT and the key.
-        Click(At(Q, KeyZone.Graphics));
-        WaitUntil(() => machine.GetKeyboardLine(4) == 0x02, "GRAPHICS");
-        WaitUntil(() => machine.GetKeyboardLine(0) == 0x01 && machine.GetKeyboardLine(2) == 0x01, "the graphic");
-        WaitUntil(() => machine.GetKeyboardLine(4) == 0x02, "GRAPHICS off");
-        WaitUntil(() => !window.Machine.IsTyping && AllUp(), "the end of the graphic");
+        var graphics = Matrix((0, 0x01), (4, 0x02));
+        Types(KeyZone.Graphics, [graphics, Matrix((0, 0x01), (2, 0x01)), graphics]);
 
         // SHIFT latches as on the Spectrum; the full stop does not.
         Click(At(SShift, KeyZone.Key));
@@ -177,6 +217,10 @@ public sealed class Zx8081Tests : IDisposable
         Run(CommandIds.MachineStop);
         window.Close();
     }
+
+    /* The key matrix as one number, a byte for each line */
+    private static ulong Matrix(params (int Line, byte Keys)[] lines) =>
+        lines.Aggregate(0UL, (matrix, line) => matrix | ((ulong)line.Keys << (8 * line.Line)));
 
     private static string Program(string name) => Path.Combine(AppContext.BaseDirectory, "Zx8081", "Programs", name);
 
