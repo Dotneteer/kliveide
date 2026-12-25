@@ -104,6 +104,12 @@ export async function tec1gDriver(): Promise<HistoryCoreDriver> {
   return driver((await createTec1gSession({ rom: "mon1b", nmi: "keypad", mon3: false })).runFrames(40), "tec1gGetCpuPrefix");
 }
 
+/** The RC2014 running a ROM program that polls the serial chip */
+export async function rc2014Driver(): Promise<HistoryCoreDriver> {
+  const { createRc2014Session, ECHO } = await import("../../harness/rc2014");
+  return driver((await (await createRc2014Session()).bootSource(ECHO)).runFrames(10), "rc2014GetCpuPrefix");
+}
+
 /** The Z80-MBC2 running a program IOS booted, which polls the serial line */
 export async function mbc2Driver(): Promise<HistoryCoreDriver> {
   const { createMbc2Session } = await import("../../harness/mbc2");

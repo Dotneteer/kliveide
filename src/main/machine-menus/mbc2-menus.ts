@@ -27,9 +27,9 @@ import {
   MBC2_CLOCK_HIGH,
   MBC2_CLOCK_LOW,
   MBC2_DEFAULT_BAUD,
-  type Mbc2Terminal,
-  type Mbc2TerminalColor
+  type Mbc2Terminal
 } from "@emu/machines/mbc2/mbc2MachineInfo";
+import type { TerminalColor } from "@emu/machines/z80board/terminalScreen";
 import { MEDIA_MBC2_SD_FOLDER } from "@common/structs/project-const";
 import { mainStore } from "@main/main-store";
 import { Mbc2CardFolder } from "@main/mbc2-card";
@@ -38,8 +38,13 @@ import { saveKliveProject } from "@main/projects";
 import { logEmuEvent, setMachineType } from "@main/registeredMachines";
 import { appSettings, saveAppSettings } from "@main/settings-utils";
 import { getEmuApi } from "@messaging/MainToEmuMessenger";
-import { getIdeApi } from "@messaging/MainToIdeMessenger";
 import { incMenuVersionAction, setMachineConfigAction, setMediaAction } from "@state/actions";
+import {
+  serialFlowItem,
+  serialTerminalItem,
+  terminalBackspaceItem,
+  terminalColorItems
+} from "./terminal-menu-items";
 
 /**
  * The Z80-MBC2's hardware items (`dev/plans/Z80_MBC2_PLAN.md` §6): the boot, the clock, the terminal, the serial line and
@@ -75,22 +80,18 @@ export const mbc2HardwareRenderer: MachineMenuRenderer = (windowInfo, _machine, 
     },
     terminalMenu(
       effective?.[MC_MBC2_TERMINAL] === "uterm" ? "uterm" : "vt100",
-      (effective?.[MC_MBC2_TERMINAL_COLOR] as Mbc2TerminalColor | undefined) ?? "green",
+      (effective?.[MC_MBC2_TERMINAL_COLOR] as TerminalColor | undefined) ?? "green",
       effective?.[MC_MBC2_BACKSPACE] === "del"
     ),
     {
       id: "mbc2_serial",
       label: t("menu.mbc2.serial"),
       submenu: [
-        {
-          id: "mbc2_serial_terminal",
-          label: t("menu.mbc2.serialTerminal"),
-          click: async () => {
-            await getIdeApi().executeCommand("show-serial-terminal");
-          }
-        },
+        serialTerminalItem("mbc2"),
         { type: "separator" },
-        flowItem(effective?.[MC_MBC2_FLOW] === "none"),
+        serialFlowItem("mbc2", effective?.[MC_MBC2_FLOW] === "none", (flow) =>
+          setMbc2Live(MC_MBC2_FLOW, flow, `flow:${flow}`, `Serial flow control: ${flow}`)
+        ),
         { type: "separator" },
         { id: "mbc2_baud_title", label: t("menu.mbc2.baudTitle"), enabled: false },
         ...MBC2_BAUD_RATES.map((rate) => ({
@@ -335,13 +336,8 @@ const TERMINAL_LABEL: Record<Mbc2Terminal, () => string> = {
   vt100: () => t("menu.mbc2.terminal.vt100"),
   uterm: () => t("menu.mbc2.terminal.uterm")
 };
-const COLOR_LABEL: Record<Mbc2TerminalColor, () => string> = {
-  green: () => t("menu.mbc2.terminal.green"),
-  amber: () => t("menu.mbc2.terminal.amber"),
-  white: () => t("menu.mbc2.terminal.white")
-};
 
-function terminalMenu(current: Mbc2Terminal, color: Mbc2TerminalColor, backspaceDeletes: boolean): MachineMenuItem {
+function terminalMenu(current: Mbc2Terminal, color: TerminalColor, backspaceDeletes: boolean): MachineMenuItem {
   return {
     id: "mbc2_terminal",
     label: t("menu.mbc2.terminal"),
@@ -357,40 +353,14 @@ function terminalMenu(current: Mbc2Terminal, color: Mbc2TerminalColor, backspace
         }
       })),
       { type: "separator" },
-      ...(["green", "amber", "white"] as const).map((id) => ({
-        id: `mbc2_terminal_${id}`,
-        label: COLOR_LABEL[id](),
-        type: "radio" as const,
-        checked: color === id,
-        click: async () => {
-          await setMbc2Live(MC_MBC2_TERMINAL_COLOR, id, `color:${id}`, `Terminal: ${id}`);
-        }
-      })),
+      ...terminalColorItems("mbc2", color, (id) =>
+        setMbc2Live(MC_MBC2_TERMINAL_COLOR, id, `color:${id}`, `Terminal: ${id}`)
+      ),
       { type: "separator" },
-      {
-        id: "mbc2_terminal_backspace",
-        label: t("menu.mbc2.terminal.backspaceDel"),
-        type: "checkbox",
-        checked: backspaceDeletes,
-        click: async () => {
-          const next = backspaceDeletes ? "bs" : "del";
-          await setMbc2Live(MC_MBC2_BACKSPACE, next, `backspace:${next}`, `Backspace sends ${next.toUpperCase()}`);
-        }
-      }
+      terminalBackspaceItem("mbc2", backspaceDeletes, (sends) =>
+        setMbc2Live(MC_MBC2_BACKSPACE, sends, `backspace:${sends}`, `Backspace sends ${sends.toUpperCase()}`)
+      )
     ]
-  };
-}
-
-function flowItem(none: boolean): MachineMenuItem {
-  return {
-    id: "mbc2_flow",
-    label: t("menu.mbc2.flowNone"),
-    type: "checkbox",
-    checked: none,
-    click: async () => {
-      const next = none ? "paced" : "none";
-      await setMbc2Live(MC_MBC2_FLOW, next, `flow:${next}`, `Serial flow control: ${next}`);
-    }
   };
 }
 

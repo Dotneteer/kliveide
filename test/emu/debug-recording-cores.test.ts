@@ -34,6 +34,7 @@ import { createScSession } from "../harness/southernCross";
 import { createTec1Session } from "../harness/tec1";
 import { createTec1gSession } from "../harness/tec1g";
 import { createMbc2Session } from "../harness/mbc2";
+import { createRc2014Session, ECHO as RC2014_ECHO } from "../harness/rc2014";
 import { bootMachineToBasic, createC64Machine } from "../harness/c64/machine";
 import { createCore, createSession as createNextSession } from "../harness/zxnext";
 
@@ -99,6 +100,12 @@ const MACHINES: { name: string; coreId: string; create(): Promise<AnyWasmMachine
     name: "Z80-MBC2",
     coreId: "mbc2",
     create: async () => (await createMbc2Session()).boot([0xdb, 0x01, 0x3c, 0x18, 0xfb]).runFrames(10).machine as never
+  },
+  // --- A ROM program that polls the serial chip
+  {
+    name: "RC2014",
+    coreId: "rc2014",
+    create: async () => (await (await createRc2014Session()).bootSource(RC2014_ECHO)).runFrames(10).machine as never
   },
   // --- The 6502 recorder's positions (C64 IDE_INTEGRATION.md step 7f): KERNAL at READY, no bus-event fields
   { name: "Commodore 64", coreId: "c64", create: async () => bootMachineToBasic(await createC64Machine()) as never },

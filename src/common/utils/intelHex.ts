@@ -28,8 +28,11 @@ export function isIntelHexProblem(r: IntelHexImage | IntelHexProblem): r is Inte
   return (r as IntelHexProblem).problem !== undefined;
 }
 
-/** Reads an Intel HEX file's text */
-export function readIntelHex(text: string): IntelHexImage | IntelHexProblem {
+/**
+ * Reads an Intel HEX file's text
+ * @param limit The first address that is refused: the CPU's 64K, or the size of a larger chip whose image the file is
+ */
+export function readIntelHex(text: string, limit = 0x10000): IntelHexImage | IntelHexProblem {
   const bytes = new Map<number, number>();
   let base = 0;
   let start: number | undefined;
@@ -51,7 +54,7 @@ export function readIntelHex(text: string): IntelHexImage | IntelHexProblem {
       case 0x00:
         for (let k = 0; k < length; k++) {
           const address = base + offset + k;
-          if (address > 0xffff) return { problem: "beyond64K", line: lineNo };
+          if (address >= limit) return { problem: "beyond64K", line: lineNo };
           if (bytes.has(address) && bytes.get(address) !== data[k]) return { problem: "overlap", line: lineNo };
           bytes.set(address, data[k]);
         }

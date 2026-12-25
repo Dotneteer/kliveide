@@ -129,7 +129,7 @@ describe("klive run: inputs and outputs", () => {
   });
 
   it("runs the Spectrums, the Next and the ZX80/81 headless, and names the others", () => {
-    expect(HEADLESS_MACHINES).toEqual(["sp48", "sp128", "spp3e", "zxnext", "zx80", "zx81", "ht1080z", "tvc", "ep", "sam", "c64", "scross", "tec1", "tec1g", "mbc2"]);
+    expect(HEADLESS_MACHINES).toEqual(["sp48", "sp128", "spp3e", "zxnext", "zx80", "zx81", "ht1080z", "tvc", "ep", "sam", "c64", "scross", "tec1", "tec1g", "mbc2", "rc2014"]);
     expect(artifactNameOf("scross")).toBe("sc.wasm");
     expect(artifactNameOf("zx81")).toBe("zx8081.wasm");
     expect(artifactNameOf("zx80")).toBe("zx8081.wasm");

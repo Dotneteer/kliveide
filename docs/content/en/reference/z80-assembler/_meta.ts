@@ -20,5 +20,6 @@ export default {
   "southern-cross": "Southern Cross",
   "tec-1": "TEC-1",
   "tec-1g": "TEC-1G",
-  "z80-mbc2": "Z80-MBC2"
+  "z80-mbc2": "Z80-MBC2",
+  "rc2014": "RC2014"
 };

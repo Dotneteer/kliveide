@@ -299,6 +299,15 @@
   "@hardware.media.scorpionBeta": {
     "context": "An item of the Media row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Scorpion: a built-in Beta 128 disk interface with two floppy drives (TRD and SCL disk images). Beta 128 is a product name: keep it."
   },
+  "hardware.media.compactFlash": "Compact Flash card (an image file)",
+  "@hardware.media.compactFlash": {
+    "context": "Hardware sheet of the Select Machine dialog, storage row of an RC2014 (a Z80 computer kit): the machine reads and writes a memory card, which is an image file on the user's computer. Compact Flash is the card type's name."
+  },
+  "hardware.chip.compactFlash": "CF card",
+  "@hardware.chip.compactFlash": {
+    "context": "A short tag (chip) under a machine model's name in the Select Machine dialog, naming one of its storage media. Keep it short. Here: the RC2014's Compact Flash memory card.",
+    "maxChars": 12
+  },
   "hardware.media.sdCard": "SD card (FAT32 image)",
   "@hardware.media.sdCard": {
     "context": "An item of the Media row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the ZX Spectrum Next: it boots from an SD card, emulated by a FAT32 disk-image file."

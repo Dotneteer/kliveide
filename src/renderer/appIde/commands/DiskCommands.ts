@@ -13,6 +13,7 @@ import {
 } from "../services/ide-commands";
 import { t } from "@common/i18n/i18n";
 import { openDiskFileSystem } from "@common/diskfs/open";
+import { CPM_DRIVE_BASE, CPM_SLICE_BASE, CPM_SLICES } from "@common/diskfs/cpmCard";
 import { hostFileToDiskFiles } from "@common/diskfs/importFiles";
 import type { DiskFileEntry } from "@common/diskfs/types";
 import { isHardDiskImage } from "@common/diskfs/hardDisk";
@@ -36,6 +37,8 @@ type DiskArgs = {
   arg1?: string;
   arg2?: string;
   "-start"?: number;
+  "-drive"?: string;
+  "-slice"?: number;
   "-d"?: boolean;
 };
 
@@ -56,7 +59,9 @@ export class DiskCommand extends IdeCommandBase<DiskArgs> {
     "disk new <image.img|.hdf|.cim> <fat16|fat32> <MB>",
     "disk ls <image.img|.hdf|.cim> [<folder>] [-d]",
     "disk add <image.img|.hdf|.cim> <host-file-or-folder> [<folder>]",
-    "disk mkdir <image.img|.hdf|.cim> <folder>"
+    "disk mkdir <image.img|.hdf|.cim> <folder>",
+    "disk <ls|info|add|get|rm|mv> <cpm-card.img> ... [-drive <A-P>]",
+    "disk <ls|info|add|get|rm|mv> <romwbw-card.img> ... [-slice <0-255>]"
   ];
   readonly argumentInfo: CommandArgumentInfo = {
     mandatory: [
@@ -67,7 +72,11 @@ export class DiskCommand extends IdeCommandBase<DiskArgs> {
       { name: "arg1", type: "string" },
       { name: "arg2", type: "string" }
     ],
-    namedOptions: [{ name: "-start", type: "number", minValue: 0, maxValue: 0xffff }],
+    namedOptions: [
+      { name: "-start", type: "number", minValue: 0, maxValue: 0xffff },
+      { name: "-drive", type: "string" },
+      { name: "-slice", type: "number", minValue: 0, maxValue: CPM_SLICES - 1 }
+    ],
     commandOptions: ["-d"]
   };
 
@@ -81,6 +90,8 @@ export class DiskCommand extends IdeCommandBase<DiskArgs> {
     if ((needs[action] ?? 0) > given) {
       return [validationError(t("commands.disk.missingArgument", { action }))];
     }
+    if (args["-drive"] !== undefined && !/^[a-p]:?$/i.test(args["-drive"])) return [validationError(t("commands.disk.badDrive"))];
+    if (args["-drive"] !== undefined && args["-slice"] !== undefined) return [validationError(t("commands.disk.driveOrSlice"))];
     return [];
   }
 
@@ -196,6 +207,9 @@ async function hardDiskAction (
   resolve: (p: string) => string
 ): Promise<IdeCommandResult> {
   const api = context.mainApi;
+  // --- A drive of an RC2014's CP/M card, or a slice of a RomWBW one
+  const [letter, slice] = [args["-drive"], args["-slice"]];
+  const partition = letter !== undefined ? CPM_DRIVE_BASE + letter.toUpperCase().charCodeAt(0) - 65 : slice !== undefined ? CPM_SLICE_BASE + slice : undefined;
   const ok = (message: string, value?: unknown) => {
     writeSuccessMessage(context.output, message);
     return value === undefined ? commandSuccess : commandSuccessWith(undefined, value);
@@ -212,7 +226,7 @@ async function hardDiskAction (
     }
     case "ls":
     case "info": {
-      const view = await api.queryHardDisk(image, { dir: action === "ls" ? args.arg1 : undefined, deleted: !!args["-d"] });
+      const view = await api.queryHardDisk(image, { partition, dir: action === "ls" ? args.arg1 : undefined, deleted: !!args["-d"] });
       if (view.fsError) return commandError(failureText(view.fsError, t));
       const info = view.info!;
       const files = view.files.filter((f) => args["-d"] || !f.deleted);
@@ -238,23 +252,28 @@ async function hardDiskAction (
       const base = host.replace(/^.*[\\/]/, "");
       const target = args.arg2 ? `${args.arg2.replace(/\/+$/, "")}/${base}` : base;
       const bytes = await api.readBinaryFile(host).catch(() => undefined);
-      if (bytes === undefined) await api.copyFolderToHardDisk(image, host, target);
-      else await api.editHardDisk(image, { kind: "add", files: [{ name: target, kind: "raw", data: bytes }], replace: true });
+      if (bytes && (await api.queryHardDisk(image, { partition })).info?.system === "CP/M") {
+        const files = hostFileToDiskFiles(base, bytes, { system: "cpm" }).map((f) => (args.arg2 ? { ...f, name: args.arg2 } : f));
+        await api.editHardDisk(image, { kind: "add", files, replace: true }, partition);
+        return ok(t("commands.disk.addedFile", { file: files.map((f) => f.name).join(", ") }));
+      }
+      if (bytes === undefined) await api.copyFolderToHardDisk(image, host, target, partition);
+      else await api.editHardDisk(image, { kind: "add", files: [{ name: target, kind: "raw", data: bytes }], replace: true }, partition);
       return ok(t("commands.disk.addedFile", { file: target }));
     }
     case "get": {
-      const data = await api.readHardDiskFile(image, args.arg1!);
+      const data = await api.readHardDiskFile(image, args.arg1!, partition);
       await api.saveBinaryFile(resolve(args.arg2!), data);
       return ok(t("commands.disk.extracted", { name: args.arg1!, file: args.arg2!, size: data.length }));
     }
     case "rm":
-      await api.editHardDisk(image, { kind: "delete", names: [args.arg1!] });
+      await api.editHardDisk(image, { kind: "delete", names: [args.arg1!] }, partition);
       return ok(t("commands.disk.deleted", { name: args.arg1! }));
     case "mv":
-      await api.editHardDisk(image, { kind: "rename", name: args.arg1!, newName: args.arg2! });
+      await api.editHardDisk(image, { kind: "rename", name: args.arg1!, newName: args.arg2! }, partition);
       return ok(t("commands.disk.renamed", { name: args.arg1!, newName: args.arg2! }));
     case "mkdir":
-      await api.editHardDisk(image, { kind: "mkdir", path: args.arg1! });
+      await api.editHardDisk(image, { kind: "mkdir", path: args.arg1! }, partition);
       return ok(t("commands.disk.folderCreated", { name: args.arg1! }));
     default:
       return commandError(t("commands.disk.notOnHardDisk", { action }));

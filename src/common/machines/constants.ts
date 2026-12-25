@@ -28,6 +28,8 @@ export const MI_TEC1 = "tec1";
 export const MI_TEC1G = "tec1g";
 // --- The Z80-MBC2, a Z80 with an ATmega32A as its I/O and a serial terminal (`dev/plans/Z80_MBC2_PLAN.md`, D3)
 export const MI_MBC2 = "mbc2";
+// --- The RC2014, a Z80 kit of plug-in modules and a serial terminal (`dev/plans/RC2014_PLAN.md`)
+export const MI_RC2014 = "rc2014";
 
 /**
  * The machines whose emulator screen can show the media strip (the tape and disk files in use),
@@ -137,6 +139,28 @@ export const MC_MBC2_SD_PROTECT = "mbc2SdProtect";
 export const MC_MBC2_TERMINAL = "mbc2Terminal";
 export const MC_MBC2_TERMINAL_COLOR = "mbc2TerminalColor";
 export const MC_MBC2_BACKSPACE = "mbc2Backspace";
+// --- The RC2014 (`dev/plans/RC2014_PLAN.md`): the ROM chip ("scm", the Small Computer Monitor, the default, or
+// --- "file") and its file, the jumpers (the first 8K bank of the chip the window shows, and the window's size in K: 8, 16 or
+// --- 32), the CPU's clock in Hz (the Pro's clock module), the Digital I/O module (false: taken out),
+// --- the flow control ("none", as the board; paced otherwise), and the terminal: "30" for 80 x 30 (80 x 24 otherwise), its
+// --- colour, and what Backspace sends
+export const MC_RC2014_ROM = "rc2014Rom";
+export const MC_RC2014_ROM_FILE = "rc2014RomFile";
+export const MC_RC2014_ROM_BANK = "rc2014RomBank";
+export const MC_RC2014_ROM_PAGE = "rc2014RomPage";
+export const MC_RC2014_CLOCK = "rc2014Clock";
+export const MC_RC2014_CF_PROTECT = "rc2014CfProtect";
+export const MC_RC2014_DIGITAL_IO = "rc2014DigitalIo";
+export const MC_RC2014_FLOW = "rc2014Flow";
+/** Where Run starts a program on a kit with a card: "cpm", under CP/M 2.2 from the user's card; through the monitor otherwise */
+export const MC_RC2014_RUN = "rc2014Run";
+/** The clock module at C0h, and its battery-backed RAM as hex digits; the sound module: "rev5", "msx" or "coleco" */
+export const MC_RC2014_RTC = "rc2014Rtc";
+export const MC_RC2014_RTC_RAM = "rc2014RtcRam";
+export const MC_RC2014_SOUND = "rc2014Sound";
+export const MC_RC2014_TERMINAL = "rc2014Terminal";
+export const MC_RC2014_TERMINAL_COLOR = "rc2014TerminalColor";
+export const MC_RC2014_BACKSPACE = "rc2014Backspace";
 export const MC_SCREEN_FREQ = "screenFreq";
 export const MC_MEM_SIZE = "memSize";
 export const MC_SCREEN_SIZE = "screenSize";

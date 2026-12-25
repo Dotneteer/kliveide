@@ -1,5 +1,6 @@
 import { CPM_DISK_SIZE, CpmFileSystem } from "@common/diskfs/cpmfs";
 import { MBC2_PROGRAM_DISK } from "./cardFiles";
+import { CPM_PROGRAM_NAME, CPM_PROGRAM_START, cpmComImage } from "@common/cpm/comProgram";
 import { t } from "@common/i18n/i18n";
 import {
   isTrainerPlacementProblem,
@@ -104,29 +105,14 @@ export function mbc2AutobootImage({ entry, segments }: Mbc2Placement): Uint8Arra
 }
 
 /** CP/M loads a program at 0100h and starts it there; its own command processor begins at D200h (RP §6.1) */
-export const MBC2_CPM_START = 0x0100;
+export const MBC2_CPM_START = CPM_PROGRAM_START;
 export const MBC2_CPM_END = 0xd200;
 /** The program's name on Klive's disk P: */
-export const MBC2_CPM_PROGRAM = "KLIVE";
+export const MBC2_CPM_PROGRAM = CPM_PROGRAM_NAME;
 
-/** The program as a CP/M `.COM` file: the bytes from 0100h on, gaps as zeros */
-export function mbc2ComImage(
-  segments: readonly TrainerSegment[],
-  entryAddress: number | undefined
-): Uint8Array | Mbc2PlacementProblem {
-  const placed = placeMbc2Code(segments, entryAddress);
-  if (isMbc2PlacementProblem(placed)) return placed.code === "jump" ? { code: "cpmRange", address: placed.address } : placed;
-  let end = MBC2_CPM_START;
-  for (const { startAddress, emittedCode } of placed.segments) {
-    const past = startAddress + emittedCode.length;
-    if (startAddress < MBC2_CPM_START) return { code: "cpmRange", address: startAddress };
-    if (past > MBC2_CPM_END) return { code: "cpmRange", address: Math.max(startAddress, MBC2_CPM_END) };
-    end = Math.max(end, past);
-  }
-  if (placed.entry !== MBC2_CPM_START) return { code: "cpmEntry", entry: placed.entry };
-  const image = new Uint8Array(end - MBC2_CPM_START);
-  for (const s of placed.segments) image.set(Array.from(s.emittedCode), s.startAddress - MBC2_CPM_START);
-  return image;
+/** The program as a CP/M `.COM` file */
+export function mbc2ComImage(segments: readonly TrainerSegment[], entryAddress: number | undefined): Uint8Array | Mbc2PlacementProblem {
+  return cpmComImage(segments, entryAddress, MBC2_CPM_END);
 }
 
 /** A CP/M 2.2 disk that holds the program alone: what Run gives CP/M as P: */

@@ -5,8 +5,6 @@ import type { KeyCodeSet } from "@emu/abstractions/IGenericKeyboardDevice";
 import type { MachineConfigSet, MachineModel } from "@common/machines/info-types";
 import type { MessengerBase } from "@common/messaging/MessengerBase";
 import type { IoPortMap } from "@common/ioLog/ioLog";
-import type { TypedKey } from "@common/input/typedKey";
-import type { SerialByte } from "@common/serial/serialTypes";
 import type { Z80BoardWasmRuntime } from "../z80board/z80BoardWasmLoader";
 import type { SdRevertResult, SdUndoEntry, SdUndoLog } from "@emu/machines/reverse/SdUndoLog";
 import type { Mbc2WasmV2LoaderOptions, Mbc2WasmV2Runtime } from "./wasm/Mbc2WasmV2Loader";
@@ -41,13 +39,14 @@ import {
 } from "@common/mbc2/codePlacement";
 import { IOS_NO_OPERATION, iosOperation } from "@common/mbc2/iosOperations";
 import { MBC2_BOOT_FILE_BASE, MBC2_PROGRAM_DISK_FILE, mbc2CardFileName } from "@common/mbc2/cardFiles";
+import { CPM_PROMPT } from "@common/cpm/comProgram";
 import { t } from "@common/i18n/i18n";
 import type { CpuState, Mbc2IosState } from "@common/messaging/EmuApi";
 import { MBC2_PORT_MAP } from "@common/mbc2/portMap";
 import { writeCoreBytes } from "@emu/machines/reverse/coreMemoryWrites";
-import { Z80BoardWasmMachine } from "../z80board/Z80BoardWasmMachine";
+import { TerminalBoardWasmMachine } from "../z80board/TerminalBoardWasmMachine";
+import { TERMINAL_ROWS, TERMINAL_ROWS_TALL, type TerminalColor } from "../z80board/terminalScreen";
 import { loadMbc2WasmV2 } from "./wasm/Mbc2WasmV2Loader";
-import { bytesOfPastedText, bytesOfTypedKey } from "./mbc2Typing";
 import { FrameTerminationMode } from "@emu/abstractions/FrameTerminationMode";
 import { Mbc2Card } from "./Mbc2Card";
 import { Mbc2KeyCode, mbc2KeyMappings } from "./Mbc2KeyCode";
@@ -56,14 +55,6 @@ import {
   MBC2_CLOCK_HIGH,
   MBC2_CLOCK_LOW,
   MBC2_DEFAULT_BAUD,
-  MBC2_CELL_HEIGHT,
-  MBC2_SCREEN_WIDTH,
-  MBC2_TERMINAL_COLORS,
-  MBC2_TERMINAL_COLUMNS,
-  MBC2_TERMINAL_PAPER,
-  MBC2_TERMINAL_ROWS,
-  MBC2_UTERM_ROWS,
-  type Mbc2TerminalColor,
   mbc2TactsInFrame
 } from "./mbc2MachineInfo";
 import {
@@ -77,21 +68,19 @@ import {
 /** `MBC2_BOOT_NO_CARD` (`mbc2-boot.c`): the boot file cannot be read, and IOS waits for a key */
 const BOOT_STATE_NO_CARD = 4;
 const SYSFLAG_LAST_RX_EMPTY = 0x08;
-/** CP/M's prompt, also with a user number, as some command processors show it */
-const CPM_PROMPT = /^[A-P]\d*>$/;
 /** How long the prompt must stand, and how long CP/M may take to show it, in 20 ms frames */
 const CPM_PROMPT_FRAMES = 10;
 const CPM_BOOT_FRAMES = 1500;
 
 /**
  * The Z80-MBC2 on its WASM core (`wasm/mbc2/`, plan `dev/plans/Z80_MBC2_PLAN.md`). Everything a Z80 board shares is
- * `Z80BoardWasmMachine`; this class is the board's own: the settings IOS keeps in its EEPROM, the serial line, the
- * banks, the two buttons and the program IOS boots.
+ * `Z80BoardWasmMachine`, and the terminal is `TerminalBoardWasmMachine`; this class is the board's own: the settings IOS keeps in
+ * its EEPROM, the banks, the two buttons and the program IOS boots.
  *
  * Its screen is the serial terminal in the core (`common/wasm/vt-terminal.c`), and its keyboard sends characters. The board
  * has no ROM: Run gives IOS the program to boot (`mbc2-boot.c`).
  */
-export class Mbc2WasmV2Machine extends Z80BoardWasmMachine {
+export class Mbc2WasmV2Machine extends TerminalBoardWasmMachine {
   declare wasmV2Runtime?: Mbc2WasmV2Runtime;
 
   constructor(
@@ -293,75 +282,26 @@ export class Mbc2WasmV2Machine extends Z80BoardWasmMachine {
   }
 
   // ==========================================================================================
-  // The terminal: the picture and the keyboard
+  // The terminal's settings
 
   private get isUTerm(): boolean {
     return this.config[MC_MBC2_TERMINAL] === "uterm";
   }
 
-  get terminalRows(): number {
-    return this.isUTerm ? MBC2_UTERM_ROWS : MBC2_TERMINAL_ROWS;
+  override get terminalRows(): number {
+    return this.isUTerm ? TERMINAL_ROWS_TALL : TERMINAL_ROWS;
   }
 
-  private pushTerminalColor(): void {
-    const colors = MBC2_TERMINAL_COLORS[this.config[MC_MBC2_TERMINAL_COLOR] as Mbc2TerminalColor] ?? MBC2_TERMINAL_COLORS.green;
-    this.mbc2.TerminalSetColours(colors.normal, colors.bold, MBC2_TERMINAL_PAPER);
+  protected get terminalColor(): TerminalColor | undefined {
+    return this.config[MC_MBC2_TERMINAL_COLOR] as TerminalColor | undefined;
   }
 
-  get screenWidthInPixels(): number {
-    return MBC2_SCREEN_WIDTH;
+  protected get backspaceDeletes(): boolean {
+    return this.config[MC_MBC2_BACKSPACE] === "del";
   }
 
-  get screenHeightInPixels(): number {
-    return this.terminalRows * MBC2_CELL_HEIGHT;
-  }
-
-  /** The text goes to the screen's edge: the glass around it is dark */
-  getScreenSurroundColor(): number {
-    return MBC2_TERMINAL_PAPER;
-  }
-
-  /** The terminal as it is now, drawn on request: a state restored or a step back shows at once */
-  getPixelBuffer(): Uint32Array {
-    const size = this.screenWidthInPixels * this.screenHeightInPixels;
-    const runtime = this.wasmV2Runtime;
-    if (!runtime) return new Uint32Array(size).fill(MBC2_TERMINAL_PAPER);
-    this.mbc2.TerminalRender();
-    return new Uint32Array(runtime.memoryBuffer, this.mbc2.TerminalPixelsPtr(), size);
-  }
-
-  /** The picture is always the terminal's present one: there is no beam to be ahead of */
-  renderInstantScreen(_savedPixelBuffer?: Uint32Array): Uint32Array {
-    return this.getPixelBuffer();
-  }
-
-  /** The text on the screen, a string per row without the blanks at its end; line drawing and symbols show as `?` */
-  getTerminalText(): string[] {
-    const runtime = this.requireWasmV2Runtime();
-    const cells = new Uint8Array(runtime.memoryBuffer, this.mbc2.TerminalGlyphPtr(), this.terminalRows * MBC2_TERMINAL_COLUMNS);
-    return Array.from({ length: this.terminalRows }, (_, row) =>
-      Array.from(cells.subarray(row * MBC2_TERMINAL_COLUMNS, (row + 1) * MBC2_TERMINAL_COLUMNS), (g) =>
-        g < 0x20 ? "?" : String.fromCharCode(g)
-      )
-        .join("")
-        .trimEnd()
-    );
-  }
-
-  /** The terminal's keyboard sends what the user typed (plan §3.2) */
-  readonly keyboardMode = "characters";
-
-  typeKey(key: TypedKey): boolean {
-    if (!this.wasmV2Runtime) return false;
-    const bytes = bytesOfTypedKey(key, this.mbc2.TerminalGetModes(), this.config[MC_MBC2_BACKSPACE] === "del");
-    if (!bytes) return false;
-    this.serialSend(bytes);
-    return true;
-  }
-
-  pasteText(text: string): boolean {
-    const bytes = bytesOfPastedText(text);
-    return this.serialSend(bytes) === bytes.length;
+  getSerialBaud(): number {
+    return this.wasmV2Runtime ? this.mbc2.SerialGetBaud() : this.configuredBaud;
   }
 
   /** The Machine menu's settings that a running board takes (`mbc2-menus.ts`): `setting:value` */
@@ -483,40 +423,6 @@ export class Mbc2WasmV2Machine extends Z80BoardWasmMachine {
   }
 
   // ==========================================================================================
-  // The serial line (`mbc2-serial.c`), as the Serial Terminal's API has it
-
-  /** The bytes the machine sent since the last call */
-  serialReceive(): SerialByte[] {
-    if (!this.wasmV2Runtime) return [];
-    const out: SerialByte[] = [];
-    for (let v = this.mbc2.SerialTxRead() >>> 0; v !== 0xffffffff; v = this.mbc2.SerialTxRead() >>> 0) {
-      out.push({ value: v });
-    }
-    return out;
-  }
-
-  /** Queues bytes for the machine; returns how many the queue took */
-  serialSend(bytes: ArrayLike<number>): number {
-    if (!this.wasmV2Runtime) return 0;
-    let sent = 0;
-    while (sent < bytes.length && this.mbc2.SerialRxWrite(bytes[sent] & 0xff)) sent++;
-    return sent;
-  }
-
-  /** Bytes queued that IOS has not received yet */
-  serialPending(): number {
-    return this.wasmV2Runtime ? this.mbc2.SerialRxPending() : 0;
-  }
-
-  serialClear(): void {
-    if (this.wasmV2Runtime) this.mbc2.SerialRxClear();
-  }
-
-  getSerialBaud(): number {
-    return this.wasmV2Runtime ? this.mbc2.SerialGetBaud() : this.configuredBaud;
-  }
-
-  // ==========================================================================================
   // Partitions (`mbc2Partitions.ts`): the OS banks and the common bank
 
   override getSelectedRamBank(): number {
@@ -585,12 +491,6 @@ export class Mbc2WasmV2Machine extends Z80BoardWasmMachine {
     return this.config[MC_MBC2_RUN] === "cpm";
   }
 
-  /** The line the cursor is on, up to it */
-  private get cursorLine(): string {
-    const cursor = this.mbc2.TerminalGetCursor();
-    return (this.getTerminalText()[(cursor >> 8) & 0xff] ?? "").padEnd(cursor & 0xff).slice(0, cursor & 0xff);
-  }
-
   /** CP/M waits for a command: its prompt has stood before the cursor for a while, and it found no character to read */
   private cpmPromptWatch(): () => boolean {
     let since: number | undefined;
@@ -604,11 +504,6 @@ export class Mbc2WasmV2Machine extends Z80BoardWasmMachine {
       since ??= this.frames;
       return this.frames - since >= CPM_PROMPT_FRAMES;
     };
-  }
-
-  /** Types a line on the terminal, for a flow (`TypeText`) */
-  typeText(text: string): void {
-    this.pasteText(text);
   }
 
   /**

@@ -63,6 +63,7 @@
     "cbm-tests:fetch": "node dev/scripts/cbm-tests-fetch.cjs",
     "tec1g-roms:fetch": "node dev/scripts/tec1g-roms-fetch.cjs",
     "mbc2-sd:fetch": "node dev/scripts/mbc2-sd-fetch.cjs",
+    "rc2014-roms:fetch": "node dev/scripts/rc2014-roms-fetch.cjs",
     "cbm-loaders:build": "node dev/scripts/cbm-loaders-build.cjs",
     "benchmark:m6502": "node dev/scripts/benchmark-m6502.cjs",
     "benchmark:c64-wasm": "node dev/scripts/benchmark-c64-wasm.cjs",
@@ -80,6 +81,8 @@
     "check:tec1g-wasm-size": "node dev/scripts/check-tec1g-wasm-size.cjs",
     "build:mbc2-wasm": "node dev/scripts/build-mbc2-wasm.cjs",
     "check:mbc2-wasm-size": "node dev/scripts/check-mbc2-wasm-size.cjs",
+    "build:rc2014-wasm": "node dev/scripts/build-rc2014-wasm.cjs",
+    "check:rc2014-wasm-size": "node dev/scripts/check-rc2014-wasm-size.cjs",
     "build:tvc-wasm": "node dev/scripts/build-tvc-wasm.cjs",
     "check:tvc-wasm-size": "node dev/scripts/check-tvc-wasm-size.cjs",
     "build:ep-wasm": "node dev/scripts/build-ep-wasm.cjs",
@@ -88,7 +91,7 @@
     "build:c64-wasm": "node dev/scripts/build-c64-wasm.cjs",
     "check:sam-wasm-size": "node dev/scripts/check-sam-wasm-size.cjs",
     "benchmark:sam-wasm": "node dev/scripts/benchmark-sam-wasm.cjs",
-    "build:all-wasm": "npm run build:sp48-wasm && npm run build:timex-wasm && npm run build:sp128-wasm && npm run build:spp3e-wasm && npm run build:zxnext-wasm && npm run build:z88-wasm && npm run build:zx8081-wasm && npm run build:ht1080z-wasm && npm run build:tvc-wasm && npm run build:ep-wasm && npm run build:sam-wasm && npm run build:c64-wasm && npm run build:sc-wasm && npm run build:tec1-wasm && npm run build:tec1g-wasm && npm run build:mbc2-wasm",
+    "build:all-wasm": "npm run build:sp48-wasm && npm run build:timex-wasm && npm run build:sp128-wasm && npm run build:spp3e-wasm && npm run build:zxnext-wasm && npm run build:z88-wasm && npm run build:zx8081-wasm && npm run build:ht1080z-wasm && npm run build:tvc-wasm && npm run build:ep-wasm && npm run build:sam-wasm && npm run build:c64-wasm && npm run build:sc-wasm && npm run build:tec1-wasm && npm run build:tec1g-wasm && npm run build:mbc2-wasm && npm run build:rc2014-wasm",
     "check:wasm-cpu-contract": "node dev/scripts/check-wasm-cpu-contract.cjs",
     "benchmark:spectrum-wasm": "node dev/scripts/benchmark-spectrum-wasm.cjs",
     "benchmark:zxnext-wasm": "node dev/scripts/benchmark-zxnext-wasm.cjs",
@@ -421,6 +424,13 @@
       {
         "from": "src/emu/machines/mbc2/wasm/dist",
         "to": "wasm/mbc2",
+        "filter": [
+          "**/*.wasm"
+        ]
+      },
+      {
+        "from": "src/emu/machines/rc2014/wasm/dist",
+        "to": "wasm/rc2014",
         "filter": [
           "**/*.wasm"
         ]

@@ -457,6 +457,26 @@ merely uncoloured, which no route diff can see.
 - Run boots the program through IOS without a card, or as `KLIVE.COM` under CP/M 2.2 on a drive P: that Klive keeps in
   memory; the rules are `src/common/mbc2/codePlacement.ts`, shared by Run and the exports.
 
+## RC2014
+
+- One C/WASM core runs the RC2014 kits (machine `rc2014`, models `classic2`, `mini2`, `mini2cpm`, `pro`, `zedpro`, `zed2`, `zedpro2`,
+  `.model RC2014`): `src/emu/machines/rc2014/wasm/` - read its `README.md` first. Decisions D1-D14, the rules, the traps and
+  the open questions are `dev/ai/rc2014.md`; every hardware number is cited in `dev/research/rc2014/README.md`. Do not add a
+  hardware fact without a citation. **Ask the project author before writing to the kits' designer or community.**
+- A model is a kit, a set of modules named by its profile (`rc2014Profiles.ts`). The chips are shared and know no machine:
+  `common/wasm/mc6850.c`, `z80-sio.c`, `uart16550.c`, `cf-ide.c`, `ds1302.c`, `sst39sf040.c`. The terminal layer (`TerminalBoardWasmMachine.ts`) is the Z80-MBC2's too:
+  a change there runs both suites.
+- **Only the Small Computer Monitor 1.0 ships** (D2; write its name in full, the Southern Cross has another "SCM"). BASIC, CP/M, the
+  card images and RomWBW are the user's files, never committed or fetched in CI; `npm run rc2014-roms:fetch` gets them into
+  `.local/rc2014/` for the local tests, which skip without them.
+- The Compact Flash card is an image file; its CP/M drives and RomWBW's slices are `src/common/diskfs/cpmCard.ts`, edited only while the machine
+  is stopped.
+- Test with the harness in `test/harness/rc2014/`; hardware tests go in `test/rc2014-hw/`.
+  `dev/scripts/rc2014-ide-check.cjs` checks the running IDE.
+- Run goes through the monitor's prompt for code at $8000, takes the ROM's place for code at $0000, or runs `KLIVE.COM` under
+  CP/M from a drive Klive keeps in memory; the rules are
+  `src/common/rc2014/codePlacement.ts`, shared by Run, Inject, the exports and the `.hex` import.
+
 ## Commodore 64
 
 - One C/WASM core runs the C64 and drive 8 (machine `c64`, nine models): `src/emu/machines/commodore/c64/wasm/` -

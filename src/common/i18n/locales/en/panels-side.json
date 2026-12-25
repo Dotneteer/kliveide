@@ -7371,6 +7371,146 @@
       "line": "The line's name: CA1, CA2, CB1 or CB2"
     }
   },
+  "panels.side.rc2014Serial.title": "RC2014 Serial",
+  "@panels.side.rc2014Serial.title": {
+    "context": "Title of a side panel that shows the serial chip of an RC2014 (a Z80 computer kit built from plug-in circuit boards). RC2014 is a name.",
+    "maxChars": 24
+  },
+  "panels.side.rc2014Serial.port": "Port {port}",
+  "@panels.side.rc2014Serial.port": {
+    "context": "Heading in the RC2014 Serial side panel above the registers of one of the serial chip's two ports.",
+    "maxChars": 24,
+    "placeholders": {
+      "port": "The port's letter: A or B"
+    }
+  },
+  "panels.side.rc2014Serial.chip": "The serial chip: the Dual Serial Module has an SIO/2, the other kits have a 68B50",
+  "@panels.side.rc2014Serial.chip": {
+    "context": "Tooltip of the RC2014 Serial side panel, which shows the user who debugs a program the serial chip of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label CHIP."
+  },
+  "panels.side.rc2014Serial.int": "The chip asks for an interrupt: /INT is low",
+  "@panels.side.rc2014Serial.int": {
+    "context": "Tooltip of the RC2014 Serial side panel, which shows the user who debugs a program the serial chip of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label INT."
+  },
+  "panels.side.rc2014Serial.baud": "The line's speed, as the program set it",
+  "@panels.side.rc2014Serial.baud": {
+    "context": "Tooltip of the RC2014 Serial side panel, which shows the user who debugs a program the serial chip of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label BAUD."
+  },
+  "panels.side.rc2014Serial.rts": "RTS lets the terminal send; off, it asks the terminal to wait",
+  "@panels.side.rc2014Serial.rts": {
+    "context": "Tooltip of the RC2014 Serial side panel, which shows the user who debugs a program the serial chip of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label RTS."
+  },
+  "panels.side.rc2014Serial.divisor": "Divides the chip's clock; 1 is 115,200 baud",
+  "@panels.side.rc2014Serial.divisor": {
+    "context": "Tooltip of the RC2014 Serial side panel, which shows the user who debugs a program the serial chip of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label DIV: the number the program wrote into the chip's divisor register, which sets the line's speed. Write the number 115,200 as your language does."
+  },
+  "panels.side.rc2014Serial.sending": "Characters the program wrote that have not left yet",
+  "@panels.side.rc2014Serial.sending": {
+    "context": "Tooltip of the RC2014 Serial side panel, which shows the user who debugs a program the serial chip of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label TX: the characters in the chip's transmit buffer."
+  },
+  "panels.side.rc2014Serial.received": "Characters in the chip that the program has not read",
+  "@panels.side.rc2014Serial.received": {
+    "context": "Tooltip of the RC2014 Serial side panel, which shows the user who debugs a program the serial chip of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label RX."
+  },
+  "panels.side.rc2014Serial.waiting": "Characters the terminal has not sent yet",
+  "@panels.side.rc2014Serial.waiting": {
+    "context": "Tooltip of the RC2014 Serial side panel, which shows the user who debugs a program the serial chip of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label WAIT."
+  },
+  "panels.side.rc2014Serial.lost": "Characters lost because the program was late to read them",
+  "@panels.side.rc2014Serial.lost": {
+    "context": "Tooltip of the RC2014 Serial side panel, which shows the user who debugs a program the serial chip of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label LOST."
+  },
+  "panels.side.rc2014Serial.service": "Interrupts the program is serving, until RETI. A cause blocks itself and those after it",
+  "@panels.side.rc2014Serial.service": {
+    "context": "Tooltip of the RC2014 Serial side panel, which shows the user who debugs a program the serial chip of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label SRV."
+  },
+  "panels.side.rc2014Serial.vector": "The vector an interrupt acknowledge would get now",
+  "@panels.side.rc2014Serial.vector": {
+    "context": "Tooltip of the RC2014 Serial side panel, which shows the user who debugs a program the serial chip of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label VEC."
+  },
+  "panels.side.rc2014Serial.sync": "How often a program chose a synchronous mode. Klive has only the asynchronous ones, so the port then does nothing",
+  "@panels.side.rc2014Serial.sync": {
+    "context": "Tooltip of the RC2014 Serial side panel, which shows the user who debugs a program the serial chip of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label SYNC."
+  },
+  "panels.side.rc2014Memory.title": "RC2014 Memory",
+  "@panels.side.rc2014Memory.title": {
+    "context": "Title of a side panel that shows the memory paging and the memory card of an RC2014 (a Z80 computer kit built from plug-in circuit boards). RC2014 is a name.",
+    "maxChars": 24
+  },
+  "panels.side.rc2014Memory.card": "Compact Flash card",
+  "@panels.side.rc2014Memory.card": {
+    "context": "Heading in the RC2014 Memory side panel above the registers of the memory card. Compact Flash is the name of the card type.",
+    "maxChars": 32
+  },
+  "panels.side.rc2014Memory.page": "The ROM is out and RAM is in its place: a write to or a read of port $38 turns this over, and port $30 puts the ROM back",
+  "@panels.side.rc2014Memory.page": {
+    "context": "Tooltip of the RC2014 Memory side panel, which shows the user who debugs a program the memory and the memory card of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label PAGE."
+  },
+  "panels.side.rc2014Memory.paging": "Paging is on (port $7C). Off, all four windows show ROM page 0",
+  "@panels.side.rc2014Memory.paging": {
+    "context": "Tooltip of the RC2014 Memory side panel, which shows the user who debugs a program the memory and the memory card of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label PAGE."
+  },
+  "panels.side.rc2014Memory.bank": "The 8K bank of the ROM chip at $0000, set by the jumpers",
+  "@panels.side.rc2014Memory.bank": {
+    "context": "Tooltip of the RC2014 Memory side panel, which shows the user who debugs a program the memory and the memory card of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label BANK."
+  },
+  "panels.side.rc2014Memory.window": "How much of the ROM chip the CPU sees",
+  "@panels.side.rc2014Memory.window": {
+    "context": "Tooltip of the RC2014 Memory side panel, which shows the user who debugs a program the memory and the memory card of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label ROM."
+  },
+  "panels.side.rc2014Memory.number": "The page number in this window's register (ports $78 to $7B): 00 to 1F are ROM, 20 to 3F are RAM",
+  "@panels.side.rc2014Memory.number": {
+    "context": "Tooltip of the RC2014 Memory side panel, which shows the user who debugs a program the memory and the memory card of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label PG0 to PG3."
+  },
+  "panels.side.rc2014Memory.part": "{start}-{end} shows {partition}",
+  "@panels.side.rc2014Memory.part": {
+    "context": "Tooltip of the RC2014 Memory side panel, which shows the user who debugs a program the memory and the memory card of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label is an address.",
+    "placeholders": {
+      "start": "First address, hexadecimal digits",
+      "end": "Last address, hexadecimal digits",
+      "partition": "The memory's short name, such as ROM, RAM or M31"
+    }
+  },
+  "panels.side.rc2014Memory.nothing": "{start}-{end}: nothing answers here, so a read gives FF",
+  "@panels.side.rc2014Memory.nothing": {
+    "context": "Tooltip of the RC2014 Memory side panel, which shows the user who debugs a program the memory and the memory card of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label is an address.",
+    "placeholders": {
+      "start": "First address, hexadecimal digits",
+      "end": "Last address, hexadecimal digits"
+    }
+  },
+  "panels.side.rc2014Memory.present": "A card is in the slot",
+  "@panels.side.rc2014Memory.present": {
+    "context": "Tooltip of the RC2014 Memory side panel, which shows the user who debugs a program the memory and the memory card of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label CARD."
+  },
+  "panels.side.rc2014Memory.protected": "The card is write protected",
+  "@panels.side.rc2014Memory.protected": {
+    "context": "Tooltip of the RC2014 Memory side panel, which shows the user who debugs a program the memory and the memory card of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label PROT."
+  },
+  "panels.side.rc2014Memory.lba": "The number of the 512-byte sector in the card's registers",
+  "@panels.side.rc2014Memory.lba": {
+    "context": "Tooltip of the RC2014 Memory side panel, which shows the user who debugs a program the memory and the memory card of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label LBA."
+  },
+  "panels.side.rc2014Memory.count": "How many sectors the command transfers",
+  "@panels.side.rc2014Memory.count": {
+    "context": "Tooltip of the RC2014 Memory side panel, which shows the user who debugs a program the memory and the memory card of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label CNT."
+  },
+  "panels.side.rc2014Memory.position": "The byte of the sector that the next transfer takes",
+  "@panels.side.rc2014Memory.position": {
+    "context": "Tooltip of the RC2014 Memory side panel, which shows the user who debugs a program the memory and the memory card of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label POS."
+  },
+  "panels.side.rc2014Memory.eightBit": "The card transfers bytes. Without this, every second byte is lost on the kits' 8-bit bus",
+  "@panels.side.rc2014Memory.eightBit": {
+    "context": "Tooltip of the RC2014 Memory side panel, which shows the user who debugs a program the memory and the memory card of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label 8BIT."
+  },
+  "panels.side.rc2014Memory.status": "The card's status register",
+  "@panels.side.rc2014Memory.status": {
+    "context": "Tooltip of the RC2014 Memory side panel, which shows the user who debugs a program the memory and the memory card of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label STAT."
+  },
+  "panels.side.rc2014Memory.error": "The card's error register: why the last command failed",
+  "@panels.side.rc2014Memory.error": {
+    "context": "Tooltip of the RC2014 Memory side panel, which shows the user who debugs a program the memory and the memory card of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label ERR."
+  },
   "panels.side.mbc2Ios.title": "Z80-MBC2 IOS",
   "@panels.side.mbc2Ios.title": {
     "context": "Title of the Z80-MBC2 IOS side panel, which shows what the firmware (named IOS) of a single-board Z80 computer is doing.",

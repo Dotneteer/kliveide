@@ -1,0 +1,253 @@
+---
+description: "Klive emulates the RC2014 kits: the Classic II, the Mini II with or without its CP/M board, the Pro and the Zed kits. The Small Computer Monitor, your own ROM files, CP/M from a Compact Flash image, RomWBW, the clock and sound modules, and running your own machine code."
+---
+
+import { Callout } from 'nextra/components'
+
+# Using the RC2014
+
+The RC2014 is a Z80 computer that Spencer Owen designed and sells as kits. A kit is a set of plug-in boards, called
+modules: one has the Z80, another the RAM, others the ROM, the serial port, and so on. It has no screen and no
+keyboard. You use it from a serial terminal, and it runs BASIC, a monitor program or CP/M, depending on the kit.
+
+## Which kit is which
+
+Klive has seven models. Choose one with **Machine › Machine Type** or **Select machine…** (see
+[Choosing a machine](/en/guides/emulator/choosing-a-machine/)).
+
+| Model | ROM | RAM | Serial chip | Compact Flash | Runs |
+|---|---|---|---|---|---|
+| RC2014 Classic II (`classic2`) | 8K of a 64K chip | 32K | 68B50 | no | the monitor, BASIC |
+| RC2014 Mini II (`mini2`) | 8K or 16K of a 128K chip | 32K | 68B50 | no | the monitor, BASIC, Forth |
+| RC2014 Mini II CP/M (`mini2cpm`) | the same | 64K | 68B50 | yes | the same, and CP/M 2.2 |
+| RC2014 Pro (`pro`) | up to 32K of a 64K chip | 64K | SIO/2, two ports | yes | the monitor, BASIC, CP/M 2.2 |
+| RC2014 Zed Pro (`zedpro`) | 512K | 512K | SIO/2, two ports | yes | RomWBW, with CP/M 2.2 and Z-System |
+| RC2014 Zed II (`zed2`) | 512K | 512K | 16C550, one port | yes | the same |
+| RC2014 Zed Pro II (`zedpro2`) | 512K | 512K | two 16C550s | yes | the same |
+
+The Mini II CP/M is the Mini II with its CP/M Upgrade Kit. An RC2014 Micro runs what the Classic II runs.
+
+Start with the **Classic II** to learn Z80 programming, and with the **Pro** for CP/M.
+
+## The first start
+
+The emulator window is the terminal, and the strip under it has the kit's lights, the name of what is in the ROM, and
+the RESET button. Press **Start**. The Small Computer Monitor tests the machine, sweeps the eight LEDs, and shows its prompt, an
+asterisk:
+
+<Shot
+  src="guides/machines/rc2014/monitor.webp"
+  alt="The emulator window of the RC2014 Classic II: the Small Computer Monitor's greeting and its asterisk prompt in green on the terminal, and under it the strip with the lights, the ROM's name, the RESET button and the Digital I/O module"
+  caption="The Classic II after the start: the monitor waits for a command"
+  width={760}
+/>
+
+The monitor comes with Klive for every kit but the Zeds. Type a command and press Enter:
+
+| Command | What it does |
+|---|---|
+| `?` | lists the commands |
+| `M 8000` | shows memory from `$8000` |
+| `D 0` | disassembles from `$0000` |
+| `I 0` | reads port 0, the Digital I/O module's buttons |
+| `O 0 A5` | writes `A5` to port 0: lights four of its LEDs |
+| `G 8000` | starts the program at `$8000`; its `RET` comes back to the monitor |
+
+Numbers are hexadecimal. You can also paste an Intel HEX file at the prompt: the monitor loads it into the RAM.
+
+## The ROM
+
+**Machine › RC2014 › ROM** chooses the chip in the ROM socket: **Small Computer Monitor**, or a file of yours with
+**Select ROM File...**. The file is a binary image or an Intel HEX file, and it may be smaller than the chip.
+
+The kits' own chips hold several programs, one in each 8K bank, and jumpers choose the bank. Klive has the jumpers in
+**Machine › RC2014 › ROM Bank (at the Next RESET)**. It knows the chips that the designer publishes and lists their banks by name. For another file it
+lists the bank numbers, and on the kits that can show more than 8K, **ROM Page Size (at the Next RESET)** says how much
+the Z80 sees. Press **RESET** after you change them.
+
+Klive does not include those chips' contents, because other people own them. The designer keeps the images in the
+[RC2014 repository](https://github.com/RC2014Z80/RC2014/tree/master/ROMs/Factory):
+
+- `R0000009.BIN`, for the Classic II: Microsoft BASIC in bank 0, the monitor in bank 7.
+- `24886009.BIN`, for the Pro: BASIC in bank 0, the monitor with BASIC and the CP/M loader in banks 2 and 3, and the
+  CP/M loader in bank 4.
+- The Mini II's chip, an Intel HEX file: three versions of BASIC, the monitor, CamelForth and the CP/M loader.
+
+## CP/M from a Compact Flash card
+
+The Mini II CP/M, the Pro and the Zeds have a Compact Flash module. In Klive the card is an image file, the same
+bytes as on a real card. To start CP/M 2.2 on the **Pro**:
+
+1. Download `CPM Inc Transient Apps SIO2.img.zip` from the
+   [RC2014 repository](https://github.com/RC2014Z80/RC2014/tree/master/CPM), and unzip it. The Mini II CP/M needs
+   `CPM 128MB inc transient apps.zip` in its place, which is for its serial chip.
+2. Choose the ROM file `24886009.BIN`, and in **ROM Bank** the CP/M monitor.
+3. With the machine stopped, choose the image with **Machine › RC2014 › Compact Flash › Choose a Card Image...**.
+4. Press **Start**, then Space, `X` and `Y`. The loader starts CP/M, which shows `A>`.
+
+<Callout type="warning">
+CP/M writes into the image file. Keep a copy, or turn on **Machine › RC2014 › Compact Flash › Write-Protected**. The kits' CP/M
+does not look for write errors, so on a protected card a file seems saved until you list the directory again.
+</Callout>
+
+A 128 MB card has sixteen drives, A: to P:. They have 8 MB each, except the last with 2 MB. A 64 MB card has eight.
+
+### Copying files to and from the card
+
+Stop the machine first, because CP/M keeps what it read of a directory in memory. A paused machine is not enough.
+
+- In the [File Manager](/en/guides/media/file-manager/), the machine's card shows its drives as `(A:)`, `(B:)` and so on. Copy with F5.
+- The [Disk Explorer](/en/guides/media/disk-explorer/) opens the image file and has a list for the drive letter.
+- The `disk` command takes the letter with `-drive`: `disk add card.img GAME.COM -drive B`.
+
+A RomWBW card is divided into *slices* of 8 MB in place of lettered drives. The same tools show the slices that are
+formatted, by number, and the command takes `-slice`: `disk add card.img GAME.COM -slice 1`. RomWBW gives the drive letters when
+it starts, and lists them: slice 0 of the card is `IDE0:0`.
+
+## RomWBW on the Zeds
+
+The Zed Pro, the Zed II and the Zed Pro II have 512K of ROM and 512K of RAM, and nothing in them runs without RomWBW, Wayne Warthen's system for Z80
+computers. Klive does not include it, so the strip says **No ROM chip** at first.
+
+1. Download the release package from the [RomWBW releases](https://github.com/wwarthen/RomWBW/releases) and unzip it.
+2. Choose its file `Binary/RCZ80_std.rom` with **Machine › RC2014 › ROM › Select ROM File...**.
+3. Press **Start**. At `Boot [H=Help]:` press `C` and Enter for CP/M 2.2, or `Z` for Z-System. Both start from
+   the ROM, without a card.
+
+<Shot
+  src="guides/machines/rc2014/zed.webp"
+  alt="The emulator window of the RC2014 Zed Pro: RomWBW's list of the devices it found and its boot prompt"
+  caption="RomWBW lists the hardware it finds, then waits for your choice"
+  width={760}
+/>
+
+The package has card images too. With `Binary/hd1k_combo.img` as the Compact Flash card, `2` at the boot prompt starts from it.
+RomWBW reads its boot switches from the Digital I/O module, so do not hold a button while it starts.
+
+The Zeds' ROM is a flash chip, and a program can erase and write it. Klive changes only the chip in the machine, never your
+file. **Machine › RC2014 › ROM › Save the ROM Chip...** writes what the chip holds now into a new file. Without that, the
+changes are gone when you choose a ROM again or close Klive.
+
+## The terminal and the serial line
+
+The terminal is a VT100 with 80 columns and 24 lines. **Machine › RC2014 › Terminal** offers 30 lines, and green, amber or white
+text. Klive sends the characters you type, on any keyboard layout. Ctrl with a letter sends the control code, and the
+arrow keys send the VT100's sequences. Paste with Cmd+V on a Mac, or Ctrl+Shift+V.
+
+The line runs at 115,200 baud. By default it waits while the serial chip still holds a character that the program has
+not read, so a long paste arrives whole. **Machine › RC2014 › Serial › Lose Characters When the Buffer Is Full** makes the line
+behave as the kit's does.
+
+**Machine › RC2014 › Serial › Serial Terminal** opens the same line in the IDE, with its own history and a button that sends
+a file. The Pro, the Zed Pro and the Zed Pro II have a second serial port; choose **Port B** there to see it.
+
+**Machine › RC2014 › Clock**, on the Pro, the Zed Pro and the Zed Pro II, sets the Z80's clock. The serial chip runs on the same clock, so the
+line slows down with it: at 3.6864 MHz it is 57,600 baud.
+
+## The lights, the buttons and RESET
+
+| Light | On | Lit while |
+|---|---|---|
+| HALT | every kit | the Z80 has executed `HALT` |
+| CF | the kits with Compact Flash | a sector moves to or from the card |
+| RAM | the Mini II CP/M and the Pro | RAM is in the ROM's place at `$0000` |
+
+Klive also fits the optional **Digital I/O module**: eight LEDs and eight push buttons at port 0. Click a button to press it;
+Shift+click holds it down until the next click. **Machine › RC2014 › Digital I/O Module** takes the module out.
+
+**RESET** starts the Z80 again and keeps the RAM. The 68B50 serial chip of the smaller kits has no reset line, so it keeps its
+settings too.
+
+## The clock and the sound module
+
+Two more modules are out at first. A module goes in or out with the power off, so Klive restarts the machine.
+
+**Machine › RC2014 › Clock Module** fits the DS1302 Real Time Clock at port C0h. It has your computer's time when the machine
+starts. Its 31 bytes of memory are battery-backed: Klive keeps them with the machine's settings, and RomWBW stores its own
+settings there.
+
+**Machine › RC2014 › Sound Module** fits the YM2149 sound chip, which has three channels. Choose the port addresses that your program uses:
+
+| Choice | Ports | Kits |
+|---|---|---|
+| **Revision 5** | D8h chooses a register and reads it, D0h writes it | all |
+| **Revision 6, as an MSX** | A0h chooses, A1h writes, A2h reads | all but the ones with a 68B50, which has A0h itself |
+| **Revision 6, as a ColecoVision** | 50h chooses, 51h writes, 52h reads | all |
+
+Channel A is on the right, B on the left, and C on both. The Audio Mixer has a fader for each. To hear it with RomWBW, use the
+`TUNE` program and the tunes on its card, which are in user area 3 of the first slice.
+
+## Running your own code
+
+Create a project for the RC2014 and press **Run**. A program goes to one of two places, and the
+templates show both:
+
+- **default**: the program is in the RAM at `$8000`. Klive waits for the monitor's prompt, puts the program into the
+  RAM, and types `G 8000`. The program can use the monitor's functions, and `RET` ends it. If another ROM is in the
+  socket, Klive asks before it puts the monitor back.
+- **rom**, for the Classic II and the Mini II, and **rom-sio**, for the Pro and the Zed Pro: the program starts at `$0000` and
+  takes the ROM's place, so nothing else is in the machine. On the Zeds this is the only way. **Machine › RC2014 › ROM** puts
+  the earlier chip back.
+
+On the Mini II CP/M and the Pro, a program can run under CP/M instead. Choose your ROM file with a CP/M loader and your card,
+as for [starting CP/M](#cpm-from-a-compact-flash-card), then **Machine › RC2014 › Run Programs › Under CP/M 2.2**. Run starts CP/M and
+types `P:KLIVE`. The program starts at `$0100` and returns to CP/M with `RET`. Drive P: exists only in Klive for that session: it hides the
+last drive of your card, which is H: on a 64 MB card, and what the program saves there is gone after a restart. Klive itself writes
+nothing to your card.
+
+<Shot
+  src="guides/machines/rc2014/run.webp"
+  alt="The emulator window after Run: the monitor's prompt with the typed command G 8000, the program's greeting, and the characters typed after it"
+  caption="The default template after Run: it greets you and sends back what you type"
+  width={760}
+/>
+
+[RC2014 Development](/en/reference/z80-assembler/rc2014/) explains the ports, the memory rules and the exports for a real kit.
+
+## Debugging
+
+The debugger, the execution history, reverse debugging, the profiler and state files work on the RC2014. Stepping back
+over a disk write shows the card as it was before, and continuing from there puts the old contents back into the image
+file.
+
+<Callout type="info">
+The monitor uses `RST 28H` as its own breakpoint. Klive's breakpoints do not change the program, so use those.
+</Callout>
+
+- The **RC2014 Serial** panel in the Debug activity shows the serial chip's registers in words, the line's speed and
+  RTS, the characters that wait, and the ones that were lost.
+- The **RC2014 Memory** panel shows what the Z80 sees at each address, and the Compact Flash card's registers.
+- **Machine › RC2014 › I/O Log** names the register of each access and what its value means, such as `ACIA CONTROL` with
+  `/64, 8N1, RX interrupt`. It shows a sector as one row; turn on **Each byte** to see all of it.
+- The disassembly comments `IN A,(n)` and `OUT (n),A` with the name of the port.
+
+<Shot
+  src="guides/machines/rc2014/serial-panel.webp"
+  alt="The RC2014 Serial panel: the chip's name and interrupt light, its control and status registers in words, the line's speed and RTS, and the counts of characters"
+  caption="The RC2014 Serial panel on the Classic II"
+  width={320}
+/>
+
+The Memory and Disassembly views have a name for each part of the memory, and a breakpoint can belong to one of them:
+
+| Kits | Names |
+|---|---|
+| Classic II, Mini II | `ROM`, `RAM` |
+| Mini II CP/M, Pro | `ROM`; `L` and `H`, the lower and the upper 32K of the RAM. A ROM window over 8K has `ROM1` and up for its next banks |
+| The Zeds | `R0` to `R31`, the 16K pages of the ROM, and `M0` to `M31`, those of the RAM |
+
+<Callout type="info">
+Nobody has published where the Zed Pro II's second serial port is set, what these kits read from an address or a port where nothing answers, or how long a Compact Flash card
+stays busy. Klive has that port at 88h, reads `$FF` where nothing answers, and uses an assumed time.
+</Callout>
+
+## About the machine
+
+The RC2014 is Spencer Owen's design. His site, [rc2014.co.uk](https://rc2014.co.uk/), has the kits' documents. Klive's
+emulation is its own code. The Small Computer Monitor is Stephen C Cousins's work, included with his notice: it is free for
+non-commercial use.
+
+## Related
+
+- [RC2014 Development](/en/reference/z80-assembler/rc2014/)
+- [Machine types](/en/reference/machine-types/#rc2014)

@@ -3957,6 +3957,15 @@
       "index": "The partition's number, from 1"
     }
   },
+  "panels.fileManager.drive.slice": "{name}, slice {index}",
+  "@panels.fileManager.drive.slice": {
+    "context": "The File Manager: a drive in the drive picker that is a slice, one of up to 256 equal parts that RomWBW (a system for Z80 computer kits, with CP/M) divides a memory card into.",
+    "placeholders": {
+      "name": "The image's file name",
+      "index": "The slice's number, from 0"
+    },
+    "maxChars": 60
+  },
   "panels.fileManager.group.computer": "This computer",
   "@panels.fileManager.group.computer": {
     "context": "File Manager (a two-pane file manager document): heading of the drive menu's group of this computer's disks and folders."

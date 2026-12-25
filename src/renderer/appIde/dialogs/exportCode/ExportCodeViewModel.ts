@@ -3,10 +3,12 @@ import { t } from "@common/i18n/i18n";
 import {
   BORDER_OPTIONS,
   canExport,
+  choosesRomBank,
   effectiveFormatOf,
   formatOptionsOf,
   isAddressRangeFailure,
   loaderRunsProgram,
+  ROM_BANK_OPTIONS,
   exportNameErrorOf,
   folderErrorOf,
   screenFileErrorOf,
@@ -52,6 +54,8 @@ export type ExportCodeViewModel = {
   // --- The "Create BASIC loader" checkbox, absent for formats with no tape.
   loader: { kind: "hidden" } | { kind: "shown"; checked: boolean; label: string };
   startup: StartupOptionsViewModel;
+  /** The bank of a ROM chip, for the format that is one */
+  romBank: { kind: "hidden" } | ({ kind: "shown" } & SelectViewModel);
   submitLabel: string;
   submitEnabled: boolean;
   submitting: boolean;
@@ -111,6 +115,9 @@ export function selectViewModel(state: ExportCodeState): ExportCodeViewModel {
           screenFile: { value: settings.screenFilename, error: screenFileErrorOf(state) },
           startAddress: { value: settings.startAddress, error: startAddressErrorOf(state) }
         }
+      : { kind: "hidden" },
+    romBank: choosesRomBank(state)
+      ? { kind: "shown", options: ROM_BANK_OPTIONS, value: settings.romBank }
       : { kind: "hidden" },
     submitLabel: t("dialog.exportCode.submit"),
     submitEnabled: canExport(state) && !state.busy,

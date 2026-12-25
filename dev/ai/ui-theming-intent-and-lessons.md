@@ -1478,10 +1478,14 @@ make them drift.
   value colour (`--color-state-value`) on the panel surface, its status in `--data-secondary`, like the I/O Log beside
   it. It is not drawn as a green-screen device: the device is the machine, the terminal is the IDE's.
 - **A terminal that is the machine's own screen is a picture** (the Z80-MBC2's VT100): the core draws it into the pixel
-  buffer in a tube's green, amber or white on near-black (`MBC2_TERMINAL_COLORS`), the user's choice, never the
+  buffer in a tube's green, amber or white on near-black (`TERMINAL_COLORS`), the user's choice, never the
   theme's. The same text in the Serial Terminal document keeps the data colour above: one is the device, one the IDE's.
 - **A button beside a screen that takes typing does not take the focus on a click** (`preventDefault` on the strip's
   mouse down). The keyboard belongs to the screen, and a focus ring left on the last pressed board button says it does not.
+- **A sentence in a board strip wraps at 48ch** (`.notice`): the strip is as wide as its content, so one long line, or its
+  translation, would make it wider than the screen above it.
+- **A byte's lamps and buttons on a board strip are two rows with bit 7 on the left**, each lamp above its button, in a
+  second row of the strip (the RC2014's Digital I/O module). A held button is `aria-pressed`, and that alone draws it.
 - **A state panel's value longer than a register column gets its own row** (`SimpleValue`'s `fullWidth`): a file name, a
   date or an error in words beside a second value is cut off at the side bar's default width. A code and its meaning are
   one value (`19 end of file`), not a value and a grey note.

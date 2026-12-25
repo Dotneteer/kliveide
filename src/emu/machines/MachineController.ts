@@ -1001,7 +1001,7 @@ export class MachineController implements IMachineController {
     // --- Execute the code injection flow
     // --- A Sinclair BASIC program takes the machine's flow to its editor, then RUN (`basicProgramFlow.ts`)
     const injectionFlow = injectionFlowFor(
-      await this.machine.getCodeInjectionFlow(codeToInject.model ?? this.machine.machineId, additionalInfo),
+      await this.machine.getCodeInjectionFlow(codeToInject.model ?? this.machine.machineId, additionalInfo, codeToInject),
       codeToInject
     );
     this.assertMachineOperationIsCurrent(operationRevision);

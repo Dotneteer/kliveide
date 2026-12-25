@@ -1,8 +1,8 @@
 @use "@styles/core.scss" as *;
 
 /*
- * The Z80-MBC2's lights and buttons, under the emulator screen: a device surface like the Z88 slot strip and the
- * Spectrum media strip (`--bgcolor-display` / `--color-display`), so it does not follow the app's tone.
+ * The lights and buttons of a board whose screen is a terminal (`BoardStrip.tsx`), under the emulator screen: a device
+ * surface like the Z88 slot strip and the Spectrum media strip (`--bgcolor-display` / `--color-display`), so it does not follow the app's tone.
  */
 .board {
   display: flex;
@@ -31,6 +31,11 @@
   align-items: center;
   gap: var(--space-1);
   white-space: nowrap;
+}
+
+// --- A sentence in the strip wraps before it can make the strip wider than the screen above it
+.notice {
+  max-width: 48ch;
 }
 
 // --- An unlit LED is a dark ring; the glow on it is as strong as the core says
@@ -92,6 +97,30 @@
   opacity: 0.6;
 }
 
+// --- A word that names what follows it
+.caption {
+  opacity: 0.6;
+}
+
+// --- A byte to a program and a byte from it: a column for each bit, so a row never wraps and asks for no more than it needs
+.byteRows {
+  display: grid;
+  grid-template-columns: max-content repeat(8, 4ch);
+  justify-content: start;
+  justify-items: center;
+  gap: var(--space-1);
+
+  .caption {
+    justify-self: start;
+    padding-right: var(--space-2);
+  }
+
+  .key {
+    width: 100%;
+    padding: 0;
+  }
+}
+
 .gap {
   flex: 1 1 auto;
 }
@@ -110,6 +139,12 @@
   }
 
   &:active:not(:disabled) {
+    color: var(--color-display-hilite);
+    border-color: var(--color-display-hilite);
+  }
+
+  // --- Held down, also when the mouse has let it go
+  &[aria-pressed="true"] {
     color: var(--color-display-hilite);
     border-color: var(--color-display-hilite);
   }

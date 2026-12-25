@@ -5,7 +5,7 @@ import path from "path";
 
 import { runCli } from "../../src/cli/run-cli";
 import type { CliIo } from "../../src/cli/io";
-import { blankCpmDisk } from "../diskfs/cpm-fixtures";
+import { blankCpmDisk, cpmCardFile } from "../diskfs/cpm-fixtures";
 import { Plus3DosFileSystem } from "@common/diskfs/plus3dos";
 
 /* `klive disk` (dev/plans/DISK_IMAGES_AND_FILE_SYSTEMS_PLAN.md, B6), in-process on a scratch folder */
@@ -68,6 +68,46 @@ describe("klive disk", () => {
     ]);
     expect((await run("get", "DS0N01.DSK", "15:LONGNAME.COM", "out.com")).code).toBe(0);
     expect(fs.statSync(path.join(dir, "out.com")).size).toBe(256);
+  });
+
+  it("works on a drive of an RC2014's CP/M card", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "klive-disk-verb-"));
+    cpmCardFile(path.join(dir, "cpm.img"));
+    fs.writeFileSync(path.join(dir, "prog.com"), new Uint8Array(200).fill(9));
+    const run = async (...args: string[]) => {
+      const x = io(dir);
+      return { code: await runCli(["disk", ...args], x.cli), ...x };
+    };
+    expect((await run("add", "cpm.img", "prog.com", "--drive", "p")).code).toBe(0);
+    expect((await run("ls", "cpm.img", "--drive", "P")).out.join("\n")).toContain("PROG.COM");
+    // --- Without a letter, A:
+    expect((await run("ls", "cpm.img")).out.join("\n")).not.toContain("PROG.COM");
+    expect((await run("get", "cpm.img", "PROG.COM", "out.com", "--drive", "P")).code).toBe(0);
+    expect(fs.statSync(path.join(dir, "out.com")).size).toBe(256);
+    expect((await run("info", "cpm.img")).out.join("\n")).toContain("drive P: 2M");
+    const bad = await run("ls", "cpm.img", "--drive", "Q");
+    expect([bad.code, bad.err.join()]).toEqual([3, expect.stringContaining("A to P")]);
+  });
+
+  it("works on a slice of a RomWBW card", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "klive-disk-verb-"));
+    const image = new Uint8Array((2048 + 2 * 16_384) * 512).fill(0xe5);
+    image.fill(0, 0, 512).set([0x2e, 0, 0, 0, 0, 8, 0, 0, 0, 0, 16, 0], 450);
+    image.set([0x55, 0xaa], 510);
+    fs.writeFileSync(path.join(dir, "wbw.img"), image);
+    fs.writeFileSync(path.join(dir, "prog.com"), new Uint8Array(200).fill(9));
+    const run = async (...args: string[]) => {
+      const x = io(dir);
+      return { code: await runCli(["disk", ...args], x.cli), ...x };
+    };
+    expect((await run("add", "wbw.img", "prog.com", "--slice", "1")).code).toBe(0);
+    expect((await run("ls", "wbw.img", "--slice", "1")).out.join("\n")).toContain("PROG.COM");
+    expect((await run("ls", "wbw.img")).out.join("\n")).not.toContain("PROG.COM");
+    expect((await run("info", "wbw.img")).out.slice(1)).toEqual(["  slice 0", "  slice 1"]);
+    expect((await run("ls", "wbw.img", "--slice", "2")).err.join()).toContain("No formatted RomWBW slice 2");
+    expect((await run("ls", "wbw.img", "--drive", "C")).err.join()).toContain("No CP/M drive C:");
+    expect((await run("ls", "wbw.img", "--slice", "256")).err.join()).toContain("0 to 255");
+    expect((await run("ls", "wbw.img", "--slice", "1", "--drive", "C")).err.join()).toContain("not more than one");
   });
 
   it("fails with a reason the disk gives, and refuses bad usage", async () => {

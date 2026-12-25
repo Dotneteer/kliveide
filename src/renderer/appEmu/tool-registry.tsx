@@ -1,6 +1,7 @@
 import {
   MI_C64,
   MI_MBC2,
+  MI_RC2014,
   MI_HT1080Z,
   MI_TVC,
   MI_SAM_COUPE,
@@ -17,6 +18,7 @@ import { ReactNode } from "react";
 import { Z88ToolArea } from "./machines/Z88ToolArea";
 import { SpectrumMediaToolArea } from "./machines/SpectrumMediaToolArea";
 import { Mbc2BoardStrip } from "./machines/Mbc2BoardStrip";
+import { Rc2014BoardStrip } from "./machines/Rc2014BoardStrip";
 import { NextLayersToolArea } from "./machines/NextLayersToolArea";
 import { IAnyMachine } from "@renderer/abstractions/IAnyMachine";
 
@@ -61,6 +63,11 @@ export const machineEmuToolRegistry: EmuToolInfo[] = [
   {
     machineId: MI_MBC2,
     toolFactory: (machine: IAnyMachine) => <Mbc2BoardStrip machine={machine} />
+  },
+  // --- The RC2014's lights and RESET, and its Digital I/O module (`dev/plans/RC2014_PLAN.md` §3.8)
+  {
+    machineId: MI_RC2014,
+    toolFactory: (machine: IAnyMachine) => <Rc2014BoardStrip machine={machine} />
   },
   // --- The ZX Spectrum Next's Layers strip (`dev/plans/LAYER_COMPOSITION_PLAN.md` §4.5); off by default (Q3)
   {

@@ -9,6 +9,7 @@ export default {
   "tec-1": "The TEC-1",
   "tec-1g": "The TEC-1G",
   "z80-mbc2": "The Z80-MBC2",
+  "rc2014": "The RC2014",
   "cambridge-z88": "The Cambridge Z88",
   "timex-scorpion": "Timex and Scorpion"
 };

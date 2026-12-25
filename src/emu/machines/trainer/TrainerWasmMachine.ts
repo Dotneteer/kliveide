@@ -7,11 +7,9 @@ import type { TrainerWasmRuntime } from "./trainerWasmLoader";
 
 import { createFrontPanelRaster, type FrontPanelRaster } from "@common/frontPanel/frontPanelRaster";
 import { createFixedAudioMixer } from "../audioChannelTables";
+import { DC_FILTER_CUTOFF_HZ, readStereoSamples } from "../coreAudioSamples";
 import { AUDIO_SAMPLE_RATE } from "../machine-props";
 import { Z80BoardWasmMachine } from "../z80board/Z80BoardWasmMachine";
-
-/** The DC filter's cut-off, as the other cores' (`AudioDeviceBase.DC_FILTER_CUTOFF_HZ`); the core has no `exp` */
-const DC_FILTER_CUTOFF_HZ = 1.4;
 
 /** One raster per panel description, shared by every machine instance */
 const rasters = new Map<string, FrontPanelRaster>();
@@ -95,20 +93,7 @@ export abstract class TrainerWasmMachine extends Z80BoardWasmMachine {
   /** The current frame's samples (the speaker, mono in both channels), read from the core */
   getAudioSamples(): AudioSample[] {
     const runtime = this.requireWasmV2Runtime();
-    const values = runtime.audioSamples;
-    const count = runtime.core.GetAudioSampleCount();
-    const samples = this.wasmV2AudioSamples;
-    for (let i = 0; i < count; i++) {
-      const sample = samples[i];
-      if (sample) {
-        sample.left = values[i * 2];
-        sample.right = values[i * 2 + 1];
-      } else {
-        samples.push({ left: values[i * 2], right: values[i * 2 + 1] });
-      }
-    }
-    samples.length = count;
-    return samples;
+    return readStereoSamples(runtime.audioSamples, runtime.core.GetAudioSampleCount(), this.wasmV2AudioSamples);
   }
 
   // ==========================================================================================

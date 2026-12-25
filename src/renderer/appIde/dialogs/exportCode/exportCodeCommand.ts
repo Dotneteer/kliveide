@@ -12,11 +12,12 @@ export type ExportCodeCommandOptions = {
   startAddress: string;
   addClear: boolean;
   screenFilename: string;
+  romBank?: string;
 };
 
 export function buildExportCodeCommand(options: ExportCodeCommandOptions) {
-  // --- The C64's tape (`c64tap`) is a .tap and `expc -f tap` on a C64 build
-  const format = options.formatId === "c64tap" ? "tap" : options.formatId;
+  // --- The C64's tape (`c64tap`) is a .tap and `expc -f tap` on a C64 build; the RC2014's ROM image is a .bin
+  const format = options.formatId === "c64tap" ? "tap" : options.formatId === "rc2014bin" ? "bin" : options.formatId;
   let filename = options.exportName;
   const exportExt = getNodeExtension(filename);
   if (!exportExt || exportExt === ".") filename += `.${format}`;
@@ -26,6 +27,10 @@ export function buildExportCodeCommand(options: ExportCodeCommandOptions) {
   if (options.formatId === "p" || options.formatId === "o") {
     const autoRun = options.formatId === "p" && options.startBlock ? " -as" : "";
     return { command: `expc "${fullFilename}" -f ${options.formatId}${autoRun}`, fullFilename };
+  }
+  // --- An RC2014 ROM image has no name inside, only its bank
+  if (options.formatId === "rc2014bin") {
+    return { command: `expc "${fullFilename}" -f bin -bank ${options.romBank || "0"}`, fullFilename };
   }
   const programName = options.programName || getNodeName(options.exportName);
   // --- An HT-1080Z .cmd or .cas (a TVC .cas, an Enterprise .com, a SAM .mgt or .bin, a C64 .prg, .d64, .tap, .crt or .lbl):

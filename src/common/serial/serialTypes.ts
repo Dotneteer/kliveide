@@ -12,7 +12,7 @@ export function isSerialBreak(b: SerialByte): boolean {
 }
 
 /** The machines whose core has a serial line the terminal can talk to */
-export const SERIAL_MACHINES: readonly string[] = ["tec1g", "mbc2"];
+export const SERIAL_MACHINES: readonly string[] = ["tec1g", "mbc2", "rc2014"];
 
 /** What the terminal sends for Enter */
 export type SerialLineEnding = "cr" | "lf" | "crlf";

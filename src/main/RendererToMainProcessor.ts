@@ -84,6 +84,7 @@ import {
 } from "./file-manager/fmService";
 import { KLIVE_GITHUB_PAGES } from "./menus/help-menu";
 import { checkZ88SlotFile } from "./machine-menus/z88-menus";
+import { offerRc2014Monitor } from "./machine-menus/rc2014-menus";
 import { ejectC64Cartridge, saveC64CartridgeChanges, setC64CartridgeFile } from "./machine-menus/c64-cart-menus";
 import { insertC64DiskFromFile } from "./machine-menus/c64-disk-menus";
 import { displaySaveFileDialog } from "./save-file-dialog";
@@ -91,8 +92,6 @@ import {
   MEDIA_DISK_A, MEDIA_MICRODRIVES,
   MEDIA_DISK_B,
   MEDIA_SD_CARD,
-  SD_CARD_DIVMMC,
-  SD_CARD_TEC1G,
   MEDIA_TAPE,
   PROJECT_TEMPLATES
 } from "@common/structs/project-const";
@@ -121,6 +120,7 @@ import {
   ensureNextSdCardFor,
   getDefaultSdCardPath,
   getSdCardDevice,
+  isSdCardNumber,
   invalidateSdCardHandler,
   nextSdCardFileFor
 } from "./machine-menus/zx-next-menus";
@@ -1543,7 +1543,7 @@ class MainMessageProcessor {
     if (!Number.isInteger(sectorIndex) || sectorIndex < 0) {
       throw new Error("Invalid sector index");
     }
-    if (card !== 0 && card !== 1 && card !== SD_CARD_DIVMMC && card !== SD_CARD_TEC1G) throw new Error("Invalid SD card");
+    if (!isSdCardNumber(card)) throw new Error("Invalid SD card");
     // --- Input validated
     return withSdCardAccess(() => getSdCardDevice(card).readSector(sectorIndex));
   }
@@ -1564,7 +1564,7 @@ class MainMessageProcessor {
     if (!(data instanceof Uint8Array)) {
       throw new Error("Data must be a Uint8Array");
     }
-    if (card !== 0 && card !== 1 && card !== SD_CARD_DIVMMC && card !== SD_CARD_TEC1G) throw new Error("Invalid SD card");
+    if (!isSdCardNumber(card)) throw new Error("Invalid SD card");
     // --- Input validated
     await withSdCardAccess(() => getSdCardDevice(card).writeSector(sectorIndex, data));
 
@@ -1629,7 +1629,7 @@ class MainMessageProcessor {
    * Returns the total number of 512-byte sectors on the mounted SD card image.
    */
   async getSdCardInfo(card = 0): Promise<{ totalSectors: number }> {
-    if (card !== 0 && card !== 1 && card !== SD_CARD_DIVMMC && card !== SD_CARD_TEC1G) throw new Error("Invalid SD card");
+    if (!isSdCardNumber(card)) throw new Error("Invalid SD card");
     try {
       return await withSdCardAccess(() => ({ totalSectors: getSdCardDevice(card).totalSectors }));
     } catch (err) {
@@ -1699,6 +1699,11 @@ class MainMessageProcessor {
     const error = await setC64CartridgeFile(filename, false, false);
     if (!error) await saveKliveProject();
     return error;
+  }
+
+  /** Puts the RC2014's monitor back into its ROM socket when the user agrees */
+  async offerRc2014Monitor(): Promise<boolean> {
+    return await offerRc2014Monitor();
   }
 
   /** Writes the banks a program wrote to the C64's EasyFlash into the cartridge's `.crt` file */
