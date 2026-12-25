@@ -8,6 +8,10 @@ const { Z80_CONDITION_EXPORTS, Z80_CONDITION_VOLATILE_SYMBOLS } = require("./z80
 const { Z80_HISTORY_EXPORTS, Z80_HISTORY_VOLATILE_SYMBOLS } = require("./z80-history-exports.cjs");
 const { Z80_PROFILE_EXPORTS, Z80_PROFILE_VOLATILE_SYMBOLS } = require("./z80-profile-exports.cjs");
 const { Z80_IO_LOG_EXPORTS, Z80_IO_LOG_VOLATILE_SYMBOLS } = require("./z80-io-log-exports.cjs");
+const {
+  KLIVE_AUDIO_CHANNEL_VOLATILE_SYMBOLS,
+  zxAudioChannelExports
+} = require("./zx-audio-channel-exports.cjs");
 const { REPO_ROOT } = require("./repo-root.cjs");
 const {
   discardWasmOutput,
@@ -43,6 +47,15 @@ const RC2014_VOLATILE_SYMBOLS = [
   // --- The lights' latch view (`indicators.c`): the host asks for it and reads it at once; the
   // --- machine never reads it, so it is no state
   "indLatchView",
+  // --- The audio mixer's gains and taps, and what the host plays with them: a gain is a host setting
+  ...KLIVE_AUDIO_CHANNEL_VOLATILE_SYMBOLS,
+  "sp128PsgHeardRoutedOutput",
+  "sp128PsgHeardAccumulatedOutput",
+  "rc2014AudioSamples",
+  "rc2014AudioInLeft",
+  "rc2014AudioInRight",
+  "rc2014AudioOutLeft",
+  "rc2014AudioOutRight",
   // --- The terminal's picture, drawn when the host asks, and its colours, a host setting (`vt-terminal.c`)
   "vtPixels",
   "vtColourNormal",
@@ -154,6 +167,21 @@ const productionExports = [
   "rc2014CfBufferPtr",
   "rc2014CfHostAnswer",
   "rc2014CfGetRegister",
+  // --- The 16C550s, the Zed's flash chip, the clock module and the sound module
+  "rc2014UartGetRegister",
+  "rc2014FlashGetChanged",
+  "rc2014FlashSetUnchanged",
+  "rc2014Ds1302SetTime",
+  "rc2014Ds1302GetRegister",
+  "rc2014Ds1302RamPtr",
+  "rc2014SetAudioSampleRate",
+  "rc2014AudioSamplesPtr",
+  "rc2014GetAudioSampleCapacity",
+  "rc2014GetAudioSampleCount",
+  "rc2014GetAudioOverflows",
+  "rc2014GetPsgRegisterIndex",
+  "rc2014GetPsgRegisterValue",
+  ...zxAudioChannelExports("rc2014"),
   // --- The terminal (`vt-terminal.c`)
   "rc2014TerminalConfigure",
   "rc2014TerminalSetColours",

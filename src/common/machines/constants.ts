@@ -152,6 +152,12 @@ export const MC_RC2014_CLOCK = "rc2014Clock";
 export const MC_RC2014_CF_PROTECT = "rc2014CfProtect";
 export const MC_RC2014_DIGITAL_IO = "rc2014DigitalIo";
 export const MC_RC2014_FLOW = "rc2014Flow";
+/** Where Run starts a program on a kit with a card: "cpm", under CP/M 2.2 from the user's card; through the monitor otherwise */
+export const MC_RC2014_RUN = "rc2014Run";
+/** The clock module at C0h, and its battery-backed RAM as hex digits; the sound module: "rev5", "msx" or "coleco" */
+export const MC_RC2014_RTC = "rc2014Rtc";
+export const MC_RC2014_RTC_RAM = "rc2014RtcRam";
+export const MC_RC2014_SOUND = "rc2014Sound";
 export const MC_RC2014_TERMINAL = "rc2014Terminal";
 export const MC_RC2014_TERMINAL_COLOR = "rc2014TerminalColor";
 export const MC_RC2014_BACKSPACE = "rc2014Backspace";

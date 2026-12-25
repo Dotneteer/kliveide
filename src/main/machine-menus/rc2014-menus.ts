@@ -14,6 +14,9 @@ import {
   MC_RC2014_ROM_BANK,
   MC_RC2014_ROM_FILE,
   MC_RC2014_ROM_PAGE,
+  MC_RC2014_RTC,
+  MC_RC2014_RUN,
+  MC_RC2014_SOUND,
   MC_RC2014_TERMINAL,
   MC_RC2014_TERMINAL_COLOR,
   MI_RC2014
@@ -29,7 +32,19 @@ import {
   readRc2014RomFile
 } from "@emu/machines/rc2014/rc2014Rom";
 import { rc2014RomEntries, type Rc2014RomEntry } from "@common/rc2014/romLabels";
-import { rc2014ClockOf, rc2014ProfileOf, type Rc2014Profile } from "@emu/machines/rc2014/rc2014Profiles";
+import {
+  RC2014_MEMORY,
+  rc2014ClockOf,
+  rc2014HasRtc,
+  rc2014ProfileOf,
+  rc2014RunsCpm,
+  rc2014RunsUnderCpm,
+  rc2014SoundOf,
+  rc2014SoundsOf,
+  type Rc2014Profile,
+  type Rc2014Sound
+} from "@emu/machines/rc2014/rc2014Profiles";
+import type { MessageKey } from "@common/i18n/keys.generated";
 import { mainStore } from "@main/main-store";
 import { MachineControllerState } from "@abstractions/MachineControllerState";
 import { MEDIA_RC2014_CF } from "@common/structs/project-const";
@@ -56,12 +71,14 @@ export const rc2014HardwareRenderer: MachineMenuRenderer = (windowInfo, _machine
   const profile = rc2014ProfileOf(model?.modelId);
   const usesFile = !profile.runsMonitor || rc2014RomChoiceOf(effective?.[MC_RC2014_ROM]) === "file";
   const digitalIo = effective?.[MC_RC2014_DIGITAL_IO] !== false;
+  const rtc = rc2014HasRtc(effective);
   return [
     { type: "separator" },
     romMenu(usesFile, file, profile, emuWindow),
     ...(usesFile && file && profile.romJumpers ? bankMenus(file, profile, effective) : []),
     ...clockMenu(profile, effective),
     ...(profile.compactFlash ? [cardMenu(emuWindow, effective?.[MC_RC2014_CF_PROTECT] === true)] : []),
+    ...(rc2014RunsCpm(profile) ? [runMenu(rc2014RunsUnderCpm(profile, effective))] : []),
     {
       id: "rc2014_digital_io",
       label: t("menu.rc2014.digitalIo"),
@@ -70,6 +87,14 @@ export const rc2014HardwareRenderer: MachineMenuRenderer = (windowInfo, _machine
       // --- A module is plugged in with the power off: the machine restarts
       click: () => setRc2014Config({ [MC_RC2014_DIGITAL_IO]: !digitalIo }, `Digital I/O module: ${digitalIo ? "out" : "in"}`)
     },
+    {
+      id: "rc2014_rtc",
+      label: t("menu.rc2014.rtc"),
+      type: "checkbox",
+      checked: rtc,
+      click: () => setRc2014Config({ [MC_RC2014_RTC]: !rtc }, `Clock module: ${rtc ? "out" : "in"}`)
+    },
+    soundMenu(profile, rc2014SoundOf(profile, effective)),
     terminalMenu(
       effective?.[MC_RC2014_TERMINAL] === "30",
       (effective?.[MC_RC2014_TERMINAL_COLOR] as TerminalColor | undefined) ?? "green",
@@ -136,8 +161,60 @@ function romMenu(
             `ROM chip: ${chosen}`
           );
         }
-      }
+      },
+      ...(profile.memory === RC2014_MEMORY.zed
+        ? [{ id: "rc2014_rom_save", label: t("menu.rc2014.romSave"), enabled: !!file, click: () => saveRomChip(emuWindow, file!) }]
+        : [])
     ]
+  };
+}
+
+/** The Zed's flash chip as the machine has it, into a new file: the user's own file changes only if the user picks it here */
+async function saveRomChip(emuWindow: BrowserWindow | undefined, file: string): Promise<void> {
+  const chip = (await getEmuApi().issueMachineCommand("custom", "romChip")) as Uint8Array | undefined;
+  if (!chip) {
+    await dialog.showMessageBox({ type: "info", title: t("messages.rc2014.romSaveTitle"), message: t("messages.rc2014.romSaveNone") });
+    return;
+  }
+  const options: Electron.SaveDialogOptions = {
+    title: t("messages.rc2014.romSaveTitle"),
+    defaultPath: path.join(path.dirname(file), `${path.parse(file).name}-saved.rom`),
+    filters: [{ name: t("common.filter.romFiles"), extensions: ["rom", "bin"] }]
+  };
+  const result = emuWindow ? await dialog.showSaveDialog(emuWindow, options) : await dialog.showSaveDialog(options);
+  if (result.canceled || !result.filePath) return;
+  try {
+    await fs.writeFile(result.filePath, chip);
+  } catch (err) {
+    await dialog.showMessageBox({
+      type: "error",
+      title: t("messages.rc2014.romSaveTitle"),
+      message: t("messages.rc2014.romSaveFailed", { file: path.basename(result.filePath), error: String((err as Error)?.message ?? err) })
+    });
+    return;
+  }
+  await logEmuEvent(`ROM chip saved: ${result.filePath}`);
+}
+
+const SOUND_LABELS: Record<Rc2014Sound, MessageKey> = {
+  none: "menu.rc2014.sound.none",
+  rev5: "menu.rc2014.sound.rev5",
+  msx: "menu.rc2014.sound.msx",
+  coleco: "menu.rc2014.sound.coleco"
+};
+
+/** The YM2149 Sound Module, by its ports. A module is plugged in with the power off: the machine restarts */
+function soundMenu(profile: Rc2014Profile, current: Rc2014Sound): MachineMenuItem {
+  return {
+    id: "rc2014_sound",
+    label: t("menu.rc2014.sound"),
+    submenu: rc2014SoundsOf(profile).map((sound) => ({
+      id: `rc2014_sound_${sound}`,
+      label: t(SOUND_LABELS[sound]),
+      type: "radio" as const,
+      checked: sound === current,
+      click: () => setRc2014Config({ [MC_RC2014_SOUND]: sound }, `Sound module: ${sound}`)
+    }))
   };
 }
 
@@ -222,6 +299,22 @@ function bankMenus(file: string, profile: Rc2014Profile, config: Record<string, 
         ]
       : [])
   ];
+}
+
+/** Where Run starts the user's program (plan §9 (g)); the next Run reads it */
+function runMenu(underCpm: boolean): MachineMenuItem {
+  const item = (run: "monitor" | "cpm", label: string): MachineMenuItem => ({
+    id: `rc2014_run_${run}`,
+    label,
+    type: "radio",
+    checked: underCpm === (run === "cpm"),
+    click: () => setRc2014Live({ [MC_RC2014_RUN]: run }, `run:${run}`, `Programs run ${run === "cpm" ? "under CP/M 2.2" : "through the monitor"}`)
+  });
+  return {
+    id: "rc2014_run",
+    label: t("menu.rc2014.run"),
+    submenu: [item("monitor", t("menu.rc2014.run.monitor")), item("cpm", t("menu.rc2014.run.cpm"))]
+  };
 }
 
 /** The folder dialog starts beside the card chosen last (`appSettings.folders`) */

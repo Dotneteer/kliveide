@@ -51,6 +51,16 @@ describe("execution history on the RC2014", () => {
     expect([0, 0xc000].map((a) => rc2014PartitionFor(paged, a))).toEqual([undefined, rc2014ZedRamPartition(31)]);
   });
 
+  it("records the 16C550s", async () => {
+    const s = (await createRc2014Session({ model: "zedpro2" })).zedRam();
+    s.uart(0, 4, 2);
+    s.machine.setHistoryEnabled(true);
+    s.uart(0, 2, 1).idle(12);
+    expect(describeRc2014Context(historyOf(s.machine).at(-1)!.context)).toBe(
+      "PAGES=20h,01h,22h,23h UART A=C1h/60h RX=00h B=01h/60h RTSB=1 OUT=00h"
+    );
+  });
+
   it("records the page register and both ports of the SIO", async () => {
     const s = await createRc2014Session({ model: "pro" });
     s.sio(0, 4, 0xc4).sio(0, 5, 0x6a);

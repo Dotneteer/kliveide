@@ -8,7 +8,7 @@ Build: `npm run build:rc2014-wasm`. Size: `npm run check:rc2014-wasm-size`. Test
 `test/harness/rc2014/`; in the running IDE, `dev/scripts/rc2014-ide-check.cjs`.
 
 The Classic II, the Mini II (also with its CP/M board) and the Pro run the Small Computer Monitor, a ROM of the user's, or the
-project's program as their ROM; the Zed Pro runs RomWBW, a file of the user's. The rules around the core are
+project's program as their ROM; the Zeds run RomWBW, a file of the user's. The rules around the core are
 `dev/ai/rc2014.md`.
 
 ## The parts
@@ -18,10 +18,14 @@ project's program as their ROM; the Zed Pro runs RomWBW, a file of the user's. T
 | `rc2014.c` | The clock and the 20 ms frame, the shared Z80 and its hooks, ports, resets, history, profile |
 | `rc2014-config.c` | Which modules a model has, the port table, the I/O log's device numbers |
 | `rc2014-memory.c` | The store (512K ROM, 512K RAM), its eight 8K pages, the ROM jumpers, the Pro's page register, the Zed's four page numbers |
-| `rc2014-serial.c` | The serial chip, 68B50 or SIO, the terminal and the host on its line, the SIO's port B, and /INT |
+| `rc2014-serial.c` | The serial chip, 68B50, SIO or one or two 16C550s, the terminal and the host on its line, port B, and /INT |
+| `rc2014-sound.c` | The YM2149 module: its ports, its mix, the samples |
 | `rc2014-lights.c` | HALT, CF and RAM, and the Digital I/O module's eight LEDs as lights; its latch and its buttons |
 | `common/wasm/mc6850.c` | The 68B50, register by register. Shared: hooks, no machine in it |
 | `common/wasm/z80-sio.c` | The SIO/2, asynchronous modes only. Shared: hooks, no machine in it |
+| `common/wasm/uart16550.c` | Two 16C550s with FIFOs, time-out and autoflow. Shared: hooks, no machine in it |
+| `common/wasm/ds1302.c` | The clock chip on its three wires. Shared |
+| `common/wasm/sst39sf040.c` | The Zeds' flash chip and its commands. Shared: hooks, no machine in it |
 | `common/wasm/cf-ide.c` | A Compact Flash card at its eight registers, a sector at a time. Shared: hooks, no machine in it |
 | `common/wasm/serial-host.h`, `.c` | The host's half of the line, shared with the Z80-MBC2 |
 | `common/wasm/vt-terminal.c` | The terminal, shared with the Z80-MBC2 |
@@ -30,8 +34,8 @@ project's program as their ROM; the Zed Pro runs RomWBW, a file of the user's. T
 
 - **A model is a configuration.** `rc2014Configure` names the modules before power-on (`rc2014Profiles.ts`); the core never
   asks which model it is.
-- **`rc2014Configure(memory, serial, digital, compactFlash)`**: a module that is not fitted answers no port.
-- **RESET reaches the CPU, the page register and the SIO.** The 68B50 has no reset pin (RP §3), so its settings, a waiting character and its interrupt
+- **`rc2014Configure(memory, serial, digital, compactFlash, clock, sound)`**: a module that is not fitted answers no port.
+- **RESET reaches the CPU, the page register, the SIO, the 16C550s, the clock module's latch and the YM2149.** The 68B50 has no reset pin (RP §3), so its settings, a waiting character and its interrupt
   survive RESET, and so does the terminal's picture. Power-on clears them.
 - **The page register steps on reads too** (RP §5): `IN A,(38h)` takes the ROM out. The new page counts from the end of the
   I/O cycle, so `INI` stores through it. The IDE's own port read must not step it (`rc2014ReadPort`).
@@ -43,7 +47,9 @@ project's program as their ROM; the Zed Pro runs RomWBW, a file of the user's. T
 - **The upper RAM is first in the store** (80000h), the lower 32K after it: partitions 0 and 1 (`rc2014Partitions.ts`).
 - **The SIO's log rows carry the register**, not the port: the pointer decides what a control access reaches, so only the
   chip knows (`rc2014OutPort`; `portMap.ts` names them).
-- **The SIO's port B has the host at its end, no terminal**: `rc2014BSerial*`, the second instance of `serial-host.h`.
+- **The CPU reads and writes the Zeds' ROM through the flash** (`rc2014CpuReadMemory`, `rc2014CpuWriteMemory`): during a command a read is the
+  chip's status. The IDE's reads and writes go to the store.
+- **Port B has the host at its end, no terminal**: `rc2014BSerial*`, the second instance of `serial-host.h`.
 - **The clock is a setting of power-on**, and every frame is 20 ms, so a frame's T-states change with it.
 - **Programs find the 68B50 by its master reset**: status 00h after 03h, TDRE after the next control byte.
 - **A character lasts whole T-states**, 640 at /64 and 8N1, because one crystal clocks the CPU and the line.
@@ -60,4 +66,4 @@ project's program as their ROM; the Zed Pro runs RomWBW, a file of the user's. T
   the monitor by its text (`isRc2014Monitor`), so a user's build works too.
 - **ASSUMED**, and marked so in the sources: FFh where no memory or port answers (RP Q4); TDRE falls for one whole bit
   time on an idle line; the Zed's page numbers are FFh at power-on; an absent second drive reads status 00h (RP Q11); one busy time
-  for every card command (RP Q5).
+  for every card command (RP Q5); the Zed Pro II's second UART at 88h (RP Q12).

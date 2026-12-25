@@ -1,5 +1,5 @@
 ---
-description: "Klive emulates the RC2014 kits: the Classic II, the Mini II with or without its CP/M board, the Pro and the Zed Pro. The Small Computer Monitor, your own ROM files, CP/M from a Compact Flash image, RomWBW, and running your own machine code."
+description: "Klive emulates the RC2014 kits: the Classic II, the Mini II with or without its CP/M board, the Pro and the Zed kits. The Small Computer Monitor, your own ROM files, CP/M from a Compact Flash image, RomWBW, the clock and sound modules, and running your own machine code."
 ---
 
 import { Callout } from 'nextra/components'
@@ -12,7 +12,7 @@ keyboard. You use it from a serial terminal, and it runs BASIC, a monitor progra
 
 ## Which kit is which
 
-Klive has five models. Choose one with **Machine › Machine Type** or **Select machine…** (see
+Klive has seven models. Choose one with **Machine › Machine Type** or **Select machine…** (see
 [Choosing a machine](/en/guides/emulator/choosing-a-machine/)).
 
 | Model | ROM | RAM | Serial chip | Compact Flash | Runs |
@@ -22,9 +22,10 @@ Klive has five models. Choose one with **Machine › Machine Type** or **Select 
 | RC2014 Mini II CP/M (`mini2cpm`) | the same | 64K | 68B50 | yes | the same, and CP/M 2.2 |
 | RC2014 Pro (`pro`) | up to 32K of a 64K chip | 64K | SIO/2, two ports | yes | the monitor, BASIC, CP/M 2.2 |
 | RC2014 Zed Pro (`zedpro`) | 512K | 512K | SIO/2, two ports | yes | RomWBW, with CP/M 2.2 and Z-System |
+| RC2014 Zed II (`zed2`) | 512K | 512K | 16C550, one port | yes | the same |
+| RC2014 Zed Pro II (`zedpro2`) | 512K | 512K | two 16C550s | yes | the same |
 
-The Mini II CP/M is the Mini II with its CP/M Upgrade Kit. An RC2014 Micro runs what the Classic II runs. The Zed II
-and Zed Pro II have another serial chip, and Klive does not emulate them.
+The Mini II CP/M is the Mini II with its CP/M Upgrade Kit. An RC2014 Micro runs what the Classic II runs.
 
 Start with the **Classic II** to learn Z80 programming, and with the **Pro** for CP/M.
 
@@ -41,7 +42,7 @@ asterisk:
   width={760}
 />
 
-The monitor comes with Klive for every kit but the Zed Pro. Type a command and press Enter:
+The monitor comes with Klive for every kit but the Zeds. Type a command and press Enter:
 
 | Command | What it does |
 |---|---|
@@ -74,7 +75,7 @@ Klive does not include those chips' contents, because other people own them. The
 
 ## CP/M from a Compact Flash card
 
-The Mini II CP/M, the Pro and the Zed Pro have a Compact Flash module. In Klive the card is an image file, the same
+The Mini II CP/M, the Pro and the Zeds have a Compact Flash module. In Klive the card is an image file, the same
 bytes as on a real card. To start CP/M 2.2 on the **Pro**:
 
 1. Download `CPM Inc Transient Apps SIO2.img.zip` from the
@@ -99,11 +100,13 @@ Stop the machine first, because CP/M keeps what it read of a directory in memory
 - The [Disk Explorer](/en/guides/media/disk-explorer/) opens the image file and has a list for the drive letter.
 - The `disk` command takes the letter with `-drive`: `disk add card.img GAME.COM -drive B`.
 
-RomWBW lays out its own cards in another way. Klive runs them, but does not open them in these tools.
+A RomWBW card is divided into *slices* of 8 MB in place of lettered drives. The same tools show the slices that are
+formatted, by number, and the command takes `-slice`: `disk add card.img GAME.COM -slice 1`. RomWBW gives the drive letters when
+it starts, and lists them: slice 0 of the card is `IDE0:0`.
 
-## RomWBW on the Zed Pro
+## RomWBW on the Zeds
 
-The Zed Pro has 512K of ROM and 512K of RAM, and nothing in it runs without RomWBW, Wayne Warthen's system for Z80
+The Zed Pro, the Zed II and the Zed Pro II have 512K of ROM and 512K of RAM, and nothing in them runs without RomWBW, Wayne Warthen's system for Z80
 computers. Klive does not include it, so the strip says **No ROM chip** at first.
 
 1. Download the release package from the [RomWBW releases](https://github.com/wwarthen/RomWBW/releases) and unzip it.
@@ -121,6 +124,10 @@ computers. Klive does not include it, so the strip says **No ROM chip** at first
 The package has card images too. With `Binary/hd1k_combo.img` as the Compact Flash card, `2` at the boot prompt starts from it.
 RomWBW reads its boot switches from the Digital I/O module, so do not hold a button while it starts.
 
+The Zeds' ROM is a flash chip, and a program can erase and write it. Klive changes only the chip in the machine, never your
+file. **Machine › RC2014 › ROM › Save the ROM Chip...** writes what the chip holds now into a new file. Without that, the
+changes are gone when you choose a ROM again or close Klive.
+
 ## The terminal and the serial line
 
 The terminal is a VT100 with 80 columns and 24 lines. **Machine › RC2014 › Terminal** offers 30 lines, and green, amber or white
@@ -132,9 +139,9 @@ not read, so a long paste arrives whole. **Machine › RC2014 › Serial › Los
 behave as the kit's does.
 
 **Machine › RC2014 › Serial › Serial Terminal** opens the same line in the IDE, with its own history and a button that sends
-a file. The Pro and the Zed Pro have a second serial port; choose **Port B** there to see it.
+a file. The Pro, the Zed Pro and the Zed Pro II have a second serial port; choose **Port B** there to see it.
 
-**Machine › RC2014 › Clock**, on the Pro and the Zed Pro, sets the Z80's clock. The serial chip runs on the same clock, so the
+**Machine › RC2014 › Clock**, on the Pro, the Zed Pro and the Zed Pro II, sets the Z80's clock. The serial chip runs on the same clock, so the
 line slows down with it: at 3.6864 MHz it is 57,600 baud.
 
 ## The lights, the buttons and RESET
@@ -151,6 +158,25 @@ Shift+click holds it down until the next click. **Machine › RC2014 › Digital
 **RESET** starts the Z80 again and keeps the RAM. The 68B50 serial chip of the smaller kits has no reset line, so it keeps its
 settings too.
 
+## The clock and the sound module
+
+Two more modules are out at first. A module goes in or out with the power off, so Klive restarts the machine.
+
+**Machine › RC2014 › Clock Module** fits the DS1302 Real Time Clock at port C0h. It has your computer's time when the machine
+starts. Its 31 bytes of memory are battery-backed: Klive keeps them with the machine's settings, and RomWBW stores its own
+settings there.
+
+**Machine › RC2014 › Sound Module** fits the YM2149 sound chip, which has three channels. Choose the port addresses that your program uses:
+
+| Choice | Ports | Kits |
+|---|---|---|
+| **Revision 5** | D8h chooses a register and reads it, D0h writes it | all |
+| **Revision 6, as an MSX** | A0h chooses, A1h writes, A2h reads | all but the ones with a 68B50, which has A0h itself |
+| **Revision 6, as a ColecoVision** | 50h chooses, 51h writes, 52h reads | all |
+
+Channel A is on the right, B on the left, and C on both. The Audio Mixer has a fader for each. To hear it with RomWBW, use the
+`TUNE` program and the tunes on its card, which are in user area 3 of the first slice.
+
 ## Running your own code
 
 Create a project for the RC2014 and press **Run**. A program goes to one of two places, and the
@@ -160,8 +186,14 @@ templates show both:
   RAM, and types `G 8000`. The program can use the monitor's functions, and `RET` ends it. If another ROM is in the
   socket, Klive asks before it puts the monitor back.
 - **rom**, for the Classic II and the Mini II, and **rom-sio**, for the Pro and the Zed Pro: the program starts at `$0000` and
-  takes the ROM's place, so nothing else is in the machine. On the Zed Pro this is the only way. **Machine › RC2014 › ROM** puts
+  takes the ROM's place, so nothing else is in the machine. On the Zeds this is the only way. **Machine › RC2014 › ROM** puts
   the earlier chip back.
+
+On the Mini II CP/M and the Pro, a program can run under CP/M instead. Choose your ROM file with a CP/M loader and your card,
+as for [starting CP/M](#cpm-from-a-compact-flash-card), then **Machine › RC2014 › Run Programs › Under CP/M 2.2**. Run starts CP/M and
+types `P:KLIVE`. The program starts at `$0100` and returns to CP/M with `RET`. Drive P: exists only in Klive for that session: it hides the
+last drive of your card, which is H: on a 64 MB card, and what the program saves there is gone after a restart. Klive itself writes
+nothing to your card.
 
 <Shot
   src="guides/machines/rc2014/run.webp"
@@ -202,11 +234,11 @@ The Memory and Disassembly views have a name for each part of the memory, and a 
 |---|---|
 | Classic II, Mini II | `ROM`, `RAM` |
 | Mini II CP/M, Pro | `ROM`; `L` and `H`, the lower and the upper 32K of the RAM. A ROM window over 8K has `ROM1` and up for its next banks |
-| Zed Pro | `R0` to `R31`, the 16K pages of the ROM, and `M0` to `M31`, those of the RAM |
+| The Zeds | `R0` to `R31`, the 16K pages of the ROM, and `M0` to `M31`, those of the RAM |
 
 <Callout type="info">
-Nobody has published what these kits read from an address or a port where nothing answers, or how long a Compact Flash card
-stays busy. Klive reads `$FF` there and uses an assumed time.
+Nobody has published where the Zed Pro II's second serial port is set, what these kits read from an address or a port where nothing answers, or how long a Compact Flash card
+stays busy. Klive has that port at 88h, reads `$FF` where nothing answers, and uses an assumed time.
 </Callout>
 
 ## About the machine

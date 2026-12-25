@@ -13,7 +13,7 @@ import { AssemblerOptions } from "@main/compiler-common/assembler-in-out";
 import { Z80Assembler } from "@main/z80-compiler/z80-assembler";
 import { Rc2014KeyCode } from "@emu/machines/rc2014/Rc2014KeyCode";
 import { Rc2014WasmV2Machine } from "@emu/machines/rc2014/Rc2014WasmV2Machine";
-import { RC2014_MODELS } from "@emu/machines/rc2014/rc2014Profiles";
+import { RC2014_MODELS, rc2014HasUart } from "@emu/machines/rc2014/rc2014Profiles";
 
 import { buildCoreOnce } from "../coreBuild";
 import { Z80BoardTestSession } from "../z80board/boardSession";
@@ -92,6 +92,8 @@ export type Rc2014SessionOptions = {
   card?: Rc2014CardImage;
   /** Reads the ROM file the configuration names */
   readFile?: (path: string) => Uint8Array;
+  /** The host's time in ms, for the clock module */
+  now?: number;
 };
 
 /** Creates an RC2014 on the real WASM core, powered on. Builds the core once per test process. */
@@ -105,6 +107,8 @@ export async function createRc2014Session(options: Rc2014SessionOptions = {}): P
   if (!model) throw new Error(`No RC2014 model '${options.model}'`);
   const machine = new HarnessRc2014Machine(model, config, options.card);
   machine.readFile = options.readFile;
+  const { now } = options;
+  if (now !== undefined) machine.clockNow = () => now;
   await machine.setup();
   const session = new Rc2014TestSession(machine);
   if (options.rom === "scm") return session;
@@ -133,7 +137,7 @@ export class Rc2014TestSession extends Z80BoardTestSession<Rc2014WasmV2Machine> 
     const image = (this.machine as HarnessRc2014Machine).cardImage;
     const { card } = this.machine;
     const command = card.sync();
-    if (!command) return;
+    if (!command || card.serveOwn()) return;
     if (command.command === "rc2014-cf-info") card.answerInfo(image?.sectors ?? 0);
     else if (command.command === "rc2014-cf-read") card.answerRead(image?.read(command.sector));
     else card.answerWrite(!this.rc2014.CfGetProtected() && !!image?.write(command.sector, command.data));
@@ -219,6 +223,13 @@ export class Rc2014TestSession extends Z80BoardTestSession<Rc2014WasmV2Machine> 
    * a person's key does (`serial-host.c`). RTS holds the terminal while the bytes queue up, so the chip must be set already
    */
   sendNow(data: string | ArrayLike<number>, port = 0): this {
+    if (rc2014HasUart(this.machine.profile.serial)) {
+      const mcr = this.rc2014.UartGetRegister(port, 4);
+      const bytes = typeof data === "string" ? Array.from(data, (c) => c.charCodeAt(0)) : data;
+      this.uart(port, 4, mcr & ~0x02);
+      if (this.machine.serialSend(bytes, port) !== bytes.length) throw new Error("The serial queue is full");
+      return this.uart(port, 4, mcr);
+    }
     if (this.machine.serialPorts) {
       const transmitter = this.rc2014.SioGetRegister(port, 5);
       this.sio(port, 5, transmitter & ~0x02);
@@ -234,6 +245,22 @@ export class Rc2014TestSession extends Z80BoardTestSession<Rc2014WasmV2Machine> 
   sio(channel: number, register: number, value: number): this {
     const port = 0x80 + 2 * channel;
     return register ? this.out(port, register).out(port, value) : this.out(port, value);
+  }
+
+  /** The program writes a register of a 16C550 (chip 0 at 80h, 1 at 88h) */
+  uart(chip: number, register: number, value: number): this {
+    return this.out(0x80 + 8 * chip + register, value);
+  }
+
+  uartRead(chip: number, register: number): number {
+    return this.in(0x80 + 8 * chip + register);
+  }
+
+  /** Pages RAM into every window of a Zed but the second, which shows ROM page 1, so that `out` and `in` have their RAM */
+  zedRam(): this {
+    [0x20, 0x01, 0x22, 0x23].forEach((page, w) => this.rc2014.WritePort(0x78 + w, page));
+    this.rc2014.WritePort(0x7c, 1);
+    return this;
   }
 
   /** The program reads a register of the SIO */

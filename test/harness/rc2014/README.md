@@ -22,6 +22,8 @@ s.type("Hi").waitForText("Hi");
   and fits 8K. `ECHO` and `ECHO_IM1` (`programs.ts`) are ready programs.
 - `out(port, value)`, `in(port)`, `idle(tacts)`: single instructions of the CPU from the top of the RAM, to try a chip
   without a program. `machine.doReadPort` is the IDE's read, which changes nothing.
+- `zedRam()`: pages RAM into a Zed, which `out` and `in` need. `uart(chip, register, value)`, `uartRead(chip, register)`: a 16C550.
+- `now`: the host's time in milliseconds, for the clock module.
 - `send(text | bytes)`, `text()`, `waitForText()`, `clearText()`: the terminal's side of the line.
   `sendNow(…)` starts the first character at once; `send` within 20 ms, as a person's key.
 - `screenText()`, `screenshotPng()`, `type(text)`: the terminal, the machine's screen.

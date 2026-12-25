@@ -346,6 +346,10 @@
   "@commands.disk.badDrive": {
     "context": "Error of the 'disk' command when the drive given with its -drive option is not a letter from A to P. The drives are those of a CP/M (an operating system of the 1970s) memory card image. -drive is typed as it is, do not translate it."
   },
+  "commands.disk.driveOrSlice": "Give -drive or -slice, not both.",
+  "@commands.disk.driveOrSlice": {
+    "context": "Error of the 'disk' command when both options are given: -drive names a drive of a memory card image by its letter, -slice a part of one by its number. Both are typed as they are, do not translate them."
+  },
   "commands.disk.summary": "{system} ({format}): {free}K free of {total}K, {files, plural, one {# file} other {# files}}",
   "@commands.disk.summary": {
     "context": "First line of 'disk ls' and 'disk info'",

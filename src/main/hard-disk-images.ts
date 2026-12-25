@@ -12,7 +12,7 @@ import {
 } from "@common/diskfs/blockDevice";
 export type { HardDiskKind, HardDiskView };
 import { applyEdit, type DiskEdit } from "@common/diskfs/edit";
-import { CPM_DRIVE_BASE, isCpmDrive, openCpmDrive, readCpmCard } from "@common/diskfs/cpmCard";
+import { besideCpmSlices, isCpmDrive, openCpmDrive, readCpmCard } from "@common/diskfs/cpmCard";
 import { FatFileSystem, formatFat, type FatType } from "@common/diskfs/fat";
 import type { HardDiskKind, HardDiskView } from "@common/diskfs/hardDisk";
 import { DiskFsError, type DiskFileSystem } from "@common/diskfs/types";
@@ -132,11 +132,11 @@ export function withHardDisk<T> (filePath: string, op: (device: BlockDevice) => 
   }
 }
 
-/** A drive of an RC2014's CP/M card, its A: when none is given; undefined for any other image */
+/** A drive of an RC2014's CP/M card or a RomWBW slice, the first when none is given; undefined for any other partition */
 function openCpm (device: BlockDevice, partition?: number) {
   if (partition !== undefined && !isCpmDrive(partition)) return undefined;
   const drives = readCpmCard(device);
-  return drives && { drives, chosen: partition ?? CPM_DRIVE_BASE };
+  return drives && { drives, chosen: partition ?? drives[0].index };
 }
 
 /** The file system of a partition: a CP/M drive, or a FAT volume */
@@ -156,19 +156,25 @@ function openFat (device: BlockDevice, partition?: number): { fs: FatFileSystem;
   return { fs: new FatFileSystem(partitionDevice(device, chosen)), partitions, chosen };
 }
 
+/** What the image is divided into: its CP/M drives or slices, then the partitions beside them */
+function partitionsOf (device: BlockDevice): DiskPartition[] {
+  const partitions = readPartitions(device);
+  const drives = readCpmCard(device);
+  return drives ? [...drives, ...besideCpmSlices(partitions)] : partitions;
+}
+
 export function queryHardDisk (filePath: string, options: { partition?: number; dir?: string; deleted?: boolean } = {}): HardDiskView {
   return withHardDisk(filePath, (device) => {
     const view: HardDiskView = {
       kind: hardDiskKind(filePath),
       sizeBytes: device.sectorCount * SECTOR_SIZE,
-      partitions: readPartitions(device),
+      partitions: partitionsOf(device),
       files: [],
       dir: options.dir ?? ""
     };
     try {
       const cpm = openCpm(device, options.partition);
       if (cpm) {
-        view.partitions = cpm.drives;
         view.partition = cpm.chosen;
         const drive = openCpmDrive(device, cpm.chosen);
         view.info = drive.info();

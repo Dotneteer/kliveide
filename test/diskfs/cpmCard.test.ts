@@ -4,14 +4,14 @@ import os from "os";
 import path from "path";
 
 import { MemoryBlockDevice } from "../../src/common/diskfs/blockDevice";
-import { CPM_DRIVE_BASE, openCpmDrive, readCpmCard } from "../../src/common/diskfs/cpmCard";
+import { CPM_DRIVE_BASE, CPM_SLICE_BASE, openCpmDrive, readCpmCard } from "../../src/common/diskfs/cpmCard";
 import { CpmFileSystem } from "../../src/common/diskfs/cpmfs";
 import { openHardDiskFs } from "../../src/common/diskfs/hardDiskFs";
 import { DiskFsError } from "../../src/common/diskfs/types";
 import { directJobDeps, makeFolder, planTransfer, runTransfer } from "../../src/main/file-manager/fmJobs";
 import { defaultHostEnv, listImageFolder, openImageDrives, projectDriveOf, readDriveFile } from "../../src/main/file-manager/fmDrives";
 import { queryHardDisk } from "../../src/main/hard-disk-images";
-import { cpmCardFile, sparseCpmCard } from "./cpm-fixtures";
+import { cpmCardFile, slicedCard, sparseCpmCard } from "./cpm-fixtures";
 
 /* The drives of an RC2014's CP/M card (`cpmCard.ts`; `dev/research/rc2014/README.md` §9) */
 
@@ -72,6 +72,66 @@ describe("the drives of a CP/M card", () => {
   });
 });
 
+describe("RomWBW's slices", () => {
+  it("are those of its partition, as many as the image holds and have a directory", () => {
+    const card = slicedCard("hd1k", 6);
+    // --- Never formatted: zeros
+    for (let i = 0; i < 64; i++) card.writeSector(card.directory(4) + i, new Uint8Array(512));
+    const slices = readCpmCard(card)!;
+    expect(slices.map((s) => [s.index - CPM_SLICE_BASE, s.slice, s.firstLba])).toEqual([0, 1, 2, 3, 5].map((n) => [n, n, 2048 + n * 16_384]));
+    expect(() => openCpmDrive(card, CPM_SLICE_BASE + 4)).toThrow(DiskFsError);
+    expect(() => openCpmDrive(card, CPM_DRIVE_BASE)).toThrow(DiskFsError);
+  });
+
+  it("have 1024 directory entries in the new layout, all of them for files", () => {
+    const card = slicedCard("hd1k", 2);
+    // --- All but the last two entries are files' already
+    for (let s = 0; s < 64; s++) {
+      const entries = new Uint8Array(512);
+      for (let e = 0; e < 16; e++) entries.set([..."F" + String(s * 16 + e).padEnd(10)].map((c) => c.charCodeAt(0)), e * 32 + 1);
+      if (s === 63) entries.fill(0xe5, 14 * 32);
+      card.writeSector(card.directory(1) + s, entries);
+    }
+    const files = openHardDiskFs(card, CPM_SLICE_BASE + 1);
+    const info = files.info();
+    expect([info.format, info.directoryEntries, info.totalBytes / 4096]).toEqual(["RomWBW hd1k, slice 1", 1024, 2044 - 8]);
+    files.write({ name: "DATA", kind: "raw", data: bytes(5000) });
+    files.write({ name: "LAST", kind: "raw", data: new Uint8Array(0) });
+    expect([files.info().usedEntries, files.list().length]).toEqual([1024, 1024]);
+    expect(() => files.write({ name: "ONEMORE", kind: "raw", data: new Uint8Array(0) })).toThrow(/directory has no room/);
+    // --- The first free block is after the directory's 32K, and nothing is written outside the slice
+    expect(card.written.get(card.directory(1) + 64)).toEqual(bytes(512));
+    const used = [...card.written.keys()].filter((lba) => lba);
+    expect([Math.min(...used), Math.max(...used)]).toEqual([card.directory(1), card.directory(1) + 64 + 15]);
+    expect(openHardDiskFs(card, CPM_SLICE_BASE + 1).read("DATA").subarray(0, 5000)).toEqual(bytes(5000));
+    expect(openHardDiskFs(card).list()).toEqual([]);
+  });
+
+  it("are found in the old layout by the first one's files", () => {
+    const card = slicedCard("hd512", 3);
+    // --- Blank all over it could as well be the kits' own
+    expect(readCpmCard(card)![0].label).toBe("A:");
+    const entry = new Uint8Array(512).fill(0xe5);
+    entry.fill(0, 0, 32).set([..."HELLO   TXT"].map((c) => c.charCodeAt(0)), 1);
+    card.writeSector(card.directory(0), entry);
+    expect(readCpmCard(card)!.map((s) => [s.slice, s.firstLba])).toEqual([0, 1, 2].map((n) => [n, n * 16_640]));
+    const files = openHardDiskFs(card, CPM_SLICE_BASE + 2);
+    files.write({ name: "A.COM", kind: "raw", data: bytes(300) });
+    expect([files.info().format, files.info().directoryEntries, files.info().totalBytes / 4096]).toEqual(["RomWBW hd512, slice 2", 512, 2044]);
+    expect([...card.written.keys()].at(-1)).toBe(2 * 16_640 + 256);
+    expect(openHardDiskFs(card).list().map((f) => f.name)).toEqual(["HELLO.TXT"]);
+  });
+
+  it("do not turn a kit's card with files on A: into one of RomWBW's", () => {
+    const card = sparseCpmCard(253_009);
+    openCpmDrive(card, drive("A")).write({ name: "A.COM", kind: "raw", data: bytes(300) });
+    const entry = new Uint8Array(512).fill(0xe5);
+    entry.fill(0, 0, 32).set([..."HELLO   TXT"].map((c) => c.charCodeAt(0)), 1);
+    card.writeSector(256, entry);
+    expect(readCpmCard(card)![0].label).toBe("A:");
+  });
+});
+
 describe("a CP/M card file in the File Manager and the Disk Explorer", () => {
   it("is a volume for each drive; files go in as CP/M's and come out again", async () => {
     const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "klive-cpm-card-")));
@@ -99,6 +159,24 @@ describe("a CP/M card file in the File Manager and the Disk Explorer", () => {
     expect([view.partition, view.partitions.length, view.info?.system, view.info?.format, view.regions]).toEqual([drive("B"), 16, "CP/M", "RC2014, B:", undefined]);
     expect(view.files.map((f) => f.name)).toEqual(["ALONGNAM.COM"]);
     expect(queryHardDisk(file).files).toEqual([]);
+    fs.rmSync(root, { recursive: true });
+  });
+
+  it("is a volume for each slice of a RomWBW card, with the partitions beside them", async () => {
+    const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "klive-slices-")));
+    const file = path.join(root, "romwbw.img");
+    const card = slicedCard("hd1k", 2);
+    const fd = fs.openSync(file, "w");
+    fs.writeSync(fd, card.readSector(0), 0, 512, 0);
+    fs.writeSync(fd, new Uint8Array((card.sectorCount - 2048) * 512).fill(0xe5), 0, undefined, 2048 * 512);
+    fs.closeSync(fd);
+    const drives = await openImageDrives(file);
+    expect(drives.map((d) => [d.role, d.name, d.partition])).toEqual([0, 1].map((n) => ["slice", "romwbw.img", CPM_SLICE_BASE + n]));
+    const view = queryHardDisk(file, { partition: CPM_SLICE_BASE + 1 });
+    expect([view.partition, view.info?.format, view.partitions.map((p) => p.slice ?? p.type)]).toEqual([CPM_SLICE_BASE + 1, "RomWBW hd1k, slice 1", [0, 1, 6]]);
+    // --- Nothing was formatted there; the picker keeps the slices all the same
+    const fat = queryHardDisk(file, { partition: 1 });
+    expect([fat.fsError !== undefined, fat.partitions.length]).toEqual([true, 3]);
     fs.rmSync(root, { recursive: true });
   });
 });

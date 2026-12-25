@@ -49,6 +49,26 @@ export function sparseCpmCard (sectorCount: number) {
   };
 }
 
+/** A RomWBW disk in memory, formatted: `hd1k` in a partition of type 2Eh, with a FAT partition after it, or `hd512` */
+export function slicedCard (layout: "hd1k" | "hd512", slices: number) {
+  const [from, sectors, at] = layout === "hd1k" ? [2048, 16_384, 32] : [0, 16_640, 256];
+  const end = from + slices * sectors;
+  const card = sparseCpmCard(end + 2048);
+  if (layout === "hd1k") {
+    const table = new Uint8Array(512);
+    const put = (n: number, type: number, first: number, count: number) => {
+      table[446 + n * 16 + 4] = type;
+      new DataView(table.buffer).setUint32(446 + n * 16 + 8, first, true);
+      new DataView(table.buffer).setUint32(446 + n * 16 + 12, count, true);
+    };
+    put(0, 0x2e, from, slices * sectors);
+    put(1, 0x06, end, 2048);
+    table.set([0x55, 0xaa], 510);
+    card.writeSector(0, table);
+  }
+  return Object.assign(card, { slice: (n: number) => from + n * sectors, directory: (n: number) => from + n * sectors + at });
+}
+
 /** The same as a file of the 128 MB cards' size: sixteen empty directories, the rest a hole that reads as zeros */
 export function cpmCardFile (filePath: string): string {
   const fd = fs.openSync(filePath, "w");

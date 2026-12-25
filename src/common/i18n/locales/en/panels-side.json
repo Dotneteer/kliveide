@@ -7400,6 +7400,14 @@
   "@panels.side.rc2014Serial.rts": {
     "context": "Tooltip of the RC2014 Serial side panel, which shows the user who debugs a program the serial chip of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label RTS."
   },
+  "panels.side.rc2014Serial.divisor": "Divides the chip's clock; 1 is 115,200 baud",
+  "@panels.side.rc2014Serial.divisor": {
+    "context": "Tooltip of the RC2014 Serial side panel, which shows the user who debugs a program the serial chip of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label DIV: the number the program wrote into the chip's divisor register, which sets the line's speed. Write the number 115,200 as your language does."
+  },
+  "panels.side.rc2014Serial.sending": "Characters the program wrote that have not left yet",
+  "@panels.side.rc2014Serial.sending": {
+    "context": "Tooltip of the RC2014 Serial side panel, which shows the user who debugs a program the serial chip of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label TX: the characters in the chip's transmit buffer."
+  },
   "panels.side.rc2014Serial.received": "Characters in the chip that the program has not read",
   "@panels.side.rc2014Serial.received": {
     "context": "Tooltip of the RC2014 Serial side panel, which shows the user who debugs a program the serial chip of an RC2014 (a Z80 computer kit built from plug-in circuit boards). Label RX."

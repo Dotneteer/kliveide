@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { CPM_SLICE_BASE } from "@common/diskfs/cpmCard";
+import { openHardDiskFs } from "@common/diskfs/hardDiskFs";
 import { bootRomWbw, hasRomWbw, romWbwCard } from "../harness/rc2014";
 
 /*
@@ -38,5 +40,18 @@ describe.skipIf(!hasRomWbw)("RC2014 Zed Pro with RomWBW", () => {
     const s = await bootRomWbw();
     s.machine.setDigitalButton(3, true);
     expect(s.waitForText("Boot [H=Help]:", 3000).text()).toContain("SWITCHES=0x08");
+  });
+
+  it("runs a program Klive put on a slice, and Klive reads what CP/M wrote there", async () => {
+    const card = romWbwCard();
+    const device = { sectorCount: card.sectors, readSector: (n: number) => card.read(n), writeSector: (n: number, data: Uint8Array) => void card.write(n, data) };
+    // --- LD C,9 / LD DE,0109h / CALL 5 / RET / "Klive$"
+    const program = Uint8Array.of(0x0e, 9, 0x11, 0x09, 0x01, 0xcd, 5, 0, 0xc9, ...Array.from("Klive was here$", (c) => c.charCodeAt(0)));
+    openHardDiskFs(device, CPM_SLICE_BASE + 1).write({ name: "HELLO.COM", kind: "raw", data: program });
+    // --- C: is the first slice, D: the second
+    const s = (await bootRomWbw(card)).waitForText("Boot [H=Help]:", 3000).type("C\n").waitForText("B>", 2000);
+    s.clearText().type("D:HELLO\n").waitForText("Klive was here").waitForText("B>");
+    s.clearText().type("PIP D:COPY.COM=D:HELLO.COM\n").waitForText("B>", 2000);
+    expect(openHardDiskFs(device, CPM_SLICE_BASE + 1).read("COPY.COM").subarray(0, program.length)).toEqual(program);
   });
 });

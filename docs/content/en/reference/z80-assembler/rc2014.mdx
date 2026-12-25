@@ -1,5 +1,5 @@
 ---
-description: "Assemble, run, debug, and export machine code for the RC2014 kits with the Klive assembler: .model RC2014, the Small Computer Monitor's functions, the ports of the serial chips, the paging and Compact Flash, where code goes, and the Intel HEX and ROM image exports."
+description: "Assemble, run, debug, and export machine code for the RC2014 kits with the Klive assembler: .model RC2014, the Small Computer Monitor's functions, the ports of the serial chips, the paging and Compact Flash, where code goes, running under CP/M 2.2, and the Intel HEX, ROM image and .COM exports."
 ---
 
 # RC2014 Development
@@ -7,7 +7,7 @@ description: "Assemble, run, debug, and export machine code for the RC2014 kits 
 Klive assembles machine code for the RC2014 kits, runs it in the emulated machine, debugs it at the source level, and
 exports it for a real kit.
 
-*Applies to: RC2014 Classic II, Mini II, Mini II CP/M, Pro, Zed Pro*
+*Applies to: RC2014 Classic II, Mini II, Mini II CP/M, Pro, Zed Pro, Zed II, Zed Pro II*
 
 ## Quick Start
 
@@ -58,7 +58,7 @@ Two more templates are programs that take the ROM's place: **rom** for the 68B50
 
 | Code at | Run and Debug | Kits |
 |---|---|---|
-| `$8000-$FBFF` | put it into the RAM and start it with the monitor's `G` command | all but the Zed Pro |
+| `$8000-$FBFF` | put it into the RAM and start it with the monitor's `G` command | all but the Zeds |
 | `$0000` and up | plug it in as the ROM; the Z80 starts it as after a RESET | all |
 
 Code with no `.org` starts at `$8000`. A program is in one of the two places, not in both, and `.bank` is not available.
@@ -67,9 +67,34 @@ Code with no `.org` starts at `$8000`. A program is in one of the two places, no
 goes back to it. The program starts at the entry point the build names, or at its lowest address.
 
 **As the ROM**, a program starts at `$0000` and has the whole machine, so it sets the stack itself. It can be 8K long on the
-Classic II, 16K on the Mini II and the Zed Pro, and 32K on the Pro. The monitor is not there, nor are its functions.
+Classic II, 16K on the Mini II and the Zeds, and 32K on the Pro. The monitor is not there, nor are its functions.
 
 **Inject** writes the code into the RAM without starting it. It does not write a ROM.
+
+### Under CP/M 2.2
+
+On the Mini II CP/M and the Pro, **Machine › RC2014 › Run Programs › Under CP/M 2.2** makes Run and Debug start CP/M from your ROM
+and card, and run the program there:
+
+```z80klive
+    .model RC2014
+    .org 0100H
+
+Start:
+    ld de,Greeting
+    ld c,9              ; BDOS: send the text at DE, up to a $
+    call 0005H
+    ret                 ; back to CP/M
+
+Greeting:
+    .defm "Hello from CP/M!"
+    .defb 13,10,"$"
+```
+
+- The first instruction is at `$0100`, and the program can use memory up to `$CFFF`, below CP/M.
+- The program is `KLIVE.COM` on a drive that exists only in Klive. It takes the place of the card's last drive, P: or H:, until the
+  machine restarts.
+- The unit tests and `klive run` do not start CP/M.
 
 ## The monitor's functions
 
@@ -97,12 +122,16 @@ The low byte of the address selects a port.
 | 10h-17h | with Compact Flash | the card's registers | the card's registers |
 | 30h | Mini II CP/M, Pro | puts the ROM back at `$0000` | the same |
 | 38h | Mini II CP/M, Pro | swaps the ROM for RAM, or back | the same |
-| 78h-7Bh | Zed Pro | the page number of each 16K window | nothing |
-| 7Ch | Zed Pro | bit 0 turns the paging on | nothing |
+| 78h-7Bh | the Zeds | the page number of each 16K window | nothing |
+| 7Ch | the Zeds | bit 0 turns the paging on | nothing |
 | 80h | Classic II, Mini II | the 68B50's control register | its status |
 | 81h | Classic II, Mini II | the character to send | the received character |
 | 80h, 82h | Pro, Zed Pro | the SIO's control registers, ports A and B | its status registers |
 | 81h, 83h | Pro, Zed Pro | the character to send, ports A and B | the received character |
+| 80h-87h | Zed II, Zed Pro II | the 16C550's registers | the same |
+| 88h-8Fh | Zed Pro II | the second 16C550's registers | the same |
+| C0h | with the clock module | the lines to the DS1302 | bit 0: the DS1302's data line |
+| D8h, D0h | with the sound module, revision 5 | the YM2149's register number; its value | D8h: the register's value |
 
 The boards leave some address bits out, so several ports answer at more than one address. The I/O log knows them all.
 
@@ -143,9 +172,52 @@ bit 2 that the chip takes one to send. Return from the interrupt with `EI` and `
 Klive has the SIO's asynchronous modes only. The **RC2014 Serial** panel counts how often a program chose a synchronous
 one.
 
+### The 16C550
+
+Its eight registers are at `$80` to `$87`, and `$88` to `$8F` for the second chip of the Zed Pro II. Bit 7 of register 3 puts the divisor into
+registers 0 and 1. The divisor 1 gives 115,200 baud:
+
+```z80klive
+    .model RC2014
+    .org 0000H
+
+Start:
+    ld a,83H
+    out (83H),a         ; the divisor is at 80H and 81H now
+    ld a,1
+    out (80H),a         ; 115,200 baud
+    xor a
+    out (81H),a
+    ld a,03H
+    out (83H),a         ; 8 data bits, 1 stop bit, no parity
+    ld a,01H
+    out (82H),a         ; the 16-character buffers on
+    ld a,22H
+    out (84H),a         ; RTS, which the chip handles itself from now on
+Wait:
+    in a,(85H)          ; the line status
+    and 20H             ; is there room to send?
+    jr z,Wait
+    ld a,'K'
+    out (80H),a
+Done:
+    halt
+    jr Done
+```
+
+In the line status, bit 0 says that a character has arrived, and bit 5 that the buffer takes one to send.
+
+### The clock and the sound module
+
+The clock module connects port C0h to a DS1302: bit 7 is the data line, bit 6 the clock line, bit 5 is 1 to read, and bit 4 selects the
+chip. Each byte goes out with its lowest bit first. The DS1302's datasheet has the commands.
+
+The YM2149 has the registers of the AY-3-8912 of the ZX Spectrum 128. It runs at a quarter of the Z80's clock, 1.8432 MHz, so the period of a
+tone is 115,200 divided by its frequency.
+
 ### Interrupts
 
-Both chips use the Z80's `INT` line. The 68B50 gives no vector, so use `IM 1` and put the handler at `$0038`. The SIO
+All these chips use the Z80's `INT` line. The 68B50 and the 16C550 give no vector, so use `IM 1` and put the handler at `$0038`. The SIO
 works with `IM 1` too, and gives its vector in `IM 2`. The monitor's ROM is at `$0038` while it is in; its
 functions can point the interrupt somewhere else.
 
@@ -156,13 +228,13 @@ functions can point the interrupt somewhere else.
 | Classic II | 8K of ROM, then nothing | RAM |
 | Mini II | 8K or 16K of ROM, then nothing | RAM |
 | Mini II CP/M, Pro | the ROM window, or 32K of RAM | RAM |
-| Zed Pro | any 16K page of ROM or RAM in each window | the same |
+| The Zeds | any 16K page of ROM or RAM in each window | the same |
 
 On the **Mini II CP/M and the Pro**, an access to port 38h swaps the ROM for RAM. An `IN` does it as well as an `OUT`, and
 the byte does not matter. A write below `$8000` while the ROM is in is lost, so copy code to the RAM above `$8000`, swap there,
 and copy it down.
 
-On the **Zed Pro**, the paging is off after a RESET, and all four windows show the first 16K of the ROM. There is no RAM, so a
+On the **Zeds**, the paging is off after a RESET, and all four windows show the first 16K of the ROM. There is no RAM, so a
 program cannot use the stack until it pages some in. Pages 00h to 1Fh are ROM and 20h to 3Fh are RAM:
 
 ```z80klive
@@ -182,16 +254,20 @@ Done:
     jr Done
 ```
 
-Klive does not emulate the commands that erase and write the Zed Pro's flash ROM.
+The Zeds' ROM is an SST39SF040 flash chip. A program can erase a sector of 4K and write a byte with the chip's own commands, which
+start with writes to `$5555` and `$2AAA` of the chip. Run such a program from the RAM: while the chip works, it does not give its
+contents. Klive takes the datasheet's times for this, 25 milliseconds for a sector and 20 microseconds for a byte. The guide says
+[how to save the chip](/en/guides/machines/rc2014/#romwbw-on-the-zeds).
 
 ## Export
 
-**Export code** and the `expc` command write one of two files:
+**Export code** and the `expc` command write one of three files:
 
 | Format | For | Rules |
 |---|---|---|
 | Intel HEX (`.hex`) | the monitor of a real kit: send the file over the serial line at its prompt, then type `G` and the address | |
 | ROM image (`-f bin`) | an EPROM programmer: a whole 64K chip, with the program in one 8K bank | only a program at `$0000` |
+| CP/M program (`-f com`) | a CP/M card: copy it there with the [File Manager](/en/guides/media/file-manager/) | the rules of CP/M above |
 
 `-bank` says which bank of the chip the program goes into, 0 to 7: `expc rom.bin -f bin -bank 3`. Set the kit's jumpers
 to the same bank.

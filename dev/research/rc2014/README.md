@@ -4,11 +4,11 @@ The hardware and software facts behind `dev/plans/RC2014_PLAN.md`. Every number 
 marks what no source read so far settles (collected in §12). **DERIVED** marks what Klive worked out from a cited source
 (a reading of a schematic, arithmetic); a test pins each of those once a core exists.
 
-Compiled 2026-12-24. Scope: the official kits Classic II, Mini II (with its CP/M Upgrade Kit), Pro and Zed / Zed Pro, and
-the modules in them. Third-party modules, the 8085 CPU module and the kits' predecessors are outside it.
+Compiled 2026-12-24, §7.3, §13 and §14 on 2026-12-25. Scope: the official kits Classic II, Mini II (with its CP/M Upgrade Kit),
+Pro, Zed / Zed Pro and Zed II / Zed Pro II, and the modules in them, and the DS1302 and YM2149 modules. Other modules, the 8085 CPU module and the kits' predecessors are outside it.
 
-Milestone 0 added the chips' datasheets, the monitor's own archive and the factory images. **Nothing has been run yet**:
-what a program does comes from its source or its bytes. §12 lists what is still open.
+Milestone 0 added the chips' datasheets, the monitor's own archive and the factory images. What a program does comes from its source or its bytes;
+**no real board has been asked anything**. §12 lists what is still open.
 
 ## 1. Sources
 
@@ -39,6 +39,14 @@ what a program does comes from its source or its bytes. §12 lists what is still
 | **GS** | Grant Searle, "Grant's 9-chip CP/M computer", `http://searle.x10host.com/cpm/index.html` | read 2026-12-24 |
 | **CBIOS** | GH `CPM/SIO2/cbios128.asm`, by line | SHA-1 `65a8fecb708b851fb7308addc4716702f816a887` |
 | **WBW** | `github.com/wwarthen/RomWBW` at `9cc8c03275f249f089453a036ecc7915805aaac1`: `LICENSE`, `Source/Images/ReadMe.txt`, `Source/Images/diskdefs`, `Source/HBIOS/{ide,sio,acia,hbios,cfg_RCZ80}.asm`, `Source/HBIOS/Config/RCZ80_std.asm`; and its System Guide, `wwarthen.github.io/RomWBW/SystemGuide/` | read 2026-12-24 |
+
+| **SCH-U2** | `.../2025/09/16C550-Twin-UART-Schematic.pdf`, "16C550 Twin Serial Module v1.1" | `9cbdad7416ed49fd7f01a83b63bc586f2303d64b` |
+| **SCH-U1** | `.../2025/03/16550-UART-v1.2.pdf`, the single one | `412636c799db98ad40b2487e243b5ab294b23f53` |
+| **UART-DS** | Texas Instruments, *TL16C550C*, SLLS177I | `84fe1ff2a21008ae7d3213be84e78831ab4e6277` |
+| **SCH-RTC** | `rc2014.co.uk`, "DS1302 RTC v2.pdf", the clock module's schematic (WEB `ds1302-real-time-clock-module-v2`) | `2eb1fa665f7a116c469c4d6ff91ee5c918b1c566` |
+| **RTC-DS** | Maxim, *DS1302 Trickle-Charge Timekeeping Chip* (web.archive.org's copy of datasheets.maximintegrated.com) | `a4c2ed7c5711333f602d3123959b72788fe118a8` |
+| **SCH-YM6** | `github.com/electrified/rc2014-ym2149`, schematic Rev 6.1 | `f46d84852cff352405b1a2722a4990867a272ecb` |
+| **SCH-YM5** | The same at `4b8af539`, `rc2014-ym2149-schematic.pdf`, Rev 5 | `eae652dac16f80af13d4782782fcc46ff91abff0` |
 
 **Everything here was read for facts** (plan D1). Where a page and a schematic disagree, the schematic wins:
 - WEB `rc2014-mini-ii-cp-m-upgrade-kit` says the paging circuit detects a **write** to port 48 or 56. SCH-M2C and SCH-PR
@@ -151,7 +159,14 @@ Reads do nothing (/WR enables U5B). A3 is not decoded.
 
 After RESET paging is off: the 670s' outputs float and R1-R8 pull them low, so **all four windows show ROM page 0**. RESET
 does not clear the page numbers; their power-on value is undefined. The flash's /PGM is on /WR, so a program can erase
-and write it with the chip's command sequence (SST39SF040).
+and write it with the chip's command sequence.
+
+**The flash's commands** (FLASH-DS): writes of AAh to 5555h, 55h to 2AAAh, then the command at 5555h; the chip compares A14-A0.
+A0h programs the byte of the next write, 1s to 0s only (20 us); 80h, then AAh, 55h again and 30h at an address erases its 4K sector
+(25 ms), or 10h at 5555h the chip (100 ms); 90h shows the ID, BFh at A0 = 0 and B7h at A0 = 1, until F0h. While it works, a read
+gives the complement of bit 7 of the byte (0 for an erase) and a bit 6 that changes at each read; writes are ignored. The
+times are the datasheet's maxima. RESET does not reach the chip. **DERIVED**: 5555h and 2AAAh are the *chip's* addresses, so on this
+board they are in ROM pages 1 and 0, and every window takes part through its own page.
 
 ## 7. Serial
 
@@ -224,7 +239,28 @@ and write it with the chip's command sequence (SST39SF040).
 
 ### 7.3 The 16C550 (Zed II, Zed Pro II)
 
-Not read yet: ports, clock, interrupts (Q9).
+Read from SCH-U2, SCH-U1 and UART-DS.
+
+- **Selected** by a 74HCT138 at A7 = 1, A4 = 0, M1 high and /IORQ low; A6, A5 and A3 choose one of 80h, 88h, A0h, A8h, C0h, C8h, E0h
+  and E8h by a jumper for each chip. A2-A0 are the register. WEB `16c550-twin-uart` and the module's shop page: as the only serial
+  module it is set to 80h. RomWBW looks at 80h, 88h, A0h and A8h (WBW `cfg_RCZ80.asm`). **88h for the Zed Pro II's second chip is
+  assumed** (Q12).
+- **Clock**: the bus clock (or CLK2, by a jumper), divided by 4 on the board: 1.8432 MHz. The chip's divisor 1 gives 115,200 baud. A bit is
+  16 of these clocks, 64 T-states; so a character of 8N1 lasts 640.
+- **Interrupts**: both INT outputs go through diodes and a gate to /INT. Nothing gives a vector: IM 1.
+- RESET reaches MR. CTS is pulled low (100K) and comes from the connector; DSR and DCD are grounded, RI is high; DTR, OUT1 and OUT2 go
+  nowhere. RTS goes to the terminal's CTS.
+- **Registers** (UART-DS): 0 RBR / THR, 1 IER (4 bits), 2 IIR / FCR, 3 LCR, 4 MCR (6 bits, bit 5 autoflow), 5 LSR, 6 MSR, 7 SCR; LCR bit 7
+  puts the divisor into 0 and 1. Master reset clears IER, FCR, LCR, MCR, sets IIR to 01h and LSR to 60h, and leaves SCR, the
+  divisor and the receive buffer.
+- **FIFOs**: 16 characters each way with FCR bit 0; IIR bits 7-6 are 11 then. The receive trigger is 1, 4, 8 or 14. An overrun with
+  the FIFO on loses the character in the shift register; off, the new one replaces the old.
+- **Interrupt causes** by priority: 06h line status (cleared by reading LSR), 04h data at the trigger (by reading below it), 0Ch
+  time-out: data, and no traffic for four characters' time (by reading), 02h transmitter empty (by reading IIR or writing THR), 00h modem status.
+- **Autoflow** (MCR bit 5 with RTS): the chip raises RTS at the trigger level and lowers it when the FIFO is empty; at the trigger level 14 it
+  waits for the 16th character's start.
+- **How programs find it**: RomWBW writes the scratch register, then tells a 16550C by its FIFOs and autoflow (WBW `uart.asm`), polls, and uses
+  autoflow.
 
 ## 8. Compact Flash (Pro, Zed, Mini II CP/M kit; SCH-CF)
 
@@ -336,12 +372,39 @@ docs write "Small Computer Monitor" in full.
 | Q4 | What an undriven read gives, and an IM 2 acknowledge with the ACIA | a program on a board. Until then FFh, assumed; SCM's search for a second ACIA speaks for it |
 | Q5 | How long a CompactFlash card stays busy | no fixed answer (CF-PM 5-1 gives only limits: DRQ for a write within 700 us); one assumed constant |
 | Q6 | Terms of CP/M 2.2 today and of CamelForth | only if Klive should ship them |
-| Q9 | The 16C550 modules | their pages and schematics |
 | Q11 | What the CF answers for a second drive that is not there, and the SIO's RR3-RR7 | a program on a board. Assumed: status 00h; 00h |
+| Q12 | Which address the Zed Pro II's second UART is jumpered to | its build guide. Assumed: 88h, the next one RomWBW looks at |
 
-Settled in milestone 0: Q1 (§6, §7, §8), Q2 (§11), Q7 (§8), Q8 (§9), Q10 (§4). FLASH-DS: the 39SF040 takes its commands as
-writes to 5555h and 2AAAh, erases 4K sectors and answers BFh, B7h to "Software ID"; Klive's version 1 leaves this out.
+Settled in milestone 0: Q1 (§6, §7, §8), Q2 (§11), Q7 (§8), Q8 (§9), Q10 (§4). Settled later: Q9 (§7.3).
 
 The designer's site has a page on AI (WEB `ai-policy`). It leaves people free to use it, but asks **not to be sent
 AI-written questions**. Questions for him are the project author's to write and send. **Never write to him, to Stephen
 Cousins or to the RC2014 group without asking the project author.**
+
+## 13. DS1302 clock module (optional; SCH-RTC, RTC-DS)
+
+Port **C0h** (or 0Ch by a jumper), fully decoded. OUT writes a latch that RESET clears: bit 7 the data line, bit 6 the clock line, bit 5
+1 = the chip drives the data line (/WE), bit 4 the chip enable. IN gives the data line in bit 0.
+
+- A transfer: CE high, a command byte, then data, bit 0 first. The chip takes a bit at the clock's rising edge and gives one at its falling
+  edge. CE low ends it. Command: bit 7 = 1, bit 6 = 1 RAM / 0 clock, bits 5-1 the address, bit 0 = 1 read; address 31 is a burst.
+- Clock registers 0-6: seconds (bit 7 = halt), minutes, hours (bit 7 = 12-hour mode, bit 5 PM), date, month, day of the week, year, BCD; 7
+  write protect (bit 7), 8 the trickle charger. A burst write of the clock must have all eight bytes. A read shows the time as it was at its start.
+- 31 bytes of RAM, kept by the battery with the time.
+- RomWBW looks for it at C0h, shows the date, and keeps its settings in the RAM (WBW `dsrtc.asm`; §9).
+
+## 14. YM2149 sound module (optional; SCH-YM5, SCH-YM6)
+
+The `electrified` module on GitHub. Two revisions matter to a program:
+
+| Revision | Select | Write | Read | Decoded |
+|---|---|---|---|---|
+| **5** | D8h | D0h | D8h | A7-A5 = 110, A4 = 1, A1 = 0; A3 chooses the two; A2 and A0 not |
+| **6.1, MSX** | A0h | A1h | A2h | A7-A4 by jumpers, A3 = A2 = 0 |
+| **6.1, ColecoVision** | 50h | 51h | 52h | the same |
+
+- Clock: the bus clock divided by 4 (or 2, by a jumper); /SEL high. RESET reaches the chip.
+- **Audio out**: left = B through 1K and C through 1K6; right = A through 1K and C through 1K6. **DERIVED**: C is 1/1.6 as loud as A or B.
+- RomWBW's mode `AYMODE_RC2014` is Revision 5's ports. Its standard ROM for these kits has no sound driver (`RCZ80_std.asm`
+  AYENABLE), but its `TUNE.COM` finds the module by itself.
+- A0h is also the 68B50's (§7.1): the MSX ports do not fit the Classic II and the Mini II. **DERIVED**.

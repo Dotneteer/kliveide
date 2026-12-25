@@ -57,7 +57,7 @@ function cardFiles (file) {
     height: 900,
     userHome: path.join(work, "user"),
     // --- The Machine type menu lists only favourites
-    globalSettings: { emuOptions: { machineFavorites: ["classic2", "pro", "zedpro"].map((modelId) => ({ machineId: "rc2014", modelId })) } }
+    globalSettings: { emuOptions: { machineFavorites: ["classic2", "pro", "zedpro", "zed2"].map((modelId) => ({ machineId: "rc2014", modelId })) } }
   });
   const { app, ide, cmd, sleep } = klive;
   try {
@@ -347,6 +347,32 @@ function cardFiles (file) {
       await ideText(/A>$/);
       await type("B:TINY\n");
       check(await ideText(/Klive on a card/), "the file the IDE put there runs in CP/M");
+      // --- Run under CP/M (milestone g): the program is KLIVE.COM on a drive that is not on the card
+      const codeFile = path.join(projects, "romcheck", "code", "code.kz80.asm");
+      const kept = fs.readFileSync(codeFile, "utf8");
+      const before = fs.readFileSync(card);
+      fs.writeFileSync(codeFile, ' .model RC2014\n .org 100h\nStart:\n ld de,Text\n ld c,9\n call 5\n ret\nText: .defm "RUN UNDER CPM$"\n');
+      check(await menu("rc2014_run_cpm"), "the Pro can run programs under CP/M");
+      await ide.bringToFront();
+      await cmd("run", 8000);
+      check(await ideText(/P:KLIVE\s+RUN UNDER CPM\s+A>\s*$/), "Run starts the program under CP/M, and it returns to the prompt");
+      check(fs.readFileSync(card).equals(before), "and the card is as it was");
+      await cmd("bp-set $0100", 1000);
+      await cmd("debug", 9000);
+      check(await until(() => ide.evaluate(() => /Paused/i.test(document.body.innerText)), 15000), "Debug stops at a breakpoint in it");
+      await cmd("bp-ea", 500);
+      await cmd("em-stop", 1500);
+      fs.writeFileSync(codeFile, kept);
+      await menu("rc2014_run_monitor");
+      await cmd("em-start", 2500);
+      await type(" ");
+      await sleep(500);
+      await type("X");
+      await sleep(500);
+      await type("Y");
+      await ideText(/A>$/);
+      await type("B:TINY\n");
+      await ideText(/Klive on a card/);
       await shot(emu, "cpm");
       await shot(ide, "cpm-ide");
       // --- The panels
@@ -379,6 +405,51 @@ function cardFiles (file) {
       check(/PG0 [0-9A-F]{2} PG1/.test(memory) && /C000 M31/.test(memory), `the Memory panel has the four windows (${memory})`);
       await shot(emu, "zed");
       await shot(ide, "zed-ide");
+
+      // --- The Zed II: a 16C550, the clock and the sound module, the flash chip into a file, and a slice of a RomWBW card
+      check(await menu("machine_rc2014_zed2"), "the machine menu has the RC2014 Zed II");
+      await sleep(3000);
+      await menu("rc2014_rom_file");
+      await menu("rc2014_rtc");
+      await menu("rc2014_sound_rev5");
+      await sleep(2000);
+      const saved = path.join(work, "saved.rom");
+      const card = path.join(work, "romwbw.img");
+      fs.copyFileSync(path.join(REPO_ROOT, ".local/rc2014/romwbw/hd1k_combo.img"), card);
+      const hello = path.join(work, "hello.com");
+      // --- LD DE,text / LD C,9 / JP 5 (print a string)
+      fs.writeFileSync(hello, Buffer.from("1108010e09c305004b6c697665206f6e206120736c69636524", "hex"));
+      await ide.bringToFront();
+      await cmd("em-stop", 1500);
+      await app.evaluate(({ dialog }, [f, s]) => {
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] });
+        dialog.showSaveDialog = async () => ({ canceled: false, filePath: s });
+      }, [card, saved]);
+      check(await menu("rc2014_cf_select"), "the Zed II takes a RomWBW card");
+      await ide.bringToFront();
+      await cmd(`disk add "${card}" "${hello}" -slice 1`, 2000);
+      await cmd("show-serial-terminal", 2000);
+      await cmd("em-start", 4000);
+      check(await ideText(/UART0: IO=0x80 16550C[\s\S]*Boot \[H=Help\]: $/), "RomWBW finds the 16C550");
+      check(await ideText(/DSRTC: MODE=STD IO=0xC0 \w{3} 20\d\d-/), "and the clock module, with a date");
+      const uart = await panel("RC2014 Serial");
+      check(/CHIP 16C550/.test(uart) && /LCR 03/.test(uart) && /BAUD 115200/.test(uart), `the Serial panel has the 16C550 in words (${uart})`);
+      await shot(ide, "zed2-ide");
+      await menu("rc2014_rom_save");
+      check(await until(() => fs.existsSync(saved) && fs.readFileSync(saved).equals(fs.readFileSync(romwbw))), "the ROM chip is saved as it is");
+      await emu.bringToFront();
+      await emu.keyboard.type("C\n", { delay: 60 });
+      await ideText(/B>$/);
+      await emu.keyboard.type("D:HELLO\n", { delay: 60 });
+      check(await ideText(/Klive on a slice/), "the file the IDE put on slice 1 runs in CP/M");
+      // --- RomWBW's own player looks for the sound module; its tunes are in user area 3
+      await emu.keyboard.type("C:\nB:PIP C:ATTACK.PT3=C:ATTACK.PT3[G3]\n", { delay: 60 });
+      await sleep(3000);
+      await emu.keyboard.type("TUNE ATTACK.PT3\n", { delay: 60 });
+      check(await ideText(/Sound Module[\s\S]*Playing/), "RomWBW's player finds the sound module and plays");
+      await shot(emu, "zed2");
+      await ide.bringToFront();
+      await cmd("em-stop", 1500);
     } else {
       console.log("skip RomWBW: no ROM (npm run rc2014-roms:fetch)");
     }

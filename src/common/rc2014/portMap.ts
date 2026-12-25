@@ -1,7 +1,17 @@
 import type { IoOperation, IoPortInfo, IoPortMap } from "@common/ioLog/ioLog";
-import { RC2014_MEMORY, RC2014_SERIAL, rc2014HasPageRegister, type Rc2014Profile } from "@emu/machines/rc2014/rc2014Profiles";
+import { RC2014_MEMORY, RC2014_SERIAL, rc2014HasPageRegister, rc2014HasUart, type Rc2014Profile, type Rc2014Sound } from "@emu/machines/rc2014/rc2014Profiles";
 import { CF_COMMANDS, CF_ERROR_BITS, CF_FEATURES, CF_STATUS_BITS } from "./cfRegisters";
-import { ACIA_CONTROL_VALUES, ACIA_STATUS_BITS, SIO_RR0_BITS, SIO_RR1_BITS, SIO_WRITE_VALUES } from "./uartRegisters";
+import {
+  ACIA_CONTROL_VALUES,
+  ACIA_STATUS_BITS,
+  SIO_RR0_BITS,
+  SIO_RR1_BITS,
+  SIO_WRITE_VALUES,
+  UART_CAUSE_VALUES,
+  UART_LSR_BITS,
+  UART_MSR_BITS,
+  UART_WRITE_VALUES
+} from "./uartRegisters";
 
 /*
  * The RC2014's ports (`dev/research/rc2014/README.md` §5, §7; `wasm/rc2014/rc2014-config.c`). A module decodes the low byte of
@@ -27,7 +37,19 @@ export const RC2014_DEVICES = {
   /** The SIO's control ports: plus the register's number, plus 8 for channel B, plus 16 for a read */
   sioControl: 0x20,
   /** The SIO's data ports: plus 1 for a write, plus 2 for channel B */
-  sioData: 0x40
+  sioData: 0x40,
+  /** The clock module */
+  rtcIn: 0x44,
+  rtcOut: 0x45,
+  /** The sound module; revision 5 selects and reads at one port, which the port decoder names `psgRegister` */
+  psgSelect: 0x46,
+  psgData: 0x47,
+  psgRead: 0x48,
+  psgRegister: 0x49,
+  /** The 16C550s: plus the register, plus 8 for a write, plus 16 for the second chip */
+  uart: 0x50,
+  /** Their divisor, which LCR puts in registers 0 and 1: plus the byte, plus 2 for a write, plus 4 for the second chip */
+  uartDivisor: 0x70
 } as const;
 
 type PortModule = { ports: IoPortInfo[]; operations: IoOperation[] };
@@ -133,6 +155,99 @@ const SIO: PortModule = {
   operations: sioChannels.flatMap((c) => c.operations)
 };
 
+/** The 16C550's registers (RP §7.3); two are another one to a write */
+const UART_REGISTERS = [
+  { name: "DATA", write: "sends a character", read: "the received character" },
+  { name: "IER", write: "interrupts", read: "interrupts" },
+  { name: "FCR", write: "FIFOs", readName: "IIR", read: "the interrupt's cause" },
+  { name: "LCR", write: "format, divisor", read: "format, divisor" },
+  { name: "MCR", write: "RTS, autoflow", read: "RTS, autoflow" },
+  { name: "LSR", read: "buffers and errors" },
+  { name: "MSR", read: "modem pins" },
+  { name: "SCRATCH", write: "a byte for the program", read: "a byte for the program" }
+];
+/** The chips at 80h and 88h. ASSUMED: the second one's place (RP Q12) */
+const uart = (chip: number, name: string): PortModule => {
+  const device = RC2014_DEVICES.uart + 16 * chip;
+  const divisor = RC2014_DEVICES.uartDivisor + 4 * chip;
+  return {
+    ports: UART_REGISTERS.map((r, n) => ({
+      device: device + 8 + n,
+      port: 0x80 + 8 * chip + n,
+      name: `${name} ${r.name}`,
+      write: r.write,
+      ...(r.readName && { readName: `${name} ${r.readName}` }),
+      read: r.read,
+      values: UART_WRITE_VALUES[n]
+    })),
+    operations: [
+      ...UART_REGISTERS.flatMap((r, n) => [
+        {
+          device: device + n,
+          name: `${name} ${r.readName ?? r.name}`,
+          effect: r.read,
+          text: n === 0,
+          bits: { 5: UART_LSR_BITS, 6: UART_MSR_BITS }[n],
+          values: n === 2 ? UART_CAUSE_VALUES : UART_WRITE_VALUES[n]
+        },
+        { device: device + 8 + n, name: `${name} ${r.name}`, effect: r.write ?? "nothing", text: n === 0, values: UART_WRITE_VALUES[n] }
+      ]),
+      ...["DLL", "DLM"].flatMap((r, n) =>
+        [0, 2].map((write) => ({ device: divisor + n + write, name: `${name} ${r}`, effect: `the divisor's ${n ? "high" : "low"} byte` }))
+      )
+    ]
+  };
+};
+
+/** The clock module (RP §13): a latch on the chip's three wires */
+const RTC_OUT_BITS = ["", "", "", "", "CE", "read", "clock", "data"];
+const RTC: PortModule = {
+  ports: [{ device: RC2014_DEVICES.rtcOut, port: 0xc0, name: "CLOCK CHIP", write: "the DS1302's wires", read: "bit 0 is its data" }],
+  operations: [
+    { device: RC2014_DEVICES.rtcIn, name: "CLOCK CHIP", effect: "bit 0 is the DS1302's data" },
+    { device: RC2014_DEVICES.rtcOut, name: "CLOCK CHIP", effect: "the DS1302's wires", bits: RTC_OUT_BITS }
+  ]
+};
+
+/** The YM2149's registers */
+const PSG_REGISTERS: Record<number, string> = Object.fromEntries(
+  [
+    ...["A", "B", "C"].flatMap((c) => [`period ${c} low`, `period ${c} high`]),
+    "noise period",
+    "mixer",
+    ...["A", "B", "C"].map((c) => `volume ${c}`),
+    "envelope low",
+    "envelope high",
+    "envelope shape",
+    "port A",
+    "port B"
+  ].map((name, n) => [n, name])
+);
+const PSG = {
+  select: { device: RC2014_DEVICES.psgSelect, name: "YM2149 REGISTER", effect: "selects a register", values: PSG_REGISTERS },
+  data: { device: RC2014_DEVICES.psgData, name: "YM2149 DATA", effect: "sets the register" },
+  read: { device: RC2014_DEVICES.psgRead, name: "YM2149 READ", effect: "the selected register" }
+};
+/** The sound module (RP §14): revision 5's ports leave A2 and A0 out, revision 6 has three */
+const sound = (at: Exclude<Rc2014Sound, "none">): PortModule => {
+  const base = at === "msx" ? 0xa0 : 0x50;
+  const { select, data, read } = PSG;
+  return {
+    ports:
+      at === "rev5"
+        ? [
+            { device: select.device, port: 0xd8, mask: 0xfa, name: select.name, write: select.effect, readName: read.name, read: read.effect, values: PSG_REGISTERS },
+            { device: data.device, port: 0xd0, mask: 0xfa, name: data.name, write: data.effect }
+          ]
+        : [
+            { device: select.device, port: base, name: select.name, write: select.effect, values: PSG_REGISTERS },
+            { device: data.device, port: base + 1, name: data.name, write: data.effect },
+            { device: read.device, port: base + 2, name: read.name, read: read.effect }
+          ],
+    operations: [select, data, read]
+  };
+};
+
 /** What a page number of the Zed is: 00h-1Fh ROM, 20h-3Fh RAM, 40h-7Fh nothing, and bit 7 is not looked at */
 const ZED_PAGE_VALUES: Record<number, string> = Object.fromEntries(
   Array.from({ length: 256 }, (_, n) => [n, n & 0x40 ? "nothing" : `${n & 0x20 ? "RAM" : "ROM"} page ${n & 0x1f}`])
@@ -199,10 +314,10 @@ const ZED_PAGING: PortModule = (() => {
   };
 })();
 
-/** The ports of a kit, with or without the Digital I/O module */
+/** The ports of a kit with the modules plugged in beside it */
 export function rc2014PortMapOf(
   kit: Pick<Rc2014Profile, "memory" | "serial" | "compactFlash">,
-  options: { digitalIo: boolean }
+  options: { digitalIo: boolean; rtc?: boolean; sound?: Rc2014Sound }
 ): IoPortMap {
   const modules: PortModule[] = [];
   if (options.digitalIo) modules.push(DIGITAL_IO);
@@ -211,5 +326,12 @@ export function rc2014PortMapOf(
   if (kit.compactFlash) modules.push(compactFlash(kit.memory === RC2014_MEMORY.mini2cpm ? 0xff : 0x7f));
   if (kit.serial === RC2014_SERIAL.acia) modules.push(ACIA);
   if (kit.serial === RC2014_SERIAL.sio) modules.push(SIO);
+  if (rc2014HasUart(kit.serial)) {
+    const two = kit.serial === RC2014_SERIAL.uart2;
+    modules.push(uart(0, two ? "UART A" : "UART"));
+    if (two) modules.push(uart(1, "UART B"));
+  }
+  if (options.rtc) modules.push(RTC);
+  if (options.sound && options.sound !== "none") modules.push(sound(options.sound));
   return { mask: 0xff, ports: modules.flatMap((m) => m.ports), operations: modules.flatMap((m) => m.operations) };
 }

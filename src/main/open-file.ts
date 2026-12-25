@@ -34,9 +34,10 @@ import {
   placeTec1gCode,
   tec1gPlacementOptionsOf
 } from "@common/tec1g/codePlacement";
-import { rc2014ProfileOf, rc2014RomSizeOf } from "@emu/machines/rc2014/rc2014Profiles";
-import { describeRc2014PlacementProblem, isRc2014PlacementProblem, placeRc2014Code, rc2014RunRefusal } from "@common/rc2014/codePlacement";
+import { rc2014ProfileOf, rc2014RomSizeOf, rc2014RunsUnderCpm } from "@emu/machines/rc2014/rc2014Profiles";
+import { describeRc2014PlacementProblem, isRc2014PlacementProblem, placeRc2014Code, rc2014ComImage, rc2014RunRefusal } from "@common/rc2014/codePlacement";
 import { offerRc2014Monitor } from "./machine-menus/rc2014-menus";
+import { CPM_PROGRAM_START } from "@common/cpm/comProgram";
 import { describeMbc2PlacementProblem, isMbc2PlacementProblem, placeMbc2Code } from "@common/mbc2/codePlacement";
 import { c64ModelRefusal, type C64Part } from "@emu/machines/commodore/c64/c64Profiles";
 import type { CodeToInject } from "@common/abstractions/CodeToInject";
@@ -221,7 +222,11 @@ async function loadIntelHexProgram(filename: string): Promise<string | undefined
   if (isIntelHexProblem(image)) return describeIntelHexProblem(image, path.basename(filename));
   const segments = image.segments.map((s) => ({ startAddress: s.address, emittedCode: s.data }));
   let placement: { segments: { startAddress: number; emittedCode: ArrayLike<number> }[]; entry: number };
-  if (machineId === MI_RC2014) {
+  if (machineId === MI_RC2014 && rc2014RunsUnderCpm(rc2014ProfileOf(emulatorState?.modelId), emulatorState?.config)) {
+    const com = rc2014ComImage(segments, image.start);
+    if ("code" in com) return describeRc2014PlacementProblem(com);
+    placement = { segments, entry: CPM_PROGRAM_START };
+  } else if (machineId === MI_RC2014) {
     const rc2014 = placeRc2014Code(segments, image.start, rc2014RomSizeOf(emulatorState?.modelId));
     if (isRc2014PlacementProblem(rc2014)) return describeRc2014PlacementProblem(rc2014);
     if (rc2014.target === "ram" && !(await offerRc2014Monitor())) return rc2014RunRefusal(rc2014ProfileOf(emulatorState?.modelId));

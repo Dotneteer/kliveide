@@ -13,16 +13,27 @@
 #define RC2014_MEMORY_MINI2_CPM 3u
 #define RC2014_MEMORY_ZED 4u
 #define RC2014_MEMORY_COUNT 5u
-/* --- Serial: none, the 68B50 at 80h-BFh (RP §7.1), or the SIO/2 at 80h-87h (RP §7.2) */
+/* --- Serial: none, the 68B50 at 80h-BFh (RP §7.1), the SIO/2 at 80h-87h (RP §7.2), or 16C550s: one at 80h-87h, or two, the
+   second at 88h-8Fh (RP §7.3) */
 #define RC2014_SERIAL_NONE 0u
 #define RC2014_SERIAL_ACIA 1u
 #define RC2014_SERIAL_SIO 2u
-/* --- The Digital I/O module at port 0, or not (RP §10); the Compact Flash module at 10h-17h, or not (RP §8) */
+#define RC2014_SERIAL_UART 3u
+#define RC2014_SERIAL_UART2 4u
+/* --- The Digital I/O module at port 0, or not (RP §10); the Compact Flash module at 10h-17h, or not (RP §8); the clock module
+   at C0h, or not (RP §13) */
+/* --- The sound module (RP §14): none; revision 5 at D8h and D0h; revision 6 at A0h (MSX) or 50h (ColecoVision) */
+#define RC2014_SOUND_NONE 0u
+#define RC2014_SOUND_REV5 1u
+#define RC2014_SOUND_MSX 2u
+#define RC2014_SOUND_COLECO 3u
 
 static uint8_t rc2014MemoryModule = RC2014_MEMORY_CLASSIC;
 static uint8_t rc2014SerialModule = RC2014_SERIAL_ACIA;
 static uint8_t rc2014DigitalModule = 1u;
 static uint8_t rc2014CfModule;
+static uint8_t rc2014ClockModule;
+static uint8_t rc2014SoundModule;
 
 /*
  * What answers a port, and the I/O log's device numbers (`src/common/rc2014/portMap.ts`). The table holds the even ones;
@@ -52,6 +63,20 @@ static uint8_t rc2014CfModule;
 #define RC2014_DEVICE_SIO_READ 0x10u
 #define RC2014_DEVICE_SIO_DATA_A 0x40u
 #define RC2014_DEVICE_SIO_DATA_B 0x42u
+/* The clock module, and the sound module: its register select, its data, and what a read gives. On revision 5 one port selects
+   and reads: the table has RC2014_DEVICE_PSG_REGISTER for it, the log the one it was */
+#define RC2014_DEVICE_RTC_IN 0x44u
+#define RC2014_DEVICE_RTC_OUT 0x45u
+#define RC2014_DEVICE_PSG_SELECT 0x46u
+#define RC2014_DEVICE_PSG_DATA 0x47u
+#define RC2014_DEVICE_PSG_READ 0x48u
+#define RC2014_DEVICE_PSG_REGISTER 0x49u
+/* The 16C550s: plus the register, 8 for a write, 16 for the second chip. While LCR has the divisor in registers 0 and 1, the log
+   names that: plus the byte, 2 for a write, 4 for the second chip */
+#define RC2014_DEVICE_UART 0x50u
+#define RC2014_DEVICE_UART_WRITE 0x08u
+#define RC2014_DEVICE_UART_B 0x10u
+#define RC2014_DEVICE_UART_DIVISOR 0x70u
 #define RC2014_DEVICE_NONE 0xffu
 
 static inline uint8_t rc2014HasPageRegister(void) {
@@ -73,6 +98,20 @@ static void rc2014BuildPortTable(void) {
                                      RC2014_DEVICE_SIO_CONTROL + RC2014_DEVICE_SIO_CHANNEL_B, RC2014_DEVICE_SIO_DATA_B};
       device = sio[port & 3u];
     }
+    /* --- A7 = 1 and A4 = 0; A6, A5 and A3 are the jumper's, A2-A0 the register (RP §7.3) */
+    if (rc2014SerialModule >= RC2014_SERIAL_UART && (port & 0xf8u) == 0x80u) device = RC2014_DEVICE_UART + (port & 7u);
+    if (rc2014SerialModule == RC2014_SERIAL_UART2 && (port & 0xf8u) == 0x88u) {
+      device = RC2014_DEVICE_UART + RC2014_DEVICE_UART_B + (port & 7u);
+    }
+    if (rc2014ClockModule && port == 0xc0u) device = RC2014_DEVICE_RTC_IN;
+    /* --- Revision 5: 110x xx0x with A4 = 1, A3 picks the register's port. Revision 6: three ports at the base (RP §14) */
+    if (rc2014SoundModule == RC2014_SOUND_REV5 && (port & 0xf2u) == 0xd0u) {
+      device = (port & 8u) ? RC2014_DEVICE_PSG_REGISTER : RC2014_DEVICE_PSG_DATA;
+    }
+    if ((rc2014SoundModule == RC2014_SOUND_MSX && port >= 0xa0u && port <= 0xa2u) ||
+        (rc2014SoundModule == RC2014_SOUND_COLECO && port >= 0x50u && port <= 0x52u)) {
+      device = RC2014_DEVICE_PSG_SELECT + (port & 3u);
+    }
     /* --- 30h-37h and 38h-3Fh. The Pro's card does not look at A7, the Mini II's kit does (RP §5) */
     if (rc2014HasPageRegister() && ((rc2014MemoryModule == RC2014_MEMORY_PRO ? port & 0x7fu : port) & 0xf0u) == 0x30u) {
       device = (port & 8u) ? RC2014_DEVICE_PAGE_FLIP : RC2014_DEVICE_ROM_IN;
@@ -92,11 +131,15 @@ static void rc2014BuildPortTable(void) {
 }
 
 /* The model's modules, before power-on */
-void rc2014Configure(uint32_t memory, uint32_t serial, uint32_t digital, uint32_t compactFlash) {
+void rc2014Configure(uint32_t memory, uint32_t serial, uint32_t digital, uint32_t compactFlash, uint32_t clock, uint32_t sound) {
   rc2014MemoryModule = memory < RC2014_MEMORY_COUNT ? (uint8_t)memory : RC2014_MEMORY_CLASSIC;
-  rc2014SerialModule = serial <= RC2014_SERIAL_SIO ? (uint8_t)serial : RC2014_SERIAL_NONE;
+  rc2014SerialModule = serial <= RC2014_SERIAL_UART2 ? (uint8_t)serial : RC2014_SERIAL_NONE;
   rc2014DigitalModule = digital ? 1u : 0u;
   rc2014CfModule = compactFlash ? 1u : 0u;
+  rc2014ClockModule = clock ? 1u : 0u;
+  /* --- The 68B50 has A0h too: the sound card cannot be there beside it */
+  const uint8_t collides = rc2014SerialModule == RC2014_SERIAL_ACIA && sound == RC2014_SOUND_MSX;
+  rc2014SoundModule = sound <= RC2014_SOUND_COLECO && !collides ? (uint8_t)sound : RC2014_SOUND_NONE;
 }
 
 /* The device that answers an address, for the tests of the port map */

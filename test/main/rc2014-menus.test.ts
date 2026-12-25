@@ -11,7 +11,7 @@ const state = vi.hoisted(() => ({
   media: {} as Record<string, unknown>
 }));
 const emuApi = vi.hoisted(() => ({ issueMachineCommand: vi.fn() }));
-const electron = vi.hoisted(() => ({ dialog: { showOpenDialog: vi.fn(), showMessageBox: vi.fn() } }));
+const electron = vi.hoisted(() => ({ dialog: { showOpenDialog: vi.fn(), showSaveDialog: vi.fn(), showMessageBox: vi.fn() } }));
 vi.mock("electron", () => ({ app: { getPath: () => "/tmp" }, ...electron, BrowserWindow: class {} }));
 const store = vi.hoisted(() => ({ dispatch: vi.fn() }));
 vi.mock("@main/main-store", () => ({ mainStore: { getState: () => state, dispatch: store.dispatch } }));
@@ -32,6 +32,9 @@ import {
   MC_RC2014_CLOCK,
   MC_RC2014_ROM_FILE,
   MC_RC2014_ROM_PAGE,
+  MC_RC2014_RTC,
+  MC_RC2014_RUN,
+  MC_RC2014_SOUND,
   MI_RC2014
 } from "@common/machines/constants";
 import { MachineControllerState } from "@abstractions/MachineControllerState";
@@ -57,9 +60,9 @@ describe("the RC2014's Machine menu", () => {
 
   it("offers the ROM chip, the Digital I/O module, the terminal and the serial line, the defaults checked", () => {
     expect(machineMenuRegistry[MI_RC2014].hardwareItems).toBe(rc2014HardwareRenderer);
-    expect(items().flatMap((i) => i.id ?? [])).toEqual(["rc2014_rom", "rc2014_digital_io", "rc2014_terminal", "rc2014_serial", "rc2014_io_log"]);
+    expect(items().flatMap((i) => i.id ?? [])).toEqual(["rc2014_rom", "rc2014_digital_io", "rc2014_rtc", "rc2014_sound", "rc2014_terminal", "rc2014_serial", "rc2014_io_log"]);
     const checked = all().filter((i) => i.checked).map((i) => i.id);
-    expect(checked).toEqual(["rc2014_rom_scm", "rc2014_digital_io", "rc2014_terminal_24", "rc2014_terminal_green"]);
+    expect(checked).toEqual(["rc2014_rom_scm", "rc2014_digital_io", "rc2014_sound_none", "rc2014_terminal_24", "rc2014_terminal_green"]);
     const ids = all().flatMap((i) => i.id ?? []);
     expect(new Set(ids).size).toBe(ids.length);
   });
@@ -82,6 +85,53 @@ describe("the RC2014's Machine menu", () => {
     expect([item("rc2014_rom_last").checked, item("rc2014_rom_bank"), !!item("rc2014_clock"), !!item("rc2014_cf")]).toEqual([true, undefined, true, true]);
     expect(await offerRc2014Monitor()).toBe(false);
     expect(electron.dialog.showMessageBox).not.toHaveBeenCalled();
+  });
+
+  it("plugs in the clock and the sound module, which has no A0h beside the 68B50", async () => {
+    const sounds = () => (item("rc2014_sound").submenu as MachineMenuItem[]).map((i) => i.id);
+    expect(sounds()).toEqual(["rc2014_sound_none", "rc2014_sound_rev5", "rc2014_sound_coleco"]);
+    await click("rc2014_rtc");
+    expect(newConfig()).toEqual({ [MC_RC2014_RTC]: true });
+    state.emulatorState.modelId = "zed2";
+    expect(sounds()).toContain("rc2014_sound_msx");
+    await click("rc2014_sound_msx");
+    expect(newConfig()).toEqual({ [MC_RC2014_SOUND]: "msx" });
+  });
+
+  it("saves the Zed's flash chip as the machine has it, and never without being told where", async () => {
+    expect(item("rc2014_rom_save")).toBeUndefined();
+    state.emulatorState.modelId = "zed2";
+    expect(item("rc2014_rom_save").enabled).toBe(false);
+    const folder = mkdtempSync(join(tmpdir(), "rc2014-"));
+    state.emulatorState.config = { [MC_RC2014_ROM_FILE]: join(folder, "zed.rom") };
+    const chip = Uint8Array.of(1, 2, 3);
+    emuApi.issueMachineCommand.mockResolvedValue(chip);
+    electron.dialog.showSaveDialog.mockResolvedValueOnce({ canceled: true });
+    await click("rc2014_rom_save");
+    expect(electron.dialog.showSaveDialog.mock.calls[0].at(-1).defaultPath).toBe(join(folder, "zed-saved.rom"));
+    electron.dialog.showSaveDialog.mockResolvedValueOnce({ canceled: false, filePath: join(folder, "new.rom") });
+    await click("rc2014_rom_save");
+    expect(emuApi.issueMachineCommand).toHaveBeenLastCalledWith("custom", "romChip");
+    expect(new Uint8Array(readFileSync(join(folder, "new.rom")))).toEqual(chip);
+    // --- Run left the user's own program in the socket
+    emuApi.issueMachineCommand.mockResolvedValue(undefined);
+    await click("rc2014_rom_save");
+    expect(electron.dialog.showMessageBox).toHaveBeenCalledTimes(1);
+    expect(electron.dialog.showSaveDialog).toHaveBeenCalledTimes(2);
+    rmSync(folder, { recursive: true });
+  });
+
+  it("offers to run programs under CP/M on the kits that run it from a card", async () => {
+    for (const modelId of ["classic2", "mini2", "zedpro"]) {
+      state.emulatorState.modelId = modelId;
+      expect(item("rc2014_run"), modelId).toBeUndefined();
+    }
+    state.emulatorState.modelId = "pro";
+    expect(all().filter((i) => i.checked && i.id?.startsWith("rc2014_run")).map((i) => i.id)).toEqual(["rc2014_run_monitor"]);
+    await click("rc2014_run_cpm");
+    expect(emuApi.issueMachineCommand).toHaveBeenLastCalledWith("custom", "run:cpm");
+    state.emulatorState.config = { [MC_RC2014_RUN]: "cpm" };
+    expect(item("rc2014_run_cpm").checked).toBe(true);
   });
 
   it("has banks only for a chip with more than one, named for a factory image, and moves the jumpers live", async () => {

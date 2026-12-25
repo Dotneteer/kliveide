@@ -14,7 +14,7 @@
  * nothing, and bit 7 is not looked at. With paging off all four windows show ROM page 0, so there is no RAM then.
  *
  * ASSUMED: a read that nothing answers gives FFh; the data bus has no pull-ups on the schematics (RP §4, Q4). The CPU
- * cannot write the ROM. On the Pro a write under the ROM is lost, not taken by the RAM behind it (RP §5).
+ * cannot write the ROM; the Zed's is a flash chip, whose commands are writes (`sst39sf040.c`). On the Pro a write under the ROM is lost, not taken by the RAM behind it (RP §5).
  */
 
 #define RC2014_PAGE_SHIFT 13u
@@ -91,14 +91,40 @@ static inline uint32_t rc2014WritePlace(uint16_t address) {
   return base == RC2014_PAGE_NONE ? base : base + (address & (RC2014_PAGE_SIZE - 1u));
 }
 
+/* The Zed's ROM chip (RP §6): its /WE is on /WR. The other kits' chips take no write */
+#define FLASH_BYTES rc2014Store
+#define FLASH_TACTS(microseconds) (rc2014Clock / 100000u * (microseconds) / 10u * rc2014ClockMultiplier)
+#include "../../../common/wasm/sst39sf040.c"
+_Static_assert(FLASH_SIZE == RC2014_ROM_SIZE, "The store's ROM is not the flash chip's size");
+
+/* The memory as the CPU would read it, without what the read does */
 static inline uint8_t rc2014PeekMemory(uint16_t address) {
   const uint32_t place = rc2014ReadPlace(address);
-  return place == RC2014_PAGE_NONE ? 0xffu : rc2014Store[place];
+  if (place == RC2014_PAGE_NONE) return 0xffu;
+  return place < RC2014_ROM_SIZE && flashAnswers() ? flashPeek(place) : rc2014Store[place];
 }
 static inline void rc2014PokeMemory(uint16_t address, uint8_t value) {
   const uint32_t place = rc2014WritePlace(address);
   if (place != RC2014_PAGE_NONE) rc2014Store[place] = value;
 }
+
+static inline uint8_t rc2014CpuReadMemory(uint16_t address) {
+  const uint32_t place = rc2014ReadPlace(address);
+  if (place == RC2014_PAGE_NONE) return 0xffu;
+  return place < RC2014_ROM_SIZE && flashAnswers() ? flashRead(place) : rc2014Store[place];
+}
+static void RC2014_NOINLINE rc2014WriteFlash(uint16_t address, uint8_t value) {
+  const uint32_t place = rc2014ReadPlace(address);
+  if (rc2014MemoryModule == RC2014_MEMORY_ZED && place < RC2014_ROM_SIZE) flashWrite(place, value);
+}
+static inline void rc2014CpuWriteMemory(uint16_t address, uint8_t value) {
+  const uint32_t place = rc2014WritePlace(address);
+  if (place != RC2014_PAGE_NONE) rc2014Store[place] = value;
+  else rc2014WriteFlash(address, value);
+}
+/* The host's: whether a program changed the chip since the host filled it, and that the host has it now */
+uint32_t rc2014FlashGetChanged(void) { return flashChanged; }
+void rc2014FlashSetUnchanged(void) { flashChanged = 0u; }
 
 uint32_t rc2014ReadMemory(uint32_t address) { return rc2014PeekMemory((uint16_t)address); }
 void rc2014WriteMemory(uint32_t address, uint32_t value) { rc2014PokeMemory((uint16_t)address, (uint8_t)value); }
@@ -119,6 +145,7 @@ uint32_t rc2014GetRomPages(void) { return rc2014RomPages; }
 /* Power-on, before the RESET; a RESET leaves the page numbers alone (RP §6) */
 static void rc2014MemoryPowerOn(void) {
   for (uint32_t i = 0u; i < 4u; i++) rc2014ZedPages[i] = RC2014_ZED_POWER_ON_PAGE;
+  flashPowerOn();
 }
 
 /* RESET: the ROM is in, where the jumpers say */

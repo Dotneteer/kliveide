@@ -2640,7 +2640,7 @@
   },
   "dialog.exportCode.format.mbc2Com": "CP/M program (.com)",
   "@dialog.exportCode.format.mbc2Com": {
-    "context": "Export Code dialog, a choice in the Format list for the Z80-MBC2 (a single-board Z80 computer a hobbyist builds; its screen is a serial terminal): a program file of the CP/M operating system. .com is a file extension: keep it.",
+    "context": "Export Code dialog, a choice in the Format list for two Z80 computers hobbyists build, the Z80-MBC2 and the RC2014: a program file of the CP/M operating system. .com is a file extension: keep it.",
     "maxChars": 24
   },
   "dialog.exportCode.format.c64Prg": "C64 program (.prg)",

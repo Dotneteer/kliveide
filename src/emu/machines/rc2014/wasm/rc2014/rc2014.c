@@ -64,6 +64,8 @@ static uint8_t rc2014CaptureBusEvents = 1u;
 
 static inline uint8_t rc2014PeekMemory(uint16_t address);
 static inline void rc2014PokeMemory(uint16_t address, uint8_t value);
+static inline uint8_t rc2014CpuReadMemory(uint16_t address);
+static inline void rc2014CpuWriteMemory(uint16_t address, uint8_t value);
 static uint8_t rc2014CpuReadPort(uint16_t address);
 static void rc2014CpuWritePort(uint16_t address, uint8_t value);
 static void RC2014_NOINLINE rc2014AdvanceTacts(uint32_t value);
@@ -74,8 +76,8 @@ static void rc2014AfterReturn(uint8_t opCode);
 #define Z80_CAPTURE_BUS_EVENTS() rc2014CaptureBusEvents
 #define Z80_ACCESS_LOG_NOINLINE 1
 #define Z80_MEMORY_PTR() rc2014Store
-#define Z80_READ_MEMORY(address) rc2014PeekMemory((uint16_t)(address))
-#define Z80_WRITE_MEMORY(address, value) rc2014PokeMemory((uint16_t)(address), (uint8_t)(value))
+#define Z80_READ_MEMORY(address) rc2014CpuReadMemory((uint16_t)(address))
+#define Z80_WRITE_MEMORY(address, value) rc2014CpuWriteMemory((uint16_t)(address), (uint8_t)(value))
 #define Z80_POKE_MEMORY(address, value) rc2014PokeMemory((uint16_t)(address), (uint8_t)(value))
 #define Z80_READ_PORT(address) rc2014CpuReadPort((uint16_t)(address))
 #define Z80_WRITE_PORT(address, value) rc2014CpuWritePort((uint16_t)(address), (uint8_t)(value))
@@ -114,6 +116,36 @@ static uint16_t rc2014IoLogPc;
 
 #include "rc2014-serial.c"
 
+/* The clock module: a latch drives the chip's lines (RP §13), and RESET clears it. Bit 5 up takes the program's bit off the
+   data line, so that the chip's can be read */
+#define DS1302_EXPORT_PREFIX rc2014
+#include "../../../common/wasm/ds1302.c"
+static uint8_t rc2014RtcLatch;
+static void rc2014RtcWrite(uint8_t value) {
+  rc2014RtcLatch = value;
+  ds1302Lines((value >> 4) & 1u, (value >> 6) & 1u, (value & 0x20u) ? 0u : value >> 7);
+}
+/* ASSUMED: the data bus's other seven lines, which nothing drives, read 1 (RP Q4) */
+static uint8_t rc2014RtcRead(void) {
+  const uint8_t line = (rc2014RtcLatch & 0x20u) ? ds1302Data() : rc2014RtcLatch >> 7;
+  return (uint8_t)(0xfeu | line);
+}
+
+#include "rc2014-sound.c"
+
+/* The table's entries of the two chips are 50h-57h and 60h-67h */
+static inline uint8_t rc2014IsUart(uint8_t device) { return device >= RC2014_DEVICE_UART && device < RC2014_DEVICE_UART_DIVISOR; }
+static inline uint32_t rc2014UartChip(uint8_t device) { return device >= RC2014_DEVICE_UART + RC2014_DEVICE_UART_B; }
+/* A 16C550's register as the log names it: with LCR bit 7 the first two are the divisor's */
+static uint8_t rc2014UartDevice(uint8_t device, uint8_t write) {
+  const uint32_t second = rc2014UartChip(device);
+  const uint8_t reg = device & 7u;
+  if (reg < 2u && (uarts[second].lcr & 0x80u)) {
+    return (uint8_t)(RC2014_DEVICE_UART_DIVISOR + reg + (write ? 2u : 0u) + (second ? 4u : 0u));
+  }
+  return device + (write ? RC2014_DEVICE_UART_WRITE : 0u);
+}
+
 /* A SIO port: its channel, and whether it is a control port */
 static inline uint32_t rc2014SioChannel(uint8_t device) { return device & 0x40u ? (device >> 1) & 1u : (device >> 3) & 1u; }
 
@@ -124,6 +156,12 @@ static uint8_t rc2014CpuReadPort(uint16_t address) {
   if ((device & 0xf8u) == RC2014_DEVICE_CF) {
     value = cfReadRegister(device & 7u);
     z80IoLogRecord(address, value, Z80_IO_LOG_READ, device);
+    return value;
+  }
+  if (rc2014IsUart(device)) {
+    const uint8_t named = rc2014UartDevice(device, 0u);
+    value = uartRead(rc2014UartChip(device), device & 7u);
+    z80IoLogRecord(address, value, Z80_IO_LOG_READ, named);
     return value;
   }
   switch (device) {
@@ -155,7 +193,15 @@ static uint8_t rc2014CpuReadPort(uint16_t address) {
     case RC2014_DEVICE_PAGE_FLIP:
       rc2014SetPage(rc2014Page ^ 1u);
       break;
-    /* --- The Zed's page numbers and its latch do not see a read (RP §6) */
+    case RC2014_DEVICE_RTC_IN:
+      value = rc2014RtcRead();
+      break;
+    case RC2014_DEVICE_PSG_READ:
+    case RC2014_DEVICE_PSG_REGISTER:
+      device = RC2014_DEVICE_PSG_READ;
+      value = rc2014SoundPeek();
+      break;
+    /* --- The Zed's page numbers and its latch, and the sound chip's other ports, do not see a read (RP §6, §14) */
     default:
       device = RC2014_DEVICE_NONE;
       break;
@@ -170,6 +216,11 @@ static uint8_t rc2014OutPort(uint16_t address, uint8_t value) {
   if ((device & 0xf8u) == RC2014_DEVICE_CF) {
     cfWriteRegister(device & 7u, value);
     return device + RC2014_DEVICE_CF_WRITE;
+  }
+  if (rc2014IsUart(device)) {
+    const uint8_t named = rc2014UartDevice(device, 1u);
+    uartWrite(rc2014UartChip(device), device & 7u, value);
+    return named;
   }
   switch (device) {
     case RC2014_DEVICE_ACIA_STATUS:
@@ -211,6 +262,21 @@ static uint8_t rc2014OutPort(uint16_t address, uint8_t value) {
     case RC2014_DEVICE_ZED_ENABLE:
       rc2014SetPage(value & 1u);
       break;
+    case RC2014_DEVICE_RTC_IN:
+      device = RC2014_DEVICE_RTC_OUT;
+      rc2014RtcWrite(value);
+      break;
+    case RC2014_DEVICE_PSG_SELECT:
+    case RC2014_DEVICE_PSG_REGISTER:
+      device = RC2014_DEVICE_PSG_SELECT;
+      sp128PsgAddressWrite(value);
+      break;
+    case RC2014_DEVICE_PSG_DATA:
+      sp128PsgDataWrite(value);
+      break;
+    case RC2014_DEVICE_PSG_READ:
+      device = RC2014_DEVICE_NONE;
+      break;
     default:
       break;
   }
@@ -225,6 +291,7 @@ static void rc2014CpuWritePort(uint16_t address, uint8_t value) {
 uint32_t rc2014ReadPort(uint32_t address) {
   const uint8_t device = rc2014PortTable[address & 0xffu];
   if ((device & 0xf8u) == RC2014_DEVICE_CF) return cfPeekRegister(device & 7u);
+  if (rc2014IsUart(device)) return uartPeek(rc2014UartChip(device), device & 7u);
   switch (device) {
     case RC2014_DEVICE_ACIA_STATUS:
       return aciaReadStatus();
@@ -238,6 +305,11 @@ uint32_t rc2014ReadPort(uint32_t address) {
     case RC2014_DEVICE_SIO_DATA_A:
     case RC2014_DEVICE_SIO_DATA_B:
       return rc2014SioGetRegister(rc2014SioChannel(device), 12u);
+    case RC2014_DEVICE_RTC_IN:
+      return rc2014RtcRead();
+    case RC2014_DEVICE_PSG_READ:
+    case RC2014_DEVICE_PSG_REGISTER:
+      return rc2014SoundPeek();
     default:
       return 0xffu;
   }
@@ -247,6 +319,8 @@ void rc2014WritePort(uint32_t address, uint32_t value) { (void)rc2014OutPort((ui
 /* A frame ends in one step: no step of the CPU is longer than an instruction */
 static void rc2014EndFrame(void) {
   indEndFrame(rc2014TactsInCurrentFrame);
+  if (rc2014ClockModule) ds1302Elapse(20u);
+  if (rc2014SoundModule) rc2014SoundEndFrame(rc2014TactsInCurrentFrame);
   rc2014Frames++;
   rc2014FrameTacts -= rc2014TactsInCurrentFrame;
   rc2014FrameCompleted = 1u;
@@ -258,6 +332,8 @@ static void RC2014_NOINLINE rc2014AdvanceTacts(uint32_t value) {
   rc2014FrameTacts += value;
   if (rc2014SerialBusy()) rc2014SerialAdvance(value);
   if (cfBusyTacts) cfAdvance(value);
+  if (flashBusyTacts) flashAdvance(value);
+  if (rc2014SoundModule) rc2014SoundAdvance();
   if (rc2014FrameTacts >= rc2014TactsInCurrentFrame) rc2014EndFrame();
 }
 
@@ -269,6 +345,7 @@ static void rc2014BeginFrame(void) {
   rc2014ClockMultiplier = rc2014TargetClockMultiplier;
   rc2014TactsInCurrentFrame = RC2014_TACTS_IN_FRAME * rc2014ClockMultiplier;
   rc2014FrameCompleted = 0u;
+  if (rc2014SoundModule) rc2014SoundNewFrame();
 }
 
 /*
@@ -318,7 +395,7 @@ uint32_t rc2014GetMemoryCapacity(void) { return RC2014_STORE_SIZE; }
 // -----------------------------------------------------------------------------
 
 /*
- * RESET reaches the CPU, the page register, the SIO, the Compact Flash card and the jumpers' new place. The RAM keeps its
+ * RESET reaches the CPU, the page register, the SIO and the 16C550, the Compact Flash card, the sound chip, the clock module's latch and the jumpers' new place. The RAM keeps its
  * contents, and the 68B50 and the terminal go on: neither is on the line (RP §3). So that chip still asks for its interrupt,
  * if it did
  */
@@ -327,6 +404,8 @@ static void rc2014ResetBoard(void) {
   rc2014SerialReset();
   rc2014MemoryReset();
   cfReset();
+  rc2014RtcWrite(0u);
+  rc2014SoundReset();
   rc2014SetLights(RC2014_LIGHT_HALT, 0u);
 }
 
@@ -344,6 +423,7 @@ void rc2014Reset(void) {
   rc2014RestartFrames();
   indLastTact = 0u;
   rc2014ResetBoard();
+  rc2014SoundRestart();
 }
 
 /* The RESET button while the machine runs: the current frame goes on with its length */
@@ -361,6 +441,7 @@ void rc2014HardReset(void) {
   rc2014SerialPowerOn();
   rc2014MemoryPowerOn();
   rc2014ResetBoard();
+  rc2014SoundRestart();
 }
 
 // -----------------------------------------------------------------------------
@@ -401,11 +482,13 @@ uint32_t rc2014GetOpStartAddress(void) { return rc2014OpStartAddress; }
 // (`src/common/history/contexts/rc2014Context.ts`):
 //   0    the 8K bank of the ROM chip at 0000h
 //   1    the memory module's number (bits 0-3), the ROM window's 8K pages (bits 4-6), PAGE (bit 7), on the Zed: paging is on
-//   2    the lines: bit 0 RTS is high, bit 1 port B's RTS is high, bit 6 the serial chip is the SIO, bit 7 /INT is low
+//   2    the lines: bit 0 RTS is high, bit 1 port B's RTS is high, bit 5 it is a 16C550, bit 6 the serial
+//        chip is the SIO, bit 7 /INT is low
 //   3    the Digital I/O module's LEDs
 //   4-6  the 68B50: its control and status registers and the last character it received
 //        the SIO: port A's RR0 and RR1 and the character it has to read
 //   7-9  the SIO: port B's RR0 and RR1, and the causes under service
+//   4-6  the 16C550: IIR, LSR and the character it has to read; 7-8 the second one's IIR and LSR
 //   10   the Compact Flash card's status, 11 its error register
 //   12-15 the Zed's page numbers, a window each
 // -----------------------------------------------------------------------------
@@ -416,7 +499,9 @@ static inline void rc2014HistoryContext(uint32_t kind, uint8_t *out) {
   for (uint32_t i = 7u; i < 16u; i++) out[i] = 0u;
   out[0] = (uint8_t)rc2014GetRomBank();
   out[1] = (uint8_t)(rc2014MemoryModule | (rc2014RomPages << 4) | (rc2014Page << 7));
-  out[2] = (uint8_t)((sio ? sioRtsHigh(0u) | (sioRtsHigh(1u) << 1) | 0x40u : aciaRtsHigh()) | (cpu.sigInt ? 0x80u : 0u));
+  const uint8_t uart = rc2014HasUart();
+  out[2] = (uint8_t)(rc2014LineHeld(0u) | (rc2014HasPortB() ? rc2014LineHeld(1u) << 1 : 0u) | (uart ? 0x20u : 0u) |
+                     (sio ? 0x40u : 0u) | (cpu.sigInt ? 0x80u : 0u));
   out[3] = rc2014DigitalLatch;
   if (rc2014CfModule && cfSectors) {
     out[10] = cfPeekRegister(CF_REG_STATUS);
@@ -425,7 +510,13 @@ static inline void rc2014HistoryContext(uint32_t kind, uint8_t *out) {
   if (rc2014MemoryModule == RC2014_MEMORY_ZED) {
     for (uint32_t i = 0u; i < 4u; i++) out[12u + i] = rc2014ZedPages[i];
   }
-  if (sio) {
+  if (uart) {
+    out[4] = uartPeek(0u, 2u);
+    out[5] = uartPeek(0u, 5u);
+    out[6] = (uint8_t)rc2014UartGetRegister(0u, 0u);
+    out[7] = rc2014HasPortB() ? uartPeek(1u, 2u) : 0u;
+    out[8] = rc2014HasPortB() ? uartPeek(1u, 5u) : 0u;
+  } else if (sio) {
     out[4] = sioPeekRegister(0u, 0u);
     out[5] = sioPeekRegister(0u, 1u);
     out[6] = (uint8_t)rc2014SioGetRegister(0u, 12u);

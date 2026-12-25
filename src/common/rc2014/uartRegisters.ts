@@ -25,6 +25,44 @@ const everyValue = (text: (value: number) => string): Record<number, string> =>
 /** Every control byte's text */
 export const ACIA_CONTROL_VALUES = everyValue(aciaControlText);
 
+/** The 16C550's registers (RP §7.3): the status registers' bits, bit 0 first */
+export const UART_LSR_BITS = ["DR", "OE", "PE", "FE", "BI", "THRE", "TEMT", "RX ERROR"];
+export const UART_MSR_BITS = ["dCTS", "dDSR", "dRI", "dDCD", "CTS", "DSR", "RI", "DCD"];
+const UART_IER_BITS = ["RX", "TX", "line", "modem"];
+const UART_MCR_BITS = ["DTR", "RTS", "OUT1", "OUT2", "loop", "autoflow"];
+const UART_CAUSES: Record<number, string> = { 0: "modem", 1: "none", 2: "TX empty", 4: "RX", 6: "line error", 12: "RX timeout" };
+
+const bitsOn = (names: string[], value: number) => names.filter((_, bit) => (value >> bit) & 1);
+
+export function uartInterruptsText(value: number): string {
+  const on = bitsOn(UART_IER_BITS, value);
+  return on.length ? `${on.join(", ")} interrupt${on.length > 1 ? "s" : ""}` : "no interrupts";
+}
+export function uartCauseText(value: number): string {
+  return UART_CAUSES[value & 0x0f] ?? "";
+}
+export function uartFifoText(value: number): string {
+  if (!(value & 1)) return "FIFOs off";
+  return [`FIFOs on, RX at ${[1, 4, 8, 14][value >> 6]}`, !!(value & 2) && "clears RX", !!(value & 4) && "clears TX"].filter(Boolean).join(", ");
+}
+export function uartLineText(value: number): string {
+  const bits = 5 + (value & 3);
+  const parity = value & 8 ? ["O", "E", "M", "S"][(value >> 4) & 3] : "N";
+  const stop = value & 4 ? (bits === 5 ? "1.5" : "2") : "1";
+  return [`${bits}${parity}${stop}`, !!(value & 0x40) && "break", !!(value & 0x80) && "divisor"].filter(Boolean).join(", ");
+}
+export function uartModemText(value: number): string {
+  return bitsOn(UART_MCR_BITS, value).join(", ") || "all off";
+}
+
+export const UART_WRITE_VALUES: Record<number, Record<number, string>> = {
+  1: everyValue(uartInterruptsText),
+  2: everyValue(uartFifoText),
+  3: everyValue(uartLineText),
+  4: everyValue(uartModemText)
+};
+export const UART_CAUSE_VALUES = everyValue(uartCauseText);
+
 /** The SIO's read registers 0 and 1, bit 0 first */
 export const SIO_RR0_BITS = ["RX", "INT", "TX EMPTY", "DCD", "SYNC", "CTS", "UNDERRUN", "BREAK"];
 export const SIO_RR1_BITS = ["ALL SENT", "", "", "", "PE", "OVRN", "FE", ""];

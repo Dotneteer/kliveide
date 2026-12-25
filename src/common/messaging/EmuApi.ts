@@ -2034,7 +2034,7 @@ export type Rc2014SerialPort = {
 export type Rc2014State = {
   irqLine: boolean;
   ports: Rc2014SerialPort[];
-  /** The 68B50's registers; absent with an SIO */
+  /** The 68B50's registers; absent with another chip */
   acia?: { control: number; status: number };
   /** The SIO's: the write registers 0-7 and the read registers 0-2 of each channel */
   sio?: {
@@ -2045,6 +2045,20 @@ export type Rc2014State = {
     /** How often a program chose a synchronous mode, which Klive does not have */
     syncModes: number;
   };
+  /** The 16C550s, one or two: the registers as a read gives them, without its effect */
+  uarts?: {
+    /** IER, IIR, the byte written to FCR, LCR, MCR, LSR and MSR */
+    interrupts: number;
+    cause: number;
+    fifo: number;
+    line: number;
+    modem: number;
+    lineStatus: number;
+    modemStatus: number;
+    divisor: number;
+    /** Characters the program wrote that have not left yet */
+    sending: number;
+  }[];
   memory: {
     /** The ROM is out for RAM, or the Zed's paging is on; absent on a kit without paging */
     page?: boolean;

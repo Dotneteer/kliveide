@@ -934,6 +934,23 @@
       "file": "The file's name"
     }
   },
+  "messages.rc2014.romSaveTitle": "Save the ROM Chip",
+  "@messages.rc2014.romSaveTitle": {
+    "context": "Title of the file dialog, and of its message boxes, that saves what the emulated ROM chip of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal) holds now.",
+    "maxChars": 48
+  },
+  "messages.rc2014.romSaveNone": "There is no chip to save: the machine has not started yet, or it runs your program in the ROM's place.",
+  "@messages.rc2014.romSaveNone": {
+    "context": "Text of a message box: the user asked to save the ROM chip of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), but the machine is not ready, or Klive has put the user's own program into the ROM socket to run it."
+  },
+  "messages.rc2014.romSaveFailed": "{file} cannot be saved: {error}",
+  "@messages.rc2014.romSaveFailed": {
+    "context": "Text of an error box after saving the emulated ROM chip's content failed.",
+    "placeholders": {
+      "file": "The file's name",
+      "error": "The system's error message, in English"
+    }
+  },
   "messages.rc2014.monitorTitle": "Small Computer Monitor Needed",
   "@messages.rc2014.monitorTitle": {
     "context": "Title of a question box when the user runs a program on the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal). Small Computer Monitor is the name of the machine's built-in program; keep it."

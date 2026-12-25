@@ -1805,6 +1805,56 @@
     "context": "Machine menu of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), a checkbox: whether the plug-in board with eight lights and eight buttons is in the machine. Changing it restarts the machine.",
     "maxChars": 32
   },
+  "menu.rc2014.rtc": "Clock Module",
+  "@menu.rc2014.rtc": {
+    "context": "Machine menu of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), a checkbox: whether the plug-in board with a battery-backed real-time clock (date and time) is in the machine. Changing it restarts the machine.",
+    "maxChars": 32
+  },
+  "menu.rc2014.sound": "Sound Module",
+  "@menu.rc2014.sound": {
+    "context": "Machine menu of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), a submenu: whether the plug-in board with a sound chip is in the machine, and at which I/O port addresses it answers. Changing it restarts the machine.",
+    "maxChars": 32
+  },
+  "menu.rc2014.sound.none": "None",
+  "@menu.rc2014.sound.none": {
+    "context": "Machine menu of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), submenu Sound Module, a radio item: the machine has no sound board.",
+    "maxChars": 32
+  },
+  "menu.rc2014.sound.rev5": "Revision 5 (Ports D8h, D0h)",
+  "@menu.rc2014.sound.rev5": {
+    "context": "Machine menu of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), submenu Sound Module, a radio item: the board's fifth version with the addresses its maker set. Keep the hexadecimal port numbers as written.",
+    "maxChars": 44
+  },
+  "menu.rc2014.sound.msx": "Revision 6, as an MSX (Ports A0h-A2h)",
+  "@menu.rc2014.sound.msx": {
+    "context": "Machine menu of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), submenu Sound Module, a radio item: the board's sixth version with its jumpers set to the port addresses an MSX home computer has for its sound chip. MSX is a name. Keep the hexadecimal port numbers as written.",
+    "maxChars": 44
+  },
+  "menu.rc2014.sound.coleco": "Revision 6, as a ColecoVision (Ports 50h-52h)",
+  "@menu.rc2014.sound.coleco": {
+    "context": "Machine menu of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), submenu Sound Module, a radio item: the board's sixth version with its jumpers set to the port addresses used on a ColecoVision game console. ColecoVision is a name. Keep the hexadecimal port numbers as written.",
+    "maxChars": 56
+  },
+  "menu.rc2014.romSave": "Save the ROM Chip...",
+  "@menu.rc2014.romSave": {
+    "context": "Machine menu of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), submenu ROM Chip: opens a file dialog and saves what the emulated ROM chip holds now. The chip is a flash chip that programs in the machine can change, and Klive never writes the user's own ROM file by itself.",
+    "maxChars": 36
+  },
+  "menu.rc2014.run": "Run Programs",
+  "@menu.rc2014.run": {
+    "context": "Machine menu of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal): a submenu that chooses where the Run command starts the user's own program.",
+    "maxChars": 30
+  },
+  "menu.rc2014.run.monitor": "Through the Monitor",
+  "@menu.rc2014.run.monitor": {
+    "context": "Machine menu of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), Run Programs submenu: the machine's built-in program, called the monitor, starts the user's program.",
+    "maxChars": 36
+  },
+  "menu.rc2014.run.cpm": "Under CP/M 2.2 (Needs Your ROM and Card)",
+  "@menu.rc2014.run.cpm": {
+    "context": "Machine menu of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), Run Programs submenu: Klive starts the CP/M 2.2 operating system from the user's ROM file and memory card image, and runs the program there.",
+    "maxChars": 48
+  },
   "menu.rc2014.cf": "Compact Flash",
   "@menu.rc2014.cf": {
     "context": "Machine menu of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), a submenu for its Compact Flash card, which is an image file on the user's computer. Compact Flash is the name of the memory card; keep it.",

@@ -1,8 +1,11 @@
 const { statSync } = require("node:fs");
 const { buildRc2014Wasm, output } = require("./build-rc2014-wasm.cjs");
 
-/* The ceiling: the first build plus 20 % (plan §5.2). Raise it with the milestone that needs it */
-const DEFAULT_MAX_BYTES = 239_000;
+/*
+ * The ceiling: the first build plus 20 % (plan §5.2). Raise it with the milestone that needs it: (h) brought the 16C550s, the
+ * clock, the flash and the YM2149 (298,745 bytes)
+ */
+const DEFAULT_MAX_BYTES = 312_000;
 
 function parseMaxBytes(value = process.env.RC2014_WASM_MAX_BYTES) {
   if (value == null || value === "") return DEFAULT_MAX_BYTES;

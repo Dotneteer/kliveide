@@ -28,13 +28,14 @@ export function bootFactoryChip(model: string, file: string, bank: number, optio
 const ROMWBW = join(LOCAL, "romwbw");
 export const hasRomWbw = existsSync(join(ROMWBW, "RCZ80_std.rom")) && existsSync(join(ROMWBW, "hd1k_combo.img"));
 
-/** The Zed Pro with the ROM of RomWBW's release for these kits */
-export function bootRomWbw(card?: Rc2014SessionOptions["card"]): Promise<Rc2014TestSession> {
+/** The Zed Pro, or another Zed (`options.model`), with the ROM of RomWBW's release for these kits */
+export function bootRomWbw(card?: Rc2014SessionOptions["card"], options: Rc2014SessionOptions = {}): Promise<Rc2014TestSession> {
   return createRc2014Session({
     model: "zedpro",
+    ...options,
     rom: "scm",
     card,
-    config: { [MC_RC2014_ROM]: "file", [MC_RC2014_ROM_FILE]: join(ROMWBW, "RCZ80_std.rom") },
+    config: { ...options.config, [MC_RC2014_ROM]: "file", [MC_RC2014_ROM_FILE]: join(ROMWBW, "RCZ80_std.rom") },
     readFile: (path) => readFileSync(path)
   });
 }

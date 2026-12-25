@@ -38,10 +38,22 @@ const MONITOR_NAME = "Small Computer Monitor";
 
 /** Whether the ROM window holds the Small Computer Monitor, any version: it says its name at every RESET */
 export function isRc2014Monitor(image: Uint8Array, bank: number, pages = 1): boolean {
+  return windowHasText(image, bank, pages, MONITOR_NAME);
+}
+
+/** How the software in the ROM window starts CP/M from the card (RP §9): the monitor's `CPM`, or the CP/M monitor's `X` */
+export type Rc2014CpmLoader = "monitor" | "console";
+
+export function rc2014CpmLoaderOf(image: Uint8Array, { bank, pages }: Rc2014RomWindow): Rc2014CpmLoader | undefined {
+  if (windowHasText(image, bank, pages, "Boot CP/M?")) return "console";
+  return isRc2014Monitor(image, bank, pages) && windowHasText(image, bank, pages, "Load CP/M") ? "monitor" : undefined;
+}
+
+function windowHasText(image: Uint8Array, bank: number, pages: number, text: string): boolean {
   const chip = image.subarray((bank % rc2014BankCount(image.length)) * WINDOW).subarray(0, pages * WINDOW);
-  const first = MONITOR_NAME.charCodeAt(0);
+  const first = text.charCodeAt(0);
   for (let at = chip.indexOf(first); at >= 0; at = chip.indexOf(first, at + 1)) {
-    if (String.fromCharCode(...chip.subarray(at, at + MONITOR_NAME.length)) === MONITOR_NAME) return true;
+    if (String.fromCharCode(...chip.subarray(at, at + text.length)) === text) return true;
   }
   return false;
 }

@@ -11,8 +11,8 @@ import {
 
 /*
  * CP/M on the Z80-MBC2's disks (`dev/plans/Z80_MBC2_PLAN.md` §5.5): the 8 MB `DSxNyy.DSK` files of its SD card. A drive of an
- * RC2014's Compact Flash card has the same layout, but the last one is shorter (`cpmCard.ts`). The
- * layout is `dev/research/z80-mbc2/README.md` §6.2: 512 tracks of 32 sectors of 512 bytes, 4K blocks with 16-bit numbers,
+ * RC2014's Compact Flash card has the same layout, but the last one is shorter, and RomWBW's slices have more reserved tracks
+ * or a larger directory (`cpmCard.ts`). The layout is `dev/research/z80-mbc2/README.md` §6.2: 512 tracks of 32 sectors of 512 bytes, 4K blocks with 16-bit numbers,
  * 512 directory entries in blocks 0-3, two 16K extents to an entry, and none or one reserved track before the directory.
  *
  * - A file is one user area's: outside user 0 its name carries the area, `3:GAME.COM`, here and in every caller.
@@ -39,7 +39,6 @@ export const UCSD_DISK_SIZE = 1_261_568;
 const RECORD = 128;
 const ENTRY_SIZE = 32;
 const ENTRIES = 512;
-const DIRECTORY_BLOCKS = 4;
 const RECORDS_PER_EXTENT = 128;
 const RECORDS_PER_ENTRY = 256;
 const ERASED = 0xe5;
@@ -73,20 +72,34 @@ export function reservedTracksOfName (fileName: string): CpmReservedTracks | und
 
 /** What the caller knows of a drive that is not a file of its own: `CpmFileSystem` then takes any size */
 export type CpmDriveLayout = {
-  reserved: CpmReservedTracks;
+  reserved: number;
+  /** Directory entries: 512 when not given */
+  entries?: number;
   /** What `info()` calls it */
   format: string;
 };
 
-type DirectoryState = "invalid" | "blank" | "used";
+export type CpmDirectoryState = "invalid" | "blank" | "used";
 
-/** What is at the place where a layout has its directory */
-function directoryState (bytes: Uint8Array, reserved: CpmReservedTracks): DirectoryState {
-  const at = reserved * CPM_TRACK_SIZE;
-  const blocks = Math.floor((bytes.length - at) / CPM_BLOCK_SIZE);
-  let state: DirectoryState = "blank";
-  for (let i = 0; i < ENTRIES; i++) {
-    const e = bytes.subarray(at + i * ENTRY_SIZE, at + (i + 1) * ENTRY_SIZE);
+function directoryBlocksOf (entries: number): number {
+  return (entries * ENTRY_SIZE) / CPM_BLOCK_SIZE;
+}
+
+/** What is at the place where a disk's layout has its directory */
+function directoryState (disk: Uint8Array, reserved: number, entries = ENTRIES): CpmDirectoryState {
+  const directory = disk.subarray(reserved * CPM_TRACK_SIZE);
+  return cpmDirectoryState(directory.subarray(0, entries * ENTRY_SIZE), Math.floor(directory.length / CPM_BLOCK_SIZE), directoryBlocksOf(entries));
+}
+
+/**
+ * Whether bytes can be a CP/M directory, or its first part
+ * @param blocks The drive's blocks from the directory on
+ * @param directoryBlocks How many of them the whole directory takes
+ */
+export function cpmDirectoryState (directory: Uint8Array, blocks: number, directoryBlocks: number): CpmDirectoryState {
+  let state: CpmDirectoryState = "blank";
+  for (let at = 0; at < directory.length; at += ENTRY_SIZE) {
+    const e = directory.subarray(at, at + ENTRY_SIZE);
     if (e[0] === ERASED) {
       if (state === "blank" && e.some((b) => b !== ERASED)) state = "used";
       continue;
@@ -97,7 +110,7 @@ function directoryState (bytes: Uint8Array, reserved: CpmReservedTracks): Direct
       if (e[EX] > 31 || e[RC] > RECORDS_PER_EXTENT) return "invalid";
       for (let b = BLOCKS; b < ENTRY_SIZE; b += 2) {
         const block = e[b] | (e[b + 1] << 8);
-        if (block !== 0 && (block < DIRECTORY_BLOCKS || block >= blocks)) return "invalid";
+        if (block !== 0 && (block < directoryBlocks || block >= blocks)) return "invalid";
       }
     }
     state = "used";
@@ -169,15 +182,19 @@ type Found = CpmName & {
 
 export class CpmFileSystem implements DiskFileSystem {
   readonly system = "cpm" as const;
-  readonly reservedTracks: CpmReservedTracks;
+  readonly reservedTracks: number;
+  private readonly entryCount: number;
+  private readonly directoryBlocks: number;
   private readonly bytes: Uint8Array;
   private readonly directoryAt: number;
   /** Blocks on the disk, the directory's among them */
   private readonly blockCount: number;
 
   constructor (image: Uint8Array, fileName = "", private readonly drive?: CpmDriveLayout) {
-    if (drive && directoryState(image, drive.reserved) === "invalid") throw new DiskFsError("unformatted", "The drive has no CP/M directory.");
+    if (drive && directoryState(image, drive.reserved, drive.entries) === "invalid") throw new DiskFsError("unformatted", "The drive has no CP/M directory.");
     this.reservedTracks = drive?.reserved ?? findLayout(image, fileName);
+    this.entryCount = drive?.entries ?? ENTRIES;
+    this.directoryBlocks = directoryBlocksOf(this.entryCount);
     this.bytes = image.slice();
     this.directoryAt = this.reservedTracks * CPM_TRACK_SIZE;
     this.blockCount = Math.floor((image.length - this.directoryAt) / CPM_BLOCK_SIZE);
@@ -186,14 +203,14 @@ export class CpmFileSystem implements DiskFileSystem {
   info (): DiskFsInfo {
     const usedBlocks = this.usedBlocks().size;
     let usedEntries = 0;
-    for (let i = 0; i < ENTRIES; i++) if (this.entry(i)[0] !== ERASED) usedEntries++;
+    for (let i = 0; i < this.entryCount; i++) if (this.entry(i)[0] !== ERASED) usedEntries++;
     return {
       system: "CP/M",
       format: this.drive ? this.drive.format : this.reservedTracks ? "Z80-MBC2, 1 reserved track" : "Z80-MBC2",
-      totalBytes: (this.blockCount - DIRECTORY_BLOCKS) * CPM_BLOCK_SIZE,
-      freeBytes: (this.blockCount - DIRECTORY_BLOCKS - usedBlocks) * CPM_BLOCK_SIZE,
+      totalBytes: (this.blockCount - this.directoryBlocks) * CPM_BLOCK_SIZE,
+      freeBytes: (this.blockCount - this.directoryBlocks - usedBlocks) * CPM_BLOCK_SIZE,
       blockSize: CPM_BLOCK_SIZE,
-      directoryEntries: ENTRIES,
+      directoryEntries: this.entryCount,
       usedEntries
     };
   }
@@ -294,7 +311,7 @@ export class CpmFileSystem implements DiskFileSystem {
     const reserved = this.unitOf(0);
     const units = this.bytes.length / CPM_BLOCK_SIZE;
     for (let u = 0; u < units; u++) {
-      const role = u < reserved ? "system" : u < reserved + DIRECTORY_BLOCKS ? "directory" : "free";
+      const role = u < reserved ? "system" : u < reserved + this.directoryBlocks ? "directory" : "free";
       roles.set(unitKey(u), { role });
     }
     // --- Blocks held by what is not a listed file (QP/M's date file)
@@ -308,6 +325,11 @@ export class CpmFileSystem implements DiskFileSystem {
 
   image (): Uint8Array {
     return this.bytes;
+  }
+
+  /** Where the directory ends on the drive, and the files' blocks begin */
+  protected get filesAt (): number {
+    return this.blockAt(this.directoryBlocks);
   }
 
   // -----------------------------------------------------------------------------------------------
@@ -331,7 +353,7 @@ export class CpmFileSystem implements DiskFileSystem {
 
   private files (deleted: boolean): Found[] {
     const found = new Map<string, Found>();
-    for (let i = 0; i < ENTRIES; i++) {
+    for (let i = 0; i < this.entryCount; i++) {
       const e = this.entry(i);
       const erased = e[0] === ERASED;
       if (erased ? !deleted : e[0] >= USER_AREAS) continue;
@@ -396,7 +418,7 @@ export class CpmFileSystem implements DiskFileSystem {
   }
 
   private fileBlocks (file: Found): number[] {
-    return file.entries.flatMap((i) => this.blocksOf(i)).filter((b) => b >= DIRECTORY_BLOCKS && b < this.blockCount);
+    return file.entries.flatMap((i) => this.blocksOf(i)).filter((b) => b >= this.directoryBlocks && b < this.blockCount);
   }
 
   private describe (file: Found): DiskFileEntry {
@@ -437,9 +459,9 @@ export class CpmFileSystem implements DiskFileSystem {
 
   private usedBlocks (): Set<number> {
     const used = new Set<number>();
-    for (let i = 0; i < ENTRIES; i++) {
+    for (let i = 0; i < this.entryCount; i++) {
       if (this.entry(i)[0] >= LABEL) continue;
-      for (const b of this.blocksOf(i)) if (b >= DIRECTORY_BLOCKS && b < this.blockCount) used.add(b);
+      for (const b of this.blocksOf(i)) if (b >= this.directoryBlocks && b < this.blockCount) used.add(b);
     }
     return used;
   }
@@ -447,13 +469,13 @@ export class CpmFileSystem implements DiskFileSystem {
   private freeBlocks (count: number): number[] | undefined {
     const used = this.usedBlocks();
     const free: number[] = [];
-    for (let b = DIRECTORY_BLOCKS; b < this.blockCount && free.length < count; b++) if (!used.has(b)) free.push(b);
+    for (let b = this.directoryBlocks; b < this.blockCount && free.length < count; b++) if (!used.has(b)) free.push(b);
     return free.length === count ? free : undefined;
   }
 
   private freeEntries (count: number): number[] | undefined {
     const free: number[] = [];
-    for (let i = 0; i < ENTRIES && free.length < count; i++) if (this.entry(i)[0] === ERASED) free.push(i);
+    for (let i = 0; i < this.entryCount && free.length < count; i++) if (this.entry(i)[0] === ERASED) free.push(i);
     return free.length === count ? free : undefined;
   }
 }

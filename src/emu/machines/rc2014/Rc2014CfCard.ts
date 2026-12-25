@@ -7,12 +7,16 @@
 
 import type { MessengerBase } from "@common/messaging/MessengerBase";
 import type { Rc2014WasmV2Runtime } from "./wasm/Rc2014WasmV2Loader";
+import type { NewDiskFile } from "@common/diskfs/types";
+import { cpmProgramDrive, type CpmProgramDrive } from "@common/diskfs/cpmCard";
 import { createMainApi } from "@common/messaging/MainApi";
 import { SD_CARD_RC2014 } from "@common/structs/project-const";
 import { writeCoreBytes } from "@emu/machines/reverse/coreMemoryWrites";
 import { revertSdWrites, type SdRevertResult, type SdUndoEntry, type SdUndoLog } from "@emu/machines/reverse/SdUndoLog";
 
 export const CF_SECTOR_SIZE = 512;
+/** The undo log's number for the program's drive; the card is 0 */
+const PROGRAM_DRIVE = 1;
 
 /** The core's requests (`cf-ide.c`) */
 const HOST_READ = 1;
@@ -32,8 +36,60 @@ export interface Rc2014CfHost {
 export class Rc2014CfCard {
   private frameCommand: Rc2014CfFrameCommand | undefined;
   private undoLog?: SdUndoLog;
+  /** Run under CP/M: the sectors Klive answers itself, in place of a drive of the card */
+  private program?: NewDiskFile;
+  private programDrive?: CpmProgramDrive;
+  /** Its command has been typed: the Run is over with the next power-on */
+  private programTyped = false;
 
   constructor(private readonly host: Rc2014CfHost) {}
+
+  /** The next Run's program, or none: its drive takes the place of the card's last. What it writes there never reaches the card */
+  setProgram(program: NewDiskFile | undefined): void {
+    this.program = program;
+    this.programDrive = undefined;
+    this.programTyped = false;
+  }
+
+  programStarted(): void {
+    this.programTyped = true;
+  }
+
+  /** A power-on gives the user's own drive back, but for the ones a Run makes before CP/M is up */
+  powerOn(): void {
+    if (this.programTyped) this.setProgram(undefined);
+  }
+
+  /** The program's drive; undefined without one, or without a card that has room for it. The card's size may come after the program */
+  getProgramDrive(): CpmProgramDrive | undefined {
+    if (this.program && !this.infoPending) {
+      this.programDrive ??= cpmProgramDrive(this.host.runtime()?.core.CfGetSectors() ?? 0, this.program);
+    }
+    return this.programDrive;
+  }
+
+  /** A sector of the program's drive, in its image; undefined for one of the card's */
+  private ownSector(sector: number): Uint8Array | undefined {
+    const drive = this.getProgramDrive();
+    const at = drive ? (sector - drive.firstLba) * CF_SECTOR_SIZE : -1;
+    return at >= 0 && at < drive!.image.length ? drive!.image.subarray(at, at + CF_SECTOR_SIZE) : undefined;
+  }
+
+  /** Answers a request for the program's drive; false when it is for the card */
+  serveOwn(): boolean {
+    const command = this.frameCommand;
+    if (!command || command.command === "rc2014-cf-info") return false;
+    const own = this.ownSector(command.sector);
+    if (!own) return false;
+    if (command.command === "rc2014-cf-read") {
+      this.answerRead(own.slice());
+    } else {
+      this.undoLog?.record(PROGRAM_DRIVE, command.sector, own.slice());
+      own.set(command.data);
+      this.answerWrite(true);
+    }
+    return true;
+  }
 
   /** The size of the card in the slot; 0 is an empty slot */
   setSectors(sectors: number): void {
@@ -105,7 +161,7 @@ export class Rc2014CfCard {
   /** Answers the request. One that a power-on or a RESET replaced while the main process worked takes no answer */
   async process(messenger: MessengerBase): Promise<void> {
     const command = this.frameCommand;
-    if (!command) return;
+    if (!command || this.serveOwn()) return;
     const api = createMainApi(messenger);
     if (command.command === "rc2014-cf-info") {
       const sectors = await this.askSectors(messenger);
@@ -166,7 +222,12 @@ export class Rc2014CfCard {
     if (entries.length === 0) return { reverted: 0, failed: [] };
     const api = createMainApi(messenger);
     return revertSdWrites(entries, {
-      writeSector: async (_card, sector, data) => !!(await api.writeSdCardSector(sector, data, SD_CARD_RC2014))?.success
+      writeSector: async (card, sector, data) => {
+        if (card !== PROGRAM_DRIVE) return !!(await api.writeSdCardSector(sector, data, SD_CARD_RC2014))?.success;
+        // --- A drive that is gone needs nothing back
+        this.ownSector(sector)?.set(data);
+        return true;
+      }
     });
   }
 }

@@ -137,7 +137,7 @@ names cut to 8 characters, a dot and 3, columns `Name | Size | Attr. | User`. **
 last record filled with 1Ah. The board's SD card is a *folder*, so its `sdCard` drive is a `host` drive in the machine
 group, and `beginDiskImageEdit`/`commitDiskImageEdit` refuse a disk in it unless the machine is stopped (`machineRunning`).
 UCSD Pascal, Collapse OS and Fuzix disks are refused by name. **An RC2014's CP/M card** (`cpmCard.ts`; `dev/ai/rc2014.md`) is a raw
-`.img` with a drive for each letter: each opens as a drive `card.img (B:)`, written sector by sector in place, and also only while
+`.img` with a drive for each letter: each opens as a drive `card.img (B:)`, or a RomWBW card's formatted slices as `card.img, slice 1`, written sector by sector in place, and also only while
 the machine is stopped. **Oracle:** the emulated board's CP/M 2.2, QP/M and CP/M 3
 (`test/mbc2-hw/cpm-files.test.ts`; it needs the user's card).
 

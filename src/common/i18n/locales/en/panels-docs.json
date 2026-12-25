@@ -1872,6 +1872,14 @@
     },
     "maxChars": 30
   },
+  "panels.diskExplorer.sliceItem": "Slice {index}",
+  "@panels.diskExplorer.sliceItem": {
+    "context": "An item of the partition picker in the Disk Explorer for a memory card image: a slice, one of up to 256 equal parts that RomWBW (a system for Z80 computer kits, with CP/M) divides a memory card into.",
+    "placeholders": {
+      "index": "The slice's number, from 0"
+    },
+    "maxChars": 30
+  },
   "panels.diskExplorer.folderUp": "Up one folder",
   "@panels.diskExplorer.folderUp": {
     "context": "Tooltip of the toolbar button of the Disk Explorer for a hard-disk image or SD card (.img, .hdf, .cim) with a FAT file system that shows the parent folder."

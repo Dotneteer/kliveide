@@ -269,7 +269,7 @@ export async function openImageDrives (filePath: string, access: FmHardDiskAcces
           ? []
           : readPartitions(device).filter((p) => p.whole || FAT_PARTITION_TYPES.has(p.type));
         const cpm = readCpmCard(device) ?? [];
-        const found: { partition: number; info: ReturnType<FatFileSystem["info"]>; label?: string }[] = [];
+        const found: { partition: number; info: ReturnType<FatFileSystem["info"]>; label?: string; slice?: number }[] = [];
         for (const p of idedos) {
           try {
             const info = new Plus3DosFileSystem(new IdedosPlus3Store(device, p)).info();
@@ -285,19 +285,19 @@ export async function openImageDrives (filePath: string, access: FmHardDiskAcces
             // --- Not a FAT file system after all
           }
         }
-        for (const { index, label } of cpm) {
+        for (const { index, slice, label } of cpm) {
           try {
-            found.push({ partition: index, info: openCpmDrive(device, index).info(), label });
+            found.push({ partition: index, info: openCpmDrive(device, index).info(), label, slice });
           } catch {
             // --- A drive CP/M never formatted is left out
           }
         }
         if (found.length === 0) throw new DiskFsError("unformatted", "The disk has no partition Klive can read.");
-        return found.map(({ partition, info, label }): FmDriveRef => ({
+        return found.map(({ partition, info, label, slice }): FmDriveRef => ({
           id: `hd:${root}#${partition}`,
           kind: "hardDisk",
-          // --- An IDEDOS partition is named by its own name, a CP/M drive by its letter; an MBR partition by its number
-          role: !label && found.length > 1 ? "partition" : "image",
+          // --- An IDEDOS partition is named by its own name, a CP/M drive by its letter or slice; an MBR partition by its number
+          role: slice !== undefined ? "slice" : !label && found.length > 1 ? "partition" : "image",
           group: "images",
           name: label ? `${name} (${label})` : name,
           root,

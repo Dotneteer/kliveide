@@ -208,7 +208,7 @@ const HardDiskExplorer = ({ document }: Pick<DocumentProps, "document">) => {
             ariaLabel={t("panels.diskExplorer.partition")}
             options={data.partitions.map((p) => ({
               value: String(p.index),
-              label: p.label ?? t("panels.diskExplorer.partitionItem", { index: p.index + 1, size: formatSize(p.sectorCount * 512) })
+              label: p.label ?? (p.slice !== undefined ? t("panels.diskExplorer.sliceItem", { index: p.slice }) : undefined) ?? t("panels.diskExplorer.partitionItem", { index: p.index + 1, size: formatSize(p.sectorCount * 512) })
             }))}
             initialValue={String(data.partition ?? 0)}
             onChanged={(v) => change((s) => ((s.partition = Number(v)), (s.dir = ""), (s.selected = undefined)))}

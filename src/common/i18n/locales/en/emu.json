@@ -1610,6 +1610,11 @@
     "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the heading of the group of the HT-1080Z's AY sound chip's three channels. AY-3-8910 is the chip's part number: keep it.",
     "maxChars": 24
   },
+  "emu.audioMixer.group.ym2149": "YM2149",
+  "@emu.audioMixer.group.ym2149": {
+    "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the heading of the group of the RC2014 sound board's three channels. YM2149 is the chip's part number: keep it.",
+    "maxChars": 24
+  },
   "emu.audioMixer.group.saa": "SAA 1099",
   "@emu.audioMixer.group.saa": {
     "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the heading of the SAM Coupé's sound chip group. SAA 1099 is the chip's part number: keep it.",
@@ -1938,6 +1943,35 @@
   "emu.rc2014.run.noPrompt": "The Small Computer Monitor did not show its prompt, so the program was not run.",
   "@emu.rc2014.run.noPrompt": {
     "context": "Error when the user runs their program on the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal): the built-in program that starts it did not become ready. Small Computer Monitor is a name; keep it."
+  },
+  "emu.rc2014.code.cpmEntry": "CP/M starts every program at {start}, but this one starts at {entry}. Put its first instruction at {start}.",
+  "@emu.rc2014.code.cpmEntry": {
+    "context": "Error message when a program for the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal) is set to run under the CP/M operating system, or is exported as a CP/M .COM file.",
+    "placeholders": {
+      "start": "Where CP/M starts a program: $0100",
+      "entry": "Where this program starts, e.g. $8000"
+    }
+  },
+  "emu.rc2014.code.cpmRange": "A CP/M program can use {start}-{end}, but there is code at {address}. Start it with .org {start}, or choose the monitor in Machine | RC2014 | Run Programs.",
+  "@emu.rc2014.code.cpmRange": {
+    "context": "Error message when a program for the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal) is set to run under the CP/M operating system, or is exported as a CP/M .COM file. Keep .org (the user types it); Machine, RC2014 and Run Programs are menu names. The monitor is the machine's built-in program that starts others.",
+    "placeholders": {
+      "start": "First address a CP/M program can use: $0100",
+      "end": "Last address: $CFFF",
+      "address": "A memory address with its number sign, e.g. $8000"
+    }
+  },
+  "emu.rc2014.run.needsCpmRom": "The ROM in the ROM window cannot start CP/M. Choose a ROM file with a CP/M loader in Machine | RC2014 | ROM, and its bank.",
+  "@emu.rc2014.run.needsCpmRom": {
+    "context": "Error when the user runs a program under the CP/M operating system on the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), but the ROM chip's chosen part (its bank) holds other software. Machine, RC2014 and ROM are menu names."
+  },
+  "emu.rc2014.run.needsCard": "Running under CP/M needs a CP/M card. Choose its image in Machine | RC2014 | Compact Flash.",
+  "@emu.rc2014.run.needsCard": {
+    "context": "Error when the user runs a program under the CP/M operating system on the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), but no memory card image is chosen. Compact Flash is the kind of card; Machine, RC2014 and Compact Flash are menu names."
+  },
+  "emu.rc2014.run.noCpm": "CP/M did not show its prompt, so the program was not run. Check that the card in Machine | RC2014 | Compact Flash is a CP/M card for this kit.",
+  "@emu.rc2014.run.noCpm": {
+    "context": "Error when the user runs a program under the CP/M operating system on the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal): Klive waited for the text A> and gave up. Machine, RC2014 and Compact Flash are menu names."
   },
   "emu.rc2014.code.empty": "The program is empty: there is nothing to start.",
   "@emu.rc2014.code.empty": {

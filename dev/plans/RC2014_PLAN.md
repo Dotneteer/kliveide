@@ -2,7 +2,7 @@
 
 **Status:** Accepted by the project author on 2026-12-24 (decisions D1-D14 as recommended), on branch `rc2014`. 
 **Version 1 is done: milestones 0 and (a) to (f)** (2026-12-24), but for the author's look at the board strip. What was built
-and why is `dev/ai/rc2014.md`. (g) Run under CP/M and (h) are each on their own decision.
+and why is `dev/ai/rc2014.md`. **(g) and (h) are done too** (2026-12-25): the plan is complete.
 **Input:** the research pack `dev/research/rc2014/README.md`, cited here as **RP §n**. Every hardware number in this plan
 comes from it, or is an open question (§7). Milestone 0 completed the pack.
 
@@ -307,7 +307,7 @@ RP §12 has the list. Milestone 0 settled Q1, Q2, Q7, Q8 and Q10. Those still op
 | Q3 | The Pro's factory ROM and jumpers | the user picks a bank | (c) defaults |
 | Q4 | Undriven reads; an IM 2 acknowledge with the 68B50 | FFh, marked assumed | nothing |
 | Q5 | The card's busy time | one constant, marked assumed | nothing |
-| Q9 | The 16C550 modules | | (h) |
+| Q9 | The 16C550 modules: settled (RP §7.3) | | (h) |
 | Q11 | An absent second CF drive; the SIO's RR3-RR7 | 00h, marked assumed | nothing |
 
 Q4 and Q5 need an owner of a kit, as the MBC2's questions do; one Intel HEX program can answer both.
@@ -359,8 +359,8 @@ machine; (g) and (h) their own. Size is relative to the Z80-MBC2's milestones.
 | **(d) Compact Flash and CP/M (done)** | `cf-ide.c`, the card slot, undo, `mini2cpm` | `cf`; CP/M 2.2 from the designer's card image (local) on Pro and Mini II; a step back over a disk write restores the file | M |
 | **(e) Card images in the IDE (done)** | G3: the card's drives A: to P: as volumes in the Disk Explorer, the File Manager and `klive disk` | a file copied in runs in CP/M; one saved by CP/M is copied out | S |
 | **(f) Zed Pro, the IDE and the close (done)** | `paging-zed`, RomWBW from a user file; panels, log decoding, partitions, state files, CLI, i18n, the machine guide, the assembler page, doc shots, `dev/ai/rc2014.md`, `AGENTS.md`; drop `experimental` | all of §8; the IDE check; `npm run doc:build && npm run doc:check`; `npm run test:slow` | L |
-| **(g) Run under CP/M** | as the MBC2's: `KLIVE.COM` on a drive that exists only in memory | the user's card is not written | S |
-| **(h) Later, each on its own decision** | Zed II's 16C550; RomWBW's slices in the File Manager; flash writes; DS1302 clock; the YM2149 sound module (Klive has the chip) | per item | S-M each |
+| **(g) Run under CP/M (done)** | as the MBC2's: `KLIVE.COM` on a drive that exists only in memory | the user's card is not written | S |
+| **(h) Later (done, all five)** | Zed II's 16C550; RomWBW's slices in the File Manager; flash writes; DS1302 clock; the YM2149 sound module (Klive has the chip) | per item | S-M each |
 
 (a) comes first because it proves G1 on a finished machine before anything stands on it. After (b) the Classic II is
 complete and useful alone: **if the work must stop early, it can stop there**, with the docs and the close of (f) for one

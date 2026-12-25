@@ -68,6 +68,8 @@ export type DiskPartition = {
   whole: boolean;
   /** A name of its own, shown in place of the number: a CP/M drive's letter */
   label?: string;
+  /** The number of the RomWBW slice it is (`cpmCard.ts`) */
+  slice?: number;
 };
 
 /** Partition types a FAT file system lives in */

@@ -1,3 +1,4 @@
+import { CPM_PROGRAM_START, cpmComImage, type CpmPlacementProblem } from "@common/cpm/comProgram";
 import { t } from "@common/i18n/i18n";
 import {
   isTrainerPlacementProblem,
@@ -34,7 +35,8 @@ export type Rc2014Placement = Pick<TrainerPlacement, "entry" | "segments"> & {
   target: "ram" | "rom";
 };
 export type Rc2014PlacementProblem =
-  | { code: "empty" | "injectRom" | "binNeedsRom" }
+  | CpmPlacementProblem
+  | { code: "injectRom" | "binNeedsRom" }
   | { code: "mixed" | "monitor" | "noMemory" | "romStart"; address: number }
   | { code: "romEnd"; size: number }
   | { code: "romEntry"; entry: number };
@@ -95,9 +97,25 @@ export function describeRc2014PlacementProblem(problem: Rc2014PlacementProblem):
       return t("emu.rc2014.code.romStart", { address: placementHex(problem.address) });
     case "romEnd":
       return t("emu.rc2014.code.romEnd", { size: problem.size / 1024, end: placementHex(problem.size - 1) });
+    case "cpmEntry":
+      return t("emu.rc2014.code.cpmEntry", { start: placementHex(CPM_PROGRAM_START), entry: placementHex(problem.entry) });
+    case "cpmRange":
+      return t("emu.rc2014.code.cpmRange", {
+        address: placementHex(problem.address),
+        start: placementHex(CPM_PROGRAM_START),
+        end: placementHex(RC2014_CPM_END - 1)
+      });
     case "romEntry":
       return t("emu.rc2014.code.romEntry", { entry: placementHex(problem.entry) });
   }
+}
+
+/** The first address of CP/M's command processor (RP §9) */
+export const RC2014_CPM_END = 0xd000;
+
+/** The program as a CP/M `.COM` file: what Run gives CP/M, and an export */
+export function rc2014ComImage(segments: readonly TrainerSegment[], entryAddress: number | undefined): Uint8Array | Rc2014PlacementProblem {
+  return cpmComImage(segments, entryAddress, RC2014_CPM_END);
 }
 
 /** Why a program for RAM cannot be run: the kit's ROM holds no monitor, or the kit cannot run it */

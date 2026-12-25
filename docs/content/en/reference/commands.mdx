@@ -469,7 +469,8 @@ disk new <image> <disk-type>
 ```
 
 On a CP/M card of the [RC2014](/en/guides/machines/rc2014/#copying-files-to-and-from-the-card), `ls`, `info`, `add`, `get`, `rm` and `mv` take
-`-drive <letter>`: the drive on the card, A to P. Without it, they use A.
+`-drive <letter>`: the drive on the card, A to P. Without it, they use A. On a RomWBW card they take `-slice <n>`, the slice's number from 0 to 255; without it, they
+use the first slice.
 
 - `ls`: lists the files (`-d`: deleted ones too); `info`: the file system and its free space.
 - `add`: puts a host file on the disk. A `.tap` adds the files on the tape, a `.scr` a screen, a
@@ -610,7 +611,7 @@ These are the input arguments and options:
   - `dsk`: a ZX Spectrum +3 disk that boots the program: its `DISK` loader runs from the +3's Loader menu ([details](/en/guides/media/disk-explorer/#exporting-a-program-to-a-disk))
   - `bin`: `AUTOBOOT.BIN` for the Z80-MBC2, whose default is `hex`
   - `com`: a CP/M program for the Z80-MBC2
-  - for the RC2014, `hex` is the default, and `bin` is a 64K ROM image of a program at `$0000`; `-bank 0` to `-bank 7` says which 8K bank of the chip it goes into
+  - for the RC2014, `hex` is the default, and `bin` is a 64K ROM image of a program at `$0000`; `-bank 0` to `-bank 7` says which 8K bank of the chip it goes into; `com` is a CP/M program that starts at `$0100`
   - `trd`: a TR-DOS disk that boots the program: its `boot` loader runs when TR-DOS boots the disk
   - `mdr`: a Microdrive cartridge that boots the program: the Interface 1 runs its `run` loader on `RUN` ([details](/en/guides/media/microdrives/#booting-a-cartridge)). Only for the ZX Spectrum 48K and 128K, which can have an Interface 1; on another machine the command refuses it
   - `p`: ZX81 program file (the default for ZX81 code); only `-as` applies to it

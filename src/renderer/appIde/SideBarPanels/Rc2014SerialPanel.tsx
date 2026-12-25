@@ -5,7 +5,21 @@ import { Secondary } from "@renderer/controls/layout/Secondary";
 import { useEmuStateListener } from "../useStateRefresh";
 import { useEmuApi } from "@renderer/core/EmuApi";
 import type { Rc2014State, Rc2014SerialPort } from "@common/messaging/EmuApi";
-import { ACIA_STATUS_BITS, SIO_CAUSES, SIO_RR0_BITS, SIO_RR1_BITS, aciaControlText, sioWriteText } from "@common/rc2014/uartRegisters";
+import {
+  ACIA_STATUS_BITS,
+  SIO_CAUSES,
+  SIO_RR0_BITS,
+  SIO_RR1_BITS,
+  UART_LSR_BITS,
+  UART_MSR_BITS,
+  aciaControlText,
+  sioWriteText,
+  uartCauseText,
+  uartFifoText,
+  uartInterruptsText,
+  uartLineText,
+  uartModemText
+} from "@common/rc2014/uartRegisters";
 import { setBitNames } from "@common/ioLog/ioLog";
 import { toHexa2 } from "@renderer/appIde/services/ide-commands";
 import { FlagValue, SimpleValue } from "@renderer/controls/data/registers";
@@ -19,7 +33,7 @@ const VALUE_FILL = "--color-state-value";
 const named = (bits: string[], value: number) => setBitNames({ bits }, value).join(" ") || "-";
 
 /**
- * The RC2014's serial chip (`dev/plans/RC2014_PLAN.md` §6): the 68B50, or both ports of the SIO/2, each register with what it
+ * The RC2014's serial chip (`dev/plans/RC2014_PLAN.md` §6): the 68B50, both ports of the SIO/2, or one or two 16C550s, each register with what it
  * says, the buffers, RTS, the interrupts and what was lost. The registers' words are the chip's names, so they are not
  * translated (`uartRegisters.ts`); every read is free of side effects, so a paused machine is not disturbed.
  */
@@ -64,12 +78,14 @@ export const Rc2014SerialPanel = () => {
   );
 
   const acia = state?.acia;
+  const uarts = state?.uarts;
+  const chip = !state ? undefined : uarts ? `${uarts.length > 1 ? "2 x " : ""}16C550` : state.sio ? "SIO/2" : "68B50";
   return (
     <DataPanel autoHeight>
       <DataRow dense>
         <SimpleValue
           label="CHIP"
-          value={state ? (state.sio ? "SIO/2" : "68B50") : undefined}
+          value={chip}
           tooltip={t("panels.side.rc2014Serial.chip")}
           valueXclass={regStyles.stateValue}
         />
@@ -82,7 +98,29 @@ export const Rc2014SerialPanel = () => {
           {register("SR", acia.status, named(ACIA_STATUS_BITS, acia.status))}
         </>
       )}
-      {!state?.sio && line(state?.ports[0])}
+      {!state?.sio && !uarts && line(state?.ports[0])}
+      {uarts?.map((uart, n) => (
+        <Fragment key={n}>
+          {n > 0 && <Separator />}
+          {uarts.length > 1 && (
+            <DataRow>
+              <Secondary text={t("panels.side.rc2014Serial.port", { port: "AB"[n] })} />
+            </DataRow>
+          )}
+          {register("IER", uart.interrupts, uartInterruptsText(uart.interrupts))}
+          {register("IIR", uart.cause, uartCauseText(uart.cause))}
+          {register("FCR", uart.fifo, uartFifoText(uart.fifo))}
+          {register("LCR", uart.line, uartLineText(uart.line))}
+          {register("MCR", uart.modem, uartModemText(uart.modem))}
+          {register("LSR", uart.lineStatus, named(UART_LSR_BITS, uart.lineStatus))}
+          {register("MSR", uart.modemStatus, named(UART_MSR_BITS, uart.modemStatus))}
+          <DataRow dense>
+            {value("DIV", uart.divisor, t("panels.side.rc2014Serial.divisor"))}
+            {value("TX", uart.sending, t("panels.side.rc2014Serial.sending"))}
+          </DataRow>
+          {line(state.ports[n])}
+        </Fragment>
+      ))}
       {state?.sio && (
         <>
           <DataRow dense>

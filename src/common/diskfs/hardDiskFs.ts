@@ -8,7 +8,7 @@ import type { DiskFileSystem } from "./types";
  * The file system of a hard-disk image's partition (`dev/ai/file-manager.md`): a FAT
  * partition by its MBR index, or an IDEDOS +3DOS partition by `IDEDOS_PARTITION_BASE` + its table
  * index, so the two kinds never share a number on one image. A CP/M drive of an RC2014's card is `CPM_DRIVE_BASE` + its
- * number; without a number such a card opens its A:.
+ * number, a RomWBW slice `CPM_SLICE_BASE` + its own; without a number such a card opens its first.
  */
 export function openHardDiskFs (device: BlockDevice, partition?: number): DiskFileSystem {
   if (isCpmDrive(partition)) return openCpmDrive(device, partition);

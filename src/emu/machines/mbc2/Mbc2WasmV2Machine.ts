@@ -39,6 +39,7 @@ import {
 } from "@common/mbc2/codePlacement";
 import { IOS_NO_OPERATION, iosOperation } from "@common/mbc2/iosOperations";
 import { MBC2_BOOT_FILE_BASE, MBC2_PROGRAM_DISK_FILE, mbc2CardFileName } from "@common/mbc2/cardFiles";
+import { CPM_PROMPT } from "@common/cpm/comProgram";
 import { t } from "@common/i18n/i18n";
 import type { CpuState, Mbc2IosState } from "@common/messaging/EmuApi";
 import { MBC2_PORT_MAP } from "@common/mbc2/portMap";
@@ -67,8 +68,6 @@ import {
 /** `MBC2_BOOT_NO_CARD` (`mbc2-boot.c`): the boot file cannot be read, and IOS waits for a key */
 const BOOT_STATE_NO_CARD = 4;
 const SYSFLAG_LAST_RX_EMPTY = 0x08;
-/** CP/M's prompt, also with a user number, as some command processors show it */
-const CPM_PROMPT = /^[A-P]\d*>$/;
 /** How long the prompt must stand, and how long CP/M may take to show it, in 20 ms frames */
 const CPM_PROMPT_FRAMES = 10;
 const CPM_BOOT_FRAMES = 1500;
@@ -490,12 +489,6 @@ export class Mbc2WasmV2Machine extends TerminalBoardWasmMachine {
   /** Where Run starts a program: under CP/M 2.2, or on the bare board */
   private get runsUnderCpm(): boolean {
     return this.config[MC_MBC2_RUN] === "cpm";
-  }
-
-  /** The line the cursor is on, up to it */
-  private get cursorLine(): string {
-    const cursor = this.mbc2.TerminalGetCursor();
-    return (this.getTerminalText()[(cursor >> 8) & 0xff] ?? "").padEnd(cursor & 0xff).slice(0, cursor & 0xff);
   }
 
   /** CP/M waits for a command: its prompt has stood before the cursor for a while, and it found no character to read */

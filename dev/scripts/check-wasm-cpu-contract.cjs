@@ -297,8 +297,9 @@ const wasmCpuContract = [
     cpuAdapterSource: resolve(root, "src/emu/machines/rc2014/wasm/rc2014/rc2014.c"),
     artifact: resolve(root, "src/emu/machines/rc2014/wasm/dist/rc2014.wasm"),
     include: '#include "../../../../z80/wasm/z80.c"',
-    // --- No Spectrum device: its I/O is a serial chip on the backplane
+    // --- No Spectrum device but the PSG, which the YM2149 Sound Module has
     forbiddenIncludeFragments: ["zxSpectrum/wasm/common/"],
+    allowedIncludeFragments: ["zxSpectrum/wasm/common/zx-spectrum-psg.c"],
     requiredExports: ["rc2014GetCpuAf", "rc2014GetCpuBc", "rc2014GetCpuDe", "rc2014GetCpuHl", "rc2014GetCpuPc", "rc2014GetCpuSp"]
   }
 ];

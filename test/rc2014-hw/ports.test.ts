@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { rc2014PortMapOf, RC2014_DEVICES as D } from "@common/rc2014/portMap";
-import { MC_RC2014_DIGITAL_IO } from "@common/machines/constants";
+import { MC_RC2014_DIGITAL_IO, MC_RC2014_RTC, MC_RC2014_SOUND } from "@common/machines/constants";
 import { RC2014_PROFILES } from "@emu/machines/rc2014/rc2014Profiles";
 import { createRc2014Session } from "../harness/rc2014";
 
@@ -17,13 +17,16 @@ const zed = (at: number): [number, number, number[]][] => [
   [at, at + 3, [0, 1, 2, 3].map((n) => D.zedWindow + n)],
   [at + 4, at + 7, [D.zedEnable]]
 ];
+const uart = (at: number, chip: number): [number, number, number[]] => [at, at + 7, Array.from({ length: 8 }, (_, n) => D.uart + 16 * chip + n)];
 const ANSWERS: Record<string, [number, number, number[]][]> = {
   classic2: [ACIA],
   mini2: [ACIA],
   mini2cpm: [ACIA, cf(0x10), ...page(0x30)],
   // --- The Pro's Pageable ROM and its Compact Flash module leave A7 out
   pro: [SIO, cf(0x10), cf(0x90), ...page(0x30), ...page(0xb0)],
-  zedpro: [SIO, cf(0x10), cf(0x90), ...[0x70, 0x78].flatMap(zed)]
+  zedpro: [SIO, cf(0x10), cf(0x90), ...[0x70, 0x78].flatMap(zed)],
+  zed2: [uart(0x80, 0), cf(0x10), cf(0x90), ...[0x70, 0x78].flatMap(zed)],
+  zedpro2: [uart(0x80, 0), uart(0x88, 1), cf(0x10), cf(0x90), ...[0x70, 0x78].flatMap(zed)]
 };
 
 /** Which module answers a port (RP §7.1): the cards decode the low byte only, and not all of it */
@@ -46,6 +49,27 @@ describe.each(RC2014_PROFILES.map((p) => [p.modelId, p] as const))("RC2014 ports
     for (let port = 0; port < 0x100; port++) {
       const named = ports.filter((p) => (port & (p.mask ?? mask)) === p.port);
       expect(named.length, `port ${port.toString(16)}`).toBe(s.rc2014.DecodePort(port) === 0xff ? 0 : 1);
+    }
+  });
+});
+
+describe("RC2014 ports: the modules beside the kit", () => {
+  const cases: [string, number[], string][] = [
+    ["rev5", [0xd0, 0xd1, 0xd4, 0xd5, 0xd8, 0xd9, 0xdc, 0xdd], "classic2"],
+    ["coleco", [0x50, 0x51, 0x52], "classic2"],
+    // --- The 68B50 has A0h
+    ["msx", [], "classic2"],
+    ["msx", [0xa0, 0xa1, 0xa2], "pro"]
+  ];
+  it.each(cases)("finds the clock at C0h and the sound module (%s) at %j on the %s", async (sound, ports, model) => {
+    const s = await createRc2014Session({ model, config: { [MC_RC2014_RTC]: true, [MC_RC2014_SOUND]: sound } });
+    const named = s.machine.getIoPortMap();
+    for (let port = 0; port < 0x100; port++) {
+      const device = s.rc2014.DecodePort(port);
+      const isPsg = device >= D.psgSelect && device <= D.psgRegister;
+      expect([port, isPsg, device === D.rtcIn]).toEqual([port, ports.includes(port), port === 0xc0]);
+      const names = named.ports.filter((p) => (port & (p.mask ?? named.mask)) === p.port);
+      expect(names.length, `port ${port.toString(16)}`).toBe(device === 0xff ? 0 : 1);
     }
   });
 });
@@ -83,10 +107,11 @@ describe("RC2014 port maps", () => {
   it("describe each device once, whatever is plugged in", () => {
     const seen = new Set<number>();
     for (const profile of RC2014_PROFILES) {
-      const devices = rc2014PortMapOf(profile, { digitalIo: true }).operations!.map((o) => o.device);
+      const devices = rc2014PortMapOf(profile, { digitalIo: true, rtc: true, sound: "rev5" }).operations!.map((o) => o.device);
       expect(new Set(devices).size).toBe(devices.length);
       devices.forEach((d) => seen.add(d));
     }
-    for (const device of Object.values(D)) expect(seen.has(device)).toBe(true);
+    // --- The log never has the port that both selects and reads: it says which of the two it was
+    for (const device of Object.values(D)) expect(seen.has(device), String(device)).toBe(device !== D.psgRegister);
   });
 });

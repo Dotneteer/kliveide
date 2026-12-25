@@ -145,6 +145,13 @@ export abstract class TerminalBoardWasmMachine extends Z80BoardWasmMachine {
   // ==========================================================================================
   // The serial line, as the Serial Terminal's API has it
 
+  /** The line the cursor is on, up to it */
+  protected get cursorLine(): string {
+    const cursor = this.terminalCore.TerminalGetCursor();
+    const column = cursor & 0xff;
+    return (this.getTerminalText()[(cursor >> 8) & 0xff] ?? "").padEnd(column).slice(0, column);
+  }
+
   /** The host's end of a serial line. A board with one line has the terminal's; `port` counts up from 0 */
   protected serialLine(_port: number): SerialLine {
     const core = this.terminalCore;

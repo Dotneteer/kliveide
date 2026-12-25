@@ -73,8 +73,8 @@ import { scExportFormatOf, scFormatProblem, scPlacementProblem } from "../utils/
 import { tec1ExportFormatOf, tec1FormatProblem, tec1PlacementProblem } from "../utils/tec1-code";
 import { mbc2ExportFile, mbc2ExportFormatOf, mbc2FormatProblem, type Mbc2ExportFormat } from "../utils/mbc2-code";
 import { isRc2014Build, rc2014ExportFile, rc2014FormatProblem, type Rc2014ExportFormat } from "../utils/rc2014-code";
-import { rc2014ProfileOf, rc2014RomSizeOf } from "@emu/machines/rc2014/rc2014Profiles";
-import { describeRc2014PlacementProblem, isRc2014PlacementProblem, placeRc2014Code, rc2014RunRefusal } from "@common/rc2014/codePlacement";
+import { rc2014ProfileOf, rc2014RomSizeOf, rc2014RunsUnderCpm } from "@emu/machines/rc2014/rc2014Profiles";
+import { describeRc2014PlacementProblem, isRc2014PlacementProblem, placeRc2014Code, rc2014ComImage, rc2014RunRefusal } from "@common/rc2014/codePlacement";
 import { describeMbc2PlacementProblem, isMbc2PlacementProblem, mbc2ComImage, placeMbc2Code } from "@common/mbc2/codePlacement";
 import { tec1gExportFormatOf, tec1gFormatProblem, tec1gPlacementProblem } from "../utils/tec1g-code";
 import { describeEpPlacementProblem, isEpPlacementProblem, placeEpCode } from "@common/enterprise/codePlacement";
@@ -1340,7 +1340,11 @@ export async function injectCode(
   }
 
   // --- The RC2014 takes code in its RAM, started by the monitor, or at 0000h, as the ROM (`common/rc2014/codePlacement.ts`)
-  if (emulatorState?.machineId === MI_RC2014 && isRc2014Build(result.modelType, MI_RC2014)) {
+  const isRc2014 = emulatorState?.machineId === MI_RC2014 && isRc2014Build(result.modelType, MI_RC2014);
+  if (isRc2014 && rc2014RunsUnderCpm(rc2014ProfileOf(emulatorState.modelId), emulatorState.config)) {
+    const com = rc2014ComImage(result.segments, result.entryAddress);
+    if ("code" in com) return commandError(describeRc2014PlacementProblem(com));
+  } else if (isRc2014) {
     const placement = placeRc2014Code(result.segments, result.entryAddress, rc2014RomSizeOf(emulatorState.modelId));
     if (isRc2014PlacementProblem(placement)) return commandError(describeRc2014PlacementProblem(placement));
     if (operationType === "inject") {

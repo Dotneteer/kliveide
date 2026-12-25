@@ -1068,6 +1068,8 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
       // --- The shared execution-history recorder and the access profile (`wasm/rc2014/rc2014.c`)
       [MF_EXEC_HISTORY]: true,
       [MF_PROFILE]: true,
+      // --- The sound module, when it is plugged in (`rc2014-sound.c`)
+      [MF_AUDIO_MIXER]: true,
       // --- Its whole state is the core's memory; every input is in the export contract (`exportContract.ts`)
       [MF_REVERSE_DEBUG]: true
     },
@@ -1080,9 +1082,9 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
         options?: DisassemblyOptions
       ) => new Z80Disassembler(memorySections, memoryContents, partitionLabels, options),
       // --- IN A,(n) and OUT (n),A name the register, and a control byte loaded into A its settings
-      // --- The disassembly does not know whether the Digital I/O module is plugged in
+      // --- The disassembly does not know which modules are plugged in beside the kit's
       [CT_CUSTOM_DISASSEMBLER]: (context?: CustomDisassemblyContext) =>
-        new PortCommentDisassembler(rc2014PortMapOf(rc2014ProfileOf(context?.modelId), { digitalIo: true })),
+        new PortCommentDisassembler(rc2014PortMapOf(rc2014ProfileOf(context?.modelId), { digitalIo: true, rtc: true, sound: "rev5" })),
       [CT_DISASSEMBLER_VIEW]: {
         showRamOption: false,
         showScreenOption: false

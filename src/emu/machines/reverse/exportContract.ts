@@ -321,6 +321,17 @@ const CORE_OVERRIDES: Record<string, Record<string, ExportClass>> = {
     BSerialRxPending: "pure",
     BSerialGetRxLost: "pure",
     SioGetRegister: "pure",
+    UartGetRegister: "pure",
+    // --- The Zed's flash chip: whether a program wrote it, for the host's file
+    FlashGetChanged: "pure",
+    FlashSetUnchanged: "journaled",
+    // --- The clock module: the time comes from the host's clock
+    Ds1302SetTime: "journaled",
+    Ds1302GetRegister: "pure",
+    Ds1302RamPtr: "pure",
+    // --- The sound module's registers, for the tests
+    GetPsgRegisterIndex: "pure",
+    GetPsgRegisterValue: "pure",
     GetPage: "pure",
     GetWindowPage: "pure",
     GetRomPages: "pure",

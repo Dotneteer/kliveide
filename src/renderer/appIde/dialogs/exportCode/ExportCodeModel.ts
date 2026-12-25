@@ -112,7 +112,8 @@ export const MBC2_FORMAT_OPTIONS: SelectOption[] = [
 export const RC2014_BIN_FORMAT = "rc2014bin";
 export const RC2014_FORMAT_OPTIONS: SelectOption[] = [
   HEX_OPTION,
-  labelled({ value: RC2014_BIN_FORMAT, labelKey: "dialog.exportCode.format.rc2014Bin" })
+  labelled({ value: RC2014_BIN_FORMAT, labelKey: "dialog.exportCode.format.rc2014Bin" }),
+  labelled({ value: "com", labelKey: "dialog.exportCode.format.mbc2Com" })
 ];
 export const ROM_BANK_OPTIONS: SelectOption[] = Array.from({ length: 8 }, (_, i) => ({ value: String(i), label: String(i) }));
 

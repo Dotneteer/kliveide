@@ -78,7 +78,7 @@ describe("RC2014 exports", () => {
   });
 
   it("are the dialog's formats, the ROM image with its bank", () => {
-    expect(formatOptionsFor("rc2014").map((o) => o.value)).toEqual(["hex", "rc2014bin"]);
+    expect(formatOptionsFor("rc2014").map((o) => o.value)).toEqual(["hex", "rc2014bin", "com"]);
     const options = { formatId: "rc2014bin", exportFolder: "", exportName: "prog", romBank: "6" } as any;
     expect(buildExportCodeCommand(options)).toEqual({ command: `expc "prog.bin" -f bin -bank 6`, fullFilename: "prog.bin" });
   });

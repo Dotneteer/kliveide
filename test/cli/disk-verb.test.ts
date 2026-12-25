@@ -89,6 +89,27 @@ describe("klive disk", () => {
     expect([bad.code, bad.err.join()]).toEqual([3, expect.stringContaining("A to P")]);
   });
 
+  it("works on a slice of a RomWBW card", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "klive-disk-verb-"));
+    const image = new Uint8Array((2048 + 2 * 16_384) * 512).fill(0xe5);
+    image.fill(0, 0, 512).set([0x2e, 0, 0, 0, 0, 8, 0, 0, 0, 0, 16, 0], 450);
+    image.set([0x55, 0xaa], 510);
+    fs.writeFileSync(path.join(dir, "wbw.img"), image);
+    fs.writeFileSync(path.join(dir, "prog.com"), new Uint8Array(200).fill(9));
+    const run = async (...args: string[]) => {
+      const x = io(dir);
+      return { code: await runCli(["disk", ...args], x.cli), ...x };
+    };
+    expect((await run("add", "wbw.img", "prog.com", "--slice", "1")).code).toBe(0);
+    expect((await run("ls", "wbw.img", "--slice", "1")).out.join("\n")).toContain("PROG.COM");
+    expect((await run("ls", "wbw.img")).out.join("\n")).not.toContain("PROG.COM");
+    expect((await run("info", "wbw.img")).out.slice(1)).toEqual(["  slice 0", "  slice 1"]);
+    expect((await run("ls", "wbw.img", "--slice", "2")).err.join()).toContain("No formatted RomWBW slice 2");
+    expect((await run("ls", "wbw.img", "--drive", "C")).err.join()).toContain("No CP/M drive C:");
+    expect((await run("ls", "wbw.img", "--slice", "256")).err.join()).toContain("0 to 255");
+    expect((await run("ls", "wbw.img", "--slice", "1", "--drive", "C")).err.join()).toContain("not more than one");
+  });
+
   it("fails with a reason the disk gives, and refuses bad usage", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "klive-disk-verb-"));
     const a = io(dir);
