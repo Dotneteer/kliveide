@@ -89,6 +89,14 @@ jobs:
 
       # MON3, the TEC-1G's monitor, is not bundled until its licence question is answered (dev/plans/TEC1G_PLAN.md
       # D2): the TEC-1G tests take a pinned copy fetched from the 1G's repository (16 KB, SHA-1 checked).
+      # Cached until the script, which pins the commit and the SHA-1, changes: a job depends on GitHub's raw file
+      # server only on a cache miss.
+      - name: Cache the TEC-1G's MON3
+        uses: actions/cache@v6
+        with:
+          path: .local/tec1g
+          key: tec1g-roms-${{ runner.os }}-${{ hashFiles('dev/scripts/tec1g-roms-fetch.cjs') }}
+
       - name: Fetch the TEC-1G's MON3 for the tests
         run: npm run tec1g-roms:fetch
 
