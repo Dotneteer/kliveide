@@ -88,6 +88,7 @@ export default function KliveLiveStats() {
     {
       title: "Z80 book downloads",
       items: [
+        { label: "Full Hungarian book (PDF)", path: EVENTS.z80Hungarian },
         { label: "Free sample (PDF)", path: EVENTS.z80Sample },
         { label: "Examples (ZIP)", path: EVENTS.z80Examples }
       ]

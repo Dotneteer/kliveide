@@ -2,7 +2,8 @@
  * The page of "Unraveling the Z80 CPU Programming" in every language of the site: /unraveling-z80/ in
  * English (the address the book prints) and /<lang>/unraveling-z80/ in the others. It is the Next
  * book's page (BookPage.tsx) for a book that is sold: only a sample is free, so the sample is the main
- * download, and the chapters in it are marked.
+ * download, and the chapters in it are marked. The Hungarian page is the exception: the full Hungarian
+ * book is a free PDF, so it is the main download there, and the sample and the stores are named English.
  *
  * The full book is on Amazon as a paperback and as a Kindle ebook. Each has its own ASIN and its own
  * stores (Z80_EDITIONS), so each has its own row of store buttons.
@@ -17,13 +18,16 @@ import { COVER_RATIO, bookCover, bookHref, demoCount, readBook } from "./book";
 import {
   Z80_EDITIONS,
   Z80_EXAMPLES,
+  Z80_HUNGARIAN,
+  Z80_HUNGARIAN_PAGES,
   Z80_PAGE_SIZE,
   Z80_SAMPLE,
   Z80_SHOWN_PAGES,
   readZ80Book,
   z80BookHref,
   z80Cover,
-  z80ExamplesBytes
+  z80ExamplesBytes,
+  z80HungarianBytes
 } from "./z80-book";
 import { DownloadLinks, rich, size } from "./book-parts";
 import AmazonStores from "./AmazonStores";
@@ -41,11 +45,15 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 /** The chapters whose samples the page names; the examples have more than fit a list */
 const LISTED_CHAPTERS = [12, 14, 16, 18, 20, 22];
 
+/** The page count shown in a language: the Hungarian page is about the Hungarian PDF */
+const shownPages = (lang: string, english: number) => String(lang === "hu" ? Z80_HUNGARIAN_PAGES : english);
+
 /** The rows of "Where to start" */
 const STARTS = ["new", "gates", "asm"] as const;
 
 export default function Z80BookPage({ lang }: Readonly<{ lang: string }>) {
   const t = landingTranslator(lang);
+  const hungarian = lang === "hu";
   const book = readZ80Book();
   const nextBook = readBook();
   const author = t("book.author");
@@ -68,6 +76,20 @@ export default function Z80BookPage({ lang }: Readonly<{ lang: string }>) {
     event: EVENTS.z80Examples,
     title: "Z80 book examples ZIP"
   };
+  const downloads = hungarian
+    ? {
+        main: {
+          href: Z80_HUNGARIAN,
+          label: t("z80Page.hungarian.download"),
+          size: `PDF, ${size(z80HungarianBytes(), lang)}`,
+          event: EVENTS.z80Hungarian,
+          title: "Z80 book Hungarian PDF"
+        },
+        sample: samplePdf,
+        examples: examplesZip
+      }
+    : { main: samplePdf, examples: examplesZip };
+  const printTitle = t(hungarian ? "z80Page.hungarian.buyPrint" : "bookPage.buy.title");
   const amazonStores = (idPrefix: string) =>
     Z80_EDITIONS.map(({ id, asin, stores }) => (
       <AmazonStores
@@ -75,7 +97,7 @@ export default function Z80BookPage({ lang }: Readonly<{ lang: string }>) {
         t={t}
         lang={lang}
         idPrefix={`${idPrefix}-${id}`}
-        title={id === "kindle" ? t("z80Page.buy.kindle") : t("bookPage.buy.title")}
+        title={id === "kindle" ? t("z80Page.buy.kindle") : printTitle}
         stores={stores}
         asin={asin}
         event={(region) => z80AmazonEvent(id, region)}
@@ -107,7 +129,7 @@ export default function Z80BookPage({ lang }: Readonly<{ lang: string }>) {
             </p>
             <p className="bk-by">{t("bookPage.by", { author })}</p>
             <p className="lp-lead">{t("z80Page.lead")}</p>
-            <DownloadLinks main={samplePdf} examples={examplesZip} />
+            <DownloadLinks {...downloads} />
             <p className="lp-fine">
               {lang !== "en" && <>{t("z80Page.inEnglish")} </>}
               {t("z80Page.sample", { pages: String(book.samplePages), chapters: inSample })}
@@ -118,7 +140,7 @@ export default function Z80BookPage({ lang }: Readonly<{ lang: string }>) {
 
         <section className="bk-facts" aria-label={t("bookPage.facts.label")}>
           <div>
-            <b>{book.pages}</b>
+            <b>{shownPages(lang, book.pages)}</b>
             <span>{t("z80Page.facts.pages")}</span>
           </div>
           <div>
@@ -286,7 +308,7 @@ export default function Z80BookPage({ lang }: Readonly<{ lang: string }>) {
             <p>{t("z80Page.end.text")}</p>
           </div>
           <div className="bk-end-actions">
-            <DownloadLinks main={samplePdf} examples={examplesZip} />
+            <DownloadLinks {...downloads} />
             {amazonStores("bk-end")}
           </div>
         </section>
@@ -305,7 +327,7 @@ export default function Z80BookPage({ lang }: Readonly<{ lang: string }>) {
 export function z80BookMetadata(lang: string) {
   const t = landingTranslator(lang);
   const book = readZ80Book();
-  const description = t("z80Page.meta.description", { pages: String(book.pages), author: t("book.author") });
+  const description = t("z80Page.meta.description", { pages: shownPages(lang, book.pages), author: t("book.author") });
   const languages = Object.fromEntries(LOCALES.map((id: string) => [id, `${basePath}${z80BookHref(id)}`]));
   return {
     title: `${book.title} | Klive IDE`,

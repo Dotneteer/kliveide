@@ -43,8 +43,15 @@ export function rich(text: string, parts: Record<string, ReactNode>): ReactNode[
 /** A file to download: `size` is what follows the label ("PDF, 6.6 MB"), the rest its click event */
 export type Download = { href: string; label: string; size: string; event: string; title: string };
 
-/** The download buttons: the book's PDF, filled with the accent, and the examples; either can be absent */
-export function DownloadLinks({ main, examples }: Readonly<{ main?: Download; examples?: Download }>) {
+/**
+ * The download buttons: the book's PDF, filled with the accent, a sample beside the full book, and the
+ * examples; any of them can be absent
+ */
+export function DownloadLinks({
+  main,
+  sample,
+  examples
+}: Readonly<{ main?: Download; sample?: Download; examples?: Download }>) {
   const link = (file: Download, icon: ReactNode, className: string) => (
     <a className={className} href={file.href} download {...countClick(file.event, file.title)}>
       {icon}
@@ -54,6 +61,7 @@ export function DownloadLinks({ main, examples }: Readonly<{ main?: Download; ex
   return (
     <div className="lp-actions">
       {main && link(main, DOWNLOAD_ICON, "lp-button lp-button-primary")}
+      {sample && link(sample, DOWNLOAD_ICON, "lp-button")}
       {examples && link(examples, FOLDER_ICON, "lp-button")}
     </div>
   );

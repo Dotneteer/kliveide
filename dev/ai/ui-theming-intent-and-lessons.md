@@ -3950,7 +3950,11 @@ drift. Change a neutral or the default accent in the app, and the site changes w
 - **A page for a book that is sold says what is free, and only that** (`Z80BookPage.tsx`): the filled
   button is "Download the free sample", the free chapters are marked in the list, and a store that does
   not list the book yet is a sentence, never a disabled button. Pictures of its pages are paper: white
-  in both themes, with a hairline edge.
+  in both themes, with a hairline edge. A language with a free full edition (Hungarian) fills that
+  download instead, keeps the sample as a plain button and names the language of everything else. Its
+  third button takes a row, so the lead shrinks earlier to keep the stores on the first screen, and on
+  phones a label that does not fit puts the file size under it; measure the buttons against their
+  column at 320, 375, 412 and 430px, because an overflow inside the gutter gives no scroll bar.
 - **`book.css` must not rely on loading after `landing.css`**: the build puts them in the opposite order
   on some translated pages, where a rule of equal specificity then loses (the title's gap and the store
   buttons' size were wrong there, and right in English). A book rule that changes a landing rule is

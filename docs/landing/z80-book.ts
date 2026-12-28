@@ -4,7 +4,8 @@
  * pictures are written by `dev/scripts/sync-z80-book.cjs`; the examples zip by
  * `dev/scripts/build-doc-assets.cjs` (docs/books/unraveling-z80/README.md).
  *
- * Only a sample is free; the full book is sold on Amazon and is never on the site.
+ * The English book is sold on Amazon: only its sample is on the site. The full Hungarian book is a free
+ * PDF, offered on the Hungarian page only.
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -37,6 +38,12 @@ export function z80BookHref(lang: string): string {
 
 export const Z80_SAMPLE = `${basePath}/books/unraveling-the-z80-cpu-programming-sample.pdf`;
 export const Z80_EXAMPLES = `${basePath}/books/unraveling-the-z80-cpu-programming-examples.zip`;
+
+/** The full Hungarian book, copied here by the book repository's own workflow, not by the sync script */
+export const Z80_HUNGARIAN = `${basePath}/books/unraveling-the-z80-cpu-programming-hu.pdf`;
+
+/** The Hungarian PDF's page count; `pages` in book.json is the English edition's. Update it with the PDF. */
+export const Z80_HUNGARIAN_PAGES = 313;
 
 /** One edition of the book on Amazon: its code (ASIN), the same in every store, and its stores */
 export type Z80Edition = { id: "paperback" | "kindle"; asin: string; stores: AmazonStore[] };
@@ -111,8 +118,17 @@ export function readZ80Book(): Z80Book {
   return JSON.parse(readFileSync(join(process.cwd(), "books", "unraveling-z80", "book.json"), "utf8")) as Z80Book;
 }
 
+function downloadBytes(name: string): number | undefined {
+  const file = join(process.cwd(), "public", "books", name);
+  return existsSync(file) ? statSync(file).size : undefined;
+}
+
 /** The examples zip's size in bytes; the docs build makes it before Next runs (doc:assets) */
 export function z80ExamplesBytes(): number | undefined {
-  const file = join(process.cwd(), "public", "books", "unraveling-the-z80-cpu-programming-examples.zip");
-  return existsSync(file) ? statSync(file).size : undefined;
+  return downloadBytes("unraveling-the-z80-cpu-programming-examples.zip");
+}
+
+/** The full Hungarian PDF's size in bytes */
+export function z80HungarianBytes(): number | undefined {
+  return downloadBytes("unraveling-the-z80-cpu-programming-hu.pdf");
 }

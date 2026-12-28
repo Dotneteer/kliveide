@@ -29,6 +29,7 @@ export const EVENTS = {
   aboutZ80Book: "about-z80-book",
   aboutZ80BookCover: "about-z80-book-cover",
   aboutZ80BookTitle: "about-z80-book-title",
+  z80Hungarian: "z80-book-hungarian",
   z80Sample: "z80-book-sample",
   z80Examples: "z80-book-examples"
 } as const;

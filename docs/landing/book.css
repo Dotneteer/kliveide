@@ -129,6 +129,19 @@
   }
 }
 
+/* --- Three downloads (the Z80 book's Hungarian page) take one more row: the smaller lead and padding
+   --- start in taller windows, so the stores stay on the first screen at 1280 x 800 */
+@media (min-width: 961px) and (max-height: 860px) {
+  .bk-hero:has(.lp-actions > :nth-child(3)) {
+    padding: 1.25rem 0;
+  }
+
+  .bk-hero:has(.lp-actions > :nth-child(3)) .lp-lead {
+    margin-bottom: 1rem;
+    font-size: 1.0625rem;
+  }
+}
+
 /* --- "More stores": a native disclosure whose list opens over the page. The button sits near the
    --- bottom of the first screen, so the list opens upwards, in two columns where there is room, to
    --- stay inside the window. StoreMenus.tsx turns it downwards (.bk-more-down) when there is more
@@ -567,6 +580,18 @@
 @media (max-width: 400px) {
   .lp-actions .lp-button:has(.bk-size) {
     gap: 0.375rem;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+    font-size: 0.9375rem;
+  }
+}
+
+/* --- Three downloads (the Z80 book's Hungarian page) have longer labels: they are compact on every
+   --- phone, and where a label still does not fit, the size goes under it in the button */
+@media (max-width: 480px) {
+  .bk-z80 .lp-actions:has(> :nth-child(3)) .lp-button {
+    flex-wrap: wrap;
+    gap: 0 0.375rem;
     padding-left: 0.5rem;
     padding-right: 0.5rem;
     font-size: 0.9375rem;

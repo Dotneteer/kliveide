@@ -583,6 +583,14 @@
   "@z80Page.downloadSample": {
     "context": "Main button on the Z80 book's page: downloads a sample of the book as a PDF. The page adds 'PDF, 1 MB' after it. Keep it short: it never wraps."
   },
+  "z80Page.hungarian.download": "Download the full Hungarian book",
+  "@z80Page.hungarian.download": {
+    "context": "Hungarian page only, so other languages need no translation: main button that downloads the full book in Hungarian, a free PDF. The page adds 'PDF, 5.8 MB' after it. Keep it short: it never wraps."
+  },
+  "z80Page.hungarian.buyPrint": "Buy the printed English book",
+  "@z80Page.hungarian.buyPrint": {
+    "context": "Hungarian page only, so other languages need no translation: used there instead of 'Buy the printed book' (bookPage.buy.title), because the book sold on Amazon is the English edition."
+  },
   "z80Page.inEnglish": "The book, the sample and the examples are in English.",
   "@z80Page.inEnglish": {
     "context": "Shown on translated pages only, before the line about the sample."
