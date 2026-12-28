@@ -15,7 +15,9 @@
  *   docs/public/images/books/unraveling-z80/page-*.webp              the sample's pages the book page shows
  *   docs/books/unraveling-z80/book.json                               the facts a page about the book shows
  *
- * The full book is never copied. The examples zip is not written here: `build-doc-assets.cjs` builds
+ * The full English book is never copied. The full Hungarian book, a free PDF, is on the site too
+ * (docs/public/books/unraveling-the-z80-cpu-programming-hu.pdf), but not from here: the book repository's
+ * "Publish to Klive IDE" workflow copies it. The examples zip is not written here: `build-doc-assets.cjs` builds
  * it on every docs build (docs/books/unraveling-z80/README.md).
  */
 const { execFileSync } = require("node:child_process");

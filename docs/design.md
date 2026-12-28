@@ -102,6 +102,9 @@ dark one the way the app derives it; never tune one by hand. The roles:
   in the same countries as a printed book. A Kindle promotion is announced beside that row's heading
   (`landing/PromotionNotice.tsx`, its times in `landing/promotion.ts`), in the reader's own time. The
   browser adds the line, never the build, so a static page cannot show an expired promotion.
+  The Hungarian page alone differs: the full Hungarian book is a free PDF, so it is the main download,
+  the sample is a plain button beside it, the page count is the Hungarian edition's, and the sample and
+  the stores are called English.
 
 ## Statistics
 - The landing pages and the book pages count visits and a few clicks with GoatCounter (cookie-free,

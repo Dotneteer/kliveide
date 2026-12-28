@@ -1,4 +1,5 @@
 /books/unraveling-the-z80-cpu-programming-examples.zip
+/books/unraveling-the-z80-cpu-programming-hu.pdf
 /books/unraveling-the-z80-cpu-programming-sample.pdf
 /books/unraveling-the-zx-spectrum-next-examples.zip
 /books/unraveling-the-zx-spectrum-next.pdf
