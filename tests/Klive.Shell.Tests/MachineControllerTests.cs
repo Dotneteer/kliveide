@@ -26,17 +26,17 @@ public class MachineControllerTests
         Assert.False(MachineController.CanStep);
 
         controller.Start(debug: true);
-        Assert.Equal("Machine: debugging", controller.StateText);
+        Assert.Equal((MachineState.Running, true), (controller.State, controller.IsDebugging));
         RunFrames(controller, 2);
         Assert.Equal(2, controller.FrameCount);
 
         controller.Pause();
-        Assert.Equal("Machine: paused", controller.StateText);
+        Assert.Equal(MachineState.Paused, controller.State);
         Assert.False(controller.RunIteration());
         Assert.Equal(2, controller.FrameCount);
 
         controller.Continue(debug: false);
-        Assert.Equal("Machine: running", controller.StateText);
+        Assert.Equal((MachineState.Running, false), (controller.State, controller.IsDebugging));
         RunFrames(controller, 1);
         Assert.Equal(3, controller.FrameCount);
 
@@ -46,7 +46,7 @@ public class MachineControllerTests
 
         controller.Stop();
         controller.Stop();
-        Assert.Equal("Machine: stopped", controller.StateText);
+        Assert.Equal(MachineState.Stopped, controller.State);
         Assert.False(controller.RunIteration());
         Assert.Equal(5, changes);
         Assert.Equal(2, machine.Log.Count(e => e == "reset"));

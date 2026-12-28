@@ -38,6 +38,7 @@ public partial class EmulatorWindow : Window
         Windows = windows;
         Emulator = emulator;
         Stage.Content = emulator;
+        emulator.InOwnWindow = true;
         AddHandler(PointerMovedEvent, (_, e) => FollowPointer(e.GetPosition(this)), RoutingStrategies.Tunnel, handledEventsToo: true);
         // EM7: Esc leaves full screen before the machine gets it.
         AddHandler(KeyDownEvent, (_, e) =>
@@ -66,6 +67,7 @@ public partial class EmulatorWindow : Window
     internal void LetGo()
     {
         Emulator.PictureOnly = false;
+        Emulator.InOwnWindow = false;
         Stage.Content = null;
         if (!_closing)
         {

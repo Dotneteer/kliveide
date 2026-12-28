@@ -7,7 +7,8 @@ namespace Klive.Layout.Views;
 
 /// <summary>
 /// The status bar (rule B2): the items about the whole IDE on the left, the active document's on
-/// the right, each a <c>statusItem</c> text. Hidden items are left out. The context menu lists
+/// the right, followed by the right end's, each a <c>statusItem</c> text. An item with an icon is
+/// a <c>statusItem</c> panel with the icon before the text, and its name as the tooltip. Hidden items are left out. The context menu lists
 /// every item on the bar, checked while it is shown; clicking one hides or shows it.
 /// </summary>
 public sealed class StatusBarView : Grid
@@ -117,8 +118,22 @@ public sealed class StatusBarView : Grid
             EventHandler handler = (_, _) => text.Text = item.Text;
             item.Changed += handler;
             _watched.Add((item, handler));
-            side.Children.Add(text);
+            side.Children.Add(item.Icon is { } icon ? WithIcon(item, icon, text) : text);
         }
+    }
+
+    private static StackPanel WithIcon(StatusBarItem item, string icon, TextBlock text)
+    {
+        var panel = new StackPanel
+        {
+            Classes = { "statusItem" },
+            Orientation = Orientation.Horizontal,
+            // The tooltip shows over the gap between the icon and the text too.
+            Background = Avalonia.Media.Brushes.Transparent,
+            Children = { LayoutIcons.Create(icon), text },
+        };
+        ToolTip.SetTip(panel, item.Name);
+        return panel;
     }
 
     private sealed class ActionCommand(Action run) : ICommand

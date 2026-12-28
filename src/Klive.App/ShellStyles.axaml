@@ -359,8 +359,17 @@
     <Setter Property="Spacing" Value="{DynamicResource Klive.Space.6}" />
   </Style>
   <Style Selector="TextBlock.statusItem">
+    <!-- Digits of one width: a running machine's numbers do not move what follows them. -->
+    <Setter Property="FontFeatures" Value="+tnum" />
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="FontSize" Value="{DynamicResource Klive.FontSize.100}" />
+    <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Secondary}" />
+  </Style>
+  <Style Selector="StackPanel.statusItem">
+    <Setter Property="Spacing" Value="{DynamicResource Klive.Space.1}" />
+  </Style>
+  <Style Selector="StackPanel.statusItem icons|KliveIcon.icon">
+    <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="Foreground" Value="{DynamicResource Klive.Text.Secondary}" />
   </Style>
   <!-- The fake code editor (step 15): a plain text box on the document's surface. -->

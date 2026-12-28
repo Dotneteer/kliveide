@@ -3,10 +3,10 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Klive.Layout;
 using Klive.Layout.Views;
 using Klive.Shell.Documents;
-using Klive.Shell.Fakes;
 using Klive.Shell.Menus;
 using Klive.Shell.Settings;
 using Xunit;
@@ -17,6 +17,8 @@ namespace Klive.App.Tests;
 public sealed class StatusBarViewTests : IDisposable
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("klive-status-");
+
+    private const string MachineType = "ZX Spectrum 48K (3.500 MHz)";
 
     private static App App => (App)Application.Current!;
 
@@ -48,7 +50,7 @@ public sealed class StatusBarViewTests : IDisposable
 
     private static StatusBarView Bar(MainWindow window) => window.GetControl<StatusBarView>("StatusBarView");
 
-    private static string[] Texts(StackPanel side) => [.. side.Children.OfType<TextBlock>().Select(t => t.Text ?? "")];
+    private static string[] Texts(StackPanel side) => [.. side.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? "")];
 
     // B2
     [AvaloniaFact]
@@ -56,37 +58,37 @@ public sealed class StatusBarViewTests : IDisposable
     {
         var window = Open();
         var bar = Bar(window);
-        Assert.Equal(["Machine: stopped", "Build: not built yet"], Texts(bar.LeftSide));
-        Assert.Empty(Texts(bar.RightSide));
+        Assert.Equal(["00.000 / 00.000", "0"], Texts(bar.LeftSide));
+        Assert.Equal([MachineType], Texts(bar.RightSide));
 
         var path = Path.Combine(_folder.FullName, "main.kz80.asm");
         await File.WriteAllTextAsync(path, "ld a,1\nret\n");
         var file = await window.CodeFiles.OpenAsync(path);
         window.UpdateLayout();
-        Assert.Equal(["Ln 1, Col 1"], Texts(bar.RightSide));
+        Assert.Equal(["Ln 1, Col 1", MachineType], Texts(bar.RightSide));
 
         // The caret moves: the item follows.
         var editor = (FakeCodeEditor)file.Content!;
         editor.TextBox.Focus();
         editor.TextBox.CaretIndex = "ld a,1\nre".Length;
-        Assert.Equal(["Ln 2, Col 3"], Texts(bar.RightSide));
+        Assert.Equal(["Ln 2, Col 3", MachineType], Texts(bar.RightSide));
         window.KeyTextInput("x");
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal(["Ln 2, Col 4"], Texts(bar.RightSide));
+        Assert.Equal(["Ln 2, Col 4", MachineType], Texts(bar.RightSide));
 
         // Another document: none of its own. Back to the file: its line and column again.
         var welcome = window.FakeDocuments.OpenWelcome();
-        Assert.Empty(Texts(bar.RightSide));
+        Assert.Equal([MachineType], Texts(bar.RightSide));
         window.Documents.ActiveRegion.Select(file);
-        Assert.Equal(["Ln 2, Col 4"], Texts(bar.RightSide));
+        Assert.Equal(["Ln 2, Col 4", MachineType], Texts(bar.RightSide));
 
         // A second view in another region has its own caret, and so its own item.
         var second = window.Documents.Split(file, SplitSide.Right)!.Active!;
         window.UpdateLayout();
         Assert.NotSame(file, second);
-        Assert.Equal(["Ln 1, Col 1"], Texts(bar.RightSide));
+        Assert.Equal(["Ln 1, Col 1", MachineType], Texts(bar.RightSide));
         window.Documents.Activate(window.Documents.RegionOf(file)!);
-        Assert.Equal(["Ln 2, Col 4"], Texts(bar.RightSide));
+        Assert.Equal(["Ln 2, Col 4", MachineType], Texts(bar.RightSide));
         Assert.Contains(welcome, window.Documents.Regions[0].Documents);
     }
 
@@ -111,23 +113,23 @@ public sealed class StatusBarViewTests : IDisposable
         var bar = Bar(window);
 
         var items = bar.MenuItems().OfType<MenuItem>().ToList();
-        Assert.Equal(["Machine State", "Build Result"], items.Select(i => i.Header));
+        Assert.Equal(["Frame Time (Last / Average, ms)", "Frame Count", "Machine Type"], items.Select(i => i.Header));
         Assert.All(items, i => Assert.True(i.IsChecked));
 
         items[0].Command!.Execute(null);
-        Assert.Equal(["Build: not built yet"], Texts(bar.LeftSide));
+        Assert.Equal(["0"], Texts(bar.LeftSide));
         Assert.False(bar.MenuItems().OfType<MenuItem>().First().IsChecked);
-        Assert.Equal([FakeStatusItems.MachineStateId], new SettingsStore(file).Load().Settings.HiddenStatusBarItems);
+        Assert.Equal([window.Emulator.FrameTimeItem.Id], new SettingsStore(file).Load().Settings.HiddenStatusBarItems);
         window.Close();
 
         // A restart: the settings are read again and the main window made anew.
         App.Apply(new SettingsStore(file).Load().Settings);
         var restarted = Open();
         var restartedBar = Bar(restarted);
-        Assert.Equal(["Build: not built yet"], Texts(restartedBar.LeftSide));
+        Assert.Equal(["0"], Texts(restartedBar.LeftSide));
 
         restartedBar.MenuItems().OfType<MenuItem>().First().Command!.Execute(null);
-        Assert.Equal(["Machine: stopped", "Build: not built yet"], Texts(restartedBar.LeftSide));
+        Assert.Equal(["00.000 / 00.000", "0"], Texts(restartedBar.LeftSide));
         Assert.Empty(new SettingsStore(file).Load().Settings.HiddenStatusBarItems);
     });
 
@@ -146,13 +148,13 @@ public sealed class StatusBarViewTests : IDisposable
         var items = bar.MenuItems();
         Assert.IsType<Separator>(items[2]);
         ((MenuItem)items[3]).Command!.Execute(null);
-        Assert.Empty(Texts(bar.RightSide));
+        Assert.Equal([MachineType], Texts(bar.RightSide));
         Assert.Equal([FakeCodeEditor.PositionItemId], App.Settings.HiddenStatusBarItems);
 
         var other = Path.Combine(_folder.FullName, "build.ksx");
         await File.WriteAllTextAsync(other, "");
         await window.CodeFiles.OpenAsync(other);
-        Assert.Empty(Texts(bar.RightSide));
+        Assert.Equal([MachineType], Texts(bar.RightSide));
         Assert.Equal("Line and Column", ((MenuItem)bar.MenuItems()[3]).Header);
     });
 

@@ -97,9 +97,6 @@ public static class IconIds
     /// <summary>Rewind the tape.</summary>
     public const string RewindTape = "rewind";
 
-    /// <summary>Show information.</summary>
-    public const string Info = "info";
-
     /// <summary>Maximize the panel.</summary>
     public const string Maximize = "chevron-up";
 
@@ -139,6 +136,14 @@ public static class IconIds
 
     /// <summary>A code file.</summary>
     public const string CodeFile = "file-code";
+
+    // --- The status bar
+
+    /// <summary>The machine's time for a frame: the current Klive IDE's running machine.</summary>
+    public const string FrameTime = "monitor-play";
+
+    /// <summary>The machine's frame count: the current Klive IDE's window.</summary>
+    public const string FrameCount = "app-window";
 
     // --- Fallback
 

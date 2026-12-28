@@ -78,7 +78,19 @@ public partial class MainWindow : Window
         Machine.TapeSaved += (_, e) => SaveTapeFile(e);
         Emulator = new Emulator(Machine);
         StatusBarModel = new StatusBarModel(Documents);
-        FakeStatusItems.AddTo(StatusBarModel, Machine);
+        // The machine's information, which the emulator's own window shows too (EM11).
+        StatusBarModel.Add(Emulator.FrameTimeItem);
+        StatusBarModel.Add(Emulator.FrameCountItem);
+        StatusBarModel.AddRight(Emulator.MachineTypeItem);
+        // An item hidden in either window is hidden in both, and saved once (B2).
+        StatusBarModel.Changed += (_, _) => Emulator.StatusBar.SetHiddenIds(StatusBarModel.HiddenIds);
+        Emulator.StatusBar.HiddenChanged += (_, _) =>
+        {
+            foreach (var item in new[] { Emulator.FrameTimeItem, Emulator.FrameCountItem, Emulator.MachineTypeItem })
+            {
+                StatusBarModel.SetHidden(item, Emulator.StatusBar.IsHidden(item));
+            }
+        };
         StatusBarView.Model = StatusBarModel;
         if (layout is not null)
         {

@@ -20,7 +20,8 @@ namespace Klive.Shell.Machines;
 /// <summary>
 /// The emulator document (UI shell plan, step 20): the machine's picture (ZX Spectrum 48K plan,
 /// P1), a dark rectangle before the first picture; below it, under a splitter that sets its height, the machine's virtual
-/// keyboard (K3), then the media strip with the tape (T4) and the disks (ZX Spectrum +2A/+3 plan, U4), and the status information (EM11). It is always open (EM1) and there
+/// keyboard (K3), then the media strip with the tape (T4) and the disks (ZX Spectrum +2A/+3 plan, U4). In its own window
+/// the status information comes last (EM11); in the main window that window's status bar has it. It is always open (EM1) and there
 /// is one (C3). It gets keys only while it has the keyboard focus (EM8), and passes them to the
 /// machine by their place on the keyboard (ZX Spectrum 48K plan, K1, K2). The machine counts on
 /// while another tab is in front; only drawing stops (EM10).
@@ -30,18 +31,16 @@ public sealed class Emulator : DockPanel
     /// <summary>The emulator document's id: there is only one (C3).</summary>
     public const string DocumentId = "emulator";
 
-    private readonly TextBlock _status;
     private readonly TextBlock _media;
     private readonly TextBlock[] _disks;
     private readonly TextBlock _cartridge;
     private readonly TextBlock _romNote;
     private readonly string?[] _diskErrors = new string?[MachineController.DiskSlots];
-    private bool _statusShown = true;
     private bool _pictureOnly;
     private double _dragStartHeight;
     private WindowBase? _window;
     private long _statusShownAt;
-    private (string Name, long Frames, double Last, double Average, long Clock, MachineState State) _statusValues;
+    private (string Name, long Frames, double Last, double Average, long Clock) _statusValues;
     private Size _placedPictureSize;
 
     /// <summary>
@@ -59,8 +58,11 @@ public sealed class Emulator : DockPanel
         Focusable = true;
         Classes.Add("emulator");
 
-        _status = new TextBlock { Classes = { "placeholder" } };
-        StatusInformation = Strip("emulatorStatus", _status);
+        StatusBar.Add(FrameTimeItem);
+        StatusBar.Add(FrameCountItem);
+        StatusBar.AddRight(MachineTypeItem);
+        StatusInformation = Strip("emulatorStatus", new StatusBarView { Model = StatusBar });
+        StatusInformation.IsVisible = false;
         _media = new TextBlock { Classes = { "placeholder" } };
         _disks = [.. Enumerable.Range(0, MachineController.MaxDrives).Select(_ => new TextBlock { Classes = { "placeholder" } })];
         _cartridge = new TextBlock { Classes = { "placeholder" }, IsVisible = false };
@@ -116,12 +118,6 @@ public sealed class Emulator : DockPanel
                 {
                     KeyboardShown = !KeyboardShown;
                 })),
-                new PaneCommand("Show/Hide Status Information", IconIds.Info, new Command(
-                    "emulator.status", "Show/Hide Status Information", () =>
-                    {
-                        _statusShown = !_statusShown;
-                        ShowStrips();
-                    })),
             ])
         {
             CanClose = false,
@@ -255,16 +251,42 @@ public sealed class Emulator : DockPanel
     }
 
     /// <summary>
-    /// The status information (EM11, ZX Spectrum 48K plan, U3): the machine's name, the frame
-    /// count, the machine's time for the last frame and on average, the clock with its multiplier
-    /// and the state. Its document command shows and hides it.
+    /// The strip of the status information (EM11, ZX Spectrum 48K plan, U3), which shows
+    /// <see cref="StatusBar"/> while the emulator is in its own window (<see cref="InOwnWindow"/>).
     /// </summary>
     public Border StatusInformation { get; }
 
-    /// <summary>The status information's text.</summary>
-    public string? StatusText => _status.Text;
+    /// <summary>
+    /// The status information: on the left the frame's time and the frame count, each with an icon
+    /// as in the current Klive IDE, and at the right end the machine's type. The main window's
+    /// status bar shows the same items.
+    /// </summary>
+    public StatusBarModel StatusBar { get; } = new();
 
-    /// <summary>The machine's name, which the status information starts with.</summary>
+    /// <summary>The machine's time for the last frame and on average, in milliseconds: "02.410 / 02.395".</summary>
+    public StatusBarItem FrameTimeItem { get; } = new("machine.frameTime", "Frame Time (Last / Average, ms)") { Icon = IconIds.FrameTime };
+
+    /// <summary>The frames since the machine's start: "1,234".</summary>
+    public StatusBarItem FrameCountItem { get; } = new("machine.frameCount", "Frame Count") { Icon = IconIds.FrameCount };
+
+    /// <summary>The machine's name and its clock with the multiplier: "ZX Spectrum 48K (3.500 MHz)".</summary>
+    public StatusBarItem MachineTypeItem { get; } = new("machine.type", "Machine Type");
+
+    /// <summary>
+    /// Whether the emulator is popped out into its own window, so it shows its status information
+    /// itself; among the main window's documents that window's status bar shows it.
+    /// </summary>
+    public bool InOwnWindow
+    {
+        get;
+        set
+        {
+            field = value;
+            ShowStrips();
+        }
+    }
+
+    /// <summary>The machine's name, which the machine type starts with.</summary>
     public string MachineName
     {
         get;
@@ -394,7 +416,7 @@ public sealed class Emulator : DockPanel
     {
         Keyboard.IsVisible = KeyboardShown && !_pictureOnly;
         KeyboardSplitter.IsVisible = Keyboard.IsVisible;
-        StatusInformation.IsVisible = _statusShown && !_pictureOnly;
+        StatusInformation.IsVisible = InOwnWindow && !_pictureOnly;
         Media.IsVisible = !_pictureOnly;
     }
 
@@ -539,17 +561,18 @@ public sealed class Emulator : DockPanel
     {
         _statusShownAt = Stopwatch.GetTimestamp();
         var shown = (MachineName, Machine.FrameCount, Machine.LastFrameCpuMilliseconds,
-            Machine.AverageFrameCpuMilliseconds, Machine.ClockFrequency, Machine.State);
-        if (shown == _statusValues && _status.Text is not null)
+            Machine.AverageFrameCpuMilliseconds, Machine.ClockFrequency);
+        if (shown == _statusValues)
         {
             return;
         }
         _statusValues = shown;
-        _status.Text = string.Create(
+        FrameTimeItem.Text = string.Create(
             CultureInfo.InvariantCulture,
-            $"{(MachineName.Length > 0 ? MachineName + " · " : "")}Frame {Machine.FrameCount:N0} · " +
-            $"{Machine.LastFrameCpuMilliseconds:0.00} / {Machine.AverageFrameCpuMilliseconds:0.00} ms · " +
-            $"{Machine.ClockFrequency / 1e6:0.0000} MHz · {Machine.State}");
+            $"{Machine.LastFrameCpuMilliseconds:00.000} / {Machine.AverageFrameCpuMilliseconds:00.000}");
+        FrameCountItem.Text = Machine.FrameCount.ToString("N0", CultureInfo.InvariantCulture);
+        MachineTypeItem.Text = string.Create(
+            CultureInfo.InvariantCulture, $"{MachineName} ({Machine.ClockFrequency / 1e6:0.000} MHz)").TrimStart();
     }
 
     /* The picture renders again only where it is shown: behind another tab it is not (EM10) */

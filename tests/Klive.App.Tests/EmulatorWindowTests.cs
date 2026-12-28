@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Klive.Layout;
 using Klive.Layout.Views;
 using Klive.Shell.Commands;
@@ -98,6 +99,44 @@ public class EmulatorWindowTests
         Assert.Same(window.Emulator, window.DocumentAreaView.ViewOf(region).Body.Content);
     }
 
+    // EM11, B2
+    [AvaloniaFact]
+    public void Only_the_popped_out_emulator_has_a_status_bar_with_the_main_windows_machine_information()
+    {
+        static string[] Texts(Panel side) =>
+            [.. side.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? "")];
+
+        var hidden = App.Settings.HiddenStatusBarItems;
+        var window = Open();
+        var emulator = window.Emulator;
+        Assert.False(emulator.StatusInformation.IsVisible);
+
+        var popOut = PopOut(window);
+        Assert.True(emulator.StatusInformation.IsVisible);
+        var own = Assert.IsType<StatusBarView>(emulator.StatusInformation.Child);
+        var main = window.StatusBarView;
+        Assert.Equal(["00.000 / 00.000", "0"], Texts(main.LeftSide));
+        Assert.Equal(["ZX Spectrum 48K (3.500 MHz)"], Texts(main.RightSide));
+        Assert.Equal(Texts(main.LeftSide), Texts(own.LeftSide));
+        Assert.Equal(Texts(main.RightSide), Texts(own.RightSide));
+        // The machine's type is at the right end of the window.
+        var right = own.RightSide.TranslatePoint(new Point(own.RightSide.Bounds.Width, 0), popOut)!.Value.X;
+        Assert.InRange(right, popOut.ClientSize.Width - 20, popOut.ClientSize.Width);
+
+        // An item hidden in one window is hidden in both, whichever window hides it.
+        ((MenuItem)own.MenuItems()[1]).Command!.Execute(null);
+        Assert.Equal(["00.000 / 00.000"], Texts(main.LeftSide));
+        Assert.Equal(["00.000 / 00.000"], Texts(own.LeftSide));
+        Assert.Equal([emulator.FrameCountItem.Id], App.Settings.HiddenStatusBarItems);
+        ((MenuItem)main.MenuItems()[1]).Command!.Execute(null);
+        Assert.Equal(["00.000 / 00.000", "0"], Texts(own.LeftSide));
+        Assert.Equal(hidden, App.Settings.HiddenStatusBarItems);
+
+        popOut.Close();
+        Settle();
+        Assert.False(emulator.StatusInformation.IsVisible);
+    }
+
     // EM2, C7
     [AvaloniaFact]
     public void The_emulator_goes_back_into_the_active_region_when_the_region_it_came_from_is_gone()
@@ -126,6 +165,7 @@ public class EmulatorWindowTests
         var popOut = PopOut(window);
         var emulator = window.Emulator;
         Assert.True(emulator.Keyboard.IsVisible);
+        Assert.True(emulator.StatusInformation.IsVisible);
 
         App.Commands[CommandIds.ToggleFullScreen].Run();
         Settle();
