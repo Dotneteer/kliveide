@@ -2307,5 +2307,12 @@
       "count": "How many program lines were saved",
       "file": "The full path of the saved file, verbatim"
     }
+  },
+  "commands.compile.rc2014Format": "RC2014 code exports as Intel HEX (hex), a ROM image (bin) or a CP/M program (com), not as {format}.",
+  "@commands.compile.rc2014Format": {
+    "context": "Error of the IDE's export command (expc) when code for the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal) is asked for a format of another machine. Keep Intel HEX, CP/M (an operating system) and the words in parentheses: the user types them.",
+    "placeholders": {
+      "format": "The format the user asked for, e.g. 'tap'"
+    }
   }
 }

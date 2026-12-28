@@ -1,3 +1,4 @@
+import { cpmSliceOf } from "@common/diskfs/cpmCard";
 import type { CbmFacts } from "@common/diskfs/types";
 import { t, translator } from "@common/i18n/i18n";
 import type { MessageKey } from "@common/i18n/keys.generated";
@@ -273,6 +274,8 @@ export function driveLabelOf (drive: FmDriveRef): string {
       return t("panels.fileManager.drive.project", { name: drive.name });
     case "partition":
       return t("panels.fileManager.drive.partition", { name: drive.name, index: (drive.partition ?? 0) + 1 });
+    case "slice":
+      return t("panels.fileManager.drive.slice", { name: drive.name, index: cpmSliceOf(drive.partition ?? 0) ?? 0 });
     case "machine":
       return drive.slot ? t(SLOT_KEYS[drive.slot]) : drive.name;
     default:

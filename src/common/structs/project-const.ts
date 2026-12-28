@@ -32,6 +32,9 @@ export const SD_CARD_DIVMMC = 2;
  */
 export const MEDIA_TEC1G_SD_CARD = "tec1gSdCard";
 export const SD_CARD_TEC1G = 3;
+/** The RC2014's Compact Flash card (`dev/plans/RC2014_PLAN.md` §3.5): an image file, card number 4 for the sector API. Unset is an empty slot */
+export const MEDIA_RC2014_CF = "rc2014Cf";
+export const SD_CARD_RC2014 = 4;
 /** The Z80-MBC2's SD card: a host folder that stands for the card's root (`src/main/mbc2-card.ts`). Unset is an empty slot */
 export const MEDIA_MBC2_SD_FOLDER = "mbc2SdFolder";
 /**

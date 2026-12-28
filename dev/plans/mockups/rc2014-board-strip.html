@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>RC2014 board strip - mockup</title>
+<!-- Milestone 0 of dev/plans/RC2014_PLAN.md (section 3.8, D13). A picture to decide on, not code to reuse: the strip is built
+     from Mbc2BoardStrip.module.scss and the theme's tokens. The colours here are the dark theme's values. -->
+<style>
+  body { margin: 0; padding: 24px; background: #141517; color: #e4e6ea; font: 13px/1.5 system-ui, sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  h2 { font-size: 14px; margin: 28px 0 8px; }
+  p { margin: 0 0 8px; max-width: 80ch; color: #949aa4; }
+  .emu { width: 640px; display: flex; flex-direction: column; gap: 4px; padding: 12px; background: #0f1012; border-radius: 6px; }
+  .emu.narrow { width: 400px; }
+  .screen { background: #0c0c10; color: #3ac84f; font: 13.3px/16px ui-monospace, Menlo, monospace; white-space: pre; height: 210px; overflow: hidden; }
+  .strip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 4px 8px; font: 12px/18px ui-monospace, Menlo, monospace; user-select: none; }
+  .light { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .led { width: 8px; height: 8px; border-radius: 50%; background: #3a3c40; }
+  .led.on { background: #ff3b30; box-shadow: 0 0 4px #ff3b30; }
+  .label { color: #949aa4; }
+  .gap { flex: 1 1 auto; }
+  button { font: inherit; color: inherit; background: none; border: 1px solid #2e3238; border-radius: 3px; padding: 0 8px; cursor: pointer; }
+  button:hover { background: #24272e; }
+  .io { display: grid; grid-template-columns: auto repeat(8, 34px); gap: 4px; align-items: center; justify-items: center; }
+  .io .label { justify-self: start; padding-right: 8px; }
+  .io button { width: 30px; padding: 0; }
+  .io button.down { color: #6ea8ff; border-color: #6ea8ff; }
+</style>
+</head>
+<body>
+<h1>RC2014: the board strip under the terminal</h1>
+<p>Press RESET: the monitor's self-test lights the eight LEDs in turn, then the prompt appears. Hold a button in the IN row for a 1
+on that bit; Shift+click keeps it down.</p>
+
+<h2>Classic II</h2><div class="emu" data-rom="Small Computer Monitor" data-lights="HALT"></div>
+<h2>Pro, CP/M running with the ROM paged out</h2><div class="emu" data-rom="CP/M monitor" data-lights="HALT,CF,RAM" data-on="CF,RAM" data-screen="cpm"></div>
+<h2>Zed Pro, no ROM file chosen</h2><div class="emu" data-rom="none" data-lights="HALT,CF" data-screen="none"></div>
+<h2>Digital I/O module taken out</h2><div class="emu" data-rom="Small Computer Monitor" data-lights="HALT" data-io="no"></div>
+<h2>A narrow tool window</h2><div class="emu narrow" data-rom="Small Computer Monitor" data-lights="HALT,CF,RAM"></div>
+
+<h2>What is on it</h2>
+<p><b>HALT</b>: the CPU waits in a HALT. <b>CF</b>: the card's activity light, on models that have the card. <b>RAM</b>: lit while the
+ROM is paged out and RAM is at 0000h, on the Pro and the Mini II with its CP/M kit. <b>ROM</b>: what the ROM jumpers select.
+<b>OUT</b>, <b>IN</b>: the Digital I/O module at port 0, bit 7 on the left.</p>
+<p>Only CF, RESET and the module are on the real boards. HALT, RAM and ROM are Klive's own.</p>
+
+<script>
+  const SCREENS = {
+    scm: "Small Computer Monitor - RC2014\n*",
+    cpm: "CP/M 2.2\n\nA>DIR C:\nC: LOAD     COM : PIP      COM : STAT     COM : SUBMIT   COM\nC: DDT      COM : DISPLAY  COM\nA>",
+    none: "This model needs a ROM file.\n\nThe Zed Pro runs RomWBW, which Klive does not include.\nDownload it from github.com/wwarthen/RomWBW and choose\nRCZ80_std.rom with Machine > ROM."
+  };
+  for (const emu of document.querySelectorAll(".emu")) {
+    const { rom, lights, on = "", io, screen = "scm" } = emu.dataset;
+    const cells = (f) => [7, 6, 5, 4, 3, 2, 1, 0].map(f).join("");
+    emu.innerHTML =
+      `<div class="screen"></div><div class="strip">` +
+      lights.split(",").map((n) => `<span class="light"><span class="led ${on.split(",").includes(n) ? "on" : ""}"></span>${n}</span>`).join("") +
+      `<span class="light"><span class="label">ROM</span> ${rom}</span><span class="gap"></span><button class="reset">RESET</button></div>` +
+      (io === "no" ? "" : `<div class="strip"><div class="io"><span class="label">OUT</span>${cells((b) => `<span class="led" data-bit="${b}"></span>`)}` +
+        `<span class="label">IN</span>${cells((b) => `<button class="in">${b}</button>`)}</div></div>`);
+    const text = emu.querySelector(".screen");
+    text.textContent = SCREENS[screen];
+    emu.querySelector(".reset").onclick = async () => {
+      if (screen !== "scm") return;
+      text.textContent = "";
+      for (let b = 0; b < 8; b++) {
+        const led = emu.querySelector(`[data-bit="${b}"]`);
+        led?.classList.add("on");
+        await new Promise((r) => setTimeout(r, 60));
+        led?.classList.remove("on");
+      }
+      text.textContent = SCREENS.scm;
+    };
+    for (const key of emu.querySelectorAll(".in")) {
+      let held = false;
+      key.onpointerdown = (e) => {
+        if (e.shiftKey) held = !held;
+        else held = false;
+        key.classList.toggle("down", e.shiftKey ? held : true);
+      };
+      key.onpointerup = key.onpointerleave = () => { if (!held) key.classList.remove("down"); };
+    }
+  }
+</script>
+</body>
+</html>

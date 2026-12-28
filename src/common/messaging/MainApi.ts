@@ -1231,6 +1231,15 @@ class MainApiImpl {
   }
 
   /**
+   * Run on the RC2014 starts a program through the Small Computer Monitor: with another ROM in the socket, asks whether to
+   * put the monitor back.
+   * @returns Whether the monitor is there
+   */
+  async offerRc2014Monitor(): Promise<boolean> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
    * Writes the banks a program wrote to the C64's EasyFlash into the cartridge's `.crt` file
    * @param _changes The written 8K banks, by bank (ROMH's plus 64)
    */
@@ -1508,6 +1517,7 @@ export type MainApi = MainApiImpl;
 const UNBOUNDED_MAIN_METHODS = [
   // --- Block until the user responds
   "displayMessageBox",
+  "offerRc2014Monitor",
   "showOpenFolderDialog",
   "showOpenFileDialog",
   "showSaveFileDialog",

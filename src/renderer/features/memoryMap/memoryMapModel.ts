@@ -70,7 +70,8 @@ export function buildMapCells(
         partition,
         name: info?.name,
         description: info?.description,
-        kind: info?.kind ?? "ram",
+        // --- A slot without a partition, on a machine that has them, is one where nothing answers
+        kind: info?.kind ?? (partition === undefined ? "empty" : "ram"),
         partitionOffset: partitionAt(slotPartitions, partitions, start)?.offset ?? 0
       });
     } else {

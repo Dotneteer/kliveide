@@ -24,6 +24,7 @@ import { createScSession } from "../../harness/southernCross";
 import { createTec1Session } from "../../harness/tec1";
 import { createTec1gSession } from "../../harness/tec1g";
 import { createMbc2Session } from "../../harness/mbc2";
+import { createRc2014Session, ECHO as RC2014_ECHO } from "../../harness/rc2014";
 import { createSession as createNextSession } from "../../harness/zxnext";
 import { bootMachineToBasic, createC64Machine } from "../../harness/c64/machine";
 
@@ -153,6 +154,14 @@ loop:
     async () => {
       const s = await createTec1gSession({ rom: "mon1b", nmi: "keypad", mon3: false });
       s.runFrames(40);
+      return s.machine.wasmV2Runtime as unknown as Runtime;
+    }
+  ],
+  [
+    "rc2014",
+    async () => {
+      const s = await (await createRc2014Session()).bootSource(RC2014_ECHO);
+      s.runFrames(10);
       return s.machine.wasmV2Runtime as unknown as Runtime;
     }
   ],

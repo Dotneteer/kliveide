@@ -5,7 +5,7 @@ import path from "path";
 import { app, shell } from "electron";
 
 import { FmError, type FmDriveRef, type FmListing } from "@common/fileManager/fmTypes";
-import { MC_DISK_SUPPORT, MI_C64, MI_MBC2, MI_ZXNEXT } from "@common/machines/constants";
+import { MC_DISK_SUPPORT, MI_C64, MI_MBC2, MI_RC2014, MI_ZXNEXT } from "@common/machines/constants";
 import { hasDivMmc } from "@common/machines/divMmc";
 import { hasInterface1 } from "@common/machines/interface1";
 import { getModelConfig, machineRegistry } from "@common/machines/machine-registry";
@@ -18,7 +18,7 @@ import {
   MEDIA_MBC2_SD_FOLDER,
   MEDIA_TAPE
 } from "@common/structs/project-const";
-import { activeSdCardFile } from "../machine-menus/zx-next-menus";
+import { activeSdCardFile, rc2014CfFile } from "../machine-menus/zx-next-menus";
 import { setSelectedTapeFile } from "../machine-menus/zx-specrum-menus";
 import type {
   FmConflictDecision,
@@ -102,6 +102,8 @@ function currentMedia (): FmMachineMedia {
   }
   // --- The Z80-MBC2's card is a folder
   if (emu?.machineId === MI_MBC2) out.sdCard = fileOf(media[MEDIA_MBC2_SD_FOLDER]);
+  // --- An RC2014's is its Compact Flash image
+  if (emu?.machineId === MI_RC2014) out.sdCard = rc2014CfFile();
   // --- Only the media this machine has: the settings keep another machine's disks and cartridges
   // --- (a Next lists no Microdrive left in by a 48K with an Interface 1)
   const mediaIds = machineRegistry.find((m) => m.machineId === emu?.machineId)?.mediaIds ?? [];

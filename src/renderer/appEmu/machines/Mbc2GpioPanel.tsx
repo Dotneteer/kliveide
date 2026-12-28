@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useT } from "@common/i18n/useT";
 import type { Mbc2WasmV2Machine } from "@emu/machines/mbc2/Mbc2WasmV2Machine";
-import styles from "./Mbc2BoardStrip.module.scss";
+import styles from "./BoardStrip.module.scss";
 
 /** The pins in the core's order: port A in the low byte (`Mbc2WasmV2Machine.getGpioPanel`) */
 const PINS = Array.from({ length: 16 }, (_, i) => `GP${i < 8 ? "A" : "B"}${i & 7}`);

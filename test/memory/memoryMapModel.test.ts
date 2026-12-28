@@ -51,6 +51,8 @@ describe("buildMapCells", () => {
   });
 
   it("falls back to ROM and RAM by flags without partitions", () => {
+    const holed = buildMapCells([-1, -1, undefined, undefined, 5, 5, 0, 0], partitionIndex(SP128));
+    expect(holed.map((c) => c.kind).slice(1, 3), "a slot nothing answers in is empty, not RAM").toEqual(["empty", "empty"]);
     const cells = buildMapCells(undefined, new Map(), [true, true, false, false, false, false, false, false]);
     expect(cells.map((c) => [c.start, c.kind])).toEqual([
       [0x0000, "rom"],

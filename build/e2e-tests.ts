@@ -32,6 +32,7 @@ export const E2E_CORE_TESTS: string[] = [
   "test/tec1-hw/**/*.test.ts",
   "test/tec1g-hw/**/*.test.ts",
   "test/mbc2-hw/**/*.test.ts",
+  "test/rc2014-hw/**/*.test.ts",
   // --- The shared 6502 core on its bare machine (`dev/plans/commodore/CPU_6502_CORE.md` §4)
   "test/m6502-hw/**/*.test.ts",
   // --- The Commodore 64 (`dev/plans/commodore/C64.md` §9)

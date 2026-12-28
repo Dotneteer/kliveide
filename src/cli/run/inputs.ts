@@ -7,7 +7,8 @@ import type { MachineConfigSet } from "@common/machines/info-types";
 import type { ConditionSymbols } from "@common/utils/breakpoint-condition/condition-types";
 import type { HeadlessMachine } from "@common/headless/HeadlessMachineFactory";
 import type { MachineStatePorts } from "@renderer/appEmu/machines/machineStateFile";
-import { MC_MBC2_RUN, MI_HT1080Z, MI_MBC2, MI_SPECTRUM_48, MI_TVC, MI_ZX80, MI_ZX81, MI_ZXNEXT } from "@common/machines/constants";
+import { MC_MBC2_RUN, MI_HT1080Z, MI_MBC2, MI_RC2014, MI_SPECTRUM_48, MI_TVC, MI_ZX80, MI_ZX81, MI_ZXNEXT } from "@common/machines/constants";
+import { rc2014ProfileOf, rc2014RunsUnderCpm } from "@emu/machines/rc2014/rc2014Profiles";
 import { MEDIA_TAPE } from "@common/structs/project-const";
 import { integerSymbolsOfOutput } from "@common/utils/breakpoint-condition/integer-symbols";
 import { playInjectionFlow, type FrameMachine } from "@common/headless/frameRunner";
@@ -245,6 +246,13 @@ async function loadProjectInput(folder: string, options: RunInputOptions, io: Cl
     );
   }
 
+  if (machine.machineId === MI_RC2014 && rc2014RunsUnderCpm(rc2014ProfileOf(machine.modelId), machine.config)) {
+    throw usageError(
+      "The project runs under CP/M on the RC2014's Compact Flash card, and the command line has no card. " +
+        "Set Machine | RC2014 | Run Programs to the monitor, or run it in the IDE."
+    );
+  }
+
   const headless = await createCliMachine({
     machineId: machine.machineId,
     modelId: machine.modelId,
@@ -269,7 +277,7 @@ async function loadProjectInput(folder: string, options: RunInputOptions, io: Cl
     notes.push("The ZX Spectrum Next build was injected into a reset machine (the IDE's run boots NextZXOS and loads it as a .nex file).");
   } else {
     try {
-      playInjectionFlow(m, injectionFlowFor(await headless.getCodeInjectionFlow(code.model), code), { code });
+      playInjectionFlow(m, injectionFlowFor(await headless.getCodeInjectionFlow(code.model, undefined, code), code), { code });
     } catch (err) {
       throw usageError(`The machine did not reach the point where code is injected: ${err instanceof Error ? err.message : String(err)}`);
     }

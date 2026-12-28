@@ -5,7 +5,7 @@ import {
   bytesOfTypedKey,
   VT_MODE_CURSOR_KEYS,
   VT_MODE_NEWLINE
-} from "@emu/machines/mbc2/mbc2Typing";
+} from "@emu/machines/z80board/terminalTyping";
 
 /** What the Z80-MBC2's terminal keyboard sends (`dev/plans/Z80_MBC2_PLAN.md` §3.2) */
 const text = (bytes: number[] | undefined) => bytes && String.fromCharCode(...bytes);

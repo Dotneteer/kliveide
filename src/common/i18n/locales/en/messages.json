@@ -897,5 +897,71 @@
       "file": "The file's name",
       "size": "The file's size in bytes"
     }
+  },
+  "messages.rc2014.romSizeTitle": "Not an RC2014 ROM",
+  "@messages.rc2014.romSizeTitle": {
+    "context": "Title of an error box: the file the user chose as a ROM image for the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal) has the wrong size."
+  },
+  "messages.rc2014.selectCf": "Select a Compact Flash Card Image",
+  "@messages.rc2014.selectCf": {
+    "context": "Title of an Open File dialog for the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal): picks the image file of its Compact Flash memory card. Compact Flash is a name; keep it."
+  },
+  "messages.rc2014.cfSizeTitle": "Not a Card Image",
+  "@messages.rc2014.cfSizeTitle": {
+    "context": "Title of an error box: the file chosen as the memory card of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal) is not one."
+  },
+  "messages.rc2014.cfSize": "{file} is no card image. A card image is made of sectors of 512 bytes, and this file has {size} bytes.",
+  "@messages.rc2014.cfSize": {
+    "context": "Text of an error box: the size of the file chosen as a memory card's image is 0 or no multiple of 512. {file} is the file's name, {size} its length in bytes.",
+    "placeholders": {
+      "file": "The file's name",
+      "size": "The file's length in bytes, a number"
+    }
+  },
+  "messages.rc2014.romSize": "{file} is {size} bytes. The ROM socket takes a file of 1 byte to {max}K.",
+  "@messages.rc2014.romSize": {
+    "context": "Error box: the file the user chose as a ROM image for the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal) is empty or too large for the ROM chip's socket.",
+    "placeholders": {
+      "file": "The file's name",
+      "size": "The file's size in bytes",
+      "max": "The largest size in kilobytes, such as 64"
+    }
+  },
+  "messages.rc2014.romHex": "{file} is not a valid Intel HEX file.",
+  "@messages.rc2014.romHex": {
+    "context": "Error box: the file the user chose as a ROM image for the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal) is damaged. Intel HEX is the name of a text format for machine code.",
+    "placeholders": {
+      "file": "The file's name"
+    }
+  },
+  "messages.rc2014.romSaveTitle": "Save the ROM Chip",
+  "@messages.rc2014.romSaveTitle": {
+    "context": "Title of the file dialog, and of its message boxes, that saves what the emulated ROM chip of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal) holds now.",
+    "maxChars": 48
+  },
+  "messages.rc2014.romSaveNone": "There is no chip to save: the machine has not started yet, or it runs your program in the ROM's place.",
+  "@messages.rc2014.romSaveNone": {
+    "context": "Text of a message box: the user asked to save the ROM chip of the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal), but the machine is not ready, or Klive has put the user's own program into the ROM socket to run it."
+  },
+  "messages.rc2014.romSaveFailed": "{file} cannot be saved: {error}",
+  "@messages.rc2014.romSaveFailed": {
+    "context": "Text of an error box after saving the emulated ROM chip's content failed.",
+    "placeholders": {
+      "file": "The file's name",
+      "error": "The system's error message, in English"
+    }
+  },
+  "messages.rc2014.monitorTitle": "Small Computer Monitor Needed",
+  "@messages.rc2014.monitorTitle": {
+    "context": "Title of a question box when the user runs a program on the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal). Small Computer Monitor is the name of the machine's built-in program; keep it."
+  },
+  "messages.rc2014.monitorNeeded": "Your program is started by the Small Computer Monitor, but another ROM is in the machine. Do you want to put the monitor back?",
+  "@messages.rc2014.monitorNeeded": {
+    "context": "Question box when the user runs a program on the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal). Small Computer Monitor is the name of the machine's built-in program; keep it."
+  },
+  "messages.rc2014.monitorSwitch": "Switch and Run",
+  "@messages.rc2014.monitorSwitch": {
+    "context": "Button of a question box when the user runs a program on the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal): puts the built-in program's ROM back into the machine and starts the user's program.",
+    "maxChars": 24
   }
 }

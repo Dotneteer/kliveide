@@ -8,8 +8,10 @@ import {
   MEDIA_DIVMMC_SD_CARD,
   MEDIA_SD_CARD,
   MEDIA_SD_CARD_2,
+  MEDIA_RC2014_CF,
   MEDIA_TEC1G_SD_CARD,
   SD_CARD_DIVMMC,
+  SD_CARD_RC2014,
   SD_CARD_TEC1G
 } from "@common/structs/project-const";
 import { mainStore } from "@main/main-store";
@@ -668,6 +670,11 @@ export function tec1gSdCardFile(): string | undefined {
   return mainStore.getState().media?.[MEDIA_TEC1G_SD_CARD] || undefined;
 }
 
+/** The RC2014's Compact Flash image, or undefined for an empty slot */
+export function rc2014CfFile(): string | undefined {
+  return mainStore.getState().media?.[MEDIA_RC2014_CF] || undefined;
+}
+
 /** The second SD card's image (card 1, a KS3's second reader), or undefined for an empty slot */
 export function activeSdCard2File(): string | undefined {
   return mainStore.getState().media?.[MEDIA_SD_CARD_2] || undefined;
@@ -719,17 +726,29 @@ export type SdCardDevice = {
 
 let rawSdCard: { file: string; device: BlockDevice & { close(): void } } | undefined;
 
+/** The slots of the machines that have one of their own, and what a write to an empty one says */
+const OWN_SD_SLOTS: Record<number, { file: () => string | undefined; empty: string }> = {
+  [SD_CARD_DIVMMC]: { file: divMmcSdCardFile, empty: "No SD card image in the DivMMC" },
+  [SD_CARD_TEC1G]: { file: tec1gSdCardFile, empty: "No SD card image in the TEC-1G" },
+  [SD_CARD_RC2014]: { file: rc2014CfFile, empty: "No Compact Flash card in the RC2014" }
+};
+
+/** Whether the sector API has a card with this number */
+export function isSdCardNumber(card: number): boolean {
+  return card === 0 || card === 1 || card in OWN_SD_SLOTS;
+}
+
 /**
  * An SD card as sectors (dev/plans/DISK_IMAGES_AND_FILE_SYSTEMS_PLAN.md C5): a `.cim` through its
  * handler, a raw `.img` or an `.hdf` (the DivMMC's cards are often those) as a block device over the file.
- * @param card 0 and 1: a Next's cards; `SD_CARD_DIVMMC`: the DivMMC's
+ * @param card 0 and 1: a Next's cards; the others: `OWN_SD_SLOTS`
  */
 export function getSdCardDevice(card = 0): SdCardDevice {
   if (card === 1) return getSdCard2Device();
-  const sdCardFile =
-    card === SD_CARD_DIVMMC ? divMmcSdCardFile() : card === SD_CARD_TEC1G ? tec1gSdCardFile() : nextSdCardFile();
-  // --- A DivMMC or a TEC-1G with no card: an empty slot, which the core treats as no card
-  if (!sdCardFile) return emptySdCardDevice(card === SD_CARD_TEC1G ? "No SD card image in the TEC-1G" : "No SD card image in the DivMMC");
+  const slot = OWN_SD_SLOTS[card];
+  const sdCardFile = slot ? slot.file() : nextSdCardFile();
+  // --- A slot with no card, which the cores treat as no card
+  if (!sdCardFile) return emptySdCardDevice(slot?.empty);
   if (sdCardFile.toLowerCase().endsWith(".cim")) {
     const handler = getSdCardHandler(sdCardFile);
     return {

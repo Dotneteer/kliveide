@@ -38,7 +38,8 @@ describe("ExportCodeModel — reading the saved settings", () => {
       startBlock: true,
       addPause: false,
       addClear: true,
-      singleBlock: false
+      singleBlock: false,
+      romBank: "0"
     });
   });
 

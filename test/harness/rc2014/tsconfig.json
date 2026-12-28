@@ -1,0 +1,8 @@
+{
+  // Type-checks the RC2014 harness and the tests that use it:
+  //   npx tsc -p test/harness/rc2014/tsconfig.json
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "noEmit": true, "lib": ["ESNext", "DOM"], "module": "esnext" },
+  "include": ["./**/*.ts", "../z80board/**/*.ts", "../../rc2014-hw/**/*.ts"],
+  "exclude": ["node_modules"]
+}

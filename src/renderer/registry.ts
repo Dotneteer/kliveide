@@ -120,6 +120,8 @@ import { SamSaaPanel } from "./appIde/SideBarPanels/SamSaaPanel";
 import { ScIoPanel } from "./appIde/SideBarPanels/ScIoPanel";
 import { Tec1IoPanel } from "./appIde/SideBarPanels/Tec1IoPanel";
 import { Mbc2IosPanel } from "./appIde/SideBarPanels/Mbc2IosPanel";
+import { Rc2014MemoryPanel } from "./appIde/SideBarPanels/Rc2014MemoryPanel";
+import { Rc2014SerialPanel } from "./appIde/SideBarPanels/Rc2014SerialPanel";
 import { Tec1gIoPanel } from "./appIde/SideBarPanels/Tec1gIoPanel";
 import {
   CommandPanel,
@@ -153,6 +155,7 @@ import {
   MI_TEC1,
   MI_TEC1G,
   MI_MBC2,
+  MI_RC2014,
   MI_TVC,
   MI_ZXNEXT
 } from "@common/machines/constants";
@@ -408,6 +411,22 @@ export const sideBarPanelRegistry: SideBarPanelInfo[] = [
     initialSize: 380,
     restrictTo: [MI_MBC2]
   }, { title: "panels.side.mbc2Ios.title" }),
+  withTexts({
+    // --- The RC2014's serial chip: its registers in words, the lines, the interrupts (`dev/plans/RC2014_PLAN.md` §6)
+    id: "rc2014SerialPanel",
+    hostActivity: ACTIVITY_DEBUG_ID,
+    renderer: Rc2014SerialPanel,
+    initialSize: 420,
+    restrictTo: [MI_RC2014]
+  }, { title: "panels.side.rc2014Serial.title" }),
+  withTexts({
+    // --- What the RC2014's CPU sees, and its Compact Flash card
+    id: "rc2014MemoryPanel",
+    hostActivity: ACTIVITY_DEBUG_ID,
+    renderer: Rc2014MemoryPanel,
+    initialSize: 300,
+    restrictTo: [MI_RC2014]
+  }, { title: "panels.side.rc2014Memory.title" }),
   withTexts({
     // --- The C64's VIC-II: beam, display logic, mode and pointers, sprites, interrupts (IDE_INTEGRATION.md §6)
     id: "c64VicPanel",

@@ -12,9 +12,10 @@ import {
 } from "@common/diskfs/blockDevice";
 export type { HardDiskKind, HardDiskView };
 import { applyEdit, type DiskEdit } from "@common/diskfs/edit";
+import { besideCpmSlices, isCpmDrive, openCpmDrive, readCpmCard } from "@common/diskfs/cpmCard";
 import { FatFileSystem, formatFat, type FatType } from "@common/diskfs/fat";
 import type { HardDiskKind, HardDiskView } from "@common/diskfs/hardDisk";
-import { DiskFsError } from "@common/diskfs/types";
+import { DiskFsError, type DiskFileSystem } from "@common/diskfs/types";
 import { CimHandler } from "./fat32/CimHandlers";
 import { CimFileManager } from "./fat32/CimFileManager";
 
@@ -66,6 +67,12 @@ export class FileBlockDevice implements BlockDevice {
   /** Puts what was written on the disk (an emulated card's write is acknowledged only after it) */
   flush (): void {
     if (!this.readOnly) fs.fsyncSync(this.fd);
+  }
+
+  readSectors (lba: number, count: number): Uint8Array {
+    const buffer = new Uint8Array(count * SECTOR_SIZE);
+    fs.readSync(this.fd, buffer, 0, buffer.length, this.offset + lba * SECTOR_SIZE);
+    return buffer;
   }
 
   close (): void {
@@ -125,6 +132,19 @@ export function withHardDisk<T> (filePath: string, op: (device: BlockDevice) => 
   }
 }
 
+/** A drive of an RC2014's CP/M card or a RomWBW slice, the first when none is given; undefined for any other partition */
+function openCpm (device: BlockDevice, partition?: number) {
+  if (partition !== undefined && !isCpmDrive(partition)) return undefined;
+  const drives = readCpmCard(device);
+  return drives && { drives, chosen: partition ?? drives[0].index };
+}
+
+/** The file system of a partition: a CP/M drive, or a FAT volume */
+function openVolume (device: BlockDevice, partition?: number): DiskFileSystem {
+  const cpm = openCpm(device, partition);
+  return cpm ? openCpmDrive(device, cpm.chosen) : openFat(device, partition).fs;
+}
+
 /** The FAT file system of a partition (the first FAT one when none is given) */
 function openFat (device: BlockDevice, partition?: number): { fs: FatFileSystem; partitions: DiskPartition[]; chosen: DiskPartition } {
   const partitions = readPartitions(device);
@@ -136,16 +156,31 @@ function openFat (device: BlockDevice, partition?: number): { fs: FatFileSystem;
   return { fs: new FatFileSystem(partitionDevice(device, chosen)), partitions, chosen };
 }
 
+/** What the image is divided into: its CP/M drives or slices, then the partitions beside them */
+function partitionsOf (device: BlockDevice): DiskPartition[] {
+  const partitions = readPartitions(device);
+  const drives = readCpmCard(device);
+  return drives ? [...drives, ...besideCpmSlices(partitions)] : partitions;
+}
+
 export function queryHardDisk (filePath: string, options: { partition?: number; dir?: string; deleted?: boolean } = {}): HardDiskView {
   return withHardDisk(filePath, (device) => {
     const view: HardDiskView = {
       kind: hardDiskKind(filePath),
       sizeBytes: device.sectorCount * SECTOR_SIZE,
-      partitions: readPartitions(device),
+      partitions: partitionsOf(device),
       files: [],
       dir: options.dir ?? ""
     };
     try {
+      const cpm = openCpm(device, options.partition);
+      if (cpm) {
+        view.partition = cpm.chosen;
+        const drive = openCpmDrive(device, cpm.chosen);
+        view.info = drive.info();
+        view.files = drive.list({ deleted: options.deleted });
+        return view;
+      }
       const { fs: fat, chosen } = openFat(device, options.partition);
       view.partition = chosen.index;
       view.info = fat.info();
@@ -161,16 +196,19 @@ export function queryHardDisk (filePath: string, options: { partition?: number; 
 }
 
 export function readHardDiskFile (filePath: string, name: string, partition?: number): Uint8Array {
-  return withHardDisk(filePath, (device) => openFat(device, partition).fs.read(name));
+  return withHardDisk(filePath, (device) => openVolume(device, partition).read(name));
 }
 
 /** A file's clusters as sector ranges of the volume (the Layout view) */
 export function hardDiskFileClusters (filePath: string, name: string, partition?: number): number[] {
-  return withHardDisk(filePath, (device) => openFat(device, partition).fs.fileClusters(name));
+  return withHardDisk(filePath, (device) => {
+    const volume = openVolume(device, partition);
+    return volume instanceof FatFileSystem ? volume.fileClusters(name) : [];
+  });
 }
 
 export function editHardDisk (filePath: string, edit: DiskEdit, partition?: number): void {
-  withHardDisk(filePath, (device) => applyEdit(openFat(device, partition).fs, edit));
+  withHardDisk(filePath, (device) => applyEdit(openVolume(device, partition), edit));
 }
 
 export type NewHardDiskOptions = {
@@ -209,6 +247,7 @@ export function createHardDiskImage (filePath: string, options: NewHardDiskOptio
 /** Copies a host folder's files (and its folders) into a folder of the image */
 export function copyHostFolderToHardDisk (filePath: string, hostFolder: string, targetDir = "", partition?: number): number {
   return withHardDisk(filePath, (device) => {
+    if (openCpm(device, partition)) throw new DiskFsError("unsupported", "A CP/M drive has no folders.");
     const fat = openFat(device, partition).fs;
     let count = 0;
     const copy = (from: string, to: string) => {

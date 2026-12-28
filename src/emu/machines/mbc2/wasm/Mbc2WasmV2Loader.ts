@@ -12,6 +12,7 @@ import {
   type Z80BoardWasmRuntime,
   type Z80BoardWasmSpec
 } from "../../z80board/z80BoardWasmLoader";
+import { TERMINAL_BOARD_FUNCTIONS } from "../../z80board/TerminalBoardWasmMachine";
 
 export const MBC2_WASM_V2_ARTIFACT_NAME = "mbc2.wasm";
 
@@ -28,15 +29,9 @@ export const MBC2_EXTRA_FUNCTIONS = [
   "SetAutoExec",
   "SerialSetBaud",
   "SerialGetBaud",
-  "SerialSetPaced",
   "SerialSetRxBuffer",
-  "SerialRxWrite",
-  "SerialRxClear",
-  "SerialRxPending",
   "SerialGetRxCount",
-  "SerialGetRxLost",
   "SerialGetTxFree",
-  "SerialTxRead",
   "BootImagePtr",
   "BootMapPtr",
   "GetBootImageCapacity",
@@ -79,17 +74,7 @@ export const MBC2_EXTRA_FUNCTIONS = [
   "GetPrinterPending",
   "GetPrinterByte",
   "SetPrinterTaken",
-  "TerminalConfigure",
-  "TerminalSetColours",
-  "TerminalRender",
-  "TerminalPixelsPtr",
-  "TerminalGlyphPtr",
-  "TerminalAttrPtr",
-  "TerminalGetRows",
-  "TerminalGetCursor",
-  "TerminalGetModes",
-  "TerminalGetBells",
-  "TerminalGetUnknown"
+  ...TERMINAL_BOARD_FUNCTIONS
 ] as const;
 
 export type Mbc2ExtraFunction = (typeof MBC2_EXTRA_FUNCTIONS)[number];

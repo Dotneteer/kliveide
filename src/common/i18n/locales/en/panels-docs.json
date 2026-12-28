@@ -1421,9 +1421,9 @@
   "@panels.diskExplorer.error.unknownLayout": {
     "context": "Error banner in the Disk Explorer (the document that shows a .dsk, .trd or .scl disk image's files and sectors): a blank Z80-MBC2 disk image. CP/M 2.2 and CP/M 3 keep their directories at different places, and a blank disk does not show which one it is for; the SD card's file names do."
   },
-  "panels.diskExplorer.error.machineRunning": "This disk is on the running machine's SD card. Stop the machine to change it.",
+  "panels.diskExplorer.error.machineRunning": "This disk is on the running machine's memory card. Stop the machine to change it.",
   "@panels.diskExplorer.error.machineRunning": {
-    "context": "Error banner in the Disk Explorer (the document that shows a .dsk, .trd or .scl disk image's files and sectors): changing a disk of the Z80-MBC2 was refused because the machine runs or is paused."
+    "context": "Error banner in the Disk Explorer (the document that shows a .dsk, .trd or .scl disk image's files and sectors): changing a disk on the memory card of the Z80-MBC2 or the RC2014 (Z80 computers a hobbyist builds; an SD or a Compact Flash card) was refused because the machine runs or is paused."
   },
   "panels.diskExplorer.error.io": "The disk image could not be changed: {message}",
   "@panels.diskExplorer.error.io": {
@@ -1852,7 +1852,7 @@
     },
     "maxChars": 20
   },
-  "panels.diskExplorer.hardDiskNoFs": "Hard disk ({size}), no FAT file system",
+  "panels.diskExplorer.hardDiskNoFs": "Hard disk ({size}), no file system Klive can read",
   "@panels.diskExplorer.hardDiskNoFs": {
     "context": "Header title of the Disk Explorer for a hard-disk image or SD card (.img, .hdf, .cim) with a FAT file system when no FAT16/FAT32 volume was found on it.",
     "placeholders": {
@@ -1869,6 +1869,14 @@
     "placeholders": {
       "index": "The partition number, from 1",
       "size": "The partition size, e.g. 512M"
+    },
+    "maxChars": 30
+  },
+  "panels.diskExplorer.sliceItem": "Slice {index}",
+  "@panels.diskExplorer.sliceItem": {
+    "context": "An item of the partition picker in the Disk Explorer for a memory card image: a slice, one of up to 256 equal parts that RomWBW (a system for Z80 computer kits, with CP/M) divides a memory card into.",
+    "placeholders": {
+      "index": "The slice's number, from 0"
     },
     "maxChars": 30
   },
@@ -3935,5 +3943,17 @@
   "panels.doc.basic.saveListing": "Save as Sinclair BASIC listing",
   "@panels.doc.basic.saveListing": {
     "context": "Tooltip of a button in the BASIC Listing panel's header (ZX Spectrum machines only). It saves the program in the machine's memory as a Sinclair BASIC listing: a text file of numbered BASIC lines Klive can build back into the program. With a project open the file goes into the project and opens in the editor."
+  },
+  "panels.doc.serial.port": "Port {name}",
+  "@panels.doc.serial.port": {
+    "context": "Serial Terminal document: an item of a dropdown that chooses which of the machine's two serial connectors the document shows.",
+    "placeholders": {
+      "name": "The connector's name on the board, A or B"
+    },
+    "maxChars": 20
+  },
+  "panels.doc.serial.portLabel": "Serial port",
+  "@panels.doc.serial.portLabel": {
+    "context": "Serial Terminal document: accessible name of the dropdown that chooses which of the machine's two serial connectors the document shows."
   }
 }

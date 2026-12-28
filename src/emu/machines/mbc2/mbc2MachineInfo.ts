@@ -19,24 +19,8 @@ export function mbc2TactsInFrame(clockHz: number): number {
 export const MBC2_BAUD_RATES = [600, 1200, 2400, 4800, 9600, 19200, 28800, 38400, 57600, 115200] as const;
 export const MBC2_DEFAULT_BAUD = 115200;
 
-/** The terminal (plan D6): 80 columns by 24 rows of 8x16 cells, a VT100; the uTerm has 30 rows (RP §11) */
-export const MBC2_TERMINAL_COLUMNS = 80;
-export const MBC2_TERMINAL_ROWS = 24;
-export const MBC2_UTERM_ROWS = 30;
-export const MBC2_CELL_WIDTH = 8;
-export const MBC2_CELL_HEIGHT = 16;
-export const MBC2_SCREEN_WIDTH = MBC2_TERMINAL_COLUMNS * MBC2_CELL_WIDTH;
-export const MBC2_SCREEN_HEIGHT = MBC2_TERMINAL_ROWS * MBC2_CELL_HEIGHT;
-
-/** The two terminals, and what a tube glows in: normal and bold text, ABGR words as the pixel buffer has them */
+/** The two terminals (plan D6): a VT100 of 24 rows (`terminalScreen.ts`), and the uTerm with 30 (RP §11) */
 export type Mbc2Terminal = "vt100" | "uterm";
-export type Mbc2TerminalColor = "green" | "amber" | "white";
-export const MBC2_TERMINAL_COLORS: Record<Mbc2TerminalColor, { normal: number; bold: number }> = {
-  green: { normal: 0xff4fc83a, bold: 0xff9cff8a },
-  amber: { normal: 0xff20a0e8, bold: 0xff78d8ff },
-  white: { normal: 0xffc4c4c4, bold: 0xffffffff }
-};
-export const MBC2_TERMINAL_PAPER = 0xff100c0c;
 
 /** RAM: four banks of 32K (RP §4) */
 export const MBC2_RAM_KB = 128;

@@ -66,7 +66,7 @@ import {
 /**
  * The valid model names of `.model` (`SpectrumModelTypes` keeps the display names)
  */
-const VALID_MODELS = ["SPECTRUM48", "SPECTRUM128", "SPECTRUMP3", "NEXT", "ZX80", "ZX81", "HT1080Z", "TVC", "ENTERPRISE", "SAMCOUPE", "SOUTHERNCROSS", "TEC1", "TEC1G", "Z80MBC2"];
+const VALID_MODELS = ["SPECTRUM48", "SPECTRUM128", "SPECTRUMP3", "NEXT", "ZX80", "ZX81", "HT1080Z", "TVC", "ENTERPRISE", "SAMCOUPE", "SOUTHERNCROSS", "TEC1", "TEC1G", "Z80MBC2", "RC2014"];
 
 /**
  * The machines Klive's Z80 assembler targets (the ZX Spectrum family, the ZX Spectrum Next, the
@@ -166,6 +166,9 @@ export abstract class Z80MachineAssembler extends CommonAssembler<Z80Node, Z80To
       // --- Where IOS starts the Z80 (`common/mbc2/codePlacement.ts`)
       case SpectrumModelType.Z80MBC2:
         return 0x0000;
+      // --- The start of the RAM, where the Small Computer Monitor's own examples begin (`common/rc2014/codePlacement.ts`)
+      case SpectrumModelType.RC2014:
+        return 0x8000;
       default:
         return 0x8000;
     }

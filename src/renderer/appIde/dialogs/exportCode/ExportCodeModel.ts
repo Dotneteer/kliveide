@@ -107,6 +107,16 @@ export const MBC2_FORMAT_OPTIONS: SelectOption[] = [
   labelled({ value: "com", labelKey: "dialog.exportCode.format.mbc2Com" })
 ];
 
+// --- RC2014 code exports as Intel HEX for its monitor, or as a ROM chip's image with the program in one of its eight banks
+// --- (`renderer/appIde/utils/rc2014-code.ts`)
+export const RC2014_BIN_FORMAT = "rc2014bin";
+export const RC2014_FORMAT_OPTIONS: SelectOption[] = [
+  HEX_OPTION,
+  labelled({ value: RC2014_BIN_FORMAT, labelKey: "dialog.exportCode.format.rc2014Bin" }),
+  labelled({ value: "com", labelKey: "dialog.exportCode.format.mbc2Com" })
+];
+export const ROM_BANK_OPTIONS: SelectOption[] = Array.from({ length: 8 }, (_, i) => ({ value: String(i), label: String(i) }));
+
 // --- A bootable disk (`dev/plans/DISK_IMAGES_AND_FILE_SYSTEMS_PLAN.md` B6): a +3DOS `.dsk` on the
 // --- +2A/+3, a TR-DOS `.trd` on the machines with a Beta 128 (the Pentagon, the Scorpion)
 export const DSK_FORMAT = "dsk";
@@ -149,6 +159,7 @@ export function formatOptionsFor(
   if (machineId === "tec1") return TEC1_FORMAT_OPTIONS;
   if (machineId === "tec1g") return TEC1G_FORMAT_OPTIONS;
   if (machineId === "mbc2") return MBC2_FORMAT_OPTIONS;
+  if (machineId === "rc2014") return RC2014_FORMAT_OPTIONS;
   if (machineId === "spp3e") return [...FORMAT_OPTIONS, DSK_OPTION];
   if (machineId === "sp128") return [...FORMAT_OPTIONS, TRD_OPTION, ...cartridge];
   if (machineId === "scorpion") return [...FORMAT_OPTIONS, TRD_OPTION];
@@ -210,6 +221,8 @@ export type ExportCodeSettings = {
   addPause: boolean;
   addClear: boolean;
   singleBlock: boolean;
+  /** The bank of the RC2014's ROM chip; not saved with the project */
+  romBank: string;
 };
 
 export type ExportCodeEnvironment = {
@@ -238,7 +251,8 @@ export function readExportCodeSettings(saved: ExportDialogSettings = {}): Export
     startBlock: saved.startBlock ?? true,
     addPause: saved.addPause ?? false,
     addClear: saved.addClear ?? true,
-    singleBlock: saved.singleBlock ?? false
+    singleBlock: saved.singleBlock ?? false,
+    romBank: "0"
   };
 }
 
@@ -368,11 +382,17 @@ export function supportsLoader(state: ExportCodeState): boolean {
     format !== EP_COM_FORMAT &&
     format !== SAM_MGT_FORMAT &&
     format !== SAM_BIN_FORMAT &&
+    format !== RC2014_BIN_FORMAT &&
     format !== C64_PRG_FORMAT &&
     format !== C64_D64_FORMAT &&
     format !== C64_TAP_FORMAT &&
     format !== C64_LBL_FORMAT
   );
+}
+
+/** Whether the export goes into a bank of a ROM chip */
+export function choosesRomBank(state: ExportCodeState): boolean {
+  return effectiveFormatOf(state) === RC2014_BIN_FORMAT;
 }
 
 // --- On a ZX81 program the loader checkbox means "run once loaded", not "add a BASIC loader".

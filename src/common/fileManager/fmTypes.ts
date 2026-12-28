@@ -19,6 +19,8 @@ export type FmDriveRole =
   | "project"
   | "image"
   | "partition"
+  /** A slice of a RomWBW card: `partition` is `CPM_SLICE_BASE` + its number */
+  | "slice"
   | "machine";
 
 /** Where a machine-storage drive sits in the machine (Phase 5) */

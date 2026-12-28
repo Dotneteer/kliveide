@@ -13,7 +13,8 @@ import {
   MI_SOUTHERN_CROSS,
   MI_TEC1,
   MI_TEC1G,
-  MI_MBC2
+  MI_MBC2,
+  MI_RC2014
 } from "@common/machines/constants";
 
 
@@ -32,7 +33,8 @@ export const enum SpectrumModelType {
   SouthernCross = 11,
   TEC1 = 12,
   TEC1G = 13,
-  Z80MBC2 = 14
+  Z80MBC2 = 14,
+  RC2014 = 15
 }
 
 /**
@@ -52,7 +54,8 @@ export const SpectrumModelTypes: Record<number, string> = {
   11: "SouthernCross",
   12: "TEC1",
   13: "TEC1G",
-  14: "Z80MBC2"
+  14: "Z80MBC2",
+  15: "RC2014"
 }
 
 /**
@@ -156,6 +159,8 @@ export function defaultModelTypeForMachine(
       return SpectrumModelType.TEC1G;
     case MI_MBC2:
       return SpectrumModelType.Z80MBC2;
+    case MI_RC2014:
+      return SpectrumModelType.RC2014;
     default:
       return undefined;
   }

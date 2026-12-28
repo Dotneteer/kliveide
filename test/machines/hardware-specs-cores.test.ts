@@ -1,10 +1,12 @@
 import { createTec1gSession } from "../harness/tec1g";
 import { createMbc2Session } from "../harness/mbc2";
+import { createRc2014Session } from "../harness/rc2014";
 import { TEC1G_MON3_ROM } from "@emu/machines/tec1g/Tec1gRoms";
 import { readFileSync } from "node:fs";
 import { MI_C64 } from "@common/machines/constants";
 import { createC64Machine } from "../harness/c64/machine";
 import { C64_PROFILES } from "@emu/machines/commodore/c64/c64Profiles";
+import { RC2014_PROFILES } from "@emu/machines/rc2014/rc2014Profiles";
 import { describe, expect, it } from "vitest";
 
 import { machineRegistry } from "@common/machines/machine-registry";
@@ -214,6 +216,18 @@ describe("hardware specs against the cores", () => {
       machine.frontPanel.raster.width,
       machine.frontPanel.raster.height
     ]);
+  });
+
+  it.each(RC2014_PROFILES.map((p) => [p.modelId, p] as const))("RC2014 %s", async (modelId, profile) => {
+    const machine: any = (await createRc2014Session({ model: modelId })).machine;
+    const spec = getHardwareSpec(machineRegistry.find((m) => m.machineId === "rc2014")!, modelId)!;
+    expect(spec.clockHz).toBe(machine.baseClockFrequency);
+    expect(spec.timing.perFrame).toBe(machine.tactsInFrame);
+    expect(spec.standard).toBe("VT100");
+    // --- The Zed Pro's ROM is the user's file
+    expect(spec.rom).toEqual(profile.runsMonitor ? [{ id: "rc2014-scm10", kb: 8 }] : []);
+    expect(spec.ramKb).toBe(machine.profile.ramKb);
+    expect([spec.display.rasterWidth, spec.display.rasterHeight]).toEqual([machine.screenWidthInPixels, machine.screenHeightInPixels]);
   });
 
   it("Z80-MBC2", async () => {

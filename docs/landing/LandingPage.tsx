@@ -75,7 +75,8 @@ export default function LandingPage({ lang }: Readonly<{ lang: string }>) {
       ["Commodore 64", "", "0.71.0"],
       ["Southern Cross", "", "0.72.0"],
       ["TEC-1, TEC-1G", "", "0.72.0"],
-      ["Z80-MBC2", "", "0.73.0"]
+      ["Z80-MBC2", "", "0.73.0"],
+      ["RC2014", "", "0.73.0"]
     ] as [string, string, string][]
   )
     .filter(([, , since]) => versionAtMost(since, site.latestRelease))
