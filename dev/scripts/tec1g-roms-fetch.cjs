@@ -7,11 +7,13 @@
  *
  *   npm run tec1g-roms:fetch      .local/tec1g/mon3.rom (16 KB), checked against the SHA-1 in `Tec1gRoms.ts`
  *
- * A file already present with the right SHA-1 is kept. The commit is pinned; move it forward deliberately.
+ * A file already present with the right SHA-1 is kept, and a download that fails for a passing reason is
+ * tried again (`fetch-retry.cjs`). The commit is pinned; move it forward deliberately.
  */
 const { createHash } = require("node:crypto");
 const { existsSync, mkdirSync, readFileSync, writeFileSync } = require("node:fs");
 const { join } = require("node:path");
+const { fetchWithRetry } = require("./fetch-retry.cjs");
 const { REPO_ROOT } = require("./repo-root.cjs");
 
 const COMMIT = "f67f3ca5e5ca769a2f0dbad156c9da68532234ab";
@@ -34,9 +36,7 @@ async function main() {
       console.log(`${file.out}: present`);
       continue;
     }
-    const response = await fetch(file.url);
-    if (!response.ok) throw new Error(`${file.url}: HTTP ${response.status}`);
-    const bytes = Buffer.from(await response.arrayBuffer());
+    const bytes = await fetchWithRetry(file.url);
     if (sha1(bytes) !== file.sha1) throw new Error(`${file.url}: SHA-1 ${sha1(bytes)}, expected ${file.sha1}`);
     writeFileSync(target, bytes);
     console.log(`${file.out}: fetched (${bytes.length} bytes)`);
