@@ -13,6 +13,7 @@ import { sp48ProfileLayout } from "./sp48";
 import { spp3eProfileLayout } from "./spp3e";
 import { timexProfileLayout } from "./timex";
 import { tvcProfileLayout } from "./tvc";
+import { vic20ProfileLayout } from "./vic20";
 import { z88ProfileLayout } from "./z88";
 import { zx8081ProfileLayout } from "./zx8081";
 import { zxnextProfileLayout } from "./zxnext";
@@ -41,7 +42,8 @@ const layouts: Record<string, ProfileLayout> = {
   mbc2: mbc2ProfileLayout,
   rc2014: rc2014ProfileLayout,
   [RC2014_ZED_PROFILE]: rc2014ZedProfileLayout,
-  c64: c64ProfileLayout
+  c64: c64ProfileLayout,
+  vic20: vic20ProfileLayout
 };
 
 /** The profile layout of a machine; undefined for a machine whose core does not profile */

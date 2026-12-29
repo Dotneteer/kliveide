@@ -42,7 +42,7 @@ compares scans with real machines' dumps; `runViceTestprogs.ts` reports them and
 the ROM that reads the control port, for Klive and xvic alike, and `vicDisk.ts` the disk sessions both run.
 
 `machine.ts` creates the IDE's host instead (`createVic20Machine(config, modelId)`, `bootMachineToBasic`,
-`machineScreenText`), for tests of what the host adds to the core: `test/vic20-hw/machine-host.test.ts`.
+`machineScreenText`, and `machineImage` to compare two machines' states), for tests of what the host adds to the core: `test/vic20-hw/machine-host.test.ts`.
 
 The core is built by `dev/scripts/build-vic20-wasm.cjs` when a source is newer than the artifact. Its exports start with
 `vic20`, so `test/vitest.setup.ts` keeps it out of the unit tier; `test/vic20-hw/` is listed in `build/e2e-tests.ts`.

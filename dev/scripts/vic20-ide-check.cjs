@@ -9,6 +9,8 @@
  * and has each device of its control port (step 9g) colour the border: the arrow keys play the joystick, the pointer
  * holds the light pen and the captured mouse turns the paddles. Then a program is SAVEd to a blank tape and loaded back from
  * the .tap that wrote, a cartridge starts itself and is removed (step 9i), and 8K of RAM is fitted in Settings.
+ * That machine is then debugged: a KERNAL breakpoint, a step over and back, a drive 8 breakpoint, and a state file loaded into
+ * an unexpanded machine (step 9j).
  *
  *   npx electron-vite build --config build/electron.vite.config.ts   # out/ must be current
  *   node dev/scripts/vic20-ide-check.cjs
@@ -243,6 +245,71 @@ const cornerColour = (emu) =>
         const ram8 = path.join(SHOTS, `${name}-ram8k.png`);
         await emu.screenshot({ path: ram8 });
         console.log(`     pictures: ${settings} (RAM expansion: 8K), ${ram8} (11775 BYTES FREE)`);
+
+        // --- The debugger (step 9j) on the machine with 8K: a breakpoint in the KERNAL's interrupt handler, a step, the
+        // --- execution history, and a step back
+        const pausedAt = async () => {
+          let pc;
+          await until(async () => (pc = /Paused \(PC: \$([0-9A-F]{4})\)/i.exec(await emu.evaluate(() => document.body.innerText))?.[1]), 40);
+          return pc?.toUpperCase();
+        };
+        await cmd("em-pause", 1000);
+        await cmd("bp-set $eabf", 800);
+        await cmd("em-debug", 1500);
+        const stopped = await pausedAt();
+        await cmd("em-sto", 1500);
+        const stepped = await pausedAt();
+        check(stopped === "EABF" && stepped === "EAC2", `${name}: a breakpoint in the KERNAL stops, Step Over goes past the JSR (${stopped}, ${stepped})`);
+        await cmd("show-history", 2500);
+        const history = await klive.ide.evaluate(() => document.body.innerText);
+        check(/jsr\s+\$?FFEA/i.test(history), `${name}: the Execution History lists the handler's JSR`);
+        // --- "KERNAL :EABF" is wider than a banked machine's label: it must end before the bytes begin
+        const overlap = await klive.ide.evaluate(() => {
+          const address = [...document.querySelectorAll('[class*="ExecutionHistoryPanel-module"][class*="address"], [class*="_address_"]')]
+            .find((el) => el.textContent.includes("KERNAL"));
+          const range = document.createRange();
+          if (!address?.nextElementSibling) return undefined;
+          range.selectNodeContents(address);
+          return range.getBoundingClientRect().right - address.nextElementSibling.getBoundingClientRect().left;
+        });
+        check(overlap <= 0, `${name}: the history's addresses end before their bytes (${overlap})`);
+        await cmd("step-back", 2000);
+        const back = path.join(SHOTS, `${name}-step-back.png`);
+        await klive.ide.screenshot({ path: back });
+        console.log(`     picture: ${back} (the history, one step back)`);
+        await cmd("history-present", 1500);
+        await cmd("hide-history", 1000);
+        await cmd("bp-ea", 800);
+        await cmd("bp-set drive8:$ec2d", 800);
+        await cmd("em-debug", 1500);
+        check(!!(await pausedAt()), `${name}: a drive8: breakpoint stops the machine`);
+        await cmd("bp-ea", 800);
+        await cmd("em-debug", 1500);
+
+        // --- A state file: the RAM expansion is part of it, so an unexpanded machine gets its 8K back
+        const state = path.join(work, "ram8k.kls");
+        await cmd(`state-save "${state}"`, 3000);
+        check(fs.existsSync(state) && fs.statSync(state).size > 0, `${name}: state-save writes a .kls`);
+        const ramRow = async (choice) => {
+          await menu(klive, "configure_machine", { emu: true, wait: 1500 });
+          const row = emu.getByTestId("settings-select-vic20Ram");
+          if (choice) {
+            await row.click();
+            await emu.getByRole("option", { name: choice, exact: true }).click();
+            await sleep(1500);
+          }
+          const text = await row.innerText();
+          await emu.keyboard.press("Escape");
+          return text.trim();
+        };
+        const unexpanded = await ramRow("None");
+        await cmd("em-start", 5000);
+        await cmd(`state-load "${state}" -r -y`, 5000);
+        const restored = await ramRow();
+        check(!/8K/.test(unexpanded) && restored === "8K", `${name}: loading the state fits its RAM again (${unexpanded}, ${restored})`);
+        const loaded = path.join(SHOTS, `${name}-state-loaded.png`);
+        await emu.screenshot({ path: loaded });
+        console.log(`     picture: ${loaded} (11775 BYTES FREE again)`);
       }
     } catch (e) {
       check(false, `${name}: ${e.message}`);

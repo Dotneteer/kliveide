@@ -36,6 +36,7 @@ import { createTec1gSession } from "../harness/tec1g";
 import { createMbc2Session } from "../harness/mbc2";
 import { createRc2014Session, ECHO as RC2014_ECHO } from "../harness/rc2014";
 import { bootMachineToBasic, createC64Machine } from "../harness/c64/machine";
+import { bootMachineToBasic as bootVic20, createVic20Machine } from "../harness/vic20/machine";
 import { createCore, createSession as createNextSession } from "../harness/zxnext";
 
 /*
@@ -109,6 +110,7 @@ const MACHINES: { name: string; coreId: string; create(): Promise<AnyWasmMachine
   },
   // --- The 6502 recorder's positions (C64 IDE_INTEGRATION.md step 7f): KERNAL at READY, no bus-event fields
   { name: "Commodore 64", coreId: "c64", create: async () => bootMachineToBasic(await createC64Machine()) as never },
+  { name: "VIC-20", coreId: "vic20", create: async () => bootVic20(await createVic20Machine()) as never },
   { name: "ZX Spectrum Next", coreId: "zxnext", create: async () => (await createCore({ hardReset: true })) as never }
 ];
 

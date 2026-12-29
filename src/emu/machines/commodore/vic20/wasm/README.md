@@ -4,17 +4,18 @@ One C/WASM core for the VIC-20 and the VIC-1001 (`dev/plans/commodore/VIC20.md`,
 `npm run build:vic20-wasm` into `dist/vic20.wasm`. Klive's own code, written from the research pack
 `dev/research/commodore/VIC20.md` (VIC20 §n in the comments). Read `../../common/wasm/README.md` for the shared parts.
 
-**State: step 9i.** It boots every KERNAL to READY in every RAM configuration, its picture is exact to the dot, and it has its sound, its
-control port, drive 8, the Datasette and cartridges. The table's last column says what is still to come; the steps are the plan's §8.
+**State: step 9j.** It boots every KERNAL to READY in every RAM configuration, its picture is exact to the dot, and it has its sound, its
+control port, drive 8, the Datasette and cartridges, and the debugger's shared parts are proved on it. What is left is in the IDE
+(the plan's §8).
 
-| File | What | Still to come |
-|---|---|---|
-| `vic20/vic20.c` | the translation unit: the master tick, the CPU's bus, the frame loop, the exports, the debugger's shared parts | the debugger proved (9j) |
-| `vic20/vic6561.c` | the VIC 6560/6561: the beam, the fetches, the dots, the light pen | |
-| `vic20/vic20-memory.c` | the RAM blocks, the ROMs, the cartridge, colour RAM, what the VIC sees | |
-| `vic20/vic20-input.c` | the keyboard matrix, RESTORE, the VIAs' pins, the control port: joystick, paddles, the light pen | |
-| `vic20/vic20-tape.c` | the cassette port around the shared deck | |
-| `vic20/vic20-audio.c` | the voices, the noise, the volume, the board's filter, the mixer's four channels, drive 8's sounds | |
+| File | What |
+|---|---|
+| `vic20/vic20.c` | the translation unit: the master tick, the CPU's bus, the frame loop, the exports, the debugger's shared parts |
+| `vic20/vic6561.c` | the VIC 6560/6561: the beam, the fetches, the dots, the light pen |
+| `vic20/vic20-memory.c` | the RAM blocks, the ROMs, the cartridge, colour RAM, what the VIC sees |
+| `vic20/vic20-input.c` | the keyboard matrix, RESTORE, the VIAs' pins, the control port: joystick, paddles, the light pen |
+| `vic20/vic20-tape.c` | the cassette port around the shared deck |
+| `vic20/vic20-audio.c` | the voices, the noise, the volume, the board's filter, the mixer's four channels, drive 8's sounds |
 
 ## The hardware model
 
@@ -153,3 +154,15 @@ gives colour indices for every dot of the frame.
 - `dev/scripts/vic20-picture-oracle.ts` records xvic's pictures, `vic20-sound-oracle.ts` its sounds, `vic20-input-oracle.ts` what its VIAs read,
   `vic20-disk-oracle.ts` the disks it writes
   (`test/vic20-hw/xvic-references/README.md`).
+
+## The debugger and state files
+
+- **Two CPUs** by index, 0 the machine's and 1 drive 8's, both NMOS 6502s. The in-core loop stops where stepping one instruction
+  at a time does, on either: `test/wasm/debug-loop-equivalence.test.ts` and `test/vic20-hw/drive-debugger.test.ts`.
+- **The history's context** has the RAM expansion's blocks in byte 0 and the cartridge's in byte 1; the rest of the map never
+  changes (`src/common/history/contexts/vic20Context.ts`).
+- **The profile's offset** is the CPU address, as no two memories share one. The I/O, an empty block and writes to ROM are not
+  profiled; a cartridge's bytes are named after the RAM partition.
+- **A state file's identity:** the RAM expansion is the machine's configuration, so a state rebuilds a machine that has another one.
+  The cartridge's ROM and blocks are in the image and replace the live ones; a hard reset keeps them, as `vic20Init` leaves
+  the port alone.

@@ -422,8 +422,8 @@ uint32_t vic20Peek(uint32_t address) {
 
 /* ------------------------------------------------------------------------------------------------
  * The debugger's side: the 6502's exports (every one takes the CPU's index first: 0 the machine's, 1 drive 8's), the
- * shared in-core debug loop and condition evaluator, the execution history and the access profile. Step 9j proves
- * them against the instruction-by-instruction run
+ * shared in-core debug loop and condition evaluator, the execution history and the access profile. The
+ * README's "The debugger and state files" names their proofs
  * ---------------------------------------------------------------------------------------------- */
 
 #define M6502_EXPORT_PREFIX vic20

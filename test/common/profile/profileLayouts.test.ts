@@ -6,7 +6,7 @@ import { isProfileRom, profileLocationOf, profileOffsetOf } from "@common/profil
 
 describe("the profile layouts", () => {
   it("cover every profiling machine id", () => {
-    for (const id of ["sp48", "timex", "sp128", "scorpion", "spp3e", "zxnext", "z88", "zx80", "zx81", "sam", "scross", "tec1", "tec1g", "mbc2", "rc2014", "rc2014zed"]) {
+    for (const id of ["sp48", "timex", "sp128", "scorpion", "spp3e", "zxnext", "z88", "zx80", "zx81", "sam", "scross", "tec1", "tec1g", "mbc2", "rc2014", "rc2014zed", "c64", "vic20"]) {
       expect(profileLayoutOf(id), id).toBeDefined();
     }
     expect(profileLayoutOf("unknown")).toBeUndefined();

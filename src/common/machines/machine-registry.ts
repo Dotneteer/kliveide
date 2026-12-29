@@ -923,7 +923,7 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
   },
   {
     // --- `dev/plans/commodore/VIC20.md`: the VIC-20 and the VIC-1001, being built (step 9n takes `experimental` off).
-    // --- Its features come with their steps: history and reverse 9j, Run 9k
+    // --- Run comes with step 9k
     machineId: MI_VIC20,
     displayName: "VIC-20",
     experimental: true,
@@ -935,7 +935,11 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
       [MF_JOYSTICK_SUPPORT]: true,
       [MF_MOUSE_SUPPORT]: true,
       // --- The VIC's three voices and its noise (`vic20-audio.c`)
-      [MF_AUDIO_MIXER]: true
+      [MF_AUDIO_MIXER]: true,
+      // --- The execution history, the access profile and reverse debugging (step 9j)
+      [MF_EXEC_HISTORY]: true,
+      [MF_PROFILE]: true,
+      [MF_REVERSE_DEBUG]: true
     },
     models: VIC20_MODELS,
     // --- The Datasette, drive 8's disk and the cartridge; drive 8's 6502 is the second CPU, as on the C64

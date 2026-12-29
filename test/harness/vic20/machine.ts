@@ -6,6 +6,7 @@ import { FrameTerminationMode } from "@emu/abstractions/FrameTerminationMode";
 import type { MachineConfigSet } from "@common/machines/info-types";
 import { MI_VIC20 } from "@common/machines/constants";
 import { Vic20WasmV2Machine } from "@emu/machines/commodore/vic20/Vic20WasmV2Machine";
+import { readWasmLayout } from "@emu/machines/state/wasmLayout";
 import { VIC20_MODELS } from "@emu/machines/commodore/vic20/vic20Profiles";
 
 import { KERNAL_KEY_WAIT } from "./session";
@@ -73,4 +74,14 @@ export function machineScreenText(machine: Vic20WasmV2Machine): string {
       .join("")
       .trimEnd()
   ).join("\n");
+}
+
+/**
+ * The machine's state for a comparison: a state file's image without the C stack below its pointer, which between calls
+ * holds only what finished calls left there (`wasmLayout.ts`). Runs in and out of the debug loop leave different bytes
+ */
+export function machineImage(machine: Vic20WasmV2Machine): Uint8Array {
+  const { image } = machine.saveMachineState();
+  const stack = readWasmLayout(machine.runtime!.module)!.stack!;
+  return image.fill(0, stack.address, stack.address + stack.size);
 }

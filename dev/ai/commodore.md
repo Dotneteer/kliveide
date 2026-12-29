@@ -24,7 +24,7 @@ The plans hold the full record: `dev/plans/commodore/COMMODORE_PLAN.md` (the pha
   is experimental until step 9n: `Vic20WasmV2Machine.ts` on `CbmMachineBase`, models in `vic20Profiles.ts`, the RAM
   expansion a machine setting (`MC_VIC20_RAM`, Settings › Machine), the cartridge a medium of its own (`MEDIA_VIC20_CARTRIDGE`,
   `Vic20CartFile.ts`), the control port's device another
-  (`MC_VIC20_PORT_DEVICE`, Machine › Input). `node dev/scripts/vic20-ide-check.cjs` types BASIC, tapes and cartridges in
+  (`MC_VIC20_PORT_DEVICE`, Machine › Input). `node dev/scripts/vic20-ide-check.cjs` types BASIC, tapes, cartridges, the debugger and a state file in
   the running app; `dev/scripts/vic20-tape-oracle.ts` exchanges tapes with xvic; `cbm-disk-ide-check.cjs vic20` (or `c64`) checks drive 8 there.
 - **The host:** `C64WasmV2Machine.ts`, on `CbmMachineBase`. A model is a profile (`c64Profiles.ts`): the VIC-II chip and its timing
   (`C64_TIMINGS` in `c64MachineInfo.ts`), the CIAs, the SID, the KERNAL, and the parts the model has

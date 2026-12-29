@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { BreakpointInfo } from "@abstractions/BreakpointInfo";
 import { t } from "@common/i18n/i18n";
-import { MI_C64, MI_SPECTRUM_48 } from "@common/machines/constants";
+import { MI_C64, MI_SPECTRUM_48, MI_VIC20 } from "@common/machines/constants";
 import { cpuChoices } from "@renderer/features/cpus/cpuChoices";
 import { disassemblyRowMenuItems } from "@renderer/appIde/DocumentPanels/disassemblyRowMenu";
 import { deriveDisassemblyRowViewModel } from "@renderer/appIde/DocumentPanels/DisassemblyRow";
@@ -19,8 +19,8 @@ describe("cpuChoices", () => {
     expect(cpuChoices(t, undefined)).toEqual([]);
   });
 
-  it("offers the C64 and its drive 8, the drive with its breakpoint prefix", () => {
-    const choices = cpuChoices(t, MI_C64);
+  it.each([MI_C64, MI_VIC20])("offers the %s and its drive 8, the drive with its breakpoint prefix", (machineId) => {
+    const choices = cpuChoices(t, machineId);
     expect(choices.map((c) => [c.value, c.breakpointPrefix])).toEqual([
       [0, undefined],
       [1, "drive8"]

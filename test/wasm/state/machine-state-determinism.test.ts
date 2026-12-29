@@ -32,7 +32,10 @@ import { createTec1Session } from "../../harness/tec1";
 import { createSession as createNextSession } from "../../harness/zxnext";
 import { bootMachineToBasic, createC64Machine } from "../../harness/c64/machine";
 import { testDisk } from "../../drive-hw/test-disk";
-import type { C64WasmV2Machine } from "@emu/machines/commodore/c64/C64WasmV2Machine";
+import { bootMachineToBasic as bootVic20, createVic20Machine } from "../../harness/vic20/machine";
+import { MC_VIC20_RAM } from "@common/machines/constants";
+import { MEDIA_VIC20_CARTRIDGE } from "@common/structs/project-const";
+import type { CbmMachineBase } from "@emu/machines/commodore/CbmMachineBase";
 import { DebugStepMode } from "@emu/abstractions/DebugStepMode";
 import { FrameTerminationMode } from "@emu/abstractions/FrameTerminationMode";
 import { DebugSupport } from "@emu/machines/DebugSupport";
@@ -327,10 +330,10 @@ start:
 });
 
 /**
- * The C64's IDE host as a driver: plain frames, and single steps through the debug loop. Its registers stand in
- * for the Z80's (`fingerprint`); execution history comes in step 7f (IDE_INTEGRATION.md), so recording is a no-op.
+ * A Commodore's IDE host as a driver: plain frames, and single steps through the debug loop. Its registers stand in
+ * for the Z80's (`fingerprint`).
  */
-function c64Driver(m: C64WasmV2Machine): Driver & { typeAndWait(text: string): void } {
+function cbmDriver(m: CbmMachineBase<any>): Driver & { typeAndWait(text: string): void } {
   const ctx = m.executionContext;
   const ds = new DebugSupport(undefined, []);
   connectConditionSupport(ds, m as never);
@@ -346,7 +349,7 @@ function c64Driver(m: C64WasmV2Machine): Driver & { typeAndWait(text: string): v
     machine: {
       saveMachineState: () => m.saveMachineState(),
       loadMachineState: (parts: MachineStateParts) => m.loadMachineState(parts),
-      setHistoryEnabled: () => {},
+      setHistoryEnabled: (on: boolean) => m.setHistoryEnabled(on),
       get pc() {
         return m.pc;
       },
@@ -384,8 +387,8 @@ describe("machine state: the Commodore 64", () => {
     const machineB = await createC64Machine();
     // --- A disk in drive 8 before the machine runs is there at once (`CbmDisks.insert`)
     machineA.setMachineProperty(MEDIA_DISK_A, testDisk());
-    const a = c64Driver(bootMachineToBasic(machineA));
-    const b = c64Driver(machineB);
+    const a = cbmDriver(bootMachineToBasic(machineA));
+    const b = cbmDriver(machineB);
     // --- The drive mid-job: its motor on, the head reading track 18, the serial bus busy
     a.typeAndWait('LOAD"$",8\r');
     a.runFrames(20).step(333);
@@ -398,8 +401,8 @@ describe("machine state: the Commodore 64", () => {
     const machineA = await createC64Machine({}, "c64c-ntsc");
     const machineB = await createC64Machine({}, "c64c-ntsc");
     machineA.setMachineProperty(MEDIA_DISK_A, testDisk());
-    const a = c64Driver(bootMachineToBasic(machineA));
-    const b = c64Driver(machineB);
+    const a = cbmDriver(bootMachineToBasic(machineA));
+    const b = cbmDriver(machineB);
     a.typeAndWait('LOAD"$",8\r');
     a.runFrames(20).step(333);
     expect(machineA.runtime!.exports.c64GetDriveVia2PortB() & 0x04, "drive 8's motor").not.toBe(0);
@@ -433,5 +436,27 @@ describe("machine state: refusals", () => {
     a.machine.loadMachineState(saved);
     // --- The breakpoint set after the save is still in the core's flags: the run stops on it
     expect(a.debug("continue", { maxFrames: 5 })).toBe(0x0038);
+  });
+});
+
+describe("machine state: the VIC-20", () => {
+  /** A cartridge in BLK3 with no autostart signature, so BASIC runs beside it */
+  const ROM = { name: "", chips: [{ address: 0x6000, data: new Uint8Array(0x2000).fill(0x5a) }] };
+
+  // --- The second machine has neither the RAM nor the cartridge: they come with the state (VIC20.md step 9j)
+  it.each(["vic20-pal", "vic20-ntsc"])("%s with 8K, a cartridge and drive 8 reading a disk's directory", async (modelId) => {
+    const machineA = await createVic20Machine({ [MC_VIC20_RAM]: 2 }, modelId);
+    const machineB = await createVic20Machine({}, modelId);
+    machineA.setMachineProperty(MEDIA_VIC20_CARTRIDGE, ROM);
+    machineA.setMachineProperty(MEDIA_DISK_A, testDisk());
+    const a = cbmDriver(bootVic20(machineA));
+    const b = cbmDriver(machineB);
+    // --- The drive finishes its own power-on test after the VIC-20 is at READY
+    a.runFrames(200);
+    a.typeAndWait('LOAD"$",8\r');
+    a.runFrames(20).step(333);
+    expect(machineA.runtime!.exports.vic20GetDriveVia2PortB() & 0x04, "drive 8's motor").not.toBe(0);
+    proveDeterminism(a, b, 60);
+    expect([machineB.runtime!.exports.vic20GetRamBlocks(), machineB.cartridgeBlocks]).toEqual([2, 8]);
   });
 });

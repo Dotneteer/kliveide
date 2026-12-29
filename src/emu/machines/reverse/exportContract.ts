@@ -40,7 +40,8 @@ export const CORE_EXPORT_PREFIXES: Record<string, readonly string[]> = {
   tec1g: ["tec1g"],
   mbc2: ["mbc2"],
   rc2014: ["rc2014"],
-  c64: ["c64"]
+  c64: ["c64"],
+  vic20: ["vic20"]
 };
 
 /** Exports shared by every Z80 core, by exact name prefix */
@@ -378,6 +379,21 @@ const CORE_OVERRIDES: Record<string, Record<string, ExportClass>> = {
     CartRemove: "journaled",
     // --- The host has taken an EasyFlash's written banks (as `DiskClearDirty`)
     CartClearDirty: "journaled"
+  },
+  // --- As the C64's
+  vic20: {
+    ExecuteHostFrame: "execution",
+    FinishInstruction: "execution",
+    Run: "execution",
+    RunUntilExit: "execution",
+    // --- Power on: the VIC, the RAM expansion and the RAM pattern
+    Init: "journaled",
+    ReleaseAllKeys: "journaled",
+    SetCapture: "debug",
+    SetDebugTarget: "debug",
+    DiskTrackBytes: "pure",
+    // --- The cartridge's blocks go into the memory map
+    CartInsert: "journaled"
   }
 };
 

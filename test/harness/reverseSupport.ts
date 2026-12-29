@@ -14,7 +14,7 @@ import { captureWasmImage } from "@emu/machines/state/wasmStateImage";
 import { m6502HistoryExports } from "@emu/machines/history/WasmHistoryReader";
 
 /** The cores a rig drives (the export contract's ids) */
-export type SpikeCoreId = "sp48" | "zxnext" | "timex" | "sp128" | "spp3e" | "z88" | "zx8081" | "ht1080z" | "tvc" | "ep" | "sam" | "sc" | "tec1" | "tec1g" | "mbc2" | "rc2014" | "c64";
+export type SpikeCoreId = "sp48" | "zxnext" | "timex" | "sp128" | "spp3e" | "z88" | "zx8081" | "ht1080z" | "tvc" | "ep" | "sam" | "sc" | "tec1" | "tec1g" | "mbc2" | "rc2014" | "c64" | "vic20";
 
 /** What the rig needs of a machine: its WASM runtime */
 type RuntimeOwner = {
@@ -39,12 +39,13 @@ const FRAME_PREFIX: Record<SpikeCoreId, string> = {
   tec1g: "tec1g",
   mbc2: "mbc2",
   rc2014: "rc2014",
-  c64: "c64"
+  c64: "c64",
+  vic20: "vic20"
 };
-/** The C64 runs its host frame: a frame, then the instruction it ended in (`C64WasmV2Machine.reverseFrameExport`) */
-const FRAME_EXPORT = (id: SpikeCoreId) => (id === "c64" ? "c64ExecuteHostFrame" : `${FRAME_PREFIX[id]}ExecuteFrame`);
 /** The cores with the 6502 recorder (`m6502-history.c`): its exports under the Z80 recorder's names */
-const M6502_CORES: readonly SpikeCoreId[] = ["c64"];
+const M6502_CORES: readonly SpikeCoreId[] = ["c64", "vic20"];
+/** The Commodores run their host frame: a frame, then the instruction it ended in (`CbmMachineBase.reverseFrameExport`) */
+const FRAME_EXPORT = (id: SpikeCoreId) => `${FRAME_PREFIX[id]}${M6502_CORES.includes(id) ? "ExecuteHostFrame" : "ExecuteFrame"}`;
 const FRAME_COMPLETED_EXPORT = (id: SpikeCoreId) => `${FRAME_PREFIX[id]}GetFrameCompleted`;
 const FRAMES_EXPORT = (id: SpikeCoreId) => `${FRAME_PREFIX[id]}GetFrames`;
 

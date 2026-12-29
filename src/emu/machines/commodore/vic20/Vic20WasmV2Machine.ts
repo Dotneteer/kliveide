@@ -58,7 +58,7 @@ import { loadVic20Wasm, type Vic20WasmLoaderOptions, type Vic20WasmRuntime } fro
  * to RGBA, puts host keys on the keyboard matrix, plugs the host's joystick and mouse into the control port, and a cartridge
  * into the expansion port.
  *
- * Still to come, each in its step: the history, state files and reverse debugging (9j), Run (9k).
+ * Still to come: Run (9k).
  */
 
 /**
@@ -161,6 +161,9 @@ export class Vic20WasmV2Machine
     runtime.kernal.set((await this.loadCbmRom(this.profile.kernal)).subarray(0, 0x2000));
     runtime.chargen.set((await this.loadCbmRom(this.profile.chargen)).subarray(0, 0x1000));
     await this.loadDriveRom();
+    // --- Before the power-on, so it starts with the machine. Only here and when it changes: `vic20Init` leaves it in the
+    // --- port, so a hard reset keeps the one a loaded state brought
+    this.insertCartridge(this.getMachineProperty(MEDIA_VIC20_CARTRIDGE));
     this.powerOnCore();
     this.attachMedia();
     this.applyPortDevices();
@@ -185,7 +188,6 @@ export class Vic20WasmV2Machine
 
   protected powerOnCore(): void {
     const core = this.requireRuntime().exports;
-    this.insertCartridge(this.getMachineProperty(MEDIA_VIC20_CARTRIDGE));
     core.vic20Init(this.profile.chip, this.ramBlocks);
     core.vic20SetDrive8(this.hasDrive8 ? 1 : 0);
   }
