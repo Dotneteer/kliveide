@@ -22,6 +22,9 @@ ROMs that VICE 3.9 installs (C64/kernal-<part>.bin). Each matches the CRC-32
 and SHA-1 MAME publishes, its ID byte at FF80h and VICE's additive checksum;
 the C64GS image is VICE's 8K KERNAL, whose SHA-1 VICE publishes (MAME loads
 390852-01 as a 16K image with BASIC).
+The six VIC-20 and VIC-1001 images were copied, on the author's decision
+(2026-12-29), from the ROMs that VICE 3.9 installs (VIC20/). Each matches the
+CRC-32 and SHA-1 MAME publishes.
 
   Klive file                  Part       Size  CRC32     SHA1
   c64-basic-901226-01.rom     901226-01  8K    f833d117  79015323128650c742a3694c9429aa91f355905e
@@ -34,6 +37,14 @@ the C64GS image is VICE's 8K KERNAL, whose SHA-1 VICE publishes (MAME loads
   1541-dos-325302-01-901229-05.rom
                               325302-01  16K   57224cde  ab16f56989b27d89babe5f89c5a8cb3da71a82f0
                               + 901229-05
+  vic20-basic-901486-01.rom   901486-01  8K    db4c43c1  587d1e90950675ab6b12d91248a3f0d640d02e8d
+  vic20-kernal-901486-07.rom  901486-07  8K    4be07cb4  ce0137ed69f003a299f43538fa9eee27898e621e
+  vic20-kernal-901486-06.rom  901486-06  8K    e5e7c174  06de7ec017a5e78bd6746d89c2ecebb646efeb19
+  vic1001-kernal-901486-02.rom
+                              901486-02  8K    336900d7  c9ead45e6674d1042ca6199160e8583c23aeac22
+  vic20-chargen-901460-03.rom 901460-03  4K    83e032a6  4fd85ab6647ee2ac7ba40f729323f2472d35b9b4
+  vic1001-chargen-901460-02.rom
+                              901460-02  4K    fcfd8a4b  dae61ac03065aa2904af5c123ce821855898c555
 
   - BASIC V2 is the C64's BASIC interpreter, at A000h-BFFFh.
   - KERNAL revision 3 (the "universal" PAL/NTSC KERNAL used from about 1983, and
@@ -45,6 +56,11 @@ the C64GS image is VICE's 8K KERNAL, whose SHA-1 VICE publishes (MAME loads
     banks 0 and 2, and by the CPU at D000h-DFFFh when CHAREN is 0.
   - The 1541 disk drive's DOS 2.6, run by the drive's own 6502 at C000h-FFFFh:
     325302-01 at C000h-DFFFh, 901229-05 at E000h-FFFFh.
+  - The VIC-20's BASIC V2, at C000h-DFFFh, the same in every model.
+  - The VIC-20's KERNALs, at E000h-FFFFh: 901486-07 (PAL), 901486-06 (NTSC) and
+    901486-02 (the Japanese VIC-1001).
+  - The VIC-20's character ROM, at 8000h-8FFFh, and the VIC-1001's, which has
+    katakana.
 
 The checksums are in src/common/commodore/cbmRomSets.json and are checked by
 npm run cbm-roms:check and test/machines/cbm-rom-sets.test.ts.

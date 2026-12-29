@@ -92,7 +92,80 @@
     "crc32": "57224cde",
     "sha1": "ab16f56989b27d89babe5f89c5a8cb3da71a82f0",
     "machines": [
-      "c64"
+      "c64",
+      "vic20"
+    ]
+  },
+  "vic20-basic-901486-01": {
+    "file": "vic20-basic-901486-01.rom",
+    "part": "901486-01",
+    "role": "basic",
+    "title": "VIC-20 BASIC V2",
+    "size": 8192,
+    "crc32": "db4c43c1",
+    "sha1": "587d1e90950675ab6b12d91248a3f0d640d02e8d",
+    "machines": [
+      "vic20"
+    ]
+  },
+  "vic20-kernal-901486-07": {
+    "file": "vic20-kernal-901486-07.rom",
+    "part": "901486-07",
+    "role": "kernal",
+    "title": "VIC-20 KERNAL (PAL)",
+    "size": 8192,
+    "crc32": "4be07cb4",
+    "sha1": "ce0137ed69f003a299f43538fa9eee27898e621e",
+    "machines": [
+      "vic20"
+    ]
+  },
+  "vic20-kernal-901486-06": {
+    "file": "vic20-kernal-901486-06.rom",
+    "part": "901486-06",
+    "role": "kernal",
+    "title": "VIC-20 KERNAL (NTSC)",
+    "size": 8192,
+    "crc32": "e5e7c174",
+    "sha1": "06de7ec017a5e78bd6746d89c2ecebb646efeb19",
+    "machines": [
+      "vic20"
+    ]
+  },
+  "vic1001-kernal-901486-02": {
+    "file": "vic1001-kernal-901486-02.rom",
+    "part": "901486-02",
+    "role": "kernal",
+    "title": "VIC-1001 KERNAL (Japan)",
+    "size": 8192,
+    "crc32": "336900d7",
+    "sha1": "c9ead45e6674d1042ca6199160e8583c23aeac22",
+    "machines": [
+      "vic20"
+    ]
+  },
+  "vic20-chargen-901460-03": {
+    "file": "vic20-chargen-901460-03.rom",
+    "part": "901460-03",
+    "role": "chargen",
+    "title": "VIC-20 character ROM",
+    "size": 4096,
+    "crc32": "83e032a6",
+    "sha1": "4fd85ab6647ee2ac7ba40f729323f2472d35b9b4",
+    "machines": [
+      "vic20"
+    ]
+  },
+  "vic1001-chargen-901460-02": {
+    "file": "vic1001-chargen-901460-02.rom",
+    "part": "901460-02",
+    "role": "chargen",
+    "title": "VIC-1001 character ROM (Japan, katakana)",
+    "size": 4096,
+    "crc32": "fcfd8a4b",
+    "sha1": "dae61ac03065aa2904af5c123ce821855898c555",
+    "machines": [
+      "vic20"
     ]
   }
 }

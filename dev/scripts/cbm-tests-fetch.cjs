@@ -14,9 +14,10 @@
  *                                            photos of real screens (.jpg, screenshots/), Lorenz-2.15's programs
  *                                            (general/Lorenz-2.15/src/*.prg, ~1.4 MB) and readme, SID/ (~2.4 MB),
  *                                            the mouse and joystick programs (mouse/, joystick/, ~0.3 MB), the 1541's
- *                                            (drive/ without pictures, ~7.5 MB), and the
- *                                            testbench's readme, x64sc's test list and its published results, into
- *                                            .local/commodore/vice-testprogs/ (~64 MB, never committed)
+ *                                            (drive/ without pictures, ~7.5 MB), the VIC-20's (VIC20/ without photos,
+ *                                            and interrupts/irqnmi/), the testbench's self-test, and its readme,
+ *                                            x64sc's and xvic's test lists and their published results, into
+ *                                            .local/commodore/vice-testprogs/ (~31 MB, never committed)
  *   npm run cbm-tests:fetch -- krill         Krill's Loader, repository version 194 (CSDb, 2.0 MB zip, its prebuilt
  *                                            test disks among it) into .local/commodore/loaders/krill/, unpacked in x/
  *   npm run cbm-tests:fetch -- spindle       Spindle 3.1 by lft (MIT, 0.98 MB zip) into .local/commodore/loaders/spindle/
@@ -69,7 +70,18 @@ const SOURCES = {
       ["SID/", "mouse/", "joystick/"].some((folder) => path.startsWith(folder)) ||
       // --- The 1541's tests (Phase 6, DRIVE_1541.md §8: 1541-testsuite, viavarious, rpm, skew, openbus, ...; ~7.5 MB)
       (path.startsWith("drive/") && !/\.(jpe?g|png)$/i.test(path)) ||
-      ["general/Lorenz-2.15/readme.txt", "testbench/readme.txt", "testbench/x64sc-testlist.txt", "testbench/results/x64sc-r45942-result.txt"].includes(path),
+      // --- The VIC-20's tests (Phase 9, VIC20.md §10), and the testbench's own pass/fail programs and cartridges
+      (path.startsWith("VIC20/") && !/\.jpe?g$/i.test(path)) ||
+      path.startsWith("interrupts/irqnmi/") ||
+      /^testbench\/selftest\/(references\/)?vic20-/.test(path) ||
+      [
+        "general/Lorenz-2.15/readme.txt",
+        "testbench/readme.txt",
+        "testbench/x64sc-testlist.txt",
+        "testbench/results/x64sc-r45942-result.txt",
+        "testbench/xvic-testlist.txt",
+        "testbench/results/xvic-r45942-result.txt"
+      ].includes(path),
     out: join(LOCAL, "vice-testprogs")
   },
   // --- The fast loaders (DRIVE_1541.md step 6g6). An archive is pinned by its SHA-256 and unpacked into x/

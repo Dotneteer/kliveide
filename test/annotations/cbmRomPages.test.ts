@@ -40,7 +40,9 @@ describe("the Commodore ROM pages", () => {
     for (const rom of Object.values(CBM_ROMS)) {
       const identity = romPageIdentity(romBytes(rom.file));
       expect(identity.crc32, rom.file).toBe(rom.crc32);
-      const { kind, origin } = EXPECTED[rom.role];
+      const { origin } = EXPECTED[rom.role];
+      // --- The kinds are the C64's: a VIC-20 ROM must not be listed as one (its BASIC runs at $C000)
+      const kind = rom.machines.includes("c64") ? EXPECTED[rom.role].kind : undefined;
       expect(knownRomPageKind(identity), rom.file).toBe(kind);
       if (!kind) continue;
       expect(KNOWN_ROM_PAGES[identity.crc32].file, rom.file).toBe(`commodore/${rom.file}`);

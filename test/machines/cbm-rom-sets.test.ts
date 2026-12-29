@@ -59,4 +59,19 @@ describe("Commodore ROM images", () => {
     const reset = kernal[0x1ffc] | (kernal[0x1ffd] << 8);
     expect(reset).toBeGreaterThanOrEqual(0xe000);
   });
+
+  // --- The VIC-20's models (VIC20.md §9, D-9.1)
+  it.each(["vic20-kernal-901486-07", "vic20-kernal-901486-06", "vic1001-kernal-901486-02"] as const)(
+    "%s's reset, NMI and IRQ vectors point into the KERNAL",
+    (id) => {
+      const kernal = new Uint8Array(readFileSync(cbmRomFile(id)));
+      for (const at of [0x1ffa, 0x1ffc, 0x1ffe]) {
+        expect(kernal[at] | (kernal[at + 1] << 8)).toBeGreaterThanOrEqual(0xe000);
+      }
+    }
+  );
+
+  it("the 1541's DOS serves both machines", () => {
+    expect(CBM_ROMS["1541-dos-325302-01-901229-05"].machines).toEqual(["c64", "vic20"]);
+  });
 });
