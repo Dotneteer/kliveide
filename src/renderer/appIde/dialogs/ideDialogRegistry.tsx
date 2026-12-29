@@ -7,6 +7,7 @@ import {
   FIRST_STARTUP_DIALOG_IDE,
   NEW_PROJECT_DIALOG,
   SJASMPLUS_INTEGRATION_DIALOG,
+  LZ80N_INTEGRATION_DIALOG,
   MACHINE_SELECT_DIALOG,
   SETTINGS_DIALOG,
   DETECT_CODE_DATA_DIALOG,
@@ -37,9 +38,9 @@ import {
   MachineSelectDialogResult
 } from "./machineSelect/MachineSelectDialog";
 import {
-  SjasmplusIntegrationDialog,
-  SjasmplusIntegrationDialogResult
-} from "./sjasmplus/SjasmplusIntegrationDialog";
+  ToolSetupDialog,
+  ToolSetupDialogResult
+} from "./toolSetup/ToolSetupDialog";
 
 import { BorielSetupDialog, type BorielSetupDialogResult } from "./boriel/BorielSetupDialog";
 import { Z88dkIntegrationDialog, type Z88dkIntegrationDialogResult } from "./z88dk/Z88dkIntegrationDialog";
@@ -57,7 +58,7 @@ export type IdeDialogResult =
   | ExcludedProjectItemsDialogResult
   | FirstStartDialogResult
   | AboutDialogResult
-  | SjasmplusIntegrationDialogResult
+  | ToolSetupDialogResult
   | MachineSelectDialogResult
   | SettingsDialogResult
   | DetectDialogResult
@@ -90,7 +91,10 @@ export const ideDialogRegistry: Record<number, IdeDialogRenderer> = {
     />
   ),
   [SJASMPLUS_INTEGRATION_DIALOG]: (_, controls) => (
-    <SjasmplusIntegrationDialog onClose={(result) => controls.close(result)} />
+    <ToolSetupDialog tool="sjasmplus" onClose={(result) => controls.close(result)} />
+  ),
+  [LZ80N_INTEGRATION_DIALOG]: (_, controls) => (
+    <ToolSetupDialog tool="lz80n" onClose={(result) => controls.close(result)} />
   ),
   [Z88DK_INTEGRATION_DIALOG]: (_, controls) => (
     <Z88dkIntegrationDialog onClose={(result) => controls.close(result)} />

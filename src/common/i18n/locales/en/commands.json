@@ -842,6 +842,25 @@
   "@commands.z88dk.setupDescription": {
     "context": "Description of the 'z88dk-setup' interactive command, shown by 'help'. z88dk is an external C compiler's name, always lower case."
   },
+  "commands.lz80n.setupDescription": "Opens the LZ80N integration dialog: set up the compiler you have, or download one",
+  "@commands.lz80n.setupDescription": {
+    "context": "Description of the 'lz80n-setup' interactive command, shown by 'help'. LZ80N is a programming language's name."
+  },
+  "commands.lz80n.resetDescription": "Resets the LZ80N settings with the provided compiler folder",
+  "@commands.lz80n.resetDescription": {
+    "context": "Description of the 'lz80n-reset' interactive command, shown by 'help' and after an argument error. LZ80N is a programming language's name."
+  },
+  "commands.lz80n.folderSet": "LZ80N compiler folder set to {path}",
+  "@commands.lz80n.folderSet": {
+    "context": "Interactive command output of 'lz80n-reset'.",
+    "placeholders": {
+      "path": "The folder"
+    }
+  },
+  "commands.lz80n.removed": "LZ80N settings removed",
+  "@commands.lz80n.removed": {
+    "context": "Interactive command output of 'lz80n-reset' without an argument."
+  },
   "commands.tilemap.nextOnly": "The tilemap exists on the ZX Spectrum Next only",
   "@commands.tilemap.nextOnly": {
     "context": "Interactive command output (the IDE's command prompt pane, also returned to 'klive ide' scripts). A tilemap command on another machine."

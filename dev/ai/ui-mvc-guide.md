@@ -2,11 +2,11 @@
 
 Read this before adding or migrating a dialog (or any stateful UI part) to the MVC pattern.
 Full reference: [`../patterns/dialog-mvc-pattern.md`](../patterns/dialog-mvc-pattern.md).
-Reference implementation: `src/renderer/appIde/dialogs/sjasmplus/` + `test/dialogs/sjasmplus/`.
+Reference implementation: `src/renderer/appIde/dialogs/toolSetup/` + `test/dialogs/toolSetup/`.
 
 **Read the reference implementation before writing anything.** It is small, complete, and every
-decision below is visible in it. `SjasmplusModel.ts` → `SjasmplusViewModel.ts` →
-`SjasmplusController.ts` → `SjasmplusIntegrationView.tsx` → `SjasmplusIntegrationDialog.tsx`, then
+decision below is visible in it. `ToolSetupModel.ts` → `ToolSetupViewModel.ts` →
+`ToolSetupController.ts` → `ToolSetupView.tsx` → `ToolSetupDialog.tsx`, then
 the five test files, in that order.
 
 ## Why

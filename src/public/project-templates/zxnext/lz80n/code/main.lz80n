@@ -1,0 +1,15 @@
+-- LZ80N for the ZX Spectrum Next: https://github.com/zstarczali/LZ80N
+-- Set the compiler up with Settings | Integrations | LZ80N, then press Run.
+
+function square(byte x) -> word
+    return x * x
+end
+
+for i = 1, 10 do
+    print(i, square(i))
+end
+
+-- Keep the program running, so its output stays on the screen
+while true do
+    vsync()
+end

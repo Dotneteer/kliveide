@@ -1,0 +1,132 @@
+---
+description: "Write ZX Spectrum Next programs in LZ80N, a Lua-like language: set up its compiler from Klive, then build, run and export them, with compile errors shown in your source."
+---
+
+import { Callout } from 'nextra/components'
+
+# LZ80N
+
+[LZ80N](https://github.com/zstarczali/LZ80N) is a compiled language for the ZX Spectrum Next. It looks
+like Lua, has typed variables, functions, records and classes, and its compiler, `lz80nc`, writes a
+`.nex` file. In Klive you edit `.lz80n` files with syntax colouring, build them with Run or Export, and
+jump from an error in the Problems view to its line in your source.
+
+*Applies to: the ZX Spectrum Next.*
+
+LZ80N is not part of Klive: install it, or let Klive download it, before you use it. Klive needs
+LZ80N 2.1.0 or later.
+
+<Callout type="warning" emoji="💡">
+Klive cannot debug LZ80N programs at source level yet: `.lz80n` files take no breakpoints, and stepping
+does not follow your source. See [Debugging](#debugging) for what does work.
+</Callout>
+
+## Setting up LZ80N
+
+Open **Settings › Integrations** (see [Settings](/en/guides/customizing/settings/)) and click
+**Configure...** next to **LZ80N**, or type `lz80n-setup` in the Command window. A build that finds no
+compiler says so in the Build output, with a **Set up LZ80N...** link that opens the same dialog.
+
+<Shot
+  src="guides/languages/lz80n/integration-dialog.webp"
+  alt="The LZ80N Integration dialog with its In use block, the setup controls and the To apply block"
+  caption="The LZ80N Integration dialog"
+  width={560}
+/>
+
+The dialog works like the [SJASMPLUS one](/en/guides/languages/sjasmplus/#setting-up-sjasmplus). The
+**Source** row offers two ways in:
+
+- **Local executable**: press **Select executable...** and pick `lz80nc` (`lz80nc.exe` on Windows). One
+  that is on your `PATH` is offered in the **On PATH** row.
+- **Online release**: Klive lists LZ80N's GitHub releases and preselects the file for your system, on
+  Windows, macOS and Linux alike. Press **Download...**; Klive checks the file against the checksums the
+  release publishes and unpacks it into `~/lz80n/<release tag>`. Use **Select folder...** to put it
+  somewhere else: it then goes into `<your folder>/lz80n/<release tag>`. A release that is already there is tested
+  again, not downloaded again.
+
+Either way, Klive tests the compiler with a one-line program, and **Apply** saves only a compiler that
+passed. The setup goes into your user settings or, with a project open, into the project's settings.
+
+For scripts, `lz80n-reset <folder>` stores the folder that holds `lz80nc` without testing it, and
+`lz80n-reset` alone removes the LZ80N settings.
+
+## Projects
+
+Create a ZX Spectrum Next project with the `lz80n` template (**File › New Project...**). Its build root
+is `code/main.lz80n`:
+
+```lua
+function square(byte x) -> word
+    return x * x
+end
+
+for i = 1, 10 do
+    print(i, square(i))
+end
+
+-- Keep the program running, so its output stays on the screen
+while true do
+    vsync()
+end
+```
+
+In any other Next project, add a `.lz80n` file and promote it to the build root. Files that the program
+includes need no setting: the compiler finds them from the build root's folder.
+
+The language itself is described in the manuals on the
+[LZ80N releases page](https://github.com/zstarczali/LZ80N/releases).
+
+## Building and running
+
+**Run** compiles the build root, copies the `.nex` file to the emulator's SD card, and has NextZXOS load
+it, as it does for the other Next programs. **Inject** is not available, because a `.nex` program sets
+up its own memory banks and stack.
+
+**Export** writes the `.nex` file that the compiler made; so does `expc "game.nex" -f nex`.
+
+The files of a build go into the project's `_klive/lz80n/` folder. The compiler also leaves the Z80
+assembly it generated there (`_klive/lz80n/build/main.asm`), which you can open to see what your
+program became.
+
+**Optimize the program** in **Settings › Integrations** is on by default; turn it off to compile with
+`-O0`. It is saved in the project.
+
+## Compile errors
+
+Errors and warnings appear in the Build output and the Problems view. Click one to go to its line, in
+the build root or in an included file. Klive also checks the open project's program in the background
+([Background compilation](/en/guides/projects/background-compilation/)) and marks the errors in the editor.
+
+The compiler generates Z80 assembly and has it assembled in a second step. A mistake that only this
+step finds, such as one in an `asm` block, is reported with the line of the generated `.asm` file: click
+it to open that file.
+
+## Debugging
+
+LZ80N 2.1 writes no debug information that would connect the machine code with your source, so
+breakpoints, stepping and variables are not available in `.lz80n` files. **Debug** starts the program
+with a warning that it has no debug information.
+
+The tools that work on the running machine are all there: [the disassembly and its
+breakpoints](/en/guides/debugging/run-debug/), the memory and register views, and the Next's own panels.
+
+## From the command line
+
+`klive build` and `klive run` build LZ80N projects. They look for the compiler in this order:
+`--lz80n <path>`, the `LZ80N` environment variable, the path the project stores (when that file exists),
+and `lz80nc` on the `PATH`.
+
+```bash
+klive build --out game.nex
+klive run --frames 200 --screenshot title.png
+```
+
+See [The klive command line](/en/guides/testing/command-line/).
+
+## Related
+
+- [Project templates](/en/guides/projects/project-templates/)
+- [NEX files](/en/guides/next/nex-files/)
+- [File types](/en/guides/projects/file-types/)
+- [Settings](/en/guides/customizing/settings/)

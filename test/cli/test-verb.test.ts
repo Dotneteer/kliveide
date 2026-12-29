@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { UnitTestCase } from "@common/unit-tests/discovery";
 import { junitErrorType, projectRelative, toJUnitXml, xmlAttr, xmlText, type JUnitResult } from "@common/unit-tests/junit";
-import { findOnPath, resolveSjasmplus, toDiagnostic } from "../../src/cli/compile";
+import { findOnPath, resolveLz80n, resolveSjasmplus, toDiagnostic } from "../../src/cli/compile";
 import { CliError } from "../../src/cli/exit-codes";
 import { CliRomProvider, findPublicFolder, romOverrides } from "../../src/cli/headless";
 import type { CliIo } from "../../src/cli/io";
@@ -245,6 +245,7 @@ describe("the project and the options (D2, D6)", () => {
     expect(languageOf("/p/main.asm", {})).toBe("kz80-asm");
     expect(languageOf("/p/program.sbas", {})).toBe("sinclairbas");
     expect(languageOf("/p/main.sjasm", {})).toBe("sjasmp");
+    expect(languageOf("/p/main.lz80n", {})).toBe("lz80n");
     expect(languageOf("/p/main.z80", { languages: { sjasmp: ".z80|.s" } })).toBe("sjasmp");
     expect(languageOf("/p/main.zxbas", {})).toBe("zxbas");
     expect(languageOf("/p/code/main.c", {})).toBe("c");
@@ -270,6 +271,27 @@ describe("the project and the options (D2, D6)", () => {
 
     fs.mkdirSync(path.join(publicFolder, "roms"));
     expect(findPublicFolder(baseDir, { PUBLIC: publicFolder })).toBe(publicFolder);
+  });
+});
+
+describe("the LZ80N compiler", () => {
+  it("takes --lz80n, then LZ80N, then the setting, then the PATH", () => {
+    const dir = tempDir();
+    const exe = process.platform === "win32" ? "lz80nc.exe" : "lz80nc";
+    const at = (sub: string) => path.join(dir, sub, exe);
+    for (const sub of ["opt", "env", "proj", "bin"]) {
+      fs.mkdirSync(path.join(dir, sub));
+      fs.writeFileSync(at(sub), "");
+    }
+    const slashes = (p: string) => p.replaceAll("\\", "/");
+    const PATH = path.join(dir, "bin");
+    const settings = { lz80n: { root: path.join(dir, "proj") } };
+    expect(resolveLz80n({ lz80n: at("opt") }, settings, { LZ80N: at("env"), PATH }, "/")).toBe(at("opt"));
+    expect(resolveLz80n({}, settings, { LZ80N: at("env"), PATH }, "/")).toBe(at("env"));
+    expect(slashes(resolveLz80n({}, settings, { PATH }, "/"))).toBe(slashes(at("proj")));
+    expect(resolveLz80n({}, { lz80n: { executablePath: "/gone/lz80nc" } }, { PATH }, "/")).toBe(at("bin"));
+    expect(exitCodeOf(() => resolveLz80n({}, {}, { PATH: "" }, "/"))).toBe(3);
+    expect(exitCodeOf(() => resolveLz80n({ lz80n: "/gone" }, {}, {}, "/"))).toBe(3);
   });
 });
 

@@ -423,6 +423,8 @@ const withNextra = nextra({
             "python",
             // --- The z88dk (C) guide (guides/languages/z88dk.mdx)
             "c",
+            // --- LZ80N programs (guides/languages/lz80n.mdx): the language looks like Lua
+            "lua",
             "asm",
             "diff",
             {

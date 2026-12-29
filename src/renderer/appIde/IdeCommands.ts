@@ -159,6 +159,7 @@ import {
   RunScriptCommand
 } from "./commands/ScriptCommands";
 import { ResetZ88DkCommand, SetupZ88DkCommand } from "./commands/Z88DkCommands";
+import { ResetLz80nCommand, SetupLz80nCommand } from "./commands/Lz80nCommands";
 import {
   ExportCodeCommand,
   KliveBuildCommand,
@@ -369,6 +370,8 @@ export function registerIdeCommands(cmdSrv: IIdeCommandService): void {
 
   cmdSrv.registerCommand(new ResetZ88DkCommand());
   cmdSrv.registerCommand(new SetupZ88DkCommand());
+  cmdSrv.registerCommand(new ResetLz80nCommand());
+  cmdSrv.registerCommand(new SetupLz80nCommand());
   cmdSrv.registerCommand(new DisplayDialogCommand());
 
   cmdSrv.registerCommand(new SetZ80RegisterCommand());

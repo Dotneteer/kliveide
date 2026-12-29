@@ -39,13 +39,14 @@ import { ScriptRunInfo } from "@abstractions/ScriptRunInfo";
 import { AppSettings } from "@main/settings";
 import type { EmuContentSizeHints } from "@common/utils/emu-window-size";
 import type {
-  SjasmplusIntegrationApplyRequest,
-  SjasmplusProbeResult,
-  SjasmplusReleaseDownloadRequest,
-  SjasmplusReleaseDownloadResult,
-  SjasmplusReleaseListRequest,
-  SjasmplusReleaseListResult
-} from "./SjasmplusIntegration";
+  ToolIntegrationApplyRequest,
+  ToolProbeResult,
+  ToolReleaseDownloadRequest,
+  ToolReleaseDownloadResult,
+  ToolReleaseListRequest,
+  ToolReleaseListResult
+} from "./ToolIntegration";
+import type { ExternalToolId } from "@common/tools/externalTools";
 import type {
   Z88dkDownloadProgress,
   Z88dkIntegrationApplyRequest,
@@ -700,53 +701,68 @@ class MainApiImpl {
   }
 
   /**
-   * Probes a folder or executable path as a possible SJASMPLUS installation.
+   * Probes a folder or executable path as a possible installation of an external tool.
+   * @param _tool The tool to set up.
    * @param _path Folder or executable path to probe.
    */
-  async probeSjasmplusPath(_path: string): Promise<SjasmplusProbeResult> {
+  async probeToolPath(_tool: ExternalToolId, _path: string): Promise<ToolProbeResult> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
   /**
-   * Returns SJASMPLUS executable candidates detected from the current PATH.
+   * Returns an external tool's executable candidates detected from the current PATH.
    */
-  async getSjasmplusPathSuggestions(): Promise<SjasmplusProbeResult[]> {
+  async getToolPathSuggestions(_tool: ExternalToolId): Promise<ToolProbeResult[]> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
   /**
-   * Lists SJASMPLUS GitHub releases and marks compatible assets for the current platform.
+   * The folder an external tool's releases are downloaded into by default (`~/lz80n`).
+   * @param _tool The tool to set up.
+   */
+  async getToolDefaultDownloadFolder(_tool: ExternalToolId): Promise<string> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * Lists an external tool's GitHub releases and marks compatible assets for the current platform.
+   * @param _tool The tool to set up.
    * @param _request Release list options.
    */
-  async listSjasmplusReleases(
-    _request?: SjasmplusReleaseListRequest
-  ): Promise<SjasmplusReleaseListResult> {
+  async listToolReleases(
+    _tool: ExternalToolId,
+    _request?: ToolReleaseListRequest
+  ): Promise<ToolReleaseListResult> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
   /**
-   * Downloads and prepares a selected SJASMPLUS release asset under a destination folder.
+   * Downloads and prepares a selected release asset of an external tool under a destination folder.
+   * @param _tool The tool to set up.
    * @param _request Selected release asset and destination folder.
    */
-  async downloadSjasmplusRelease(
-    _request: SjasmplusReleaseDownloadRequest
-  ): Promise<SjasmplusReleaseDownloadResult> {
+  async downloadToolRelease(
+    _tool: ExternalToolId,
+    _request: ToolReleaseDownloadRequest
+  ): Promise<ToolReleaseDownloadResult> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
   /**
-   * Validates an SJASMPLUS executable by compiling a tiny Z80 program.
+   * Validates an external tool's executable by compiling a tiny program.
+   * @param _tool The tool to set up.
    * @param _executablePath Executable path to validate.
    */
-  async validateSjasmplusExecutable(_executablePath: string): Promise<SjasmplusProbeResult> {
+  async validateToolExecutable(_tool: ExternalToolId, _executablePath: string): Promise<ToolProbeResult> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
   /**
-   * Applies a validated SJASMPLUS integration to user or project settings.
+   * Applies a validated tool setup to user or project settings.
+   * @param _tool The tool to set up.
    * @param _request Validated integration settings.
    */
-  async applySjasmplusIntegration(_request: SjasmplusIntegrationApplyRequest): Promise<void> {
+  async applyToolIntegration(_tool: ExternalToolId, _request: ToolIntegrationApplyRequest): Promise<void> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
@@ -1553,7 +1569,7 @@ const UNBOUNDED_MAIN_METHODS = [
   "prepareMachine",
   // --- So may loading a Next state whose model's card is not on this computer
   "getSdCardFingerprintFor",
-  "downloadSjasmplusRelease",
+  "downloadToolRelease",
   "installBoriel",
   "startScreenRecording",
   "stopScreenRecording"

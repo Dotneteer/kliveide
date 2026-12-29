@@ -5,12 +5,13 @@ import zlib from "zlib";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
-  downloadSjasmplusRelease,
-  getSjasmplusPathSuggestions,
-  listSjasmplusReleases,
-  probeSjasmplusPath,
-  validateSjasmplusExecutable
-} from "@main/sjasmp-integration/sjasmplus-integration-service";
+  downloadToolRelease,
+  getToolPathSuggestions,
+  listToolReleases,
+  probeToolPath,
+  validateToolExecutable
+} from "@main/tool-install/external-tool-service";
+import { SJASMPLUS_TOOL } from "@main/sjasmp-integration/sjasmplus-integration-service";
 
 const tempFolders: string[] = [];
 
@@ -20,13 +21,13 @@ afterEach(() => {
   }
 });
 
-describe("probeSjasmplusPath", () => {
+describe("probeToolPath", () => {
   it("accepts a folder containing the platform executable", () => {
     const folder = createTempFolder();
     const executablePath = path.join(folder, "sjasmplus").replaceAll("\\", "/");
     fs.writeFileSync(executablePath, "");
 
-    expect(probeSjasmplusPath(folder, false)).toEqual({
+    expect(probeToolPath(SJASMPLUS_TOOL, folder, false)).toEqual({
       ok: true,
       installFolder: folder,
       executablePath
@@ -38,7 +39,7 @@ describe("probeSjasmplusPath", () => {
     const executablePath = path.join(folder, "custom-sjasmplus").replaceAll("\\", "/");
     fs.writeFileSync(executablePath, "");
 
-    expect(probeSjasmplusPath(executablePath, false)).toEqual({
+    expect(probeToolPath(SJASMPLUS_TOOL, executablePath, false)).toEqual({
       ok: true,
       installFolder: folder,
       executablePath
@@ -47,7 +48,7 @@ describe("probeSjasmplusPath", () => {
 
   it("reports a folder without the expected executable", () => {
     const folder = createTempFolder();
-    const result = probeSjasmplusPath(folder, false);
+    const result = probeToolPath(SJASMPLUS_TOOL, folder, false);
 
     expect(result.ok).toBe(false);
     expect(result.installFolder).toBe(folder);
@@ -60,11 +61,11 @@ describe("probeSjasmplusPath", () => {
 // --- Real SJASMPLUS takes double-dash long options: "-nologo" is rejected as an
 // --- unrecognized option. This fake enforces that contract so the smoke test
 // --- cannot regress to a spelling that fails on a working assembler.
-describe("validateSjasmplusExecutable", () => {
+describe("validateToolExecutable", () => {
   it("validates a working assembler and reads its version", async () => {
     const executablePath = createFakeSjasmplus();
 
-    const result = await validateSjasmplusExecutable(executablePath);
+    const result = await validateToolExecutable(SJASMPLUS_TOOL, executablePath);
 
     expect(result.error).toBeUndefined();
     expect(result.ok).toBe(true);
@@ -75,7 +76,7 @@ describe("validateSjasmplusExecutable", () => {
   it("reports the assembler's own diagnostic instead of a bare exit code", async () => {
     const executablePath = createFakeSjasmplus({ failWith: "error: something went wrong" });
 
-    const result = await validateSjasmplusExecutable(executablePath);
+    const result = await validateToolExecutable(SJASMPLUS_TOOL, executablePath);
 
     expect(result.ok).toBe(false);
     expect(result.error).toContain("error: something went wrong");
@@ -83,14 +84,14 @@ describe("validateSjasmplusExecutable", () => {
   });
 });
 
-describe("getSjasmplusPathSuggestions", () => {
+describe("getToolPathSuggestions", () => {
   it("returns executable SJASMPLUS candidates found on PATH", () => {
     const folder = createTempFolder();
     const executablePath = path.join(folder, "sjasmplus").replaceAll("\\", "/");
     fs.writeFileSync(executablePath, "");
     fs.chmodSync(executablePath, 0o755);
 
-    expect(getSjasmplusPathSuggestions(folder, false)).toEqual([
+    expect(getToolPathSuggestions(SJASMPLUS_TOOL, folder, false)).toEqual([
       {
         ok: true,
         installFolder: folder,
@@ -105,11 +106,11 @@ describe("getSjasmplusPathSuggestions", () => {
     fs.writeFileSync(executablePath, "");
     fs.chmodSync(executablePath, 0o755);
 
-    expect(getSjasmplusPathSuggestions(`${folder}${path.delimiter}${folder}`, false)).toHaveLength(1);
+    expect(getToolPathSuggestions(SJASMPLUS_TOOL, `${folder}${path.delimiter}${folder}`, false)).toHaveLength(1);
   });
 });
 
-describe("listSjasmplusReleases", () => {
+describe("listToolReleases", () => {
   it("suggests the newest stable release with a compatible asset", async () => {
     const fetch = createFetch([
       createGithubRelease("v2.0.0", "2026-02-01T00:00:00Z", false, [
@@ -120,7 +121,7 @@ describe("listSjasmplusReleases", () => {
       ])
     ]);
 
-    const result = await listSjasmplusReleases(
+    const result = await listToolReleases(SJASMPLUS_TOOL,
       {},
       { fetch, platform: "linux", arch: "x64" }
     );
@@ -141,7 +142,7 @@ describe("listSjasmplusReleases", () => {
       ])
     ]);
 
-    const onWindows = await listSjasmplusReleases({}, { fetch, platform: "windows", arch: "x64" });
+    const onWindows = await listToolReleases(SJASMPLUS_TOOL, {}, { fetch, platform: "windows", arch: "x64" });
     const assets = onWindows.releases[0].assets;
 
     expect(assets.map((asset) => asset.kind)).toEqual(["source", "binary", "source"]);
@@ -149,7 +150,7 @@ describe("listSjasmplusReleases", () => {
     expect(onWindows.suggestedAsset?.name).toBe("sjasmplus-1.24.0.win.zip");
 
     // --- Source archives never count as usable, whatever the platform
-    const onMac = await listSjasmplusReleases({}, { fetch, platform: "macos", arch: "arm64" });
+    const onMac = await listToolReleases(SJASMPLUS_TOOL, {}, { fetch, platform: "macos", arch: "arm64" });
 
     expect(onMac.releases[0].compatibleAssets).toEqual([]);
     expect(onMac.suggestedRelease).toBeUndefined();
@@ -166,11 +167,11 @@ describe("listSjasmplusReleases", () => {
       ])
     ]);
 
-    const stableOnly = await listSjasmplusReleases(
+    const stableOnly = await listToolReleases(SJASMPLUS_TOOL,
       {},
       { fetch, platform: "linux", arch: "x64" }
     );
-    const withPrereleases = await listSjasmplusReleases(
+    const withPrereleases = await listToolReleases(SJASMPLUS_TOOL,
       { includePrereleases: true },
       { fetch, platform: "linux", arch: "x64" }
     );
@@ -190,16 +191,16 @@ describe("listSjasmplusReleases", () => {
       json: async () => []
     });
 
-    await expect(listSjasmplusReleases({}, { fetch })).rejects.toThrow(
+    await expect(listToolReleases(SJASMPLUS_TOOL, {}, { fetch })).rejects.toThrow(
       "GitHub returned 503 Service Unavailable"
     );
   });
 });
 
-describe("downloadSjasmplusRelease", () => {
+describe("downloadToolRelease", () => {
   it("installs a direct executable asset into a versioned folder", async () => {
     const destinationFolder = createTempFolder();
-    const result = await downloadSjasmplusRelease(
+    const result = await downloadToolRelease(SJASMPLUS_TOOL,
       {
         releaseTag: "v1.0.0",
         asset: createReleaseAsset("sjasmplus", "https://example.com/sjasmplus", 4),
@@ -222,7 +223,7 @@ describe("downloadSjasmplusRelease", () => {
         data: Buffer.from([1, 2, 3, 4])
       }
     ]);
-    const result = await downloadSjasmplusRelease(
+    const result = await downloadToolRelease(SJASMPLUS_TOOL,
       {
         releaseTag: "v1.0.0",
         asset: createReleaseAsset("sjasmplus-linux-x64.zip", "https://example.com/sjasmplus.zip", zip.length),
@@ -245,7 +246,7 @@ describe("downloadSjasmplusRelease", () => {
         data: Buffer.from([1, 2, 3, 4])
       }
     ]);
-    const result = await downloadSjasmplusRelease(
+    const result = await downloadToolRelease(SJASMPLUS_TOOL,
       {
         releaseTag: "v1.0.0",
         asset: createReleaseAsset(
@@ -264,11 +265,11 @@ describe("downloadSjasmplusRelease", () => {
     );
   });
 
-  it("does not overwrite an existing release folder", async () => {
+  it("does not overwrite an existing release folder without the executable", async () => {
     const destinationFolder = createTempFolder();
     fs.mkdirSync(path.join(destinationFolder, "sjasmplus", "v1.0.0"), { recursive: true });
 
-    const result = await downloadSjasmplusRelease(
+    const result = await downloadToolRelease(SJASMPLUS_TOOL,
       {
         releaseTag: "v1.0.0",
         asset: createReleaseAsset("sjasmplus", "https://example.com/sjasmplus", 4),

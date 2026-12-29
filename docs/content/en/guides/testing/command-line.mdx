@@ -154,7 +154,7 @@ means in Klive.
 
 `klive build [<project-dir>] [--out <file>]` only compiles the build root, for jobs that assemble
 without testing. `--out` writes the code: Intel HEX for a `.hex` file, otherwise a flat binary from
-the lowest to the highest address. It takes `--machine`, `--sjasmplus` and `--use-ide-settings` too,
+the lowest to the highest address. An LZ80N project also writes a `.nex` file. It takes `--machine`, `--sjasmplus` and `--use-ide-settings` too,
 and its exit codes are 0, 2, 3 and 4 as above.
 
 ## `klive run`
@@ -182,7 +182,7 @@ klive run [<project-dir> | <file>] [<options>]
 
 | Input | How it starts |
 |---|---|
-| A project folder (the current one when omitted) | Builds the build root as `klive build` does, then injects the code the way the IDE's **Run** does: the machine boots to the injection point (through the 128K's menu, for example) and starts the code. On the ZX Spectrum Next the code goes into a reset machine; the IDE's run boots NextZXOS from an SD card instead. |
+| A project folder (the current one when omitted) | Builds the build root as `klive build` does, then injects the code the way the IDE's **Run** does: the machine boots to the injection point (through the 128K's menu, for example) and starts the code. On the ZX Spectrum Next the code goes into a reset machine; the IDE's run boots NextZXOS from an SD card instead. An LZ80N project's `.nex` file starts as the `.nex` row says. |
 | `.tap`, `.tzx` | Inserts the tape and types `LOAD ""` (the Tape Loader on a 128K), with fast loading |
 | `.sna`, `.z80`, `.szx` | Loads the snapshot as opening it in the IDE does; the snapshot picks the machine |
 | `.kls` | Loads a Klive state file as the IDE does, on the machine it was saved on |
@@ -192,7 +192,8 @@ klive run [<project-dir> | <file>] [<options>]
 
 `--machine <id>[:<model>]` picks the machine: `sp48`, `sp128`, `spp3e`, `zxnext`, `zx80`, `zx81` or `ht1080z`. A
 project's own machine, the file's machine, or the 48K for a tape is the default. `--rom`,
-`--sjasmplus` and `--use-ide-settings` work as for `klive test`.
+`--sjasmplus` and `--use-ide-settings` work as for `klive test`; `--lz80n <path>` names the compiler of an
+[LZ80N](/en/guides/languages/lz80n/) project, for `klive build` too.
 
 ### When it stops
 

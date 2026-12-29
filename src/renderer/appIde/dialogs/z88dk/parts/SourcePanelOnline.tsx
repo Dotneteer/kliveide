@@ -64,18 +64,30 @@ export const SourcePanelOnline = ({ online, dispatch }: Props) => {
           enabled={!online.releaseSelectDisabled}
           onChanged={(tagName) => dispatch({ type: "releaseSelected", tagName })}
         />
-        <Checkbox
-          label={t("dialog.z88dk.online.showOlder")}
-          initialValue={online.showOlder}
-          enabled={!online.showOlderDisabled}
-          onChange={(value) => dispatch({ type: "showOlderToggled", value })}
-        />
         <Button
           text={t("dialog.z88dk.button.refresh")}
           variant="secondary"
           disabled={online.refreshDisabled}
           clicked={() => dispatch({ type: "refreshReleasesRequested" })}
         />
+      </Row>
+      {/* --- What GitHub answered about the list above, with the switch that widens it */}
+      <Row label="GitHub">
+        <span
+          className={classnames(styles.messageText, { [styles.failed]: online.statusFailed })}
+          data-testid="z88dk-release-status"
+          title={online.statusText}
+        >
+          {online.statusText}
+        </span>
+        <span className={styles.checkboxRight}>
+          <Checkbox
+            label={t("dialog.z88dk.online.showOlder")}
+            initialValue={online.showOlder}
+            enabled={!online.showOlderDisabled}
+            onChange={(value) => dispatch({ type: "showOlderToggled", value })}
+          />
+        </span>
       </Row>
       <Row label={t("dialog.z88dk.row.asset")}>
         <Dropdown
@@ -139,14 +151,6 @@ export const SourcePanelOnline = ({ online, dispatch }: Props) => {
         ) : (
           <span className={styles.muted}>{t("dialog.z88dk.online.noDownload")}</span>
         )}
-      </Row>
-      <Row label="GitHub">
-        <span
-          className={classnames(styles.messageText, { [styles.failed]: online.statusFailed })}
-          data-testid="z88dk-release-status"
-        >
-          {online.statusText}
-        </span>
       </Row>
       <div className={styles.spacer} />
     </>

@@ -31,6 +31,7 @@ export type UiActionId =
   | "set:z88dkCompiler"
   | "set:z88dkClib"
   | "set:z88dkOptimise"
+  | "set:lz80nOptimize"
   | "rom:sp48:select"
   | "rom:sp48:reset"
   | "rom:trdos:select"
@@ -55,6 +56,7 @@ export type UiActionId =
   | "dialog:sjasmplus"
   | "dialog:boriel"
   | "dialog:z88dk"
+  | "dialog:lz80n"
   | "dialog:excluded-items"
   /** Opens the translators' guide in the browser (`dev/ai/localization.md`, D8) */
   | "open:translation-guide";

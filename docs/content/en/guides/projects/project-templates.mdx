@@ -1,5 +1,5 @@
 ---
-description: "The project templates Klive offers for each machine: Klive Z80 assembly, ZX BASIC, sjasmplus, PASTA/80 and z88dk."
+description: "The project templates Klive offers for each machine: Klive Z80 assembly, ZX BASIC, sjasmplus, PASTA/80, z88dk and LZ80N."
 ---
 
 import { Callout } from 'nextra/components'
@@ -25,6 +25,8 @@ When you create a project with **File › New Project...** or the [`newp`](/en/r
 
 A machine's models share its templates: the Pentagon 128 is a model of the ZX Spectrum 128K, and the +2A and +3 models are on the `spp3e` row. [Machine types](/en/reference/machine-types/) lists the models of each machine.
 
+The ZX Spectrum Next has one more template, `lz80n`.
+
 ## The templates
 
 | Template | Language | Build root | Needs |
@@ -34,6 +36,7 @@ A machine's models share its templates: the Pentagon 128 is a model of the ZX Sp
 | `sjasmplus` | sjasmplus assembly | `code/code.asm` | sjasmplus, set up as [sjasmplus](/en/guides/languages/sjasmplus/) describes. |
 | `pasta-80` | Pascal | `main.pas` | The PASTA/80 compiler, set up as [PASTA/80](/en/guides/languages/pasta80/) describes. |
 | `z88-dk` | C | `code/main.c` | z88dk, set up as [z88dk (C)](/en/guides/languages/z88dk/) describes. |
+| `lz80n` | LZ80N (ZX Spectrum Next only) | `code/main.lz80n` | The LZ80N compiler, set up as [LZ80N](/en/guides/languages/lz80n/) describes. |
 
 A few details:
 

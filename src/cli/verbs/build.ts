@@ -24,11 +24,14 @@ Compiles the project's build root without the IDE.
 Options:
   --out <file>              Write the code: Intel HEX for a .hex file, else a flat binary
                             from the lowest to the highest address (unbanked code only);
-                            a Sinclair BASIC listing as a .tap, .tzx, .dsk, .trd or .mdr
+                            a Sinclair BASIC listing as a .tap, .tzx, .dsk, .trd or .mdr;
+                            a .nex the compiler wrote (LZ80N) as a .nex
   --machine <id>[:<model>]  The machine the build is for (the sjasmplus device follows it)
   --sjasmplus <path>        The sjasmplus executable (else SJASMPLUS, the project, the PATH)
   --z88dk <folder>          The z88dk installation, for a C build root (else Z88DK, the
                             project, ~/z88dk)
+  --lz80n <path>            The LZ80N compiler, for an LZ80N build root (else LZ80N, the
+                            project, the PATH)
   --use-ide-settings        Read the IDE's user settings too
 
 Exit codes: 0 built, 2 build errors, 3 usage or configuration, 4 internal error.`;
@@ -39,7 +42,7 @@ type Segment = { startAddress: number; emittedCode: number[]; bank?: number };
 export async function runBuildVerb(argv: string[], io: CliIo): Promise<number> {
   const { positional, options } = parseArgs(argv, {
     flags: ["use-ide-settings", "help"],
-    values: ["out", "machine", "sjasmplus", "z88dk"]
+    values: ["out", "machine", "sjasmplus", "z88dk", "lz80n"]
   });
   if (options.help) {
     io.out(BUILD_HELP);
@@ -53,6 +56,7 @@ export async function runBuildVerb(argv: string[], io: CliIo): Promise<number> {
     {
       sjasmplus: options.sjasmplus as string | undefined,
       z88dk: options.z88dk as string | undefined,
+      lz80n: options.lz80n as string | undefined,
       useIdeSettings: !!options["use-ide-settings"],
       ...machine
     },
@@ -98,7 +102,15 @@ export async function runBuildVerb(argv: string[], io: CliIo): Promise<number> {
   io.out(`Built ${project.buildRoot}: ${segments.length} segment${segments.length === 1 ? "" : "s"}, ${bytes} byte${bytes === 1 ? "" : "s"}.`);
   if (options.out) {
     const file = options.out as string;
-    const data = /\.hex$/i.test(file) ? toIntelHex(segments) : toFlatBinary(segments);
+    const { prebuiltNex } = build.output as { prebuiltNex?: number[] };
+    if (/\.nex$/i.test(file) && !prebuiltNex) {
+      throw usageError(`The compiler of ${project.buildRoot} writes no .nex file; export it from the IDE (expc) instead.`);
+    }
+    const data = /\.nex$/i.test(file)
+      ? new Uint8Array(prebuiltNex!)
+      : /\.hex$/i.test(file)
+        ? toIntelHex(segments)
+        : toFlatBinary(segments);
     io.out(`Wrote ${io.writeFile(file, data)}`);
   }
   return EXIT_OK;

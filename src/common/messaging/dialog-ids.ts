@@ -18,6 +18,8 @@ export const BORIEL_SETUP_DIALOG = 10;
 export const Z88DK_INTEGRATION_DIALOG = 11;
 // --- Make the open plain folder a Klive project
 export const MAKE_PROJECT_DIALOG = 12;
+// --- LZ80N setup (`dev/plans/LZ80N_INTEGRATION_PLAN.md`): the same dialog as SJASMPLUS_INTEGRATION_DIALOG, for another tool
+export const LZ80N_INTEGRATION_DIALOG = 13;
 
 // --- Emulator dialogs
 export const EMU_DIALOG_BASE = 1000;

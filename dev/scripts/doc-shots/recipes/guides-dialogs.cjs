@@ -3,9 +3,10 @@
  *
  * - `customizing/settings/settings-dialog.webp` — the Settings dialog on its Editor page, the page
  *   list beside it;
- * - `languages/sjasmplus/integration-dialog.webp` — the SJASMPLUS integration dialog.
+ * - `languages/sjasmplus/integration-dialog.webp` — the SJASMPLUS integration dialog;
+ * - `languages/lz80n/integration-dialog.webp` — the LZ80N integration dialog, opened with `lz80n-setup`.
  *
- * Both open through the IDE's `settings <page>` command (the SjasmPlus dialog from Settings ›
+ * The first two open through the IDE's `settings <page>` command (the SjasmPlus dialog from Settings ›
  * Integrations' Configure button), never through the native menu.
  */
 const { fixtureProjectFolder } = require("../harness.cjs");
@@ -47,6 +48,19 @@ module.exports = {
         page = await h.pageWithDialog(klive);
         await h.park(page);
         await klive.shot('[role="dialog"]', "en/guides/languages/sjasmplus/integration-dialog.webp", {
+          displayWidth: 560,
+          page
+        });
+        await page.keyboard.press("Escape");
+        await klive.sleep(600);
+      });
+
+      await step(klive, "lz80n", async () => {
+        await h.focusIde(klive);
+        await klive.cmd("lz80n-setup", 1800);
+        const page = await h.pageWithDialog(klive);
+        await h.park(page);
+        await klive.shot('[role="dialog"]', "en/guides/languages/lz80n/integration-dialog.webp", {
           displayWidth: 560,
           page
         });

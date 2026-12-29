@@ -1,0 +1,12 @@
+-- Klive's own test program: prints, then waits for ever
+function square(byte x) -> word
+    return x * x
+end
+
+for i = 1, 5 do
+    print(i, square(i))
+end
+
+while true do
+    vsync()
+end

@@ -72,6 +72,7 @@ import {
   Z88DK_INSTALL_FOLDER,
   Z88DK_OPTIMISE
 } from "@main/z88dk-integration/z88dk-config";
+import { LZ80N_EXECUTABLE_PATH, LZ80N_OPTIMIZE } from "@main/lz80n-integration/lz80n-config";
 import { selectedZxBasicCompiler, ZXBC_EXECUTABLE_PATH } from "@main/zxb-integration/zxb-config";
 import {
   SETTING_EDITOR_ALLOW_BACKGROUND_COMPILE,
@@ -184,6 +185,8 @@ export type SettingsStateKey =
   | "z88dkCompiler"
   | "z88dkClib"
   | "z88dkOptimise"
+  | "lz80nExecutable"
+  | "lz80nOptimize"
   | "nextRtcKept"
   | "cc65Installation"
   | "ca65LinkerConfig";
@@ -1409,6 +1412,28 @@ export const SETTINGS_ROWS: SettingsRow[] = [
       ]),
     when: { kind: "kliveProject" },
     defaultValue: "O2"
+  },
+  {
+    // --- `dev/plans/LZ80N_INTEGRATION_PLAN.md`: the compiler, set up through its dialog
+    id: "lz80n",
+    page: "integrations",
+    groupKey: "settings.group.lz80n",
+    titleKey: "settings.integrations.lz80n.title",
+    descriptionKey: "settings.integrations.lz80n.description",
+    editor: "file",
+    source: state("lz80nExecutable"),
+    buttons: [{ labelKey: "settings.button.configure", action: "dialog:lz80n", closesDialog: true }]
+  },
+  {
+    id: "lz80nOptimize",
+    page: "integrations",
+    groupKey: "settings.group.lz80n",
+    titleKey: "settings.integrations.lz80nOptimize.title",
+    descriptionKey: "settings.integrations.lz80nOptimize.description",
+    editor: "switch",
+    source: state("lz80nOptimize"),
+    when: { kind: "kliveProject" },
+    defaultValue: true
   }
 ];
 
@@ -1536,6 +1561,12 @@ export function readSettingsRowValue(row: SettingsRow, appState: AppState | unde
       return z88dkProjectOption(appState, Z88DK_CLIB, "classic");
     case "z88dkOptimise":
       return z88dkProjectOption(appState, Z88DK_OPTIMISE, "O2");
+    case "lz80nExecutable": {
+      const settings = appState ? createSettingsReader(appState) : undefined;
+      return String(settings?.readSetting(LZ80N_EXECUTABLE_PATH) ?? "").trim();
+    }
+    case "lz80nOptimize":
+      return appState ? createSettingsReader(appState).readSetting(LZ80N_OPTIMIZE) !== false : true;
     case "cc65Installation":
       return appState?.cc65?.folder ?? "";
     case "ca65LinkerConfig":

@@ -261,6 +261,16 @@ merely uncoloured, which no route diff can see.
 - The Klive BASIC provenance rule still applies: the kit's runtime and stdlib are never read to
   design Klive BASIC.
 
+## LZ80N (the external lz80nc) and the tool setup dialog
+
+- `.lz80n` files build with the user's `lz80nc` (ZX Spectrum Next only, `src/main/lz80n-integration/`). There is no
+  source-level debugging until LZ80N writes debug information: `dev/plans/LZ80N_INTEGRATION_PLAN.md`, stage B.
+- `lz80nc` never runs in CI: tests replay the recorded output in `test/lz80n-int/fixtures/` (read its README).
+  `dev/scripts/lz80n-ide-check.cjs` checks the running IDE with a real compiler.
+- A tool that is one executable is set up through one dialog (`dialogs/toolSetup/`) and one service
+  (`src/main/tool-install/external-tool-service.ts`): a new one is an entry in `src/common/tools/externalTools.ts` and
+  `src/main/tool-install/external-tools.ts`, not a copy.
+
 ## Sinclair BASIC listings
 
 - `.sbas` files (language `sinclairbas`) are Spectrum BASIC as numbered text: the ROM itself checks
@@ -623,7 +633,7 @@ merely uncoloured, which no route diff can see.
 - Dialogs with async orchestration use a Model/Controller/View split so their behavior can be
   tested without rendering. Read `dev/ai/ui-mvc-guide.md` before adding or migrating one; the full
   pattern is in `dev/patterns/dialog-mvc-pattern.md` and the reference implementation is
-  `src/renderer/appIde/dialogs/sjasmplus/`.
+  `src/renderer/appIde/dialogs/toolSetup/`.
 - Fix conditional hook calls before tuning dependency arrays.
 - Prefer extracting hooks/components over broad rewrites.
 - When moving files, update consumers to the new direct path and delete the old file if it only re-exported the moved symbol.

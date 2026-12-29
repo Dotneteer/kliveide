@@ -169,6 +169,7 @@
 /en/guides/languages/boriel-basic/index.html
 /en/guides/languages/klive-basic/index.html
 /en/guides/languages/klive-z80-assembler/index.html
+/en/guides/languages/lz80n/index.html
 /en/guides/languages/pasta80/index.html
 /en/guides/languages/sinclair-basic-machines/index.html
 /en/guides/languages/sinclair-basic/index.html

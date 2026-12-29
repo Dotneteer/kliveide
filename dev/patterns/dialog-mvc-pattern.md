@@ -6,7 +6,7 @@ This layers on top of [`dialog-pattern.md`](./dialog-pattern.md), which stays th
 dialogs are still opened with `useDialogs().open(...)`, still settle through `controls`, and still
 render inside `Modal`. What changes is what lives *inside* the dialog component.
 
-Reference implementation: `src/renderer/appIde/dialogs/sjasmplus/`.
+Reference implementation: `src/renderer/appIde/dialogs/toolSetup/`.
 Shared infrastructure: `src/renderer/mvc/`.
 
 ## When to use it
@@ -70,11 +70,11 @@ the only module that knows a port is answered by `useMainApi()` or `useDialogs()
 Give each dialog a `<Feature>Ports` type bundling the shared ports with a narrowed service port:
 
 ```ts
-export type SjasmplusPorts = {
+export type ToolSetupPorts = {
   files: FilePickerPort;
   confirm: ConfirmPort;
-  close: DialogClosePort<SjasmplusIntegrationDialogResult>;
-  service: SjasmplusServicePort;   // only the MainApi methods this dialog uses
+  close: DialogClosePort<ToolSetupDialogResult>;
+  service: ToolSetupServicePort;   // only the MainApi methods this dialog uses
 };
 ```
 
@@ -173,7 +173,7 @@ These each cost real debugging time; none is obvious from the code.
 - **Guard the environment on three levels.** `useSelector` compares shallowly, so select
   *primitives* and build the environment with `useMemo`; then have `reduce` return the **same state
   object** when the new environment is equivalent. Only the last of those is visible in a test —
-  `test/dialogs/sjasmplus/SjasmplusIntegrationDialog.test.tsx` has one asserting an unrelated
+  `test/dialogs/toolSetup/ToolSetupDialog.test.tsx` has one asserting an unrelated
   settings write causes no re-test.
 - **Return the same state object for a no-op transition.** It is what stops the store from waking
   subscribers, and it is worth a test per no-op event.

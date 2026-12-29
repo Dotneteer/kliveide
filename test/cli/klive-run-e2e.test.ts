@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { gunzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { CliIo } from "../../src/cli/io";
@@ -405,6 +406,54 @@ describe("klive run: inputs", () => {
     expect(direct.result.registers.af >> 8).toBe(4);
     expect(direct.err.some((l) => /started without NextZXOS/.test(l))).toBe(true);
   }, 120_000);
+});
+
+describe.skipIf(process.platform === "win32")("klive run and build: an LZ80N project", () => {
+  // --- A stand-in for lz80nc that writes the recorded output (`test/lz80n-int/fixtures/README.md`)
+  const setup = () => {
+    const recorded = path.join(__dirname, "../lz80n-int/fixtures");
+    const project = path.join(out, "lz80n");
+    fs.mkdirSync(path.join(project, "code"), { recursive: true });
+    fs.writeFileSync(
+      path.join(project, "klive.project"),
+      JSON.stringify({ kliveVersion: "0.72.0", machineType: "zxnext", builder: { roots: ["code/hello.lz80n"] } })
+    );
+    fs.copyFileSync(path.join(recorded, "hello.lz80n"), path.join(project, "code/hello.lz80n"));
+    const nex = gunzipSync(fs.readFileSync(path.join(recorded, "hello.nex.gz")));
+    fs.writeFileSync(path.join(out, "hello-recorded.nex"), nex);
+    const compiler = path.join(out, "lz80nc");
+    fs.writeFileSync(
+      compiler,
+      `#!${process.execPath}
+const args = process.argv.slice(2);
+require("fs").copyFileSync(${JSON.stringify(path.join(out, "hello-recorded.nex"))}, args[args.indexOf("-o") + 1]);
+`,
+      { mode: 0o755 }
+    );
+    return { project, compiler, nex };
+  };
+
+  it("starts the .nex file the compiler wrote, and --out copies it", async () => {
+    const { project, compiler, nex } = setup();
+    const run = await kliveJson(["run", project, "--lz80n", compiler, "--frames", "60", "--screenshot", file("lz80n.png")]);
+    expect(run.err.filter((l) => !l.startsWith("Note:"))).toEqual([]);
+    expect(run.code).toBe(0);
+    expect(run.err.some((l) => /started without NextZXOS \(the IDE's run/.test(l))).toBe(true);
+
+    const direct = await kliveJson(["run", file("hello-recorded.nex"), "--frames", "60", "--screenshot", file("nex.png")]);
+    expect(direct.code).toBe(0);
+    expect(bytesOf("lz80n.png")).toEqual(bytesOf("nex.png"));
+
+    const build = await klive(["build", project, "--lz80n", compiler, "--out", file("copy.nex")]);
+    expect(build.code).toBe(0);
+    expect(bytesOf("copy.nex")).toEqual(new Uint8Array(nex));
+  }, 120_000);
+
+  it("refuses .nex output from a compiler that writes none", async () => {
+    const build = await klive(["build", "runnext", "--out", file("no.nex")]);
+    expect(build.code).toBe(3);
+    expect(build.err[0]).toMatch(/writes no \.nex file/);
+  }, 60_000);
 });
 
 describe("klive run: exit codes", () => {

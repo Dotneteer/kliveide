@@ -255,6 +255,7 @@ import { ca65LanguageProvider } from "./appIde/project/ca65LanguageProvider";
 import { WatchPanel } from "./appIde/SideBarPanels/WatchPanel";
 import { turboPascalLanguageProvider } from "./appIde/project/turboPascalLanguageProvider";
 import { cLanguageProvider } from "./appIde/project/cLanguageProvider";
+import { lz80nLanguageProvider } from "./appIde/project/lz80nLanguageProvider";
 import { createAudioMixerDocumentPanel } from "./appIde/DocumentPanels/AudioMixer/AudioMixerDocumentPanel";
 
 const ACTIVITY_FILE_ID = "file-view";
@@ -971,6 +972,14 @@ export const fileTypeRegistry: FileTypeEditor[] = [
   },
   {
     matchType: "ends",
+    pattern: ".lz80n",
+    canBeBuildRoot: true,
+    editor: CODE_EDITOR,
+    subType: "lz80n",
+    icon: "file-lz80n"
+  },
+  {
+    matchType: "ends",
     pattern: ".lua",
     canBeBuildRoot: true,
     editor: CODE_EDITOR,
@@ -1679,4 +1688,5 @@ export const customLanguagesRegistry: MonacoAwareCustomLanguageInfo[] = [
   ca65LanguageProvider,
   turboPascalLanguageProvider,
   cLanguageProvider,
+  lz80nLanguageProvider,
 ];
