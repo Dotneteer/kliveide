@@ -1,0 +1,3 @@
+@SRC@/names.lz80n:2:9: error: undefined variable `missing`
+@SRC@/names.lz80n:3:7: error: undefined variable `other`
+2 error(s)

@@ -1107,6 +1107,76 @@
   "@compiler.z88dk.printfTableInStartup": {
     "context": "Warning after a z88dk (C compiler) build, shown in the Output pane and the Problems view. It happens with z88dk v2.4's classic library on the ZX Spectrum Next. Keep printf, putchar, puts and z88dk exactly as they are: they are names from the C library and of the compiler."
   },
+  "compiler.lz80n.notSetUp": "No LZ80N compiler is set up yet, so this project cannot be built.",
+  "@compiler.lz80n.notSetUp": {
+    "context": "LZ80N (a Lua-like language for the ZX Spectrum Next; its compiler is lz80nc) build message, shown in the Output pane and the Problems view. Keep LZ80N, lz80nc and file extensions as they are. A link that opens the setup dialog follows it."
+  },
+  "compiler.lz80n.notWorking": "The configured LZ80N compiler was not found at {path}.",
+  "@compiler.lz80n.notWorking": {
+    "context": "LZ80N (a Lua-like language for the ZX Spectrum Next; its compiler is lz80nc) build message, shown in the Output pane and the Problems view. Keep LZ80N, lz80nc and file extensions as they are. A link that opens the setup dialog follows it.",
+    "placeholders": {
+      "path": "The path in the settings"
+    }
+  },
+  "compiler.lz80n.nextOnly": "LZ80N builds programs for the ZX Spectrum Next only. Select that machine to build this project.",
+  "@compiler.lz80n.nextOnly": {
+    "context": "LZ80N (a Lua-like language for the ZX Spectrum Next; its compiler is lz80nc) build message, shown in the Output pane and the Problems view. Keep LZ80N, lz80nc and file extensions as they are. The project is open on another machine."
+  },
+  "compiler.lz80n.cannotRead": "Cannot read the file: {file}",
+  "@compiler.lz80n.cannotRead": {
+    "context": "LZ80N (a Lua-like language for the ZX Spectrum Next; its compiler is lz80nc) build message, shown in the Output pane and the Problems view. Keep LZ80N, lz80nc and file extensions as they are.",
+    "placeholders": {
+      "file": "A file path"
+    }
+  },
+  "compiler.lz80n.timedOut": "lz80nc did not finish within {seconds} seconds and was stopped.",
+  "@compiler.lz80n.timedOut": {
+    "context": "LZ80N (a Lua-like language for the ZX Spectrum Next; its compiler is lz80nc) build message, shown in the Output pane and the Problems view. Keep LZ80N, lz80nc and file extensions as they are.",
+    "placeholders": {
+      "seconds": "A whole number, 60"
+    }
+  },
+  "compiler.lz80n.cannotStart": "lz80nc could not be started: {error}",
+  "@compiler.lz80n.cannotStart": {
+    "context": "LZ80N (a Lua-like language for the ZX Spectrum Next; its compiler is lz80nc) build message, shown in the Output pane and the Problems view. Keep LZ80N, lz80nc and file extensions as they are.",
+    "placeholders": {
+      "error": "The operating system's English error text"
+    }
+  },
+  "compiler.lz80n.exitCode": "exit code {code}",
+  "@compiler.lz80n.exitCode": {
+    "context": "LZ80N (a Lua-like language for the ZX Spectrum Next; its compiler is lz80nc) build message, shown in the Output pane and the Problems view. Keep LZ80N, lz80nc and file extensions as they are. Fills {error} of compiler.lz80n.buildFailed when lz80nc said nothing.",
+    "placeholders": {
+      "code": "A number"
+    }
+  },
+  "compiler.lz80n.buildFailed": "The LZ80N build failed: {error}",
+  "@compiler.lz80n.buildFailed": {
+    "context": "LZ80N (a Lua-like language for the ZX Spectrum Next; its compiler is lz80nc) build message, shown in the Output pane and the Problems view. Keep LZ80N, lz80nc and file extensions as they are.",
+    "placeholders": {
+      "error": "The compiler's English message, or \"exit code n\""
+    }
+  },
+  "compiler.lz80n.noNex": "lz80nc reported success but wrote no usable .nex file.",
+  "@compiler.lz80n.noNex": {
+    "context": "LZ80N (a Lua-like language for the ZX Spectrum Next; its compiler is lz80nc) build message, shown in the Output pane and the Problems view. Keep LZ80N, lz80nc and file extensions as they are."
+  },
+  "compiler.lz80n.built": "LZ80N: {bytes, plural, one {# byte} other {# bytes}} in {banks, plural, one {# bank} other {# banks}}",
+  "@compiler.lz80n.built": {
+    "context": "LZ80N (a Lua-like language for the ZX Spectrum Next; its compiler is lz80nc) build message, shown in the Output pane and the Problems view. Keep LZ80N, lz80nc and file extensions as they are. Last line of a successful build.",
+    "placeholders": {
+      "bytes": "Size of the .nex file",
+      "banks": "Number of 16K memory banks the program fills"
+    }
+  },
+  "compiler.lz80n.generatedAssembly": "{message} (in the assembly generated from the LZ80N source: {instruction})",
+  "@compiler.lz80n.generatedAssembly": {
+    "context": "LZ80N (a Lua-like language for the ZX Spectrum Next; its compiler is lz80nc) build message, shown in the Output pane and the Problems view. Keep LZ80N, lz80nc and file extensions as they are. An error in an asm block of the program. The compiler reports it only at a line of the assembly file it generated, which the error links to.",
+    "placeholders": {
+      "message": "The assembler's English message",
+      "instruction": "The assembly instruction at that line"
+    }
+  },
   "compiler.backend.invalidMir": "Internal code generator error: the intermediate code is invalid ({problems})",
   "@compiler.backend.invalidMir": {
     "context": "Message of Klive's shared Z80 code generator (the back end every compiled language uses: Klive BASIC and the languages to come), shown in the Output pane and as an editor squiggle for a language that has no wording of its own for it. A compiler bug report.",

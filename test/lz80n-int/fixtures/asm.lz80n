@@ -1,0 +1,6 @@
+byte total = 0
+asm
+    frob b
+    ld b,300
+end
+print(total)

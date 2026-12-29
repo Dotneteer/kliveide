@@ -103,6 +103,7 @@ export function languageOf(file: string, settings: Record<string, any>): string 
     [".k6502.asm", "k6502-asm"],
     [".zxb.asm", "zxbasm"],
     [".sjasm", "sjasmp"],
+    [".lz80n", "lz80n"],
     [".asm", "kz80-asm"],
     [".zxbas", "zxbas"],
     [".sbas", "sinclairbas"],

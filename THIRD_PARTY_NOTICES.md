@@ -348,3 +348,36 @@ freely, subject to the following restrictions:
    3. This notice may not be removed or altered from any source
    distribution.
 ```
+
+## LZ80N by Zsolt Tarczali — MIT
+
+The LZ80N highlighting ports the word lists and rules of the TextMate grammar in LZ80N's Visual Studio Code
+extension (<https://github.com/zstarczali/LZ80N>, version 2.1.0), and a test fixture holds a program its compiler
+built, with the compiler's runtime in it. The compiler itself is not part of Klive:
+
+- `src/renderer/appIde/project/lz80nLanguageProvider.ts`
+- `test/lz80n-int/fixtures/hello.nex.gz`
+
+```
+MIT License
+
+Copyright (c) 2026 Zsolt Tarczali
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

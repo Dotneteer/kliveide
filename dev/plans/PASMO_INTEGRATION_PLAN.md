@@ -18,15 +18,15 @@ different about PASMO, and those differences drive the decisions in §3. §4 to 
 |---|---|---|
 | Setting keys | `src/main/sjasmp-integration/sjasmp-config.ts` | `sjasmp.root`, `sjasmp.executablePath`, `sjasmp.version`, `sjasmp.keepTempFiles`, plus the shared "configured executable failed" message |
 | Resolver | `src/main/sjasmp-integration/sjasmplus-resolver.ts` | settings → executable path (explicit path, otherwise folder + `sjasmplus[.exe]`), and the "not configured" / "not working" messages |
-| Install service | `src/main/sjasmp-integration/sjasmplus-integration-service.ts` | `probe…Path` (folder or file), PATH suggestions, GitHub release list and download/extract, `validate…Executable` (assembles a 3-byte probe program and checks the bytes), version read |
-| IPC types | `src/common/messaging/SjasmplusIntegration.ts` | probe, release and apply request/result types |
-| Main API | `src/common/messaging/MainApi.ts` (stubs + `downloadSjasmplusRelease` in the long-call list), `src/main/RendererToMainProcessor.ts` (implementations, incl. `applySjasmplusIntegration` writing user settings or project settings + `saveKliveProject`) | renderer → main calls |
+| Install service | `src/main/tool-install/external-tool-service.ts` | `probe…Path` (folder or file), PATH suggestions, GitHub release list and download/extract, `validate…Executable` (assembles a 3-byte probe program and checks the bytes), version read |
+| IPC types | `src/common/messaging/ToolIntegration.ts` | probe, release and apply request/result types |
+| Main API | `src/common/messaging/MainApi.ts` (stubs + `downloadToolRelease` in the long-call list), `src/main/RendererToMainProcessor.ts` (implementations, incl. `applySjasmplusIntegration` writing user settings or project settings + `saveKliveProject`) | renderer → main calls |
 | Command-line wrapper | `src/script-packages/sjasm/sjasm.ts` | `SjasmOptions` option table, `createSjasmRunner` (a `CliManager`), fixed temp outputs `_output.bin/.txt/.sld.txt` |
 | Compiler | `src/main/sjasmp-integration/SjasmPCompiler.ts` | `IKliveCompiler` with `language = "sjasmp"`: runs the assembler, cuts the binary into segments using the listing, reads SLD for the source map, symbols, DeZog `K` annotations and banked partitions, picks the model (`DEVICE` or machine), `lineCanHaveBreakpoint`, `getErrorFilterDescription` |
 | Registry | `src/main/compiler-integration/compiler-registry.ts` | `registerCompiler(new SjasmPCompiler())` |
 | Editor language | `src/renderer/appIde/project/sjasmZ80LanguageProvider.ts` (registered in `src/renderer/registry.ts`) | Monaco tokens, `compiler: "SjasmPCompiler"`, breakpoints, build root |
 | File types | `src/renderer/registry.ts` (`.sjasm` → `subType: "sjasmp"`, `canBeBuildRoot`), icon `src/renderer/assets/icons/file-sjasmp.svg` | the explorer and editor binding |
-| Integration dialog (MVC) | `src/renderer/appIde/dialogs/sjasmplus/` (Model, Intents, Ports, Controller, ViewModel, View, Dialog container, `parts/`) | local / online setup, user / project scope, Test and Apply; the reference implementation of `dev/ai/ui-mvc-guide.md` |
+| Integration dialog (MVC) | `src/renderer/appIde/dialogs/toolSetup/` (Model, Intents, Ports, Controller, ViewModel, View, Dialog container, `parts/`) | local / online setup, user / project scope, Test and Apply; the reference implementation of `dev/ai/ui-mvc-guide.md` |
 | Dialog plumbing | `src/common/messaging/dialog-ids.ts` (`SJASMPLUS_INTEGRATION_DIALOG = 6`), `ideDialogRegistry.tsx`, `commands/DialogCommands.ts` | open the dialog |
 | Settings page | `src/common/settings/settings-pages.ts` (`integrations` / "Assemblers" row, button `dialog:sjasmplus`), `src/common/settings/ui-action-ids.ts`, `src/main/ui-actions.ts` | entry point from Settings |
 | IDE command | `src/renderer/appIde/commands/SjasmPlusCommands.ts` (`sjasmp-reset`), registered in `IdeCommands.ts` | set or clear the install folder from the prompt |
@@ -34,7 +34,7 @@ different about PASMO, and those differences drive the decisions in §3. §4 to 
 | Project templates | `src/public/project-templates/<machine>/sjasmplus/` (`__$klive.project` maps `"sjasmp": ".asm|.sjasm"`, `build.ksx`, `code/code.asm`) | New Project dialog |
 | Cross-cutting consumers | `common/profile/routineMap.ts` (`sourceType`), `unit-tests/*` (DeZog tests), `common/reverse/sourceExport.ts`, `annotations/symbolResolver.ts` | read the debuggable output |
 | Docs | `docs/content/working-with-ide/sjasmp.mdx` | user documentation |
-| Tests | `test/main/sjasmplus-*.test.ts`, `test/sjasm-int/*`, `test/dialogs/sjasmplus/*`, `test/script-packages/sjasmp/*`, `test/main/sjasm-cli-options.test.ts` | |
+| Tests | `test/main/sjasmplus-*.test.ts`, `test/sjasm-int/*`, `test/dialogs/toolSetup/*`, `test/script-packages/sjasmp/*`, `test/main/sjasm-cli-options.test.ts` | |
 
 PASTA/80 (`src/main/pasta80-integration/`) is a smaller example of the same idea: no dialog, only
 setting keys and a `reset` command, and it calls `CliRunner` directly with no option table.
@@ -92,7 +92,7 @@ are not documented. Phase 0 settles them by running the real executable.
 | D1 | Language id and extension | `language = "pasmo"`, compiler id `PasmoCompiler`, extension `.pasmo`. Templates map `"pasmo": ".asm|.pasmo"` the way the sjasmplus templates do. |
 | D2 | Where the source map comes from | **Phase 0 spike.** (a) If the `-d` pass-2 trace prints, for each emitted line, the address, the file and the line, parse it. This is the preferred source. (b) If it does not give enough, have Klive run `-d` with `--err`, capture the trace, and match it to source lines itself. (c) If neither works, ship v1 without source-level stepping: labels from the symbol file only, and breakpoints on disassembly. Decide (a)/(b)/(c) from the spike before Phase 2. |
 | D3 | Binary output | Assemble with `--hex` and parse the Intel HEX into `BinarySegment`s. This gives exact segments with no listing heuristics (unlike `extractSegmentsFromListFile`) and does not overwrite the gaps between ORGs. |
-| D4 | Setup dialog | **Make the sjasmplus dialog generic rather than copying it.** It is about 1,700 lines plus about 1,000 lines of tests, and most of it does not depend on the tool. Move it to `dialogs/assemblerIntegration/` behind a `ToolIntegrationDescriptor`: display name, executable name(s), settings keys, repository URL, an **optional** release source, and the service port. Migrate sjasmplus first, with its tests unchanged and green. PASMO then needs only a descriptor with no release source: the online panel is hidden and a "Get PASMO" link opens the author's page. The alternative is a pruned copy with local setup only. It is faster, but it doubles code that must change in step. |
+| D4 | Setup dialog | **Done with the LZ80N integration**: the dialog is `dialogs/toolSetup/`, a tool is an entry in `src/common/tools/externalTools.ts` and `src/main/tool-install/external-tools.ts`. A tool without a release source still needs a small change there. The original recommendation: **Make the sjasmplus dialog generic rather than copying it.** It is about 1,700 lines plus about 1,000 lines of tests, and most of it does not depend on the tool. Move it to `dialogs/assemblerIntegration/` behind a `ToolIntegrationDescriptor`: display name, executable name(s), settings keys, repository URL, an **optional** release source, and the service port. Migrate sjasmplus first, with its tests unchanged and green. PASMO then needs only a descriptor with no release source: the online panel is hidden and a "Get PASMO" link opens the author's page. The alternative is a pruned copy with local setup only. It is faster, but it doubles code that must change in step. |
 | D5 | Model and banking | Use the running machine (`getSjasmModelType`'s fallback branch, moved to a shared helper). Never emit partitions. Next projects are not offered (no Z80N). Templates: sp48, sp128, spp3e, timex, scorpion. |
 | D6 | Symbol kinds | All symbol-file entries are `EQU` lines. Classify a name as a **Label** when the source defines it as `name:` or as a bare label at column 0 (a cheap scan of the files the source map names), and as an **Equ** otherwise. Drop the 8-digit hex local names, or keep them as `isLocal` when D2 gives their definition line. This matters to the profiler and Execution History (`dev/plans/PROFILER_PLAN.md` D8a). |
 | D7 | DeZog comments (`LOGPOINT`/`ASSERTION`/`WPMEM`) and unit tests | Out of scope for v1. Comments can come later by scanning source comments and mapping line → address through the source map. sjasmplus gets them from SLD `K` lines, which PASMO does not have. DeZog unit tests depend on sjasmplus macros: leave `UNIT_TEST_LANGUAGES` unchanged. |
@@ -181,7 +181,7 @@ are not documented. Phase 0 settles them by running the real executable.
   - error regex/splitter on real captured stderr.
 - Dialog: if generic (D4), the existing sjasmplus dialog tests stay unchanged and green, plus a
   descriptor test showing PASMO hides the online panel. If copied, a pruned copy of
-  `test/dialogs/sjasmplus/*`.
+  `test/dialogs/toolSetup/*`.
 - `test/commands/` for `pasmo-reset`, plus a `test/settings/settings-pages.test.ts` row.
 - CLI: `resolvePasmo` order and the error when nothing is found.
 - `test/main/projects-create.test.ts`: the new templates.

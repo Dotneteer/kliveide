@@ -12,7 +12,7 @@ import type { UiActionId } from "@common/settings/ui-action-ids";
 import type { SettingsPageId } from "@common/settings/settings-pages";
 import type { SettingsDialogData } from "@common/settings/settings-dialog";
 import { ACCENT_MENU_ITEMS } from "@common/theming/accents";
-import { setAccentAction, setKeyMappingsAction, setThemeAction } from "@state/actions";
+import { applyProjectSettingAction, setAccentAction, setKeyMappingsAction, setThemeAction } from "@state/actions";
 import { getEmuApi } from "@messaging/MainToEmuMessenger";
 import { getIdeApi } from "@messaging/MainToIdeMessenger";
 import type {
@@ -30,6 +30,7 @@ import {
   JOYSTICK_BINDINGS_DIALOG,
   SETTINGS_DIALOG,
   SJASMPLUS_INTEGRATION_DIALOG,
+  LZ80N_INTEGRATION_DIALOG,
   BORIEL_SETUP_DIALOG,
   Z88DK_INTEGRATION_DIALOG
 } from "@messaging/dialog-ids";
@@ -51,6 +52,7 @@ import {
 import { parseKeyMappings } from "./key-mappings/keymapping-parser";
 import { setClockMultiplier, setSoundLevel } from "./emulator-preferences";
 import { setEffectiveBasicCompiler } from "./boriel-integration/boriel-main";
+import { LZ80N_OPTIMIZE } from "./lz80n-integration/lz80n-config";
 import { setZ88dkProjectOption } from "./z88dk-integration/z88dk-main";
 import { Z88DK_CLIB, Z88DK_COMPILER, Z88DK_OPTIMISE } from "./z88dk-integration/z88dk-config";
 import {
@@ -320,6 +322,12 @@ export async function runUiAction(actionId: UiActionId, value?: unknown): Promis
       return await setZ88dkProjectOption(Z88DK_CLIB, value);
     case "set:z88dkOptimise":
       return await setZ88dkProjectOption(Z88DK_OPTIMISE, value);
+    case "set:lz80nOptimize":
+      if (!mainStore.getState().project?.isKliveProject) return "Open a Klive project to change its LZ80N options.";
+      // --- On is the default: the project file names the option only when it is off
+      mainStore.dispatch(applyProjectSettingAction(LZ80N_OPTIMIZE, value ? undefined : false));
+      await saveKliveProject();
+      return undefined;
     case "rom:sp48:select":
       await selectSp48RomFile(owner);
       return undefined;
@@ -395,6 +403,10 @@ export async function runUiAction(actionId: UiActionId, value?: unknown): Promis
     case "dialog:z88dk":
       showIdeWindow();
       await getIdeApi().displayDialog(Z88DK_INTEGRATION_DIALOG);
+      return undefined;
+    case "dialog:lz80n":
+      showIdeWindow();
+      await getIdeApi().displayDialog(LZ80N_INTEGRATION_DIALOG);
       return undefined;
     case "dialog:excluded-items":
       showIdeWindow();

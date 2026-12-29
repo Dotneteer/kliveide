@@ -1821,12 +1821,13 @@ adjusted) is plain text under the button, not a chip: only the verdict sentence 
 `--status-success` / `--status-error` - error here, because a source that does not give back the ROM
 is a wrong result, not unfinished work - and the rest stays `--data-secondary`.
 
-A tool setup dialog (the Boriel BASIC setup) colours the same way: the installed tool's status line
+Every tool setup dialog (Boriel BASIC, z88dk, and the shared SJASMPLUS / LZ80N one) colours the same way: the installed tool's status line
 and the outcome message are `--status-success` when it works, `--status-warning` when it works but
 is outdated, `--status-error` when it is broken, and progress text is dimmed body text. Labels, paths
 and the folder field stay neutral. **`--color-secondary-label` is not a green**: it aliases
-`--data-secondary`, a grey, so a "working" state painted with it reads as disabled (the SJASMPLUS
-dialog's comment claiming otherwise is stale).
+`--data-secondary`, a grey, so a "working" state painted with it reads as disabled.
+In a dialog row, buttons and checkbox labels keep their size on one line (`flex-shrink: 0`); the dropdown
+or the path is what shrinks.
 
 Every download dialog uses this one **progress bar** (the z88dk dialog had it first; the ZX Spectrum Next
 SD card download dialog copies its classes, it does not invent a second bar). It is a thin 6px track in

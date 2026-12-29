@@ -48,6 +48,8 @@ export type RunInputOptions = {
   sjasmplus?: string;
   /** `--z88dk <folder>` for a C project */
   z88dk?: string;
+  /** `--lz80n <path>` for an LZ80N project */
+  lz80n?: string;
   useIdeSettings?: boolean;
 };
 
@@ -164,20 +166,14 @@ export async function loadRunInput(target: string, options: RunInputOptions, io:
     case "nex": {
       const machineId = machineOption?.machineId ?? MI_ZXNEXT;
       if (machineId !== MI_ZXNEXT) throw usageError(`${name} is a ZX Spectrum Next program; it runs on --machine zxnext.`);
-      const nex = loadNexFileContents(bytes);
-      if (!nex.fileInfo) throw usageError(`${name} is not a NEX file: ${nex.error}.`);
+      const nex = parseNex(bytes, name);
       const machine = await create(machineId, machineOption?.modelId);
-      const result = loadNexDirect(machine as never, nex.fileInfo, { skipLoadingScreens: true });
       return {
         machine,
         machineId,
         modelId: machineOption?.modelId,
         description: `${name} (NEX, started directly)`,
-        notes: [
-          "The NEX file was started without NextZXOS (the IDE's nex-run boots it and types .nexload): " +
-            result.differencesFromNexload.join("; ") +
-            "."
-        ]
+        notes: [startNex(machine, nex, "nex-run")]
       };
     }
 
@@ -207,6 +203,22 @@ export async function loadRunInput(target: string, options: RunInputOptions, io:
   }
 }
 
+function parseNex(bytes: Uint8Array, name: string) {
+  const nex = loadNexFileContents(bytes);
+  if (!nex.fileInfo) throw usageError(`${name} is not a NEX file: ${nex.error}.`);
+  return nex.fileInfo;
+}
+
+/** Starts a NEX file without NextZXOS; returns the note that says how this differs from the IDE's command */
+function startNex(machine: HeadlessMachine, nex: ReturnType<typeof parseNex>, ideCommand: string): string {
+  const result = loadNexDirect(machine as never, nex, { skipLoadingScreens: true });
+  return (
+    `The NEX file was started without NextZXOS (the IDE's ${ideCommand} boots it and types .nexload): ` +
+    result.differencesFromNexload.join("; ") +
+    "."
+  );
+}
+
 /** Builds the project and injects its code as the IDE's `run` does */
 async function loadProjectInput(folder: string, options: RunInputOptions, io: CliIo): Promise<LoadedInput> {
   const project = loadProject(folder, io.cwd);
@@ -215,7 +227,7 @@ async function loadProjectInput(folder: string, options: RunInputOptions, io: Cl
   const roms = romOverrides(options.roms, project.roms, project.folder, io.cwd);
   const build = await compileProject(
     project,
-    { sjasmplus: options.sjasmplus, z88dk: options.z88dk, useIdeSettings: !!options.useIdeSettings, machineId: machine.machineId, modelId: machine.modelId },
+    { sjasmplus: options.sjasmplus, z88dk: options.z88dk, lz80n: options.lz80n, useIdeSettings: !!options.useIdeSettings, machineId: machine.machineId, modelId: machine.modelId },
     io.env,
     io.cwd
   );
@@ -229,6 +241,7 @@ async function loadProjectInput(folder: string, options: RunInputOptions, io: Cl
     entryAddress?: number;
     modelType?: number;
     injectOptions?: Record<string, boolean>;
+    prebuiltNex?: number[];
   };
   // --- A Sinclair BASIC listing: the program goes in at PROG and RUN is typed, as the IDE's Run does
   const basicPlan = isBasicProgramOutput(build.output)
@@ -271,7 +284,10 @@ async function loadProjectInput(folder: string, options: RunInputOptions, io: Cl
   };
   const notes: string[] = [];
   const m = headless as unknown as FrameMachine;
-  if (machine.machineId === MI_ZXNEXT) {
+  if (machine.machineId === MI_ZXNEXT && build.language === "lz80n" && output.prebuiltNex) {
+    // --- The compiler's own file: its header sets the entry point, the stack and the banks at the start
+    notes.push(startNex(headless, parseNex(new Uint8Array(output.prebuiltNex), "The compiler's output"), "run"));
+  } else if (machine.machineId === MI_ZXNEXT) {
     // --- The IDE exports a .nex and lets NextZXOS load it; without an SD card the code goes straight in
     m.pc = headless.injectCodeToRun(code);
     notes.push("The ZX Spectrum Next build was injected into a reset machine (the IDE's run boots NextZXOS and loads it as a .nex file).");

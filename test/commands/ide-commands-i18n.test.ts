@@ -32,6 +32,7 @@ import * as mLayer2Commands from "@renderer/appIde/commands/Layer2Commands";
 import * as mCreateDiskFileCommand from "@renderer/appIde/commands/CreateDiskFileCommand";
 import * as mShellCommand from "@renderer/appIde/commands/ShellCommand";
 import * as mDialogCommands from "@renderer/appIde/commands/DialogCommands";
+import * as mLz80nCommands from "@renderer/appIde/commands/Lz80nCommands";
 import * as mZ88DkCommands from "@renderer/appIde/commands/Z88DkCommands";
 import * as mGraphicsCommand from "@renderer/appIde/commands/GraphicsCommand";
 
@@ -71,6 +72,7 @@ const MODULES: Record<string, unknown>[] = [
   mCreateDiskFileCommand,
   mShellCommand,
   mDialogCommands,
+  mLz80nCommands,
   mZ88DkCommands,
   mGraphicsCommand,
 ];

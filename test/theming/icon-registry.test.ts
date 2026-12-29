@@ -225,6 +225,7 @@ describe("the live icon registry", () => {
   it.each([
     ["file-sjasmp", "#A349A4", "#ffffff"],
     ["file-kz80-asm", "#0078C0", "#ffffff"],
+    ["file-lz80n", "#2F55B8", "#ffffff"],
     ["file-zxbas", "#D670D6", "#202020"],
     ["file-project", "#E8A33D", "#202020"]
   ])("keeps the %s file icon self-contained across themes", (name, tile, letter) => {

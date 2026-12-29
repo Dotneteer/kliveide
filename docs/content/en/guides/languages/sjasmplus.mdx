@@ -52,9 +52,9 @@ A `Not working` state means Klive cannot assemble SJASMPLUS sources until you fi
 The `Source` row selects where the executable comes from:
 
 - **Local executable**: SjasmPlus is already on your machine. Press `Select executable...` and pick the binary. Any `sjasmplus` executable found on your `PATH` is offered as a one-click shortcut in the `On PATH` row.
-- **Online release**: let Klive fetch one for you. It lists the latest 20 official SjasmPlus GitHub releases, marks how many builds each one offers for your system, and preselects a compatible stable release and asset. Choose a target folder with `Select folder...`, then press `Download...`.
+- **Online release**: let Klive fetch one for you. It lists the latest 20 official SjasmPlus GitHub releases, marks how many builds each one offers for your system, and preselects a compatible stable release and asset. Press `Download...` to put it into `~/sjasmplus`, or choose another folder with `Select folder...` first.
 
-A download is installed into a versioned folder, `<the folder you chose>/sjasmplus/<release tag>`, so several releases can live side by side. Klive never overwrites an existing one: if that folder is already there, the download stops with `SJASMPLUS release folder already exists`. Delete it first, or pick another folder.
+A download is installed into a versioned folder, `~/sjasmplus/<release tag>` or `<the folder you chose>/sjasmplus/<release tag>`, so several releases can live side by side. Klive never overwrites an existing one: if that folder is already there, the download stops with `SJASMPLUS release folder already exists`. Delete it first, or pick another folder.
 
 Whichever route you take, Klive runs the same test on the result and reports it in the **To apply** block as `Passed` or `Failed`, with the compiler's own message when it fails.
 

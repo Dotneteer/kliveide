@@ -922,185 +922,200 @@
     "context": "Toggle button on the hardware sheet of the Select Machine dialog, off: click to add this model to the Machine type menu.",
     "maxChars": 34
   },
-  "dialog.sjasmplus.title": "SJASMPLUS Integration",
-  "@dialog.sjasmplus.title": {
-    "context": "Title of the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler). SJASMPLUS is a product name.",
-    "maxChars": 30
+  "dialog.toolSetup.title": "{tool} Integration",
+  "@dialog.toolSetup.title": {
+    "context": "Title of the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler).",
+    "maxChars": 30,
+    "placeholders": {
+      "tool": "The tool's name, 'SJASMPLUS' or 'LZ80N', shown verbatim"
+    }
   },
-  "dialog.sjasmplus.button.apply": "Apply",
-  "@dialog.sjasmplus.button.apply": {
-    "context": "Primary button of the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler): saves the tested executable to the settings.",
+  "dialog.toolSetup.button.apply": "Apply",
+  "@dialog.toolSetup.button.apply": {
+    "context": "Primary button of the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler): saves the tested executable to the settings.",
     "maxChars": 8
   },
-  "dialog.sjasmplus.button.testAgain": "Test again",
-  "@dialog.sjasmplus.button.testAgain": {
-    "context": "Secondary button of the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler): re-runs the smoke-test compile on the selected executable.",
+  "dialog.toolSetup.button.testAgain": "Test again",
+  "@dialog.toolSetup.button.testAgain": {
+    "context": "Secondary button of the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler): re-runs the smoke-test compile on the selected executable.",
     "maxChars": 14
   },
-  "dialog.sjasmplus.button.selectExecutable": "Select executable...",
-  "@dialog.sjasmplus.button.selectExecutable": {
-    "context": "Button in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler) (Local executable source) that opens a file picker for the assembler program.",
+  "dialog.toolSetup.button.selectExecutable": "Select executable...",
+  "@dialog.toolSetup.button.selectExecutable": {
+    "context": "Button in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler) (Local executable source) that opens a file picker for the assembler program.",
     "maxChars": 28
   },
-  "dialog.sjasmplus.button.selectFolder": "Select folder...",
-  "@dialog.sjasmplus.button.selectFolder": {
-    "context": "Button in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler) (Online release source) that picks the folder to download the release into.",
+  "dialog.toolSetup.button.selectFolder": "Select folder...",
+  "@dialog.toolSetup.button.selectFolder": {
+    "context": "Button in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler) (Online release source) that picks the folder to download the release into.",
     "maxChars": 23
   },
-  "dialog.sjasmplus.button.download": "Download...",
-  "@dialog.sjasmplus.button.download": {
-    "context": "Button in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler) that downloads the selected SJASMPLUS release asset from GitHub.",
+  "dialog.toolSetup.button.download": "Download...",
+  "@dialog.toolSetup.button.download": {
+    "context": "Button in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler) that downloads the selected SJASMPLUS release asset from GitHub.",
     "maxChars": 16
   },
-  "dialog.sjasmplus.button.refresh": "Refresh",
-  "@dialog.sjasmplus.button.refresh": {
-    "context": "Button in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler) that reloads the list of SJASMPLUS releases from GitHub.",
+  "dialog.toolSetup.button.refresh": "Refresh",
+  "@dialog.toolSetup.button.refresh": {
+    "context": "Button in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler) that reloads the list of SJASMPLUS releases from GitHub.",
     "maxChars": 10
   },
-  "dialog.sjasmplus.row.inUse": "In use",
-  "@dialog.sjasmplus.row.inUse": {
-    "context": "Row label in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler), left column: the assembler Klive currently uses.",
+  "dialog.toolSetup.row.inUse": "In use",
+  "@dialog.toolSetup.row.inUse": {
+    "context": "Row label in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler), left column: the assembler Klive currently uses.",
     "maxChars": 9
   },
-  "dialog.sjasmplus.row.source": "Source",
-  "@dialog.sjasmplus.row.source": {
-    "context": "Row label in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler), left column, before the choice between a local executable and an online release. 'Source' as in where the assembler comes from, not source code.",
+  "dialog.toolSetup.row.source": "Source",
+  "@dialog.toolSetup.row.source": {
+    "context": "Row label in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler), left column, before the choice between a local executable and an online release. 'Source' as in where the assembler comes from, not source code.",
     "maxChars": 9
   },
-  "dialog.sjasmplus.row.saveTo": "Save to",
-  "@dialog.sjasmplus.row.saveTo": {
-    "context": "Row label in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler), left column, before the choice of user or project settings.",
+  "dialog.toolSetup.row.saveTo": "Save to",
+  "@dialog.toolSetup.row.saveTo": {
+    "context": "Row label in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler), left column, before the choice of user or project settings.",
     "maxChars": 10
   },
-  "dialog.sjasmplus.row.toApply": "To apply",
-  "@dialog.sjasmplus.row.toApply": {
-    "context": "Row label in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler), left column: the executable that pressing Apply would save.",
+  "dialog.toolSetup.row.toApply": "To apply",
+  "@dialog.toolSetup.row.toApply": {
+    "context": "Row label in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler), left column: the executable that pressing Apply would save.",
     "maxChars": 12
   },
-  "dialog.sjasmplus.row.executable": "Executable",
-  "@dialog.sjasmplus.row.executable": {
-    "context": "Row label in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler), left column, before the button that selects the assembler program file.",
+  "dialog.toolSetup.row.executable": "Executable",
+  "@dialog.toolSetup.row.executable": {
+    "context": "Row label in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler), left column, before the button that selects the assembler program file.",
     "maxChars": 14
   },
-  "dialog.sjasmplus.row.onPath": "On PATH",
-  "@dialog.sjasmplus.row.onPath": {
-    "context": "Row label in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler), left column, before shortcuts to assembler programs found on the system PATH. PATH is the environment variable name; keep it as is.",
+  "dialog.toolSetup.row.onPath": "On PATH",
+  "@dialog.toolSetup.row.onPath": {
+    "context": "Row label in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler), left column, before shortcuts to assembler programs found on the system PATH. PATH is the environment variable name; keep it as is.",
     "maxChars": 10
   },
-  "dialog.sjasmplus.row.downloads": "Downloads",
-  "@dialog.sjasmplus.row.downloads": {
-    "context": "Row label in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler), left column, shown when no download exists for this operating system.",
+  "dialog.toolSetup.row.downloads": "Downloads",
+  "@dialog.toolSetup.row.downloads": {
+    "context": "Row label in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler), left column, shown when no download exists for this operating system.",
     "maxChars": 13
   },
-  "dialog.sjasmplus.row.project": "Project",
-  "@dialog.sjasmplus.row.project": {
-    "context": "Row label in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler), left column, before a link to the SJASMPLUS project's repository on GitHub. 'Project' as in the open-source project, not a Klive project.",
+  "dialog.toolSetup.row.project": "Project",
+  "@dialog.toolSetup.row.project": {
+    "context": "Row label in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler), left column, before a link to the SJASMPLUS project's repository on GitHub. 'Project' as in the open-source project, not a Klive project.",
     "maxChars": 10
   },
-  "dialog.sjasmplus.row.release": "Release",
-  "@dialog.sjasmplus.row.release": {
-    "context": "Row label in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler), left column, before the dropdown of published SJASMPLUS versions.",
+  "dialog.toolSetup.row.release": "Release",
+  "@dialog.toolSetup.row.release": {
+    "context": "Row label in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler), left column, before the dropdown of published SJASMPLUS versions.",
     "maxChars": 10
   },
-  "dialog.sjasmplus.row.asset": "Asset",
-  "@dialog.sjasmplus.row.asset": {
-    "context": "Row label in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler), left column, before the dropdown of downloadable files of the selected release.",
+  "dialog.toolSetup.row.asset": "Asset",
+  "@dialog.toolSetup.row.asset": {
+    "context": "Row label in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler), left column, before the dropdown of downloadable files of the selected release.",
     "maxChars": 8
   },
-  "dialog.sjasmplus.row.folder": "Folder",
-  "@dialog.sjasmplus.row.folder": {
-    "context": "Row label in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler), left column, before the download-folder picker.",
+  "dialog.toolSetup.row.folder": "Folder",
+  "@dialog.toolSetup.row.folder": {
+    "context": "Row label in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler), left column, before the download-folder picker.",
     "maxChars": 9
   },
-  "dialog.sjasmplus.source.ariaLabel": "SjasmPlus source",
-  "@dialog.sjasmplus.source.ariaLabel": {
-    "context": "Accessible name (screen readers) of the radio group choosing where the assembler comes from, in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)."
+  "dialog.toolSetup.source.ariaLabel": "{tool} source",
+  "@dialog.toolSetup.source.ariaLabel": {
+    "context": "Accessible name (screen readers) of the radio group choosing where the assembler comes from, in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler).",
+    "placeholders": {
+      "tool": "The tool's name, 'SJASMPLUS' or 'LZ80N', shown verbatim"
+    }
   },
-  "dialog.sjasmplus.source.local": "Local executable",
-  "@dialog.sjasmplus.source.local": {
-    "context": "Radio option in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler): use an assembler program already on this computer. Also quoted inside the help step 'choose Local executable'.",
+  "dialog.toolSetup.source.local": "Local executable",
+  "@dialog.toolSetup.source.local": {
+    "context": "Radio option in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler): use an assembler program already on this computer. Also quoted inside the help step 'choose Local executable'.",
     "maxChars": 23
   },
-  "dialog.sjasmplus.source.online": "Online release",
-  "@dialog.sjasmplus.source.online": {
-    "context": "Radio option in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler): download a published SJASMPLUS release from GitHub.",
+  "dialog.toolSetup.source.online": "Online release",
+  "@dialog.toolSetup.source.online": {
+    "context": "Radio option in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler): download a published SJASMPLUS release from GitHub.",
     "maxChars": 20
   },
-  "dialog.sjasmplus.scope.ariaLabel": "Save settings to",
-  "@dialog.sjasmplus.scope.ariaLabel": {
-    "context": "Accessible name (screen readers) of the radio group choosing where the setup is saved, in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)."
+  "dialog.toolSetup.scope.ariaLabel": "Save settings to",
+  "@dialog.toolSetup.scope.ariaLabel": {
+    "context": "Accessible name (screen readers) of the radio group choosing where the setup is saved, in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)."
   },
-  "dialog.sjasmplus.scope.user": "User settings",
-  "@dialog.sjasmplus.scope.user": {
-    "context": "Radio option and scope name in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler): the setup is saved in the user's own settings (all projects). Also shown in the status line 'Configured in User settings'.",
+  "dialog.toolSetup.scope.user": "User settings",
+  "@dialog.toolSetup.scope.user": {
+    "context": "Radio option and scope name in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler): the setup is saved in the user's own settings (all projects). Also shown in the status line 'Configured in User settings'.",
     "maxChars": 19
   },
-  "dialog.sjasmplus.scope.project": "Project settings",
-  "@dialog.sjasmplus.scope.project": {
-    "context": "Radio option and scope name in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler): the setup is saved in the open Klive project's settings. Also shown in the status line 'Configured in Project settings'.",
+  "dialog.toolSetup.scope.project": "Project settings",
+  "@dialog.toolSetup.scope.project": {
+    "context": "Radio option and scope name in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler): the setup is saved in the open Klive project's settings. Also shown in the status line 'Configured in Project settings'.",
     "maxChars": 23
   },
-  "dialog.sjasmplus.scope.none": "None",
-  "@dialog.sjasmplus.scope.none": {
-    "context": "Scope name in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler) when no settings hold an SJASMPLUS setup.",
+  "dialog.toolSetup.scope.none": "None",
+  "@dialog.toolSetup.scope.none": {
+    "context": "Scope name in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler) when no settings hold an SJASMPLUS setup.",
     "maxChars": 8
   },
-  "dialog.sjasmplus.scope.noProject": "(no Klive project is open)",
-  "@dialog.sjasmplus.scope.noProject": {
-    "context": "Muted note next to the save-scope radio buttons in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler), explaining why 'Project settings' is disabled."
+  "dialog.toolSetup.scope.noProject": "(no Klive project is open)",
+  "@dialog.toolSetup.scope.noProject": {
+    "context": "Muted note next to the save-scope radio buttons in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler), explaining why 'Project settings' is disabled."
   },
-  "dialog.sjasmplus.apply.nothingSelected": "Nothing selected yet",
-  "@dialog.sjasmplus.apply.nothingSelected": {
-    "context": "Shown in the 'To apply' row of the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler) when no executable has been picked."
+  "dialog.toolSetup.apply.nothingSelected": "Nothing selected yet",
+  "@dialog.toolSetup.apply.nothingSelected": {
+    "context": "Shown in the 'To apply' row of the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler) when no executable has been picked."
   },
-  "dialog.sjasmplus.local.useSuggestion": "Use {path}",
-  "@dialog.sjasmplus.local.useSuggestion": {
-    "context": "Tooltip of a shortcut button in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler) that selects an assembler program found on PATH.",
+  "dialog.toolSetup.local.useSuggestion": "Use {path}",
+  "@dialog.toolSetup.local.useSuggestion": {
+    "context": "Tooltip of a shortcut button in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler) that selects an assembler program found on PATH.",
     "placeholders": {
       "path": "Full file path of the program, shown verbatim"
     }
   },
-  "dialog.sjasmplus.online.windowsOnly": "Windows binaries only — no build is published for this system.",
-  "@dialog.sjasmplus.online.windowsOnly": {
-    "context": "Text in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler) (Online release source) on macOS and Linux: SJASMPLUS publishes ready-made programs for Windows only."
+  "dialog.toolSetup.online.windowsOnly": "Windows binaries only — no build is published for this system.",
+  "@dialog.toolSetup.online.windowsOnly": {
+    "context": "Text in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler) (Online release source) on macOS and Linux: SJASMPLUS publishes ready-made programs for Windows only."
   },
-  "dialog.sjasmplus.online.stepBuild": "1. Build SJASMPLUS from source (see INSTALL.md in the repository).",
-  "@dialog.sjasmplus.online.stepBuild": {
-    "context": "First of two numbered help steps in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler) on systems without a download. 'Build from source' means compile the program yourself. INSTALL.md is a file name; keep it."
+  "dialog.toolSetup.online.stepBuild": "1. Build {tool} from source (see INSTALL.md in the repository).",
+  "@dialog.toolSetup.online.stepBuild": {
+    "context": "First of two numbered help steps in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler) on systems without a download. 'Build from source' means compile the program yourself. INSTALL.md is a file name; keep it.",
+    "placeholders": {
+      "tool": "The tool's name, 'SJASMPLUS' or 'LZ80N', shown verbatim"
+    }
   },
-  "dialog.sjasmplus.online.stepSelect": "2. Come back, choose {localExecutable}, and select the binary you built.",
-  "@dialog.sjasmplus.online.stepSelect": {
-    "context": "Second numbered help step in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler) on systems without a download. 'Binary' is the compiled program file.",
+  "dialog.toolSetup.online.stepSelect": "2. Come back, choose {localExecutable}, and select the binary you built.",
+  "@dialog.toolSetup.online.stepSelect": {
+    "context": "Second numbered help step in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler) on systems without a download. 'Binary' is the compiled program file.",
     "placeholders": {
       "localExecutable": "The translated name of the 'Local executable' radio option, shown emphasized"
     }
   },
-  "dialog.sjasmplus.online.releaseAriaLabel": "SjasmPlus release",
-  "@dialog.sjasmplus.online.releaseAriaLabel": {
-    "context": "Accessible name (screen readers) of the release dropdown in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)."
+  "dialog.toolSetup.online.releaseAriaLabel": "{tool} release",
+  "@dialog.toolSetup.online.releaseAriaLabel": {
+    "context": "Accessible name (screen readers) of the release dropdown in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler).",
+    "placeholders": {
+      "tool": "The tool's name, 'SJASMPLUS' or 'LZ80N', shown verbatim"
+    }
   },
-  "dialog.sjasmplus.online.assetAriaLabel": "SjasmPlus asset",
-  "@dialog.sjasmplus.online.assetAriaLabel": {
-    "context": "Accessible name (screen readers) of the dropdown of downloadable files in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)."
+  "dialog.toolSetup.online.assetAriaLabel": "{tool} asset",
+  "@dialog.toolSetup.online.assetAriaLabel": {
+    "context": "Accessible name (screen readers) of the dropdown of downloadable files in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler).",
+    "placeholders": {
+      "tool": "The tool's name, 'SJASMPLUS' or 'LZ80N', shown verbatim"
+    }
   },
-  "dialog.sjasmplus.online.noReleases": "No releases",
-  "@dialog.sjasmplus.online.noReleases": {
-    "context": "Only entry of the release dropdown in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler) when no release is listed.",
+  "dialog.toolSetup.online.noReleases": "No releases",
+  "@dialog.toolSetup.online.noReleases": {
+    "context": "Only entry of the release dropdown in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler) when no release is listed.",
     "maxChars": 16
   },
-  "dialog.sjasmplus.online.noAssets": "No assets",
-  "@dialog.sjasmplus.online.noAssets": {
-    "context": "Only entry of the downloadable-file dropdown in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler) when the release has no usable file.",
+  "dialog.toolSetup.online.noAssets": "No assets",
+  "@dialog.toolSetup.online.noAssets": {
+    "context": "Only entry of the downloadable-file dropdown in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler) when the release has no usable file.",
     "maxChars": 13
   },
-  "dialog.sjasmplus.online.showPrereleases": "Show prereleases",
-  "@dialog.sjasmplus.online.showPrereleases": {
-    "context": "Checkbox in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler): also list test (pre-release) versions of SJASMPLUS.",
+  "dialog.toolSetup.online.showPrereleases": "Show prereleases",
+  "@dialog.toolSetup.online.showPrereleases": {
+    "context": "Checkbox in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler): also list test (pre-release) versions of SJASMPLUS.",
     "maxChars": 23
   },
-  "dialog.sjasmplus.online.folderNotSelected": "Not selected",
-  "@dialog.sjasmplus.online.folderNotSelected": {
-    "context": "Placeholder in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler) where the download folder's path appears, before one is chosen.",
+  "dialog.toolSetup.online.folderNotSelected": "Not selected",
+  "@dialog.toolSetup.online.folderNotSelected": {
+    "context": "Placeholder in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler) where the download folder's path appears, before one is chosen.",
     "maxChars": 17
   },
   "dialog.sjasmplus.status.noneText": "No SJASMPLUS assembler is set up yet",
@@ -1111,190 +1126,238 @@
   "@dialog.sjasmplus.status.noneHint": {
     "context": "Hint under the status line in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler) when nothing is configured."
   },
-  "dialog.sjasmplus.status.badgeNotUsable": "SJASMPLUS is not usable",
-  "@dialog.sjasmplus.status.badgeNotUsable": {
-    "context": "Accessible name of the warning badge icon in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'In use' row: the configured assembler fails its test."
+  "dialog.lz80n.status.noneText": "No LZ80N compiler is set up yet",
+  "@dialog.lz80n.status.noneText": {
+    "context": "Status in the tool setup dialog's 'In use' row when no LZ80N compiler is configured. LZ80N is a programming language's name."
   },
-  "dialog.sjasmplus.status.badgeSetUp": "SJASMPLUS is set up",
-  "@dialog.sjasmplus.status.badgeSetUp": {
-    "context": "Accessible name of the check-mark badge icon in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'In use' row."
+  "dialog.lz80n.status.noneHint": "Klive cannot build LZ80N programs until you set one up below.",
+  "@dialog.lz80n.status.noneHint": {
+    "context": "Hint under dialog.lz80n.status.noneText. 'One' is an LZ80N compiler."
   },
-  "dialog.sjasmplus.status.badgeSetUpTitle": "SJASMPLUS is set up and passed its last test",
-  "@dialog.sjasmplus.status.badgeSetUpTitle": {
-    "context": "Tooltip of the check-mark badge in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'In use' row."
+  "dialog.toolSetup.status.badgeNotUsable": "{tool} is not usable",
+  "@dialog.toolSetup.status.badgeNotUsable": {
+    "context": "Accessible name of the warning badge icon in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'In use' row: the configured assembler fails its test.",
+    "placeholders": {
+      "tool": "The tool's name, 'SJASMPLUS' or 'LZ80N', shown verbatim"
+    }
   },
-  "dialog.sjasmplus.status.configured": "Configured",
-  "@dialog.sjasmplus.status.configured": {
-    "context": "Status word in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'In use' row: the settings point at an assembler. Shown as {headline} in 'dialog.sjasmplus.status.headlineInScope'.",
+  "dialog.toolSetup.status.badgeSetUp": "{tool} is set up",
+  "@dialog.toolSetup.status.badgeSetUp": {
+    "context": "Accessible name of the check-mark badge icon in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'In use' row.",
+    "placeholders": {
+      "tool": "The tool's name, 'SJASMPLUS' or 'LZ80N', shown verbatim"
+    }
+  },
+  "dialog.toolSetup.status.badgeSetUpTitle": "{tool} is set up and passed its last test",
+  "@dialog.toolSetup.status.badgeSetUpTitle": {
+    "context": "Tooltip of the check-mark badge in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'In use' row.",
+    "placeholders": {
+      "tool": "The tool's name, 'SJASMPLUS' or 'LZ80N', shown verbatim"
+    }
+  },
+  "dialog.toolSetup.status.configured": "Configured",
+  "@dialog.toolSetup.status.configured": {
+    "context": "Status word in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'In use' row: the settings point at an assembler. Shown as {headline} in 'dialog.sjasmplus.status.headlineInScope'.",
     "maxChars": 14
   },
-  "dialog.sjasmplus.status.notWorking": "Not working",
-  "@dialog.sjasmplus.status.notWorking": {
-    "context": "Status word in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'In use' row: the configured assembler failed its test. Shown as {headline} in 'dialog.sjasmplus.status.headlineInScope'.",
+  "dialog.toolSetup.status.notWorking": "Not working",
+  "@dialog.toolSetup.status.notWorking": {
+    "context": "Status word in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'In use' row: the configured assembler failed its test. Shown as {headline} in 'dialog.sjasmplus.status.headlineInScope'.",
     "maxChars": 16
   },
-  "dialog.sjasmplus.status.headlineInScope": "{headline} in {scope}",
-  "@dialog.sjasmplus.status.headlineInScope": {
-    "context": "Status line in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'In use' row, e.g. 'Configured in User settings'.",
+  "dialog.toolSetup.status.headlineInScope": "{headline} in {scope}",
+  "@dialog.toolSetup.status.headlineInScope": {
+    "context": "Status line in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'In use' row, e.g. 'Configured in User settings'.",
     "placeholders": {
       "headline": "The translated status word: 'Configured' or 'Not working'",
       "scope": "The translated settings scope: 'User settings' or 'Project settings'"
     }
   },
-  "dialog.sjasmplus.status.versionUnknown": "version unknown",
-  "@dialog.sjasmplus.status.versionUnknown": {
-    "context": "Shown in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'In use' row in place of the assembler's version number when it is not known.",
+  "dialog.toolSetup.status.versionUnknown": "version unknown",
+  "@dialog.toolSetup.status.versionUnknown": {
+    "context": "Shown in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'In use' row in place of the assembler's version number when it is not known.",
     "maxChars": 21
   },
-  "dialog.sjasmplus.status.notResolved": "Not resolved",
-  "@dialog.sjasmplus.status.notResolved": {
-    "context": "Placeholder in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'In use' row where the executable's path appears, when the path could not be determined.",
+  "dialog.toolSetup.status.notResolved": "Not resolved",
+  "@dialog.toolSetup.status.notResolved": {
+    "context": "Placeholder in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'In use' row where the executable's path appears, when the path could not be determined.",
     "maxChars": 17
   },
-  "dialog.sjasmplus.validation.probing": "Checking selected path...",
-  "@dialog.sjasmplus.validation.probing": {
-    "context": "Progress label in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'To apply' row while the picked file is examined.",
+  "dialog.toolSetup.validation.probing": "Checking selected path...",
+  "@dialog.toolSetup.validation.probing": {
+    "context": "Progress label in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'To apply' row while the picked file is examined.",
     "maxChars": 35
   },
-  "dialog.sjasmplus.validation.downloading": "Downloading release...",
-  "@dialog.sjasmplus.validation.downloading": {
-    "context": "Progress label in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'To apply' row during a download.",
+  "dialog.toolSetup.validation.downloading": "Downloading release...",
+  "@dialog.toolSetup.validation.downloading": {
+    "context": "Progress label in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'To apply' row during a download.",
     "maxChars": 31
   },
-  "dialog.sjasmplus.validation.testing": "Running smoke test...",
-  "@dialog.sjasmplus.validation.testing": {
-    "context": "Progress label in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'To apply' row while a tiny test program is assembled to check the executable works.",
+  "dialog.toolSetup.validation.testing": "Running smoke test...",
+  "@dialog.toolSetup.validation.testing": {
+    "context": "Progress label in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'To apply' row while a tiny test program is assembled to check the executable works.",
     "maxChars": 30
   },
-  "dialog.sjasmplus.validation.saving": "Saving...",
-  "@dialog.sjasmplus.validation.saving": {
-    "context": "Progress label in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'To apply' row while the settings are written.",
+  "dialog.toolSetup.validation.saving": "Saving...",
+  "@dialog.toolSetup.validation.saving": {
+    "context": "Progress label in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'To apply' row while the settings are written.",
     "maxChars": 13
   },
-  "dialog.sjasmplus.validation.notTested": "Not tested",
-  "@dialog.sjasmplus.validation.notTested": {
-    "context": "Test-result label in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'To apply' row before the executable is tested.",
+  "dialog.toolSetup.validation.notTested": "Not tested",
+  "@dialog.toolSetup.validation.notTested": {
+    "context": "Test-result label in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'To apply' row before the executable is tested.",
     "maxChars": 14
   },
-  "dialog.sjasmplus.validation.passed": "Passed",
-  "@dialog.sjasmplus.validation.passed": {
-    "context": "Test-result label in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'To apply' row: the smoke test succeeded.",
+  "dialog.toolSetup.validation.passed": "Passed",
+  "@dialog.toolSetup.validation.passed": {
+    "context": "Test-result label in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'To apply' row: the smoke test succeeded.",
     "maxChars": 9
   },
-  "dialog.sjasmplus.validation.failed": "Failed",
-  "@dialog.sjasmplus.validation.failed": {
-    "context": "Test-result label in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'To apply' row: the smoke test failed.",
+  "dialog.toolSetup.validation.failed": "Failed",
+  "@dialog.toolSetup.validation.failed": {
+    "context": "Test-result label in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'To apply' row: the smoke test failed.",
     "maxChars": 9
   },
-  "dialog.sjasmplus.hint.pickExecutable": "Pick a local executable or download a release below.",
-  "@dialog.sjasmplus.hint.pickExecutable": {
-    "context": "Hint in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'To apply' row when nothing is selected."
+  "dialog.toolSetup.validation.downloadFailed": "Download failed",
+  "@dialog.toolSetup.validation.downloadFailed": {
+    "context": "Result label in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'To apply' row: the release could not be downloaded. The reason follows it.",
+    "maxChars": 25
   },
-  "dialog.sjasmplus.hint.testAgain": "Press Test again to check this executable.",
-  "@dialog.sjasmplus.hint.testAgain": {
-    "context": "Hint in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'To apply' row. 'Test again' is the name of the dialog's button (dialog.sjasmplus.button.testAgain)."
+  "dialog.toolSetup.hint.pickExecutable": "Pick a local executable or download a release below.",
+  "@dialog.toolSetup.hint.pickExecutable": {
+    "context": "Hint in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'To apply' row when nothing is selected."
   },
-  "dialog.sjasmplus.message.configuredFailed": "The configured SJASMPLUS executable is missing or failed its test.",
-  "@dialog.sjasmplus.message.configuredFailed": {
-    "context": "Generic reason in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'In use' row when the configured assembler fails its test without a more specific error. The compiler reports the same sentence (in English) when a build fails."
+  "dialog.toolSetup.hint.testAgain": "Press Test again to check this executable.",
+  "@dialog.toolSetup.hint.testAgain": {
+    "context": "Hint in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'To apply' row. 'Test again' is the name of the dialog's button (dialog.sjasmplus.button.testAgain)."
   },
-  "dialog.sjasmplus.message.configuredPassed": "The configured executable passed its test.",
-  "@dialog.sjasmplus.message.configuredPassed": {
-    "context": "Message in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'To apply' row after the configured assembler was re-tested successfully."
+  "dialog.toolSetup.message.configuredFailed": "The configured {tool} executable is missing or failed its test.",
+  "@dialog.toolSetup.message.configuredFailed": {
+    "context": "Generic reason in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'In use' row when the configured assembler fails its test without a more specific error. The compiler reports the same sentence (in English) when a build fails.",
+    "placeholders": {
+      "tool": "The tool's name, 'SJASMPLUS' or 'LZ80N', shown verbatim"
+    }
   },
-  "dialog.sjasmplus.message.configuredFailedHint": "Pick a working executable below, or restore the missing one and press Test again.",
-  "@dialog.sjasmplus.message.configuredFailedHint": {
-    "context": "Message in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'To apply' row when the configured assembler fails its test. 'Test again' is the name of the dialog's button."
+  "dialog.toolSetup.message.configuredPassed": "The configured executable passed its test.",
+  "@dialog.toolSetup.message.configuredPassed": {
+    "context": "Message in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'To apply' row after the configured assembler was re-tested successfully."
   },
-  "dialog.sjasmplus.message.replacementReady": "Press Apply to replace it with the executable below.",
-  "@dialog.sjasmplus.message.replacementReady": {
-    "context": "Note in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'In use' row when the configured assembler is broken but a newly tested one works. 'Apply' is the name of the dialog's button."
+  "dialog.toolSetup.message.configuredFailedHint": "Pick a working executable below, or restore the missing one and press Test again.",
+  "@dialog.toolSetup.message.configuredFailedHint": {
+    "context": "Message in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'To apply' row when the configured assembler fails its test. 'Test again' is the name of the dialog's button."
   },
-  "dialog.sjasmplus.message.candidateRejected": "Unchanged — the executable below failed its test.",
-  "@dialog.sjasmplus.message.candidateRejected": {
-    "context": "Note in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'In use' row when the setup works but the newly tested executable does not, so nothing changes."
+  "dialog.toolSetup.message.replacementReady": "Press Apply to replace it with the executable below.",
+  "@dialog.toolSetup.message.replacementReady": {
+    "context": "Note in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'In use' row when the configured assembler is broken but a newly tested one works. 'Apply' is the name of the dialog's button."
   },
-  "dialog.sjasmplus.message.validationPassed": "The smoke-test compile succeeded, press Apply to save it.",
-  "@dialog.sjasmplus.message.validationPassed": {
-    "context": "Message in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'To apply' row after a picked executable assembled the test program. 'Apply' is the name of the dialog's button."
+  "dialog.toolSetup.message.candidateRejected": "Unchanged — the executable below failed its test.",
+  "@dialog.toolSetup.message.candidateRejected": {
+    "context": "Note in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'In use' row when the setup works but the newly tested executable does not, so nothing changes."
   },
-  "dialog.sjasmplus.message.validationFailed": "The smoke-test compile failed, so this executable cannot be saved.",
-  "@dialog.sjasmplus.message.validationFailed": {
-    "context": "Message in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'To apply' row when a picked executable failed to assemble the test program and no specific error was reported."
+  "dialog.toolSetup.message.validationPassed": "The smoke-test compile succeeded, press Apply to save it.",
+  "@dialog.toolSetup.message.validationPassed": {
+    "context": "Message in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'To apply' row after a picked executable assembled the test program. 'Apply' is the name of the dialog's button."
   },
-  "dialog.sjasmplus.message.probeFailed": "The selected path is not a valid SJASMPLUS candidate.",
-  "@dialog.sjasmplus.message.probeFailed": {
-    "context": "Error in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'To apply' row when the picked file is not an SJASMPLUS program."
+  "dialog.toolSetup.message.alreadyDownloaded": "This release was already downloaded, and it works. Press Apply to use it.",
+  "@dialog.toolSetup.message.alreadyDownloaded": {
+    "context": "Message in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'To apply' row after pressing Download for a release that is already in the folder: it was tested, not downloaded again. 'Apply' is the name of the dialog's button."
   },
-  "dialog.sjasmplus.message.downloadFailed": "SJASMPLUS release download failed.",
-  "@dialog.sjasmplus.message.downloadFailed": {
-    "context": "Error in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s 'To apply' row when a download failed without a specific reason."
+  "dialog.toolSetup.message.validationFailed": "The smoke-test compile failed, so this executable cannot be saved.",
+  "@dialog.toolSetup.message.validationFailed": {
+    "context": "Message in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'To apply' row when a picked executable failed to assemble the test program and no specific error was reported."
   },
-  "dialog.sjasmplus.message.applySaved": "SJASMPLUS integration saved.",
-  "@dialog.sjasmplus.message.applySaved": {
-    "context": "Confirmation in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler) after Apply wrote the settings."
+  "dialog.toolSetup.message.probeFailed": "The selected path is not a valid {tool} candidate.",
+  "@dialog.toolSetup.message.probeFailed": {
+    "context": "Error in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'To apply' row when the picked file is not the tool's program.",
+    "placeholders": {
+      "tool": "The tool's name, 'SJASMPLUS' or 'LZ80N', shown verbatim"
+    }
   },
-  "dialog.sjasmplus.discard.title": "Discard SJASMPLUS setup?",
-  "@dialog.sjasmplus.discard.title": {
-    "context": "Title of the confirmation asked when the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler) is closed with an unapplied selection."
+  "dialog.toolSetup.message.downloadFailed": "{tool} release download failed.",
+  "@dialog.toolSetup.message.downloadFailed": {
+    "context": "Error in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s 'To apply' row when a download failed without a specific reason.",
+    "placeholders": {
+      "tool": "The tool's name, 'SJASMPLUS' or 'LZ80N', shown verbatim"
+    }
   },
-  "dialog.sjasmplus.discard.notApplied": "This setup has not been applied yet:",
-  "@dialog.sjasmplus.discard.notApplied": {
-    "context": "Line of the discard confirmation of the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler), followed by the selected executable's path."
+  "dialog.toolSetup.message.applySaved": "{tool} integration saved.",
+  "@dialog.toolSetup.message.applySaved": {
+    "context": "Confirmation in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler) after Apply wrote the settings.",
+    "placeholders": {
+      "tool": "The tool's name, 'SJASMPLUS' or 'LZ80N', shown verbatim"
+    }
   },
-  "dialog.sjasmplus.discard.unchanged": "Closing now leaves SJASMPLUS unchanged.",
-  "@dialog.sjasmplus.discard.unchanged": {
-    "context": "Line of the discard confirmation of the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler), after the executable's path."
+  "dialog.toolSetup.discard.title": "Discard {tool} setup?",
+  "@dialog.toolSetup.discard.title": {
+    "context": "Title of the confirmation asked when the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler) is closed with an unapplied selection.",
+    "placeholders": {
+      "tool": "The tool's name, 'SJASMPLUS' or 'LZ80N', shown verbatim"
+    }
   },
-  "dialog.sjasmplus.discard.confirm": "Discard",
-  "@dialog.sjasmplus.discard.confirm": {
-    "context": "Confirm button of the discard confirmation of the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler): close without saving.",
+  "dialog.toolSetup.discard.notApplied": "This setup has not been applied yet:",
+  "@dialog.toolSetup.discard.notApplied": {
+    "context": "Line of the discard confirmation of the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler), followed by the selected executable's path."
+  },
+  "dialog.toolSetup.discard.unchanged": "Closing now leaves {tool} unchanged.",
+  "@dialog.toolSetup.discard.unchanged": {
+    "context": "Line of the discard confirmation of the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler), after the executable's path.",
+    "placeholders": {
+      "tool": "The tool's name, 'SJASMPLUS' or 'LZ80N', shown verbatim"
+    }
+  },
+  "dialog.toolSetup.discard.confirm": "Discard",
+  "@dialog.toolSetup.discard.confirm": {
+    "context": "Confirm button of the discard confirmation of the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler): close without saving.",
     "maxChars": 10
   },
-  "dialog.sjasmplus.discard.keepEditing": "Keep editing",
-  "@dialog.sjasmplus.discard.keepEditing": {
-    "context": "Cancel button of the discard confirmation of the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler): return to the dialog.",
+  "dialog.toolSetup.discard.keepEditing": "Keep editing",
+  "@dialog.toolSetup.discard.keepEditing": {
+    "context": "Cancel button of the discard confirmation of the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler): return to the dialog.",
     "maxChars": 17
   },
-  "dialog.sjasmplus.filter.executable": "SJASMPLUS executable",
-  "@dialog.sjasmplus.filter.executable": {
-    "context": "File-type filter name in the file picker opened by 'Select executable...' in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler).",
-    "maxChars": 28
+  "dialog.toolSetup.filter.executable": "{tool} executable",
+  "@dialog.toolSetup.filter.executable": {
+    "context": "File-type filter name in the file picker opened by 'Select executable...' in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler).",
+    "maxChars": 28,
+    "placeholders": {
+      "tool": "The tool's name, 'SJASMPLUS' or 'LZ80N', shown verbatim"
+    }
   },
-  "dialog.sjasmplus.releases.checking": "Checking GitHub releases...",
-  "@dialog.sjasmplus.releases.checking": {
-    "context": "Status in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s GitHub row while the release list loads."
+  "dialog.toolSetup.releases.checking": "Checking GitHub releases...",
+  "@dialog.toolSetup.releases.checking": {
+    "context": "Status in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s GitHub row while the release list loads."
   },
-  "dialog.sjasmplus.releases.notChecked": "Not checked",
-  "@dialog.sjasmplus.releases.notChecked": {
-    "context": "Status in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s GitHub row before the release list was loaded.",
+  "dialog.toolSetup.releases.notChecked": "Not checked",
+  "@dialog.toolSetup.releases.notChecked": {
+    "context": "Status in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s GitHub row before the release list was loaded.",
     "maxChars": 16
   },
-  "dialog.sjasmplus.releases.noneFound": "No releases found",
-  "@dialog.sjasmplus.releases.noneFound": {
-    "context": "Status in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s GitHub row when GitHub lists no release."
+  "dialog.toolSetup.releases.noneFound": "No releases found",
+  "@dialog.toolSetup.releases.noneFound": {
+    "context": "Status in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s GitHub row when GitHub lists no release."
   },
-  "dialog.sjasmplus.releases.suggested": "Suggested {tag}",
-  "@dialog.sjasmplus.releases.suggested": {
-    "context": "Status in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s GitHub row naming the release Klive recommends.",
+  "dialog.toolSetup.releases.suggested": "Suggested {tag}",
+  "@dialog.toolSetup.releases.suggested": {
+    "context": "Status in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s GitHub row naming the release Klive recommends.",
     "placeholders": {
       "tag": "Release tag (version name), shown verbatim, e.g. 'v1.20.3'"
     }
   },
-  "dialog.sjasmplus.releases.noBinaryFor": "SJASMPLUS publishes no {platform} binary — build it from source, then use Local executable.",
-  "@dialog.sjasmplus.releases.noBinaryFor": {
-    "context": "Status in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s GitHub row when no release has a ready-made program for this operating system. 'Local executable' is the name of a radio option in the dialog.",
+  "dialog.toolSetup.releases.noBinaryFor": "{tool} publishes no {platform} binary — build it from source, then use Local executable.",
+  "@dialog.toolSetup.releases.noBinaryFor": {
+    "context": "Status in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s GitHub row when no release has a ready-made program for this operating system. 'Local executable' is the name of a radio option in the dialog.",
     "placeholders": {
+      "tool": "The tool's name, 'SJASMPLUS' or 'LZ80N', shown verbatim",
       "platform": "Operating system name, shown verbatim: 'Windows', 'macOS' or 'Linux'"
     }
   },
-  "dialog.sjasmplus.releases.noBinary": "No downloadable build matches this system — use Local executable instead.",
-  "@dialog.sjasmplus.releases.noBinary": {
-    "context": "Status in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s GitHub row when no release has a program for this (unrecognized) system. 'Local executable' is the name of a radio option in the dialog."
+  "dialog.toolSetup.releases.noBinary": "No downloadable build matches this system — use Local executable instead.",
+  "@dialog.toolSetup.releases.noBinary": {
+    "context": "Status in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s GitHub row when no release has a program for this (unrecognized) system. 'Local executable' is the name of a radio option in the dialog."
   },
-  "dialog.sjasmplus.release.label": "{tag}{prerelease, select, yes { (prerelease)} other {}} — {count, plural, =0 {nothing for {platform}} one {# build for {platform}} other {# builds for {platform}}}",
-  "@dialog.sjasmplus.release.label": {
-    "context": "Entry of the release dropdown in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler): the version, whether it is a test version, and how many downloadable programs it has for this operating system.",
+  "dialog.toolSetup.release.label": "{tag}{prerelease, select, yes { (prerelease)} other {}} — {count, plural, =0 {nothing for {platform}} one {# build for {platform}} other {# builds for {platform}}}",
+  "@dialog.toolSetup.release.label": {
+    "context": "Entry of the release dropdown in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler): the version, whether it is a test version, and how many downloadable programs it has for this operating system.",
     "placeholders": {
       "tag": "Release tag (version name), shown verbatim, e.g. 'v1.20.3'",
       "prerelease": "'yes' for a test (pre-release) version, otherwise 'no'; selects the ' (prerelease)' mark",
@@ -1302,50 +1365,50 @@
       "platform": "Operating system name, shown verbatim: 'Windows', 'macOS' or 'Linux'"
     }
   },
-  "dialog.sjasmplus.release.labelThisSystem": "{tag}{prerelease, select, yes { (prerelease)} other {}} — {count, plural, =0 {nothing for this system} one {# build for this system} other {# builds for this system}}",
-  "@dialog.sjasmplus.release.labelThisSystem": {
-    "context": "Entry of the release dropdown in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler) when the operating system is not recognized: the version, whether it is a test version, and how many downloadable programs it has.",
+  "dialog.toolSetup.release.labelThisSystem": "{tag}{prerelease, select, yes { (prerelease)} other {}} — {count, plural, =0 {nothing for this system} one {# build for this system} other {# builds for this system}}",
+  "@dialog.toolSetup.release.labelThisSystem": {
+    "context": "Entry of the release dropdown in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler) when the operating system is not recognized: the version, whether it is a test version, and how many downloadable programs it has.",
     "placeholders": {
       "tag": "Release tag (version name), shown verbatim, e.g. 'v1.20.3'",
       "prerelease": "'yes' for a test (pre-release) version, otherwise 'no'; selects the ' (prerelease)' mark",
       "count": "Number of downloadable programs for this system"
     }
   },
-  "dialog.sjasmplus.asset.label": "{name} — {content}",
-  "@dialog.sjasmplus.asset.label": {
-    "context": "Entry of the downloadable-file dropdown in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler).",
+  "dialog.toolSetup.asset.label": "{name} — {content}",
+  "@dialog.toolSetup.asset.label": {
+    "context": "Entry of the downloadable-file dropdown in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler).",
     "placeholders": {
       "name": "File name, shown verbatim",
       "content": "Translated description of the file, e.g. 'Windows x64 build'"
     }
   },
-  "dialog.sjasmplus.asset.labelWithSize": "{name} — {content} · {size}",
-  "@dialog.sjasmplus.asset.labelWithSize": {
-    "context": "Entry of the downloadable-file dropdown in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler), with the file's size.",
+  "dialog.toolSetup.asset.labelWithSize": "{name} — {content} · {size}",
+  "@dialog.toolSetup.asset.labelWithSize": {
+    "context": "Entry of the downloadable-file dropdown in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler), with the file's size.",
     "placeholders": {
       "name": "File name, shown verbatim",
       "content": "Translated description of the file, e.g. 'Windows x64 build'",
       "size": "File size with unit, e.g. '1.2 MB'"
     }
   },
-  "dialog.sjasmplus.asset.source": "source code, needs compiling",
-  "@dialog.sjasmplus.asset.source": {
-    "context": "Description of a downloadable file in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s dropdown: an archive of source code that must be compiled before use. Lowercase: it follows the file name."
+  "dialog.toolSetup.asset.source": "source code, needs compiling",
+  "@dialog.toolSetup.asset.source": {
+    "context": "Description of a downloadable file in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s dropdown: an archive of source code that must be compiled before use. Lowercase: it follows the file name."
   },
-  "dialog.sjasmplus.asset.unrecognized": "unrecognized build",
-  "@dialog.sjasmplus.asset.unrecognized": {
-    "context": "Description of a downloadable file in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s dropdown whose operating system is unknown. Lowercase: it follows the file name."
+  "dialog.toolSetup.asset.unrecognized": "unrecognized build",
+  "@dialog.toolSetup.asset.unrecognized": {
+    "context": "Description of a downloadable file in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s dropdown whose operating system is unknown. Lowercase: it follows the file name."
   },
-  "dialog.sjasmplus.asset.build": "{platform} build",
-  "@dialog.sjasmplus.asset.build": {
-    "context": "Description of a downloadable file in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s dropdown: a ready-made program for an operating system.",
+  "dialog.toolSetup.asset.build": "{platform} build",
+  "@dialog.toolSetup.asset.build": {
+    "context": "Description of a downloadable file in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s dropdown: a ready-made program for an operating system.",
     "placeholders": {
       "platform": "Operating system name, shown verbatim: 'Windows', 'macOS' or 'Linux'"
     }
   },
-  "dialog.sjasmplus.asset.buildWithArch": "{platform} {arch} build",
-  "@dialog.sjasmplus.asset.buildWithArch": {
-    "context": "Description of a downloadable file in the SJASMPLUS Integration dialog (sets up the external SJASMPLUS Z80 assembler)'s dropdown: a ready-made program for an operating system and processor type.",
+  "dialog.toolSetup.asset.buildWithArch": "{platform} {arch} build",
+  "@dialog.toolSetup.asset.buildWithArch": {
+    "context": "Description of a downloadable file in the tool setup dialog (sets up SJASMPLUS, a Z80 assembler, or LZ80N, a compiler)'s dropdown: a ready-made program for an operating system and processor type.",
     "placeholders": {
       "platform": "Operating system name, shown verbatim: 'Windows', 'macOS' or 'Linux'",
       "arch": "Processor architecture, shown verbatim, e.g. 'x64', 'x86', 'arm64'"

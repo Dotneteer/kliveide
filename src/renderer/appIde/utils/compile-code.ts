@@ -11,6 +11,8 @@ import { outputNavigateAction, writeErrorMessageWithLinks } from "@common/utils/
 import { SpectrumModelType } from "@main/z80-compiler/SpectrumModelTypes";
 import { CbmModelType } from "@main/m6502-compiler/CbmModelTypes";
 import { Z88DK_SETUP_ERROR_CODE } from "@main/z88dk-integration/z88dk-config";
+import { LZ80N_SETUP_ERROR_CODE } from "@main/lz80n-integration/lz80n-config";
+import type { MessageKey } from "@common/i18n/keys.generated";
 import { t } from "@common/i18n/i18n";
 import type { BuildDiagnostic } from "@common/automation/protocol";
 
@@ -36,6 +38,12 @@ import type { BuildDiagnostic } from "@common/automation/protocol";
  * the Klive version exports a NEX file for ZX Spectrum Next builds and locks the compiled source
  * list — so merging them is a design decision about what injection means, not de-duplication.
  */
+
+/** The build errors that say an external compiler is not set up: the link after them and what it runs. */
+const SETUP_LINKS: Record<string, { textKey: MessageKey; command: string } | undefined> = {
+  [Z88DK_SETUP_ERROR_CODE]: { textKey: "commands.compile.z88dkSetupLink", command: "z88dk-setup" },
+  [LZ80N_SETUP_ERROR_CODE]: { textKey: "commands.compile.lz80nSetupLink", command: "lz80n-setup" }
+};
 
 export function modelTypeToMachineType(model: SpectrumModelType): string | null {
   switch (model) {
@@ -203,13 +211,14 @@ export async function compileCode(
         err.message,
         err.isWarning ? "yellow" : "bright-red"
       );
-      // --- z88dk is not set up: one click opens its integration dialog (`Z88DK_SETUP_ERROR_CODE`)
-      if (err.errorCode === Z88DK_SETUP_ERROR_CODE) {
+      // --- An external compiler is not set up: one click opens its setup dialog
+      const setup = SETUP_LINKS[err.errorCode];
+      if (setup) {
         out.write(" ");
         out.color("bright-cyan");
         out.write(
-          t("commands.compile.z88dkSetupLink"),
-          () => void context.service.ideCommandsService.executeCommand("z88dk-setup"),
+          t(setup.textKey),
+          () => void context.service.ideCommandsService.executeCommand(setup.command),
           true
         );
         out.color(err.isWarning ? "yellow" : "bright-red");

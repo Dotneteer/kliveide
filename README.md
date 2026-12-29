@@ -31,7 +31,7 @@ BASIC, press one button, and watch your code run — or step through it — insi
   and TEC-1G trainer boards, the Z80-MBC2 with its CP/M disks, and the
   RC2014 kits.
   [All machines and models →](https://kliveide.net/en/reference/machine-types/)
-- **Languages** — the built-in Klive Z80 Assembler, plus Boriel BASIC (beta), SJASMPLUS, z88dk, and
+- **Languages** — the built-in Klive Z80 Assembler, plus Boriel BASIC (beta), SJASMPLUS, z88dk, LZ80N, and
   PASTA/80. [Languages →](https://kliveide.net/en/guides/languages/klive-z80-assembler/)
 - **One-click workflow** — compile, inject, run, or debug your program in the emulator from the editor.
 - **Debugger** — breakpoints with conditions, watches, memory and disassembly views, call stack,

@@ -640,6 +640,11 @@
     "context": "Clickable link in the IDE's Build output, after the error saying the z88dk C compiler is not set up; it opens the z88dk Integration dialog. z88dk is a product name, always lower case.",
     "maxChars": 24
   },
+  "commands.compile.lz80nSetupLink": "Set up LZ80N...",
+  "@commands.compile.lz80nSetupLink": {
+    "context": "Clickable link in the IDE's Build output, after the error saying the LZ80N compiler is not set up; it opens the LZ80N Integration dialog. LZ80N is a programming language's name.",
+    "maxChars": 24
+  },
   "commands.compile.programFileLoaded": "Loading {file} ({bytes} bytes) into the {machine}",
   "@commands.compile.programFileLoaded": {
     "context": "Build output after Run or Debug of a C program on a ZX80/ZX81: the program file the compiler wrote is being loaded into the machine.",

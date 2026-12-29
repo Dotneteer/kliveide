@@ -9,6 +9,8 @@ import { checkSourceAnnotations } from "@common/utils/source-annotations";
 import { createCompilerRegistry } from "@main/compiler-integration/compiler-registry";
 import { SJASMP_EXECUTABLE_PATH, SJASMP_INSTALL_FOLDER } from "@main/sjasmp-integration/sjasmp-config";
 import { getSjasmplusExecutableName } from "@main/sjasmp-integration/sjasmplus-resolver";
+import { LZ80N_EXECUTABLE_PATH } from "@main/lz80n-integration/lz80n-config";
+import { getLz80nExecutableName, resolveLz80nExecutable } from "@main/lz80n-integration/lz80n-resolver";
 import { Z88DK_INSTALL_FOLDER } from "@main/z88dk-integration/z88dk-config";
 import { resolveSettingsFilePath } from "@main/settings-path";
 import { CliError, EXIT_INTERNAL, usageError } from "./exit-codes";
@@ -29,6 +31,8 @@ export type CompileOptions = {
   sjasmplus?: string;
   /** `--z88dk <folder>`: the z88dk installation for a C build root */
   z88dk?: string;
+  /** `--lz80n <path>`: the `lz80nc` executable for an LZ80N build root */
+  lz80n?: string;
   /** `--use-ide-settings`: the IDE's user settings join the project's (Q4) */
   useIdeSettings?: boolean;
   /** `--machine` over the project's (the sjasmplus device follows it) */
@@ -112,6 +116,27 @@ export function resolveSjasmplus(options: CompileOptions, settings: Record<strin
   throw usageError("sjasmplus was not found: pass --sjasmplus <path>, set SJASMPLUS, or put sjasmplus on the PATH.");
 }
 
+/**
+ * The LZ80N compiler: `--lz80n`, then `LZ80N`, then the project's (or, with `--use-ide-settings`, the IDE's) setting
+ * when the file exists, then `lz80nc` on the PATH
+ * @throws CliError (exit code 3) with a one-line fix when there is none
+ */
+export function resolveLz80n(options: CompileOptions, settings: Record<string, any>, env: NodeJS.ProcessEnv, cwd: string): string {
+  const explicit = options.lz80n ?? env.LZ80N;
+  if (explicit) {
+    const full = path.resolve(cwd, explicit);
+    if (!fs.existsSync(full)) {
+      throw usageError(`The LZ80N compiler was not found at ${full} (${options.lz80n ? "--lz80n" : "LZ80N"}).`);
+    }
+    return full;
+  }
+  const configured = resolveLz80nExecutable({ readSetting: (key) => readPath(settings, key) });
+  if (configured && fs.existsSync(configured)) return configured;
+  const onPath = findOnPath(getLz80nExecutableName(), env);
+  if (onPath) return onPath;
+  throw usageError("The LZ80N compiler was not found: pass --lz80n <path>, set LZ80N, or put lz80nc on the PATH.");
+}
+
 /** The minimal `AppState` the compilers read (D5) */
 export function minimalAppState(
   project: CliProject,
@@ -156,7 +181,7 @@ export function relativeTo(file: string, folder: string): string {
 
 /**
  * Compiles the project's build root
- * @throws CliError (exit code 3) for a missing build root, an unknown language or no sjasmplus
+ * @throws CliError (exit code 3) for a missing build root, an unknown language or no sjasmplus or LZ80N compiler
  */
 export async function compileProject(project: CliProject, options: CompileOptions, env: NodeJS.ProcessEnv, cwd: string): Promise<CompileResult> {
   const file = buildRootPath(project);
@@ -171,6 +196,10 @@ export async function compileProject(project: CliProject, options: CompileOption
   if (language === "sjasmp") {
     const merged = { ...userSettings, ...projectSettings };
     writePath(projectSettings, SJASMP_EXECUTABLE_PATH, resolveSjasmplus(options, merged, env, cwd));
+  }
+  if (language === "lz80n") {
+    const merged = { ...userSettings, ...projectSettings };
+    writePath(projectSettings, LZ80N_EXECUTABLE_PATH, resolveLz80n(options, merged, env, cwd));
   }
   if (language === SINCLAIR_BASIC_LANGUAGE) {
     // --- The ROM check boots its 48K, 128K or +3 from the cores and ROMs next to the command line

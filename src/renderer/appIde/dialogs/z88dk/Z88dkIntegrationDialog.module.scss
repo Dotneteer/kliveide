@@ -39,6 +39,15 @@ $labelWidth: 78px;
   align-items: center;
   gap: 8px;
   min-width: 0;
+
+  // --- Buttons and checkbox labels keep their size on one line: the dropdown or the path gives way
+  button:not([role="combobox"]) {
+    flex-shrink: 0;
+  }
+
+  label {
+    white-space: nowrap;
+  }
 }
 
 .wrapValue {
@@ -77,6 +86,16 @@ $labelWidth: 78px;
 
 .pushRight {
   margin-left: auto;
+}
+
+// --- The control's own margin is for stacked forms; in a row it would sit off centre
+.checkboxRight {
+  flex: 0 0 auto;
+  margin-left: auto;
+
+  > div {
+    margin: 0;
+  }
 }
 
 // --- Secondary text. Dims the body color rather than using --color-label,

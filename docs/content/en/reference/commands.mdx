@@ -1333,6 +1333,24 @@ Exports the active annotations as a SkoolKit skool or control file.
 skool-export <file> [-ctl] [<from> <to>] [-bank <n>|all] [-split]
 ```
 
+## `lz80n-reset`
+
+Stores the folder of the [LZ80N](/en/guides/languages/lz80n/) compiler, without testing it.
+
+```
+lz80n-reset [<LZ80N compiler folder>]
+```
+
+The folder is the one that holds `lz80nc`. Without it, the command removes the LZ80N settings.
+
+## `lz80n-setup`
+
+Opens the LZ80N Integration dialog, which tests a compiler you have or downloads one.
+
+```
+lz80n-setup
+```
+
 ## `newp`
 
 This project creates a new Klive project and optionally opens it.

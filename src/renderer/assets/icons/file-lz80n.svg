@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!--
+    LZ80N source file: a filled tile that carries its own contrast, like file-sjasmp.svg (see its
+    comment). The navy recalls Lua, whose syntax LZ80N takes after; "LZ" tells it apart by shape.
+  -->
+  <rect x="2" y="2" width="20" height="20" rx="3" fill="#2F55B8" stroke="none"/>
+  <path fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
+        d="M6 7.5V16.5H10.2M13 7.5H18.2L13 16.5H18.2"/>
+</svg>

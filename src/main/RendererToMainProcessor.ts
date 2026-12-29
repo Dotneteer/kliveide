@@ -180,17 +180,20 @@ import { addUnitTestSupport, type AddUnitTestSupportResult } from "./unit-tests/
 import { cancelUnitTestRun, rememberCompilation, runUnitTestsInWorker } from "./unit-tests/unitTestService";
 import type { EmuContentSizeHints } from "@common/utils/emu-window-size";
 import type {
-  SjasmplusIntegrationApplyRequest,
-  SjasmplusReleaseDownloadRequest,
-  SjasmplusReleaseListRequest
-} from "@common/messaging/SjasmplusIntegration";
+  ToolIntegrationApplyRequest,
+  ToolReleaseDownloadRequest,
+  ToolReleaseListRequest
+} from "@common/messaging/ToolIntegration";
+import { EXTERNAL_TOOLS, type ExternalToolId } from "@common/tools/externalTools";
 import {
-  downloadSjasmplusRelease,
-  getSjasmplusPathSuggestions,
-  listSjasmplusReleases,
-  probeSjasmplusPath,
-  validateSjasmplusExecutable
-} from "./sjasmp-integration/sjasmplus-integration-service";
+  defaultDownloadFolder,
+  downloadToolRelease,
+  getToolPathSuggestions,
+  listToolReleases,
+  probeToolPath,
+  validateToolExecutable
+} from "./tool-install/external-tool-service";
+import { EXTERNAL_TOOL_SPECS } from "./tool-install/external-tools";
 import type { BorielSetupDecision } from "@common/messaging/BorielIntegration";
 import {
   borielSetupStatus,
@@ -200,11 +203,6 @@ import {
   setEffectiveBasicCompiler,
   useExistingBorielInstallation
 } from "./boriel-integration/boriel-main";
-import {
-  SJASMP_EXECUTABLE_PATH,
-  SJASMP_INSTALL_FOLDER,
-  SJASMP_VERSION
-} from "./sjasmp-integration/sjasmp-config";
 import type {
   Z88dkIntegrationApplyRequest,
   Z88dkReleaseDownloadRequest
@@ -1120,67 +1118,74 @@ class MainMessageProcessor {
     }
   }
 
-  probeSjasmplusPath(itemPath: string) {
-    return probeSjasmplusPath(
+  probeToolPath(tool: ExternalToolId, itemPath: string) {
+    return probeToolPath(
+      EXTERNAL_TOOL_SPECS[tool],
       itemPath,
       mainStore.getState().isWindows ?? (process.platform === "win32")
     );
   }
 
-  getSjasmplusPathSuggestions() {
-    return getSjasmplusPathSuggestions(
+  getToolPathSuggestions(tool: ExternalToolId) {
+    return getToolPathSuggestions(
+      EXTERNAL_TOOL_SPECS[tool],
       process.env.PATH ?? "",
       mainStore.getState().isWindows ?? (process.platform === "win32")
     );
   }
 
-  async listSjasmplusReleases(request?: SjasmplusReleaseListRequest) {
-    return await listSjasmplusReleases(request);
+  getToolDefaultDownloadFolder(tool: ExternalToolId) {
+    return defaultDownloadFolder(EXTERNAL_TOOL_SPECS[tool]);
   }
 
-  async downloadSjasmplusRelease(request: SjasmplusReleaseDownloadRequest) {
-    return await downloadSjasmplusRelease(request, {
+  async listToolReleases(tool: ExternalToolId, request?: ToolReleaseListRequest) {
+    return await listToolReleases(EXTERNAL_TOOL_SPECS[tool], request);
+  }
+
+  async downloadToolRelease(tool: ExternalToolId, request: ToolReleaseDownloadRequest) {
+    return await downloadToolRelease(EXTERNAL_TOOL_SPECS[tool], request, {
       isWindows: mainStore.getState().isWindows ?? (process.platform === "win32")
     });
   }
 
-  async validateSjasmplusExecutable(executablePath: string) {
-    return await validateSjasmplusExecutable(executablePath);
+  async validateToolExecutable(tool: ExternalToolId, executablePath: string) {
+    return await validateToolExecutable(EXTERNAL_TOOL_SPECS[tool], executablePath);
   }
 
-  async applySjasmplusIntegration(request: SjasmplusIntegrationApplyRequest) {
+  async applyToolIntegration(tool: ExternalToolId, request: ToolIntegrationApplyRequest) {
+    const { name, settings } = EXTERNAL_TOOLS[tool];
     if (!request || typeof request !== "object") {
-      throw new Error("Invalid SJASMPLUS integration request.");
+      throw new Error(`Invalid ${name} integration request.`);
     }
     const { scope, installFolder, executablePath, version } = request;
     if (scope !== "user" && scope !== "project") {
-      throw new Error("Invalid SJASMPLUS integration scope.");
+      throw new Error(`Invalid ${name} integration scope.`);
     }
     if (!installFolder || !executablePath) {
-      throw new Error("SJASMPLUS install folder and executable path are required.");
+      throw new Error(`${name} install folder and executable path are required.`);
     }
 
     if (scope === "project" && !mainStore.getState().project?.isKliveProject) {
-      throw new Error("You need a Klive project loaded to save SJASMPLUS project settings.");
+      throw new Error(`You need a Klive project loaded to save ${name} project settings.`);
     }
 
     if (scope === "user") {
       appSettings.userSettings ??= {};
-      _.set(appSettings.userSettings, SJASMP_INSTALL_FOLDER, installFolder);
-      _.set(appSettings.userSettings, SJASMP_EXECUTABLE_PATH, executablePath);
+      _.set(appSettings.userSettings, settings.installFolder, installFolder);
+      _.set(appSettings.userSettings, settings.executablePath, executablePath);
       if (version) {
-        _.set(appSettings.userSettings, SJASMP_VERSION, version);
+        _.set(appSettings.userSettings, settings.version, version);
       } else {
-        _.unset(appSettings.userSettings, SJASMP_VERSION);
+        _.unset(appSettings.userSettings, settings.version);
       }
       this.dispatch(saveUserSettingAction({ ...appSettings.userSettings }));
       saveAppSettings();
       return;
     }
 
-    this.dispatch(applyProjectSettingAction(SJASMP_INSTALL_FOLDER, installFolder));
-    this.dispatch(applyProjectSettingAction(SJASMP_EXECUTABLE_PATH, executablePath));
-    this.dispatch(applyProjectSettingAction(SJASMP_VERSION, version));
+    this.dispatch(applyProjectSettingAction(settings.installFolder, installFolder));
+    this.dispatch(applyProjectSettingAction(settings.executablePath, executablePath));
+    this.dispatch(applyProjectSettingAction(settings.version, version));
     await saveKliveProject();
   }
 

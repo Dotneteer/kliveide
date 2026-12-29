@@ -753,6 +753,22 @@
     "context": "Option of the 'Optimisation' setting: no optimisation.",
     "maxChars": 24
   },
+  "settings.integrations.lz80n.title": "LZ80N",
+  "@settings.integrations.lz80n.title": {
+    "context": "Settings dialog, Integrations page, 'LZ80N compiler' group: label of a file setting (shows the compiler's path, with a Configure button beside it). LZ80N is a programming language's name."
+  },
+  "settings.integrations.lz80n.description": "The LZ80N compiler that builds .lz80n files for the ZX Spectrum Next: use one you have, or download a release",
+  "@settings.integrations.lz80n.description": {
+    "context": "Help text under the setting 'LZ80N' (Settings dialog, Integrations page). Wraps over several lines."
+  },
+  "settings.integrations.lz80nOptimize.title": "Optimize the program",
+  "@settings.integrations.lz80nOptimize.title": {
+    "context": "Settings dialog, Integrations page, 'LZ80N compiler' group: label of a switch, on by default. Shown only while a project is open."
+  },
+  "settings.integrations.lz80nOptimize.description": "Lets the compiler shorten the assembly it generates. Saved in the project.",
+  "@settings.integrations.lz80nOptimize.description": {
+    "context": "Help text under the setting 'Optimize the program' (LZ80N compiler group, Settings dialog)."
+  },
   "settings.group.startup": "Startup",
   "@settings.group.startup": {
     "context": "Group heading in the Settings dialog (General page). The style shows it in capitals; write it in your language's normal case.",
@@ -906,6 +922,11 @@
   "settings.group.cCompiler": "C compiler",
   "@settings.group.cCompiler": {
     "context": "Group heading in the Settings dialog (Integrations page). The style shows it in capitals; write it in your language's normal case.",
+    "maxChars": 28
+  },
+  "settings.group.lz80n": "LZ80N compiler",
+  "@settings.group.lz80n": {
+    "context": "Group heading in the Settings dialog (Integrations page). The style shows it in capitals; write it in your language's normal case. LZ80N is a programming language's name.",
     "maxChars": 28
   },
   "settings.page.general": "General",

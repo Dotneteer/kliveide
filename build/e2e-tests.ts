@@ -55,6 +55,8 @@ export const E2E_CORE_TESTS: string[] = [
   "test/cli/klive-run-e2e.test.ts",
   // --- z88dk programs (committed zcc output) on the cores (`dev/plans/Z88DK_INTEGRATION_PLAN.md` §3)
   "test/z88dk/**/*.core.test.ts",
+  // --- An LZ80N program (committed lz80nc output) on the Next core
+  "test/lz80n-int/*.core.test.ts",
 
   // --- Mixed folders: the files that run a core
   "test/audio/AudioIntegration.test.ts",
