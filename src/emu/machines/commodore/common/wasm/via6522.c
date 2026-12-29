@@ -12,7 +12,8 @@
  * cites; VICE's `drive/viavarious/via1` reads $0000 from a one-shot cleared to $0000 on real 1541s), but a time-out
  * flags and toggles PB7 only while the timer is armed: a write of T1C-H arms it, a one-shot's time-out disarms it,
  * and a free-running timer stays armed. A timed-out one-shot switched to free-running therefore stays silent
- * (`via3a`, `via10` on real 1541s; step 6g). T2 never reloads; a switch of its mode (ACR bit 5) acts a
+ * (`via3a`, `via10` on real 1541s; step 6g). T2 reloads only where it clocks the shift
+ * register, and there its low byte alone; a switch of its mode (ACR bit 5) acts a
  * cycle late, both ways (`via1`, `via9`). PB7 under T1 reads as the timer's output whatever DDRB bit 7 says (`via10`). The IRQ output follows a set flag `VIA_IRQ_DELAY`
  * cycles later. The constants DRIVE_1541.md R6 calls quirks are named below, so the VICE testprogs can settle them.
  *
@@ -45,11 +46,13 @@ typedef struct Via6522 {
   uint8_t t1Armed, t2Armed;     /* a flag is still due from the last write of the high byte */
   uint8_t pb7;                  /* T1's PB7 output (ACR bit 7) */
   uint8_t t2Pb6;                /* PB6 as T2 last saw it (pulse counting) */
+  uint8_t t2Reload;             /* under the shift register: the low byte reloads at the next count, after its $FF */
   uint8_t t2Pulses;             /* ACR bit 5 as T2 counts by it: the last cycle's (a mode switch acts a cycle late) */
   /* --- Shift register */
   uint8_t srCount;              /* bits left in the current byte (0: stopped) */
   uint8_t srClock;              /* CB1 as the internal shift clock drives it */
-  uint8_t srDivider;            /* T2's low byte as the shift rate divider */
+  uint8_t srEdge;               /* T2 reloaded: its shift clock edge is due in this tick */
+  uint8_t srWait;               /* the phi2 clock starts a cycle after the access that starts a byte */
   uint8_t cb2Out;               /* CB2 driven by the shift register (out modes) */
   /* --- Handshake lines: the inputs as last seen, the outputs */
   uint8_t ca1In, ca2In, cb1In, cb2In;
@@ -69,12 +72,12 @@ static void via6522Reset(Via6522 *v) {
   v->orb = v->ora = v->ddrb = v->ddra = 0;
   v->acr = v->pcr = v->ifr = v->ier = 0;
   v->t2Pulses = 0;
-  v->t1Loaded = v->t2Loaded = v->t1Reload = 0;
+  v->t1Loaded = v->t2Loaded = v->t1Reload = v->t2Reload = 0;
   v->t1Armed = v->t2Armed = 0;
   v->pb7 = 1;
   v->srCount = 0;
   v->srClock = 1;
-  v->srDivider = 0;
+  v->srEdge = v->srWait = 0;
   v->cb2Out = 1;
   v->ca2Out = v->cb2HsOut = 1;
   v->ca2Pulse = v->cb2Pulse = 0;
@@ -219,10 +222,19 @@ static inline void via6522ShiftClock(Via6522 *v) {
   via6522ShiftEdge(v, v->srClock);
 }
 
+/* The shift register's modes that T2 clocks: in and out for 8 bits, and out without end */
+static inline uint8_t via6522ShiftsByT2(const Via6522 *v) {
+  const uint8_t mode = (uint8_t)((v->acr >> 2) & 7u);
+  return (uint8_t)(mode == 1u || mode == 4u || mode == 5u);
+}
+
+/* An access to SR starts a byte, but leaves one in progress alone (`VIC20/via_sr`'s dumps of a real machine, which read SR
+   every 7 cycles in every mode) */
 static inline void via6522ShiftStart(Via6522 *v) {
+  if (v->srCount) return;
   v->srCount = 8;
   v->srClock = 1;
-  v->srDivider = v->t2LatchLow;
+  v->srWait = 1;
 }
 
 /* --- Register access */
@@ -324,6 +336,7 @@ static void via6522Write(Via6522 *v, uint8_t reg, uint8_t value) {
       v->t2Counter = (uint16_t)((value << 8) | v->t2LatchLow);
       v->ifr &= (uint8_t)~VIA_IF_T2;
       v->t2Loaded = 1;
+      v->t2Reload = 0;
       v->t2Armed = 1;
       break;
     case 0xA:
@@ -334,6 +347,7 @@ static void via6522Write(Via6522 *v, uint8_t reg, uint8_t value) {
     case 0xB: {
       const uint8_t wasPb7 = (uint8_t)(v->acr & 0x80u);
       v->acr = value;
+      if (!via6522ShiftsByT2(v)) v->t2Reload = v->srEdge = 0;
       /* --- PB7 under T1 starts high when the mode is entered */
       if ((value & 0x80u) && !wasPb7) v->pb7 = 1;
       break;
@@ -405,46 +419,41 @@ static void via6522Tick(Via6522 *v) {
     v->t1Counter = (uint16_t)(v->t1Counter - 1u);
   }
 
-  /* --- T2: one-shot timed (ACR bit 5 = 0), or counting PB6's negative edges; it never reloads */
+  /* --- T2: one-shot timed (ACR bit 5 = 0), or counting PB6's negative edges. Alone it never reloads. Where it clocks the
+     shift register, its low byte does: a count past 0 leaves $FF and borrows from the high byte as ever, and the next
+     count takes the latch; the shift clock's edge follows a cycle later, so one comes every N + 2 cycles (`VIC20/via_wrap`, `VIC20/via_sr`). The
+     flag comes when the whole counter passes 0 (`via20`, `via21` on real 1541s) */
   const uint8_t pb6 = (uint8_t)((via6522PinsB(v) >> 6) & 1u);
+  const uint8_t t2ShiftClock = v->srEdge;
+  v->srEdge = 0;
   if (v->t2Loaded) {
     v->t2Loaded = 0;
-  } else if (!v->t2Pulses && (((v->acr >> 2) & 7u) == 1u || ((v->acr >> 2) & 7u) == 4u || ((v->acr >> 2) & 7u) == 5u)) {
-    /* --- Timing the shift register (SR modes 1, 4, 5): the low byte reloads from its latch at each time-out and the
-       high byte counts the time-outs; the flag comes when the high byte passes 0 (`via20`, `via21` on real 1541s) */
-    if ((v->t2Counter & 0xFFu) == 0) {
-      const uint8_t high = (uint8_t)(v->t2Counter >> 8);
-      if (high == 0 && v->t2Armed) {
+  } else if (!v->t2Pulses || (v->t2Pb6 && !pb6)) {
+    if (v->t2Reload) {
+      v->t2Reload = 0;
+      v->srEdge = 1;
+      v->t2Counter = (uint16_t)((v->t2Counter & 0xFF00u) | v->t2LatchLow);
+    } else {
+      if (v->t2Counter == 0 && v->t2Armed) {
         v->t2Armed = 0;
         v->ifr |= VIA_IF_T2;
       }
-      v->t2Counter = (uint16_t)((((high - 1u) & 0xFFu) << 8) | v->t2LatchLow);
-    } else {
-      v->t2Counter--;
+      if ((v->t2Counter & 0xFFu) == 0 && via6522ShiftsByT2(v)) v->t2Reload = 1;
+      v->t2Counter = (uint16_t)(v->t2Counter - 1u);
     }
-  } else if (!v->t2Pulses || (v->t2Pb6 && !pb6)) {
-    if (v->t2Counter == 0 && v->t2Armed) {
-      v->t2Armed = 0;
-      v->ifr |= VIA_IF_T2;
-    }
-    v->t2Counter = (uint16_t)(v->t2Counter - 1u);
   }
   v->t2Pb6 = pb6;
   /* --- A switch of T2's mode acts from the next cycle, both ways (`via1` G, `via9` on real 1541s) */
   v->t2Pulses = (uint8_t)((v->acr >> 5) & 1u);
 
-  /* --- The shift register's internal clocks: phi2 (modes 2, 6) every cycle, T2's rate (1, 4, 5) at each time-out
-     of T2's low byte, reloaded from its latch */
+  /* --- The shift register's internal clocks: phi2 (modes 2, 6), whose first edge comes a cycle after the access, or T2
+     (1, 4, 5) */
   const uint8_t srMode = (uint8_t)((v->acr >> 2) & 7u);
   if ((srMode == 2 || srMode == 6) && v->srCount) {
+    if (v->srWait) v->srWait = 0;
+    else via6522ShiftClock(v);
+  } else if (t2ShiftClock && (v->srCount || srMode == 4)) {
     via6522ShiftClock(v);
-  } else if ((srMode == 1 || srMode == 4 || srMode == 5) && (v->srCount || srMode == 4)) {
-    if (v->srDivider == 0) {
-      v->srDivider = v->t2LatchLow;
-      via6522ShiftClock(v);
-    } else {
-      v->srDivider--;
-    }
   }
   if (!v->srCount && srMode != 4) v->srClock = 1;
 

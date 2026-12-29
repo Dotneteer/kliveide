@@ -46,7 +46,7 @@ import { isTapProblem, readTap } from "@emu/machines/commodore/TapFile";
 import { describeTapProblem } from "@common/commodore/tapProblems";
 import { getEmuApi } from "@messaging/MainToEmuMessenger";
 import { logEmuEvent } from "./registeredMachines";
-import { insertC64DiskFromFile } from "./machine-menus/c64-disk-menus";
+import { insertCbmDiskFromFile } from "./machine-menus/cbm-disk-menus";
 import { setC64CartridgeFile } from "./machine-menus/c64-cart-menus";
 import { MachineControllerState } from "@abstractions/MachineControllerState";
 import { getIdeApi } from "@messaging/MainToIdeMessenger";
@@ -383,7 +383,7 @@ async function loadC64Tape(filename: string): Promise<string | undefined> {
 async function loadC64Disk(window: BrowserWindow | undefined, filename: string): Promise<string | undefined> {
   const refusal = c64Refusal("iec");
   if (refusal) return refusal;
-  const error = await insertC64DiskFromFile(window, filename);
+  const error = await insertCbmDiskFromFile(window, filename);
   if (error) return error;
   await getEmuApi().issueMachineCommand("restart");
   await getEmuApi().issueMachineCommand("custom", "loadAndRunDisk");

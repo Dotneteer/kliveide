@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import type { CbmRomId } from "@common/commodore/cbmRoms";
+import { d64ToGcr, HALF_TRACKS, type GcrDisk } from "@emu/machines/commodore/D64File";
 
 import { readCbmRom } from "../commodore/roms";
 import { buildTestRom, STORE_ROUTINE, type TestRomOptions } from "../commodore/testRom";
@@ -222,6 +223,47 @@ export class Vic20Session {
     const run = [0x52, 0x55, 0x4e, 0x0d]; // --- PETSCII "RUN" and RETURN
     this.ram.set(run, 0x0277);
     this.ram[0xc6] = run.length;
+    return this;
+  }
+
+  /** Puts a D64 image into drive 8: its GCR tracks uploaded into the core */
+  mountD64(image: Uint8Array, writeProtected = false): this {
+    const memory = () => new Uint8Array(this.x.memory.buffer);
+    d64ToGcr(image).halfTracks.forEach((track, halfTrack) => {
+      if (track) memory().set(track.bytes, this.x.vic20DiskTrackPtr(halfTrack));
+      this.x.vic20DiskSetTrackBits(halfTrack, track ? track.bits : 0);
+    });
+    this.x.vic20DiskInsert(writeProtected ? 1 : 0);
+    return this;
+  }
+
+  /** The disk in drive 8 as it is now, a write in progress included */
+  readDisk(): GcrDisk {
+    this.x.vic20DiskFlush();
+    const halfTracks: GcrDisk["halfTracks"] = [];
+    let tracks = 0;
+    for (let halfTrack = 0; halfTrack < HALF_TRACKS; halfTrack++) {
+      const bits = this.x.vic20DiskGetTrackBits(halfTrack);
+      const at = this.x.vic20DiskTrackPtr(halfTrack);
+      const bytes = () => new Uint8Array(this.x.memory.buffer, at, Math.ceil(bits / 8)).slice();
+      halfTracks.push(bits ? { bytes: bytes(), bits } : undefined);
+      if (bits && !(halfTrack & 1)) tracks = halfTrack / 2 + 1;
+    }
+    return { halfTracks, tracks };
+  }
+
+  /** Types a BASIC line and runs until the KERNAL waits for a key again; what drive 8 does takes thousands of frames */
+  command(line: string, limit: RunLimit = { maxFrames: 6000 }): this {
+    this.typeText(line + "\n");
+    return this.runUntil(() => this.isWaitingForKey(), limit, `the end of ${line}`);
+  }
+
+  /** Runs until drive 8's motor has been off for a second: the DOS has finished */
+  untilDriveIdle(maxFrames = 3000): this {
+    for (let frame = 0, off = 0; frame < maxFrames && off < 60; frame += 10) {
+      this.runFrames(10);
+      off = this.x.vic20GetDriveVia2PortB() & 0x04 ? 0 : off + 10;
+    }
     return this;
   }
 

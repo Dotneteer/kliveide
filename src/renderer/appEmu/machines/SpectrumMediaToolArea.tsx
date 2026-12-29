@@ -4,14 +4,14 @@ import { useSelector } from "@renderer/core/RendererProvider";
 import { useMainApi } from "@renderer/core/MainApi";
 import { reportMessagingError } from "@renderer/reportError";
 import { useT } from "@common/i18n/useT";
-import { MC_DISK_SUPPORT, MC_SAM_DRIVES, MC_TVC_HBF, MI_C64, MI_SAM_COUPE, MI_TIMEX } from "@common/machines/constants";
+import { MC_DISK_SUPPORT, MC_SAM_DRIVES, MC_TVC_HBF, MI_C64, MI_SAM_COUPE, MI_TIMEX, MI_VIC20 } from "@common/machines/constants";
 import { decodeCbmDriveStatus } from "@common/commodore/driveStatus";
 import { decodeCbmTapeStatus } from "@common/commodore/tapeStatus";
 import { MEDIA_C64_CARTRIDGE, MEDIA_DOCK, MEDIA_MICRODRIVES, MEDIA_TAPE } from "@common/structs/project-const";
 import { hasInterface1 } from "@common/machines/interface1";
 import { getTimexModel } from "@emu/machines/timex/timexModels";
 import styles from "./SpectrumMediaToolArea.module.scss";
-import { describeC64Media, describeSpectrumMedia, SpectrumMediaCard } from "./spectrumMedia";
+import { describeC64Media, describeSpectrumMedia, describeVic20Media, SpectrumMediaCard } from "./spectrumMedia";
 
 /**
  * The ZX Spectrum 48K/128K/+2E/+3E media strip under the emulator screen: which tape file and,
@@ -42,14 +42,17 @@ export const SpectrumMediaToolArea = () => {
     hasInterface1(s.emulatorState?.machineId, s.emulatorState?.modelId, s.emulatorState?.config)
   );
   const motors = useSelector((s) => s.emulatorState?.microdriveMotors ?? 0);
-  // --- The C64's drive 8: its motor, LED and head (step 7k)
+  // --- A Commodore machine's drive 8: its motor, LED and head (step 7k)
   const isC64 = useSelector((s) => s.emulatorState?.machineId === MI_C64);
+  const isVic20 = useSelector((s) => s.emulatorState?.machineId === MI_VIC20);
   const modelId = useSelector((s) => s.emulatorState?.modelId);
   const driveStatus = useSelector((s) => s.emulatorState?.driveStatus ?? 0);
   // --- Its Datasette: the key, the motor and the counter (step 7m)
   const tapeStatus = useSelector((s) => s.emulatorState?.tapeStatus ?? 0);
   const cards = isC64
     ? describeC64Media(media, decodeCbmDriveStatus(driveStatus), decodeCbmTapeStatus(tapeStatus), modelId)
+    : isVic20
+    ? describeVic20Media(media, decodeCbmDriveStatus(driveStatus))
     : describeSpectrumMedia(media, diskDrives as number, dock, interface1 ? { motors } : undefined);
   return (
     <div className={styles.mediaTools}>

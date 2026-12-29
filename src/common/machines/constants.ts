@@ -46,8 +46,12 @@ export const MEDIA_INFO_MACHINE_IDS: string[] = [
   MI_HT1080Z,
   MI_TVC,
   MI_SAM_COUPE,
-  MI_C64
+  MI_C64,
+  MI_VIC20
 ];
+
+/** The Commodore machines, whose serial port has drive 8 (`CbmMachineBase.ts`); a model may lack the port */
+export const CBM_MACHINE_IDS: string[] = [MI_C64, MI_VIC20];
 
 /**
  * The machines with a raster beam the emulator can show on its paused screen

@@ -53,7 +53,7 @@ import { loadVic20Wasm, type Vic20WasmLoaderOptions, type Vic20WasmRuntime } fro
  * model's ROMs, fits the RAM expansion, crops the TV window out of the core's frame buffer and maps its colour indices
  * to RGBA, puts host keys on the keyboard matrix, and plugs the host's joystick and mouse into the control port.
  *
- * Still to come, each in its step: drive 8 (9h), the Datasette and cartridges (9i),
+ * Still to come, each in its step: the Datasette and cartridges (9i),
  * the history, state files and reverse debugging (9j), Run (9k).
  */
 
@@ -82,6 +82,8 @@ export class Vic20WasmV2Machine
   protected readonly kernal = VIC20_KERNAL;
   protected readonly commodoreKey = Vic20KeyCode.Cbm;
   protected readonly driveSoundSetting = MC_VIC20_DRIVE_SOUND;
+  /** Without `,1`: BASIC's start depends on the RAM fitted, and the KERNAL moves the program to it, so RUN finds it */
+  protected override readonly diskLoadCommand = 'LOAD"*",8';
   protected override readonly firstRasterCycle = 0;
   readonly reverseFrameExport = "vic20ExecuteHostFrame";
 
@@ -98,10 +100,10 @@ export class Vic20WasmV2Machine
   protected get nominalFrameTacts(): number {
     return this.timing.cyclesPerLine * this.timing.lines;
   }
-  /** Drive 8 comes with step 9h, the Datasette with 9i */
   protected get hasDrive8(): boolean {
-    return false;
+    return true;
   }
+  /** The Datasette comes with step 9i */
   protected get hasDatasette(): boolean {
     return false;
   }
@@ -149,6 +151,7 @@ export class Vic20WasmV2Machine
     runtime.basic.set((await this.loadCbmRom(VIC20_BASIC_ROM)).subarray(0, 0x2000));
     runtime.kernal.set((await this.loadCbmRom(this.profile.kernal)).subarray(0, 0x2000));
     runtime.chargen.set((await this.loadCbmRom(this.profile.chargen)).subarray(0, 0x1000));
+    await this.loadDriveRom();
     this.powerOnCore();
     this.attachMedia();
     this.applyPortDevices();

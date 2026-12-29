@@ -117,6 +117,8 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
   protected abstract readonly commodoreKey: number;
   /** The machine setting that turns drive 8's sounds on */
   protected abstract readonly driveSoundSetting: string;
+  /** What Load and Run Disk in Drive 8 types before RUN */
+  protected readonly diskLoadCommand: string = 'LOAD"*",8,1';
   /** The CPU's clock, and the video's cycles per line and per frame before the core is loaded */
   protected abstract get clockHz(): number;
   protected abstract get cyclesPerLine(): number;
@@ -303,6 +305,7 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
     this.clockMultiplier = 1;
     this.emulatedKeyStrokes.length = 0;
     this.typing = [];
+    this.driveStarting = true;
     this.executionContext.lastTerminationReason = null;
     this.setTactsInFrame(this.nominalFrameTacts);
     this.cbm?.reset();
@@ -1029,7 +1032,7 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
 
   override async executeCustomCommand(command: string): Promise<any> {
     if (command === "loadAndRunDisk") {
-      this.typeWhenWaiting(['LOAD"*",8,1\r', "RUN\r"]);
+      this.typeWhenWaiting([`${this.diskLoadCommand}\r`, "RUN\r"]);
       return;
     }
     // --- Machine › Tape › Record (step 7m): RECORD & PLAY on a blank tape
@@ -1057,6 +1060,8 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
 
   /** The lines to type, each when the KERNAL waits for a key again (after the one before has run) */
   private typing: number[][] = [];
+  /** Since a reset, drive 8 has not been seen idle: its motor runs through the DOS's own power-on test */
+  private driveStarting = true;
 
   /** Queues lines (ASCII capitals, digits and signs: their PETSCII codes are the same; \r ends a line) */
   typeWhenWaiting(lines: string[]): void {
@@ -1065,7 +1070,9 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
 
   /**
    * Before a frame: when the KERNAL waits for a key (its key-wait loop, `kernal.keyWait`, with an empty buffer, as the
-   * test harness checks), the next up-to-10 characters go into the buffer ($0277, the count at $C6)
+   * test harness checks), the next up-to-10 characters go into the buffer ($0277, the count at $C6). A line for drive 8
+   * waits until the drive has started: the VIC-20 is at READY half a second before it, and a KERNAL that calls it in
+   * between waits for ever, on xvic as here (`dev/plans/commodore/VIC20.md`, 9h)
    */
   private typeIntoKeyboardBuffer(): void {
     const line = this.typing[0];
@@ -1074,6 +1081,10 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
     const pc = this.cbm!.getCpuPc();
     const { keyWait } = this.kernal;
     if (pc < keyWait.from || pc > keyWait.to || runtime.ram[0xc6] !== 0) return;
+    if (this.driveStarting && String.fromCharCode(...line).includes(",8")) {
+      if (this.cbm!.getDriveField(CBM_DRIVE_F.motor)) return;
+      this.driveStarting = false;
+    }
     const chunk = line.splice(0, KEYBOARD_BUFFER_SIZE);
     writeCoreBytes(runtime, runtime.ram, chunk, 0x0277);
     writeCoreBytes(runtime, runtime.ram, [chunk.length], 0xc6);

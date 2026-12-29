@@ -4,8 +4,8 @@ One C/WASM core for the VIC-20 and the VIC-1001 (`dev/plans/commodore/VIC20.md`,
 `npm run build:vic20-wasm` into `dist/vic20.wasm`. Klive's own code, written from the research pack
 `dev/research/commodore/VIC20.md` (VIC20 §n in the comments). Read `../../common/wasm/README.md` for the shared parts.
 
-**State: step 9g.** It boots every KERNAL to READY in every RAM configuration, its picture is exact to the dot, and it has its sound and its
-control port. The table's last column says what is still to come; the steps are the plan's §8.
+**State: step 9h.** It boots every KERNAL to READY in every RAM configuration, its picture is exact to the dot, and it has its sound, its
+control port and drive 8. The table's last column says what is still to come; the steps are the plan's §8.
 
 | File | What | Still to come |
 |---|---|---|
@@ -38,8 +38,12 @@ control port. The table's last column says what is still to come; the steps are 
   AND of whoever answers, a write reaches them all. That `$9010-$903F` reach the VIC too is xvic's word alone.
 - **VIA1** ($9110) interrupts through /NMI, RESTORE on its CA1; **VIA2** ($9120) through /IRQ, the keyboard on its ports
   and the 60 Hz jiffy on its timer 1. A low spreads through every chain of pressed keys (ghosting).
-- **The serial bus** is wired with the VIC-20's inversions and drive 8 runs on it, but step 9h proves it: nothing here has
-  loaded from a disk yet.
+- **The serial bus** has the VIC-20's inversions (VIA1 PA7 is ATN out, PA0 and PA1 read CLK and DATA; VIA2's CA2 and CB2 pull
+  them), and drive 8 is the shared 1541, at 16 000 000 / 17 734 475 drive cycles per CPU cycle on PAL and 14 000 000 /
+  14 318 181 on NTSC. The disks the DOS writes here are byte for byte those of xvic (`disks.json`).
+- **The VIC-20 is at READY before its drive is.** For about 20 frames the DOS still runs its power-on test, and a KERNAL
+  that calls it in that time waits for ever at SEARCHING FOR. xvic stops the same way, so the core leaves it so; the
+  host's Load and Run waits until the drive's motor has stopped.
 
 ## When a register is looked at
 
@@ -133,10 +137,9 @@ gives colour indices for every dot of the frame.
 - The harness `test/harness/vic20/` (read its README), the tests `test/vic20-hw/`.
 - `npm run check:vic20-wasm-size` holds the artifact's size, `npm run benchmark:vic20-wasm` measures the speed (M2's gate
   is 10x real time with drive 8): 19x with the drive and 31x without it after step 9f (2026-12-29, the author's Mac),
-  sound included; the same after step 9g.
+  sound included; the same after steps 9g and 9h.
 - `test/harness/vic20/runViceTestprogs.ts` runs VICE's testprogs; `xvic-testprogs-pass.txt` and `xvic-testprogs-known.txt` here
-  pin every automatic entry of xvic's list. Open: eight `via_sr` entries and `via_T2wrap2a`, which use a shift register
-  clocked by timer 2. The dumps show T2's low byte itself counting the shift clock and reloading from its latch;
-  `via6522.c` has a divider of its own.
-- `dev/scripts/vic20-picture-oracle.ts` records xvic's pictures, `vic20-sound-oracle.ts` its sounds, `vic20-input-oracle.ts` what its VIAs read
+  pin every automatic entry of xvic's list. None fails; what is left is skipped, and the list says why.
+- `dev/scripts/vic20-picture-oracle.ts` records xvic's pictures, `vic20-sound-oracle.ts` its sounds, `vic20-input-oracle.ts` what its VIAs read,
+  `vic20-disk-oracle.ts` the disks it writes
   (`test/vic20-hw/xvic-references/README.md`).

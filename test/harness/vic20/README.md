@@ -24,6 +24,9 @@ expect(vic.screenText()).toContain(" 5");
   VIC register as written.
 - The control port: `x.vic20SetJoystick(switches)` (`JOY` in `vicInput.ts`), `x.vic20SetPot(x, y)`, `x.vic20SetLightPenAt(dot,
   line)`. `setLightPen(low)` pulls the light pen's line; `autostartPrg(prg)` puts a program in memory at READY and types RUN.
+- Drive 8: `mountD64(image)` puts a disk in it and `readDisk()` reads the disk back as a D64; `command(line)` types a line and waits
+  for READY, `untilDriveIdle()` until the motor stops. Boot, then wait before the first disk command (the core's README, "The
+  hardware model": the DOS is not ready yet).
 - `typeText` types through the matrix (`keys.ts`, read from the running KERNAL).
 - `frame()` is the frame buffer: one colour index a dot, every cycle (4 dots) of every line (284 x 312 on PAL, 260 x 261
   on NTSC).
@@ -33,7 +36,7 @@ cases and compares them with xvic's (`test/vic20-hw/xvic-references/README.md`).
 compares scans with real machines' dumps; `runViceTestprogs.ts` reports them and, with `PIN=1`, rewrites the lists.
 
 `vicSounds.ts` lists the sound cases, plays them on the core and measures a recording, Klive's or xvic's. `vicInput.ts` has
-the ROM that reads the control port, for Klive and xvic alike.
+the ROM that reads the control port, for Klive and xvic alike, and `vicDisk.ts` the disk sessions both run.
 
 `machine.ts` creates the IDE's host instead (`createVic20Machine(config, modelId)`, `bootMachineToBasic`,
 `machineScreenText`), for tests of what the host adds to the core: `test/vic20-hw/machine-host.test.ts`.

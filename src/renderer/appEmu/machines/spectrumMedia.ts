@@ -147,7 +147,7 @@ function datasetteCard(media: MediaState | undefined, tape: CbmTapeStatus): Spec
 }
 
 /**
- * A Commodore machine's drive 8 card (step 7k), a 1541: the media store's disk A (`c64-disk-menus.ts`), the motor, the
+ * A Commodore machine's drive 8 card (step 7k), a 1541: the media store's disk A (`cbm-disk-menus.ts`), the motor, the
  * activity LED and the track under the head.
  */
 function drive8Card(media: MediaState | undefined, drive: CbmDriveStatus): SpectrumMediaCard {
@@ -195,4 +195,9 @@ export function describeC64Media(
       emptyText: t("emu.media.cartridge.empty")
     }
   ];
+}
+
+/** Describes the VIC-20's media strip: drive 8 (`dev/plans/commodore/VIC20.md` step 9h); the tape and cartridge come in 9i */
+export function describeVic20Media(media: MediaState | undefined, drive: CbmDriveStatus): SpectrumMediaCard[] {
+  return [drive8Card(media, drive)];
 }

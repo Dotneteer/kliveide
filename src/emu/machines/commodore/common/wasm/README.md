@@ -29,8 +29,8 @@ Klive's own code from the data sheet's description as `dev/research/commodore/DR
   free-running stays silent until T1C-H is written (`drive/viavarious/via3a`, `via10` on real 1541s, step 6g; `via1`
   reads $0000 from a one-shot cleared to $0000, so it does reload). T2 never reloads and counts PB6's negative edges
   in pulse-counting mode; a switch between the two acts a cycle late, both ways (`via1` G, `via9`). Under the shift
-  register's T2 modes (1, 4, 5) T2's low byte reloads from its latch at each time-out and the high byte counts the
-  time-outs, so the flag comes when the high byte passes 0 (`via20`, `via21`). PB7 under
+  register's T2 modes (1, 4, 5) the low byte counts past 0 to $FF, borrowing from the high byte, and the next count reloads
+  it from its latch; the flag comes when the whole counter passes 0 (`via20`, `via21`, `VIC20/via_wrap/via_T2wrap2a`). PB7 under
   T1 (ACR bit 7): low after T1C-H, toggled at each armed time-out (so a one-shot started before PB7 mode was entered
   goes low at its time-out, `via10` D), and port B reads it as the timer's output whatever DDRB bit 7 says.
 - **Interrupts:** IFR bit 7 shows an enabled, set flag; the IRQ output follows `VIA_IRQ_DELAY` (1) cycle later.
@@ -40,11 +40,12 @@ Klive's own code from the data sheet's description as `dev/research/commodore/DR
   A reads its pins, port B its register on outputs and its pins on inputs; ACR bits 0-1 latch them at the active
   CA1/CB1 edge. CA2/CB2 handshake (low on the access, high at the CA1/CB1 edge), pulse (low for a cycle) and manual
   modes; CB2's act on a write of port B.
-- **Shift register:** the eight modes; internal clocks drive CB1 (phi2: an edge a cycle; T2's rate: an edge at
-  each time-out of T2's low byte), out modes put the MSB on CB2 at the falling edge, in modes take CB2 at the rising
+- **Shift register:** the eight modes; internal clocks drive CB1 (phi2: an edge a cycle, the first a cycle late;
+  T2's rate: an edge the cycle after T2's low byte reloads, so one every N + 2 cycles), an access of SR starts a byte only when
+  none is in progress (`VIC20/via_sr`, dumps of a real VIC-20, step 9h), out modes put the MSB on CB2 at the falling edge, in modes take CB2 at the rising
   one; eight bits raise the flag except free-running mode 4.
-- **The constants to settle** (DRIVE_1541.md R6) with the VICE `drive/viavarious`, `drive/interrupts` and later the
-  VIC-20 `via_*` testprogs (step 6g): the IRQ delay, the shift rate under phi2, T2's pulse-mode flag point. The
+- **The constants to settle** (DRIVE_1541.md R6) with the VICE `drive/viavarious`, `drive/interrupts` and the
+  VIC-20 `via_*` testprogs (steps 6g, 9h; every one passes): the IRQ delay, the shift rate under phi2, T2's pulse-mode flag point. The
   `drive/` pass list (`c64/wasm/drive-testprogs-pass.txt`) records what is settled.
 - **Tests:** `test/drive-hw/via6522.test.ts` on the bare test core `test/harness/via/via-bare.c`
   (`dev/scripts/build-via-bare-wasm.cjs`, test-only).

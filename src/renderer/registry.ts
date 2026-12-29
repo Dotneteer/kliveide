@@ -148,6 +148,7 @@ import {
   MF_ULA,
   MF_Z80,
   MF_M6502,
+  CBM_MACHINE_IDS,
   MI_C64,
   MI_ENTERPRISE,
   MI_SAM_COUPE,
@@ -459,7 +460,7 @@ export const sideBarPanelRegistry: SideBarPanelInfo[] = [
     hostActivity: ACTIVITY_DEBUG_ID,
     renderer: CbmDrivePanel,
     initialSize: 500,
-    restrictTo: [MI_C64]
+    restrictTo: CBM_MACHINE_IDS
   }, { title: "panels.side.cbmDrive.title" }),
   {
     id: "blinkPanel",

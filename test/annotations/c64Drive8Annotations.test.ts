@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 import { MemorySectionType } from "@abstractions/MemorySection";
-import { MI_C64 } from "@common/machines/constants";
+import { MI_C64, MI_VIC20 } from "@common/machines/constants";
 import {
   bankSpaceForAddressSpace,
   c64BankSpace,
@@ -93,7 +93,8 @@ describe("drive 8's bank space", () => {
     expect(c64Drive8BankSpace.ramBanks).toEqual([]);
   });
 
-  it("is the C64's drive8 address space's, and no other", () => {
+  it("is the C64's and the VIC-20's drive8 address space's, and no other", () => {
+    expect(bankSpaceForAddressSpace(MI_VIC20, "drive8")).toBe(c64Drive8BankSpace);
     expect(bankSpaceForAddressSpace(MI_C64, "drive8")).toBe(c64Drive8BankSpace);
     expect(bankSpaceForAddressSpace(MI_C64, "cpu")).toBeUndefined();
     expect(bankSpaceForAddressSpace("sp48", "drive8")).toBeUndefined();

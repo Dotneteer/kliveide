@@ -1,28 +1,32 @@
 /**
- * The C64's drive 8 in the running IDE (`dev/plans/commodore/DRIVE_1541.md` step 6f).
+ * Drive 8 of the C64 or the VIC-20 in the running IDE (`dev/plans/commodore/DRIVE_1541.md` step 6f, `VIC20.md` step 9h).
  *
- * Launches Klive under Playwright's Electron driver (the doc-shots harness) on a C64 with no project, in a
+ * Launches Klive under Playwright's Electron driver (the doc-shots harness) on the machine with no project, in a
  * throwaway home, with Electron's file dialogs answered by the script. Through the Machine › Disks menu it
  * inserts a D64 and reads its directory, swaps in a second disk (the DOS must notice the swap), saves a
  * program and finds it written back into the .d64, write-protects a disk, inserts a blank disk, formats it
  * and finds its .d64 created, runs a program with Load and Run, and copies files into and out of the
- * mounted disk with the File Manager. Exits 1 on failure.
+ * mounted disk with the File Manager. On the VIC-20 it also checks the media strip, the drive panel, the drive's sounds in
+ * the menu and a `drive8:` breakpoint, which `c64-ide-check.cjs` does for the C64. Exits 1 on failure.
  *
- * The C64 is typed at through its keyboard buffer ($0277, count at $C6) with `setmem`. The EMU window's
- * picture at each step is saved to `C64_DISK_SHOTS` (default `.local/c64-disk-ide-check/`) to be looked at.
+ * The machine is typed at through its keyboard buffer ($0277, count at $C6) with `setmem`. The EMU window's
+ * picture at each step is saved to `CBM_DISK_SHOTS` (default `.local/cbm-disk-ide-check/<machine>/`) to be looked at.
  *
  *   npx electron-vite build --config build/electron.vite.config.ts   # out/ must be current
- *   node dev/scripts/c64-disk-ide-check.cjs <a.d64>                     # any D64 with a directory
+ *   node dev/scripts/cbm-disk-ide-check.cjs [c64|vic20] [a.d64]          # any D64 with a directory
  */
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { launchKlive } = require("./doc-shots/harness.cjs");
-const { focusIde, menu, press, waitFor } = require("./doc-shots/guides-helpers.cjs");
+const { activity, focusIde, menu, press, sectionLocator, sections, waitFor } = require("./doc-shots/guides-helpers.cjs");
 const { REPO_ROOT } = require("./repo-root.cjs");
 
-const SOURCE = process.argv[2] ?? path.join(REPO_ROOT, ".local/commodore/vice-testprogs/SID/resid-test/boundary.d64");
-const SHOTS = process.env.C64_DISK_SHOTS ?? path.join(REPO_ROOT, ".local/c64-disk-ide-check");
+const MACHINE = process.argv[2] === "vic20" ? "vic20" : "c64";
+/** The machine's own: its model, and where BASIC keeps a program */
+const { modelId, basicStart } = { c64: { modelId: "c64-pal", basicStart: 0x0801 }, vic20: { modelId: "vic20-pal", basicStart: 0x1001 } }[MACHINE];
+const SOURCE = process.argv.slice(2).find((a) => /\.d64$/i.test(a)) ?? path.join(REPO_ROOT, ".local/commodore/vice-testprogs/SID/resid-test/boundary.d64");
+const SHOTS = process.env.CBM_DISK_SHOTS ?? path.join(REPO_ROOT, ".local/cbm-disk-ide-check", MACHINE);
 const D64_SIZE = 174848;
 
 // --- A D64's sector offset (35 tracks)
@@ -60,7 +64,7 @@ function renamedDisk(image, name) {
 }
 
 (async () => {
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), "c64-disk-ide-"));
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), "cbm-disk-ide-"));
   const userHome = path.join(work, "user");
   const disks = path.join(userHome, "disks");
   fs.mkdirSync(disks, { recursive: true });
@@ -81,7 +85,7 @@ function renamedDisk(image, name) {
   const klive = await launchKlive({
     home: path.join(work, "home"),
     userHome,
-    sessionSettings: { machineId: "c64", modelId: "c64-pal" }
+    sessionSettings: { machineId: MACHINE, modelId }
   });
   const { app, ide, cmd, sleep } = klive;
 
@@ -100,8 +104,8 @@ function renamedDisk(image, name) {
       { open, save }
     );
 
-  /** Types at the C64 through its keyboard buffer, ten characters at a time */
-  const typeC64 = async (text) => {
+  /** Types at the machine through its keyboard buffer, ten characters at a time */
+  const typeLines = async (text) => {
     const codes = [...text.replace(/\n/g, "\r")].map((c) => c.charCodeAt(0));
     for (let i = 0; i < codes.length; i += 10) {
       const chunk = codes.slice(i, i + 10);
@@ -136,31 +140,84 @@ function renamedDisk(image, name) {
     }
   };
 
+  const checkIdeViews = async () => {
+    const strip = () =>
+      app.windows().find((w) => w.url().includes("?emu")).evaluate(() =>
+        [...document.querySelectorAll('[class*="_mediaCard_"]')].map((card) => ({
+          text: card.innerText.replace(/\s+/g, " "),
+          led: !!card.querySelector('[class*="_ledOn_"]')
+        }))
+      );
+    const idle = await strip();
+    check(idle.length === 1 && /formatted\.d64.*T\d+/.test(idle[0].text), `the media strip shows drive 8 with its disk and track (${JSON.stringify(idle.map((c) => c.text))})`);
+    await typeLines('LOAD"$",8\n');
+    let lit = false;
+    for (let i = 0; i < 40 && !lit; i++) {
+      lit = (await strip())[0].led;
+      if (!lit) await sleep(150);
+    }
+    check(lit, "drive 8's LED lights on the strip during LOAD\"$\",8");
+    await cmd("em-pause", 1200);
+    await activity(klive, "Debug");
+    await sections(ide, ["1541 Drive"]);
+    const panel = sectionLocator(ide, "1541 Drive");
+    const text = (await panel.innerText()).replace(/\s+/g, " ");
+    check(/IMG formatted\.d64/.test(text) && /TRK \d+/.test(text) && /PB\b/.test(text), "the drive panel shows the disk's file, the track and VIA 2");
+    await panel.screenshot({ path: path.join(SHOTS, "drive-panel.png") });
+    // --- A drive8: breakpoint in the idle DOS's loop, and the drive's listing beside the VIC-20's
+    await cmd("em-start", 6000);
+    await cmd("em-stop", 1500);
+    await cmd("bp-set drive8:$ec2d", 1200);
+    await cmd("em-debug", 5000);
+    await focusIde(klive);
+    const body = async () => (await ide.locator("body").innerText()).replace(/\s+/g, " ");
+    check(/drive ?8[^A-Za-z]{0,3}\$?EC2D/i.test(await body()), "bp-set takes a drive8: breakpoint");
+    const paused = await ide.evaluate(() => document.body.innerText.match(/Paused[^\n]*/i)?.[0]);
+    check(!!paused, `Debug stops at the drive's breakpoint (${paused})`);
+    await shotIde("drive8-breakpoint");
+    await cmd("bp-ea", 800);
+    await cmd("em-start", 5000);
+    // --- The menu bar is the focused window's: with the IDE in front, wait until the item has the value
+    const soundsBecome = async (wanted) => {
+      for (let i = 0; i < 20; i++) {
+        await focusIde(klive);
+        const checked = await app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById("vic20_drive_sounds")?.checked);
+        if (checked === wanted) return true;
+        await sleep(300);
+      }
+      return false;
+    };
+    check(await soundsBecome(false), "Drive Sounds is in the Machine menu, off by default");
+    await menu(klive, "vic20_drive_sounds");
+    await sleep(1500);
+    check(await soundsBecome(true), "Drive Sounds turns on");
+  };
+
   try {
     await cmd("em-start", 4000);
 
     // --- 1. A disk in drive 8, and its directory
     await answerDialogs(first);
-    await menu(klive, "c64_insert_disk_8");
+    await menu(klive, `${MACHINE}_insert_disk_8`);
     await sleep(2500); // --- the sensor's insert sequence (1.8 s)
-    await typeC64('LOAD"$",8\n');
+    await typeLines('LOAD"$",8\n');
     await sleep(6000);
-    await typeC64("LIST\n");
+    await typeLines("LIST\n");
     await sleep(1500);
     await shotEmu("first-directory");
 
     // --- 2. A swap: the DOS reads the new disk's directory
     await answerDialogs(second);
-    await menu(klive, "c64_insert_disk_8");
+    await menu(klive, `${MACHINE}_insert_disk_8`);
     await sleep(4000); // --- out 0.6 s, between 1.2 s, in 1.8 s
-    await typeC64('LOAD"$",8\n');
+    await typeLines('LOAD"$",8\n');
     await sleep(6000);
-    await typeC64("LIST\n");
+    await typeLines("LIST\n");
     await sleep(1500);
     await shotEmu("second-directory");
 
     // --- 3. SAVE, written back into second.d64 when the motor stops
-    await typeC64('NEW\n10 PRINT"SAVED IN KLIVE"\nSAVE"KLIVE",8\n');
+    await typeLines('NEW\n10 PRINT"SAVED IN KLIVE"\nSAVE"KLIVE",8\n');
     const saved = await fileBecomes(second, (img) => directory(img).files.some((f) => f.name === "KLIVE"), "the write-back");
     check(saved, "SAVE on the second disk is written back into second.d64");
     const afterSave = directory(new Uint8Array(fs.readFileSync(second)));
@@ -173,35 +230,35 @@ function renamedDisk(image, name) {
 
     // --- 4. Write protect: a SAVE fails with WRITE PROTECT ON, the file stays as it was
     const beforeProtect = fs.readFileSync(second);
-    await menu(klive, "c64_protect_disk_8");
+    await menu(klive, `${MACHINE}_protect_disk_8`);
     await sleep(500);
-    await typeC64('SAVE"NOPE",8\n');
+    await typeLines('SAVE"NOPE",8\n');
     await sleep(6000);
     // --- INPUT# is a program statement: the error channel is read by a one-line program (26 WRITE PROTECT ON)
-    await typeC64('NEW\n10 OPEN1,8,15:INPUT#1,A,B$:PRINTA;B$:CLOSE1\nRUN\n');
+    await typeLines('NEW\n10 OPEN1,8,15:INPUT#1,A,B$:PRINTA;B$:CLOSE1\nRUN\n');
     await sleep(3000);
     await shotEmu("write-protected");
     check(Buffer.compare(beforeProtect, fs.readFileSync(second)) === 0, "a write-protected disk's file is not changed");
-    await menu(klive, "c64_protect_disk_8");
+    await menu(klive, `${MACHINE}_protect_disk_8`);
 
     // --- 5. A blank disk: nothing is written until it is formatted
     await answerDialogs(undefined, blank);
-    await menu(klive, "c64_insert_blank_disk_8");
+    await menu(klive, `${MACHINE}_insert_blank_disk_8`);
     await sleep(3000);
     check(!fs.existsSync(blank), "a blank disk's file does not exist before it is formatted");
-    await typeC64('OPEN1,8,15,"N:KLIVE BLANK,KB":CLOSE1\n');
+    await typeLines('OPEN1,8,15,"N:KLIVE BLANK,KB":CLOSE1\n');
     const formatted = await fileBecomes(blank, (img) => img.length === D64_SIZE && directory(img).name === "KLIVE BLANK", "the format", 90000);
     check(formatted, "the formatted blank disk is saved as formatted.d64");
     await shotEmu("formatted");
 
     // --- 6. Load and Run: the first program on the disk
-    await typeC64('NEW\n10 PRINT"LOADED AND RUN"\nSAVE"RUNME",8\n');
+    await typeLines('NEW\n10 PRINT"LOADED AND RUN"\nSAVE"RUNME",8\n');
     check(
       await fileBecomes(blank, (img) => directory(img).files.some((f) => f.name === "RUNME"), "RUNME on the blank disk"),
       "RUNME is written back into formatted.d64"
     );
-    await typeC64("NEW\n");
-    await menu(klive, "c64_load_run_disk_8");
+    await typeLines("NEW\n");
+    await menu(klive, `${MACHINE}_load_run_disk_8`);
     await sleep(9000);
     await shotEmu("load-and-run");
 
@@ -242,25 +299,28 @@ function renamedDisk(image, name) {
     await ide.locator('[role="dialog"] button[type="submit"]').click();
     const out = path.join(disks, "RUNME.prg");
     await waitFor(async () => fs.existsSync(out), "RUNME.prg").catch(() => {});
-    check(fs.existsSync(out) && fs.readFileSync(out)[0] === 0x01 && fs.readFileSync(out)[1] === 0x08, "the File Manager copies RUNME out as RUNME.prg, loaded at $0801");
+    check(fs.existsSync(out) && fs.readFileSync(out).readUInt16LE(0) === basicStart, `the File Manager copies RUNME out as RUNME.prg, loaded at $${basicStart.toString(16)}`);
     await shotIde("fm-after");
     await ide.keyboard.press("Escape");
 
     // --- The DOS loads what the File Manager wrote (the machine restarted: the disk goes in at once)
     await cmd("em-start", 5000);
     await shotEmu("restarted");
-    await typeC64('LOAD"HELLO",8\n');
+    await typeLines('LOAD"HELLO",8\n');
     await sleep(6000);
-    await typeC64("RUN\n");
+    await typeLines("RUN\n");
     await sleep(1500);
     await shotEmu("fm-program-runs");
 
+    // --- The VIC-20's drive in the IDE's views and its debugger
+    if (MACHINE === "vic20") await checkIdeViews();
+
     // --- 8. Eject: the menu item disappears; no question is asked for a disk a D64 holds
-    await menu(klive, "c64_eject_disk_8");
+    await menu(klive, `${MACHINE}_eject_disk_8`);
     await sleep(1500);
     const boxes = await app.evaluate(() => globalThis.__boxes ?? []);
     check(boxes.length === 0, `no question for disks that decode as D64 (${boxes.length})`);
-    const ejectGone = await app.evaluate(({ Menu }) => !Menu.getApplicationMenu()?.getMenuItemById("c64_eject_disk_8"));
+    const ejectGone = await app.evaluate(({ Menu }, id) => !Menu.getApplicationMenu()?.getMenuItemById(id), `${MACHINE}_eject_disk_8`);
     check(ejectGone, "Eject is gone from the menu once the drive is empty");
   } catch (err) {
     failures.push(String(err));
@@ -273,5 +333,5 @@ function renamedDisk(image, name) {
     console.log(`\n${failures.length} failure(s)`);
     process.exit(1);
   }
-  console.log("\nAll C64 drive 8 IDE checks passed.");
+  console.log(`\nAll drive 8 IDE checks passed (${MACHINE}).`);
 })();

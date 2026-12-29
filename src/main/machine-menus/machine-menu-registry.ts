@@ -1,4 +1,4 @@
-import { c64DiskMenuRenderer } from "./c64-disk-menus";
+import { c64DiskMenuRenderer, vic20DiskMenuRenderer } from "./cbm-disk-menus";
 import type { MachineMenuInfo, MachineMenuRenderer } from "@common/machines/info-types";
 
 import {
@@ -90,7 +90,7 @@ export const machineMenuRegistry: Record<string, MachineMenuInfo> = {
   },
   [MI_C64]: {
     // --- The control ports (`c64-menus.ts`), drive 8's disk
-    // --- (`c64-disk-menus.ts`), the Datasette (`c64-tape-menus.ts`, step 7m), the expansion port (`c64-cart-menus.ts`, step 7n)
+    // --- (`cbm-disk-menus.ts`), the Datasette (`c64-tape-menus.ts`, step 7m), the expansion port (`c64-cart-menus.ts`, step 7n)
     devices: {
       input: combine(c64InputMenuRenderer, mouseMenuRenderer),
       tape: c64TapeMenuRenderer,
@@ -103,8 +103,8 @@ export const machineMenuRegistry: Record<string, MachineMenuInfo> = {
     viewItems: spectrumIdeRenderer
   },
   [MI_VIC20]: {
-    // --- The control port and the memory in the expansion port (`vic20-menus.ts`); the other devices come with their steps
-    devices: { input: combine(vic20InputMenuRenderer, mouseMenuRenderer) },
+    // --- The control port and the memory in the expansion port (`vic20-menus.ts`), drive 8's disk (`cbm-disk-menus.ts`); the other devices come with their steps
+    devices: { input: combine(vic20InputMenuRenderer, mouseMenuRenderer), disks: vic20DiskMenuRenderer },
     machineItems: vic20RamMenuRenderer
   },
   [MI_SAM_COUPE]: {

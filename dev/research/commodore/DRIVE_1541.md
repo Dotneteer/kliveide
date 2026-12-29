@@ -258,8 +258,8 @@ From the MOS datasheet transcription (<https://ist.uwaterloo.ca/~schepers/MJK/as
   one-shot switched to free-running raises no flag and leaves PB7 alone (`via3a`, `via10`). In PB7 mode a one-shot's
   time-out toggles PB7 (low when PB7 mode was entered after T1C-H), and port B reads PB7 as the timer's output with
   DDRB bit 7 an input (`via10`). A switch of T2 between timed and pulse counting acts a cycle late, both ways
-  (`via1`, `via9`). Under the shift register's T2 modes, T2's low byte reloads from its latch at each time-out and its
-  high byte counts the time-outs; the T2 flag comes when the high byte passes 0 (`via20`, `via21`). The 1541's RAM is
+  (`via1`, `via9`). Under the shift register's T2 modes, T2's low byte counts past 0 to $FF, borrowing from the high
+  byte, and reloads from its latch at the next count; the T2 flag comes when the whole counter passes 0 (`via20`, `via21`). The 1541's RAM is
   not mirrored: $0800-$17FF read the open bus (`drive/openbus`, a 1541 (old); a 1570 fails it).
 - **PB7**: in T1 modes 10/11 PB7 is driven by the timer (low during the one-shot, toggling in free-run),
   overriding DDRB bit 7. The VIC-20 tests `VIC20/via_pb7` exercise this.
@@ -280,6 +280,9 @@ out at φ2; 111 shift out on external CB1. CB1 is the clock (output in internal 
   bit (Wikipedia <https://en.wikipedia.org/wiki/MOS_Technology_6522>, workaround: resynchronise CB1 with a
   flip-flop clocked by φ2). Wikipedia and Butterfield (quoted there) tie the slow software-driven IEC bus
   of the VIC-20 to a shift register problem (§11 D7).
+- **Settled by a real VIC-20** (VICE's `VIC20/via_sr/` and `via_wrap/` programs with their dumps, 2026-12-29): at T2's rate CB1
+  has an edge every N + 2 cycles, a cycle after the low byte's reload; under φ2 the first edge comes a cycle late; reading
+  or writing SR while a byte is in progress does not restart it.
 - **Implementation status**: floooh `m6522.h` does **not** implement the shift register (`case
   M6522_REG_SR: /* FIXME */`, "FIXME: shift-in/out on CB1"); CA2/CB2 pulse-output timing is also marked
   FIXME. VICE's suite lists "VIA serial shift register test" as TODO for drives but has `VIC20/via_sr`.

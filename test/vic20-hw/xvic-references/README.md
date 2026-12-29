@@ -62,3 +62,13 @@ a pen line held low latches otherwise on real chips, and xvic's simulated joysti
 ```bash
 npx tsx --tsconfig build/tsconfig.node.json dev/scripts/vic20-input-oracle.ts
 ```
+
+## Disks
+
+`disks.json` holds a hash per track of the D64 xvic 3.9 (with its own 1541) wrote in each session of
+`test/harness/vic20/vicDisk.ts`: files saved, replaced and scratched, on PAL and on NTSC, and a format. The directory
+and the BAM are in it, so a match says the DOS did the same work. `test/vic20-hw/drive8.test.ts` runs the same commands.
+
+```bash
+npx tsx --tsconfig build/tsconfig.node.json dev/scripts/vic20-disk-oracle.ts
+```

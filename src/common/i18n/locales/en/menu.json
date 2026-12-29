@@ -1066,17 +1066,17 @@
   },
   "menu.c64.insertBlankDisk": "Insert Blank Disk into Drive 8...",
   "@menu.c64.insertBlankDisk": {
-    "context": "Item of the Commodore 64's Machine › Disks menu: asks for a .d64 file name, then puts a new, never-formatted disk into disk drive 8 (the 1541); the file is written once the C64 has formatted the disk. Keep 8 (the drive's device number).",
+    "context": "Item of the Commodore 64's and the VIC-20's Machine › Disks menu: asks for a .d64 file name, then puts a new, never-formatted disk into disk drive 8 (the 1541); the file is written once the computer has formatted the disk. Keep 8 (the drive's device number).",
     "maxChars": 44
   },
   "menu.c64.loadAndRunDisk": "Load and Run Disk in Drive 8",
   "@menu.c64.loadAndRunDisk": {
-    "context": "Item of the Commodore 64's Machine › Disks menu: types LOAD\"*\",8,1 and then RUN at the C64's READY prompt, so the first program on the disk in drive 8 loads and starts. Keep 8 (the drive's device number).",
+    "context": "Item of the Commodore 64's and the VIC-20's Machine › Disks menu: types LOAD\"*\",8,1 (LOAD\"*\",8 on the VIC-20) and then RUN at the computer's READY prompt, so the first program on the disk in drive 8 loads and starts. Keep 8 (the drive's device number).",
     "maxChars": 44
   },
   "menu.c64.driveSounds": "Drive Sounds",
   "@menu.c64.driveSounds": {
-    "context": "Checkbox item of the Commodore 64's Machine › Disks menu: plays the disk drive's mechanical sounds (the spindle motor's whir, the head's steps and knocks) beside the computer's sound. Off by default.",
+    "context": "Checkbox item of the Commodore 64's and the VIC-20's Machine › Disks menu: plays the disk drive's mechanical sounds (the spindle motor's whir, the head's steps and knocks) beside the computer's sound. Off by default.",
     "maxChars": 44
   },
   "menu.c64.runFromDisk": "Run from Disk",
