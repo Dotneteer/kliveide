@@ -1,11 +1,6 @@
 import { t } from "@common/i18n/i18n";
-import {
-  CBM_DRIVE8_ADDRESS_SPACE,
-  C64_PARTITION_BASIC,
-  C64_PARTITION_KERNAL,
-  DRIVE1541_DOS_BASE,
-  DRIVE1541_DOS_PARTITION
-} from "@common/commodore/c64Partitions";
+import { C64_PARTITION_BASIC, C64_PARTITION_KERNAL } from "@common/commodore/c64Partitions";
+import { CBM_DRIVE8_ADDRESS_SPACE, DRIVE1541_DOS_BASE, DRIVE1541_DOS_PARTITION } from "@common/commodore/drive8Space";
 import {
   MI_C64,
   MC_MEM_SIZE,
@@ -584,30 +579,35 @@ export const c64BankSpace: BankSpace = {
 };
 
 /**
- * Drive 8's address space (the C64's second CPU, `drive8`): its DOS ROM at $C000-$FFFF is one 16K ROM page
- * (partition -1, counted from $C000), always mapped; its RAM, VIAs and open bus have no site. It shares the C64's
+ * Drive 8's address space (a Commodore machine's second CPU, `drive8`): its DOS ROM at $C000-$FFFF is one 16K ROM page
+ * (partition -1, counted from $C000), always mapped; its RAM, VIAs and open bus have no site. It shares its machine's
  * `id`: it has no banks, so no sidecar is ever written in it, and only the Disassembly view's drive listing uses it.
  */
-export const c64Drive8BankSpace: BankSpace = {
-  id: "c64",
-  bankSize: BANK_SIZE,
-  maxBank: 0,
-  ramBanks: [],
-  extendedSet: false,
-  bankBreakpoints: false,
-  siteAt(address) {
-    const a = address & 0xffff;
-    return a >= DRIVE1541_DOS_BASE
-      ? { kind: "rom", partition: DRIVE1541_DOS_PARTITION, offset: a - DRIVE1541_DOS_BASE }
-      : undefined;
-  },
-  addressesOf: () => [],
-  partitionOf: () => undefined,
-  candidateAddresses: () => [],
-  defaultOffsetIndex: () => 0,
-  romBase: (partition) => (partition === DRIVE1541_DOS_PARTITION ? DRIVE1541_DOS_BASE : undefined),
-  isRomPartition: (partition) => partition === DRIVE1541_DOS_PARTITION
-};
+function drive8BankSpace(id: AnnotationMachine): BankSpace {
+  return {
+    id,
+    bankSize: BANK_SIZE,
+    maxBank: 0,
+    ramBanks: [],
+    extendedSet: false,
+    bankBreakpoints: false,
+    siteAt(address) {
+      const a = address & 0xffff;
+      return a >= DRIVE1541_DOS_BASE
+        ? { kind: "rom", partition: DRIVE1541_DOS_PARTITION, offset: a - DRIVE1541_DOS_BASE }
+        : undefined;
+    },
+    addressesOf: () => [],
+    partitionOf: () => undefined,
+    candidateAddresses: () => [],
+    defaultOffsetIndex: () => 0,
+    romBase: (partition) => (partition === DRIVE1541_DOS_PARTITION ? DRIVE1541_DOS_BASE : undefined),
+    isRomPartition: (partition) => partition === DRIVE1541_DOS_PARTITION
+  };
+}
+
+/** The C64's drive 8 */
+export const c64Drive8BankSpace = drive8BankSpace("c64");
 
 // ------------------------------------------------------------------------------------------------
 // The SAM Coupé: 16K pages, internal 0-31, ROM0/ROM1 40h/41h, external from 80h

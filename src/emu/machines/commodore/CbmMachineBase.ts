@@ -10,8 +10,9 @@ import type { HistoryServiceSpan } from "@common/history/serviceSpans";
 import type { HistoryPositionExports } from "@emu/machines/reverse/timelinePosition";
 
 import { t } from "@common/i18n/i18n";
+import { encodeCbmDriveStatus } from "@common/commodore/driveStatus";
 import { cbmRomPath } from "@common/commodore/cbmRoms";
-import { CBM_DRIVE8_ADDRESS_SPACE, DRIVE1541_DOS_PARTITION } from "@common/commodore/c64Partitions";
+import { CBM_DRIVE8_ADDRESS_SPACE, DRIVE1541_DOS_PARTITION } from "@common/commodore/drive8Space";
 import { MEDIA_DISK_A, MEDIA_TAPE } from "@common/structs/project-const";
 import { FrameTerminationMode } from "@emu/abstractions/FrameTerminationMode";
 import { DebugStepMode } from "@emu/abstractions/DebugStepMode";
@@ -42,6 +43,7 @@ import { m6502HistoryExports, type WasmHistoryExports } from "@emu/machines/hist
 import { WasmProfileSource } from "@emu/machines/profile/WasmProfileSource";
 
 import { cbmCoreOf, type CbmCore } from "./cbmCore";
+import { CBM_DRIVE_F, readCbmDriveDebugState, readCbmViaDebugState, type CbmDrivePanelState } from "./cbmDriveState";
 import { CbmDisks } from "./CbmDisks";
 import { CbmTape } from "./CbmTape";
 
@@ -483,7 +485,7 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
 
   /** D-7.8: the history records the machine's CPU only, so a stop inside one of its instructions ends the timeline */
   reverseUnreachableStop(): string | undefined {
-    return this.cbm && this.cbm.getPositionExact() === 0 ? t("emu.c64.reverse.inexactStop") : undefined;
+    return this.cbm && this.cbm.getPositionExact() === 0 ? t("emu.cbm.reverse.inexactStop", { machine: this.coreName }) : undefined;
   }
 
   getDebugTarget(): number {
@@ -958,6 +960,24 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
 
   invalidateHostSync(): void {
     this.hostSyncPending = true;
+  }
+
+  /** Drive 8's activity for the media strip (step 7k), packed by `encodeCbmDriveStatus`; 0 before the core runs */
+  get driveStatus(): number {
+    const core = this.cbm;
+    if (!core) return 0;
+    return encodeCbmDriveStatus({
+      attached: core.getDriveField(CBM_DRIVE_F.attached) !== 0,
+      motor: core.getDriveField(CBM_DRIVE_F.motor) !== 0,
+      led: core.getDriveField(CBM_DRIVE_F.led) !== 0,
+      halfTrack: core.getDriveField(CBM_DRIVE_F.halfTrack)
+    });
+  }
+
+  /** Drive 8's state and VIA `viaIndex`'s (0 = VIA1, 1 = VIA2) for the IDE's drive panel (step 7k), without side effects */
+  getCbmDriveState(viaIndex: number): CbmDrivePanelState {
+    const exports = this.requireRuntime().exports;
+    return { drive: readCbmDriveDebugState(exports), via: readCbmViaDebugState(exports, viaIndex) };
   }
 
   /** Drive 8's motor and head sounds (`driveSoundSetting`, step 7k): a host setting, off by default, applied live */

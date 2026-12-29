@@ -1356,17 +1356,17 @@
       "track": "The track, e.g. '18' or '18.5' (half-tracks)"
     }
   },
-  "emu.media.c64Tape.title": "Datasette",
-  "@emu.media.c64Tape.title": {
+  "emu.media.cbmTape.title": "Datasette",
+  "@emu.media.cbmTape.title": {
     "context": "C64 media strip under the emulator screen: the title of the card for the Commodore 64's tape deck. Datasette is Commodore's name for it: keep it."
   },
-  "emu.media.c64Tape.blank": "Blank tape",
-  "@emu.media.c64Tape.blank": {
+  "emu.media.cbmTape.blank": "Blank tape",
+  "@emu.media.cbmTape.blank": {
     "context": "C64 media strip under the emulator screen: shown on the tape deck's card instead of a file name while RECORD and PLAY are held on a blank tape (Machine › Tape › Record to a Blank Tape).",
     "maxChars": 24
   },
-  "emu.media.c64Tape.counter": "{time} / {total}",
-  "@emu.media.c64Tape.counter": {
+  "emu.media.cbmTape.counter": "{time} / {total}",
+  "@emu.media.cbmTape.counter": {
     "context": "C64 media strip under the emulator screen: the tape counter, the tape's time at the head and the tape's length, each as m:ss (e.g. '1:05 / 10:31'). Keep it very short.",
     "maxChars": 20,
     "placeholders": {
@@ -1374,16 +1374,16 @@
       "total": "The tape's length, m:ss"
     }
   },
-  "emu.media.c64Tape.counterTitle": "The tape's time at the head (and the tape's length)",
-  "@emu.media.c64Tape.counterTitle": {
+  "emu.media.cbmTape.counterTitle": "The tape's time at the head (and the tape's length)",
+  "@emu.media.cbmTape.counterTitle": {
     "context": "C64 media strip under the emulator screen: tooltip of the tape deck card's counter."
   },
-  "emu.media.c64Tape.motorOn": "The Datasette's motor is running",
-  "@emu.media.c64Tape.motorOn": {
+  "emu.media.cbmTape.motorOn": "The Datasette's motor is running",
+  "@emu.media.cbmTape.motorOn": {
     "context": "C64 media strip under the emulator screen: tooltip and spoken label of the tape deck card's motor lamp while the C64 runs the tape's motor. Keep Datasette."
   },
-  "emu.media.c64Tape.motorOff": "The Datasette's motor is stopped",
-  "@emu.media.c64Tape.motorOff": {
+  "emu.media.cbmTape.motorOff": "The Datasette's motor is stopped",
+  "@emu.media.cbmTape.motorOff": {
     "context": "C64 media strip under the emulator screen: tooltip and spoken label of the tape deck card's motor lamp while the motor is off. Keep Datasette."
   },
   "emu.piI2s.notNext": "The machine is not a ZX Spectrum Next",
@@ -1653,10 +1653,13 @@
   "@panels.controls.nextPalette.flag.watched": {
     "context": "Role of a ZX Spectrum Next palette entry, listed in its tooltip: a palette breakpoint watches this entry. Lower case, as it appears inside brackets."
   },
-  "emu.c64.reverse.inexactStop": "Reverse debugging stopped: drive 8 stopped the machine inside a C64 instruction, a point the timeline cannot return to",
-  "@emu.c64.reverse.inexactStop": {
-    "context": "Output pane and status bar, Commodore 64 with advanced debugging: a breakpoint of the disk drive's own processor (drive 8) stopped the emulated machine while the C64's processor was in the middle of an instruction. The reverse-debugging timeline (step back, reverse continue) can only return to points between the C64's instructions, so it ends here.",
-    "maxChars": 160
+  "emu.cbm.reverse.inexactStop": "Reverse debugging stopped: drive 8 stopped the machine inside a {machine} instruction, a point the timeline cannot return to",
+  "@emu.cbm.reverse.inexactStop": {
+    "context": "Output pane and status bar, Commodore machines with advanced debugging: a breakpoint of the disk drive's own processor (drive 8) stopped the emulated machine while the computer's own processor was in the middle of an instruction. The reverse-debugging timeline (step back, reverse continue) can only return to points between that processor's instructions, so it ends here.",
+    "maxChars": 160,
+    "placeholders": {
+      "machine": "The emulated computer's short name, e.g. 'C64'"
+    }
   },
   "emu.c64.partition.ram": "64K RAM",
   "@emu.c64.partition.ram": {

@@ -91,10 +91,10 @@ import type { EpDaveDebugState, EpNickDebugState } from "@emu/machines/enterpris
 import type { SamAsicDebugState, SamSaaDebugState } from "@emu/machines/samcoupe/SamDebugState";
 import type {
   C64CiaDebugState,
-  C64DrivePanelState,
   C64SidDebugState,
   C64VicDebugState
 } from "@emu/machines/commodore/c64/C64DebugState";
+import type { CbmDrivePanelState } from "@emu/machines/commodore/cbmDriveState";
 import {
   CpuState,
   CpuStateChunk,
@@ -1344,18 +1344,18 @@ class EmuMessageProcessor {
   }
 
   /**
-   * Gets the C64's drive 8 and one of its VIAs.
+   * Gets a Commodore machine's drive 8 and one of its VIAs.
    */
-  getC64DriveState(viaIndex: number) {
+  getCbmDriveState(viaIndex: number) {
     const controller = this.machineService.getMachineController();
     if (!controller) {
       noController();
     }
-    const machine = controller.machine as Partial<{ getC64DriveState(viaIndex: number): C64DrivePanelState }>;
-    if (typeof machine.getC64DriveState !== "function") {
-      throw new Error("The C64's drive 8 is not available");
+    const machine = controller.machine as Partial<{ getCbmDriveState(viaIndex: number): CbmDrivePanelState }>;
+    if (typeof machine.getCbmDriveState !== "function") {
+      throw new Error("Drive 8 is not available");
     }
-    return machine.getC64DriveState(viaIndex);
+    return machine.getCbmDriveState(viaIndex);
   }
 
   /**

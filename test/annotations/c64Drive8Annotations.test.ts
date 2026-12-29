@@ -7,7 +7,7 @@ import {
   c64BankSpace,
   c64Drive8BankSpace
 } from "@common/annotations/bankSpace";
-import { DRIVE1541_DOS_PARTITION } from "@common/commodore/c64Partitions";
+import { DRIVE1541_DOS_PARTITION } from "@common/commodore/drive8Space";
 import { romPageIdentity, type RomSource } from "@common/roms/romIdentity";
 import { MemorySection } from "@renderer/appIde/disassemblers/common-types";
 import { createDisassembler } from "@renderer/appIde/disassemblers/createDisassembler";

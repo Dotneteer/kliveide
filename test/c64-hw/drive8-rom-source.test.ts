@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { KNOWN_ROM_PAGES, type RomSource } from "@common/roms/romIdentity";
-import { C64_PARTITION_BASIC, C64_PARTITION_KERNAL, DRIVE1541_DOS_PARTITION } from "@common/commodore/c64Partitions";
+import { C64_PARTITION_BASIC, C64_PARTITION_KERNAL } from "@common/commodore/c64Partitions";
+import { DRIVE1541_DOS_PARTITION } from "@common/commodore/drive8Space";
 import { createC64Machine } from "../harness/c64/machine";
 
 /*

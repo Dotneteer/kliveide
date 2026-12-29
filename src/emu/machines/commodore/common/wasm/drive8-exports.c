@@ -69,7 +69,7 @@ void CBM(DiskSetWriteProtected)(uint32_t value) { CBM(Disk8).writeProtected = (u
 
 /* The drive panel (IDE_INTEGRATION.md step 7k): a field of drive 8's VIA `n` (0 = VIA1 on the serial bus, 1 = VIA2
    on the disk) or of the drive, read without side effects (a VIA read through the bus clears flags). The field
-   numbers are C64_VIA_F_* and C64_DRIVE_F_* in `C64DebugState.ts`; keep the lists in step. */
+   numbers are `CBM_VIA_F` and `CBM_DRIVE_F` in `cbmDriveState.ts`; keep the lists in step. */
 uint32_t CBM(GetViaField)(uint32_t n, uint32_t field) {
   const Via6522 *v = n ? &CBM(Drive8).via2 : &CBM(Drive8).via1;
   switch (field) {

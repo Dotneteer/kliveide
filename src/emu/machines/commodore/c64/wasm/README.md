@@ -295,7 +295,7 @@ code was read for design. The shared 6502 core is `src/emu/m6502/wasm/` (read it
 
 ## The debugger (Phase 7a)
 
-The IDE's host (`C64WasmV2Machine`) runs the shared debug loop (`src/emu/machines/wasmDebugLoop.ts`) on the core's
+The IDE's host (`C64WasmV2Machine`, on the Commodore machines' shared `CbmMachineBase`) runs the shared debug loop (`src/emu/machines/wasmDebugLoop.ts`) on the core's
 in-core loop (`c64ExecuteUntilStop`, from `z80-debug-loop.c`), its stop table and condition plan, and the shared
 condition evaluator; a 6502 has no ports, so access breakpoints are memory ones (an I/O register is memory).
 - **One instruction** (`c64ExecuteInstruction`) ticks until its opcode fetch is served, then until the next fetch
@@ -334,7 +334,7 @@ condition evaluator; a 6502 has no ports, so access breakpoints are memory ones 
 - Proof: `test/c64-hw/drive-debugger.test.ts` (indexed registers, drive breakpoints from a C64 run, determinism,
   drive steps, the in-core loop on the drive against single steps, the C64's breakpoint from a drive run, a drive
   memory-read breakpoint, exact positions).
-- **The host** (`C64WasmV2Machine`, step 7g 2/3): `drive8:` breakpoints (`BreakpointInfo.cpuIndex` 1) are in their
+- **The host** (`CbmMachineBase`, step 7g 2/3): `drive8:` breakpoints (`BreakpointInfo.cpuIndex` 1) are in their
   own `DebugSupport` store (`cpuStore(1)`), pushed to `c64DriveBreakpointFlagsPtr` as they are; the debug target's
   store gets the stop table with its candidates (`stopStore()`). After each core run the host reads
   `c64GetStopCpu`: the target's stop goes to the step policy (with the drive's PC, S, step-out address and call
@@ -438,7 +438,7 @@ tolerances, so it was refitted at half rate (`filter6581-fit.ts`, which runs the
 -> 7.2-7.4x, within the run-to-run noise of about 3%). With everything: READY 12.2-12.6x without sound, 9.1-9.2x
 with; busy 9.1-9.4x / 7.2-7.4x.
 
-**Drive 8's lazy drain** (`c64.c` `c64DriveSync`, `C64_DRIVE_LAZY`; Phase 8e, 2026-12-05): while nothing watches the
+**Drive 8's lazy drain** (`../../common/wasm/drive8-host.h` `DriveSync`, `C64_DRIVE_LAZY`; Phase 8e, 2026-12-05): while nothing watches the
 drive (no debugger target or step on it, no capture, no drive sounds) its cycles are owed, not run, and drained in one
 go before the host reads or drives CIA2's port A or its direction, at a reset, and before every run returns. Its
 `accumulator` is 64 bits for that (a frame owes about 3.5e11 units). `C64_DRIVE_LAZY=0` builds the reference;
