@@ -1,0 +1,7 @@
+{
+  "builder": {
+    "roots": [
+      "code/code.k6502.asm"
+    ]
+  }
+}

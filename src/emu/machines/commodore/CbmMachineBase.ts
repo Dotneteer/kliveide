@@ -96,8 +96,9 @@ export type CbmRuntime = {
 export type CbmKernalPlaces = {
   /** The loop waiting for a key (the screen editor's input) */
   keyWait: { from: number; to: number };
-  /** The wait after a tape's FOUND <name>: C= (or Space) goes on, else it times out after ~12 s */
-  tapeFoundWait: { from: number; to: number };
+  /** The wait after a tape's FOUND <name>: C= (or Space) goes on, else it times out after ~12 s; absent on
+   * a machine whose Datasette Klive does not run yet */
+  tapeFoundWait?: { from: number; to: number };
 };
 
 export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
@@ -120,6 +121,8 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
   protected abstract get clockHz(): number;
   protected abstract get cyclesPerLine(): number;
   protected abstract get nominalFrameTacts(): number;
+  /** The number of a raster line's first cycle in the core's count: the VIC-II's is 1, the VIC's 0 */
+  protected readonly firstRasterCycle: number = 1;
   /** Whether the model has a serial port, so drive 8, and a cassette port */
   protected abstract get hasDrive8(): boolean;
   protected abstract get hasDatasette(): boolean;
@@ -276,8 +279,10 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
     const exports = () => this.requireRuntime().exports;
     this.disks ??= new CbmDisks(exports, this.requireRuntime());
     if (this.hasDrive8) this.insertDisk(this.getMachineProperty(MEDIA_DISK_A), false);
-    this.tape ??= new CbmTape(exports, () => this.clockHz, `${this.reverseCoreId}-tape`);
-    if (this.hasDatasette) this.tape.insert(this.getMachineProperty(MEDIA_TAPE));
+    if (this.hasDatasette) {
+      this.tape ??= new CbmTape(exports, () => this.clockHz, `${this.reverseCoreId}-tape`);
+      this.tape.insert(this.getMachineProperty(MEDIA_TAPE));
+    }
   }
 
   /** Power on: the RAM pattern, every chip reset, the ROMs kept */
@@ -361,7 +366,7 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
     this.tacts = core.getCpuCycles();
     this.frames = core.getFrames();
     // --- The history's frame position (`M6502_HISTORY_FRAME_TACT`): the timeline's fraction of a frame
-    this.currentFrameTact = core.getRasterLine() * this.cyclesPerLine + Math.max(0, core.getRasterCycle() - 1);
+    this.currentFrameTact = core.getRasterLine() * this.cyclesPerLine + Math.max(0, core.getRasterCycle() - this.firstRasterCycle);
     this.opStartAddress = core.getCpuOpStart();
     this.jammed = core.getCpuJammed() !== 0;
     this.irqLine = core.getCpuIrqLine() !== 0;
@@ -1086,6 +1091,7 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
     if (this.foundKey === "off") return;
     const pc = this.cbm!.getCpuPc();
     const { tapeFoundWait } = this.kernal;
+    if (!tapeFoundWait) return;
     const inWait = pc >= tapeFoundWait.from && pc <= tapeFoundWait.to;
     if (this.foundKey === "armed" && inWait) {
       this.setKeyStatus(this.commodoreKey, true);

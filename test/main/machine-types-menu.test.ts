@@ -141,8 +141,8 @@ describe("an experimental machine", () => {
     expect(items[0].enabled).not.toBe(false);
   });
 
-  it("is none now: the C64, the trainers, the Z80-MBC2 and the RC2014 shipped", () => {
-    expect(machineRegistry.filter((m) => m.experimental).map((m) => m.machineId)).toEqual([]);
+  it("is the VIC-20 only (until its plan's step 9n); the C64 shipped", () => {
+    expect(machineRegistry.filter((m) => m.experimental).map((m) => m.machineId)).toEqual(["vic20"]);
     const items = createMachineTypesMenu(machineRegistry, [], "c64", "c64-pal", vi.fn(), vi.fn());
     expect(shape(items)).toEqual(["✓ Commodore 64 (PAL)", "---", "Select machine…"]);
   });

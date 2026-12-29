@@ -47,6 +47,7 @@ describe("hardware specs", () => {
 
     expect(get("sp48", "pal-16k").ramKb).toBe(16);
     expect(get("sp48", "ntsc").standard).toBe("NTSC");
+    expect(["vic20-pal", "vic20-ntsc", "vic1001"].map((m) => get("vic20", m).standard)).toEqual(["PAL", "NTSC", "NTSC"]);
     expect(get("sp48", "ntsc").timing.frameHz).toBeCloseTo(59.65, 2);
     expect(get("sp128").bankCount).toBe(8);
     expect(get("spp3e", "nofdd").media).toContain("No floppy drive");

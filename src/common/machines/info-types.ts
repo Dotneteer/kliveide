@@ -253,6 +253,8 @@ export type MachineMenuInfo = {
    * become the device submenu's items. An empty result hides the submenu.
    */
   devices?: Partial<Record<MachineDeviceMenuId, MachineMenuRenderer>>;
+  /** Machine-specific submenus of the Machine menu itself, after the devices (the menu's first level is limited) */
+  machineItems?: MachineMenuRenderer;
   /** Machine-specific hardware actions, in a submenu named after the machine */
   hardwareItems?: MachineMenuRenderer;
   /** Machine-specific sound choices, after the levels in Machine › Sound */

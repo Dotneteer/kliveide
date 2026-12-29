@@ -16,6 +16,7 @@ import {
   MI_ENTERPRISE,
   MI_SAM_COUPE,
   MI_C64,
+  MI_VIC20,
   MI_SOUTHERN_CROSS,
   MI_TEC1,
   MI_TEC1G,
@@ -32,6 +33,7 @@ import { epTapeMenuRenderer } from "./ep-tape-menus";
 import { c64InputMenuRenderer, c64SoundRenderer } from "./c64-menus";
 import { c64TapeMenuRenderer } from "./c64-tape-menus";
 import { c64CartridgeMenuRenderer } from "./c64-cart-menus";
+import { vic20RamMenuRenderer } from "./vic20-menus";
 import { samDiskMenuRenderer, samHardwareRenderer, samTapeMenuRenderer } from "./sam-menus";
 import { scHardwareRenderer } from "./sc-menus";
 import { tec1HardwareRenderer } from "./tec1-menus";
@@ -99,6 +101,10 @@ export const machineMenuRegistry: Record<string, MachineMenuInfo> = {
     soundItems: c64SoundRenderer,
     // --- The BASIC Listing view lists BASIC V2 programs (`c64BasicListing.ts`, step 7h)
     viewItems: spectrumIdeRenderer
+  },
+  [MI_VIC20]: {
+    // --- The memory in the expansion port (`vic20-menus.ts`); the devices come with their steps
+    machineItems: vic20RamMenuRenderer
   },
   [MI_SAM_COUPE]: {
     // --- The tape, the internal drives and their disks, the mouse and the ROM version (`sam-menus.ts`)

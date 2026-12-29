@@ -57,6 +57,7 @@ export const HEADLESS_MACHINE_NAMES: Record<string, string> = {
   ep: "the Enterprise 64/128",
   sam: "the SAM Coupé",
   c64: "the Commodore 64",
+  vic20: "the VIC-20",
   scross: "the Southern Cross",
   tec1: "the TEC-1",
   tec1g: "the TEC-1G",

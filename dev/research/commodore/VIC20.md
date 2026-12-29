@@ -566,6 +566,21 @@ palette it computes itself, from the luma levels and chroma phases of the 6560/6
 (5 luma levels per [Wikipedia](https://en.wikipedia.org/wiki/MOS_Technology_VIC)), checked by
 eye against real-hardware photographs, as the project did for its other machines.
 
+*Answered 2026-12-29 (step 9d).* Wikipedia's articles on the VIC and on 8-bit graphics hardware give each colour a luma in
+quarters of white and a chroma vector of one length at a multiple of 22.5 degrees, in the plane of B-Y (0) and R-Y (90):
+
+| Luma | Colours (hue angle) |
+|---|---|
+| 0 | black |
+| 1/4 | red (112.5), blue (0) |
+| 1/2 | purple (45), green (225), orange (135), light red (112.5), light blue (0) |
+| 3/4 | cyan (292.5), yellow (180), light orange (135), light purple (45), light green (225) |
+| 1 | white, light cyan (292.5), light yellow (180) |
+
+`vic20Palette.ts` computes the colours from these. The saturation is a display setting; Klive uses the C64 palette's.
+**Unverified** against the datasheet or a measured chip: the articles name no measurement, and one of them says some
+chips have nine luma levels.
+
 ---
 
 ## §9 Things that bear on architecture (*inference* from the above)

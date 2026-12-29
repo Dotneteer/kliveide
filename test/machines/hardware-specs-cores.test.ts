@@ -3,8 +3,10 @@ import { createMbc2Session } from "../harness/mbc2";
 import { createRc2014Session } from "../harness/rc2014";
 import { TEC1G_MON3_ROM } from "@emu/machines/tec1g/Tec1gRoms";
 import { readFileSync } from "node:fs";
-import { MI_C64 } from "@common/machines/constants";
+import { MI_C64, MI_VIC20 } from "@common/machines/constants";
 import { createC64Machine } from "../harness/c64/machine";
+import { createVic20Machine } from "../harness/vic20/machine";
+import { VIC20_PROFILES } from "@emu/machines/commodore/vic20/vic20Profiles";
 import { C64_PROFILES } from "@emu/machines/commodore/c64/c64Profiles";
 import { RC2014_PROFILES } from "@emu/machines/rc2014/rc2014Profiles";
 import { describe, expect, it } from "vitest";
@@ -244,6 +246,14 @@ describe("hardware specs against the cores", () => {
     // --- The harness's machine is set up already (the real ROMs); `expectMatches` would set it up again
     const machine: any = await createC64Machine({}, modelId);
     const spec = getHardwareSpec(machineRegistry.find((m) => m.machineId === MI_C64)!, modelId)!;
+    expect(spec.clockHz).toBe(machine.baseClockFrequency);
+    expect(spec.timing.perFrame).toBe(machine.tactsInFrame);
+    expect([spec.display.rasterWidth, spec.display.rasterHeight]).toEqual([machine.screenWidthInPixels, machine.screenHeightInPixels]);
+  });
+
+  it.each(VIC20_PROFILES.map((p) => p.modelId))("VIC-20 %s", async (modelId) => {
+    const machine: any = await createVic20Machine({}, modelId);
+    const spec = getHardwareSpec(machineRegistry.find((m) => m.machineId === MI_VIC20)!, modelId)!;
     expect(spec.clockHz).toBe(machine.baseClockFrequency);
     expect(spec.timing.perFrame).toBe(machine.tactsInFrame);
     expect([spec.display.rasterWidth, spec.display.rasterHeight]).toEqual([machine.screenWidthInPixels, machine.screenHeightInPixels]);

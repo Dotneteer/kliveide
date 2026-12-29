@@ -28,7 +28,7 @@ import { aState, anEnv, rejectingValidation } from "./fakes";
 describe("NewProjectModel — machine types and models", () => {
   it("offers each machine type once, grouped by family in family order", () => {
     expect(MACHINE_TYPES.map((t) => t.machineId)).toEqual([
-      "sp48", "sp128", "spp3e", "zxnext", "timex", "scorpion", "zx81", "zx80", "z88", "ht1080z", "tvc", "ep", "sam", "scross", "tec1", "tec1g", "mbc2", "rc2014", "c64"
+      "sp48", "sp128", "spp3e", "zxnext", "timex", "scorpion", "zx81", "zx80", "z88", "ht1080z", "tvc", "ep", "sam", "scross", "tec1", "tec1g", "mbc2", "rc2014", "c64", "vic20"
     ]);
     expect(machineTypeOptionsOf(aState())[0]).toEqual({ value: "sp48", label: "ZX Spectrum 48K", group: "zxSpectrum" });
   });
@@ -41,8 +41,8 @@ describe("NewProjectModel — machine types and models", () => {
   });
 
   it("marks an experimental machine type", () => {
-    // --- No machine is experimental now; a C64 marked as one keeps the sign tested
-    expect(machineRegistry.filter((m) => m.experimental).map((m) => m.machineId)).toEqual([]);
+    // --- The VIC-20 is experimental until its plan's step 9n; a C64 marked as one keeps the sign tested after it
+    expect(machineRegistry.filter((m) => m.experimental).map((m) => m.machineId)).toEqual(["vic20"]);
     expect(machineTypeOptionsOf(aState()).find((o) => o.value === "c64")).toEqual({
       value: "c64", label: "Commodore 64", group: "commodore"
     });

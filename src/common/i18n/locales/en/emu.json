@@ -1686,6 +1686,31 @@
     "context": "Memory view, Commodore 64: long name of a memory partition. The 1K of 4-bit memory holding each screen character's colour, in the I/O area.",
     "maxChars": 40
   },
+  "emu.vic20.partition.ram": "RAM ($0000-$BFFF)",
+  "@emu.vic20.partition.ram": {
+    "context": "Memory view, VIC-20 (a 1980 home computer by Commodore): long name of a memory partition shown in the partition chooser's tooltip and the inspector: the built-in RAM and the expansion port's, by address. Keep the addresses.",
+    "maxChars": 40
+  },
+  "emu.vic20.partition.basic": "BASIC ROM ($C000-$DFFF)",
+  "@emu.vic20.partition.basic": {
+    "context": "Memory view, VIC-20 (a 1980 home computer by Commodore): long name of a memory partition. The 8K ROM holding the BASIC V2 interpreter. Keep BASIC, ROM and the addresses as they are.",
+    "maxChars": 40
+  },
+  "emu.vic20.partition.kernal": "KERNAL ROM ($E000-$FFFF)",
+  "@emu.vic20.partition.kernal": {
+    "context": "Memory view, VIC-20 (a 1980 home computer by Commodore): long name of a memory partition. The 8K ROM holding the operating system, which Commodore spelled KERNAL; keep that spelling and the addresses.",
+    "maxChars": 40
+  },
+  "emu.vic20.partition.char": "Character ROM ($8000-$8FFF)",
+  "@emu.vic20.partition.char": {
+    "context": "Memory view, VIC-20 (a 1980 home computer by Commodore): long name of a memory partition. The 4K ROM holding the bitmaps of the screen's characters.",
+    "maxChars": 40
+  },
+  "emu.vic20.partition.color": "Colour RAM ($9400-$97FF)",
+  "@emu.vic20.partition.color": {
+    "context": "Memory view, VIC-20 (a 1980 home computer by Commodore): long name of a memory partition. The 1K of 4-bit memory holding each screen character's colour.",
+    "maxChars": 40
+  },
   "emu.tec1g.code.empty": "There is no code to run.",
   "@emu.tec1g.code.empty": {
     "context": "Error: the TEC-1G (a Z80 single-board computer, the TEC-1 trainer's modern descendant) was asked to run a program that assembled to no bytes.",

@@ -49,6 +49,12 @@ The other registers are the same: `$9002` $96 ($16 with BLK1), `$9003` $2E, `$90
 rest 0. BASIC starts at $1001, $0401 with the 3K block, or $1201 with BLK1; with 3K and BLK1 both fitted it takes BLK1's
 layout and leaves the 3K unused. The key wait is $E5E8-$E5EF in all three.
 
+## In the IDE
+
+`Vic20WasmLoader.ts` loads the core and lists the exports the host needs; `../Vic20WasmV2Machine.ts` is the host, on
+`CbmMachineBase`. The TV window (`../vic20MachineInfo.ts`) and the palette (`../vic20Palette.ts`) are the host's: the core
+gives colour indices for every dot of the frame.
+
 ## Tests and tools
 
 - The harness `test/harness/vic20/` (read its README), the tests `test/vic20-hw/`.

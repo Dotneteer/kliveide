@@ -26,5 +26,8 @@ expect(vic.screenText()).toContain(" 5");
 - `frame()` is the frame buffer: one colour index a dot, every cycle (4 dots) of every line (284 x 312 on PAL, 260 x 261
   on NTSC).
 
+`machine.ts` creates the IDE's host instead (`createVic20Machine(config, modelId)`, `bootMachineToBasic`,
+`machineScreenText`), for tests of what the host adds to the core: `test/vic20-hw/machine-host.test.ts`.
+
 The core is built by `dev/scripts/build-vic20-wasm.cjs` when a source is newer than the artifact. Its exports start with
 `vic20`, so `test/vitest.setup.ts` keeps it out of the unit tier; `test/vic20-hw/` is listed in `build/e2e-tests.ts`.

@@ -42,6 +42,7 @@ import {
   MI_ENTERPRISE,
   MI_SAM_COUPE,
   MI_C64,
+  MI_VIC20,
   MI_SOUTHERN_CROSS,
   MI_TEC1,
   MI_TEC1G,
@@ -104,6 +105,7 @@ import { TVC_MODELS } from "@emu/machines/tvc/tvcMachineInfo";
 import { EP_MODELS } from "@emu/machines/enterprise/epMachineInfo";
 import { SAM_MODELS } from "@emu/machines/samcoupe/samMachineInfo";
 import { C64_MODELS } from "@emu/machines/commodore/c64/c64Profiles";
+import { VIC20_MODELS } from "@emu/machines/commodore/vic20/vic20Profiles";
 import { M6502Disassembler } from "@renderer/appIde/disassemblers/m6502-disassembler/m6502-disassembler";
 import {
   EpBasicCustomDisassembler,
@@ -905,6 +907,33 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
       { kind: "m6502", variant: "6510", label: "cpu", index: 0, addressSpace: "cpu" },
       { kind: "m6502", variant: "6502", label: "drive8", index: 1, addressSpace: "drive8" }
     ],
+    toolInfo: {
+      [CT_DISASSEMBLER]: (
+        memorySections: MemorySection[],
+        memoryContents: Uint8Array,
+        partitionLabels?: string[],
+        options?: DisassemblyOptions
+      ) => new M6502Disassembler(memorySections, memoryContents, partitionLabels, options),
+      [CT_DISASSEMBLER_VIEW]: {
+        showRamOption: false,
+        showScreenOption: false
+      }
+    }
+  },
+  {
+    // --- `dev/plans/commodore/VIC20.md`: the VIC-20 and the VIC-1001, being built (step 9n takes `experimental` off).
+    // --- Its features come with their steps: sound 9f, joystick 9g, media 9h and 9i, history and reverse 9j, Run 9k
+    machineId: MI_VIC20,
+    displayName: "VIC-20",
+    experimental: true,
+    charSet: PetsciiChars,
+    features: {
+      [MF_INJECT_SUPPORT]: false,
+      [MF_ALLOW_SCAN_LINES]: false
+    },
+    models: VIC20_MODELS,
+    mediaIds: [],
+    cpus: [{ kind: "m6502", variant: "6502", label: "cpu", index: 0, addressSpace: "cpu" }],
     toolInfo: {
       [CT_DISASSEMBLER]: (
         memorySections: MemorySection[],

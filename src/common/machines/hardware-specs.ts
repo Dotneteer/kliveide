@@ -47,6 +47,7 @@ import {
   MI_ENTERPRISE,
   MI_SAM_COUPE,
   MI_C64,
+  MI_VIC20,
   MI_SOUTHERN_CROSS,
   MI_TEC1,
   MI_TEC1G,
@@ -106,6 +107,8 @@ import {
 import { SAM_DEFAULT_ROM, SAM_ROM_IMAGES } from "@emu/machines/samcoupe/SamRoms";
 import { C64_SCREEN_WIDTH, C64_TIMINGS } from "@emu/machines/commodore/c64/c64MachineInfo";
 import { C64_PROFILES, type C64Profile } from "@emu/machines/commodore/c64/c64Profiles";
+import { VIC20_TIMINGS } from "@emu/machines/commodore/vic20/vic20MachineInfo";
+import { VIC20_BASIC_ROM, VIC20_PROFILES, type Vic20Profile } from "@emu/machines/commodore/vic20/vic20Profiles";
 import { CBM_ROMS } from "@common/commodore/cbmRoms";
 import { SC_CLOCK_FAST, SC_TACTS_IN_FRAME } from "@emu/machines/southernCross/scMachineInfo";
 import { SC_MONITOR_ROM, SC_ROM_SIZE } from "@emu/machines/southernCross/ScRoms";
@@ -223,6 +226,8 @@ type TimingSource = Omit<FrameTiming, "note"> & { note?: SpecText };
 
 /** What the table stores for a machine, optionally overridden per model */
 type SpecSource = {
+  /** The video standard, when the model's configuration (`MC_SCREEN_FREQ`) does not say it */
+  standard?: "PAL" | "NTSC";
   cpu: string;
   clockHz: number;
   turbo?: SpecText;
@@ -300,6 +305,44 @@ function c64Sheet(profile: C64Profile): SpecSource {
     sound: [tx(profile.sid === "8580" ? "hardware.sound.c64c" : "hardware.sound.c64")],
     media: [],
     input: [{ label: KEYBOARD, value: tx("hardware.keyboard.c64") }]
+  };
+}
+
+/** A VIC-20 model's sheet from its profile (`vic20Profiles.ts`): its ROMs, VIC and timing */
+function vic20Sheet(profile: Vic20Profile): SpecSource {
+  const timing = VIC20_TIMINGS[profile.timing];
+  return {
+    standard: profile.timing === "ntsc" ? "NTSC" : "PAL",
+    cpu: "MOS 6502",
+    clockHz: timing.clockHz,
+    rom: [
+      { id: CBM_ROMS[VIC20_BASIC_ROM].part, kb: 8, role: tx("hardware.rom.vic20Basic") },
+      { id: CBM_ROMS[profile.kernal].part, kb: 8, role: tx("hardware.rom.vic20Kernal") },
+      { id: CBM_ROMS[profile.chargen].part, kb: 4, role: tx("hardware.rom.vic20Chargen") }
+    ],
+    ramKb: 5,
+    addressSpace: tx("hardware.addressSpace.vic20"),
+    display: {
+      kind: "crt",
+      width: 176,
+      height: 184,
+      rasterWidth: timing.width,
+      rasterHeight: timing.height,
+      pixelAspect: timing.pixelAspect,
+      colours: tx("hardware.colours.vic20"),
+      videoChip: `VIC ${profile.vicName}`
+    },
+    timing: {
+      unit: "cycles",
+      perLine: timing.cyclesPerLine,
+      linesPerFrame: timing.lines,
+      perFrame: timing.cyclesPerLine * timing.lines,
+      note: tx("hardware.timing.vic20")
+    },
+    // --- Step 9f
+    sound: [],
+    media: [],
+    input: [{ label: KEYBOARD, value: tx("hardware.keyboard.vic20") }]
   };
 }
 
@@ -749,6 +792,11 @@ export const HARDWARE_SPECS: Readonly<Record<string, MachineSpecs>> = {
     base: c64Sheet(C64_PROFILES[0]),
     models: Object.fromEntries(C64_PROFILES.slice(1).map((p) => [p.modelId, c64Sheet(p)]))
   },
+  [MI_VIC20]: {
+    // --- vic20MachineInfo.ts, vic20Profiles.ts, wasm/vic20/vic20.c (`dev/plans/commodore/VIC20.md`)
+    base: vic20Sheet(VIC20_PROFILES[0]),
+    models: Object.fromEntries(VIC20_PROFILES.slice(1).map((p) => [p.modelId, vic20Sheet(p)]))
+  },
   [MI_SOUTHERN_CROSS]: {
     // --- scMachineInfo.ts, ScRoms.ts, wasm/sc/sc.c (the research pack
     // --- `dev/research/southern-cross/README.md`): no screen, six digits on the front panel (D13)
@@ -1005,6 +1053,8 @@ export function getHardwareSpec(machine: MachineInfo, modelId?: string): Hardwar
         ? "VT100"
         : machine.machineId === MI_ZXNEXT
         ? "PAL/NTSC"
+        : source.standard
+        ? source.standard
         : config[MC_SCREEN_FREQ] === "ntsc"
           ? "NTSC"
           : "PAL";

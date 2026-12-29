@@ -357,6 +357,12 @@ describe("the application menu", () => {
     expect(labels(submenu(machine, "Sound"))).toContain("SID Filter");
   });
 
+  it("has the VIC-20's RAM Expansion in the Machine menu itself (VIC20.md, D-9.2)", () => {
+    const machine = menu(buildMenu("vic20", "vic20-pal"), "Machine");
+    expect(labels(machine)).toContain("RAM Expansion");
+    expect(labels(machine)).not.toContain("VIC-20");
+  });
+
   it("gives the Z88 its hardware actions and help links, and no setup items", () => {
     const template = buildMenu("z88");
     const machine = menu(template, "Machine");
@@ -383,7 +389,8 @@ describe("the application menu", () => {
       ["z88"],
       ["zx81"],
       ["sam"],
-      ["c64", "c64-pal"]
+      ["c64", "c64-pal"],
+      ["vic20", "vic20-pal"]
     ] as [string, string?][]) {
       for (const focus of ["emu", "ide"] as const) {
         const template = buildMenu(machineId, modelId, focus);
