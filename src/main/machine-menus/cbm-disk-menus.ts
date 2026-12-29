@@ -18,10 +18,10 @@ import { saveKliveProject } from "@main/projects";
 import { logEmuEvent } from "@main/registeredMachines";
 import { appSettings } from "@main/settings-utils";
 import { settleCbmDisk } from "@main/cbm-disk-save";
-import { applyProjectSettingAction, incMenuVersionAction, setMediaAction } from "@state/actions";
-import { C64_RUN_AS_CARTRIDGE_SETTING, C64_RUN_FROM_DISK_SETTING, c64RunsFromDisk } from "@common/commodore/programFiles";
+import { incMenuVersionAction, setMediaAction } from "@state/actions";
 
 import { setConfigLive } from "./cbm-input-items";
+import { runFromDiskItem } from "./cbm-run-items";
 
 /*
  * A Commodore machine's drive 8 (`dev/plans/commodore/DRIVE_1541.md` step 6f): insert a D64 or G64, a blank disk, load and run
@@ -44,11 +44,13 @@ export const c64DiskMenuRenderer: MachineMenuRenderer = (windowInfo, _machine, m
   // --- A model without the port has no such menu (8c)
   c64ModelRefusal(model?.modelId, "iec")
     ? []
-    : [...drive8Items("c64", windowInfo.emuWindow, MC_C64_DRIVE_SOUND), runFromDiskItem()];
+    : [...drive8Items("c64", windowInfo.emuWindow, MC_C64_DRIVE_SOUND), runFromDiskItem("c64")];
 
-/** The VIC-20's Disks menu (`dev/plans/commodore/VIC20.md`, step 9h); Run from disk comes with its Run, in 9k */
-export const vic20DiskMenuRenderer: MachineMenuRenderer = (windowInfo) =>
-  drive8Items("vic20", windowInfo.emuWindow, MC_VIC20_DRIVE_SOUND);
+/** The VIC-20's Disks menu (`dev/plans/commodore/VIC20.md`, step 9h) */
+export const vic20DiskMenuRenderer: MachineMenuRenderer = (windowInfo) => [
+  ...drive8Items("vic20", windowInfo.emuWindow, MC_VIC20_DRIVE_SOUND),
+  runFromDiskItem("vic20")
+];
 
 /**
  * What every machine with a drive 8 offers
@@ -126,28 +128,6 @@ function drive8Items(idPrefix: string, emuWindow: BrowserWindow, soundKey: strin
     }
   });
   return items;
-}
-
-/** Run from disk (step 7l): Run and Debug load the build from drive 8; saved with the project */
-function runFromDiskItem(): MachineMenuItem {
-  const project = mainStore.getState()?.project;
-  const fromDisk = c64RunsFromDisk(mainStore.getState()?.projectSettings);
-  return {
-    id: "c64_run_from_disk",
-    type: "checkbox",
-    checked: fromDisk,
-    enabled: !!project?.isKliveProject,
-    label: t("menu.c64.runFromDisk"),
-    click: async () => {
-      mainStore.dispatch(applyProjectSettingAction(C64_RUN_FROM_DISK_SETTING, fromDisk ? undefined : true));
-      // --- A build runs one way: from the disk or from the cartridge
-      if (!fromDisk) mainStore.dispatch(applyProjectSettingAction(C64_RUN_AS_CARTRIDGE_SETTING, undefined));
-      mainStore.dispatch(incMenuVersionAction());
-      await saveKliveProject();
-      // --- The log stays English (D9)
-      await logEmuEvent(`Run from disk turned ${fromDisk ? "off" : "on"}`);
-    }
-  };
 }
 
 function defaultFolder(): string {

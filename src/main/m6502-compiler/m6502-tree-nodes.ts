@@ -55,7 +55,7 @@ export interface M6502Instruction extends PartialAssemblyLine<M6502Instruction> 
 
 /**
  * `.basicstart`: the BASIC stub `10 SYS <entry>` at the current address, the entry being the byte after it
- * (`@common/commodore/codePlacement.ts`, `c64BasicStub`)
+ * (`@common/commodore/basicProgram.ts`, `cbmBasicStub`)
  */
 export interface BasicStartPragma {
   type: "BasicStartPragma";

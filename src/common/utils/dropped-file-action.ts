@@ -15,10 +15,10 @@
  *  - `.kls`: load the Klive state and debug it, stopping at its PC (`state-load -d`, asking before a
  *    load that needs `-y`);
  *  - `.rzx`: play the RZX recording (`zx-rzx`, `dev/plans/RZX_PLAN.md`);
- *  - `.prg`, `.p00` (`.pNN`), `.t64`: on the C64 only, load the program into RAM and start it as Run does
- *    (`RUN` or `SYS`, `dev/plans/commodore/IDE_INTEGRATION.md` step 7l);
- *  - `.d64`, `.g64`: on the C64 only, insert the disk into drive 8 and type `LOAD"*",8,1` and `RUN`;
- *  - `.crt`: on the C64 only, insert the cartridge and power the machine on with it (step 7n);
+ *  - `.prg`, `.p00` (`.pNN`), `.t64`: on the C64 and the VIC-20, load the program into RAM and start it as Run does
+ *    (`RUN` or `SYS`, `dev/plans/commodore/IDE_INTEGRATION.md` step 7l); a VIC-20 first gets the RAM it needs (VIC20.md, D-9.5);
+ *  - `.d64`, `.g64`: on the C64 and the VIC-20, insert the disk into drive 8 and type `LOAD` and `RUN`;
+ *  - `.crt`: on the C64 and the VIC-20, insert the cartridge and power the machine on with it (step 7n);
  *  - `.klr`: open the debug recording (`debug-recording-load`, asking before opening only its end
  *    state, `dev/plans/DEBUG_SESSION_RECORDING_PLAN.md`);
  *  - `.hex`/`.ihx`: an Intel HEX program, loaded into RAM and started on the Southern Cross;

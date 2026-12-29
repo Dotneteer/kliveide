@@ -497,10 +497,10 @@ Rows are VIA2 port B lines (driven), columns port A lines (read).
   the KERNAL keyboard-scan entry, at the opcode fetch of `$EB1E` (`Vic20.cpp`, `perform`). That
   is an observed address in one KERNAL, so check it against both -06 and -07.
 - **Keyboard buffer for auto-typing:** the buffer is `$0277-$0280` (10 bytes) and the count is
-  `$C6`; the buffer size limit is at `$0289`. Same layout as the C64. **Unverified** against
-  the VIC-20 Programmer's Reference Guide here (OQ11).
+  `$C6`; the buffer size limit is at `$0289`. Same layout as the C64. Confirmed on
+  the running ROMs in step 9k (`test/vic20-hw/run-inject.test.ts`).
 - **BASIC pointers:** TXTTAB `$2B/$2C`, VARTAB `$2D/$2E`, ARYTAB `$2F/$30`, STREND `$31/$32`,
-  MEMSIZ `$37/$38`, the same as the C64. **Unverified** for the VIC-20 (OQ11).
+  MEMSIZ `$37/$38`, the same as the C64. Confirmed on the running ROMs in step 9k.
 - **Injecting a PRG:** write the bytes at the load address. For a BASIC program at TXTTAB, set
   VARTAB, ARYTAB and STREND to the end address, then RUN. Use `$1001`, `$0401` or `$1201` by
   memory configuration (§3.4). A PRG with a different load address in BLK5 (`$A000`) is usually
@@ -696,7 +696,7 @@ chips have nine luma levels.
   usable. Matters for a shared tape module.
 - **OQ10** Recompute CRC32/SHA-1 from good ROM images. Decide how ROMs are obtained (bundling
   rights: the Commodore ROM rights holder must be identified before any bundling).
-- **OQ11** Confirm the keyboard buffer (`$0277`, `$C6`, `$0289`) and BASIC pointer addresses
+- **OQ11** *Answered in step 9k by the running ROMs, but for `$0289`, which Klive does not use.* Confirm the keyboard buffer (`$0277`, `$C6`, `$0289`) and BASIC pointer addresses
   from the VIC-20 Programmer's Reference Guide memory map.
 - **OQ12** VIC-20 `.crt` hardware type IDs (generic, Mega-Cart, Final Expansion, UltiMem,
   Behr Bonz, ...) from VICE's cartridge documentation or `cartridge.h` (facts only).

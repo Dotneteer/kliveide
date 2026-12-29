@@ -11,9 +11,11 @@
  * the .tap that wrote, a cartridge starts itself and is removed (step 9i), and 8K of RAM is fitted in Settings.
  * That machine is then debugged: a KERNAL breakpoint, a step over and back, a drive 8 breakpoint, and a state file loaded into
  * an unexpanded machine (step 9j).
+ * Last, projects (step 9k): a new project's template runs, and in each RAM configuration a project's Debug stops at a
+ * source breakpoint; Run from Disk and Run as Cartridge do too; File › Open File fits the RAM a .prg needs.
  *
  *   npx electron-vite build --config build/electron.vite.config.ts   # out/ must be current
- *   node dev/scripts/vic20-ide-check.cjs
+ *   node dev/scripts/vic20-ide-check.cjs [projects]                   # projects: only step 9k's
  */
 const fs = require("fs");
 const os = require("os");
@@ -49,6 +51,41 @@ const portKeys = (address, ...rest) => [
 ];
 const codeOf = (key) => (/^[A-Z]$/.test(key) ? `Key${key}` : /^\d$/.test(key) ? `Digit${key}` : key);
 
+/** Step 9k: [preset, RAM blocks, where BASIC starts], every preset of Settings › Machine */
+const RAM_CASES = [
+  ["none", 0, 0x1001],
+  ["3k", 1, 0x0401],
+  ["8k", 2, 0x1201],
+  ["16k", 6, 0x1201],
+  ["24k", 14, 0x1201],
+  ["all", 31, 0x1201]
+];
+const hex = (n) => `$${n.toString(16).padStart(4, "0")}`;
+/** Blackens the border and stays; the breakpoint is on line 6 */
+const debugProgram = (start) => [
+  "    .model VIC20", // 1
+  `    .org ${hex(start)}`, // 2
+  "    .basicstart", // 3
+  "Start:", // 4
+  "    lda #8", // 5
+  "    sta $900f", // 6
+  "Loop:", // 7
+  "    jmp Loop", // 8
+  ""
+];
+const cartridgeProgram = [
+  "    .model VIC20", // 1
+  "    .org $a000", // 2
+  "    .defw Start, Start", // 3
+  "    .defb $41, $30, $c3, $c2, $cd", // 4
+  "Start:", // 5
+  "    lda #8", // 6
+  "    sta $900f", // 7
+  "Loop:", // 8
+  "    jmp Loop", // 9
+  ""
+];
+
 /** The colour of the emulator screen's top left pixel */
 const cornerColour = (emu) =>
   emu.evaluate(() => {
@@ -63,7 +100,7 @@ const cornerColour = (emu) =>
     console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
     if (!ok) failures.push(what);
   };
-  for (const [modelId, ram, free] of CASES) {
+  for (const [modelId, ram, free] of process.argv[2] === "projects" ? [] : CASES) {
     const name = `${modelId}-${ram ? "8k" : "unexpanded"}`;
     const work = fs.mkdtempSync(path.join(os.tmpdir(), "vic20-ide-"));
     const klive = await launchKlive({
@@ -318,9 +355,155 @@ const cornerColour = (emu) =>
       await klive.app?.close?.().catch(() => undefined);
     }
   }
+  await checkProjects(check);
   if (failures.length) {
     console.log(`\n${failures.length} check(s) failed`);
     process.exit(1);
   }
   console.log("\nAll checks passed");
 })();
+
+/** Step 9k: projects in every RAM configuration, Run from disk and as a cartridge, and opening files */
+async function checkProjects(check) {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), "vic20-ide-"));
+  const klive = await launchKlive({
+    home: path.join(work, "home"),
+    userHome: path.join(work, "user"),
+    sessionSettings: { machineId: "vic20", modelId: "vic20-pal", config: {} }
+  });
+  const { app, ide, cmd, sleep } = klive;
+  try {
+    const emu = await klive.emu({ width: 900, height: 800 });
+    const emuText = () => emu.evaluate(() => document.body.innerText);
+    const ideText = () => ide.evaluate(() => document.body.innerText);
+    const until = async (get, tries = 120) => {
+      let value;
+      for (let i = 0; i < tries && !(value = await get()); i++) await sleep(250);
+      return value;
+    };
+    const pausedAt = () => until(async () => /Paused \(PC: \$([0-9A-F]{4})\)/i.exec(await emuText())?.[1]);
+    const black = () => until(async () => (await cornerColour(emu)) === "0,0,0");
+    const executionLine = (expected) =>
+      until(() =>
+        ide.evaluate((wanted) => {
+          const deco = document.querySelector('[class*="activeBreakpointLine"]');
+          if (!deco) return false;
+          const top = deco.getBoundingClientRect().top;
+          const row = [...document.querySelectorAll(".monaco-editor .view-line")].find((l) => Math.abs(l.getBoundingClientRect().top - top) < 2);
+          return row?.textContent.replace(/\u00a0/g, " ") === wanted;
+        }, expected), 40);
+    const cards = () =>
+      emu.evaluate(() => [...document.querySelectorAll('[class*="_mediaCard_"]')].map((card) => card.innerText.replace(/\s+/g, " ")));
+    const shot = async (page, name) => {
+      const file = path.join(SHOTS, `project-${name}.png`);
+      await page.screenshot({ path: file });
+      console.log(`     picture: ${file}`);
+    };
+    const projects = path.join(work, "projects");
+    fs.mkdirSync(projects, { recursive: true });
+    const newProject = async (name, source, config) => {
+      await cmd(`newp vic20 ${name} -p "${projects}"`, 4000);
+      const folder = path.join(projects, name);
+      if (source) fs.writeFileSync(path.join(folder, "code", "code.k6502.asm"), source.join("\n"));
+      if (config) {
+        const file = path.join(folder, "klive.project");
+        fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), config }, null, 2));
+      }
+      await cmd(`open "${folder}"`, 8000);
+      await cmd("nav code/code.k6502.asm", 3000);
+      return folder;
+    };
+    const debugTo = async (line, source, what) => {
+      await cmd(`bp-set [code/code.k6502.asm]:${line}`, 1200);
+      await cmd("debug", 1000);
+      const pc = await pausedAt();
+      const shown = await executionLine(source[line - 1]);
+      check(!!pc && shown, `${what} stops at the source breakpoint (PC $${pc}, line ${line} ${shown ? "shown" : "not shown"})`);
+      await cmd("bp-ea", 800);
+      await cmd("em-debug", 1000);
+      check(await black(), `${what}: the program then runs on`);
+      await cmd("em-stop", 1500);
+      return pc;
+    };
+
+    await newProject("template");
+    await cmd("run", 8000);
+    check(!/Paused/i.test(await emuText()), "a new project runs");
+    await shot(emu, "template");
+    await cmd("em-stop", 1500);
+
+    for (const [preset, blocks, start] of RAM_CASES) {
+      const source = debugProgram(start);
+      await newProject(`ram${preset}`, source, blocks ? { vic20Ram: blocks } : {});
+      // --- 12 bytes of BASIC stub, then LDA #
+      const pc = await debugTo(6, source, `RAM ${preset}: Debug`);
+      check(parseInt(pc, 16) === start + 14, `RAM ${preset}: at ${hex(start + 14)}`);
+    }
+
+    // --- The last project needs 8K or more: an unexpanded machine refuses it and says what would fit
+    const outDir = path.join(work, "out");
+    const prg8 = path.join(outDir, "eight.prg");
+    await cmd(`expc "${prg8}" -f prg`, 3000);
+    check(fs.existsSync(prg8) && fs.readFileSync(prg8).readUInt16LE(0) === 0x1201, "expc writes the .prg loading at $1201");
+    await newProject("refused", debugProgram(0x1201), {});
+    await cmd("run", 3000);
+    check(/BASIC starts at \$1001/.test(await ideText()), "Run refuses a program for 8K on an unexpanded VIC-20");
+    await shot(ide, "refused");
+
+    // --- Run from Disk and Run as Cartridge, project settings
+    const disk = debugProgram(0x1001);
+    const folder = await newProject("media", disk, {});
+    const projectFile = () => fs.readFileSync(path.join(folder, "klive.project"), "utf8");
+    await menu(klive, "vic20_run_from_disk");
+    await sleep(1500);
+    check(/"vic20": \{\s*"runFromDisk": true/.test(projectFile()), "Run from Disk is saved with the project");
+    await debugTo(6, disk, "Run from Disk: Debug");
+    check(/media-run\.d64/.test((await cards()).join()), "drive 8 holds the build's disk");
+    fs.writeFileSync(path.join(folder, "code", "code.k6502.asm"), cartridgeProgram.join("\n"));
+    await sleep(2000);
+    await menu(klive, "vic20_run_as_cartridge");
+    await sleep(1500);
+    check(/"vic20": \{\s*"runAsCartridge": true\s*\}/.test(projectFile()), "Run as Cartridge replaces it");
+    await debugTo(7, cartridgeProgram, "Run as Cartridge: Debug");
+    check(/media-run\.crt/.test((await cards()).join()), "the port holds the build's cartridge");
+    await shot(emu, "cartridge");
+
+    // --- File › Open File: a .prg for 8K on the unexpanded machine; then one for $A000, a cartridge
+    const errors = () => app.evaluate(() => globalThis.__vic20Errors ?? []);
+    const openFile = async (file) => {
+      await app.evaluate(({ dialog }, chosen) => {
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [chosen] });
+        dialog.showErrorBox = (_title, content) => void (globalThis.__vic20Errors ??= []).push(content);
+        dialog.showMessageBox = async (window, options) => {
+          (globalThis.__vic20Errors ??= []).push((options ?? window)?.message);
+          return { response: 0 };
+        };
+      }, file);
+      await menu(klive, "open_file", { emu: true });
+    };
+    await cmd("em-stop", 1500);
+    await menu(klive, "vic20_cart_remove", { emu: true });
+    await cmd("em-start", 4000);
+    check((await cornerColour(emu)) !== "0,0,0", "the border before opening the .prg is not black");
+    await openFile(prg8);
+    check(await black(), "Open File runs a .prg for 8K on an unexpanded VIC-20");
+    await menu(klive, "configure_machine", { emu: true, wait: 1500 });
+    const ram = (await emu.getByTestId("settings-select-vic20Ram").innerText()).trim();
+    await emu.keyboard.press("Escape");
+    check(ram === "8K", `and fitted its RAM (${ram})`);
+    await cmd("em-stop", 1500);
+    const cartPrg = path.join(outDir, "cart.prg");
+    const code = [0x09, 0xa0, 0x09, 0xa0, 0x41, 0x30, 0xc3, 0xc2, 0xcd, 0xa9, 0x08, 0x8d, 0x0f, 0x90, 0x4c, 0x0e, 0xa0];
+    fs.writeFileSync(cartPrg, Buffer.from([0x00, 0xa0, ...code]));
+    await openFile(cartPrg);
+    check((await until(async () => /cart\.prg/.test((await cards()).join()))) && (await black()), "a .prg for $A000 goes into the cartridge port and starts");
+    const shown = await errors();
+    check(shown.length === 0, `no error box (${JSON.stringify(shown)})`);
+    await shot(emu, "opened-cartridge");
+  } catch (e) {
+    check(false, `projects: ${e.stack}`);
+  } finally {
+    await klive.close?.();
+    await klive.app?.close?.().catch(() => undefined);
+  }
+}

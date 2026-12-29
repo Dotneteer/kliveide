@@ -1,4 +1,5 @@
 import type { M6502CpuState } from "@common/messaging/EmuApi";
+import type { CodeToInject } from "@abstractions/CodeToInject";
 import type { CodeInjectionFlow } from "@emu/abstractions/CodeInjectionFlow";
 import type { AudioSample } from "@emu/abstractions/IAudioDevice";
 import type { SectorChanges } from "@emu/abstractions/SectorChanges";
@@ -11,6 +12,8 @@ import type { HistoryPositionExports } from "@emu/machines/reverse/timelinePosit
 
 import { t } from "@common/i18n/i18n";
 import { encodeCbmDriveStatus } from "@common/commodore/driveStatus";
+import { cbmBasicPointerBytes, cbmRunCommand, type CbmPlacement } from "@common/commodore/basicProgram";
+import { CBM_LOAD_FROM_DISK, isCbmCartridgeRun, isCbmDiskRun } from "@common/commodore/programFiles";
 import { cbmRomPath } from "@common/commodore/cbmRoms";
 import { CBM_DRIVE8_ADDRESS_SPACE, DRIVE1541_DOS_PARTITION } from "@common/commodore/drive8Space";
 import { MEDIA_DISK_A, MEDIA_TAPE } from "@common/structs/project-const";
@@ -53,7 +56,7 @@ import { CbmTape } from "./CbmTape";
  * for the VIC-20): the 6502's registers in the core, the execution history and the access profile, the debugger of the
  * machine's two CPUs (its own and drive 8's), the frame with fast tape loading, drive 8's disk, the Datasette, state
  * files and reverse debugging, the host's audio rate and samples, queued keys and typing through the KERNAL's keyboard
- * buffer. A machine class adds its chips, picture, keyboard, ports, partitions and Run.
+ * buffer, and Run's flow. A machine class adds its chips, picture, keyboard, ports, partitions and where code can go.
  *
  * The core is read through its neutral names (`cbmCore.ts`). The debugger runs the shared in-core loop (Phase 7a,
  * `executeMachineFrame`). The core carries the 6502 execution-history recorder and the shared access profile (Phase
@@ -1152,6 +1155,71 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
       .split(/(?<=\r)/)
       .filter((line) => line.length > 0);
     this.typeWhenWaiting(lines);
+  }
+
+  // ==========================================================================================
+  // Code injection (COMMODORE_PLAN.md Phase 7b; the machine's rules are in `@common/commodore/`)
+
+  /**
+   * Where the code goes
+   * @throws when the machine's rules refuse it, with the reason as the message
+   */
+  abstract placeCode(codeToInject: CodeToInject): CbmPlacement;
+
+  /** Why the machine cannot start code from BASIC, or undefined */
+  protected get basicRefusal(): string | undefined {
+    return undefined;
+  }
+
+  /** Why the machine cannot load from drive 8, or undefined */
+  protected get driveRefusal(): string | undefined {
+    return undefined;
+  }
+
+  /**
+   * Run and Debug: power on and run to READY (the KERNAL's key wait), write the code and BASIC's pointers,
+   * then type `RUN` (a BASIC stub where BASIC starts) or `SYS <entry>`. The machine keeps its PC: the KERNAL starts the
+   * code, so an `RTS` from it returns to READY.
+   *
+   * Run as cartridge: the build is in the expansion port, so starting the stopped machine is the whole flow. Every
+   * model can do that, the C64GS too, and a debug run has its breakpoints from the first instruction.
+   */
+  async getCodeInjectionFlow(model: string, additionalInfo?: unknown): Promise<CodeInjectionFlow> {
+    if (model !== this.machineId) {
+      throw new Error(`Code for machine model '${model}' cannot run on this virtual machine.`);
+    }
+    if (isCbmCartridgeRun(additionalInfo)) return [{ type: "KeepPc" }];
+    const refusal = this.basicRefusal;
+    if (refusal) throw new Error(refusal);
+    return [
+      { type: "ReachExecPoint", rom: 0, execPoint: this.kernal.keyWait.from, message: `The ${this.coreName} is at READY` },
+      { type: "Inject" },
+      // --- The placement throws before anything is typed when the rules refuse the code; Run from disk (step 7l)
+      // --- loads the build from drive 8 first
+      {
+        type: "TypeText",
+        text: (code) => (code ? (isCbmDiskRun(code) ? CBM_LOAD_FROM_DISK : "") + cbmRunCommand(this.placeCode(code)) : "")
+      },
+      { type: "KeepPc" }
+    ];
+  }
+
+  /**
+   * Writes the code into RAM where it was assembled and BASIC's pointers after it; returns its entry. Run from disk
+   * writes nothing: the IDE has put the build's disk into drive 8, and LOAD brings the code in.
+   */
+  injectCodeToRun(codeToInject: CodeToInject): number {
+    const fromDisk = isCbmDiskRun(codeToInject);
+    if (fromDisk && this.driveRefusal) throw new Error(this.driveRefusal);
+    const placement = this.placeCode(codeToInject);
+    if (fromDisk) return placement.entry;
+    for (const segment of placement.segments) {
+      for (let i = 0; i < segment.emittedCode.length; i++) {
+        this.doWriteMemory((segment.startAddress + i) & 0xffff, segment.emittedCode[i]);
+      }
+    }
+    for (const [address, value] of cbmBasicPointerBytes(placement)) this.doWriteMemory(address, value);
+    return placement.entry;
   }
 
   // ==========================================================================================

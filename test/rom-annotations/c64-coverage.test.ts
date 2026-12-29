@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { PF_CODE, PF_EXECUTED, PF_READ } from "@common/profile/profileTypes";
 import { CBM_ROMS } from "@common/commodore/cbmRoms";
-import { c64ProgramDisk } from "@common/commodore/programFiles";
+import { cbmProgramDisk } from "@common/commodore/programFiles";
 import { WasmProfileSource } from "@emu/machines/profile/WasmProfileSource";
 import { C64_KEYS, createC64Session, type C64Session } from "../harness/c64";
 
@@ -163,7 +163,7 @@ describe("ROM coverage (the C64)", () => {
   it("tells BASIC's and the KERNAL's code from their data by what the CPU did to each byte", () => {
     // --- A disk with one small BASIC program on it: `10 PRINT 1`
     const program = new Uint8Array([0x01, 0x08, 0x0b, 0x08, 0x0a, 0x00, 0x99, 0x20, 0x31, 0x00, 0x00, 0x00]);
-    const c64 = createC64Session().mountD64(c64ProgramDisk(program, "PROG"));
+    const c64 = createC64Session().mountD64(cbmProgramDisk(program, "PROG"));
     const profile = new WasmProfileSource(() => c64.x, () => "c64", "cycles");
     profile.setEnabled(true, false);
     profile.reset();

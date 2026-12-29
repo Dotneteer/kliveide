@@ -190,6 +190,13 @@
   "@messages.vic20.cannotInsertCartridge": {
     "context": "Title of an error box: the Commodore VIC-20 cartridge file could not be inserted."
   },
+  "messages.vic20.cartridgeInArchive": "The program loads to {address}, where the VIC-20 has cartridges. Klive takes a cartridge as a .prg, .crt or ROM file.",
+  "@messages.vic20.cartridgeInArchive": {
+    "context": "Error text: a .p00 or .t64 program file whose program is a cartridge was opened on the VIC-20. .prg and .crt are file types: keep them.",
+    "placeholders": {
+      "address": "Where the program loads, $A000"
+    }
+  },
   "messages.c64.noBasic": "The {model} has no BASIC to start a program from. Insert a cartridge (.crt) instead.",
   "@messages.c64.noBasic": {
     "context": "Error: Run, Debug or opening a program file on a Commodore model without BASIC (the C64 Games System, which starts only cartridges). {model} is the model's product name, e.g. 'C64 Games System'.",
@@ -481,16 +488,16 @@
       "line": "The line number in the file"
     }
   },
-  "messages.file.c64FileOtherMachine": "This is a Commodore 64 file; the current machine is {machine}. Switch to the Commodore 64 to open it.",
+  "messages.file.c64FileOtherMachine": "This is a file for a Commodore 64 or a VIC-20; the current machine is {machine}. Switch to the computer the file is for to open it.",
   "@messages.file.c64FileOtherMachine": {
-    "context": "Error text: a Commodore 64 program or disk (.prg, .p00, .t64, .d64, .g64) was opened or dropped onto the emulator while another machine runs. Commodore 64 is a machine name: keep it.",
+    "context": "Error text: a Commodore program, disk or cartridge (.prg, .p00, .t64, .d64, .g64, .crt) was opened or dropped onto the emulator while another machine runs. Commodore 64 and VIC-20 are machine names: keep them.",
     "placeholders": {
       "machine": "The name of the current machine"
     }
   },
-  "messages.file.c64FileNoMachine": "This is a Commodore 64 file. Switch to the Commodore 64 to open it.",
+  "messages.file.c64FileNoMachine": "This is a file for a Commodore 64 or a VIC-20. Switch to the computer the file is for to open it.",
   "@messages.file.c64FileNoMachine": {
-    "context": "Error text: a Commodore 64 program or disk was opened or dropped onto the emulator while no machine runs. Commodore 64 is a machine name: keep it."
+    "context": "Error text: a Commodore program, disk or cartridge was opened or dropped onto the emulator while no machine runs. Commodore 64 is a machine name: keep it."
   },
   "messages.file.samDiskNoMachine": "This is a SAM Coupé disk; no machine is selected. Switch to the SAM Coupé to insert it.",
   "@messages.file.samDiskNoMachine": {

@@ -11,18 +11,34 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** The IDE's (and the EMU window's) whole window, without the margin `body` has. */
 const ROOT = "#themeRoot";
 
+/**
+ * Focuses the IDE's or the EMU's window, since Klive's menu has its items only while one of them has the focus. macOS gives none
+ * while the screen is locked: after two seconds the app under test is told that the window has it
+ */
+async function focusWindow(app, emu = false) {
+  await app.evaluate(({ app: electronApp, BrowserWindow }, wantEmu) => {
+    const isEmu = (w) => w.webContents.getURL().includes("?emu");
+    const win = BrowserWindow.getAllWindows().find((w) => isEmu(w) === wantEmu);
+    if (!win || win.isFocused()) return void (globalThis.__focusWanted = undefined);
+    electronApp.focus({ steal: true });
+    win.show();
+    win.focus();
+    if (globalThis.__focusWanted?.emu !== wantEmu) globalThis.__focusWanted = { emu: wantEmu, since: Date.now() };
+    if (Date.now() - globalThis.__focusWanted.since < 2000) return;
+    for (const other of BrowserWindow.getAllWindows().filter((w) => w !== win)) {
+      other.isFocused = () => false;
+      other.emit("blur");
+    }
+    win.isFocused = () => true;
+    win.emit("focus");
+  }, emu);
+}
+
 /** Clicks an application menu item by id, focusing the right window and polling for the item. */
 async function menu(klive, id, { emu = false, wait = 800, timeout = 30000 } = {}) {
   const deadline = Date.now() + timeout;
   while (Date.now() < deadline) {
-    await klive.app.evaluate(({ app, BrowserWindow }, wantEmu) => {
-      const win = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes("?emu") === wantEmu);
-      if (win && !win.isFocused()) {
-        app.focus({ steal: true });
-        win.show();
-        win.focus();
-      }
-    }, emu);
+    await focusWindow(klive.app, emu);
     const clicked = await klive.app.evaluate(({ Menu }, itemId) => {
       const item = Menu.getApplicationMenu()?.getMenuItemById(itemId);
       if (!item || !item.enabled) return false;
@@ -187,6 +203,7 @@ function sectionLocator(ide, title) {
 }
 
 module.exports = {
+  focusWindow,
   ROOT,
   sleep,
   menu,

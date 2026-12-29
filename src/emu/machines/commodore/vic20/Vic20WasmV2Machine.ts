@@ -1,7 +1,6 @@
 import { t } from "@common/i18n/i18n";
 import type { KeyMapping } from "@abstractions/KeyMapping";
 import type { CodeToInject } from "@abstractions/CodeToInject";
-import type { CodeInjectionFlow } from "@emu/abstractions/CodeInjectionFlow";
 import type { IAudioChannelMixer } from "@emu/abstractions/IAudioChannelMixer";
 import type { KeyCodeSet } from "@emu/abstractions/IGenericKeyboardDevice";
 import type { MachineConfigSet, MachineModel } from "@common/machines/info-types";
@@ -20,6 +19,8 @@ import {
   VIC20_PARTITION_LABELS,
   VIC20_PARTITION_RAM
 } from "@common/commodore/vic20Partitions";
+import type { CbmPlacement } from "@common/commodore/basicProgram";
+import { describeVic20PlacementProblem, isVic20PlacementProblem, placeVic20Code } from "@common/commodore/vic20CodePlacement";
 import { MC_VIC20_DRIVE_SOUND, MC_VIC20_PORT_DEVICE, MC_VIC20_RAM } from "@common/machines/constants";
 import { MEDIA_VIC20_CARTRIDGE } from "@common/structs/project-const";
 import { IMemorySection, MemorySectionType } from "@abstractions/MemorySection";
@@ -42,10 +43,10 @@ import { writeCoreBytes } from "@emu/machines/reverse/coreMemoryWrites";
 
 import { CbmMachineBase } from "../CbmMachineBase";
 import { TAP_PLATFORM_VIC20 } from "../TapFile";
-import { placeVic20Cartridge, type Vic20CartImage } from "./Vic20CartFile";
+import { placeVic20Cartridge, vic20RomStartsItself, type Vic20CartImage } from "./Vic20CartFile";
 import { Vic20KeyCode, VIC20_RESTORE_CODE } from "./Vic20KeyCode";
 import { vic20KeyMappings } from "./Vic20KeyMappings";
-import { vic20RamBlocks, VIC20_TIMINGS, type Vic20Timing } from "./vic20MachineInfo";
+import { vic20RamBlocks, VIC20_RAM_BLK5, VIC20_TIMINGS, type Vic20Timing } from "./vic20MachineInfo";
 import { vic20Palette } from "./vic20Palette";
 import { vic20PortDevice, type Vic20PortDevice } from "./vic20PortDevices";
 import { VIC20_BASIC_ROM, vic20ProfileOf, type Vic20Profile } from "./vic20Profiles";
@@ -56,9 +57,7 @@ import { loadVic20Wasm, type Vic20WasmLoaderOptions, type Vic20WasmRuntime } fro
  * `CbmMachineBase.ts` has what the Commodore machines share. Here is the VIC-20's own: it loads the core and the
  * model's ROMs, fits the RAM expansion, crops the TV window out of the core's frame buffer and maps its colour indices
  * to RGBA, puts host keys on the keyboard matrix, plugs the host's joystick and mouse into the control port, and a cartridge
- * into the expansion port.
- *
- * Still to come: Run (9k).
+ * into the expansion port. It places Run's code by the RAM fitted.
  */
 
 /**
@@ -491,14 +490,23 @@ export class Vic20WasmV2Machine
   }
 
   // ==========================================================================================
-  // Run comes with step 9k: the registry says the machine takes no code (`MF_INJECT_SUPPORT`), so the IDE refuses
-  // it before it gets here
+  // Run (`@common/commodore/vic20CodePlacement.ts`; the flow is the Commodore machines')
 
-  async getCodeInjectionFlow(_model: string): Promise<CodeInjectionFlow> {
-    throw new Error("Klive does not run code on the VIC-20 yet.");
+  /**
+   * Where the code goes on this machine's RAM
+   * @throws when the rules refuse it, with the reason as the message
+   */
+  placeCode(codeToInject: CodeToInject): CbmPlacement {
+    const placement = placeVic20Code(codeToInject.segments, codeToInject.entryAddress, this.ramBlocks, this.cartridgeBlocks);
+    if (isVic20PlacementProblem(placement)) throw new Error(describeVic20PlacementProblem(placement));
+    return placement;
   }
 
-  injectCodeToRun(_codeToInject: CodeToInject): number {
-    throw new Error("Klive does not run code on the VIC-20 yet.");
+  /** A cartridge that starts itself leaves no BASIC to type RUN into */
+  protected override get basicRefusal(): string | undefined {
+    const runtime = this.runtime;
+    // --- The core's cartridge ROM: BLK1, 2, 3 and 5, 8K each
+    const starts = runtime && this.cartridgeBlocks & VIC20_RAM_BLK5 && vic20RomStartsItself(runtime.cartRom.subarray(0x6000));
+    return starts ? t("emu.vic20.code.cartridgeStarts") : undefined;
   }
 }

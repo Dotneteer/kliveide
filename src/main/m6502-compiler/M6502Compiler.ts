@@ -1,5 +1,5 @@
 import type { IKliveCompiler, KliveCompilerOutput } from "@abstractions/CompilerInfo";
-import { MI_C64 } from "@common/machines/constants";
+import { MI_C64, MI_VIC20 } from "@common/machines/constants";
 import { SETTING_ASM6502_UNDOCUMENTED } from "@common/settings/setting-const";
 import { AppState } from "@common/state/AppState";
 import { createSettingsReader } from "@common/utils/SettingsReader";
@@ -39,8 +39,9 @@ export class M6502Compiler implements IKliveCompiler {
     if (options?.allowUndocumented === undefined) {
       result.allowUndocumented = createSettingsReader(this._state).readBooleanSetting(SETTING_ASM6502_UNDOCUMENTED);
     }
-    if (options?.currentModel === undefined && this._state?.emulatorState?.machineId === MI_C64) {
-      result.currentModel = CbmModelType.C64;
+    const machineId = this._state?.emulatorState?.machineId;
+    if (options?.currentModel === undefined && (machineId === MI_C64 || machineId === MI_VIC20)) {
+      result.currentModel = machineId === MI_VIC20 ? CbmModelType.Vic20 : CbmModelType.C64;
     }
     return result;
   }

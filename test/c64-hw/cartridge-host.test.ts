@@ -98,7 +98,7 @@ Loop:
     if ("error" in file) throw new Error(file.error);
 
     const m = await createC64Machine(undefined, model);
-    expect(await m.getCodeInjectionFlow(MI_C64, { c64Cartridge: true })).toEqual([{ type: "KeepPc" }]);
+    expect(await m.getCodeInjectionFlow(MI_C64, { cbmCartridge: true })).toEqual([{ type: "KeepPc" }]);
     // --- As a start from Stopped does: the power-on, then the stored media
     await m.hardReset();
     m.setMachineProperty(MEDIA_C64_CARTRIDGE, readCrt(file.data));

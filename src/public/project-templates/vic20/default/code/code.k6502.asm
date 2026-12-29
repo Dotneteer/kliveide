@@ -1,6 +1,8 @@
-; A VIC-20 machine-code program for the unexpanded machine: the BASIC line .basicstart makes
-; (10 SYS 4109) calls the code, so RTS goes back to BASIC.
+; A VIC-20 machine-code program. Run (or Debug) boots to READY, writes the code into RAM and types
+; RUN: the BASIC line .basicstart makes (10 SYS 4109) calls the code, so RTS goes back to BASIC.
     .model VIC20
+; Where BASIC starts depends on the RAM expansion (Settings, Machine): $1001 without one, $0401 with
+; 3K, $1201 with 8K or more.
     .org $1001
     .basicstart
 

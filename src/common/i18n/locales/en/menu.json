@@ -1081,7 +1081,7 @@
   },
   "menu.c64.runFromDisk": "Run from Disk",
   "@menu.c64.runFromDisk": {
-    "context": "Checkbox item of the Commodore 64's Machine › Disks menu, saved with the project: when on, Run and Debug write the program onto a disk image, put it into drive 8 and load it from there (LOAD\"*\",8,1) instead of writing it straight into memory. Only enabled when a Klive project is open.",
+    "context": "Checkbox item of the Commodore 64's and the VIC-20's Machine › Disks menu, saved with the project: when on, Run and Debug write the program onto a disk image, put it into drive 8 and load it from there (LOAD\"*\",8,1) instead of writing it straight into memory. Only enabled when a Klive project is open.",
     "maxChars": 44
   },
   "menu.c64.recordTape": "Record to a Blank Tape",
@@ -1108,7 +1108,7 @@
   },
   "menu.c64.runAsCartridge": "Run as Cartridge",
   "@menu.c64.runAsCartridge": {
-    "context": "Checkbox item of the Commodore 64's Machine › Cartridge menu, saved with the project: when on, Run and Debug make a cartridge of the program, put it into the expansion port and power the machine on, instead of writing the program into memory. Only enabled when a Klive project is open.",
+    "context": "Checkbox item of the Commodore 64's and the VIC-20's Machine › Cartridge menu, saved with the project: when on, Run and Debug make a cartridge of the program, put it into the expansion port and power the machine on, instead of writing the program into memory. Only enabled when a Klive project is open.",
     "maxChars": 44
   },
   "menu.c64.sidFilter": "SID Filter",

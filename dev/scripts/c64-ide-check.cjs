@@ -41,7 +41,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { launchKlive } = require("./doc-shots/harness.cjs");
-const { activity, menu, sections, sectionLocator } = require("./doc-shots/guides-helpers.cjs");
+const { activity, focusWindow, menu, sections, sectionLocator } = require("./doc-shots/guides-helpers.cjs");
 const { REPO_ROOT } = require("./repo-root.cjs");
 const { registerTsRuntime } = require("./lib/ts-runtime.cjs");
 
@@ -118,13 +118,8 @@ const CARTRIDGE_PROGRAM = [
    */
   const menuChecked = async (id) => {
     for (let i = 0; i < 40; i++) {
-      const checked = await app.evaluate(({ app: electronApp, BrowserWindow, Menu }, itemId) => {
-        const win = BrowserWindow.getAllWindows().find((w) => !w.webContents.getURL().includes("?emu"));
-        if (win && !win.isFocused()) {
-          electronApp.focus({ steal: true });
-          win.show();
-          win.focus();
-        }
+      await focusWindow(app);
+      const checked = await app.evaluate(({ Menu }, itemId) => {
         return Menu.getApplicationMenu()?.getMenuItemById(itemId)?.checked;
       }, id);
       if (checked !== undefined) return checked;

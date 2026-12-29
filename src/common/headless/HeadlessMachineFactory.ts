@@ -2,7 +2,7 @@ import type { MachineConfigSet, MachineModel } from "@common/machines/info-types
 import type { IFileProvider } from "@renderer/core/IFileProvider";
 
 import { machineRegistry, resolveModelId } from "@common/machines/machine-registry";
-import { MI_C64, MI_SOUTHERN_CROSS, MI_TEC1, MI_TEC1G, MI_MBC2, MI_RC2014, MI_HT1080Z, MI_TVC, MI_ENTERPRISE, MI_SAM_COUPE, MI_SPECTRUM_128, MI_SPECTRUM_3E, MI_SPECTRUM_48, MI_ZX80, MI_ZX81 } from "@common/machines/constants";
+import { MI_C64, MI_VIC20, MI_SOUTHERN_CROSS, MI_TEC1, MI_TEC1G, MI_MBC2, MI_RC2014, MI_HT1080Z, MI_TVC, MI_ENTERPRISE, MI_SAM_COUPE, MI_SPECTRUM_128, MI_SPECTRUM_3E, MI_SPECTRUM_48, MI_ZX80, MI_ZX81 } from "@common/machines/constants";
 import { artifactNameOf, headlessUnsupportedMessage } from "./headlessMachines";
 import { FILE_PROVIDER } from "@emu/machines/machine-props";
 import { ZxSpectrum48WasmV2Machine } from "@emu/machines/zxSpectrum48/ZxSpectrum48WasmV2Machine";
@@ -16,6 +16,7 @@ import { EpWasmV2Machine } from "@emu/machines/enterprise/EpWasmV2Machine";
 import { EpMemoryFileStore } from "@emu/machines/enterprise/EpHostFs";
 import { SamWasmV2Machine } from "@emu/machines/samcoupe/SamWasmV2Machine";
 import { C64WasmV2Machine } from "@emu/machines/commodore/c64/C64WasmV2Machine";
+import { Vic20WasmV2Machine } from "@emu/machines/commodore/vic20/Vic20WasmV2Machine";
 import { ScWasmV2Machine } from "@emu/machines/southernCross/ScWasmV2Machine";
 import { Tec1WasmV2Machine } from "@emu/machines/tec1/Tec1WasmV2Machine";
 import { Tec1gWasmV2Machine } from "@emu/machines/tec1g/Tec1gWasmV2Machine";
@@ -44,6 +45,7 @@ export type HeadlessMachine =
   | EpWasmV2Machine
   | SamWasmV2Machine
   | C64WasmV2Machine
+  | Vic20WasmV2Machine
   | ScWasmV2Machine
   | Tec1WasmV2Machine
   | Tec1gWasmV2Machine
@@ -52,7 +54,7 @@ export type HeadlessMachine =
 
 /** What a headless machine is created from */
 export type HeadlessMachineSpec = {
-  /** The machine id: `sp48`, `sp128`, `spp3e`, `zxnext`, `zx80`, `zx81`, `ht1080z`, `tvc`, `ep`, `sam`, `c64`, `scross`, `tec1`, `tec1g`, `mbc2`, `rc2014` */
+  /** The machine id: `sp48`, `sp128`, `spp3e`, `zxnext`, `zx80`, `zx81`, `ht1080z`, `tvc`, `ep`, `sam`, `c64`, `vic20`, `scross`, `tec1`, `tec1g`, `mbc2`, `rc2014` */
   machineId: string;
   /** The model id, as the project names it (`pal-16k`, `fdd1`, ...); the machine's first model when absent */
   modelId?: string;
@@ -122,6 +124,9 @@ export async function createHeadlessMachine(spec: HeadlessMachineSpec): Promise<
       break;
     case MI_C64:
       machine = new C64WasmV2Machine(spec.machineId, model, config, undefined, loader);
+      break;
+    case MI_VIC20:
+      machine = new Vic20WasmV2Machine(spec.machineId, model, config, undefined, loader);
       break;
     case MI_SOUTHERN_CROSS:
       machine = new ScWasmV2Machine(spec.machineId, model, config, undefined, loader);

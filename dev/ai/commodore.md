@@ -24,8 +24,10 @@ The plans hold the full record: `dev/plans/commodore/COMMODORE_PLAN.md` (the pha
   is experimental until step 9n: `Vic20WasmV2Machine.ts` on `CbmMachineBase`, models in `vic20Profiles.ts`, the RAM
   expansion a machine setting (`MC_VIC20_RAM`, Settings › Machine), the cartridge a medium of its own (`MEDIA_VIC20_CARTRIDGE`,
   `Vic20CartFile.ts`), the control port's device another
-  (`MC_VIC20_PORT_DEVICE`, Machine › Input). `node dev/scripts/vic20-ide-check.cjs` types BASIC, tapes, cartridges, the debugger and a state file in
-  the running app; `dev/scripts/vic20-tape-oracle.ts` exchanges tapes with xvic; `cbm-disk-ide-check.cjs vic20` (or `c64`) checks drive 8 there.
+  (`MC_VIC20_PORT_DEVICE`, Machine › Input). `node dev/scripts/vic20-ide-check.cjs` types BASIC, tapes, cartridges, the debugger, a state file and projects in
+  the running app (`projects`: only those); `dev/scripts/vic20-tape-oracle.ts` exchanges tapes with xvic; `cbm-disk-ide-check.cjs vic20` (or `c64`) checks drive 8 there.
+  Its placement rules are `src/common/commodore/vic20CodePlacement.ts`, keyed by the RAM blocks; Run refuses code the RAM does not fit and never
+  changes the machine, but opening a `.prg` does. `dev/scripts/vic20-export-oracle.ts` starts the exports on xvic.
 - **The host:** `C64WasmV2Machine.ts`, on `CbmMachineBase`. A model is a profile (`c64Profiles.ts`): the VIC-II chip and its timing
   (`C64_TIMINGS` in `c64MachineInfo.ts`), the CIAs, the SID, the KERNAL, and the parts the model has
   (keyboard, Datasette, serial port, BASIC). Nothing reads "which C64" from a literal; it comes from the profile.
@@ -34,7 +36,7 @@ The plans hold the full record: `dev/plans/commodore/COMMODORE_PLAN.md` (the pha
   decision (plan D2) and claims no licence.
 - **The IDE:** machine menus `src/main/machine-menus/c64-*.ts`, both machines' drive 8 in `cbm-disk-menus.ts` and Datasette in `cbm-tape-menus.ts`; panels VIC-II, CIA, SID and 1541 Drive in the
   Debug activity; the media strip in `src/renderer/appEmu/machines/spectrumMedia.ts`; code placement for
-  Run/Debug/export in `src/common/commodore/codePlacement.ts`; the virtual keyboard
+  Run/Debug/export in `src/common/commodore/codePlacement.ts` (the C64's rules; `basicProgram.ts` and `programFiles.ts` are both machines'); the virtual keyboard
   `src/renderer/appEmu/Keyboard/C64Keyboard.tsx`.
 - **Assemblers:** the Klive 6502 assembler (`src/main/m6502-compiler/`, `.k6502.asm`, see AGENTS.md) and the
   external ca65 (`src/main/ca65-integration/`).

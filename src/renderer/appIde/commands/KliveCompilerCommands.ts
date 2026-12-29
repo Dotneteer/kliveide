@@ -41,7 +41,7 @@ import { nexFileNameOf, sdCardNexName } from "@renderer/appIde/utils/nex-file-na
 import { createSourceDebugSidecar, sidecarProgramOf, sourceDebugSidecarPath } from "@common/utils/source-debug-sidecar";
 import { SpectrumModelType } from "@main/z80-compiler/SpectrumModelTypes";
 import { getMachineName, machineRegistry } from "@common/machines/machine-registry";
-import { MF_INJECT_SUPPORT, MI_Z88, MI_ZX80, MI_ZX81, MI_HT1080Z, MI_TVC, MI_ZXNEXT, MI_ENTERPRISE, MI_SAM_COUPE, MI_C64, MI_SOUTHERN_CROSS, MI_TEC1, MI_TEC1G, MI_MBC2, MC_MBC2_RUN, MI_RC2014 } from "@common/machines/constants";
+import { MF_INJECT_SUPPORT, MI_Z88, MI_ZX80, MI_ZX81, MI_HT1080Z, MI_TVC, MI_ZXNEXT, MI_ENTERPRISE, MI_SAM_COUPE, MI_SOUTHERN_CROSS, MI_TEC1, MI_TEC1G, MI_MBC2, MC_MBC2_RUN, MI_RC2014 } from "@common/machines/constants";
 import {
   zx8081ExportFile,
   zx8081ExportFormatOf,
@@ -63,8 +63,6 @@ import {
   placeHt1080zCode
 } from "@common/ht1080z/codePlacement";
 import { describeTvcPlacementProblem, isTvcPlacementProblem, placeTvcCode } from "@common/tvc/codePlacement";
-import { describeC64PlacementProblem, isC64PlacementProblem, placeC64Code } from "@common/commodore/codePlacement";
-import { CbmModelType } from "@main/m6502-compiler/CbmModelTypes";
 import { resolveHt1080zHardware } from "@emu/machines/ht1080z/ht1080zMachineInfo";
 import { ht1080zExportFile, ht1080zExportFormatOf, ht1080zFormatProblem } from "../utils/ht1080z-code";
 import { tvcExportFile, tvcExportFormatOf, tvcFormatProblem } from "../utils/tvc-code";
@@ -101,19 +99,17 @@ import {
 } from "@common/tec1g/codePlacement";
 import { samExportFile, samExportFormatOf, samFormatProblem } from "../utils/sam-code";
 import {
-  c64ExportFile,
-  c64ExportFormatOf,
-  c64FormatProblem,
-  c64LabelFile,
-  c64RunCartridgeFile
-} from "../utils/c64-code";
-import { MEDIA_C64_CARTRIDGE } from "@common/structs/project-const";
+  cbmFormatProblem,
+  cbmLabelFile,
+  cbmTargetOfBuild,
+  cbmTargetOfMachine
+} from "../utils/cbm-code";
 import {
-  C64_RUN_CARTRIDGE_SUFFIX,
-  C64_RUN_FROM_DISK_OPTION,
-  c64RunsAsCartridge,
-  c64RunsFromDisk,
-  type C64CartridgeRunInfo
+  CBM_RUN_CARTRIDGE_SUFFIX,
+  CBM_RUN_FROM_DISK_OPTION,
+  cbmRunsAsCartridge,
+  cbmRunsFromDisk,
+  type CbmCartridgeRunInfo
 } from "@common/commodore/programFiles";
 
 const EXPORT_FILE_FOLDER = "KliveExports";
@@ -187,7 +183,7 @@ export class KliveRunCodeCommand extends IdeCommandBase {
 }
 
 /**
- * Runs the build from drive 8 once, whatever the project's `c64.runFromDisk` (IDE_INTEGRATION.md step 7l): the
+ * Runs the build from drive 8 once, whatever the project's `c64.runFromDisk` or `vic20.runFromDisk` (IDE_INTEGRATION.md step 7l): the
  * D64 export goes into the drive, and LOAD"*",8,1 loads it through the true drive
  */
 export class KliveRunFromDiskCommand extends IdeCommandBase {
@@ -199,16 +195,16 @@ export class KliveRunFromDiskCommand extends IdeCommandBase {
   readonly aliases = ["kl.rdisk"];
 
   async execute(context: IdeCommandContext): Promise<IdeCommandResult> {
-    if (context.store.getState().emulatorState?.machineId !== MI_C64) {
+    if (!cbmTargetOfMachine(context.store.getState().emulatorState?.machineId)) {
       return commandError(t("commands.compile.runDisk.notC64"));
     }
     context.store.dispatch(setProjectDebuggingAction(false), "ide");
-    return await injectCode(context, "run", undefined, { c64FromDisk: true });
+    return await injectCode(context, "run", undefined, { cbmFromDisk: true });
   }
 }
 
 /**
- * Runs the build as a cartridge once, whatever the project's `c64.runAsCartridge`: the `.crt` export goes into the
+ * Runs the build as a cartridge once, whatever the project's `c64.runAsCartridge` or `vic20.runAsCartridge`: the `.crt` export goes into the
  * expansion port and the machine powers on with it
  */
 export class KliveRunAsCartridgeCommand extends IdeCommandBase {
@@ -220,11 +216,11 @@ export class KliveRunAsCartridgeCommand extends IdeCommandBase {
   readonly aliases = ["kl.rcart"];
 
   async execute(context: IdeCommandContext): Promise<IdeCommandResult> {
-    if (context.store.getState().emulatorState?.machineId !== MI_C64) {
+    if (!cbmTargetOfMachine(context.store.getState().emulatorState?.machineId)) {
       return commandError(t("commands.compile.runCart.notC64"));
     }
     context.store.dispatch(setProjectDebuggingAction(false), "ide");
-    return await injectCode(context, "run", undefined, { c64AsCartridge: true });
+    return await injectCode(context, "run", undefined, { cbmAsCartridge: true });
   }
 }
 
@@ -467,29 +463,25 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
       }
     }
 
-    // --- C64 code exports as a .prg, as a .d64 with that PRG on it, or as a .tap in the KERNAL's format
-    // --- (`renderer/appIde/utils/c64-code.ts`)
-    const c64Format = c64ExportFormatOf((output as CompilerOutput).modelType, emulatorState?.machineId);
-    if (c64Format) {
-      const c64Requested = args["-f"] ?? c64Format;
-      const problem = c64FormatProblem(c64Requested);
+    // --- C64 and VIC-20 code exports as a .prg, as a .d64 with that PRG on it, as a .tap in the KERNAL's format, as a .crt
+    // --- cartridge, or as the build's labels for VICE's monitor (`renderer/appIde/utils/cbm-code.ts`)
+    const cbmTarget = cbmTargetOfBuild((output as CompilerOutput).modelType, emulatorState?.machineId);
+    if (cbmTarget) {
+      const cbmFormat = args["-f"] ?? "prg";
+      const problem = cbmFormatProblem(cbmTarget, cbmFormat);
       if (problem) return commandError(problem);
-      // --- The build's labels for VICE's monitor (step 7o): a text file, not the program
-      if (c64Requested === "lbl") {
-        const file = c64LabelFile(compilationLabels(output as Parameters<typeof compilationLabels>[0], emulatorState?.machineId));
+      if (cbmFormat === "prg" || cbmFormat === "d64" || cbmFormat === "tap" || cbmFormat === "crt" || cbmFormat === "lbl") {
+        const file =
+          cbmFormat === "lbl"
+            ? cbmLabelFile(compilationLabels(output as Parameters<typeof compilationLabels>[0], emulatorState?.machineId))
+            : cbmTarget.exportFile(cbmFormat, output as CompilerOutput, args["-n"] ?? args.filename);
         if ("error" in file) return commandError(file.error);
+        const folder = `kliveHome:${EXPORT_FILE_FOLDER}`;
         try {
-          const filePath = await context.mainApi.saveTextFile(args.filename, file.text, `kliveHome:${EXPORT_FILE_FOLDER}`);
-          return commandSuccessWith(t("commands.compile.exported", { file: filePath }), { file: filePath });
-        } catch (err) {
-          return commandError(err.toString());
-        }
-      }
-      if (c64Requested === "prg" || c64Requested === "d64" || c64Requested === "tap" || c64Requested === "crt") {
-        const file = c64ExportFile(c64Requested, output as CompilerOutput, args["-n"] ?? args.filename);
-        if ("error" in file) return commandError(file.error);
-        try {
-          const filePath = await context.mainApi.saveBinaryFile(args.filename, file.data, `kliveHome:${EXPORT_FILE_FOLDER}`);
+          const filePath =
+            "text" in file
+              ? await context.mainApi.saveTextFile(args.filename, file.text, folder)
+              : await context.mainApi.saveBinaryFile(args.filename, file.data, folder);
           return commandSuccessWith(t("commands.compile.exported", { file: filePath }), { file: filePath });
         } catch (err) {
           return commandError(err.toString());
@@ -1095,7 +1087,7 @@ export async function injectCode(
   context: IdeCommandContext,
   operationType: CodeInjectionType,
   unitTestOf?: (result: KliveCompilerOutput) => UnitTestDebugInfo | string,
-  runOptions?: { c64FromDisk?: boolean; c64AsCartridge?: boolean }
+  runOptions?: { cbmFromDisk?: boolean; cbmAsCartridge?: boolean }
 ): Promise<IdeCommandResult> {
   /*
    * Refused before compiling, not after: there is nothing to do with the output on a machine that
@@ -1354,29 +1346,30 @@ export async function injectCode(
     }
   }
 
-  // --- The C64 takes code anywhere in its RAM but the 6510's port (`common/commodore/codePlacement.ts`)
-  const isC64 = emulatorState?.machineId === MI_C64;
-  const isC64Build = isC64 && (result.modelType === undefined || result.modelType === (CbmModelType.C64 as number));
-  if (isC64Build) {
-    const placement = placeC64Code(result.segments, result.entryAddress);
-    if (isC64PlacementProblem(placement)) return commandError(describeC64PlacementProblem(placement));
+  // --- The C64 takes code anywhere in its RAM but the 6510's port (`common/commodore/codePlacement.ts`), the VIC-20 where it
+  // --- has RAM (`common/commodore/vic20CodePlacement.ts`)
+  const running = cbmTargetOfMachine(emulatorState?.machineId);
+  const cbm = running && cbmTargetOfBuild(result.modelType, running.machine) === running ? running : undefined;
+  const startsCbm = cbm && operationType !== "inject" ? cbm : undefined;
+  const cbmAsCartridge =
+    !!startsCbm &&
+    (runOptions?.cbmAsCartridge ||
+      (!runOptions?.cbmFromDisk && cbmRunsAsCartridge(startsCbm.machine, context.store.getState().projectSettings)));
+  if (cbm && !cbmAsCartridge) {
+    const problem = cbm.placementProblem(result, emulatorState?.config);
+    if (problem) return commandError(problem);
   }
 
   // --- Run as cartridge: the build becomes a `.crt` (the export's) in Klive's export folder, that cartridge goes into
   // --- the expansion port, and the run is the machine's power-on. A command's own choice wins over the project's.
-  const startsC64 = isC64Build && operationType !== "inject";
-  const c64AsCartridge =
-    startsC64 &&
-    (runOptions?.c64AsCartridge ||
-      (!runOptions?.c64FromDisk && c64RunsAsCartridge(context.store.getState().projectSettings)));
-  if (c64AsCartridge) {
+  if (startsCbm && cbmAsCartridge) {
     const name = baseNameOf(context.store.getState().project?.folderPath) || "program";
-    const cartridge = c64RunCartridgeFile(result.segments, name);
+    const cartridge = startsCbm.runCartridgeFile(result.segments, name);
     if ("error" in cartridge) return commandError(cartridge.error);
     let cartridgePath: string;
     try {
       cartridgePath = await context.mainApi.saveBinaryFile(
-        `${name}${C64_RUN_CARTRIDGE_SUFFIX}`,
+        `${name}${CBM_RUN_CARTRIDGE_SUFFIX}`,
         cartridge.data,
         `kliveHome:${EXPORT_FILE_FOLDER}`
       );
@@ -1385,28 +1378,28 @@ export async function injectCode(
     }
     // --- Stopped first: a running machine would power-cycle with the cartridge before the run does
     await context.emuApi.issueMachineCommand("stop");
-    const insertError = await context.mainApi.insertC64Cartridge(cartridgePath);
+    const insertError = await context.mainApi.insertCbmCartridge(startsCbm.machine, cartridgePath);
     if (insertError) return commandError(insertError);
     context.output.writeLine(t("commands.compile.c64RunAsCartridge", { file: cartridgePath }));
-    additionalInfo = { c64Cartridge: true } satisfies C64CartridgeRunInfo;
-  } else if (startsC64) {
+    additionalInfo = { cbmCartridge: true } satisfies CbmCartridgeRunInfo;
+  } else if (startsCbm) {
     // --- The cartridge an earlier Run left in the port would start instead of BASIC
-    const inPort = context.store.getState().media?.[MEDIA_C64_CARTRIDGE];
-    if (typeof inPort === "string" && inPort.endsWith(C64_RUN_CARTRIDGE_SUFFIX)) {
+    const inPort = context.store.getState().media?.[startsCbm.cartridgeMedia];
+    if (typeof inPort === "string" && inPort.endsWith(CBM_RUN_CARTRIDGE_SUFFIX)) {
       await context.emuApi.issueMachineCommand("stop");
-      await context.mainApi.removeC64Cartridge();
+      await context.mainApi.removeCbmCartridge(startsCbm.machine);
     }
   }
 
   // --- Run from disk (IDE_INTEGRATION.md step 7l): the build goes onto a D64 (the `.d64` export) in Klive's export
   // --- folder, that disk into drive 8, and Run types LOAD"*",8,1 before RUN or SYS: the true drive loads it
-  const c64FromDisk =
-    startsC64 &&
-    !c64AsCartridge &&
-    (runOptions?.c64FromDisk || c64RunsFromDisk(context.store.getState().projectSettings));
-  if (c64FromDisk) {
+  const cbmFromDisk =
+    !!startsCbm &&
+    !cbmAsCartridge &&
+    (runOptions?.cbmFromDisk || cbmRunsFromDisk(startsCbm.machine, context.store.getState().projectSettings));
+  if (startsCbm && cbmFromDisk) {
     const name = baseNameOf(context.store.getState().project?.folderPath) || "program";
-    const disk = c64ExportFile("d64", result, name);
+    const disk = startsCbm.exportFile("d64", result, name);
     if ("error" in disk) return commandError(disk.error);
     let diskPath: string;
     try {
@@ -1414,7 +1407,7 @@ export async function injectCode(
     } catch (err) {
       return commandError(String(err));
     }
-    const insertError = await context.mainApi.insertC64Disk(diskPath);
+    const insertError = await context.mainApi.insertCbmDisk(diskPath);
     if (insertError) return commandError(insertError);
     context.output.writeLine(t("commands.compile.c64RunFromDisk", { file: diskPath }));
   }
@@ -1445,7 +1438,7 @@ export async function injectCode(
       bankOffset: s.bankOffset ?? 0,
       emittedCode: s.emittedCode
     })),
-    options: c64FromDisk ? { ...result.injectOptions, [C64_RUN_FROM_DISK_OPTION]: true } : result.injectOptions
+    options: cbmFromDisk ? { ...result.injectOptions, [CBM_RUN_FROM_DISK_OPTION]: true } : result.injectOptions
   };
 
   const dispatch = context.store.dispatch;

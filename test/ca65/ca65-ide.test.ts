@@ -24,7 +24,7 @@ import {
   setImportedLabelFiles
 } from "@renderer/appIde/annotations/importedLabels";
 import { labelFileEntry, ViceLabelsCommand } from "@renderer/appIde/commands/ViceLabelsCommand";
-import { c64LabelFile } from "@renderer/appIde/utils/c64-code";
+import { cbmLabelFile } from "@renderer/appIde/utils/cbm-code";
 
 /*
  * The ca65 integration in the IDE (`dev/plans/commodore/IDE_INTEGRATION.md` step 7o, 2/2, D-7.18): the `.s` language,
@@ -196,9 +196,9 @@ describe("vice-labels", () => {
 
 describe("The .lbl export", () => {
   it("writes the build's labels in VICE's form, and refuses a build without labels", () => {
-    expect(c64LabelFile([{ name: "start", address: 0x0801 }, { name: "done", address: 0x080e }])).toEqual({
+    expect(cbmLabelFile([{ name: "start", address: 0x0801 }, { name: "done", address: 0x080e }])).toEqual({
       text: "al C:0801 .start\nal C:080E .done\n"
     });
-    expect("error" in c64LabelFile([])).toBe(true);
+    expect("error" in cbmLabelFile([])).toBe(true);
   });
 });

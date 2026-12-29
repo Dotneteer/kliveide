@@ -5,7 +5,7 @@ import { FrameTerminationMode } from "@emu/abstractions/FrameTerminationMode";
 import { DebugStepMode } from "@emu/abstractions/DebugStepMode";
 import { MEDIA_DISK_A } from "@common/structs/project-const";
 import { placeC64Code, type C64Placement } from "@common/commodore/codePlacement";
-import { C64_RUN_FROM_DISK_OPTION, c64PrgImage, c64ProgramDisk } from "@common/commodore/programFiles";
+import { CBM_RUN_FROM_DISK_OPTION, c64PrgImage, cbmProgramDisk } from "@common/commodore/programFiles";
 import { M6502Assembler, M6502AssemblerOptions } from "@main/m6502-compiler/m6502-assembler";
 
 import { createC64Session } from "../harness/c64";
@@ -28,7 +28,7 @@ async function build(source: string): Promise<{ code: CodeToInject; placement: C
 }
 
 function diskOf(placement: C64Placement, name: string): Uint8Array {
-  return c64ProgramDisk(c64PrgImage(placement) as Uint8Array, name);
+  return cbmProgramDisk(c64PrgImage(placement) as Uint8Array, name);
 }
 
 const BASIC_PROGRAM = `
@@ -79,7 +79,7 @@ describe("C64 Run from disk", () => {
     const { code, placement } = await build(MACHINE_CODE);
     const m = await createC64Machine();
     m.setMachineProperty(MEDIA_DISK_A, diskOf(placement, "code"));
-    const fromDisk: CodeToInject = { ...code, options: { [C64_RUN_FROM_DISK_OPTION]: true } };
+    const fromDisk: CodeToInject = { ...code, options: { [CBM_RUN_FROM_DISK_OPTION]: true } };
     const typed: string[] = [];
     for (const step of await m.getCodeInjectionFlow("c64")) {
       if (step.type === "ReachExecPoint") {

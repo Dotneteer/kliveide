@@ -14,12 +14,9 @@ import { mainStore } from "@main/main-store";
 import { saveKliveProject } from "@main/projects";
 import { logEmuEvent } from "@main/registeredMachines";
 import { appSettings } from "@main/settings-utils";
-import {
-  C64_RUN_AS_CARTRIDGE_SETTING,
-  C64_RUN_FROM_DISK_SETTING,
-  c64RunsAsCartridge
-} from "@common/commodore/programFiles";
-import { applyProjectSettingAction, incMenuVersionAction, setMediaAction } from "@state/actions";
+import { incMenuVersionAction, setMediaAction } from "@state/actions";
+
+import { runAsCartridgeItem } from "./cbm-run-items";
 
 /** The settings key of the folder the last C64 cartridge was taken from */
 const C64_CART_FOLDER = "c64CartridgeFolder";
@@ -30,7 +27,6 @@ const C64_CART_FOLDER = "c64CartridgeFolder";
  */
 export const c64CartridgeMenuRenderer: MachineMenuRenderer = (windowInfo) => {
   const cartFile = mainStore.getState()?.media?.[MEDIA_C64_CARTRIDGE] as string | undefined;
-  const asCartridge = c64RunsAsCartridge(mainStore.getState()?.projectSettings);
   return [
     {
       id: "c64_cart_insert",
@@ -50,23 +46,7 @@ export const c64CartridgeMenuRenderer: MachineMenuRenderer = (windowInfo) => {
       }
     },
     { type: "separator" },
-    // --- Run and Debug start the build from the expansion port; saved with the project
-    {
-      id: "c64_run_as_cartridge",
-      type: "checkbox",
-      checked: asCartridge,
-      enabled: !!mainStore.getState()?.project?.isKliveProject,
-      label: t("menu.c64.runAsCartridge"),
-      click: async () => {
-        mainStore.dispatch(applyProjectSettingAction(C64_RUN_AS_CARTRIDGE_SETTING, asCartridge ? undefined : true));
-        // --- A build runs one way: from the cartridge or from the disk
-        if (!asCartridge) mainStore.dispatch(applyProjectSettingAction(C64_RUN_FROM_DISK_SETTING, undefined));
-        mainStore.dispatch(incMenuVersionAction());
-        await saveKliveProject();
-        // --- The log stays English (D9)
-        await logEmuEvent(`Run as cartridge turned ${asCartridge ? "off" : "on"}`);
-      }
-    }
+    runAsCartridgeItem("c64")
   ];
 };
 

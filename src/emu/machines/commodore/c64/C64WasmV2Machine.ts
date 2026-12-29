@@ -1,7 +1,6 @@
 import { t } from "@common/i18n/i18n";
 import type { KeyMapping } from "@abstractions/KeyMapping";
 import type { CodeToInject } from "@abstractions/CodeToInject";
-import type { CodeInjectionFlow } from "@emu/abstractions/CodeInjectionFlow";
 import type { KeyCodeSet } from "@emu/abstractions/IGenericKeyboardDevice";
 import type { MachineConfigSet, MachineModel } from "@common/machines/info-types";
 import type { MessengerBase } from "@common/messaging/MessengerBase";
@@ -64,18 +63,11 @@ import { C64_AUDIO_CHANNELS, createFixedAudioMixer } from "@emu/machines/audioCh
 import { c1351Count, c64PortDevice, type C64PortDevice } from "./c64PortDevices";
 import { loadC64Wasm, type C64WasmLoaderOptions, type C64WasmRuntime } from "./wasm/C64WasmLoader";
 import {
-  c64BasicPointerBytes,
-  c64RunCommand,
   describeC64PlacementProblem,
   isC64PlacementProblem,
   placeC64Code,
   type C64Placement
 } from "@common/commodore/codePlacement";
-import {
-  C64_LOAD_FROM_DISK,
-  C64_RUN_FROM_DISK_OPTION,
-  isC64CartridgeRun
-} from "@common/commodore/programFiles";
 import { MEDIA_C64_CARTRIDGE } from "@common/structs/project-const";
 import type { CartBankChanges } from "../CrtFile";
 import { CbmMachineBase } from "../CbmMachineBase";
@@ -652,57 +644,12 @@ export class C64WasmV2Machine extends CbmMachineBase<C64WasmRuntime> implements 
     return placement;
   }
 
-  /**
-   * Run and Debug: power on and run to READY (the KERNAL's key wait), write the code and BASIC's pointers,
-   * then type `RUN` (a BASIC stub at $0801) or `SYS <entry>`. The machine keeps its PC: the KERNAL starts the
-   * code, so an `RTS` from it returns to READY.
-   *
-   * Run as cartridge: the build is in the expansion port, so starting the stopped machine is the whole flow. Every
-   * model can do that, the C64GS too, and a debug run has its breakpoints from the first instruction.
-   */
-  async getCodeInjectionFlow(model: string, additionalInfo?: unknown): Promise<CodeInjectionFlow> {
-    if (model !== this.machineId) {
-      throw new Error(`Code for machine model '${model}' cannot run on this virtual machine.`);
-    }
-    if (isC64CartridgeRun(additionalInfo)) return [{ type: "KeepPc" }];
-    // --- The C64GS's KERNAL waits for a cartridge and never reaches READY (8c)
-    const refusal = c64ModelRefusal(this.profile.modelId, "basic");
-    if (refusal) throw new Error(refusal);
-    return [
-      { type: "ReachExecPoint", rom: 0, execPoint: this.kernal.keyWait.from, message: "The C64 is at READY" },
-      { type: "Inject" },
-      // --- The placement throws before anything is typed when the rules refuse the code; Run from disk (step 7l)
-      // --- loads the build from drive 8 first
-      {
-        type: "TypeText",
-        text: (code) =>
-          code ? (runsFromDisk(code) ? C64_LOAD_FROM_DISK : "") + c64RunCommand(this.placeCode(code)) : ""
-      },
-      { type: "KeepPc" }
-    ];
+  /** The C64GS's KERNAL waits for a cartridge and never reaches READY (8c) */
+  protected override get basicRefusal(): string | undefined {
+    return c64ModelRefusal(this.profile.modelId, "basic");
   }
 
-  /**
-   * Writes the code into RAM where it was assembled and BASIC's pointers after it; returns its entry. Run from disk
-   * writes nothing: the IDE has put the build's disk into drive 8, and LOAD brings the code in.
-   */
-  injectCodeToRun(codeToInject: CodeToInject): number {
-    const driveRefusal = runsFromDisk(codeToInject) ? c64ModelRefusal(this.profile.modelId, "iec") : undefined;
-    if (driveRefusal) throw new Error(driveRefusal);
-    const placement = this.placeCode(codeToInject);
-    if (runsFromDisk(codeToInject)) return placement.entry;
-    for (const segment of placement.segments) {
-      for (let i = 0; i < segment.emittedCode.length; i++) {
-        this.doWriteMemory((segment.startAddress + i) & 0xffff, segment.emittedCode[i]);
-      }
-    }
-    for (const [address, value] of c64BasicPointerBytes(placement)) this.doWriteMemory(address, value);
-    return placement.entry;
+  protected override get driveRefusal(): string | undefined {
+    return c64ModelRefusal(this.profile.modelId, "iec");
   }
-
-}
-
-/** Whether Run loads the build from drive 8 (`C64_RUN_FROM_DISK_OPTION`, IDE_INTEGRATION.md step 7l) */
-function runsFromDisk(code: CodeToInject): boolean {
-  return code.options?.[C64_RUN_FROM_DISK_OPTION] === true;
 }

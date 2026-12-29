@@ -4,8 +4,8 @@ One C/WASM core for the VIC-20 and the VIC-1001 (`dev/plans/commodore/VIC20.md`,
 `npm run build:vic20-wasm` into `dist/vic20.wasm`. Klive's own code, written from the research pack
 `dev/research/commodore/VIC20.md` (VIC20 §n in the comments). Read `../../common/wasm/README.md` for the shared parts.
 
-**State: step 9j.** It boots every KERNAL to READY in every RAM configuration, its picture is exact to the dot, and it has its sound, its
-control port, drive 8, the Datasette and cartridges, and the debugger's shared parts are proved on it. What is left is in the IDE
+**State: step 9k.** It boots every KERNAL to READY in every RAM configuration, its picture is exact to the dot, and it has its sound, its
+control port, drive 8, the Datasette and cartridges, and the debugger's shared parts are proved on it. The IDE runs, debugs and exports projects for it. What is left is in the IDE
 (the plan's §8).
 
 | File | What |

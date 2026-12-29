@@ -155,8 +155,11 @@ export function placeCartridge(image: CrtImage, romLBanks: number, romHBanks: nu
   return { coreType, exrom: image.exrom, game: image.game, banks, romL, romH };
 }
 
-/** A CRT file: the header, then a CHIP packet per chip (ROM chips; the export's are 8K each) */
-export function writeCrt(image: CrtImage): Uint8Array {
+/**
+ * A CRT file: the header, then a CHIP packet per chip (ROM chips; the export's are 8K each)
+ * @param signature The machine's (`writeVic20Crt` has the VIC-20's)
+ */
+export function writeCrt(image: CrtImage, signature = CRT_SIGNATURE, version = 0x0100): Uint8Array {
   const length = CRT_HEADER_LENGTH + image.chips.reduce((sum, chip) => sum + CHIP_HEADER_LENGTH + chip.data.length, 0);
   const out = new Uint8Array(length);
   const putText = (at: number, value: string, size: number) => {
@@ -170,9 +173,9 @@ export function writeCrt(image: CrtImage): Uint8Array {
     put16(at, (value >>> 16) & 0xffff);
     put16(at + 2, value & 0xffff);
   };
-  putText(0, CRT_SIGNATURE, 16);
+  putText(0, signature, 16);
   put32(0x10, CRT_HEADER_LENGTH);
-  put16(0x14, 0x0100);
+  put16(0x14, version);
   put16(0x16, image.hardwareType);
   out[0x18] = image.exrom;
   out[0x19] = image.game;

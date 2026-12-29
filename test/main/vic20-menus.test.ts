@@ -6,7 +6,9 @@ import type { MachineMenuItem } from "@common/machines/info-types";
 const { state, setMachineType, saveKliveProject, dispatch, issueMachineCommand, setSettingValue, showOpenDialog, setDiskWriteProtection, setTapeFile, setVic20CartridgeFile, ejectVic20Cartridge } = vi.hoisted(() => ({
   state: {
     emulatorState: { machineId: "vic20", modelId: "vic20-ntsc", config: {} as Record<string, unknown> },
-    media: {} as Record<string, unknown>
+    media: {} as Record<string, unknown>,
+    project: undefined as { isKliveProject: boolean } | undefined,
+    projectSettings: undefined as Record<string, any> | undefined
   },
   setMachineType: vi.fn(() => Promise.resolve()),
   saveKliveProject: vi.fn(() => Promise.resolve()),
@@ -108,9 +110,10 @@ describe("the VIC-20's Disks menu", () => {
   const disks = () => machineMenuRegistry[MI_VIC20].devices!.disks!({} as any, undefined as any, undefined, {});
   const ids = () => disks().map((i) => i.id).filter(Boolean);
 
-  it("is drive 8's, without the C64's Run from Disk", () => {
+  it("is drive 8's, with Run from Disk", () => {
     expect(ids()).toEqual([
-      "vic20_insert_disk_8", "vic20_insert_blank_disk_8", "vic20_load_run_disk_8", "vic20_protect_disk_8", "vic20_drive_sounds"
+      "vic20_insert_disk_8", "vic20_insert_blank_disk_8", "vic20_load_run_disk_8", "vic20_protect_disk_8", "vic20_drive_sounds",
+      "vic20_run_from_disk"
     ]);
     state.media = { diskA: { diskFile: "/d/game.d64", writeProtected: true } };
     expect(ids()).toContain("vic20_eject_disk_8");
@@ -166,11 +169,28 @@ describe("the VIC-20's Tape and Cartridge menus", () => {
     );
   });
 
-  it("offers Insert and Remove for the cartridge, without the C64's Run as Cartridge", () => {
+  it("offers Insert and Remove for the cartridge, and Run as Cartridge for a project", () => {
     const shown = () => items("cartridge").filter((i) => i.label).map((i) => [i.label, i.enabled]);
-    expect(shown()).toEqual([["Insert Cartridge...", undefined], ["Remove Cartridge", false]]);
+    expect(shown()).toEqual([["Insert Cartridge...", undefined], ["Remove Cartridge", false], ["Run as Cartridge", false]]);
     state.media = { vic20Cartridge: "/c/omega.crt" };
-    expect(shown()).toEqual([["Change Cartridge (omega.crt)...", undefined], ["Remove Cartridge", true]]);
+    expect(shown()).toEqual([["Change Cartridge (omega.crt)...", undefined], ["Remove Cartridge", true], ["Run as Cartridge", false]]);
+  });
+
+  it("runs a project one way, in the VIC-20's own settings: turning one on turns the other off", async () => {
+    state.project = { isKliveProject: true };
+    const changes = () => dispatch.mock.calls.map(([action]) => action.payload).filter((p) => p?.id?.startsWith("vic20.")).map((p) => [p.id, p.value]);
+    await click(items("cartridge"), "vic20_run_as_cartridge");
+    expect(changes()).toEqual([["vic20.runAsCartridge", true], ["vic20.runFromDisk", undefined]]);
+    expect(saveKliveProject).toHaveBeenCalled();
+    dispatch.mockClear();
+    state.projectSettings = { vic20: { runFromDisk: true }, c64: { runAsCartridge: true } };
+    expect(items("cartridge").find((i) => i.id === "vic20_run_as_cartridge")).toMatchObject({ checked: false, enabled: true });
+    const disks = machineMenuRegistry[MI_VIC20].devices!.disks!({} as any, undefined as any, undefined, {});
+    expect(disks.find((i) => i.id === "vic20_run_from_disk")).toMatchObject({ checked: true });
+    await click(disks, "vic20_run_from_disk");
+    expect(changes()).toEqual([["vic20.runFromDisk", undefined]]);
+    state.project = undefined;
+    state.projectSettings = undefined;
   });
 
   it("asks for a cartridge and takes it out from the media strip", async () => {

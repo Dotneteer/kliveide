@@ -15,6 +15,8 @@ import { logEmuEvent } from "@main/registeredMachines";
 import { appSettings } from "@main/settings-utils";
 import { incMenuVersionAction, setMediaAction } from "@state/actions";
 
+import { runAsCartridgeItem } from "./cbm-run-items";
+
 /** The settings key of the folder the last VIC-20 cartridge was taken from */
 const VIC20_CART_FOLDER = "vic20CartridgeFolder";
 
@@ -41,7 +43,9 @@ export const vic20CartridgeMenuRenderer: MachineMenuRenderer = (windowInfo) => {
       click: async () => {
         await ejectVic20Cartridge();
       }
-    }
+    },
+    { type: "separator" },
+    runAsCartridgeItem("vic20")
   ];
 };
 
@@ -67,11 +71,14 @@ export async function selectVic20CartridgeFile(window: BrowserWindow): Promise<v
 
 /**
  * A cartridge file into the port; the machine power-cycles with it
+ * @param remember Keep the file's folder for the next Insert dialog (not for the cartridge a Run built)
  * @returns why it was refused, or undefined
  */
-export async function setVic20CartridgeFile(filename: string, showErrors = true): Promise<string | undefined> {
-  appSettings.folders ??= {};
-  appSettings.folders[VIC20_CART_FOLDER] = path.dirname(filename);
+export async function setVic20CartridgeFile(filename: string, showErrors = true, remember = true): Promise<string | undefined> {
+  if (remember) {
+    appSettings.folders ??= {};
+    appSettings.folders[VIC20_CART_FOLDER] = path.dirname(filename);
+  }
   try {
     const problem = await getEmuApi().setVic20CartridgeFile(filename, new Uint8Array(fs.readFileSync(filename)));
     if (problem) throw new Error(problem);

@@ -1,8 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { M6502Assembler } from "@main/m6502-compiler/m6502-assembler";
 import { MC_VIC20_RAM } from "@common/machines/constants";
 import { DebugStepMode } from "@emu/abstractions/DebugStepMode";
 import { FrameTerminationMode } from "@emu/abstractions/FrameTerminationMode";
@@ -124,28 +121,5 @@ describe("The VIC-20's IDE host", () => {
     expect(tacts - before).toBeGreaterThanOrEqual(2);
     expect(tacts - before).toBeLessThanOrEqual(14); // --- the instruction the frame ended in, and the step
     expect(pc).toBe(machine.pc);
-  });
-
-  it("runs the New Project template's program, put into memory by hand (Run comes with step 9k)", async () => {
-    const template = join(__dirname, "../../src/public/project-templates/vic20/default/code/code.k6502.asm");
-    const output = await new M6502Assembler().compile(readFileSync(template, "utf8"));
-    expect(output.errors).toEqual([]);
-    const machine = bootMachineToBasic(await createVic20Machine());
-    let end = 0;
-    for (const { startAddress, emittedCode } of output.segments) {
-      emittedCode.forEach((byte, i) => machine.doWriteMemory(startAddress + i, byte));
-      end = Math.max(end, startAddress + emittedCode.length);
-    }
-    // --- BASIC's variables start after the program (VARTAB, $2D)
-    machine.doWriteMemory(0x2d, end & 0xff);
-    machine.doWriteMemory(0x2e, end >> 8);
-    machine.typeText("RUN\n");
-    runMachineFrames(machine, 30);
-    expect(machineScreenText(machine)).toContain("WELCOME TO KLIVE IDE\nON THE VIC-20\n");
-  });
-
-  it("refuses to run code until step 9k", async () => {
-    const machine = await createVic20Machine();
-    await expect(machine.getCodeInjectionFlow("vic20")).rejects.toThrow(/does not run code/);
   });
 });

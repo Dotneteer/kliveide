@@ -67,7 +67,7 @@ src/common/commodore/           vic20Partitions.ts, vic20CodePlacement.ts
 `codePlacement.ts` (`isBasicProgram`, the `SYS` stub, the pointer bytes) moves to a common module. BASIC start
 $1001 unexpanded, $0401 with 3K only, $1201 with 8K or more (VIC20 OQ5 for 3K + BLK1), the screen moving
 to $1000 when BLK1+ is fitted; inject after the READY landmark, fix the BASIC pointers, type `RUN` through
-the keyboard buffer (addresses confirmed from the running ROM, VIC20 OQ11).
+the keyboard buffer (the C64's addresses, confirmed on the running ROM in 9k, VIC20 OQ11).
 
 ## 6. Tests
 - Harness `test/harness/vic20/` (`bootToBasic(model, ram)`, the Klive test ROM bare machine); `test/vic20-hw/`:
@@ -112,7 +112,7 @@ machine into the IDE early (9d), so everything after can be seen running.
 | **9h Drive 8** ✅ | The IEC lines on VIA1 and VIA2 with their inversions; the drive's rate against this clock (PAL 16 000 000 / 17 734 475 drive cycles per host cycle, NTSC 14 000 000 / 14 318 181); `CbmDisks`, the Disks menu, the panel, `drive8:` breakpoints. | LOAD, SAVE and the directory through the real DOS; the written D64 equals xvic's after the same commands; Klive's own fast loader ported to the VIC-20 |
 | **9i Tape and cartridges** ✅ | The Datasette on VIA1 CA2/PA6 and VIA2 CA1/PB3, TAP with the VIC-20's platform byte, the KERNAL's pulse widths measured (VIC20 OQ9). Cartridges: `.crt` of VICE's `VIC20 CARTRIDGE` kind, raw images, `.prg` at a block's address (D-9.4). | SAVE then LOAD; a tape saved by Klive loads in xvic and the other way round; the testbench's own `.crt` files run; an autostart image boots |
 | **9j Debugger, history, state** ✅ | The shared debug loop, the 6502 history with this machine's partitions, profile, reverse debugging, state files. The RAM configuration and cartridge are part of the state's identity. | `vic20` is in every cross-core suite the C64 is in, with equivalence proven for both CPUs |
-| **9k Run, Debug, export, projects** | `vic20CodePlacement.ts` (D-9.3), `.basicstart` and `.model VIC20`, `.prg`/`.d64`/`.tap`/`.crt` export, Run from disk and as a cartridge, opening `.prg` and the media files (D-9.5), the New Project template, `klive run --machine vic20`. | A new project runs and stops at a source breakpoint in each RAM configuration; the CLI e2e |
+| **9k Run, Debug, export, projects** ✅ | `vic20CodePlacement.ts` (D-9.3), `.basicstart` and `.model VIC20`, `.prg`/`.d64`/`.tap`/`.crt` export, Run from disk and as a cartridge, opening `.prg` and the media files (D-9.5), the New Project template, `klive run --machine vic20`. | A new project runs and stops at a source breakpoint in each RAM configuration; the CLI e2e |
 | **9l Panels and listings** | The VIC panel (beam, geometry, matrix and character addresses, colours, voices, light pen, paddles) and a VIA panel shared with the drive's view, memory partitions, BASIC listing at the three start addresses, KERNAL names checked against this ROM, system variables, the VIC-20 virtual keyboard from its own ROM's tables. | Panels agree with the core's registers after boot; every key types what its cap shows |
 | **9m ca65** | The compiler's target from the project's machine (`-t vic20`, `vic20.lib`). cc65 has no `vic20-asm.cfg` (2026-12-29, the author's Homebrew install), so Klive brings its own small linker configuration per BASIC start. | The template builds, runs and debugs; fixtures from the installed cc65 |
 | **9n Close and ship M2** | The speed gate (10x with the drive, COMMODORE_PLAN.md §4.1), the hardware sheets, machine guide with generated screenshots, assembler reference page, machine types, landing feature, `dev/ai/commodore.md`, AGENTS.md, the competitive analysis's tables, `vic20-ide-check.cjs` in the built app, `experimental` dropped, the changeset. | Every gate of COMMODORE_PLAN.md §4.1, the slow tier and its 8-minute budget included |
@@ -187,6 +187,15 @@ As built:
   reset now keeps the one a state brought (it took the media store's before). Two machines are compared without the C stack
   (`machineImage`): state files keep its stale bytes, which differ after a debug run. The app check found the history's address
   column too narrow for `KERNAL`, on the C64 too; it now follows the machine's labels.
+- **9k** (2026-12-29): a project stops at a source breakpoint in all six RAM presets, injected, from disk and as a cartridge, in the
+  running app; `klive run` runs one on PAL, NTSC and with 8K. The rules for where BASIC starts and ends are checked against the KERNAL in all 32
+  combinations of blocks, and the pointers and the keyboard buffer are the C64's (OQ11). The parts both machines share are
+  `basicProgram.ts` (the stub, the pointers), the flow in `CbmMachineBase`, `cbm-code.ts` (a build's machine and its exports) and
+  `cbm-run-items.ts` (the two menu items); each machine has only its placement rules and its refusals. The settings are `vic20.runFromDisk` and
+  `vic20.runAsCartridge`. An export is for the smallest expansion the code runs with, not the machine that runs; xvic 3.9 starts
+  Klive's `.prg`, `.d64` and `.tap` at all three BASIC starts and its `.crt` (`vic20-export-oracle.ts`). Opening a `.prg` keeps the RAM when the
+  program runs with it, else fits the smallest preset; one at $A000 goes into the port. Run refuses while an autostart
+  cartridge is in the port, since BASIC never starts then. **The user's docs wait for 9n**, with the changeset.
 
 **What depends on what.** 9b needs nothing. 9c needs 9a. 9d needs 9b and 9c. 9e, 9f, 9g, 9h and 9i are independent of each
 other after 9d, but all of them touch `vic20.c`, so they go one at a time. 9j needs 9h (the second CPU). 9k needs 9j; its

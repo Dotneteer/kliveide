@@ -208,11 +208,11 @@ export const KERNAL_HEADER_GAP = 327128;
 /**
  * A PRG in the KERNAL's format (a header block, then the program's block; each written twice), as pulse lengths in
  * cycles. The header's type is `$01` (relocatable: `LOAD` puts it at BASIC's start), as SAVE writes a BASIC program,
- * for a program at $0801, else `$03` (loaded at its own address)
+ * for a program at one of `basicStarts`, else `$03` (loaded at its own address)
  */
-export function kernalTapePulses(prg: Uint8Array, name: string): number[] {
+export function kernalTapePulses(prg: Uint8Array, name: string, basicStarts: readonly number[] = [0x0801]): number[] {
   const start = prg[0] | (prg[1] << 8);
-  const type = start === 0x0801 ? 1 : 3;
+  const type = basicStarts.includes(start) ? 1 : 3;
   const program = Array.from(prg.subarray(2));
   const end = start + program.length;
   const header = new Array<number>(192).fill(0x20);
@@ -257,9 +257,9 @@ export function kernalTapePulses(prg: Uint8Array, name: string): number[] {
   return pulses;
 }
 
-/** A PRG as a `.tap` file (v1, PAL) in the KERNAL's format */
-export function kernalTap(prg: Uint8Array, name: string): Uint8Array {
-  return writeTap(tapData(kernalTapePulses(prg, name)));
+/** A PRG as a `.tap` file (v1, PAL) in the KERNAL's format, the C64's or another machine's (`platform`) */
+export function kernalTap(prg: Uint8Array, name: string, platform = TAP_PLATFORM_C64, basicStarts?: readonly number[]): Uint8Array {
+  return writeTap(tapData(kernalTapePulses(prg, name, basicStarts)), { platform, video: 0 });
 }
 
 /** A file name in PETSCII's upper case (the 16 characters the header holds) */

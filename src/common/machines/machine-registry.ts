@@ -922,14 +922,13 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
     }
   },
   {
-    // --- `dev/plans/commodore/VIC20.md`: the VIC-20 and the VIC-1001, being built (step 9n takes `experimental` off).
-    // --- Run comes with step 9k
+    // --- `dev/plans/commodore/VIC20.md`: the VIC-20 and the VIC-1001, being built (step 9n takes `experimental` off)
     machineId: MI_VIC20,
     displayName: "VIC-20",
     experimental: true,
     charSet: PetsciiChars,
     features: {
-      [MF_INJECT_SUPPORT]: false,
+      [MF_INJECT_SUPPORT]: true,
       [MF_ALLOW_SCAN_LINES]: false,
       // --- The control port's joystick, and its paddles, which the captured mouse turns
       [MF_JOYSTICK_SUPPORT]: true,

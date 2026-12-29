@@ -1,4 +1,4 @@
-import { chipPackets } from "../CrtFile";
+import { chipPackets, CRT_NORMAL, writeCrt } from "../CrtFile";
 
 /*
  * VIC-20 cartridge files (`dev/plans/commodore/VIC20.md` step 9i, D-9.4; the hardware is `dev/research/commodore/VIC20.md`
@@ -58,6 +58,12 @@ function readVic20Crt(bytes: Uint8Array): Vic20CartImage | Vic20CartProblem {
   return { name, chips: chips.map(({ address, data }) => ({ address, data })) };
 }
 
+/** A cartridge as a `.crt` of the VIC-20's kind, which VICE's CRT format has from version 2 */
+export function writeVic20Crt(image: Vic20CartImage): Uint8Array {
+  const chips = image.chips.map(({ address, data }) => ({ chipType: 0, bank: 0, address, data }));
+  return writeCrt({ hardwareType: CRT_NORMAL, exrom: 0, game: 0, name: image.name, chips }, CRT_SIGNATURE, 0x0200);
+}
+
 /** A program file whose load address is where the ROM lies */
 function prgCartridge(bytes: Uint8Array, name: string): Vic20CartImage | Vic20CartProblem {
   if (bytes.length < 3) return { problem: "empty" };
@@ -76,7 +82,7 @@ function rawVic20Cartridge(bytes: Uint8Array, name: string, named: number | unde
     return [0x800, 0x1000, 0x2000].includes(data.length) ? { name, chips: [{ address: named ?? 0xa000, data }] } : { problem: "rawSize" };
   }
   const halves = [data.subarray(0, BLOCK_SIZE), data.subarray(BLOCK_SIZE)];
-  const auto = halves.findIndex(startsItself);
+  const auto = halves.findIndex(vic20RomStartsItself);
   const first = named === undefined || named === 0xa000 ? 0x2000 : named;
   if (auto >= 0) {
     return { name, chips: [{ address: first, data: halves[1 - auto] }, { address: 0xa000, data: halves[auto] }] };
@@ -86,7 +92,7 @@ function rawVic20Cartridge(bytes: Uint8Array, name: string, named: number | unde
 }
 
 /** The signature the KERNAL looks for at $A004 when it starts: "A0CBM", the letters of CBM with their top bits set */
-const startsItself = (rom: Uint8Array) => [0x41, 0x30, 0xc3, 0xc2, 0xcd].every((value, i) => rom[4 + i] === value);
+export const vic20RomStartsItself = (rom: Uint8Array) => [0x41, 0x30, 0xc3, 0xc2, 0xcd].every((value, i) => rom[4 + i] === value);
 
 /** `Game-a000.bin`, `Game [6000].rom` or `Game.20`: the address in a cartridge image's name */
 function addressInName(base: string): number | undefined {
