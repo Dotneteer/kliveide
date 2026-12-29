@@ -1,6 +1,6 @@
 import { t } from "@common/i18n/i18n";
 import {
-  C64_DRIVE8_ADDRESS_SPACE,
+  CBM_DRIVE8_ADDRESS_SPACE,
   C64_PARTITION_BASIC,
   C64_PARTITION_KERNAL,
   DRIVE1541_DOS_BASE,
@@ -807,7 +807,7 @@ export function bankSpaceForAddressSpace(
   machineId: string | undefined,
   addressSpace: string | undefined
 ): BankSpace | undefined {
-  return machineId === MI_C64 && addressSpace === C64_DRIVE8_ADDRESS_SPACE ? c64Drive8BankSpace : undefined;
+  return machineId === MI_C64 && addressSpace === CBM_DRIVE8_ADDRESS_SPACE ? c64Drive8BankSpace : undefined;
 }
 
 /** The bank space a sidecar's `machine` names, for the machines whose space needs no configuration. */

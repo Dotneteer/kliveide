@@ -20,6 +20,7 @@ const {
 const { Z80_PROFILE_EXPORTS, Z80_PROFILE_VOLATILE_SYMBOLS } = require("./z80-profile-exports.cjs");
 const { debugLoopExports, debugLoopVolatileSymbols } = require("./z80-cpu-exports.cjs");
 const { Z80_CONDITION_EXPORTS, Z80_CONDITION_VOLATILE_SYMBOLS } = require("./z80-condition-exports.cjs");
+const { drive8HostExports, drive8HostVolatileSymbols, DRIVE8_HOST_SOURCES } = require("./drive8-host-exports.cjs");
 const { KLIVE_AUDIO_CHANNEL_VOLATILE_SYMBOLS } = require("./zx-audio-channel-exports.cjs");
 const {
   discardWasmOutput,
@@ -43,6 +44,7 @@ const sharedSources = [
   resolve(root, "src/emu/machines/commodore/common/wasm/drive1541.c"),
   resolve(root, "src/emu/machines/commodore/common/wasm/gcr-disk.c"),
   resolve(root, "src/emu/machines/commodore/common/wasm/drive-sound.c"),
+  ...DRIVE8_HOST_SOURCES.map((name) => resolve(root, "src/emu/machines/commodore/common/wasm", name)),
   resolve(root, "src/emu/machines/commodore/common/wasm/cbm-tape.c"),
   resolve(root, "src/emu/machines/commodore/common/wasm/am29f040.c"),
   resolve(root, "src/emu/m6502/wasm/m6502.h"),
@@ -66,7 +68,8 @@ const buildScripts = [
   resolve(__dirname, "z80-cpu-exports.cjs"),
   resolve(__dirname, "z80-condition-exports.cjs"),
   resolve(__dirname, "z80-profile-exports.cjs"),
-  resolve(__dirname, "zx-audio-channel-exports.cjs")
+  resolve(__dirname, "zx-audio-channel-exports.cjs"),
+  resolve(__dirname, "drive8-host-exports.cjs")
 ];
 
 /**
@@ -81,26 +84,13 @@ const C64_VOLATILE_SYMBOLS = [
   ...Z80_CONDITION_VOLATILE_SYMBOLS,
   ...debugLoopVolatileSymbols("c64"),
   ...m6502AccessLogVolatileSymbols("c64AccessLog", "c64Capture"),
-  // --- The debugger's two CPUs (step 7g): drive 8's breakpoints and bus record, the target, the run's state. Not
-  // --- `c64SyncHeld` (machine state: whether the CPU waits at its opcode fetch)
-  "c64DriveAccessLog",
-  "c64DriveBreakpointFlags",
-  "c64DebugTarget",
-  "c64RunMask",
-  "c64RunAccessMask",
-  "c64DriveWatch",
-  "c64DriveHalt",
-  "c64DriveLogShown",
-  "c64OtherStop",
-  "c64StopCpu",
+  // --- Drive 8's debugger, coverage and sounds
+  ...drive8HostVolatileSymbols("c64"),
   // --- The execution history and the access profile (Phase 7f): they describe the present's run, and the
   // --- profile's acknowledge flag with them; the frame-completed flag is a run's result, reset by every run
   ...M6502_HISTORY_VOLATILE_SYMBOLS,
   ...Z80_PROFILE_VOLATILE_SYMBOLS,
   "c64ProfileAck",
-  // --- Drive 8's coverage (ROM_ANNOTATIONS.md Phase 5): a tool's observation, not machine state
-  "c64DriveCoverageOn",
-  "c64DriveCoverage",
   "c64FrameCompleted",
   // --- The audio mixer's gains and taps (`common/wasm/audio-channels.c`)
   ...KLIVE_AUDIO_CHANNEL_VOLATILE_SYMBOLS,
@@ -129,8 +119,6 @@ const C64_VOLATILE_SYMBOLS = [
   "c64SidDecimatorHeard",
   // --- The buffers of a batch of owed SID cycles
   "c64SidChunk",
-  // --- Drive 8's motor and head sounds (`drive-sound.c`, step 7k)
-  "c64DriveSound",
   // --- The Datasette's tape and recording (`cbm-tape.c`, step 7m): the host's medium, like the file behind a
   // --- disk; the deck's mode, position and pulse are machine state
   "cbmTapeData",
@@ -157,36 +145,7 @@ const EXPORTS = [
   "c64RamPtr",
   "c64BasicPtr",
   "c64KernalPtr",
-  "c64DriveRomPtr",
-  "c64SetDrive8",
-  "c64GetDrive8",
-  "c64GetDrivePc",
-  "c64SetDriveCoverage",
-  "c64DriveCoveragePtr",
-  // --- The drive-8 debugger (step 7g)
-  "c64SetDebugTarget",
-  "c64GetDebugTarget",
-  "c64GetStopCpu",
-  "c64DriveBreakpointFlagsPtr",
-  "c64GetPositionExact",
-  "c64GetDriveCycles",
-  "c64DrivePeek",
-  "c64DriveRamPtr",
-  "c64GetDriveHalfTrack",
-  "c64GetDriveVia2PortB",
-  "c64DiskTrackPtr",
-  "c64DiskTrackBytes",
-  "c64DiskSetTrackBits",
-  "c64DiskInsert",
-  "c64DiskEject",
-  "c64DiskFlush",
-  "c64DiskGetTrackBits",
-  "c64DiskIsDirty",
-  "c64DiskIsInserted",
-  "c64DiskChange",
-  "c64DiskClearDirty",
-  "c64DiskChangeCycles",
-  "c64DiskSetWriteProtected",
+  ...drive8HostExports("c64"),
   "c64ChargenPtr",
   "c64ColorRamPtr",
   "c64PixelsPtr",
@@ -219,8 +178,6 @@ const EXPORTS = [
   "c64GetVicFlags",
   "c64GetCiaField",
   "c64GetSidField",
-  "c64GetViaField",
-  "c64GetDriveField",
   "c64SetDriveSound",
   "c64GetDriveSound",
   "c64TapeDataPtr",
