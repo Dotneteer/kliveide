@@ -16,7 +16,7 @@ debugger work of M1 almost unchanged.
 The layout follows the C64 as built (one machine class, no separate host or typer):
 ```
 src/emu/machines/commodore/
-  common/wasm/drive8-host.c     drive 8's exports, debugger and scheduling, out of c64.c (step 9b)
+  common/wasm/drive8-host.h     drive 8's place in a core, with drive8-exports.c, -debug.c, -coverage.c (step 9b)
   CbmMachineBase.ts             what the C64's machine class has that is not the C64's (step 9b)
   vic20/
     Vic20WasmV2Machine.ts, vic20Profiles.ts, vic20MachineInfo.ts, vic20Palette.ts,
@@ -25,7 +25,8 @@ src/emu/machines/commodore/
     wasm/vic20/vic20.c          the TU (m6502 NMOS, two VIAs, iec, drive1541, cbm-tape)
     wasm/vic20/vic6561.c        video of the 6560/6561
     wasm/vic20/vic20-audio.c    its sound and the way to the host's rate
-    wasm/vic20/vic20-memory.c   RAM blocks, ROMs, cartridge areas, the $9000-$9FFF decode, open bus
+    wasm/vic20/vic20-memory.c   RAM blocks, ROMs, cartridge areas, what the VIC sees
+    wasm/vic20/vic20-input.c    the keyboard and the VIAs' pins
 src/common/commodore/           vic20Partitions.ts, vic20CodePlacement.ts
 ```
 
@@ -83,10 +84,10 @@ the keyboard buffer (addresses confirmed from the running ROM, VIC20 OQ11).
 | V3 | Voice counter reload, noise clock | the die-shot model | VIC20 §10 |
 | V4 | `$9000–$93FF` decode | VICE testprog observations | VIC20 OQ8 |
 | V5 | POT timing | VICE paddle test observations | VIC20 OQ4 |
-| V6 | KERNAL VIC init and jiffy latch per region | read from the running ROM | VIC20 OQ3 |
+| V6 | KERNAL VIC init and jiffy latch per region | **answered in 9c**: PAL $0C/$26, latch $4826; NTSC $05/$19, latch $4289 | VIC20 OQ3 |
 | V7 | NTSC raster offset and the late change on line 0 | `vic_line0`'s measurement | VIC20 §2.3, §10 item 5 |
 | V8 | Serial SRQ on the VIC-20 | not connected | VIC20 OQ7 |
-| V9 | Power-on RAM pattern | what `raminitpattern` accepts | VIC20 §8.4 |
+| V9 | Power-on RAM pattern | $FF at even addresses, $00 at odd ones, the commonest in `raminitpattern`'s dumps (9c) | VIC20 §8.4 |
 | V10 | Pixel delay, and when a `$900E`/`$900F` write shows | xvic's pictures of Klive's own tests | VIC20 §2.4 |
 
 ---
@@ -102,8 +103,8 @@ machine into the IDE early (9d), so everything after can be seen running.
 | Step | Content | Done when |
 |---|---|---|
 | **9a ROMs and test material** ✅ | The ROMs of D-9.1 into `src/public/roms/commodore/`, `cbmRomSets.json` and `cbm-roms-readme.txt`; the 1541 DOS entry gains `vic20` in `machines`. `cbm-tests:fetch -- vice` also takes `VIC20/` without photos (4 MB), `interrupts/irqnmi/` and `testbench/xvic-testlist.txt` with its published results. | `cbm-roms:check` and the ROM tests pass; the material is fetched at the commit already pinned |
-| **9b Shared parts out of the C64** | No VIC-20 code. **C:** drive 8's block in `c64.c` (disk exports, the debugger's stop table and access log, coverage, the lazy drain, the panel's fields) becomes `common/wasm/drive8-host.c`, with the machine's export prefix as a macro, as `m6502-cpu-exports.c` does it. **TypeScript:** `CbmMachineBase.ts` takes history, profile, the two-CPU debug host, disks, tape, state files, the keyboard buffer and queued keys. `CbmDisks.ts` and `CbmTape.ts` read neutral names that each loader maps to its core's (`c64Disk*`, `c64Tape*`). The drive panel, the media strip's drive and tape cards and drive 8's bank space stop naming the C64. | Every C64 and drive test passes unchanged; `c64.wasm` is byte-identical, or the difference is explained and `fast-paths` and `drive-lazy` pass; the benchmark is still 10x |
-| **9c Core skeleton** | `vic20.c`: the master tick, the memory map with every RAM block, both VIAs, the keyboard matrix, RESTORE on VIA1's CA1, the VIC's text picture on the real cycle table, frame loop, CPU exports. Build, size-check and benchmark scripts; the harness `test/harness/vic20/` with `bootToBasic(model, ram)`; Klive's test ROM. | READY on both KERNALs in every RAM configuration, with the free bytes BASIC prints checked; V6 and VIC20 OQ5 answered from the running ROM |
+| **9b Shared parts out of the C64** ✅ | No VIC-20 code. **C:** drive 8's block in `c64.c` (disk exports, the debugger's stop table and access log, coverage, the lazy drain, the panel's fields) becomes `common/wasm/drive8-host.c`, with the machine's export prefix as a macro, as `m6502-cpu-exports.c` does it. **TypeScript:** `CbmMachineBase.ts` takes history, profile, the two-CPU debug host, disks, tape, state files, the keyboard buffer and queued keys. `CbmDisks.ts` and `CbmTape.ts` read neutral names that each loader maps to its core's (`c64Disk*`, `c64Tape*`). The drive panel, the media strip's drive and tape cards and drive 8's bank space stop naming the C64. | Every C64 and drive test passes unchanged; `c64.wasm` is byte-identical, or the difference is explained and `fast-paths` and `drive-lazy` pass; the benchmark is still 10x |
+| **9c Core skeleton** ✅ | `vic20.c`: the master tick, the memory map with every RAM block, both VIAs, the keyboard matrix, RESTORE on VIA1's CA1, the VIC's text picture on the real cycle table, frame loop, CPU exports. Build, size-check and benchmark scripts; the harness `test/harness/vic20/` with `bootToBasic(model, ram)`; Klive's test ROM. | READY on both KERNALs in every RAM configuration, with the free bytes BASIC prints checked; V6 and VIC20 OQ5 answered from the running ROM |
 | **9d The machine in the IDE** | `MI_VIC20`, the registry entry (experimental), `Vic20WasmV2Machine`, the loader, the positional keyboard, the palette (D15: computed from luma and phase, not from any emulator's table), the TV window, `build:all-wasm` and `extraResources`, the RAM menu (D-9.2). | Typing BASIC in the running app, on PAL and NTSC, unexpanded and with 8K |
 | **9e The VIC exact** | Fetch timing and open bus (the colour RAM's upper nibble too), 8x16 characters, multicolour, reverse, register writes in mid-line with V10's delay, the raster register (V7), interlace, the `$9000-$93FF` decode (V4), the light pen. | The `VIC20/` entries for the VIC, the mapping and open bus pass; the reference pictures of D-9.6 match; pass and known lists recorded |
 | **9f Sound** | The three shift-register voices and the noise LFSR (V3), volume and its clicks, band-limiting to the host's rate, four mixer channels. | Klive's test programs measured against xvic's recordings within pinned tolerances, as `sid-oracle.ts` does; the 16 waveforms of VIC20 §2.7 |
@@ -121,6 +122,17 @@ As built:
   SHA-1s. A ROM's annotation page kind came from its role alone, so the VIC-20's BASIC would have been listed as the C64's
   at $A000: `romIdentity.ts` now gives a kind only to ROMs the C64 uses, until the VIC-20's are annotated (D-9.9). The
   fetch brings every program the xvic list runs by itself, but for the three RAM-cartridge ones §10 leaves out.
+- **9b** (2026-12-29, pull request 1839, on master): drive 8's block is a header, `drive8-host.h`, and three files a core
+  includes at fixed places (`drive8-exports.c`, `drive8-debug.c`, `drive8-coverage.c`), not one `drive8-host.c`: the drive
+  has to be declared before the core's bus and its debugger comes after the core's cycle. The core names itself with
+  `CBM_CORE_PREFIX`; on the host, `cbmCore.ts` finds the prefix from the exports.
+- **9c** (2026-12-29): READY on all three KERNALs; the PAL one in all 32 combinations of the RAM blocks, the others in the
+  six presets. Free bytes 3583, 6655, 11775, 19967, 28159. V6 is answered above. VIC20 OQ5: with 3K and BLK1 both fitted
+  BASIC takes BLK1's layout ($1201, screen $1000) and leaves the 3K unused. The keyboard matrix was not in the research
+  pack: it was read from the running KERNAL (VIC20 §4.5). The serial lines and drive 8 are wired already, because
+  `drive8-host.h` needs them; 9h proves them. Klive's test ROM moved to `test/harness/commodore/`, shared with the C64.
+  132 KB; 26x real time with the drive, without sound. The loader comes with the machine class in 9d, which also adds the
+  core to `build:all-wasm` and to `wasm-shared-m6502-cpu-contract.test.ts`.
 
 **What depends on what.** 9b needs nothing. 9c needs 9a. 9d needs 9b and 9c. 9e, 9f, 9g, 9h and 9i are independent of each
 other after 9d, but all of them touch `vic20.c`, so they go one at a time. 9j needs 9h (the second CPU). 9k needs 9j; its

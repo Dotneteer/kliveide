@@ -1,0 +1,8 @@
+{
+  // Type-checks the VIC-20 harness and the tests that use it:
+  //   npx tsc -p test/harness/vic20/tsconfig.json
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "noEmit": true, "lib": ["ESNext", "DOM"], "module": "esnext", "types": ["node"] },
+  "include": ["./**/*.ts", "../commodore/**/*.ts", "../../vic20-hw/**/*.ts"],
+  "exclude": ["node_modules"]
+}

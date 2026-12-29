@@ -295,7 +295,7 @@ cannot be switched out from the expansion port (Tynemouth).
 
 | Configuration | BASIC start | Screen | Colour | Notes |
 |---|---|---|---|---|
-| Unexpanded (5K) | `$1001` | `$1E00` | `$9600` | 3583 bytes free (well known; *unverified* here) |
+| Unexpanded (5K) | `$1001` | `$1E00` | `$9600` | 3583 bytes free (confirmed by running the ROMs) |
 | +3K (VIC-1210, Super Expander) | `$0401` | `$1E00` | `$9600` | |
 | +8K or more in BLK1 | `$1201` | `$1000` | `$9400` | the screen moves down because the VIC cannot see BLK1 |
 
@@ -400,6 +400,23 @@ VIA1 PB0-7, CB1 and CB2 go to the user port edge connector. The PA lines of VIA1
 the top side, together with the 9 V AC and reset pins
 ([Denial wiki](https://sleepingelephant.com/denial/wiki/index.php/Versatile_Interface_Adapter);
 Tynemouth). This is the RS-232 port at TTL levels.
+
+### §4.5 The keyboard matrix
+
+Read from the running KERNALs (step 9c): each position pressed at the READY prompt, named by the PETSCII code in the
+keyboard buffer, or by its bit in `$028D` for SHIFT (1), CBM (2) and CTRL (4). The same on 901486-07 and 901486-02.
+Rows are VIA2 port B lines (driven), columns port A lines (read).
+
+| | PA0 | PA1 | PA2 | PA3 | PA4 | PA5 | PA6 | PA7 |
+|---|---|---|---|---|---|---|---|---|
+| PB0 | 1 | 3 | 5 | 7 | 9 | + | £ | DEL |
+| PB1 | ← | W | R | Y | I | P | * | RETURN |
+| PB2 | CTRL | A | D | G | J | L | ; | CRSR right |
+| PB3 | STOP | left SHIFT | X | V | N | , | / | CRSR down |
+| PB4 | space | Z | C | B | M | . | right SHIFT | F1 |
+| PB5 | CBM | S | F | H | K | : | = | F3 |
+| PB6 | Q | E | T | U | O | @ | ↑ | F5 |
+| PB7 | 2 | 4 | 6 | 8 | 0 | - | HOME | F7 |
 
 ---
 
@@ -608,12 +625,16 @@ eye against real-hardware photographs, as the project did for its other machines
   `vic_vert0`/`split-tests`.
 - **OQ2** Is there any software-visible difference between the 6561E and the 6561-101, or
   between 6560 revisions? Run VICE `vic6561/` on both if hardware reports exist.
-- **OQ3** The KERNAL's VIC init values (`$9000-$900F` per region) and the VIA2 T1 jiffy latch
-  value per region. Read them from the running ROMs (register dump after reset), not from a
+- **OQ3** *Answered 2026-12-29 by running the ROMs (step 9c).* PAL (901486-07): `$9000` $0C, `$9001` $26, T1 latch
+  $4826. NTSC (901486-06) and the VIC-1001 (901486-02): $05, $19, $4289. The same on all: `$9002` $96 ($16 with BLK1),
+  `$9003` $2E, `$9005` $F0 ($C0 with BLK1), `$900F` $1B, the others 0. The question was: the KERNAL's VIC init
+  values (`$9000-$900F` per region) and the VIA2 T1 jiffy latch value per region. Read them from the running ROMs (register dump after reset), not from a
   disassembly.
 - **OQ4** POT X/Y conversion timing and update rate, and how the paddle buttons map. VICE
   `vic_paddles`/`paddlescope`.
-- **OQ5** BASIC start, top and screen position when 3K and BLK1 are both fitted.
+- **OQ5** *Answered 2026-12-29 by running the ROMs (step 9c):* BLK1's layout, BASIC at `$1201` to BLK1-3's end, the
+  screen at `$1000`; the 3K block stays unused. The question was: BASIC start, top and screen position when 3K and BLK1
+  are both fitted.
 - **OQ6** How common BLK5 write-protect is and which software needs it (needed for a
   cartridge-as-RAM option).
 - **OQ7** Is the serial SRQ line connected on the VIC-20, and to which VIA input (cassette read,

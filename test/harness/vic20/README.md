@@ -1,0 +1,30 @@
+# The VIC-20 Test Harness
+
+Runs the real VIC-20 WASM core (`src/emu/machines/commodore/vic20/wasm/`, read its README first) and drives it only
+through its exports: memory as the CPU sees it, the keyboard matrix, the CPU's registers, the beam and the frame
+buffer. No mocks. Hardware tests live in `test/vic20-hw/`. It follows the C64's harness (`../c64/README.md`).
+
+```ts
+import { createVic20Session, VIC20_RAM } from "../harness/vic20";
+
+const vic = createVic20Session("ntsc", VIC20_RAM.blk1).bootToBasic(); // the real ROMs, 8K, to READY
+vic.typeText("PRINT 2+3\n").runFrames(5);
+expect(vic.screenText()).toContain(" 5");
+```
+
+- `createVic20Session(model, ram)` powers a machine on: `VIC20_MODELS` (`pal`, `ntsc`, `vic1001`: the VIC and the ROMs)
+  and the RAM expansion, `VIC20_RAM`'s bits ORed (any combination).
+- `createTestRomSession(program, { model, ram, ... })` runs **Klive's test ROM** (`../commodore/testRom.ts`) in place of
+  the KERNAL: no Commodore code runs, so a hardware test sees only its own program.
+- `bootToBasic()` runs until the KERNAL waits for a key: the PC in the key-wait loop $E5E8-$E5EF (found by running the
+  three KERNALs to READY; it is at the same address in all of them), an empty keyboard buffer ($C6) and "READY.".
+- `runFrames`, `runCycles`, `step`, `runUntil` advance the machine; a frame starts at line 0, cycle 0. `storeIn(line,
+  cycle)` places a store of the test ROM's `storeRoutine` in an exact cycle.
+- `peek` is the CPU's view without side effects; `ram`, `poke` and `colorRam` are the memory underneath. `vic(n)` is a
+  VIC register as written.
+- `typeText` types through the matrix (`keys.ts`, read from the running KERNAL).
+- `frame()` is the frame buffer: one colour index a dot, every cycle (4 dots) of every line (284 x 312 on PAL, 260 x 261
+  on NTSC).
+
+The core is built by `dev/scripts/build-vic20-wasm.cjs` when a source is newer than the artifact. Its exports start with
+`vic20`, so `test/vitest.setup.ts` keeps it out of the unit tier; `test/vic20-hw/` is listed in `build/e2e-tests.ts`.

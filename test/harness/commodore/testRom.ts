@@ -3,8 +3,9 @@
  * so hardware tests run a program of their own from reset, with no Commodore code involved.
  *
  * The image holds `program` at $E000 and the three vectors: RESET at $E000, NMI and IRQ at the given
- * handlers (default: an RTI at $FFF0). The CPU starts with the port's data direction register cleared, so
- * the PLA shows the KERNAL, BASIC and I/O (mode 31) until the program changes $00/$01.
+ * handlers (default: an RTI at $FFF0). The C64 and the VIC-20 both have their KERNAL there. The C64's CPU
+ * starts with its port's data direction register cleared, so the PLA shows the KERNAL, BASIC and I/O (mode 31)
+ * until the program changes $00/$01.
  */
 export const TEST_ROM_BASE = 0xe000;
 const RTI_AT = 0xfff0;
@@ -52,7 +53,7 @@ export function program(...code: number[]): number[] {
 export const STORE_ROUTINE = 0xe100;
 
 /**
- * A routine for `C64Session.storeIn`: `NOP; NOP; <store>; JMP *` at $E100, where `store` is a 4-cycle
+ * A routine for a session's `storeIn`: `NOP; NOP; <store>; JMP *` at $E100, where `store` is a 4-cycle
  * absolute store (`STA`/`STX`/`STY abs`). Pass it as the test ROM's `extra`.
  */
 export function storeRoutine(store: number[]): { address: number; bytes: number[] } {
