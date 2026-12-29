@@ -135,7 +135,9 @@ close nothing.
 
 `StatusBarModel` is the status bar (B2). Its left side holds the items about the whole IDE
 (`Add`); its right side is the active document's `StatusItems`, so it follows the active
-document. A `StatusBarItem` has an id, a name for the menu and a text that can change. Items are
+document, and then the IDE's items of the right end (`AddRight`). A bar can do without documents, as
+the emulator window's does. A `StatusBarItem` has an id, a name for the menu, a text that can
+change and an optional icon; two bars can show the same item. Items are
 hidden by id (`SetHidden`, `Toggle`, `SetHiddenIds`), so a hidden item of a closed document
 stays hidden in its next view; `HiddenChanged` tells the app to save them.
 
@@ -254,7 +256,8 @@ A pane or panel tab held near either end of the panel's tab row scrolls it, as a
 does a region's.
 
 `StatusBarView` shows a status bar: its left and right sides (`statusSide`), each item a
-`statusItem` text that follows the item's text, hidden items left out. An item with no text takes
+`statusItem` text that follows the item's text, hidden items left out. An item with an icon shows
+it before the text, and its name as the tooltip. An item with no text takes
 no space, so an item can come and go, as the app's layout hint does. Its context menu lists
 the items on the bar, left then right, checked while shown; choosing one hides or shows it.
 

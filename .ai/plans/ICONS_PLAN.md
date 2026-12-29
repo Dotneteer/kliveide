@@ -150,7 +150,8 @@ against the pinned version, so a name Lucide has renamed fails there and is fixe
 | Make a Change (fake) | ✎ | `Edit` | `pencil` |
 | Go to Address | → | `GoTo` | `arrow-right` |
 | Keyboard | ⌨ | `Keyboard` | `keyboard` (as now) |
-| Status Information | ⓘ | `Info` | `info` |
+| Status bar: frame time | | `FrameTime` | `monitor-play` (the current IDE's `vm-running`) |
+| Status bar: frame count | | `FrameCount` | `app-window` (the current IDE's `window`) |
 | Maximize / Restore Panel | ▲ ▼ | `Maximize`, `Restore` | `chevron-up`, `chevron-down` |
 | Move Panel Above / Below | ↑ ↓ | `PanelTop`, `PanelBottom` | `panel-top`, `panel-bottom` |
 | Document: Welcome | ★ | `Welcome` | `house` |

@@ -28,9 +28,9 @@ public sealed class EmulatorStatusTests
         {
             Thread.Sleep(5);
             Dispatcher.UIThread.RunJobs();
-            if (texts.Count == 0 || texts[^1] != emulator.StatusText)
+            if (texts.Count == 0 || texts[^1] != emulator.FrameCountItem.Text)
             {
-                texts.Add(emulator.StatusText);
+                texts.Add(emulator.FrameCountItem.Text);
             }
         }
         var elapsed = DateTime.UtcNow - started;
@@ -42,11 +42,8 @@ public sealed class EmulatorStatusTests
         Assert.True(emulator.DrawnFrames >= 2);
         var most = (int)(elapsed / Emulator.StatusInterval) + 2;
         Assert.True(texts.Count <= most, $"{texts.Count} texts in {elapsed.TotalMilliseconds} ms");
-        Assert.Contains(
-            string.Create(CultureInfo.InvariantCulture, $"Frame {controller.FrameCount:N0} · "),
-            emulator.StatusText,
-            StringComparison.Ordinal);
-        Assert.EndsWith("· Paused", emulator.StatusText, StringComparison.Ordinal);
+        Assert.Equal(controller.FrameCount.ToString("N0", CultureInfo.InvariantCulture), emulator.FrameCountItem.Text);
+        Assert.Matches(@"^\d\d\.\d{3} / \d\d\.\d{3}$", emulator.FrameTimeItem.Text);
         window.Close();
     }
 

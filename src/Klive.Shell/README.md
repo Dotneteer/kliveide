@@ -25,7 +25,7 @@ projects they stay in the user settings.
   "accent": "sinclair-blue",
   "zoomPercent": 100,
   "macMenuBar": "native",
-  "hiddenStatusBarItems": ["build.result"],
+  "hiddenStatusBarItems": ["machine.frameTime"],
   "machineModel": "sp48/pal",
   "clockMultiplier": 1,
   "soundLevel": 0.8,
@@ -122,10 +122,6 @@ unsaved marker, Save clears it. Each document is made once, so opening it again 
 to the front; `Restore` makes one from its id when the layout comes back. Real panes replace
 them in later plans.
 
-`FakeStatusItems` (in `Fakes/FakeStatusItems.cs`) puts the status bar's items about the whole
-IDE on its left side: the machine's state, which follows the machine's controller, and the fake
-build result.
-
 ## The machine
 
 `Machines/` runs an emulated machine (`IMachine`, from `Klive.Emulation`) for the IDE (ZX Spectrum
@@ -135,11 +131,11 @@ build result.
 picture (`MachineScreen`, a dark rectangle before the first picture) with its state over it
 (`MachineStateOverlay`), the machine's virtual keyboard (`ZxSpectrum48Keyboard`, `ZxSpectrum128Keyboard` for the 128K, its clones and the +2A/+3, or
 the ZX81's or the ZX80's), the media strip
-with the tape (T4) and the status information (EM11). A `LayoutSplitter` between the screen and
+with the tape (T4) and, only in its own window (`InOwnWindow`), the status information (EM11). A `LayoutSplitter` between the screen and
 the keyboard sets the keyboard's height, at least `MinKeyboardHeight` (200), leaving the screen at
 least `MinScreenHeight`; it hides with the keyboard. The keyboard keeps a margin around its keys
-(`Klive.Inset.Keyboard`). The keyboard and the status information are shown and hidden by its
-document's commands. Its document cannot be closed. It gets keys only while it has the keyboard
+(`Klive.Inset.Keyboard`). The keyboard is shown and hidden by its
+document's command. Its document cannot be closed. It gets keys only while it has the keyboard
 focus (EM8), and draws only while it is shown, while the machine counts on (EM10).
 
 - `MachineController` keeps the current Klive IDE's states (stopped, running, paused) and the
@@ -210,8 +206,11 @@ focus (EM8), and draws only while it is shown, while the machine counts on (EM10
   the thread reads the program counter (`ProgramCounter`).
 - `MachineStateOverlay` shows the machine's state over the top left of its picture, with the
   current Klive IDE's texts: not yet started, paused or stopped at the program counter, or
-  debugging. A click hides it; a click on the picture brings it back. The status information shows the model, the frame count, the
-  machine's time for the last frame and on average, and the clock with the multiplier.
+  debugging. A click hides it; a click on the picture brings it back. The status information (`Emulator.StatusBar`)
+  follows the current Klive IDE's: on the left, each with an icon, the machine's time for the last frame and on
+  average, and the frame count; at the right end the model and the clock with the multiplier. It does not name
+  the state, which the overlay shows. The main window's status bar always shows the same items; the emulator
+  shows them itself only when popped out, and an item hidden in one window is hidden in both.
 - `IFrameClock` is the thread's clock. `SystemFrameClock` waits without spinning (performance
   plan, step 8): on Windows on a high-resolution waitable timer, as a plain wait ends on a timer
   tick (about 15.6 ms); elsewhere in halving waits, as macOS ends a wait late by about a sixth of

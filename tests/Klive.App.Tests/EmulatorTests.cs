@@ -110,7 +110,6 @@ public sealed class EmulatorTests : IDisposable
         Assert.Equal(MachineState.Running, machine.State);
         Assert.Same(window.Emulator.Document, window.Documents.ActiveDocument);
         Assert.True(window.Emulator.IsKeyboardFocusWithin);
-        Assert.Equal("Machine: running", window.StatusBarModel.Left[0].Text);
         Assert.Equal([false, false, true, true, true, false, false, false], buttons.Select(b => b.IsEffectivelyEnabled));
 
         WaitForFrames(window, 1);
@@ -124,7 +123,6 @@ public sealed class EmulatorTests : IDisposable
 
         Run(window, CommandIds.MachineDebug);
         Assert.True(machine.IsDebugging);
-        Assert.Equal("Machine: debugging", window.StatusBarModel.Left[0].Text);
         WaitForFrames(window, 1);
         // Checked before the dispatcher runs: the restarted run starts its count again.
         Assert.True(App.Commands.Run(CommandIds.MachineRestart));
@@ -525,11 +523,12 @@ public sealed class EmulatorTests : IDisposable
 
     // EM11
     [AvaloniaFact]
-    public void The_keyboard_and_the_status_information_show_and_hide()
+    public void The_keyboard_shows_and_hides_and_the_status_information_is_the_main_windows()
     {
         var window = Open();
         var emulator = window.Emulator;
-        Assert.True(emulator.Keyboard.IsVisible && emulator.Media.IsVisible && emulator.StatusInformation.IsVisible);
+        Assert.True(emulator.Keyboard.IsVisible && emulator.Media.IsVisible);
+        Assert.False(emulator.StatusInformation.IsVisible);
 
         foreach (var command in emulator.Document.Commands)
         {

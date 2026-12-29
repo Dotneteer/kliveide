@@ -259,6 +259,10 @@ the conventions of today's widely used code editors, so that it feels familiar.
 - **EM11. The virtual keyboard, the media strip and the emulator's status information are always
   part of the emulator document**, both as a tab and in its own window. The status information
   (frame time, frame count, clock speed and so on) can be turned on and off.
+  - *Changed by the project author (2026-12-28):* the emulator shows the status information only
+    in its own window. The main window's status bar always shows it (B2), so as a tab the emulator
+    would repeat it. Its items are turned on and off from either bar's context menu, for both;
+    the document's Show/Hide Status Information command is gone.
 
 ## 8. Toolbar, status bar and menus
 
@@ -267,6 +271,10 @@ the conventions of today's widely used code editors, so that it feels familiar.
   - The left side shows items about the whole IDE, such as the machine's state and the build
     result. The right side shows items about the active document, such as a code editor's line and
     column.
+  - *Changed by the project author (2026-12-28):* the left side shows the machine's frame time and
+    frame count, each with an icon, and the right end the machine's type and clock, as the current
+    Klive IDE's emulator status bar. No machine state, which the overlay on the picture shows, and
+    no build result until the build plan. The active document's items stand before the machine's type.
   - Its context menu hides and shows individual items.
 - **B3. Where the menus are shown.**
   - On macOS the menus are in the native menu bar at the top of the screen, by default.

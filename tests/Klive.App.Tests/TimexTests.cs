@@ -48,7 +48,7 @@ public sealed class TimexTests : IDisposable
         Assert.IsType<ZxSpectrum48Keyboard>(window.Emulator.VirtualKeyboard);
         Assert.Equal("Timex TC2048/TC2068/TS2068", App.MachineName.Text);
         Assert.False(App.Commands[CommandIds.LateUlaTiming].CanRun);
-        Assert.StartsWith("Timex Computer 2048 · ", window.Emulator.StatusText, StringComparison.Ordinal);
+        Assert.StartsWith("Timex Computer 2048 (", window.Emulator.MachineTypeItem.Text, StringComparison.Ordinal);
 
         Run(CommandIds.MachineRun);
         WaitUntil(() =>

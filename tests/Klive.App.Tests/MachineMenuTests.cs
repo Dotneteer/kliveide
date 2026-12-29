@@ -64,8 +64,8 @@ public sealed class MachineMenuTests : IDisposable
         var saved = new SettingsStore(FilePath).Load().Settings;
         Assert.Equal(App.Settings, saved);
         Assert.Equal((4, false, true), (saved.ClockMultiplier, saved.FastLoad, saved.LateUlaTiming));
-        Assert.Contains("ZX Spectrum 48K · ", window.Emulator.StatusText, StringComparison.Ordinal);
-        Assert.Contains("14.0000 MHz", window.Emulator.StatusText, StringComparison.Ordinal);
+        Assert.StartsWith("ZX Spectrum 48K (", window.Emulator.MachineTypeItem.Text, StringComparison.Ordinal);
+        Assert.Contains("(14.000 MHz)", window.Emulator.MachineTypeItem.Text, StringComparison.Ordinal);
         window.Close();
     }
 
@@ -86,8 +86,8 @@ public sealed class MachineMenuTests : IDisposable
         Assert.Null(window.Emulator.Picture.Bitmap);
         Assert.Equal("Not yet started. Press F5 to start or Ctrl+F5 to debug machine.", window.Emulator.StateOverlay.Text);
         Assert.Equal(ZxSpectrum48Model.Ntsc48, Assert.IsType<ZxSpectrum48Machine>(window.Spectrum).Model);
-        Assert.StartsWith("ZX Spectrum 48K (NTSC) · ", window.Emulator.StatusText, StringComparison.Ordinal);
-        Assert.Contains("3.5275 MHz", window.Emulator.StatusText, StringComparison.Ordinal);
+        Assert.StartsWith("ZX Spectrum 48K (NTSC) (", window.Emulator.MachineTypeItem.Text, StringComparison.Ordinal);
+        Assert.Contains("(3.528 MHz)", window.Emulator.MachineTypeItem.Text, StringComparison.Ordinal);
         Assert.True(App.Commands[CommandIds.MachineModel(MachineModels.Sp48Ntsc.Id)].IsChecked);
         Run(CommandIds.MachineRun);
         WaitUntil(() => window.Machine.FrameCount > 5, "the NTSC machine's frames");
@@ -109,7 +109,7 @@ public sealed class MachineMenuTests : IDisposable
         Assert.Equal(2, spectrum.TargetClockMultiplier);
         Assert.False(spectrum.SnowEffect);
         Assert.Equal(MachineState.Stopped, window.Machine.State);
-        Assert.StartsWith("ZX Spectrum 16K · ", window.Emulator.StatusText, StringComparison.Ordinal);
+        Assert.StartsWith("ZX Spectrum 16K (", window.Emulator.MachineTypeItem.Text, StringComparison.Ordinal);
         window.Close();
     }
 
@@ -133,14 +133,14 @@ public sealed class MachineMenuTests : IDisposable
         Assert.True(App.Commands[CommandIds.MachineModel(MachineModels.Sp128Model.Id)].IsChecked);
         Assert.False(App.Commands[CommandIds.MachineModel(MachineModels.Sp48Pal.Id)].IsChecked);
         Assert.Equal("ZX Spectrum 128K", App.MachineName.Text);
-        Assert.StartsWith("ZX Spectrum 128K · ", window.Emulator.StatusText, StringComparison.Ordinal);
+        Assert.StartsWith("ZX Spectrum 128K (", window.Emulator.MachineTypeItem.Text, StringComparison.Ordinal);
         Assert.Equal("sp128/sp128", new SettingsStore(FilePath).Load().Settings.MachineModel);
 
         // It runs, at the Speed setting, which its reset would have put back to 1.
         Run(CommandIds.MachineRun);
         WaitUntil(() => window.Machine.FrameCount > 20, "the 128K's frames");
         Assert.Equal(2, window.Machine.Machine.TargetClockMultiplier);
-        Assert.Contains("7.0938 MHz", window.Emulator.StatusText, StringComparison.Ordinal);
+        Assert.Contains("(7.094 MHz)", window.Emulator.MachineTypeItem.Text, StringComparison.Ordinal);
         Assert.NotNull(window.Emulator.Picture.Bitmap);
 
         Run(CommandIds.MachineModel(MachineModels.Sp48Pal.Id));
@@ -168,7 +168,7 @@ public sealed class MachineMenuTests : IDisposable
         WaitUntil(() => window.Machine.TactsInFrame == 70_908, "the +3's frame");
         var machine = Assert.IsType<ZxSpectrumP3Machine>(window.Spectrum);
         Assert.IsType<ZxSpectrum128Keyboard>(window.Emulator.VirtualKeyboard);
-        Assert.StartsWith("ZX Spectrum +3 (1 FDD) · ", window.Emulator.StatusText, StringComparison.Ordinal);
+        Assert.StartsWith("ZX Spectrum +3 (1 FDD) (", window.Emulator.MachineTypeItem.Text, StringComparison.Ordinal);
         Assert.Equal("spp3e/plus3-fdd1", new SettingsStore(FilePath).Load().Settings.MachineModel);
         Assert.Equal("ZX Spectrum +2A/+3/+2E/+3E", options.Header);
         Assert.False(options.IsEnabled);
@@ -187,7 +187,7 @@ public sealed class MachineMenuTests : IDisposable
         WaitUntil(() => machine.Model == new ZxSpectrumP3Model(ZxSpectrumP3RomSet.Amstrad41Spanish, 0), "the Spanish +2A");
         Assert.Same(machine, window.Spectrum);
         Assert.Same(keyboard, window.Emulator.VirtualKeyboard);
-        Assert.StartsWith("ZX Spectrum +2A (Spanish) · ", window.Emulator.StatusText, StringComparison.Ordinal);
+        Assert.StartsWith("ZX Spectrum +2A (Spanish) (", window.Emulator.MachineTypeItem.Text, StringComparison.Ordinal);
 
         Run(CommandIds.MachineModel(MachineModels.Sp128Model.Id));
         WaitUntil(() => window.Spectrum is ZxSpectrum128Machine { LateTiming: true }, "the 128K with its late timing");

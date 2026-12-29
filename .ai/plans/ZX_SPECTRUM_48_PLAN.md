@@ -215,7 +215,8 @@ with paths relative to `/Users/dotneteer/source/kliveide`, at commit `f0f84414ca
 - **U2. The choices are user settings** until projects come, each with its default and a check
   of its values (the settings rules in `src/Klive.Shell/README.md`).
 - **U3. The status information** (EM11) shows the real frame count, frame time and clock speed;
-  the status bar's machine state follows the controller.
+  the status bar's machine state follows the controller. *(Later: no state; the main window's status bar
+  has the status information too, UI shell plan, B2 and EM11.)*
 - *Done in step 10:* the Machine menu follows the current Klive IDE's: Machine Type ›; Run
   Machine, Pause, Stop, Restart; Speed › (Normal, 2x to 24x); Sound ›; Tape › (Select Tape
   File..., Rewind Tape, Eject Tape, Fast Load); and ZX Spectrum 48K › (Snow Effect, Late ULA
@@ -378,7 +379,8 @@ Each step is one reviewable commit, with its tests and the documentation it chan
     measure the time per frame and the highest multiplier that keeps real time (N8), and record
     the numbers here.
     *Done:* `FakeEmulator` is `Emulator`, in `Klive.Shell/Machines/`, and its commands lost the
-    `fake.` prefix; `FakeMachine` went in step 4. `FakeStatusItems` stays for the build plan's
-    fake build result, and `FakePanes`, `FakeDocuments` and `FakeCodeEditor` for their own plans.
+    `fake.` prefix; `FakeMachine` went in step 4. `FakePanes`, `FakeDocuments` and
+    `FakeCodeEditor` stay for their own plans. (`FakeStatusItems` went when the status bar took
+    the machine's information.)
     The numbers are under N8. The kits are six now (`kits.yml`: Windows, macOS and Linux, each on
     x64 and Arm64); the `kits` label on the pull request builds and smoke-tests them on CI.

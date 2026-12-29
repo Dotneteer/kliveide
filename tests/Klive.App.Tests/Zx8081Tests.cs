@@ -41,7 +41,7 @@ public sealed class Zx8081Tests : IDisposable
         WaitUntil(() => window.Emulator.VirtualKeyboard is Zx81Keyboard, "the ZX81's keyboard");
         Assert.Same(window.Emulator.VirtualKeyboard, window.Emulator.Keyboard.Child);
         Assert.Equal("Sinclair ZX81", App.MachineName.Text);
-        Assert.StartsWith("Sinclair ZX81 (16K) · ", window.Emulator.StatusText, StringComparison.Ordinal);
+        Assert.StartsWith("Sinclair ZX81 (16K) (", window.Emulator.MachineTypeItem.Text, StringComparison.Ordinal);
         Assert.False(App.Commands[CommandIds.SnowEffect].CanRun);
         Assert.False(App.Commands[CommandIds.InsertDisk(0)].CanRun);
 

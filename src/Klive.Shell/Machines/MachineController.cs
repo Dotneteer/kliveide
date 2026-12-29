@@ -404,14 +404,6 @@ public sealed class MachineController : IDisposable
     /// <summary>Whether Step Into, Step Over and Step Out can step: not until the debugging plan (R2).</summary>
     public static bool CanStep => false;
 
-    /// <summary>A line about the state, for the status bar: "Machine: running".</summary>
-    public string StateText => State switch
-    {
-        MachineState.Running => IsDebugging ? "Machine: debugging" : "Machine: running",
-        MachineState.Paused => "Machine: paused",
-        _ => "Machine: stopped",
-    };
-
     /// <summary>Starts the stopped machine from a hard reset; Debug runs as Run until the debugging plan (R2).</summary>
     public void Start(bool debug)
     {

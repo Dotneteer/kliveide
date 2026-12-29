@@ -40,7 +40,6 @@ save
 pencil
 arrow-right
 keyboard
-info
 chevron-up
 chevron-down
 panel-top
@@ -55,6 +54,10 @@ monitor
 memory-stick
 binary
 file-code
+
+# The status bar's machine information
+monitor-play
+app-window
 
 # The fallback for an unknown icon
 circle-help

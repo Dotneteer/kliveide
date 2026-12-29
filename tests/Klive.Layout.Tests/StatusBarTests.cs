@@ -35,6 +35,26 @@ public class StatusBarTests
 
     // B2
     [Fact]
+    public void The_right_ends_items_follow_the_active_documents_and_a_bar_needs_no_documents()
+    {
+        var area = new DocumentArea();
+        var bar = new StatusBarModel(area);
+        var type = new StatusBarItem("type", "Machine Type");
+        bar.AddRight(type);
+        Assert.Equal([type], bar.Right);
+        var position = new StatusBarItem("position", "Line and Column");
+        area.Open(new Document("file", "file", "¶") { StatusItems = [position] });
+        Assert.Equal([position, type], bar.Right);
+        Assert.Throws<ArgumentException>(() => bar.Add(new StatusBarItem("type", "Again")));
+
+        var alone = new StatusBarModel();
+        alone.AddRight(type);
+        Assert.Empty(alone.Left);
+        Assert.Equal([type], alone.Right);
+    }
+
+    // B2
+    [Fact]
     public void Hiding_is_kept_by_id_also_for_an_item_not_on_the_bar()
     {
         var area = new DocumentArea();
