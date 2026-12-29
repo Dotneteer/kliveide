@@ -6,11 +6,11 @@ import { BasicProgramBuffer, getMemoryWord } from "./BasicLine";
 import type { BasicListing } from "./basicListing";
 
 /*
- * The C64's BASIC V2 detokenizer (`dev/plans/commodore/IDE_INTEGRATION.md` step 7h): a program's bytes into the
+ * Commodore BASIC V2's detokenizer (`dev/plans/commodore/IDE_INTEGRATION.md` step 7h; the VIC-20's is the same): a program's bytes into the
  * lines the BASIC Listing view shows, the way the ROM's LIST prints them. Observed on the core
- * (`test/c64-hw/basic-listing.test.ts` lists programs both ways and compares):
+ * (`test/c64-hw/basic-listing.test.ts` and `test/vic20-hw/listings.test.ts` list programs both ways and compare):
  *
- * - The program starts at TXTTAB ($2B/$2C), normally $0801. Each line is a little-endian link to the next line,
+ * - The program starts at TXTTAB ($2B/$2C), $0801 on the C64, and $1001, $0401 or $1201 on the VIC-20 by its RAM. Each line is a little-endian link to the next line,
  *   a little-endian line number, the tokenised text and a 00h; a link whose high byte is 0 ends the program.
  * - LIST prints the line number in decimal and one space, then the text as stored, adding no spaces.
  * - Bytes 80h-CBh are keywords outside quotes, after REM too; inside quotes (a 22h toggles them) every byte is
@@ -26,7 +26,7 @@ const VARTAB = 0x2d;
 
 const QUOTE = 0x22;
 
-export type C64ListingOptions = {
+export type CbmListingOptions = {
   /** The machine's character set (`PetsciiChars`) */
   charSet: Record<number, CharDescriptor>;
   /** Show the codes with no glyph as `$NN` cells */
@@ -35,8 +35,8 @@ export type C64ListingOptions = {
   buffer?: BasicProgramBuffer;
 };
 
-/** Where the program is in a C64's memory */
-export function c64ProgramArea(memory: Uint8Array): { start: number; end: number } {
+/** Where the program is in the machine's memory */
+export function cbmProgramArea(memory: Uint8Array): { start: number; end: number } {
   return { start: getMemoryWord(memory, TXTTAB), end: getMemoryWord(memory, VARTAB) };
 }
 
@@ -46,11 +46,11 @@ export function c64ProgramArea(memory: Uint8Array): { start: number; end: number
  * @param start TXTTAB
  * @param end VARTAB; a line running past it means the program is corrupted
  */
-export function decodeC64Program(
+export function decodeCbmProgram(
   memory: Uint8Array,
   start: number,
   end: number,
-  { charSet, showCodes = false, buffer = new BasicProgramBuffer() }: C64ListingOptions
+  { charSet, showCodes = false, buffer = new BasicProgramBuffer() }: CbmListingOptions
 ): BasicListing {
   buffer.clear();
   const limit = Math.min(end, memory.length);

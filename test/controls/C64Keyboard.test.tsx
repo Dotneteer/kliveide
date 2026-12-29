@@ -7,12 +7,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent } from "@testing-library/react";
 import { renderWithProviders, act } from "../react-test-utils";
-import {
-  C64Keyboard,
-  C64_KEYS,
-  c64FrontGlyphs,
-  c64TopLegend
-} from "@renderer/appEmu/Keyboard/C64Keyboard";
+import { C64Keyboard, C64_KEYBOARD } from "@renderer/appEmu/Keyboard/C64Keyboard";
+import { CBM_KEYS, cbmFrontGlyphs, cbmTopLegend } from "@renderer/appEmu/Keyboard/cbmKeyboardLayout";
 import { C64KeyCode as K } from "@emu/machines/commodore/c64/C64KeyCode";
 
 const machine = {
@@ -46,13 +42,13 @@ async function render() {
 }
 
 function zoneOf(container: HTMLElement, name: string, zone: string, index = 0): Element {
-  const key = container.querySelectorAll(`[data-c64-key="${name}"]`)[index];
+  const key = container.querySelectorAll(`[data-cbm-key="${name}"]`)[index];
   const pick = key?.querySelector(`[data-zone="${zone}"]`);
   if (!pick) throw new Error(`key ${name} has no ${zone} zone`);
   return pick;
 }
 
-const byName = (name: string) => C64_KEYS.find((k) => k.name === name)!;
+const byName = (name: string) => CBM_KEYS.find((k) => k.name === name)!;
 
 beforeEach(() => {
   machine.setKeyStatus.mockClear();
@@ -62,8 +58,8 @@ beforeEach(() => {
 describe("C64 virtual keyboard", () => {
   it("draws every matrix key and RESTORE; the left SHIFT twice (SHIFT LOCK)", async () => {
     const container = await render();
-    const names = [...container.querySelectorAll("[data-c64-key]")].map((g) =>
-      g.getAttribute("data-c64-key")!
+    const names = [...container.querySelectorAll("[data-cbm-key]")].map((g) =>
+      g.getAttribute("data-cbm-key")!
     );
     expect(new Set(names)).toEqual(new Set(Object.keys(K)));
     expect(names.filter((n) => n === "LShift")).toHaveLength(2);
@@ -71,8 +67,8 @@ describe("C64 virtual keyboard", () => {
   });
 
   it("puts no two keys on top of each other", () => {
-    for (const a of C64_KEYS) {
-      for (const b of C64_KEYS) {
+    for (const a of CBM_KEYS) {
+      for (const b of CBM_KEYS) {
         if (a === b) continue;
         const overlap = a.x < b.x + b.w - 0.01 && b.x < a.x + a.w - 0.01 && a.y === b.y;
         if (overlap) throw new Error(`${a.name} overlaps ${b.name}`);
@@ -104,11 +100,11 @@ describe("C64 virtual keyboard", () => {
     expect(text).not.toContain("f1");
     expect(
       ["N1", "N2", "N7", "N0", "Comma", "Slash", "Colon", "UpArrow"].map((n) =>
-        c64TopLegend(byName(n))
+        cbmTopLegend(C64_KEYBOARD, byName(n))
       )
     ).toEqual(["!", '"', "'", undefined, "<", "?", "[", "π"]);
-    expect(c64FrontGlyphs(byName("A"))).toEqual({ cbm: 0x70, shift: 0x41 });
-    expect(c64FrontGlyphs(byName("N1"))).toEqual({});
+    expect(cbmFrontGlyphs(C64_KEYBOARD, byName("A"))).toEqual({ cbm: 0x70, shift: 0x41 });
+    expect(cbmFrontGlyphs(C64_KEYBOARD, byName("N1"))).toEqual({});
     // --- The C= key carries the logo, not a text legend
     const cbmKey = container_text_of(await render(), "Cbm");
     expect(cbmKey.text).toBe("");
@@ -187,6 +183,6 @@ describe("C64 virtual keyboard", () => {
 });
 
 function container_text_of(container: HTMLElement, name: string) {
-  const key = container.querySelector(`[data-c64-key="${name}"]`)!;
+  const key = container.querySelector(`[data-cbm-key="${name}"]`)!;
   return { text: key.textContent ?? "", paths: key.querySelectorAll("path").length };
 }

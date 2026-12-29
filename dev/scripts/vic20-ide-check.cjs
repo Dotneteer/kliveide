@@ -13,15 +13,17 @@
  * an unexpanded machine (step 9j).
  * Last, projects (step 9k): a new project's template runs, and in each RAM configuration a project's Debug stops at a
  * source breakpoint; Run from Disk and Run as Cartridge do too; File › Open File fits the RAM a .prg needs.
+ * And the panels (step 9l): a program clicked in on the virtual keyboard runs and is listed by the BASIC Listing view, the
+ * VIC and VIA panels show the machine, the Memory view its partitions, `dis` the KERNAL's names.
  *
  *   npx electron-vite build --config build/electron.vite.config.ts   # out/ must be current
- *   node dev/scripts/vic20-ide-check.cjs [projects]                   # projects: only step 9k's
+ *   node dev/scripts/vic20-ide-check.cjs [projects|panels]            # only step 9k's, or 9l's
  */
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { launchKlive } = require("./doc-shots/harness.cjs");
-const { menu } = require("./doc-shots/guides-helpers.cjs");
+const { activity, menu, sections, sectionLocator } = require("./doc-shots/guides-helpers.cjs");
 const { REPO_ROOT } = require("./repo-root.cjs");
 
 const SHOTS = process.env.VIC20_SHOTS ?? path.join(REPO_ROOT, ".local/vic20-ide-check");
@@ -100,7 +102,7 @@ const cornerColour = (emu) =>
     console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
     if (!ok) failures.push(what);
   };
-  for (const [modelId, ram, free] of process.argv[2] === "projects" ? [] : CASES) {
+  for (const [modelId, ram, free] of process.argv[2] ? [] : CASES) {
     const name = `${modelId}-${ram ? "8k" : "unexpanded"}`;
     const work = fs.mkdtempSync(path.join(os.tmpdir(), "vic20-ide-"));
     const klive = await launchKlive({
@@ -299,7 +301,7 @@ const cornerColour = (emu) =>
         check(stopped === "EABF" && stepped === "EAC2", `${name}: a breakpoint in the KERNAL stops, Step Over goes past the JSR (${stopped}, ${stepped})`);
         await cmd("show-history", 2500);
         const history = await klive.ide.evaluate(() => document.body.innerText);
-        check(/jsr\s+\$?FFEA/i.test(history), `${name}: the Execution History lists the handler's JSR`);
+        check(/jsr\s+UDTIM/i.test(history), `${name}: the Execution History names the handler's KERNAL call, jsr UDTIM`);
         // --- "KERNAL :EABF" is wider than a banked machine's label: it must end before the bytes begin
         const overlap = await klive.ide.evaluate(() => {
           const address = [...document.querySelectorAll('[class*="ExecutionHistoryPanel-module"][class*="address"], [class*="_address_"]')]
@@ -355,7 +357,8 @@ const cornerColour = (emu) =>
       await klive.app?.close?.().catch(() => undefined);
     }
   }
-  await checkProjects(check);
+  if (process.argv[2] !== "panels") await checkProjects(check);
+  if (process.argv[2] !== "projects") await checkPanels(check);
   if (failures.length) {
     console.log(`\n${failures.length} check(s) failed`);
     process.exit(1);
@@ -505,5 +508,97 @@ async function checkProjects(check) {
   } finally {
     await klive.close?.();
     await klive.app?.close?.().catch(() => undefined);
+  }
+}
+
+/** Step 9l: the virtual keyboard of both cases, and the views of the machine */
+async function checkPanels(check) {
+  for (const modelId of ["vic20-pal", "vic1001"]) {
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), "vic20-ide-"));
+    const klive = await launchKlive({
+      home: path.join(work, "home"),
+      userHome: path.join(work, "user"),
+      globalSettings: { emuViewOptions: { showKeyboard: false }, emuOptions: { keyboardPanelHeight: "330px" } },
+      sessionSettings: { machineId: "vic20", modelId, config: {} }
+    });
+    const { ide, cmd, sleep } = klive;
+    const shot = async (target, name) => {
+      const file = path.join(SHOTS, `panels-${modelId}-${name}.png`);
+      await target.screenshot({ path: file });
+      console.log(`     picture: ${file}`);
+    };
+    const bodyText = async () => (await ide.evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
+    try {
+      await cmd("em-start", 5000);
+      let emu = await klive.emu({ width: 1100, height: 1000 });
+      await emu.locator('button[aria-label="Show/Hide keyboard"]').first().click({ force: true });
+      await sleep(1500);
+      emu = await klive.emu({ width: 1100, height: 1000 });
+      const keys = await emu.locator("[data-cbm-key]").count();
+      check(keys === 66, `${modelId}: the keyboard draws 66 keys (${keys})`);
+      const click = async (...marks) => {
+        for (const mark of marks) {
+          const [name, zone = "main"] = mark.split(":");
+          const box = await emu.locator(`[data-cbm-key="${name}"] [data-zone="${zone}"]`).first().boundingBox();
+          await emu.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+          await emu.mouse.down();
+          await sleep(120);
+          await emu.mouse.up();
+          await sleep(180);
+        }
+      };
+      // --- 10 ?"HI<heart><C=+Q's graphic>£ and 20 POKE 36879,8; the VIC-1001 has no C= graphic of its own on Q
+      await click("N1", "N0", "Slash:shift", "N2:shift", "H", "I", "S:shift", modelId === "vic1001" ? "Q:shift" : "Q:cbm", "Pound", "N2:shift", "Return");
+      await click(..."N2,N0,P,O,K,E,N3,N6,N8,N7,N9,Comma,N8,Return".split(","));
+      check((await cornerColour(emu)) !== "0,0,0", `${modelId}: the border before RUN is not black`);
+      await click("L", "I", "S", "T", "Return", "R", "U", "N", "Return");
+      await sleep(600);
+      check((await cornerColour(emu)) === "0,0,0", `${modelId}: the program clicked in on the virtual keyboard ran`);
+      await click("N3:ctrl", "W");
+      await emu.mouse.move(5, 5);
+      await sleep(300);
+      await shot(emu, "keyboard");
+      await shot(emu.locator("svg:has([data-cbm-key])"), "keyboard-only");
+      if (modelId !== "vic20-pal") continue;
+
+      await menu(klive, "show_basic");
+      await sleep(2500);
+      const listing = await bodyText();
+      check(/10 PRINT"HI/.test(listing) && /20 POKE36879,8/.test(listing), "the BASIC Listing view lists the program");
+      await shot(ide, "listing");
+
+      await cmd("show-memory", 2000);
+      const chips = await bodyText();
+      check(["RAM", "BASIC", "KERNAL", "CHAR", "COLOR"].every((chip) => chips.includes(chip)), "the Memory view offers the VIC-20's partitions");
+      await cmd("em-pause", 1200);
+      for (const [i, b] of [0x20, 0xd2, 0xff].entries()) await cmd(`setmem $${(0x1800 + i).toString(16)} ${b}`, 60);
+      await cmd("dis $1800 $1802", 1500);
+      check(/jsr\s+CHROUT/i.test(await bodyText()), "`dis` names the KERNAL call: jsr CHROUT");
+
+      await activity(klive, "Debug");
+      for (const [title, wanted] of [
+        ["VIC", [/6561/, /\$1E00/, /\$8000/]],
+        ["VIA", [/Timer 1/i, /\bNMI\b/]]
+      ]) {
+        await sections(ide, [title]);
+        const panel = sectionLocator(ide, title);
+        const text = (await panel.innerText()).replace(/\s+/g, " ");
+        console.log(`     ${title}: ${text}`);
+        check(wanted.every((w) => w.test(text)), `the ${title} panel shows the machine`);
+        await shot(panel, title.toLowerCase());
+        const wide = await panel.evaluate((p) => [p.scrollWidth, p.clientWidth]);
+        console.log(`     ${title}: ${wide[0]} px of content in ${wide[1]}`);
+      }
+      const via = sectionLocator(ide, "VIA");
+      await via.locator('[role="group"] button', { hasText: "VIA 2" }).first().click();
+      await sleep(800);
+      check(/\bIRQ\b/.test(await via.innerText()), "the VIA panel's selector switches to VIA 2 (its /IRQ line)");
+      await shot(via, "via2");
+    } catch (e) {
+      check(false, `${modelId} panels: ${e.stack}`);
+    } finally {
+      await klive.close?.();
+      await klive.app?.close?.().catch(() => undefined);
+    }
   }
 }

@@ -292,6 +292,14 @@ export function semanticTokens(tone: Tone, accentId: AccentId): Record<string, s
     "--device-legend-c64-f-ink": DEVICE.legendC64FInk,
     "--device-body-c64": DEVICE.c64Case,
     "--device-well-c64": DEVICE.c64Well,
+    "--device-key-vic20": DEVICE.keyVic20,
+    "--device-key-edge-vic20": DEVICE.keyVic20Edge,
+    "--device-key-f-vic20": DEVICE.keyVic20F,
+    "--device-key-f-edge-vic20": DEVICE.keyVic20FEdge,
+    "--device-legend-vic20-ink": DEVICE.legendVic20Ink,
+    "--device-legend-vic20-f-ink": DEVICE.legendVic20FInk,
+    "--device-body-vic20": DEVICE.vic20Case,
+    "--device-well-vic20": DEVICE.vic20Well,
     "--device-led-on": DEVICE.ledOn,
     "--device-led-off": DEVICE.ledOff,
     "--device-front-panel": DEVICE.frontPanel.panel,
@@ -339,6 +347,8 @@ export function semanticTokens(tone: Tone, accentId: AccentId): Record<string, s
     "--accent-device-pressed-sam-ctl": mix(accent.solid.dark, DEVICE.keySamCtl, 45),
     "--accent-device-pressed-c64": mix(accent.solid.dark, DEVICE.keyC64, 45),
     "--accent-device-pressed-c64-f": mix(accent.solid.dark, DEVICE.keyC64F, 45),
+    "--accent-device-pressed-vic20": mix(accent.solid.dark, DEVICE.keyVic20, 45),
+    "--accent-device-pressed-vic20-f": mix(accent.solid.dark, DEVICE.keyVic20F, 45),
     "--accent-device-pressed-front-panel": mix(accent.solid.dark, DEVICE.frontPanel.key.digit, 45),
     ...Object.fromEntries(
       Object.entries(DEVICE_INK).map(([k, v]) => [`--device-ink-${k.toLowerCase()}`, v])

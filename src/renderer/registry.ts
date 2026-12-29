@@ -116,6 +116,8 @@ import { C64VicPanel } from "./appIde/SideBarPanels/C64VicPanel";
 import { C64CiaPanel } from "./appIde/SideBarPanels/C64CiaPanel";
 import { C64SidPanel } from "./appIde/SideBarPanels/C64SidPanel";
 import { CbmDrivePanel } from "./appIde/SideBarPanels/CbmDrivePanel";
+import { Vic20VicPanel } from "./appIde/SideBarPanels/Vic20VicPanel";
+import { Vic20ViaPanel } from "./appIde/SideBarPanels/Vic20ViaPanel";
 import { SamSaaPanel } from "./appIde/SideBarPanels/SamSaaPanel";
 import { ScIoPanel } from "./appIde/SideBarPanels/ScIoPanel";
 import { Tec1IoPanel } from "./appIde/SideBarPanels/Tec1IoPanel";
@@ -150,6 +152,7 @@ import {
   MF_M6502,
   CBM_MACHINE_IDS,
   MI_C64,
+  MI_VIC20,
   MI_ENTERPRISE,
   MI_SAM_COUPE,
   MI_SOUTHERN_CROSS,
@@ -453,6 +456,22 @@ export const sideBarPanelRegistry: SideBarPanelInfo[] = [
     initialSize: 500,
     restrictTo: [MI_C64]
   }, { title: "panels.side.c64Sid.title" }),
+  withTexts({
+    // --- The VIC-20's VIC: beam, text window, addresses, colours, voices, light pen and paddles (VIC20.md, 9l)
+    id: "vic20VicPanel",
+    hostActivity: ACTIVITY_DEBUG_ID,
+    renderer: Vic20VicPanel,
+    initialSize: 500,
+    restrictTo: [MI_VIC20]
+  }, { title: "panels.side.vic20Vic.title" }),
+  withTexts({
+    // --- The VIC-20's VIA 1 and VIA 2, one at a time (VIC20.md, 9l)
+    id: "vic20ViaPanel",
+    hostActivity: ACTIVITY_DEBUG_ID,
+    renderer: Vic20ViaPanel,
+    initialSize: 500,
+    restrictTo: [MI_VIC20]
+  }, { title: "panels.side.vic20Via.title" }),
   withTexts({
     // --- Drive 8: the disk, the head, the read logic, VIA 1 or VIA 2 (IDE_INTEGRATION.md §6). The id is in
     // --- users' saved layouts, so it keeps the C64's name

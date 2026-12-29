@@ -134,6 +134,8 @@ const EXPORTS = [
   "vic20GetRasterLine",
   "vic20GetRasterCycle",
   "vic20GetVicRegister",
+  "vic20GetVicField",
+  "vic20GetMachineViaField",
   "vic20GetRamBlocks",
   "vic20GetMap",
   "vic20GetCpuHz",

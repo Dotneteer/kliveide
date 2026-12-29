@@ -757,9 +757,9 @@ colour (`--accent-device-pressed-ep`, `-ep-fn`, `-ep-f`, `-ep-stop`): one shared
 pressed green key grey.
 
 **When the ROM says what a key types, the legends are read from the ROM, not typed by hand.** The C64's
-caps (`C64Keyboard.tsx`) print the KERNAL's own key tables (normal, SHIFT, C=) and draw the front-face
-PETSCII graphics as 8x8 bitmaps from the character ROM; `dev/scripts/c64-key-legends.cjs` generates
-`c64KeyLegends.generated.ts` and a test checks it against the shipped ROMs. A hand-copied graphic is
+caps (`CbmKeyboard.tsx`) print the KERNAL's own key tables (normal, SHIFT, C=) and draw the front-face
+PETSCII graphics as 8x8 bitmaps from the character ROM; `dev/scripts/cbm-key-legends.cjs` generates
+`c64KeyLegends.generated.ts` and `vic20KeyLegends.generated.ts`, and tests check them against the shipped ROMs. A hand-copied graphic is
 one more place for a wrong glyph that every screenshot hides. Only what the ROM cannot know (word keys,
 the colour names on 1-0) is written in the component.
 
@@ -768,6 +768,13 @@ cap presses the key, a shifted legend or the right-hand graphic adds SHIFT, the 
 and a colour name adds CTRL: what a user points at is what they get, the same as the 48K's keyword zones.
 A latching key (SHIFT LOCK) is drawn pressed while it holds, and the key it holds (the left SHIFT) is not
 drawn pressed by it, or the keyboard shows two keys down for one.
+
+**Two machines with the same keyboard share one component and differ only in data and tokens.** The VIC-20's
+keyboard is the C64's (`CbmKeyboard.tsx`) with a model (key codes, ROM legends) and its own token family
+(`--bgcolor-keyvic20` and the rest, picked by suffix), sampled from its own photo even where the colours are near
+(both machines' keys are dark brown). A mark the running machine does not answer is not printed: the VIC-1001's
+KERNAL types nothing for CTRL and 9, so its 9 has no RVS ON. A mid-tone face with light legends (the VIC-20's
+orange function keys) takes `--accent-on-device-light` on hover: the light end would not stand out from the legends.
 
 **A maker's logo printed on a key is drawn as a vector shape in the legend colour, never as text standing
 in for it.** The C= key carries the Commodore logo (`CommodoreLogo`, a ring open to the right and two

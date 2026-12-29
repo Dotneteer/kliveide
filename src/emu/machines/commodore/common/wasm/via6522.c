@@ -466,3 +466,34 @@ static void via6522Tick(Via6522 *v) {
   v->irqPipe = (uint8_t)((v->irqPipe << 1) | active);
   v->irq = (uint8_t)((v->irqPipe >> VIA_IRQ_DELAY) & 1u);
 }
+
+/* The panels' view of a VIA: one field, without side effects (a read through the bus clears flags). The field numbers
+   are `CBM_VIA_F` in `cbmViaState.ts`; keep the two lists in step */
+static uint32_t via6522GetField(const Via6522 *v, uint32_t field) {
+  switch (field) {
+    case 0: return v->ora;
+    case 1: return v->orb;
+    case 2: return v->ddra;
+    case 3: return v->ddrb;
+    case 4: return via6522PinsA(v);
+    case 5: return via6522PinsB(v);
+    case 6: return v->t1Counter;
+    case 7: return v->t1Latch;
+    case 8: return v->t2Counter;
+    case 9: return v->t2LatchLow;
+    case 10: return v->acr;
+    case 11: return v->pcr;
+    case 12: return via6522IfrRead(v);
+    case 13: return v->ier;
+    case 14: return v->sr;
+    case 15: return v->srCount;
+    case 16: return v->irq;
+    case 17: return v->ca1In;
+    case 18: return via6522Ca2(v);
+    case 19: return v->cb1In;
+    case 20: return via6522Cb2(v);
+    case 21: return v->t1Armed;
+    case 22: return v->t2Armed;
+    default: return 0;
+  }
+}

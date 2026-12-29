@@ -6,7 +6,7 @@ import { C64_KEY_GLYPHS, C64_KEY_LEGENDS } from "@renderer/appEmu/Keyboard/c64Ke
 
 /*
  * The C64 virtual keyboard's legends (`dev/plans/commodore/IDE_INTEGRATION.md` step 7p, D-7.19) are the machine's own:
- * the generated file (`node dev/scripts/c64-key-legends.cjs`) holds what the KERNAL's key tables and the character
+ * the generated file (`node dev/scripts/cbm-key-legends.cjs`) holds what the KERNAL's key tables and the character
  * ROM say, checked here against the shipped ROMs.
  */
 

@@ -1,5 +1,6 @@
 import { t } from "@common/i18n/i18n";
 import type { KeyMapping } from "@abstractions/KeyMapping";
+import type { SysVar } from "@abstractions/SysVar";
 import type { CodeToInject } from "@abstractions/CodeToInject";
 import type { IAudioChannelMixer } from "@emu/abstractions/IAudioChannelMixer";
 import type { KeyCodeSet } from "@emu/abstractions/IGenericKeyboardDevice";
@@ -43,8 +44,11 @@ import { writeCoreBytes } from "@emu/machines/reverse/coreMemoryWrites";
 
 import { CbmMachineBase } from "../CbmMachineBase";
 import { TAP_PLATFORM_VIC20 } from "../TapFile";
+import type { CbmViaDebugState } from "../cbmViaState";
 import { placeVic20Cartridge, vic20RomStartsItself, type Vic20CartImage } from "./Vic20CartFile";
 import { Vic20KeyCode, VIC20_RESTORE_CODE } from "./Vic20KeyCode";
+import { readVic20VicDebugState, readVic20ViaDebugState, type Vic20VicDebugState } from "./Vic20DebugState";
+import { vic20SysVars } from "./Vic20SysVars";
 import { vic20KeyMappings } from "./Vic20KeyMappings";
 import { vic20RamBlocks, VIC20_RAM_BLK5, VIC20_TIMINGS, type Vic20Timing } from "./vic20MachineInfo";
 import { vic20Palette } from "./vic20Palette";
@@ -485,8 +489,25 @@ export class Vic20WasmV2Machine
     return { partitions, layout: [{ key: "vic20", shape: "chips", ids: partitions.map((p) => p.id) }] };
   }
 
+  /** The documented zero-page and page 2-3 variables, for the System Variables panel */
+  get sysVars(): SysVar[] {
+    return vic20SysVars;
+  }
+
   getDisassemblySections(_options: Record<string, any>): IMemorySection[] {
     return [{ startAddress: 0x0000, endAddress: 0xffff, sectionType: MemorySectionType.Disassemble }];
+  }
+
+  // ==========================================================================================
+  // The IDE's chip panels (step 9l), read without side effects
+
+  getVic20VicState(): Vic20VicDebugState {
+    return readVic20VicDebugState(this.requireRuntime().exports, this.palette);
+  }
+
+  /** VIA `index`: 0 = VIA 1 ($9110), 1 = VIA 2 ($9120) */
+  getVic20ViaState(index: number): CbmViaDebugState {
+    return readVic20ViaDebugState(this.requireRuntime().exports, index);
   }
 
   // ==========================================================================================

@@ -311,3 +311,25 @@ static inline uint8_t vic6561Read(const Vic6561 *v, uint8_t reg) {
 }
 
 static inline void vic6561Write(Vic6561 *v, uint8_t reg, uint8_t value) { v->reg[reg & 0x0Fu] = value; }
+
+/* The VIC panel's view of what no register shows. The field numbers are `VIC20_VIC_F` in `Vic20DebugState.ts`; keep the
+   two lists in step */
+static uint32_t vic6561GetField(const Vic6561 *v, uint32_t field) {
+  switch (field) {
+    case 0: return v->chip;
+    case 1: return v->window;
+    case 2: return v->columns;                       /* taken at the line's start */
+    case 3: return v->rows;                          /* left in this field */
+    case 4: return vic6561CharLine(v);
+    case 5: return ((uint32_t)v->rowStart + 1u) >> 1; /* the row's first character in the matrix */
+    case 6: return v->fetching;
+    case 7: return v->fetches;
+    case 8: return v->code;
+    case 9: return v->codeColor;
+    case 10: return v->bus;
+    case 11: return v->halfField;
+    case 12: return v->penTaken;
+    case 13: return v->penLow | (v->penSees != 0u);
+    default: return 0;
+  }
+}

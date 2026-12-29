@@ -408,6 +408,18 @@ export const DEVICE = {
   c64Case: "#d9ccae",
   c64Well: "#241d18",
   /*
+   * The VIC-20 (sampled from Evan-Amos's photo on Wikimedia Commons, `Vic20Keyboard.tsx`): the same dark brown keys
+   * with near-white legends, orange tan function keys with the same legends, an off-white case drawn as a hairline
+   */
+  keyVic20: "#4d3a2e",
+  keyVic20Edge: "#2e1e13",
+  keyVic20F: "#c58d57",
+  keyVic20FEdge: "#996434",
+  legendVic20Ink: "#f3e9de",
+  legendVic20FInk: "#fff1dd",
+  vic20Case: "#f3eedb",
+  vic20Well: "#1f150d",
+  /*
    * A disk drive's activity LED on the media strip (the C64's 1541, IDE_INTEGRATION.md step 7k): a lit LED in the
    * drive's own red, an unlit one a dark lens just lighter than the bezel it sits on
    */

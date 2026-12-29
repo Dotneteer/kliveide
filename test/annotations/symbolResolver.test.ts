@@ -17,7 +17,7 @@ import { sp48ProfileLayout } from "@common/profile/layouts/sp48";
 import { profileOffsetOf } from "@common/profile/layouts/profileLayout";
 import { routineText } from "@renderer/appIde/SideBarPanels/CallStackPanel";
 import { machineLabelsOf } from "@renderer/appIde/annotations/machineLabels";
-import { MI_C64 } from "@common/machines/constants";
+import { MI_C64, MI_VIC20 } from "@common/machines/constants";
 
 /*
  * The shared resolver (`dev/patterns/annotations.md`, "The Shared Resolver"): one answer to "what
@@ -275,11 +275,15 @@ describe("createAddressSymbols: the machine's interface names (step 7h)", () => 
     expect(symbols.routineAt(0xffd4, undefined)).toEqual({ name: "CHROUT", offset: 2, source: "machine" });
   });
 
-  it("follows the ROM labels toggle, and only the C64 has the table", () => {
+  it("follows the ROM labels toggle, and only the Commodores have a table", () => {
     const off = createAddressSymbols({ machineLabels: KERNAL, romLabels: false });
     expect(off.labelAt(0xffd2, undefined)).toBeUndefined();
     expect(off.empty).toBe(true);
     expect(machineLabelsOf("sp48")).toBeUndefined();
     expect(KERNAL).toHaveLength(39);
+    // --- The VIC-20's starts at RESTOR
+    const vic20 = machineLabelsOf(MI_VIC20)!;
+    expect(vic20).toHaveLength(36);
+    expect(vic20[0]).toEqual({ name: "RESTOR", address: 0xff8a, origin: "KERNAL" });
   });
 });

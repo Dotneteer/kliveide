@@ -4,9 +4,9 @@ One C/WASM core for the VIC-20 and the VIC-1001 (`dev/plans/commodore/VIC20.md`,
 `npm run build:vic20-wasm` into `dist/vic20.wasm`. Klive's own code, written from the research pack
 `dev/research/commodore/VIC20.md` (VIC20 §n in the comments). Read `../../common/wasm/README.md` for the shared parts.
 
-**State: step 9k.** It boots every KERNAL to READY in every RAM configuration, its picture is exact to the dot, and it has its sound, its
-control port, drive 8, the Datasette and cartridges, and the debugger's shared parts are proved on it. The IDE runs, debugs and exports projects for it. What is left is in the IDE
-(the plan's §8).
+**State: step 9l.** It boots every KERNAL to READY in every RAM configuration, its picture is exact to the dot, and it has its sound, its
+control port, drive 8, the Datasette and cartridges, and the debugger's shared parts are proved on it. The IDE runs, debugs and exports projects for it
+and shows its chips. What is left is ca65 and the release (the plan's §8).
 
 | File | What |
 |---|---|
@@ -142,6 +142,10 @@ layout and leaves the 3K unused. The key wait is $E5E8-$E5EF in all three.
 `Vic20WasmLoader.ts` loads the core and lists the exports the host needs; `../Vic20WasmV2Machine.ts` is the host, on
 `CbmMachineBase`. The TV window (`../vic20MachineInfo.ts`) and the palette (`../vic20Palette.ts`) are the host's: the core
 gives colour indices for every dot of the frame.
+
+The VIC and VIA panels read `vic20GetVicField(field)` and `vic20GetMachineViaField(via, field)`, whose fields are
+`vic6561GetField` and `via6522GetField`; `../Vic20DebugState.ts` and `../../cbmViaState.ts` name them. Neither changes the
+machine: no interrupt flag is cleared, and the VIA's pins are worked out on a copy.
 
 ## Tests and tools
 

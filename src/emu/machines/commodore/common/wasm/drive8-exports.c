@@ -68,36 +68,10 @@ uint32_t CBM(DiskChangeCycles)(void) {
 void CBM(DiskSetWriteProtected)(uint32_t value) { CBM(Disk8).writeProtected = (uint8_t)(value != 0); }
 
 /* The drive panel (IDE_INTEGRATION.md step 7k): a field of drive 8's VIA `n` (0 = VIA1 on the serial bus, 1 = VIA2
-   on the disk) or of the drive, read without side effects (a VIA read through the bus clears flags). The field
-   numbers are `CBM_VIA_F` and `CBM_DRIVE_F` in `cbmDriveState.ts`; keep the lists in step. */
+   on the disk) or of the drive, read without side effects (a VIA read through the bus clears flags). The drive's field
+   numbers are `CBM_DRIVE_F` in `cbmDriveState.ts`; keep the lists in step. A VIA's are `via6522GetField`'s. */
 uint32_t CBM(GetViaField)(uint32_t n, uint32_t field) {
-  const Via6522 *v = n ? &CBM(Drive8).via2 : &CBM(Drive8).via1;
-  switch (field) {
-    case 0: return v->ora;
-    case 1: return v->orb;
-    case 2: return v->ddra;
-    case 3: return v->ddrb;
-    case 4: return via6522PinsA(v);
-    case 5: return via6522PinsB(v);
-    case 6: return v->t1Counter;
-    case 7: return v->t1Latch;
-    case 8: return v->t2Counter;
-    case 9: return v->t2LatchLow;
-    case 10: return v->acr;
-    case 11: return v->pcr;
-    case 12: return via6522IfrRead(v);
-    case 13: return v->ier;
-    case 14: return v->sr;
-    case 15: return v->srCount;
-    case 16: return v->irq;
-    case 17: return v->ca1In;
-    case 18: return via6522Ca2(v);
-    case 19: return v->cb1In;
-    case 20: return via6522Cb2(v);
-    case 21: return v->t1Armed;
-    case 22: return v->t2Armed;
-    default: return 0;
-  }
+  return via6522GetField(n ? &CBM(Drive8).via2 : &CBM(Drive8).via1, field);
 }
 
 /* A field of drive 8's head, disk and mechanics. The read logic runs lazily (`gcr-disk.c`): what it latched (the

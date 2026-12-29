@@ -96,6 +96,8 @@ import type {
   C64VicDebugState
 } from "@emu/machines/commodore/c64/C64DebugState";
 import type { CbmDrivePanelState } from "@emu/machines/commodore/cbmDriveState";
+import type { CbmViaDebugState } from "@emu/machines/commodore/cbmViaState";
+import type { Vic20VicDebugState } from "@emu/machines/commodore/vic20/Vic20DebugState";
 import {
   CpuState,
   CpuStateChunk,
@@ -1358,6 +1360,36 @@ class EmuMessageProcessor {
       throw new Error("The C64's SID is not available");
     }
     return machine.getC64SidState();
+  }
+
+  /**
+   * Gets the VIC-20's VIC state.
+   */
+  getVic20VicState() {
+    const controller = this.machineService.getMachineController();
+    if (!controller) {
+      noController();
+    }
+    const machine = controller.machine as Partial<{ getVic20VicState(): Vic20VicDebugState }>;
+    if (typeof machine.getVic20VicState !== "function") {
+      throw new Error("The VIC-20's VIC is not available");
+    }
+    return machine.getVic20VicState();
+  }
+
+  /**
+   * Gets one of the VIC-20's own VIAs.
+   */
+  getVic20ViaState(index: number) {
+    const controller = this.machineService.getMachineController();
+    if (!controller) {
+      noController();
+    }
+    const machine = controller.machine as Partial<{ getVic20ViaState(index: number): CbmViaDebugState }>;
+    if (typeof machine.getVic20ViaState !== "function") {
+      throw new Error("The VIC-20's VIAs are not available");
+    }
+    return machine.getVic20ViaState(index);
   }
 
   /**

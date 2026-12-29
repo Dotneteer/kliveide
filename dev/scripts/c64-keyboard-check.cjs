@@ -48,7 +48,7 @@ const KEYBOARD_BUTTON = 'button[aria-label="Show/Hide keyboard"]';
     await sleep(1500);
     emu = await klive.emu({ width: 1100, height: 1000 });
 
-    const keys = await emu.locator("[data-c64-key]").count();
+    const keys = await emu.locator("[data-cbm-key]").count();
     check(keys === 66, `the keyboard draws 66 keys (65 codes, the left SHIFT twice): ${keys}`);
     if (keys !== 66)
       throw new Error(
@@ -58,7 +58,7 @@ const KEYBOARD_BUTTON = 'button[aria-label="Show/Hide keyboard"]';
     /** Clicks a zone of a key and waits for the machine to take it */
     const click = async (name, zone = "main", index = 0) => {
       const target = emu
-        .locator(`[data-c64-key="${name}"]`)
+        .locator(`[data-cbm-key="${name}"]`)
         .nth(index)
         .locator(`[data-zone="${zone}"]`)
         .first();

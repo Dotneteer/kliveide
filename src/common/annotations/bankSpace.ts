@@ -607,7 +607,7 @@ function drive8BankSpace(id: AnnotationMachine): BankSpace {
   };
 }
 
-/** Drive 8 of the C64, and of the VIC-20 until its own annotations come (`dev/plans/commodore/VIC20.md`, 9l) */
+/** Drive 8 of the C64 and of the VIC-20, which has no annotations of its own (`dev/plans/commodore/VIC20.md`, D-9.9) */
 export const c64Drive8BankSpace = drive8BankSpace("c64");
 
 // ------------------------------------------------------------------------------------------------

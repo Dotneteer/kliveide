@@ -33,6 +33,8 @@ import type {
   C64VicDebugState
 } from "@emu/machines/commodore/c64/C64DebugState";
 import type { CbmDrivePanelState } from "@emu/machines/commodore/cbmDriveState";
+import type { CbmViaDebugState } from "@emu/machines/commodore/cbmViaState";
+import type { Vic20VicDebugState } from "@emu/machines/commodore/vic20/Vic20DebugState";
 import type { ExecutionHistoryInfo, ExecutionHistoryPage } from "@common/history/historyTypes";
 import type {
   ProfileEdges,
@@ -615,6 +617,20 @@ class EmuApiImpl {
    * Gets the C64's SID state: the three voices, the filter and the volume.
    */
   async getC64SidState(): Promise<C64SidDebugState> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * Gets the VIC-20's VIC state (the beam, the text window, the addresses, the colours, the voices, pen and paddles).
+   */
+  async getVic20VicState(): Promise<Vic20VicDebugState> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
+   * Gets one of the VIC-20's own VIAs (0 = VIA 1, $9110; 1 = VIA 2, $9120).
+   */
+  async getVic20ViaState(_index: number): Promise<CbmViaDebugState> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 

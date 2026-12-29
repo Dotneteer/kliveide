@@ -1,0 +1,23 @@
+@use "@styles/core.scss" as *;
+
+/* The VIC-20's VIC side-bar panel: only the voice list; the rest is the shared register rows and `EpChipPanels` */
+.voiceList {
+  border-block: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+span.colVoice {
+  width: 3ch;
+  flex-shrink: 0;
+}
+
+span.colValue {
+  width: 4ch;
+  flex-shrink: 0;
+}
+
+span.colHz {
+  width: 9ch;
+  flex-shrink: 0;
+  justify-content: flex-end;
+}

@@ -1,10 +1,11 @@
 /*
- * The C64 KERNAL's jump table (`dev/plans/commodore/IDE_INTEGRATION.md` step 7h): the documented entry points at
- * $FF81-$FFF3, by the names the Commodore 64 Programmer's Reference Guide gives them. These are interface names,
+ * The KERNAL's jump table (`dev/plans/commodore/IDE_INTEGRATION.md` step 7h): the documented entry points at
+ * $FF81-$FFF3, by the names the Commodore 64 Programmer's Reference Guide gives them. The VIC-20's starts at $FF8A
+ * (RESTOR), and its Programmer's Reference Guide gives the same 36 names. These are interface names,
  * which the ROM-annotation rule D4 allows (`dev/ai/rom-annotations/README.md`); nothing here comes from a
  * commented disassembly. The Disassembly view names `JSR $FFD2` as `JSR CHROUT` (a "machine" symbol, below the
  * build's, the annotations' and the ROM sidecars' names), and the 6502 editor offers them as completions.
- * `test/c64-hw/kernal-labels.test.ts` checks every entry is a `JMP` in the bundled KERNAL.
+ * `test/c64-hw/kernal-labels.test.ts` and `test/vic20-hw/listings.test.ts` check every entry is a `JMP` in the bundled KERNALs.
  */
 export type KernalEntry = {
   name: string;
@@ -60,3 +61,7 @@ export const C64_KERNAL_JUMP_TABLE: readonly KernalEntry[] = ENTRIES.map(([name,
   address,
   descriptionKey: `compiler.m6502.kernal.${name.toLowerCase()}`
 }));
+
+/** Where the VIC-20's table starts; its KERNALs have no CINT, IOINIT and RAMTAS entries */
+const VIC20_FIRST_ENTRY = 0xff8a;
+export const VIC20_KERNAL_JUMP_TABLE: readonly KernalEntry[] = C64_KERNAL_JUMP_TABLE.filter((e) => e.address >= VIC20_FIRST_ENTRY);

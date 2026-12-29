@@ -100,7 +100,7 @@ export const machineMenuRegistry: Record<string, MachineMenuInfo> = {
     },
     // --- The SID's filter, in Machine › Sound (the PAL delay line is a Settings row: step 7q)
     soundItems: c64SoundRenderer,
-    // --- The BASIC Listing view lists BASIC V2 programs (`c64BasicListing.ts`, step 7h)
+    // --- The BASIC Listing view lists BASIC V2 programs (`cbmBasicListing.ts`, step 7h)
     viewItems: spectrumIdeRenderer
   },
   [MI_VIC20]: {
@@ -111,7 +111,9 @@ export const machineMenuRegistry: Record<string, MachineMenuInfo> = {
       tape: vic20TapeMenuRenderer,
       disks: vic20DiskMenuRenderer,
       cartridge: vic20CartridgeMenuRenderer
-    }
+    },
+    // --- The BASIC Listing view, as the C64's
+    viewItems: spectrumIdeRenderer
   },
   [MI_SAM_COUPE]: {
     // --- The tape, the internal drives and their disks, the mouse and the ROM version (`sam-menus.ts`)

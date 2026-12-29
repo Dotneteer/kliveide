@@ -1773,6 +1773,15 @@
     },
     "maxChars": 90
   },
+  "compiler.m6502.completion.kernalC64": "C64 KERNAL {address}: {description}",
+  "@compiler.m6502.completion.kernalC64": {
+    "context": "For the three routines the C64's KERNAL has and the VIC-20's has not. Code editor, Klive 6502 assembly: the detail of a Commodore 64 KERNAL routine in the completion list. Choosing it inserts the routine's address.",
+    "placeholders": {
+      "address": "The routine's jump-table address, like $FFD2",
+      "description": "What the routine does (a compiler.m6502.kernal.* message)"
+    },
+    "maxChars": 90
+  },
   "compiler.m6502.completion.pragma": "Assembler pragma",
   "@compiler.m6502.completion.pragma": {
     "context": "Code editor, Klive 6502 assembly: the detail beside a pragma (like .org or .byte) in the completion list.",

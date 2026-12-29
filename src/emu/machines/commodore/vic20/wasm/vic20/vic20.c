@@ -286,6 +286,17 @@ uint32_t vic20GetRasterLine(void) { return vic20Vic.line; }
 uint32_t vic20GetRasterCycle(void) { return vic6561LineCycle(&vic20Vic); }
 /* A VIC register as written; `vic20Peek` has it as the CPU reads it */
 uint32_t vic20GetVicRegister(uint32_t reg) { return vic20Vic.reg[reg & 15u]; }
+/* The panels' getters: a field of the VIC, and of VIA1 (0) or VIA2 (1) with its pins as a read now would see them */
+uint32_t vic20GetVicField(uint32_t field) { return vic6561GetField(&vic20Vic, field); }
+uint32_t vic20GetMachineViaField(uint32_t n, uint32_t field) {
+  Via6522 *v = n ? &vic20Via2 : &vic20Via1;
+  const Via6522 before = *v;
+  if (n) vic20UpdateVia2Pins();
+  else vic20UpdateVia1Pins();
+  const uint32_t value = via6522GetField(v, field);
+  *v = before;
+  return value;
+}
 uint32_t vic20GetRamBlocks(void) { return vic20RamBlocks; }
 /* What a 1K page reads: VIC20_MAP_* */
 uint32_t vic20GetMap(uint32_t page) { return vic20Map[page & 63u]; }

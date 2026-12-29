@@ -113,7 +113,7 @@ machine into the IDE early (9d), so everything after can be seen running.
 | **9i Tape and cartridges** ✅ | The Datasette on VIA1 CA2/PA6 and VIA2 CA1/PB3, TAP with the VIC-20's platform byte, the KERNAL's pulse widths measured (VIC20 OQ9). Cartridges: `.crt` of VICE's `VIC20 CARTRIDGE` kind, raw images, `.prg` at a block's address (D-9.4). | SAVE then LOAD; a tape saved by Klive loads in xvic and the other way round; the testbench's own `.crt` files run; an autostart image boots |
 | **9j Debugger, history, state** ✅ | The shared debug loop, the 6502 history with this machine's partitions, profile, reverse debugging, state files. The RAM configuration and cartridge are part of the state's identity. | `vic20` is in every cross-core suite the C64 is in, with equivalence proven for both CPUs |
 | **9k Run, Debug, export, projects** ✅ | `vic20CodePlacement.ts` (D-9.3), `.basicstart` and `.model VIC20`, `.prg`/`.d64`/`.tap`/`.crt` export, Run from disk and as a cartridge, opening `.prg` and the media files (D-9.5), the New Project template, `klive run --machine vic20`. | A new project runs and stops at a source breakpoint in each RAM configuration; the CLI e2e |
-| **9l Panels and listings** | The VIC panel (beam, geometry, matrix and character addresses, colours, voices, light pen, paddles) and a VIA panel shared with the drive's view, memory partitions, BASIC listing at the three start addresses, KERNAL names checked against this ROM, system variables, the VIC-20 virtual keyboard from its own ROM's tables. | Panels agree with the core's registers after boot; every key types what its cap shows |
+| **9l Panels and listings** ✅ | The VIC panel (beam, geometry, matrix and character addresses, colours, voices, light pen, paddles) and a VIA panel shared with the drive's view, memory partitions, BASIC listing at the three start addresses, KERNAL names checked against this ROM, system variables, the VIC-20 virtual keyboard from its own ROM's tables. | Panels agree with the core's registers after boot; every key types what its cap shows |
 | **9m ca65** | The compiler's target from the project's machine (`-t vic20`, `vic20.lib`). cc65 has no `vic20-asm.cfg` (2026-12-29, the author's Homebrew install), so Klive brings its own small linker configuration per BASIC start. | The template builds, runs and debugs; fixtures from the installed cc65 |
 | **9n Close and ship M2** | The speed gate (10x with the drive, COMMODORE_PLAN.md §4.1), the hardware sheets, machine guide with generated screenshots, assembler reference page, machine types, landing feature, `dev/ai/commodore.md`, AGENTS.md, the competitive analysis's tables, `vic20-ide-check.cjs` in the built app, `experimental` dropped, the changeset. | Every gate of COMMODORE_PLAN.md §4.1, the slow tier and its 8-minute budget included |
 
@@ -140,7 +140,7 @@ As built:
   a first-level submenu until 9i. The palette's facts are VIC20 §8.6; the conversion to RGB is
   shared with the C64 (`cbmColour.ts`). The TV window has equal borders around the text: 224 x 272 on PAL, 208 x 224 on NTSC.
   `project-templates/vic20/default` exists because every registered machine must ship one; a test runs its program, and Run
-  refuses it until 9k. The virtual keyboard is off until 9l.
+  refuses it until 9k. The virtual keyboard came with 9l.
 - **9e** (2026-12-29): the VIC's timing comes from the dumps of real chips: raster register, bus and light pen match all six
   split-tests dumps, and the six interlace scans, byte for byte, but for the idle bus, where two of the four chips differ from
   the other two (the core's README, "The idle bus"). What a mid-line write does comes from xvic 3.9, run on Klive's own probes:
@@ -196,6 +196,16 @@ As built:
   Klive's `.prg`, `.d64` and `.tap` at all three BASIC starts and its `.crt` (`vic20-export-oracle.ts`). Opening a `.prg` keeps the RAM when the
   program runs with it, else fits the smallest preset; one at $A000 goes into the port. Run refuses while an autostart
   cartridge is in the port, since BASIC never starts then. **The user's docs wait for 9n**, with the changeset.
+- **9l** (2026-12-29): **the author's approval of the keyboard's screenshot (D-9.8) is open.** The VIC's and the VIAs' panels read the core through
+  `vic20GetVicField` and `vic20GetMachineViaField`, which change nothing; tests compare them with the registers after boot. The VIA's rows
+  are the drive's (`CbmViaSections.tsx`). The KERNAL's 36 jump-table names are proved on the vectors RESTOR copies, the BASIC listing at all
+  three starts, the partitions against the CPU's view. The system variables are the C64's minus the processor port's and
+  plus the VIC-20's own; the Programmer's Reference Guide gives no names, so they are the C64 guide's where the meaning is the same, and the
+  ROM uses all but four of them the same way (`sysvars.test.ts` names the four).
+  The virtual keyboard is the C64's component (`CbmKeyboard.tsx`, `cbmKeyboardLayout.ts`) with the VIC-20's key codes, legends and colours
+  (sampled from Evan-Amos's photo). `virtual-keyboard.test.ts` clicks every printed mark on the PAL, NTSC and Japanese machines and checks what the
+  KERNAL types; a graphic is compared with what the screen then shows. The VIC-1001 has its own legends: ¥ for £, the graphics of its KERNAL,
+  and no RVS ON on 9, because its KERNAL has reverse on at CTRL and R. The kana of the real VIC-1001's caps are not drawn.
 
 **What depends on what.** 9b needs nothing. 9c needs 9a. 9d needs 9b and 9c. 9e, 9f, 9g, 9h and 9i are independent of each
 other after 9d, but all of them touch `vic20.c`, so they go one at a time. 9j needs 9h (the second CPU). 9k needs 9j; its
