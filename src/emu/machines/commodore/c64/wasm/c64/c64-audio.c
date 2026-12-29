@@ -16,7 +16,6 @@
 #include "../../../../common/wasm/audio-channels.c"
 #include "../../../common/wasm/sid-analog.c"
 #include "../../../common/wasm/sid-decimator.c"
-#include "../../../common/wasm/drive-sound.c"
 
 #define C64_AUDIO_SAMPLE_CAPACITY 2048u
 /* A voice spans about 1 at full scale and volume: three of them, without their DC, about 1.5 x this */
@@ -55,17 +54,6 @@ static float c64AudioHeld, c64AudioHeardHeld;
 /* The analog path's output and the heard mix's, band-limited */
 static SidDecimator c64SidDecimator;
 static SidDecimator c64SidDecimatorHeard;
-/* Drive 8's motor and stepper sounds (`drive-sound.c`, step 7k): off unless the host sets a level */
-static DriveSound c64DriveSound;
-
-/* Drive 8's sound for one host sample (0 while it is off the bus or the sounds are off) */
-static inline float c64DriveSoundSample(void) {
-  const uint8_t on = c64Drive8Attached;
-  const uint8_t pins = on ? via6522PinsB(&c64Drive8.via2) : 0;
-  return driveSoundSample(&c64DriveSound, c64AudioSampleRate, (uint8_t)(on && c64Drive8.head.motor), (uint8_t)(pins & 3u),
-                          c64Drive8.head.halfTrack);
-}
-
 /* A host sample, `late` cycles (0..1) before the end of the current cycle */
 static void C64_NOINLINE c64AudioEmitSample(float late) {
   const double cycles = c64AudioAccumulatedCycles ? (double)c64AudioAccumulatedCycles : 1.0;

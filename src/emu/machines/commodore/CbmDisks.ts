@@ -2,6 +2,7 @@ import { D64_SECTOR_OK, d64Geometry, d64ToGcr, gcrToD64, HALF_TRACKS, sectorOffs
 import { g64ToGcr, gcrToG64, isG64 } from "./G64File";
 import { isNib, nibToGcr } from "./NibFile";
 import { isP64, p64ToGcr } from "./P64File";
+import { cbmCoreOf, type CbmCore } from "./cbmCore";
 import { writeCoreBytes } from "@emu/machines/reverse/coreMemoryWrites";
 
 /*
@@ -9,7 +10,7 @@ import { writeCoreBytes } from "@emu/machines/reverse/coreMemoryWrites";
  * for the SAM. A disk arrives as its file's bytes (`MEDIA_DISK_A`): a D64 or a G64 (a blank disk comes as a G64
  * without flux). The tracks are uploaded to the core (`gcr-disk.c`).
  *
- * A change the user makes while the machine runs plays the write-protect sensor's sequence (`c64DiskChange`), so the
+ * A change the user makes while the machine runs plays the write-protect sensor's sequence (the core's `diskChange`), so the
  * DOS notices the swap; a disk put in before the machine has run (a project's disk) is there at once. A disk is a
  * D64, a G64, a P64 or a NIB.
  *
@@ -22,22 +23,6 @@ import { writeCoreBytes } from "@emu/machines/reverse/coreMemoryWrites";
  * (a plain D64 never grows error bytes on its own). The main process writes it to the disk's file, or asks the user
  * when a `.d64` file would have to hold a G64 (`cbm-disk-save.ts`).
  */
-
-export type CbmDiskExports = {
-  memory: WebAssembly.Memory;
-  c64GetDriveVia2PortB: () => number;
-  c64DiskTrackPtr: (halfTrack: number) => number;
-  c64DiskSetTrackBits: (halfTrack: number, bits: number) => void;
-  c64DiskInsert: (writeProtected: number) => void;
-  c64DiskEject: () => void;
-  c64DiskChange: (insert: number, writeProtected: number) => void;
-  c64DiskSetWriteProtected: (value: number) => void;
-  c64DiskFlush: () => void;
-  c64DiskGetTrackBits: (halfTrack: number) => number;
-  c64DiskIsDirty: (halfTrack: number) => number;
-  c64DiskClearDirty: () => void;
-  c64DiskIsInserted: () => number;
-};
 
 /** What a disk's file can hold when it is written back */
 type DiskSource =
@@ -86,16 +71,16 @@ export class CbmDisks {
    * (`coreMemoryWrites.ts`)
    */
   constructor(
-    exports: CbmDiskExports | (() => CbmDiskExports),
+    exports: object | (() => object),
     private readonly runtime: object = {}
   ) {
-    this.exportsOf = typeof exports === "function" ? exports : () => exports;
+    this.exportsOf = typeof exports === "function" ? (exports as () => object) : () => exports;
   }
 
-  private readonly exportsOf: () => CbmDiskExports;
+  private readonly exportsOf: () => object;
 
-  private get core(): CbmDiskExports {
-    return this.exportsOf();
+  private get core(): CbmCore {
+    return cbmCoreOf(this.exportsOf());
   }
 
   private bytes(): Uint8Array {
@@ -115,8 +100,8 @@ export class CbmDisks {
     }
     const read = contents instanceof Uint8Array && contents.length ? readCbmDisk(contents) : undefined;
     if (!read || typeof read === "string") {
-      if (withSequence && this.contents) this.core.c64DiskChange(0, 0);
-      else this.core.c64DiskEject();
+      if (withSequence && this.contents) this.core.diskChange(0, 0);
+      else this.core.diskEject();
       this.contents = undefined;
       this.source = undefined;
       this.detached = false;
@@ -125,11 +110,11 @@ export class CbmDisks {
     const memory = this.bytes();
     for (let halfTrack = 0; halfTrack < HALF_TRACKS; halfTrack++) {
       const track = read.disk.halfTracks[halfTrack];
-      if (track) writeCoreBytes(this.runtime, memory, track.bytes, this.core.c64DiskTrackPtr(halfTrack));
-      this.core.c64DiskSetTrackBits(halfTrack, track ? track.bits : 0);
+      if (track) writeCoreBytes(this.runtime, memory, track.bytes, this.core.diskTrackPtr(halfTrack));
+      this.core.diskSetTrackBits(halfTrack, track ? track.bits : 0);
     }
-    if (withSequence) this.core.c64DiskChange(1, writeProtected ? 1 : 0);
-    else this.core.c64DiskInsert(writeProtected ? 1 : 0);
+    if (withSequence) this.core.diskChange(1, writeProtected ? 1 : 0);
+    else this.core.diskInsert(writeProtected ? 1 : 0);
     this.contents = contents as Uint8Array;
     this.source = read.source;
     this.detached = false;
@@ -144,9 +129,9 @@ export class CbmDisks {
   afterStateLoad(): void {
     this.contents = undefined;
     this.source = undefined;
-    this.detached = this.core.c64DiskIsInserted() !== 0;
+    this.detached = this.core.diskIsInserted() !== 0;
     this.written.clear();
-    this.motorOn = (this.core.c64GetDriveVia2PortB() & 0x04) !== 0;
+    this.motorOn = (this.core.getDriveVia2PortB() & 0x04) !== 0;
   }
 
   /** Whether the disk in the drive came with a Klive state, detached from any file */
@@ -156,24 +141,24 @@ export class CbmDisks {
 
   setWriteProtected(value: boolean): void {
     this.writeProtected = value;
-    this.core.c64DiskSetWriteProtected(value ? 1 : 0);
+    this.core.diskSetWriteProtected(value ? 1 : 0);
   }
 
   /** After a power-on: a disk whose change sequence was cut short is in the drive at once */
   settle(): void {
-    if (this.source && !this.core.c64DiskIsInserted()) this.core.c64DiskInsert(this.writeProtected ? 1 : 0);
+    if (this.source && !this.core.diskIsInserted()) this.core.diskInsert(this.writeProtected ? 1 : 0);
     this.motorOn = false;
   }
 
   /** The disk in the drive now, a write in progress included */
   private readDisk(): GcrDisk {
-    this.core.c64DiskFlush();
+    this.core.diskFlush();
     const memory = this.bytes();
     const halfTracks: GcrDisk["halfTracks"] = [];
     let tracks = 0;
     for (let halfTrack = 0; halfTrack < HALF_TRACKS; halfTrack++) {
-      const bits = this.core.c64DiskGetTrackBits(halfTrack);
-      const pointer = this.core.c64DiskTrackPtr(halfTrack);
+      const bits = this.core.diskGetTrackBits(halfTrack);
+      const pointer = this.core.diskTrackPtr(halfTrack);
       halfTracks.push(bits ? { bytes: memory.slice(pointer, pointer + Math.ceil(bits / 8)), bits } : undefined);
       if (bits && !(halfTrack & 1)) tracks = halfTrack / 2 + 1;
     }
@@ -214,13 +199,13 @@ export class CbmDisks {
   /** The half-tracks written since the last look into `written` */
   private noteWritten(): void {
     for (let halfTrack = 0; halfTrack < HALF_TRACKS; halfTrack++) {
-      if (this.core.c64DiskIsDirty(halfTrack)) this.written.add(halfTrack);
+      if (this.core.diskIsDirty(halfTrack)) this.written.add(halfTrack);
     }
   }
 
   /** Whether the guest wrote the disk since it went in or was last published */
   private isDirty(): boolean {
-    for (let halfTrack = 0; halfTrack < HALF_TRACKS; halfTrack++) if (this.core.c64DiskIsDirty(halfTrack)) return true;
+    for (let halfTrack = 0; halfTrack < HALF_TRACKS; halfTrack++) if (this.core.diskIsDirty(halfTrack)) return true;
     return false;
   }
 
@@ -229,15 +214,15 @@ export class CbmDisks {
    * `force`d (a pause or a stop), and only if the guest wrote it
    */
   publish(force: boolean): Uint8Array | undefined {
-    const motorOn = (this.core.c64GetDriveVia2PortB() & 0x04) !== 0;
+    const motorOn = (this.core.getDriveVia2PortB() & 0x04) !== 0;
     const stopped = this.motorOn && !motorOn;
     this.motorOn = motorOn;
     if (!(stopped || force) || !this.source) return undefined;
     // --- A write in progress is in a track only after the flush `image` does, so check after it
-    this.core.c64DiskFlush();
+    this.core.diskFlush();
     if (!this.isDirty()) return undefined;
     const image = this.image();
-    this.core.c64DiskClearDirty();
+    this.core.diskClearDirty();
     return image;
   }
 }

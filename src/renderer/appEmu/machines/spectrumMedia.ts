@@ -3,7 +3,7 @@ import type { MediaState } from "@common/state/AppState";
 import { t } from "@common/i18n/i18n";
 import type { CbmDriveStatus } from "@common/commodore/driveStatus";
 import { tapeTimeText, type CbmTapeStatus } from "@common/commodore/tapeStatus";
-import { c64TrackText } from "@emu/machines/commodore/c64/C64DebugState";
+import { cbmTrackText } from "@emu/machines/commodore/cbmDriveState";
 import { c64ProfileOf } from "@emu/machines/commodore/c64/c64Profiles";
 
 /**
@@ -124,26 +124,16 @@ export function describeSpectrumMedia(
 }
 
 /**
- * Describes the C64's media strip (steps 7k and 7m of `dev/plans/commodore/IDE_INTEGRATION.md`): the Datasette, with
- * the tape's time and length and its motor lamp (a blank being recorded shows as such), then drive 8, a 1541, with its
- * motor, its activity LED and the track under the head, then the expansion port's cartridge (step 7n). The disk is
- * the media store's disk A (`c64-disk-menus.ts`), the tape the media store's tape (`c64-tape-menus.ts`), the
- * cartridge the media store's C64 cartridge (`c64-cart-menus.ts`). A model shows only the ports it has (8c): the
- * SX-64 has no Datasette, the C64GS neither a Datasette nor drive 8.
+ * A Commodore machine's Datasette card (step 7m of `dev/plans/commodore/IDE_INTEGRATION.md`): the media store's tape
+ * (`c64-tape-menus.ts`), its time and length and the motor lamp; a blank being recorded shows as such.
  */
-export function describeC64Media(
-  media: MediaState | undefined,
-  drive: CbmDriveStatus,
-  tape: CbmTapeStatus,
-  modelId?: string
-): SpectrumMediaCard[] {
-  const profile = c64ProfileOf(modelId);
+function datasetteCard(media: MediaState | undefined, tape: CbmTapeStatus): SpectrumMediaCard {
   const tapeFile = media?.[MEDIA_TAPE];
   const tapePath = typeof tapeFile === "string" && tapeFile ? tapeFile : undefined;
-  const tapeCard: SpectrumMediaCard = {
+  return {
     mediaId: MEDIA_TAPE,
-    title: t("emu.media.c64Tape.title"),
-    fileName: tapePath ? mediaFileName(tapePath) : tape.recording ? t("emu.media.c64Tape.blank") : undefined,
+    title: t("emu.media.cbmTape.title"),
+    fileName: tapePath ? mediaFileName(tapePath) : tape.recording ? t("emu.media.cbmTape.blank") : undefined,
     fullPath: tapePath,
     emptyText: t("emu.media.tape.empty"),
     motorOn: tape.held && tape.motor,
@@ -152,30 +142,51 @@ export function describeC64Media(
       ? undefined
       : tape.recording
         ? tapeTimeText(tape.seconds)
-        : t("emu.media.c64Tape.counter", { time: tapeTimeText(tape.seconds), total: tapeTimeText(tape.totalSeconds) })
+        : t("emu.media.cbmTape.counter", { time: tapeTimeText(tape.seconds), total: tapeTimeText(tape.totalSeconds) })
   };
+}
+
+/**
+ * A Commodore machine's drive 8 card (step 7k), a 1541: the media store's disk A (`c64-disk-menus.ts`), the motor, the
+ * activity LED and the track under the head.
+ */
+function drive8Card(media: MediaState | undefined, drive: CbmDriveStatus): SpectrumMediaCard {
   const state = media?.[MEDIA_DISK_A];
   const diskPath =
     state && typeof state === "object" && typeof state.diskFile === "string" && state.diskFile
       ? (state.diskFile as string)
       : undefined;
+  return {
+    mediaId: MEDIA_DISK_A,
+    title: t("emu.media.cbmDrive.title", { device: 8 }),
+    driveLetter: "8",
+    fileName: diskPath ? mediaFileName(diskPath) : undefined,
+    fullPath: diskPath,
+    emptyText: drive.attached ? t("emu.media.drive.empty") : t("emu.media.cbmDrive.off"),
+    writeProtected: diskPath ? !!state.writeProtected : undefined,
+    motorOn: drive.attached && drive.motor,
+    led: drive.attached && drive.led,
+    track: drive.attached ? cbmTrackText(drive.halfTrack) : undefined
+  };
+}
+
+/**
+ * Describes the C64's media strip: the Datasette, drive 8, then the expansion port's cartridge (step 7n), the media
+ * store's C64 cartridge (`c64-cart-menus.ts`). A model shows only the ports it has (8c): the SX-64 has no Datasette,
+ * the C64GS neither a Datasette nor drive 8.
+ */
+export function describeC64Media(
+  media: MediaState | undefined,
+  drive: CbmDriveStatus,
+  tape: CbmTapeStatus,
+  modelId?: string
+): SpectrumMediaCard[] {
+  const profile = c64ProfileOf(modelId);
   const cartFile = media?.[MEDIA_C64_CARTRIDGE];
   const cartPath = typeof cartFile === "string" && cartFile ? cartFile : undefined;
-  const driveCard: SpectrumMediaCard = {
-      mediaId: MEDIA_DISK_A,
-      title: t("emu.media.cbmDrive.title", { device: 8 }),
-      driveLetter: "8",
-      fileName: diskPath ? mediaFileName(diskPath) : undefined,
-      fullPath: diskPath,
-      emptyText: drive.attached ? t("emu.media.drive.empty") : t("emu.media.cbmDrive.off"),
-      writeProtected: diskPath ? !!state.writeProtected : undefined,
-      motorOn: drive.attached && drive.motor,
-      led: drive.attached && drive.led,
-      track: drive.attached ? c64TrackText(drive.halfTrack) : undefined
-  };
   return [
-    ...(profile.datasette ? [tapeCard] : []),
-    ...(profile.iec ? [driveCard] : []),
+    ...(profile.datasette ? [datasetteCard(media, tape)] : []),
+    ...(profile.iec ? [drive8Card(media, drive)] : []),
     {
       mediaId: MEDIA_C64_CARTRIDGE,
       title: t("emu.media.cartridge.title"),

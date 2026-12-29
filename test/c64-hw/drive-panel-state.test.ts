@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  c64TrackText,
-  readC64DriveDebugState,
-  readC64ViaDebugState
-} from "@emu/machines/commodore/c64/C64DebugState";
+  cbmTrackText,
+  readCbmDriveDebugState,
+  readCbmViaDebugState
+} from "@emu/machines/commodore/cbmDriveState";
 
 import { createC64Session, type C64Session } from "../harness/c64";
 import { testDisk } from "../drive-hw/test-disk";
@@ -15,9 +15,9 @@ import { testDisk } from "../drive-hw/test-disk";
  * side effects, so a run that reads the panel every frame is the run that does not.
  */
 
-type Exports = Parameters<typeof readC64DriveDebugState>[0];
-const drive = (c64: C64Session) => readC64DriveDebugState(c64.x as unknown as Exports);
-const via = (c64: C64Session, index: number) => readC64ViaDebugState(c64.x as unknown as Exports, index);
+type Exports = Parameters<typeof readCbmDriveDebugState>[0];
+const drive = (c64: C64Session) => readCbmDriveDebugState(c64.x as unknown as Exports);
+const via = (c64: C64Session, index: number) => readCbmViaDebugState(c64.x as unknown as Exports, index);
 
 /**
  * Boots with the test disk in drive 8 and starts LOAD"$",8; runs frames until the LED lights. The DOS turns the
@@ -50,8 +50,8 @@ describe("C64 drive panel state", () => {
     // --- Power-on puts the head on half-track 34; port B's floating pins (phase 3), then the DOS's first write
     // --- (phase 0) energise the phases one half-track further in each, so READY finds it on track 19
     expect([d.halfTrack, d.track, d.halfStep, d.stepperPhase]).toEqual([36, 19, false, 0]);
-    expect(c64TrackText(d.halfTrack)).toBe("19");
-    expect(c64TrackText(35)).toBe("18.5");
+    expect(cbmTrackText(d.halfTrack)).toBe("19");
+    expect(cbmTrackText(35)).toBe("18.5");
     // --- The DOS drives the stepper, the motor and the LED from VIA2's port B, the bus lines from VIA1's
     const v1 = via(c64, 0);
     const v2 = via(c64, 1);

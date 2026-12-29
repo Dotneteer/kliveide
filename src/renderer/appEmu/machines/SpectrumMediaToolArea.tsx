@@ -73,7 +73,7 @@ const MediaCard = ({ card }: { card: SpectrumMediaCard }) => {
     ? microdrive
       ? t("emu.media.microdrive.running", { drive: card.driveLetter ?? "" })
       : card.motorLamp !== undefined
-        ? t("emu.media.c64Tape.motorOn")
+        ? t("emu.media.cbmTape.motorOn")
         : t("emu.media.cbmDrive.running", { card: card.title })
     : card.title;
 
@@ -115,9 +115,9 @@ const MediaCard = ({ card }: { card: SpectrumMediaCard }) => {
         {card.motorLamp !== undefined && (
           <span
             className={classnames(styles.led, { [styles.ledOn]: card.motorLamp })}
-            title={card.motorLamp ? t("emu.media.c64Tape.motorOn") : t("emu.media.c64Tape.motorOff")}
+            title={card.motorLamp ? t("emu.media.cbmTape.motorOn") : t("emu.media.cbmTape.motorOff")}
             role="img"
-            aria-label={card.motorLamp ? t("emu.media.c64Tape.motorOn") : t("emu.media.c64Tape.motorOff")}
+            aria-label={card.motorLamp ? t("emu.media.cbmTape.motorOn") : t("emu.media.cbmTape.motorOff")}
           />
         )}
         {/* --- A Commodore drive's activity LED */}
@@ -147,7 +147,7 @@ const MediaCard = ({ card }: { card: SpectrumMediaCard }) => {
         </span>
       )}
       {card.counter !== undefined && (
-        <span className={styles.track} title={t("emu.media.c64Tape.counterTitle")}>
+        <span className={styles.track} title={t("emu.media.cbmTape.counterTitle")}>
           {card.counter}
         </span>
       )}

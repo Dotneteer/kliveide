@@ -12,6 +12,7 @@ every Commodore core that includes the file, and none of the others.
 | `via6522.c` | MOS 6522 VIA | the 1541 (Phase 6), the VIC-20 later | below |
 | `iec.c` | the IEC serial bus | C64 | below |
 | `drive1541.c` | the 1541 disk drive (its computer) | C64 | below |
+| `drive8-host.h`, `drive8-exports.c`, `drive8-debug.c`, `drive8-coverage.c` | drive 8 in a machine's core: its place on the bus, exports, debugger and coverage | C64 | below |
 | `gcr-disk.c` | the 1541's disk surface, read and write logic | C64 | below |
 | `drive-sound.c` | the 1541's motor and head sounds | C64 | below |
 | `cbm-tape.c` | the Datasette (1530/C2N): TAP playing and recording | C64 (VIC-20, TED later) | below |
@@ -144,6 +145,21 @@ Klive's own code from the research pack's description of the long board's read c
   klive-ops.ts` against x64sc's written image).
 - **Cost:** the disk adds about 0.22 ms a PAL frame (the benchmark's gate case 5.9x with sound, 6.3x without the disk
   process; READY 8.8x without sound).
+
+## Drive 8 in a machine's core (`drive8-host.h` and its companions; COMMODORE_PLAN.md Phase 9, step 9b)
+
+What a machine with an IEC bus needs around `drive1541.c`, taken out of `c64.c`: the drive and its lazy scheduling,
+the DOS ROM and the disk's exports, the two CPUs' debugger (stop tables, access logs, single steps, the debug target),
+coverage and the drive panel's fields.
+
+- **The export prefix is a macro**, as in `m6502-cpu-exports.c`: the machine defines `CBM_CORE_PREFIX` (`c64`), and
+  `CBM(DiskInsert)` is `c64DiskInsert`. All is resolved when the core is compiled; nothing is dispatched at run time.
+- **Four files, because their places matter.** clang lays out statics in the order the exported functions first use
+  them, and the layout is what a saved state must match (`klive.layout`). The machine includes the header, then the
+  exports, the debugger and the coverage where `c64.c` had the code; `drive8-host.h`'s first comment lists what a
+  machine defines before each. Moving an include changes the fingerprint, and users' state files stop loading.
+- `dev/scripts/drive8-host-exports.cjs` gives a core's build script the exports and the volatile symbols by prefix.
+- The host side reads any such core without its prefix (`../../cbmCore.ts`).
 
 ## The drive's mechanical sounds (`drive-sound.c`; IDE_INTEGRATION.md step 7k, D-7.14)
 

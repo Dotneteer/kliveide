@@ -13,7 +13,12 @@ The plans hold the full record: `dev/plans/commodore/COMMODORE_PLAN.md` (the pha
   the cartridge port, the Datasette and drive 8 (the shared 1541 in `src/emu/machines/commodore/common/wasm/`,
   its own 6502 and VIAs). Build with `node dev/scripts/build-c64-wasm.cjs`; benchmark with
   `npm run benchmark:c64-wasm`.
-- **The host:** `C64WasmV2Machine.ts`. A model is a profile (`c64Profiles.ts`): the VIC-II chip and its timing
+- **Shared by the Commodore machines** (step 9b): in the core, drive 8's block (`drive8-host.h` and companions, see the
+  common README); on the host, `CbmMachineBase.ts` (registers, history, profile, the two-CPU debugger, frames, disks,
+  tape, state files, typing), `CbmDisks.ts`, `CbmTape.ts` and `cbmDriveState.ts`, which read a core through its neutral
+  names (`cbmCore.ts`: `c64DiskInsert` is `diskInsert`). Shared code asks the machine (its abstract members), never
+  names one. Persisted names keep the C64's (`c64DrivePanel`, `c64Cartridge`, `c64.runFromDisk`).
+- **The host:** `C64WasmV2Machine.ts`, on `CbmMachineBase`. A model is a profile (`c64Profiles.ts`): the VIC-II chip and its timing
   (`C64_TIMINGS` in `c64MachineInfo.ts`), the CIAs, the SID, the KERNAL, and the parts the model has
   (keyboard, Datasette, serial port, BASIC). Nothing reads "which C64" from a literal; it comes from the profile.
 - **The ROMs:** committed in `src/public/roms/commodore/`, described by `src/common/commodore/cbmRomSets.json`
