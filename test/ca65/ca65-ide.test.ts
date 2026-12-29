@@ -4,13 +4,14 @@ import type { AppState } from "@common/state/AppState";
 import { appStateFlagsReducer } from "@common/state/app-state-flags-reducer";
 import { setCc65InfoAction } from "@common/state/actions";
 import {
+  ca65LinkerConfigText,
   cc65DescriptionText,
   cc65ValueText,
   isSettingsRowApplicable,
   readSettingsRowValue,
   SETTINGS_ROWS
 } from "@common/settings/settings-pages";
-import { MI_C64, MI_SPECTRUM_48 } from "@common/machines/constants";
+import { MI_C64, MI_SPECTRUM_48, MI_VIC20 } from "@common/machines/constants";
 import { parseCa65Version } from "@main/ca65-integration/cc65-resolver";
 import { ca65LanguageProvider } from "@renderer/appIde/project/ca65LanguageProvider";
 import { fileTypeRegistry } from "@renderer/registry";
@@ -78,7 +79,7 @@ describe("The cc65 Settings rows", () => {
     expect(parseCa65Version("command not found")).toBeUndefined();
   });
 
-  it("shows the linker configuration row for a C64 project only, with the project's file", () => {
+  it("shows the linker configuration row for a C64 or VIC-20 project only, with the project's file", () => {
     const c64Project = appState({
       project: { isKliveProject: true, folderPath: "/p" } as AppState["project"],
       emulatorState: { machineId: MI_C64 } as AppState["emulatorState"],
@@ -86,6 +87,10 @@ describe("The cc65 Settings rows", () => {
     });
     expect(isSettingsRowApplicable(row("ca65LinkerConfig"), c64Project)).toBe(true);
     expect(readSettingsRowValue(row("ca65LinkerConfig"), c64Project)).toBe("cfg/raw.cfg");
+    expect(ca65LinkerConfigText(undefined, c64Project)).toBeUndefined();
+    const vic20Project = { ...c64Project, emulatorState: { machineId: MI_VIC20 } } as AppState;
+    expect(isSettingsRowApplicable(row("ca65LinkerConfig"), vic20Project)).toBe(true);
+    expect(ca65LinkerConfigText(undefined, vic20Project)).toContain("where BASIC starts");
     expect(
       isSettingsRowApplicable(row("ca65LinkerConfig"), { ...c64Project, emulatorState: { machineId: MI_SPECTRUM_48 } } as AppState)
     ).toBe(false);
@@ -123,6 +128,7 @@ describe("Imported VICE label files", () => {
     expect(io.unwatch.mock.calls.map((c) => c[0])).toEqual(["/p/a.lbl"]);
     expect(getImportedLabels().map((l) => l.name)).toEqual(["table"]);
     expect(importedLabelsFor(MI_C64)).toHaveLength(1);
+    expect(importedLabelsFor(MI_VIC20)).toHaveLength(1);
     expect(importedLabelsFor(MI_SPECTRUM_48)).toBeUndefined();
 
     await setImportedLabelFiles([], undefined);

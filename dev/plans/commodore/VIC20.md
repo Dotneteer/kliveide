@@ -114,7 +114,7 @@ machine into the IDE early (9d), so everything after can be seen running.
 | **9j Debugger, history, state** ✅ | The shared debug loop, the 6502 history with this machine's partitions, profile, reverse debugging, state files. The RAM configuration and cartridge are part of the state's identity. | `vic20` is in every cross-core suite the C64 is in, with equivalence proven for both CPUs |
 | **9k Run, Debug, export, projects** ✅ | `vic20CodePlacement.ts` (D-9.3), `.basicstart` and `.model VIC20`, `.prg`/`.d64`/`.tap`/`.crt` export, Run from disk and as a cartridge, opening `.prg` and the media files (D-9.5), the New Project template, `klive run --machine vic20`. | A new project runs and stops at a source breakpoint in each RAM configuration; the CLI e2e |
 | **9l Panels and listings** ✅ | The VIC panel (beam, geometry, matrix and character addresses, colours, voices, light pen, paddles) and a VIA panel shared with the drive's view, memory partitions, BASIC listing at the three start addresses, KERNAL names checked against this ROM, system variables, the VIC-20 virtual keyboard from its own ROM's tables. | Panels agree with the core's registers after boot; every key types what its cap shows |
-| **9m ca65** | The compiler's target from the project's machine (`-t vic20`, `vic20.lib`). cc65 has no `vic20-asm.cfg` (2026-12-29, the author's Homebrew install), so Klive brings its own small linker configuration per BASIC start. | The template builds, runs and debugs; fixtures from the installed cc65 |
+| **9m ca65** ✅ | The compiler's target from the project's machine (`-t vic20`, `vic20.lib`). cc65 has no `vic20-asm.cfg` (2026-12-29, the author's Homebrew install), so Klive brings its own small linker configuration per BASIC start. | The template builds, runs and debugs; fixtures from the installed cc65 |
 | **9n Close and ship M2** | The speed gate (10x with the drive, COMMODORE_PLAN.md §4.1), the hardware sheets, machine guide with generated screenshots, assembler reference page, machine types, landing feature, `dev/ai/commodore.md`, AGENTS.md, the competitive analysis's tables, `vic20-ide-check.cjs` in the built app, `experimental` dropped, the changeset. | Every gate of COMMODORE_PLAN.md §4.1, the slow tier and its 8-minute budget included |
 
 As built:
@@ -196,7 +196,7 @@ As built:
   Klive's `.prg`, `.d64` and `.tap` at all three BASIC starts and its `.crt` (`vic20-export-oracle.ts`). Opening a `.prg` keeps the RAM when the
   program runs with it, else fits the smallest preset; one at $A000 goes into the port. Run refuses while an autostart
   cartridge is in the port, since BASIC never starts then. **The user's docs wait for 9n**, with the changeset.
-- **9l** (2026-12-29): **the author's approval of the keyboard's screenshot (D-9.8) is open.** The VIC's and the VIAs' panels read the core through
+- **9l** (2026-12-29): the author approved the keyboard's screenshot (D-9.8) by starting 9m. The VIC's and the VIAs' panels read the core through
   `vic20GetVicField` and `vic20GetMachineViaField`, which change nothing; tests compare them with the registers after boot. The VIA's rows
   are the drive's (`CbmViaSections.tsx`). The KERNAL's 36 jump-table names are proved on the vectors RESTOR copies, the BASIC listing at all
   three starts, the partitions against the CPU's view. The system variables are the C64's minus the processor port's and
@@ -206,6 +206,12 @@ As built:
   (sampled from Evan-Amos's photo). `virtual-keyboard.test.ts` clicks every printed mark on the PAL, NTSC and Japanese machines and checks what the
   KERNAL types; a graphic is compared with what the screen then shows. The VIC-1001 has its own legends: ¥ for £, the graphics of its KERNAL,
   and no RVS ON on 9, because its KERNAL has reverse on at CTRL and R. The kana of the real VIC-1001's caps are not drawn.
+- **9m** (2026-12-29): `ca65-target.ts` gives ca65's target, library and linker configuration for the project's machine; any machine but
+  the VIC-20 still builds for the C64. The VIC-20's configuration is written into the build's temporary folder from the RAM fitted: from where
+  BASIC starts to the end of its memory, so one source runs in every RAM configuration, as the template (`vic20/ca65`) shows. A project's own
+  configuration still wins. The command line now passes the machine's configuration to the compiler, which only had its ids. The
+  Settings row and the imported VICE labels (`c64.labelFiles`, whose name stays) apply to the VIC-20 too. Fixtures `vic20-1001`, `-0401` and `-1201`
+  hold ld65's output with the configuration Klive writes, and run on the core. The user docs wait for 9n (`ca65.mdx` says C64 only).
 
 **What depends on what.** 9b needs nothing. 9c needs 9a. 9d needs 9b and 9c. 9e, 9f, 9g, 9h and 9i are independent of each
 other after 9d, but all of them touch `vic20.c`, so they go one at a time. 9j needs 9h (the second CPU). 9k needs 9j; its

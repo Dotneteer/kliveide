@@ -42,7 +42,8 @@ The plans hold the full record: `dev/plans/commodore/COMMODORE_PLAN.md` (the pha
   Run/Debug/export in `src/common/commodore/codePlacement.ts` (the C64's rules; `basicProgram.ts` and `programFiles.ts` are both machines'); the virtual keyboard
   `src/renderer/appEmu/Keyboard/C64Keyboard.tsx`.
 - **Assemblers:** the Klive 6502 assembler (`src/main/m6502-compiler/`, `.k6502.asm`, see AGENTS.md) and the
-  external ca65 (`src/main/ca65-integration/`).
+  external ca65 (`src/main/ca65-integration/`; `ca65-target.ts` picks the target from the machine and writes the VIC-20's
+  linker configuration for its RAM; `dev/scripts/ca65-ide-check.cjs [c64|vic20]` checks it in the running app).
 
 ## Rules
 

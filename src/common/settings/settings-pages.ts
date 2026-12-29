@@ -223,8 +223,8 @@ export type SettingsRowCondition =
   /** A machine with the Interface 1 connected (`MC_INTERFACE1`, MICRODRIVE_PLAN) */
   | { kind: "interface1" }
   | { kind: "kliveProject" }
-  /** A Klive project whose machine is the C64 (the ca65 linker configuration) */
-  | { kind: "c64Project" }
+  /** A Klive project whose machine ca65 builds for: the C64, the VIC-20 (the ca65 linker configuration) */
+  | { kind: "ca65Project" }
   /** The advanced-debugging feature switch is on (`@common/features/advancedDebugging`) */
   | { kind: "advancedDebugging" }
   /**
@@ -1328,7 +1328,7 @@ export const SETTINGS_ROWS: SettingsRow[] = [
     ]
   },
   {
-    // --- A C64 project's ld65 configuration (`ca65.linkerConfig`, a project setting); else the target's c64-asm.cfg
+    // --- A C64 or VIC-20 project's ld65 configuration (`ca65.linkerConfig`, a project setting); else the target's own
     id: "ca65LinkerConfig",
     page: "integrations",
     groupKey: "settings.group.assemblers",
@@ -1336,11 +1336,12 @@ export const SETTINGS_ROWS: SettingsRow[] = [
     descriptionKey: "settings.integrations.ca65LinkerConfig.description",
     editor: "file",
     source: state("ca65LinkerConfig"),
+    describeValue: ca65LinkerConfigText,
     buttons: [
       { labelKey: "settings.button.browse", action: "ca65cfg:select" },
       { labelKey: "settings.button.forget", action: "ca65cfg:forget", needsValue: true }
     ],
-    when: { kind: "c64Project" }
+    when: { kind: "ca65Project" }
   },
   {
     id: "asm6502Undocumented",
@@ -1497,6 +1498,11 @@ export function cc65ValueText(_value: unknown, appState: AppState | undefined): 
   return cc65.version ? `ca65 ${cc65.version}` : "ca65";
 }
 
+/** The linker configuration row's help text on the VIC-20; the C64's is the row's own */
+export function ca65LinkerConfigText(_value: unknown, appState: AppState | undefined): string | undefined {
+  return appState?.emulatorState?.machineId === MI_VIC20 ? t("settings.integrations.ca65LinkerConfig.vic20Description") : undefined;
+}
+
 /** The cc65 row's help text: where it is, or where Klive looked */
 export function cc65DescriptionText(_value: unknown, appState: AppState | undefined): string {
   const cc65 = appState?.cc65;
@@ -1638,8 +1644,8 @@ export function isSettingsRowApplicable(row: SettingsRow, appState: AppState | u
       return hasInterface1(machineId, appState?.emulatorState?.modelId, appState?.emulatorState?.config);
     case "kliveProject":
       return !!appState?.project?.isKliveProject;
-    case "c64Project":
-      return !!appState?.project?.isKliveProject && machineId === MI_C64;
+    case "ca65Project":
+      return !!appState?.project?.isKliveProject && (machineId === MI_C64 || machineId === MI_VIC20);
     case "advancedDebugging":
       return isAdvancedDebuggingEnabled(appState);
     case "i18nDevTools":

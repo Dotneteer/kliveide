@@ -8,21 +8,21 @@ import type { AppState } from "@common/state/AppState";
 import { readViceLabels } from "@common/commodore/viceLabels";
 import { t } from "@common/i18n/i18n";
 import { createSettingsReader } from "@common/utils/SettingsReader";
-import { CbmModelType } from "@main/m6502-compiler/CbmModelTypes";
 import { M6502_ALIASES, M6502_MNEMONICS, M6502_UNDOCUMENTED_MNEMONICS } from "@main/m6502-compiler/m6502-opcodes";
 import { stripAnsi } from "@main/cli-integration/ansi";
 import { cc65BuildOutput } from "./cc65-debug-info";
 import { parseCc65Messages } from "./cc65-messages";
 import { CA65_BIN_FOLDER, CA65_LANGUAGE, CA65_LINKER_CONFIG } from "./ca65-config";
+import { ca65TargetOf, type Ca65Target } from "./ca65-target";
 import { cc65ToolName, resolveCc65Folder } from "./cc65-resolver";
 
 /*
  * The ca65/ld65 integration (`dev/plans/commodore/IDE_INTEGRATION.md` step 7o, D-7.18): a user-installed cc65 builds
- * a C64 project's `.s` build root. ca65 assembles it for the C64 target (`-t c64`, debug info on) and ld65 links it
- * with the target's `c64-asm.cfg` (a PRG at $0801) or the linker configuration the project names, writing the
+ * a C64 or VIC-20 project's `.s` build root. ca65 assembles it for the machine's target (`-t c64`, `-t vic20`; `ca65-target.ts`),
+ * debug info on, and ld65 links it with the target's configuration (a PRG where BASIC starts) or the one the project names, writing the
  * `--dbgfile` debug information and the `-Ln` VICE labels. cl65 would do both in one run but leaves its object file
  * beside the source, so the two run apart and everything they write goes to a temporary folder, removed after the
- * build. The output is a C64 build like the Klive 6502 assembler's: Run, Debug and the exports place it alike.
+ * build. The output is a build for the machine like the Klive 6502 assembler's: Run, Debug and the exports place it alike.
  */
 
 const NO_COLOUR_ENV = { NO_COLOR: "1", FORCE_COLOR: "0" } as const;
@@ -55,11 +55,12 @@ export class Ca65Compiler implements IKliveCompiler {
     const linkerConfig =
       typeof linkerSetting === "string" && linkerSetting.trim()
         ? path.resolve(projectFolder, linkerSetting.trim())
-        : "c64-asm.cfg";
+        : undefined;
+    const target = ca65TargetOf(this._state?.emulatorState?.machineId, this._state?.emulatorState?.config);
 
     const work = fs.mkdtempSync(path.join(os.tmpdir(), "klive-ca65-"));
     try {
-      return await build(folder, filename, linkerConfig, work);
+      return await build(folder, filename, target, linkerConfig, work);
     } finally {
       fs.rmSync(work, { recursive: true, force: true });
     }
@@ -74,9 +75,16 @@ export class Ca65Compiler implements IKliveCompiler {
 
 /**
  * Runs ca65, then ld65, in `work`
+ * @param linkerConfig The project's own linker configuration; without one, the target's
  * @returns the errors, or the build: segments, debug information, symbols
  */
-export async function build(folder: string, filename: string, linkerConfig: string, work: string): Promise<KliveCompilerOutput> {
+export async function build(
+  folder: string,
+  filename: string,
+  target: Ca65Target,
+  linkerConfig: string | undefined,
+  work: string
+): Promise<KliveCompilerOutput> {
   const sourceDir = path.dirname(filename);
   const objectFile = path.join(work, "main.o");
   const outputFile = path.join(work, "main.bin");
@@ -98,13 +106,22 @@ export async function build(folder: string, filename: string, linkerConfig: stri
     }
   };
 
-  const assembled = await run("ca65", ["-t", "c64", "-g", "-o", objectFile, filename], sourceDir);
+  const assembled = await run("ca65", ["-t", target.name, "-g", "-o", objectFile, filename], sourceDir);
   if (!assembled.ok) return failure(assembled, traceOutput);
   warnings.push(...assembled.messages);
 
+  let config = linkerConfig;
+  if (!config) {
+    if (typeof target.linkerConfig === "string") {
+      config = target.linkerConfig;
+    } else {
+      config = path.join(work, target.linkerConfig.fileName);
+      fs.writeFileSync(config, target.linkerConfig.text);
+    }
+  }
   const linked = await run(
     "ld65",
-    ["-C", linkerConfig, "-o", outputFile, "--dbgfile", dbgFile, "-Ln", labelFile, objectFile, "c64.lib"],
+    ["-C", config, "-o", outputFile, "--dbgfile", dbgFile, "-Ln", labelFile, objectFile, target.library],
     work
   );
   if (!linked.ok) return failure({ ...linked, messages: [...warnings, ...linked.messages] }, traceOutput);
@@ -123,7 +140,7 @@ export async function build(folder: string, filename: string, linkerConfig: stri
     // --- Names the compiler in the profiler's routine header
     sourceType: CA65_LANGUAGE,
     compilerName: "ca65",
-    modelType: CbmModelType.C64,
+    modelType: target.modelType,
     ...built
   } as unknown as DebuggableOutput;
 }

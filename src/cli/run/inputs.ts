@@ -227,7 +227,7 @@ async function loadProjectInput(folder: string, options: RunInputOptions, io: Cl
   const roms = romOverrides(options.roms, project.roms, project.folder, io.cwd);
   const build = await compileProject(
     project,
-    { sjasmplus: options.sjasmplus, z88dk: options.z88dk, lz80n: options.lz80n, useIdeSettings: !!options.useIdeSettings, machineId: machine.machineId, modelId: machine.modelId },
+    { sjasmplus: options.sjasmplus, z88dk: options.z88dk, lz80n: options.lz80n, useIdeSettings: !!options.useIdeSettings, machineId: machine.machineId, modelId: machine.modelId, config: machine.config ?? {} },
     io.env,
     io.cwd
   );

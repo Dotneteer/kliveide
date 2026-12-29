@@ -698,11 +698,19 @@
   },
   "settings.integrations.ca65LinkerConfig.title": "ca65 linker configuration",
   "@settings.integrations.ca65LinkerConfig.title": {
-    "context": "Settings dialog, Integrations page, 'Assemblers' group: label of a row that names the ld65 linker configuration file (.cfg) of the open C64 project. Its value is a file name, with Browse... and Forget buttons."
+    "context": "Settings dialog, Integrations page, 'Assemblers' group: label of a row that names the ld65 linker configuration file (.cfg) of the open C64 or VIC-20 project. Its value is a file name, with Browse... and Forget buttons."
   },
   "settings.integrations.ca65LinkerConfig.description": "The ld65 configuration this project links with. Without one, ld65 builds a C64 program with the target's c64-asm.cfg.",
   "@settings.integrations.ca65LinkerConfig.description": {
     "context": "Help text under the setting 'ca65 linker configuration' (Settings dialog, Integrations page). ld65 and c64-asm.cfg are names, never translated. Wraps over several lines."
+  },
+  "settings.integrations.ca65LinkerConfig.vic20Description": "The ld65 configuration this project links with. Without one, Klive links a program that loads where BASIC starts with the machine's RAM expansion.",
+  "@settings.integrations.ca65LinkerConfig.vic20Description": {
+    "context": "Help text under the setting 'ca65 linker configuration' (Settings dialog, Integrations page) while a VIC-20 project is open. ld65 is a name, never translated; the RAM expansion is the VIC-20's memory cartridge, chosen in Settings, Machine. Wraps over several lines."
+  },
+  "settings.integrations.ca65LinkerConfig.vic20Default": "Klive's own",
+  "@settings.integrations.ca65LinkerConfig.vic20Default": {
+    "context": "The 'ca65 linker configuration' row's value when a VIC-20 project names none (Settings dialog, Integrations page): Klive makes the configuration from the machine's memory."
   },
   "settings.integrations.ca65LinkerConfig.default": "c64-asm.cfg (the C64 target's)",
   "@settings.integrations.ca65LinkerConfig.default": {

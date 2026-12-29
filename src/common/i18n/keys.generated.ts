@@ -9141,6 +9141,8 @@ export type MessageKey =
   | "settings.integrations.ca65LinkerConfig.noProject"
   | "settings.integrations.ca65LinkerConfig.select"
   | "settings.integrations.ca65LinkerConfig.title"
+  | "settings.integrations.ca65LinkerConfig.vic20Default"
+  | "settings.integrations.ca65LinkerConfig.vic20Description"
   | "settings.integrations.cc65.foundDescription"
   | "settings.integrations.cc65.missing"
   | "settings.integrations.cc65.missingDescription"

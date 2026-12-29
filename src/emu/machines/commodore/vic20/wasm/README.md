@@ -6,7 +6,7 @@ One C/WASM core for the VIC-20 and the VIC-1001 (`dev/plans/commodore/VIC20.md`,
 
 **State: step 9l.** It boots every KERNAL to READY in every RAM configuration, its picture is exact to the dot, and it has its sound, its
 control port, drive 8, the Datasette and cartridges, and the debugger's shared parts are proved on it. The IDE runs, debugs and exports projects for it
-and shows its chips. What is left is ca65 and the release (the plan's §8).
+and shows its chips. What is left is the release (the plan's §8).
 
 | File | What |
 |---|---|

@@ -1,7 +1,8 @@
 /*
  * Regenerates the ca65/ld65 fixtures in `test/ca65/fixtures/` (`dev/plans/commodore/IDE_INTEGRATION.md` step 7o,
- * D-7.18): each folder's `main.s` is assembled with ca65 and linked with ld65 as Klive's build runs them (the C64
- * target, debug info, `c64-asm.cfg` or the folder's `raw.cfg`), and what they write is kept beside it:
+ * D-7.18; `dev/plans/commodore/VIC20.md` step 9m): each folder's `main.s` is assembled with ca65 and linked with ld65 as Klive's
+ * build runs them (debug info; the C64 target with `c64-asm.cfg` or the folder's `raw.cfg`, or the VIC-20 target with the
+ * folder's `vic20.cfg`, the configuration Klive writes, pinned by `test/ca65/ca65-target.test.ts`), and what they write is kept beside it:
  *
  *   main.bin, main.dbg, main.lbl   a build that links
  *   messages.txt                   what the failing step printed (stdout, then stderr), and `step: ca65|ld65`
@@ -33,11 +34,13 @@ for (const name of fs.readdirSync(FIXTURES).sort()) {
   const dir = path.join(FIXTURES, name);
   if (!fs.statSync(dir).isDirectory()) continue;
   for (const file of ["main.o", "main.bin", "main.dbg", "main.lbl", "messages.txt"]) fs.rmSync(path.join(dir, file), { force: true });
-  const config = fs.existsSync(path.join(dir, "raw.cfg")) ? "raw.cfg" : "c64-asm.cfg";
-  const assembled = run("ca65", ["-t", "c64", "-g", "-o", "main.o", "main.s"], dir);
+  const has = (file) => fs.existsSync(path.join(dir, file));
+  const target = has("vic20.cfg") ? "vic20" : "c64";
+  const config = target === "vic20" ? "vic20.cfg" : has("raw.cfg") ? "raw.cfg" : "c64-asm.cfg";
+  const assembled = run("ca65", ["-t", target, "-g", "-o", "main.o", "main.s"], dir);
   let failed = assembled.ok ? undefined : { step: "ca65", output: assembled.output };
   if (!failed) {
-    const linked = run("ld65", ["-C", config, "-o", "main.bin", "--dbgfile", "main.dbg", "-Ln", "main.lbl", "main.o", "c64.lib"], dir);
+    const linked = run("ld65", ["-C", config, "-o", "main.bin", "--dbgfile", "main.dbg", "-Ln", "main.lbl", "main.o", `${target}.lib`], dir);
     if (!linked.ok) failed = { step: "ld65", output: `${assembled.output}${linked.output}` };
   }
   fs.rmSync(path.join(dir, "main.o"), { force: true });
