@@ -203,7 +203,8 @@ cross-checked against CLK `MOS6560::write` and chips `_m6561_regs_dirty`.
   ([Wikipedia](https://en.wikipedia.org/wiki/MOS_Technology_VIC)). The paddle fire buttons share
   joystick left (VIA1 PA4) and right (VIA2 PB7). *Inference* from the shared lines; VICE has a
   `vic_paddles/` and a `paddlescope/` test. MAME reads them through callbacks. CLK and the MiSTer
-  core do not implement them. The conversion rate and timing were not found (OQ4).
+  core do not implement them. A conversion takes 512 cycles; the rest of its timing was not found (OQ4). An input with nothing on
+  it reads `$FF` on xvic.
 
 ### §2.7 Sound
 
@@ -672,7 +673,10 @@ chips have nine luma levels.
   `$9003` $2E, `$9005` $F0 ($C0 with BLK1), `$900F` $1B, the others 0. The question was: the KERNAL's VIC init
   values (`$9000-$900F` per region) and the VIA2 T1 jiffy latch value per region. Read them from the running ROMs (register dump after reset), not from a
   disassembly.
-- **OQ4** POT X/Y conversion timing and update rate, and how the paddle buttons map. VICE
+- **OQ4** *Partly answered in step 9g:* a conversion takes 512 cycles (`paddlescope`'s source samples at "512 us (^= paddle period)",
+  and its readme explains the jitter it sees on real machines: the picture's own signal moves the comparator's threshold).
+  The buttons are left and right, as the port's pinout has them ([Denial wiki](https://sleepingelephant.com/denial/wiki/index.php/Game_controller_port)).
+  Open: how the 512 cycles divide, and where they start. The question was: POT X/Y conversion timing and update rate, and how the paddle buttons map. VICE
   `vic_paddles`/`paddlescope`.
 - **OQ5** *Answered 2026-12-29 by running the ROMs (step 9c):* BLK1's layout, BASIC at `$1201` to BLK1-3's end, the
   screen at `$1000`; the 3K block stays unused. The question was: BASIC start, top and screen position when 3K and BLK1

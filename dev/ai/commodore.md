@@ -22,7 +22,8 @@ The plans hold the full record: `dev/plans/commodore/COMMODORE_PLAN.md` (the pha
   its harness `test/harness/vic20/`, its tests `test/vic20-hw/`. The VIC is judged by real chips' dumps and xvic's pictures and recordings
   (`test/vic20-hw/xvic-references/README.md`); a real machine's report beats xvic. In the IDE it
   is experimental until step 9n: `Vic20WasmV2Machine.ts` on `CbmMachineBase`, models in `vic20Profiles.ts`, the RAM
-  expansion a machine setting (`MC_VIC20_RAM`, Machine › RAM Expansion). `node dev/scripts/vic20-ide-check.cjs` types BASIC in
+  expansion a machine setting (`MC_VIC20_RAM`, Machine › RAM Expansion), the control port's device another
+  (`MC_VIC20_PORT_DEVICE`, Machine › Input). `node dev/scripts/vic20-ide-check.cjs` types BASIC in
   the running app.
 - **The host:** `C64WasmV2Machine.ts`, on `CbmMachineBase`. A model is a profile (`c64Profiles.ts`): the VIC-II chip and its timing
   (`C64_TIMINGS` in `c64MachineInfo.ts`), the CIAs, the SID, the KERNAL, and the parts the model has

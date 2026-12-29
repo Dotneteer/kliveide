@@ -239,6 +239,11 @@ export const MC_C64_DRIVE_SOUND = "c64DriveSound";
  * it restarts the machine.
  */
 export const MC_VIC20_RAM = "vic20Ram";
+/**
+ * VIC-20 only: what is plugged into the control port (`vic20PortDevices.ts`): absent or "joystick", "paddles", "lightpen"
+ * or "none". Applied live.
+ */
+export const MC_VIC20_PORT_DEVICE = "vic20PortDevice";
 /** VIC-20 only: drive 8's motor and head sounds: true to hear them (absent: off) */
 export const MC_VIC20_DRIVE_SOUND = "vic20DriveSound";
 /** SAM Coupé only: the model the core runs (`samMachineInfo.ts`): "512" or "256" */

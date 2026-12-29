@@ -9,7 +9,7 @@
  *
  * Everything in a line hangs on the horizontal counter, `h`; when a register is looked at is in `../README.md`, "When a
  * register is looked at", with where each fact comes from: real machines' dumps, or xvic run as an oracle. The sound
- * is `vic20-audio.c`'s (step 9f), the paddles step 9g's.
+ * is `vic20-audio.c`'s, the paddles' measurement `vic20-input.c`'s.
  */
 
 #define VIC6561_NTSC 0u   /* 6560: 65 cycles by 261 lines, 262.5 a field with interlace */
@@ -33,9 +33,14 @@ static const uint8_t vic6561Hires[16] = {
 /* Cycles from the one where `$9000` equals the horizontal counter to the line's first matrix fetch */
 #define VIC6561_FETCH_DELAY 4u
 #define VIC6561_MAX_COLUMNS 32u
+/* The horizontal counter never gets here */
+#define VIC6561_NO_PEN 0xFFu
+/* Cycles a light pen that saw the beam holds its line low. No source gives it; the latch does not depend on it */
+#define VIC6561_PEN_PULSE 8u
 
 typedef struct Vic6561 {
   uint8_t reg[16];
+  uint8_t pot[2];             /* POT X and Y as last measured (`vic20-input.c`) */
   uint8_t chip;
   uint8_t cyclesPerLine;
   /* --- The horizontal counter, which `$9000` is compared with, and where it stands when the raster register steps and
@@ -66,6 +71,10 @@ typedef struct Vic6561 {
   uint8_t reverse;            /* `$900F` bit 3 as the dots see it: two dots behind the colours */
   /* --- The light pen */
   uint8_t penLow, penTaken, penLate, penX, penY;
+  /* --- A pen held at a dot of the frame buffer sees the beam pass: the horizontal counter there, VIC6561_NO_PEN without
+     one, the row, the dot's half of the cycle, and the cycles its line stays low */
+  uint8_t penSpotH, penSpotHalf, penSees;
+  uint16_t penSpotRow;
   /* --- The bus the VIC shares with the internal memory: the last byte on it (VIC20 §2.2) */
   uint8_t bus;
   uint8_t *pixels;            /* one colour index a dot, every cycle of every row */
@@ -87,6 +96,7 @@ static void vic6561Reset(Vic6561 *v, uint8_t chip, uint8_t *pixels) {
   v->bus = 0xFF;
   v->dots = VIC6561_BORDER;
   v->pixels = pixels;
+  v->penSpotH = VIC6561_NO_PEN;
 }
 
 /* The cycle in the raster register's line, from 0 where the register steps (VIC20 §2.3) */
@@ -167,9 +177,16 @@ static inline void vic6561PenLatch(Vic6561 *v, uint8_t bit0) {
 /*
  * The light pen (VIC20 §2.6): the first cycle of a field in which its line is low latches the beam, in half cycles and
  * line pairs. Nothing latches from cycle 2 of the last line to the vertical reset. A line still low then latches in the
- * cycle after it, but the registers change a cycle later, and bit 0 of `$9006` one more
+ * cycle after it, but the registers change a cycle later, and bit 0 of `$9006` one more. A line that a VIA pulls falls at
+ * a cycle's end; a pen on the screen sees its dot inside the cycle, so one in the second half latches a half cycle more
  */
 static inline void vic6561Pen(Vic6561 *v) {
+  uint8_t half = 0;
+  if (v->penSees) v->penSees--;
+  if (v->h == v->penSpotH && v->row == v->penSpotRow) {
+    half = v->penSpotHalf;
+    v->penSees = VIC6561_PEN_PULSE;
+  }
   if (v->penLate) {
     if (--v->penLate) vic6561PenLatch(v, 0);
     else v->penX |= 1u;
@@ -177,11 +194,26 @@ static inline void vic6561Pen(Vic6561 *v) {
   if (v->frameCompleted) return;
   const uint8_t afterReset = v->fieldStarted;
   v->fieldStarted = 0;
-  if (!v->penLow || v->penTaken) return;
+  if (!(v->penLow | v->penSees) || v->penTaken) return;
   if (v->line >= vic6561LastLine(v) && vic6561LineCycle(v) >= 2u) return;
   v->penTaken = 1;
   if (afterReset) v->penLate = 2;
-  else vic6561PenLatch(v, 1);
+  else {
+    vic6561PenLatch(v, 1);
+    if (half && !v->penLow) v->penX = (uint8_t)(v->penX + 1u == v->cyclesPerLine * 2u ? 0u : v->penX + 1u);
+  }
+}
+
+/* Holds a light pen at a dot of the frame buffer, `pixels`' own coordinates; out of it, no pen */
+static void vic6561SetPen(Vic6561 *v, uint32_t x, uint32_t row) {
+  const uint32_t column = x / VIC6561_DOTS;
+  if (column >= v->cyclesPerLine || row >= VIC6561_MAX_LINES) {
+    v->penSpotH = VIC6561_NO_PEN;
+    return;
+  }
+  v->penSpotH = (uint8_t)((column + VIC6561_FETCH_DELAY) % v->cyclesPerLine);
+  v->penSpotHalf = (uint8_t)((x % VIC6561_DOTS) / (VIC6561_DOTS / 2u));
+  v->penSpotRow = (uint16_t)row;
 }
 
 /* A line's end for the window: the row's next line, or the next row */
@@ -273,7 +305,7 @@ static inline uint8_t vic6561Read(const Vic6561 *v, uint8_t reg) {
     case 0x6: return v->penX;
     case 0x7: return v->penY;
     case 0x8:
-    case 0x9: return 0xFF;   /* no paddles: step 9g */
+    case 0x9: return v->pot[reg & 1u];
     default: return v->reg[reg & 0x0Fu];
   }
 }

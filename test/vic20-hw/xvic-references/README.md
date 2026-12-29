@@ -51,3 +51,14 @@ COMPARE=1 npx tsx --tsconfig build/tsconfig.node.json dev/scripts/vic20-sound-or
 ```
 
 Both leave the two recordings of each case in `.local/vic20-oracle/sound/`: `<case>.wav` (xvic) and `<case>-klive.wav`.
+
+## The control port
+
+`input.json` holds what the VIAs read on xvic 3.9 with the joystick released, in each direction, firing and in two mixed
+positions, under a ROM of Klive's own (`test/harness/vic20/vicInput.ts`). The switches are held through VICE's binary monitor, as
+its manual describes. `test/vic20-hw/input.test.ts` compares every position. The pen and paddle registers are left out:
+a pen line held low latches otherwise on real chips, and xvic's simulated joystick reads the paddles as 0.
+
+```bash
+npx tsx --tsconfig build/tsconfig.node.json dev/scripts/vic20-input-oracle.ts
+```

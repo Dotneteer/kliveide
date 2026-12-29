@@ -83,7 +83,7 @@ the keyboard buffer (addresses confirmed from the running ROM, VIC20 OQ11).
 | V2 | 3K block visible to the VIC | no | VIC20 §10 |
 | V3 | Voice counter reload, noise clock | **answered in 9f**: reload is value + 1, so $7F counts 128 steps; the noise steps every 2 cycles times its period | VIC20 §10 |
 | V4 | `$9000–$93FF` decode | **answered in 9e**: A8 = A9 = 0 the VIC, A4 VIA1, A5 VIA2, independently | VIC20 OQ8 |
-| V5 | POT timing | VICE paddle test observations | VIC20 OQ4 |
+| V5 | POT timing | **answered in 9g as far as the sources go**: a measurement takes 512 cycles (`paddlescope`); its halves are taken from the SID, its start is not known | VIC20 OQ4 |
 | V6 | KERNAL VIC init and jiffy latch per region | **answered in 9c**: PAL $0C/$26, latch $4826; NTSC $05/$19, latch $4289 | VIC20 OQ3 |
 | V7 | NTSC raster offset and the late change on line 0 | **answered in 9e**: the vertical reset comes 33 cycles into line 261, so line 0 has 32 | VIC20 §2.3, §10 item 5 |
 | V8 | Serial SRQ on the VIC-20 | not connected | VIC20 OQ7 |
@@ -108,7 +108,7 @@ machine into the IDE early (9d), so everything after can be seen running.
 | **9d The machine in the IDE** ✅ | `MI_VIC20`, the registry entry (experimental), `Vic20WasmV2Machine`, the loader, the positional keyboard, the palette (D15: computed from luma and phase, not from any emulator's table), the TV window, `build:all-wasm` and `extraResources`, the RAM menu (D-9.2). | Typing BASIC in the running app, on PAL and NTSC, unexpanded and with 8K |
 | **9e The VIC exact** ✅ | Fetch timing and open bus (the colour RAM's upper nibble too), 8x16 characters, multicolour, reverse, register writes in mid-line with V10's delay, the raster register (V7), interlace, the `$9000-$93FF` decode (V4), the light pen. | The `VIC20/` entries for the VIC, the mapping and open bus pass; the reference pictures of D-9.6 match; pass and known lists recorded |
 | **9f Sound** ✅ | The three shift-register voices and the noise LFSR (V3), volume and its clicks, band-limiting to the host's rate, four mixer channels. | Klive's test programs measured against xvic's recordings within pinned tolerances, as `sid-oracle.ts` does; the 16 waveforms of VIC20 §2.7 |
-| **9g Input** | The single control port: joystick across VIA1 and VIA2 (right shares PB7 with the keyboard), two paddles (V5), the light pen from the host mouse; Machine › Input. | `test/vic20-hw/input.test.ts`; `paddlescope` and `joystick` probes agree with xvic |
+| **9g Input** ✅ | The single control port: joystick across VIA1 and VIA2 (right shares PB7 with the keyboard), two paddles (V5), the light pen from the host mouse; Machine › Input. | `test/vic20-hw/input.test.ts`; `paddlescope` and `joystick` probes agree with xvic |
 | **9h Drive 8** | The IEC lines on VIA1 and VIA2 with their inversions; the drive's rate against this clock (PAL 16 000 000 / 17 734 475 drive cycles per host cycle, NTSC 14 000 000 / 14 318 181); `CbmDisks`, the Disks menu, the panel, `drive8:` breakpoints. | LOAD, SAVE and the directory through the real DOS; the written D64 equals xvic's after the same commands; Klive's own fast loader ported to the VIC-20 |
 | **9i Tape and cartridges** | The Datasette on VIA1 CA2/PA6 and VIA2 CA1/PB3, TAP with the VIC-20's platform byte, the KERNAL's pulse widths measured (VIC20 OQ9). Cartridges: `.crt` of VICE's `VIC20 CARTRIDGE` kind, raw images, `.prg` at a block's address (D-9.4). | SAVE then LOAD; a tape saved by Klive loads in xvic and the other way round; the testbench's own `.crt` files run; an autostart image boots |
 | **9j Debugger, history, state** | The shared debug loop, the 6502 history with this machine's partitions, profile, reverse debugging, state files. The RAM configuration and cartridge are part of the state's identity. | `vic20` is in every cross-core suite the C64 is in, with equivalence proven for both CPUs |
@@ -158,6 +158,13 @@ As built:
   README, "Sound"). The controller now reads the frame's length before every wait, so an interlaced field keeps its own
   pace. The registry needed `MF_AUDIO_MIXER`; only the app check found it missing. Drive 8's sounds are mixed in, untested
   until 9h. **The author's listening check is open**: `.local/vic20-oracle/sound/` has each case from xvic and from Klive.
+- **9g** (2026-12-29): Machine › Input › Control Port plugs in a joystick (the default), paddles, a light pen or nothing, live and
+  saved. The host's left joystick plays; the captured mouse turns the paddles, as on the C64. The light pen needs a place, not
+  movement, so it follows the pointer over the screen without a capture (`IHostLightPenMachine`, `useEmulatorLightPen.ts`); its switch, the
+  left button, is on the up line, which is one of several wirings pens had. xvic's VIAs read the same in eight joystick
+  positions on PAL and NTSC, `joystick` shows the same screens, and `paddlescope` the same samples at the paddles' two ends. **Not
+  compared:** paddle values in between and xvic's light pens, which follow a mouse that a run without a window has not. The
+  C64's and the VIC-20's input menus share `cbm-input-items.ts`.
 
 **What depends on what.** 9b needs nothing. 9c needs 9a. 9d needs 9b and 9c. 9e, 9f, 9g, 9h and 9i are independent of each
 other after 9d, but all of them touch `vic20.c`, so they go one at a time. 9j needs 9h (the second CPU). 9k needs 9j; its

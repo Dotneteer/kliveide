@@ -1,21 +1,31 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { MachineMenuItem } from "@common/machines/info-types";
 
-/* The VIC-20's Machine › RAM Expansion menu (`dev/plans/commodore/VIC20.md`, D-9.2) */
+/* The VIC-20's Machine › RAM Expansion (`dev/plans/commodore/VIC20.md`, D-9.2) and Machine › Input (step 9g) menus */
 
-const { state, setMachineType, saveKliveProject } = vi.hoisted(() => ({
+const { state, setMachineType, saveKliveProject, dispatch, issueMachineCommand, setSettingValue } = vi.hoisted(() => ({
   state: { emulatorState: { machineId: "vic20", modelId: "vic20-ntsc", config: {} as Record<string, unknown> } },
   setMachineType: vi.fn(() => Promise.resolve()),
-  saveKliveProject: vi.fn(() => Promise.resolve())
+  saveKliveProject: vi.fn(() => Promise.resolve()),
+  dispatch: vi.fn(),
+  issueMachineCommand: vi.fn(() => Promise.resolve()),
+  setSettingValue: vi.fn()
 }));
 
 vi.mock("electron", () => ({ app: { getPath: () => "/tmp" }, dialog: {}, shell: {}, BrowserWindow: class {} }));
-vi.mock("@main/main-store", () => ({ mainStore: { getState: () => state, dispatch: vi.fn() } }));
+vi.mock("@main/main-store", () => ({ mainStore: { getState: () => state, dispatch } }));
+vi.mock("@messaging/MainToEmuMessenger", () => ({ getEmuApi: () => ({ issueMachineCommand }) }));
+vi.mock("@main/settings-utils", () => ({ appSettings: {}, saveAppSettings: vi.fn(), getSettingValue: () => undefined, setSettingValue }));
+vi.mock("@messaging/MainToIdeMessenger", () => ({ getIdeApi: vi.fn() }));
+vi.mock("@main/menus/menu-utils", () => ({ createBooleanSettingsMenu: vi.fn(() => ({ id: "fast_load" })) }));
+vi.mock("@main/portable", () => ({ getKliveHomeBase: () => "/tmp" }));
 vi.mock("@main/projects", () => ({ saveKliveProject }));
 vi.mock("@main/registeredMachines", () => ({ logEmuEvent: vi.fn(() => Promise.resolve()), setMachineType }));
 
-import { MC_VIC20_RAM } from "@common/machines/constants";
-import { vic20RamMenuRenderer } from "@main/machine-menus/vic20-menus";
+import { MC_VIC20_PORT_DEVICE, MC_VIC20_RAM, MI_VIC20 } from "@common/machines/constants";
+import { SETTING_EMU_JOYSTICK_BINDINGS } from "@common/settings/setting-const";
+import { machineMenuRegistry } from "@main/machine-menus/machine-menu-registry";
+import { vic20InputMenuRenderer, vic20RamMenuRenderer } from "@main/machine-menus/vic20-menus";
 
 const presets = (config: Record<string, unknown> = {}): MachineMenuItem[] => {
   const [root] = vic20RamMenuRenderer({} as any, undefined, undefined, config);
@@ -50,5 +60,44 @@ describe("the VIC-20's RAM Expansion menu", () => {
     expect(setMachineType).not.toHaveBeenCalled();
     await click(presets({ [MC_VIC20_RAM]: 2 }), "vic20_ram_none");
     expect(setMachineType).toHaveBeenCalledWith("vic20", "vic20-ntsc", {});
+  });
+});
+
+describe("the VIC-20's Input menu", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.emulatorState.config = {};
+  });
+  const port = (config: Record<string, unknown> = {}): MachineMenuItem[] =>
+    vic20InputMenuRenderer({} as any, undefined, undefined, config)[0].submenu as MachineMenuItem[];
+
+  it("is registered with the shared mouse menu, which turns the paddles", () => {
+    const items = machineMenuRegistry[MI_VIC20].devices!.input!({} as any, undefined as any, undefined, {});
+    expect(items.map((i) => i.id).filter(Boolean)).toEqual(["vic20_control_port", "mouse"]);
+  });
+
+  it("offers the port's devices, a joystick by default, and what drives the joystick", () => {
+    expect(port().map((i) => i.label).filter(Boolean)).toEqual([
+      "Joystick", "Paddles", "Light Pen", "Nothing", "Joystick driven by", "Configure bindings..."
+    ]);
+    const checked = (config = {}) => port(config).filter((i) => i.checked).map((i) => i.id);
+    expect(checked()).toEqual(["vic20_port_device_joystick"]);
+    expect(checked({ [MC_VIC20_PORT_DEVICE]: "lightpen" })).toEqual(["vic20_port_device_lightpen"]);
+  });
+
+  it("plugs a device in live and saves it; the joystick is the default and not stored", async () => {
+    await click(port(), "vic20_port_device_lightpen");
+    expect(issueMachineCommand).toHaveBeenCalledWith("custom", "portDevice:lightpen");
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ payload: { value: { [MC_VIC20_PORT_DEVICE]: "lightpen" } } }));
+    expect(saveKliveProject).toHaveBeenCalled();
+    expect(setMachineType).not.toHaveBeenCalled();
+    state.emulatorState.config = { [MC_VIC20_PORT_DEVICE]: "paddles" };
+    await click(port(), "vic20_port_device_joystick");
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ payload: { value: {} } }));
+  });
+
+  it("chooses the joystick's source in the shared bindings", async () => {
+    await click(port().find((i) => i.id === "vic20_joy_left_source")!.submenu as MachineMenuItem[], "vic20_joy_left_source_gamepad");
+    expect(setSettingValue).toHaveBeenCalledWith(SETTING_EMU_JOYSTICK_BINDINGS, expect.objectContaining({ left: expect.objectContaining({ source: "gamepad" }) }));
   });
 });

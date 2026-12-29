@@ -4,14 +4,15 @@ One C/WASM core for the VIC-20 and the VIC-1001 (`dev/plans/commodore/VIC20.md`,
 `npm run build:vic20-wasm` into `dist/vic20.wasm`. Klive's own code, written from the research pack
 `dev/research/commodore/VIC20.md` (VIC20 §n in the comments). Read `../../common/wasm/README.md` for the shared parts.
 
-**State: step 9f.** It boots every KERNAL to READY in every RAM configuration, its picture is exact to the dot, and it has its sound. The table's last column says what is still to come; the steps are the plan's §8.
+**State: step 9g.** It boots every KERNAL to READY in every RAM configuration, its picture is exact to the dot, and it has its sound and its
+control port. The table's last column says what is still to come; the steps are the plan's §8.
 
 | File | What | Still to come |
 |---|---|---|
 | `vic20/vic20.c` | the translation unit: the master tick, the CPU's bus, the frame loop, the exports, the debugger's shared parts | the debugger proved (9j) |
-| `vic20/vic6561.c` | the VIC 6560/6561: the beam, the fetches, the dots, the light pen | paddles (9g) |
+| `vic20/vic6561.c` | the VIC 6560/6561: the beam, the fetches, the dots, the light pen | |
 | `vic20/vic20-memory.c` | the RAM blocks, the ROMs, colour RAM, what the VIC sees | cartridges (9i) |
-| `vic20/vic20-input.c` | the keyboard matrix, RESTORE, the VIAs' pins, the light pen's line | joystick (9g), the Datasette (9i) |
+| `vic20/vic20-input.c` | the keyboard matrix, RESTORE, the VIAs' pins, the control port: joystick, paddles, the light pen | the Datasette (9i) |
 | `vic20/vic20-audio.c` | the voices, the noise, the volume, the board's filter, the mixer's four channels, drive 8's sounds | |
 
 ## The hardware model
@@ -65,6 +66,22 @@ PAL and 28 on NTSC, so cycle c of its line is `h` = c on PAL and c + 28 on NTSC.
 - **The light pen:** the first cycle of a field in which its line is low latches 2 (`h` + 1) + 1 and line / 2. Nothing latches
   from cycle 2 of the last line to the vertical reset; a line still low latches right after it. Both dumps match.
 
+## The control port
+
+One port, one device (VIC20 §2.6, §4.1):
+
+- **The joystick** grounds VIA1's PA2 (up), PA3 (down), PA4 (left) and PA5 (fire), and VIA2's PB7 (right). PB7 is also the
+  keyboard's line 7, so a program reads right only with that bit as an input, and right then presses the keys held on
+  the line as a second closed switch would. The VIAs read what xvic's read in all eight recorded positions (`test/vic20-hw/input.test.ts`).
+- **Fire is the light pen's line**: it latches the beam, and so does a program that drives PA5 low.
+- **The paddles** are measured every 512 cycles, the period at which `VIC20/paddlescope` samples a real chip. Klive takes the
+  measurement to work as the SID's (discharge for 256 cycles, then count). Where it starts is not known, and the jitter
+  `paddlescope` shows on real machines is not modelled. An input with nothing on it reads $FF. The buttons are left and right.
+- **A light pen on the screen** (`vic20SetLightPenAt`, a dot of the frame buffer) pulls its line low as the beam passes that dot,
+  for 8 cycles, which is a guess. The place is exact to two dots across and two lines down, the registers' own steps.
+
+`paddlescope` and `joystick` show the same on xvic 3.9 and here, the paddles at both ends of their range: xvic without a window cannot turn them.
+
 ## The idle bus
 
 There are two data buses, joined only while the CPU uses the internal memory. `$0400-$0FFF`, the gaps of `$9000-$93FF` and
@@ -116,10 +133,10 @@ gives colour indices for every dot of the frame.
 - The harness `test/harness/vic20/` (read its README), the tests `test/vic20-hw/`.
 - `npm run check:vic20-wasm-size` holds the artifact's size, `npm run benchmark:vic20-wasm` measures the speed (M2's gate
   is 10x real time with drive 8): 19x with the drive and 31x without it after step 9f (2026-12-29, the author's Mac),
-  sound included.
+  sound included; the same after step 9g.
 - `test/harness/vic20/runViceTestprogs.ts` runs VICE's testprogs; `xvic-testprogs-pass.txt` and `xvic-testprogs-known.txt` here
   pin every automatic entry of xvic's list. Open: eight `via_sr` entries and `via_T2wrap2a`, which use a shift register
   clocked by timer 2. The dumps show T2's low byte itself counting the shift clock and reloading from its latch;
   `via6522.c` has a divider of its own.
-- `dev/scripts/vic20-picture-oracle.ts` records xvic's pictures, `vic20-sound-oracle.ts` its sounds
+- `dev/scripts/vic20-picture-oracle.ts` records xvic's pictures, `vic20-sound-oracle.ts` its sounds, `vic20-input-oracle.ts` what its VIAs read
   (`test/vic20-hw/xvic-references/README.md`).

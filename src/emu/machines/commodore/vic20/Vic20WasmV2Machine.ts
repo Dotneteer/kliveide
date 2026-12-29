@@ -19,9 +19,23 @@ import {
   VIC20_PARTITION_LABELS,
   VIC20_PARTITION_RAM
 } from "@common/commodore/vic20Partitions";
-import { MC_VIC20_DRIVE_SOUND, MC_VIC20_RAM } from "@common/machines/constants";
+import { MC_VIC20_DRIVE_SOUND, MC_VIC20_PORT_DEVICE, MC_VIC20_RAM } from "@common/machines/constants";
 import { IMemorySection, MemorySectionType } from "@abstractions/MemorySection";
 import { createFixedAudioMixer, VIC20_AUDIO_CHANNELS } from "@emu/machines/audioChannelTables";
+import {
+  JOY_B,
+  JOY_DOWN,
+  JOY_LEFT,
+  JOY_RIGHT,
+  JOY_UP,
+  MOUSE_LEFT,
+  MOUSE_RIGHT,
+  type HostLightPen,
+  type IHostJoystickMachine,
+  type IHostLightPenMachine,
+  type IHostMouseMachine,
+  type JoystickConnector
+} from "@emu/machines/IHostInputMachine";
 import { writeCoreBytes } from "@emu/machines/reverse/coreMemoryWrites";
 
 import { CbmMachineBase } from "../CbmMachineBase";
@@ -29,6 +43,7 @@ import { Vic20KeyCode, VIC20_RESTORE_CODE } from "./Vic20KeyCode";
 import { vic20KeyMappings } from "./Vic20KeyMappings";
 import { vic20RamBlocks, VIC20_TIMINGS, type Vic20Timing } from "./vic20MachineInfo";
 import { vic20Palette } from "./vic20Palette";
+import { vic20PortDevice, type Vic20PortDevice } from "./vic20PortDevices";
 import { VIC20_BASIC_ROM, vic20ProfileOf, type Vic20Profile } from "./vic20Profiles";
 import { loadVic20Wasm, type Vic20WasmLoaderOptions, type Vic20WasmRuntime } from "./wasm/Vic20WasmLoader";
 
@@ -36,9 +51,9 @@ import { loadVic20Wasm, type Vic20WasmLoaderOptions, type Vic20WasmRuntime } fro
  * The VIC-20 in the IDE (`dev/plans/commodore/VIC20.md`, step 9d): the host of the WASM core (`wasm/vic20/vic20.c`).
  * `CbmMachineBase.ts` has what the Commodore machines share. Here is the VIC-20's own: it loads the core and the
  * model's ROMs, fits the RAM expansion, crops the TV window out of the core's frame buffer and maps its colour indices
- * to RGBA, and puts host keys on the keyboard matrix.
+ * to RGBA, puts host keys on the keyboard matrix, and plugs the host's joystick and mouse into the control port.
  *
- * Still to come, each in its step: the control port (9g), drive 8 (9h), the Datasette and cartridges (9i),
+ * Still to come, each in its step: drive 8 (9h), the Datasette and cartridges (9i),
  * the history, state files and reverse debugging (9j), Run (9k).
  */
 
@@ -49,7 +64,20 @@ const VIC20_KERNAL = { keyWait: { from: 0xe5e8, to: 0xe5ef } };
 const COLOR_RAM_START = 0x9400;
 const COLOR_RAM_END = 0x9800;
 
-export class Vic20WasmV2Machine extends CbmMachineBase<Vic20WasmRuntime> {
+/** The control port's switches in the core's bits (`vic20-input.c`, `VIC20_JOY_*`) */
+const PORT_UP = 0x01;
+const PORT_DOWN = 0x02;
+const PORT_LEFT = 0x04;
+const PORT_RIGHT = 0x08;
+const PORT_FIRE = 0x10;
+/** What the core takes as nothing on the paddle inputs, and as a light pen off the screen */
+const NO_PADDLE = 0x100;
+const NO_PEN = 0xffff;
+
+export class Vic20WasmV2Machine
+  extends CbmMachineBase<Vic20WasmRuntime>
+  implements IHostJoystickMachine, IHostMouseMachine, IHostLightPenMachine
+{
   protected readonly coreName = "VIC-20";
   protected readonly kernal = VIC20_KERNAL;
   protected readonly commodoreKey = Vic20KeyCode.Cbm;
@@ -106,6 +134,7 @@ export class Vic20WasmV2Machine extends CbmMachineBase<Vic20WasmRuntime> {
     super(config ?? modelInfo?.config ?? {});
     this.profile = vic20ProfileOf(modelInfo?.modelId);
     this.timing = VIC20_TIMINGS[this.profile.timing];
+    this.device = vic20PortDevice(this.config?.[MC_VIC20_PORT_DEVICE]);
     this.screen = new Uint32Array(this.timing.width * this.timing.height);
     this.screenBytes = new Uint8ClampedArray(this.screen.buffer);
     this.baseClockFrequency = this.timing.clockHz;
@@ -206,9 +235,93 @@ export class Vic20WasmV2Machine extends CbmMachineBase<Vic20WasmRuntime> {
     else this.core?.vic20SetKey(key >> 3, key & 7, isDown ? 1 : 0);
   }
 
-  /** The control port comes with step 9g */
-  protected applyPortDevices(): void {}
-  protected sendHostInputs(): void {}
+  // ==========================================================================================
+  // The control port (`dev/plans/commodore/VIC20.md`, step 9g)
+
+  private device: Vic20PortDevice;
+  /** The switches its device holds closed, `PORT_*` */
+  private switches = 0;
+  /** The two paddles' counts */
+  private paddleX = 128;
+  private paddleY = 128;
+  private pen: HostLightPen | undefined;
+
+  /** The device in the control port */
+  get portDevice(): Vic20PortDevice {
+    return this.device;
+  }
+
+  /** The host's left joystick plays on the only port (`IHostJoystickMachine`); the right one has none */
+  setJoystickState(side: JoystickConnector, bits: number): void {
+    if (side !== "left" || this.device !== "joystick") return;
+    this.switches =
+      (bits & JOY_UP ? PORT_UP : 0) |
+      (bits & JOY_DOWN ? PORT_DOWN : 0) |
+      (bits & JOY_LEFT ? PORT_LEFT : 0) |
+      (bits & JOY_RIGHT ? PORT_RIGHT : 0) |
+      (bits & JOY_B ? PORT_FIRE : 0);
+    this.sendHostInputs();
+  }
+
+  /**
+   * The captured host mouse turns the paddles (`IHostMouseMachine`), as on the C64: X the first, Y the second, right and
+   * up raising the counts. The left button is the first paddle's (the port's left line), the right one the second's.
+   */
+  mousePacket(buttons: number, dx: number, dy: number, _dz: number): void {
+    if (this.device !== "paddles") return;
+    this.paddleX = Math.max(0, Math.min(255, this.paddleX + dx));
+    this.paddleY = Math.max(0, Math.min(255, this.paddleY + dy));
+    this.switches = (buttons & MOUSE_LEFT ? PORT_LEFT : 0) | (buttons & MOUSE_RIGHT ? PORT_RIGHT : 0);
+    this.sendHostInputs();
+  }
+
+  /** How often software has read the paddles: rising, it draws its own pointer (`IHostMouseMachine`) */
+  mousePortReadCount(): number {
+    return this.core?.vic20GetPotReads() ?? 0;
+  }
+
+  /**
+   * The host's pointer holds the light pen (`IHostLightPenMachine`). The left button is the pen's switch, wired as the
+   * joystick's up line: pens differed, and this is what VICE calls the "up trigger".
+   */
+  setLightPen(pen: HostLightPen | undefined): void {
+    if (this.device !== "lightpen") return;
+    this.pen = pen;
+    this.switches = pen?.pressed ? PORT_UP : 0;
+    this.sendHostInputs();
+  }
+
+  /** Plugs `device` into the control port of the running machine (the menu also saves it) */
+  setPortDevice(device: Vic20PortDevice): void {
+    this.device = device;
+    this.switches = 0;
+    this.pen = undefined;
+    this.sendHostInputs();
+  }
+
+  /** After a power-on, which empties the port in the core */
+  protected applyPortDevices(): void {
+    this.sendHostInputs();
+  }
+
+  protected sendHostInputs(): void {
+    const core = this.core;
+    if (!core) return;
+    const { device, pen, timing } = this;
+    core.vic20SetJoystick(this.switches);
+    if (device === "paddles") core.vic20SetPot(this.paddleX, this.paddleY);
+    else core.vic20SetPot(NO_PADDLE, NO_PADDLE);
+    if (pen) {
+      core.vic20SetLightPenAt(timing.firstColumn + Math.floor(pen.x * timing.width), timing.firstLine + Math.floor(pen.y * timing.height));
+    } else core.vic20SetLightPenAt(NO_PEN, NO_PEN);
+  }
+
+  /** `portDevice:<device>` plugs a device in, live (the menu also saves the configuration) */
+  override async executeCustomCommand(command: string): Promise<any> {
+    const plug = /^portDevice:(\w+)$/.exec(command);
+    if (plug) this.setPortDevice(vic20PortDevice(plug[1]));
+    else return super.executeCustomCommand(command);
+  }
 
   // ==========================================================================================
   // Memory

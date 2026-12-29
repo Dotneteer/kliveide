@@ -90,6 +90,7 @@ static uint8_t vic20IoRead(uint16_t address) {
   uint8_t selected = 0;
   if (VIC20_SELECTS_VIC(address)) {
     value = vic6561Read(&vic20Vic, (uint8_t)address);
+    if ((address & 0x0Eu) == 0x8u) vic20PotReads++;
     selected = 1;
   }
   if (VIC20_SELECTS_VIA1(address)) {
@@ -220,6 +221,7 @@ static inline __attribute__((always_inline)) void vic20CycleWith(const uint8_t d
     vic20AudioFrameCompleted();
   }
   vic20SoundTick();
+  vic20PotTick();
   vic20AudioCycle();
   if (profiling) vic20ProfileBefore(c);
   vic20Serve(c);
@@ -298,7 +300,7 @@ void vic20Init(uint32_t chip, uint32_t ramBlocks) {
   vic6561Reset(&vic20Vic, chip == VIC6561_NTSC ? VIC6561_NTSC : VIC6561_PAL, vic20Pixels);
   vic20AudioReset();
   vic20ClearKeys();
-  vic20PenLow = 0;
+  vic20UnplugPort();
   vic20CpuBus = 0xFF;
   vic20FrameCompleted = 0;
   m6502Reset(&vic20Cpu);
@@ -397,9 +399,11 @@ uint32_t vic20Peek(uint32_t address) {
   address &= 0xFFFFu;
   if (vic20Map[address >> 10] != VIC20_MAP_IO) return vic20CpuRead((uint16_t)address);
   const Via6522 via1 = vic20Via1, via2 = vic20Via2;
+  const uint32_t potReads = vic20PotReads;
   const uint8_t value = vic20IoRead((uint16_t)address);
   vic20Via1 = via1;
   vic20Via2 = via2;
+  vic20PotReads = potReads;
   return value;
 }
 

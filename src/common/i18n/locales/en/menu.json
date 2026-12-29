@@ -1191,6 +1191,21 @@
     "context": "Machine menu, VIC-20 (a 1980 home computer by Commodore), RAM Expansion submenu, a radio item: RAM in every block of the expansion port, 35 kilobytes in all. Keep 35K.",
     "maxChars": 30
   },
+  "menu.vic20.controlPort": "Control Port",
+  "@menu.vic20.controlPort": {
+    "context": "Machine › Input, VIC-20 (a 1980 home computer by Commodore): submenu choosing what is plugged into the machine's only joystick socket (a joystick, paddles, a light pen, or nothing).",
+    "maxChars": 30
+  },
+  "menu.vic20.joystickDrivenBy": "Joystick driven by",
+  "@menu.vic20.joystickDrivenBy": {
+    "context": "Machine › Input › Control Port, VIC-20: submenu choosing which host device (keyboard keys, a gamepad, or nothing) plays the joystick in the control port. The items complete the sentence.",
+    "maxChars": 30
+  },
+  "menu.vic20.device.lightPen": "Light Pen",
+  "@menu.vic20.device.lightPen": {
+    "context": "Machine › Input › Control Port, VIC-20: radio item, a light pen (a pen-shaped device held against the television's screen) is plugged into the port; the host's mouse pointer moves it over the emulated screen.",
+    "maxChars": 30
+  },
   "menu.ep.exdos": "EXDOS Floppy Interface",
   "@menu.ep.exdos": {
     "context": "Checkbox in the Enterprise 64/128's Machine menu: fits the EXDOS floppy disk interface card (with its EXDOS ROM), which adds two floppy drives; changing it restarts the machine. EXDOS is a product name and stays untranslated.",
