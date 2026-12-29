@@ -264,5 +264,8 @@ export const E2E_ARCHIVED_TESTS: string[] = [
   // --- another in one worker, 2,222 s on 2026-12-18 (the 1541 test suite ~4.5 min per disk). Fetched by
   // --- `npm run cbm-tests:fetch -- vice`, skipped without it (COMMODORE_PLAN.md Phase 4d); a sample runs
   // --- in the slow tier (`vice-testprogs-smoke.test.ts`)
-  "test/c64-hw/vice-testprogs.test.ts"
+  "test/c64-hw/vice-testprogs.test.ts",
+  // --- The 6560's fields against a real machine's scans, a cycle read per field: six files of up to 35,000 frames, ~110 s
+  // --- (VIC20.md step 9e); `vic-timing.test.ts` keeps what they show in the fast tier
+  "test/vic20-hw/vice-interlace-dumps.test.ts"
 ];

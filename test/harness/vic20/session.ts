@@ -204,6 +204,27 @@ export class Vic20Session {
     return this;
   }
 
+  /** Pulls the light pen's line low, or lets it go: the VIC latches the beam's place in $9006/$9007 */
+  setLightPen(low: boolean): this {
+    this.x.vic20SetLightPen(low ? 1 : 0);
+    return this;
+  }
+
+  /** Puts a program where its file says and types RUN; call it at READY. */
+  autostartPrg(prg: Uint8Array): this {
+    const load = prg[0] | (prg[1] << 8);
+    const end = load + prg.length - 2;
+    this.ram.set(prg.subarray(2), load);
+    for (const pointer of [0x2d, 0x2f, 0x31, 0xae]) {
+      this.ram[pointer] = end & 0xff;
+      this.ram[pointer + 1] = end >> 8;
+    }
+    const run = [0x52, 0x55, 0x4e, 0x0d]; // --- PETSCII "RUN" and RETURN
+    this.ram.set(run, 0x0277);
+    this.ram[0xc6] = run.length;
+    return this;
+  }
+
   /** The frame buffer: one colour index per dot, every cycle of every line */
   frame(): { width: number; height: number; pixels: Uint8Array } {
     const width = this.x.vic20GetScreenWidth();

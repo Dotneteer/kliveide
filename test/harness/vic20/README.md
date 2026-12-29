@@ -18,13 +18,18 @@ expect(vic.screenText()).toContain(" 5");
   the KERNAL: no Commodore code runs, so a hardware test sees only its own program.
 - `bootToBasic()` runs until the KERNAL waits for a key: the PC in the key-wait loop $E5E8-$E5EF (found by running the
   three KERNALs to READY; it is at the same address in all of them), an empty keyboard buffer ($C6) and "READY.".
-- `runFrames`, `runCycles`, `step`, `runUntil` advance the machine; a frame starts at line 0, cycle 0. `storeIn(line,
+- `runFrames`, `runCycles`, `step`, `runUntil` advance the machine; a frame starts at line 0, cycle 0 (33 on NTSC). `storeIn(line,
   cycle)` places a store of the test ROM's `storeRoutine` in an exact cycle.
 - `peek` is the CPU's view without side effects; `ram`, `poke` and `colorRam` are the memory underneath. `vic(n)` is a
   VIC register as written.
+- `setLightPen(low)` pulls the light pen's line; `autostartPrg(prg)` puts a program in memory at READY and types RUN.
 - `typeText` types through the matrix (`keys.ts`, read from the running KERNAL).
 - `frame()` is the frame buffer: one colour index a dot, every cycle (4 dots) of every line (284 x 312 on PAL, 260 x 261
   on NTSC).
+
+`vicProbes.ts` builds ROMs that write VIC registers at exact cycles of every frame (`Probe`); `vicPictures.ts` lists the picture
+cases and compares them with xvic's (`test/vic20-hw/xvic-references/README.md`). `viceTestprogs.ts` runs VICE's testprogs and
+compares scans with real machines' dumps; `runViceTestprogs.ts` reports them and, with `PIN=1`, rewrites the lists.
 
 `machine.ts` creates the IDE's host instead (`createVic20Machine(config, modelId)`, `bootMachineToBasic`,
 `machineScreenText`), for tests of what the host adds to the core: `test/vic20-hw/machine-host.test.ts`.

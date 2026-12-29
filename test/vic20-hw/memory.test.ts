@@ -43,11 +43,11 @@ describe("The VIC-20's memory", () => {
     expect(vic.peek(0xe000)).toBe(0xa9);
   });
 
-  it("keeps four bits of a colour RAM byte; the others are the VIC's last fetch", () => {
-    // --- $9005 = $F0 with the character ROM at $8000, and no columns: the VIC fetches nothing, so its last byte stays $FF
+  it("keeps four bits of a colour RAM byte; the others are the last byte on the VIC's bus", () => {
+    // --- No columns: the VIC fetches nothing, so its bus keeps the CPU's last byte there, the $CA written to $97FF
     const vic = createTestRomSession(program(...stores([0x9400, 0x35], [0x97ff, 0xca]))).runFrames(1);
     expect([vic.colorRam[0], vic.colorRam[0x3ff]]).toEqual([0x05, 0x0a]);
-    expect([vic.peek(0x9400), vic.peek(0x97ff)]).toEqual([0xf5, 0xfa]);
+    expect([vic.peek(0x9400), vic.peek(0x97ff)]).toEqual([0xc5, 0xca]);
   });
 
   it("selects VIA1 by A4 and VIA2 by A5, and both together", () => {

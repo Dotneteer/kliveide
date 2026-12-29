@@ -30,8 +30,8 @@ const SQUARE_625 = 7_375_000;
 const SQUARE_525 = 135_000_000 / 22;
 
 /**
- * The two video standards (VIC20 §2.1). The KERNAL puts the text at dot 56, line 76 on PAL and dot 28, line 50 on
- * NTSC (`$9000`, `$9001`; measured on the core, step 9c). A PAL television shows about 230 dots of a line, an NTSC one
+ * The two video standards (VIC20 §2.1). The KERNAL puts the text at dot 59, line 76 on PAL and dot 31, line 50 on
+ * NTSC (`$9000`, `$9001`; measured on the core, step 9e). A PAL television shows about 230 dots of a line, an NTSC one
  * about 215, so the windows are 28 and 26 columns of characters wide.
  */
 export const VIC20_TIMINGS = {
@@ -39,7 +39,7 @@ export const VIC20_TIMINGS = {
     clockHz: 1_108_405,
     cyclesPerLine: 71,
     lines: 312,
-    firstColumn: 32,
+    firstColumn: 35,
     width: 224,
     firstLine: 32,
     height: 272,
@@ -49,7 +49,7 @@ export const VIC20_TIMINGS = {
     clockHz: 1_022_727,
     cyclesPerLine: 65,
     lines: 261,
-    firstColumn: 12,
+    firstColumn: 15,
     width: 208,
     firstLine: 30,
     height: 224,

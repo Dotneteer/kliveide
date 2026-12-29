@@ -30,6 +30,7 @@ export const vic20WasmRequiredExports = [
   "vic20SetKey",
   "vic20ReleaseAllKeys",
   "vic20SetRestore",
+  "vic20SetLightPen",
   "vic20GetAccessLogPtr",
   "vic20GetAccessLogOverflows",
   "vic20BreakpointFlagsPtr",

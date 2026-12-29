@@ -68,8 +68,8 @@ static inline uint8_t vic20VicFetch(uint16_t address) {
   if (address >= 0x3000u) return vic20Ram[address - 0x2000u];
   if (address < 0x1000u) return vic20Chargen[address];
   if (address >= 0x2000u && address < 0x2400u) return vic20Ram[address - 0x2000u];
-  if (address >= 0x1400u && address < 0x1800u) return (uint8_t)(vic20ColorRam[address & 0x3FFu] | (vic20Vic.lastPhi1 & 0xF0u));
-  return vic20Vic.lastPhi1;
+  if (address >= 0x1400u && address < 0x1800u) return (uint8_t)(vic20ColorRam[address & 0x3FFu] | (vic20Vic.bus & 0xF0u));
+  return vic20Vic.bus;
 }
 
 /* The colour nibble comes with the matrix byte, by the matrix address's low ten bits (VIC20 §3.2) */

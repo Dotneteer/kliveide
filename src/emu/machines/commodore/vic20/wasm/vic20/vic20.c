@@ -64,18 +64,33 @@ static uint32_t vic20DebugExit;
  * ---------------------------------------------------------------------------------------------- */
 
 /*
- * $9000-$93FF (VIC20 §4.3): A8 = 0 selects the VIC, A4 VIA1 and A5 VIA2. Several chips can answer one address: a read
- * gives their bytes ANDed, a write reaches them all (VICE's `via_wrap` and `via_mapping` programs set both VIAs up
- * through $913x). Nothing selected: the open bus. Provisional: VIC20.md V4 settles the mirrors in step 9e.
+ * $9000-$93FF (VIC20 §4.3): A8 = A9 = 0 selects the VIC, A4 VIA1 and A5 VIA2, each without regard to the others. So
+ * several chips can answer one address: a read gives their bytes ANDed, a write reaches them all (VICE's `via_wrap` and
+ * `via_mapping` programs set both VIAs up through $913x). Nothing selected, as at $9100 and $9200: the open bus. The VIAs'
+ * mirrors and $9100/$9200 are proven by those programs and by real machines' dumps; that $9010-$903F reach the VIC too, by
+ * xvic alone.
  */
-#define VIC20_SELECTS_VIC(address) (((address) & 0x0100u) == 0u && ((address) & 0x0030u) == 0u)
+#define VIC20_SELECTS_VIC(address) (((address) & 0x0300u) == 0u)
 #define VIC20_SELECTS_VIA1(address) (((address) & 0x0010u) != 0u)
 #define VIC20_SELECTS_VIA2(address) (((address) & 0x0020u) != 0u)
 
+/*
+ * The two data buses (VIC20 §2.2). The VIC and the CPU take turns on the bus of the internal memory; the CPU's own goes on
+ * to the ROMs and the expansion port, and the two are joined only while the CPU uses the internal one. So an address
+ * nothing answers reads the byte that was last on the bus it hangs on: the VIC's at $0400-$0FFF, in $9000-$93FF and in
+ * colour RAM's upper nibble, else the CPU's own last byte, as `VIC20/unconnected` shows.
+ */
+static uint8_t vic20CpuBus;
+#define VIC20_OPEN_ON_VIC_BUS(address) ((address) < 0x1000u)
+#define VIC20_ON_VIC_BUS(address) ((address) < 0x2000u || ((address) >= 0x8000u && (address) < 0x9800u))
+
 static uint8_t vic20IoRead(uint16_t address) {
-  if (VIC20_SELECTS_VIC(address)) return vic6561Read(&vic20Vic, (uint8_t)address);
   uint8_t value = 0xFF;
   uint8_t selected = 0;
+  if (VIC20_SELECTS_VIC(address)) {
+    value = vic6561Read(&vic20Vic, (uint8_t)address);
+    selected = 1;
+  }
   if (VIC20_SELECTS_VIA1(address)) {
     /* --- Port A reads the serial bus: the drive catches up first */
     const uint8_t reg = (uint8_t)(address & 0x0Fu);
@@ -91,21 +106,21 @@ static uint8_t vic20IoRead(uint16_t address) {
     value &= via6522Read(&vic20Via2, (uint8_t)address);
     selected = 1;
   }
-  return selected ? value : vic20Vic.lastPhi1;
+  return selected ? value : vic20Vic.bus;
 }
 
 static void vic20IoWrite(uint16_t address, uint8_t value) {
   if (vic20DebugCart && address == 0x910Fu) vic20DebugExit = 0x100u | value;
-  if (VIC20_SELECTS_VIC(address)) {
-    vic6561Write(&vic20Vic, (uint8_t)address, value);
-    return;
-  }
+  if (VIC20_SELECTS_VIC(address)) vic6561Write(&vic20Vic, (uint8_t)address, value);
   const uint8_t via1 = VIC20_SELECTS_VIA1(address);
   const uint8_t via2 = VIC20_SELECTS_VIA2(address);
   if (!via1 && !via2) return;
   /* --- Either VIA can drive the serial bus: the drive runs its owed cycles with the old lines first */
   vic20DriveSync();
-  if (via1) via6522Write(&vic20Via1, (uint8_t)address, value);
+  if (via1) {
+    via6522Write(&vic20Via1, (uint8_t)address, value);
+    vic20UpdatePen();
+  }
   if (via2) via6522Write(&vic20Via2, (uint8_t)address, value);
   vic20IecFromVias();
 }
@@ -118,8 +133,8 @@ static inline uint8_t vic20CpuRead(uint16_t address) {
     case VIC20_MAP_CHAR: return vic20Chargen[address & 0x0FFFu];
     case VIC20_MAP_IO: return vic20IoRead(address);
     /* Colour RAM has four bits; the bus keeps the VIC's last byte in the others (VIC20 §3.2) */
-    case VIC20_MAP_COLOR: return (uint8_t)(vic20ColorRam[address & 0x3FFu] | (vic20Vic.lastPhi1 & 0xF0u));
-    default: return vic20Vic.lastPhi1;
+    case VIC20_MAP_COLOR: return (uint8_t)(vic20ColorRam[address & 0x3FFu] | (vic20Vic.bus & 0xF0u));
+    default: return VIC20_OPEN_ON_VIC_BUS(address) ? vic20Vic.bus : vic20CpuBus;
   }
 }
 
@@ -137,6 +152,8 @@ void vic20SetCapture(uint32_t on) { vic20Capture = (uint8_t)(on != 0); }
 static inline void vic20Serve(M6502 *c) {
   if (c->rw) c->data = vic20CpuRead(c->addr);
   else vic20CpuWrite(c->addr, c->data);
+  vic20CpuBus = c->data;
+  if (VIC20_ON_VIC_BUS(c->addr)) vic20Vic.bus = c->data;
   if (vic20Capture && !c->dummy && !c->code) m6502AccessLogRecord(&vic20AccessLog, c->addr, c->data, !c->rw);
 }
 
@@ -245,13 +262,13 @@ uint8_t *vic20PixelsPtr(void) { return vic20Pixels; }
 
 /* The frame buffer's size: every cycle's 4 dots of every line (the host crops the TV window) */
 uint32_t vic20GetScreenWidth(void) { return (uint32_t)vic20Vic.cyclesPerLine * VIC6561_DOTS; }
-uint32_t vic20GetScreenHeight(void) { return vic20Vic.linesPerFrame; }
-uint32_t vic20GetFrameCycles(void) { return (uint32_t)vic20Vic.cyclesPerLine * vic20Vic.linesPerFrame; }
+uint32_t vic20GetScreenHeight(void) { return vic20Vic.chip == VIC6561_NTSC ? 261u : 312u; }
+uint32_t vic20GetFrameCycles(void) { return (uint32_t)vic20Vic.cyclesPerLine * vic20GetScreenHeight(); }
 uint32_t vic20GetFrameCompleted(void) { return vic20FrameCompleted; }
 uint32_t vic20GetFrames(void) { return vic20Vic.frames; }
 /* The beam: the line, and the cycle run last, both from 0 */
 uint32_t vic20GetRasterLine(void) { return vic20Vic.line; }
-uint32_t vic20GetRasterCycle(void) { return vic20Vic.cycle; }
+uint32_t vic20GetRasterCycle(void) { return vic6561LineCycle(&vic20Vic); }
 /* A VIC register as written; `vic20Peek` has it as the CPU reads it */
 uint32_t vic20GetVicRegister(uint32_t reg) { return vic20Vic.reg[reg & 15u]; }
 uint32_t vic20GetRamBlocks(void) { return vic20RamBlocks; }
@@ -271,6 +288,8 @@ void vic20Init(uint32_t chip, uint32_t ramBlocks) {
   vic6561Reset(&vic20Vic, chip == VIC6561_NTSC ? VIC6561_NTSC : VIC6561_PAL, vic20Pixels);
   vic20AudioReset();
   vic20ClearKeys();
+  vic20PenLow = 0;
+  vic20CpuBus = 0xFF;
   vic20FrameCompleted = 0;
   m6502Reset(&vic20Cpu);
   /* --- The serial bus and drive 8, on the host's crystal: PAL 4.43361875 MHz / 4 = 17.734475 MHz / 16, NTSC
@@ -287,6 +306,7 @@ void vic20Reset(void) {
   vic20RunSync();
   via6522Reset(&vic20Via1);
   via6522Reset(&vic20Via2);
+  vic20UpdatePen();
   m6502Reset(&vic20Cpu);
   /* --- The serial bus carries RESET: the drives restart too */
   vic20IecFromVias();
@@ -396,7 +416,7 @@ static inline void vic20HistoryContext(uint8_t *out16) {
 #define M6502_HISTORY_CAPACITY 65536u
 #define M6502_HISTORY_PEEK(address) ((uint8_t)vic20Peek(address))
 #define M6502_HISTORY_FRAME() (vic20Vic.frames)
-#define M6502_HISTORY_FRAME_TACT() ((uint32_t)vic20Vic.line * vic20Vic.cyclesPerLine + vic20Vic.cycle)
+#define M6502_HISTORY_FRAME_TACT() ((uint32_t)vic20Vic.line * vic20Vic.cyclesPerLine + vic6561LineCycle(&vic20Vic))
 #define M6502_HISTORY_PHASE() ((vic20Cpu.sync || vic20Cpu.jammed) ? 0u : 1u)
 #define M6502_HISTORY_CONTEXT(kind, out16) vic20HistoryContext((uint8_t *)(out16))
 #include "../../../../../m6502/wasm/m6502-history.c"

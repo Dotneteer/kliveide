@@ -106,6 +106,11 @@ these figures.
   `VIC20/unconnected/unconnected.asm` (Hannu Nuotio, 2009) classifies results as "vbus
   (random)", "addr MSB" or "ROM". CLK returns `0xFF` for unmapped reads (`Vic20.cpp`,
   `perform`), and chips does not model it.
+- *Measured (step 9e, 2026-12-29), from `split-tests/timing`'s dumps of four real chips:* the CPU sees the window's first matrix
+  fetch in cycle `$9000` + 4 of the raster register's line on PAL and `$9000` + 41 on NTSC, the character fetch in the next.
+  While the VIC fetches nothing, `$9100` and `$9200` read `$91` and `$92` on a 6560-101, a 6561E and one 6561-101, `$20` on a
+  6560 and another 6561-101. `unconnected.prg`: `$0400` and `$9100` read the VIC's bus, `$2300`, `$9912` and `$9D34` the
+  address's high byte, the CPU's own last byte. So there are two buses, not one.
 
 ### §2.3 Frame geometry
 
@@ -122,6 +127,12 @@ these figures.
   late. With interlace on, one field shows the delay and the other does not. So the late
   update happens at the start of a frame, not of a field (VICE testprogs
   `VIC20/vic_line0/readme.txt`).
+- *Settled (step 9e) by the scans of a real 6560* (`vic_interlace/interlace_2021-08-16`): the vertical reset comes in the middle
+  of a line. Without interlace line 261 lasts 33 cycles and line 0 the other 32. With it, the top field's line 0 has 32
+  cycles and its lines 1-262 are complete; the bottom field's lines 0-261 are complete and line 262 has 33: 525 x 65 cycles.
+  PAL's lines are all 71 cycles, and bit 7 of `$9000` does nothing there.
+- *When each register acts in mid-line*, as xvic 3.9 shows it, and where real machines contradict xvic (a line too wide, a
+  window past the frame's end): `src/emu/machines/commodore/vic20/wasm/README.md`, "When a register is looked at".
 
 ### §2.4 Registers ($9000-$900F, mirrored through $9000-$90FF)
 
@@ -184,6 +195,10 @@ cross-checked against CLK `MOS6560::write` and chips `_m6561_regs_dirty`.
   the last line (`mos6560_device::lp_w`, the light pen logic in `raster`). CLK has the light pen
   only as a TODO. The MiSTer core's header says its light pen "may not be correct"
   (`rtl/m6561.vhd`).
+- *Measured (step 9e), from `split-tests/lightpen`'s dumps:* X = 2 (h + 1) + 1, where h is the cycle counted as `$9000` counts it
+  and the cycle is the one after the write that lowered the line; Y = line / 2. Once a field. Nothing latches from cycle 2 of
+  the last line until the vertical reset; a line still low then latches in the cycle after it, and the registers show it
+  another cycle later, bit 0 of X one more (7 on PAL, `$81` on NTSC).
 - **POT X/Y** (`$9008/$9009`) are 8-bit A/D converters with two paddles on the joystick port
   ([Wikipedia](https://en.wikipedia.org/wiki/MOS_Technology_VIC)). The paddle fire buttons share
   joystick left (VIA1 PA4) and right (VIA2 PB7). *Inference* from the shared lines; VICE has a
@@ -385,6 +400,11 @@ and the [Power20 table](https://infinite-loop.at/Power20/Documentation/Power20-R
   and CB1/CB2.
 
 ### §4.3 Mirroring and decoding (disagreement)
+
+*Settled in step 9e (OQ8):* A8 = A9 = 0 selects the VIC, A4 VIA1, A5 VIA2, independently; a read ANDs them, a write reaches all.
+`$9200` reads the open bus on the real chips of `split-tests/timing`, so the VIC does not answer there. `via_mapping` and `via_wrap`
+pass. That `$9010-$903F` reach the VIC as well was read off xvic 3.9 by running it; no real machine's dump covers it.
+
 
 - CLK: in `$9000-$93FF`, the VIC is selected when A8 = 0, VIA1 when A4 = 1 and VIA2 when A5 = 1.
   When both A4 and A5 are set, both VIAs answer and the results are ANDed (`perform`).
@@ -619,7 +639,8 @@ chips have nine luma levels.
    clock / 4 divider). viznut guessed "cpuclock/32 (?)". CLK steps every 8 cycles with a VICE
    lookup table. VICE had a one-octave error, fixed in 2019. One reporter said VICE 3.5 matched
    real hardware, but the ticket stays open over a "minor difference".
-5. **Raster register offsets:** CLK uses offsets 4 (PAL) and 40 (NTSC) with special cases. MAME
+5. **Raster register offsets** (settled in step 9e, §2.2 and §2.3: 4 on PAL and 41 on NTSC to the first fetch, MAME's 0 and 37
+   counted from the comparison with `$9000`)**:** CLK uses offsets 4 (PAL) and 40 (NTSC) with special cases. MAME
    uses `raster_offset` 0 (PAL) and 37 (NTSC). The VICE `vic_line0` test documents a 33-cycle
    NTSC delay at line 0.
 6. **VIA and VIC mirroring in `$9000-$93FF`:** see §4.3.
@@ -635,10 +656,12 @@ chips have nine luma levels.
 
 ## §11 Open questions
 
-- **OQ1** Exact 6561 sync, blanking and burst positions in the line. CLK calls its own a guess.
+- **OQ1** *Partly answered in step 9e:* the comparisons and fetches are placed to the cycle; sync, blanking and burst are
+  not, because nothing a program can read shows them. Exact 6561 sync, blanking and burst positions in the line. CLK calls its own a guess.
   Read the MAME rewrite and Lance Ewing's die-shot schematic, then confirm with VICE
   `vic_vert0`/`split-tests`.
-- **OQ2** Is there any software-visible difference between the 6561E and the 6561-101, or
+- **OQ2** *Answered in step 9e as far as the dumps go:* the raster register and the light pen are the same on all; only the idle
+  bus differs, and not by revision (§2.2). Is there any software-visible difference between the 6561E and the 6561-101, or
   between 6560 revisions? Run VICE `vic6561/` on both if hardware reports exist.
 - **OQ3** *Answered 2026-12-29 by running the ROMs (step 9c).* PAL (901486-07): `$9000` $0C, `$9001` $26, T1 latch
   $4826. NTSC (901486-06) and the VIC-1001 (901486-02): $05, $19, $4289. The same on all: `$9002` $96 ($16 with BLK1),
@@ -654,7 +677,7 @@ chips have nine luma levels.
   cartridge-as-RAM option).
 - **OQ7** Is the serial SRQ line connected on the VIC-20, and to which VIA input (cassette read,
   as on the C64?). Check the 251027 schematic.
-- **OQ8** True decoding of `$9000-$93FF`: VIC mirror range, VIA chip-selects, and the read value
+- **OQ8** *Answered in step 9e, §4.3.* True decoding of `$9000-$93FF`: VIC mirror range, VIA chip-selects, and the read value
   when both VIAs are selected. VICE `via_mapping`, `vic_9000test`.
 - **OQ9** VIC-20 tape pulse widths compared with the C64, and whether every C64 TAP loader is
   usable. Matters for a shared tape module.

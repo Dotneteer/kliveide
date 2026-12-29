@@ -79,16 +79,16 @@ the keyboard buffer (addresses confirmed from the running ROM, VIC20 OQ11).
 ## 7. Open questions (one constant each)
 | # | Question | Default | Research |
 |---|---|---|---|
-| V1 | Sync/blanking/burst positions | MAME rewrite + die-shot facts | VIC20 OQ1 |
+| V1 | Sync/blanking/burst positions | **answered in 9e as far as a program can see**: fetches and comparisons to the cycle, from real dumps; sync and blanking are not modelled | VIC20 OQ1 |
 | V2 | 3K block visible to the VIC | no | VIC20 §10 |
 | V3 | Voice counter reload, noise clock | the die-shot model | VIC20 §10 |
-| V4 | `$9000–$93FF` decode | VICE testprog observations | VIC20 OQ8 |
+| V4 | `$9000–$93FF` decode | **answered in 9e**: A8 = A9 = 0 the VIC, A4 VIA1, A5 VIA2, independently | VIC20 OQ8 |
 | V5 | POT timing | VICE paddle test observations | VIC20 OQ4 |
 | V6 | KERNAL VIC init and jiffy latch per region | **answered in 9c**: PAL $0C/$26, latch $4826; NTSC $05/$19, latch $4289 | VIC20 OQ3 |
-| V7 | NTSC raster offset and the late change on line 0 | `vic_line0`'s measurement | VIC20 §2.3, §10 item 5 |
+| V7 | NTSC raster offset and the late change on line 0 | **answered in 9e**: the vertical reset comes 33 cycles into line 261, so line 0 has 32 | VIC20 §2.3, §10 item 5 |
 | V8 | Serial SRQ on the VIC-20 | not connected | VIC20 OQ7 |
 | V9 | Power-on RAM pattern | $FF at even addresses, $00 at odd ones, the commonest in `raminitpattern`'s dumps (9c) | VIC20 §8.4 |
-| V10 | Pixel delay, and when a `$900E`/`$900F` write shows | xvic's pictures of Klive's own tests | VIC20 §2.4 |
+| V10 | Pixel delay, and when a `$900E`/`$900F` write shows | **answered in 9e**: 11 dots from the matrix fetch; a write shows at once, `$900F` bit 3 two dots later | VIC20 §2.4 |
 
 ---
 
@@ -106,7 +106,7 @@ machine into the IDE early (9d), so everything after can be seen running.
 | **9b Shared parts out of the C64** ✅ | No VIC-20 code. **C:** drive 8's block in `c64.c` (disk exports, the debugger's stop table and access log, coverage, the lazy drain, the panel's fields) becomes `common/wasm/drive8-host.c`, with the machine's export prefix as a macro, as `m6502-cpu-exports.c` does it. **TypeScript:** `CbmMachineBase.ts` takes history, profile, the two-CPU debug host, disks, tape, state files, the keyboard buffer and queued keys. `CbmDisks.ts` and `CbmTape.ts` read neutral names that each loader maps to its core's (`c64Disk*`, `c64Tape*`). The drive panel, the media strip's drive and tape cards and drive 8's bank space stop naming the C64. | Every C64 and drive test passes unchanged; `c64.wasm` is byte-identical, or the difference is explained and `fast-paths` and `drive-lazy` pass; the benchmark is still 10x |
 | **9c Core skeleton** ✅ | `vic20.c`: the master tick, the memory map with every RAM block, both VIAs, the keyboard matrix, RESTORE on VIA1's CA1, the VIC's text picture on the real cycle table, frame loop, CPU exports. Build, size-check and benchmark scripts; the harness `test/harness/vic20/` with `bootToBasic(model, ram)`; Klive's test ROM. | READY on both KERNALs in every RAM configuration, with the free bytes BASIC prints checked; V6 and VIC20 OQ5 answered from the running ROM |
 | **9d The machine in the IDE** ✅ | `MI_VIC20`, the registry entry (experimental), `Vic20WasmV2Machine`, the loader, the positional keyboard, the palette (D15: computed from luma and phase, not from any emulator's table), the TV window, `build:all-wasm` and `extraResources`, the RAM menu (D-9.2). | Typing BASIC in the running app, on PAL and NTSC, unexpanded and with 8K |
-| **9e The VIC exact** | Fetch timing and open bus (the colour RAM's upper nibble too), 8x16 characters, multicolour, reverse, register writes in mid-line with V10's delay, the raster register (V7), interlace, the `$9000-$93FF` decode (V4), the light pen. | The `VIC20/` entries for the VIC, the mapping and open bus pass; the reference pictures of D-9.6 match; pass and known lists recorded |
+| **9e The VIC exact** ✅ | Fetch timing and open bus (the colour RAM's upper nibble too), 8x16 characters, multicolour, reverse, register writes in mid-line with V10's delay, the raster register (V7), interlace, the `$9000-$93FF` decode (V4), the light pen. | The `VIC20/` entries for the VIC, the mapping and open bus pass; the reference pictures of D-9.6 match; pass and known lists recorded |
 | **9f Sound** | The three shift-register voices and the noise LFSR (V3), volume and its clicks, band-limiting to the host's rate, four mixer channels. | Klive's test programs measured against xvic's recordings within pinned tolerances, as `sid-oracle.ts` does; the 16 waveforms of VIC20 §2.7 |
 | **9g Input** | The single control port: joystick across VIA1 and VIA2 (right shares PB7 with the keyboard), two paddles (V5), the light pen from the host mouse; Machine › Input. | `test/vic20-hw/input.test.ts`; `paddlescope` and `joystick` probes agree with xvic |
 | **9h Drive 8** | The IEC lines on VIA1 and VIA2 with their inversions; the drive's rate against this clock (PAL 16 000 000 / 17 734 475 drive cycles per host cycle, NTSC 14 000 000 / 14 318 181); `CbmDisks`, the Disks menu, the panel, `drive8:` breakpoints. | LOAD, SAVE and the directory through the real DOS; the written D64 equals xvic's after the same commands; Klive's own fast loader ported to the VIC-20 |
@@ -141,6 +141,16 @@ As built:
   shared with the C64 (`cbmColour.ts`). The TV window has equal borders around the text: 224 x 272 on PAL, 208 x 224 on NTSC.
   `project-templates/vic20/default` exists because every registered machine must ship one; a test runs its program, and Run
   refuses it until 9k. The virtual keyboard is off until 9l.
+- **9e** (2026-12-29): the VIC's timing comes from the dumps of real chips: raster register, bus and light pen match all six
+  split-tests dumps, and the six interlace scans, byte for byte, but for the idle bus, where two of the four chips differ from
+  the other two (the core's README, "The idle bus"). What a mid-line write does comes from xvic 3.9, run on Klive's own probes:
+  54 of them and 19 `vic6561/` pictures match dot for dot. In two places a real machine's report beats xvic (§11's rule): a line too
+  wide to finish, and a window that reaches past the frame. Not modelled: the jumps `vic_9000test` reports at three values of
+  `$9000`. **The author's check of the reference pictures by eye (D-9.6) is still open.**
+  Of xvic's 74 automatic entries 58 pass, 7 need a cartridge or hardware Klive lacks, and **9 fail**: `via_sr` in the
+  modes that shift by timer 2 (8) and `via_T2wrap2a`. They need a change in the shared `via6522.c`, which the 1540/1541 uses
+  too, so it goes with 9h's drive tests. The light pen's line has a core export; the mouse drives it in 9g. An interlaced
+  picture runs 0.6% fast: 9f settles the pace with the sound.
 
 **What depends on what.** 9b needs nothing. 9c needs 9a. 9d needs 9b and 9c. 9e, 9f, 9g, 9h and 9i are independent of each
 other after 9d, but all of them touch `vic20.c`, so they go one at a time. 9j needs 9h (the second CPU). 9k needs 9j; its

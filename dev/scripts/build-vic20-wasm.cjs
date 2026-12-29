@@ -113,6 +113,7 @@ const EXPORTS = [
   "vic20SetKey",
   "vic20ReleaseAllKeys",
   "vic20SetRestore",
+  "vic20SetLightPen",
   "vic20SetDriveSound",
   "vic20GetDriveSound",
   "vic20Peek",
