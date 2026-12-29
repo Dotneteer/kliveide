@@ -1,4 +1,6 @@
-# xvic reference pictures
+# xvic references
+
+## Pictures
 
 xvic 3.9's own pictures, recorded as an oracle (`dev/plans/commodore/VIC20.md` D1, D-9.6: VICE is run and its observed results are
 recorded; its code is not read). `test/vic20-hw/vic-pictures.test.ts` compares Klive's pictures with them dot for dot.
@@ -30,3 +32,22 @@ COMPARE=1 SHEET=1 npx tsx --tsconfig build/tsconfig.node.json dev/scripts/vic20-
 ```
 
 A new picture must be xvic's, never Klive's own output.
+
+## Sounds
+
+`sound.json` holds what was measured in xvic 3.9's recordings of Klive's sound tests (`test/harness/vic20/vicSounds.ts`: ROMs in
+the KERNAL's place, 96 kHz). For each sound, in its steady part:
+
+- `low`, `high`: the level's range with the board's filter taken off, 1 being full scale;
+- `rms`: the loudness as recorded;
+- `runs`: the cycles between changes, none where several voices play.
+
+`test/vic20-hw/vic-sound.test.ts` measures Klive's own output the same way. The start of a sound is left out: there Klive
+differs from xvic on purpose (the core's README, "Sound"). **Not yet judged by ear by the project author.**
+
+```bash
+npx tsx --tsconfig build/tsconfig.node.json dev/scripts/vic20-sound-oracle.ts [filter]
+COMPARE=1 npx tsx --tsconfig build/tsconfig.node.json dev/scripts/vic20-sound-oracle.ts [filter]
+```
+
+Both leave the two recordings of each case in `.local/vic20-oracle/sound/`: `<case>.wav` (xvic) and `<case>-klive.wav`.

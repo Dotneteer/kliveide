@@ -21,6 +21,7 @@ const {
 const { Z80_PROFILE_EXPORTS, Z80_PROFILE_VOLATILE_SYMBOLS } = require("./z80-profile-exports.cjs");
 const { debugLoopExports, debugLoopVolatileSymbols } = require("./z80-cpu-exports.cjs");
 const { Z80_CONDITION_EXPORTS, Z80_CONDITION_VOLATILE_SYMBOLS } = require("./z80-condition-exports.cjs");
+const { KLIVE_AUDIO_CHANNEL_VOLATILE_SYMBOLS } = require("./zx-audio-channel-exports.cjs");
 const { drive8HostExports, drive8HostVolatileSymbols, DRIVE8_HOST_SOURCES } = require("./drive8-host-exports.cjs");
 const {
   discardWasmOutput,
@@ -40,6 +41,8 @@ const sharedSources = [
   resolve(root, "src/emu/machines/commodore/common/wasm/drive1541.c"),
   resolve(root, "src/emu/machines/commodore/common/wasm/gcr-disk.c"),
   resolve(root, "src/emu/machines/commodore/common/wasm/drive-sound.c"),
+  resolve(root, "src/emu/machines/commodore/common/wasm/sid-decimator.c"),
+  resolve(root, "src/emu/machines/common/wasm/audio-channels.c"),
   ...DRIVE8_HOST_SOURCES.map((name) => resolve(root, "src/emu/machines/commodore/common/wasm", name)),
   resolve(root, "src/emu/m6502/wasm/m6502.h"),
   resolve(root, "src/emu/m6502/wasm/m6502.c"),
@@ -62,7 +65,8 @@ const buildScripts = [
   resolve(__dirname, "z80-cpu-exports.cjs"),
   resolve(__dirname, "z80-condition-exports.cjs"),
   resolve(__dirname, "z80-profile-exports.cjs"),
-  resolve(__dirname, "drive8-host-exports.cjs")
+  resolve(__dirname, "drive8-host-exports.cjs"),
+  resolve(__dirname, "zx-audio-channel-exports.cjs")
 ];
 
 /**
@@ -77,7 +81,31 @@ const VIC20_VOLATILE_SYMBOLS = [
   ...M6502_HISTORY_VOLATILE_SYMBOLS,
   ...Z80_PROFILE_VOLATILE_SYMBOLS,
   "vic20ProfileAck",
-  "vic20FrameCompleted"
+  "vic20FrameCompleted",
+  // --- The audio mixer's gains and taps, and the sound's output (`vic20-audio.c`); the generators are machine state
+  ...KLIVE_AUDIO_CHANNEL_VOLATILE_SYMBOLS,
+  "vic20Output",
+  "vic20OutputHeard",
+  "vic20LowpassStep",
+  "vic20HighpassStep",
+  "vic20LevelFor",
+  "vic20TapLevel",
+  "vic20TapSum",
+  "vic20TapCycles",
+  "vic20AudioHeardSamples",
+  "vic20AudioSamples",
+  "vic20AudioSampleCount",
+  "vic20AudioSampleRate",
+  "vic20AudioOverflows",
+  "vic20AudioSampleLength",
+  "vic20AudioNextSample",
+  "vic20AudioCycleInFrame",
+  "vic20AudioNewFrame",
+  "sidFirTable",
+  "sidFirSlope",
+  "sidFirHalf",
+  "sidFirClockHz",
+  "sidFirRate"
 ];
 
 const EXPORTS = [
@@ -114,6 +142,19 @@ const EXPORTS = [
   "vic20ReleaseAllKeys",
   "vic20SetRestore",
   "vic20SetLightPen",
+  "vic20SetAudioSampleRate",
+  "vic20AudioSamplesPtr",
+  "vic20AudioRawSamplesPtr",
+  "vic20AudioSetChannelGain",
+  "vic20AudioGetChannelGain",
+  "vic20AudioSetTapsEnabled",
+  "vic20AudioTapsPtr",
+  "vic20GetAudioChannelCount",
+  "vic20GetAudioSampleCapacity",
+  "vic20GetAudioSampleCount",
+  "vic20GetAudioSampleRate",
+  "vic20GetAudioOverflows",
+  "vic20GetVoiceRing",
   "vic20SetDriveSound",
   "vic20GetDriveSound",
   "vic20Peek",

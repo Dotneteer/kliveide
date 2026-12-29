@@ -3,8 +3,8 @@
  * the multiple of real time at BASIC's READY prompt, with drive 8 on the serial bus (its DOS idle, no disk) and without
  * it. Three runs, the best kept.
  *
- * M2's gate is M1's (COMMODORE_PLAN.md §4.1): 10x real time with sound and the drive. There is no sound before step 9f
- * (VIC20.md), so until then the figure flatters the core; `--gate` fails below the gate.
+ * M2's gate is M1's (COMMODORE_PLAN.md §4.1): 10x real time with sound and the drive, both on here. `--gate` fails
+ * below it.
  *
  * Usage: npm run benchmark:vic20-wasm [-- --gate]   (builds the artifact first)
  */
@@ -31,6 +31,7 @@ async function machine(drive) {
   put(x.vic20ChargenPtr(), "vic20-chargen-901460-03.rom");
   put(x.vic20DriveRomPtr(), "1541-dos-325302-01-901229-05.rom");
   x.vic20Init(CHIP_6561, 0);
+  x.vic20SetAudioSampleRate(44100, 0);
   x.vic20SetDrive8(drive ? 1 : 0);
   const frames = (n) => {
     for (let i = 0; i < n; i++) x.vic20ExecuteFrame();
@@ -58,7 +59,7 @@ function measure(frames) {
     if (drive) gated = times;
     console.log(`READY prompt, ${(drive ? "drive 8" : "no drive").padEnd(10)} ${ms.toFixed(3)} ms/frame  ${times.toFixed(1)}x real time`);
   }
-  console.log(`M2's gate: ${gated.toFixed(1)}x with drive 8, no sound yet (${GATE}x needed)`);
+  console.log(`M2's gate: ${gated.toFixed(1)}x with drive 8 and sound (${GATE}x needed)`);
   if (process.argv.includes("--gate") && gated < GATE) {
     console.error(`The core is below the ${GATE}x real-time gate.`);
     process.exitCode = 1;

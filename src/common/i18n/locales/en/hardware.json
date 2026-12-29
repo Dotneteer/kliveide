@@ -540,6 +540,10 @@
   "@hardware.sound.c64c": {
     "context": "An item of the Sound row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Commodore 64C and the C64 Games System: their sound chip, the SID 8580, with three voices and an analogue filter. SID 8580 is the chip's name: keep it."
   },
+  "hardware.sound.vic20": "The VIC: three voices and noise",
+  "@hardware.sound.vic20": {
+    "context": "An item of the Sound row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the VIC-20, a 1980 home computer by Commodore: its video chip, the VIC, also makes the sound, with three tone voices and one noise voice. VIC is the chip's name: keep it."
+  },
   "hardware.rom.vic20Basic": "Commodore BASIC V2",
   "@hardware.rom.vic20Basic": {
     "context": "Role of a ROM image in the ROM row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the VIC-20, a 1980 home computer by Commodore: the ROM that holds its BASIC interpreter. BASIC V2 is the product's name: keep it."

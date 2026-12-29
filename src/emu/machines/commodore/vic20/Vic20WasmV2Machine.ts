@@ -2,7 +2,7 @@ import { t } from "@common/i18n/i18n";
 import type { KeyMapping } from "@abstractions/KeyMapping";
 import type { CodeToInject } from "@abstractions/CodeToInject";
 import type { CodeInjectionFlow } from "@emu/abstractions/CodeInjectionFlow";
-import type { AudioSample } from "@emu/abstractions/IAudioDevice";
+import type { IAudioChannelMixer } from "@emu/abstractions/IAudioChannelMixer";
 import type { KeyCodeSet } from "@emu/abstractions/IGenericKeyboardDevice";
 import type { MachineConfigSet, MachineModel } from "@common/machines/info-types";
 import type { MessengerBase } from "@common/messaging/MessengerBase";
@@ -21,6 +21,7 @@ import {
 } from "@common/commodore/vic20Partitions";
 import { MC_VIC20_DRIVE_SOUND, MC_VIC20_RAM } from "@common/machines/constants";
 import { IMemorySection, MemorySectionType } from "@abstractions/MemorySection";
+import { createFixedAudioMixer, VIC20_AUDIO_CHANNELS } from "@emu/machines/audioChannelTables";
 import { writeCoreBytes } from "@emu/machines/reverse/coreMemoryWrites";
 
 import { CbmMachineBase } from "../CbmMachineBase";
@@ -37,7 +38,7 @@ import { loadVic20Wasm, type Vic20WasmLoaderOptions, type Vic20WasmRuntime } fro
  * model's ROMs, fits the RAM expansion, crops the TV window out of the core's frame buffer and maps its colour indices
  * to RGBA, and puts host keys on the keyboard matrix.
  *
- * Still to come, each in its step: sound (9f), the control port (9g), drive 8 (9h), the Datasette and cartridges (9i),
+ * Still to come, each in its step: the control port (9g), drive 8 (9h), the Datasette and cartridges (9i),
  * the history, state files and reverse debugging (9j), Run (9k).
  */
 
@@ -87,6 +88,9 @@ export class Vic20WasmV2Machine extends CbmMachineBase<Vic20WasmRuntime> {
   /** The model's timing and TV window */
   private readonly timing: Vic20Timing;
 
+  /** The audio mixer's gains and taps: the VIC's three voices and its noise (`audioChannelTables.ts`) */
+  readonly audioMixer: IAudioChannelMixer = createFixedAudioMixer("vic20", VIC20_AUDIO_CHANNELS, () => this.runtime);
+
   /** The TV window as RGBA, rebuilt from the core's colour indices after every frame */
   private readonly screen: Uint32Array;
   private readonly screenBytes: Uint8ClampedArray;
@@ -120,9 +124,17 @@ export class Vic20WasmV2Machine extends CbmMachineBase<Vic20WasmRuntime> {
     this.attachMedia();
     this.applyPortDevices();
     this.applyDriveSound();
+    this.syncAudioSampleRate();
     this.baseClockFrequency = this.timing.clockHz;
     this.setTactsInFrame(runtime.exports.vic20GetFrameCycles());
     this.syncFromCore();
+  }
+
+  /** Interlaced fields on NTSC are longer than the others: the host's pace follows, and with it the sound */
+  protected override syncFromCore(): void {
+    super.syncFromCore();
+    const frameCycles = this.core?.vic20GetFrameCycles();
+    if (frameCycles && frameCycles !== this.tactsInFrame) this.setTactsInFrame(frameCycles);
   }
 
   /** The RAM blocks fitted (`MC_VIC20_RAM`, `VIC20_RAM_*`) */
@@ -176,15 +188,6 @@ export class Vic20WasmV2Machine extends CbmMachineBase<Vic20WasmRuntime> {
   renderInstantScreen(_savedPixelBuffer?: Uint32Array): Uint32Array {
     this.renderScreen();
     return this.screen;
-  }
-
-  // ==========================================================================================
-  // Sound: the core has none until step 9f
-
-  protected override syncAudioSampleRate(): void {}
-
-  override getAudioSamples(): AudioSample[] {
-    return [];
   }
 
   // ==========================================================================================

@@ -43,6 +43,7 @@ static uint8_t vic20Pixels[VIC6561_MAX_CYCLES * VIC6561_DOTS * VIC6561_MAX_LINES
 
 #include "vic20-memory.c"
 #include "vic20-input.c"
+uint32_t vic20GetCpuHz(void);
 #include "vic20-audio.c"
 
 uint32_t vic20Peek(uint32_t address);
@@ -214,7 +215,12 @@ static inline __attribute__((always_inline)) void vic20CycleWith(const uint8_t d
   if (vic20Drive8Attached && !driveLazy && drive1541Owes(&vic20Drive8) && drive1541Drain(&vic20Drive8, &vic20Iec)) return;
   const uint8_t wasSync = c->sync;
   vic6561Phi1(&vic20Vic);
-  if (vic20Vic.frameCompleted) vic20FrameCompleted = 1;
+  if (vic20Vic.frameCompleted) {
+    vic20FrameCompleted = 1;
+    vic20AudioFrameCompleted();
+  }
+  vic20SoundTick();
+  vic20AudioCycle();
   if (profiling) vic20ProfileBefore(c);
   vic20Serve(c);
   via6522Tick(&vic20Via1);
@@ -263,7 +269,11 @@ uint8_t *vic20PixelsPtr(void) { return vic20Pixels; }
 /* The frame buffer's size: every cycle's 4 dots of every line (the host crops the TV window) */
 uint32_t vic20GetScreenWidth(void) { return (uint32_t)vic20Vic.cyclesPerLine * VIC6561_DOTS; }
 uint32_t vic20GetScreenHeight(void) { return vic20Vic.chip == VIC6561_NTSC ? 261u : 312u; }
-uint32_t vic20GetFrameCycles(void) { return (uint32_t)vic20Vic.cyclesPerLine * vic20GetScreenHeight(); }
+/* The field in progress, in cycles: 261 lines on NTSC, and with interlace 262.5, the odd half cycle in every other field */
+uint32_t vic20GetFrameCycles(void) {
+  if (vic20Vic.chip == VIC6561_NTSC && (vic20Vic.reg[0] & 0x80u)) return vic20Vic.halfField ? 17062u : 17063u;
+  return (uint32_t)vic20Vic.cyclesPerLine * vic20GetScreenHeight();
+}
 uint32_t vic20GetFrameCompleted(void) { return vic20FrameCompleted; }
 uint32_t vic20GetFrames(void) { return vic20Vic.frames; }
 /* The beam: the line, and the cycle run last, both from 0 */

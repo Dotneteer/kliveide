@@ -242,6 +242,10 @@ volume. Writing 0 to a voice register turns it off.
   `sample*volume + volume/16` and notes "what's the real ratio of this stuff?". Every volume
   change makes a click, which allows 4-bit sample playback through `$900E`
   ([vgmpf](https://www.vgmpf.com/Wiki/index.php?title=6560)).
+- *Measured (step 9f, 2026-12-29) on xvic 3.9:* a ring step lasts 127 less the value, 128 for `$7F`, times 16, 8 or 4 cycles, which
+  is the die-shot reload, MAME's too. The noise register steps every 2 cycles times its counter's period and gives the bits
+  of the XNOR taps above from power-on. The level is a function of (7 x the high voices + 1) x volume that saturates; the
+  output filter is a low-pass at 0.1 ms and a high-pass at 1 ms. No real machine was measured.
 - No VIC register reflects the noise output, so it cannot be tested by software, only by ear or
   recording (VICE feature request #328).
 
@@ -631,11 +635,11 @@ chips have nine luma levels.
 2. **Board 250403 revision letter:** early "rev A" in one source, the cost-reduced "rev C/D" in
    another (search results summarised from the funet schematics index and
    [retroisle](https://www.retroisle.com/commodore/vic20/Technical/Hardware/vic_troubleshooting.php)).
-3. **Voice counter reload and period:** MAME and the die-shot description reload `value + 1` on
+3. **Voice counter reload and period** (settled in step 9f as far as xvic goes: `value + 1`, §2.7)**:** MAME and the die-shot description reload `value + 1` on
    `$7F`, so `$7E` shifts every step and `$7F` gives the longest period. CLK reloads `value` and
    says `$7F` shifts every step. viznut says the counter resets to the frequency value when the
    incremented value is `$7F`. The pitch of every note differs by one step of the period.
-4. **Noise clock:** MAME steps the noise counter every 2 CPU cycles (Ewing: half of the input
+4. **Noise clock** (settled the same way: every 2 cycles, §2.7)**:** MAME steps the noise counter every 2 CPU cycles (Ewing: half of the input
    clock / 4 divider). viznut guessed "cpuclock/32 (?)". CLK steps every 8 cycles with a VICE
    lookup table. VICE had a one-octave error, fixed in 2019. One reporter said VICE 3.5 matched
    real hardware, but the ticket stays open over a "minor difference".

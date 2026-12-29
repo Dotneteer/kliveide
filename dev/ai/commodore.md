@@ -19,7 +19,7 @@ The plans hold the full record: `dev/plans/commodore/COMMODORE_PLAN.md` (the pha
   names (`cbmCore.ts`: `c64DiskInsert` is `diskInsert`). Shared code asks the machine (its abstract members), never
   names one. Persisted names keep the C64's (`c64DrivePanel`, `c64Cartridge`, `c64.runFromDisk`).
 - **The VIC-20** (milestone M2, in progress, `dev/plans/commodore/VIC20.md`): its core is `vic20/wasm/` (read its README),
-  its harness `test/harness/vic20/`, its tests `test/vic20-hw/`. The VIC is judged by real chips' dumps and xvic's pictures
+  its harness `test/harness/vic20/`, its tests `test/vic20-hw/`. The VIC is judged by real chips' dumps and xvic's pictures and recordings
   (`test/vic20-hw/xvic-references/README.md`); a real machine's report beats xvic. In the IDE it
   is experimental until step 9n: `Vic20WasmV2Machine.ts` on `CbmMachineBase`, models in `vic20Profiles.ts`, the RAM
   expansion a machine setting (`MC_VIC20_RAM`, Machine › RAM Expansion). `node dev/scripts/vic20-ide-check.cjs` types BASIC in

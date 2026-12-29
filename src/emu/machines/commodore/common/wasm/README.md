@@ -14,7 +14,7 @@ every Commodore core that includes the file, and none of the others.
 | `drive1541.c` | the 1541 disk drive (its computer) | C64, VIC-20 | below |
 | `drive8-host.h`, `drive8-exports.c`, `drive8-debug.c`, `drive8-coverage.c` | drive 8 in a machine's core: its place on the bus, exports, debugger and coverage | C64, VIC-20 | below |
 | `gcr-disk.c` | the 1541's disk surface, read and write logic | C64, VIC-20 | below |
-| `drive-sound.c` | the 1541's motor and head sounds | C64, VIC-20 (mixed in from step 9f) | below |
+| `drive-sound.c` | the 1541's motor and head sounds | C64, VIC-20 | below |
 | `cbm-tape.c` | the Datasette (1530/C2N): TAP playing and recording | C64 (VIC-20, TED later) | below |
 
 ## The VIA 6522 (`via6522.c`; `dev/plans/commodore/DRIVE_1541.md` §3, step 6b)

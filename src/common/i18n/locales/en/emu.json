@@ -1540,6 +1540,31 @@
     "context": "Audio mixer: the heading over the Commodore 64's three SID voices; SID is the sound chip's name (Sound Interface Device), keep it.",
     "maxChars": 16
   },
+  "emu.audioMixer.channel.vicLow": "Low",
+  "@emu.audioMixer.channel.vicLow": {
+    "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the name of the lowest of the three tone voices of the Commodore VIC-20's VIC chip (the bass voice). Short for \"low voice\".",
+    "maxChars": 10
+  },
+  "emu.audioMixer.channel.vicMiddle": "Middle",
+  "@emu.audioMixer.channel.vicMiddle": {
+    "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the name of the middle one of the three tone voices of the Commodore VIC-20's VIC chip, an octave above the low one. Short for \"middle voice\".",
+    "maxChars": 10
+  },
+  "emu.audioMixer.channel.vicHigh": "High",
+  "@emu.audioMixer.channel.vicHigh": {
+    "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the name of the highest of the three tone voices of the Commodore VIC-20's VIC chip. Short for \"high voice\".",
+    "maxChars": 10
+  },
+  "emu.audioMixer.channel.vicNoise": "Noise",
+  "@emu.audioMixer.channel.vicNoise": {
+    "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the name of the noise voice of the Commodore VIC-20's VIC chip (a voice that plays noise rather than a tone).",
+    "maxChars": 10
+  },
+  "emu.audioMixer.group.vic": "VIC",
+  "@emu.audioMixer.group.vic": {
+    "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the heading over the Commodore VIC-20's four voices; VIC is the name of the chip that makes them (Video Interface Chip), keep it.",
+    "maxChars": 16
+  },
   "emu.audioMixer.channel.sound": "Sound",
   "@emu.audioMixer.channel.sound": {
     "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the name of the Videoton TVC's one sound channel, the output of its sound generator.",

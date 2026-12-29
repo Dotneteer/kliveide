@@ -4,7 +4,7 @@ One C/WASM core for the VIC-20 and the VIC-1001 (`dev/plans/commodore/VIC20.md`,
 `npm run build:vic20-wasm` into `dist/vic20.wasm`. Klive's own code, written from the research pack
 `dev/research/commodore/VIC20.md` (VIC20 §n in the comments). Read `../../common/wasm/README.md` for the shared parts.
 
-**State: step 9e.** It boots every KERNAL to READY in every RAM configuration, and its picture is exact to the dot. The table's last column says what is still to come; the steps are the plan's §8.
+**State: step 9f.** It boots every KERNAL to READY in every RAM configuration, its picture is exact to the dot, and it has its sound. The table's last column says what is still to come; the steps are the plan's §8.
 
 | File | What | Still to come |
 |---|---|---|
@@ -12,7 +12,7 @@ One C/WASM core for the VIC-20 and the VIC-1001 (`dev/plans/commodore/VIC20.md`,
 | `vic20/vic6561.c` | the VIC 6560/6561: the beam, the fetches, the dots, the light pen | paddles (9g) |
 | `vic20/vic20-memory.c` | the RAM blocks, the ROMs, colour RAM, what the VIC sees | cartridges (9i) |
 | `vic20/vic20-input.c` | the keyboard matrix, RESTORE, the VIAs' pins, the light pen's line | joystick (9g), the Datasette (9i) |
-| `vic20/vic20-audio.c` | what drive 8's block asks for | the sound (9f) |
+| `vic20/vic20-audio.c` | the voices, the noise, the volume, the board's filter, the mixer's four channels, drive 8's sounds | |
 
 ## The hardware model
 
@@ -21,8 +21,8 @@ One C/WASM core for the VIC-20 and the VIC-1001 (`dev/plans/commodore/VIC20.md`,
 - **The frame** is 71 cycles by 312 lines on PAL (6561, 1 108 405 Hz), 65 by 261 on NTSC (6560, 1 022 727 Hz). It starts
   where the raster register returns to 0: at the start of a line on PAL, 33 cycles into one on NTSC. The frame buffer holds
   every cycle of every line, one colour index a dot.
-- **NTSC interlace** (`$9000` bit 7): two fields of 262.5 lines take turns, both drawn into the same frame buffer rows. The
-  host still paces a field as 261 lines, so an interlaced picture runs 0.6% fast.
+- **NTSC interlace** (`$9000` bit 7): two fields of 262.5 lines take turns, both drawn into the same frame buffer rows. `vic20GetFrameCycles` gives
+  the coming field's length, and the host paces each field by it (`Vic20WasmV2Machine.syncFromCore`).
 - **The picture:** `$9001` opens the window on the line where line / 2 equals it, `$9000` places each line's first matrix
   fetch, and a character takes two cycles: its code with its colour nibble, then its pattern. The first dot comes 11
   dots after the matrix fetch's cycle began (V10).
@@ -74,6 +74,26 @@ areas read the CPU's own last byte, usually the operand's high byte.
 **Chips differ here.** While the VIC fetches nothing, `$9100` reads `$91` on a 6560-101, a 6561E and one 6561-101 (nothing drives
 the bus: Klive's model), but `$20` on a 6560 and another 6561-101. `VIC20/split-tests/timing/dumps` has all four.
 
+## Sound
+
+- **A voice** is a 7-bit counter and an 8-bit ring (VIC20 §2.7). The counter reloads the register's value plus one after
+  $7F, so a ring step lasts 127 less the value, 128 for $7F, times 16, 8 or 4 cycles (low, middle, high). The ring takes the
+  inverse of the bit that leaves it, or 0 while the voice is off, and its bit 0 is the output. Timed writes to the on bit
+  give viznut's 16 waveforms.
+- **The noise** is a 16-bit register with an XNOR of bits 3, 12, 14 and 15, stepped every 2 cycles times its counter's
+  period. xvic plays the same bits from power-on.
+- **The level** depends on 7 times the voices that are high plus about one, times the volume, on a curve that bends. The
+  constants are Klive's own fit to xvic's levels. A volume change alone is heard, so 4-bit samples through `$900E` play.
+- **The filter** between chip and socket is a low-pass at 0.1 ms and a high-pass at 1 ms, as xvic has it. It is not known from
+  a real board.
+- The generators are machine state and run whether or not a host listens; everything after them is on the volatile list.
+  The mix bends, so a mixer gain cannot be applied after it: a second path makes the heard mix while a gain is not 1.
+
+**How close to xvic 3.9** (`test/vic20-hw/vic-sound.test.ts` pins it): changes within 5 cycles, a voice's swing within 1.3 dB, loudness
+within 0.6 dB. **Two differences are deliberate**, because the die-shot description, MAME, Clock Signal and viznut agree against
+xvic: xvic silences a voice as soon as its on bit clears, where Klive lets the ring run empty; and xvic applies a new pitch in
+mid-count, where Klive takes it when the counter reloads. No recording of a real machine has been compared.
+
 ## What the KERNALs do (read from the running ROMs)
 
 | | PAL (901486-07) | NTSC (901486-06), VIC-1001 (901486-02) |
@@ -95,10 +115,11 @@ gives colour indices for every dot of the frame.
 
 - The harness `test/harness/vic20/` (read its README), the tests `test/vic20-hw/`.
 - `npm run check:vic20-wasm-size` holds the artifact's size, `npm run benchmark:vic20-wasm` measures the speed (M2's gate
-  is 10x real time with drive 8): 24x with the drive and 48x without it after step 9e (2026-12-29, the author's Mac),
-  without sound.
+  is 10x real time with drive 8): 19x with the drive and 31x without it after step 9f (2026-12-29, the author's Mac),
+  sound included.
 - `test/harness/vic20/runViceTestprogs.ts` runs VICE's testprogs; `xvic-testprogs-pass.txt` and `xvic-testprogs-known.txt` here
   pin every automatic entry of xvic's list. Open: eight `via_sr` entries and `via_T2wrap2a`, which use a shift register
   clocked by timer 2. The dumps show T2's low byte itself counting the shift clock and reloading from its latch;
   `via6522.c` has a divider of its own.
-- `dev/scripts/vic20-picture-oracle.ts` records xvic's pictures (`test/vic20-hw/xvic-references/README.md`).
+- `dev/scripts/vic20-picture-oracle.ts` records xvic's pictures, `vic20-sound-oracle.ts` its sounds
+  (`test/vic20-hw/xvic-references/README.md`).

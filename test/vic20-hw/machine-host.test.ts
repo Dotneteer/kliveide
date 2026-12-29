@@ -124,7 +124,6 @@ describe("The VIC-20's IDE host", () => {
     expect(tacts - before).toBeGreaterThanOrEqual(2);
     expect(tacts - before).toBeLessThanOrEqual(14); // --- the instruction the frame ended in, and the step
     expect(pc).toBe(machine.pc);
-    expect(machine.getAudioSamples()).toEqual([]);
   });
 
   it("runs the New Project template's program, put into memory by hand (Run comes with step 9k)", async () => {

@@ -339,8 +339,7 @@ function vic20Sheet(profile: Vic20Profile): SpecSource {
       perFrame: timing.cyclesPerLine * timing.lines,
       note: tx("hardware.timing.vic20")
     },
-    // --- Step 9f
-    sound: [],
+    sound: [tx("hardware.sound.vic20")],
     media: [],
     input: [{ label: KEYBOARD, value: tx("hardware.keyboard.vic20") }]
   };

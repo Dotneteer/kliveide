@@ -8,12 +8,14 @@ import { readWasmLayout } from "@emu/machines/state/wasmLayout";
 import { createEpSession, type EpTestSession } from "../harness/enterprise";
 import { createHtSession } from "../harness/ht1080z";
 import { createTvcSession } from "../harness/tvc";
+import { buildTestRom, program, stores } from "../harness/vic20";
+import { createVic20Machine, runMachineFrames } from "../harness/vic20/machine";
 import { createZ88Session } from "../harness/z88";
 import { bareMachine as bareEp } from "../ep-hw/bare";
 import { bareMachine as bareTvc, ROM_CRTC } from "../tvc-hw/bare";
 
 /*
- * The audio mixer on the Cambridge Z88, the HT-1080Z, the Videoton TVC and the Enterprise
+ * The audio mixer on the Cambridge Z88, the HT-1080Z, the Videoton TVC, the Enterprise and the VIC-20
  * (`common/wasm/audio-channels.c`, and the Spectrum
  * family's module for the HT-1080Z). The gains change only what is heard - at unity not one bit,
  * muted to silence, and never a byte of the machine outside its volatile statics (which reverse
@@ -123,7 +125,22 @@ function epScene(s: EpTestSession): void {
   dave(s, 15, 20); // --- right: the noise
 }
 
+// --- VIC-20: the low and the high voice and the noise, at volume 12, from a ROM in the KERNAL's place
+async function vic20(play = true): Promise<Rig> {
+  const machine = await createVic20Machine();
+  const scene: [number, number][] = play ? [[0x900e, 12], [0x900a, 0xd0], [0x900c, 0xc4], [0x900d, 0xf4]] : [];
+  machine.runtime!.kernal.set(buildTestRom(program(...stores(...scene))));
+  machine.reset();
+  machine.setMachineProperty(AUDIO_SAMPLE_RATE, RATE);
+  return {
+    mixer: machine.audioMixer,
+    frame: () => copy((runMachineFrames(machine, 1), machine.getAudioSamples())),
+    runtime: machine.runtime!
+  };
+}
+
 const CASES: MachineCase[] = [
+  { name: "VIC-20", ids: ["low", "middle", "high", "noise"], playing: ["low", "high", "noise"], silent: ["middle"], create: vic20 },
   { name: "Cambridge Z88", ids: ["speaker"], playing: ["speaker"], silent: [], create: z88 },
   {
     name: "HT-1080Z",
@@ -176,7 +193,7 @@ function memoryDifferences(a: Rig, b: Rig): number[] {
 
 const distinct = (values: number[]) => new Set(values).size;
 
-describe("audio mixer: Z88, HT-1080Z, TVC, Enterprise", () => {
+describe("audio mixer: Z88, HT-1080Z, TVC, Enterprise, VIC-20", () => {
   for (const c of CASES) {
     describe(c.name, () => {
       it("lists its sound sources", async () => {

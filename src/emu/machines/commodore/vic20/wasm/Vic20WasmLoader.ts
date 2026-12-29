@@ -88,6 +88,19 @@ export const vic20WasmRequiredExports = [
   "vic20GetDriveVia2PortB",
   "vic20GetDriveField",
   "vic20GetViaField",
+  "vic20SetAudioSampleRate",
+  "vic20AudioSamplesPtr",
+  "vic20AudioRawSamplesPtr",
+  "vic20AudioSetChannelGain",
+  "vic20AudioGetChannelGain",
+  "vic20AudioSetTapsEnabled",
+  "vic20AudioTapsPtr",
+  "vic20GetAudioChannelCount",
+  "vic20GetAudioSampleCapacity",
+  "vic20GetAudioSampleCount",
+  "vic20GetAudioSampleRate",
+  "vic20GetAudioOverflows",
+  "vic20GetVoiceRing",
   "vic20SetDriveSound",
   "vic20DiskTrackPtr",
   "vic20DiskSetTrackBits",
@@ -136,8 +149,10 @@ export type Vic20WasmRuntime = {
   readonly colorRam: Uint8Array;
   /** The frame buffer: one colour index per dot, `vic20GetScreenWidth` × `vic20GetScreenHeight` */
   readonly pixels: Uint8Array;
-  /** No sound yet (step 9f): an empty buffer */
+  /** The current frame's samples the host plays, [left, right] pairs (`vic20-audio.c`) */
   readonly audioSamples: Float64Array;
+  /** The linear memory (the audio mixer reads its taps there) */
+  readonly memoryBuffer: ArrayBuffer;
   /** The whole linear memory (the condition store's view, `conditionStoreOf`) */
   readonly memory: Uint8Array;
   /** The in-core debug loop's stop table (`z80-debug-loop.c`) */
@@ -176,7 +191,8 @@ export async function loadVic20Wasm(options: Vic20WasmLoaderOptions = {}): Promi
     chargen: new Uint8Array(buffer, exports.vic20ChargenPtr(), 0x1000),
     colorRam: new Uint8Array(buffer, exports.vic20ColorRamPtr(), 0x400),
     pixels: new Uint8Array(buffer, exports.vic20PixelsPtr(), VIC20_MAX_PIXELS),
-    audioSamples: new Float64Array(0),
+    audioSamples: new Float64Array(buffer, exports.vic20AudioSamplesPtr(), exports.vic20GetAudioSampleCapacity() * 2),
+    memoryBuffer: buffer,
     memory: new Uint8Array(buffer),
     breakpointFlags: new Uint16Array(buffer, exports.vic20BreakpointFlagsPtr(), 0x10000),
     condPlan: new Uint32Array(buffer, exports.vic20CondPlanPtr(), WASM_CORE_CONDITION_PLAN_WORDS),

@@ -2,7 +2,8 @@
  * The sound sources of the machines on `common/wasm/audio-channels.c` and of the HT-1080Z, for the
  * audio mixer. The slots are the cores': the Z88's
  * speaker and the TVC's sound generator are slot 0; the RC2014's AY 0-2; the Enterprise's DAVE channels 0-3 (tone 0-2,
- * noise); the HT-1080Z's 0 the beeper, 1-3 the AY; the C64's SID voices 1-3 are slots 0-2.
+ * noise); the HT-1080Z's 0 the beeper, 1-3 the AY; the C64's SID voices 1-3 are slots 0-2;
+ * the VIC-20's low, middle and high voice and its noise 0-3.
  */
 
 import { WasmAudioChannelMixer, type AudioMixerCore, type CoreAudioChannel } from "./wasmAudioChannelMixer";
@@ -97,6 +98,14 @@ export const C64_AUDIO_CHANNELS: readonly CoreAudioChannel[] = [
   { id: "voice1", slot: 0, labelKey: "emu.audioMixer.channel.voice1", group: "sid", groupLabelKey: "emu.audioMixer.group.sid" },
   { id: "voice2", slot: 1, labelKey: "emu.audioMixer.channel.voice2", group: "sid", groupLabelKey: "emu.audioMixer.group.sid" },
   { id: "voice3", slot: 2, labelKey: "emu.audioMixer.channel.voice3", group: "sid", groupLabelKey: "emu.audioMixer.group.sid" }
+];
+
+/** The VIC-20's VIC (`vic20-audio.c`) */
+export const VIC20_AUDIO_CHANNELS: readonly CoreAudioChannel[] = [
+  { id: "low", slot: 0, labelKey: "emu.audioMixer.channel.vicLow", group: "vic", groupLabelKey: "emu.audioMixer.group.vic" },
+  { id: "middle", slot: 1, labelKey: "emu.audioMixer.channel.vicMiddle", group: "vic", groupLabelKey: "emu.audioMixer.group.vic" },
+  { id: "high", slot: 2, labelKey: "emu.audioMixer.channel.vicHigh", group: "vic", groupLabelKey: "emu.audioMixer.group.vic" },
+  { id: "noise", slot: 3, labelKey: "emu.audioMixer.channel.vicNoise", group: "vic", groupLabelKey: "emu.audioMixer.group.vic" }
 ];
 
 export function createFixedAudioMixer(

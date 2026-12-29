@@ -31,6 +31,8 @@ expect(vic.screenText()).toContain(" 5");
 cases and compares them with xvic's (`test/vic20-hw/xvic-references/README.md`). `viceTestprogs.ts` runs VICE's testprogs and
 compares scans with real machines' dumps; `runViceTestprogs.ts` reports them and, with `PIN=1`, rewrites the lists.
 
+`vicSounds.ts` lists the sound cases, plays them on the core and measures a recording, Klive's or xvic's.
+
 `machine.ts` creates the IDE's host instead (`createVic20Machine(config, modelId)`, `bootMachineToBasic`,
 `machineScreenText`), for tests of what the host adds to the core: `test/vic20-hw/machine-host.test.ts`.
 

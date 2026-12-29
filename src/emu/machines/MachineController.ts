@@ -2093,13 +2093,14 @@ export class MachineController implements IMachineController {
     this.state = MachineControllerState.Running;
     this._machineTask = (async () => {
       this._cancelRequested = false;
-      const nextFrameGap =
+      // --- Read before each wait: a machine's frame can change its length (the VIC-20's interlace)
+      const frameGap = () =>
         (this.machine.tactsInFrame /
           this.machine.frameTactMultiplier /
           this.machine.baseClockFrequency) *
         1000 *
         this.machine.uiFrameFrequency;
-      let nextFrameTime = performance.now() + nextFrameGap;
+      let nextFrameTime = performance.now() + frameGap();
       do {
         // --- Use the latest clock multiplier
         // --- ... but 1 while an RZX session plays or records (D14)
@@ -2274,12 +2275,12 @@ export class MachineController implements IMachineController {
             if (this.unthrottled || fastMicrodrive) {
               // --- Render to video (D18): no delay, but the event loop gets a turn now and then
               if (this.frameStats.frameCount % 50 === 0) await delay(0);
-              nextFrameTime = performance.now() + nextFrameGap;
+              nextFrameTime = performance.now() + frameGap();
             } else {
               const curTime = performance.now();
               const toWait = Math.floor(nextFrameTime - curTime);
               await delay(toWait - 2);
-              nextFrameTime += nextFrameGap;
+              nextFrameTime += frameGap();
             }
           }
         }

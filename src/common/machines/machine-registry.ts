@@ -922,14 +922,16 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
   },
   {
     // --- `dev/plans/commodore/VIC20.md`: the VIC-20 and the VIC-1001, being built (step 9n takes `experimental` off).
-    // --- Its features come with their steps: sound 9f, joystick 9g, media 9h and 9i, history and reverse 9j, Run 9k
+    // --- Its features come with their steps: joystick 9g, media 9h and 9i, history and reverse 9j, Run 9k
     machineId: MI_VIC20,
     displayName: "VIC-20",
     experimental: true,
     charSet: PetsciiChars,
     features: {
       [MF_INJECT_SUPPORT]: false,
-      [MF_ALLOW_SCAN_LINES]: false
+      [MF_ALLOW_SCAN_LINES]: false,
+      // --- The VIC's three voices and its noise (`vic20-audio.c`)
+      [MF_AUDIO_MIXER]: true
     },
     models: VIC20_MODELS,
     mediaIds: [],
