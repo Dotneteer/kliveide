@@ -301,6 +301,42 @@
       "file": "The file's path"
     }
   },
+  "emu.media.cartridge.vic20.notCrt": "{file} is not a VIC-20 cartridge (.crt).",
+  "@emu.media.cartridge.vic20.notCrt": {
+    "context": "Error message when a file inserted as a Commodore VIC-20 cartridge is not a CRT cartridge image. .crt is a file extension: keep it.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.cartridge.vic20.c64Crt": "{file} is a Commodore 64 cartridge, not one for the VIC-20.",
+  "@emu.media.cartridge.vic20.c64Crt": {
+    "context": "Error message when the cartridge file (.crt) inserted into the Commodore VIC-20 was made for the Commodore 64. Both are computers' names: keep them.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.cartridge.vic20.unsupported": "{file} is a cartridge of hardware type {type}, which Klive does not run. On the VIC-20, Klive runs plain ROM cartridges.",
+  "@emu.media.cartridge.vic20.unsupported": {
+    "context": "Error message when a Commodore VIC-20 cartridge (.crt) is of a kind Klive does not emulate (one with bank switching or flash memory). {type} is the number of the cartridge's hardware type in the CRT file.",
+    "placeholders": {
+      "file": "The file's path",
+      "type": "The CRT hardware type number, e.g. 5"
+    }
+  },
+  "emu.media.cartridge.vic20.address": "{file} does not start where a VIC-20 cartridge can be: $2000-$7FFF or $A000-$BFFF, at a multiple of 4K.",
+  "@emu.media.cartridge.vic20.address": {
+    "context": "Error message when a file inserted as a Commodore VIC-20 cartridge names a memory address no cartridge ROM can have. The $ numbers are hexadecimal addresses: keep them; 4K is 4 kilobytes.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.cartridge.vic20.rawSize": "{file} is not a 2K, 4K, 8K or 16K cartridge ROM. A raw ROM image must have exactly one of these sizes.",
+  "@emu.media.cartridge.vic20.rawSize": {
+    "context": "Error message when a raw binary inserted as a Commodore VIC-20 cartridge has a size no cartridge ROM has. K means kilobytes.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
   "emu.media.tape.c64.version": "{file} is a version 2 TAP (half-waves), which the C64's Datasette does not play.",
   "@emu.media.tape.c64.version": {
     "context": "Error message on the Commodore 64: the TAP tape image's version is 2 (it stores half-waves, used by the C16 and Plus/4), which the emulated C64 tape deck (the Datasette) cannot play. {file} is the file's path; keep TAP and Datasette.",
@@ -318,6 +354,27 @@
   "emu.media.tape.c64.truncated": "{file} has no tape data after its header.",
   "@emu.media.tape.c64.truncated": {
     "context": "Error message on the Commodore 64: the TAP tape image ends after its 20-byte header, with none of the pulses its header announces. {file} is the file's path.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.tape.vic20.notTap": "{file} is not a VIC-20 tape (.tap).",
+  "@emu.media.tape.vic20.notTap": {
+    "context": "Error message when a file inserted as a tape on the Commodore VIC-20 is not a TAP tape image. {file} is the file's path; .tap is a file extension: keep it.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.tape.vic20.version": "{file} is a version 2 TAP (half-waves), which the VIC-20's Datasette does not play.",
+  "@emu.media.tape.vic20.version": {
+    "context": "Error message on the Commodore VIC-20: the TAP tape image's version is 2 (it stores half-waves, used by the C16 and Plus/4), which the emulated tape deck (the Datasette) cannot play. {file} is the file's path; keep TAP and Datasette.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.tape.vic20.platform": "{file} is a tape for another Commodore computer, not for the VIC-20.",
+  "@emu.media.tape.vic20.platform": {
+    "context": "Error message on the Commodore VIC-20: the TAP tape image says it was made for another Commodore computer (a C64, a C16 or Plus/4, a PET...). {file} is the file's path.",
     "placeholders": {
       "file": "The file's path"
     }

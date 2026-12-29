@@ -11,6 +11,7 @@ export const VIC20_MAP_IO = 3;
 export const VIC20_MAP_COLOR = 4;
 export const VIC20_MAP_BASIC = 5;
 export const VIC20_MAP_KERNAL = 6;
+export const VIC20_MAP_CART = 7;
 
 export const VIC20_PARTITION_RAM = 0;
 export const VIC20_PARTITION_BASIC = 1;

@@ -23,6 +23,7 @@ const { debugLoopExports, debugLoopVolatileSymbols } = require("./z80-cpu-export
 const { Z80_CONDITION_EXPORTS, Z80_CONDITION_VOLATILE_SYMBOLS } = require("./z80-condition-exports.cjs");
 const { KLIVE_AUDIO_CHANNEL_VOLATILE_SYMBOLS } = require("./zx-audio-channel-exports.cjs");
 const { drive8HostExports, drive8HostVolatileSymbols, DRIVE8_HOST_SOURCES } = require("./drive8-host-exports.cjs");
+const { tapeExports, TAPE_VOLATILE_SYMBOLS } = require("./cbm-tape-exports.cjs");
 const {
   discardWasmOutput,
   layoutMapArgs,
@@ -42,6 +43,8 @@ const sharedSources = [
   resolve(root, "src/emu/machines/commodore/common/wasm/gcr-disk.c"),
   resolve(root, "src/emu/machines/commodore/common/wasm/drive-sound.c"),
   resolve(root, "src/emu/machines/commodore/common/wasm/sid-decimator.c"),
+  resolve(root, "src/emu/machines/commodore/common/wasm/cbm-tape.c"),
+  resolve(root, "src/emu/machines/commodore/common/wasm/cbm-tape-exports.c"),
   resolve(root, "src/emu/machines/common/wasm/audio-channels.c"),
   ...DRIVE8_HOST_SOURCES.map((name) => resolve(root, "src/emu/machines/commodore/common/wasm", name)),
   resolve(root, "src/emu/m6502/wasm/m6502.h"),
@@ -66,6 +69,7 @@ const buildScripts = [
   resolve(__dirname, "z80-condition-exports.cjs"),
   resolve(__dirname, "z80-profile-exports.cjs"),
   resolve(__dirname, "drive8-host-exports.cjs"),
+  resolve(__dirname, "cbm-tape-exports.cjs"),
   resolve(__dirname, "zx-audio-channel-exports.cjs")
 ];
 
@@ -81,6 +85,7 @@ const VIC20_VOLATILE_SYMBOLS = [
   ...M6502_HISTORY_VOLATILE_SYMBOLS,
   ...Z80_PROFILE_VOLATILE_SYMBOLS,
   "vic20ProfileAck",
+  ...TAPE_VOLATILE_SYMBOLS,
   "vic20FrameCompleted",
   // --- The audio mixer's gains and taps, and the sound's output (`vic20-audio.c`); the generators are machine state
   ...KLIVE_AUDIO_CHANNEL_VOLATILE_SYMBOLS,
@@ -117,6 +122,10 @@ const EXPORTS = [
   "vic20ColorRamPtr",
   "vic20PixelsPtr",
   ...drive8HostExports("vic20"),
+  ...tapeExports("vic20"),
+  "vic20CartRomPtr",
+  "vic20CartInsert",
+  "vic20GetCartBlocks",
   "vic20GetScreenWidth",
   "vic20GetScreenHeight",
   "vic20GetFrameCycles",

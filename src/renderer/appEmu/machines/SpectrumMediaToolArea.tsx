@@ -7,7 +7,7 @@ import { useT } from "@common/i18n/useT";
 import { MC_DISK_SUPPORT, MC_SAM_DRIVES, MC_TVC_HBF, MI_C64, MI_SAM_COUPE, MI_TIMEX, MI_VIC20 } from "@common/machines/constants";
 import { decodeCbmDriveStatus } from "@common/commodore/driveStatus";
 import { decodeCbmTapeStatus } from "@common/commodore/tapeStatus";
-import { MEDIA_C64_CARTRIDGE, MEDIA_DOCK, MEDIA_MICRODRIVES, MEDIA_TAPE } from "@common/structs/project-const";
+import { MEDIA_C64_CARTRIDGE, MEDIA_DOCK, MEDIA_MICRODRIVES, MEDIA_TAPE, MEDIA_VIC20_CARTRIDGE } from "@common/structs/project-const";
 import { hasInterface1 } from "@common/machines/interface1";
 import { getTimexModel } from "@emu/machines/timex/timexModels";
 import styles from "./SpectrumMediaToolArea.module.scss";
@@ -52,7 +52,7 @@ export const SpectrumMediaToolArea = () => {
   const cards = isC64
     ? describeC64Media(media, decodeCbmDriveStatus(driveStatus), decodeCbmTapeStatus(tapeStatus), modelId)
     : isVic20
-    ? describeVic20Media(media, decodeCbmDriveStatus(driveStatus))
+    ? describeVic20Media(media, decodeCbmDriveStatus(driveStatus), decodeCbmTapeStatus(tapeStatus))
     : describeSpectrumMedia(media, diskDrives as number, dock, interface1 ? { motors } : undefined);
   return (
     <div className={styles.mediaTools}>
@@ -68,8 +68,8 @@ const MediaCard = ({ card }: { card: SpectrumMediaCard }) => {
   const mainApi = useMainApi();
   const inserted = !!card.fileName;
   const microdrive = (MEDIA_MICRODRIVES as readonly string[]).includes(card.mediaId);
-  // --- A cartridge: the Timex DOCK's or the C64's expansion port's
-  const chip = card.mediaId === MEDIA_DOCK || card.mediaId === MEDIA_C64_CARTRIDGE;
+  // --- A cartridge: the Timex DOCK's, or the one in a Commodore's expansion port
+  const chip = [MEDIA_DOCK, MEDIA_C64_CARTRIDGE, MEDIA_VIC20_CARTRIDGE].includes(card.mediaId);
   const kind =
     card.mediaId === MEDIA_TAPE ? "tape" : chip || microdrive ? "cartridge" : "disk";
   const iconTitle = card.motorOn
@@ -114,7 +114,7 @@ const MediaCard = ({ card }: { card: SpectrumMediaCard }) => {
         />
         {/* --- The drive letter (or Microdrive number), on the drive cards only */}
         {card.driveLetter && <span className={styles.driveLetter}>{card.driveLetter}</span>}
-        {/* --- The C64 Datasette's motor lamp */}
+        {/* --- The Datasette's motor lamp */}
         {card.motorLamp !== undefined && (
           <span
             className={classnames(styles.led, { [styles.ledOn]: card.motorLamp })}

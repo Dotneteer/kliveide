@@ -4,15 +4,16 @@ One C/WASM core for the VIC-20 and the VIC-1001 (`dev/plans/commodore/VIC20.md`,
 `npm run build:vic20-wasm` into `dist/vic20.wasm`. Klive's own code, written from the research pack
 `dev/research/commodore/VIC20.md` (VIC20 §n in the comments). Read `../../common/wasm/README.md` for the shared parts.
 
-**State: step 9h.** It boots every KERNAL to READY in every RAM configuration, its picture is exact to the dot, and it has its sound, its
-control port and drive 8. The table's last column says what is still to come; the steps are the plan's §8.
+**State: step 9i.** It boots every KERNAL to READY in every RAM configuration, its picture is exact to the dot, and it has its sound, its
+control port, drive 8, the Datasette and cartridges. The table's last column says what is still to come; the steps are the plan's §8.
 
 | File | What | Still to come |
 |---|---|---|
 | `vic20/vic20.c` | the translation unit: the master tick, the CPU's bus, the frame loop, the exports, the debugger's shared parts | the debugger proved (9j) |
 | `vic20/vic6561.c` | the VIC 6560/6561: the beam, the fetches, the dots, the light pen | |
-| `vic20/vic20-memory.c` | the RAM blocks, the ROMs, colour RAM, what the VIC sees | cartridges (9i) |
-| `vic20/vic20-input.c` | the keyboard matrix, RESTORE, the VIAs' pins, the control port: joystick, paddles, the light pen | the Datasette (9i) |
+| `vic20/vic20-memory.c` | the RAM blocks, the ROMs, the cartridge, colour RAM, what the VIC sees | |
+| `vic20/vic20-input.c` | the keyboard matrix, RESTORE, the VIAs' pins, the control port: joystick, paddles, the light pen | |
+| `vic20/vic20-tape.c` | the cassette port around the shared deck | |
 | `vic20/vic20-audio.c` | the voices, the noise, the volume, the board's filter, the mixer's four channels, drive 8's sounds | |
 
 ## The hardware model
@@ -44,6 +45,15 @@ control port and drive 8. The table's last column says what is still to come; th
 - **The VIC-20 is at READY before its drive is.** For about 20 frames the DOS still runs its power-on test, and a KERNAL
   that calls it in that time waits for ever at SEARCHING FOR. xvic stops the same way, so the core leaves it so; the
   host's Load and Run waits until the drive's motor has stopped.
+- **The Datasette** is the shared deck (`cbm-tape.c`): the motor is on while VIA1's CA2 is low, PA6 reads low while a key is
+  held, VIA2's PB3 writes and its CA1 reads. A pulse ends with a falling edge, the one the KERNAL times; the line rises halfway
+  through the next pulse, a guess for programs that use the other edge. PB3 is a keyboard line too, so keys
+  scanned while the tape records at READY leave long pulses on it, which a LOAD skips.
+- **The motor stops at once.** The KERNAL turns it off for some 29 000 cycles after a block's second copy and goes on writing (the end marker and 78
+  shorts); those pulses are not recorded. xvic records them. Tapes load both ways (`dev/scripts/vic20-tape-oracle.ts`).
+- **A cartridge** is ROM in BLK1, 2, 3 or 5 (`vic20CartRomPtr`, 32K in that order, then `vic20CartInsert(blocks)`, bits as the RAM's).
+  It wins over RAM in its block and takes no writes. The KERNAL starts one with "A0CBM" at `$A004`, so the host power-cycles
+  after a change. `Vic20CartFile.ts` reads the files.
 
 ## When a register is looked at
 

@@ -48,6 +48,8 @@ import {
   TV_NOISE_MACHINE_IDS,
   ULA_TIMING_MACHINE_IDS,
   MC_C64_PAL_BLEND,
+  MC_VIC20_RAM,
+  MI_VIC20,
   MC_DISK_SUPPORT,
   MC_SCREEN_SIZE,
   MC_SP48_ROM_FILE,
@@ -62,6 +64,7 @@ import {
 } from "@common/machines/constants";
 import { isDivMmcMachine } from "@common/machines/divMmc";
 import { hasInterface1 } from "@common/machines/interface1";
+import { vic20RamBlocks } from "@emu/machines/commodore/vic20/vic20MachineInfo";
 import { getTimexModel, type TimexModelId } from "@emu/machines/timex/timexModels";
 import { createSettingsReader } from "@common/utils/SettingsReader";
 import { BORIEL_INSTALL_FOLDER } from "@main/boriel-integration/boriel-config";
@@ -167,6 +170,7 @@ export type SettingsStateKey =
   | "accent"
   | "z88Lcd"
   | "c64PalBlend"
+  | "vic20Ram"
   | "recordingFps"
   | "recordingQuality"
   | "recordingFormat"
@@ -329,6 +333,16 @@ export const Z88_LCD_OPTIONS = opts([
   ["640x256", lit("640 x 256")],
   ["640x320", lit("640 x 320")],
   ["640x480", lit("640 x 480")]
+]);
+
+/** The VIC-20's RAM expansion (`VIC20_RAM_PRESETS`), each value the blocks it fits */
+const VIC20_RAM_OPTIONS = opts([
+  ["0", "settings.option.vic20Ram.none"],
+  ["1", "settings.option.vic20Ram.3k"],
+  ["2", "settings.option.vic20Ram.8k"],
+  ["6", "settings.option.vic20Ram.16k"],
+  ["14", "settings.option.vic20Ram.24k"],
+  ["31", "settings.option.vic20Ram.all"]
 ]);
 
 /** Every row, in display order within each page */
@@ -1110,6 +1124,20 @@ export const SETTINGS_ROWS: SettingsRow[] = [
     when: { kind: "machine", machineIds: [MI_C64] },
     replaces: "Machine › Commodore 64 › PAL Colour Blending"
   },
+  // --- The memory in the expansion port (`MC_VIC20_RAM`, VIC20.md D-9.2), here for the same menu limit
+  {
+    id: "vic20Ram",
+    page: "machine",
+    groupKey: "settings.group.vic20",
+    titleKey: "settings.machine.vic20Ram.title",
+    descriptionKey: "settings.machine.vic20Ram.description",
+    editor: "select",
+    source: state("vic20Ram"),
+    options: VIC20_RAM_OPTIONS,
+    defaultValue: "0",
+    when: { kind: "machine", machineIds: [MI_VIC20] },
+    replaces: "Machine › RAM Expansion"
+  },
 
   // --- Input
   {
@@ -1525,6 +1553,9 @@ export function readSettingsRowValue(row: SettingsRow, appState: AppState | unde
       return emu?.config?.[MC_SCREEN_SIZE] ?? "640x64";
     case "c64PalBlend":
       return emu?.config?.[MC_C64_PAL_BLEND] === true;
+    // --- A project's own combination of blocks is none of the options: the list then shows no choice
+    case "vic20Ram":
+      return String(vic20RamBlocks(emu?.config?.[MC_VIC20_RAM]));
     case "recordingFps":
       return emu?.screenRecordingFps ?? "native";
     case "recordingQuality":

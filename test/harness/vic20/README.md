@@ -27,6 +27,9 @@ expect(vic.screenText()).toContain(" 5");
 - Drive 8: `mountD64(image)` puts a disk in it and `readDisk()` reads the disk back as a D64; `command(line)` types a line and waits
   for READY, `untilDriveIdle()` until the motor stops. Boot, then wait before the first disk command (the core's README, "The
   hardware model": the DOS is not ready yet).
+- The Datasette: `insertTap(tap)` puts a tape in with PLAY held, `recordTape()` a blank with RECORD, `ejectTape()` takes it out; `recording()` is what the
+  KERNAL wrote, as TAP pulse data, and `tape` the deck's state.
+- `insertCartridge(image)` puts ROM into its blocks; `powerOn()` starts the machine with it.
 - `typeText` types through the matrix (`keys.ts`, read from the running KERNAL).
 - `frame()` is the frame buffer: one colour index a dot, every cycle (4 dots) of every line (284 x 312 on PAL, 260 x 261
   on NTSC).

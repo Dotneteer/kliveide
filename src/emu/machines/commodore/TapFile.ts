@@ -4,8 +4,8 @@
  *
  * A TAP is a 20-byte header ("C64-TAPE-RAW", the version, the platform, the video standard, the data's length)
  * and pulse data: a byte is a pulse's length in units of 8 cycles; $00 is a pulse longer than 255 of them (v0:
- * its length unknown; v1: three bytes, little-endian, give it in cycles). Version 2 (half-waves, the C16's) and
- * the other platforms' tapes are refused: the C64's Datasette plays v0 and v1 (`cbm-tape.c`).
+ * its length unknown; v1: three bytes, little-endian, give it in cycles). Version 2 (half-waves, the C16's) is
+ * refused, and so is a tape of another platform than the machine's (0 C64, 1 VIC-20): `cbm-tape.c` plays v0 and v1.
  *
  * The KERNAL's format at pulse level: three pulse lengths, short, medium and long; a bit is two pulses (0 = S M,
  * 1 = M S), a byte is a marker (L M), eight bits from bit 0 and an odd parity bit. A block is a leader of shorts, a
@@ -22,6 +22,10 @@
 export const TAP_SIGNATURE = "C64-TAPE-RAW";
 export const TAP_HEADER_LENGTH = 20;
 
+/** The platform byte: the computer whose cycles the pulses count */
+export const TAP_PLATFORM_C64 = 0;
+export const TAP_PLATFORM_VIC20 = 1;
+
 /** The cycles a second of the C64's clock, per the TAP's video byte (0 PAL, 1 NTSC, 2 old NTSC, 3 PAL-N) */
 export const TAP_CLOCKS = [985248, 1022730, 1022730, 1023440] as const;
 
@@ -29,26 +33,28 @@ export type TapProblem = "notTap" | "version" | "platform" | "truncated";
 
 export type TapImage = {
   version: 0 | 1;
+  /** Whose Datasette it is for (`TAP_PLATFORM_*`) */
+  platform: number;
   /** 0 PAL, 1 NTSC, 2 old NTSC, 3 PAL-N */
   video: number;
   /** The pulse data, without the header */
   data: Uint8Array;
 };
 
-/** Reads a `.tap` file the C64's Datasette plays: a TAP image, or why it is refused */
-export function readTap(bytes: Uint8Array): TapImage | TapProblem {
+/** Reads a `.tap` file made for `platform`'s Datasette: a TAP image, or why it is refused */
+export function readTap(bytes: Uint8Array, platform = TAP_PLATFORM_C64): TapImage | TapProblem {
   if (bytes.length < TAP_HEADER_LENGTH) return "notTap";
   const signature = String.fromCharCode(...bytes.subarray(0, 12));
   if (signature !== TAP_SIGNATURE) return signature === "C16-TAPE-RAW" ? "platform" : "notTap";
   const version = bytes[12];
   if (version > 1) return "version";
-  if (bytes[13] !== 0) return "platform";
+  if (bytes[13] !== platform) return "platform";
   const declared = (bytes[16] | (bytes[17] << 8) | (bytes[18] << 16) | (bytes[19] << 24)) >>> 0;
   const available = bytes.length - TAP_HEADER_LENGTH;
   if (available === 0 && declared > 0) return "truncated";
   // --- A length larger than the file is common: the data the file has is played
   const length = Math.min(declared || available, available);
-  return { version: version as 0 | 1, video: bytes[14] & 3, data: bytes.slice(TAP_HEADER_LENGTH, TAP_HEADER_LENGTH + length) };
+  return { version: version as 0 | 1, platform, video: bytes[14] & 3, data: bytes.slice(TAP_HEADER_LENGTH, TAP_HEADER_LENGTH + length) };
 }
 
 export function isTapProblem(value: TapImage | TapProblem): value is TapProblem {
@@ -56,11 +62,14 @@ export function isTapProblem(value: TapImage | TapProblem): value is TapProblem 
 }
 
 /** A `.tap` file of pulse data */
-export function writeTap(data: Uint8Array, { version = 1, video = 0 }: { version?: 0 | 1; video?: number } = {}): Uint8Array {
+export function writeTap(
+  data: Uint8Array,
+  { version = 1, platform = TAP_PLATFORM_C64, video = 0 }: { version?: 0 | 1; platform?: number; video?: number } = {}
+): Uint8Array {
   const file = new Uint8Array(TAP_HEADER_LENGTH + data.length);
   for (let i = 0; i < 12; i++) file[i] = TAP_SIGNATURE.charCodeAt(i);
   file[12] = version;
-  file[13] = 0;
+  file[13] = platform;
   file[14] = video;
   file[16] = data.length & 0xff;
   file[17] = (data.length >> 8) & 0xff;

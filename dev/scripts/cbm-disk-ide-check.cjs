@@ -141,19 +141,20 @@ function renamedDisk(image, name) {
   };
 
   const checkIdeViews = async () => {
-    const strip = () =>
-      app.windows().find((w) => w.url().includes("?emu")).evaluate(() =>
+    /** Drive 8's card: beside it, the strip has the machine's Datasette and cartridge port */
+    const strip = async () =>
+      (await app.windows().find((w) => w.url().includes("?emu")).evaluate(() =>
         [...document.querySelectorAll('[class*="_mediaCard_"]')].map((card) => ({
           text: card.innerText.replace(/\s+/g, " "),
           led: !!card.querySelector('[class*="_ledOn_"]')
         }))
-      );
+      )).filter((card) => /^8 /.test(card.text.trim()));
     const idle = await strip();
     check(idle.length === 1 && /formatted\.d64.*T\d+/.test(idle[0].text), `the media strip shows drive 8 with its disk and track (${JSON.stringify(idle.map((c) => c.text))})`);
     await typeLines('LOAD"$",8\n');
     let lit = false;
     for (let i = 0; i < 40 && !lit; i++) {
-      lit = (await strip())[0].led;
+      lit = (await strip())[0]?.led;
       if (!lit) await sleep(150);
     }
     check(lit, "drive 8's LED lights on the strip during LOAD\"$\",8");

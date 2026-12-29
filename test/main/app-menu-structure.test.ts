@@ -357,9 +357,9 @@ describe("the application menu", () => {
     expect(labels(submenu(machine, "Sound"))).toContain("SID Filter");
   });
 
-  it("has the VIC-20's RAM Expansion in the Machine menu itself (VIC20.md, D-9.2)", () => {
+  it("has the VIC-20's devices, and its RAM expansion in Settings (VIC20.md, D-9.2)", () => {
     const machine = menu(buildMenu("vic20", "vic20-pal"), "Machine");
-    expect(labels(machine)).toContain("RAM Expansion");
+    expect(labels(machine)).toEqual(expect.arrayContaining(["Tape", "Disks", "Cartridge", "Input"]));
     expect(labels(machine)).not.toContain("VIC-20");
   });
 

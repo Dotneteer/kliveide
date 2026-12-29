@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { isVic20CartProblem, readVic20Cartridge } from "@emu/machines/commodore/vic20/Vic20CartFile";
+
 import { readTestList, testprogId, VICE_TESTPROGS, type TestprogEntry } from "../c64/viceTestprogs";
 import { createVic20Session, VIC20_RAM, type Vic20Model, type Vic20Session } from "./session";
 
@@ -25,6 +27,9 @@ export function readXvicList(): TestprogEntry[] {
   return readTestList("", XVIC_TESTLIST).filter(e => e.type === "exitcode");
 }
 
+/** An entry that starts from a cartridge names its file after this */
+const MOUNT_CRT = "mountcrt:";
+
 /** The RAM an entry's option asks for */
 const RAM_OPTIONS: Record<string, number> = {
   "vic20-unexp": VIC20_RAM.none,
@@ -42,21 +47,30 @@ const folderOf = (entry: TestprogEntry) => join(VICE_TESTPROGS, entry.folder.sta
 
 /** An entry without a program names its cartridge */
 function vic20TestprogId(entry: TestprogEntry): string {
-  const cartridge = entry.options.find(o => o.startsWith("mountcrt:"));
-  return cartridge ? `${entry.folder}/${cartridge.slice("mountcrt:".length)}` : testprogId(entry);
+  const cartridge = entry.options.find(o => o.startsWith(MOUNT_CRT));
+  return cartridge ? `${entry.folder}/${cartridge.slice(MOUNT_CRT.length)}` : testprogId(entry);
 }
 
 export function runXvicTestprog(entry: TestprogEntry): Vic20TestprogResult {
   const id = vic20TestprogId(entry);
-  const missing = entry.options.find(o => !(o in RAM_OPTIONS) && o !== "expect:error");
+  const cartridge = entry.options.find(o => o.startsWith(MOUNT_CRT))?.slice(MOUNT_CRT.length);
+  const missing = entry.options.find(o => !(o in RAM_OPTIONS) && o !== "expect:error" && !o.startsWith(MOUNT_CRT));
   if (missing) return { entry, id, outcome: "skip", detail: `option ${missing}` };
-  const file = join(folderOf(entry), entry.program);
-  if (!entry.program || !existsSync(file)) return { entry, id, outcome: "skip", detail: "program missing" };
+  const file = join(folderOf(entry), cartridge ?? entry.program);
+  if (!(cartridge ?? entry.program) || !existsSync(file)) return { entry, id, outcome: "skip", detail: "program missing" };
 
   const ram = RAM_OPTIONS[entry.options.find(o => o in RAM_OPTIONS) ?? "vic20-unexp"];
-  const s = boot("pal", ram);
-  s.x.vic20SetDebugCart(1);
-  s.autostartPrg(readFileSync(file));
+  let s: Vic20Session;
+  if (cartridge) {
+    const image = readVic20Cartridge(readFileSync(file), file);
+    if (isVic20CartProblem(image)) return { entry, id, outcome: "fail", detail: `cartridge: ${image.problem}` };
+    s = createVic20Session("pal", ram).insertCartridge(image).powerOn();
+    s.x.vic20SetDebugCart(1);
+  } else {
+    s = boot("pal", ram);
+    s.x.vic20SetDebugCart(1);
+    s.autostartPrg(readFileSync(file));
+  }
   for (let left = Math.max(0, entry.timeout - s.cycles); left > 0 && !s.x.vic20GetDebugExit(); ) {
     left -= s.x.vic20RunUntilExit(Math.min(left, 5_000_000));
   }

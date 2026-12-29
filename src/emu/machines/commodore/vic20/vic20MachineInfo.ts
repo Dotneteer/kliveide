@@ -67,7 +67,7 @@ export const VIC20_RAM_BLK3 = 0x08; // --- $6000-$7FFF
 export const VIC20_RAM_BLK5 = 0x10; // --- $A000-$BFFF
 const VIC20_RAM_ALL = 0x1f;
 
-/** The expansions Machine › RAM Expansion offers (D-9.2): the memory expansion cartridges as sold, and everything */
+/** The expansions Settings › Machine offers (D-9.2): the memory expansion cartridges as sold, and everything */
 export const VIC20_RAM_PRESETS = [
   { id: "none", blocks: 0 },
   { id: "3k", blocks: VIC20_RAM_3K },

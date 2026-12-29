@@ -1156,41 +1156,6 @@
     "context": "Radio item under Machine › SID Filter › Filter Bias (Commodore 64): the filter lets the most high tones through.",
     "maxChars": 25
   },
-  "menu.vic20.ram": "RAM Expansion",
-  "@menu.vic20.ram": {
-    "context": "Machine menu, VIC-20 (a 1980 home computer by Commodore): submenu that chooses the memory cartridge in the expansion port. Choosing one restarts the machine.",
-    "maxChars": 30
-  },
-  "menu.vic20.ram.none": "None",
-  "@menu.vic20.ram.none": {
-    "context": "Machine menu, VIC-20 (a 1980 home computer by Commodore), RAM Expansion submenu, a radio item: no memory cartridge; the machine has its built-in 5K of RAM.",
-    "maxChars": 30
-  },
-  "menu.vic20.ram.3k": "3K",
-  "@menu.vic20.ram.3k": {
-    "context": "Machine menu, VIC-20 (a 1980 home computer by Commodore), RAM Expansion submenu, a radio item: a 3-kilobyte memory cartridge. Keep 3K.",
-    "maxChars": 30
-  },
-  "menu.vic20.ram.8k": "8K",
-  "@menu.vic20.ram.8k": {
-    "context": "Machine menu, VIC-20 (a 1980 home computer by Commodore), RAM Expansion submenu, a radio item: an 8-kilobyte memory cartridge. Keep 8K.",
-    "maxChars": 30
-  },
-  "menu.vic20.ram.16k": "16K",
-  "@menu.vic20.ram.16k": {
-    "context": "Machine menu, VIC-20 (a 1980 home computer by Commodore), RAM Expansion submenu, a radio item: a 16-kilobyte memory cartridge. Keep 16K.",
-    "maxChars": 30
-  },
-  "menu.vic20.ram.24k": "24K",
-  "@menu.vic20.ram.24k": {
-    "context": "Machine menu, VIC-20 (a 1980 home computer by Commodore), RAM Expansion submenu, a radio item: 24 kilobytes of memory. Keep 24K.",
-    "maxChars": 30
-  },
-  "menu.vic20.ram.all": "All (35K)",
-  "@menu.vic20.ram.all": {
-    "context": "Machine menu, VIC-20 (a 1980 home computer by Commodore), RAM Expansion submenu, a radio item: RAM in every block of the expansion port, 35 kilobytes in all. Keep 35K.",
-    "maxChars": 30
-  },
   "menu.vic20.controlPort": "Control Port",
   "@menu.vic20.controlPort": {
     "context": "Machine › Input, VIC-20 (a 1980 home computer by Commodore): submenu choosing what is plugged into the machine's only joystick socket (a joystick, paddles, a light pen, or nothing).",

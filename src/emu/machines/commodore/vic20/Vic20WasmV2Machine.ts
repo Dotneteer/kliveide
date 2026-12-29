@@ -9,6 +9,7 @@ import type { MessengerBase } from "@common/messaging/MessengerBase";
 import type { PartitionInfoSet, PartitionKind } from "@common/annotations/partitionInfo";
 import {
   VIC20_MAP_BASIC,
+  VIC20_MAP_CART,
   VIC20_MAP_CHAR,
   VIC20_MAP_KERNAL,
   VIC20_PARTITIONS,
@@ -20,6 +21,7 @@ import {
   VIC20_PARTITION_RAM
 } from "@common/commodore/vic20Partitions";
 import { MC_VIC20_DRIVE_SOUND, MC_VIC20_PORT_DEVICE, MC_VIC20_RAM } from "@common/machines/constants";
+import { MEDIA_VIC20_CARTRIDGE } from "@common/structs/project-const";
 import { IMemorySection, MemorySectionType } from "@abstractions/MemorySection";
 import { createFixedAudioMixer, VIC20_AUDIO_CHANNELS } from "@emu/machines/audioChannelTables";
 import {
@@ -39,6 +41,8 @@ import {
 import { writeCoreBytes } from "@emu/machines/reverse/coreMemoryWrites";
 
 import { CbmMachineBase } from "../CbmMachineBase";
+import { TAP_PLATFORM_VIC20 } from "../TapFile";
+import { placeVic20Cartridge, type Vic20CartImage } from "./Vic20CartFile";
 import { Vic20KeyCode, VIC20_RESTORE_CODE } from "./Vic20KeyCode";
 import { vic20KeyMappings } from "./Vic20KeyMappings";
 import { vic20RamBlocks, VIC20_TIMINGS, type Vic20Timing } from "./vic20MachineInfo";
@@ -51,13 +55,16 @@ import { loadVic20Wasm, type Vic20WasmLoaderOptions, type Vic20WasmRuntime } fro
  * The VIC-20 in the IDE (`dev/plans/commodore/VIC20.md`, step 9d): the host of the WASM core (`wasm/vic20/vic20.c`).
  * `CbmMachineBase.ts` has what the Commodore machines share. Here is the VIC-20's own: it loads the core and the
  * model's ROMs, fits the RAM expansion, crops the TV window out of the core's frame buffer and maps its colour indices
- * to RGBA, puts host keys on the keyboard matrix, and plugs the host's joystick and mouse into the control port.
+ * to RGBA, puts host keys on the keyboard matrix, plugs the host's joystick and mouse into the control port, and a cartridge
+ * into the expansion port.
  *
- * Still to come, each in its step: the Datasette and cartridges (9i),
- * the history, state files and reverse debugging (9j), Run (9k).
+ * Still to come, each in its step: the history, state files and reverse debugging (9j), Run (9k).
  */
 
-/** The three KERNALs' loop waiting for a key (`test/vic20-hw/boot.test.ts` finds it by running them) */
+/**
+ * The three KERNALs' loop waiting for a key (`test/vic20-hw/boot.test.ts` finds it by running them). A tape's program loads as
+ * soon as it is found: unlike the C64's, they do not wait for C= (`test/vic20-hw/tape.test.ts`)
+ */
 const VIC20_KERNAL = { keyWait: { from: 0xe5e8, to: 0xe5ef } };
 
 /** The colour RAM on the CPU's bus: 1K of nybbles at $9400 */
@@ -103,9 +110,11 @@ export class Vic20WasmV2Machine
   protected get hasDrive8(): boolean {
     return true;
   }
-  /** The Datasette comes with step 9i */
   protected get hasDatasette(): boolean {
-    return false;
+    return true;
+  }
+  protected override get tapeHeader(): { platform: number; video: number } {
+    return { platform: TAP_PLATFORM_VIC20, video: this.profile.timing === "pal" ? 0 : 1 };
   }
 
   /** The core's own exports; undefined until `setup` loads it */
@@ -176,8 +185,35 @@ export class Vic20WasmV2Machine
 
   protected powerOnCore(): void {
     const core = this.requireRuntime().exports;
+    this.insertCartridge(this.getMachineProperty(MEDIA_VIC20_CARTRIDGE));
     core.vic20Init(this.profile.chip, this.ramBlocks);
     core.vic20SetDrive8(this.hasDrive8 ? 1 : 0);
+  }
+
+  // ==========================================================================================
+  // The cartridge (`Vic20CartFile.ts`; D-9.4)
+
+  override setMachineProperty(key: string, value?: any): void {
+    super.setMachineProperty(key, value);
+    if (key === MEDIA_VIC20_CARTRIDGE) this.insertCartridge(value);
+  }
+
+  /**
+   * A cartridge (a `Vic20CartImage` from the media store) into the expansion port, or out of it. The main process powers the
+   * machine on around a change, so an autostart cartridge starts with it
+   */
+  private insertCartridge(value: unknown): void {
+    const runtime = this.runtime;
+    if (!runtime) return;
+    const image = value as Vic20CartImage | undefined;
+    const { blocks, rom } = placeVic20Cartridge(image?.chips ? image : { name: "", chips: [] });
+    writeCoreBytes(runtime, runtime.cartRom, rom);
+    runtime.exports.vic20CartInsert(blocks);
+  }
+
+  /** The blocks a cartridge holds, in the RAM expansion's bits (`VIC20_RAM_*`); 0 without one */
+  get cartridgeBlocks(): number {
+    return this.core?.vic20GetCartBlocks() ?? 0;
   }
 
   // ==========================================================================================
@@ -399,13 +435,13 @@ export class Vic20WasmV2Machine
     ]);
   }
 
-  /** The 64K as eight 8K slots: a slot is ROM when its first page is the character ROM, BASIC or the KERNAL */
+  /** The 64K as eight 8K slots: a slot is ROM when its first page is the character ROM, a cartridge, BASIC or the KERNAL */
   getRomFlags(): boolean[] {
     const core = this.core;
     return [0, 1, 2, 3, 4, 5, 6, 7].map((slot) => {
       if (!core) return slot === 4 || slot === 6 || slot === 7;
       const kind = core.vic20GetMap(slot * 8);
-      return kind === VIC20_MAP_CHAR || kind === VIC20_MAP_BASIC || kind === VIC20_MAP_KERNAL;
+      return [VIC20_MAP_CHAR, VIC20_MAP_BASIC, VIC20_MAP_KERNAL, VIC20_MAP_CART].includes(kind);
     });
   }
 

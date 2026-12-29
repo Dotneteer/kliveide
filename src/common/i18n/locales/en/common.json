@@ -253,6 +253,14 @@
   "@common.filter.c64Cartridges": {
     "context": "File type filter in the Open dialog of the Commodore 64's Machine › Cartridge › Insert: cartridge images (.crt) and raw cartridge ROMs (.bin, .rom). Keep Commodore 64 (the computer's name)."
   },
+  "common.filter.vic20Tapes": "VIC-20 Tapes",
+  "@common.filter.vic20Tapes": {
+    "context": "File type filter in the Open dialog of the Commodore VIC-20's Machine › Tape › Insert: tape images in the TAP format (.tap). Keep VIC-20 (the computer's name)."
+  },
+  "common.filter.vic20Cartridges": "VIC-20 Cartridges",
+  "@common.filter.vic20Cartridges": {
+    "context": "File type filter in the Open dialog of the Commodore VIC-20's Machine › Cartridge › Insert: cartridge images (.crt, .prg) and raw cartridge ROMs (.bin, .rom, .a0 and so on). Keep VIC-20 (the computer's name)."
+  },
   "common.filter.d64Disks": "D64 Disk Images",
   "@common.filter.d64Disks": {
     "context": "File type filter in a Save dialog for a Commodore 1541 disk image in the D64 format (.d64). Keep D64 (a file format's name)."

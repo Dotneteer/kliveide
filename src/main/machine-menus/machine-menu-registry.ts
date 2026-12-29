@@ -31,9 +31,10 @@ import { tvcDiskMenuRenderer, tvcTapeMenuRenderer } from "./tvc-menus";
 import { epDiskMenuRenderer, epHardwareRenderer } from "./ep-menus";
 import { epTapeMenuRenderer } from "./ep-tape-menus";
 import { c64InputMenuRenderer, c64SoundRenderer } from "./c64-menus";
-import { c64TapeMenuRenderer } from "./c64-tape-menus";
+import { c64TapeMenuRenderer, vic20TapeMenuRenderer } from "./cbm-tape-menus";
 import { c64CartridgeMenuRenderer } from "./c64-cart-menus";
-import { vic20InputMenuRenderer, vic20RamMenuRenderer } from "./vic20-menus";
+import { vic20CartridgeMenuRenderer } from "./vic20-cart-menus";
+import { vic20InputMenuRenderer } from "./vic20-menus";
 import { samDiskMenuRenderer, samHardwareRenderer, samTapeMenuRenderer } from "./sam-menus";
 import { scHardwareRenderer } from "./sc-menus";
 import { tec1HardwareRenderer } from "./tec1-menus";
@@ -90,7 +91,7 @@ export const machineMenuRegistry: Record<string, MachineMenuInfo> = {
   },
   [MI_C64]: {
     // --- The control ports (`c64-menus.ts`), drive 8's disk
-    // --- (`cbm-disk-menus.ts`), the Datasette (`c64-tape-menus.ts`, step 7m), the expansion port (`c64-cart-menus.ts`, step 7n)
+    // --- (`cbm-disk-menus.ts`), the Datasette (`cbm-tape-menus.ts`, step 7m), the expansion port (`c64-cart-menus.ts`, step 7n)
     devices: {
       input: combine(c64InputMenuRenderer, mouseMenuRenderer),
       tape: c64TapeMenuRenderer,
@@ -103,9 +104,14 @@ export const machineMenuRegistry: Record<string, MachineMenuInfo> = {
     viewItems: spectrumIdeRenderer
   },
   [MI_VIC20]: {
-    // --- The control port and the memory in the expansion port (`vic20-menus.ts`), drive 8's disk (`cbm-disk-menus.ts`); the other devices come with their steps
-    devices: { input: combine(vic20InputMenuRenderer, mouseMenuRenderer), disks: vic20DiskMenuRenderer },
-    machineItems: vic20RamMenuRenderer
+    // --- The control port (`vic20-menus.ts`), the Datasette (`cbm-tape-menus.ts`), drive 8's disk (`cbm-disk-menus.ts`), the
+    // --- cartridge (`vic20-cart-menus.ts`); the RAM expansion is in Settings › Machine
+    devices: {
+      input: combine(vic20InputMenuRenderer, mouseMenuRenderer),
+      tape: vic20TapeMenuRenderer,
+      disks: vic20DiskMenuRenderer,
+      cartridge: vic20CartridgeMenuRenderer
+    }
   },
   [MI_SAM_COUPE]: {
     // --- The tape, the internal drives and their disks, the mouse and the ROM version (`sam-menus.ts`)

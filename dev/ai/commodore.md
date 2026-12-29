@@ -22,16 +22,17 @@ The plans hold the full record: `dev/plans/commodore/COMMODORE_PLAN.md` (the pha
   its harness `test/harness/vic20/`, its tests `test/vic20-hw/`. The VIC is judged by real chips' dumps and xvic's pictures and recordings
   (`test/vic20-hw/xvic-references/README.md`); a real machine's report beats xvic. In the IDE it
   is experimental until step 9n: `Vic20WasmV2Machine.ts` on `CbmMachineBase`, models in `vic20Profiles.ts`, the RAM
-  expansion a machine setting (`MC_VIC20_RAM`, Machine › RAM Expansion), the control port's device another
-  (`MC_VIC20_PORT_DEVICE`, Machine › Input). `node dev/scripts/vic20-ide-check.cjs` types BASIC in
-  the running app; `cbm-disk-ide-check.cjs vic20` (or `c64`) checks drive 8 there.
+  expansion a machine setting (`MC_VIC20_RAM`, Settings › Machine), the cartridge a medium of its own (`MEDIA_VIC20_CARTRIDGE`,
+  `Vic20CartFile.ts`), the control port's device another
+  (`MC_VIC20_PORT_DEVICE`, Machine › Input). `node dev/scripts/vic20-ide-check.cjs` types BASIC, tapes and cartridges in
+  the running app; `dev/scripts/vic20-tape-oracle.ts` exchanges tapes with xvic; `cbm-disk-ide-check.cjs vic20` (or `c64`) checks drive 8 there.
 - **The host:** `C64WasmV2Machine.ts`, on `CbmMachineBase`. A model is a profile (`c64Profiles.ts`): the VIC-II chip and its timing
   (`C64_TIMINGS` in `c64MachineInfo.ts`), the CIAs, the SID, the KERNAL, and the parts the model has
   (keyboard, Datasette, serial port, BASIC). Nothing reads "which C64" from a literal; it comes from the profile.
 - **The ROMs:** committed in `src/public/roms/commodore/`, described by `src/common/commodore/cbmRomSets.json`
   (hashes checked by a test), the provenance in `cbm-roms-readme.txt`. Klive ships them by the author's
   decision (plan D2) and claims no licence.
-- **The IDE:** machine menus `src/main/machine-menus/c64-*.ts`, both machines' drive 8 in `cbm-disk-menus.ts`; panels VIC-II, CIA, SID and 1541 Drive in the
+- **The IDE:** machine menus `src/main/machine-menus/c64-*.ts`, both machines' drive 8 in `cbm-disk-menus.ts` and Datasette in `cbm-tape-menus.ts`; panels VIC-II, CIA, SID and 1541 Drive in the
   Debug activity; the media strip in `src/renderer/appEmu/machines/spectrumMedia.ts`; code placement for
   Run/Debug/export in `src/common/commodore/codePlacement.ts`; the virtual keyboard
   `src/renderer/appEmu/Keyboard/C64Keyboard.tsx`.

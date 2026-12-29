@@ -84,13 +84,6 @@ export function createDeviceMenus(context: MenuContext): MenuItemConstructorOpti
   return result;
 }
 
-/** The machine's own first-level submenus (`machineItems`) */
-export function createMachineItems(context: MenuContext): MenuItemConstructorOptions[] {
-  return tidySeparators(
-    context.machineMenus?.machineItems?.(windowInfoOf(context), context.currentMachine, context.currentModel) ?? []
-  ) as MenuItemConstructorOptions[];
-}
-
 /** The machine's own hardware actions, in a submenu named after it */
 export function createHardwareMenu(context: MenuContext): MenuItemConstructorOptions[] {
   const content = submenuContent(
@@ -248,7 +241,6 @@ export function createMachineMenu(context: MenuContext): MenuItemConstructorOpti
     { id: "sound_level", label: t("menu.machine.sound"), submenu: createSoundMenu(context) },
     { type: "separator" },
     ...createDeviceMenus(context),
-    ...createMachineItems(context),
     ...createHardwareMenu(context),
     { type: "separator" },
     ...createRecordMenu(context)

@@ -182,6 +182,14 @@
   "@messages.c64.cannotInsertCartridge": {
     "context": "Title of an error box: the Commodore 64 cartridge file could not be inserted."
   },
+  "messages.vic20.insertCartridge": "Insert a VIC-20 Cartridge",
+  "@messages.vic20.insertCartridge": {
+    "context": "Title of an Open File dialog picking a cartridge for the Commodore VIC-20 (.crt, a raw ROM image or a .prg). Keep VIC-20 (the computer's name)."
+  },
+  "messages.vic20.cannotInsertCartridge": "Cannot insert the cartridge",
+  "@messages.vic20.cannotInsertCartridge": {
+    "context": "Title of an error box: the Commodore VIC-20 cartridge file could not be inserted."
+  },
   "messages.c64.noBasic": "The {model} has no BASIC to start a program from. Insert a cartridge (.crt) instead.",
   "@messages.c64.noBasic": {
     "context": "Error: Run, Debug or opening a program file on a Commodore model without BASIC (the C64 Games System, which starts only cartridges). {model} is the model's product name, e.g. 'C64 Games System'.",

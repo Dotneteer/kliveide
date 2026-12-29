@@ -110,7 +110,7 @@ machine into the IDE early (9d), so everything after can be seen running.
 | **9f Sound** ✅ | The three shift-register voices and the noise LFSR (V3), volume and its clicks, band-limiting to the host's rate, four mixer channels. | Klive's test programs measured against xvic's recordings within pinned tolerances, as `sid-oracle.ts` does; the 16 waveforms of VIC20 §2.7 |
 | **9g Input** ✅ | The single control port: joystick across VIA1 and VIA2 (right shares PB7 with the keyboard), two paddles (V5), the light pen from the host mouse; Machine › Input. | `test/vic20-hw/input.test.ts`; `paddlescope` and `joystick` probes agree with xvic |
 | **9h Drive 8** ✅ | The IEC lines on VIA1 and VIA2 with their inversions; the drive's rate against this clock (PAL 16 000 000 / 17 734 475 drive cycles per host cycle, NTSC 14 000 000 / 14 318 181); `CbmDisks`, the Disks menu, the panel, `drive8:` breakpoints. | LOAD, SAVE and the directory through the real DOS; the written D64 equals xvic's after the same commands; Klive's own fast loader ported to the VIC-20 |
-| **9i Tape and cartridges** | The Datasette on VIA1 CA2/PA6 and VIA2 CA1/PB3, TAP with the VIC-20's platform byte, the KERNAL's pulse widths measured (VIC20 OQ9). Cartridges: `.crt` of VICE's `VIC20 CARTRIDGE` kind, raw images, `.prg` at a block's address (D-9.4). | SAVE then LOAD; a tape saved by Klive loads in xvic and the other way round; the testbench's own `.crt` files run; an autostart image boots |
+| **9i Tape and cartridges** ✅ | The Datasette on VIA1 CA2/PA6 and VIA2 CA1/PB3, TAP with the VIC-20's platform byte, the KERNAL's pulse widths measured (VIC20 OQ9). Cartridges: `.crt` of VICE's `VIC20 CARTRIDGE` kind, raw images, `.prg` at a block's address (D-9.4). | SAVE then LOAD; a tape saved by Klive loads in xvic and the other way round; the testbench's own `.crt` files run; an autostart image boots |
 | **9j Debugger, history, state** | The shared debug loop, the 6502 history with this machine's partitions, profile, reverse debugging, state files. The RAM configuration and cartridge are part of the state's identity. | `vic20` is in every cross-core suite the C64 is in, with equivalence proven for both CPUs |
 | **9k Run, Debug, export, projects** | `vic20CodePlacement.ts` (D-9.3), `.basicstart` and `.model VIC20`, `.prg`/`.d64`/`.tap`/`.crt` export, Run from disk and as a cartridge, opening `.prg` and the media files (D-9.5), the New Project template, `klive run --machine vic20`. | A new project runs and stops at a source breakpoint in each RAM configuration; the CLI e2e |
 | **9l Panels and listings** | The VIC panel (beam, geometry, matrix and character addresses, colours, voices, light pen, paddles) and a VIA panel shared with the drive's view, memory partitions, BASIC listing at the three start addresses, KERNAL names checked against this ROM, system variables, the VIC-20 virtual keyboard from its own ROM's tables. | Panels agree with the core's registers after boot; every key types what its cap shows |
@@ -136,8 +136,8 @@ As built:
 - **9d** (2026-12-29): typing BASIC checked in the running app by `dev/scripts/vic20-ide-check.cjs` (PAL and NTSC, unexpanded
   and with 8K), the pictures by eye. The registry entry says only what works: no drive, tape, sound, joystick, history or
   Run, each added by its step; the host creates no `CbmTape` on a model without a Datasette, so the core needs no tape
-  exports before 9i. `MC_VIC20_RAM` is the core's block mask, so a project may fit any combination. RAM Expansion is
-  a first-level submenu (`MachineMenuInfo.machineItems`, new). The palette's facts are VIC20 §8.6; the conversion to RGB is
+  exports before 9i. `MC_VIC20_RAM` is the core's block mask, so a project may fit any combination. RAM Expansion was
+  a first-level submenu until 9i. The palette's facts are VIC20 §8.6; the conversion to RGB is
   shared with the C64 (`cbmColour.ts`). The TV window has equal borders around the text: 224 x 272 on PAL, 208 x 224 on NTSC.
   `project-templates/vic20/default` exists because every registered machine must ship one; a test runs its program, and Run
   refuses it until 9k. The virtual keyboard is off until 9l.
@@ -171,6 +171,15 @@ As built:
   it calls the drive in the first 20 frames after READY**, on xvic too, so the core keeps it and Load and Run waits for the
   drive; Run from disk (9k) must go the same way. Load and Run types `LOAD"*",8` without `,1`, because BASIC's start depends on
   the RAM. The disk menu is `cbm-disk-menus.ts` for both machines, and `cbm-disk-ide-check.cjs vic20` checks the running app.
+- **9i** (2026-12-29): SAVE and LOAD work on all three KERNALs, and `vic20-tape-oracle.ts` exchanges a tape with xvic both ways on
+  PAL and NTSC. OQ9: the pulses are 354, 505 and 672 cycles, the leaders and the format are the C64's, and there is no wait for a key at
+  FOUND (VIC20 §5). **One difference from xvic's recording:** after a block's second copy the KERNAL turns the motor off and
+  writes the end marker and 78 shorts for 29 262 cycles before it turns it on again. xvic keeps them, as a coasting motor would;
+  Klive's deck stops at once and drops them. No loader seen needs them. *Open:* a measured run-down time of a real
+  C2N, before the shared deck (and the C64) models one. Cartridges: `.crt`, raw images whose address comes from the
+  file's name ("-6000", ".a0", else $A000), and `.prg`; a small ROM repeats through its block, and a cartridge wins over RAM. *Not now:*
+  a game split into two files ("-2000" and "-a000") is not put together; a `.crt` holds both. The four `mountcrt:` entries pass,
+  so xvic's list is at 71 of 74. RAM Expansion moved to Settings › Machine, as §11 foresaw: Tape and Cartridge filled the Machine menu.
 
 **What depends on what.** 9b needs nothing. 9c needs 9a. 9d needs 9b and 9c. 9e, 9f, 9g, 9h and 9i are independent of each
 other after 9d, but all of them touch `vic20.c`, so they go one at a time. 9j needs 9h (the second CPU). 9k needs 9j; its
@@ -184,7 +193,7 @@ disk, tape and cartridge parts need 9h and 9i. 9l needs 9e to 9h. 9m needs 9k.
   901486-01, the KERNALs 901486-07 (PAL), -06 (NTSC) and -02 (Japan), the character ROMs 901460-03 and -02 (Japan). They
   fall under D2 (bundled, no licence claimed). The author's VICE 3.9 has all six; their SHA-1s match the research
   pack's (checked 2026-12-29, which answers VIC20 OQ10's first half). *Not now:* the Swedish/Finnish ROMs.
-- **D-9.2 RAM expansion.** *Recommendation:* a machine setting, not more models: Machine › RAM Expansion offers none, 3K, 8K,
+- **D-9.2 RAM expansion.** *Recommendation:* a machine setting, not more models: Settings › Machine (a menu until 9i) offers none, 3K, 8K,
   16K, 24K and "all" (3K + 24K + BLK5). The core takes any combination of blocks; only the presets are in the menu. A
   change restarts the machine. Default: none, as sold.
 - **D-9.3 Code that needs RAM the machine lacks.** *Recommendation:* Run refuses and names the preset that would fit; it
@@ -242,7 +251,7 @@ Read from the pinned testprogs commit on 2026-12-29.
   commands `klive.rundisk`/`klive.runcart` are in users' projects and habits. Commands are widened to the VIC-20; stored
   names stay as they are and the VIC-20 gets its own.
 - **The Machine menu's limit** is thirteen first-level items (`test/main/app-menu-structure.test.ts`, where the VIC-20
-  joins the list). RAM Expansion adds one; if the menu is full, it moves into Settings, as the C64's PAL blend did.
+  joins the list). RAM Expansion moved into Settings in 9i, as the C64's PAL blend did; the VIC-20 now has all thirteen.
 - **Provenance traps** (VIC20 §8): Clock Signal's noise table, and every published palette. Neither is used.
 - **One picture reference, one emulator.** xvic's pictures are an oracle, not hardware. Where the real-chip dumps disagree
   with xvic, the dumps win and the README says so.

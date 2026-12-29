@@ -15,7 +15,7 @@ every Commodore core that includes the file, and none of the others.
 | `drive8-host.h`, `drive8-exports.c`, `drive8-debug.c`, `drive8-coverage.c` | drive 8 in a machine's core: its place on the bus, exports, debugger and coverage | C64, VIC-20 | below |
 | `gcr-disk.c` | the 1541's disk surface, read and write logic | C64, VIC-20 | below |
 | `drive-sound.c` | the 1541's motor and head sounds | C64, VIC-20 | below |
-| `cbm-tape.c` | the Datasette (1530/C2N): TAP playing and recording | C64 (VIC-20, TED later) | below |
+| `cbm-tape.c` | the Datasette (1530/C2N): TAP playing and recording | C64, VIC-20 (TED later) | below |
 
 ## The VIA 6522 (`via6522.c`; `dev/plans/commodore/DRIVE_1541.md` §3, step 6b)
 
@@ -175,9 +175,10 @@ follow the drive while off, so turning them on plays no stale step.
 
 ## The Datasette (`cbm-tape.c`; IDE_INTEGRATION.md step 7m, D-7.16)
 
-One deck per machine, wired by the machine (the C64's `c64-tape.c`): the motor and the write line come from its
+One deck per machine, wired by the machine (the C64's `c64-tape.c`, the VIC-20's `vic20-tape.c`), its exports in
+`cbm-tape-exports.c`: the motor and the write line come from its
 port, the sense line goes back to it, and the end of every pulse is a falling edge on the read line (the C64's CIA1
-/FLAG). The deck is empty, holds PLAY on a tape, or holds RECORD & PLAY on a blank; the tape moves while the motor
+/FLAG, the VIC-20's VIA2 CA1). The deck is empty, holds PLAY on a tape, or holds RECORD & PLAY on a blank; the tape moves while the motor
 runs and a key is held, and the machine calls `cbmTapeCycle` only then (one byte compare per cycle otherwise).
 
 - **Playing**: the TAP's pulse data (the header stays with the host, `TapFile.ts`) is read one pulse at a time:

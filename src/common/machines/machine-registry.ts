@@ -51,6 +51,7 @@ import {
 } from "./constants";
 import {
   MEDIA_C64_CARTRIDGE,
+  MEDIA_VIC20_CARTRIDGE,
   MEDIA_DISK_A,
   MEDIA_DISK_B,
   MEDIA_DOCK,
@@ -922,7 +923,7 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
   },
   {
     // --- `dev/plans/commodore/VIC20.md`: the VIC-20 and the VIC-1001, being built (step 9n takes `experimental` off).
-    // --- Its features come with their steps: tape and cartridges 9i, history and reverse 9j, Run 9k
+    // --- Its features come with their steps: history and reverse 9j, Run 9k
     machineId: MI_VIC20,
     displayName: "VIC-20",
     experimental: true,
@@ -937,8 +938,8 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
       [MF_AUDIO_MIXER]: true
     },
     models: VIC20_MODELS,
-    // --- Drive 8's disk (`CbmDisks.ts`), and its 6502 as the second CPU, as on the C64
-    mediaIds: [MEDIA_DISK_A],
+    // --- The Datasette, drive 8's disk and the cartridge; drive 8's 6502 is the second CPU, as on the C64
+    mediaIds: [MEDIA_TAPE, MEDIA_DISK_A, MEDIA_VIC20_CARTRIDGE],
     cpus: [
       { kind: "m6502", variant: "6502", label: "cpu", index: 0, addressSpace: "cpu" },
       { kind: "m6502", variant: "6502", label: "drive8", index: 1, addressSpace: "drive8" }

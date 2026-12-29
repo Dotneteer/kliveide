@@ -18,13 +18,12 @@ import { Store } from "@state/redux-light";
 import { TapeDataBlock } from "@common/structs/TapeDataBlock";
 import type { ISpectrumPsgDevice } from "@emu/machines/zxSpectrum/ISpectrumPsgDevice";
 import { isZ88IdeMachine } from "@emu/machines/z88/IZ88IdeMachine";
-import { MEDIA_DISK_A, MEDIA_MICRODRIVES, MEDIA_MICRODRIVE_1, MEDIA_MICRODRIVE_2, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_SD_CARD, MEDIA_TAPE, MEDIA_C64_CARTRIDGE } from "@common/structs/project-const";
+import { MEDIA_DISK_A, MEDIA_MICRODRIVES, MEDIA_MICRODRIVE_1, MEDIA_MICRODRIVE_2, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_SD_CARD, MEDIA_TAPE, MEDIA_C64_CARTRIDGE, MEDIA_VIC20_CARTRIDGE } from "@common/structs/project-const";
 import { dockBankOf, parseDckFile } from "@common/timex/dckFile";
 import { isZx8081ProgramFileName, parseZxProgramFile } from "@emu/machines/zx8081/ZxPFile";
 import { ht1080zTapeErrorKey, isHt1080zTapeFor, parseHt1080zTapeFile } from "@emu/machines/ht1080z/Ht1080zTapeFile";
 import { isTvcCasFileName, parseTvcCasFile } from "@emu/machines/tvc/TvcCasFile";
 import {
-  MI_C64,
   MI_ENTERPRISE,
   MI_HT1080Z,
   MI_SCORPION,
@@ -45,7 +44,9 @@ import { detectCasFormat, type CasFormat } from "@emu/machines/casFormat";
 import { getMachineName, machineRegistry } from "@common/machines/machine-registry";
 import { isEpTapeFileName, parseEpTapeFile } from "@emu/machines/enterprise/EpTapeFile";
 import { isTapProblem, readTap } from "@emu/machines/commodore/TapFile";
-import { describeTapProblem } from "@common/commodore/tapProblems";
+import { isVic20CartProblem, readVic20Cartridge } from "@emu/machines/commodore/vic20/Vic20CartFile";
+import { describeVic20CartProblem } from "@common/commodore/vic20CartProblems";
+import { describeTapProblem, tapPlatformOf } from "@common/commodore/tapProblems";
 import { describeCrtProblem } from "@common/commodore/crtProblems";
 import {
   CART_ROMH_BANKS,
@@ -362,6 +363,21 @@ class EmuMessageProcessor {
     await this.restartWithMedia(MEDIA_C64_CARTRIDGE, undefined);
   }
 
+  /** Inserts a VIC-20 cartridge (`dev/plans/commodore/VIC20.md` step 9i), as the C64's: the machine power-cycles with it */
+  async setVic20CartridgeFile(file: string, contents: Uint8Array): Promise<string | undefined> {
+    const image = readVic20Cartridge(contents, file);
+    if (isVic20CartProblem(image)) return describeVic20CartProblem(image, file);
+    mediaStore.addMedia({ id: MEDIA_VIC20_CARTRIDGE, mediaFile: file, mediaContents: image });
+    await this.restartWithMedia(MEDIA_VIC20_CARTRIDGE, image);
+    return undefined;
+  }
+
+  /** Removes the VIC-20's cartridge, from the media store and from a live machine, which power-cycles */
+  async ejectVic20Cartridge(): Promise<void> {
+    mediaStore.addMedia({ id: MEDIA_VIC20_CARTRIDGE, mediaFile: undefined, mediaContents: undefined });
+    await this.restartWithMedia(MEDIA_VIC20_CARTRIDGE, undefined);
+  }
+
   private async restartWithDock(image: unknown): Promise<void> {
     await this.restartWithMedia(MEDIA_DOCK, image);
   }
@@ -412,16 +428,17 @@ class EmuMessageProcessor {
       return;
     }
 
-    // --- A C64 tape (.tap on the C64, `dev/plans/commodore/IDE_INTEGRATION.md` step 7m): the TAP's pulses go into
+    // --- A Commodore tape (.tap on the C64 and the VIC-20, `dev/plans/commodore/IDE_INTEGRATION.md` step 7m): the TAP's pulses go into
     // --- the Datasette with PLAY held (`CbmTape.ts`); before the Spectrum's .tap handling
-    if (this.machineService.getMachineController()?.machine?.machineId === MI_C64 && /\.tap$/i.test(file)) {
-      const tap = readTap(contents);
+    const cbmPlatform = tapPlatformOf(this.machineService.getMachineController()?.machine?.machineId);
+    if (cbmPlatform !== undefined && /\.tap$/i.test(file)) {
+      const tap = readTap(contents, cbmPlatform);
       if (isTapProblem(tap)) {
         if (!suppressError) {
           await createMainApi(this.mainMessenger).displayMessageBox(
             "error",
             t("emu.media.tape.errorTitle"),
-            describeTapProblem(tap, file)
+            describeTapProblem(tap, file, cbmPlatform)
           );
         }
         return;

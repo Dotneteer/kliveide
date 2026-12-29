@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import type { CbmRomId } from "@common/commodore/cbmRoms";
 import { d64ToGcr, HALF_TRACKS, type GcrDisk } from "@emu/machines/commodore/D64File";
+import { isTapProblem, readTap, TAP_PLATFORM_VIC20 } from "@emu/machines/commodore/TapFile";
+import { placeVic20Cartridge, type Vic20CartImage } from "@emu/machines/commodore/vic20/Vic20CartFile";
 
 import { readCbmRom } from "../commodore/roms";
 import { buildTestRom, STORE_ROUTINE, type TestRomOptions } from "../commodore/testRom";
@@ -27,7 +29,7 @@ export type Vic20Model = keyof typeof VIC20_MODELS;
 export const VIC20_RAM = { none: 0, k3: 0x01, blk1: 0x02, blk2: 0x04, blk3: 0x08, blk5: 0x10 } as const;
 
 /** What a 1K page reads (`vic20-memory.c`, VIC20_MAP_*) */
-export const VIC20_MAP = { open: 0, ram: 1, chargen: 2, io: 3, color: 4, basic: 5, kernal: 6 } as const;
+export const VIC20_MAP = { open: 0, ram: 1, chargen: 2, io: 3, color: 4, basic: 5, kernal: 6, cartridge: 7 } as const;
 
 /** The KERNALs' key wait, the same in all three: found by running each to READY */
 export const KERNAL_KEY_WAIT = { from: 0xe5e8, to: 0xe5ef };
@@ -250,6 +252,56 @@ export class Vic20Session {
       if (bits && !(halfTrack & 1)) tracks = halfTrack / 2 + 1;
     }
     return { halfTracks, tracks };
+  }
+
+  /** Puts a `.tap` file into the Datasette and holds PLAY; its header (20 bytes) must be a VIC-20's */
+  insertTap(file: Uint8Array): this {
+    const tap = readTap(file, TAP_PLATFORM_VIC20);
+    if (isTapProblem(tap)) throw new Error(`not a TAP the VIC-20 plays: ${tap}`);
+    new Uint8Array(this.x.memory.buffer, this.x.vic20TapeDataPtr(), tap.data.length).set(tap.data);
+    this.x.vic20TapeInsert(tap.data.length, tap.version);
+    return this;
+  }
+
+  /** RECORD and PLAY on a blank tape */
+  recordTape(): this {
+    this.x.vic20TapeRecord();
+    return this;
+  }
+
+  ejectTape(): this {
+    this.x.vic20TapeEject();
+    return this;
+  }
+
+  /** What was recorded: TAP v1 pulse data */
+  recording(): Uint8Array {
+    return new Uint8Array(this.x.memory.buffer, this.x.vic20TapeRecordingPtr(), this.x.vic20TapeGetRecordingLength()).slice();
+  }
+
+  get tape() {
+    const x = this.x;
+    return {
+      mode: x.vic20TapeGetMode() as number,
+      motor: x.vic20TapeGetMotor() !== 0,
+      cycles: x.vic20TapeGetCycles() as number,
+      ended: x.vic20TapeGetEnded() !== 0,
+      revision: x.vic20TapeGetRecordingRevision() as number
+    };
+  }
+
+  /** Puts a cartridge (`readVic20Cartridge`) into the expansion port; `reset` or the constructor's power-on starts it */
+  insertCartridge(image: Vic20CartImage): this {
+    const { blocks, rom } = placeVic20Cartridge(image);
+    new Uint8Array(this.x.memory.buffer, this.x.vic20CartRomPtr(), rom.length).set(rom);
+    this.x.vic20CartInsert(blocks);
+    return this;
+  }
+
+  /** Power on again, with what is in the ports left there */
+  powerOn(): this {
+    this.x.vic20Init(VIC20_MODELS[this.model].chip, this.ramBlocks);
+    return this;
   }
 
   /** Types a BASIC line and runs until the KERNAL waits for a key again; what drive 8 does takes thousands of frames */

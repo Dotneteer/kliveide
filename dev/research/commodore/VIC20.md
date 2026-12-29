@@ -454,7 +454,12 @@ Rows are VIA2 port B lines (driven), columns port A lines (read).
   long pulses, a header block and a data block, each recorded twice). The C64 KERNAL's tape code
   comes from it. *Inference / common knowledge:* the two are physically compatible, and a C64
   can load a VIC-20 tape file. The pulse thresholds are timed with the VIA timers rather than
-  the CIA, so exact pulse durations differ slightly; this was not measured (OQ9).
+  the CIA, so the pulses differ: see the next point.
+- **Measured (step 9i, OQ9):** a SAVE recorded by xvic 3.9 has means of 354.8, 505.0 and 674.4 cycles for short, medium and long, the same on PAL and
+  NTSC (the C64's are about 382, 531 and 701); Klive's core agrees. The leaders are the C64's: 27136 shorts before the header, 79
+  before a repeat, 5376 before the data. The C64 KERNAL's bands sort these pulses rightly. Unlike the C64's, this
+  KERNAL does not wait for a key after FOUND. After a block's second copy it turns the motor off for about 29 262 cycles and
+  still writes the end marker and 78 shorts in that time; xvic's recording has them. How long a real motor runs on is open.
 - **TAP files:** the VICE TAP format (`C64-TAPE-RAW`) has a platform byte at offset `$0D`
   (1 = VIC-20). Pulse lengths are in machine cycles at 1108405 Hz (PAL) or 1022727 Hz (NTSC)
   ([VICE manual §17](https://vice-emu.sourceforge.io/vice_17.html)).
@@ -687,7 +692,7 @@ chips have nine luma levels.
   as on the C64?). Check the 251027 schematic.
 - **OQ8** *Answered in step 9e, §4.3.* True decoding of `$9000-$93FF`: VIC mirror range, VIA chip-selects, and the read value
   when both VIAs are selected. VICE `via_mapping`, `vic_9000test`.
-- **OQ9** VIC-20 tape pulse widths compared with the C64, and whether every C64 TAP loader is
+- **OQ9** *Answered in step 9i, §5, but for the loaders.* VIC-20 tape pulse widths compared with the C64, and whether every C64 TAP loader is
   usable. Matters for a shared tape module.
 - **OQ10** Recompute CRC32/SHA-1 from good ROM images. Decide how ROMs are obtained (bundling
   rights: the Commodore ROM rights holder must be identified before any bundling).

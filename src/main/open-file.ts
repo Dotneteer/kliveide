@@ -43,7 +43,7 @@ import { c64ModelRefusal, type C64Part } from "@emu/machines/commodore/c64/c64Pr
 import type { CodeToInject } from "@common/abstractions/CodeToInject";
 import { readCbmProgram } from "@common/commodore/programFiles";
 import { isTapProblem, readTap } from "@emu/machines/commodore/TapFile";
-import { describeTapProblem } from "@common/commodore/tapProblems";
+import { describeTapProblem, tapPlatformOf } from "@common/commodore/tapProblems";
 import { getEmuApi } from "@messaging/MainToEmuMessenger";
 import { logEmuEvent } from "./registeredMachines";
 import { insertCbmDiskFromFile } from "./machine-menus/cbm-disk-menus";
@@ -157,8 +157,8 @@ export async function openEmulatorFile(
     error = await loadC64Cartridge(filename);
   } else if (action.kind === "htTape") {
     error = await insertHtTape(filename);
-  } else if (action.kind === "tape" && mainStore.getState()?.emulatorState?.machineId === MI_C64) {
-    error = await loadC64Tape(filename);
+  } else if (action.kind === "tape" && tapPlatformOf(mainStore.getState()?.emulatorState?.machineId) !== undefined) {
+    error = await loadCbmTape(filename);
   } else if (action.kind === "tape") {
     const machineId = mainStore.getState()?.emulatorState?.machineId;
     const machine = machineRegistry.find((m) => m.machineId === machineId);
@@ -353,11 +353,13 @@ async function loadC64Program(filename: string, ext: string): Promise<string | u
 }
 
 /**
- * A `.tap` on the C64 (IDE_INTEGRATION.md step 7m): into the Datasette with PLAY held, then Load and Run (the C64
- * starts and types `LOAD`, then `RUN`). A file the Datasette does not play is refused with the reason.
+ * A `.tap` on the C64 or the VIC-20 (IDE_INTEGRATION.md step 7m): into the Datasette with PLAY held, then Load and Run (the
+ * machine starts and types `LOAD`, then `RUN`). A file the Datasette does not play is refused with the reason.
  */
-async function loadC64Tape(filename: string): Promise<string | undefined> {
-  const refusal = c64Refusal("datasette");
+async function loadCbmTape(filename: string): Promise<string | undefined> {
+  const emu = mainStore.getState()?.emulatorState;
+  const platform = tapPlatformOf(emu?.machineId);
+  const refusal = emu?.machineId === MI_C64 ? c64ModelRefusal(emu.modelId, "datasette") : undefined;
   if (refusal) return refusal;
   let bytes: Uint8Array;
   try {
@@ -365,8 +367,8 @@ async function loadC64Tape(filename: string): Promise<string | undefined> {
   } catch (err) {
     return t("messages.readFileError", { file: filename, error: (err as Error).message });
   }
-  const tap = readTap(bytes);
-  if (isTapProblem(tap)) return describeTapProblem(tap, filename);
+  const tap = readTap(bytes, platform);
+  if (isTapProblem(tap)) return describeTapProblem(tap, filename, platform);
   const error = await setSelectedTapeFile(filename, false);
   if (error) return error;
   await saveKliveProject();

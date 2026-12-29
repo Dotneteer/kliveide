@@ -14,7 +14,7 @@
  * PA4 (left) and PA5 (fire) and VIA2's PB7 (right), the keyboard's line 7 too; two paddles on the VIC's POT inputs, whose
  * buttons are left and right; or a light pen.
  *
- * Not here yet: the Datasette (step 9i). Its lines are released.
+ * The cassette switch reads the deck of `vic20-tape.c`.
  */
 
 /* Pressed keys: bit `pa` of `vic20KeyMatrix[pb]` joins VIA2's port B line `pb` to its port A line `pa` */
@@ -151,7 +151,7 @@ static void vic20IecFromVias(void) {
   vic20Iec.hostData = via6522Cb2(&vic20Via2);
 }
 
-/* VIA1's port A pins: the serial lines' levels, the control port; the cassette switch and the user port released */
+/* VIA1's port A pins: the serial lines' levels, the control port, the cassette switch; the user port released */
 static void vic20UpdateVia1Pins(void) {
   vic20IecFromVias();
   uint8_t pa = 0xFF;
@@ -159,5 +159,6 @@ static void vic20UpdateVia1Pins(void) {
   if (!iecDataLine(&vic20Iec, vic20BusDrive())) pa &= (uint8_t)~0x02u;
   pa &= (uint8_t)~((vic20Joystick & (VIC20_JOY_UP | VIC20_JOY_DOWN | VIC20_JOY_LEFT)) << 2);
   if (vic20PenLow | vic20Vic.penSees | (vic20Joystick & VIC20_JOY_FIRE)) pa &= (uint8_t)~0x20u;
+  if (vic20Tape.mode != CBM_TAPE_EMPTY) pa &= (uint8_t)~0x40u;
   via6522SetPortA(&vic20Via1, pa);
 }

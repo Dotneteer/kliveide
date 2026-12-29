@@ -2,6 +2,10 @@
 # PIN=1 npx tsx --tsconfig build/tsconfig.node.json test/harness/vic20/runViceTestprogs.ts rewrites it.
 ./selftest/vic20-pass.prg
 ./selftest/vic20-fail.prg
+./selftest/vic20-pass.crt
+./selftest/vic20-fail.crt
+VIC20/raminitpattern/ae.crt
+VIC20/raminitpattern/jellymonsters.crt
 VIC20/via_pb7/main.prg
 VIC20/via_pb7/main-exp.prg
 VIC20/via_t1crash/via1crash.prg

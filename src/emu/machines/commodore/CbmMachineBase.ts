@@ -45,6 +45,7 @@ import { WasmProfileSource } from "@emu/machines/profile/WasmProfileSource";
 import { cbmCoreOf, type CbmCore } from "./cbmCore";
 import { CBM_DRIVE_F, readCbmDriveDebugState, readCbmViaDebugState, type CbmDrivePanelState } from "./cbmDriveState";
 import { CbmDisks } from "./CbmDisks";
+import { TAP_PLATFORM_C64 } from "./TapFile";
 import { CbmTape } from "./CbmTape";
 
 /*
@@ -97,7 +98,7 @@ export type CbmKernalPlaces = {
   /** The loop waiting for a key (the screen editor's input) */
   keyWait: { from: number; to: number };
   /** The wait after a tape's FOUND <name>: C= (or Space) goes on, else it times out after ~12 s; absent on
-   * a machine whose Datasette Klive does not run yet */
+   * a machine whose KERNAL loads at once (the VIC-20's) */
   tapeFoundWait?: { from: number; to: number };
 };
 
@@ -128,6 +129,11 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
   /** Whether the model has a serial port, so drive 8, and a cassette port */
   protected abstract get hasDrive8(): boolean;
   protected abstract get hasDatasette(): boolean;
+
+  /** What a `.tap` recorded here says in its header, and whose tapes the deck takes */
+  protected get tapeHeader(): { platform: number; video: number } {
+    return { platform: TAP_PLATFORM_C64, video: 0 };
+  }
 
   /** Powers the loaded core on as this model */
   protected abstract powerOnCore(): void;
@@ -282,7 +288,7 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
     this.disks ??= new CbmDisks(exports, this.requireRuntime());
     if (this.hasDrive8) this.insertDisk(this.getMachineProperty(MEDIA_DISK_A), false);
     if (this.hasDatasette) {
-      this.tape ??= new CbmTape(exports, () => this.clockHz, `${this.reverseCoreId}-tape`);
+      this.tape ??= new CbmTape(exports, () => this.clockHz, `${this.reverseCoreId}-tape`, this.tapeHeader);
       this.tape.insert(this.getMachineProperty(MEDIA_TAPE));
     }
   }

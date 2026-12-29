@@ -1,7 +1,7 @@
 /*
  * The Commodore VIC-20 (`dev/plans/commodore/VIC20.md`, milestone M2). One translation unit: the shared NMOS 6502, the
  * VIC (`vic6561.c`), two VIAs (`via6522.c`), the memory (`vic20-memory.c`), the keyboard and the VIAs' pins
- * (`vic20-input.c`), drive 8's shared block, the frame loop and the exports. Read `../README.md` first.
+ * (`vic20-input.c`), the cassette port (`vic20-tape.c`), drive 8's shared block, the frame loop and the exports. Read `../README.md` first.
  *
  * Klive's own code, written from the research pack `dev/research/commodore/VIC20.md` (cited as VIC20 §n). Built by
  * `dev/scripts/build-vic20-wasm.cjs`.
@@ -42,6 +42,7 @@ static Vic6561 vic20Vic;
 static uint8_t vic20Pixels[VIC6561_MAX_CYCLES * VIC6561_DOTS * VIC6561_MAX_LINES];
 
 #include "vic20-memory.c"
+#include "vic20-tape.c"
 #include "vic20-input.c"
 uint32_t vic20GetCpuHz(void);
 #include "vic20-audio.c"
@@ -132,6 +133,7 @@ static inline uint8_t vic20CpuRead(uint16_t address) {
     case VIC20_MAP_RAM: return vic20Ram[address];
     case VIC20_MAP_KERNAL: return vic20Kernal[address & 0x1FFFu];
     case VIC20_MAP_BASIC: return vic20Basic[address & 0x1FFFu];
+    case VIC20_MAP_CART: return vic20CartRead(address);
     case VIC20_MAP_CHAR: return vic20Chargen[address & 0x0FFFu];
     case VIC20_MAP_IO: return vic20IoRead(address);
     /* Colour RAM has four bits; the bus keeps the VIC's last byte in the others (VIC20 §3.2) */
@@ -225,6 +227,7 @@ static inline __attribute__((always_inline)) void vic20CycleWith(const uint8_t d
   vic20AudioCycle();
   if (profiling) vic20ProfileBefore(c);
   vic20Serve(c);
+  if (vic20Tape.mode != CBM_TAPE_EMPTY) vic20TapeCycle();
   via6522Tick(&vic20Via1);
   via6522Tick(&vic20Via2);
   c->nmi = vic20Via1.irq;
@@ -289,7 +292,16 @@ uint32_t vic20GetMap(uint32_t page) { return vic20Map[page & 63u]; }
 /* The CPU's clock, rounded (VIC20 §1.3): 14.318181 MHz / 14, 4.43361875 MHz / 4 */
 uint32_t vic20GetCpuHz(void) { return vic20Vic.chip == VIC6561_NTSC ? 1022727u : 1108405u; }
 
-/* Power on with the VIC `chip` (VIC6561_*) and the RAM expansion `ramBlocks` (VIC20_RAM_*). The ROMs stay as uploaded */
+/* The cartridge: its ROM goes to `vic20CartRomPtr()` (BLK1, 2, 3 and 5, 8K each), then the blocks it holds go in. The host powers
+   the machine on around a change: the KERNAL looks for an autostart cartridge at $A000 when it starts */
+uint8_t *vic20CartRomPtr(void) { return vic20CartRom; }
+void vic20CartInsert(uint32_t blocks) {
+  vic20CartBlocks = (uint8_t)(blocks & VIC20_CART_BLOCKS);
+  vic20BuildMap();
+}
+uint32_t vic20GetCartBlocks(void) { return vic20CartBlocks; }
+
+/* Power on with the VIC `chip` (VIC6561_*) and the RAM expansion `ramBlocks` (VIC20_RAM_*). The ROMs stay as uploaded, a cartridge and a tape in place */
 void vic20Init(uint32_t chip, uint32_t ramBlocks) {
   vic20RamBlocks = (uint8_t)(ramBlocks & VIC20_RAM_ALL);
   vic20BuildMap();
@@ -297,6 +309,7 @@ void vic20Init(uint32_t chip, uint32_t ramBlocks) {
   m6502Init(&vic20Cpu, M6502_NMOS);
   via6522PowerOn(&vic20Via1);
   via6522PowerOn(&vic20Via2);
+  vic20TapeReset();
   vic6561Reset(&vic20Vic, chip == VIC6561_NTSC ? VIC6561_NTSC : VIC6561_PAL, vic20Pixels);
   vic20AudioReset();
   vic20ClearKeys();
@@ -422,10 +435,11 @@ uint32_t vic20Peek(uint32_t address) {
 #include "../../../../../m6502/wasm/m6502-condition.h"
 #include "../../../../../z80/wasm/z80-condition.c"
 
-/* --- A record's context: the RAM blocks fitted. The map is fixed while the machine runs */
+/* --- A record's context: the RAM blocks fitted and the cartridge's. The map is fixed while the machine runs */
 static inline void vic20HistoryContext(uint8_t *out16) {
   for (uint32_t i = 0; i < 16u; i++) out16[i] = 0;
   out16[0] = vic20RamBlocks;
+  out16[1] = vic20CartBlocks;
 }
 #define M6502_HISTORY_CAPACITY 65536u
 #define M6502_HISTORY_PEEK(address) ((uint8_t)vic20Peek(address))

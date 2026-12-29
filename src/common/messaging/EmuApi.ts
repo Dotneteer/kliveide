@@ -187,6 +187,22 @@ class EmuApiImpl {
   }
 
   /**
+   * Inserts a cartridge into the VIC-20's expansion port (`dev/plans/commodore/VIC20.md` step 9i): a `.crt` file, a raw ROM
+   * image or a `.prg` at a cartridge block's address; a running machine power-cycles
+   * @param _file The cartridge file
+   * @param _contents Its bytes
+   * @returns Why it cannot be inserted, or undefined
+   */
+  async setVic20CartridgeFile(_file: string, _contents: Uint8Array): Promise<string | undefined> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /** Removes the VIC-20's cartridge; a running machine power-cycles */
+  async ejectVic20Cartridge(): Promise<void> {
+    return Promise.reject(new Error(NO_PROXY_ERROR));
+  }
+
+  /**
    * Changes the LCD resolution of the live Cambridge Z88 and hard-resets it, keeping its ROM and its
    * cards with their contents (`applyZ88LcdSize`)
    * @param _screenSize The new `MC_SCREEN_SIZE` value, e.g. "640x200"

@@ -123,12 +123,14 @@ describe("Spectrum media strip", () => {
 
   const noTape: CbmTapeStatus = { held: false, motor: false, recording: false, seconds: 0, totalSeconds: 0 };
 
-  it("shows the VIC-20's drive 8 as the C64's, alone", () => {
+  it("shows the VIC-20's Datasette and drive 8 as the C64's, and its own cartridge", () => {
     const drive = { attached: true, motor: true, led: false, halfTrack: 36 };
-    const media = { diskA: { diskFile: "/d/game.d64" } };
-    const cards = describeVic20Media(media, drive);
-    expect(cards).toEqual(describeC64Media(media, drive, noTape).filter((c) => c.mediaId === "diskA"));
-    expect(cards.map((c) => [c.title, c.fileName, c.track, c.led])).toEqual([[cards[0].title, "game.d64", "19", false]]);
+    const tape = { held: true, motor: true, recording: false, seconds: 65, totalSeconds: 190 };
+    const media = { tape: "/t/game.tap", diskA: { diskFile: "/d/game.d64" }, c64Cartridge: "/c/c64.crt", vic20Cartridge: "/c/omega.crt" };
+    const cards = describeVic20Media(media, drive, tape);
+    expect(cards.map((c) => c.mediaId)).toEqual(["tape", "diskA", "vic20Cartridge"]);
+    expect(cards.slice(0, 2)).toEqual(describeC64Media(media, drive, tape).slice(0, 2));
+    expect(cards[2]).toMatchObject({ title: "Cartridge", fileName: "omega.crt", emptyText: "(no cartridge)" });
   });
 
   it("shows the C64's Datasette, then drive 8 with its motor, LED and track", () => {

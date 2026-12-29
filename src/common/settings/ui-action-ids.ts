@@ -17,6 +17,7 @@ export type UiActionId =
   | "set:accent"
   | "set:z88Lcd"
   | "set:c64PalBlend"
+  | "set:vic20Ram"
   | "set:recordingFps"
   | "set:recordingQuality"
   | "set:recordingFormat"

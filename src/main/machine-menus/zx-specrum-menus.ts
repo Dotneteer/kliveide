@@ -5,7 +5,7 @@ import fs from "fs";
 import type { MachineMenuRenderer, MachineMenuItem } from "@common/machines/info-types";
 import type { AppState } from "@state/AppState";
 
-import { CBM_MACHINE_IDS, MF_TAPE_SUPPORT, MC_DISK_SUPPORT, MC_SP48_ROM_FILE, MI_C64 } from "@common/machines/constants";
+import { CBM_MACHINE_IDS, MF_TAPE_SUPPORT, MC_DISK_SUPPORT, MC_SP48_ROM_FILE } from "@common/machines/constants";
 import { getEmuApi } from "@messaging/MainToEmuMessenger";
 import { getIdeApi } from "@messaging/MainToIdeMessenger";
 import { setVolatileDocStateAction, setMediaAction, incMenuVersionAction } from "@state/actions";
@@ -14,11 +14,12 @@ import { mainStore } from "@main/main-store";
 import { saveKliveProject } from "@main/projects";
 import { logEmuEvent, setMachineType } from "@main/registeredMachines";
 import { dialog, BrowserWindow, app } from "electron";
-import { MEDIA_C64_CARTRIDGE, MEDIA_DISK_A, MEDIA_MICRODRIVES, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_TAPE } from "@common/structs/project-const";
+import { MEDIA_C64_CARTRIDGE, MEDIA_DISK_A, MEDIA_MICRODRIVES, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_TAPE, MEDIA_VIC20_CARTRIDGE } from "@common/structs/project-const";
 import { ejectMicrodrive, selectMicrodriveFile } from "./interface1-menus";
 import { ejectDock, selectDockFile } from "./timex-menus";
 import { ejectCbmDisk, insertCbmDiskFile } from "./cbm-disk-menus";
-import { ejectC64Tape, insertC64TapeFile } from "./c64-tape-menus";
+import { ejectCbmTape, insertCbmTapeFile } from "./cbm-tape-menus";
+import { ejectVic20Cartridge, selectVic20CartridgeFile } from "./vic20-cart-menus";
 import { ejectC64Cartridge, selectC64CartridgeFile } from "./c64-cart-menus";
 import { CREATE_DISK_DIALOG } from "@messaging/dialog-ids";
 import { createBooleanSettingsMenu } from "@main/menus/menu-utils";
@@ -346,14 +347,18 @@ export async function selectMediaFile(browserWindow: BrowserWindow, mediaId: str
     await insertCbmDiskFile(browserWindow);
     return;
   }
-  if (mediaId === MEDIA_TAPE && mainStore.getState().emulatorState?.machineId === MI_C64) {
-    // --- The C64's Datasette (its own Machine menu command saves the project)
-    await insertC64TapeFile(browserWindow);
+  if (mediaId === MEDIA_TAPE && CBM_MACHINE_IDS.includes(mainStore.getState().emulatorState?.machineId ?? "")) {
+    // --- A Commodore machine's Datasette (its own Machine menu command saves the project)
+    await insertCbmTapeFile(browserWindow);
     return;
   }
   if (mediaId === MEDIA_C64_CARTRIDGE) {
     // --- The C64's expansion port (its own Machine menu command saves the project)
     await selectC64CartridgeFile(browserWindow);
+    return;
+  }
+  if (mediaId === MEDIA_VIC20_CARTRIDGE) {
+    await selectVic20CartridgeFile(browserWindow);
     return;
   }
   if (mediaId === MEDIA_DOCK) {
@@ -382,12 +387,16 @@ export async function ejectMediaFile(mediaId: string, browserWindow?: BrowserWin
     await ejectCbmDisk(browserWindow);
     return;
   }
-  if (mediaId === MEDIA_TAPE && mainStore.getState().emulatorState?.machineId === MI_C64) {
-    await ejectC64Tape(true);
+  if (mediaId === MEDIA_TAPE && CBM_MACHINE_IDS.includes(mainStore.getState().emulatorState?.machineId ?? "")) {
+    await ejectCbmTape(true);
     return;
   }
   if (mediaId === MEDIA_C64_CARTRIDGE) {
     await ejectC64Cartridge();
+    return;
+  }
+  if (mediaId === MEDIA_VIC20_CARTRIDGE) {
+    await ejectVic20Cartridge();
     return;
   }
   if (mediaId === MEDIA_DOCK) {

@@ -7,7 +7,8 @@
  * and what the program prints, goes to `VIC20_SHOTS` (default `.local/vic20-ide-check/`), to be checked by eye. Exits 1
  * on failure. The first machine then plays its low and high voices (step 9f), which the IDE's Audio Mixer must show,
  * and has each device of its control port (step 9g) colour the border: the arrow keys play the joystick, the pointer
- * holds the light pen and the captured mouse turns the paddles.
+ * holds the light pen and the captured mouse turns the paddles. Then a program is SAVEd to a blank tape and loaded back from
+ * the .tap that wrote, a cartridge starts itself and is removed (step 9i), and 8K of RAM is fitted in Settings.
  *
  *   npx electron-vite build --config build/electron.vite.config.ts   # out/ must be current
  *   node dev/scripts/vic20-ide-check.cjs
@@ -150,6 +151,98 @@ const cornerColour = (emu) =>
         const turned = await border();
         check(captured && turned !== centred, `${name}: the captured mouse turns the paddles (captured ${captured}; ${centred}; ${turned})`);
         await emu.screenshot({ path: path.join(SHOTS, `${name}-paddles.png`) });
+        await emu.keyboard.press("Control+KeyM");
+        await type(["Escape"]);
+
+        // --- The Datasette (step 9i): RECORD, SAVE, and the file it writes loaded back; the program blackens the border
+        const cards = () =>
+          emu.evaluate(() =>
+            [...document.querySelectorAll('[class*="_mediaCard_"]')].map((card) => ({
+              text: card.innerText.replace(/\s+/g, " "),
+              led: !!card.querySelector('[class*="_ledOn_"]')
+            }))
+          );
+        const until = async (done, tries = 80) => {
+          for (let i = 0; i < tries; i++) {
+            if (await done()) return true;
+            await sleep(250);
+          }
+          return false;
+        };
+        const choose = (file) =>
+          klive.app.evaluate(({ dialog }, chosen) => {
+            globalThis.__vic20Errors ??= [];
+            dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [chosen] });
+            // --- Eject asks first when a file is in the deck: Yes
+            dialog.showMessageBox = async () => ({ response: 0, checkboxChecked: false });
+            dialog.showErrorBox = (_title, content) => void globalThis.__vic20Errors.push(content);
+          }, file);
+        const idle = await cards();
+        check(
+          idle.length === 3 && /\(no tape\)/.test(idle[0].text) && /\(no cartridge\)/.test(idle[2].text),
+          `${name}: the media strip has the Datasette, drive 8 and the cartridge port (${JSON.stringify(idle.map((c) => c.text))})`
+        );
+        await type([..."N,E,W,Enter".split(","), ..."1,Space,P,O,K,E,3,6,8,7,9,Comma,8,Enter".split(",")]);
+        await menu(klive, "vic20_record_tape", { emu: true });
+        await sleep(1000);
+        await type("S,A,V,E,Shift+2,T,Shift+2,Enter".split(","));
+        const tapFile = () => {
+          const found = fs.readdirSync(work, { recursive: true }).find((f) => path.basename(String(f)) === "t.tap");
+          return found && path.join(work, String(found));
+        };
+        // --- The motor stops after the header and after the data: the whole tape has some 20 000 pulses
+        const whole = await until(async () => !!tapFile() && fs.statSync(tapFile()).size > 35_000 && !(await cards())[0].led);
+        const tape = whole ? fs.readFileSync(tapFile()) : Buffer.alloc(20);
+        check(tape.subarray(0, 12).toString("latin1") === "C64-TAPE-RAW" && tape[13] === 1, `${name}: SAVE writes t.tap, a VIC-20's (${tape.length} bytes)`);
+        await menu(klive, "eject_tape", { emu: true });
+        await type("N,E,W,Enter".split(","));
+        check((await border()) !== "0,0,0", `${name}: the border before loading the tape is not black`);
+        await choose(tapFile());
+        await menu(klive, "select_tape_file", { emu: true });
+        await sleep(1000);
+        await menu(klive, "load_tape_program", { emu: true });
+        check(await until(async () => (await cornerColour(emu)) === "0,0,0"), `${name}: Load and Run loads the tape, and its program runs`);
+        await emu.screenshot({ path: path.join(SHOTS, `${name}-tape.png`) });
+
+        // --- The cartridge (step 9i): an autostart ROM blackens the border; Remove boots BASIC
+        const rom = Buffer.alloc(0x2000, 0xff);
+        Buffer.from([0x09, 0xa0, 0x09, 0xa0, 0x41, 0x30, 0xc3, 0xc2, 0xcd, 0xa9, 0x08, 0x8d, 0x0f, 0x90, 0x4c, 0x0e, 0xa0]).copy(rom);
+        const cartFile = path.join(work, "check-a000.bin");
+        fs.writeFileSync(cartFile, rom);
+        await menu(klive, "eject_tape", { emu: true });
+        await choose(tapFile());
+        await menu(klive, "vic20_cart_insert", { emu: true });
+        await sleep(1500);
+        const refused = await klive.app.evaluate(() => globalThis.__vic20Errors);
+        check(refused.length === 1 && /t\.tap/.test(refused[0]), `${name}: a tape is refused as a cartridge (${JSON.stringify(refused)})`);
+        await choose(cartFile);
+        await menu(klive, "vic20_cart_insert", { emu: true });
+        await sleep(4000);
+        check(
+          /check-a000\.bin/.test((await cards())[2].text) && (await cornerColour(emu)) === "0,0,0",
+          `${name}: the cartridge starts itself (${(await cards())[2].text})`
+        );
+        await emu.screenshot({ path: path.join(SHOTS, `${name}-cartridge.png`) });
+        await menu(klive, "vic20_cart_remove", { emu: true });
+        await sleep(4000);
+        check(
+          /\(no cartridge\)/.test((await cards())[2].text) && (await cornerColour(emu)) !== "0,0,0",
+          `${name}: without the cartridge BASIC starts`
+        );
+
+        // --- Settings › Machine › RAM expansion restarts the machine with the memory
+        await menu(klive, "configure_machine", { emu: true, wait: 1500 });
+        await emu.getByTestId("settings-select-vic20Ram").click();
+        await emu.getByRole("option", { name: "8K", exact: true }).click();
+        await sleep(1500);
+        const settings = path.join(SHOTS, `${name}-settings.png`);
+        await emu.screenshot({ path: settings });
+        await emu.keyboard.press("Escape");
+        // --- As after any change of the machine's configuration, it waits to be started
+        await cmd("em-start", 5000);
+        const ram8 = path.join(SHOTS, `${name}-ram8k.png`);
+        await emu.screenshot({ path: ram8 });
+        console.log(`     pictures: ${settings} (RAM expansion: 8K), ${ram8} (11775 BYTES FREE)`);
       }
     } catch (e) {
       check(false, `${name}: ${e.message}`);

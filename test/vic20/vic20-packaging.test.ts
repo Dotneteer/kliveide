@@ -41,9 +41,8 @@ describe("VIC-20 core packaging", () => {
     expect(vic20WasmRequiredExports.filter((name) => !EXPORTS.includes(name))).toEqual([]);
   });
 
-  it("requires every shared export the core has; the Datasette's come with step 9i", () => {
+  it("requires every export the Commodores share", () => {
     const required: readonly string[] = vic20WasmRequiredExports;
-    const missing = cbmCoreExportNames.filter((name) => !required.includes(`vic20${name[0].toUpperCase()}${name.slice(1)}`));
-    expect(missing.filter((name) => !name.startsWith("tape"))).toEqual([]);
+    expect(cbmCoreExportNames.filter((name) => !required.includes(`vic20${name[0].toUpperCase()}${name.slice(1)}`))).toEqual([]);
   });
 });

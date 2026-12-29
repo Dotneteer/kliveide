@@ -35,13 +35,16 @@ export const vic20WasmRequiredExports = [
   "vic20SetJoystick",
   "vic20SetPot",
   "vic20GetPotReads",
+  "vic20CartRomPtr",
+  "vic20CartInsert",
+  "vic20GetCartBlocks",
   "vic20GetAccessLogPtr",
   "vic20GetAccessLogOverflows",
   "vic20BreakpointFlagsPtr",
   "vic20DriveBreakpointFlagsPtr",
   "vic20CondPlanPtr",
   "vic20GetDebugTarget",
-  // --- What the Commodores share (`cbmCore.ts`), without the sound's (step 9f) and the Datasette's (step 9i)
+  // --- What the Commodores share (`cbmCore.ts`)
   "vic20Init",
   "vic20Reset",
   "vic20Peek",
@@ -117,6 +120,19 @@ export const vic20WasmRequiredExports = [
   "vic20DiskIsDirty",
   "vic20DiskClearDirty",
   "vic20DiskIsInserted",
+  "vic20TapeDataPtr",
+  "vic20TapeGetCapacity",
+  "vic20TapeInsert",
+  "vic20TapeRewind",
+  "vic20TapeRecord",
+  "vic20TapeEject",
+  "vic20TapeGetMode",
+  "vic20TapeGetMotor",
+  "vic20TapeGetCycles",
+  "vic20TapeGetEnded",
+  "vic20TapeRecordingPtr",
+  "vic20TapeGetRecordingLength",
+  "vic20TapeGetRecordingRevision",
   // --- The conditions, the execution history (`m6502-history.c`) and the access profile (`z80-profile.c`)
   ...CONDITION_CORE_EXPORTS,
   "m6502HistoryGetHeaderOffset",
@@ -151,6 +167,8 @@ export type Vic20WasmRuntime = {
   readonly kernal: Uint8Array;
   readonly chargen: Uint8Array;
   readonly colorRam: Uint8Array;
+  /** The cartridge's ROM: BLK1, 2, 3 and 5, 8K each */
+  readonly cartRom: Uint8Array;
   /** The frame buffer: one colour index per dot, `vic20GetScreenWidth` × `vic20GetScreenHeight` */
   readonly pixels: Uint8Array;
   /** The current frame's samples the host plays, [left, right] pairs (`vic20-audio.c`) */
@@ -194,6 +212,7 @@ export async function loadVic20Wasm(options: Vic20WasmLoaderOptions = {}): Promi
     kernal: new Uint8Array(buffer, exports.vic20KernalPtr(), 0x2000),
     chargen: new Uint8Array(buffer, exports.vic20ChargenPtr(), 0x1000),
     colorRam: new Uint8Array(buffer, exports.vic20ColorRamPtr(), 0x400),
+    cartRom: new Uint8Array(buffer, exports.vic20CartRomPtr(), 0x8000),
     pixels: new Uint8Array(buffer, exports.vic20PixelsPtr(), VIC20_MAX_PIXELS),
     audioSamples: new Float64Array(buffer, exports.vic20AudioSamplesPtr(), exports.vic20GetAudioSampleCapacity() * 2),
     memoryBuffer: buffer,

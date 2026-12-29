@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { MachineMenuItem } from "@common/machines/info-types";
 
-/* The VIC-20's Machine › RAM Expansion (`dev/plans/commodore/VIC20.md`, D-9.2), Machine › Input (step 9g) and Machine › Disks (9h) menus */
+/* The VIC-20's RAM expansion (`dev/plans/commodore/VIC20.md`, D-9.2) and its Machine › Input (step 9g), Disks (9h), Tape and Cartridge (9i) */
 
-const { state, setMachineType, saveKliveProject, dispatch, issueMachineCommand, setSettingValue, showOpenDialog, setDiskWriteProtection } = vi.hoisted(() => ({
+const { state, setMachineType, saveKliveProject, dispatch, issueMachineCommand, setSettingValue, showOpenDialog, setDiskWriteProtection, setTapeFile, setVic20CartridgeFile, ejectVic20Cartridge } = vi.hoisted(() => ({
   state: {
     emulatorState: { machineId: "vic20", modelId: "vic20-ntsc", config: {} as Record<string, unknown> },
     media: {} as Record<string, unknown>
@@ -14,12 +14,15 @@ const { state, setMachineType, saveKliveProject, dispatch, issueMachineCommand, 
   issueMachineCommand: vi.fn(() => Promise.resolve()),
   setSettingValue: vi.fn(),
   showOpenDialog: vi.fn(() => Promise.resolve({ canceled: true, filePaths: [] })),
-  setDiskWriteProtection: vi.fn(() => Promise.resolve())
+  setDiskWriteProtection: vi.fn(() => Promise.resolve()),
+  setTapeFile: vi.fn(() => Promise.resolve()),
+  setVic20CartridgeFile: vi.fn((): Promise<string | undefined> => Promise.resolve(undefined)),
+  ejectVic20Cartridge: vi.fn(() => Promise.resolve())
 }));
 
 vi.mock("electron", () => ({ app: { getPath: () => "/tmp" }, dialog: { showOpenDialog }, shell: {}, BrowserWindow: class {} }));
 vi.mock("@main/main-store", () => ({ mainStore: { getState: () => state, dispatch } }));
-vi.mock("@messaging/MainToEmuMessenger", () => ({ getEmuApi: () => ({ issueMachineCommand, setDiskWriteProtection }) }));
+vi.mock("@messaging/MainToEmuMessenger", () => ({ getEmuApi: () => ({ issueMachineCommand, setDiskWriteProtection, setTapeFile, setVic20CartridgeFile, ejectVic20Cartridge }) }));
 vi.mock("@main/settings-utils", () => ({ appSettings: {}, saveAppSettings: vi.fn(), getSettingValue: () => undefined, setSettingValue }));
 vi.mock("@messaging/MainToIdeMessenger", () => ({ getIdeApi: vi.fn() }));
 vi.mock("@main/menus/menu-utils", () => ({ createBooleanSettingsMenu: vi.fn(() => ({ id: "fast_load" })) }));
@@ -30,41 +33,29 @@ vi.mock("@main/registeredMachines", () => ({ logEmuEvent: vi.fn(() => Promise.re
 import { MC_VIC20_DRIVE_SOUND, MC_VIC20_PORT_DEVICE, MC_VIC20_RAM, MI_VIC20 } from "@common/machines/constants";
 import { SETTING_EMU_JOYSTICK_BINDINGS } from "@common/settings/setting-const";
 import { machineMenuRegistry } from "@main/machine-menus/machine-menu-registry";
-import { selectMediaFile } from "@main/machine-menus/zx-specrum-menus";
-import { vic20InputMenuRenderer, vic20RamMenuRenderer } from "@main/machine-menus/vic20-menus";
+import { ejectMediaFile, selectMediaFile } from "@main/machine-menus/zx-specrum-menus";
+import { setVic20CartridgeFile as insertCartridgeFile } from "@main/machine-menus/vic20-cart-menus";
+import { setVic20Ram, vic20InputMenuRenderer } from "@main/machine-menus/vic20-menus";
 
-const presets = (config: Record<string, unknown> = {}): MachineMenuItem[] => {
-  const [root] = vic20RamMenuRenderer({} as any, undefined, undefined, config);
-  expect(root.label).toBe("RAM Expansion");
-  return root.submenu as MachineMenuItem[];
-};
 const click = (items: MachineMenuItem[], id: string) => items.find((i) => i.id === id)!.click!({} as any, {} as any, {} as any);
 
-describe("the VIC-20's RAM Expansion menu", () => {
+describe("the VIC-20's RAM expansion setting", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     state.emulatorState.config = {};
   });
 
-  it("offers the presets, none by default", () => {
-    expect(presets().map((i) => i.label)).toEqual(["None", "3K", "8K", "16K", "24K", "All (35K)"]);
-    expect(presets().filter((i) => i.checked).map((i) => i.id)).toEqual(["vic20_ram_none"]);
-    expect(presets({ [MC_VIC20_RAM]: 14 }).filter((i) => i.checked).map((i) => i.id)).toEqual(["vic20_ram_24k"]);
-    // --- A combination that is no preset (BLK5 alone) checks none
-    expect(presets({ [MC_VIC20_RAM]: 16 }).filter((i) => i.checked)).toEqual([]);
-  });
-
   it("restarts the machine with the new RAM and saves it", async () => {
-    await click(presets(), "vic20_ram_8k");
+    await setVic20Ram(2);
     expect(setMachineType).toHaveBeenCalledWith("vic20", "vic20-ntsc", { [MC_VIC20_RAM]: 2 });
     expect(saveKliveProject).toHaveBeenCalled();
   });
 
   it("stores nothing for None, and does nothing for the fitted one", async () => {
     state.emulatorState.config = { [MC_VIC20_RAM]: 2 };
-    await click(presets({ [MC_VIC20_RAM]: 2 }), "vic20_ram_8k");
+    await setVic20Ram(2);
     expect(setMachineType).not.toHaveBeenCalled();
-    await click(presets({ [MC_VIC20_RAM]: 2 }), "vic20_ram_none");
+    await setVic20Ram(0);
     expect(setMachineType).toHaveBeenCalledWith("vic20", "vic20-ntsc", {});
   });
 });
@@ -149,5 +140,52 @@ describe("the VIC-20's Disks menu", () => {
       expect.anything(),
       expect.objectContaining({ filters: expect.arrayContaining([expect.objectContaining({ extensions: ["d64", "g64", "p64", "nib"] })]) })
     );
+  });
+});
+
+describe("the VIC-20's Tape and Cartridge menus", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.media = {};
+  });
+  const items = (device: "tape" | "cartridge") =>
+    machineMenuRegistry[MI_VIC20].devices![device]!({} as any, undefined as any, undefined, {});
+  const ids = (device: "tape" | "cartridge") => items(device).map((i) => i.id).filter(Boolean);
+
+  it("has the C64's Datasette items, its Record under its own id", async () => {
+    expect(ids("tape")).toEqual(["select_tape_file", "load_tape_program", "rewind_tape", "vic20_record_tape", "eject_tape", "fast_load"]);
+    await click(items("tape"), "vic20_record_tape");
+    expect(issueMachineCommand).toHaveBeenCalledWith("custom", "tapeRecord");
+  });
+
+  it("asks for a VIC-20 tape, from the media strip too", async () => {
+    await selectMediaFile({} as any, "tape");
+    expect(showOpenDialog).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ filters: expect.arrayContaining([{ name: "VIC-20 Tapes", extensions: ["tap"] }]) })
+    );
+  });
+
+  it("offers Insert and Remove for the cartridge, without the C64's Run as Cartridge", () => {
+    const shown = () => items("cartridge").filter((i) => i.label).map((i) => [i.label, i.enabled]);
+    expect(shown()).toEqual([["Insert Cartridge...", undefined], ["Remove Cartridge", false]]);
+    state.media = { vic20Cartridge: "/c/omega.crt" };
+    expect(shown()).toEqual([["Change Cartridge (omega.crt)...", undefined], ["Remove Cartridge", true]]);
+  });
+
+  it("asks for a cartridge and takes it out from the media strip", async () => {
+    await selectMediaFile({} as any, "vic20Cartridge");
+    expect(showOpenDialog).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ title: "Insert a VIC-20 Cartridge" }));
+    await ejectMediaFile("vic20Cartridge");
+    expect(ejectVic20Cartridge).toHaveBeenCalled();
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ payload: expect.objectContaining({ id: "vic20Cartridge" }) }));
+  });
+
+  it("keeps the old cartridge when a file is refused, and gives the reason", async () => {
+    setVic20CartridgeFile.mockResolvedValueOnce("not a cartridge");
+    expect(await insertCartridgeFile(__filename, false)).toBe("not a cartridge");
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(await insertCartridgeFile(__filename, false)).toBeUndefined();
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ payload: expect.objectContaining({ id: "vic20Cartridge", value: __filename }) }));
   });
 });
