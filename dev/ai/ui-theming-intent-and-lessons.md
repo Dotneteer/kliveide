@@ -1046,6 +1046,12 @@ the one literal colour in these views (see "Colour That Belongs To The Machine")
 sat beside the list's scrollbar and looked like a second one; its zones were invisible. At `8ch` the
 bands read as bands. Size a vertical overview strip so its content, not its edge, is what you see.
 
+## A Column That Holds A Partition Label Takes Its Width From The Labels
+
+Labels are two or three characters on the banked machines (`R0`, `B12`) and six on the Commodores (`KERNAL`). A listing's
+address column is therefore the machine's longest label plus a fixed part, in `ch`, as the Execution History's
+is; a fixed width puts the address on top of the opcodes.
+
 ## An Event In An Instruction Listing Is A Band, Not A Row Kind Of Its Own
 
 A listing of what the CPU did - the Execution History - interleaves instructions with events that ran

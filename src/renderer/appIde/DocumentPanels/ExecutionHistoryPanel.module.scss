@@ -109,11 +109,10 @@
   color: var(--data-secondary);
 }
 
-/* The partition label (up to 3ch), its colon and four hex digits, with the prefix's own gap */
+/* The partition label, its colon and four hex digits: the panel sets the width from the machine's longest label */
 .address {
   display: flex;
   align-items: center;
-  width: 11ch;
   flex-shrink: 0;
 }
 
