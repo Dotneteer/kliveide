@@ -49,6 +49,7 @@
 /de/get-started/save-and-share/index.html
 /de/get-started/where-next/index.html
 /de/index.html
+/de/unraveling-book-2/index.html
 /de/unraveling-book/index.html
 /de/unraveling-z80/index.html
 /emulator-internals/zx81-display/index.html
@@ -903,6 +904,7 @@
 /en/under-the-hood/emulator-internals/zx81-display/index.html
 /en/under-the-hood/emulator-internals/zx81-tape/index.html
 /en/under-the-hood/index.html
+/en/unraveling-book-2/index.html
 /en/unraveling-book/index.html
 /en/unraveling-z80/index.html
 /en/z88-user-guide/appendix-a-replacing-batteries/index.html
@@ -999,6 +1001,7 @@
 /es/get-started/save-and-share/index.html
 /es/get-started/where-next/index.html
 /es/index.html
+/es/unraveling-book-2/index.html
 /es/unraveling-book/index.html
 /es/unraveling-z80/index.html
 /getting-started/creating-project/index.html
@@ -1039,6 +1042,7 @@
 /hu/get-started/save-and-share/index.html
 /hu/get-started/where-next/index.html
 /hu/index.html
+/hu/unraveling-book-2/index.html
 /hu/unraveling-book/index.html
 /hu/unraveling-z80/index.html
 /index.html
@@ -1059,6 +1063,7 @@
 /pt-BR/get-started/save-and-share/index.html
 /pt-BR/get-started/where-next/index.html
 /pt-BR/index.html
+/pt-BR/unraveling-book-2/index.html
 /pt-BR/unraveling-book/index.html
 /pt-BR/unraveling-z80/index.html
 /pt-PT/get-started/debug-your-program/index.html
@@ -1074,10 +1079,12 @@
 /pt-PT/get-started/save-and-share/index.html
 /pt-PT/get-started/where-next/index.html
 /pt-PT/index.html
+/pt-PT/unraveling-book-2/index.html
 /pt-PT/unraveling-book/index.html
 /pt-PT/unraveling-z80/index.html
 /scripting/overview/index.html
 /scripting/syntax/index.html
+/unraveling-book-2/index.html
 /unraveling-book/index.html
 /unraveling-z80/index.html
 /working-with-ide/automation/index.html

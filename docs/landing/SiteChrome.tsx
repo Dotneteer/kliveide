@@ -1,6 +1,6 @@
 /**
  * The header and footer of the pages that are not documentation: the landing page in every language
- * and the book's page (/unraveling-book/). One header on every page (docs/design.md); the docs' own
+ * and the books' pages (/unraveling-book/, ...). One header on every page (docs/design.md); the docs' own
  * navbar is Nextra's, restyled to match.
  */
 import Link from "next/link";

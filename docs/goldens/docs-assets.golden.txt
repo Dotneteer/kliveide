@@ -20,6 +20,9 @@
 /images/book/08-ula-screen/ula-standard.png
 /images/book/flying-start/intro-message.png
 /images/book/flying-start/print-values.png
+/images/books/unraveling-next-2/cover-1500.webp
+/images/books/unraveling-next-2/cover-240.webp
+/images/books/unraveling-next-2/cover-720.webp
 /images/books/unraveling-next/cover-1500.webp
 /images/books/unraveling-next/cover-240.webp
 /images/books/unraveling-next/cover-720.webp
