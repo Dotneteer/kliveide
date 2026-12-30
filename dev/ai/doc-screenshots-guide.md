@@ -87,6 +87,10 @@ Geometry that is not in settings is set through `app.evaluate` on the `BrowserWi
 cannot overlap the IDE. Screenshots come out at the display's DPR — 2x on a retina Mac,
 matching the 144 dpi of the hand-captured assets.
 
+The harness launches with `--force-color-profile=srgb`. Without it a capture carries the display's own
+profile, and a wide-gamut display shifts saturated colours (the Spectrum's bright red came out as
+250,34,0 instead of 255,0,0).
+
 ## Drive through the IDE's command prompt, not the mouse
 
 The single most useful discovery. The interactive prompt
