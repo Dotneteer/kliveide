@@ -759,6 +759,18 @@
   "@next2Page.meta.description": {
     "context": "The announced book's page's description for search engines and link previews: one sentence that says the book is published in the first quarter of 2027, and nothing more. {book} is its English title and subtitle: 'Unraveling the ZX Spectrum Next, Volume 2: Apps and Games That Own the Machine'."
   },
+  "next2Page.plan": "The PDF will be free to download. The printed book, in colour, will be available on Amazon.",
+  "@next2Page.plan": {
+    "context": "Under the date on the announced book's page: how the book will be available once it is published. Both are in the future: nothing can be downloaded or bought yet. 'PDF' and 'Amazon' are never translated."
+  },
+  "next2Page.toc": "The planned table of contents will be shown here in January 2027.",
+  "@next2Page.toc": {
+    "context": "On the announced book's page, after the sentences about the PDF and the printed book: the book's planned table of contents is added to this page in January 2027. 'Here' is this page."
+  },
+  "next2Page.volume1": "Already published: {book}",
+  "@next2Page.volume1": {
+    "context": "Last line on the announced book's page, which leads to the page of the first volume. {book} is a link with that volume's English subtitle: 'Volume 1: The Hardware, as a Programmer Sees It'."
+  },
   "footer.license": "Klive IDE is free and open source, under the MIT license.",
   "@footer.license": {
     "context": "Footer line. 'Klive IDE' and 'MIT' are never translated."

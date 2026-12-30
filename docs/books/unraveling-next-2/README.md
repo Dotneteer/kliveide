@@ -2,7 +2,9 @@
 
 The announcement of *Unraveling the ZX Spectrum Next, Volume 2: Apps and Games That Own the Machine*,
 coming in the first quarter of 2027. The website shows the title, the subtitle, the cover and that date,
-and nothing else about the book until the author publishes more.
+and on the book's page that the PDF will be free and the printed colour book available on Amazon, that
+the planned table of contents is shown there in January 2027, and a link to Volume 1's
+page. It says nothing else about the book until the author publishes more.
 
 | Here | What it is |
 | --- | --- |
@@ -30,6 +32,11 @@ node -e 'require("./dev/scripts/book-sync.cjs").writeCovers("docs/books/unraveli
 The facts are read in `docs/landing/next-book-2.ts`. The date is in the landing catalog
 (`docs/i18n/landing/`): `book.next2Coming`, on the card and the page, and `next2Page.meta.description`.
 
+## In January 2027: the planned table of contents
+
+The page promises it (`next2Page.toc`). Add the chapters to `book.json`, show them on the page as
+`BookPage.tsx` does ("What is inside", `bk-parts`), and remove `next2Page.toc` from the page and the catalogs.
+
 ## When the date changes
 
 Edit both texts in `en.json`, translate them with `doc:i18n:todo` / `doc:i18n:merge`, and correct the
@@ -41,7 +48,7 @@ date in this file, `docs/design.md` and `dev/ai/docs-site.md`.
 - `book.next2Coming`: on the card, a sentence about the book, as the other rows have (`text` instead of
   `subtitle` and `coming` in `BookCard.tsx`). The row must still tell the two volumes apart, because
   their titles are the same.
-- The page: the announcement gives way to how to get the book, and `next2Page.meta.description` says what
+- The page: the announcement and `next2Page.plan` (the PDF will be free, the print on Amazon) give way to how to get the book, and `next2Page.meta.description` says what
   the book is. `BookPage.tsx` and `Z80BookPage.tsx` are the models.
 - `book.json`, if the page needs more facts; write them with a sync script then, like the other books'.
 - The descriptions of the announcement in `docs/design.md`, `dev/ai/docs-site.md` (D12) and this file.

@@ -577,7 +577,7 @@
 }
 
 /* ------------------------------------------------------------------ the announced book's page (/unraveling-book-2/)
-   --- NextBook2Page.tsx: only the first screen, so the title's column has three lines beside the cover,
+   --- NextBook2Page.tsx: only the first screen, so the title's column has a few lines beside the cover,
    --- and nothing has to share a phone's first screen with a small cover. */
 
 .bk-announced .bk-subtitle {
@@ -590,6 +590,17 @@
   font-size: 1.375rem;
   font-weight: 700;
   line-height: 1.35;
+  color: var(--site-accent);
+}
+
+.bk-plan {
+  max-width: 36rem;
+  margin: 1rem 0 0;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.bk-plan a {
   color: var(--site-accent);
 }
 

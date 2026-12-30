@@ -113,7 +113,8 @@ dark one the way the app derives it; never tune one by hand. The roles:
   the stores are called English.
 - The announced book's page, `/unraveling-book-2/` and `/<lang>/unraveling-book-2/`
   (`landing/NextBook2Page.tsx`), is the other book pages' first screen alone: the cover, the title, the
-  subtitle and when the book comes. The author publishes no other fact yet, so the page adds none; the
+  subtitle, when the book comes, one sentence on how (the PDF free, the colour print on Amazon, both in
+  the future tense), that the planned table of contents is shown there in January 2027, and a link to Volume 1's page. The author publishes no other fact yet, so the page adds none; the
   room is filled by larger lines, and by a larger cover on phones. What to replace when the book is
   published is in `docs/books/unraveling-next-2/README.md`.
 

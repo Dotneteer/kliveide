@@ -1,15 +1,19 @@
 /**
  * The page that announces "Unraveling the ZX Spectrum Next, Volume 2" in every language of the site:
  * /unraveling-book-2/ in English and /<lang>/unraveling-book-2/ in the others. It is the first screen of
- * the other books' pages (BookPage.tsx) and nothing else: the cover, the title, the subtitle and when
- * the book comes. The author publishes no other fact about it yet, so none is added here.
+ * the other books' pages (BookPage.tsx) and nothing else: the cover, the title, the subtitle, when
+ * the book comes, how it will be available (a free PDF, a colour print on Amazon), when its
+ * planned table of contents is shown here, and a link to Volume 1.
+ * The author publishes no other fact about it yet, so none is added here.
  *
  * The title and the subtitle are English everywhere (docs/books/unraveling-next-2/book.json); the rest
  * is the landing catalog's `book.next2Coming` and `next2Page.*`.
  */
+import Link from "next/link";
 import { LOCALES } from "../i18n/locales.mjs";
-import { COVER_RATIO } from "./book";
+import { COVER_RATIO, bookHref, readBook } from "./book";
 import { nextBook2Cover, nextBook2FullTitle, nextBook2Href, readNextBook2 } from "./next-book-2";
+import { rich } from "./book-parts";
 import ImageViewer from "./ImageViewer";
 import GoatCounter from "./GoatCounter";
 import { EVENTS } from "./analytics";
@@ -22,6 +26,11 @@ export default function NextBook2Page({ lang }: Readonly<{ lang: string }>) {
   const t = landingTranslator(lang);
   const book = readNextBook2();
   const fullTitle = nextBook2FullTitle(book);
+  const volume1 = (
+    <Link href={bookHref(lang)} lang="en">
+      {readBook().subtitle}
+    </Link>
+  );
   return (
     <div className="lp bk-announced">
       <SiteHeader lang={lang} pageHref={nextBook2Href} githubEvent={EVENTS.githubNextBook2} />
@@ -43,6 +52,9 @@ export default function NextBook2Page({ lang }: Readonly<{ lang: string }>) {
               {book.subtitle}
             </p>
             <p className="bk-coming">{t("book.next2Coming")}</p>
+            <p className="bk-plan">{t("next2Page.plan")}</p>
+            <p className="bk-plan">{t("next2Page.toc")}</p>
+            <p className="bk-plan">{rich(t("next2Page.volume1"), { book: volume1 })}</p>
           </div>
         </section>
       </main>

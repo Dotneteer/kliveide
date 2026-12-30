@@ -3948,7 +3948,7 @@ drift. Change a neutral or the default accent in the app, and the site changes w
   Measure both edges in the built page after changing the hero's text or the card.
 - **An announced book says when it comes, in bold, where the others say what is free**, and never looks
   like something to get: no button, no disabled button. Two books with one title need the subtitle in
-  the row, in the accessible names and in the page's `<title>`. A page with three facts is one screen
+  the row, in the accessible names and in the page's `<title>`. A page with a few facts is one screen
   with larger lines, never padded with text (`NextBook2Page.tsx`).
 - **A heading that sits in a narrow card is the untranslated name alone**: the book card's heading
   was "Free book: <title>", which fit one line in English and wrapped in German, Spanish, Portuguese
