@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   describeC64Media,
+  describeVic20Media,
   describeSpectrumMedia,
   mediaFileName
 } from "@renderer/appEmu/machines/spectrumMedia";
@@ -13,7 +14,7 @@ import {
   MI_SPECTRUM_3E,
   MI_SPECTRUM_48,
   MI_TIMEX,
-  MI_HT1080Z, MI_TVC, MI_SAM_COUPE, MI_C64,
+  MI_HT1080Z, MI_TVC, MI_SAM_COUPE, MI_C64, MI_VIC20,
   MI_SCORPION,
   MI_Z88
 } from "@common/machines/constants";
@@ -89,8 +90,8 @@ describe("Spectrum media strip", () => {
     expect(describeSpectrumMedia({}, 1).map((c) => c.title)).toEqual(["Tape", "Drive A"]);
   });
 
-  it("registers a switchable strip for the Spectrum models, the HT-1080Z, the TVC, the SAM Coupé and the C64, and keeps the Z88 strip fixed", () => {
-    expect(MEDIA_INFO_MACHINE_IDS).toEqual([MI_SPECTRUM_48, MI_SPECTRUM_128, MI_SPECTRUM_3E, MI_TIMEX, MI_SCORPION, MI_HT1080Z, MI_TVC, MI_SAM_COUPE, MI_C64]);
+  it("registers a switchable strip for the Spectrum models, the HT-1080Z, the TVC, the SAM Coupé, the C64 and the VIC-20, and keeps the Z88 strip fixed", () => {
+    expect(MEDIA_INFO_MACHINE_IDS).toEqual([MI_SPECTRUM_48, MI_SPECTRUM_128, MI_SPECTRUM_3E, MI_TIMEX, MI_SCORPION, MI_HT1080Z, MI_TVC, MI_SAM_COUPE, MI_C64, MI_VIC20]);
     for (const id of MEDIA_INFO_MACHINE_IDS) {
       const entry = machineEmuToolRegistry.find((t) => t.machineId === id);
       expect(entry?.visibilitySetting).toBe(SETTING_EMU_SHOW_MEDIA_INFO);
@@ -121,6 +122,16 @@ describe("Spectrum media strip", () => {
   });
 
   const noTape: CbmTapeStatus = { held: false, motor: false, recording: false, seconds: 0, totalSeconds: 0 };
+
+  it("shows the VIC-20's Datasette and drive 8 as the C64's, and its own cartridge", () => {
+    const drive = { attached: true, motor: true, led: false, halfTrack: 36 };
+    const tape = { held: true, motor: true, recording: false, seconds: 65, totalSeconds: 190 };
+    const media = { tape: "/t/game.tap", diskA: { diskFile: "/d/game.d64" }, c64Cartridge: "/c/c64.crt", vic20Cartridge: "/c/omega.crt" };
+    const cards = describeVic20Media(media, drive, tape);
+    expect(cards.map((c) => c.mediaId)).toEqual(["tape", "diskA", "vic20Cartridge"]);
+    expect(cards.slice(0, 2)).toEqual(describeC64Media(media, drive, tape).slice(0, 2));
+    expect(cards[2]).toMatchObject({ title: "Cartridge", fileName: "omega.crt", emptyText: "(no cartridge)" });
+  });
 
   it("shows the C64's Datasette, then drive 8 with its motor, LED and track", () => {
     const busy = describeC64Media(

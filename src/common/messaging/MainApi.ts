@@ -1,3 +1,4 @@
+import type { CbmRunMachine } from "@common/commodore/programFiles";
 import type { NextSdCardFileResult } from "@common/zxnext/nextSdCardFile";
 import type { NextSdDownloadStatus, NextSdImportResult } from "@common/zxnext/nextSdDownload";
 import { ProjectNodeWithChildren } from "@abstractions/ProjectNode";
@@ -1226,23 +1227,24 @@ class MainApiImpl {
   }
 
   /**
-   * Puts a disk image file into the C64's drive 8: the same path as Machine › Disks › Insert Disk, so the media
+   * Puts a disk image file into the C64's or the VIC-20's drive 8: the same path as Machine › Disks › Insert Disk, so the media
    * state, the media strip and the project follow; the leaving disk's writes are saved first (IDE_INTEGRATION.md
    * step 7l, Run from disk)
    * @param _filename The image's full path (D64, G64, P64 or NIB)
    * @returns An error message, or undefined when the disk went in
    */
-  async insertC64Disk(_filename: string): Promise<string | undefined> {
+  async insertCbmDisk(_filename: string): Promise<string | undefined> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
   /**
-   * Puts the cartridge Run built into the C64's expansion port: the same path as Machine › Cartridge › Insert, so the
+   * Puts the cartridge Run built into the expansion port of the C64 or the VIC-20: the same path as Machine › Cartridge › Insert, so the
    * media state, the media strip and the project follow. A running machine power-cycles with it.
+   * @param _machine The machine the cartridge is for
    * @param _filename The `.crt` file's full path
    * @returns An error message, or undefined when the cartridge went in
    */
-  async insertC64Cartridge(_filename: string): Promise<string | undefined> {
+  async insertCbmCartridge(_machine: CbmRunMachine, _filename: string): Promise<string | undefined> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
@@ -1263,8 +1265,8 @@ class MainApiImpl {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 
-  /** Empties the C64's expansion port, as Machine › Cartridge › Remove does */
-  async removeC64Cartridge(): Promise<void> {
+  /** Empties the expansion port of the C64 or the VIC-20, as Machine › Cartridge › Remove does */
+  async removeCbmCartridge(_machine: CbmRunMachine): Promise<void> {
     return Promise.reject(new Error(NO_PROXY_ERROR));
   }
 

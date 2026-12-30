@@ -13,23 +13,15 @@ import { c64SidFilterBias, C64_SID_FILTER_BIASES, c64SidFilterLinear } from "@em
 import { C64_PORT_DEVICES, c64PortDevice, type C64PortDevice } from "@emu/machines/commodore/c64/c64PortDevices";
 import { getModelConfig } from "@common/machines/machine-registry";
 import { t } from "@common/i18n/i18n";
-import { englishLabel } from "@common/i18n/labels";
 import { JOYSTICK_BINDINGS_DIALOG } from "@common/messaging/dialog-ids";
-import { SETTING_EMU_JOYSTICK_BINDINGS } from "@common/settings/setting-const";
-import {
-  englishSide,
-  JOYSTICK_SIDE_LABELS,
-  JOYSTICK_SIDES,
-  JOYSTICK_SOURCES,
-  normalizeJoystickBindings,
-  type JoystickSide
-} from "@common/settings/joystick-bindings";
+import { JOYSTICK_SIDE_LABELS, JOYSTICK_SIDES, type JoystickSide } from "@common/settings/joystick-bindings";
 import { getEmuApi } from "@messaging/MainToEmuMessenger";
 import { mainStore } from "@main/main-store";
 import { saveKliveProject } from "@main/projects";
 import { logEmuEvent, setMachineType } from "@main/registeredMachines";
-import { getSettingValue, setSettingValue } from "@main/settings-utils";
-import { incMenuVersionAction, setMachineConfigAction } from "@state/actions";
+import { incMenuVersionAction } from "@state/actions";
+
+import { joystickSourceMenu, setConfigLive } from "./cbm-input-items";
 
 /**
  * The palette stage's PAL delay line (`MC_C64_PAL_BLEND`, `dev/plans/commodore/C64.md` §4), which averages each pixel's
@@ -68,7 +60,7 @@ function sidFilterMenu(config: Record<string, unknown> | undefined): MachineMenu
         type: "radio" as const,
         checked: linear === isLinear,
         click: async () => {
-          await setC64SidConfig(MC_C64_SID_FILTER, isLinear ? "linear" : undefined, `sidFilter:${isLinear ? "linear" : "accurate"}`,
+          await setConfigLive(MC_C64_SID_FILTER, isLinear ? "linear" : undefined, `sidFilter:${isLinear ? "linear" : "accurate"}`,
             isLinear ? "SID filter: linear" : "SID filter: accurate");
         }
       })),
@@ -82,28 +74,13 @@ function sidFilterMenu(config: Record<string, unknown> | undefined): MachineMenu
           type: "radio" as const,
           checked: bias === step.value,
           click: async () => {
-            await setC64SidConfig(MC_C64_SID_FILTER_BIAS, step.value || undefined, `sidFilterBias:${step.value}`,
+            await setConfigLive(MC_C64_SID_FILTER_BIAS, step.value || undefined, `sidFilterBias:${step.value}`,
               `SID filter bias: ${step.value}`);
           }
         }))
       }
     ]
   };
-}
-
-/** Sets one SID configuration key (undefined: the default), applies it live and saves it */
-async function setC64SidConfig(key: string, value: unknown, command: string, event: string): Promise<void> {
-  const emulatorState = mainStore.getState()?.emulatorState;
-  if (!emulatorState?.machineId) return;
-  const config = { ...(emulatorState.config ?? getModelConfig(emulatorState.machineId, emulatorState.modelId) ?? {}) };
-  if (value === undefined) delete config[key];
-  else config[key] = value;
-  mainStore.dispatch(setMachineConfigAction(config));
-  await getEmuApi().issueMachineCommand("custom", command);
-  mainStore.dispatch(incMenuVersionAction());
-  await saveKliveProject();
-  // --- The log stays English (D9)
-  await logEmuEvent(event);
 }
 
 /** Sets one configuration key (undefined: the default) and restarts the machine with it */
@@ -132,22 +109,8 @@ export const c64InputMenuRenderer: MachineMenuRenderer = (_windowInfo, _machine,
   const effective = config ?? mainStore.getState()?.emulatorState?.config ?? model?.config;
   const swapped = effective?.[MC_C64_SWAP_PORTS] === true;
   const portOf = (side: JoystickSide) => ((side === "left") !== swapped ? 2 : 1);
-  const bindings = normalizeJoystickBindings(getSettingValue(SETTING_EMU_JOYSTICK_BINDINGS));
-  const sourceMenu = (side: JoystickSide): MachineMenuItem => ({
-    id: `c64_joy_${side}_source`,
-    label: t("menu.c64.portDrivenBy", { port: portOf(side), joystick: JOYSTICK_SIDE_LABELS[side] }),
-    submenu: JOYSTICK_SOURCES.map((option) => ({
-      id: `c64_joy_${side}_source_${option.value}`,
-      label: option.label,
-      type: "radio",
-      checked: bindings[side].source === option.value,
-      click: async () => {
-        setSettingValue(SETTING_EMU_JOYSTICK_BINDINGS, { ...bindings, [side]: { ...bindings[side], source: option.value } });
-        // --- The log stays English (D9)
-        await logEmuEvent(`${englishSide(side)}: ${englishLabel(option).toLowerCase()}`);
-      }
-    }))
-  });
+  const sourceMenu = (side: JoystickSide): MachineMenuItem =>
+    joystickSourceMenu("c64", side, t("menu.c64.portDrivenBy", { port: portOf(side), joystick: JOYSTICK_SIDE_LABELS[side] }));
   // --- Port 2 first: the one games read
   const sides = [...JOYSTICK_SIDES].sort((a, b) => portOf(b) - portOf(a));
   return [
@@ -184,16 +147,8 @@ export const c64InputMenuRenderer: MachineMenuRenderer = (_windowInfo, _machine,
 
 /** Swaps the control ports in the running machine and saves the choice in its configuration */
 async function swapC64Ports(swap: boolean): Promise<void> {
-  const emulatorState = mainStore.getState()?.emulatorState;
-  if (!emulatorState?.machineId) return;
-  const config = { ...(emulatorState.config ?? getModelConfig(emulatorState.machineId, emulatorState.modelId) ?? {}) };
-  if (swap) config[MC_C64_SWAP_PORTS] = true;
-  else delete config[MC_C64_SWAP_PORTS];
-  mainStore.dispatch(setMachineConfigAction(config));
-  await getEmuApi().issueMachineCommand("custom", `swapPorts:${swap ? 1 : 0}`);
-  mainStore.dispatch(incMenuVersionAction());
-  await saveKliveProject();
-  await logEmuEvent(swap ? "Control ports swapped: left joystick on port 1" : "Control ports: left joystick on port 2");
+  await setConfigLive(MC_C64_SWAP_PORTS, swap || undefined, `swapPorts:${swap ? 1 : 0}`,
+    swap ? "Control ports swapped: left joystick on port 1" : "Control ports: left joystick on port 2");
 }
 
 const PORT_DEVICE_KEYS = [MC_C64_PORT1_DEVICE, MC_C64_PORT2_DEVICE] as const;
@@ -225,15 +180,6 @@ const DEVICE_LABELS = {
 
 /** Plugs a device into a control port of the running machine and saves it in its configuration */
 async function plugC64Device(port: 1 | 2, device: C64PortDevice): Promise<void> {
-  const emulatorState = mainStore.getState()?.emulatorState;
-  if (!emulatorState?.machineId) return;
-  const config = { ...(emulatorState.config ?? getModelConfig(emulatorState.machineId, emulatorState.modelId) ?? {}) };
-  if (device === "joystick") delete config[PORT_DEVICE_KEYS[port - 1]];
-  else config[PORT_DEVICE_KEYS[port - 1]] = device;
-  mainStore.dispatch(setMachineConfigAction(config));
-  await getEmuApi().issueMachineCommand("custom", `portDevice:${port}:${device}`);
-  mainStore.dispatch(incMenuVersionAction());
-  await saveKliveProject();
-  // --- The log stays English (D9)
-  await logEmuEvent(`Control port ${port}: ${device === "mouse" ? "1351 mouse" : device}`);
+  await setConfigLive(PORT_DEVICE_KEYS[port - 1], device === "joystick" ? undefined : device, `portDevice:${port}:${device}`,
+    `Control port ${port}: ${device === "mouse" ? "1351 mouse" : device}`);
 }

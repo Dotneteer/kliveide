@@ -106,6 +106,11 @@ these figures.
   `VIC20/unconnected/unconnected.asm` (Hannu Nuotio, 2009) classifies results as "vbus
   (random)", "addr MSB" or "ROM". CLK returns `0xFF` for unmapped reads (`Vic20.cpp`,
   `perform`), and chips does not model it.
+- *Measured (step 9e, 2026-12-29), from `split-tests/timing`'s dumps of four real chips:* the CPU sees the window's first matrix
+  fetch in cycle `$9000` + 4 of the raster register's line on PAL and `$9000` + 41 on NTSC, the character fetch in the next.
+  While the VIC fetches nothing, `$9100` and `$9200` read `$91` and `$92` on a 6560-101, a 6561E and one 6561-101, `$20` on a
+  6560 and another 6561-101. `unconnected.prg`: `$0400` and `$9100` read the VIC's bus, `$2300`, `$9912` and `$9D34` the
+  address's high byte, the CPU's own last byte. So there are two buses, not one.
 
 ### §2.3 Frame geometry
 
@@ -122,6 +127,12 @@ these figures.
   late. With interlace on, one field shows the delay and the other does not. So the late
   update happens at the start of a frame, not of a field (VICE testprogs
   `VIC20/vic_line0/readme.txt`).
+- *Settled (step 9e) by the scans of a real 6560* (`vic_interlace/interlace_2021-08-16`): the vertical reset comes in the middle
+  of a line. Without interlace line 261 lasts 33 cycles and line 0 the other 32. With it, the top field's line 0 has 32
+  cycles and its lines 1-262 are complete; the bottom field's lines 0-261 are complete and line 262 has 33: 525 x 65 cycles.
+  PAL's lines are all 71 cycles, and bit 7 of `$9000` does nothing there.
+- *When each register acts in mid-line*, as xvic 3.9 shows it, and where real machines contradict xvic (a line too wide, a
+  window past the frame's end): `src/emu/machines/commodore/vic20/wasm/README.md`, "When a register is looked at".
 
 ### §2.4 Registers ($9000-$900F, mirrored through $9000-$90FF)
 
@@ -184,11 +195,16 @@ cross-checked against CLK `MOS6560::write` and chips `_m6561_regs_dirty`.
   the last line (`mos6560_device::lp_w`, the light pen logic in `raster`). CLK has the light pen
   only as a TODO. The MiSTer core's header says its light pen "may not be correct"
   (`rtl/m6561.vhd`).
+- *Measured (step 9e), from `split-tests/lightpen`'s dumps:* X = 2 (h + 1) + 1, where h is the cycle counted as `$9000` counts it
+  and the cycle is the one after the write that lowered the line; Y = line / 2. Once a field. Nothing latches from cycle 2 of
+  the last line until the vertical reset; a line still low then latches in the cycle after it, and the registers show it
+  another cycle later, bit 0 of X one more (7 on PAL, `$81` on NTSC).
 - **POT X/Y** (`$9008/$9009`) are 8-bit A/D converters with two paddles on the joystick port
   ([Wikipedia](https://en.wikipedia.org/wiki/MOS_Technology_VIC)). The paddle fire buttons share
   joystick left (VIA1 PA4) and right (VIA2 PB7). *Inference* from the shared lines; VICE has a
   `vic_paddles/` and a `paddlescope/` test. MAME reads them through callbacks. CLK and the MiSTer
-  core do not implement them. The conversion rate and timing were not found (OQ4).
+  core do not implement them. A conversion takes 512 cycles; the rest of its timing was not found (OQ4). An input with nothing on
+  it reads `$FF` on xvic.
 
 ### §2.7 Sound
 
@@ -227,6 +243,10 @@ volume. Writing 0 to a voice register turns it off.
   `sample*volume + volume/16` and notes "what's the real ratio of this stuff?". Every volume
   change makes a click, which allows 4-bit sample playback through `$900E`
   ([vgmpf](https://www.vgmpf.com/Wiki/index.php?title=6560)).
+- *Measured (step 9f, 2026-12-29) on xvic 3.9:* a ring step lasts 127 less the value, 128 for `$7F`, times 16, 8 or 4 cycles, which
+  is the die-shot reload, MAME's too. The noise register steps every 2 cycles times its counter's period and gives the bits
+  of the XNOR taps above from power-on. The level is a function of (7 x the high voices + 1) x volume that saturates; the
+  output filter is a low-pass at 0.1 ms and a high-pass at 1 ms. No real machine was measured.
 - No VIC register reflects the noise output, so it cannot be tested by software, only by ear or
   recording (VICE feature request #328).
 
@@ -295,7 +315,7 @@ cannot be switched out from the expansion port (Tynemouth).
 
 | Configuration | BASIC start | Screen | Colour | Notes |
 |---|---|---|---|---|
-| Unexpanded (5K) | `$1001` | `$1E00` | `$9600` | 3583 bytes free (well known; *unverified* here) |
+| Unexpanded (5K) | `$1001` | `$1E00` | `$9600` | 3583 bytes free (confirmed by running the ROMs) |
 | +3K (VIC-1210, Super Expander) | `$0401` | `$1E00` | `$9600` | |
 | +8K or more in BLK1 | `$1201` | `$1000` | `$9400` | the screen moves down because the VIC cannot see BLK1 |
 
@@ -386,6 +406,11 @@ and the [Power20 table](https://infinite-loop.at/Power20/Documentation/Power20-R
 
 ### §4.3 Mirroring and decoding (disagreement)
 
+*Settled in step 9e (OQ8):* A8 = A9 = 0 selects the VIC, A4 VIA1, A5 VIA2, independently; a read ANDs them, a write reaches all.
+`$9200` reads the open bus on the real chips of `split-tests/timing`, so the VIC does not answer there. `via_mapping` and `via_wrap`
+pass. That `$9010-$903F` reach the VIC as well was read off xvic 3.9 by running it; no real machine's dump covers it.
+
+
 - CLK: in `$9000-$93FF`, the VIC is selected when A8 = 0, VIA1 when A4 = 1 and VIA2 when A5 = 1.
   When both A4 and A5 are set, both VIAs answer and the results are ANDed (`perform`).
 - MAME maps VIA1 at `$9010-$901F` and VIA2 at `$9020-$902F`, each with `mirror(0x3c0)`, and
@@ -401,6 +426,23 @@ the top side, together with the 9 V AC and reset pins
 ([Denial wiki](https://sleepingelephant.com/denial/wiki/index.php/Versatile_Interface_Adapter);
 Tynemouth). This is the RS-232 port at TTL levels.
 
+### §4.5 The keyboard matrix
+
+Read from the running KERNALs (step 9c): each position pressed at the READY prompt, named by the PETSCII code in the
+keyboard buffer, or by its bit in `$028D` for SHIFT (1), CBM (2) and CTRL (4). The same on 901486-07 and 901486-02.
+Rows are VIA2 port B lines (driven), columns port A lines (read).
+
+| | PA0 | PA1 | PA2 | PA3 | PA4 | PA5 | PA6 | PA7 |
+|---|---|---|---|---|---|---|---|---|
+| PB0 | 1 | 3 | 5 | 7 | 9 | + | £ | DEL |
+| PB1 | ← | W | R | Y | I | P | * | RETURN |
+| PB2 | CTRL | A | D | G | J | L | ; | CRSR right |
+| PB3 | STOP | left SHIFT | X | V | N | , | / | CRSR down |
+| PB4 | space | Z | C | B | M | . | right SHIFT | F1 |
+| PB5 | CBM | S | F | H | K | : | = | F3 |
+| PB6 | Q | E | T | U | O | @ | ↑ | F5 |
+| PB7 | 2 | 4 | 6 | 8 | 0 | - | HOME | F7 |
+
 ---
 
 ## §5 Tape (C2N / 1530 Datassette)
@@ -412,7 +454,12 @@ Tynemouth). This is the RS-232 port at TTL levels.
   long pulses, a header block and a data block, each recorded twice). The C64 KERNAL's tape code
   comes from it. *Inference / common knowledge:* the two are physically compatible, and a C64
   can load a VIC-20 tape file. The pulse thresholds are timed with the VIA timers rather than
-  the CIA, so exact pulse durations differ slightly; this was not measured (OQ9).
+  the CIA, so the pulses differ: see the next point.
+- **Measured (step 9i, OQ9):** a SAVE recorded by xvic 3.9 has means of 354.8, 505.0 and 674.4 cycles for short, medium and long, the same on PAL and
+  NTSC (the C64's are about 382, 531 and 701); Klive's core agrees. The leaders are the C64's: 27136 shorts before the header, 79
+  before a repeat, 5376 before the data. The C64 KERNAL's bands sort these pulses rightly. Unlike the C64's, this
+  KERNAL does not wait for a key after FOUND. After a block's second copy it turns the motor off for about 29 262 cycles and
+  still writes the end marker and 78 shorts in that time; xvic's recording has them. How long a real motor runs on is open.
 - **TAP files:** the VICE TAP format (`C64-TAPE-RAW`) has a platform byte at offset `$0D`
   (1 = VIC-20). Pulse lengths are in machine cycles at 1108405 Hz (PAL) or 1022727 Hz (NTSC)
   ([VICE manual §17](https://vice-emu.sourceforge.io/vice_17.html)).
@@ -450,10 +497,10 @@ Tynemouth). This is the RS-232 port at TTL levels.
   the KERNAL keyboard-scan entry, at the opcode fetch of `$EB1E` (`Vic20.cpp`, `perform`). That
   is an observed address in one KERNAL, so check it against both -06 and -07.
 - **Keyboard buffer for auto-typing:** the buffer is `$0277-$0280` (10 bytes) and the count is
-  `$C6`; the buffer size limit is at `$0289`. Same layout as the C64. **Unverified** against
-  the VIC-20 Programmer's Reference Guide here (OQ11).
+  `$C6`; the buffer size limit is at `$0289`. Same layout as the C64. Confirmed on
+  the running ROMs in step 9k (`test/vic20-hw/run-inject.test.ts`).
 - **BASIC pointers:** TXTTAB `$2B/$2C`, VARTAB `$2D/$2E`, ARYTAB `$2F/$30`, STREND `$31/$32`,
-  MEMSIZ `$37/$38`, the same as the C64. **Unverified** for the VIC-20 (OQ11).
+  MEMSIZ `$37/$38`, the same as the C64. Confirmed on the running ROMs in step 9k.
 - **Injecting a PRG:** write the bytes at the load address. For a BASIC program at TXTTAB, set
   VARTAB, ARYTAB and STREND to the end address, then RUN. Use `$1001`, `$0401` or `$1201` by
   memory configuration (§3.4). A PRG with a different load address in BLK5 (`$A000`) is usually
@@ -549,6 +596,21 @@ palette it computes itself, from the luma levels and chroma phases of the 6560/6
 (5 luma levels per [Wikipedia](https://en.wikipedia.org/wiki/MOS_Technology_VIC)), checked by
 eye against real-hardware photographs, as the project did for its other machines.
 
+*Answered 2026-12-29 (step 9d).* Wikipedia's articles on the VIC and on 8-bit graphics hardware give each colour a luma in
+quarters of white and a chroma vector of one length at a multiple of 22.5 degrees, in the plane of B-Y (0) and R-Y (90):
+
+| Luma | Colours (hue angle) |
+|---|---|
+| 0 | black |
+| 1/4 | red (112.5), blue (0) |
+| 1/2 | purple (45), green (225), orange (135), light red (112.5), light blue (0) |
+| 3/4 | cyan (292.5), yellow (180), light orange (135), light purple (45), light green (225) |
+| 1 | white, light cyan (292.5), light yellow (180) |
+
+`vic20Palette.ts` computes the colours from these. The saturation is a display setting; Klive uses the C64 palette's.
+**Unverified** against the datasheet or a measured chip: the articles name no measurement, and one of them says some
+chips have nine luma levels.
+
 ---
 
 ## §9 Things that bear on architecture (*inference* from the above)
@@ -579,15 +641,16 @@ eye against real-hardware photographs, as the project did for its other machines
 2. **Board 250403 revision letter:** early "rev A" in one source, the cost-reduced "rev C/D" in
    another (search results summarised from the funet schematics index and
    [retroisle](https://www.retroisle.com/commodore/vic20/Technical/Hardware/vic_troubleshooting.php)).
-3. **Voice counter reload and period:** MAME and the die-shot description reload `value + 1` on
+3. **Voice counter reload and period** (settled in step 9f as far as xvic goes: `value + 1`, §2.7)**:** MAME and the die-shot description reload `value + 1` on
    `$7F`, so `$7E` shifts every step and `$7F` gives the longest period. CLK reloads `value` and
    says `$7F` shifts every step. viznut says the counter resets to the frequency value when the
    incremented value is `$7F`. The pitch of every note differs by one step of the period.
-4. **Noise clock:** MAME steps the noise counter every 2 CPU cycles (Ewing: half of the input
+4. **Noise clock** (settled the same way: every 2 cycles, §2.7)**:** MAME steps the noise counter every 2 CPU cycles (Ewing: half of the input
    clock / 4 divider). viznut guessed "cpuclock/32 (?)". CLK steps every 8 cycles with a VICE
    lookup table. VICE had a one-octave error, fixed in 2019. One reporter said VICE 3.5 matched
    real hardware, but the ticket stays open over a "minor difference".
-5. **Raster register offsets:** CLK uses offsets 4 (PAL) and 40 (NTSC) with special cases. MAME
+5. **Raster register offsets** (settled in step 9e, §2.2 and §2.3: 4 on PAL and 41 on NTSC to the first fetch, MAME's 0 and 37
+   counted from the comparison with `$9000`)**:** CLK uses offsets 4 (PAL) and 40 (NTSC) with special cases. MAME
    uses `raster_offset` 0 (PAL) and 37 (NTSC). The VICE `vic_line0` test documents a 33-cycle
    NTSC delay at line 0.
 6. **VIA and VIC mirroring in `$9000-$93FF`:** see §4.3.
@@ -603,28 +666,37 @@ eye against real-hardware photographs, as the project did for its other machines
 
 ## §11 Open questions
 
-- **OQ1** Exact 6561 sync, blanking and burst positions in the line. CLK calls its own a guess.
+- **OQ1** *Partly answered in step 9e:* the comparisons and fetches are placed to the cycle; sync, blanking and burst are
+  not, because nothing a program can read shows them. Exact 6561 sync, blanking and burst positions in the line. CLK calls its own a guess.
   Read the MAME rewrite and Lance Ewing's die-shot schematic, then confirm with VICE
   `vic_vert0`/`split-tests`.
-- **OQ2** Is there any software-visible difference between the 6561E and the 6561-101, or
+- **OQ2** *Answered in step 9e as far as the dumps go:* the raster register and the light pen are the same on all; only the idle
+  bus differs, and not by revision (§2.2). Is there any software-visible difference between the 6561E and the 6561-101, or
   between 6560 revisions? Run VICE `vic6561/` on both if hardware reports exist.
-- **OQ3** The KERNAL's VIC init values (`$9000-$900F` per region) and the VIA2 T1 jiffy latch
-  value per region. Read them from the running ROMs (register dump after reset), not from a
+- **OQ3** *Answered 2026-12-29 by running the ROMs (step 9c).* PAL (901486-07): `$9000` $0C, `$9001` $26, T1 latch
+  $4826. NTSC (901486-06) and the VIC-1001 (901486-02): $05, $19, $4289. The same on all: `$9002` $96 ($16 with BLK1),
+  `$9003` $2E, `$9005` $F0 ($C0 with BLK1), `$900F` $1B, the others 0. The question was: the KERNAL's VIC init
+  values (`$9000-$900F` per region) and the VIA2 T1 jiffy latch value per region. Read them from the running ROMs (register dump after reset), not from a
   disassembly.
-- **OQ4** POT X/Y conversion timing and update rate, and how the paddle buttons map. VICE
+- **OQ4** *Partly answered in step 9g:* a conversion takes 512 cycles (`paddlescope`'s source samples at "512 us (^= paddle period)",
+  and its readme explains the jitter it sees on real machines: the picture's own signal moves the comparator's threshold).
+  The buttons are left and right, as the port's pinout has them ([Denial wiki](https://sleepingelephant.com/denial/wiki/index.php/Game_controller_port)).
+  Open: how the 512 cycles divide, and where they start. The question was: POT X/Y conversion timing and update rate, and how the paddle buttons map. VICE
   `vic_paddles`/`paddlescope`.
-- **OQ5** BASIC start, top and screen position when 3K and BLK1 are both fitted.
+- **OQ5** *Answered 2026-12-29 by running the ROMs (step 9c):* BLK1's layout, BASIC at `$1201` to BLK1-3's end, the
+  screen at `$1000`; the 3K block stays unused. The question was: BASIC start, top and screen position when 3K and BLK1
+  are both fitted.
 - **OQ6** How common BLK5 write-protect is and which software needs it (needed for a
   cartridge-as-RAM option).
 - **OQ7** Is the serial SRQ line connected on the VIC-20, and to which VIA input (cassette read,
   as on the C64?). Check the 251027 schematic.
-- **OQ8** True decoding of `$9000-$93FF`: VIC mirror range, VIA chip-selects, and the read value
+- **OQ8** *Answered in step 9e, §4.3.* True decoding of `$9000-$93FF`: VIC mirror range, VIA chip-selects, and the read value
   when both VIAs are selected. VICE `via_mapping`, `vic_9000test`.
-- **OQ9** VIC-20 tape pulse widths compared with the C64, and whether every C64 TAP loader is
+- **OQ9** *Answered in step 9i, §5, but for the loaders.* VIC-20 tape pulse widths compared with the C64, and whether every C64 TAP loader is
   usable. Matters for a shared tape module.
 - **OQ10** Recompute CRC32/SHA-1 from good ROM images. Decide how ROMs are obtained (bundling
   rights: the Commodore ROM rights holder must be identified before any bundling).
-- **OQ11** Confirm the keyboard buffer (`$0277`, `$C6`, `$0289`) and BASIC pointer addresses
+- **OQ11** *Answered in step 9k by the running ROMs, but for `$0289`, which Klive does not use.* Confirm the keyboard buffer (`$0277`, `$C6`, `$0289`) and BASIC pointer addresses
   from the VIC-20 Programmer's Reference Guide memory map.
 - **OQ12** VIC-20 `.crt` hardware type IDs (generic, Mega-Cart, Final Expansion, UltiMem,
   Behr Bonz, ...) from VICE's cartridge documentation or `cartridge.h` (facts only).

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { d64ToGcr, HALF_TRACKS, type GcrDisk } from "../../../src/emu/machines/commodore/D64File";
 import { readCbmRom } from "../commodore/roms";
 import { C64_KEYS, keysForChar, type C64Key } from "./keys";
-import { buildTestRom, STORE_ROUTINE, type TestRomOptions } from "./testRom";
+import { buildTestRom, STORE_ROUTINE, type TestRomOptions } from "../commodore/testRom";
 
 /*
  * The C64 test harness (`dev/plans/commodore/C64.md` §9): the real WASM core, driven only through its
@@ -412,7 +412,7 @@ export function createC64Session(chip?: number, core?: WebAssembly.Module): C64S
   return new C64Session(undefined, chip, core);
 }
 
-/** A C64 running Klive's test ROM (`testRom.ts`) in place of the KERNAL */
+/** A C64 running Klive's test ROM (`../commodore/testRom.ts`) in place of the KERNAL */
 export function createTestRomSession(program: number[], options?: TestRomOptions & { chip?: number; core?: WebAssembly.Module }): C64Session {
   return new C64Session(buildTestRom(program, options), options?.chip, options?.core);
 }

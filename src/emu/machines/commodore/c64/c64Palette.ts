@@ -18,6 +18,8 @@
  * approximation of that stage; the phase error behind Hanover bars is not modelled.
  */
 
+import { cbmYuvToRgba, type CbmYuv } from "../cbmColour";
+
 export type C64LumaSet = "first" | "later";
 
 export type C64PaletteSettings = {
@@ -39,13 +41,9 @@ const HUE_SECTOR = [-1, -1, 4, 12, 2, 10, 15, 7, 5, 6, 4, -1, -1, 10, 15, -1];
 
 /** Pepto's "screen" constant: added to the contrast factor, and 1 minus it scales the saturation */
 const SCREEN = 1 / 5;
-const SOURCE_GAMMA = 2.8; // --- PAL
-const TARGET_GAMMA = 2.2; // --- sRGB
-
-type Yuv = { y: number; u: number; v: number };
 
 /** The scaled y, u, v of the 16 colours, before the matrix */
-export function c64Yuv(lumaSet: C64LumaSet, settings: C64PaletteSettings = C64_PALETTE_DEFAULTS): Yuv[] {
+export function c64Yuv(lumaSet: C64LumaSet, settings: C64PaletteSettings = C64_PALETTE_DEFAULTS): CbmYuv[] {
   const brightness = settings.brightness - 50;
   const scale = settings.contrast / 100 + SCREEN;
   const saturation = settings.saturation * (1 - SCREEN);
@@ -61,23 +59,9 @@ export function c64Yuv(lumaSet: C64LumaSet, settings: C64PaletteSettings = C64_P
   });
 }
 
-function channel(value: number): number {
-  const c = Math.max(0, Math.min(255, value));
-  const linear = Math.pow(255, 1 - SOURCE_GAMMA) * Math.pow(c, SOURCE_GAMMA);
-  return Math.round(Math.pow(255, 1 - 1 / TARGET_GAMMA) * Math.pow(linear, 1 / TARGET_GAMMA));
-}
-
-/** One colour as a 0xAABBGGRR word, the byte order of the IDE's pixel buffers (RGBA in memory) */
-export function c64YuvToRgba({ y, u, v }: Yuv): number {
-  const r = channel(y + 1.14 * v);
-  const g = channel(y - 0.396 * u - 0.581 * v);
-  const b = channel(y + 2.029 * u);
-  return (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
-}
-
 /** The 16 colours as RGBA words */
 export function c64Palette(lumaSet: C64LumaSet, settings?: C64PaletteSettings): Uint32Array {
-  return Uint32Array.from(c64Yuv(lumaSet, settings).map(c64YuvToRgba));
+  return Uint32Array.from(c64Yuv(lumaSet, settings).map(cbmYuvToRgba));
 }
 
 /**
@@ -89,7 +73,7 @@ export function c64BlendedPalette(lumaSet: C64LumaSet, settings?: C64PaletteSett
   const table = new Uint32Array(256);
   for (let above = 0; above < 16; above++) {
     for (let index = 0; index < 16; index++) {
-      table[(above << 4) | index] = c64YuvToRgba({
+      table[(above << 4) | index] = cbmYuvToRgba({
         y: yuv[index].y,
         u: (yuv[index].u + yuv[above].u) / 2,
         v: (yuv[index].v + yuv[above].v) / 2

@@ -4,7 +4,6 @@ import { cbmCoreOf, type CbmCore } from "./cbmCore";
 import {
   cbmBlockPayload,
   decodeCbmTape,
-  isTapProblem,
   tapDuration,
   tapPulses,
   writeTap,
@@ -41,7 +40,9 @@ export class CbmTape {
   constructor(
     private readonly exportsOf: () => object,
     private readonly clockHz: () => number,
-    private readonly defaultName: string
+    private readonly defaultName: string,
+    /** The header of the tapes it records, whose platform is the one it plays */
+    private readonly header: { platform: number; video: number }
   ) {
     this.publishedRevision = this.core().tapeGetRecordingRevision();
   }
@@ -57,7 +58,8 @@ export class CbmTape {
    */
   insert(value: unknown): void {
     const core = this.core();
-    if (!isTapImage(value) || isTapProblem(value)) {
+    // --- (another Commodore's tape stays in the media store when the machine changes)
+    if (!isTapImage(value) || value.platform !== this.header.platform) {
       if (core.tapeGetMode() !== TAPE_RECORD) this.eject();
       return;
     }
@@ -127,7 +129,7 @@ export class CbmTape {
     const length = core.tapeGetRecordingLength();
     if (!length) return undefined;
     const data = new Uint8Array(core.memory.buffer, core.tapeRecordingPtr(), length).slice();
-    return { name: `${recordedName(data) || this.defaultName}.tap`, contents: writeTap(data) };
+    return { name: `${recordedName(data) || this.defaultName}.tap`, contents: writeTap(data, this.header) };
   }
 
   /** After a state file or a timeline position: the recording's revision there is not new */

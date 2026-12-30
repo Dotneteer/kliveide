@@ -118,5 +118,6 @@ describe("front panel geometry", () => {
     expect(machineHasKeyboard("tec1g", "tec1g", { tec1gConfig: 1 })).toBe(true);
     expect(machineHasKeyboard("tec1g", "tec1g", { tec1gConfig: 6 })).toBe(false);
     expect(machineHasKeyboard(MI_C64, undefined)).toBe(true);
+    expect(machineHasKeyboard("vic20", "vic1001")).toBe(true);
   });
 });

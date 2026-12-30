@@ -1,0 +1,14 @@
+al 001219 .__BSS_LOAD__
+al 001219 .__BSS_RUN__
+al 000001 .__BSS_SIZE__
+al 000001 .__LOADADDR__
+al 000000 .__ZP_FILEOFFS__
+al 000002 .__ZP_LAST__
+al 0000FE .__ZP_SIZE__
+al 000002 .__ZP_START__
+al 001201 .start
+al 001219 .count
+al 00120E .done
+al 001212 .msg
+al 001203 .loop
+al 001201 .start

@@ -616,7 +616,8 @@ These are the input arguments and options:
   - `mdr`: a Microdrive cartridge that boots the program: the Interface 1 runs its `run` loader on `RUN` ([details](/en/guides/media/microdrives/#booting-a-cartridge)). Only for the ZX Spectrum 48K and 128K, which can have an Interface 1; on another machine the command refuses it
   - `p`: ZX81 program file (the default for ZX81 code); only `-as` applies to it
   - `o`: ZX80 program file (the default for ZX80 code); none of the other options apply to it
-  - `lbl`: on the Commodore 64, the build's labels as a VICE label file (`al C:0801 .start`), which VICE's monitor loads
+  - `prg`, `d64`, `tap`, `crt`: a program file (the default), a disk, a tape or a cartridge, for [Commodore 64](/en/reference/m6502-assembler/commodore-64/#exporting-the-code) and [VIC-20](/en/reference/m6502-assembler/vic-20/#exporting-the-code) code
+  - `lbl`: on the Commodore 64 and the VIC-20, the build's labels as a VICE label file (`al C:0801 .start`), which VICE's monitor loads
   - no `-f`: a file name ending in `.dsk`, `.trd` or `.mdr` exports that disk or cartridge (`expc game.mdr`).
 - `-as`: Autostart the exported code after loading it (on a `.p` file: the program runs itself once loaded)
 - `-p`: Add a PAUSE statement into the loader (before starting the loaded code)
@@ -1159,14 +1160,14 @@ case and gets no warning: both name the same memory as banks 5, 2 and 0.
 
 ## `vice-labels`
 
-Imports the labels of VICE label files into the open C64 project, so the Disassembly view, `dis`, the Call Stack and
+Imports the labels of VICE label files into the open C64 or VIC-20 project, so the Disassembly view, `dis`, the Call Stack and
 the other views name those addresses.
 
 ```
 vice-labels [<file>] [-r]
 ```
 
-With a file, the command adds it to the project's `c64.labelFiles` setting (a file inside the project folder is kept
+With a file, the command adds it to the project's `c64.labelFiles` setting, on both machines (a file inside the project folder is kept
 relative to it). `-r` removes the file from the list, and with no file the command lists the imported files. Klive
 reads them when the project opens and again when one changes on disk. A label from the build wins over an imported
 one at the same address. Both forms are read: `al C:0801 .start` (VICE) and `al 000801 .start` (the cc65 linker).

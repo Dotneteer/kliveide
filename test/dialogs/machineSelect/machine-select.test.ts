@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { machineRegistry } from "@common/machines/machine-registry";
 
-// --- What the dialog lists with the developer setting off: no experimental machines
 const selectable = machineRegistry;
 import { DEFAULT_MACHINE_FAVORITES } from "@common/machines/machine-favorites";
 import {
@@ -63,23 +62,20 @@ describe("Select Machine dialog", () => {
   });
 
   it("lists the experimental machines, signed as such, and finds them by the word", () => {
-    // --- No machine is experimental now; a C64 marked as one keeps the sign
-    // --- tested on a machine with models
-    expect(machineRegistry.filter((m) => m.experimental).map((m) => m.machineId)).toEqual([]);
-    expect(catalogue.filter((e) => e.experimental).map((e) => e.machineId)).toEqual([]);
-    const registry = selectable.map((m) => (m.machineId === "c64" ? { ...m, experimental: true } : m));
-    const marked = buildCatalogue(registry);
-    const c64 = marked.filter((e) => e.machineId === "c64");
-    expect(c64.length).toBeGreaterThan(0);
-    const state = createInitialState({ favorites: undefined, current: { machineId: "spp3e", modelId: "fdd1" } }, registry);
+    // --- No machine is experimental now; the VIC-20 marked as one keeps the sign tested
+    expect(machineRegistry.filter((m) => m.experimental)).toEqual([]);
+    const marked = buildCatalogue(selectable.map((m) => (m.machineId === "vic20" ? { ...m, experimental: true } : m)));
+    const vic20 = marked.filter((e) => e.machineId === "vic20");
+    expect(vic20).toHaveLength(3);
+    const state = createInitialState({ favorites: undefined, current: { machineId: "spp3e", modelId: "fdd1" } }, selectable);
     const h = { vm: selectViewModel(state, marked) };
-    const section = h.vm.sections.find((s) => s.id === "c64")!;
-    expect(section.title).toBe("Commodore 64 (experimental)");
+    const section = h.vm.sections.find((s) => s.id === "vic20")!;
+    expect(section.title).toBe("VIC-20 (experimental)");
     const rows = section.kind === "leaf" ? [section.row] : section.kind === "machine" ? section.rows : [];
     expect(rows.every((r) => r.note === "(experimental)")).toBe(true);
-    expect(marked.filter((e) => matchesFilter(e, "experimental")).map((e) => e.machineId).sort()).toEqual(c64.map(() => "c64"));
+    expect(marked.filter((e) => matchesFilter(e, "experimental")).map((e) => e.machineId).sort()).toEqual(vic20.map(() => "vic20"));
     // --- The others carry no such note
-    expect(marked.filter((e) => e.machineId !== "c64").every((e) => !e.experimental)).toBe(true);
+    expect(marked.filter((e) => e.machineId !== "vic20").every((e) => !e.experimental)).toBe(true);
   });
 
   it("lists every machine type in registry order; single-model ones are leaves", () => {
@@ -135,7 +131,7 @@ describe("Select Machine dialog", () => {
     const h = open().do({ type: "filterChanged", text: "ntsc" });
     expect(h.vm.sections.some((s) => s.kind === "favorites")).toBe(false);
     const keys = h.vm.sections.flatMap((s) => (s.kind === "leaf" ? [s.row.key] : s.kind === "machine" ? s.rows.map((r) => r.key) : []));
-    expect(keys).toEqual(["sp48/ntsc", "zxnext/ks2-30201", "zxnext/ks2-30204", "zxnext/ks2-30303", "zxnext/ks3-30303", "timex/ts2068", "zx81/zx81-16k-us", "zx81/zx81-1k-us", "c64/c64-ntsc", "c64/c64-ntsc-old", "c64/c64c-ntsc"]);
+    expect(keys).toEqual(["sp48/ntsc", "zxnext/ks2-30201", "zxnext/ks2-30204", "zxnext/ks2-30303", "zxnext/ks3-30303", "timex/ts2068", "zx81/zx81-16k-us", "zx81/zx81-1k-us", "c64/c64-ntsc", "c64/c64-ntsc-old", "c64/c64c-ntsc", "vic20/vic20-ntsc", "vic20/vic1001"]);
     expect(h.vm.sections.every((s) => s.kind === "leaf" || s.open)).toBe(true);
 
     h.do({ type: "filterChanged", text: "z88 128k" });

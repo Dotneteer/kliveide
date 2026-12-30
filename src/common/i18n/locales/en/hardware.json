@@ -540,6 +540,38 @@
   "@hardware.sound.c64c": {
     "context": "An item of the Sound row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the Commodore 64C and the C64 Games System: their sound chip, the SID 8580, with three voices and an analogue filter. SID 8580 is the chip's name: keep it."
   },
+  "hardware.sound.vic20": "The VIC: three voices and noise",
+  "@hardware.sound.vic20": {
+    "context": "An item of the Sound row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the VIC-20, a 1980 home computer by Commodore: its video chip, the VIC, also makes the sound, with three tone voices and one noise voice. VIC is the chip's name: keep it."
+  },
+  "hardware.rom.vic20Basic": "Commodore BASIC V2",
+  "@hardware.rom.vic20Basic": {
+    "context": "Role of a ROM image in the ROM row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the VIC-20, a 1980 home computer by Commodore: the ROM that holds its BASIC interpreter. BASIC V2 is the product's name: keep it."
+  },
+  "hardware.rom.vic20Kernal": "The KERNAL: the operating system",
+  "@hardware.rom.vic20Kernal": {
+    "context": "Role of a ROM image in the ROM row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the VIC-20, a 1980 home computer by Commodore: the ROM that holds its operating system, which Commodore called the KERNAL (spelled so). Keep KERNAL as is."
+  },
+  "hardware.rom.vic20Chargen": "The character set",
+  "@hardware.rom.vic20Chargen": {
+    "context": "Role of a ROM image in the ROM row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the VIC-20, a 1980 home computer by Commodore: the ROM that holds the shapes of its screen characters."
+  },
+  "hardware.addressSpace.vic20": "64K, with the expansion port's RAM and cartridges in fixed 8K blocks",
+  "@hardware.addressSpace.vic20": {
+    "context": "Value of the Address space row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the VIC-20, a 1980 home computer by Commodore: nothing is banked; memory plugged into the expansion port appears at fixed addresses."
+  },
+  "hardware.colours.vic20": "16, fixed",
+  "@hardware.colours.vic20": {
+    "context": "Value of the Colours row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the VIC-20, a 1980 home computer by Commodore: it has a fixed palette of 16 colours."
+  },
+  "hardware.timing.vic20": "The VIC reads memory in the other half of each cycle and never stops the CPU",
+  "@hardware.timing.vic20": {
+    "context": "Value of the timing note in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the VIC-20, a 1980 home computer by Commodore: its video chip, the VIC, uses the memory bus in the half of each clock cycle the processor leaves free, so the processor never waits for it."
+  },
+  "hardware.keyboard.vic20": "66 keys, with function keys and RESTORE",
+  "@hardware.keyboard.vic20": {
+    "context": "Value of the Keyboard row in the hardware sheet of the Select Machine dialog (a two-column table of a machine model's facts) for the VIC-20, a 1980 home computer by Commodore: a 66-key keyboard. RESTORE is the name of a key: keep it."
+  },
   "hardware.timing.tec1g": "No video timing: a frame is 20 ms of machine time; a key press can raise an NMI (jumper JP1)",
   "@hardware.timing.tec1g": {
     "context": "A row of the machine's hardware sheet: the TEC-1G computer has no video signal, so its emulated frame is a fixed slice of time. JP1 is a jumper on the board that picks what raises the NMI interrupt.",

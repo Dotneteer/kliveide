@@ -16,6 +16,7 @@ import {
   settingsRowOptions,
   settingsRowTitle
 } from "@common/settings/settings-pages";
+import { MI_VIC20 } from "@common/machines/constants";
 import { machineRegistry } from "@common/machines/machine-registry";
 import type { SettingsState } from "./SettingsModel";
 import { t } from "@common/i18n/i18n";
@@ -73,7 +74,7 @@ export function formatFileValue(path: unknown, emptyText: string): string {
   return parts[parts.length - 1] || text;
 }
 
-function emptyFileText(row: SettingsRow): string {
+function emptyFileText(row: SettingsRow, machineId: string | undefined): string {
   switch (row.id) {
     case "sp48Rom":
       return t("settings.file.builtInRom");
@@ -82,7 +83,9 @@ function emptyFileText(row: SettingsRow): string {
     case "borielBasic":
       return t("settings.file.notSetUp");
     case "ca65LinkerConfig":
-      return t("settings.integrations.ca65LinkerConfig.default");
+      return machineId === MI_VIC20
+        ? t("settings.integrations.ca65LinkerConfig.vic20Default")
+        : t("settings.integrations.ca65LinkerConfig.default");
     default:
       return t("settings.file.notSet");
   }
@@ -111,7 +114,7 @@ export function rowViewModel(row: SettingsRow, state: SettingsState): SettingsRo
         ? undefined
         : row.formatValue
           ? row.formatValue(value, appState)
-          : formatFileValue(value, emptyFileText(row)),
+          : formatFileValue(value, emptyFileText(row, appState?.emulatorState?.machineId)),
     buttons: (row.buttons ?? []).map((b, index) => ({
       label: t(b.labelKey),
       index,

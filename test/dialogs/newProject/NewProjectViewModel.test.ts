@@ -10,7 +10,7 @@ describe("NewProjectViewModel — dropdowns", () => {
     const vm = selectViewModel(aState({ machineId: "z88", modelId: "OZ47" }));
 
     expect(vm.machineType.value).toBe("z88");
-    expect(vm.machineType.options.length).toBe(19);
+    expect(vm.machineType.options.length).toBe(20);
     // --- The model groups by family id; the view model shows the family's label.
     expect(vm.machineType.options[0].group).toBe("ZX Spectrum");
     expect(vm.model.value).toBe("OZ47");
@@ -19,7 +19,7 @@ describe("NewProjectViewModel — dropdowns", () => {
   });
 
   it("marks an experimental machine type in its label, under its family", () => {
-    // --- None is experimental since the C64 shipped (D-7.1); a stand-in C64 marked as one keeps the label tested
+    // --- A stand-in C64 marked as one keeps the label tested
     expect(selectViewModel(aState()).machineType.options.find((o) => o.value === "c64")).toEqual({
       value: "c64", label: "Commodore 64", group: "Commodore"
     });

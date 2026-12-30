@@ -57,20 +57,15 @@ const be16 = (b: Uint8Array, at: number) => (b[at] << 8) | b[at + 1];
 const be32 = (b: Uint8Array, at: number) => ((b[at] << 24) | (b[at + 1] << 16) | (b[at + 2] << 8) | b[at + 3]) >>> 0;
 const text = (b: Uint8Array, at: number, length: number) => String.fromCharCode(...b.subarray(at, at + length));
 
-/** Reads a CRT file: its header and its CHIP packets (a type Klive does not run is a problem) */
-export function readCrt(bytes: Uint8Array): CrtImage | CrtProblem {
-  if (bytes.length < CRT_HEADER_LENGTH || text(bytes, 0, 16) !== CRT_SIGNATURE) return { problem: "notCrt" };
-  const headerLength = Math.max(be32(bytes, 0x10), CRT_HEADER_LENGTH);
-  const hardwareType = be16(bytes, 0x16);
-  if (CORE_TYPES[hardwareType] === undefined) return { problem: "unsupported", hardwareType };
-  const name = text(bytes, 0x20, 32).replace(/\0.*$/s, "").trim();
+/** The CHIP packets after a CRT file's header (the VIC-20's files have the same); undefined when one is cut off */
+export function chipPackets(bytes: Uint8Array): CrtChip[] | undefined {
   const chips: CrtChip[] = [];
-  let at = headerLength;
+  let at = Math.max(be32(bytes, 0x10), CRT_HEADER_LENGTH);
   while (at + CHIP_HEADER_LENGTH <= bytes.length) {
-    if (text(bytes, at, 4) !== CHIP_SIGNATURE) return { problem: "truncated" };
+    if (text(bytes, at, 4) !== CHIP_SIGNATURE) return undefined;
     const packetLength = be32(bytes, at + 4);
     const size = be16(bytes, at + 0x0e);
-    if (packetLength < CHIP_HEADER_LENGTH || at + CHIP_HEADER_LENGTH + size > bytes.length) return { problem: "truncated" };
+    if (packetLength < CHIP_HEADER_LENGTH || at + CHIP_HEADER_LENGTH + size > bytes.length) return undefined;
     chips.push({
       chipType: be16(bytes, at + 8),
       bank: be16(bytes, at + 0x0a),
@@ -79,6 +74,17 @@ export function readCrt(bytes: Uint8Array): CrtImage | CrtProblem {
     });
     at += packetLength;
   }
+  return chips;
+}
+
+/** Reads a CRT file: its header and its CHIP packets (a type Klive does not run is a problem) */
+export function readCrt(bytes: Uint8Array): CrtImage | CrtProblem {
+  if (bytes.length < CRT_HEADER_LENGTH || text(bytes, 0, 16) !== CRT_SIGNATURE) return { problem: "notCrt" };
+  const hardwareType = be16(bytes, 0x16);
+  if (CORE_TYPES[hardwareType] === undefined) return { problem: "unsupported", hardwareType };
+  const name = text(bytes, 0x20, 32).replace(/\0.*$/s, "").trim();
+  const chips = chipPackets(bytes);
+  if (!chips) return { problem: "truncated" };
   if (chips.length === 0) return { problem: "empty" };
   return { hardwareType, exrom: bytes[0x18] ? 1 : 0, game: bytes[0x19] ? 1 : 0, name, chips };
 }
@@ -149,8 +155,11 @@ export function placeCartridge(image: CrtImage, romLBanks: number, romHBanks: nu
   return { coreType, exrom: image.exrom, game: image.game, banks, romL, romH };
 }
 
-/** A CRT file: the header, then a CHIP packet per chip (ROM chips; the export's are 8K each) */
-export function writeCrt(image: CrtImage): Uint8Array {
+/**
+ * A CRT file: the header, then a CHIP packet per chip (ROM chips; the export's are 8K each)
+ * @param signature The machine's (`writeVic20Crt` has the VIC-20's)
+ */
+export function writeCrt(image: CrtImage, signature = CRT_SIGNATURE, version = 0x0100): Uint8Array {
   const length = CRT_HEADER_LENGTH + image.chips.reduce((sum, chip) => sum + CHIP_HEADER_LENGTH + chip.data.length, 0);
   const out = new Uint8Array(length);
   const putText = (at: number, value: string, size: number) => {
@@ -164,9 +173,9 @@ export function writeCrt(image: CrtImage): Uint8Array {
     put16(at, (value >>> 16) & 0xffff);
     put16(at + 2, value & 0xffff);
   };
-  putText(0, CRT_SIGNATURE, 16);
+  putText(0, signature, 16);
   put32(0x10, CRT_HEADER_LENGTH);
-  put16(0x14, 0x0100);
+  put16(0x14, version);
   put16(0x16, image.hardwareType);
   out[0x18] = image.exrom;
   out[0x19] = image.game;

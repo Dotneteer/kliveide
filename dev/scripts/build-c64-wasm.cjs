@@ -21,6 +21,7 @@ const { Z80_PROFILE_EXPORTS, Z80_PROFILE_VOLATILE_SYMBOLS } = require("./z80-pro
 const { debugLoopExports, debugLoopVolatileSymbols } = require("./z80-cpu-exports.cjs");
 const { Z80_CONDITION_EXPORTS, Z80_CONDITION_VOLATILE_SYMBOLS } = require("./z80-condition-exports.cjs");
 const { drive8HostExports, drive8HostVolatileSymbols, DRIVE8_HOST_SOURCES } = require("./drive8-host-exports.cjs");
+const { tapeExports, TAPE_VOLATILE_SYMBOLS } = require("./cbm-tape-exports.cjs");
 const { KLIVE_AUDIO_CHANNEL_VOLATILE_SYMBOLS } = require("./zx-audio-channel-exports.cjs");
 const {
   discardWasmOutput,
@@ -46,6 +47,7 @@ const sharedSources = [
   resolve(root, "src/emu/machines/commodore/common/wasm/drive-sound.c"),
   ...DRIVE8_HOST_SOURCES.map((name) => resolve(root, "src/emu/machines/commodore/common/wasm", name)),
   resolve(root, "src/emu/machines/commodore/common/wasm/cbm-tape.c"),
+  resolve(root, "src/emu/machines/commodore/common/wasm/cbm-tape-exports.c"),
   resolve(root, "src/emu/machines/commodore/common/wasm/am29f040.c"),
   resolve(root, "src/emu/m6502/wasm/m6502.h"),
   resolve(root, "src/emu/m6502/wasm/m6502.c"),
@@ -69,7 +71,8 @@ const buildScripts = [
   resolve(__dirname, "z80-condition-exports.cjs"),
   resolve(__dirname, "z80-profile-exports.cjs"),
   resolve(__dirname, "zx-audio-channel-exports.cjs"),
-  resolve(__dirname, "drive8-host-exports.cjs")
+  resolve(__dirname, "drive8-host-exports.cjs"),
+  resolve(__dirname, "cbm-tape-exports.cjs")
 ];
 
 /**
@@ -119,10 +122,7 @@ const C64_VOLATILE_SYMBOLS = [
   "c64SidDecimatorHeard",
   // --- The buffers of a batch of owed SID cycles
   "c64SidChunk",
-  // --- The Datasette's tape and recording (`cbm-tape.c`, step 7m): the host's medium, like the file behind a
-  // --- disk; the deck's mode, position and pulse are machine state
-  "cbmTapeData",
-  "cbmTapeRecording",
+  ...TAPE_VOLATILE_SYMBOLS,
   // --- The decimator's FIR, made for the host rate (`sid-decimator.c`)
   "sidFirTable",
   "sidFirSlope",
@@ -180,21 +180,7 @@ const EXPORTS = [
   "c64GetSidField",
   "c64SetDriveSound",
   "c64GetDriveSound",
-  "c64TapeDataPtr",
-  "c64TapeGetCapacity",
-  "c64TapeInsert",
-  "c64TapeRewind",
-  "c64TapeRecord",
-  "c64TapeEject",
-  "c64TapeGetMode",
-  "c64TapeGetMotor",
-  "c64TapeGetCycles",
-  "c64TapeGetPosition",
-  "c64TapeGetEnded",
-  "c64TapeRecordingPtr",
-  "c64TapeGetRecordingCapacity",
-  "c64TapeGetRecordingLength",
-  "c64TapeGetRecordingRevision",
+  ...tapeExports("c64"),
   "c64CartRomLPtr",
   "c64CartRomHPtr",
   "c64CartGetRomLBanks",

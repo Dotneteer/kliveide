@@ -3,9 +3,12 @@ import os from "os";
 import path from "path";
 import { describe, expect, it } from "vitest";
 
-import { build } from "@main/ca65-integration/Ca65Compiler";
+import { build, Ca65Compiler } from "@main/ca65-integration/Ca65Compiler";
+import { C64_CA65_TARGET, ca65TargetOf } from "@main/ca65-integration/ca65-target";
 import { cc65BuildOutput } from "@main/ca65-integration/cc65-debug-info";
 import { resolveCc65Folder } from "@main/ca65-integration/cc65-resolver";
+import { MC_VIC20_RAM, MI_VIC20 } from "@common/machines/constants";
+import type { AppState } from "@common/state/AppState";
 import { readViceLabels } from "@common/commodore/viceLabels";
 
 /*
@@ -17,10 +20,10 @@ import { readViceLabels } from "@common/commodore/viceLabels";
 const folder = resolveCc65Folder(undefined);
 const FIXTURES = path.join(__dirname, "fixtures");
 
-async function buildFixture(name: string, config = "c64-asm.cfg") {
+async function buildFixture(name: string, config?: string, target = C64_CA65_TARGET) {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "klive-ca65-test-"));
   try {
-    return (await build(folder as string, path.join(FIXTURES, name, "main.s"), config, work)) as any;
+    return (await build(folder as string, path.join(FIXTURES, name, "main.s"), target, config, work)) as any;
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
   }
@@ -48,11 +51,32 @@ describe.skipIf(typeof folder !== "string" || !folder)("ca65 build with an insta
     expect(out.symbols).toEqual(expected.symbols);
   });
 
+  it.each([["vic20-1001", 0], ["vic20-0401", 1], ["vic20-1201", 2]])("builds %s for the VIC-20 as the committed fixture says", async (name, ram) => {
+    const out = await buildFixture(name, undefined, ca65TargetOf(MI_VIC20, { [MC_VIC20_RAM]: ram }));
+    const expected = committed(name);
+    expect(out.errors).toEqual([]);
+    expect(out.modelType).toBe(102);
+    expect(out.segments).toEqual(expected.segments);
+    expect(out.sourceMap).toEqual(expected.sourceMap);
+    expect(out.symbols).toEqual(expected.symbols);
+  });
+
+  it.each([[0, 0x1001], [1, 0x0401], [2, 0x1201]])("builds the VIC-20's template for the project's machine: RAM blocks %i, at %i", async (ram, start) => {
+    const compiler = new Ca65Compiler();
+    compiler.setAppState({ emulatorState: { machineId: MI_VIC20, config: { [MC_VIC20_RAM]: ram } } } as unknown as AppState);
+    const out = (await compiler.compileFile(path.join(__dirname, "../../src/public/project-templates/vic20/ca65/code/main.s"))) as any;
+    expect(out.errors).toEqual([]);
+    expect(out.segments[0].startAddress).toBe(start);
+    // --- Its message prints as capitals
+    const bytes = out.segments.flatMap((segment: any) => [...segment.emittedCode]);
+    expect(String.fromCharCode(...bytes)).toContain("WELCOME TO KLIVE IDE\rON THE VIC-20\r");
+  });
+
   it("builds the ca65 New Project template: a PRG at $0801, its first instruction on its own line", async () => {
     const template = path.join(__dirname, "../../src/public/project-templates/c64/ca65/code/main.s");
     const work = fs.mkdtempSync(path.join(os.tmpdir(), "klive-ca65-test-"));
     try {
-      const out = (await build(folder as string, template, "c64-asm.cfg", work)) as any;
+      const out = (await build(folder as string, template, C64_CA65_TARGET, undefined, work)) as any;
       expect(out.errors).toEqual([]);
       expect(out.segments[0].startAddress).toBe(0x0801);
       const startLine = fs.readFileSync(template, "utf8").split("\n").findIndex((l) => /^start:/.test(l)) + 1;

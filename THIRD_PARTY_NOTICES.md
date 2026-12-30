@@ -278,7 +278,7 @@ SOFTWARE.
 ## The Commodore ROMs
 
 `src/public/roms/commodore/*.rom` (shipped under `roms/commodore/`) are system ROMs of Commodore 8-bit
-computers (for now the C64's BASIC V2, KERNAL revision 3 and character ROM), unmodified. They carry the
+computers and drives (the C64's and VIC-20's BASIC, KERNALs and character ROMs, the 1541's DOS), unmodified. They carry the
 copyright of Commodore Business Machines, whose 8-bit software copyrights are today claimed by Amiga
 Corporation (Cloanto). They are not covered by the MIT licence above, nor by Klive's own, and **Klive
 claims no licence for them**: they are included by the decision of Klive's author, as the VICE emulator

@@ -4,6 +4,7 @@ import {
   KERNAL_LONG,
   KERNAL_MEDIUM,
   KERNAL_SHORT,
+  TAP_PLATFORM_VIC20,
   cbmBlockPayload,
   decodeCbmTape,
   isTapProblem,
@@ -48,6 +49,13 @@ describe("TAP files", () => {
 
   it("writes a pulse outside one byte as $00 and its length in cycles", () => {
     expect(Array.from(tapData([384, 4, 2048, 327128]))).toEqual([0x30, 0, 4, 0, 0, 0, 0x00, 0x08, 0, 0, 0xd8, 0xfd, 0x04]);
+  });
+
+  it("reads a tape for the computer it was made for, and says whose it is", () => {
+    const tape = writeTap(Uint8Array.of(0x30), { platform: TAP_PLATFORM_VIC20, video: 1 });
+    expect(readTap(tape)).toBe("platform");
+    expect(readTap(tape, TAP_PLATFORM_VIC20)).toMatchObject({ platform: TAP_PLATFORM_VIC20, video: 1 });
+    expect(readTap(writeTap(Uint8Array.of(0x30)), TAP_PLATFORM_VIC20)).toBe("platform");
   });
 
   it("refuses what the C64's Datasette does not play", () => {

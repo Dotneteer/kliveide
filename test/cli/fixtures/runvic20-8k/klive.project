@@ -1,0 +1,8 @@
+{
+  "kliveVersion": "0.72.0",
+  "machineType": "vic20",
+  "config": { "vic20Ram": 2 },
+  "builder": {
+    "roots": ["code/main.k6502.asm"]
+  }
+}

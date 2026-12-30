@@ -1,5 +1,6 @@
 import {
   MI_C64,
+  MI_VIC20,
   MI_MBC2,
   MI_RC2014,
   MI_HT1080Z,
@@ -59,6 +60,8 @@ export const machineEmuToolRegistry: EmuToolInfo[] = [
   spectrumMediaTool(MI_SAM_COUPE),
   // --- The C64's drive 8 with its motor, LED and track (`dev/plans/commodore/IDE_INTEGRATION.md` step 7k)
   spectrumMediaTool(MI_C64),
+  // --- The VIC-20's, the same drive (`dev/plans/commodore/VIC20.md` step 9h)
+  spectrumMediaTool(MI_VIC20),
   // --- The Z80-MBC2's lights and its two buttons, always shown, and its port expander's pins (`dev/plans/Z80_MBC2_PLAN.md` §3.8)
   {
     machineId: MI_MBC2,

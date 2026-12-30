@@ -43,6 +43,11 @@ describe("6502 assembler - the IDE's compiler", () => {
     expect(compilerWith({}).createOptions().currentModel).toBe(CbmModelType.C64);
   });
 
+  it("assembles a source without .model for the running VIC-20", () => {
+    const state = { emulatorState: { machineId: "vic20" } } as Partial<AppState>;
+    expect(compilerWith(state).createOptions().currentModel).toBe(CbmModelType.Vic20);
+  });
+
   it("allows breakpoints on instruction lines only", async () => {
     const compiler = compilerWith({});
     expect(await compiler.lineCanHaveBreakpoint(" lda #<Message")).toBe(true);

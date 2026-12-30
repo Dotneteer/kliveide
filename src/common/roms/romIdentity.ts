@@ -150,7 +150,7 @@ function nextRomPages(): Record<string, KnownRomPage> {
   return result;
 }
 
-/** The kind of a Commodore ROM by its role; the character ROM holds no code and has none. */
+/** The kind of a C64 (or 1541) ROM by its role; the character ROM holds no code and has none. */
 const CBM_ROLE_KINDS: Readonly<Partial<Record<CbmRomRole, RomPageKind>>> = {
   basic: "c64-basic",
   kernal: "c64-kernal",
@@ -159,13 +159,14 @@ const CBM_ROLE_KINDS: Readonly<Partial<Record<CbmRomRole, RomPageKind>>> = {
 
 /**
  * The Commodore ROMs' pages, generated from their manifest (`cbmRomSets.json`): each file is one page,
- * named by its path (`commodore/c64-kernal-901227-03.rom`).
+ * named by its path (`commodore/c64-kernal-901227-03.rom`). The kinds are the C64's (its BASIC runs at $A000), so
+ * a ROM the C64 does not use has no page: the VIC-20's have no annotations yet (VIC20.md, D-9.9).
  */
 function cbmRomPages(): Record<string, KnownRomPage> {
   const result: Record<string, KnownRomPage> = {};
   const folder = CBM_ROM_FOLDER.replace(/^roms\//, "");
   for (const rom of Object.values(CBM_ROMS)) {
-    const kind = CBM_ROLE_KINDS[rom.role];
+    const kind = rom.machines.includes("c64") ? CBM_ROLE_KINDS[rom.role] : undefined;
     if (kind && !result[rom.crc32]) result[rom.crc32] = { file: `${folder}/${rom.file}`, kind };
   }
   return result;

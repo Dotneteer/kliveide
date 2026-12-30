@@ -1066,22 +1066,22 @@
   },
   "menu.c64.insertBlankDisk": "Insert Blank Disk into Drive 8...",
   "@menu.c64.insertBlankDisk": {
-    "context": "Item of the Commodore 64's Machine › Disks menu: asks for a .d64 file name, then puts a new, never-formatted disk into disk drive 8 (the 1541); the file is written once the C64 has formatted the disk. Keep 8 (the drive's device number).",
+    "context": "Item of the Commodore 64's and the VIC-20's Machine › Disks menu: asks for a .d64 file name, then puts a new, never-formatted disk into disk drive 8 (the 1541); the file is written once the computer has formatted the disk. Keep 8 (the drive's device number).",
     "maxChars": 44
   },
   "menu.c64.loadAndRunDisk": "Load and Run Disk in Drive 8",
   "@menu.c64.loadAndRunDisk": {
-    "context": "Item of the Commodore 64's Machine › Disks menu: types LOAD\"*\",8,1 and then RUN at the C64's READY prompt, so the first program on the disk in drive 8 loads and starts. Keep 8 (the drive's device number).",
+    "context": "Item of the Commodore 64's and the VIC-20's Machine › Disks menu: types LOAD\"*\",8,1 (LOAD\"*\",8 on the VIC-20) and then RUN at the computer's READY prompt, so the first program on the disk in drive 8 loads and starts. Keep 8 (the drive's device number).",
     "maxChars": 44
   },
   "menu.c64.driveSounds": "Drive Sounds",
   "@menu.c64.driveSounds": {
-    "context": "Checkbox item of the Commodore 64's Machine › Disks menu: plays the disk drive's mechanical sounds (the spindle motor's whir, the head's steps and knocks) beside the computer's sound. Off by default.",
+    "context": "Checkbox item of the Commodore 64's and the VIC-20's Machine › Disks menu: plays the disk drive's mechanical sounds (the spindle motor's whir, the head's steps and knocks) beside the computer's sound. Off by default.",
     "maxChars": 44
   },
   "menu.c64.runFromDisk": "Run from Disk",
   "@menu.c64.runFromDisk": {
-    "context": "Checkbox item of the Commodore 64's Machine › Disks menu, saved with the project: when on, Run and Debug write the program onto a disk image, put it into drive 8 and load it from there (LOAD\"*\",8,1) instead of writing it straight into memory. Only enabled when a Klive project is open.",
+    "context": "Checkbox item of the Commodore 64's and the VIC-20's Machine › Disks menu, saved with the project: when on, Run and Debug write the program onto a disk image, put it into drive 8 and load it from there (LOAD\"*\",8,1) instead of writing it straight into memory. Only enabled when a Klive project is open.",
     "maxChars": 44
   },
   "menu.c64.recordTape": "Record to a Blank Tape",
@@ -1108,7 +1108,7 @@
   },
   "menu.c64.runAsCartridge": "Run as Cartridge",
   "@menu.c64.runAsCartridge": {
-    "context": "Checkbox item of the Commodore 64's Machine › Cartridge menu, saved with the project: when on, Run and Debug make a cartridge of the program, put it into the expansion port and power the machine on, instead of writing the program into memory. Only enabled when a Klive project is open.",
+    "context": "Checkbox item of the Commodore 64's and the VIC-20's Machine › Cartridge menu, saved with the project: when on, Run and Debug make a cartridge of the program, put it into the expansion port and power the machine on, instead of writing the program into memory. Only enabled when a Klive project is open.",
     "maxChars": 44
   },
   "menu.c64.sidFilter": "SID Filter",
@@ -1155,6 +1155,21 @@
   "@menu.c64.sidFilterBias.brightest": {
     "context": "Radio item under Machine › SID Filter › Filter Bias (Commodore 64): the filter lets the most high tones through.",
     "maxChars": 25
+  },
+  "menu.vic20.controlPort": "Control Port",
+  "@menu.vic20.controlPort": {
+    "context": "Machine › Input, VIC-20 (a 1980 home computer by Commodore): submenu choosing what is plugged into the machine's only joystick socket (a joystick, paddles, a light pen, or nothing).",
+    "maxChars": 30
+  },
+  "menu.vic20.joystickDrivenBy": "Joystick driven by",
+  "@menu.vic20.joystickDrivenBy": {
+    "context": "Machine › Input › Control Port, VIC-20: submenu choosing which host device (keyboard keys, a gamepad, or nothing) plays the joystick in the control port. The items complete the sentence.",
+    "maxChars": 30
+  },
+  "menu.vic20.device.lightPen": "Light Pen",
+  "@menu.vic20.device.lightPen": {
+    "context": "Machine › Input › Control Port, VIC-20: radio item, a light pen (a pen-shaped device held against the television's screen) is plugged into the port; the host's mouse pointer moves it over the emulated screen.",
+    "maxChars": 30
   },
   "menu.ep.exdos": "EXDOS Floppy Interface",
   "@menu.ep.exdos": {

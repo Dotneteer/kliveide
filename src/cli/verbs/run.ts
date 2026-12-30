@@ -39,7 +39,7 @@ When to stop (at least one; frames and T-states count from after --keys):
 
 Input:
   --machine <id>[:<model>]  The machine (sp48, sp128, spp3e, zxnext, zx80, zx81, ht1080z, tvc, ep,
-                            sam, c64); a project's or the file's own by default (a .cas is the HT-1080Z's
+                            sam, c64, vic20); a project's or the file's own by default (a .cas is the HT-1080Z's
                             unless --machine tvc)
   --wait-frames <n>         Frames to run before typing (default 0)
   --keys "<text>"           Type at the keyboard: letters, digits, space, \\n for ENTER, symbols
@@ -91,7 +91,7 @@ export function parseDumpOption(text: string): { address: string; length?: strin
   return colon < 0 ? { address: where, file } : { address: where.slice(0, colon).trim(), length: where.slice(colon + 1).trim(), file };
 }
 
-/** The registers as `cpu.get` names them; a 6502's (the C64's) by its own names */
+/** The registers as `cpu.get` names them; a 6502's (the Commodore machines') by its own names */
 export function registersOf(machine: Record<string, any>): Record<string, number | boolean> {
   if (machine.af === undefined && typeof machine.p === "number") {
     const regs6502: Record<string, number | boolean> = {};

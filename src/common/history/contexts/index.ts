@@ -13,6 +13,7 @@ import { describeSp48Context, sp48PartitionFor } from "./sp48Context";
 import { describeSpP3eContext, spp3ePartitionFor } from "./spp3eContext";
 import { describeTimexContext, timexPartitionFor } from "./timexContext";
 import { describeTvcContext, tvcPartitionFor } from "./tvcContext";
+import { describeVic20Context, vic20PartitionFor } from "./vic20Context";
 import { describeZ88Context, z88PartitionFor } from "./z88Context";
 import { describeZx8081Context, zx8081PartitionFor } from "./zx8081Context";
 import { describeZxNextContext, describeZxNextDmaHold, zxNextPartitionFor } from "./zxnextContext";
@@ -64,6 +65,7 @@ const decoders: Record<string, HistoryContextDecoder> = {
   rc2014: tStates(rc2014PartitionFor, describeRc2014Context),
   // --- A 6502's frame position counts its cycles
   c64: { partitionFor: c64PartitionFor, describe: describeC64Context, frameTactUnit: "cycles", frameTactsPerBaseT: 1 },
+  vic20: { partitionFor: vic20PartitionFor, describe: describeVic20Context, frameTactUnit: "cycles", frameTactsPerBaseT: 1 },
   zxnext: {
     partitionFor: zxNextPartitionFor,
     describe: describeZxNextContext,

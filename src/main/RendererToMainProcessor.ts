@@ -86,7 +86,9 @@ import { KLIVE_GITHUB_PAGES } from "./menus/help-menu";
 import { checkZ88SlotFile } from "./machine-menus/z88-menus";
 import { offerRc2014Monitor } from "./machine-menus/rc2014-menus";
 import { ejectC64Cartridge, saveC64CartridgeChanges, setC64CartridgeFile } from "./machine-menus/c64-cart-menus";
-import { insertC64DiskFromFile } from "./machine-menus/c64-disk-menus";
+import { ejectVic20Cartridge, setVic20CartridgeFile } from "./machine-menus/vic20-cart-menus";
+import type { CbmRunMachine } from "@common/commodore/programFiles";
+import { insertCbmDiskFromFile } from "./machine-menus/cbm-disk-menus";
 import { displaySaveFileDialog } from "./save-file-dialog";
 import {
   MEDIA_DISK_A, MEDIA_MICRODRIVES,
@@ -124,7 +126,7 @@ import {
   invalidateSdCardHandler,
   nextSdCardFileFor
 } from "./machine-menus/zx-next-menus";
-import { MI_ZXNEXT } from "@common/machines/constants";
+import { MI_VIC20, MI_ZXNEXT } from "@common/machines/constants";
 import { getMachineName } from "@common/machines/machine-registry";
 import { withSdCardAccess } from "./sd-card-access";
 import { currentMbc2Card } from "./machine-menus/mbc2-menus";
@@ -1694,14 +1696,15 @@ class MainMessageProcessor {
     return error;
   }
 
-  /** Puts a disk image file into the C64's drive 8 (Run from disk, IDE_INTEGRATION.md step 7l) */
-  async insertC64Disk(filename: string): Promise<string | undefined> {
-    return await insertC64DiskFromFile(this.window, filename);
+  /** Puts a disk image file into a Commodore machine's drive 8 (Run from disk, IDE_INTEGRATION.md step 7l) */
+  async insertCbmDisk(filename: string): Promise<string | undefined> {
+    return await insertCbmDiskFromFile(this.window, filename);
   }
 
-  /** Puts the cartridge Run built into the C64's expansion port */
-  async insertC64Cartridge(filename: string): Promise<string | undefined> {
-    const error = await setC64CartridgeFile(filename, false, false);
+  /** Puts the cartridge Run built into the machine's expansion port */
+  async insertCbmCartridge(machine: CbmRunMachine, filename: string): Promise<string | undefined> {
+    const insert = machine === MI_VIC20 ? setVic20CartridgeFile : setC64CartridgeFile;
+    const error = await insert(filename, false, false);
     if (!error) await saveKliveProject();
     return error;
   }
@@ -1716,9 +1719,9 @@ class MainMessageProcessor {
     saveC64CartridgeChanges(changes);
   }
 
-  /** Empties the C64's expansion port */
-  async removeC64Cartridge(): Promise<void> {
-    await ejectC64Cartridge();
+  /** Empties the machine's expansion port */
+  async removeCbmCartridge(machine: CbmRunMachine): Promise<void> {
+    await (machine === MI_VIC20 ? ejectVic20Cartridge() : ejectC64Cartridge());
   }
 
   /**

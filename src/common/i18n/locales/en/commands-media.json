@@ -478,32 +478,32 @@
   "@commands.compile.run.description": {
     "context": "Help text of the 'klive.run' IDE command."
   },
-  "commands.compile.runDisk.description": "Runs the current project's code on the Commodore 64 from a disk in drive 8: LOAD\"*\",8,1 loads it through the emulated drive",
+  "commands.compile.runDisk.description": "Runs the current project's code on the Commodore 64 or the VIC-20 from a disk in drive 8: LOAD\"*\",8,1 loads it through the emulated drive",
   "@commands.compile.runDisk.description": {
-    "context": "Help text of the 'klive.rundisk' IDE command. Keep LOAD\"*\",8,1 (a Commodore 64 command) and 8 (the drive's device number)."
+    "context": "Help text of the 'klive.rundisk' IDE command. Keep LOAD\"*\",8,1 (a Commodore BASIC command) and 8 (the drive's device number)."
   },
-  "commands.compile.runDisk.notC64": "Run from disk needs the Commodore 64.",
+  "commands.compile.runDisk.notC64": "Run from disk needs the Commodore 64 or the VIC-20.",
   "@commands.compile.runDisk.notC64": {
-    "context": "Error of the 'klive.rundisk' IDE command when the emulated machine is not the Commodore 64."
+    "context": "Error of the 'klive.rundisk' IDE command when the emulated machine is neither the Commodore 64 nor the VIC-20."
   },
   "commands.compile.c64RunFromDisk": "Drive 8 holds {file}; LOAD\"*\",8,1 loads the program from it.",
   "@commands.compile.c64RunFromDisk": {
-    "context": "Output line of Run and Debug on the Commodore 64 when Run from disk is on: the build was written onto a disk image, which went into drive 8. Keep LOAD\"*\",8,1 and 8.",
+    "context": "Output line of Run and Debug on the Commodore 64 or the VIC-20 when Run from disk is on: the build was written onto a disk image, which went into drive 8. Keep LOAD\"*\",8,1 and 8.",
     "placeholders": {
       "file": "The disk image's full path"
     }
   },
-  "commands.compile.runCart.description": "Runs the current project's code on the Commodore 64 as a cartridge: it goes into the expansion port and the machine powers on with it",
+  "commands.compile.runCart.description": "Runs the current project's code on the Commodore 64 or the VIC-20 as a cartridge: it goes into the expansion port and the machine powers on with it",
   "@commands.compile.runCart.description": {
     "context": "Help text of the 'klive.runcart' IDE command."
   },
-  "commands.compile.runCart.notC64": "Run as cartridge needs the Commodore 64.",
+  "commands.compile.runCart.notC64": "Run as cartridge needs the Commodore 64 or the VIC-20.",
   "@commands.compile.runCart.notC64": {
-    "context": "Error of the 'klive.runcart' IDE command when the emulated machine is not the Commodore 64."
+    "context": "Error of the 'klive.runcart' IDE command when the emulated machine is neither the Commodore 64 nor the VIC-20."
   },
   "commands.compile.c64RunAsCartridge": "The expansion port holds {file}; the machine powers on with it.",
   "@commands.compile.c64RunAsCartridge": {
-    "context": "Output line of Run and Debug on the Commodore 64 when Run as cartridge is on: the build was written as a cartridge file, which went into the emulated expansion port.",
+    "context": "Output line of Run and Debug on the Commodore 64 or the VIC-20 when Run as cartridge is on: the build was written as a cartridge file, which went into the emulated expansion port.",
     "placeholders": {
       "file": "The cartridge file's full path"
     }
@@ -515,6 +515,10 @@
   "commands.compile.c64CrtNoResetVector": "Nothing starts this cartridge: with code at $E000-$FFFF, the 6510 takes the start address from $FFFC and $FFFD, which the program leaves empty.",
   "@commands.compile.c64CrtNoResetVector": {
     "context": "Error of Run and Debug on the Commodore 64 when Run as cartridge is on and an Ultimax cartridge (code at $E000-$FFFF) has no reset vector. 6510 is the processor. Keep the $ values."
+  },
+  "commands.compile.vic20CrtNoSignature": "Nothing starts this cartridge: the KERNAL looks for the A0CBM signature at $A004 ($41, $30, $C3, $C2, $CD), after the start addresses at $A000 and $A002.",
+  "@commands.compile.vic20CrtNoSignature": {
+    "context": "Error of Run and Debug on the VIC-20 when Run as cartridge is on and the program lacks the bytes that make the machine start a cartridge. Keep KERNAL, A0CBM and the $ values."
   },
   "commands.compile.debug.description": "Runs the current project's code in the virtual machine with debugging (using the Klive Z80 Compiler)",
   "@commands.compile.debug.description": {
@@ -842,11 +846,25 @@
   },
   "commands.compile.c64CrtEmpty": "The build has no code to put in a cartridge.",
   "@commands.compile.c64CrtEmpty": {
-    "context": "Error of the IDE's export command (expc) when a Commodore 64 build exported as a cartridge (.crt) has no bytes."
+    "context": "Error of the IDE's export command (expc) when a Commodore 64 or VIC-20 build exported as a cartridge (.crt) has no bytes."
   },
   "commands.compile.c64CrtUltimaxA000": "An Ultimax cartridge (code at $E000-$FFFF) cannot also have code at $A000-$BFFF.",
   "@commands.compile.c64CrtUltimaxA000": {
     "context": "Error of the IDE's export command (expc): a Commodore 64 cartridge with code at $E000 is an Ultimax cartridge, whose upper ROM is at $E000, so it cannot hold code at $A000 as well. Ultimax is the name of a cartridge mode: keep it."
+  },
+  "commands.compile.vic20Format": "VIC-20 code exports as a .prg file, a .d64 disk, a .tap tape, a .crt cartridge, a .lbl VICE label file (or Intel HEX), not as {format}.",
+  "@commands.compile.vic20Format": {
+    "context": "Error of the IDE's export command (expc) when VIC-20 code is asked for a format of another machine. .prg, .d64, .tap, .crt, .lbl and Intel HEX are file formats, VICE an emulator's name: keep them.",
+    "placeholders": {
+      "format": "The format the user asked for, e.g. 'tap'"
+    }
+  },
+  "commands.compile.vic20CrtOutside": "A VIC-20 cartridge holds code at $2000-$7FFF and $A000-$BFFF only; this build has code at {address}.",
+  "@commands.compile.vic20CrtOutside": {
+    "context": "Error of the IDE's export command (expc) when VIC-20 code exported as a cartridge (.crt) has bytes outside the cartridge's address ranges.",
+    "placeholders": {
+      "address": "The first address outside, e.g. '$1001'"
+    }
   },
   "commands.compile.tvcFormat": "Videoton TVC code exports as a .cas file (or Intel HEX), not as {format}.",
   "@commands.compile.tvcFormat": {
@@ -2189,7 +2207,7 @@
   },
   "commands.compile.c64NoLabels": "The build has no labels to export.",
   "@commands.compile.c64NoLabels": {
-    "context": "Error of the IDE's export command (expc -f lbl) when a Commodore 64 build defines no code labels to write into a VICE label file."
+    "context": "Error of the IDE's export command (expc -f lbl) when a Commodore 64 or VIC-20 build defines no code labels to write into a VICE label file."
   },
   "commands.compile.tec1gFormat": "TEC-1G code exports as Intel HEX, not as {format}.",
   "@commands.compile.tec1gFormat": {

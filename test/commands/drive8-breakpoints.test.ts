@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MI_C64, MI_SPECTRUM_48 } from "@common/machines/constants";
+import { MI_C64, MI_SPECTRUM_48, MI_VIC20 } from "@common/machines/constants";
 import {
   getBreakpointAddressSpec,
   getBreakpointDisplayKey,
@@ -111,8 +111,8 @@ describe("bp-set drive8:<address>", () => {
     vi.clearAllMocks();
   });
 
-  it("makes a drive 8 breakpoint on the C64", async () => {
-    onMachine(MI_C64);
+  it.each([MI_C64, MI_VIC20])("makes a drive 8 breakpoint on the %s", async (machineId) => {
+    onMachine(machineId);
     const args: any = { addrSpec: "drive8:$EBFF" };
     expect(await command.validateCommandArgs(context, args)).toEqual([]);
     expect(args).toMatchObject({ cpuIndex: 1, address: 0xebff });

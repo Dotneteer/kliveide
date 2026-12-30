@@ -17,6 +17,7 @@ import { createTimexSession } from "../harness/timex";
 import { createZ88Session } from "../harness/z88";
 import { createZx81Session } from "../harness/zx81";
 import { bootMachineToBasic, createC64Machine } from "../harness/c64/machine";
+import { bootMachineToBasic as bootVic20, createVic20Machine } from "../harness/vic20/machine";
 
 /*
  * Reverse debugging on the machines Phase 7 enabled (`dev/plans/REVERSE_DEBUGGING_PLAN.md` D19), through
@@ -72,7 +73,8 @@ const MACHINES: { name: string; coreId: string; create(): Promise<AnyWasmMachine
   { name: "ZX81", coreId: "zx8081", create: async () => (await createZx81Session({ machineId: MI_ZX81 })).bootToBasic().machine as never },
   { name: "ZX80", coreId: "zx8081", create: async () => (await createZx81Session({ machineId: MI_ZX80 })).bootToBasic().machine as never },
   // --- The 6502 recorder's positions (C64 IDE_INTEGRATION.md step 7f): KERNAL at READY, no bus-event fields
-  { name: "Commodore 64", coreId: "c64", create: async () => bootMachineToBasic(await createC64Machine()) as never }
+  { name: "Commodore 64", coreId: "c64", create: async () => bootMachineToBasic(await createC64Machine()) as never },
+  { name: "VIC-20", coreId: "vic20", create: async () => bootVic20(await createVic20Machine()) as never }
 ];
 
 const key = (p: TimelinePosition) => `${p.sequence}/${p.sub}/${p.phase}`;

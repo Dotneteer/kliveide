@@ -70,7 +70,7 @@ As in `dev/ai/videoton-tvc.md` "Integration checklist"; **(2×)** marks a list k
   - `jmp ($xxFF)` warns (M1007). Models get IDs from 101 so a 6502 `modelType` never reads as a Spectrum
     model; the default code address is the model's start of BASIC ($0801, $1001, $1001, $1C01).
   - `.basicstart` (Phase 7b): no argument; emits `10 SYS <the byte after the stub>` at the current address
-    (`c64BasicStub` in `src/common/commodore/codePlacement.ts`, shared with Run).
+    (`cbmBasicStub` in `src/common/commodore/basicProgram.ts`, shared with Run).
   - Text (2026-12-22, the author's choice of functions over an `.encoding` pragma): `petscii()` and `scrcode()`
     (`m6502-functions.ts`, `src/common/commodore/petscii.ts`), through the core's `evalCpuFunction` hook. The
     printable characters' codes are the ones observed from ca65 2.19 (`a`-`z` $41-$5A, `A`-`Z` $C1-$DA). Plain
@@ -207,7 +207,7 @@ Decisions taken with the list (the author accepted the proposals):
   I/O chips there, where Run's injection writes the RAM under them); plain Run is unchanged. Found on the way: the
   `saveWithProject` flag of a setting definition is not written to the project file (no setting used it), so the
   project setting goes through `applyProjectSettingAction`, as `sjasmp.*` and `export.sourceFolder` do; the store
-  keeps a dotted key nested (`c64RunsFromDisk`).
+  keeps a dotted key nested (`cbmRunsFromDisk`).
 - **D-7.16** (taken in 7m, the author's answers) Two commits: the core with its harness tests, then the IDE. The
   Datasette plays and records: a SAVE is recorded as TAP v1 from the write line and handed over as a new `.tap`
   through the "saved to tape" path the other machines use; an inserted tape is never changed. Inserting a tape holds
@@ -233,7 +233,7 @@ Decisions taken with the list (the author accepted the proposals):
   *Run as cartridge (2026-12-22):* the project setting `c64.runAsCartridge` (Machine › Cartridge › Run as Cartridge)
   and the one-shot `klive.runcart`, as Run from disk has. The build's `.crt` export goes to
   `KliveExports/<project>-run.crt` and into the port of the stopped machine, and the run's flow is the power-on alone
-  (`isC64CartridgeRun`), so breakpoints hold from the first instruction and the C64GS runs code too. The two settings
+  (`isCbmCartridgeRun`), so breakpoints hold from the first instruction and the C64GS runs code too. The two settings
   exclude each other. A build nothing starts (no CBM80, or no Ultimax reset vector) is refused
   (`c64RunCartridgeFile`). A later Run without the cartridge takes a `-run.crt` out of the port.
   *EasyFlash writing (2026-12-22, the author's answer: saved automatically, as disks are):* the core has the two

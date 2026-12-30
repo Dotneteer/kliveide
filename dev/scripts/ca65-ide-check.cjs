@@ -1,19 +1,20 @@
 /**
- * A ca65 project in the running IDE (`dev/plans/commodore/IDE_INTEGRATION.md` step 7o, D-7.18), with an installed
- * cc65 (Klive finds it on the PATH or in the usual folders).
+ * A ca65 project in the running IDE (`dev/plans/commodore/IDE_INTEGRATION.md` step 7o, D-7.18; for the VIC-20
+ * `dev/plans/commodore/VIC20.md` step 9m), with an installed cc65 (Klive finds it on the PATH or in the usual folders).
  *
- * Launches Klive under Playwright's Electron driver (the doc-shots harness), creates a C64 project from the ca65
+ * Launches Klive under Playwright's Electron driver (the doc-shots harness), creates a C64 (or VIC-20) project from the ca65
  * template and runs it (the EMU window's picture is saved to be looked at). Then it replaces the code with a small
  * program, sets a source breakpoint and starts `debug`: the execution point follows the `.s` source through the
  * breakpoint, Step Into, Step Over and Step Out. Settings › Integrations shows the cc65 found with ca65's version and,
- * for this C64 project, the linker configuration row. `expc -f lbl` writes the build's labels in VICE's form;
+ * for this project, the linker configuration row. `expc -f lbl` writes the build's labels in VICE's form;
  * `vice-labels` imports a label file, whose names `dis` then shows, and a change to the file reaches `dis` without a
- * command. Exits 1 on failure.
+ * command. On the VIC-20 the template then also runs with 3K and 8K of RAM, where BASIC starts elsewhere, and exports a `.prg`.
+ * Exits 1 on failure.
  *
  *   npx electron-vite build --config build/electron.vite.config.ts   # out/ must be current
- *   node dev/scripts/ca65-ide-check.cjs
+ *   node dev/scripts/ca65-ide-check.cjs [c64|vic20]
  *
- * The pictures go to `CA65_IDE_SHOTS` (default `.local/ca65-ide-check/`).
+ * The pictures go to `CA65_IDE_SHOTS` (default `.local/ca65-ide-check/<machine>/`).
  */
 const fs = require("fs");
 const os = require("os");
@@ -21,7 +22,14 @@ const path = require("path");
 const { launchKlive } = require("./doc-shots/harness.cjs");
 const { REPO_ROOT } = require("./repo-root.cjs");
 
-const SHOTS = process.env.CA65_IDE_SHOTS ?? path.join(REPO_ROOT, ".local/ca65-ide-check");
+const SHOTS = process.env.CA65_IDE_SHOTS ?? path.join(REPO_ROOT, `.local/ca65-ide-check/${process.argv[2] ?? "c64"}`);
+
+/** The machine, where its program starts, and RAM for `dis` to read */
+const MACHINE = process.argv[2] ?? "c64";
+const { START, SPARE, SESSION } = {
+  c64: { START: "0801", SPARE: 0xc000, SESSION: {} },
+  vic20: { START: "1001", SPARE: 0x1c00, SESSION: { sessionSettings: { machineId: "vic20", modelId: "vic20-pal", config: {} } } }
+}[MACHINE];
 
 const PROGRAM = [
   '        .segment "CODE"', // 1
@@ -47,7 +55,7 @@ const line = (n) => PROGRAM[n - 1];
     if (!ok) failures.push(what);
   };
 
-  const klive = await launchKlive({ home: path.join(work, "home"), height: 900, userHome: path.join(work, "user") });
+  const klive = await launchKlive({ home: path.join(work, "home"), height: 900, userHome: path.join(work, "user"), ...SESSION });
   const { app, ide, cmd, sleep } = klive;
   const emuText = async () => {
     const emu = app.windows().find((w) => w.url().includes("?emu"));
@@ -102,9 +110,9 @@ const line = (n) => PROGRAM[n - 1];
     fs.mkdirSync(projects, { recursive: true });
 
     // --- 1. The ca65 template builds and runs: its message on the screen
-    await cmd(`newp c64 ca65check ca65 -p "${projects}"`, 5000);
+    await cmd(`newp ${MACHINE} ca65check ca65 -p "${projects}"`, 5000);
     const folder = path.join(projects, "ca65check");
-    check(fs.existsSync(path.join(folder, "code", "main.s")), "newp c64 ... ca65 creates code/main.s from the template");
+    check(fs.existsSync(path.join(folder, "code", "main.s")), "newp ... ca65 creates code/main.s from the template");
     await cmd(`open "${folder}"`, 8000);
     await cmd("nav code/main.s", 3000);
     await cmd("run", 10000);
@@ -114,7 +122,7 @@ const line = (n) => PROGRAM[n - 1];
     await cmd("em-stop", 2000);
 
     // --- 2. Source-level debugging of a .s file
-    await cmd(`newp c64 ca65debug ca65 -p "${projects}"`, 5000);
+    await cmd(`newp ${MACHINE} ca65debug ca65 -p "${projects}"`, 5000);
     const debugFolder = path.join(projects, "ca65debug");
     fs.writeFileSync(path.join(debugFolder, "code", "main.s"), PROGRAM.join("\n"));
     await cmd(`open "${debugFolder}"`, 8000);
@@ -131,7 +139,7 @@ const line = (n) => PROGRAM[n - 1];
     await cmd("bp-ea", 800);
     await cmd("em-stop", 2000);
 
-    // --- 3. Settings › Integrations: the cc65 found, ca65's version, and the C64 project's linker configuration
+    // --- 3. Settings › Integrations: the cc65 found, ca65's version, and the project's linker configuration
     await app.evaluate(({ app: electronApp, BrowserWindow }) => {
       electronApp.focus({ steal: true });
       const win = BrowserWindow.getAllWindows().find((w) => !w.webContents.getURL().includes("?emu"));
@@ -143,7 +151,7 @@ const line = (n) => PROGRAM[n - 1];
     const cc65Row = (await ide.getByTestId("settings-row-cc65").textContent()) ?? "";
     check(/ca65 V\d/.test(cc65Row), `the cc65 row shows ca65's version (${cc65Row.replace(/\s+/g, " ").trim()})`);
     const cfgRow = (await ide.getByTestId("settings-row-ca65LinkerConfig").count()) > 0;
-    check(cfgRow, "the C64 project shows the linker configuration row");
+    check(cfgRow, "the project shows the linker configuration row");
     await shot(ide, "settings-integrations");
     await ide.keyboard.press("Escape");
     await sleep(500);
@@ -152,22 +160,36 @@ const line = (n) => PROGRAM[n - 1];
     const lblFile = path.join(work, "debug.lbl");
     await cmd(`expc "${lblFile}" -f lbl`, 4000);
     const exported = fs.existsSync(lblFile) ? fs.readFileSync(lblFile, "utf8") : "";
-    check(/^al C:0801 \.start$/m.test(exported) && /^al C:[0-9A-F]{4} \.step$/m.test(exported), "expc -f lbl writes al C:0801 .start and step");
+    check(new RegExp(`^al C:${START} \\.start$`, "m").test(exported) && /^al C:[0-9A-F]{4} \.step$/m.test(exported), "expc -f lbl writes .start where the program starts, and step");
 
     // --- 5. Imported VICE labels: `vice-labels` adds a file, `dis` names its addresses, and a change is followed
     fs.writeFileSync(path.join(debugFolder, "ext.lbl"), "al C:c100 .ext_routine\n");
     await cmd("vice-labels ext.lbl", 2000);
     const project = JSON.parse(fs.readFileSync(path.join(debugFolder, "klive.project"), "utf8"));
     check(JSON.stringify(project.settings?.c64?.labelFiles) === '["ext.lbl"]', "vice-labels writes c64.labelFiles into the project");
-    // --- jsr $c100 at $c000
-    await cmd("setmem $c000 $20", 300);
-    await cmd("setmem $c001 $00", 300);
-    await cmd("setmem $c002 $c1", 300);
-    check(/jsr\s+ext_routine/i.test(await disText("dis $c000 $c002")), "dis names the imported label: jsr ext_routine");
+    // --- jsr $c100 in spare RAM
+    const at = (n) => `$${(SPARE + n).toString(16)}`;
+    for (const [i, b] of ["$20", "$00", "$c1"].entries()) await cmd(`setmem ${at(i)} ${b}`, 300);
+    check(/jsr\s+ext_routine/i.test(await disText(`dis ${at(0)} ${at(2)}`)), "dis names the imported label: jsr ext_routine");
     fs.writeFileSync(path.join(debugFolder, "ext.lbl"), "al C:c100 .renamed\n");
     await sleep(2000);
-    check(/jsr\s+renamed/i.test(await disText("dis $c000 $c002")), "a change to the label file reaches dis: jsr renamed");
+    check(/jsr\s+renamed/i.test(await disText(`dis ${at(0)} ${at(2)}`)), "a change to the label file reaches dis: jsr renamed");
     await shot(ide, "imported-labels");
+
+    // --- 6. The VIC-20's template follows the RAM expansion: one source, linked where BASIC starts
+    for (const [name, vic20Ram, start] of MACHINE === "vic20" ? [["ram3k", 1, 0x0401], ["ram8k", 2, 0x1201]] : []) {
+      await cmd(`newp vic20 ${name} ca65 -p "${projects}"`, 5000);
+      const file = path.join(projects, name, "klive.project");
+      fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), config: { vic20Ram } }, null, 2));
+      await cmd(`open "${path.join(projects, name)}"`, 8000);
+      await cmd("run", 10000);
+      await shot(await klive.emu({ width: 900, height: 760 }), `template-${name}`);
+      const prg = path.join(work, `${name}.prg`);
+      await cmd(`expc "${prg}" -f prg`, 4000);
+      const at = fs.existsSync(prg) ? fs.readFileSync(prg).readUInt16LE(0) : 0;
+      check(at === start, `${name}: the template's .prg loads at $${at.toString(16)}`);
+      await cmd("em-stop", 2000);
+    }
   } catch (err) {
     check(false, `the check ran to its end (${err.message})`);
   } finally {

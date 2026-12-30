@@ -35,7 +35,7 @@ These work on the 6502 exactly as the Z80 pages describe them:
   or Next pages.
 - The ZX Spectrum and Next pragmas of the Z80 assembler (`.defzx`, `.savenex`, `.dma`, `.copper`) do not
   exist in `.k6502.asm` files.
-- `.injectopt` is accepted, but Run on the Commodore 64 does not use its options.
+- `.injectopt` is accepted, but Run on the Commodore machines does not use its options.
 - The `lreg()` and `hreg()` parse-time functions take Z80 register pairs and do not exist.
 
 ## The `.model` pragma
@@ -51,8 +51,10 @@ where the model's BASIC program starts, so a PRG loads there:
 | `C264` | Commodore 16, 116 and Plus/4 | $1001 |
 | `C128` | Commodore 128 | $1C01 |
 
-A source with no `.model` is assembled for the C64. Klive emulates only the Commodore 64 of these, so
-Run, Debug and the export formats work only on C64 code; the other models set the start address.
+A source with no `.model` is assembled for the C64. The VIC-20's BASIC starts at $1001 without a RAM expansion;
+with one, set the address with `.org` ([VIC-20](/en/reference/m6502-assembler/vic-20/)). Klive emulates the
+Commodore 64 and the VIC-20 of these, so Run, Debug and the export formats work on their code; the other
+models set the start address.
 
 `#ifmod` and `#ifnmod` test the model, as on the Z80:
 

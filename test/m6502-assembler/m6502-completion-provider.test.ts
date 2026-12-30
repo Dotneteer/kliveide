@@ -51,6 +51,9 @@ describe("6502 completion", () => {
       insertText: "$FFD2",
       isSnippet: false
     });
+    // --- The three entries the VIC-20's KERNAL has not
+    const [cint] = computeM6502CompletionItems("cint", undefined, noSymbols);
+    expect(cint.detail).toMatch(/^C64 KERNAL \$FF81: /);
     for (const entry of C64_KERNAL_JUMP_TABLE) {
       expect(tEnglish(entry.descriptionKey as MessageKey), entry.name).not.toMatch(/^compiler\./);
     }

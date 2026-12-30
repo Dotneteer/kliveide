@@ -1,9 +1,9 @@
 /**
- * How host input reaches an emulated machine: the joystick connectors and a pointing device.
+ * How host input reaches an emulated machine: the joystick connectors, a pointing device and a light pen.
  *
- * The renderer's hooks (`useEmulatorJoystick`, `useEmulatorMouse`) find these methods on the running
+ * The renderer's hooks (`useEmulatorJoystick`, `useEmulatorMouse`, `useEmulatorLightPen`) find these methods on the running
  * machine by duck typing: a machine with `setJoystickState` takes the joystick bindings, one with
- * `mousePacket` takes the captured mouse. What a machine makes of the pins and the packets is its own
+ * `mousePacket` takes the captured mouse, one with `setLightPen` the pointer's place on its screen. What a machine makes of the pins and the packets is its own
  * business (the Next's NextReg `$05` joystick modes, the Timex's AY port, the C64's CIA lines).
  *
  * This file imports nothing, so a renderer hook can type against it without pulling emulation into a
@@ -65,4 +65,13 @@ export interface IHostMouseMachine {
 
   /** What the machine multiplies each delta by before using it, if not 1 (the host's indicator follows it) */
   mouseDeltaScale?(): number;
+}
+
+/** Where the host's pointer is over the machine's picture, as fractions of its width and height, 0 to below 1 */
+export type HostLightPen = { x: number; y: number; /** The left mouse button is down */ pressed: boolean };
+
+/** A machine with a light pen, which the host's pointer holds while the mouse is not captured */
+export interface IHostLightPenMachine {
+  /** The pen's place on the picture; undefined: off the screen */
+  setLightPen(pen: HostLightPen | undefined): void;
 }

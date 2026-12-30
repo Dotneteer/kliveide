@@ -89,6 +89,16 @@ export const C64_FORMAT_OPTIONS: SelectOption[] = [
   HEX_OPTION
 ];
 
+// --- The VIC-20's code goes into the same files (`renderer/appIde/utils/vic20-code.ts`)
+export const VIC20_FORMAT_OPTIONS: SelectOption[] = [
+  labelled({ value: C64_PRG_FORMAT, labelKey: "dialog.exportCode.format.vic20Prg" }),
+  labelled({ value: C64_D64_FORMAT, labelKey: "dialog.exportCode.format.vic20D64" }),
+  labelled({ value: C64_TAP_FORMAT, labelKey: "dialog.exportCode.format.vic20Tap" }),
+  labelled({ value: C64_CRT_FORMAT, labelKey: "dialog.exportCode.format.vic20Crt" }),
+  labelled({ value: C64_LBL_FORMAT, labelKey: "dialog.exportCode.format.c64Lbl" }),
+  HEX_OPTION
+];
+
 // --- The Southern Cross's code goes into Intel HEX only, what the board's tools load
 // --- (`renderer/appIde/utils/sc-code.ts`)
 export const SC_FORMAT_OPTIONS: SelectOption[] = [HEX_OPTION];
@@ -155,6 +165,7 @@ export function formatOptionsFor(
   if (machineId === "ep") return EP_FORMAT_OPTIONS;
   if (machineId === "sam") return SAM_FORMAT_OPTIONS;
   if (machineId === "c64") return C64_FORMAT_OPTIONS;
+  if (machineId === "vic20") return VIC20_FORMAT_OPTIONS;
   if (machineId === "scross") return SC_FORMAT_OPTIONS;
   if (machineId === "tec1") return TEC1_FORMAT_OPTIONS;
   if (machineId === "tec1g") return TEC1G_FORMAT_OPTIONS;

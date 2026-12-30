@@ -2,6 +2,7 @@ import { t } from "@common/i18n/i18n";
 import { C64_PARTITION_BASIC, C64_PARTITION_KERNAL } from "@common/commodore/c64Partitions";
 import { CBM_DRIVE8_ADDRESS_SPACE, DRIVE1541_DOS_BASE, DRIVE1541_DOS_PARTITION } from "@common/commodore/drive8Space";
 import {
+  CBM_MACHINE_IDS,
   MI_C64,
   MC_MEM_SIZE,
   MC_ZX80_ROM8K,
@@ -606,7 +607,7 @@ function drive8BankSpace(id: AnnotationMachine): BankSpace {
   };
 }
 
-/** The C64's drive 8 */
+/** Drive 8 of the C64 and of the VIC-20, which has no annotations of its own (`dev/plans/commodore/VIC20.md`, D-9.9) */
 export const c64Drive8BankSpace = drive8BankSpace("c64");
 
 // ------------------------------------------------------------------------------------------------
@@ -801,13 +802,13 @@ export function bankSpaceFor(
 
 /**
  * The bank space of another CPU's address space (`CpuDescriptor.addressSpace`), or `undefined` when its memory
- * cannot be annotated. The machine's own (`cpu`) is `bankSpaceFor`'s; drive 8's is the C64's only other one.
+ * cannot be annotated. The machine's own (`cpu`) is `bankSpaceFor`'s; a Commodore machine's drive 8 has the only other one.
  */
 export function bankSpaceForAddressSpace(
   machineId: string | undefined,
   addressSpace: string | undefined
 ): BankSpace | undefined {
-  return machineId === MI_C64 && addressSpace === CBM_DRIVE8_ADDRESS_SPACE ? c64Drive8BankSpace : undefined;
+  return CBM_MACHINE_IDS.includes(machineId ?? "") && addressSpace === CBM_DRIVE8_ADDRESS_SPACE ? c64Drive8BankSpace : undefined;
 }
 
 /** The bank space a sidecar's `machine` names, for the machines whose space needs no configuration. */

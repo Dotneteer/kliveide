@@ -19,6 +19,7 @@ import { createTec1gSession } from "../harness/tec1g";
 import { createMbc2Session } from "../harness/mbc2";
 import { createRc2014Session } from "../harness/rc2014";
 import { bootMachineToBasic, createC64Machine } from "../harness/c64/machine";
+import { bootMachineToBasic as bootVic20, createVic20Machine } from "../harness/vic20/machine";
 
 /**
  * The debugger's in-core loop decides exactly as the instruction-by-instruction loop does
@@ -270,7 +271,7 @@ describe("debug loop: in the core = instruction by instruction", () => {
 /*
  * The 6502 machines (COMMODORE_PLAN.md Phase 7a): the same session on a 6502 program, with the same kinds of
  * breakpoints. A 6502 has no ports, so the third access breakpoint reads an I/O register as memory (CIA1's port
- * B on the C64). Interrupts stay on: the KERNAL's raster IRQ runs between the program's instructions.
+ * B on the C64, VIA2's port A on the VIC-20). Interrupts stay on: the KERNAL's raster IRQ runs between the program's instructions.
  */
 type M6502Machine = {
   pc: number;
@@ -292,6 +293,11 @@ const M6502_MACHINES: Record<string, () => Promise<M6502Setup>> = {
   c64: async () => {
     const machine = bootMachineToBasic(await createC64Machine());
     return { machine: machine as unknown as M6502Machine, base: 0xc000, counter: 0xc100, io: 0xdc01 };
+  },
+  // --- VIA2's port A, the keyboard's rows
+  vic20: async () => {
+    const machine = bootVic20(await createVic20Machine());
+    return { machine: machine as unknown as M6502Machine, base: 0x1400, counter: 0x1500, io: 0x9121 };
   }
 };
 

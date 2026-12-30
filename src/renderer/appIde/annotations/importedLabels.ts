@@ -1,13 +1,13 @@
 import { useSyncExternalStore } from "react";
 
 import { readViceLabels } from "@common/commodore/viceLabels";
-import { MI_C64 } from "@common/machines/constants";
+import { MI_C64, MI_VIC20 } from "@common/machines/constants";
 
 import type { MachineLabel } from "./symbolResolver";
 
 /*
  * The labels a project imports from VICE label files (`dev/plans/commodore/IDE_INTEGRATION.md` step 7o, D-7.18): the
- * C64 project setting `c64.labelFiles` lists them (relative to the project folder, or absolute), and the shared
+ * C64 or VIC-20 project's setting `c64.labelFiles` lists them (relative to the project folder, or absolute), and the shared
  * resolver takes their names as its "imported" source, below the build's own labels. They are read when the project
  * loads or the list changes, and again when the main process reports a file changed on disk (`IdeApi.labelFileChanged`).
  *
@@ -97,9 +97,9 @@ export function getImportedLabels(): readonly MachineLabel[] {
   return snapshot;
 }
 
-/** The imported labels the resolver takes for a machine: the C64's only, as the setting is the C64's */
+/** The imported labels the resolver takes for a machine: a C64's or a VIC-20's (the setting keeps the C64's name) */
 export function importedLabelsFor(machineId: string | undefined, labels = snapshot): readonly MachineLabel[] | undefined {
-  return machineId === MI_C64 && labels.length ? labels : undefined;
+  return (machineId === MI_C64 || machineId === MI_VIC20) && labels.length ? labels : undefined;
 }
 
 export function subscribeImportedLabels(listener: () => void): () => void {

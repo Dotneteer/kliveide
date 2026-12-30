@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { c64WasmRequiredExports } from "@emu/machines/commodore/c64/wasm/C64WasmLoader";
+import { vic20WasmRequiredExports } from "@emu/machines/commodore/vic20/wasm/Vic20WasmLoader";
 import { CONDITION_CORE_EXPORTS } from "@emu/machines/conditionStore";
 
 /*
@@ -34,6 +35,13 @@ const MACHINES: M6502Machine[] = [
     source: "src/emu/machines/commodore/c64/wasm/c64/c64.c",
     buildScript: "../../dev/scripts/build-c64-wasm.cjs",
     required: c64WasmRequiredExports
+  },
+  {
+    id: "vic20",
+    prefix: "vic20",
+    source: "src/emu/machines/commodore/vic20/wasm/vic20/vic20.c",
+    buildScript: "../../dev/scripts/build-vic20-wasm.cjs",
+    required: vic20WasmRequiredExports
   }
 ];
 

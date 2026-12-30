@@ -3511,6 +3511,26 @@
     "context": "Export Code dialog, a choice in the Format list for the Commodore 64: the build's labels as a VICE label file, which the VICE emulator's monitor loads. VICE is a product name and .lbl a file extension: keep them.",
     "maxChars": 24
   },
+  "dialog.exportCode.format.vic20Prg": "VIC-20 program (.prg)",
+  "@dialog.exportCode.format.vic20Prg": {
+    "context": "Export Code dialog, a choice in the Format list for the VIC-20: a program file, its load address followed by its bytes, which LOAD reads. .prg is a file extension: keep it.",
+    "maxChars": 24
+  },
+  "dialog.exportCode.format.vic20D64": "VIC-20 disk (.d64)",
+  "@dialog.exportCode.format.vic20D64": {
+    "context": "Export Code dialog, a choice in the Format list for the VIC-20: a 1541 floppy disk image with the program as its only file. .d64 is a file extension: keep it.",
+    "maxChars": 24
+  },
+  "dialog.exportCode.format.vic20Tap": "VIC-20 tape (.tap)",
+  "@dialog.exportCode.format.vic20Tap": {
+    "context": "Export Code dialog, a choice in the Format list for the VIC-20: a tape image (TAP) with the program written as the VIC-20's own SAVE writes it; LOAD loads it. .tap is a file extension: keep it.",
+    "maxChars": 24
+  },
+  "dialog.exportCode.format.vic20Crt": "VIC-20 cartridge (.crt)",
+  "@dialog.exportCode.format.vic20Crt": {
+    "context": "Export Code dialog, a choice in the Format list for the VIC-20: a cartridge image (CRT) built from the code at the cartridge's addresses ($2000-$7FFF, $A000-$BFFF). .crt is a file extension: keep it.",
+    "maxChars": 24
+  },
   "dialog.exportCode.format.rc2014Bin": "ROM image (.bin)",
   "@dialog.exportCode.format.rc2014Bin": {
     "context": "Export Code dialog, a choice in the Format list for the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal): the content of a ROM chip, for a device that writes chips. .bin is a file extension: keep it.",

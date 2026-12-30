@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { BASIC_V2_KEYWORDS } from "@common/commodore/basicV2Tokens";
 import { C64_PARTITION_BASIC } from "@common/commodore/c64Partitions";
 import { PetsciiChars } from "@common/machines/char-codes";
-import { c64ProgramArea, decodeC64Program } from "@renderer/appIde/DocumentPanels/c64BasicListing";
+import { cbmProgramArea, decodeCbmProgram } from "@renderer/appIde/DocumentPanels/cbmBasicListing";
 
 import { C64_KEYS, createC64Session, type C64Session } from "../harness/c64";
 import { createC64Machine } from "../harness/c64/machine";
@@ -20,8 +20,8 @@ const AS_SCREEN: Record<string, string> = { "£": "\\", "↑": "^", "←": "_", 
 
 function listingAsScreen(c64: C64Session): string[] {
   const memory = c64.ram.slice();
-  const { start, end } = c64ProgramArea(memory);
-  const { lines, corrupted } = decodeC64Program(memory, start, end, { charSet: PetsciiChars });
+  const { start, end } = cbmProgramArea(memory);
+  const { lines, corrupted } = decodeCbmProgram(memory, start, end, { charSet: PetsciiChars });
   expect(corrupted).toBe(false);
   // --- The buffer ends with the empty line after the last one
   return lines
@@ -78,7 +78,7 @@ describe("C64 BASIC listing", () => {
     const memory = new Uint8Array(0x10000);
     // --- $0801: a link pointing backwards
     memory.set([0x01, 0x08, 0x0a, 0x00, 0x99, 0x00], 0x0801);
-    const { corrupted, lineCount } = decodeC64Program(memory, 0x0801, 0x0900, { charSet: PetsciiChars });
+    const { corrupted, lineCount } = decodeCbmProgram(memory, 0x0801, 0x0900, { charSet: PetsciiChars });
     expect(corrupted).toBe(true);
     expect(lineCount).toBe(0);
   });

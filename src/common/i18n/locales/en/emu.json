@@ -301,6 +301,42 @@
       "file": "The file's path"
     }
   },
+  "emu.media.cartridge.vic20.notCrt": "{file} is not a VIC-20 cartridge (.crt).",
+  "@emu.media.cartridge.vic20.notCrt": {
+    "context": "Error message when a file inserted as a Commodore VIC-20 cartridge is not a CRT cartridge image. .crt is a file extension: keep it.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.cartridge.vic20.c64Crt": "{file} is a Commodore 64 cartridge, not one for the VIC-20.",
+  "@emu.media.cartridge.vic20.c64Crt": {
+    "context": "Error message when the cartridge file (.crt) inserted into the Commodore VIC-20 was made for the Commodore 64. Both are computers' names: keep them.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.cartridge.vic20.unsupported": "{file} is a cartridge of hardware type {type}, which Klive does not run. On the VIC-20, Klive runs plain ROM cartridges.",
+  "@emu.media.cartridge.vic20.unsupported": {
+    "context": "Error message when a Commodore VIC-20 cartridge (.crt) is of a kind Klive does not emulate (one with bank switching or flash memory). {type} is the number of the cartridge's hardware type in the CRT file.",
+    "placeholders": {
+      "file": "The file's path",
+      "type": "The CRT hardware type number, e.g. 5"
+    }
+  },
+  "emu.media.cartridge.vic20.address": "{file} does not start where a VIC-20 cartridge can be: $2000-$7FFF or $A000-$BFFF, at a multiple of 4K.",
+  "@emu.media.cartridge.vic20.address": {
+    "context": "Error message when a file inserted as a Commodore VIC-20 cartridge names a memory address no cartridge ROM can have. The $ numbers are hexadecimal addresses: keep them; 4K is 4 kilobytes.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.cartridge.vic20.rawSize": "{file} is not a 2K, 4K, 8K or 16K cartridge ROM. A raw ROM image must have exactly one of these sizes.",
+  "@emu.media.cartridge.vic20.rawSize": {
+    "context": "Error message when a raw binary inserted as a Commodore VIC-20 cartridge has a size no cartridge ROM has. K means kilobytes.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
   "emu.media.tape.c64.version": "{file} is a version 2 TAP (half-waves), which the C64's Datasette does not play.",
   "@emu.media.tape.c64.version": {
     "context": "Error message on the Commodore 64: the TAP tape image's version is 2 (it stores half-waves, used by the C16 and Plus/4), which the emulated C64 tape deck (the Datasette) cannot play. {file} is the file's path; keep TAP and Datasette.",
@@ -318,6 +354,27 @@
   "emu.media.tape.c64.truncated": "{file} has no tape data after its header.",
   "@emu.media.tape.c64.truncated": {
     "context": "Error message on the Commodore 64: the TAP tape image ends after its 20-byte header, with none of the pulses its header announces. {file} is the file's path.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.tape.vic20.notTap": "{file} is not a VIC-20 tape (.tap).",
+  "@emu.media.tape.vic20.notTap": {
+    "context": "Error message when a file inserted as a tape on the Commodore VIC-20 is not a TAP tape image. {file} is the file's path; .tap is a file extension: keep it.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.tape.vic20.version": "{file} is a version 2 TAP (half-waves), which the VIC-20's Datasette does not play.",
+  "@emu.media.tape.vic20.version": {
+    "context": "Error message on the Commodore VIC-20: the TAP tape image's version is 2 (it stores half-waves, used by the C16 and Plus/4), which the emulated tape deck (the Datasette) cannot play. {file} is the file's path; keep TAP and Datasette.",
+    "placeholders": {
+      "file": "The file's path"
+    }
+  },
+  "emu.media.tape.vic20.platform": "{file} is a tape for another Commodore computer, not for the VIC-20.",
+  "@emu.media.tape.vic20.platform": {
+    "context": "Error message on the Commodore VIC-20: the TAP tape image says it was made for another Commodore computer (a C64, a C16 or Plus/4, a PET...). {file} is the file's path.",
     "placeholders": {
       "file": "The file's path"
     }
@@ -1540,6 +1597,31 @@
     "context": "Audio mixer: the heading over the Commodore 64's three SID voices; SID is the sound chip's name (Sound Interface Device), keep it.",
     "maxChars": 16
   },
+  "emu.audioMixer.channel.vicLow": "Low",
+  "@emu.audioMixer.channel.vicLow": {
+    "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the name of the lowest of the three tone voices of the Commodore VIC-20's VIC chip (the bass voice). Short for \"low voice\".",
+    "maxChars": 10
+  },
+  "emu.audioMixer.channel.vicMiddle": "Middle",
+  "@emu.audioMixer.channel.vicMiddle": {
+    "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the name of the middle one of the three tone voices of the Commodore VIC-20's VIC chip, an octave above the low one. Short for \"middle voice\".",
+    "maxChars": 10
+  },
+  "emu.audioMixer.channel.vicHigh": "High",
+  "@emu.audioMixer.channel.vicHigh": {
+    "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the name of the highest of the three tone voices of the Commodore VIC-20's VIC chip. Short for \"high voice\".",
+    "maxChars": 10
+  },
+  "emu.audioMixer.channel.vicNoise": "Noise",
+  "@emu.audioMixer.channel.vicNoise": {
+    "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the name of the noise voice of the Commodore VIC-20's VIC chip (a voice that plays noise rather than a tone).",
+    "maxChars": 10
+  },
+  "emu.audioMixer.group.vic": "VIC",
+  "@emu.audioMixer.group.vic": {
+    "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the heading over the Commodore VIC-20's four voices; VIC is the name of the chip that makes them (Video Interface Chip), keep it.",
+    "maxChars": 16
+  },
   "emu.audioMixer.channel.sound": "Sound",
   "@emu.audioMixer.channel.sound": {
     "context": "Audio mixer (a list of the emulated machine's sound sources, each with a level meter, a spectrum, mute and solo buttons and a level fader): the name of the Videoton TVC's one sound channel, the output of its sound generator.",
@@ -1684,6 +1766,86 @@
   "emu.c64.partition.color": "Colour RAM ($D800-$DBFF)",
   "@emu.c64.partition.color": {
     "context": "Memory view, Commodore 64: long name of a memory partition. The 1K of 4-bit memory holding each screen character's colour, in the I/O area.",
+    "maxChars": 40
+  },
+  "emu.vic20.code.empty": "The build has no code to put into the VIC-20.",
+  "@emu.vic20.code.empty": {
+    "context": "Error text when Run, Debug or Export Code gets a build without machine code while the VIC-20 is the machine. Keep VIC-20."
+  },
+  "emu.vic20.code.noRam": "The VIC-20 has no RAM at {address}, with any RAM expansion. Move the code to $1000-$7FFF or $A000-$BFFF.",
+  "@emu.vic20.code.noRam": {
+    "context": "Error text when a build puts code where the VIC-20 has ROM, I/O chips or nothing. Keep VIC-20 and the $ addresses.",
+    "placeholders": {
+      "address": "The first such address, like $C000"
+    }
+  },
+  "emu.vic20.code.needsRam": "The code needs RAM at {address}, which this VIC-20 does not have. To run it, set RAM expansion to {ram} in Settings › Machine.",
+  "@emu.vic20.code.needsRam": {
+    "context": "Error text when Run or Debug refuses a build because the VIC-20 lacks a RAM expansion. 'RAM expansion', 'Settings' and 'Machine' name the setting and its page: use the same words as there. Keep VIC-20.",
+    "placeholders": {
+      "address": "The first address without RAM, like $2000",
+      "ram": "The expansion to choose, as Settings shows it, like 8K or All (35K)"
+    }
+  },
+  "emu.vic20.code.basicStart": "The program's BASIC line is at {address}, but on this VIC-20 BASIC starts at {start}. Assemble the program with .org {start}, or set RAM expansion to {ram} in Settings › Machine.",
+  "@emu.vic20.code.basicStart": {
+    "context": "Error text when Run or Debug refuses a build whose BASIC line (made by .basicstart) is not where BASIC looks for it with the RAM expansion fitted. .org is an assembler keyword: keep it. 'RAM expansion', 'Settings' and 'Machine' name the setting and its page. Keep VIC-20 and BASIC.",
+    "placeholders": {
+      "address": "Where the BASIC line is, like $1001",
+      "start": "Where BASIC starts on this machine, like $1201",
+      "ram": "The expansion to choose instead, as Settings shows it, like None or 3K"
+    }
+  },
+  "emu.vic20.code.basicTooLong": "The program starts with a BASIC line at {start} and needs RAM at {address}. With that RAM, BASIC starts somewhere else. Assemble the program with .org $1201 and use a RAM expansion of 8K or more.",
+  "@emu.vic20.code.basicTooLong": {
+    "context": "Error text when a VIC-20 program with a BASIC line is too long for the memory after its start address. .org is an assembler keyword: keep it.",
+    "placeholders": {
+      "start": "Where the program starts, like $1001",
+      "address": "The first address that needs more RAM, like $2000"
+    }
+  },
+  "emu.vic20.code.cartridge": "A cartridge covers the RAM at {address}. Remove the cartridge to run the program.",
+  "@emu.vic20.code.cartridge": {
+    "context": "Error text when Run or Debug refuses a build because the ROM of the cartridge in the VIC-20's expansion port lies over the memory the code needs.",
+    "placeholders": {
+      "address": "The first covered address, like $A000"
+    }
+  },
+  "emu.vic20.code.cartridgeStarts": "The cartridge in the expansion port starts instead of BASIC. Remove the cartridge to run the program.",
+  "@emu.vic20.code.cartridgeStarts": {
+    "context": "Error text when Run or Debug refuses a build because the cartridge in the VIC-20's expansion port starts itself at power-on, so BASIC, which would start the program, never runs."
+  },
+  "emu.vic20.code.ioArea": "The program runs from {from} to {to}, through $9000-$93FF, where LOAD writes to the I/O chips instead of RAM. Keep the code on one side of that range to export it as a PRG or load it from disk.",
+  "@emu.vic20.code.ioArea": {
+    "context": "Error text when a VIC-20 build cannot become a program file (PRG) because it spans the I/O chips' addresses. LOAD is a BASIC command and PRG a file type: keep them.",
+    "placeholders": {
+      "from": "The first address, like $1201",
+      "to": "The last address, like $A0FF"
+    }
+  },
+  "emu.vic20.partition.ram": "RAM ($0000-$BFFF)",
+  "@emu.vic20.partition.ram": {
+    "context": "Memory view, VIC-20 (a 1980 home computer by Commodore): long name of a memory partition shown in the partition chooser's tooltip and the inspector: the built-in RAM and the expansion port's, by address. Keep the addresses.",
+    "maxChars": 40
+  },
+  "emu.vic20.partition.basic": "BASIC ROM ($C000-$DFFF)",
+  "@emu.vic20.partition.basic": {
+    "context": "Memory view, VIC-20 (a 1980 home computer by Commodore): long name of a memory partition. The 8K ROM holding the BASIC V2 interpreter. Keep BASIC, ROM and the addresses as they are.",
+    "maxChars": 40
+  },
+  "emu.vic20.partition.kernal": "KERNAL ROM ($E000-$FFFF)",
+  "@emu.vic20.partition.kernal": {
+    "context": "Memory view, VIC-20 (a 1980 home computer by Commodore): long name of a memory partition. The 8K ROM holding the operating system, which Commodore spelled KERNAL; keep that spelling and the addresses.",
+    "maxChars": 40
+  },
+  "emu.vic20.partition.char": "Character ROM ($8000-$8FFF)",
+  "@emu.vic20.partition.char": {
+    "context": "Memory view, VIC-20 (a 1980 home computer by Commodore): long name of a memory partition. The 4K ROM holding the bitmaps of the screen's characters.",
+    "maxChars": 40
+  },
+  "emu.vic20.partition.color": "Colour RAM ($9400-$97FF)",
+  "@emu.vic20.partition.color": {
+    "context": "Memory view, VIC-20 (a 1980 home computer by Commodore): long name of a memory partition. The 1K of 4-bit memory holding each screen character's colour.",
     "maxChars": 40
   },
   "emu.tec1g.code.empty": "There is no code to run.",

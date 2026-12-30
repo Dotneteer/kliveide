@@ -13,7 +13,7 @@ expect(c64.screenText()).toContain(" 5");
 ```
 
 - `createC64Session()` powers on a PAL C64 with the bundled ROMs (`test/harness/commodore/roms.ts`).
-- `createTestRomSession(program, options)` runs **Klive's test ROM** (`testRom.ts`) in place of the
+- `createTestRomSession(program, options)` runs **Klive's test ROM** (`../commodore/testRom.ts`) in place of the
   KERNAL: the program sits at $E000, RESET points there, NMI and IRQ point at an `RTI` unless given. No
   Commodore code runs, so a hardware test sees only its own program.
 - `bootToBasic()` runs until the KERNAL waits for a key: the PC in the key-wait loop $E5CD-$E5D4 (found

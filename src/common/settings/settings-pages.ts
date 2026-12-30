@@ -48,6 +48,8 @@ import {
   TV_NOISE_MACHINE_IDS,
   ULA_TIMING_MACHINE_IDS,
   MC_C64_PAL_BLEND,
+  MC_VIC20_RAM,
+  MI_VIC20,
   MC_DISK_SUPPORT,
   MC_SCREEN_SIZE,
   MC_SP48_ROM_FILE,
@@ -62,6 +64,7 @@ import {
 } from "@common/machines/constants";
 import { isDivMmcMachine } from "@common/machines/divMmc";
 import { hasInterface1 } from "@common/machines/interface1";
+import { vic20RamBlocks } from "@emu/machines/commodore/vic20/vic20MachineInfo";
 import { getTimexModel, type TimexModelId } from "@emu/machines/timex/timexModels";
 import { createSettingsReader } from "@common/utils/SettingsReader";
 import { BORIEL_INSTALL_FOLDER } from "@main/boriel-integration/boriel-config";
@@ -167,6 +170,7 @@ export type SettingsStateKey =
   | "accent"
   | "z88Lcd"
   | "c64PalBlend"
+  | "vic20Ram"
   | "recordingFps"
   | "recordingQuality"
   | "recordingFormat"
@@ -219,8 +223,8 @@ export type SettingsRowCondition =
   /** A machine with the Interface 1 connected (`MC_INTERFACE1`, MICRODRIVE_PLAN) */
   | { kind: "interface1" }
   | { kind: "kliveProject" }
-  /** A Klive project whose machine is the C64 (the ca65 linker configuration) */
-  | { kind: "c64Project" }
+  /** A Klive project whose machine ca65 builds for: the C64, the VIC-20 (the ca65 linker configuration) */
+  | { kind: "ca65Project" }
   /** The advanced-debugging feature switch is on (`@common/features/advancedDebugging`) */
   | { kind: "advancedDebugging" }
   /**
@@ -329,6 +333,16 @@ export const Z88_LCD_OPTIONS = opts([
   ["640x256", lit("640 x 256")],
   ["640x320", lit("640 x 320")],
   ["640x480", lit("640 x 480")]
+]);
+
+/** The VIC-20's RAM expansion (`VIC20_RAM_PRESETS`), each value the blocks it fits */
+const VIC20_RAM_OPTIONS = opts([
+  ["0", "settings.option.vic20Ram.none"],
+  ["1", "settings.option.vic20Ram.3k"],
+  ["2", "settings.option.vic20Ram.8k"],
+  ["6", "settings.option.vic20Ram.16k"],
+  ["14", "settings.option.vic20Ram.24k"],
+  ["31", "settings.option.vic20Ram.all"]
 ]);
 
 /** Every row, in display order within each page */
@@ -1110,6 +1124,20 @@ export const SETTINGS_ROWS: SettingsRow[] = [
     when: { kind: "machine", machineIds: [MI_C64] },
     replaces: "Machine › Commodore 64 › PAL Colour Blending"
   },
+  // --- The memory in the expansion port (`MC_VIC20_RAM`, VIC20.md D-9.2), here for the same menu limit
+  {
+    id: "vic20Ram",
+    page: "machine",
+    groupKey: "settings.group.vic20",
+    titleKey: "settings.machine.vic20Ram.title",
+    descriptionKey: "settings.machine.vic20Ram.description",
+    editor: "select",
+    source: state("vic20Ram"),
+    options: VIC20_RAM_OPTIONS,
+    defaultValue: "0",
+    when: { kind: "machine", machineIds: [MI_VIC20] },
+    replaces: "Machine › RAM Expansion"
+  },
 
   // --- Input
   {
@@ -1300,7 +1328,7 @@ export const SETTINGS_ROWS: SettingsRow[] = [
     ]
   },
   {
-    // --- A C64 project's ld65 configuration (`ca65.linkerConfig`, a project setting); else the target's c64-asm.cfg
+    // --- A C64 or VIC-20 project's ld65 configuration (`ca65.linkerConfig`, a project setting); else the target's own
     id: "ca65LinkerConfig",
     page: "integrations",
     groupKey: "settings.group.assemblers",
@@ -1308,11 +1336,12 @@ export const SETTINGS_ROWS: SettingsRow[] = [
     descriptionKey: "settings.integrations.ca65LinkerConfig.description",
     editor: "file",
     source: state("ca65LinkerConfig"),
+    describeValue: ca65LinkerConfigText,
     buttons: [
       { labelKey: "settings.button.browse", action: "ca65cfg:select" },
       { labelKey: "settings.button.forget", action: "ca65cfg:forget", needsValue: true }
     ],
-    when: { kind: "c64Project" }
+    when: { kind: "ca65Project" }
   },
   {
     id: "asm6502Undocumented",
@@ -1469,6 +1498,11 @@ export function cc65ValueText(_value: unknown, appState: AppState | undefined): 
   return cc65.version ? `ca65 ${cc65.version}` : "ca65";
 }
 
+/** The linker configuration row's help text on the VIC-20; the C64's is the row's own */
+export function ca65LinkerConfigText(_value: unknown, appState: AppState | undefined): string | undefined {
+  return appState?.emulatorState?.machineId === MI_VIC20 ? t("settings.integrations.ca65LinkerConfig.vic20Description") : undefined;
+}
+
 /** The cc65 row's help text: where it is, or where Klive looked */
 export function cc65DescriptionText(_value: unknown, appState: AppState | undefined): string {
   const cc65 = appState?.cc65;
@@ -1525,6 +1559,9 @@ export function readSettingsRowValue(row: SettingsRow, appState: AppState | unde
       return emu?.config?.[MC_SCREEN_SIZE] ?? "640x64";
     case "c64PalBlend":
       return emu?.config?.[MC_C64_PAL_BLEND] === true;
+    // --- A project's own combination of blocks is none of the options: the list then shows no choice
+    case "vic20Ram":
+      return String(vic20RamBlocks(emu?.config?.[MC_VIC20_RAM]));
     case "recordingFps":
       return emu?.screenRecordingFps ?? "native";
     case "recordingQuality":
@@ -1607,8 +1644,8 @@ export function isSettingsRowApplicable(row: SettingsRow, appState: AppState | u
       return hasInterface1(machineId, appState?.emulatorState?.modelId, appState?.emulatorState?.config);
     case "kliveProject":
       return !!appState?.project?.isKliveProject;
-    case "c64Project":
-      return !!appState?.project?.isKliveProject && machineId === MI_C64;
+    case "ca65Project":
+      return !!appState?.project?.isKliveProject && (machineId === MI_C64 || machineId === MI_VIC20);
     case "advancedDebugging":
       return isAdvancedDebuggingEnabled(appState);
     case "i18nDevTools":

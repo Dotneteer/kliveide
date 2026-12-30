@@ -496,6 +496,44 @@
   "@settings.machine.c64PalBlend.description": {
     "context": "Help text under the setting 'PAL colour blending' (Settings dialog, Machine page). Wraps over several lines."
   },
+  "settings.machine.vic20Ram.title": "RAM expansion",
+  "@settings.machine.vic20Ram.title": {
+    "context": "Settings dialog, Machine page, 'VIC-20' group: label of a dropdown that chooses the memory cartridge in the machine's expansion port (None, 3K, 8K, 16K, 24K, All). Its help text: 'The memory in the expansion port. Changing it restarts the machine'"
+  },
+  "settings.machine.vic20Ram.description": "The memory in the expansion port. Changing it restarts the machine",
+  "@settings.machine.vic20Ram.description": {
+    "context": "Help text under the setting 'RAM expansion' of the Commodore VIC-20 (Settings dialog, Machine page). Wraps over several lines."
+  },
+  "settings.option.vic20Ram.none": "None",
+  "@settings.option.vic20Ram.none": {
+    "context": "Settings dialog, Machine page, option of the Commodore VIC-20's 'RAM expansion' dropdown: no memory cartridge; the machine has its built-in 5K of RAM.",
+    "maxChars": 30
+  },
+  "settings.option.vic20Ram.3k": "3K",
+  "@settings.option.vic20Ram.3k": {
+    "context": "Settings dialog, Machine page, option of the Commodore VIC-20's 'RAM expansion' dropdown: 3 kilobytes of added memory. Keep 3K.",
+    "maxChars": 30
+  },
+  "settings.option.vic20Ram.8k": "8K",
+  "@settings.option.vic20Ram.8k": {
+    "context": "Settings dialog, Machine page, option of the Commodore VIC-20's 'RAM expansion' dropdown: 8 kilobytes of added memory. Keep 8K.",
+    "maxChars": 30
+  },
+  "settings.option.vic20Ram.16k": "16K",
+  "@settings.option.vic20Ram.16k": {
+    "context": "Settings dialog, Machine page, option of the Commodore VIC-20's 'RAM expansion' dropdown: 16 kilobytes of added memory. Keep 16K.",
+    "maxChars": 30
+  },
+  "settings.option.vic20Ram.24k": "24K",
+  "@settings.option.vic20Ram.24k": {
+    "context": "Settings dialog, Machine page, option of the Commodore VIC-20's 'RAM expansion' dropdown: 24 kilobytes of added memory. Keep 24K.",
+    "maxChars": 30
+  },
+  "settings.option.vic20Ram.all": "All (35K)",
+  "@settings.option.vic20Ram.all": {
+    "context": "Settings dialog, Machine page, option of the Commodore VIC-20's 'RAM expansion' dropdown: RAM in every block of the expansion port, 35 kilobytes in all. Keep 35K.",
+    "maxChars": 30
+  },
   "settings.input.keyMapping.title": "Key mapping file",
   "@settings.input.keyMapping.title": {
     "context": "Settings dialog, Input page, 'Keyboard' group: label of a file setting (shows the chosen file's name, with buttons beside it). Its help text: 'Maps host keys to the machine's keys'"
@@ -660,11 +698,19 @@
   },
   "settings.integrations.ca65LinkerConfig.title": "ca65 linker configuration",
   "@settings.integrations.ca65LinkerConfig.title": {
-    "context": "Settings dialog, Integrations page, 'Assemblers' group: label of a row that names the ld65 linker configuration file (.cfg) of the open C64 project. Its value is a file name, with Browse... and Forget buttons."
+    "context": "Settings dialog, Integrations page, 'Assemblers' group: label of a row that names the ld65 linker configuration file (.cfg) of the open C64 or VIC-20 project. Its value is a file name, with Browse... and Forget buttons."
   },
   "settings.integrations.ca65LinkerConfig.description": "The ld65 configuration this project links with. Without one, ld65 builds a C64 program with the target's c64-asm.cfg.",
   "@settings.integrations.ca65LinkerConfig.description": {
     "context": "Help text under the setting 'ca65 linker configuration' (Settings dialog, Integrations page). ld65 and c64-asm.cfg are names, never translated. Wraps over several lines."
+  },
+  "settings.integrations.ca65LinkerConfig.vic20Description": "The ld65 configuration this project links with. Without one, Klive links a program that loads where BASIC starts with the machine's RAM expansion.",
+  "@settings.integrations.ca65LinkerConfig.vic20Description": {
+    "context": "Help text under the setting 'ca65 linker configuration' (Settings dialog, Integrations page) while a VIC-20 project is open. ld65 is a name, never translated; the RAM expansion is the VIC-20's memory cartridge, chosen in Settings, Machine. Wraps over several lines."
+  },
+  "settings.integrations.ca65LinkerConfig.vic20Default": "Klive's own",
+  "@settings.integrations.ca65LinkerConfig.vic20Default": {
+    "context": "The 'ca65 linker configuration' row's value when a VIC-20 project names none (Settings dialog, Integrations page): Klive makes the configuration from the machine's memory."
   },
   "settings.integrations.ca65LinkerConfig.default": "c64-asm.cfg (the C64 target's)",
   "@settings.integrations.ca65LinkerConfig.default": {
@@ -882,6 +928,11 @@
   "settings.group.commodore64": "Commodore 64",
   "@settings.group.commodore64": {
     "context": "Group heading in the Settings dialog (Machine page): the name of the machine, normally not translated. The style shows it in capitals.",
+    "maxChars": 28
+  },
+  "settings.group.vic20": "VIC-20",
+  "@settings.group.vic20": {
+    "context": "Group heading in the Settings dialog (Machine page): the name of a machine (Commodore's 1980 home computer), normally not translated. The style shows it in capitals.",
     "maxChars": 28
   },
   "settings.group.keyboard": "Keyboard",

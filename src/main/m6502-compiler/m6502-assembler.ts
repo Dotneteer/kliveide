@@ -7,7 +7,7 @@ import { CommonTokenStream } from "@main/compiler-common/common-token-stream";
 import { FixupEntry } from "@main/compiler-common/fixups";
 import { InputStream } from "@main/compiler-common/input-stream";
 import { AssemblyLine, Expression, Operand } from "@main/compiler-common/tree-nodes";
-import { c64BasicStub } from "@common/commodore/codePlacement";
+import { cbmBasicStub } from "@common/commodore/basicProgram";
 import { cbmDefaultStartAddress, CbmModelType, CbmModelTypes, findCbmModelTypeByName } from "./CbmModelTypes";
 import { M6502AsmParser } from "./m6502-asm-parser";
 import { evalM6502Function } from "./m6502-functions";
@@ -94,12 +94,12 @@ export class M6502Assembler extends CommonAssembler<M6502Node, M6502TokenType> {
 
   /**
    * `.basicstart`: the BASIC stub `10 SYS <entry>` at the current address, its entry the byte after it, so a
-   * PRG loaded and RUN starts the code that follows (`c64BasicStub`, C64_SYSTEM.md §9.4); Run types `RUN`
-   * for code that starts with it at $0801 (`@common/commodore/codePlacement.ts`)
+   * PRG loaded and RUN starts the code that follows (`cbmBasicStub`, C64_SYSTEM.md §9.4); Run types `RUN`
+   * for code that starts with it where the machine's BASIC starts (`@common/commodore/basicProgram.ts`)
    */
   protected applyCpuPragma(pragma: AssemblyLine<M6502Node>, _label: string | null, emitAction?: (b: number) => void): void {
     if ((pragma as unknown as { type: string }).type !== "BasicStartPragma") return;
-    const stub = c64BasicStub(this.getCurrentAssemblyAddress() & 0xffff);
+    const stub = cbmBasicStub(this.getCurrentAssemblyAddress() & 0xffff);
     for (const byte of stub) {
       if (emitAction) emitAction.call(this, byte);
       else this.emitByte(byte);

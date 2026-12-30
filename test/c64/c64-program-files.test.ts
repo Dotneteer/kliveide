@@ -3,17 +3,18 @@ import { describe, expect, it } from "vitest";
 import { CbmDosFileSystem, createFormattedD64 } from "@common/diskfs/cbmdos";
 import { placeC64Code, type C64Placement } from "@common/commodore/codePlacement";
 import {
-  c64DiskFileName,
+  cbmDiskFileName,
   c64PrgImage,
-  c64ProgramDisk,
-  c64RunsAsCartridge,
-  c64RunsFromDisk,
-  isC64PrgProblem,
+  cbmProgramDisk,
+  cbmRunsAsCartridge,
+  cbmRunsFromDisk,
+  isCbmPrgProblem,
   readCbmProgram
 } from "@common/commodore/programFiles";
 import { droppedFileAction, EMULATOR_FILE_EXTENSIONS } from "@common/utils/dropped-file-action";
 import { cbmBlockPayload, decodeCbmTape, readTap, tapPulses, type TapImage } from "@emu/machines/commodore/TapFile";
-import { c64ExportFile, c64ExportFormatOf, c64FormatProblem } from "@renderer/appIde/utils/c64-code";
+import { c64ExportFile } from "@renderer/appIde/utils/c64-code";
+import { cbmFormatProblem, cbmTargetOfBuild, cbmTargetOfMachine } from "@renderer/appIde/utils/cbm-code";
 import { C64_FORMAT_OPTIONS, commandOf, formatOptionsFor } from "@renderer/appIde/dialogs/exportCode/ExportCodeModel";
 import { selectViewModel } from "@renderer/appIde/dialogs/exportCode/ExportCodeViewModel";
 
@@ -37,15 +38,15 @@ function placed(...segments: [number, number[]][]): C64Placement {
 describe("C64 PRG image", () => {
   it("is the lowest address, then the bytes up to the end of the highest segment, gaps zero", () => {
     const prg = c64PrgImage(placed([0xc010, [4, 5]], [0xc000, [1, 2, 3]]));
-    expect(isC64PrgProblem(prg)).toBe(false);
+    expect(isCbmPrgProblem(prg)).toBe(false);
     expect(Array.from(prg as Uint8Array)).toEqual([0x00, 0xc0, 1, 2, 3, ...new Array(13).fill(0), 4, 5]);
   });
 
   it("refuses a block that reaches $D000-$DFFF, where LOAD writes the I/O chips", () => {
     expect(c64PrgImage(placed([0xcfff, [1, 2]]))).toEqual({ code: "ioArea", from: 0xcfff, to: 0xd000 });
     expect(c64PrgImage(placed([0xc000, [1]], [0xe000, [2]]))).toEqual({ code: "ioArea", from: 0xc000, to: 0xe000 });
-    expect(isC64PrgProblem(c64PrgImage(placed([0xe000, [1, 2]])))).toBe(false);
-    expect(isC64PrgProblem(c64PrgImage(placed([0x0801, new Array(0xc7ff).fill(0)])))).toBe(false);
+    expect(isCbmPrgProblem(c64PrgImage(placed([0xe000, [1, 2]])))).toBe(false);
+    expect(isCbmPrgProblem(c64PrgImage(placed([0x0801, new Array(0xc7ff).fill(0)])))).toBe(false);
   });
 });
 
@@ -60,7 +61,7 @@ describe("C64 program disk", () => {
 
   it("holds the PRG as its only file, under the program's name", () => {
     const prg = c64PrgImage(placed([0x0801, [1, 2, 3, 4]])) as Uint8Array;
-    const fs = new CbmDosFileSystem(c64ProgramDisk(prg, "/projects/my game.k6502.asm"));
+    const fs = new CbmDosFileSystem(cbmProgramDisk(prg, "/projects/my game.k6502.asm"));
     const files = fs.list();
     expect(files.map((f) => [f.name, f.cbm?.type, f.cbm?.blocks])).toEqual([["MY GAME.K6502", "PRG", 1]]);
     expect(Array.from(fs.read("MY GAME.K6502"))).toEqual(Array.from(prg));
@@ -68,21 +69,23 @@ describe("C64 program disk", () => {
   });
 
   it("names a file as a CBM directory can hold it", () => {
-    expect(c64DiskFileName("C:\\games\\hello.prg")).toBe("HELLO");
-    expect(c64DiskFileName("a*b?c")).toBe("A-B-C");
-    expect(c64DiskFileName("a-very-long-program-name")).toBe("A-VERY-LONG-PROG");
-    expect(c64DiskFileName(".prg")).toBe("PROGRAM");
+    expect(cbmDiskFileName("C:\\games\\hello.prg")).toBe("HELLO");
+    expect(cbmDiskFileName("a*b?c")).toBe("A-B-C");
+    expect(cbmDiskFileName("a-very-long-program-name")).toBe("A-VERY-LONG-PROG");
+    expect(cbmDiskFileName(".prg")).toBe("PROGRAM");
   });
 });
 
 describe("C64 export", () => {
   const build = { segments: [{ startAddress: 0xc000, emittedCode: [0x60] }] };
 
-  it("is a .prg for a C64 build, or for a build without a model on a running C64", () => {
-    expect(c64ExportFormatOf(101, undefined)).toBe("prg");
-    expect(c64ExportFormatOf(undefined, "c64")).toBe("prg");
-    expect(c64ExportFormatOf(undefined, "sp48")).toBeUndefined();
-    expect(c64ExportFormatOf(102, "c64")).toBeUndefined();
+  it("is for the build's model, or for the running machine when the build has none", () => {
+    expect(cbmTargetOfBuild(101, undefined)?.machine).toBe("c64");
+    expect(cbmTargetOfBuild(undefined, "c64")?.machine).toBe("c64");
+    expect(cbmTargetOfBuild(undefined, "sp48")).toBeUndefined();
+    expect(cbmTargetOfBuild(102, "c64")?.machine).toBe("vic20");
+    // --- A Spectrum model
+    expect(cbmTargetOfBuild(1, "c64")).toBeUndefined();
   });
 
   it("writes the PRG, or a D64 with it", () => {
@@ -111,12 +114,13 @@ describe("C64 export", () => {
   });
 
   it("refuses another machine's format but takes HEX", () => {
-    expect(c64FormatProblem("tzx")).toBeDefined();
-    expect(c64FormatProblem("hex")).toBeUndefined();
-    expect(c64FormatProblem("d64")).toBeUndefined();
-    expect(c64FormatProblem("tap")).toBeUndefined();
-    expect(c64FormatProblem("crt")).toBeUndefined();
-    expect(c64FormatProblem("lbl")).toBeUndefined();
+    const c64 = cbmTargetOfMachine("c64")!;
+    expect(cbmFormatProblem(c64, "tzx")).toBeDefined();
+    expect(cbmFormatProblem(c64, "hex")).toBeUndefined();
+    expect(cbmFormatProblem(c64, "d64")).toBeUndefined();
+    expect(cbmFormatProblem(c64, "tap")).toBeUndefined();
+    expect(cbmFormatProblem(c64, "crt")).toBeUndefined();
+    expect(cbmFormatProblem(c64, "lbl")).toBeUndefined();
   });
 
   it("offers .prg, .d64, .tap and HEX in the dialog, with none of the Spectrum's loader options", () => {
@@ -209,16 +213,16 @@ describe("C64 files opened in the emulator", () => {
 
 describe("C64 Run from disk setting", () => {
   it("is the project's c64.runFromDisk, stored nested", () => {
-    expect(c64RunsFromDisk(undefined)).toBe(false);
-    expect(c64RunsFromDisk({ c64: { runFromDisk: true } })).toBe(true);
-    expect(c64RunsFromDisk({ c64: { runFromDisk: false } })).toBe(false);
+    expect(cbmRunsFromDisk("c64", undefined)).toBe(false);
+    expect(cbmRunsFromDisk("c64", { c64: { runFromDisk: true } })).toBe(true);
+    expect(cbmRunsFromDisk("c64", { c64: { runFromDisk: false } })).toBe(false);
   });
 });
 
 describe("C64 Run as cartridge setting", () => {
   it("is the project's c64.runAsCartridge, stored nested", () => {
-    expect(c64RunsAsCartridge(undefined)).toBe(false);
-    expect(c64RunsAsCartridge({ c64: { runAsCartridge: true } })).toBe(true);
-    expect(c64RunsAsCartridge({ c64: { runFromDisk: true } })).toBe(false);
+    expect(cbmRunsAsCartridge("c64", undefined)).toBe(false);
+    expect(cbmRunsAsCartridge("c64", { c64: { runAsCartridge: true } })).toBe(true);
+    expect(cbmRunsAsCartridge("c64", { c64: { runFromDisk: true } })).toBe(false);
   });
 });

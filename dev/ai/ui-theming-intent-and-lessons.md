@@ -757,9 +757,9 @@ colour (`--accent-device-pressed-ep`, `-ep-fn`, `-ep-f`, `-ep-stop`): one shared
 pressed green key grey.
 
 **When the ROM says what a key types, the legends are read from the ROM, not typed by hand.** The C64's
-caps (`C64Keyboard.tsx`) print the KERNAL's own key tables (normal, SHIFT, C=) and draw the front-face
-PETSCII graphics as 8x8 bitmaps from the character ROM; `dev/scripts/c64-key-legends.cjs` generates
-`c64KeyLegends.generated.ts` and a test checks it against the shipped ROMs. A hand-copied graphic is
+caps (`CbmKeyboard.tsx`) print the KERNAL's own key tables (normal, SHIFT, C=) and draw the front-face
+PETSCII graphics as 8x8 bitmaps from the character ROM; `dev/scripts/cbm-key-legends.cjs` generates
+`c64KeyLegends.generated.ts` and `vic20KeyLegends.generated.ts`, and tests check them against the shipped ROMs. A hand-copied graphic is
 one more place for a wrong glyph that every screenshot hides. Only what the ROM cannot know (word keys,
 the colour names on 1-0) is written in the component.
 
@@ -769,9 +769,18 @@ and a colour name adds CTRL: what a user points at is what they get, the same as
 A latching key (SHIFT LOCK) is drawn pressed while it holds, and the key it holds (the left SHIFT) is not
 drawn pressed by it, or the keyboard shows two keys down for one.
 
+**Two machines with the same keyboard share one component and differ only in data and tokens.** The VIC-20's
+keyboard is the C64's (`CbmKeyboard.tsx`) with a model (key codes, ROM legends) and its own token family
+(`--bgcolor-keyvic20` and the rest, picked by suffix), sampled from its own photo even where the colours are near
+(both machines' keys are dark brown). A mark the running machine does not answer is not printed: the VIC-1001's
+KERNAL types nothing for CTRL and 9, so its 9 has no RVS ON. A mid-tone face with light legends (the VIC-20's
+orange function keys) takes `--accent-on-device-light` on hover: the light end would not stand out from the legends.
+
 **A maker's logo printed on a key is drawn as a vector shape in the legend colour, never as text standing
-in for it.** The C= key carries the Commodore logo (`CommodoreLogo`, a ring open to the right and two
-flags), filled with the key's legend token: at the author's review the "C=" text read as a placeholder.
+in for it.** The C= key carries the Commodore logo (`CommodoreLogo`, a C cut straight down and,
+right of the cut, two flags that reach past its circle), filled with the key's legend token: the "C=" text read as a
+placeholder. Take a logo's proportions from a drawing of it and check them on a photo of the real key; a shape drawn
+from memory is noticed at once.
 Upper-case legends follow the caps (F1-F8, not f1-f8), whatever the machine's own manuals use.
 
 ## Alignment In The Register Panels
@@ -1045,6 +1054,12 @@ the one literal colour in these views (see "Colour That Belongs To The Machine")
 **A data strip narrower than ~6ch reads as a scrollbar.** The raster ruler at `4ch` (minus padding)
 sat beside the list's scrollbar and looked like a second one; its zones were invisible. At `8ch` the
 bands read as bands. Size a vertical overview strip so its content, not its edge, is what you see.
+
+## A Column That Holds A Partition Label Takes Its Width From The Labels
+
+Labels are two or three characters on the banked machines (`R0`, `B12`) and six on the Commodores (`KERNAL`). A listing's
+address column is therefore the machine's longest label plus a fixed part, in `ch`, as the Execution History's
+is; a fixed width puts the address on top of the opcodes.
 
 ## An Event In An Instruction Listing Is A Band, Not A Row Kind Of Its Own
 

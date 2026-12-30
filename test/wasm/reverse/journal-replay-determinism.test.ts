@@ -57,6 +57,8 @@ import { Rc2014KeyCode } from "@emu/machines/rc2014/Rc2014KeyCode";
 import { createRc2014Session } from "../../harness/rc2014";
 import { C64KeyCode } from "@emu/machines/commodore/c64/C64KeyCode";
 import { bootMachineToBasic, createC64Machine } from "../../harness/c64/machine";
+import { bootMachineToBasic as bootVic20, createVic20Machine } from "../../harness/vic20/machine";
+import { Vic20KeyCode } from "@emu/machines/commodore/vic20/Vic20KeyCode";
 import { ReverseRig, seededRandom, type SpikeCoreId } from "../../harness/reverseSupport";
 import { expectSameBytes } from "../../expectBytes";
 
@@ -961,6 +963,40 @@ async function c64Machine(): Promise<Driver> {
 }
 
 /**
+ * The VIC-20 at READY with 8K (`dev/plans/commodore/VIC20.md` step 9j): VIA2's timer interrupt, drive 8 idling on the serial
+ * bus. Inputs besides keys: RAM edits (journaled host writes), and the control port's joystick, paddles and light pen.
+ */
+async function vic20Machine(): Promise<Driver> {
+  const m = bootVic20(await createVic20Machine({ vic20Ram: 2 }, "vic20-ntsc"));
+  const core = () => m.runtime!.exports;
+  return {
+    rig: new ReverseRig("vic20", m),
+    executeFrame: () => m.executeMachineFrame(),
+    key: (key, down) => m.setKeyStatus(Vic20KeyCode[key as keyof typeof Vic20KeyCode], down),
+    input: (n) => {
+      switch (n & 3) {
+        case 0:
+          m.doWriteMemory(0x2000 + ((n >> 2) & 0xff), n >> 10);
+          return;
+        case 1:
+          core().vic20SetJoystick((n >> 2) & 0x1f);
+          return;
+        case 2:
+          // --- 256 and up: nothing plugged in
+          core().vic20SetPot((n >> 2) & 0x1ff, (n >> 11) & 0x1ff);
+          return;
+        default:
+          core().vic20SetLightPenAt((n >> 2) & 0xff, (n >> 10) & 0xff);
+          return;
+      }
+    },
+    setStepMode: (mode) => (m.executionContext.debugStepMode = mode),
+    saveState: () => m.saveMachineState(),
+    loadState: (parts) => m.loadMachineState(parts)
+  };
+}
+
+/**
  * The Timex TC2048 at the BASIC editor (the 48K's frame loop with the SCLD): inputs besides keys are
  * memory edits, the clock multiplier, and the screen-mode port $FF - standard, second screen, hi-colour,
  * hi-res and its ink colours.
@@ -1006,6 +1042,7 @@ const TEC1_KEYS = ["N1", "N5", "A", "Go", "Ad", "Plus", "Minus", "Shift", "Reset
 const TEC1G_KEYS = ["N1", "N5", "A", "Go", "Ad", "Fn", "M_A", "M_Space", "J_Up", "J_Fire", "PC_KeyA", "Reset"];
 const MBC2_KEYS = ["User", "Reset"];
 const RC2014_KEYS = ["Reset"];
+const VIC20_KEYS = ["A", "P", "N1", "Return", "Space", "LShift", "RunStop", "CrsrDown"];
 const C64_KEYS = ["A", "P", "N1", "Return", "Space", "LShift", "RunStop", "CrsrDown"];
 
 /** Two seeds per variant in CI; `KLIVE_REVERSE_SEEDS=1-40` runs more locally */
@@ -1046,7 +1083,8 @@ const cores: [SpikeCoreId, MachineFactory, string[], string?][] = [
   ["tec1g", tec1gMachine, TEC1G_KEYS],
   ["mbc2", mbc2Machine, MBC2_KEYS],
   ["rc2014", rc2014Machine, RC2014_KEYS],
-  ["c64", c64Machine, C64_KEYS]
+  ["c64", c64Machine, C64_KEYS],
+  ["vic20", vic20Machine, VIC20_KEYS]
 ];
 
 /** The cores whose layout stamp names frame-boundary scratch (T5): only they get the scratch proof */

@@ -16,7 +16,7 @@ import { cc65ToolName, isCc65Folder, parseCa65Version, resolveCc65Folder } from 
 /*
  * The Settings dialog's two cc65 rows (`dev/plans/commodore/IDE_INTEGRATION.md` step 7o, D-7.18): the cc65 folder in
  * use with ca65's version (Browse sets `ca65.binFolder`, Reset clears it, so Klive finds cc65 again), and a C64
- * project's linker configuration (`ca65.linkerConfig`, a project setting). The renderer cannot look at PATH or run
+ * or VIC-20 project's linker configuration (`ca65.linkerConfig`, a project setting). The renderer cannot look at PATH or run
  * ca65, so main probes cc65 at startup and after each change and publishes what it found as the `cc65` app state.
  */
 
@@ -90,7 +90,7 @@ export async function selectCa65LinkerConfig(owner: BrowserWindow | undefined): 
   return undefined;
 }
 
-/** Forget: the project builds with the C64 target's `c64-asm.cfg` again */
+/** Forget: the project builds with its machine's configuration again */
 export async function forgetCa65LinkerConfig(): Promise<string | undefined> {
   if (!mainStore.getState()?.project?.isKliveProject) return t("settings.integrations.ca65LinkerConfig.noProject");
   mainStore.dispatch(applyProjectSettingAction(CA65_LINKER_CONFIG, undefined));

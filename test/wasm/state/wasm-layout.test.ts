@@ -126,7 +126,8 @@ describe("the cores carry a layout", () => {
     ["zxnext", "../../../dev/scripts/build-zxnext-wasm.cjs"],
     ["sam", "../../../dev/scripts/build-sam-wasm.cjs"],
     ["sc", "../../../dev/scripts/build-sc-wasm.cjs"],
-    ["c64", "../../../dev/scripts/build-c64-wasm.cjs"]
+    ["c64", "../../../dev/scripts/build-c64-wasm.cjs"],
+    ["vic20", "../../../dev/scripts/build-vic20-wasm.cjs"]
   ];
 
   it.each(cores)("%s: two builds agree, and the stamp matches the memory size", (core, script) => {

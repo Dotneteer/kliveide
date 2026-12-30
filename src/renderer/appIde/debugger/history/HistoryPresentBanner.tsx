@@ -29,6 +29,8 @@ const PRESENT_SUBJECTS = {
   c64Cia: "panels.side.historyPresent.c64Cia",
   c64Sid: "panels.side.historyPresent.c64Sid",
   cbmDrive: "panels.side.historyPresent.cbmDrive",
+  vic20Vic: "panels.side.historyPresent.vic20Vic",
+  vic20Via: "panels.side.historyPresent.vic20Via",
   listedBytes: "panels.side.historyPresent.listedBytes",
   variables: "panels.side.historyPresent.variables",
   stackMemory: "panels.side.historyPresent.stackMemory"

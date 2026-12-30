@@ -1,0 +1,18 @@
+{
+  "released-pal": {"viaOnePins":60,"columnsAsInputs":255,"columnsHigh":255,"rowsWithColumnsHigh":255,"columnsLow":0,"rowsWithColumnsLow":255,"lineSevenAsInput":128},
+  "up-pal": {"viaOnePins":56,"columnsAsInputs":255,"columnsHigh":255,"rowsWithColumnsHigh":255,"columnsLow":0,"rowsWithColumnsLow":255,"lineSevenAsInput":128},
+  "down-pal": {"viaOnePins":52,"columnsAsInputs":255,"columnsHigh":255,"rowsWithColumnsHigh":255,"columnsLow":0,"rowsWithColumnsLow":255,"lineSevenAsInput":128},
+  "left-pal": {"viaOnePins":44,"columnsAsInputs":255,"columnsHigh":255,"rowsWithColumnsHigh":255,"columnsLow":0,"rowsWithColumnsLow":255,"lineSevenAsInput":128},
+  "right-pal": {"viaOnePins":60,"columnsAsInputs":127,"columnsHigh":255,"rowsWithColumnsHigh":255,"columnsLow":0,"rowsWithColumnsLow":255,"lineSevenAsInput":0},
+  "fire-pal": {"viaOnePins":28,"columnsAsInputs":255,"columnsHigh":255,"rowsWithColumnsHigh":255,"columnsLow":0,"rowsWithColumnsLow":255,"lineSevenAsInput":128},
+  "up-right-fire-pal": {"viaOnePins":24,"columnsAsInputs":127,"columnsHigh":255,"rowsWithColumnsHigh":255,"columnsLow":0,"rowsWithColumnsLow":255,"lineSevenAsInput":0},
+  "down-left-pal": {"viaOnePins":36,"columnsAsInputs":255,"columnsHigh":255,"rowsWithColumnsHigh":255,"columnsLow":0,"rowsWithColumnsLow":255,"lineSevenAsInput":128},
+  "released-ntsc": {"viaOnePins":60,"columnsAsInputs":255,"columnsHigh":255,"rowsWithColumnsHigh":255,"columnsLow":0,"rowsWithColumnsLow":255,"lineSevenAsInput":128},
+  "up-ntsc": {"viaOnePins":56,"columnsAsInputs":255,"columnsHigh":255,"rowsWithColumnsHigh":255,"columnsLow":0,"rowsWithColumnsLow":255,"lineSevenAsInput":128},
+  "down-ntsc": {"viaOnePins":52,"columnsAsInputs":255,"columnsHigh":255,"rowsWithColumnsHigh":255,"columnsLow":0,"rowsWithColumnsLow":255,"lineSevenAsInput":128},
+  "left-ntsc": {"viaOnePins":44,"columnsAsInputs":255,"columnsHigh":255,"rowsWithColumnsHigh":255,"columnsLow":0,"rowsWithColumnsLow":255,"lineSevenAsInput":128},
+  "right-ntsc": {"viaOnePins":60,"columnsAsInputs":127,"columnsHigh":255,"rowsWithColumnsHigh":255,"columnsLow":0,"rowsWithColumnsLow":255,"lineSevenAsInput":0},
+  "fire-ntsc": {"viaOnePins":28,"columnsAsInputs":255,"columnsHigh":255,"rowsWithColumnsHigh":255,"columnsLow":0,"rowsWithColumnsLow":255,"lineSevenAsInput":128},
+  "up-right-fire-ntsc": {"viaOnePins":24,"columnsAsInputs":127,"columnsHigh":255,"rowsWithColumnsHigh":255,"columnsLow":0,"rowsWithColumnsLow":255,"lineSevenAsInput":0},
+  "down-left-ntsc": {"viaOnePins":36,"columnsAsInputs":255,"columnsHigh":255,"rowsWithColumnsHigh":255,"columnsLow":0,"rowsWithColumnsLow":255,"lineSevenAsInput":128}
+}

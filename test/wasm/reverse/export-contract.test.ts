@@ -27,6 +27,7 @@ import { createMbc2Session } from "../../harness/mbc2";
 import { createRc2014Session, ECHO as RC2014_ECHO } from "../../harness/rc2014";
 import { createSession as createNextSession } from "../../harness/zxnext";
 import { bootMachineToBasic, createC64Machine } from "../../harness/c64/machine";
+import { bootMachineToBasic as bootVic20, createVic20Machine } from "../../harness/vic20/machine";
 
 type Runtime = { module: WebAssembly.Module; exports: Record<string, unknown> & { memory: WebAssembly.Memory } };
 
@@ -177,6 +178,13 @@ loop:
     "c64",
     async () => {
       const m = bootMachineToBasic(await createC64Machine());
+      return m.runtime as unknown as Runtime;
+    }
+  ],
+  [
+    "vic20",
+    async () => {
+      const m = bootVic20(await createVic20Machine());
       return m.runtime as unknown as Runtime;
     }
   ]

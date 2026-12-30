@@ -1,3 +1,4 @@
+import { VIC20_RAM_PRESETS } from "@emu/machines/commodore/vic20/vic20MachineInfo";
 import { describe, expect, it } from "vitest";
 import type { AppState } from "@common/state/AppState";
 import {
@@ -123,6 +124,12 @@ describe("isSettingsRowApplicable", () => {
     expect(isSettingsRowApplicable(row("c64PalBlend"), running("sam"))).toBe(false);
     expect(readSettingsRowValue(row("c64PalBlend"), running("c64", undefined, { c64PalBlend: true }))).toBe(true);
     expect(readSettingsRowValue(row("c64PalBlend"), running("c64"))).toBe(false);
+    // --- The VIC-20's RAM expansion, whose values are the blocks fitted
+    expect(isSettingsRowApplicable(row("vic20Ram"), running("vic20"))).toBe(true);
+    expect(isSettingsRowApplicable(row("vic20Ram"), running("c64"))).toBe(false);
+    expect(readSettingsRowValue(row("vic20Ram"), running("vic20"))).toBe("0");
+    expect(readSettingsRowValue(row("vic20Ram"), running("vic20", undefined, { vic20Ram: 14 }))).toBe("14");
+    expect(row("vic20Ram").options!.map((o) => Number(o.value))).toEqual(VIC20_RAM_PRESETS.map((p) => p.blocks));
     expect(isSettingsRowApplicable(row("mouseCapture"), running("zxnext"))).toBe(true);
     expect(isSettingsRowApplicable(row("mouseCapture"), running("sp48"))).toBe(false);
   });

@@ -48,6 +48,7 @@ import { useEmulatorScreen } from "./useEmulatorScreen";
 import type { EmuContentSizeHints } from "@common/utils/emu-window-size";
 import { useEmulatorAudio } from "./useEmulatorAudio";
 import { useEmulatorKeyboard } from "./useEmulatorKeyboard";
+import { useEmulatorLightPen } from "./useEmulatorLightPen";
 import { useEmulatorMouse } from "./useEmulatorMouse";
 import { useEmulatorJoystick } from "./useEmulatorJoystick";
 import { CapturedPointer } from "./CapturedPointer";
@@ -231,6 +232,7 @@ export const EmulatorPanel = ({ keyStatusSet }: Props) => {
     indicatorRef: capturedPointer,
     controllerRef
   });
+  useEmulatorLightPen(screenElement, controllerRef);
   const showCapturedPointer =
     normalizeMousePointerDisplay(useGlobalSetting(SETTING_EMU_MOUSE_SHOW_POINTER)) !== "never";
 

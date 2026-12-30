@@ -1,6 +1,6 @@
 import { t } from "@common/i18n/i18n";
 import type { MessageKey } from "@common/i18n/keys.generated";
-import { C64_KERNAL_JUMP_TABLE } from "@common/commodore/kernalJumpTable";
+import { C64_KERNAL_JUMP_TABLE, VIC20_KERNAL_JUMP_TABLE } from "@common/commodore/kernalJumpTable";
 import { M6502_MNEMONICS, M6502_UNDOCUMENTED_MNEMONICS } from "@main/m6502-compiler/m6502-opcodes";
 import { asm6502LanguageProvider } from "@renderer/appIde/project/asm6502LanguageProvider";
 import type { ILanguageIntelService } from "./LanguageIntelService";
@@ -63,11 +63,12 @@ function getStaticItems(): StaticItem[] {
     ...kindItems(def.functions, "function"),
     ...C64_KERNAL_JUMP_TABLE.map(({ name, address, descriptionKey }) => {
       const hex = `$${address.toString(16).toUpperCase()}`;
+      const onVic20 = VIC20_KERNAL_JUMP_TABLE.some((entry) => entry.address === address);
       return {
         label: name,
         kind: CIK.Constant,
         detail: () =>
-          t("compiler.m6502.completion.kernal", { address: hex, description: t(descriptionKey as MessageKey) }),
+          t(onVic20 ? "compiler.m6502.completion.kernal" : "compiler.m6502.completion.kernalC64", { address: hex, description: t(descriptionKey as MessageKey) }),
         insertText: hex
       };
     })

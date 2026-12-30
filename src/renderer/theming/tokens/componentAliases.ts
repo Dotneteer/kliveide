@@ -354,7 +354,7 @@ export const componentAliases: Record<string, string> = {
   "--color-keysam-highlight": "var(--accent-on-device-light)",
   "--bgcolor-hilitedsam": "var(--accent-device-pressed-sam)",
   "--bgcolor-hilitedsam-ctl": "var(--accent-device-pressed-sam-ctl)",
-  // --- The C64 virtual keyboard (`C64Keyboard.tsx`): dark keys take the dark tone's highlight, the F-keys the light's
+  // --- The C64 virtual keyboard (`CbmKeyboard.tsx`): dark keys take the dark tone's highlight, the F-keys the light's
   "--bgcolor-keyboardc64": "var(--device-body-c64)",
   "--bgcolor-keyboardc64-well": "var(--device-well-c64)",
   "--bgcolor-keyc64": "var(--device-key-c64)",
@@ -367,6 +367,19 @@ export const componentAliases: Record<string, string> = {
   "--color-keyc64-f-highlight": "var(--accent-on-device-light)",
   "--bgcolor-hilitedc64": "var(--accent-device-pressed-c64)",
   "--bgcolor-hilitedc64-f": "var(--accent-device-pressed-c64-f)",
+  // --- The VIC-20's: the function keys are a mid tone with light legends, which a hover turns to the dark end
+  "--bgcolor-keyboardvic20": "var(--device-body-vic20)",
+  "--bgcolor-keyboardvic20-well": "var(--device-well-vic20)",
+  "--bgcolor-keyvic20": "var(--device-key-vic20)",
+  "--color-keyvic20-edge": "var(--device-key-edge-vic20)",
+  "--bgcolor-keyvic20-f": "var(--device-key-f-vic20)",
+  "--color-keyvic20-f-edge": "var(--device-key-f-edge-vic20)",
+  "--color-keyvic20-main": "var(--device-legend-vic20-ink)",
+  "--color-keyvic20-f-main": "var(--device-legend-vic20-f-ink)",
+  "--color-keyvic20-highlight": "var(--accent-on-device-dark)",
+  "--color-keyvic20-f-highlight": "var(--accent-on-device-light)",
+  "--bgcolor-hilitedvic20": "var(--accent-device-pressed-vic20)",
+  "--bgcolor-hilitedvic20-f": "var(--accent-device-pressed-vic20-f)",
 
   // --- Document area ----------------------------------------------------------------------------
   "--bgcolor-docspanel": "var(--surface-canvas)",

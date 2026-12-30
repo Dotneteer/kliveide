@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MF_Z80, MI_C64, MI_SPECTRUM_48, MI_ZXNEXT } from "@common/machines/constants";
+import { MF_Z80, MI_C64, MI_SPECTRUM_48, MI_VIC20, MI_ZXNEXT } from "@common/machines/constants";
 import { machineCpus, machineRegistry } from "@common/machines/machine-registry";
 
 /*
@@ -31,6 +31,13 @@ describe("Machine CPU descriptors", () => {
   it("the C64 has drive 8's 6502 as its second CPU (step 7g)", () => {
     expect(machineCpus(MI_C64).map((cpu) => [cpu.kind, cpu.variant, cpu.label])).toEqual([
       ["m6502", "6510", "cpu"],
+      ["m6502", "6502", "drive8"]
+    ]);
+  });
+
+  it("the VIC-20 has a 6502, and drive 8's", () => {
+    expect(machineCpus(MI_VIC20).map((cpu) => [cpu.kind, cpu.variant, cpu.label])).toEqual([
+      ["m6502", "6502", "cpu"],
       ["m6502", "6502", "drive8"]
     ]);
   });

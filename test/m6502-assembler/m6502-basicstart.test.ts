@@ -24,6 +24,18 @@ start:
     expect(output.segments[0].emittedCode.length).toBe(13);
   });
 
+  it("starts at $1001 on the VIC-20, or where .org puts it (VIC20.md, D-9.3)", async () => {
+    const stub = async (org: string) => {
+      const output = await assemble6502(`  .model VIC20\n${org}  .basicstart\n  rts\n`);
+      expect(output.errors).toEqual([]);
+      const { startAddress, emittedCode } = output.segments[0];
+      return [startAddress, String.fromCharCode(...emittedCode.slice(5, 9))];
+    };
+    expect(await stub("")).toEqual([0x1001, "4109"]);
+    expect(await stub("  .org $0401\n")).toEqual([0x0401, "1037"]);
+    expect(await stub("  .org $1201\n")).toEqual([0x1201, "4621"]);
+  });
+
   it("counts the entry's digits elsewhere", async () => {
     // --- At $C000 the entry is $C00D = 49165: five digits, a 13-byte stub
     const bytes = await bytes6502(".org $c000\n.basicstart\nrts\n");

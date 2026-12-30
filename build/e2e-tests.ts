@@ -11,7 +11,7 @@
  * **Keep this list complete.** A unit-tier test that instantiates a machine core fails with a
  * message pointing here (`test/vitest.setup.ts`), so a new core test cannot quietly slow the unit
  * tier down. Membership was measured, not guessed: every file listed instantiated a core (a
- * WebAssembly instance exporting `sp48*`, `sp128*`, `spp3e*`, `timex*`, `zxnext*`, `z88*`, `zx8081*`, `ht1080z*`, `tvc*`, `ep*`, `sam*`, `sc*`, `tec1*`, `m6502*`, `c64*` or `z80*`) in a full
+ * WebAssembly instance exporting `sp48*`, `sp128*`, `spp3e*`, `timex*`, `zxnext*`, `z88*`, `zx8081*`, `ht1080z*`, `tvc*`, `ep*`, `sam*`, `sc*`, `tec1*`, `m6502*`, `c64*`, `vic20*` or `z80*`) in a full
  * run, plus the core build/source-contract tests under `test/wasm/`.
  */
 
@@ -37,6 +37,8 @@ export const E2E_CORE_TESTS: string[] = [
   "test/m6502-hw/**/*.test.ts",
   // --- The Commodore 64 (`dev/plans/commodore/C64.md` §9)
   "test/c64-hw/**/*.test.ts",
+  // --- The VIC-20 (`dev/plans/commodore/VIC20.md` §6)
+  "test/vic20-hw/**/*.test.ts",
   // --- The IEC bus and the 1541: the VIA, the drive (`dev/plans/commodore/DRIVE_1541.md` §8)
   "test/drive-hw/**/*.test.ts",
   "test/sp128-hw/**/*.test.ts",
@@ -262,5 +264,8 @@ export const E2E_ARCHIVED_TESTS: string[] = [
   // --- another in one worker, 2,222 s on 2026-12-18 (the 1541 test suite ~4.5 min per disk). Fetched by
   // --- `npm run cbm-tests:fetch -- vice`, skipped without it (COMMODORE_PLAN.md Phase 4d); a sample runs
   // --- in the slow tier (`vice-testprogs-smoke.test.ts`)
-  "test/c64-hw/vice-testprogs.test.ts"
+  "test/c64-hw/vice-testprogs.test.ts",
+  // --- The 6560's fields against a real machine's scans, a cycle read per field: six files of up to 35,000 frames, ~110 s
+  // --- (VIC20.md step 9e); `vic-timing.test.ts` keeps what they show in the fast tier
+  "test/vic20-hw/vice-interlace-dumps.test.ts"
 ];

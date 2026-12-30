@@ -42,6 +42,7 @@ import {
   MI_ENTERPRISE,
   MI_SAM_COUPE,
   MI_C64,
+  MI_VIC20,
   MI_SOUTHERN_CROSS,
   MI_TEC1,
   MI_TEC1G,
@@ -50,6 +51,7 @@ import {
 } from "./constants";
 import {
   MEDIA_C64_CARTRIDGE,
+  MEDIA_VIC20_CARTRIDGE,
   MEDIA_DISK_A,
   MEDIA_DISK_B,
   MEDIA_DOCK,
@@ -104,6 +106,7 @@ import { TVC_MODELS } from "@emu/machines/tvc/tvcMachineInfo";
 import { EP_MODELS } from "@emu/machines/enterprise/epMachineInfo";
 import { SAM_MODELS } from "@emu/machines/samcoupe/samMachineInfo";
 import { C64_MODELS } from "@emu/machines/commodore/c64/c64Profiles";
+import { VIC20_MODELS } from "@emu/machines/commodore/vic20/vic20Profiles";
 import { M6502Disassembler } from "@renderer/appIde/disassemblers/m6502-disassembler/m6502-disassembler";
 import {
   EpBasicCustomDisassembler,
@@ -903,6 +906,44 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
     // --- Drive 8's 6502 is the second CPU (DRIVE_1541.md D-6g5): its breakpoints are `drive8:` (step 7g)
     cpus: [
       { kind: "m6502", variant: "6510", label: "cpu", index: 0, addressSpace: "cpu" },
+      { kind: "m6502", variant: "6502", label: "drive8", index: 1, addressSpace: "drive8" }
+    ],
+    toolInfo: {
+      [CT_DISASSEMBLER]: (
+        memorySections: MemorySection[],
+        memoryContents: Uint8Array,
+        partitionLabels?: string[],
+        options?: DisassemblyOptions
+      ) => new M6502Disassembler(memorySections, memoryContents, partitionLabels, options),
+      [CT_DISASSEMBLER_VIEW]: {
+        showRamOption: false,
+        showScreenOption: false
+      }
+    }
+  },
+  {
+    // --- `dev/plans/commodore/VIC20.md`: the VIC-20 and the VIC-1001 (milestone M2)
+    machineId: MI_VIC20,
+    displayName: "VIC-20",
+    charSet: PetsciiChars,
+    features: {
+      [MF_INJECT_SUPPORT]: true,
+      [MF_ALLOW_SCAN_LINES]: false,
+      // --- The control port's joystick, and its paddles, which the captured mouse turns
+      [MF_JOYSTICK_SUPPORT]: true,
+      [MF_MOUSE_SUPPORT]: true,
+      // --- The VIC's three voices and its noise (`vic20-audio.c`)
+      [MF_AUDIO_MIXER]: true,
+      // --- The execution history, the access profile and reverse debugging (step 9j)
+      [MF_EXEC_HISTORY]: true,
+      [MF_PROFILE]: true,
+      [MF_REVERSE_DEBUG]: true
+    },
+    models: VIC20_MODELS,
+    // --- The Datasette, drive 8's disk and the cartridge; drive 8's 6502 is the second CPU, as on the C64
+    mediaIds: [MEDIA_TAPE, MEDIA_DISK_A, MEDIA_VIC20_CARTRIDGE],
+    cpus: [
+      { kind: "m6502", variant: "6502", label: "cpu", index: 0, addressSpace: "cpu" },
       { kind: "m6502", variant: "6502", label: "drive8", index: 1, addressSpace: "drive8" }
     ],
     toolInfo: {

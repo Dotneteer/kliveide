@@ -128,7 +128,7 @@ sectors ten apart; delete, rename and lock (bit 6) as the DOS does; DEL and REL 
 tracks, error bytes kept. **Oracle:** the emulated 1541 itself: the DOS loads and runs a file Klive wrote, its
 `VALIDATE` rebuilds the BAM Klive kept, and Klive reads what the DOS saved (`test/drive-hw/cbmdos-dos.test.ts`).
 The C64's drive 8 is the machine's disk A: while the machine is stopped the File Manager edits it like any image
-(`dev/scripts/c64-disk-ide-check.cjs` copies a program in and runs it).
+(`dev/scripts/cbm-disk-ide-check.cjs` copies a program in and runs it).
 
 **CP/M (`cpmfs.ts`; `dev/plans/Z80_MBC2_PLAN.md`, milestone e):** the Z80-MBC2's 8 MB `.dsk` files, told from +3DOS's by
 their size, and their layout by the directory. A flat file system: bytes as they are both ways (a `.tap` is not split),

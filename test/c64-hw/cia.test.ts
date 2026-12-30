@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { C64_KEYS, createTestRomSession } from "../harness/c64";
-import { program, stores } from "../harness/c64/testRom";
+import { program, stores } from "../harness/commodore/testRom";
 
 /*
  * The CIAs' skeleton (`dev/plans/commodore/C64.md` §5; C64_SYSTEM.md §3-§4): timers, the interrupt control

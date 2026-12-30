@@ -16,8 +16,9 @@ import { decodeZx8081Program, type Zx8081BasicKind, zx8081ProgramArea } from "./
 import { decodeHt1080zProgram, ht1080zProgramArea } from "./ht1080zBasicListing";
 import { decodeTvcProgram } from "./tvcBasicListing";
 import { decodeEpBasicListing } from "./epBasicListing";
-import { c64ProgramArea, decodeC64Program } from "./c64BasicListing";
+import { cbmProgramArea, decodeCbmProgram } from "./cbmBasicListing";
 import { C64_PARTITION_RAM } from "@common/commodore/c64Partitions";
+import { VIC20_PARTITION_RAM } from "@common/commodore/vic20Partitions";
 import {
   MC_HT_MODEL,
   MC_TVC_MODEL,
@@ -25,6 +26,7 @@ import {
   MI_HT1080Z,
   MI_TVC, MI_ENTERPRISE,
   MI_C64,
+  MI_VIC20,
   MI_ZX80,
   MI_ZX81
 } from "@common/machines/constants";
@@ -46,6 +48,12 @@ import {
 import { useT } from "@common/i18n/useT";
 import { PANE_ID_BUILD } from "@common/integration/constants";
 import { BASIC_LISTING_MACHINES } from "@renderer/appIde/utils/basic-listing-export";
+
+/** The Commodores' RAM partition: BASIC's program is in it */
+const CBM_RAM_PARTITIONS: Readonly<Record<string, number>> = {
+  [MI_C64]: C64_PARTITION_RAM,
+  [MI_VIC20]: VIC20_PARTITION_RAM
+};
 
 const BasicPanel = ({ document, viewState }: DocumentProps<BasicViewState>) => {
   // --- Get the services used in this component
@@ -93,12 +101,12 @@ const BasicPanel = ({ document, viewState }: DocumentProps<BasicViewState>) => {
   const epBasic = useSelector((s) => s.emulatorState?.machineId === MI_ENTERPRISE);
   const epBasicRef = useRef(epBasic);
   epBasicRef.current = epBasic;
-  // --- The C64's BASIC V2 (`c64BasicListing.ts`), read from the RAM whatever the PLA pages in
-  const c64Basic = useSelector((s) => s.emulatorState?.machineId === MI_C64);
-  const c64BasicRef = useRef(c64Basic);
-  c64BasicRef.current = c64Basic;
+  // --- Commodore BASIC V2 (`cbmBasicListing.ts`), read from the RAM partition whatever is paged in
+  const cbmRam = useSelector((s) => CBM_RAM_PARTITIONS[s.emulatorState?.machineId ?? ""]);
+  const cbmRamRef = useRef(cbmRam);
+  cbmRamRef.current = cbmRam;
   // --- Machines whose listing is shown in the monospace font, never a Sinclair one
-  const ownFont = !!htModel || !!tvcModel || epBasic || c64Basic;
+  const ownFont = !!htModel || !!tvcModel || epBasic || cbmRam !== undefined;
   const charSetRef = useRef(machineCharSet);
   charSetRef.current = machineCharSet;
 
@@ -126,9 +134,9 @@ const BasicPanel = ({ document, viewState }: DocumentProps<BasicViewState>) => {
     const getWord = (address: number) => getMemoryWord(memory.current, address);
     const kind = zx8081KindRef.current;
     let lines: BasicLine[];
-    if (c64BasicRef.current && charSetRef.current) {
-      const { start, end } = c64ProgramArea(memory.current);
-      ({ lines } = decodeC64Program(memory.current, start, end, {
+    if (cbmRamRef.current !== undefined && charSetRef.current) {
+      const { start, end } = cbmProgramArea(memory.current);
+      ({ lines } = decodeCbmProgram(memory.current, start, end, {
         charSet: charSetRef.current,
         showCodes: useCodes.current,
         buffer: programBuffer.current
@@ -180,8 +188,8 @@ const BasicPanel = ({ document, viewState }: DocumentProps<BasicViewState>) => {
     refreshInProgress.current = true;
     try {
       // --- Obtain the memory contents
-      const response = c64BasicRef.current
-        ? await emuApi.getMemoryContents(C64_PARTITION_RAM)
+      const response = cbmRamRef.current !== undefined
+        ? await emuApi.getMemoryContents(cbmRamRef.current)
         : await emuApi.getMemoryContents();
 
       memory.current = response.memory;
@@ -240,7 +248,7 @@ const BasicPanel = ({ document, viewState }: DocumentProps<BasicViewState>) => {
   // --- Whenever the state of view options change, or the machine does
   useEffect(() => {
     refreshBasicView();
-  }, [autoRefresh, showCodes, showSpectrumFont, zx8081Kind, htModel, tvcModel, epBasic, c64Basic]);
+  }, [autoRefresh, showCodes, showSpectrumFont, zx8081Kind, htModel, tvcModel, epBasic, cbmRam]);
 
   // --- Take care of refreshing the screen
   useEmuStateListener(emuApi, async () => {

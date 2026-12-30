@@ -4,6 +4,7 @@ import path from "path";
 
 import type { BuildDiagnostic } from "@common/automation/protocol";
 import type { KliveCompilerOutput } from "@abstractions/CompilerInfo";
+import type { MachineConfigSet } from "@common/machines/info-types";
 import type { AppState } from "@common/state/AppState";
 import { checkSourceAnnotations } from "@common/utils/source-annotations";
 import { createCompilerRegistry } from "@main/compiler-integration/compiler-registry";
@@ -38,6 +39,8 @@ export type CompileOptions = {
   /** `--machine` over the project's (the sjasmplus device follows it) */
   machineId?: string;
   modelId?: string;
+  /** The machine's configuration; by default the project's, unless `machineId` names another machine */
+  config?: MachineConfigSet;
 };
 
 export type CompileResult = {
@@ -143,7 +146,8 @@ export function minimalAppState(
   projectSettings: Record<string, any>,
   userSettings: Record<string, any>,
   machineId?: string,
-  modelId?: string
+  modelId?: string,
+  config?: MachineConfigSet
 ): AppState {
   return {
     project: {
@@ -153,7 +157,7 @@ export function minimalAppState(
     },
     projectSettings,
     userSettings,
-    emulatorState: { machineId, modelId }
+    emulatorState: { machineId, modelId, config }
   } as unknown as AppState;
 }
 
@@ -213,8 +217,10 @@ export async function compileProject(project: CliProject, options: CompileOption
     const root = options.z88dk ?? env.Z88DK;
     if (root) writePath(projectSettings, Z88DK_INSTALL_FOLDER, path.resolve(cwd, root));
   }
+  const machineId = options.machineId ?? project.machineId;
+  const config = options.config ?? (machineId === project.machineId ? project.config : undefined);
   compiler.setAppState?.(
-    minimalAppState(project, projectSettings, userSettings, options.machineId ?? project.machineId, options.modelId ?? project.modelId)
+    minimalAppState(project, projectSettings, userSettings, machineId, options.modelId ?? project.modelId, config)
   );
   let output: KliveCompilerOutput;
   try {

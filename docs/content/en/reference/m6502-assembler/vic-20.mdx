@@ -1,0 +1,114 @@
+---
+description: "How Klive runs, debugs and exports VIC-20 code from the Klive 6502 assembler: the RAM expansion and the start address, when Run types RUN or SYS, running from a disk or as a cartridge, and the .prg, .d64, .tap, .crt and label exports."
+---
+
+# VIC-20 Development
+
+Klive assembles machine code for the VIC-20, runs it in the emulated machine, debugs it at the source
+level, and exports it as a program file, a disk, a tape or a cartridge that other emulators and real
+hardware load. It works as on the [Commodore 64](/en/reference/m6502-assembler/commodore-64/). This page
+says what is different: the VIC-20's memory depends on its RAM expansion.
+
+*Applies to: VIC-20, VIC-1001*
+
+## Quick Start
+
+Create a project for the VIC-20 (`newp vic20 <name> -o`, which also opens it). Its `code/code.k6502.asm` has
+a `.basicstart` line at $1001 and a loop that prints a message through the KERNAL. Use **Run** or
+**Debug**, and the message appears under `READY.`.
+
+## The start address
+
+A program that starts with a BASIC line must be where BASIC looks for it, and that depends on **Settings ›
+Machine › RAM expansion**:
+
+| RAM expansion | `.org` of the BASIC line | End of BASIC's memory |
+| --- | --- | --- |
+| None | $1001, the default of `.model VIC20` | $1E00 |
+| 3K | $0401 | $1E00 |
+| 8K | $1201 | $4000 |
+| 16K | $1201 | $6000 |
+| 24K, All (35K) | $1201 | $8000 |
+
+```text
+    .model VIC20
+    .org $1201          ; for 8K or more
+    .basicstart
+Start:
+    lda #8
+    sta $900f           ; black screen and border
+    rts
+```
+
+The project saves the expansion, so it runs with the same memory every time.
+
+## How Run starts the code
+
+Run (and Debug) starts the machine, waits for `READY.`, writes the code into RAM, moves BASIC's pointers past
+code in BASIC's memory, and types one command:
+
+- `RUN` when the code starts with a BASIC program where BASIC starts, which is what `.basicstart` writes;
+- `SYS <entry>` otherwise. The entry is the `.ent` address, or the lowest segment's start when the source has
+  no `.ent`.
+
+Run never changes the machine. When the code needs RAM the machine does not have, or its BASIC line is at
+an address where this machine's BASIC does not start, Run stops with a message that names the RAM expansion
+to set. Code can go to $0000-$03FF, $1000-$1FFF, the colour RAM at $9400-$97FF, and the blocks of the
+expansion: $0400-$0FFF (3K), $2000-$7FFF (8K to 24K) and $A000-$BFFF (All).
+
+Remove a cartridge that starts itself before you use Run: BASIC never starts while it is in the port.
+
+## Run from Disk
+
+**Machine › Disks › Run from Disk** (saved with the project) makes Run and Debug write the build as a `.d64`
+disk, put it into drive 8 and load it from there with `LOAD"*",8,1`. The `klive.rundisk` command does this
+once.
+
+## Run as Cartridge
+
+**Machine › Cartridge › Run as Cartridge** (saved with the project) makes Run and Debug write the build as a
+`.crt`, put it into the expansion port and power the machine on. The `klive.runcart` command does this once.
+Breakpoints work from the first instruction.
+
+The build must be a cartridge: code at $A000-$BFFF, and at $2000-$7FFF if it needs more, with nothing outside.
+The KERNAL starts it when it finds the `A0CBM` signature at $A004, and jumps to the address at $A000:
+
+```text
+    .model VIC20
+    .org $a000
+    .defw Start             ; where a reset starts the cartridge
+    .defw Start             ; where RUN/STOP + RESTORE goes
+    .defb $41, $30, $c3, $c2, $cd   ; "A0CBM"
+
+Start:
+    jsr $fd8d               ; the RAM
+    jsr $fd52               ; the KERNAL's vectors
+    jsr $fdf9               ; the VIAs
+    jsr $e518               ; the VIC and the screen
+    lda #8
+    sta $900f
+Loop:
+    jmp Loop
+```
+
+The cartridge starts before the KERNAL sets the machine up, so the program first calls the four routines the
+KERNAL's own reset calls. Their addresses are the same in all three models. Run refuses a build without the
+signature, because nothing would start it.
+
+## Exporting the code
+
+The **Export Code** dialog and the `expc` command write VIC-20 code in the Commodore 64's
+[formats](/en/reference/m6502-assembler/commodore-64/#exporting-the-code): `prg` (the default), `d64`, `tap`,
+`crt`, `lbl` and `hex`. These points are the VIC-20's own:
+
+- An export does not depend on the RAM the emulated machine has now. The person who loads the file needs the
+  smallest expansion the code runs with.
+- `.prg`, `.d64` and `.tap` refuse a program that runs through $9000-$93FF, where `LOAD` writes to the
+  I/O chips instead of RAM.
+- A `.crt` holds an 8K block for each of $2000, $4000, $6000 and $A000 the code uses. Unused bytes are $FF.
+
+## Related
+
+- [The VIC-20](/en/guides/machines/vic-20/): the emulated machine, its models and panels.
+- [The ca65 assembler](/en/reference/m6502-assembler/ca65/): building VIC-20 code with cc65 instead.
+- [IDE commands](/en/reference/commands/): `expc`, `newp` and `vice-labels`.

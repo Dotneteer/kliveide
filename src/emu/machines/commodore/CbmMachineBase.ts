@@ -1,4 +1,5 @@
 import type { M6502CpuState } from "@common/messaging/EmuApi";
+import type { CodeToInject } from "@abstractions/CodeToInject";
 import type { CodeInjectionFlow } from "@emu/abstractions/CodeInjectionFlow";
 import type { AudioSample } from "@emu/abstractions/IAudioDevice";
 import type { SectorChanges } from "@emu/abstractions/SectorChanges";
@@ -11,6 +12,8 @@ import type { HistoryPositionExports } from "@emu/machines/reverse/timelinePosit
 
 import { t } from "@common/i18n/i18n";
 import { encodeCbmDriveStatus } from "@common/commodore/driveStatus";
+import { cbmBasicPointerBytes, cbmRunCommand, type CbmPlacement } from "@common/commodore/basicProgram";
+import { CBM_LOAD_FROM_DISK, isCbmCartridgeRun, isCbmDiskRun } from "@common/commodore/programFiles";
 import { cbmRomPath } from "@common/commodore/cbmRoms";
 import { CBM_DRIVE8_ADDRESS_SPACE, DRIVE1541_DOS_PARTITION } from "@common/commodore/drive8Space";
 import { MEDIA_DISK_A, MEDIA_TAPE } from "@common/structs/project-const";
@@ -45,6 +48,7 @@ import { WasmProfileSource } from "@emu/machines/profile/WasmProfileSource";
 import { cbmCoreOf, type CbmCore } from "./cbmCore";
 import { CBM_DRIVE_F, readCbmDriveDebugState, readCbmViaDebugState, type CbmDrivePanelState } from "./cbmDriveState";
 import { CbmDisks } from "./CbmDisks";
+import { TAP_PLATFORM_C64 } from "./TapFile";
 import { CbmTape } from "./CbmTape";
 
 /*
@@ -52,7 +56,7 @@ import { CbmTape } from "./CbmTape";
  * for the VIC-20): the 6502's registers in the core, the execution history and the access profile, the debugger of the
  * machine's two CPUs (its own and drive 8's), the frame with fast tape loading, drive 8's disk, the Datasette, state
  * files and reverse debugging, the host's audio rate and samples, queued keys and typing through the KERNAL's keyboard
- * buffer. A machine class adds its chips, picture, keyboard, ports, partitions and Run.
+ * buffer, and Run's flow. A machine class adds its chips, picture, keyboard, ports, partitions and where code can go.
  *
  * The core is read through its neutral names (`cbmCore.ts`). The debugger runs the shared in-core loop (Phase 7a,
  * `executeMachineFrame`). The core carries the 6502 execution-history recorder and the shared access profile (Phase
@@ -96,8 +100,9 @@ export type CbmRuntime = {
 export type CbmKernalPlaces = {
   /** The loop waiting for a key (the screen editor's input) */
   keyWait: { from: number; to: number };
-  /** The wait after a tape's FOUND <name>: C= (or Space) goes on, else it times out after ~12 s */
-  tapeFoundWait: { from: number; to: number };
+  /** The wait after a tape's FOUND <name>: C= (or Space) goes on, else it times out after ~12 s; absent on
+   * a machine whose KERNAL loads at once (the VIC-20's) */
+  tapeFoundWait?: { from: number; to: number };
 };
 
 export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
@@ -116,13 +121,22 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
   protected abstract readonly commodoreKey: number;
   /** The machine setting that turns drive 8's sounds on */
   protected abstract readonly driveSoundSetting: string;
+  /** What Load and Run Disk in Drive 8 types before RUN */
+  protected readonly diskLoadCommand: string = 'LOAD"*",8,1';
   /** The CPU's clock, and the video's cycles per line and per frame before the core is loaded */
   protected abstract get clockHz(): number;
   protected abstract get cyclesPerLine(): number;
   protected abstract get nominalFrameTacts(): number;
+  /** The number of a raster line's first cycle in the core's count: the VIC-II's is 1, the VIC's 0 */
+  protected readonly firstRasterCycle: number = 1;
   /** Whether the model has a serial port, so drive 8, and a cassette port */
   protected abstract get hasDrive8(): boolean;
   protected abstract get hasDatasette(): boolean;
+
+  /** What a `.tap` recorded here says in its header, and whose tapes the deck takes */
+  protected get tapeHeader(): { platform: number; video: number } {
+    return { platform: TAP_PLATFORM_C64, video: 0 };
+  }
 
   /** Powers the loaded core on as this model */
   protected abstract powerOnCore(): void;
@@ -276,8 +290,10 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
     const exports = () => this.requireRuntime().exports;
     this.disks ??= new CbmDisks(exports, this.requireRuntime());
     if (this.hasDrive8) this.insertDisk(this.getMachineProperty(MEDIA_DISK_A), false);
-    this.tape ??= new CbmTape(exports, () => this.clockHz, `${this.reverseCoreId}-tape`);
-    if (this.hasDatasette) this.tape.insert(this.getMachineProperty(MEDIA_TAPE));
+    if (this.hasDatasette) {
+      this.tape ??= new CbmTape(exports, () => this.clockHz, `${this.reverseCoreId}-tape`, this.tapeHeader);
+      this.tape.insert(this.getMachineProperty(MEDIA_TAPE));
+    }
   }
 
   /** Power on: the RAM pattern, every chip reset, the ROMs kept */
@@ -298,6 +314,7 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
     this.clockMultiplier = 1;
     this.emulatedKeyStrokes.length = 0;
     this.typing = [];
+    this.driveStarting = true;
     this.executionContext.lastTerminationReason = null;
     this.setTactsInFrame(this.nominalFrameTacts);
     this.cbm?.reset();
@@ -361,7 +378,7 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
     this.tacts = core.getCpuCycles();
     this.frames = core.getFrames();
     // --- The history's frame position (`M6502_HISTORY_FRAME_TACT`): the timeline's fraction of a frame
-    this.currentFrameTact = core.getRasterLine() * this.cyclesPerLine + Math.max(0, core.getRasterCycle() - 1);
+    this.currentFrameTact = core.getRasterLine() * this.cyclesPerLine + Math.max(0, core.getRasterCycle() - this.firstRasterCycle);
     this.opStartAddress = core.getCpuOpStart();
     this.jammed = core.getCpuJammed() !== 0;
     this.irqLine = core.getCpuIrqLine() !== 0;
@@ -1024,7 +1041,7 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
 
   override async executeCustomCommand(command: string): Promise<any> {
     if (command === "loadAndRunDisk") {
-      this.typeWhenWaiting(['LOAD"*",8,1\r', "RUN\r"]);
+      this.typeWhenWaiting([`${this.diskLoadCommand}\r`, "RUN\r"]);
       return;
     }
     // --- Machine › Tape › Record (step 7m): RECORD & PLAY on a blank tape
@@ -1052,6 +1069,8 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
 
   /** The lines to type, each when the KERNAL waits for a key again (after the one before has run) */
   private typing: number[][] = [];
+  /** Since a reset, drive 8 has not been seen idle: its motor runs through the DOS's own power-on test */
+  private driveStarting = true;
 
   /** Queues lines (ASCII capitals, digits and signs: their PETSCII codes are the same; \r ends a line) */
   typeWhenWaiting(lines: string[]): void {
@@ -1060,7 +1079,9 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
 
   /**
    * Before a frame: when the KERNAL waits for a key (its key-wait loop, `kernal.keyWait`, with an empty buffer, as the
-   * test harness checks), the next up-to-10 characters go into the buffer ($0277, the count at $C6)
+   * test harness checks), the next up-to-10 characters go into the buffer ($0277, the count at $C6). A line for drive 8
+   * waits until the drive has started: the VIC-20 is at READY half a second before it, and a KERNAL that calls it in
+   * between waits for ever, on xvic as here (`dev/plans/commodore/VIC20.md`, 9h)
    */
   private typeIntoKeyboardBuffer(): void {
     const line = this.typing[0];
@@ -1069,6 +1090,10 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
     const pc = this.cbm!.getCpuPc();
     const { keyWait } = this.kernal;
     if (pc < keyWait.from || pc > keyWait.to || runtime.ram[0xc6] !== 0) return;
+    if (this.driveStarting && String.fromCharCode(...line).includes(",8")) {
+      if (this.cbm!.getDriveField(CBM_DRIVE_F.motor)) return;
+      this.driveStarting = false;
+    }
     const chunk = line.splice(0, KEYBOARD_BUFFER_SIZE);
     writeCoreBytes(runtime, runtime.ram, chunk, 0x0277);
     writeCoreBytes(runtime, runtime.ram, [chunk.length], 0xc6);
@@ -1086,6 +1111,7 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
     if (this.foundKey === "off") return;
     const pc = this.cbm!.getCpuPc();
     const { tapeFoundWait } = this.kernal;
+    if (!tapeFoundWait) return;
     const inWait = pc >= tapeFoundWait.from && pc <= tapeFoundWait.to;
     if (this.foundKey === "armed" && inWait) {
       this.setKeyStatus(this.commodoreKey, true);
@@ -1129,6 +1155,71 @@ export abstract class CbmMachineBase<TRuntime extends CbmRuntime>
       .split(/(?<=\r)/)
       .filter((line) => line.length > 0);
     this.typeWhenWaiting(lines);
+  }
+
+  // ==========================================================================================
+  // Code injection (COMMODORE_PLAN.md Phase 7b; the machine's rules are in `@common/commodore/`)
+
+  /**
+   * Where the code goes
+   * @throws when the machine's rules refuse it, with the reason as the message
+   */
+  abstract placeCode(codeToInject: CodeToInject): CbmPlacement;
+
+  /** Why the machine cannot start code from BASIC, or undefined */
+  protected get basicRefusal(): string | undefined {
+    return undefined;
+  }
+
+  /** Why the machine cannot load from drive 8, or undefined */
+  protected get driveRefusal(): string | undefined {
+    return undefined;
+  }
+
+  /**
+   * Run and Debug: power on and run to READY (the KERNAL's key wait), write the code and BASIC's pointers,
+   * then type `RUN` (a BASIC stub where BASIC starts) or `SYS <entry>`. The machine keeps its PC: the KERNAL starts the
+   * code, so an `RTS` from it returns to READY.
+   *
+   * Run as cartridge: the build is in the expansion port, so starting the stopped machine is the whole flow. Every
+   * model can do that, the C64GS too, and a debug run has its breakpoints from the first instruction.
+   */
+  async getCodeInjectionFlow(model: string, additionalInfo?: unknown): Promise<CodeInjectionFlow> {
+    if (model !== this.machineId) {
+      throw new Error(`Code for machine model '${model}' cannot run on this virtual machine.`);
+    }
+    if (isCbmCartridgeRun(additionalInfo)) return [{ type: "KeepPc" }];
+    const refusal = this.basicRefusal;
+    if (refusal) throw new Error(refusal);
+    return [
+      { type: "ReachExecPoint", rom: 0, execPoint: this.kernal.keyWait.from, message: `The ${this.coreName} is at READY` },
+      { type: "Inject" },
+      // --- The placement throws before anything is typed when the rules refuse the code; Run from disk (step 7l)
+      // --- loads the build from drive 8 first
+      {
+        type: "TypeText",
+        text: (code) => (code ? (isCbmDiskRun(code) ? CBM_LOAD_FROM_DISK : "") + cbmRunCommand(this.placeCode(code)) : "")
+      },
+      { type: "KeepPc" }
+    ];
+  }
+
+  /**
+   * Writes the code into RAM where it was assembled and BASIC's pointers after it; returns its entry. Run from disk
+   * writes nothing: the IDE has put the build's disk into drive 8, and LOAD brings the code in.
+   */
+  injectCodeToRun(codeToInject: CodeToInject): number {
+    const fromDisk = isCbmDiskRun(codeToInject);
+    if (fromDisk && this.driveRefusal) throw new Error(this.driveRefusal);
+    const placement = this.placeCode(codeToInject);
+    if (fromDisk) return placement.entry;
+    for (const segment of placement.segments) {
+      for (let i = 0; i < segment.emittedCode.length; i++) {
+        this.doWriteMemory((segment.startAddress + i) & 0xffff, segment.emittedCode[i]);
+      }
+    }
+    for (const [address, value] of cbmBasicPointerBytes(placement)) this.doWriteMemory(address, value);
+    return placement.entry;
   }
 
   // ==========================================================================================

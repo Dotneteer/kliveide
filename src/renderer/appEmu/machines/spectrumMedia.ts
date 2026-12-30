@@ -1,4 +1,4 @@
-import { MEDIA_C64_CARTRIDGE, MEDIA_DISK_A, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_MICRODRIVES, MEDIA_TAPE } from "@common/structs/project-const";
+import { MEDIA_C64_CARTRIDGE, MEDIA_DISK_A, MEDIA_DISK_B, MEDIA_DOCK, MEDIA_MICRODRIVES, MEDIA_TAPE, MEDIA_VIC20_CARTRIDGE } from "@common/structs/project-const";
 import type { MediaState } from "@common/state/AppState";
 import { t } from "@common/i18n/i18n";
 import type { CbmDriveStatus } from "@common/commodore/driveStatus";
@@ -10,7 +10,7 @@ import { c64ProfileOf } from "@emu/machines/commodore/c64/c64Profiles";
  * One card of the ZX Spectrum media strip under the emulator screen.
  */
 export type SpectrumMediaCard = {
-  /** The medium the card stands for: MEDIA_TAPE, MEDIA_DISK_A/B, MEDIA_DOCK, MEDIA_C64_CARTRIDGE or MEDIA_MICRODRIVE_1/2 */
+  /** The medium the card stands for: MEDIA_TAPE, MEDIA_DISK_A/B, MEDIA_DOCK, MEDIA_C64_CARTRIDGE, MEDIA_VIC20_CARTRIDGE or MEDIA_MICRODRIVE_1/2 */
   mediaId: string;
   /** The card's title, e.g. "Tape" or "Drive A" (translated) */
   title: string;
@@ -147,7 +147,7 @@ function datasetteCard(media: MediaState | undefined, tape: CbmTapeStatus): Spec
 }
 
 /**
- * A Commodore machine's drive 8 card (step 7k), a 1541: the media store's disk A (`c64-disk-menus.ts`), the motor, the
+ * A Commodore machine's drive 8 card (step 7k), a 1541: the media store's disk A (`cbm-disk-menus.ts`), the motor, the
  * activity LED and the track under the head.
  */
 function drive8Card(media: MediaState | undefined, drive: CbmDriveStatus): SpectrumMediaCard {
@@ -182,17 +182,27 @@ export function describeC64Media(
   modelId?: string
 ): SpectrumMediaCard[] {
   const profile = c64ProfileOf(modelId);
-  const cartFile = media?.[MEDIA_C64_CARTRIDGE];
-  const cartPath = typeof cartFile === "string" && cartFile ? cartFile : undefined;
   return [
     ...(profile.datasette ? [datasetteCard(media, tape)] : []),
     ...(profile.iec ? [drive8Card(media, drive)] : []),
-    {
-      mediaId: MEDIA_C64_CARTRIDGE,
-      title: t("emu.media.cartridge.title"),
-      fileName: cartPath ? mediaFileName(cartPath) : undefined,
-      fullPath: cartPath,
-      emptyText: t("emu.media.cartridge.empty")
-    }
+    cartridgeCard(media, MEDIA_C64_CARTRIDGE)
   ];
+}
+
+/** The cartridge in a Commodore's expansion port, the media store's `mediaId` */
+function cartridgeCard(media: MediaState | undefined, mediaId: string): SpectrumMediaCard {
+  const cartFile = media?.[mediaId];
+  const cartPath = typeof cartFile === "string" && cartFile ? cartFile : undefined;
+  return {
+    mediaId,
+    title: t("emu.media.cartridge.title"),
+    fileName: cartPath ? mediaFileName(cartPath) : undefined,
+    fullPath: cartPath,
+    emptyText: t("emu.media.cartridge.empty")
+  };
+}
+
+/** Describes the VIC-20's media strip, as the C64's: the Datasette, drive 8, the cartridge (`dev/plans/commodore/VIC20.md`) */
+export function describeVic20Media(media: MediaState | undefined, drive: CbmDriveStatus, tape: CbmTapeStatus): SpectrumMediaCard[] {
+  return [datasetteCard(media, tape), drive8Card(media, drive), cartridgeCard(media, MEDIA_VIC20_CARTRIDGE)];
 }

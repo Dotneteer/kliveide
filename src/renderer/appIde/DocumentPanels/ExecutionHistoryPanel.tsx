@@ -375,6 +375,8 @@ const ExecutionHistoryPanel = (_props: DocumentProps) => {
     return p === undefined ? "" : (partitionLabels[p] ?? "");
   };
   const partitionWidth = Math.max(2, ...Object.values(partitionLabels).map((l) => l.length));
+  // --- The label, its colon and four hex digits, with the prefix's gap: the Commodores' "KERNAL" is longer than a bank's "R0"
+  const addressWidth = `${Math.max(3, partitionWidth) + 8}ch`;
   const sourceOf = (record: HistoryRecord) =>
     record.kind === HistoryKind.Instruction
       ? locateSource(compilation, record.regs.pc, undefined, {
@@ -701,7 +703,7 @@ const ExecutionHistoryPanel = (_props: DocumentProps) => {
           </span>
         ) : (
           <>
-            <span className={classnames(styles.address, disassemblyText.address)}>
+            <span className={classnames(styles.address, disassemblyText.address)} style={{ width: addressWidth }}>
               {partitionLabels && Object.keys(partitionLabels).length > 0 && (
                 <PartitionPrefix label={partitionLabelOf(record)} width={partitionWidth} />
               )}

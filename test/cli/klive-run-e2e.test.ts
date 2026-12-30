@@ -18,6 +18,7 @@ import { buildSamWasm } from "../../dev/scripts/build-sam-wasm.cjs";
 import { buildScWasm } from "../../dev/scripts/build-sc-wasm.cjs";
 import { buildTec1Wasm } from "../../dev/scripts/build-tec1-wasm.cjs";
 import { buildC64Wasm } from "../../dev/scripts/build-c64-wasm.cjs";
+import { buildVic20Wasm } from "../../dev/scripts/build-vic20-wasm.cjs";
 import { tvcExportFile } from "@renderer/appIde/utils/tvc-code";
 import { buildZxNextWasmArtifact } from "../wasm/zxNext/wasm-next-test-helpers";
 
@@ -119,6 +120,7 @@ beforeAll(async () => {
   buildScWasm();
   buildTec1Wasm();
   buildC64Wasm();
+  buildVic20Wasm();
   await buildZxNextWasmArtifact();
   out = fs.mkdtempSync(path.join(os.tmpdir(), "klive-run-"));
 }, 300_000);
@@ -362,6 +364,27 @@ describe("klive run: inputs", () => {
     // --- The stub `10 SYS 2061` is 12 bytes: the code starts at $080D, Done is 13 bytes in
     expect(run.result.registers).toMatchObject({ pc: 0x081a, a: 10, x: 0 });
     expect(run.result.registers.af).toBeUndefined();
+  }, 120_000);
+
+  // --- The stub is 12 bytes, as the C64's; Done is 13 bytes into the code
+  it.each([
+    ["an unexpanded VIC-20 project at $1001", ["runvic20"], 0x101a],
+    ["it on an NTSC VIC-20", ["runvic20", "--machine", "vic20:vic20-ntsc"], 0x101a],
+    ["a project for a VIC-20 with 8K at $1201", ["runvic20-8k"], 0x121a]
+  ])("builds and runs %s", async (_, args, done) => {
+    const run = await kliveJson(["run", ...args, "--until-pc", "Done", "--timeout", "60", "--dump-mem", `Counter:1=${file("vic20.bin")}`]);
+    expect(run.err).toEqual([]);
+    expect(run.code).toBe(0);
+    expect(run.result.stop).toBe("pc");
+    expect(bytesOf("vic20.bin")).toEqual(new Uint8Array([10]));
+    expect(run.result.registers).toMatchObject({ pc: done, a: 10, x: 0 });
+  }, 120_000);
+
+  it("says which RAM a VIC-20 project needs", async () => {
+    // --- `--machine` runs it without the project's 8K
+    const run = await klive(["run", "runvic20-8k", "--machine", "vic20", "--until-pc", "Done"]);
+    expect(run.code).toBe(3);
+    expect(run.err.join("\n")).toMatch(/BASIC starts at \$1001/);
   }, 120_000);
 
   it("loads a TVC .cas with LOAD, and it starts itself", async () => {

@@ -20,6 +20,8 @@ export const MI_ENTERPRISE = "ep";
 export const MI_SAM_COUPE = "sam";
 /** The Commodore 64 (`dev/plans/commodore/C64.md`) */
 export const MI_C64 = "c64";
+/** The VIC-20 and the VIC-1001 (`dev/plans/commodore/VIC20.md`) */
+export const MI_VIC20 = "vic20";
 /** The Southern Cross Computer: board 3.3, a front panel and no screen */
 export const MI_SOUTHERN_CROSS = "scross";
 // --- The TEC-1 Z80 trainer
@@ -44,8 +46,12 @@ export const MEDIA_INFO_MACHINE_IDS: string[] = [
   MI_HT1080Z,
   MI_TVC,
   MI_SAM_COUPE,
-  MI_C64
+  MI_C64,
+  MI_VIC20
 ];
+
+/** The Commodore machines, whose serial port has drive 8 (`CbmMachineBase.ts`); a model may lack the port */
+export const CBM_MACHINE_IDS: string[] = [MI_C64, MI_VIC20];
 
 /**
  * The machines with a raster beam the emulator can show on its paused screen
@@ -232,6 +238,18 @@ export const MC_C64_SID_FILTER = "c64SidFilter";
 export const MC_C64_SID_FILTER_BIAS = "c64SidFilterBias";
 /** C64 only: drive 8's motor and head sounds (`drive-sound.c`): true to hear them (absent: off). Applied live */
 export const MC_C64_DRIVE_SOUND = "c64DriveSound";
+/**
+ * VIC-20 only: the RAM expansion's blocks, OR-ed together (`vic20MachineInfo.ts`, VIC20_RAM_*; absent: none). Changing
+ * it restarts the machine.
+ */
+export const MC_VIC20_RAM = "vic20Ram";
+/**
+ * VIC-20 only: what is plugged into the control port (`vic20PortDevices.ts`): absent or "joystick", "paddles", "lightpen"
+ * or "none". Applied live.
+ */
+export const MC_VIC20_PORT_DEVICE = "vic20PortDevice";
+/** VIC-20 only: drive 8's motor and head sounds: true to hear them (absent: off) */
+export const MC_VIC20_DRIVE_SOUND = "vic20DriveSound";
 /** SAM Coupé only: the model the core runs (`samMachineInfo.ts`): "512" or "256" */
 export const MC_SAM_MODEL = "samModel";
 /** SAM Coupé only: the internal disk drives fitted, 0, 1 (absent: the default) or 2 */

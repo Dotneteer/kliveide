@@ -1,21 +1,21 @@
-import { MI_C64 } from "@common/machines/constants";
 import { t } from "@common/i18n/i18n";
-import { writeViceLabels } from "@common/commodore/viceLabels";
 import {
   describeC64PlacementProblem,
   isC64PlacementProblem,
-  placeC64Code,
-  type C64Segment
+  placeC64Code
 } from "@common/commodore/codePlacement";
+import type { CbmSegment } from "@common/commodore/basicProgram";
 import {
-  c64DiskFileName,
+  cbmDiskFileName,
   c64PrgImage,
-  c64ProgramDisk,
+  cbmProgramDisk,
   describeC64PrgProblem,
-  isC64PrgProblem
+  isCbmPrgProblem
 } from "@common/commodore/programFiles";
 import { kernalTap } from "@emu/machines/commodore/TapFile";
 import { CART_BANK_SIZE, CRT_NORMAL, writeCrt, type CrtChip, type CrtImage } from "@emu/machines/commodore/CrtFile";
+
+import type { CbmProgramFormat } from "./cbm-code";
 
 /*
  * Exporting C64 code (`dev/plans/commodore/IDE_INTEGRATION.md` §4, step 7l), placed by the rules Run uses
@@ -32,60 +32,30 @@ import { CART_BANK_SIZE, CRT_NORMAL, writeCrt, type CrtChip, type CrtImage } fro
  *     or Ultimax's vectors).
  */
 
-/** The Klive 6502 assembler's model ID for the C64 (`CbmModelType.C64`, a const enum of the main process) */
-const MODEL_C64 = 101;
-
-export type C64ExportFormat = "prg" | "d64" | "tap" | "crt" | "lbl";
-
-/** The format a C64 build exports as by default: `.prg` for `.model C64`, or no model on a running C64 */
-export function c64ExportFormatOf(modelType: number | undefined, machineId: string | undefined): C64ExportFormat | undefined {
-  if (modelType === MODEL_C64) return "prg";
-  if (modelType === undefined && machineId === MI_C64) return "prg";
-  return undefined;
-}
-
 /**
  * The bytes of an export
  * @param format `prg`, `d64`, `tap` or `crt`
  * @param build The build's segments and entry point
- * @param name The program's name on the disk (`c64DiskFileName` fits it)
+ * @param name The program's name on the disk (`cbmDiskFileName` fits it)
  * @returns the file's bytes, or the reason the build cannot be exported
  */
 export function c64ExportFile(
-  format: C64ExportFormat,
-  build: { segments: C64Segment[]; entryAddress?: number },
+  format: CbmProgramFormat,
+  build: { segments: CbmSegment[]; entryAddress?: number },
   name: string
 ): { data: Uint8Array } | { error: string } {
   if (format === "crt") return c64CartridgeFile(build.segments, name);
   const placement = placeC64Code(build.segments, build.entryAddress);
   if (isC64PlacementProblem(placement)) return { error: describeC64PlacementProblem(placement) };
   const prg = c64PrgImage(placement);
-  if (isC64PrgProblem(prg)) return { error: describeC64PrgProblem(prg) };
+  if (isCbmPrgProblem(prg)) return { error: describeC64PrgProblem(prg) };
   if (format === "prg") return { data: prg };
-  if (format === "tap") return { data: kernalTap(prg, c64DiskFileName(name)) };
+  if (format === "tap") return { data: kernalTap(prg, cbmDiskFileName(name)) };
   try {
-    return { data: c64ProgramDisk(prg, name) };
+    return { data: cbmProgramDisk(prg, name) };
   } catch (err) {
     return { error: err instanceof Error ? err.message : String(err) };
   }
-}
-
-/** Why a C64 build cannot be exported in a format of another machine, or undefined */
-export function c64FormatProblem(format: string | undefined): string | undefined {
-  if (!format || ["prg", "d64", "tap", "crt", "lbl", "hex"].includes(format)) {
-    return undefined;
-  }
-  return t("commands.compile.c64Format", { format });
-}
-
-/**
- * The build's labels as a VICE label file (step 7o, D-7.18): `al C:0801 .start`, sorted by address, what VICE's
- * `-moncommands` and its monitor's `load_labels` read
- * @param labels The build's code labels (`compilationLabels`)
- */
-export function c64LabelFile(labels: readonly { name: string; address: number }[]): { text: string } | { error: string } {
-  if (!labels.length) return { error: t("commands.compile.c64NoLabels") };
-  return { text: writeViceLabels(labels) };
 }
 
 /** The cartridge's windows: ROML, ROMH at $A000 (16K), ROMH at $E000 (Ultimax) */
@@ -96,7 +66,7 @@ const CART_WINDOWS = [0x8000, 0xa000, 0xe000];
  * @param segments The build's segments, at the addresses the cartridge shows them
  * @param name The cartridge's name in the CRT header
  */
-export function c64CartridgeFile(segments: C64Segment[], name: string): { data: Uint8Array } | { error: string } {
+export function c64CartridgeFile(segments: CbmSegment[], name: string): { data: Uint8Array } | { error: string } {
   const built = buildCartridge(segments, name);
   return "error" in built ? built : { data: writeCrt(built) };
 }
@@ -108,7 +78,7 @@ const CBM80 = [0xc3, 0xc2, 0xcd, 0x38, 0x30];
  * The cartridge Run puts into the expansion port: the export's, refused when nothing in it would start the program
  * (no CBM80 signature, or an Ultimax cartridge without a reset vector), as the machine would only show READY or hang
  */
-export function c64RunCartridgeFile(segments: C64Segment[], name: string): { data: Uint8Array } | { error: string } {
+export function c64RunCartridgeFile(segments: CbmSegment[], name: string): { data: Uint8Array } | { error: string } {
   const built = buildCartridge(segments, name);
   if ("error" in built) return built;
   const rom = (window: number) => built.chips.find((chip) => chip.address === window)?.data;
@@ -121,7 +91,7 @@ export function c64RunCartridgeFile(segments: C64Segment[], name: string): { dat
   return { data: writeCrt(built) };
 }
 
-function buildCartridge(segments: C64Segment[], name: string): CrtImage | { error: string } {
+function buildCartridge(segments: CbmSegment[], name: string): CrtImage | { error: string } {
   const windows = new Map<number, Uint8Array>();
   for (const segment of segments) {
     for (let i = 0; i < segment.emittedCode.length; i++) {
@@ -147,5 +117,5 @@ function buildCartridge(segments: C64Segment[], name: string): CrtImage | { erro
   // --- The lines: Ultimax holds GAME low only; 16K holds both low; 8K holds EXROM low
   const exrom = ultimax ? 1 : 0;
   const game = ultimax || windows.has(0xa000) ? 0 : 1;
-  return { hardwareType: CRT_NORMAL, exrom, game, name: c64DiskFileName(name), chips };
+  return { hardwareType: CRT_NORMAL, exrom, game, name: cbmDiskFileName(name), chips };
 }

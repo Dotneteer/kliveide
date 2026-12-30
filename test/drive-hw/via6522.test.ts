@@ -201,8 +201,10 @@ describe("The VIA's timers against VICE's drive/viavarious on real 1541s (step 6
     }
     expect(flagged).toBeGreaterThan(21);
     expect(flagged).toBeLessThan(50);
-    expect(x.viaBareT2() >> 8).toBe(0xff);
-    expect(x.viaBareT2() & 0xff).toBeLessThanOrEqual(0x14);
+    // --- Past 0 as ever, then the low byte alone takes its latch (`VIC20/via_wrap/via_T2wrap2a`)
+    expect(x.viaBareT2()).toBe(0xffff);
+    tick(1);
+    expect(x.viaBareT2()).toBe(0xff14);
   });
 });
 
@@ -305,5 +307,38 @@ describe("The VIA's shift register", () => {
     }
     expect(x.viaBareSr()).toBe(0b01101101);
     expect(x.viaBareIfr() & 0x04).toBe(0x04);
+  });
+
+  it("clocks a byte out by T2: an edge every N + 2 cycles, its low byte reloading from the latch (VIC20/via_sr on a real VIC-20)", () => {
+    write(0xb, 0x14); // mode 5: shift out 8 bits at T2's rate
+    write(0x8, 0x07);
+    write(0x9, 0x00);
+    write(0xa, 0xa6);
+    const edges: number[] = [];
+    const bits: number[] = [];
+    let lastClock = x.viaBareCb1();
+    for (let c = 1; c <= 300 && !(x.viaBareIfr() & 0x04); c++) {
+      tick(1);
+      const clock = x.viaBareCb1();
+      if (clock !== lastClock) edges.push(c);
+      if (clock && !lastClock) bits.push(x.viaBareCb2());
+      lastClock = clock;
+    }
+    expect(bits).toEqual([1, 0, 1, 0, 0, 1, 1, 0]);
+    expect(edges.length).toBe(16);
+    expect(edges.slice(1).map((c, i) => c - edges[i])).toEqual(Array(15).fill(9));
+  });
+
+  it("does not restart a byte in progress when SR is read", () => {
+    write(0xb, 0x18);
+    write(0xa, 0x01);
+    let flagged = 0;
+    for (let c = 1; c <= 60 && !flagged; c++) {
+      if (c % 7 === 0) read(0xa);
+      tick(1);
+      if (x.viaBareIfr() & 0x04) flagged = c;
+    }
+    expect(flagged).toBeGreaterThan(14);
+    expect(flagged).toBeLessThan(21);
   });
 });

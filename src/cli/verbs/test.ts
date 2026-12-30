@@ -106,7 +106,8 @@ export async function runTestVerb(argv: string[], io: CliIo): Promise<number> {
       sjasmplus: options.sjasmplus as string | undefined,
       useIdeSettings: !!options["use-ide-settings"],
       machineId: machine.machineId,
-      modelId: machine.modelId
+      modelId: machine.modelId,
+      config: machine.config ?? {}
     },
     io.env,
     io.cwd

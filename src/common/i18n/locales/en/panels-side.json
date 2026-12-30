@@ -7751,5 +7751,300 @@
   "panels.side.tec1gIo.chip": "The ROM chip's size",
   "@panels.side.tec1gIo.chip": {
     "context": "Tooltip of the TEC-1G Ports side panel, which shows the TEC-1G (a Z80 trainer computer kit) ports and devices while debugging."
+  },
+  "panels.side.historyPresent.vic20Vic": "The VIC panel shows the present, not history step {step}",
+  "@panels.side.historyPresent.vic20Vic": {
+    "context": "Warning band at the top of the VIC panel (the VIC-20's video and sound chip) while the debugger's history cursor is in the past. VIC is the chip's name.",
+    "placeholders": {
+      "step": "The history step, e.g. '−12' (a minus sign and a count of steps back)"
+    }
+  },
+  "panels.side.historyPresent.vic20Via": "The VIA panel shows the present, not history step {step}",
+  "@panels.side.historyPresent.vic20Via": {
+    "context": "Warning band at the top of the VIA panel (the VIC-20's two interface chips) while the debugger's history cursor is in the past. VIA is the chip's name.",
+    "placeholders": {
+      "step": "The history step, e.g. '−12' (a minus sign and a count of steps back)"
+    }
+  },
+  "panels.side.vic20Vic.title": "VIC",
+  "@panels.side.vic20Vic.title": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): the panel's title.",
+    "maxChars": 24
+  },
+  "panels.side.vic20Vic.notAvailable": "VIC state not available",
+  "@panels.side.vic20Vic.notAvailable": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): shown when the machine gives no state."
+  },
+  "panels.side.vic20Vic.beam": "Beam",
+  "@panels.side.vic20Vic.beam": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): section heading, where the VIC draws.",
+    "maxChars": 24
+  },
+  "panels.side.vic20Vic.chip": "The VIC's part number: 6560 for NTSC, 6561 for PAL",
+  "@panels.side.vic20Vic.chip": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the CHIP row."
+  },
+  "panels.side.vic20Vic.frames": "Fields drawn since the machine started",
+  "@panels.side.vic20Vic.frames": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the FRM row."
+  },
+  "panels.side.vic20Vic.line": "The raster line the VIC draws ($9004 and bit 7 of $9003), 0 to {lines} - 1",
+  "@panels.side.vic20Vic.line": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the LINE row.",
+    "placeholders": {
+      "lines": "The number of lines in a frame, e.g. 312"
+    }
+  },
+  "panels.side.vic20Vic.cycle": "The cycle within the line, 0 to {cycles} - 1",
+  "@panels.side.vic20Vic.cycle": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the CYC row.",
+    "placeholders": {
+      "cycles": "The number of cycles in a line, e.g. 71"
+    }
+  },
+  "panels.side.vic20Vic.interlace": "Interlace ($9000 bit 7); only the NTSC chip has it",
+  "@panels.side.vic20Vic.interlace": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the ILCE row."
+  },
+  "panels.side.vic20Vic.halfField": "This field started in the middle of a line (NTSC)",
+  "@panels.side.vic20Vic.halfField": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the HALF row."
+  },
+  "panels.side.vic20Vic.bus": "The last byte on the VIC's bus: what an address with nothing on it reads (hex)",
+  "@panels.side.vic20Vic.bus": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the BUS row."
+  },
+  "panels.side.vic20Vic.window": "Text window",
+  "@panels.side.vic20Vic.window": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): section heading, the size and place of the text.",
+    "maxChars": 24
+  },
+  "panels.side.vic20Vic.originX": "Where a line's text starts ($9000 bits 0-6), in steps of 4 dots",
+  "@panels.side.vic20Vic.originX": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the X row."
+  },
+  "panels.side.vic20Vic.originY": "The line the text starts at ($9001), halved",
+  "@panels.side.vic20Vic.originY": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the Y row."
+  },
+  "panels.side.vic20Vic.columns": "Characters in a row ($9002 bits 0-6); the VIC shows at most 32",
+  "@panels.side.vic20Vic.columns": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the COLS row."
+  },
+  "panels.side.vic20Vic.rows": "Rows of characters ($9003 bits 1-6)",
+  "@panels.side.vic20Vic.rows": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the ROWS row."
+  },
+  "panels.side.vic20Vic.tall": "Characters are 8 by 16 dots ($9003 bit 0)",
+  "@panels.side.vic20Vic.tall": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the TALL row."
+  },
+  "panels.side.vic20Vic.progress": "Fetches",
+  "@panels.side.vic20Vic.progress": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): section heading, how far the VIC is with reading the characters.",
+    "maxChars": 24
+  },
+  "panels.side.vic20Vic.state": "Where the VIC is with this field's text",
+  "@panels.side.vic20Vic.state": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the STAT row."
+  },
+  "panels.side.vic20Vic.window.waits": "above the text",
+  "@panels.side.vic20Vic.window.waits": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): value of the STAT row, how far the VIC is with this field's text: it has not reached the text's first line.",
+    "maxChars": 24
+  },
+  "panels.side.vic20Vic.window.closed": "below the text",
+  "@panels.side.vic20Vic.window.closed": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): value of the STAT row, how far the VIC is with this field's text: it has drawn the last row.",
+    "maxChars": 24
+  },
+  "panels.side.vic20Vic.window.open": "at the first line",
+  "@panels.side.vic20Vic.window.open": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): value of the STAT row, how far the VIC is with this field's text: it has reached the first line, but not drawn any of it.",
+    "maxChars": 24
+  },
+  "panels.side.vic20Vic.window.runs": "in the text",
+  "@panels.side.vic20Vic.window.runs": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): value of the STAT row, how far the VIC is with this field's text: it is drawing the text.",
+    "maxChars": 24
+  },
+  "panels.side.vic20Vic.window.spills": "past the field's end",
+  "@panels.side.vic20Vic.window.spills": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): value of the STAT row, how far the VIC is with this field's text: the text was longer than the field, and goes on in the next one's first line.",
+    "maxChars": 24
+  },
+  "panels.side.vic20Vic.rowsLeft": "Rows still to draw in this field",
+  "@panels.side.vic20Vic.rowsLeft": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the LEFT row."
+  },
+  "panels.side.vic20Vic.charLine": "The line of dots within the row of characters",
+  "@panels.side.vic20Vic.charLine": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the CHRL row."
+  },
+  "panels.side.vic20Vic.rowStart": "The row's first character, counted from the start of screen memory",
+  "@panels.side.vic20Vic.rowStart": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the POS row."
+  },
+  "panels.side.vic20Vic.fetched": "Characters read so far in this line",
+  "@panels.side.vic20Vic.fetched": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the READ row."
+  },
+  "panels.side.vic20Vic.fetching": "The VIC reads a character's code or its dots in this cycle",
+  "@panels.side.vic20Vic.fetching": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the FTCH row."
+  },
+  "panels.side.vic20Vic.code": "The code of the character read last (hex)",
+  "@panels.side.vic20Vic.code": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the CODE row."
+  },
+  "panels.side.vic20Vic.codeColour": "The colour RAM's four bits for that character (hex); bit 3 makes it multicolour",
+  "@panels.side.vic20Vic.codeColour": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the COL row."
+  },
+  "panels.side.vic20Vic.memory": "Memory",
+  "@panels.side.vic20Vic.memory": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): section heading, the addresses the VIC reads.",
+    "maxChars": 24
+  },
+  "panels.side.vic20Vic.r9005": "$9005: bits 4-7 the screen's address (with bit 7 of $9002), bits 0-3 the characters'",
+  "@panels.side.vic20Vic.r9005": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the 9005 row."
+  },
+  "panels.side.vic20Vic.screen": "Screen memory, as the CPU's address",
+  "@panels.side.vic20Vic.screen": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the SCRN row."
+  },
+  "panels.side.vic20Vic.colourRam": "The part of the colour RAM that goes with the screen, as the CPU's address",
+  "@panels.side.vic20Vic.colourRam": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the CRAM row."
+  },
+  "panels.side.vic20Vic.char": "The character set, as the CPU's address",
+  "@panels.side.vic20Vic.char": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the CHAR row."
+  },
+  "panels.side.vic20Vic.charRomValue": "{address} (ROM)",
+  "@panels.side.vic20Vic.charRomValue": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): value of the CHAR row when the characters come from ROM.",
+    "placeholders": {
+      "address": "The address, e.g. $8000"
+    }
+  },
+  "panels.side.vic20Vic.colours": "Colours",
+  "@panels.side.vic20Vic.colours": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): section heading, the picture's colours.",
+    "maxChars": 24
+  },
+  "panels.side.vic20Vic.colour": "{what}: colour {index}",
+  "@panels.side.vic20Vic.colour": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of a colour swatch.",
+    "placeholders": {
+      "what": "The register that holds the colour, e.g. $900F",
+      "index": "The colour's number, 0 to 15"
+    }
+  },
+  "panels.side.vic20Vic.background": "The background colour ($900F bits 4-7)",
+  "@panels.side.vic20Vic.background": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the BG swatch."
+  },
+  "panels.side.vic20Vic.border": "The border colour ($900F bits 0-2)",
+  "@panels.side.vic20Vic.border": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the BRD swatch."
+  },
+  "panels.side.vic20Vic.auxiliary": "The auxiliary colour, for multicolour characters ($900E bits 4-7)",
+  "@panels.side.vic20Vic.auxiliary": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the AUX swatch."
+  },
+  "panels.side.vic20Vic.reversed": "Hi-res characters are shown reversed ($900F bit 3 clear)",
+  "@panels.side.vic20Vic.reversed": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the RVS row."
+  },
+  "panels.side.vic20Vic.sound": "Sound",
+  "@panels.side.vic20Vic.sound": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): section heading, the three voices, the noise and the volume.",
+    "maxChars": 24
+  },
+  "panels.side.vic20Vic.volume": "The volume ($900E bits 0-3), 0 to 15",
+  "@panels.side.vic20Vic.volume": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the VOL row."
+  },
+  "panels.side.vic20Vic.voiceNumber": "The three voices, low, middle and high, and the noise (N)",
+  "@panels.side.vic20Vic.voiceNumber": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the voice list's first column."
+  },
+  "panels.side.vic20Vic.voiceOn": "ON",
+  "@panels.side.vic20Vic.voiceOn": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): heading of the voice list's column that shows which voices are on.",
+    "maxChars": 4
+  },
+  "panels.side.vic20Vic.voiceOnTooltip": "The voice is on (bit 7 of its register)",
+  "@panels.side.vic20Vic.voiceOnTooltip": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the ON column."
+  },
+  "panels.side.vic20Vic.voiceValue": "The value in bits 0-6 of $900A-$900D (hex): the higher, the higher the pitch",
+  "@panels.side.vic20Vic.voiceValue": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the VAL column."
+  },
+  "panels.side.vic20Vic.voiceHz": "The tone of a voice, or how often the noise shifts, in hertz",
+  "@panels.side.vic20Vic.voiceHz": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the HZ column."
+  },
+  "panels.side.vic20Vic.port": "Light pen and paddles",
+  "@panels.side.vic20Vic.port": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): section heading, the control port's inputs to the VIC.",
+    "maxChars": 24
+  },
+  "panels.side.vic20Vic.lightPenX": "$9006: the light pen's X position, in steps of 2 dots (hex)",
+  "@panels.side.vic20Vic.lightPenX": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the LPX row."
+  },
+  "panels.side.vic20Vic.lightPenY": "$9007: the light pen's line, halved (hex)",
+  "@panels.side.vic20Vic.lightPenY": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the LPY row."
+  },
+  "panels.side.vic20Vic.lightPenTaken": "The light pen has triggered in this field: it does so once",
+  "@panels.side.vic20Vic.lightPenTaken": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the TAKN row."
+  },
+  "panels.side.vic20Vic.lightPenLow": "The light pen's line is low; it is the joystick's button too",
+  "@panels.side.vic20Vic.lightPenLow": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the PEN row."
+  },
+  "panels.side.vic20Vic.paddleX": "$9008: the first paddle (hex)",
+  "@panels.side.vic20Vic.paddleX": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the POTX row."
+  },
+  "panels.side.vic20Vic.paddleY": "$9009: the second paddle (hex)",
+  "@panels.side.vic20Vic.paddleY": {
+    "context": "Debug side-bar panel of the VIC-20's VIC (the VIC-20's video and sound chip, a 6560 or 6561; VIC is its name, keep it): tooltip of the POTY row."
+  },
+  "panels.side.vic20Via.title": "VIA",
+  "@panels.side.vic20Via.title": {
+    "context": "Debug side-bar panel of the VIC-20's two VIAs (6522 interface chips: ports, timers, interrupts; VIA is the chip's name, keep it): the panel's title.",
+    "maxChars": 24
+  },
+  "panels.side.vic20Via.notAvailable": "VIA state not available",
+  "@panels.side.vic20Via.notAvailable": {
+    "context": "Debug side-bar panel of the VIC-20's two VIAs (6522 interface chips: ports, timers, interrupts; VIA is the chip's name, keep it): shown when the machine gives no state."
+  },
+  "panels.side.vic20Via.selectorLabel": "VIA",
+  "@panels.side.vic20Via.selectorLabel": {
+    "context": "Debug side-bar panel of the VIC-20's two VIAs (6522 interface chips: ports, timers, interrupts; VIA is the chip's name, keep it): accessible name of the VIA 1 / VIA 2 selector.",
+    "maxChars": 24
+  },
+  "panels.side.vic20Via.via1": "VIA 1 ($9110): the joystick, RESTORE, the Datasette and the user port",
+  "@panels.side.vic20Via.via1": {
+    "context": "Debug side-bar panel of the VIC-20's two VIAs (6522 interface chips: ports, timers, interrupts; VIA is the chip's name, keep it): tooltip of the VIA 1 button."
+  },
+  "panels.side.vic20Via.via2": "VIA 2 ($9120): the keyboard, the serial bus and the jiffy clock's timer",
+  "@panels.side.vic20Via.via2": {
+    "context": "Debug side-bar panel of the VIC-20's two VIAs (6522 interface chips: ports, timers, interrupts; VIA is the chip's name, keep it): tooltip of the VIA 2 button. The jiffy clock is the machine's 60 Hz clock."
+  },
+  "panels.side.vic20Via.irqNmi": "The VIA's interrupt output is active: the CPU's /NMI",
+  "@panels.side.vic20Via.irqNmi": {
+    "context": "Debug side-bar panel of the VIC-20's two VIAs (6522 interface chips: ports, timers, interrupts; VIA is the chip's name, keep it): tooltip of the NMI row for VIA 1."
+  },
+  "panels.side.vic20Via.irqIrq": "The VIA's interrupt output is active: the CPU's /IRQ",
+  "@panels.side.vic20Via.irqIrq": {
+    "context": "Debug side-bar panel of the VIC-20's two VIAs (6522 interface chips: ports, timers, interrupts; VIA is the chip's name, keep it): tooltip of the IRQ row for VIA 2."
   }
 }

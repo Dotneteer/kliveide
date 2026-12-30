@@ -1,0 +1,5 @@
+# The entries of xvic's test list the VIC-20 core does not pass, with their exact result.
+# PIN=1 npx tsx --tsconfig build/tsconfig.node.json test/harness/vic20/runViceTestprogs.ts rewrites it.
+GEO-RAM/georam20.prg	skip: option geo512k
+memory-expansions/vic20-rama-emd.prg	skip: program missing
+memory-expansions/vic20-georam-emd.prg	skip: option geo512k

@@ -11,6 +11,7 @@ import { EMULATOR_FILE_EXTENSIONS, droppedFileAction } from "@common/utils/dropp
 import { machineRegistry } from "@common/machines/machine-registry";
 import {
   MC_SAM_DRIVES,
+  MC_VIC20_RAM,
   MF_TAPE_SUPPORT,
   MI_C64,
   MI_HT1080Z,
@@ -18,7 +19,8 @@ import {
   MI_SOUTHERN_CROSS,
   MI_TEC1,
   MI_TEC1G, MI_MBC2, MI_RC2014,
-  MI_TVC
+  MI_TVC,
+  MI_VIC20
 } from "@common/machines/constants";
 import { isIntelHexProblem, readIntelHex, type IntelHexProblem } from "@common/utils/intelHex";
 import { describeScPlacementProblem, isScPlacementProblem, placeScCode } from "@common/southernCross/codePlacement";
@@ -43,11 +45,15 @@ import { c64ModelRefusal, type C64Part } from "@emu/machines/commodore/c64/c64Pr
 import type { CodeToInject } from "@common/abstractions/CodeToInject";
 import { readCbmProgram } from "@common/commodore/programFiles";
 import { isTapProblem, readTap } from "@emu/machines/commodore/TapFile";
-import { describeTapProblem } from "@common/commodore/tapProblems";
+import { describeTapProblem, tapPlatformOf } from "@common/commodore/tapProblems";
 import { getEmuApi } from "@messaging/MainToEmuMessenger";
 import { logEmuEvent } from "./registeredMachines";
-import { insertC64DiskFromFile } from "./machine-menus/c64-disk-menus";
+import { insertCbmDiskFromFile } from "./machine-menus/cbm-disk-menus";
 import { setC64CartridgeFile } from "./machine-menus/c64-cart-menus";
+import { setVic20CartridgeFile } from "./machine-menus/vic20-cart-menus";
+import { setVic20Ram } from "./machine-menus/vic20-menus";
+import { describeVic20PlacementProblem, isVic20PlacementProblem, vic20FitForProgram } from "@common/commodore/vic20CodePlacement";
+import { VIC20_RAM_PRESETS, vic20RamBlocks } from "@emu/machines/commodore/vic20/vic20MachineInfo";
 import { MachineControllerState } from "@abstractions/MachineControllerState";
 import { getIdeApi } from "@messaging/MainToIdeMessenger";
 import { mainStore } from "./main-store";
@@ -150,15 +156,15 @@ export async function openEmulatorFile(
   } else if (action.kind === "samDisk") {
     error = await insertSamDisk(filename, action.ext);
   } else if (action.kind === "cbmProgram") {
-    error = await loadC64Program(filename, action.ext);
+    error = await loadCbmProgram(filename, action.ext);
   } else if (action.kind === "cbmDisk") {
-    error = await loadC64Disk(window, filename);
+    error = await loadCbmDisk(window, filename);
   } else if (action.kind === "cbmCartridge") {
-    error = await loadC64Cartridge(filename);
+    error = await loadCbmCartridge(filename);
   } else if (action.kind === "htTape") {
     error = await insertHtTape(filename);
-  } else if (action.kind === "tape" && mainStore.getState()?.emulatorState?.machineId === MI_C64) {
-    error = await loadC64Tape(filename);
+  } else if (action.kind === "tape" && tapPlatformOf(mainStore.getState()?.emulatorState?.machineId) !== undefined) {
+    error = await loadCbmTape(filename);
   } else if (action.kind === "tape") {
     const machineId = mainStore.getState()?.emulatorState?.machineId;
     const machine = machineRegistry.find((m) => m.machineId === machineId);
@@ -309,25 +315,27 @@ async function insertHtTape(filename: string): Promise<string | undefined> {
 }
 
 /**
- * Why a Commodore 64 file cannot be opened on the machine running now, or undefined on a C64 model that has the part
- * the file needs (8c: the SX-64 has no cassette port, the C64GS no cassette or serial port and no BASIC)
+ * Why a Commodore file cannot be opened on the machine running now, or undefined on the VIC-20 and on a C64 model that has the
+ * part the file needs (8c: the SX-64 has no cassette port, the C64GS no cassette or serial port and no BASIC)
  */
-function c64Refusal(part?: C64Part): string | undefined {
+function cbmRefusal(part?: C64Part): string | undefined {
   const emu = mainStore.getState()?.emulatorState;
   const machineId = emu?.machineId;
+  if (machineId === MI_VIC20) return undefined;
   if (machineId === MI_C64) return part ? c64ModelRefusal(emu?.modelId, part) : undefined;
   const name = machineRegistry.find((m) => m.machineId === machineId)?.displayName;
   return name ? t("messages.file.c64FileOtherMachine", { machine: name }) : t("messages.file.c64FileNoMachine");
 }
 
 /**
- * Loads a `.prg`, `.p00` or `.t64` into the C64's RAM and starts it as Run does: power on to READY, the bytes at
- * the file's load address, BASIC's pointers, then `RUN` (a BASIC program at $0801) or `SYS <address>`
- * (`dev/plans/commodore/IDE_INTEGRATION.md` step 7l)
+ * Loads a `.prg`, `.p00` or `.t64` into the C64's or the VIC-20's RAM and starts it as Run does: power on to READY, the
+ * bytes at the file's load address, BASIC's pointers, then `RUN` (a BASIC program where BASIC starts) or `SYS <address>`
+ * (`dev/plans/commodore/IDE_INTEGRATION.md` step 7l). The VIC-20 first gets the RAM the program needs, or the program goes in
+ * as a cartridge (`dev/plans/commodore/VIC20.md`, D-9.5)
  * @returns An error message, or undefined when the program was started
  */
-async function loadC64Program(filename: string, ext: string): Promise<string | undefined> {
-  const refusal = c64Refusal("basic");
+async function loadCbmProgram(filename: string, ext: string): Promise<string | undefined> {
+  const refusal = cbmRefusal("basic");
   if (refusal) return refusal;
   let bytes: Uint8Array;
   try {
@@ -335,10 +343,27 @@ async function loadC64Program(filename: string, ext: string): Promise<string | u
   } catch (err) {
     return t("messages.cbmProgram.readFailed", { file: filename, error: (err as Error).message });
   }
-  const program = readCbmProgram(bytes, ext);
+  const emu = mainStore.getState()?.emulatorState;
+  const machine = emu?.machineId === MI_VIC20 ? MI_VIC20 : MI_C64;
+  const program = readCbmProgram(bytes, ext, machine);
   if (typeof program === "string") return program;
+  const address = `$${program.address.toString(16).toUpperCase().padStart(4, "0")}`;
+  if (machine === MI_VIC20) {
+    const ram = vic20RamBlocks(emu?.config?.[MC_VIC20_RAM]);
+    const fit = vic20FitForProgram({ startAddress: program.address, emittedCode: program.data }, ram);
+    if (isVic20PlacementProblem(fit)) return describeVic20PlacementProblem(fit);
+    if ("cartridge" in fit) {
+      // --- The port takes a .prg by its load address, not a .p00 or a .t64
+      return ext === "prg" ? await loadCbmCartridge(filename) : t("messages.vic20.cartridgeInArchive", { address });
+    }
+    if (fit.ram !== ram) {
+      await setVic20Ram(fit.ram);
+      const name = VIC20_RAM_PRESETS.find((p) => p.blocks === fit.ram)?.id ?? "";
+      await logEmuEvent(`${path.basename(filename)} loads at ${address}: the RAM expansion is now ${name === "none" ? name : name.toUpperCase()}`);
+    }
+  }
   const code: CodeToInject = {
-    model: MI_C64,
+    model: machine,
     segments: [{ startAddress: program.address, bankOffset: 0, emittedCode: Array.from(program.data) }],
     options: {}
   };
@@ -347,17 +372,18 @@ async function loadC64Program(filename: string, ext: string): Promise<string | u
   } catch (err) {
     return (err as Error).message ?? String(err);
   }
-  const address = `$${program.address.toString(16).toUpperCase().padStart(4, "0")}`;
   await logEmuEvent(`${path.basename(filename)} loaded at ${address} and started`);
   return undefined;
 }
 
 /**
- * A `.tap` on the C64 (IDE_INTEGRATION.md step 7m): into the Datasette with PLAY held, then Load and Run (the C64
- * starts and types `LOAD`, then `RUN`). A file the Datasette does not play is refused with the reason.
+ * A `.tap` on the C64 or the VIC-20 (IDE_INTEGRATION.md step 7m): into the Datasette with PLAY held, then Load and Run (the
+ * machine starts and types `LOAD`, then `RUN`). A file the Datasette does not play is refused with the reason.
  */
-async function loadC64Tape(filename: string): Promise<string | undefined> {
-  const refusal = c64Refusal("datasette");
+async function loadCbmTape(filename: string): Promise<string | undefined> {
+  const emu = mainStore.getState()?.emulatorState;
+  const platform = tapPlatformOf(emu?.machineId);
+  const refusal = emu?.machineId === MI_C64 ? c64ModelRefusal(emu.modelId, "datasette") : undefined;
   if (refusal) return refusal;
   let bytes: Uint8Array;
   try {
@@ -365,8 +391,8 @@ async function loadC64Tape(filename: string): Promise<string | undefined> {
   } catch (err) {
     return t("messages.readFileError", { file: filename, error: (err as Error).message });
   }
-  const tap = readTap(bytes);
-  if (isTapProblem(tap)) return describeTapProblem(tap, filename);
+  const tap = readTap(bytes, platform);
+  if (isTapProblem(tap)) return describeTapProblem(tap, filename, platform);
   const error = await setSelectedTapeFile(filename, false);
   if (error) return error;
   await saveKliveProject();
@@ -376,30 +402,31 @@ async function loadC64Tape(filename: string): Promise<string | undefined> {
 }
 
 /**
- * Puts a `.d64` or `.g64` into drive 8 and loads and runs its first program: the C64 restarts, then
- * `LOAD"*",8,1` and `RUN` are typed at READY (`dev/plans/commodore/IDE_INTEGRATION.md` step 7l)
+ * Puts a `.d64` or `.g64` into drive 8 and loads and runs its first program: the machine restarts, then its LOAD of the first
+ * file and `RUN` are typed at READY (`dev/plans/commodore/IDE_INTEGRATION.md` step 7l)
  * @returns An error message, or undefined when the disk went in
  */
-async function loadC64Disk(window: BrowserWindow | undefined, filename: string): Promise<string | undefined> {
-  const refusal = c64Refusal("iec");
+async function loadCbmDisk(window: BrowserWindow | undefined, filename: string): Promise<string | undefined> {
+  const refusal = cbmRefusal("iec");
   if (refusal) return refusal;
-  const error = await insertC64DiskFromFile(window, filename);
+  const error = await insertCbmDiskFromFile(window, filename);
   if (error) return error;
   await getEmuApi().issueMachineCommand("restart");
   await getEmuApi().issueMachineCommand("custom", "loadAndRunDisk");
-  await logEmuEvent(`LOAD"*",8,1 and RUN typed`);
+  await logEmuEvent("Load and Run typed for the disk in drive 8");
   return undefined;
 }
 
 /**
- * A `.crt` on the C64 (IDE_INTEGRATION.md step 7n, D-7.17): into the expansion port, and the machine powered on with
- * it (a running machine power-cycles as the cartridge goes in; a stopped one starts)
+ * A `.crt` on the C64 (IDE_INTEGRATION.md step 7n, D-7.17) or the VIC-20 (a `.prg` for $A000 too): into the expansion port, and
+ * the machine powered on with it (a running machine power-cycles as the cartridge goes in; a stopped one starts)
  * @returns An error message, or undefined when the cartridge went in
  */
-async function loadC64Cartridge(filename: string): Promise<string | undefined> {
-  const refusal = c64Refusal();
+async function loadCbmCartridge(filename: string): Promise<string | undefined> {
+  const refusal = cbmRefusal();
   if (refusal) return refusal;
-  const error = await setC64CartridgeFile(filename, false);
+  const vic20 = mainStore.getState()?.emulatorState?.machineId === MI_VIC20;
+  const error = await (vic20 ? setVic20CartridgeFile : setC64CartridgeFile)(filename, false);
   if (error) return error;
   await saveKliveProject();
   const state = mainStore.getState()?.emulatorState?.machineState;
