@@ -1,0 +1,228 @@
+4:"$Sreact.fragment"
+5:I[7121,[],""]
+6:I[4581,[],""]
+b:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+c:"static/chunks/500-4af1453abe7ff604.js"
+d:"static/chunks/436-a61bef83ba0ff2f4.js"
+e:"static/chunks/app/%5Blang%5D/(docs)/%5B...mdxPath%5D/page-3e9cc379e0bdb1f7.js"
+f:I[826,["545","$b","500","$c","436","$d","25","$e"],"TOCProvider"]
+10:I[4637,["545","$b","500","$c","436","$d","25","$e"],"Sidebar"]
+11:I[6665,["545","$b","500","$c","436","$d","25","$e"],"ClientWrapper"]
+17:"ViewportBoundary"
+18:I[484,[],"$17"]
+19:"MetadataBoundary"
+1a:I[484,[],"$19"]
+1b:"$Sreact.suspense"
+1c:I[6869,[],"IconMark"]
+8:X
+8:C
+9:X
+12:T1d71,---
+description: "Run the VIC-20 and the Japanese VIC-1001 in Klive: the models, the RAM expansion and where BASIC starts, the keyboard and the control port, drive 8, tapes and cartridges, machine code from the Klive 6502 assembler or ca65, and the VIC and VIA panels."
+---
+
+# The VIC-20
+
+The VIC-20 was Commodore's home computer before the Commodore 64, sold first in Japan as the VIC-1001: a
+MOS 6502 at about 1 MHz, the VIC chip that draws 22 columns by 23 rows of text and plays three voices and
+noise, 5K of RAM and Commodore BASIC V2 in ROM. Klive runs it with drive 8, a 1541 disk drive, on its
+serial bus. This page covers the models, the RAM expansion, the keyboard and the control port, disks, tapes
+and cartridges, running your own machine code, and debugging.
+
+*Applies to: VIC-20, VIC-1001*
+
+## Models
+
+Choose a model with **Machine › Machine Type** or **Select machine…** (see
+[Choosing a machine](/en/guides/emulator/choosing-a-machine/)):
+
+| Model | Video | VIC | KERNAL |
+|---|---|---|---|
+| VIC-20 (PAL), the default | PAL, 50 Hz | 6561 | 901486-07 |
+| VIC-20 (NTSC) | NTSC, 60 Hz | 6560 | 901486-06 |
+| VIC-1001 | NTSC, 60 Hz | 6560 | 901486-02 |
+
+The VIC-1001 is the Japanese model. Its character set has katakana, and ¥ in the place of £.
+[Machine types](/en/reference/machine-types/#vic-20) lists the model IDs.
+
+## The RAM expansion
+
+**Settings › Machine › RAM expansion** fits memory into the expansion port. Changing it stops the
+machine: start it again to use the new memory. A project keeps its own setting. The expansion decides where
+BASIC programs start and where the screen is, as on the real machine:
+
+| RAM expansion | Bytes free | BASIC starts at | Screen at |
+|---|---|---|---|
+| None (the default) | 3583 | $1001 | $1E00 |
+| 3K | 6655 | $0401 | $1E00 |
+| 8K | 11775 | $1201 | $1000 |
+| 16K | 19967 | $1201 | $1000 |
+| 24K | 28159 | $1201 | $1000 |
+| All (35K) | 28159 | $1201 | $1000 |
+
+**All** adds the 3K block and the block at $A000 to the 24K. BASIC cannot use those two, but machine code
+can. Many programs need one exact expansion. When a program prints garbage or stops, check its
+instructions for the memory it was written for.
+
+## The keyboard and the control port
+
+Your keyboard maps to the VIC-20's keys by position. The keys a PC keyboard lacks are here:
+
+| VIC-20 key | Your key |
+|---|---|
+| RUN/STOP | Escape |
+| RESTORE | Page Up |
+| CTRL | Tab |
+| C= (the Commodore key) | Left Control |
+| CLR/HOME | Home |
+| INST/DEL | Backspace or Delete |
+| £ | Insert |
+| ← | The key left of 1 |
+| ↑ | Backslash |
+| F1, F3, F5, F7 | F1, F3, F5, F7 |
+| F2, F4, F6, F8 | F2, F4, F6, F8 (SHIFT with F1, F3, F5, F7) |
+| CRSR | The arrow keys (left and up are SHIFT with right and down) |
+
+The on-screen keyboard (**Show/Hide keyboard** in the emulator's toolbar) presses a key when you click it.
+Clicking the graphic symbol on the front of a key presses SHIFT or C= with it.
+
+<Shot
+  src="guides/machines/vic-20/vic20-keyboard.webp"
+  alt="The emulator window of a VIC-20 with BASIC's start-up screen and a line typed, and the on-screen keyboard under it with the function keys on the right"
+  caption="BASIC V2 on the VIC-20 (PAL), with the on-screen keyboard"
+  width={760}
+/>
+
+The VIC-20 has one control port. **Machine › Input › Control Port** chooses what is plugged into it:
+
+- **Joystick** (the default): the emulator's left joystick plays it.
+- **Paddles**: the captured mouse turns them.
+- **Light Pen**: the pen is where your pointer is on the emulator's screen, and the left button is its switch.
+- Nothing.
+
+## Disks
+
+Drive 8 reads `.d64` and `.g64` images. Insert a disk with **Machine › Disks**, the media strip under the
+screen, or by opening the file while the VIC-20 runs. Opening a disk also loads and runs its first program
+with `LOAD"*",8` and `RUN`. **Insert Blank Disk into Drive 8...** creates a formatted disk image. Klive
+writes what the machine saves back into the image file.
+
+The VIC-20 is ready before its drive is. If you type a disk command in the first moment after `READY.`
+appears, the KERNAL can wait for the drive for ever, as on the real machine. Press RUN/STOP with RESTORE,
+or restart the machine, and try again.
+
+## Tapes
+
+The Datasette plays `.tap` files. Insert one with **Machine › Tape**, then type `LOAD` and press PLAY, or
+open the file: Klive starts the machine and types `LOAD`, then `RUN`. **Fast load** (on by default) runs
+the machine faster while the KERNAL reads the tape. **Record to a Blank Tape** saves what the machine
+writes to a new `.tap` file. A `.tap` made for the Commodore 64 is refused.
+
+## Cartridges
+
+**Machine › Cartridge › Insert Cartridge...** plugs a cartridge into the expansion port and restarts the
+machine with it. Klive runs plain ROM cartridges:
+
+- `.crt` files made for the VIC-20;
+- `.prg` files, whose first two bytes say where the ROM goes;
+- raw ROM images of 2K, 4K or 8K. The file's name says where the ROM goes: `game-6000.bin` or `game.60`
+  goes to $6000. Without an address in its name it goes to $A000, where most cartridges are;
+- raw ROM images of 16K, for two 8K blocks. The half that starts itself goes to $A000, the other to the address
+  in the name, or to $2000.
+
+A game sold as two raw files, one for $2000 and one for $A000, needs a `.crt` that holds both.
+
+## Programs
+
+Opening a `.prg`, `.p00` or `.t64` file loads the program into memory where it belongs, then starts it with
+`RUN` (a BASIC program) or `SYS` (machine code). When the program does not fit the RAM the machine has,
+Klive fits the smallest expansion it runs with. A `.prg` that loads at $A000 is a cartridge, and Klive puts it
+into the expansion port.
+
+## Running your own machine code
+
+Create a project for the VIC-20, or put `.model VIC20` in a `.k6502.asm` source file, and use **Run** or
+**Debug**. Klive starts the machine, waits for `READY.`, writes your code into memory, and types `RUN` or
+`SYS`. The code can also run from a disk or as a cartridge, and **Export** writes it as a `.prg`, `.d64`,
+`.tap` or `.crt` file. [VIC-20 Development](/en/reference/m6502-assembler/vic-20/) describes the rules.
+Projects can also build with the external [ca65 assembler](/en/reference/m6502-assembler/ca65/).
+
+## Debugging
+
+The debugger works as on the other machines: breakpoints, stepping, the memory and disassembly views, the
+execution history, step back, code coverage and state files. The disassembly names the KERNAL's jump-table
+entries, and the BASIC Listing view lists the BASIC program in memory, wherever it starts. The memory view
+shows the RAM, the BASIC, KERNAL and character ROMs, and the colour RAM. Klive has no annotations for the
+VIC-20's ROMs yet.
+
+Drive 8 has its own 6502. The CPU, Memory and Disassembly panels have a CPU selector: choose drive 8 in the
+CPU panel to set breakpoints in the drive and step through its DOS.
+
+The Debug activity has these panels:
+
+- **VIC** shows the beam's position, the text window, the screen and character memory, the colours, the
+  voices, and what the light pen and the paddles read.
+- **VIA** shows either VIA: its ports, timers and interrupts. VIA 1 drives the CPU's NMI, VIA 2 its IRQ.
+- **1541 Drive** shows the disk, the head and the motor, and the drive's two VIAs.
+
+<Shot
+  src="guides/machines/vic-20/vic20-vic-panel.webp"
+  alt="The VIC panel of a paused VIC-20 at the READY prompt: the beam, the text window, the fetches, the screen and character memory, and the colours"
+  caption="The VIC panel while the machine is paused"
+  width={380}
+/>a:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$4","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Lf",null,{"value":[{"value":"Models","id":"models","depth":2},{"value":"The RAM expansion","id":"the-ram-expansion","depth":2},{"value":"The keyboard and the control port","id":"the-keyboard-and-the-control-port","depth":2},{"value":"Disks","id":"disks","depth":2},{"value":"Tapes","id":"tapes","depth":2},{"value":"Cartridges","id":"cartridges","depth":2},{"value":"Programs","id":"programs","depth":2},{"value":"Running your own machine code","id":"running-your-own-machine-code","depth":2},{"value":"Debugging","id":"debugging","depth":2}],"children":[["$","$L10",null,{}],["$","$L11",null,{"metadata":{"description":"Run the VIC-20 and the Japanese VIC-1001 in Klive: the models, the RAM expansion and where BASIC starts, the keyboard and the control port, drive 8, tapes and cartridges, machine code from the Klive 6502 assembler or ca65, and the VIC and VIA panels.","title":"The VIC-20","filePath":"content/en/guides/machines/vic-20.mdx","timestamp":1794936969000},"sourceCode":"$12","children":["$L13","$L14"]}]]}]}],null,"$L15"]}],"p":"$@16","v":null,"s":"$9"}}]]
+3:[["children",{"s":{"n":"mdxPath","t":"c","k":"guides/machines/vic-20","s":["unraveling-book","unraveling-z80"]},"h":131136,"d":{"r":["$","$4","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@7","v":"$8","s":"$9"},"c":"$Qa"}]]
+2:[["children",{"s":"(docs)","h":262176,"c":"$Q3"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error","klive-live-stats","unraveling-book","unraveling-z80"]},"h":393328,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":262224,"c":"$Q1"},"h":{"r":["$","$4","h",{"children":[null,["$","$L18",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1a",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"The VIC-20 - Klive IDE"}],["$","meta","1",{"name":"description","content":"Run the VIC-20 and the Japanese VIC-1001 in Klive: the models, the RAM expansion and where BASIC starts, the keyboard and the control port, drive 8, tapes and cartridges, machine code from the Klive 6502 assembler or ca65, and the VIC and VIA panels."}],["$","link","2",{"rel":"alternate","hrefLang":"en","href":"/en/guides/machines/vic-20/"}],["$","meta","3",{"property":"og:title","content":"Klive IDE Documentation"}],["$","meta","4",{"property":"og:description","content":"The comprehensive guide to Klive IDE"}],["$","meta","5",{"name":"twitter:card","content":"summary"}],["$","meta","6",{"name":"twitter:title","content":"Klive IDE Documentation"}],["$","meta","7",{"name":"twitter:description","content":"The comprehensive guide to Klive IDE"}],["$","link","8",{"rel":"icon","href":"/images/klive-logo.svg"}],["$","$L1c","9",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1d","v":null,"s":"$9"}},"u":"$@1e","b":"qYiZDxBW1kveTm9sOnPuR"}
+1f:I[721,["545","$b","500","$c","436","$d","25","$e"],"HeadingAnchor"]
+20:I[8500,["545","$b","500","$c","436","$d","25","$e"],""]
+41:I[484,[],"OutletBoundary"]
+13:["$","div",null,{"id":"nextra-skip-nav"}]
+14:["$","main",null,{"data-pagefind-body":true,"children":[false,[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["The VIC-20","$undefined"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"The VIC-20 was Commodore’s home computer before the Commodore 64, sold first in Japan as the VIC-1001: a\nMOS 6502 at about 1 MHz, the VIC chip that draws 22 columns by 23 rows of text and plays three voices and\nnoise, 5K of RAM and Commodore BASIC V2 in ROM. Klive runs it with drive 8, a 1541 disk drive, on its\nserial bus. This page covers the models, the RAM expansion, the keyboard and the control port, disks, tapes\nand cartridges, running your own machine code, and debugging."}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","em",null,{"children":"Applies to: VIC-20, VIC-1001"}]}],"\n",["$","h2",null,{"id":"models","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Models",["$","$L1f",null,{"id":"models"}]]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Choose a model with ",["$","strong",null,{"children":"Machine › Machine Type"}]," or ",["$","strong",null,{"children":"Select machine…"}]," (see\n",["$","$L20",null,{"href":"/en/guides/emulator/choosing-a-machine/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Choosing a machine"}],"):"]}],"\n",["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Model","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Video","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"VIC","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"KERNAL","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"VIC-20 (PAL), the default","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"PAL, 50 Hz","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"6561","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"901486-07","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"VIC-20 (NTSC)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"NTSC, 60 Hz","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"6560","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"901486-06","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],"$L21"]}]]}],"\n","$L22","\n","$L23","\n","$L24","\n","$L25","\n","$L26","\n","$L27","\n","$L28","\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n","$L32","\n","$L33","\n","$L34","\n","$L35","\n","$L36","\n","$L37","\n","$L38","\n","$L39","\n","$L3a","\n","$L3b","\n","$L3c","\n","$L3d","\n","$L3e","\n","$L3f","\n","$L40"]]}]
+15:["$","$L41",null,{"children":["$","$1b",null,{"name":"Next.MetadataOutlet","children":"$@42"}]}]
+1e:true
+9:300
+21:["$","tr",null,{"children":[["$","td",null,{"children":"VIC-1001","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"NTSC, 60 Hz","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"6560","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"901486-02","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+22:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The VIC-1001 is the Japanese model. Its character set has katakana, and ¥ in the place of £.\n",["$","$L20",null,{"href":"/en/reference/machine-types/#vic-20","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Machine types"}]," lists the model IDs."]}]
+23:["$","h2",null,{"id":"the-ram-expansion","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["The RAM expansion",["$","$L1f",null,{"id":"the-ram-expansion"}]]}]
+24:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","strong",null,{"children":"Settings › Machine › RAM expansion"}]," fits memory into the expansion port. Changing it stops the\nmachine: start it again to use the new memory. A project keeps its own setting. The expansion decides where\nBASIC programs start and where the screen is, as on the real machine:"]}]
+25:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"RAM expansion","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Bytes free","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"BASIC starts at","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Screen at","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"None (the default)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"3583","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"$$1001","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"$$1E00","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"3K","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"6655","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"$$0401","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"$$1E00","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"8K","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"11775","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"$$1201","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"$$1000","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"16K","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"19967","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"$$1201","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"$$1000","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"24K","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"28159","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"$$1201","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"$$1000","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],"$L43"]}]]}]
+26:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","strong",null,{"children":"All"}]," adds the 3K block and the block at $A000 to the 24K. BASIC cannot use those two, but machine code\ncan. Many programs need one exact expansion. When a program prints garbage or stops, check its\ninstructions for the memory it was written for."]}]
+27:["$","h2",null,{"id":"the-keyboard-and-the-control-port","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["The keyboard and the control port",["$","$L1f",null,{"id":"the-keyboard-and-the-control-port"}]]}]
+28:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Your keyboard maps to the VIC-20’s keys by position. The keys a PC keyboard lacks are here:"}]
+29:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"VIC-20 key","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Your key","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"RUN/STOP","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Escape","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"RESTORE","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Page Up","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"CTRL","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Tab","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"C= (the Commodore key)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Left Control","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"CLR/HOME","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Home","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"INST/DEL","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Backspace or Delete","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"£","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Insert","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"←","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"The key left of 1","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":["$L44","$L45"],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],"$L46","$L47","$L48"]}]]}]
+2a:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The on-screen keyboard (",["$","strong",null,{"children":"Show/Hide keyboard"}]," in the emulator’s toolbar) presses a key when you click it.\nClicking the graphic symbol on the front of a key presses SHIFT or C= with it."]}]
+2b:["$","figure",null,{"className":"Shot_figure__sblVn","style":{"maxWidth":"760px"},"children":[["$","figcaption",null,{"className":"Shot_label__LxtzD","children":["$undefined",["$","span",null,{"children":"BASIC V2 on the VIC-20 (PAL), with the on-screen keyboard"}]]}],["$","a",null,{"className":"Shot_frame__pOeOr","href":"/images/en/guides/machines/vic-20/vic20-keyboard.webp","target":"_blank","rel":"noopener noreferrer","children":[["$","img",null,{"src":"/images/en/guides/machines/vic-20/vic20-keyboard.webp","alt":"The emulator window of a VIC-20 with BASIC's start-up screen and a line typed, and the on-screen keyboard under it with the function keys on the right","loading":"lazy","decoding":"async"}],[]]}]]}]
+2c:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The VIC-20 has one control port. ",["$","strong",null,{"children":"Machine › Input › Control Port"}]," chooses what is plugged into it:"]}]
+2d:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Joystick"}]," (the default): the emulator’s left joystick plays it."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Paddles"}],": the captured mouse turns them."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Light Pen"}],": the pen is where your pointer is on the emulator’s screen, and the left button is its switch."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"Nothing."}],"\n"]}]
+2e:["$","h2",null,{"id":"disks","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Disks",["$","$L1f",null,{"id":"disks"}]]}]
+2f:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Drive 8 reads ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".d64"}]," and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".g64"}]," images. Insert a disk with ",["$","strong",null,{"children":"Machine › Disks"}],", the media strip under the\nscreen, or by opening the file while the VIC-20 runs. Opening a disk also loads and runs its first program\nwith ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"LOAD\"*\",8"}]," and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"RUN"}],". ",["$","strong",null,{"children":"Insert Blank Disk into Drive 8…"}]," creates a formatted disk image. Klive\nwrites what the machine saves back into the image file."]}]
+30:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The VIC-20 is ready before its drive is. If you type a disk command in the first moment after ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"READY."}],"\nappears, the KERNAL can wait for the drive for ever, as on the real machine. Press RUN/STOP with RESTORE,\nor restart the machine, and try again."]}]
+31:["$","h2",null,{"id":"tapes","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Tapes",["$","$L1f",null,{"id":"tapes"}]]}]
+32:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The Datasette plays ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".tap"}]," files. Insert one with ",["$","strong",null,{"children":"Machine › Tape"}],", then type ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"LOAD"}]," and press PLAY, or\nopen the file: Klive starts the machine and types ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"LOAD"}],", then ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"RUN"}],". ",["$","strong",null,{"children":"Fast load"}]," (on by default) runs\nthe machine faster while the KERNAL reads the tape. ",["$","strong",null,{"children":"Record to a Blank Tape"}]," saves what the machine\nwrites to a new ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".tap"}]," file. A ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".tap"}]," made for the Commodore 64 is refused."]}]
+33:["$","h2",null,{"id":"cartridges","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Cartridges",["$","$L1f",null,{"id":"cartridges"}]]}]
+34:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","strong",null,{"children":"Machine › Cartridge › Insert Cartridge…"}]," plugs a cartridge into the expansion port and restarts the\nmachine with it. Klive runs plain ROM cartridges:"]}]
+35:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":".crt"}]," files made for the VIC-20;"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":".prg"}]," files, whose first two bytes say where the ROM goes;"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["raw ROM images of 2K, 4K or 8K. The file’s name says where the ROM goes: ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"game-6000.bin"}]," or ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"game.60"}],"\ngoes to $6000. Without an address in its name it goes to $A000, where most cartridges are;"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"raw ROM images of 16K, for two 8K blocks. The half that starts itself goes to $A000, the other to the address\nin the name, or to $2000."}],"\n"]}]
+36:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["A game sold as two raw files, one for $2000 and one for $A000, needs a ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".crt"}]," that holds both."]}]
+37:["$","h2",null,{"id":"programs","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Programs",["$","$L1f",null,{"id":"programs"}]]}]
+38:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Opening a ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".prg"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".p00"}]," or ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".t64"}]," file loads the program into memory where it belongs, then starts it with\n",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"RUN"}]," (a BASIC program) or ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"SYS"}]," (machine code). When the program does not fit the RAM the machine has,\nKlive fits the smallest expansion it runs with. A ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".prg"}]," that loads at $A000 is a cartridge, and Klive puts it\ninto the expansion port."]}]
+39:["$","h2",null,{"id":"running-your-own-machine-code","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Running your own machine code",["$","$L1f",null,{"id":"running-your-own-machine-code"}]]}]
+3a:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Create a project for the VIC-20, or put ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".model VIC20"}]," in a ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".k6502.asm"}]," source file, and use ",["$","strong",null,{"children":"Run"}]," or\n",["$","strong",null,{"children":"Debug"}],". Klive starts the machine, waits for ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"READY."}],", writes your code into memory, and types ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"RUN"}]," or\n",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"SYS"}],". The code can also run from a disk or as a cartridge, and ",["$","strong",null,{"children":"Export"}]," writes it as a ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".prg"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".d64"}],",\n",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".tap"}]," or ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".crt"}]," file. ",["$","$L20",null,{"href":"/en/reference/m6502-assembler/vic-20/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"VIC-20 Development"}]," describes the rules.\nProjects can also build with the external ",["$","$L20",null,{"href":"/en/reference/m6502-assembler/ca65/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"ca65 assembler"}],"."]}]
+3b:["$","h2",null,{"id":"debugging","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Debugging",["$","$L1f",null,{"id":"debugging"}]]}]
+3c:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"The debugger works as on the other machines: breakpoints, stepping, the memory and disassembly views, the\nexecution history, step back, code coverage and state files. The disassembly names the KERNAL’s jump-table\nentries, and the BASIC Listing view lists the BASIC program in memory, wherever it starts. The memory view\nshows the RAM, the BASIC, KERNAL and character ROMs, and the colour RAM. Klive has no annotations for the\nVIC-20’s ROMs yet."}]
+3d:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Drive 8 has its own 6502. The CPU, Memory and Disassembly panels have a CPU selector: choose drive 8 in the\nCPU panel to set breakpoints in the drive and step through its DOS."}]
+3e:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"The Debug activity has these panels:"}]
+3f:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"VIC"}]," shows the beam’s position, the text window, the screen and character memory, the colours, the\nvoices, and what the light pen and the paddles read."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"VIA"}]," shows either VIA: its ports, timers and interrupts. VIA 1 drives the CPU’s NMI, VIA 2 its IRQ."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"1541 Drive"}]," shows the disk, the head and the motor, and the drive’s two VIAs."]}],"\n"]}]
+40:["$","figure",null,{"className":"Shot_figure__sblVn","style":{"maxWidth":"380px"},"children":[["$","figcaption",null,{"className":"Shot_label__LxtzD","children":["$undefined",["$","span",null,{"children":"The VIC panel while the machine is paused"}]]}],["$","a",null,{"className":"Shot_frame__pOeOr","href":"/images/en/guides/machines/vic-20/vic20-vic-panel.webp","target":"_blank","rel":"noopener noreferrer","children":[["$","img",null,{"src":"/images/en/guides/machines/vic-20/vic20-vic-panel.webp","alt":"The VIC panel of a paused VIC-20 at the READY prompt: the beam, the text window, the fetches, the screen and character memory, and the colours","loading":"lazy","decoding":"async"}],[]]}]]}]
+42:null
+9:C
+43:["$","tr",null,{"children":[["$","td",null,{"children":"All (35K)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"28159","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"$$1201","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"$$1000","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+44:["$","td",null,{"children":"↑","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]
+45:["$","td",null,{"children":"Backslash","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]
+46:["$","tr",null,{"children":[["$","td",null,{"children":"F1, F3, F5, F7","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"F1, F3, F5, F7","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+47:["$","tr",null,{"children":[["$","td",null,{"children":"F2, F4, F6, F8","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"F2, F4, F6, F8 (SHIFT with F1, F3, F5, F7)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+48:["$","tr",null,{"children":[["$","td",null,{"children":"CRSR","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"The arrow keys (left and up are SHIFT with right and down)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+7:"$undefined"
+1d:"$undefined"
+16:"$undefined"

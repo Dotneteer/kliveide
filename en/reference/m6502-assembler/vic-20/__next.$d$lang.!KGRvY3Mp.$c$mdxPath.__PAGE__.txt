@@ -1,0 +1,176 @@
+4:"$Sreact.fragment"
+5:I[7121,[],""]
+6:I[4581,[],""]
+b:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+c:"static/chunks/500-4af1453abe7ff604.js"
+d:"static/chunks/436-a61bef83ba0ff2f4.js"
+e:"static/chunks/app/%5Blang%5D/(docs)/%5B...mdxPath%5D/page-3e9cc379e0bdb1f7.js"
+f:I[826,["545","$b","500","$c","436","$d","25","$e"],"TOCProvider"]
+10:I[4637,["545","$b","500","$c","436","$d","25","$e"],"Sidebar"]
+11:I[6665,["545","$b","500","$c","436","$d","25","$e"],"ClientWrapper"]
+17:"ViewportBoundary"
+18:I[484,[],"$17"]
+19:"MetadataBoundary"
+1a:I[484,[],"$19"]
+1b:"$Sreact.suspense"
+1c:I[6869,[],"IconMark"]
+8:X
+8:C
+9:X
+12:T1352,---
+description: "How Klive runs, debugs and exports VIC-20 code from the Klive 6502 assembler: the RAM expansion and the start address, when Run types RUN or SYS, running from a disk or as a cartridge, and the .prg, .d64, .tap, .crt and label exports."
+---
+
+# VIC-20 Development
+
+Klive assembles machine code for the VIC-20, runs it in the emulated machine, debugs it at the source
+level, and exports it as a program file, a disk, a tape or a cartridge that other emulators and real
+hardware load. It works as on the [Commodore 64](/en/reference/m6502-assembler/commodore-64/). This page
+says what is different: the VIC-20's memory depends on its RAM expansion.
+
+*Applies to: VIC-20, VIC-1001*
+
+## Quick Start
+
+Create a project for the VIC-20 (`newp vic20 <name> -o`, which also opens it). Its `code/code.k6502.asm` has
+a `.basicstart` line at $1001 and a loop that prints a message through the KERNAL. Use **Run** or
+**Debug**, and the message appears under `READY.`.
+
+## The start address
+
+A program that starts with a BASIC line must be where BASIC looks for it, and that depends on **Settings ›
+Machine › RAM expansion**:
+
+| RAM expansion | `.org` of the BASIC line | End of BASIC's memory |
+| --- | --- | --- |
+| None | $1001, the default of `.model VIC20` | $1E00 |
+| 3K | $0401 | $1E00 |
+| 8K | $1201 | $4000 |
+| 16K | $1201 | $6000 |
+| 24K, All (35K) | $1201 | $8000 |
+
+```text
+    .model VIC20
+    .org $1201          ; for 8K or more
+    .basicstart
+Start:
+    lda #8
+    sta $900f           ; black screen and border
+    rts
+```
+
+The project saves the expansion, so it runs with the same memory every time.
+
+## How Run starts the code
+
+Run (and Debug) starts the machine, waits for `READY.`, writes the code into RAM, moves BASIC's pointers past
+code in BASIC's memory, and types one command:
+
+- `RUN` when the code starts with a BASIC program where BASIC starts, which is what `.basicstart` writes;
+- `SYS <entry>` otherwise. The entry is the `.ent` address, or the lowest segment's start when the source has
+  no `.ent`.
+
+Run never changes the machine. When the code needs RAM the machine does not have, or its BASIC line is at
+an address where this machine's BASIC does not start, Run stops with a message that names the RAM expansion
+to set. Code can go to $0000-$03FF, $1000-$1FFF, the colour RAM at $9400-$97FF, and the blocks of the
+expansion: $0400-$0FFF (3K), $2000-$7FFF (8K to 24K) and $A000-$BFFF (All).
+
+Remove a cartridge that starts itself before you use Run: BASIC never starts while it is in the port.
+
+## Run from Disk
+
+**Machine › Disks › Run from Disk** (saved with the project) makes Run and Debug write the build as a `.d64`
+disk, put it into drive 8 and load it from there with `LOAD"*",8,1`. The `klive.rundisk` command does this
+once.
+
+## Run as Cartridge
+
+**Machine › Cartridge › Run as Cartridge** (saved with the project) makes Run and Debug write the build as a
+`.crt`, put it into the expansion port and power the machine on. The `klive.runcart` command does this once.
+Breakpoints work from the first instruction.
+
+The build must be a cartridge: code at $A000-$BFFF, and at $2000-$7FFF if it needs more, with nothing outside.
+The KERNAL starts it when it finds the `A0CBM` signature at $A004, and jumps to the address at $A000:
+
+```text
+    .model VIC20
+    .org $a000
+    .defw Start             ; where a reset starts the cartridge
+    .defw Start             ; where RUN/STOP + RESTORE goes
+    .defb $41, $30, $c3, $c2, $cd   ; "A0CBM"
+
+Start:
+    jsr $fd8d               ; the RAM
+    jsr $fd52               ; the KERNAL's vectors
+    jsr $fdf9               ; the VIAs
+    jsr $e518               ; the VIC and the screen
+    lda #8
+    sta $900f
+Loop:
+    jmp Loop
+```
+
+The cartridge starts before the KERNAL sets the machine up, so the program first calls the four routines the
+KERNAL's own reset calls. Their addresses are the same in all three models. Run refuses a build without the
+signature, because nothing would start it.
+
+## Exporting the code
+
+The **Export Code** dialog and the `expc` command write VIC-20 code in the Commodore 64's
+[formats](/en/reference/m6502-assembler/commodore-64/#exporting-the-code): `prg` (the default), `d64`, `tap`,
+`crt`, `lbl` and `hex`. These points are the VIC-20's own:
+
+- An export does not depend on the RAM the emulated machine has now. The person who loads the file needs the
+  smallest expansion the code runs with.
+- `.prg`, `.d64` and `.tap` refuse a program that runs through $9000-$93FF, where `LOAD` writes to the
+  I/O chips instead of RAM.
+- A `.crt` holds an 8K block for each of $2000, $4000, $6000 and $A000 the code uses. Unused bytes are $FF.
+
+## Related
+
+- [The VIC-20](/en/guides/machines/vic-20/): the emulated machine, its models and panels.
+- [The ca65 assembler](/en/reference/m6502-assembler/ca65/): building VIC-20 code with cc65 instead.
+- [IDE commands](/en/reference/commands/): `expc`, `newp` and `vice-labels`.a:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$4","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Lf",null,{"value":[{"value":"Quick Start","id":"quick-start","depth":2},{"value":"The start address","id":"the-start-address","depth":2},{"value":"How Run starts the code","id":"how-run-starts-the-code","depth":2},{"value":"Run from Disk","id":"run-from-disk","depth":2},{"value":"Run as Cartridge","id":"run-as-cartridge","depth":2},{"value":"Exporting the code","id":"exporting-the-code","depth":2},{"value":"Related","id":"related","depth":2}],"children":[["$","$L10",null,{}],["$","$L11",null,{"metadata":{"description":"How Klive runs, debugs and exports VIC-20 code from the Klive 6502 assembler: the RAM expansion and the start address, when Run types RUN or SYS, running from a disk or as a cartridge, and the .prg, .d64, .tap, .crt and label exports.","title":"VIC-20 Development","filePath":"content/en/reference/m6502-assembler/vic-20.mdx","timestamp":1794936969000},"sourceCode":"$12","children":["$L13","$L14"]}]]}]}],null,"$L15"]}],"p":"$@16","v":null,"s":"$9"}}]]
+3:[["children",{"s":{"n":"mdxPath","t":"c","k":"reference/m6502-assembler/vic-20","s":["unraveling-book","unraveling-z80"]},"h":131136,"d":{"r":["$","$4","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@7","v":"$8","s":"$9"},"c":"$Qa"}]]
+2:[["children",{"s":"(docs)","h":262176,"c":"$Q3"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error","klive-live-stats","unraveling-book","unraveling-z80"]},"h":393328,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":262224,"c":"$Q1"},"h":{"r":["$","$4","h",{"children":[null,["$","$L18",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1a",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"VIC-20 Development - Klive IDE"}],["$","meta","1",{"name":"description","content":"How Klive runs, debugs and exports VIC-20 code from the Klive 6502 assembler: the RAM expansion and the start address, when Run types RUN or SYS, running from a disk or as a cartridge, and the .prg, .d64, .tap, .crt and label exports."}],["$","link","2",{"rel":"alternate","hrefLang":"en","href":"/en/reference/m6502-assembler/vic-20/"}],["$","meta","3",{"property":"og:title","content":"Klive IDE Documentation"}],["$","meta","4",{"property":"og:description","content":"The comprehensive guide to Klive IDE"}],["$","meta","5",{"name":"twitter:card","content":"summary"}],["$","meta","6",{"name":"twitter:title","content":"Klive IDE Documentation"}],["$","meta","7",{"name":"twitter:description","content":"The comprehensive guide to Klive IDE"}],["$","link","8",{"rel":"icon","href":"/images/klive-logo.svg"}],["$","$L1c","9",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1d","v":null,"s":"$9"}},"u":"$@1e","b":"qYiZDxBW1kveTm9sOnPuR"}
+1f:I[8500,["545","$b","500","$c","436","$d","25","$e"],""]
+20:I[721,["545","$b","500","$c","436","$d","25","$e"],"HeadingAnchor"]
+38:I[484,[],"OutletBoundary"]
+13:["$","div",null,{"id":"nextra-skip-nav"}]
+14:["$","main",null,{"data-pagefind-body":true,"children":[false,[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["VIC-20 Development","$undefined"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Klive assembles machine code for the VIC-20, runs it in the emulated machine, debugs it at the source\nlevel, and exports it as a program file, a disk, a tape or a cartridge that other emulators and real\nhardware load. It works as on the ",["$","$L1f",null,{"href":"/en/reference/m6502-assembler/commodore-64/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Commodore 64"}],". This page\nsays what is different: the VIC-20’s memory depends on its RAM expansion."]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","em",null,{"children":"Applies to: VIC-20, VIC-1001"}]}],"\n",["$","h2",null,{"id":"quick-start","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Quick Start",["$","$L20",null,{"id":"quick-start"}]]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Create a project for the VIC-20 (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"newp vic20 <name> -o"}],", which also opens it). Its ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"code/code.k6502.asm"}]," has\na ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".basicstart"}]," line at $1001 and a loop that prints a message through the KERNAL. Use ",["$","strong",null,{"children":"Run"}]," or\n",["$","strong",null,{"children":"Debug"}],", and the message appears under ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"READY."}],"."]}],"\n",["$","h2",null,{"id":"the-start-address","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["The start address",["$","$L20",null,{"id":"the-start-address"}]]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["A program that starts with a BASIC line must be where BASIC looks for it, and that depends on ",["$","strong",null,{"children":"Settings ›\nMachine › RAM expansion"}],":"]}],"\n",["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"RAM expansion","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":".org"}]," of the BASIC line"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"End of BASIC’s memory","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"None","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$$1001, the default of ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".model VIC20"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"$$1E00","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],"$L21","$L22","$L23","$L24"]}]]}],"\n","$L25","\n","$L26","\n","$L27","\n","$L28","\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n","$L32","\n","$L33","\n","$L34","\n","$L35","\n","$L36","\n","$L37"]]}]
+15:["$","$L38",null,{"children":["$","$1b",null,{"name":"Next.MetadataOutlet","children":"$@39"}]}]
+1e:true
+3a:"ToggleWordWrapButton"
+3b:I[9023,["545","$b","500","$c","436","$d","25","$e"],"$3a"]
+3c:I[7976,["545","$b","500","$c","436","$d","25","$e"],"CopyToClipboard"]
+9:300
+21:["$","tr",null,{"children":[["$","td",null,{"children":"3K","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"$$0401","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"$$1E00","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+22:["$","tr",null,{"children":[["$","td",null,{"children":"8K","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"$$1201","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"$$4000","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+23:["$","tr",null,{"children":[["$","td",null,{"children":"16K","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"$$1201","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"$$6000","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+24:["$","tr",null,{"children":[["$","td",null,{"children":"24K, All (35K)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"$$1201","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"$$8000","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+25:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L3b",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L3c",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":[["$","span",null,{"children":["$","span",null,{"children":"    .model VIC20"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"    .org $1201          ; for 8K or more"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"    .basicstart"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"Start:"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"    lda #8"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"    sta $900f           ; black screen and border"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"    rts"}]}]]}]]}]]}]
+26:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"The project saves the expansion, so it runs with the same memory every time."}]
+27:["$","h2",null,{"id":"how-run-starts-the-code","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["How Run starts the code",["$","$L20",null,{"id":"how-run-starts-the-code"}]]}]
+28:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Run (and Debug) starts the machine, waits for ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"READY."}],", writes the code into RAM, moves BASIC’s pointers past\ncode in BASIC’s memory, and types one command:"]}]
+29:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"RUN"}]," when the code starts with a BASIC program where BASIC starts, which is what ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".basicstart"}]," writes;"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"SYS <entry>"}]," otherwise. The entry is the ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".ent"}]," address, or the lowest segment’s start when the source has\nno ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".ent"}],"."]}],"\n"]}]
+2a:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Run never changes the machine. When the code needs RAM the machine does not have, or its BASIC line is at\nan address where this machine’s BASIC does not start, Run stops with a message that names the RAM expansion\nto set. Code can go to $0000-$03FF, $1000-$1FFF, the colour RAM at $9400-$97FF, and the blocks of the\nexpansion: $0400-$0FFF (3K), $2000-$7FFF (8K to 24K) and $A000-$BFFF (All)."}]
+2b:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Remove a cartridge that starts itself before you use Run: BASIC never starts while it is in the port."}]
+2c:["$","h2",null,{"id":"run-from-disk","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Run from Disk",["$","$L20",null,{"id":"run-from-disk"}]]}]
+2d:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","strong",null,{"children":"Machine › Disks › Run from Disk"}]," (saved with the project) makes Run and Debug write the build as a ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".d64"}],"\ndisk, put it into drive 8 and load it from there with ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"LOAD\"*\",8,1"}],". The ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"klive.rundisk"}]," command does this\nonce."]}]
+2e:["$","h2",null,{"id":"run-as-cartridge","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Run as Cartridge",["$","$L20",null,{"id":"run-as-cartridge"}]]}]
+2f:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","strong",null,{"children":"Machine › Cartridge › Run as Cartridge"}]," (saved with the project) makes Run and Debug write the build as a\n",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".crt"}],", put it into the expansion port and power the machine on. The ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"klive.runcart"}]," command does this once.\nBreakpoints work from the first instruction."]}]
+30:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The build must be a cartridge: code at $A000-$BFFF, and at $2000-$7FFF if it needs more, with nothing outside.\nThe KERNAL starts it when it finds the ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"A0CBM"}]," signature at $A004, and jumps to the address at $A000:"]}]
+31:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L3b",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L3c",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":[["$","span",null,{"children":["$","span",null,{"children":"    .model VIC20"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"    .org $a000"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"    .defw Start             ; where a reset starts the cartridge"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"    .defw Start             ; where RUN/STOP + RESTORE goes"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"    .defb $41, $30, $c3, $c2, $cd   ; \"A0CBM\""}]}],"\n",["$","span",null,{"children":["$","span",null,{}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"Start:"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"    jsr $fd8d               ; the RAM"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"    jsr $fd52               ; the KERNAL's vectors"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"    jsr $fdf9               ; the VIAs"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"    jsr $e518               ; the VIC and the screen"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"    lda #8"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"    sta $900f"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"Loop:"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"    jmp Loop"}]}]]}]]}]]}]
+32:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"The cartridge starts before the KERNAL sets the machine up, so the program first calls the four routines the\nKERNAL’s own reset calls. Their addresses are the same in all three models. Run refuses a build without the\nsignature, because nothing would start it."}]
+33:["$","h2",null,{"id":"exporting-the-code","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Exporting the code",["$","$L20",null,{"id":"exporting-the-code"}]]}]
+34:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The ",["$","strong",null,{"children":"Export Code"}]," dialog and the ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"expc"}]," command write VIC-20 code in the Commodore 64’s\n",["$","$L1f",null,{"href":"/en/reference/m6502-assembler/commodore-64/#exporting-the-code","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"formats"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"prg"}]," (the default), ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"d64"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"tap"}],",\n",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"crt"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"lbl"}]," and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"hex"}],". These points are the VIC-20’s own:"]}]
+35:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":"An export does not depend on the RAM the emulated machine has now. The person who loads the file needs the\nsmallest expansion the code runs with."}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":".prg"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".d64"}]," and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".tap"}]," refuse a program that runs through $9000-$93FF, where ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"LOAD"}]," writes to the\nI/O chips instead of RAM."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["A ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".crt"}]," holds an 8K block for each of $2000, $4000, $6000 and $A000 the code uses. Unused bytes are $FF."]}],"\n"]}]
+36:["$","h2",null,{"id":"related","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Related",["$","$L20",null,{"id":"related"}]]}]
+37:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L1f",null,{"href":"/en/guides/machines/vic-20/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"The VIC-20"}],": the emulated machine, its models and panels."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L1f",null,{"href":"/en/reference/m6502-assembler/ca65/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"The ca65 assembler"}],": building VIC-20 code with cc65 instead."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L1f",null,{"href":"/en/reference/commands/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"IDE commands"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"expc"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"newp"}]," and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"vice-labels"}],"."]}],"\n"]}]
+39:null
+9:C
+7:"$undefined"
+1d:"$undefined"
+16:"$undefined"
