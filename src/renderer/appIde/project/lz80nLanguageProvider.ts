@@ -2,7 +2,7 @@ import { MonacoAwareCustomLanguageInfo } from "../../abstractions/CustomLanguage
 
 /*
  * LZ80N (`.lz80n`), the Lua-like language for the ZX Spectrum Next, built by its own compiler
- * (`dev/plans/LZ80N_INTEGRATION_PLAN.md`). No breakpoints yet: `lz80nc` writes no debug information.
+ * (`dev/plans/LZ80N_INTEGRATION_PLAN.md`).
  *
  * The word lists and the rules are ported from the TextMate grammar of LZ80N's VS Code extension
  * (`editors/vscode/syntaxes/lz80n.tmLanguage.json`, version 2.1.0),
@@ -46,7 +46,7 @@ export const lz80nLanguageProvider: MonacoAwareCustomLanguageInfo = {
       decreaseIndentPattern: /^\s*(end|else|elseif)\b/
     }
   },
-  supportsBreakpoints: false,
+  supportsBreakpoints: true,
   compiler: "Lz80nCompiler",
   languageDef: {
     defaultToken: "",

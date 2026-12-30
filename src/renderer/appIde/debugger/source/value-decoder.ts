@@ -27,6 +27,8 @@ export type MemoryView = {
    * the bank's own pages, whatever the window holds now. Absent without banked data.
    */
   inBank?(bank: number): MemoryView;
+  /** The memory from the first byte of an 8K partition on; addresses count from there and may pass 64K. */
+  inPages?(page: number): MemoryView;
 };
 
 export function memoryView(memory: Uint8Array): MemoryView {
@@ -59,8 +61,30 @@ export function bankedMemoryView(base: MemoryView, codebank: CodebankDebugInfo, 
   return { ...base, inBank };
 }
 
+/** A memory view that can also read data outside the 64K, from `pages` fetched by partition (0 for one that was not). */
+export function pagedMemoryView(base: MemoryView, pages: ReadonlyMap<number, Uint8Array>): MemoryView {
+  const inPages = (page: number): MemoryView => {
+    const byte = (a: number) => pages.get(page + Math.floor(a / 0x2000))?.[a & 0x1fff] ?? 0;
+    return { byte, word: (a) => byte(a) | (byte(a + 1) << 8) };
+  };
+  return { ...base, inPages };
+}
+
+/** The 8K partitions the variables outside the 64K occupy (`pagedMemoryView`). */
+export function dataPagesOf(variables: readonly VariableDebugInfo[]): number[] {
+  const pages = new Set<number>();
+  for (const v of variables) {
+    if (v.location.at !== "pages") continue;
+    const count = (v.array?.dimensions ?? []).reduce((n, d) => n * (d.upper - d.lower + 1), 1);
+    const size = count * valueSize(v.array?.elementType ?? v.type);
+    for (let i = 0; i * 0x2000 < size; i++) pages.add(v.location.page + i);
+  }
+  return [...pages];
+}
+
 /** The memory a variable is read through: its bank's for bank-local data, what the CPU sees otherwise. */
-export function memoryFor(mem: MemoryView, v: Pick<VariableDebugInfo, "bank">): MemoryView {
+export function memoryFor(mem: MemoryView, v: Pick<VariableDebugInfo, "bank" | "location">): MemoryView {
+  if (v.location.at === "pages") return mem.inPages?.(v.location.page) ?? { byte: () => 0, word: () => 0 };
   return v.bank && mem.inBank ? mem.inBank(v.bank) : mem;
 }
 
@@ -144,6 +168,15 @@ const BUILTIN: Record<string, ValueDecoder> = {
       return raw < -0x80000000 || raw > 0x7fffffff ? "range" : le(raw >>> 0, 4);
     }
   },
+  "fix8.8": {
+    size: 2,
+    range: [-128, 127.99609375],
+    decode: (b) => ({ kind: "real", value: ((u16Of(b) << 16) >> 16) / 0x100 }),
+    encode: (x) => {
+      const raw = Math.round(Number(x) * 0x100);
+      return raw < -0x8000 || raw > 0x7fff ? "range" : le(raw & 0xffff, 2);
+    }
+  },
   float40: {
     size: 5,
     decode: (b) => ({ kind: "real", value: toNumber(b.slice(0, 5) as unknown as Float40) }),
@@ -181,6 +214,9 @@ export function decoderOf(type: SourceValueType, lang: DebugLanguageSupport = NE
     // --- The bytes are read by the caller (size), so the text comes from them, not from memory
     return { size: capacity + 1, decode: (b) => ({ kind: "text", codes: b.slice(1, 1 + Math.min(b[0], capacity)), truncated: false }) };
   }
+  // --- A struct's fields are shown one by one; as a value it is only its bytes
+  const struct = /^struct\.(\d+):/.exec(type);
+  if (struct) return { size: Number(struct[1]), decode: (bytes) => ({ kind: "bytes", bytes }) };
   return undefined;
 }
 

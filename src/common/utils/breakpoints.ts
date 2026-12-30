@@ -22,7 +22,7 @@ import {
   isOtherCpuBreakpoint,
   OTHER_CPU_PREFIXES
 } from "./breakpoint-scope";
-import { resolvedPartitionFor } from "./source-breakpoint-partition";
+import { lineItemPartition, resolvedPartitionFor } from "./source-breakpoint-partition";
 import { hasSourceLevelDebug, isDebuggableCompilerOutput } from "@renderer/appIde/utils/compiler-utils";
 import type {
   BinarySegment,
@@ -434,15 +434,11 @@ export async function refreshSourceCodeBreakpoints(
            * always been on the segment; nothing joined them, so the partition was thrown away and
            * the breakpoint fired in whichever `.bank` section happened to be paged.
            */
-          const segment =
-            lineInfo.segmentIndex === undefined
-              ? undefined
-              : compilation.result.segments?.[lineInfo.segmentIndex];
           resolvedBp.push({
             resource: bp.resource,
             line: bp.line!,
             address: lineInfo.address,
-            partition: resolvedPartitionFor(segment, lineInfo.address, machineId)
+            partition: lineItemPartition(lineInfo, compilation.result.segments, machineId)
           });
         }
       }

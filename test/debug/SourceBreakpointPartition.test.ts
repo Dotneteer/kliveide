@@ -4,6 +4,7 @@ import { DebugSupport } from "@emu/machines/DebugSupport";
 import { bankRelativePartition } from "@common/utils/breakpoint-scope";
 import {
   bankOffsetOfLine,
+  lineItemPartition,
   resolvedPartitionFor
 } from "@common/utils/source-breakpoint-partition";
 
@@ -147,5 +148,18 @@ describe("resolving a source breakpoint into a partition", () => {
     ds.resetBreakpointResolution();
 
     expect(ds.shouldStopAt(0xc000, paged)).toEqual(true);
+  });
+});
+
+describe("lineItemPartition", () => {
+  const segments = [{ bank: 5, bankOffset: 0, startAddress: 0xc000 }];
+
+  it("takes a line's partition from its segment, whatever else the line says", () => {
+    expect(lineItemPartition({ address: 0xe000, segmentIndex: 0, partition: 99 }, segments, "zxnext")).toBe(11);
+  });
+
+  it("takes the compiler's own partition for a line without a segment", () => {
+    expect(lineItemPartition({ address: 0x4000, partition: 35 }, segments, "zxnext")).toBe(35);
+    expect(lineItemPartition({ address: 0x8000 }, segments, "zxnext")).toBeUndefined();
   });
 });

@@ -1,5 +1,3 @@
-@OUT@/asm.asm:39: error: unknown instruction `frob`
-    frob b
-@OUT@/asm.asm:40: error: value 300 does not fit in a byte (`300`)
-    ld b,300
+@SRC@/asm.lz80n:3:5: error: unknown instruction `frob`
+@SRC@/asm.lz80n:4:5: error: value 300 does not fit in a byte (`300`)
 2 assembler error(s)

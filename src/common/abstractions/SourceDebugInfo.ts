@@ -27,10 +27,12 @@ export const SOURCE_DEBUG_MODEL_VERSION = 2;
  * - `char8`: a signed byte shown with its character (C's `char`).
  * - `ptr16`: a 16-bit address, shown in hex.
  * - `fix16.16`: a signed 16.16 fixed-point number in four bytes.
+ * - `fix8.8`: a signed 8.8 fixed-point number in two bytes.
  * - `float40`: the ZX Spectrum ROM's five-byte floating point.
  * - `str.heap`: a 16-bit pointer to a heap block `[length word][characters]`, 0 for the empty string.
  * - `str.c`: a 16-bit pointer to NUL-terminated characters.
  * - `str.short:<capacity>`: inline, a length byte followed by `capacity` character bytes.
+ * - `struct.<size>:<name>`: `size` bytes laid out as `SourceDebugExtensions.structs` says for `name`.
  */
 export type BuiltinValueRepresentation =
   | "i8"
@@ -44,6 +46,7 @@ export type BuiltinValueRepresentation =
   | "char8"
   | "ptr16"
   | "fix16.16"
+  | "fix8.8"
   | "float40"
   | "str.heap"
   | "str.c";
@@ -61,6 +64,8 @@ export type VariableDebugLocation =
   | { at: "absolute"; address: number; partition?: number }
   /** A parameter (>= 4) or local (< 0): the first byte of its value, relative to the frame pointer. */
   | { at: "frame"; ixOffset: number }
+  /** Data outside the 64K the CPU sees: from the first byte of this 8K partition on, through the ones after it. */
+  | { at: "pages"; page: number }
   | { at: "constant"; value: number | string };
 
 export type VariableDebugInfo = {
@@ -124,6 +129,25 @@ export type CallSiteDebugInfo = {
   moreCallsFollow: boolean;
   /** Evaluation order within the statement (Step Into Target, §10.2.4). */
   order: number;
+  /**
+   * The caller keeps its variables at fixed addresses and may run again below this call, so it saved
+   * them on the stack around it. While the call runs, the caller's value of the variable at `address`
+   * is `offset` bytes above the end of the call's return slot.
+   */
+  savedVariables?: { address: number; size: number; offset: number }[];
+  /**
+   * The call of an interrupt handler by the interrupt routine: what runs below it is the code that was
+   * interrupted, whose PC is this many bytes above the end of the call's return slot.
+   */
+  interruptedPcOffset?: number;
+  /** This call's `CallableFrameInfo.returnSlotOffset`, where it depends on how the callee is reached. */
+  returnSlotOffset?: number;
+};
+
+/** The fields of a `struct.<size>:<name>` representation, inherited ones included. */
+export type StructDebugInfo = {
+  name: string;
+  fields: { name: string; type: SourceValueType; typeLabel: string; dimensions?: number[]; offset: number }[];
 };
 
 /** The registers a callable returns its result in (decoded at a return point, §10.2.6). */
@@ -157,6 +181,11 @@ export type CallableFrameInfo = {
   returns?: { type: SourceValueType; typeLabel: string; in: ReturnRegisters };
   /** Library code (not the user's source): stepping runs through it, like the runtime. */
   library?: boolean;
+  /**
+   * The compiler moved a piece of this callable's body here and calls it: its statements belong to
+   * that callable's activation, and it has none of its own.
+   */
+  partOf?: number;
 };
 
 /**
@@ -194,8 +223,23 @@ export type SourceDebugExtensions = {
   errorStop?: ErrorStopInfo;
   /** CODEBANK (plan §9.4): where banked code runs and the far-call runtime's state, for the frame locator. */
   codebank?: CodebankDebugInfo;
+  /**
+   * No callable keeps a frame pointer: in runtime code, the user's code it was called from is found by
+   * its return address on the stack. Such a program may also keep the stack unaligned.
+   */
+  frameless?: boolean;
+  /** A banked call that keeps the caller's bank on the stack (instead of a far-call shadow stack). */
+  stackedBankCall?: StackedBankCallInfo;
+  /** The layouts of the `struct.<size>:<name>` representations. */
+  structs?: StructDebugInfo[];
   optimizationLevel: number;
 };
+
+/**
+ * A banked callee returns to `returnAddress`, in the runtime, which maps the caller's 8K partition
+ * back: that is the byte `partitionOffset` bytes above the slot that holds `returnAddress`.
+ */
+export type StackedBankCallInfo = { returnAddress: number; partitionOffset: number };
 
 /**
  * How the far-call runtime records a cross-bank call still running: one record per call, the newest
@@ -280,4 +324,9 @@ export type SourceActivationInfo = {
   callSite?: CallSiteDebugInfo;
   /** A routine's frame pointer, for its parameters and locals. */
   ix?: number;
+  /**
+   * The innermost activation, stopped where a call has just returned: the variables it saved around that
+   * call (`CallSiteDebugInfo.savedVariables`) are still on the stack, from this address on.
+   */
+  unrestored?: { from: number; variables: NonNullable<CallSiteDebugInfo["savedVariables"]> };
 };

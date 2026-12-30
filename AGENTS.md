@@ -263,8 +263,9 @@ merely uncoloured, which no route diff can see.
 
 ## LZ80N (the external lz80nc) and the tool setup dialog
 
-- `.lz80n` files build with the user's `lz80nc` (ZX Spectrum Next only, `src/main/lz80n-integration/`). There is no
-  source-level debugging until LZ80N writes debug information: `dev/plans/LZ80N_INTEGRATION_PLAN.md`, stage B.
+- `.lz80n` files build with the user's `lz80nc` (ZX Spectrum Next only, `src/main/lz80n-integration/`). Source-level
+  debugging needs 2.2.0 (`--debug`). `lz80n-debug-adapter.ts` also reads facts from the exact code LZ80N writes, so a new
+  LZ80N version means renewed fixtures and a test run: `dev/plans/LZ80N_INTEGRATION_PLAN.md`, §10.
 - `lz80nc` never runs in CI: tests replay the recorded output in `test/lz80n-int/fixtures/` (read its README).
   `dev/scripts/lz80n-ide-check.cjs` checks the running IDE with a real compiler.
 - A tool that is one executable is set up through one dialog (`dialogs/toolSetup/`) and one service

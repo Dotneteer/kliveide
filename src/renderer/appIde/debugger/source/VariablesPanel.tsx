@@ -19,8 +19,8 @@ import { iconSizes } from "@renderer/theming/tokens/dimensions";
 
 import { debugLanguageOf } from "../languages/registry";
 import { buildSourceCallStack } from "./call-stack-model";
-import { bankedMemoryView, bankPagesOf, encodeValue, memoryView, type MemoryView } from "./value-decoder";
-import { buildVariableSections, type VariableNode } from "./variables-model";
+import { bankedMemoryView, bankPagesOf, dataPagesOf, encodeValue, memoryView, pagedMemoryView, type MemoryView } from "./value-decoder";
+import { buildVariableSections, frameStatement, type VariableNode } from "./variables-model";
 import { evaluateWatch } from "./watch-expression";
 import styles from "./VariablesPanel.module.scss";
 import { HistoryPresentBanner } from "../history/HistoryPresentBanner";
@@ -67,15 +67,18 @@ const SourceVariables = ({ info }: { info: SourceLevelDebugInfo }) => {
     }
     // --- CODEBANK: bank-local variables are read from their banks' pages, not from the window
     const codebank = info.extensions?.codebank;
-    const pageNumbers = bankPagesOf(info.extensions?.variables ?? [], codebank);
+    const variables = info.extensions?.variables ?? [];
+    // --- And data outside the 64K from its own pages
+    const pageNumbers = [...new Set([...bankPagesOf(variables, codebank), ...dataPagesOf(variables)])];
     const [chain, stop, memory, ...pages] = await Promise.all([
       emuApi.getSourceCallStack(),
       emuApi.getSourceStopInfo(),
       emuApi.getMemoryContents(),
       ...pageNumbers.map((page) => emuApi.getMemoryContents(page))
     ]);
-    const flat = memoryView(memory.memory);
-    const mem = codebank ? bankedMemoryView(flat, codebank, new Map(pageNumbers.map((page, i) => [page, pages[i].memory]))) : flat;
+    const fetched = new Map(pageNumbers.map((page, i) => [page, pages[i].memory]));
+    const flat = pagedMemoryView(memoryView(memory.memory), fetched);
+    const mem = codebank ? bankedMemoryView(flat, codebank, fetched) : flat;
     setSnapshot(chain ? { chain, stop, mem } : undefined);
   }, [emuApi, machineState, info]);
 
@@ -186,7 +189,9 @@ const SourceVariables = ({ info }: { info: SourceLevelDebugInfo }) => {
       );
     });
 
-  const ctx = snapshot ? { info, chain: snapshot.chain, frame, mem: snapshot.mem, lang } : undefined;
+  const ctx = snapshot
+    ? { info, chain: snapshot.chain, frame, mem: snapshot.mem, lang, at: frameStatement(info, snapshot.chain, frame, snapshot.stop) }
+    : undefined;
 
   return (
     <DataPanel autoHeight>

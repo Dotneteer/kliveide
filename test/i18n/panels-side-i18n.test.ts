@@ -18,7 +18,7 @@ const isPseudo = (text: string) => /^\[.*~+\]$/s.test(text);
 
 /** Every message with every placeholder filled, so a broken ICU message cannot hide */
 const ARGS = {
-  step: "−3", frame: 1, mode: 2, value: "{r8v}", channel: "A", line: 3, index: 1, size: 4, rows: 16,
+  field: "pos", step: "−3", frame: 1, mode: 2, value: "{r8v}", channel: "A", line: 3, index: 1, size: 4, rows: 16,
   sprite: 2, color: "Red", where: "$5C00", count: 2, name: "x", bit: 1, bits: "7:5", filter: "f",
   ms: 12, test: "t.UT_a", time: "12:00", failures: 1, disabled: 1, address: "$8000", routine: "MAIN",
   page: 0, bank: 5, offset: "$000000", device: "ULA", kind: "WPMEM", target: "$8000", file: "a.asm",

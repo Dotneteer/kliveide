@@ -3,7 +3,7 @@ import path from "path";
 import { execa } from "execa";
 
 import { describeFailure, type ExternalToolSpec } from "../tool-install/external-tool-service";
-import { LZ80N_MIN_VERSION } from "./lz80n-config";
+import { isOlderVersion, LZ80N_MIN_VERSION } from "./lz80n-config";
 
 /**
  * LZ80N's part of the shared tool setup (`tool-install/external-tool-service.ts`). A release also holds manuals and
@@ -17,7 +17,7 @@ export const LZ80N_TOOL: ExternalToolSpec = {
   isToolAsset: (name) => /^lz80n-.+-(windows|macos|linux)-(x64|arm64)\.(zip|tar\.gz)$/i.test(name),
   checksumsFile: "SHA256SUMS.txt",
   versionProblem: (version) =>
-    version && isOlder(version.replace(/^v/, ""), LZ80N_MIN_VERSION)
+    version && isOlderVersion(version.replace(/^v/, ""), LZ80N_MIN_VERSION)
       ? `Klive needs LZ80N ${LZ80N_MIN_VERSION} or later; this is ${version}.`
       : undefined,
   smokeTest: async (executablePath, folder) => {
@@ -37,11 +37,3 @@ export const LZ80N_TOOL: ExternalToolSpec = {
       : failed("LZ80N wrote a test program that is not a .nex file");
   }
 };
-
-function isOlder(version: string, minimum: string): boolean {
-  const [a, b] = [version, minimum].map((v) => v.split(".").map(Number));
-  for (let i = 0; i < b.length; i++) {
-    if ((a[i] ?? 0) !== b[i]) return (a[i] ?? 0) < b[i];
-  }
-  return false;
-}

@@ -12,6 +12,17 @@ export const LZ80N_OPTIMIZE = "lz80n.optimize";
 
 /** The oldest compiler Klive is tested with. */
 export const LZ80N_MIN_VERSION = "2.1.0";
+/** The first compiler with `--debug` (source-level debugging) and `--check`. */
+export const LZ80N_DEBUG_VERSION = "2.2.0";
+
+/** Whether `version` (`2.10.1`) is older than `minimum`. */
+export function isOlderVersion(version: string, minimum: string): boolean {
+  const [a, b] = [version, minimum].map((v) => v.split(".").map((part) => parseInt(part, 10)));
+  for (let i = 0; i < b.length; i++) {
+    if ((a[i] ?? 0) !== b[i]) return (a[i] ?? 0) < b[i];
+  }
+  return false;
+}
 
 /**
  * The error code of "LZ80N is not set up / not working": the build output follows the message with a link that

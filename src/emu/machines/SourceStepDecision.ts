@@ -4,7 +4,8 @@ import type {
   CallSiteDebugInfo,
   CodebankDebugInfo,
   SourceActivationInfo,
-  SourceReturnRegisters
+  SourceReturnRegisters,
+  StackedBankCallInfo
 } from "@abstractions/SourceDebugInfo";
 
 /**
@@ -64,6 +65,10 @@ export class SourceDebugIndex {
   readonly framePointerAddress?: number;
   /** CODEBANK: the window and the far-call runtime (undefined without banked code). */
   readonly codebank?: CodebankDebugInfo;
+  /** A banked call that keeps the caller's partition on the stack. */
+  readonly stackedBankCall?: StackedBankCallInfo;
+  /** No callable keeps a frame pointer, and the stack may be unaligned. */
+  readonly frameless: boolean;
   private readonly entries = new Map<number, number>();
   private readonly returnSites = new Map<number, CallSiteDebugInfo>();
   private readonly mapStarts: number[];
@@ -98,6 +103,8 @@ export class SourceDebugIndex {
     this.framePointerAddress = ext?.framePointerAddress;
     // --- The banked slots: the CODEBANK window, and any 8K slot a partitioned statement starts in
     this.codebank = ext?.codebank;
+    this.stackedBankCall = ext?.stackedBankCall;
+    this.frameless = ext?.frameless === true;
     const cb = this.codebank;
     if (cb) for (let a = cb.window; a < cb.window + cb.windowSize; a += 0x2000) this.bankedSlots[(a >> 13) & 7] = 1;
     for (const s of info.statements) if (s.partition !== undefined) this.bankedSlots[(s.startAddress >> 13) & 7] = 1;
@@ -223,6 +230,19 @@ export class SourceDebugIndex {
     return cb.banks.find((b) => b.bank === bank)?.pages[(address - cb.window) >> 13];
   }
 
+  /** The callable a callable's code belongs to: itself, unless it is a moved part of another's body. */
+  ownerOf(callable: number): number {
+    return this.frames[callable]?.partOf ?? callable;
+  }
+
+  /** Whether a statement entry with this SP is in the activation of `ref`, or outside it (not in a callee). */
+  atOrAbove(entry: number, sp: number, ref: Activation): boolean {
+    if (sp >= ref.baseline) return true;
+    // --- A moved part of the body runs below the baseline, as a call, but in the same activation
+    const callable = this.statements[entry].callableIndex;
+    return this.frames[callable]?.partOf === ref.callableIndex && ref.kind !== "local";
+  }
+
   /** The live frame pointer: IX, or the word a memory frame pointer is kept in. */
   framePointer(m: MachineView): number {
     return this.framePointerAddress === undefined ? m.ix : m.readWord(this.framePointerAddress);
@@ -282,6 +302,14 @@ export function stackReader(index: SourceDebugIndex, m: MachineView, limit: numb
     }
     far.sort((a, b) => a.slot - b.slot);
   }
+  // --- The runtime's banked call keeps the caller's partition beside its own return address
+  const banked: { slot: number; partition: number }[] = [];
+  const sbc = index.stackedBankCall;
+  if (sbc && m.readByte) {
+    for (let p = m.sp; p < limit; p++) {
+      if (m.readWord(p) === sbc.returnAddress) banked.push({ slot: p, partition: m.readByte(p + sbc.partitionOffset) });
+    }
+  }
   return (slot: number) => {
     let bank: number | undefined;
     for (const f of far) {
@@ -291,6 +319,11 @@ export function stackReader(index: SourceDebugIndex, m: MachineView, limit: numb
     }
     const address = m.readWord(slot);
     if (!index.isBanked(address)) return { address };
+    if (banked.length) {
+      // --- The innermost banked call below the slot is the one that mapped the caller's partition out
+      const inner = banked.filter((b) => b.slot < slot).at(-1);
+      if (inner) return { address, partition: inner.partition };
+    }
     return { address, partition: bank === undefined ? m.partitionOf?.(address) : index.bankPartition(bank, address) };
   };
 }
@@ -335,6 +368,19 @@ export function locateActivations(index: SourceDebugIndex, m: MachineView): Acti
     } else callable = main;
   }
 
+  let low = m.sp;
+  const stride = index.frameless ? 1 : 2;
+  if (index.frameless && index.callableAt(m.pc, index.partitionNow(m, m.pc)) === undefined) {
+    // --- Runtime code of a program without frame pointers: the first call from a user statement says who called it
+    for (let p = m.sp; p < mainBaseline; p++) {
+      const statement = callingStatement(index, m, read(p));
+      if (statement < 0) continue;
+      callable = index.statements[statement].callableIndex;
+      low = p + 2;
+      break;
+    }
+  }
+
   // --- Local activations of `c` in [from, to): innermost (lowest address) first
   const locals = (from: number, to: number, c: number) => {
     for (let p = from; p < to; p += 2) {
@@ -345,18 +391,17 @@ export function locateActivations(index: SourceDebugIndex, m: MachineView): Acti
     }
   };
 
-  let low = m.sp;
   // --- The IX value live in the activation being walked: a frameless (`fastcall`) routine builds no
   // --- frame, so its caller's IX is still in the register, or under the next frame callee's return slot
   let liveIx = fp;
   for (let guard = 0; guard < 1024; guard++) {
-    if (callable === main || callable === undefined) break;
+    if (callable === undefined || index.ownerOf(callable) === main) break;
     const f = index.frames[callable];
     const frameless = f?.convention === "fastcall";
     let slot: number | undefined;
     if (!frameless && ix !== undefined && isRoutineSite(siteAt(ix + 2), callable)) slot = ix + 2;
     else {
-      for (let p = low; p < mainBaseline; p += 2) {
+      for (let p = low; p < mainBaseline; p += stride) {
         if (isRoutineSite(siteAt(p), callable)) {
           slot = p;
           break;
@@ -364,9 +409,9 @@ export function locateActivations(index: SourceDebugIndex, m: MachineView): Acti
       }
     }
     if (slot === undefined || !f || (f.convention !== "frame" && !frameless)) break;
-    const baseline = slot - (f.returnSlotOffset ?? (frameless ? 0 : 2));
-    locals(low, baseline, callable);
     const site = siteAt(slot)!;
+    const baseline = slot - (site.returnSlotOffset ?? f.returnSlotOffset ?? (frameless ? 0 : 2));
+    locals(low, baseline, callable);
     out.push({
       callableIndex: callable,
       kind: "routine",
@@ -375,6 +420,18 @@ export function locateActivations(index: SourceDebugIndex, m: MachineView): Acti
       callSite: site,
       ...(frameless ? {} : { ix: slot - 2 })
     });
+    if (site.interruptedPcOffset !== undefined) {
+      // --- An interrupt handler: under it are the activations of the code it interrupted
+      const pcSlot = slot + 2 + site.interruptedPcOffset;
+      const interrupted = { ...m, pc: m.readWord(pcSlot), sp: pcSlot + 2 };
+      const chain = locateActivations(index, interrupted);
+      out[out.length - 1].callSite = {
+        ...site,
+        callerIndex: chain[0].callableIndex,
+        statementIndex: innermostUserStatement(index, interrupted)
+      };
+      return [...out, ...chain];
+    }
     const caller = site.callerIndex;
     const callerFrame = index.frames[caller];
     if (!frameless) liveIx = m.readWord(slot - 2);
@@ -385,6 +442,8 @@ export function locateActivations(index: SourceDebugIndex, m: MachineView): Acti
   }
   locals(low, mainBaseline, main);
   out.push({ callableIndex: main, kind: "entry", baseline: mainBaseline });
+  const returned = index.returnSiteAt(m.pc, index.partitionNow(m, m.pc));
+  if (returned?.savedVariables) out[0].unrestored = { from: m.sp, variables: returned.savedVariables };
   return out;
 }
 
@@ -417,6 +476,18 @@ export class CurrentStatementTracker {
 }
 
 /**
+ * The statement whose `call` pushed this return address, or -1. The return address itself may already
+ * be the next statement's, so the call is what is looked up; its opcode is checked where its code is
+ * mapped in, so that data on the stack is not taken for a return address.
+ */
+function callingStatement(index: SourceDebugIndex, m: MachineView, r: StackReturn): number {
+  const statement = index.statementAt(r.address - 1, r.partition);
+  if (statement < 0) return -1;
+  const mapped = r.partition === undefined || r.partition === m.partitionOf?.(r.address);
+  return mapped && (m.readWord(r.address - 3) & 0xff) !== 0xcd ? -1 : statement;
+}
+
+/**
  * The user statement that is running when PC is in runtime code (a runtime error, a Z80-level step
  * into a routine): the first stack word above SP that returns into the middle of a statement — the
  * return address of the statement's call into the runtime. -1 when there is none.
@@ -426,8 +497,14 @@ export function innermostUserStatement(index: SourceDebugIndex, m: MachineView):
   if (here >= 0) return here;
   const limit = index.mainBaseline(m);
   const read = stackReader(index, m, limit);
-  for (let p = m.sp, n = 0; p < limit && n < 256; p += 2, n++) {
+  const stride = index.frameless ? 1 : 2;
+  for (let p = m.sp, n = 0; p < limit && n < 256; p += stride, n++) {
     const w = read(p);
+    if (index.frameless) {
+      const calling = callingStatement(index, m, w);
+      if (calling >= 0) return calling;
+      continue;
+    }
     const s = index.statementAt(w.address, w.partition);
     if (s >= 0 && w.address > index.statements[s].startAddress) return s;
   }
@@ -588,6 +665,8 @@ export function shouldStopAtSourceStep(step: SourceStep, input: SourceStepInput)
       // --- Back in code with no statement of its own (library code under Just My Code): not a
       // --- place to stop; Step Out goes on to the activation that code returns to
       if (site.statementIndex < 0 && index.statementAt(input.pc, partition) < 0) {
+        // --- An interrupt handler returned: the next statement entry is in the code it interrupted
+        if (site.interruptedPcOffset !== undefined) return false;
         if ((step.kind === "out" || step.kind === "runToFrame") && step.level >= step.targetLevel) step.targetLevel = step.level + 1;
         return false;
       }
@@ -605,9 +684,9 @@ export function shouldStopAtSourceStep(step: SourceStep, input: SourceStepInput)
       return stop(step, "statement", input.pc, entry);
     case "over":
       // --- Entries below the baseline belong to callees (and deeper recursion): run through them
-      return sp >= ref.baseline ? stop(step, "statement", input.pc, entry) : false;
+      return index.atOrAbove(entry, sp, ref) ? stop(step, "statement", input.pc, entry) : false;
     case "overLine": {
-      if (sp < ref.baseline) return false;
+      if (!index.atOrAbove(entry, sp, ref)) return false;
       const s = index.statements[entry];
       const sameLine = s.fileIndex === step.startFile && s.startLine === step.startLine && step.level === 0;
       return !sameLine || entry === step.lineFirstStatement ? stop(step, "statement", input.pc, entry) : false;
@@ -616,7 +695,7 @@ export function shouldStopAtSourceStep(step: SourceStep, input: SourceStepInput)
       const target = step.targetCallable;
       if (target !== undefined && sp < ref.baseline && entry === index.callables[target]?.firstStatementIndex) return stop(step, "statement", input.pc, entry);
       // --- The target was never called: the statement is over
-      return sp >= ref.baseline ? stop(step, "statement", input.pc, entry) : false;
+      return index.atOrAbove(entry, sp, ref) ? stop(step, "statement", input.pc, entry) : false;
     }
     case "out":
     case "runToFrame": {

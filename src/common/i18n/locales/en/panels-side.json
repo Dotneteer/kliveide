@@ -2929,6 +2929,21 @@
       "name": "The variable's name (not translated)"
     }
   },
+  "panels.side.watchExpr.isStruct": "''{name}'' is a record: give one of its fields",
+  "@panels.side.watchExpr.isStruct": {
+    "context": "Error shown instead of the value of a watch expression (Variables panel). A variable that holds a record (a struct or a class object) was used without naming a field. Doubled apostrophes are ICU escapes for one apostrophe.",
+    "placeholders": {
+      "name": "The variable as written so far, e.g. balls[2] (not translated)"
+    }
+  },
+  "panels.side.watchExpr.noField": "''{name}'' has no field ''{field}''",
+  "@panels.side.watchExpr.noField": {
+    "context": "Error shown instead of the value of a watch expression (Variables panel). The named record has no such field, or the variable is not a record. Doubled apostrophes are ICU escapes for one apostrophe.",
+    "placeholders": {
+      "name": "The variable as written so far, e.g. balls[2] (not translated)",
+      "field": "The field's name (not translated)"
+    }
+  },
   "panels.side.watchExpr.onlyArrays": "Only array elements can be subscripted",
   "@panels.side.watchExpr.onlyArrays": {
     "context": "Error shown instead of the value of a BASIC watch expression (Variables panel). Something other than an array variable was given subscripts."
