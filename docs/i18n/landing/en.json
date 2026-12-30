@@ -451,9 +451,13 @@
   "@book.z80Text": {
     "context": "The sentence on the Z80 book's row of the landing page's book card, under the book's English title. 'The chip' is the Z80 CPU. Only a sample of this book is free, not the book: say so. {pages} is the sample's page count. Keep it to about 60 characters: it must fit two lines of a narrow card."
   },
+  "book.next2Coming": "Coming in Q1 2027",
+  "@book.next2Coming": {
+    "context": "When the announced second Next book is published: the first quarter of 2027. It is not available yet, and the text must make that clear. Shown in bold on that book's row of the landing page's book card, before the 'About the book' link, and larger on the book's own page, under its English title and subtitle. Write the quarter the way this language does in running text. Keep it to about 40 characters."
+  },
   "book.cardLabel": "Books by {author}",
   "@book.cardLabel": {
-    "context": "Accessible name of the card on the landing page that shows the author's two books (read by screen readers). {author} is the author's name."
+    "context": "Accessible name of the card on the landing page that shows the author's books (read by screen readers). {author} is the author's name."
   },
   "bookPage.meta.description": "A free {pages}-page book by {author} on the ZX Spectrum Next's hardware, as a programmer sees it, with a Klive IDE project of demos.",
   "@bookPage.meta.description": {
@@ -750,6 +754,10 @@
   "z80Page.end.text": "The sample and the examples are free. The full book is on Amazon, as a paperback and a Kindle ebook.",
   "@z80Page.end.text": {
     "context": "Text of the last section, beside the free downloads and the Amazon stores that sell the full book. 'Amazon' and 'Kindle' are never translated."
+  },
+  "next2Page.meta.description": "{book}, is coming in the first quarter of 2027.",
+  "@next2Page.meta.description": {
+    "context": "The announced book's page's description for search engines and link previews: one sentence that says the book is published in the first quarter of 2027, and nothing more. {book} is its English title and subtitle: 'Unraveling the ZX Spectrum Next, Volume 2: Apps and Games That Own the Machine'."
   },
   "footer.license": "Klive IDE is free and open source, under the MIT license.",
   "@footer.license": {

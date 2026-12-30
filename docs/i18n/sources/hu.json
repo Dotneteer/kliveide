@@ -197,7 +197,9 @@
     "z80Page.buy.kindle": "290e35ea28195d07",
     "z80Page.buy.free": "9763fb281711d607",
     "z80Page.hungarian.download": "fc37ab5458540a26",
-    "z80Page.hungarian.buyPrint": "b116560640c11546"
+    "z80Page.hungarian.buyPrint": "b116560640c11546",
+    "book.next2Coming": "276b5aec7b5ccfcf",
+    "next2Page.meta.description": "3a0ade8227d6e60f"
   },
   "ui": {
     "area.get-started": "bd2cb051773a703f",

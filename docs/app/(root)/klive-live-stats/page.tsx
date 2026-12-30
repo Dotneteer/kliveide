@@ -32,8 +32,9 @@ function languageName(lang: string): string {
 
 export default function KliveLiveStats() {
   const regions = new Intl.DisplayNames(["en"], { type: "region" });
-  // --- "Next book" is "Unraveling the ZX Spectrum Next", "Z80 book" is "Unraveling the Z80 CPU Programming":
-  // --- a counter of a book always names it. The event names predate the second book and stay.
+  // --- "Next book" is "Unraveling the ZX Spectrum Next", "Next book 2" its Volume 2, "Z80 book" is
+  // --- "Unraveling the Z80 CPU Programming": a counter of a book always names it. The Next book's event
+  // --- names predate the other books and stay.
   const groups: StatGroup[] = [
     {
       title: "Landing page hits",
@@ -51,12 +52,18 @@ export default function KliveLiveStats() {
       items: LOCALES.map((lang: string) => ({ label: languageName(lang), path: langPath(lang, "unraveling-z80/") }))
     },
     {
+      title: "Next book 2 page views",
+      chartTitle: "By language",
+      items: LOCALES.map((lang: string) => ({ label: languageName(lang), path: langPath(lang, "unraveling-book-2/") }))
+    },
+    {
       title: "GitHub link",
       chartTitle: "From which page",
       items: [
         { label: "Landing page", path: EVENTS.githubLanding },
         { label: "Next book page", path: EVENTS.githubBook },
-        { label: "Z80 book page", path: EVENTS.githubZ80Book }
+        { label: "Z80 book page", path: EVENTS.githubZ80Book },
+        { label: "Next book 2 page", path: EVENTS.githubNextBook2 }
       ]
     },
     {
@@ -75,6 +82,15 @@ export default function KliveLiveStats() {
         { label: "About the book", path: EVENTS.aboutZ80Book },
         { label: "Cover", path: EVENTS.aboutZ80BookCover },
         { label: "Title", path: EVENTS.aboutZ80BookTitle }
+      ]
+    },
+    {
+      title: "About Next book 2",
+      chartTitle: "Which link on the book card",
+      items: [
+        { label: "About the book", path: EVENTS.aboutNextBook2 },
+        { label: "Cover", path: EVENTS.aboutNextBook2Cover },
+        { label: "Title", path: EVENTS.aboutNextBook2Title }
       ]
     },
     {

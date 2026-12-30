@@ -1,5 +1,5 @@
 /**
- * What the pages of the author's two books share (BookPage.tsx, Z80BookPage.tsx): the icons, the
+ * What the pages of the author's two published books share (BookPage.tsx, Z80BookPage.tsx): the icons, the
  * download buttons, and the helpers for file sizes and for texts with elements in them.
  */
 import type { ReactNode } from "react";

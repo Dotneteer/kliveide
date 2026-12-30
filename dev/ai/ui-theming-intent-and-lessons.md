@@ -3933,17 +3933,23 @@ drift. Change a neutral or the default accent in the app, and the site changes w
   emulator): a 2.4:1 recording sat in the 16:10 frame as a thin strip under a dark band.
 - **The books are promoted like the download, inside the first screen** (`docs/landing/BookCard.tsx`):
   one card under Klive's Download, the one accent-tinted panel on the page (`--site-accent-soft`, a 1px
-  accent edge). Two books are two rows in that one card, never two cards: a second panel would make
+  accent edge). Every book is a row in that one card, never a card of its own: a second panel would make
   neither the promoted one, and would push the card below a 650px window. It has no buttons. The author picked it over a section
   of its own under the first screen. **The card and the carousel share one bottom edge**: both hero
   columns stretch to the row, the card takes the space left in its column (`margin-top: auto`) and the
   carousel sits at the bottom of its own, so whichever column is taller sets the row and the other
   lines up with it. Centring the two columns separately (the old `align-items: center`) left the
-  edges 9px apart by chance, which the author saw at once. With two books the copy is
-  the taller column in every language, so it sets the row and the carousel starts lower than the
-  headline (about 40px in English at 1280 x 800); keep the card's rows and padding tight, since every
-  pixel there widens that gap. Measure both edges in the
-  built page after changing the hero's text or the card.
+  edges 9px apart by chance, which the author saw at once. With three books the copy is
+  the taller column in most windows, so it sets the row and the carousel starts lower than the
+  headline (about 45px in English at 1280 x 800); keep the card's rows and padding tight, since every
+  pixel there widens that gap. **Make room for a row by making all rows denser** (thumbnail, type, gaps,
+  and a sentence that then fits one line), before touching the headline: a third row at the old size
+  added 95px, the denser card 36px, and smaller gaps above it in windows up to 800px tall gave that back.
+  Measure both edges in the built page after changing the hero's text or the card.
+- **An announced book says when it comes, in bold, where the others say what is free**, and never looks
+  like something to get: no button, no disabled button. Two books with one title need the subtitle in
+  the row, in the accessible names and in the page's `<title>`. A page with three facts is one screen
+  with larger lines, never padded with text (`NextBook2Page.tsx`).
 - **A heading that sits in a narrow card is the untranslated name alone**: the book card's heading
   was "Free book: <title>", which fit one line in English and wrapped in German, Spanish, Portuguese
   and Hungarian. Now it is the book's title only and "free" moves into the translated sentence, so
@@ -3954,7 +3960,7 @@ drift. Change a neutral or the default accent in the app, and the site changes w
   link being removed, so a promoted card keeps a plainly labelled link. The sentence keeps to about
   60 characters (say so in
   the translator context), and the card gives the sentence more room on a phone
-  (0.875rem text and less padding under 480px). Measure the line count at
+  (less padding under 480px). Measure the line count at
   every width from 1920px to 320px in all languages; only 320px may take three.
 - **People's names follow the language's order**: a name inside a translated text is its own catalog
   entry (`book.author`), because Hungarian puts the family name first (Novák István).
