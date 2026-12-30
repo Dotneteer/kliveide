@@ -179,7 +179,8 @@ async function launchKlive({
     // --- Its own Electron user data, inside the run's throwaway home: with the shared one, a Klive the
     // --- developer has open holds the single-instance lock and this instance quits at once, with
     // --- exit code 0, which looks like success
-    args: [MAIN, "--showide", `--user-data-dir=${path.join(home, "user-data")}`],
+    // --- sRGB whatever the display: a wide-gamut one shifts the saturated colours of a capture (red becomes 250,34,0)
+    args: [MAIN, "--showide", "--force-color-profile=srgb", `--user-data-dir=${path.join(home, "user-data")}`],
     cwd: REPO,
     env: { ...process.env, ...env, KLIVE_SETTINGS_FILE: settings, ...(userHome ? { HOME: userHome } : {}) },
     timeout: 60_000
