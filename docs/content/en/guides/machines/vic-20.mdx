@@ -1,0 +1,154 @@
+---
+description: "Run the VIC-20 and the Japanese VIC-1001 in Klive: the models, the RAM expansion and where BASIC starts, the keyboard and the control port, drive 8, tapes and cartridges, machine code from the Klive 6502 assembler or ca65, and the VIC and VIA panels."
+---
+
+# The VIC-20
+
+The VIC-20 was Commodore's home computer before the Commodore 64, sold first in Japan as the VIC-1001: a
+MOS 6502 at about 1 MHz, the VIC chip that draws 22 columns by 23 rows of text and plays three voices and
+noise, 5K of RAM and Commodore BASIC V2 in ROM. Klive runs it with drive 8, a 1541 disk drive, on its
+serial bus. This page covers the models, the RAM expansion, the keyboard and the control port, disks, tapes
+and cartridges, running your own machine code, and debugging.
+
+*Applies to: VIC-20, VIC-1001*
+
+## Models
+
+Choose a model with **Machine › Machine Type** or **Select machine…** (see
+[Choosing a machine](/en/guides/emulator/choosing-a-machine/)):
+
+| Model | Video | VIC | KERNAL |
+|---|---|---|---|
+| VIC-20 (PAL), the default | PAL, 50 Hz | 6561 | 901486-07 |
+| VIC-20 (NTSC) | NTSC, 60 Hz | 6560 | 901486-06 |
+| VIC-1001 | NTSC, 60 Hz | 6560 | 901486-02 |
+
+The VIC-1001 is the Japanese model. Its character set has katakana, and ¥ in the place of £.
+[Machine types](/en/reference/machine-types/#vic-20) lists the model IDs.
+
+## The RAM expansion
+
+**Settings › Machine › RAM expansion** fits memory into the expansion port. Changing it stops the
+machine: start it again to use the new memory. A project keeps its own setting. The expansion decides where
+BASIC programs start and where the screen is, as on the real machine:
+
+| RAM expansion | Bytes free | BASIC starts at | Screen at |
+|---|---|---|---|
+| None (the default) | 3583 | $1001 | $1E00 |
+| 3K | 6655 | $0401 | $1E00 |
+| 8K | 11775 | $1201 | $1000 |
+| 16K | 19967 | $1201 | $1000 |
+| 24K | 28159 | $1201 | $1000 |
+| All (35K) | 28159 | $1201 | $1000 |
+
+**All** adds the 3K block and the block at $A000 to the 24K. BASIC cannot use those two, but machine code
+can. Many programs need one exact expansion. When a program prints garbage or stops, check its
+instructions for the memory it was written for.
+
+## The keyboard and the control port
+
+Your keyboard maps to the VIC-20's keys by position. The keys a PC keyboard lacks are here:
+
+| VIC-20 key | Your key |
+|---|---|
+| RUN/STOP | Escape |
+| RESTORE | Page Up |
+| CTRL | Tab |
+| C= (the Commodore key) | Left Control |
+| CLR/HOME | Home |
+| INST/DEL | Backspace or Delete |
+| £ | Insert |
+| ← | The key left of 1 |
+| ↑ | Backslash |
+| F1, F3, F5, F7 | F1, F3, F5, F7 |
+| F2, F4, F6, F8 | F2, F4, F6, F8 (SHIFT with F1, F3, F5, F7) |
+| CRSR | The arrow keys (left and up are SHIFT with right and down) |
+
+The on-screen keyboard (**Show/Hide keyboard** in the emulator's toolbar) presses a key when you click it.
+Clicking the graphic symbol on the front of a key presses SHIFT or C= with it.
+
+<Shot
+  src="guides/machines/vic-20/vic20-keyboard.webp"
+  alt="The emulator window of a VIC-20 with BASIC's start-up screen and a line typed, and the on-screen keyboard under it with the function keys on the right"
+  caption="BASIC V2 on the VIC-20 (PAL), with the on-screen keyboard"
+  width={760}
+/>
+
+The VIC-20 has one control port. **Machine › Input › Control Port** chooses what is plugged into it:
+
+- **Joystick** (the default): the emulator's left joystick plays it.
+- **Paddles**: the captured mouse turns them.
+- **Light Pen**: the pen is where your pointer is on the emulator's screen, and the left button is its switch.
+- Nothing.
+
+## Disks
+
+Drive 8 reads `.d64` and `.g64` images. Insert a disk with **Machine › Disks**, the media strip under the
+screen, or by opening the file while the VIC-20 runs. Opening a disk also loads and runs its first program
+with `LOAD"*",8` and `RUN`. **Insert Blank Disk into Drive 8...** creates a formatted disk image. Klive
+writes what the machine saves back into the image file.
+
+The VIC-20 is ready before its drive is. If you type a disk command in the first moment after `READY.`
+appears, the KERNAL can wait for the drive for ever, as on the real machine. Press RUN/STOP with RESTORE,
+or restart the machine, and try again.
+
+## Tapes
+
+The Datasette plays `.tap` files. Insert one with **Machine › Tape**, then type `LOAD` and press PLAY, or
+open the file: Klive starts the machine and types `LOAD`, then `RUN`. **Fast load** (on by default) runs
+the machine faster while the KERNAL reads the tape. **Record to a Blank Tape** saves what the machine
+writes to a new `.tap` file. A `.tap` made for the Commodore 64 is refused.
+
+## Cartridges
+
+**Machine › Cartridge › Insert Cartridge...** plugs a cartridge into the expansion port and restarts the
+machine with it. Klive runs plain ROM cartridges:
+
+- `.crt` files made for the VIC-20;
+- `.prg` files, whose first two bytes say where the ROM goes;
+- raw ROM images of 2K, 4K or 8K. The file's name says where the ROM goes: `game-6000.bin` or `game.60`
+  goes to $6000. Without an address in its name it goes to $A000, where most cartridges are;
+- raw ROM images of 16K, for two 8K blocks. The half that starts itself goes to $A000, the other to the address
+  in the name, or to $2000.
+
+A game sold as two raw files, one for $2000 and one for $A000, needs a `.crt` that holds both.
+
+## Programs
+
+Opening a `.prg`, `.p00` or `.t64` file loads the program into memory where it belongs, then starts it with
+`RUN` (a BASIC program) or `SYS` (machine code). When the program does not fit the RAM the machine has,
+Klive fits the smallest expansion it runs with. A `.prg` that loads at $A000 is a cartridge, and Klive puts it
+into the expansion port.
+
+## Running your own machine code
+
+Create a project for the VIC-20, or put `.model VIC20` in a `.k6502.asm` source file, and use **Run** or
+**Debug**. Klive starts the machine, waits for `READY.`, writes your code into memory, and types `RUN` or
+`SYS`. The code can also run from a disk or as a cartridge, and **Export** writes it as a `.prg`, `.d64`,
+`.tap` or `.crt` file. [VIC-20 Development](/en/reference/m6502-assembler/vic-20/) describes the rules.
+Projects can also build with the external [ca65 assembler](/en/reference/m6502-assembler/ca65/).
+
+## Debugging
+
+The debugger works as on the other machines: breakpoints, stepping, the memory and disassembly views, the
+execution history, step back, code coverage and state files. The disassembly names the KERNAL's jump-table
+entries, and the BASIC Listing view lists the BASIC program in memory, wherever it starts. The memory view
+shows the RAM, the BASIC, KERNAL and character ROMs, and the colour RAM. Klive has no annotations for the
+VIC-20's ROMs yet.
+
+Drive 8 has its own 6502. The CPU, Memory and Disassembly panels have a CPU selector: choose drive 8 in the
+CPU panel to set breakpoints in the drive and step through its DOS.
+
+The Debug activity has these panels:
+
+- **VIC** shows the beam's position, the text window, the screen and character memory, the colours, the
+  voices, and what the light pen and the paddles read.
+- **VIA** shows either VIA: its ports, timers and interrupts. VIA 1 drives the CPU's NMI, VIA 2 its IRQ.
+- **1541 Drive** shows the disk, the head and the motor, and the drive's two VIAs.
+
+<Shot
+  src="guides/machines/vic-20/vic20-vic-panel.webp"
+  alt="The VIC panel of a paused VIC-20 at the READY prompt: the beam, the text window, the fetches, the screen and character memory, and the colours"
+  caption="The VIC panel while the machine is paused"
+  width={380}
+/>

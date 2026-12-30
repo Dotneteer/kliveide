@@ -1,18 +1,18 @@
 ---
-description: "Build a Commodore 64 project with ca65 and ld65 from a cc65 you installed: where Klive finds cc65, the linker configuration, and what Run, Debug, the exports and VICE labels support."
+description: "Build a Commodore 64 or VIC-20 project with ca65 and ld65 from a cc65 you installed: where Klive finds cc65, the linker configuration, and what Run, Debug, the exports and VICE labels support."
 ---
 
 import { Steps } from 'nextra/components'
 
 # The ca65 Assembler
 
-A Commodore 64 project can be built with ca65, the assembler of the cc65 suite, instead of the Klive
+A Commodore 64 or VIC-20 project can be built with ca65, the assembler of the cc65 suite, instead of the Klive
 6502 assembler. Klive does not ship or download cc65: install it yourself (for example with Homebrew,
 your Linux distribution's package, or the Windows snapshot unpacked to `C:\cc65`), and Klive runs it.
 This page says what the integration supports; ca65's language is described in cc65's own
 documentation.
 
-*Applies to: Commodore 64*
+*Applies to: Commodore 64, VIC-20, VIC-1001*
 
 ## Setting it up
 
@@ -27,7 +27,8 @@ version. **Browse** picks another folder; **Reset** lets Klive find cc65 again.
 
 ### Create a ca65 project
 
-`newp c64 <name> ca65 -o` creates a Commodore 64 project and opens it in Klive. Its build root is
+`newp c64 <name> ca65 -o` creates a Commodore 64 project and opens it in Klive; `newp vic20 <name> ca65 -o`
+creates a VIC-20 one. Its build root is
 `code/main.s`, a program that prints a message through the KERNAL. Klive builds `.s` files with ca65.
 
 </Steps>
@@ -36,13 +37,17 @@ version. **Browse** picks another folder; **Reset** lets Klive find cc65 again.
 
 Klive runs ca65 and then ld65 on the build root:
 
-- ca65 assembles it for the C64 target with debug information (`ca65 -t c64 -g`);
-- ld65 links it with `c64.lib` and the target's `c64-asm.cfg`, which makes a program at $0801 that
-  starts with `SYS 2049`, and writes a debug information file (`--dbgfile`) and VICE labels (`-Ln`).
+- ca65 assembles it for the project's machine, with debug information (`ca65 -t c64 -g` or
+  `ca65 -t vic20 -g`);
+- ld65 links it and writes a debug information file (`--dbgfile`) and VICE labels (`-Ln`). For the C64 it uses
+  `c64.lib` and the target's `c64-asm.cfg`, which makes a program at $0801 that starts with `SYS 2049`.
+- For the VIC-20 it uses `vic20.lib` and a configuration Klive writes for the project's RAM expansion, because cc65
+  has none for a plain machine-code program. The program starts where BASIC does: $1001, $0401 with 3K, or
+  $1201 with 8K or more. The same source runs with every expansion.
 
 A project can name its own linker configuration in **Settings › Integrations › ca65 linker
 configuration** (the `ca65.linkerConfig` setting, saved with the project; a path relative to the project
-folder, or an absolute one). The row appears when a C64 project is open.
+folder, or an absolute one). The row appears when a C64 or VIC-20 project is open.
 
 ca65's and ld65's errors and warnings appear in the Output pane and in the editor, at the source line
 they name. The tools' intermediate files go to a temporary folder that Klive removes after the build.
@@ -53,8 +58,8 @@ Klive reads the linked program, the debug information and the labels, so a ca65 
 the Klive 6502 assembler's:
 
 - **Run and Debug** place and start the code by the same rules
-  ([Commodore 64](/en/reference/m6502-assembler/commodore-64/)): the template's program is started with
-  `SYS 2049`.
+  ([Commodore 64](/en/reference/m6502-assembler/commodore-64/),
+  [VIC-20](/en/reference/m6502-assembler/vic-20/)): the template's program is started with `SYS`.
 - **Source-level debugging**: breakpoints on instruction lines of the `.s` files, and the source line of
   the execution point, from ca65's debug information.
 - **Labels**: the build's symbols name addresses in the Disassembly view.
@@ -63,7 +68,7 @@ the Klive 6502 assembler's:
 
 ## Strings and PETSCII
 
-ca65's C64 target converts strings to PETSCII. On the C64's start-up character set, lower-case letters
+ca65's C64 and VIC-20 targets convert strings to PETSCII. On the machines' start-up character set, lower-case letters
 in the source print as capitals, and upper-case letters print as graphics characters. The template's
 message is written in lower case for this reason. The Klive 6502 assembler keeps plain strings in ASCII;
 its `petscii()` function converts letters as ca65 does
@@ -71,6 +76,6 @@ its `petscii()` function converts letters as ca65 does
 
 ## VICE label files
 
-A C64 project can also load VICE label files (`al C:xxxx .name`) written by any tool: the
+A C64 or VIC-20 project can also load VICE label files (`al C:xxxx .name`) written by any tool: the
 `vice-labels <file>` command adds one, and Klive reloads it when the file changes. Their names appear
 in the Disassembly view below the build's own labels. See [IDE commands](/en/reference/commands/).

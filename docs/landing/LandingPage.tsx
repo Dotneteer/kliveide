@@ -73,6 +73,7 @@ export default function LandingPage({ lang }: Readonly<{ lang: string }>) {
       ["Enterprise", "64, 128", "0.67.0"],
       ["SAM Coupé", "256K, 512K", "0.70.0"],
       ["Commodore 64", "", "0.71.0"],
+      ["VIC-20", "", "0.73.0"],
       ["Southern Cross", "", "0.72.0"],
       ["TEC-1, TEC-1G", "", "0.72.0"],
       ["Z80-MBC2", "", "0.73.0"],

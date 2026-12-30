@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { machineRegistry } from "@common/machines/machine-registry";
 
-// --- What the dialog lists with the developer setting off: no experimental machines
 const selectable = machineRegistry;
 import { DEFAULT_MACHINE_FAVORITES } from "@common/machines/machine-favorites";
 import {
@@ -63,9 +62,9 @@ describe("Select Machine dialog", () => {
   });
 
   it("lists the experimental machines, signed as such, and finds them by the word", () => {
-    // --- The VIC-20 is experimental until its plan's step 9n
-    expect(machineRegistry.filter((m) => m.experimental).map((m) => m.machineId)).toEqual(["vic20"]);
-    const marked = catalogue;
+    // --- No machine is experimental now; the VIC-20 marked as one keeps the sign tested
+    expect(machineRegistry.filter((m) => m.experimental)).toEqual([]);
+    const marked = buildCatalogue(selectable.map((m) => (m.machineId === "vic20" ? { ...m, experimental: true } : m)));
     const vic20 = marked.filter((e) => e.machineId === "vic20");
     expect(vic20).toHaveLength(3);
     const state = createInitialState({ favorites: undefined, current: { machineId: "spp3e", modelId: "fdd1" } }, selectable);

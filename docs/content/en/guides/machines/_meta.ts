@@ -5,6 +5,7 @@ export default {
   "enterprise": "The Enterprise 64 and 128",
   "sam-coupe": "The SAM Coupé",
   "commodore-64": "The Commodore 64",
+  "vic-20": "The VIC-20",
   "southern-cross": "The Southern Cross",
   "tec-1": "The TEC-1",
   "tec-1g": "The TEC-1G",

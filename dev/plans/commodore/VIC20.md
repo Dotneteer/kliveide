@@ -1,6 +1,6 @@
 # The VIC-20 (milestone M2, Phase 9)
 
-**Status: accepted on 2026-12-29** (branch `dotneteer/vic20-plan`). The steps are §8; the
+**Status: closed on 2026-12-30: M2 is done** (accepted on 2026-12-29). The steps are §8; the
 author accepted the decisions D-9.1 to D-9.10 (§9) as recommended on 2026-12-29.
 
 Part of `COMMODORE_PLAN.md`. Research: `dev/research/commodore/VIC20.md` (cited as VIC20 §n, its open questions as
@@ -115,7 +115,7 @@ machine into the IDE early (9d), so everything after can be seen running.
 | **9k Run, Debug, export, projects** ✅ | `vic20CodePlacement.ts` (D-9.3), `.basicstart` and `.model VIC20`, `.prg`/`.d64`/`.tap`/`.crt` export, Run from disk and as a cartridge, opening `.prg` and the media files (D-9.5), the New Project template, `klive run --machine vic20`. | A new project runs and stops at a source breakpoint in each RAM configuration; the CLI e2e |
 | **9l Panels and listings** ✅ | The VIC panel (beam, geometry, matrix and character addresses, colours, voices, light pen, paddles) and a VIA panel shared with the drive's view, memory partitions, BASIC listing at the three start addresses, KERNAL names checked against this ROM, system variables, the VIC-20 virtual keyboard from its own ROM's tables. | Panels agree with the core's registers after boot; every key types what its cap shows |
 | **9m ca65** ✅ | The compiler's target from the project's machine (`-t vic20`, `vic20.lib`). cc65 has no `vic20-asm.cfg` (2026-12-29, the author's Homebrew install), so Klive brings its own small linker configuration per BASIC start. | The template builds, runs and debugs; fixtures from the installed cc65 |
-| **9n Close and ship M2** | The speed gate (10x with the drive, COMMODORE_PLAN.md §4.1), the hardware sheets, machine guide with generated screenshots, assembler reference page, machine types, landing feature, `dev/ai/commodore.md`, AGENTS.md, the competitive analysis's tables, `vic20-ide-check.cjs` in the built app, `experimental` dropped, the changeset. | Every gate of COMMODORE_PLAN.md §4.1, the slow tier and its 8-minute budget included |
+| **9n Close and ship M2** ✅ | The speed gate (10x with the drive, COMMODORE_PLAN.md §4.1), the hardware sheets, machine guide with generated screenshots, assembler reference page, machine types, landing feature, `dev/ai/commodore.md`, AGENTS.md, the competitive analysis's tables, `vic20-ide-check.cjs` in the built app, `experimental` dropped, the changeset. | Every gate of COMMODORE_PLAN.md §4.1, the slow tier and its 8-minute budget included |
 
 As built:
 - **9a** (2026-12-29): the six ROMs, copied from the author's VICE 3.9 and checked against the research pack's CRC-32s and
@@ -211,7 +211,14 @@ As built:
   BASIC starts to the end of its memory, so one source runs in every RAM configuration, as the template (`vic20/ca65`) shows. A project's own
   configuration still wins. The command line now passes the machine's configuration to the compiler, which only had its ids. The
   Settings row and the imported VICE labels (`c64.labelFiles`, whose name stays) apply to the VIC-20 too. Fixtures `vic20-1001`, `-0401` and `-1201`
-  hold ld65's output with the configuration Klive writes, and run on the core. The user docs wait for 9n (`ca65.mdx` says C64 only).
+  hold ld65's output with the configuration Klive writes, and run on the core. The user docs came with 9n.
+- **9n** (2026-12-30): the guide, the development page and the programs on it are checked on the core (`docs-examples.test.ts`), which also proves
+  that RUN/STOP with RESTORE ends a wait for a drive that was not ready. The speed gate: 19x with drive 8. The landing page lists the
+  machine from 0.73.0; it has no feature section of its own, because the page shows five and the C64's is one of them.
+
+**Open after M2.** The author's checks of the 9e reference pictures (D-9.6) and the 9f recordings; the paddles by hand in the running app; a
+real C2N's run-down time (9i); a RAM expansion chosen in Settings leaves the machine stopped, though its text says "restarts", as the other
+Settings › Machine rows do; the ROMs' annotations (D-9.9).
 
 **What depends on what.** 9b needs nothing. 9c needs 9a. 9d needs 9b and 9c. 9e, 9f, 9g, 9h and 9i are independent of each
 other after 9d, but all of them touch `vic20.c`, so they go one at a time. 9j needs 9h (the second CPU). 9k needs 9j; its

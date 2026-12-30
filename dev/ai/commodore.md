@@ -1,6 +1,6 @@
-# The Commodore 64 in Klive
+# The Commodore 64 and the VIC-20 in Klive
 
-What a session needs before working on the C64: where things are, the rules, the models, and what is open.
+What a session needs before working on either machine: where things are, the rules, the models, and what is open.
 The plans hold the full record: `dev/plans/commodore/COMMODORE_PLAN.md` (the phases and decisions D1-D16),
 `C64.md` (the machine, its models and Phase 8, §11), `IDE_INTEGRATION.md` (Phase 7, D-7.x),
 `DRIVE_1541.md`, `CPU_6502_CORE.md`, `SID_STAGE_A.md`/`SID_STAGE_B.md`. The research pack is
@@ -18,16 +18,17 @@ The plans hold the full record: `dev/plans/commodore/COMMODORE_PLAN.md` (the pha
   tape, state files, typing), `CbmDisks.ts`, `CbmTape.ts` and `cbmDriveState.ts`, which read a core through its neutral
   names (`cbmCore.ts`: `c64DiskInsert` is `diskInsert`). Shared code asks the machine (its abstract members), never
   names one. Persisted names keep the C64's (`c64DrivePanel`, `c64Cartridge`, `c64.runFromDisk`).
-- **The VIC-20** (milestone M2, in progress, `dev/plans/commodore/VIC20.md`): its core is `vic20/wasm/` (read its README),
+- **The VIC-20** (milestone M2, `dev/plans/commodore/VIC20.md`): its core is `vic20/wasm/` (read its README),
   its harness `test/harness/vic20/`, its tests `test/vic20-hw/`. The VIC is judged by real chips' dumps and xvic's pictures and recordings
   (`test/vic20-hw/xvic-references/README.md`); a real machine's report beats xvic. In the IDE it
-  is experimental until step 9n: `Vic20WasmV2Machine.ts` on `CbmMachineBase`, models in `vic20Profiles.ts`, the RAM
+  is `Vic20WasmV2Machine.ts` on `CbmMachineBase`, models in `vic20Profiles.ts`, the RAM
   expansion a machine setting (`MC_VIC20_RAM`, Settings › Machine), the cartridge a medium of its own (`MEDIA_VIC20_CARTRIDGE`,
   `Vic20CartFile.ts`), the control port's device another
   (`MC_VIC20_PORT_DEVICE`, Machine › Input). `node dev/scripts/vic20-ide-check.cjs` types BASIC, tapes, cartridges, the debugger, a state file and projects in
   the running app (`projects`: only those; `panels`: the virtual keyboard, the panels and the listings); `dev/scripts/vic20-tape-oracle.ts` exchanges tapes with xvic; `cbm-disk-ide-check.cjs vic20` (or `c64`) checks drive 8 there.
   Its placement rules are `src/common/commodore/vic20CodePlacement.ts`, keyed by the RAM blocks; Run refuses code the RAM does not fit and never
-  changes the machine, but opening a `.prg` does. `dev/scripts/vic20-export-oracle.ts` starts the exports on xvic.
+  changes the machine, but opening a `.prg` does. `dev/scripts/vic20-export-oracle.ts` starts the exports on xvic. The user docs' tables and programs are
+  checked on the core by `test/vic20-hw/docs-examples.test.ts`: change the page and the test sees it.
 - **Shared by both machines' views:** the virtual keyboard (`CbmKeyboard.tsx`; a machine gives a `CbmKeyboardModel` and its colour tokens; the
   legends are generated from the ROMs by `dev/scripts/cbm-key-legends.cjs`), the VIA rows (`CbmViaSections.tsx`, also the
   drive's), the BASIC listing (`cbmBasicListing.ts`), the KERNAL's names (`kernalJumpTable.ts`, one table per machine).
@@ -79,4 +80,4 @@ BASIC, so Run and programs are refused there (D-8.4-D-8.6). PAL-M (6573) stays h
 ## Open
 
 `C64.md` §11 lists Phase 8's steps; the VIC-II's open items are in the core README; the known-failure lists
-say which testprogs still fail.
+say which testprogs still fail. The VIC-20's open items: `VIC20.md` §8 ("Open after M2") and §12.

@@ -922,10 +922,9 @@ export const machineRegistry: MachineInfo[] = withCpuDescriptors([
     }
   },
   {
-    // --- `dev/plans/commodore/VIC20.md`: the VIC-20 and the VIC-1001, being built (step 9n takes `experimental` off)
+    // --- `dev/plans/commodore/VIC20.md`: the VIC-20 and the VIC-1001 (milestone M2)
     machineId: MI_VIC20,
     displayName: "VIC-20",
-    experimental: true,
     charSet: PetsciiChars,
     features: {
       [MF_INJECT_SUPPORT]: true,

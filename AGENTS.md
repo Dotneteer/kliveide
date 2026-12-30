@@ -503,6 +503,20 @@ merely uncoloured, which no route diff can see.
   hardware tests go in `test/c64-hw/`. The VICE testprogs (`npm run cbm-tests:fetch -- vice`, never committed)
   are pinned by pass lists that only grow and known-failure lists (`wasm/*-testprogs-{pass,known}.txt`).
 
+## VIC-20
+
+- One C/WASM core runs the VIC-20 and the VIC-1001 with drive 8 (machine `vic20`, models `vic20-pal`, `vic20-ntsc`, `vic1001`,
+  `.model VIC20`): `src/emu/machines/commodore/vic20/wasm/` - read its `README.md` first, then `dev/ai/commodore.md` (what it
+  shares with the C64). The decisions and as-built notes are `dev/plans/commodore/VIC20.md`.
+- Shared Commodore code (`CbmMachineBase.ts`, `common/wasm/`, the menus, `CbmKeyboard.tsx`) asks the machine and never names one:
+  a change there runs both machines' suites. Settings and media ids that say `c64` stay as they are.
+- Provenance (D1) as the C64's. The VIC is judged by dumps of real chips, then by xvic's pictures and recordings, run as an
+  oracle (`test/vic20-hw/xvic-references/README.md`).
+- The RAM expansion is a machine setting (`MC_VIC20_RAM`), and BASIC's start and the screen follow it: the placement rules are
+  one module, `src/common/commodore/vic20CodePlacement.ts`, shared by Run, the exports, ca65 and opening a `.prg`.
+- Test with the harness in `test/harness/vic20/`; hardware tests go in `test/vic20-hw/`. `dev/scripts/vic20-ide-check.cjs` checks
+  the running IDE. The core has a size limit (`npm run check:vic20-wasm-size`).
+
 ## ROM Annotations (reverse engineering the ROMs)
 
 - The shipped ROM sidecars (`src/public/roms/*.rom.dis`) are written from scratch: **read
