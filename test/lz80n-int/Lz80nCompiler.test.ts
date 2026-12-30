@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { LZ80N_SETUP_ERROR_CODE } from "@main/lz80n-integration/lz80n-config";
 import { parseLz80nDiagnostics } from "@main/lz80n-integration/lz80n-diagnostics";
 import { resolveLz80nExecutable } from "@main/lz80n-integration/lz80n-resolver";
-import { Lz80nCompiler } from "@main/lz80n-integration/Lz80nCompiler";
+import { lineCanHaveBreakpoint, Lz80nCompiler } from "@main/lz80n-integration/Lz80nCompiler";
 import { createCompilerRegistry } from "@main/compiler-integration/compiler-registry";
 import { isInjectableCompilerOutput } from "@renderer/appIde/utils/compiler-utils";
 import { replay, replayProject } from "./lz80ncReplay";
@@ -31,7 +31,7 @@ describe("Lz80nCompiler", () => {
     const { compiler, source, project, runner } = setup();
     const result = (await compiler.compileFile(source("hello"))) as any;
     const nex = path.join(project, "_klive", "lz80n", "build", "hello.nex");
-    expect(runner.calls).toEqual([[source("hello"), "-o", nex]]);
+    expect(runner.calls).toEqual([[source("hello"), "-o", nex, "--debug"]]);
     expect(runner.cwds).toEqual([path.join(project, "code")]);
     expect(result.errors).toEqual([]);
     expect(isInjectableCompilerOutput(result)).toBeTruthy();
@@ -39,13 +39,56 @@ describe("Lz80nCompiler", () => {
     expect(Buffer.from(result.prebuiltNex).equals(fs.readFileSync(nex))).toBe(true);
     expect(result.entryAddress).toBeGreaterThanOrEqual(0x4000);
     expect(result.segments.reduce((n: number, s: any) => n + s.emittedCode.length, 0)).toBeGreaterThan(1000);
-    expect(result.sourceFileList).toEqual([]);
   });
 
   it("passes -O0 when the project turns the optimisation off", async () => {
     const { compiler, source, runner } = setup(replay(), "zxnext", { optimize: false });
     await compiler.compileFile(source("hello"));
-    expect(runner.calls[0].at(-1)).toBe("-O0");
+    expect(runner.calls[0]).toContain("-O0");
+  });
+
+  it("builds for debugging without optimization and hands over the debug information", async () => {
+    const { compiler, source, runner } = setup();
+    const result = (await compiler.compileFile(source("debug"), undefined, "debug")) as any;
+    expect(result.errors).toEqual([]);
+    expect(runner.calls[0].slice(3)).toEqual(["-O0", "--debug"]);
+    expect(result.compilerName).toBe("LZ80N");
+    // --- The project's own names, though lz80nc writes real paths (a temporary folder is a link on macOS)
+    const files = [source("debug"), source("lib/shapes")];
+    expect(result.sourceFileList.map((f: any) => f.filename)).toEqual(files.map((f) => f.replaceAll("\\", "/")));
+    expect(result.sourceLevelDebug.language).toBe("lz80n");
+    expect(result.listFileItems.length).toBe(result.sourceLevelDebug.statements.length);
+    expect(result.traceOutput.some((l: string) => /\d+ statements/.test(l))).toBe(true);
+  });
+
+  it("builds without debug information when the file is missing, foreign or of another version", async () => {
+    const reason = async (debugFile: (text: string) => string | undefined) => {
+      const { compiler, source } = setup(replay({ debugFile }));
+      const result = (await compiler.compileFile(source("debug"), undefined, "debug")) as any;
+      expect(result.errors).toHaveLength(1);
+      expect(result.errors[0].isWarning).toBe(true);
+      expect(result.sourceLevelDebug).toBeUndefined();
+      expect(result.prebuiltNex.length).toBeGreaterThan(0);
+      return result.errors[0].message;
+    };
+    expect(await reason(() => undefined)).toMatch(/not written/);
+    expect(await reason(() => "{")).toMatch(/JSON/);
+    expect(await reason((t) => t.replace(/"version": *1/, '"version": 2'))).toMatch(/version is 2/);
+    expect(await reason((t) => t.replace(/"nexFnv1a": *\d+/, '"nexFnv1a": 1'))).toMatch(/another build/);
+  });
+
+  it("works with a compiler from before the debug information", async () => {
+    for (const version of ["2.1.0", ""]) {
+      const { compiler, source, runner } = setup(replay({ version }));
+      const run = (await compiler.compileFile(source("hello"))) as any;
+      expect(runner.calls[0].slice(3)).toEqual([]);
+      expect(run.errors).toEqual([]);
+      const debug = (await compiler.compileFile(source("hello"), undefined, "debug")) as any;
+      expect(debug.errors).toHaveLength(1);
+      expect(debug.errors[0]).toMatchObject({ isWarning: true });
+      expect(debug.errors[0].message).toContain("2.2.0");
+      expect(debug.prebuiltNex.length).toBeGreaterThan(0);
+    }
   });
 
   it("locates errors in the LZ80N source, columns from 0", async () => {
@@ -57,8 +100,17 @@ describe("Lz80nCompiler", () => {
     ]);
   });
 
-  it("links an assembler error to the generated assembly and says so", async () => {
-    const { compiler, source, project } = setup();
+  it("locates an assembler error in the LZ80N source", async () => {
+    const { compiler, source } = setup();
+    const { errors } = await compiler.compileFile(source("asm"));
+    expect(errors.map((e) => [e.errorCode, e.filename, e.line, e.startColumn])).toEqual([
+      ["LZ80N", source("asm"), 3, 4],
+      ["LZ80N", source("asm"), 4, 4]
+    ]);
+  });
+
+  it("links a 2.1.0 assembler error to the generated assembly and says so", async () => {
+    const { compiler, source, project } = setup(replay({ version: "2.1.0" }));
     const { errors } = await compiler.compileFile(source("asm"));
     expect(errors.map((e) => [e.errorCode, e.filename, e.line])).toEqual([
       ["LZ80N-ASM", path.join(project, "_klive", "lz80n", "build", "asm.asm"), 39],
@@ -67,8 +119,15 @@ describe("Lz80nCompiler", () => {
     expect(errors[0].message).toBe("unknown instruction `frob` (in the assembly generated from the LZ80N source: frob b)");
   });
 
-  it("checks in a folder of its own and reports only located errors", async () => {
-    const { compiler, source, project } = setup();
+  it("checks without writing anything", async () => {
+    const { compiler, source, runner } = setup();
+    expect((await compiler.checkFile(source("names"))).errors).toHaveLength(2);
+    expect((await compiler.checkFile(source("hello"))).errors).toEqual([]);
+    expect(runner.calls[0]).toEqual([source("names"), "--check"]);
+  });
+
+  it("checks with 2.1.0 in a folder of its own and reports only located errors", async () => {
+    const { compiler, source, project } = setup(replay({ version: "2.1.0" }));
     expect((await compiler.checkFile(source("names"))).errors).toHaveLength(2);
     expect(fs.existsSync(path.join(project, "_klive", "lz80n", "check"))).toBe(true);
     expect(fs.existsSync(path.join(project, "_klive", "lz80n", "build"))).toBe(false);
@@ -116,6 +175,17 @@ describe("Lz80nCompiler", () => {
   it("puts the compiler's memory note into the build output", async () => {
     const { compiler, source } = setup(replay({ stdout: "wrote x\nnote: this program needs a 2 MB Next" }));
     expect((await compiler.compileFile(source("hello"))).traceOutput).toContain("LZ80N: this program needs a 2 MB Next");
+  });
+});
+
+describe("lineCanHaveBreakpoint", () => {
+  it("leaves out lines that only declare or open something", () => {
+    for (const line of ["", "  -- note", "; note", "function f()", "  asm", "struct P", 'include "a.lz80n"', "const N = 1", "else"]) {
+      expect([line, lineCanHaveBreakpoint(line)]).toEqual([line, false]);
+    }
+    for (const line of ["x = 1", "end", "  elseif a then", "ld a,2", "word w = 1", "functions = 2"]) {
+      expect([line, lineCanHaveBreakpoint(line)]).toEqual([line, true]);
+    }
   });
 });
 

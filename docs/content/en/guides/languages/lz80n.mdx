@@ -1,25 +1,18 @@
 ---
-description: "Write ZX Spectrum Next programs in LZ80N, a Lua-like language: set up its compiler from Klive, then build, run and export them, with compile errors shown in your source."
+description: "Write ZX Spectrum Next programs in LZ80N, a Lua-like language: set up its compiler from Klive, then build, run, export and debug them in their own source."
 ---
-
-import { Callout } from 'nextra/components'
 
 # LZ80N
 
 [LZ80N](https://github.com/zstarczali/LZ80N) is a compiled language for the ZX Spectrum Next. It looks
 like Lua, has typed variables, functions, records and classes, and its compiler, `lz80nc`, writes a
-`.nex` file. In Klive you edit `.lz80n` files with syntax colouring, build them with Run or Export, and
-jump from an error in the Problems view to its line in your source.
+`.nex` file. In Klive you edit `.lz80n` files with syntax colouring, build them with Run or Export,
+jump from an error in the Problems view to its line, and debug the program in its own source.
 
 *Applies to: the ZX Spectrum Next.*
 
 LZ80N is not part of Klive: install it, or let Klive download it, before you use it. Klive needs
-LZ80N 2.1.0 or later.
-
-<Callout type="warning" emoji="💡">
-Klive cannot debug LZ80N programs at source level yet: `.lz80n` files take no breakpoints, and stepping
-does not follow your source. See [Debugging](#debugging) for what does work.
-</Callout>
+LZ80N 2.1.0 or later, and 2.2.0 or later for debugging.
 
 ## Setting up LZ80N
 
@@ -90,7 +83,7 @@ assembly it generated there (`_klive/lz80n/build/main.asm`), which you can open 
 program became.
 
 **Optimize the program** in **Settings › Integrations** is on by default; turn it off to compile with
-`-O0`. It is saved in the project.
+`-O0`. It is saved in the project. **Debug** always compiles without optimization.
 
 ## Compile errors
 
@@ -98,18 +91,38 @@ Errors and warnings appear in the Build output and the Problems view. Click one 
 the build root or in an included file. Klive also checks the open project's program in the background
 ([Background compilation](/en/guides/projects/background-compilation/)) and marks the errors in the editor.
 
-The compiler generates Z80 assembly and has it assembled in a second step. A mistake that only this
-step finds, such as one in an `asm` block, is reported with the line of the generated `.asm` file: click
-it to open that file.
+A mistake in an `asm` block is shown at its line too. LZ80N 2.1 reports it with the line of the generated
+`.asm` file instead: click it to open that file.
 
 ## Debugging
 
-LZ80N 2.1 writes no debug information that would connect the machine code with your source, so
-breakpoints, stepping and variables are not available in `.lz80n` files. **Debug** starts the program
-with a warning that it has no debug information.
+Debugging needs LZ80N 2.2.0 or later. With an older compiler, **Debug** runs the program with a warning, and the
+[disassembly and its breakpoints](/en/guides/debugging/run-debug/) are what you have.
 
-The tools that work on the running machine are all there: [the disassembly and its
-breakpoints](/en/guides/debugging/run-debug/), the memory and register views, and the Next's own panels.
+Set a breakpoint on a line of a `.lz80n` file, the main one or an included one, and press **Debug**. When the
+program stops there:
+
+- **The step commands follow your source**, one statement at a time, into and out of functions and methods. The
+  code of LZ80N's own library runs through, because its source is not on your computer. In an `asm` block each
+  instruction is a step.
+- **The [Call Stack](/en/guides/debugging/call-stack-variables/)** lists the functions that called each other, also
+  when LZ80N placed them in different memory banks, and the interrupt handler you stopped in, with the code it
+  interrupted.
+- **The Variables panel** shows globals, constants, parameters and locals with their LZ80N types. Records, class
+  instances and arrays expand, `far` arrays included. Every call of a recursive function shows its own values.
+- **Watches** take LZ80N expressions, such as `balls[i].pos.x`, `score > 100 and lives == 1` or
+  `name .. "!"`. They can use `abs`, `min`, `max`, `clamp`, `round`, `len` and the type conversions, but cannot call
+  the functions of your program.
+
+Things to know:
+
+- Blocks have no recorded end, so a variable declared in a loop or an `if` is still listed after it. When a
+  function has several variables of one name, the panel shows the one declared last before the current line.
+- `far` arrays and strings can be read but not changed in the panel.
+- **Run** and **Export** builds are optimized unless you turn that off, and in an optimized program some statements
+  have no code to stop at, and a variable's latest value may still be in a register.
+- An exported `.nex` file has its debug information beside it (`<name>.nex.kbasic-debug.json`), so
+  [`nex-run -d`](/en/guides/next/nex-files/) debugs it in its source as well.
 
 ## From the command line
 

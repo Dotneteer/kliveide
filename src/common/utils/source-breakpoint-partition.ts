@@ -58,6 +58,18 @@ export function resolvedPartitionFor(
 }
 
 /**
+ * The partition a source line's code is in: its segment's, or, for a line without a segment, the one its
+ * compiler gave (LZ80N lists 8K pages, which its `.nex` banks do not place at an address).
+ */
+export function lineItemPartition(
+  item: { address: number; segmentIndex?: number; partition?: number },
+  segments: readonly BankedSegmentInfo[] | undefined,
+  machineId: string | undefined
+): number | undefined {
+  return item.segmentIndex === undefined ? item.partition : resolvedPartitionFor(segments?.[item.segmentIndex], item.address, machineId);
+}
+
+/**
  * How far into its 16K bank a line sits.
  *
  * Derived from the segment's own start rather than assumed to be `address & 0x3FFF`: the two agree

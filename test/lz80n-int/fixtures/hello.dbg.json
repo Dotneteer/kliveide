@@ -1,0 +1,27 @@
+{
+  "format": "lz80n-debug", "version": 1, "compiler": "2.2.0", "optimized": true,
+  "nexSize": 16896, "nexFnv1a": 3498019460,
+  "files": [
+    { "path": "@SRC@/hello.lz80n" }
+  ],
+  "statements": [
+    { "file": 0, "line": 6, "col": 1, "start": 32837, "end": 32850, "page": 4, "asm": false },
+    { "file": 0, "line": 7, "col": 5, "start": 32850, "end": 32874, "page": 4, "asm": false },
+    { "file": 0, "line": 6, "col": 1, "start": 32874, "end": 32886, "page": 4, "asm": false },
+    { "file": 0, "line": 11, "col": 5, "start": 32886, "end": 32889, "page": 4, "asm": false },
+    { "file": 0, "line": 10, "col": 1, "start": 32889, "end": 32892, "page": 4, "asm": false },
+    { "file": 0, "line": 3, "col": 5, "start": 32892, "end": 32902, "page": 4, "asm": false }
+  ],
+  "functions": [
+    { "name": "square", "file": 0, "line": 2, "endLine": 4, "address": 32892, "page": 4, "banked": false, "mainPart": false, "interrupt": false, "returns": "word" }
+  ],
+  "variables": [
+    { "name": "x", "kind": "parameter", "function": "square", "type": "byte", "dims": [], "byRef": false, "file": 0, "line": 2, "address": 36125 },
+    { "name": "i", "kind": "local", "function": null, "type": "byte", "dims": [], "byRef": false, "file": 0, "line": 6, "address": 36126 }
+  ],
+  "constants": [],
+  "structs": [],
+  "calls": [
+    { "return": 32868, "page": 4, "to": "square" }
+  ]
+}

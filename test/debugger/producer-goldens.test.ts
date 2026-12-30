@@ -9,13 +9,14 @@ import { adaptBorielDebugInfo } from "@main/boriel-integration/dbg-adapter";
 import { adaptZ88dkDebugInfo } from "@main/z88dk-integration/z88dk-debug-adapter";
 import { parseZ88dkMap, projectFileTest, z88dkLineDebug, z88dkLineRecords } from "@main/z88dk-integration/z88dk-map";
 
+import { loadProgram } from "../lz80n-int/debugProgram";
 import { compileBasic } from "../kbasic/codegen/run-kit";
 
 /**
  * The source-level debug information every producer writes, kept in full so a change to the model shows as a readable
  * diff: Klive BASIC (a few
  * corpus programs covering routines, GOSUB, ON ... GOSUB and CODEBANK), Boriel BASIC (the zxbc
- * fixtures) and z88dk C (the zx-hello fixture). `DEBUG_GOLDENS_UPDATE=1` re-records them.
+ * fixtures), z88dk C (the zx-hello fixture) and LZ80N (its debugger fixture, with resident and with banked functions). `DEBUG_GOLDENS_UPDATE=1` re-records them.
  */
 const GOLDENS = path.join(__dirname, "goldens");
 const ROOT = path.resolve(__dirname, "../..");
@@ -58,6 +59,10 @@ describe("source-level debug information of every producer", () => {
 
   for (const [name, arch] of [["calls", "zx48k"], ["calls-next", "zxnext"], ["arrays", "zx48k"], ["runtime-error", "zx48k"]]) {
     it(`Boriel BASIC: ${name}`, () => check(`boriel-${name}`, boriel(name, arch)));
+  }
+
+  for (const name of ["debug", "banked"]) {
+    it(`LZ80N: ${name}`, () => check(`lz80n-${name}`, loadProgram(name).sourceLevelDebug));
   }
 
   it("z88dk C: zx-hello", () => {

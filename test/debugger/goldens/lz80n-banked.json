@@ -1,0 +1,2256 @@
+{
+ "language": "lz80n",
+ "files": [
+  {
+   "index": 0,
+   "filename": "<root>/test/lz80n-int/fixtures/debug.lz80n"
+  },
+  {
+   "index": 1,
+   "filename": "<root>/test/lz80n-int/fixtures/lib/shapes.lz80n"
+  }
+ ],
+ "statements": [
+  {
+   "index": 0,
+   "fileIndex": 0,
+   "startLine": 45,
+   "startColumn": 4,
+   "endLine": 45,
+   "endColumn": 28,
+   "startAddress": 16384,
+   "endAddress": 16422,
+   "partition": 32,
+   "kind": "other",
+   "callableIndex": 2
+  },
+  {
+   "index": 1,
+   "fileIndex": 0,
+   "startLine": 31,
+   "startColumn": 4,
+   "endLine": 31,
+   "endColumn": 19,
+   "startAddress": 16384,
+   "endAddress": 16393,
+   "partition": 33,
+   "kind": "other",
+   "callableIndex": 3
+  },
+  {
+   "index": 2,
+   "fileIndex": 0,
+   "startLine": 77,
+   "startColumn": 4,
+   "endLine": 77,
+   "endColumn": 29,
+   "startAddress": 16384,
+   "endAddress": 16403,
+   "partition": 34,
+   "kind": "other",
+   "callableIndex": 4
+  },
+  {
+   "index": 3,
+   "fileIndex": 0,
+   "startLine": 23,
+   "startColumn": 4,
+   "endLine": 23,
+   "endColumn": 23,
+   "startAddress": 16384,
+   "endAddress": 16391,
+   "partition": 35,
+   "kind": "other",
+   "callableIndex": 5
+  },
+  {
+   "index": 4,
+   "fileIndex": 0,
+   "startLine": 75,
+   "startColumn": 0,
+   "endLine": 75,
+   "endColumn": 15,
+   "startAddress": 16384,
+   "endAddress": 16394,
+   "partition": 36,
+   "kind": "other",
+   "callableIndex": 6
+  },
+  {
+   "index": 5,
+   "fileIndex": 1,
+   "startLine": 17,
+   "startColumn": 8,
+   "endLine": 17,
+   "endColumn": 23,
+   "startAddress": 16384,
+   "endAddress": 16404,
+   "partition": 37,
+   "kind": "other",
+   "callableIndex": 7
+  },
+  {
+   "index": 6,
+   "fileIndex": 0,
+   "startLine": 53,
+   "startColumn": 4,
+   "endLine": 53,
+   "endColumn": 38,
+   "startAddress": 16384,
+   "endAddress": 16406,
+   "partition": 38,
+   "kind": "other",
+   "callableIndex": 8
+  },
+  {
+   "index": 7,
+   "fileIndex": 0,
+   "startLine": 58,
+   "startColumn": 8,
+   "endLine": 58,
+   "endColumn": 14,
+   "startAddress": 16384,
+   "endAddress": 16386,
+   "partition": 39,
+   "kind": "asm",
+   "callableIndex": 9
+  },
+  {
+   "index": 8,
+   "fileIndex": 0,
+   "startLine": 60,
+   "startColumn": 8,
+   "endLine": 60,
+   "endColumn": 11,
+   "startAddress": 16386,
+   "endAddress": 16387,
+   "partition": 39,
+   "kind": "asm",
+   "callableIndex": 9
+  },
+  {
+   "index": 9,
+   "fileIndex": 0,
+   "startLine": 62,
+   "startColumn": 0,
+   "endLine": 62,
+   "endColumn": 3,
+   "startAddress": 16387,
+   "endAddress": 16388,
+   "partition": 39,
+   "kind": "other",
+   "callableIndex": 9
+  },
+  {
+   "index": 10,
+   "fileIndex": 0,
+   "startLine": 24,
+   "startColumn": 4,
+   "endLine": 24,
+   "endColumn": 18,
+   "startAddress": 16391,
+   "endAddress": 16403,
+   "partition": 35,
+   "kind": "other",
+   "callableIndex": 5
+  },
+  {
+   "index": 11,
+   "fileIndex": 0,
+   "startLine": 32,
+   "startColumn": 8,
+   "endLine": 32,
+   "endColumn": 22,
+   "startAddress": 16393,
+   "endAddress": 16404,
+   "partition": 33,
+   "kind": "other",
+   "callableIndex": 3
+  },
+  {
+   "index": 12,
+   "fileIndex": 0,
+   "startLine": 76,
+   "startColumn": 4,
+   "endLine": 76,
+   "endColumn": 10,
+   "startAddress": 16394,
+   "endAddress": 16408,
+   "partition": 36,
+   "kind": "other",
+   "callableIndex": 6
+  },
+  {
+   "index": 13,
+   "fileIndex": 0,
+   "startLine": 78,
+   "startColumn": 8,
+   "endLine": 78,
+   "endColumn": 27,
+   "startAddress": 16403,
+   "endAddress": 16409,
+   "partition": 34,
+   "kind": "other",
+   "callableIndex": 4
+  },
+  {
+   "index": 14,
+   "fileIndex": 0,
+   "startLine": 25,
+   "startColumn": 8,
+   "endLine": 25,
+   "endColumn": 16,
+   "startAddress": 16403,
+   "endAddress": 16410,
+   "partition": 35,
+   "kind": "other",
+   "callableIndex": 5
+  },
+  {
+   "index": 15,
+   "fileIndex": 0,
+   "startLine": 33,
+   "startColumn": 12,
+   "endLine": 33,
+   "endColumn": 24,
+   "startAddress": 16404,
+   "endAddress": 16423,
+   "partition": 33,
+   "kind": "other",
+   "callableIndex": 3
+  },
+  {
+   "index": 16,
+   "fileIndex": 1,
+   "startLine": 18,
+   "startColumn": 8,
+   "endLine": 18,
+   "endColumn": 25,
+   "startAddress": 16404,
+   "endAddress": 16412,
+   "partition": 37,
+   "kind": "other",
+   "callableIndex": 7
+  },
+  {
+   "index": 17,
+   "fileIndex": 0,
+   "startLine": 54,
+   "startColumn": 0,
+   "endLine": 54,
+   "endColumn": 3,
+   "startAddress": 16406,
+   "endAddress": 16407,
+   "partition": 38,
+   "kind": "other",
+   "callableIndex": 8
+  },
+  {
+   "index": 18,
+   "fileIndex": 0,
+   "startLine": 79,
+   "startColumn": 8,
+   "endLine": 79,
+   "endColumn": 37,
+   "startAddress": 16409,
+   "endAddress": 16422,
+   "partition": 34,
+   "kind": "other",
+   "callableIndex": 4
+  },
+  {
+   "index": 19,
+   "fileIndex": 0,
+   "startLine": 27,
+   "startColumn": 4,
+   "endLine": 27,
+   "endColumn": 31,
+   "startAddress": 16410,
+   "endAddress": 16461,
+   "partition": 35,
+   "kind": "other",
+   "callableIndex": 5
+  },
+  {
+   "index": 20,
+   "fileIndex": 0,
+   "startLine": 86,
+   "startColumn": 4,
+   "endLine": 86,
+   "endColumn": 28,
+   "startAddress": 16411,
+   "endAddress": 16427,
+   "partition": 36,
+   "kind": "other",
+   "callableIndex": 6
+  },
+  {
+   "index": 21,
+   "fileIndex": 1,
+   "startLine": 19,
+   "startColumn": 4,
+   "endLine": 19,
+   "endColumn": 7,
+   "startAddress": 16412,
+   "endAddress": 16413,
+   "partition": 37,
+   "kind": "other",
+   "callableIndex": 7
+  },
+  {
+   "index": 22,
+   "fileIndex": 0,
+   "startLine": 46,
+   "startColumn": 4,
+   "endLine": 46,
+   "endColumn": 22,
+   "startAddress": 16422,
+   "endAddress": 16429,
+   "partition": 32,
+   "kind": "other",
+   "callableIndex": 2
+  },
+  {
+   "index": 23,
+   "fileIndex": 0,
+   "startLine": 80,
+   "startColumn": 8,
+   "endLine": 80,
+   "endColumn": 29,
+   "startAddress": 16422,
+   "endAddress": 16427,
+   "partition": 34,
+   "kind": "other",
+   "callableIndex": 4
+  },
+  {
+   "index": 24,
+   "fileIndex": 0,
+   "startLine": 34,
+   "startColumn": 17,
+   "endLine": 34,
+   "endColumn": 26,
+   "startAddress": 16423,
+   "endAddress": 16431,
+   "partition": 33,
+   "kind": "other",
+   "callableIndex": 3
+  },
+  {
+   "index": 25,
+   "fileIndex": 0,
+   "startLine": 81,
+   "startColumn": 8,
+   "endLine": 81,
+   "endColumn": 29,
+   "startAddress": 16427,
+   "endAddress": 16435,
+   "partition": 34,
+   "kind": "other",
+   "callableIndex": 4
+  },
+  {
+   "index": 26,
+   "fileIndex": 0,
+   "startLine": 87,
+   "startColumn": 4,
+   "endLine": 87,
+   "endColumn": 20,
+   "startAddress": 16427,
+   "endAddress": 16447,
+   "partition": 36,
+   "kind": "other",
+   "callableIndex": 6
+  },
+  {
+   "index": 27,
+   "fileIndex": 0,
+   "startLine": 47,
+   "startColumn": 8,
+   "endLine": 47,
+   "endColumn": 24,
+   "startAddress": 16429,
+   "endAddress": 16437,
+   "partition": 32,
+   "kind": "other",
+   "callableIndex": 2
+  },
+  {
+   "index": 28,
+   "fileIndex": 0,
+   "startLine": 35,
+   "startColumn": 12,
+   "endLine": 35,
+   "endColumn": 17,
+   "startAddress": 16431,
+   "endAddress": 16437,
+   "partition": 33,
+   "kind": "other",
+   "callableIndex": 3
+  },
+  {
+   "index": 29,
+   "fileIndex": 0,
+   "startLine": 82,
+   "startColumn": 13,
+   "endLine": 82,
+   "endColumn": 22,
+   "startAddress": 16435,
+   "endAddress": 16447,
+   "partition": 34,
+   "kind": "other",
+   "callableIndex": 4
+  },
+  {
+   "index": 30,
+   "fileIndex": 0,
+   "startLine": 49,
+   "startColumn": 4,
+   "endLine": 49,
+   "endColumn": 44,
+   "startAddress": 16437,
+   "endAddress": 16553,
+   "partition": 32,
+   "kind": "other",
+   "callableIndex": 2
+  },
+  {
+   "index": 31,
+   "fileIndex": 0,
+   "startLine": 37,
+   "startColumn": 12,
+   "endLine": 37,
+   "endColumn": 21,
+   "startAddress": 16437,
+   "endAddress": 16442,
+   "partition": 33,
+   "kind": "other",
+   "callableIndex": 3
+  },
+  {
+   "index": 32,
+   "fileIndex": 0,
+   "startLine": 31,
+   "startColumn": 4,
+   "endLine": 31,
+   "endColumn": 19,
+   "startAddress": 16442,
+   "endAddress": 16454,
+   "partition": 33,
+   "kind": "other",
+   "callableIndex": 3
+  },
+  {
+   "index": 33,
+   "fileIndex": 0,
+   "startLine": 83,
+   "startColumn": 8,
+   "endLine": 83,
+   "endColumn": 31,
+   "startAddress": 16447,
+   "endAddress": 16454,
+   "partition": 34,
+   "kind": "other",
+   "callableIndex": 4
+  },
+  {
+   "index": 34,
+   "fileIndex": 0,
+   "startLine": 75,
+   "startColumn": 0,
+   "endLine": 75,
+   "endColumn": 15,
+   "startAddress": 16447,
+   "endAddress": 16460,
+   "partition": 36,
+   "kind": "other",
+   "callableIndex": 6
+  },
+  {
+   "index": 35,
+   "fileIndex": 0,
+   "startLine": 40,
+   "startColumn": 4,
+   "endLine": 40,
+   "endColumn": 26,
+   "startAddress": 16454,
+   "endAddress": 16470,
+   "partition": 33,
+   "kind": "other",
+   "callableIndex": 3
+  },
+  {
+   "index": 36,
+   "fileIndex": 0,
+   "startLine": 84,
+   "startColumn": 8,
+   "endLine": 84,
+   "endColumn": 24,
+   "startAddress": 16454,
+   "endAddress": 16463,
+   "partition": 34,
+   "kind": "other",
+   "callableIndex": 4
+  },
+  {
+   "index": 37,
+   "fileIndex": 0,
+   "startLine": 28,
+   "startColumn": 0,
+   "endLine": 28,
+   "endColumn": 3,
+   "startAddress": 16461,
+   "endAddress": 16462,
+   "partition": 35,
+   "kind": "other",
+   "callableIndex": 5
+  },
+  {
+   "index": 38,
+   "fileIndex": 0,
+   "startLine": 41,
+   "startColumn": 4,
+   "endLine": 41,
+   "endColumn": 18,
+   "startAddress": 16470,
+   "endAddress": 16479,
+   "partition": 33,
+   "kind": "other",
+   "callableIndex": 3
+  },
+  {
+   "index": 39,
+   "fileIndex": 0,
+   "startLine": 42,
+   "startColumn": 0,
+   "endLine": 42,
+   "endColumn": 3,
+   "startAddress": 16479,
+   "endAddress": 16480,
+   "partition": 33,
+   "kind": "other",
+   "callableIndex": 3
+  },
+  {
+   "index": 40,
+   "fileIndex": 0,
+   "startLine": 50,
+   "startColumn": 0,
+   "endLine": 50,
+   "endColumn": 3,
+   "startAddress": 16553,
+   "endAddress": 16554,
+   "partition": 32,
+   "kind": "other",
+   "callableIndex": 2
+  },
+  {
+   "index": 41,
+   "fileIndex": 0,
+   "startLine": 6,
+   "startColumn": 0,
+   "endLine": 6,
+   "endColumn": 14,
+   "startAddress": 32840,
+   "endAddress": 32846,
+   "kind": "other",
+   "callableIndex": 0
+  },
+  {
+   "index": 42,
+   "fileIndex": 0,
+   "startLine": 7,
+   "startColumn": 0,
+   "endLine": 7,
+   "endColumn": 17,
+   "startAddress": 32846,
+   "endAddress": 32851,
+   "kind": "other",
+   "callableIndex": 0
+  },
+  {
+   "index": 43,
+   "fileIndex": 0,
+   "startLine": 8,
+   "startColumn": 0,
+   "endLine": 8,
+   "endColumn": 21,
+   "startAddress": 32851,
+   "endAddress": 32860,
+   "kind": "other",
+   "callableIndex": 0
+  },
+  {
+   "index": 44,
+   "fileIndex": 0,
+   "startLine": 9,
+   "startColumn": 0,
+   "endLine": 9,
+   "endColumn": 18,
+   "startAddress": 32860,
+   "endAddress": 32866,
+   "kind": "other",
+   "callableIndex": 0
+  },
+  {
+   "index": 45,
+   "fileIndex": 0,
+   "startLine": 10,
+   "startColumn": 0,
+   "endLine": 10,
+   "endColumn": 20,
+   "startAddress": 32866,
+   "endAddress": 32879,
+   "kind": "other",
+   "callableIndex": 0
+  },
+  {
+   "index": 46,
+   "fileIndex": 0,
+   "startLine": 11,
+   "startColumn": 0,
+   "endLine": 11,
+   "endColumn": 18,
+   "startAddress": 32879,
+   "endAddress": 32892,
+   "kind": "other",
+   "callableIndex": 0
+  },
+  {
+   "index": 47,
+   "fileIndex": 0,
+   "startLine": 12,
+   "startColumn": 0,
+   "endLine": 12,
+   "endColumn": 14,
+   "startAddress": 32892,
+   "endAddress": 32897,
+   "kind": "other",
+   "callableIndex": 0
+  },
+  {
+   "index": 48,
+   "fileIndex": 0,
+   "startLine": 16,
+   "startColumn": 0,
+   "endLine": 16,
+   "endColumn": 15,
+   "startAddress": 32897,
+   "endAddress": 32903,
+   "kind": "other",
+   "callableIndex": 0
+  },
+  {
+   "index": 49,
+   "fileIndex": 0,
+   "startLine": 64,
+   "startColumn": 0,
+   "endLine": 64,
+   "endColumn": 23,
+   "startAddress": 32903,
+   "endAddress": 32912,
+   "kind": "other",
+   "callableIndex": 0
+  },
+  {
+   "index": 50,
+   "fileIndex": 0,
+   "startLine": 65,
+   "startColumn": 4,
+   "endLine": 65,
+   "endColumn": 23,
+   "startAddress": 32912,
+   "endAddress": 32928,
+   "kind": "other",
+   "callableIndex": 0
+  },
+  {
+   "index": 51,
+   "fileIndex": 0,
+   "startLine": 64,
+   "startColumn": 0,
+   "endLine": 64,
+   "endColumn": 23,
+   "startAddress": 32928,
+   "endAddress": 32940,
+   "kind": "other",
+   "callableIndex": 0
+  },
+  {
+   "index": 52,
+   "fileIndex": 0,
+   "startLine": 67,
+   "startColumn": 0,
+   "endLine": 67,
+   "endColumn": 20,
+   "startAddress": 32940,
+   "endAddress": 32962,
+   "kind": "other",
+   "callableIndex": 0
+  },
+  {
+   "index": 53,
+   "fileIndex": 0,
+   "startLine": 68,
+   "startColumn": 0,
+   "endLine": 68,
+   "endColumn": 22,
+   "startAddress": 32962,
+   "endAddress": 32968,
+   "kind": "other",
+   "callableIndex": 0
+  },
+  {
+   "index": 54,
+   "fileIndex": 0,
+   "startLine": 69,
+   "startColumn": 0,
+   "endLine": 69,
+   "endColumn": 34,
+   "startAddress": 32968,
+   "endAddress": 32991,
+   "kind": "other",
+   "callableIndex": 0
+  },
+  {
+   "index": 55,
+   "fileIndex": 0,
+   "startLine": 70,
+   "startColumn": 0,
+   "endLine": 70,
+   "endColumn": 16,
+   "startAddress": 32991,
+   "endAddress": 33003,
+   "kind": "other",
+   "callableIndex": 0
+  },
+  {
+   "index": 56,
+   "fileIndex": 0,
+   "startLine": 71,
+   "startColumn": 0,
+   "endLine": 71,
+   "endColumn": 12,
+   "startAddress": 33003,
+   "endAddress": 33015,
+   "kind": "other",
+   "callableIndex": 0
+  },
+  {
+   "index": 57,
+   "fileIndex": 0,
+   "startLine": 72,
+   "startColumn": 0,
+   "endLine": 72,
+   "endColumn": 18,
+   "startAddress": 33015,
+   "endAddress": 33032,
+   "kind": "other",
+   "callableIndex": 0
+  },
+  {
+   "index": 58,
+   "fileIndex": 0,
+   "startLine": 73,
+   "startColumn": 0,
+   "endLine": 73,
+   "endColumn": 21,
+   "startAddress": 33032,
+   "endAddress": 33049,
+   "kind": "other",
+   "callableIndex": 0
+  },
+  {
+   "index": 59,
+   "fileIndex": 0,
+   "startLine": 74,
+   "startColumn": 0,
+   "endLine": 74,
+   "endColumn": 5,
+   "startAddress": 33049,
+   "endAddress": 33052,
+   "kind": "other",
+   "callableIndex": 0
+  },
+  {
+   "index": 60,
+   "fileIndex": 0,
+   "startLine": 91,
+   "startColumn": 4,
+   "endLine": 91,
+   "endColumn": 11,
+   "startAddress": 33055,
+   "endAddress": 33058,
+   "kind": "other",
+   "callableIndex": 0
+  },
+  {
+   "index": 61,
+   "fileIndex": 0,
+   "startLine": 90,
+   "startColumn": 0,
+   "endLine": 90,
+   "endColumn": 13,
+   "startAddress": 33058,
+   "endAddress": 33064,
+   "kind": "other",
+   "callableIndex": 0
+  },
+  {
+   "index": 62,
+   "fileIndex": 0,
+   "startLine": 19,
+   "startColumn": 4,
+   "endLine": 19,
+   "endColumn": 14,
+   "startAddress": 33064,
+   "endAddress": 33071,
+   "kind": "other",
+   "callableIndex": 1
+  },
+  {
+   "index": 63,
+   "fileIndex": 0,
+   "startLine": 20,
+   "startColumn": 0,
+   "endLine": 20,
+   "endColumn": 3,
+   "startAddress": 33071,
+   "endAddress": 33072,
+   "kind": "other",
+   "callableIndex": 1
+  }
+ ],
+ "callables": [
+  {
+   "index": 0,
+   "name": "main program",
+   "kind": "entrypoint",
+   "fileIndex": 0,
+   "startLine": 1,
+   "endLine": 1,
+   "entryAddress": 32768,
+   "exitAddresses": [],
+   "firstStatementIndex": 41,
+   "lastStatementIndex": 61
+  },
+  {
+   "index": 1,
+   "name": "interrupt frame",
+   "kind": "subroutine",
+   "fileIndex": 0,
+   "startLine": 18,
+   "endLine": 20,
+   "entryAddress": 33064,
+   "exitAddresses": [],
+   "firstStatementIndex": 62,
+   "lastStatementIndex": 63
+  },
+  {
+   "index": 2,
+   "name": "echo",
+   "kind": "function",
+   "fileIndex": 0,
+   "startLine": 44,
+   "endLine": 50,
+   "entryAddress": 16384,
+   "exitAddresses": [],
+   "partition": 32,
+   "firstStatementIndex": 0,
+   "lastStatementIndex": 40
+  },
+  {
+   "index": 3,
+   "name": "touch",
+   "kind": "function",
+   "fileIndex": 0,
+   "startLine": 30,
+   "endLine": 42,
+   "entryAddress": 16384,
+   "exitAddresses": [],
+   "partition": 33,
+   "firstStatementIndex": 1,
+   "lastStatementIndex": 39
+  },
+  {
+   "index": 4,
+   "name": "main program",
+   "kind": "subroutine",
+   "fileIndex": 0,
+   "startLine": 77,
+   "endLine": 84,
+   "entryAddress": 16384,
+   "exitAddresses": [],
+   "partition": 34,
+   "firstStatementIndex": 2,
+   "lastStatementIndex": 36
+  },
+  {
+   "index": 5,
+   "name": "factorial",
+   "kind": "function",
+   "fileIndex": 0,
+   "startLine": 22,
+   "endLine": 28,
+   "entryAddress": 16384,
+   "exitAddresses": [],
+   "partition": 35,
+   "firstStatementIndex": 3,
+   "lastStatementIndex": 37
+  },
+  {
+   "index": 6,
+   "name": "main program",
+   "kind": "subroutine",
+   "fileIndex": 0,
+   "startLine": 75,
+   "endLine": 87,
+   "entryAddress": 16384,
+   "exitAddresses": [],
+   "partition": 36,
+   "firstStatementIndex": 4,
+   "lastStatementIndex": 34
+  },
+  {
+   "index": 7,
+   "name": "Counter.add",
+   "kind": "method",
+   "fileIndex": 1,
+   "startLine": 16,
+   "endLine": 19,
+   "entryAddress": 16384,
+   "exitAddresses": [],
+   "partition": 37,
+   "firstStatementIndex": 5,
+   "lastStatementIndex": 21
+  },
+  {
+   "index": 8,
+   "name": "twice",
+   "kind": "function",
+   "fileIndex": 0,
+   "startLine": 52,
+   "endLine": 54,
+   "entryAddress": 16384,
+   "exitAddresses": [],
+   "partition": 38,
+   "firstStatementIndex": 6,
+   "lastStatementIndex": 17
+  },
+  {
+   "index": 9,
+   "name": "raw",
+   "kind": "subroutine",
+   "fileIndex": 0,
+   "startLine": 56,
+   "endLine": 62,
+   "entryAddress": 16384,
+   "exitAddresses": [],
+   "partition": 39,
+   "firstStatementIndex": 7,
+   "lastStatementIndex": 9
+  }
+ ],
+ "addressToStatement": [
+  [
+   0,
+   -1
+  ],
+  [
+   32840,
+   41
+  ],
+  [
+   32846,
+   42
+  ],
+  [
+   32851,
+   43
+  ],
+  [
+   32860,
+   44
+  ],
+  [
+   32866,
+   45
+  ],
+  [
+   32879,
+   46
+  ],
+  [
+   32892,
+   47
+  ],
+  [
+   32897,
+   48
+  ],
+  [
+   32903,
+   49
+  ],
+  [
+   32912,
+   50
+  ],
+  [
+   32928,
+   51
+  ],
+  [
+   32940,
+   52
+  ],
+  [
+   32962,
+   53
+  ],
+  [
+   32968,
+   54
+  ],
+  [
+   32991,
+   55
+  ],
+  [
+   33003,
+   56
+  ],
+  [
+   33015,
+   57
+  ],
+  [
+   33032,
+   58
+  ],
+  [
+   33049,
+   59
+  ],
+  [
+   33052,
+   4
+  ],
+  [
+   33055,
+   60
+  ],
+  [
+   33058,
+   61
+  ],
+  [
+   33064,
+   62
+  ],
+  [
+   33071,
+   63
+  ],
+  [
+   33072,
+   -1
+  ]
+ ],
+ "usesBanking": true,
+ "partitionedAddressMap": [
+  {
+   "partition": 32,
+   "addressToStatement": [
+    [
+     0,
+     -1
+    ],
+    [
+     16384,
+     0
+    ],
+    [
+     16422,
+     22
+    ],
+    [
+     16429,
+     27
+    ],
+    [
+     16437,
+     30
+    ],
+    [
+     16553,
+     40
+    ],
+    [
+     16554,
+     -1
+    ]
+   ]
+  },
+  {
+   "partition": 33,
+   "addressToStatement": [
+    [
+     0,
+     -1
+    ],
+    [
+     16384,
+     1
+    ],
+    [
+     16393,
+     11
+    ],
+    [
+     16404,
+     15
+    ],
+    [
+     16423,
+     24
+    ],
+    [
+     16431,
+     28
+    ],
+    [
+     16437,
+     31
+    ],
+    [
+     16442,
+     32
+    ],
+    [
+     16454,
+     35
+    ],
+    [
+     16470,
+     38
+    ],
+    [
+     16479,
+     39
+    ],
+    [
+     16480,
+     -1
+    ]
+   ]
+  },
+  {
+   "partition": 34,
+   "addressToStatement": [
+    [
+     0,
+     -1
+    ],
+    [
+     16384,
+     2
+    ],
+    [
+     16403,
+     13
+    ],
+    [
+     16409,
+     18
+    ],
+    [
+     16422,
+     23
+    ],
+    [
+     16427,
+     25
+    ],
+    [
+     16435,
+     29
+    ],
+    [
+     16447,
+     33
+    ],
+    [
+     16454,
+     36
+    ],
+    [
+     16463,
+     -1
+    ]
+   ]
+  },
+  {
+   "partition": 35,
+   "addressToStatement": [
+    [
+     0,
+     -1
+    ],
+    [
+     16384,
+     3
+    ],
+    [
+     16391,
+     10
+    ],
+    [
+     16403,
+     14
+    ],
+    [
+     16410,
+     19
+    ],
+    [
+     16461,
+     37
+    ],
+    [
+     16462,
+     -1
+    ]
+   ]
+  },
+  {
+   "partition": 36,
+   "addressToStatement": [
+    [
+     0,
+     -1
+    ],
+    [
+     16384,
+     4
+    ],
+    [
+     16394,
+     12
+    ],
+    [
+     16408,
+     2
+    ],
+    [
+     16411,
+     20
+    ],
+    [
+     16427,
+     26
+    ],
+    [
+     16447,
+     34
+    ],
+    [
+     16460,
+     -1
+    ]
+   ]
+  },
+  {
+   "partition": 37,
+   "addressToStatement": [
+    [
+     0,
+     -1
+    ],
+    [
+     16384,
+     5
+    ],
+    [
+     16404,
+     16
+    ],
+    [
+     16412,
+     21
+    ],
+    [
+     16413,
+     -1
+    ]
+   ]
+  },
+  {
+   "partition": 38,
+   "addressToStatement": [
+    [
+     0,
+     -1
+    ],
+    [
+     16384,
+     6
+    ],
+    [
+     16406,
+     17
+    ],
+    [
+     16407,
+     -1
+    ]
+   ]
+  },
+  {
+   "partition": 39,
+   "addressToStatement": [
+    [
+     0,
+     -1
+    ],
+    [
+     16384,
+     7
+    ],
+    [
+     16386,
+     8
+    ],
+    [
+     16387,
+     9
+    ],
+    [
+     16388,
+     -1
+    ]
+   ]
+  }
+ ],
+ "extensions": {
+  "variables": [
+   {
+    "name": "self",
+    "displayName": "self",
+    "type": "struct.2:Counter",
+    "typeLabel": "Counter",
+    "kind": "parameter",
+    "byRef": true,
+    "location": {
+     "at": "absolute",
+     "address": 36540
+    },
+    "scope": {
+     "callableIndex": 7
+    },
+    "declaredAt": {
+     "fileIndex": 1,
+     "line": 16,
+     "column": 0
+    }
+   },
+   {
+    "name": "n",
+    "displayName": "n",
+    "type": "u8",
+    "typeLabel": "byte",
+    "kind": "parameter",
+    "location": {
+     "at": "absolute",
+     "address": 36542
+    },
+    "scope": {
+     "callableIndex": 7
+    },
+    "declaredAt": {
+     "fileIndex": 1,
+     "line": 16,
+     "column": 0
+    }
+   },
+   {
+    "name": "n",
+    "displayName": "n",
+    "type": "u16",
+    "typeLabel": "word",
+    "kind": "parameter",
+    "location": {
+     "at": "absolute",
+     "address": 36543
+    },
+    "scope": {
+     "callableIndex": 5
+    },
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 22,
+     "column": 0
+    }
+   },
+   {
+    "name": "t",
+    "displayName": "t",
+    "type": "struct.8:Thing",
+    "typeLabel": "Thing",
+    "kind": "parameter",
+    "byRef": true,
+    "location": {
+     "at": "absolute",
+     "address": 36545
+    },
+    "scope": {
+     "callableIndex": 3
+    },
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 30,
+     "column": 0
+    }
+   },
+   {
+    "name": "label",
+    "displayName": "label",
+    "type": "str.short:64",
+    "typeLabel": "string",
+    "kind": "parameter",
+    "byRef": true,
+    "location": {
+     "at": "absolute",
+     "address": 36547
+    },
+    "scope": {
+     "callableIndex": 3
+    },
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 30,
+     "column": 0
+    }
+   },
+   {
+    "name": "n",
+    "displayName": "n",
+    "type": "u8",
+    "typeLabel": "byte",
+    "kind": "parameter",
+    "location": {
+     "at": "absolute",
+     "address": 36549
+    },
+    "scope": {
+     "callableIndex": 3
+    },
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 30,
+     "column": 0
+    }
+   },
+   {
+    "name": "s",
+    "displayName": "s",
+    "type": "str.short:64",
+    "typeLabel": "string",
+    "kind": "parameter",
+    "byRef": true,
+    "location": {
+     "at": "absolute",
+     "address": 36550
+    },
+    "scope": {
+     "callableIndex": 2
+    },
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 44,
+     "column": 0
+    }
+   },
+   {
+    "name": "depth",
+    "displayName": "depth",
+    "type": "u8",
+    "typeLabel": "byte",
+    "kind": "parameter",
+    "location": {
+     "at": "absolute",
+     "address": 36552
+    },
+    "scope": {
+     "callableIndex": 2
+    },
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 44,
+     "column": 0
+    }
+   },
+   {
+    "name": "v",
+    "displayName": "v",
+    "type": "u16",
+    "typeLabel": "word",
+    "kind": "parameter",
+    "location": {
+     "at": "absolute",
+     "address": 36553
+    },
+    "scope": {
+     "callableIndex": 8
+    },
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 52,
+     "column": 0
+    }
+   },
+   {
+    "name": "ticks",
+    "displayName": "ticks",
+    "type": "u16",
+    "typeLabel": "word",
+    "kind": "global",
+    "location": {
+     "at": "absolute",
+     "address": 36555
+    },
+    "scope": "global",
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 6,
+     "column": 0
+    }
+   },
+   {
+    "name": "ready",
+    "displayName": "ready",
+    "type": "bool",
+    "typeLabel": "bool",
+    "kind": "global",
+    "location": {
+     "at": "absolute",
+     "address": 36557
+    },
+    "scope": "global",
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 7,
+     "column": 0
+    }
+   },
+   {
+    "name": "name",
+    "displayName": "name",
+    "type": "str.short:64",
+    "typeLabel": "string",
+    "kind": "global",
+    "location": {
+     "at": "absolute",
+     "address": 36558
+    },
+    "scope": "global",
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 8,
+     "column": 0
+    }
+   },
+   {
+    "name": "speed",
+    "displayName": "speed",
+    "type": "fix8.8",
+    "typeLabel": "fixed",
+    "kind": "global",
+    "location": {
+     "at": "absolute",
+     "address": 36623
+    },
+    "scope": "global",
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 9,
+     "column": 0
+    }
+   },
+   {
+    "name": "ratio",
+    "displayName": "ratio",
+    "type": "fix16.16",
+    "typeLabel": "fixed16",
+    "kind": "global",
+    "location": {
+     "at": "absolute",
+     "address": 36625
+    },
+    "scope": "global",
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 10,
+     "column": 0
+    }
+   },
+   {
+    "name": "big",
+    "displayName": "big",
+    "type": "i32",
+    "typeLabel": "long",
+    "kind": "global",
+    "location": {
+     "at": "absolute",
+     "address": 36629
+    },
+    "scope": "global",
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 11,
+     "column": 0
+    }
+   },
+   {
+    "name": "low",
+    "displayName": "low",
+    "type": "i8",
+    "typeLabel": "sbyte",
+    "kind": "global",
+    "location": {
+     "at": "absolute",
+     "address": 36633
+    },
+    "scope": "global",
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 12,
+     "column": 0
+    }
+   },
+   {
+    "name": "things",
+    "displayName": "things",
+    "type": "struct.8:Thing",
+    "typeLabel": "Thing",
+    "kind": "global",
+    "location": {
+     "at": "absolute",
+     "address": 36634
+    },
+    "array": {
+     "elementType": "struct.8:Thing",
+     "elementLabel": "Thing",
+     "layout": "inline",
+     "dimensions": [
+      {
+       "lower": 0,
+       "upper": 3
+      }
+     ]
+    },
+    "scope": "global",
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 13,
+     "column": 0
+    }
+   },
+   {
+    "name": "grid",
+    "displayName": "grid",
+    "type": "u8",
+    "typeLabel": "byte",
+    "kind": "global",
+    "location": {
+     "at": "absolute",
+     "address": 36666
+    },
+    "array": {
+     "elementType": "u8",
+     "elementLabel": "byte",
+     "layout": "inline",
+     "dimensions": [
+      {
+       "lower": 0,
+       "upper": 1
+      },
+      {
+       "lower": 0,
+       "upper": 2
+      }
+     ]
+    },
+    "scope": "global",
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 14,
+     "column": 0
+    }
+   },
+   {
+    "name": "cave",
+    "displayName": "cave",
+    "type": "u16",
+    "typeLabel": "word",
+    "kind": "global",
+    "location": {
+     "at": "pages",
+     "page": 28
+    },
+    "array": {
+     "elementType": "u16",
+     "elementLabel": "word",
+     "layout": "inline",
+     "dimensions": [
+      {
+       "lower": 0,
+       "upper": 2
+      },
+      {
+       "lower": 0,
+       "upper": 4999
+      }
+     ]
+    },
+    "scope": "global",
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 15,
+     "column": 0
+    }
+   },
+   {
+    "name": "counter",
+    "displayName": "counter",
+    "type": "struct.2:Counter",
+    "typeLabel": "Counter",
+    "kind": "global",
+    "location": {
+     "at": "absolute",
+     "address": 36672
+    },
+    "scope": "global",
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 16,
+     "column": 0
+    }
+   },
+   {
+    "name": "r",
+    "displayName": "r",
+    "type": "u16",
+    "typeLabel": "word",
+    "kind": "global",
+    "location": {
+     "at": "absolute",
+     "address": 36674
+    },
+    "scope": "global",
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 69,
+     "column": 0
+    }
+   },
+   {
+    "name": "e",
+    "displayName": "e",
+    "type": "u8",
+    "typeLabel": "byte",
+    "kind": "global",
+    "location": {
+     "at": "absolute",
+     "address": 36676
+    },
+    "scope": "global",
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 73,
+     "column": 0
+    }
+   },
+   {
+    "name": "i",
+    "displayName": "i",
+    "type": "u8",
+    "typeLabel": "byte",
+    "kind": "local",
+    "location": {
+     "at": "absolute",
+     "address": 36677
+    },
+    "scope": {
+     "callableIndex": 0
+    },
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 64,
+     "column": 0
+    }
+   },
+   {
+    "name": "i",
+    "displayName": "i",
+    "type": "u8",
+    "typeLabel": "byte",
+    "kind": "local",
+    "location": {
+     "at": "absolute",
+     "address": 36679
+    },
+    "scope": {
+     "callableIndex": 0
+    },
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 75,
+     "column": 0
+    }
+   },
+   {
+    "name": "before",
+    "displayName": "before",
+    "type": "u16",
+    "typeLabel": "word",
+    "kind": "local",
+    "location": {
+     "at": "absolute",
+     "address": 36681
+    },
+    "scope": {
+     "callableIndex": 5
+    },
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 23,
+     "column": 0
+    }
+   },
+   {
+    "name": "i",
+    "displayName": "i",
+    "type": "u8",
+    "typeLabel": "byte",
+    "kind": "local",
+    "location": {
+     "at": "absolute",
+     "address": 36683
+    },
+    "scope": {
+     "callableIndex": 3
+    },
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 31,
+     "column": 0
+    }
+   },
+   {
+    "name": "mine",
+    "displayName": "mine",
+    "type": "str.short:64",
+    "typeLabel": "string",
+    "kind": "local",
+    "location": {
+     "at": "absolute",
+     "address": 36750
+    },
+    "scope": {
+     "callableIndex": 2
+    },
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 45,
+     "column": 0
+    }
+   },
+   {
+    "name": "LIMIT",
+    "displayName": "LIMIT",
+    "type": "i32",
+    "typeLabel": "",
+    "kind": "constant",
+    "location": {
+     "at": "constant",
+     "value": 3
+    },
+    "scope": "global",
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 4,
+     "column": 0
+    }
+   },
+   {
+    "name": "TITLE",
+    "displayName": "TITLE",
+    "type": "str.short:255",
+    "typeLabel": "string",
+    "kind": "constant",
+    "location": {
+     "at": "constant",
+     "value": "debug"
+    },
+    "scope": "global",
+    "declaredAt": {
+     "fileIndex": 0,
+     "line": 5,
+     "column": 0
+    }
+   }
+  ],
+  "callSites": [
+   {
+    "returnAddress": 16393,
+    "partition": 38,
+    "statementIndex": 6,
+    "callerIndex": 8,
+    "kind": "routine",
+    "returnsValue": true,
+    "calleeIndex": 5,
+    "moreCallsFollow": true,
+    "order": 0
+   },
+   {
+    "returnAddress": 16403,
+    "partition": 38,
+    "statementIndex": 6,
+    "callerIndex": 8,
+    "kind": "routine",
+    "returnsValue": true,
+    "calleeIndex": 5,
+    "moreCallsFollow": false,
+    "order": 1
+   },
+   {
+    "returnAddress": 16418,
+    "partition": 34,
+    "statementIndex": 18,
+    "callerIndex": 4,
+    "kind": "routine",
+    "returnsValue": true,
+    "calleeIndex": 8,
+    "moreCallsFollow": false,
+    "order": 0
+   },
+   {
+    "returnAddress": 16441,
+    "partition": 35,
+    "statementIndex": 19,
+    "callerIndex": 5,
+    "kind": "routine",
+    "returnsValue": true,
+    "calleeIndex": 5,
+    "moreCallsFollow": false,
+    "order": 0,
+    "savedVariables": [
+     {
+      "address": 36681,
+      "size": 2,
+      "offset": 0
+     },
+     {
+      "address": 36543,
+      "size": 2,
+      "offset": 2
+     }
+    ],
+    "returnSlotOffset": 0
+   },
+   {
+    "returnAddress": 16512,
+    "partition": 32,
+    "statementIndex": 30,
+    "callerIndex": 2,
+    "kind": "routine",
+    "returnsValue": true,
+    "calleeIndex": 2,
+    "moreCallsFollow": false,
+    "order": 0,
+    "savedVariables": [
+     {
+      "address": 36750,
+      "size": 65,
+      "offset": 0
+     },
+     {
+      "address": 36685,
+      "size": 65,
+      "offset": 65
+     },
+     {
+      "address": 36552,
+      "size": 1,
+      "offset": 131
+     },
+     {
+      "address": 36550,
+      "size": 2,
+      "offset": 132
+     }
+    ],
+    "returnSlotOffset": 0
+   },
+   {
+    "returnAddress": 32988,
+    "statementIndex": 54,
+    "callerIndex": 0,
+    "kind": "routine",
+    "returnsValue": true,
+    "calleeIndex": 3,
+    "moreCallsFollow": false,
+    "order": 0
+   },
+   {
+    "returnAddress": 33000,
+    "statementIndex": 55,
+    "callerIndex": 0,
+    "kind": "routine",
+    "returnsValue": true,
+    "calleeIndex": 5,
+    "moreCallsFollow": false,
+    "order": 0
+   },
+   {
+    "returnAddress": 33012,
+    "statementIndex": 56,
+    "callerIndex": 0,
+    "kind": "routine",
+    "returnsValue": true,
+    "calleeIndex": 8,
+    "moreCallsFollow": false,
+    "order": 0
+   },
+   {
+    "returnAddress": 33029,
+    "statementIndex": 57,
+    "callerIndex": 0,
+    "kind": "routine",
+    "returnsValue": true,
+    "calleeIndex": 7,
+    "moreCallsFollow": false,
+    "order": 0
+   },
+   {
+    "returnAddress": 33046,
+    "statementIndex": 58,
+    "callerIndex": 0,
+    "kind": "routine",
+    "returnsValue": true,
+    "calleeIndex": 2,
+    "moreCallsFollow": false,
+    "order": 0
+   },
+   {
+    "returnAddress": 33052,
+    "statementIndex": 59,
+    "callerIndex": 0,
+    "kind": "routine",
+    "calleeIndex": 9,
+    "moreCallsFollow": false,
+    "order": 0
+   },
+   {
+    "returnAddress": 35640,
+    "statementIndex": -1,
+    "callerIndex": 0,
+    "kind": "routine",
+    "calleeIndex": 1,
+    "moreCallsFollow": false,
+    "order": 0,
+    "interruptedPcOffset": 22
+   }
+  ],
+  "frames": [
+   {
+    "callableIndex": 0,
+    "convention": "entrypoint",
+    "startAddress": 32768,
+    "bodyStart": 32768,
+    "epilogueStart": 33064,
+    "endAddress": 33064
+   },
+   {
+    "callableIndex": 1,
+    "convention": "fastcall",
+    "startAddress": 33064,
+    "bodyStart": 33064,
+    "epilogueStart": 33072,
+    "endAddress": 33072
+   },
+   {
+    "callableIndex": 2,
+    "convention": "fastcall",
+    "startAddress": 16384,
+    "bodyStart": 16384,
+    "epilogueStart": 16554,
+    "endAddress": 16554,
+    "partition": 32,
+    "returnSlotOffset": 4,
+    "returns": {
+     "type": "u8",
+     "typeLabel": "byte",
+     "in": "a"
+    }
+   },
+   {
+    "callableIndex": 3,
+    "convention": "fastcall",
+    "startAddress": 16384,
+    "bodyStart": 16384,
+    "epilogueStart": 16480,
+    "endAddress": 16480,
+    "partition": 33,
+    "returnSlotOffset": 4,
+    "returns": {
+     "type": "u16",
+     "typeLabel": "word",
+     "in": "hl"
+    }
+   },
+   {
+    "callableIndex": 4,
+    "convention": "fastcall",
+    "startAddress": 16384,
+    "bodyStart": 16384,
+    "epilogueStart": 16463,
+    "endAddress": 16463,
+    "partition": 34,
+    "returnSlotOffset": 4,
+    "partOf": 0
+   },
+   {
+    "callableIndex": 5,
+    "convention": "fastcall",
+    "startAddress": 16384,
+    "bodyStart": 16384,
+    "epilogueStart": 16462,
+    "endAddress": 16462,
+    "partition": 35,
+    "returnSlotOffset": 4,
+    "returns": {
+     "type": "u16",
+     "typeLabel": "word",
+     "in": "hl"
+    }
+   },
+   {
+    "callableIndex": 6,
+    "convention": "fastcall",
+    "startAddress": 16384,
+    "bodyStart": 16384,
+    "epilogueStart": 16460,
+    "endAddress": 16460,
+    "partition": 36,
+    "returnSlotOffset": 4,
+    "partOf": 0
+   },
+   {
+    "callableIndex": 7,
+    "convention": "fastcall",
+    "startAddress": 16384,
+    "bodyStart": 16384,
+    "epilogueStart": 16413,
+    "endAddress": 16413,
+    "partition": 37,
+    "returnSlotOffset": 4,
+    "returns": {
+     "type": "u16",
+     "typeLabel": "word",
+     "in": "hl"
+    }
+   },
+   {
+    "callableIndex": 8,
+    "convention": "fastcall",
+    "startAddress": 16384,
+    "bodyStart": 16384,
+    "epilogueStart": 16407,
+    "endAddress": 16407,
+    "partition": 38,
+    "returnSlotOffset": 4,
+    "returns": {
+     "type": "u16",
+     "typeLabel": "word",
+     "in": "hl"
+    }
+   },
+   {
+    "callableIndex": 9,
+    "convention": "fastcall",
+    "startAddress": 16384,
+    "bodyStart": 16384,
+    "epilogueStart": 16388,
+    "endAddress": 16388,
+    "partition": 39,
+    "returnSlotOffset": 4
+   }
+  ],
+  "mainBaselineSymbol": 32770,
+  "frameless": true,
+  "stackedBankCall": {
+   "returnAddress": 33153,
+   "partitionOffset": 3
+  },
+  "structs": [
+   {
+    "name": "Point",
+    "fields": [
+     {
+      "name": "x",
+      "type": "u16",
+      "typeLabel": "word",
+      "offset": 0
+     },
+     {
+      "name": "dy",
+      "type": "fix8.8",
+      "typeLabel": "fixed",
+      "offset": 2
+     }
+    ]
+   },
+   {
+    "name": "Thing",
+    "fields": [
+     {
+      "name": "id",
+      "type": "u8",
+      "typeLabel": "byte",
+      "offset": 0
+     },
+     {
+      "name": "pos",
+      "type": "struct.4:Point",
+      "typeLabel": "Point",
+      "offset": 1
+     },
+     {
+      "name": "tags",
+      "type": "u8",
+      "typeLabel": "byte",
+      "dimensions": [
+       3
+      ],
+      "offset": 5
+     }
+    ]
+   },
+   {
+    "name": "Counter",
+    "fields": [
+     {
+      "name": "total",
+      "type": "u16",
+      "typeLabel": "word",
+      "offset": 0
+     }
+    ]
+   }
+  ],
+  "runtimeSymbols": [],
+  "optimizationLevel": 0
+ }
+}

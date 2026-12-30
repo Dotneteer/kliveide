@@ -4,6 +4,7 @@ import type { SourceLevelDebugInfo } from "@abstractions/CompilerInfo";
 import type { VariableDebugInfo } from "@abstractions/SourceDebugInfo";
 import { BASIC_LANGUAGE } from "@renderer/appIde/debugger/languages/basic";
 import { C_LANGUAGE, parseCExpression } from "@renderer/appIde/debugger/languages/c";
+import { LZ80N_LANGUAGE, parseLz80nExpression } from "@renderer/appIde/debugger/languages/lz80n";
 import { debugLanguageOf } from "@renderer/appIde/debugger/languages/registry";
 import { arrayTypeLabel, elementName, formatRaw, NEUTRAL_LANGUAGE } from "@renderer/appIde/debugger/source/language-support";
 import { decodeValue, encodeValue, memoryView, valueSize } from "@renderer/appIde/debugger/source/value-decoder";
@@ -42,6 +43,14 @@ describe("value representations", () => {
     memory.set([0x00, 0x91], 0x8040);
     expect(decodeValue("str.heap", mem, 0x8040).text).toBe('"ok"');
     expect(decodeValue("str.heap", mem, 0x8040, BASIC_LANGUAGE).text).toBe('"ok"');
+  });
+
+  it("reads and writes 8.8 fixed point", () => {
+    memory.set([0x80, 0xfe], 0x8070);
+    expect(valueSize("fix8.8")).toBe(2);
+    expect(decodeValue("fix8.8", mem, 0x8070).text).toBe("-1.5");
+    expect(encodeValue("fix8.8", "fixed", "-1.5")).toEqual({ bytes: [0x80, 0xfe] });
+    expect(encodeValue("fix8.8", "fixed", "200")).toHaveProperty("error");
   });
 
   it("shows a representation nobody decodes as its bytes", () => {
@@ -153,6 +162,35 @@ describe("watch expressions in each language", () => {
     expect(w('"a" + "b"', BASIC_LANGUAGE)).toBe('"ab"');
     // --- BASIC matches names without regard to case when nothing matches exactly
     expect(w("N", BASIC_LANGUAGE)).toBe("7");
+  });
+
+  it("gives LZ80N's meanings to LZ80N's operators", () => {
+    const l = (text: string) => w(text, LZ80N_LANGUAGE);
+    expect(l("n / 2")).toBe("3");
+    expect(l("-n % 4")).toBe("-3");
+    expect(l("n / 2.0")).toBe("3.5");
+    expect(l("n > 5 and not (n == 8)")).toBe("true");
+    expect(l("n ~= 7 or n != 7")).toBe("false");
+    expect(l("6 ~ 3")).toBe("5");
+    expect(l("$F0 | 0b1111 & 0xff")).toBe("255");
+    expect(l("1 << 4 + 1")).toBe("32");
+    expect(l('"n = " .. n + 1')).toBe('"n = 8"');
+    expect(l("byte(260) + 'A'")).toBe("69");
+    expect(l("sbyte(200)")).toBe("-56");
+    expect(l("clamp(n, 0, 5) + max(1, 2)")).toBe("7");
+    expect(l("round(2.5)")).toBe("3");
+    for (const bad of ["n +", "N", "n.x", "n[0]", "n.get()", "f(1)", "'ab'", '"a', "len(n)", "if", "n n", "#"]) {
+      expect([bad, l(bad)]).toEqual([bad, expect.stringMatching(/^error/)]);
+    }
+  });
+
+  it("parses LZ80N's fields and subscripts, and a range apart from a decimal point", () => {
+    expect(parseLz80nExpression("balls[i].pos.x")).toEqual({
+      kind: "part",
+      name: "balls",
+      path: [{ subscript: { kind: "variable", name: "i" } }, { field: "pos" }, { field: "x" }]
+    });
+    expect(parseLz80nExpression("1..2")).toMatchObject({ kind: "builtin", args: [{ value: 1 }, { value: 2 }] });
   });
 
   it("says so for a language without watch expressions", () => {

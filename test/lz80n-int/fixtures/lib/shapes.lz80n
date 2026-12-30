@@ -1,0 +1,20 @@
+-- Klive's own test include: records and a class for debug.lz80n
+struct Point
+    word x
+    fixed dy
+end
+
+struct Thing
+    byte id
+    Point pos
+    byte tags[3]
+end
+
+class Counter
+    word total = 5
+
+    function add(byte n) -> word
+        self.total += n
+        return self.total
+    end
+end

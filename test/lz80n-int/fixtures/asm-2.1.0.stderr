@@ -1,0 +1,5 @@
+@OUT@/asm.asm:39: error: unknown instruction `frob`
+    frob b
+@OUT@/asm.asm:40: error: value 300 does not fit in a byte (`300`)
+    ld b,300
+2 assembler error(s)

@@ -1169,6 +1169,29 @@
       "banks": "Number of 16K memory banks the program fills"
     }
   },
+  "compiler.lz80n.noDebugFile": "The program cannot be debugged at source level: lz80nc's debug file cannot be used ({reason}).",
+  "@compiler.lz80n.noDebugFile": {
+    "context": "LZ80N (a Lua-like language for the ZX Spectrum Next; its compiler is lz80nc) build message, shown in the Output pane and the Problems view as a warning. Keep LZ80N, lz80nc and file extensions as they are. The program itself was built.",
+    "placeholders": {
+      "reason": "Why, in English"
+    }
+  },
+  "compiler.lz80n.oldForDebugging": "This LZ80N ({version}) writes no debug information. Source-level debugging needs LZ80N {needed} or later.",
+  "@compiler.lz80n.oldForDebugging": {
+    "context": "LZ80N (a Lua-like language for the ZX Spectrum Next; its compiler is lz80nc) build message, shown in the Output pane and the Problems view as a warning when a program is started for debugging. Keep LZ80N as it is.",
+    "placeholders": {
+      "version": "The compiler's version, e.g. 2.1.0",
+      "needed": "The oldest version that can do it, e.g. 2.2.0"
+    }
+  },
+  "compiler.lz80n.debugInfo": "LZ80N: debug information for {statements, plural, one {# statement} other {# statements}} in {functions, plural, one {# function} other {# functions}}",
+  "@compiler.lz80n.debugInfo": {
+    "context": "LZ80N (a Lua-like language for the ZX Spectrum Next; its compiler is lz80nc) build message, shown in the Output pane. Keep LZ80N as it is.",
+    "placeholders": {
+      "statements": "How many statements of the program have code",
+      "functions": "How many functions the program has, its main program included"
+    }
+  },
   "compiler.lz80n.generatedAssembly": "{message} (in the assembly generated from the LZ80N source: {instruction})",
   "@compiler.lz80n.generatedAssembly": {
     "context": "LZ80N (a Lua-like language for the ZX Spectrum Next; its compiler is lz80nc) build message, shown in the Output pane and the Problems view. Keep LZ80N, lz80nc and file extensions as they are. An error in an asm block of the program. The compiler reports it only at a line of the assembly file it generated, which the error links to.",

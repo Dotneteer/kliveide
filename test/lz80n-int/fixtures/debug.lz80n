@@ -1,0 +1,92 @@
+-- Klive's own test program: something for every part of the source-level debugger
+include "lib/shapes.lz80n"
+
+const LIMIT = 3
+const TITLE = "debug"
+word ticks = 0
+bool ready = true
+string name = "Klive"
+fixed speed = -1.5
+fixed16 ratio = 2.25
+long big = -100000
+sbyte low = -5
+Thing things[4]
+byte grid[2][3]
+far word cave[3][5000]
+Counter counter
+
+interrupt frame
+    ticks += 1
+end
+
+function factorial(word n) -> word
+    word before = n * 2
+    if n <= 1 then
+        return 1
+    end
+    return n * factorial(n - 1)
+end
+
+function touch(Thing t, string label, byte n) -> word
+    for i = 0, 3 do
+        if n == i then
+            t.pos.x += 7
+        elseif n == 9 then
+            break
+        else
+            t.id = 40
+        end
+    end
+    t.tags[2] = len(label)
+    return t.pos.x
+end
+
+function echo(string s, byte depth) -> byte
+    string mine = s .. depth
+    if depth == 0 then
+        return len(mine)
+    end
+    return echo(mine, depth - 1) + len(mine)
+end
+
+function twice(word v) -> word
+    return factorial(v) + factorial(2)
+end
+
+function raw()
+    asm
+        ld a,2
+
+        nop
+    end
+end
+
+for i = 0, LIMIT - 1 do
+    grid[1][i] = i + 10
+end
+cave[2][4999] = 1234
+things[2].pos.dy = 0.5
+word r = touch(things[2], name, 1)
+r = factorial(4)
+r = twice(3)
+r = counter.add(4)
+byte e = echo("a", 2)
+raw()
+for i = 5, 6 do
+    r += i
+    if r > 100 and ready then
+        things[1].pos.x = r
+        things[1].id = byte(twice(2))
+        things[1].tags[0] = 1
+        things[1].tags[1] = 2
+    elseif r > 50 then
+        things[3].pos.x = r * 2
+        things[3].id = 9
+    end
+    grid[0][i - 5] = byte(r)
+    name = name .. i
+end
+
+while true do
+    vsync()
+end

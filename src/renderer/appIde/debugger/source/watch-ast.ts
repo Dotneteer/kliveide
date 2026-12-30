@@ -7,17 +7,19 @@ import type { SourceValueType } from "@abstractions/SourceDebugInfo";
  */
 export type WatchExpr =
   /** `real`: written as a real number (`2.0`), so C's `/` divides it exactly. */
-  | { kind: "number"; value: number; real?: boolean }
+  | { kind: "number"; value: number; real?: boolean; type?: SourceValueType; typeLabel?: string }
   | { kind: "string"; value: string }
   /** A variable of the selected frame, or a global. */
   | { kind: "variable"; name: string }
   /** An array element, with the source's subscripts (lower bounds included). */
   | { kind: "element"; name: string; subscripts: WatchExpr[] }
+  /** A part of a variable: fields and subscripts (from 0), one step at a time (`balls[i].pos.x`). */
+  | { kind: "part"; name: string; path: ({ field: string } | { subscript: WatchExpr })[] }
   /** The address of a variable or an element, typed as the language types an address. */
   | { kind: "addressOf"; target: Extract<WatchExpr, { kind: "variable" | "element" }>; type: SourceValueType; typeLabel: string }
   /** The value of a representation at an address. */
   | { kind: "peek"; address: WatchExpr; type: SourceValueType; typeLabel: string }
-  | { kind: "unary"; op: "neg" | "plus" | "not" | "bitnot"; operand: WatchExpr; trueValue?: number }
+  | { kind: "unary"; op: "neg" | "plus" | "not" | "bitnot"; operand: WatchExpr; trueValue?: number; truthType?: SourceValueType }
   | {
       kind: "binary";
       op: WatchBinaryOp;
@@ -35,6 +37,8 @@ export type WatchExpr =
       concatStrings?: boolean;
       /** What a comparison or a logical operator gives for true (false is 0); default 1. */
       trueValue?: number;
+      /** The type a comparison or a logical operator gives (a language with a boolean type). */
+      truthType?: SourceValueType;
     }
   /** A call of one of the language's built-ins. */
   | { kind: "builtin"; name: string; args: WatchExpr[] }

@@ -1,7 +1,8 @@
-import type { SourceLevelDebugInfo } from "@abstractions/CompilerInfo";
+import type { SourceLevelDebugInfo, StatementDebugInfo } from "@abstractions/CompilerInfo";
 import type {
   SourceActivationInfo,
   SourceStopInfo,
+  StructDebugInfo,
   SourceValueType,
   VariableDebugInfo
 } from "@abstractions/SourceDebugInfo";
@@ -59,12 +60,19 @@ export type ArrayLayout = {
   elementSize: number;
   /** Per dimension; `count` is undefined when it cannot be known (an array parameter's first). */
   dimensions: { lower: number; count?: number }[];
+  /** The data is outside the 64K: its addresses count from its first partition and do not wrap. */
+  beyond64K?: boolean;
 };
+
+/** What reading a node's children needs besides memory. */
+type NodeContext = { mem: MemoryView; lang: DebugLanguageSupport; structs?: readonly StructDebugInfo[]; beyond64K?: boolean };
 
 /** The address of a variable's value (or of its array descriptor), or undefined when it cannot be read. */
 export function variableAddress(v: VariableDebugInfo, mem: MemoryView, ix: number | undefined): number | undefined {
   let address: number;
   if (v.location.at === "absolute") address = v.location.address;
+  // --- Read through the pages' own view (`memoryFor`), which starts at 0
+  else if (v.location.at === "pages") address = 0;
   else if (v.location.at === "frame") {
     if (ix === undefined) return undefined;
     address = (ix + v.location.ixOffset) & 0xffff;
@@ -82,7 +90,8 @@ export function arrayLayout(v: VariableDebugInfo, mem: MemoryView, address: numb
     elementType,
     elementLabel,
     elementSize: valueSize(elementType, lang),
-    dimensions: (declared ?? []).map((d) => ({ lower: d.lower, count: d.upper - d.lower + 1 }))
+    dimensions: (declared ?? []).map((d) => ({ lower: d.lower, count: d.upper - d.lower + 1 })),
+    ...(v.location.at === "pages" ? { beyond64K: true } : {})
   });
   if (v.array!.layout === "inline") return fromDeclared(address);
   const descriptor = address;
@@ -114,10 +123,48 @@ export function elementAddress(layout: ArrayLayout, subscripts: number[]): numbe
     if (i > 0 && d.count === undefined) return undefined;
     flat = flat * (i > 0 ? d.count! : 1) + index;
   }
-  return (layout.data + flat * layout.elementSize) & 0xffff;
+  const address = layout.data + flat * layout.elementSize;
+  return layout.beyond64K ? address : address & 0xffff;
 }
 
-function scalarNode(id: string, name: string, type: SourceValueType, label: string, mem: MemoryView, address: number, lang: DebugLanguageSupport): VariableNode {
+/** The fields of a `struct.<size>:<name>` representation; undefined for any other. */
+export function structOf(type: SourceValueType, structs: readonly StructDebugInfo[] | undefined): StructDebugInfo | undefined {
+  const name = /^struct\.\d+:(.*)$/.exec(type)?.[1];
+  return name === undefined ? undefined : structs?.find((s) => s.name === name);
+}
+
+/** The layout of an array stored in place, its subscripts counting from 0 (a struct's array field). */
+function inlineLayout(data: number, elementType: SourceValueType, elementLabel: string, counts: number[], lang: DebugLanguageSupport, beyond64K?: boolean): ArrayLayout {
+  return {
+    data,
+    elementType,
+    elementLabel,
+    elementSize: valueSize(elementType, lang),
+    dimensions: counts.map((count) => ({ lower: 0, count })),
+    ...(beyond64K ? { beyond64K } : {})
+  };
+}
+
+/** A value that is not an array: a scalar, or a struct that expands to its fields. */
+function valueNode(id: string, name: string, type: SourceValueType, label: string, address: number, ctx: NodeContext): VariableNode {
+  const { mem, lang } = ctx;
+  const struct = structOf(type, ctx.structs);
+  if (struct) {
+    return {
+      id,
+      name,
+      type: label,
+      value: "",
+      address,
+      expand: () =>
+        struct.fields.map((f) => {
+          const fieldId = `${id}.${f.name}`;
+          const at = address + f.offset;
+          if (!f.dimensions) return valueNode(fieldId, f.name, f.type, f.typeLabel, at, ctx);
+          return arrayNode(fieldId, f.name, inlineLayout(at, f.type, f.typeLabel, f.dimensions, lang, ctx.beyond64K), at, ctx);
+        })
+    };
+  }
   const decoded = decodeValue(type, mem, address, lang);
   return { id, name, type: label, value: decoded.text, address, decoded, valueType: type };
 }
@@ -127,8 +174,7 @@ function arrayChildren(
   id: string,
   name: string,
   layout: ArrayLayout,
-  mem: MemoryView,
-  lang: DebugLanguageSupport,
+  ctx: NodeContext,
   prefix: number[],
   from?: number,
   to?: number
@@ -146,7 +192,7 @@ function arrayChildren(
         name: `[${lo} … ${hi}]`,
         type: "",
         value: "",
-        expand: () => arrayChildren(id, name, layout, mem, lang, prefix, lo, hi)
+        expand: () => arrayChildren(id, name, layout, ctx, prefix, lo, hi)
       });
     }
     return pages;
@@ -155,25 +201,50 @@ function arrayChildren(
   const leaf = prefix.length === layout.dimensions.length - 1;
   for (let i = first; i <= last; i++) {
     const subscripts = [...prefix, i];
-    const label = elementName(lang, name, subscripts, !leaf);
+    const label = elementName(ctx.lang, name, subscripts, !leaf);
     const childId = `${id}(${subscripts.join(",")})`;
     if (leaf) {
-      out.push(scalarNode(childId, label, layout.elementType, layout.elementLabel, mem, elementAddress(layout, subscripts)!, lang));
+      out.push(valueNode(childId, label, layout.elementType, layout.elementLabel, elementAddress(layout, subscripts)!, ctx));
     } else {
       out.push({
         id: childId,
         name: label,
         type: "",
         value: "",
-        expand: () => arrayChildren(childId, name, layout, mem, lang, subscripts)
+        expand: () => arrayChildren(childId, name, layout, ctx, subscripts)
       });
     }
   }
   return out;
 }
 
+/** An array's row: its type with the bounds, its address, and its elements. */
+function arrayNode(id: string, name: string, layout: ArrayLayout, address: number, ctx: NodeContext): VariableNode {
+  const allocated = layout.data !== 0 || !!layout.beyond64K;
+  return {
+    id,
+    name,
+    type: arrayTypeLabel(ctx.lang, layout.elementLabel, layout.dimensions),
+    value: layout.beyond64K ? "" : allocated ? `$${layout.data.toString(16).toUpperCase().padStart(4, "0")}` : "not allocated",
+    address,
+    ...(allocated && layout.dimensions[0].count !== undefined ? { expand: () => arrayChildren(id, name, layout, ctx, []) } : {})
+  };
+}
+
+/** Takes the addresses off a node outside the 64K, and off everything in it: there is no CPU address to show or write. */
+function withoutAddress(node: VariableNode): VariableNode {
+  const { address: _address, expand, ...rest } = node;
+  return { ...rest, ...(expand ? { expand: () => expand().map(withoutAddress) } : {}) };
+}
+
 /** The row for one variable, or undefined when its storage cannot be read now. */
-export function variableNode(v: VariableDebugInfo, mem: MemoryView, ix: number | undefined, lang: DebugLanguageSupport = NEUTRAL_LANGUAGE): VariableNode | undefined {
+export function variableNode(
+  v: VariableDebugInfo,
+  mem: MemoryView,
+  ix: number | undefined,
+  lang: DebugLanguageSupport = NEUTRAL_LANGUAGE,
+  structs?: readonly StructDebugInfo[]
+): VariableNode | undefined {
   const id = `${v.scope === "global" ? "g" : `l${v.scope.callableIndex}`}:${v.name}`;
   if (v.location.at === "constant") {
     const value = v.location.value;
@@ -184,29 +255,65 @@ export function variableNode(v: VariableDebugInfo, mem: MemoryView, ix: number |
       value:
         typeof value === "string"
           ? formatRaw(lang, { kind: "text", codes: [...value].map((c) => c.charCodeAt(0)), truncated: false })
-          : String(value)
+          : v.type === "bool"
+            ? formatRaw(lang, { kind: "bool", value: value !== 0 })
+            : String(value)
     };
   }
   // --- Bank-local data (CODEBANK) is read from its bank's pages; it is not editable through the 64K view
   if (v.bank) {
-    const node = variableNode({ ...v, bank: undefined }, memoryFor(mem, v), ix, lang);
+    const node = variableNode({ ...v, bank: undefined }, memoryFor(mem, v), ix, lang, structs);
     return node && inBankNode(node, v.bank);
   }
   const address = variableAddress(v, mem, ix);
   if (address === undefined) return undefined;
-  if (!v.array) return scalarNode(id, v.displayName, v.type, v.typeLabel, mem, address, lang);
-  const layout = arrayLayout(v, mem, address, lang);
-  const allocated = layout.data !== 0;
-  return {
-    id,
-    name: v.displayName,
-    type: arrayTypeLabel(lang, layout.elementLabel, layout.dimensions),
-    value: allocated ? `$${layout.data.toString(16).toUpperCase().padStart(4, "0")}` : "not allocated",
-    address,
-    ...(allocated && layout.dimensions[0].count !== undefined
-      ? { expand: () => arrayChildren(id, v.displayName, layout, mem, lang, []) }
-      : {})
-  };
+  const beyond64K = v.location.at === "pages";
+  const ctx: NodeContext = { mem: beyond64K ? memoryFor(mem, v) : mem, lang, structs, ...(beyond64K ? { beyond64K } : {}) };
+  const node = v.array
+    ? arrayNode(id, v.displayName, arrayLayout(v, mem, address, lang), address, ctx)
+    : valueNode(id, v.displayName, v.type, v.typeLabel, address, ctx);
+  return beyond64K ? withoutAddress(node) : node;
+}
+
+/** The statement a frame stands at: the running one, or the one that made the call. */
+export function frameStatement(
+  info: SourceLevelDebugInfo,
+  chain: SourceActivationInfo[],
+  frame: number,
+  stop: SourceStopInfo | undefined
+): StatementDebugInfo | undefined {
+  const index = frame === 0 ? (stop && stop.statementIndex < 0 ? stop.userStatementIndex : stop?.statementIndex) : chain[frame - 1]?.callSite?.statementIndex;
+  return index === undefined || index < 0 ? undefined : info.statements[index];
+}
+
+/**
+ * The variables in scope `scope` as a frame sees them. Of several with one name (declared in different
+ * blocks), the last one declared at or before the frame's statement; and a variable at a fixed address
+ * that the frame's routine saved around the call it is waiting for, or that has just returned, is read from the stack.
+ */
+export function frameVariables(
+  variables: readonly VariableDebugInfo[],
+  chain: SourceActivationInfo[],
+  frame: number,
+  at?: { fileIndex: number; startLine: number }
+): VariableDebugInfo[] {
+  const chosen = new Map<string, VariableDebugInfo>();
+  for (const v of variables) {
+    const known = chosen.get(v.displayName);
+    const declaredBefore = !!at && v.declaredAt.fileIndex === at.fileIndex && v.declaredAt.line <= at.startLine;
+    if (!known || (declaredBefore && (known.declaredAt.line <= v.declaredAt.line || known.declaredAt.line > at!.startLine))) {
+      chosen.set(v.displayName, v);
+    }
+  }
+  const call = chain[frame - 1];
+  const unrestored = frame === 0 ? chain[0]?.unrestored : undefined;
+  const saved = unrestored?.variables ?? call?.callSite?.savedVariables;
+  const from = unrestored?.from ?? (call?.returnSlot === undefined ? undefined : call.returnSlot + 2);
+  if (!saved || from === undefined) return [...chosen.values()];
+  return [...chosen.values()].map((v) => {
+    const slot = v.location.at === "absolute" ? saved.find((s) => s.address === (v.location as { address: number }).address) : undefined;
+    return slot ? { ...v, location: { at: "absolute", address: (from + slot.offset) & 0xffff } } : v;
+  });
 }
 
 /** The IX of the activation whose locals `frame` shows: a local activation runs in its enclosing routine's frame. */
@@ -239,7 +346,7 @@ export function buildVariableSections(
   });
   const globals = variables
     .filter((v) => v.scope === "global")
-    .map((v) => variableNode(v, mem, undefined, lang))
+    .map((v) => variableNode(v, mem, undefined, lang, ext?.structs))
     .filter((n): n is VariableNode => !!n);
 
   const activation = chain[frame];
@@ -247,7 +354,14 @@ export function buildVariableSections(
   const callableIndex = activation.callableIndex;
   const scoped = variables.filter((v) => v.scope !== "global" && v.scope.callableIndex === callableIndex);
   const isRoutine = ext?.frames[callableIndex]?.convention === "frame";
-  if (!isRoutine) return { returned, globals };
+  if (!isRoutine) {
+    // --- A routine without a frame, or the main program, may keep its own variables at fixed addresses
+    if (!scoped.some((v) => v.location.at === "absolute")) return { returned, globals };
+    const locals = frameVariables(scoped, chain, frame, frameStatement(info, chain, frame, stop))
+      .map((v) => variableNode(v, mem, undefined, lang, ext?.structs))
+      .filter((n): n is VariableNode => !!n);
+    return { returned, globals, locals };
+  }
   const ix = frameIx(chain, frame);
   if (ix === undefined) {
     return { returned, globals, locals: [], localsFrameNotSetUp: true };

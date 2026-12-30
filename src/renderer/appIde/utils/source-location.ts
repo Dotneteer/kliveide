@@ -1,5 +1,5 @@
 import type { KliveCompilerOutput, ListFileItem } from "@abstractions/CompilerInfo";
-import { resolvedPartitionFor } from "@common/utils/source-breakpoint-partition";
+import { lineItemPartition } from "@common/utils/source-breakpoint-partition";
 import type { SourceStopInfo } from "@abstractions/SourceDebugInfo";
 
 import { hasSourceLevelDebug, isDebuggableCompilerOutput } from "./compiler-utils";
@@ -115,8 +115,7 @@ export function listItemsAtPc(
   const items = result.listFileItems.filter((li) => li.address === pc && (fileIndex === undefined || li.fileIndex === fileIndex));
   if (where.partition === undefined) return items;
   return items.filter((li) => {
-    const segment = li.segmentIndex !== undefined ? result.segments?.[li.segmentIndex] : undefined;
-    const partition = resolvedPartitionFor(segment, li.address, where.machineId);
+    const partition = lineItemPartition(li, result.segments, where.machineId);
     return partition === undefined || partition === where.partition;
   });
 }

@@ -30,10 +30,10 @@ function tokens(source: string): [string, string][][] {
 }
 
 describe("LZ80N editor language", () => {
-  it("is the language of .lz80n build roots, without breakpoints", () => {
+  it("is the language of .lz80n build roots, with breakpoints", () => {
     expect(fileTypeRegistry.find((e) => e.pattern === ".lz80n")).toMatchObject({ subType: "lz80n", icon: "file-lz80n", canBeBuildRoot: true });
     expect(customLanguagesRegistry).toContain(lz80nLanguageProvider);
-    expect(lz80nLanguageProvider).toMatchObject({ id: "lz80n", supportsBreakpoints: false, compiler: "Lz80nCompiler" });
+    expect(lz80nLanguageProvider).toMatchObject({ id: "lz80n", supportsBreakpoints: true, compiler: "Lz80nCompiler" });
   });
 
   it("colours declarations, types and calls", () => {

@@ -1,7 +1,7 @@
 # LZ80N Compiler Integration Plan
 
-Status: **stage A (phases 1-4) is implemented**; stage B waits for debug information from LZ80N (§4). Assessed on 2026-12-29 against LZ80N 2.1.0
-(commit `f73b67d`).
+Status: **stages A and B (phases 1-6) are implemented.** LZ80N 2.2.0 writes the debug information §4 asked for; how stage B
+was built is §10. §1, §2 and §4 are the assessment of 2026-12-29, against LZ80N 2.1.0 (commit `f73b67d`).
 
 Goal: let a Klive project use [LZ80N](https://github.com/zstarczali/LZ80N) (Zsolt Tarczali, MIT) as a
 compiler for the ZX Spectrum Next, the way it can use sjasmplus today: set up the executable in a
@@ -94,7 +94,7 @@ file does not say in which 8K page.
 |---|---|---|
 | D1 | Names | Language `lz80n`, compiler id `Lz80nCompiler`, extension `.lz80n`, settings `lz80n.root`, `lz80n.executablePath`, `lz80n.version`, `lz80n.optimize`. (`lz80n.keepTempFiles` was dropped: the outputs always stay in `_klive/lz80n/`.) |
 | D2 | How the user gets it | Like sjasmplus: pick a local copy or download a release in the dialog. Verify the download against `SHA256SUMS.txt`. Do not bundle it: it changes too often |
-| D3 | Debugging before LZ80N has a source map | None at source level. The editor offers no breakpoints in `.lz80n` files, and the docs say so. The disassembly, memory and Next panels work as for any `.nex` |
+| D3 | Debugging before LZ80N has a source map | (Superseded by stage B: the editor offers breakpoints, and a compiler before 2.2.0 gets a warning on Debug.) None at source level. The editor offers no breakpoints in `.lz80n` files, and the docs say so. The disassembly, memory and Next panels work as for any `.nex` |
 | D4 | Setup dialog | Klive has two near-copies already (sjasmplus and z88dk), and `PASMO_INTEGRATION_PLAN.md` D4 proposes making the dialog generic. **Do that here**, behind a tool descriptor, with sjasmplus moved first and its tests unchanged. The alternative, a third copy, is quicker now and costs more with each change |
 | D5 | Minimum version | 2.1.0 for stage A, the first version with the source map for stage B. Klive accepts newer versions and shows which one it was tested with |
 | D6 | Other machines | Refuse before running the compiler, with a message that LZ80N builds for the ZX Spectrum Next only |
@@ -105,7 +105,7 @@ file does not say in which 8K page.
 ## 4. What to ask of LZ80N
 
 The request is a document of its own, written for LZ80N's author:
-[`LZ80N_DEBUG_INFO_PROPOSAL.md`](LZ80N_DEBUG_INFO_PROPOSAL.md). Nothing has been sent to him. It asks for:
+[`LZ80N_DEBUG_INFO_PROPOSAL.md`](LZ80N_DEBUG_INFO_PROPOSAL.md). LZ80N 2.2.0 has all four steps. It asked for:
 
 | Step | What | Gives Klive |
 |---|---|---|
@@ -243,3 +243,24 @@ that complete single phases get none.
 3. Who contacts LZ80N's author, and does Klive offer a pull request for the debug file? *Recommended: the
    project author writes first and sends
    `LZ80N_DEBUG_INFO_PROPOSAL.md`.*
+
+## 10. Stage B as built
+
+- **Builds.** `lz80nc --version` is asked once per executable. From 2.2.0 every build passes `--debug`, which does not change
+  the `.nex`; the `debug` profile adds `-O0`; the background check is `--check`. The debug file is trusted only when its
+  size and FNV-1a hash match the `.nex`. A file that cannot be used is a warning, never a failed build.
+- **What the debug file does not say is read from the program's code**, by the exact instructions LZ80N writes, in
+  `lz80n-debug-adapter.ts`: the variables a recursive call saves (from the code that restores them), the banked call
+  (`rt_bcall`), the interrupt routine's calls of the handlers, and the main program's SP. When a pattern is not
+  found, that feature is left out and the build output says so. **An LZ80N update can break these patterns**: renew the
+  fixtures (`test/lz80n-int/fixtures/README.md`) and run the tests.
+- **Values of outer activations are shown**, better than phase 6 expected: they are on the stack beside the call's return
+  address (`savedVariables`). Right after a return they are still there, until the caller's code restores them.
+- **A banked function has two return layouts**: through `rt_bcall`, or straight, when the caller is in the same page. So the
+  return slot's offset belongs to the call site.
+- **Parts of a large main program** are hidden functions in pages; the debugger shows them as the main program. The call
+  left behind and the part's first statement are one statement.
+- **Library modules** have no source file, so their code counts as runtime code.
+- Known limits: the file has no end of a block (a name declared twice means the last declaration before the line).
+- **Worth proposing to LZ80N**: the end line of a variable's scope, the calls of main parts and interrupt handlers, and what
+  each call saves on the stack. They would replace the reading of code patterns.

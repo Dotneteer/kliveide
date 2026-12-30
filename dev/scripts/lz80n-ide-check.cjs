@@ -7,12 +7,15 @@
  *   nosetup - with no compiler configured, a build says so, and its Set up LZ80N... link opens the dialog;
  *   errors  - an error in an included file is reported, and a click on it opens that file;
  *   run     - the template builds, exports the .nex lz80nc wrote byte for byte, and Run has NextZXOS load it
- *             (screenshot: the squares of 1 to 10); Debug runs it with the warning that it has no debug information.
+ *             (screenshot: the squares of 1 to 10);
+ *   debug   - a breakpoint in a recursive function of the test fixture pauses the Next; the Call Stack, the Variables
+ *             panel and a watch show each activation, and Step Over and Step Out follow the source. The same for
+ *             `nex-run -d` of the exported .nex.
  *
  *   npx electron-vite build --config build/electron.vite.config.ts
- *   LZ80NC=<path of lz80nc> node dev/scripts/lz80n-ide-check.cjs [setup|nosetup|errors|run ...]
+ *   LZ80NC=<path of lz80nc> node dev/scripts/lz80n-ide-check.cjs [setup|nosetup|errors|run|debug ...]
  *
- * The run part needs the default Next model's base card (`npm run next-sd:fetch`, or LZ80N_IDE_CARD). Output goes to
+ * The run and debug parts need the default Next model's base card (`npm run next-sd:fetch`, or LZ80N_IDE_CARD). Output goes to
  * `.local/lz80n-ide-check/` (git-ignored). Local only: it needs the compiler.
  */
 const fs = require("node:fs");
@@ -58,12 +61,26 @@ async function session(name, { configured = true, card = false } = {}) {
     await k.cmd("nav code/main.lz80n", 3000);
     return folder;
   };
+  const emuText = async () => (await (await k.emu()).evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
+  const waitPaused = async (ms) => {
+    for (let t = Date.now(); Date.now() - t < ms; await sleep(500)) {
+      const m = /Paused \(PC: \$([0-9A-F]{4})\)/i.exec(await emuText());
+      if (m) return m[1];
+    }
+    return undefined;
+  };
+  const sideBarText = () => k.ide.evaluate(() => document.querySelector('[class*="_sideBar_"]')?.innerText ?? document.body.innerText);
+  const expandPanel = async (title, probe) => {
+    if ((await sideBarText()).includes(probe)) return;
+    await k.ide.locator('[class*="_headerText_"]', { hasText: new RegExp(`^${title}$`, "i") }).first().click({ force: true });
+    await sleep(1200);
+  };
   const close = async () => {
     const done = await Promise.race([k.close().then(() => true), sleep(20000).then(() => false)]);
     if (!done) k.app.process().kill("SIGKILL");
   };
   const shot = (file) => k.ide.screenshot({ path: path.join(out, file) });
-  return { k, out, text, waitText, project, close, shot };
+  return { k, out, text, waitText, waitPaused, expandPanel, sideBarText, project, close, shot };
 }
 
 const PARTS = {
@@ -121,11 +138,49 @@ const PARTS = {
     await sleep(Number(process.env.LZ80N_BOOT_MS || 90000));
     await emu.screenshot({ path: path.join(s.out, "running.png") });
     await s.shot("run-ide.png");
-    await s.k.cmd("em-stop", 2000);
-    await s.k.cmd("debug", 15000);
-    check(/no debug information|debug info/i.test(await s.text()), "Debug says the program has no debug information");
-    await s.shot("debug-ide.png");
     console.log(`Check by eye: ${path.join(s.out, "running.png")} shows the squares of 1 to 10`);
+  },
+
+  async debug(s) {
+    const folder = await s.project();
+    const fixtures = path.join(REPO_ROOT, "test", "lz80n-int", "fixtures");
+    fs.cpSync(path.join(fixtures, "lib"), path.join(folder, "code", "lib"), { recursive: true });
+    fs.copyFileSync(path.join(fixtures, "debug.lz80n"), path.join(folder, "code", "main.lz80n"));
+    const lines = fs.readFileSync(path.join(fixtures, "debug.lz80n"), "utf8").split("\n");
+    const line = (text) => lines.findIndex((l) => l.trim().startsWith(text)) + 1;
+    const recursion = line("return n * factorial");
+    await sleep(3000);
+    await s.k.cmd(`bp-set [code/main.lz80n]:${line("return 1")}`, 1500);
+    await s.k.cmd("debug", 5000);
+    check(!!(await s.waitPaused(180000)), "a breakpoint inside a function pauses the Next");
+    await s.k.ide.locator('button[aria-label="Debug"]').click({ force: true });
+    await sleep(1000);
+    await s.expandPanel("Call Stack", "Top:");
+    await s.expandPanel("Variables", "Globals");
+    await sleep(1500);
+    let panels = await s.sideBarText();
+    check(new RegExp(`Top:\\s*factorial\\s*main\\.lz80n:${line("return 1")}`).test(panels), "the Call Stack shows factorial at the breakpoint");
+    check(new RegExp(`1:\\s*factorial\\s*main\\.lz80n:${recursion}`).test(panels), "the Call Stack shows the activation that called it");
+    check(/n\s*1\s*word/.test(panels), "the Variables panel shows the parameter n = 1");
+    check(/speed\s*-1\.5\s*fixed/.test(panels), "the Variables panel shows the global speed = -1.5");
+    await s.shot("paused.png");
+    await s.k.cmd("em-out", 2000);
+    panels = await s.sideBarText();
+    check(new RegExp(`Top:\\s*factorial\\s*main\\.lz80n:${recursion}`).test(panels), "Step Out returns to the calling activation");
+    check(/n\s*2\s*word/.test(panels), "whose n is 2");
+    await s.shot("stepped-out.png");
+    await s.k.cmd("bp-ea", 800);
+    await s.k.cmd("em-sto", 2000);
+    check(new RegExp(`Top:\\s*main program\\s*main\\.lz80n:${line("r = twice(3)")}`).test(await s.sideBarText()), "Step Over finishes the calls and stops at the next statement");
+    await s.k.cmd("em-stop", 2000);
+
+    // --- The exported program with Klive's debug information beside it
+    await s.k.cmd(`bp-set [code/main.lz80n]:${line("word r")}`, 1500);
+    await s.k.cmd(`expc "${path.join(folder, "export.nex")}" -f nex`, 8000);
+    check(fs.readdirSync(folder).some((f) => f === "export.nex.kbasic-debug.json"), "Export writes the debug information beside the .nex");
+    await s.k.cmd(`nex-run "${path.join(folder, "export.nex")}" -d`, 5000);
+    check(!!(await s.waitPaused(180000)), "nex-run -d of the exported .nex stops at a source breakpoint");
+    await s.shot("nex-run.png");
   }
 };
 
@@ -134,11 +189,12 @@ const PARTS = {
   const parts = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(PARTS);
   for (const part of parts) {
     if (!PARTS[part]) throw new Error(`No part ${part}; the parts are ${Object.keys(PARTS).join(", ")}`);
-    if (part === "run" && !NEXT_CARD) {
-      console.log("SKIP run: no NextZXOS SD card (npm run next-sd:fetch, or LZ80N_IDE_CARD)");
+    const card = part === "run" || part === "debug";
+    if (card && !NEXT_CARD) {
+      console.log(`SKIP ${part}: no NextZXOS SD card (npm run next-sd:fetch, or LZ80N_IDE_CARD)`);
       continue;
     }
-    const s = await session(part, { configured: part !== "nosetup", card: part === "run" });
+    const s = await session(part, { configured: part !== "nosetup", card });
     try {
       await PARTS[part](s);
     } catch (error) {

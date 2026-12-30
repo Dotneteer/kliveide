@@ -1,6 +1,7 @@
 import { NEUTRAL_LANGUAGE, type DebugLanguageSupport } from "../source/language-support";
 import { BASIC_LANGUAGE } from "./basic";
 import { C_LANGUAGE } from "./c";
+import { LZ80N_LANGUAGE } from "./lz80n";
 
 /**
  * The source-level debugger's language plugins, by `SourceLevelDebugInfo.language`
@@ -9,7 +10,8 @@ import { C_LANGUAGE } from "./c";
  */
 const PLUGINS: Record<string, DebugLanguageSupport> = {
   [BASIC_LANGUAGE.id]: BASIC_LANGUAGE,
-  [C_LANGUAGE.id]: C_LANGUAGE
+  [C_LANGUAGE.id]: C_LANGUAGE,
+  [LZ80N_LANGUAGE.id]: LZ80N_LANGUAGE
 };
 
 /** The plugin of a language, or the neutral language. */

@@ -1,5 +1,8 @@
 # LZ80N: a proposal for debug information and error positions
 
+> **Implemented by LZ80N 2.2.0** (December 2026), with its own format, documented in LZ80N's `docs/debug.md`. Klive reads
+> it in `src/main/lz80n-integration/lz80n-debug-adapter.ts`. This document is kept as the record of the request.
+
 For Zsolt Tarczali, author of [LZ80N](https://github.com/zstarczali/LZ80N), from the Klive IDE project.
 Written against LZ80N 2.1.0 (commit `f73b67d`), December 2026.
 
