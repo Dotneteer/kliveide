@@ -777,8 +777,10 @@ KERNAL types nothing for CTRL and 9, so its 9 has no RVS ON. A mid-tone face wit
 orange function keys) takes `--accent-on-device-light` on hover: the light end would not stand out from the legends.
 
 **A maker's logo printed on a key is drawn as a vector shape in the legend colour, never as text standing
-in for it.** The C= key carries the Commodore logo (`CommodoreLogo`, a ring open to the right and two
-flags), filled with the key's legend token: at the author's review the "C=" text read as a placeholder.
+in for it.** The C= key carries the Commodore logo (`CommodoreLogo`, a C cut straight down and,
+right of the cut, two flags that reach past its circle), filled with the key's legend token: the "C=" text read as a
+placeholder. Take a logo's proportions from a drawing of it and check them on a photo of the real key; a shape drawn
+from memory is noticed at once.
 Upper-case legends follow the caps (F1-F8, not f1-f8), whatever the machine's own manuals use.
 
 ## Alignment In The Register Panels

@@ -55,7 +55,10 @@ function Glyph({
   return <g fill={fill}>{cells}</g>;
 }
 
-/** The Commodore logo: the open C and its two flags, `size` across, centred at (cx, cy) */
+/**
+ * The Commodore logo as the keycaps have it, in one colour, `size` across and centred at (cx, cy): a C whose opening is
+ * cut straight down, and right of the cut two flags that reach past the C's circle, a notch between their ends
+ */
 function CommodoreLogo({
   cx,
   cy,
@@ -67,25 +70,25 @@ function CommodoreLogo({
   size: number;
   fill: string;
 }) {
-  const R = size / 2;
-  const r = R * 0.56;
-  const a = (deg: number) => (deg * Math.PI) / 180;
-  const pt = (rad: number, deg: number) =>
-    `${(cx + rad * Math.cos(a(deg))).toFixed(2)} ${(cy - rad * Math.sin(a(deg))).toFixed(2)}`;
-  // --- The C: a thick ring open to the right between 32° and -32°
-  const ring = `M ${pt(R, 32)} A ${R} ${R} 0 1 0 ${pt(R, -32)} L ${pt(r, -32)} A ${r} ${r} 0 1 1 ${pt(r, 32)} Z`;
-  // --- The flags: right of the C's centre, the upper one cut square, the lower one with a slanted end
-  const fx = cx + r * 0.15;
-  const fw = R * 0.95;
-  const fh = R * 0.4;
-  const g = R * 0.07;
-  const upper = `M ${fx} ${cy - g - fh} H ${fx + fw} L ${fx + fw - fh} ${cy - g} H ${fx} Z`;
-  const lower = `M ${fx} ${cy + g} H ${fx + fw - fh} L ${fx + fw} ${cy + g + fh} H ${fx} Z`;
+  // --- Everything in parts of the C's outer radius; the flags end 1.14 from its centre
+  const R = size / 2.14;
+  const left = cx - size / 2 + R;
+  const at = (x: number, y: number) => `${(left + x * R).toFixed(2)} ${(cy + y * R).toFixed(2)}`;
+  const inner = 0.55;
+  const cut = 0.28;
+  const outerY = Math.sqrt(1 - cut * cut);
+  const innerY = Math.sqrt(inner * inner - cut * cut);
+  const ring =
+    `M ${at(cut, -outerY)} A ${R} ${R} 0 1 0 ${at(cut, outerY)} L ${at(cut, innerY)} ` +
+    `A ${inner * R} ${inner * R} 0 1 1 ${at(cut, -innerY)} Z`;
+  /** A flag above (-1) or below (1) the middle: its long edge is the outer one */
+  const flag = (side: 1 | -1) =>
+    `M ${at(0.3, side * 0.055)} L ${at(0.75, side * 0.055)} L ${at(1.14, side * 0.44)} L ${at(0.3, side * 0.44)} Z`;
   return (
     <g fill={fill}>
       <path d={ring} />
-      <path d={upper} />
-      <path d={lower} />
+      <path d={flag(-1)} />
+      <path d={flag(1)} />
     </g>
   );
 }
