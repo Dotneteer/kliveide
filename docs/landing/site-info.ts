@@ -1,10 +1,16 @@
 /**
- * The latest release, as dev/scripts/build-doc-site-info.cjs found it (docs/generated/site-info.json).
+ * The site's address, and the latest release, as dev/scripts/build-doc-site-info.cjs found it (docs/generated/site-info.json).
  * A build that skipped that step (`next build` run directly) still works: it shows no version
  * and links to the releases page.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+
+/**
+ * The site's address, for a page's `metadataBase`. A page whose metadata has a picture needs it: without
+ * it the build writes the picture's address with http://localhost:3000, and a shared link shows none.
+ */
+export const SITE_URL = new URL("https://kliveide.net");
 
 export type Downloads = Partial<
   Record<"macArm64" | "macX64" | "windowsX64" | "windowsPortable" | "linuxX64" | "linuxArm64", string>

@@ -33,6 +33,7 @@ import { DownloadLinks, rich, size } from "./book-parts";
 import { EVENTS, amazonEvent } from "./analytics";
 import { SiteFooter, SiteHeader } from "./SiteChrome";
 import { landingTranslator, type Translate } from "./i18n";
+import { SITE_URL } from "./site-info";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
@@ -205,6 +206,7 @@ export function bookMetadata(lang: string) {
   const description = t("bookPage.meta.description", { pages: String(book.pages), author: t("book.author") });
   const languages = Object.fromEntries(LOCALES.map((id: string) => [id, `${basePath}${bookHref(id)}`]));
   return {
+    metadataBase: SITE_URL,
     title: `${book.title} | Klive IDE`,
     description,
     alternates: {
