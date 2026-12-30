@@ -6,9 +6,9 @@
 :HL["/_next/static/media/cf9548a654a0290e-s.p.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/_next/static/css/8dd3ce525c8a867d.css","style"]
 :HL["/_next/static/css/c8080524e37a83a7.css","style"]
-:HL["/_next/static/css/2fbfa170816ef8a3.css","style"]
+:HL["/_next/static/css/87ab75224745babc.css","style"]
 :HL["/_next/static/css/6f83568399e5ef45.css","style"]
 3:[["children",{"s":"__PAGE__","h":160}]]
 2:[["children",{"s":"klive-live-stats","h":96,"c":"$Q3"}]]
 1:[["children",{"s":"(root)","h":112,"c":"$Q2"}]]
-0:{"b":"BfStAoRgnKPSaBo3bCrQL","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"l5-uDGcg6WC6I9lFeVDQ1","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

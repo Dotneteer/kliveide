@@ -6,10 +6,10 @@
 :HL["/_next/static/media/cf9548a654a0290e-s.p.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/_next/static/css/8dd3ce525c8a867d.css","style"]
 :HL["/_next/static/css/c8080524e37a83a7.css","style"]
-:HL["/_next/static/css/39c13f2438f52af7.css","style"]
-:HL["/_next/static/css/2fbfa170816ef8a3.css","style"]
+:HL["/_next/static/css/e72695b13d7e56d1.css","style"]
+:HL["/_next/static/css/87ab75224745babc.css","style"]
 :HL["/images/books/unraveling-next/cover-720.webp","image"]
 3:[["children",{"s":"__PAGE__","h":160}]]
 2:[["children",{"s":"unraveling-book","h":96,"c":"$Q3"}]]
-1:[["children",{"s":{"n":"lang","t":"d","k":"pt-PT","s":["_not-found","_global-error","klive-live-stats","unraveling-book","unraveling-z80"]},"h":131184,"c":"$Q2"}]]
-0:{"b":"BfStAoRgnKPSaBo3bCrQL","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}
+1:[["children",{"s":{"n":"lang","t":"d","k":"pt-PT","s":["_not-found","_global-error","klive-live-stats","unraveling-book-2","unraveling-book","unraveling-z80"]},"h":131184,"c":"$Q2"}]]
+0:{"b":"l5-uDGcg6WC6I9lFeVDQ1","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}
