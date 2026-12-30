@@ -19,6 +19,7 @@ import GoatCounter from "./GoatCounter";
 import { EVENTS } from "./analytics";
 import { SiteFooter, SiteHeader } from "./SiteChrome";
 import { landingTranslator } from "./i18n";
+import { SITE_URL } from "./site-info";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
@@ -74,8 +75,7 @@ export function nextBook2Metadata(lang: string) {
   const description = t("next2Page.meta.description", { book: fullTitle });
   const languages = Object.fromEntries(LOCALES.map((id: string) => [id, `${basePath}${nextBook2Href(id)}`]));
   return {
-    // --- Without it the build writes the Open Graph image's address with http://localhost:3000
-    metadataBase: new URL("https://kliveide.net"),
+    metadataBase: SITE_URL,
     title: `${fullTitle} | Klive IDE`,
     description,
     alternates: {

@@ -39,6 +39,7 @@ import GoatCounter from "./GoatCounter";
 import { EVENTS, z80AmazonEvent } from "./analytics";
 import { SiteFooter, SiteHeader } from "./SiteChrome";
 import { landingTranslator } from "./i18n";
+import { SITE_URL } from "./site-info";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
@@ -330,6 +331,7 @@ export function z80BookMetadata(lang: string) {
   const description = t("z80Page.meta.description", { pages: shownPages(lang, book.pages), author: t("book.author") });
   const languages = Object.fromEntries(LOCALES.map((id: string) => [id, `${basePath}${z80BookHref(id)}`]));
   return {
+    metadataBase: SITE_URL,
     title: `${book.title} | Klive IDE`,
     description,
     alternates: {
