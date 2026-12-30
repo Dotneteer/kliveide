@@ -1,5 +1,113 @@
 # Klive IDE Changelog
 
+## 0.73.0 (2026-12-30)
+
+### Highlights
+
+- **The VIC-20 and the VIC-1001**, with drive 8, tapes, cartridges and up to 35K of extra memory, and
+  projects you Run, Debug and export.
+- **The RC2014:** seven of Spencer Owen's Z80 kits, from the Classic II to the Zed Pro II, with their
+  serial terminal, Compact Flash cards, CP/M and RomWBW.
+- **The Z80-MBC2:** Fabio Defabis's single-board Z80 computer, which starts CP/M, Basic, Forth and more
+  from your folder of SD card files.
+- **LZ80N for the ZX Spectrum Next:** build, run and export `.lz80n` programs, and debug them statement
+  by statement.
+- **Commodore 64 cartridges:** run your code as a cartridge, and keep what a game writes to an
+  EasyFlash.
+- **`SAVE` to tape writes complete tape files** on the ZX Spectrum 48K, 128K, +2A/+3 and Next, where
+  some of them held only the header.
+
+### Features
+
+- **EasyFlash cartridges can be written on the Commodore 64:** a game that keeps its high scores or
+  saved games in the cartridge now does so in Klive. What the program writes is saved into the
+  `.crt` file by itself, as disks are.
+- **PETSCII text in the Klive 6502 assembler:** `petscii("...")` and `scrcode("...")` turn a string
+  or a character into the Commodore 64's PETSCII or screen codes, wherever an expression does:
+  `.defn petscii("hello\r")`, `cmp #petscii('q')`, `.defm scrcode("score")`. Letters convert as in
+  ca65, and plain strings stay ASCII.
+- **Run your Commodore 64 code as a cartridge:** Machine › Cartridge › Run as Cartridge makes Run
+  and Debug write the build as a `.crt`, put it into the expansion port and power the machine on,
+  with breakpoints working from the first instruction. The `klive.runcart` command does it once. It
+  also runs your code on the C64 Games System, which has no BASIC to start it from.
+- **The Z80-MBC2.** Klive emulates Fabio Defabis's single-board Z80 computer of 2018, which has no
+  ROM: its firmware loads a program and serves the disks, the serial line and the interrupts. The
+  emulator window is its terminal, with the board's lights and buttons under it, and you type on any
+  keyboard layout. Choose the folder with the board's SD card files in Machine › SD Card, and it
+  starts Basic, Forth, CP/M 2.2, CP/M 3, UCSD Pascal, Collapse OS or Fuzix. The File Manager, the
+  Disk Explorer and the `disk` command read and write its CP/M disks. Create a Z80-MBC2 project and
+  Run or Debug it without a card, or run it under CP/M 2.2 with Machine › Run Programs; export it as
+  Intel HEX, `AUTOBOOT.BIN` or a CP/M `.com` file. The I/O Log and the disassembly name the
+  firmware's operations, the Z80-MBC2 IOS panel shows what the firmware is doing, and breakpoints
+  can belong to one memory bank.
+- **The Z80-MBC2's port expander and printer.** Fit the port expander in Machine › Modules, and a
+  panel under the board's lights shows its 16 pins with a light for each; click an input to connect
+  it to ground. The printer adapter writes everything the machine prints to the text file
+  `mbc2-printer.txt` in the KliveExports folder, and Machine › Modules › Open the Printed Text opens
+  it. In CP/M 2.2, type `MBASIC SPP` to turn the printer on.
+- **The RC2014.** Klive emulates Spencer Owen's Z80 computer kits: the Classic II, the Mini II,
+  alone or with its CP/M board, the Pro and the Zed Pro. The emulator window is the kit's serial
+  terminal, with its lights, its RESET button and the Digital I/O module under it. The first four
+  start in the Small Computer Monitor, which comes with Klive; choose your own ROM file for BASIC,
+  CP/M or, on the Zed Pro, RomWBW, and a Compact Flash card image in Machine › RC2014. The File
+  Manager, the Disk Explorer and the `disk` command read and write the CP/M drives of a card. Create
+  an RC2014 project and Run or Debug it through the monitor, or assemble it at $0000 and it runs as
+  the ROM chip itself; export it as Intel HEX or as a binary for an EPROM. The I/O Log and the
+  disassembly name the registers of the 68B50, the SIO/2 and the card, two panels show the serial
+  chip and the memory pages, and breakpoints can belong to one memory bank.
+- **RC2014 Zed II and Zed Pro II, a clock and a sound module.** Two new models have the 16C550
+  serial chip, with its buffers and its own RTS, and run RomWBW. In Machine › RC2014 you can fit the
+  DS1302 Clock Module, which keeps RomWBW's settings, and the YM2149 Sound Module, with its channels
+  in the Audio Mixer. Programs can erase and write the Zeds' flash ROM; Klive never changes your
+  file, and Save the ROM Chip... writes a new one. The File Manager, the Disk Explorer and the
+  `disk` command (`-slice`) read and write the slices of a RomWBW card.
+- **Run programs under CP/M on the RC2014.** On the Mini II CP/M and the Pro, Machine › RC2014 › Run
+  Programs › Under CP/M 2.2 makes Run and Debug start CP/M from your ROM and card, and run your
+  program there as KLIVE.COM. The program is on a drive that exists only in Klive, so your card is
+  not changed. The Export dialog and `expc` write the program as a .COM file too.
+- **LZ80N for the ZX Spectrum Next.** Klive builds, runs and exports `.lz80n` programs with Zsolt
+  Tarczali's LZ80N compiler (version 2.1.0 or later). The `lz80n-setup` command downloads a release
+  for Windows, macOS or Linux, or uses a compiler you already have. There is a project template,
+  syntax highlighting, compiler errors that take you to the source line, and `klive build` and
+  `klive run` support on the command line.
+- **The VIC-20.** Klive runs Commodore's VIC-20 (PAL and NTSC) and the Japanese VIC-1001, with the
+  VIC's picture timed as on the real chips, its three voices and noise, the on-screen keyboard,
+  drive 8, `.tap` tapes and cartridges. Settings › Machine › RAM expansion fits 3K to 35K of memory,
+  and opening a `.prg` fits what the program needs. Plug a joystick, paddles or a light pen into the
+  control port. Create a VIC-20 project, write it for the Klive 6502 assembler or your own ca65,
+  then Run or Debug it, also from a disk or as a cartridge, and export it as a `.prg`, `.d64`,
+  `.tap` or `.crt` file. The debugger works as on the C64, drive 8's own 6502 and step back
+  included, with new VIC and VIA panels.
+- **Source-level debugging for LZ80N.** With LZ80N 2.2.0 or later, you can set breakpoints in
+  `.lz80n` files and step through your program statement by statement, in included files, `asm`
+  blocks, banked functions and interrupt handlers too. The Call Stack and Variables panels show
+  functions, records, arrays (`far` ones included) and the values of every call of a recursive
+  function, and watches take LZ80N expressions such as `balls[i].pos.x`. Errors in `asm` blocks now
+  lead to your source line.
+
+### Fixes
+
+- Assembler: a `.defm`, `.defn` or `.defc` whose expression could not be evaluated (an undefined
+  symbol, an unknown function) stopped the whole compilation with "Unexpected expression value"
+  instead of reporting the error on its line.
+- ZX Spectrum 128K and +2A/+3/+2E/+3E: saving a program to tape did not work. A `SAVE` from the
+  128K, or from 48 BASIC on the others, made a tape file with the header only, and one from +3 BASIC
+  made no file. All of them now make a tape file that has the header and the data.
+- ZX Spectrum 48K and Timex machines: a `SAVE` to tape at a clock speed above normal made a tape
+  file with the header only. The file now has the data too.
+- ZX Spectrum Next: `SAVE` to tape now makes a complete tape file at every CPU speed. At 3.5 MHz the
+  file had the header only, and at 7, 14 and 28 MHz there was no file at all.
+- SJASMPLUS and z88dk integration dialogs: downloading an SJASMPLUS release that was already in the
+  folder failed, showed only "Not tested", and disabled Test again. Klive now tests and offers the
+  copy you have, and a failed download says so. SJASMPLUS downloads go to `~/sjasmplus` unless you
+  pick another folder, a passed SJASMPLUS test is shown in green, and the Release rows of both
+  dialogs are no longer crowded.
+- The Commodore key of the Commodore 64's on-screen keyboard showed a misshapen Commodore logo. It
+  now has the shape printed on the real keys.
+- The Execution History drew an instruction's address over its first bytes on the Commodore 64,
+  whose `KERNAL` label is longer than other machines' bank labels. The address column now fits the
+  machine's longest label.
+
 ## 0.72.0 (2026-12-21)
 
 ### Highlights
