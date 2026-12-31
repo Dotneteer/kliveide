@@ -385,6 +385,8 @@ Specifies whether to close or keep open the NEX file handle after loading.
 - "close" writes 0x0000 to offset 140 (file is closed by loader)
 - "open" writes 0x0001 to offset 140 (file kept open, handle passed in BC register)
 
+With "open", the file is left at the first byte after its last bank. Use [APPEND](#append---add-extra-data) to put data there for your program to read.
+
 ### PRESERVE - Preserve Next Registers
 
 Specifies whether to preserve the Next hardware registers after loading.
@@ -430,7 +432,7 @@ Specifies a loading screen to display while the program loads.
 
 ### PALETTE - Set Palette File
 
-Specifies a palette file to load.
+Specifies the 512-byte palette file of the loading screen.
 
 **Syntax:**
 
@@ -443,12 +445,15 @@ Specifies a palette file to load.
 **Example:**
 
 ```z80klive
+.savenex screen "layer2", "loading.scr"
 .savenex palette "colors.nxp"
 ```
 
+The loader reads a palette only with a "layer2" or a "lores" loading screen file. With any other screen type, or with no loading screen, the NEX file does not contain the palette, and the assembler gives the warning **Z0355**. Set the colours from your program then.
+
 ### COPPER - Set Copper Code File
 
-Specifies a copper code file to load and execute.
+This pragma has no effect. The NEX loader of NextZXOS does not read Copper code, so the NEX file does not contain it, and the assembler gives the warning **Z0354**.
 
 **Syntax:**
 
@@ -464,7 +469,56 @@ Specifies a copper code file to load and execute.
 .savenex copper "effects.cu"
 ```
 
-To write the Copper list itself in your source, as readable `wait`/`move` instructions rather than raw bytes, use the [`.copper` pragma](/en/reference/z80-assembler/zx-next-copper/).
+To use the Copper, load its list and start it from your program. To write the list in your source, as readable `wait`/`move` instructions rather than raw bytes, use the [`.copper` pragma](/en/reference/z80-assembler/zx-next-copper/).
+
+### APPEND - Add Extra Data
+
+Puts the contents of a file at the end of the NEX file, after its last bank. The data is your program's own, such as levels, music or packed pictures. The loader ignores it, and your program reads it when it needs it.
+
+**Syntax:**
+
+```z80klive
+.savenex append <filename>
+```
+
+- **filename**: String expression with the name of the data file. A relative path starts from the project folder, as with `palette` and `screen`.
+
+The bytes are written unchanged, with no padding and no length before them, and there is no size limit. You can use `append` several times: the files follow one another in source order. The header does not change, so your program has to know how long the data is, or read until the file ends.
+
+To read the data, use [`.savenex filehandle "open"`](#filehandle---set-file-handle-mode) as well. The loader then leaves the file open at the first byte of the extra data. Without it, the loader closes the file, and the assembler gives the warning **Z0353**. The order of the two pragmas does not matter.
+
+**Example:**
+
+```z80klive
+.model next
+.savenex file "game.nex"
+.savenex filehandle "open"       ; the file's handle arrives in C
+.savenex append "data/day.bin"
+.savenex stackaddr $C000
+
+Buffer = $9000
+BufferLength = $2000
+
+Start:
+    ld a,c              ; save the handle first: C is needed below
+    ld (Handle),a
+    ld ix,Buffer        ; where to put the data
+    ld bc,BufferLength  ; how many bytes to read, at most
+    rst $08
+    .defb $9D           ; F_READ; A is the handle, BC returns the bytes read
+    ld (Length),bc
+    ld a,(Handle)
+    rst $08
+    .defb $9B           ; F_CLOSE
+    jr $
+
+Handle: .defb 0
+Length: .defw 0
+```
+
+The loader passes the handle in C, and your program must save it before it uses BC for anything else. To read data longer than your buffer, call `F_READ` again: each call goes on where the one before stopped, and BC is less than you asked for when the file ends. Close the file with `F_CLOSE` when you have read everything.
+
+The [NEX viewer](/en/guides/next/nex-files/#the-nex-viewer) shows where the extra data starts in the finished file, and its size.
 
 ### BAR - Configure Loading Bar
 
@@ -497,10 +551,10 @@ The NEX file format [(see details here)](https://wiki.specnext.dev/NEX_file_form
 
 - **Header Information**: File version, RAM requirements, entry points, etc.
 - **Screen Data**: Optional loading screen in various formats
-- **Palette Data**: Optional palette information
-- **Copper Code**: Optional copper coprocessor code
+- **Palette Data**: Optional palette of a Layer 2 or LoRes loading screen
 - **Loading Bar**: Optional visual feedback during loading
 - **Program Banks**: The actual program code and data organized in 16K banks
+- **Extra Data**: Optional data of the program's own after the last bank, which the loader ignores
 
 ### NEX File Version
 
@@ -591,6 +645,9 @@ The assembler will generate errors if:
 
 The assembler will generate warnings if:
 
+- **Z0353**: `.savenex append` adds data, but the file handle mode is "close", so the program cannot read it
+- **Z0354**: `.savenex copper` has no effect, as the loader does not read Copper code
+- **Z0355**: `.savenex palette` has no effect, as the loader reads a palette only with a "layer2" or "lores" loading screen file
 - **Z0370**: Unbanked code address exceeds $bfff (typical bank 2 range)
 
 When you export the NEX file (with the export command, or by running or debugging the program), the export writes its own warnings to the build output, prefixed with `NEX export:`. They name unbanked code that does not fit into bank 2, and the file is still written:
@@ -601,7 +658,7 @@ When you export the NEX file (with the export command, or by running or debuggin
 ## Notes
 
 - The `.savenex` pragma only configures the NEX file parameters; it doesn't generate the actual NEX file. The file generation happens during the export process.
-- Multiple `.savenex` pragmas with the same subcommand will use the last value specified.
+- Multiple `.savenex` pragmas with the same subcommand will use the last value specified. The exception is `append`: each one adds its file.
 - Expression support allows you to use symbols, calculations, and other expressions for numeric parameters.
 - String parameters can be string literals or expressions that evaluate to strings.
 - Unbanked code is automatically tracked and exported to bank 2 during NEX file generation.

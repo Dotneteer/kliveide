@@ -15,17 +15,25 @@ export type NexWarningSink = (message: string) => void;
  * 
  * NEX file structure:
  * - Header (512 bytes)
- * - Palette (512 bytes, optional)
+ * - Palette (512 bytes, optional, only with a screen the loader reads a palette for)
  * - Screens (variable size, optional)
- * - Copper code (max 2048 bytes, optional)
  * - Banks (16384 bytes each, in specific order)
+ * - Extra data (any size, optional): the program's own, ignored by the loader and not in the header
+ *
+ * The loader reads the file front to back, and nothing in the header gives a block's place: one block
+ * `.nexload` does not read shifts everything behind it. So the file holds only what `.nexload` reads. That
+ * is why Copper code (`.savenex copper`) is not here: the format's description has a block for it, but no
+ * `.nexload` Klive ships reads one, and the header has no flag for it before V1.3, which 2.08's refuses.
  */
 export class NexFileWriter {
+  /** The loading screens `.nexload` reads a palette for; it does not for ULA, HiRes and HiColour */
+  private static readonly PALETTE_SCREENS = ["layer2", "lores", "layer2_320", "layer2_640"];
+
   private header: Uint8Array;
   private palette?: Uint8Array;
   private screens: Map<string, Uint8Array>;
-  private copper?: Uint8Array;
   private banks: Map<number, Uint8Array>;
+  private extraData: Uint8Array[] = [];
 
   constructor() {
     this.header = new Uint8Array(512);
@@ -198,7 +206,14 @@ export class NexFileWriter {
   }
 
   /**
-   * Set palette data (512 bytes).
+   * Whether `.nexload` reads a palette with a loading screen of this type
+   */
+  static screenTakesPalette(type: string): boolean {
+    return NexFileWriter.PALETTE_SCREENS.includes(type);
+  }
+
+  /**
+   * Set palette data (512 bytes). It gets into the file only with a screen that takes a palette.
    * @param data - Palette data
    */
   setPalette(data: Uint8Array): void {
@@ -209,16 +224,27 @@ export class NexFileWriter {
   }
 
   /**
-   * Set copper code (max 2048 bytes).
-   * @param data - Copper code
+   * Whether the file has the palette: one is set, and the loader reads it with the screens there are
    */
-  setCopper(data: Uint8Array): void {
-    if (data.length > 2048) {
-      throw new Error(
-        `Copper code too large: ${data.length} bytes (max 2048)`
-      );
-    }
-    this.copper = data;
+  get hasPalette(): boolean {
+    const types = [...this.screens.keys()];
+    return !!this.palette && types.length > 0 && types.every(NexFileWriter.screenTakesPalette);
+  }
+
+  /**
+   * Add data after the last bank, behind any added before. It is written as it is: the header does not
+   * tell about it, and the program reads it through the file handle.
+   * @param data - Extra data (any size)
+   */
+  addExtraData(data: Uint8Array): void {
+    this.extraData.push(data);
+  }
+
+  /**
+   * The size of the data after the last bank, in bytes
+   */
+  get extraDataSize(): number {
+    return this.extraData.reduce((sum, data) => sum + data.length, 0);
   }
 
   /**
@@ -236,10 +262,8 @@ export class NexFileWriter {
     // Bit 2: LoRes screen present
     if (this.screens.has("lores")) flags |= 0x04;
     
-    // Bit 3: HiRes screen present
-    if (this.screens.has("hires-mono") || this.screens.has("hires-color")) {
-      flags |= 0x08;
-    }
+    // Bit 3: HiRes screen present (not for HiColor: the loader reads a screen for each bit)
+    if (this.screens.has("hires-mono")) flags |= 0x08;
     
     // Bit 4: HiColor present
     if (this.screens.has("hires-color")) flags |= 0x10;
@@ -250,7 +274,7 @@ export class NexFileWriter {
     }
     
     // Bit 7: No palette (inverted logic - 0 = palette present)
-    if (!this.palette) {
+    if (!this.hasPalette) {
       flags |= 0x80;
     }
     
@@ -280,9 +304,9 @@ export class NexFileWriter {
     // 1. Header (512 bytes, always present)
     parts.push(this.header);
 
-    // 2. Palette (512 bytes, if present and not marked as "no palette")
-    if (this.palette && !(this.header[10] & 0x80)) {
-      parts.push(this.palette);
+    // 2. Palette (512 bytes)
+    if (this.hasPalette) {
+      parts.push(this.palette!);
     }
 
     // 3. Screens in order (if present)
@@ -307,12 +331,7 @@ export class NexFileWriter {
       parts.push(this.screens.get("layer2_640")!);
     }
 
-    // 4. Copper code (if present)
-    if (this.copper) {
-      parts.push(this.copper);
-    }
-
-    // 5. Banks in required order: 5,2,0,1,3,4,6,7,8,9,...,111
+    // 4. Banks in required order: 5,2,0,1,3,4,6,7,8,9,...,111
     const bankOrder = [5, 2, 0, 1, 3, 4];
     for (let i = 6; i <= 111; i++) {
       bankOrder.push(i);
@@ -323,6 +342,9 @@ export class NexFileWriter {
         parts.push(this.banks.get(bankNo)!);
       }
     }
+
+    // 5. Extra data
+    parts.push(...this.extraData);
 
     // Concatenate all parts
     const totalLength = parts.reduce((sum, part) => sum + part.length, 0);
@@ -340,16 +362,29 @@ export class NexFileWriter {
    * Create NEX file from assembler output.
    * @param output - Assembler output with nexConfig
    * @param baseDir - Base directory for resolving relative paths
-   * @param readFile - Reads the screen, palette and copper files the configuration names
+   * @param readFile - Reads the screen, palette and extra data files the configuration names
    * @param onWarning - Receives each problem worked around; without one they go to the console
    * @returns NEX file as byte array
    */
   static async fromAssemblerOutput(
     output: AssemblerOutput<any, any>,
     baseDir: string,
+    readFile?: NexFileReader,
+    onWarning?: NexWarningSink
+  ): Promise<Uint8Array> {
+    return (await NexFileWriter.forAssemblerOutput(output, baseDir, readFile, onWarning)).write();
+  }
+
+  /**
+   * The writer `fromAssemblerOutput` gets the file from, for a caller that also needs facts about the
+   * file. The parameters are the same.
+   */
+  static async forAssemblerOutput(
+    output: AssemblerOutput<any, any>,
+    baseDir: string,
     readFile: NexFileReader = missingNexFileReader,
     onWarning: NexWarningSink = consoleNexWarning
-  ): Promise<Uint8Array> {
+  ): Promise<NexFileWriter> {
     if (!output.nexConfig) {
       throw new Error("No NEX configuration in assembler output");
     }
@@ -412,11 +447,9 @@ export class NexFileWriter {
       writer.setPalette(new Uint8Array(paletteData));
     }
 
-    // Load copper
-    if (config.copperFile) {
-      const copperPath = resolveNexPath(baseDir, config.copperFile);
-      const copperData = await readFile(copperPath);
-      writer.setCopper(new Uint8Array(copperData));
+    // Load the extra data
+    for (const filename of config.appendFiles ?? []) {
+      writer.addExtraData(new Uint8Array(await readFile(resolveNexPath(baseDir, filename))));
     }
 
     // Add banks from segments
@@ -495,7 +528,7 @@ export class NexFileWriter {
       writer.addBank(bankNo, data);
     }
 
-    return writer.write();
+    return writer;
   }
 }
 

@@ -2,7 +2,10 @@ import { constants, copyFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { CimFile } from "@main/fat32/CimFileManager";
 import { CimHandler } from "@main/fat32/CimHandlers";
+import { Fat32Volume } from "@main/fat32/Fat32Volume";
+import { FileManager } from "@main/fat32/FileManager";
 
 import { nextSdBaseImage } from "../core/sdCards";
 import { createSession, type NextTestSession, type RtcTime } from "./session";
@@ -40,17 +43,35 @@ export function nextZxosMenuShown(s: NextTestSession): boolean {
   return seen.size >= 6;
 }
 
+/** Copies files onto a card image, as the IDE's `copyToSdCard` does */
+async function copyToCard(cardPath: string, files: Record<string, string>): Promise<void> {
+  const cim = new CimFile(cardPath);
+  try {
+    const volume = new Fat32Volume(cim);
+    volume.init();
+    for (const [target, source] of Object.entries(files)) await new FileManager(volume).copyFile(source, target);
+  } finally {
+    cim.close();
+  }
+}
+
 /**
  * Boots NextZXOS on the implicit Next model from a clone of an SD card and runs until its main menu is
  * up, passing the welcome pages of a fresh card.
  * @param rtc The time the DS1307 starts at (the menu shows the date only when it finds the RTC)
  * @param card A CIM file to clone; by default `KLIVE_SD_CARD`, else the 2.08 base card
+ * @param files Files to put on the clone before the boot: path on the card -> file on this computer
  */
-export async function bootNextZxos(rtc: RtcTime, card?: string): Promise<NextZxosBoot> {
+export async function bootNextZxos(
+  rtc: RtcTime,
+  card?: string,
+  files: Record<string, string> = {}
+): Promise<NextZxosBoot> {
   const source = card ?? process.env.KLIVE_SD_CARD ?? nextSdBaseImage("nextzxos-2.08");
   const dir = mkdtempSync(join(tmpdir(), "klive-nextzxos-"));
   const path = join(dir, "card.cim");
   copyFileSync(source, path, constants.COPYFILE_FICLONE);
+  await copyToCard(path, files);
   const handler = new CimHandler(path);
   const close = () => {
     handler.close();

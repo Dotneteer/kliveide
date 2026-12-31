@@ -120,6 +120,7 @@ Methods returning `this` chain.
 | Keys | `await pressHotkey("F2" \| "F3" \| "F5" \| "F6" \| "F7" \| "F8" \| "F9" \| "F10")`, `lastHotkeyResult` | Function-key hotkeys: scandoubler toggle (`$05` bit 0), 50/60 Hz toggle (`$05` bit 2, gated by `$06` bit 5), scanline weight step (`$09` bits 1-0); expansion bus on/off, CPU speed step (gated by NextReg `$06` bit 7, like the FPGA); the M1 (Multiface) and DRIVE (DivMMC) NMI buttons (gated by `$06` bits 3 / 4). `lastHotkeyResult` is what the app was told (the new setting, or `undefined` when gated). |
 | IDE | `ideState()` | What the IDE's Next panels would show (Next Registers, Memory Mapping, Palettes, ULA & I/O) through `IZxNextIdeMachine`; no side effects on the machine. IDE-001 checks it against a program's writes. |
 | SD card | `attachSdCard(image \| backing)` `await runFramesAsync(n)` `await runUntilReadyAsync()` `sdImage` `sdCalls` | Card 0 in the slot: a flat `Uint8Array` (whole 512-byte sectors) or any `SdCardBacking` (e.g. a CIM clone). The machines read and write sectors through frame commands; the async runs answer them with the machine's own `processFrameCommand`, the sync runs throw on one. `sdImage` has the writes; `sdCalls` counts the host calls. |
+| | `await nexload(path, entry)` | At the NextZXOS menu (`bootNextZxos(rtc, card, files)`, whose `files` puts files on the card clone): types `.nexload path` as the IDE's Run does, and stops before the program's first instruction. Go on with the async runs. |
 | UART | `uartSend(uart, frames)` `uartBreak(uart, on)` `uartSetCts(uart, clear)` `uartLoopback(uart, on)` `uartReadyToReceive(uart)` `uartOutput(uart)` | The peer on UART 0 (ESP) / UART 1 (Pi): frames (`number` or `{ value, error: "parity" \| "framing" }`) go out back to back at the Next's own baud rate and framing as frames run; it holds the line low for a break, drives CTS, honours RTR, or wires TX to RX. `uartOutput` is what the Next transmitted. The core models the lines a frame at a time on the 28 MHz clock. |
 | Tape | `insertTape(blocks, { fastLoad })` `tapeMode("load" \| "passive")` `tapeInput()` `savedTape()` | The deck (`MEDIA_TAPE`; blocks from `tapeBlocksOf`), fast load on by default; ROM 3's LD-BYTES plays or fast-loads it. `tapeMode` starts or stops it by hand; `tapeInput` reads the conditioned EAR input (after the debounce and relaxation; device state); `savedTape` is the TZX a SAVE produced. |
 | Pi I2S | `piI2sConnect(stream)` `piI2sDisconnect()` `piI2sStatus()` `piI2sReceiver()` | The Raspberry Pi's audio on the Next's I2S input: a `PiI2sSource` or `{ rate, length?, sample(k) }`, starting now and delivered frame by frame as in the IDE; NextReg $A2 decides what the Next makes of it. `piI2sReceiver` reads the latched words and the EAR bit (device state). |
@@ -197,17 +198,15 @@ returns at the main menu (`nextZxosMenuShown`). A base card is fresh, so NextZXO
 NextZXOS" pages first; the boot presses SPACE on them. Do not boot the developer's own
 `~/Klive/ks2.cim`: whether it shows the welcome pages depends on what was done with it, and CI has none.
 
-Candidates not written yet: observing the INT line and interrupt acknowledge, a port/memory write
-log, and **running a `.nex` through NextZXOS in node**. It already works ad hoc and found the
-nxmodplayer esxDOS bug: wrap `@main/fat32/CimHandlers`' `CimHandler` (on a `cp -c` clone, never the
-real card) as an `SdCardBacking`, `attachSdCard` it, run `buildNextCodeInjectionFlow(hasAutoExec,
-"_klive/<file>.nex")` from `nextMachineInfo.ts` the way `browser/frame-runner.ts` interprets it
-(`ReachExecPoint` via `executionContext.frameTerminationMode = UntilExecutionPoint`, keys via
-`machine.queueKeystroke`, SD commands via `processFrameCommand`), then drive the program with
-`queueKeystroke`. `zxnextTraceSetEnabled(1)` + `zxnextTraceClear`/`zxnextTraceFinishFrame` around each
-`executeMachineFrame` gives a per-instruction trace (`frameTraceLayout.ts`; 128-byte records with
-registers, MMU, last memory/port access) to search for the first bad write. Wrap
-`applyWasmV2ResetRequest` on the machine to observe a NextReg `$02` reset without losing the trace.
+**Running a `.nex` through NextZXOS** is `s.nexload(path, entry)` after `bootNextZxos(rtc, undefined, { "game.nex": file })`:
+the real `.nexload` loads the file and starts the program with its file handle, registers and paging
+(`test/zxnext-hw/sd/nexload.test.ts`). `zxnextTraceSetEnabled(1)` +
+`zxnextTraceClear`/`zxnextTraceFinishFrame` around each `executeMachineFrame` gives a per-instruction trace
+(`frameTraceLayout.ts`; 128-byte records with registers, MMU, last memory/port access) to search for the
+first bad write. Wrap `applyWasmV2ResetRequest` on the machine to observe a NextReg `$02` reset without
+losing the trace.
+
+Candidates not written yet: observing the INT line and interrupt acknowledge, and a port/memory write log.
 
 ## Declarative screen cases
 

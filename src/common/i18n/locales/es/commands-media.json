@@ -100,7 +100,6 @@
   "commands.compile.nex.entry": "Entrada: {address}",
   "commands.compile.nex.loadingScreen": "Pantalla de carga: sí",
   "commands.compile.nex.palette": "Paleta: sí",
-  "commands.compile.nex.copper": "Código Copper: sí",
   "commands.compile.nex.loadingBar": "Barra de carga: sí",
   "commands.compile.nex.sidecar": "Información de depuración a nivel de fuente: {file}",
   "commands.compile.nex.warnings": "Advertencias: {count, number}",

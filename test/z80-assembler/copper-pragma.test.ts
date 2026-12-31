@@ -252,7 +252,7 @@ describe("Z80 Assembler - .copper forward references", () => {
 describe("Z80 Assembler - .copper and other uses of the word", () => {
   it(".savenex copper still parses", async () => {
     const result = await compileNext('.savenex copper "copper.cop"');
-    expect(result.errors.length).toBe(0);
+    expect(result.errorCount).toBe(0);
     expect(result.nexConfig.copperFile).toBe("copper.cop");
   });
 

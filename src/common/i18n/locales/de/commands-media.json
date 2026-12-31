@@ -100,7 +100,6 @@
   "commands.compile.nex.entry": "Einsprung: {address}",
   "commands.compile.nex.loadingScreen": "Ladebildschirm: Ja",
   "commands.compile.nex.palette": "Palette: Ja",
-  "commands.compile.nex.copper": "Copper-Code: Ja",
   "commands.compile.nex.loadingBar": "Ladebalken: Ja",
   "commands.compile.nex.sidecar": "Debug-Informationen auf Quellebene: {file}",
   "commands.compile.nex.warnings": "Warnungen: {count, number}",

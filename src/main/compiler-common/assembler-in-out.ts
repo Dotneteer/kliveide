@@ -447,14 +447,19 @@ export class NexConfiguration {
   screen?: NexScreenConfig;
 
   /**
-   * Palette file (512 bytes)
+   * Palette file (512 bytes); it gets into the NEX file only with a screen the loader reads a palette for
    */
   paletteFile?: string;
 
   /**
-   * Copper code file (max 2048 bytes)
+   * Copper code file; it is not put into the NEX file, as the loader does not read it
    */
   copperFile?: string;
+
+  /**
+   * Files whose bytes follow the last bank, in this order; the loader ignores them
+   */
+  appendFiles: string[] = [];
 
   /**
    * Loading bar configuration

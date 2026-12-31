@@ -100,7 +100,6 @@
   "commands.compile.nex.entry": "Belépési pont: {address}",
   "commands.compile.nex.loadingScreen": "Betöltőképernyő: igen",
   "commands.compile.nex.palette": "Paletta: igen",
-  "commands.compile.nex.copper": "Copper-kód: igen",
   "commands.compile.nex.loadingBar": "Töltősáv: igen",
   "commands.compile.nex.sidecar": "Forrásszintű hibakeresési információ: {file}",
   "commands.compile.nex.warnings": "Figyelmeztetések: {count, number}",

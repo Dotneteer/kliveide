@@ -24,7 +24,7 @@ vi.mock("@renderer/appIde/utils/compile-code", async (importOriginal) => {
   return { ...original, compileCode: vi.fn(async () => ({ ...compiled })) };
 });
 
-const { KliveBuildCommand, KliveCompileCommand, injectCode } = await import(
+const { ExportCodeCommand, KliveBuildCommand, KliveCompileCommand, injectCode } = await import(
   "@renderer/appIde/commands/KliveCompilerCommands"
 );
 const { CompileCommand } = await import("@renderer/appIde/commands/CompilerCommand");
@@ -150,6 +150,84 @@ describe("saving the .nex file in the project folder", () => {
     await new KliveCompileCommand().execute(context);
     const data = saveBinaryFile.mock.calls[0][1];
     expect(String.fromCharCode(...data.slice(0, 8))).toBe("NextV1.2");
+  });
+
+  it("the export's summary names the palette only when the file has it", async () => {
+    const { NexConfiguration } = await import("@main/compiler-common/assembler-in-out");
+    const summary = async (type: string, size: number) => {
+      const nexConfig = new NexConfiguration();
+      nexConfig.screen = { type, filename: "screen.bin" } as any;
+      nexConfig.paletteFile = "colors.nxp";
+      const output: any = { ...nextBuild(), prebuiltNex: undefined, nexConfig };
+      const { context } = contextFor();
+      context.mainApi.readBinaryFile = vi.fn(async (f: string) => new Uint8Array(f.endsWith(".nxp") ? 512 : size));
+      return (await new ExportCodeCommand().exportNexFile(context, output, { filename: "a.nex" } as any)).finalMessage;
+    };
+    expect(await summary("layer2", 49_152)).toContain("Palette: Yes");
+    expect(await summary("ula", 6_912)).not.toContain("Palette");
+  });
+
+  describe("with .savenex append", () => {
+    const EXTRA = Uint8Array.from({ length: 1883 }, (_, i) => (i * 7) & 0xff);
+
+    async function buildWithExtraData() {
+      const { NexConfiguration } = await import("@main/compiler-common/assembler-in-out");
+      const nexConfig = new NexConfiguration();
+      nexConfig.filename = "game.nex";
+      nexConfig.appendFiles = ["data/day.bin"];
+      compiled.result = { ...nextBuild(), prebuiltNex: undefined, nexConfig };
+      const made = contextFor();
+      made.context.mainApi.readBinaryFile = vi.fn(async (file: string) => {
+        if (file !== "/projects/MyGame/data/day.bin") throw new Error(`ENOENT: ${file}`);
+        return EXTRA;
+      });
+      return made;
+    }
+
+    it("every file written has the data: the project's, the export's, and the one Run and Debug load", async () => {
+      const exportNex = async (context: any) =>
+        new ExportCodeCommand().exportNexFile(context, compiled.result, { filename: "game.nex" } as any);
+      const paths: [string, (context: any) => Promise<any>, number][] = [
+        ["build", (c) => new KliveBuildCommand().execute(c), 1],
+        ["export", exportNex, 1],
+        ["run", (c) => injectCode(c, "run"), 2],
+        ["debug", (c) => injectCode(c, "debug"), 2]
+      ];
+      for (const [name, run, files] of paths) {
+        const { context, saveBinaryFile } = await buildWithExtraData();
+        expect((await run(context)).success, name).toBe(true);
+        expect(saveBinaryFile, name).toHaveBeenCalledTimes(files);
+        for (const [file, data] of saveBinaryFile.mock.calls) {
+          expect(Array.from(data.slice(-EXTRA.length)), `${name}: ${file}`).toEqual(Array.from(EXTRA));
+        }
+        // --- The SD card gets a copy of the exported file, not one of its own making
+        const exported = saveBinaryFile.mock.calls.find((c) => c[2] !== undefined);
+        if (exported) expect(context.mainApi.copyToSdCard, name).toHaveBeenCalledWith(exported[0], "_klive/game.nex");
+      }
+    });
+
+    it("the export's summary names the size of the data, and only when there is any", async () => {
+      const { context } = await buildWithExtraData();
+      const args = { filename: "game.nex" } as any;
+      const withData = await new ExportCodeCommand().exportNexFile(context, compiled.result, args);
+      expect(withData.finalMessage).toContain("Extra data: 1,883 bytes");
+      compiled.result.nexConfig.appendFiles = [];
+      const without = await new ExportCodeCommand().exportNexFile(context, compiled.result, args);
+      expect(without.finalMessage).not.toContain("Extra data");
+    });
+
+    it("a missing file fails the export, and is a warning when the project's file is saved", async () => {
+      const { context, lines, saved } = await buildWithExtraData();
+      compiled.result.nexConfig.appendFiles = ["data/none.bin"];
+      const result = await new ExportCodeCommand().exportNexFile(context, compiled.result, {
+        filename: "game.nex"
+      } as any);
+      expect(result.success).toBe(false);
+      expect(result.finalMessage).toContain("ENOENT: /projects/MyGame/data/none.bin");
+      expect((await new KliveCompileCommand().execute(context)).success).toBe(true);
+      expect(saved()).toEqual([]);
+      expect(lines.join()).toMatch(/not saved in the project folder: ENOENT/);
+    });
   });
 
   it("does nothing when it is off, the build failed, or the build makes no .nex file", async () => {

@@ -231,7 +231,7 @@ If you want animated loading effects (rainbow borders, color cycling, raster bar
 - **WAIT** instructions: Pause until the raster beam reaches position (X,Y)
 - **MOVE** instructions: Write value to NextReg register
 
-The loader enables the Copper if this block is present, creating effects that run automatically while banks load. After loading completes, the Copper is disabled (unless your program re-enables it).
+The format describes this block, but NextZXOS's `.nexload` does not read it: it would take the Copper code for the start of the first bank. That is why Klive leaves the block out of the files it makes. Start the Copper from your program instead.
 
 **Example use**: Fade the border color through the spectrum as banks load, or animate the loading bar with raster effects.
 
@@ -514,7 +514,6 @@ The `.savenex` pragma accepts multiple subcommands to configure every aspect of 
 
 **Advanced Features:**
 ```z80klive
-.savenex copper "effects.cu"     ; Copper code for loading effects
 .savenex filehandle "open"       ; Keep file open, pass handle in BC
 .savenex preserve "on"           ; Preserve Next registers
 ```

@@ -410,7 +410,7 @@ describe("Z80 Assembler - SaveNex Pragma", async () => {
     `;
     const result = await compiler.compile(source, options);
 
-    expect(result.errors.length).toBe(0);
+    expect(result.errorCount).toBe(0);
     expect(result.nexConfig.paletteFile).toBe("palette.pal");
   });
 
@@ -423,7 +423,8 @@ describe("Z80 Assembler - SaveNex Pragma", async () => {
     `;
     const result = await compiler.compile(source, options);
 
-    expect(result.errors.length).toBe(0);
+    // --- The NEX file does not get it, as the loader does not read Copper code
+    expect(result.errors.map((e) => [e.errorCode, e.isWarning, e.line])).toEqual([["Z0354", true, 2]]);
     expect(result.nexConfig.copperFile).toBe("copper.cop");
   });
 
@@ -668,5 +669,99 @@ Start:
       ret
     `);
     expect(result.nexConfig.borderColor).toBe(7);
+  });
+});
+
+describe("Z80 Assembler - .savenex append", () => {
+  const assemble = (source: string, model = 4) => {
+    const options = new AssemblerOptions();
+    options.currentModel = model;
+    return new Z80Assembler().compile(source, options);
+  };
+  const codes = (result: { errors: { errorCode: string }[] }) => result.errors.map((e) => e.errorCode);
+
+  it("collects the files in source order, from string expressions", async () => {
+    const result = await assemble(`
+      folder: .equ "data/"
+      .savenex filehandle "open"
+      .savenex append folder + "day.bin"
+      .savenex append "data/night.bin"
+      .savenex append "data/day.bin"
+    `);
+    expect(codes(result)).toEqual([]);
+    expect(result.nexConfig.appendFiles).toEqual(["data/day.bin", "data/night.bin", "data/day.bin"]);
+  });
+
+  it("has no files without the pragma", async () => {
+    expect((await assemble(`.savenex file "x.nex"`)).nexConfig.appendFiles).toEqual([]);
+  });
+
+  it("needs an argument, as .savenex copper does", async () => {
+    const result = await assemble(`.savenex append`);
+    expect(result.errorCount).toBeGreaterThan(0);
+    expect(codes(result)).toEqual(codes(await assemble(`.savenex copper`)));
+    expect(result.nexConfig.appendFiles).toEqual([]);
+  });
+
+  it("rejects an argument that is not a string", async () => {
+    const result = await assemble(`.savenex append 12345`);
+    expect(codes(result)).toEqual(["Z0341"]);
+    expect(result.nexConfig.appendFiles).toEqual([]);
+  });
+
+  it("rejects a model other than Next", async () => {
+    expect(codes(await assemble(`.savenex append "day.bin"`, 1))).toEqual(["Z0340"]);
+  });
+
+  describe("the warning about a closed file handle", () => {
+    const APPEND = `.savenex append "day.bin"`;
+    const OPEN = `.savenex filehandle "open"`;
+    const CLOSE = `.savenex filehandle "close"`;
+
+    it.each([
+      ["no filehandle pragma", [APPEND], [1]],
+      ["close, before the append", [CLOSE, APPEND], [2]],
+      ["close, after the append", [APPEND, CLOSE], [1]],
+      ["open, before the append", [OPEN, APPEND], []],
+      ["open, after the append", [APPEND, OPEN], []],
+      ["open, then close at the end", [OPEN, APPEND, CLOSE], [2]],
+      ["one warning for many files, on the first", [CLOSE, APPEND, APPEND], [2]],
+      ["close without extra data", [CLOSE], []]
+    ])("%s", async (_name, lines, warnedLines) => {
+      const result = await assemble(lines.join("\n"));
+      expect(result.errorCount).toBe(0);
+      expect(result.errors.map((e) => [e.errorCode, e.isWarning, e.line])).toEqual(
+        warnedLines.map((line) => ["Z0353", true, line])
+      );
+    });
+
+    it("is there with .model next too", async () => {
+      expect(codes(await assemble([".model next", APPEND, "nop"].join("\n")))).toEqual(["Z0353"]);
+      expect(codes(await assemble([".model next", APPEND, OPEN, "nop"].join("\n")))).toEqual([]);
+    });
+  });
+});
+
+describe(".savenex palette: the warning about a palette the loader does not read", () => {
+  const PALETTE = `.savenex palette "colors.nxp"`;
+  const screenOf = (type: string) => `.savenex screen "${type}", "a.scr"`;
+
+  it.each([
+    ["no screen", [PALETTE], [1]],
+    ["a screen without a file", [`.savenex screen "layer2"`, PALETTE], [2]],
+    ["ula", [screenOf("ula"), PALETTE], [2]],
+    ["hires-mono, after the palette", [PALETTE, screenOf("hires-mono")], [1]],
+    ["hires-color", [screenOf("hires-color"), PALETTE], [2]],
+    ["layer2", [screenOf("layer2"), PALETTE], []],
+    ["lores, after the palette", [PALETTE, screenOf("lores")], []],
+    ["ula without a palette", [screenOf("ula")], []]
+  ])("%s", async (_name, lines, warnedLines) => {
+    const options = new AssemblerOptions();
+    options.currentModel = 4;
+    const result = await new Z80Assembler().compile(lines.join("\n"), options);
+    expect(result.errorCount).toBe(0);
+    expect(result.errors.map((e) => [e.errorCode, e.isWarning, e.line])).toEqual(
+      warnedLines.map((line) => ["Z0355", true, line])
+    );
   });
 });

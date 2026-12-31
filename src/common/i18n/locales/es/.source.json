@@ -375,7 +375,6 @@
   "commands.compile.nex.entry": "Entry: {address}",
   "commands.compile.nex.loadingScreen": "Loading screen: Yes",
   "commands.compile.nex.palette": "Palette: Yes",
-  "commands.compile.nex.copper": "Copper code: Yes",
   "commands.compile.nex.loadingBar": "Loading bar: Yes",
   "commands.compile.nex.sidecar": "Source-level debug info: {file}",
   "commands.compile.nex.warnings": "Warnings: {count, number}",
