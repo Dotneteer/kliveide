@@ -1942,6 +1942,7 @@ const StaticMemoryDump = ({
                       changedBytes={changedFlagsIn(activeDiff, item, bytesPerRow)}
                       decimalView={decimalView}
                       charDump={charDump}
+                      addressDigits={bankBytes.length > 0x1_0000 ? 6 : 4}
                       lastJumpAddress={-1}
                       marks={byteView.marksOf(item, Math.min(bytesPerRow, bankBytes.length - item))}
                       onBytePointer={onDumpBytePointer}

@@ -708,9 +708,12 @@
   "@commands.compile.nex.palette": {
     "context": "Result message of the IDE's build/run commands (klive.build, klive.inject, klive.run, klive.debug, expc), shown in the command output and in notifications. A line of the NEX export summary."
   },
-  "commands.compile.nex.copper": "Copper code: Yes",
-  "@commands.compile.nex.copper": {
-    "context": "Result message of the IDE's build/run commands (klive.build, klive.inject, klive.run, klive.debug, expc), shown in the command output and in notifications. A line of the NEX export summary. Copper is the ZX Spectrum Next's display co-processor: keep the name."
+  "commands.compile.nex.extraData": "Extra data: {bytes, number} bytes",
+  "@commands.compile.nex.extraData": {
+    "context": "Result message of the IDE's build/run commands (klive.build, klive.inject, klive.run, klive.debug, expc), shown in the command output and in notifications. A line of the NEX export summary: the size of the program's own data after the last memory bank, added with .savenex append.",
+    "placeholders": {
+      "bytes": "Size of the extra data in bytes"
+    }
   },
   "commands.compile.nex.loadingBar": "Loading bar: Yes",
   "@commands.compile.nex.loadingBar": {

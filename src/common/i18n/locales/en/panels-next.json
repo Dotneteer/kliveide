@@ -406,6 +406,31 @@
       "screen": "The screen mode's name, kept in English: 'ULA', 'LoRes', 'Timex HiRes' or 'Timex HiCol'"
     }
   },
+  "panels.next.nex.extraData": "Extra Data",
+  "@panels.next.nex.extraData": {
+    "context": "Heading of a collapsible section of the ZX Spectrum Next .nex file viewer: the bytes that follow the last memory bank in the file. They are the program's own data (levels, music, pictures); the loader ignores them."
+  },
+  "panels.next.nex.openExtraData": "Open the extra data as its own document",
+  "@panels.next.nex.openExtraData": {
+    "context": "Tooltip of the pop-out button on the 'Extra Data' heading of the ZX Spectrum Next .nex file viewer. It opens the bytes as a memory dump."
+  },
+  "panels.next.nex.extraDataOffset": "Offset in the file:",
+  "@panels.next.nex.extraDataOffset": {
+    "context": "Field label in the 'Extra Data' section of the ZX Spectrum Next .nex file viewer: where the data starts, counted from the start of the file.",
+    "maxChars": 24
+  },
+  "panels.next.nex.extraDataSize": "Size:",
+  "@panels.next.nex.extraDataSize": {
+    "context": "Field label in the 'Extra Data' section of the ZX Spectrum Next .nex file viewer; the value is a number of bytes.",
+    "maxChars": 24
+  },
+  "panels.next.nex.extraDataBytes": "{count, plural, one {# byte} other {# bytes}}",
+  "@panels.next.nex.extraDataBytes": {
+    "context": "Value of the 'Size:' field in the 'Extra Data' section of the ZX Spectrum Next .nex file viewer.",
+    "placeholders": {
+      "count": "Size of the extra data in bytes"
+    }
+  },
   "panels.next.nex.noAnnotationFile": "No annotation file attached.",
   "@panels.next.nex.noAnnotationFile": {
     "context": "Banner of the ZX Spectrum Next .nex file viewer when the file has no annotation sidecar (Klive's notes: labels, comments, regions)."
@@ -609,6 +634,13 @@
     "placeholders": {
       "source": "The NEX file's name or project path",
       "bank": "The bank number in decimal"
+    }
+  },
+  "panels.next.dumpTitle.extraData": "{source} - Extra data",
+  "@panels.next.dumpTitle.extraData": {
+    "context": "Title of the document tab with a NEX file's extra data: the bytes after its last memory bank.",
+    "placeholders": {
+      "source": "The NEX file's name or project path"
     }
   },
   "panels.next.dumpTitle.layer2": "{source} - Layer2",

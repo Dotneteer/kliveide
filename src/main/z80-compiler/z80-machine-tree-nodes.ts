@@ -45,6 +45,7 @@ export type SaveNexPragma<TNode extends TypedObject, TToken extends CommonTokenT
   | SaveNexScreenPragma<TNode, TToken>
   | SaveNexPalettePragma<TNode, TToken>
   | SaveNexCopperPragma<TNode, TToken>
+  | SaveNexAppendPragma<TNode, TToken>
   | SaveNexBarPragma<TNode, TToken>;
 
 export interface SaveNexFilePragma<TNode extends TypedObject, TToken extends CommonTokenType>
@@ -121,6 +122,12 @@ export interface SaveNexPalettePragma<TNode extends TypedObject, TToken extends 
 export interface SaveNexCopperPragma<TNode extends TypedObject, TToken extends CommonTokenType>
   extends PartialAssemblyLine<TNode> {
   type: "SaveNexCopperPragma";
+  filename: Expression<TNode, TToken>;
+}
+
+export interface SaveNexAppendPragma<TNode extends TypedObject, TToken extends CommonTokenType>
+  extends PartialAssemblyLine<TNode> {
+  type: "SaveNexAppendPragma";
   filename: Expression<TNode, TToken>;
 }
 

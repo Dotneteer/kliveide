@@ -109,6 +109,10 @@ Opening a `.nex` file shows its header and its banks.
 - The palette and loading screens (Layer 2, ULA, LoRes, Timex HiRes and HiCol) the file carries are
   shown under their own headings. A screen's icon opens its bytes as a dump, and the Layer 2 screen
   can open as its own document.
+- **Extra Data** appears when the file goes on after its last bank. It shows the offset of the data in the
+  file and its size in bytes, and its icon opens the bytes in a memory dump. The loader ignores this data;
+  a program can read it through the file handle. To add it to your own file, use
+  [`.savenex append`](/en/reference/z80-assembler/zx-next/#append---add-extra-data).
 - **Banks** lists the file's banks with their total size. The filter shows **All**, **Non-empty** or
   **Annotated** banks. A row shows the bank number, marks for the bank the program counter and the
   stack pointer point into, the bank's breakpoint count (hover it for the breakdown by type), its

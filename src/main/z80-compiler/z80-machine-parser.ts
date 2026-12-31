@@ -23,6 +23,7 @@ import {
   DmaWr3Pragma,
   DmaWr4Pragma,
   DmaWr5Pragma,
+  SaveNexAppendPragma,
   SaveNexBarPragma,
   SaveNexBorderPragma,
   SaveNexCopperPragma,
@@ -112,6 +113,8 @@ export abstract class Z80MachineAsmParser extends CommonAsmParser<Z80Node, Z80To
         return this.parseSaveNexPalette();
       case "copper":
         return this.parseSaveNexCopper();
+      case "append":
+        return this.parseSaveNexAppend();
       case "bar":
         return this.parseSaveNexBar();
       default:
@@ -222,6 +225,14 @@ export abstract class Z80MachineAsmParser extends CommonAsmParser<Z80Node, Z80To
       type: "SaveNexCopperPragma",
       filename
     } as SaveNexCopperPragma<Z80Node, Z80TokenType>;
+  }
+
+  private parseSaveNexAppend(): SaveNexAppendPragma<Z80Node, Z80TokenType> {
+    const filename = this.getExpression();
+    return {
+      type: "SaveNexAppendPragma",
+      filename
+    } as SaveNexAppendPragma<Z80Node, Z80TokenType>;
   }
 
   private parseSaveNexBar(): SaveNexBarPragma<Z80Node, Z80TokenType> {

@@ -81,7 +81,7 @@ export type ErrorCodes =
   
   // --- SaveNex pragma errors
   | "Z0340"
-  // intentional gap: Z0353-Z0359 reserved
+  // intentional gap: Z0356-Z0359 reserved
   | "Z0341"
   | "Z0342"
   | "Z0343"
@@ -94,6 +94,9 @@ export type ErrorCodes =
   | "Z0350"
   | "Z0351"
   | "Z0352"
+  | "Z0353"
+  | "Z0354"
+  | "Z0355"
 
   // --- DMA pragma errors
   | "Z0360"

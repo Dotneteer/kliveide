@@ -14,10 +14,13 @@ import { GenericFilePanel } from "../helpers/GenericFilePanel";
 import { Fact, FactCells, FactFlag, Facts, FactSection } from "@renderer/controls/data/FileFacts";
 import { createElement, useEffect, useMemo, useState } from "react";
 import styles from "./NexFileViewerPanel.module.scss";
+import { NexExtraDataSection } from "./NexExtraDataSection";
 import { loadNexFileContents, ScreenBlockFlags } from "./nexFileLoader";
 import {
   nexBankDumpId,
   nexBankDumpTitle,
+  nexExtraDataDumpId,
+  nexExtraDataDumpTitle,
   nexLayer2ScreenDumpId,
   nexLayer2ScreenDumpTitle
 } from "./nexBankDocument";
@@ -102,6 +105,7 @@ type NexFileViewState = {
   loResLoadingScreenExpanded?: boolean;
   timexHiResLoadingScreenExpanded?: boolean;
   timexHiColLoadingScreenExpanded?: boolean;
+  extraDataExpanded?: boolean;
   /** The bank the bank browser has selected. */
   selectedBank?: number;
   /** Which banks the bank browser lists. */
@@ -372,6 +376,19 @@ const NexFileViewerContents = ({
     );
   };
 
+  /** Open the data after the last bank as a memory dump */
+  const openExtraData = async () => {
+    if (!fi.extraData || !document.node.fullPath) return;
+    await openRecorded(() =>
+      openStaticMemoryDump(
+        documentHubService,
+        nexExtraDataDumpId(document.node.fullPath),
+        nexExtraDataDumpTitle(document.node.fullPath, projectFolder),
+        fi.extraData.data
+      )
+    );
+  };
+
   /*
    * Checked against the machine, not in a vacuum: the core version the file asks for is only a
    * problem relative to the core the emulator provides. `MF_BANK` counts 8K pages, so the 16K bank
@@ -567,6 +584,12 @@ const NexFileViewerContents = ({
           />
         </FactSection>
       )}
+      <NexExtraDataSection
+        extraData={fi.extraData}
+        expanded={cvs?.extraDataExpanded ?? true}
+        onExpandedChange={(exp) => change((vs) => (vs.extraDataExpanded = exp))}
+        onOpen={() => void openExtraData()}
+      />
       <NexBankBrowser
         items={bankItems}
         selectedBank={cvs?.selectedBank}

@@ -16,22 +16,29 @@ import { defaultNexFileName, nexFileNameOf } from "./nex-file-name";
 /**
  * The bytes of a Next build's NEX file, and the problems the writer worked around (code it drops or
  * may truncate). A compiler that writes its own NEX (zxbc, lz80nc, z88dk) hands over the file's bytes.
+ * `extraDataSize` is the size of what `.savenex append` puts after the last bank; `hasPalette` tells whether
+ * the palette of `.savenex palette` got into the file.
  */
 export async function createNexData(
   context: IdeCommandContext,
   output: KliveCompilerOutput,
   projectFolder: string
-): Promise<{ data: Uint8Array; warnings: string[] }> {
+): Promise<{ data: Uint8Array; extraDataSize: number; hasPalette: boolean; warnings: string[] }> {
   const prebuiltNex = (output as { prebuiltNex?: number[] }).prebuiltNex;
-  if (prebuiltNex) return { data: new Uint8Array(prebuiltNex), warnings: [] };
+  if (prebuiltNex) return { data: new Uint8Array(prebuiltNex), extraDataSize: 0, hasPalette: false, warnings: [] };
   const warnings: string[] = [];
-  const data = await NexFileWriter.fromAssemblerOutput(
+  const writer = await NexFileWriter.forAssemblerOutput(
     output as any,
     projectFolder,
     async (filename) => await context.mainApi.readBinaryFile(filename),
     (message) => warnings.push(message)
   );
-  return { data, warnings };
+  return {
+    data: writer.write(),
+    extraDataSize: writer.extraDataSize,
+    hasPalette: writer.hasPalette,
+    warnings
+  };
 }
 
 /**

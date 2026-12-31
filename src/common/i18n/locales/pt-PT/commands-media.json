@@ -100,7 +100,6 @@
   "commands.compile.nex.entry": "Entrada: {address}",
   "commands.compile.nex.loadingScreen": "Ecrã de carregamento: Sim",
   "commands.compile.nex.palette": "Paleta: Sim",
-  "commands.compile.nex.copper": "Código Copper: Sim",
   "commands.compile.nex.loadingBar": "Barra de carregamento: Sim",
   "commands.compile.nex.sidecar": "Informação de depuração ao nível do código-fonte: {file}",
   "commands.compile.nex.warnings": "Avisos: {count, number}",

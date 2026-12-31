@@ -1,5 +1,6 @@
 import type { ErrorCodes } from "@main/compiler-common/assembler-errors";
 import type { CopperBlock } from "@common/zxnext/copper/copperBlocks";
+import { NexFileWriter } from "./nex-file-writer";
 import { dmaProgramWarnings, groupDmaPrograms } from "@common/zxnext/dma/dmaProgram";
 import { zx8081CharCode } from "@common/zx8081/charset";
 import { ZX80_REM_BODY, ZX81_REM_BODY } from "@common/zx8081/programImage";
@@ -47,6 +48,7 @@ import {
   DmaWr3Pragma,
   DmaWr4Pragma,
   DmaWr5Pragma,
+  SaveNexAppendPragma,
   SaveNexBarPragma,
   SaveNexBorderPragma,
   SaveNexCopperPragma,
@@ -78,6 +80,12 @@ const VALID_MODELS = ["SPECTRUM48", "SPECTRUM128", "SPECTRUMP3", "NEXT", "ZX80",
 export abstract class Z80MachineAssembler extends CommonAssembler<Z80Node, Z80TokenType> {
   // --- True once a `.savenex border` pragma set the border, so the Next auto-mode default does not override it
   private _nexBorderSetExplicitly = false;
+
+  // --- The first `.savenex append` line, where `checkNexAppendHandle` puts its warning
+  private _firstNexAppend?: SaveNexAppendPragma<Z80Node, Z80TokenType>;
+
+  // --- The last `.savenex palette` line, where `checkNexPalette` puts its warning
+  private _nexPalette?: SaveNexPalettePragma<Z80Node, Z80TokenType>;
 
   /**
    * Every `.copper` word emitted, in emission order; `collectCopperBlocks` turns them into the
@@ -187,6 +195,8 @@ export abstract class Z80MachineAssembler extends CommonAssembler<Z80Node, Z80To
 
   protected resetCpuCompilationState(): void {
     this._nexBorderSetExplicitly = false;
+    this._firstNexAppend = undefined;
+    this._nexPalette = undefined;
     this._copperEmissions = [];
     this._dmaEmissions = [];
   }
@@ -206,6 +216,8 @@ export abstract class Z80MachineAssembler extends CommonAssembler<Z80Node, Z80To
     if (this._output.isNextAutoMode) {
       this.applyNextAutoModeFinalDefaults();
     }
+    this.checkNexAppendHandle();
+    this.checkNexPalette();
     return emitSuccess;
   }
 
@@ -269,6 +281,29 @@ export abstract class Z80MachineAssembler extends CommonAssembler<Z80Node, Z80To
     }
     if (nexConfig.entryAddr === undefined) {
       nexConfig.entryAddr = this._output.entryAddress ?? 0x8000;
+    }
+  }
+
+
+  /**
+   * Warns when `.savenex append` adds data the program cannot read, because the loader closes the file.
+   * Checked once the whole source has been assembled: `.savenex filehandle` may follow the append.
+   */
+  private checkNexAppendHandle(): void {
+    if (this._firstNexAppend && this._output.nexConfig.fileHandle === "close") {
+      this.reportAssemblyWarning("Z0353", this._firstNexAppend);
+    }
+  }
+
+  /**
+   * Warns when the NEX writer leaves out the palette of `.savenex palette`, because the loader reads one
+   * only with some loading screens. Checked at the end too: `.savenex screen` may follow the palette.
+   */
+  private checkNexPalette(): void {
+    if (!this._nexPalette) return;
+    const screen = this._output.nexConfig.screen;
+    if (!screen?.filename || !NexFileWriter.screenTakesPalette(screen.type)) {
+      this.reportAssemblyWarning("Z0355", this._nexPalette);
     }
   }
 
@@ -440,6 +475,9 @@ export abstract class Z80MachineAssembler extends CommonAssembler<Z80Node, Z80To
         break;
       case "SaveNexCopperPragma":
         this.processSaveNexCopper(pragmaLine);
+        break;
+      case "SaveNexAppendPragma":
+        this.processSaveNexAppend(pragmaLine);
         break;
       case "SaveNexBarPragma":
         this.processSaveNexBar(pragmaLine);
@@ -1167,10 +1205,12 @@ export abstract class Z80MachineAssembler extends CommonAssembler<Z80Node, Z80To
     }
 
     this._output.nexConfig.paletteFile = filenameValue.asString();
+    this._nexPalette = pragma;
   }
 
   /**
-   * Processes the .savenex copper pragma
+   * Processes the .savenex copper pragma. It has no effect on the file (see `NexFileWriter`), so it only
+   * warns; it stays valid, for the sources that have it.
    */
   processSaveNexCopper(pragma: SaveNexCopperPragma<Z80Node, Z80TokenType>): void {
     if (!this.isNextModel()) {
@@ -1185,6 +1225,26 @@ export abstract class Z80MachineAssembler extends CommonAssembler<Z80Node, Z80To
     }
 
     this._output.nexConfig.copperFile = filenameValue.asString();
+    this.reportAssemblyWarning("Z0354", pragma);
+  }
+
+  /**
+   * Processes the .savenex append pragma: each one adds a file, in source order
+   */
+  processSaveNexAppend(pragma: SaveNexAppendPragma<Z80Node, Z80TokenType>): void {
+    if (!this.isNextModel()) {
+      this.reportAssemblyError("Z0340", pragma);
+      return;
+    }
+
+    const filenameValue = this.evaluateExprImmediate(pragma.filename);
+    if (filenameValue.type !== ExpressionValueType.String) {
+      this.reportAssemblyError("Z0341", pragma); // Needs string filename
+      return;
+    }
+
+    this._output.nexConfig.appendFiles.push(filenameValue.asString());
+    this._firstNexAppend ??= pragma;
   }
 
   /**

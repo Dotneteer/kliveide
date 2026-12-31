@@ -375,6 +375,18 @@
       "0": "A name, token, number or file name from the source code or the build, shown verbatim"
     }
   },
+  "compiler.asm.Z0353": "The program cannot read the data of .savenex append: the loader closes the file. Use .savenex filehandle \"open\" to get its handle.",
+  "@compiler.asm.Z0353": {
+    "context": "Z80 assembler message Z0353, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep mnemonics, register names, directive and pragma names (#ifdef, .model, .bank, ...), keywords, quoted identifiers and values exactly as they are. A warning: .savenex append puts extra data at the end of the .nex file, and the program can read it only when the loader leaves the file open."
+  },
+  "compiler.asm.Z0354": ".savenex copper has no effect: the .nex loader does not read Copper code, so it is not in the file. Start the Copper from the program; the .copper pragma writes the list.",
+  "@compiler.asm.Z0354": {
+    "context": "Z80 assembler message Z0353, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep mnemonics, register names, directive and pragma names (#ifdef, .model, .bank, ...), keywords, quoted identifiers and values exactly as they are. A warning: the pragma is accepted, but the exported .nex file does not contain the Copper code. Copper is the ZX Spectrum Next's display co-processor; its list is its program."
+  },
+  "compiler.asm.Z0355": "The palette of .savenex palette is not in the .nex file: the loader reads one only with a \"layer2\" or \"lores\" loading screen file.",
+  "@compiler.asm.Z0355": {
+    "context": "Z80 assembler message Z0353, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep mnemonics, register names, directive and pragma names (#ifdef, .model, .bank, ...), keywords, quoted identifiers and values exactly as they are. A warning: the pragma is accepted, but the palette is left out. \"layer2\" and \"lores\" are the literal screen types of .savenex screen."
+  },
   "compiler.asm.Z0360": "Unknown .dma sub-command: ''{0}'.",
   "@compiler.asm.Z0360": {
     "context": "Z80 assembler message Z0360, shown in the Output pane and as an editor squiggle, after its code (the code stays visible in every language, so users can search for it). Keep mnemonics, register names, directive and pragma names (#ifdef, .model, .bank, ...), keywords, quoted identifiers and values exactly as they are.",

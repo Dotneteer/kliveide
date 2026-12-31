@@ -915,7 +915,12 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
 
       // --- Generate NEX file data. Problems the writer works around (code it drops or may
       // --- truncate) still produce a file, so they are shown as warnings rather than failing.
-      const { data: nexData, warnings: nexWarnings } = await createNexData(context, output, projectRoot);
+      const {
+        data: nexData,
+        extraDataSize,
+        hasPalette,
+        warnings: nexWarnings
+      } = await createNexData(context, output, projectRoot);
       writeNexWarnings(context.output, nexWarnings);
 
       // --- Save the NEX file
@@ -946,8 +951,6 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
       ).length;
       const hasScreens =
         compiledOutput.nexConfig.screens && compiledOutput.nexConfig.screens.length > 0;
-      const hasPalette = compiledOutput.nexConfig.paletteFile !== undefined;
-      const hasCopper = compiledOutput.nexConfig.copperFile !== undefined;
 
       // --- One line per fact; the RAM, bank and entry values are invariant figures
       const lines = [
@@ -961,7 +964,9 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
       ];
       if (hasScreens) lines.push(t("commands.compile.nex.loadingScreen"));
       if (hasPalette) lines.push(t("commands.compile.nex.palette"));
-      if (hasCopper) lines.push(t("commands.compile.nex.copper"));
+      if (compiledOutput.nexConfig.appendFiles?.length > 0) {
+        lines.push(t("commands.compile.nex.extraData", { bytes: extraDataSize }));
+      }
       if (compiledOutput.nexConfig.loadingBar.enabled) lines.push(t("commands.compile.nex.loadingBar"));
       if (sidecarPath) lines.push(t("commands.compile.nex.sidecar", { file: sidecarPath }));
       if (nexWarnings.length > 0) lines.push(t("commands.compile.nex.warnings", { count: nexWarnings.length }));

@@ -6,6 +6,7 @@ import { FrameTerminationMode } from "@emu/abstractions/FrameTerminationMode";
 import type { NextMachine, NextRtcOptions } from "../core/machines";
 import { toBcd } from "@emu/machines/zxNext/nextRtc";
 import type { NextProfileId } from "@emu/machines/zxNext/nextProfiles";
+import { buildNextCodeInjectionFlow } from "@emu/machines/zxNext/nextMachineInfo";
 import { isZxNextIdeMachine } from "@emu/machines/zxNext/IZxNextIdeMachine";
 import {
   decodeInterruptEvent,
@@ -65,6 +66,7 @@ import { captureFrame, pixelHex, rowRuns, type Frame, type RowRun } from "../cor
 import { loadNexDirect, readNextReg, writeNextReg } from "@common/headless/nexLoad";
 import { createCore, readNextRegDirect } from "../core/machines";
 import { evaluateProbe, type Probe } from "../cases/probes";
+import { FrameRunner } from "../browser/frame-runner";
 import { InMemorySdMessenger, MemorySdCard, type SdCardBacking } from "./sd-card";
 import { uartPeerOf, type UartFrame, type UartIndex } from "./uart-peer";
 import { piI2sSourceOf, type PiI2sSamples } from "./pi-i2s";
@@ -437,6 +439,25 @@ export class NextTestSession {
       }
       await this.executeAsync(true);
     }
+    return this;
+  }
+
+  /**
+   * Has NextZXOS load a `.nex` file with the real `.nexload`, with the keys the IDE's Run types, and stops
+   * before the instruction at `entry`, the program's first one. The machine must be at the NextZXOS main
+   * menu (`bootNextZxos`), with the file on its card. Go on with the async runs: the program may read the card.
+   * @param path The file's path on the card
+   * @param entry The program's entry address
+   */
+  async nexload(path: string, entry: number, { maxFrames = 1_500 }: RunLimit = {}): Promise<this> {
+    if (!this.sd) throw new Error("No SD card attached; boot NextZXOS first (bootNextZxos)");
+    const runner = new FrameRunner(this.machine, this.sd, () => {
+      this.frames++;
+      this.lastFrame = captureFrame(this.machine);
+    });
+    // --- The boot has passed the welcome pages, so there is no `autoexec.1st` key to press
+    await runner.runInjectionFlow(buildNextCodeInjectionFlow(false, path), () => {});
+    await runner.runToExecPoint(entry, maxFrames);
     return this;
   }
 

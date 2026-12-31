@@ -207,19 +207,46 @@ describe("NEX File Writer", () => {
     );
   });
 
-  it("adds palette and clears no-palette flag", () => {
+  const SCREEN_SIZES: Record<string, number> = {
+    layer2: 49152, ula: 6912, lores: 12288, "hires-mono": 12288, "hires-color": 12288
+  };
+
+  it.each([
+    ["layer2", 0x01],
+    ["lores", 0x04]
+  ])("writes the palette before a %s screen", (type, flags) => {
     const writer = new NexFileWriter();
-    const paletteData = new Uint8Array(512);
-    paletteData[0] = 0xcc;
-    
-    writer.setPalette(paletteData);
+    writer.setPalette(new Uint8Array(512).fill(0xcc));
+    writer.addScreen(type, new Uint8Array(SCREEN_SIZES[type]).fill(0x11));
     const nex = writer.write();
-    
-    // Check no-palette flag is NOT set (bit 7 should be 0)
-    expect(nex[10] & 0x80).toBe(0x00);
-    
-    // Palette should be after 512-byte header
-    expect(nex[512]).toBe(0xcc);
+    expect(writer.hasPalette).toBe(true);
+    expect(nex[10]).toBe(flags);
+    expect(nex.length).toBe(512 + 512 + SCREEN_SIZES[type]);
+    expect([nex[512], nex[1023], nex[1024]]).toEqual([0xcc, 0xcc, 0x11]);
+  });
+
+  // --- The loader does not read a palette here, so one in the file would shift all that follows
+  it.each([
+    ["ula", 0x82],
+    ["hires-mono", 0x88],
+    ["hires-color", 0x90]
+  ])("leaves out the palette with a %s screen", (type, flags) => {
+    const writer = new NexFileWriter();
+    writer.setPalette(new Uint8Array(512).fill(0xcc));
+    writer.addScreen(type, new Uint8Array(SCREEN_SIZES[type]).fill(0x11));
+    const nex = writer.write();
+    expect(writer.hasPalette).toBe(false);
+    expect(nex[10]).toBe(flags);
+    expect(nex.length).toBe(512 + SCREEN_SIZES[type]);
+    expect(nex[512]).toBe(0x11);
+  });
+
+  it("leaves out the palette without a screen", () => {
+    const writer = new NexFileWriter();
+    writer.setPalette(new Uint8Array(512).fill(0xcc));
+    const nex = writer.write();
+    expect(nex[10]).toBe(0x80);
+    expect(nex.length).toBe(512);
   });
 
   it("validates palette size", () => {
@@ -227,30 +254,6 @@ describe("NEX File Writer", () => {
     const wrongSize = new Uint8Array(256);
     
     expect(() => writer.setPalette(wrongSize)).toThrow("Palette must be 512 bytes");
-  });
-
-  it("adds copper code", () => {
-    const writer = new NexFileWriter();
-    const copperData = new Uint8Array(100);
-    copperData[0] = 0xdd;
-    
-    writer.setCopper(copperData);
-    
-    // Add a bank so we can find the copper code position
-    writer.addBank(5, new Uint8Array([0x05]));
-    
-    const nex = writer.write();
-    
-    // Copper comes after header (512) and before banks
-    // Since no screens/palette, copper should be at position 512
-    expect(nex[512]).toBe(0xdd);
-  });
-
-  it("validates copper code size", () => {
-    const writer = new NexFileWriter();
-    const tooLarge = new Uint8Array(2049);
-    
-    expect(() => writer.setCopper(tooLarge)).toThrow("Copper code too large");
   });
 
   it("creates NEX from assembler output", async () => {
@@ -370,10 +373,6 @@ describe("NEX File Writer", () => {
     const screen = new Uint8Array(49152);
     writer.addScreen("layer2", screen);
     
-    // Add copper
-    const copper = new Uint8Array(100);
-    writer.setCopper(copper);
-    
     // Add banks
     writer.addBank(5, new Uint8Array([0x05]));
     writer.addBank(2, new Uint8Array([0x02]));
@@ -382,8 +381,8 @@ describe("NEX File Writer", () => {
     const nex = writer.write();
     
     // Calculate expected size:
-    // 512 (header) + 512 (palette) + 49152 (screen) + 100 (copper) + 3*16384 (banks) = 99364
-    expect(nex.length).toBe(512 + 512 + 49152 + 100 + 3 * 16384);
+    // 512 (header) + 512 (palette) + 49152 (screen) + 3*16384 (banks) = 99328
+    expect(nex.length).toBe(512 + 512 + 49152 + 3 * 16384);
     
     // Verify structure
     expect(nex[0]).toBe(0x4e); // Header starts correctly
@@ -441,5 +440,67 @@ Start:
       expect(pc(nex)).toBe(0x8000);
       expect(nex[11]).toBe(0);
     });
+  });
+});
+
+describe("NEX File Writer - extra data", () => {
+  const FILES: Record<string, Uint8Array> = {
+    "/project/data/one.bin": Uint8Array.from([1, 2, 3]),
+    "/project/data/two.bin": Uint8Array.from([4, 5]),
+    "/project/data/empty.bin": new Uint8Array(0),
+    "/project/data/long.bin": Uint8Array.from({ length: 70_001 }, (_, i) => (i * 31 + (i >> 8)) & 0xff)
+  };
+  const readFile = async (name: string) => {
+    if (!FILES[name]) throw new Error(`ENOENT: ${name}`);
+    return FILES[name];
+  };
+
+  async function nexWith(...files: string[]): Promise<Uint8Array> {
+    const { Z80Assembler } = await import("@main/z80-compiler/z80-assembler");
+    const output = await new Z80Assembler().compile(
+      [
+        ".model next",
+        '.savenex filehandle "open"',
+        ...files.map((f) => `.savenex append "${f}"`),
+        "ld a,c",
+        "jr $",
+        ".bank 20",
+        ".defb 1,2,3"
+      ].join("\n"),
+      new AssemblerOptions()
+    );
+    expect(output.errors.length).toBe(0);
+    return NexFileWriter.fromAssemblerOutput(output, "/project", readFile);
+  }
+
+  it.each([
+    ["one file", ["data/one.bin"]],
+    ["two files, in source order", ["data/two.bin", "data/one.bin"]],
+    ["the same file twice", ["data/one.bin", "data/one.bin"]],
+    ["an empty file", ["data/empty.bin"]],
+    ["a file longer than 64K", ["data/long.bin"]],
+    ["a path to normalise", ["./data/../data/one.bin"]]
+  ])("%s: follows the last bank, and the rest of the file is the same", async (_name, files) => {
+    const plain = await nexWith();
+    const nex = await nexWith(...files);
+    const extra = files.flatMap((f) => Array.from(FILES[`/project/data/${f.split("/").pop()}`]));
+    expect(plain.length).toBe(512 + 2 * 16384);
+    expect(nex.length).toBe(plain.length + extra.length);
+    expect(Buffer.from(nex.subarray(0, plain.length)).equals(Buffer.from(plain))).toBe(true);
+    expect(Buffer.from(nex.subarray(plain.length)).equals(Buffer.from(extra))).toBe(true);
+    // --- The "number of extra files" stays 0
+    expect([nex[16], nex[17]]).toEqual([0, 0]);
+  });
+
+  it("reports a missing file as it does a missing palette", async () => {
+    await expect(nexWith("data/one.bin", "data/none.bin")).rejects.toThrow("ENOENT: /project/data/none.bin");
+  });
+
+  it("tells the size of the extra data", () => {
+    const writer = new NexFileWriter();
+    expect(writer.extraDataSize).toBe(0);
+    writer.addExtraData(new Uint8Array(70_001));
+    writer.addExtraData(new Uint8Array(3));
+    expect(writer.extraDataSize).toBe(70_004);
   });
 });

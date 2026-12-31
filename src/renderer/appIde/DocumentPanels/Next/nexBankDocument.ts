@@ -38,6 +38,16 @@ export function nexLayer2ScreenDumpTitle(nexFullPath: string, projectFolder?: st
   return t("panels.next.dumpTitle.layer2", { source: documentSourceName(nexFullPath, projectFolder) });
 }
 
+/** The dump id of the data after the last bank of the NEX at `nexFullPath`. */
+export function nexExtraDataDumpId(nexFullPath: string): string {
+  return `nexExtraDataDump${nexFullPath}`;
+}
+
+/** The tab title of the document with a NEX's extra data. */
+export function nexExtraDataDumpTitle(nexFullPath: string, projectFolder?: string): string {
+  return t("panels.next.dumpTitle.extraData", { source: documentSourceName(nexFullPath, projectFolder) });
+}
+
 /** The dump id of the Layer 2 loading screen of the NEX at `nexFullPath`. */
 export function nexLayer2ScreenDumpId(nexFullPath: string): string {
   return `layer2ScreenDump${nexFullPath}`;

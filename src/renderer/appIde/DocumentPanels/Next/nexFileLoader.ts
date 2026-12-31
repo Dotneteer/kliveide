@@ -118,6 +118,11 @@ export function loadNexFileContents (contents: Uint8Array): {
     bankData.push([bank, bankContents]);
   }
 
+  // --- What follows the last bank is the program's own; the loader does not read it
+  const extraData = reader.eof
+    ? undefined
+    : { offset: reader.position, data: contents.slice(reader.position) };
+
   return {
     fileInfo: {
       header,
@@ -127,7 +132,8 @@ export function loadNexFileContents (contents: Uint8Array): {
       loResLoadingScreen,
       timexHiResLoadingScreen: timexHiresLoadingScreen,
       timexHiColLoadingScreen,
-      bankData
+      bankData,
+      extraData
     }
   };
 }
@@ -142,6 +148,8 @@ export type NexFileContents = {
   timexHiResLoadingScreen?: Uint8Array;
   timexHiColLoadingScreen?: Uint8Array;
   bankData: [number, Uint8Array][];
+  /** The data after the last bank and its offset in the file, when there is any */
+  extraData?: { offset: number; data: Uint8Array };
 };
 
 // --- The header of a .nex file
