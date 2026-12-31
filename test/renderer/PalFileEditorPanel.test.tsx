@@ -265,3 +265,73 @@ describe(".nxp files", () => {
     expect(swatches().length).toBe(0);
   });
 });
+
+describe("Palette editor: keys 8 and 9", () => {
+  const press = (host: Element, code: string) => fireEvent.keyDown(host, { code });
+  const scale = (channel: string) => screen.getByText(channel).parentElement!;
+  const grid = () => screen.getByRole("grid").parentElement!;
+  const levels = (channel: string) =>
+    [...scale(channel).querySelectorAll("span")].map((e) => Number(e.textContent));
+  /** Entry $10 of a file whose other bytes are zero: `RRRGGGBB`, then the lowest blue bit */
+  const openEntry = async (first: number, second: number) => {
+    const contents = new Uint8Array(512);
+    contents.set([first, second], 0x20);
+    await open(PAL_EDITOR, contents);
+    fireEvent.click(cell(0x10));
+  };
+  const savedEntry = () => [...lastSaved().slice(0x20, 0x22)];
+
+  it("8 limits blue to the colours of an 8-bit entry, 9 returns to all, and neither saves", async () => {
+    await openEntry(0x02, 0x00);
+    expect(levels("Blue")).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    press(grid(), "Digit8");
+    expect(levels("Blue")).toEqual([0, 3, 5, 7]);
+    expect(levels("Red").length).toBe(8);
+    expect(levels("Green").length).toBe(8);
+    press(grid(), "Digit9");
+    expect(levels("Blue")).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(saveFileContent).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [0, [0x00, 0x00]],
+    [3, [0x01, 0x01]],
+    [5, [0x02, 0x01]],
+    [7, [0x03, 0x01]]
+  ])("8: blue level %i is saved as NextReg $41 stores it", async (level, bytes) => {
+    await openEntry(0x00, level === 0 ? 0x01 : 0x00);
+    press(grid(), "Digit8");
+    setLevel("Blue", level);
+    expect(savedEntry()).toEqual(bytes);
+  });
+
+  it("8: the arrow keys step through the four blue levels, around the ends", async () => {
+    await openEntry(0x02, 0x01);
+    press(grid(), "Digit8");
+    press(scale("Blue"), "ArrowDown");
+    expect(savedEntry()).toEqual([0x03, 0x01]);
+    press(scale("Blue"), "ArrowDown");
+    expect(savedEntry()).toEqual([0x00, 0x00]);
+    press(scale("Blue"), "ArrowUp");
+    expect(savedEntry()).toEqual([0x03, 0x01]);
+  });
+
+  it("8: changing red makes a 9-bit colour an 8-bit one; toggling priority leaves the colour", async () => {
+    await openEntry(0x02, 0x00);
+    press(grid(), "Digit8");
+    press(grid(), "Space");
+    expect(savedEntry()).toEqual([0x02, 0x80]);
+    setLevel("Red", 1);
+    expect(savedEntry()).toEqual([0x22, 0x81]);
+  });
+
+  it("work from the toolbar, a scale and the palette, before a colour is selected too", async () => {
+    await open(PAL_EDITOR, fullPalette());
+    for (const host of [screen.getByLabelText("Undo"), scale("Red"), grid()]) {
+      press(host, "Digit8");
+      expect(levels("Blue").length).toBe(4);
+      press(host, "Digit9");
+      expect(levels("Blue").length).toBe(8);
+    }
+  });
+});
