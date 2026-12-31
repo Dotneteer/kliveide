@@ -34,11 +34,15 @@ export type SettingsRowVm = {
   editor: SettingsRow["editor"];
   /** A switch's state */
   checked: boolean;
-  /** A select's or accent's value, as the option key */
+  /** A select's or accent's value, as the option key; a text row's text */
   value: string;
   options: SettingsOptionVm[];
   /** A file row's shown value */
   displayValue?: string;
+  /** What is wrong with a text row's text */
+  error?: string;
+  /** The hint of a text row's empty field */
+  placeholder?: string;
   buttons: SettingsButtonVm[];
   enabled: boolean;
 };
@@ -91,12 +95,17 @@ function emptyFileText(row: SettingsRow, machineId: string | undefined): string 
   }
 }
 
+const draftOf = (row: SettingsRow, state: SettingsState): string | undefined =>
+  state.draft?.rowId === row.id ? state.draft.text : undefined;
+
 export function rowViewModel(row: SettingsRow, state: SettingsState): SettingsRowVm {
   const appState = state.env.appState;
   const value = readSettingsRowValue(row, appState);
   const locked = isSettingsRowLocked(row, appState);
   const busy = state.busyRowId === row.id;
   const hasValue = typeof value === "string" ? !!value.trim() : value !== undefined && value !== null;
+  const text = row.editor === "text" ? (draftOf(row, state) ?? String(value ?? "")) : undefined;
+  const problem = text === undefined ? undefined : row.validate?.(text);
   return {
     id: row.id,
     title: settingsRowTitle(row),
@@ -104,7 +113,9 @@ export function rowViewModel(row: SettingsRow, state: SettingsState): SettingsRo
     replaces: state.query && row.replaces ? t("settings.was", { path: row.replaces }) : undefined,
     editor: row.editor,
     checked: !!value,
-    value: optionKey(value),
+    value: text ?? optionKey(value),
+    error: problem && t(problem),
+    placeholder: row.placeholderKey && t(row.placeholderKey),
     options: settingsRowOptions(row, state.env.platform).map((o) => ({
       value: optionKey(o.value),
       label: o.label
@@ -120,7 +131,8 @@ export function rowViewModel(row: SettingsRow, state: SettingsState): SettingsRo
       index,
       enabled: !locked && !busy && (!b.needsValue || hasValue)
     })),
-    enabled: !locked && !busy
+    // --- A text field stays enabled while it is written: a disabled one loses the focus
+    enabled: !locked && (!busy || row.editor === "text")
   };
 }
 

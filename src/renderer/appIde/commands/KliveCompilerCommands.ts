@@ -47,8 +47,7 @@ import {
   zx8081ExportFormatOf,
   zx8081InjectionProblem
 } from "@renderer/appIde/utils/zx8081-code";
-import { NexFileWriter } from "@main/z80-compiler/nex-file-writer";
-import type { IOutputBuffer } from "@renderer/appIde/ToolArea/abstractions";
+import { createNexData, saveNexToProject, writeNexWarnings } from "@renderer/appIde/utils/nex-project-output";
 import {
   buildDiagnosticsValue,
   compileCode,
@@ -131,6 +130,7 @@ export class KliveBuildCommand extends IdeCommandBase {
       return commandError(compileResult.message);
     }
 
+    await saveNexToProject(context, compileResult.result);
     return commandSuccessWith(t("commands.compile.compiled"));
   }
 }
@@ -146,9 +146,9 @@ export class KliveCompileCommand extends IdeCommandBase {
 
   async execute(context: IdeCommandContext): Promise<IdeCommandResult> {
     const compileResult = await compileCode(context);
-    return compileResult.message
-      ? commandError(compileResult.message)
-      : commandSuccessWith(t("commands.compile.compiled"));
+    if (compileResult.message) return commandError(compileResult.message);
+    await saveNexToProject(context, compileResult.result);
+    return commandSuccessWith(t("commands.compile.compiled"));
   }
 }
 
@@ -915,13 +915,7 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
 
       // --- Generate NEX file data. Problems the writer works around (code it drops or may
       // --- truncate) still produce a file, so they are shown as warnings rather than failing.
-      const nexWarnings: string[] = [];
-      const nexData = await NexFileWriter.fromAssemblerOutput(
-        compiledOutput as any,
-        projectRoot,
-        async (filename) => await context.mainApi.readBinaryFile(filename),
-        (message) => nexWarnings.push(message)
-      );
+      const { data: nexData, warnings: nexWarnings } = await createNexData(context, output, projectRoot);
       writeNexWarnings(context.output, nexWarnings);
 
       // --- Save the NEX file
@@ -980,13 +974,6 @@ export class ExportCodeCommand extends IdeCommandBase<ExportCommandArgs> {
   }
 }
 
-/**
- * Writes the NEX writer's warnings to the build output, styled and marked like the assembler's
- * own warnings.
- *
- * They go to the output rather than into the command's result text because `run` and `debug`
- * export the NEX too and discard that result: written here, the user sees them on every path.
- */
 /** The project's build root is a C file (z88dk builds it). */
 function isCBuildRoot(context: IdeCommandContext): boolean {
   const roots = context.store.getState().project?.buildRoots ?? [];
@@ -1046,19 +1033,6 @@ function defaultZ88dkExportFormat(artefacts: Record<string, string>, filename: s
 function exportFormatFromFilename<T extends string>(filename: string, formats: readonly T[]): T | undefined {
   const ext = /\.([A-Za-z0-9]+)$/.exec(filename ?? "")?.[1]?.toLowerCase();
   return ext && (formats as readonly string[]).includes(ext) ? (ext as T) : undefined;
-}
-
-export function writeNexWarnings(out: IOutputBuffer, warnings: readonly string[]): void {
-  for (const warning of warnings) {
-    out.severity("warning");
-    out.color("yellow");
-    out.bold(true);
-    out.write(`${t("commands.compile.nexWarningPrefix")} `);
-    out.bold(false);
-    out.write(warning);
-    out.writeLine();
-    out.resetStyle();
-  }
 }
 
 /**
@@ -1174,6 +1148,8 @@ export async function injectCode(
     await context.emuApi.issueMachineCommand("stop");
     await exportCmd.exportCompiledCode(context, result, args);
     additionalInfo = "_klive/" + nexName;
+    // --- The export above has shown the NEX writer's warnings
+    await saveNexToProject(context, result, false);
   }
 
   // --- A C build for the Z88 is a card application: into the slot, soft reset, □ + its key (§7)

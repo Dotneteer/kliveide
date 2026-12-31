@@ -4,6 +4,7 @@ import {
   DEFAULT_EDITOR_FONT_SIZE,
   DEFAULT_PANEL_FONT_SIZE
 } from "@common/settings/font-sizes";
+import { DEFAULT_NEX_OUTPUT_FOLDER } from "@common/utils/nex-output-folder";
 import { PANE_ID_EMU } from "@common/integration/constants";
 import { DEFAULT_ZOOM_STEP } from "@common/settings/zoom-steps";
 import {
@@ -66,6 +67,8 @@ import {
   SETTING_IDE_ACTIVE_TOOL,
   SETTING_IDE_CLOSE_EMU,
   SETTING_IDE_FOCUS_EMU_ON_RUN,
+  SETTING_IDE_NEX_TO_PROJECT,
+  SETTING_IDE_NEX_OUTPUT_FOLDER,
   SETTING_IDE_NAV_RECORD_TAB_SWITCH,
   SETTING_IDE_LANGUAGE,
   SETTING_IDE_I18N_SHOW_KEYS,
@@ -817,6 +820,24 @@ const settingDefinitions: Setting[] = [
       "When Run or Debug has started the program, the emulator window gets the keyboard focus, so the keys you press reach the machine.",
     type: "boolean",
     defaultValue: true,
+    saveWithIde: true,
+    boundTo: "ide"
+  },
+  {
+    id: SETTING_IDE_NEX_TO_PROJECT,
+    title: "Save the .nex file in the project folder",
+    description: "Each successful ZX Spectrum Next build saves its .nex file in the project folder.",
+    type: "boolean",
+    defaultValue: true,
+    saveWithIde: true,
+    boundTo: "ide"
+  },
+  {
+    id: SETTING_IDE_NEX_OUTPUT_FOLDER,
+    title: "Folder of the .nex file",
+    description: "The folder of the .nex file, relative to the project folder; empty for the project folder itself.",
+    type: "string",
+    defaultValue: DEFAULT_NEX_OUTPUT_FOLDER,
     saveWithIde: true,
     boundTo: "ide"
   },

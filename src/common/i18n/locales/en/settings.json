@@ -56,6 +56,39 @@
   "@settings.general.focusEmuOnRun.description": {
     "context": "Help text under the setting 'Focus the emulator after Run or Debug' (Settings dialog, General page). Wraps over several lines."
   },
+  "settings.general.nexToProject.title": "Save the .nex file in the project folder",
+  "@settings.general.nexToProject.title": {
+    "context": "Settings dialog, General page, 'Project' group. Label of an on/off switch. .nex is the ZX Spectrum Next's program file; keep the extension as it is. Its help text: 'Each successful build of a ZX Spectrum Next program, Run and Debug included, writes its .nex file there'"
+  },
+  "settings.general.nexToProject.description": "Each successful build of a ZX Spectrum Next program, Run and Debug included, writes its .nex file there",
+  "@settings.general.nexToProject.description": {
+    "context": "Help text under the setting 'Save the .nex file in the project folder' (Settings dialog, General page). 'Run' and 'Debug' are the IDE commands that build and start the project. 'There' is the project folder. Wraps over several lines."
+  },
+  "settings.general.nexOutputFolder.title": "Folder of the .nex file",
+  "@settings.general.nexOutputFolder.title": {
+    "context": "Settings dialog, General page, 'Project' group. Label of a text field: the folder the built .nex file is saved in, as a path relative to the project folder, such as build or out/next."
+  },
+  "settings.general.nexOutputFolder.description": "A path relative to the project folder; empty means the project folder itself. The build creates a missing folder.",
+  "@settings.general.nexOutputFolder.description": {
+    "context": "Help text under the setting 'Folder of the .nex file' (Settings dialog, General page). Wraps over several lines."
+  },
+  "settings.general.nexOutputFolder.placeholder": "Project folder",
+  "@settings.general.nexOutputFolder.placeholder": {
+    "context": "Hint shown in the empty 'Folder of the .nex file' field (Settings dialog, General page): the file then goes into the project folder itself.",
+    "maxChars": 30
+  },
+  "settings.general.nexOutputFolder.error.absolute": "Use a path relative to the project folder, not an absolute one",
+  "@settings.general.nexOutputFolder.error.absolute": {
+    "context": "Error under the 'Folder of the .nex file' field (Settings dialog, General page), and at the end of a warning in the Build output, when the path starts with /, ~ or a drive letter."
+  },
+  "settings.general.nexOutputFolder.error.outside": "The path must stay inside the project folder",
+  "@settings.general.nexOutputFolder.error.outside": {
+    "context": "Error under the 'Folder of the .nex file' field (Settings dialog, General page), and at the end of a warning in the Build output, when the path contains a .. part."
+  },
+  "settings.general.nexOutputFolder.error.invalid": "The path has a character or a name that folders cannot have",
+  "@settings.general.nexOutputFolder.error.invalid": {
+    "context": "Error under the 'Folder of the .nex file' field (Settings dialog, General page), and at the end of a warning in the Build output: the path has a character such as * or ?, or a folder name Windows reserves, such as con."
+  },
   "settings.general.navRecordTabSwitch.title": "Record tab switches in the navigation history",
   "@settings.general.navRecordTabSwitch.title": {
     "context": "Settings dialog, General page, 'Navigation' group: label of an on/off switch. Its help text: 'Go Back and Go Forward also step through the tabs you switched between'"

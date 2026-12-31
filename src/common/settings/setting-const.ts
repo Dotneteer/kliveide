@@ -108,6 +108,10 @@ export const SETTING_IDE_OPEN_LAST_PROJECT = "ideBehavior.openLastProject";
 export const SETTING_IDE_CLOSE_EMU = "ideBehavior.closeEmuWithIde";
 /** Give the emulator window the keyboard focus once Run or Debug has started the program: on */
 export const SETTING_IDE_FOCUS_EMU_ON_RUN = "ideBehavior.focusEmuOnRun";
+/** Save the .nex file of each ZX Spectrum Next build in the project folder: on */
+export const SETTING_IDE_NEX_TO_PROJECT = "ideBehavior.saveNexToProject";
+/** The folder of that file, relative to the project folder (`@common/utils/nex-output-folder`) */
+export const SETTING_IDE_NEX_OUTPUT_FOLDER = "ideBehavior.nexOutputFolder";
 export const SETTING_IDE_NAV_RECORD_TAB_SWITCH = "ideBehavior.navRecordTabSwitches";
 // --- The display language (`dev/ai/localization.md`, D8): "system" or a `languages.ts` id
 export const SETTING_IDE_LANGUAGE = "ideViewOptions.language";

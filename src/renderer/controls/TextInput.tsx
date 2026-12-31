@@ -30,6 +30,8 @@ type Props = {
    */
   ariaLabel?: string;
   onKeyDown?: KeyboardEventHandler<HTMLInputElement>;
+  /** The focus left the field */
+  onBlur?: () => void;
   onChange: (newValue: string) => void;
   browse?: () => Promise<string | undefined | null>;
 };
@@ -46,6 +48,7 @@ export const TextInput = ({
   placeholder,
   ariaLabel,
   onKeyDown,
+  onBlur,
   onChange,
   browse
 }: Props) => {
@@ -76,6 +79,7 @@ export const TextInput = ({
             aria-describedby={error ? errorId : undefined}
             onBeforeInput={handleBeforeInput}
             onKeyDown={onKeyDown}
+            onBlur={onBlur}
             onChange={e => onChange(e.target.value)}
           />
         </div>

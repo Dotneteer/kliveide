@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { writeNexWarnings } from "@renderer/appIde/commands/KliveCompilerCommands";
+import { writeNexWarnings } from "@renderer/appIde/utils/nex-project-output";
 import { OutputPaneBuffer } from "@renderer/appIde/ToolArea/OutputPaneBuffer";
 
 /**

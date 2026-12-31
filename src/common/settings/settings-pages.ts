@@ -21,6 +21,7 @@ import { KliveGlobalSettings } from "./setting-definitions";
 import { getMonospaceFontOptions } from "./monospace-fonts";
 import { EDITOR_FONT_SIZES, PANEL_FONT_SIZES } from "./font-sizes";
 import { ZOOM_STEPS } from "./zoom-steps";
+import { nexOutputFolderProblem, normalizeNexOutputFolder } from "@common/utils/nex-output-folder";
 import { t, uiLocale } from "@common/i18n/i18n";
 import { nextModelDisplayName, nextProfileOf } from "@emu/machines/zxNext/nextProfiles";
 import { SOURCE_CATALOG } from "@common/i18n/catalogs";
@@ -130,6 +131,8 @@ import {
   SETTING_IDE_BP_GROUP_BY_KIND,
   SETTING_IDE_CLOSE_EMU,
   SETTING_IDE_FOCUS_EMU_ON_RUN,
+  SETTING_IDE_NEX_TO_PROJECT,
+  SETTING_IDE_NEX_OUTPUT_FOLDER,
   SETTING_IDE_I18N_SHOW_KEYS,
   SETTING_IDE_LANGUAGE,
   SETTING_IDE_MAXIMIZE_TOOLS,
@@ -259,7 +262,13 @@ export type SettingsRow = {
    * purpose: it names the old menus, which were English.
    */
   replaces?: string;
-  editor: "switch" | "select" | "accent" | "file" | "button";
+  editor: "switch" | "select" | "accent" | "file" | "button" | "text";
+  /** A `text` row: the key of what is wrong with the typed text; undefined when it can be stored */
+  validate?: (text: string) => MessageKey | undefined;
+  /** A `text` row: the valid text as it is stored */
+  normalize?: (text: string) => string;
+  /** A `text` row: the hint its empty field shows */
+  placeholderKey?: MessageKey;
   source?: SettingsRowSource;
   /**
    * The choices of a `select` (an `accent` takes the accents). A function when the labels come from
@@ -395,6 +404,27 @@ export const SETTINGS_ROWS: SettingsRow[] = [
     buttons: [{ labelKey: "settings.button.manage", action: "dialog:excluded-items", closesDialog: true }],
     when: { kind: "kliveProject" },
     replaces: "File › Manage Excluded Items"
+  },
+  {
+    id: "nexToProject",
+    page: "general",
+    groupKey: "settings.group.project",
+    titleKey: "settings.general.nexToProject.title",
+    descriptionKey: "settings.general.nexToProject.description",
+    editor: "switch",
+    source: setting(SETTING_IDE_NEX_TO_PROJECT)
+  },
+  {
+    id: "nexOutputFolder",
+    page: "general",
+    groupKey: "settings.group.project",
+    titleKey: "settings.general.nexOutputFolder.title",
+    descriptionKey: "settings.general.nexOutputFolder.description",
+    editor: "text",
+    source: setting(SETTING_IDE_NEX_OUTPUT_FOLDER),
+    placeholderKey: "settings.general.nexOutputFolder.placeholder",
+    validate: nexOutputFolderProblem,
+    normalize: normalizeNexOutputFolder
   },
 
   {

@@ -57,6 +57,8 @@ a page, for example `settings machine`.
 | Focus the emulator after Run or Debug | Once **Run** or **Debug** has started your program, the emulator window gets the keyboard focus, so the keys you press reach the machine. On by default; switch it off to keep typing in the IDE. |
 | Record tab switches in the navigation history | Clicking a document tab adds a place to the [navigation history](/en/guides/editing/navigation/). |
 | Excluded items | **Manage...** lists the files and folders hidden from the Project Explorer. Available while a Klive project is open. |
+| Save the .nex file in the project folder | Each successful build of a ZX Spectrum Next program, **Run** and **Debug** included, saves its `.nex` file in the project folder. On by default. See [The .nex file in your project](/en/guides/next/nex-files/#the-nex-file-in-your-project). |
+| Folder of the .nex file | The folder that file goes into, relative to the project folder: `build` by default, empty for the project folder itself. The build creates a missing folder. |
 | Let scripts drive Klive | Opens a local channel for the `klive ide` command line and your own scripts. Any program running as you can use it while this is on. See [Automation](/en/guides/testing/automation/). |
 | What scripts may do | **Read** (state, memory and screenshots), **Control** (also run, pause, step, edit memory and build) or **Full** (also any IDE command, which can reach your files). |
 
