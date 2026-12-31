@@ -84,6 +84,7 @@ export const SLR_VIEWER = "SlrViewer";
 export const SL2_VIEWER = "Sl2Viewer";
 export const PAL_EDITOR = "PalEditor";
 export const NPL_EDITOR = "NplEditor";
+export const NXP_EDITOR = "NxpEditor";
 export const NXI_EDITOR = "NxiEditor";
 export const SPR_EDITOR = "SprEditor";
 export const VID_VIEWER = "VidViewer";

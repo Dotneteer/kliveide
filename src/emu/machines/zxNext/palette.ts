@@ -55,6 +55,16 @@ export function paletteCodeFromDeviceValue(value: number): number {
 }
 
 /**
+ * Extend an 8-bit `RRRGGGBB` colour to a palette code in the register layout, as a NextReg $41 write
+ * does: the lowest blue bit is the OR of the two blue bits the byte has (`zxnext.vhd`:
+ * `nr_palette_value <= nr_wr_dat & (nr_wr_dat(1) or nr_wr_dat(0))`).
+ * @param value An RGB332 byte
+ */
+export function paletteCodeFromRgb332(value: number): number {
+  return (value & 0xff) | (value & 0x03 ? 0x100 : 0);
+}
+
+/**
  * Split a palette code into its three 0..7 RGB components.
  * @param code Palette code, in the **register** layout described above
  */

@@ -1,5 +1,5 @@
 ---
-description: "Draw ZX Spectrum Next sprites in the sprite editor, edit .pal and .npl palette files, and view Next picture files in the IDE."
+description: "Draw ZX Spectrum Next sprites in the sprite editor, edit .pal, .npl and .nxp palette files, and view Next picture files in the IDE."
 ---
 
 import { Callout, Steps } from 'nextra/components'
@@ -19,6 +19,7 @@ changes are written back to the file as you make them.
 | `.spr` | The sprite editor | Yes |
 | `.pal` | The palette editor | Yes |
 | `.npl` | The palette editor, with a transparency colour | Yes |
+| `.nxp` | The palette editor | A 512-byte file, after you turn on **Allow editing** |
 | `.scr`, `.sl2`, `.nxi`, `.slr`, `.shc`, `.shr` | The [screen file viewer](#screen-files) | No |
 | `.nex` | The [NEX viewer](/en/guides/next/nex-files/), which shows the file's palette and loading screens | No |
 | `.vid` | A placeholder that says *Not implemented yet* | No |
@@ -89,6 +90,23 @@ can then edit. The `export-patterns` command does the same from the command prom
 
 A `.pal` or `.npl` file holds the 256 entries of a Next palette, two bytes an entry, in 9-bit RGB333.
 An `.npl` file adds a transparency colour after them.
+
+An `.nxp` file is the palette that picture converters such as Gfx2Next write beside a `.nxi` picture.
+It has no header, so its size tells what it holds:
+
+| Size | What it holds | In the editor |
+|---|---|---|
+| 512 bytes | 256 entries of two bytes, the same as a `.pal` file | Read-only until you turn on **Allow editing** |
+| 256 bytes | 256 entries of one byte, in 8-bit RGB332 | Read-only |
+| 32 bytes | 16 entries of two bytes, for a 4-bit picture | Read-only, one row of 16 |
+
+An `.nxp` file opens read-only, with its kind named above the colours. To edit a 512-byte file, turn on
+**Allow editing** there: every change is then saved to the file as you make it. The option stays on
+while the file's tab is open, and it is off again the next time you open the file. Klive never writes
+the two shorter kinds.
+
+The colours of a 256-byte file appear as the Next shows them when a program writes the bytes to NextReg
+`$41`. A file of any other size does not open; the editor shows its size and the three it accepts.
 
 <Steps>
 

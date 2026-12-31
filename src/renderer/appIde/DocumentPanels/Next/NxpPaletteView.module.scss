@@ -1,0 +1,41 @@
+@use "@styles/core.scss" as *;
+
+/* --- The read-only bar of the sprite and tile snapshots */
+.bar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  height: var(--strip-panelHeader);
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface-chrome);
+  white-space: nowrap;
+}
+
+.readOnlyBadge {
+  flex: 0 0 auto;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--status-warning-subtle);
+  color: var(--status-warning);
+  font-size: var(--font-size-100);
+}
+
+.title {
+  flex: 0 0 auto;
+  color: var(--text-primary);
+}
+
+.detail {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-tertiary);
+  text-overflow: ellipsis;
+}
+
+.palette {
+  padding: var(--space-2);
+}

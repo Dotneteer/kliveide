@@ -35,7 +35,7 @@ sources linked inline. Items marked *unverified* could not be confirmed from a p
 | Extension | Panel (`src/renderer/registry.ts`) | Notes |
 |---|---|---|
 | `.spr` | `SPR_EDITOR`: full editor (`src/renderer/features/sprite-editor/`) | 8-bit and 4-bit patterns; the format and palette offset are view settings |
-| `.pal`, `.npl` | `PAL_EDITOR` / `NPL_EDITOR` (`PaletteEditor.tsx`) | 256 x 2 bytes; `.npl` adds a transparency byte |
+| `.pal`, `.npl`, `.nxp` | `PAL_EDITOR` / `NPL_EDITOR` / `NXP_EDITOR` (`PaletteEditor.tsx`) | 256 x 2 bytes; `.npl` adds a transparency byte; `.nxp` opens read-only and its 256- and 32-byte variants stay so (`src/common/zxnext/nxpFile.ts`) |
 | `.nxi`, `.sl2` | `NXI_EDITOR` / `SL2_VIEWER`: both are the **viewer** `Layer2FileViewerPanel` | Parsed by `src/common/zxnext/layer2/layer2File.ts`: 49,152 or 81,920 bytes, optionally after a 512-byte palette |
 | `.scr`, `.shc`, `.shr`, `.slr` | Viewers | |
 | `.png`, `.bmp`, `.gif`, ... | `IMAGE_VIEWER` | |
