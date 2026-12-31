@@ -118,8 +118,11 @@ Click a palette entry, or move the selection with the arrow keys. The panel show
 ### Change it
 
 Click a level on the **Red**, **Green** or **Blue** scale, or focus a scale and use the up and
-down arrows. Press `8` to use the 8-bit form of the palette or `9`
-for the full 9-bit form, and `Space` or `Enter` to toggle the entry's priority bit.
+down arrows. `Space` or `Enter` toggles the entry's priority bit.
+
+Press `8` to set 8-bit colours only. The **Blue** scale then shows the four levels an 8-bit colour can
+have (0, 3, 5 and 7, as NextReg `$41` stores them), and any level you change makes the entry an 8-bit
+colour. Press `9` to use all eight blue levels again. The keys themselves change no entry.
 
 ### Set the transparency colour (`.npl` only)
 

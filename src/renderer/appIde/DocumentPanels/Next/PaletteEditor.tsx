@@ -33,6 +33,13 @@ type Props = {
 const levels9 = [0, 1, 2, 3, 4, 5, 6, 7];
 
 /**
+ * The blue levels an 8-bit `RRRGGGBB` entry can have: NextReg $41 sets the lowest of the three blue bits
+ * to the OR of the two in the byte (`paletteCodeFromRgb332`).
+ */
+const blueLevels8 = [0, 3, 5, 7];
+const toBlueLevel8 = (level: number) => blueLevels8[level >> 1];
+
+/**
  * Ink for text drawn *on* a palette swatch.
  *
  * There is no theme answer to "a label over arbitrary user colour" — the same principle §13.2
@@ -66,6 +73,8 @@ export const PaletteEditor = ({
   const [ready, setReady] = useState<boolean>(false);
   const [priority, setPriority] = useState<boolean>(false);
   const [version, setVersion] = useState(1);
+  // --- Keys 8 and 9: set 8-bit colors only, or any 9-bit one. Switching changes no entry.
+  const [use8Bit, setUse8Bit] = useState(false);
 
   const [editStack, setEditStack] = useState<EditInfo[]>([]);
   const [editStackIndex, setEditStackIndex] = useState<number>(-1);
@@ -112,11 +121,22 @@ export const PaletteEditor = ({
   };
 
   // --- Update the color value of the selected index
-  const updateColorValue = (r: number, g: number, b: number, priority: boolean) => {
+  const updateColorValue = (r: number, g: number, blue: number, priority: boolean) => {
     const oldColorValue = palette[selectedIndex];
+    const b = use8Bit ? toBlueLevel8(blue) : blue;
+    storeColorValue(oldColorValue, encodeColor(r, g, b, priority));
+  };
 
-    const colorValue =
-      (priority ? 0x8000 : 0x0000) | (r << 5) | (g << 2) | ((b >> 1) & 0x03) | ((b & 0x01) << 8);
+  // --- Toggle the priority of the selected index; its color stays, a 9-bit one in 8-bit mode included
+  const togglePriority = () => {
+    setPriority(!priority);
+    storeColorValue(
+      palette[selectedIndex],
+      encodeColor(selectedR, selectedG, selectedB, !priority)
+    );
+  };
+
+  const storeColorValue = (oldColorValue: number, colorValue: number) => {
     palette[selectedIndex] = colorValue;
     setVersion(version + 1);
 
@@ -181,6 +201,14 @@ export const PaletteEditor = ({
   // --- Handle common keys
   const handleCommonKeys = (key: string) => {
     switch (key) {
+      case "Digit8":
+      case "Numpad8":
+        setUse8Bit(true);
+        break;
+      case "Digit9":
+      case "Numpad9":
+        setUse8Bit(false);
+        break;
       case "KeyT":
         if (allowTransparencySelection && selectedIndex !== undefined) {
           updateTransparencyIndex(selectedIndex);
@@ -193,6 +221,11 @@ export const PaletteEditor = ({
         break;
     }
   };
+
+  const blueLevels = use8Bit ? blueLevels8 : levels9;
+  // --- In 8-bit mode the scale marks the level the entry gets when it is changed
+  const shownBlue =
+    use8Bit && typeof selectedB === "number" ? toBlueLevel8(selectedB) : selectedB;
 
   return ready ? (
     <>
@@ -298,7 +331,8 @@ export const PaletteEditor = ({
               ))}
             </ColorScale>
             <ColorScale
-              level={selectedB}
+              level={shownBlue}
+              levels={blueLevels}
               onLevelChanged={(level) => {
                 setSelectedB(level);
                 updateColorValue(selectedR, selectedG, level, priority);
@@ -310,13 +344,13 @@ export const PaletteEditor = ({
               >
                 {t("panels.next.palette.blue")}
               </div>
-              {levels9.map((level) => (
+              {blueLevels.map((level) => (
                 <ColorItem
                   key={level}
                   component="B"
                   level={level}
                   allowSelection={selectedIndex !== undefined}
-                  selected={selectedB === level}
+                  selected={shownBlue === level}
                   onSelected={() => updateColorValue(selectedR, selectedG, level, priority)}
                 />
               ))}
@@ -348,10 +382,7 @@ export const PaletteEditor = ({
             setSelectedIndex(index);
             onChange?.(index);
           }}
-          onPriority={() => {
-            setPriority(!priority);
-            updateColorValue(selectedR, selectedG, selectedB, !priority);
-          }}
+          onPriority={togglePriority}
           selectedIndex={selectedIndex}
           onOtherKey={handleCommonKeys}
         />
@@ -363,11 +394,21 @@ export const PaletteEditor = ({
 type ColorScaleProps = {
   children: React.ReactNode;
   level?: number;
+  /** The levels the scale shows, which the arrow keys step through */
+  levels?: number[];
   onOtherKey?: (key: string) => void;
   onLevelChanged: (level: number) => void;
 };
 
-const ColorScale = ({ children, level, onOtherKey, onLevelChanged }: ColorScaleProps) => {
+const ColorScale = ({
+  children,
+  level,
+  levels = levels9,
+  onOtherKey,
+  onLevelChanged
+}: ColorScaleProps) => {
+  const step = (by: number) =>
+    levels[(levels.indexOf(level) + by + levels.length) % levels.length];
   return (
     <KeyHandler
       xclass={styles.colorScale}
@@ -375,12 +416,12 @@ const ColorScale = ({ children, level, onOtherKey, onLevelChanged }: ColorScaleP
         switch (key) {
           case "ArrowUp":
             if (typeof level === "number") {
-              onLevelChanged((level - 1) & 0x07);
+              onLevelChanged(step(-1));
             }
             break;
           case "ArrowDown":
             if (typeof level === "number") {
-              onLevelChanged((level + 1) & 0x07);
+              onLevelChanged(step(1));
             }
             break;
           default:
@@ -432,6 +473,10 @@ const ColorItem = ({ component, level, selected, allowSelection, onSelected }: C
     </div>
   );
 };
+
+/** A palette entry in the register layout (`@emu/machines/zxNext/palette`), from its 0..7 levels */
+const encodeColor = (r: number, g: number, b: number, priority: boolean): number =>
+  (priority ? 0x8000 : 0x0000) | (r << 5) | (g << 2) | ((b >> 1) & 0x03) | ((b & 0x01) << 8);
 
 // --- Represents an edit step
 type EditInfo = {

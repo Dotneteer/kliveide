@@ -192,7 +192,11 @@ export const NextPaletteViewer = ({
 
   const handleKey = useCallback(
     (code: string) => {
-      if (selected === undefined) return;
+      if (selected === undefined) {
+        // --- Nothing to move or toggle, but the host's own keys do not need a selection
+        onOtherKey?.(code);
+        return;
+      }
       let newSelected = selected;
       switch (code) {
         case "ArrowUp":
