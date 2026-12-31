@@ -91,6 +91,18 @@ describe("validateNexHeader: the rules", () => {
       expect: ["entry-bank-missing"]
     },
     {
+      // --- Every plain `.model next` program: code at $8000 in bank 2, the default entry bank 0
+      name: "an absent entry bank the program does not start in",
+      over: {
+        entryBank: 0,
+        programCounter: 0x8000,
+        stackPointer: 0xc000,
+        bankFlags: flags([2]),
+        numOf16KBanks: 1
+      },
+      expect: []
+    },
+    {
       name: "an entry point in ROM",
       over: { programCounter: 0x2000 },
       expect: ["entry-point-in-rom"]

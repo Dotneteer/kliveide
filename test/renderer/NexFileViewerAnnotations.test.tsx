@@ -626,16 +626,18 @@ function createNexWithLayer2AndBank5(): Uint8Array {
  * it shows nothing for a sound file. See `dev/ai/nex-debugging.md`.
  */
 describe("NexFileViewerPanel: header validation", () => {
-  it("warns that the entry bank is not in the file", async () => {
+  it("warns that the entry bank the program starts in is not in the file", async () => {
     /*
-     * `createNexWithBank5` is a minimal fixture: it declares bank 5 and leaves the entry bank, the
-     * program counter and the stack pointer all at zero. So it is an invalid NEX three times over,
-     * which makes it a good demonstration that the banner appears — NextZXOS would page whatever
-     * was in bank 0 at `$C000` and jump into it, reporting success.
+     * `createNexWithBank5` is a minimal fixture: it declares bank 5 and leaves the entry bank and the
+     * stack pointer at zero. Started at $C000 it is an invalid NEX twice over, which makes it a good
+     * demonstration that the banner appears — NextZXOS would page whatever was in bank 0 at `$C000`
+     * and jump into it, reporting success.
      */
-    await renderNexViewer({ contents: createNexWithBank5() });
+    const contents = createNexWithBank5();
+    contents[15] = 0xc0; // --- PC $C000
+    await renderNexViewer({ contents });
 
-    expect(await screen.findByText(/This NEX file has 3 problems/)).toBeTruthy();
+    expect(await screen.findByText(/This NEX file has 2 problems/)).toBeTruthy();
     // --- The worst one is spelled out beside the summary; the rest are in the row's tooltip.
     expect(screen.getByText(/entry bank \$00 is not one of the banks/)).toBeTruthy();
   });

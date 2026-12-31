@@ -138,7 +138,8 @@ deciding it is empty.
   record (`nexLoadSession.ts`).
 - **Run to cursor** (`run-to`/`rtc`, `RunToCursorCommand`) is a session one-shot that inherits
   `bp-set`'s address grammar, `<bank>:+<offset>` included; not `UntilExecutionPoint`.
-- **Pre-launch validation** (`nexValidation.ts`, shown in `NexFileViewerPanel.tsx`): `entry-bank-missing`,
+- **Pre-launch validation** (`nexValidation.ts`, shown in `NexFileViewerPanel.tsx`): `entry-bank-missing`
+  (only when the program starts in that bank: a plain `.model next` build has entry bank 0 and no bank 0),
   `entry-point-bank-missing` (an entry at `$4000`/`$8000` runs from bank 5 or 2, not the entry bank),
   `entry-point-in-rom`, `stack-in-rom` (errors); `core-too-old` (against `EMULATED_CORE_VERSION`,
   exported from `NextRegDevice.ts`), `bank-count-mismatch` (warnings). The `fullRamRequired` rule can
