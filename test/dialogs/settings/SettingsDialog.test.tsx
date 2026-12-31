@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { SettingsDialog } from "@renderer/appIde/dialogs/settings/SettingsDialog";
-import { SETTING_IDE_SIDEBAR_TO_RIGHT } from "@common/settings/setting-const";
+import { SETTING_IDE_NEX_OUTPUT_FOLDER, SETTING_IDE_SIDEBAR_TO_RIGHT } from "@common/settings/setting-const";
 import { MC_SCREEN_SIZE } from "@common/machines/constants";
 import { setMachineConfigAction, setMachineTypeAction } from "@state/actions";
 
@@ -69,6 +69,34 @@ describe("SettingsDialog — wiring", () => {
 
     await waitFor(() => expect(mainApiMock.runUiAction).toHaveBeenCalledWith("set:z88Lcd", "640x200"));
     expect(screen.getByTestId("settings-select-z88Lcd")).toHaveTextContent("640 x 64");
+  });
+
+  it("writes a text row on Enter, on leaving the field and on Escape, but never an invalid text", async () => {
+    const written = (text: string) =>
+      waitFor(() =>
+        expect(mainApiMock.setGlobalSettingsValue).toHaveBeenLastCalledWith(SETTING_IDE_NEX_OUTPUT_FOLDER, text)
+      );
+    const onClose = vi.fn();
+    renderWithProviders(<SettingsDialog onClose={onClose} />);
+    const field = screen.getByLabelText("Folder of the .nex file");
+    fireEvent.change(field, { target: { value: "one" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    await written("one");
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: "two" } });
+    fireEvent.blur(field);
+    await written("two");
+
+    mainApiMock.setGlobalSettingsValue.mockClear();
+    fireEvent.change(field, { target: { value: "../three" } });
+    fireEvent.blur(field);
+    expect(field).toHaveAccessibleDescription("The path must stay inside the project folder");
+    expect(mainApiMock.setGlobalSettingsValue).not.toHaveBeenCalled();
+
+    fireEvent.change(field, { target: { value: "four" } });
+    fireEvent.keyDown(document, { key: "Escape", code: "Escape" });
+    await written("four");
+    expect(onClose).toHaveBeenCalled();
   });
 
   it("closes from the footer", () => {

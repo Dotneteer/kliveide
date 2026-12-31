@@ -3016,6 +3016,10 @@ keeps the command as the keyboard path.
   browser's own scrollbar is the one surface in the app that is not themed. Give the pane a
   non-scrolling cell (`display: flex; flex-direction: column; min-height: 0; overflow: hidden`)
   for the `ScrollViewer` to fill, and keep the padding on the content inside it, not on the cell.
+- **A Settings text row is written when its edit ends** (Enter, leaving the field, closing the
+  dialog), not per keystroke: half a path is often a valid one. The error shows under the field while
+  typing, the stored value stays in force until the text is valid, and the field is never disabled
+  while its write runs, because a disabled field loses the focus.
 - **An option that applies to only some machines lives on the Machine page**, whatever it is about
   (screen, sound, ROM): the Emulator page holds what every machine shares. The Machine page is the
   one place for "configure this machine", reached by **Machine › Configure** *machine*... (the menu's

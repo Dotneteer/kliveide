@@ -60,7 +60,11 @@ export const SettingsDialog = ({ data, onClose }: Props) => {
       iconName="settings-gear"
       isOpen={true}
       width={860}
-      onClose={onClose}
+      onClose={() => {
+        // --- Escape closes the dialog without the text field losing the focus first
+        void controller.dispatch({ type: "textCommitted" });
+        onClose();
+      }}
       primaryLabel={t("common.button.close")}
       onPrimaryClicked={async () => false}
       secondaryLabel={t("settings.reset")}

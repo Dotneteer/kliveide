@@ -8,6 +8,7 @@ import { deferred } from "../../mvc/deferred";
 import {
   SETTING_EDITOR_TABSIZE,
   SETTING_EMU_TC2068_ROM,
+  SETTING_IDE_NEX_OUTPUT_FOLDER,
   SETTING_IDE_SIDEBAR_TO_RIGHT
 } from "@common/settings/setting-const";
 import { MC_TIMEX_MODEL } from "@common/machines/constants";
@@ -208,6 +209,65 @@ describe("the Settings dialog — writes", () => {
     const h = open("appearance");
     await h.dispatch({ type: "environmentChanged", env: envOf({ theme: "light" }) });
     expect(h.vm.sections[0].groups[0].rows.find((r) => r.id === "theme")!.value).toBe("light");
+  });
+});
+
+describe("the Settings dialog — a text row", () => {
+  const folder = (h: ReturnType<typeof open>) =>
+    h.vm.sections.flatMap((s) => s.groups.flatMap((g) => g.rows)).find((r) => r.id === "nexOutputFolder")!;
+  const type = (h: ReturnType<typeof open>, text: string) =>
+    h.dispatch({ type: "textEdited", rowId: "nexOutputFolder", text });
+
+  it("writes the text when the edit ends, not while it is typed", async () => {
+    const h = open();
+    expect(folder(h).value).toBe("build");
+    await type(h, "out\\next/");
+    expect(folder(h).value).toBe("out\\next/");
+    expect(h.ports.setSetting).not.toHaveBeenCalled();
+    await h.dispatch({ type: "textCommitted" });
+    expect(h.ports.setSetting).toHaveBeenCalledWith(SETTING_IDE_NEX_OUTPUT_FOLDER, "out/next");
+    expect(folder(h).value).toBe("out/next");
+  });
+
+  it("shows what is wrong with an invalid text, and never writes it", async () => {
+    const h = open();
+    await type(h, "/out");
+    expect(folder(h).error).toMatch(/relative to the project folder/);
+    await h.dispatch({ type: "textCommitted" });
+    expect(h.ports.setSetting).not.toHaveBeenCalled();
+    expect(folder(h).value).toBe("/out");
+    // --- Leaving the page drops it: the stored value is still in force
+    await h.dispatch({ type: "pageSelected", page: "editor" });
+    await h.dispatch({ type: "pageSelected", page: "general" });
+    expect(folder(h)).toMatchObject({ value: "build", error: undefined });
+  });
+
+  it("writes nothing when the text did not change", async () => {
+    const h = open();
+    await h.dispatch({ type: "textCommitted" });
+    await type(h, "build");
+    await h.dispatch({ type: "textCommitted" });
+    expect(h.ports.setSetting).not.toHaveBeenCalled();
+  });
+
+  it("stays enabled while it is written, to keep the focus", async () => {
+    const h = open();
+    const pending = deferred<void>();
+    h.ports.setSetting.mockReturnValueOnce(pending.promise);
+    await type(h, "out");
+    void h.send({ type: "textCommitted" });
+    expect(folder(h).enabled).toBe(true);
+    pending.resolve();
+    await h.settle();
+  });
+
+  it("goes back to the default with a page reset, even right after an edit", async () => {
+    const h = open();
+    await type(h, "out");
+    await h.dispatch({ type: "textCommitted" });
+    await h.dispatch({ type: "resetPageRequested" });
+    expect(h.ports.setSetting).toHaveBeenLastCalledWith(SETTING_IDE_NEX_OUTPUT_FOLDER, "build");
+    expect(folder(h).value).toBe("build");
   });
 });
 

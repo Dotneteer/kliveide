@@ -82,8 +82,10 @@ The dialog remembers its values for the next export.
 
 ### ZX Spectrum Next: NEX files
 
-A ZX Spectrum Next program written with `.model next` exports as a `.nex` file. Run and Debug already
-build one and have NextZXOS load it. To write one yourself, use the `.savenex` pragma in your source
+A ZX Spectrum Next program written with `.model next` exports as a `.nex` file. You often need no
+export: every build already saves the `.nex` file in the project's `build` folder (see
+[The .nex file in your project](/en/guides/next/nex-files/#the-nex-file-in-your-project)), and Run and
+Debug have NextZXOS load it. To write one to another place, use the `.savenex` pragma in your source
 or the `expc` command with `-f nex`, for example `expc "game.nex" -f nex`. See
 [NEX files](/en/guides/next/nex-files/) and [ZX Spectrum Next development](/en/reference/z80-assembler/zx-next/).
 

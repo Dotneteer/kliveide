@@ -89,13 +89,18 @@ export function validateNexHeader(
   const issues: NexIssue[] = [];
 
   /*
-   * The entry bank must be in the file.
+   * The entry bank must be in the file when the program starts in it.
    *
-   * NextZXOS pages the entry bank at `$C000` and jumps to the program's entry point. If the file
-   * does not contain that bank, whatever was in that RAM bank beforehand is what runs — which is
-   * the single most confusing way a NEX can fail, because the loader reports success.
+   * NextZXOS pages the entry bank at `$C000` and jumps to the program's entry point. If that point is
+   * in the entry bank and the file does not contain the bank, whatever was in that RAM beforehand is
+   * what runs — which is the single most confusing way a NEX can fail, because the loader reports
+   * success.
+   *
+   * A program that starts elsewhere only gets RAM it did not fill at `$C000`, which is sound: every
+   * plain `.model next` program is one, with its code in bank 2 and the default entry bank 0.
    */
-  if (!hasBank(header, header.entryBank)) {
+  const pcBank = getMappedBankForAddress(header, header.programCounter);
+  if (pcBank === header.entryBank && !hasBank(header, header.entryBank)) {
     issues.push({
       id: "entry-bank-missing",
       severity: "error",
@@ -110,7 +115,6 @@ export function validateNexHeader(
    * bank 2 rather than from the entry bank, so a file can name a perfectly good entry bank and
    * still start executing in a bank it does not carry.
    */
-  const pcBank = getMappedBankForAddress(header, header.programCounter);
   if (header.programCounter < NEX_SLOT_1_START) {
     issues.push({
       id: "entry-point-in-rom",

@@ -10,6 +10,7 @@ import { buildDiagnosticsValue, compileCode } from "@renderer/appIde/utils/compi
  * See the note on the function itself.
  */
 import { injectCode } from "./KliveCompilerCommands";
+import { saveNexToProject } from "@renderer/appIde/utils/nex-project-output";
 import { t } from "@common/i18n/i18n";
 
 export class CompileCommand extends IdeCommandBase {
@@ -25,9 +26,9 @@ export class CompileCommand extends IdeCommandBase {
     const compileResult = await compileCode(context);
     // --- The diagnostics as the result value (`dev/plans/COMMAND_LINE_AUTOMATION_PLAN.md` D10)
     const value = buildDiagnosticsValue(compileResult.result);
-    return compileResult.message
-      ? commandError(compileResult.message, value)
-      : commandSuccessWith(t("commands.build.compiled"), value);
+    if (compileResult.message) return commandError(compileResult.message, value);
+    await saveNexToProject(context, compileResult.result);
+    return commandSuccessWith(t("commands.build.compiled"), value);
   }
 }
 

@@ -737,6 +737,20 @@
       "error": "The error message (may stay English)"
     }
   },
+  "commands.compile.nexSavedToProject": "NEX file saved in the project: {file}",
+  "@commands.compile.nexSavedToProject": {
+    "context": "Line in the Build output after a successful ZX Spectrum Next build: the .nex program file was written into the project folder.",
+    "placeholders": {
+      "file": "The file's path relative to the project folder, e.g. build/game.nex"
+    }
+  },
+  "commands.compile.nexNotSavedToProject": "The NEX file was not saved in the project folder: {error}",
+  "@commands.compile.nexNotSavedToProject": {
+    "context": "Warning in the Build output, after the label 'NEX export:'. The build itself succeeded.",
+    "placeholders": {
+      "error": "Why: the operating system's message, or what is wrong with the folder set in the Settings dialog"
+    }
+  },
   "commands.compile.nexWarningPrefix": "NEX export:",
   "@commands.compile.nexWarningPrefix": {
     "context": "Bold label in front of each NEX export warning in the Build output; the warning text follows after a space.",

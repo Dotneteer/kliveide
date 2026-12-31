@@ -41,6 +41,10 @@ export type SettingsIntent =
   | { type: "environmentChanged"; env: SettingsEnvironment }
   /** A switch flipped, or a select picked an option (by its key) */
   | { type: "valueChanged"; rowId: string; value: string | boolean }
+  /** The text of a `text` row changed; nothing is written yet */
+  | { type: "textEdited"; rowId: string; text: string }
+  /** The edit ended: Enter, the focus left the field, or the dialog closes */
+  | { type: "textCommitted" }
   | { type: "buttonClicked"; rowId: string; index: number }
   | { type: "resetPageRequested" };
 
@@ -73,6 +77,19 @@ export class SettingsController extends UiController<SettingsState, SettingsInte
         await this.write(row, value);
         return;
       }
+      case "textEdited":
+        this.emit({ type: "draftChanged", rowId: intent.rowId, text: intent.text });
+        return;
+      case "textCommitted": {
+        const draft = this.state.draft;
+        const row = SETTINGS_ROWS.find((r) => r.id === draft?.rowId);
+        // --- An invalid text stays in the field with its error, and the stored value in force
+        if (!draft || !row || row.validate?.(draft.text)) return;
+        const value = row.normalize?.(draft.text) ?? draft.text;
+        if (value !== draft.text) this.emit({ type: "draftChanged", rowId: row.id, text: value });
+        if (value !== readSettingsRowValue(row, this.state.env.appState)) await this.write(row, value);
+        return;
+      }
       case "buttonClicked": {
         const row = SETTINGS_ROWS.find((r) => r.id === intent.rowId);
         const button = row?.buttons?.[intent.index];
@@ -88,10 +105,14 @@ export class SettingsController extends UiController<SettingsState, SettingsInte
       }
       case "resetPageRequested": {
         const appState = this.state.env.appState;
+        // --- A text just written may not be in the app state yet, so its row is written regardless
+        const editedRowId = this.state.draft?.rowId;
+        this.emit({ type: "draftDropped" });
         for (const row of applicableRows(this.state.page, this.state)) {
           if (!row.source || row.editor === "file" || isSettingsRowLocked(row, appState)) continue;
           const value = settingsRowDefault(row, appState);
-          if (value === undefined || value === readSettingsRowValue(row, appState)) continue;
+          if (value === undefined) continue;
+          if (row.id !== editedRowId && value === readSettingsRowValue(row, appState)) continue;
           await this.write(row, value);
         }
         return;

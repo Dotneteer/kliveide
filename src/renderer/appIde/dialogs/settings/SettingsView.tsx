@@ -4,6 +4,7 @@ import { Button } from "@renderer/controls/Button";
 import { Checkbox } from "@renderer/controls/Checkbox";
 import Dropdown from "@renderer/controls/Dropdown";
 import { PanelFilter } from "@renderer/controls/data";
+import { TextInput } from "@renderer/controls/TextInput";
 import ScrollViewer from "@renderer/controls/ScrollViewer";
 import { ACCENTS, isAccentId, type Tone } from "@renderer/theming/tokens/palette";
 import type { SettingsIntent } from "./SettingsController";
@@ -168,6 +169,23 @@ const SettingsRowView = ({
               />
             ))}
           </div>
+        )}
+        {row.editor === "text" && (
+          <TextInput
+            ariaLabel={row.title}
+            value={row.value}
+            error={row.error}
+            placeholder={row.placeholder}
+            onChange={(text) => dispatch({ type: "textEdited", rowId: row.id, text })}
+            onBlur={() => dispatch({ type: "textCommitted" })}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              // --- Enter ends the edit; it must not press the dialog's Close button
+              e.preventDefault();
+              e.stopPropagation();
+              dispatch({ type: "textCommitted" });
+            }}
+          />
         )}
         {row.editor === "file" && (
           <span className={styles.fileValue} title={row.displayValue}>

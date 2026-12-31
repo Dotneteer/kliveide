@@ -54,6 +54,47 @@ So does a NEX file Boriel BASIC built outside Klive, when `zxbc` wrote its debug
 Building a project whose output is a NEX file (`.savenex` in the Klive assembler) runs through the
 same path; see [Running and debugging](/en/guides/debugging/run-debug/).
 
+## The .nex file in your project
+
+When you build a ZX Spectrum Next program, Klive saves the finished `.nex` file in your project folder,
+ready to copy to a real Next's SD card or to share. **Build project**, **Run** and **Debug** all do it,
+whichever language the program is written in, and the Build output names the file:
+
+```
+NEX file saved in the project: build/game.nex
+```
+
+The file has the name `.savenex file` gives it, or the project folder's name when the program does not
+name one. Any path in `.savenex file` is left out here: the folder comes from the settings. Each
+build replaces the file of the one before.
+
+Two options in **Settings › General**, in the **Project** group, control it. They apply to all your
+projects:
+
+| Option | What it does |
+|---|---|
+| **Save the .nex file in the project folder** | Turns this on or off. On by default. |
+| **Folder of the .nex file** | The folder, relative to the project folder, such as `build` (the default) or `out/next`. Leave it empty to save the file in the project folder itself. The build creates the folder, and any folder above it, when it does not exist. |
+
+The folder must stay inside the project. The field shows an error, and Klive keeps the last valid
+folder, when you type:
+
+- an absolute path, such as `/out`, `C:\out` or `~/out`;
+- a path with `..` in it;
+- a name that Windows does not allow, such as `out?` or `con`. This holds on every platform, so the
+  same settings work everywhere.
+
+If the file cannot be written, the Build output shows a warning, and the build still succeeds.
+
+<Callout type="info">
+z88dk, LZ80N and Boriel BASIC optimise less, or not at all, for **Debug**. Before you share the file, build the
+project once more with **Build project** or **Run**.
+</Callout>
+
+If you keep the project in Git, you may want to add the folder to your `.gitignore` file. To write a
+`.nex` file somewhere else, [export the program](/en/guides/projects/exporting-code/#zx-spectrum-next-nex-files);
+an export does not touch the file in the project.
+
 ## The NEX viewer
 
 Opening a `.nex` file shows its header and its banks.
@@ -62,8 +103,8 @@ Opening a `.nex` file shows its header and its banks.
 
 - **Header attributes** groups the header's fields: **File** (version, required RAM, the 16K banks to
   load, the required core), **Entry** (`PC`, `SP` and the entry bank), **Loading** and
-  **Loading Screen Blocks**. The viewer also checks the header and reports problems such as an entry
-  bank the file does not contain, an entry point or stack in ROM, or a core newer than the emulated
+  **Loading Screen Blocks**. The viewer also checks the header and reports problems such as a
+  program that starts in a bank the file does not contain, an entry point or stack in ROM, or a core newer than the emulated
   one.
 - The palette and loading screens (Layer 2, ULA, LoRes, Timex HiRes and HiCol) the file carries are
   shown under their own headings. A screen's icon opens its bytes as a dump, and the Layer 2 screen
